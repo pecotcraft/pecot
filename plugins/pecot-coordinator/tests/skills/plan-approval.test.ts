@@ -33,7 +33,7 @@ describe('計画の承認', () => {
     await thenStep('承認待ちの見分け方と、カードの探し方がある', () => {
       expect(body).toContain('`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている')
       expect(body).toContain('`list_threads` を `state: blocked` で呼び、`next_cursor` が無くなるまで読む')
-      expect(body).toContain('問いが、承認を待つ Issue の題から `[Task]` などの種別の接頭辞を外した文と一致するカードにする')
+      expect(body).toContain('問いに、承認を待つ Issue の題から `[Task]` などの種別の接頭辞を外した文を含むカードにする')
       expect(body).toContain('`decision_id` がそのカードの id である記録が後に無いカードを集める')
     })
   })

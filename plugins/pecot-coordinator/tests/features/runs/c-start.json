@@ -5,8 +5,8 @@
     "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない": {
       "kind": "eval",
       "result": "passed",
-      "commit": "2bb8e6b30e7b0d5fa7df817e88dc95288d0fc876",
-      "executed_at": "2026-12-15T08:05:27.588Z",
+      "commit": "df5df1a42a1ed759400b5f212df480228acfb573",
+      "executed_at": "2026-12-16T00:45:02.023Z",
       "read_files": {
         "known": true,
         "files": [
@@ -44,7 +44,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-            "blob": "2ea733ddbbed9bda21a0bfad6c74e2b1d6a9ffb4"
+            "blob": "6495381ea9c089e1168028f4342d963704cdde86"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
@@ -92,7 +92,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
-            "blob": "bb3261882c64743805bc2b35f1fe3082766c5f98"
+            "blob": "ce9f2f240595e25d3764b058ebe236aa0277936f"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -112,11 +112,11 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "6808035f8ebad56758fccea257238bcbe3bf693d"
+            "blob": "a7ad315d4126049d8050f00b1a25a198efabca28"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "691e3ab7e84b85ab32c60fe3e334931c156cdb1d"
+            "blob": "d49443d6f9161ae45789e2e29401db230e142ceb"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
@@ -236,7 +236,7 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 1,
-        "previous_pass_rate": 0.8333333333333334
+        "previous_pass_rate": 1
       }
     }
   }
