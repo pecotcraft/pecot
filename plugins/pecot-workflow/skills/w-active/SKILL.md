@@ -110,7 +110,9 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 書いた計画をレビューしてもらう。
 
 - `Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡してレビューを依頼する。agent teams が有効なら `name: w-plan-reviewer` を付ける。視点は w-plan-reviewer の定義が持つ
-- 指摘を計画に反映し、再レビューせずに次の Step へ進む
+- 指摘を計画に反映する
+- 報告に利用者の判断を要する事項があれば、計画の投稿より先に、決定のカードで聞く。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」にある
+- 再レビューせずに次の Step へ進む
 
 レビューは一巡 1 回にする。追質問は `SendMessage` で送る。
 
@@ -124,7 +126,8 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 投稿した計画で、利用者の承認を得る。
 
-1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
+1. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」を開き、その手順でカードの `Status` を `Needs Attention` にする。利用者はこの値で、承認を待つ Issue をボードから見つけるので、承認のカードより前に変更する
+   - `list_project_fields` で読んだ `Status` の欄に `Needs Attention` の選択肢が無ければ、変更せずに進む
 2. 次の順で承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    1. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く
    2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える
