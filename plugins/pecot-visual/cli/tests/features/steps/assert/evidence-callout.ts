@@ -12,6 +12,8 @@ import { Writable } from 'node:stream'
 import { errorData, executeEvidenceCreate } from '../../../../src/commands/evidence-xlsx/create.js'
 import type { Annotation } from '../../../../src/domain/evidence-xlsx/spec-schema.js'
 
+import { generateCommandWorkbook, hasCommandState } from './evidence-command.js'
+
 const ANCHOR = { x: 0.44, y: 0.33 }
 const POINTS_TO_PX = 96 / 72
 // 11pt の文字の 1 行の高さ (px) の下限
@@ -124,6 +126,11 @@ When('xlsx の配置を決める', function (this: AssertWorld, _block: string) 
 })
 
 When('xlsx を生成する', function (this: AssertWorld, _block: string) {
+  // 「実行内容」シートのシナリオも同じ文の When を使う
+  if (hasCommandState(this)) {
+    generateCommandWorkbook(this)
+    return
+  }
   const state = stateOf(this)
   state.layout = buildEvidenceLayout({ title: '注記の確認', createdDate: '2026-12-15', extraHeaders: [], images: state.images })
   state.drawingXml = buildDrawingXml(state.layout.placements)
