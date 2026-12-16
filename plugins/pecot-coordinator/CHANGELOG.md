@@ -1,3 +1,14 @@
+## 0.3.0 (2026-12-16)
+
+### 🚀 Features
+
+- c-start は、スレッドの題を `#<Issue の番号> <作業の目的>` の形で付け、スレッドのカードに判断の背景を添える。 ([#1233](https://github.com/pecotcraft/pecot/pull/1233), [#1229](https://github.com/pecotcraft/pecot/issues/1229))
+  c-patrol は、PR のマージを知ったときにも残りの PR を確かめさせ、スレッドを resolve し、Risks の作業を案内する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.0 (2026-12-14)
 
 ### 🚀 Features
