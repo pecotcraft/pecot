@@ -37,7 +37,8 @@
 
 ## R2. テストレベルごとの決まり（FR-008〜FR-011）
 
-**決定**: [contracts/test-level-rules.md](contracts/test-level-rules.md) の表を、利用者に配布する `plan-clarify.md` の 1 か所に記載し、このリポの `test-conventions.md` からその表へ案内する。サイトの要件からのリンクの列は、このリポだけの決まりとして `test-conventions.md` に記載する（2026-12-16 の利用者の決定。同じ表を 2 か所に記載しない）。
+**決定**: [contracts/test-level-rules.md](contracts/test-level-rules.md) の表を、利用者に配布する `plan-clarify.md` の 1 か所に記載し、このリポの `test-conventions.md` からその表へ案内する。
+サイトの要件からのリンクの列は、このリポだけの決まりとして `test-conventions.md` に記載する（2026-12-16 の利用者の決定。同じ表を 2 か所に記載しない）。
 
 **根拠**: clarify の回答（FR-011）。システムテストとシステム統合テストは、利用者が必要とすることを製品の全体か外部とのインタフェースで確かめるテストで、Rule の無いところでは作成する理由が無い。
 
