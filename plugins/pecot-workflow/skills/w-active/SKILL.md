@@ -111,7 +111,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 - `Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡してレビューを依頼する。agent teams が有効なら `name: w-plan-reviewer` を付ける。視点は w-plan-reviewer の定義が持つ
 - 指摘を計画に反映する
-- 報告に利用者の判断を要する事項があれば、計画を投稿する前に決定のカードで聞く。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」にある
+- 報告に利用者の判断を要する事項があれば、計画の投稿より先に、決定のカードで聞く。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」にある
 - 再レビューせずに次の Step へ進む
 
 レビューは一巡 1 回にする。追質問は `SendMessage` で送る。
