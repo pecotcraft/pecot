@@ -21,7 +21,6 @@ const INDIRECT_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
 // hooks のスクリプトを起動せず、ファイルの中身を読むだけのテスト。名指しの走査から外す。
 const NON_LAUNCHING_TESTS: ReadonlySet<string> = new Set([
   'ci-scope-consistency.test.ts',
-  'cuj-definition-single-source.test.ts',
   'english-only.test.ts',
   'entry-point-library-references.test.ts',
   'hooks-config-parity.test.ts',

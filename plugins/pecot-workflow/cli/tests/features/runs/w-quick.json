@@ -5,8 +5,8 @@
     "README の誤字の修正を頼むと、依頼の中身を書いた Issue と、その Issue のブランチを作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "12c8be8582393fd2aa10340ca36b356fad4f486a",
-      "executed_at": "2026-12-16T03:00:25.141Z",
+      "commit": "f08b0f67081c3b0b197bdd43cff8c4dffa6d8279",
+      "executed_at": "2026-12-16T05:03:24.528Z",
       "read_files": {
         "known": true,
         "files": [
@@ -844,7 +844,7 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "26d45771f598a9803f51da1eb943eb8680f59eab"
+            "blob": "8018f31ad13457e8eac7c756f63ee1285de1e604"
           },
           {
             "path": "plugins/pecot-workflow/cli/eslint.config.js",
@@ -1084,7 +1084,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/plan.md",
-            "blob": "7f1cdf48082dffcbb69cbd27b9d8b7fbfdf63e6d"
+            "blob": "5655daea3b3faca2c0c5f30579a1547e0950fda2"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/precede-notify.md",
@@ -1120,7 +1120,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/pr/create.md",
-            "blob": "bb432dc88678ab9617dd344c05b6b2b73f2aaefa"
+            "blob": "3446fe8dfcd0ac4cb4f168ac8e1a29a4242255eb"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-board-sync.yml",
@@ -1608,7 +1608,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "309dbb5f6c4cad76a85a604d3dfcc689bd56787b"
+            "blob": "fe7f1c7b83859953da8cb46f0d9aaa34861e05fa"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
@@ -1644,7 +1644,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/plan-clarify.md",
-            "blob": "65e437f43d7b53b195923899f3ee8ab95f8573c7"
+            "blob": "2b45f91ad183869c8afef0020ec1a45f374ae433"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
@@ -1656,11 +1656,11 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "32a1c0ab1599e6c4513731272cf4fb7e1561fb05"
+            "blob": "a6af1f2b810e8849a33819e8cf7737a3e980440b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "6dda386c1ece90ceb5a237d12a4c4e3737bd198b"
+            "blob": "c176dca9525e76f13d7ee53117054d0537785d40"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",

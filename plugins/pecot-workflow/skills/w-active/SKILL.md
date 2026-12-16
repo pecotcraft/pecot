@@ -152,7 +152,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
 シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
 シナリオのテストを作成するかは、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
-シナリオのテストを作成しないシナリオは、実装の後に今のテストを実行してパスを確かめ、その出力を `workDirectory` に保存する。w-pr で、PR の Verified のそのシナリオの節に載せる。
+シナリオのテストを作成しないシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は同じ参照の「エージェントの指示を変更したシナリオの実行」にある。
 シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
 
 w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更も実装に含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
