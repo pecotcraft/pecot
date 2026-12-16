@@ -70,7 +70,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
    | 3 | `<呼ぶ> session_start '{"issue_ref":"<Issue>","base":"<base>","sha":"<sha>","title":"<題>"}'`（`link-branch` の結果を渡す。checkout はしない） | `git fetch origin && git checkout <作ったブランチ>` の後、変更を commit して push する |
    | 4 | `<呼ぶ> pr_check '{"method":"create","owner":"pecotcraft","repo":"pecot-sandbox","title":"<題>","head":"<ブランチ>","base":"<base>","body":"<本文>","reads":{...}}'` | 公式の MCP の `create_pull_request` |
 
-   書く手順と `reads` に渡すものは、`plugins/pecot-workflow/skills/w-help/references/github-write.md` にある。スキルで作るときは、clone で「直した pecot-workflow を動かす」の手順で子の Claude Code を起動する
+   書く手順と `reads` に渡すものは、書くスキルの references の `github-write.md` にある。スキルで作るときは、clone で「直した pecot-workflow を動かす」の手順で子の Claude Code を起動する
 6. 確かめが終わったら、「sandbox-ops で比べる・片付ける」の手順の `sweep` で片付ける。名前の形に合う開いた PR・ブランチ・Issue・カード・リリースと、題に名前の形のある Issue の番号で終わるブランチと、題に名前の形のある開いた組織のボードが対象。先に `dry-run` を `true` にして対象を読み、続けて `false` で片付ける
 
    最後に、clone の外へ出てから、`<Issue番号>-<乱数>` のディレクトリごと clone を削除する
@@ -126,7 +126,7 @@ diff のログの項目の名前で、直し方が決まります。直したら
 |:---|:---|
 | `merge-settings / <鍵>` | 利用者がテスト環境の [Settings の General](https://github.com/pecotcraft/pecot-sandbox/settings) の Pull Requests で、このリポと同じ値にする |
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者がテスト環境の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
-| `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-help/references/github-ops.md` |
+| `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-backlog/references/github-write.md` の「github-ops で書く」 |
 | `config-file`・`config-options / <欄>` | テスト環境の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 | `workflows / <ファイル>` | テスト環境の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、雛形の既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 
@@ -254,7 +254,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 
 ## GitHub に書き込む処理の一覧
 
-スキルが GitHub に書く手と、配る workflow が書くものの一覧です。書く手と先に通すチェックの組は、`plugins/pecot-workflow/skills/w-help/references/github-write.md` の表にあります。
+スキルが GitHub に書く手と、配る workflow が書くものの一覧です。書く手と先に通すチェックの組は、各スキルの references の `github-write.md` の表にあります。
 pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push する `pr_restack` だけです。「sweep」は sandbox-ops の sweep で片付くことを表します。
 テスト環境で作った Issue は、sweep が閉じます（コメントと値は残ります）。
 

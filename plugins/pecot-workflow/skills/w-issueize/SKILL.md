@@ -15,7 +15,7 @@ when_to_use: "tasks.md の各フェーズを Issue にまとめて登録した�
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 1: 対象Epicと実装計画ファイルを特定する
 
@@ -66,7 +66,7 @@ Issue 化済みのフェーズは同じ親Epicの既存サブタスクの本文�
 pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implement` を読み、テンプレートのファイルをフェーズの数だけ作る。
 ファイル名は `phase1.md`、`phase2.md` … とする。拡張子を除いた名前がそのファイルのキーになる。
 
-`owner`・`repo` には、実装コードを置くリポを書く（w-ready と同じルール）。親 Epic が `aggregation_repo` にあっても、サブタスクは実装コードを置くリポに作る（明示的な例外の指示があるときは、その指示のリポ）。詳細: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
+`owner`・`repo` には、実装コードを置くリポを書く（w-ready と同じルール）。親 Epic が `aggregation_repo` にあっても、サブタスクは実装コードを置くリポに作る（明示的な例外の指示があるときは、その指示のリポ）。詳細: [Issue/PR フロー基本ルール](references/issue-flow-rules.md)
 
 できた各ファイルを編集する。セクション構造（見出し）を保ち、テンプレート冒頭コメントの `読者:`・`書き方:` に従って埋める。spec/plan の本文は Artifacts のリンクで読者に届ける。
 `title`・`owner`・`repo`・`parent_owner`・`parent_repo`・`parent_issue_number` を設定し、Step 2 の前提を `blocked_by` に写す。題の番号は Epic の sub-issue の題で使っていない番号を、フェーズの順に振る。
@@ -122,7 +122,7 @@ before / after の例を示す。
 前提の食い違いが無いかは、決定のカードで聞く。食い違いがあればファイルを直して、もう一度 `issue_check` で確かめる。
 カードで合意を得てから投稿する。
 
-投稿の手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+投稿の手順は [GitHub に公式の MCP で書く](references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [GitHub に公式の MCP で書く](references/github-write.md) の「公式の MCP をつなぐ」にある。
 フェーズの順に 1 件ずつ、公式の MCP の `issue_write`・`issue_dependency_write`・`projects_write` で書く。書いた Issue の番号で、後のフェーズの `{{issue:<key>}}` と `blocked_by` の key を置き換える。
 
 Issue を書く途中で公式のツールが失敗したときは、次のとおりにする。

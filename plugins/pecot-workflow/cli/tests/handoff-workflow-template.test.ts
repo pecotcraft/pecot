@@ -14,7 +14,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-handoff.yml'), 'utf8')
-const documentPath = path.join(pluginRoot, 'skills/w-help/references/handoff-workflow.md')
+const documentPath = path.join(pluginRoot, 'skills/w-onboarding/references/handoff-workflow.md')
 const document = existsSync(documentPath) ? readFileSync(documentPath, 'utf8') : ''
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
@@ -362,9 +362,9 @@ describe('handoff のワークフローの雛形', () => {
 })
 
 describe('引き継ぎの導入の説明', () => {
-  it('説明のファイルが w-help の参照にある', async () => {
-    await explains('引き継ぎの導入の説明のテストです。説明のファイル `skills/w-help/references/handoff-workflow.md` が存在することを確認します。')
-    givenStepSync('説明のファイルのパスが skills/w-help/references/handoff-workflow.md になっている', () => documentPath)
+  it('説明のファイルが w-onboarding の参照にある', async () => {
+    await explains('引き継ぎの導入の説明のテストです。説明のファイル `skills/w-onboarding/references/handoff-workflow.md` が存在することを確認します。')
+    givenStepSync('説明のファイルのパスが skills/w-onboarding/references/handoff-workflow.md になっている', () => documentPath)
     const isExisting = whenStepSync('そのファイルの有無を調べる', () => existsSync(documentPath))
     thenStepSync('ファイルが存在する', () => {
       expect(isExisting).toBe(true)

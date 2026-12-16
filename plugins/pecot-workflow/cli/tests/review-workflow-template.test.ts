@@ -15,7 +15,7 @@ import { markdownSection } from './_helpers/markdown-section.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-review.yml'), 'utf8')
-const documentPath = path.join(pluginRoot, 'skills/w-help/references/review-workflow.md')
+const documentPath = path.join(pluginRoot, 'skills/w-onboarding/references/review-workflow.md')
 
 // ワークフローの jq の式を動かし、受けた出力を添付して返す。
 function runJq(arguments_: readonly string[], input: string): string {
@@ -766,9 +766,9 @@ describe('自動レビューの導入の説明', () => {
   const document = existsSync(documentPath) ? readFileSync(documentPath, 'utf8') : ''
   const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
-  it('導入の説明のファイルが、w-help の参照に存在する', async () => {
-    await explains('自動レビューの導入の説明のテストです。`skills/w-help/references/review-workflow.md` が存在することを確認します。')
-    givenStepSync('説明のファイルのパスが skills/w-help/references/review-workflow.md になっている', () => documentPath)
+  it('導入の説明のファイルが、w-onboarding の参照に存在する', async () => {
+    await explains('自動レビューの導入の説明のテストです。`skills/w-onboarding/references/review-workflow.md` が存在することを確認します。')
+    givenStepSync('説明のファイルのパスが skills/w-onboarding/references/review-workflow.md になっている', () => documentPath)
     const isExisting = whenStepSync('そのファイルの有無を調べる', () => existsSync(documentPath))
     thenStepSync('ファイルが存在する', () => {
       expect(isExisting).toBe(true)

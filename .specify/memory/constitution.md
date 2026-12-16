@@ -2,13 +2,12 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 7.1.0 → 7.2.0
+  Version change: 7.2.0 → 7.2.1
   Modified principles:
-    - III. テストファーストのアプローチ（エージェントが指示として読む文書の例外に、子の Claude Code を 1 度起動して
-      確かめる手順と、その文書を読むテストの範囲を足す。コードの変更の MUST は変更しない拡張なので MINOR にする）
-  Reason: テストケースを作成しないシナリオの確かめ方を、今のテストのパスから、変更した文書を子の Claude Code に読ませた出力に置き換える。
-    文書の語や見出しの順だけを照合するテストは、文書を修正するたびにテストの修正を要し、悪い例になるため作成しない
-  Backward compatibility: コードを変更する Issue の手順は変わらない。eval の実行の時機も変わらない
+    - III. テストファーストのアプローチ（区分の表のパスを、w-help の削除に合わせて w-active の references に直す。
+      決まりは変えないので PATCH にする）
+  Reason: w-help のスキルを削除し、手順を使うスキルの references に写した（#1210）
+  Backward compatibility: 決まりは変わらない
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -16,7 +15,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新不要
+    - CLAUDE.md ✅ 更新済み（evidence の残し方のパス）
   Follow-up TODOs: なし
 -->
 
@@ -69,7 +68,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
   人だけが読む文書（README・サイトの文章）だけを変える Issue は、シナリオを書かない。
-  区分の表は `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある
+  区分の表は `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
@@ -184,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 7.2.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-16
+**Version**: 7.2.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-16

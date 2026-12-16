@@ -1,5 +1,4 @@
-// issue-flow-rules.md への参照と、skills の相対リンク・/pecot-w:<スキル名> の参照先の実在を確かめる。
-// 対象は issue-quick のフッター・issue テンプレート・各 SKILL.md・references・agent 定義の、パス・節の anchor・§ 番号。
+// skills の相対リンクと /pecot-w:<スキル名> の参照先の実在を確かめる。
 //
 // anchor の slug は github-slugger のアルゴリズムの部分移植。
 // 記号と結合文字の扱いは本体と違う近似。今の文書では本体と同じ結果になることを確かめてある。
@@ -14,18 +13,8 @@ import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
-const RULES_DOC = 'skills/w-help/references/issue-flow-rules.md'
-
 const MD_LINK = /\[[^\]]*\]\(([^)]+)\)/gu
 const INLINE_CODE = /`[^`]*`/gu
-// §N は「issue-flow-rules のパスの直後（最大 20 文字、§ を跨がない範囲）」だけを拾う。
-// 行内の §N を全部拾うと、別資料の §N が同じ行にあるときも拾ってしまうため。
-const SECTION_SIGN_NEAR_PATH = /issue-flow-rules(?:\.md)?[^§\n]{0,20}§(\d+)/gu
-// issue-flow-rules.md 本体への repo 内パスは `skills/...` の絶対形で書く規約。
-// eslint-disable-next-line security/detect-unsafe-regex -- 入力は数百行の md で、パターンは [^\s#]* と固定の .md だけの線形
-const RULES_PATH = /skills\/[^\s#]*\.md(?:#[^\s)>]*)?/gu
-// 参照の側では相対形でも書かれるので、§N と節の同一性の検証では、パスの接頭辞を問わず anchor を拾う
-const RULES_ANCHOR = /issue-flow-rules(?:\.md)?#([^\s)>]+)/gu
 const SKILL_REFERENCE = /\/pecot-w:(w-[a-z-]*[a-z])/gu
 
 interface Line {
@@ -80,55 +69,8 @@ function githubSlugs(file: string): ReadonlySet<string> {
   return slugs
 }
 
-/**
-`## N. ...` 形式の見出しの番号 N の集合
-*/
-function headingNumbers(file: string): ReadonlySet<string> {
-  const numbers = new Set<string>()
-  const lines = nonFencedLines(readPluginFile(file))
-  for (const { text } of lines) {
-    const number = /^#{1,6}\s+(\d+)\.\s/u.exec(text.trim())?.[1]
-    if (number !== undefined) numbers.add(number)
-  }
-  return numbers
-}
-
-/**
-見出しの slug から、それを含む直近の `## N.` の節の番号へ。`## N.` より前の見出しは空文字
-*/
-function slugToSection(file: string): ReadonlyMap<string, string> {
-  const seen = new Map<string, number>()
-  const mapping = new Map<string, string>()
-  let current = ''
-  const lines = nonFencedLines(readPluginFile(file))
-  for (const { text } of lines) {
-    const heading = headingText(text)
-    if (heading === undefined) continue
-    const section = /^(\d+)\.\s/u.exec(heading)?.[1]
-    if (section !== undefined) current = section
-    mapping.set(githubSlug(heading, seen), current)
-  }
-  return mapping
-}
-
 function isFile(relative: string): boolean {
   return globSync(relative, { cwd: pluginRoot }).length === 1
-}
-
-/**
-`skills/...md` のパスと anchor が、プラグインのルート基準で実在するかを確かめ、無い分を `<label>: ...` の形で返す
-*/
-function missingRulesTargets(label: string, text: string): readonly string[] {
-  const offenders: string[] = []
-  const targets = text.match(RULES_PATH) ?? []
-  for (const raw of targets) {
-    const [file = '', anchorPart = ''] = raw.split('#', 2)
-    // 末尾の ` -->` などを含めないよう、anchor は空白と > で切る
-    const anchor = /^[^\s>]*/u.exec(anchorPart)?.[0] ?? ''
-    if (!isFile(file)) offenders.push(`${label}: missing file -> ${raw}`)
-    else if (anchor !== '' && !githubSlugs(file).has(anchor)) offenders.push(`${label}: missing anchor -> ${raw}`)
-  }
-  return offenders
 }
 
 describe('skills の相対リンク', () => {
@@ -160,73 +102,6 @@ describe('skills の相対リンク', () => {
     await thenStep('リンクが 10 件を超え、参照先の無いリンクが無い', () => {
       // 走査が空振りして通るのを止める
       expect(checked).toBeGreaterThan(10)
-      expect(offenders).toEqual([])
-    })
-  })
-})
-
-describe('起票ルールの参照', () => {
-  it('issue テンプレート内の skills/...md のパスと anchor が実在する', async () => {
-    await explains('Issue のテンプレートのテストです。テンプレートの本文にある `skills/` 配下の Markdown のパスと anchor が、すべて存在することを確認します。')
-    const pattern = await givenStep('確かめる文書が issue テンプレートになっている', () => 'cli/templates/issue/*.md')
-    const offenders = await whenStep('issue テンプレートの skills/...md のパスと anchor を調べる', () => {
-      const found: string[] = []
-      for (const file of glob(pattern)) {
-        const lines = nonFencedLines(readPluginFile(file))
-        for (const { number, text } of lines) {
-          found.push(...missingRulesTargets(`${file}:${String(number)}`, text))
-        }
-      }
-      return found
-    })
-    await thenStep('参照先の無いパスと anchor が無い', () => {
-      expect(offenders).toEqual([])
-    })
-  })
-
-  it('issue-flow-rules のパスの近くの §N が、`## N.` の見出しと対応し、anchor の節と一致する', async () => {
-    await explains('`issue-flow-rules.md` の節番号の参照のテストです。パスの近くに書かれた `§N` が `## N.` の見出しに対応し、同じ行の anchor が同じ番号の節に属することを確認します。')
-    const rulesDocument = await givenStep('確かめる文書が issue-flow-rules.md になっている', () => RULES_DOC)
-    const offenders = await whenStep('issue-flow-rules.md の節と、参照元の §N・anchor を照らし合わせる', () => {
-      const found: string[] = []
-      const numbers = headingNumbers(rulesDocument)
-      const sectionOf = slugToSection(rulesDocument)
-      // agent 定義も §N で本体を参照する。
-      // パスは backtick の外に置く規約。inline code は § の探索の前に除くので、backtick の中に入れると検知から外れる
-      const sources = [
-        ...glob('skills/**/*.md'),
-        ...glob('cli/templates/issue/*.md'),
-        ...glob('agents/*.md'),
-      ]
-
-      for (const source of sources) {
-        // issue-flow-rules.md 自身は「（§5）」などの自己言及を含むので対象外
-        if (source === rulesDocument) continue
-        const text = readPluginFile(source)
-        const lines = source.endsWith('.md')
-          ? nonFencedLines(text)
-          : text.split('\n').map((line, index) => ({ number: index + 1, text: line }))
-        for (const { number, text: line } of lines) {
-          if (!line.includes('issue-flow-rules')) continue
-          const where = `${source}:${String(number)}`
-          const sectionNumbers = Array.from(line.replaceAll(INLINE_CODE, '').matchAll(SECTION_SIGN_NEAR_PATH), match => match[1] ?? '')
-          for (const value of sectionNumbers) {
-            if (!numbers.has(value)) found.push(`${where}: §${value} has no \`## ${value}.\``)
-          }
-          // 同じ行に rules への anchor 付きの参照があれば、その anchor の見出しが §N と同じ `## N.` の節の下にあることを確かめる
-          for (const match of line.matchAll(RULES_ANCHOR)) {
-            const anchor = match[1] ?? ''
-            const anchorSection = sectionOf.get(anchor)
-            if (anchorSection === undefined) continue
-            for (const value of sectionNumbers) {
-              if (anchorSection !== value) found.push(`${where}: anchor #${anchor} (§${anchorSection}) mismatches §${value}`)
-            }
-          }
-        }
-      }
-      return found
-    })
-    await thenStep('節と対応しない §N・anchor が無い', () => {
       expect(offenders).toEqual([])
     })
   })

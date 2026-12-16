@@ -17,7 +17,7 @@ when_to_use: "PR を作りたい、レビューに出したい、プルリクエ
 ## 手順
 
 引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
 ### Step 1: 事前確認
 
@@ -45,22 +45,22 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
      - `git status --short`
      - `git log --oneline <baseBranch>..HEAD`
      - `git diff --stat <baseBranch>...HEAD`
-   - 扱いに困る変更（意図不明、関係なさそう等）があれば、どう扱うかを決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - 扱いに困る変更（意図不明、関係なさそう等）があれば、どう扱うかを決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする
 
 ### Step 3: PR作成
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
 2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、PR を作成する前に、同じ節の手順で結果の画像を撮る
-   - Markdown の描画では、github-ops の操作を [github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
+   - Markdown の描画では、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動し、結果を読む
 3. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
-   - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [CUJ の実行方法](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
+   - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [CUJ の実行方法](references/cuj-run.md) の「evidence の残し方」に従う
    - 2 で撮った画像は Summary から参照する
-   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [github-ops で書く](../w-help/references/github-ops.md) のとおりに起動する
-4. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
-   公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
+   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動する
+4. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
+   公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある
 
 `pr_check` が外れた項目を返したら、指摘を修正して再度通す。
 親 PR が開いていないと返ったら、その文を利用者に報告して止まる。`base` の扱いは利用者が決める。
@@ -155,13 +155,13 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 「対応」の F-NN が無ければ、ここで「スレッドを一括 resolve」へ進む。採用分があれば、main が採用分を修正することを基本にする。
 
-委譲するかは [サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。該当しなければ main が修正する。
+委譲するかは [サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。該当しなければ main が修正する。
 
 条件に該当して、実装者へ作業を委譲するときは、次のとおりにする。
 
 - 複数 w-implementer の並列起動を既定とする。実装者を直列にする場合のみ、理由を `w-implementer-1` の Goal 末尾に括弧書きで添える（例: `(直列の理由: ...)`）
 - 採用した F-NN をファイル群に分類し、1 群に 1 体を割り当てる。1 つのファイルは 1 体だけに渡す。ファイルに紐づかない F-NN は main が修正する
-- 群ごとに実装者のモデル（`sonnet` / `opus`）を選び、`Agent` の `model` に渡す。基準は [エージェントのモデル](../w-help/references/agent-models.md)
+- 群ごとに実装者のモデル（`sonnet` / `opus`）を選び、`Agent` の `model` に渡す。基準は [サブエージェントの使い方](references/subagent-usage.md) の「エージェントのモデル」
 - spawn の前に、割り当て表（実装者名 / モデル / 担当 F-NN / 担当ファイル群）をチャットに出力する
 - 実装者を並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する
 - 全員の結果がそろったら、main が 1 コミットにまとめる
@@ -172,7 +172,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 #### シナリオのテストの再実行
 
-修正が、計画の Rules のシナリオのテストの対象に触れるなら、main が計画の Rules のシナリオのテストを再実行する。シナリオのテストは [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
+修正が、計画の Rules のシナリオのテストの対象に触れるなら、main が計画の Rules のシナリオのテストを再実行する。シナリオのテストは [CUJ の実行方法](references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
 修正が、エージェントが指示として読む文書のシナリオの対象に触れるなら、同じ参照の「エージェントの指示を変更したシナリオの実行」のとおりに、子の Claude Code をもう一度起動する。
 再実行した結果で、Verified の Green と実行の項目を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
 
@@ -213,7 +213,7 @@ node <このスキルの base directory>/scripts/wait-pr.cjs merge <PR の URL>
 
 | 出力 | 次の手順 |
 |---|---|
-| `MERGED` | [マージされた後の片付け](../w-help/references/after-merge.md) に従って片付ける |
+| `MERGED` | [マージされた後の片付け](references/after-merge.md) に従って片付ける |
 | `CLOSED` | PR がマージされずに閉じられた旨を利用者に伝えて止まる |
 | `CONFLICTING` | base とコンフリクトした。Step 4 に戻り、スタックし直すか base へ rebase してから CI とレビューの指摘に対応し、ここで待ち直す |
 | `CI_FAILED` | CI が成功した後で、再実行や push により失敗した。Step 4 に戻り、失敗した check を修正してから CI とレビューの指摘に対応し、ここで待ち直す |

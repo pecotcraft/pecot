@@ -17,7 +17,7 @@ Epic を speckit の工程（specify → clarify → plan → tasks）で分解�
 ## 手順
 
 引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
 ### Step 1: ボード確認
 
@@ -26,12 +26,12 @@ pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プ�
 ### Step 2: 作成先の決定
 
 speckit の成果物（`specs/` 配下のファイル）は、w-breakdown を実行したリポジトリのブランチに作る。Step 1 で確かめた集約リポ（`aggregation_repo`）と、CWD のリポを比べ、[作成先のリポジトリの判定](references/output-repo.md) のとおりに、成果物を作るリポジトリを決める。
-決定のカードで利用者に質問するときの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+決定のカードで利用者に質問するときの出し方は、[利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 3: Epic の特定
 
 利用者の指示から対象 Epic を特定する。Epic 番号かタイトルの指定があれば、それを使う。不明なときは、Backlog 内の Epic を決定のカードで選んでもらう。
-候補が 4 つを超えうるので、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。
+候補が 4 つを超えうるので、[利用者に聞く](references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、その Epic と sub-issue を読む。
 
 `owner/repo` は Epic Issue が置かれているリポを指す。speckit の成果物の作成先は Step 2 で決めたリポにする。
@@ -51,7 +51,7 @@ Step 3 で読んだ Epic の sub-issue から、OPEN の分解のタスクを、
 | タスクだけでブランチが存在しない | そのタスクで作業を始める |
 | どちらも存在しない | 起票し、作業を始める |
 
-起票はテンプレートを写さずに行う。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+起票はテンプレートを写さずに行う。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある。
 pecot-workflow の MCP ツール `issue_check` に通し、公式の MCP の `issue_write` で作る。値は次のとおり。
 
 - 種類: `kind: task`
@@ -60,14 +60,15 @@ pecot-workflow の MCP ツール `issue_check` に通し、公式の MCP の `is
 - `body`: 1 行目を `speckit で分解する: <Epic の題>` にする。2 行目からは分解する範囲を 1〜2 行で書く
 - `title`: `[Task] #<Epic の番号>-<番号>:` の後ろに、本文の 1 行目を続ける。番号は `issue_check` が直した題で返す
 
-作業は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」の手順で始める。
-`branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
+作業は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。
+`branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。
+github-ops の起動と結果の読み方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」にある。
 セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前 + `/<タスクの番号>` にする。push 先の名前そのもののブランチの扱いは同じ「作業を始める」に従う。
 この場合は、最初の工程の承認のカードに push するブランチを書き、その承認をタスクのブランチへの push の許可にする。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、タスクのカードを `Active` へ動かす。
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 
-`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。checkout の前に、PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。
+`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。checkout の前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。
 
 checkout の前に、`git status --porcelain` が空であることを確かめる。空でなければ、commit・stash・破棄のどれにするかを決定のカードで聞く。
 
@@ -93,7 +94,7 @@ Step 4 で既存のタスクを使ったときは、再開として次を行う�
    git diff --name-only origin/<開発ブランチ>...HEAD -- specs/
    ```
 
-2. 出たファイルの `specs/<NNN-名前>/` を対象にする。1 つも無ければ、新しく始める。2 つ以上あれば、決定のカードで選んでもらう。候補が 4 つを超えるときは、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする
+2. 出たファイルの `specs/<NNN-名前>/` を対象にする。1 つも無ければ、新しく始める。2 つ以上あれば、決定のカードで選んでもらう。候補が 4 つを超えるときは、[利用者に聞く](references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする
 3. `.specify/feature.json` が無いか、別のディレクトリを指すときは、次の形に書き直す。speckit 本体はこのファイルで対象のディレクトリを求める
 
    ```json
@@ -135,7 +136,7 @@ speckit の git 拡張は `before_specify` の hook でブランチを作る。�
 次の指示は hook の動かし方で、機能の説明ではない。spec には書かない。before_specify の hook（speckit.git.feature）では、新しいブランチを作らない。GIT_BRANCH_NAME に <ブランチ名> を渡し、--allow-existing-branch を付けて create-new-feature-branch.sh --json を打つ。bash の例: GIT_BRANCH_NAME="<ブランチ名>" .specify/extensions/git/scripts/bash/create-new-feature-branch.sh --json --allow-existing-branch --short-name "<短い名前>" "<機能の説明>"。PowerShell では $env:GIT_BRANCH_NAME と -AllowExistingBranch を使う。
 ```
 
-実行後、決定のカードで承認を取る。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。選択肢の名前は「次に進む」「修正を指示する」「やり直す」で、推奨は「次に進む」にする。
+実行後、決定のカードで承認を取る。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。選択肢の名前は「次に進む」「修正を指示する」「やり直す」で、推奨は「次に進む」にする。
 承認を得たら、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。別の clone でも、Step 5 の再開で続けられるようにする。
 
 ### Step 7: clarify と plan の実行

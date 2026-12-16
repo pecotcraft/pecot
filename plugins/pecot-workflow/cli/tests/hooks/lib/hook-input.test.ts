@@ -71,13 +71,13 @@ describe('hook-input.sh', () => {
     await explains('`hook-input.sh` のテストです。`skill` の入力と `ExitPlanMode` の入力を読み込んだ場合に、スキル名とプランのパスが `PECOT_HOOK_*` に設定されることを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const payloads = givenStepSync('skill の入力と ExitPlanMode の入力がある', () => ({
-      skill: jsonDumps({ tool_name: 'Skill', tool_input: { skill: 'w-help' } }),
+      skill: jsonDumps({ tool_name: 'Skill', tool_input: { skill: 'w-pr' } }),
       plan: jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } }),
     }))
     const skill = whenStepSync('skill の入力を読み込む', () => load(hookCase, payloads.skill))
     const plan = whenStepSync('ExitPlanMode の入力を読み込む', () => load(hookCase, payloads.plan))
     thenStepSync('スキル名とプランのパスが設定されている', () => {
-      expect(skill.get('PECOT_HOOK_SKILL_NAME')).toBe('w-help')
+      expect(skill.get('PECOT_HOOK_SKILL_NAME')).toBe('w-pr')
       expect(plan.get('PECOT_HOOK_PLAN_PATH')).toBe('/p/x.md')
     })
   })
