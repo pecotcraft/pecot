@@ -60,6 +60,8 @@ export interface EvidenceItem {
   readonly imagePath: string
   readonly caption?: string
   readonly annotations?: readonly Annotation[]
+  // SQL や操作のコマンド。改行で区切った 1 行ずつを「実行コマンド」シートの 1 セルに書く。
+  readonly command?: string
 }
 
 export interface EvidenceSpec {
@@ -111,7 +113,7 @@ type ErrorSink = (pointer: string, message: string) => void
 
 const SPEC_KEYS: ReadonlySet<string> = new Set(['title', 'createdDate', 'extraHeaders', 'items'])
 const HEADER_FIELD_KEYS: ReadonlySet<string> = new Set(['label', 'value'])
-const ITEM_KEYS: ReadonlySet<string> = new Set(['imagePath', 'caption', 'annotations'])
+const ITEM_KEYS: ReadonlySet<string> = new Set(['imagePath', 'caption', 'annotations', 'command'])
 const CALLOUT_KEYS: ReadonlySet<string> = new Set(['type', 'text', 'anchor'])
 const HIGHLIGHT_KEYS: ReadonlySet<string> = new Set(['type', 'box'])
 const ARROW_KEYS: ReadonlySet<string> = new Set(['type', 'from', 'to'])
@@ -327,11 +329,15 @@ function parseItem(
     ? undefined
     : parseString(rawCaption, `${pointer}.caption`, addError)
   const annotations = parseAnnotations(value['annotations'], pointer, addError)
+  const rawCommand = value['command']
+  const command = rawCommand === undefined
+    ? undefined
+    : parseNonEmptyString(rawCommand, `${pointer}.command`, addError)
 
   if (imagePath === undefined || annotations === undefined) {
     return undefined
   }
-  if (rawCaption !== undefined && caption === undefined) {
+  if ((rawCaption !== undefined && caption === undefined) || (rawCommand !== undefined && command === undefined)) {
     return undefined
   }
   return {
@@ -339,11 +345,13 @@ function parseItem(
       imagePath,
       caption: caption ?? captionFromImagePath(imagePath),
       annotations,
+      ...(command !== undefined && { command }),
     },
     written: {
       imagePath,
       ...(caption !== undefined && { caption }),
       annotations,
+      ...(command !== undefined && { command }),
     },
   }
 }

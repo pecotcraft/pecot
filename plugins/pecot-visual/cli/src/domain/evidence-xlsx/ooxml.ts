@@ -17,9 +17,11 @@ import type {
   AnnotationShape,
   CalloutShape,
   CellStyle,
+  CommandSheet,
   EvidenceLayout,
   ImagePlacement,
   SheetCell,
+  SheetHyperlink,
   SheetRow,
 } from './layout.js'
 import {
@@ -27,7 +29,11 @@ import {
   CALLOUT_INSET_Y_PX,
   CALLOUT_LINE_HEIGHT_PX,
   DEFAULT_ROW_HEIGHT_POINTS,
+  DISPLAY_WIDTH_PX,
   EMU_PER_PIXEL,
+  COMMAND_LINK_COLUMN,
+  COMMAND_LINK_COLUMN_WIDTH_PX,
+  COMMAND_TEXT_COLUMN,
   LABEL_COLUMN,
   LABEL_COLUMN_WIDTH_PX,
   VALUE_COLUMN,
@@ -43,6 +49,7 @@ export const PART_ROOT_RELS = '_rels/.rels'
 export const PART_WORKBOOK = 'xl/workbook.xml'
 export const PART_WORKBOOK_RELS = 'xl/_rels/workbook.xml.rels'
 export const PART_SHEET = 'xl/worksheets/sheet1.xml'
+export const PART_COMMAND_SHEET = 'xl/worksheets/sheet2.xml'
 export const PART_SHEET_RELS = 'xl/worksheets/_rels/sheet1.xml.rels'
 export const PART_STYLES = 'xl/styles.xml'
 export const PART_DRAWING = 'xl/drawings/drawing1.xml'
@@ -101,6 +108,10 @@ const IMAGE_FORMAT_ORDER: readonly ImageFormat[] = ['png', 'jpeg']
 */
 const FONT_NAME = 'Yu Gothic'
 /**
+「実行コマンド」シートの等幅フォント。和文を含む SQL のコメントも等幅で表示できる。
+*/
+const MONO_FONT_NAME = 'MS Gothic'
+/**
 FONT_NAME を 11pt で表示したときの「最大幅の数字 1 文字」の px 幅 (96 DPI)。
 列幅は px ではなくこの幅を単位とする文字数でしか宣言できないため、columnWidth の
 除数はフォントに従属する。値 7 は Excel 既定フォント (Calibri 11pt) のもの。
@@ -129,6 +140,10 @@ const COLOR_TEXT = 'FF000000'
 タイトル帯は地色が濃いので文字を白にする。
 */
 const COLOR_TITLE_TEXT = 'FFFFFFFF'
+/**
+リンクの文字色 (Excel の既定のハイパーリンクの色)。
+*/
+const COLOR_LINK_TEXT = 'FF0563C1'
 /**
 タイトル帯の地色 (濃紺)。
 */
@@ -162,23 +177,29 @@ export const LABEL_COLUMN_WIDTH = columnWidth(LABEL_COLUMN_WIDTH_PX)
 export const VALUE_COLUMN_WIDTH = columnWidth(VALUE_COLUMN_WIDTH_PX)
 
 interface FontDefinition {
+  readonly name: string
   readonly bold: boolean
+  readonly underline: boolean
   readonly sizePoints: number
   readonly color: string
 }
 
-type FontName = 'body' | 'title' | 'bold'
+type FontName = 'body' | 'title' | 'bold' | 'link' | 'mono' | 'monoBold' | 'monoLink'
 
 const FONT_DEFINITIONS: Readonly<Record<FontName, FontDefinition>> = {
-  body: { bold: false, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
-  title: { bold: true, sizePoints: FONT_SIZE_TITLE, color: COLOR_TITLE_TEXT },
-  bold: { bold: true, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
+  body: { name: FONT_NAME, bold: false, underline: false, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
+  title: { name: FONT_NAME, bold: true, underline: false, sizePoints: FONT_SIZE_TITLE, color: COLOR_TITLE_TEXT },
+  bold: { name: FONT_NAME, bold: true, underline: false, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
+  link: { name: FONT_NAME, bold: false, underline: true, sizePoints: FONT_SIZE_BODY, color: COLOR_LINK_TEXT },
+  mono: { name: MONO_FONT_NAME, bold: false, underline: false, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
+  monoBold: { name: MONO_FONT_NAME, bold: true, underline: false, sizePoints: FONT_SIZE_BODY, color: COLOR_TEXT },
+  monoLink: { name: MONO_FONT_NAME, bold: false, underline: true, sizePoints: FONT_SIZE_BODY, color: COLOR_LINK_TEXT },
 }
 
 /**
 fonts の並び順 = fontId。
 */
-const FONT_ORDER: readonly FontName[] = ['body', 'title', 'bold']
+const FONT_ORDER: readonly FontName[] = ['body', 'title', 'bold', 'link', 'mono', 'monoBold', 'monoLink']
 
 type FillName = 'none' | 'gray125' | 'title' | 'label' | 'caption'
 
@@ -245,6 +266,10 @@ const CELL_XF_DEFINITIONS: Readonly<Record<CellStyle, CellXfDefinition>> = {
   value: { font: 'body', fill: 'none', border: 'all' },
   captionBandLeft: { font: 'bold', fill: 'caption', border: 'bandLeft' },
   captionBandRight: { font: 'bold', fill: 'caption', border: 'bandRight' },
+  link: { font: 'link', fill: 'none', border: 'none' },
+  commandLink: { font: 'monoLink', fill: 'none', border: 'none' },
+  commandHeading: { font: 'monoBold', fill: 'none', border: 'none' },
+  command: { font: 'mono', fill: 'none', border: 'none' },
 }
 
 /**
@@ -258,6 +283,10 @@ export const CELL_STYLE_ORDER: readonly CellStyle[] = [
   'value',
   'captionBandLeft',
   'captionBandRight',
+  'link',
+  'commandLink',
+  'commandHeading',
+  'command',
 ]
 
 // 印刷設定
@@ -336,7 +365,7 @@ export function mediaPartName(index: number, format: ImageFormat): string {
 /**
 実際に格納する画像形式ぶんだけ Default を宣言する。
 */
-export function buildContentTypesXml(formats: readonly ImageFormat[]): string {
+export function buildContentTypesXml(formats: readonly ImageFormat[], hasCommandSheet = false): string {
   const imageDefaults = IMAGE_FORMAT_ORDER
     .filter(format => formats.includes(format))
     .map(format => defaultTag(imageType(format).extension, imageType(format).contentType))
@@ -347,6 +376,7 @@ export function buildContentTypesXml(formats: readonly ImageFormat[]): string {
     + imageDefaults
     + overrideTag(PART_WORKBOOK, CT_WORKBOOK)
     + overrideTag(PART_SHEET, CT_WORKSHEET)
+    + (hasCommandSheet ? overrideTag(PART_COMMAND_SHEET, CT_WORKSHEET) : '')
     + overrideTag(PART_STYLES, CT_STYLES)
     + overrideTag(PART_DRAWING, CT_DRAWING)
     + `</Types>`
@@ -358,17 +388,47 @@ export function buildRootRelsXml(): string {
   ])
 }
 
-export function buildWorkbookXml(sheetName: string): string {
+/**
+「実行コマンド」シートは rId3 で 2 枚目に置く。rId2 は styles が使う。
+*/
+export function buildWorkbookXml(sheetName: string, commandSheetName?: string): string {
+  const commandSheet = commandSheetName === undefined
+    ? ''
+    : `<sheet name="${escapeXml(sanitizeXmlText(commandSheetName))}" sheetId="2" r:id="rId3"/>`
   return `${XML_DECLARATION}\n<workbook xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
-    + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/></sheets>`
+    + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/>${commandSheet}</sheets>`
     + `</workbook>`
 }
 
-export function buildWorkbookRelsXml(): string {
+export function buildWorkbookRelsXml(hasCommandSheet = false): string {
   return relationshipsXml([
     { id: 'rId1', type: REL_WORKSHEET, target: 'worksheets/sheet1.xml' },
     { id: 'rId2', type: REL_STYLES, target: 'styles.xml' },
+    ...(hasCommandSheet ? [{ id: 'rId3', type: REL_WORKSHEET, target: 'worksheets/sheet2.xml' }] : []),
   ])
+}
+
+/**
+画像の part を除く、xlsx の全パーツの XML。並び順が zip のエントリ順になる。
+*/
+export function buildWorkbookParts(layout: Readonly<EvidenceLayout>, formats: readonly ImageFormat[]): ReadonlyMap<string, string> {
+  const { commandSheet } = layout
+  const hasCommandSheet = commandSheet !== undefined
+  const mediaParts = formats.map((format, offset) => mediaPartName(offset + 1, format))
+  const parts = new Map<string, string>([
+    // [Content_Types].xml を先頭エントリに置く (OPC の慣行。一部リーダが先頭前提で読む)。
+    [PART_CONTENT_TYPES, buildContentTypesXml(formats, hasCommandSheet)],
+    [PART_ROOT_RELS, buildRootRelsXml()],
+    [PART_WORKBOOK, buildWorkbookXml(layout.sheetName, commandSheet?.name)],
+    [PART_WORKBOOK_RELS, buildWorkbookRelsXml(hasCommandSheet)],
+    [PART_SHEET, buildSheetXml(layout)],
+  ])
+  if (hasCommandSheet) parts.set(PART_COMMAND_SHEET, buildCommandSheetXml(commandSheet))
+  parts.set(PART_SHEET_RELS, buildSheetRelsXml())
+  parts.set(PART_STYLES, buildStylesXml())
+  parts.set(PART_DRAWING, buildDrawingXml(layout.placements))
+  parts.set(PART_DRAWING_RELS, buildDrawingRelsXml(mediaParts))
+  return parts
 }
 
 /**
@@ -395,6 +455,7 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + colXml(VALUE_COLUMN, columnWidth(layout.valueColumnWidthPx))
     + `</cols>`
     + `<sheetData>${buildRowsXml(layout.rows)}</sheetData>`
+    + hyperlinksXml(layout.hyperlinks)
     + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
     + ` top="${PAGE_MARGIN_VERTICAL.toString()}" bottom="${PAGE_MARGIN_VERTICAL.toString()}"`
     + ` header="${PAGE_MARGIN_HEADER_FOOTER.toString()}" footer="${PAGE_MARGIN_HEADER_FOOTER.toString()}"/>`
@@ -403,6 +464,42 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + ` fitToWidth="1" fitToHeight="0"/>`
     + `<drawing r:id="rId1"/>`
     + `</worksheet>`
+}
+
+/**
+sheet2.xml (「実行コマンド」シート)。要素順は sheet1.xml と同じくスキーマで決まっている。
+SQL のセルは折り返さず、長い行は右の空のセルへはみ出して表示する。
+印刷は本文のシートと同じく、A・B 列の幅 (DISPLAY_WIDTH_PX) を用紙の幅に合わせる。
+*/
+export function buildCommandSheetXml(sheet: Readonly<CommandSheet>): string {
+  const dimension = `${columnName(COMMAND_LINK_COLUMN)}1:${columnName(COMMAND_TEXT_COLUMN)}${sheet.lastRow.toString()}`
+  return `${XML_DECLARATION}\n<worksheet xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
+    + `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`
+    + `<dimension ref="${dimension}"/>`
+    + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>`
+    + `<sheetFormatPr defaultRowHeight="${DEFAULT_ROW_HEIGHT_POINTS.toString()}" customHeight="1"/>`
+    + `<cols>${colXml(COMMAND_LINK_COLUMN, columnWidth(COMMAND_LINK_COLUMN_WIDTH_PX))}`
+    + `${colXml(COMMAND_TEXT_COLUMN, columnWidth(DISPLAY_WIDTH_PX - COMMAND_LINK_COLUMN_WIDTH_PX))}</cols>`
+    + `<sheetData>${buildRowsXml(sheet.rows)}</sheetData>`
+    + hyperlinksXml(sheet.hyperlinks)
+    + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
+    + ` top="${PAGE_MARGIN_VERTICAL.toString()}" bottom="${PAGE_MARGIN_VERTICAL.toString()}"`
+    + ` header="${PAGE_MARGIN_HEADER_FOOTER.toString()}" footer="${PAGE_MARGIN_HEADER_FOOTER.toString()}"/>`
+    + `<pageSetup paperSize="${PAPER_SIZE_A4.toString()}" orientation="portrait"`
+    + ` fitToWidth="1" fitToHeight="0"/>`
+    + `</worksheet>`
+}
+
+/**
+同じブックのシートへのリンクは、関係を持たず location 属性だけで表す。
+*/
+function hyperlinksXml(hyperlinks: readonly SheetHyperlink[]): string {
+  if (hyperlinks.length === 0) return ''
+  const entries = hyperlinks.map((link) => {
+    const location = `'${sanitizeXmlText(link.targetSheet).replaceAll('\'', '\'\'')}'!${columnName(link.targetColumn)}${link.targetRow.toString()}`
+    return `<hyperlink ref="${columnName(link.column)}${link.row.toString()}" location="${escapeXml(location)}"/>`
+  }).join('')
+  return `<hyperlinks>${entries}</hyperlinks>`
 }
 
 function colXml(column: number, width: number): string {
@@ -450,9 +547,9 @@ function countedList(tag: string, children: readonly string[]): string {
 `family` / `charset` は日本語フォント名の解決に要る (欠くと代替フォントへ切り替わる)。
 */
 function fontXml(font: Readonly<FontDefinition>): string {
-  return `<font>${font.bold ? '<b/>' : ''}`
+  return `<font>${font.bold ? '<b/>' : ''}${font.underline ? '<u/>' : ''}`
     + `<sz val="${font.sizePoints.toString()}"/><color rgb="${font.color}"/>`
-    + `<name val="${FONT_NAME}"/>`
+    + `<name val="${font.name}"/>`
     + `<family val="${FONT_FAMILY.toString()}"/><charset val="${FONT_CHARSET.toString()}"/>`
     + `</font>`
 }
@@ -766,7 +863,7 @@ function relationshipsXml(entries: readonly RelationshipEntry[]): string {
 }
 
 /**
-1-based 列番号を A1 参照の列名にする。統一フォーマットは B / C 列しか使わないので
+1-based 列番号を A1 参照の列名にする。統一フォーマットは A〜C 列しか使わないので
 26 列を超える表記 (AA 以降) は扱わない。
 */
 function columnName(column: number): string {

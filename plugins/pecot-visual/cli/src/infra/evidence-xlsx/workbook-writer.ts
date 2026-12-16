@@ -25,25 +25,8 @@ import { readImageDimensions } from '../../domain/evidence-xlsx/image-dimensions
 import type { EvidenceImageSource } from '../../domain/evidence-xlsx/layout.js'
 import { buildEvidenceLayout } from '../../domain/evidence-xlsx/layout.js'
 import {
-  buildContentTypesXml,
-  buildDrawingRelsXml,
-  buildDrawingXml,
-  buildRootRelsXml,
-  buildSheetRelsXml,
-  buildSheetXml,
-  buildStylesXml,
-  buildWorkbookRelsXml,
-  buildWorkbookXml,
+  buildWorkbookParts,
   mediaPartName,
-  PART_CONTENT_TYPES,
-  PART_DRAWING,
-  PART_DRAWING_RELS,
-  PART_ROOT_RELS,
-  PART_SHEET,
-  PART_SHEET_RELS,
-  PART_STYLES,
-  PART_WORKBOOK,
-  PART_WORKBOOK_RELS,
 } from '../../domain/evidence-xlsx/ooxml.js'
 import type { NormalizedEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
 
@@ -141,16 +124,10 @@ export async function writeEvidenceWorkbook(
   })
 
   const zip = new ZipFile()
-  // [Content_Types].xml を先頭エントリに置く (OPC の慣行。一部リーダが先頭前提で読む)。
-  addText(zip, PART_CONTENT_TYPES, buildContentTypesXml(loaded.map(image => image.format)))
-  addText(zip, PART_ROOT_RELS, buildRootRelsXml())
-  addText(zip, PART_WORKBOOK, buildWorkbookXml(layout.sheetName))
-  addText(zip, PART_WORKBOOK_RELS, buildWorkbookRelsXml())
-  addText(zip, PART_SHEET, buildSheetXml(layout))
-  addText(zip, PART_SHEET_RELS, buildSheetRelsXml())
-  addText(zip, PART_STYLES, buildStylesXml())
-  addText(zip, PART_DRAWING, buildDrawingXml(layout.placements))
-  addText(zip, PART_DRAWING_RELS, buildDrawingRelsXml(media.map(entry => entry.part)))
+  const parts = buildWorkbookParts(layout, loaded.map(image => image.format))
+  for (const [part, xml] of parts) {
+    addText(zip, part, xml)
+  }
   for (const entry of media) {
     // 入力画像は無加工コピー。PNG / JPEG は既に圧縮済みで deflate が働かないため、
     // 時間と出力サイズを無駄にしないよう compress: false で格納する。

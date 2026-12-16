@@ -639,3 +639,27 @@ describe('buildEvidenceLayout — 寸法によらない不変条件', () => {
     })
   })
 })
+
+describe('buildEvidenceLayout — 実行コマンドのシート', () => {
+  it('末尾が改行の command でも、次の項目との間の空白行は 1 行になる', async () => {
+    await explains('「実行コマンド」シートの行を作成する `buildEvidenceLayout` のテストです。末尾が改行の `command` を持つ項目の次に別の項目がある場合に、末尾の改行で空の行が増えず、項目の間の空白行が 1 行になることを確認します。')
+    const input = givenStepSync<LayoutInput>('末尾が改行の command を持つ項目と、command を持つ別の項目がある', () => ({
+      ...HEADER,
+      extraHeaders: [],
+      images: [
+        { item: { imagePath: '/img/one.png', caption: '1 件目', annotations: [], command: 'SELECT 1\r\n' }, width: 800, height: 400 },
+        { item: { imagePath: '/img/two.png', caption: '2 件目', annotations: [], command: 'SELECT 2' }, width: 800, height: 400 },
+      ],
+    }))
+    const layout = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
+    thenStepSync('1 件目の SQL の次に空白行が 1 行あり、その次の行が 2 件目の見出しになる', () => {
+      const rows = layout.commandSheet?.rows.map(row => ({ row: row.row, texts: row.cells.map(cell => cell.text) }))
+      expect(rows).toStrictEqual([
+        { row: 1, texts: ['項目へ戻る', 'No.1 1 件目'] },
+        { row: 2, texts: ['SELECT 1'] },
+        { row: 4, texts: ['項目へ戻る', 'No.2 2 件目'] },
+        { row: 5, texts: ['SELECT 2'] },
+      ])
+    })
+  })
+})

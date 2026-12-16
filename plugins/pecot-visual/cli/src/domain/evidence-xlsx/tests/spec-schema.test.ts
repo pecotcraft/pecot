@@ -882,3 +882,22 @@ describe('parseEvidenceSpec — annotations', () => {
     })
   })
 })
+
+describe('parseEvidenceSpec — command', () => {
+  it('command の文字列は改行を含めてそのまま保ち、空文字と文字列でない値は検証エラーにする', async () => {
+    await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、項目の `command` のテストです。改行を含む SQL はそのまま受理し、空文字と数値は `items[N].command` のエラーにすることを確認します。')
+    const sql = 'SELECT 1\n  FROM t'
+    const items = givenStepSync('command に SQL・空文字・数値を記述した 3 件の item がある', () => [
+      { imagePath: '/work/01.png', command: sql },
+      { imagePath: '/work/02.png', command: '' },
+      { imagePath: '/work/03.png', command: 1 },
+    ])
+    const accepted = whenStepSync('1 件目だけの spec と、3 件の spec を検証する', () => ({
+      first: expectSpec(parseWith({ items: [items[0]] })).items[0]?.command,
+      errors: pathsOf(parseWith({ items })),
+    }))
+    thenStepSync('SQL はそのまま保たれ、空文字と数値の command がエラーになる', () => {
+      expect(accepted).toStrictEqual({ first: sql, errors: ['items[1].command', 'items[2].command'] })
+    })
+  })
+})
