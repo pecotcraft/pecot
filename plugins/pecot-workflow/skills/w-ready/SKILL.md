@@ -9,7 +9,7 @@ when_to_use: "Epic または Tracker の次のサブタスクを 1 件作りた�
 
 # サブタスク Issue の作成
 
-**ボードを確認する→対象Epic・Trackerを特定→次のサブタスクをAIが計画する→サブタスクIssueを1件作成→完了報告。**
+**対象Epic・Trackerを特定→ボードを確認する→次のサブタスクをAIが計画する→サブタスクIssueを1件作成→完了報告。**
 
 Epic または Tracker の次のサブタスクを 1 件登録するとき、このスキルを使う。Issue を作って `Ready` か `Blocked` に置いたら終わる。
 
@@ -21,11 +21,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
 
-### Step 1: ボードを確認する
-
-対象Epic・Trackerの配下に既にReady・Active・Pendingのサブタスクがないかを確認し、二重登録を避ける。確認には pecot-workflow の MCP ツール `board_show` を使う。
-
-### Step 2: 対象Epic・Trackerを特定
+### Step 1: 対象Epic・Trackerを特定
 
 ユーザーの指示から対象Epicまたは Tracker を特定する。
 
@@ -35,9 +31,21 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 2. ユーザーがEpicタイトルを指定している場合はボードから検索
 3. 不明な場合は、Backlog 内の Epic と Tracker の一覧を返信へ書き、決定のカードで選んでもらう。候補が 4 つを超えうるので、「候補が 4 つを超えるとき」の決まりで、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
 
+2・3 では、[ボードのカードを読む](references/board-cards.md) のとおりにボードのカードを読む。
+2 は、列を問わず Epic・Tracker のカードから題で探す。3 は、`pecot-status` が `Backlog` のカードから探す。読んだカードは Step 2 でも使う。
+
 #### 本文と sub-issue の読み取り
 
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、Epic・Tracker の本文と sub-issue を読む。
+
+### Step 2: ボードを確認する
+
+二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを、ボードのカードの列で確かめる。
+
+1. [ボードのカードを読む](references/board-cards.md) のとおりに、ボードの欄とカードを読む。Step 1 で読んだときは、そのカードを使う
+2. Step 1 で読んだ sub-issue の `owner/repo` と番号を、カードの `content.repository`・`content.number` と照らす。各サブタスクの列は、そのカードの `pecot-status` の値で確かめる
+
+依頼に書かれた内容と同じサブタスクがあれば、その番号・題・列を返信に書き、起票の内容を作らずに、別のサブタスクを計画するかを決定のカードで聞く。
 
 ### Step 3: 次のサブタスクをAIが計画する
 
@@ -47,11 +55,12 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 
 次の順に計画する。
 
-1. Epic の AS-IS・TO-BE・GAP を読み取り、「次にやるべきこと」をAIが判断する
+1. Epic の AS-IS・TO-BE・GAP を読み取り、「次にやるべきこと」をAIが判断する。Step 2 で列を確かめたサブタスクがまだ扱っていない項目から選ぶ
 2. サブタスク1件分のタイトル・概要・ゴールを具体的に策定する
 3. 前提を決める。Epic の開いたサブタスクとほかの Issue から、このサブタスクより先に終える Issue を選ぶ
 
 依頼と Epic から、サブタスクで扱う内容を読み取れないときは、題と本文を書く前に、決定のカードで詳細を聞く。
+策定した題と概要が、Step 2 で列を確かめたサブタスクと重なるときは、Step 2 と同じく番号・題・列を返信に書き、決定のカードで聞く。
 
 #### 前提の書き方
 
