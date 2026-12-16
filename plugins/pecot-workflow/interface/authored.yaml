@@ -818,6 +818,15 @@ entries:
       - id: PW-PR-CHECK-27
         pattern: unwanted
         statement: 'もし作業の記録があり、`create` の head の末尾に Issue の番号が無いなら、`head` の `head-issue` の項目を返します'
+      - id: PW-PR-CHECK-28
+        pattern: unwanted
+        statement: 'もし `create` に `pullNumber` を渡したなら、`pullNumber` の `unexpected` の項目を返します'
+      - id: PW-PR-CHECK-29
+        pattern: unwanted
+        statement: 'もし `create` の `head` が `branch` か `owner:branch` の形でないなら、`head` の `value` の項目を返します'
+      - id: PW-PR-CHECK-30
+        pattern: unwanted
+        statement: 'もし本文が Issue を閉じず、`reads.issue` がブランチの Issue と別の Issue なら、`reads.issue` の `not-found` の項目を返します'
   PW-PR-RESTACK:
     summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
     arguments:

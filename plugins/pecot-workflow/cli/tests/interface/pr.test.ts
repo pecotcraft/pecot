@@ -186,6 +186,26 @@ describe('pr_check', () => {
       })
     })
 
+    it('create に pullNumber を渡すと、pullNumber の unexpected の problem を返す', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-28')
+      await explains('`method` が `create` で `pullNumber` を渡すテストです。新しい PR を作る `create` には不要な `pullNumber` を、`unexpected` の問題として返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ pullNumber: 21 })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(codesOf(outcome)).toStrictEqual([['pullNumber', 'unexpected']])
+      })
+    })
+
+    it('create の head が owner:branch の形でないと、head の value の problem を返す', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-29')
+      await explains('`method` が `create` で、owner の無い `:branch` を `head` に渡すテストです。`head` の `value` の問題を返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `:${BRANCH}` })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(codesOf(outcome)).toStrictEqual([['head', 'value']])
+      })
+    })
+
     it('update に pullNumber が無いと、pullNumber の required の problem を返す', async (context) => {
       await verifies(context, 'PW-PR-CHECK-04')
       await explains('`method` が `update` で `pullNumber` を渡さないテストです。書き換える PR を示す `pullNumber` が不足している問題を返すことを確認します。')
@@ -256,6 +276,17 @@ describe('pr_check', () => {
       await thenStep('結果が期待どおりになっている', () => {
         expect(codesOf(outcome)).toStrictEqual([['reads.issue', 'read-required']])
         expect(problemsOf(outcome)[0]?.['message']).toContain('read acme/demo#12 with issue_read (method get)')
+      })
+    })
+
+    it('本文が Issue を閉じず、reads.issue が別の番号の Issue だと、reads.issue の not-found の problem を返す', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-30')
+      await explains('本文に `Closes` が無く、ブランチの Issue #12 と異なる番号の Issue の読み取りの結果を渡すテストです。`reads.issue` の `not-found` の問題を返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const read = { issue: { ...readIssue(false)['issue'] as Record<string, unknown>, number: 13 } }
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: read } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(codesOf(outcome)).toStrictEqual([['reads.issue', 'not-found']])
       })
     })
 
