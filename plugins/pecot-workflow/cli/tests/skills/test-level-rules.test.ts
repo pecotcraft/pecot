@@ -54,6 +54,11 @@ describe('テストレベルごとの決まり', () => {
         '3. 合意したら、計画のファイルと計画のコメントの Rules に、Rule とシナリオを足す',
         '4. 足したシナリオは、計画のほかのシナリオと同じに、実装の Step の Red から扱う',
       ])
+      expect(body).toContain('案は「合意する」と「直し方を伝える」にする')
+      expect(body).toContain('カードを出したところで手番を終える')
+      expect(body).toContain('合意を得るまで、計画のコメントと `.feature` を変えず、その振る舞いを実装しない')
+      expect(body).toContain('この合意を足した分の承認とし、計画の承認をもう一度頼まない')
+      expect(body).toContain('シナリオのテストを作成するときは、`.feature` にも同じ Rule とシナリオを足す')
     })
   })
 
