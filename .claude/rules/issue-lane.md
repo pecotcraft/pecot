@@ -16,13 +16,23 @@ Epic の子の Issue と、Epic の作業から出た関連の Issue は、Epic 
 
 Epic のレーンは、Epic のゴールで動作を変更するプラグインで決めます。
 
-| 変更の対象 | レーン | 今の Epic の例 |
+| 変更の対象 | レーン | Epic の例 |
 |:---|:---|:---|
 | `plugins/pecot-workflow` | `pecot-workflow` | #47・#969・#1150 |
+| `actions`（pecot-workflow の雛形が `uses:` で実行する action）・`libs/workflow-core`（pecot-workflow に同梱） | `pecot-workflow` | #969 |
 | `plugins/pecot-coordinator` | `pecot-workflow` | #755 |
 | `plugins/pecot-visual` | `pecot-visual` | #37・#39・#43 |
+| `libs/text-rules`（pecot-visual に同梱） | `pecot-visual` | |
 | `plugins/pecot-tools` | `pecot-tools` | #48 |
 | 複数のプラグイン | `repo` | #1071 |
+| 利用者に配布しない `libs`（`ja-writing`・`interface-spec`・`scenario-runs`） | `repo` | #1214 |
 | このリポジトリの開発の仕組み（ツールチェーン・CI・テストレポート・公開サイト） | `repo` | #46・#645・#1214 |
 
 `pecot-coordinator` のレーンはありません。coordinator は pecot-workflow の流れの Issue を割り振るプラグインなので、`pecot-workflow` にします。
+
+## Epic に属さない Issue
+
+Epic の子でも関連の Issue でもない Issue は、起票するエージェントが受け持つレーンにします。
+受け持つレーンは、claude.ai のプロジェクトの指示に記載されています。
+
+- 例: 指示に「pecot-lane が `repo` の Issue を受け持つ」とあるプロジェクトのスレッドが w-quick で起票する Issue は、`repo` にする
