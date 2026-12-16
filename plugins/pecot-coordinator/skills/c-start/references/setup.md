@@ -7,11 +7,11 @@ Issue を割り振るのに必要な準備と、その準備が欠けていた�
 ## 設定ファイルのないリポジトリ
 
 - 文: `<owner/repo>は pecot のボードにつながっていません`
-- 直し方: なし
+- 直し方: 返事には文だけを含める
 
 ## pecot-github-ops.yml のないリポジトリ
 
-- 確認のしかた: `get_file_contents` でリポの `.github/workflows/` を読む
+- 確認のしかた: 設定ファイルのあるリポジトリだけで、`get_file_contents` でリポの `.github/workflows/` を読む
 - 文: `<owner/repo>に pecot-github-ops.yml がありません`
 - 直し方: スレッドで、pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使ってテンプレートを置く
   - テンプレートの先頭のコメントにある App の variable・secret を登録し、既定のブランチに取り込む
