@@ -123,10 +123,10 @@ const declines: Browser = async () => {
   return { action: 'decline' }
 }
 
-function leavesPage(log: BrowserLog, opened: () => void): Browser {
+function leavesPage(log: BrowserLog, onPageOpened: () => void): Browser {
   return async (url) => {
     log.visits.push(await openPage(url))
-    opened()
+    onPageOpened()
     return { action: 'accept' }
   }
 }
@@ -253,7 +253,7 @@ async function outputSchemaOfAppCreate(): Promise<Readonly<Record<string, unknow
 }
 
 // 作成画面を開き終えてから偽のタイマーを進める。先に 10 分を過ぎると、作成画面のサーバが閉じる
-function settleWithFakeTimersAfter(opened: Promise<undefined>): <T>(pending: Promise<T>) => Promise<T> {
+function settleWithFakeTimersAfter(pageOpened: Promise<undefined>): <T>(pending: Promise<T>) => Promise<T> {
   return async <T>(pending: Promise<T>): Promise<T> => {
     const state = { isSettled: false }
     const watched = (async (): Promise<T> => {
@@ -264,7 +264,7 @@ function settleWithFakeTimersAfter(opened: Promise<undefined>): <T>(pending: Pro
         state.isSettled = true
       }
     })()
-    await Promise.race([opened, watched])
+    await Promise.race([pageOpened, watched])
     await advanceFakeTimersUntil(state)
     return await watched
   }
@@ -282,13 +282,13 @@ async function advanceFakeTimersUntil(state: Readonly<{ isSettled: boolean }>): 
   }
 }
 
-function browserFor(kind: StopAfterUrl['browser'], log: BrowserLog, opened: () => void): Browser {
+function browserFor(kind: StopAfterUrl['browser'], log: BrowserLog, onPageOpened: () => void): Browser {
   switch (kind) {
     case 'declines': {
       return declines
     }
     case 'leaves': {
-      return leavesPage(log, opened)
+      return leavesPage(log, onPageOpened)
     }
     case 'forges': {
       return createsApp(log, 'forged-state')
@@ -450,11 +450,11 @@ describe('app_create', () => {
     await explains(`作成画面の URL を提示した後に止まる場合のテストです。条件が「${name}」の場合に、鍵を登録せず、\`${code}\` とやり直しの手順を返すことを確認します。`)
     const log: BrowserLog = { visits: [] }
     const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes([organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), conversion(conversionStatus)], failing))
-    const opened = Promise.withResolvers<undefined>()
+    const pageOpened = Promise.withResolvers<undefined>()
     if (browser === 'leaves') vi.useFakeTimers({ toFake: ['setTimeout'] })
     const call = await whenStep(`app_create を呼び、${name}`, async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: browserFor(browser, log, () => {
-      opened.resolve(undefined)
-    }), ...browser === 'leaves' && { settle: settleWithFakeTimersAfter(opened.promise) } }))
+      pageOpened.resolve(undefined)
+    }), ...browser === 'leaves' && { settle: settleWithFakeTimersAfter(pageOpened.promise) } }))
     await thenStep(`鍵を登録せず、problems に ${code} とやり直しの手順が入る`, async () => {
       expect(call.outcome.isError).toBe(true)
       expect(call.elicitations).toBe(1)
