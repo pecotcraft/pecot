@@ -152,6 +152,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
 シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
 シナリオのテストを作成するかは、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
+Rules に無いシステムテストかシステム統合テストが要るときは、テストを作成する前に利用者の合意を得る。手順は [clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」にある。
 シナリオのテストを作成しないシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は同じ参照の「エージェントの指示を変更したシナリオの実行」にある。
 シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
 
