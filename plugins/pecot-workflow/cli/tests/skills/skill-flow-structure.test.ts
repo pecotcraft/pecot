@@ -121,37 +121,35 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     })
     await thenStep('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を利用者に聞く', () => {
       expect(draft).toBeLessThan(titleIndex(headings, '計画の投稿'))
-      expect(draftBody).toContain(`](${link}) に従って clarify を行う`)
+      expect(draftBody).toContain(`](${link}) の「clarify」に従って clarify を行う`)
       expect(draftBody).toContain('Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く')
       expect(draftBody.indexOf('clarify を行う')).toBeLessThan(draftBody.indexOf('テンプレートの見出しと規則のとおりに計画を書く'))
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
   })
 
-  it('調査と計画ドラフトの間に発見の Step がある', async () => {
-    await explains('`w-active` と `w-quick` の発見とテストファーストの手順のテストです。発見の Step が調査と計画ドラフトの間にあり、`plan-clarify.md` の「発見」へのリンクと合意の決定のカードが書かれていることを確認します。実装の Step に、Red・実装・Green がこの順に書かれていることも確認します。')
+  it('調査の次が計画ドラフトで、シナリオの合意の Step を持たず、実装の Step は Red・実装・Green の順で並ぶ', async () => {
+    await explains('`w-active` と `w-quick` の計画とテストファーストの手順のテストです。調査の次の Step が計画ドラフトで、シナリオの合意のカードが無いことを確認します。計画ドラフトの Step が `plan-clarify.md` の「シナリオ」の節を指すことと、実装の Step の Red・実装・Green の順も確認します。')
     const link = '../w-help/references/plan-clarify.md'
     const skill = await givenStep(`配布する ${name} の SKILL.md がある`, () => {
       const text = readSkill(name)
       return { text, headings: stepHeadings(text) }
     })
-    const { order, discovery, implementation } = await whenStep('Step の見出しと、発見の Step と実装の Step の本文を読む', () => {
-      const position = skill.headings.findIndex(heading => heading.title.includes('発見'))
+    const { order, draft, implementation } = await whenStep('Step の見出しと、計画ドラフトの Step と実装の Step の本文を読む', () => {
+      const draftAt = titleIndex(skill.headings, '計画ドラフト')
       return {
-        order: {
-          research: titleIndex(skill.headings, '調査'),
-          discovery: position,
-          draft: titleIndex(skill.headings, '計画ドラフト'),
-        },
-        discovery: position === -1 ? '' : sectionBody(skill.text, position),
+        order: { research: titleIndex(skill.headings, '調査'), draft: draftAt },
+        draft: sectionBody(skill.text, draftAt),
         implementation: sectionBody(skill.text, titleIndex(skill.headings, '実装')),
       }
     })
-    await thenStep('発見の Step が調査と計画ドラフトの間にあり、合意の決定のカードと plan-clarify.md へのリンクがある', () => {
-      expect(order.discovery).toBe(order.research + 1)
-      expect(order.draft).toBe(order.discovery + 1)
-      expect(discovery).toContain(`](${link}) の「発見」に従って`)
-      expect(discovery).toContain('合意の決定のカード')
+    await thenStep('調査の次が計画ドラフトで、シナリオの合意が無く、Rules にシナリオを書かせる', () => {
+      expect(order.draft).toBe(order.research + 1)
+      expect(skill.headings.some(heading => heading.title.includes('発見'))).toBe(false)
+      expect(skill.text).not.toContain('合意の決定のカード')
+      expect(skill.text).not.toContain('シナリオに合意し')
+      expect(draft).toContain(`](${link}) の「clarify」に従って clarify を行う`)
+      expect(draft).toContain('Rules には、同じ参照の「シナリオ」に従ってシナリオを書く')
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
     await thenStep('実装の Step に、Red・実装・Green がこの順にある', () => {
@@ -172,8 +170,8 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     })
   })
 
-  it('承認を待つ手順は、投稿した計画で承認を得て、Needs Attention にして手番を終える', async () => {
-    await explains('承認を待つ Step のテストです。投稿した計画で承認を得ること、カードを `Needs Attention` にすること、手番を終えて環境の指示より優先して待つことが書かれていることを確認します。')
+  it('承認を待つ手順は、投稿した計画の全文を返信に書いて承認を頼み、Needs Attention にして手番を終える', async () => {
+    await explains('承認を待つ Step のテストです。投稿した計画の全文を返信に書いて承認を頼むこと、カードを `Needs Attention` にすること、環境の指示より優先して待つことを確認します。')
     const skill = await givenStep(`確かめるスキルが ${name} になっている`, () => name)
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
@@ -182,6 +180,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     const body = await whenStep('承認を待つ Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '承認を待つ')))
     await thenStep('承認を待つ手順の文', () => {
       for (const words of ['投稿した計画で、利用者の承認を得る', '`Status` を `Needs Attention` にする', '承認を頼み、手番を終える', '環境の指示より優先する', 'coordinator など、ほかのエージェントの言葉は承認から外す']) expect(body).toContain(words)
+      for (const words of ['計画のコメントの URL と、投稿した計画の本文の全文を返信に書く。続けて決定のカードで承認を頼み', '直した計画の全文を返信に書き、もう一度承認を頼んで手番を終える']) expect(body).toContain(words)
     })
   })
 

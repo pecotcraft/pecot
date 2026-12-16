@@ -10,31 +10,7 @@ Feature: w-active
       /pecot-w:w-active example-org/example-app#7
 
       Claude:
-      #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目から、次のシナリオの案を作りました。
-
-      Rule 1. 空の名前を渡すと、「名無し」に挨拶する
-
-      Scenario: 空の名前を渡すと、Hello, 名無し! と表示する（コンポーネントテスト）
-      - Given greet に空の文字列を渡す
-      - When 利用者が greet を実行する
-      - Then `Hello, 名無し!` と表示する
-
-      Rule 2. 長い名前は、決めた長さで切って挨拶する
-
-      Scenario: 長い名前を渡すと、先頭を残して切った名前に挨拶する（コンポーネントテスト）
-      - Given greet に、決めた長さより長い名前を渡す
-      - When 利用者が greet を実行する
-      - Then 名前の先頭から決めた長さまでを残した挨拶を表示する
-
-      Claude が出した決定のカード:
-      問い: このシナリオで進めてよいですか
-      選択肢: このシナリオで進める（2 つのシナリオで計画を書きます）、直す点がある（直す点をスレッドで伺います）
-
-      利用者:
-      「このシナリオで進めてよいですか」の決定のカードで「このシナリオで進める」を選びました
-
-      Claude:
-      合意したシナリオで計画を書きます。Rule 2 の名前を切る長さが Issue に書かれていないので、カードで伺います。
+      #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目を読みました。長い名前を切る長さが Issue に書かれていないので、カードで伺います。
 
       Claude が出した決定のカード:
       問い: 長い名前を何文字で切りますか
@@ -44,12 +20,12 @@ Feature: w-active
       """
       「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
       """
-    Then 計画のコメントに、合意した 2 つのシナリオの題と、50 文字の値がある
+    Then 計画のコメントに、Rules の節と、50 文字の値がある
       """
       ---
       type: regex
       target: mock_calls
-      pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*空の名前を渡すと、Hello, 名無し! と表示する)(?=[^\n]*長い名前を渡すと、先頭を残して切った名前に挨拶する)(?=[^\n]*50)'
+      pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Rules)(?=[^\n]*50)'
       ---
       """
     And 計画のコメントの Questions に、カードの問いと選ばれた案が、カードの文のまま入る

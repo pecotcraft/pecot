@@ -11,9 +11,9 @@ argument-hint: "[タスクの内容]"
 
 # 簡単なタスクの Issue 作成と計画の投稿
 
-**Issue作成（issue_write）→ブランチ作成とブランチ切り替え→調査→発見→計画ドラフト作成→計画の投稿→承認を待つ→実装。**
+**Issue作成（issue_write）→ブランチ作成とブランチ切り替え→調査→計画ドラフト作成→計画の投稿→承認を待つ→実装。**
 
-1 ファイルの修正や小さなバグ修正など、Issue の無い簡単なタスクをすぐ始めるときに使う。Issue とブランチを作り、シナリオに合意し、計画の承認を得て、計画のシナリオのテストがパスしたら終わる。
+1 ファイルの修正や小さなバグ修正など、Issue の無い簡単なタスクをすぐ始めるときに使う。Issue とブランチを作り、計画の承認を得て、計画のシナリオのテストがパスしたら終わる。
 
 ## 手順
 
@@ -75,36 +75,31 @@ git checkout feat/description/123
 
 変更対象のファイルと周辺の既存パターンを読む。
 
-### Step 4: 発見
-
-利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
-カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 5 へ進み、合意したシナリオを計画の Rules に書く。
-
-[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見を省く Issue」にあたる Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Rules に書く。
-
-### Step 5: 計画ドラフト作成
+### Step 4: 計画ドラフト作成
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には起票した Issue を書く。
 
-計画を書く前に、[計画前の発見と clarify](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+計画を書く前に、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「clarify」に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
 質問の決定のカードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
+Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。「シナリオを書かない Issue」にあたる Issue では、Rules に「なし」と、シナリオを書かない理由を書く。
 
 変更対象は作業中の worktree の remote のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
 
-### Step 6: 計画の投稿
+### Step 5: 計画の投稿
 
 書いた本文を、pecot-workflow の MCP ツール `issue_comment_check` に通す。通ったら、公式の MCP の `add_issue_comment` で Issue に投稿する。結果の `id` を、ファイルの `comment_id` に書く。
 
 チェックで外れたら、指摘を直して通し直す。
 
-### Step 7: 承認を待つ
+### Step 6: 承認を待つ
 
 投稿した計画で、利用者の承認を得る。
 
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
-2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
+2. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く。続けて決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
+   - 利用者がチャットと Issue を行き来せずに計画を読めるよう、返信には frontmatter を除いた Story・Rules・Questions を、投稿した本文のまま書く
    - カードの問いは Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
    - 承認の案の動きの欄に、push する Issue に紐づくブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
@@ -113,9 +108,9 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 - 承認が実装の開始の合図なので、実装の編集・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
 - この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、ファイルを読むことと変更前の結果を取得することを行う
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
-- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、もう一度承認を頼んで手番を終える
+- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、直した計画の全文を返信に書き、もう一度承認を頼んで手番を終える
 
-### Step 8: 実装
+### Step 7: 実装
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
@@ -125,6 +120,6 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
 シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
-シナリオのテストを作成するかは、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
+シナリオのテストを作成するかは、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
 シナリオのテストを作成しないシナリオは、実装の後に今のテストを実行してパスを確かめ、その出力を `workDirectory` に保存する。w-pr で、PR の Verified のそのシナリオの節に載せる。
 シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
