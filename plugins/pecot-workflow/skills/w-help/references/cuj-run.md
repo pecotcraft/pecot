@@ -88,7 +88,7 @@ Scenario は、1 回の実行で判定する。
 4. 起動したコマンドと、出力の返信とツールの呼び出しを、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のそのシナリオの節に載せる
 
 ```bash
-claude --plugin-dir <作業ツリーの絶対パス>/plugins/<プラグイン> -p "<When の依頼>" \
+claude --plugin-dir <作業ツリーの絶対パス>/<プラグイン> -p "<When の依頼>" \
   --output-format stream-json --verbose > <workDirectory>/<シナリオの名前>.jsonl
 ```
 
