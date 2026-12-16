@@ -75,7 +75,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ## Phase 2: User Story 4 - テストレベルごとのテストの決まり (Priority: P1)
 
-**Goal**: このリポの決まりと、利用者に配布する pecot-workflow の手順の両方に、4 つのテストレベルそれぞれの扱いを記載する（FR-008〜FR-011）
+**Goal**: 利用者に配布する pecot-workflow の手順に、4 つのテストレベルそれぞれの扱いを表で記載し、このリポの決まりからその表を指す（FR-008〜FR-011）
 
 **Independent Test**: quickstart の 6 の前半。`plan-clarify.md` に contracts/test-level-rules.md の表があり、`test-conventions.md` からその表へ案内がある
 
