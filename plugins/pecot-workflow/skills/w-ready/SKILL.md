@@ -31,7 +31,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 2. ユーザーがEpicタイトルを指定している場合はボードから検索
 3. 不明な場合は、Backlog 内の Epic と Tracker の一覧を返信へ書き、決定のカードで選んでもらう。候補が 4 つを超えうるので、「候補が 4 つを超えるとき」の決まりで、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
 
-2・3 では、[ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりにボードを読む。読んだものを pecot-workflow の MCP ツール `board_show` に渡し、`Backlog` の列から探す。この結果は Step 2 でも使う。
+2・3 では、[ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりにボードのカードを読み、`pecot-status` が `Backlog` のカードから探す。読んだカードは Step 2 でも使う。
 
 #### 本文と sub-issue の読み取り
 
@@ -39,14 +39,10 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ### Step 2: ボードを確認する
 
-二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを確かめる。確かめには pecot-workflow の MCP ツール `board_show` の結果を使う。
-列の欄の名前と選択肢はボードごとの設定で変わり、`board_show` が設定に従って各カードの列を決める。そのため、`list_project_items` の結果から列を読まず、`board_show` を呼んで、その結果の列を使う。
+二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを、ボードのカードの列で確かめる。
 
-1. [ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりに、ボードの欄とカードを読む
-2. 読んだ欄とカードを `reads` に入れて、`board_show` を呼ぶ。サブタスクは Epic と別のリポにあることがあるので、`repo` は渡さず、ボードのすべてのリポのカードを出す
-3. Step 1 で読んだ sub-issue の `owner/repo` と番号を、`board_show` の結果の `board.items` と照らす。照らす項目は `content.repository`・`content.number` にする。各サブタスクの列は、その項目の `workflow` で確かめる
-
-Step 1 で `board_show` を呼んだときは、1・2 を省き、その結果を使う。
+1. [ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりに、ボードの欄とカードを読む。Step 1 で読んだときは、そのカードを使う
+2. Step 1 で読んだ sub-issue の `owner/repo` と番号を、カードの `content.repository`・`content.number` と照らす。各サブタスクの列は、そのカードの `pecot-status` の値で確かめる
 
 これから計画する内容と同じサブタスクがあれば、その番号・題・列を返信に書き、起票の内容を作らずに、別のサブタスクを計画するかを決定のカードで聞く。
 

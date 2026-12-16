@@ -1,8 +1,7 @@
 # ボードの現在の状態を読む
 
-w-active の Step 1 で着手できる Issue を調べるときは、両方の節を読む。w-ready で Epic・Tracker の配下のサブタスクの列を確かめるときは、「ボードのカードを読む」だけを読む。
-
-pecot-workflow の MCP ツール `board_show` に、公式の MCP で読んだものを `reads` で渡す。
+w-active の Step 1 で着手できる Issue を調べるときは、両方の節を読む。読んだものは、pecot-workflow の MCP ツール `board_show` に `reads` で渡す。
+w-ready で Epic・Tracker の配下のサブタスクの列を確かめるときは、「ボードのカードを読む」だけを読み、カードの `pecot-status` の値を列として使う。
 
 ## ボードのカードを読む
 
