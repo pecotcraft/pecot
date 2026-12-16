@@ -108,7 +108,7 @@ const IMAGE_FORMAT_ORDER: readonly ImageFormat[] = ['png', 'jpeg']
 */
 const FONT_NAME = 'Yu Gothic'
 /**
-「実行内容」シートの等幅フォント。和文を含む SQL のコメントも等幅で表示できる。
+「実行コマンド」シートの等幅フォント。和文を含む SQL のコメントも等幅で表示できる。
 */
 const MONO_FONT_NAME = 'MS Gothic'
 /**
@@ -389,7 +389,7 @@ export function buildRootRelsXml(): string {
 }
 
 /**
-「実行内容」シートは rId3 で 2 枚目に置く。rId2 は styles が使う。
+「実行コマンド」シートは rId3 で 2 枚目に置く。rId2 は styles が使う。
 */
 export function buildWorkbookXml(sheetName: string, commandSheetName?: string): string {
   const commandSheet = commandSheetName === undefined
@@ -467,7 +467,7 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
 }
 
 /**
-sheet2.xml (「実行内容」シート)。要素順は sheet1.xml と同じくスキーマで決まっている。
+sheet2.xml (「実行コマンド」シート)。要素順は sheet1.xml と同じくスキーマで決まっている。
 SQL のセルは折り返さず、長い行は右の空のセルへはみ出して表示する。
 印刷は本文のシートと同じく、A・B 列の幅 (DISPLAY_WIDTH_PX) を用紙の幅に合わせる。
 */

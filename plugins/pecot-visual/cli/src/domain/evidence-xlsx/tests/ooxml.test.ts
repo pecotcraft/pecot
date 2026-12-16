@@ -178,14 +178,14 @@ describe('buildWorkbookXml', () => {
     })
   })
 
-  it('「実行内容」シートがあると、2 枚目のシートとして rId3 で参照する', async () => {
-    await explains('`buildWorkbookXml` に「実行内容」シートの名前を渡した場合に、本文のシートの次に、`sheetId` が 2 で `r:id` が `rId3` のシートが加わることを確認します。')
-    const commandSheetName = givenStepSync('「実行内容」シートがある', () => '実行内容')
-    const xml = whenStepSync('「実行内容」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', commandSheetName))
-    thenStepSync('本文のシートの次に「実行内容」シートが並ぶ', () => {
+  it('「実行コマンド」シートがあると、2 枚目のシートとして rId3 で参照する', async () => {
+    await explains('`buildWorkbookXml` に「実行コマンド」シートの名前を渡した場合に、本文のシートの次に、`sheetId` が 2 で `r:id` が `rId3` のシートが加わることを確認します。')
+    const commandSheetName = givenStepSync('「実行コマンド」シートがある', () => '実行コマンド')
+    const xml = whenStepSync('「実行コマンド」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', commandSheetName))
+    thenStepSync('本文のシートの次に「実行コマンド」シートが並ぶ', () => {
       expect(xml).toBe(
         `${DECL}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_OFFICE_REL}">`
-        + `<sheets><sheet name="Evidence" sheetId="1" r:id="rId1"/><sheet name="実行内容" sheetId="2" r:id="rId3"/></sheets>`
+        + `<sheets><sheet name="Evidence" sheetId="1" r:id="rId1"/><sheet name="実行コマンド" sheetId="2" r:id="rId3"/></sheets>`
         + `</workbook>`,
       )
     })
@@ -410,7 +410,7 @@ describe('buildStylesXml', () => {
         // タイトルは濃紺の帯に載るので文字は白。
         + `<font><b/><sz val="16"/><color rgb="FFFFFFFF"/>${FONT_SUFFIX}</font>`
         + `<font><b/><sz val="11"/><color rgb="FF000000"/>${FONT_SUFFIX}</font>`
-        // リンクは青の下線。「実行内容」シートは等幅の MS Gothic。
+        // リンクは青の下線。「実行コマンド」シートは等幅の MS Gothic。
         + `<font><u/><sz val="11"/><color rgb="FF0563C1"/>${FONT_SUFFIX}</font>`
         + `<font><sz val="11"/><color rgb="FF000000"/>${MONO_FONT_SUFFIX}</font>`
         + `<font><b/><sz val="11"/><color rgb="FF000000"/>${MONO_FONT_SUFFIX}</font>`

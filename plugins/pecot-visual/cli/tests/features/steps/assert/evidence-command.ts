@@ -185,7 +185,7 @@ When('それぞれの xlsx の配置を決める', function (this: AssertWorld, 
   state.layouts = state.specs.map(spec => layoutOf(spec))
 })
 
-Then('「実行内容」シートの先頭の行に `No.2` と 2 件目の見出しが記載される', function (this: AssertWorld) {
+Then('「実行コマンド」シートの先頭の行に `No.2` と 2 件目の見出しが記載される', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   assert.equal(cellAt(cells, 'B1')?.text, 'No.2 集計の件数の確認')
 })
@@ -198,7 +198,7 @@ Then('その下の 3 行に、SQL が 1 行ずつ 1 つのセルに記載され�
   )
 })
 
-Then('「実行内容」シートに、No.1 の SQL、1 行の空白行、No.3 の SQL の順に並ぶ', function (this: AssertWorld) {
+Then('「実行コマンド」シートに、No.1 の SQL、1 行の空白行、No.3 の SQL の順に並ぶ', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   assert.deepEqual(
     ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(reference => cellAt(cells, reference)?.text),
@@ -218,13 +218,13 @@ function xfsOf(stylesXml: string): readonly string[] {
   return xfs.matchAll(/<xf [^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g).map(match => match[0]).toArray()
 }
 
-Then('「実行内容」シートのセルのフォントは、等幅の MS Gothic になる', function (this: AssertWorld) {
+Then('「実行コマンド」シートのセルのフォントは、等幅の MS Gothic になる', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   const fonts = fontNamesOfStyles(partOf(this, PART_STYLES))
   assert.deepEqual([...new Set(cells.map(cell => fonts[cell.style]))], ['MS Gothic'])
 })
 
-Then('「実行内容」シートのセルには、折り返しの指定が無い', function (this: AssertWorld) {
+Then('「実行コマンド」シートのセルには、折り返しの指定が無い', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   const xfs = xfsOf(partOf(this, PART_STYLES))
   assert.deepEqual(cells.filter(cell => xfs[cell.style]?.includes('wrapText') !== false).map(cell => cell.reference), [])
@@ -244,18 +244,18 @@ Then('行頭に空白がある行のセルの文字列には、`xml:space="prese
   assert.equal(cellAt(cells, 'B4')?.preserve, true)
 })
 
-Then('本文のシートの 2 件目の見出しの帯のすぐ下の行で、左のセルに「実行内容へ」のリンクが配置され、「実行内容」シートの No.2 の行へ移動する', function (this: AssertWorld) {
+Then('本文のシートの 2 件目の見出しの帯のすぐ下の行で、左のセルに「実行コマンドへ」のリンクが配置され、「実行コマンド」シートの No.2 の行へ移動する', function (this: AssertWorld) {
   const layout = stateOf(this).layouts?.[0]
   if (layout === undefined) throw new Error('配置がありません')
   const xml = partOf(this, PART_SHEET)
   const reference = `B${(secondCaptionRow(layout) + 1).toString()}`
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), reference)?.text, links: hyperlinksOf(xml) },
-    { text: '実行内容へ', links: [{ reference, location: sheetLocation('実行内容', 'B1') }] },
+    { text: '実行コマンドへ', links: [{ reference, location: sheetLocation('実行コマンド', 'B1') }] },
   )
 })
 
-Then('「実行内容」シートの No.2 の行の左のセルに「項目へ戻る」のリンクが配置され、本文のシートの 2 件目の見出しへ移動する', function (this: AssertWorld) {
+Then('「実行コマンド」シートの No.2 の行の左のセルに「項目へ戻る」のリンクが配置され、本文のシートの 2 件目の見出しへ移動する', function (this: AssertWorld) {
   const layout = stateOf(this).layouts?.[0]
   if (layout === undefined) throw new Error('配置がありません')
   const xml = partOf(this, PART_COMMAND_SHEET)

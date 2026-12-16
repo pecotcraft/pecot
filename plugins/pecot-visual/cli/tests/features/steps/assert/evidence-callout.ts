@@ -126,7 +126,7 @@ When('xlsx の配置を決める', function (this: AssertWorld, _block: string) 
 })
 
 When('xlsx を生成する', function (this: AssertWorld, _block: string) {
-  // 「実行内容」シートのシナリオも同じ文の When を使う
+  // 「実行コマンド」シートのシナリオも同じ文の When を使う
   if (hasCommandState(this)) {
     generateCommandWorkbook(this)
     return

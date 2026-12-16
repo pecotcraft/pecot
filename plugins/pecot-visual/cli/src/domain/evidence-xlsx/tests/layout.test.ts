@@ -640,9 +640,9 @@ describe('buildEvidenceLayout — 寸法によらない不変条件', () => {
   })
 })
 
-describe('buildEvidenceLayout — 実行内容のシート', () => {
+describe('buildEvidenceLayout — 実行コマンドのシート', () => {
   it('末尾が改行の command でも、次の項目との間の空白行は 1 行になる', async () => {
-    await explains('「実行内容」シートの行を作成する `buildEvidenceLayout` のテストです。末尾が改行の `command` を持つ項目の次に別の項目がある場合に、末尾の改行で空の行が増えず、項目の間の空白行が 1 行になることを確認します。')
+    await explains('「実行コマンド」シートの行を作成する `buildEvidenceLayout` のテストです。末尾が改行の `command` を持つ項目の次に別の項目がある場合に、末尾の改行で空の行が増えず、項目の間の空白行が 1 行になることを確認します。')
     const input = givenStepSync<LayoutInput>('末尾が改行の command を持つ項目と、command を持つ別の項目がある', () => ({
       ...HEADER,
       extraHeaders: [],

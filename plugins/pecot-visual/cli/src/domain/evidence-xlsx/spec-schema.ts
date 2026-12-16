@@ -60,7 +60,7 @@ export interface EvidenceItem {
   readonly imagePath: string
   readonly caption?: string
   readonly annotations?: readonly Annotation[]
-  // SQL や操作のコマンド。改行で区切った 1 行ずつを「実行内容」シートの 1 セルに書く。
+  // SQL や操作のコマンド。改行で区切った 1 行ずつを「実行コマンド」シートの 1 セルに書く。
   readonly command?: string
 }
 

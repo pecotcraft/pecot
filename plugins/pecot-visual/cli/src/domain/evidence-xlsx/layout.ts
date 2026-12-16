@@ -30,7 +30,7 @@ export const SHEET_NAME = 'Evidence'
 /**
 SQL や操作のコマンドを載せるシート名。
 */
-export const COMMAND_SHEET_NAME = '実行内容'
+export const COMMAND_SHEET_NAME = '実行コマンド'
 /**
 画像の最大表示幅 (px)。超える画像は縦横比維持で縮小し、以下は原寸。
 */
@@ -132,15 +132,15 @@ Excel 実機 + 実 Yu Gothic での比率は、目視でしか確かめられな
 */
 export const VALUE_COLUMN_WIDTH_PX = DISPLAY_WIDTH_PX - LABEL_COLUMN_WIDTH_PX
 /**
-「実行内容」シートの、項目へ戻るリンクの列 (A) と、見出しと SQL の列 (B)。どちらも 1-based。
+「実行コマンド」シートの、項目へ戻るリンクの列 (A) と、見出しと SQL の列 (B)。どちらも 1-based。
 */
 export const COMMAND_LINK_COLUMN = 1
 export const COMMAND_LINK_COLUMN_WIDTH_PX = 100
 export const COMMAND_TEXT_COLUMN = 2
-const COMMAND_LINK_TEXT = '実行内容へ'
+const COMMAND_LINK_TEXT = '実行コマンドへ'
 const BACK_LINK_TEXT = '項目へ戻る'
 /**
-「実行内容」シートで、項目と項目の間に挟む空白行の数。
+「実行コマンド」シートで、項目と項目の間に挟む空白行の数。
 */
 const COMMAND_GAP_ROWS = 1
 const LINE_BREAK = /\r\n|\r|\n/
@@ -332,7 +332,7 @@ export interface SheetHyperlink {
 }
 
 /**
-「実行内容」シート。SQL を記述した項目が 1 件も無ければ作らない。
+「実行コマンド」シート。SQL を記述した項目が 1 件も無ければ作らない。
 */
 export interface CommandSheet {
   readonly name: string
@@ -364,7 +364,7 @@ export interface EvidenceLayout {
   */
   readonly valueColumnWidthPx: number
   /**
-  本文のシートの、見出しの帯のすぐ下から「実行内容」シートへのリンク。
+  本文のシートの、見出しの帯のすぐ下から「実行コマンド」シートへのリンク。
   */
   readonly hyperlinks: readonly SheetHyperlink[]
   readonly commandSheet: CommandSheet | undefined
