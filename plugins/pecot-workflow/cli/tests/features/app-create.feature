@@ -1,7 +1,7 @@
 Feature: app_create
   保守者と利用者は、app_create で作成した App の名前と鍵の名前から、pecot-workflow のものだと読み取りたい
 
-  @req-021
+  @req-029
   Rule: `name` を省くと、作成画面の App の名前を `pecot-workflow-<owner>` にする
 
     @component-integration
@@ -24,7 +24,7 @@ Feature: app_create
         """
       Then GitHub の作成画面に送信される manifest の `name` が `acme-board` になる
 
-  @req-022
+  @req-030
   Rule: 鍵を `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` の名前で登録する
 
     @component-integration
