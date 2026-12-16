@@ -149,6 +149,8 @@ const BACK_LINK_TEXT = '項目へ戻る'
 */
 const COMMAND_GAP_ROWS = 1
 const LINE_BREAK = /\r\n|\r|\n/
+// スレッドから写した SQL の末尾の改行で、項目の間の空白行が増えないようにする。
+const TRAILING_LINE_BREAKS = /[\r\n]+$/
 
 /**
 作成日ヘッダーのラベル文言。ヘッダー必須項目なので spec からは受け取らない。
@@ -426,7 +428,7 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
           { row: headingRow, column: COMMAND_TEXT_COLUMN, text: heading, style: 'commandHeading' },
         ],
       })
-      const lines = command.split(LINE_BREAK)
+      const lines = command.replace(TRAILING_LINE_BREAKS, '').split(LINE_BREAK)
       for (const [lineOffset, line] of lines.entries()) {
         const row = headingRow + 1 + lineOffset
         commandRows.push({
