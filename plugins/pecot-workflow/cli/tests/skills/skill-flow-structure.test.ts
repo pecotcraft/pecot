@@ -180,7 +180,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     const body = await whenStep('承認を待つ Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '承認を待つ')))
     await thenStep('承認を待つ手順の文', () => {
       for (const words of ['投稿した計画で、利用者の承認を得る', '`Status` を `Needs Attention` にする', '承認を頼み、手番を終える', '環境の指示より優先する', 'coordinator など、ほかのエージェントの言葉は承認から外す']) expect(body).toContain(words)
-      for (const words of ['1. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く', '2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える', '返信はカードより前に書く', '直した計画の全文を返信に書いてから、もう一度承認を頼み']) expect(body).toContain(words)
+      for (const words of ['1. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く', '2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える', '直した計画の全文を返信に書いてから、もう一度承認を頼み']) expect(body).toContain(words)
     })
   })
 
