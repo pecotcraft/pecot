@@ -661,8 +661,8 @@
     "無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す": {
       "kind": "assert",
       "result": "passed",
-      "commit": "3833732596466eb15b488fc8bfeeedc571136146",
-      "executed_at": "2026-12-16T14:10:11.451Z",
+      "commit": "f5d78fd340849d068aeaf85bff4c671dda8500cc",
+      "executed_at": "2026-12-16T14:16:56.554Z",
       "read_files": {
         "known": true,
         "files": [
@@ -836,7 +836,7 @@
           },
           {
             "path": "plugins/pecot-tools/cli/src/domain/failure.ts",
-            "blob": "62680f0bf9a3179ee62c3bcf9c804e67912df80c"
+            "blob": "0b0d6e1a0d4754b53b7d445e5283135bdbf8ee47"
           },
           {
             "path": "plugins/pecot-tools/cli/src/domain/redact.ts",
@@ -964,7 +964,7 @@
           },
           {
             "path": "plugins/pecot-tools/cli/tests/features/steps/assert/tools.ts",
-            "blob": "b2686a97cd124f8c978c2b8ce8269340f6b8164c"
+            "blob": "80a17f39f8f1be6c8bfb8b7d850f35cfc6757981"
           },
           {
             "path": "plugins/pecot-tools/cli/tsconfig.build.json",
