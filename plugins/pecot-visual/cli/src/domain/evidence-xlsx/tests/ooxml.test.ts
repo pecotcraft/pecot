@@ -177,6 +177,20 @@ describe('buildWorkbookXml', () => {
       )
     })
   })
+
+  it('「実行内容」シートがあると、本文のシートの印刷範囲を A〜C 列に限る', async () => {
+    await explains('`buildWorkbookXml` に「実行内容」シートの名前を渡した場合に、本文のシートの印刷範囲が A〜C 列になり、リンクの D 列を含まないことを確認します。')
+    const commandSheetName = givenStepSync('「実行内容」シートがある', () => '実行内容')
+    const xml = whenStepSync('「実行内容」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', commandSheetName))
+    thenStepSync('印刷範囲が Evidence の A〜C 列になる', () => {
+      expect(xml).toBe(
+        `${DECL}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_OFFICE_REL}">`
+        + `<sheets><sheet name="Evidence" sheetId="1" r:id="rId1"/><sheet name="実行内容" sheetId="2" r:id="rId3"/></sheets>`
+        + `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">&apos;Evidence&apos;!$A:$C</definedName></definedNames>`
+        + `</workbook>`,
+      )
+    })
+  })
 })
 
 describe('buildSheetXml', () => {
@@ -441,7 +455,7 @@ describe('buildStylesXml', () => {
         + `<xf numFmtId="0" fontId="2" fillId="4" borderId="3" xfId="0"`
         + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
         + `<alignment vertical="center"/></xf>`
-        // link・commandLink・commandHeading・command は塗りも罫線も無く、折り返さない。
+        // link・commandLink・commandHeading・command は塗りと罫線が無く、折り返さない。
         + [3, 6, 5, 4].map(fontId => `<xf numFmtId="0" fontId="${fontId.toString()}" fillId="0" borderId="0" xfId="0"`
           + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
           + `<alignment vertical="center"/></xf>`).join('')

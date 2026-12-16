@@ -90,8 +90,12 @@ function unescapeXml(text: string): string {
     .replaceAll('&amp;', '&')
 }
 
+function sheetLocation(sheet: string, cell: string): string {
+  return `'${sheet}'!${cell}`
+}
+
 function cellsOf(xml: string): readonly Cell[] {
-  // 属性の並びは buildCellXml が固定しているので、選択肢どうしが重ならず backtracking しない
+  // 属性の並びは buildCellXml が固定する。選択肢が重ならないので backtracking しない
   // eslint-disable-next-line security/detect-unsafe-regex
   return xml.matchAll(/<c r="([A-Z]+\d+)" s="(\d+)"(?: t="(\w+)")?(?:\/>|>([\s\S]*?)<\/c>)/g).map((match) => {
     const body = match[4] ?? ''
@@ -245,7 +249,7 @@ Then('本文のシートの 2 件目の見出しの行で、見出しの帯の�
   const reference = `D${secondCaptionRow(layout).toString()}`
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), reference)?.text, links: hyperlinksOf(xml) },
-    { text: '実行内容へ', links: [{ reference, location: '\'実行内容\'!B1' }] },
+    { text: '実行内容へ', links: [{ reference, location: sheetLocation('実行内容', 'B1') }] },
   )
 })
 

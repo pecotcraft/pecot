@@ -37,6 +37,7 @@ import {
   LABEL_COLUMN_WIDTH_PX,
   LINK_COLUMN,
   LINK_COLUMN_WIDTH_PX,
+  MARGIN_LEFT_COL,
   VALUE_COLUMN,
   VALUE_COLUMN_WIDTH_PX,
 } from './layout.js'
@@ -398,7 +399,18 @@ export function buildWorkbookXml(sheetName: string, commandSheetName?: string): 
     : `<sheet name="${escapeXml(sanitizeXmlText(commandSheetName))}" sheetId="2" r:id="rId3"/>`
   return `${XML_DECLARATION}\n<workbook xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
     + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/>${commandSheet}</sheets>`
+    + (commandSheetName === undefined ? '' : printAreaXml(sheetName))
     + `</workbook>`
+}
+
+/**
+本文のシートの印刷を A〜C 列に限り、D 列の「実行内容へ」で印刷の倍率が変わらないようにする。
+行は限らず、印刷範囲の無いシートと同じく値と画像のある行までを印刷する。
+*/
+function printAreaXml(sheetName: string): string {
+  const quoted = `'${sanitizeXmlText(sheetName).replaceAll('\'', '\'\'')}'`
+  const area = `${quoted}!$${columnName(MARGIN_LEFT_COL)}:$${columnName(VALUE_COLUMN)}`
+  return `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">${escapeXml(area)}</definedName></definedNames>`
 }
 
 export function buildWorkbookRelsXml(hasCommandSheet = false): string {
