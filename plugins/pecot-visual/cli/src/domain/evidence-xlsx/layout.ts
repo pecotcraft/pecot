@@ -24,9 +24,13 @@ import type {
 } from './spec-schema.js'
 
 /**
-単一シート名。
+本文のシート名。
 */
 export const SHEET_NAME = 'Evidence'
+/**
+SQL や操作のコマンドを載せるシート名。
+*/
+export const COMMAND_SHEET_NAME = '実行内容'
 /**
 画像の最大表示幅 (px)。超える画像は縦横比維持で縮小し、以下は原寸。
 */
@@ -127,6 +131,24 @@ Yu Gothic の無い LibreOffice では代替フォントが当たる。その場
 Excel 実機 + 実 Yu Gothic での比率は、目視でしか確かめられない。
 */
 export const VALUE_COLUMN_WIDTH_PX = DISPLAY_WIDTH_PX - LABEL_COLUMN_WIDTH_PX
+/**
+見出しの帯の右隣の、「実行内容」シートへのリンクを置く列 (1-based) = D と、その表示幅 (px)。
+帯の中に置くと、長い見出しが値列へはみ出せずに切れる。
+*/
+export const LINK_COLUMN = VALUE_COLUMN + 1
+export const LINK_COLUMN_WIDTH_PX = 100
+/**
+「実行内容」シートの、項目へ戻るリンクの列 (A) と、見出しと SQL の列 (B)。どちらも 1-based。
+*/
+export const COMMAND_LINK_COLUMN = 1
+export const COMMAND_TEXT_COLUMN = 2
+const COMMAND_LINK_TEXT = '実行内容へ'
+const BACK_LINK_TEXT = '項目へ戻る'
+/**
+「実行内容」シートで、項目と項目の間に挟む空白行の数。
+*/
+const COMMAND_GAP_ROWS = 1
+const LINE_BREAK = /\r\n|\r|\n/
 
 /**
 作成日ヘッダーのラベル文言。ヘッダー必須項目なので spec からは受け取らない。
@@ -158,6 +180,10 @@ export type CellStyle
     | 'value'
     | 'captionBandLeft'
     | 'captionBandRight'
+    | 'link'
+    | 'commandLink'
+    | 'commandHeading'
+    | 'command'
 
 /**
 シート上のセル 1 件。row / column はいずれも 1-based。
@@ -297,6 +323,27 @@ export interface EvidenceImageSource {
   readonly height: number
 }
 
+/**
+セル (row / column は 1-based) から、別のシートのセルへ移動するリンク。
+*/
+export interface SheetHyperlink {
+  readonly row: number
+  readonly column: number
+  readonly targetSheet: string
+  readonly targetRow: number
+  readonly targetColumn: number
+}
+
+/**
+「実行内容」シート。SQL を記述した項目が 1 件も無ければ作らない。
+*/
+export interface CommandSheet {
+  readonly name: string
+  readonly rows: readonly SheetRow[]
+  readonly hyperlinks: readonly SheetHyperlink[]
+  readonly lastRow: number
+}
+
 export interface EvidenceLayoutInput {
   readonly title: string
   readonly createdDate: string
@@ -319,6 +366,11 @@ export interface EvidenceLayout {
   値列の表示幅 (px)。吹き出しがあれば、帯の右端が枠の右端とそろう幅まで広げる。
   */
   readonly valueColumnWidthPx: number
+  /**
+  本文のシートの、見出しの右隣から「実行内容」シートへのリンク。
+  */
+  readonly hyperlinks: readonly SheetHyperlink[]
+  readonly commandSheet: CommandSheet | undefined
 }
 
 /**
@@ -344,6 +396,10 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
   nextRow += ITEM_GAP_ROWS
 
   const placements: ImagePlacement[] = []
+  const hyperlinks: SheetHyperlink[] = []
+  const commandRows: SheetRow[] = []
+  const commandHyperlinks: SheetHyperlink[] = []
+  let nextCommandRow = 1
   for (const [offset, image] of input.images.entries()) {
     const index = offset + 1
     const display = scaleToDisplay(image.width, image.height)
@@ -351,12 +407,36 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     const drawing = drawingSize(annotationShapes, display.width, display.height)
     const occupiedRows = Math.ceil(drawing.height / ROW_HEIGHT_PX)
     const captionRow = nextRow
-    rows.push(bandRow(
-      captionRow,
-      BAND_ROW_HEIGHT_POINTS,
-      `No.${index.toString()} ${image.item.caption}`,
-      CAPTION_BAND,
-    ))
+    const heading = `No.${index.toString()} ${image.item.caption}`
+    const caption = bandRow(captionRow, BAND_ROW_HEIGHT_POINTS, heading, CAPTION_BAND)
+    const { command } = image.item
+    if (command === undefined) {
+      rows.push(caption)
+    }
+    else {
+      const headingRow = nextCommandRow
+      rows.push({ ...caption, cells: [...caption.cells, { row: captionRow, column: LINK_COLUMN, text: COMMAND_LINK_TEXT, style: 'link' }] })
+      hyperlinks.push({ row: captionRow, column: LINK_COLUMN, targetSheet: COMMAND_SHEET_NAME, targetRow: headingRow, targetColumn: COMMAND_TEXT_COLUMN })
+      commandHyperlinks.push({ row: headingRow, column: COMMAND_LINK_COLUMN, targetSheet: SHEET_NAME, targetRow: captionRow, targetColumn: LABEL_COLUMN })
+      commandRows.push({
+        row: headingRow,
+        heightPoints: DEFAULT_ROW_HEIGHT_POINTS,
+        cells: [
+          { row: headingRow, column: COMMAND_LINK_COLUMN, text: BACK_LINK_TEXT, style: 'commandLink' },
+          { row: headingRow, column: COMMAND_TEXT_COLUMN, text: heading, style: 'commandHeading' },
+        ],
+      })
+      const lines = command.split(LINE_BREAK)
+      for (const [lineOffset, line] of lines.entries()) {
+        const row = headingRow + 1 + lineOffset
+        commandRows.push({
+          row,
+          heightPoints: DEFAULT_ROW_HEIGHT_POINTS,
+          cells: line === '' ? [] : [{ row, column: COMMAND_TEXT_COLUMN, text: line, style: 'command' }],
+        })
+      }
+      nextCommandRow = headingRow + 1 + lines.length + COMMAND_GAP_ROWS
+    }
     placements.push({
       index,
       anchor: {
@@ -383,7 +463,17 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     DISPLAY_WIDTH_PX,
     ...placements.map(placement => Math.ceil(placement.drawingWidthEmu / EMU_PER_PIXEL)),
   )
-  return { sheetName: SHEET_NAME, rows, placements, lastRow, valueColumnWidthPx: contentWidthPx - LABEL_COLUMN_WIDTH_PX }
+  return {
+    sheetName: SHEET_NAME,
+    rows,
+    placements,
+    lastRow,
+    valueColumnWidthPx: contentWidthPx - LABEL_COLUMN_WIDTH_PX,
+    hyperlinks,
+    commandSheet: commandRows.length === 0
+      ? undefined
+      : { name: COMMAND_SHEET_NAME, rows: commandRows, hyperlinks: commandHyperlinks, lastRow: nextCommandRow - 1 - COMMAND_GAP_ROWS },
+  }
 }
 
 /**

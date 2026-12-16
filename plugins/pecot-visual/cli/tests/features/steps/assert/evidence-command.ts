@@ -11,6 +11,7 @@ import type { EvidenceItem, NormalizedEvidenceSpec } from '../../../../src/domai
 import { parseEvidenceSpec } from '../../../../src/domain/evidence-xlsx/spec-schema.js'
 
 const SQL = ['SELECT status, count(*)', 'FROM access_logs', 'GROUP BY status']
+const SQL_TEXT = SQL.join('\n')
 
 interface CommandState {
   readonly specs: readonly NormalizedEvidenceSpec[]
@@ -73,7 +74,7 @@ function partOf(world: AssertWorld, part: string): string {
 }
 
 interface Cell {
-  readonly ref: string
+  readonly reference: string
   readonly style: number
   readonly inlineString: boolean
   readonly preserve: boolean
@@ -90,11 +91,13 @@ function unescapeXml(text: string): string {
 }
 
 function cellsOf(xml: string): readonly Cell[] {
+  // 属性の並びは buildCellXml が固定しているので、選択肢どうしが重ならず backtracking しない
+  // eslint-disable-next-line security/detect-unsafe-regex
   return xml.matchAll(/<c r="([A-Z]+\d+)" s="(\d+)"(?: t="(\w+)")?(?:\/>|>([\s\S]*?)<\/c>)/g).map((match) => {
     const body = match[4] ?? ''
     const text = /<t( xml:space="preserve")?>([\s\S]*?)<\/t>/.exec(body)
     return {
-      ref: match[1] ?? '',
+      reference: match[1] ?? '',
       style: Number(match[2]),
       inlineString: match[3] === 'inlineStr',
       preserve: text?.[1] !== undefined,
@@ -103,18 +106,18 @@ function cellsOf(xml: string): readonly Cell[] {
   }).toArray()
 }
 
-function cellAt(cells: readonly Cell[], ref: string): Cell | undefined {
-  return cells.find(cell => cell.ref === ref)
+function cellAt(cells: readonly Cell[], reference: string): Cell | undefined {
+  return cells.find(cell => cell.reference === reference)
 }
 
 interface Hyperlink {
-  readonly ref: string
+  readonly reference: string
   readonly location: string
 }
 
 function hyperlinksOf(xml: string): readonly Hyperlink[] {
   return xml.matchAll(/<hyperlink ref="([A-Z]+\d+)" location="([^"]*)"/g)
-    .map(match => ({ ref: match[1] ?? '', location: unescapeXml(match[2] ?? '') }))
+    .map(match => ({ reference: match[1] ?? '', location: unescapeXml(match[2] ?? '') }))
     .toArray()
 }
 
@@ -122,38 +125,47 @@ function sheetNames(workbookXml: string): readonly string[] {
   return workbookXml.matchAll(/<sheet name="([^"]*)"/g).map(match => match[1] ?? '').toArray()
 }
 
-function captionRowOf(layout: Readonly<EvidenceLayout>, index: number): number {
-  const row = layout.rows.find(entry => entry.cells.some(cell => cell.text?.startsWith(`No.${index.toString()} `) === true))
-  if (row === undefined) throw new Error(`No.${index.toString()} の見出しの行がありません`)
+function secondCaptionRow(layout: Readonly<EvidenceLayout>): number {
+  const row = layout.rows.find(entry => entry.cells.some(cell => cell.text?.startsWith('No.2 ') === true))
+  if (row === undefined) throw new Error('No.2 の見出しの行がありません')
   return row.row
 }
 
+function bandCells(layout: Readonly<EvidenceLayout>): unknown {
+  return layout.rows.map(row => ({ ...row, cells: row.cells.filter(cell => cell.column <= 3) }))
+}
+
 Given('仕様 JSON の 2 件目の項目の `command` に、3 行の SQL が記述されている', function (this: AssertWorld) {
-  states.set(this, { specs: [specOf([item('ログインの確認'), item('集計の件数の確認', SQL.join('\n')), item('ログアウトの確認')])] })
+  const items = [item('ログインの確認'), item('集計の件数の確認', SQL_TEXT), item('ログアウトの確認')]
+  states.set(this, { specs: [specOf(items)] })
 })
 
 Given('仕様 JSON の 1 件目と 3 件目の項目の `command` に SQL が記述されている', function (this: AssertWorld) {
-  states.set(this, { specs: [specOf([item('一覧の確認', 'SELECT 1'), item('画面の確認'), item('件数の確認', 'SELECT 3\nFROM t')])] })
+  const items = [item('一覧の確認', 'SELECT 1'), item('画面の確認'), item('件数の確認', 'SELECT 3\nFROM t')]
+  states.set(this, { specs: [specOf(items)] })
 })
 
 Given('仕様 JSON の項目の `command` に SQL が記述されている', function (this: AssertWorld) {
-  states.set(this, { specs: [specOf([item('件数の確認', SQL.join('\n'))])] })
+  const items = [item('件数の確認', SQL_TEXT)]
+  states.set(this, { specs: [specOf(items)] })
 })
 
 Given('項目の `command` に、`=1` で始まる行、`-- 集計` で始まる行、行頭に空白 4 つがある行が記述されている', function (this: AssertWorld) {
   const lines = ['=1', '-- 集計', '    WHERE status = 200']
-  states.set(this, { specs: [specOf([item('件数の確認', lines.join('\n'))])], lines })
+  const items = [item('件数の確認', lines.join('\n'))]
+  states.set(this, { specs: [specOf(items)], lines })
 })
 
 Given('仕様 JSON の 2 件目の項目の `command` に SQL が記述されている', function (this: AssertWorld) {
-  states.set(this, { specs: [specOf([item('ログインの確認'), item('集計の件数の確認', SQL.join('\n'))])] })
+  const items = [item('ログインの確認'), item('集計の件数の確認', SQL_TEXT)]
+  states.set(this, { specs: [specOf(items)] })
 })
 
 Given('同じ画像と注釈の仕様 JSON が 2 つあり、一方だけ項目の `command` に SQL が記述されている', function (this: AssertWorld) {
   states.set(this, {
     specs: [
       specOf([item('ログインの確認'), item('集計の件数の確認')]),
-      specOf([item('ログインの確認'), item('集計の件数の確認', SQL.join('\n'))]),
+      specOf([item('ログインの確認'), item('集計の件数の確認', SQL_TEXT)]),
     ],
   })
 })
@@ -175,7 +187,7 @@ Then('「実行内容」シートの先頭の行に `No.2` と 2 件目の見出
 Then('その下の 3 行に、SQL が 1 行ずつ 1 つのセルに記載される', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   assert.deepEqual(
-    ['B2', 'B3', 'B4', 'B5'].map(ref => cellAt(cells, ref)?.text),
+    ['B2', 'B3', 'B4', 'B5'].map(reference => cellAt(cells, reference)?.text),
     [...SQL, undefined],
   )
 })
@@ -183,7 +195,7 @@ Then('その下の 3 行に、SQL が 1 行ずつ 1 つのセルに記載され�
 Then('「実行内容」シートに、No.1 の SQL、1 行の空白行、No.3 の SQL の順に並ぶ', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   assert.deepEqual(
-    ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(ref => cellAt(cells, ref)?.text),
+    ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(reference => cellAt(cells, reference)?.text),
     ['No.1 一覧の確認', 'SELECT 1', undefined, 'No.3 件数の確認', 'SELECT 3', 'FROM t'],
   )
 })
@@ -209,14 +221,14 @@ Then('「実行内容」シートのセルのフォントは、等幅の MS Goth
 Then('「実行内容」シートのセルには、折り返しの指定が無い', function (this: AssertWorld) {
   const cells = cellsOf(partOf(this, PART_COMMAND_SHEET))
   const xfs = xfsOf(partOf(this, PART_STYLES))
-  assert.deepEqual(cells.filter(cell => xfs[cell.style]?.includes('wrapText') !== false).map(cell => cell.ref), [])
+  assert.deepEqual(cells.filter(cell => xfs[cell.style]?.includes('wrapText') !== false).map(cell => cell.reference), [])
 })
 
 Then('3 行とも数式でない文字列のセルになり、セルの文字列は記述した行と同じになる', function (this: AssertWorld) {
   const xml = partOf(this, PART_COMMAND_SHEET)
   const cells = cellsOf(xml)
   assert.deepEqual(
-    { formulas: xml.includes('<f>') || xml.includes('<f '), lines: ['B2', 'B3', 'B4'].map(ref => ({ inlineString: cellAt(cells, ref)?.inlineString, text: cellAt(cells, ref)?.text })) },
+    { formulas: xml.includes('<f>') || xml.includes('<f '), lines: ['B2', 'B3', 'B4'].map(reference => ({ inlineString: cellAt(cells, reference)?.inlineString, text: cellAt(cells, reference)?.text })) },
     { formulas: false, lines: (stateOf(this).lines ?? []).map(text => ({ inlineString: true, text })) },
   )
 })
@@ -230,10 +242,10 @@ Then('本文のシートの 2 件目の見出しの行で、見出しの帯の�
   const layout = stateOf(this).layouts?.[0]
   if (layout === undefined) throw new Error('配置がありません')
   const xml = partOf(this, PART_SHEET)
-  const ref = `D${captionRowOf(layout, 2).toString()}`
+  const reference = `D${secondCaptionRow(layout).toString()}`
   assert.deepEqual(
-    { text: cellAt(cellsOf(xml), ref)?.text, links: hyperlinksOf(xml) },
-    { text: '実行内容へ', links: [{ ref, location: '\'実行内容\'!B1' }] },
+    { text: cellAt(cellsOf(xml), reference)?.text, links: hyperlinksOf(xml) },
+    { text: '実行内容へ', links: [{ reference, location: '\'実行内容\'!B1' }] },
   )
 })
 
@@ -243,14 +255,13 @@ Then('「実行内容」シートの No.2 の行の左のセルに「項目へ�
   const xml = partOf(this, PART_COMMAND_SHEET)
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), 'A1')?.text, links: hyperlinksOf(xml) },
-    { text: '項目へ戻る', links: [{ ref: 'A1', location: `'Evidence'!B${captionRowOf(layout, 2).toString()}` }] },
+    { text: '項目へ戻る', links: [{ reference: 'A1', location: `'Evidence'!B${secondCaptionRow(layout).toString()}` }] },
   )
 })
 
 Then('2 つの配置で、見出しの行・画像の位置・注釈の図形が一致する', function (this: AssertWorld) {
   const [without, withCommand] = stateOf(this).layouts ?? []
   if (without === undefined || withCommand === undefined) throw new Error('配置が 2 つありません')
-  const bandCells = (layout: Readonly<EvidenceLayout>): unknown => layout.rows.map(row => ({ ...row, cells: row.cells.filter(cell => cell.column <= 3) }))
   assert.deepEqual(
     { rows: bandCells(withCommand), placements: withCommand.placements },
     { rows: bandCells(without), placements: without.placements },

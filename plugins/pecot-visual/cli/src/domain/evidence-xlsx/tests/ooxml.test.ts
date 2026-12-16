@@ -369,6 +369,7 @@ function columnWidthToPixels(width: number): number {
 
 describe('buildStylesXml', () => {
   const FONT_SUFFIX = `<name val="Yu Gothic"/><family val="3"/><charset val="128"/>`
+  const MONO_FONT_SUFFIX = `<name val="MS Gothic"/><family val="3"/><charset val="128"/>`
   const THIN = thinSide
   const ALL_BORDER = `<border>`
     + THIN('left') + THIN('right') + THIN('top') + THIN('bottom')
@@ -391,11 +392,16 @@ describe('buildStylesXml', () => {
     thenStepSync('フォント・塗り・罫線・cellXfs が、具体的な値どおりに出力される', () => {
       expect(xml).toBe(
         `${DECL}<styleSheet xmlns="${NS_MAIN}">`
-        + `<fonts count="3">`
+        + `<fonts count="7">`
         + `<font><sz val="11"/><color rgb="FF000000"/>${FONT_SUFFIX}</font>`
         // タイトルは濃紺の帯に載るので文字は白。
         + `<font><b/><sz val="16"/><color rgb="FFFFFFFF"/>${FONT_SUFFIX}</font>`
         + `<font><b/><sz val="11"/><color rgb="FF000000"/>${FONT_SUFFIX}</font>`
+        // リンクは青の下線。「実行内容」シートは等幅の MS Gothic。
+        + `<font><u/><sz val="11"/><color rgb="FF0563C1"/>${FONT_SUFFIX}</font>`
+        + `<font><sz val="11"/><color rgb="FF000000"/>${MONO_FONT_SUFFIX}</font>`
+        + `<font><b/><sz val="11"/><color rgb="FF000000"/>${MONO_FONT_SUFFIX}</font>`
+        + `<font><u/><sz val="11"/><color rgb="FF0563C1"/>${MONO_FONT_SUFFIX}</font>`
         + `</fonts>`
         // fillId 0 = none / 1 = gray125 は予約。solid の色は fgColor で与える。
         + `<fills count="5">`
@@ -413,7 +419,7 @@ describe('buildStylesXml', () => {
         + `</borders>`
         + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
         // cellXfs の並びは既定 xf → CELL_STYLE_ORDER の順。
-        + `<cellXfs count="7">`
+        + `<cellXfs count="11">`
         + `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`
         // タイトル帯の左右。塗りとフォントは同じで borderId だけが違う。
         + `<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0"`
@@ -435,6 +441,10 @@ describe('buildStylesXml', () => {
         + `<xf numFmtId="0" fontId="2" fillId="4" borderId="3" xfId="0"`
         + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
         + `<alignment vertical="center"/></xf>`
+        // link・commandLink・commandHeading・command は塗りも罫線も無く、折り返さない。
+        + [3, 6, 5, 4].map(fontId => `<xf numFmtId="0" fontId="${fontId.toString()}" fillId="0" borderId="0" xfId="0"`
+          + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
+          + `<alignment vertical="center"/></xf>`).join('')
         + `</cellXfs>`
         + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
         + `<dxfs count="0"/><tableStyles count="0"/>`
@@ -496,6 +506,10 @@ describe('buildStylesXml', () => {
         'value',
         'captionBandLeft',
         'captionBandRight',
+        'link',
+        'commandLink',
+        'commandHeading',
+        'command',
       ])
       expect(new Set(styleOrder).size).toBe(styleOrder.length)
     })
