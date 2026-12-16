@@ -244,14 +244,14 @@ Then('行頭に空白がある行のセルの文字列には、`xml:space="prese
   assert.equal(cellAt(cells, 'B4')?.preserve, true)
 })
 
-Then('本文のシートの 2 件目の見出しの帯のすぐ下の行で、左のセルに「実行コマンドへ」のリンクが配置され、「実行コマンド」シートの No.2 の行へ移動する', function (this: AssertWorld) {
+Then('本文のシートの 2 件目の見出しの帯のすぐ下の行で、左のセルに「実行コマンド」のリンクが配置され、「実行コマンド」シートの No.2 の行へ移動する', function (this: AssertWorld) {
   const layout = stateOf(this).layouts?.[0]
   if (layout === undefined) throw new Error('配置がありません')
   const xml = partOf(this, PART_SHEET)
   const reference = `B${(secondCaptionRow(layout) + 1).toString()}`
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), reference)?.text, links: hyperlinksOf(xml) },
-    { text: '実行コマンドへ', links: [{ reference, location: sheetLocation('実行コマンド', 'B1') }] },
+    { text: '実行コマンド', links: [{ reference, location: sheetLocation('実行コマンド', 'B1') }] },
   )
 })
 

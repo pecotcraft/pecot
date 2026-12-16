@@ -137,7 +137,7 @@ export const VALUE_COLUMN_WIDTH_PX = DISPLAY_WIDTH_PX - LABEL_COLUMN_WIDTH_PX
 export const COMMAND_LINK_COLUMN = 1
 export const COMMAND_LINK_COLUMN_WIDTH_PX = 100
 export const COMMAND_TEXT_COLUMN = 2
-const COMMAND_LINK_TEXT = '実行コマンドへ'
+const COMMAND_LINK_TEXT = COMMAND_SHEET_NAME
 const BACK_LINK_TEXT = '項目へ戻る'
 /**
 「実行コマンド」シートで、項目と項目の間に挟む空白行の数。
