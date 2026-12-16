@@ -1,3 +1,14 @@
+## 6.1.0 (2026-12-16)
+
+### 🚀 Features
+
+- v-evidence の仕様 JSON の項目に `command` を追加した。記述した SQL やコマンドは、xlsx の別シート「実行コマンド」に ([#1250](https://github.com/pecotcraft/pecot/pull/1250), [#1247](https://github.com/pecotcraft/pecot/issues/1247))
+  1 行 1 セルで載り、項目の見出しとリンクで行き来できる。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 6.0.0 (2026-12-16)
 
 ### 🚀 Features

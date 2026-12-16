@@ -1,3 +1,22 @@
+## 0.4.0 (2026-12-16)
+
+### 🚀 Features
+
+- w-quick・w-active は、シナリオの合意のカードを出さず、clarify の後に計画を書く。 ([#1241](https://github.com/pecotcraft/pecot/pull/1241), [#1239](https://github.com/pecotcraft/pecot/issues/1239))
+  計画の全文をスレッドの返信にも書いてから、承認のカードを出す。
+  c-start の「プランが届いています」の行は、計画を書いたスレッドへリンクする。
+
+
+### 🩹 Fixes
+
+- エージェントが指示として読む文書で変わるシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。 ([#1248](https://github.com/pecotcraft/pecot/pull/1248), [#1242](https://github.com/pecotcraft/pecot/issues/1242))
+  PR の Verified のそのシナリオの節には、起動のコマンドと出力の返信とツールの呼び出しを載せる。
+  SKILL.md の語や見出しの順だけを照合するテストを削除した。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.3.0 (2026-12-16)
 
 ### 🚀 Features

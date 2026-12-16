@@ -1,3 +1,15 @@
+## 2.1.0 (2026-12-16)
+
+### 🚀 Features
+
+- `issue_check`・`issue_comment_check`・`pr_check` は本文を雛形と照合しなくなった。 ([#1262](https://github.com/pecotcraft/pecot/pull/1262), [#1172](https://github.com/pecotcraft/pecot/issues/1172))
+  引数 `template`・`template_text`・`screenshot` を削除し、指定するとエラーになる。
+  review-finish の action も作成したコメントを照合しなくなった。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 2.0.0 (2026-12-14)
 
 ### 🩹 Fixes

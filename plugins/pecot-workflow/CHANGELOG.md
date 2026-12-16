@@ -1,3 +1,62 @@
+# 15.0.0 (2026-12-16)
+
+### 🚀 Features
+
+- w-quick・w-active は、システムテストとシステム統合テストを、計画で合意した Rule のシナリオとしてだけ作成する。 ([#1243](https://github.com/pecotcraft/pecot/pull/1243), [#1218](https://github.com/pecotcraft/pecot/issues/1218))
+  コンポーネントテストとコンポーネント統合テストは、計画の Rules に無い振る舞いにも作成する。
+  w-plan-reviewer は、Rule の見出しの外にあるシステムテストとシステム統合テストのシナリオを指摘する。
+
+- w-quick・w-active は、計画の承認の後で Rules に無いシステムテストかシステム統合テストが要るとき、作成する前に利用者の合意を得る。 ([#1251](https://github.com/pecotcraft/pecot/pull/1251), [#1222](https://github.com/pecotcraft/pecot/issues/1222))
+  追加する Rule とシナリオを決定のカードで示し、利用者が直し方を伝えたときは、書き直して聞き直す。
+  合意した Rule とシナリオは、計画のコメントの Rules に足す。
+
+- w-quick・w-active は、シナリオの合意のカードを出さず、clarify の後に計画を書く。 ([#1241](https://github.com/pecotcraft/pecot/pull/1241), [#1239](https://github.com/pecotcraft/pecot/issues/1239))
+  計画の全文をスレッドの返信にも書いてから、承認のカードを出す。
+  c-start の「プランが届いています」の行は、計画を書いたスレッドへリンクする。
+
+- エージェントが指示として読む文書で変わるシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。 ([#1248](https://github.com/pecotcraft/pecot/pull/1248), [#1242](https://github.com/pecotcraft/pecot/issues/1242))
+  PR の Verified のそのシナリオの節には、起動のコマンドと出力の返信とツールの呼び出しを載せる。
+  SKILL.md の語や見出しの順だけを照合するテストを削除した。
+
+
+### 🩹 Fixes
+
+- w-pr は、PR を作成する前に、変更が画像の対象かを判定し、対象なら結果の画像を撮る。 ([#1256](https://github.com/pecotcraft/pecot/pull/1256), [#1189](https://github.com/pecotcraft/pecot/issues/1189))
+  `screenshot` に理由を記載するのは、対象外の変更のときと、w-pr が画像を作成できなかったときか、w-pr が PR に画像を添付できなかったときに限る。
+
+- push 先のブランチが決まっているとき、w-quick・w-active・w-breakdown は Issue のブランチを作る前にそのブランチを確認する。 ([#1259](https://github.com/pecotcraft/pecot/pull/1259), [#1190](https://github.com/pecotcraft/pecot/issues/1190))
+  remote にあるか、手元のそのブランチに base からの commit があれば、利用者に伝えて止まる。
+
+- w-ready は、親の Epic・Tracker とそのサブタスクを読んでから、ボードのカードの列で配下のサブタスクを確かめる。 ([#1263](https://github.com/pecotcraft/pecot/pull/1263), [#1192](https://github.com/pecotcraft/pecot/issues/1192))
+  配下に同じ内容のサブタスクがあれば、その番号と列を示し、起票の内容を作らない。
+
+- スキル w-help を削除した。スキルが読む手順は、使うスキルの references に、そのスキルが使う節だけを写した。 ([#1264](https://github.com/pecotcraft/pecot/pull/1264), [#1210](https://github.com/pecotcraft/pecot/issues/1210))
+  gh のコマンドを拒否したフックの案内は、手順の場所として w-help のファイルでなく、`/pecot-w:w-pr` などのスキルを示す。
+  Issue の雛形の起票ルールの行を削除し、自由形式の Issue の本文の末尾の定型の行から w-help のパスを外した。
+
+- w-active・w-quick は、計画の Rule を、Issue で変わる製品が満たす条件で書く。 ([#1245](https://github.com/pecotcraft/pecot/pull/1245), [#1238](https://github.com/pecotcraft/pecot/issues/1238))
+  w-plan-reviewer は、製品が満たす条件でない Rule を差し戻す。
+
+- w-active・w-quick は、計画の承認を受けたとき、Issue に開いた PR がリンクされていればカードの `Status` を `In Progress` にする。 ([#1257](https://github.com/pecotcraft/pecot/pull/1257), [#1253](https://github.com/pecotcraft/pecot/issues/1253))
+  開いた PR が無ければ、これまでどおり `Todo` にする。
+
+- `app_create` の App の既定の名前を `pecot-workflow-<owner>` に、鍵の名前を `PECOT_WORKFLOW_APP_*` に変更する。 ([#1266](https://github.com/pecotcraft/pecot/pull/1266), [#1265](https://github.com/pecotcraft/pecot/issues/1265))
+  前の版の `PECOT_APP_*` の鍵は読まず、登録済みとしても扱わない。
+
+- CUJ のテスト環境のリポの clone を、作業中のリポの外の `${XDG_CACHE_HOME:-~/.cache}/pecot/cuj/` の下に作成する。 ([#1258](https://github.com/pecotcraft/pecot/pull/1258), [#1175](https://github.com/pecotcraft/pecot/issues/1175))
+  子の Claude Code は、作業中のリポの `CLAUDE.md` と `.claude/rules/` を読み込まない。
+  clone は、PR がマージされた後の片付けで削除する。
+
+### ⚠️  Breaking Changes
+
+- `issue_check`・`issue_comment_check`・`pr_check` は本文を雛形と照合しなくなった。 ([#1262](https://github.com/pecotcraft/pecot/pull/1262), [#1172](https://github.com/pecotcraft/pecot/issues/1172))
+  引数 `template`・`template_text`・`screenshot` を削除し、指定するとエラーになる。
+  review-finish の action も作成したコメントを照合しなくなった。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 14.1.0 (2026-12-16)
 
 ### 🚀 Features

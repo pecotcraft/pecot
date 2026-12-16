@@ -1,3 +1,21 @@
+## 0.7.0 (2026-12-16)
+
+### 🚀 Features
+
+- `issue_check`・`issue_comment_check`・`pr_check` は本文を雛形と照合しなくなった。 ([#1262](https://github.com/pecotcraft/pecot/pull/1262), [#1172](https://github.com/pecotcraft/pecot/issues/1172))
+  引数 `template`・`template_text`・`screenshot` を削除し、指定するとエラーになる。
+  review-finish の action も作成したコメントを照合しなくなった。
+
+
+### 🩹 Fixes
+
+- `app_create` の App の既定の名前を `pecot-workflow-<owner>` に、鍵の名前を `PECOT_WORKFLOW_APP_*` に変更する。 ([#1266](https://github.com/pecotcraft/pecot/pull/1266), [#1265](https://github.com/pecotcraft/pecot/issues/1265))
+  前の版の `PECOT_APP_*` の鍵は読まず、登録済みとしても扱わない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.6.0 (2026-12-14)
 
 ### 🚀 Features
