@@ -75,11 +75,11 @@ SKILL.md の Step 1〜4 で、仕様 JSON の項目・座標の換算・除外�
   "items": [
     {
       "imagePath": "/abs/path/shots/01-login.png",
-      "caption": "ログイン画面を表示",
+      "caption": "ログイン画面に検証用アカウントの入力欄が表示されることを確認",
       "annotations": [
         {
           "type": "callout",
-          "text": "この欄に検証用アカウントを入力する",
+          "text": "検証用アカウントの入力欄が表示されている",
           "anchor": { "x": 0.44, "y": 0.33 }
         },
         {
@@ -90,7 +90,17 @@ SKILL.md の Step 1〜4 で、仕様 JSON の項目・座標の換算・除外�
     },
     {
       "imagePath": "/abs/path/shots/02-dashboard.png",
+      "caption": "ログイン後にダッシュボードへ遷移することを確認",
       "annotations": [
+        {
+          "type": "callout",
+          "text": "ログインしたアカウントの名前が表示されている",
+          "anchor": { "x": 0.41, "y": 0.32 }
+        },
+        {
+          "type": "highlight",
+          "box": { "x": 0.30, "y": 0.28, "w": 0.22, "h": 0.08 }
+        },
         {
           "type": "arrow",
           "from": { "x": 0.20, "y": 0.55 },
@@ -101,8 +111,6 @@ SKILL.md の Step 1〜4 で、仕様 JSON の項目・座標の換算・除外�
   ]
 }
 ```
-
-2 件目は `caption` を省略しているため、キャプションは `02-dashboard` になる。
 
 ## 座標の換算手順
 
