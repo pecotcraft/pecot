@@ -36,7 +36,17 @@
 | Todo | 作業が残っている |
 | In Progress | 着手済みで PR がある |
 | Done | 完了 |
-| Needs Attention | 人の対応か判断を待っている。pecot が置く。w-active・w-quick は、計画の承認を待つ間に置き、承認を受けたら `Todo` に戻す |
+| Needs Attention | 人の対応か判断を待っている。pecot が置く。w-active・w-quick は、計画の承認を待つ間に置き、承認を受けたら「計画の承認の後の Status」のとおりに変更する |
+
+### 計画の承認の後の Status
+
+w-active・w-quick は、計画の承認を受けたら、Issue に開いた PR がリンクされているかで `Status` を決める。
+
+1. `issue_read`（`get`）で Issue を読み直す
+2. `closed_by_pull_requests` の `references` に、`state` が `OPEN` の PR があれば `In Progress`、無ければ `Todo` にする
+   - `closed_by_pull_requests` が無いときは、`list_pull_requests` で、Issue に紐づくブランチの開いた PR を読んで決める
+   - `list_pull_requests` には、`head` に `<owner>:<Issue に紐づくブランチ>`、`state` に `open` を渡す
+3. [GitHub に公式の MCP と github-ops で書く](github-write.md) の「ステータスを変更する」の手順で書き込む。ボードに値が無ければ、書かずに進む
 
 ## 領域のレーン（`pecot-lane`）
 
