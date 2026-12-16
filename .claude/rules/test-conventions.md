@@ -4,6 +4,8 @@ paths:
   - ".nx/nx-release/tests/*.test.mjs"
   - "**/*.bats"
   - "**/test_*.py"
+  - "**/tests/features/*.feature"
+  - "**/tests/features/steps/*.ts"
 ---
 
 # テストの規約
