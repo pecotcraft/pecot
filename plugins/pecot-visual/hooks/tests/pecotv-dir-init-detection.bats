@@ -70,7 +70,7 @@ _ptus() {
     explains '`/pecot-w:` のプロンプトを user-prompt-submit.sh に渡すテストです。pecotv 側の hook はスルーし、`.pecotv` が作られないことを確認します。'
     given_step "空のプロジェクトがある"
     when_step "/pecot-w: のプロンプトを user-prompt-submit.sh に渡す"
-    run_attached --separate-stderr _ups '{"prompt": "/pecot-w:w-help"}'
+    run_attached --separate-stderr _ups '{"prompt": "/pecot-w:w-pr"}'
     then_step ".pecotv を作らない"
     assert [ ! -d "$PROJ/.pecotv" ]
 }
@@ -85,10 +85,10 @@ _ptus() {
 }
 
 @test "pecot-w: のスキルを呼んでも、pecotv 側では .pecotv/ を作らない" {
-    explains '`pecot-w:w-help` のスキル呼び出しを pre-tool-use-skill.sh に渡すテストです。pecotv 側の hook はスルーし、`.pecotv` が作られないことを確認します。'
+    explains '`pecot-w:w-pr` のスキル呼び出しを pre-tool-use-skill.sh に渡すテストです。pecotv 側の hook はスルーし、`.pecotv` が作られないことを確認します。'
     given_step "空のプロジェクトがある"
-    when_step "pecot-w:w-help のスキル呼び出しを pre-tool-use-skill.sh に渡す"
-    run_attached --separate-stderr _ptus '{"tool_input": {"skill": "pecot-w:w-help"}}'
+    when_step "pecot-w:w-pr のスキル呼び出しを pre-tool-use-skill.sh に渡す"
+    run_attached --separate-stderr _ptus '{"tool_input": {"skill": "pecot-w:w-pr"}}'
     then_step ".pecotv を作らない"
     assert [ ! -d "$PROJ/.pecotv" ]
 }
@@ -133,7 +133,7 @@ assert_foreign_skill_ignored() {
     assert [ ! -d "$PROJ/.pecotv" ]
 }
 
-bats_test_function --description "自プラグインのスキルでない名前 w-help を渡すと、スルーする" -- assert_foreign_skill_ignored "w-help"
+bats_test_function --description "自プラグインのスキルでない名前 w-pr を渡すと、スルーする" -- assert_foreign_skill_ignored "w-pr"
 bats_test_function --description "自プラグインのスキルでない名前 v-no-such-skill を渡すと、スルーする" -- assert_foreign_skill_ignored "v-no-such-skill"
 bats_test_function --description "自プラグインのスキルでない名前 ../hooks を渡すと、スルーする" -- assert_foreign_skill_ignored "../hooks"
 bats_test_function --description "自プラグインのスキルでない空の名前を渡すと、スルーする" -- assert_foreign_skill_ignored ""

@@ -53,7 +53,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 ## 作業ファイルの置き場所
 
-- CUJ の evidence は、PR の Verified とコメントに中身を載せる。手元のパスを evidence として示さない。残し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の「evidence の残し方」
+- CUJ の evidence は、PR の Verified とコメントに中身を載せる。手元のパスを evidence として示さない。残し方は `plugins/pecot-workflow/skills/w-active/references/cuj-run.md` の「evidence の残し方」
 - 一時ファイル・スクラッチは `.pecot/work/<Issue番号>/` に置く。直下のディレクトリ名は Issue 番号の数字だけ。Issue の無い作業は先に起票する
   - エージェントが子の Claude Code を起動するために作成するディレクトリ（テスト環境の clone など）は、リポの外の `~/.cache/pecot/<用途>/` に作成する。リポの中に作成すると、子がこのリポの `CLAUDE.md` と `.claude/rules/` を読み込む
     - エージェントが作業中の worktree のルートで子を起動する確かめ（`agent-cli-check`）は対象外

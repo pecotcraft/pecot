@@ -30,9 +30,9 @@ function tableRows(body: string): readonly (readonly string[])[] {
 
 describe('テストレベルごとの決まり', () => {
   it('plan-clarify.md の表で、システムテストとシステム統合テストだけを Rule のシナリオとしてだけ作成する', async () => {
-    await explains('w-help の参照 `plan-clarify.md` の「テストレベルごとの決まり」の表のテストです。4 つのテストレベルの行が段の順に並ぶことを確認します。Rule のシナリオとしてだけ作成するテストレベルが、システムテストとシステム統合テストの 2 つであることも確認します。')
+    await explains('w-active の参照 `plan-clarify.md` の「テストレベルごとの決まり」の表のテストです。4 つのテストレベルの行が段の順に並ぶことを確認します。Rule のシナリオとしてだけ作成するテストレベルが、システムテストとシステム統合テストの 2 つであることも確認します。')
     const heading = givenStepSync('plan-clarify.md に「テストレベルごとの決まり」の節がある', () => '### テストレベルごとの決まり')
-    const rows = whenStepSync('節の表の行を読む', () => tableRows(section(readPluginFile('skills/w-help/references/plan-clarify.md'), heading)))
+    const rows = whenStepSync('節の表の行を読む', () => tableRows(section(readPluginFile('skills/w-active/references/plan-clarify.md'), heading)))
     thenStepSync('4 行の扱いが決まりのとおりになっている', () => {
       expect(rows).toEqual([
         ['コンポーネントテスト', 'いいえ。Rule のシナリオとしても、Rule のシナリオ以外のテストとしても作成する'],
@@ -44,9 +44,9 @@ describe('テストレベルごとの決まり', () => {
   })
 
   it('plan-clarify.md に、計画の承認の後に足すシステムテストの Rule とシナリオを、利用者と合意してから作成する手順がある', async () => {
-    await explains('w-help の参照 `plan-clarify.md` の、計画の承認の後に Rule とシナリオを足す節のテストです。合意を聞く・書き直す・計画のコメントに足す・Red から扱う、の 4 つの手順が順に並ぶことを確認します。')
+    await explains('w-active の参照 `plan-clarify.md` の、計画の承認の後に Rule とシナリオを足す節のテストです。合意を聞く・書き直す・計画のコメントに足す・Red から扱う、の 4 つの手順が順に並ぶことを確認します。')
     const heading = givenStepSync('plan-clarify.md に、承認の後に Rule を足すときの節がある', () => '#### 計画の承認の後に Rule とシナリオを足す')
-    const body = whenStepSync('節を読む', () => section(readPluginFile('skills/w-help/references/plan-clarify.md'), heading))
+    const body = whenStepSync('節を読む', () => section(readPluginFile('skills/w-active/references/plan-clarify.md'), heading))
     thenStepSync('4 つの手順が順に並んでいる', () => {
       expect(body.split('\n').filter(line => /^\d+\. /u.test(line)).map(line => line.slice(0, line.indexOf('。')))).toEqual([
         '1. 追加する Rule とシナリオを、計画の Rules と同じ形で返信に書き、決定のカードで合意を聞く',
@@ -68,7 +68,7 @@ describe('テストレベルごとの決まり', () => {
     const body = whenStepSync('Step を読む', () => section(readPluginFile(file), heading))
     thenStepSync('plan-clarify.md の手順へのリンクがある', () => {
       expect(body).toContain('Rules に無い振る舞いのシステムテストかシステム統合テストが要るときは、その振る舞いの実装とテストの作成の前に利用者の合意を得る。')
-      expect(body).toContain('手順は [clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」にある。')
+      expect(body).toContain('手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」にある。')
     })
   })
 

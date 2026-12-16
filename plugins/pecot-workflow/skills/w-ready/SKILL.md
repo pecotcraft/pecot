@@ -19,7 +19,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 1: ボードを確認する
 
@@ -56,7 +56,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 #### 前提の書き方
 
 前提は `blocked_by` に書く。1 つの前提が 1 要素で、`issue` に `owner/repo/N` を書く。
-種類は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」で決める。
+種類は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」で決める。
 
 | 種類 | 条件 | 書き方 |
 |---|---|---|
@@ -65,7 +65,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 
 - 前提が無ければ、`blocked_by` は `[]` のままにする
 - 前提か種類を決められないときは、候補の Issue と、前提や種類に迷う理由を返信に書き、決定のカードで聞く
-- 新しいサブタスクを既存の Issue の前提にしたいときは、サブタスクを作った後で付ける。付け方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「前提を付け外しする」
+- 新しいサブタスクを既存の Issue の前提にしたいときは、サブタスクを作った後で付ける。付け方は [GitHub に公式の MCP で書く](references/github-write.md) の「前提を付け外しする」
 
 #### タイトルの番号
 
@@ -79,7 +79,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 
 - サブタスクの `owner`・`repo` に、実装するリポを書く。Epic が `aggregation_repo` にあっても、サブタスクは実装するリポに作る（明示的に例外の指示があるときは、その指示のリポ）
 - 判断材料: Epic タイトル / 本文の「対象リポ」記述、または親 Epic を読んだ上で、決定のカードで聞く
-- 詳細: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
+- 詳細: [Issue/PR フロー基本ルール](references/issue-flow-rules.md)
 
 #### テンプレートの記入
 
@@ -89,14 +89,14 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 - バグ修正: `pecot-template://issue/bug`
 
 できたファイルを編集する。本文はテンプレート冒頭コメントの `読者:` に照らして載せる情報を選び、`書き方:` の規約に従う。
-`title`（必須）・`owner`・`repo`（必須。上の実装するリポ）を設定する。`parent_owner`・`parent_repo`・`parent_issue_number`（必須。親 Epic）を設定し、Step 3 の前提を `blocked_by` に書く。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)。
+`title`（必須）・`owner`・`repo`（必須。上の実装するリポ）を設定する。`parent_owner`・`parent_repo`・`parent_issue_number`（必須。親 Epic）を設定し、Step 3 の前提を `blocked_by` に書く。詳細は [Issue/PR フロー基本ルール](references/issue-flow-rules.md)。
 
 利用者が分類（`pecot-lane`）の値を言ったときだけ、`project_fields` に書く。言っていなければ `project_fields` を空のままにする。
 
 #### 確認と作成
 
-[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
-公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+[GitHub に公式の MCP で書く](references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
+公式の MCP のつなぎ方は [GitHub に公式の MCP で書く](references/github-write.md) の「公式の MCP をつなぐ」にある。
 前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
 
 利用者が内容を確かめてから起票を選べるよう、決定のカードを出す前に、通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く。カードに載るのは問いと選択肢だけなので、題と本文は返信で示す。

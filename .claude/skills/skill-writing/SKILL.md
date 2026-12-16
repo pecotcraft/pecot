@@ -25,7 +25,7 @@ SKILL.md に書く決まりは、思い込みでなく、子の Claude が手順
 
 - `plugins/pecot-workflow/skills/w-active/SKILL.md`
 - `plugins/pecot-workflow/skills/w-quick/SKILL.md`
-- `plugins/pecot-workflow/skills/w-help/references/ask-user.md`
+- `plugins/pecot-workflow/skills/w-active/references/ask-user.md`
 
 見出し・Step・リンクの形は、同じプラグインのスキルにそろえ、どのスキルでも同じ位置に同じ情報を記載する。文は Step 5 の決まりに従う。
 
