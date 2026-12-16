@@ -110,10 +110,11 @@ Rule は、Issue で変わる製品が満たす条件で書く。定義は BDD �
 - [Cucumber の用語集](https://cucumber.io/docs/terms/user-story/): 受け入れ基準は「conditions that a (software) product must satisfy」
 
 Issue の Tasks・Acceptance は作業の完了の項目なので、Rule に写さず、変わる振る舞いを探すために読む。
-調査で見つけた振る舞いごとに Rule を立て、その Rule を例示するシナリオを書く。
+調査で見つけた振る舞いのうち、Issue で変わる振る舞いごとに Rule を立て、その Rule を例示するシナリオを書く。
 
 - 形は、計画のテンプレートの Rules と同じにする
-- 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
+- 利用者が計画の承認で変わる振る舞いだけを読んで合意できるよう、シナリオは、変更の前と後で結果が異なる例だけにする
+  - 境界か失敗の例も、変更の前と後で結果が異なるときに書く
 - Then は、利用者が観測する出力・状態で書く
 - CUJ のシナリオは、事前条件を Given に、誰が起点を操作するかと入力を When に、期待結果を Then に書く
 
