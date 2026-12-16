@@ -1,21 +1,18 @@
-// 配布する引き継ぎのワークフローの雛形が、安全な形と文書との一致を保つことを確かめる。
+// 配布する引き継ぎのワークフローの雛形が、安全な形を保つことを確かめる。
 // actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 import { attachOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
-import { markdownSection } from './_helpers/markdown-section.js'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-handoff.yml'), 'utf8')
-const documentPath = path.join(pluginRoot, 'skills/w-onboarding/references/handoff-workflow.md')
-const document = existsSync(documentPath) ? readFileSync(documentPath, 'utf8') : ''
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
 interface Step {
@@ -71,10 +68,6 @@ function toolList(flag: string): string[] {
   expect(start, `${flag} が claude_args に無い`).toBeGreaterThanOrEqual(0)
   const valueStart = start + flag.length + 2
   return claudeArguments.slice(valueStart, claudeArguments.indexOf('"', valueStart)).split(',').map(tool => tool.trim())
-}
-
-function tableRow(label: string): string {
-  return markdownSection(document, '## 権限').split('\n').find(line => line.startsWith(`| ${label} |`)) ?? ''
 }
 
 describe('handoff のワークフローの雛形', () => {
@@ -357,92 +350,6 @@ describe('handoff のワークフローの雛形', () => {
     thenStepSync('すべての action が 40 桁の SHA で固定されている', () => {
       expect(uses.length).toBeGreaterThan(0)
       for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/)
-    })
-  })
-})
-
-describe('引き継ぎの導入の説明', () => {
-  it('説明のファイルが w-onboarding の参照にある', async () => {
-    await explains('引き継ぎの導入の説明のテストです。説明のファイル `skills/w-onboarding/references/handoff-workflow.md` が存在することを確認します。')
-    givenStepSync('説明のファイルのパスが skills/w-onboarding/references/handoff-workflow.md になっている', () => documentPath)
-    const isExisting = whenStepSync('そのファイルの有無を調べる', () => existsSync(documentPath))
-    thenStepSync('ファイルが存在する', () => {
-      expect(isExisting).toBe(true)
-    })
-  })
-
-  it('雛形の変数と secret の名前が、すべて説明に記載されている', async () => {
-    await explains('引き継ぎの導入の説明のテストです。雛形が参照する変数と secret の名前がすべて説明に記載され、`PECOT_HANDOFF_` で始まる変数が 5 つであることを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
-    const names = whenStepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? '')))
-    thenStepSync('名前がすべて説明に記載され、PECOT_HANDOFF_ で始まる変数が 5 つとなっている', () => {
-      for (const name of names) {
-        const isDocumented = document.includes(`\`${name}\``) || (name.startsWith('PECOT_AGENT_') && document.includes('「自動レビューのワークフロー」'))
-        expect(isDocumented, `${name} が説明に無い`).toBe(true)
-      }
-      expect([...names].filter(name => name.startsWith('PECOT_HANDOFF_')).toSorted((a, b) => a.localeCompare(b))).toEqual([
-        'PECOT_HANDOFF_EFFORT',
-        'PECOT_HANDOFF_MAX_TURNS',
-        'PECOT_HANDOFF_MODEL',
-        'PECOT_HANDOFF_PROJECT',
-        'PECOT_HANDOFF_TIMEOUT_MINUTES',
-      ])
-    })
-  })
-
-  it('変数の既定値が、説明の「設定値」の表の同じ行にある', async () => {
-    await explains('引き継ぎの導入の説明の、「設定値」の表のテストです。雛形の変数の既定値が、説明の表の同じ変数の行に記載されていることを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述と説明がある', () => ({ template: active, document }))
-    const { defaults, rows } = whenStepSync('雛形の既定値と説明の表を読む', () => ({
-      defaults: new Map(Array.from(text.template.matchAll(/vars\.(PECOT_HANDOFF_[A-Z_]+) \|\| '([^']*)'/g), match => [match[1] ?? '', match[2] ?? ''])),
-      rows: markdownSection(text.document, '### 設定値').split('\n'),
-    }))
-    thenStepSync('既定値が、説明の表の同じ変数の行にある', () => {
-      expect(new Set(defaults.keys())).toEqual(new Set(['PECOT_HANDOFF_EFFORT', 'PECOT_HANDOFF_MAX_TURNS', 'PECOT_HANDOFF_MODEL', 'PECOT_HANDOFF_TIMEOUT_MINUTES']))
-      for (const [name, value] of defaults) {
-        const row = rows.find(line => line.startsWith(`| \`${name}\` |`))
-        expect(row, `${name} の行が説明の表に無い`).toBeDefined()
-        expect(row).toContain(`\`${value}\``)
-      }
-      expect(rows.some(line => line.startsWith('| `PECOT_HANDOFF_PROJECT` |'))).toBe(true)
-    })
-  })
-
-  it('job の権限が、説明の「権限」の表と一致する', async () => {
-    await explains('引き継ぎの導入の説明の、「権限」の表のテストです。雛形の job の権限が、「job の権限」の行にすべて記載されていることを確認します。')
-    const label = givenStepSync('説明の「権限」の表に「job の権限」の行がある', () => 'job の権限')
-    const row = whenStepSync('「job の権限」の行を読む', () => tableRow(label))
-    thenStepSync('雛形の job の権限がすべて行に記載されている', () => {
-      const scopes = Object.entries(job.permissions ?? {})
-      for (const [scope, access] of scopes) expect(row).toContain(`\`${scope}: ${access}\``)
-    })
-  })
-
-  it('許可するツールと拒否するツールが、説明の「権限」の表に記載されている', async () => {
-    await explains('引き継ぎの導入の説明の、「権限」の表のテストです。雛形が許可するツールと拒否するツールが、それぞれの行にすべて記載されていることを確認します。')
-    const labels = givenStepSync('説明の「権限」の表に許可するツールと拒否するツールの行がある', () => ({ allowed: '許可するツール', denied: '拒否するツール' }))
-    const { allowedRow, deniedRow } = whenStepSync('許可するツールと拒否するツールの行を読む', () => ({ allowedRow: tableRow(labels.allowed), deniedRow: tableRow(labels.denied) }))
-    thenStepSync('許可するツールがすべて行に記載されている', () => {
-      for (const tool of toolList('--allowedTools')) {
-        const shown = tool.replace(pecot, '').replace(/^Bash\((.*):\*\)$/, '$1')
-        expect(allowedRow, `${tool} が許可するツールの行に無い`).toContain(`\`${shown}\``)
-      }
-    })
-    thenStepSync('拒否するツールがすべて行に記載されている', () => {
-      for (const tool of toolList('--disallowedTools')) {
-        const shown = tool === 'Read(//proc/**)' ? '/proc' : tool.replace(/^Bash\((.*):\*\)$/, '$1')
-        expect(deniedRow, `${tool} が拒否するツールの行に無い`).toContain(`\`${shown}\``)
-      }
-    })
-  })
-
-  it('雛形の名前で workflow_install と workflow_doctor を呼ぶ手順がある', async () => {
-    await explains('引き継ぎの導入の説明のテストです。`name: "handoff"` を指定して `workflow_install` と `workflow_doctor` を呼ぶ手順が、説明に記載されていることを確認します。')
-    const text = givenStepSync('引き継ぎの導入の説明がある', () => document)
-    const procedure = whenStepSync('説明の本文を読む', () => text)
-    thenStepSync('説明に workflow_install と workflow_doctor を name: "handoff" で呼ぶ手順がある', () => {
-      expect(procedure).toContain('`workflow_install`（`name: "handoff"`）')
-      expect(procedure).toContain('`workflow_doctor`（`name: "handoff"`）')
     })
   })
 })

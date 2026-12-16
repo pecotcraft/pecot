@@ -73,8 +73,6 @@ const GIT_COMMANDS: readonly string[] = [
 
 // 子が node で動かせるスキルのスクリプト
 const SKILL_SCRIPTS: readonly string[] = [
-  'w-onboarding/scripts/board-url.cjs',
-  'w-onboarding/scripts/detect-sibling-config.cjs',
   'w-pr/scripts/fetch-render.cjs',
   'w-pr/scripts/push-ops-files.cjs',
   'w-pr/scripts/serve-preview.cjs',

@@ -146,8 +146,7 @@ if [ "$RUN_HOOKS" = true ]; then
 fi
 
 if [ "$RUN_SKILLS" = true ]; then
-    # skills のテスト。本文のツール名・入力名の確認と、w-onboarding のスクリプトのテストを vitest で実行する。
-    # w-onboarding のスクリプトのテストは OS 判定で WSL/macOS のケースが skip される、環境依存系。
+    # skills のテスト。本文のツール名・入力名の確認と、w-pr のスクリプトのテストを vitest で実行する。
     # 単発で実行する（hooks のような 2 パス + compare は適用しない）。
     V_JUNIT_SKILLS="$PLUGIN_ROOT/cli/test-results/junit-skills.xml"
     rm -f "$V_JUNIT_SKILLS"

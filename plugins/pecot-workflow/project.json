@@ -130,7 +130,6 @@
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{projectRoot}/cli/**/*",
-        "{projectRoot}/skills/w-onboarding/references/board-sync-workflow.md",
         "!{projectRoot}/cli/tests/hooks/**",
         "!{projectRoot}/cli/tests/skills/**",
         "sharedGlobals",

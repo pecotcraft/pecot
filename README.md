@@ -61,8 +61,6 @@ claude plugin install pecot-w@pecot
 claude plugin install pecot-v@pecot
 ```
 
-pecot-w を初めて使用するときは、作業するリポジトリで `/pecot-w:w-onboarding` を実行して、GitHub Projects のボードを作成してください。
-
 ### 更新
 
 最新のバージョンに更新するには、次のコマンドを実行します。

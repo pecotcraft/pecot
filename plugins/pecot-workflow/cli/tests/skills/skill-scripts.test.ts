@@ -3,7 +3,7 @@
 // あわせて、スキルの本文が指すスクリプトのファイルが存在することを確かめる。
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { chmodSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer as createHttpServer, type Server } from 'node:http'
 import { createServer } from 'node:net'
 import path from 'node:path'
@@ -21,16 +21,8 @@ function scriptPath(relative: string): string {
   return path.join(pluginRoot, relative)
 }
 
-function runScript(relative: string, cwd: string) {
-  const result = spawnSync(process.execPath, [scriptPath(relative)], { cwd, encoding: 'utf8', env: gitEnvironment() })
-  attachOutput(`node ${relative}`, result.status ?? undefined, result.stdout, result.stderr)
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr }
-}
-
 describe('スキルの本文とスクリプトのファイル', () => {
   it.for([
-    { skill: 'skills/w-onboarding/references/existing-config-detection.md', script: 'scripts/detect-sibling-config.cjs', skillDirectory: 'skills/w-onboarding' },
-    { skill: 'skills/w-onboarding/SKILL.md', script: 'scripts/board-url.cjs' },
     { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/serve-preview.cjs', skillDirectory: 'skills/w-pr' },
     { skill: 'skills/w-pr/SKILL.md', script: 'scripts/wait-pr.cjs' },
     { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/push-ops-files.cjs', skillDirectory: 'skills/w-pr' },
@@ -45,83 +37,6 @@ describe('スキルの本文とスクリプトのファイル', () => {
     })
   })
 })
-
-function repositoryWith(files: Readonly<Record<string, string>>): string {
-  const directory = makeTemporaryDirectory()
-  writeTree(directory, files)
-  return directory
-}
-
-describe('w-onboarding Step 4 のボード URL の取得', () => {
-  const script = 'skills/w-onboarding/scripts/board-url.cjs'
-  const url = 'https://github.com/orgs/pecotcraft/projects/1'
-
-  it('相対パスの .active から、ボード URL を 1 行で出力する', async () => {
-    await explains('`board-url.cjs` のテストです。`.active` に相対パスが書かれている場合に、設定ファイルの `board_url` を 1 行で標準出力に出力し、終了コード 0 で終了することを確認します。')
-    const directory = givenStepSync('相対パスの .active と設定ファイルを用意する', () => repositoryWith({
-      '.pecot/config/projects/.active': 'p.json\n',
-      '.pecot/config/projects/p.json': JSON.stringify({ project: { board_url: url } }),
-    }))
-    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
-    await thenStep('相対パスの .active から、ボード URL を 1 行で出力する', () => {
-      expect(result).toMatchObject({ status: 0, stdout: `${url}\n` })
-    })
-  })
-
-  it('絶対パスの .active でも、ボード URL を 1 行で出力する', async () => {
-    await explains('`board-url.cjs` のテストです。`.active` に絶対パスが書かれている場合でも、設定ファイルの `board_url` を 1 行で出力し、終了コード 0 で終了することを確認します。')
-    const directory = givenStepSync('絶対パスの .active と設定ファイルを用意する', () => {
-      const created = repositoryWith({ '.pecot/config/projects/p.json': JSON.stringify({ project: { board_url: url } }) })
-      writeTree(created, { '.pecot/config/projects/.active': `${path.join(created, '.pecot/config/projects/p.json')}\n` })
-      return created
-    })
-    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
-    await thenStep('絶対パスの .active でも、ボード URL を 1 行で出力する', () => {
-      expect(result).toMatchObject({ status: 0, stdout: `${url}\n` })
-    })
-  })
-
-  it('board_url が存在しないと、終了コード 1 で止まる', async () => {
-    await explains('`board-url.cjs` のテストです。設定ファイルに `board_url` が存在しない場合は、何も出力せず、終了コード 1 で終了することを確認します。')
-    const directory = givenStepSync('board_url の無い設定ファイルを用意する', () => repositoryWith({
-      '.pecot/config/projects/.active': 'p.json\n',
-      '.pecot/config/projects/p.json': JSON.stringify({ project: {} }),
-    }))
-    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
-    await thenStep('board_url が存在しないと、終了コード 1 で止まる', () => {
-      expect(result.status).toBe(1)
-      expect(result.stdout).toBe('')
-    })
-  })
-
-  it('.active が存在しないと、終了コード 1 で止まる', async () => {
-    await explains('`board-url.cjs` のテストです。`.active` のファイルが存在しない場合に、何も出力せず、終了コード 1 で終了することを確認します。')
-    const directory = givenStepSync('.active の無い空のリポを用意する', () => repositoryWith({}))
-    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
-    await thenStep('.active が存在しないと、終了コード 1 で止まる', () => {
-      expect(result.status).toBe(1)
-      expect(result.stdout).toBe('')
-    })
-  })
-})
-
-function git(cwd: string, ...arguments_: readonly string[]): void {
-  const result = spawnSync('git', arguments_, { cwd, encoding: 'utf8', env: gitEnvironment() })
-  if (result.status !== 0) throw new Error(result.stderr)
-}
-
-// 親ディレクトリの下に、origin を持つ cur と、設定を持つ兄弟を置く。
-function layout(origin: string, siblings: Readonly<Record<string, string>>): { parent: string, current: string } {
-  const parent = makeTemporaryDirectory()
-  const current = path.join(parent, 'cur')
-  mkdirSync(current)
-  git(current, 'init', '-q')
-  git(current, 'remote', 'add', 'origin', origin)
-  for (const [name, content] of Object.entries(siblings)) {
-    writeTree(parent, { [`${name}/.pecot/config/projects/p.json`]: content })
-  }
-  return { parent, current }
-}
 
 async function sleep(milliseconds: number): Promise<void> {
   await new Promise<void>((resolve) => {
@@ -155,136 +70,6 @@ async function waitUntilServing(port: number): Promise<void> {
   }
   throw new Error('配信が立ちませんでした')
 }
-
-describe('w-onboarding の兄弟リポの検出', () => {
-  const script = 'skills/w-onboarding/scripts/detect-sibling-config.cjs'
-
-  const mine = JSON.stringify({ host: 'github.com', owner: 'pecotcraft' })
-  const other = JSON.stringify({ host: 'github.com', owner: 'other' })
-  const https = 'https://github.com/pecotcraft/cur.git'
-
-  it('一致する設定ファイルが 1 件だと、MATCH の行でそのパスを出力する', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが 1 件だけの場合に、`MATCH: ` に続けてそのパスを出力することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: other }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('一致する設定ファイルが 1 件だと、MATCH の行でそのパスを出力する', () => {
-      expect(result).toMatchObject({
-        status: 0,
-        stdout: 'MATCH: ../a/.pecot/config/projects/p.json\n',
-      })
-    })
-  })
-
-  it('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力する', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが 2 件の場合に、複数見つかった旨のメッセージと、2 行のパスを出力することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: mine }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力する', () => {
-      expect(result.stdout).toBe(
-        'MULTIPLE:\n'
-        + '  ../a/.pecot/config/projects/p.json\n'
-        + '  ../b/.pecot/config/projects/p.json\n',
-      )
-    })
-  })
-
-  it('一致する設定ファイルが存在しないと、見つからなかった旨を出力する', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが存在しない場合に、見つからなかった旨のメッセージを出力し、終了コード 0 で終了することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { b: other }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('一致する設定ファイルが存在しないと、見つからなかった旨を出力する', () => {
-      expect(result).toMatchObject({
-        status: 0,
-        stdout: 'NO_MATCH: no config file in the sibling repositories matches this repository\n',
-      })
-    })
-  })
-
-  it('ssh 形式の origin でも、一致する設定ファイルを 1 件と数える', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。`origin` が `git@github.com:pecotcraft/cur.git` の形でも、同じ owner の兄弟のリポジトリを 1 件検出することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout('git@github.com:pecotcraft/cur.git', { a: mine }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('ssh 形式の origin でも、一致する設定ファイルを 1 件と数える', () => {
-      expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
-    })
-  })
-
-  it.for([
-    'user@github.com:pecotcraft/cur.git',
-    'ssh://git@github.com/pecotcraft/cur.git',
-    'https://user:tok@github.com:8443/pecotcraft/cur.git',
-    'git://github.com/pecotcraft/cur.git',
-    'https://github.com/pecotcraft/cur/',
-  ])('origin が %s でも、一致する設定ファイルを 1 件と数える', async (origin) => {
-    await explains(`\`detect-sibling-config.cjs\` の \`origin\` の形式のテストです。\`origin\` が \`${origin}\` の場合でも、同じ owner の兄弟のリポジトリを 1 件検出することを確認します。`)
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('標準出力が MATCH の行で兄弟のパスを 1 件出力する', () => {
-      expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
-    })
-  })
-
-  it('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなる', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。`origin` が `gh-alias:pecotcraft/cur.git` の別名の場合に、host が別名として扱われ、見つからなかった旨を出力することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout('gh-alias:pecotcraft/cur.git', { a: mine }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなる', () => {
-      expect(result.stdout).toBe('NO_MATCH: no config file in the sibling repositories matches this repository\n')
-    })
-  })
-
-  it('シンボリックリンクの兄弟リポジトリも、一致する設定ファイルとして数える', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。兄弟のディレクトリがシンボリックリンクの場合でも、そのリンク先の設定ファイルを検出することを確認します。')
-    const { current } = givenStepSync('シンボリックリンクの兄弟リポを用意する', () => {
-      const { parent, current: created } = layout(https, {})
-      const outer = makeTemporaryDirectory()
-      writeTree(outer, { '.pecot/config/projects/p.json': mine })
-      symlinkSync(outer, path.join(parent, 'lnk'))
-      return { current: created }
-    })
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('シンボリックリンクの兄弟リポジトリも、一致する設定ファイルとして数える', () => {
-      expect(result.stdout).toBe('MATCH: ../lnk/.pecot/config/projects/p.json\n')
-    })
-  })
-
-  it('解析できない JSON は、一致する設定ファイルの数に入れない', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。JSON として解析できない設定ファイルが兄弟にあっても、一致の件数に入れず、正しい設定ファイルだけを検出することを確認します。')
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, broken: '{"host":' }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('解析できない JSON は、一致する設定ファイルの数に入れない', () => {
-      expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
-    })
-  })
-
-  it.for(['foo', 'git@github.com:~pecotcraft/cur.git', 'C:/pecotcraft/cur.git'])('origin が %s だと、解析できない旨の ERROR の行を出力して終了コード 1 で止まる', async (origin) => {
-    await explains(`\`detect-sibling-config.cjs\` のテストです。\`origin\` が \`${origin}\` のように解析できない形式の場合に、解析できない旨の \`ERROR:\` の行を出力して終了することを確認します。`)
-    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('終了コードが 1 で、標準出力が解析できない旨の ERROR の行になっている', () => {
-      expect(result).toMatchObject({
-        status: 1,
-        stdout: `ERROR: could not parse the origin URL: ${origin}\n`,
-      })
-    })
-  })
-
-  it('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まる', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。リポジトリに `origin` が存在しない場合は、`ERROR: could not read the origin URL` を出力し、終了コード 1 で終了することを確認します。')
-    const current = givenStepSync('origin の無いリポを用意する', () => {
-      const created = makeTemporaryDirectory()
-      git(created, 'init', '-q')
-      return created
-    })
-    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await thenStep('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まる', () => {
-      expect(result).toMatchObject({
-        status: 1,
-        stdout: 'ERROR: could not read the origin URL\n',
-      })
-    })
-  })
-})
 
 // 状態・型・本文を、判定の前に添付する。
 async function get(port: number, requestPath: string): Promise<{ status: number, contentType: string | null, body: string }> {
