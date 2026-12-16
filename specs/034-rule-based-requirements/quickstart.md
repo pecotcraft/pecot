@@ -46,4 +46,5 @@ pnpm exec nx run interface-spec:docs
 
 ## 6. 利用者に配布する手順（FR-009・FR-012）
 
-期待結果: `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に [contracts/test-level-rules.md](contracts/test-level-rules.md) と同じ表がある。w-active と w-quick の実装の Step に、Rules に無いシステムテストとシステム統合テストを合意してから作成する手順がある。
+期待結果: `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に [contracts/test-level-rules.md](contracts/test-level-rules.md) の表があり、`.claude/rules/test-conventions.md` からその表へ案内がある。
+w-active と w-quick の実装の Step に、Rules に無いシステムテストとシステム統合テストを合意してから作成する手順がある。
