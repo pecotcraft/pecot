@@ -142,7 +142,7 @@ export default defineConfig(
   },
   {
     // app_create は秘密鍵を会話に通さないため、交換と事前の確認で GitHub を呼ぶ（.claude/rules/pecot-workflow-tools.md）
-    files: ['src/commands/app-create.ts', 'src/infra/tests/app-conversion.test.ts', 'src/infra/tests/repository-settings.test.ts', 'tests/interface/app-create.test.ts'],
+    files: ['src/commands/app-create.ts', 'src/infra/tests/app-conversion.test.ts', 'src/infra/tests/repository-settings.test.ts', 'tests/interface/app-create.test.ts', 'tests/features/steps/assert/app-create.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
   {

@@ -6,7 +6,7 @@
 
 | 項目 | 値 | 理由 |
 |---|---|---|
-| `name` | `pecot-<owner>`。`app_create` が owner の名前で置き換える | clarify の答え（FR-007） |
+| `name` | `pecot-workflow-<owner>`。`app_create` が owner の名前で置き換える | clarify の答え（FR-007） |
 | `url` | `https://pecotcraft.github.io/pecot/` | manifest の必須の項目。pecot の公開サイト |
 | `redirect_url` | `http://127.0.0.1:<port>/callback`。`app_create` が空いているポートで置き換える | research の R3 |
 | `public` | `false` | 利用者の組織だけにインストールする |
@@ -22,8 +22,8 @@
 
 | 名前 | 種類 | 値 |
 |---|---|---|
-| `PECOT_APP_CLIENT_ID` | variable | conversions の応答の Client ID |
-| `PECOT_APP_PRIVATE_KEY` | secret | conversions の応答の `pem` |
+| `PECOT_WORKFLOW_APP_CLIENT_ID` | variable | conversions の応答の Client ID |
+| `PECOT_WORKFLOW_APP_PRIVATE_KEY` | secret | conversions の応答の `pem` |
 
 登録先は次のとおりです。リポジトリの追加の列は、`app_create` の後に使うリポを足すときの手順です。`app_create` は、引数の `repos` のリポについて、まとめて登録します。
 
@@ -44,10 +44,10 @@
 
 | 前の名前 | 新しい名前 |
 |---|---|
-| `PECOT_AGENT_APP_CLIENT_ID` | `PECOT_APP_CLIENT_ID` |
-| `PECOT_AGENT_APP_PRIVATE_KEY` | `PECOT_APP_PRIVATE_KEY` |
-| `PECOT_BOARD_SYNC_APP_CLIENT_ID` | `PECOT_APP_CLIENT_ID` |
-| `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` | `PECOT_APP_PRIVATE_KEY` |
+| `PECOT_AGENT_APP_CLIENT_ID` | `PECOT_WORKFLOW_APP_CLIENT_ID` |
+| `PECOT_AGENT_APP_PRIVATE_KEY` | `PECOT_WORKFLOW_APP_PRIVATE_KEY` |
+| `PECOT_BOARD_SYNC_APP_CLIENT_ID` | `PECOT_WORKFLOW_APP_CLIENT_ID` |
+| `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` | `PECOT_WORKFLOW_APP_PRIVATE_KEY` |
 
 ## app_create の状態の遷移
 

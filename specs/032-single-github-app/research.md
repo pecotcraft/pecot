@@ -51,14 +51,14 @@ GitHub Docs「Registering a GitHub App from a manifest」の手順に従いま�
 ## R4. 登録
 
 - **Decision**: 組織が owner のリポでは、鍵を組織の secret・variable に 1 組だけ登録し、公開先を `repos` のリポにする。
-  `gh secret set PECOT_APP_PRIVATE_KEY --org <組織> --repos <リポ>,<リポ>` に秘密鍵を標準入力で入力し、Client ID は `gh variable set PECOT_APP_CLIENT_ID --org <組織> --repos <リポ>,<リポ> --body <値>` で登録する
+  `gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --org <組織> --repos <リポ>,<リポ>` に秘密鍵を標準入力で入力し、Client ID は `gh variable set PECOT_WORKFLOW_APP_CLIENT_ID --org <組織> --repos <リポ>,<リポ> --body <値>` で登録する
 - 例外として、次のリポには `--repo <owner>/<repo>` でリポに登録する
   - GitHub Free の組織の private のリポ。GitHub Docs は、GitHub Free の組織の secret・variable を private のリポから読めないと記載している。
     `app_create` は `GET /orgs/{org}` の `plan.name` と、`GET /repos/{owner}/{repo}` の `visibility` で見分ける。`plan` は組織の owner に返される
   - 個人のアカウントのリポ。組織の secret が無い
   - 引数の `registration` に `repository` を指定したリポ。同じ組織に、同じ鍵の名前の App が 2 つあるとき（このリポと検証用のリポ）に使う
-- 組織に `PECOT_APP_CLIENT_ID` の variable があるときは、組織に登録せずに止まる。`gh secret set --org --repos` は組織の secret の値と公開先の一覧を置き換え、前の公開先のリポが鍵を読めなくなるため。
-  REST API の文書の「Set selected repositories for an organization secret」は、公開先の一覧を置き換える操作と記載している。有無は `GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` で確かめる
+- 組織に `PECOT_WORKFLOW_APP_CLIENT_ID` の variable があるときは、組織に登録せずに止まる。`gh secret set --org --repos` は組織の secret の値と公開先の一覧を置き換え、前の公開先のリポが鍵を読めなくなるため。
+  REST API の文書の「Set selected repositories for an organization secret」は、公開先の一覧を置き換える操作と記載している。有無は `GET /orgs/{org}/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID` で確かめる
 - 組織への登録には、組織の owner の権限と、gh のログインの `admin:org` のスコープが要る。`app_create` は、作成画面の URL を提示する前に、`GET /user/memberships/orgs/{org}` の `role` が `admin` であることと、gh のスコープを確かめる。足りなければ、App を作成せずに止まる
 - **Rationale**: 後から同じ組織の別のリポで使い始めるとき、公開先にリポを足すだけで済み、鍵を作り直さない（clarify の 2026-12-08 の答え）。`.claude/rules/github-apps.md` の決まりの 5 番の「同じ値を複数のリポで使う鍵は、組織に 1 つ置く」とも合う。秘密鍵をコマンドの引数に含めないので、プロセスの一覧に表示されない。
   秘密鍵はファイルに保存しない
@@ -103,7 +103,7 @@ manifest と雛形の権限が一致することは、pecot-workflow のテス�
 
 ## R9. このリポジトリの移行
 
-- App の名前は、このリポが `pecot-pecotcraft`、検証用のリポが `pecot-pecotcraft-sandbox` にする（spec の FR-015）
+- App の名前は、このリポが `pecot-workflow-pecotcraft`、検証用のリポが `pecot-workflow-pecotcraft-sandbox` にする（spec の FR-015）
 - このリポの鍵は組織に登録し、公開先を `pecotcraft/pecot` だけにする。配布する既定の登録の形を、このリポで使う。検証用のリポの鍵は、`registration: repository` でリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため
 - App の作成画面で「Create GitHub App」を押す操作は、利用者の端末のブラウザで、利用者のログインのまま実行する
 - 移行の後に、`pecot-agent-sandbox`・`pecot-board-sync-sandbox`・`pecot-board-sync` の App と、前の形の鍵を削除する。削除は戻せない操作なので、削除の前に利用者に承認を依頼する

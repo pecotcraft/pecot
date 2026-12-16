@@ -16,7 +16,7 @@ useIsolatedEnvironment()
 
 const CODE = 'temporary-code'
 const PRIVATE_KEY = '-----BEGIN RSA PRIVATE KEY-----\nMIIEtestkey\n-----END RSA PRIVATE KEY-----\n'
-const CONVERTED = { id: 7, slug: 'pecot-acme', html_url: 'https://github.com/apps/pecot-acme', client_id: 'Iv23liClientId', client_secret: 'client-secret', webhook_secret: 'webhook-secret', pem: PRIVATE_KEY }
+const CONVERTED = { id: 7, slug: 'pecot-workflow-acme', html_url: 'https://github.com/apps/pecot-workflow-acme', client_id: 'Iv23liClientId', client_secret: 'client-secret', webhook_secret: 'webhook-secret', pem: PRIVATE_KEY }
 
 const opened: FakeGithub[] = []
 
@@ -40,7 +40,7 @@ describe('convertManifestCode', () => {
     const { github, client } = await givenStep('交換の応答を返す偽の GitHub がある', async () => await clientFor(201, CONVERTED))
     const converted = await whenStep('一時コードを交換する', async () => await convertManifestCode(client, CODE))
     await thenStep('App の情報と秘密鍵を返し、交換の要求を 1 回送る', () => {
-      expect(converted).toEqual({ slug: 'pecot-acme', htmlUrl: 'https://github.com/apps/pecot-acme', clientId: 'Iv23liClientId', pem: PRIVATE_KEY })
+      expect(converted).toEqual({ slug: 'pecot-workflow-acme', htmlUrl: 'https://github.com/apps/pecot-workflow-acme', clientId: 'Iv23liClientId', pem: PRIVATE_KEY })
       expect(github.requests().map(request => request.type === 'rest' ? `${request.method} ${request.path}` : request.type)).toEqual([`POST /app-manifests/${CODE}/conversions`])
     })
   })

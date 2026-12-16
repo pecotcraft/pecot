@@ -13,7 +13,7 @@ import type { AppCallbackServer } from '../app-callback-server.js'
 const CREATE_URL = 'https://github.com/organizations/acme/settings/apps/new'
 
 function manifestFor(port: number): AppManifest {
-  return { name: 'pecot-acme', url: 'https://pecotcraft.github.io/pecot/', redirect_url: `http://127.0.0.1:${String(port)}/callback`, public: false, default_permissions: { contents: 'write' } }
+  return { name: 'pecot-workflow-acme', url: 'https://pecotcraft.github.io/pecot/', redirect_url: `http://127.0.0.1:${String(port)}/callback`, public: false, default_permissions: { contents: 'write' } }
 }
 
 interface Reply {
@@ -87,7 +87,7 @@ describe('startAppCallbackServer', () => {
       expect(form.method.toLowerCase()).toBe('post')
       expect(`${action.origin}${action.pathname}`).toBe(CREATE_URL)
       expect(action.searchParams.get('state')).toBe(server.state)
-      expect(form.manifest).toMatchObject({ name: 'pecot-acme', redirect_url: `${new URL(server.pageUrl).origin}/callback` })
+      expect(form.manifest).toMatchObject({ name: 'pecot-workflow-acme', redirect_url: `${new URL(server.pageUrl).origin}/callback` })
       expect(new URL(server.pageUrl).hostname).toBe('127.0.0.1')
     })
   })

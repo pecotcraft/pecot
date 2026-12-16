@@ -37,7 +37,7 @@ function membership(role: string, scopes?: string): ResponseRule {
 const OWNER = membership('admin', 'admin:org, repo, workflow')
 
 function organizationVariable(status: number): ResponseRule {
-  return rule('/orgs/acme/actions/variables/PECOT_APP_CLIENT_ID', status, status === 200 ? { name: 'PECOT_APP_CLIENT_ID', value: 'Iv23old' } : NOT_FOUND)
+  return rule('/orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', status, status === 200 ? { name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: 'Iv23old' } : NOT_FOUND)
 }
 
 function organizationPlan(plan: string): ResponseRule {
@@ -46,8 +46,8 @@ function organizationPlan(plan: string): ResponseRule {
 
 function repositoryKeys(fullName: string, variable = 404, secret = 404): readonly ResponseRule[] {
   return [
-    rule(`/repos/${fullName}/actions/variables/PECOT_APP_CLIENT_ID`, variable, variable === 200 ? { name: 'PECOT_APP_CLIENT_ID', value: 'Iv23old' } : NOT_FOUND),
-    rule(`/repos/${fullName}/actions/secrets/PECOT_APP_PRIVATE_KEY`, secret, secret === 200 ? { name: 'PECOT_APP_PRIVATE_KEY' } : NOT_FOUND),
+    rule(`/repos/${fullName}/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID`, variable, variable === 200 ? { name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: 'Iv23old' } : NOT_FOUND),
+    rule(`/repos/${fullName}/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY`, secret, secret === 200 ? { name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' } : NOT_FOUND),
   ]
 }
 
@@ -107,7 +107,7 @@ const ORGANIZATION_TARGET: RegistrationTarget = { target: 'organization', reposi
 const REPOSITORY_TARGET: RegistrationTarget = { target: 'repository', repositories: ['acme/c'] }
 
 function entry(target: RegistrationKind, repositories: readonly string[]): Readonly<Record<string, unknown>> {
-  return { target, repositories, variables: ['PECOT_APP_CLIENT_ID'], secrets: ['PECOT_APP_PRIVATE_KEY'] }
+  return { target, repositories, variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] }
 }
 
 interface ProblemCase {
@@ -121,18 +121,18 @@ interface ProblemCase {
 describe('planRegistration', () => {
   it('有料のプランの組織の owner なら、渡したリポをすべて組織の鍵の公開先にし、リポの鍵の有無だけを読む', async () => {
     await explains('有料のプランの組織に登録する場合のテストです。owner の確認と組織の鍵の確認の後に、すべてのリポを組織の登録先の公開先にし、`/repos` ではリポの Actions の鍵の有無だけを読むことを確認します。')
-    const { github, client } = await givenStep('有料のプランの組織 acme の owner で、組織とリポに PECOT_APP_* が無い', async () => await setUpGithub([OWNER, organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), ...repositoryKeys('acme/b')]))
+    const { github, client } = await givenStep('有料のプランの組織 acme の owner で、組織とリポに PECOT_WORKFLOW_APP_* が無い', async () => await setUpGithub([OWNER, organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), ...repositoryKeys('acme/b')]))
     const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a', 'acme/b'], registration: 'organization' }))
     await thenStep('組織の登録先を 1 つ返し、リポの鍵の有無だけを読む', () => {
       expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/a', 'acme/b'] }] })
       expect(restPaths(github)).toEqual([
         'GET /user/memberships/orgs/acme',
         'GET /orgs/acme',
-        'GET /orgs/acme/actions/variables/PECOT_APP_CLIENT_ID',
-        'GET /repos/acme/a/actions/variables/PECOT_APP_CLIENT_ID',
-        'GET /repos/acme/a/actions/secrets/PECOT_APP_PRIVATE_KEY',
-        'GET /repos/acme/b/actions/variables/PECOT_APP_CLIENT_ID',
-        'GET /repos/acme/b/actions/secrets/PECOT_APP_PRIVATE_KEY',
+        'GET /orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID',
+        'GET /repos/acme/a/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID',
+        'GET /repos/acme/a/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY',
+        'GET /repos/acme/b/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID',
+        'GET /repos/acme/b/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY',
       ])
     })
   })
@@ -162,13 +162,13 @@ describe('planRegistration', () => {
     const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a'], registration: 'organization' }))
     await thenStep('リポの登録先だけを返し、組織の鍵を読まない', () => {
       expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['acme/a'] }] })
-      expect(restPaths(github)).not.toContain('GET /orgs/acme/actions/variables/PECOT_APP_CLIENT_ID')
+      expect(restPaths(github)).not.toContain('GET /orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID')
     })
   })
 
   it('リポへの登録では、組織を読まずに、リポごとに登録先を 1 つずつ返す', async () => {
     await explains('リポへの登録を計画する場合のテストです。組織の membership を読まず、リポごとに管理者の権限と既存の variable を確認して、リポの登録先を 1 つずつ返すことを確認します。')
-    const { github, client } = await givenStep('管理者の権限を持つリポ kohei/x と kohei/y に PECOT_APP_CLIENT_ID が無い', async () => await setUpGithub([...repository('kohei/x', 'private'), ...repository('kohei/y', 'public')]))
+    const { github, client } = await givenStep('管理者の権限を持つリポ kohei/x と kohei/y に PECOT_WORKFLOW_APP_CLIENT_ID が無い', async () => await setUpGithub([...repository('kohei/x', 'private'), ...repository('kohei/y', 'public')]))
     const plan = await whenStep('リポへの登録を計画する', async () => await planRegistration(client, { owner: 'kohei', repositories: ['kohei/x', 'kohei/y'], registration: 'repository' }))
     await thenStep('リポの登録先を渡した順に返し、組織を読まない', () => {
       expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['kohei/x'] }, { target: 'repository', repositories: ['kohei/y'] }] })
@@ -181,12 +181,12 @@ describe('planRegistration', () => {
     { name: '組織の membership が 404', registration: 'organization', code: 'permission-missing', next: 'owner of the organization', rules: [rule('/user/memberships/orgs/acme', 404, NOT_FOUND)] },
     { name: 'admin:org のスコープが無い', registration: 'organization', code: 'permission-missing', next: 'gh auth refresh -s admin:org', rules: [membership('admin', 'repo, workflow'), organizationPlan('team')] },
     { name: 'スコープのヘッダが無く組織の secret を読めない', registration: 'organization', code: 'permission-missing', next: 'gh auth refresh -s admin:org', rules: [membership('admin'), organizationPlan('team'), rule('/orgs/acme/actions/secrets/public-key', 403, { message: 'Forbidden' })] },
-    { name: '組織に PECOT_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'Secrets and variables', rules: [OWNER, organizationVariable(200), organizationPlan('team')] },
-    { name: '公開先のリポに PECOT_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'take precedence', rules: [OWNER, organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
+    { name: '組織に PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'Secrets and variables', rules: [OWNER, organizationVariable(200), organizationPlan('team')] },
+    { name: '公開先のリポに PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'take precedence', rules: [OWNER, organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
     { name: 'リポの管理者でない', registration: 'repository', code: 'permission-missing', next: 'admin of the repository acme/a', rules: [...repository('acme/a', 'private', { admin: false })] },
     { name: 'リポを読めない', registration: 'repository', code: 'permission-missing', next: 'admin of the repository acme/a', rules: [rule('/repos/acme/a', 404, NOT_FOUND)] },
-    { name: 'リポに PECOT_APP_CLIENT_ID がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { variable: 200 })] },
-    { name: 'リポに PECOT_APP_PRIVATE_KEY がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { secret: 200 })] },
+    { name: 'リポに PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { variable: 200 })] },
+    { name: 'リポに PECOT_WORKFLOW_APP_PRIVATE_KEY がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { secret: 200 })] },
   ])('$name と、$code とやり直しの手順を返す', async ({ name, registration, code, next, rules }) => {
     await explains(`事前の確認で止まる場合のテストです。条件が「${name}」の場合に、\`${code}\` と、やり直しの手順を含む英語の文を返すことを確認します。`)
     const { github, client } = await givenStep(name, async () => await setUpGithub(rules))
@@ -201,7 +201,7 @@ describe('planRegistration', () => {
   it.for<{ readonly name: string, readonly registration: RegistrationKind, readonly rules: readonly ResponseRule[] }>([
     { name: '組織の membership', registration: 'organization', rules: [rule('/user/memberships/orgs/acme', 422, UNPROCESSABLE)] },
     { name: '組織の secret の公開鍵', registration: 'organization', rules: [membership('admin'), organizationPlan('team'), rule('/orgs/acme/actions/secrets/public-key', 422, UNPROCESSABLE)] },
-    { name: '組織の variable', registration: 'organization', rules: [OWNER, organizationPlan('team'), rule('/orgs/acme/actions/variables/PECOT_APP_CLIENT_ID', 422, UNPROCESSABLE)] },
+    { name: '組織の variable', registration: 'organization', rules: [OWNER, organizationPlan('team'), rule('/orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', 422, UNPROCESSABLE)] },
     { name: '公開先のリポの secret', registration: 'organization', rules: [OWNER, organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 404, 422)] },
     { name: 'リポ', registration: 'repository', rules: [rule('/repos/acme/a', 422, UNPROCESSABLE)] },
   ])('$name の読み取りが 403・404 以外で失敗すると、problem を返さずに GitHub の失敗を投げる', async ({ name, registration, rules }) => {
@@ -237,10 +237,10 @@ describe('registerKeys', () => {
     const result = await whenStep('組織の登録先とリポの登録先に鍵を登録する', async () => await registerKeys([ORGANIZATION_TARGET, REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('4 回の gh の後に両方の登録先を返し、秘密鍵は標準入力にだけある', () => {
       expect(readFakeCalls(bin, 'gh')).toEqual([
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'acme/c'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--repo', 'acme/c', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/c'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/c', '--body', CLIENT_ID],
       ])
       expect(result).toEqual({ registered: [entry('organization', ['acme/a', 'acme/b']), entry('repository', ['acme/c'])] })
       expect(ghStdin(bin)).toBe(`${PRIVATE_KEY}${PRIVATE_KEY}`)
@@ -252,8 +252,8 @@ describe('registerKeys', () => {
     const bin = givenStepSync('secret の登録で失敗する偽の gh を置く', () => setUpGh('secret'))
     const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('最初の secret の失敗で止まり、登録先を返さず、失敗の要約を返す', () => {
-      expect(readFakeCalls(bin, 'gh')).toEqual([['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'acme/c']])
-      expect(result).toEqual({ registered: [], failure: 'gh secret set PECOT_APP_PRIVATE_KEY --repo acme/c failed with exit code 1: HTTP 403: Resource not accessible by integration' })
+      expect(readFakeCalls(bin, 'gh')).toEqual([['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/c']])
+      expect(result).toEqual({ registered: [], failure: 'gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme/c failed with exit code 1: HTTP 403: Resource not accessible by integration' })
     })
   })
 
@@ -268,7 +268,7 @@ describe('registerKeys', () => {
     const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('acme/c だけを返し、失敗の要約に秘密鍵が無い', () => {
       expect(readFakeCalls(bin, 'gh')).toHaveLength(3)
-      expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'gh secret set PECOT_APP_PRIVATE_KEY --repo acme/d failed with exit code 1: HTTP 422: Validation Failed' })
+      expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme/d failed with exit code 1: HTTP 422: Validation Failed' })
       expect(JSON.stringify(result)).not.toContain(PRIVATE_KEY_MARK)
     })
   })
@@ -281,7 +281,7 @@ describe('registerKeys', () => {
     const result = await whenStep('リポの登録先に鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('起動の失敗の要約を返す', () => {
       expect(result.registered).toEqual([])
-      expect(result.failure).toMatch(/^could not run gh secret set PECOT_APP_PRIVATE_KEY --repo acme\/c: /u)
+      expect(result.failure).toMatch(/^could not run gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme\/c: /u)
     })
   })
 })

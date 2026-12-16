@@ -17,10 +17,10 @@ entries:
     constraints: []
     details:
       - 'MCP の Multi Round-Trip Requests の形で、2 回の呼び出しに分けて動作します。1 回目の結果は `input_required` で、URL モードの elicitation の要求と `requestState` を含みます。クライアントは、利用者が URL を開いた後に、同じ引数と `requestState` でツールを呼び直します。'
-      - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限、登録先に variable `PECOT_APP_CLIENT_ID` が無いことを確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
+      - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限、登録先に variable `PECOT_WORKFLOW_APP_CLIENT_ID` が無いことを確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
       - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱の雛形から作成します。'
       - '利用者が作成画面で App を作成すると、GitHub は一時コードと `state` をクエリに含めて、手元の HTTP サーバへリダイレクトします。呼び直しでは、`state` の一致を確かめます。その後、`POST /app-manifests/{code}/conversions` で一時コードを client ID と秘密鍵に交換します。'
-      - '`registration` が `organization` のときは、組織に `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` を 1 組登録します。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
+      - '`registration` が `organization` のときは、組織の Actions に鍵を 1 組登録します。鍵は variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` です。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
       - '`registration` が `repository` のときは、`repos` のリポごとに、リポの Actions の variable と secret を登録します。'
       - '鍵は `gh variable set` と `gh secret set` で登録します。秘密鍵は gh の標準入力で渡し、結果・gh の引数・標準エラーに出力しません。'
       - 'ブラウザを作成画面に転送するページの URL は、提示してから 10 分で無効になります。呼び直しの無いまま 10 分が過ぎると、HTTP サーバを停止します。'
@@ -40,7 +40,7 @@ entries:
       - kind: invalid-input
         when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。`owner_type` が `user` で、`registration` に `organization` を渡したときと、ほかの引数の誤りも含みます。'
       - kind: preflight-failed
-        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りないか、登録先に `PECOT_APP_CLIENT_ID` が既にあります。'
+        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りないか、登録先に `PECOT_WORKFLOW_APP_CLIENT_ID` が既にあります。'
       - kind: github-auth
         when: 'gh のログインのトークンで、GitHub の認証に失敗しました。'
       - kind: github-not-found
@@ -67,7 +67,7 @@ entries:
         what: '手元で HTTP サーバを起動し、GitHub からのリダイレクトを受信します。呼び直しの後か、URL を提示してから 10 分が過ぎた後に停止します。'
       - target: github
         kind: read
-        what: '組織の membership とプラン、リポの権限と visibility、登録先の variable `PECOT_APP_CLIENT_ID` を読みます。'
+        what: '組織の membership とプラン、リポの権限と visibility、登録先の variable `PECOT_WORKFLOW_APP_CLIENT_ID` を読みます。'
       - target: github
         kind: write
         what: '一時コードを交換し、作成した App の鍵を受け取ります。`gh variable set` と `gh secret set` で、組織かリポの Actions の variable と secret を作成します。'
@@ -86,7 +86,7 @@ entries:
         note: '個人のアカウントの App を作成し、`kohei/x` の Actions に鍵を登録します。'
     default_notes:
       registration: '`owner_type` が `organization` のときは `organization`、`user` のときは `repository` です。'
-      name: '`pecot-<repos の持ち主>` です。'
+      name: '`pecot-workflow-<repos の持ち主>` です。'
     behaviors:
       - id: PW-APP-CREATE-01
         pattern: event
@@ -111,7 +111,7 @@ entries:
         statement: 'もし gh のログインに組織の owner・組織の鍵に要る `admin:org`・リポの admin のどれかが欠けるなら、`permission-missing` の失敗を返します'
       - id: PW-APP-CREATE-08
         pattern: unwanted
-        statement: 'もし登録先か組織の鍵の公開先のリポに `PECOT_APP_*` が既にあるなら、URL を提示せずに `already-registered` の失敗を返します'
+        statement: 'もし登録先か組織の鍵の公開先のリポに `PECOT_WORKFLOW_APP_*` が既にあるなら、URL を提示せずに `already-registered` の失敗を返します'
       - id: PW-APP-CREATE-09
         pattern: unwanted
         statement: 'もし利用者が作成画面の URL を開くことを拒否したなら、鍵を登録せずに、`problems` に `declined` を含めて、`kind` が `aborted` の失敗を返します'

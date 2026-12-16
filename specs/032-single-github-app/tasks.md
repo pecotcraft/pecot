@@ -33,7 +33,7 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 **Purpose**: app_create（US1）と workflow_doctor（US3）が共有する manifest と、権限の比較の処理を作成する
 
 - [x] T001 [P] manifest の組み立てのテストを libs/workflow-core/src/domain/tests/app-manifest.test.ts に作成する。
-  `name` が `pecot-<owner>` に、`redirect_url` が `http://127.0.0.1:<port>/callback` に置き換わること、ほかの項目が同梱の manifest の値から変わらないことを確かめる
+  `name` が `pecot-workflow-<owner>` に、`redirect_url` が `http://127.0.0.1:<port>/callback` に置き換わること、ほかの項目が同梱の manifest の値から変わらないことを確かめる
 - [x] T002 [P] manifest と雛形の権限の一致のテストを plugins/pecot-workflow/cli/tests/app-manifest-permissions.test.ts に作成する。
   `default_permissions` が、`plugins/pecot-workflow/cli/templates/workflow/` の `pecot-github-ops.yml` と `pecot-board-sync.yml`（`actions/templates/` の写し）の
   トークンの発行の `permission-*` の和と一致し、値が雛形の指定する最も強い値（`contents` は `write`）であることを確かめる。
@@ -51,7 +51,7 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Goal**: 利用者が端末で `app_create` を実行し、1 つのリンクから App を作成すると、鍵がリポに登録される
 
-**Independent Test**: テストで、`app_create` が `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` を登録し、秘密鍵を結果・ログに含めないことを確かめる。利用者の端末での実物の確認は、リリースの後に Phase 3 の T018 で確かめる
+**Independent Test**: テストで、`app_create` が `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` を登録し、秘密鍵を結果・ログに含めないことを確かめる。利用者の端末での実物の確認は、リリースの後に Phase 3 の T018 で確かめる
 
 ### Tests for User Story 1
 
@@ -73,7 +73,7 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 - [x] T012 [US1] 127.0.0.1 の HTTP サーバ（空いているポートでの起動・フォームのページ・`/callback`・10 分の待機・停止）を plugins/pecot-workflow/cli/src/infra/app-callback-server.ts に実装する
 - [x] T013 [P] [US1] conversions の呼び出しを plugins/pecot-workflow/cli/src/infra/app-conversion.ts に実装する。秘密鍵はプロセスのメモリだけで扱う
 - [x] T014 [P] [US1] 登録の処理を plugins/pecot-workflow/cli/src/infra/repository-settings.ts に実装する。
-  事前の確認（`GET /user/memberships/orgs/{org}` の `role`・gh のスコープ・`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` で組織の鍵の有無）、
+  事前の確認（`GET /user/memberships/orgs/{org}` の `role`・gh のスコープ・`GET /orgs/{org}/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID` で組織の鍵の有無）、
   登録先の決定（`GET /orgs/{org}` の `plan.name` と `GET /repos/{owner}/{repo}` の `visibility`）、gh の実行（組織は `--org <組織> --repos <リポ>,...`、リポは `--repo <owner>/<repo>`。秘密鍵はどちらも標準入力で入力する）を含める
 - [x] T015 [US1] MCP のツール `app_create` を plugins/pecot-workflow/cli/src/commands/app-create.ts に定義し、plugins/pecot-workflow/cli/src/commands/registry.ts に登録する。
   入力は `repos`（1 つ以上の同じ持ち主の `owner/repo`）・`owner_type`・`registration`・`name` にする。クライアントが URL モードを宣言していないときは、何も作成せずに `elicitation-unsupported` を返す。
@@ -91,11 +91,11 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Goal**: `app_create` を含む pecot-workflow のリリースの後、雛形の変更の前に、このリポと検証用のリポに新しい App と鍵を用意する。前の形の鍵は、この時点では削除しない
 
-**Independent Test**: 両方のリポから `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` を読め（検証用のリポはリポの鍵、このリポは公開先に含まれる組織の鍵）、App がインストールされている
+**Independent Test**: 両方のリポから `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` を読め（検証用のリポはリポの鍵、このリポは公開先に含まれる組織の鍵）、App がインストールされている
 
-- [ ] T018 [US5] 利用者の端末の Claude Code のセッションで、`app_create` を `repos: [pecotcraft/pecot-sandbox]`・`owner_type: organization`・`registration: repository`・`name: pecot-pecotcraft-sandbox` で実行し、
+- [ ] T018 [US5] 利用者の端末の Claude Code のセッションで、`app_create` を `repos: [pecotcraft/pecot-sandbox]`・`owner_type: organization`・`registration: repository`・`name: pecot-workflow-pecotcraft-sandbox` で実行し、
   App を検証用のリポにインストールする。quickstart.md の手順 1〜3 の結果、利用者が値を入力・コピーしていないこと（SC-001）、作成画面を開いてから鍵の登録までの時間（SC-003）を PR のコメントに記載する
-- [ ] T019 [US5] 利用者の端末の Claude Code のセッションで、`app_create` を `repos: [pecotcraft/pecot]`・`owner_type: organization`・`name: pecot-pecotcraft` で実行し、App をこのリポにインストールする。
+- [ ] T019 [US5] 利用者の端末の Claude Code のセッションで、`app_create` を `repos: [pecotcraft/pecot]`・`owner_type: organization`・`name: pecot-workflow-pecotcraft` で実行し、App をこのリポにインストールする。
   鍵が組織の variable と secret に、公開先を `pecotcraft/pecot` だけにして登録されたことを確かめる
 - [ ] T020 [US5] github-ops の `workflow-doctor` を両方のリポで実行し、新しい鍵の名前があることを確かめる。結果を PR のコメントに記載する
 
@@ -105,24 +105,24 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 ## Phase 4: User Story 2 - github-ops とボードの同期の認証 (Priority: P1)
 
-**Goal**: github-ops とボードの同期の雛形が、同じ鍵 `PECOT_APP_CLIENT_ID`・`PECOT_APP_PRIVATE_KEY` を読む
+**Goal**: github-ops とボードの同期の雛形が、同じ鍵 `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` を読む
 
 **Independent Test**: 検証用のリポで、github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` とボードの同期が成功する
 
 ### Tests for User Story 2
 
 - [ ] T021 [P] [US2] 雛形のテストを plugins/pecot-workflow/cli/tests/github-ops-workflow-template.test.ts と plugins/pecot-workflow/cli/tests/board-sync-workflow-template.test.ts で更新する。
-  トークンの発行が `vars.PECOT_APP_CLIENT_ID` と `secrets.PECOT_APP_PRIVATE_KEY` を読み、`PECOT_AGENT_APP_` と `PECOT_BOARD_SYNC_APP_` を読まないこと、
+  トークンの発行が `vars.PECOT_WORKFLOW_APP_CLIENT_ID` と `secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY` を読み、`PECOT_AGENT_APP_` と `PECOT_BOARD_SYNC_APP_` を読まないこと、
   ボードの同期が `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` を受け付けることを確かめる
-- [ ] T022 [P] [US2] 雛形の要る設定のテストを libs/workflow-core/src/domain/tests/workflow-template.test.ts で更新する。github-ops は `PECOT_APP_CLIENT_ID`・`PECOT_APP_PRIVATE_KEY`、ボードの同期は App の組か PAT の組を要ることを確かめる
+- [ ] T022 [P] [US2] 雛形の要る設定のテストを libs/workflow-core/src/domain/tests/workflow-template.test.ts で更新する。github-ops は `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`、ボードの同期は App の組か PAT の組を要ることを確かめる
 - [ ] T023 [P] [US2] actions/tests/templates.test.ts を更新し、4 つの雛形の先頭のコメントが 1 つの App の作成の手順と鍵の名前を記載し、廃止した自動処理（pecot-auto）に言及しないことを確かめる（FR-009）
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] actions/templates/pecot-github-ops.yml と actions/templates/pecot-board-sync.yml のトークンの発行・`if` の条件・先頭のコメントを `PECOT_APP_*` に変更する
-- [ ] T025 [P] [US2] actions/templates/pecot-review.yml と actions/templates/pecot-handoff.yml の先頭のコメントの `PECOT_AGENT_APP_*` を `PECOT_APP_*` に変更する
-- [ ] T026 [US2] libs/workflow-core/src/domain/workflow-template.ts の `GITHUB_OPS_REQUIREMENTS` と `BOARD_SYNC_REQUIREMENTS` を `PECOT_APP_*` に変更する。
-  plugins/pecot-workflow/interface/authored.yaml の `workflow_doctor` の項目で、雛形の要る設定を説明する文（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）も `PECOT_APP_*` の形に変更する
+- [ ] T024 [US2] actions/templates/pecot-github-ops.yml と actions/templates/pecot-board-sync.yml のトークンの発行・`if` の条件・先頭のコメントを `PECOT_WORKFLOW_APP_*` に変更する
+- [ ] T025 [P] [US2] actions/templates/pecot-review.yml と actions/templates/pecot-handoff.yml の先頭のコメントの `PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する
+- [ ] T026 [US2] libs/workflow-core/src/domain/workflow-template.ts の `GITHUB_OPS_REQUIREMENTS` と `BOARD_SYNC_REQUIREMENTS` を `PECOT_WORKFLOW_APP_*` に変更する。
+  plugins/pecot-workflow/interface/authored.yaml の `workflow_doctor` の項目で、雛形の要る設定を説明する文（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）も `PECOT_WORKFLOW_APP_*` の形に変更する
 - [ ] T027 [US2] actions/scripts/sync-plugin-templates.ts で plugins/pecot-workflow/cli/templates/workflow/ の写しを作り直し、
   .github/workflows/ の写し（pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml）を雛形と同じ内容に更新する
 - [ ] T028 [US2] pecot-actions と pecot-workflow の major の version plan を .nx/version-plans/ に作成する。前の形の鍵を読まなくなることと、移行の手順を記載する
@@ -145,13 +145,13 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 - [ ] T031 [P] [US3] actions/tests/interface/github-ops/repository.test.ts に、`workflow-doctor` の操作が App の JWT で `GET /repos/{owner}/{repo}/installation` を実行し、応答の `permissions` を返すテストを追加する
 - [ ] T032 [P] [US3] plugins/pecot-workflow/cli/tests/interface/workflow-doctor.test.ts に、不足した権限の名前と、App の設定画面で権限を追加し、インストールで権限の変更の要求を承認する手順の報告、
   `PECOT_AGENT_APP_` か `PECOT_BOARD_SYNC_APP_` で始まる名前の報告のテストを追加する。
-  `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は報告しないことも確かめる。`PECOT_APP_*` がリポの鍵にも、公開先にリポを含む組織の鍵にも無いときは、組織の鍵の公開先にリポを足す手順と `app_create` を実行する手順を報告することを確かめる
+  `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は報告しないことも確かめる。`PECOT_WORKFLOW_APP_*` がリポの鍵にも、公開先にリポを含む組織の鍵にも無いときは、組織の鍵の公開先にリポを足す手順と `app_create` を実行する手順を報告することを確かめる
 
 ### Implementation for User Story 3
 
 - [ ] T033 [US3] actions/src/commands/github-ops.ts の `readWorkflowSetup` に、インストールの `permissions` の取得を追加する。
   App の JWT に使う鍵を、actions/templates/pecot-github-ops.yml の `workflow-doctor` の手順で action の入力に追加する
-- [ ] T034 [US3] plugins/pecot-workflow/cli/src/commands/workflow.ts の `workflow_doctor` に、T005 の権限の比較、前の形の鍵の名前の報告、`PECOT_APP_*` が読めないときの手順の報告を追加する。前の形の名前と新しい名前の対応は data-model.md の「以前の名前」の表のとおりにする
+- [ ] T034 [US3] plugins/pecot-workflow/cli/src/commands/workflow.ts の `workflow_doctor` に、T005 の権限の比較、前の形の鍵の名前の報告、`PECOT_WORKFLOW_APP_*` が読めないときの手順の報告を追加する。前の形の名前と新しい名前の対応は data-model.md の「以前の名前」の表のとおりにする
 - [ ] T035 [US3] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`workflow_doctor` を検証用のリポに対して呼んで、権限と鍵の項目が結果にあることを確かめる（constitution の原則 II）。結果を PR の Verified に記載する
 - [ ] T036 [US3] sandbox-check スキルに従い、検証用の App の設定画面で権限を 1 つずつ外し、`workflow_doctor` が不足した権限を報告することを確かめる（SC-005）。evidence は PR の Verified に記載する
 - [ ] T037 [US3] pecot-actions と pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
@@ -169,11 +169,11 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 - [ ] T038 [US4] skill-writing スキルに従い、plugins/pecot-workflow/skills/w-onboarding/SKILL.md の App の作成と鍵の登録を、`app_create` の実行と `install_url` からのインストールの案内に変更する。
   組織に pecot の App と鍵があるときは、App のインストールと、鍵の公開先にリポを足す手順を案内する。利用者への質問は決定のカードだけにする
 - [ ] T039 [P] [US4] plugins/pecot-workflow/skills/w-help/references/ の auth-config.md・board-sync-workflow.md・github-ops.md・commands.md・after-merge.md・review-workflow.md・handoff-workflow.md を、
-  1 つの App と鍵 `PECOT_APP_*` の形に変更する
+  1 つの App と鍵 `PECOT_WORKFLOW_APP_*` の形に変更する
 - [ ] T040 [P] [US4] .claude/rules/github-apps.md の「配布するもの」の表を、利用者が作成する App 1 つの行に変更し、鍵の登録先を組織（例外はリポ）と記載する。決まりの 5 番の「組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない」を、組織の鍵の公開先のリポに限る文に変更する。
   決まりの 2 番・4 番と「使い捨てのリポ」の表を、spec の FR-014 のとおりに変更する。
   決まりの 1 番を、利用者に配布する App とこのリポだけが使う App を区別できる文に変更する。manifest に権限を追加する PR は version plan に追加した権限と利用者の手順を記載する、という決まりを追加する（research の R8）
-- [ ] T041 [P] [US4] .claude/rules/github-workflows.md と .claude/skills/sandbox-check/SKILL.md の `PECOT_BOARD_SYNC_APP_*`・`PECOT_AGENT_APP_*` を `PECOT_APP_*` に変更する
+- [ ] T041 [P] [US4] .claude/rules/github-workflows.md と .claude/skills/sandbox-check/SKILL.md の `PECOT_BOARD_SYNC_APP_*`・`PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する
 - [ ] T042 [US4] 配布物の雛形・plugins/pecot-workflow/skills/・actions/interface/authored.yaml（公開サイトの pecot-actions-tools の参照の元）・plugins/pecot-workflow/interface/authored.yaml を検索する。
   `pecot-agent`・`PECOT_AGENT_APP_`・`PECOT_BOARD_SYNC_APP_` の一致が 0 件であることを確かめる。
   `pecot-board-sync` はボードの同期のワークフローの名前（`pecot-board-sync.yml` と `concurrency` の `group`）にも一致するので、一致した行を読み、App を指す行が 0 件であることを確かめる
@@ -188,7 +188,8 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Independent Test**: quickstart.md の手順がすべて期待どおりの結果になり、両方のリポに前の形の鍵が無い
 
-- [ ] T043 [US5] .claude/rules/github-apps.md の「このリポ」の表を `pecot-pecotcraft` と組織の鍵 `PECOT_APP_*`（公開先は `pecotcraft/pecot`）に、「試験環境」の表を `pecot-pecotcraft-sandbox` とリポの鍵 `PECOT_APP_*` に変更する
+- [ ] T043 [US5] .claude/rules/github-apps.md の「このリポ」の表を `pecot-workflow-pecotcraft` と組織の鍵 `PECOT_WORKFLOW_APP_*`（公開先は `pecotcraft/pecot`）に変更する。
+  「試験環境」の表を `pecot-workflow-pecotcraft-sandbox` とリポの鍵 `PECOT_WORKFLOW_APP_*` に変更する
 - [ ] T044 [US5] 削除する App（`pecot-agent-sandbox`・`pecot-board-sync-sandbox`・`pecot-board-sync`）と鍵（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）の一覧を、決定のカードに記載し、利用者に承認を依頼する。
   App の登録を削除する API は無いので、カードに App ごとの設定画面のリンクを記載し、App の削除は利用者に依頼する（research の R9）
 - [ ] T045 [US5] T044 の承認の後に、両方のリポの前の形の鍵を `gh variable delete`・`gh secret delete` で削除する。利用者が App を削除した後に、両方のリポのインストールの一覧に前の形の App が無いことを確かめる

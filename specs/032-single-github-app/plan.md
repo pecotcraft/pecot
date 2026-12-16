@@ -8,7 +8,7 @@
 
 pecot-workflow に、manifest から GitHub App を作成するツール `app_create` を追加します。利用者は、端末で実行する Claude Code のセッションで `app_create` を実行し、提示された URL を開いて「Create GitHub App」を押します。
 ツールは一時コードを localhost で受け取って交換し、Client ID と秘密鍵を gh で組織の variable と secret に登録します。公開先は使うリポにします。組織に登録できないリポ（GitHub Free の組織の private のリポ、個人のアカウントのリポ）だけ、リポに登録します。
-github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECOT_APP_PRIVATE_KEY` を読むよう変更します。
+github-ops とボードの同期の雛形は、鍵 `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` を読むよう変更します。
 `workflow_doctor` は、鍵の有無・権限の不足・前の形の鍵の名前を報告します。
 最後に、このリポと検証用のリポの App を、`app_create` で作成した App に移行します。
 
@@ -84,7 +84,7 @@ plugins/pecot-workflow/
 
 libs/workflow-core/src/domain/
 ├── app-manifest.ts              # manifest の組み立て、権限の比較（新規）
-└── workflow-template.ts         # 雛形の要る設定を PECOT_APP_* に変更
+└── workflow-template.ts         # 雛形の要る設定を PECOT_WORKFLOW_APP_* に変更
 
 actions/
 ├── templates/                   # pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml
@@ -104,7 +104,7 @@ manifest はそれを読む `app_create` と `workflow_doctor` がある pecot-w
 | 1 | manifest と、manifest と雛形の権限の一致のテスト | FR-001・FR-002 |
 | 2 | `app_create` | FR-003〜FR-006 |
 | 3 | このリポと検証用のリポに、`app_create` で新しい App と鍵を用意する。このリポの鍵は組織に、検証用のリポの鍵はリポに登録する | FR-015 |
-| 4 | 4 つの雛形を `PECOT_APP_*` に変更する | FR-007〜FR-009 |
+| 4 | 4 つの雛形を `PECOT_WORKFLOW_APP_*` に変更する | FR-007〜FR-009 |
 | 5 | `workflow_doctor` と github-ops の `workflow-doctor` の操作 | FR-010・FR-011 |
 | 6 | 文書。w-onboarding・w-help・`.claude/rules/github-apps.md`・公開サイトの参照 | FR-012〜FR-014・FR-016 |
 | 7 | 前の形の App と鍵の削除と、CUJ | FR-015、SC-001〜SC-006 |
