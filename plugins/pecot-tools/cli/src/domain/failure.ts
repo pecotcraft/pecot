@@ -1,7 +1,8 @@
 // awscli の失敗理由の種別判定。
 //
 // awscli はエラーを構造化して返さないため、終了コードと stderr の文字列比較が唯一の手段になる。
-// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。AccessDenied / ResourceNotFound 系は実アカウントを使っておらず、転記のまま。
+// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
+// AccessDenied / ResourceNotFound 系は実アカウントを使っておらず、転記のまま。
 
 import type { FailureKind } from './allowlist.js'
 
@@ -49,8 +50,17 @@ const STDERR_RULES: readonly StderrRule[] = [
       'Error loading SSO Token',
       'The SSO session associated with this profile has expired',
       'ExpiredToken',
-      'InvalidClientTokenId',
       'Token has expired',
+    ],
+  },
+  {
+    kind: 'auth-invalid',
+    // 括弧ごと比べ、AuthFailure.ServiceLinkedRoleCreationNotPermitted のような EC2 の権限系のコードを除く。
+    fragments: [
+      '(InvalidClientTokenId)',
+      '(UnrecognizedClientException)',
+      '(InvalidAccessKeyId)',
+      '(AuthFailure)',
     ],
   },
   {

@@ -22,3 +22,15 @@ Feature: pecot-tools
         {"name": "aws_lambda_list_functions", "arguments": {"profile": "pecot"}}
         """
       Then pecot-tools の aws_lambda_list_functions が isError になり、権限が無いことを示す
+
+  @req-031
+  Rule: pecot-tools は、AWS に受け付けられない認証情報の失敗を、アクセスキーかプロファイルを確かめる案内として返す
+
+    Scenario: 無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す
+      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い
+      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
+        """
+        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
+        """
+      Then pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する
+      And 結果の kind が auth-invalid になる

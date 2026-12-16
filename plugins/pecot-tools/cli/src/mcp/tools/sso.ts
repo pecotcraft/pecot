@@ -58,6 +58,7 @@ const SSO_FAILURE_HINTS: Record<FailureKind, string> = {
   'awscli-missing': 'Install awscli v2 (2.22 or later) and add it to PATH',
   'auth-missing': 'The profile has no SSO configuration. Run aws configure sso in a terminal',
   'auth-expired': 'Could not read the token cache. Check the SSO settings of the profile',
+  'auth-invalid': 'AWS rejected the access key of the profile. Check the access key, or use an SSO profile',
   'permission-denied': 'Check that the SSO permission set includes the target account',
   'resource-not-found': 'Check sso_start_url / sso_region of the profile',
   'timeout': 'Authentication did not complete within the time limit. Call aws_sso_login again',
