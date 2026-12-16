@@ -1,4 +1,4 @@
-// w-help の参照 plan-clarify.md が、発見の節と、Spec Kit の clarify と同じ進め方（洗い出す・選ぶ・聞く・書く）を持つことを確かめる。
+// w-help の参照 plan-clarify.md が、Spec Kit の clarify と同じ進め方（洗い出す・選ぶ・聞く・書く）と、計画のシナリオの節を持つことを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -20,8 +20,8 @@ function section(heading: string): string {
 }
 
 describe('plan-clarify.md', () => {
-  it('発見と clarify の節があり、clarify は抽出する・質問を選ぶ・質問する・計画に書くの順に並ぶ', async () => {
-    await explains('w-help の参照 `plan-clarify.md` の構成のテストです。`##` の見出しが発見と clarify の順に並んでいることを確認します。clarify の下の `###` の見出しは、抽出する・質問を選ぶ・質問する・計画に書くの順に並んでいることを確認します。')
+  it('clarify とシナリオの節があり、clarify は抽出する・質問を選ぶ・質問する・計画に書くの順に並ぶ', async () => {
+    await explains('w-help の参照 `plan-clarify.md` の構成のテストです。`##` の見出しが clarify とシナリオの順に並んでいることを確認します。clarify の下の `###` の見出しは、抽出する・質問を選ぶ・質問する・計画に書くの順に並んでいることを確認します。')
     const file = givenStepSync('文書が w-help の plan-clarify.md になっている', () => 'skills/w-help/references/plan-clarify.md')
     const { top, steps } = whenStepSync('文書を読み、節の見出しを集める', () => {
       const lines = readPluginFile(file).split('\n')
@@ -30,8 +30,8 @@ describe('plan-clarify.md', () => {
         steps: section('## clarify').split('\n').filter(line => line.startsWith('### ')),
       }
     })
-    thenStepSync('見出しが発見・clarify の順で、clarify の下が 4 つの順に並ぶ', () => {
-      expect(top).toEqual(['## 発見', '## clarify'])
+    thenStepSync('見出しが clarify・シナリオの順で、clarify の下が 4 つの順に並ぶ', () => {
+      expect(top).toEqual(['## clarify', '## シナリオ'])
       expect(steps).toEqual(['### 1. 抽出する', '### 2. 質問を選ぶ', '### 3. 質問する', '### 4. 計画に書く'])
     })
   })
@@ -88,12 +88,15 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('合意の決定のカードの問いを、Issue の番号を含む決まった文にする', async () => {
-    await explains('「合意の決定のカード」の節の記述のテストです。coordinator がチャットで合意のカードを見分けられるように、問いが Issue の番号を含む決まった文で書かれていることを確認します。')
-    const heading = givenStepSync('plan-clarify.md に合意の決定のカードの節がある', () => '### 合意の決定のカード')
-    const body = whenStepSync('合意の決定のカードの節を読む', () => section(heading))
-    thenStepSync('カードの問いの決まった文がある', () => {
-      expect(body).toContain('問いは `#<Issue の番号> をこのシナリオの案で計画してよいですか` にする')
+  it('シナリオは計画の Rules に書き、利用者は計画の承認でシナリオに合意する', async () => {
+    await explains('「シナリオ」の節の記述のテストです。シナリオを計画の Rules に書き、合意の決定のカードを使わずに、計画の承認でシナリオに合意することを確認します。')
+    const heading = givenStepSync('確かめる節が「シナリオ」になっている', () => '## シナリオ')
+    const { body, whole } = whenStepSync('「シナリオ」の節と文書の全体を読む', () => ({ body: section(heading), whole: text }))
+    thenStepSync('シナリオの書き先と合意の時機の記述があり、合意のカードの記述が無い', () => {
+      expect(body).toContain('計画の Rules にシナリオを書く')
+      expect(whole).toContain('利用者は、計画の承認でシナリオに合意する')
+      expect(whole).not.toContain('合意の決定のカード')
+      expect(whole).not.toContain('発見')
     })
   })
 })
