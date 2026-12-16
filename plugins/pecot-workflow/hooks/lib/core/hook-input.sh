@@ -24,8 +24,8 @@
 #       PECOT_HOOK_TRANSCRIPT_PATH  transcript_path。
 #       PECOT_HOOK_PLAN_PATH        tool_input.planFilePath（ExitPlanMode の計画ファイル）。
 #       PECOT_HOOK_SKILL_NAME       tool_input.skill（Skill ツール）。
-#                                  Claude Code は pecot-w:w-help のような接頭辞付きで届く。
-#                                  同名のスキルが無ければ、w-help のような名前空間なしでも届く。
+#                                  Claude Code は pecot-w:w-pr のような接頭辞付きで届く。
+#                                  同名のスキルが無ければ、w-pr のような名前空間なしでも届く。
 #       PECOT_HOOK_SOURCE           source（SessionStart の startup / resume / fork / clear / compact）。
 #       PECOT_HOOK_SESSION_TITLE    session_title（Claude Code が送る現在のセッション名）。
 #                                  名前の無いセッションではキー自体が無く、空になる。

@@ -96,8 +96,8 @@ describe('UserPromptSubmit', () => {
   // .prompt にはユーザーの生入力がそのまま渡り、短縮形で起動されたときは名前空間が付かない。
   // フル修飾だけを見ていると pecot 未使用リポで .pecot が作られない（#939）。
   it.for([
-    { label: '名前空間付き', prompt: '/pecot-w:w-help' },
-    { label: '名前空間なしの短縮形', prompt: '/w-help' },
+    { label: '名前空間付き', prompt: '/pecot-w:w-pr' },
+    { label: '名前空間なしの短縮形', prompt: '/w-pr' },
     { label: '引数つきの短縮形', prompt: '/w-quick READMEのtypo修正' },
   ])('pecot のコマンド（$label）のとき、init が発火する', async (row) => {
     await explains(`UserPromptSubmit の検知スクリプトのテストです。pecot のコマンド（${row.label}）を入力した場合に、\`.pecot\` ディレクトリが作成される（初期化が起動する）ことを確認します。`)
@@ -161,7 +161,7 @@ describe('UserPromptSubmit', () => {
       return { hookCase, detection }
     })
     const result = whenStepSync('user-prompt-submit.sh を動かす', () => {
-      return runScript(hookCase, detection.upsScript, [], { stdin: '{"prompt": "説明: `/pecot-w:w-help`"}' })
+      return runScript(hookCase, detection.upsScript, [], { stdin: '{"prompt": "説明: `/pecot-w:w-pr`"}' })
     })
     thenStepSync('誤発火しない', () => {
       expect(result.exitCode).toBe(0)
@@ -184,7 +184,7 @@ describe('統合式の意味論（クロス payload）', () => {
     })
     const result = whenStepSync('user-prompt-submit.sh を動かす', () => {
       return runScript(hookCase, detection.upsScript, [], {
-        stdin: '{"prompt": "今日の天気を教えて", "tool_input": {"skill": "pecot-w:w-help"}}',
+        stdin: '{"prompt": "今日の天気を教えて", "tool_input": {"skill": "pecot-w:w-pr"}}',
       })
     })
     thenStepSync('init が発火する', () => {
@@ -206,7 +206,7 @@ describe('統合式の意味論（クロス payload）', () => {
     })
     const result = whenStepSync('pre-tool-use-skill.sh を動かす', () => {
       return runScript(hookCase, detection.ptusScript, [], {
-        stdin: '{"prompt": "/pecot-w:w-help", "tool_input": {"skill": "claude-code-guide"}}',
+        stdin: '{"prompt": "/pecot-w:w-pr", "tool_input": {"skill": "claude-code-guide"}}',
       })
     })
     thenStepSync('init が発火する', () => {
@@ -225,7 +225,7 @@ describe('PreToolUse(Skill)', () => {
       return { hookCase, detection }
     })
     const result = whenStepSync('pre-tool-use-skill.sh を動かす', () => {
-      return runScript(hookCase, detection.ptusScript, [], { stdin: '{"tool_input": {"skill": "pecot-w:w-help"}}' })
+      return runScript(hookCase, detection.ptusScript, [], { stdin: '{"tool_input": {"skill": "pecot-w:w-pr"}}' })
     })
     thenStepSync('init が発火する', () => {
       expect(result.exitCode).toBe(0)
@@ -258,7 +258,7 @@ describe('PreToolUse(Skill)', () => {
       return { hookCase, detection }
     })
     const result = whenStepSync('pre-tool-use-skill.sh を動かす', () => {
-      return runScript(hookCase, detection.ptusScript, [], { stdin: '{"tool_input": {"skill": "pecot-w:w-help"}}' })
+      return runScript(hookCase, detection.ptusScript, [], { stdin: '{"tool_input": {"skill": "pecot-w:w-pr"}}' })
     })
     thenStepSync('何も出力しない', () => {
       expect(result.exitCode).toBe(0)

@@ -18,13 +18,13 @@ argument-hint: "[タスクの内容]"
 ## 手順
 
 引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
 ### Step 1: Issue作成（issue_write）
 
 公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを通さない自由形式で作る。
-Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
-公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」にある。
+公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある。
 
 #### 本文の書き方
 
@@ -39,7 +39,7 @@ Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` 
 - タイトルは本文の 1 行目の先頭 50 文字に `[Task]` を付けたものにする。本文の末尾に、自由形式の定型の 1 行を足す。どちらも `issue_check` が確かめ、外れたら直す文を返す
 - ブランチは Step 2 の github-ops の `link-branch` で作る
 - 固定設定は kind=task にする。Issue は種類の既定の `Ready` に置かれ、Step 2 で `Active` へ動かす
-  - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md#既定のステータス) の「既定のステータス」にある
+  - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「既定のステータス」にある
 
 #### 分類（`pecot-lane`）の指定
 
@@ -47,12 +47,12 @@ Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` 
 
 #### リポジトリの特定
 
-pecot-workflow の MCP ツール `session_show` を使って、セッションの remote のリポを確かめ、それを `owner`・`repo` にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) にある。
+pecot-workflow の MCP ツール `session_show` を使って、セッションの remote のリポを確かめ、それを `owner`・`repo` にする。詳細は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) にある。
 
 ### Step 2: ブランチ作成とブランチ切り替え
 
-`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。
-github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
+`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」にある。
+github-ops の起動と結果の読み方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」にある。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、カードを `Active` へ動かす。
 
 #### ブランチ名の決め方
@@ -60,9 +60,9 @@ github-ops の起動と結果の読み方は [github-ops で書く](../w-help/re
 - `feat/` + タスクの簡潔な説明（英語、ケバブケース）+ `/<Issue 番号>`
 - 例: `feat/add-user-authentication/123`, `feat/fix-login-bug/124`
 - セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）
-- push 先の名前そのもののブランチの扱いと push の許可は、[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」に従う
+- push 先の名前そのもののブランチの扱いと push の許可は、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」に従う
 
-`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。
+`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。
 
 作ったブランチに切り替える。
 
@@ -79,13 +79,13 @@ git checkout feat/description/123
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には起票した Issue を書く。
 
-計画を書く前に、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「clarify」に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
-質問の決定のカードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
+計画を書く前に、[clarify と計画のシナリオ](references/plan-clarify.md) の「clarify」に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+質問の決定のカードは [利用者に聞く](references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
 Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。「シナリオを書かない Issue」にあたる Issue では、Rules に「なし」と、シナリオを書かない理由を書く。
 
-変更対象は作業中の worktree の remote のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
+変更対象は作業中の worktree の remote のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」にある。
 
 ### Step 5: 計画の投稿
 
@@ -97,14 +97,14 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 投稿した計画で、利用者の承認を得る。
 
-1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
+1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
 2. 次の順で承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    1. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く
    2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える
    - 利用者がチャットと Issue を行き来せずに計画を読めるよう、返信には frontmatter を除いた Story・Rules・Questions を、投稿した本文のまま書く
    - カードの問いは、Issue の題から `[Task]` などの種別の接頭辞だけを外した文そのものにする。coordinator は、この問いで承認のカードを見つけ、チャットに出す
      - 例: 題が `[Task] greet で空の名前と長い名前を扱う` なら、問いは `greet で空の名前と長い名前を扱う` にする
-   - ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - ほかは [利用者に聞く](references/ask-user.md) のとおりにする
    - 承認の案の動きの欄に、push する Issue に紐づくブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
 承認を待つ間は次の決まりに従う。
@@ -116,14 +116,14 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 ### Step 7: 実装
 
-承認を受けたら、カードの `Status` を、[ボードステータス](../w-help/references/board-status.md) の「計画の承認の後の Status」のとおりに変更する。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
+承認を受けたら、カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
 1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
 2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えに沿うように実装する
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
-シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
-シナリオのテストを作成するかは、[clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
-シナリオのテストを作成しないシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は同じ参照の「エージェントの指示を変更したシナリオの実行」にある。
+シナリオのテストは、main が [CUJ の実行方法](references/cuj-run.md) に従って実行する。
+シナリオのテストを作成するかは、[clarify と計画のシナリオ](references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
+シナリオのテストを作成しないシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は [CUJ の実行方法](references/cuj-run.md) の「エージェントの指示を変更したシナリオの実行」にある。
 シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。

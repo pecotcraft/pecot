@@ -6,7 +6,7 @@ PECOTV_ROOT="$BATS_TEST_DIRNAME/../../.."
 SKILLS=(v-evidence v-slidev v-drawio)
 SECTION_TITLE='## 利用者に聞く'
 
-# 節にあるべき文。w-help の参照「利用者に聞く」（pecot-workflow の ask-user.md）と同じ決まりを表す。
+# 節にあるべき文。pecot-workflow の各スキルの references の「利用者に聞く」（ask-user.md）と同じ決まりを表す。
 SECTION_MARKERS=(
     '返事を待つときは、決定のカードだけで聞く'
     '1 回に聞くのは 1 問にする'

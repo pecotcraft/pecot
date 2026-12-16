@@ -17,7 +17,7 @@ MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource �
 | 置き場所 | 置くもの |
 |:---|:---|
 | `plugins/pecot-workflow/cli/templates/` | Issue・PR・コメントの本文の雛形。複数のスキルが使うテンプレート |
-| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-help/references/github-write.md` など）、説明用の例、再利用しない素材 |
+| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-active/references/github-write.md` など）、説明用の例、再利用しない素材 |
 
 スキルの下に雛形が紛れていないかは、次のコマンドで候補を一覧にして確かめます。
 

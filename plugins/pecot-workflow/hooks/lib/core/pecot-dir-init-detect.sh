@@ -5,9 +5,9 @@
 # 単一の jq 式で判定する。UserPromptSubmit 入力に .tool_input は無く、PreToolUse 入力に
 # .prompt は無いため、or 統合による形式上のトリガ面拡大に実害はない。
 #
-# .prompt 側が名前空間なしの短縮形（/w-help）も見るのは、Claude Code がプラグイン
+# .prompt 側が名前空間なしの短縮形（/w-pr）も見るのは、Claude Code がプラグイン
 # コマンドを短縮形でも受け付け、その場合 .prompt に名前空間が付かないため（#939）。
-# .tool_input.skill 側も名前空間なしの名前（w-help）で届くことがあるため、
+# .tool_input.skill 側も名前空間なしの名前（w-pr）で届くことがあるため、
 # PECOT_HOOK_SKILL_NAME を skill-name.sh で正規化してから判定する。
 #
 # 配置は hooks/lib/core/pecot-dir-init-detect.sh。

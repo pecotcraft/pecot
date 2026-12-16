@@ -20,7 +20,7 @@
 
   ```markdown
   引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-  カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+  カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
   ```
 
 ## 長さ
@@ -45,7 +45,7 @@
 - ツールは名前をコードで書き、出どころを添える
   - 例: 公式の MCP の `issue_write`・pecot-workflow の MCP ツール `issue_check`
 - 利用者に聞く Step は、決定のカードで聞く文と、同じプラグインの中の「利用者に聞く」へのリンクにする
-  - pecot-w: `w-help/references/ask-user.md`。例: `決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。`
+  - pecot-w: そのスキルの `references/ask-user.md`。例: `決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。`
   - pecot-v: 各 SKILL.md の `## 利用者に聞く` の節
 
 ## references
@@ -53,8 +53,9 @@
 - references は、SKILL.md から直接リンクする。references から別の references へのリンクをたどらせると、Claude が先の方を一部しか読まないことがある
 - 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に配置する
   - 名前は英小文字とハイフンで、中身を表す語にする。Claude はファイル名から、開くかどうかを決める。例: `after-merge.md`・`review-viewpoints.md`
-- 複数のスキルが使う決まりは、同じプラグインの中の 1 つのファイルに記載し、使うスキルからリンクする
-  - pecot-w は `plugins/pecot-workflow/skills/w-help/references/` に配置する。例: `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
+- 複数のスキルが使う決まりは、使うスキルごとに、そのスキルの references に、そのスキルが使う節だけを写す。決まりを直すときは、写したスキルをすべて直す
+  - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
+  - 写した節がほかの節を読ませているときは、読ませている節も同じファイルに写す
 - Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/` に配置する。スキルは resource（`pecot-template://...`）で読む
 - スキルが実行するスクリプトは、`plugins/<プラグイン>/skills/<スキル>/scripts/` に配置する
 
@@ -67,8 +68,8 @@
 ## リンク
 
 - リンクの文字は、リンク先のページの H1 と同じにする
-  - 例: `[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md)`
+  - 例: `[GitHub に公式の MCP と github-ops で書く](references/github-write.md)`
 - 節を指すときは、リンクの後に「の「<節の見出し>」」を添える
-  - 例: `[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」`
+  - 例: `[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」`
 - パスは、SKILL.md か references のファイルからの相対パスにする
 - リンクの先は、同じプラグインの中のファイルにする。導入した環境には、プラグインのディレクトリの中だけが写る（[Find plugins on disk](https://code.claude.com/docs/en/plugins/loading)）

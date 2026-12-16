@@ -127,7 +127,7 @@ describe('validate', () => {
     givenStepSync('使い方に合わない引数がある', () => argv)
     const result = await whenStep('引数を渡してコマンドを実行する', () => call(...argv))
     thenStepSync('使い方を標準エラーに出力し、終了コード 2 で終了する', () => {
-      expect(result).toEqual({ code: 2, stdout: '', stderr: 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map\n' })
+      expect(result).toEqual({ code: 2, stdout: '', stderr: 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map\n' })
     })
   })
 })

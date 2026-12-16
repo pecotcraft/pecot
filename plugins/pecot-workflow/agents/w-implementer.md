@@ -40,7 +40,13 @@ disallowedTools:
 ## 越境
 
 編集してよいのは、作業中の worktree の remote のリポジトリ内のファイルだけ。
-越境する変更は対象リポを編集しない。unified diff を `.pecot/work/<Issue番号>/<slug>.patch` に退避し、そのパスを main に返す。判定手順は skills/w-help/references/issue-flow-rules.md §6 にある。
+リポジトリは次の 2 つで判定する。
+
+- git の remote（origin、無ければ最初）の owner/repo を取得する
+- `session_show` を使って、作業中の Issue と状態を確認する
+
+越境する変更は対象リポを編集しない。diff を作成する目的でも、対象リポの作業ツリーは編集しない。
+対象リポの外で unified diff に書き起こして `.pecot/work/<Issue番号>/<slug>.patch` に退避し、そのパスを main に返す。
 
 ## 範囲と報告
 

@@ -26,7 +26,6 @@ project_fields: []
 - project_fields: ボードの欄を `[{name, value}]` で書く。書く先は `projects_write` の `update_project_item`
   - `pecot-lane` は、分類したいときだけ書く
   - 置く列（設定の workflow の欄）は `Backlog`
-- 起票ルール: skills/w-help/references/issue-flow-rules.md （投稿先 / 親 Epic / blocked_by の判定基準）
 
 例:
 

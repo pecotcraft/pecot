@@ -30,9 +30,9 @@ function tableRows(body: string): readonly (readonly string[])[] {
 
 describe('テストレベルごとの決まり', () => {
   it('plan-clarify.md の表で、システムテストとシステム統合テストだけを Rule のシナリオとしてだけ作成する', async () => {
-    await explains('w-help の参照 `plan-clarify.md` の「テストレベルごとの決まり」の表のテストです。4 つのテストレベルの行が段の順に並ぶことを確認します。Rule のシナリオとしてだけ作成するテストレベルが、システムテストとシステム統合テストの 2 つであることも確認します。')
+    await explains('w-active の参照 `plan-clarify.md` の「テストレベルごとの決まり」の表のテストです。4 つのテストレベルの行が段の順に並ぶことを確認します。Rule のシナリオとしてだけ作成するテストレベルが、システムテストとシステム統合テストの 2 つであることも確認します。')
     const heading = givenStepSync('plan-clarify.md に「テストレベルごとの決まり」の節がある', () => '### テストレベルごとの決まり')
-    const rows = whenStepSync('節の表の行を読む', () => tableRows(section(readPluginFile('skills/w-help/references/plan-clarify.md'), heading)))
+    const rows = whenStepSync('節の表の行を読む', () => tableRows(section(readPluginFile('skills/w-active/references/plan-clarify.md'), heading)))
     thenStepSync('4 行の扱いが決まりのとおりになっている', () => {
       expect(rows).toEqual([
         ['コンポーネントテスト', 'いいえ。Rule のシナリオとしても、Rule のシナリオ以外のテストとしても作成する'],

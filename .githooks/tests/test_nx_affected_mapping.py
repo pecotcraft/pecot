@@ -1515,10 +1515,6 @@ def test_graph_lanes_read_every_workspace_package_json(
                 },
             ),
             (
-                "plugins/pecot-workflow/skills/w-help/references/commands.md",
-                {"interface-spec:lint-defs"},
-            ),
-            (
                 "libs/interface-spec/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml",
                 {"interface-spec:lint"},
             ),
