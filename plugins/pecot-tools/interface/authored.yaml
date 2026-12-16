@@ -43,7 +43,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -105,7 +107,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -177,7 +181,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -261,7 +267,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -339,7 +347,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -416,7 +426,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -526,7 +538,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -594,7 +608,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -658,7 +674,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -723,7 +741,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -791,7 +811,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -870,7 +892,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -944,7 +968,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1010,7 +1036,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1074,7 +1102,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1150,7 +1180,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1218,7 +1250,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1296,7 +1330,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1361,7 +1397,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1424,7 +1462,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1488,7 +1528,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1549,7 +1591,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1618,7 +1662,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
@@ -1686,7 +1732,9 @@ entries:
       - kind: auth-missing
         when: プロファイルの認証情報も SSO の設定も見つかりません。
       - kind: auth-expired
-        when: SSO のセッションか認証情報の期限が切れています。
+        when: SSO のセッションか、一時的な認証情報の期限が切れています。
+      - kind: auth-invalid
+        when: アクセスキーが無効か、プロファイルの認証情報が AWS に受け付けられません。
       - kind: permission-denied
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found

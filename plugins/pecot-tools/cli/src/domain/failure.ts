@@ -39,7 +39,7 @@ interface StderrRule {
 stderr の比較表。上から順に見るため、並びがそのまま優先順になる。
 
 auth-expired を auth-missing より先に置くのは、期限切れの stderr に「認証情報が無い」系の
-文言を併記する場合があるため。
+文言を併記する場合があるため。auth-invalid は auth-expired の後に置く。
 permission-denied は resource-not-found より先に置く。権限不足を「対象が無い」と誤って伝えないため。
 */
 const STDERR_RULES: readonly StderrRule[] = [
@@ -49,8 +49,17 @@ const STDERR_RULES: readonly StderrRule[] = [
       'Error loading SSO Token',
       'The SSO session associated with this profile has expired',
       'ExpiredToken',
-      'InvalidClientTokenId',
       'Token has expired',
+    ],
+  },
+  {
+    kind: 'auth-invalid',
+    // 括弧ごと比べ、AuthFailure.ServiceLinkedRoleCreationNotPermitted のような EC2 の権限系のコードを除く。
+    fragments: [
+      '(InvalidClientTokenId)',
+      '(UnrecognizedClientException)',
+      '(InvalidAccessKeyId)',
+      '(AuthFailure)',
     ],
   },
   {

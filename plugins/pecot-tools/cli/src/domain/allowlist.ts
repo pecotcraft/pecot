@@ -14,6 +14,7 @@ export const FAILURE_KINDS = [
   'awscli-missing',
   'auth-missing',
   'auth-expired',
+  'auth-invalid',
   'permission-denied',
   'resource-not-found',
   'timeout',

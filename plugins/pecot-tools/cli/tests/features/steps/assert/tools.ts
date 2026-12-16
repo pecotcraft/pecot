@@ -29,9 +29,11 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-// aws の CLI・資格情報・設定を読むので、PATH と AWS_ の変数をサーバに渡す
+// aws の CLI・資格情報・設定を読むので、PATH と AWS_ の変数をサーバに渡す。プロキシの内側の環境のため、プロキシの変数も渡す
+const PROXY_VARIABLES = new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
 function awsEnvironment(): Record<string, string> {
-  const passed = Object.entries(process.env).filter((entry): entry is [string, string] => entry[0].startsWith('AWS_') && entry[1] !== undefined)
+  const passed = Object.entries(process.env).filter((entry): entry is [string, string] =>
+    (entry[0].startsWith('AWS_') || PROXY_VARIABLES.has(entry[0])) && entry[1] !== undefined)
   return { ...Object.fromEntries(passed), PATH: process.env['PATH'] ?? '' }
 }
 
@@ -45,7 +47,9 @@ Given('invalid のプロファイルに、AWS に存在しないアクセスキ�
   const directory = mkdtempSync(path.join(tmpdir(), 'pecot-cuj-aws-'))
   const config = path.join(directory, 'config')
   const credentials = path.join(directory, 'credentials')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作ったディレクトリの中
   writeFileSync(config, '[profile invalid]\nregion = ap-northeast-1\n')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作ったディレクトリの中
   writeFileSync(credentials, '[invalid]\naws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n')
   awsFiles.set(this, { AWS_CONFIG_FILE: config, AWS_SHARED_CREDENTIALS_FILE: credentials })
   this.attach(`${config}\n${credentials}`, { mediaType: 'text/plain', fileName: 'AWS の設定ファイル' })
@@ -73,7 +77,7 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
     const result = await client.callTool({ name, arguments: { ...request['arguments'] } }, { timeout: CALL_TIMEOUT_MS })
     const structured = isRecord(result.structuredContent) ? result.structuredContent : undefined
     const [first] = Array.isArray(result.content) ? result.content : []
-    const sentence = isRecord(first) && first['type'] === 'text' && typeof first['text'] === 'string' ? first['text'] : ''
+    const sentence = first?.type === 'text' ? first.text : ''
     toolResults.set(this, { name, isError: result.isError === true, structured, sentence })
     this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
   }
