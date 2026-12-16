@@ -4,16 +4,16 @@
   "scenarios": {
     "PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る": {
       "kind": "eval",
-      "result": "passed",
-      "commit": "f08b0f67081c3b0b197bdd43cff8c4dffa6d8279",
-      "executed_at": "2026-12-16T05:01:47.648Z",
+      "result": "failed",
+      "commit": "68b98333c72589ee25482dd572d30cd60fe1c34a",
+      "executed_at": "2026-12-16T07:32:17.942Z",
       "read_files": {
         "known": false,
         "files": []
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 1,
+        "pass_rate": 0.7777777777777778,
         "threshold": 1,
         "previous_pass_rate": 1
       }
