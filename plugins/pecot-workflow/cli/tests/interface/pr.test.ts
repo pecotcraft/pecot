@@ -283,7 +283,7 @@ describe('pr_check', () => {
       await verifies(context, 'PW-PR-CHECK-30')
       await explains('本文に `Closes` が無く、ブランチの Issue #12 と異なる番号の Issue の読み取りの結果を渡すテストです。`reads.issue` の `not-found` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const read = { issue: { ...readIssue(false)['issue'] as Record<string, unknown>, number: 13 } }
+      const read = { issue: { number: 13, html_url: `https://${HOST}/acme/demo/issues/13`, issue_type: 'Task' } }
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: read } })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(codesOf(outcome)).toStrictEqual([['reads.issue', 'not-found']])
