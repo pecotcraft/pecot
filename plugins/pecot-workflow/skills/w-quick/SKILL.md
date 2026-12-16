@@ -22,8 +22,8 @@ argument-hint: "[タスクの内容]"
 
 ### Step 1: Issue作成（issue_write）
 
-公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを通さない自由形式で作る。
-Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
+公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを写さずに本文を書く。
+`issue_write` の前に、pecot-workflow の MCP ツール `issue_check` に通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
 公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
 #### 本文の書き方
@@ -34,9 +34,9 @@ Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` 
 - 箇条書きの項目の間は空行で区切る
 - 実装手順とファイル名は、計画に書く
 
-#### 自由形式の Issue の規則
+#### 題・ブランチ・種類
 
-- タイトルは本文の 1 行目の先頭 50 文字に `[Task]` を付けたものにする。本文の末尾に、自由形式の定型の 1 行を足す。どちらも `issue_check` が確かめ、外れたら直す文を返す
+- タイトルは、本文の冒頭の要点に `[Task]` を付けたものにする。接頭辞は `issue_check` が確かめ、外れたら直した題を返す
 - ブランチは Step 2 の github-ops の `link-branch` で作る
 - 固定設定は kind=task にする。Issue は種類の既定の `Ready` に置かれ、Step 2 で `Active` へ動かす
   - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md#既定のステータス) の「既定のステータス」にある

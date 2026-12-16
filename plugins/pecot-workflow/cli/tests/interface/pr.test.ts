@@ -23,8 +23,6 @@ const BRANCH = 'feat/demo/12'
 const LOWER = 'feat/demo/11'
 const THREAD_BRANCH = 'claude/project-thread-abc123'
 const TITLE = 'feat(demo): #12 見本の変更'
-const SCREENSHOT = 'CLI の出力の文を変えない変更のため撮らない'
-const CREATE = 'pecot-template://pr/create'
 const HEAD_SHA = '89abcdef0123456789abcdef0123456789abcdef'
 
 const BODY_BEFORE_CLOSES = `## Summary — 見本の変更を取り込む
@@ -65,7 +63,7 @@ async function check(workspace: Readonly<Workspace>, arguments_: Readonly<Record
 }
 
 function createArguments(extra: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
-  return { method: 'create', owner: 'acme', repo: 'demo', title: TITLE, head: BRANCH, base: 'main', body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, ...extra }
+  return { method: 'create', owner: 'acme', repo: 'demo', title: TITLE, head: BRANCH, base: 'main', body: VALID_BODY, ...extra }
 }
 
 function problemsOf(outcome: Readonly<ToolOutcome>): readonly Readonly<Record<string, unknown>>[] {
@@ -178,50 +176,6 @@ describe('pr_check', () => {
       })
     })
 
-    it('本文にテンプレートのフロントマターと番号の無い Closes # の行が残ると、それぞれを body の problem にする', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-01')
-      await explains('テンプレートを写したままのフロントマターと、番号の無い `Closes #` の行が本文に残る場合のテストです。`frontmatter` と `empty-closes` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const body = `---\ntitle: ""\n---\n${BODY_BEFORE_CLOSES}\nCloses #\n`
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body, template: undefined, reads: { issue: readIssue(true) } })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['body', 'frontmatter'], ['body', 'empty-closes']])
-      })
-    })
-
-    it('同梱の create のテンプレートで必須の節が足りないと、足りない節ごとに missing-section の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-02')
-      await explains('同梱の `create` のテンプレートを指定し、`Summary` の節だけを持つ本文を渡すテストです。不足している節ごとに `missing-section` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: '## Summary — 見本の変更を取り込む\n\n<img src="https://example.com/a.png" alt="結果">\n\nCloses #12\n' })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['body', 'missing-section'], ['body', 'missing-section'], ['body', 'missing-section']])
-      })
-    })
-
-    it('同梱に無い PR のテンプレートを指定すると、同梱の create を候補に添えて unknown-template の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-02')
-      await explains('`pecot-template://pr/` で始まるが同梱に存在しないテンプレートを指定するテストです。同梱の `create` だけを候補に含む `unknown-template` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ template: 'pecot-template://pr/unknown' })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'template', code: 'unknown-template', candidates: [CREATE] })])
-      })
-    })
-
-    it.for([
-      { name: '差し替えたテンプレートのパス', template: '.github/pecot/pr/create.md' },
-      { name: 'テンプレートの省略', template: undefined },
-    ])('$name では、本文にテンプレートの見出しの決まりを当てない', async ({ name, template }, context) => {
-      await verifies(context, 'PW-PR-CHECK-03')
-      await explains(`${name}の場合のテストです。見出しの無い本文でも、同梱のテンプレートの決まりと画像の決まりを当てず、問題の無い結果を返すことを確認します。`)
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ template, body: '変更です。\n\nCloses #12\n', screenshot: undefined })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(outcome.structured).toStrictEqual({ problems: [] })
-      })
-    })
-
     it('create に title・head・base が無いと、それぞれの required の problem を返す', async (context) => {
       await verifies(context, 'PW-PR-CHECK-04')
       await explains('`method` が `create` で、`title`・`head`・`base` を渡さないテストです。不足している引数ごとに `required` の問題を返すことを確認します。')
@@ -266,7 +220,7 @@ describe('pr_check', () => {
       await verifies(context, 'PW-PR-CHECK-01')
       await explains('`method` が `update` で本文だけを渡すテストです。`reads.pull_request` の PR の `base` と題を使って照らし、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, reads: { pull_request: readPullRequest() } }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest() } }))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
       })
@@ -315,21 +269,11 @@ describe('pr_check', () => {
       })
     })
 
-    it('同梱の create のテンプレートで Summary に画像が無く screenshot も空だと、screenshot の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-09')
-      await explains('同梱の `create` のテンプレートで、`Summary` に画像が無く、`screenshot` に理由も無い場合のテストです。`screenshot` の `required` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ screenshot: ' ' })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['screenshot', 'required']])
-      })
-    })
-
-    it('開発ブランチから release_branch への PR の値を渡すと、Issue と画像の決まりを当てない', async (context) => {
+    it('開発ブランチから release_branch への PR の値を渡すと、Issue の決まりを当てない', async (context) => {
       await verifies(context, 'PW-PR-CHECK-14')
-      await explains('開発ブランチの `main` から `release_branch` の `release` への PR の値を渡すテストです。本文に `Closes` と画像が無く、`screenshot` を省いた場合に、問題の無い結果を返すことを確認します。')
+      await explains('開発ブランチの `main` から `release_branch` の `release` への PR の値を渡すテストです。本文に `Closes` が無い場合に、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('一時リポがある', () => openWorkspace({ config: { releaseBranch: 'release' } }))
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ title: 'chore: v0.5.0 を公開する', head: 'main', base: 'release', body: BODY_BEFORE_CLOSES, screenshot: undefined })))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ title: 'chore: v0.5.0 を公開する', head: 'main', base: 'release', body: BODY_BEFORE_CLOSES })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
       })
@@ -459,7 +403,7 @@ describe('pr_check', () => {
       await verifies(context, 'PW-PR-CHECK-16')
       await explains('`method` が `update` で、push していないブランチから呼ぶテストです。事前の確認は `create` のときだけ行うため、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push していないブランチのある一時リポがある', () => openWorkspace({ branch: BRANCH }))
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, reads: { pull_request: readPullRequest() } }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest() } }))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
       })
@@ -506,7 +450,7 @@ describe('pr_check', () => {
       await explains('作業の記録がある作業ディレクトリで、末尾に番号の無い head を持つ既存の PR を書き換える値を渡すテストです。`head-issue` の問題を返さないことを確認します。')
       const workspace = givenStepSync('head を push した一時リポがある', () => pushedHead(THREAD_BRANCH))
       const pullRequest = readPullRequest({ head: { ref: THREAD_BRANCH, sha: HEAD_SHA } })
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, reads: { pull_request: pullRequest } }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: pullRequest } }))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
       })

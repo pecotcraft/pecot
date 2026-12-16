@@ -119,7 +119,7 @@ security alert の Tracker の本文は、pecot の action の tracker-sync が�
 `issue_check` は、型の既定以外の status を外れとして返す。
 これらは未着手の置き場であり、着手時にスキルがカードを `Active` へ動かす。手順は「GitHub に公式の MCP と github-ops で書く」の「作業を始める」にある。
 
-テンプレートを通さない自由形式の起票（w-quick・w-breakdown）も、task/bug を型の既定の status で起票する。
+テンプレートを写さない起票（w-quick・w-breakdown）も、task/bug を型の既定の status で起票する。
 即着手フロー（w-quick）も起票の直後に同じ手順でカードを `Active` へ動かす。
 どの起票でも、`Active` へ動かす手順は「作業を始める」の 1 つにそろえる。
 

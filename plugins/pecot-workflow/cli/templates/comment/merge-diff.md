@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://comment/merge-diff"
 owner: ""
 repo: ""
 issue_number: null

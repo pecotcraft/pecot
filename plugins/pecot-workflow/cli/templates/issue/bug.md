@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://issue/bug"
 kind: bug
 owner: ""
 repo: ""
@@ -22,7 +21,7 @@ project_fields: []
 
 フィールド:
 - 鍵の名前は、書く公式の MCP のツールの引数の名前。`issue_check` に通してから、同じ値を渡す
-- template・kind: 変えない
+- kind: 変えない
 - owner・repo: 起票先のリポ。必須
 - title: `[Bug] ` で始める。親 Epic があれば `[Bug] #{親の番号}-{順}: ` にする。順は 2 桁で、親の sub-issue の題で使っていない番号
 - type: リポの Issue type の名前。Issue type を使わないリポでは消す

@@ -15,7 +15,6 @@ import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
 const RULES_DOC = 'skills/w-help/references/issue-flow-rules.md'
-const FREEFORM_SOURCE = 'cli/src/commands/issue-check.ts'
 
 const MD_LINK = /\[[^\]]*\]\(([^)]+)\)/gu
 const INLINE_CODE = /`[^`]*`/gu
@@ -167,16 +166,6 @@ describe('skills の相対リンク', () => {
 })
 
 describe('起票ルールの参照', () => {
-  it('freeform の本文のフッターが指すパスと anchor が実在する', async () => {
-    await explains('`issue-check.ts` の `FREEFORM_FOOTER` のテストです。フッターが指す `skills/` 配下のパスと anchor が存在することを確認します。')
-    const source = await givenStep('確かめるソースが issue-check.ts になっている', () => FREEFORM_SOURCE)
-    const footer = await whenStep('issue-check.ts を読み、FREEFORM_FOOTER を取り出す', () => /const FREEFORM_FOOTER = '([^']*)'/u.exec(readPluginFile(source))?.[1])
-    await thenStep('フッターが指すパスと anchor が実在する', () => {
-      expect(footer).toContain('skills/')
-      expect(missingRulesTargets('FREEFORM_FOOTER', footer ?? '')).toEqual([])
-    })
-  })
-
   it('issue テンプレート内の skills/...md のパスと anchor が実在する', async () => {
     await explains('Issue のテンプレートのテストです。テンプレートの本文にある `skills/` 配下の Markdown のパスと anchor が、すべて存在することを確認します。')
     const pattern = await givenStep('確かめる文書が issue テンプレートになっている', () => 'cli/templates/issue/*.md')
@@ -205,7 +194,6 @@ describe('起票ルールの参照', () => {
       // agent 定義も §N で本体を参照する。
       // パスは backtick の外に置く規約。inline code は § の探索の前に除くので、backtick の中に入れると検知から外れる
       const sources = [
-        FREEFORM_SOURCE,
         ...glob('skills/**/*.md'),
         ...glob('cli/templates/issue/*.md'),
         ...glob('agents/*.md'),

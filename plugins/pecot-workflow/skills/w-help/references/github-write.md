@@ -117,8 +117,7 @@ push は承認を取ってから行う。w-active・w-quick は計画の承認�
 
 ## PR の作成と更新
 
-1. resource `pecot-template://pr/create` を `.pecot/tmp/output/` に写し、frontmatter と本文を埋める。frontmatter の鍵は `create_pull_request` の引数の名前になっている。
-   差し替えたテンプレート（`.github/pull_request_template.md` など）を使うときは、`template` にそのパスを指定する
+1. resource `pecot-template://pr/create` を `.pecot/tmp/output/` に写し、frontmatter と本文を埋める。frontmatter の鍵は `create_pull_request` の引数の名前になっている
    - `base` は、`session_show` の `baseBranch` から、先頭の remote の名前と `/` を除いたブランチにする
    - 本文の末尾の `Closes #` に、作業中の Issue の番号を書く
 2. 決まりに要るものを読む
@@ -129,7 +128,7 @@ push は承認を取ってから行う。w-active・w-quick は計画の承認�
    - 親の PR が開いていないと返ったら、利用者に示して止まる
    - `head-issue` が返ったら、利用者に示して止まる
      - 作業の記録（`session_start` が作成し、`session_finish` が削除する）がある作業ツリーでは、`/<Issue番号>` で終わらない head から PR を作れない
-4. 通した値から `template` と `screenshot` を除いて、`create_pull_request` に渡す
+4. 通した値を、`create_pull_request` に渡す
 5. スタックしたブランチでは github-ops の `stack-register` で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに登録する
 6. [ステータスを変更する](#ステータスを変更する) の手順で、作業の Issue のカードを `In Review` へ動かす
 

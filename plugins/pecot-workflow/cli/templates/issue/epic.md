@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://issue/epic"
 kind: epic
 owner: ""
 repo: ""
@@ -20,7 +19,7 @@ project_fields: []
 
 フィールド:
 - 鍵の名前は、書く公式の MCP のツールの引数の名前。`issue_check` に通してから、同じ値を渡す
-- template・kind: 変えない
+- kind: 変えない
 - owner・repo: aggregation_repo を設定していれば、そのリポ。設定が無いか例外のときだけ、ほかのリポを書く
 - title: `[Epic] ` で始める
 - type: リポの Issue type の名前。Issue type を使わないリポでは消す

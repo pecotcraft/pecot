@@ -51,14 +51,14 @@ Step 3 で読んだ Epic の sub-issue から、OPEN の分解のタスクを、
 | タスクだけでブランチが存在しない | そのタスクで作業を始める |
 | どちらも存在しない | 起票し、作業を始める |
 
-起票はテンプレートを通さない自由形式で行う。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
-pecot-workflow の MCP ツール `issue_check` に `template` を渡さずに通し、公式の MCP の `issue_write` で作る。値は次のとおり。
+起票はテンプレートを写さずに行う。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+pecot-workflow の MCP ツール `issue_check` に通し、公式の MCP の `issue_write` で作る。値は次のとおり。
 
 - 種類: `kind: task`
 - `parent_owner`・`parent_repo`・`parent_issue_number`: Step 3 で読んだ Epic
 - `owner`・`repo`: Step 2 で決めたリポ
-- `body`: 1 行目を `speckit で分解する: <Epic の題>` にする。題は 1 行目の先頭の 50 文字から作るので、目印を先頭に置く。2 行目からは分解する範囲を 1〜2 行で書く
-- `title`: 本文の 1 行目から作る。形は `issue_check` が確かめる
+- `body`: 1 行目を `speckit で分解する: <Epic の題>` にする。2 行目からは分解する範囲を 1〜2 行で書く
+- `title`: `[Task] #<Epic の番号>-<番号>:` の後ろに、本文の 1 行目を続ける。番号は `issue_check` が直した題で返す
 
 作業は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」の手順で始める。
 `branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。

@@ -416,7 +416,7 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。本文がテンプレートに合わないときは、`error` の行を出します。'
+    diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。'
     environment:
       - name: GITHUB_RUN_ID
         effect: '目印に入れる実行の ID です。無いか空なら、目印を付けず、既にあるコメントも読みません。'
@@ -433,8 +433,6 @@ entries:
         when: '`since` が ISO 8601 の時刻ではありません。何も読んでいません。'
       - kind: invalid-input
         when: '要る input が無いか、`job-status`・`review-outcome`・`review-has-token` の値が選べるもののどれでもないか、`pr` の形が誤っています。'
-      - kind: content-invalid
-        when: '埋めた本文がテンプレートに合いません。何も書いていません。'
       - kind: github-auth
         when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。'
       - kind: github-not-found

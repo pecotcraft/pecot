@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://issue/tracker"
 kind: tracker
 owner: ""
 repo: ""
@@ -18,7 +17,7 @@ project_fields: []
 
 フィールド:
 - 鍵の名前は、書く公式の MCP のツールの引数の名前。`issue_check` に通してから、同じ値を渡す
-- template・kind: 変えない
+- kind: 変えない
 - owner・repo: 起票先のリポ。必須（Tracker は aggregation_repo へ寄せない）
 - title: `[Tracker] ` で始める
 - type: リポの Issue type の名前。Issue type を使わないリポでは消す

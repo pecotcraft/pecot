@@ -1,8 +1,5 @@
 // 起票の決まりのうち、I/O を持たないもの（題の接頭辞と番号・種類ごとの既定の列・Epic の起票先）。
-import type { IssueFrontmatter } from './frontmatter.js'
 import { pythonStrip } from './python-format.js'
-
-export type IssueType = IssueFrontmatter['type']
 
 export const VALID_STATUSES: ReadonlySet<string> = new Set(['backlog', 'pending', 'blocked', 'ready', 'active', 'in_review', 'archived'])
 

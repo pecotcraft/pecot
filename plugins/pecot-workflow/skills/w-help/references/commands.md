@@ -27,15 +27,15 @@
 
 | ツール | 説明 |
 | --- | --- |
-| `issue_check` | Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the template of the body, the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
-| `issue_comment_check` | Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: the bundled comment template the body follows, and with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `issue_check` | Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `issue_comment_check` | Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: with add, that no comment_id is given; with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 | `issue_dependency_check` | Check the arguments for issue_dependency_write against the pecot rules before writing: the direction, wait kind and reason, a self reference or cycle, whether the blocked-by is already there, and the column the waiting Issue should move to after the change. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 
 ## pr
 
 | ツール | 説明 |
 | --- | --- |
-| `pr_check` | Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `pr_check` | Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 | `pr_restack` | Restack the current branch onto the new position of its base branch. Reads nothing on GitHub; pass the results of the official reads in reads |
 
 ## project

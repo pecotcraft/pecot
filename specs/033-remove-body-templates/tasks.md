@@ -38,45 +38,45 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 
 ### Tests for User Story 1
 
-- [ ] T001 [US1] plugins/pecot-workflow/interface/authored.yaml の `issue_check`・`issue_comment_check`・`pr_check` から、`template`・`template_text`・`screenshot` の説明と、照合と freeform の項目を削除する。
+- [x] T001 [US1] plugins/pecot-workflow/interface/authored.yaml の `issue_check`・`issue_comment_check`・`pr_check` から、`template`・`template_text`・`screenshot` の説明と、照合と freeform の項目を削除する。
   削除する項目は、同梱のテンプレートを指すと照らす・差し替えたテンプレートを指す間は当てない・テンプレートを指さないと題と末尾の行を確かめる・`screenshot` の項目・`empty-closes` の 5 つ。
   代わりに、本文の見出しと書き方を照らさないことと、削除した引数を受け付けないことの項目を、3 つのツールに 1 つずつ追加する
-- [ ] T002 [P] [US1] plugins/pecot-workflow/cli/tests/interface/issue-check.test.ts から、照合・`unknown-template`・`freeform-footer`・`freeform-title`・種類とテンプレートの不一致のテストを削除する。
+- [x] T002 [P] [US1] plugins/pecot-workflow/cli/tests/interface/issue-check.test.ts から、照合・`unknown-template`・`freeform-footer`・`freeform-title`・種類とテンプレートの不一致のテストを削除する。
   見出しも要約も無い本文で本文の `problems` が返らないテスト、接頭辞の無い Task の題で題の項目が返るテスト、`template` を渡すと入力のエラーになるテストを、T001 の項目の `verifies` 付きで追加する
-- [ ] T003 [P] [US1] plugins/pecot-workflow/cli/tests/interface/issue-comment-check.test.ts から照合のテストを削除し、`<details>` と雛形に無い見出しを含む計画のコメントの本文で `problems` が返らないテストと、`template` を渡すと入力のエラーになるテストを追加する
-- [ ] T004 [P] [US1] plugins/pecot-workflow/cli/tests/interface/pr.test.ts から照合・`screenshot`・`empty-closes` のテストを削除する。
+- [x] T003 [P] [US1] plugins/pecot-workflow/cli/tests/interface/issue-comment-check.test.ts から照合のテストを削除し、`<details>` と雛形に無い見出しを含む計画のコメントの本文で `problems` が返らないテストと、`template` を渡すと入力のエラーになるテストを追加する
+- [x] T004 [P] [US1] plugins/pecot-workflow/cli/tests/interface/pr.test.ts から照合・`screenshot`・`empty-closes` のテストを削除する。
   Summary に画像の無い本文で `problems` が返らないテスト、閉じる Issue の無い本文で閉じる Issue の項目が今までどおり返るテスト、`screenshot` を渡すと入力のエラーになるテストを追加する
-- [ ] T005 [US1] T002〜T004 のファイルに絞ってテストを実行し、追加したテストが失敗すること（Red）を記録する
+- [x] T005 [US1] T002〜T004 のファイルに絞ってテストを実行し、追加したテストが失敗すること（Red）を記録する
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] plugins/pecot-workflow/cli/src/commands/issue-check.ts から、`template`・`template_text` の引数（`issues` の各項目を含む）と `templateProblems` を削除する。
+- [x] T006 [US1] plugins/pecot-workflow/cli/src/commands/issue-check.ts から、`template`・`template_text` の引数（`issues` の各項目を含む）と `templateProblems` を削除する。
   ほかに、frontmatter と冒頭のコメントの残りの確かめ、`freeform-footer`・`freeform-title` と `freeformTitle`・`freeformMessage`、照合の `VIOLATION_LABELS` も削除する。
   ツールの `description` からテンプレートに照らす旨の文を削除する
-- [ ] T007 [P] [US1] plugins/pecot-workflow/cli/src/commands/issue-comment-check.ts から、`template`・`template_text` の引数と `templateProblems`・`VIOLATION_LABELS` を削除し、`description` を合わせる
-- [ ] T008 [P] [US1] plugins/pecot-workflow/cli/src/commands/pr.ts から、`template`・`template_text`・`screenshot` の引数と `templateProblems` を削除する。
+- [x] T007 [P] [US1] plugins/pecot-workflow/cli/src/commands/issue-comment-check.ts から、`template`・`template_text` の引数と `templateProblems`・`VIOLATION_LABELS` を削除し、`description` を合わせる
+- [x] T008 [P] [US1] plugins/pecot-workflow/cli/src/commands/pr.ts から、`template`・`template_text`・`screenshot` の引数と `templateProblems` を削除する。
   ほかに、`bodyProblems` の frontmatter の確かめ・`screenshotProblems`・`empty-closes` の確かめも削除する。
   閉じる Issue の有無の確かめ（`closesProblems` の残り）は残す。`description` を合わせる
-- [ ] T009 [US1] libs/workflow-core/src/domain/template-violations.ts・libs/workflow-core/src/infra/template-sections.ts とそのテストを削除する。
+- [x] T009 [US1] libs/workflow-core/src/domain/template-violations.ts・libs/workflow-core/src/infra/template-sections.ts とそのテストを削除する。
   libs/workflow-core/src/domain/sections.ts から照合だけが使う関数と定数を削除し、`maskCodeAndComments` など照合以外が使うものを残す。
   libs/workflow-core/src/domain/tests/sections.test.ts・sections-python-table.test.ts から削除した関数のテストを削除する。
   libs/workflow-core/src/commands-shared/issue-shared.ts・hint-catalog.ts と plugins/pecot-workflow/cli/src/commands/check-result.ts から照合と削除した引数の参照を削除する。knip で未使用の export が残らないことを確かめる
-- [ ] T010 [US1] T009 の後に `actions` を build し、workflow-core を同梱する `actions/*/dist/index.js` を commit し直す。
+- [x] T010 [US1] T009 の後に `actions` を build し、workflow-core を同梱する `actions/*/dist/index.js` を commit し直す。
   `pecot-actions:lint-dist` は、commit した dist と build し直した dist が違うと失敗する
-- [ ] T011 [P] [US1] plugins/pecot-workflow/cli/templates/{issue,comment,pr}/ の 11 本の frontmatter から `template` の鍵を、pr/create.md から `screenshot` の鍵と冒頭のコメントの `screenshot` の行を削除する。
+- [x] T011 [P] [US1] plugins/pecot-workflow/cli/templates/{issue,comment,pr}/ の 11 本の frontmatter から `template` の鍵を、pr/create.md から `screenshot` の鍵と冒頭のコメントの `screenshot` の行を削除する。
   本文と、冒頭のコメントのほかの行は変えない（research の R5）
-- [ ] T012 [P] [US1] plugins/pecot-workflow/cli/tests/skills/template-rules.test.ts から、雛形の「例:」を照合の関数で確かめる部分を削除し、「読者:」と「例:」の有無の確かめを残す。
+- [x] T012 [P] [US1] plugins/pecot-workflow/cli/tests/skills/template-rules.test.ts から、雛形の「例:」を照合の関数で確かめる部分を削除し、「読者:」と「例:」の有無の確かめを残す。
   plugins/pecot-workflow/cli/src/infra/tests/template-store.test.ts と plugins/pecot-workflow/cli/tests/mcp/resources.test.ts を、frontmatter の鍵の削除に合わせる。
   template-store.test.ts の計画の雛形の見出しの確かめ（w-review・w-handoff・c-start が計画のコメントを見分ける見出し）は残す（SC-004）
-- [ ] T013 [P] [US1] plugins/pecot-workflow/hooks/lib/core/mcp-guidance.sh の `gh pr create`・`gh issue create` を拒否する案内から、テンプレートの照合への言及を削除する
-- [ ] T014 [US1] スキルから照合を前提にした手順を削除する。
+- [x] T013 [P] [US1] plugins/pecot-workflow/hooks/lib/core/mcp-guidance.sh の `gh pr create`・`gh issue create` を拒否する案内から、テンプレートの照合への言及を削除する
+- [x] T014 [US1] スキルから照合を前提にした手順を削除する。
   plugins/pecot-workflow/skills/w-help/references/github-write.md の「差し替えたテンプレートを使うときは `template` にそのパスを指定する」と「`template` と `screenshot` を除いて」、
   plugins/pecot-workflow/skills/w-quick/SKILL.md の「自由形式の Issue の規則」、plugins/pecot-workflow/skills/w-breakdown/SKILL.md と w-help/references/issue-flow-rules.md の自由形式の決まりへの言及、
   w-pr/references/pr-attachments.md の `screenshot` の引数、w-help/references/issue-reopen.md の「`template` を渡さない」の文を直す。
   `git grep -n "template_text\|screenshot\b\|自由形式" plugins/*/skills` で残りを探す
-- [ ] T015 [US1] plugins/pecot-workflow/interface/generated.json を、T006〜T008 のツールの入力から作り直し、`interface-spec:lint-defs` が通ることを確かめる
-- [ ] T016 [US1] .nx/version-plans/ に pecot-workflow の major の version plan を追加する。変更する workflow-core と pecot-actions の version plan の要否も、`version-plan` のチェックの決まりで決める。削除した引数と、スキルとサーバを同じバージョンで更新する必要を書く
-- [ ] T017 [US1] T002〜T004 のテストが通ることを記録する。build したサーバを MCP Inspector の `--cli` で起動し、quickstart の 1 の 3 つの期待結果を確かめる
+- [x] T015 [US1] plugins/pecot-workflow/interface/generated.json を、T006〜T008 のツールの入力から作り直し、`interface-spec:lint-defs` が通ることを確かめる
+- [x] T016 [US1] .nx/version-plans/ に pecot-workflow の major の version plan を追加する。変更する workflow-core と pecot-actions の version plan の要否も、`version-plan` のチェックの決まりで決める。削除した引数と、スキルとサーバを同じバージョンで更新する必要を書く
+- [x] T017 [US1] T002〜T004 のテストが通ることを記録する。build したサーバを MCP Inspector の `--cli` で起動し、quickstart の 1 の 3 つの期待結果を確かめる
 
 **Checkpoint**: 3 つのチェックのツールが本文の書式のエラーを返さない。利用者のテンプレートで作成した本文も止まらない
 

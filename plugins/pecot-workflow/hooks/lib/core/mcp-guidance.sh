@@ -8,7 +8,7 @@ mcp_guidance_gh_pr_create() {
     cat <<'EOF'
 gh-pr-create-check: gh pr create is not allowed.
 
-Reason: using gh pr create directly skips the automatic Issue reference, the PR template validation,
+Reason: using gh pr create directly skips the automatic Issue reference, the base branch check
 and the traceability record, which breaks the consistency of the workflow.
 
 Use this instead:
@@ -23,7 +23,7 @@ mcp_guidance_gh_issue_create() {
     cat <<'EOF'
 gh-issue-create-check: gh issue create is not allowed.
 
-Reason: using gh issue create directly skips the checks of the workflow (the template,
+Reason: using gh issue create directly skips the checks of the workflow (the title prefix,
 the title number, the prerequisites and the board fields), which breaks the consistency
 and traceability of the workflow.
 

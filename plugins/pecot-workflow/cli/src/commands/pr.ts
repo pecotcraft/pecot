@@ -6,23 +6,17 @@ import { extractIssueNumberFromBranch } from '@pecot/workflow-core/domain/branch
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { getDevelopBranch, getReleaseBranch } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
-import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { isEpicIssue } from '@pecot/workflow-core/domain/issue-kind.js'
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
 import { decidePullRequestBase, describeBaseStop, formatPreflightWarning, hasClosingReference, isReleasePullRequest, parseHeadReference, pickLowerPullRequest } from '@pecot/workflow-core/domain/pull-request.js'
 import type { HeadReference } from '@pecot/workflow-core/domain/pull-request.js'
-import { hasSummaryImage } from '@pecot/workflow-core/domain/sections.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
-import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
-import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
-import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { templateFile } from '../infra/template-store.js'
 import { configFor, unreadProblem } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
@@ -31,9 +25,6 @@ import type { PullRequestReadGet } from './official-reads.js'
 import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { hasWorkRecord, preflightWarnings, readHeadBase } from './pr-preflight.js'
 
-const BUNDLED_PREFIX = 'pecot-template://'
-const PR_PREFIX = `${BUNDLED_PREFIX}pr/`
-export const PR_TEMPLATES: readonly string[] = ['create']
 const CHECK_PATH = ['pr', 'check']
 const LINK_PATH = ['project', 'link']
 
@@ -49,9 +40,6 @@ const PR_CHECK_INPUT = z.object({
   pullNumber: z.number().int().min(1).optional().describe('With update and merge: number of the PR'),
   merge_method: z.enum(['merge', 'squash', 'rebase']).optional().describe('With merge: merge method, as passed to merge_pull_request'),
   expectedHeadSha: z.string().optional().describe('With merge: head commit of the PR the merge is for, as passed to merge_pull_request'),
-  template: z.string().optional().describe('Template the body follows: pecot-template://pr/<name> for a bundled one (its rules are checked); a replaced template\'s path or URL is accepted without checking the body'),
-  template_text: z.string().optional().describe('Text of a replaced template; the body is not checked against it'),
-  screenshot: z.string().optional().describe('With the bundled create template: reason to leave the image out of Summary'),
   project: PROJECT_INPUT,
   reads: z.object({
     pull_request: z.unknown().optional().describe('With update and merge: the result of pull_request_read with method get for the PR'),
@@ -63,52 +51,6 @@ const PR_CHECK_INPUT = z.object({
 type PrCheckInput = z.output<typeof PR_CHECK_INPUT>
 
 const PR_CHECK_OUTPUT = z.strictObject(CHECK_RESULT_SHAPE)
-
-// 本文のテンプレート
-
-const VIOLATION_LABELS: Readonly<Record<TemplateViolationCode, string>> = {
-  'missing-section': 'missing section',
-  'heading-summary': 'heading summary rule',
-  'body-style': 'unusable notation',
-}
-
-function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
-  const base = `${VIOLATION_LABELS[violation.code]} (${template}): ${violation.detail}`
-  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
-}
-
-// 同梱のテンプレートの名前。同梱でなければ undefined
-function bundledStem(template: string | undefined): string | undefined {
-  if (template?.startsWith(PR_PREFIX) !== true) return undefined
-  const stem = template.slice(PR_PREFIX.length)
-  return PR_TEMPLATES.includes(stem) ? stem : undefined
-}
-
-function templateProblems(body: string, template: string | undefined): readonly CheckProblem[] {
-  if (template?.startsWith(BUNDLED_PREFIX) !== true) return []
-  const stem = bundledStem(template)
-  if (stem === undefined) {
-    const candidates = PR_TEMPLATES.map(name => `${PR_PREFIX}${name}`)
-    return [{ field: 'template', code: 'unknown-template', message: `${template} is not a bundled PR template; use one of the candidates, or the path or URL of a replaced template`, candidates }]
-  }
-  const required = readTemplateSections(templateFile('pr', stem))
-  return [
-    ...stripLeadingHtmlComment(body) === body ? [] : [{ field: 'body', code: 'guide-comment', message: 'remove the guide comment of the template from the start of the body' }],
-    ...templateViolations(body, { required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template) })),
-  ]
-}
-
-// テンプレートの末尾の、番号の空いた `Closes #` の行
-const EMPTY_CLOSES_PATTERN = /^Closes #[ \t]*$/mu
-
-function bodyProblems(body: string | undefined, template: string | undefined): readonly CheckProblem[] {
-  if (body === undefined) return []
-  return [
-    ...stripFrontmatter(body) === body ? [] : [{ field: 'body', code: 'frontmatter', message: 'the body still has the frontmatter of the template: pass its keys as arguments and leave them out of body' }],
-    ...EMPTY_CLOSES_PATTERN.test(body) ? [{ field: 'body', code: 'empty-closes', message: 'the Closes # line has no number: write the number of the Issue the PR closes, or remove the line when the Issue is an Epic' }] : [],
-    ...templateProblems(body, template),
-  ]
-}
 
 // 読み取りの結果
 
@@ -169,11 +111,6 @@ function writeTargetOf(output: Readonly<Output>, input: Readonly<PrCheckInput>):
   if (input.pullNumber === undefined) return { problems: [{ field: 'pullNumber', code: 'required', message: 'update needs pullNumber, the number of the PR to rewrite' }] }
   const pullRequest = pullRequestOf(output, input, input.pullNumber)
   return isProblem(pullRequest) ? { problems: [pullRequest] } : { head: { owner: undefined, branch: pullRequest.head.ref }, base: input.base ?? pullRequest.base.ref }
-}
-
-function screenshotProblems(input: Readonly<PrCheckInput>): readonly CheckProblem[] {
-  const { body, screenshot = '' } = input
-  return body === undefined || bundledStem(input.template) !== 'create' || hasSummaryImage(body) || screenshot.trim() !== '' ? [] : [{ field: 'screenshot', code: 'required', message: 'Summary has no image: put a screenshot of the result in Summary, or write the reason to leave it out in screenshot' }]
 }
 
 function closesProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: HeadReference): readonly CheckProblem[] {
@@ -239,12 +176,12 @@ interface FeatureCheck {
   readonly lowerPullRequest: PullRequestReadout | undefined
 }
 
-// Issue・画像・スタックの決まり。リリース PR には当てない
+// Issue・スタックの決まり。リリース PR には当てない
 function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, directory: string, developBranch: string): FeatureCheck {
   const { head } = target
   const reading = head.owner === undefined ? readHeadBase(directory, head.branch, output) : undefined
   const baseCheck = stackedBaseCheck(output, input, target, reading, developBranch)
-  const problems = [...headIssueProblems(input, head, directory), ...screenshotProblems(input), ...closesProblems(output, input, head), ...baseCheck.problems]
+  const problems = [...headIssueProblems(input, head, directory), ...closesProblems(output, input, head), ...baseCheck.problems]
   return { problems, reading, lowerPullRequest: baseCheck.lowerPullRequest }
 }
 
@@ -252,12 +189,11 @@ function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>
 const RELEASE_CHECK: FeatureCheck = { problems: [], reading: undefined, lowerPullRequest: undefined }
 
 async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>): Promise<readonly CheckProblem[]> {
-  const fromBody = bodyProblems(input.body, input.template)
   const target = writeTargetOf(output, input)
-  if ('problems' in target) return [...target.problems, ...fromBody]
+  if ('problems' in target) return target.problems
   const { head, base } = target
   const settings = settingsOf(input)
-  if (isProblem(settings)) return [...fromBody, settings]
+  if (isProblem(settings)) return [settings]
   const { config, releaseBranch } = settings
   const directory = process.cwd()
   const checked = isReleasePullRequest(base, head.branch, settings.developBranch, releaseBranch)
@@ -266,7 +202,6 @@ async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckIn
   const location = { owner: input.owner, repository: input.repo }
   const warnings = input.method === 'create' ? await preflightWarnings({ config, location, directory, head, reading: checked.reading, lowerPullRequest: checked.lowerPullRequest }, output) : []
   return [
-    ...fromBody,
     ...checked.problems,
     ...warnings.map(warning => ({ field: 'head', code: PREFLIGHT_CODES[warning.label] ?? 'preflight', message: formatHinted(formatPreflightWarning(warning)) })),
   ]
@@ -336,7 +271,7 @@ function mergeProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>):
 const PR_CHECK = defineTool({
   name: 'pr_check',
   title: 'Check pull request',
-  description: 'Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,
