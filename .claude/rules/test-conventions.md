@@ -4,6 +4,8 @@ paths:
   - ".nx/nx-release/tests/*.test.mjs"
   - "**/*.bats"
   - "**/test_*.py"
+  - "**/tests/features/*.feature"
+  - "**/tests/features/steps/*.ts"
 ---
 
 # テストの規約
@@ -293,6 +295,12 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 
 テストを作成する前に、そのテストを計画で合意した Rule のシナリオとしてだけ作成するかを、テストレベルごとに決めます。決まりの表は、配布する `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「テストレベルごとの決まり」にあります。このリポも同じ表に従います。
 このリポでは、プラグインと Action の `.feature` の Rule が公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。Rule のシナリオ以外のテストの結果は、テストレポートだけに載ります。
+
+このリポでは、計画で合意した Rule を `.feature` に足すとき、Rule の行の上の行へ要件の識別子 `@req-<番号>` を 1 つ付けます。
+
+- 番号は、リポのすべての `tests/features/` の `.feature` で Rule に付いた識別子の、最大の番号に 1 を足した値にする。`libs/` の `.feature` の識別子も数える
+- 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない。`interface-spec requirements` の出力は `libs/` の Rule を含まないので、最大の番号の確認に使わない
+- `plugins/` と `actions/` の `.feature` に足すときは、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
 
 テストの結果は、Allure の `layer` のラベルに、テストレベルの値を持ちます。テストレポートの「テストのピラミッド」と、`layer` でまとめる時間のグラフが、このラベルで集まります。
 `allurerc.mjs` の `charts` の `layers` には、5.1.6 の段落の段の順のとおりに、下の段から並べます。
