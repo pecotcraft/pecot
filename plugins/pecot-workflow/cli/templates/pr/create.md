@@ -30,7 +30,7 @@ screenshot: ""
 - owner・repo: 必須。PR 先のリポ（`git remote -v` の URL。origin、無ければ最初の remote のもの）
 - head: 必須。PR にするブランチ
 - base: 必須。スタックしたブランチでは親ブランチ、ほかでは開発ブランチ。食い違うと、`pr_check` が正しいブランチを示す
-- screenshot: 画像を Summary に入れたら空のまま。入れないなら、入れない理由を `"..."` で囲んで書く
+- screenshot: 画像を Summary に入れたら空のまま。理由を書くのは、画面・生成する Markdown・出力の文のどれも変わらないときと、画像を作成・添付できなかったときに限る。理由は `"..."` で囲んで書く
   - 例: `"CLI の内部の整理だけで、画面・生成する Markdown・出力の文は変わらない"`
 - title: `"type(scope): #ISSUE タイトル"` の形で `"..."` で囲む（囲まないと ` #ISSUE` 以降が YAML のコメントになる）。type は feat / fix / docs / chore / refactor / test / ci / build / perf / revert
 - title の scope: リポの決まりがあれば従う。無ければ付けない（`type: #ISSUE タイトル`）
