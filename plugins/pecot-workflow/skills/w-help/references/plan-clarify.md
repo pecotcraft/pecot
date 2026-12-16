@@ -87,22 +87,17 @@ Issue の本文・依頼の文・調査で読んだコードを、次の観点�
 ### シナリオを書かない Issue
 
 人だけが読む文書だけを変更する Issue と、利用者が観測する振る舞いを変更しない Issue（リファクタリング・依存の更新・誤字の修正など）では、シナリオを書かない。
-テスト・CI・資格情報など、開発の手段だけを変える Issue も、利用者が観測する振る舞いを変更しない Issue にあたる。
-製品を開発するリポだけが読む CLAUDE.md・`.claude/rules/` も、開発の手段にあたる。
+テスト・CI・資格情報・開発のリポだけが読む CLAUDE.md など、開発の手段だけを変える Issue も、これにあたる。
 これらの Issue の計画は、Rules の節に「なし」と、シナリオを書かない理由を 1 行で書く。
 
 ### シナリオの書き方
 
-Rule は、BDD の標準の定義に従い、Issue で変わる製品が満たす条件で書く。
+Rule は、Issue で変わる製品が満たす条件で書く。定義は BDD の標準に従う。
 
-- [Gherkin のリファレンスの Rule](https://cucumber.io/docs/gherkin/reference/#rule): Rule は「one *business rule* that should be implemented」を表す
-- [Example Mapping](https://cucumber.io/docs/bdd/example-mapping/): 青のカードに「acceptance criteria, or rules」を書く
-- [Cucumber の用語集の User story](https://cucumber.io/docs/terms/user-story/): 受け入れ基準は「conditions that a (software) product must satisfy」
+- [Gherkin の Rule](https://cucumber.io/docs/gherkin/reference/#rule): 「one *business rule* that should be implemented」
+- [Cucumber の用語集](https://cucumber.io/docs/terms/user-story/): 受け入れ基準は「conditions that a (software) product must satisfy」
 
-Issue の Acceptance は作業の完了を判定する項目で、Cucumber の用語集の受け入れ基準（製品が満たす条件）と意味が異なる。
-Rule の文を Issue から写すと作業の完了の項目が要件になるので、Issue の Tasks・Acceptance とコードと clarify の答えは、変わる製品の振る舞いを探すために読む。
-変わる製品の振る舞いが無い Issue は、「シナリオを書かない Issue」にあたる。
-
+Issue の Tasks・Acceptance は作業の完了の項目なので、Rule に写さず、変わる振る舞いを探すために読む。
 調査で見つけた振る舞いごとに Rule を立て、その Rule を例示するシナリオを書く。
 
 - 形は、計画のテンプレートの Rules と同じにする
