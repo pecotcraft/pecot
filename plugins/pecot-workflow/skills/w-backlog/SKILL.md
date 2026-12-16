@@ -16,7 +16,7 @@ argument-hint: "[Epic の内容]"
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 1: ボードを確認する
 
@@ -26,7 +26,7 @@ pecot-workflow の MCP ツール `board_show` を使って、ボードの状態�
 |-----------|------|
 | Active | 別ワークツリーで作業中 |
 | Ready | 今、着手できるタスク |
-| Blocked | 前提を待っているタスク（pecot が置く。ボードに無ければ、w-help の「ボードのフィールドを追加・修正する」の手順で足す） |
+| Blocked | 前提を待っているタスク（pecot が置く。ボードに無ければ、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ボードのフィールドを追加・修正する」の手順で足す） |
 | Pending | 人が後回しにした（Epic／タスク） |
 | Backlog | Epic置き場 |
 
@@ -81,7 +81,7 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 - 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
 - 集約リポジトリ未設定（Step 4 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
 - ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
-- 詳細マトリクス: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
+- 詳細マトリクス: [Issue/PR フロー基本ルール](references/issue-flow-rules.md)
 
 ### Step 6: 起票する内容を確かめる
 
@@ -95,8 +95,8 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 
 ### Step 7: Epic Issueを作成
 
-公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」。
-公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
+公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」。
+公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある
 
 ### Step 8: 完了報告
 

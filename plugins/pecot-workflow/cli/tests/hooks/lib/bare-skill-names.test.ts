@@ -42,8 +42,8 @@ function isDirectory(target: string): boolean {
 // PreToolUse: pecot-dir-init-detect
 describe('pre-tool-use-skill.sh', () => {
   it.for([
-    { label: '名前空間なし', skill: 'w-help' },
-    { label: '名前空間付き', skill: 'pecot-w:w-help' },
+    { label: '名前空間なし', skill: 'w-pr' },
+    { label: '名前空間付き', skill: 'pecot-w:w-pr' },
   ])('自プラグインのスキル（$label）のとき、何も出力せず、.pecot を初期化する', async (row) => {
     await explains(`名前空間なしのスキル名も届く Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。自プラグインのスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを初期化することを確認します。`)
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())

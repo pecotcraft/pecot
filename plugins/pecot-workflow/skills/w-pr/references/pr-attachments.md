@@ -12,15 +12,19 @@ w-pr の Step 3 で、PR の本文に収まらないログと、結果のスク�
 
 ## スクリーンショット
 
-次のどれかが変わる変更は、結果のスクリーンショットを撮って Summary に載せる。
+PR を読む人が変化を画像で確かめてからマージを判断できるよう、次のどれかが変わる変更は、PR を作成する前に結果のスクリーンショットを撮り、Summary に載せる。
 
 - 画面
 - ツールが生成して利用者が GitHub で閲覧する Markdown（Issue・PR の本文、コメント、Tracker の表）
 - 利用者が読む CLI の出力の文
 
 CHANGELOG・README・SKILL.md の文の変更は対象外とする。
-画面を撮らないときは、フロントマターの `screenshot` に理由を書く。
-Summary に画像があるときは、`screenshot` を空にする。画像と理由のどちらも無い本文は、`pr_check` が拒否する。
+Summary に画像があるときは、フロントマターの `screenshot` を空にする。画像と理由のどちらも無い本文は、`pr_check` が拒否する。
+
+`screenshot` に理由を記載するのは、次の 2 つのときに限る。対象の変更で Changes の表やコードブロックに出力の例を載せたときも、画像を撮る。
+
+- 変更で、画面・生成する Markdown・CLI の出力の文のどれも変わらないとき。理由には、そのことを記載する
+- 画像を作成できなかったときと、PR に画像を添付できなかったとき。下の「Markdown を描く」か「画像を載せる」の手順が止まったときと、`gh pr edit` の `--attach` を使えない GHES のリポも、このときにあたる。理由には、止まった手順と原因を記載する
 
 撮り方は次のとおり。
 
@@ -63,7 +67,7 @@ Markdown は github-ops の `markdown-render` に GitHub の描画（`POST /mark
    node <このスキルの base directory>/scripts/fetch-render.cjs pecot-render/<ID> <sha> .pecot/work/<Issue番号>
    ```
 
-5. 描画できずに止まったら、フロントマターの `screenshot` に、Markdown を描画できなかった理由を書く
+5. 描画できずに止まったら、理由を利用者に報告し、フロントマターの `screenshot` に、Markdown を描画できなかった理由を書く
    - 止まるのは、起動を断られた・実行が見つからない・`ok: false`・10 分で終わらない、のどれかのとき
    - 起動を断られたか実行が見つからないときは、テンプレートが無いか古い。`workflow_install` で `github-ops` をリポに置き直すよう、利用者に伝える
 

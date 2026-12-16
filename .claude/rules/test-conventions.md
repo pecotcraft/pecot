@@ -4,6 +4,8 @@ paths:
   - ".nx/nx-release/tests/*.test.mjs"
   - "**/*.bats"
   - "**/test_*.py"
+  - "**/tests/features/*.feature"
+  - "**/tests/features/steps/*.ts"
 ---
 
 # テストの規約
@@ -236,7 +238,7 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 
 シナリオのテストを作成するシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
 判定の手段（1 回の assert か、eval か）は、step 定義が決めます。テストレベルは、テストレベルのタグ（`@component`・`@component-integration`・`@system`・`@system-integration`）で区別します。
-CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
+CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-active/references/cuj-run.md` にあります。
 Gherkin の書式は「シナリオの書式（Gherkin）」の節にあります。シナリオを記述しないテストは、題と「シナリオの書式」の step で記述します。
 
 ### シナリオごとのテストの選び方
@@ -246,8 +248,8 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 - テストレベルの選び方は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない
 - テストレベルの低さは、「テストレベル」の節のピラミッドの段の高さで決める。下から、コンポーネントテスト・コンポーネント統合テスト・システムテスト・システム統合テストの順になる
 - 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
-- シナリオのテストを作成するかは、変更するものの種類で決める。種類の表は `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある。エージェントが指示として読む文書で変わるシナリオには、シナリオのテストを作成しない
-  - そのシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の「エージェントの指示を変更したシナリオの実行」にある
+- シナリオのテストを作成するかは、変更するものの種類で決める。種類の表は `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある。エージェントが指示として読む文書で変わるシナリオには、シナリオのテストを作成しない
+  - そのシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は `plugins/pecot-workflow/skills/w-active/references/cuj-run.md` の「エージェントの指示を変更したシナリオの実行」にある
   - これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。文書の語や見出しの順を照合するテストは作成しない
   - eval は、「シナリオの書式（Gherkin）」の節の `test-features-eval` の項目のとおり、`skills/<スキル>/` の下が変わったスキルの `@eval` だけを 1 度実行する。エージェントの定義や CLAUDE.md だけを変えた PR では、eval を実行しない
 
@@ -291,8 +293,14 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 - このリポは、外部のシステムの実物を起動するテストの粒度が最も粗く、実行時間が最も長いことから、system-integration を最上段にする
 - 「シナリオごとのテストの選び方」の「いちばん低いテストレベル」の低さは、この段の高さで決める
 
-テストを作成する前に、そのテストを計画で合意した Rule のシナリオとしてだけ作成するかを、テストレベルごとに決めます。決まりの表は、配布する `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の「テストレベルごとの決まり」にあります。このリポも同じ表に従います。
+テストを作成する前に、そのテストを計画で合意した Rule のシナリオとしてだけ作成するかを、テストレベルごとに決めます。決まりの表は、配布する `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「テストレベルごとの決まり」にあります。このリポも同じ表に従います。
 このリポでは、プラグインと Action の `.feature` の Rule が公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。Rule のシナリオ以外のテストの結果は、テストレポートだけに載ります。
+
+このリポでは、計画で合意した Rule を `.feature` に足すとき、Rule の行の上の行へ要件の識別子 `@req-<番号>` を 1 つ付けます。
+
+- 番号は、リポのすべての `tests/features/` の `.feature` で Rule に付いた識別子の、最大の番号に 1 を足した値にする。`libs/` の `.feature` の識別子も数える
+- 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない。`interface-spec requirements` の出力は `libs/` の Rule を含まないので、最大の番号の確認に使わない
+- `plugins/` と `actions/` の `.feature` に足すときは、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
 
 テストの結果は、Allure の `layer` のラベルに、テストレベルの値を持ちます。テストレポートの「テストのピラミッド」と、`layer` でまとめる時間のグラフが、このラベルで集まります。
 `allurerc.mjs` の `charts` の `layers` には、5.1.6 の段落の段の順のとおりに、下の段から並べます。

@@ -35,7 +35,7 @@ const AGENT_ROWS: readonly AgentRow[] = [
   { label: 'pecot-workflow/w-plan-reviewer', plugin: 'pecot-workflow', agent: 'w-plan-reviewer', tools: ['Edit', 'Write', 'NotebookEdit', 'Agent', ...PLAN, ASK, 'Monitor'], window: 400_000 },
 ]
 
-const WORKFLOW_SKILLS = 'w-active w-backlog w-breakdown w-handoff w-help w-issueize w-onboarding w-pr w-quick w-ready w-review'.split(' ')
+const WORKFLOW_SKILLS = 'w-active w-backlog w-breakdown w-handoff w-issueize w-onboarding w-pr w-quick w-ready w-review'.split(' ')
 const EXPECTED_SKILLS = [
   ...WORKFLOW_SKILLS.map(name => `pecot-workflow/${name}`),
   ...['v-drawio', 'v-evidence', 'v-slidev'].map(name => `pecot-visual/${name}`),
@@ -168,18 +168,18 @@ describe('model フィールド', () => {
     })
   })
 
-  it.for(['w-plan-reviewer'])('%s の model は、agent-models.md の「役割ごとのモデル」の表と一致する', async (agent) => {
-    await explains(`エージェント定義の \`model\` と、\`agent-models.md\` の「役割ごとのモデル」の表のテストです。\`${agent}\` の定義の \`model\` が、表に記載された値と一致することを確認します。`)
-    const targets = givenStepSync(`${agent} の定義と agent-models.md のパスがある`, () => ({
+  it.for(['w-plan-reviewer'])('%s の model は、w-active の subagent-usage.md の「役割ごとのモデル」の表と一致する', async (agent) => {
+    await explains(`エージェント定義の \`model\` と、w-active の \`subagent-usage.md\` の「役割ごとのモデル」の表のテストです。\`${agent}\` の定義の \`model\` が、表に記載された値と一致することを確認します。`)
+    const targets = givenStepSync(`${agent} の定義と subagent-usage.md のパスがある`, () => ({
       definition: path.join(agentsDirectory, `${agent}.md`),
-      table: path.join(agentsDirectory, '..', 'skills', 'w-help', 'references', 'agent-models.md'),
+      table: path.join(agentsDirectory, '..', 'skills', 'w-active', 'references', 'subagent-usage.md'),
     }))
-    const lines = whenStepSync('agent-models.md を読む', () => splitLines(readFileSync(targets.table, 'utf8')))
+    const lines = whenStepSync('subagent-usage.md を読む', () => splitLines(readFileSync(targets.table, 'utf8')))
     const model = whenStepSync('定義の model を読む', () => modelOf(targets.definition))
     thenStepSync('表の model が定義の model と同じになっている', () => {
-      const start = lines.indexOf('## 役割ごとのモデル')
-      expect(start, '「## 役割ごとのモデル」の節が無い').toBeGreaterThanOrEqual(0)
-      const next = lines.findIndex((line, index) => index > start && line.startsWith('## '))
+      const start = lines.indexOf('### 役割ごとのモデル')
+      expect(start, '「### 役割ごとのモデル」の節が無い').toBeGreaterThanOrEqual(0)
+      const next = lines.findIndex((line, index) => index > start && /^#{2,3} /u.test(line))
       const section = lines.slice(start, next === -1 ? lines.length : next)
       const cells = section
         .filter(line => line.startsWith('|'))
@@ -192,15 +192,16 @@ describe('model フィールド', () => {
 })
 
 describe('本文の規則', () => {
-  it('w-implementer の本文に、越境ガードの判定手段・パッチ退避・定義元参照が残る', async () => {
-    await explains('`w-implementer.md` の本文のテストです。越境ガードの判定手段、パッチの退避先、定義元の参照（`issue-flow-rules.md §6`）が、本文に含まれていることを確認します。')
+  it('w-implementer の本文に、越境ガードの判定手段とパッチの退避先が残る', async () => {
+    await explains('`w-implementer.md` の本文のテストです。越境ガードの判定手段とパッチの退避先が、本文に含まれていることを確認します。')
     const target = givenStepSync('w-implementer の定義のパスが agents/w-implementer.md になっている', () => path.join(agentsDirectory, 'w-implementer.md'))
     const body = whenStepSync('定義の本文を読む', () => readFileSync(target, 'utf8'))
-    thenStepSync('本文に 4 つの記述が含まれている', () => {
+    thenStepSync('本文に越境ガードの記述が含まれている', () => {
       expect(body).toContain('作業中の worktree の remote のリポジトリ')
       expect(body).toContain('越境')
       expect(body).toContain('.pecot/work/<Issue番号>/<slug>.patch')
-      expect(body).toContain('issue-flow-rules.md §6')
+      expect(body).toContain('git の remote')
+      expect(body).toContain('`session_show`')
     })
   })
 })

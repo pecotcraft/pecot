@@ -2,7 +2,6 @@ import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { checkCommandsMd, writeCommandsMd } from './commands-md.js'
 import { BORROWED_MAP, POSIX_MAP } from './domain/field-map.js'
 import { buildRequirements } from './domain/requirements.js'
 import { loadFeatures } from './infra/features.js'
@@ -16,15 +15,14 @@ export interface Output {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map'
+const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map'
 
 export function defaultRoot(): string {
   return path.resolve(import.meta.dirname, '../../..')
 }
 
-function parseArguments(rest: readonly string[], flags: readonly string[]): { root: string, flag?: string } | undefined {
+function parseArguments(rest: readonly string[]): { root: string } | undefined {
   let root = defaultRoot()
-  const found: string[] = []
   for (let index = 0; index < rest.length; index++) {
     const argument = rest[index] ?? ''
     if (argument === '--root') {
@@ -33,12 +31,9 @@ function parseArguments(rest: readonly string[], flags: readonly string[]): { ro
       root = path.resolve(value)
       index++
     }
-    else if (flags.includes(argument)) found.push(argument)
     else return undefined
   }
-  if (flags.length === 0) return found.length === 0 ? { root } : undefined
-  const [flag] = found
-  return flag !== undefined && found.length === 1 ? { root, flag } : undefined
+  return { root }
 }
 
 export async function run(argv: readonly string[], output: Output): Promise<number> {
@@ -47,8 +42,8 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
     output.stdout(`${JSON.stringify({ posix: POSIX_MAP, borrowed: BORROWED_MAP }, undefined, 2)}\n`)
     return 0
   }
-  const parsed = command === 'validate' || command === 'links' || command === 'commands-md' || command === 'requirements'
-    ? parseArguments(rest, command === 'commands-md' ? ['--check', '--write'] : [])
+  const parsed = command === 'validate' || command === 'links' || command === 'requirements'
+    ? parseArguments(rest)
     : undefined
   if (parsed === undefined) {
     output.stderr(`${USAGE}\n`)
@@ -62,11 +57,6 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
       output.stdout(`${JSON.stringify(requirements, undefined, 2)}\n`)
       return 0
     }
-    if (command === 'commands-md' && parsed.flag === '--write') {
-      const written = await writeCommandsMd(parsed.root)
-      for (const line of written) output.stdout(`${line}\n`)
-      return 0
-    }
     const lines = await check(command, parsed.root)
     for (const line of lines) output.stderr(`${line}\n`)
     return lines.length === 0 ? 0 : 1
@@ -78,9 +68,7 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
 }
 
 async function check(command: string | undefined, root: string): Promise<string[]> {
-  if (command === 'validate') return validateRepository(root)
-  if (command === 'links') return linkRepository(root)
-  return checkCommandsMd(root)
+  return command === 'validate' ? validateRepository(root) : linkRepository(root)
 }
 
 // 読み込みの失敗は LoadError が `<path>: <code>` を持つ。終了コード 1（指摘あり）と見分けるため 2 で終わる。

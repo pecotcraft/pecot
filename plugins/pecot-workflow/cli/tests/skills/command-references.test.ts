@@ -1,13 +1,11 @@
-// 本文に書かれたツールの呼び出しを、TOOLS の定義と比べる。
+// 本文に書かれたツールの呼び出しを、ツールの定義と比べる。
 // - 呼び出しの入力名が、そのツールの入力に実在する
-// - w-help の commands.md に、TOOLS の全ツールが載っている
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
-import { TOOLS } from '../../src/commands/registry.js'
 import { TEMPLATE_RESOURCES, templateUri } from '../../src/mcp/templates.js'
-import { readDocuments, readPluginFile, toolInputs } from './_helpers/documents.js'
+import { readDocuments, toolInputs } from './_helpers/documents.js'
 
 interface Call {
   readonly line: number
@@ -175,18 +173,6 @@ describe('本文のツールの呼び出し', () => {
     const invalid = whenStepSync('見本を検証する', () => invalidCalls(sample, 'sample.md'))
     thenStepSync('違反にならない', () => {
       expect(invalid).toEqual([])
-    })
-  })
-})
-
-describe('commands.md', () => {
-  it('commands.md に TOOLS の全ツールが記載されている', async () => {
-    await explains('w-help の `commands.md` のテストです。`TOOLS` に登録されたすべてのツールの名前が、バッククォートで囲んで記載されていることを確認します。')
-    const names = givenStepSync('TOOLS に登録されたツール名がある', () => TOOLS.map(tool => tool.name))
-    const document = whenStepSync('commands.md を読む', () => readPluginFile('skills/w-help/references/commands.md'))
-    thenStepSync('載っていないツールが無い', () => {
-      const missing = names.filter(name => !document.includes(`\`${name}\``))
-      expect(missing).toEqual([])
     })
   })
 })

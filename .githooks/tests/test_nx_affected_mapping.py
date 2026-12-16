@@ -1055,6 +1055,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh",
                 {
                     "pecot-workflow:test-cli",
+                    "pecot-workflow:test-features",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
                 },
@@ -1513,10 +1514,6 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "text-rules:lint",
                     "workflow-core:lint",
                 },
-            ),
-            (
-                "plugins/pecot-workflow/skills/w-help/references/commands.md",
-                {"interface-spec:lint-defs"},
             ),
             (
                 "libs/interface-spec/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml",
