@@ -96,6 +96,8 @@
         "{projectRoot}/cli/templates/**/*",
         "{projectRoot}/cli/tests/features/**/*",
         "{projectRoot}/cli/package.json",
+        "{projectRoot}/hooks/pre-tool-use-bash.sh",
+        "{projectRoot}/hooks/lib/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "^production",

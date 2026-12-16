@@ -1,6 +1,7 @@
-Feature: gh のコマンドを止めたフックの案内
+Feature: pecot-workflow
   エージェントは、止められた gh のコマンドの代わりに、どのスキルの手順で進めるかを知りたい
 
+  @req-020
   Rule: フックの案内は、手順の場所として、無くなった w-help のファイルでなくスキルを示す
 
     @component-integration

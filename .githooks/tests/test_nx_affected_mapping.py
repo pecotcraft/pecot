@@ -1055,6 +1055,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh",
                 {
                     "pecot-workflow:test-cli",
+                    "pecot-workflow:test-features",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
                 },
