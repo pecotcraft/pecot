@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://comment/review-resolution"
 owner: ""
 repo: ""
 issue_number: null
@@ -17,7 +16,7 @@ comment_id: null
 - Applied には General への対応と、差分に現れない対応だけを書く。無ければ `- 補足なし` にする
 - Declined には対応不要とした F-NN と理由を書く。無ければ `- 対応しなかった指摘なし` にする
 - 採否は「対応」か「対応不要」で、保留や別 Issue への先送りは無い
-- `-m` の 1 行の投稿は節が欠けて検証で止まる。このファイルを編集してから投稿する
+- `-m` の 1 行の投稿では節が欠ける。このファイルを編集してから投稿する
 
 例:
 

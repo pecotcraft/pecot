@@ -19,12 +19,7 @@ PR を読む人が変化を画像で確かめてからマージを判断でき�
 - 利用者が読む CLI の出力の文
 
 CHANGELOG・README・SKILL.md の文の変更は対象外とする。
-Summary に画像があるときは、フロントマターの `screenshot` を空にする。画像と理由のどちらも無い本文は、`pr_check` が拒否する。
-
-`screenshot` に理由を記載するのは、次の 2 つのときに限る。対象の変更で Changes の表やコードブロックに出力の例を載せたときも、画像を撮る。
-
-- 変更で、画面・生成する Markdown・CLI の出力の文のどれも変わらないとき。理由には、そのことを記載する
-- 画像を作成できなかったときと、PR に画像を添付できなかったとき。下の「Markdown を描く」か「画像を載せる」の手順が止まったときと、`gh pr edit` の `--attach` を使えない GHES のリポも、このときにあたる。理由には、止まった手順と原因を記載する
+対象の変更で Changes の表やコードブロックに出力の例を載せたときも、画像を撮る。
 
 撮り方は次のとおり。
 
@@ -67,7 +62,7 @@ Markdown は github-ops の `markdown-render` に GitHub の描画（`POST /mark
    node <このスキルの base directory>/scripts/fetch-render.cjs pecot-render/<ID> <sha> .pecot/work/<Issue番号>
    ```
 
-5. 描画できずに止まったら、理由を利用者に報告し、フロントマターの `screenshot` に、Markdown を描画できなかった理由を書く
+5. 描画できずに止まったら、Markdown を描画できなかった理由を利用者に報告する
    - 止まるのは、起動を断られた・実行が見つからない・`ok: false`・10 分で終わらない、のどれかのとき
    - 起動を断られたか実行が見つからないときは、テンプレートが無いか古い。`workflow_install` で `github-ops` をリポに置き直すよう、利用者に伝える
 
@@ -76,7 +71,7 @@ Markdown は github-ops の `markdown-render` に GitHub の描画（`POST /mark
 ### 画像を載せる
 
 画像は本文から `![説明](./画像のファイル名)` で参照し、PR を作成した後に gh で載せる。
-gh v2.99.0 以上が要る。GHES のリポでは `--attach` が使えない。`screenshot` に理由を書くか、Web の画面で画像を貼る。
+gh v2.99.0 以上が要る。GHES のリポでは `--attach` が使えないので、Web の画面で画像を貼る。
 
 ```bash
 gh pr view <PR番号> --json body -q .body > .playwright-mcp/body.md
@@ -98,4 +93,4 @@ gh は本文の `./<名前>.png` を body.md のディレクトリを起点に�
    ```
 
 2. 「github-ops で書く」に従い、`pr-attach` を起動して結果を読む。`request_id` は控えた ID、`params` は `{"pr":<PR番号>,"branch":"pecot-attach/<ID>"}` にする
-3. 載せられずに止まったら（`ok: false`・実行が見つからない・10 分で終わらない）、理由を利用者に報告する。本文から `./<名前>.png` の参照を外し、フロントマターの `screenshot` に画像を載せられなかった理由を書く。そのうえで、「PR の作成と更新」に従って PR の本文を書き換える
+3. 載せられずに止まったら（`ok: false`・実行が見つからない・10 分で終わらない）、理由を利用者に報告する。本文から `./<名前>.png` の参照を外す。そのうえで、「PR の作成と更新」に従って PR の本文を書き換える

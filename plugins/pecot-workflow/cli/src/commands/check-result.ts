@@ -4,7 +4,7 @@ import { z } from 'zod'
 export const CHECK_PROBLEM = z.strictObject({
   issue: z.string().optional().describe('Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)'),
   field: z.string().describe('Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)'),
-  code: z.string().describe('Kind of the problem (missing-section, extra-heading, cycle, ...)'),
+  code: z.string().describe('Kind of the problem (title-prefix, missing-closes, cycle, ...)'),
   message: z.string().describe('What is wrong and how to fix it, with the expected value when there is one'),
   candidates: z.array(z.string()).optional().describe('Values that would be accepted (omitted when there is no fixed set)'),
 })

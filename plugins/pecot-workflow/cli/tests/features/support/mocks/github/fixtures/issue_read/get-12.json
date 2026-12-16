@@ -2,7 +2,7 @@
   "issue": {
     "assignees": [],
     "author_association": "MEMBER",
-    "body": "README の recieve を receive に直す\n\n- README の「recieve」のつづりが「receive」になっている\n\n<!-- issue_check の自由形式で起票（テンプレートの検証なし） -->\n",
+    "body": "README の recieve を receive に直す\n\n- README の「recieve」のつづりが「receive」になっている\n",
     "closed_by_pull_requests": {
       "references": [],
       "total_count": 0

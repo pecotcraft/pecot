@@ -8,9 +8,8 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
 import { decideReviewFinish, hasStoppedMarker, readExecution, renderReviewStopped, REVIEW_STOPPED_PLACEHOLDERS, stopLocationOf, stoppedMarker } from '../review-finish.js'
 import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
-import { extractSectionsFromTemplate, validateBodyStyle, validateHeadingSummaries, validateSections } from '../sections.js'
 
-// actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持ち検証を通すことは、actions の review-stopped-template.test.ts が確かめる
+// actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
 const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n'
 const TEMPLATE_BODY = stripLeadingHtmlComment(stripFrontmatter(TEMPLATE))
 
@@ -232,32 +231,12 @@ describe('目印', () => {
 })
 
 describe('renderReviewStopped', () => {
-  const sections = extractSectionsFromTemplate(TEMPLATE)
-
   it('テンプレートの本文が、埋めるプレースホルダをすべて含む', async () => {
     await explains('止まったことを知らせるコメントのテンプレートのテストです。本文が、`renderReviewStopped` で埋めるプレースホルダをすべて含むことを確認します。')
     const template = givenStepSync('止まったことを知らせるコメントのテンプレートの本文がある', () => TEMPLATE_BODY)
     const placeholders = whenStepSync('埋めるプレースホルダの一覧を読む', () => Object.values(REVIEW_STOPPED_PLACEHOLDERS))
     thenStepSync('本文がプレースホルダをすべて含む', () => {
       for (const placeholder of placeholders) expect(template).toContain(placeholder)
-    })
-  })
-
-  it.each<ReviewStoppedValues>([
-    { result: 'failed', next: 'retry', location: 'before-findings', triggerPhrase: '@pecotbot review' },
-    { result: 'failed', next: 'auth', location: 'unknown', triggerPhrase: '@pecotbot review', run: { runId: '1', attempt: '1' } },
-    { result: 'limit', next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '2', attempt: '3' } },
-    { result: 'setup-missing', next: 'app-token', location: 'before-findings', triggerPhrase: '@pecotbot review' },
-    { result: 'setup-missing', next: 'app-token', location: 'unknown', triggerPhrase: '@<X> `Y` review' },
-    { result: 'setup-missing', next: 'app-token', location: 'unknown', triggerPhrase: '@pecotbot\nreview' },
-  ])('%$ 番目の例（$result と $next）の本文は、テンプレートの検証を通る', async (values) => {
-    await explains('コメントの本文を作る `renderReviewStopped` のテストです。結果・次にすること・止まった場所・合言葉の組み合わせごとに、作った本文がテンプレートの節・見出し・書式の検証を通ることを確認します。')
-    const input = givenStepSync(`結果 ${values.result} と、次にすること ${values.next} がある`, () => values)
-    const body = whenStepSync('コメントの本文を作る', () => renderReviewStopped(TEMPLATE_BODY, input))
-    thenStepSync('テンプレートの節・見出し・書式の検証を通る', () => {
-      expect(validateSections(body, sections)).toEqual([])
-      expect(validateHeadingSummaries(body, sections)).toEqual([])
-      expect(validateBodyStyle(body)).toEqual([])
     })
   })
 

@@ -1,5 +1,4 @@
 ---
-template: "pecot-template://comment/precede-notify"
 owner: ""
 repo: ""
 issue_number: null

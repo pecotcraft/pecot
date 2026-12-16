@@ -5,17 +5,9 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
-import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
-import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
-import { templateFile } from '../infra/template-store.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
 import { ISSUE_READ_COMMENTS, parseOfficial } from './official-reads.js'
-
-const BUNDLED_PREFIX = 'pecot-template://'
-const COMMENT_PREFIX = `${BUNDLED_PREFIX}comment/`
-export const COMMENT_TEMPLATES: readonly string[] = ['plan', 'merge-diff', 'review-findings', 'review-resolution', 'precede-notify']
 
 // PR へのコメントは GitHub が /pull/ の形で html_url を返すので、両方受ける
 const COMMENT_URL_PATTERN = /^https?:\/\/[^/]+\/(?<owner>[^/]+)\/(?<repo>[^/]+)\/(?:issues|pull)\/(?<number>\d+)#issuecomment-\d+$/u
@@ -27,36 +19,12 @@ const ISSUE_COMMENT_CHECK_INPUT = z.object({
   issue_number: z.number().int().min(1).describe('Number of the Issue or PR the comment is on; with update, the Issue the comment must belong to'),
   comment_id: z.number().int().min(1).optional().describe('With update only: id of the comment to rewrite (the id in the result of add_issue_comment)'),
   body: z.string().describe('Comment body, as passed to the write tool'),
-  template: z.string().optional().describe('Template the body follows: pecot-template://comment/<name> for a bundled one (its rules are checked); a replaced template\'s path or URL is accepted without checking the body'),
-  template_text: z.string().optional().describe('Text of a replaced template; the body is not checked against it'),
   reads: z.object({
     comments: z.unknown().optional().describe('With update: the result of issue_read with method get_comments for the same Issue'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
 
 const ISSUE_COMMENT_CHECK_OUTPUT = z.strictObject(CHECK_RESULT_SHAPE)
-
-const VIOLATION_LABELS: Readonly<Record<TemplateViolationCode, string>> = {
-  'missing-section': 'missing section',
-  'heading-summary': 'heading summary rule',
-  'body-style': 'unusable notation',
-}
-
-function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
-  const base = `${VIOLATION_LABELS[violation.code]} (${template}): ${violation.detail}`
-  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
-}
-
-function templateProblems(body: string, template: string): readonly CheckProblem[] {
-  if (!template.startsWith(BUNDLED_PREFIX)) return []
-  const stem = template.slice(COMMENT_PREFIX.length)
-  if (!template.startsWith(COMMENT_PREFIX) || !COMMENT_TEMPLATES.includes(stem)) {
-    const candidates = COMMENT_TEMPLATES.map(name => `${COMMENT_PREFIX}${name}`)
-    return [{ field: 'template', code: 'unknown-template', message: `${template} is not a bundled comment template; use one of the candidates, or the path or URL of a replaced template`, candidates }]
-  }
-  const required = readTemplateSections(templateFile('comment', stem))
-  return templateViolations(body, { required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template) }))
-}
 
 interface CommentTarget {
   readonly owner: string
@@ -93,7 +61,7 @@ function addProblems(commentId: number | undefined): readonly CheckProblem[] {
 const ISSUE_COMMENT_CHECK = defineTool({
   name: 'issue_comment_check',
   title: 'Check issue comment',
-  description: 'Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: the bundled comment template the body follows, and with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: with add, that no comment_id is given; with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,
@@ -101,10 +69,9 @@ const ISSUE_COMMENT_CHECK = defineTool({
   output: ISSUE_COMMENT_CHECK_OUTPUT,
   run: (input, io) => {
     const output = createOutput<z.input<typeof ISSUE_COMMENT_CHECK_OUTPUT>>(false, io)
-    const { method, comment_id: commentId, body, template, reads } = input
-    const commentProblems = method === 'add' ? addProblems(commentId) : updateProblems(output, input, commentId, reads?.comments)
-    const problems = [...commentProblems, ...template === undefined ? [] : templateProblems(body, template)]
-    output.result({ problems })
+    const { method, comment_id: commentId, reads } = input
+    const problems = method === 'add' ? addProblems(commentId) : updateProblems(output, input, commentId, reads?.comments)
+    output.result({ problems: [...problems] })
     output.data(problems.length === 0 ? 'ok' : problems.map(problem => `${problem.field}: ${problem.message}`).join('\n'))
     return Promise.resolve(0)
   },

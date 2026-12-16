@@ -4,10 +4,6 @@ import { formatHinted } from '../domain/command-hint.js'
 import { BaseError } from '../domain/errors.js'
 import { parseIssueReference, ReferenceParseError } from '../domain/reference-parser.js'
 import { resolveShortReferenceBase, withUnreadableReason } from '../domain/repository-resolver.js'
-import { extractSectionsFromTemplate } from '../domain/sections.js'
-import type { SectionHeading } from '../domain/sections.js'
-import { EM_DASH_HINT, templateViolations } from '../domain/template-violations.js'
-import type { TemplateViolationCode } from '../domain/template-violations.js'
 import { gitRunnerFor } from '../infra/git.js'
 import type { HintedText } from './command-hint.js'
 import { stopWith } from './command-stop.js'
@@ -15,11 +11,6 @@ import type { Output } from './output.js'
 import { USAGE_EXIT_CODE } from './usage-error.js'
 
 export { VALID_STATUSES } from '../domain/issue-rules.js'
-
-/**
-issue comment のテンプレ検証失敗の終了コード。通信失敗・設定なし・引数不足の 1 と区別し、hooks がこの値で分岐する
-*/
-export const COMMENT_VALIDATION_EXIT_CODE = 3
 
 // --- 終了の表し方 ---
 
@@ -85,51 +76,4 @@ export function parseIssueReferenceOrExit(output: Output, repository: string | u
     if (!(error instanceof BadParameterError)) throw error
     return stopWith(output, error.text, 'invalid-input', USAGE_EXIT_CODE)
   }
-}
-
-// --- テンプレートの検証 ---
-
-/**
-本文を文字列のテンプレートと比べ、違反を 1 つの error にして出す。違反があれば true。ファイルを持たない bundle（action）が使う。
-templateName はファイル名から拡張子を除いたもの
-*/
-export function hasReportedTemplateTextViolations(output: Output, body: string, templateName: string, templateText: string, options: { readonly emDashHint?: boolean } = {}): boolean {
-  const report = templateTextViolationReport(body, templateName, templateText, options)
-  if (report === undefined) return false
-  output.error(report)
-  return true
-}
-
-/**
-本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
-*/
-export function templateTextViolationReport(body: string, templateName: string, templateText: string, options: { readonly emDashHint?: boolean } = {}): string | undefined {
-  return sectionViolationReport(body, { label: templateName, required: extractSectionsFromTemplate(templateText) }, options)
-}
-
-interface TemplateSections {
-  readonly label: string
-  readonly required: readonly SectionHeading[]
-}
-
-function sectionViolationReport(body: string, template: Readonly<TemplateSections>, options: { readonly emDashHint?: boolean }): string | undefined {
-  const { label } = template
-  const violations = templateViolations(body, template)
-  if (violations.length === 0) return undefined
-
-  const details = (code: TemplateViolationCode): readonly string[] => violations.filter(violation => violation.code === code).map(violation => violation.detail)
-  const missing = details('missing-section')
-  const lines = [`the body does not follow the template ${label}`]
-  if (missing.length > 0) {
-    lines.push(`missing sections: ${missing.join(', ')}`)
-    if (options.emDashHint === true && missing.some(section => section.includes(' — <'))) lines.push(`hint: ${EM_DASH_HINT}`)
-  }
-  const groups: readonly (readonly [TemplateViolationCode, string])[] = [
-    ['heading-summary', 'heading summary rule violations'],
-    ['body-style', 'unusable notation'],
-  ]
-  for (const [code, heading] of groups) {
-    if (details(code).length > 0) lines.push(`${heading}: ${details(code).join(', ')}`)
-  }
-  return lines.join('\n')
 }

@@ -5,11 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { hasReportedTemplateTextViolations } from '@pecot/workflow-core/commands-shared/issue-shared.js'
-import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { main } from '../../src/review-finish.js'
-import REVIEW_STOPPED_TEMPLATE from '../../src/templates/review-stopped.md?raw'
-import { capture } from '../../../libs/workflow-core/tests/_helpers/captured-io.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
 import type { RecordedRequest, ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
@@ -475,20 +471,6 @@ describe('review finish', () => {
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('終了コード 1 と JSON の解析の error の行を返す', () => {
       expect(outcome).toEqual({ code: 1, stdout: '', stderr: 'error: Unexpected end of JSON input\n' })
-    })
-  })
-
-  it('埋めた本文が、テンプレートの検証を通る', async () => {
-    await explains('`review-finish` の action が作成するコメント本文のテストです。`setup-missing` のコメントを作成した場合に、本文がテンプレートの検証を通過することを確認します。')
-    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
-    await finish(NO_TOKEN_RUN)
-    await thenStep('本文がテンプレートの検証を通る', () => {
-      const io = capture()
-
-      const isViolated = hasReportedTemplateTextViolations(createOutput(false, io), postedBody(github.requests()), 'review-stopped', REVIEW_STOPPED_TEMPLATE)
-
-      expect(isViolated).toBe(false)
     })
   })
 })
