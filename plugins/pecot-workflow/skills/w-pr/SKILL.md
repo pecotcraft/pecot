@@ -50,14 +50,16 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 ### Step 3: PR作成
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
-2. できたファイルを編集する
+2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、PR を作成する前に、同じ節の手順で結果の画像を撮る
+   - Markdown の描画では、github-ops の操作を [github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
+3. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
    - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [CUJ の実行方法](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
-   - 本文に収まらないログと、結果のスクリーンショットは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) のとおりにする。ログと画像は、PR を作成した後に載せる。
-     Markdown の描画と画像の添付で起動する github-ops の操作は、[github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
-3. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
+   - 2 で撮った画像は Summary から参照する
+   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [github-ops で書く](../w-help/references/github-ops.md) のとおりに起動する
+4. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
    公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
 
 `pr_check` が外れた項目を返したら、指摘を修正して再度通す。

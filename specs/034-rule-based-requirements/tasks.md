@@ -219,15 +219,15 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 5
 
-- [ ] T051 [US5] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts に、w-active と w-quick の SKILL.md の実装の Step が、plan-clarify.md の実装の途中の Rule の追加の手順へリンクし、
-      その手順に research.md の R10 の 3 つの手順があることを確かめるテストケースを足す
-- [ ] T052 [US5] T051 に絞ってテストを実行し、不合格になることを記録する
+- [x] T051 [US5] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts に、w-active と w-quick の SKILL.md の実装の Step が、plan-clarify.md の実装の途中の Rule の追加の手順へリンクし、
+      その手順に research.md の R10 の 4 つの手順があることを確かめるテストケースを足す
+- [x] T052 [US5] T051 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 5
 
-- [ ] T053 [US5] plugins/pecot-workflow/skills/w-active/SKILL.md と plugins/pecot-workflow/skills/w-quick/SKILL.md の実装の Step に、research.md の R10 の 3 つの手順を足す。
+- [x] T053 [US5] plugins/pecot-workflow/skills/w-active/SKILL.md と plugins/pecot-workflow/skills/w-quick/SKILL.md の実装の Step に、research.md の R10 の 4 つの手順を足す。
       詳しい手順は plugins/pecot-workflow/skills/w-help/references/plan-clarify.md に置き、SKILL.md からリンクする（skill-writing スキル）
-- [ ] T054 [US5] T051 のテストを実行し、合格を確かめる
+- [x] T054 [US5] T051 のテストを実行し、合格を確かめる
 
 **Checkpoint**: 実装の途中で追加する Rule は、利用者の合意を経てから計画と `.feature` に入る
 
