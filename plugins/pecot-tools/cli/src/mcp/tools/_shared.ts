@@ -133,6 +133,7 @@ const FAILURE_HINTS: Record<FailureKind, string> = {
   'awscli-missing': 'Install awscli v2 (2.22 or later) and add it to PATH',
   'auth-missing': 'Not authenticated. Run aws_sso_login or specify a profile',
   'auth-expired': 'Authentication has expired. Run aws_sso_login to sign in again',
+  'auth-invalid': 'AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile',
   'permission-denied': 'Permission denied. Check the profile / role',
   'resource-not-found': 'Resource not found. Check the name and region',
   'timeout': 'Timed out. Narrow the range and run again',

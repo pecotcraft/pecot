@@ -251,7 +251,10 @@ describe('executeAllowlisted', () => {
     { fixture: 's3-cp-no-credentials', kind: 'auth-missing' },
     { fixture: 'profile-not-found', kind: 'auth-missing' },
     { fixture: 'sso-token-expired', kind: 'auth-expired' },
-    { fixture: 'invalid-token', kind: 'auth-expired' },
+    { fixture: 'invalid-token', kind: 'auth-invalid' },
+    { fixture: 'unrecognized-client', kind: 'auth-invalid' },
+    { fixture: 'invalid-access-key-id', kind: 'auth-invalid' },
+    { fixture: 'auth-failure', kind: 'auth-invalid' },
   ]
 
   it.each(CAPTURED_FIXTURES)('実際に採取した失敗のフィクスチャ $fixture は、$kind と判定する', async (captured) => {

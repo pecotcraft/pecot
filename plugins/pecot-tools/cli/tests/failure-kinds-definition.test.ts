@@ -33,6 +33,7 @@ const AWSCLI_KINDS: readonly FailureKind[] = [
   'awscli-missing',
   'auth-missing',
   'auth-expired',
+  'auth-invalid',
   'permission-denied',
   'resource-not-found',
   'timeout',
