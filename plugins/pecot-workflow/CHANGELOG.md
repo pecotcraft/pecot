@@ -1,3 +1,22 @@
+## 14.1.0 (2026-12-16)
+
+### 🚀 Features
+
+- w-quick・w-active は、変更するものの種類でシナリオとそのテストの要否を決める。 ([#1234](https://github.com/pecotcraft/pecot/pull/1234), [#1232](https://github.com/pecotcraft/pecot/issues/1232))
+  コードはシナリオとテストを作成し、エージェントが指示として読む文書はシナリオだけに合意する。
+  README など人だけが読む文書はシナリオを書かない。
+
+
+### 🩹 Fixes
+
+- w-pr は、変更内容を確かめる `git status`・`git log`・`git diff` を 1 つずつ実行し、Red と Green の出力のファイルを Read ツールで読む。 ([#1230](https://github.com/pecotcraft/pecot/pull/1230), [#1196](https://github.com/pecotcraft/pecot/issues/1196))
+- 計画のシナリオのテストレベルの選び方に、テストピラミッドの段の順を記載した。 ([#1226](https://github.com/pecotcraft/pecot/pull/1226), [#1217](https://github.com/pecotcraft/pecot/issues/1217))
+  段は下から、コンポーネントテスト・コンポーネント統合テスト・システムテスト・システム統合テストの順になる。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 14.0.0 (2026-12-14)
 
 ### 🚀 Features

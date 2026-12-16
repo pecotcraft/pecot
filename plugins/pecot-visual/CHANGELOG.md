@@ -1,3 +1,19 @@
+# 6.0.0 (2026-12-16)
+
+### 🚀 Features
+
+- v-evidence は、各項目の見出しに確認する内容を一行で記述し、確認結果を画像と赤枠と注釈で説明する。 ([#1240](https://github.com/pecotcraft/pecot/pull/1240), [#1236](https://github.com/pecotcraft/pecot/issues/1236))
+  キャプションと注記の指示が無いときも、画像を読んで見出しと赤枠と注釈を作成する。
+
+### ⚠️  Breaking Changes
+
+- `evidence_create` は、吹き出しの注記を画像の上に重ねず、画像の右の余白へ配置する。注記から指し先へは矢印を描画する。 ([#1231](https://github.com/pecotcraft/pecot/pull/1231), [#1224](https://github.com/pecotcraft/pecot/issues/1224))
+  吹き出しの注記の `box` を廃止した。`box` を記述した仕様は、未知のキーとして検証エラーになる。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 5.0.0 (2026-12-14)
 
 ### 🩹 Fixes
