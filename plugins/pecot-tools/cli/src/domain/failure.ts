@@ -1,7 +1,8 @@
 // awscli の失敗理由の種別判定。
 //
 // awscli はエラーを構造化して返さないため、終了コードと stderr の文字列比較が唯一の手段になる。
-// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。AccessDenied / ResourceNotFound 系は実アカウントを使っておらず、転記のまま。
+// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
+// AccessDenied / ResourceNotFound 系は実アカウントを使っておらず、転記のまま。
 
 import type { FailureKind } from './allowlist.js'
 
@@ -39,7 +40,7 @@ interface StderrRule {
 stderr の比較表。上から順に見るため、並びがそのまま優先順になる。
 
 auth-expired を auth-missing より先に置くのは、期限切れの stderr に「認証情報が無い」系の
-文言を併記する場合があるため。auth-invalid は auth-expired の後に置く。
+文言を併記する場合があるため。
 permission-denied は resource-not-found より先に置く。権限不足を「対象が無い」と誤って伝えないため。
 */
 const STDERR_RULES: readonly StderrRule[] = [

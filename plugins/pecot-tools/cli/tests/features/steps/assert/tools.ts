@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { Client } from '@modelcontextprotocol/client'
-import { Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
@@ -24,6 +24,12 @@ interface ToolResult {
 const toolResults = new WeakMap<AssertWorld, ToolResult>()
 // Given が置いた、Scenario だけの AWS の設定ファイル
 const awsFiles = new WeakMap<AssertWorld, Record<string, string>>()
+const awsDirectories = new WeakMap<AssertWorld, string>()
+
+After(function (this: AssertWorld) {
+  const directory = awsDirectories.get(this)
+  if (directory !== undefined) rmSync(directory, { recursive: true, force: true })
+})
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -45,6 +51,7 @@ function resultOf(world: AssertWorld, name: string): ToolResult {
 
 Given('invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い', function (this: AssertWorld) {
   const directory = mkdtempSync(path.join(tmpdir(), 'pecot-cuj-aws-'))
+  awsDirectories.set(this, directory)
   const config = path.join(directory, 'config')
   const credentials = path.join(directory, 'credentials')
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作ったディレクトリの中
