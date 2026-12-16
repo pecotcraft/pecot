@@ -106,9 +106,9 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
    - 前提が残っているなど、`problems` が返ったら、利用者に示して止まる。前提はそのまま残す
 3. セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前のブランチを確認する。そのブランチの作業を利用者が扱えるよう、Issue のブランチを作る前に確認する
    1. `git ls-remote --exit-code origin refs/heads/<push 先>` で、remote にあるかを確認する。終了コードが 0 ならあり、2 なら無い。ほかの終了コードは確認の失敗として、利用者に示して止まる
-   2. 手元に push 先の名前のブランチがあれば、`git fetch origin <base>` を実行する。続けて `git rev-list --count origin/<base>..refs/heads/<push 先>` で、base からの commit を数える
+   2. 手元に push 先の名前のブランチがあれば、`git fetch origin <base>` を実行する。続けて `git rev-list --count FETCH_HEAD..refs/heads/<push 先>` で、base からの commit を数える。`git fetch` か `git rev-list` が失敗したら、確認の失敗として利用者に示して止まる
    3. remote にあるか、base からの commit が 1 つ以上あれば、そのことを利用者に示して止まる
-   4. どちらも無ければ 4 へ進む。手元の push 先の名前のブランチは、作業ツリーを Issue のブランチへ切り替えるときに `git switch --detach` で出てから削除する。`refs/remotes/origin/<push 先>` が手元に残っていれば、`git update-ref -d` で削除してから `git fetch` する
+   4. どちらも無ければ、手元の push 先の名前のブランチを削除する。作業ツリーがそのブランチにあれば、`git switch --detach` で出てから削除する。続けて `git fetch --prune origin` で、手元に残った `refs/remotes/origin/<push 先>` を削除してから 4 へ進む
 4. github-ops の `link-branch` で作る。手順は「github-ops で書く」
 5. `session_start` に、`issue_ref`・Issue の題（`title`）と、`link-branch` の結果の `base`・`sha` を渡す。`branch_check` が `stacked_on` を返したときは、それも渡す
    - `reads.pull_requests` に、今のブランチの PR を `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: all`）で読んで渡す。前にマージされた PR の片付けが残っていれば、結果の `leftovers` に出る
