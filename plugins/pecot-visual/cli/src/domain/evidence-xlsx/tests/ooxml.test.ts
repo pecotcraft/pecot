@@ -178,15 +178,14 @@ describe('buildWorkbookXml', () => {
     })
   })
 
-  it('「実行内容」シートがあると、本文のシートの印刷範囲を A〜C 列に限る', async () => {
-    await explains('`buildWorkbookXml` に「実行内容」シートの名前を渡した場合に、本文のシートの印刷範囲が A〜C 列になり、リンクの D 列を含まないことを確認します。')
+  it('「実行内容」シートがあると、2 枚目のシートとして rId3 で参照する', async () => {
+    await explains('`buildWorkbookXml` に「実行内容」シートの名前を渡した場合に、本文のシートの次に、`sheetId` が 2 で `r:id` が `rId3` のシートが加わることを確認します。')
     const commandSheetName = givenStepSync('「実行内容」シートがある', () => '実行内容')
     const xml = whenStepSync('「実行内容」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', commandSheetName))
-    thenStepSync('印刷範囲が Evidence の A〜C 列になる', () => {
+    thenStepSync('本文のシートの次に「実行内容」シートが並ぶ', () => {
       expect(xml).toBe(
         `${DECL}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_OFFICE_REL}">`
         + `<sheets><sheet name="Evidence" sheetId="1" r:id="rId1"/><sheet name="実行内容" sheetId="2" r:id="rId3"/></sheets>`
-        + `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">&apos;Evidence&apos;!$A:$C</definedName></definedNames>`
         + `</workbook>`,
       )
     })

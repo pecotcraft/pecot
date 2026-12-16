@@ -136,7 +136,9 @@ function secondCaptionRow(layout: Readonly<EvidenceLayout>): number {
 }
 
 function bandCells(layout: Readonly<EvidenceLayout>): unknown {
-  return layout.rows.map(row => ({ ...row, cells: row.cells.filter(cell => cell.column <= 3) }))
+  return layout.rows
+    .map(row => ({ ...row, cells: row.cells.filter(cell => cell.style !== 'link') }))
+    .filter(row => row.cells.length > 0)
 }
 
 Given('仕様 JSON の 2 件目の項目の `command` に、3 行の SQL が記述されている', function (this: AssertWorld) {
@@ -242,11 +244,11 @@ Then('行頭に空白がある行のセルの文字列には、`xml:space="prese
   assert.equal(cellAt(cells, 'B4')?.preserve, true)
 })
 
-Then('本文のシートの 2 件目の見出しの行で、見出しの帯の右隣のセルに「実行内容へ」のリンクが配置され、「実行内容」シートの No.2 の行へ移動する', function (this: AssertWorld) {
+Then('本文のシートの 2 件目の見出しの帯のすぐ下の行で、左のセルに「実行内容へ」のリンクが配置され、「実行内容」シートの No.2 の行へ移動する', function (this: AssertWorld) {
   const layout = stateOf(this).layouts?.[0]
   if (layout === undefined) throw new Error('配置がありません')
   const xml = partOf(this, PART_SHEET)
-  const reference = `D${secondCaptionRow(layout).toString()}`
+  const reference = `B${(secondCaptionRow(layout) + 1).toString()}`
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), reference)?.text, links: hyperlinksOf(xml) },
     { text: '実行内容へ', links: [{ reference, location: sheetLocation('実行内容', 'B1') }] },

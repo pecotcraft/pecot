@@ -132,15 +132,10 @@ Excel 実機 + 実 Yu Gothic での比率は、目視でしか確かめられな
 */
 export const VALUE_COLUMN_WIDTH_PX = DISPLAY_WIDTH_PX - LABEL_COLUMN_WIDTH_PX
 /**
-見出しの帯の右隣の、「実行内容」シートへのリンクを置く列 (1-based) = D と、その表示幅 (px)。
-帯の中に置くと、長い見出しが値列へはみ出せずに切れる。
-*/
-export const LINK_COLUMN = VALUE_COLUMN + 1
-export const LINK_COLUMN_WIDTH_PX = 100
-/**
 「実行内容」シートの、項目へ戻るリンクの列 (A) と、見出しと SQL の列 (B)。どちらも 1-based。
 */
 export const COMMAND_LINK_COLUMN = 1
+export const COMMAND_LINK_COLUMN_WIDTH_PX = 100
 export const COMMAND_TEXT_COLUMN = 2
 const COMMAND_LINK_TEXT = '実行内容へ'
 const BACK_LINK_TEXT = '項目へ戻る'
@@ -369,7 +364,7 @@ export interface EvidenceLayout {
   */
   readonly valueColumnWidthPx: number
   /**
-  本文のシートの、見出しの右隣から「実行内容」シートへのリンク。
+  本文のシートの、見出しの帯のすぐ下から「実行内容」シートへのリンク。
   */
   readonly hyperlinks: readonly SheetHyperlink[]
   readonly commandSheet: CommandSheet | undefined
@@ -417,8 +412,14 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     }
     else {
       const headingRow = nextCommandRow
-      rows.push({ ...caption, cells: [...caption.cells, { row: captionRow, column: LINK_COLUMN, text: COMMAND_LINK_TEXT, style: 'link' }] })
-      hyperlinks.push({ row: captionRow, column: LINK_COLUMN, targetSheet: COMMAND_SHEET_NAME, targetRow: headingRow, targetColumn: COMMAND_TEXT_COLUMN })
+      // 見出しの帯と画像の間の空き行に置く。帯の中に置くと、長い見出しが値列へはみ出せずに切れる。
+      const linkRow = captionRow + 1
+      rows.push(caption, {
+        row: linkRow,
+        heightPoints: DEFAULT_ROW_HEIGHT_POINTS,
+        cells: [{ row: linkRow, column: LABEL_COLUMN, text: COMMAND_LINK_TEXT, style: 'link' }],
+      })
+      hyperlinks.push({ row: linkRow, column: LABEL_COLUMN, targetSheet: COMMAND_SHEET_NAME, targetRow: headingRow, targetColumn: COMMAND_TEXT_COLUMN })
       commandHyperlinks.push({ row: headingRow, column: COMMAND_LINK_COLUMN, targetSheet: SHEET_NAME, targetRow: captionRow, targetColumn: LABEL_COLUMN })
       commandRows.push({
         row: headingRow,

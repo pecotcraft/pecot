@@ -32,12 +32,10 @@ import {
   DISPLAY_WIDTH_PX,
   EMU_PER_PIXEL,
   COMMAND_LINK_COLUMN,
+  COMMAND_LINK_COLUMN_WIDTH_PX,
   COMMAND_TEXT_COLUMN,
   LABEL_COLUMN,
   LABEL_COLUMN_WIDTH_PX,
-  LINK_COLUMN,
-  LINK_COLUMN_WIDTH_PX,
-  MARGIN_LEFT_COL,
   VALUE_COLUMN,
   VALUE_COLUMN_WIDTH_PX,
 } from './layout.js'
@@ -399,18 +397,7 @@ export function buildWorkbookXml(sheetName: string, commandSheetName?: string): 
     : `<sheet name="${escapeXml(sanitizeXmlText(commandSheetName))}" sheetId="2" r:id="rId3"/>`
   return `${XML_DECLARATION}\n<workbook xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
     + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/>${commandSheet}</sheets>`
-    + (commandSheetName === undefined ? '' : printAreaXml(sheetName))
     + `</workbook>`
-}
-
-/**
-本文のシートの印刷を A〜C 列に限り、D 列の「実行内容へ」で印刷の倍率が変わらないようにする。
-行は限らず、印刷範囲の無いシートと同じく値と画像のある行までを印刷する。
-*/
-function printAreaXml(sheetName: string): string {
-  const quoted = `'${sanitizeXmlText(sheetName).replaceAll('\'', '\'\'')}'`
-  const area = `${quoted}!$${columnName(MARGIN_LEFT_COL)}:$${columnName(VALUE_COLUMN)}`
-  return `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">${escapeXml(area)}</definedName></definedNames>`
 }
 
 export function buildWorkbookRelsXml(hasCommandSheet = false): string {
@@ -457,9 +444,7 @@ sheet1.xml。要素順は次の 2 区間に分けて示す。
 日本語フォント化で既定行高が自動拡張され、layout の ROW_HEIGHT_PX 前提が崩れる。
 */
 export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
-  const hasLinks = layout.hyperlinks.length > 0
-  const lastColumn = hasLinks ? LINK_COLUMN : VALUE_COLUMN
-  const dimension = `${columnName(LABEL_COLUMN)}1:${columnName(lastColumn)}${layout.lastRow.toString()}`
+  const dimension = `${columnName(LABEL_COLUMN)}1:${columnName(VALUE_COLUMN)}${layout.lastRow.toString()}`
   return `${XML_DECLARATION}\n<worksheet xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
     + `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`
     + `<dimension ref="${dimension}"/>`
@@ -468,7 +453,6 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + `<cols>`
     + colXml(LABEL_COLUMN, LABEL_COLUMN_WIDTH)
     + colXml(VALUE_COLUMN, columnWidth(layout.valueColumnWidthPx))
-    + (hasLinks ? colXml(LINK_COLUMN, columnWidth(LINK_COLUMN_WIDTH_PX)) : '')
     + `</cols>`
     + `<sheetData>${buildRowsXml(layout.rows)}</sheetData>`
     + hyperlinksXml(layout.hyperlinks)
@@ -494,8 +478,8 @@ export function buildCommandSheetXml(sheet: Readonly<CommandSheet>): string {
     + `<dimension ref="${dimension}"/>`
     + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>`
     + `<sheetFormatPr defaultRowHeight="${DEFAULT_ROW_HEIGHT_POINTS.toString()}" customHeight="1"/>`
-    + `<cols>${colXml(COMMAND_LINK_COLUMN, columnWidth(LINK_COLUMN_WIDTH_PX))}`
-    + `${colXml(COMMAND_TEXT_COLUMN, columnWidth(DISPLAY_WIDTH_PX - LINK_COLUMN_WIDTH_PX))}</cols>`
+    + `<cols>${colXml(COMMAND_LINK_COLUMN, columnWidth(COMMAND_LINK_COLUMN_WIDTH_PX))}`
+    + `${colXml(COMMAND_TEXT_COLUMN, columnWidth(DISPLAY_WIDTH_PX - COMMAND_LINK_COLUMN_WIDTH_PX))}</cols>`
     + `<sheetData>${buildRowsXml(sheet.rows)}</sheetData>`
     + hyperlinksXml(sheet.hyperlinks)
     + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
@@ -879,7 +863,7 @@ function relationshipsXml(entries: readonly RelationshipEntry[]): string {
 }
 
 /**
-1-based 列番号を A1 参照の列名にする。統一フォーマットは A〜D 列しか使わないので
+1-based 列番号を A1 参照の列名にする。統一フォーマットは A〜C 列しか使わないので
 26 列を超える表記 (AA 以降) は扱わない。
 */
 function columnName(column: number): string {
