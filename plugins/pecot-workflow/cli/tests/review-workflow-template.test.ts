@@ -1,7 +1,7 @@
 // 配布する自動レビューのワークフローの雛形（`cli/templates/workflow/pecot-review.yml`）の形を確かめる。
 // actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -11,11 +11,9 @@ import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { stoppedMarker } from '@pecot/workflow-core/domain/review-finish.js'
 import { attachOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
-import { markdownSection } from './_helpers/markdown-section.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-review.yml'), 'utf8')
-const documentPath = path.join(pluginRoot, 'skills/w-onboarding/references/review-workflow.md')
 
 // ワークフローの jq の式を動かし、受けた出力を添付して返す。
 function runJq(arguments_: readonly string[], input: string): string {
@@ -758,87 +756,6 @@ describe('review のワークフローの雛形', () => {
     const uses = whenStepSync('後始末の step の action の指定を読む', () => finishStep.uses)
     thenStepSync('review-finish がリリースのタグで指定されている', () => {
       expect(uses).toMatch(/^pecotcraft\/pecot\/actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)
-    })
-  })
-})
-
-describe('自動レビューの導入の説明', () => {
-  const document = existsSync(documentPath) ? readFileSync(documentPath, 'utf8') : ''
-  const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
-
-  it('導入の説明のファイルが、w-onboarding の参照に存在する', async () => {
-    await explains('自動レビューの導入の説明のテストです。`skills/w-onboarding/references/review-workflow.md` が存在することを確認します。')
-    givenStepSync('説明のファイルのパスが skills/w-onboarding/references/review-workflow.md になっている', () => documentPath)
-    const isExisting = whenStepSync('そのファイルの有無を調べる', () => existsSync(documentPath))
-    thenStepSync('ファイルが存在する', () => {
-      expect(isExisting).toBe(true)
-    })
-  })
-
-  it('テンプレートの変数と secret の名前が、すべて説明に記載されている', async () => {
-    await explains('導入の説明の網羅のテストです。テンプレートが使う変数と secret の 14 個の名前が、すべて説明にバッククォートつきで記載されていることを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
-    const names = whenStepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? '')))
-    thenStepSync('名前が 14 個あり、すべて説明にバッククォートつきで記載されている', () => {
-      expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
-        'CLAUDE_CODE_OAUTH_TOKEN',
-        'CONTEXT7_API_KEY',
-        'PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID',
-        'PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID',
-        'PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID',
-        'PECOT_AGENT_ANTHROPIC_WORKSPACE_ID',
-        'PECOT_REVIEW_ALLOWED_BOTS',
-        'PECOT_REVIEW_EFFORT',
-        'PECOT_REVIEW_MAX_TURNS',
-        'PECOT_REVIEW_MODEL',
-        'PECOT_REVIEW_PROJECT',
-        'PECOT_REVIEW_TIMEOUT_MINUTES',
-        'PECOT_REVIEW_TRIGGER_PHRASE',
-        'PECOT_REVIEW_WEB_ACCESS',
-      ])
-      for (const name of names) expect(document).toContain(`\`${name}\``)
-    })
-  })
-
-  it('利用者が変える 6 つの変数の既定値が、説明の表の同じ行に記載されている', async () => {
-    await explains('導入の説明の表のテストです。利用者が変える 6 つの変数について、テンプレートの既定値が、説明の表の変数と同じ行に記載されていることを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述と説明がある', () => ({ template: active, document }))
-    const { defaults, rows } = whenStepSync('雛形の既定値と説明の表の行を読む', () => ({
-      defaults: new Map(Array.from(text.template.matchAll(/vars\.(PECOT_REVIEW_[A-Z_]+) \|\| '([^']*)'/g), match => [match[1] ?? '', match[2] ?? ''])),
-      rows: text.document.split('\n').filter(line => line.startsWith('|')),
-    }))
-    thenStepSync('6 つの変数の既定値が、説明の表の同じ行に記載されている', () => {
-      expect(new Set(defaults.keys())).toEqual(new Set([
-        'PECOT_REVIEW_ALLOWED_BOTS',
-        'PECOT_REVIEW_EFFORT',
-        'PECOT_REVIEW_MAX_TURNS',
-        'PECOT_REVIEW_MODEL',
-        'PECOT_REVIEW_TIMEOUT_MINUTES',
-        'PECOT_REVIEW_TRIGGER_PHRASE',
-      ]))
-      for (const [name, value] of defaults) {
-        const row = rows.find(line => line.startsWith(`| \`${name}\` |`))
-        expect(row, `${name} の行が説明の表に無い`).toBeDefined()
-        expect(row).toContain(`\`${value}\``)
-      }
-    })
-  })
-
-  it('変数 PECOT_REVIEW_PROJECT が、説明の「設定値」の表に記載されている', async () => {
-    await explains('導入の説明の表のテストです。変数 `PECOT_REVIEW_PROJECT` の行が、「設定値」の節の表に含まれることを確認します。')
-    const text = givenStepSync('導入の説明がある', () => document)
-    const rows = whenStepSync('「設定値」の節の表の行を読む', () => markdownSection(text, '### 設定値').split('\n'))
-    thenStepSync('PECOT_REVIEW_PROJECT の行が含まれる', () => {
-      expect(rows.some(line => line.startsWith('| `PECOT_REVIEW_PROJECT` |'))).toBe(true)
-    })
-  })
-
-  it('利用者が追加する行の印の名前が、説明に記載されている', async () => {
-    await explains('導入の説明のテストです。`pecot-review:allowed-tools` と `pecot-review:prepare` の印の名前が、説明に記載されていることを確認します。')
-    const areas = givenStepSync('利用者が追加する行の範囲の名前がある', () => ['allowed-tools', 'prepare'])
-    const text = whenStepSync('導入の説明の本文を読む', () => document)
-    thenStepSync('どの範囲の印の名前も説明に記載されている', () => {
-      for (const area of areas) expect(text).toContain(`pecot-review:${area}`)
     })
   })
 })

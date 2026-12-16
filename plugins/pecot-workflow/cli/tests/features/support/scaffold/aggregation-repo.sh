@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # @eval の Scenario の準備。common.sh が作ったボードの設定に集約リポジトリを書き、その設定をアクティブにする
-# project_get はアクティブな設定だけを読む。利用者の手元では、w-onboarding の project_activate が設定をアクティブにする
+# project_get はアクティブな設定だけを読む
 set -euo pipefail
 
 node -e '

@@ -7,7 +7,7 @@ Issue を割り振るのに必要な準備と、その準備が欠けていた�
 ## 設定ファイルのないリポジトリ
 
 - 文: `<owner/repo>は pecot のボードにつながっていません`
-- 直し方: スレッドで `/pecot-w:w-onboarding` を実行する
+- 直し方: なし
 
 ## pecot-github-ops.yml のないリポジトリ
 

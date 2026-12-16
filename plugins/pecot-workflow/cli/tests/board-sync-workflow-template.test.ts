@@ -1,4 +1,4 @@
-// 配布する board sync のワークフローの雛形が、安全な形・pecot の action の呼び方・文書との一致を保つことを確かめる。
+// 配布する board sync のワークフローの雛形が、安全な形と pecot の action の呼び方を保つことを確かめる。
 // actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -9,13 +9,11 @@ import { parse } from 'yaml'
 
 import { readOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
 import { makeTemporaryDirectory } from '../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { markdownSection } from './_helpers/markdown-section.js'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-board-sync.yml'), 'utf8')
-const document = readFileSync(path.join(pluginRoot, 'skills/w-onboarding/references/board-sync-workflow.md'), 'utf8')
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
 interface Step {
@@ -213,66 +211,17 @@ describe('board sync のワークフローの雛形', () => {
     })
   })
 
-  it('文書に、マージで閉じた PR の片付けの節と、finish の job の権限がある', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。文書にマージで閉じた PR の後片付けの節と、`finish` の権限の節があり、雛形の権限と一致することを確認します。')
-    const text = givenStepSync('board sync のワークフローの文書がある', () => document)
-    const { section, permissions } = whenStepSync('文書の 2 つの節を読む', () => ({
-      section: markdownSection(text, '## マージで閉じた PR の片付け'),
-      permissions: markdownSection(text, '### `finish` の権限'),
-    }))
-    thenStepSync('節の記述があり、finish の権限が雛形の権限と一致する', () => {
-      expect(section).toContain('Automatically delete head branches')
-      expect(section).toContain('`/<番号>`')
-      const scopes = Object.entries(finish.permissions ?? {})
-      for (const [scope, access] of scopes) expect(permissions).toContain(`\`${scope}: ${access}\``)
-    })
-  })
-
-  it('雛形の variable と secret の名前が、文書に出てくる', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。雛形が参照する変数と secret の名前が `PECOT_BOARD_SYNC_` で始まる 4 つで、いずれも文書に書かれていることを確認します。')
+  it('雛形が参照する variable と secret は、PECOT_BOARD_SYNC_ で始まる 4 つだけになる', async () => {
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。雛形が参照する変数と secret の名前が `PECOT_BOARD_SYNC_` で始まる 4 つであることを確認します。')
     const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
     const names = whenStepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.(PECOT_BOARD_SYNC_[A-Z_]+)/g), match => match[1] ?? '')))
-    thenStepSync('名前が PECOT_BOARD_SYNC_ で始まる 4 つで、どれも文書に書かれている', () => {
+    thenStepSync('名前が PECOT_BOARD_SYNC_ で始まる 4 つになっている', () => {
       expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
         'PECOT_BOARD_SYNC_APP_CLIENT_ID',
         'PECOT_BOARD_SYNC_APP_PRIVATE_KEY',
         'PECOT_BOARD_SYNC_TOKEN',
         'PECOT_BOARD_SYNC_USE_PAT',
       ])
-      for (const name of names) expect(document).toContain(`\`${name}\``)
-    })
-  })
-
-  it('App の権限が、文書の「App の権限」と食い違わない', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。App のトークンに要求する権限が、文書の「App の権限」の記述と一致することを確認します。')
-    const syncSteps = givenStepSync('sync の job の step がある', () => steps)
-    const { granted, fromTemplate, fromDocument, permissionLines } = whenStepSync('雛形と文書の App の権限を読む', () => {
-      const appToken = syncSteps.find(step => step.uses?.startsWith('actions/create-github-app-token@'))
-      const granted = Object.entries(appToken?.with ?? {})
-        .filter(([key]) => key.startsWith('permission-'))
-        .map(([key, value]): [string, string] => [key.slice('permission-'.length), String(value)])
-
-      const labels = new Map([
-        ['organization-projects', '組織の Projects'],
-        ['issues', 'Issues'],
-        ['pull-requests', 'Pull requests'],
-        ['contents', 'Contents'],
-      ])
-      const lines = markdownSection(document, '### GitHub App').split('\n')
-      const permissionLines = lines.slice(lines.findIndex(line => line.includes('App の権限')) + 1).filter(line => line.startsWith('  - '))
-
-      const fromTemplate = granted.map(([key, access]) => `${labels.get(key) ?? key}: ${access === 'write' ? 'read and write' : 'read'}`)
-      const fromDocument = fromTemplate.map((entry) => {
-        const label = entry.slice(0, entry.indexOf(':'))
-        const line = permissionLines.find(candidate => candidate.includes(label)) ?? ''
-        return `${label}: ${/: (read and write|read)$/.exec(line)?.[1] ?? '文書に無い'}`
-      })
-      return { granted, fromTemplate, fromDocument, permissionLines }
-    })
-    thenStepSync('文書の App の権限が、雛形が要求する権限と一致する', () => {
-      expect(granted.length).toBeGreaterThan(0)
-      expect(fromDocument).toEqual(fromTemplate)
-      expect(permissionLines).toHaveLength(2)
     })
   })
 })
