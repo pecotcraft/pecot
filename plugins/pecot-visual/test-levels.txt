@@ -56,7 +56,5 @@ component hooks/tests/hooks-json.bats
 component-integration scripts/
 system-integration scripts/release/tests/audit-mcp-dist.bats
 system scripts/release/tests/publish-mcp-dist.bats
-component scripts/ci/tests/ask-with-decision-card.bats
-component scripts/ci/tests/slide-pages-by-main.bats
 component scripts/ci/tests/text-violation-guidance.bats
 component scripts/pptx-compare/tests/usage-comment.bats
