@@ -9,7 +9,7 @@ when_to_use: "Epic または Tracker の次のサブタスクを 1 件作りた�
 
 # サブタスク Issue の作成
 
-**ボードを確認する→対象Epic・Trackerを特定→次のサブタスクをAIが計画する→サブタスクIssueを1件作成→完了報告。**
+**対象Epic・Trackerを特定→ボードを確認する→次のサブタスクをAIが計画する→サブタスクIssueを1件作成→完了報告。**
 
 Epic または Tracker の次のサブタスクを 1 件登録するとき、このスキルを使う。Issue を作って `Ready` か `Blocked` に置いたら終わる。
 
@@ -21,11 +21,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
-### Step 1: ボードを確認する
-
-対象Epic・Trackerの配下に既にReady・Active・Pendingのサブタスクがないかを確認し、二重登録を避ける。確認には pecot-workflow の MCP ツール `board_show` を使う。
-
-### Step 2: 対象Epic・Trackerを特定
+### Step 1: 対象Epic・Trackerを特定
 
 ユーザーの指示から対象Epicまたは Tracker を特定する。
 
@@ -35,9 +31,21 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 2. ユーザーがEpicタイトルを指定している場合はボードから検索
 3. 不明な場合は、Backlog 内の Epic と Tracker の一覧を返信へ書き、決定のカードで選んでもらう。候補が 4 つを超えうるので、「候補が 4 つを超えるとき」の決まりで、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
 
+2・3 では、[ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりにボードを読む。読んだものを pecot-workflow の MCP ツール `board_show` に渡し、`Backlog` の列から探す。この結果は Step 2 でも使う。
+
 #### 本文と sub-issue の読み取り
 
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、Epic・Tracker の本文と sub-issue を読む。
+
+### Step 2: ボードを確認する
+
+二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを確かめる。
+確かめには pecot-workflow の MCP ツール `board_show` を使う。`board_show` に渡すものは [ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」にある。Step 1 で `board_show` を呼んだときは、その結果を使う。
+
+Step 1 で読んだ sub-issue の `owner/repo` と番号を、`board_show` の結果の `board.items` と照らし、各サブタスクの列を確かめる。照らす項目は `content.repository`・`content.number` にする。
+サブタスクは Epic と別のリポにあることがあるので、`board_show` には `reads` だけを渡し、ボードのすべてのリポのカードを出す。
+
+これから計画する内容と同じサブタスクがあれば、その番号・題・列を返信に書き、起票の内容を作らずに、別のサブタスクを計画するかを決定のカードで聞く。
 
 ### Step 3: 次のサブタスクをAIが計画する
 
