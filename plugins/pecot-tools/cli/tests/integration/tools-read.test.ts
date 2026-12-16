@@ -836,7 +836,8 @@ describe('失敗種別', () => {
     { fixture: 'no-credentials', kind: 'auth-missing' },
     { fixture: 'profile-not-found', kind: 'auth-missing' },
     { fixture: 'sso-token-expired', kind: 'auth-expired' },
-    { fixture: 'invalid-token', kind: 'auth-expired' },
+    { fixture: 'invalid-token', kind: 'auth-invalid' },
+    { fixture: 'unrecognized-client', kind: 'auth-invalid' },
     { fixture: 'access-denied', kind: 'permission-denied' },
     { fixture: 'resource-not-found', kind: 'resource-not-found' },
     { fixture: 'invalid-input', kind: 'invalid-input' },
@@ -860,6 +861,28 @@ describe('失敗種別', () => {
       expect(result.structured).not.toHaveProperty('reason')
       const log = result.structured['log']
       expect(typeof log === 'string' && log.length > 0, `log: ${JSON.stringify(log)}`).toBe(true)
+    })
+  })
+
+  it('アクセスキーが無効で失敗すると、auth-invalid と、キー・プロファイル・リージョンを確かめる案内を返す', async () => {
+    await explains('失敗の案内のテストです。awscli が `InvalidClientTokenId` で失敗した場合に、`content` の文がアクセスキー・プロファイル・リージョンの確認を案内し、期限切れとは書かないことを確認します。')
+    givenStepSync('InvalidClientTokenId で失敗する偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: 'invalid-token' }))
+
+    const result = await whenStep('aws_sts_get_caller_identity を呼ぶ', async () => client().callTool({ name: 'aws_sts_get_caller_identity', arguments: {} }))
+
+    await thenStep('isError と auth-invalid を返し、キー・プロファイル・リージョンを確かめる案内を content に載せる', async () => {
+      expect(result.isError).toBe(true)
+      const structured = result.structuredContent
+      if (!isRecord(structured)) throw new Error('structuredContent がありません')
+      expect(structured['kind']).toBe('auth-invalid')
+      expect(await outputIssuesOf('aws_sts_get_caller_identity', structured)).toEqual([])
+      const [first] = Array.isArray(result.content) ? result.content : []
+      const sentence = first?.type === 'text' ? first.text : ''
+      expect(sentence).toMatch(/access key/u)
+      expect(sentence).toMatch(/profile/u)
+      expect(sentence).toMatch(/region/u)
+      expect(sentence).toMatch(/only for an SSO profile/u)
+      expect(sentence).not.toMatch(/expired/iu)
     })
   })
 

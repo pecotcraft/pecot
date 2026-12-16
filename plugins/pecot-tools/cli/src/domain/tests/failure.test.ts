@@ -79,7 +79,29 @@ const CAPTURED_FAILURES: readonly CapturedFailure[] = [
     exitCode: 254,
     stderr: '\naws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the '
       + 'GetCallerIdentity operation: The security token included in the request is invalid.\n',
-    expected: 'auth-expired',
+    expected: 'auth-invalid',
+  },
+  // 次の 3 件は awscli 2.39.4（2026-12-16）で、同じ条件に存在しないアクセスキーを足して採取した。
+  {
+    label: 'lambda list-functions（実 Lambda へ無効なキー）',
+    exitCode: 254,
+    stderr: '\naws: [ERROR]: An error occurred (UnrecognizedClientException) when calling the '
+      + 'ListFunctions operation: The security token included in the request is invalid.\n',
+    expected: 'auth-invalid',
+  },
+  {
+    label: 's3 ls（実 S3 へ無効なキー）',
+    exitCode: 254,
+    stderr: '\naws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the '
+      + 'ListBuckets operation: The AWS Access Key Id you provided does not exist in our records.\n',
+    expected: 'auth-invalid',
+  },
+  {
+    label: 'ec2 describe-instances（実 EC2 へ無効なキー）',
+    exitCode: 254,
+    stderr: '\naws: [ERROR]: An error occurred (AuthFailure) when calling the '
+      + 'DescribeInstances operation: AWS was not able to validate the provided access credentials\n',
+    expected: 'auth-invalid',
   },
 ]
 
@@ -121,7 +143,11 @@ describe('classifyFailure', () => {
     ['Error loading SSO Token: ...', 'auth-expired'],
     ['The SSO session associated with this profile has expired.', 'auth-expired'],
     ['An error occurred (ExpiredToken) when calling the ListFunctions operation', 'auth-expired'],
-    ['An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation', 'auth-expired'],
+    ['An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation', 'auth-invalid'],
+    ['An error occurred (UnrecognizedClientException) when calling the ListSchedules operation', 'auth-invalid'],
+    ['An error occurred (InvalidAccessKeyId) when calling the ListObjectsV2 operation', 'auth-invalid'],
+    ['An error occurred (AuthFailure) when calling the DescribeInstances operation', 'auth-invalid'],
+    ['An error occurred (AuthFailure.ServiceLinkedRoleCreationNotPermitted) when calling the RunInstances operation', 'other'],
     ['The security token included in the request is expired: Token has expired', 'auth-expired'],
     ['Unable to locate credentials. You can configure credentials by running "aws configure".', 'auth-missing'],
     ['The config profile (dev) could not be found', 'auth-missing'],

@@ -222,6 +222,24 @@ describe('SSO の 2 段構成', () => {
     })
   })
 
+  it('ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す', async () => {
+    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で `aws_sso_login` を呼ぶテストです。awscli が `InvalidClientTokenId` で失敗した場合に、種類が `auth-invalid` になり、文がログインの呼び直しを勧めないことを確認します。')
+    await givenStep('InvalidClientTokenId で失敗する偽の awscli があり、MCP のサーバにつながっている', async () => {
+      fakeAws.install({ fixture: 'invalid-token' })
+      await connect()
+    })
+
+    const called = await whenStep('profile を指定して aws_sso_login を呼ぶ', async () => callTool('aws_sso_login', { profile: 'plain' }))
+
+    thenStepSync('auth-invalid と、キーか SSO のプロファイルを確かめる案内を返す', () => {
+      expect(called.isError).toBe(true)
+      expect(called.structured).toMatchObject({ kind: 'auth-invalid' })
+      expect(called.sentence).toMatch(/access key/u)
+      expect(called.sentence).toMatch(/SSO profile/u)
+      expect(called.sentence).not.toMatch(/aws_sso_login/u)
+    })
+  })
+
   it('失敗したログインの状態確認は、同じ種類と出力を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-04')
     await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。ログインの開始に失敗した後で状態確認を呼び出した場合は、種類が `auth-missing`、`state` が `failed` になることを確認します。')

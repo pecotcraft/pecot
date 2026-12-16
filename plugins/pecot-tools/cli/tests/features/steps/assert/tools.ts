@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -14,10 +17,13 @@ interface ToolResult {
   readonly name: string
   readonly isError: boolean
   readonly structured: Readonly<Record<string, unknown>> | undefined
+  readonly sentence: string
 }
 
 // Scenario ごとの World に、呼んだ結果を結びつける
 const toolResults = new WeakMap<AssertWorld, ToolResult>()
+// Given が置いた、Scenario だけの AWS の設定ファイル
+const awsFiles = new WeakMap<AssertWorld, Record<string, string>>()
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -35,6 +41,16 @@ function resultOf(world: AssertWorld, name: string): ToolResult {
   return result
 }
 
+Given('invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い', function (this: AssertWorld) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'pecot-cuj-aws-'))
+  const config = path.join(directory, 'config')
+  const credentials = path.join(directory, 'credentials')
+  writeFileSync(config, '[profile invalid]\nregion = ap-northeast-1\n')
+  writeFileSync(credentials, '[invalid]\naws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n')
+  awsFiles.set(this, { AWS_CONFIG_FILE: config, AWS_SHARED_CREDENTIALS_FILE: credentials })
+  this.attach(`${config}\n${credentials}`, { mediaType: 'text/plain', fileName: 'AWS の設定ファイル' })
+})
+
 Given('pecot のプロファイルに、バケットの一覧だけを読める AWS の資格情報がある', function (this: AssertWorld) {
   const identity = execFileSync('aws', ['sts', 'get-caller-identity', '--profile', PROFILE, '--output', 'json'], { encoding: 'utf8' })
   this.attach(identity, { mediaType: 'application/json', fileName: 'AWS の呼び出し元' })
@@ -49,14 +65,16 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
   const name = request['name']
   // 記録の読み込まれたファイルに、サーバの bin の project の build の入力を数える
   this.commands.push('pecot-tools-mcp')
-  const transport = makeTransport(awsEnvironment())
+  const transport = makeTransport({ ...awsEnvironment(), ...awsFiles.get(this) })
   const stderr = drainStderr(transport.stderr)
   const client = new Client({ name: 'pecot-cuj', version: '0.0.0' })
   try {
     await client.connect(transport)
     const result = await client.callTool({ name, arguments: { ...request['arguments'] } }, { timeout: CALL_TIMEOUT_MS })
     const structured = isRecord(result.structuredContent) ? result.structuredContent : undefined
-    toolResults.set(this, { name, isError: result.isError === true, structured })
+    const [first] = Array.isArray(result.content) ? result.content : []
+    const sentence = isRecord(first) && first['type'] === 'text' && typeof first['text'] === 'string' ? first['text'] : ''
+    toolResults.set(this, { name, isError: result.isError === true, structured, sentence })
     this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
   }
   finally {
@@ -78,5 +96,19 @@ Then('pecot-tools の aws_lambda_list_functions が isError になり、権限�
   const result = resultOf(this, 'aws_lambda_list_functions')
   if (!result.isError || result.structured?.['kind'] !== 'permission-denied') {
     throw new Error(`aws_lambda_list_functions が権限の無いことを示していません: ${JSON.stringify(result)}`)
+  }
+})
+
+Then('pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する', function (this: AssertWorld) {
+  const result = resultOf(this, 'aws_s3_ls')
+  if (!result.isError || !result.sentence.includes('access key') || !result.sentence.includes('profile')) {
+    throw new Error(`aws_s3_ls がアクセスキーかプロファイルを確かめるよう案内していません: ${JSON.stringify(result)}`)
+  }
+})
+
+Then('結果の kind が auth-invalid になる', function (this: AssertWorld) {
+  const result = toolResults.get(this)
+  if (result?.structured?.['kind'] !== 'auth-invalid') {
+    throw new Error(`結果の kind が auth-invalid ではありません: ${JSON.stringify(result)}`)
   }
 })
