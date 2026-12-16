@@ -77,26 +77,26 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 **Goal**: このリポの決まりと、利用者に配布する pecot-workflow の手順の両方に、4 つのテストレベルそれぞれの扱いを記載する（FR-008〜FR-011）
 
-**Independent Test**: quickstart の 6 の前半。`test-conventions.md` と `plan-clarify.md` に、contracts/test-level-rules.md と同じ表がある
+**Independent Test**: quickstart の 6 の前半。`plan-clarify.md` に contracts/test-level-rules.md の表があり、`test-conventions.md` からその表へ案内がある
 
 ### Tests for User Story 4
 
-- [ ] T012 [P] [US4] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts を作成し、
-      plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルごとの表の 4 行の「Rule のシナリオとしてだけ作成するか」と「サイトの要件からリンクするか」が、contracts/test-level-rules.md と一致することを確かめるテストケースを書く
-- [ ] T013 [P] [US4] T012 のファイルに、plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることの確かめがあることを確かめるテストケースを足す
-- [ ] T014 [US4] T012・T013 に絞ってテストを実行し、不合格になることを記録する
+- [x] T012 [P] [US4] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts を作成し、
+      plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルごとの表の 4 行の「Rule のシナリオとしてだけ作成するか」が、contracts/test-level-rules.md と一致することを確かめるテストケースを書く
+- [x] T013 [P] [US4] T012 のファイルに、plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることの確かめがあることを確かめるテストケースを足す
+- [x] T014 [US4] T012・T013 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 4
 
-- [ ] T015 [US4] .claude/rules/test-conventions.md の「テストレベル」の節の後に、contracts/test-level-rules.md の表と、その下の 4 つの項目を記載する。
+- [x] T015 [US4] .claude/rules/test-conventions.md の「テストレベル」の節に、plan-clarify.md の「テストレベルごとの決まり」の表への案内と、サイトの要件からのリンクの決まりを記載する。
   同じファイルの「スキルの eval」から「計画のシナリオには使わない」を削除する。1 スキル 1 本の決まりは残す（research.md の R7）。
-  同じファイルの「従う考え方」の表を、要件は `@req-<番号>` の Rule、要件と結果は Rule のタグでたどる形に書き直す
-- [ ] T016 [US4] plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの段落に、T015 と同じ表を記載する。案のシナリオのテストレベルを選ぶ文に、システムテストとシステム統合テストは Rule の下にだけ書くことを足す
-- [ ] T017 [P] [US4] plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることを足す（research.md の R10）
-- [ ] T018 [P] [US4] plugins/pecot-workflow/cli/templates/comment/plan.md の、シナリオの名前の後ろに書くテストレベルの説明を、T016 の決まりに合わせる。見出しの構成は変えない
-- [ ] T019 [US4] T012・T013 のテストを実行し、合格を確かめる
+  同じファイルの末尾の節の見出し「従う考え方」を、中身を表す「振る舞いの項目とテストを双方向に追跡する」に変更する。表の中身は変更しない（2026-12-16 の利用者の決定）
+- [x] T016 [US4] plugins/pecot-workflow/skills/w-help/references/plan-clarify.md に「テストレベルごとの決まり」の節を立て、contracts/test-level-rules.md の表を記載する。案のシナリオのテストレベルを選ぶ文に、システムテストとシステム統合テストは Rule の下にだけ書くことを足す
+- [x] T017 [P] [US4] plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることを足す（research.md の R10）
+- [x] T018 [P] [US4] plugins/pecot-workflow/cli/templates/comment/plan.md の、シナリオの名前の後ろに書くテストレベルの説明を、T016 の決まりに合わせる。見出しの構成は変えない
+- [x] T019 [US4] T012・T013 のテストを実行し、合格を確かめる
 
-**Checkpoint**: このリポと利用者のリポの両方で、テストレベルごとの決まりを同じ表で読める
+**Checkpoint**: このリポと利用者のリポの両方で、テストレベルごとの決まりを plan-clarify.md の 1 つの表で読める
 
 ---
 

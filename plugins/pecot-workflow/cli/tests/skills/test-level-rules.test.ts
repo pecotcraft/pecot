@@ -44,11 +44,11 @@ describe('テストレベルごとの決まり', () => {
   })
 
   it('w-plan-reviewer は、Rule の見出しの下に無いシステムテストとシステム統合テストのシナリオを差し戻す', async () => {
-    await explains('エージェントの定義 `w-plan-reviewer.md` の「CUJ とテストの品質」の節のテストです。テストレベルがシステムテストかシステム統合テストのシナリオが `Rule N.` の見出しの下にあるかを確かめ、外にあれば Rule の下に置くよう求める項目があることを確認します。')
+    await explains('エージェントの定義 `w-plan-reviewer.md` の「CUJ とテストの品質」の節のテストです。テストレベルがシステムテストかシステム統合テストのシナリオが `Rule N.` の見出しの下にあるかを確かめ、外にあれば Rule の下に記載し直すよう指摘する項目があることを確認します。')
     const heading = givenStepSync('w-plan-reviewer.md に「CUJ とテストの品質」の節がある', () => '## [cuj] CUJ とテストの品質')
     const body = whenStepSync('節を読む', () => section(readPluginFile('agents/w-plan-reviewer.md'), heading))
     thenStepSync('Rule の見出しの下にあるかの点検の項目がある', () => {
-      expect(body).toContain('テストレベルがシステムテストかシステム統合テストのシナリオが、`Rule N.` の h3 の下にあるかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に置くよう求める')
+      expect(body).toContain('テストレベルがシステムテストかシステム統合テストのシナリオが、`Rule N.` の h3 の下にあるかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に記載し直すよう指摘する')
     })
   })
 })

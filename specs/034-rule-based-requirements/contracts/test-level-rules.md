@@ -1,6 +1,7 @@
 # Contract: テストレベルごとの決まり
 
-このリポの `.claude/rules/test-conventions.md` と、利用者に配布する pecot-workflow の `skills/w-help/references/plan-clarify.md` の両方に、同じ表を記載する（FR-008・FR-009）。テストレベルの定義は [research.md](../research.md) の R1 に従う。
+表は、利用者に配布する pecot-workflow の `skills/w-help/references/plan-clarify.md` の 1 か所に記載し、このリポの `.claude/rules/test-conventions.md` からその表へ案内する（FR-008・FR-009、2026-12-16 の利用者の決定）。
+plan-clarify.md には「Rule のシナリオとしてだけ作成するか」の列だけを記載する。「サイトの要件からリンクするか」の列は、このリポだけの決まりとして test-conventions.md に記載する。利用者のリポには、公開サイトと要件の識別子の仕組みが無いためである。テストレベルの定義は [research.md](../research.md) の R1 に従う。
 
 | テストレベル | Rule のシナリオとしてだけ作成するか | サイトの要件からリンクするか |
 |---|---|---|
