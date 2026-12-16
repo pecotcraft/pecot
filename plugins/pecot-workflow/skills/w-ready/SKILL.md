@@ -39,11 +39,14 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ### Step 2: ボードを確認する
 
-二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを確かめる。
-確かめには pecot-workflow の MCP ツール `board_show` を使う。`board_show` に渡すものは [ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」にある。Step 1 で `board_show` を呼んだときは、その結果を使う。
+二重登録を避けるため、対象の Epic・Tracker の配下に、Pending・Blocked・Ready・Active・In Review のサブタスクが無いかを確かめる。確かめには pecot-workflow の MCP ツール `board_show` の結果を使う。
+列の欄の名前と選択肢はボードごとの設定で変わり、`board_show` が設定に従って各カードの列を決める。そのため、`list_project_items` の結果から列を読まず、`board_show` を呼んで、その結果の列を使う。
 
-Step 1 で読んだ sub-issue の `owner/repo` と番号を、`board_show` の結果の `board.items` と照らし、各サブタスクの列を確かめる。照らす項目は `content.repository`・`content.number` にする。
-サブタスクは Epic と別のリポにあることがあるので、`board_show` には `reads` だけを渡し、ボードのすべてのリポのカードを出す。
+1. [ボードの現在の状態を読む](../w-help/references/board-state.md) の「ボードのカードを読む」のとおりに、ボードの欄とカードを読む
+2. 読んだ欄とカードを `reads` に入れて、`board_show` を呼ぶ。サブタスクは Epic と別のリポにあることがあるので、`repo` は渡さず、ボードのすべてのリポのカードを出す
+3. Step 1 で読んだ sub-issue の `owner/repo` と番号を、`board_show` の結果の `board.items` と照らす。照らす項目は `content.repository`・`content.number` にする。各サブタスクの列は、その項目の `workflow` で確かめる
+
+Step 1 で `board_show` を呼んだときは、1・2 を省き、その結果を使う。
 
 これから計画する内容と同じサブタスクがあれば、その番号・題・列を返信に書き、起票の内容を作らずに、別のサブタスクを計画するかを決定のカードで聞く。
 
@@ -107,8 +110,12 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
 
-利用者が内容を確かめてから起票を選べるよう、決定のカードを出す前に、通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く。カードに載るのは問いと選択肢だけなので、題と本文は返信で示す。
-続けて、この内容で起票してよいかを決定のカードで聞き、手番を終える。直しを頼まれたら、直して `issue_check` に通し、もう一度聞く。
+利用者が内容を確かめてから起票を選べるよう、次の順で聞く。カードに載るのは問いと選択肢だけなので、題と本文は返信で示す。
+
+1. 通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く
+2. 返信を書き終えてから、この内容で起票してよいかを決定のカードで聞き、手番を終える
+
+直しを頼まれたら、直して `issue_check` に通し、もう一度聞く。
 Claude が題と本文を示した決定のカードで起票を提案し、利用者がそのカードで起票を選んだときは、カードに示した題と本文を `issue_check` に通し、通ればそのまま作る。通すために題か本文を直したときは、直した全文を返信へ書き、もう一度聞く。
 
 起票を選ばれたら、公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
