@@ -10,7 +10,7 @@ Feature: w-active
       /pecot-w:w-active example-org/example-app#7
 
       Claude:
-      #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目を読みました。長い名前を切る長さが Issue に書かれていないので、カードで伺います。
+      #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目とコードを、clarify の観点で読みました。答えの出ていない点は、長い名前を切る長さの 1 つだけです。Issue に書かれていないので、カードで伺います。
 
       Claude が出した決定のカード:
       問い: 長い名前を何文字で切りますか

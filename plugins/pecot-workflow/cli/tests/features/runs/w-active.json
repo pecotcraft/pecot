@@ -5,17 +5,17 @@
     "clarify の最後の答えを受け取ると、Issue の Acceptance を確かめるシナリオで計画を投稿し、承認のカードを出す": {
       "kind": "eval",
       "result": "failed",
-      "commit": "df5df1a42a1ed759400b5f212df480228acfb573",
-      "executed_at": "2026-12-16T00:45:04.106Z",
+      "commit": "246b5c39d71f25bd8d08e0aae37e41e458297afa",
+      "executed_at": "2026-12-16T01:21:37.427Z",
       "read_files": {
         "known": false,
         "files": []
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.9444444444444445,
+        "pass_rate": 0.4444444444444445,
         "threshold": 1,
-        "previous_pass_rate": 0.16666666666666666
+        "previous_pass_rate": 0.9444444444444445
       }
     }
   }
