@@ -67,7 +67,7 @@ describe('テストレベルごとの決まり', () => {
     const heading = givenStepSync(`${file} に「実装」の Step がある`, () => readPluginFile(file).split('\n').find(line => /^### Step \d+: 実装$/u.test(line)) ?? '### Step N: 実装')
     const body = whenStepSync('Step を読む', () => section(readPluginFile(file), heading))
     thenStepSync('plan-clarify.md の手順へのリンクがある', () => {
-      expect(body).toContain('Rules に無いシステムテストかシステム統合テストが要るときは、テストを作成する前に利用者の合意を得る。')
+      expect(body).toContain('Rules に無い振る舞いのシステムテストかシステム統合テストが要るときは、その振る舞いの実装とテストの作成の前に利用者の合意を得る。')
       expect(body).toContain('手順は [clarify と計画のシナリオ](../w-help/references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」にある。')
     })
   })
