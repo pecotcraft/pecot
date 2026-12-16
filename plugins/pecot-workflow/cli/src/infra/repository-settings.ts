@@ -2,6 +2,7 @@
 // 秘密鍵は gh の標準入力だけで渡し、引数・失敗の文に入れない
 import { spawn } from 'node:child_process'
 
+import { APP_CLIENT_ID_NAME as CLIENT_ID_NAME, APP_PRIVATE_KEY_NAME as PRIVATE_KEY_NAME } from '@pecot/workflow-core/domain/app-manifest.js'
 import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
@@ -11,8 +12,6 @@ import { asObject } from '@pecot/workflow-core/infra/github/payload.js'
 import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
 import { cancelledBy, runProcess } from '@pecot/workflow-core/infra/process-run.js'
 
-const CLIENT_ID_NAME = 'PECOT_APP_CLIENT_ID'
-const PRIVATE_KEY_NAME = 'PECOT_APP_PRIVATE_KEY'
 const GH_TOKEN_TIMEOUT_MILLISECONDS = 10_000
 // gh の登録は GitHub へ送るので、応答の無い gh で app_create が止まり続けないよう上限を置く
 const GH_SET_TIMEOUT_MILLISECONDS = 120_000
@@ -149,7 +148,7 @@ async function checkOrganizationKeys(client: Client, org: string, membership: Re
   return undefined
 }
 
-// リポの Actions に PECOT_APP_CLIENT_ID か PECOT_APP_PRIVATE_KEY があれば true
+// リポの Actions に App の Client ID か秘密鍵の鍵があれば true
 async function hasRepositoryKeys(client: Client, fullName: string): Promise<boolean> {
   const { owner, name } = splitRepository(fullName)
   for (const keyPath of [`variables/${CLIENT_ID_NAME}`, `secrets/${PRIVATE_KEY_NAME}`]) {

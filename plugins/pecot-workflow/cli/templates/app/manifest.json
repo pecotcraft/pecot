@@ -1,5 +1,5 @@
 {
-  "name": "pecot-<owner>",
+  "name": "pecot-workflow-<owner>",
   "url": "https://pecotcraft.github.io/pecot/",
   "redirect_url": "http://127.0.0.1:<port>/callback",
   "public": false,

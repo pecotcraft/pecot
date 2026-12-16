@@ -45,18 +45,18 @@ function organizationOwner(role = 'admin', scopes = 'admin:org, repo, workflow')
 }
 
 function organizationVariable(status: number): ResponseRule {
-  return rule('GET', '/orgs/acme/actions/variables/PECOT_APP_CLIENT_ID', status, status === 200 ? { name: 'PECOT_APP_CLIENT_ID', value: 'Iv23old', visibility: 'selected' } : NOT_FOUND)
+  return rule('GET', '/orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', status, status === 200 ? { name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: 'Iv23old', visibility: 'selected' } : NOT_FOUND)
 }
 
 function organizationPlan(plan: string): ResponseRule {
   return rule('GET', '/orgs/acme', 200, { login: 'acme', plan: { name: plan } })
 }
 
-// リポの Actions の PECOT_APP_*。組織の鍵と同じ名前のリポの鍵は、組織の鍵より優先される
+// リポの Actions の PECOT_WORKFLOW_APP_*。組織の鍵と同じ名前のリポの鍵は、組織の鍵より優先される
 function repositoryKeys(fullName: string, secretStatus = 404): readonly ResponseRule[] {
   return [
-    rule('GET', `/repos/${fullName}/actions/variables/PECOT_APP_CLIENT_ID`, 404, NOT_FOUND),
-    rule('GET', `/repos/${fullName}/actions/secrets/PECOT_APP_PRIVATE_KEY`, secretStatus, secretStatus === 200 ? { name: 'PECOT_APP_PRIVATE_KEY' } : NOT_FOUND),
+    rule('GET', `/repos/${fullName}/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID`, 404, NOT_FOUND),
+    rule('GET', `/repos/${fullName}/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY`, secretStatus, secretStatus === 200 ? { name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' } : NOT_FOUND),
   ]
 }
 
@@ -69,7 +69,7 @@ function repository(fullName: string, visibility: string): readonly ResponseRule
 
 function conversion(status = 201): ResponseRule {
   return rule('POST', `/app-manifests/${CODE}/conversions`, status, status === 201
-    ? { id: 7, slug: 'pecot-acme', html_url: 'https://github.com/apps/pecot-acme', client_id: CLIENT_ID, client_secret: 'client-secret', pem: PRIVATE_KEY, owner: { login: 'acme' } }
+    ? { id: 7, slug: 'pecot-workflow-acme', html_url: 'https://github.com/apps/pecot-workflow-acme', client_id: CLIENT_ID, client_secret: 'client-secret', pem: PRIVATE_KEY, owner: { login: 'acme' } }
     : { message: 'Not Found' })
 }
 
@@ -315,19 +315,19 @@ describe('app_create', () => {
     await verifies(context, 'PW-APP-CREATE-01')
     await explains('組織 `acme` の owner が、有料のプランの組織のリポ 2 つを渡した場合のテストです。作成画面で App を作成すると、`gh` で組織の variable と secret を公開先 2 つで 1 回ずつ登録し、結果に App と登録先が入ることを確認します。')
     const log: BrowserLog = { visits: [] }
-    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
+    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a', 'acme/b'], owner_type: 'organization' }, { browser: createsApp(log) }))
     await thenStep('組織の作成画面を開き、鍵を組織に登録して、App と登録先を返す', async () => {
       expect(call.outcome.isError).toBe(false)
       expect(`${log.visits[0]?.action.origin ?? ''}${log.visits[0]?.action.pathname ?? ''}`).toBe(ORGANIZATION_CREATE_URL)
       expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
       ])
       expect(call.outcome.structured).toMatchObject({
-        app: { slug: 'pecot-acme', html_url: 'https://github.com/apps/pecot-acme' },
-        install_url: 'https://github.com/apps/pecot-acme/installations/new',
-        registered: [{ target: 'organization', repositories: ['acme/a', 'acme/b'], variables: ['PECOT_APP_CLIENT_ID'], secrets: ['PECOT_APP_PRIVATE_KEY'] }],
+        app: { slug: 'pecot-workflow-acme', html_url: 'https://github.com/apps/pecot-workflow-acme' },
+        install_url: 'https://github.com/apps/pecot-workflow-acme/installations/new',
+        registered: [{ target: 'organization', repositories: ['acme/a', 'acme/b'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] }],
         problems: [],
       })
       await expectMatchesOutputSchema(call.outcome)
@@ -338,7 +338,7 @@ describe('app_create', () => {
     await verifies(context, 'PW-APP-CREATE-02')
     await explains('作成した App の秘密鍵の扱いのテストです。秘密鍵が結果の JSON と `gh` の引数に含まれず、`gh secret set` の標準入力で渡されることを確認します。')
     const log: BrowserLog = { visits: [] }
-    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
+    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: createsApp(log) }))
     await thenStep('秘密鍵は結果と引数に無く、標準入力にある', () => {
       expect(call.outcome.isError).toBe(false)
@@ -364,14 +364,14 @@ describe('app_create', () => {
     await thenStep('acme/b は組織の公開先、acme/a はリポに登録する', () => {
       expect(call.outcome.isError).toBe(false)
       expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'b'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--org', 'acme', '--repos', 'b', '--body', CLIENT_ID],
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'acme/a'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'b'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'b', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/a'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
       ])
       expect(call.outcome.structured['registered']).toEqual([
-        { target: 'organization', repositories: ['acme/b'], variables: ['PECOT_APP_CLIENT_ID'], secrets: ['PECOT_APP_PRIVATE_KEY'] },
-        { target: 'repository', repositories: ['acme/a'], variables: ['PECOT_APP_CLIENT_ID'], secrets: ['PECOT_APP_PRIVATE_KEY'] },
+        { target: 'organization', repositories: ['acme/b'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] },
+        { target: 'repository', repositories: ['acme/a'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] },
       ])
     })
   })
@@ -391,8 +391,8 @@ describe('app_create', () => {
     await thenStep('組織の鍵で止まらず、acme/a にリポの鍵を登録する', () => {
       expect(call.outcome.isError).toBe(false)
       expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'acme/a'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/a'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
       ])
     })
   })
@@ -401,15 +401,15 @@ describe('app_create', () => {
     await verifies(context, 'PW-APP-CREATE-04')
     await explains('個人のアカウント `kohei` のリポ `kohei/x` を渡した場合のテストです。作成画面を `settings/apps/new` で開き、`kohei/x` にリポの鍵を登録することを確認します。')
     const log: BrowserLog = { visits: [] }
-    const fakes = await givenStep('個人のアカウントのリポ kohei/x に PECOT_APP_* が無い', async () => await setUpFakes([...repository('kohei/x', 'private'), conversion()]))
+    const fakes = await givenStep('個人のアカウントのリポ kohei/x に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes([...repository('kohei/x', 'private'), conversion()]))
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['kohei/x'], owner_type: 'user' }, { browser: createsApp(log) }))
     await thenStep('個人の作成画面を開き、kohei/x に登録する', async () => {
       expect(call.outcome.isError).toBe(false)
       expect(`${log.visits[0]?.action.origin ?? ''}${log.visits[0]?.action.pathname ?? ''}`).toBe(USER_CREATE_URL)
-      expect(log.visits[0]?.manifest).toMatchObject({ name: 'pecot-kohei' })
+      expect(log.visits[0]?.manifest).toMatchObject({ name: 'pecot-workflow-kohei' })
       expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'kohei/x'],
-        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--repo', 'kohei/x', '--body', CLIENT_ID],
+        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'kohei/x'],
+        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'kohei/x', '--body', CLIENT_ID],
       ])
       await expectMatchesOutputSchema(call.outcome)
     })
@@ -420,8 +420,8 @@ describe('app_create', () => {
     { name: 'repos の持ち主が違う', id: 'PW-APP-CREATE-06', code: 'invalid-repos', kind: 'invalid-input', next: /same owner/u, declares: true, repos: ['acme/a', 'other/b'], rules: [] },
     { name: '組織の owner でない', id: 'PW-APP-CREATE-07', code: 'permission-missing', kind: 'preflight-failed', next: /owner of the organization/u, declares: true, repos: ['acme/a'], rules: [organizationOwner('member')] },
     { name: 'gh に admin:org のスコープが無い', id: 'PW-APP-CREATE-07', code: 'permission-missing', kind: 'preflight-failed', next: /gh auth refresh -s admin:org/u, declares: true, repos: ['acme/a'], rules: [organizationOwner('admin', 'repo, workflow'), organizationPlan('team')] },
-    { name: '組織に PECOT_APP_CLIENT_ID がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /Secrets and variables/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(200), organizationPlan('team')] },
-    { name: '公開先のリポに PECOT_APP_PRIVATE_KEY がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /take precedence/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
+    { name: '組織に PECOT_WORKFLOW_APP_CLIENT_ID がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /Secrets and variables/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(200), organizationPlan('team')] },
+    { name: '公開先のリポに PECOT_WORKFLOW_APP_PRIVATE_KEY がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /take precedence/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
   ])('$name と、App を作成せず、URL も出さずに $code を返す', async ({ name, id, code, kind, next, declares, repos, rules }, context) => {
     await verifies(context, id)
     await explains(`事前の確認で止まる場合のテストです。条件が「${name}」の場合に、作成画面の URL を提示せず、App と鍵を作成せずに \`${code}\` とやり直しの手順を返すことを確認します。`)
@@ -449,7 +449,7 @@ describe('app_create', () => {
     await verifies(context, id)
     await explains(`作成画面の URL を提示した後に止まる場合のテストです。条件が「${name}」の場合に、鍵を登録せず、\`${code}\` とやり直しの手順を返すことを確認します。`)
     const log: BrowserLog = { visits: [] }
-    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes([organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), conversion(conversionStatus)], failing))
+    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes([organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), conversion(conversionStatus)], failing))
     const pageOpened = Promise.withResolvers<undefined>()
     if (browser === 'leaves') vi.useFakeTimers({ toFake: ['setTimeout'] })
     const call = await whenStep(`app_create を呼び、${name}`, async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: browserFor(browser, log, () => {

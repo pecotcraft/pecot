@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { buildAppManifest } from '@pecot/workflow-core/domain/app-manifest.js'
+import { APP_CLIENT_ID_NAME as CLIENT_ID_NAME, APP_PRIVATE_KEY_NAME as PRIVATE_KEY_NAME, buildAppManifest, defaultAppName } from '@pecot/workflow-core/domain/app-manifest.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
@@ -30,8 +30,6 @@ const CREATE_PATH = ['app', 'create']
 const CREATE_PAGE_KEY = 'create_app'
 // app-callback-server の待機の上限と同じ。呼び直しが来ないまま過ぎたら HTTP サーバを止める
 const PENDING_LIFETIME_MILLISECONDS = 10 * 60 * 1000
-const CLIENT_ID_NAME = 'PECOT_APP_CLIENT_ID'
-const PRIVATE_KEY_NAME = 'PECOT_APP_PRIVATE_KEY'
 const REPOSITORY_PATTERN = /^(?<owner>[\da-z-]+)\/[\w.-]+$/iu
 
 // eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
@@ -42,7 +40,7 @@ const APP_CREATE_INPUT = z.strictObject({
   repos: z.array(z.string()).describe('Repositories whose GitHub Actions read the keys of the App, as \'owner/repo\'; one or more, all with the same owner'),
   owner_type: z.enum(['organization', 'user']).describe('Whether the owner of repos is an organization or a personal account; decides the page that creates the App and where the keys go'),
   registration: z.enum(['organization', 'repository']).optional().describe('Where to set the keys: organization (organization secret and variable shared with repos) or repository (each repository). Default: organization for an organization, repository for a personal account'),
-  name: z.string().min(1).optional().describe('Suggested name of the App; it can be changed on the page that creates the App (default: pecot-<owner>)'),
+  name: z.string().min(1).optional().describe(`Suggested name of the App; it can be changed on the page that creates the App (default: ${defaultAppName('<owner>')})`),
 }).refine(input => !(input.owner_type === 'user' && input.registration === 'organization'), { path: ['registration'], error: 'a personal account has no organization secrets; use repository' })
 
 const APP_DATA = z.strictObject({
@@ -158,7 +156,7 @@ async function begin(out: AppCreateOut, input: AppCreateInput, owner: string, in
   const client = new GitHubClient({ token: await readGhToken(signal), diagnostics: out, signal })
   const plan = await planRegistration(client, { owner, repositories: input.repos, registration })
   if (plan.kind === 'problem') return stopWithProblem(out, plan.code, plan.message, 'preflight-failed')
-  const name = input.name ?? `pecot-${owner}`
+  const name = input.name ?? defaultAppName(owner)
   const template = readAppManifestTemplate()
   const server = await startAppCallbackServer({ createUrl: createPageUrl(input.owner_type, owner), manifest: port => buildAppManifest(template, { owner, port, name }) })
   const id = randomBytes(16).toString('base64url')
@@ -243,7 +241,7 @@ const appCreateCommand = defineTool({
   name: 'app_create',
   title: 'Create GitHub App',
   writes: { destructive: false, idempotent: false },
-  description: 'Create the GitHub App that the pecot workflows use, through the page that creates an App from a manifest, and set its client ID and private key as GitHub Actions variable and secret (PECOT_APP_CLIENT_ID, PECOT_APP_PRIVATE_KEY) for repos. '
+  description: `Create the GitHub App that the pecot workflows use, through the page that creates an App from a manifest, and set its client ID and private key as GitHub Actions variable and secret (${CLIENT_ID_NAME}, ${PRIVATE_KEY_NAME}) for repos. `
     + 'The user opens the page from a URL elicitation, presses Create GitHub App on GitHub and continues; the private key never enters the conversation. Needs a client that supports URL elicitation and a gh login that can set the secrets',
   ignoresGlobalRepo: true,
   input: APP_CREATE_INPUT,
