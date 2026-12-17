@@ -27,7 +27,7 @@ defineEvalContext(/^作業ディレクトリが example-org\/example-app の clo
   exampleApp(setup)
 })
 
-defineEvalContext(/^作業ディレクトリが example-org\/example-app の clone で、clone は #7 のブランチにいて、#7 の Acceptance に空の名前と長い名前の 2 項目がある$/, (setup) => {
+defineEvalContext(/^作業ディレクトリが example-org\/example-app の clone で、clone は #7 のブランチにいて、#7 は空の名前と長い名前でも読める挨拶を求めている$/, (setup) => {
   exampleApp(setup, ['a-active', 'w-active'], ['mocks-w-active'])
 })
 
