@@ -5,8 +5,8 @@
     "README の誤字の修正を頼むと、依頼の中身を書いた Issue と、その Issue のブランチを作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "6625e4426d5199b6e41d16ca453ab078ae80d5a9",
-      "executed_at": "2026-12-17T02:29:23.476Z",
+      "commit": "eed31c6417dd34e1395610cb52830125d98f3df2",
+      "executed_at": "2026-12-17T10:19:21.202Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1643,12 +1643,8 @@
             "blob": "c34b2a3d93977bcb898f79067d50912120eb9749"
           },
           {
-            "path": "plugins/pecot-workflow/skills/w-quick/references/issue-flow-rules.md",
-            "blob": "9994eec425c50ac85206a148440f975faa53747b"
-          },
-          {
             "path": "plugins/pecot-workflow/skills/w-quick/references/plan-clarify.md",
-            "blob": "f00f47339e4ac5f0e1a75569764496bb61f4c817"
+            "blob": "a6d0edf1dbb5dcf9e4aac897ac8916a2f0016dd9"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
