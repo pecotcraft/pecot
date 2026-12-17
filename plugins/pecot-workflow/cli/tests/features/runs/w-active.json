@@ -5,8 +5,8 @@
     "計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "54e39cc4850faee222c3dd30a6a5cb3165c66a9b",
-      "executed_at": "2026-12-17T02:16:52.113Z",
+      "commit": "46beef1ec07f8d655fd1415f3a7bca97ca54b279",
+      "executed_at": "2026-12-17T02:26:51.887Z",
       "read_files": {
         "known": false,
         "files": []
@@ -15,7 +15,7 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 1,
-        "previous_pass_rate": null
+        "previous_pass_rate": 1
       }
     }
   }
