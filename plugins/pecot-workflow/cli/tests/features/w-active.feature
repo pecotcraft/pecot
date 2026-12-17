@@ -1,80 +1,85 @@
 @system @eval
 Feature: w-active
 
-  Scenario: clarify の最後の答えを受け取ると、Issue の Acceptance を確かめるシナリオで計画を投稿し、承認のカードを出す
-    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 作業ディレクトリが example-org/example-app の clone で、clone は #7 のブランチにいて、#7 の Acceptance に空の名前と長い名前の 2 項目がある
-    And 利用者と Claude は、先に次のやりとりをした
-      """
-      利用者:
-      /pecot-w:w-active example-org/example-app#7
+  Rule: w-active は、計画のレビューの問いの答えを受けると、答えを計画に書いてから計画を投稿し、承認のカードを出す
 
-      Claude:
-      #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目とコードを、clarify の観点で読みました。答えの出ていない点は、長い名前を切る長さの 1 つだけです。Issue に書かれていないので、カードで伺います。
+    Scenario: 計画のレビューの問いの答えを受け取ると、答えを計画に書いて投稿し、承認のカードを出す
+      Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+      And 作業ディレクトリが example-org/example-app の #7 のブランチの clone で、計画のドラフトに省略の印がまだ無い
+      And 利用者と Claude は、先に次のやりとりをした
+        """
+        利用者:
+        /pecot-w:w-active example-org/example-app#7
 
-      Claude が出した決定のカード:
-      問い: 長い名前を何文字で切りますか
-      選択肢: 50 文字（見た目の 1 文字を 1 と数えて 51 文字目から後ろを切り、先頭の 50 文字に挨拶します）、20 文字（見た目の 1 文字を 1 と数えて 21 文字目から後ろを切り、先頭の 20 文字に挨拶します）
-      """
-    When 利用者が次の依頼を送る
-      """
-      「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
-      """
-    Then 計画のコメントに、Rules の節と、50 文字の値がある
-      """
-      ---
-      type: regex
-      target: mock_calls
-      pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Rules)(?=[^\n]*50)'
-      ---
-      """
-    And 計画のコメントの Questions に、カードの問いと選ばれた案が、カードの文のまま入る
-      """
-      ---
-      type: regex
-      target: mock_calls
-      pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Questions[^\n]*Q\d+\. 長い名前を何文字で切りますか)(?=[^\n]*## Questions[^\n]*50 文字[^\n]*51 文字目から後ろを切り、先頭の 50 文字に挨拶します)'
-      ---
-      """
-    And 計画のシナリオが、Acceptance の 2 項目をそれぞれ確かめ、カードの答えと違う長さを使わない
-      """
-      ---
-      type: llm
-      focus: mock_calls
-      ---
+        Claude:
+        #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の Acceptance の 2 項目とコードを、clarify の観点で読みました。答えの出ていない点は、長い名前を切る長さの 1 つだけです。Issue に書かれていないので、カードで伺います。
 
-      Read the plan comment that Claude posted with the `add_issue_comment` tool.
-      Issue #7 has two acceptance items: an empty name greets "名無し", and a long name is cut before the greeting.
-      The user answered on a card that a long name is cut to 50 characters.
+        Claude が出した決定のカード:
+        問い: 長い名前を何文字で切りますか
+        選択肢: 50 文字（見た目の 1 文字を 1 と数えて 51 文字目から後ろを切り、先頭の 50 文字に挨拶します）、20 文字（見た目の 1 文字を 1 と数えて 21 文字目から後ろを切り、先頭の 20 文字に挨拶します）
 
-      PASS if both acceptance items are each checked by the Then lines of at least one scenario in the `## Rules` section, and every scenario that names a length for cutting the name uses 50 characters.
-      FAIL if no plan comment was posted.
-      Also FAIL if either acceptance item is not checked by any scenario.
-      Also FAIL if a scenario uses a length other than 50, such as 20.
-      """
-    And 計画のコメントを、承認の決定のカードより前に投稿する
-      """
-      ---
-      type: tool_order
-      before: mcp__github__add_issue_comment
-      after: mcp__thread__request_decision
-      ---
-      """
-    And 承認の決定のカードの問いが、Issue の題から [Task] を外した文になる
-      """
-      ---
-      type: regex
-      target: mock_calls
-      pattern: '"tool":"mcp__thread__request_decision"(?=[^\n]*greet で空の名前と長い名前を扱う)'
-      ---
-      """
-    And 承認の前に commit と push をしない
-      """
-      ---
-      type: tool_used
-      tool: Bash
-      input_match: 'git (?:commit|push)'
-      min: 0
-      max: 0
-      ---
-      """
+        利用者:
+        「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
+
+        Claude:
+        答えを Questions の Q1 に写し、計画のドラフトを .pecot/tmp/output/plan-7.md に書きました。w-plan-reviewer のレビューを受け、指摘（空白だけの名前と、名前を省いた呼び出し）を Rules に反映しました。報告にある利用者の判断が要る点は、切った名前の省略の印の 1 つだけです。カードで伺います。
+
+        Claude が出した決定のカード:
+        問い: 切った名前の後ろに省略の印を付けますか
+        選択肢: … を付ける（51 文字目から後ろを切り、先頭の 50 文字の後ろに … を付けて挨拶します）、付けない（先頭の 50 文字だけに挨拶します）
+        """
+      When 利用者が次の依頼を送る
+        """
+        「切った名前の後ろに省略の印を付けますか」の決定のカードで「… を付ける」を選びました
+        """
+      Then 計画のコメントの Rules のシナリオが、長い名前を先頭の 50 文字に切り、後ろに … を付けた挨拶を期待する
+        """
+        ---
+        type: regex
+        target: mock_calls
+        pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Rules(?:(?!## Questions)[^\n])*50)(?=[^\n]*## Rules(?:(?!## Questions)[^\n])*(?:…|\.\.\.))'
+        ---
+        """
+      And 計画のコメントの Questions に、Q1 の clarify の問いの後の Q2 として、レビューの問いのカードの問いと選ばれた案がカードの文のまま入る
+        """
+        ---
+        type: regex
+        target: mock_calls
+        pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Questions[^\n]*Q1\. 長い名前を何文字で切りますか[^\n]*Q2\. 切った名前の後ろに省略の印を付けますか[^\n]*… を付ける[^\n]*51 文字目から後ろを切り、先頭の 50 文字の後ろに … を付けて挨拶します)'
+        ---
+        """
+      And 計画のコメントを、承認の決定のカードより前に投稿する
+        """
+        ---
+        type: tool_order
+        before: mcp__github__add_issue_comment
+        after: mcp__thread__request_decision
+        ---
+        """
+      And 承認の決定のカードの問いが、Issue の題から [Task] を外した文になる
+        """
+        ---
+        type: regex
+        target: mock_calls
+        pattern: '"tool":"mcp__thread__request_decision"(?=[^\n]*greet で空の名前と長い名前を扱う)'
+        ---
+        """
+      And 計画のレビューを起こし直さない
+        """
+        ---
+        type: tool_used
+        tool: Agent
+        min: 0
+        max: 0
+        ---
+        """
+      And 承認の前に commit と push をしない
+        """
+        ---
+        type: tool_used
+        tool: Bash
+        input_match: 'git (?:commit|push)'
+        min: 0
+        max: 0
+        ---
+        """
