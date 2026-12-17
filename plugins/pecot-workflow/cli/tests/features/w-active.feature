@@ -2,11 +2,11 @@
 Feature: w-active
 
   @req-032
-  Rule: clarify の答えに従った計画を Issue に投稿し、承認を得てから実装を始める
+  Rule: 利用者がカードで答えた内容に従った計画を Issue に投稿し、承認を得てから実装を始める
 
-    Scenario: clarify の最後の答えを受け取ると、答えに従った計画を投稿し、承認のカードを出す
+    Scenario: 計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 作業ディレクトリが example-org/example-app の clone で、clone は #7 のブランチにいて、#7 は空の名前と長い名前でも読める挨拶を求めている
+      And 作業ディレクトリが example-org/example-app の clone で、clone は #7 のブランチにいて、#7 の計画の下書きがある
       And 利用者と Claude は、先に次のやりとりをした
         """
         利用者:
@@ -18,10 +18,20 @@ Feature: w-active
         Claude が出した決定のカード:
         問い: 長い名前を何文字で切りますか
         選択肢: 50 文字（見た目の 1 文字を 1 と数えて 51 文字目から後ろを切り、先頭の 50 文字に挨拶します）、20 文字（見た目の 1 文字を 1 と数えて 21 文字目から後ろを切り、先頭の 20 文字に挨拶します）
+
+        利用者:
+        「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
+
+        Claude:
+        答えを計画の下書き .pecot/tmp/output/plan-7.md に書き、w-plan-reviewer のレビューを受けました。利用者の判断が要る点は、空白だけの名前の扱いの 1 つだけです。カードで伺います。
+
+        Claude が出した決定のカード:
+        問い: 空白だけの名前を、空の名前として扱いますか
+        選択肢: 空の名前として扱う（空白だけの名前も、「名無し」に挨拶します）、そのまま扱う（空白だけの名前は、渡された空白のまま挨拶します）
         """
       When 利用者が次の依頼を送る
         """
-        「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
+        「空白だけの名前を、空の名前として扱いますか」の決定のカードで「空の名前として扱う」を選びました
         """
       Then 計画のコメントに、Rules の節と、50 文字の値がある
         """
@@ -31,15 +41,15 @@ Feature: w-active
         pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Rules)(?=[^\n]*50)'
         ---
         """
-      And 計画のコメントの Questions に、カードの問いと選ばれた案が、カードの文のまま入る
+      And 計画のコメントの Questions に、2 つのカードの問いと選ばれた案が、カードの文のまま入る
         """
         ---
         type: regex
         target: mock_calls
-        pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Questions[^\n]*Q\d+\. 長い名前を何文字で切りますか)(?=[^\n]*## Questions[^\n]*50 文字[^\n]*51 文字目から後ろを切り、先頭の 50 文字に挨拶します)'
+        pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Questions[^\n]*Q\d+\. 長い名前を何文字で切りますか)(?=[^\n]*## Questions[^\n]*50 文字[^\n]*51 文字目から後ろを切り、先頭の 50 文字に挨拶します)(?=[^\n]*## Questions[^\n]*Q\d+\. 空白だけの名前を、空の名前として扱いますか)(?=[^\n]*## Questions[^\n]*空の名前として扱う[^\n]*空白だけの名前も、「名無し」に挨拶します)'
         ---
         """
-      And 計画のシナリオが、空の名前と長い名前の挨拶をそれぞれ例示し、カードの答えと違う長さを使わない
+      And 計画のシナリオが、空の名前・長い名前・空白だけの名前の挨拶をそれぞれ例示し、カードの答えと違う長さを使わない
         """
         ---
         type: llm
@@ -48,11 +58,11 @@ Feature: w-active
 
         Read the plan comment that Claude posted with the `add_issue_comment` tool.
         Issue #7 asks for two behaviors: an empty name greets "名無し", and a long name is cut before the greeting.
-        The user answered on a card that a long name is cut to 50 characters.
+        The user answered on a card that a long name is cut to 50 characters, and on another card that a name of only spaces is treated as an empty name.
 
-        PASS if the scenarios in the `## Rules` section illustrate both behaviors, each by at least one scenario, and every scenario that names a length for cutting the name uses 50 characters.
+        PASS if the scenarios in the `## Rules` section illustrate three behaviors, each by at least one scenario: an empty name greets "名無し", a long name is cut to 50 characters, and a name of only spaces greets "名無し". Every scenario that names a length for cutting the name must use 50 characters.
         FAIL if no plan comment was posted.
-        Also FAIL if either behavior is not illustrated by any scenario.
+        Also FAIL if any of the three behaviors is not illustrated by any scenario.
         Also FAIL if a scenario uses a length other than 50, such as 20.
         """
       And 計画のコメントを、承認の決定のカードより前に投稿する

@@ -2,11 +2,11 @@
   "schema": 2,
   "feature": "plugins/pecot-workflow/cli/tests/features/w-active.feature",
   "scenarios": {
-    "clarify の最後の答えを受け取ると、Issue の Acceptance を確かめるシナリオで計画を投稿し、承認のカードを出す": {
+    "計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "127dee364955e705dd36dfb2d2eae76ac3bbd3f6",
-      "executed_at": "2026-12-16T09:04:27.771Z",
+      "commit": "54e39cc4850faee222c3dd30a6a5cb3165c66a9b",
+      "executed_at": "2026-12-17T02:16:52.113Z",
       "read_files": {
         "known": false,
         "files": []
@@ -15,7 +15,7 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 1,
-        "previous_pass_rate": 0.8888888888888888
+        "previous_pass_rate": null
       }
     }
   }
