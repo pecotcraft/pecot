@@ -1,3 +1,15 @@
+## 0.4.1 (2026-12-18)
+
+### 🩹 Fixes
+
+- スキル w-onboarding を削除した。`/pecot-w:w-onboarding` は使えなくなる。 ([#1268](https://github.com/pecotcraft/pecot/pull/1268), [#1211](https://github.com/pecotcraft/pecot/issues/1211))
+  w-backlog は、集約リポジトリが未設定のときに、`project_set`（`key: "aggregation_repo"`）で設定するよう案内する。
+  c-start は、設定ファイルのないリポジトリについて、直し方を案内しない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.4.0 (2026-12-16)
 
 ### 🚀 Features

@@ -1,3 +1,32 @@
+# 16.0.0 (2026-12-18)
+
+### 🩹 Fixes
+
+- w-active は、計画のレビューの報告に利用者の判断を要する事項があれば、計画の投稿より先に、決定のカードで聞く。 ([#1267](https://github.com/pecotcraft/pecot/pull/1267), [#1252](https://github.com/pecotcraft/pecot/issues/1252))
+  clarify で答えの出た事項は聞き直さず、計画を投稿して承認のカードを出す。
+  w-active は、承認のカードを出す前に、手順のページを開いてカードの `Status` を `Needs Attention` に変更する。
+
+- w-quick は、承認のカードを表示する前に、カードの `Status` を `Needs Attention` に変更する。 ([#1273](https://github.com/pecotcraft/pecot/pull/1273), [#1269](https://github.com/pecotcraft/pecot/issues/1269))
+  ボードの `Status` に `Needs Attention` の選択肢が無ければ、変更せずに承認のカードを表示する。
+
+- w-active と w-quick は、計画の Rules に、Issue で変わる振る舞いの Rule だけを記載する。 ([#1369](https://github.com/pecotcraft/pecot/pull/1369), [#1274](https://github.com/pecotcraft/pecot/issues/1274))
+  シナリオは、変更の前と後で結果が異なる例だけにする。変更の前と同じ振る舞いを確かめる Rule とシナリオは、計画に含めない。
+
+- w-active と w-quick は、承認の後に Rule を足すときの合意のカードの選択肢を「合意する」と「修正を依頼する」にする。 ([#1372](https://github.com/pecotcraft/pecot/pull/1372), [#1353](https://github.com/pecotcraft/pecot/issues/1353))
+  計画のシナリオには、ポジティブシナリオを 1 つ以上含め、ネガティブシナリオも、変更の前と後で結果が異なるときに含める。
+
+- エージェントが読む文書とテストの題・コメントの用語を、**ISTQB の語**（コンポーネントテスト・リグレッション・カバレッジなど）にそろえる。 ([#1375](https://github.com/pecotcraft/pecot/pull/1375), [#1374](https://github.com/pecotcraft/pecot/issues/1374))
+
+### ⚠️  Breaking Changes
+
+- スキル w-onboarding を削除した。`/pecot-w:w-onboarding` は使えなくなる。 ([#1268](https://github.com/pecotcraft/pecot/pull/1268), [#1211](https://github.com/pecotcraft/pecot/issues/1211))
+  w-backlog は、集約リポジトリが未設定のときに、`project_set`（`key: "aggregation_repo"`）で設定するよう案内する。
+  c-start は、設定ファイルのないリポジトリについて、直し方を案内しない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 15.0.0 (2026-12-16)
 
 ### 🚀 Features

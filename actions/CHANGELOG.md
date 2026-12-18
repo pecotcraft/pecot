@@ -1,3 +1,13 @@
+## 2.1.1 (2026-12-18)
+
+### 🩹 Fixes
+
+- エージェントが読む文書とテストの題・コメントの用語を、**ISTQB の語**（コンポーネントテスト・リグレッション・カバレッジなど）にそろえる。 ([#1375](https://github.com/pecotcraft/pecot/pull/1375), [#1374](https://github.com/pecotcraft/pecot/issues/1374))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 2.1.0 (2026-12-16)
 
 ### 🚀 Features
