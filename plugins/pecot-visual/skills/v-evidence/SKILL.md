@@ -2,7 +2,7 @@
 name: v-evidence
 description: |
   スクリーンショット画像を統一フォーマットの作業エビデンス xlsx にまとめます。
-  Use when the user has screenshots and wants them compiled into an evidence workbook — collects title, captions, order, and annotations interactively, then generates the xlsx. Triggers: "エビデンス作成", "エビデンスxlsx", "スクリーンショットをxlsxに", "作業証跡".
+  Use when the user has screenshots and wants them compiled into an evidence workbook — collects images, captions, order, and annotations interactively, picks a title from the request and the images when none is given, then generates the xlsx. Triggers: "エビデンス作成", "エビデンスxlsx", "スクリーンショットをxlsxに", "作業証跡".
   Do NOT use for diagrams (use v-drawio) or slide decks (use v-slidev).
 when_to_use: "作業の証跡を残したい、スクリーンショットをエビデンス表にまとめたい"
 argument-hint: "[画像のパス]"
@@ -28,7 +28,7 @@ argument-hint: "[画像のパス]"
 | 収集項目 | 未指定時の扱い |
 |---|---|
 | 画像群（フォルダ指定またはファイル列挙） | 必須。指示に無ければ、下の問い 1 で聞く |
-| タイトル | 必須。スキルが作らない（空文字は検証エラーになる）。指示に無ければ、下の問い 2 で聞く |
+| タイトル | 必須。指示に無ければ、依頼の文と画像の内容からスキルが決める（空文字は検証エラーになる） |
 | 作成日 | 当日の日付（`YYYY-MM-DD`）を既定にする |
 | 各画像のキャプション | 画像を `Read` で閲覧し、スキルがその工程の確認の内容を記述する |
 | 並び順 | ファイル名の自然順で `items` を構成する |
@@ -42,19 +42,16 @@ argument-hint: "[画像のパス]"
    - 選択肢は「言葉で答える」「作るのをやめる」の順にし、「言葉で答える」を推奨にする。推奨の理由は、画像はスキルが作れないことにする
    - 「言葉で答える」の動きの欄に、画像のフォルダかファイルのパスを、利用者にスレッドへ書いてもらう旨を書く。
      対応形式が PNG と JPEG だけであることも、同じ欄に書く
-2. タイトル: xlsx のタイトルを聞く
-   - 選択肢は「言葉で答える」「作るのをやめる」の順にし、「言葉で答える」を推奨にする。推奨の理由は、タイトルはスキルが作らない決まりであることにする
-   - 「言葉で答える」の動きの欄に、タイトルをスレッドへ書いてもらう旨を書く
-3. 既定のある項目: キャプション・並び順・追加ヘッダー・注記のうち、指示に無いものを 1 枚のカードにまとめ、既定のまま作るかを聞く
+2. 既定のある項目: キャプション・並び順・追加ヘッダー・注記のうち、指示に無いものを 1 枚のカードにまとめ、既定のまま作るかを聞く
    - 選択肢は「既定のまま作る」「言葉で指定する」の順にする。既定は上の表で決めてあるので、既定のまま xlsx を作る案を推奨にする
    - 質問の文に、指示に無い項目の名前を挙げる。「言葉で指定する」の動きの欄に、項目ごとの指定を、利用者にスレッドへ書いてもらう旨を書く
-4. 並び順を自然順にしたまま、並びが自明でないとき: [EvidenceSpec 書式リファレンス](references/evidence-spec.md) の「並び順（自然順）」の問いで聞く
+3. 並び順を自然順にしたまま、並びが自明でないとき: [EvidenceSpec 書式リファレンス](references/evidence-spec.md) の「並び順（自然順）」の問いで聞く
 
 「作るのをやめる」が選ばれたら、仕様 JSON と xlsx を作らずに終える。
 
 収集の決まりは次のとおり。
 
-- 必須項目（画像群・タイトル）が揃ってから、生成に進む。足りない項目は推測や作業の文脈から決めずに、上の問いで聞く。既定値で埋めてよいのは表で既定を定義した項目だけにする
+- 必須項目の画像群が揃ってから、生成に進む。画像群は推測や作業の文脈から決めずに、上の問いで聞く。既定値で埋めてよいのは表で既定を定義した項目だけにする
 - 対応形式は PNG と JPEG だけにする。WebP・GIF・SVG などが含まれていると `unsupported-format` として除外され、その画像は xlsx に載らない
 - 並び順は `evidence_create` 側に既定が無く、`items` の配列順がそのまま通し番号と縦の並び順になる。そのため、スキルが並び順を決めて組み立てる。
   自然順の定義とゼロ埋めの注意は、[EvidenceSpec 書式リファレンス](references/evidence-spec.md) の「並び順（自然順）」にある
