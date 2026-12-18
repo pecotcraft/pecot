@@ -1,4 +1,4 @@
-// テストの結果の feature・story・layer・severity を、場所と verifies の ID から決める（.claude/rules/test-report-labels.md・test-levels.md）。
+// テストの結果の feature・story・layer・severity を、場所と verifies の ID で決める（test-report-labels.md・test-levels.md）。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { LabelName, LinkType, Severity } from 'allure-js-commons'
