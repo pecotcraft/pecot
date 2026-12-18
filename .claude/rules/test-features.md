@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/tests/features/*.feature"
-  - "**/tests/features/steps/*.ts"
+  - "**/tests/features/steps/**/*.ts"
 ---
 
 # .feature のシナリオ

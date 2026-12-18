@@ -23,7 +23,7 @@ paths:
   - ファイルは `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md`
 - エージェントが指示として読む文書（SKILL.md・CLAUDE.md・`.claude/rules/` など）を読むテストは、文書の外で決まる値との照合だけを作成する
   - 値は、リンク先のファイル・ツール名・frontmatter のキーなど
-  -文書の語や見出しの順を照合するテストは作成しない
+  - 文書の語や見出しの順を照合するテストは作成しない
 - シラバスの受け入れテストは使わない
 
 ## テストレベルの決め方

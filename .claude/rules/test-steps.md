@@ -24,7 +24,7 @@ paths:
 - Allure の runtime を差し替えて確かめるテストでは、差し替えの間の step が本物の reporter に届かない。step は差し替えの外で書く
 - 名前の付いた step を持たない passed のテストがあると、テストスイートの最後で step gate が落とす
   - step gate は `.githooks/scripts/test_report/step-gate.sh`
-  -名前が `expect(` で始まる step は数えない
+  - 名前が `expect(` で始まる step は数えない
 - step gate の無いテストスイートは、テストに step を書き終えたら、コマンドの最後に step gate を足す
 
 ## Given・When・Then

@@ -72,6 +72,9 @@ vitest・pytest・bats のすべてのテストが従います。
 - Allure の runtime（`setGlobalTestRuntime`）を差し替えるテストは、差し替えの前に `explains` を呼ぶ。差し替えた後に呼ぶと、説明がレポートに届かない
 - ESLint の `RuleTester` は、`rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録する
   - valid と invalid に、決まった説明と step が付く
+- 新しい project は、eslint の設定で `describeTitleConfig`・`testDescriptionConfig`・`tableKeyConfig` を読み込む
+- vitest の設定（`vitest.e2e.config.ts` も含む）を足すときは、`setupFiles` に `unique-titles.ts` を書く
+  - ファイルは `libs/interface-spec/src/vitest/unique-titles.ts`
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {

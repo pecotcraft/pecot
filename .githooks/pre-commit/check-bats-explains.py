@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bats の @test が、本体の先頭で explains（テストレポートの説明）を呼ぶかを確かめる。
 
-決まりは .claude/rules/test-bash.md の「bats」。引数のファイルだけを読む。
+決まりは .claude/rules/test-titles.md の「bats」。引数のファイルだけを読む。
 """
 
 from __future__ import annotations
