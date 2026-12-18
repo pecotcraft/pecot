@@ -301,6 +301,8 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 - 番号は、リポのすべての `tests/features/` の `.feature` で Rule に付いた識別子の、最大の番号に 1 を足した値にする。`libs/` の `.feature` の識別子も数える
 - 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない。`interface-spec requirements` の出力は `libs/` の Rule を含まないので、最大の番号の確認に使わない
 - `plugins/` と `actions/` の `.feature` に足すときは、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
+- 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
+- 識別子は、計画・決定のカード・利用者への報告に記載しない
 
 テストの結果は、Allure の `layer` のラベルに、テストレベルの値を持ちます。テストレポートの「テストのピラミッド」と、`layer` でまとめる時間のグラフが、このラベルで集まります。
 `allurerc.mjs` の `charts` の `layers` には、5.1.6 の段落の段の順のとおりに、下の段から並べます。
