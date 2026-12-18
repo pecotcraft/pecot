@@ -2,11 +2,11 @@
   "schema": 2,
   "feature": "plugins/pecot-workflow/cli/tests/features/w-active.feature",
   "scenarios": {
-    "clarify の最後の答えを受け取ると、Issue の Acceptance を確かめるシナリオで計画を投稿し、承認のカードを出す": {
+    "計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "e6f8cf0184a35c59a43defc3eb1f7a9c24326c15",
-      "executed_at": "2026-12-16T14:28:47.756Z",
+      "result": "passed",
+      "commit": "eed31c6417dd34e1395610cb52830125d98f3df2",
+      "executed_at": "2026-12-17T10:18:24.300Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1076,7 +1076,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/plan.md",
-            "blob": "3bab1ab63c1bb6abe855a46cea66961cd15836fc"
+            "blob": "c87d46dfcc92497a0a5babf276897d8cad00bcac"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/precede-notify.md",
@@ -1112,7 +1112,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/pr/create.md",
-            "blob": "b5a6e74cb9268b6cbdf041df3598c47a09272d09"
+            "blob": "2592ec35534fae3f744ed0ab5bffdf7b19b661e6"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-board-sync.yml",
@@ -1156,7 +1156,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
-            "blob": "30cbb5545cb2e0c1a608fa5b53eb36938ddaa9a5"
+            "blob": "86230eb5109df33d7054070575220f2ceaf4310b"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-a-ready/github/fixtures/issue_read/get-21.json",
@@ -1456,7 +1456,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/w-active.sh",
-            "blob": "6cc2d80c9eb152bcf52e1cb1150625ea3fa7266a"
+            "blob": "13fcc2a80780a5bf362e6243546610ae0c5acd6f"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/w-handoff.sh",
@@ -1480,7 +1480,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-active.feature",
-            "blob": "99bff00f2566407a106d35c024cad01371589c7e"
+            "blob": "2f0237001ad4e240917b69acbd1de6d2ba1c1d63"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -1608,7 +1608,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "53c712a912ffd1f4d8eeed002952ac5cb3bc5f6d"
+            "blob": "9791150d7c481859cfe5401cca5e683014f85e28"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/references/after-merge.md",
@@ -1636,7 +1636,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/references/plan-clarify.md",
-            "blob": "27ffe910a6ef60360b71c4a7409ac22fae18abee"
+            "blob": "bb21d94b5314afb76c6603085c7e929cec8abb09"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/references/subagent-usage.md",
@@ -1664,7 +1664,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "d7c18830499cabb68f4dd100970c797219f7f29a"
+            "blob": "3d35dc1c39b8ae09a6fb7e30aebdbd0c66be958a"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
@@ -1678,7 +1678,7 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.16666666666666666,
+        "pass_rate": 1,
         "threshold": 1,
         "previous_pass_rate": 1
       }
