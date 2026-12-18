@@ -1,4 +1,4 @@
-// テストが何を確かめるかの説明を、Allure の description で残す。書き方は .claude/rules/test-conventions.md の「説明の書き方」。
+// テストが何を確かめるかの説明を、Allure の description で残す。書き方は .claude/rules/test-titles.md の「説明」。
 // interface-env: NX_TASK_TARGET_TARGET
 import { description } from 'allure-js-commons'
 

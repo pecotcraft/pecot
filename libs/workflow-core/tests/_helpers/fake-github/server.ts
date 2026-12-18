@@ -201,7 +201,7 @@ export interface StartOptions {
   readonly listen?: (server: Server) => Promise<number>
 }
 
-// テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-conventions.md の「step」）。
+// テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-steps.md の「step」）。
 export async function startFakeGithub(rules: readonly ResponseRule[], options: StartOptions = {}): Promise<FakeGithub> {
   return await step('GitHub のテストダブルを立てる', async () => await launchFakeGithub(rules, options))
 }

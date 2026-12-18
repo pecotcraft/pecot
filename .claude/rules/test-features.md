@@ -1,0 +1,74 @@
+---
+paths:
+  - "**/tests/features/*.feature"
+  - "**/tests/features/steps/**/*.ts"
+---
+
+# .feature のシナリオ
+
+計画で合意した Rule とそのシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。
+どのシナリオのテストを作成するかは、plan-clarify.md の 2 つの節で決まります。
+「変更するものの種類ごとのシナリオとテスト」と「テストレベルごとの決まり」です。
+plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあります。
+
+## 書き方
+
+- 各 project の `tests/features/` に置く。pecot-workflow は `plugins/pecot-workflow/cli/tests/features/` に置く
+- 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない
+- Scenario か Feature に、テストレベルのタグを 1 つ付ける
+  - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
+  - 決め方は `.claude/rules/test-levels.md` にある
+- Given・When・Then の step を 1 つ以上ずつ、この順に書く。`And`・`But` は直前の step と同じ種類に数える
+- `*` の step と、Scenario の先頭の `And`・`But` は使わない
+- When の step に doc string を付け、起点への入力を書く。起点がスキルなら子のセッションへの依頼の文、利用者が打つコマンドならその行を書く。ほかの step の文は起点に入力しない
+- 子のエージェントを起動する Scenario には `@eval` を付ける。`@eval` は `@system` と一緒にだけ付ける
+- step 定義は Cucumber.js の `Given`・`When`・`Then` で書き、包む層を作らない
+- `@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
+
+```gherkin
+@system @eval
+Feature: w-quick
+
+  Scenario: 小さな修正を頼むと、Issue と計画のコメントがテスト環境のリポに作成される
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    When 利用者が次の依頼を送る
+      """
+      README の誤字を直す Issue を作って、すぐに着手してください
+      """
+    Then テスト環境のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    And Issue に計画のコメントが投稿される
+```
+
+## 要件の識別子
+
+プラグインと Action の `.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
+
+- 計画で合意した Rule を `.feature` に足すときは、`Rule:` の行の直前の行に、要件の識別子 `@req-<番号>` を 1 つ付ける
+- 番号は、リポのすべての `tests/features/` の `.feature`（`libs/` も含む）で、Rule に付いた識別子の最大の番号に 1 を足した値にする
+- 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない
+- `interface-spec requirements` の出力は `libs/` の Rule を含まないので、最大の番号の確認に使わない
+- `plugins/` と `actions/` では、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
+
+## eval
+
+- `@eval` の Scenario は、スキルごとに 1 本だけ置く。スキルの最も重要な 1 区間を通し、スキルの目的を果たしたかで合否を決める
+- eval を足すのは、本番でスキルが目的を果たせなかった振る舞いがあったときだけにする
+- 区間より前の決定は、前のやりとり・準備のスクリプト（scaffold）・モックで用意する
+- When の依頼の文は、直前の決定のカードの答えか、利用者やワークフローが本番で実際に送る文と同じにする
+- 判定は、SKILL.md の文から写したスキルの目的を果たさないと出ない違いを、用意する状態に置いて行う
+- 成果物と手順は機械（regex・tool_used・tool_order・file_exists）で判定し、機械で判定できない短い出力にだけ llm の grader を使う
+- step 定義は、プラグインを読み込む 1 通りだけで `claude plugin eval` を 3 回実行する。子と llm の grader のモデルは固定し、1 回のコマンドの費用に上限を設ける
+- score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（1）と比べて合否を決める
+- eval が不合格になったら、trace を読んで原因を確かめ、原因のスキルの文・判定・用意した状態を同じ PR で直す
+- eval の結果と原因は PR に書かない。score は実行の記録にだけ残す
+
+## 実行
+
+- `test-features-system` は、`@eval` の無い Scenario のうち、記録の無いものと、記録の後に読み込んだファイルの変わったものを実行する。全件は `--all` で実行する
+- `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
+  - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
+  - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
+  - エージェントの定義や CLAUDE.md だけを変えた PR では、eval を実行しない
+- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では `--` の後に置く（`pnpm exec nx run <project>:test-features-system -- <ファイル>:<行>`）。`--` の前に置くと nx が受け取り、シナリオの実行に渡らない
+- `test-features-records` は、実行の記録を Allure の結果にする。シナリオは実行せず、記録の無い Scenario は skipped になる
+- 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に書く

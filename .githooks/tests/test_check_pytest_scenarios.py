@@ -21,7 +21,7 @@ from pre_commit_repo import commit, head, install_hook  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-pytest-scenarios.py"
-_SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
+_SEE = '(see "Given・When・Then" in .claude/rules/test-steps.md)'
 
 _IMPORTS = (
     "import allure",

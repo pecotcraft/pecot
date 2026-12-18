@@ -49,7 +49,7 @@ def _layer(
     projects: dict[Path, Path | None],
     tables: dict[Path, list[tuple[str, str]]],
 ) -> str:
-    # テストレベルは project の root の test-levels.txt で決める（test-conventions.md の「テストレベル」）。
+    # テストレベルは project の root の test-levels.txt で決める（.claude/rules/test-levels.md の「test-levels.txt」）。
     if any(m.kwargs.get("label_type") == "layer" for m in item.iter_markers("allure_label")):
         return ""
     directory = item.path.parent

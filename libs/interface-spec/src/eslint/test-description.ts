@@ -7,7 +7,7 @@ type Expression = Extract<Rule.Node, { type: 'MemberExpression' }>['object']
 type Argument = Extract<Rule.Node, { type: 'CallExpression' }>['arguments'][number]
 type Statement = Extract<Rule.Node, { type: 'BlockStatement' }>['body'][number]
 
-const CONVENTION = '.claude/rules/test-conventions.md'
+const CONVENTION = '.claude/rules/test-titles.md'
 const ROOT_NAMES: ReadonlySet<string> = new Set(['it', 'test'])
 // テストを作らない呼び出し。todo は本体を持たず、ほかはフックと test の拡張。
 const SKIPPED_METHODS: ReadonlySet<string> = new Set(['todo', 'extend', 'scoped', 'override', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'])

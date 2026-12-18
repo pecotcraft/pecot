@@ -18,7 +18,7 @@ from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-features.mjs"
-_SEE = '(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)'
+_SEE = '(see "書き方" in .claude/rules/test-features.md)'
 _DOC = ('      """', "      依頼の文", '      """')
 _WHEN = ("    When 利用者が次の依頼を送る", *_DOC)
 _CLOUD = "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる"
@@ -368,7 +368,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
 def test_stops_a_feature_out_of_format(
     tmp_path: Path, lines: tuple[str, ...], expected: list[str]
 ) -> None:
-    """書式に合わない `.feature` を hook に渡すテストです。終了コード 1 で終わり、ファイルと行・問題の内容・`.claude/rules/test-conventions.md` の節を、問題ごとに 1 行ずつ表示することを確認します。"""
+    """書式に合わない `.feature` を hook に渡すテストです。終了コード 1 で終わり、ファイルと行・問題の内容・`.claude/rules/test-features.md` の節を、問題ごとに 1 行ずつ表示することを確認します。"""
     with given_step("書式に合わない .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):

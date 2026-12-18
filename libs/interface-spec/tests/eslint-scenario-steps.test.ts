@@ -15,7 +15,7 @@ useExplainedRuleTester(RuleTester)
 
 const RULE_FILE = path.join(import.meta.dirname, '..', 'src', 'eslint', 'scenario-steps.ts')
 const PACKAGE_JSON = path.join(import.meta.dirname, '..', 'package.json')
-const SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
+const SEE = '(see "Given・When・Then" in .claude/rules/test-steps.md)'
 const GIVEN = 'givenStepSync(\'g\', () => {})'
 const WHEN = 'whenStepSync(\'w\', () => {})'
 const THEN = 'thenStepSync(\'t\', () => {})'

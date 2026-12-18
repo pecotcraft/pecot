@@ -33,7 +33,7 @@ from attach import attach_output, read_output, run_attached  # noqa: E402
 EMIT = ["bash", str(Path(__file__).with_name("emit.sh"))]
 """
 
-# stdout・stderr・終了コード・待つ秒を引数で受ける。bash -c に値を渡さない（.claude/rules/test-conventions.md）。
+# stdout・stderr・終了コード・待つ秒を引数で受ける。bash -c に値を渡さない（.claude/rules/test-bash.md）。
 _EMIT = 'printf "%s" "$1"; printf "%s" "$2" >&2; sleep "${4:-0}"; exit "$3"\n'
 
 

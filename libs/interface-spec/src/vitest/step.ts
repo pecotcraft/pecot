@@ -1,4 +1,4 @@
-// テストの操作と確かめを、名前の付いた Allure の step として残す。名前は「何を・どうする」で書く（.claude/rules/test-conventions.md）。
+// テストの操作と確かめを、名前の付いた Allure の step として残す。名前は「何を・どうする」で書く（.claude/rules/test-steps.md）。
 // interface-env: NX_TASK_TARGET_TARGET
 import { step as allureStep } from 'allure-js-commons'
 import { step as allureStepSync } from 'allure-js-commons/sync'
@@ -27,7 +27,7 @@ export function stepSyncInTest<T>(name: string, body: () => T): T {
   return TestRunner.getCurrentTest() === undefined ? body() : stepSync(name, body)
 }
 
-// シナリオの書式の step（.claude/rules/test-conventions.md）。`then` という名前の export は、module を thenable にするので作らない。
+// Given・When・Then の step（.claude/rules/test-steps.md）。`then` という名前の export は、module を thenable にするので作らない。
 type Marker = 'Given' | 'When' | 'Then'
 
 function marked(marker: Marker, name: string): string {

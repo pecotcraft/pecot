@@ -28,7 +28,7 @@ export function makeTemporaryDirectory(prefix = 'pecot-cli-'): string {
   return directory
 }
 
-// テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-conventions.md の「step」）。
+// テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-steps.md の「step」）。
 export function writeTree(directory: string, files: Readonly<Record<string, string>>): void {
   stepSync('ファイルを書く', () => {
     for (const [relative, content] of Object.entries(files)) {

@@ -1,6 +1,6 @@
 """pytest のテストの本体を Given・When・Then の step に分ける補助。
 
-決まりは .claude/rules/test-conventions.md の「シナリオの書式」。`with given_step("…"):` の形で使う。
+決まりは .claude/rules/test-steps.md の「Given・When・Then」。`with given_step("…"):` の形で使う。
 """
 
 from __future__ import annotations

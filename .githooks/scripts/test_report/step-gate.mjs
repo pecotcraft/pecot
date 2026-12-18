@@ -1,6 +1,6 @@
 import { defineConfig } from "allure";
 
-// 名前の付いた step を持たない passed のテストで、テストスイートを落とす quality gate（.claude/rules/test-conventions.md の「step」）。
+// 名前の付いた step を持たない passed のテストで、テストスイートを落とす quality gate（.claude/rules/test-steps.md の「step」）。
 // allure-vitest が expect() から作る step は名前を持たないものとして数えない。添付も steps に type: "attachment" で入る。
 const MATCHER_STEP = "expect(";
 
@@ -22,7 +22,7 @@ const namedStepsRule = {
   rule: "namedSteps",
   message: ({ actual }) =>
     [
-      `名前の付いた step を持たない passed のテストが ${actual.length} 件あります（.claude/rules/test-conventions.md の「step」）`,
+      `名前の付いた step を持たない passed のテストが ${actual.length} 件あります（.claude/rules/test-steps.md の「step」）`,
       ...actual.map((name) => `   ${name}`),
     ].join("\n"),
   successMessage: () => "passed のテストは、どれも名前の付いた step を持ちます",
@@ -38,7 +38,7 @@ const namedStepsRule = {
 };
 
 const SCENARIO_KINDS = ["Given", "When", "Then"];
-const SCENARIO_CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)';
+const SCENARIO_CONVENTION = '(see "Given・When・Then" in .claude/rules/test-steps.md)';
 
 const missingKinds = (steps) =>
   SCENARIO_KINDS.filter(
