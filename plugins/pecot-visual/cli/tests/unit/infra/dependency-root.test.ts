@@ -674,12 +674,12 @@ describe('dataDirectory の解決順', () => {
   ]
 
   it.each(cases)('$name のとき、$expected を返す', async ({ environment, expected }) => {
-    await explains('`dataDirectory` の解決順のテストです。環境変数 `CLAUDE_PLUGIN_DATA` などの組み合わせを渡した場合は、表の期待値を返し、解決できなければ `undefined` を返すことを確認します。')
+    await explains('`dataDirectory` の解決順のテストです。環境変数 `CLAUDE_PLUGIN_DATA` などの組み合わせを渡した場合は、表の期待結果を返し、解決できなければ `undefined` を返すことを確認します。')
     const input = givenStepSync('環境変数の組', () => environment)
 
     const resolved = whenStepSync('データ置き場を求める', () => resolveWithTypeScript(input))
 
-    thenStepSync('表の期待値を返し、解決できなければ undefined を返す', () => {
+    thenStepSync('表の期待結果を返し、解決できなければ undefined を返す', () => {
       expect(resolved).toBe(expected)
     })
   })

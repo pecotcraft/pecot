@@ -126,9 +126,9 @@ Issue の Tasks・Acceptance は作業の完了の項目なので、Rule に写�
 
 - 形は、計画のテンプレートの Rules と同じにする
 - 利用者が計画の承認で変わる振る舞いだけを読んで合意できるよう、シナリオは、変更の前と後で結果が異なる例だけにする
-  - 有効な値の例を 1 つ以上含める
-  - 無効な値か境界値の例も、変更の前と後で結果が異なるときに書く
-  - 語は ISTQB の [同値分割法](https://glossary.istqb.org/en_US/term/equivalence-partitioning) と [境界値分析](https://glossary.istqb.org/en_US/term/boundary-value-analysis) に従う
+  - ポジティブシナリオを 1 つ以上含める
+  - ネガティブシナリオも、変更の前と後で結果が異なるときに書く
+  - 語は ISTQB の Foundation Level シラバス v4.0.1 の「4.5.2 受け入れ基準」と「4.5.3 受け入れテスト駆動開発（ATDD）」に従う
 - Then は、利用者が観測する出力・状態で書く
 - CUJ のシナリオは、事前条件を Given に、誰が起点を操作するかと入力を When に、期待結果を Then に書く
 

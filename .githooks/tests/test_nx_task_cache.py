@@ -1,4 +1,4 @@
-"""通過済みテストスイートを nx の task cache で省く設定の回帰テスト（#1225）。
+"""通過済みテストスイートを nx の task cache で省く設定のリグレッションテスト（#1225）。
 
 test_nx_affected_mapping.py と同じく、リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動する。
 スタブでは、キャッシュの不変条件を捕捉できないため。

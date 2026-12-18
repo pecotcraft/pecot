@@ -6,7 +6,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 
 /**
 実 awscli 2.36.40 の `sso login --no-browser --use-device-code` の stdout 全文
-（採取日 2026-09-07）。start URL とコードだけダミーへ置き換えてある。
+（採取日 2026-09-07）。start URL とコードだけテスト用の値へ置き換えてある。
 */
 const REAL_OUTPUT = [
   'Browser will not be automatically opened.',

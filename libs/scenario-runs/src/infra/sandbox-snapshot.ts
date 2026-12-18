@@ -2,7 +2,7 @@ import type { CreatedItem } from '../domain/stream.js'
 import type { SandboxTarget } from './sandbox-target.js'
 
 /**
-公式の MCP のツールを呼ぶ口。GithubMcp と、テストの偽物が満たす
+公式の MCP のツールを呼ぶ口。GithubMcp と、テストダブルが満たす
 */
 export interface ToolCaller {
   call(name: string, arguments_: Readonly<Record<string, unknown>>): Promise<unknown>

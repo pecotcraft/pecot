@@ -131,7 +131,7 @@ refute_has_text() {
     fi
 }
 
-# catalog: の異常系の root。合成 root の vite だけを差し替えた root を作り、$abnormal_root に置く。
+# catalog: のネガティブなテストケースの root。合成 root の vite だけを差し替えた root を作り、$abnormal_root に置く。
 # $1=ラベル $2=vite の範囲
 make_abnormal_root() {
     local label="$1" vite_range="$2"

@@ -82,7 +82,7 @@ function run(item: Case): Written[] {
 const named = cases.map((item, index) => ({ item, name: `${String(index)} ${item.kind} ${JSON.stringify(item.input)}` }))
 
 describe('診断行の共通の関数（error・warning・note）', () => {
-  it('診断行の期待値の一覧は、13 件ある', async () => {
+  it('診断行の期待結果の一覧は、13 件ある', async () => {
     await explains('`tests/diagnostics-cases.json` に定義した期待する行を使う、診断行を書き出す共通の関数のテストです。読み込んだケースが 13 件であることを確認します。')
     const loaded = givenStepSync('期待する行の一覧を読み込んである', () => cases)
     const count = whenStepSync('ケースの件数を数える', () => loaded.length)

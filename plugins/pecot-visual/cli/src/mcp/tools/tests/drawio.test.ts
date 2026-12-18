@@ -1,4 +1,4 @@
-// drawio 系 MCP ツールのハンドラ単体テスト。ハンドラは deps を内部で組み立てるため、DI ではなく実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
+// drawio 系 MCP ツールのハンドラのコンポーネント統合テスト。ハンドラは deps を内部で組み立てるため、DI ではなく実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
 // tools/list を通した契約は src/mcp/tests/contract.test.ts が持ち、ここは応答の中身だけを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -36,7 +36,7 @@ const ICON_INCLUDED = path.join(FIXTURES, 'icon-included.drawio')
 // icons root で全件解決できる fixture。
 const ICON_RESOLVABLE = path.join(FIXTURES, 'icon-resolvable.drawio')
 
-// ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のフェイクを渡す。
+// ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のテストダブルを渡す。
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
 function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {

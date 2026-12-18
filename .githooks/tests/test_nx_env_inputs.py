@@ -47,21 +47,21 @@ _EXEMPT: dict[str, str] = {
         "実行するのは cache: false の install"
     ),
     "NODE_EXTRA_CA_CERTS": (
-        "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く偽の子プロセスの中にある"
+        "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く子プロセスのテストダブルの中にある"
     ),
     "PECOT_RELEASE_TEST_NPM_CACHE": (
         "test-release の command が必ず絶対パスで渡し、テストスイートの外からは値が変わらない"
     ),
     "CLAUDE_CODE_PLUGIN_DIRS": (
-        "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
+        "run-claude.test.ts が vi.stubEnv で上書きし、claude のテストダブルが子の env に残っていないことを読む。外の値は読まれない"
     ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
     "CUJ_WORK": "シナリオの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
-    "TMPDIR": "plugin-eval.test.ts の偽の claude が、runPluginEval が子に渡した値を読む。外の値は読まれない",
-    "EVAL_GH_MOCKS": "plugin-eval.test.ts と gh-mock.steps.ts の偽の claude と mock の gh が、テストの渡した値を読む。外の値は読まれない",
-    "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
+    "TMPDIR": "plugin-eval.test.ts の claude のテストダブルが、runPluginEval が子に渡した値を読む。外の値は読まれない",
+    "EVAL_GH_MOCKS": "plugin-eval.test.ts と gh-mock.steps.ts の claude のテストダブルと mock の gh が、テストの渡した値を読む。外の値は読まれない",
+    "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く pnpm のテストダブルが実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
-    "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する偽の pnpm の終了コード。外の値は読まれない",
+    "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する pnpm のテストダブルの終了コード。外の値は読まれない",
     "GH_STUB_DIR": "release テストが export し、heredoc で書く gh スタブが実行時に読む。外の値は読まれない",
     "GH_STUB_LOG": "release テストが export し、gh スタブが呼び出しを記録する先。外の値は読まれない",
     "GH_STUB_NO_RELEASE": "release テストが env に渡す gh スタブの失敗注入。外の値は読まれない",
@@ -78,7 +78,7 @@ _EXEMPT: dict[str, str] = {
     "RUNNER_TEMP": "github-ops の action の pr-attach が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_WORKSPACE": "github-ops の action の workflow-doctor が読む。RUNNER_TEMP と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "PECOT_GITHUB_API_URL": (
-        "cli/tests/conftest.py が unset して固定する。前後比較のテストは、子プロセスの env に偽サーバの URL を"
+        "cli/tests/conftest.py が unset して固定する。前後比較のテストは、子プロセスの env にサーバのテストダブルの URL を"
         "自分で渡す"
     ),
     "CLAUDE_PLUGIN_DATA": (

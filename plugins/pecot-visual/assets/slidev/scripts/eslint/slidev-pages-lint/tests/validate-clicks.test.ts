@@ -241,10 +241,10 @@ test('items が 3 件で clicks が 1 だと、unnecessaryClicks を返す', asy
 });
 
 test('items が 16 件で clicks が未設定だと、missingClicks を返す', async () => {
-  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。3 ページに分かれる 16 件で clicks が未設定の場合に、`missingClicks` を返し、期待値の 2 を含めることを確認します。');
+  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。3 ページに分かれる 16 件で clicks が未設定の場合に、`missingClicks` を返し、期待結果の 2 を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicks>[0]>('items が 16 件で clicks が未設定の入力がある', () => ({ actualClicks: undefined, itemCount: 16, perPage: 6, sourceProp: 'items' }));
   const result = whenStepSync('validateClicks を呼ぶ', () => validateClicks(args));
-  thenStepSync('missingClicks を期待値 2 とともに返す', () => {
+  thenStepSync('missingClicks を期待結果 2 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'missingClicks');
     assert.strictEqual(result.data.expected, 2);
@@ -252,7 +252,7 @@ test('items が 16 件で clicks が未設定だと、missingClicks を返す', 
 });
 
 test('items が 16 件で clicks が 2 だと、OK を返す', async () => {
-  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待値の 2 と一致する場合に、妥当と判定することを確認します。');
+  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待結果の 2 と一致する場合に、妥当と判定することを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicks>[0]>('items が 16 件で clicks が 2 の入力がある', () => ({ actualClicks: 2, itemCount: 16, perPage: 6, sourceProp: 'items' }));
   const result = whenStepSync('validateClicks を呼ぶ', () => validateClicks(args));
   thenStepSync('妥当と判定する', () => {
@@ -261,10 +261,10 @@ test('items が 16 件で clicks が 2 だと、OK を返す', async () => {
 });
 
 test('items が 16 件で clicks が 1 だと、incorrectClicks を返す', async () => {
-  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待値より少ない 1 の場合に、`incorrectClicks` を返し、期待値と実際の値を含めることを確認します。');
+  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待結果より少ない 1 の場合に、`incorrectClicks` を返し、期待結果と実際の結果を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicks>[0]>('items が 16 件で clicks が 1 の入力がある', () => ({ actualClicks: 1, itemCount: 16, perPage: 6, sourceProp: 'items' }));
   const result = whenStepSync('validateClicks を呼ぶ', () => validateClicks(args));
-  thenStepSync('incorrectClicks を期待値 2 と実際の値 1 とともに返す', () => {
+  thenStepSync('incorrectClicks を期待結果 2 と実際の結果 1 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'incorrectClicks');
     assert.strictEqual(result.data.expected, 2);
@@ -273,10 +273,10 @@ test('items が 16 件で clicks が 1 だと、incorrectClicks を返す', asyn
 });
 
 test('items が 16 件で clicks が 3 だと、incorrectClicks を返す', async () => {
-  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待値より多い 3 の場合に、`incorrectClicks` を返し、期待値と実際の値を含めることを確認します。');
+  await explains('ページ分割の clicks を検証する `validateClicks` のテストです。16 件で clicks が期待結果より多い 3 の場合に、`incorrectClicks` を返し、期待結果と実際の結果を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicks>[0]>('items が 16 件で clicks が 3 の入力がある', () => ({ actualClicks: 3, itemCount: 16, perPage: 6, sourceProp: 'items' }));
   const result = whenStepSync('validateClicks を呼ぶ', () => validateClicks(args));
-  thenStepSync('incorrectClicks を期待値 2 と実際の値 3 とともに返す', () => {
+  thenStepSync('incorrectClicks を期待結果 2 と実際の結果 3 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'incorrectClicks');
     assert.strictEqual(result.data.expected, 2);
@@ -321,10 +321,10 @@ test('cards が 1 件で clicks が 1 だと、OK を返す', async () => {
 });
 
 test('cards が 3 件で clicks が未設定だと、missingClicksCount を返す', async () => {
-  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が未設定の場合に、`missingClicksCount` を返し、期待値の 3 を含めることを確認します。');
+  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が未設定の場合に、`missingClicksCount` を返し、期待結果の 3 を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicksCount>[0]>('cards が 3 件で clicks が未設定の入力がある', () => ({ actualClicks: undefined, itemCount: 3, sourceProp: 'cards' }));
   const result = whenStepSync('validateClicksCount を呼ぶ', () => validateClicksCount(args));
-  thenStepSync('missingClicksCount を期待値 3 とともに返す', () => {
+  thenStepSync('missingClicksCount を期待結果 3 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'missingClicksCount');
     assert.strictEqual(result.data.expected, 3);
@@ -332,10 +332,10 @@ test('cards が 3 件で clicks が未設定だと、missingClicksCount を返�
 });
 
 test('cards が 3 件で clicks が 2 だと、incorrectClicksCount を返す', async () => {
-  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が 2 の場合に、`incorrectClicksCount` を返し、期待値と実際の値を含めることを確認します。');
+  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が 2 の場合に、`incorrectClicksCount` を返し、期待結果と実際の結果を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicksCount>[0]>('cards が 3 件で clicks が 2 の入力がある', () => ({ actualClicks: 2, itemCount: 3, sourceProp: 'cards' }));
   const result = whenStepSync('validateClicksCount を呼ぶ', () => validateClicksCount(args));
-  thenStepSync('incorrectClicksCount を期待値 3 と実際の値 2 とともに返す', () => {
+  thenStepSync('incorrectClicksCount を期待結果 3 と実際の結果 2 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'incorrectClicksCount');
     assert.strictEqual(result.data.expected, 3);
@@ -344,10 +344,10 @@ test('cards が 3 件で clicks が 2 だと、incorrectClicksCount を返す', 
 });
 
 test('cards が 3 件で clicks が 4 だと、incorrectClicksCount を返す', async () => {
-  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が 4 の場合に、`incorrectClicksCount` を返し、期待値と実際の値を含めることを確認します。');
+  await explains('項目数と clicks を一致させる `validateClicksCount` のテストです。cards が 3 件で clicks が 4 の場合に、`incorrectClicksCount` を返し、期待結果と実際の結果を含めることを確認します。');
   const args = givenStepSync<Parameters<typeof validateClicksCount>[0]>('cards が 3 件で clicks が 4 の入力がある', () => ({ actualClicks: 4, itemCount: 3, sourceProp: 'cards' }));
   const result = whenStepSync('validateClicksCount を呼ぶ', () => validateClicksCount(args));
-  thenStepSync('incorrectClicksCount を期待値 3 と実際の値 4 とともに返す', () => {
+  thenStepSync('incorrectClicksCount を期待結果 3 と実際の結果 4 とともに返す', () => {
     assert.strictEqual(result.valid, false);
     assert.strictEqual(result.messageId, 'incorrectClicksCount');
     assert.strictEqual(result.data.expected, 3);
@@ -552,7 +552,7 @@ ruleTester.run('validate-clicks', validateClicksRule, {
     { name: 'layout の reference が無いと、報告しない', code: page('layout: unknown', 'clicks: 3') },
     { name: 'reference に clicks の検証が無いと、報告しない', code: page('layout: plain', 'clicks: 3') },
     {
-      name: 'pagination で clicks が期待値どおりだと、報告しない',
+      name: 'pagination で clicks が期待結果どおりだと、報告しない',
       code: page('layout: list', 'clicks: 2', 'items: [a, b, c, d, e]'),
     },
     {
@@ -566,12 +566,12 @@ ruleTester.run('validate-clicks', validateClicksRule, {
   ],
   invalid: [
     {
-      name: 'pagination で項目がページ数を超えるのに clicks が無いと、missingClicks を期待値つきで報告する',
+      name: 'pagination で項目がページ数を超えるのに clicks が無いと、missingClicks を期待結果つきで報告する',
       code: page('layout: list', 'items: [a, b, c, d, e]'),
       errors: [{ messageId: 'missingClicks', data: { count: 5, sourceProp: 'items', perPage: 2, expected: 2 } }],
     },
     {
-      name: 'pagination で clicks が期待値と違うと、incorrectClicks を報告する',
+      name: 'pagination で clicks が期待結果と違うと、incorrectClicks を報告する',
       code: page('layout: list', 'clicks: 1', 'items: [a, b, c, d, e]'),
       errors: [
         {

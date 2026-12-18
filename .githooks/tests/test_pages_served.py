@@ -234,7 +234,7 @@ def test_main_requires_one_target(targets: list[str]) -> None:
 
 
 class _Response:
-    """urlopen が返す応答の偽物。"""
+    """urlopen が返す応答のテストダブル。"""
 
     def __init__(
         self, body: bytes, headers: dict[str, str], error: Exception | None = None

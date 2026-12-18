@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// review-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub は偽サーバにする。
+// review-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -90,7 +90,7 @@ describe('review finish', () => {
     await explains('`review-finish` の action が停止を知らせるコメントを作成する基本の動作のテストです。job が `failure` で同じ実行のコメントが存在しない場合に、`failed` のコメントを 1 件作成し、その URL を標準出力に出すことを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const file = givenStepSync('実行のファイルを作成する', () => executionFile([{ type: 'result', subtype: 'error_during_execution', is_error: true }]))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish({ ...FAILED_RUN, 'execution-file': file })
     await thenStep('failed のコメントを 1 つ書き、URL を標準出力に出す', () => {
@@ -106,7 +106,7 @@ describe('review finish', () => {
   it('pr に owner/repo/N を渡すと、そのリポの PR に書く', async () => {
     await explains('`review-finish` の action の input `pr` のテストです。`GITHUB_REPOSITORY` と異なるリポの `acme/demo/11` を渡した場合に、そのリポの PR を読んでコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_REPOSITORY: 'acme/other' }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish({ ...CANCELLED_RUN, pr: 'acme/demo/11' })
     await thenStep('コメントを書く', () => {
@@ -119,7 +119,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-02')
     await explains('`review-finish` の action の重複防止のテストです。同じ実行・同じ試行を示す `<!-- pecot-review-stopped … -->` を持つ bot のコメントが存在する場合に、`skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments([{ body: 'x\n<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'Bot' } }])]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: 'x\n<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'Bot' } }])]))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('書かずに skipped の行を出す', () => {
@@ -132,7 +132,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-02')
     await explains('`review-finish` の action の重複防止のテストです。re-run で試行の番号が前回と異なる場合に、前回の試行を示すコメントが存在しても、新しい試行の番号を付けたコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_RUN_ATTEMPT: '2' }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'Bot' } }]), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'Bot' } }]), POSTED]))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('新しい試行の目印を付けたコメントを書く', () => {
@@ -145,7 +145,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-02')
     await explains('`review-finish` の action の重複防止のテストです。人が書いたコメントに同じ実行を示す `<!-- pecot-review-stopped … -->` が含まれていても、重複とみなさずコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'User' } }]), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'User' } }]), POSTED]))
 
     await finish(CANCELLED_RUN)
     await thenStep('コメントを書く', () => {
@@ -157,7 +157,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-03')
     await explains('`review-finish` の action の `limit` のテストです。input の `job-status` に `cancelled` を渡した場合に、ターンまたは時間の上限で止まったことを示す `limit` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('limit のコメントを書く', () => {
@@ -171,7 +171,7 @@ describe('review finish', () => {
     await explains('`review-finish` の action の `limit` のテストです。実行ファイルの最後の `result` が `error_max_turns` の場合に、`limit` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const file = givenStepSync('実行のファイルを作成する', () => executionFile([{ type: 'result', subtype: 'error_max_turns', is_error: true, terminal_reason: 'max_turns' }]))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish({ ...FAILED_RUN, 'execution-file': file })
     await thenStep('limit のコメントを書く', () => {
@@ -184,7 +184,7 @@ describe('review finish', () => {
     await explains('`review-finish` の action の認証失敗のテストです。実行ファイルの最後の `result` が `api_error` の認証失敗の場合に、トークンを作り直す手順を含む `failed` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const file = givenStepSync('実行のファイルを作成する', () => executionFile([{ type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'API Error: Token exchange failed with status 401: {"error":{"type":"authentication_error"}}' }]))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish({ ...FAILED_RUN, 'execution-file': file })
     await thenStep('トークンを作り直す手順を添えた failed のコメントを書く', () => {
@@ -198,7 +198,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-06')
     await explains('`review-finish` の action の `setup-missing` のテストです。step が `failure` で `github_token` が存在しない場合に、GitHub App の導入手順を含む `setup-missing` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish(NO_TOKEN_RUN)
     await thenStep('App を入れる手順を添えた setup-missing のコメントを書く', () => {
@@ -212,7 +212,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-07')
     await explains('`review-finish` の action の権限判定のテストです。Claude Code が未起動で step が失敗し、起動した人が `write` の権限を持たない場合に、コメントを作成せず `skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), permission('read')]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), permission('read')]))
 
     const outcome = await finish(NOT_STARTED_RUN)
     await thenStep('書かずに skipped の行を出す', () => {
@@ -225,7 +225,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-07')
     await explains('`review-finish` の action の権限判定のテストです。Claude Code が起動せずに step が失敗し、起動した人が `write` の権限を持つ場合に、`failed` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), permission('write'), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), permission('write'), comments(), POSTED]))
 
     await finish(NOT_STARTED_RUN)
     await thenStep('failed のコメントを書く', () => {
@@ -238,7 +238,7 @@ describe('review finish', () => {
     await explains('`review-finish` の action の権限取得に失敗した場合のテストです。起動した人の権限を取得できない場合に、`warning` の行を表示したうえで、コメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const denied: ResponseRule = { match: { method: 'GET', path: '/repos/acme/demo/collaborators/alice/permission' }, respond: { status: 403, body: { message: 'Resource not accessible by integration' } }, times: 1 }
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), denied, comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), denied, comments(), POSTED]))
 
     const outcome = await finish(NOT_STARTED_RUN)
     await thenStep('warning の行を出し、failed のコメントを書く', () => {
@@ -252,7 +252,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-07')
     await explains('`review-finish` の action の権限判定のテストです。起動した人の名前が `[bot]` で終わる場合に、権限を取得せずにコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_ACTOR: 'renovate[bot]' }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish(NOT_STARTED_RUN)
     await thenStep('権限を読まずにコメントを書く', () => {
@@ -265,7 +265,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-09')
     await explains('`review-finish` の action の job が成功した場合のテストです。input の `job-status` が `success` の場合に、PR を取得せず、コメントも作成せずに `skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish(SUCCEEDED_RUN)
     await thenStep('PR を読まず、書かずに skipped の行を出す', () => {
@@ -278,7 +278,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-19')
     await explains('`review-finish` の action のワークフローファイルの不一致を検出するテストです。自動レビューの step が成功なのに conclusion が空の場合に、ワークフローファイルがデフォルトブランチと異なることを示す理由を添えて、`skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish(ensureInputs('success', 'success', '', 'false'))
     await thenStep('雛形の食い違いの理由を添えた skipped の行を出す', () => {
@@ -290,7 +290,7 @@ describe('review finish', () => {
   it('review-conclusion の input が無いと、空と同じに Claude Code が動かなかった run とみなす', async () => {
     await explains('`review-finish` の action の input `review-conclusion` のテストです。input を渡さない場合に、空の値と同じく雛形の食い違いを理由に添えた `skipped` の行を出し、PR を読まないことを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish({ ...SUCCEEDED_RUN, 'review-conclusion': undefined })
     await thenStep('雛形の食い違いの理由を添えた skipped の行を出す', () => {
@@ -303,7 +303,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-10')
     await explains('`review-finish` の action の PR の状態のテストです。PR が閉じている場合に、コメントを作成せず `skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest('closed')]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest('closed')]))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('書かずに skipped の行を出す', () => {
@@ -316,7 +316,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-11')
     await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` より後に `F-NN` で始まるインラインコメントが存在する場合に、止まった場所を「インラインコメントを投稿した後」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 型が違う', created_at: '2026-11-17T10:05:00Z' }]), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 型が違う', created_at: '2026-11-17T10:05:00Z' }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
     await thenStep('止まった場所をインラインコメントを投稿した後と書く', () => {
@@ -328,7 +328,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-11')
     await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` より後に指摘のインラインコメントが存在しない場合に、止まった場所を「指摘を投稿する前」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 前の実行', created_at: '2026-11-17T09:00:00Z' }]), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 前の実行', created_at: '2026-11-17T09:00:00Z' }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
     await thenStep('止まった場所を指摘を投稿する前と書く', () => {
@@ -340,7 +340,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-18')
     await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` が空文字の場合に、止まった場所を「分からない」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish({ ...CANCELLED_RUN, since: '' })
     await thenStep('止まった場所を分からないと書く', () => {
@@ -353,7 +353,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-12')
     await explains('`review-finish` の action の実行 ID のテストです。環境変数 `GITHUB_RUN_ID` が存在しない場合に、重複判定用のコメントを付けず、PR のコメント一覧も取得しないことを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_RUN_ID: undefined }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), POSTED]))
 
     await finish(CANCELLED_RUN)
     await thenStep('目印を付けず、PR のコメントを読まない', () => {
@@ -365,7 +365,7 @@ describe('review finish', () => {
   it('合言葉の環境変数があると、次にすることの文にその合言葉を書く', async () => {
     await explains('`review-finish` の action の再起動の案内のテストです。環境変数 `PECOT_REVIEW_TRIGGER_PHRASE` を設定した場合に、次の手順の文にそのトリガーの文言が含まれることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ PECOT_REVIEW_TRIGGER_PHRASE: '@my-bot review' }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish(FAILED_RUN)
     await thenStep('次にすることの文に合言葉を書く', () => {
@@ -377,7 +377,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-13')
     await explains('`review-finish` の action の input `since` の検証のテストです。ISO 8601 でない値を渡した場合に、GitHub を呼び出さず、原因を示すエラーを表示して終了コード 1 で step を失敗にすることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish({ ...FAILED_RUN, since: 'yesterday' })
     await thenStep('終了コード 1 と原因の error の行を返し、GitHub へ要求を送らない', () => {
@@ -396,7 +396,7 @@ describe('review finish', () => {
     await verifies(context, 'PA-REVIEW-FINISH-13')
     await explains(`\`review-finish\` の action の inputs の検証のテストです。「${name}」のように input が欠けているか値が誤っている場合に、GitHub を呼び出さず、項目 \`${field}\` を示して終了コード 2 で step を失敗にすることを確認します。`)
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await whenStep('review-finish の action を呼び出す', async () => await runActionCase(main, { token: TOKEN, pr: '11', ...inputs }))
     await thenStep('終了コード 2 と入力の誤りの error の行を返し、GitHub へ要求を送らない', () => {
@@ -414,7 +414,7 @@ describe('review finish', () => {
   ])('実行のファイルが $name と、理由の分からない failed のコメントを書く', async ({ file }) => {
     await explains('`review-finish` の action の実行ファイルが読み込めない場合のテストです。実行ファイルが存在しない場合やディレクトリの場合に、理由が不明な `failed` のコメントを作成することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     const outcome = await finish({ ...FAILED_RUN, 'execution-file': file() })
     await thenStep('理由の分からない failed のコメントを書く', () => {
@@ -426,7 +426,7 @@ describe('review finish', () => {
   it('GITHUB_RUN_ATTEMPT が存在しないと、試行の番号を 1 にする', async () => {
     await explains('`review-finish` の action の試行番号のテストです。環境変数 `GITHUB_RUN_ATTEMPT` が存在しない場合に、重複判定用のコメントの試行番号を 1 にすることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_RUN_ATTEMPT: undefined }))
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish(CANCELLED_RUN)
     await thenStep('試行の番号を 1 にした目印を付ける', () => {
@@ -437,7 +437,7 @@ describe('review finish', () => {
   it('インラインコメントの本文と日時が文字列でなければ、指摘として数えない', async () => {
     await explains('`review-finish` の action の止まった場所の判定のテストです。インラインコメントの本文と日時が文字列でない場合に、指摘として扱わず、止まった場所を「指摘を投稿する前」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す偽の GitHub を起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: 1, created_at: 2 }]), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: 1, created_at: 2 }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
     await thenStep('止まった場所を指摘を投稿する前と書く', () => {
@@ -451,7 +451,7 @@ describe('review finish', () => {
   ])('$name が GitHub の失敗で止まると、PR を示して止まる', async ({ rules, line }) => {
     await explains('`review-finish` の action の GitHub API の失敗のテストです。PR の取得またはコメントの作成が GitHub の失敗で止まった場合に、対象の PR を示すエラーを表示して step を失敗にすることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    await givenStep('GitHub が失敗を返す偽の GitHub を起動する', async () => await startGithub(rules))
+    await givenStep('GitHub が失敗を返す GitHub のテストダブルを起動する', async () => await startGithub(rules))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('PR を示す error の行を出して終了コード 1 で止まる', () => {
@@ -466,7 +466,7 @@ describe('review finish', () => {
   ])('$name の応答が JSON でないと、error の行を出して終了コード 1 で終わる', async ({ name, rules }) => {
     await explains(`\`review-finish\` の action の GitHub の応答のテストです。${name}の応答が JSON でない場合に、\`error\` の行を出して終了コード 1 で step を失敗にすることを確認します。`)
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    await givenStep('GitHub が失敗を返す偽の GitHub を起動する', async () => await startGithub(rules))
+    await givenStep('GitHub が失敗を返す GitHub のテストダブルを起動する', async () => await startGithub(rules))
 
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('終了コード 1 と JSON の解析の error の行を返す', () => {

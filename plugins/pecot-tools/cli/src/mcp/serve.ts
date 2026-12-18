@@ -80,7 +80,7 @@ export function installStdoutGuard(stdout: WritableTarget, stderr: WritableTarge
 }
 
 /**
-SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはフェイクを渡す。
+SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはテストダブルを渡す。
 */
 export interface ProcessSignals {
   on(event: 'SIGTERM' | 'SIGINT' | 'exit', listener: () => void): void
@@ -189,7 +189,7 @@ export function mcpServeDefaultDependencies(): McpServeDependencies {
   return {
     createServer: () => createMcpServer(allTools()),
     createTransport: (stdin: Readable, stdout: Writable) => new StdioServerTransport(stdin, stdout),
-    /* c8 ignore next 2 -- 実 process.stdout を差し替えるため単体テストからは起動できない (installStdoutGuard 本体はフェイク stream で検証) */
+    /* c8 ignore next 2 -- 実 process.stdout を差し替えるので、コンポーネントテストからは起動できない。installStdoutGuard 本体は stream のテストダブルで検証する */
     installStdoutGuard: () => installStdoutGuard(process.stdout, process.stderr),
     stdin: process.stdin,
     stderr: process.stderr,

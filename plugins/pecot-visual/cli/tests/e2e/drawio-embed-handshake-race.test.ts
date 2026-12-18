@@ -37,7 +37,7 @@ afterEach(async () => {
 })
 
 /**
-実 Chromium を起動し、embed をローカルの偽物に差し替え、setContent の完了後に Node 側を止める。
+実 Chromium を起動し、embed をローカルのテストダブルに差し替え、setContent の完了後に Node 側を止める。
 */
 function mockLaunchWithSlowHandshake(): void {
   vi.doMock('../../src/infra/playwright/launch.js', () => ({
@@ -70,7 +70,7 @@ function mockLaunchWithSlowHandshake(): void {
 describe.skipIf(!isChromiumCached())('exportViaEmbed の handshake', () => {
   it('handshake の設置が遅れても、先に届いた init を取りこぼさず SVG を返す', async () => {
     await explains('`exportViaEmbed` の埋め込み画面との初期通信のテストです。Node.js 側の受信の準備が 4 秒遅れても、先に届いた `init` を取りこぼさず、期待どおりの SVG を制限時間内に返すことを確認します。')
-    givenStepSync('起動が遅い handshake の偽物に差し替えられている', () => {
+    givenStepSync('起動が遅い handshake のテストダブルに差し替えられている', () => {
       mockLaunchWithSlowHandshake()
     })
     const { exportViaEmbed } = await import('../../src/infra/drawio/screenshot.js')

@@ -129,7 +129,7 @@ describe('createDevServerRegistry', () => {
   it('起動して URL とポートを返す', async () => {
     await explains('dev サーバのレジストリ `createDevServerRegistry` の起動のテストです。talk-dir を指定して起動した場合に、既定の最初のポート 3030 で子を起動し、URL・ポート・pid を返すことを確認します。')
     const spawned: DevServerSpawnOptions[] = []
-    const registry = givenStepSync('子の spawn の引数を控える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('子の spawn の引数を控える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: (options: Readonly<DevServerSpawnOptions>) => {
         spawned.push(options)
         return makeFakeChild(4242).child
@@ -149,7 +149,7 @@ describe('createDevServerRegistry', () => {
   it('同じ talk-dir の再呼び出しでは起こし直さず既存を返す', async () => {
     await explains('dev サーバのレジストリの再利用のテストです。同じ talk-dir で続けて起動を要求した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
     let spawnCount = 0
-    const registry = givenStepSync('spawn の回数を数える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         spawnCount += 1
         return makeFakeChild(4242).child
@@ -175,7 +175,7 @@ describe('createDevServerRegistry', () => {
     // 同じデッキに dev サーバが二重に立ち、片方の表記では停止もできなくなる。
     await explains('dev サーバのレジストリの talk-dir の表記のテストです。末尾のスラッシュや `.` を含む表記でも、同じサーバとして再利用され、停止も同じサーバに届くことを確認します。')
     let spawnCount = 0
-    const registry = givenStepSync('spawn の回数を数える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         spawnCount += 1
         return makeFakeChild(4242).child
@@ -204,7 +204,7 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの子の終了のテストです。預かっていた子のプロセスがすでに終了している場合に、再び子を起動し、`reused: false` で新しい pid を返すことを確認します。')
     const children = [makeFakeChild(1), makeFakeChild(2)]
     let index = 0
-    const registry = givenStepSync('子を 2 つ順に返す偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('子を 2 つ順に返す依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         const fake = children.at(index)
         index += 1
@@ -229,7 +229,7 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリのポートの衝突のテストです。先に別のプロセスがポートを使っていて子がすぐ終了した場合に、次の候補のポートで起動し直し、終了した子へシグナルを送らないことを確認します。')
     const children = [makeFakeChild(1), makeFakeChild(2)]
     let index = 0
-    const registry = givenStepSync('1 本目がポート使用中で自滅する偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('1 本目がポート使用中で自滅する依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         const fake = children.at(index)
         index += 1
@@ -344,7 +344,7 @@ describe('createDevServerRegistry', () => {
   it('指定されたポートで起動する', async () => {
     await explains('dev サーバのレジストリのポートの指定のテストです。ポートを指定した場合に、そのポートで子を起動し、`reused: false` の結果を返すことを確認します。')
     const spawned: DevServerSpawnOptions[] = []
-    const registry = givenStepSync('spawn の引数を控える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('spawn の引数を控える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: (options: Readonly<DevServerSpawnOptions>) => {
         spawned.push(options)
         return makeFakeChild(23).child
@@ -428,7 +428,7 @@ describe('createDevServerRegistry', () => {
   it('起動済みの talk-dir へ同じポートを指定したら既存を返す', async () => {
     await explains('dev サーバのレジストリの起動済みの talk-dir のテストです。起動済みの talk-dir に同じポートを指定した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
     let spawnCount = 0
-    const registry = givenStepSync('spawn の回数を数える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         spawnCount += 1
         return makeFakeChild(26).child
@@ -450,7 +450,7 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの起動済みの talk-dir のテストです。別のポートを指定した場合に、既存のサーバを `SIGTERM` で止め、指定したポートで起動し直すことを確認します。')
     const children = [makeFakeChild(27), makeFakeChild(28)]
     let index = 0
-    const registry = givenStepSync('子を 2 つ順に返す偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('子を 2 つ順に返す依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         const fake = children.at(index)
         index += 1
@@ -507,7 +507,7 @@ describe('createDevServerRegistry', () => {
   it('起動済みの talk-dir へ別のポートを指定した呼び出しが中断済みなら、既存を止めずに cancelled を返す', async () => {
     await explains('dev サーバのレジストリのキャンセルのテストです。別のポートを指定した呼び出しがすでに中断されている場合に、既存のサーバを止めず、`dev-server-cancelled` の失敗を返すことを確認します。')
     const fake = makeFakeChild(30)
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
     await whenStep('既定のポートで起動しておく', async () => registry.start(TALK_DIRECTORY))
     const controller = whenStepSync('中断済みの AbortController を用意する', () => {
       const controller = new AbortController()
@@ -667,7 +667,7 @@ describe('createDevServerRegistry', () => {
       controller.abort()
       return controller
     })
-    const registry = givenStepSync('spawn の回数を数える偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         spawnCount += 1
         return makeFakeChild(11).child
@@ -715,7 +715,7 @@ describe('createDevServerRegistry', () => {
   it('stop は預かっているサーバを止め、動いていなければ止めなかったと返す', async () => {
     await explains('dev サーバのレジストリの停止のテストです。`stop` を呼んだ場合に、預かっているサーバを止めてポートを返し、2 回目は動いていないので `stopped: false` を返すことを確認します。')
     const fake = makeFakeChild(12)
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
     await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
 
     const stopped = whenStepSync('talk-dir を停止する', () => registry.stop(TALK_DIRECTORY))
@@ -736,7 +736,7 @@ describe('createDevServerRegistry', () => {
     // 「起動中のサーバはありません」という応答にポート番号が付くと読み取れない。
     await explains('dev サーバのレジストリの停止のテストです。自力で終了したサーバに `stop` を呼んだ場合に、ポートを含めず `stopped: false` を返し、終了した子へシグナルを送らないことを確認します。')
     const fake = makeFakeChild(17)
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
     await whenStep('talk-dir を起動し、子を自力で終了させる', async () => {
       await registry.start(TALK_DIRECTORY)
       fake.exit()
@@ -755,7 +755,7 @@ describe('createDevServerRegistry', () => {
   it('SIGTERM で終了しない子には、続けて SIGKILL を送る', async () => {
     await explains('dev サーバのレジストリの停止のテストです。`SIGTERM` で終了しない子に対して、一定の時間の後に `SIGKILL` を送ることを確認します。')
     const fake = makeFakeChild(13)
-    const registry = givenStepSync('SIGTERM に応じない偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
+    const registry = givenStepSync('SIGTERM に応じない子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
     await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
 
     await whenStep('停止を要求し、SIGKILL までの待ちを置く', async () => {
@@ -773,7 +773,7 @@ describe('createDevServerRegistry', () => {
   it('kill が失敗しても、停止の要求は例外を発生させずに結果を返す', async () => {
     await explains('dev サーバのレジストリの停止のテストです。子の `kill` が例外を発生させた場合でも、`stop` が例外を伝えず、`stopped: true` とポートを返すことを確認します。')
     const fake = makeFakeChild(14, { killThrows: true })
-    const registry = givenStepSync('kill が例外を投げる偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
+    const registry = givenStepSync('kill が例外を投げる子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
     await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
 
     thenStepSync('kill の失敗を伝えずに stopped: true とポートを返す', () => {
@@ -785,7 +785,7 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの `shutdown` のテストです。複数の talk-dir のサーバを預かっている場合に、すべての子へ `SIGTERM` を送り、以降の `stop` が `stopped: false` を返すことを確認します。')
     const children = [makeFakeChild(15), makeFakeChild(16)]
     let index = 0
-    const registry = givenStepSync('子を 2 つ順に返す偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
+    const registry = givenStepSync('子を 2 つ順に返す依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
         const fake = children.at(index)
         index += 1
@@ -899,7 +899,7 @@ describe('createDevServerRegistry.stopAndWait', () => {
 
   it('動いていなければ待たずに stopped: false で戻る', async () => {
     await explains('dev サーバのレジストリの `stopAndWait` のテストです。動いているサーバがない場合に、待たずに `stopped: false` を返すことを確認します。')
-    const registry = givenStepSync('既定の偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies()))
+    const registry = givenStepSync('既定の依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies()))
 
     const result = await whenStep('起動していない talk-dir を stopAndWait で停止する', async () => registry.stopAndWait(TALK_DIRECTORY))
 
@@ -1050,7 +1050,7 @@ describe('slideDevTool', () => {
     givenStepSync('talk-dir の node_modules を削除してある', () => {
       rmSync(modules, { recursive: true })
     })
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(556).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(556).child })))
     const ensureThemeLinked: EnsureThemeLinked = () => {
       mkdirSync(modules, { recursive: true })
       return Promise.resolve({ ...NOT_RELINKED, relinked: true, regenerated: false, nodeModulesTarget: '/runtime/current/node_modules' })
@@ -1151,7 +1151,7 @@ describe('slideDevTool', () => {
   it('MCP のキャンセルの signal と警告の出力先を、テーマの取得へ渡し、警告を warnings に載せる', async () => {
     await explains('`slide_dev` ツールのテーマの取得への引数のテストです。MCP のキャンセルの `signal` と警告の出力先を、テーマの取得へ渡し、取得中の警告が結果の `warnings` に含まれることを確認します。')
     const received: { signal: AbortSignal | undefined }[] = []
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(557).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(557).child })))
     const controller = new AbortController()
     const ensureThemeLinked: EnsureThemeLinked = (_directory, context) => {
       received.push({ signal: context.signal })
@@ -1215,7 +1215,7 @@ describe('slideDevTool', () => {
   it('起動できたら URL・ポート・pid を data に載せる', async (context) => {
     await verifies(context, 'PV-SLIDE-DEV-01')
     await explains('`slide_dev` ツールの起動の成功のテストです。起動が成功した場合は、`slide.dev.started` と URL・ポート・pid を結果に含め、本文にも URL が含まれることを確認します。')
-    const registry = givenStepSync('pid 555 の偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(555).child })))
+    const registry = givenStepSync('pid 555 の子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(555).child })))
 
     const result = await whenStep('slide_dev で talk-dir を起動する', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
 
@@ -1238,7 +1238,7 @@ describe('slideDevTool', () => {
   it('port を指定したらそのポートで起動する', async (context) => {
     await verifies(context, 'PV-SLIDE-DEV-03')
     await explains('`slide_dev` ツールのポートの指定のテストです。`port` を指定した場合に、そのポートで起動し、結果の URL にもそのポートが含まれることを確認します。')
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(560).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(560).child })))
 
     const result = await whenStep('port: 5000 を指定して slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: talkDirectory, port: 5000, stop: false }, CALL))
 
@@ -1281,7 +1281,7 @@ describe('slideDevTool', () => {
   it('起動済みなら reused として同じ URL を返す', async (context) => {
     await verifies(context, 'PV-SLIDE-DEV-02')
     await explains('`slide_dev` ツールの再利用のテストです。起動済みの talk-dir を再び指定した場合は、`slide.dev.reused` と同じポートを返し、`reused` が `true` になることを確認します。')
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(556).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(556).child })))
     const tool = givenStepSync('レジストリを差し込んだ slide_dev を組み立ててある', () => toolWith(registry))
     await whenStep('slide_dev で talk-dir を起動しておく', async () => tool.handler({ dir: talkDirectory, stop: false }, CALL))
 
@@ -1349,7 +1349,7 @@ describe('slideDevTool', () => {
     // 止めるのに @slidev/cli は要らない。ガードを停止の前に置くと、起動後に依存を失った
     // 環境で「動いているサーバを止められない」行き止まりになる。
     await explains('`slide_dev` ツールの停止のテストです。実行時依存が取得されていない状態でも、`stop` を指定した場合に停止でき、`slide.dev.stopped` と `stopped: true` を返すことを確認します。')
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(559).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(559).child })))
     await whenStep('実行時依存のある slide_dev で talk-dir を起動しておく', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
     const tool = whenStepSync('実行時依存が無い状態の slide_dev を組み立てる', () => withOutputCheck(slideDevTool(() => registry, () => runtimeDependencies(false))))
 
@@ -1365,7 +1365,7 @@ describe('slideDevTool', () => {
     await verifies(context, 'PV-SLIDE-DEV-04')
     // 停止は talk-dir の体裁と無関係で、消えた talk-dir のサーバも止められる必要がある。
     await explains('`slide_dev` ツールの停止のテストです。talk-dir が削除された後でも、`stop` を指定すると talk-dir を検証せず、サーバを止めて `slide.dev.stopped` を返すことを確認します。')
-    const registry = givenStepSync('偽の子を返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(558).child })))
+    const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(558).child })))
     const tool = givenStepSync('レジストリを差し込んだ slide_dev を組み立ててある', () => toolWith(registry))
     await whenStep('slide_dev で talk-dir を起動し、talk-dir を削除する', async () => {
       await tool.handler({ dir: talkDirectory, stop: false }, CALL)
@@ -1388,7 +1388,7 @@ describe('slideDevTool', () => {
   it('動いていないサーバへの stop は失敗にしない', async (context) => {
     await verifies(context, 'PV-SLIDE-DEV-05')
     await explains('`slide_dev` ツールの停止のテストです。動いていないサーバに `stop` を指定した場合に、エラーにせず、`slide.dev.stopped` と `stopped: false` を返すことを確認します。')
-    const registry = givenStepSync('既定の偽の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies()))
+    const registry = givenStepSync('既定の依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies()))
 
     const result = await whenStep('起動していない talk-dir で stop: true の slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: talkDirectory, stop: true }, CALL))
 

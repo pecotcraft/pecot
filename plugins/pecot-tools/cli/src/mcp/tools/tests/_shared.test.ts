@@ -1,4 +1,4 @@
-// 偽 awscli を PATH 先頭へ差し込み、executeAllowlisted の実行処理（成功 / 事前拒否 /
+// awscli のテストダブルを PATH 先頭へ差し込み、executeAllowlisted の実行処理（成功 / 事前拒否 /
 // 失敗種別 / 時間切れ / 未導入 / 切り詰め）を検証する。
 //
 // PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
@@ -186,8 +186,8 @@ describe('共通スキーマ', () => {
 
 describe('executeAllowlisted', () => {
   it('JSON の出力は、そのまま data にして成功を返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`sts get-caller-identity` を実行した場合は、`ok` が真で、JSON の出力が `data` に入り、期待した引数で awscli が呼ばれることを確認します。')
-    const fake = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`sts get-caller-identity` を実行した場合は、`ok` が真で、JSON の出力が `data` に入り、期待した引数で awscli が呼ばれることを確認します。')
+    const fake = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(IDENTITY_ENTRY, { region: 'ap-northeast-1' }, CONTEXT))
 
@@ -202,8 +202,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('入力の検証で拒否したときは、awscli を起動しない', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`max_items` に `0` を渡した場合に、種類が `invalid-input` の失敗を返し、awscli のコマンドが 1 回も呼ばれないことを確認します。')
-    const fake = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`max_items` に `0` を渡した場合に、種類が `invalid-input` の失敗を返し、awscli のコマンドが 1 回も呼ばれないことを確認します。')
+    const fake = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, { max_items: 0 }, CONTEXT))
 
@@ -215,8 +215,8 @@ describe('executeAllowlisted', () => {
 
   it('AccessDenied は permission-denied と判定し、log には資格情報を伏せ字にした出力を入れる', async (context) => {
     await verifies(context, 'PT-COMMON-12')
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDeniedException` を出力する awscli を実行した場合は、`permission-denied` の失敗になり、`log` が伏せられることを確認します。')
-    givenStepSync('AccessDenied を返す偽の awscli がある', () => fakeAws.install({ fixture: 'access-denied' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDeniedException` を出力する awscli を実行した場合は、`permission-denied` の失敗になり、`log` が伏せられることを確認します。')
+    givenStepSync('AccessDenied を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'access-denied' }))
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT))
 
@@ -231,8 +231,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('終了コードが 252 のときは、invalid-input と判定する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。終了コード `252` で終了する awscli を実行した場合に、種類が `invalid-input` の失敗を返すことを確認します。')
-    givenStepSync('終了コード 252 で終了する偽の awscli がある', () => fakeAws.install({ fixture: 'invalid-input' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。終了コード `252` で終了する awscli を実行した場合に、種類が `invalid-input` の失敗を返すことを確認します。')
+    givenStepSync('終了コード 252 で終了する awscli のテストダブルがある', () => fakeAws.install({ fixture: 'invalid-input' }))
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT))
 
@@ -242,7 +242,7 @@ describe('executeAllowlisted', () => {
   })
 
   // 実 awscli 2.36.40（2026-09-07 採取）の stderr と終了コードをそのまま置いた fixture。
-  // 分類器の単体テストとは別に、実出力が実行処理を通っても同じ種別になることを見る。
+  // 分類器のコンポーネントテストとは別に、実出力が実行処理を通っても同じ種別になることを見る。
   const CAPTURED_FIXTURES: readonly {
     readonly fixture: string
     readonly kind: FailureKind
@@ -258,8 +258,8 @@ describe('executeAllowlisted', () => {
   ]
 
   it.each(CAPTURED_FIXTURES)('実際に採取した失敗のフィクスチャ $fixture は、$kind と判定する', async (captured) => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。実際の awscli から採取した stderr と終了コードを再現するフィクスチャを実行した場合は、`auth-missing` など期待した種類の失敗になることを確認します。')
-    givenStepSync('採取した失敗を再現する偽の awscli がある', () => fakeAws.install({ fixture: captured.fixture }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。実際の awscli から採取した stderr と終了コードを再現するフィクスチャを実行した場合は、`auth-missing` など期待した種類の失敗になることを確認します。')
+    givenStepSync('採取した失敗を再現する awscli のテストダブルがある', () => fakeAws.install({ fixture: captured.fixture }))
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT))
 
@@ -273,8 +273,8 @@ describe('executeAllowlisted', () => {
 
   it('時間切れになったときは、timeout と判定する', async (context) => {
     await verifies(context, 'PT-COMMON-08')
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。終了しない awscli を 500 ミリ秒の制限時間で実行した場合に、種類が `timeout` の失敗を返し、`detail` に範囲を絞るよう促す文が含まれることを確認します。')
-    givenStepSync('終了しない偽の awscli がある', () => fakeAws.install({ hang: true }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。終了しない awscli を 500 ミリ秒の制限時間で実行した場合に、種類が `timeout` の失敗を返し、`detail` に範囲を絞るよう促す文が含まれることを確認します。')
+    givenStepSync('終了しない awscli のテストダブルがある', () => fakeAws.install({ hang: true }))
 
     const result = await whenStep('制限時間 500 ミリ秒で許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT, { timeoutMs: 500 }))
 
@@ -285,7 +285,7 @@ describe('executeAllowlisted', () => {
   })
 
   it('awscli が導入されていないときは、awscli-missing と判定する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。PATH に awscli が存在しない場合は、種類が `awscli-missing` の失敗を返し、`detail` に `PATH` が含まれることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。PATH に awscli が存在しない場合は、種類が `awscli-missing` の失敗を返し、`detail` に `PATH` が含まれることを確認します。')
     givenStepSync('awscli を含まない PATH を用意する', () => {
       fakeAws.withoutAws()
     })
@@ -299,8 +299,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('出力の NextToken を、nextToken にも設定する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。ページ分割された出力を返す awscli を実行した場合に、`data` に `NextToken` と同じ値の `nextToken` が含まれることを確認します。')
-    givenStepSync('ページ分割された出力を返す偽の awscli がある', () => fakeAws.install({ fixture: 'paginated' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。ページ分割された出力を返す awscli を実行した場合に、`data` に `NextToken` と同じ値の `nextToken` が含まれることを確認します。')
+    givenStepSync('ページ分割された出力を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'paginated' }))
 
     const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT))
 
@@ -310,8 +310,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('ページ分割を持たないツールは、nextToken を作らない', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。ページ分割のないツールで、`NextToken` を含む出力を受け取った場合に、`data` に `nextToken` が含まれないことを確認します。')
-    givenStepSync('ページ分割された出力を返す偽の awscli がある', () => fakeAws.install({ fixture: 'paginated' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。ページ分割のないツールで、`NextToken` を含む出力を受け取った場合に、`data` に `nextToken` が含まれないことを確認します。')
+    givenStepSync('ページ分割された出力を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'paginated' }))
 
     const result = await whenStep('ページ分割を持たないコマンドを実行する', async () => executeAllowlisted(IDENTITY_ENTRY, {}, CONTEXT))
 
@@ -321,8 +321,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('JSON の出力を持たないツールは、出力を行の配列にして返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`s3 ls` のように JSON を出力しないコマンドを実行した場合に、`data` が `lines` に出力の各行を入れたものになることを確認します。')
-    givenStepSync('s3 ls の出力を返す偽の awscli がある', () => fakeAws.install({ fixture: 's3-ls' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`s3 ls` のように JSON を出力しないコマンドを実行した場合に、`data` が `lines` に出力の各行を入れたものになることを確認します。')
+    givenStepSync('s3 ls の出力を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 's3-ls' }))
 
     const result = await whenStep('JSON を出力しないコマンドを実行する', async () => executeAllowlisted(LS_ENTRY, {}, CONTEXT))
 
@@ -334,8 +334,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('出力が空のときは、空の行の配列を返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。標準出力が空の場合は、`data` が空の配列を持つ `lines` になることを確認します。')
-    givenStepSync('標準出力が空の偽の awscli がある', () => fakeAws.install({ fixture: 'no-such-fixture' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。標準出力が空の場合は、`data` が空の配列を持つ `lines` になることを確認します。')
+    givenStepSync('標準出力が空の awscli のテストダブルがある', () => fakeAws.install({ fixture: 'no-such-fixture' }))
 
     const result = await whenStep('JSON を出力しないコマンドを実行する', async () => executeAllowlisted(LS_ENTRY, {}, CONTEXT))
 
@@ -345,9 +345,9 @@ describe('executeAllowlisted', () => {
   })
 
   it('出力がオブジェクトではない JSON のときは、行の配列として返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。出力が `[1, 2]` のような配列の JSON の場合に、`data` が元の文字列を 1 行とした `lines` になることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。出力が `[1, 2]` のような配列の JSON の場合に、`data` が元の文字列を 1 行とした `lines` になることを確認します。')
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('配列の JSON を出力する偽の awscli がある', () => {
+      givenStepSync('配列の JSON を出力する awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'array.stdout'), '[1, 2]\n')
         fakeAws.install({ fixture: 'array', fixtureDir: directory })
       })
@@ -361,10 +361,10 @@ describe('executeAllowlisted', () => {
   })
 
   it('出力が JSON として解析できないときは、行の配列として返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。JSON のコマンドが警告の文字列だけを出力した場合に、`data` がその行を含む `lines` になることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。JSON のコマンドが警告の文字列だけを出力した場合に、`data` がその行を含む `lines` になることを確認します。')
     // jsonOutput のツールでも警告行だけが返ることがある（JSON.parse が失敗する場合）。
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('警告の文字列だけを出力する偽の awscli がある', () => {
+      givenStepSync('警告の文字列だけを出力する awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'broken.stdout'), 'not json at all\n')
         fakeAws.install({ fixture: 'broken', fixtureDir: directory })
       })
@@ -379,10 +379,10 @@ describe('executeAllowlisted', () => {
 
   it('成功したときの標準出力に含まれる資格情報も、伏せ字にする', async (context) => {
     await verifies(context, 'PT-COMMON-15')
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功の出力に `AKIA` で始まるアクセスキー ID が含まれる場合に、`data` の値が `[redacted]` に置き換わることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功の出力に `AKIA` で始まるアクセスキー ID が含まれる場合に、`data` の値が `[redacted]` に置き換わることを確認します。')
     // 秘匿化は応答全体が対象。log 側だけ固定すると、成功時の退行を見逃す。
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('アクセスキー ID を出力する偽の awscli がある', () => {
+      givenStepSync('アクセスキー ID を出力する awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'leaky.stdout'), '{"AccessKeyId":"AKIAIOSFODNN7EXAMPLE"}\n')
         fakeAws.install({ fixture: 'leaky', fixtureDir: directory })
       })
@@ -397,9 +397,9 @@ describe('executeAllowlisted', () => {
   })
 
   it('log が上限を超えたときは、切り詰めたことを detail に残す', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。上限を超える標準エラー出力を出して失敗した場合に、`log` が上限のバイト数に収まり、`detail` に `log exceeded the limit` が含まれることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。上限を超える標準エラー出力を出して失敗した場合に、`log` が上限のバイト数に収まり、`detail` に `log exceeded the limit` が含まれることを確認します。')
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('上限を超える標準エラー出力を出す偽の awscli がある', () => {
+      givenStepSync('上限を超える標準エラー出力を出す awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'noisy.stderr'), 'y'.repeat(OUTPUT_LIMIT_BYTES + 1024))
         writeFileSync(path.join(directory, 'noisy.exit'), '254\n')
         fakeAws.install({ fixture: 'noisy', fixtureDir: directory })
@@ -416,10 +416,10 @@ describe('executeAllowlisted', () => {
   })
 
   it('失敗したときの structuredContent も、outputSchema に適合する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDenied` で失敗した結果を、必須項目の宣言がある場合とない場合の両方の出力スキーマで検証した場合に、問題が 0 件であることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDenied` で失敗した結果を、必須項目の宣言がある場合とない場合の両方の出力スキーマで検証した場合に、問題が 0 件であることを確認します。')
     // SDK の validateToolOutput は isError が真なら検証を省くため、失敗時のずれは
     // プロトコル越しでは検出されない。ここで直接スキーマに掛ける。
-    givenStepSync('AccessDenied を返す偽の awscli がある', () => fakeAws.install({ fixture: 'access-denied' }))
+    givenStepSync('AccessDenied を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'access-denied' }))
 
     const content = await whenStep('失敗の結果を structuredContent に変換する', async () => {
       const result = await executeAllowlisted(LIST_ENTRY, {}, CONTEXT)
@@ -433,8 +433,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('失敗したときは、最上位に kind と detail を置き、reason と stderr を含めない', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDenied` で失敗した結果を変換した場合に、`structuredContent` に `kind` と `detail` が含まれ、`reason` と `stderr` が含まれないことを確認します。')
-    givenStepSync('AccessDenied を返す偽の awscli がある', () => fakeAws.install({ fixture: 'access-denied' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDenied` で失敗した結果を変換した場合に、`structuredContent` に `kind` と `detail` が含まれ、`reason` と `stderr` が含まれないことを確認します。')
+    givenStepSync('AccessDenied を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'access-denied' }))
 
     const { result, content } = await whenStep('失敗の結果を structuredContent に変換する', async () => {
       const executed = await executeAllowlisted(LIST_ENTRY, {}, CONTEXT)
@@ -449,8 +449,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('成功したときは、stderr、log、入れ物の項目を含めない', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功した結果を変換した場合に、`structuredContent` に `stderr`、`log`、`ok`、`exitCode`、`data`、`artifacts`、`message` が含まれないことを確認します。')
-    givenStepSync('偽の awscli がある', () => fakeAws.install())
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功した結果を変換した場合に、`structuredContent` に `stderr`、`log`、`ok`、`exitCode`、`data`、`artifacts`、`message` が含まれないことを確認します。')
+    givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const content = await whenStep('成功の結果を structuredContent に変換する', async () =>
       toCallToolResult(await executeAllowlisted(IDENTITY_ENTRY, {}, CONTEXT)).structuredContent)
@@ -463,7 +463,7 @@ describe('executeAllowlisted', () => {
   })
 
   it('必須の項目を宣言しないツールの outputSchema は、宣言した項目を任意として受け付け、宣言にない項目や型が違う項目を拒否する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。必須の宣言がないツールの出力スキーマで、空のオブジェクトや宣言した項目は問題がなく、宣言にない `Account` や型が違う `log` は問題として検出されることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。必須の宣言がないツールの出力スキーマで、空のオブジェクトや宣言した項目は問題がなく、宣言にない `Account` や型が違う `log` は問題として検出されることを確認します。')
     const tool = givenStepSync('必須の項目を宣言しないツール定義がある', () => LIST_TOOL)
 
     const issues = await whenStep('出力スキーマに構造化された内容を掛けて、問題を集める', async () => ({
@@ -484,7 +484,7 @@ describe('executeAllowlisted', () => {
   })
 
   it('必須の項目を宣言したツールの outputSchema は、成功の形のどれか、または kind と detail を求める', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。必須の項目を宣言したツールの出力スキーマで、`Functions` や `lines`、`kind` と `detail` のいずれかがあれば問題がなく、空のオブジェクトは問題として検出されることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。必須の項目を宣言したツールの出力スキーマで、`Functions` や `lines`、`kind` と `detail` のいずれかがあれば問題がなく、空のオブジェクトは問題として検出されることを確認します。')
     const tool = givenStepSync('必須の項目を宣言したツール定義がある', () => REQUIRED_LIST_TOOL)
 
     const issues = await whenStep('出力スキーマに構造化された内容を掛けて、問題を集める', async () => ({
@@ -511,9 +511,9 @@ describe('executeAllowlisted', () => {
   })
 
   it('宣言したキーだけを残し、取り除いたキーの名前を warnings に 1 行で入れる', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。宣言にない `NewKey` と `Other` を含む出力を、宣言したキーで絞った場合に、宣言したキーだけが `data` に残り、`warnings` に取り除いたキーの名前が 1 行で入ることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。宣言にない `NewKey` と `Other` を含む出力を、宣言したキーで絞った場合に、宣言したキーだけが `data` に残り、`warnings` に取り除いたキーの名前が 1 行で入ることを確認します。')
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('宣言にないキーを含む出力を返す偽の awscli がある', () => {
+      givenStepSync('宣言にないキーを含む出力を返す awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'extra.stdout'), '{"UserId":"u","Account":"1","Arn":"a","NewKey":1,"Other":{}}\n')
         fakeAws.install({ fixture: 'extra', fixtureDir: directory })
       })
@@ -533,8 +533,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('取り除くキーがないときは、warnings を追加しない', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。宣言したキーだけの出力を、宣言したキーで絞った場合に、`data` に `warnings` が含まれないことを確認します。')
-    givenStepSync('偽の awscli がある', () => fakeAws.install())
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。宣言したキーだけの出力を、宣言したキーで絞った場合に、`data` に `warnings` が含まれないことを確認します。')
+    givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('宣言したキーで絞って許可リストのコマンドを実行する', async () =>
       executeAllowlisted(IDENTITY_ENTRY, {}, CONTEXT, { responseKeys: IDENTITY_KEYS }))
@@ -546,8 +546,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('宣言したキーで絞っても、NextToken を nextToken にも設定する', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`Functions` と `NextToken` を宣言したキーで絞った場合に、`nextToken` に `NextToken` と同じ値が設定され、`warnings` が含まれないことを確認します。')
-    givenStepSync('ページ分割された出力を返す偽の awscli がある', () => fakeAws.install({ fixture: 'paginated' }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`Functions` と `NextToken` を宣言したキーで絞った場合に、`nextToken` に `NextToken` と同じ値が設定され、`warnings` が含まれないことを確認します。')
+    givenStepSync('ページ分割された出力を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'paginated' }))
 
     const result = await whenStep('宣言したキーで絞って許可リストのコマンドを実行する', async () =>
       executeAllowlisted(LIST_ENTRY, {}, CONTEXT, { responseKeys: new Set(['Functions', 'NextToken']) }))
@@ -560,10 +560,10 @@ describe('executeAllowlisted', () => {
 
   it('出力が上限を超えたときは、先頭を残して切り詰め、truncated を真にする', async (context) => {
     await verifies(context, 'PT-COMMON-11')
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。上限を超える JSON の出力を受け取った場合は、`truncated` が真になり、`output` が上限のバイト数以内になり、`max_items` の案内が含まれることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。上限を超える JSON の出力を受け取った場合は、`truncated` が真になり、`output` が上限のバイト数以内になり、`max_items` の案内が含まれることを確認します。')
     await withFixtureDirectory(async (directory) => {
       const body = `{"Functions":["${'x'.repeat(OUTPUT_LIMIT_BYTES)}"]}`
-      givenStepSync('上限を超える JSON を出力する偽の awscli がある', () => {
+      givenStepSync('上限を超える JSON を出力する awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'large.stdout'), body)
         fakeAws.install({ fixture: 'large', fixtureDir: directory })
       })
@@ -585,8 +585,8 @@ describe('executeAllowlisted', () => {
   })
 
   it('キャンセルされたときは、awscli のプロセスに SIGTERM を伝える', async () => {
-    await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。実行中に `AbortController` で中断した場合は、`ok` が偽の失敗を返し、種類が `timeout` ではないことを確認します。')
-    const instance = givenStepSync('終了しない偽の awscli がある', () => fakeAws.install({ hang: true }))
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。実行中に `AbortController` で中断した場合は、`ok` が偽の失敗を返し、種類が `timeout` ではないことを確認します。')
+    const instance = givenStepSync('終了しない awscli のテストダブルがある', () => fakeAws.install({ hang: true }))
     const controller = new AbortController()
 
     const running = await givenStep('終了しない awscli の実行が始まり、本体が起動している', async () => {
@@ -646,7 +646,7 @@ function messageOf(error: unknown): string {
 describe('実行前拒否 (reject)', () => {
   it('reject が理由を返したときは、awscli を起動せず、その種類とメッセージで失敗を返す', async () => {
     await explains('実行前の拒否の仕組み（`reject`）のテストです。`reject` が `not-allowed` の理由を返した場合に、その種類と文で失敗を返し、awscli が 1 回も呼ばれないことを確認します。')
-    const fake = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    const fake = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('拒否する reject を付けて許可リストのコマンドを実行する', async () =>
       executeAllowlisted(LIST_ENTRY, {}, CONTEXT, {
@@ -665,7 +665,7 @@ describe('実行前拒否 (reject)', () => {
 
   it('reject が invalid-input を返したときも、awscli を起動せず失敗を返す', async () => {
     await explains('実行前の拒否の仕組み（`reject`）のテストです。`reject` が `invalid-input` の理由を返した場合に、種類が `invalid-input` の失敗を返し、awscli が 1 回も呼ばれないことを確認します。')
-    const fake = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    const fake = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('invalid-input で拒否する reject を付けて許可リストのコマンドを実行する', async () =>
       executeAllowlisted(LIST_ENTRY, {}, CONTEXT, {
@@ -680,7 +680,7 @@ describe('実行前拒否 (reject)', () => {
 
   it('reject が undefined を返したときは、通常どおり実行する', async () => {
     await explains('実行前の拒否の仕組み（`reject`）のテストです。`reject` が `undefined` を返した場合に、`ok` が真で、awscli が 1 回呼ばれることを確認します。')
-    const fake = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    const fake = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('何も拒否しない reject を付けて許可リストのコマンドを実行する', async () =>
       executeAllowlisted(IDENTITY_ENTRY, {}, CONTEXT, { reject: NO_REJECTION }))
@@ -852,7 +852,7 @@ describe('allowlistedTool', () => {
   it('ハンドラは、宣言にない最上位のキーを取り除き、warnings にそのキーの名前を入れる', async () => {
     await explains('許可リストのエントリからツール定義を作る `allowlistedTool` のテストです。宣言にない `NewKey` を含む出力を返す awscli を MCP 経由で呼び出した場合は、宣言したキーだけが残り、`warnings` に `NewKey` が入ることを確認します。')
     await withFixtureDirectory(async (directory) => {
-      givenStepSync('宣言にないキーを含む出力を返す偽の awscli がある', () => {
+      givenStepSync('宣言にないキーを含む出力を返す awscli のテストダブルがある', () => {
         writeFileSync(path.join(directory, 'extra.stdout'), '{"UserId":"u","Account":"1","Arn":"a","NewKey":1}\n')
         fakeAws.install({ fixture: 'extra', fixtureDir: directory })
       })
@@ -894,7 +894,7 @@ describe('allowlistedTool', () => {
 
   it('ハンドラは、executeAllowlisted の結果を CallToolResult に変換する', async () => {
     await explains('許可リストのエントリからツール定義を作る `allowlistedTool` のテストです。`region` を指定してツールを呼び出した場合は、`isError` が未設定で、`Account` が含まれ、`--region` 付きの引数で awscli が呼ばれることを確認します。')
-    const instance = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    const instance = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
 
     const result = await whenStep('region を指定して MCP でツールを呼び出す', async () => callTool(
       allowlistedTool({ entry: IDENTITY_ENTRY, ...SPEC }),
@@ -912,7 +912,7 @@ describe('allowlistedTool', () => {
 
   it('指定した reject を、ハンドラで有効にする', async () => {
     await explains('許可リストのエントリからツール定義を作る `allowlistedTool` のテストです。`region` が未指定のときに拒否する `reject` を指定してツールを呼び出した場合に、`isError` が真で種類が `invalid-input` になり、awscli が呼ばれないことを確認します。')
-    const instance = givenStepSync('偽の awscli がある', () => fakeAws.install())
+    const instance = givenStepSync('awscli のテストダブルがある', () => fakeAws.install())
     const tool = givenStepSync('region が未指定のときに拒否する reject を付けたツール定義がある', () => allowlistedTool({
       entry: IDENTITY_ENTRY,
       ...SPEC,
@@ -932,13 +932,13 @@ describe('allowlistedTool', () => {
 
   it('指定した timeoutMs を、ハンドラで有効にする', async () => {
     await explains('許可リストのエントリからツール定義を作る `allowlistedTool` のテストです。制限時間を 500 ミリ秒にして、終了しない awscli を呼び出した場合に、`structuredContent` の種類が `timeout` になることを確認します。')
-    givenStepSync('終了しない偽の awscli がある', () => fakeAws.install({ hang: true }))
+    givenStepSync('終了しない awscli のテストダブルがある', () => fakeAws.install({ hang: true }))
     const tool = givenStepSync('制限時間 500 ミリ秒のツール定義がある', () => allowlistedTool({ entry: IDENTITY_ENTRY, ...SPEC }, { timeoutMs: 500 }))
 
     const result = await whenStep('MCP でツールを呼び出す', async () => callTool(tool, {}))
 
     thenStepSync('structuredContent の種類が timeout になる', () => {
-      // hang する偽 awscli が 500ms で打ち切られる = timeoutMs が届いている。
+      // hang する awscli のテストダブルを 500ms で打ち切れば、timeoutMs が届いている。
       expect(result['structuredContent']).toMatchObject({ kind: 'timeout' })
     })
   })
@@ -946,10 +946,10 @@ describe('allowlistedTool', () => {
 
 describe('MCP サーバ経由の並行実行', () => {
   it('5 件を同時に呼び出すと、5 件目は先行の呼び出しの完了後に起動する', async () => {
-    await explains('MCP サーバ経由の並行実行のテストです。1 秒かかる偽の awscli を 5 件同時に呼び出した場合に、起動するのが 4 件までで、完了後に 5 件目が起動することを確認します。')
+    await explains('MCP サーバ経由の並行実行のテストです。1 秒かかる awscli のテストダブルを 5 件同時に呼び出した場合に、起動するのが 4 件までで、完了後に 5 件目が起動することを確認します。')
     // 上限 4 の実行器で「5 件目が 4 件のいずれかの完了後に開始する」ことを
-    // 偽 awscli の遅延で固定する。
-    const instance = givenStepSync('1 秒かかる偽の awscli がある', () => fakeAws.install({ sleepSeconds: 1 }))
+    // awscli のテストダブルの遅延で固定する。
+    const instance = givenStepSync('1 秒かかる awscli のテストダブルがある', () => fakeAws.install({ sleepSeconds: 1 }))
 
     const tool: ToolDefinition = {
       name: 'aws_sts_get_caller_identity',

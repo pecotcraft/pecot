@@ -6,7 +6,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { FrontmatterError, parseFrontmatter } from '../frontmatter.js'
 
-// 期待値は、Python の CLI の実出力（tests/python-output/frontmatter.json。作り直さない記録）。
+// 期待結果は、Python の CLI の実出力（tests/python-output/frontmatter.json。作り直さない記録）。
 // フロントマターの YAML → 検証後の値、または FrontmatterError の文。
 const OUTPUTS = frontmatterOutputs()
 
@@ -55,7 +55,7 @@ describe('Python の出力との一致', () => {
   })
 
   it.each(OUTPUTS.issue)('issue のフロントマターが %j のとき、Python の出力と一致する（意図して変えた入力を除く）', async (yamlText, recorded) => {
-    await explains('フロントマターを検証する関数が、Python の CLI の記録と同じ結果を返すことのテストです。issue のフロントマターを渡した場合に、検証後の値かエラーの文が記録と同じになり、#378 で意図して変えた入力だけは変更後の期待値と同じになることを確認します。')
+    await explains('フロントマターを検証する関数が、Python の CLI の記録と同じ結果を返すことのテストです。issue のフロントマターを渡した場合に、検証後の値かエラーの文が記録と同じになり、#378 で意図して変えた入力だけは変更後の期待結果と同じになることを確認します。')
     const input = givenStepSync(`issue のフロントマターの YAML ${JSON.stringify(yamlText)} がある`, () => yamlText)
     const result = whenStepSync('フロントマターを検証する', () => run(parseFrontmatter, input))
     thenStepSync('Python の出力と同じ結果を返す', () => {

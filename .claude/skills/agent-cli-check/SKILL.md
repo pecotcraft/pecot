@@ -18,7 +18,7 @@ description: Claude Code のスキルの発火・フック・プラグインの�
    | 確かめたいこと | 手段 |
    |:---|:---|
    | 1 回の挙動（フック・プラグインの読み込み・画面の表示） | `claude -p` と `--output-format stream-json --verbose` |
-   | スキルの発火・ツールの呼び出しの順（発火率・回帰・プラグインの有無の差） | `features/` の `@eval` の Scenario（`claude plugin eval`） |
+   | スキルの発火・ツールの呼び出しの順（発火率・リグレッション・プラグインの有無の差） | `features/` の `@eval` の Scenario（`claude plugin eval`） |
    | TUI にだけ出るもの（ダイアログ・ステータス行） | tmux で `claude` を起動し、`send-keys` と `capture-pane` を使う |
    | フック・MCP の詳しいログ | `--debug-file` |
 

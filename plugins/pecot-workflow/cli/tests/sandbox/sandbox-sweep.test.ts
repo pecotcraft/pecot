@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはテストの一時ディレクトリ配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- フィクスチャを組み替える作業用のクラスを渡す */
-// sandbox-sweep.sh を、偽の gh で動かして結果を確かめる。
-// 偽の gh は呼び出しの引数を記録し、読む呼び出しにはエンドポイントごとのフィクスチャを返す。書き込みの有無と順は、その記録で見る。
+// sandbox-sweep.sh を、gh のテストダブルで動かして結果を確かめる。
+// gh のテストダブルは呼び出しの引数を記録し、読む呼び出しにはエンドポイントごとのフィクスチャを返す。書き込みの有無と順は、その記録で見る。
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -155,7 +155,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
   describe('契約の 6 つの場合', () => {
     it('形式に合う PR・ブランチ・Issue を、PR・ブランチ・Issue の順に片付ける', async () => {
       await explains('`sandbox-sweep.sh` がテスト環境リポジトリを片付ける動作のテストです。`cuj 456-ab12` の形式に合う PR・ブランチ・Issue が、PR・ブランチ・Issue の順に閉じられるか削除されることを確認します。')
-      givenStepSync('偽の gh に、形式に合う PR・ブランチ・Issue を置く', () => {
+      givenStepSync('gh のテストダブルに、形式に合う PR・ブランチ・Issue を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('cuj/456-ab12')
         environment.issues([issue(11, '[Task] [cuj 456-ab12] 直す'), issue(12, '[cuj 456-ab12] 直す', { pr: true })])
@@ -178,7 +178,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('形式に合わない名前の PR・ブランチ・Issue は、変更せずに残す', async () => {
       await explains('形式に合わない名前の扱いのテストです。`cuj/notes` や `[cuj 456]` などの名前は変更せず、形式に合う `cuj/456-ab12` と Issue #16 だけを片付けることを確認します。')
-      givenStepSync('偽の gh に、形式に合う名前と合わない名前を置く', () => {
+      givenStepSync('gh のテストダブルに、形式に合う名前と合わない名前を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('main', 'cuj/notes', 'fix/ci', 'cuj/456-ab12', 'cuj/456-ab12x', 'cuj/456-AB12')
         environment.issues([
@@ -199,7 +199,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('--issue で番号を指定すると、その番号のものだけを片付ける', async () => {
       await explains('`--issue 456` を指定した場合のテストです。番号 456 の PR・ブランチ・Issue だけが書き換えられ、457 と 4560 のものは書き換えられないことを確認します。')
-      givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
+      givenStepSync('gh のテストダブルに、456・457・4560 のものを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
       })
@@ -216,7 +216,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('--dry-run を指定すると、書き換えずに一覧だけを表示する', async () => {
       await explains('`--dry-run` を指定した場合のテストです。片付ける対象の一覧と「6 件を書き換えていない」の行を表示し、書き込みの呼び出しが 1 件も存在しないことを確認します。')
-      givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
+      givenStepSync('gh のテストダブルに、456・457・4560 のものを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
       })
@@ -239,7 +239,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('片付ける対象が存在しない場合は、0 件と表示して何も書き換えない', async () => {
       await explains('片付ける対象が存在しない場合のテストです。「片付けるものは 0 件」と表示して正常終了し、書き込みの呼び出しが存在しないことを確認します。')
-      givenStepSync('偽の gh に、片付ける対象の無いブランチを置く', () => {
+      givenStepSync('gh のテストダブルに、片付ける対象の無いブランチを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('main')
       })
@@ -252,7 +252,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('ブランチを 1 つ削除できなくても、残りの対象を続けて片付け、終了コード 1 で終了する', async () => {
       await explains('ブランチの削除に失敗した場合のテストです。失敗したブランチの分を標準エラーに表示して終了コード 1 になり、PR・Issue・カード・リリースの残りの書き込みは続けて行われることを確認します。')
-      givenStepSync('偽の gh に、456 のものを置き、1 つのブランチの削除を失敗させる', () => {
+      givenStepSync('gh のテストダブルに、456 のものを置き、1 つのブランチの削除を失敗させる', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
         environment.fail = 'git/refs/heads/cuj/456-ab12/7'
@@ -277,7 +277,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
   describe('足した 5 つの場合', () => {
     it('--issue に対応するリリースを、タグごと削除する', async () => {
       await explains('リリースの削除のテストです。`--issue 456` の場合に、`cuj/456-ab12-tgz` のリリースだけが `--cleanup-tag` つきで削除され、`v1.0.0` や 457 のリリースは削除されないことを確認します。')
-      givenStepSync('偽の gh に、リリースを置く', () => {
+      givenStepSync('gh のテストダブルに、リリースを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.releases('cuj/456-ab12-tgz', 'cuj/457-cd34-tgz', 'v1.0.0', 'cuj/456-ab12')
       })
@@ -291,7 +291,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('題の途中にある cuj のタグを検出し、閉じた Issue のカードもアーカイブする', async () => {
       await explains('題の途中に `[cuj 456-ab12]` がある Issue とボードのカードのテストです。Issue を閉じ、その Issue と閉じた Issue のカードをアーカイブし、アーカイブ済みのカードには何もしないことを確認します。')
-      givenStepSync('偽の gh に、Issue とボードのカードを置く', () => {
+      givenStepSync('gh のテストダブルに、Issue とボードのカードを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.issues([issue(21, '[Task] [cuj 456-ab12] 題の途中にある')])
         environment.cards(
@@ -315,7 +315,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('セッションの番号が付いたブランチ（cuj/456-ab12/7）を対象にし、別の Issue 番号（4560）のブランチと区別する', async () => {
       await explains('ブランチ名の判定のテストです。`--issue 456` では `cuj/456-ab12/7` だけを削除し、引数を省略すると `cuj/4560-ab12` などの番号の長いブランチも合わせて 3 件を削除することを確認します。')
-      givenStepSync('偽の gh に、ブランチを置く', () => {
+      givenStepSync('gh のテストダブルに、ブランチを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('cuj/456-ab12/7', 'cuj/4560-ab12', 'cuj/4560-ab12/9')
       })
@@ -336,7 +336,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('題に接頭辞のある Issue の番号で終わるブランチを、Issue が閉じていても削除する', async () => {
       await explains('スキルが作る接頭辞の無いブランチの片付けのテストです。題に `cuj 456-ab12` のある Issue の番号で終わるブランチを、Issue が閉じていても削除し、題に接頭辞の無い Issue の番号のブランチは残すことを確認します。')
-      givenStepSync('偽の gh に、閉じた CUJ の Issue 21 と、接頭辞の無い Issue 22 のブランチを置く', () => {
+      givenStepSync('gh のテストダブルに、閉じた CUJ の Issue 21 と、接頭辞の無い Issue 22 のブランチを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('main', 'feat/fix-typo/21', 'claude/thread-x/21', 'feat/other/22', 'feat/fix-typo/210')
         environment.allIssues(issue(21, '[Task] [cuj 456-ab12] 誤字を直す', { state: 'closed' }), issue(22, '別の作業'))
@@ -353,7 +353,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('題に接頭辞のある組織のボードを閉じ、ほかのボードは残す', async () => {
       await explains('使い捨てのボードの片付けのテストです。題に `cuj 456-ab12` のある開いた組織のボードを閉じ、テスト環境のボードや別の Issue の番号のボードは残すことを確認します。')
-      givenStepSync('偽の gh に、456・457 の使い捨てのボードとテスト環境のボードを置く', () => {
+      givenStepSync('gh のテストダブルに、456・457 の使い捨てのボードとテスト環境のボードを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.boards({ number: 3, title: 'pecot sandbox' }, { number: 41, title: '[cuj 456-ab12] 作ったボード' }, { number: 42, title: '[cuj 457-cd34] 別の確かめ' })
       })
@@ -367,7 +367,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('すべての gh の呼び出しが、テスト環境のリポジトリとボードだけを指す', async () => {
       await explains('gh の呼び出しの宛先のテストです。すべての呼び出しがテスト環境リポジトリかボード（番号 3）だけを指し、一覧の取得に `--paginate` が付くことを確認します。')
-      givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
+      givenStepSync('gh のテストダブルに、456・457・4560 のものを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
       })
@@ -393,7 +393,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('PR を閉じてからブランチを削除する', async () => {
       await explains('書き込みの順序のテストです。書き込みの呼び出しが PR・ブランチ・Issue・ボード・リリースの順に並び、先頭が PR を閉じる呼び出しであることを確認します。')
-      givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
+      givenStepSync('gh のテストダブルに、456・457・4560 のものを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
       })
@@ -411,7 +411,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
   describe('引数と読めない場合', () => {
     it('一覧が開いたままと返しても、閉じた直後の Issue と PR は対象から除く', async () => {
       await explains('一覧の API が、閉じた直後の Issue を開いたままと返す場合のテストです。個別に取得した状態が `closed` の Issue と PR は対象から除き、開いている Issue #13 だけを閉じることを確認します。')
-      givenStepSync('偽の gh に、閉じた直後の Issue と PR、開いている Issue を置く', () => {
+      givenStepSync('gh のテストダブルに、閉じた直後の Issue と PR、開いている Issue を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.issues([
           issue(11, '[Task] [cuj 456-ab12] 閉じた直後', { state: 'closed' }),
@@ -429,7 +429,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('閉じた直後のものしか存在しない場合は、0 件になる', async () => {
       await explains('閉じた直後の Issue だけが残っている場合のテストです。「片付けるものは 0 件」と表示し、書き込みの呼び出しが存在しないことを確認します。')
-      givenStepSync('偽の gh に、閉じた直後の Issue を置く', () => {
+      givenStepSync('gh のテストダブルに、閉じた直後の Issue を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.issues([issue(11, '[Task] [cuj 456-ab12] 閉じた直後', { state: 'closed' })])
       })
@@ -443,7 +443,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('片付けた後のテスト環境リポジトリで再び実行しても、0 件になる', async () => {
       await explains('片付けた後にもう一度実行する場合のテストです。アーカイブ済みのカードと `cuj/notes` だけが残る状態で、「片付けるものは 0 件」と表示して正常終了することを確認します。')
-      givenStepSync('偽の gh に、アーカイブ済みのカードと cuj/notes を置く', () => {
+      givenStepSync('gh のテストダブルに、アーカイブ済みのカードと cuj/notes を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('cuj/notes')
         environment.cards([card('PVTI_11', 11, '[Task] [cuj 456-ab12] 1 行直す', true)])
@@ -477,7 +477,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('読み取りの呼び出しが失敗すると、書き換える前に終了コード 2 で止まる', async () => {
       await explains('リリースの一覧の取得に失敗した場合のテストです。「リリースの一覧を読めない」と標準エラーに表示して終了コード 2 になり、書き込みの呼び出しが存在しないことを確認します。')
-      givenStepSync('偽の gh に、456 のものを置き、リリースの一覧の取得を失敗させる', () => {
+      givenStepSync('gh のテストダブルに、456 のものを置き、リリースの一覧の取得を失敗させる', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
         environment.fail = 'releases?per_page=100'

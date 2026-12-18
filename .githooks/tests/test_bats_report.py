@@ -87,9 +87,9 @@ def _project(root: Path, table: str | None) -> None:
             (root / "test-levels.txt").write_text(table, encoding="utf-8")
 
 
-@allure.title("@test ごとに、状態・説明・理由・期待値と実際の値を持つ結果を 1 件書く")
+@allure.title("@test ごとに、状態・説明・理由・期待結果と実際の結果を持つ結果を 1 件書く")
 def test_one_result_per_test(tmp_path: Path) -> None:
-    """通る・失敗する・飛ばす `@test` を持つファイルを、結果のディレクトリを指定して `run.sh` で実行するテストです。`@test` ごとに状態と説明を持つ結果が書かれ、`assert_equal` の失敗には理由・期待値・実際の値が入り、終了コード 1 で終わることを確認します。"""
+    """通る・失敗する・飛ばす `@test` を持つファイルを、結果のディレクトリを指定して `run.sh` で実行するテストです。`@test` ごとに状態と説明を持つ結果が書かれ、`assert_equal` の失敗には理由・期待結果・実際の結果が入り、終了コード 1 で終わることを確認します。"""
     with given_step("通る・失敗する・飛ばす @test を持つファイルがある"):
         test = _write_test(
             tmp_path / "suite",
@@ -114,15 +114,15 @@ def test_one_result_per_test(tmp_path: Path) -> None:
             "飛ばす": ("skipped", "飛ばすテストです。", "環境が無い"),
         }
         details = results["等しくない"]["statusDetails"]
-        # assert_equal は、実際の値・期待値の順に取る。
+        # assert_equal は、実際の結果・期待結果の順に取る。
         assert (details["expected"], details["actual"]) == ("b", "a")
         assert "values do not equal" in details["trace"]
         assert "FAILED: 1 本のテストが失敗しました" in done.stderr
 
 
-@allure.title("複数行の期待値と実際の値を、行を保ったまま expected と actual に入れる")
+@allure.title("複数行の期待結果と実際の結果を、行を保ったまま expected と actual に入れる")
 def test_multiline_expected_and_actual(tmp_path: Path) -> None:
-    """`assert_equal` に改行を含む値を渡して失敗した `@test` のテストです。bats-assert が複数行で出す期待値と実際の値が、改行を保ったまま結果の `expected` と `actual` に入ることを確認します。"""
+    """`assert_equal` に改行を含む値を渡して失敗した `@test` のテストです。bats-assert が複数行で出す期待結果と実際の結果が、改行を保ったまま結果の `expected` と `actual` に入ることを確認します。"""
     with given_step("複数行の値を比べて失敗する @test がある"):
         test = _write_test(
             tmp_path / "suite",
@@ -1027,11 +1027,11 @@ def test_outside_lane_writes_no_attachments(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "実際の Allure で結果を読み込むと、説明・状態・期待値と実際の値・添付がレポートに含まれる"
+    "実際の Allure で結果を読み込むと、説明・状態・期待結果と実際の結果・添付がレポートに含まれる"
 )
 @pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
 def test_real_allure_reads_the_results(tmp_path: Path) -> None:
-    """bats のテストの結果を、実際の Allure 3 で `allure generate` して読み込んだ場合のテストです。2 つの `@test` の状態・説明・期待値と実際の値・ラベルと、`run_attached` の添付がレポートに含まれることを確認します。"""
+    """bats のテストの結果を、実際の Allure 3 で `allure generate` して読み込んだ場合のテストです。2 つの `@test` の状態・説明・期待結果と実際の結果・ラベルと、`run_attached` の添付がレポートに含まれることを確認します。"""
     with given_step("run.sh が書いた Allure の結果がある"):
         test = _write_test(
             tmp_path / "suite",

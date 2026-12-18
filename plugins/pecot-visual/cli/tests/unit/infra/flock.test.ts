@@ -42,7 +42,7 @@ describe('withFlock', () => {
   it('flock(1) がある環境では、待ち時間の上限と衝突時の終了コードを付けて、コマンドを包む', async () => {
     // flock(1) が無い環境 (macOS 等) では包まずに実行する。
     await explains('`withFlock` のテストです。`flock(1)` がある環境では、`-w`・`-E`・`-F` とロックファイルを先頭に付けて包み、ない環境では元のコマンドをそのまま返すことを確認します。')
-    const { unwrapped, wrapped } = givenStepSync('包む前と包んだ後のコマンドの期待値がある', () => {
+    const { unwrapped, wrapped } = givenStepSync('包む前と包んだ後のコマンドの期待結果がある', () => {
       const unwrapped = { command: '/bin/node', commandArguments: ['install', 'chromium'] }
       const wrapped = {
         command: 'flock',

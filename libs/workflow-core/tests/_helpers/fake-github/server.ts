@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
-// 偽の GitHub サーバ。127.0.0.1 の空きポートで待ち受け、シナリオの応答の列どおりに返す。
+// GitHub サーバのテストダブル。127.0.0.1 の空きポートで待ち受け、シナリオの応答の列どおりに返す。
 // REST は <URL><パス> で受ける。GraphQL は <URL>/graphql で受ける。
 // この組み立ては、Python の PECOT_GITHUB_API_URL の処理と同じにする。
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
@@ -157,7 +157,7 @@ function listenOnce(server: Server): Promise<number> {
       const address = server.address()
       if (address === null || typeof address === 'string') {
         server.close()
-        reject(new TypeError('偽サーバのポートを取得できません'))
+        reject(new TypeError('サーバのテストダブルのポートを取得できません'))
         return
       }
       resolve(address.port)
@@ -196,14 +196,14 @@ function substitute(text: string, baseUrl: string): string {
 
 export interface StartOptions {
   /**
-  server を listen し、得たポートを返す。既定は OS が空きポートを選ぶ。テストが偽の関数を差し込む
+  server を listen し、得たポートを返す。既定は OS が空きポートを選ぶ。テストが関数のテストダブルを差し込む
   */
   readonly listen?: (server: Server) => Promise<number>
 }
 
 // テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-conventions.md の「step」）。
 export async function startFakeGithub(rules: readonly ResponseRule[], options: StartOptions = {}): Promise<FakeGithub> {
-  return await step('偽の GitHub を立てる', async () => await launchFakeGithub(rules, options))
+  return await step('GitHub のテストダブルを立てる', async () => await launchFakeGithub(rules, options))
 }
 
 async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOptions): Promise<FakeGithub> {
@@ -289,7 +289,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       }
       respond(response, spec)
     })().catch((error: unknown) => {
-      problems.push(`偽サーバの内部エラー: ${String(error)}`)
+      problems.push(`サーバのテストダブルの内部エラー: ${String(error)}`)
       if (response.headersSent) response.end()
       else response.writeHead(500).end()
     })

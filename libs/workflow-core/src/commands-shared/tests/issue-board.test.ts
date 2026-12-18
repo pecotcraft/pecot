@@ -1,4 +1,4 @@
-// ボード操作の関数のテスト。GitHub は偽サーバ（tests/fake-github）にする。期待値は cli/tests/core/test_issue_board.py と同じ。
+// ボード操作の関数のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。期待結果は cli/tests/core/test_issue_board.py と同じ。
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -68,7 +68,7 @@ function newHint(): { hasHinted: boolean } {
 describe('createIssue', () => {
   it('Issue を作成し、API の応答を返す', async () => {
     await explains('Issue を作成する関数（`createIssue`）のテストです。API が HTTP 201 で番号を返した場合に、その応答（`{ number: 5 }`）をそのまま返すことを確認します。')
-    const { client } = await givenStep('Issue の作成に HTTP 201 で番号 5 を返す偽の GitHub のサーバがある', async () => await startClient([restResponse('POST', '/repos/o/r/issues', { status: 201, body: { number: 5 } })]))
+    const { client } = await givenStep('Issue の作成に HTTP 201 で番号 5 を返す GitHub のテストダブルのサーバがある', async () => await startClient([restResponse('POST', '/repos/o/r/issues', { status: 201, body: { number: 5 } })]))
     const created = await whenStep('Issue を作成する', async () => await createIssue(client, 'o', 'r', 'T', 'B', ['bug']))
     thenStepSync('API の応答 { number: 5 } をそのまま返す', () => {
       expect(created).toEqual({ number: 5 })
@@ -77,7 +77,7 @@ describe('createIssue', () => {
 
   it('Issue の作成に失敗した場合は、GitHubAPIError が発生する', async () => {
     await explains('`createIssue` の失敗のテストです。API が HTTP 422 を返した場合に、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('Issue の作成に HTTP 422 を返す偽の GitHub のサーバがある', async () => await startClient([restResponse('POST', '/repos/o/r/issues', { status: 422, text: 'bad' })]))
+    const { client } = await givenStep('Issue の作成に HTTP 422 を返す GitHub のテストダブルのサーバがある', async () => await startClient([restResponse('POST', '/repos/o/r/issues', { status: 422, text: 'bad' })]))
     const error = await whenStep('Issue を作成する', async () => await rejection(createIssue(client, 'o', 'r', 'T', 'B', undefined)))
     thenStepSync('GitHubAPIError を発生させる', () => {
       expect(error).toBeInstanceOf(GitHubAPIError)
@@ -88,7 +88,7 @@ describe('createIssue', () => {
 describe('addIssueToBoard', () => {
   it('node id を指定しない場合は、node id を取得してからボードへ追加し、項目 ID と node id を返す', async () => {
     await explains('Issue をボードへ追加する関数（`addIssueToBoard`）のテストです。node id を指定しない場合に、先に node id を取得してから追加し、項目 ID と node id を返すことを確認します。')
-    const { client, server } = await givenStep('node id の取得とボードへの追加を受け付ける偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT]))
+    const { client, server } = await givenStep('node id の取得とボードへの追加を受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT]))
     const added = await whenStep('node id を指定せずに Issue をボードへ追加する', async () => await addIssueToBoard(client, config(), 'o', 'r', 5, undefined))
     thenStepSync('node id を取得してから追加し、項目 ID と node id を返す', () => {
       expect(added).toEqual({ itemId: 'ITEM', issueNodeId: 'I_node' })
@@ -101,7 +101,7 @@ describe('addIssueToBoard', () => {
 
   it('node id を指定した場合は、取得せずにボードへ追加する', async () => {
     await explains('`addIssueToBoard` に node id を指定した場合のテストです。node id の取得は行わず、追加の API だけを呼び出すことを確認します。')
-    const { client, server } = await givenStep('ボードへの追加だけを受け付ける偽の GitHub のサーバがある', async () => await startClient([ADD_TO_PROJECT]))
+    const { client, server } = await givenStep('ボードへの追加だけを受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([ADD_TO_PROJECT]))
     const added = await whenStep('node id に I_given を指定して Issue をボードへ追加する', async () => await addIssueToBoard(client, config(), 'o', 'r', 5, 'I_given'))
     thenStepSync('node id を取得せず、追加の API だけを呼び出す', () => {
       expect(added).toEqual({ itemId: 'ITEM', issueNodeId: 'I_given' })
@@ -111,7 +111,7 @@ describe('addIssueToBoard', () => {
 
   it('ボードへの追加に失敗した場合は、GitHubAPIError が発生する', async () => {
     await explains('`addIssueToBoard` の失敗のテストです。追加の API がエラーを返した場合に、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ボードへの追加がエラーになる偽の GitHub のサーバがある', async () => await startClient([graphqlError('AddToProject', 'boom')]))
+    const { client } = await givenStep('ボードへの追加がエラーになる GitHub のテストダブルのサーバがある', async () => await startClient([graphqlError('AddToProject', 'boom')]))
     const error = await whenStep('Issue をボードへ追加する', async () => await rejection(addIssueToBoard(client, config(), 'o', 'r', 5, 'I_given')))
     thenStepSync('GitHubAPIError を発生させる', () => {
       expect(error).toBeInstanceOf(GitHubAPIError)
@@ -122,7 +122,7 @@ describe('addIssueToBoard', () => {
 describe('setIssueField', () => {
   it('設定に存在するフィールドとオプションを指定した場合は、その値で更新して true を返す', async () => {
     await explains('ボードのフィールドを更新する関数（`setIssueField`）のテストです。設定に存在するフィールドとオプションを指定した場合に、対応する ID で更新の API を呼び出し、`true` を返すことを確認します。')
-    const { client, server } = await givenStep('項目の更新を 1 回受け付ける偽の GitHub のサーバがある', async () => await startClient([updateRule(1)]))
+    const { client, server } = await givenStep('項目の更新を 1 回受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([updateRule(1)]))
     const isUpdated = await whenStep('設定に存在するフィールド workflow とオプション backlog を指定して更新する', async () => await setIssueField(client, config(), 'ITEM', 'workflow', 'backlog'))
     thenStepSync('対応する ID で更新の API を呼び出し、true を返す', () => {
       expect(isUpdated).toBe(true)
@@ -135,7 +135,7 @@ describe('setIssueField', () => {
     ['オプション', 'workflow', 'nothing'],
   ])('設定に存在しない%sを指定した場合は、何も送信せず false を返す', async (label, field, option) => {
     await explains(`設定に存在しない${label}を指定した場合のテストです。API を呼び出さず、\`false\` を返すことを確認します。`)
-    const { client, server } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client, server } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const isUpdated = await whenStep(`設定に存在しない${label}（${field} と ${option} の組）を指定して更新する`, async () => await setIssueField(client, config(), 'ITEM', field, option))
     thenStepSync('API を呼び出さず、false を返す', () => {
       expect(isUpdated).toBe(false)
@@ -151,7 +151,7 @@ describe('itemHasFieldValue', () => {
     [[], false],
   ])('値が入力済みのフィールドが %j の場合は、workflow が入力済みかどうかの判定が %s になる', async (filledFieldIds, expected) => {
     await explains(`項目のフィールドに値が入力されているかを調べる関数（\`itemHasFieldValue\`）のテストです。値が入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の場合に、\`workflow\` の判定が ${String(expected)} になることを確認します。`)
-    const { client } = await givenStep(`値が入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の項目を返す偽の GitHub のサーバがある`, async () => await startClient([graphqlData('GetIssueProjectItems', projectItems(filledFieldIds))]))
+    const { client } = await givenStep(`値が入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の項目を返す GitHub のテストダブルのサーバがある`, async () => await startClient([graphqlData('GetIssueProjectItems', projectItems(filledFieldIds))]))
     const isFilled = await whenStep('workflow に値が入力されているかを調べる', async () => await itemHasFieldValue(client, config(), 'o', 'r', 5, 'ITEM', 'workflow'))
     thenStepSync(`判定が ${String(expected)} になる`, () => {
       expect(isFilled).toBe(expected)
@@ -160,7 +160,7 @@ describe('itemHasFieldValue', () => {
 
   it('設定に存在しないフィールドを指定した場合は、取得せずに入力済みとして扱う', async () => {
     await explains('設定に存在しないフィールド（`size`）を指定した場合のテストです。API を呼び出さず、値が入力済みであるとして `true` を返すことを確認します。')
-    const { client, server } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client, server } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const isFilled = await whenStep('設定に無いフィールド size の値の有無を調べる', async () => await itemHasFieldValue(client, config(), 'o', 'r', 5, 'ITEM', 'size'))
     thenStepSync('API を呼び出さず、入力済みとして true を返す', () => {
       expect(isFilled).toBe(true)
@@ -179,7 +179,7 @@ describe('putOnBoard', () => {
     [['F_workflow'], []],
   ])('onlyIfEmpty を指定した場合は、入力済みのフィールドが %j のとき、空の Status だけを設定する', async (filledFieldIds, expected) => {
     await explains(`Issue をボードへ載せる関数（\`putOnBoard\`）で \`onlyIfEmpty\` を指定した場合のテストです。入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の場合に、Status が空のときだけ設定し、失敗が 0 件であることを確認します。`)
-    const { client, server } = await givenStep(`入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の項目を返す偽の GitHub のサーバがある`, async () => await startClient([
+    const { client, server } = await givenStep(`入力済みのフィールドが ${JSON.stringify(filledFieldIds)} の項目を返す GitHub のテストダブルのサーバがある`, async () => await startClient([
       ISSUE_NODE_ID,
       ADD_TO_PROJECT,
       graphqlData('GetIssueProjectItems', projectItems(filledFieldIds)),
@@ -195,7 +195,7 @@ describe('putOnBoard', () => {
 
   it('onlyIfEmpty を指定しない場合は、入力済みかどうかを調べず、Status だけを上書きする', async () => {
     await explains('`putOnBoard` で `onlyIfEmpty` を `false` にした場合のテストです。値の取得は行わず、Status だけを更新し、失敗が 0 件であることを確認します。')
-    const { client, server } = await givenStep('node id の取得と、ボードへの追加と、項目の更新を受け付ける偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, updateRule(1)]))
+    const { client, server } = await givenStep('node id の取得と、ボードへの追加と、項目の更新を受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, updateRule(1)]))
     const failures = await whenStep('onlyIfEmpty を指定せずに Issue をボードへ載せる', async () => await putOnBoard(createOutput(false, capture()), client, config(), 'o', 'r', 5, { onlyIfEmpty: false }))
     thenStepSync('値の取得は行わず、Status だけを更新し、失敗は 0 件にする', () => {
       expect(failures).toBe(0)
@@ -206,7 +206,7 @@ describe('putOnBoard', () => {
   it('Status の書き込みが VALIDATION で失敗した場合は、エラーと案内を 1 回ずつ表示し、1 を返す', async () => {
     await explains('Status の書き込みが、選択肢の ID の不一致（`VALIDATION`）で失敗した場合のテストです。エラーの行と、ボードの選択肢を作り直したときの案内を 1 回ずつ表示し、失敗の件数 1 を返すことを確認します。')
     const stale: ReturnType<typeof graphqlData> = { ...STALE_UPDATES, times: 1 }
-    const { client, server } = await givenStep('Status の書き込みが VALIDATION で失敗する偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, stale]))
+    const { client, server } = await givenStep('Status の書き込みが VALIDATION で失敗する GitHub のテストダブルのサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, stale]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const failures = await whenStep('Issue をボードへ載せる', async () => await putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false }))
     thenStepSync('エラーと案内を 1 回ずつ表示し、失敗の件数 1 を返す', () => {
@@ -220,7 +220,7 @@ describe('putOnBoard', () => {
 
   it('Status の書き込みが VALIDATION 以外で失敗した場合は、エラーだけを表示し、案内なしで 1 を返す', async () => {
     await explains('Status の書き込みが `VALIDATION` 以外のエラーで失敗した場合のテストです。エラーの行だけを表示して案内は表示せず、失敗の件数 1 を返すことを確認します。')
-    const { client } = await givenStep('Status の書き込みが VALIDATION 以外のエラーになる偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, graphqlError('UpdateProjectItemField', 'boom')]))
+    const { client } = await givenStep('Status の書き込みが VALIDATION 以外のエラーになる GitHub のテストダブルのサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, graphqlError('UpdateProjectItemField', 'boom')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const failures = await whenStep('Issue をボードへ載せる', async () => await putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false }))
     thenStepSync('エラーの行だけを表示して案内は表示せず、失敗の件数 1 を返す', () => {
@@ -231,7 +231,7 @@ describe('putOnBoard', () => {
 
   it('ボードへの追加に失敗した場合は、Status を書き込まずに GitHubAPIError が発生する', async () => {
     await explains('ボードへの追加に失敗した場合のテストです。Status の書き込みは行わず、`GitHubAPIError` が発生し、標準エラー出力には何も表示しないことを確認します。')
-    const { client, server } = await givenStep('ボードへの追加がエラーになる偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, graphqlError('AddToProject', 'boom')]))
+    const { client, server } = await givenStep('ボードへの追加がエラーになる GitHub のテストダブルのサーバがある', async () => await startClient([ISSUE_NODE_ID, graphqlError('AddToProject', 'boom')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const error = await whenStep('Issue をボードへ載せる', async () => await rejection(putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false })))
     thenStepSync('Status を書き込まずに GitHubAPIError を発生させ、標準エラー出力には何も表示しない', () => {
@@ -253,7 +253,7 @@ describe('applyBoardMove', () => {
 
   it('列を移動し、移動先の列と moved の行を返す', async () => {
     await explains('判定した移動をボードへ反映する関数（`applyBoardMove`）のテストです。`Ready` から `Blocked` へ列を移動し、移動の結果を返して、`moved:` の行を表示することを確認します。')
-    const { client, server } = await givenStep('項目の更新を 1 回受け付ける偽の GitHub のサーバがある', async () => await startClient([updateRule(1)]))
+    const { client, server } = await givenStep('項目の更新を 1 回受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([updateRule(1)]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Ready から Blocked への列の移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }, 'blocked by #3'))
     thenStepSync('Blocked 列へ移動した結果を返し、moved の行を表示する', () => {
@@ -265,7 +265,7 @@ describe('applyBoardMove', () => {
 
   it('書き込みに失敗した場合は、警告を表示し、元の列のままにする', async () => {
     await explains('列の書き込みが失敗した場合のテストです。`warning: could not move #7` の行を表示し、移動後の列を返さず、失敗として扱うことを確認します。')
-    const { client } = await givenStep('項目の更新がエラーになる偽の GitHub のサーバがある', async () => await startClient([graphqlError('UpdateProjectItemField', 'boom')]))
+    const { client } = await givenStep('項目の更新がエラーになる GitHub のテストダブルのサーバがある', async () => await startClient([graphqlError('UpdateProjectItemField', 'boom')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Ready から Blocked への列の移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }, 't'))
     thenStepSync('could not move の警告を表示し、移動後の列を返さず、失敗として扱う', () => {
@@ -276,7 +276,7 @@ describe('applyBoardMove', () => {
 
   it('書き込みが VALIDATION で失敗した場合は、案内を表示し、2 回目以降の失敗では案内を重ねて表示しない', async () => {
     await explains('2 件の移動がどちらも `VALIDATION` で失敗する場合のテストです。同じ案内の状態を渡すと、案内は 1 回だけ、2 件目の警告より前に表示されることを確認します。')
-    const { client } = await givenStep('2 件の項目の更新がどちらも VALIDATION で失敗する偽の GitHub のサーバがある', async () => await startClient([STALE_UPDATES]))
+    const { client } = await givenStep('2 件の項目の更新がどちらも VALIDATION で失敗する GitHub のテストダブルのサーバがある', async () => await startClient([STALE_UPDATES]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const out = givenStepSync('出力に使う設定がある', () => createOutput(false, io))
     const move = givenStepSync('Ready から Blocked への列の移動がある', (): BoardMove => ({ column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }))
@@ -297,7 +297,7 @@ describe('applyBoardMove', () => {
 
   it('Status の値だけを移動する場合は、set の行を表示し、列は移動しない', async () => {
     await explains('列の移動を伴わず、Status の値（`Todo`）だけを更新する場合のテストです。`set: Status of #7 to Todo` の行を表示し、列は更新しないことを確認します。')
-    const { client, server } = await givenStep('項目の更新を 1 回受け付ける偽の GitHub のサーバがある', async () => await startClient([updateRule(1)]))
+    const { client, server } = await givenStep('項目の更新を 1 回受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([updateRule(1)]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Status の値 Todo だけの移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { label: 'Todo', missing: [] }, 'startable'))
     thenStepSync('set の行を表示し、列は更新しない', () => {
@@ -309,7 +309,7 @@ describe('applyBoardMove', () => {
 
   it('Active 列の Issue が blocked と判定された場合は、警告を表示し、列を移動しない', async () => {
     await explains('着手済み（`Active` 列）の Issue が、未完了の前提を持つと判定された場合のテストです。警告を表示するだけで列を移動せず、書き込みの API も呼び出さないことを確認します。')
-    const { client, server } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client, server } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const blocker = givenStepSync('Issue 7 の前提になっている Issue o/other#3 がある', () => createIssueReference(createRepositoryReference('o', 'other'), 3))
     const applied = await whenStep('Active 列の Issue が blocked と判定された移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { conflict: { column: 'Active', issues: [blocker] }, missing: [] }, 'blocked by o/other#3'))

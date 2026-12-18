@@ -204,7 +204,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   const fakeGh = readFileSync(path.join(import.meta.dirname, 'fixtures/fake-gh.mjs'), 'utf8')
 
   function waitPr(responses: readonly (Round | 'fail')[], arguments_: readonly string[] = ['merge', url, '0.05', '2']) {
-    const bin = givenStepSync('偽の gh と応答を用意する', () => {
+    const bin = givenStepSync('gh のテストダブルと応答を用意する', () => {
       const directory = makeTemporaryDirectory()
       writeTree(directory, { 'gh': `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-gh.mjs" "$@"\n`, 'fake-gh.mjs': fakeGh, 'responses.json': JSON.stringify(responses) })
       chmodSync(path.join(directory, 'gh'), 0o755)

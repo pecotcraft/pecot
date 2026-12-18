@@ -338,7 +338,7 @@ describe('hooks のスクリプトの参照先', () => {
       })
     })
 
-    it('.sh で始まる別拡張子（foo.shellcheckrc）は偽トークンにしない', async () => {
+    it('.sh で始まる別拡張子（foo.shellcheckrc）はテスト用のトークンにしない', async () => {
       await explains('抽出器の自己テストです。`foo.shellcheckrc` のように `.sh` で始まる別の拡張子を、スクリプトのトークンとして誤って抽出しないことを確認します。')
       const text = givenStepSync('.sh で始まる別の拡張子のファイルを指すコードがある', () => `${SYNTHETIC_HEADER}cat "$LIB_DIR/foo.shellcheckrc"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, hooksDirectory, pluginRoot))
@@ -484,7 +484,7 @@ describe('hooks のスクリプトの参照先', () => {
       })
     })
 
-    it('.md で始まる別拡張子（x.mdx）は偽のテンプレトークンにしない', async () => {
+    it('.md で始まる別拡張子（x.mdx）はテスト用のテンプレトークンにしない', async () => {
       await explains('テンプレートの参照の抽出器の自己テストです。`reminder.mdx` のように `.md` で始まる別の拡張子を、テンプレートのトークンとして誤って抽出しないことを確認します。')
       const text = givenStepSync('.md で始まる別の拡張子のファイルを指すコードがある', () => `${SYNTHETIC_LIBRARY_HEADER}TEMPLATE="\${PLUGIN_HOOKS}/templates/reminder.mdx"\n`)
       const references = whenStepSync('テンプレの参照を抽出する', () => extractTemplateReferences(text, syntheticLibraryDirectory, pluginRoot))

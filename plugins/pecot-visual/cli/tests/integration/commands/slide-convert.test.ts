@@ -1,4 +1,4 @@
-// commands/slidev-to-pptx/convert.ts の分岐網羅テスト。
+// commands/slidev-to-pptx/convert.ts のブランチカバレッジのテスト。
 // SlidevRunner / SlidevPptxPipeline / PptxArchive / XmlEngine を DI して全 reason code を観測する。実 spawn は tests/integration/infra/ にある。
 
 // SpawnResult 契約上 exitCode / signal は null を取り得るため、本ファイル全体で no-null を許可する。
@@ -505,8 +505,8 @@ describe('validateTheme', () => {
 describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
   it('成功した場合は、結合した PPTX を outputAbs に書き出し、runner と converter を 1 回ずつ呼び出す', async (context) => {
     await verifies(context, 'PV-SLIDE-CONVERT-02')
-    await explains('`runSlideConvert` の成功時のテストです。2 枚のスライドを返す偽の変換器を使った場合に、出力先と入力元が絶対パスになり、runner と converter が 1 回ずつ呼び出され、PPTX が作成されることを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('成功する偽の runner と converter がある', () => {
+    await explains('`runSlideConvert` の成功時のテストです。2 枚のスライドを返す変換器のテストダブルを使った場合に、出力先と入力元が絶対パスになり、runner と converter が 1 回ずつ呼び出され、PPTX が作成されることを確認します。')
+    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('成功する runner のテストダブルと converter がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('out', 'sample.pptx')
       const slidevRunner = createSuccessRunner()
@@ -540,7 +540,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
   })
 
   it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される', async () => {
-    // `--skip-postprocess` を立てたときに、font fix chain が slide convert から抜け落ちた回帰を防ぐ。
+    // `--skip-postprocess` を立てたときに、font fix chain が slide convert から抜け落ちたリグレッションを防ぐ。
     // merged PPTX の補正は XPath で assert する。
     await explains('結合後の後処理のテストです。日本語と `-apple-system` の書体を含む PPTX を結合した場合に、`a:ea` が `Noto Sans JP` になり、`-apple-system` が残らないことを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('日本語と CSS だけの書体を含む変換結果がある', () => {
@@ -825,7 +825,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
 
   it('テーマをリンクできない場合は、slidev build を始めず、theme-<reason> で止まる', async () => {
     await explains('テーマのリンクの失敗のテストです。`ensureThemeLinked` が `tag` の `ThemeFetchError` で失敗した場合に、同じ例外が発生し、`slidev build` が呼ばれず、PPTX が作成されないことを確認します。')
-    const { projectDirectory, out, slidevRunner, infra, failure } = givenStepSync('テーマをリンクできない偽の依存がある', () => {
+    const { projectDirectory, out, slidevRunner, infra, failure } = givenStepSync('テーマをリンクできない依存のテストダブルがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('out', 'unlinked.pptx')
       const slidevRunner = createSuccessRunner()
@@ -1942,7 +1942,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
   it('子の stdout/stderr を deps の stderr へ relay する', async () => {
     await explains('`runSlideConvert` の子プロセスの出力のテストです。`build` を実行した場合に、`slidevRunner` へ標準出力と標準エラー出力の出力先を渡すことを確認します。')
     let buildOptions: Parameters<SlidevRunner['build']>[1] | undefined
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra, stdout, stderr } = givenStepSync('build の引数を記録する偽の runner がある', () => {
+    const { projectDirectory, out, slidevRunner, pptxConverter, infra, stdout, stderr } = givenStepSync('build の引数を記録する runner のテストダブルがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('out.pptx')
       const slidevRunner: SlidevRunner = {
@@ -2435,7 +2435,7 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
   })
 
   it('spacing・href・transition・morph の各オプションをすべて指定した場合は、変換に成功する', async () => {
-    // commander で 5 flag が受理され、optional spread が全て分岐する正常系を pin。
+    // commander で 5 flag が受理され、optional spread が全て分岐するポジティブなテストケースを pin。
     await explains('オプションの組み合わせのテストです。`--spacing-json` や `--href-json` など 5 つを同時に指定した場合に、`slide convert` が出力され、PPTX が作成されることを確認します。')
     const { projectDirectory, out, spacingPath, hrefPath, command } = givenStepSync('すべてのオプションを渡すコマンドと JSON のファイルがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -3770,7 +3770,7 @@ describe('slide convert の差分キャッシュ', () => {
   })
 
   it('pipeline が cache を返さない場合は、done イベントに cache のフィールドを含めない', async () => {
-    await explains('キャッシュの情報がない場合のテストです。偽の pipeline が `cache` を返さない場合に、`slide.convert.done` の `cache` が `undefined` になることを確認します。')
+    await explains('キャッシュの情報がない場合のテストです。pipeline のテストダブルが `cache` を返さない場合に、`slide.convert.done` の `cache` が `undefined` になることを確認します。')
     const { projectDirectory, out, stdout, command } = givenStepSync('cache を返さない pipeline の依存がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('cache-5.pptx')

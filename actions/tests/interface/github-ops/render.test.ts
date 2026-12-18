@@ -39,7 +39,7 @@ function bodyOf(requests: readonly RecordedRequest[], method: string, requestPat
 }
 
 async function render(rules: readonly ResponseRule[], branch = BRANCH): Promise<OpsResult> {
-  const github = await givenStep('一時ブランチの応答を返す偽の GitHub を起動する', async () => await startOperation(rules))
+  const github = await givenStep('一時ブランチの応答を返す GitHub のテストダブルを起動する', async () => await startOperation(rules))
   return await whenStep('markdown-render を呼び出す', async () => await callOperation('markdown-render', { branch }, github))
 }
 

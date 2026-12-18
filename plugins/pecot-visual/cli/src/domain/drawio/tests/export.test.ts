@@ -1,4 +1,4 @@
-// domain/drawio/export.ts の単体テスト。icon:// の data URI 置換（件数一致）、ルートの color-scheme light 固定、
+// domain/drawio/export.ts のコンポーネントテスト。icon:// の data URI 置換（件数一致）、ルートの color-scheme light 固定、
 // 元 XML の SHA-256 のルート属性への掲載（陳腐化検知の基準）を pin する。
 
 import { describe, expect, it } from 'vitest'
@@ -105,7 +105,7 @@ describe('resolveIconsForExport', () => {
   it('ラベルの文章に書かれた icon:// は、未解決の参照として扱わず、書き出しを止めない', async () => {
     await explains('書き出し用に `icon://` を data URI へ置き換える `resolveIconsForExport` のテストです。図の書式の説明として `value` 属性に `icon://` と書かれていても、未解決の参照に含まれないことを確認します。')
     // 図の書式説明として value 属性に icon:// と書いたテンプレ同梱図が、
-    // 未解決 icon 扱いで公開ビルドを止めていた（誤検知の回帰防止）。
+    // 未解決 icon 扱いで公開ビルドを止めていた（誤検知のリグレッションの防止）。
     const xml = givenStepSync('label の文章に icon:// を含む XML がある', () => '<mxfile><mxCell value="image=icon://weather/name#FFF と書く" style="rounded=0;"/></mxfile>')
 
     const { unresolved } = whenStepSync('参照を解決して置き換える', () => resolveIconsForExport(xml, resolveNone))

@@ -37,7 +37,7 @@ export interface OpsSetup {
   */
   readonly inputs?: Readonly<Record<string, string | undefined>>
   /**
-  PATH の先頭に置くディレクトリ。偽の GitHub が置く gh より前になる
+  PATH の先頭に置くディレクトリ。GitHub のテストダブルが置く gh より前になる
   */
   readonly path?: string
 }
@@ -57,7 +57,7 @@ export function resultLine(stdout: string): Record<string, unknown> {
 }
 
 /**
-環境変数を置き、偽の GitHub を rules で始める。operation を呼ぶ前の準備
+環境変数を置き、GitHub のテストダブルを rules で始める。operation を呼ぶ前の準備
 */
 export async function startOperation(rules: readonly ResponseRule[], setup: Readonly<OpsSetup> = {}): Promise<RunningGithub> {
   setEnvironment({ GITHUB_REPOSITORY: REPOSITORY, GITHUB_SERVER_URL: 'https://github.com', ...setup.environment })
@@ -67,7 +67,7 @@ export async function startOperation(rules: readonly ResponseRule[], setup: Read
 }
 
 /**
-startOperation で始めた偽の GitHub に対して、operation を 1 つ呼ぶ
+startOperation で始めた GitHub のテストダブルに対して、operation を 1 つ呼ぶ
 */
 export async function callOperation(operation: string, parametersValue: unknown, github: RunningGithub, setup: Readonly<OpsSetup> = {}): Promise<OpsResult> {
   const result = await runActionCase(main, {

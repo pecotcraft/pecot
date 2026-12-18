@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# テスト用の偽 awscli。実 awscli を導入せずに infra / mcp の実行経路を検証する。
+# テスト用の awscli のテストダブル。実 awscli を導入せずに infra / mcp の実行経路を検証する。
 #
 # 環境変数:
 #   FAKE_AWS_FIXTURE_DIR   fixture ディレクトリ

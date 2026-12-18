@@ -89,7 +89,7 @@ if [ "$RUN_RELEASE" = true ]; then
     fi
 
     # MCP 単体配布 (#1056) の publish スクリプト検証。scripts/release/tests/ 配下の *.bats を find | sort で列挙し、bats で動かす。
-    echo "==> pecot-tools release 単体テスト (scripts/release/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
+    echo "==> pecot-tools release のテスト (scripts/release/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
     mapfile -t release_test_files < <(find "$PLUGIN_ROOT/scripts/release/tests" -name '*.bats' | LC_ALL=C sort)
     if [ "${#release_test_files[@]}" -eq 0 ]; then
         echo "ERROR: scripts/release/tests/ 配下に *.bats が見つかりません (消失 or find 失敗の疑い)。" >&2

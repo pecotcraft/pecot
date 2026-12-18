@@ -58,7 +58,7 @@ const directHintSyntax = [
   { selector: `${flagHintCall} > TemplateLiteral > ConditionalExpression > TemplateLiteral > ${flagHintTemplate}`, message: flagHintMessage },
 ]
 
-// cli は GitHub の API を呼ばない。GitHub の client と偽の GitHub の import を、src・tests・scripts のすべてで止める。
+// cli は GitHub の API を呼ばない。GitHub の client と GitHub のテストダブルの import を、src・tests・scripts のすべてで止める。
 // 途中に / を含む型は根に固定されるので、相対パスの型は先頭に **/ を付ける
 const githubIoPattern = {
   group: [
@@ -67,7 +67,7 @@ const githubIoPattern = {
     '**/libs/workflow-core/src/infra/github/**',
     '**/libs/workflow-core/tests/_helpers/fake-github/**',
   ],
-  message: 'cli から GitHub の client と偽の GitHub を import しない（GitHub の読み書きは公式の MCP と actions/ が担う）',
+  message: 'cli から GitHub の client と GitHub のテストダブルを import しない（GitHub の読み書きは公式の MCP と actions/ が担う）',
 }
 
 const infraLibraryPattern = { group: ['@pecot/workflow-core/commands-shared/*'], message: 'infra から commands への import 禁止 (依存方向違反)' }

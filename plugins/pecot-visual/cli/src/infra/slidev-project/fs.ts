@@ -560,7 +560,7 @@ glob の起点そのものが symlink の場合は eslint が辿るので、取�
 空 dir、`pages/_references` のような md 非対象、解決先が talk-dir 内の物理領域で別の道筋から lint 済みのもの、のいずれでも報告される。
 
 symlink→ファイル（ページファイル自体が symlink）と dangling symlink は報告しない。
-前者は eslint が実際に lint する。これは回帰テストで固定している。
+前者は eslint が実際に lint する。これはリグレッションテストで固定している。
 後者は解決先が無く、lint 対象そのものが存在しない。
 そのため、いずれも取りこぼしにならない。
 `pages/` 不在時は空配列を返す。

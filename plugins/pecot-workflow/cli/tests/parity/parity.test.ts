@@ -1,4 +1,4 @@
-// ビルドした MCP のサーバでシナリオを実行し、golden（ツールの結果）と一致することを確かめる。golden は回帰の控えで、挙動を変えたら作り直して差分を確かめる。
+// ビルドした MCP のサーバでシナリオを実行し、golden（ツールの結果）と一致することを確かめる。golden はリグレッションテストの期待結果で、挙動を変えたら作り直して差分を確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -44,7 +44,7 @@ describe('前後比較', () => {
   })
 
   it('入力の検証で断るシナリオが 1 件以上ある', async () => {
-    await explains('前後比較のシナリオの網羅のテストです。入力の検証が、ツールの本体を呼ばずに断る結果を持つシナリオが、1 件以上存在することを確認します。')
+    await explains('前後比較のシナリオのカバレッジのテストです。入力の検証が、ツールの本体を呼ばずに断る結果を持つシナリオが、1 件以上存在することを確認します。')
     const ids = givenStepSync('シナリオの id が列挙されている', () => scenarioIds())
     const rejected = whenStepSync('断るシナリオを集める', () => ids.filter(id => isRejected(id)))
     thenStepSync('断るシナリオが 1 件以上ある', () => {

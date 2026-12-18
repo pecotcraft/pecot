@@ -51,7 +51,7 @@ describe('runGit', () => {
 
   it('cwd を指定しない場合は、呼び出し元の作業ディレクトリで git を実行する', async () => {
     await explains('`runGit` のテストです。`cwd` を指定しない場合に、呼び出し元の作業ディレクトリで git が実行されることを確認します。')
-    givenStepSync('作業ディレクトリを出す偽の git がある', () => {
+    givenStepSync('作業ディレクトリを出す git のテストダブルがある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'pwd\n')
       prependToPath(bin)
@@ -64,7 +64,7 @@ describe('runGit', () => {
 
   it('stripGitEnvironment を指定すると、GIT_ で始まる環境変数を除き、ほかの変数は残す', async () => {
     await explains('`runGit` のテストです。`stripGitEnvironment` を指定した場合は、`GIT_` で始まる環境変数だけを git に渡さず、`PECOT_TEST_KEEP` などのほかの変数は渡すことを確認します。')
-    givenStepSync('環境変数を出す偽の git と環境変数がある', () => {
+    givenStepSync('環境変数を出す git のテストダブルと環境変数がある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'env\n')
       prependToPath(bin)
@@ -80,7 +80,7 @@ describe('runGit', () => {
 
   it('env を指定すると、現在の環境変数に重ねて git に渡す', async () => {
     await explains('`runGit` のテストです。`env` を指定した場合に、指定した `GIT_TERMINAL_PROMPT` と現在の環境変数（`PECOT_TEST_KEEP`）の両方が git に渡ることを確認します。')
-    givenStepSync('環境変数を出す偽の git と環境変数がある', () => {
+    givenStepSync('環境変数を出す git のテストダブルと環境変数がある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'env\n')
       prependToPath(bin)
@@ -95,7 +95,7 @@ describe('runGit', () => {
 
   it('時間切れになると、git を停止し、終了コード GIT_TIMED_OUT の結果を返す', async () => {
     await explains('`runGit` のテストです。`timeoutMilliseconds` を超えて git の実行が続く場合に、git を停止し、終了コードが `GIT_TIMED_OUT` の結果を返すことを確認します。')
-    givenStepSync('止まらない偽の git がある', () => {
+    givenStepSync('止まらない git のテストダブルがある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'exec sleep 5\n')
       prependToPath(bin)
@@ -108,7 +108,7 @@ describe('runGit', () => {
 
   it('出力の改行が CRLF や CR の場合は、改行を LF に統一して返す', async () => {
     await explains('`runGit` のテストです。標準出力に `\\r\\n` と `\\r` が含まれる場合に、改行がすべて `\\n` に統一されることを確認します。')
-    givenStepSync('CRLF と CR を出す偽の git がある', () => {
+    givenStepSync('CRLF と CR を出す git のテストダブルがある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'printf \'a\\r\\nb\\rc\\n\'\n')
       prependToPath(bin)
@@ -571,7 +571,7 @@ describe('gitRunnerFor と resolveRepository（実 git）', () => {
 describe('gitStdout', () => {
   it('標準出力を、前後の空白と改行を削除せずに返す', async () => {
     await explains('git の標準出力を返す `gitStdout` のテストです。前後に空白や改行がある出力の場合に、削除せずそのまま返すことを確認します。')
-    givenStepSync('空白と改行を出す偽の git がある', () => {
+    givenStepSync('空白と改行を出す git のテストダブルがある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'printf "  a\\n\\n"\n')
       prependToPath(bin)

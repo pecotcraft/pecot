@@ -188,7 +188,7 @@ describe('startServer', () => {
     const started = server
     const address = whenStepSync('割り当てられたアドレスを取得する', () => started.address())
     if (address === null || typeof address !== 'object') throw new Error('AddressInfo が取れません')
-    // listen 失敗を reject で完結させる設計の回帰テスト。プロセスに uncaughtException リスナー（dom-to-pptx の Emscripten ランタイムが登録する）が居るかで挙動が変わらない。
+    // listen 失敗を reject で完結させる設計のリグレッションテスト。プロセスに uncaughtException リスナー（dom-to-pptx の Emscripten ランタイムが登録する）が居るかで挙動が変わらない。
     const error = await whenStep('使用中のポートで 2 つ目のサーバーを起動する', async () => await rejectionOf(startServer(dir, address.port, silentLogger)))
     thenStepSync('EADDRINUSE で失敗している', () => {
       expect(error).toMatchObject({ code: 'EADDRINUSE' })
@@ -288,7 +288,7 @@ describe('startServer', () => {
 describe('resolveBoundPort', () => {
   it('address() がポートを含む場合は、そのポートを返す', async () => {
     await explains('実際のポートを求める `resolveBoundPort` のテストです。`address()` がポート（45678）を含む場合に、要求したポートではなくそのポートを返すことを確認します。')
-    const fake = givenStepSync('ポートを含む address() の偽のサーバーがある', () => ({ address: () => ({ port: 45_678, address: '127.0.0.1', family: 'IPv4' }) } as unknown as Server))
+    const fake = givenStepSync('ポートを含む address() のサーバーのテストダブルがある', () => ({ address: () => ({ port: 45_678, address: '127.0.0.1', family: 'IPv4' }) } as unknown as Server))
     const resolved = whenStepSync('実際のポートを求める', () => resolveBoundPort(fake, 4001))
     thenStepSync('実際のポートの 45678 を返している', () => {
       expect(resolved).toBe(45_678)
@@ -297,7 +297,7 @@ describe('resolveBoundPort', () => {
 
   it('address() がポートを含まない場合は、要求したポートを返す', async () => {
     await explains('`address()` が `null` を返す場合のテストです。要求したポート（4001）をそのまま返すことを確認します。')
-    const fake = givenStepSync('address() が null の偽のサーバーがある', () => ({ address: () => null } as unknown as Server))
+    const fake = givenStepSync('address() が null のサーバーのテストダブルがある', () => ({ address: () => null } as unknown as Server))
     const resolved = whenStepSync('実際のポートを求める', () => resolveBoundPort(fake, 4001))
     thenStepSync('要求したポートの 4001 を返している', () => {
       expect(resolved).toBe(4001)
@@ -306,7 +306,7 @@ describe('resolveBoundPort', () => {
 
   it('要求したポートが 0 で、実際のポートも取得できない場合は、例外が発生する', async () => {
     await explains('要求したポートが 0 で、`address()` も `null` を返す場合のテストです。`cannot resolve the bind port of the dist server` を含むメッセージの例外が発生することを確認します。')
-    const fake = givenStepSync('address() が null の偽のサーバーがある', () => ({ address: () => null } as unknown as Server))
+    const fake = givenStepSync('address() が null のサーバーのテストダブルがある', () => ({ address: () => null } as unknown as Server))
     const error = await whenStep('ポート 0 で実際のポートを求める', async () => await rejectionOf(Promise.try(() => resolveBoundPort(fake, 0))))
     thenStepSync('要求したポートが 0 のときの例外が発生している', () => {
       expect(error).toEqual(expect.objectContaining({ message: expect.stringContaining('cannot resolve the bind port of the dist server') }))

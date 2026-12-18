@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // tests/<処理>.test.ts が共有する準備。action は inputs を INPUT_<名前> の環境変数で受けるので、それを置いて呼ぶ。
-// 使う側は useIsolatedEnvironment() を 1 回呼ぶ。偽の GitHub と作業ディレクトリの後始末は、このファイルの afterEach が行う。
+// 使う側は useIsolatedEnvironment() を 1 回呼ぶ。GitHub のテストダブルと作業ディレクトリの後始末は、このファイルの afterEach が行う。
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
 
@@ -109,7 +109,7 @@ export interface RunningGithub {
 }
 
 /**
-偽の GitHub サーバを始め、PECOT_GITHUB_API_URL をそこへ向ける。止めるのはテストの後（afterEach）。
+GitHub サーバのテストダブルを始め、PECOT_GITHUB_API_URL をそこへ向ける。止めるのはテストの後（afterEach）。
 表に無い要求と、使われなかった応答があれば、そのテストは失敗になる
 */
 export async function startGithub(rules: readonly ResponseRule[]): Promise<RunningGithub> {

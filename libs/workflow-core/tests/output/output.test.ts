@@ -95,7 +95,7 @@ const named = cases.map((item, index) => ({ item, name: titleOf(item, index) }))
 
 describe('共通の出力関数', () => {
   it('cases.json に期待の行が 63 件ある', async () => {
-    await explains('共通の出力関数の期待値（`cases.json`）のテストです。期待の行が 63 件あり、件数が減っていないことを確認します。')
+    await explains('共通の出力関数の期待結果（`cases.json`）のテストです。期待の行が 63 件あり、件数が減っていないことを確認します。')
     const loaded = givenStepSync('cases.json を読み込んでいる', () => cases)
     const count = whenStepSync('期待の行の件数を数える', () => loaded.length)
     thenStepSync('63 件ある', () => {

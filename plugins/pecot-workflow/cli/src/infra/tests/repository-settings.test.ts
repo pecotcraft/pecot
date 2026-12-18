@@ -1,4 +1,4 @@
-// app_create の鍵の登録先の決定を偽の GitHub のサーバで、gh での登録を PATH の先頭の偽の gh で確かめる。
+// app_create の鍵の登録先の決定を GitHub のテストダブルのサーバで、gh での登録を PATH の先頭の gh のテストダブルで確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -83,7 +83,7 @@ function restPaths(github: Readonly<FakeGithub>): readonly string[] {
   return github.requests().map(request => request.type === 'rest' ? `${request.method} ${request.path}` : request.type)
 }
 
-// gh は、auth token に偽のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する。failing の最初の引数の呼び出しは失敗する
+// gh は、auth token にテスト用のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する。failing の最初の引数の呼び出しは失敗する
 function setUpGh(failing?: string): string {
   const bin = makeTemporaryDirectory('pecot-repository-settings-bin-')
   const stdinFile = path.join(bin, 'gh.stdin')
@@ -95,7 +95,7 @@ function setUpGh(failing?: string): string {
 
 function ghStdin(bin: string): string {
   try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 偽の gh を置いた一時のディレクトリのファイル
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- gh のテストダブルを置いた一時のディレクトリのファイル
     return readFileSync(path.join(bin, 'gh.stdin'), 'utf8')
   }
   catch {
@@ -233,7 +233,7 @@ describe('planRegistration', () => {
 describe('registerKeys', () => {
   it('組織とリポの登録先に、secret を先に variable を後に登録し、秘密鍵を標準入力だけで渡す', async () => {
     await explains('鍵の登録のテストです。`gh` を組織の登録先、リポの登録先の順に、secret、variable の順で起動し、秘密鍵を引数に含めず標準入力で渡すことを確認します。')
-    const bin = givenStepSync('偽の gh を PATH の先頭に置く', () => setUpGh())
+    const bin = givenStepSync('gh のテストダブルを PATH の先頭に置く', () => setUpGh())
     const result = await whenStep('組織の登録先とリポの登録先に鍵を登録する', async () => await registerKeys([ORGANIZATION_TARGET, REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('4 回の gh の後に両方の登録先を返し、秘密鍵は標準入力にだけある', () => {
       expect(readFakeCalls(bin, 'gh')).toEqual([
@@ -249,7 +249,7 @@ describe('registerKeys', () => {
 
   it('最初の secret の登録が失敗すると、以降の gh を起動せず、登録先を返さずに失敗の要約を返す', async () => {
     await explains('`gh` の登録が途中で失敗する場合のテストです。失敗した後の `gh` を起動せず、両方を登録できた登録先と、秘密鍵を含まない標準エラーの要約を返すことを確認します。')
-    const bin = givenStepSync('secret の登録で失敗する偽の gh を置く', () => setUpGh('secret'))
+    const bin = givenStepSync('secret の登録で失敗する gh のテストダブルを置く', () => setUpGh('secret'))
     const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('最初の secret の失敗で止まり、登録先を返さず、失敗の要約を返す', () => {
       expect(readFakeCalls(bin, 'gh')).toEqual([['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/c']])
@@ -259,7 +259,7 @@ describe('registerKeys', () => {
 
   it('gh が標準エラーに秘密鍵を写して失敗しても、失敗の要約から秘密鍵の行を除く', async () => {
     await explains('2 つ目の登録先で `gh secret set` が標準入力を標準エラーに写して失敗する場合のテストです。1 つ目の登録先だけを登録済みとして返し、失敗の要約に秘密鍵を含めないことを確認します。')
-    const bin = givenStepSync('標準入力を標準エラーに写し、acme/d の secret の登録で失敗する偽の gh を置く', () => {
+    const bin = givenStepSync('標準入力を標準エラーに写し、acme/d の secret の登録で失敗する gh のテストダブルを置く', () => {
       const directory = makeTemporaryDirectory('pecot-repository-settings-bin-')
       installFakeExecutable(directory, 'gh', `cat >&2\nif [ "$1" = secret ] && [ "$5" = acme/d ]; then echo 'HTTP 422: Validation Failed' >&2; exit 1; fi\nexit 0\n`)
       prependToPath(directory)
@@ -289,7 +289,7 @@ describe('registerKeys', () => {
 describe('readGhToken', () => {
   it('gh auth token の標準出力の前後の空白を除いて返す', async () => {
     await explains('`gh auth token` でトークンを読むテストです。標準出力の前後の空白と改行を除いたトークンを返すことを確認します。')
-    givenStepSync('トークンを出力する偽の gh を置く', () => setUpGh())
+    givenStepSync('トークンを出力する gh のテストダブルを置く', () => setUpGh())
     const token = await whenStep('gh のトークンを読む', async () => await readGhToken())
     thenStepSync('前後の空白を除いたトークンを返す', () => {
       expect(token).toBe('gho_faketoken')
@@ -298,7 +298,7 @@ describe('readGhToken', () => {
 
   it('gh にログインしていないと、gh auth login を案内する GitHubAuthError を投げる', async () => {
     await explains('`gh auth token` が失敗する場合のテストです。`gh auth login` の実行を案内する `GitHubAuthError` を投げることを確認します。')
-    givenStepSync('auth token が失敗する偽の gh を置く', () => {
+    givenStepSync('auth token が失敗する gh のテストダブルを置く', () => {
       const bin = makeTemporaryDirectory('pecot-repository-settings-bin-')
       installFakeExecutable(bin, 'gh', 'echo "not logged in" >&2\nexit 1\n')
       prependToPath(bin)

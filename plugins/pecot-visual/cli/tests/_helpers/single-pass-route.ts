@@ -3,7 +3,7 @@
 // ルートは env `PECOTV_SINGLE_PASS` で決まる。`0` は現行ルート、それ以外（未設定を含む）は 1 パスのルート。
 // env の解釈の基準は src/infra/slidev-to-pptx/index.ts（InProcessSlidevPptxPipeline.convert）。
 // isSinglePassDisabledByEnvironment はその写し。解釈を変えるときは両方を揃える。
-// `PECOTV_SINGLE_PASS=0 pnpm test:e2e` で同じ E2E を現行ルートでも回せるよう、期待値をこの env で
+// `PECOTV_SINGLE_PASS=0 pnpm test:e2e` で同じ E2E を現行ルートでも回せるよう、期待結果をこの env で
 // 切り替える。キャッシュが全 hit の run は変換しないため `timings.singlePass` を持たない
 // （miss のある run にだけ使う）。
 import { expect } from 'vitest'

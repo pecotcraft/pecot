@@ -8,7 +8,7 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 import { runPluginEval } from '../../../src/infra/plugin-eval.js'
 import type { FeatureRunWorld } from './world.js'
 
-// 起動された TMPDIR と、そのディレクトリがあったかを、自分と同じディレクトリのログに書く偽の claude
+// 起動された TMPDIR と、そのディレクトリがあったかを、自分と同じディレクトリのログに書く claude のテストダブル
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
@@ -105,7 +105,7 @@ Given('`pecot\\/eval\\/` の下に、24 時間より前に更新したディレ�
   aged(state.newDirectory, 1)
 })
 
-// doc string のコマンドの代わりに、コマンドが呼ぶ runPluginEval を偽の claude で直に起動する
+// doc string のコマンドの代わりに、コマンドが呼ぶ runPluginEval を claude のテストダブルで直に起動する
 When('開発者が次のコマンドで eval を実行する', function (this: FeatureRunWorld, command: string) {
   if (!command.includes(':test-features-eval')) throw new Error(`eval のコマンドではありません: ${command}`)
   const state = stateOf(this)
@@ -123,7 +123,7 @@ When('開発者が次のコマンドで eval を実行する', function (this: F
   const log = path.join(this.fakeBin, 'claude.log')
   if (!existsSync(log)) return
   const parsed: unknown = JSON.parse(readFileSync(log, 'utf8'))
-  if (!isClaudeLog(parsed)) throw new TypeError(`偽の claude のログの形ではありません: ${log}`)
+  if (!isClaudeLog(parsed)) throw new TypeError(`claude のテストダブルのログの形ではありません: ${log}`)
   state.logged = parsed
 })
 

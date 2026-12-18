@@ -1,4 +1,4 @@
-// tracker-sync の source dependabot の振る舞い（PA-TRACKER-SYNC-01〜46）を、action の処理をプロセス内で呼んで確かめる。GitHub は偽サーバにする。
+// tracker-sync の source dependabot の振る舞い（PA-TRACKER-SYNC-01〜46）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
@@ -45,7 +45,7 @@ interface Run {
 
 async function sync(rules: readonly ResponseRule[], inputs: Readonly<Record<string, string>> = {}, setup?: Readonly<SyncSetup>): Promise<Run> {
   givenStepSync('GHES の設定を持つ一時のリポを作成する', () => prepareSync(setup))
-  const github = await givenStep('偽の GitHub を起動する', async () => await startGithub(rules))
+  const github = await givenStep('GitHub のテストダブルを起動する', async () => await startGithub(rules))
   const result = await whenStep('tracker-sync の action を呼び出す', async () => await runSync('dependabot', inputs))
   return { result, github }
 }
@@ -464,7 +464,7 @@ describe('tracker sync', () => {
       prepareSync()
       setEnvironment({ GITHUB_REPOSITORY: undefined })
     })
-    const github = await givenStep('偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('GitHub のテストダブルを起動する', async () => await startGithub([]))
     const result = await whenStep('tracker-sync の action を呼び出す', async () => await runSync('dependabot'))
     await thenStep('error の行と GitHub への要求が無いことを検証する', () => {
       expect(result).toEqual({ code: FAILURE_CODE, stdout: '', stderr: 'error: GITHUB_REPOSITORY is not owner/repo: \'\'\n' })
@@ -480,7 +480,7 @@ describe('tracker sync', () => {
       setEnvironment({ [TOKEN_VARIABLE]: undefined })
       return prepared
     })
-    const github = await givenStep('偽の GitHub を起動する', async () => await startGithub([]))
+    const github = await givenStep('GitHub のテストダブルを起動する', async () => await startGithub([]))
     const result = await whenStep('tracker-sync の action を呼び出す', async () => await runSync('dependabot', { 'dry-run': 'true' }))
     await thenStep('error の行と GitHub への要求が無いことを検証する', () => {
       expect(result).toEqual({ code: FAILURE_CODE, stdout: '', stderr: missingTokenStderr(project.root) })

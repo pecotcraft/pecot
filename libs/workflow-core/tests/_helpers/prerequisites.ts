@@ -1,5 +1,5 @@
-/* eslint-disable unicorn/no-null -- 偽サーバの応答に JSON の null を使う */
-// GetIssuePrerequisites の偽の応答。interface のテストが、前提の読み取りを足すのに使う。
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
+// GetIssuePrerequisites のテスト用の応答。interface のテストが、前提の読み取りを足すのに使う。
 
 import type { ResponseRule } from './fake-github/server.js'
 

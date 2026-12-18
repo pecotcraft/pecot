@@ -22,7 +22,7 @@ interface FakeContext {
   readonly annotate: Mock<AnnotatingContext['annotate']>
 }
 
-// verifies が使うのは annotate だけなので、それだけを持つ偽物を渡す。
+// verifies が使うのは annotate だけなので、それだけを持つテストダブルを渡す。
 function fakeContext(): FakeContext {
   const annotate = vi.fn<AnnotatingContext['annotate']>()
   return { context: { annotate }, annotate }

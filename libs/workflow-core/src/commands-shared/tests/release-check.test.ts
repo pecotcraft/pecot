@@ -1,4 +1,4 @@
-// リリース前の確認 runReleaseCheck。GitHub は偽サーバ、作業場所は一時リポにする。
+// リリース前の確認 runReleaseCheck。GitHub はサーバのテストダブル、作業場所は一時リポにする。
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
@@ -120,7 +120,7 @@ describe('runReleaseCheck', () => {
     givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const rules = givenStepSync('Dependabot alert の機能が無効のリポジトリを返す偽の GitHub のサーバの応答がある', () => [...alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'disabled' }, 403) }), { match: { method: 'GET', path: `${REPOSITORY}/vulnerability-alerts` }, respond: { status: 404, body: { message: 'Not Found' } }, times: 1 }])
+    const rules = givenStepSync('Dependabot alert の機能が無効のリポジトリを返す GitHub のテストダブルのサーバの応答がある', () => [...alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'disabled' }, 403) }), { match: { method: 'GET', path: `${REPOSITORY}/vulnerability-alerts` }, respond: { status: 404, body: { message: 'Not Found' } }, times: 1 }])
     const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
     thenStepSync('skipped の行を出して 0 を返す', () => {
       expect(outcome.code).toBe(0)
@@ -133,7 +133,7 @@ describe('runReleaseCheck', () => {
     givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const rules = givenStepSync('Dependabot alert の取得が 502 になる偽の GitHub のサーバの応答がある', () => alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'Bad Gateway' }, 502) }))
+    const rules = givenStepSync('Dependabot alert の取得が 502 になる GitHub のテストダブルのサーバの応答がある', () => alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'Bad Gateway' }, 502) }))
     const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
     thenStepSync('理由を warning の行に出し、残りの確認を続けて 0 を返す', () => {
       expect(outcome.code).toBe(0)
@@ -146,7 +146,7 @@ describe('runReleaseCheck', () => {
     givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const rules = givenStepSync('open の code scanning alert が 1 件ある偽の GitHub のサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, [{ number: 10, rule: { severity: 'error' } }]) }))
+    const rules = givenStepSync('open の code scanning alert が 1 件ある GitHub のテストダブルのサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, [{ number: 10, rule: { severity: 'error' } }]) }))
     const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
     thenStepSync('error の行を出して終了コード 1 で止め、secret scanning の確認は続ける', () => {
       expect(outcome.code).toBe(1)
@@ -161,7 +161,7 @@ describe('runReleaseCheck', () => {
     givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const rules = givenStepSync('open の secret scanning alert が 2 件ある偽の GitHub のサーバの応答がある', () => alertRules({ secretScanning: listRule('secret-scanning', SECRET, [{ number: 4 }, { number: 5 }]) }))
+    const rules = givenStepSync('open の secret scanning alert が 2 件ある GitHub のテストダブルのサーバの応答がある', () => alertRules({ secretScanning: listRule('secret-scanning', SECRET, [{ number: 4 }, { number: 5 }]) }))
     const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
     thenStepSync('複数形の error の行を出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)
@@ -174,7 +174,7 @@ describe('runReleaseCheck', () => {
     givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const rules = givenStepSync('code scanning の取得が権限不足の 403 になる偽の GitHub のサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, { message: 'Resource not accessible by integration' }, 403) }))
+    const rules = givenStepSync('code scanning の取得が権限不足の 403 になる GitHub のテストダブルのサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, { message: 'Resource not accessible by integration' }, 403) }))
     const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
     thenStepSync('理由を error の行に出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)

@@ -56,14 +56,14 @@ PR の CI は写しだけを読み、GitHub には取りに行きません。
 | ある | ある | 一覧を書き直す。一覧が同じなら書かない |
 | 無い | ある | 一覧を `none` に書き直し、Tracker を閉じる |
 
-Tracker ができたら、「写しを作り直す」の手順で写しを作り直し、「網羅のテストが落ちたとき」の表で担保の一覧を直します。その PR がマージされると、次の実行で Tracker が閉じます。
+Tracker ができたら、「写しを作り直す」の手順で写しを作り直し、「カバレッジのテストが落ちたとき」の表で担保の一覧を直します。その PR がマージされると、次の実行で Tracker が閉じます。
 
 比べは、pecot の action の tracker-sync（`source: issue-surface`、入力 `surface-file` に写しのパス）が行います。
 結果だけを見るときは、公式の MCP の `actions_run_trigger`（`run_workflow`）で `issue-surface-drift.yml` を起動します。`inputs` は `{"dry-run":"true"}` にします。
 `get_job_logs` で読むログに、書き込まずに予定の操作（`dry-run: would create …` など）が出ます。直した tracker-sync を確かめるときは、`ref` に作業ブランチを渡します。
 比べと Tracker の扱いの振る舞いは、`actions/tests/interface/tracker-sync-issue-surface.test.ts` が持ちます。
 
-## 網羅のテストが落ちたとき
+## カバレッジのテストが落ちたとき
 
 `plugins/pecot-workflow/cli/tests/issue-coverage.test.ts` が、写しと担保の一覧を照らします。落ちたときは、メッセージの `id` ごとに次のように直します。
 

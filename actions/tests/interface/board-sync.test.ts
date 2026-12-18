@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 偽サーバの応答は readonly にしない */
-/* eslint-disable unicorn/no-null -- 偽サーバの応答に JSON の null を使う */
-// board-sync の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub は偽サーバにする。
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- サーバのテストダブルの応答は readonly にしない */
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
+// board-sync の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 
@@ -84,7 +84,7 @@ const rateLimit = (used: number, reset = RESET): ResponseRule => restRule('GET',
 const RATE_NOTE = 'count: GraphQL points used: 30\ncount: GraphQL points remaining: 4870\n'
 const NO_POINTS_USED = 'count: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\n'
 const done: IssueSpec = { number: 5, state: 'CLOSED', pullRequests: [{ number: 50, state: 'MERGED' }] }
-// 偽サーバの 500 の文。ポートは実行ごとに変わるので、stable で置き換えて比べる
+// サーバのテストダブルの 500 の文。ポートは実行ごとに変わるので、stable で置き換えて比べる
 const SERVER_ERROR = 'GraphQL query error: Server error \'500 Internal Server Error\' for url \'http://127.0.0.1:PORT/graphql\'\n  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500'
 const stable = (stderr: string): string => stderr.replaceAll(/http:\/\/127\.0\.0\.1:\d+/gu, 'http://127.0.0.1:PORT')
 
@@ -93,14 +93,14 @@ interface SyncRun extends ActionResult {
 }
 
 /**
-設定を置き、偽サーバを始めて action を呼ぶ。config が false なら設定を置かない
+設定を置き、サーバのテストダブルを始めて action を呼ぶ。config が false なら設定を置かない
 */
 async function sync(rules: ResponseRule[], inputs: Inputs = {}, config: Json | false = boardConfig(), files: Readonly<Record<string, string>> = {}): Promise<SyncRun> {
   givenStepSync('プロジェクトの設定を持つ一時のリポを作成する', () => {
     const project = setUpProject({ files: config === false ? files : { [`${PROJECTS_DIRECTORY}/${CONFIG_NAME}.json`]: contentOf(config), ...files } })
     if (config === false) removeDefaultConfig(project, files)
   })
-  const github = await givenStep('ボードと点数の応答を返す偽の GitHub を起動する', async () => await startGithub(rules))
+  const github = await givenStep('ボードと点数の応答を返す GitHub のテストダブルを起動する', async () => await startGithub(rules))
   const result = await whenStep('board-sync の action を呼び出す', async () => await runActionCase(main, { token: 'dummy-token', ...inputs }))
   return { ...result, github }
 }

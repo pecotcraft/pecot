@@ -354,7 +354,7 @@ def _run_deploy(
     sts_error: str | None = _EXPIRED,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """偽の aws・gh を PATH の先頭に置いて deploy.sh を動かす (#776)。gh は呼ばれた印を残して止まる。"""
+    """aws・gh のテストダブルを PATH の先頭に置いて deploy.sh を動かす (#776)。gh は呼ばれた印を残して止まる。"""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "aws").write_text(_FAKE_AWS, encoding="utf-8")
@@ -424,7 +424,7 @@ def test_deploy_shows_runnable_login_command_when_credentials_fail(
     tmp_path: Path, args: list[str], config: dict[str, dict[str, str]], expected: str
 ) -> None:
     """認証情報の期限が切れた状態で `deploy.sh` を実行したときの、案内のテストです。終了コード 1 で終わり、期限切れのメッセージと、`aws login --remote` に正しいプロファイルとリージョンを付けたコマンドを表示し、`gh` を呼び出さないことを確認します。"""
-    with given_step(f"認証情報の確認が失敗する偽の aws と gh があり、引数 {args} を渡す"):
+    with given_step(f"認証情報の確認が失敗する aws のテストダブルと gh があり、引数 {args} を渡す"):
         pass
     with when_step("deploy.sh を動かす"):
         result = _run_deploy(tmp_path, args, config)
@@ -439,7 +439,7 @@ def test_deploy_shows_runnable_login_command_when_credentials_fail(
 @allure.title("SSO など aws login ではない認証情報の期限が切れても、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path) -> None:
     """SSO の認証情報の期限が切れた状態で `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
-    with given_step("SSO の設定で認証情報の確認が失敗する偽の aws と gh がある"):
+    with given_step("SSO の設定で認証情報の確認が失敗する aws のテストダブルと gh がある"):
         config = {"sso": {"sso_session": "corp", "sso_account_id": "111111111111"}}
     with when_step("deploy.sh を SSO のプロファイルで動かす"):
         result = _run_deploy(
@@ -456,7 +456,7 @@ def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path)
 @allure.title("認証情報の確認に失敗すると、secret の入力を求める前に終了する")
 def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
     """`--put-secrets` を指定して `deploy.sh` を実行したときのテストです。認証情報が使えない場合に、webhook の secret の入力を求める前に、終了コード 1 で終わることを確認します。"""
-    with given_step("鍵ファイルがあり、認証情報の確認が失敗する偽の aws と gh がある"):
+    with given_step("鍵ファイルがあり、認証情報の確認が失敗する aws のテストダブルと gh がある"):
         key = tmp_path / "key.pem"
         key.write_text("dummy\n", encoding="utf-8")
     with when_step("deploy.sh を秘密鍵の保存を指定して動かす"):
@@ -476,7 +476,7 @@ def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
 @allure.title("認証情報が使えると、確認を通過して gh を呼び出す")
 def test_deploy_passes_the_check_when_credentials_work(tmp_path: Path) -> None:
     """認証情報の確認が成功する場合の、`deploy.sh` のテストです。確認を通過して `gh` を呼び出し、`aws login` を案内しないことを確認します。"""
-    with given_step("認証情報の確認が通る偽の aws と gh がある"):
+    with given_step("認証情報の確認が通る aws のテストダブルと gh がある"):
         pass
     with when_step("deploy.sh を動かす"):
         result = _run_deploy(tmp_path, ["--profile", "pecot"], _PECOT_CONFIG, sts_error=None)
@@ -501,7 +501,7 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
 ) -> None:
     """`AWS_PROFILE` と `AWS_DEFAULT_PROFILE` を指定して `deploy.sh` を実行したときのテストです。aws-cli と同じく `AWS_PROFILE` を優先してプロファイルを選び、`aws login` のコマンドに表示することを確認します。"""
     with given_step(
-        f"プロファイルを指す環境変数 {extra_env} と、認証情報の確認が失敗する偽の aws と gh がある"
+        f"プロファイルを指す環境変数 {extra_env} と、認証情報の確認が失敗する aws のテストダブルと gh がある"
     ):
         config = {
             "a": {"source_profile": "pecot"},
@@ -519,7 +519,9 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
 @allure.title("アクセスキーの環境変数で認証している場合は、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_env_keys(tmp_path: Path) -> None:
     """`AWS_ACCESS_KEY_ID` を指定して `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login --remote` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
-    with given_step("アクセスキーの環境変数と、認証情報の確認が失敗する偽の aws と gh がある"):
+    with given_step(
+        "アクセスキーの環境変数と、認証情報の確認が失敗する aws のテストダブルと gh がある"
+    ):
         pass
     with when_step("deploy.sh を動かす"):
         result = _run_deploy(

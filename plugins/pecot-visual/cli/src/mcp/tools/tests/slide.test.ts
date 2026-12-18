@@ -1,4 +1,4 @@
-// slide 系 4 ツールのハンドラ単体テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin し、ここはハンドラを直接呼んだときの ToolResult への写像だけを見る。
+// slide 系 4 ツールのハンドラのコンポーネント統合テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin し、ここはハンドラを直接呼んだときの ToolResult への写像だけを見る。
 // 子プロセスとブラウザは起こさず、SlidevRunner・SlidevPptxPipeline・EslintRunner は fake にする。
 // slide_sync と slide_lint の pluginRoot は依存ルートだけを持つので、自動 deck lint は skipped に畳まれる（観測対象）。
 
@@ -565,7 +565,7 @@ describe('slide_sync', () => {
     const talk = givenStepSync('テーマを参照する移行済みの talk-dir を作ってある', () => makeThemedTalkDirectory('talk-migrated'))
     const spec = 'git+https://example.com/org/theme.git#v1.0.1'
     const directory = '/store/abc/v1.0.1/package'
-    const tool = givenStepSync('テーマを張り直したと返す偽の依存で slide_sync を組み立ててある', () => slideSyncTool(() => ({
+    const tool = givenStepSync('テーマを張り直したと返す依存のテストダブルで slide_sync を組み立ててある', () => slideSyncTool(() => ({
       pluginRoot: makePluginRoot(),
       stdout: asStream(makeStream()),
       stderr: asStream(makeStream()),
@@ -732,7 +732,7 @@ describe('slide_lint', () => {
     await verifies(context, 'PV-SLIDE-LINT-03')
     await explains('`slide_lint` ツールの lint に違反がない場合のテストです。eslint の結果が違反なしの場合に、エラーにはせず、`event` が `slide.lint.done`、`outcome` が `clean` の結果を返すことを確認します。')
     const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-clean'))
-    const eslint = givenStepSync('違反ゼロを返す eslint の偽物を用意してある', () => fakeEslint(0, [
+    const eslint = givenStepSync('違反ゼロを返す eslint のテストダブルを用意してある', () => fakeEslint(0, [
       { filePath: path.join(talk, 'slides.md'), errorCount: 0, warningCount: 0, messages: [] },
     ]))
 
@@ -749,7 +749,7 @@ describe('slide_lint', () => {
     await verifies(context, 'PV-SLIDE-LINT-02')
     await explains('`slide_lint` ツールの lint に違反がある場合のテストです。eslint が違反を報告した場合に、違反の検出自体は成功として扱い、`slide.lint.violations` と `errorCount` を返すことを確認します。')
     const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-violations'))
-    const eslint = givenStepSync('no-missing-page の違反を 1 件返す eslint の偽物を用意してある', () => fakeEslint(1, [
+    const eslint = givenStepSync('no-missing-page の違反を 1 件返す eslint のテストダブルを用意してある', () => fakeEslint(1, [
       {
         filePath: path.join(talk, 'slides.md'),
         errorCount: 1,
@@ -784,7 +784,7 @@ describe('slide_lint', () => {
       mkdirSync(notTalk, { recursive: true })
       return notTalk
     })
-    const eslint = givenStepSync('呼ばれた回数を数える eslint の偽物を用意してある', () => countingEslint())
+    const eslint = givenStepSync('呼ばれた回数を数える eslint のテストダブルを用意してある', () => countingEslint())
 
     const result = await whenStep('slides.md の無いディレクトリで slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: notTalk }))
 
@@ -801,7 +801,7 @@ describe('slide_lint', () => {
     await verifies(context, 'PV-SLIDE-LINT-06')
     await explains('`slide_lint` ツールのテーマの検証のテストです。テーマを参照しない talk-dir の場合に、eslint を起動せず、`theme-none` のエラーを返すことを確認します。')
     const talk = givenStepSync('theme: none の slides.md を持つ talk-dir を作ってある', () => makeTalkDirectory('lint-theme-none', '---\ntheme: none\ntitle: デモ\n---\n\n# hello\n'))
-    const eslint = givenStepSync('呼ばれた回数を数える eslint の偽物を用意してある', () => countingEslint())
+    const eslint = givenStepSync('呼ばれた回数を数える eslint のテストダブルを用意してある', () => countingEslint())
 
     const result = await whenStep('theme: none の talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: talk }))
 
@@ -828,7 +828,7 @@ describe('slide_lint', () => {
   it('eslint が異常終了すると実行失敗として返り、stderr 抜粋が message に載る', async () => {
     await explains('`slide_lint` ツールの eslint の異常終了のテストです。eslint が終了コード 2 で終了した場合に、`eslint-failed` のエラーを返し、本文に標準エラー出力の抜粋が含まれることを確認します。')
     const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-eslint-broken'))
-    const broken = givenStepSync('終了コード 2 と config error を返す eslint の偽物を用意してある', (): EslintRunner => ({
+    const broken = givenStepSync('終了コード 2 と config error を返す eslint のテストダブルを用意してある', (): EslintRunner => ({
       run: () => Promise.resolve({
         exitCode: 2,
         signal: null,

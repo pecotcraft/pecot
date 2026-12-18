@@ -57,7 +57,7 @@ describe('injectDomToPptx', () => {
 
   it('ページが応答しない場合でも、timeouts.domToPptxInject の 1 ミリ秒前までは失敗しない', async () => {
     await explains('ページが応答しない場合の、注入処理のタイムアウトのテストです。上限の時間（`timeouts.domToPptxInject`）の 1 ミリ秒前までは失敗しないことを確認します。')
-    const { page, rejected } = givenStepSync('偽のタイマーと応答しないページがある', () => {
+    const { page, rejected } = givenStepSync('タイマーのテストダブルと応答しないページがある', () => {
       vi.useFakeTimers()
       const page = new FakePage()
       page.evaluate = async () => new Promise<never>(() => { /* 返らない */ })
@@ -74,7 +74,7 @@ describe('injectDomToPptx', () => {
 
   it('ページが応答しない場合は、timeouts.domToPptxInject に達した時点で処理を打ち切る', async () => {
     await explains('ページが応答しない場合の、注入処理のタイムアウトのテストです。上限に達した時点で 30 秒を超えた旨の例外が発生し、タイマーが残らないことを確認します。')
-    const page = givenStepSync('偽のタイマーと応答しないページがある', () => {
+    const page = givenStepSync('タイマーのテストダブルと応答しないページがある', () => {
       vi.useFakeTimers()
       const page = new FakePage()
       page.evaluate = async () => new Promise<never>(() => { /* 返らない */ })
@@ -93,7 +93,7 @@ describe('injectDomToPptx', () => {
 
   it('注入が成功した場合と失敗した場合のどちらでも、タイムアウト用のタイマーを残さない', async () => {
     await explains('注入処理が終わった後のタイマーのテストです。注入に失敗した場合と成功した場合のどちらでも、保留中のタイマーが 0 件になることを確認します。')
-    const page = givenStepSync('偽のタイマーとページがある', () => {
+    const page = givenStepSync('タイマーのテストダブルとページがある', () => {
       vi.useFakeTimers()
       return new FakePage()
     })
@@ -363,7 +363,7 @@ describe('convertSlide', () => {
       return new FakePage()
     })
     const result = await whenStep('スライドを変換する', async () => await convertSlide(page.asPage(), 600, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
-    thenStepSync('明示的なアニメーション指定の有無が期待値と一致している', () => {
+    thenStepSync('明示的なアニメーション指定の有無が期待結果と一致している', () => {
       expect(result.hasExplicitAnimation).toBe(expected)
     })
   })

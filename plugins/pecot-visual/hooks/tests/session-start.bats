@@ -1,4 +1,4 @@
-# session-start.sh の単体テスト。.pecotv が無いリポでは何も作らず（#662/#676）、あるリポでは .gitignore を
+# session-start.sh のコンポーネント統合テスト。.pecotv が無いリポでは何も作らず（#662/#676）、あるリポでは .gitignore を
 # 定義へ書き直し（追跡中は書き換えない）、追跡の手順や直す手順を案内することを確かめる。
 
 bats_require_minimum_version 1.5.0

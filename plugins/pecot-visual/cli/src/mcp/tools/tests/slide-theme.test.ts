@@ -1,4 +1,4 @@
-// slide_theme ツールのハンドラ単体テスト。fixture テーマ（with-declaration）を node_modules/<name> に symlink した一時 talk-dir に対し、ハンドラを直接呼ぶ。
+// slide_theme ツールのハンドラのコンポーネント統合テスト。fixture テーマ（with-declaration）を node_modules/<name> に symlink した一時 talk-dir に対し、ハンドラを直接呼ぶ。
 // tools/list に載る形は src/mcp/tests/contract.test.ts が pin する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下の fixture のみ */

@@ -901,7 +901,7 @@ def test_build_runs_steps_in_order(
     tmp_path: Path, workspace: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """`release_build.main` を、外部のコマンドを記録する `FakeRunner` で実行する場合のテストです。骨組みの取得、タグの重ね合わせ、サイトの作成、梱包の順にコマンドを実行し、`release-sources.json` が作られることを確認します。"""
-    with given_step("外のコマンドを記録する偽の runner と、作業ツリーがある"):
+    with given_step("外のコマンドを記録する runner のテストダブルと、作業ツリーがある"):
         runner = FakeRunner(workspace)
     with when_step("リリース版の build を実行する"):
         rc, temp, out = _main(tmp_path, workspace, runner)
@@ -1016,7 +1016,7 @@ def test_build_stops_when_units_cannot_be_read(
 @allure.title("リリース版の build は、サイトを作る段のコンテナに、サイトの環境変数だけを渡す")
 def test_build_passes_site_env_to_container(tmp_path: Path, workspace: Path) -> None:
     """`interface-spec:docs` を実行する段の環境のテストです。`PECOT_SITE_SIDE` などを渡し、廃止した変数は渡さず、レポートに入るプラグインの変数はこの段にだけ渡すことを確認します。"""
-    with given_step("外のコマンドを記録する偽の runner と、作業ツリーがある"):
+    with given_step("外のコマンドを記録する runner のテストダブルと、作業ツリーがある"):
         runner = FakeRunner(workspace)
     with when_step("リリース版の build を実行する"):
         rc, _, _ = _main(tmp_path, workspace, runner)
@@ -1051,7 +1051,7 @@ def test_build_passes_plugins_in_the_report_to_container(
     tmp_path: Path, workspace: Path, missing: list[str], expected: str
 ) -> None:
     """レポートの材料の `missing` を変えて、`release_build.main` を実行する場合のテストです。`PECOT_SITE_REPORT_PLUGINS` に、`missing` を除いたプラグインがカンマ区切りで入ることを確認します。"""
-    with given_step(f"missing が {missing} のレポートの記録と、偽の runner がある"):
+    with given_step(f"missing が {missing} のレポートの記録と、runner のテストダブルがある"):
         runner = FakeRunner(workspace)
         record = _report_record(missing)
     with when_step("リリース版の build を実行する"):
@@ -1082,7 +1082,7 @@ def test_build_rejects_malformed_report_sources(
     tmp_path: Path, workspace: Path, record: object, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """`report-sources.json` の形が不正な場合のテストです。終了コード 1 で終わり、`report-sources.json` を含むエラーを出力して、外部のコマンドを 1 つも実行しないことを確認します。"""
-    with given_step("形が不正なレポートの記録と、偽の runner がある"):
+    with given_step("形が不正なレポートの記録と、runner のテストダブルがある"):
         runner = FakeRunner(workspace)
     with when_step("リリース版の build を実行する"):
         rc, _, _ = _main(tmp_path, workspace, runner, record)
@@ -1113,7 +1113,7 @@ def test_build_stops_on_host_or_install_or_site_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """checkout、`pnpm install`、`interface-spec:docs` のいずれかが、終了コード 2 で失敗する場合のテストです。そのコマンドが最後の呼び出しになり、終了コード 1 で終わって、失敗の旨を標準エラーに出力することを確認します。"""
-    with given_step(f"{fail} のコマンドが終了コード 2 で失敗する偽の runner がある"):
+    with given_step(f"{fail} のコマンドが終了コード 2 で失敗する runner のテストダブルがある"):
         runner = FakeRunner(workspace, fail={fail: 2})
     with when_step("リリース版の build を実行する"):
         rc, _, _ = _main(tmp_path, workspace, runner)

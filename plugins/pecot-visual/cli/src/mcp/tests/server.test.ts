@@ -79,7 +79,7 @@ function hangingToolOf(started: PromiseWithResolvers<AbortSignal>): ToolDefiniti
 }
 
 /**
-既定の周期（10 秒）のハートビートの確認用。タイマーを偽にして gated につなぎ、最初の通知が届くまで進める。
+既定の周期（10 秒）のハートビートの確認用。タイマーをテストダブルに替えて gated につなぎ、最初の通知が届くまで進める。
 */
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 可変な引数
 async function startDefaultIntervalCall(received: Progress[], gate: PromiseWithResolvers<void>): Promise<{ connected: Awaited<ReturnType<typeof connectMcp>>, pending: Promise<unknown> }> {
@@ -98,7 +98,7 @@ async function startDefaultIntervalCall(received: Progress[], gate: PromiseWithR
       received.push(progress)
     },
   })
-  // vi.waitFor は偽の setInterval で止まるので、実タイマーの delay で待つ。
+  // vi.waitFor は setInterval のテストダブルで止まるので、実タイマーの delay で待つ。
   while (received.length === 0) await delay(5)
   return { connected, pending }
 }

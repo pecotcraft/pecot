@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# publish-mcp-dist.sh の検証 (#352)。gh は偽物に差し替え、cli/dist と libs/workflow-core/dist は build 済みを前提に --skip-build で流す。
+# publish-mcp-dist.sh の検証 (#352)。gh はテストダブルに差し替え、cli/dist と libs/workflow-core/dist は build 済みを前提に --skip-build で流す。
 # 重い dry-run・smoke 用の install・最初の本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
 
 bats_require_minimum_version 1.5.0
@@ -10,7 +10,7 @@ WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 # gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
 TEST_SLUG="acme-labs/example-repo"
-# tools/list の期待値。TOOLS（cli/src/commands/registry.ts）の並びを写している。
+# tools/list の期待結果。TOOLS（cli/src/commands/registry.ts）の並びを写している。
 EXPECTED_TOOL_COUNT=21
 EXPECTED_FIRST_TOOL="project_list"
 
@@ -53,7 +53,7 @@ setup_file() {
     TEST_TAG_2="pecot-workflow-v$TEST_VERSION_2"
     export PLUGIN_VERSION TEST_VERSION TEST_TAG TEST_VERSION_2 TEST_TAG_2
 
-    # 偽 gh は引数を GH_STUB_LOG に記録し、upload された tgz を GH_STUB_DIR へ写す。
+    # gh のテストダブルは引数を GH_STUB_LOG に記録し、upload された tgz を GH_STUB_DIR へ写す。
     mkdir -p "$SF/bin" "$SF/npmbin"
     cat > "$SF/bin/gh" << 'STUB_GH'
 #!/bin/bash
@@ -73,7 +73,7 @@ exit 0
 STUB_GH
     chmod +x "$SF/bin/gh"
     export PATH="$SF/bin:$PATH"
-    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに偽 npm が install にだけ永続キャッシュを足す。
+    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに npm のテストダブルが install にだけ永続キャッシュを足す。
     REAL_NPM="$(command -v npm)"
     NPM_PERSIST_CACHE="${PECOT_RELEASE_TEST_NPM_CACHE:-$SF/npm-persist-cache}"
     export REAL_NPM NPM_PERSIST_CACHE
@@ -185,7 +185,7 @@ run_publish_chain() {
     echo "$rc" > "$SF/publish1.rc"
 }
 
-# 非 dry-run の publish を起動する。opt-in 付きでは拒否されるので外し、偽 npm に永続キャッシュを足させる。
+# 非 dry-run の publish を起動する。opt-in 付きでは拒否されるので外し、npm のテストダブルに永続キャッシュを足させる。
 publish_real() {
     env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
 }
@@ -228,7 +228,7 @@ else if (q === 'hasScripts') process.stdout.write(String('scripts' in m))
 " "$1"
 }
 
-# 期待値を列挙で持つと drift を検出できないので、cli と lib の package.json の dependencies（lib そのものを除く）から作る。
+# 期待結果を列挙で持つと drift を検出できないので、cli と lib の package.json の dependencies（lib そのものを除く）から作る。
 cli_dep_set() {
     node -e "
 const cli = require('$WORKFLOW_ROOT/cli/package.json').dependencies, lib = require('$REPO_ROOT/libs/workflow-core/package.json').dependencies

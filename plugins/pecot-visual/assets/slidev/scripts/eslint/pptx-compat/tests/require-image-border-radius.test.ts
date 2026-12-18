@@ -48,7 +48,7 @@ ruleTester.run('require-image-border-radius', requireImageBorderRadius, {
       code: `<template><div class="image-block"><div class="image-area"><img :style="{ borderRadius: '8px' }" /></div></div></template>`,
       filename: 'test.vue',
     },
-    // adaptive-image-wrapper > adaptive-image > img: 直接の子なのでOK（部分一致による誤検知の回帰テスト）
+    // adaptive-image-wrapper > adaptive-image > img: 直接の子なのでOK（部分一致による誤検知のリグレッションテスト）
     {
       name: 'adaptive-image-wrapper の中の adaptive-image の直接の子なら、クラス名の部分一致で誤報告しない',
       code: '<template><div class="adaptive-image-wrapper"><div class="adaptive-image"><img /></div></div></template>',

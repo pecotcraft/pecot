@@ -1,6 +1,6 @@
 """dev-container.sh のユニットテスト。
 
-docker・devcontainer・sudo・npm は PATH の先頭に置く偽物で置き換え、打たれた引数を 1 呼び出し 1 行で記録して確かめる。
+docker・devcontainer・sudo・npm は PATH の先頭に置くテストダブルで置き換え、打たれた引数を 1 呼び出し 1 行で記録して確かめる。
 git は temp repo の本物を使う。
 """
 
@@ -163,7 +163,7 @@ def _image_output(env: Env) -> str:
 @allure.title("up でイメージの pull に成功すると、build せずにそのイメージを使う")
 def test_pull_success_skips_build(env: Env) -> None:
     """`dev-container.sh up` の、`docker pull` が成功する場合のテストです。終了コード 0 で終わり、`devcontainer build` を呼ばず、`image` に `def-` で始まるタグと digest を含むイメージを出力することを確認します。"""
-    with given_step("イメージの pull が成功する偽の docker がある"):
+    with given_step("イメージの pull が成功する docker のテストダブルがある"):
         stub_settings = {"STUB_PULL_RC": "0"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -177,7 +177,7 @@ def test_pull_success_skips_build(env: Env) -> None:
 @allure.title("up でイメージの pull に失敗すると、PR の定義から build して、そのイメージを使う")
 def test_pull_failure_falls_back_to_build(env: Env) -> None:
     """`docker pull` が失敗する場合のテストです。終了コード 0 で終わり、`devcontainer build` を 1 回呼び、`image` にローカルのイメージ `pecot-ci-local` を出力することを確認します。"""
-    with given_step("イメージの pull が失敗する偽の docker がある"):
+    with given_step("イメージの pull が失敗する docker のテストダブルがある"):
         stub_settings = {"STUB_PULL_RC": "1"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -199,7 +199,7 @@ def test_pull_failure_falls_back_to_build(env: Env) -> None:
 )
 def test_build_failure_exits_1_with_failure_image(env: Env) -> None:
     """`docker pull` と `devcontainer build` がどちらも失敗する場合のテストです。終了コード 1 で終わり、`image` に「失敗」を含む値を出力し、`devcontainer up` を呼ばないことを確認します。"""
-    with given_step("pull と build の両方が失敗する偽の docker と devcontainer がある"):
+    with given_step("pull と build の両方が失敗する docker のテストダブルと devcontainer がある"):
         stub_settings = {"STUB_PULL_RC": "1", "STUB_BUILD_RC": "1"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -214,7 +214,9 @@ def test_build_failure_exits_1_with_failure_image(env: Env) -> None:
 @allure.title("up は、最小限の設定の上書きを使い、UID の更新をせずに起動する")
 def test_up_uses_minimal_override_and_no_uid_update(env: Env) -> None:
     """`dev-container.sh up` が `devcontainer up` に渡す引数のテストです。上書きの設定が `image` などの 3 項目だけで、`--update-remote-user-uid-default never` を指定し、コンテナ ID を保存することを確認します。"""
-    with given_step("偽の docker と devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         workspace = env.work
     with when_step("up を実行する"):
         result = env.run("up")
@@ -239,7 +241,7 @@ def test_up_uses_minimal_override_and_no_uid_update(env: Env) -> None:
 @allure.title("devcontainer up の結果が success でないと、up は終了コード 1 で終わる")
 def test_up_fails_when_outcome_is_not_success(env: Env) -> None:
     """`devcontainer up` の結果の JSON の `outcome` が `error` の場合のテストです。`dev-container.sh up` が終了コード 1 で終わることを確認します。"""
-    with given_step("結果の outcome が error になる偽の devcontainer がある"):
+    with given_step("結果の outcome が error になる devcontainer のテストダブルがある"):
         stub_settings = {"STUB_UP_OUTCOME": "error"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -298,7 +300,7 @@ def test_only_non_empty_env_is_passed_as_remote_env(env: Env) -> None:
 @allure.title("prefetch のあとに up を実行しても、pull は 1 回だけにする")
 def test_prefetch_then_up_pulls_once(env: Env) -> None:
     """`prefetch` と `up` を続けて実行するテストです。`docker pull` が 1 回だけで、イメージの参照と、pull の終了コードと秒数が、状態のディレクトリに保存されることを確認します。"""
-    with given_step("イメージの pull が成功する偽の docker がある"):
+    with given_step("イメージの pull が成功する docker のテストダブルがある"):
         stub_settings = {"STUB_PULL_RC": "0"}
     with when_step("prefetch を実行する"):
         result = env.run("prefetch", **stub_settings)
@@ -318,7 +320,7 @@ def test_prefetch_then_up_pulls_once(env: Env) -> None:
 @allure.title("restore-owner は、ワークスペースの所有者を現在のユーザーに戻す")
 def test_restore_owner_chowns_to_current_user(env: Env) -> None:
     """`restore-owner` を実行するテストです。`sudo chown -R` で、現在のユーザーと group の ID を、ワークスペースに設定することを確認します。"""
-    with given_step("偽の sudo と、ワークスペースを持つリポがある"):
+    with given_step("sudo のテストダブルと、ワークスペースを持つリポがある"):
         workspace = env.work
     with when_step("restore-owner を実行する"):
         result = env.run("restore-owner")
@@ -330,7 +332,7 @@ def test_restore_owner_chowns_to_current_user(env: Env) -> None:
 @allure.title("devcontainer up が失敗すると、up は理由を出力して終了コード 1 で終わる")
 def test_up_fails_when_devcontainer_up_fails(env: Env) -> None:
     """`devcontainer up` が終了コード 3 で失敗する場合のテストです。`dev-container.sh up` が終了コード 1 で終わり、`devcontainer up が失敗した` 旨を標準エラーに出力することを確認します。"""
-    with given_step("終了コード 3 で失敗する偽の devcontainer がある"):
+    with given_step("終了コード 3 で失敗する devcontainer のテストダブルがある"):
         stub_settings = {"STUB_UP_RC": "3"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -342,7 +344,7 @@ def test_up_fails_when_devcontainer_up_fails(env: Env) -> None:
 @allure.title("結果の JSON に containerId が存在しないと、up は失敗し、コンテナ ID を保存しない")
 def test_up_fails_without_container_id(env: Env) -> None:
     """`devcontainer up` の結果の JSON に `containerId` が存在しない場合のテストです。終了コード 1 で終わり、`containerId` に関するメッセージを出力して、コンテナ ID のファイルを作らないことを確認します。"""
-    with given_step("結果の JSON に containerId を含めない偽の devcontainer がある"):
+    with given_step("結果の JSON に containerId を含めない devcontainer のテストダブルがある"):
         stub_settings = {"STUB_UP_MODE": "noid"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -357,7 +359,9 @@ def test_up_fails_without_container_id(env: Env) -> None:
 @allure.title("up は、JSON の行の後ろに JSON ではない行が続いても、最後の JSON の行を使う")
 def test_up_takes_last_json_line_even_if_non_json_follows(env: Env) -> None:
     """`devcontainer up` の出力の最後に、JSON ではない行が続く場合のテストです。終了コード 0 で終わり、最後の JSON の行の `containerId` を保存することを確認します。"""
-    with given_step("JSON の行の後ろに JSON ではない行を出力する偽の devcontainer がある"):
+    with given_step(
+        "JSON の行の後ろに JSON ではない行を出力する devcontainer のテストダブルがある"
+    ):
         stub_settings = {"STUB_UP_MODE": "trailing"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -369,7 +373,7 @@ def test_up_takes_last_json_line_even_if_non_json_follows(env: Env) -> None:
 @allure.title("結果の JSON の行が存在しないと、up は理由を出力して終了コード 1 で終わる")
 def test_up_fails_without_json_line(env: Env) -> None:
     """`devcontainer up` の出力に、JSON の行が 1 つも存在しない場合のテストです。終了コード 1 で終わり、結果の JSON が存在しない旨を標準エラーに出力することを確認します。"""
-    with given_step("JSON の行を出力しない偽の devcontainer がある"):
+    with given_step("JSON の行を出力しない devcontainer のテストダブルがある"):
         stub_settings = {"STUB_UP_MODE": "nojson"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -411,7 +415,7 @@ def test_exec_command_is_passed_as_one_unexpanded_argument(env: Env) -> None:
 @allure.title("install-cli は、CLI が存在しない場合か版が異なる場合だけ、npm で指定の版を入れる")
 def test_install_cli_runs_npm_only_when_missing_or_other_version(env: Env) -> None:
     """`install-cli` を、版が一致する場合・異なる場合・`devcontainer` が存在しない場合で実行するテストです。版が一致するときは `npm` を呼ばず、異なるときと存在しないときは `npm install -g @devcontainers/cli@0.90.0` を呼ぶことを確認します。"""
-    with given_step("版が 0.90.0 の偽の devcontainer がある"):
+    with given_step("版が 0.90.0 の devcontainer のテストダブルがある"):
         devcontainer = env.bin_dir / "devcontainer"
         assert devcontainer.exists()
     with when_step("版が一致する状態で install-cli を実行する"):
@@ -520,7 +524,7 @@ def test_invalid_env_name_is_rejected(env: Env) -> None:
 @allure.title("設定に workspaceMount が存在しないと、up は失敗し、devcontainer up を呼ばない")
 def test_up_fails_when_workspace_mount_is_missing(env: Env) -> None:
     """`devcontainer read-configuration` の結果に、`workspaceMount` が存在しない場合のテストです。終了コード 1 で終わり、`workspaceMount` に関するメッセージを出力して、`devcontainer up` を呼ばないことを確認します。"""
-    with given_step("workspaceMount を含めない設定を返す偽の devcontainer がある"):
+    with given_step("workspaceMount を含めない設定を返す devcontainer のテストダブルがある"):
         stub_settings = {"STUB_READCONF": "nomount"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -585,7 +589,9 @@ def _build_args(env: Env) -> list[str]:
 @allure.title("publish にフラグを付けないと、build だけを実行する")
 def test_publish_without_flags_builds_only(env: Env) -> None:
     """`publish` をフラグなしで実行するテストです。`devcontainer build` の引数が、ワークスペースとイメージ名と、`latest` のキャッシュだけであることを確認します。"""
-    with given_step("偽の docker と devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         flags: list[str] = []
     with when_step("フラグを付けずに publish を実行する"):
         result = env.run("publish", *flags)
@@ -603,7 +609,7 @@ def test_publish_without_flags_builds_only(env: Env) -> None:
 @allure.title("push しない publish は、タグがすでに存在しても build する")
 def test_publish_without_push_builds_even_if_tag_exists(env: Env) -> None:
     """タグが存在する状態で、`--push` を付けずに `publish` を実行するテストです。`docker buildx` で存在を確認せず、`devcontainer build` に `--output` を渡さないことを確認します。"""
-    with given_step("タグがすでに存在する偽の docker がある"):
+    with given_step("タグがすでに存在する docker のテストダブルがある"):
         stub_settings = {"STUB_TAG_EXISTS_RC": "0"}
     with when_step("--push を付けずに publish を実行する"):
         result = env.run("publish", **stub_settings)
@@ -616,7 +622,7 @@ def test_publish_without_push_builds_even_if_tag_exists(env: Env) -> None:
 @allure.title("publish --push は、zstd で圧縮する registry の出力を指定する")
 def test_publish_push_uses_zstd_registry_output(env: Env) -> None:
     """`publish --push` を実行するテストです。`--output` に、zstd で圧縮する registry の指定を渡し、`--image-name` が 1 つだけであることを確認します。"""
-    with given_step("タグが存在しない偽の docker がある"):
+    with given_step("タグが存在しない docker のテストダブルがある"):
         stub_settings = {"STUB_TAG_EXISTS_RC": "1"}
     with when_step("publish --push を実行する"):
         result = env.run("publish", "--push", **stub_settings)
@@ -630,7 +636,7 @@ def test_publish_push_uses_zstd_registry_output(env: Env) -> None:
 @allure.title("publish --push は、タグがすでに存在すると build しない")
 def test_publish_push_skips_build_when_tag_exists(env: Env) -> None:
     """`docker buildx imagetools inspect` が成功する（タグが存在する）場合のテストです。終了コード 0 で終わり、`already exists` を出力して、`devcontainer build` を呼ばないことを確認します。"""
-    with given_step("タグがすでに存在する偽の docker がある"):
+    with given_step("タグがすでに存在する docker のテストダブルがある"):
         stub_settings = {"STUB_TAG_EXISTS_RC": "0"}
     with when_step("publish --push を実行する"):
         result = env.run("publish", "--push", **stub_settings)
@@ -646,7 +652,7 @@ def test_publish_push_skips_build_when_tag_exists(env: Env) -> None:
 @allure.title("publish --latest は、タグがすでに存在しても build し、latest のタグも付ける")
 def test_publish_latest_builds_even_if_tag_exists(env: Env) -> None:
     """タグが存在する状態で、`publish --push --latest` を実行するテストです。`devcontainer build` を呼び、`--image-name` を 2 つ（`latest` を含む）と `--output` を渡すことを確認します。"""
-    with given_step("タグがすでに存在する偽の docker がある"):
+    with given_step("タグがすでに存在する docker のテストダブルがある"):
         stub_settings = {"STUB_TAG_EXISTS_RC": "0"}
     with when_step("publish --push --latest を実行する"):
         result = env.run("publish", "--push", "--latest", **stub_settings)
@@ -661,7 +667,9 @@ def test_publish_latest_builds_even_if_tag_exists(env: Env) -> None:
 @allure.title("publish --no-cache は、build に --no-cache を渡す")
 def test_publish_no_cache_is_passed(env: Env) -> None:
     """`publish --push --latest --no-cache` を実行するテストです。`devcontainer build` の引数に `--no-cache` が含まれることを確認します。"""
-    with given_step("偽の docker と devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         flags = ["--push", "--latest", "--no-cache"]
     with when_step("publish --push --latest --no-cache を実行する"):
         result = env.run("publish", *flags)
@@ -698,7 +706,7 @@ def test_publish_base_without_value_exits_2(env: Env) -> None:
 @allure.title("publish は、build が失敗すると、終了コード 1 で終わる")
 def test_publish_propagates_build_failure(env: Env) -> None:
     """`devcontainer build` が失敗する場合の、`publish --push` のテストです。終了コード 1 で終わることを確認します。"""
-    with given_step("build が失敗する偽の devcontainer がある"):
+    with given_step("build が失敗する devcontainer のテストダブルがある"):
         stub_settings = {"STUB_BUILD_RC": "1"}
     with when_step("publish --push を実行する"):
         result = env.run("publish", "--push", **stub_settings)

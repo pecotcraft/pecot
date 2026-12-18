@@ -1,4 +1,4 @@
-"""conftest.py の _isolate_git_env が push 範囲の env を外すことの回帰テスト (#1225)。
+"""conftest.py の _isolate_git_env が push 範囲の env を外すことのリグレッションテスト (#1225)。
 
 pre-push 配下では pre-commit が PRE_COMMIT_FROM_REF / PRE_COMMIT_TO_REF を渡す。
 計測や検証では PECOT_VERSION_PLAN_BASE を付けて push する。

@@ -89,7 +89,7 @@ describe('baseline.json の hooks.scripts', () => {
   })
 
   it('テストが名指しするスクリプトと間接に動くスクリプトで、すべてを覆っている', async () => {
-    await explains('`baseline.json` の `hooks.scripts` のテストです。テストが名指しするスクリプトと、別のスクリプトから間接に動くスクリプトで、列挙されたすべてを網羅していることを確認します。')
+    await explains('`baseline.json` の `hooks.scripts` のテストです。テストが名指しするスクリプトと、別のスクリプトから間接に動くスクリプトで、列挙されたすべてをカバーしていることを確認します。')
     const { scripts } = givenStepSync('baseline.json にスクリプトが列挙されている', () => readBaseline().hooks)
     const named = whenStepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
     thenStepSync('覆われていないスクリプトが無い', () => {

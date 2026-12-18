@@ -88,13 +88,13 @@ export async function connectInMemory(server: McpServer): Promise<ConnectedClien
 }
 
 /**
-ツールの呼び出しの Promise を受けて、待ち方を変える関数。偽のタイマーを進めながら待つときに渡す
+ツールの呼び出しの Promise を受けて、待ち方を変える関数。タイマーのテストダブルを進めながら待つときに渡す
 */
 export type Settle = <T>(pending: Promise<T>) => Promise<T>
 
 const awaitAsIs: Settle = async pending => await pending
 
-// 偽のタイマーを進めると SDK の要求の期限（既定 60 秒）も進むため、待つツールでは期限を長くする
+// タイマーのテストダブルを進めると SDK の要求の期限（既定 60 秒）も進むため、待つツールでは期限を長くする
 const FAKE_DELAY_REQUEST_TIMEOUT = 24 * 60 * 60 * 1000
 
 /**

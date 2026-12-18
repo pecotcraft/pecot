@@ -15,7 +15,7 @@ import {
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
-// 期待値は、diagrams.net viewer（LDrawioDiagramBare と同じ srcdoc 設定）の描画を Playwright で計測した値。
+// 期待結果は、diagrams.net viewer（LDrawioDiagramBare と同じ srcdoc 設定）の描画を Playwright で計測した値。
 
 const DIAGRAMS_DIR = join(import.meta.dirname, 'fixtures');
 

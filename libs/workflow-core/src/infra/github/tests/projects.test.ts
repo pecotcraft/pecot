@@ -1,4 +1,4 @@
-// ProjectsApi のテスト。GitHub は偽サーバ（tests/fake-github）にする。
+// ProjectsApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // user のクエリが失敗したら organization を試す流れは、GitHub が返す失敗（errors を 200 で返す）で確かめる。
 import { describe, expect, it, vi } from 'vitest'
@@ -31,7 +31,7 @@ function archivedItems(prefix: string, count: number): readonly unknown[] {
 describe('listProjectItems', () => {
   it('アイテムが 1 ページに収まる場合は、すべてのアイテムを返し、最初の cursor は null にする', async () => {
     await explains('`listProjectItems` のテストです。アイテムが 1 ページに収まる場合は、すべてのアイテムを返し、最初の `cursor` を `null` にして送信することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('ListProjectItems', page([{ id: 'item1' }, { id: 'item2' }], false, JSON_NULL))])
       return { client, server }
     })
@@ -44,7 +44,7 @@ describe('listProjectItems', () => {
 
   it('hasNextPage が真の間は、endCursor を次の cursor として送信し、最後のページまで読み取る', async () => {
     await explains('`listProjectItems` のテストです。`hasNextPage` が真の間は、`endCursor` を次の `cursor` として送信し、最後のページまで読み取ることを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         graphqlData('ListProjectItems', page([{ id: 'item1' }], true, 'cursor1')),
         graphqlData('ListProjectItems', page([{ id: 'item2' }], false, JSON_NULL)),
@@ -63,7 +63,7 @@ describe('listProjectItems', () => {
 
   it('1 ページ目の laneField の選択肢の名前を、onLaneOptions へ 1 回だけ渡す', async () => {
     await explains('`listProjectItems` の `onLaneOptions` のテストです。複数ページを読み取る場合は、1 ページ目の `laneField` の選択肢の名前を、コールバックへ 1 回だけ渡すことを確認します。')
-    const { client, onLaneOptions } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, onLaneOptions } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', lanePage('cursor1', true)), graphqlData('ListProjectItems', lanePage(JSON_NULL, false))])
       const onLaneOptions = vi.fn()
       return { client, onLaneOptions }
@@ -78,7 +78,7 @@ describe('listProjectItems', () => {
 
   it('laneField が存在しない場合は、onLaneOptions へ undefined を渡す', async () => {
     await explains('`listProjectItems` の `onLaneOptions` のテストです。応答に `laneField` が存在しない場合は、コールバックへ `undefined` を渡すことを確認します。')
-    const { client, onLaneOptions } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, onLaneOptions } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', page([], false, JSON_NULL))])
       const onLaneOptions = vi.fn()
       return { client, onLaneOptions }
@@ -93,7 +93,7 @@ describe('listProjectItems', () => {
 
   it('ボードに pecot-lane が存在せず laneField が NOT_FOUND の部分エラーになる場合は、アイテムを返し、onLaneOptions へ undefined を渡す', async () => {
     await explains('`listProjectItems` のテストです。ボードに `pecot-lane` が存在せず、`laneField` が `NOT_FOUND` の部分エラーになる場合は、アイテムを返し、コールバックへ `undefined` を渡すことを確認します。')
-    const { client, onLaneOptions } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, onLaneOptions } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const data = { node: { laneField: JSON_NULL, items: { nodes: [{ id: 'a' }], pageInfo: { hasNextPage: false, endCursor: JSON_NULL } } } }
       const errors = [{ type: 'NOT_FOUND', path: ['node', 'laneField'], message: 'Could not resolve to a Unions::ProjectV2FieldConfiguration with the name pecot-lane' }]
       const { client } = await startClient([{ match: { operation: 'ListProjectItems' }, respond: { status: 200, body: { data, errors } }, times: 1 }])
@@ -109,7 +109,7 @@ describe('listProjectItems', () => {
 
   it('laneField 以外の部分エラーの場合は、例外が発生する', async () => {
     await explains('`listProjectItems` のテストです。`laneField` 以外の部分エラーの場合は、許容せずに例外が発生することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const data = { node: { laneField: JSON_NULL, items: JSON_NULL } }
       const errors = [{ type: 'NOT_FOUND', path: ['node', 'items'], message: 'boom' }]
       const { client } = await startClient([{ match: { operation: 'ListProjectItems' }, respond: { status: 200, body: { data, errors } }, times: 1 }])
@@ -123,7 +123,7 @@ describe('listProjectItems', () => {
 
   it('limit に達した場合は、次のページを取得せずに切り詰める', async () => {
     await explains('`listProjectItems` の `limit` のテストです。1 ページ目で指定の件数に達した場合は、次のページを取得せず、指定の件数まで切り詰めることを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const nodes = Array.from({ length: 10 }, (_unused, index) => ({ id: `item${String(index)}` }))
       const { client, server } = await startClient([graphqlData('ListProjectItems', page(nodes, true, 'cursor'))])
       return { client, server }
@@ -137,7 +137,7 @@ describe('listProjectItems', () => {
 
   it('limit が 0 の場合は、件数を制限しない', async () => {
     await explains('`listProjectItems` の `limit` のテストです。`limit` が 0 の場合は、件数を制限せずにすべてのアイテムを返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', page([{ id: 'a' }, { id: 'b' }], false, JSON_NULL))])
       return { client }
     })
@@ -149,7 +149,7 @@ describe('listProjectItems', () => {
 
   it('node が null の場合は、空配列を返す', async () => {
     await explains('`listProjectItems` のテストです。応答の `node` が `null` の場合は、空配列を返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', { node: JSON_NULL })])
       return { client }
     })
@@ -161,7 +161,7 @@ describe('listProjectItems', () => {
 
   it('items が存在しない場合は、空配列を返し、次のページを取得しない', async () => {
     await explains('`listProjectItems` のテストです。応答に `items` が存在しない場合は、空配列を返し、次のページを取得しないことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', { node: { id: 'PVT' } })])
       return { client }
     })
@@ -173,7 +173,7 @@ describe('listProjectItems', () => {
 
   it('オブジェクトでない要素（null）は、結果から除く', async () => {
     await explains('`listProjectItems` のテストです。要素にオブジェクトでない値（`null`）が含まれる場合は、結果から除くことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('ListProjectItems', page([{ id: 'a' }, JSON_NULL], false, JSON_NULL))])
       return { client }
     })
@@ -185,7 +185,7 @@ describe('listProjectItems', () => {
 
   it('excludeArchived は、ID で特定した進行の欄が Archived のアイテムを除き、値の大文字と小文字を区別しない', async () => {
     await explains('`listProjectItems` の `excludeArchived` のテストです。ID で特定した進行の欄が `Archived` のアイテムを除き、値の大文字と小文字は区別しないことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const items = [
         archivedItem('a', 'Archived'),
         archivedItem('b', 'Active'),
@@ -204,7 +204,7 @@ describe('listProjectItems', () => {
 
   it('excludeArchived で Archived のアイテムが連続して 50 件続いた場合は、次のページを取得せずに打ち切る', async () => {
     await explains('`listProjectItems` の `excludeArchived` のテストです。`Archived` のアイテムが連続して 50 件続いた場合は、次のページを取得せずに打ち切ることを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const items = [archivedItem('keep', 'Ready'), ...archivedItems('x', 50)]
       const { client, server } = await startClient([graphqlData('ListProjectItems', page(items, true, 'next'))])
       return { client, server }
@@ -218,7 +218,7 @@ describe('listProjectItems', () => {
 
   it('Archived でないアイテムが途中に挟まる場合は、連続の数が 0 に戻り、打ち切らずに最後まで読み取る', async () => {
     await explains('`listProjectItems` の `excludeArchived` のテストです。`Archived` でないアイテムが途中に挟まる場合は、連続の数が 0 に戻り、打ち切らずに最後まで読み取ることを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const items = [...archivedItems('a', 49), archivedItem('mid', 'Ready'), ...archivedItems('b', 49)]
       const { client, server } = await startClient([graphqlData('ListProjectItems', page(items, false, JSON_NULL))])
       return { client, server }
@@ -234,7 +234,7 @@ describe('listProjectItems', () => {
 describe('listProjectItems の古い GHES への読み直し', () => {
   it.for(['Field \'blockedBy\' doesn\'t exist on type \'Issue\'', 'Cannot query field "parent" on type "Issue"'])('着手の判定に使うフィールド（%s）のスキーマエラーの場合は、追加する前のクエリで先頭から読み直す', async (message) => {
     await explains('`listProjectItems` の古い GHES 対応のテストです。着手の判定に使うフィールドのスキーマエラーの場合は、フィールドを追加する前のクエリで先頭から読み直し、`onLegacy` を 1 回呼び出すことを確認します。')
-    const { client, server, onLegacy } = await givenStep('GraphQL のエラー、GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server, onLegacy } = await givenStep('GraphQL のエラー、GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlError('ListProjectItems', message), graphqlData('ListProjectItemsLegacy', page([{ id: 'a' }], false, JSON_NULL))])
       const onLegacy = vi.fn()
       return { client, server, onLegacy }
@@ -249,7 +249,7 @@ describe('listProjectItems の古い GHES への読み直し', () => {
 
   it('フィールド名ではない箇所に parent を含むスキーマエラーの場合は、読み直さずに例外が発生する', async () => {
     await explains('`listProjectItems` のテストです。フィールド名ではない箇所に `parent` を含むスキーマエラーの場合は、読み直さずに `GitHubAPIError` が発生することを確認します。')
-    const { client, server } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlError('ListProjectItems', 'Field \'labels\' doesn\'t exist on type \'Issue\' (parent query)')])
       return { client, server }
     })
@@ -264,7 +264,7 @@ describe('listProjectItems の古い GHES への読み直し', () => {
 describe('listProjectItems の cursor', () => {
   it.each([JSON_NULL, 5])('hasNextPage が真で endCursor が %j の場合は、同じページを取得し続けず、GitHubAPIError が発生する', async (endCursor) => {
     await explains('`listProjectItems` の `cursor` のテストです。`hasNextPage` が真で `endCursor` が `null` または数値の場合は、同じページを取得し続けず、`GitHubAPIError` が発生することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('ListProjectItems', page([{ id: 'a' }], true, endCursor))])
       return { client, server }
     })
@@ -279,7 +279,7 @@ describe('listProjectItems の cursor', () => {
 describe('アイテムの追加・更新・削除', () => {
   it('addToProject は、追加したアイテムの ID を返す', async () => {
     await explains('`addToProject` のテストです。Issue の Node ID をボードへ追加した場合に、作成したアイテムの ID を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('AddToProject', { addProjectV2ItemById: { item: { id: 'PVTI_test123' } } })])
       return { client, server }
     })
@@ -292,7 +292,7 @@ describe('アイテムの追加・更新・削除', () => {
 
   it('addToProject は、item が null の場合に GitHubAPIError が発生する', async () => {
     await explains('`addToProject` の失敗時のテストです。応答の `item` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('AddToProject', { addProjectV2ItemById: { item: JSON_NULL } })])
       return { client }
     })
@@ -304,7 +304,7 @@ describe('アイテムの追加・更新・削除', () => {
 
   it('updateProjectItemField は、更新したアイテムの ID を返す', async () => {
     await explains('`updateProjectItemField` のテストです。選択肢の ID を指定して更新した場合に、更新したアイテムの ID を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: { id: 'PVTI_test' } } })])
       return { client, server }
     })
@@ -320,7 +320,7 @@ describe('アイテムの追加・更新・削除', () => {
 
   it('updateProjectItemField は、projectV2Item が null の場合に GitHubAPIError が発生する', async () => {
     await explains('`updateProjectItemField` の失敗時のテストです。応答の `projectV2Item` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: JSON_NULL } })])
       return { client }
     })
@@ -332,7 +332,7 @@ describe('アイテムの追加・更新・削除', () => {
 
   it('deleteProjectItem は、削除したアイテムの ID を返す', async () => {
     await explains('`deleteProjectItem` のテストです。アイテムを削除した場合に、削除したアイテムの ID を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('DeleteProjectItem', { deleteProjectV2Item: { deletedItemId: 'PVTI_deleted' } })])
       return { client, server }
     })
@@ -345,7 +345,7 @@ describe('アイテムの追加・更新・削除', () => {
 
   it('deleteProjectItem は、deletedItemId が null の場合に GitHubAPIError が発生する', async () => {
     await explains('`deleteProjectItem` の失敗時のテストです。応答の `deletedItemId` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('DeleteProjectItem', { deleteProjectV2Item: { deletedItemId: JSON_NULL } })])
       return { client }
     })
@@ -359,7 +359,7 @@ describe('アイテムの追加・更新・削除', () => {
 describe('user のクエリの失敗の扱い', () => {
   it('状態コード 401 でも organization のクエリへ進み、そちらも 401 の場合は GitHubAuthError が発生する', async () => {
     await explains('`getProjectId` のテストです。`user` のクエリが状態コード 401 になる場合も、`organization` のクエリへ進み、そちらも 401 であれば `GitHubAuthError` が発生することを確認します。')
-    const { client, server } = await givenStep('ステータス 401 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 401 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const unauthorized = { status: 401, text: 'Bad credentials' }
       const { client, server } = await startClient([
         { match: { operation: 'GetProjectIdUser' }, respond: unauthorized, times: 1 },
@@ -376,7 +376,7 @@ describe('user のクエリの失敗の扱い', () => {
 
   it('レート制限でも organization のクエリへ進み、そちらも同じ場合は GitHubRateLimitError が発生する', async () => {
     await explains('`getProjectId` のテストです。`user` のクエリがレート制限になる場合も、`organization` のクエリへ進み、そちらも同じであれば `GitHubRateLimitError` が発生することを確認します。')
-    const { client, server } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         graphqlError('GetProjectIdUser', 'API rate limit exceeded'),
         graphqlError('GetProjectIdOrg', 'API rate limit exceeded'),
@@ -394,7 +394,7 @@ describe('user のクエリの失敗の扱い', () => {
 describe('getProjectId', () => {
   it('user にプロジェクトが存在する場合は、その ID を返す', async () => {
     await explains('`getProjectId` のテストです。`user` にプロジェクトが存在する場合は、その ID を返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetProjectIdUser', { user: { projectV2: { id: 'PVT_test123' } } })])
       return { client }
     })
@@ -406,7 +406,7 @@ describe('getProjectId', () => {
 
   it('user が null の場合は、organization のプロジェクトの ID を返す', async () => {
     await explains('`getProjectId` のテストです。`user` が `null` の場合は、`organization` のクエリへ進み、そのプロジェクトの ID を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         graphqlData('GetProjectIdUser', { user: JSON_NULL }),
         graphqlData('GetProjectIdOrg', { organization: { projectV2: { id: 'PVT_org456' } } }),
@@ -425,7 +425,7 @@ describe('getProjectId', () => {
 
   it('user と organization のどちらにもプロジェクトが存在しない場合は、GitHubNotFoundError が発生する', async () => {
     await explains('`getProjectId` の失敗時のテストです。`user` と `organization` のどちらにもプロジェクトが存在しない場合は、`GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         graphqlData('GetProjectIdUser', { user: JSON_NULL }),
         graphqlData('GetProjectIdOrg', { organization: JSON_NULL }),
@@ -442,7 +442,7 @@ describe('getProjectId', () => {
 describe('getItemIdByIssue', () => {
   it('指定のプロジェクトのアイテム ID を返す', async () => {
     await explains('`getItemIdByIssue` のテストです。Issue が複数のプロジェクトに紐づく場合は、指定のプロジェクトのアイテム ID を返すことを確認します。')
-    const { client, server } = await givenStep('Issue のプロジェクトのアイテムを返す偽の GitHub サーバとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [
+    const { client, server } = await givenStep('Issue のプロジェクトのアイテムを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [
       { id: 'PVTI_item1', project: { id: 'PVT_proj' } },
       { id: 'PVTI_item2', project: { id: 'PVT_other' } },
     ] } } } })]))
@@ -455,7 +455,7 @@ describe('getItemIdByIssue', () => {
 
   it('null のアイテムは、読み飛ばす', async () => {
     await explains('`getItemIdByIssue` のテストです。アイテムの一覧に `null` が含まれる場合は、読み飛ばして指定のプロジェクトのアイテム ID を返すことを確認します。')
-    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す偽の GitHub サーバとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [JSON_NULL, { id: 'PVTI_item1', project: { id: 'PVT_proj' } }] } } } })]))
+    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [JSON_NULL, { id: 'PVTI_item1', project: { id: 'PVT_proj' } }] } } } })]))
     const result = await whenStep('Issue のアイテム ID を取得する', async () => await client.getItemIdByIssue('PVT_proj', 'owner', 'repo', 123))
     await thenStep('アイテムの ID PVTI_item1 を返す', () => {
       expect(result).toBe('PVTI_item1')
@@ -469,7 +469,7 @@ describe('getItemIdByIssue', () => {
     ['どのプロジェクトにも紐づかない', { repository: { issue: { projectItems: { nodes: [] } } } }],
   ])('%s場合は、アイテム ID として undefined を返す', async (_label, response) => {
     await explains('`getItemIdByIssue` のテストです。Issue やリポジトリが存在しない場合、またはプロジェクトに紐づかない場合は、`undefined` を返すことを確認します。')
-    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す偽の GitHub サーバとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', response)]))
+    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', response)]))
     const result = await whenStep('Issue のアイテム ID を取得する', async () => await client.getItemIdByIssue('PVT_proj', 'owner', 'repo', 123))
     await thenStep('対応するアイテムがないので undefined を返す', () => {
       expect(result).toBeUndefined()
@@ -491,7 +491,7 @@ function boardItemIssue(projectItems: readonly unknown[]): unknown {
 describe('getIssueBoardItem', () => {
   it('指定のプロジェクトの項目 ID と進行の列を、ボードの一覧と同じ形で返す', async () => {
     await explains('`getIssueBoardItem` のテストです。指定のプロジェクトのアイテム ID と進行の列を、ボードの一覧と同じ形で返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('GetIssueBoardItem', boardItemIssue([
         { id: 'PVTI_other', project: { id: 'PVT_other' }, fieldValues: { nodes: [{ field: { id: 'F_wf', name: 'pecot-workflow-x' }, name: 'Ready' }] } },
         JSON_NULL,
@@ -513,7 +513,7 @@ describe('getIssueBoardItem', () => {
 
   it('進行の列に値が存在しない場合は、workflow を null にする', async () => {
     await explains('`getIssueBoardItem` のテストです。進行の列に値が存在しない場合は、`workflow` を `null` にすることを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetIssueBoardItem', boardItemIssue([{ id: 'PVTI_13', project: { id: 'PVT_proj' }, fieldValues: { nodes: [] } }]))])
       return { client }
     })
@@ -530,7 +530,7 @@ describe('getIssueBoardItem', () => {
     ['どのプロジェクトにも載っていない', boardItemIssue([])],
   ])('%s場合は、ボードの項目として undefined を返す', async (_label, response) => {
     await explains('`getIssueBoardItem` のテストです。Issue やリポジトリが存在しない場合、またはプロジェクトに載っていない場合は、`undefined` を返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetIssueBoardItem', response)])
       return { client }
     })
@@ -542,7 +542,7 @@ describe('getIssueBoardItem', () => {
 
   it('項目 ID が文字列でない場合は、GitHubAPIError が発生する', async () => {
     await explains('`getIssueBoardItem` の失敗時のテストです。アイテム ID が文字列でない場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetIssueBoardItem', boardItemIssue([{ id: 5, project: { id: 'PVT_proj' }, fieldValues: { nodes: [] } }]))])
       return { client }
     })
@@ -559,7 +559,7 @@ describe('linkRepositoryToProject', () => {
 
   it('リンクに成功した場合は、linked を返す', async () => {
     await explains('`linkRepositoryToProject` のテストです。リンクが成功した場合は、`linked` を返し、プロジェクトとリポジトリの ID を変数にして送信することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         projectFound,
         repositoryFound,
@@ -577,7 +577,7 @@ describe('linkRepositoryToProject', () => {
 
   it.each(['already linked', 'Repository already exists in project'])('「%s」のエラーは、already_linked にして GitHub のメッセージを detail に含める', async (message) => {
     await explains('`linkRepositoryToProject` のテストです。すでにリンクされているエラーの場合は、`already_linked` を返し、GitHub のメッセージを `detail` に含めることを確認します。')
-    const { client } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([projectFound, repositoryFound, graphqlError('LinkProjectRepository', message)])
       return { client }
     })
@@ -589,7 +589,7 @@ describe('linkRepositoryToProject', () => {
 
   it('プロジェクトが存在しない場合は、failed を返し、GitHubNotFoundError と同じメッセージを detail に含める', async () => {
     await explains('`linkRepositoryToProject` のテストです。プロジェクトが存在しない場合は、`failed` を返し、`GitHubNotFoundError` と同じメッセージを `detail` に含めることを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         graphqlData('GetProjectIdUser', { user: JSON_NULL }),
         graphqlData('GetProjectIdOrg', { organization: JSON_NULL }),
@@ -607,7 +607,7 @@ describe('linkRepositoryToProject', () => {
 
   it('リポジトリが存在しない場合は、failed を返し、存在しないリポジトリを示すメッセージを detail に含める', async () => {
     await explains('`linkRepositoryToProject` のテストです。リポジトリが存在しない場合は、`failed` を返し、存在しないリポジトリを示すメッセージを `detail` に含めることを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([projectFound, graphqlData('GetRepositoryId', { repository: JSON_NULL })])
       return { client }
     })
@@ -622,7 +622,7 @@ describe('linkRepositoryToProject', () => {
 
   it('その他の API エラーの場合は、failed を返し、GraphQL のエラー文を detail に含める', async () => {
     await explains('`linkRepositoryToProject` のテストです。それ以外の API エラーの場合は、`failed` を返し、GraphQL のエラー文を `detail` に含めることを確認します。')
-    const { client } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([projectFound, repositoryFound, graphqlError('LinkProjectRepository', 'Some API error')])
       return { client }
     })
@@ -637,7 +637,7 @@ describe('linkRepositoryToProject', () => {
 
   it('repository が null の応答は、failed を返し、detail を unexpected response にする', async () => {
     await explains('`linkRepositoryToProject` のテストです。応答の `repository` が `null` の場合は、`failed` を返し、`detail` を `unexpected response` にすることを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([projectFound, repositoryFound, graphqlData('LinkProjectRepository', { linkProjectV2ToRepository: { repository: JSON_NULL } })])
       return { client }
     })
@@ -649,7 +649,7 @@ describe('linkRepositoryToProject', () => {
 
   it('nameWithOwner が存在しない場合も、linked を返す', async () => {
     await explains('`linkRepositoryToProject` のテストです。応答に `nameWithOwner` が存在しない場合も、`linked` を返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([projectFound, repositoryFound, graphqlData('LinkProjectRepository', { linkProjectV2ToRepository: { repository: { id: 'R_repo' } } })])
       return { client }
     })
@@ -665,7 +665,7 @@ describe('getProjectFields', () => {
 
   it('user のプロジェクトとフィールドを返す', async () => {
     await explains('`getProjectFields` のテストです。`user` のプロジェクトが存在する場合は、そのプロジェクトとフィールドを返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('GetProjectFieldsUser', { user: { projectV2: project } })])
       return { client, server }
     })
@@ -678,7 +678,7 @@ describe('getProjectFields', () => {
 
   it('user が null の場合は、organization のプロジェクトとフィールドを返す', async () => {
     await explains('`getProjectFields` のテストです。`user` が `null` の場合は、`organization` のプロジェクトを返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetProjectFieldsUser', { user: JSON_NULL }), graphqlData('GetProjectFieldsOrg', { organization: { projectV2: project } })])
       return { client }
     })
@@ -690,7 +690,7 @@ describe('getProjectFields', () => {
 
   it('user と organization のどちらも存在しない場合は、フィールドの取得で undefined を返す', async () => {
     await explains('`getProjectFields` のテストです。`user` と `organization` のどちらも存在しない場合は、`undefined` を返すことを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetProjectFieldsUser', { user: JSON_NULL }), graphqlData('GetProjectFieldsOrg', { organization: JSON_NULL })])
       return { client }
     })
@@ -709,7 +709,7 @@ describe('createProjectField', () => {
 
   it('作成したフィールドを返し、projectId・name・options を変数として送信する', async () => {
     await explains('`createProjectField` のテストです。フィールドを作成した場合は、作成したフィールドを返し、`projectId`・`name`・`options` を変数として送信することを確認します。')
-    const { created, client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { created, client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const created = { id: 'PVTSSF_new123', name: 'pecot-workflow', options: [{ id: 'opt1', name: 'Backlog' }, { id: 'opt2', name: 'Ready' }] }
       const { client, server } = await startClient([graphqlData('CreateProjectField', { createProjectV2Field: { projectV2Field: created } })])
       return { created, client, server }
@@ -723,7 +723,7 @@ describe('createProjectField', () => {
 
   it('フィールドの作成で projectV2Field が null の場合は、GitHubAPIError が発生する', async () => {
     await explains('`createProjectField` の失敗時のテストです。応答の `projectV2Field` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('CreateProjectField', { createProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
@@ -735,7 +735,7 @@ describe('createProjectField', () => {
 
   it('フィールドの作成で GraphQL のエラーの場合は、GraphQL のエラー文を含む GitHubAPIError が発生する', async () => {
     await explains('`createProjectField` の失敗時のテストです。GraphQL のエラーの場合は、GraphQL のエラー文を含む `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlError('CreateProjectField', 'GraphQL error')])
       return { client }
     })
@@ -751,7 +751,7 @@ describe('createProjectField', () => {
 describe('renameProjectField', () => {
   it('改名後のフィールドを返し、fieldId と name だけを送信して選択肢は送信しない', async () => {
     await explains('`renameProjectField` のテストです。フィールドを改名した場合は、改名後のフィールドを返し、`fieldId` と `name` だけを送信して選択肢は送信しないことを確認します。')
-    const { renamed, client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { renamed, client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const renamed = { id: 'PVTSSF_f1', name: 'pecot-status' }
       const { client, server } = await startClient([graphqlData('RenameProjectField', { updateProjectV2Field: { projectV2Field: renamed } })])
       return { renamed, client, server }
@@ -765,7 +765,7 @@ describe('renameProjectField', () => {
 
   it('フィールドの改名で projectV2Field が null の場合は、GitHubAPIError が発生する', async () => {
     await explains('`renameProjectField` の失敗時のテストです。応答の `projectV2Field` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('RenameProjectField', { updateProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
@@ -779,7 +779,7 @@ describe('renameProjectField', () => {
 describe('deleteProjectField', () => {
   it('削除したフィールドを返し、fieldId だけを送信する', async () => {
     await explains('`deleteProjectField` のテストです。フィールドを削除した場合は、削除したフィールドを返し、`fieldId` だけを送信することを確認します。')
-    const { deleted, client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { deleted, client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const deleted = { id: 'PVTSSF_p', name: 'pecot-priority' }
       const { client, server } = await startClient([graphqlData('DeleteProjectField', { deleteProjectV2Field: { projectV2Field: deleted } })])
       return { deleted, client, server }
@@ -793,7 +793,7 @@ describe('deleteProjectField', () => {
 
   it('フィールドの削除で projectV2Field が null の場合は、GitHubAPIError が発生する', async () => {
     await explains('`deleteProjectField` の失敗時のテストです。応答の `projectV2Field` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('DeleteProjectField', { deleteProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
@@ -812,7 +812,7 @@ describe('updateProjectFieldOptions', () => {
 
   it('更新後のフィールドを返し、id を持つ選択肢をそのまま送信する', async () => {
     await explains('`updateProjectFieldOptions` のテストです。選択肢を更新した場合は、更新後のフィールドを返し、`id` を持つ選択肢をそのまま送信することを確認します。')
-    const { updated, client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { updated, client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const updated = { id: 'PVTSSF_f1', name: 'pecot-workflow', options: [{ id: 'opt1', name: 'Backlog' }, { id: 'opt9', name: 'Blocked' }] }
       const { client, server } = await startClient([graphqlData('UpdateProjectField', { updateProjectV2Field: { projectV2Field: updated } })])
       return { updated, client, server }
@@ -826,7 +826,7 @@ describe('updateProjectFieldOptions', () => {
 
   it('選択肢の更新で projectV2Field が null の場合は、GitHubAPIError が発生する', async () => {
     await explains('`updateProjectFieldOptions` の失敗時のテストです。応答の `projectV2Field` が `null` の場合は、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('UpdateProjectField', { updateProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
@@ -838,7 +838,7 @@ describe('updateProjectFieldOptions', () => {
 
   it('選択肢の更新で GraphQL のエラーの場合は、GraphQL のエラー文を含む GitHubAPIError が発生する', async () => {
     await explains('`updateProjectFieldOptions` の失敗時のテストです。GraphQL のエラーの場合は、GraphQL のエラー文を含む `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlError('UpdateProjectField', 'GraphQL error')])
       return { client }
     })
@@ -858,7 +858,7 @@ function fieldValue(fieldId: unknown): unknown {
 describe('getItemSetFieldIds', () => {
   it('指定のプロジェクトの指定のアイテムについて、値が設定されているフィールドの ID を返す', async () => {
     await explains('`getItemSetFieldIds` のテストです。指定のプロジェクトの指定のアイテムについて、値が設定されているフィールドの ID だけを返すことを確認します。')
-    const { client, server } = await givenStep('Issue のプロジェクトのアイテムを返す偽の GitHub サーバとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [
+    const { client, server } = await givenStep('Issue のプロジェクトのアイテムを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', { repository: { issue: { projectItems: { nodes: [
       { id: 'PVTI_other', project: { id: 'PVT_proj' }, fieldValues: { nodes: [fieldValue('F_other')] } },
       { id: 'PVTI_item', project: { id: 'PVT_other' }, fieldValues: { nodes: [fieldValue('F_wrong_project')] } },
       { id: 'PVTI_item', project: { id: 'PVT_proj' }, fieldValues: { nodes: [fieldValue('F_workflow'), {}, JSON_NULL, fieldValue(1), fieldValue('F_priority')] } },
@@ -877,7 +877,7 @@ describe('getItemSetFieldIds', () => {
     ['値が設定されていない', { repository: { issue: { projectItems: { nodes: [{ id: 'PVTI_item', project: { id: 'PVT_proj' }, fieldValues: { nodes: [] } }] } } } }],
   ])('%s場合は、空の集合を返す', async (_label, response) => {
     await explains('`getItemSetFieldIds` のテストです。Issue・リポジトリ・アイテムが存在しない場合や、値が設定されていない場合は、空の集合を返すことを確認します。')
-    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す偽の GitHub サーバとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', response)]))
+    const { client } = await givenStep('Issue のプロジェクトのアイテムを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([graphqlData('GetIssueProjectItems', response)]))
     const result = await whenStep('アイテムの設定済みのフィールドの ID を取得する', async () => await client.getItemSetFieldIds('PVT_proj', 'owner', 'repo', 123, 'PVTI_item'))
     await thenStep('空の集合を返す', () => {
       expect(result.size).toBe(0)
@@ -894,7 +894,7 @@ describe('getProjectViewTarget', () => {
 
   it('組織のボードは、所有者の種類・URL・ビュー・single select の欄の databaseId を返し、同じ名前の欄は後のものを使う', async () => {
     await explains('`getProjectViewTarget` のテストです。組織のボードの場合は、所有者の種類・URL・ビュー・single select の欄の `databaseId` を返し、同じ名前の欄は後のものを使うことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('GetProjectViewTarget', { repositoryOwner: { __typename: 'Organization', projectV2: project } })])
       return { client, server }
     })
@@ -915,7 +915,7 @@ describe('getProjectViewTarget', () => {
 
   it('個人のボードは、User の数値の ID を userId に含める', async () => {
     await explains('`getProjectViewTarget` のテストです。個人のボードの場合は、`User` の数値の ID を `userId` に含めることを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetProjectViewTarget', { repositoryOwner: { __typename: 'User', databaseId: 4242, projectV2: project } })])
       return { client }
     })
@@ -927,7 +927,7 @@ describe('getProjectViewTarget', () => {
 
   it('所有者またはボードが存在しない場合は、それぞれを示すメッセージの GitHubNotFoundError が発生する', async () => {
     await explains('`getProjectViewTarget` の失敗時のテストです。所有者またはボードが存在しない場合は、それぞれを示すメッセージの `GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         graphqlData('GetProjectViewTarget', { repositoryOwner: JSON_NULL }),
         graphqlData('GetProjectViewTarget', { repositoryOwner: { __typename: 'Organization', projectV2: JSON_NULL } }),
@@ -950,7 +950,7 @@ describe('createProjectView', () => {
 
   it('組織のボードは、/orgs/{org}/projectsV2/{number}/views へ本文の 4 つの項目を POST し、作成したビューを返す', async () => {
     await explains('`createProjectView` のテストです。組織のボードの場合は、`/orgs/{org}/projectsV2/{number}/views` へ本文の 4 つの項目を POST し、作成したビューを返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 201 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 201 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('POST', '/orgs/acme/projectsV2/3/views', { status: 201, body: view })])
       return { client, server }
     })
@@ -963,7 +963,7 @@ describe('createProjectView', () => {
 
   it('個人のボードは、/users/{user_id}/projectsV2/{number}/views へ数値の ID を使って POST する', async () => {
     await explains('`createProjectView` のテストです。個人のボードの場合は、`/users/{user_id}/projectsV2/{number}/views` へ数値の ID を使って POST することを確認します。')
-    const { client, server } = await givenStep('ステータス 201 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 201 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('POST', '/users/4242/projectsV2/3/views', { status: 201, body: view })])
       return { client, server }
     })
@@ -977,7 +977,7 @@ describe('createProjectView', () => {
 
   it('組織の名前に空白が含まれる場合は、パスの 1 区間として符号化して送信する', async () => {
     await explains('`createProjectView` のテストです。組織の名前に空白が含まれる場合は、パスの 1 区間として符号化して送信することを確認します。')
-    const { client, server } = await givenStep('ステータス 201 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 201 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('POST', '/orgs/a%20b/projectsV2/3/views', { status: 201, body: view })])
       return { client, server }
     })
@@ -991,7 +991,7 @@ describe('createProjectView', () => {
 
   it('個人のボードで userId が存在しない場合は、リクエストを送信せず、GitHubAPIError が発生する', async () => {
     await explains('`createProjectView` の失敗時のテストです。個人のボードで `userId` が存在しない場合は、リクエストを送信せず、`GitHubAPIError` が発生することを確認します。')
-    const { client, server } = await givenStep('応答を用意しない偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('応答を用意しない GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([])
       return { client, server }
     })
@@ -1004,7 +1004,7 @@ describe('createProjectView', () => {
 
   it('404 の場合は GitHubNotFoundError、403 の場合は状態コードを保持した GitHubAPIError が発生する', async () => {
     await explains('`createProjectView` の失敗時のテストです。状態コード 404 の場合は `GitHubNotFoundError`、403 の場合は状態コードを保持した `GitHubAPIError` が発生することを確認します。')
-    const { client, organization } = await givenStep('ステータス 404・403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, organization } = await givenStep('ステータス 404・403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         restResponse('POST', '/orgs/acme/projectsV2/3/views', { status: 404, body: { message: 'Not Found' } }),
         restResponse('POST', '/orgs/acme/projectsV2/3/views', { status: 403, body: { message: 'Resource not accessible by integration' } }),

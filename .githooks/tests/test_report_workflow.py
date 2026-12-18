@@ -327,7 +327,7 @@ def test_side_resolves_dev_with_dev_sources(
     tmp_path: Path, jobs: list[dict[str, str]], run_tests: str
 ) -> None:
     """`Resolve report sources` の step を `dev` で実行した場合のテストです。`dev_sources.py resolve` にコミットとリポジトリが渡され、`report` が常に `true` で、`run_tests` が matrix の有無で決まることを確認します。"""
-    with given_step("dev の元を返す偽の script と、元の有無に応じた matrix がある"):
+    with given_step("dev の元を返す script のテストダブルと、元の有無に応じた matrix がある"):
         runs = [{"commit": _SHA, "lanes": ["p:test-cli"]}] if jobs else []
         sources = {"side": "dev", "runs": runs, "missing": [], "latest": []}
     with when_step("dev で report の元を決める step を実行する"):
@@ -351,7 +351,7 @@ def test_side_resolves_dev_with_dev_sources(
 @allure.title("リリース版でレポートの材料が不足すると、レポートを作らず、不足を一覧で表示する")
 def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None:
     """`Resolve report sources` の step を `release` で実行し、対象の run が存在しない場合のテストです。`report` が `false`、matrix が `[]` になり、サマリーに不足したプラグインの一覧が表示されることを確認します。"""
-    with given_step("不足したプラグインを持つ release の元を返す偽の script がある"):
+    with given_step("不足したプラグインを持つ release の元を返す script のテストダブルがある"):
         sources = {"side": "release", "runs": [], "missing": ["pecot-tools", "pecot-visual"]}
     with when_step("release で report の元を決める step を実行する"):
         calls, output, summary = _resolve_sources(
@@ -590,8 +590,8 @@ def test_report_downloads_all_results_into_the_repo_root() -> None:
 def test_report_generates_with_history_only_for_release(
     tmp_path: Path, side: str, history: bool
 ) -> None:
-    """偽の `python3` で `Generate report` の step を実行した場合のテストです。`generate.py` に `--sources` と `--output` が渡され、`--history` はリリース版のときだけ渡されることを確認します。"""
-    with given_step("偽の python3 と、側を指定した環境がある"):
+    """`python3` のテストダブルで `Generate report` の step を実行した場合のテストです。`generate.py` に `--sources` と `--output` が渡され、`--history` はリリース版のときだけ渡されることを確認します。"""
+    with given_step("python3 のテストダブルと、側を指定した環境がある"):
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
         _fake(bin_dir, "python3", f'echo "$*" >> {calls}')
         env = {"RUNNER_TEMP": str(tmp_path), "SIDE": side}
@@ -628,7 +628,7 @@ def test_report_writes_sources_into_the_work_dir(tmp_path: Path) -> None:
 )
 def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
     """`Fetch latest results` の step のテストです。開発版のときだけ動き、`dev_sources.py fetch` に材料・リポジトリ・ルートを渡し、`gh` に `GH_TOKEN` を渡すことを確認します。"""
-    with given_step("Fetch latest results の step と、偽の python3 がある"):
+    with given_step("Fetch latest results の step と、python3 のテストダブルがある"):
         step = _step("report", "Fetch latest results")
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
         _fake(bin_dir, "python3", f'echo "$*" >> {calls}')
@@ -651,7 +651,7 @@ def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
 @allure.title("開発版では、レポートの後に、全テストスイートの結果と index を 90 日で保存する")
 def test_report_packs_and_uploads_lane_latest_for_dev(tmp_path: Path) -> None:
     """`Pack lane results` と 2 つの upload の step のテストです。開発版のときだけ動き、`dev_sources.py pack` にコミットと run の ID を渡すことを確認します。`lane-latest` と `lane-latest-index` は 90 日で保存します。"""
-    with given_step("Pack lane results の step と、偽の python3 がある"):
+    with given_step("Pack lane results の step と、python3 のテストダブルがある"):
         step = _step("report", "Pack lane results")
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
         _fake(bin_dir, "python3", f'echo "$*" >> {calls}')
@@ -813,7 +813,7 @@ def test_report_steps_hand_sources_history_and_tree_to_each_other(
     tmp_path: Path, side: str, history: str | None
 ) -> None:
     """`Write report sources` から `Pack report` までを、側の条件に従って続けて実行した場合のテストです。材料が `report-sources.json` に保存され、`report.tar` には `index.html` だけが入ることを確認します。追記した履歴は、リリース版だけが `Upload history` の上げる場所に残ります。"""
-    with given_step("受け取った履歴と偽の python3 と、側に応じた step の一覧がある"):
+    with given_step("受け取った履歴と python3 のテストダブルと、側に応じた step の一覧がある"):
         temp, bin_dir, seen = tmp_path / "runner-temp", tmp_path / "bin", tmp_path / "seen-sources"
         (temp / "test-report").mkdir(parents=True)
         _fake(bin_dir, "python3", _FAKE_GENERATE)
@@ -962,7 +962,7 @@ def _fake_aws(bin_dir: Path, calls: Path, *, body: Path | None = None, error: st
 def _get_history(
     tmp_path: Path, cwd: Path, *, credentials: str = "success", body: str | None, error: str = ""
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path, Path, Path]:
-    """偽の aws で `Get history` を動かし、結果と GITHUB_OUTPUT・要約・履歴・aws の呼び出しを返す。"""
+    """aws のテストダブルで `Get history` を動かし、結果と GITHUB_OUTPUT・要約・履歴・aws の呼び出しを返す。"""
     bin_dir, calls, stored = tmp_path / "bin", tmp_path / "aws-calls", tmp_path / "stored.jsonl"
     if body is not None:
         stored.write_text(body, encoding="utf-8")
@@ -1003,8 +1003,8 @@ def test_get_history_reports_the_state(
     kept: str,
     message: str | None,
 ) -> None:
-    """偽の `aws` で `Get history` の step を、S3 の応答を変えて実行した場合のテストです。`state` が `found`・`absent`・`unreadable` に分かれ、`etag` は `found` のときだけ出ることを確認します。`unreadable` のときは履歴が空になり、理由をサマリーに書きます（FR-021）。"""
-    with given_step("S3 の応答を決めた偽の aws がある"):
+    """`aws` のテストダブルで `Get history` の step を、S3 の応答を変えて実行した場合のテストです。`state` が `found`・`absent`・`unreadable` に分かれ、`etag` は `found` のときだけ出ることを確認します。`unreadable` のときは履歴が空になり、理由をサマリーに書きます（FR-021）。"""
+    with given_step("S3 の応答を決めた aws のテストダブルがある"):
         pass
     with when_step("履歴を取る step の run を実行する"):
         result, output, summary, history, calls = _get_history(
@@ -1032,7 +1032,7 @@ def test_get_history_reports_the_state(
 @allure.title("行の確かめのスクリプトが動かないときは、Get history の step を失敗させる")
 def test_get_history_fails_when_the_check_cannot_run(tmp_path: Path) -> None:
     """`generate.py` の無い作業ディレクトリで、S3 から履歴を取れた状態の `Get history` の step を実行した場合のテストです。読めない行とは別の失敗として、step が 0 以外の終了コードで終わることを確認します。"""
-    with given_step("generate.py の無い作業のディレクトリと、履歴を返す偽の aws がある"):
+    with given_step("generate.py の無い作業のディレクトリと、履歴を返す aws のテストダブルがある"):
         pass
     with when_step("履歴を取る step の run を実行する"):
         result, output, _, _, _ = _get_history(tmp_path, tmp_path, body='{"a":1}\n')
@@ -1089,7 +1089,7 @@ def test_history_put_steps() -> None:
 def _put_history(
     tmp_path: Path, state: str, error: str = ""
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
-    """偽の aws で `Put history` を動かし、結果と要約と aws の呼び出しを返す。"""
+    """aws のテストダブルで `Put history` を動かし、結果と要約と aws の呼び出しを返す。"""
     bin_dir, calls, summary = tmp_path / "bin", tmp_path / "aws-calls", tmp_path / "summary"
     _fake_aws(bin_dir, calls, error=error)
     step = _step("history-put", "Put history")
@@ -1110,8 +1110,8 @@ def _put_history(
     [("found", '--if-match "etag-1"'), ("absent", "--if-none-match *")],
 )
 def test_put_history_writes_with_a_condition(tmp_path: Path, state: str, condition: str) -> None:
-    """偽の `aws` で `Put history` の step を実行した場合のテストです。`found` では読んだときの ETag を `--if-match` に渡し、`absent` では `--if-none-match '*'` を渡して `put-object` を呼ぶことを確認します。"""
-    with given_step("history-get の状態を指定した、偽の aws がある"):
+    """`aws` のテストダブルで `Put history` の step を実行した場合のテストです。`found` では読んだときの ETag を `--if-match` に渡し、`absent` では `--if-none-match '*'` を渡して `put-object` を呼ぶことを確認します。"""
+    with given_step("history-get の状態を指定した、aws のテストダブルがある"):
         pass
     with when_step("履歴を戻す step の run を実行する"):
         result, summary, calls = _put_history(tmp_path, state)
@@ -1143,8 +1143,8 @@ def test_put_history_writes_with_a_condition(tmp_path: Path, state: str, conditi
     ids=["条件の不一致", "ほかの失敗"],
 )
 def test_put_history_fails_when_s3_refuses(tmp_path: Path, error: str, noted: bool) -> None:
-    """偽の `aws` が `put-object` を断る場合の `Put history` の step のテストです。どちらも step が失敗し、412 の `PreconditionFailed` のときだけ、この run が読んだ後に履歴が変わった旨をサマリーに書くことを確認します。"""
-    with given_step("書き込みを断る偽の aws がある"):
+    """`aws` のテストダブルが `put-object` を断る場合の `Put history` の step のテストです。どちらも step が失敗し、412 の `PreconditionFailed` のときだけ、この run が読んだ後に履歴が変わった旨をサマリーに書くことを確認します。"""
+    with given_step("書き込みを断る aws のテストダブルがある"):
         pass
     with when_step("履歴を戻す step の run を実行する"):
         result, summary, _ = _put_history(tmp_path, "found", error)
@@ -1159,7 +1159,7 @@ def test_put_history_fails_when_s3_refuses(tmp_path: Path, error: str, noted: bo
 @allure.title("history-get の状態が found と absent のどちらでもないと、書き込まずに失敗する")
 def test_put_history_refuses_an_unknown_state(tmp_path: Path) -> None:
     """`STATE` が `unreadable` のまま `Put history` の step を実行した場合のテストです。`aws` を呼ばずに、0 以外の終了コードで終わることを確認します。"""
-    with given_step("unreadable の状態を指定した、偽の aws がある"):
+    with given_step("unreadable の状態を指定した、aws のテストダブルがある"):
         pass
     with when_step("履歴を戻す step の run を実行する"):
         result, _, calls = _put_history(tmp_path, "unreadable")
@@ -1267,8 +1267,8 @@ def test_release_triggers_test_report_like_pages_build() -> None:
 def test_release_test_report_trigger_reads_land_log(
     tmp_path: Path, land_log: str | None, called: bool
 ) -> None:
-    """偽の `gh` を使って `Trigger test report release run` の step を実行した場合のテストです。`land.log` が `landed:` で始まる場合だけ `gh workflow run` が呼ばれることを確認します。"""
-    with given_step("land.log の有無と、偽の gh を置いた作業のディレクトリがある"):
+    """`gh` のテストダブルを使って `Trigger test report release run` の step を実行した場合のテストです。`land.log` が `landed:` で始まる場合だけ `gh workflow run` が呼ばれることを確認します。"""
+    with given_step("land.log の有無と、gh のテストダブルを置いた作業のディレクトリがある"):
         if land_log is not None:
             (tmp_path / ".pecot/tmp/release").mkdir(parents=True)
             (tmp_path / ".pecot/tmp/release/land.log").write_text(land_log, encoding="utf-8")

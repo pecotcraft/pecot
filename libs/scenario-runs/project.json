@@ -85,7 +85,7 @@
         "install"
       ],
       "metadata": {
-        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。test-features.mjs の profile の選び方と、@eval の Scenario を claude plugin eval の代わりの偽のコマンドで判定する流れを確かめる。"
+        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。test-features.mjs の profile の選び方と、@eval の Scenario を、claude plugin eval に代わるテストダブルで判定する流れを確かめる。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs --tags 'not @system'",
@@ -118,7 +118,7 @@
         "install"
       ],
       "metadata": {
-        "description": "vitest の単体テスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
+        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
       },
       "options": {
         "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",

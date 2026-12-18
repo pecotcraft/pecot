@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-/* eslint-disable unicorn/no-null -- 偽サーバの応答に JSON の null を使う */
-// マージの後の GitHub 側の片付け。GitHub は偽サーバにする。
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
+// マージの後の GitHub 側の片付け。GitHub はサーバのテストダブルにする。
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -24,7 +24,7 @@ import type { RemoteFinishRecord } from '../session-finish-remote.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
-// 偽の時計は HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
+// 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
 const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
   await Promise.resolve()
 }) }))
@@ -109,7 +109,7 @@ function captured(): { readonly io: CapturedIo, readonly out: Output } {
 describe('requireMergedPullRequest', () => {
   it('マージ済みの PR を読むと、PR と場所を返す', async () => {
     await explains('マージ済みの PR を読み取る `requireMergedPullRequest` のテストです。マージ済みの PR の場合に、PR の内容とリポジトリの場所、PR の番号を返すことを確認します。')
-    await givenStep('マージ済みの PR を返す GitHub の偽サーバがある', async () => {
+    await givenStep('マージ済みの PR を返す GitHub のサーバのテストダブルがある', async () => {
       await startServer([graphql('GetPullRequestForFinish', pullRequestData())])
     })
     givenStepSync('GitHub のトークンの環境変数がある', () => {
@@ -127,7 +127,7 @@ describe('requireMergedPullRequest', () => {
     { name: 'PR を読めない', rule: { match: { operation: 'GetPullRequestForFinish' }, respond: BOOM, times: 1 }, expected: /^error: GraphQL query error: /u, kind: 'github-api' },
   ])('PR が次のとき（$name）、error の行を出して止める', async (row) => {
     await explains(`マージ済みの PR を読み取る \`requireMergedPullRequest\` のテストです。PR が使えない場合（\`${row.name}\`）に、\`error\` の行を出力して止めることを確認します。`)
-    await givenStep(`${row.name}場合の応答を返す GitHub の偽サーバがある`, async () => {
+    await givenStep(`${row.name}場合の応答を返す GitHub のサーバのテストダブルがある`, async () => {
       await startServer([row.rule])
     })
     givenStepSync('GitHub のトークンの環境変数がある', () => {
@@ -163,7 +163,7 @@ describe('finishOnGithub', () => {
   it('Issue を種別で分け、開いた Issue を閉じ、Epic・閉じた Issue・読めない Issue を飛ばした理由を記録する', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。Issue を種別で分けて開いた Issue を閉じ、Epic や閉じた Issue を飛ばした理由を記録することを確認します。')
     const closing = givenStepSync('閉じる対象の Issue が 4 件ある', () => [10, 11, 12, 13].map(number => ({ owner: 'acme', repository: 'demo', number })))
-    const started = await givenStep('Epic・閉じた Issue・読めない Issue・開いた Issue を返す GitHub の偽サーバがある', async () => await startClient([
+    const started = await givenStep('Epic・閉じた Issue・読めない Issue・開いた Issue を返す GitHub のサーバのテストダブルがある', async () => await startClient([
       kindRule(10, { issueType: 'Epic' }),
       kindRule(11, { state: 'CLOSED' }),
       { match: { operation: 'GetIssueKind', variables: { number: 12 } }, respond: BOOM, times: 1 },
@@ -196,7 +196,7 @@ describe('finishOnGithub', () => {
   ])('close が次の失敗のとき（$name）、その理由で記録して続ける', async (row) => {
     await explains(`マージ後の GitHub 側の片付けを行う \`finishOnGithub\` のテストです。Issue を閉じる要求が失敗した場合（\`${row.name}\`）に、その理由を記録して続けることを確認します。`)
     const waiting = row.reason === 'already-closed' ? [blockingRule([])] : []
-    const started = await givenStep(`Issue を閉じる要求が${row.name}場合の応答を返す GitHub の偽サーバがある`, async () => await startClient([kindRule(12), row.rule, ...waiting]))
+    const started = await givenStep(`Issue を閉じる要求が${row.name}場合の応答を返す GitHub のサーバのテストダブルがある`, async () => await startClient([kindRule(12), row.rule, ...waiting]))
     const finished = await whenStep('GitHub 側の片付けを行う', async () => await finish(started))
     thenStepSync(`理由 ${row.reason} を記録し、対応する行を表示する`, () => {
       expect(finished.record.skippedIssues).toEqual([{ number: 12, reason: row.reason }])
@@ -206,7 +206,7 @@ describe('finishOnGithub', () => {
 
   it('種別の読み取りが 404 の Issue は、閉じる対象に入れ、close の 404 で not-found として記録する', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。種別の読み取りで存在しない Issue を閉じる対象に入れ、close の 404 で `not-found` と記録することを確認します。')
-    const started = await givenStep('種別の読み取りと close が 404 になる GitHub の偽サーバがある', async () => await startClient([graphql('GetIssueKind', { repository: { issue: null } }, { number: 12 }), closeRule(12, 404, { message: 'Not Found' })]))
+    const started = await givenStep('種別の読み取りと close が 404 になる GitHub のサーバのテストダブルがある', async () => await startClient([graphql('GetIssueKind', { repository: { issue: null } }, { number: 12 }), closeRule(12, 404, { message: 'Not Found' })]))
     const finished = await whenStep('GitHub 側の片付けを行う', async () => await finish(started))
     thenStepSync('理由 not-found を記録する', () => {
       expect(finished.record.skippedIssues).toEqual([{ number: 12, reason: 'not-found' }])
@@ -215,7 +215,7 @@ describe('finishOnGithub', () => {
 
   it('閉じる Issue が無ければ、待つ Issue を読まない', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。閉じる Issue が無い場合に、待つ Issue を読まないことを確認します。')
-    const started = await givenStep('子 Issue を持つ Issue を返す GitHub の偽サーバがある', async () => await startClient([kindRule(12, { subIssues: 2 })]))
+    const started = await givenStep('子 Issue を持つ Issue を返す GitHub のサーバのテストダブルがある', async () => await startClient([kindRule(12, { subIssues: 2 })]))
     const finished = await whenStep('GitHub 側の片付けを行う', async () => await finish(started))
     thenStepSync('種別の読み取りだけを送り、待つ Issue を読まない', () => {
       expect(graphqlRequests(finished.server).map(request => request.operation)).toEqual(['GetIssueKind'])
@@ -224,7 +224,7 @@ describe('finishOnGithub', () => {
 
   it('閉じた Issue を待つ Issue の列を動かし、判定の変化を data に出し、スタックした Issue を記録して案内する', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。閉じた Issue を待つ Issue の列を動かし、判定の変化とスタックした Issue を記録することを確認します。')
-    const started = await givenStep('閉じた Issue を待つ 2 件の Issue を返す GitHub の偽サーバがある', async () => await startClient([
+    const started = await givenStep('閉じた Issue を待つ 2 件の Issue を返す GitHub のサーバのテストダブルがある', async () => await startClient([
       kindRule(12),
       closeRule(12),
       blockingRule([13, 14]),
@@ -250,7 +250,7 @@ describe('finishOnGithub', () => {
   it('読み直しても、閉じた Issue が済んだ前提として判定に出なければ、pecot-board-sync のワークフローを案内して列を動かさない', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。読み直しても閉じた Issue が判定へ反映されない場合は、列を動かさず、board sync のワークフローを案内することを確認します。')
     const open12 = givenStepSync('閉じても開いたままに見える前提の Issue がある', (): IssueSpec => ({ ...DONE_12, state: 'OPEN' }))
-    const started = await givenStep('閉じた後も前提が開いたままの判定を返す GitHub の偽サーバがある', async () => await startClient([kindRule(12), closeRule(12), blockingRule([13]), boardItemRule(13), prerequisitesRule({ number: 13, blockedBy: [open12] }), prerequisitesRule({ number: 13, blockedBy: [open12] })]))
+    const started = await givenStep('閉じた後も前提が開いたままの判定を返す GitHub のサーバのテストダブルがある', async () => await startClient([kindRule(12), closeRule(12), blockingRule([13]), boardItemRule(13), prerequisitesRule({ number: 13, blockedBy: [open12] }), prerequisitesRule({ number: 13, blockedBy: [open12] })]))
     const finished = await whenStep('GitHub 側の片付けを行う', async () => await finish(started))
     thenStepSync('1500 ミリ秒待って読み直し、列を動かさず pecot-board-sync のワークフローを案内する', () => {
       expect(delay).toHaveBeenCalledWith(1500)
@@ -261,7 +261,7 @@ describe('finishOnGithub', () => {
   it('dry-run では、閉じずに閉じる予定として記録し、閉じた後を置き換えた判定で予定の行と判定の変化を出す', async () => {
     await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。`dry-run` の場合に、Issue を閉じずに予定として記録し、閉じた後の判定の変化を出力することを確認します。')
     const open12 = givenStepSync('閉じる前の前提の Issue がある', (): IssueSpec => ({ ...DONE_12, state: 'OPEN' }))
-    const started = await givenStep('閉じる Issue を待つ Issue を返す GitHub の偽サーバがある', async () => await startClient([kindRule(12), blockingRule([13]), boardItemRule(13), prerequisitesRule({ number: 13, blockedBy: [open12] })]))
+    const started = await givenStep('閉じる Issue を待つ Issue を返す GitHub のサーバのテストダブルがある', async () => await startClient([kindRule(12), blockingRule([13]), boardItemRule(13), prerequisitesRule({ number: 13, blockedBy: [open12] })]))
     const finished = await whenStep('dry-run で GitHub 側の片付けを行う', async () => await finish(started, {}, true))
     thenStepSync('閉じずに予定として記録し、予定の行と判定の変化を表示して、書き込みの要求を送らない', () => {
       expect({ record: finished.record, stdout: finished.io.out.join(''), stderr: finished.io.err.join(''), writes: restRequests(finished.server) }).toEqual({

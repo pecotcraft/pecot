@@ -66,8 +66,8 @@ export function openapiOf(ids: readonly string[]): string {
 }
 
 /**
-SDL と OpenAPI の URL の応答を、ids を返すものへ差し替える。偽の GitHub（127.0.0.1）への要求はそのまま通す。
-返すのは、偽の GitHub を除いて要求した URL の並び。overrides で URL ごとの応答を差し替える
+SDL と OpenAPI の URL の応答を、ids を返すものへ差し替える。GitHub のテストダブル（127.0.0.1）への要求はそのまま通す。
+返すのは、GitHub のテストダブルを除いて要求した URL の並び。overrides で URL ごとの応答を差し替える
 */
 export function stubSchemas(ids: readonly string[], overrides: ReadonlyMap<string, Response> = new Map()): string[] {
   const requested: string[] = []

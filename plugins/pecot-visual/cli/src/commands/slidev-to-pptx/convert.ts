@@ -1039,7 +1039,7 @@ function formatError(error: unknown): string {
 `<project-dir>/pptx/<sanitizeFilename(title)>.pptx` を返す。
 title 不在 (frontmatter 無し / キー無し / 空値 / 読取失敗) なら、
 `<project-dir>/pptx/<basename>.pptx` を返す。
-slides.md 不在等の異常系は、ここでは basename fallback とする。
+slides.md が無いときなども、ここでは basename fallback とする。
 後段の ensureProjectDirectory が検証する。
 */
 export async function resolveDefaultOut(
@@ -1061,7 +1061,7 @@ async function readSlidesTitleForDefault(
 ): Promise<string | undefined> {
   const slidesPath = path.join(resolvedProject, 'slides.md')
   return readSlidesTitleFromFile(slidesPath, (error) => {
-    // slides.md 不在 (ENOENT) は basename fallback の正常系のため警告しない。
+    // slides.md が無いとき (ENOENT) は basename fallback とする想定のため、警告しない。
     // それ以外の読取失敗 (permission 等) は診断を stderr に残す (stdout の JSON イベント契約を汚さない)。
     if (error.code !== 'ENOENT') {
       createDiagnostics(stderr).warning(

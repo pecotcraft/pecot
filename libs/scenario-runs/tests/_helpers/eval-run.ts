@@ -42,7 +42,7 @@ export const REPOSITORY_FILES: Readonly<Record<string, string>> = {
   'README.md': 'x\n',
 }
 
-// nx show project と nx show target inputs に答える偽の pnpm
+// nx show project と nx show target inputs に答える pnpm のテストダブル
 const FAKE_PNPM = `#!/usr/bin/env node
 const inputs = process.argv.includes('inputs')
 process.stdout.write(JSON.stringify(inputs ? { files: ['${PLUGIN}/cli/src/main.ts'] } : { targets: { 'build-cli': {} } }))
@@ -80,7 +80,7 @@ export function fixtureJson(name: string): unknown {
 }
 
 /**
-eval のケースと、偽の pnpm を置いたリポ。テストの後に消す
+eval のケースと、pnpm のテストダブルを置いたリポ。テストの後に消す
 */
 export function evalRepository(): TemporaryRepository {
   const repository = temporaryRepository()

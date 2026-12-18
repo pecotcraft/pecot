@@ -1,5 +1,5 @@
 // slide create が返すレイアウトの一覧（件数・分類・SKILL.md が名指しするキー名）を、fixture テーマから固定する。
-// 期待値はテーマの references/ から導く。一覧の組み立て規則は domain の references.test.ts が持つ。
+// 期待結果はテーマの references/ から導く。一覧の組み立て規則は domain の references.test.ts が持つ。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- fixture テーマ配下の固定パスと一時ディレクトリだけを触る */
 import { mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'

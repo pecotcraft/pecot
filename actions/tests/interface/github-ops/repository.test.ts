@@ -31,7 +31,7 @@ describe('github ops', () => {
   it('repo-settings は、マージ後にブランチを消す設定・既定のブランチ・持ち主の種類を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-12')
     await explains('`repo-settings` のテストです。リポの設定を読み、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を、GitHub が返した値のまま返すことを確認します。')
-    const github = await givenStep('リポの設定を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', REPO, 200, { default_branch: 'trunk', delete_branch_on_merge: false, owner: { type: 'User' } })]))
+    const github = await givenStep('リポの設定を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', REPO, 200, { default_branch: 'trunk', delete_branch_on_merge: false, owner: { type: 'User' } })]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('終了コード 0 と、GitHub が返した値のままの result を返す', () => {
       expect(result.code).toBe(0)
@@ -42,7 +42,7 @@ describe('github ops', () => {
   it('repo-settings で delete_branch_on_merge が返らないと、値の無い成功にせず github-auth を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-12')
     await explains('`repo-settings` の権限の不足のテストです。token に `contents: write` が無く、応答が `delete_branch_on_merge` を含まない場合に、成功にせず `github-auth` を返すことを確認します。')
-    const github = await givenStep('delete_branch_on_merge を含まない設定を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', REPO, 200, { default_branch: 'main', owner: { type: 'User' } })]))
+    const github = await givenStep('delete_branch_on_merge を含まない設定を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', REPO, 200, { default_branch: 'main', owner: { type: 'User' } })]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('終了コード 1 と github-auth の結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -59,7 +59,7 @@ describe('github ops', () => {
       return directory
     })
     const setup = { environment: { GITHUB_WORKSPACE: workspace } }
-    const github = await givenStep('secret と variable の一覧を返す偽の GitHub を起動する', async () => await startOperation(settingRules(['ZED', 'ALPHA'], ['PECOT_PROJECT']), setup))
+    const github = await givenStep('secret と variable の一覧を返す GitHub のテストダブルを起動する', async () => await startOperation(settingRules(['ZED', 'ALPHA'], ['PECOT_PROJECT']), setup))
     const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
     await thenStep('名前と雛形の目印だけを返し、variable の値と GraphQL の要求を含まない', () => {
       expect(result.code).toBe(0)
@@ -96,7 +96,7 @@ describe('github ops', () => {
     ]
     const workspace = givenStepSync('空の作業ディレクトリを作成する', () => makeTemporaryDirectory('github-ops-'))
     const setup = { environment: { GITHUB_WORKSPACE: workspace } }
-    const github = await givenStep('secret の一覧だけ 403 を返す偽の GitHub を起動する', async () => await startOperation(rules, setup))
+    const github = await givenStep('secret の一覧だけ 403 を返す GitHub のテストダブルを起動する', async () => await startOperation(rules, setup))
     const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
     await thenStep('終了コード 0 で、secret の complete だけが false の result を返す', () => {
       expect(result.code).toBe(0)

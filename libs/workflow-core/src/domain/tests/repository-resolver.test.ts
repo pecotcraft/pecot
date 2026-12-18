@@ -400,7 +400,7 @@ describe('withUnreadableReason', () => {
 describe('resolveRepository', () => {
   it('repo で明示した値は、git を呼ばずに採用する', async () => {
     await explains('リポジトリを決める `resolveRepository` のテストです。リポジトリを明示した場合に、git を呼び出さず、その値を `explicit` として返すことを確認します。')
-    const git = givenStepSync('呼び出しを記録する偽の git がある', () => vi.fn<GitRunner>())
+    const git = givenStepSync('呼び出しを記録する git のテストダブルがある', () => vi.fn<GitRunner>())
     const resolved = whenStepSync('リポジトリ a/b を明示して、リポジトリを決める', () => resolveRepository('a/b', git))
     thenStepSync('git を呼び出さず、明示した値を explicit として返す', () => {
       expect(git).not.toHaveBeenCalled()

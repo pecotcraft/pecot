@@ -1,5 +1,5 @@
 // 器の前提の確認。Node の build は要らない。
-// 「シナリオの網羅」は、golden とシナリオの id の一致、30 個のツールの網羅、種別のそろい、tools.ts と TOOLS の一致を確かめる。
+// 「シナリオのカバレッジ」は、golden とシナリオの id の一致、30 個のツールのカバレッジ、種別のそろい、tools.ts と TOOLS の一致を確かめる。
 import { readdirSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
@@ -120,7 +120,7 @@ describe('正規化', () => {
   })
 })
 
-describe('シナリオの網羅', () => {
+describe('シナリオのカバレッジ', () => {
   const ids = scenarioIds()
 
   it('シナリオを全件読み込める', async () => {
@@ -161,7 +161,7 @@ describe('シナリオの網羅', () => {
   })
 
   it('シナリオが使うツールの集合が、9 個のツールの名前と一致する', async () => {
-    await explains('シナリオの網羅のテストです。シナリオの `tool` の集合が、9 個のツールの名前と過不足なく一致することを確認します。')
+    await explains('シナリオのカバレッジのテストです。シナリオの `tool` の集合が、9 個のツールの名前と過不足なく一致することを確認します。')
     const scenarioIdList = givenStepSync('シナリオの id が列挙されている', () => ids)
     const actual = whenStepSync('シナリオが使うツールを集める', () => [...new Set(scenarioIdList.map(id => readScenario(id).tool))].toSorted(compareStrings))
     thenStepSync('ツールの集合がツールの名前と一致する', () => {

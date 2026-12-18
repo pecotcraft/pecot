@@ -261,7 +261,7 @@ describe('toPosixPath', () => {
     it('第 2 引数を省略した場合は、現在の環境変数を使う', async () => {
       await explains('`toPosixPath` の第 2 引数（環境変数）を省略した場合のテストです。`PECOTV_WSL_MOUNT_ROOT` に設定した値が、変換後のパスのマウントルートとして使われることを確認します。')
       // 既定引数 (第 2 引数省略) のルートそのものを確認する。stub した値が変換後パスへ
-      // そのまま出ることを見て、既定引数がダミー値の {} 等で通っていないことを保証する。
+      // そのまま出ることを見て、既定引数がテスト用の値の {} 等で通っていないことを保証する。
       givenStepSync('マウントルートを環境変数に設定してある', () => {
         vi.stubEnv('PECOTV_WSL_MOUNT_ROOT', '/pecotv-mount-environment-default')
       })

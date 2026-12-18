@@ -1,7 +1,7 @@
 """`.githooks/scripts/run-pnpm.sh` の npx の分岐が、root の packageManager の版で pnpm を呼ぶことを確かめる (#126)。
 
 devcontainer では pnpm が PATH にあるため、npx の分岐は手で打っても通らない。
-偽の npx と最小限のコマンドだけの PATH で動かす。
+npx のテストダブルと最小限のコマンドだけの PATH で動かす。
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ _SCRIPT = _REPO_ROOT / ".githooks" / "scripts" / "run-pnpm.sh"
 
 
 def _minimal_path(tmp_path: Path) -> Path:
-    """偽の npx と、スクリプトが使うコマンドの symlink だけの bin。pnpm・corepack は入れない。"""
+    """npx のテストダブルと、スクリプトが使うコマンドの symlink だけの bin。pnpm・corepack は入れない。"""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     for name in ("bash", "dirname", "sed", "head"):
@@ -38,8 +38,8 @@ def _minimal_path(tmp_path: Path) -> Path:
 
 @allure.title("pnpm が PATH に存在しないと、npx に固定した版・作業ディレクトリ・引数を渡す")
 def test_npx_branch_passes_pinned_version_dir_and_args(tmp_path: Path) -> None:
-    """pnpm と corepack が PATH に存在しない環境で `run-pnpm.sh install` を実行した場合のテストです。偽の npx が、`package.json` の `packageManager` の版の pnpm、`--dir` に続く作業ディレクトリ、`install` の順に引数を受け取ることを確認します。"""
-    with given_step("pnpm と corepack が無く、偽の npx だけがある PATH を用意している"):
+    """pnpm と corepack が PATH に存在しない環境で `run-pnpm.sh install` を実行した場合のテストです。npx のテストダブルが、`package.json` の `packageManager` の版の pnpm、`--dir` に続く作業ディレクトリ、`install` の順に引数を受け取ることを確認します。"""
+    with given_step("pnpm と corepack が無く、npx のテストダブルだけがある PATH を用意している"):
         bin_dir = _minimal_path(tmp_path)
         cwd = tmp_path / "work"
         cwd.mkdir()

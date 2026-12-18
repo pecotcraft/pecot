@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# publish-mcp-dist.sh（pecot-tools MCP サーバの tgz 化と Release への添付）の検証 (#1056)。gh は偽物に差し替え、GitHub と registry へ書き込まない。
+# publish-mcp-dist.sh（pecot-tools MCP サーバの tgz 化と Release への添付）の検証 (#1056)。gh はテストダブルに差し替え、GitHub と registry へ書き込まない。
 # 前提は build 済みの cli/dist。重い dry-run・smoke・本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
 
 bats_require_minimum_version 1.5.0
@@ -11,7 +11,7 @@ PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 FAKE_AWS_DIR="$TOOLS_ROOT/cli/tests/_fixtures/fake-aws"
 # gh の -R は origin の URL から求める。合成した owner/name の URL を置く。
 TEST_SLUG="acme-labs/example-repo"
-# tools/list の期待値（24 件・先頭 aws_sso_login）。配布ツリーから TS ソースを引けないので写している。
+# tools/list の期待結果（24 件・先頭 aws_sso_login）。配布ツリーから TS ソースを引けないので写している。
 EXPECTED_TOOL_COUNT=24
 EXPECTED_FIRST_TOOL="aws_sso_login"
 
@@ -47,12 +47,12 @@ setup_file() {
     TEST_VERSION_2="0.0.0-test$$-2"
     TEST_TAG="pecot-tools-v$TEST_VERSION"
     TEST_TAG_2="pecot-tools-v$TEST_VERSION_2"
-    # 非 dry-run の実行は opt-in を拒否するので、偽 npm が install にだけ永続キャッシュを足す。
+    # 非 dry-run の実行は opt-in を拒否するので、npm のテストダブルが install にだけ永続キャッシュを足す。
     REAL_NPM="$(command -v npm)"
     NPM_PERSIST_CACHE="${PECOT_RELEASE_TEST_NPM_CACHE:-$SF/npm-persist-cache}"
     export PLUGIN_VERSION TEST_VERSION TEST_VERSION_2 TEST_TAG TEST_TAG_2 REAL_NPM NPM_PERSIST_CACHE
 
-    # 偽 gh は引数を GH_STUB_DIR/calls.log に 1 行ずつ記録し、upload された tgz を GH_STUB_DIR に写す。
+    # gh のテストダブルは引数を GH_STUB_DIR/calls.log に 1 行ずつ記録し、upload された tgz を GH_STUB_DIR に写す。
     export GH_STUB_DIR="$SF/gh-setup"
     mkdir -p "$SF/bin" "$SF/npmbin" "$GH_STUB_DIR"
     cat > "$SF/bin/gh" << 'STUB_GH'
@@ -232,7 +232,7 @@ process.stdout.write(JSON.stringify({
 SMOKE
 }
 
-# 非 dry-run の publish を起動する。opt-in を拒否するので外し、永続キャッシュを足す偽 npm を PATH の先頭に置く。
+# 非 dry-run の publish を起動する。opt-in を拒否するので外し、永続キャッシュを足す npm のテストダブルを PATH の先頭に置く。
 publish_real() {
     env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
 }
@@ -269,7 +269,7 @@ run_dryrun_chain() {
     fi
     echo "$rc" > "$SF/smoke-install.rc"
 
-    # 引数なしの起動、`mcp` を付けた起動、偽 awscli への tools/call を同時に流す。
+    # 引数なしの起動、`mcp` を付けた起動、awscli のテストダブルへの tools/call を同時に流す。
     node "$SMOKE_MJS" "$SMOKE_BIN" > "$SF/smoke-default.json" 2> "$SF/smoke-default-stderr.txt" &
     node "$SMOKE_MJS" "$SMOKE_BIN" mcp > "$SF/smoke-mcp.json" 2> "$SF/smoke-mcp-stderr.txt" &
     SMOKE_TOOL_CALLS='[{"name":"aws_s3_ls","arguments":{}},{"name":"aws_athena_start_query_execution","arguments":{"query_string":"DROP TABLE orders"}}]' \
@@ -615,8 +615,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 }
 
 @test "配布ツリーへの tools/call で、読み取りは成功し、DROP TABLE は not-allowed で拒否される" {
-    explains '偽の awscli を置いて、導入した MCP サーバへ `tools/call` を送るテストです。`cli/dist` の外を読まずに、`aws_s3_ls` が成功し、Athena の `DROP TABLE` が `not-allowed` で拒否されることを確認します。'
-    given_step "偽の awscli と、配布ツリーの tgz から導入した pecot-tools-mcp がある"
+    explains 'awscli のテストダブルを置いて、導入した MCP サーバへ `tools/call` を送るテストです。`cli/dist` の外を読まずに、`aws_s3_ls` が成功し、Athena の `DROP TABLE` が `not-allowed` で拒否されることを確認します。'
+    given_step "awscli のテストダブルと、配布ツリーの tgz から導入した pecot-tools-mcp がある"
     local out="$SF/smoke-calls.json"
     when_step "aws_s3_ls と DROP TABLE の Athena 照会を tools/call で送る"
     smoke_must_answer "$out"

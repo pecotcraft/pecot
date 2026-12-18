@@ -30,7 +30,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-04')
     await explains('`link-branch` のテストです。`base` を省いた場合に、リポの既定のブランチの先頭から `createLinkedBranch` でブランチを作成し、ブランチ名・元のブランチ・commit を返すことを確認します。')
     const repository = restRule('GET', '/repos/acme/demo', 200, { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } })
-    const github = await givenStep('既定のブランチと Issue の応答を返す偽の GitHub を起動する', async () => await startOperation([repository, headOf('main'), issueNode, linkedBranch]))
+    const github = await givenStep('既定のブランチと Issue の応答を返す GitHub のテストダブルを起動する', async () => await startOperation([repository, headOf('main'), issueNode, linkedBranch]))
     const result = await whenStep('link-branch を base なしで呼び出す', async () => await callOperation('link-branch', { issue: 7, branch: 'feat/x/7' }, github))
     await thenStep('終了コード 0 で、作成したブランチと元を返し、Issue につながったブランチを作成する', () => {
       expect(result.code).toBe(0)
@@ -42,7 +42,7 @@ describe('github ops', () => {
   it('link-branch に base を渡すと、既定のブランチを読まずに base の先頭から作る', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-04')
     await explains('`link-branch` のテストです。`base` を指定した場合に、リポの設定を読まずに、指定したブランチの先頭から作成することを確認します。')
-    const github = await givenStep('base のブランチの応答を返す偽の GitHub を起動する', async () => await startOperation([headOf('feat/parent/6'), issueNode, linkedBranch]))
+    const github = await givenStep('base のブランチの応答を返す GitHub のテストダブルを起動する', async () => await startOperation([headOf('feat/parent/6'), issueNode, linkedBranch]))
     const result = await whenStep('link-branch を base 付きで呼び出す', async () => await callOperation('link-branch', { issue: 7, branch: 'feat/x/7', base: 'feat/parent/6' }, github))
     await thenStep('終了コード 0 で、base を返し、リポの設定を読まない', () => {
       expect(result.code).toBe(0)
@@ -55,7 +55,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-04')
     await explains('`link-branch` のテストです。同じ名前のブランチが Issue につながっている場合に、`createLinkedBranch` を送信せず、その名前と `base` との分かれ目の commit を返すことを確認します。')
     const mergeBase = restRule('GET', '/repos/acme/demo/compare/main...feat/x/7', 200, { merge_base_commit: { sha: SHA } })
-    const github = await givenStep('Issue につながった同名のブランチを返す偽の GitHub を起動する', async () => await startOperation([linkedTo(['feat/x/7']), mergeBase]))
+    const github = await givenStep('Issue につながった同名のブランチを返す GitHub のテストダブルを起動する', async () => await startOperation([linkedTo(['feat/x/7']), mergeBase]))
     const result = await whenStep('link-branch を既存の名前で呼び出す', async () => await callOperation('link-branch', { issue: 7, branch: 'feat/x/7', base: 'main' }, github))
     await thenStep('終了コード 0 で、名前と分かれ目の commit を返し、書き込まない', () => {
       expect(result.code).toBe(0)
@@ -69,7 +69,7 @@ describe('github ops', () => {
     await explains('`link-branch` のテストです。`createLinkedBranch` が `linkedBranch` を `null` で返し、同じ名前のブランチが存在する場合に、`ok: false` で、ブランチの存在と直し方の文を返すことを確認します。')
     const notCreated = graphqlRule('CreateLinkedBranch', { createLinkedBranch: { linkedBranch: JSON_NULL } })
     const existing = graphqlRule('GetBranchRefByNode', { node: { repository: { nameWithOwner: REPOSITORY, ref: { name: 'feat/x/7' } } } }, { id: 'I_7', qualifiedName: 'refs/heads/feat/x/7' })
-    const github = await givenStep('ブランチを作成せず、同名のブランチがあると返す偽の GitHub を起動する', async () => await startOperation([headOf('main'), issueNode, notCreated, existing]))
+    const github = await givenStep('ブランチを作成せず、同名のブランチがあると返す GitHub のテストダブルを起動する', async () => await startOperation([headOf('main'), issueNode, notCreated, existing]))
     const result = await whenStep('link-branch を呼び出す', async () => await callOperation('link-branch', { issue: 7, branch: 'feat/x/7', base: 'main' }, github))
     await thenStep('終了コード 1 で、存在と直し方を伝える github-api の結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -82,7 +82,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-05')
     await explains('`link-branch` のテストです。GitHub が errors を返して `createLinkedBranch` を断った場合に、`ok: false` と GitHub のエラー文を返すことを確認します。')
     const rejected: ResponseRule = { match: { operation: 'CreateLinkedBranch' }, respond: { status: 200, body: { errors: [{ type: 'UNPROCESSABLE', message: 'Ref already exists' }] } }, times: 1 }
-    const github = await givenStep('ブランチの作成を errors で断る偽の GitHub を起動する', async () => await startOperation([headOf('main'), issueNode, rejected]))
+    const github = await givenStep('ブランチの作成を errors で断る GitHub のテストダブルを起動する', async () => await startOperation([headOf('main'), issueNode, rejected]))
     const result = await whenStep('link-branch を呼び出す', async () => await callOperation('link-branch', { issue: 7, branch: 'feat/x/7', base: 'main' }, github))
     await thenStep('終了コード 1 で、GitHub のエラー文を含む結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -97,7 +97,7 @@ describe('github ops', () => {
   ])('stack-register で $name とき、子の PR をスタックへ登録し、登録後のスタックを返す', async ({ rules, expected }, context) => {
     await verifies(context, 'PA-GITHUB-OPS-06')
     await explains('`stack-register` のテストです。親の PR のスタックの有無に応じて、スタックを作成するか一番上に子の PR を追加し、登録後の PR の並びを返すことを確認します。')
-    const github = await givenStep('スタックの状態に応じた応答を返す偽の GitHub を起動する', async () => await startOperation(rules))
+    const github = await givenStep('スタックの状態に応じた応答を返す GitHub のテストダブルを起動する', async () => await startOperation(rules))
     const result = await whenStep('stack-register を呼び出す', async () => await callOperation('stack-register', { pr: 21, parent_pr: 20 }, github))
     await thenStep('終了コード 0 で、登録後のスタックを返す', () => {
       expect(result.code).toBe(0)
@@ -109,7 +109,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-07')
     await explains('`stack-register` の 2 回目の呼び出しのテストです。子の PR が既に親の直後へ並んでいる場合に、スタックへ書き込まず、`change` を `unchanged` として返すことを確認します。')
     const registered = [stack(5, [20, 21])]
-    const github = await givenStep('登録済みのスタックを返す偽の GitHub を起動する', async () => await startOperation([stacksOf(20, registered), stacksOf(21, registered)]))
+    const github = await givenStep('登録済みのスタックを返す GitHub のテストダブルを起動する', async () => await startOperation([stacksOf(20, registered), stacksOf(21, registered)]))
     const result = await whenStep('stack-register を 2 回目の登録として呼び出す', async () => await callOperation('stack-register', { pr: 21, parent_pr: 20 }, github))
     await thenStep('終了コード 0 で、unchanged を返し、書き込まない', () => {
       expect(result.code).toBe(0)
@@ -124,7 +124,7 @@ describe('github ops', () => {
   ])('stack-register で $name とき、書き込まずに order-conflict を返す', async ({ parent, child, reason }, context) => {
     await verifies(context, 'PA-GITHUB-OPS-07')
     await explains('`stack-register` の順の食い違いのテストです。親と子の PR を指定した順でスタックへ登録できない場合は、書き込みを行わず、`order-conflict` と理由を返すことを確認します。')
-    const github = await givenStep('順の食い違うスタックを返す偽の GitHub を起動する', async () => await startOperation([stacksOf(20, parent), stacksOf(21, child)]))
+    const github = await givenStep('順の食い違うスタックを返す GitHub のテストダブルを起動する', async () => await startOperation([stacksOf(20, parent), stacksOf(21, child)]))
     const result = await whenStep('stack-register を呼び出す', async () => await callOperation('stack-register', { pr: 21, parent_pr: 20 }, github))
     await thenStep('終了コード 1 で、order-conflict を返し、書き込まない', () => {
       expect(result.code).toBe(1)

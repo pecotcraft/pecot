@@ -1,4 +1,4 @@
-// 偽の GitHub サーバの応答の規則と、受けた要求の読み方。board sync と session finish のテストが共有する。
+// GitHub サーバのテストダブルの応答の規則と、受けた要求の読み方。board sync と session finish のテストが共有する。
 import type { RecordedRequest, ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 
 /**

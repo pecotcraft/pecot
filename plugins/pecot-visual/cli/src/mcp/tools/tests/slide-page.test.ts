@@ -1,4 +1,4 @@
-// slide_page ツールのハンドラ単体テスト。fixture テーマ（with-declaration）の複製を node_modules/<name> に symlink した talk-dir に対し、ハンドラを直接呼ぶ。
+// slide_page ツールのハンドラのコンポーネント統合テスト。fixture テーマ（with-declaration）の複製を node_modules/<name> に symlink した talk-dir に対し、ハンドラを直接呼ぶ。
 // 複製にするのは、参照 yaml を足したり壊したりするケースがあるため。tools/list に載る形は src/mcp/tests/contract.test.ts が pin する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下の fixture のみ */
@@ -36,7 +36,7 @@ toCallToolResult() は content と structuredContent の双方に同じ JSON を
 const DATA_SIZE_BUDGET = 40_000
 
 /**
-ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のフェイクを渡す。
+ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のテストダブルを渡す。
 */
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 

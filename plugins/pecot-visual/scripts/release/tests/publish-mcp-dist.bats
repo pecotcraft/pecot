@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# publish-mcp-dist.sh（pecot-visual MCP サーバの tgz 作成と Release への添付）の検証 (#982)。gh は偽物に差し替え、GitHub と registry へ書き込まない。
+# publish-mcp-dist.sh（pecot-visual MCP サーバの tgz 作成と Release への添付）の検証 (#982)。gh はテストダブルに差し替え、GitHub と registry へ書き込まない。
 # 前提は cli・eslint プラグイン・text-rules の build 済みの dist。重い dry-run と本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
 
 bats_require_minimum_version 1.5.0
@@ -79,7 +79,7 @@ process.stdout.write(path.join(path.dirname(require.resolve('eslint/package.json
 ")"
     export REPO_HEAD PLUGIN_VERSION TEST_VERSION ESLINT_BIN
 
-    # 偽 gh は引数を 1 行ずつ記録する。release view は GH_VIEW_RC で終わり、release upload は tgz を GH_UPLOAD_COPY へ写す。
+    # gh のテストダブルは引数を 1 行ずつ記録する。release view は GH_VIEW_RC で終わり、release upload は tgz を GH_UPLOAD_COPY へ写す。
     mkdir -p "$SF/ghbin" "$SF/npmbin"
     cat > "$SF/ghbin/gh" << 'FAKE_GH'
 #!/bin/bash
@@ -97,7 +97,7 @@ exit 0
 FAKE_GH
     chmod +x "$SF/ghbin/gh"
     export PATH="$SF/ghbin:$PATH"
-    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに偽 npm が install にだけ永続キャッシュを足す。
+    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに npm のテストダブルが install にだけ永続キャッシュを足す。
     # 無指定のときのキャッシュは、npm が同時の書き込みに耐える作りなので、並べた @test で共有する。
     REAL_NPM="$(command -v npm)"
     NPM_PERSIST_CACHE="${PECOT_RELEASE_TEST_NPM_CACHE:-$SF/npm-persist-cache}"
@@ -114,7 +114,7 @@ FAKE_NPM_PERSIST
     make_test_repo
     TEST_HEAD="$(git -C "$TEST_REPO" rev-parse HEAD)"
     TEST_PARENT="$(git -C "$TEST_REPO" rev-parse HEAD^)"
-    # 期待値は HEAD の catalog.vite。被検証物と同じ出力を期待値にしないよう、実装の resolveCatalog は使わない。
+    # 期待結果は HEAD の catalog.vite。被検証物と同じ出力を期待結果にしないよう、実装の resolveCatalog は使わない。
     git -C "$TEST_REPO" show HEAD:pnpm-workspace.yaml > "$SF/head-pnpm-workspace.yaml"
     HEAD_VITE="$(node -e "
 const { readDefaultCatalog } = require(process.argv[2])
@@ -227,12 +227,12 @@ fs.writeFileSync(
 )
 ' "$PECOTV_AUDIT_RECORD" "$1"
 }
-# publish が出力した配布ツリーの指紋。突合の期待値は外から持ち込まず、常に実行結果から取る。
+# publish が出力した配布ツリーの指紋。突合の期待結果は外から持ち込まず、常に実行結果から取る。
 fingerprint_from_log() {
     sed -n 's/^==> 配布ツリーの指紋: \([0-9a-f]\{64\}\)$/\1/p' "$1" | tail -1
 }
 
-# 非 dry-run の publish を起動する。PECOT_RELEASE_TEST_NPM_CACHE を拒否するので外し、偽 npm に永続キャッシュを足させる。
+# 非 dry-run の publish を起動する。PECOT_RELEASE_TEST_NPM_CACHE を拒否するので外し、npm のテストダブルに永続キャッシュを足させる。
 publish_real() {
     env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
 }
@@ -764,14 +764,14 @@ run_publish_chain() {
 # --- 1-4. build を伴う場合の pnpm 呼び出し順 ---
 
 @test "build を伴う dry-run は、install・text-rules・cli・eslint プラグインの順に pnpm を呼ぶ" {
-    explains "偽の \`pnpm\` を置いて、build を伴う \`--dry-run\` を実行するテストです。\`install\`・text-rules・cli・eslint プラグインの順に呼び、本体ツリーの dist に触れないことを確認します。"
-    given_step "偽の pnpm と、build の前後で dist を調べる仕組みがあり、監査記録がある"
+    explains "\`pnpm\` のテストダブルを置いて、build を伴う \`--dry-run\` を実行するテストです。\`install\`・text-rules・cli・eslint プラグインの順に呼び、本体ツリーの dist に触れないことを確認します。"
+    given_step "pnpm のテストダブルと、build の前後で dist を調べる仕組みがあり、監査記録がある"
     local pkg PNPM_CALLS="$T/pnpm-calls.txt" ESLINT_TREE="$T/eslint-tree" ESLINT_BACKUP="$T/eslint-dist-backup" ESLINT_DIST_AT_BUILD="$T/eslint-dist-at-build.txt"
     local calls="$PNPM_CALLS" tree="$ESLINT_TREE" backup="$ESLINT_BACKUP" at_build="$ESLINT_DIST_AT_BUILD"
     local source_before text_rules_line cli_line
     write_audit_record "$DIST_FP" "$REPO_HEAD" 0
     # 本体ツリーの eslint プラグインの dist は別の target が読んでいるので、publish には一時の写しを指させる (#82)。
-    # 偽 pnpm は build しないので、写しの dist を退避し、build の時点の有無を記録してから戻す。
+    # pnpm のテストダブルは build しないので、写しの dist を退避し、build の時点の有無を記録してから戻す。
     mkdir -p "$T/bin" "$backup" "$tree"
     for pkg in $ESLINT_PKGS; do
         mkdir -p "$tree/$pkg"
@@ -829,8 +829,8 @@ FAKE_PNPM
 }
 
 @test "pnpm の install が失敗すると、build へ進まずに非ゼロ終了する" {
-    explains "\`install --frozen-lockfile\` が失敗する偽の \`pnpm\` で \`--dry-run\` を実行するテストです。非ゼロで終了し、build を呼ばないことを確認します。"
-    given_step "install が失敗する偽の pnpm と、監査記録がある"
+    explains "\`install --frozen-lockfile\` が失敗する\`pnpm\` のテストダブルで \`--dry-run\` を実行するテストです。非ゼロで終了し、build を呼ばないことを確認します。"
+    given_step "install が失敗する pnpm のテストダブルと、監査記録がある"
     local PNPM_CALLS="$T/pnpm-calls.txt"
     local calls="$PNPM_CALLS"
     write_audit_record "$DIST_FP" "$REPO_HEAD" 0
@@ -890,7 +890,7 @@ else if (q === 'deps') process.stdout.write(Object.keys(m.dependencies).sort().j
     assert_equal "$(read_manifest engines)" "node"
     # devEngines に pnpm を写すと、npm が EBADDEVENGINES で止まり、npx 自身が起動しない。
     assert_equal "$(read_manifest hasDevEngines)" "false"
-    # 期待値は、cli/package.json の dependencies から永続層 3 件（runtime_setup が入れる重量物）と text-rules（vendor で同梱）を除いた集合。
+    # 期待結果は、cli/package.json の dependencies から永続層 3 件と text-rules（vendor で同梱）を除いた集合。
     runtime_dep_set() {
         node -e "
 const cli = require('$PECOTV_ROOT/cli/package.json').dependencies
@@ -963,7 +963,7 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
     # icon カタログは drawio_export の既定 icons root の実体。欠けると icon:// を解決できないまま別のハッシュが返る。
     [ -f "$DIST/assets/drawio-icons/science/brain-circuit.svg" ] && [ -f "$DIST/assets/drawio-icons/weather/cloud.svg" ] \
         || fail "smoke で使う icon カタログが配布ツリーに無い"
-    # 期待値は、ソースの manifest の vite だけを HEAD の catalog.vite に差し替えて作る。
+    # 期待結果は、ソースの manifest の vite だけを HEAD の catalog.vite に差し替えて作る。
     attach_file "$DIST_RUNTIME/package.json"
     runtime_diff="$(node -e "
 const fs = require('node:fs')
@@ -1070,7 +1070,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーが引数なしで MCP サーバとして起動し、drawio 系と slide_lint の tools/call に応答する" {
     explains "配布ツリーの MCP サーバを引数なしで起動し、JSON-RPC で呼び出すテストです。\`tools/list\` と drawio 系のツールと \`slide_lint\` が期待どおりの結果を返すことを確認します。"
-    given_step "dry-run で構築した配布ツリーと、偽の chromium がある"
+    given_step "dry-run で構築した配布ツリーと、chromium のテストダブルがある"
     when_step "配布ツリーの MCP サーバを引数なしで起動し、tools/list と tools/call を送る"
     local json="$SF/smoke.json" tools_error hash_default hash_explicit hash_empty detail chromium_err main_js
     # tsc の出力は実行権を持たず、npm の bin-links が導入時に付ける。ここでは node の shebang を見る。
@@ -1078,7 +1078,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     main_js="$(read_output "$DIST/cli/dist/main.js")"
     assert_equal "$(head -n 1 <<< "$main_js")" "#!/usr/bin/env node"
     chromium_err="$(tail -n 2 "$SF/fake-chromium.err" | tr '\n' ' ')"
-    [ "$(cat "$SF/fake-chromium.rc")" = 0 ] || fail "偽 chromium キャッシュを用意できない: $chromium_err"
+    [ "$(cat "$SF/fake-chromium.rc")" = 0 ] || fail "chromium キャッシュのテストダブルを用意できない: $chromium_err"
     # smoke.mjs は id を持つ全要求の応答が揃うまで待つので、起動できていれば全要求に応答が返っている。
     smoke_must_start "$json" "$SF/smoke.err"
     # 一部の系統が import 失敗で欠けたままの tools/list を拾うため、件数まで固定する（allTools() が公開する数の写し）。
@@ -1102,7 +1102,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
         "true text-constraints/textlint"
     # 失敗理由が export-failed なら、icon の解決と chromium ガードを通過している。
     assert_equal "$(smoke_value "$json" 7.call.data.kind)" "export-failed"
-    # 偽 chromium にはバイナリが無く、注入が外れても export-failed になるので、detail で embed への到達を見る。
+    # chromium のテストダブルにはバイナリが無く、注入が外れても export-failed になるので、detail で embed への到達を見る。
     detail="$(smoke_value "$json" 7.call.data.detail)"
     [[ "$detail" == *PECOTV_FORCE_SVG_FAIL* ]] || fail "embed 到達前に失敗している (detail: $detail)"
     # 失敗した export は成果物を残さない。部分的な SVG が、陳腐化の判定をすり抜けないようにする。
@@ -1131,7 +1131,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.sourceSha256)" "$hash_explicit"
 }
 
-# runtime_setup の取得を試す前に、偽の npm と chromium の完了マーカーと要求ファイルを用意する。
+# runtime_setup の取得を試す前に、npm のテストダブルと chromium の完了マーカーと要求ファイルを用意する。
 prepare_runtime_setup_stub() {
     local location entries=0 missing=0 detail
     # 取得は単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
@@ -1190,8 +1190,8 @@ STUB_NPM
 # --- 8-3. runtime_setup が利用者の NODE_EXTRA_CA_CERTS をそのまま取得プロセスへ渡す ---
 
 @test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（未設定なら既定の置き場へ入れる）" {
-    explains "偽の \`npm\` を置いて、\`NODE_EXTRA_CA_CERTS\` を設定せずに配布ツリーの \`runtime_setup\` を呼び出すテストです。未設定のまま渡し、既定の置き場へ実行時依存を入れることを確認します。"
-    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定していない"
+    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定せずに配布ツリーの \`runtime_setup\` を呼び出すテストです。未設定のまま渡し、既定の置き場へ実行時依存を入れることを確認します。"
+    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定していない"
     local json npm_env
     prepare_runtime_setup_stub
     when_step "runtime_setup を呼び出す"
@@ -1209,8 +1209,8 @@ STUB_NPM
 }
 
 @test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（設定済みの値を書き換えずに渡す）" {
-    explains "偽の \`npm\` を置いて、\`NODE_EXTRA_CA_CERTS\` を設定した状態で配布ツリーの \`runtime_setup\` を呼び出すテストです。設定済みの値を書き換えずに、取得プロセスへ渡すことを確認します。"
-    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定している"
+    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定した状態で配布ツリーの \`runtime_setup\` を呼び出すテストです。設定済みの値を書き換えずに、取得プロセスへ渡すことを確認します。"
+    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定している"
     local npm_env preset_ca="$T/preset-ca.pem"
     prepare_runtime_setup_stub
     printf '%s\n' 'test-ca-bundle' > "$preset_ca"
@@ -1223,8 +1223,8 @@ STUB_NPM
 }
 
 @test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（PLUGIN_DATA の置き場へ入れる）" {
-    explains "偽の \`npm\` を置いて、\`PLUGIN_DATA\` を設定して配布ツリーの \`runtime_setup\` を呼び出すテストです。指定した場所へ実行時依存を入れ、既定の場所を作らないことを確認します。"
-    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、登録の env に PLUGIN_DATA がある"
+    explains "\`npm\` のテストダブルを置いて、\`PLUGIN_DATA\` を設定して配布ツリーの \`runtime_setup\` を呼び出すテストです。指定した場所へ実行時依存を入れ、既定の場所を作らないことを確認します。"
+    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、登録の env に PLUGIN_DATA がある"
     local json
     prepare_runtime_setup_stub
     when_step "runtime_setup を呼び出す"

@@ -1,4 +1,4 @@
-// serve.ts と同じく Node stream の write シグネチャを模したフェイクを扱う。
+// serve.ts と同じく Node stream の write シグネチャを模したテストダブルを扱う。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { PassThrough, Writable } from 'node:stream'
 
@@ -156,7 +156,7 @@ describe('installStdoutGuard', () => {
 })
 
 /**
-SIGTERM / SIGINT / 'exit' の接続先。実 process へ張ると他テストへ抜けるためフェイクを使う。
+SIGTERM / SIGINT / 'exit' の接続先。実 process へ張ると他テストへ抜けるためテストダブルを使う。
 */
 interface FakeSignals extends ProcessSignals {
   readonly listeners: Map<string, () => void>
@@ -607,7 +607,7 @@ describe('mcpServeDefaultDependencies', () => {
     thenStepSync('標準入出力とシグナルが実プロセスのもので、サーバーと transport が SDK の型で作られる', () => {
       expect(dependencies.stdin).toBe(process.stdin)
       expect(dependencies.stderr).toBe(process.stderr)
-      // 終了接続の相手は実 process。ここがフェイクのままだと SIGTERM で dev サーバが残る。
+      // 終了接続の相手は実 process。ここがテストダブルのままだと SIGTERM で dev サーバが残る。
       expect(dependencies.signals).toBe(process)
       expect(typeof dependencies.shutdownDevServers).toBe('function')
       expect(dependencies.createServer()).toBeInstanceOf(McpServer)

@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 偽サーバの応答は readonly にしない */
-/* eslint-disable unicorn/no-null -- 偽サーバの応答に JSON の null を使う */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- サーバのテストダブルの応答は readonly にしない */
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // github-ops の project-fields・project-view・project-link を確かめる。ボードは組織 acme の #3。
 import { describe, expect, it } from 'vitest'
 
@@ -58,7 +58,7 @@ describe('github ops', () => {
       { action: 'rename', name: 'pecot-lane', to: 'Lane' },
       { action: 'delete', name: 'Title' },
     ]
-    const github = await givenStep('ボードの欄の読み書きに応じる偽の GitHub を起動する', async () => await startOperation(rules))
+    const github = await givenStep('ボードの欄の読み書きに応じる GitHub のテストダブルを起動する', async () => await startOperation(rules))
     const result = await whenStep('project-fields を 3 つの変更付きで呼び出す', async () => await callOperation('project-fields', { project: 3, changes }, github))
     await thenStep('終了コード 0 で、変更を順に書き込み、書いた後の欄と選択肢の ID を返す', () => {
       expect(result.code).toBe(0)
@@ -77,7 +77,7 @@ describe('github ops', () => {
     await explains('`project-fields` の `set-options` のテストです。既存の選択肢と同じ名前の選択肢は ID・色・説明を引き継ぎ、新しい選択肢だけを ID 無しで送信して、カードの値が消えないことを確認します。')
     const rules = [...boardRead([statusField]), graphqlRule('UpdateProjectField', { updateProjectV2Field: { projectV2Field: statusField } }), ...boardRead([statusField])]
     const changes = [{ action: 'set-options', name: 'Status', options: [{ name: 'Todo' }, { name: 'Blocked', color: 'RED' }, { name: 'Done' }] }]
-    const github = await givenStep('ボードの欄の読み書きに応じる偽の GitHub を起動する', async () => await startOperation(rules))
+    const github = await givenStep('ボードの欄の読み書きに応じる GitHub のテストダブルを起動する', async () => await startOperation(rules))
     const result = await whenStep('project-fields を set-options の変更付きで呼び出す', async () => await callOperation('project-fields', { project: 3, changes }, github))
     await thenStep('終了コード 0 で、既存の選択肢の ID・色・説明を引き継いだ選択肢を送る', () => {
       expect(result.code).toBe(0)
@@ -99,7 +99,7 @@ describe('github ops', () => {
   ])('project-fields に $name を渡すと、書き込まずに ok: false を返す', async ({ change, kind }, context) => {
     await verifies(context, 'PA-GITHUB-OPS-09')
     await explains('`project-fields` の、書けない変更のテストです。欄の有無や種類と合わない変更を指定した場合に、ボードへ書き込まず、`ok: false` と失敗の種類を返すことを確認します。')
-    const github = await givenStep('ボードの欄を返す偽の GitHub を起動する', async () => await startOperation(boardRead([statusField, titleField])))
+    const github = await givenStep('ボードの欄を返す GitHub のテストダブルを起動する', async () => await startOperation(boardRead([statusField, titleField])))
     const result = await whenStep('project-fields を書けない変更付きで呼び出す', async () => await callOperation('project-fields', { project: 3, changes: [change] }, github))
     await thenStep('終了コード 1 で、失敗の種類を返し、書き込まない', () => {
       expect(result.code).toBe(1)
@@ -112,7 +112,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-10')
     await explains('`project-view` のテストです。ビューの名前と、列・行に使う欄を指定した場合に、組織のボードに `board` のレイアウトのビューを作成し、番号と URL を返すことを確認します。')
     const created = restRule('POST', '/orgs/acme/projectsV2/3/views', 201, { id: 2, number: 2, name: 'Lanes', html_url: `${BOARD_URL}/views/2` })
-    const github = await givenStep('ボードのビューの一覧とビューの作成に応じる偽の GitHub を起動する', async () => await startOperation([viewTarget([{ number: 1, name: 'View 1' }]), created]))
+    const github = await givenStep('ボードのビューの一覧とビューの作成に応じる GitHub のテストダブルを起動する', async () => await startOperation([viewTarget([{ number: 1, name: 'View 1' }]), created]))
     const result = await whenStep('project-view を呼び出す', async () => await callOperation('project-view', { project: 3, name: 'Lanes', column: 'Status', row: 'pecot-lane' }, github))
     await thenStep('終了コード 0 で、番号と URL を返し、列と行で分けたビューを作成する', () => {
       expect(result.code).toBe(0)
@@ -124,7 +124,7 @@ describe('github ops', () => {
   it('project-view で同じ名前のビューが既にあると、作らずに created: false と既存のビューを返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-10')
     await explains('`project-view` の 2 回目の呼び出しのテストです。同じ名前のビューが既に存在する場合に、ビューを作成せず、既存のビューの番号と URL を返すことを確認します。')
-    const github = await givenStep('同名のビューを持つ偽の GitHub を起動する', async () => await startOperation([viewTarget([{ number: 4, name: 'Lanes' }])]))
+    const github = await givenStep('同名のビューを持つ GitHub のテストダブルを起動する', async () => await startOperation([viewTarget([{ number: 4, name: 'Lanes' }])]))
     const result = await whenStep('project-view を同じ名前で呼び出す', async () => await callOperation('project-view', { project: 3, name: 'Lanes', column: 'Status', row: 'pecot-lane' }, github))
     await thenStep('終了コード 0 で、created: false と既存のビューを返し、書き込まない', () => {
       expect(result.code).toBe(0)
@@ -136,7 +136,7 @@ describe('github ops', () => {
   it('project-view で列の欄がボードに無いと、作らずに github-not-found を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-10')
     await explains('`project-view` のテストです。列として指定した欄がボードで見つからない場合に、ビューを作成せず、`github-not-found` を返すことを確認します。')
-    const github = await givenStep('列の欄を持たないボードを返す偽の GitHub を起動する', async () => await startOperation([viewTarget([])]))
+    const github = await givenStep('列の欄を持たないボードを返す GitHub のテストダブルを起動する', async () => await startOperation([viewTarget([])]))
     const result = await whenStep('project-view を存在しない列の欄で呼び出す', async () => await callOperation('project-view', { project: 3, name: 'Lanes', column: 'Missing', row: 'pecot-lane' }, github))
     await thenStep('終了コード 1 で、github-not-found を返す', () => {
       expect(result.code).toBe(1)
@@ -148,7 +148,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-11')
     await explains('`project-link` のテストです。`repo` を省いた場合に、ワークフローを動かしたリポをボードにつなぎ、`status` を `linked` として返すことを確認します。')
     const rules = [...projectId, graphqlRule('GetRepositoryId', { repository: { id: 'R_1' } }, { owner: 'acme', name: 'demo' }), graphqlRule('LinkProjectRepository', { linkProjectV2ToRepository: { repository: { id: 'R_1', nameWithOwner: 'acme/demo' } } })]
-    const github = await givenStep('ボードとリポの ID に応じ、リポをつなぐ偽の GitHub を起動する', async () => await startOperation(rules))
+    const github = await givenStep('ボードとリポの ID に応じ、リポをつなぐ GitHub のテストダブルを起動する', async () => await startOperation(rules))
     const result = await whenStep('project-link を repo なしで呼び出す', async () => await callOperation('project-link', { project: 3 }, github))
     await thenStep('終了コード 0 で、linked を返し、ボードとリポの ID を送る', () => {
       expect(result.code).toBe(0)
@@ -161,7 +161,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-11')
     await explains('`project-link` の 2 回目の呼び出しのテストです。GitHub がリポは既につながっていると返した場合に、成功として `already_linked` を返すことを確認します。')
     const already: ResponseRule = { match: { operation: 'LinkProjectRepository' }, respond: { status: 200, body: { errors: [{ type: 'UNPROCESSABLE', message: 'Repository is already linked to this project' }] } }, times: 1 }
-    const github = await givenStep('既につながっていると返す偽の GitHub を起動する', async () => await startOperation([...projectId, graphqlRule('GetRepositoryId', { repository: { id: 'R_2' } }), already]))
+    const github = await givenStep('既につながっていると返す GitHub のテストダブルを起動する', async () => await startOperation([...projectId, graphqlRule('GetRepositoryId', { repository: { id: 'R_2' } }), already]))
     const result = await whenStep('project-link を呼び出す', async () => await callOperation('project-link', { project: 3, repo: 'acme/other' }, github))
     await thenStep('終了コード 0 で、already_linked を返す', () => {
       expect(result.code).toBe(0)
@@ -173,7 +173,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-11')
     await explains('`project-link` の権限の不足のテストです。token の権限が足りず GitHub が `FORBIDDEN` を返した場合に、成功にせず、`ok: false` と GitHub のエラー文を返すことを確認します。')
     const forbidden: ResponseRule = { match: { operation: 'LinkProjectRepository' }, respond: { status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, times: 1 }
-    const github = await givenStep('FORBIDDEN を返す偽の GitHub を起動する', async () => await startOperation([...projectId, graphqlRule('GetRepositoryId', { repository: { id: 'R_1' } }), forbidden]))
+    const github = await givenStep('FORBIDDEN を返す GitHub のテストダブルを起動する', async () => await startOperation([...projectId, graphqlRule('GetRepositoryId', { repository: { id: 'R_1' } }), forbidden]))
     const result = await whenStep('project-link を呼び出す', async () => await callOperation('project-link', { project: 3 }, github))
     await thenStep('終了コード 1 で、GitHub の文を含む github-api の結果の行を返す', () => {
       expect(result.code).toBe(1)

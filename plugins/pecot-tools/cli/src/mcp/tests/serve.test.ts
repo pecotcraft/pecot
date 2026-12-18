@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Node stream の write を模したフェイクを扱う */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Node stream の write のテストダブルを扱う */
 import { PassThrough, Writable } from 'node:stream'
 
 import type { Client } from '@modelcontextprotocol/client'
@@ -68,7 +68,7 @@ describe('installStdoutGuard', () => {
 
   it('ガードが返した Writable への書き込みだけを、元の標準出力へ送る', async () => {
     await explains('標準出力を JSON-RPC の通信専用にする `installStdoutGuard` のテストです。返された `Writable` に JSON-RPC のメッセージを書き込んだ場合に、元の標準出力にそのメッセージが書き込まれ、標準エラー出力には何も書き込まれないことを確認します。')
-    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するフェイクがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
+    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するテストダブルがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
     const protocolStdout = givenStepSync('標準出力にガードを設定してある', () => installStdoutGuard(stdout, stderr))
     await whenStep('ガードが返した Writable へメッセージを書き込む', async () => {
@@ -83,7 +83,7 @@ describe('installStdoutGuard', () => {
 
   it('ガードを設定した後に標準出力へ書き込まれた内容は、標準エラー出力へ移す', async () => {
     await explains('標準出力を JSON-RPC の通信専用にする `installStdoutGuard` のテストです。`console.log` のように標準出力へ直接書き込まれた文字列が、標準エラー出力に書き込まれ、元の標準出力には書き込まれないことを確認します。')
-    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するフェイクがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
+    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するテストダブルがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
     givenStepSync('標準出力にガードを設定してある', () => {
       installStdoutGuard(stdout, stderr)
@@ -100,7 +100,7 @@ describe('installStdoutGuard', () => {
 
   it('標準エラー出力へ移した書き込みでも、callback を呼び出す', async () => {
     await explains('標準出力を JSON-RPC の通信専用にする `installStdoutGuard` のテストです。標準出力への書き込みを encoding の指定がある場合とない場合の両方で行った場合に、どちらの callback も 1 回ずつ呼び出され、内容が標準エラー出力に書き込まれることを確認します。')
-    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するフェイクがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
+    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するテストダブルがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
     givenStepSync('標準出力にガードを設定してある', () => {
       installStdoutGuard(stdout, stderr)
     })
@@ -122,7 +122,7 @@ describe('installStdoutGuard', () => {
 
   it('同じ標準出力に 2 回ガードを設定しても、初回と同じ Writable を返す', async () => {
     await explains('標準出力を JSON-RPC の通信専用にする `installStdoutGuard` のテストです。同じ標準出力に対して 2 回呼び出した場合に、同じ `Writable` が返り、JSON-RPC のメッセージが標準出力に書き込まれて、標準エラー出力には書き込まれないことを確認します。')
-    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するフェイクがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
+    const { stdout, stderr } = givenStepSync('標準出力と標準エラー出力の書き込みを記録するテストダブルがある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
     const { first, second } = whenStepSync('同じ標準出力に 2 回ガードを設定する', () => {
       const first = installStdoutGuard(stdout, stderr)
@@ -170,7 +170,7 @@ describe('installStdoutGuard', () => {
 })
 
 /**
-SIGTERM / SIGINT / 'exit' の配線先。実 process へ張ると他テストへ漏れるためフェイクを使う。
+SIGTERM / SIGINT / 'exit' の配線先。実 process へ張ると他テストへ漏れるためテストダブルを使う。
 */
 interface FakeSignals extends ProcessSignals {
   readonly listeners: Map<string, () => void>
@@ -598,7 +598,7 @@ describe('mcpServeDefaultDependencies', () => {
     thenStepSync('入出力とシグナルの接続先が実際の process で、終了処理が killRunningAwscli と shutdownLoginRegistry になる', () => {
       expect(dependencies.stdin).toBe(actual.stdin)
       expect(dependencies.stderr).toBe(actual.stderr)
-      // 終了配線の相手は実 process。ここがフェイクのままだと SIGTERM で子プロセスが残る。
+      // 終了配線の相手は実 process。ここがテストダブルのままだと SIGTERM で子プロセスが残る。
       expect(dependencies.signals).toBe(actual)
       // 実行中の awscli 子プロセスと SSO の待機中の子を畳む後始末が配線されていること。
       // 欠けると SIGTERM でその子が孤児になる。

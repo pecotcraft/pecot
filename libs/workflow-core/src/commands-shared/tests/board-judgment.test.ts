@@ -1,4 +1,4 @@
-// ボードの Issue の判定と、列と札の動かし方。GitHub は偽サーバにする。
+// ボードの Issue の判定と、列と札の動かし方。GitHub はサーバのテストダブルにする。
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -67,7 +67,7 @@ describe('missingWarning', () => {
 describe('judgeBoard', () => {
   it('対象の列の Issue だけを読み込み、PR・Tracker・ほかの列の項目と、リポジトリが不明な項目を除外する', async () => {
     await explains('ボードの項目から判定の対象を絞り込む処理のテストです。`Ready` 列の Issue だけが判定の対象になり、PR・Tracker・ほかの列・リポジトリが不明の項目は除外され、前提の取得も対象の 1 件だけであることを確認します。')
-    const { client, server } = await givenStep('Ready 列の Issue 1 の前提だけを返す偽の GitHub のサーバがある', async () => await startClient([prerequisitesRule({ number: 1, column: 'Ready' })]))
+    const { client, server } = await givenStep('Ready 列の Issue 1 の前提だけを返す GitHub のテストダブルのサーバがある', async () => await startClient([prerequisitesRule({ number: 1, column: 'Ready' })]))
     const items = givenStepSync('Ready 列の Issue・PR・Tracker・Backlog 列の項目と、リポジトリ不明の項目がある', () => [
       item(1, 'Ready'),
       item(2, 'Ready', { url: 'https://github.com/acme/demo/pull/2' }),
@@ -83,7 +83,7 @@ describe('judgeBoard', () => {
 
   it('withoutRead が skip を返した Issue は除外し、undefined を返した Issue は前提を読んで判定する', async () => {
     await explains('前提の取得を省略できる仕組み（`withoutRead`）のテストです。`skip` を返した Issue は判定の対象から除外され、ほかの Issue だけが前提を読んで判定されることを確認します。')
-    const { client, server } = await givenStep('Ready 列の Issue 2 の前提だけを返す偽の GitHub のサーバがある', async () => await startClient([prerequisitesRule({ number: 2, column: 'Ready' })]))
+    const { client, server } = await givenStep('Ready 列の Issue 2 の前提だけを返す GitHub のテストダブルのサーバがある', async () => await startClient([prerequisitesRule({ number: 2, column: 'Ready' })]))
     const items = givenStepSync('Ready 列の Issue 1 と 2 がある', () => [item(1, 'Ready'), item(2, 'Ready')])
     const read = givenStepSync('Issue 1 には skip を返し、Issue 2 には undefined を返す読み込みの指定がある', () => ({
       columns: SYNCED_COLUMNS,
@@ -97,7 +97,7 @@ describe('judgeBoard', () => {
 
   it('ボードの Issue どうしが互いを前提にしている場合は、循環した前提として判定する', async () => {
     await explains('2 つの Issue が互いを前提にしている場合の、判定のテストです。どちらの Issue も、判定の理由が循環（`cycle`）になることを確認します。')
-    const { client } = await givenStep('Issue 1 と 2 が互いを前提にしている偽の GitHub のサーバがある', async () => await startClient([
+    const { client } = await givenStep('Issue 1 と 2 が互いを前提にしている GitHub のテストダブルのサーバがある', async () => await startClient([
       prerequisitesRule({ number: 1, column: 'Ready', blockedBy: [{ number: 2, column: 'Ready' }] }),
       prerequisitesRule({ number: 2, column: 'Ready', blockedBy: [{ number: 1, column: 'Ready' }] }),
     ]))
@@ -110,7 +110,7 @@ describe('judgeBoard', () => {
 
   it('依存関係に対応していない GHES の場合は、undefined を返す', async () => {
     await explains('GitHub Enterprise Server が前提の取得（`blockedBy` フィールド）に対応していない場合のテストです。API が `blockedBy` フィールドは存在しないと応答したときに、判定せず `undefined` を返すことを確認します。')
-    const { client } = await givenStep('blockedBy フィールドは存在しないと応答する偽の GitHub のサーバがある', async () => await startClient([{ match: { operation: 'GetIssuePrerequisites' }, respond: { status: 200, body: { errors: [{ message: UNSUPPORTED }] } }, times: 1 }]))
+    const { client } = await givenStep('blockedBy フィールドは存在しないと応答する GitHub のテストダブルのサーバがある', async () => await startClient([{ match: { operation: 'GetIssuePrerequisites' }, respond: { status: 200, body: { errors: [{ message: UNSUPPORTED }] } }, times: 1 }]))
     const items = givenStepSync('Ready 列の Issue 1 がある', () => [item(1, 'Ready')])
     const judged = await whenStep('ボードの Issue を判定する', async () => await judgeBoard(client, config(), items, new Map(), readAll))
     thenStepSync('判定せず undefined を返す', () => {
@@ -120,7 +120,7 @@ describe('judgeBoard', () => {
 
   it('Issue の取得に失敗した場合は、判定できなかった項目（unreadable）として返す', async () => {
     await explains('前提の取得で GraphQL のエラーが発生した場合のテストです。その Issue が、判定できなかった項目（`unreadable`）として返されることを確認します。')
-    const { client } = await givenStep('前提の取得が GraphQL のエラーになる偽の GitHub のサーバがある', async () => await startClient([graphqlError('GetIssuePrerequisites', 'boom')]))
+    const { client } = await givenStep('前提の取得が GraphQL のエラーになる GitHub のテストダブルのサーバがある', async () => await startClient([graphqlError('GetIssuePrerequisites', 'boom')]))
     const items = givenStepSync('Ready 列の Issue 1 がある', () => [item(1, 'Ready')])
     const judged = await whenStep('ボードの Issue を判定する', async () => await judgeBoard(client, config(), items, new Map(), readAll))
     thenStepSync('その Issue を、判定できなかった項目 unreadable として返す', () => {
@@ -142,7 +142,7 @@ const blockedRule = (): ResponseRule => prerequisitesRule({ number: 1, column: '
 describe('applyJudgedMoves', () => {
   it('判定の結果に従って列を更新し、更新した内容を返す', async () => {
     await explains('判定の結果をボードへ反映する処理のテストです。未着手の Issue を前提に持つ Issue を `Blocked` 列へ移動し、移動した内容と標準エラー出力のメッセージを返すことを確認します。')
-    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新を受け付ける偽の GitHub のサーバがある', async () => await judge([blockedRule(), write('PVTI_1', 'ob')]))
+    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新を受け付ける GitHub のテストダブルのサーバがある', async () => await judge([blockedRule(), write('PVTI_1', 'ob')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, io), client, config: config(), home: HOME }, judged))
     thenStepSync('Issue 1 を Blocked 列へ移動して、移動した内容と標準エラー出力のメッセージを返す', () => {
@@ -166,7 +166,7 @@ describe('applyJudgedMoves', () => {
 
   it('ボードへの書き込みに失敗した場合は、失敗した Issue の数を返す', async () => {
     await explains('ボードへの書き込みが HTTP 500 で失敗した場合のテストです。失敗の件数が 1 件になり、移動した内容は空になることを確認します。')
-    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新が HTTP 500 になる偽の GitHub のサーバがある', async () => await judge([blockedRule(), { match: { operation: 'UpdateProjectItemField' }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }]))
+    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await judge([blockedRule(), { match: { operation: 'UpdateProjectItemField' }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }]))
     const result = await whenStep('判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, capture()), client, config: config(), home: HOME }, judged))
     thenStepSync('失敗の件数を 1 件にし、移動した内容は空にする', () => {
       expect(result).toEqual({ failures: 1, moves: [] })
@@ -186,7 +186,7 @@ describe('applyJudgedMoves', () => {
   it('判定できなかった Issue は、理由の空白を 1 つにまとめた警告を表示する', async () => {
     await explains('判定できなかった Issue がある場合の警告のテストです。理由に含まれる改行と連続した空白が 1 つの空白にまとめられ、警告に表示されることを確認します。')
     const io = givenStepSync('出力を捕捉している', () => capture())
-    const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const judged = givenStepSync('判定できなかった理由が改行と連続した空白を含む Issue 1 がある', (): readonly JudgedTarget[] => {
       const target: BoardTarget = { item: item(1, 'Ready'), key: 'acme/demo#1', ref: { repository: HOME, number: 1 } }
       return [{ target, result: { kind: 'unreadable', reason: 'a\n  b' } }]

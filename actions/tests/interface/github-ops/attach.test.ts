@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// github-ops の pr-attach を確かめる。gh は PATH の先頭の偽物で、引数・cwd・環境・cwd のファイルを記録する。
+// github-ops の pr-attach を確かめる。gh は PATH の先頭のテストダブルで、引数・cwd・環境・cwd のファイルを記録する。
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -27,12 +27,12 @@ const ATTACH_TOKEN = 'github_pat_attach'
 interface FakeGh {
   readonly bin: string
   /**
-  偽の gh が記録した cwd・GH_TOKEN・GH_HOST・GH_REPO と、cwd のファイルの中身
+  gh のテストダブルが記録した cwd・GH_TOKEN・GH_HOST・GH_REPO と、cwd のファイルの中身
   */
   readonly seen: () => Readonly<Record<string, string>>
 }
 
-// 偽の gh。pr view は body を出す。pr edit は記録を gh.seen に書き、stderr と終了コードを決める
+// gh のテストダブル。pr view は body を出す。pr edit は記録を gh.seen に書き、stderr と終了コードを決める
 function fakeGh(options: { readonly stderr?: string, readonly exitCode?: number, readonly body?: string, readonly viewExitCode?: number } = {}): FakeGh {
   const bin = makeTemporaryDirectory('pecot-attach-gh-')
   const seenFile = path.join(bin, 'gh.seen')
@@ -66,7 +66,7 @@ async function attach(rules: readonly ResponseRule[], gh: Readonly<FakeGh>, opti
     inputs: { 'attach-token': options.attachToken ?? ATTACH_TOKEN },
     path: gh.bin,
   }
-  const github = await givenStep('一時ブランチの応答を返す偽の GitHub を起動する', async () => await startOperation(rules, setup))
+  const github = await givenStep('一時ブランチの応答を返す GitHub のテストダブルを起動する', async () => await startOperation(rules, setup))
   const result = await whenStep('pr-attach を呼び出す', async () => await callOperation('pr-attach', { pr: 12, branch: options.branch ?? BRANCH }, github, setup))
   return { result, runnerTemporary }
 }
@@ -75,7 +75,7 @@ describe('github ops', () => {
   it('pr-attach を呼ぶと、ブランチの画像を置いたディレクトリで attach-token の gh を起こし、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-16')
     await explains('`pr-attach` のテストです。一時ブランチの画像を `RUNNER_TEMP` の下に書き、そのディレクトリで `gh pr edit --attach` を起こします。gh に `attach-token` を渡し、ブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const rules = [...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
     const { result, runnerTemporary } = await attach(rules, gh)
     await thenStep('終了コード 0 で、画像の一覧と消したブランチを返し、gh に attach-token と画像を渡す', () => {
@@ -94,7 +94,7 @@ describe('github ops', () => {
   it('pr-attach を呼ぶと、本文で載せる画像を指すリンクを画像の記法に直した本文を、gh に渡す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-20')
     await explains('`pr-attach` の本文のテストです。載せる画像の `./<名前>` を指すリンクだけを画像の記法に直し、その本文を `--body-file` で gh に渡すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh({ body: 'A [shot](./shot.png) B ![demo](./demo.MP4) C [other](./other.png)' }))
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ body: 'A [shot](./shot.png) B ![demo](./demo.MP4) C [other](./other.png)' }))
     const rules = [...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
     const { result } = await attach(rules, gh)
     await thenStep('終了コード 0 で、画像のリンクだけを画像の記法に直した本文を gh に渡す', () => {
@@ -107,7 +107,7 @@ describe('github ops', () => {
   it('pr-attach を呼ぶと、渡したブランチのほかの pecot-attach のブランチのうち、24 時間より古いものだけを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-17')
     await explains('`pr-attach` の後片付けのテストです。commit が 25 時間前と 1 時間前の `pecot-attach/` のブランチがある場合に、25 時間前のものと渡したブランチだけを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const old = 'pecot-attach/old00001'
     const fresh = 'pecot-attach/new00001'
     const rules = [
@@ -130,7 +130,7 @@ describe('github ops', () => {
   it('pr-attach を呼ぶと、pecot-render のブランチのうち 24 時間より古いものも消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-17')
     await explains('`pr-attach` の後片付けのテストです。commit が 25 時間前と 1 時間前の `pecot-render/` のブランチがある場合に、25 時間前のものも消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const old = 'pecot-render/old00001'
     const fresh = 'pecot-render/new00001'
     const rules = [
@@ -153,7 +153,7 @@ describe('github ops', () => {
   it('pr-attach の branch が pecot-attach/ で始まらないと、GitHub を呼ばずに invalid-input を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-19')
     await explains('`pr-attach` の入力のテストです。`pecot-attach/` で始まらないブランチを渡した場合に、GitHub を呼ばず、ブランチを消さずに `invalid-input` を返すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const { result } = await attach([], gh, { branch: 'feat/demo/7' })
     await thenStep('終了コード 1 で、invalid-input を返し、GitHub と gh を呼ばない', () => {
       expect(result.code).toBe(1)
@@ -172,7 +172,7 @@ describe('github ops', () => {
   ])('pr-attach のブランチに $name と、gh を起こさずに invalid-input を返し、ブランチを消す', async ({ entries, reason }, context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の画像の形のテストです。一時ブランチの直下に載せられないものがある場合に、何も載せず、`invalid-input` を返してブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const { result, runnerTemporary } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, entries), deleted(BRANCH)], gh)
     await thenStep('終了コード 1 で、invalid-input を返し、gh を呼ばずにブランチを消す', () => {
       expect(result.code).toBe(1)
@@ -187,7 +187,7 @@ describe('github ops', () => {
   it('pr-attach で gh が失敗すると、gh の標準エラーを message に入れた github-api を返し、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の gh の失敗のテストです。gh が 0 以外で終わった場合に、gh の標準エラーを `message` に入れた `github-api` を返し、ブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh({ stderr: 'failed to upload shot.png: HTTP 404', exitCode: 1 }))
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ stderr: 'failed to upload shot.png: HTTP 404', exitCode: 1 }))
     const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
     await thenStep('終了コード 1 で、gh の標準エラーを含む github-api を返し、ブランチを消す', () => {
       expect(result.code).toBe(1)
@@ -200,7 +200,7 @@ describe('github ops', () => {
   it('pr-attach で attach-token が空だと、gh を起こさずに github-auth を返し、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の token の不足のテストです。`attach-token` が空の場合に、画像を読まず gh も起こさずに `github-auth` を返し、ブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), deleted(BRANCH)], gh, { attachToken: '' })
     await thenStep('終了コード 1 で、github-auth を返し、gh を呼ばない', () => {
       expect(result.code).toBe(1)
@@ -213,7 +213,7 @@ describe('github ops', () => {
   it('pr-attach で gh pr view が失敗すると、gh pr edit を起こさずに github-api を返し、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の本文の読み取りの失敗のテストです。`gh pr view` が 0 以外で終わった場合に、`gh pr edit` を起こさず、`github-api` を返してブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh({ stderr: 'HTTP 401: Bad credentials', viewExitCode: 1 }))
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ stderr: 'HTTP 401: Bad credentials', viewExitCode: 1 }))
     const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
     await thenStep('終了コード 1 で、gh pr view の失敗を含む github-api を返し、ブランチを消す', () => {
       expect(result.code).toBe(1)
@@ -227,7 +227,7 @@ describe('github ops', () => {
   it('pr-attach で RUNNER_TEMP が空だと、画像を読まずに invalid-input を返し、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の実行環境のテストです。`RUNNER_TEMP` が空の場合に、画像を読まず gh も起こさずに `invalid-input` を返し、ブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), deleted(BRANCH)], gh, { runnerTemporary: '' })
     await thenStep('終了コード 1 で、invalid-input を返し、gh を呼ばない', () => {
       expect(result.code).toBe(1)
@@ -240,7 +240,7 @@ describe('github ops', () => {
   it('pr-attach で渡したブランチが無いと、gh を起こさずに github-not-found を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` のブランチの不在のテストです。渡した `pecot-attach/` のブランチが存在しない場合に、gh を起こさずに `github-not-found` を返すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const { result } = await attach([...opsBranches([], []), deleted(BRANCH)], gh)
     await thenStep('終了コード 1 で、github-not-found を返し、gh を呼ばない', () => {
       expect(result.code).toBe(1)
@@ -253,7 +253,7 @@ describe('github ops', () => {
   it('pr-attach で古いブランチをほかの実行が先に消していると、消した一覧から外して続ける', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-17')
     await explains('`pr-attach` の後片付けのテストです。24 時間より古いブランチの削除が 422 で断られた場合は、消した一覧から外し、画像を載せて成功を返すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const old = 'pecot-attach/old00001'
     const rules = [
       ...opsBranches([[old, 'd'.repeat(40)], [BRANCH, HEAD]], []),
@@ -273,7 +273,7 @@ describe('github ops', () => {
   it('pr-attach で古いブランチの削除が 422 のほかで断られると、画像を載せずに失敗を返し、渡したブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の後片付けの失敗のテストです。24 時間より古いブランチの削除が 403 で断られた場合は、gh を起こさず `ok: false` を返し、渡したブランチを消すことを確認します。')
-    const gh = givenStepSync('偽の gh を作成する', () => fakeGh())
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const old = 'pecot-attach/old00001'
     const rules = [
       matchingReferences('pecot-attach/', [[old, 'd'.repeat(40)], [BRANCH, HEAD]]),

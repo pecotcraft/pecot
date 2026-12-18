@@ -1,5 +1,5 @@
 // commands/drawio/url.ts の integration test。
-// DI override で readFile をスタブし、view/edit、output の有無、エラー時の出力を網羅する。
+// DI override で readFile をスタブし、view/edit、output の有無、エラー時の出力をカバーする。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -279,7 +279,7 @@ describe('executeDrawioUrl', () => {
 
     it('capturePng を呼ばない (PNG は output の兄弟ファイルなので抑止)', async () => {
       await explains('`drawio url` コマンドの PNG の撮影のテストです。出力先を指定せずに実行した場合は、PNG が出力先の兄弟のファイルになるため、`capturePng` を呼び出さないことを確認します。')
-      const capturePng = givenStepSync('PNG の撮影のスパイがある', () => pngSpy())
+      const capturePng = givenStepSync('PNG の撮影のテストダブルがある', () => pngSpy())
       await whenStep('出力先を指定せず PNG ありで実行する', async () => {
         await executeDrawioUrl(MINIMAL_FIXTURE, { mode: 'view', png: true }, buildDependencies({ capturePng }))
       })
@@ -486,7 +486,7 @@ describe('executeDrawioUrl', () => {
     it('output + 既定 (png: true) で capturePng が <output 拡張子置換>.png 引数で呼ばれる', async (context) => {
       await verifies(context, 'PV-DRAWIO-CREATE-03')
       await explains('`drawio url` コマンドの PNG の撮影のテストです。`output` を指定して PNG を有効にした場合は、`capturePng` を 1 回呼び出し、拡張子を `.png` へ置き換えた出力先のパスを渡すことを確認します。')
-      const { outPath, expectedPngPath, capturePng } = givenStepSync('出力先と PNG の撮影のスパイがある', () => {
+      const { outPath, expectedPngPath, capturePng } = givenStepSync('出力先と PNG の撮影のテストダブルがある', () => {
         const outPath = path.join(temporaryWorkDirectory(), 'out.drawio.html')
         return { outPath, expectedPngPath: path.join(workDirectory, 'out.drawio.png'), capturePng: pngSpy() }
       })
@@ -505,7 +505,7 @@ describe('executeDrawioUrl', () => {
 
     it('output diagram.drawio.html は diagram.drawio.png に拡張子置換される（最後の拡張子のみ置換）', async () => {
       await explains('`drawio url` コマンドの PNG の出力先のテストです。`output` が `diagram.drawio.html` の場合に、最後の拡張子だけを置き換えた `diagram.drawio.png` を `capturePng` に渡すことを確認します。')
-      const { outPath, expectedPngPath, capturePng } = givenStepSync('diagram.drawio.html の出力先と PNG の撮影のスパイがある', () => {
+      const { outPath, expectedPngPath, capturePng } = givenStepSync('diagram.drawio.html の出力先と PNG の撮影のテストダブルがある', () => {
         const outPath = path.join(temporaryWorkDirectory(), 'diagram.drawio.html')
         return { outPath, expectedPngPath: path.join(workDirectory, 'diagram.drawio.png'), capturePng: pngSpy() }
       })
@@ -518,10 +518,10 @@ describe('executeDrawioUrl', () => {
       })
     })
 
-    it('output 指定時に capturePng へ渡る XML は icon:// が data URI に解決済 (回帰防止)', async () => {
+    it('output 指定時に capturePng へ渡る XML は icon:// が data URI に解決済 (リグレッションの防止)', async () => {
       await explains('`drawio url` コマンドの PNG の撮影のテストです。`icon://` を含む図で `output` を指定した場合に、`capturePng` に渡す XML の `icon://` が data URI に解決済みであることを確認します。')
       // embed.diagrams.net の editor は独自スキーム `icon://` を解決できず、fallback アイコンが出る。そのため capturePng の前に resolveIconsInStyle で data URI へ変換する。
-      const { outPath, capturePng } = givenStepSync('出力先と PNG の撮影のスパイがある', () => ({
+      const { outPath, capturePng } = givenStepSync('出力先と PNG の撮影のテストダブルがある', () => ({
         outPath: path.join(temporaryWorkDirectory(), 'out.drawio.html'),
         capturePng: pngSpy(),
       }))

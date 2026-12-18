@@ -1,4 +1,4 @@
-# pecotv-dir-init.sh の単体テスト。.pecotv 一式の作成・同期（mtime ガード）・.gitignore の生成を確かめる。
+# pecotv-dir-init.sh のコンポーネント統合テスト。.pecotv 一式の作成・同期（mtime ガード）・.gitignore の生成を確かめる。
 # 失敗の注入で、gitignore-ensure がコピーより先に終わること（untracked が残らない）も確かめる。
 
 bats_require_minimum_version 1.5.0
@@ -30,7 +30,7 @@ _make_old_repo() {
     printf '# 実行時生成ファイル (git管理外)\ntmp/\n' > "$1/.pecotv/.gitignore"
 }
 
-# 偽プラグイン root（同期元）。ケースごとに書き換えるため、@test ごとに作る。
+# プラグイン root のテストダブル（同期元）。ケースごとに書き換えるため、@test ごとに作る。
 setup() {
     bats_load_library pecot-bats
     FIXTURE="$BATS_TEST_TMPDIR/fixture"
@@ -43,7 +43,7 @@ setup() {
 
 @test "初回に実行すると、.pecotv 一式を作り、全部を除外する .gitignore を置く" {
     explains '空のプロジェクトで `pecotv-dir-init.sh` を初回に動かすテストです。`work`・同期マーカー・README・CHANGELOG が作られ、`.gitignore` に全部を除外する `*` が書かれることを確認します。'
-    given_step "偽プラグインの同期元と、空のプロジェクトがある"
+    given_step "プラグインのテストダブルの同期元と、空のプロジェクトがある"
     mkdir -p "$PROJ"
     when_step "pecotv-dir-init.sh を初回に動かす"
     run_attached _run_hook "$PROJ"

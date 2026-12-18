@@ -1,5 +1,5 @@
-/* eslint-disable unicorn/no-null -- 偽サーバの応答と JSON の出力に null を使う */
-// board show の表示・Archived の整理・Dependabot alert の収集。GitHub は偽サーバにする。
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答と JSON の出力に null を使う */
+// board show の表示・Archived の整理・Dependabot alert の収集。GitHub はサーバのテストダブルにする。
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -85,7 +85,7 @@ describe('mapWithLimit', () => {
 describe('pruneArchivedItems', () => {
   it('Archived 列の項目が 20 件以下の場合は、何も削除しない', async () => {
     await explains('ボードの `Archived` 列の項目を整理する処理（`pruneArchivedItems`）のテストです。項目が 20 件の場合に、API を呼び出さず、削除した件数と失敗した件数がどちらも 0 になることを確認します。')
-    const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const out = givenStepSync('出力を捕捉している', () => createOutput(false, capture()))
     const items = givenStepSync('Archived 列の項目が 20 件ある', () => archivedItems().slice(2))
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(out, client, config(), items, false))
@@ -96,7 +96,7 @@ describe('pruneArchivedItems', () => {
 
   it('dry-run の場合は、削除せず、削除する予定の件数を表示する', async () => {
     await explains('`Archived` 列の項目が 22 件ある状態で、`dry-run` を指定した場合のテストです。削除は行わず、古い 2 件を削除する予定であることを標準エラー出力に表示することを確認します。')
-    const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
+    const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
     const result = await whenStep('dry-run を指定してアーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(true, io), client, config(), items, true))
@@ -107,7 +107,7 @@ describe('pruneArchivedItems', () => {
 
   it('削除に失敗した項目と ID が文字列でない項目の件数を、警告として表示する', async () => {
     await explains('古い 2 件の削除がどちらも失敗する場合のテストです。1 件は API が HTTP 500 を返し、もう 1 件は ID が文字列でないため、失敗が 2 件になり、その件数を警告として表示することを確認します。')
-    const { client } = await givenStep('項目 PVTI_2 の削除が HTTP 500 になる偽の GitHub のサーバがある', async () => await startClient([deletion('PVTI_2', false)]))
+    const { client } = await givenStep('項目 PVTI_2 の削除が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await startClient([deletion('PVTI_2', false)]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件あり、いちばん古い項目の ID が文字列でない', () => archivedItems(archived(1, 5)))
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
@@ -118,7 +118,7 @@ describe('pruneArchivedItems', () => {
 
   it('削除に成功した場合は、削除した件数を表示する', async () => {
     await explains('古い 2 件の削除がどちらも成功する場合のテストです。削除した件数が 2 件になり、その件数を標準エラー出力に表示することを確認します。')
-    const { client } = await givenStep('項目 PVTI_1 と PVTI_2 の削除を受け付ける偽の GitHub のサーバがある', async () => await startClient([deletion('PVTI_1'), deletion('PVTI_2')]))
+    const { client } = await givenStep('項目 PVTI_1 と PVTI_2 の削除を受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([deletion('PVTI_1'), deletion('PVTI_2')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
@@ -131,7 +131,7 @@ describe('pruneArchivedItems', () => {
 describe('readBoard', () => {
   it('表示する列の OPEN の項目に絞り込み、リポジトリを指定した場合はそのリポジトリの項目にさらに絞り込む', async () => {
     await explains('ボードの項目を読み込む処理（`readBoard`）のテストです。`Archived` 列の項目、CLOSED の Issue、指定したリポジトリ以外の項目が除外され、`Ready` 列の OPEN の項目だけが残ることを確認します。')
-    const { client } = await givenStep('Ready 列の OPEN の項目と、Archived 列の項目と、CLOSED の Issue と、別のリポジトリの項目を返す偽の GitHub のサーバがある', async () => {
+    const { client } = await givenStep('Ready 列の OPEN の項目と、Archived 列の項目と、CLOSED の Issue と、別のリポジトリの項目を返す GitHub のテストダブルのサーバがある', async () => {
       const nodes = [node('PVTI_1', 1, 'Ready'), node('PVTI_2', 2, 'Archived'), node('PVTI_3', 3, 'Ready', { state: 'CLOSED' }), node('PVTI_4', 4, 'Active', { repository: 'other' })]
       return await startClient([graphqlData('ListProjectItems', page(nodes, ['fe']))])
     })
@@ -151,7 +151,7 @@ describe('readBoard', () => {
 
   it('依存関係に対応していない GHES の場合は、依存関係を含まない旧形式のクエリで読み込み直す', async () => {
     await explains('GitHub Enterprise Server が `blockedBy` に対応していない場合のテストです。最初のクエリがエラーとなった場合は、旧形式のクエリで読み込み直し、旧いフィールド名と使われていないフィールドを取得できることを確認します。')
-    const { client } = await givenStep('最初のクエリが blockedBy のエラーになり、旧形式のクエリには旧いフィールド名の項目を返す偽の GitHub のサーバがある', async () => {
+    const { client } = await givenStep('最初のクエリが blockedBy のエラーになり、旧形式のクエリには旧いフィールド名の項目を返す GitHub のテストダブルのサーバがある', async () => {
       const legacy = page([node('PVTI_1', 1, 'Ready', { field: 'pecot-workflow-acme', others: ['pecot-priority'] })])
       return await startClient([graphqlError('ListProjectItems', 'Field \'blockedBy\' doesn\'t exist on type \'Issue\''), graphqlData('ListProjectItemsLegacy', legacy)])
     })

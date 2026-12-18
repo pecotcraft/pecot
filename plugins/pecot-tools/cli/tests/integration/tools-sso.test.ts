@@ -1,4 +1,4 @@
-// 偽 awscli を PATH の先頭に置き、MCP 越しに SSO の 2 段構成（開始・状態確認）を通す統合テスト。
+// awscli のテストダブルを PATH の先頭に置き、MCP 越しに SSO の 2 段構成（開始・状態確認）を通す統合テスト。
 // PATH を stub するため it.concurrent は使わない。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,7 +43,7 @@ async function connect(options: Readonly<LoginRegistryOptions> = {}): Promise<vo
 }
 
 /**
-偽 awscli の差し込み条件を張り替える。MCP の接続は保ったまま次の呼び出しへ進む。
+awscli のテストダブルの差し込み条件を張り替える。MCP の接続は保ったまま次の呼び出しへ進む。
 */
 function reinstall(options: Parameters<typeof fakeAws.reinstall>[0] = {}): void {
   resetAwscliProbe()
@@ -91,14 +91,14 @@ function commandCallCount(instance: Readonly<FakeAws>): number {
 
 describe('SSO の 2 段構成', () => {
   const TITLE_BASE = '開始すると URL とコードを返し、承認後の状態確認で completed になる'
-  const EXPLAINS_BASE = '偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。'
+  const EXPLAINS_BASE = 'awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。'
 
   it(`${TITLE_BASE}（開始の応答が URL とコードを返す）`, async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-01')
     await explains(`${EXPLAINS_BASE}\`aws_sso_login\` で開始した場合に、\`pending\` の応答が確認用の URL とユーザーコードを含むことを確認します。`)
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-01')
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-02')
-    await givenStep('承認を待つ偽の awscli があり、MCP のサーバにつながっている', async () => {
+    await givenStep('承認を待つ awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       fakeAws.install({ exitWhenFile: true })
       await connect()
     })
@@ -124,7 +124,7 @@ describe('SSO の 2 段構成', () => {
     await explains(`${EXPLAINS_BASE}ログインを開始して承認が済む前に \`aws_sso_login_status\` を呼び出した場合は、\`pending\` で承認前であることを示し、awscli を起動しないことを確認します。`)
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-01')
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-02')
-    const instance = await givenStep('ログインを開始済みで、承認を待つ偽の awscli がある', async () => {
+    const instance = await givenStep('ログインを開始済みで、承認を待つ awscli のテストダブルがある', async () => {
       const installed = fakeAws.install({ exitWhenFile: true })
       await connect()
       await call('aws_sso_login')
@@ -168,8 +168,8 @@ describe('SSO の 2 段構成', () => {
 
   it('ログインを開始していない状態確認は、invalid-input を返し、awscli を起動しない', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-03')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。ログインを開始する前に `aws_sso_login_status` を呼び出した場合は、種類が `invalid-input` になり、awscli が呼ばれないことを確認します。')
-    const instance = await givenStep('偽の awscli があり、MCP のサーバにつながっている。ログインは開始していない', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。ログインを開始する前に `aws_sso_login_status` を呼び出した場合は、種類が `invalid-input` になり、awscli が呼ばれないことを確認します。')
+    const instance = await givenStep('awscli のテストダブルがあり、MCP のサーバにつながっている。ログインは開始していない', async () => {
       const installed = fakeAws.install()
       await connect()
       return installed
@@ -186,11 +186,11 @@ describe('SSO の 2 段構成', () => {
 
   it('awscli が 2.22 未満のときは、ログインを開始せず awscli-missing を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-03')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。版が `2.15.0` の awscli でログインを開始した場合は、種類が `awscli-missing` になり、awscli のコマンドが呼ばれないことを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。版が `2.15.0` の awscli でログインを開始した場合は、種類が `awscli-missing` になり、awscli のコマンドが呼ばれないことを確認します。')
     await verifies(context, 'PT-COMMON-07')
     // `--use-device-code` は 2.22 以降にしか無い。そのまま起動すると invalid-input に化けて
     // 打ち手（awscli の更新）が伝わらない。
-    const instance = await givenStep('版が 2.15.0 の偽の awscli があり、MCP のサーバにつながっている', async () => {
+    const instance = await givenStep('版が 2.15.0 の awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       const installed = fakeAws.install({ version: 'aws-cli/2.15.0 Python/3.14.6 Linux/7.0.0' })
       await connect()
       return installed
@@ -207,8 +207,8 @@ describe('SSO の 2 段構成', () => {
 
   it('SSO の設定がない profile でログインを開始すると、auth-missing を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-04')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。SSO の設定がない profile を指定した場合は、種類が `auth-missing` になり、`detail` に `aws configure sso` が含まれることを確認します。')
-    await givenStep('SSO の設定が無い偽の awscli があり、MCP のサーバにつながっている', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。SSO の設定がない profile を指定した場合は、種類が `auth-missing` になり、`detail` に `aws configure sso` が含まれることを確認します。')
+    await givenStep('SSO の設定が無い awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       fakeAws.install({ fixture: 'sso-login.no-config' })
       await connect()
     })
@@ -223,8 +223,8 @@ describe('SSO の 2 段構成', () => {
   })
 
   it('ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す', async () => {
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で `aws_sso_login` を呼ぶテストです。awscli が `InvalidClientTokenId` で失敗した場合に、種類が `auth-invalid` になり、文がログインの呼び直しを勧めないことを確認します。')
-    await givenStep('InvalidClientTokenId で失敗する偽の awscli があり、MCP のサーバにつながっている', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で `aws_sso_login` を呼ぶテストです。awscli が `InvalidClientTokenId` で失敗した場合に、種類が `auth-invalid` になり、文がログインの呼び直しを勧めないことを確認します。')
+    await givenStep('InvalidClientTokenId で失敗する awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       fakeAws.install({ fixture: 'invalid-token' })
       await connect()
     })
@@ -242,10 +242,10 @@ describe('SSO の 2 段構成', () => {
 
   it('失敗したログインの状態確認は、同じ種類と出力を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-04')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。ログインの開始に失敗した後で状態確認を呼び出した場合は、種類が `auth-missing`、`state` が `failed` になることを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。ログインの開始に失敗した後で状態確認を呼び出した場合は、種類が `auth-missing`、`state` が `failed` になることを確認します。')
     // 開始が失敗した直後に状態を引きにいくケース。開始の応答を取りこぼしたエージェントが
     // ここで理由に辿り着けないと、原因不明のまま再試行を繰り返す。
-    await givenStep('SSO の設定が無い偽の awscli があり、ログインの開始に失敗している', async () => {
+    await givenStep('SSO の設定が無い awscli のテストダブルがあり、ログインの開始に失敗している', async () => {
       fakeAws.install({ fixture: 'sso-login.no-config' })
       await connect()
       await call('aws_sso_login', { profile: 'plain' })
@@ -262,7 +262,7 @@ describe('SSO の 2 段構成', () => {
 
   it('時間切れになったログインの状態確認は、timeout と再開始の案内を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-05')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。制限時間を 1 秒にして開始し、`pending` のまま時間切れになった場合は、状態確認が `timed-out` と種類 `timeout` を返すことを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。制限時間を 1 秒にして開始し、`pending` のまま時間切れになった場合は、状態確認が `timed-out` と種類 `timeout` を返すことを確認します。')
     await givenStep('制限時間 1 秒でログインを開始し、状態が timed-out に切り替わっている', async () => {
       fakeAws.install({ exitWhenFile: true })
       await connect({ timeoutMs: 1000 })
@@ -282,10 +282,10 @@ describe('SSO の 2 段構成', () => {
   })
 
   it('region と未知のキーを渡しても、入力として拒否せず通常の応答を返し、awscli の引数にも含めない', async () => {
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。`region` と `bogus` を渡してログインを開始した場合は、拒否されず `auth-missing` の応答を返すことを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。`region` と `bogus` を渡してログインを開始した場合は、拒否されず `auth-missing` の応答を返すことを確認します。')
     // SSO の 2 件は inputSchema に region を持たない（profile だけを公開）。z.object は
     // デフォルトで未知キーを strip する。そのため渡しても入力検証エラーにはならず、通常の失敗応答が返る。
-    const instance = await givenStep('SSO の設定が無い偽の awscli があり、MCP のサーバにつながっている', async () => {
+    const instance = await givenStep('SSO の設定が無い awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       const installed = fakeAws.install({ fixture: 'sso-login.no-config' })
       await connect()
       return installed
@@ -307,9 +307,9 @@ describe('SSO の 2 段構成', () => {
 
   it('ログインが失敗した直後でも、同じ接続が次の呼び出しに応答する', async (context) => {
     await verifies(context, 'PT-COMMON-13')
-    await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。`auth-missing` で失敗した後に、偽の awscli を差し替えて再度開始した場合に、同じ接続のまま `pending` で認証コードを含む結果を返すことを確認します。')
+    await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。`auth-missing` で失敗した後に、awscli のテストダブルを差し替えて再度開始した場合に、同じ接続のまま `pending` で認証コードを含む結果を返すことを確認します。')
     // 失敗した呼び出しがサーバを畳んでしまうと、再認証の導線が途切れる。
-    await givenStep('ログインが auth-missing で失敗し、偽の awscli が承認待ちのものに差し替わっている', async () => {
+    await givenStep('ログインが auth-missing で失敗し、awscli のテストダブルが承認待ちのものに差し替わっている', async () => {
       fakeAws.install({ fixture: 'sso-login.no-config' })
       await connect()
       const failed = await callTool('aws_sso_login')

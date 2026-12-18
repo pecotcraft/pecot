@@ -13,7 +13,7 @@ import { explains } from '../_helpers/explains.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-// 引数・作業ディレクトリ・環境変数をログに書き、閾値の未達と同じ終了コード 1 で終わる偽の claude
+// 引数・作業ディレクトリ・環境変数をログに書き、閾値の未達と同じ終了コード 1 で終わる claude のテストダブル
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const fs = require('node:fs')
 fs.writeFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({
@@ -79,14 +79,14 @@ function isClaudeLog(value: unknown): value is ClaudeLog {
 
 function readLog(file: string): ClaudeLog {
   const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
-  if (!isClaudeLog(parsed)) throw new TypeError(`偽の claude のログの形ではありません: ${file}`)
+  if (!isClaudeLog(parsed)) throw new TypeError(`claude のテストダブルのログの形ではありません: ${file}`)
   return parsed
 }
 
 describe('runPluginEval', () => {
   it('claude plugin eval をケースと閾値と回数で起動し、その終了コードを返す', async () => {
     await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合の起動の引数を確認します。写し・ケース・3 回・プラグインを読み込む 1 通り・閾値 1・固定のモデル・費用の上限・--json・--scaffold・--allow-tools を渡します。その終了コードを返し、親のプラグインの指定は子に渡しません。子の TMPDIR は終了の後に消します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('親のセッションのプラグインの指定がある', () => fakeClaude(directory))
     const status = whenStepSync('ケースを実行する', () => runPluginEval(input(directory)))
     thenStepSync('引数を渡して起動し、終了コード 1 を返す', () => {
@@ -120,8 +120,8 @@ describe('runPluginEval', () => {
 
   it('scaffold と許すツールの無いケースは、--scaffold と --allow-tools を渡さない', async () => {
     await explains('claude plugin eval の起動のテストです。scaffold が無く、許すツールの決まっていないプラグインの場合に、`--scaffold` と `--allow-tools` を渡さないことを確認します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
-    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('claude のテストダブルのログの場所を控える', () => fakeClaude(directory))
     whenStepSync('scaffold と許すツールの無いケースを実行する', () => runPluginEval(input(directory, { scaffold: false, allowedTools: [] })))
     thenStepSync('--scaffold と --allow-tools を渡さない', () => {
       const { args } = readLog(log)
@@ -133,8 +133,8 @@ describe('runPluginEval', () => {
 
   it('mock の github を渡すと、子の PATH の先頭に mock の gh を置き、fixture を写して EVAL_GH_MOCKS で示す', async () => {
     await explains('claude plugin eval の起動のテストです。Scenario の mock の github を渡す場合の、子の環境を確認します。PATH の先頭は mock の gh のディレクトリになります。EVAL_GH_MOCKS は写した fixture のディレクトリを指します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
-    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('claude のテストダブルのログの場所を控える', () => fakeClaude(directory))
     const ghMocks = givenStepSync('mock の github に、PR #21 の fixture がある', () => {
       const mocks = path.join(directory, 'mocks', 'github')
       const fixture = ghMockFixture(mocks, 'repos/example-org/example-app/pulls/21', 1)
@@ -153,8 +153,8 @@ describe('runPluginEval', () => {
 
   it('mock の github に gh api の fixture が無いときも、空の EVAL_GH_MOCKS を示す', async () => {
     await explains('claude plugin eval の起動のテストです。mock の github に gh api の fixture が無い場合に、空の fixture のディレクトリを作り、EVAL_GH_MOCKS で示すことを確認します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
-    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('claude のテストダブルのログの場所を控える', () => fakeClaude(directory))
     whenStepSync('fixture の無い mock の github を渡してケースを実行する', () => runPluginEval(input(directory, { ghMocks: path.join(directory, 'mocks', 'github') })))
     thenStepSync('EVAL_GH_MOCKS は空のディレクトリを指す', () => {
       const logged = readLog(log)
@@ -165,10 +165,10 @@ describe('runPluginEval', () => {
 
   it('mock の github を渡さないときは、子の PATH と EVAL_GH_MOCKS を変えない', async () => {
     await explains('claude plugin eval の起動のテストです。mock の github を渡さない場合に、子の PATH の先頭を変えず、EVAL_GH_MOCKS を設定しないことを確認します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
-    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('claude のテストダブルのログの場所を控える', () => fakeClaude(directory))
     whenStepSync('mock の github を渡さずにケースを実行する', () => runPluginEval(input(directory)))
-    thenStepSync('PATH の先頭は偽の claude のディレクトリのままで、EVAL_GH_MOCKS は無い', () => {
+    thenStepSync('PATH の先頭は claude のテストダブルのディレクトリのままで、EVAL_GH_MOCKS は無い', () => {
       const logged = readLog(log)
       expect(logged.pathHead).toBe(directory)
       expect(logged.ghMocks).toBeNull()
@@ -190,7 +190,7 @@ describe('runPluginEval', () => {
 
   it('XDG_CACHE_HOME が相対パスなら、~/.cache の下に子の TMPDIR を作る', async () => {
     await explains('claude plugin eval の起動のテストです。XDG_CACHE_HOME が相対パスの場合に、その値を使わないことを確認します。XDG Base Directory の決まりどおり、~/.cache/pecot/eval/ の下に子の TMPDIR を作ります。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('XDG_CACHE_HOME に相対パスを設定している', () => {
       const file = fakeClaude(directory)
       vi.stubEnv('XDG_CACHE_HOME', 'relative/cache')
@@ -204,7 +204,7 @@ describe('runPluginEval', () => {
 
   it('起動の前に、更新から 24 時間が経過したディレクトリだけを消し、ファイルは残す', async () => {
     await explains('claude plugin eval の起動のテストです。pecot/eval/ の下で、更新から 24 時間が経過したディレクトリを消し、1 時間前に更新したディレクトリとファイルは残すことを確認します。')
-    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const directory = givenStepSync('claude のテストダブルを PATH に置いている', () => temporaryDirectory())
     const root = givenStepSync('pecot/eval/ の下に、古いディレクトリと新しいディレクトリとファイルがある', () => {
       fakeClaude(directory)
       const created = path.join(directory, 'xdg', 'pecot', 'eval')

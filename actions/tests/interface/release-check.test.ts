@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// release-check の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub は偽サーバ、作業場所は一時リポにする。
+// release-check の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブル、作業場所は一時リポにする。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -56,10 +56,10 @@ function prepare(): string {
   return root
 }
 
-// プロジェクトの設定と origin を持つ一時のリポを作り、alert の一覧に応答する偽の GitHub を起動する
+// プロジェクトの設定と origin を持つ一時のリポを作り、alert の一覧に応答する GitHub のテストダブルを起動する
 async function givenRepositoryAndAlerts(rules: readonly ResponseRule[]): Promise<string> {
   const root = givenStepSync('プロジェクトの設定と origin を持つ一時のリポを作成する', () => prepare())
-  await givenStep('alert の一覧に応答する偽の GitHub を起動する', async () => await startGithub(rules))
+  await givenStep('alert の一覧に応答する GitHub のテストダブルを起動する', async () => await startGithub(rules))
   return root
 }
 

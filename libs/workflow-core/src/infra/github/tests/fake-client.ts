@@ -1,10 +1,10 @@
-// 塊 D2 のテスト共通。偽の GitHub サーバを起動し、PECOT_GITHUB_API_URL をそこへ向けたクライアントを作る。
+// 塊 D2 のテスト共通。GitHub サーバのテストダブルを起動し、PECOT_GITHUB_API_URL をそこへ向けたクライアントを作る。
 // 使い方（テストファイルの describe の外で 1 回呼ぶ）:
 //   useFakeGithub()
 //     env の隔離と、テスト後の後始末を登録する。
 //     後始末は、サーバを閉じることと、誤りの無いこと・応答を使い切ったことの確認。
 //   startClient(rules)
-//     偽サーバとクライアントを作る。rules は graphqlData・graphqlError・restResponse で作る。
+//     サーバのテストダブルとクライアントを作る。rules は graphqlData・graphqlError・restResponse で作る。
 import { afterEach, expect } from 'vitest'
 
 import { startFakeGithub } from '../../../../tests/_helpers/fake-github/server.js'
@@ -18,7 +18,7 @@ import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnos
 const servers: FakeGithub[] = []
 
 /**
-env の隔離を登録し、各テストの後に偽サーバを閉じる。
+env の隔離を登録し、各テストの後にサーバのテストダブルを閉じる。
 サーバが受けた誤り（表に無い要求）と、使われなかった応答があれば、そのテストを失敗にする
 */
 export function useFakeGithub(): void {
@@ -38,7 +38,7 @@ export interface StartedClient {
 }
 
 /**
-偽サーバを起動して、そこへ向けたクライアントを返す。host は GHE にして Authorization の種類を確かめやすくする
+サーバのテストダブルを起動して、そこへ向けたクライアントを返す。host は GHE にして Authorization の種類を確かめやすくする
 */
 export async function startClient(rules: readonly ResponseRule[], host = 'github.com'): Promise<StartedClient> {
   const server = await startServer(rules)
@@ -46,13 +46,13 @@ export async function startClient(rules: readonly ResponseRule[], host = 'github
 }
 
 /**
-偽サーバを起動し、PECOT_GITHUB_API_URL をそこへ向ける。
+サーバのテストダブルを起動し、PECOT_GITHUB_API_URL をそこへ向ける。
 build したパッケージを読むテスト（pecot-workflow の cli）は、クライアントをそちらのクラスで作るので、サーバだけを使う
 */
 export async function startServer(rules: readonly ResponseRule[]): Promise<FakeGithub> {
   const server = await startFakeGithub(rules)
   servers.push(server)
-  // 401 の再試行は gh auth token を呼ぶ。本物の gh を起動しないよう、失敗する偽の gh を PATH の先頭に置く
+  // 401 の再試行は gh auth token を呼ぶ。本物の gh を起動しないよう、失敗する gh のテストダブルを PATH の先頭に置く
   const bin = makeTemporaryDirectory()
   installFakeGh(bin)
   prependToPath(bin)
@@ -111,7 +111,7 @@ export async function rejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 /**
-例外が指定のクラス（サブクラスは不可）・文言・属性であることを確かめる期待値。
+例外が指定のクラス（サブクラスは不可）・文言・属性であることを確かめる期待結果。
 rejection で取った例外を expect に渡し、toMatchObject の引数にこの値を渡す。
 クラスは名前で比べる（PecotError は name にクラス名を入れる）
 */

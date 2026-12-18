@@ -152,7 +152,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('PECOTV_FORCE_SVG_FAIL に 1 を指定すると、SVG の書き出しだけを失敗させ、PNG の書き出しには影響しない', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`PECOTV_FORCE_SVG_FAIL=1` の場合に、`svg` 形式は `forced SVG failure` で失敗し、`xmlpng` 形式は影響を受けないことを確認します。')
-    const exportViaEmbed = await givenStep('SVG の強制失敗の指定と、起動に失敗する Playwright の偽物', async () => {
+    const exportViaEmbed = await givenStep('SVG の強制失敗の指定と、起動に失敗する Playwright のテストダブル', async () => {
       vi.stubEnv('PECOTV_FORCE_SVG_FAIL', '1')
       vi.doMock('playwright', () => ({
         chromium: { launch: () => Promise.reject(new Error('launch-attempted')) },
@@ -214,7 +214,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('viewer で図を描き、渡した書体を読み込んでから撮影し、PNG に XML を埋め込む', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `Test Sans` と `Test Sans JP` を渡した場合に、その 2 つだけを読み込み、出力した PNG に XML が `mxfile` として埋め込まれることを確認します。')
-    const run = await givenStep('呼び出しの順を記録する viewer の偽物と、Test Sans・Test Sans JP の書体', async () => {
+    const run = await givenStep('呼び出しの順を記録する viewer のテストダブルと、Test Sans・Test Sans JP の書体', async () => {
       const callOrder: string[] = []
       let html = ''
       const setContent = vi.fn<(content: string) => Promise<void>>((content) => {
@@ -287,7 +287,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('ページを開くときは、User-Agent の HeadlessChrome だけを Chrome に置き換え、バージョンの数字は起動した Chromium のものを使う', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。User-Agent が `HeadlessChrome/140.0.7339.16` の場合に、ページを `Chrome/140.0.7339.16` で開くことを確認します。')
-    const { newPage, detach, exportViaEmbed } = await givenStep('HeadlessChrome/140.0.7339.16 を名乗る Chromium の偽物', async () => {
+    const { newPage, detach, exportViaEmbed } = await givenStep('HeadlessChrome/140.0.7339.16 を名乗る Chromium のテストダブル', async () => {
       const { launch, newPage, detach } = mockPlaywright('data:image/png;base64,aGVsbG8=')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -307,7 +307,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('形式に svg を指定すると、svg を書き出す指示を送り、デコードした SVG の文字列を返す', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`format: \'svg\'` を指定した場合に、ページに渡す指示の `format` が `svg` になり、受け取った data URI をデコードした `<svg/>` を返すことを確認します。')
-    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
+    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright のテストダブル', async () => {
       const { launch, evaluate } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -329,7 +329,7 @@ describe('capturePng / exportViaEmbed', () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。ページの HTML が `src` のない `<iframe id="d">` を持ち、`embed.diagrams.net` を含まないことを確認します。')
     // embed.diagrams.net は init を再送しない。setContent で iframe の src を付けると、
     // page.evaluate が遅れた間に届いた init を取りこぼし、60 秒待って時間切れになる。
-    const { evaluate, setContent, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
+    const { evaluate, setContent, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright のテストダブル', async () => {
       const { launch, evaluate, setContent } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -352,7 +352,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('installEmbedHandshake は、message の待ち受けを設定してから、iframe の src を設定する', async () => {
     await explains('embed の通信を設定する `installEmbedHandshake` のテストです。ページの中で実行される関数を取り出して実行した場合に、先に `message` の待ち受けを設定し、その後で iframe の `src` に embed の URL を設定することを確認します。')
-    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
+    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright のテストダブル', async () => {
       const { launch, evaluate } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -492,7 +492,7 @@ describe('capturePng / exportViaEmbed', () => {
       '%s が終わらないまま時間切れになっても、診断情報を含むエラーが呼び出し側に届き、未処理の拒否（unhandled rejection）にならない',
       async (stage) => {
         await explains('embed API で図を書き出す `exportViaEmbed` の時間切れのテストです。どちらが終わらなくても、`embed protocol timeout (60s)` と `last event: none` を含むエラーが届き、unhandled rejection は発生しません。')
-        const { exportViaEmbed, unhandled, onUnhandled } = await givenStep(`${stage} が終わらない Playwright の偽物と、偽のタイマー`, async () => {
+        const { exportViaEmbed, unhandled, onUnhandled } = await givenStep(`${stage} が終わらない Playwright のテストダブルと、タイマーのテストダブル`, async () => {
           const unhandled: unknown[] = []
           const onUnhandled = (reason: unknown): void => {
             unhandled.push(reason)
@@ -535,7 +535,7 @@ describe('capturePng / exportViaEmbed', () => {
 
     it('完了した段階には経過した秒数を、完了していない段階には「未完了」だけを書く', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`evaluate` が終わらないまま時間切れになった場合のエラーメッセージで、`setContent` は経過した秒数、`handshake` は `not done` だけが書かれることを確認します。')
-      const exportViaEmbed = await givenStep('evaluate が終わらない Playwright の偽物と、偽のタイマー', async () => {
+      const exportViaEmbed = await givenStep('evaluate が終わらない Playwright のテストダブルと、タイマーのテストダブル', async () => {
         vi.useFakeTimers()
         const { launch } = mockHangingStage('evaluate')
         vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -561,7 +561,7 @@ describe('capturePng / exportViaEmbed', () => {
 
     it('時間切れのエラーには、最後に受け取った embed のイベントと、各段階の経過を含める', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`init` と `load` の進捗を受け取った後で時間切れとなった場合は、エラーメッセージが `last event: load` を含むことを確認します。')
-      const { exposeFunction, exportViaEmbed } = await givenStep('応答のない Playwright の偽物と、偽のタイマー', async () => {
+      const { exposeFunction, exportViaEmbed } = await givenStep('応答のない Playwright のテストダブルと、タイマーのテストダブル', async () => {
         vi.useFakeTimers()
         const { launch, exposeFunction } = mockPlaywright()
         vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -592,7 +592,7 @@ describe('capturePng / exportViaEmbed', () => {
 
     it('イベントを 1 つも受け取らなかった場合は、最後のイベントを none と書く', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。進捗を 1 つも受け取らず時間切れとなった場合に、`init` が届かなかったことを示す `last event: none` をエラーメッセージが含むことを確認します。')
-      const exportViaEmbed = await givenStep('応答のない Playwright の偽物と、偽のタイマー', async () => {
+      const exportViaEmbed = await givenStep('応答のない Playwright のテストダブルと、タイマーのテストダブル', async () => {
         vi.useFakeTimers()
         const { launch } = mockPlaywright()
         vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -620,7 +620,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('応答が base64 の data URI でなければ、空のファイルを書かず、エラーにする', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。書き出しの結果が `<svg/>` のように data URI ではない場合に、`is not a base64 data URI` を含む例外が発生することを確認します。')
-    const exportViaEmbed = await givenStep('base64 でない応答を返す Playwright の偽物', async () => {
+    const exportViaEmbed = await givenStep('base64 でない応答を返す Playwright のテストダブル', async () => {
       const { launch } = mockPlaywright('<svg/>')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))

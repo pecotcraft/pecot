@@ -2,11 +2,11 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 7.2.0 → 7.2.1
+  Version change: 7.2.1 → 7.2.2
   Modified principles:
-    - III. テストファーストのアプローチ（区分の表のパスを、w-help の削除に合わせて w-active の references に直す。
+    - IX. 実物でテストする（「シミュレータ」「正常な入力」を、ISTQB（JSTQB）の語の「シミュレーター」「有効な値」に直す。
       決まりは変えないので PATCH にする）
-  Reason: w-help のスキルを削除し、手順を使うスキルの references に写した（#1210）
+  Reason: テストの用語を ISTQB の語にそろえる（#1374）
   Backward compatibility: 決まりは変わらない
   Added principles: なし
   Removed principles: なし
@@ -15,7 +15,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新済み（evidence の残し方のパス）
+    - CLAUDE.md ✅ 更新不要
   Follow-up TODOs: なし
 -->
 
@@ -157,12 +157,12 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 
 ### IX. 実物でテストする
 
-テスト対象とつながる部品とシステムは、スタブやシミュレータに置き換えず、実物を使わなければならない（MUST）。
+テスト対象とつながる部品とシステムは、スタブやシミュレーターに置き換えず、実物を使わなければならない（MUST）。
 置き換えてよいのは、実物を使えない I/O の境界（HTTP・ファイルシステム・外部プロセス）だけとする。
 
 - 業務の処理・データの変換・パースは、実際の入力と出力でテストする（MUST）
 - 実際の結果は、具体的な期待結果と比べる（MUST）。値があること・型が合うこと・空でないことだけを確かめない
-- テストデータは、実際の使い方を反映させる。正常な入力だけを通る作為的な例にしない
+- テストデータは、実際の使い方を反映させる。有効な値だけを通る作為的な例にしない
 - 実装の前に、インタフェースの入力と出力の形を確かめるテストケースを作成する（MUST）
 - コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`.claude/rules/test-conventions.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
 - 外へ書き込むシナリオは、テスト環境のリポ `pecotcraft/pecot-sandbox` で実行する
@@ -183,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 7.2.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-16
+**Version**: 7.2.2 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-18

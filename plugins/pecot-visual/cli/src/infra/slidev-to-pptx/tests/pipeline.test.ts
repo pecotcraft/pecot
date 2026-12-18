@@ -82,7 +82,7 @@ describe('convertToPptx', () => {
 
   it('onlySteps を指定した場合は、指定したステップをサーバーの実際のポートの URL で変換して成功する', async () => {
     await explains('変換するステップを `onlySteps` で指定した場合のテストです。指定した 2 つのステップが、実際のポートの URL で変換され、成功の結果と `letter-spacing.json` などが出力されることを確認します。')
-    const { config, browser, stepUrls, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, browser, stepUrls, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1, 2] }
       const browser = new FakeBrowser({ pages: [new FakePage(), new FakePage()] })
       // config.port (4001) ではなく address() の実ポートで baseUrl が組まれることを見る
@@ -127,7 +127,7 @@ describe('convertToPptx', () => {
 
   it('onlySlide に click を指定した場合は、1 ステップだけを変換して成功する', async () => {
     await explains('変換対象を `onlySlide`（スライド番号とクリック数）で指定した場合のテストです。ステップが 1 つだけ変換され、`success` が `true`、`slideCount` が 1 になることを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = {
         ...baseConfig(presDir),
         onlySlide: { slide: 5, click: 3 },
@@ -150,7 +150,7 @@ describe('convertToPptx', () => {
 
   it('onlySlide の click が null のとき、走査したページの step を変換して成功を返す', async () => {
     await explains('`onlySlide` のクリック数を `null` にした場合のテストです。ページを走査して得たステップが変換され、`success` が `true`、`slideCount` が 1 以上になることを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = {
         ...baseConfig(presDir),
         onlySlide: { slide: 3, click: null },
@@ -178,7 +178,7 @@ describe('convertToPptx', () => {
 
   it('全スライドを走査する場合は、見つけたすべてのステップを変換する', async () => {
     await explains('`onlySlide` と `onlySteps` のどちらも指定しない場合のテストです。走査で 2 つのステップが見つかり、すべてが変換されて `slideCount` が 2、`success` が `true` になることを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir) }
       const scanPage = new FakePage({ url: 'http://127.0.0.1:4001/1' })
       scanPage.urlQueue = ['http://127.0.0.1:4001/2'] // 2 step に
@@ -200,7 +200,7 @@ describe('convertToPptx', () => {
 
   it('root への goto が `#/` へリダイレクトされたら router=hash と判定する', async () => {
     await explains('ルータの方式の判定のテストです。ルートが `#/1` へリダイレクトされる場合は、`router=hash` をログに出力し、3 つのステップを別々に変換することを確認します。')
-    const { config, logger, steps, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, logger, steps, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       // hash ルータのデッキは root goto が `#/1` に落ち着く。判定を誤ると URL 解析が全ステップを slide 1 にまとめ、stepIndex が衝突する (#971)。
       const config: PipelineConfig = { ...baseConfig(presDir) }
       const routerPage = new FakePage({ gotoRedirect: url => `${url}/#/1` })
@@ -231,7 +231,7 @@ describe('convertToPptx', () => {
 
   it('リダイレクトが起きない場合は、history ルータと判定し、URL をパス形式で作成する', async () => {
     await explains('リダイレクトが起きない場合の、ルータの方式の判定のテストです。`router=history` とサーバー起動のログを出力し、ステップの URL が `http://127.0.0.1:4001/3` の形になることを確認します。')
-    const { config, logger, steps, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, logger, steps, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [3] }
       const browser = new FakeBrowser({ pages: [new FakePage()] })
       const logger = makeLogger()
@@ -264,7 +264,7 @@ describe('convertToPptx', () => {
 
   it('hash ルータで onlySteps を指定した場合は、URL をフラグメント形式で作成する', async () => {
     await explains('hash ルータと判定された状態で、`onlySteps` を指定した場合のテストです。ステップの URL が `http://127.0.0.1:4001/#/3` の形になり、判定に使ったページが閉じられることを確認します。')
-    const { config, routerPage, steps, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, routerPage, steps, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [3] }
       const routerPage = new FakePage({ gotoRedirect: url => `${url}/#/1` })
       const browser = new FakeBrowser({ pages: [routerPage] })
@@ -294,7 +294,7 @@ describe('convertToPptx', () => {
 
   it('worker が失敗した場合は、errors に level が slide のエラーを追加し、success を false にする', async () => {
     await explains('スライドを変換する worker が失敗した場合のテストです。`errors` にスライドのエラーが追加され、`success` が `false` になり、`slide conversion failed` を含む警告をログに出力することを確認します。')
-    const { config, logger, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, logger, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1, 2] }
       const browser = new FakeBrowser({ pages: [new FakePage(), new FakePage()] })
       const logger = makeLogger()
@@ -320,7 +320,7 @@ describe('convertToPptx', () => {
 
   it('onProgress は、スキャンの各ステップと、worker の成功・失敗のどちらの完了でも呼ばれる', async () => {
     await explains('進捗を報告する `onProgress` のテストです。スキャンで見つけた各ステップと、worker が成功した場合・失敗した場合のどちらも、それぞれ別のラベルで報告されることを確認します。')
-    const { config, labels, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, labels, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir) }
       const scanPage = new FakePage({ url: 'http://127.0.0.1:4001/1' })
       scanPage.urlQueue = ['http://127.0.0.1:4001/2'] // 2 step に
@@ -357,7 +357,7 @@ describe('convertToPptx', () => {
 
   it('onStepProgress は、スキャン後に 0 件完了を報告し、以降は成功・失敗のどちらでも 1 件ずつ完了を報告する', async () => {
     await explains('ステップ単位の進捗を報告する `onStepProgress` のテストです。スキャン後に完了数 0 と総数 2 を報告し、その後は worker の成功・失敗にかかわらず完了数を 1 ずつ増やして報告することを確認します。')
-    const { config, reports, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, reports, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir) }
       const scanPage = new FakePage({ url: 'http://127.0.0.1:4001/1' })
       scanPage.urlQueue = ['http://127.0.0.1:4001/2']
@@ -385,7 +385,7 @@ describe('convertToPptx', () => {
 
   it('プリレンダの結果に失敗がある場合は、level が element のエラーを errors に追加する', async () => {
     await explains('worker が返したプリレンダの結果に、失敗が含まれる場合のテストです。失敗した要素のエラーが `errors` に追加され、`success` は `true` のままであることを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1] }
       const browser = new FakeBrowser({ pages: [new FakePage()] })
       const deps: PipelineDependencies = {
@@ -416,7 +416,7 @@ describe('convertToPptx', () => {
 
   it('変換が終わった後の集計ログに、スライドの失敗と要素のエラーの内訳を出力する', async () => {
     await explains('スライドの失敗と要素のエラーが両方ある場合の、集計ログのテストです。失敗したスライドの件数、要素のエラーの件数と、それぞれの詳細が出力され、`no errors or warnings` は出力されないことを確認します。')
-    const { config, logger, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, logger, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       // この書式は、throw した場合にも引き継がれる対象 (#945)。
       // 抽出の前後で同一であることを、確定した文字列で固定する。
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1, 2] }
@@ -459,7 +459,7 @@ describe('convertToPptx', () => {
 
   it('resolveDomToPptx を指定しない場合は、インストール済みの dom-to-pptx を解決して変換に成功する', async () => {
     await explains('`resolveDomToPptx` を指定しない場合のテストです。インストール済みの本物の `dom-to-pptx` が使われ、変換が成功することを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       // dom-to-pptx パッケージは cli 配下に install 済 (Step 2 で追加)
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1] }
       const browser = new FakeBrowser({ pages: [new FakePage()] })
@@ -478,7 +478,7 @@ describe('convertToPptx', () => {
 
   it('logLevel が空文字の場合は、normal のロガーを使って変換に成功する', async () => {
     await explains('`logLevel` が空文字の場合のテストです。`normal` のロガーに切り替わって、変換が成功することを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = { ...baseConfig(presDir), onlySteps: [1], logLevel: '' }
       const browser = new FakeBrowser({ pages: [new FakePage()] })
       const deps: PipelineDependencies = {
@@ -497,7 +497,7 @@ describe('convertToPptx', () => {
 
   it('templatePath と outputDir が絶対パスのとき、変換に成功する', async () => {
     await explains('`templatePath` と `outputDir` に絶対パスを指定した場合のテストです。変換が成功することを確認します。')
-    const { config, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { config, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const config: PipelineConfig = {
         ...baseConfig(presDir),
         templatePath: path.join(presDir, 'dist'),
@@ -980,7 +980,7 @@ describe('convertToPptx の差分キャッシュ', () => {
 
   it('同じキーが複数のスライドにある場合は、hit と miss の組み合わせにかかわらず、後のスライドの値を採用する', async () => {
     await explains('同じキーを持つ `letterSpacingMap` が複数のスライドにある場合のテストです。すべて `miss` の場合も、片方だけ `hit` の場合も、スライド 2 の値が採用されることを確認します。')
-    const { SHARED_KEY, expectedWinner } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { SHARED_KEY, expectedWinner } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       // 集約は plan 順の Object.assign による後勝ちで、スライド 2 が常に勝つはず。
       // fake のキーがスライドごとにユニークだと衝突せず、集約順を壊しても全テストが pass してしまう。
       const SHARED_KEY = '共通見出し'
@@ -1224,7 +1224,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       expect(second.logger.info).toHaveBeenCalledWith('1 warnings')
       expect(second.logger.info).not.toHaveBeenCalledWith('no errors or warnings')
       // manifest 警告は末尾のサマリー集約ループでのみ出力し、readCacheState 内での即時出力と二重にならない。
-      // F-01 の回帰検知（プレフィックス無し 1 回とインデント付き 1 回の二重出力）。
+      // F-01 のリグレッションの検知（プレフィックス無し 1 回とインデント付き 1 回の二重出力）。
       expect(second.logger.warn).toHaveBeenCalledTimes(1)
       expect(second.logger.warn).toHaveBeenCalledWith(
         '  cannot read the cache manifest; cleaning existing artifacts and rebuilding',
@@ -1660,7 +1660,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('全スライドを走査する場合に singlePass が有効なら、1 パス変換の結果を使い、ステップごとの worker を呼ばない', async () => {
     await explains('`singlePass` が有効で全スライドを走査する場合のテストです。1 パス変換に全ステップと同時実行数が渡され、ステップごとの worker は呼ばれず、`timing` に 1 パス変換の情報が載ることを確認します。')
-    const { requests, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { requests, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const requests: SinglePassRequest[] = []
       const runner: SinglePassRunner = async (request) => {
         requests.push(request)
@@ -1697,7 +1697,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('1 パス変換で完了したステップをやり直しても、onStepProgress は完了を二重に数えない', async () => {
     await explains('1 パス変換が 1 つ目のステップの完了後に失敗し、ステップごとの変換でやり直す場合のテストです。2 つのステップが再変換されても、`onStepProgress` の報告が `0/2`・`1/2`・`2/2` の 3 回だけになることを確認します。')
-    const { reports, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { reports, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const reports: [number, number][] = []
       const { deps, workerCalls } = singlePassDeps(fullScanBrowser(), makeLogger(), firstStepThenBrokenRunner)
       return { reports, deps, workerCalls }
@@ -1717,7 +1717,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('singlePass が無効な場合は、1 パス変換を呼ばず、timing に singlePass を含めない', async () => {
     await explains('`singlePass` を指定しない場合のテストです。1 パス変換は呼ばれず、2 つのステップがステップごとの worker で変換され、`timing` に `singlePass` が含まれないことを確認します。')
-    const { deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const { deps, workerCalls } = singlePassDeps(fullScanBrowser(), makeLogger(), notCalledRunner)
       return { deps, workerCalls }
     })
@@ -1732,7 +1732,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('グループ単位で 1 パス変換を退避した場合は、警告を記録し、1 パス変換の結果と timing をそのまま使う', async () => {
     await explains('1 パス変換が、グループ単位でステップごとの変換へ切り替えた旨を報告する場合のテストです。警告が `warnings` とログに記録され、再変換は行われず、結果の `timing` が 1 パス変換の値のままになることを確認します。')
-    const { logger, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { logger, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const logger = makeLogger()
       const { deps, workerCalls } = singlePassDeps(fullScanBrowser(), logger, fallbackRunner)
       return { logger, deps, workerCalls }
@@ -1751,7 +1751,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('singlePassConcurrency を指定した場合は、その値を 1 パス変換のグループ数として渡す', async () => {
     await explains('`singlePassConcurrency` を 1 に指定した場合のテストです。1 パス変換に渡す同時実行数が、`concurrency` ではなく指定した値の 1 になることを確認します。')
-    const { requests, deps } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { requests, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const requests: SinglePassRequest[] = []
       const runner: SinglePassRunner = async (request) => {
         requests.push(request)
@@ -1771,7 +1771,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('hash ルータのデッキでも、ルータの判定結果を渡して、1 パス変換で変換する', async () => {
     await explains('hash ルータのデッキで `singlePass` が有効な場合のテストです。URL の形式として `hash: true` が 1 パス変換に渡され、ステップごとの worker は呼ばれず、警告も記録されないことを確認します。')
-    const { requests, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { requests, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const requests: SinglePassRequest[] = []
       const runner: SinglePassRunner = async (request) => {
         requests.push(request)
@@ -1801,7 +1801,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('print ルートが存在しない場合は、警告を 1 回だけ出力し、ステップごとの worker で変換して、timing に理由と判定時間を載せる', async () => {
     await explains('1 パス変換が、デッキに print ルートが存在しない旨を返す場合のテストです。警告が 1 回だけ出力され、すべてのステップがステップごとの worker で変換され、`slide_sync` の案内が含まれることを確認します。')
-    const { missing, runner, logger, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { missing, runner, logger, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const missing = { kind: 'printRouteMissing' as const, fallback: 'the deck build has no print route', detectMs: 12 }
       const runner = vi.fn<SinglePassRunner>(async () => ({ kind: 'printRouteMissing', timing: missing }))
       const logger = makeLogger()
@@ -1828,7 +1828,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('print ルートの判定が時間切れになった場合は、グループ単位の退避として警告し、slide_sync の案内を含めない', async () => {
     await explains('print ルートの判定が時間切れで、グループ単位に切り替わる場合のテストです。時間切れの理由を含む警告が記録され、再変換は行われず、警告に `slide_sync` の案内が含まれないことを確認します。')
-    const { reason, timing, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { reason, timing, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const reason = 'slide 1,2: cannot detect the print route; #print-container, #page-root did not appear within 5 s'
       const timing = { kind: 'converted' as const, groups: [{ slides: [1, 2], steps: 2, fallback: reason.slice('slide 1,2: '.length) }], fallbackSteps: ['1', '2'] }
       const runner: SinglePassRunner = async request => ({
@@ -1853,7 +1853,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('全スライドを走査しない場合（onlySteps を指定した場合）は、1 パス変換を呼ばずに警告を記録する', async () => {
     await explains('`singlePass` を有効にして `onlySteps` を指定した場合のテストです。1 パス変換は呼ばれず、指定したステップがステップごとの worker で変換され、全走査ではない旨の警告が記録されることを確認します。')
-    const { runner, deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { runner, deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const runner = vi.fn<SinglePassRunner>()
       const { deps, workerCalls } = singlePassDeps(new FakeBrowser({ pages: [new FakePage()] }), makeLogger(), runner)
       return { runner, deps, workerCalls }
@@ -1869,7 +1869,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   it('1 パス変換で例外が発生した場合は、途中の成果物を削除して、ステップごとの worker で変換し直す', async () => {
     await explains('1 パス変換が成果物を一部書き出した後に、例外で失敗する場合のテストです。途中の成果物が削除され、すべてのステップがステップごとの worker で変換し直され、失敗の理由を示す警告が記録されることを確認します。')
-    const { deps, workerCalls } = givenStepSync('変換の設定と、偽のブラウザ・サーバー・worker の依存がある', () => {
+    const { deps, workerCalls } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {
       const runner = partialThenThrowRunner
       const { deps, workerCalls } = singlePassDeps(fullScanBrowser(), makeLogger(), runner)
       return { deps, workerCalls }

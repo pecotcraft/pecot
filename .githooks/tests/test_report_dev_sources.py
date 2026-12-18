@@ -1,6 +1,6 @@
 """dev_sources.py（開発版のテストレポートの材料）の確かめ。
 
-GitHub の API・artifact の取り出し・list-test-lanes.sh は、関数を差し替えて偽の応答を返す。
+GitHub の API・artifact の取り出し・list-test-lanes.sh は、関数を差し替えてテスト用の応答を返す。
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def _ci_run(run_id: int, sha: str, event: str, **over: object) -> dict[str, obje
 
 
 class FakeGitHub:
-    """GitHub の REST と gh run download の偽物。呼ばれたパスを calls に残す。"""
+    """GitHub の REST と gh run download のテストダブル。呼ばれたパスを calls に残す。"""
 
     def __init__(self) -> None:
         self.dev_runs: dict[str, list[dict[str, object]]] = {}
