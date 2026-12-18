@@ -75,6 +75,8 @@ git checkout feat/description/123
 
 変更対象のファイルと周辺の既存パターンを読む。
 
+変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」にある。
+
 ### Step 4: 計画ドラフト作成
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には起票した Issue を書く。
@@ -120,6 +122,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 承認を受けたら、カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
 1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる
+   - 計画の Rule の区分ごとの `.feature` の変更は、[clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
 2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えに沿うように実装する
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 

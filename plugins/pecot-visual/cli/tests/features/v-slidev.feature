@@ -81,3 +81,24 @@ Feature: v-slidev
         path: '**/*.drawio.html'
         ---
         """
+
+  @req-070
+  Rule: 利用者がテーマを指定せずにスライドの作成を依頼すると、v-slidev は talk-dir を作成する前に、参照するテーマを決定のカードで利用者に尋ねる
+
+  @req-071
+  Rule: v-slidev は、利用者がアウトライン表を承認するまで、スライドのページを作成しない
+
+  @req-072
+  Rule: v-slidev は、利用者が指示していないページに showpiece の分類のレイアウトを選ばず、テーマが `status: deprecated` と宣言したレイアウトはどのページにも選ばない
+
+  @req-073
+  Rule: v-slidev は、ページを作成し終えると、Slidev のプレビューを起動し、表示の確認を決定のカードで利用者に依頼する
+
+  @req-074
+  Rule: 利用者が PPTX への変換を依頼すると、v-slidev は talk-dir の `pptx/` に、`slides.md` の title をファイル名にした PPTX のファイルを出力する
+
+  @req-075
+  Rule: 既存の talk-dir のページの変更を依頼されると、v-slidev はテーマのレイアウトの一覧を読み、その一覧にあるレイアウトでページを変更する
+
+  @req-076
+  Rule: 利用者が talk-dir の同期を依頼すると、v-slidev は talk-dir が参照するテーマとその版を、利用者が指定したものに変更する。`slides.md` の本文・`pages/`・`public/slides/` は残す

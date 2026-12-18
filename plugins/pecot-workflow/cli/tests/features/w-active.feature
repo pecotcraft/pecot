@@ -91,3 +91,18 @@ Feature: w-active
         max: 0
         ---
         """
+
+  @req-038
+  Rule: 計画の承認の後に Rule とシナリオを足すときは、「合意する」と「修正を依頼する」の決定のカードで合意を聞く
+
+  @req-039
+  Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
+
+  @req-040
+  Rule: 変更する機能の `.feature` が無いとき、w-active と w-quick は `.feature` を新しく作成することを計画に記載する
+
+  @req-041
+  Rule: w-plan-reviewer は、計画の Rule と `.feature` の `Rule:` の文を比べて指摘する。指摘するのは、既存の Rule と食い違う「新規」の Rule と、`.feature` に無い文を記載した「変更」「廃止」と区分の無い Rule とする
+
+  @req-042
+  Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する

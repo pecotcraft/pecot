@@ -49,3 +49,27 @@ Feature: w-quick
           input_match: '"method"\s*:\s*"create"'
         ---
         """
+
+  @req-043
+  Rule: w-quick が起票する Issue のタイトルは、先頭が [Task] になる
+
+  @req-044
+  Rule: 利用者が依頼のメッセージで pecot-lane の値を指定したときだけ、w-quick は起票した Issue のボードのカードの pecot-lane にその値を設定する
+
+  @req-045
+  Rule: w-quick は、Issue にリンクしたブランチを作成した後に、その Issue のボードのカードの pecot-status を Active に変更する
+
+  @req-046
+  Rule: w-quick は、計画の承認を利用者に依頼する決定のカードを表示する前に、Issue のボードのカードの Status を Needs Attention に変更する
+
+  @req-047
+  Rule: マージ済みの PR の作業の記録が作業ディレクトリに残っていると、w-quick は Issue のブランチをチェックアウトする前に、その PR の作業を session_finish で終了する
+
+  @req-048
+  Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
+
+  @req-049
+  Rule: 変更する機能の `.feature` が無いとき、w-active と w-quick は `.feature` を新しく作成することを計画に記載する
+
+  @req-050
+  Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する

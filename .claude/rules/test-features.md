@@ -48,6 +48,8 @@ Feature: w-quick
 - 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない
 - `interface-spec requirements` の出力は `libs/` の Rule を含まないので、最大の番号の確認に使わない
 - `plugins/` と `actions/` では、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
+- 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
+- 識別子は、計画・決定のカード・利用者への報告に記載しない
 
 ## eval
 

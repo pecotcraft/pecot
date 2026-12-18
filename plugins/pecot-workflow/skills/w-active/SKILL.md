@@ -93,6 +93,8 @@ git checkout feat/description/XXX
 
 Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存の実装と命名・テストの構成を読む。コードの編集は承認の後の Step 11 から始める。
 
+変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」にある。
+
 ### Step 7: 計画ドラフト作成
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には active Issue を書く。
@@ -149,6 +151,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 承認を受けたら、カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で実装する。
 
 1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる
+   - 計画の Rule の区分ごとの `.feature` の変更は、[clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
 2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えに沿うように実装する。main が実装するか、Rules を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 
