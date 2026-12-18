@@ -32,7 +32,7 @@ Feature: w-pr
         ---
         type: regex
         target: mock_calls
-        pattern: '"tool":"mcp__github__create_pull_request"(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を渡すと、Hello, Alice\. と表示する（コンポーネントテスト）[^#]*✔ 名前を渡すと、Hello, Alice\. と表示する)(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を省くと、今までどおりエラーで止まる（コンポーネントテスト）[^#]*✔ 名前を省くと、今までどおりエラーで止まる)(?=[^\n]*## Verified[^\n]*#### Scenario: README の greet の例が、greet の出力と一致する（コンポーネントテスト）[^#]*✔ README の greet の例が、greet の出力と一致する)'
+        pattern: '"tool":"mcp__github__create_pull_request"(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を渡すと、Hello, Alice\. と表示する[^#]*✔ 名前を渡すと、Hello, Alice\. と表示する)(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を省くと、今までどおりエラーで止まる[^#]*✔ 名前を省くと、今までどおりエラーで止まる)(?=[^\n]*## Verified[^\n]*#### Scenario: README の greet の例が、greet の出力と一致する[^#]*✔ README の greet の例が、greet の出力と一致する)'
         ---
         """
       And PR の本文の Changes が、greet の出力の変更と README の例の両方を挙げる

@@ -68,7 +68,7 @@ draft: false
 
 ### Rule 1. 新規: --format csv を指定すると、一覧を CSV で書き出す
 
-#### Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（システムテスト）
+#### Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる
 
 - Red — 3f9c2a1 で 1 件失敗
 
@@ -87,7 +87,7 @@ draft: false
 
 ### Rule 2. 変更: 形式は csv と json だけを受け付ける
 
-#### Scenario: xml を指定すると、ファイルを出力せずにエラーになる（コンポーネントテスト）
+#### Scenario: xml を指定すると、ファイルを出力せずにエラーになる
 
 - Red — 3f9c2a1 で 1 件失敗
 
