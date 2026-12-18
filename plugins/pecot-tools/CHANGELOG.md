@@ -1,3 +1,19 @@
+## 5.1.0 (2026-12-18)
+
+### 🚀 Features
+
+- AWS が無効と判定したアクセスキーの失敗を、新しい失敗の種別 `auth-invalid` で返すようにした。 ([#1275](https://github.com/pecotcraft/pecot/pull/1275), [#1142](https://github.com/pecotcraft/pecot/issues/1142))
+  案内は、アクセスキー・プロファイル・リージョンの確認を推奨する。
+
+
+### 🩹 Fixes
+
+- エージェントが読む文書とテストの題・コメントの用語を、**ISTQB の語**（コンポーネントテスト・リグレッション・カバレッジなど）にそろえる。 ([#1375](https://github.com/pecotcraft/pecot/pull/1375), [#1374](https://github.com/pecotcraft/pecot/issues/1374))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 5.0.0 (2026-12-14)
 
 ### 🩹 Fixes

@@ -1,3 +1,14 @@
+## 6.1.1 (2026-12-18)
+
+### 🩹 Fixes
+
+- v-evidence は、依頼に xlsx のタイトルが無いとき、決定のカードで尋ねずに、依頼の文と画像の内容からタイトルを決める。 ([#1379](https://github.com/pecotcraft/pecot/pull/1379), [#1347](https://github.com/pecotcraft/pecot/issues/1347))
+- エージェントが読む文書とテストの題・コメントの用語を、**ISTQB の語**（コンポーネントテスト・リグレッション・カバレッジなど）にそろえる。 ([#1375](https://github.com/pecotcraft/pecot/pull/1375), [#1374](https://github.com/pecotcraft/pecot/issues/1374))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.1.0 (2026-12-16)
 
 ### 🚀 Features

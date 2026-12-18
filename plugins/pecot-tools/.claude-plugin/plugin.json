@@ -1,6 +1,6 @@
 {
   "name": "pecot-t",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "pecot-t（pecot-tools）— 許可リストで限定した CLI コマンドを MCP ツールとして提供するプラグイン",
   "author": {
     "name": "pecot"
