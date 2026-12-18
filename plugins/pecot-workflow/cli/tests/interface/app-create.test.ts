@@ -274,7 +274,7 @@ function settleWithFakeTimersAfter(pageOpened: Promise<undefined>): <T>(pending:
 async function advanceFakeTimersUntil(state: Readonly<{ isSettled: boolean }>): Promise<void> {
   const startedAt = performance.now()
   while (!state.isSettled) {
-    if (performance.now() - startedAt > 30_000) throw new Error('app_create が偽のタイマーで終わりませんでした')
+    if (performance.now() - startedAt > 30_000) throw new Error('app_create がタイマーのテストダブルで終わりませんでした')
     await vi.advanceTimersByTimeAsync(5000)
     await new Promise<void>((resolve) => {
       setImmediate(resolve)

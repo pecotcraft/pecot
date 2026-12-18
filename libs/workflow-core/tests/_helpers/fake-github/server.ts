@@ -196,7 +196,7 @@ function substitute(text: string, baseUrl: string): string {
 
 export interface StartOptions {
   /**
-  server を listen し、得たポートを返す。既定は OS が空きポートを選ぶ。テストが偽の関数を差し込む
+  server を listen し、得たポートを返す。既定は OS が空きポートを選ぶ。テストが関数のテストダブルを差し込む
   */
   readonly listen?: (server: Server) => Promise<number>
 }
