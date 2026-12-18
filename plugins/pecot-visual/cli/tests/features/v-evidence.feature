@@ -1,7 +1,7 @@
 @system @eval
 Feature: v-evidence
 
-  @req-036
+  @req-035
   Rule: v-evidence は、利用者が用意したスクリーンショットを操作の順に並べ、作業エビデンスの xlsx にまとめる
 
     Scenario: 既定のまま作ると答えると、スクリーンショットを操作の順に並べた xlsx を作って報告し、見た目を確かめるカードを出す
