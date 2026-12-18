@@ -16,8 +16,8 @@ import { scenarioStepsConfig } from '../interface-spec/src/eslint/scenario-steps
 import { testDescriptionConfig } from '../interface-spec/src/eslint/test-description.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
-const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
-const KUTEN = '題が句点で終わる（.claude/rules/test-conventions.md）'
+const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
 
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },

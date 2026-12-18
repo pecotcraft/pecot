@@ -6,7 +6,7 @@ import type { Rule } from 'eslint'
 
 type Expression = Extract<Rule.Node, { type: 'MemberExpression' }>['object']
 
-const CONVENTION = '.claude/rules/test-conventions.md'
+const CONVENTION = '.claude/rules/test-titles.md'
 const ROOT_NAMES: ReadonlySet<string> = new Set(['describe', 'suite'])
 
 // 定義書はパスごとに一度だけ読む。

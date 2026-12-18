@@ -9,8 +9,8 @@ import { testDescriptionConfig } from "../../libs/interface-spec/src/eslint/test
 
 const testFiles = ["tests/**/*.test.mjs"];
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`;
-const NO_JA = "題に日本語が無い（.claude/rules/test-conventions.md）";
-const KUTEN = "題が句点で終わる（.claude/rules/test-conventions.md）";
+const NO_JA = "題に日本語が無い（.claude/rules/test-titles.md）";
+const KUTEN = "題が句点で終わる（.claude/rules/test-titles.md）";
 
 export default [
   { ignores: ["node_modules/**", "test-results/**"] },

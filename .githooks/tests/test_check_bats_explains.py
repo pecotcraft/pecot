@@ -131,7 +131,7 @@ def test_reports_test_without_explains(
     with then_step("終了コード 1 で終わり、場所と理由の行と規約への案内を出力する"):
         assert result.returncode == 1
         assert result.stderr.splitlines()[0] == f"{tmp_path / 'sample.bats'}:5: 題です: {message}"
-        assert ".claude/rules/test-conventions.md" in result.stderr
+        assert ".claude/rules/test-titles.md" in result.stderr
 
 
 @allure.title("関数で作るテストの本体が explains で始まらないと、関数名を添えて止める")

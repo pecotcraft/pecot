@@ -5,7 +5,7 @@ import type { Rule } from 'eslint'
 
 type Expression = Extract<Rule.Node, { type: 'MemberExpression' }>['object']
 
-const CONVENTION = '.claude/rules/test-conventions.md'
+const CONVENTION = '.claude/rules/test-titles.md'
 const ROOT_NAMES: ReadonlySet<string> = new Set(['it', 'test', 'describe', 'suite'])
 const TABLE_METHODS: ReadonlySet<string> = new Set(['each', 'for'])
 

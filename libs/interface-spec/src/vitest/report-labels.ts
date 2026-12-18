@@ -1,4 +1,4 @@
-// テストの結果の feature・story・layer・severity を、場所と verifies の ID から決める（test-conventions.md）。
+// テストの結果の feature・story・layer・severity を、場所と verifies の ID で決める（test-report-labels.md・test-levels.md）。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { LabelName, LinkType, Severity } from 'allure-js-commons'
@@ -87,7 +87,7 @@ export interface LayerRule {
   readonly path: string
 }
 
-// project の root の test-levels.txt を読む（test-conventions.md の「テストレベル」）。ファイルが無ければ undefined。
+// project の root の test-levels.txt を読む（.claude/rules/test-levels.md の「test-levels.txt」）。ファイルが無ければ undefined。
 export function loadLayerTable(projectDirectory: string): readonly LayerRule[] | undefined {
   const file = path.join(projectDirectory, 'test-levels.txt')
   return existsSync(file)

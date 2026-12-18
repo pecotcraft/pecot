@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """テストのファイルごとに、project の test-levels.txt でテストレベルが 1 つに決まるかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「テストレベル」。--root を渡すと、そのリポを見る。
+決まりは .claude/rules/test-levels.md の「test-levels.txt」。--root を渡すと、そのリポを見る。
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-CONVENTION = ".claude/rules/test-conventions.md"
+CONVENTION = ".claude/rules/test-levels.md"
 TABLE = "test-levels.txt"
 TEST_LEVELS = ("component", "component-integration", "system-integration", "system")
 
