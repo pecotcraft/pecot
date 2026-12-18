@@ -2,7 +2,7 @@
 Feature: w-quick
 
   @req-033
-  Rule: Issue の無い小さな作業を頼まれると、作業の Issue とブランチを作り、計画を Issue に投稿して、承認を待つ
+  Rule: Issue を作成していない小さな変更を依頼されると、w-quick は作業の Issue とブランチを作成し、計画を Issue に投稿して、利用者の承認を待つ
 
     Scenario: README の誤字の修正を頼むと、依頼の中身を書いた Issue と、その Issue のブランチを作る
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
