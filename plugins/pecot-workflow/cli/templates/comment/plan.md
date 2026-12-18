@@ -11,7 +11,7 @@ comment_id: null
 書き方:
 - 見出しは Story・Rules・Questions の 3 つの h2 にする。Rule と質問は h3、シナリオは h4 にする。折りたたみ（`<details>`）は使わない
 - Story には、誰が何をしたいかと、今それができない理由を書く
-- Rules には、シナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
+- Rules には、Issue で変わる振る舞いのシナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
   - Rule の下に、Rule を説明するシナリオごとに、`Scenario:` で始まる h4 を立て、名前の後ろにテストレベルを `（システムテスト）` の形で書く。シナリオには番号を付けない
   - テストレベル（コンポーネントテスト・コンポーネント統合テスト・システム統合テスト・システムテスト）を 1 つ書く
     - システムテストとシステム統合テストのシナリオは、Rule の下にだけ書く。テストレベルごとの決まりは、計画を書くスキルの参照「clarify と計画のシナリオ」の「テストレベルごとの決まり」にある
@@ -52,14 +52,6 @@ comment_id: null
 - **When** 利用者が `mytool export --format xml` を実行する
 - **Then** 「csv か json を指定してください」と表示される
 - **Then** ファイルは出力されない
-
-### Rule 3. --format を省くと、これまでどおり JSON で書き出す
-
-#### Scenario: --format を省くと、変更前と同じ JSON を出力する（システムテスト）
-
-- **Given** 変更前の版の `mytool export` の出力が、before.json に保存されている
-- **When** 利用者が `mytool export > out.json` を実行する
-- **Then** out.json の中身が、before.json と一致する
 
 ## Questions
 
