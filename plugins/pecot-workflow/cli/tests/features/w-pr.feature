@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-pr
 
-  @req-036
+  @req-037
   Rule: w-pr は、作業のブランチの変更から題と本文を生成して PR を作成し、CI の成功の後にレビューの指摘に対応する
 
     Scenario: PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る
