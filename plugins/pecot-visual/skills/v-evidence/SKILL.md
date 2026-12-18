@@ -2,7 +2,7 @@
 name: v-evidence
 description: |
   スクリーンショット画像を統一フォーマットの作業エビデンス xlsx にまとめます。
-  Use when the user has screenshots and wants them compiled into an evidence workbook — collects title, captions, order, and annotations interactively, then generates the xlsx. Triggers: "エビデンス作成", "エビデンスxlsx", "スクリーンショットをxlsxに", "作業証跡".
+  Use when the user has screenshots and wants them compiled into an evidence workbook — collects images, captions, order, and annotations interactively, picks a title from the request and the images when none is given, then generates the xlsx. Triggers: "エビデンス作成", "エビデンスxlsx", "スクリーンショットをxlsxに", "作業証跡".
   Do NOT use for diagrams (use v-drawio) or slide decks (use v-slidev).
 when_to_use: "作業の証跡を残したい、スクリーンショットをエビデンス表にまとめたい"
 argument-hint: "[画像のパス]"
