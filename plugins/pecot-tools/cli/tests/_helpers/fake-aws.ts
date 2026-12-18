@@ -1,4 +1,4 @@
-// 偽 awscli（tests/_fixtures/fake-aws/aws）を PATH 先頭へ差し込むヘルパ。
+// awscli のテストダブル（tests/_fixtures/fake-aws/aws）を PATH 先頭へ差し込むヘルパ。
 //
 // infra の子プロセス実行と mcp の実行パイプラインは、いずれも実 awscli を導入せずに検証する。
 // 差し込み条件（PATH・fixture ディレクトリ・呼び出し記録）がファイルごとにずれると、挙動の差の原因になる。
@@ -21,7 +21,7 @@ import path from 'node:path'
 import { afterEach, vi } from 'vitest'
 
 /**
-偽 awscli を置いたディレクトリ。PATH の先頭に差し込む。
+awscli のテストダブルを置いたディレクトリ。PATH の先頭に差し込む。
 */
 export const FAKE_AWS_BIN_DIR = path.resolve(import.meta.dirname, '..', '_fixtures', 'fake-aws')
 
@@ -32,7 +32,7 @@ export const FAKE_AWS_FIXTURE_DIR = path.join(FAKE_AWS_BIN_DIR, 'fixtures')
 
 export interface FakeAwsOptions {
   /**
-  fixture 名の明示。省略時は偽 awscli が `<service>-<subcommand>` を使う。
+  fixture 名の明示。省略時は awscli のテストダブルが `<service>-<subcommand>` を使う。
   */
   readonly fixture?: string
   /**
@@ -43,7 +43,7 @@ export interface FakeAwsOptions {
   SIGTERM を受けるまで応答しない。
 
   `exitWhenFile` と同時に true にしてはならない。
-  偽 awscli（fake-aws/aws）は HANG の無限待機（`sleep infinity`）へ先に入る。
+  awscli のテストダブル（fake-aws/aws）は HANG の無限待機（`sleep infinity`）へ先に入る。
   EXIT_WHEN_FILE 側の待機ループには進まず、`release()` は働かなくなる。片方だけを使う。
   */
   readonly hang?: boolean
@@ -70,11 +70,11 @@ export interface FakeAws {
   */
   callLog(): readonly (readonly string[])[]
   /**
-  最後に起動した偽 awscli の PID。
+  最後に起動した awscli のテストダブルの PID。
   */
   pid(): number | undefined
   /**
-  `exitWhenFile` で待機している偽 awscli を進ませる。
+  `exitWhenFile` で待機している awscli のテストダブルを進ませる。
   */
   release(): void
   /**
@@ -84,11 +84,11 @@ export interface FakeAws {
 }
 
 /**
-偽 awscli の差し込み条件一式。env は子プロセスへ渡す形、パスは記録の読み出しに使う。
+awscli のテストダブルの差し込み条件一式。env は子プロセスへ渡す形、パスは記録の読み出しに使う。
 */
 export interface FakeAwsEnvironment {
   /**
-  偽 awscli を PATH 先頭に置いた環境変数。
+  awscli のテストダブルを PATH 先頭に置いた環境変数。
   */
   readonly env: Record<string, string>
   /**
@@ -96,7 +96,7 @@ export interface FakeAwsEnvironment {
   */
   readonly callLogPath: string
   /**
-  最後に起動した偽 awscli の PID の書き出し先。
+  最後に起動した awscli のテストダブルの PID の書き出し先。
   */
   readonly pidFilePath: string
   /**
@@ -128,7 +128,7 @@ export function readCallLog(logPath: string): readonly (readonly string[])[] {
 }
 
 /**
-最後に起動した偽 awscli の PID を読む。env だけを使う e2e からも読めるよう公開する。
+最後に起動した awscli のテストダブルの PID を読む。env だけを使う e2e からも読めるよう公開する。
 */
 export function readPidFile(pidPath: string): number | undefined {
   if (!existsSync(pidPath)) return undefined
@@ -140,7 +140,7 @@ export function readPidFile(pidPath: string): number | undefined {
 }
 
 /**
-偽 awscli の差し込み条件を組み立てる（環境変数の適用はしない）。
+awscli のテストダブルの差し込み条件を組み立てる（環境変数の適用はしない）。
 
 同じプロセスの中で呼ぶテストは vi.stubEnv 経由（installFakeAws）で使い、実プロセスを起こす e2e は
 返り値の env を子プロセスへそのまま渡す。条件の組み立てが 2 実装に割れないようここへ 1 本置く。
@@ -171,7 +171,7 @@ export function fakeAwsEnvironment(options: Readonly<FakeAwsOptions> = {}): Fake
 }
 
 /**
-偽 awscli を PATH の先頭に差し込む。PATH を stub するので it.concurrent と併用しない。
+awscli のテストダブルを PATH の先頭に差し込む。PATH を stub するので it.concurrent と併用しない。
 */
 export function installFakeAws(options: Readonly<FakeAwsOptions> = {}): FakeAws {
   const environment = fakeAwsEnvironment(options)
@@ -200,10 +200,10 @@ export function withoutAws(): FakeAws {
 
   return {
     callLog: () => [],
-    // 偽 awscli は起動しないので PID ファイルも作られない（常に undefined）。
+    // awscli のテストダブルは起動しないので PID ファイルも作られない（常に undefined）。
     pid: () => readPidFile(path.join(emptyDirectory, 'pid')),
     release: () => {
-      // 偽 awscli を起動しないので待機している子も居ない。FakeAws を満たすための空実装。
+      // awscli のテストダブルを起動しないので待機している子も居ない。FakeAws を満たすための空実装。
     },
     restore: () => {
       vi.unstubAllEnvs()
@@ -213,18 +213,18 @@ export function withoutAws(): FakeAws {
 }
 
 /**
-テスト内で差し込んだ偽 awscli を `afterEach` でまとめて戻す関数。
+テスト内で差し込んだ awscli のテストダブルを `afterEach` でまとめて戻す関数。
 `describe` / ファイルの直下で 1 度だけ呼び、テスト内では `install` / `withoutAws` を使う。
 */
 export interface FakeAwsSession {
   readonly install: (options?: Readonly<FakeAwsOptions>) => FakeAws
   readonly withoutAws: () => FakeAws
   /**
-  直近に差し込んだ偽 awscli を戻し、条件を変えて差し込み直す。
+  直近に差し込んだ awscli のテストダブルを戻し、条件を変えて差し込み直す。
   */
   readonly reinstall: (options?: Readonly<FakeAwsOptions>) => FakeAws
   /**
-  直近に差し込んだ偽 awscli。まだ差し込んでいなければ例外にする。
+  直近に差し込んだ awscli のテストダブル。まだ差し込んでいなければ例外にする。
   */
   readonly current: () => FakeAws
 }
@@ -252,7 +252,7 @@ export function useFakeAws(): FakeAwsSession {
     },
     current: () => {
       const latest = installed.at(-1)
-      if (latest === undefined) throw new Error('偽 awscli を差し込めていません')
+      if (latest === undefined) throw new Error('awscli のテストダブルを差し込めていません')
       return latest
     },
   }

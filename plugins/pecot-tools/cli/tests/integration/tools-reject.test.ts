@@ -93,7 +93,7 @@ function assertSchemaError(
   return result.content.map(part => (part.type === 'text' ? part.text : '')).join('\n')
 }
 
-const GIVEN = '偽の awscli があり、MCP のサーバにつながっている'
+const GIVEN = 'awscli のテストダブルがあり、MCP のサーバにつながっている'
 const ATHENA = 'aws_athena_start_query_execution'
 
 describe('Athena の変更系・複文', () => {

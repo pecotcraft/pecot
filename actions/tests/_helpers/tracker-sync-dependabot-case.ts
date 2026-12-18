@@ -1,4 +1,4 @@
-// tracker-sync の dependabot のテストが共有する準備。PR のノード・Tracker の Issue・偽の GitHub の応答を組み立てる。
+// tracker-sync の dependabot のテストが共有する準備。PR のノード・Tracker の Issue・GitHub のテストダブルの応答を組み立てる。
 // 時刻に頼る理由（30 分・24 時間）は、NOW を基準にした経過時間で PR を作って確かめる。
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
@@ -62,7 +62,7 @@ export function pullRequest(options: Readonly<PrOptions> = {}): JsonObject {
 }
 
 /**
-open の Tracker の Issue。ラベルでの絞り込みは偽サーバが見ないので、応答にそのまま載せる
+open の Tracker の Issue。ラベルでの絞り込みはサーバのテストダブルが見ないので、応答にそのまま載せる
 */
 export function trackerIssue(number: number, body: string, state = 'open'): JsonObject {
   return { number, state, body, labels: [{ name: 'dependabot-pr' }] }
@@ -78,7 +78,7 @@ export function trackerBody(rows: readonly (readonly [number, string, string])[]
   return `<!-- pecot-dependabot-pr: tracker -->\n\n<!-- pecot-dependabot-pr: list-begin -->\n## dependabot PR\n\n${table}\n<!-- pecot-dependabot-pr: list-end -->\n${outside}`
 }
 
-// --- 偽の GitHub の応答 ---
+// --- GitHub のテストダブルの応答 ---
 
 export function pullRequestList(nodes: readonly JsonObject[]): ResponseRule {
   const data = { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: JSON_NULL }, nodes } } }

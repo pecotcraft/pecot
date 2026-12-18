@@ -82,7 +82,7 @@ bats_test_function --description "スコープ付きのパッケージ名の npm
 bats_test_function --description "npm: の指定を含まない concurrently は、違反として返さない" -- refute_scripts_violation '{"x":"concurrently \"node a.mjs\" \"node b.mjs\""}'
 bats_test_function --description "scripts の無い package.json は、違反を返さない" -- refute_scripts_violation '{}'
 
-# $1=package.json の JSON $2=期待値（<形>|<name>|<version>|<onFail>|<engines の node 以外>|<packageManager>）
+# $1=package.json の JSON $2=期待結果（<形>|<name>|<version>|<onFail>|<engines の node 以外>|<packageManager>）
 assert_pm_declaration() {
     explains "\`read_pm_declaration\` で \`package.json\` の宣言を読むテストです。\`devEngines.packageManager\` の形と値、\`engines\` の \`node\` 以外のキー、\`packageManager\` が、決まった順に区切られて返ることを確認します。"
     given_step "宣言を持つ package.json がある"
@@ -101,7 +101,7 @@ bats_test_function --description "devEngines の宣言が無いと、形に none
 bats_test_function --description "engines に node 以外のキーがあると、そのキーをカンマ区切りで返す" -- assert_pm_declaration '{"engines":{"node":"^24","npm":"<0.0.0","yarn":"<0.0.0"}}' 'none||||npm,yarn|'
 bats_test_function --description "engines が node だけなら、余分なキーの欄を空で返す" -- assert_pm_declaration '{"engines":{"node":"^24"}}' 'none|||||'
 
-# $1=pnpm-workspace.yaml の中身（\n で改行） $2=nodeLinker の期待値
+# $1=pnpm-workspace.yaml の中身（\n で改行） $2=nodeLinker の期待結果
 assert_workspace_setting() {
     explains "\`read_workspace_setting\` で \`pnpm-workspace.yaml\` の \`nodeLinker\` を読むテストです。トップレベルのキーの値だけが YAML として読まれ、コメントの行と入れ子のキーは読まれないことを確認します。"
     given_step "nodeLinker の行を含む pnpm-workspace.yaml がある"

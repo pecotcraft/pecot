@@ -43,7 +43,7 @@ function captureError(action: () => unknown): unknown {
 }
 
 describe('createSandbox', () => {
-  it('origin は git@host:owner/repo.git の形で、偽 ssh 経由で ベアリポジトリに届く', async () => {
+  it('origin は git@host:owner/repo.git の形で、ssh のテストダブル経由で ベアリポジトリに届く', async () => {
     await explains('サンドボックスのリポジトリの作成のテストです。`origin` の URL が `git@ghes.example.com:o/r.git` の形になり、ブランチとコミットが指定どおりで、push と fetch が成功することを確認します。')
     const sandbox = givenStepSync('owner・name・branch と追加のブランチ・コミットを指定したサンドボックスがある', () => make(`setup:
   repo:
@@ -108,7 +108,7 @@ describe('createSandbox', () => {
   })
 
   it('gh のスタブは、token を指定すると auth token で返し、指定しないと終了コード 1 で終了する', async () => {
-    await explains('偽の `gh` コマンドのテストです。`token` を指定した場合は `gh auth token` がその値を出力し、指定しない場合は失敗（終了コード 1）になることを確認します。')
+    await explains('`gh` コマンドのテストダブルのテストです。`token` を指定した場合は `gh auth token` がその値を出力し、指定しない場合は失敗（終了コード 1）になることを確認します。')
     const { withToken, without } = givenStepSync('token ありと token なしのサンドボックスがある', () => ({ withToken: make('setup:\n  gh: { token: abc }\n'), without: make('') }))
     const observed = whenStepSync('それぞれで gh auth token を動かす', () => ({
       token: run(withToken, 'gh', ['auth', 'token']).trim(),

@@ -1,11 +1,11 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// session-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub は偽サーバ、作業場所は一時リポにする。
+// session-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブル、作業場所は一時リポにする。
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
-// 偽の時計は HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
+// 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
 const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
   await Promise.resolve()
 }) }))
@@ -155,7 +155,7 @@ function prepare(setup: Readonly<FinishSetup>): ProjectFixture {
 
 async function finish(rules: readonly ResponseRule[], inputs: Inputs = CLEANUP, setup: Readonly<FinishSetup> = {}): Promise<FinishRun> {
   const project = givenStepSync('プロジェクトの設定を持つ一時のリポを作成する', () => prepare(setup))
-  const github = await givenStep('PR・Issue・ボードの応答を返す偽の GitHub を起動する', async () => await startGithub(rules))
+  const github = await givenStep('PR・Issue・ボードの応答を返す GitHub のテストダブルを起動する', async () => await startGithub(rules))
   const result = await whenStep('session-finish の action を呼び出す', async () => await runActionCase(main, { token: 'dummy-token', ...inputs }))
   return { ...result, github, project }
 }

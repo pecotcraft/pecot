@@ -1,5 +1,5 @@
 // 対応する Python のテストは cli/tests/core/test_dependabot_prs.py。
-// 期待値のうち Python と細かく違いうるもの（版の計算・時刻の読み）は、Python で実際に動かして確かめた値。
+// 期待結果のうち Python と細かく違いうるもの（版の計算・時刻の読み）は、Python で実際に動かして確かめた値。
 import { describe, expect, it } from 'vitest'
 
 import {

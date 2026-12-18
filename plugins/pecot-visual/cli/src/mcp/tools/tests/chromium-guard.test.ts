@@ -128,7 +128,7 @@ afterEach(() => {
 describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内する', () => {
   it('Chromium を取得済みの場合は、undefined を返し、実際の処理を止めない', async () => {
     await explains('Chromium の実行時ガード `ensureChromium` の、既定の設定のテストです。Chromium を取得済みの場合に `undefined` を返し、取得の処理を呼び出さないことを確認します。')
-    const { deps, installCalls } = givenStepSync('取得済みで自動取得の無い偽の依存を用意してある', () => fakeDependencies({ installed: true, autoInstall: false }))
+    const { deps, installCalls } = givenStepSync('取得済みで自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: true, autoInstall: false }))
 
     const rejected = await whenStep('取得済みの状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
 
@@ -140,7 +140,7 @@ describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内
 
   it('Chromium を取得していない場合は、取得を試みずに、失敗の結果を返す', async () => {
     await explains('Chromium を取得しておらず、自動取得も有効にしていない場合の `ensureChromium` のテストです。取得の処理を呼び出さず、`chromium-not-installed` の失敗の結果を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('未取得で自動取得の無い偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+    const { deps, installCalls } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
 
     const rejected = await whenStep('未取得の状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
 
@@ -159,7 +159,7 @@ describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内
 
   it('案内文に、不足しているもの、期待していた場所、実行すべき操作が含まれる', async () => {
     await explains('Chromium を取得していない場合の、案内文のテストです。Chromium が存在しないこと、期待していた場所、`runtime_setup` ツールの呼び出し、ダウンロードの量（`120MB`）、環境変数による自動取得の方法が含まれることを確認します。')
-    const { deps } = givenStepSync('未取得で自動取得の無い偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
 
     const outcome = await whenStep('未取得の状態でensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
     const detail = whenStepSync('結果から案内文を取り出す', () => String(outcome?.detail))
@@ -180,7 +180,7 @@ describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内
     await explains('Chromium の取得先を特定できない場合の `ensureChromium` のテストです。期待していた場所が既定の Playwright のディレクトリと案内され、案内文に `undefined` が含まれないことを確認します。')
     // PLAYWRIGHT_BROWSERS_PATH=0 や HOME 無しでは場所が決まらない。undefined を
     // そのまま文言へ埋めると「undefined に見つかりません」になり、誘導として読めない。
-    const { deps } = givenStepSync('未取得で自動取得の無い偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
 
     // eslint-disable-next-line unicorn/no-useless-undefined -- browsersRoot は場所を特定できないとき undefined を返す契約
     const rejected = await whenStep('取得先が特定できない状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', { ...deps, browsersRoot: () => undefined }))
@@ -193,7 +193,7 @@ describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内
 
   it('detail には、runtime_setup ツールの名前を含める', async () => {
     await explains('`slide_convert` のために `ensureChromium` を実行した場合のテストです。`detail` に、ツール名の `slide_convert` と、`runtime_setup` ツールの呼び出しの案内が含まれることを確認します。')
-    const { deps } = givenStepSync('未取得で自動取得の無い偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
 
     const outcome = await whenStep('slide_convert のために ensureChromium を呼ぶ', async () => ensureChromium('slide_convert', deps))
     const detail = whenStepSync('結果から案内文を取り出す', () => outcome?.detail ?? '')
@@ -208,7 +208,7 @@ describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内
 describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', () => {
   it('Chromium を取得していない場合は取得し、成功すれば処理を続ける', async () => {
     await explains('自動取得を有効にして、Chromium を取得していない場合の `ensureChromium` のテストです。取得の処理を 1 回呼び出し、成功した場合に `undefined` を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('未取得で自動取得のある偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
+    const { deps, installCalls } = givenStepSync('未取得で自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
 
     const rejected = await whenStep('未取得の状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
 
@@ -220,7 +220,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
   it('取得済みの場合は、自動取得を有効にしていても、取得しない', async () => {
     await explains('自動取得を有効にして、Chromium を取得済みの場合の `ensureChromium` のテストです。取得の処理を呼び出さず、`undefined` を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('取得済みで自動取得のある偽の依存を用意してある', () => fakeDependencies({ installed: true, autoInstall: true }))
+    const { deps, installCalls } = givenStepSync('取得済みで自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: true, autoInstall: true }))
 
     const rejected = await whenStep('取得済みの状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
 
@@ -232,7 +232,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
   it('取得が失敗した場合は、理由と復旧の手順を返す', async () => {
     await explains('自動取得が失敗する場合の `ensureChromium` のテストです。`chromium-install-failed` の失敗になり、プロキシの環境変数などの復旧手順が含まれ、`log` に標準出力と標準エラー出力が入ることを確認します。')
-    const { deps } = givenStepSync('取得が終了コード 1 で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('取得が終了コード 1 で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       install: () => Promise.resolve(spawnResult({
@@ -261,7 +261,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
     await explains('取得が TLS の証明書の検証で失敗した場合の `ensureChromium` のテストです。これまでの案内に加えて、`NODE_EXTRA_CA_CERTS` を確認する案内が含まれ、同梱の証明書には触れないことを確認します。')
     // SSL を中継するプロキシの CA が無いと TLS で落ちる。
     // pecot は証明書を同梱しないので、runtime_setup ツール側と同じ判定・同じ文言で NODE_EXTRA_CA_CERTS を案内する。
-    const { deps } = givenStepSync('証明書の検証で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('証明書の検証で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       install: () => Promise.resolve(spawnResult({
@@ -284,7 +284,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
   it('取得のコマンドを起動できなかった場合は、exit null と書かずに、起動できなかったことを返す', async () => {
     await explains('取得のコマンドを起動できず、終了コードが `null` になる場合の `ensureChromium` のテストです。`exit null` とは書かず、`could not start the download command` と案内することを確認します。')
     // playwright を解決できない / node を起動できないケース。SpawnResult は exitCode: null で表す。
-    const { deps } = givenStepSync('取得のコマンドを起動できない偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('取得のコマンドを起動できない依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       // eslint-disable-next-line unicorn/no-null -- 起動失敗は exitCode / signal とも null
@@ -302,7 +302,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
   it('シグナルで終了した場合は、中断として返す', async () => {
     await explains('取得のコマンドが `SIGTERM` で終了した場合の `ensureChromium` のテストです。`exit null` とは書かず、`detail` にシグナルの名前が含まれることを確認します。')
-    const { deps } = givenStepSync('SIGTERM で終了する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('SIGTERM で終了する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       // eslint-disable-next-line unicorn/no-null -- シグナル終了は exitCode が null
@@ -321,7 +321,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
   it('ロックの待ち時間が上限を超えた場合は、別のプロセスが取得中であることを返す', async () => {
     await explains('取得のコマンドが、ロックの競合を示す終了コードで終了した場合の `ensureChromium` のテストです。別のプロセスがダウンロード中であることを示すメッセージが、`detail` に含まれることを確認します。')
     // flock(1) の -E で指定した exit code。取得コマンド自身の失敗と区別する。
-    const { deps } = givenStepSync('ロックの競合の終了コードを返す偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('ロックの競合の終了コードを返す依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       install: () => Promise.resolve(spawnResult({ exitCode: LOCK_CONFLICT_EXIT_CODE })),
@@ -336,7 +336,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
   it('呼び出し元の signal を、取得のコマンドへ渡す', async () => {
     await explains('`ensureChromium` に `signal` を渡して呼び出した場合のテストです。取得の処理が、渡した `signal` と同じものを受け取ることを確認します。')
-    const { deps, installSignal } = givenStepSync('未取得で自動取得のある偽の依存を用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
+    const { deps, installSignal } = givenStepSync('未取得で自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
     const controller = new AbortController()
 
     await whenStep('signal を渡して ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps, controller.signal))
@@ -348,7 +348,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
   it('タイムアウトした場合は、タイムアウトしたことを理由として返す', async () => {
     await explains('取得のコマンドがタイムアウトした場合の `ensureChromium` のテストです。`detail` に、ダウンロードがタイムアウトしたことを示すメッセージが含まれることを確認します。')
-    const { deps } = givenStepSync('取得がタイムアウトする偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('取得がタイムアウトする依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       autoInstall: true,
       install: () => Promise.resolve(spawnResult({ exitCode: 1, timedOut: true })),
@@ -364,7 +364,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
   it('終了コードが 0 でも、Chromium が配置されていない場合は、失敗として扱う', async () => {
     await explains('取得のコマンドは成功したが、Chromium が配置されていない場合の `ensureChromium` のテストです。`chromium-install-failed` の失敗になり、`detail` に期待していた場所が含まれることを確認します。')
     // 「取得コマンドは成功したが skip されただけ」を成功と取り違えないための分岐。
-    const dependencies = givenStepSync('取得が成功しても配置されない偽の依存を用意してある', (): ChromiumDependencies => ({
+    const dependencies = givenStepSync('取得が成功しても配置されない依存のテストダブルを用意してある', (): ChromiumDependencies => ({
       isInstalled: () => Promise.resolve(false),
       isAutoInstallEnabled: () => true,
       browsersRoot: () => '/fake/ms-playwright',

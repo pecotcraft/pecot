@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の JSON-RPC の型は mutable */
 // 子プロセスを待つ MCP のツールが ping に答え、取り消しで子を止めること（PW-COMMON-24・25）を、同じプロセスのクライアントから確かめる。
-// git のリモートは、GIT_SSH に置いた眠る偽物で待たせる。
+// git のリモートは、GIT_SSH に置いた眠るテストダブルで待たせる。
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -67,7 +67,7 @@ function openStacked(): Workspace {
   return workspace
 }
 
-// git のリモートの接続（GIT_SSH）を眠る偽物に替える
+// git のリモートの接続（GIT_SSH）を眠るテストダブルに替える
 function hangRemote(workspace: Readonly<Workspace>): Sleeper {
   const sleeper = writeSleeper(path.join(workspace.root, 'hang'), 'ssh')
   setEnvironment({ GIT_SSH: sleeper.script })

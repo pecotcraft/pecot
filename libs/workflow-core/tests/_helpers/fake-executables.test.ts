@@ -56,11 +56,11 @@ function run(command: string, arguments_: readonly string[]): { readonly stdout:
   return { stdout: result.stdout, stderr: result.stderr, status: result.status }
 }
 
-describe('偽の実行ファイル', () => {
+describe('実行ファイルのテストダブル', () => {
   it('gh auth token は token を出力し、それ以外のコマンドは終了コード 1 になる', async () => {
-    await explains('偽の `gh` を `installFakeGh` で用意するテストです。`gh auth token` は `token` を出力して終了コード 0 になり、`gh api x` は終了コード 1 になることを確認します。')
+    await explains('`gh` のテストダブルを `installFakeGh` で用意するテストです。`gh auth token` は `token` を出力して終了コード 0 になり、`gh api x` は終了コード 1 になることを確認します。')
     const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    givenStepSync('token を指定した偽の gh を置いて、PATH の先頭に足している', () => {
+    givenStepSync('token を指定した gh のテストダブルを置いて、PATH の先頭に足している', () => {
       installFakeGh(bin, { token: 'ghp_x' })
       prependToPath(bin)
     })
@@ -74,7 +74,7 @@ describe('偽の実行ファイル', () => {
   it('token を指定しない gh は、常に終了コード 1 になる', async () => {
     await explains('`installFakeGh` を `token` なしで呼び出した場合に、`gh auth token` の終了コードが 1 になることを確認します。')
     const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    givenStepSync('token を指定しない偽の gh を置いて、PATH の先頭に足している', () => {
+    givenStepSync('token を指定しない gh のテストダブルを置いて、PATH の先頭に足している', () => {
       installFakeGh(bin)
       prependToPath(bin)
     })
@@ -85,9 +85,9 @@ describe('偽の実行ファイル', () => {
   })
 
   it('nx は、指定した出力と終了コードを返す', async () => {
-    await explains('偽の `nx` を `installFakeNx` で用意するテストです。標準出力・標準エラー・終了コードを指定した場合に、`nx show projects` の実行結果が指定した値と一致することを確認します。')
+    await explains('`nx` のテストダブルを `installFakeNx` で用意するテストです。標準出力・標準エラー・終了コードを指定した場合に、`nx show projects` の実行結果が指定した値と一致することを確認します。')
     const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    givenStepSync('標準出力・標準エラー・終了コードを指定した偽の nx を置いて、PATH の先頭に足している', () => {
+    givenStepSync('標準出力・標準エラー・終了コードを指定した nx のテストダブルを置いて、PATH の先頭に足している', () => {
       installFakeNx(bin, { stdout: '{"projects":[]}', stderr: 'warn', exitCode: 3 })
       prependToPath(bin)
     })
@@ -98,9 +98,9 @@ describe('偽の実行ファイル', () => {
   })
 
   it('呼び出しの引数を記録し、空白・引用符・バックスラッシュを含んでも崩れない', async () => {
-    await explains('偽の実行ファイルの呼び出しの記録のテストです。空白・引用符・バックスラッシュを含む引数と、引数なしの呼び出しが、そのまま `readFakeCalls` で読み取れることを確認します。')
+    await explains('実行ファイルのテストダブルの呼び出しの記録のテストです。空白・引用符・バックスラッシュを含む引数と、引数なしの呼び出しが、そのまま `readFakeCalls` で読み取れることを確認します。')
     const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    givenStepSync('何もしない偽の実行ファイルを置いて、PATH の先頭に足している', () => {
+    givenStepSync('何もしない実行ファイルのテストダブルを置いて、PATH の先頭に足している', () => {
       installFakeExecutable(bin, 'tool', 'exit 0\n')
       prependToPath(bin)
     })
@@ -117,8 +117,8 @@ describe('偽の実行ファイル', () => {
   })
 
   it('呼び出されていない場合は、空の記録を返す', async () => {
-    await explains('`readFakeCalls` のテストです。偽の実行ファイルが呼び出されていない場合に、空の配列を返すことを確認します。')
-    const bin = givenStepSync('偽の実行ファイルを呼び出していない一時ディレクトリがある', () => makeTemporaryDirectory())
+    await explains('`readFakeCalls` のテストです。実行ファイルのテストダブルが呼び出されていない場合に、空の配列を返すことを確認します。')
+    const bin = givenStepSync('実行ファイルのテストダブルを呼び出していない一時ディレクトリがある', () => makeTemporaryDirectory())
     const calls = whenStepSync('呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
     thenStepSync('空の記録を返す', () => {
       expect(calls).toEqual([])

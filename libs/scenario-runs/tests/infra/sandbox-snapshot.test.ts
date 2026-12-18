@@ -10,7 +10,7 @@ const TARGET: SandboxTarget = { owner: 'pecotcraft', repo: 'pecotcraft/pecot-san
 
 interface Call { readonly name: string, readonly arguments_: Readonly<Record<string, unknown>> }
 
-// ツールの名前ごとに、呼ばれた順の応答を返す偽の公式の MCP
+// ツールの名前ごとに、呼ばれた順の応答を返す公式の MCP のテストダブル
 function fakeGithub(responses: Readonly<Record<string, readonly unknown[]>>): { github: ToolCaller, calls: Call[] } {
   const calls: Call[] = []
   const github: ToolCaller = {

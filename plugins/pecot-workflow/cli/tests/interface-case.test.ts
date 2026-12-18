@@ -38,8 +38,8 @@ const SAMPLE = defineTool({
 })
 
 describe('interface-case の準備', () => {
-  it('設定・git・偽のタイマーを組み合わせて、ツールをプロセス内で動かせる', async () => {
-    await explains('`interface-case.ts`（インタフェースのテストの準備）のテストです。設定・git・偽のタイマーを組み合わせて見本のツールを実行した場合に、設定の owner と git のブランチを含む出力で終了することを確認します。')
+  it('設定・git・タイマーのテストダブルを組み合わせて、ツールをプロセス内で動かせる', async () => {
+    await explains('`interface-case.ts`（インタフェースのテストの準備）のテストです。設定・git・タイマーのテストダブルを組み合わせて見本のツールを実行した場合に、設定の owner と git のブランチを含む出力で終了することを確認します。')
     const project = givenStepSync('プロジェクトの設定と状態のファイルがある', () => setUpProject({ files: { '.pecot/state/.pecot-base': '1' } }))
     const repository = givenStepSync('git のリポジトリに移り、タイマーが偽になっている', () => {
       const entered = enterGitRepository()
@@ -66,11 +66,11 @@ describe('interface-case の準備', () => {
     })
   })
 
-  it('前のテストで移った作業ディレクトリと偽のタイマーは、次のテストに持ち越さない', async () => {
-    await explains('`interface-case.ts` のテストです。前のテストで作業ディレクトリを移し、偽のタイマーを有効にした場合は、次のテストの開始時に、どちらも元の状態へ戻っていることを確認します。')
-    const expectedDirectory = givenStepSync('前のテストが作業ディレクトリを移し、偽のタイマーを有効にした後で、元の作業ディレクトリが分かっている', () => STARTING_DIRECTORY)
-    const state = whenStepSync('作業ディレクトリと偽のタイマーの状態を読む', () => ({ cwd: process.cwd(), fakeTimers: vi.isFakeTimers() }))
-    thenStepSync('作業ディレクトリが元の場所で、偽のタイマーが無効になっている', () => {
+  it('前のテストで移った作業ディレクトリとタイマーのテストダブルは、次のテストに持ち越さない', async () => {
+    await explains('`interface-case.ts` のテストです。前のテストで作業ディレクトリを移し、タイマーのテストダブルを有効にした場合は、次のテストの開始時に、どちらも元の状態へ戻っていることを確認します。')
+    const expectedDirectory = givenStepSync('前のテストが作業ディレクトリを移し、タイマーのテストダブルを有効にした後で、元の作業ディレクトリが分かっている', () => STARTING_DIRECTORY)
+    const state = whenStepSync('作業ディレクトリとタイマーのテストダブルの状態を読む', () => ({ cwd: process.cwd(), fakeTimers: vi.isFakeTimers() }))
+    thenStepSync('作業ディレクトリが元の場所で、タイマーのテストダブルが無効になっている', () => {
       expect(state.cwd).toBe(expectedDirectory)
       expect(state.fakeTimers).toBe(false)
     })

@@ -20,7 +20,7 @@ _SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "pecot-rc.sh"
 
 
 def _fake_claude(tmp_path: Path) -> dict[str, str]:
-    """引数を 1 行ずつ、最後に CLAUDE_CODE_PLUGIN_DIRS を出す偽の claude を PATH の先頭に置く。"""
+    """引数を 1 行ずつ、最後に CLAUDE_CODE_PLUGIN_DIRS を出す claude のテストダブルを PATH の先頭に置く。"""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     claude = bin_dir / "claude"
@@ -42,8 +42,8 @@ def _git_repo(path: Path) -> Path:
 
 @allure.title("サブディレクトリから実行すると、作業ツリーのプラグインと引数を claude に渡す")
 def test_passes_worktree_plugins_and_args_from_subdirectory(tmp_path: Path) -> None:
-    """作業ツリーのサブディレクトリから `pecot-rc.sh` を実行した場合のテストです。偽の `claude` が `remote-control`・`--permission-mode auto` と指定した引数を受け取ることを確認します。あわせて、`CLAUDE_CODE_PLUGIN_DIRS` に 3 つのプラグインのパスが設定されることも確認します。"""
-    with given_step("偽の claude と、plugins サブディレクトリを持つ git の作業ツリーがある"):
+    """作業ツリーのサブディレクトリから `pecot-rc.sh` を実行した場合のテストです。`claude` のテストダブルが `remote-control`・`--permission-mode auto` と指定した引数を受け取ることを確認します。あわせて、`CLAUDE_CODE_PLUGIN_DIRS` に 3 つのプラグインのパスが設定されることも確認します。"""
+    with given_step("claude のテストダブルと、plugins サブディレクトリを持つ git の作業ツリーがある"):
         env = _fake_claude(tmp_path)
         repo = _git_repo(tmp_path / "wt")
         sub = repo / "plugins"
@@ -78,7 +78,7 @@ def test_passes_worktree_plugins_and_args_from_subdirectory(tmp_path: Path) -> N
 @pytest.mark.parametrize("mode_args", [["--permission-mode", "plan"], ["--permission-mode=plan"]])
 def test_keeps_permission_mode_given_by_caller(tmp_path: Path, mode_args: list[str]) -> None:
     """呼び出し側が `--permission-mode` を指定して `pecot-rc.sh` を実行した場合のテストです。既定の `--permission-mode auto` が追加されず、指定した引数がそのまま `claude` に渡されることを確認します。"""
-    with given_step("偽の claude と、git の作業ツリーがある"):
+    with given_step("claude のテストダブルと、git の作業ツリーがある"):
         env = _fake_claude(tmp_path)
         repo = _git_repo(tmp_path / "wt")
     with when_step(f"{mode_args} を付けて pecot-rc.sh を実行する"):
@@ -102,7 +102,7 @@ def test_keeps_permission_mode_given_by_caller(tmp_path: Path, mode_args: list[s
 @allure.title("git の作業ツリーの外で実行すると、終了コード 1 で終了し、案内を表示する")
 def test_stops_outside_git_worktree(tmp_path: Path) -> None:
     """git の作業ツリーの外で `pecot-rc.sh` を実行した場合のテストです。終了コードが 1 になり、標準エラー出力に作業ツリーの中で実行するよう案内する文が表示され、標準出力が空であることを確認します。"""
-    with given_step("偽の claude と、git の作業ツリーの外のディレクトリがある"):
+    with given_step("claude のテストダブルと、git の作業ツリーの外のディレクトリがある"):
         env = _fake_claude(tmp_path)
         outside = tmp_path / "outside"
         outside.mkdir()

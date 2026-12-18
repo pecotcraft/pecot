@@ -36,7 +36,7 @@ const ICON_INCLUDED = path.join(FIXTURES, 'icon-included.drawio')
 // icons root で全件解決できる fixture。
 const ICON_RESOLVABLE = path.join(FIXTURES, 'icon-resolvable.drawio')
 
-// ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のフェイクを渡す。
+// ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のテストダブルを渡す。
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
 function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {

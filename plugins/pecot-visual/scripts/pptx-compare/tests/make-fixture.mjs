@@ -34,7 +34,7 @@ const SLIDE_SIZE = [9144000, 5143500]
 /** inspect-pptx.mjs 用 variant が追加する svg media の内容。 */
 export const INSPECT_SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>'
 
-/** 合成できる variant の一覧。`compare-pptx.bats`・`inspect-pptx.bats` の網羅と 1:1 で対応する。 */
+/** 合成できる variant の一覧。`compare-pptx.bats`・`inspect-pptx.bats` のカバレッジと 1:1 で対応する。 */
 export const VARIANTS = [
   'base',
   'xmlns-order',
@@ -144,7 +144,7 @@ function applyVariant(spec, variant) {
       return spec
     }
     case 'font-content':
-      // 名前は同じで bold の実体だけ差し替える（実体の取り違えを模した負例）。
+      // 名前は同じで bold の実体だけ差し替える（実体の取り違えを模したネガティブなテストケース）。
       spec.fonts[1].data = 'FNTDATA-SAMPLE-BOLD-ALTERED'
       return spec
     case 'cnvpr-hidden':
@@ -172,7 +172,7 @@ function applyVariant(spec, variant) {
       })
       return spec
     case 'pic-and-typeface-drop': {
-      // 判定「p:pic が減らない」「埋め込み typeface が全て残る」の FAIL 側を通す負例。
+      // 判定「p:pic が減らない」「埋め込み typeface が全て残る」の FAIL 側を通すネガティブなテストケース。
       // slide 1 から p:pic を 1 つ削除し、埋め込み typeface（Inter）を 1 つ落とす。
       const slide1 = spec.slides[0]
       slide1.pics = []
@@ -181,7 +181,7 @@ function applyVariant(spec, variant) {
       return spec
     }
     case 'clip-in-text-a':
-      // normalizeClipIds の過剰正規化を検出する負例。id="…" / url(#…) / clip-path="…" の
+      // normalizeClipIds の過剰正規化を検出するネガティブなテストケース。id="…" / url(#…) / clip-path="…" の
       // 文脈外（本文 a:t）に現れる `clip_` 文字列は clip-in-text-b と対にして使う。
       spec.slides[0].sps[0] = { ...spec.slides[0].sps[0], text: 'clip_aaaaaaaaa' }
       return spec

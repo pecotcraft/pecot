@@ -2,7 +2,7 @@
 
 ダウンロード元は `ACTIONLINT_DOWNLOAD_BASE` で一時ディレクトリの `file://` の URL に差し替える。
 配置先は `ACTIONLINT_INSTALL_DIR` で一時ディレクトリに差し替える。
-tarball の中身は、版を出力するだけの偽の `actionlint` にする。
+tarball の中身は、版を出力するだけの `actionlint` のテストダブルにする。
 """
 
 from __future__ import annotations

@@ -371,7 +371,7 @@ summary_field() {
     summary_value="$(sed -n "$(($3 + 1))p" <<< "$summary")"
 }
 
-# release-groups.mjs だけを出力 $2 に差し替え、ほかの呼び出しは実 node へ exec する偽の node を $1 に置く。
+# release-groups.mjs だけを出力 $2 に差し替え、ほかの呼び出しは実 node へ exec する node のテストダブルを $1 に置く。
 make_fake_node() {
     local dir="$1" groups_output="$2" real_node
     real_node="$(command -v node)"
@@ -1276,7 +1276,7 @@ process.stdout.write(String((w.catalog ?? w.catalogs?.default ?? {}).vite))')"
 
 @test "永続層の依存解決に失敗すると、永続層で止まった旨を示して監査未実施として中止する" {
     explains "\`npm install\` だけを差し替え、配布ツリーでは成功させ、永続層では失敗させるテストです。\`install\` を 2 回呼んだ後に永続層で止まった旨を示して中止し、記録を残さないことを確認します。"
-    given_step "配布ツリーでは依存解決に成功し、永続層では失敗する npm の偽物がある"
+    given_step "配布ツリーでは依存解決に成功し、永続層では失敗する npm のテストダブルがある"
     # npm audit は実 npm だが、監査先は --registry のモックなので実レジストリへは出ない。
     local stub="$T/case27-npm" count real_npm install_count
     count="$stub/install-count"
@@ -1301,7 +1301,7 @@ STUB_EOF
     chmod +x "$stub/npm"
 
     start_mock "$RESPONSES/canary-only.json" case27
-    when_step "偽の npm を先に見つかる状態で監査する"
+    when_step "npm のテストダブルを先に見つかる状態で監査する"
     run_attached --separate-stderr env PATH="$stub:$PATH" bash "$AUDIT" --plans-dir="$PLANS_PECOTV" \
         --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
     then_step "永続層で止まった旨を示して中止し、install を 2 回呼び、記録を残さない"
@@ -1314,12 +1314,12 @@ STUB_EOF
 }
 
 @test "release group の解決結果が空か空要素を含むと、監査先へ問い合わせずに中止する" {
-    explains "偽の \`node\` で \`release-groups.mjs\` の出力を、空と、空行を含む形に差し替えるテストです。空の group 名を宣言ありと読まず、問い合わせずに監査未実施として中止し、記録を残さないことを確認します。"
-    given_step "release group の解決結果が、空の場合と空行を含む場合の 2 つの偽の node がある"
+    explains "\`node\` のテストダブルで \`release-groups.mjs\` の出力を、空と、空行を含む形に差し替えるテストです。空の group 名を宣言ありと読まず、問い合わせずに監査未実施として中止し、記録を残さないことを確認します。"
+    given_step "release group の解決結果が、空の場合と空行を含む場合の 2 つの node のテストダブルがある"
     make_fake_node "$T/case29a-node" ""
     make_fake_node "$T/case29b-node" "$(printf 'pecot-visual\n\ntext-rules')"
     local variant
-    when_step "PATH の先頭に偽の node を置き、それぞれ監査する"
+    when_step "PATH の先頭に node のテストダブルを置き、それぞれ監査する"
     then_step "どちらも監査先へ問い合わせず、監査未実施として中止し、記録を残さない"
     for variant in a b; do
         rm -f "$PECOTV_AUDIT_RECORD"

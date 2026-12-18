@@ -71,7 +71,7 @@ describe('ssoTools', () => {
     await explains('SSO のツール（`aws_sso_login` と `aws_sso_login_status`）のハンドラのテストです。中断済みの呼び出しの文脈で `aws_sso_login` を実行した場合は、状態が `pending` で認証コードと URL を含む結果になり、出力スキーマに適合することを確認します。')
     // 開始だけして後で確認するのが 2 段構成の趣旨。abort で子を畳むと、クライアントが
     // 応答を待たずに切った時点で認証フローごと消える。
-    const { registry, tools } = givenStepSync('偽の awscli とログインの登録簿がある', () => {
+    const { registry, tools } = givenStepSync('awscli のテストダブルとログインの登録簿がある', () => {
       fakeAws.install({ exitWhenFile: true })
       const registry = newRegistry()
       return { registry, tools: ssoTools({ loginRegistry: registry }) }
@@ -98,7 +98,7 @@ describe('ssoTools', () => {
 
   it('状態が pending のときの状態確認は、state、URL、コードだけを返す', async () => {
     await explains('SSO のツール（`aws_sso_login` と `aws_sso_login_status`）のハンドラのテストです。ログインの開始後に `aws_sso_login_status` を実行した場合は、結果が `state` や `userCode` など 4 つのキーだけを持つことを確認します。')
-    const tools = givenStepSync('偽の awscli とログインの登録簿がある', () => {
+    const tools = givenStepSync('awscli のテストダブルとログインの登録簿がある', () => {
       fakeAws.install({ exitWhenFile: true })
       return ssoTools({ loginRegistry: newRegistry() })
     })
@@ -158,7 +158,7 @@ describe('ssoTools', () => {
 
   it('状態確認の output は、上限で切り詰め、切り詰めたことをメッセージに残す', async () => {
     await explains('SSO のツール（`aws_sso_login` と `aws_sso_login_status`）のハンドラのテストです。上限を超える出力を持つログインの状態確認を呼び出した場合は、`output` が上限のバイト数以内で、メッセージに `exceeded the limit` が含まれることを確認します。')
-    const tools = givenStepSync('上限を超える出力を持つ偽の awscli がある', () => {
+    const tools = givenStepSync('上限を超える出力を持つ awscli のテストダブルがある', () => {
       const fixtureDirectory = makeFixtureDirectory('pecot-tools-sso-limit-')
       // 上限を確実に超える出力。デバイスフローに入らず exit 0 で終わるので completed になる。
       writeFileSync(
@@ -192,7 +192,7 @@ describe('ssoTools', () => {
     // promptTimeoutMs より短く注入して、loginTimer が先に締め切る形を作る。fixture 名は
     // 存在しないものにして URL / コードが確定しない（= login-registry.test.ts の
     // sso-login.silent と同じ手法）状態を作る。
-    const tools = givenStepSync('案内が確定しない偽の awscli と制限時間の短い登録簿がある', () => {
+    const tools = givenStepSync('案内が確定しない awscli のテストダブルと制限時間の短い登録簿がある', () => {
       fakeAws.install({ fixture: 'sso-login.silent', hang: true })
       return ssoTools({ loginRegistry: newRegistry({ timeoutMs: 200, promptTimeoutMs: 5000 }) })
     })
@@ -213,7 +213,7 @@ describe('ssoTools', () => {
 
   it('ログインの開始に失敗して出力が上限を超えたときは、切り詰めたことを detail に残す', async () => {
     await explains('SSO のツール（`aws_sso_login` と `aws_sso_login_status`）のハンドラのテストです。上限を超える標準エラー出力を出して失敗した場合に、`log` が上限のバイト数以内で、メッセージに `exceeded the limit` が含まれ、出力スキーマに適合することを確認します。')
-    const tools = givenStepSync('上限を超える標準エラー出力を出して失敗する偽の awscli がある', () => {
+    const tools = givenStepSync('上限を超える標準エラー出力を出して失敗する awscli のテストダブルがある', () => {
       const fixtureDirectory = makeFixtureDirectory('pecot-tools-sso-fail-limit-')
       writeFileSync(
         path.join(fixtureDirectory, 'sso-login.stderr'),

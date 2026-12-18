@@ -15,7 +15,7 @@
 // 隔離の後に、GIT_CONFIG_NOSYSTEM=1 と GIT_CONFIG_GLOBAL=/dev/null を置く。
 // 製品の runGit を通る git が、システムと利用者の git の設定を読まないようにするため。
 // PATH は外さない（git・sh を探せなくなるため）。
-// PATH に偽物を置くときは、fake-executables.ts の prependToPath を使う。
+// PATH にテストダブルを置くときは、fake-executables.ts の prependToPath を使う。
 import { afterEach, beforeEach } from 'vitest'
 
 /**

@@ -17,7 +17,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-01')
     await explains('`github-ops` の action の、成功したときの結果の行のテストです。`repo-settings` を呼び、`PECOT_RESULT` の行に operation・request_id・`ok: true`・result が入ることを確認します。')
     const setup = { requestId: 'cuj-1' }
-    const github = await givenStep('リポの設定を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 200, REPOSITORY_RESPONSE)], setup))
+    const github = await givenStep('リポの設定を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 200, REPOSITORY_RESPONSE)], setup))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github, setup))
     await thenStep('終了コード 0 と、ok・result を持つ結果の行を返す', () => {
       expect(result.code).toBe(0)
@@ -34,7 +34,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-02')
     await explains('`github-ops` の action の、入力の誤りのテストです。operation か params が誤っているとき、GitHub へ要求を送らずに、`invalid-input` の結果の行を出して失敗することを確認します。')
     const setup = { rawParams }
-    const github = await givenStep('応答の規則を持たない偽の GitHub を起動する', async () => await startOperation([], setup))
+    const github = await givenStep('応答の規則を持たない GitHub のテストダブルを起動する', async () => await startOperation([], setup))
     const result = await whenStep('誤った入力で operation を呼び出す', async () => await callOperation(operation, undefined, github, setup))
     await thenStep('終了コード 1 と invalid-input の結果の行を返し、GitHub へ要求を送らない', () => {
       expect(result.code).toBe(1)
@@ -48,7 +48,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-02')
     await explains('`github-ops` の action の、params の既定のテストです。params が空の文字列のとき、`{}` として読み、params の要らない operation が動くことを確認します。')
     const setup = { rawParams: '' }
-    const github = await givenStep('リポの設定を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 200, REPOSITORY_RESPONSE)], setup))
+    const github = await givenStep('リポの設定を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 200, REPOSITORY_RESPONSE)], setup))
     const result = await whenStep('空の params で repo-settings を呼び出す', async () => await callOperation('repo-settings', undefined, github, setup))
     await thenStep('終了コード 0 で、成功の結果の行を返す', () => {
       expect(result.code).toBe(0)
@@ -60,7 +60,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-02')
     await explains('`github-ops` の action の、ワークフローのリポが読めないときのテストです。`GITHUB_REPOSITORY` が `owner/repo` の形でないとき、`invalid-input` の結果の行を出して失敗することを確認します。')
     const setup = { environment: { GITHUB_REPOSITORY: 'acme' } }
-    const github = await givenStep('owner/repo でないリポ名を環境変数に置き、偽の GitHub を起動する', async () => await startOperation([], setup))
+    const github = await givenStep('owner/repo でないリポ名を環境変数に置き、GitHub のテストダブルを起動する', async () => await startOperation([], setup))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github, setup))
     await thenStep('終了コード 1 と invalid-input の結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -71,7 +71,7 @@ describe('github ops', () => {
   it('GitHub が 403 で断ると、ok: false と GitHub の文を入れた行を出し、step を失敗にする', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-03')
     await explains('`github-ops` の action の、GitHub が断ったときのテストです。REST が 403 を返したとき、`ok: false` と失敗の種類と GitHub の文を入れた結果の行を出し、失敗することを確認します。')
-    const github = await givenStep('403 を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 403, { message: 'Resource not accessible by integration' })]))
+    const github = await givenStep('403 を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 403, { message: 'Resource not accessible by integration' })]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('終了コード 1 と、GitHub の文を持つ github-api の結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -84,7 +84,7 @@ describe('github ops', () => {
   it('GitHub への接続が切れると、ok: false・github-api の行を出す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-03')
     await explains('`github-ops` の action の、接続の失敗のテストです。GitHub が応答を返さずに接続を切ったとき、`github-api` の結果の行を出して失敗することを確認します。')
-    const github = await givenStep('接続を切る偽の GitHub を起動する', async () => await startOperation([{ match: { method: 'GET', path: '/repos/acme/demo' }, respond: { status: 200, disconnect: true }, times: 1 }]))
+    const github = await givenStep('接続を切る GitHub のテストダブルを起動する', async () => await startOperation([{ match: { method: 'GET', path: '/repos/acme/demo' }, respond: { status: 200, disconnect: true }, times: 1 }]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('終了コード 1 と github-api の結果の行を返す', () => {
       expect(result.code).toBe(1)
@@ -95,7 +95,7 @@ describe('github ops', () => {
   it('結果の行と標準エラーに、token の値を書かない', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-15')
     await explains('`github-ops` の action の、token の扱いのテストです。失敗したときも、結果の行と標準エラーに token の値が出ないことを確認します。')
-    const github = await givenStep('401 を返す偽の GitHub を起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 401, { message: 'Bad credentials' })]))
+    const github = await givenStep('401 を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', '/repos/acme/demo', 401, { message: 'Bad credentials' })]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('標準出力と標準エラーに token の値が含まれない', () => {
       expect(`${result.stdout}${result.stderr}`).not.toContain('dummy-token')

@@ -21,7 +21,7 @@ import {
 } from '../python-format.js'
 import type { JsonValue } from '../python-format.js'
 
-// 期待値は Python（repr / int / str.strip）の実出力から作った表。JSON の文字列 → repr の文字列。
+// 期待結果は Python（repr / int / str.strip）の実出力から作った表。JSON の文字列 → repr の文字列。
 const REPR_TABLE: readonly (readonly [string, string])[] = [
   ['null', 'None'],
   ['true', 'True'],
@@ -357,7 +357,7 @@ describe('formatValidationError', () => {
 })
 
 // 入力値の repr は、UTF-8 のバイト長が 50 を超えると、前 25 バイト以内・後ろ 24 バイト以内の文字境界で切って ... でつなぐ。
-// 期待値は Python（pydantic）の ValidationError の文の実出力（tests/python-output/input-values.json）。
+// 期待結果は Python（pydantic）の ValidationError の文の実出力（tests/python-output/input-values.json）。
 function inputValueOf(input: JsonValue): string {
   const text = formatValidationError('M', [{ type: 'string_type', location: ['a'], message: 'm', input }])
   const line = text.split('\n', 3)[2] ?? ''

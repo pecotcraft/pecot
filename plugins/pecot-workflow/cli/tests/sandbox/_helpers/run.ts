@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはテストの一時ディレクトリ配下のみ */
-// sandbox のスクリプトを、偽の gh を PATH に置いた一時ディレクトリで動かす補助。
+// sandbox のスクリプトを、gh のテストダブルを PATH に置いた一時ディレクトリで動かす補助。
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -24,7 +24,7 @@ export interface Sandbox {
 }
 
 /**
-bash の本体を持つ偽の gh を置く。installFakeExecutable は sh で呼び出しを記録するので、本体は別のファイルにして bash で呼ぶ
+bash の本体を持つ gh のテストダブルを置く。installFakeExecutable は sh で呼び出しを記録するので、本体は別のファイルにして bash で呼ぶ
 */
 export function makeSandbox(ghScript: string): Sandbox {
   const directory = makeTemporaryDirectory()
@@ -39,7 +39,7 @@ export function makeSandbox(ghScript: string): Sandbox {
 }
 
 /**
-process.env を書き換えず、PATH の先頭に偽の gh を置いて動かす。外の git の環境変数は引き継がない
+process.env を書き換えず、PATH の先頭に gh のテストダブルを置いて動かす。外の git の環境変数は引き継がない
 */
 export function runScript(sandbox: Readonly<Sandbox>, script: string, argumentsList: readonly string[], extraEnvironment: Readonly<Record<string, string>> = {}): Result {
   const inherited = Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))

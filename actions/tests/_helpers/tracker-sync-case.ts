@@ -94,7 +94,7 @@ export function missingTokenStderr(root: string): string {
 }
 
 /**
-GraphQL がサーバエラーを返したときの文。url は偽サーバの URL、status は `500 Internal Server Error` のような状態の文
+GraphQL がサーバエラーを返したときの文。url はサーバのテストダブルの URL、status は `500 Internal Server Error` のような状態の文
 */
 export function graphqlServerError(url: string, status = '500 Internal Server Error'): string {
   return `GraphQL query error: Server error '${status}' for url '${url}/graphql'\n  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/${status.slice(0, 3)}`

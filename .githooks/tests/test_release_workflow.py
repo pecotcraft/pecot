@@ -172,8 +172,8 @@ def test_pages_release_build_is_triggered_after_land_in_production_only() -> Non
 def test_pages_release_build_trigger_reads_land_log(
     tmp_path: Path, land_log: str | None, called: bool
 ) -> None:
-    """偽の `gh` を使って `Trigger pages release build` の step を実行した場合のテストです。`land.log` が `landed:` で始まる場合だけ `gh workflow run` が呼ばれ、それ以外の場合は呼ばれないことを確認します。"""
-    with given_step(f"land.log が {land_log} で、偽の gh がある"):
+    """`gh` のテストダブルを使って `Trigger pages release build` の step を実行した場合のテストです。`land.log` が `landed:` で始まる場合だけ `gh workflow run` が呼ばれ、それ以外の場合は呼ばれないことを確認します。"""
+    with given_step(f"land.log が {land_log} で、gh のテストダブルがある"):
         if land_log is not None:
             (tmp_path / ".pecot/tmp/release").mkdir(parents=True)
             (tmp_path / ".pecot/tmp/release/land.log").write_text(land_log, encoding="utf-8")
@@ -686,8 +686,8 @@ def run_scene(tmp_path: Path) -> RunScene:
 
 @allure.title("dry-run のとき、`runCmd` は計画を作るだけで、main には何も反映しない")
 def test_run_cmd_dry_run_only_plans(run_scene: RunScene) -> None:
-    """偽の `pnpm`・`gh` を使って `runCmd` を dry-run で実行した場合のテストです。`nx.log` が作られ、`land.log` は作られず、origin の main とブランチが変わらないことを確認します。"""
-    with given_step("origin と作業用のリポと、偽の pnpm・gh がある"):
+    """`pnpm`・`gh` のテストダブルを使って `runCmd` を dry-run で実行した場合のテストです。`nx.log` が作られ、`land.log` は作られず、origin の main とブランチが変わらないことを確認します。"""
+    with given_step("origin と作業用のリポと、pnpm・gh のテストダブルがある"):
         pass
     with when_step("dry-run で release の run コマンドを動かす"):
         result = run_scene.run_cmd(dry_run=True)
@@ -703,7 +703,7 @@ def test_run_cmd_dry_run_only_plans(run_scene: RunScene) -> None:
 @allure.title("本番のとき、`runCmd` はリリースを作り、main に反映する")
 def test_run_cmd_production_lands_release(run_scene: RunScene) -> None:
     """`runCmd` を本番で実行した場合のテストです。タグを付けたコミットを origin の main に反映し、リリースのブランチを削除することを確認します。あわせて、`land.log` が `landed:` と fast-forward で始まることも確認します。"""
-    with given_step("origin と作業用のリポと、偽の pnpm・gh がある"):
+    with given_step("origin と作業用のリポと、pnpm・gh のテストダブルがある"):
         pass
     with when_step("本番で release の run コマンドを動かす"):
         result = run_scene.run_cmd(dry_run=False, NX_MODE="ok")
@@ -720,7 +720,7 @@ def test_run_cmd_production_lands_release(run_scene: RunScene) -> None:
 @allure.title("push の前に nx が失敗すると、`runCmd` は main に反映しない")
 def test_run_cmd_nx_failure_before_push_skips_land(run_scene: RunScene) -> None:
     """push の前に nx が失敗する場合の `runCmd` のテストです。終了コードが 1 になり、`land.log` が作られず、origin の main が変わらないことを確認します。"""
-    with given_step("origin と作業用のリポと、偽の pnpm・gh がある"):
+    with given_step("origin と作業用のリポと、pnpm・gh のテストダブルがある"):
         pass
     with when_step("push の前に nx を失敗させて、run コマンドを動かす"):
         result = run_scene.run_cmd(dry_run=False, NX_MODE="fail-before")
@@ -735,7 +735,7 @@ def test_run_cmd_nx_failure_after_push_still_lands_and_returns_nx_code(
     run_scene: RunScene,
 ) -> None:
     """push の後に nx が終了コード 3 で失敗する場合の `runCmd` のテストです。終了コードが 3 になり、リリースのコミットが main に反映され、`land.log` が `landed:` で始まることを確認します。"""
-    with given_step("origin と作業用のリポと、偽の pnpm・gh がある"):
+    with given_step("origin と作業用のリポと、pnpm・gh のテストダブルがある"):
         pass
     with when_step("push の後に nx を失敗させて、run コマンドを動かす"):
         result = run_scene.run_cmd(dry_run=False, NX_MODE="fail-after")
@@ -749,7 +749,7 @@ def test_run_cmd_nx_failure_after_push_still_lands_and_returns_nx_code(
 @allure.title("`git ls-remote` が失敗すると、`runCmd` はその旨を land.log に記録する")
 def test_run_cmd_ls_remote_failure_is_reported_in_land_log(run_scene: RunScene) -> None:
     """`git ls-remote` が終了コード 128 で失敗する場合の `runCmd` のテストです。終了コードが 128 になり、`land.log` に `error: git ls-remote failed` で始まる行が残り、main が変わらないことを確認します。"""
-    with given_step("origin と作業用のリポと、偽の pnpm・gh がある"):
+    with given_step("origin と作業用のリポと、pnpm・gh のテストダブルがある"):
         pass
     with when_step("git ls-remote を失敗させて、run コマンドを動かす"):
         result = run_scene.run_cmd(dry_run=False, NX_MODE="ok", LS_REMOTE_FAIL="1")

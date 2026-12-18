@@ -44,7 +44,7 @@ afterEach(() => {
   rmSync(state.temporaryRoot, { recursive: true, force: true })
 })
 
-// 移行で消す名前。実装の一覧とは別に、期待値としてここに書く。
+// 移行で消す名前。実装の一覧とは別に、期待結果としてここに書く。
 const ROOT_DIRECTORIES = ['components', 'composables', 'layouts', 'setup', 'styles', 'utils', 'scripts', 'patches', 'html-base', '.vite']
 const ROOT_FILES = [
   'global-bottom.vue', 'eslint.config.js', 'deck-lint.config.js', '.npmrc',

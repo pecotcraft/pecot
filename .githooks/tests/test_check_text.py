@@ -4,7 +4,7 @@
 違反ケースは実リポの root を cwd にして実 bin を動かす。
 dist が無い場合は、dist を持たない一時リポを cwd にして ERROR を確かめる。
 依存が欠けている場合は、dist だけを持ち root の node_modules を持たない一時リポを使う。
-フックは root の `pnpm install --frozen-lockfile` で依存を戻してから続ける。pnpm は PATH に置いた偽物で、戻せる場合と戻せない場合を作る。
+フックは root の `pnpm install --frozen-lockfile` で依存を戻してから続ける。pnpm は PATH に置いたテストダブルで、戻せる場合と戻せない場合を作る。
 依存は root の node_modules にある (#113)。
 dist が古い・無い場合は、実ソースを複製した一時リポでフックが build.mjs を動かして作り直す (#1331)。
 違反文は literal で持たず、101 文字の本文から組み立てる。
@@ -163,7 +163,7 @@ def source_repo(git_repo: Callable[..., Path]) -> Path:
 
 
 def _fake_pnpm(tmp_path: Path, *, restores: bool, link_real: bool = False) -> tuple[dict, Path]:
-    """呼び出しと cwd を記録する偽の pnpm を PATH の先頭に置く env と、記録ファイルを返す。
+    """呼び出しと cwd を記録する pnpm のテストダブルを PATH の先頭に置く env と、記録ファイルを返す。
 
     restores が真なら、cwd（repo root）の node_modules に依存の実体を置いて 0 で終わる。
     link_real も真なら、実体の代わりに実リポの node_modules への symlink を置く。
@@ -280,8 +280,8 @@ def test_check_text_errors_without_dist(
 def test_check_text_errors_when_deps_cannot_be_restored(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
-    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。偽の `pnpm` が失敗する場合に、終了コード 1 で終わり、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with given_step("dist だけを残し、復旧できない偽の pnpm があるリポを用意する"):
+    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。`pnpm` のテストダブルが失敗する場合に、終了コード 1 で終わることを確認します。また、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
+    with given_step("dist だけを残し、復旧できない pnpm のテストダブルがあるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=False)
         target = repo / "a.md"
@@ -300,8 +300,8 @@ def test_check_text_errors_when_deps_cannot_be_restored(
 def test_check_text_restores_missing_deps(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
-    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。偽の `pnpm` が依存を戻す場合に、終了コード 0 で終わり、`pnpm install --frozen-lockfile` を 1 回だけ呼び出して、`ERROR:` を出力しないことを確認します。"""
-    with given_step("dist だけを残し、復旧できる偽の pnpm があるリポを用意する"):
+    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。`pnpm` のテストダブルが依存を戻す場合に、終了コード 0 で終わることを確認します。また、`pnpm install --frozen-lockfile` を 1 回だけ呼び出して、`ERROR:` を出力しないことを確認します。"""
+    with given_step("dist だけを残し、復旧できる pnpm のテストダブルがあるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=True)
         target = repo / "a.md"
@@ -318,7 +318,7 @@ def test_check_text_restores_missing_deps(
 
 @allure.title("dist がソースより古いと、作り直してから文章規則を適用する")
 def test_check_text_rebuilds_stale_dist(script_dir: Path, source_repo: Path, run_script) -> None:
-    """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-text.sh` を実行するテストです。`dist` を作り直す旨を出力し、新しい規則で確認して成功し、`source-hash` が期待値に更新されることを確認します。"""
+    """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-text.sh` を実行するテストです。`dist` を作り直す旨を出力し、新しい規則で確認して成功し、`source-hash` が期待結果に更新されることを確認します。"""
     with given_step("規則のソースを変えて dist が古くなったリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         before = _stamp(package_dir)
@@ -340,7 +340,7 @@ def test_check_text_rebuilds_stale_dist(script_dir: Path, source_repo: Path, run
 def test_check_text_restores_deps_then_builds_dist(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
-    """root の `node_modules` と `dist` の両方が存在しない一時リポジトリで、`check-text.sh` を実行したときのテストです。依存が欠けている旨と `dist` を作り直す旨を出力し、終了コード 0 で終わり、`source-hash` が期待値と一致することを確認します。"""
+    """root の `node_modules` と `dist` の両方が存在しない一時リポジトリで、`check-text.sh` を実行したときのテストです。依存が欠けている旨と `dist` を作り直す旨を出力し、終了コード 0 で終わり、`source-hash` が期待結果と一致することを確認します。"""
     with given_step("依存と dist の両方が存在しないリポを用意する"):
         repo = git_repo("fresh-clone")
         package_dir = _copy_real_sources(repo, link_node_modules=False)
@@ -400,7 +400,7 @@ def test_check_text_keeps_fresh_dist(script_dir: Path, source_repo: Path, run_sc
 
 @allure.title("dist が存在しなくても、ソースがあれば作ってから文章規則を適用する")
 def test_check_text_builds_missing_dist(script_dir: Path, source_repo: Path, run_script) -> None:
-    """`dist` を削除して、違反のあるファイルで `check-text.sh` を実行するテストです。`dist` を作ったうえで、終了コード 1 で終わり、`sentence-length` を出力して、`source-hash` が期待値と一致することを確認します。"""
+    """`dist` を削除して、違反のあるファイルで `check-text.sh` を実行するテストです。`dist` を作ったうえで、終了コード 1 で終わり、`sentence-length` を出力して、`source-hash` が期待結果と一致することを確認します。"""
     with given_step("dist を削除したリポがある"):
         package_dir = source_repo / "libs/text-rules"
         shutil.rmtree(package_dir / "dist")
@@ -484,8 +484,8 @@ def test_check_commit_text_errors_without_dist(
 def test_check_commit_text_errors_when_deps_cannot_be_restored(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
-    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。偽の `pnpm` が失敗する場合に、終了コード 1 で終わり、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with given_step("dist だけを残し、復旧できない偽の pnpm があるリポを用意する"):
+    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。`pnpm` のテストダブルが失敗する場合に、終了コード 1 で終わることを確認します。また、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
+    with given_step("dist だけを残し、復旧できない pnpm のテストダブルがあるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=False)
         message = repo / "COMMIT_EDITMSG"
@@ -509,8 +509,8 @@ def test_check_commit_text_errors_when_deps_cannot_be_restored(
 def test_check_commit_text_restores_missing_deps(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
-    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。偽の `pnpm` が依存を戻す場合に、終了コード 0 で終わり、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with given_step("dist だけを残し、復旧できる偽の pnpm があるリポを用意する"):
+    """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。`pnpm` のテストダブルが依存を戻す場合に、終了コード 0 で終わることを確認します。また、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
+    with given_step("dist だけを残し、復旧できる pnpm のテストダブルがあるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=True)
         message = repo / "COMMIT_EDITMSG"

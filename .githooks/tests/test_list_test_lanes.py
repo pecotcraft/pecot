@@ -1,6 +1,6 @@
 """list-test-lanes.sh のユニットテスト。
 
-偽の nx を repo の node_modules/.bin に置く。偽の nx の動きは次のとおり。
+nx のテストダブルを repo の node_modules/.bin に置く。nx のテストダブルの動きは次のとおり。
   - `graph --file=<path>`: テストスイート名の収集用に固定の project graph を書く。
   - `affected` / `run-many` の `--graph=<path>`: 固定の task graph を書く。
     `--base=<sha>` に env STUB_TASKS_BASE_<sha> があれば、そのファイルを書く（積モードで base ごとに変える）。
@@ -158,7 +158,7 @@ def _skipped(stdout: str) -> list[str]:
 
 @allure.title("affected のモードでは、タスクのうちテストスイートのものだけを残して出力する")
 def test_affected_mode_keeps_only_lane_tasks(env: _Env) -> None:
-    """`list-test-lanes.sh` を偽の `nx` で動かし、タスクの一覧から `test-` のテストスイートだけを残すことのテストです。`install` や `build` のタスクを除外し、`p:test-cli` と `q:test-hooks` の 2 件を `lanes` と `count` に出力することを確認します。"""
+    """`list-test-lanes.sh` を `nx` のテストダブルで動かし、タスクの一覧から `test-` のテストスイートだけを残すことのテストです。`install` や `build` のタスクを除外し、`p:test-cli` と `q:test-hooks` の 2 件を `lanes` と `count` に出力することを確認します。"""
     with given_step("nx のタスクに、テストスイートとテストスイート以外が混ざっている"):
         env.set_tasks("q:test-hooks", "p:install", "p:test-cli", "p:build-cli", "q:build")
     with when_step("テストスイートの一覧を作る"):
@@ -175,7 +175,7 @@ def test_affected_mode_keeps_only_lane_tasks(env: _Env) -> None:
 
 @allure.title("affected のモードでは、base・head・テストスイート名を nx affected に渡す")
 def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
-    """偽の `nx` の呼び出しの記録のテストです。`affected` を 1 回だけ呼び、`-t` にテストスイート名（`test` や `install` などは除く）、`--base`・`--head` に sha を渡すことを確認します。`run-many` を呼ばないことも確認します。"""
+    """`nx` のテストダブルの呼び出しの記録のテストです。`affected` を 1 回だけ呼び、`-t` にテストスイート名（`test` や `install` などは除く）、`--base`・`--head` に sha を渡すことを確認します。`run-many` を呼ばないことも確認します。"""
     with given_step("nx のタスクに p:test-unit がある"):
         env.set_tasks("p:test-unit")
     with when_step("テストスイートの一覧を作る"):
@@ -303,8 +303,8 @@ def test_skipped_is_empty_outside_stack_mode(env: _Env, mode: str, extra: dict[s
 
 @allure.title("project graph の取得に失敗すると、ERROR を出力して失敗で終わる")
 def test_graph_failure_fails_closed(env: _Env) -> None:
-    """偽の `nx graph` が失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with given_step("nx graph が失敗する偽の nx がある"):
+    """`nx graph` のテストダブルが失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
+    with given_step("nx graph が失敗する nx のテストダブルがある"):
         failing = {"STUB_GRAPH_FAIL": "1"}
     with when_step("テストスイートの一覧を作る"):
         r = env.run(**failing)
@@ -316,8 +316,8 @@ def test_graph_failure_fails_closed(env: _Env) -> None:
 
 @allure.title("task graph の取得に失敗すると、ERROR を出力して失敗で終わる")
 def test_task_graph_failure_fails_closed(env: _Env) -> None:
-    """偽の `nx affected` が失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with given_step("nx affected が失敗する偽の nx がある"):
+    """`nx affected` のテストダブルが失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
+    with given_step("nx affected が失敗する nx のテストダブルがある"):
         failing = {"STUB_TASKS_FAIL": "1"}
     with when_step("テストスイートの一覧を作る"):
         r = env.run(**failing)
@@ -329,8 +329,8 @@ def test_task_graph_failure_fails_closed(env: _Env) -> None:
 
 @allure.title("task graph が不正な JSON だと、ERROR を出力して失敗で終わる")
 def test_broken_task_graph_fails_closed(env: _Env) -> None:
-    """偽の `nx` が、JSON として不正な task graph を書き出す場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with given_step("JSON として不正な task graph を書き出す偽の nx がある"):
+    """`nx` のテストダブルが、JSON として不正な task graph を書き出す場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
+    with given_step("JSON として不正な task graph を書き出す nx のテストダブルがある"):
         broken = {"STUB_TASKS_BROKEN": "1"}
     with when_step("テストスイートの一覧を作る"):
         r = env.run(**broken)

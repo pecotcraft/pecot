@@ -76,7 +76,7 @@ describe('SlideSyncUsageError / SlideSyncRuntimeError re-export', () => {
   })
 })
 
-// template 解決前にエラーするので pluginRoot はダミーで足りる。
+// template 解決前にエラーするので pluginRoot はテスト用の値で足りる。
 function dependencies(): { pluginRoot: string, stdout: NodeJS.WritableStream, stderr: NodeJS.WritableStream } {
   return { pluginRoot: temporaryRoot(), stdout: asStream(makeStream()), stderr: asStream(makeStream()) }
 }

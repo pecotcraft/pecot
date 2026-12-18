@@ -1,4 +1,4 @@
-// ooxml.ts の期待値は、実機（LibreOffice Calc）が修復なしに開けた形を pin する。Excel の出力とは要素構成が 1:1 にならない。
+// ooxml.ts の期待結果は、実機（LibreOffice Calc）が修復なしに開けた形を pin する。Excel の出力とは要素構成が 1:1 にならない。
 // styles.xml は書式が製品仕様なので具体値で pin し、count と実子要素数の一致などの構造の決まりは別に確かめる。
 
 import { describe, expect, it } from 'vitest'

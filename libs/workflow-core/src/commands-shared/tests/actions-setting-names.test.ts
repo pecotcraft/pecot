@@ -12,7 +12,7 @@ const REPOSITORY = '/repos/owner/repo'
 describe('readSettingNames', () => {
   it('持ち主が User なら、リポの secret と variable の名前だけを読む', async () => {
     await explains('リポの secret と variable の名前を読む `readSettingNames` のテストです。持ち主が `User` の場合に、リポの一覧だけを読み、organization の一覧を要求せず、`complete` が true になることを確認します。')
-    const { client } = await givenStep('持ち主が User のリポと、secret・variable が 1 つずつある偽の GitHub のサーバがある', async () => await startClient([
+    const { client } = await givenStep('持ち主が User のリポと、secret・variable が 1 つずつある GitHub のテストダブルのサーバがある', async () => await startClient([
       restResponse('GET', REPOSITORY, { status: 200, body: { owner: { type: 'User' } } }),
       restResponse('GET', `${REPOSITORY}/actions/secrets`, { status: 200, body: { total_count: 1, secrets: [{ name: 'S1' }] } }),
       restResponse('GET', `${REPOSITORY}/actions/variables`, { status: 200, body: { total_count: 1, variables: [{ name: 'V1', value: 'x' }] } }),
@@ -25,7 +25,7 @@ describe('readSettingNames', () => {
 
   it('持ち主が Organization なら、organization の secret と variable の名前も合わせる', async () => {
     await explains('`readSettingNames` のテストです。持ち主が `Organization` の場合に、リポと organization の一覧の名前を合わせて返すことを確認します。')
-    const { client } = await givenStep('持ち主が Organization のリポと、リポと organization の secret・variable が 1 つずつある偽の GitHub のサーバがある', async () => await startClient([
+    const { client } = await givenStep('持ち主が Organization のリポと、リポと organization の secret・variable が 1 つずつある GitHub のテストダブルのサーバがある', async () => await startClient([
       restResponse('GET', REPOSITORY, { status: 200, body: { owner: { type: 'Organization' } } }),
       restResponse('GET', `${REPOSITORY}/actions/secrets`, { status: 200, body: { total_count: 1, secrets: [{ name: 'S1' }] } }),
       restResponse('GET', `${REPOSITORY}/actions/organization-secrets`, { status: 200, body: { total_count: 1, secrets: [{ name: 'OS1' }] } }),
@@ -40,7 +40,7 @@ describe('readSettingNames', () => {
 
   it('読めない一覧が 1 つでもあれば、その種類の complete を false にして、読めた名前は残す', async () => {
     await explains('`readSettingNames` のテストです。organization の secret の一覧が 403 で読めない場合に、secret の `complete` だけが false になり、読めたリポの名前が残ることを確認します。')
-    const { client } = await givenStep('持ち主が Organization のリポで、organization の secret の一覧が 403 になる偽の GitHub のサーバがある', async () => await startClient([
+    const { client } = await givenStep('持ち主が Organization のリポで、organization の secret の一覧が 403 になる GitHub のテストダブルのサーバがある', async () => await startClient([
       restResponse('GET', REPOSITORY, { status: 200, body: { owner: { type: 'Organization' } } }),
       restResponse('GET', `${REPOSITORY}/actions/secrets`, { status: 200, body: { total_count: 1, secrets: [{ name: 'S1' }] } }),
       restResponse('GET', `${REPOSITORY}/actions/organization-secrets`, { status: 403, text: 'Forbidden' }),

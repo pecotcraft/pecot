@@ -271,7 +271,7 @@ async function writeTwoImageWorkbook(): Promise<ReadonlyMap<string, Buffer>> {
 }
 
 /**
-上と同じ入力のレイアウト。出力の期待値は layout 側を正とする。
+上と同じ入力のレイアウト。出力の期待結果は layout 側を正とする。
 */
 function twoImageLayout(): ReturnType<typeof buildEvidenceLayout> {
   return buildEvidenceLayout({

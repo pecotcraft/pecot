@@ -220,7 +220,7 @@ Then('終了コードは 0 になる', function (this: FeatureRunWorld) {
   if (exitCode !== 0) throw new Error(`終了コードが 0 ではありません: ${String(exitCode)}・stderr: ${stderr}`)
 })
 
-// 子の環境の PATH の先頭と EVAL_GH_MOCKS を記録し、子の中から gh api を実行する偽の claude
+// 子の環境の PATH の先頭と EVAL_GH_MOCKS を記録し、子の中から gh api を実行する claude のテストダブル
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
@@ -279,7 +279,7 @@ When('scenario-runs が次のケースで claude plugin eval を起動する', f
     else process.env['FAKE_CLAUDE_LOG'] = saved.FAKE_CLAUDE_LOG
   }
   const parsedLog: unknown = existsSync(log) ? JSON.parse(readFileSync(log, 'utf8')) : undefined
-  if (!isChildLog(parsedLog)) throw new Error('偽の claude が子の環境を記録していません')
+  if (!isChildLog(parsedLog)) throw new Error('claude のテストダブルが子の環境を記録していません')
   stateOf(this).childLog = parsedLog
   this.attach(JSON.stringify(parsedLog, undefined, 2), { mediaType: 'application/json', fileName: '子の環境' })
 })

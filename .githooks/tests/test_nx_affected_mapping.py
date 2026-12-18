@@ -358,7 +358,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "plugins/pecot-visual/hooks/tests/hooks-json.bats",
                 {"pecot-visual:test-hooks"},
             ),
-            # 出力の行の期待値は、Node の出力のテストと githooks の一致のテストが読む (#205)。
+            # 出力の行の期待結果は、Node の出力のテストと githooks の一致のテストが読む (#205)。
             (
                 "libs/workflow-core/tests/output/cases.json",
                 {"workflow-core:test-unit", "githooks:test-checks"},

@@ -1,5 +1,5 @@
 // app_create の振る舞い（PW-APP-CREATE-*）を、2026-07-28 の版でつないだ同じプロセスの MCP のクライアントから呼んで確かめる。
-// GitHub は偽のサーバ、gh は PATH の先頭の偽物で置き換える。ブラウザの操作は、クライアントの elicitation の受け口が代わりに行う。
+// GitHub はサーバのテストダブル、gh は PATH の先頭のテストダブルで置き換える。ブラウザの操作は、クライアントの elicitation の受け口が代わりに行う。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -31,7 +31,7 @@ const CODE = 'temporary-code'
 const CLIENT_ID = 'Iv23liClientId'
 const ORGANIZATION_CREATE_URL = 'https://github.com/organizations/acme/settings/apps/new'
 const USER_CREATE_URL = 'https://github.com/settings/apps/new'
-// 偽のタイマーを進めるので、クライアントの要求の期限（既定 60 秒）を長くする
+// タイマーのテストダブルを進めるので、クライアントの要求の期限（既定 60 秒）を長くする
 const LONG_REQUEST_TIMEOUT = 24 * 60 * 60 * 1000
 
 function rule(method: string, path_: string, status: number, body: unknown, headers?: Readonly<Record<string, string>>): ResponseRule {
@@ -186,7 +186,7 @@ afterEach(async () => {
   }))
 })
 
-// gh は、auth token に偽のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する
+// gh は、auth token にテスト用のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する
 async function setUpFakes(rules: readonly ResponseRule[], failing?: 'secret'): Promise<Fakes> {
   const github = await startFakeGithub(rules)
   opened.push(github)
@@ -205,7 +205,7 @@ function ghCalls(fakes: Readonly<Fakes>): readonly (readonly string[])[] {
 
 function ghStdin(fakes: Readonly<Fakes>): string {
   try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 偽の gh を置いた一時のディレクトリのファイル
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- gh のテストダブルを置いた一時のディレクトリのファイル
     return readFileSync(path.join(fakes.bin, 'gh.stdin'), 'utf8')
   }
   catch {
@@ -252,7 +252,7 @@ async function outputSchemaOfAppCreate(): Promise<Readonly<Record<string, unknow
   }
 }
 
-// 作成画面を開き終えてから偽のタイマーを進める。先に 10 分を過ぎると、作成画面のサーバが閉じる
+// 作成画面を開き終えてからタイマーのテストダブルを進める。先に 10 分を過ぎると、作成画面のサーバが閉じる
 function settleWithFakeTimersAfter(pageOpened: Promise<undefined>): <T>(pending: Promise<T>) => Promise<T> {
   return async <T>(pending: Promise<T>): Promise<T> => {
     const state = { isSettled: false }
@@ -270,7 +270,7 @@ function settleWithFakeTimersAfter(pageOpened: Promise<undefined>): <T>(pending:
   }
 }
 
-// 偽のタイマーを 5 秒ずつ進め、実の setImmediate で I/O に順番を譲る
+// タイマーのテストダブルを 5 秒ずつ進め、実の setImmediate で I/O に順番を譲る
 async function advanceFakeTimersUntil(state: Readonly<{ isSettled: boolean }>): Promise<void> {
   const startedAt = performance.now()
   while (!state.isSettled) {

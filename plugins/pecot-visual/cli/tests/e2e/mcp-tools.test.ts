@@ -30,7 +30,7 @@ import { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenS
 
 /**
 fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
-slide_create が返す categories の期待値。
+slide_create が返す categories の期待結果。
 */
 function fixtureCategoryIds(): readonly string[] {
   const common: unknown = parse(readFileSync(path.join(FIXTURE_THEMES, 'with-declaration', 'references', '_common.yaml'), 'utf8'))
@@ -777,7 +777,7 @@ describe('MCP のツール (stdio)', () => {
   }, 120_000)
 
   it('親プロセスへ `SIGTERM` を送っても、開発サーバーを終了させる', async () => {
-    // 終了の契機は stdin EOF / SIGTERM / SIGINT / exit の 4 本。in-process の serve.test.ts はフェイクの signals までなので、実運用で主な SIGTERM をここで 1 本通す。
+    // 終了の契機は stdin EOF / SIGTERM / SIGINT / exit の 4 本。in-process の serve.test.ts は signals のテストダブルまでなので、実運用で主な SIGTERM をここで 1 本通す。
     await explains('`slide_dev` ツールの後始末のテストです。開発サーバーを起動した状態で、MCP サーバーのプロセスへ `SIGTERM` を送った場合に、開発サーバーのポートが解放され、MCP サーバーも終了することを確認します。')
     const talkDirectory = workDirectory('sigterm-talk')
     const transport = makeTransport()

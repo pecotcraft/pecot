@@ -1,4 +1,4 @@
-"""find-pr-ci-base.sh のユニットテスト。偽の gh は URL ごとのフィクスチャ（無ければ API 失敗）を返す。"""
+"""find-pr-ci-base.sh のユニットテスト。gh のテストダブルは URL ごとのフィクスチャ（無ければ API 失敗）を返す。"""
 
 from __future__ import annotations
 

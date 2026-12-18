@@ -1,4 +1,4 @@
-/* eslint-disable unicorn/no-null -- SlideStep.clickStep は未指定を null で表すため、期待値も null で書く */
+/* eslint-disable unicorn/no-null -- SlideStep.clickStep は未指定を null で表すため、期待結果も null で書く */
 import { describe, expect, it } from 'vitest'
 
 import { buildPrintUrl, buildSlideUrl, parseSlideUrl } from '../slide-url.js'

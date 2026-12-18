@@ -4,7 +4,7 @@
 // 一時 root の中身は次のとおり。
 //   <repo>/                      作業リポ。origin は git@<host>:<owner>/<repo>.git の形にする。
 //   remotes/<owner>/<repo>.git   origin の実体（bare）。
-//   stub/gh, stub/fake-ssh       PATH の先頭に置く偽物。fake-ssh は origin を bare につなぐ。
+//   stub/gh, stub/fake-ssh       PATH の先頭に置くテストダブル。fake-ssh は origin を bare につなぐ。
 //   data/                        データ置き場（CLAUDE_PLUGIN_DATA）。
 //   home/, tmp/                  HOME と TMPDIR。
 import { execFileSync } from 'node:child_process'

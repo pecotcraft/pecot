@@ -177,8 +177,8 @@ def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
 def test_stage_results_keeps_the_repo_relative_path(
     stage_repo: tuple[Path, Path], lane: str
 ) -> None:
-    """`Stage results` の step を、偽の `lanes.py` を置いたディレクトリで実行した場合のテストです。そのテストスイートの結果だけが、リポのルートからのパスのまま集められ、`source.json` を作らないことを確認します。"""
-    with given_step("2 つのテストスイートの結果と、偽の lanes.py を置いたリポジトリがある"):
+    """`Stage results` の step を、`lanes.py` のテストダブルを置いたディレクトリで実行した場合のテストです。そのテストスイートの結果だけが、リポのルートからのパスのまま集められ、`source.json` を作らないことを確認します。"""
+    with given_step("2 つのテストスイートの結果と、lanes.py のテストダブルを置いたリポジトリがある"):
         repo, temp = stage_repo
         paths = {
             "githooks:test-ci": ".githooks/test-results/test-ci/allure-results",
@@ -204,7 +204,7 @@ def test_stage_results_keeps_the_repo_relative_path(
 def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) -> None:
     """`Stage results` の step で、集める結果が無い場合のテストです。step は成功で終わり、集める場所にファイルを作らないことを確認します。"""
     with given_step(
-        "集める結果が無いテストスイートの指定と、偽の lanes.py を置いたリポジトリがある"
+        "集める結果が無いテストスイートの指定と、lanes.py のテストダブルを置いたリポジトリがある"
     ):
         repo, temp = stage_repo
         lane = "q:test-other" if case == "レポートのテストスイートでない" else "p:test-cli"

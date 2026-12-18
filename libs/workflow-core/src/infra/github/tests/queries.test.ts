@@ -1,5 +1,5 @@
 // queries.ts の 21 個が、Python の queries.py を記録した queries.json と逐語で一致することを固定する。
-// 偽サーバの operation 対応表と矛盾しないことも固定する。
+// サーバのテストダブルの operation 対応表と矛盾しないことも固定する。
 import { parse, print } from 'graphql'
 import { describe, expect, it } from 'vitest'
 
@@ -77,9 +77,9 @@ describe('fragment', () => {
   })
 })
 
-describe('偽サーバの operation 対応表', () => {
-  it.each([...exported])('%s の operation 名が、偽サーバの対応表に存在する', async (name, constantQuery) => {
-    await explains(`定数 ${name} と、偽サーバの operation 対応表のテストです。文から取り出した operation 名が表に存在し、定数名を PascalCase にした名前と一致することを確認します。`)
+describe('サーバのテストダブルの operation 対応表', () => {
+  it.each([...exported])('%s の operation 名が、サーバのテストダブルの対応表に存在する', async (name, constantQuery) => {
+    await explains(`定数 ${name} と、サーバのテストダブルの operation 対応表のテストです。文から取り出した operation 名が表に存在し、定数名を PascalCase にした名前と一致することを確認します。`)
     const query = givenStepSync(`定数 ${name} の文がある`, () => constantQuery)
     const operation = whenStepSync('文から operation 名を取り出す', () => operationNameOf(query))
     thenStepSync('operation 名は対応表に存在し、定数名から決まる名前と一致する', () => {

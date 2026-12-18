@@ -1,4 +1,4 @@
-// --force 再生成 + hyperlink 包括ケース。xpath-cases.yml の 4 case を create → convert の最終出力へ当てる（期待値は project 依存のため閾値だけここで与える）。
+// --force 再生成 + hyperlink 包括ケース。xpath-cases.yml の 4 case を create → convert の最終出力へ当てる（期待結果は project 依存のため閾値だけここで与える）。
 // Chromium cache 不在時は describe ごと skip する（install は golden-path-create-convert が担う）。timeout 階層は #506。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -53,7 +53,7 @@ const runPecotv = createPecotvRunner({
 })
 
 /**
-fixture テーマの宣言（pecot-theme.json）の pptx.eastAsianFont。期待値は宣言から取る。
+fixture テーマの宣言（pecot-theme.json）の pptx.eastAsianFont。期待結果は宣言から取る。
 */
 function declaredEastAsianFont(): string {
   // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
@@ -110,7 +110,7 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
       const slidesMdPath = path.join(projectDirectory, 'slides.md')
       writeFileSync(path.join(projectDirectory, 'pages', 'link.md'), linkFrontmatter)
       writeFileSync(slidesMdPath, readFileSync(slidesMdPath, 'utf8') + linkIncludeBlock)
-      // 期待値は project 依存で固定できないため、xpath-cases.yml からは part glob / xpath / extract のみを取り、閾値はここで与える。
+      // 期待結果は project 依存で固定できないため、xpath-cases.yml からは part glob / xpath / extract のみを取り、閾値はここで与える。
       return { projectDirectory, pptxOut, created, recreated, cases: loadCases() }
     })
 

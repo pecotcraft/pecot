@@ -378,7 +378,7 @@ function createdEnvironmentFile(host: string): string {
 describe('ensureEnvironmentFile', () => {
   const HEADER = '# pecot-cli 認証設定\n# 各トークンの値を設定してください\n#\n# トークン作成時は必要なスコープを付与してください\n'
 
-  // 期待値は Python の ensure_env_file の出力
+  // 期待結果は Python の ensure_env_file の出力
   it('スコープを持つホストでは、取得先とスコープを書いた .env を設定ディレクトリに新しく作成する', async () => {
     await explains('`.env` を用意する関数のテストです。スコープを持つホストの場合に、取得先とスコープを書いた `.env` を設定ディレクトリに新しく作成することを確認します。')
     const { config } = givenStepSync('スコープを持つホストを定義したプロジェクトがある', () => useProject({ 'ghes.example.com': ENTERPRISE_HOST }))

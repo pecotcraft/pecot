@@ -41,7 +41,7 @@ export interface WritableTarget {
 
 // 同じ stdout に二重でガードを張ると、2 回目が「1 回目の転送用 write」を元の write として
 // 束縛してしまい、JSON-RPC が stderr へ回る。張り済みの stdout には最初に作った Writable を
-// そのまま返す。キーが stream オブジェクトなので、テストごとに別のフェイクを使っても混在しない。
+// そのまま返す。キーが stream オブジェクトなので、テストごとに別のテストダブルを使っても混在しない。
 const installedGuards = new WeakMap<WritableTarget, Writable>()
 
 /**
@@ -106,7 +106,7 @@ export function installStdoutGuard(stdout: WritableTarget, stderr: WritableTarge
 }
 
 /**
-SIGTERM / SIGINT / 'exit' の接続先。既定は process 本体で、テストはフェイクを渡す。
+SIGTERM / SIGINT / 'exit' の接続先。既定は process 本体で、テストはテストダブルを渡す。
 */
 export interface ProcessSignals {
   on(event: 'SIGTERM' | 'SIGINT' | 'exit', listener: () => void): void

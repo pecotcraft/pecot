@@ -62,7 +62,7 @@ const GITHUB_IO_SOURCES = [
   { name: 'lib の infra/github の subpath', source: '@pecot/workflow-core/infra/github/client.js' },
   { name: 'lib の github-client の subpath', source: '@pecot/workflow-core/commands-shared/github-client.js' },
   { name: 'workflow-core の infra/github の相対パス', source: '../../../../libs/workflow-core/src/infra/github/client.js' },
-  { name: '偽の GitHub の相対パス', source: '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js' },
+  { name: 'GitHub のテストダブルの相対パス', source: '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js' },
 ]
 
 const LINTED_FILES = [

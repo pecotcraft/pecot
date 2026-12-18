@@ -140,7 +140,7 @@ function expectedTimeout(plugin: string, event: string, matcher: string | undefi
   // matcher で timeout が変わるのは PostToolUse だけなので、ほかのイベントは matcher を畳んで引く。
   const collapsed = event === 'PostToolUse' ? (matcher ?? '') : ''
   const found = EXPECTED_TIMEOUTS.get(`${plugin}|${event}|${collapsed}`)
-  if (found === undefined) throw new Error(`期待値の表に無い組: ${plugin} ${event} ${String(matcher)}`)
+  if (found === undefined) throw new Error(`期待結果の表に無い組: ${plugin} ${event} ${String(matcher)}`)
   return found
 }
 

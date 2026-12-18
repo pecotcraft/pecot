@@ -636,9 +636,9 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
 
   it('依存の組み立てに失敗したら、stderr に error: の行を出力して 1 を返す', async () => {
     await explains('MCP サーバーを起動する `executeMcpServe` のテストです。依存の組み立てで例外が発生した場合に、標準エラー出力へ `error:` で始まる行を出力し、終了コード 1 を返すことを確認します。')
-    // eslint-disable-next-line unicorn/consistent-boolean-name -- 差し替えた write のスパイで、真偽値ではない
+    // eslint-disable-next-line unicorn/consistent-boolean-name -- 差し替えた write のテストダブルで、真偽値ではない
     const stderrSpy = givenStepSync('標準エラー出力への書き込みを差し替える', () => {
-      // eslint-disable-next-line unicorn/consistent-boolean-name -- 差し替えた write のスパイで、真偽値ではない
+      // eslint-disable-next-line unicorn/consistent-boolean-name -- 差し替えた write のテストダブルで、真偽値ではない
       const spy = vi.spyOn(process.stderr, 'write')
       spy.mockImplementation(() => true)
       return spy

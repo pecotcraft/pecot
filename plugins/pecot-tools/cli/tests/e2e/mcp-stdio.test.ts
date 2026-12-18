@@ -69,7 +69,7 @@ SIGTERM を受けたときの終了コード（serve.ts の規約: 128 + シグ�
 const SIGTERM_EXIT_CODE = 143
 
 /**
-偽 awscli を PATH 先頭に置いた子プロセス環境の PATH。bash スクリプトなので node と coreutils も残す。
+awscli のテストダブルを PATH 先頭に置いた子プロセス環境の PATH。bash スクリプトなので node と coreutils も残す。
 */
 function fakeAwsPath(): string {
   return `${FAKE_AWS_BIN_DIR}:${path.dirname(process.execPath)}:/usr/bin:/bin`
@@ -239,7 +239,7 @@ const prepareModern = (): {
 }
 
 // キャンセルは notifications/cancelled で ctx.mcpReq.signal を abort し、runAwscli が子を落とす。
-// 偽 awscli は FAKE_AWS_HANG で SIGTERM まで居座る。子が消えれば、キャンセルが届いたと分かる。
+// awscli のテストダブルは FAKE_AWS_HANG で SIGTERM まで居座る。子が消えれば、キャンセルが届いたと分かる。
 const prepareCancel = (pinned: string | undefined): {
   readonly fake: ReturnType<typeof fakeAwsEnvironment>
   readonly transport: ReturnType<typeof makeTransport>
@@ -396,11 +396,11 @@ describe('pecot-tools-mcp (stdio)', () => {
     }
   }, 30_000)
 
-  it('偽の awscli を PATH に置いて tools/call を呼び出すと、実行結果を返す', async () => {
+  it('awscli のテストダブルを PATH に置いて tools/call を呼び出すと、実行結果を返す', async () => {
     // 実プロセス越しに「引数の組み立て → 子プロセス起動 → 応答の structuredContent」までを 1 度通す。
-    // 偽 awscli は bash スクリプトなので、PATH には node と coreutils も残す。
-    await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。偽の awscli で `aws_sts_get_caller_identity` を呼び出した場合は、`isError` が未設定で、`Account` が含まれ、`ok` は含まれないことを確認します。')
-    const { fake, transport, readStderr, client } = givenStepSync('偽の awscli を PATH に置いて起動する MCP のサーバへつなぐクライアントがある', () => {
+    // awscli のテストダブルは bash スクリプトなので、PATH には node と coreutils も残す。
+    await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。awscli のテストダブルで `aws_sts_get_caller_identity` を呼び出した場合は、`isError` が未設定で、`Account` が含まれ、`ok` は含まれないことを確認します。')
+    const { fake, transport, readStderr, client } = givenStepSync('awscli のテストダブルを PATH に置いて起動する MCP のサーバへつなぐクライアントがある', () => {
       const environment = fakeAwsEnvironment()
       const created = makeTransport({ ...environment.env, PATH: fakeAwsPath() })
       return {
@@ -436,7 +436,7 @@ describe('pecot-tools-mcp (stdio)', () => {
     // JSON の 1 トークンに畳まれることを、呼び出し記録の argv で見る。
     // filters（list: true の項目を持つ要素）も同じ境界を越えるので 2 回目に呼ぶ。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`dimensions` や `filters` のような入れ子の配列を持つ引数でツールを呼び出した場合は、それぞれが awscli へ JSON の 1 つの引数として渡されることを確認します。')
-    const { fake, transport, readStderr, client } = givenStepSync('偽の awscli を PATH に置いて起動する MCP のサーバへつなぐクライアントがある', () => {
+    const { fake, transport, readStderr, client } = givenStepSync('awscli のテストダブルを PATH に置いて起動する MCP のサーバへつなぐクライアントがある', () => {
       const environment = fakeAwsEnvironment()
       const created = makeTransport({ ...environment.env, PATH: fakeAwsPath() })
       return {
@@ -554,7 +554,7 @@ describe('pecot-tools-mcp (stdio)', () => {
   }, 30_000)
 
   it(`${MODERN_TITLE}（tools/call が実行結果を返す）`, async () => {
-    await explains(`${EXPLAINS_BASE}偽の awscli で \`aws_sts_get_caller_identity\` を呼ぶと、\`isError\` が無く、\`Account\` を含み \`ok\` を含まないことを確認します。`)
+    await explains(`${EXPLAINS_BASE}awscli のテストダブルで \`aws_sts_get_caller_identity\` を呼ぶと、\`isError\` が無く、\`Account\` を含み \`ok\` を含まないことを確認します。`)
     const { fake, transport, readStderr, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
 
     try {
@@ -580,7 +580,7 @@ describe('pecot-tools-mcp (stdio)', () => {
 
   it.each(ERA_CASES)(`${CANCEL_TITLE}（awscli のプロセスが終了する）`, async (_label, pinned) => {
     await explains(`${CANCEL_EXPLAINS_BASE}キャンセルした呼び出しを拒否し、awscli のプロセスを終わらせることを確認します。`)
-    const { fake, transport, client } = givenStepSync('終了しない偽の awscli を使うクライアントがある', () => prepareCancel(pinned))
+    const { fake, transport, client } = givenStepSync('終了しない awscli のテストダブルを使うクライアントがある', () => prepareCancel(pinned))
 
     try {
       const running = await givenStep('MCP のサーバにつなぎ、awscli の実行中の呼び出しがある', async () => {
@@ -618,7 +618,7 @@ describe('pecot-tools-mcp (stdio)', () => {
 
   it.each(ERA_CASES)(`${CANCEL_TITLE}（キャンセルの後の呼び出しが invalid-input で応答する）`, async (_label, pinned) => {
     await explains(`${CANCEL_EXPLAINS_BASE}キャンセルの後の \`aws_sso_login_status\` の呼び出しに \`invalid-input\` で応答することを確認します。`)
-    const { fake, transport, readStderr, client } = givenStepSync('終了しない偽の awscli を使うクライアントがある', () => prepareCancel(pinned))
+    const { fake, transport, readStderr, client } = givenStepSync('終了しない awscli のテストダブルを使うクライアントがある', () => prepareCancel(pinned))
 
     try {
       await givenStep('実行中の呼び出しをキャンセルし、awscli のプロセスが終了している', async () => {
@@ -697,7 +697,7 @@ describe('pecot-tools-mcp (stdio)', () => {
           method: 'tools/call',
           params: { name: 'aws_sts_get_caller_identity', arguments: {} },
         }))
-        // 偽 awscli は PID を書いてから呼び出しを記録する。`--version` 以外の記録が出た時点で、
+        // awscli のテストダブルは PID を書いてから呼び出しを記録する。`--version` 以外の記録が出た時点で、
         // PID ファイルは hang 中の子のものになっている。
         await vi.waitFor(() => {
           expect(readCallLog(fake.callLogPath).some(call => call[0] !== '--version')).toBe(true)
@@ -947,7 +947,7 @@ describe('pecot-tools-mcp (stdio)', () => {
     await explains(`${DISCOVER_EXPLAINS_BASE}最新の 2025 系の版で応答し、サーバが終了コード \`0\` で終了して、標準出力が JSON-RPC だけであることを確認します。`)
     const fake = fakeAwsEnvironment()
     let exitCode: number | undefined
-    const server = givenStepSync('偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
+    const server = givenStepSync('awscli のテストダブルでサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
 
     try {
       await givenStep('server/discover に応答したサーバがある', async () => {
@@ -985,7 +985,7 @@ describe('pecot-tools-mcp (stdio)', () => {
     await explains(`${DISCOVER_EXPLAINS_BASE}続く \`tools/call\` が成功し、終了コード \`0\` で終わり、標準出力に JSON-RPC だけを出すことを確認します。`)
     const fake = fakeAwsEnvironment()
     let exitCode: number | undefined
-    const server = givenStepSync('偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
+    const server = givenStepSync('awscli のテストダブルでサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
 
     try {
       await givenStep('server/discover と initialize に応答したサーバがある', async () => {

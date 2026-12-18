@@ -1,5 +1,5 @@
 // tools/list に載る 11 ツールのテスト。フックが呼ぶツールは、公開することだけを見る（応答は file-tools.test.ts）。
-// annotations の期待値は、定義書 (interface/authored.yaml) の effects と idempotent の転記。
+// annotations の期待結果は、定義書 (interface/authored.yaml) の effects と idempotent の転記。
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -379,7 +379,7 @@ const SINGLE_PATH_IMMEDIATE_FAILURE: Readonly<Record<string, string>> = {
 const MULTI_PATH_CONTRACTS = TOOL_CONTRACTS.filter(contract => contract.pathParameters.length > 1)
 
 function windowsBaseArgumentsOf(name: string): Readonly<Record<string, unknown>> {
-  // eslint-disable-next-line security/detect-object-injection -- name は本ファイルの期待値テーブル由来
+  // eslint-disable-next-line security/detect-object-injection -- name は本ファイルの期待結果テーブル由来
   const base = WINDOWS_BASE_ARGUMENTS[name]
   if (base === undefined) throw new Error(`${name} の基盤引数が未定義です`)
   return base
@@ -402,7 +402,7 @@ function structuredOf(result: Readonly<Record<string, unknown>>): Record<string,
 JSON Schema のプロパティ 1 件を Record として取り出す。
 */
 function propertyOf(schema: Readonly<Record<string, unknown>> | undefined, name: string): Record<string, unknown> {
-  // eslint-disable-next-line security/detect-object-injection -- name は本ファイルの期待値テーブル由来の定数
+  // eslint-disable-next-line security/detect-object-injection -- name は本ファイルの期待結果テーブル由来の定数
   const property = schema?.[name]
   if (!isRecord(property)) throw new Error(`JSON Schema に ${name} がありません`)
   return property
@@ -479,7 +479,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表と一致する', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）のテストです。パラメーターの名前、型、必須かどうか、選択肢が期待する表と一致し、すべてのパラメーターに説明があることを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const tool = whenStepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
     const properties = tool.inputSchema.properties
 
@@ -507,7 +507,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表どおりの既定値を持つ', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）の既定値のテストです。既定値を持つパラメーターの名前と値が、期待する表と一致することを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const properties = whenStepSync('tools/list から入力スキーマのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties ?? {})
 
     thenStepSync('既定値を持つパラメーターの集合と値が表と一致する', () => {
@@ -525,7 +525,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name のパスを指定するパラメータの description に、絶対パスが必要であることと Windows 形式も使えることが書いてある', async (contract) => {
     await explains('パスを指定するパラメーターの説明文のテストです。説明文に、絶対パスが必要であることと、Windows 形式のパスも指定できることが書かれていることを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const properties = whenStepSync('tools/list からパスのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties)
 
     thenStepSync('説明文に Absolute path と Windows の記述がある', () => {
@@ -574,7 +574,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it('Windows 形式のパスのテストは、パスを指定するパラメータを持つすべてのツールを対象にしている', async () => {
     await explains('Windows 形式のパスを検証する対象のテストです。検証の対象が、パスを指定するパラメーターを持つすべてのツールと一致することを確認します。')
-    givenStepSync('Windows 形式のパスの検証の対象と、ツールの期待値の表がある', () => TOOL_CONTRACTS)
+    givenStepSync('Windows 形式のパスの検証の対象と、ツールの期待結果の表がある', () => TOOL_CONTRACTS)
     const [covered, expected] = whenStepSync('検証の対象と、パス引数を持つツールの名前を並べる', () => [
       sorted([...SINGLE_PATH_CONTRACTS, ...MULTI_PATH_CONTRACTS].map(contract => contract.name)),
       sorted(TOOL_CONTRACTS
@@ -705,7 +705,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、宣言した項目だけを許す object で、共通の 4 項目を持ち、成功の必須項目か kind と detail のどちらかを求める', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の構造のテストです。宣言していない項目を許さない `object` であり、共通の 4 項目を持ち、`anyOf` で成功時の必須項目か `kind` と `detail` のいずれかを求めることを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const outputSchema = whenStepSync('tools/list から出力スキーマを取り出す', () => toolOf(contract.name).outputSchema)
     const { names, success, failure, anyOf } = whenStepSync('出力スキーマの項目名と anyOf の 2 分岐を取り出す', () => {
       const properties = outputSchema?.['properties']
@@ -731,7 +731,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、共通の 4 項目を省略可の型で持つ', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の共通項目のテストです。`warnings`、`kind`、`detail`、`log` の 4 項目が、それぞれ決まった型で定義されていることを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const properties = whenStepSync('tools/list から出力スキーマの項目を取り出す', () => toolOf(contract.name).outputSchema?.['properties'])
 
     thenStepSync('共通の 4 項目が決まった型で定義されている', () => {
@@ -746,7 +746,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の annotations が実行判断のヒントを持つ', async (contract) => {
     await explains('ツールの `annotations` のテストです。`readOnlyHint`・`destructiveHint`・`idempotentHint`・`openWorldHint` が、期待する表に定めた値と一致することを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const annotations = whenStepSync('tools/list から annotations を取り出す', () => toolOf(contract.name).annotations ?? {})
 
     thenStepSync('4 つのヒントが期待する表の値と一致する', () => {
@@ -759,7 +759,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name が定義書の mcp.title と同じ最上位の title と description を持つ', async (contract) => {
     await explains('ツールの題名と説明のテストです。最上位の `title` が、インタフェース定義書の `mcp.title` と同じ値で、`description` が空でないことを確認します。')
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待結果がある', () => contract)
     const tool = whenStepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
     const title = whenStepSync('定義書から mcp.title を読む', () => generatedTitleOf(contract.name))
 
@@ -786,7 +786,7 @@ describe('MCP ツール (tools/list)', () => {
 
   it('すぐに失敗するケースの表は、runtime_setup 以外のすべてのツールを対象にしている', async () => {
     await explains('すぐに失敗するケースの表のテストです。表の対象が、`runtime_setup` を除くすべてのツールと一致することを確認します。')
-    givenStepSync('すぐに失敗するケースの表と、ツールの期待値の表がある', () => FAST_FAILURES)
+    givenStepSync('すぐに失敗するケースの表と、ツールの期待結果の表がある', () => FAST_FAILURES)
     const [covered, expected] = whenStepSync('表のツール名と、runtime_setup 以外のツール名を並べる', () => [
       sorted(FAST_FAILURES.map(entry => entry.name)),
       sorted(TOOL_CONTRACTS

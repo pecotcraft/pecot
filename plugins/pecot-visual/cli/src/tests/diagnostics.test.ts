@@ -83,7 +83,7 @@ const named = cases.map((item, index) => ({ item, name: `${String(index)} ${item
 
 describe('診断行の共通の関数（error・warning・note）', () => {
   it('期待の行の一覧は 13 件ある', async () => {
-    await explains('診断行の期待値の一覧 `tests/diagnostics-cases.json` の件数のテストです。一覧に 13 件の期待値が含まれることを確認します。')
+    await explains('診断行の期待結果の一覧 `tests/diagnostics-cases.json` の件数のテストです。一覧に 13 件の期待結果が含まれることを確認します。')
     const loaded = givenStepSync('期待の行の一覧を読み込んである', () => cases)
     const count = whenStepSync('一覧の件数を数える', () => loaded.length)
     thenStepSync('件数は 13 件になる', () => {
@@ -92,7 +92,7 @@ describe('診断行の共通の関数（error・warning・note）', () => {
   })
 
   it.each(named)('$name のとき、$item.line を書く', async ({ item }) => {
-    await explains('診断行を書き出す共通の関数のテストです。`error`・`warning`・`note`・`result`・`data` の各入力で、期待値の一覧で指定された出力先へ、期待値の行を 1 つだけ書き出すことを確認します。')
+    await explains('診断行を書き出す共通の関数のテストです。`error`・`warning`・`note`・`result`・`data` の各入力で、期待結果の一覧で指定された出力先へ、期待結果の行を 1 つだけ書き出すことを確認します。')
     givenStepSync('期待の行の一覧の 1 件がある', () => item)
     const written = whenStepSync('診断行を書き出す', () => run(item))
     thenStepSync('期待の出力先へ期待の行を 1 つだけ書く', () => {

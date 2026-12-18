@@ -153,7 +153,7 @@ function readMediaBoxes(pdf: string): readonly (readonly number[])[] {
 }
 
 describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG と兄弟 PDF を書き出す', () => {
-  // pdftotext の CUJ が同じ成果物を読むため、成功ケースの出力パスを共有する。
+  // pdftotext の CUJ が同じ成果物を読むため、ポジティブなテストケースの出力パスを共有する。
   let successPdfPath = ''
 
   it('日本語入りの図から exit 0 で SVG と 1 ページの PDF を書き出す', async () => {
@@ -215,11 +215,11 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it.skipIf(!isCommandAvailable('pdftotext'))('書き出した PDF から日本語ラベルが文字として抽出できる', async () => {
     await explains('書き出した PDF の文字のテストです。`pdftotext` で抽出した本文に、図の日本語のラベルが含まれることを確認します。')
-    const pdfPath = givenStepSync('成功ケースの PDF がある', () => successPdfPath)
+    const pdfPath = givenStepSync('ポジティブなテストケースの PDF がある', () => successPdfPath)
     const extracted = whenStepSync('pdftotext で PDF の文字を抽出する', () =>
       spawnSync('pdftotext', [pdfPath, '-'], { encoding: 'utf8' }))
-    thenStepSync('成功ケースの PDF のパスは空でない', () => {
-      expect(pdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    thenStepSync('ポジティブなテストケースの PDF のパスは空でない', () => {
+      expect(pdfPath, 'ポジティブなテストケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
     })
     await thenStep('書き出した PDF と抽出結果を添付する', async () => {
       await attachFile('書き出した PDF', pdfPath)
@@ -236,11 +236,11 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it.skipIf(!isCommandAvailable('pdffonts') || !hasNotoSansCjkJp())('日本語ラベルは Noto Sans CJK JP を埋め込んで描かれる', async () => {
     await explains('書き出した PDF のフォントのテストです。`pdffonts` の一覧に、Noto Sans CJK JP が埋め込まれていることを確認します。')
-    const pdfPath = givenStepSync('成功ケースの PDF がある', () => successPdfPath)
+    const pdfPath = givenStepSync('ポジティブなテストケースの PDF がある', () => successPdfPath)
     const listed = whenStepSync('pdffonts で PDF のフォントを一覧する', () =>
       spawnSync('pdffonts', [pdfPath], { encoding: 'utf8' }))
-    thenStepSync('成功ケースの PDF のパスは空でない', () => {
-      expect(pdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    thenStepSync('ポジティブなテストケースの PDF のパスは空でない', () => {
+      expect(pdfPath, 'ポジティブなテストケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
     })
     await thenStep('書き出した PDF と一覧を添付する', async () => {
       await attachFile('書き出した PDF', pdfPath)

@@ -1,4 +1,4 @@
-// InProcessSlidevPptxPipeline の挙動 unit test。convertToPptx を DI で stub し、success / runtime error / timeout abort の 3 つの結末を網羅する。
+// InProcessSlidevPptxPipeline の挙動 unit test。convertToPptx を DI で stub し、success / runtime error / timeout abort の 3 つの結末をカバーする。
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -362,7 +362,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         reject(new PipelineRuntimeError('aborted'))
       })
     })
-    const pipeline = givenStepSync('偽のタイマーと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('タイマーのテストダブルと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
     try {
       const promise = whenStep('変換を開始して失敗を待つ', async () => await rejectionOf(pipeline.convert({
         presDirectory: '/tmp/pres',
@@ -396,7 +396,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         reject(new PipelineRuntimeError('aborted'))
       })
     })
-    const pipeline = givenStepSync('偽のタイマーと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('タイマーのテストダブルと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
     try {
       const promise = whenStep('変換を開始して失敗を待つ', async () => await rejectionOf(pipeline.convert({
         presDirectory: '/tmp/pres',

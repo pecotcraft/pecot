@@ -92,7 +92,7 @@ const SIGTERM_EXIT_CODE = 143
 const SIGINT_EXIT_CODE = 130
 
 /**
-SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはフェイクを渡す
+SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはテストダブルを渡す
 */
 export interface ProcessSignals {
   on(event: 'SIGTERM' | 'SIGINT' | 'exit', listener: () => void): void
@@ -213,7 +213,7 @@ export function defaultDependencies(): McpServeDependencies {
     createTransport: (stdin, stdout) => new StdioServerTransport(stdin, stdout),
     onShutdown: [killRunningProcesses],
     signals: process,
-    /* v8 ignore next -- 実 process.stdout を差し替えるので、コンポーネントテストからは起動しない（ガード本体は偽の stream で確かめる） */
+    /* v8 ignore next -- 実 process.stdout を差し替えるので、コンポーネントテストからは起動しない（ガード本体は stream のテストダブルで確かめる） */
     installStdoutGuard: () => installStdoutGuard(process.stdout, process.stderr),
     stdin: process.stdin,
     stderr: process.stderr,

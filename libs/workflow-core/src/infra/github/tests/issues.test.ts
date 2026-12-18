@@ -1,6 +1,6 @@
-// IssuesApi のテスト。GitHub は偽サーバ（tests/fake-github）にする。
+// IssuesApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
-// get_issue_slim の期待値は、同じ応答を Python の GitHubClient に渡して得た辞書。
+// get_issue_slim の期待結果は、同じ応答を Python の GitHubClient に渡して得た辞書。
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
@@ -499,7 +499,7 @@ describe('getIssueKind', () => {
 })
 
 describe('getIssueSlim', () => {
-  // 期待値は Python の get_issue_slim の出力
+  // 期待結果は Python の get_issue_slim の出力
   const response = {
     repository: {
       issue: {

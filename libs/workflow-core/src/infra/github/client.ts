@@ -94,7 +94,7 @@ function isLoopbackHttpUrl(raw: string): boolean {
 
 /**
 PECOT_GITHUB_API_URL を検証して返す。未設定・空文字なら undefined。
-前後比較のテストが GitHub の代わりに偽サーバへ向けるための差し替え口。
+前後比較のテストが GitHub の代わりにサーバのテストダブルへ向けるための差し替え口。
 ループバックの http URL だけを受け付け、それ以外は InvalidValueError。末尾の `/` は落とす
 */
 export function resolveApiUrlOverride(): string | undefined {

@@ -1,5 +1,5 @@
 // drawio_create / evidence_create の文面確認の統合テスト。lintText は実物（辞書同梱）を使い、違反文は語を分けて組み立てる。
-// 期待値は規則名の literal に固定する。lintText の結果を期待値にすると、辞書の更新で当たらなくなっても全場所が同じ縮んだ集合のまま通る。
+// 期待結果は規則名の literal に固定する。lintText の結果を期待結果にすると、辞書の更新で当たらなくなっても全場所が同じ縮んだ集合のまま通る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
 import { spawnSync } from 'node:child_process'

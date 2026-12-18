@@ -177,7 +177,7 @@ describe('runtime_setup: chromium', () => {
   it('未取得なら取得して成功を返す', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-03')
     await explains('`runtime_setup` ツールの Chromium の取得のテストです。Chromium が取得されていない場合に、取得コマンドを 1 回実行し、`setup.done` と取得先の場所を含む成功の結果を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('Chromium が未取得の偽の依存を用意してある', () => fakeDependencies({ installed: false }))
+    const { deps, installCalls } = givenStepSync('Chromium が未取得の依存のテストダブルを用意してある', () => fakeDependencies({ installed: false }))
 
     const result = await whenStep('runtime_setup を呼ぶ', async () => callSetup(deps))
 
@@ -203,7 +203,7 @@ describe('runtime_setup: chromium', () => {
     await explains('`runtime_setup` ツールの Chromium の取得のテストです。Chromium が取得済みの場合も取得コマンドを起動し、ダウンロードなしの `setup.skipped` の結果を返すことを確認します。')
     // 早期 return はしない。判定が「取得済み」でも、ダウンロード途中で必要リビジョンだけ未取得のように実体が欠けていることがある。
     // 取得済みなら Playwright 側が skip するので、実行してよい。
-    const { deps, installCalls } = givenStepSync('Chromium が取得済みの偽の依存を用意してある', () => fakeDependencies({ installed: true }))
+    const { deps, installCalls } = givenStepSync('Chromium が取得済みの依存のテストダブルを用意してある', () => fakeDependencies({ installed: true }))
 
     const result = await whenStep('取得済みの状態で runtime_setup を呼ぶ', async () => callSetup(deps))
 
@@ -221,7 +221,7 @@ describe('runtime_setup: chromium', () => {
     await explains('`runtime_setup` ツールの中断の扱いのテストです。呼び出し元の `signal` を、Chromium と実行時依存の両方の取得コマンドへ渡すことを確認します。')
     // 接続していないと、クライアントがリクエストを打ち切っても子プロセスが動き続け、
     // 取得ロックを保持したままになる。
-    const { deps, installSignal, runtime } = givenStepSync('Chromium と実行時依存が未取得の偽の依存を用意してある', () => ({
+    const { deps, installSignal, runtime } = givenStepSync('Chromium と実行時依存が未取得の依存のテストダブルを用意してある', () => ({
       ...fakeDependencies({ installed: false }),
       runtime: fakeRuntimeDependencies({ installed: false }),
     }))
@@ -236,7 +236,7 @@ describe('runtime_setup: chromium', () => {
 
   it('成功のときは、取得コマンドの出力を結果に載せない', async () => {
     await explains('`runtime_setup` ツールの成功時の結果の形のテストです。取得コマンドが標準出力と標準エラー出力を出した場合でも、結果に `stdout`・`stderr`・`log` などの項目を含めないことを確認します。')
-    const { deps } = givenStepSync('出力を書いて成功する取得コマンドの偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('出力を書いて成功する取得コマンドの依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ stdout: 'Downloading Chromium', stderr: 'note' })),
     }))
@@ -251,7 +251,7 @@ describe('runtime_setup: chromium', () => {
 
   it('取得が失敗したら isError で原因と復旧手順を返す', async () => {
     await explains('`runtime_setup` ツールの Chromium の取得に失敗した場合のテストです。取得コマンドが終了コード 1 で終了した場合に、`chromium-install-failed` のエラーと、プロキシ設定などの復旧手順を返すことを確認します。')
-    const { deps } = givenStepSync('取得コマンドが接続拒否で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('取得コマンドが接続拒否で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ exitCode: 1, stderr: 'ECONNREFUSED' })),
     }))
@@ -276,7 +276,7 @@ describe('runtime_setup: chromium', () => {
 
   it('Chromium の取得がタイムアウトすると、理由に download timed out を含める', async () => {
     await explains('`runtime_setup` ツールの Chromium の取得に失敗した場合のテストです。取得コマンドがタイムアウトした場合に、エラーの `detail` に `download timed out` が含まれることを確認します。')
-    const { deps } = givenStepSync('取得コマンドがタイムアウトする偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('取得コマンドがタイムアウトする依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ exitCode: 1, timedOut: true })),
     }))
@@ -290,7 +290,7 @@ describe('runtime_setup: chromium', () => {
 
   it('exit 0 でも実体が置かれていなければ失敗として扱う', async () => {
     await explains('`runtime_setup` ツールの Chromium の取得後の確認のテストです。取得コマンドが終了コード 0 で終了しても、実体が置かれていない場合に、エラーを返し、`detail` に取得先の場所を含めることを確認します。')
-    const dependencies = givenStepSync('取得が成功しても配置されない偽の依存を用意してある', (): ChromiumDependencies => ({
+    const dependencies = givenStepSync('取得が成功しても配置されない依存のテストダブルを用意してある', (): ChromiumDependencies => ({
       isInstalled: () => Promise.resolve(false),
       isAutoInstallEnabled: () => false,
       browsersRoot: () => BROWSERS_ROOT,
@@ -309,7 +309,7 @@ describe('runtime_setup: chromium', () => {
     await explains('`runtime_setup` ツールの Chromium の取得先を特定できない場合のテストです。取得先を特定できなくても、例外を発生させず、`location` を含まない成功の結果を返すことを確認します。')
     // PLAYWRIGHT_BROWSERS_PATH=0 のように場所を特定できない環境。
     // eslint-disable-next-line unicorn/no-useless-undefined -- browsersRoot は場所を特定できないとき undefined を返す契約
-    const { deps } = givenStepSync('取得先を特定できない偽の依存を用意してある', () => fakeDependencies({ installed: false, browsersRoot: () => undefined }))
+    const { deps } = givenStepSync('取得先を特定できない依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, browsersRoot: () => undefined }))
 
     const result = await whenStep('取得先が特定できない状態で runtime_setup を呼ぶ', async () => callSetup(deps))
 
@@ -324,7 +324,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
   it('未取得なら npm install を実行し、取得先を runtime.location に載せる', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-01')
     await explains('`runtime_setup` ツールの実行時依存の取得のテストです。実行時依存が取得されていない場合に、`npm install` を 1 回実行し、`setup.done` と取得先の場所を `runtime.location` に含む結果を返すことを確認します。')
-    const runtime = givenStepSync('実行時依存が未取得の偽の依存を用意してある', () => fakeRuntimeDependencies({ installed: false }))
+    const runtime = givenStepSync('実行時依存が未取得の依存のテストダブルを用意してある', () => fakeRuntimeDependencies({ installed: false }))
 
     const result = await whenStep('実行時依存が未取得の状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, runtime.deps))
 
@@ -349,7 +349,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
     await verifies(context, 'PV-RUNTIME-SETUP-04')
     // chromium と違い install は 600MB 級の依存解決を毎回やり直すため、取得済みなら飛ばす。
     // プラグインルートは常にこのルートを通る (実行時依存が同梱されている)。
-    const runtime = givenStepSync('実行時依存が取得済みの偽の依存を用意してある', () => fakeRuntimeDependencies({ installed: true }))
+    const runtime = givenStepSync('実行時依存が取得済みの依存のテストダブルを用意してある', () => fakeRuntimeDependencies({ installed: true }))
 
     const result = await whenStep('実行時依存が取得済みの状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, runtime.deps))
 
@@ -364,7 +364,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
 
   it('2 回続けて呼んでも 2 回目は取得しない (再入可能)', async () => {
     await explains('`runtime_setup` ツールを続けて呼び出すテストです。1 回目で取得が完了した場合に、2 回目の呼び出しでは取得せず、ダウンロードなしの結果を返すことを確認します。')
-    const { runtime, tool } = givenStepSync('両方が未取得の偽の依存で runtime_setup を組み立ててある', () => {
+    const { runtime, tool } = givenStepSync('両方が未取得の依存のテストダブルで runtime_setup を組み立ててある', () => {
       const runtime = fakeRuntimeDependencies({ installed: false })
       const chromium = fakeDependencies({ installed: false })
       const hostDependencies = fakeHostDependencies().deps
@@ -383,7 +383,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
   it('取得に失敗したら runtime-install-failed として返し、chromium は続行する', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-05')
     await explains('`runtime_setup` ツールの実行時依存の取得に失敗した場合のテストです。`runtime-install-failed` のエラーと終了コードを返し、Chromium の取得は続行して成功することを確認します。')
-    const { runtime, chromium } = givenStepSync('実行時依存だけが失敗する偽の依存を用意してある', () => ({
+    const { runtime, chromium } = givenStepSync('実行時依存だけが失敗する依存のテストダブルを用意してある', () => ({
       runtime: fakeRuntimeDependencies({
         installed: false,
         install: () => Promise.resolve(spawnResult({ exitCode: 1, stderr: 'ERR_PNPM' })),
@@ -409,7 +409,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
 
   it('npm を起動できない場合も理由付きで返す', async () => {
     await explains('`runtime_setup` ツールの実行時依存の取得に失敗した場合のテストです。`npm` を起動できなかった場合に、`could not start npm` を含む理由を返すことを確認します。')
-    const runtime = givenStepSync('npm を起動できない偽の依存を用意してある', () => fakeRuntimeDependencies({
+    const runtime = givenStepSync('npm を起動できない依存のテストダブルを用意してある', () => fakeRuntimeDependencies({
       installed: false,
       // eslint-disable-next-line unicorn/no-null -- 起動失敗は exitCode: null で表す
       install: () => Promise.resolve(spawnResult({ exitCode: null, stderr: 'spawn npm ENOENT' })),
@@ -424,7 +424,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
 
   it('exit 0 でも解決できなければ失敗として扱う', async () => {
     await explains('`runtime_setup` ツールの実行時依存の取得後の確認のテストです。取得コマンドが終了コード 0 で終了しても、依存を解決できない場合に、エラーを返し、`detail` に取得先の場所を含めることを確認します。')
-    const runtime = givenStepSync('install が成功しても解決できない偽の依存を用意してある', (): RuntimeDependencies => ({
+    const runtime = givenStepSync('install が成功しても解決できない依存のテストダブルを用意してある', (): RuntimeDependencies => ({
       isInstalled: () => false,
       root: () => RUNTIME_ROOT,
       install: () => Promise.resolve(spawnResult()),
@@ -464,7 +464,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
   it('取得先を特定できなくても例外を出さずに返す', async () => {
     await explains('`runtime_setup` ツールの実行時依存の取得先を特定できない場合のテストです。`HOME` が未設定などで取得先を特定できなくても、例外を発生させず、`location` を含まない成功の結果を返すことを確認します。')
     // HOME が無い環境では永続層の場所を決められない。
-    const runtime = givenStepSync('取得先を特定できない実行時依存の偽の依存を用意してある', () => fakeRuntimeDependencies({
+    const runtime = givenStepSync('取得先を特定できない実行時依存の依存のテストダブルを用意してある', () => fakeRuntimeDependencies({
       installed: false,
       // eslint-disable-next-line unicorn/no-useless-undefined -- root は場所を特定できないとき undefined を返す契約
       root: () => undefined,
@@ -481,7 +481,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
   it('ロック待ちの上限超過は「別プロセスが取得中」として返す', async () => {
     await explains('`runtime_setup` ツールの取得のロックのテストです。ロックの待ち時間が上限を超えた場合に、取得の失敗とは別に、別のプロセスが取得中であることを `detail` で伝えることを確認します。')
     // 取得失敗と区別できないと、待てば済む状況で利用者が原因究明に入る。
-    const runtime = givenStepSync('ロックの競合の終了コードを返す偽の依存を用意してある', () => fakeRuntimeDependencies({
+    const runtime = givenStepSync('ロックの競合の終了コードを返す依存のテストダブルを用意してある', () => fakeRuntimeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ exitCode: LOCK_CONFLICT_EXIT_CODE })),
     }))
@@ -520,7 +520,7 @@ describe('runtime_setup: TLS 証明書の検証で落ちた場合', () => {
   it('実行時依存側: npm の検証コードを含む失敗には誘導が付く', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-07')
     await explains('実行時依存の取得で TLS 証明書の検証に失敗した場合の、`runtime_setup` ツールのテストです。標準エラー出力に npm の検証エラーのコードが含まれる場合に、既存の理由に加えて `NODE_EXTRA_CA_CERTS` の案内を返すことを確認します。')
-    const runtime = givenStepSync('npm が証明書の検証コードで失敗する偽の依存を用意してある', () => fakeRuntimeDependencies({
+    const runtime = givenStepSync('npm が証明書の検証コードで失敗する依存のテストダブルを用意してある', () => fakeRuntimeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({
         exitCode: 1,
@@ -540,7 +540,7 @@ describe('runtime_setup: TLS 証明書の検証で落ちた場合', () => {
 
   it('実行時依存側: TLS と無関係な失敗には誘導が付かない', async () => {
     await explains('実行時依存の取得で TLS 証明書と無関係な失敗をした場合の、`runtime_setup` ツールのテストです。接続拒否などの失敗では、`detail` に `NODE_EXTRA_CA_CERTS` の案内を含めないことを確認します。')
-    const runtime = givenStepSync('npm が接続拒否で失敗する偽の依存を用意してある', () => fakeRuntimeDependencies({
+    const runtime = givenStepSync('npm が接続拒否で失敗する依存のテストダブルを用意してある', () => fakeRuntimeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ exitCode: 1, stderr: 'npm error code ECONNREFUSED' })),
     }))
@@ -556,7 +556,7 @@ describe('runtime_setup: TLS 証明書の検証で落ちた場合', () => {
   it('chromium 側: playwright の文言を含む失敗には同じ誘導が付く', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-07')
     await explains('Chromium の取得で TLS 証明書の検証に失敗した場合の、`runtime_setup` ツールのテストです。標準エラー出力に Playwright の検証エラーの文言が含まれる場合に、既存の理由に加えて `NODE_EXTRA_CA_CERTS` の案内を返すことを確認します。')
-    const { deps } = givenStepSync('Playwright が証明書の検証で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('Playwright が証明書の検証で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({
         exitCode: 1,
@@ -575,7 +575,7 @@ describe('runtime_setup: TLS 証明書の検証で落ちた場合', () => {
 
   it('chromium 側: TLS と無関係な失敗には誘導が付かない', async () => {
     await explains('Chromium の取得で TLS 証明書と無関係な失敗をした場合の、`runtime_setup` ツールのテストです。接続拒否などの失敗では、`detail` に `NODE_EXTRA_CA_CERTS` の案内を含めないことを確認します。')
-    const { deps } = givenStepSync('Playwright が接続拒否で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('Playwright が接続拒否で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({ exitCode: 1, stderr: 'ECONNREFUSED' })),
     }))
@@ -591,7 +591,7 @@ describe('runtime_setup: TLS 証明書の検証で落ちた場合', () => {
   it('取得先 URL に cert の語が含まれるだけでは誘導が付かない', async () => {
     await explains('TLS 証明書の案内を付ける条件のテストです。標準エラー出力の取得先 URL に `certs` の語が含まれるだけで、検証の失敗ではない場合に、`NODE_EXTRA_CA_CERTS` の案内を含めないことを確認します。')
     // `CERT` だけのような広い一致にすると、無関係な失敗まで TLS の問題に見せてしまう。
-    const { deps } = givenStepSync('URL に certs を含む 404 で失敗する偽の依存を用意してある', () => fakeDependencies({
+    const { deps } = givenStepSync('URL に certs を含む 404 で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
       installed: false,
       install: () => Promise.resolve(spawnResult({
         exitCode: 1,
@@ -613,7 +613,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
 
   it('message と detail に両方の理由を載せる', async () => {
     await explains('実行時依存と Chromium の両方の取得に失敗した場合の、`runtime_setup` ツールのテストです。エラーの `detail` と本文の両方に、実行時依存と Chromium それぞれの失敗の理由が含まれることを確認します。')
-    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する偽の依存がある', () => bothFailingDependencies())
+    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する依存のテストダブルがある', () => bothFailingDependencies())
     const result = await whenStep('両系統が失敗する状態で runtime_setup を呼ぶ', async () => callSetup(failing.chromium, failing.runtime.deps))
 
     thenStepSync('detail に両方の理由が入る', () => {
@@ -631,7 +631,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
 
   it('両系統が失敗すると、kind は最初の失敗の系統を指し、失敗した系統は各段の installed で読め、reason を返さない', async () => {
     await explains('実行時依存と Chromium の両方の取得に失敗した場合の、結果の形のテストです。`kind` が最初に失敗した実行時依存を指し、各段の `installed` が `false` で、`reason` を含まないことを確認します。')
-    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する偽の依存がある', () => bothFailingDependencies())
+    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する依存のテストダブルがある', () => bothFailingDependencies())
     const structured = await whenStep('両系統が失敗する状態で runtime_setup を呼んで結果の項目を取り出す', async () => structuredOf(await callSetup(failing.chromium, failing.runtime.deps)))
 
     thenStepSync('kind が最初に失敗した runtime-install-failed を指し、両段が未取得で、reason は無い', () => {
@@ -643,7 +643,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
 
   it('両系統が失敗したら、両系統の stdout と stderr を log に残す', async () => {
     await explains('実行時依存と Chromium の両方の取得に失敗した場合の、`log` のテストです。両方の標準出力と標準エラー出力が、`log` にまとめて含まれることを確認します。')
-    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する偽の依存がある', () => bothFailingDependencies())
+    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する依存のテストダブルがある', () => bothFailingDependencies())
     const log = await whenStep('両系統が失敗する状態で runtime_setup を呼んで log を取り出す', async () => String(dataOf(await callSetup(failing.chromium, failing.runtime.deps))['log']))
 
     thenStepSync('log に両系統の標準出力と標準エラー出力が入る', () => {
@@ -656,7 +656,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
 
   it('両系統の取得に失敗すると、実行時依存と Chromium のどちらも installed が false になる', async () => {
     await explains('実行時依存と Chromium の両方の取得に失敗した場合の、各段の状態のテストです。実行時依存と Chromium のどちらの `installed` も `false` になることを確認します。')
-    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する偽の依存がある', () => bothFailingDependencies())
+    const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する依存のテストダブルがある', () => bothFailingDependencies())
     const result = await whenStep('両系統が失敗する状態で runtime_setup を呼ぶ', async () => callSetup(failing.chromium, failing.runtime.deps))
 
     thenStepSync('実行時依存と Chromium の installed が false になる', () => {
@@ -669,7 +669,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
 describe('runtime_setup: Chromium の OS ライブラリ', () => {
   it('起動できれば何も入れずに成功を返し、確認に通ったことを記録する', async () => {
     await explains('`runtime_setup` ツールの Chromium の OS ライブラリの確認のテストです。Chromium を起動できる場合に、何も導入せず、確認に通ったことを `ok` として記録し、成功の結果を返すことを確認します。')
-    const host = givenStepSync('Chromium を起動できる OS の偽の依存を用意してある', () => fakeHostDependencies())
+    const host = givenStepSync('Chromium を起動できる OS の依存のテストダブルを用意してある', () => fakeHostDependencies())
 
     const result = await whenStep('起動できる状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -684,7 +684,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
   it('足りなければ入れて成功を返し、入れたパッケージを message に載せる', async () => {
     await explains('`runtime_setup` ツールの Chromium の OS ライブラリの導入のテストです。OS ライブラリが不足している場合に、導入して成功の結果を返し、導入したパッケージ名を本文に含めることを確認します。')
-    const host = givenStepSync('libatk が足りず導入後に起動できる偽の依存を用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
+    const host = givenStepSync('libatk が足りず導入後に起動できる依存のテストダブルを用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
 
     const result = await whenStep('OS ライブラリが足りない状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -701,7 +701,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
   it('OS ライブラリだけを入れた回は setup.skipped ではなく setup.done にする', async () => {
     await explains('`runtime_setup` ツールの結果のイベントのテストです。OS ライブラリだけを導入した場合に、`setup.skipped` ではなく `setup.done` の結果を返すことを確認します。')
-    const host = givenStepSync('libatk が足りず導入後に起動できる偽の依存を用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
+    const host = givenStepSync('libatk が足りず導入後に起動できる依存のテストダブルを用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
 
     const result = await whenStep('OS ライブラリだけを導入する状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -712,7 +712,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
   it('OS ライブラリの段にも call.signal を渡す', async () => {
     await explains('`runtime_setup` ツールの Chromium の OS ライブラリの導入のテストです。OS ライブラリを導入する各処理へも、呼び出し元の `signal` を渡すことを確認します。')
-    const host = givenStepSync('libatk が足りず導入後に起動できる偽の依存を用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
+    const host = givenStepSync('libatk が足りず導入後に起動できる依存のテストダブルを用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE, undefined] }))
 
     await whenStep('OS ライブラリを導入する状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -725,7 +725,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
   it('sudo を使えなければ chromium-host-deps-missing として入れるコマンドを返す', async (context) => {
     await verifies(context, 'PV-RUNTIME-SETUP-06')
     await explains('`runtime_setup` ツールの Chromium の OS ライブラリの導入のテストです。`sudo` を使えない場合に、`chromium-host-deps-missing` のエラーと、導入するコマンドを案内する本文を 1 回だけ返すことを確認します。')
-    const host = givenStepSync('libatk が足りず sudo を使えない偽の依存を用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE], sudoExitCode: 1 }))
+    const host = givenStepSync('libatk が足りず sudo を使えない依存のテストダブルを用意してある', () => fakeHostDependencies({ probes: [LIBATK_FAILURE], sudoExitCode: 1 }))
 
     const result = await whenStep('sudo を使えない状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -746,7 +746,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
   it('起動の失敗が OS ライブラリ以外なら担当外として通し、理由を message と失敗の記録に残す', async () => {
     await explains('`runtime_setup` ツールの Chromium の起動の確認のテストです。起動の失敗が OS ライブラリ以外の原因の場合に、このツールの対象外として成功の結果を返し、理由を本文と `launch-failed` の記録に残すことを確認します。')
-    const host = givenStepSync('起動が crashed で失敗する偽の依存を用意してある', () => fakeHostDependencies({ probes: ['browserType.launch: crashed'] }))
+    const host = givenStepSync('起動が crashed で失敗する依存のテストダブルを用意してある', () => fakeHostDependencies({ probes: ['browserType.launch: crashed'] }))
 
     const result = await whenStep('OS ライブラリ以外の理由で起動に失敗させて runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
@@ -762,7 +762,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
   it('Chromium の取得に失敗したら OS ライブラリの確認はしない', async () => {
     await explains('`runtime_setup` ツールの処理の順序のテストです。Chromium の取得に失敗した場合は、OS ライブラリを確認せず、結果に `hostDeps` を含めないことを確認します。')
-    const { host, chromium } = givenStepSync('Chromium の取得が失敗する偽の依存を用意してある', () => ({
+    const { host, chromium } = givenStepSync('Chromium の取得が失敗する依存のテストダブルを用意してある', () => ({
       host: fakeHostDependencies(),
       chromium: fakeDependencies({ installed: false, install: () => Promise.resolve(spawnResult({ exitCode: 1 })) }),
     }))

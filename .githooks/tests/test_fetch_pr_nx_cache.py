@@ -1,4 +1,4 @@
-"""fetch-pr-nx-cache.sh のユニットテスト。偽の gh は URL ごとのフィクスチャ（無ければ API 失敗）を返す。"""
+"""fetch-pr-nx-cache.sh のユニットテスト。gh のテストダブルは URL ごとのフィクスチャ（無ければ API 失敗）を返す。"""
 
 from __future__ import annotations
 
@@ -421,8 +421,8 @@ def test_other_event(env: Env) -> None:
 
 @allure.title("API の呼び出しに失敗しても、終了コード 0 で終わり、取得の失敗の理由を出力する")
 def test_api_failure_exits_zero_with_reason(env: Env) -> None:
-    """偽の `gh` が、フィクスチャが存在しないすべての API で失敗する場合のテストです。スクリプトは終了コード 0 で終わり、状態が `none`、理由が `取得の失敗` になり、`run_id` を出力しないことを確認します。"""
-    with given_step("フィクスチャの無い API がすべて失敗する偽の gh がある"):
+    """`gh` のテストダブルが、フィクスチャが存在しないすべての API で失敗する場合のテストです。スクリプトは終了コード 0 で終わり、状態が `none`、理由が `取得の失敗` になり、`run_id` を出力しないことを確認します。"""
+    with given_step("フィクスチャの無い API がすべて失敗する gh のテストダブルがある"):
         pr_number = "7"
     with when_step("fetch-pr-nx-cache.sh を実行する"):
         got = env.go("pull_request", PR_NUMBER=pr_number)

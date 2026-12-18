@@ -2,10 +2,10 @@
 
 Issue #227 で追加されたファイル名規則検証（`<番号>-<slug>.md`）を中心に検証する。
 既存の本文 4 ルール（空行 / 行長 / '- ' / '#'）は別途維持されており、ここでは
-ファイル名 Rule 0 の正例・負例を網羅する。
+ファイル名 Rule 0 の有効な値と無効な値をすべて確かめる。
 
-負例 6 件は同一の assert（exit 1 / "<番号>-<slug>.md" を含む）のため parametrize で
-集約する（bats 版の負例 6 @test を 1 関数へ）。
+無効な値の 6 件は同一の assert（exit 1 / "<番号>-<slug>.md" を含む）のため parametrize で
+集約する（bats 版の無効な値の 6 @test を 1 関数へ）。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from scenario import given_step, then_step, when_step
 def _make_plan(path: Path) -> None:
     """最小限の正しい frontmatter + 本文を持つ plan ファイルを生成。"""
     path.write_text(
-        "---\npecot-workflow: patch\n---\n\nファイル名規則の検証用ダミー本文。1 段落で記述する。\n"
+        "---\npecot-workflow: patch\n---\n\nファイル名規則の検証用の本文。1 段落で記述する。\n"
     )
 
 
@@ -83,7 +83,7 @@ def test_stale_group_key_fails(script_dir: Path, plan_dir: Path, run_script) -> 
     """frontmatter のキーが旧 group 名の `pecot` で、`nx.json` の `release.groups` に存在しない場合のテストです。終了コード 1 で終わり、`'pecot'` と `release.groups`、有効なキー（`pecot-workflow` など）を出力することを確認します。"""
     with given_step("旧 group 名の pecot をキーにした version plan がある"):
         f = plan_dir / "227-stale-key.md"
-        f.write_text("---\npecot: patch\n---\n\n旧キーの検証用ダミー本文。\n")
+        f.write_text("---\npecot: patch\n---\n\n旧キーの検証用の本文。\n")
     with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
@@ -102,7 +102,7 @@ def test_all_release_group_keys_pass(script_dir: Path, plan_dir: Path, run_scrip
         f = plan_dir / "227-all-groups.md"
         f.write_text(
             "---\npecot-workflow: patch\npecot-visual: minor\npecot-tools: major\n---\n\n"
-            "全 group の検証用ダミー本文。\n"
+            "全 group の検証用の本文。\n"
         )
     with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
@@ -116,7 +116,7 @@ def test_text_rules_group_key_passes(script_dir: Path, plan_dir: Path, run_scrip
     """`libs/text-rules` の release group である `text-rules` をキーにした version plan を渡した場合のテストです。終了コード 0 で終わることを確認します。"""
     with given_step("text-rules の release group をキーにした version plan がある"):
         f = plan_dir / "1278-text-rules.md"
-        f.write_text("---\ntext-rules: patch\n---\n\ntext-rules 用の検証ダミー本文。\n")
+        f.write_text("---\ntext-rules: patch\n---\n\ntext-rules 用の検証用の本文。\n")
     with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 

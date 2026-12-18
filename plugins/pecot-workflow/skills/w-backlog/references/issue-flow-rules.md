@@ -78,7 +78,7 @@ Epic と Tracker の題は `[Epic]`・`[Tracker]` で始める。
 `task.md` と `bug.md` は次のように使い分ける。
 
 - `task.md`: 新機能・改善・リファクタ・タスク追加など、**達成したい状態** が主軸
-- `bug.md`: 既存挙動が期待値と乖離している事象の修正。**Problem（Expected / Actual を対置する表 + Repro）** が主軸
+- `bug.md`: 既存挙動が期待結果と乖離している事象の修正。**Problem（Expected / Actual を対置する表 + Repro）** が主軸
 
 `tracker.md` は、複数の作業を束ねる Tracker を作成するときのテンプレートで、Backlog に配置する。
 security alert の Tracker の本文は、pecot の action の tracker-sync が作る。

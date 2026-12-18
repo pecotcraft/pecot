@@ -1,4 +1,4 @@
-// parseSlidesTitle / sanitizeFilename の純粋関数検証。frontmatter 抽出とファイル名正規化の各境界を網羅する。
+// parseSlidesTitle / sanitizeFilename の純粋関数検証。frontmatter 抽出とファイル名正規化の各境界値をカバーする。
 
 import { describe, expect, it } from 'vitest'
 

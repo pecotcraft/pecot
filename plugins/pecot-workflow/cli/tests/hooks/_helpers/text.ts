@@ -39,7 +39,7 @@ export function parseJson(text: string): unknown {
   return JSON.parse(text)
 }
 
-// expect.stringContaining の any を unknown にして返す。toMatchObject の期待値に使う。
+// expect.stringContaining の any を unknown にして返す。toMatchObject の期待結果に使う。
 export function containing(text: string): unknown {
   return expect.stringContaining(text)
 }

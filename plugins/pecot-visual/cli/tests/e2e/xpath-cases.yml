@@ -2,7 +2,7 @@
 # 最終出力に当てる XPath assert の定義。
 # CUJ 2 は fixture テーマから動的に組み立てた PPTX を検証する。
 # ここには「どの part を走査し、どの XPath を、どう集約するか」だけを置く。
-# 期待値 (件数・値) は golden-path.test.ts 側で assert する。
+# 期待結果 (件数・値) は golden-path.test.ts 側で assert する。
 # 観点を足すときは id を golden-path.test.ts の find() と揃えること。
 namespaces:
   a: "http://schemas.openxmlformats.org/drawingml/2006/main"

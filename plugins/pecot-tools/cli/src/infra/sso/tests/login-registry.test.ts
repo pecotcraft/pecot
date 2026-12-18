@@ -1,4 +1,4 @@
-// SSO ログインレジストリのコンポーネント統合テスト。偽 awscli を PATH の先頭へ置いて実プロセスで通す。
+// SSO ログインレジストリのコンポーネント統合テスト。awscli のテストダブルを PATH の先頭へ置いて実プロセスで通す。
 // PATH を stub するため it.concurrent は使わない。各ケースで shutdown する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値のみ */
@@ -34,7 +34,7 @@ const makeFixtureDirectory = useTemporaryDirectories()
 */
 function livePid(instance: Readonly<FakeAws>): number {
   const pid = instance.pid()
-  if (pid === undefined) throw new Error('偽 awscli の PID が記録されていない')
+  if (pid === undefined) throw new Error('awscli のテストダブルの PID が記録されていない')
   return pid
 }
 
@@ -46,8 +46,8 @@ async function waitForTermination(pid: number): Promise<void> {
 
 describe('createLoginRegistry', () => {
   it('URL とコードが揃った時点で pending の状態を返し、awscli のプロセスは終了させない', async () => {
-    await explains('SSO ログインの開始（`start`）のテストです。偽の awscli が URL とコードを出力した場合は、状態が `pending` で URL とコードを含む結果を返し、プロセスは終了しないことを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    await explains('SSO ログインの開始（`start`）のテストです。awscli のテストダブルが URL とコードを出力した場合は、状態が `pending` で URL とコードを含む結果を返し、プロセスは終了しないことを確認します。')
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -70,7 +70,7 @@ describe('createLoginRegistry', () => {
 
   it('profile を指定してログインを開始すると、--profile=値 の 1 つの引数で awscli に渡す', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。profile に `stg1-login` を指定した場合に、awscli へ `--profile=stg1-login` の 1 つの引数で渡されることを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -87,7 +87,7 @@ describe('createLoginRegistry', () => {
   it('同じ profile の pending のログインがあるときの再度の開始は、新しく起動せず、既存の結果を返す', async (context) => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-02')
     await explains('SSO ログインの開始（`start`）のテストです。状態が `pending` の同じ profile で 2 回目に開始した場合は、1 回目と同じ結果を返し、awscli の起動回数が 1 回のままであることを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -103,7 +103,7 @@ describe('createLoginRegistry', () => {
 
   it('結果が確定する前に同時に開始しても、awscli のプロセスは 1 つだけ起動する', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。2 回の開始を同時に行った場合に、どちらも同じ結果を返し、awscli を起動する回数が 1 回であることを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -118,14 +118,14 @@ describe('createLoginRegistry', () => {
   })
 
   it('認証が完了すると completed になり、output には案内の出力と成功の行の両方が残る', async () => {
-    await explains('SSO ログインの状態遷移のテストです。認証の完了を偽の awscli へ伝えた場合は、状態が `completed` になり、`output` に認証コードと成功の行の両方が含まれることを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    await explains('SSO ログインの状態遷移のテストです。認証の完了を awscli のテストダブルへ伝えた場合は、状態が `completed` になり、`output` に認証コードと成功の行の両方が含まれることを確認します。')
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
 
     await givenStep('SSO ログインを開始して pending になっている', async () => registry.start())
-    whenStepSync('認証の完了を偽の awscli へ伝える', () => {
+    whenStepSync('認証の完了を awscli のテストダブルへ伝える', () => {
       fake.release()
     })
 
@@ -147,7 +147,7 @@ describe('createLoginRegistry', () => {
     await verifies(context, 'PT-AWS-SSO-LOGIN-05')
     await explains('SSO ログインの開始（`start`）のテストです。認証済みで URL を出力せず終了コード 0 で終了した場合は、状態が `completed` で `verificationUrl` が未設定になり、`output` に成功の行が含まれることを確認します。')
     // `--use-device-code` は毎回デバイスフローに入るため未観測の場面。防御として completed にする。
-    const { registry } = givenStepSync('認証済みで URL を出力せず終了する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { registry } = givenStepSync('認証済みで URL を出力せず終了する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ fixture: 'sso-login.cached' }),
       registry: newRegistry(),
     }))
@@ -163,7 +163,7 @@ describe('createLoginRegistry', () => {
 
   it('SSO の設定がない profile でログインを開始すると、failed の状態で auth-missing を返す', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。SSO の設定がない profile を指定した場合に、状態が `failed`、種類が `auth-missing` で、終了コード `253` と設定不足のメッセージを返すことを確認します。')
-    const { registry } = givenStepSync('SSO の設定がないと失敗する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { registry } = givenStepSync('SSO の設定がないと失敗する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ fixture: 'sso-login.no-config' }),
       registry: newRegistry(),
     }))
@@ -197,7 +197,7 @@ describe('createLoginRegistry', () => {
 
   it('ログインの制限時間を過ぎると、timed-out の状態にして awscli のプロセスを終了する', async () => {
     await explains('SSO ログインの状態の遷移のテストです。制限時間を 1 秒にして `pending` のまま待った場合に、状態が `timed-out` になり、awscli のプロセスが終了することを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、制限時間 1 秒の SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、制限時間 1 秒の SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry({ timeoutMs: 1000 }),
     }))
@@ -221,7 +221,7 @@ describe('createLoginRegistry', () => {
   it('URL が出力されないまま上限を過ぎたときは、種類が timeout の failed にして、awscli のプロセスを終了する', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。URL とコードを出力しないまま案内を待つ上限を過ぎた場合に、状態が `failed`、種類が `timeout` になり、awscli のプロセスが終了することを確認します。')
     // 出力を持たない fixture 名で、URL / コードが永久に確定しない状態を作る。
-    const { fake, registry } = givenStepSync('URL を出力せず終了しない偽の awscli と、案内を待つ上限 200 ミリ秒のレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL を出力せず終了しない awscli のテストダブルと、案内を待つ上限 200 ミリ秒のレジストリがある', () => ({
       fake: fakeAws.install({ fixture: 'sso-login.silent', hang: true }),
       registry: newRegistry({ promptTimeoutMs: 200 }),
     }))
@@ -240,7 +240,7 @@ describe('createLoginRegistry', () => {
 
   it('ログインが終了した状態のセッションは、次の開始で新しいプロセスに置き換える', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。失敗で終了した後に再度開始した場合は、awscli を 2 回起動し、2 回目の開始時刻が 1 回目以降であることを確認します。')
-    const { fake, registry } = givenStepSync('SSO の設定がないと失敗する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('SSO の設定がないと失敗する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ fixture: 'sso-login.no-config' }),
       registry: newRegistry(),
     }))
@@ -261,7 +261,7 @@ describe('createLoginRegistry', () => {
     // promptData（mcp/tools/sso.ts）は未確定のキーを data から落とす。
     // autofill 行は URL・コードより後の chunk で届くことがある。
     // そのため、揃う前の pending 応答にこのキーが無いのは正しい。
-    const registry = givenStepSync('自動入力用の URL を出力しない偽の awscli と、SSO ログインのレジストリがある', () => {
+    const registry = givenStepSync('自動入力用の URL を出力しない awscli のテストダブルと、SSO ログインのレジストリがある', () => {
       const generatedFixtures = makeFixtureDirectory('pecot-tools-sso-no-autofill-')
       writeFileSync(
         path.join(generatedFixtures, 'sso-login.stdout'),
@@ -289,7 +289,7 @@ describe('createLoginRegistry', () => {
 
   it('シャットダウン後にログインを開始すると、awscli を起動せず failed を返す', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。`shutdown` を呼んだ後で開始した場合は、状態が `failed`、種類が `other` になり、awscli は一度も起動されないことを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -308,7 +308,7 @@ describe('createLoginRegistry', () => {
 
   it('ログインが終了した後は、出力の取り込みを止め、確定した output を返し続ける', async () => {
     await explains('SSO ログインの状態の取得（`get`）のテストです。失敗で終了した後に `output` を 2 回取得した場合に、どちらも同じ内容で、設定の不足を示すメッセージを含むことを確認します。')
-    const { registry } = givenStepSync('SSO の設定がないと失敗する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { registry } = givenStepSync('SSO の設定がないと失敗する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ fixture: 'sso-login.no-config' }),
       registry: newRegistry(),
     }))
@@ -327,7 +327,7 @@ describe('createLoginRegistry', () => {
 
   it('profile が異なるログインは、別のセッションとして並行して保持する', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。`alpha` と `beta` の 2 つの profile で開始した場合は、awscli が 2 回起動され、それぞれの profile のセッションを取得できることを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))
@@ -346,7 +346,7 @@ describe('createLoginRegistry', () => {
 
   it('output に、資格情報と判断できる文字列を残さない', async () => {
     await explains('SSO ログインの出力の取り扱いのテストです。stderr にアクセスキー ID と `aws_session_token` を含む出力があった場合に、`output` にそれらの値が含まれず、`[redacted]` に置き換わることを確認します。')
-    const registry = givenStepSync('資格情報を stderr に出力して終了する偽の awscli と、SSO ログインのレジストリがある', () => {
+    const registry = givenStepSync('資格情報を stderr に出力して終了する awscli のテストダブルと、SSO ログインのレジストリがある', () => {
       const generatedFixtures = makeFixtureDirectory('pecot-tools-sso-redact-')
       writeFileSync(
         path.join(generatedFixtures, 'sso-login.stderr'),
@@ -370,7 +370,7 @@ describe('createLoginRegistry', () => {
 
   it('シャットダウンすると、動作中の awscli のプロセスをすべて終了し、以後の get は undefined を返す', async () => {
     await explains('SSO ログインの終了処理（`shutdown`）のテストです。2 つの profile でログインを開始して `shutdown` を呼んだ場合に、2 つのプロセスがどちらも終了し、`get` が `undefined` を返すことを確認します。')
-    const { fake, registry } = givenStepSync('URL とコードを出力して待機する偽の awscli と、SSO ログインのレジストリがある', () => ({
+    const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
       registry: newRegistry(),
     }))

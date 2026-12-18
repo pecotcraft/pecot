@@ -1,9 +1,9 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// PATH に置く偽の実行ファイル（gh・nx など）の補助。外部コマンドはこれで差し替える。
+// PATH に置く実行ファイルのテストダブル（gh・nx など）の補助。外部コマンドはこれで差し替える。
 //
 // 使い方は次のとおり。
 // - makeTemporaryDirectory() で bin を作る。
-// - installFakeGh(bin, { token }) は、gh auth token が token を出す偽物を置く。token を省くと exit 1 になる。
+// - installFakeGh(bin, { token }) は、gh auth token が token を出すテストダブルを置く。token を省くと exit 1 になる。
 // - installFakeNx(bin, { stdout, stderr, exitCode }) は、指定した出力と終了コードで終わる nx を置く。
 // - installFakeExecutable(bin, name, body) は、任意の sh の本体を持つ実行ファイルを置く。
 // - prependToPath(bin) は、process.env.PATH の先頭に bin を足す。
@@ -24,7 +24,7 @@ bin/<name> に sh の実行ファイルを置く。呼び出しの引数は bin/
 */
 export function installFakeExecutable(bin: string, name: string, body: string): string {
   // テストの共通の操作なので、関数の中に step を持つ。name は gh・nx などの固定の名前で、実行ごとに変わらない
-  return stepSync(`偽の ${name} を置く`, () => {
+  return stepSync(`${name} のテストダブルを置く`, () => {
     const callsFile = path.join(bin, `${name}.calls`)
     // 引数の JSON 化は sh だけで行い、node には依存しない。二重引用符とバックスラッシュはエスケープする
     const record = `{ printf '['; first=1; for a in "$@"; do e=$(printf '%s' "$a" | sed -e 's/\\\\/\\\\\\\\/g' -e 's/"/\\\\"/g'); if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s"' "$e"; done; printf ']\\n'; } >> ${shellQuote(callsFile)}\n`

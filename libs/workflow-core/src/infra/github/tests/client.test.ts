@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// GitHubClientBase のテスト。GitHub は偽サーバ（tests/fake-github）、gh は PATH に置く偽の実行ファイルにする。
-// 次の期待値は、Python の cli/core/github/client.py（gql 4.4.0・httpx 0.28.1）を実行して得た値。
+// GitHubClientBase のテスト。GitHub はサーバのテストダブル（tests/fake-github）、gh は PATH に置く実行ファイルのテストダブルにする。
+// 次の期待結果は、Python の cli/core/github/client.py（gql 4.4.0・httpx 0.28.1）を実行して得た値。
 // - GraphQL の失敗の文
 // - URL の組み立てと Link ヘッダ
 // - PECOT_GITHUB_API_URL の判定
@@ -67,7 +67,7 @@ function useProject(hosts: JsonValue = {}): Project {
 }
 
 /**
-偽の gh を PATH の先頭に置く。token を省くと gh auth token は失敗する。devcontainer の実際の gh を拾わないために必ず使う
+gh のテストダブルを PATH の先頭に置く。token を省くと gh auth token は失敗する。devcontainer の実際の gh を拾わないために必ず使う
 */
 function useFakeGh(token?: string): string {
   const bin = makeTemporaryDirectory()
@@ -91,7 +91,7 @@ async function tokenOf(options: Readonly<GitHubClientOptions>): Promise<string> 
 }
 
 /**
-偽サーバを起動し、PECOT_GITHUB_API_URL をそこへ向ける。suffix は URL の末尾に足す（GHE の /api/v3/ など）
+サーバのテストダブルを起動し、PECOT_GITHUB_API_URL をそこへ向ける。suffix は URL の末尾に足す（GHE の /api/v3/ など）
 */
 async function serve(rules: readonly ResponseRule[], suffix = ''): Promise<FakeGithub> {
   const server = await startFakeGithub(rules)
@@ -166,7 +166,7 @@ describe('resolveApiUrlOverride', () => {
     })
   })
 
-  // 期待値は Python の resolve_api_url_override の結果
+  // 期待結果は Python の resolve_api_url_override の結果
   it.each<[string, string]>([
     ['http://127.0.0.1:8080', 'http://127.0.0.1:8080'],
     ['http://localhost', 'http://localhost'],
@@ -453,7 +453,7 @@ describe('トークンの取得', () => {
     })
   })
 
-  // 期待値は Python の _build_auth_error_message の出力
+  // 期待結果は Python の _build_auth_error_message の出力
   it('gh が失敗した場合は、手順を案内する GitHubAuthError が発生し、.env を生成する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が失敗した場合に、手順を案内するメッセージの `GitHubAuthError` が発生し、`.env` を生成することを確認します。')
     const file = givenStepSync('環境にトークンが無く、gh が失敗し、ホストの案内情報がある', () => {
@@ -633,7 +633,7 @@ describe('トークンの取得', () => {
 
   it('ensureToken を呼ばずに要求すると、要求の前に gh のトークンを読んでヘッダに付ける', async () => {
     await explains('REST の要求のテストです。`ensureToken` を呼ばないまま要求した場合は、要求の前に `gh` のトークンを取得し、`Authorization` ヘッダへ設定することを確認します。')
-    const raw = await givenStep('gh がトークンを返せ、要求を記録する偽の GitHub サーバがある', async () => {
+    const raw = await givenStep('gh がトークンを返せ、要求を記録する GitHub サーバのテストダブルがある', async () => {
       useProject()
       useFakeGh('gh_token')
       const raw = await startRawServer((_request, response) => {
@@ -772,7 +772,7 @@ describe('handleHttpError', () => {
 describe('REST の要求', () => {
   it('POST は JSON の本文を送信し、Bearer で認証する（github.com）', async () => {
     await explains('REST の要求のテストです。POST の場合に、JSON の本文を送信し、`Bearer` で認証する（github.com の場合）ことを確認します。')
-    const { server, client } = await givenStep('Issue の作成に 201 を返す偽の GitHub サーバと、github.com のクライアントがある', async () => {
+    const { server, client } = await givenStep('Issue の作成に 201 を返す GitHub サーバのテストダブルと、github.com のクライアントがある', async () => {
       const server = await serve([rule({ method: 'POST', path: '/repos/owner/repo/issues' }, { status: 201, body: { number: 124 } })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com', token: 't' })
       return { server, client }
@@ -791,7 +791,7 @@ describe('REST の要求', () => {
 
   it('GHE は token で認証し、base の /api/v3 を保ったまま path を連結する', async () => {
     await explains('REST の要求のテストです。GitHub Enterprise Server の場合に、`token` で認証し、ベース URL の `/api/v3` を保ったまま path を連結することを確認します。')
-    const { server, client } = await givenStep('/api/v3 付きの URL で応答する偽の GitHub サーバと、GitHub Enterprise Server のクライアントがある', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL で応答する GitHub サーバのテストダブルと、GitHub Enterprise Server のクライアントがある', async () => {
       const server = await serve([rule({ method: 'GET', path: '/api/v3/user' }, { status: 200, body: { login: 'u' } })], '/api/v3/')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't' })
       return { server, client }
@@ -806,7 +806,7 @@ describe('REST の要求', () => {
 
   it('先頭の / が無い path も同じ URL になる', async () => {
     await explains('REST の要求のテストです。先頭の `/` がない path でも、同じ URL に要求することを確認します。')
-    const { server, client } = await givenStep('/api/v3 付きの URL で応答する偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL で応答する GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/api/v3/user' }, { status: 200, body: {} }, 2)], '/api/v3')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -821,10 +821,10 @@ describe('REST の要求', () => {
     })
   })
 
-  // 期待値は httpx の build_request が作る URL
+  // 期待結果は httpx の build_request が作る URL
   it('params を httpx と同じ表記のクエリにする（真偽値は小文字、undefined と空白は httpx の表記、予約文字は %XX）', async () => {
     await explains('REST の要求のテストです。`params` から作成するクエリ文字列が、httpx と同じ表記（真偽値は小文字、予約文字は `%XX`）になることを確認します。')
-    const { server, client } = await givenStep('応答する偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('応答する GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([rule({ method: 'GET', path: '/x' }, { status: 200, body: {} })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -845,7 +845,7 @@ describe('REST の要求', () => {
 
   it('params を指定すると、URL に書かれたクエリは置き換わる（httpx と同じ）。空の params は URL のクエリを消す', async () => {
     await explains('REST の要求のテストです。`params` を指定した場合に、URL に書いたクエリを置き換え、空の `params` では URL のクエリを消すことを確認します（httpx と同じ）。')
-    const { server, client } = await givenStep('応答する偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('応答する GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/x' }, { status: 200, body: {} }, 2)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -861,7 +861,7 @@ describe('REST の要求', () => {
 
   it('絶対 URL は base を付けずにそのまま使う', async () => {
     await explains('REST の要求のテストです。絶対 URL を指定した場合に、ベース URL を付けずにそのまま使うことを確認します。')
-    const { server, client } = await givenStep('/api/v3 付きの URL と別の path で応答する偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL と別の path で応答する GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/other/page', query: { after: 'abc' } }, { status: 200, body: ['page2'] })], '/api/v3')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -879,7 +879,7 @@ describe('REST の要求', () => {
     ['同じホストの別のスキーム', 'https://127.0.0.1/x'],
   ])('絶対 URL が API と同じ origin でなければ（%s）、Authorization を送らず GitHubAPIError', async (name, target) => {
     await explains('REST の要求のテストです。絶対 URL が API と同じ origin でない場合（別のホスト・別のポート・別のスキーム）に、`Authorization` を送信せず `GitHubAPIError` が発生することを確認します。')
-    const { server, client } = await givenStep('何も応答しない偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('何も応答しない GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -893,10 +893,10 @@ describe('REST の要求', () => {
     })
   })
 
-  // 期待値は httpx の Response.links
+  // 期待結果は httpx の Response.links
   it('Link ヘッダの next を、次の要求の絶対 URL に使える', async () => {
     await explains('ページ送りのテストです。`Link` ヘッダの `next` の URL を、次の要求の絶対 URL として使えることを確認します。')
-    const { server, client } = await givenStep('Link ヘッダで次のページを示す偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('Link ヘッダで次のページを示す GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([
         rule({ path: '/repos/o/r/dependabot/alerts', query: { state: 'open', per_page: '100' } }, {
           status: 200,
@@ -954,7 +954,7 @@ describe('REST の要求', () => {
 
   it('リダイレクトは辿らず、そのまま返す。失敗として扱う', async () => {
     await explains('REST の要求のテストです。リダイレクトの応答を、辿らずにそのまま返し、失敗として扱うことを確認します。')
-    const { server, client } = await givenStep('301 でリダイレクトを返す偽の GitHub サーバと、クライアントがある', async () => {
+    const { server, client } = await givenStep('301 でリダイレクトを返す GitHub サーバのテストダブルと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/old' }, { status: 301, body: {}, headers: { Location: '/new' } })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -980,7 +980,7 @@ describe('REST の要求', () => {
     [500, GitHubAPIError, 'GitHub API error: 500'],
   ])('%i の応答を handleHttpError に渡すと対応する例外になる', async (status, errorClass, message) => {
     await explains('REST の要求のテストです。401・404・500 の応答を `handleHttpError` に渡した場合は、対応する例外が発生することを確認します。')
-    const { server, client } = await givenStep(`状態コード ${String(status)} を返す偽の GitHub サーバと、クライアントがある`, async () => {
+    const { server, client } = await givenStep(`状態コード ${String(status)} を返す GitHub サーバのテストダブルと、クライアントがある`, async () => {
       const server = await serve([rule({ path: '/repos/test/test' }, { status, text: 'body text' })])
       // 401 でも gh には切り替えない
       useFakeGh()
@@ -1001,7 +1001,7 @@ describe('REST の要求', () => {
 
   it('JSON でない本文を json() で読むと InvalidValueError', async () => {
     await explains('REST の要求のテストです。JSON でない本文を `json()` で読み取った場合に、`InvalidValueError` が発生することを確認します。')
-    const client = await givenStep('JSON でない本文を返す偽の GitHub サーバと、クライアントがある', async () => {
+    const client = await givenStep('JSON でない本文を返す GitHub サーバのテストダブルと、クライアントがある', async () => {
       await serve([rule({ path: '/x' }, { status: 200, text: 'not json' })])
       return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
     })
@@ -1014,7 +1014,7 @@ describe('REST の要求', () => {
 
   it('Authorization・Accept・X-GitHub-Api-Version を付け、JSON の本文は余分な空白を含まない形にして Content-Type を付ける', async () => {
     await explains('REST の要求のヘッダのテストです。`Authorization`・`Accept`・`X-GitHub-Api-Version` を付け、JSON の本文は余分な空白を含まない形で、`Content-Type` を付けて送信することを確認します。')
-    const { raw, client } = await givenStep('要求を記録する偽の GitHub サーバと、github.com のクライアントがある', async () => {
+    const { raw, client } = await givenStep('要求を記録する GitHub サーバのテストダブルと、github.com のクライアントがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200, { 'content-type': 'application/json' }).end('{}')
       })
@@ -1039,7 +1039,7 @@ describe('REST の要求', () => {
 
   it.each(['ghes.example.com', 'ghe.example.org'])('GHE（%s）の認証ヘッダは token <値>', async (host) => {
     await explains('REST の要求のヘッダのテストです。GitHub Enterprise Server の host の場合に、認証ヘッダが `token <値>` の形になることを確認します。')
-    const raw = await givenStep('要求を記録する偽の GitHub サーバがある', async () => {
+    const raw = await givenStep('要求を記録する GitHub サーバのテストダブルがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200).end('{}')
       })
@@ -1071,7 +1071,7 @@ describe('REST の要求', () => {
 
   it('時間切れは TransportFailure（Python の ReadTimeout の文）', async () => {
     await explains('REST の要求のテストです。時間切れの場合に、Python の `ReadTimeout` と同じ文の `TransportFailure` が発生することを確認します。')
-    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトのクライアントがある', async () => {
+    const client = await givenStep('応答しない GitHub サーバのテストダブルと、短いタイムアウトのクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
@@ -1088,7 +1088,7 @@ describe('REST の要求', () => {
 describe('401 のときの gh auth token への切り替え', () => {
   it('REST: 1 回だけ gh のトークンに切り替え、警告を診断の出力先に渡して再試行する', async () => {
     await explains('401 の応答のテストです。REST の要求が 401 の場合に、1 回だけ `gh` のトークンに切り替え、警告を出力して再試行することを確認します。')
-    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す偽の GitHub サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
+    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す GitHub サーバのテストダブルと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1112,7 +1112,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('診断の出力先に createOutput を渡すと、stderr に変更前と同じ 2 行の警告を出力する', async () => {
     await explains('401 の応答のテストです。診断の出力先に `createOutput` を渡した場合に、stderr に変更前と同じ 2 行の警告を出力することを確認します。')
-    const { stderr, output } = await givenStep('1 回目に 401、2 回目に成功を返す偽の GitHub サーバがあり、標準エラーの出力を捕捉できる', async () => {
+    const { stderr, output } = await givenStep('1 回目に 401、2 回目に成功を返す GitHub サーバのテストダブルがあり、標準エラーの出力を捕捉できる', async () => {
       useProject()
       useFakeGh('gh_new_token')
       const stderr: string[] = []
@@ -1140,7 +1140,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('切り替えは 1 回だけ。再試行も 401 なら、そのまま 401 を返し、以後 gh は呼ばない', async () => {
     await explains('401 の応答のテストです。切り替えは 1 回だけであり、再試行も 401 の場合に、そのまま 401 を返し、以後 `gh` を呼び出さないことを確認します。')
-    const { bin, recorded, server, client } = await givenStep('401 を返し続ける偽の GitHub サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
+    const { bin, recorded, server, client } = await givenStep('401 を返し続ける GitHub サーバのテストダブルと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1164,7 +1164,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('gh のトークンが現在のトークンと同じ場合は、再試行せず、警告も出力しない', async () => {
     await explains('401 の応答のテストです。`gh` のトークンが現在のトークンと同じ場合に、再試行せず、警告も出力しないことを確認します。')
-    const { bin, recorded, server } = await givenStep('401 を返す偽の GitHub サーバがあり、gh が現在と同じトークンを返せる', async () => {
+    const { bin, recorded, server } = await givenStep('401 を返す GitHub サーバのテストダブルがあり、gh が現在と同じトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('same_token')
       const recorded = recordDiagnostics()
@@ -1183,7 +1183,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('gh が使えない場合は、再試行せず、.env を作成せずに 401 を返す', async () => {
     await explains('401 の応答のテストです。`gh` が使えない場合に、再試行せず、`.env` を作成せずに 401 を返すことを確認します。')
-    const { config, recorded, server } = await givenStep('401 を返す偽の GitHub サーバがあり、gh が失敗する', async () => {
+    const { config, recorded, server } = await givenStep('401 を返す GitHub サーバのテストダブルがあり、gh が失敗する', async () => {
       const { config } = useProject()
       useFakeGh()
       const recorded = recordDiagnostics()
@@ -1202,7 +1202,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('GraphQL: 401 のあと gh のトークンで成功する', async () => {
     await explains('401 の応答のテストです。GraphQL の要求が 401 の場合に、`gh` のトークンに切り替えて再試行し、成功することを確認します。')
-    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す GraphQL の偽サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
+    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す GraphQL のサーバのテストダブルと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1233,7 +1233,7 @@ describe('401 のときの gh auth token への切り替え', () => {
     ['rate limit', { status: 200, body: { errors: [{ message: 'API rate limit exceeded' }] } }, GitHubRateLimitError, 'GraphQL rate limit error: {\'message\': \'API rate limit exceeded\'}'],
   ])('GraphQL: 再試行の失敗（%s）も同じ規則で分類する', async (name, retry, errorClass, message) => {
     await explains('401 の応答のテストです。GraphQL の再試行が失敗した場合（401 のまま・500・レート制限）に、通常と同じ規則で例外に分類することを確認します。')
-    const server = await givenStep(`1 回目に 401、再試行に ${name} を返す GraphQL の偽サーバがあり、gh が新しいトークンを返せる`, async () => {
+    const server = await givenStep(`1 回目に 401、再試行に ${name} を返す GraphQL のサーバのテストダブルがあり、gh が新しいトークンを返せる`, async () => {
       useProject()
       useFakeGh('gh_new_token')
       return await serve([
@@ -1250,7 +1250,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('GraphQL: errors の文言に 401 があるだけの失敗では、gh に切り替えない', async () => {
     await explains('401 の応答のテストです。GraphQL の `errors` のメッセージに 401 を含むだけの失敗では、`gh` のトークンに切り替えないことを確認します。')
-    const { bin, recorded, client } = await givenStep('文言に 401 を含むだけの errors を 200 で返す GraphQL の偽サーバと、クライアントがあり、gh が新しいトークンを返せる', async () => {
+    const { bin, recorded, client } = await givenStep('文言に 401 を含むだけの errors を 200 で返す GraphQL のサーバのテストダブルと、クライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1270,7 +1270,7 @@ describe('401 のときの gh auth token への切り替え', () => {
 
   it('GraphQL: 切り替えられないとき（gh 失敗）は最初の失敗の文で認証エラーにする', async () => {
     await explains('401 の応答のテストです。GraphQL で `gh` のトークンへ切り替えられない場合は、最初の失敗のメッセージを持つ認証エラーが発生することを確認します。')
-    const server = await givenStep('401 を返す GraphQL の偽サーバがあり、gh が失敗する', async () => {
+    const server = await givenStep('401 を返す GraphQL のサーバのテストダブルがあり、gh が失敗する', async () => {
       useProject()
       useFakeGh()
       return await serve([rule({ operation: 'GetProjectIdUser' }, { status: 401, text: 'Unauthorized' })])
@@ -1284,7 +1284,7 @@ describe('401 のときの gh auth token への切り替え', () => {
   })
 })
 
-// 期待値は Python の _execute_graphql が投げた例外（クラスと文）。{{GRAPHQL}} は GraphQL の URL
+// 期待結果は Python の _execute_graphql が投げた例外（クラスと文）。{{GRAPHQL}} は GraphQL の URL
 interface GraphqlSuccess {
   readonly name: string
   readonly respond: ResponseSpec
@@ -1418,7 +1418,7 @@ describe('executeGraphql', () => {
 
   it.each(GRAPHQL_SUCCESSES)('$name のとき、data を返す', async ({ name, respond, data }) => {
     await explains('GraphQL の実行のテストです。成功の応答（`data` が空のリストの場合や、`errors` が空や `null` の場合を含む）に対して、`data` を返すことを確認します。')
-    const { server, client } = await givenStep(`応答が「${name}」の GraphQL の偽サーバと、クライアントがある`, async () => {
+    const { server, client } = await givenStep(`応答が「${name}」の GraphQL のサーバのテストダブルと、クライアントがある`, async () => {
       const server = await serve([rule({ operation: 'GetProjectIdUser' }, respond)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -1432,7 +1432,7 @@ describe('executeGraphql', () => {
 
   it.each(GRAPHQL_FAILURES)('$name のとき、$expected.error.name が発生する', async ({ name, respond, expected }) => {
     await explains('GraphQL の実行のテストです。失敗の応答（状態コード・`errors`・本文の形ごとの失敗）を、Python と同じクラスとメッセージの例外に分類することを確認します。')
-    const { server, client } = await givenStep(`応答が「${name}」の GraphQL の偽サーバと、クライアントがある`, async () => {
+    const { server, client } = await givenStep(`応答が「${name}」の GraphQL のサーバのテストダブルと、クライアントがある`, async () => {
       const server = await serve([rule({ operation: 'GetProjectIdUser' }, respond)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
@@ -1447,7 +1447,7 @@ describe('executeGraphql', () => {
 
   it('変数を省略すると、空のオブジェクトを送信する', async () => {
     await explains('GraphQL の実行のテストです。変数を省略した場合に、空のオブジェクトを送信することを確認します。')
-    const server = await givenStep('成功を返す GraphQL の偽サーバがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: { id: 'U' } } } })]))
+    const server = await givenStep('成功を返す GraphQL のサーバのテストダブルがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: { id: 'U' } } } })]))
     await whenStep('変数を省略して GraphQL のクエリを実行する', async () => {
       await new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER)
     })
@@ -1458,7 +1458,7 @@ describe('executeGraphql', () => {
 
   it('null の変数をそのまま送信する', async () => {
     await explains('GraphQL の実行のテストです。`null` の変数を、そのまま送信することを確認します。')
-    const server = await givenStep('null を含む data を返す GraphQL の偽サーバがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: JSON_NULL } } })]))
+    const server = await givenStep('null を含む data を返す GraphQL のサーバのテストダブルがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: JSON_NULL } } })]))
     const result = await whenStep('null の変数を指定して GraphQL のクエリを実行する', () => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: JSON_NULL, projectNumber: 1 }))
     await thenStep('null の変数をそのまま送り、null を含む結果を返す', () => {
       expect(result).toEqual({ user: JSON_NULL })
@@ -1468,7 +1468,7 @@ describe('executeGraphql', () => {
 
   it('GraphQL の要求は POST で、query と variables を JSON で送信する', async () => {
     await explains('GraphQL の実行のテストです。要求が POST で、`query` と `variables` を JSON で送信し、URL とヘッダが正しいことを確認します。')
-    const { raw, client } = await givenStep('要求を記録する偽の GitHub サーバと、GitHub Enterprise Server のクライアントがある', async () => {
+    const { raw, client } = await givenStep('要求を記録する GitHub サーバのテストダブルと、GitHub Enterprise Server のクライアントがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200, { 'content-type': 'application/json' }).end('{"data":{}}')
       })
@@ -1506,7 +1506,7 @@ describe('executeGraphql', () => {
 
   it('時間切れは Python と同じ文（timed out）で GraphQLクエリ実行エラー', async () => {
     await explains('GraphQL の実行のテストです。時間切れの場合に、Python と同じ文（`timed out`）の GraphQL クエリ実行エラーが発生することを確認します。')
-    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトのクライアントがある', async () => {
+    const client = await givenStep('応答しない GitHub サーバのテストダブルと、短いタイムアウトのクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
@@ -1521,7 +1521,7 @@ describe('executeGraphql', () => {
 
   it('要求の応答を待つ間に取り消すと、GraphQL の失敗に包まず CancelledError を投げる', async () => {
     await explains('GraphQL の実行のテストです。応答を待つ間の取り消しでは、GraphQL の失敗に包まず `CancelledError` が発生することを確認します。')
-    const { raw, controller } = await givenStep('応答しない偽の GitHub サーバと、取り消しの合図がある', async () => {
+    const { raw, controller } = await givenStep('応答しない GitHub サーバのテストダブルと、取り消しの合図がある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
@@ -1546,7 +1546,7 @@ describe('executeGraphql', () => {
 
   it('時間切れは、signal を渡していても取り消しでなく timed out の失敗にする', async () => {
     await explains('GraphQL の実行のテストです。`signal` を渡していても、時間切れの場合は取り消しではなく `timed out` の失敗になることを確認します。')
-    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトと取り消しの合図を持つクライアントがある', async () => {
+    const client = await givenStep('応答しない GitHub サーバのテストダブルと、短いタイムアウトと取り消しの合図を持つクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })

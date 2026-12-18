@@ -5,7 +5,7 @@ import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '..
 import { JSON_NULL } from '../json-null.js'
 import { parseYamlDocument } from '../yaml-document.js'
 
-// 期待値は、Python の CLI が使っていた YAML ライブラリ（safe_load）の実出力から作った表
+// 期待結果は、Python の CLI が使っていた YAML ライブラリ（safe_load）の実出力から作った表
 const PYTHON_RESULTS: readonly (readonly [string, unknown])[] = [
   ['v: y', { v: 'y' }],
   ['v: n', { v: 'n' }],

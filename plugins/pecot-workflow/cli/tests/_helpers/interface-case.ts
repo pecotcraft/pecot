@@ -104,18 +104,18 @@ export function enterGitRepository(files?: Readonly<Record<string, string>>): st
 }
 
 /**
-setTimeout（node:timers/promises を含む）を偽にする。戻すのはテストの後（afterEach）。
+setTimeout（node:timers/promises を含む）をテストダブルに替える。戻すのはテストの後（afterEach）。
 待ちを含むコマンドを呼ぶ前に呼び、コマンドの Promise は settleWithFakeDelays に渡して待つ
 */
 export function useFakeDelays(): void {
-  // fakeNodeBuiltins が無いと node:timers/promises の setTimeout は偽にならない
+  // fakeNodeBuiltins が無いと node:timers/promises の setTimeout はテストダブルに替わらない
   vi.useFakeTimers({ toFake: ['setTimeout'], fakeNodeBuiltins: true })
 }
 
 const SETTLE_LIMIT_MILLISECONDS = 30_000
 
 /**
-渡した Promise が終わるまで、偽のタイマーを 3 秒ずつ進め、実の setImmediate で I/O に順番を譲る。
+渡した Promise が終わるまで、タイマーのテストダブルを 3 秒ずつ進め、実の setImmediate で I/O に順番を譲る。
 終わらないまま 30 秒（実時間）経ったら、例外にする
 */
 export async function settleWithFakeDelays<T>(pending: Promise<T>): Promise<T> {

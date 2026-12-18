@@ -1,4 +1,4 @@
-// ReposApi のテスト。GitHub は偽サーバ（tests/fake-github）にする。
+// ReposApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // 要求の本文・変数は、cli/core/github/repos.py を読んで写した。
 import { describe, expect, it } from 'vitest'
@@ -14,7 +14,7 @@ useFakeGithub()
 describe('getRepositoryId', () => {
   it('リポジトリの owner と name を変数として送信し、リポジトリの Node ID を返す', async () => {
     await explains('リポジトリの Node ID を取得する `getRepositoryId` のテストです。owner と name を GraphQL の変数として送信し、応答の `R_repo` を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('GetRepositoryId', { repository: { id: 'R_repo' } })])
       return { client, server }
     })
@@ -27,7 +27,7 @@ describe('getRepositoryId', () => {
 
   it('リポジトリが存在しない場合は、GitHubNotFoundError を発生させる', async () => {
     await explains('`getRepositoryId` のテストです。応答のリポジトリが `null` の場合に、`repository not found: owner/nonexistent` を持つ `GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlData('GetRepositoryId', { repository: JSON_NULL })])
       return { client }
     })
@@ -41,7 +41,7 @@ describe('getRepositoryId', () => {
 describe('getBranchSha', () => {
   it('ブランチの ref を取得すると、object.sha を返す', async () => {
     await explains('ブランチの先頭の SHA を取得する `getBranchSha` のテストです。応答の `object.sha` を返し、`/repos/owner/repo/git/ref/heads/develop` を 1 回だけ要求することを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/ref/heads/develop', { status: 200, body: { ref: 'refs/heads/develop', object: { sha: 'abc123def456', type: 'commit' } } }),
       ])
@@ -56,7 +56,7 @@ describe('getBranchSha', () => {
 
   it('スラッシュを含むブランチ名は、そのままパスに含める', async () => {
     await explains('`getBranchSha` のテストです。`feat/issue-1` のようにスラッシュを含むブランチ名の場合に、スラッシュを変換せず、そのままパスに含めて要求することを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/ref/heads/feat/issue-1', { status: 200, body: { object: { sha: 'f00' } } }),
       ])
@@ -71,7 +71,7 @@ describe('getBranchSha', () => {
 
   it('404 が返ると、URL を含む GitHubNotFoundError を発生させる', async () => {
     await explains('`getBranchSha` のテストです。存在しないブランチを指定して 404 が返った場合に、要求した URL を含む `GitHubNotFoundError` が発生し、ステータスコードが 404 であることを確認します。')
-    const { client, server } = await givenStep('ステータス 404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/ref/heads/nonexistent', { status: 404, body: { message: 'Not Found' } }),
       ])
@@ -89,7 +89,7 @@ describe('getBranchSha', () => {
 describe('listWorkflowRunConclusions', () => {
   it('head_sha で絞った run の id と conclusion を返し、未完了の run の conclusion は空文字にする', async () => {
     await explains('ワークフローの実行結果を取得する `listWorkflowRunConclusions` のテストです。`head_sha` で絞り込んだ run の `id` と `conclusion` を返し、未完了の run の `conclusion` は空文字になることを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/actions/runs', { status: 200, body: { total_count: 2, workflow_runs: [{ id: 1, conclusion: 'success' }, { id: 2 }] } }),
       ])
@@ -106,7 +106,7 @@ describe('listWorkflowRunConclusions', () => {
 describe('getMergeBase', () => {
   it('compare の base...head を per_page=1 で取得し、merge_base_commit の SHA を返す', async () => {
     await explains('`getMergeBase` のテストです。`main...feat/x/1` の比較結果を `per_page=1` で要求し、`merge_base_commit.sha` を返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/compare/main...feat/x/1', { status: 200, body: { merge_base_commit: { sha: 'base123' } } }),
       ])
@@ -125,7 +125,7 @@ describe('createLinkedBranch', () => {
 
   it('repositoryId を省略すると、input に issueId・oid・name だけを送信する', async () => {
     await explains('リンクしたブランチを作成する `createLinkedBranch` のテストです。`repositoryId` を省略した場合に、GraphQL の `input` に `issueId`・`oid`・`name` だけを送信し、作成したブランチ名を返すことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('CreateLinkedBranch', created)])
       return { client, server }
     })
@@ -141,7 +141,7 @@ describe('createLinkedBranch', () => {
 
   it('repositoryId を指定すると、input に含めて送信する', async () => {
     await explains('`createLinkedBranch` のテストです。`repositoryId` を指定した場合に、GraphQL の `input` に `repositoryId` を含めて送信することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('CreateLinkedBranch', created)])
       return { client, server }
     })
@@ -158,7 +158,7 @@ describe('createLinkedBranch', () => {
 
   it('repositoryId が空文字の場合は、input に含めない', async () => {
     await explains('`createLinkedBranch` のテストです。`repositoryId` が空文字の場合に、GraphQL の `input` に `repositoryId` を含めないことを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('CreateLinkedBranch', created)])
       return { client, server }
     })
@@ -174,7 +174,7 @@ describe('createLinkedBranch', () => {
 
   it('linkedBranch が null で同じ名前のブランチがあると、そのことと直し方を持つ GitHubAPIError を発生させる', async () => {
     await explains('`createLinkedBranch` のテストです。`linkedBranch` が `null` で作り先のリポに同じ名前のブランチが存在する場合に、リポ名と別の名前を使う直し方をエラーに表示することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { repository: { nameWithOwner: 'owner/repo', ref: { name: 'feat/x/1' } } } })])
       return { client, server }
     })
@@ -189,7 +189,7 @@ describe('createLinkedBranch', () => {
 
   it('linkedBranch が null で同じ名前のブランチが無いと、確かめる所を持つ GitHubAPIError を発生させる', async () => {
     await explains('`createLinkedBranch` のテストです。`linkedBranch` が `null` で同じ名前のブランチが存在しない場合に、ブランチの一覧とトークンの権限を確認するよう表示することを確認します。')
-    const { client } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { repository: { nameWithOwner: 'owner/repo', ref: JSON_NULL } } })])
       return { client }
     })
@@ -201,7 +201,7 @@ describe('createLinkedBranch', () => {
 
   it('linkedBranch が null で repositoryId を指定していると、そのリポを読んで理由を書く', async () => {
     await explains('`createLinkedBranch` のテストです。`repositoryId` を指定して `linkedBranch` が `null` の場合に、`repositoryId` のリポを読み、その名前で理由を表示することを確認します。')
-    const { client, server } = await givenStep('GraphQL のデータを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('GraphQL のデータを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { nameWithOwner: 'owner/other', ref: { name: 'n' } } })])
       return { client, server }
     })
@@ -219,7 +219,7 @@ describe('createLinkedBranch', () => {
     ['作り先を読む query が失敗する', graphqlError('GetBranchRefByNode', 'Could not resolve to a node')],
   ])('linkedBranch が null で「%s」と、リポ名の無い確かめる所の文で GitHubAPIError を発生させる', async (_label, rule) => {
     await explains(`\`createLinkedBranch\` のテストです。\`linkedBranch\` が \`null\` で「${_label}」場合に、リポ名の無い確認先の文をエラーに表示することを確認します。`)
-    const { client } = await givenStep('linkedBranch が null の応答と作り先の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('linkedBranch が null の応答と作り先の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([nullBranch, rule])
       return { client }
     })
@@ -231,7 +231,7 @@ describe('createLinkedBranch', () => {
 
   it('GitHub が errors を返してブランチの作成を断ると、GraphQL query error の GitHubAPIError を発生させる', async () => {
     await explains('`createLinkedBranch` のテストです。GraphQL が errors を返してブランチの作成を断った場合に、`GraphQL query error` で始まるメッセージの `GitHubAPIError` が発生することを確認します。')
-    const { client, message } = await givenStep('GraphQL のエラーを返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, message } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([graphqlError('CreateLinkedBranch', 'A branch named \'feat/existing-branch\' already exists')])
       // errors[0] は辞書なので、gql は Python の str(dict) の文にする
       const message = 'GraphQL query error: {\'message\': "A branch named \'feat/existing-branch\' already exists"}'
@@ -247,7 +247,7 @@ describe('createLinkedBranch', () => {
 describe('deleteBranch', () => {
   it('204 が返ると、何も返さずに終了する', async () => {
     await explains('ブランチを削除する `deleteBranch` のテストです。204 が返った場合に、何も返さず、`DELETE /repos/owner/repo/git/refs/heads/feat/test-branch` を要求することを確認します。')
-    const { client, server } = await givenStep('ステータス 204 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 204 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('DELETE', '/repos/owner/repo/git/refs/heads/feat/test-branch', { status: 204, text: '' })])
       return { client, server }
     })
@@ -261,7 +261,7 @@ describe('deleteBranch', () => {
 
   it('存在しない ref を削除して 422 が返ると、GitHubAPIError を発生させる', async () => {
     await explains('`deleteBranch` のテストです。存在しない ref で 422 が返った場合に、ステータスコードと応答本文を持つ `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 422 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 422 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('DELETE', '/repos/owner/repo/git/refs/heads/nonexistent', { status: 422, text: 'Reference does not exist' })])
       return { client }
     })
@@ -275,7 +275,7 @@ describe('deleteBranch', () => {
 
   it('保護されたブランチを削除して 403 が返ると、access denied の GitHubAPIError を発生させる', async () => {
     await explains('`deleteBranch` のテストです。保護されたブランチで 403 が返った場合に、`access denied` を持つ `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('DELETE', '/repos/owner/repo/git/refs/heads/main', { status: 403, text: 'Cannot delete a protected branch' })])
       return { client }
     })
@@ -291,7 +291,7 @@ describe('deleteBranch', () => {
 describe('listBranchesWithPrefix', () => {
   it('名前が prefix で始まるブランチを、refs/heads/ を外した名前と先頭の SHA にして返す', async () => {
     await explains('前方一致でブランチを読む `listBranchesWithPrefix` のテストです。`git/matching-refs/heads/pecot-attach/` を要求し、各 ref を `refs/heads/` を外した名前と SHA にして返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/matching-refs/heads/pecot-attach/', { status: 200, body: [{ ref: 'refs/heads/pecot-attach/a1', object: { sha: 'sha-a', type: 'commit' } }, { ref: 'refs/heads/pecot-attach/b2', object: { sha: 'sha-b', type: 'commit' } }] }),
       ])
@@ -308,7 +308,7 @@ describe('listBranchesWithPrefix', () => {
 describe('getCommitDate', () => {
   it('commit の committer の日時を、応答の文字列のまま返す', async () => {
     await explains('commit の日時を読む `getCommitDate` のテストです。`git/commits/<SHA>` の応答の `committer.date` を、そのまま返すことを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/commits/abc123', { status: 200, body: { sha: 'abc123', author: { date: '2026-11-01T00:00:00Z' }, committer: { date: '2026-11-27T09:30:00Z' } } }),
       ])
@@ -324,7 +324,7 @@ describe('getCommitDate', () => {
 describe('getTreeEntries', () => {
   it('tree の直下の項目の名前・種類・mode・SHA を返す', async () => {
     await explains('tree の直下を読む `getTreeEntries` のテストです。`git/trees/<SHA>` の応答の `tree` の各項目を、名前・種類・mode・SHA にして返すことを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/trees/abc123', { status: 200, body: { sha: 'tree1', truncated: false, tree: [{ path: 'shot.png', mode: '100644', type: 'blob', sha: 'b1', size: 5 }, { path: 'nested', mode: '040000', type: 'tree', sha: 't2' }] } }),
       ])
@@ -344,7 +344,7 @@ describe('getBlobBytes', () => {
   it('base64 の blob を、改行を含んでいてもバイト列に戻して返す', async () => {
     await explains('blob を読む `getBlobBytes` のテストです。応答の `content` が改行を含む base64 の場合に、元のバイト列に戻して返すことを確認します。')
     const bytes = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF])
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const encoded = bytes.toString('base64')
       const { client } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/blobs/b1', { status: 200, body: { sha: 'b1', size: bytes.length, encoding: 'base64', content: `${encoded.slice(0, 8)}\n${encoded.slice(8)}\n` } }),
@@ -359,7 +359,7 @@ describe('getBlobBytes', () => {
 
   it('encoding が base64 でない blob は、GitHubAPIError を発生させる', async () => {
     await explains('`getBlobBytes` のテストです。応答の `encoding` が存在しない場合は、中身を読まずに `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         restResponse('GET', '/repos/owner/repo/git/blobs/b1', { status: 200, body: { sha: 'b1', content: 'text' } }),
       ])
@@ -376,7 +376,7 @@ describe('renderMarkdown', () => {
   it('Markdown を gfm と owner/repo の context で送り、応答の HTML をそのまま返す', async () => {
     await explains('Markdown を描く `renderMarkdown` のテストです。`POST /markdown` に `text`・`mode: gfm`・`context: owner/repo` を送り、`text/html` の応答の本文をそのまま返すことを確認します。')
     const html = '<p>See <a href="https://github.com/owner/repo/issues/1">#1</a></p>\n'
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('POST', '/markdown', { status: 200, text: html, headers: { 'Content-Type': 'text/html;charset=utf-8' } })])
       return { client, server }
     })
@@ -389,7 +389,7 @@ describe('renderMarkdown', () => {
 
   it('403 が返ると、access denied の GitHubAPIError を発生させる', async () => {
     await explains('`renderMarkdown` のテストです。`POST /markdown` が 403 で断られた場合に、ステータスコードを持つ `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('POST', '/markdown', { status: 403, text: 'Forbidden' })])
       return { client }
     })
@@ -411,7 +411,7 @@ describe('commitFiles', () => {
 
   it('parent の tree へファイルを足した commit を作り、force を付けずにブランチを進めて、その SHA を返す', async () => {
     await explains('ファイルを commit する `commitFiles` のテストです。parent の commit から tree を読み、その tree を `base_tree` にしてファイルを足し、parent を親にした commit を作ります。ブランチの ref を `force: false` で進め、新しい commit の SHA を返すことを確認します。')
-    const { client, server } = await givenStep('ref と commit を作成できる偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ref と commit を作成できる GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient(commitRules(200))
       return { client, server }
     })
@@ -431,7 +431,7 @@ describe('commitFiles', () => {
 
   it('ブランチが parent から動いていて ref の更新が 422 で断られると、GitHubAPIError を発生させる', async () => {
     await explains('`commitFiles` のテストです。ref の更新が fast forward でないとして 422 で断られた場合に、ステータスコードと応答本文を持つ `GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ref の更新が 422 で断られる偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ref の更新が 422 で断られる GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient(commitRules(422))
       return { client }
     })
@@ -445,7 +445,7 @@ describe('commitFiles', () => {
 describe('listOpenDependabotAlerts', () => {
   it('1 ページで終わる場合は、state=open・per_page=100 で 1 回だけ取得する', async () => {
     await explains('オープンな Dependabot alert を取得する `listOpenDependabotAlerts` のテストです。応答が 1 ページで終わる場合に、`state=open`・`per_page=100` で 1 回だけ要求し、alert をすべて返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 200, body: [{ number: 1 }, { number: 2 }] })])
       return { client, server }
     })
@@ -458,7 +458,7 @@ describe('listOpenDependabotAlerts', () => {
 
   it('2 ページ目は、Link ヘッダの next に書かれた絶対 URL を、パラメーターを付けずに取得する', async () => {
     await explains('`listOpenDependabotAlerts` のテストです。`Link` ヘッダに `next` がある場合に、その絶対 URL をパラメーターなしで取得し、2 ページ分の alert を結合して返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/dependabot/alerts', {
           status: 200,
@@ -478,7 +478,7 @@ describe('listOpenDependabotAlerts', () => {
 
   it('403 が返ると、ステータスコードと本文を持つ GitHubAPIError を発生させる', async () => {
     await explains('`listOpenDependabotAlerts` のテストです。Dependabot alert が無効なリポジトリで 403 が返った場合に、ステータスコードと応答本文を保持する `GitHubAPIError` が発生することを確認します。')
-    const { body, client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { body, client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const body = '{"message":"Dependabot alerts are disabled for this repository."}'
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 403, text: body })])
       return { body, client }
@@ -491,7 +491,7 @@ describe('listOpenDependabotAlerts', () => {
 
   it('レート制限による 403 が返ると、GitHubRateLimitError を発生させる', async () => {
     await explains('`listOpenDependabotAlerts` のテストです。レート制限による 403 が返った場合に、`GitHubRateLimitError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 403, text: 'API rate limit exceeded' })])
       return { client }
     })
@@ -505,7 +505,7 @@ describe('listOpenDependabotAlerts', () => {
 describe('listOpenCodeScanningAlerts', () => {
   it('state=open・per_page=100 で取得し、ref は付けない', async () => {
     await explains('オープンな code scanning の alert を取得する `listOpenCodeScanningAlerts` のテストです。`state=open`・`per_page=100` で要求し、`ref` を付けないことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/code-scanning/alerts', { status: 200, body: [{ number: 3 }] })])
       return { client, server }
     })
@@ -518,7 +518,7 @@ describe('listOpenCodeScanningAlerts', () => {
 
   it('2 ページ目は、Link ヘッダの next を、パラメーターを付けずに取得する', async () => {
     await explains('`listOpenCodeScanningAlerts` のテストです。`Link` ヘッダに `next` がある場合に、その URL をパラメーターなしで取得し、2 ページ分の alert を結合して返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/code-scanning/alerts', { status: 200, body: [{ number: 1 }], headers: { link: '<{{GITHUB_API}}/repos/owner/repo/code-scanning/alerts?after=x>; rel="next"' } }),
         restResponse('GET', '/repos/owner/repo/code-scanning/alerts', { status: 200, body: [{ number: 2 }] }),
@@ -534,7 +534,7 @@ describe('listOpenCodeScanningAlerts', () => {
 
   it('404 が返ると、ステータスコードと本文を持つ GitHubNotFoundError を発生させる', async () => {
     await explains('`listOpenCodeScanningAlerts` のテストです。解析が存在しないリポジトリで 404 が返った場合に、ステータスコードと応答本文を保持する `GitHubNotFoundError` が発生することを確認します。')
-    const { body, client } = await givenStep('ステータス 404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { body, client } = await givenStep('ステータス 404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const body = '{"message":"no analysis found"}'
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/code-scanning/alerts', { status: 404, text: body })])
       return { body, client }
@@ -549,7 +549,7 @@ describe('listOpenCodeScanningAlerts', () => {
 describe('listOpenSecretScanningAlerts', () => {
   it('hide_secret=true を必ず付けて取得する', async () => {
     await explains('オープンな secret scanning の alert を取得する `listOpenSecretScanningAlerts` のテストです。`hide_secret=true` を必ず付けて要求し、alert を返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/secret-scanning/alerts', { status: 200, body: [{ number: 7 }] })])
       return { client, server }
     })
@@ -562,7 +562,7 @@ describe('listOpenSecretScanningAlerts', () => {
 
   it('404 が返ると、GitHubNotFoundError を発生させる', async () => {
     await explains('`listOpenSecretScanningAlerts` のテストです。404 が返った場合に、`GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/secret-scanning/alerts', { status: 404, text: 'Not Found' })])
       return { client }
     })
@@ -576,7 +576,7 @@ describe('listOpenSecretScanningAlerts', () => {
 describe('getSecretScanningStatus', () => {
   it.each(['enabled', 'disabled'])('secret_scanning.status が %s の場合は、その値を返す', async (status) => {
     await explains(`secret scanning の状態を取得する \`getSecretScanningStatus\` のテストです。\`security_and_analysis.secret_scanning.status\` が \`${status}\` の場合に、その値を返すことを確認します。`)
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { security_and_analysis: { secret_scanning: { status } } } })])
       return { client, server }
     })
@@ -593,7 +593,7 @@ describe('getSecretScanningStatus', () => {
     ['status が文字列でない', { security_and_analysis: { secret_scanning: { status: 1 } } }],
   ])('応答で「%s」の場合は、undefined を返す', async (_name, body) => {
     await explains(`\`getSecretScanningStatus\` のテストです。応答で「${_name}」の場合に、状態を読み取れないものとして \`undefined\` を返すことを確認します。`)
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body })])
       return { client }
     })
@@ -605,7 +605,7 @@ describe('getSecretScanningStatus', () => {
 
   it('リポジトリが存在しない場合は、GitHubNotFoundError を発生させる', async () => {
     await explains('`getSecretScanningStatus` のテストです。存在しないリポジトリで 404 が返った場合に、`GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 404, text: 'Not Found' })])
       return { client }
     })
@@ -619,7 +619,7 @@ describe('getSecretScanningStatus', () => {
 describe('listOpenDependabotAlerts の next', () => {
   it('next が API と異なるホストの場合は、辿らずに GitHubAPIError を発生させ、要求は 1 回だけにする', async () => {
     await explains('`listOpenDependabotAlerts` のテストです。`Link` ヘッダの `next` が API とは異なるホストを指す場合に、その URL を取得せず `GitHubAPIError` が発生し、要求が 1 回だけであることを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/dependabot/alerts', {
           status: 200,
@@ -640,7 +640,7 @@ describe('listOpenDependabotAlerts の next', () => {
 
   it('429 が返ると、GitHubRateLimitError を発生させる', async () => {
     await explains('`listOpenDependabotAlerts` のテストです。429 が返った場合に、ステータスコード 429 の `GitHubRateLimitError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 429 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 429 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 429, text: 'slow' })])
       return { client }
     })
@@ -654,7 +654,7 @@ describe('listOpenDependabotAlerts の next', () => {
 describe('URL のパスの符号化', () => {
   it('ブランチ名を、セグメントごとに URL エンコードし、スラッシュはそのまま残す', async () => {
     await explains('URL のパスのエンコードのテストです。`feat/a b#c` のように記号を含むブランチ名の場合に、空白と `#` をパーセントエンコードし、スラッシュは変換しないことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/git/ref/heads/feat/a%20b%23c', { status: 200, body: { object: { sha: 's' } } })])
       return { client, server }
     })
@@ -667,7 +667,7 @@ describe('URL のパスの符号化', () => {
 
   it('リポジトリ名に URL の予約文字を含む場合は、エンコードして要求する', async () => {
     await explains('URL のパスのエンコードのテストです。リポジトリ名が `a?b` のように予約文字を含む場合に、`?` を `%3F` にエンコードして要求することを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/a%3Fb/git/ref/heads/main', { status: 200, body: { object: { sha: 's' } } })])
       return { client, server }
     })
@@ -680,7 +680,7 @@ describe('URL のパスの符号化', () => {
 
   it.each(['.', '..'])('リポジトリ名 %j は、パスを辿る意味になるので、要求せずに GitHubAPIError を発生させる', async (repository) => {
     await explains(`URL のパスのエンコードのテストです。リポジトリ名が \`${repository}\` の場合に、パスの移動と解釈されるため、要求せずに \`GitHubAPIError\` が発生することを確認します。`)
-    const { client, server } = await givenStep('応答を用意しない偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('応答を用意しない GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([])
       return { client, server }
     })
@@ -693,7 +693,7 @@ describe('URL のパスの符号化', () => {
 
   it('ブランチ名の記号はエンコードし、.. のセグメントは GitHubAPIError を発生させる', async () => {
     await explains('URL のパスのエンコードのテストです。`!`・`\'`・`(`・`)`・`*` を含むブランチ名はエンコードして要求し、`..` のセグメントを含む名前の場合は `GitHubAPIError` が発生することを確認します。')
-    const { path, client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { path, client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const path = '/repos/owner/repo/git/ref/heads/a%21%27%28%29%2A'
       const { client, server } = await startClient([restResponse('GET', path, { status: 200, body: { object: { sha: 's' } } })])
       return { path, client, server }
@@ -712,7 +712,7 @@ describe('URL のパスの符号化', () => {
 describe('isDependabotAlertsEnabled', () => {
   it.each([[204, true], [404, false]])('ステータスが %i の場合は、Dependabot alert の有効状態として %s を返す', async (status, expected) => {
     await explains(`Dependabot alert の有効状態を確認する \`isDependabotAlertsEnabled\` のテストです。ステータスが ${String(status)} の場合に、\`${String(expected)}\` を返すことを確認します。`)
-    const { client, server } = await givenStep('ステータス 204 または 404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 204 または 404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/vulnerability-alerts', { status, text: '' })])
       return { client, server }
     })
@@ -725,7 +725,7 @@ describe('isDependabotAlertsEnabled', () => {
 
   it('403 が返ると、ステータスコードを持つ例外を発生させる', async () => {
     await explains('`isDependabotAlertsEnabled` のテストです。403 が返った場合に、ステータスコード 403 を持つ例外が発生することを確認します。')
-    const { client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/vulnerability-alerts', { status: 403, text: 'forbidden' })])
       return { client }
     })
@@ -737,7 +737,7 @@ describe('isDependabotAlertsEnabled', () => {
 
   it('204 と 404 以外の成功（200）が返っても、例外を発生させる', async () => {
     await explains('`isDependabotAlertsEnabled` のテストです。204 と 404 以外の成功のステータス（200）が返った場合に、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/vulnerability-alerts', { status: 200, text: '' })])
       return { client }
     })
@@ -751,7 +751,7 @@ describe('isDependabotAlertsEnabled', () => {
 describe('listActionsSecretNames', () => {
   it('応答の secrets から名前だけを取り出し、per_page=100 でページをたどって返す', async () => {
     await explains('Actions の secret の名前を取得する `listActionsSecretNames` のテストです。リポジトリの単位で `per_page=100` を指定し、`Link` ヘッダをたどって、2 ページ分の名前だけを返すことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         restResponse('GET', '/repos/owner/repo/actions/secrets', {
           status: 200,
@@ -771,7 +771,7 @@ describe('listActionsSecretNames', () => {
 
   it('organization の単位では、リポジトリに適用される organization の secret を取得する', async () => {
     await explains('`listActionsSecretNames` のテストです。`organization` の単位を指定した場合に、`organization-secrets` から名前（`ORG`）を取得することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/actions/organization-secrets', { status: 200, body: { total_count: 1, secrets: [{ name: 'ORG' }] } })])
       return { client }
     })
@@ -783,7 +783,7 @@ describe('listActionsSecretNames', () => {
 
   it('403 と 404 が返ると、読み取れないものとして undefined を返す', async () => {
     await explains('`listActionsSecretNames` のテストです。リポジトリの 403 と organization の 404 の場合に、どちらも `undefined` を返すことを確認します。')
-    const { client } = await givenStep('ステータス 403・404 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403・404 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([
         restResponse('GET', '/repos/owner/repo/actions/secrets', { status: 403, text: '{"message":"Resource not accessible by integration"}' }),
         restResponse('GET', '/repos/owner/repo/actions/organization-secrets', { status: 404, text: '{"message":"Not Found"}' }),
@@ -801,7 +801,7 @@ describe('listActionsSecretNames', () => {
 
   it('レート制限による 403 が返ると、GitHubRateLimitError のまま発生させる', async () => {
     await explains('`listActionsSecretNames` のテストです。レート制限による 403 が返った場合に、`undefined` を返さず `GitHubRateLimitError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 403 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/actions/secrets', { status: 403, text: 'API rate limit exceeded' })])
       return { client }
     })
@@ -815,7 +815,7 @@ describe('listActionsSecretNames', () => {
 describe('listActionsVariableNames', () => {
   it('応答の variables から名前だけを per_page=30 で取得し、値は返さない', async () => {
     await explains('Actions の変数の名前を取得する `listActionsVariableNames` のテストです。`per_page=30` で要求し、変数の名前（`V`）だけを返して、値を含めないことを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo/actions/variables', { status: 200, body: { total_count: 1, variables: [{ name: 'V', value: 'secret-ish' }] } })])
       return { client, server }
     })
@@ -828,7 +828,7 @@ describe('listActionsVariableNames', () => {
 
   it('organization の単位では、リポジトリに適用される organization の変数を取得する', async () => {
     await explains('`listActionsVariableNames` のテストです。`organization` の単位を指定した場合に、`organization-variables` から名前（`OV`）を取得することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/actions/organization-variables', { status: 200, body: { total_count: 1, variables: [{ name: 'OV', value: 'x' }] } })])
       return { client }
     })
@@ -842,7 +842,7 @@ describe('listActionsVariableNames', () => {
 describe('getRepositoryOwnerType', () => {
   it('リポジトリの owner.type を返す', async () => {
     await explains('リポジトリの所有者の種類を取得する `getRepositoryOwnerType` のテストです。応答の `owner.type`（`Organization`）を返すことを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { owner: { type: 'Organization' } } })])
       return { client }
     })
@@ -854,7 +854,7 @@ describe('getRepositoryOwnerType', () => {
 
   it('owner.type が存在しない場合は、undefined を返す', async () => {
     await explains('`getRepositoryOwnerType` のテストです。応答の `owner.type` が存在しない場合は、`undefined` を返すことを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: {} })])
       return { client }
     })
@@ -868,7 +868,7 @@ describe('getRepositoryOwnerType', () => {
 describe('getRepositorySettings', () => {
   it('delete_branch_on_merge・default_branch・owner.type がある場合は、その値を返す', async () => {
     await explains('リポジトリの設定を取得する `getRepositorySettings` のテストです。応答に 3 つの項目がそろっている場合に、値をそのまま返し、`/repos/owner/repo` を 1 回だけ要求することを確認します。')
-    const { client, server } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client, server } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } } })])
       return { client, server }
     })
@@ -881,7 +881,7 @@ describe('getRepositorySettings', () => {
 
   it('delete_branch_on_merge と owner.type が無い場合は、その 2 項目を undefined にする', async () => {
     await explains('`getRepositorySettings` のテストです。応答に `delete_branch_on_merge` と `owner.type` が無い場合に、2 項目が `undefined` になり、`default_branch` は返ることを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { default_branch: 'trunk' } })])
       return { client }
     })
@@ -893,7 +893,7 @@ describe('getRepositorySettings', () => {
 
   it('delete_branch_on_merge が boolean でない場合は、undefined にする', async () => {
     await explains('`getRepositorySettings` のテストです。`delete_branch_on_merge` が文字列で返った場合に、boolean として読まず `undefined` にすることを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { default_branch: 'main', delete_branch_on_merge: 'true' } })])
       return { client }
     })
@@ -905,7 +905,7 @@ describe('getRepositorySettings', () => {
 
   it('default_branch が無い場合は、GitHubAPIError を発生させる', async () => {
     await explains('`getRepositorySettings` のテストです。応答に `default_branch` が無い場合に、`GitHubAPIError` が発生することを確認します。')
-    const { client } = await givenStep('ステータス 200 の応答を返す偽の GitHub サーバとクライアントがある', async () => {
+    const { client } = await givenStep('ステータス 200 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo', { status: 200, body: { name: 'repo' } })])
       return { client }
     })

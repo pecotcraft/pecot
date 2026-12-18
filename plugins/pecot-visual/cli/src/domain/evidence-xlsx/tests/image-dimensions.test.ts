@@ -171,7 +171,7 @@ describe('readImageDimensions — JPEG', () => {
   it('JPEG は、APP0 と DQT のセグメントを読み飛ばして、後ろにある SOF から幅と高さを読み取る', async () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。APP0 と DQT のセグメントの後ろに SOF がある場合に、SOF の値（2000x1500）を返すことを確認します。')
     const jpeg = givenStepSync('APP0 と DQT のセグメントの後ろに SOF を持つ JPEG がある', () => buildJpeg(
-      // APP0 (JFIF ヘッダー相当のダミーペイロード)
+      // APP0 (JFIF ヘッダー相当のテスト用のペイロード)
       segment(0xE0, [0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01]),
       // DQT
       segment(0xDB, Array.from({ length: 65 }, () => 0x10)),

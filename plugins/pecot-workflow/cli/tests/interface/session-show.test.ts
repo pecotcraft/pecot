@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// session_show の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub は読まない。remote は偽の ssh で一時の bare リポにつなぐ
+// session_show の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub は読まない。remote は ssh のテストダブルで一時の bare リポにつなぐ
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -23,7 +23,7 @@ useIsolatedEnvironment()
 const SSH_ORIGIN = 'git@ghes.example.com:acme/demo.git'
 
 /**
-origin の `git@ghes.example.com:acme/demo.git` を、偽の ssh で一時の bare リポにつなぐ。bare のパスを返す
+origin の `git@ghes.example.com:acme/demo.git` を、ssh のテストダブルで一時の bare リポにつなぐ。bare のパスを返す
 */
 function sshOrigin(): string {
   const remotes = makeTemporaryDirectory('pecot-remotes-')

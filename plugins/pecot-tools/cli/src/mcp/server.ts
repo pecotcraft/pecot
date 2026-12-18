@@ -48,7 +48,7 @@ export interface ToolConfig {
 }
 
 /**
-tools/call ハンドラの第 2 引数。使う面だけを切り出し、ツール側とテストのフェイクを SDK の型から切り離す。
+tools/call ハンドラの第 2 引数。使う面だけを切り出し、ツール側とテストのテストダブルを SDK の型から切り離す。
 */
 export interface ToolCallContext {
   readonly signal: AbortSignal

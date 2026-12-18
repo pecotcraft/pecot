@@ -80,7 +80,7 @@ export function installStdoutGuard(stdout: WritableTarget, stderr: WritableTarge
 }
 
 /**
-SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはフェイクを渡す。
+SIGTERM / SIGINT / 'exit' の配線先。既定は process 本体で、テストはテストダブルを渡す。
 */
 export interface ProcessSignals {
   on(event: 'SIGTERM' | 'SIGINT' | 'exit', listener: () => void): void

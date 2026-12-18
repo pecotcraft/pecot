@@ -1,4 +1,4 @@
-"""lib/pr-run.sh のユニットテスト。関数を bash で source して呼び、return と stdout を見る。偽の gh は URL ごとのフィクスチャを返す。"""
+"""lib/pr-run.sh のユニットテスト。関数を bash で source して呼び、return と stdout を見る。gh のテストダブルは URL ごとのフィクスチャを返す。"""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_pr_load_head_same_repo(call) -> None:
     """同じリポジトリから出された PR を `pr_load_head` で読み込んだ場合のテストです。終了コードが 0 になり、`PR_HEAD_SHA` と `PR_HEAD_REPO` に API の応答の値が設定されることを確認します。"""
     with given_step("PR 7 の head が、同じリポジトリの sha abc を指している"):
         api = {f"repos/{REPO}/pulls/7": _pull("abc", REPO)}
-    with when_step("偽の gh で PR の head を読み込むシェルの関数を呼び出す"):
+    with when_step("gh のテストダブルで PR の head を読み込むシェルの関数を呼び出す"):
         r = call(f'pr_load_head {REPO} 7; echo "$? $PR_HEAD_SHA $PR_HEAD_REPO"', api=api)
     with then_step("終了コード 0 で、head の sha とリポジトリ名を出力する"):
         assert r.stdout == f"0 abc {REPO}\n"
@@ -106,7 +106,7 @@ def test_pr_load_head_fork_or_deleted_repo(call, head_repo: str | None) -> None:
     """フォークまたは削除されたリポジトリから出された PR を `pr_load_head` で読み込んだ場合のテストです。信頼できない head として、終了コードが 2 になることを確認します。"""
     with given_step(f"PR 7 の head のリポジトリとして {head_repo} を使う"):
         api = {f"repos/{REPO}/pulls/7": _pull("abc", head_repo)}
-    with when_step("偽の gh で PR の head を読み込むシェルの関数を呼び出す"):
+    with when_step("gh のテストダブルで PR の head を読み込むシェルの関数を呼び出す"):
         r = call('pr_load_head o/r 7; echo "$?"', api=api)
     with then_step("終了コード 2 を出力する"):
         assert r.stdout == "2\n"
@@ -115,7 +115,7 @@ def test_pr_load_head_fork_or_deleted_repo(call, head_repo: str | None) -> None:
 @allure.title("PR の API の呼び出しに失敗すると、終了コード 1 で終了する")
 def test_pr_load_head_api_failure(call) -> None:
     """`gh api` が失敗する状態で `pr_load_head` を呼んだ場合のテストです。終了コードが 1 になることを確認します。"""
-    with given_step("PR の API の呼び出しが失敗する偽の gh がある"):
+    with given_step("PR の API の呼び出しが失敗する gh のテストダブルがある"):
         script = 'pr_load_head o/r 7; echo "$?"'
     with when_step("PR の head を読み込むシェルの関数を呼び出す"):
         r = call(script)

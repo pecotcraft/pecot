@@ -166,11 +166,11 @@ describe('XmldomXmlEngine', () => {
   it('serialize に、別のエンジンが作成した document を渡すと、TypeError が発生する', async () => {
     await explains('`serialize` の入力の検証のテストです。`XmldomXmlEngine` が作成していない document を渡した場合に、`TypeError` が発生することを確認します。')
     const engine = new XmldomXmlEngine()
-    const fakeDocument = givenStepSync('別のエンジンが作ったことにする偽の document がある', () => ({
+    const fakeDocument = givenStepSync('別のエンジンが作ったことにする document のテストダブルがある', () => ({
       selectNodes: (): readonly never[] => [],
       appendChildXml: (): void => undefined,
     }))
-    const rejected = await whenStep('偽の document を serialize する', async () => await rejectionOf(Promise.try(() => engine.serialize(fakeDocument))))
+    const rejected = await whenStep('document のテストダブルを serialize する', async () => await rejectionOf(Promise.try(() => engine.serialize(fakeDocument))))
     thenStepSync('TypeError が発生する', () => {
       expect(rejected).toBeInstanceOf(TypeError)
     })
