@@ -49,7 +49,7 @@ const APT_LOCK_TIMEOUT_SECONDS = 120
 実行用ミラーを経ない形態（開発・単体配布）では、従来どおり依存ルートの node_modules 直下。
 
 中身は 1 行 `<chromium のリビジョン> <ok|missing|launch-failed> <記録時の epoch 秒>`。
-リビジョンが一致し、かつ ok か (失敗系なら) 記録から 1 日以内であれば
+リビジョンが一致し、かつ ok であるか、missing・launch-failed で記録から 1 日以内であれば
 確認を飛ばす。リビジョンを含めるので、Playwright を上げて Chromium が変わったときは
 改めて確認が動く。失敗も記録するのは、確認に通らない環境で起動のたびに確認と警告が
 動き続けないため。

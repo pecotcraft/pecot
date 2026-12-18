@@ -16,7 +16,7 @@ export function pluginRoot(): string {
 plugin.json の version を返す。読めなければ開発用の既定値。
 */
 export function readVersion(): string {
-  /* v8 ignore next -- 同梱 plugin.json は常在。読めない場合は loadVersionFromPluginJson の単体テストで担保 */
+  /* v8 ignore next -- 同梱 plugin.json は常在。読めない場合は loadVersionFromPluginJson のコンポーネントテストで担保 */
   return loadVersionFromPluginJson(path.join(pluginRoot(), '.claude-plugin/plugin.json')) ?? DEFAULT_VERSION
 }
 

@@ -1,4 +1,4 @@
-// Playwright Chromium の取得状態判定と、取得コマンド組み立ての単体テスト。
+// Playwright Chromium の取得状態判定と、取得コマンド組み立てのコンポーネント統合テスト。
 // 判定は chromium.executablePath() と INSTALLATION_COMPLETE マーカーで行う。
 // ホストの chromium の有無に依存しないよう、`playwright` は mock に差し替える。
 // mock は一時ディレクトリを指し（tests/_helpers/chromium-cache.ts）、実ダウンロードには到達しない。

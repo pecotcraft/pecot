@@ -518,7 +518,7 @@ describe('executeDrawioUrl', () => {
       })
     })
 
-    it('output 指定時に capturePng へ渡る XML は icon:// が data URI に解決済 (回帰防止)', async () => {
+    it('output 指定時に capturePng へ渡る XML は icon:// が data URI に解決済 (リグレッションの防止)', async () => {
       await explains('`drawio url` コマンドの PNG の撮影のテストです。`icon://` を含む図で `output` を指定した場合に、`capturePng` に渡す XML の `icon://` が data URI に解決済みであることを確認します。')
       // embed.diagrams.net の editor は独自スキーム `icon://` を解決できず、fallback アイコンが出る。そのため capturePng の前に resolveIconsInStyle で data URI へ変換する。
       const { outPath, capturePng } = givenStepSync('出力先と PNG の撮影のスパイがある', () => ({

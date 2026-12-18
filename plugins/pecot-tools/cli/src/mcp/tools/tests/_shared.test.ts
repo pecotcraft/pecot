@@ -242,7 +242,7 @@ describe('executeAllowlisted', () => {
   })
 
   // 実 awscli 2.36.40（2026-09-07 採取）の stderr と終了コードをそのまま置いた fixture。
-  // 分類器の単体テストとは別に、実出力が実行処理を通っても同じ種別になることを見る。
+  // 分類器のコンポーネントテストとは別に、実出力が実行処理を通っても同じ種別になることを見る。
   const CAPTURED_FIXTURES: readonly {
     readonly fixture: string
     readonly kind: FailureKind

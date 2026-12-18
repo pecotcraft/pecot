@@ -382,7 +382,7 @@ export function buildReport(input) {
   write('## ラスタ media の相違')
   write()
   write('同一テンプレの再変換でも、プリレンダした端末テキスト画像の字形描画揺れで相違し得る。')
-  write('実回帰との判別ができないため除外リストを持たず、事実として列挙する。')
+  write('実際のリグレッションとの判別ができないため除外リストを持たず、事実として列挙する。')
   write()
   write(`- ラスタ media の相違: ${partDiff.raster.changed.length} 件`
     + `（一致 ${partDiff.raster.same} / before 固有 ${partDiff.raster.onlyBefore.length} / after 固有 ${partDiff.raster.onlyAfter.length}）`)

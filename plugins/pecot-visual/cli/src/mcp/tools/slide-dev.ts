@@ -82,7 +82,7 @@ const slideDevShape = {
 const slideDevOutput = toolOutputFields(slideDevShape, MISSING_RUNTIME_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
 /**
-talk-dir の不備 1 件。spawn 前に返すため、reason は起動失敗系と混在しない名前にする。
+talk-dir の不備 1 件。spawn 前に返すため、reason は起動の失敗の reason と混ざらない名前にする。
 */
 interface TalkDirectoryDefect {
   readonly reason: FailureReason

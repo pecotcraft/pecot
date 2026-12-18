@@ -1,4 +1,4 @@
-// runtime_setup ツールのハンドラ単体テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が持ち、ここは応答の中身だけを見る。
+// runtime_setup ツールのハンドラのコンポーネントテスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が持ち、ここは応答の中身だけを見る。
 // 実取得は chromium が 120MB 級、実行時依存が 600MB 級なので deps を差し替える（実ダウンロードは bootstrap CUJ の CUJ 13）。
 
 // SDK の CallToolResult は mutable メンバを持つ。

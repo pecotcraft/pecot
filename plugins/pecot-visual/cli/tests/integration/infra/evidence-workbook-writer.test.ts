@@ -83,7 +83,7 @@ function outPath(): string {
   return workDirectory('evidence.xlsx')
 }
 
-describe('writeEvidenceWorkbook — 正常系', () => {
+describe('writeEvidenceWorkbook — ポジティブなテストケース', () => {
   it('xlsx のパーツを決まった順に並べ、画像を加工せずに格納する', async () => {
     await explains('`writeEvidenceWorkbook` が書き出す xlsx のテストです。画像 2 枚を渡した場合に、パーツが決まった順に並び、媒体 `image1.png` と `image2.png` が元の画像と一致し、シートに `No.1` と `No.2` が含まれることを確認します。')
     const first = buildPng(1920, 1080)

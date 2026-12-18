@@ -1,4 +1,4 @@
-// launchChromium (headless Chromium の起動と取得手順の案内) の単体テスト。
+// launchChromium (headless Chromium の起動と取得手順の案内) のコンポーネントテスト。
 // playwright を mock し、実 Chromium は起動しない。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

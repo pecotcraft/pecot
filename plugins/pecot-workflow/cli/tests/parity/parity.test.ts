@@ -1,4 +1,4 @@
-// ビルドした MCP のサーバでシナリオを実行し、golden（ツールの結果）と一致することを確かめる。golden は回帰の控えで、挙動を変えたら作り直して差分を確かめる。
+// ビルドした MCP のサーバでシナリオを実行し、golden（ツールの結果）と一致することを確かめる。golden はリグレッションテストの期待結果で、挙動を変えたら作り直して差分を確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'

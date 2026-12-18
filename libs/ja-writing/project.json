@@ -82,7 +82,7 @@
         "install"
       ],
       "metadata": {
-        "description": "vitest の単体テスト。KNP の実行は記録した出力に差し替える。カバレッジ閾値は 90%。"
+        "description": "vitest のテスト。KNP の実行は記録した出力に差し替える。カバレッジ閾値は 90%。"
       },
       "options": {
         "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",

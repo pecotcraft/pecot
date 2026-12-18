@@ -540,7 +540,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
   })
 
   it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される', async () => {
-    // `--skip-postprocess` を立てたときに、font fix chain が slide convert から抜け落ちた回帰を防ぐ。
+    // `--skip-postprocess` を立てたときに、font fix chain が slide convert から抜け落ちたリグレッションを防ぐ。
     // merged PPTX の補正は XPath で assert する。
     await explains('結合後の後処理のテストです。日本語と `-apple-system` の書体を含む PPTX を結合した場合に、`a:ea` が `Noto Sans JP` になり、`-apple-system` が残らないことを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('日本語と CSS だけの書体を含む変換結果がある', () => {
@@ -2435,7 +2435,7 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
   })
 
   it('spacing・href・transition・morph の各オプションをすべて指定した場合は、変換に成功する', async () => {
-    // commander で 5 flag が受理され、optional spread が全て分岐する正常系を pin。
+    // commander で 5 flag が受理され、optional spread が全て分岐するポジティブなテストケースを pin。
     await explains('オプションの組み合わせのテストです。`--spacing-json` や `--href-json` など 5 つを同時に指定した場合に、`slide convert` が出力され、PPTX が作成されることを確認します。')
     const { projectDirectory, out, spacingPath, hrefPath, command } = givenStepSync('すべてのオプションを渡すコマンドと JSON のファイルがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())

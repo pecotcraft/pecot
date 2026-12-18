@@ -188,7 +188,7 @@ describe('merge-hook-outputs.sh', () => {
   })
 
   // pre-tool-use-bash.sh 等は、HSO 実フィールドを出す。
-  // そのため、入力 JSON の hook_event_name が hookEventName として付与され続けること（F-06 回帰）。
+  // そのため、入力 JSON の hook_event_name が hookEventName として付与され続けること（F-06 のリグレッション）。
   it('additionalContext があるとき、入力由来の hookEventName を添える', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。`additionalContext` を出力する場合に、入力 JSON の `hook_event_name` を `hookEventName` として添えることを確認します。')
     const { hookCase, script } = givenStepSync('additionalContext を出すサブスクリプトと PreToolUse の入力を持つケースがある', () => {

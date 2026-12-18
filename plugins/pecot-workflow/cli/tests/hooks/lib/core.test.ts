@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
-// コアスクリプト（lib/core）の単体テスト。HOOK_COMMAND などを env で渡して直接起動する。
+// コアスクリプト（lib/core）のコンポーネント統合テスト。HOOK_COMMAND などを env で渡して直接起動する。
 import { chmodSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 

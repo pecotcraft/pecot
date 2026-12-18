@@ -1,4 +1,4 @@
-// SSO ログインレジストリの単体テスト。偽 awscli を PATH の先頭へ置いて実プロセスで通す。
+// SSO ログインレジストリのコンポーネント統合テスト。偽 awscli を PATH の先頭へ置いて実プロセスで通す。
 // PATH を stub するため it.concurrent は使わない。各ケースで shutdown する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値のみ */

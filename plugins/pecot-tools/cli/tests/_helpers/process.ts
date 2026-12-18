@@ -1,4 +1,4 @@
-// プロセスの生死判定。infra の単体テスト（子プロセスの SIGTERM）と e2e（サーバの自力終了・
+// プロセスの生死判定。infra のテスト（子プロセスの SIGTERM）と e2e（サーバの自力終了・
 // 孤児化した孫の後始末）で同じ判定を使うため、1 箇所に置く。
 
 import { readFileSync } from 'node:fs'

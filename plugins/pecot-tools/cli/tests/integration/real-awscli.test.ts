@@ -1,6 +1,6 @@
 // 実 awscli を PATH に持つ環境でだけ実行する統合テスト。
 //
-// 単体テストは偽 awscli（tests/_fixtures/fake-aws）を使う。
+// ほかのテストは偽 awscli（tests/_fixtures/fake-aws）を使う。
 // そのため fixture の文言が実物とずれても緑のままになる。
 // ここは実 awscli を起動して runAwscli / ensureAwscli / classifyFailure を通す。
 // 終了コードと stderr の実文言に対して、種別判定が成立することを確かめる。

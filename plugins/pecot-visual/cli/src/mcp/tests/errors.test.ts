@@ -1,4 +1,4 @@
-// 異常系の応答形テスト。inputSchema 違反と未捕捉例外は structuredContent を伴わず、相対パス (invalid-path) と実行失敗は kind つきで返す。
+// ネガティブなテストケースの応答形のテスト。inputSchema 違反と未捕捉例外は structuredContent を伴わず、相対パス (invalid-path) と実行失敗は kind つきで返す。
 // サーバ稼働継続は、エラーの後に正常呼び出しが通ることで見る。
 
 import path from 'node:path'
@@ -37,7 +37,7 @@ function firstTextOf(result: Readonly<Record<string, unknown>>): string {
   return block['text']
 }
 
-describe('MCP ツールの異常系応答', () => {
+describe('MCP ツールのネガティブなテストケースの応答', () => {
   let connected: ConnectedMcp | undefined
 
   beforeAll(async () => {

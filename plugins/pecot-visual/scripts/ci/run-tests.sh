@@ -151,7 +151,7 @@ if [ "$RUN_CLI" = true ]; then
 fi
 
 if [ "$RUN_HOOKS" = true ]; then
-    echo "==> pecotv hooks 単体テスト (hooks/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
+    echo "==> pecotv hooks のテスト (hooks/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
     mapfile -t test_files < <(find "$PECOTV_PLUGIN_ROOT/hooks/tests" -name '*.bats' | LC_ALL=C sort)
     if [ "${#test_files[@]}" -eq 0 ]; then
         echo "ERROR: hooks/tests/ 配下に *.bats が見つかりません (hooks/tests の消失か、find の失敗)。" >&2
@@ -177,7 +177,7 @@ if [ "$RUN_RELEASE" = true ]; then
     fi
 
     # 各ファイルは一時ディレクトリ・ポート・監査記録を @test の中に閉じているので、bats の --jobs で並べて動かす (#1225)。
-    echo "==> pecotv release 単体テスト (scripts/release/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
+    echo "==> pecotv release のテスト (scripts/release/tests/ 配下の *.bats を、find | sort の順に bats で実行)"
     PUBLISH_TEST="$PECOTV_PLUGIN_ROOT/scripts/release/tests/publish-mcp-dist.bats"
     mapfile -t release_test_files < <(find "$PECOTV_PLUGIN_ROOT/scripts/release/tests" -name '*.bats' ! -path "$PUBLISH_TEST" | LC_ALL=C sort)
     if [ ! -f "$PUBLISH_TEST" ] || [ "${#release_test_files[@]}" -eq 0 ]; then
@@ -215,7 +215,7 @@ if [ "$RUN_COMPARE" = true ]; then
     fi
 
     # page-compare (#1341) は cli/dist を使わないが、同じテストスイートで一緒に動かす。
-    echo "==> pecotv pptx-compare / page-compare 単体テスト (各 tests/ 配下の *.bats を、find | sort の順に bats で実行)"
+    echo "==> pecotv pptx-compare / page-compare のテスト (各 tests/ 配下の *.bats を、find | sort の順に bats で実行)"
     for compare_tests_dir in pptx-compare page-compare; do
         if [ -z "$(find "$PECOTV_PLUGIN_ROOT/scripts/$compare_tests_dir/tests" -name '*.bats' 2> /dev/null)" ]; then
             echo "ERROR: scripts/$compare_tests_dir/tests/ 配下に *.bats が見つかりません (消失か、find の失敗)。" >&2

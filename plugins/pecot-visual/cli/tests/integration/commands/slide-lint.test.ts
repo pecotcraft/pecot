@@ -242,7 +242,7 @@ describe('runSlideLintDirectly (実 eslint)', () => {
   })
 })
 
-// symlink 経由の talk-dir 指定の回帰テスト。本番の構成は、worktree の `.pecot/work` が base リポへの symlink（トポロジ B）と、`pages/<subdir>` が symlink（トポロジ E）。
+// symlink 経由の talk-dir 指定のリグレッションテスト。本番の構成は、worktree の `.pecot/work` が base リポへの symlink（トポロジ B）と、`pages/<subdir>` が symlink（トポロジ E）。
 // トポロジ A（`pages/` が symlink）と D（ページファイルが symlink）は、eslint の内部仕様により免疫になる。
 // glob が symlink を辿り、filePath を論理パスで返すので、caret bump の退行検知のために固定する。
 describe('symlink 経由の talk-dir', () => {

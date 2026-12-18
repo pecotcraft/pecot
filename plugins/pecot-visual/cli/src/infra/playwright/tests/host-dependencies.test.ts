@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリ配下のみ */
-// host-deps (Chromium の起動に要る OS ライブラリの確認と導入) の単体テスト。
+// host-deps (Chromium の起動に要る OS ライブラリの確認と導入) のコンポーネント統合テスト。
 // 起動の確認 (probe) と子プロセス (run) は差し替え、実 Chromium と apt-get は起動しない。
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'

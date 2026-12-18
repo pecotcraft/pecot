@@ -140,7 +140,7 @@ afterEach(() => {
 
 describe('Issue #491 — slidev-to-pptx in-process pipeline smoke', () => {
   it('`cli/dist/` 配下の `.js` に、旧い子プロセス方式の `convert-slidev-to-pptx` が含まれない', async () => {
-    // 旧 sub-package は撤去済みなので、dist の任意の .js に "convert-slidev-to-pptx" の痕跡が残れば回帰とみなす。
+    // 旧 sub-package は撤去済みなので、dist の任意の .js に "convert-slidev-to-pptx" の痕跡が残ればリグレッションとみなす。
     // per-file 出力のため、commands/*.js / infra/**/*.js を walk する。
     await explains('ビルド成果物のテストです。`cli/dist/` 配下のすべての `.js` を読んだ場合に、旧い子プロセス方式の名前 `convert-slidev-to-pptx` を含むファイルが存在しないことを確認します。')
     const distributionRoot = givenStepSync('dist のルートがある', () => path.dirname(CLI_DIST))

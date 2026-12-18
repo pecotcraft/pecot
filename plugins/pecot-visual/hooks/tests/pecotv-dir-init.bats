@@ -1,4 +1,4 @@
-# pecotv-dir-init.sh の単体テスト。.pecotv 一式の作成・同期（mtime ガード）・.gitignore の生成を確かめる。
+# pecotv-dir-init.sh のコンポーネント統合テスト。.pecotv 一式の作成・同期（mtime ガード）・.gitignore の生成を確かめる。
 # 失敗の注入で、gitignore-ensure がコピーより先に終わること（untracked が残らない）も確かめる。
 
 bats_require_minimum_version 1.5.0

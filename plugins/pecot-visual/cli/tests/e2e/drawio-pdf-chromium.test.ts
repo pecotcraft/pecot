@@ -190,7 +190,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       const pdfBytes = readFileSync(pdfPath)
       const pdf = pdfBytes.toString('latin1')
       expect(pdfBytes.subarray(0, 5).toString('latin1')).toBe('%PDF-')
-      // `/Pages` を拾わないよう語境界で切る。空白の 2 ページ目が付く回帰をここで検出する。
+      // `/Pages` を拾わないよう語境界で切る。空白の 2 ページ目が付くリグレッションをここで検出する。
       expect(pdf.match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
     })
 

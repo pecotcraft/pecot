@@ -188,7 +188,7 @@ describe('startServer', () => {
     const started = server
     const address = whenStepSync('割り当てられたアドレスを取得する', () => started.address())
     if (address === null || typeof address !== 'object') throw new Error('AddressInfo が取れません')
-    // listen 失敗を reject で完結させる設計の回帰テスト。プロセスに uncaughtException リスナー（dom-to-pptx の Emscripten ランタイムが登録する）が居るかで挙動が変わらない。
+    // listen 失敗を reject で完結させる設計のリグレッションテスト。プロセスに uncaughtException リスナー（dom-to-pptx の Emscripten ランタイムが登録する）が居るかで挙動が変わらない。
     const error = await whenStep('使用中のポートで 2 つ目のサーバーを起動する', async () => await rejectionOf(startServer(dir, address.port, silentLogger)))
     thenStepSync('EADDRINUSE で失敗している', () => {
       expect(error).toMatchObject({ code: 'EADDRINUSE' })

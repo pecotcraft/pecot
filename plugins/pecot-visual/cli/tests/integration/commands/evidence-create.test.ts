@@ -106,7 +106,7 @@ async function runCreate(specPath: string, out: string): Promise<void> {
 function readJsonEvent(): Record<string, unknown> {
   return last.event
 }
-describe('evidence_create — 正常系 (観測点)', () => {
+describe('evidence_create — ポジティブなテストケース (観測点)', () => {
   it('画像 3 枚を渡すと、シート 1 枚・No.1 から No.3 の連番・画像 3 件・表示 px × 9525 の EMU・元画像と同じ media の xlsx を出す', async () => {
     await explains('`evidence create` コマンドが、画像から作成する xlsx のテストです。画像 3 枚を `--json` 付きで渡した場合に、シート 1 枚・`No.1` から `No.3` の連番・画像 3 件が出力され、埋め込まれた画像が元の内容と一致することを確認します。')
     const shots = [
@@ -492,7 +492,7 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
   })
 })
 
-describe('evidence_create — 失敗系', () => {
+describe('evidence_create — ネガティブなテストケース', () => {
   it('全滅入力は既存 --out を壊さない', async () => {
     await explains('`evidence create` コマンドの有効な画像がない場合のテストです。すべての画像が存在しない場合に、理由が `no-valid-images` のエラーのイベントを出力し、既存の出力先のファイルを変更しないことを確認します。')
     const out = workDirectory('evidence.xlsx')

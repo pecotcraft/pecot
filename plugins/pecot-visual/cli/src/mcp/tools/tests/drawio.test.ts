@@ -1,4 +1,4 @@
-// drawio 系 MCP ツールのハンドラ単体テスト。ハンドラは deps を内部で組み立てるため、DI ではなく実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
+// drawio 系 MCP ツールのハンドラのコンポーネント統合テスト。ハンドラは deps を内部で組み立てるため、DI ではなく実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
 // tools/list を通した契約は src/mcp/tests/contract.test.ts が持ち、ここは応答の中身だけを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */

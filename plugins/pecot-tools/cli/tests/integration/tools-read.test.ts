@@ -1,4 +1,4 @@
-// 偽 awscli を PATH の先頭に置き、MCP 越しに全ツールの正常系・失敗系・引数の組み立てを通す統合テスト。
+// 偽 awscli を PATH の先頭に置き、MCP 越しに全ツールのポジティブなテストケース・ネガティブなテストケース・引数の組み立てを通す統合テスト。
 // PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値と fixture パスだけ */
@@ -155,7 +155,7 @@ const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
-ツールごとの、既定 fixture での正常系が確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp は空。
+ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp は空。
 */
 const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_sts_get_caller_identity: ['PT-AWS-STS-GET-CALLER-IDENTITY-01'],
@@ -339,12 +339,12 @@ function expectedArgumentsOf(name: string): readonly string[] {
 }
 
 /**
-ツール名に対応する正常系の項目 ID。表に無ければ取りこぼしとして落とす。
+ツール名に対応するポジティブなテストケースの項目 ID。表に無ければ取りこぼしとして落とす。
 */
 function happyPathIdsOf(name: string): readonly string[] {
   // eslint-disable-next-line security/detect-object-injection -- name は ALLOWLIST 由来の静的なツール名
   const ids = HAPPY_PATH_IDS[name]
-  if (ids === undefined) throw new Error(`正常系の ID の表に ${name} がありません`)
+  if (ids === undefined) throw new Error(`ポジティブなテストケースの ID の表に ${name} がありません`)
   return ids
 }
 
@@ -367,9 +367,9 @@ function sortedNames(names: readonly string[]): readonly string[] {
 
 const ALLOWLIST_NAMES = sortedNames(ALLOWLIST.map(entry => entry.toolName))
 
-describe('全 24 ツールの正常系', () => {
+describe('全 24 ツールのポジティブなテストケース', () => {
   it.for(TOOL_COMMANDS)('$name が既定 fixture で成功し、引数と structuredContent が期待どおりになる', async (command, context) => {
-    await explains(`偽の awscli を使い、すべてのツールの正常系を MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が期待どおりであることを確認します。`)
+    await explains(`偽の awscli を使い、すべてのツールのポジティブなテストケースを MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が期待どおりであることを確認します。`)
     for (const id of happyPathIdsOf(command.name)) await verifies(context, id)
     const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
@@ -397,8 +397,8 @@ describe('全 24 ツールの正常系', () => {
     })
   })
 
-  it('正常系の ID の表が許可リストと 1:1 で対応する', async () => {
-    await explains('正常系の項目 ID の表のテストです。表のキーが許可リスト `ALLOWLIST` のツール名と過不足なく一致することを確認します。')
+  it('ポジティブなテストケースの ID の表が許可リストと 1:1 で対応する', async () => {
+    await explains('ポジティブなテストケースの項目 ID の表のテストです。表のキーが許可リスト `ALLOWLIST` のツール名と過不足なく一致することを確認します。')
     const table = givenStepSync('ツールごとの表と許可リストがある', () => HAPPY_PATH_IDS)
     const names = whenStepSync('表のキーを並べ替える', () => sortedNames(Object.keys(table)))
     thenStepSync('表のキーが許可リストのツール名と過不足なく一致する', () => {
@@ -416,8 +416,8 @@ describe('全 24 ツールの正常系', () => {
   })
 
   it('項目 ID がツール名から作る接頭辞で始まる', async () => {
-    await explains('項目 ID の表のテストです。正常系とページングの表に含まれるすべての項目 ID が、ツール名を大文字にして `_` を `-` に置き換えた接頭辞で始まることを確認します。')
-    const rows = givenStepSync('正常系とページングの項目 ID の表がある', () => [
+    await explains('項目 ID の表のテストです。ポジティブなテストケースとページングの表に含まれるすべての項目 ID が、ツール名を大文字にして `_` を `-` に置き換えた接頭辞で始まることを確認します。')
+    const rows = givenStepSync('ポジティブなテストケースとページングの項目 ID の表がある', () => [
       ...Object.entries(HAPPY_PATH_IDS).flatMap(([name, ids]) => ids.map(id => ({ name, id }))),
       ...PAGINATED_ROWS,
     ])

@@ -614,7 +614,7 @@ describe('MCP のツール (stdio)', () => {
   }, 120_000)
 
   it('`slide_dev` は使用中のポートを指定すると、起動中のサーバーを止めずに `dev-server-port-in-use` で失敗する', async () => {
-    // 実物の空き判定を通すのはここだけ (unit test は判定を差し替えるため、実物が誤って「空き」を返す回帰を検出できない)。
+    // 実物の空き判定を通すのはここだけ (unit test は判定を差し替えるため、実物が誤って「空き」を返すリグレッションを検出できない)。
     await explains('`slide_dev` ツールのテストです。起動中のデッキがある状態で、別のサーバーが使用中のポートを指定した場合に、`dev-server-port-in-use` で失敗し、起動中のサーバーが生きていることを確認します。')
     const talkDirectory = workDirectory('dev-busy-talk')
 

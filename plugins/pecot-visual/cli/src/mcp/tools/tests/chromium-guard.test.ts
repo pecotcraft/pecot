@@ -1,4 +1,4 @@
-// chromium 依存ツールの実行時ガード (src/mcp/tools/_shared.ts の ensureChromium) の単体テスト。
+// chromium 依存ツールの実行時ガード (src/mcp/tools/_shared.ts の ensureChromium) のコンポーネント統合テスト。
 // 実取得は 120MB 級なので deps を差し替える（実ダウンロードは bootstrap CUJ の CUJ 13）。ツール側の接続は、Playwright の解決先を一時ディレクトリへ向けた既定 deps で観測する。
 
 import { mkdtempSync, rmSync } from 'node:fs'

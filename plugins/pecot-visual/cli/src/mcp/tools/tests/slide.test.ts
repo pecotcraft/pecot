@@ -1,4 +1,4 @@
-// slide 系 4 ツールのハンドラ単体テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin し、ここはハンドラを直接呼んだときの ToolResult への写像だけを見る。
+// slide 系 4 ツールのハンドラのコンポーネント統合テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin し、ここはハンドラを直接呼んだときの ToolResult への写像だけを見る。
 // 子プロセスとブラウザは起こさず、SlidevRunner・SlidevPptxPipeline・EslintRunner は fake にする。
 // slide_sync と slide_lint の pluginRoot は依存ルートだけを持つので、自動 deck lint は skipped に畳まれる（観測対象）。
 

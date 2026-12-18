@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# 確認対象の root。失敗時の挙動を確かめる単体テストが fixture へ差し替えられるよう、source 後に代入し直せる。
+# 確認対象の root。失敗時の挙動を確かめるテストが fixture へ差し替えられるよう、source 後に代入し直せる。
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
-# shellcheck disable=SC2034  # 単体テストが fixture へ差し替える
+# shellcheck disable=SC2034  # テストが fixture へ差し替える
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 
 # 違うパッケージマネージャの install を機械検知するガード (#806 / #52)。
@@ -28,7 +28,7 @@ PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 
 # 挙動確認の install に被せる timeout 秒数。ガードが即時に発火すれば 1 秒未満で返る。
 # 万一ガードが働かずに hang した場合の上限になる。
-# 失敗時の挙動を確かめる単体テストが小さい値に上書きできるよう、env にしてある。
+# 失敗時の挙動を確かめるテストが小さい値に上書きできるよう、env にしてある。
 PM_GUARD_TIMEOUT="${PM_GUARD_TIMEOUT:-120}"
 
 # 静的 / 挙動の 2 フェーズで違反数を分離集計する。fail() は $FAIL_PHASE が指す
@@ -210,7 +210,7 @@ run_behavior_check() {
     fi
 }
 
-# source したとき（失敗時の挙動を確かめる単体テスト）は関数定義だけを読み込む。main の実行は直接起動したときだけ。
+# source したとき（失敗時の挙動を確かめるテスト）は関数定義だけを読み込む。main の実行は直接起動したときだけ。
 if [ "${BASH_SOURCE[0]}" != "${0}" ]; then
     return 0 2>/dev/null || true
 fi

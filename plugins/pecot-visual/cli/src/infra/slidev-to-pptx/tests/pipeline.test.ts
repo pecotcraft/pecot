@@ -1224,7 +1224,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       expect(second.logger.info).toHaveBeenCalledWith('1 warnings')
       expect(second.logger.info).not.toHaveBeenCalledWith('no errors or warnings')
       // manifest 警告は末尾のサマリー集約ループでのみ出力し、readCacheState 内での即時出力と二重にならない。
-      // F-01 の回帰検知（プレフィックス無し 1 回とインデント付き 1 回の二重出力）。
+      // F-01 のリグレッションの検知（プレフィックス無し 1 回とインデント付き 1 回の二重出力）。
       expect(second.logger.warn).toHaveBeenCalledTimes(1)
       expect(second.logger.warn).toHaveBeenCalledWith(
         '  cannot read the cache manifest; cleaning existing artifacts and rebuilding',

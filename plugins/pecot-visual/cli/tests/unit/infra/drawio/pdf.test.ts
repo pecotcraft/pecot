@@ -1,4 +1,4 @@
-// exportPdf (SVG → 1 ページ PDF) の単体テスト。playwright の launch を mock し、印刷に渡す引数と書き出しの順序だけを見る。
+// exportPdf (SVG → 1 ページ PDF) のコンポーネント統合テスト。playwright の launch を mock し、印刷に渡す引数と書き出しの順序だけを見る。
 // 実 Chromium での PDF の中身は tests/e2e 側が持つ。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリ配下のみ */

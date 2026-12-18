@@ -127,7 +127,7 @@ class _VprRepo:
 
     # --- 共通シナリオ --------------------------------------------------------
     def build_base_with_plan(self) -> None:
-        """main に既存 plan を merge 済みにする（main_sha を更新）。#185 回帰防止。"""
+        """main に既存 plan を merge 済みにする（main_sha を更新）。#185 リグレッションの防止。"""
         self.make_plan(".nx/version-plans/000-existing.md", "pecot-workflow")
         self._git(self.repo, "add", ".nx/version-plans/000-existing.md")
         self._git(self.repo, "commit", "-q", "-m", "chore: existing plan on main")

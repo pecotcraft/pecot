@@ -1,4 +1,4 @@
-# pecotv-gitignore-ensure.sh の単体テスト。--print・無いときの書き込み・旧い中身の書き換え・
+# pecotv-gitignore-ensure.sh のコンポーネント統合テスト。--print・無いときの書き込み・旧い中身の書き換え・
 # 追跡中のファイルを書き換えないこと・git 外の書き込み・実 git の除外を確かめる。
 
 bats_require_minimum_version 1.5.0

@@ -2,7 +2,7 @@
 
 自前 hook は with-timing.sh で包んで所要を記録する。成功時の合計行を端末へ出すため
 `verbose: true` は nx-affected-tests だけに付ける。
-スクリプト単体テストでは守れない配線のため、リポ実体の config を読んで pin する。
+スクリプトを直接実行するテストでは守れない配線のため、リポ実体の config を読んで pin する。
 yaml パーサに依存しない切り出しは test_check_release_group_changelog.py と同方式。
 """
 

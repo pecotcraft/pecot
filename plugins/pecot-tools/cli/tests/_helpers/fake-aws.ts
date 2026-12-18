@@ -142,7 +142,7 @@ export function readPidFile(pidPath: string): number | undefined {
 /**
 偽 awscli の差し込み条件を組み立てる（環境変数の適用はしない）。
 
-単体テストは vi.stubEnv 経由（installFakeAws）で使い、実プロセスを起こす e2e は
+同じプロセスの中で呼ぶテストは vi.stubEnv 経由（installFakeAws）で使い、実プロセスを起こす e2e は
 返り値の env を子プロセスへそのまま渡す。条件の組み立てが 2 実装に割れないようここへ 1 本置く。
 */
 export function fakeAwsEnvironment(options: Readonly<FakeAwsOptions> = {}): FakeAwsEnvironment {

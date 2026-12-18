@@ -1,4 +1,4 @@
-// domain/drawio/label-text.ts の単体テスト。図のセルが表示する文言を、文章規則に渡す形で取り出す。
+// domain/drawio/label-text.ts のコンポーネントテスト。図のセルが表示する文言を、文章規則に渡す形で取り出す。
 import { describe, expect, it } from 'vitest'
 
 import { labelTexts } from '../label-text.js'

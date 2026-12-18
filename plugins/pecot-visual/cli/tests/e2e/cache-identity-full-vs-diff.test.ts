@@ -154,7 +154,7 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
       expectConvertRouteFromEnvironment(fullDone)
 
       // 4. 対照: もう一度キャッシュ無しで全変換する。
-      //    ここで出る差分は実変換の非決定性を示し、キャッシュ回帰と区別するための基準になる。
+      //    ここで出る差分は実変換の非決定性を示し、キャッシュのリグレッションと区別するための基準になる。
       stepSync('対照のためにキャッシュを削除する', () => {
         rmSync(cacheDirectory, { recursive: true, force: true })
       })

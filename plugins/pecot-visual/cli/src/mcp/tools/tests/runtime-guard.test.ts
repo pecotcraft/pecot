@@ -1,4 +1,4 @@
-// 実行時依存 (永続層) の実行時ガード (src/mcp/tools/_shared.ts の ensureRuntimeDependencies) の単体テスト。
+// 実行時依存 (永続層) の実行時ガード (src/mcp/tools/_shared.ts の ensureRuntimeDependencies) のコンポーネントテスト。
 // 単体配布ルートは `runtime_setup` を呼ぶまで依存を解決できない。@slidev/types 経由で monaco-editor / mermaid が乗り、起動が接続タイムアウトを超えるため。
 // そのとき slide_convert が例外で止まらず、`runtime_setup` を案内する ToolResult で返ることを固定する。
 

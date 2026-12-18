@@ -1,4 +1,4 @@
-// drawio_export の兄弟 PDF に関する応答形の単体テスト。drawio.test.ts は module を mock しない前提のため、embed export を差し替える本テストは分ける。
+// drawio_export の兄弟 PDF に関する応答形のコンポーネント統合テスト。drawio.test.ts は module を mock しない前提のため、embed export を差し替える本テストは分ける。
 // PECOTV_FORCE_PDF_FAIL の判定は実装のまま通し、Chromium の取得済み判定だけは引数確認との順序を観測するため差し替え可能にしてある（標準は取得済み）。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリ配下のみ */

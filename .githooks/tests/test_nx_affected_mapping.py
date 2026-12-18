@@ -1,4 +1,4 @@
-"""nx affected のファイル→project マッピングを pin する回帰テスト（#1021）。
+"""nx affected のファイル→project マッピングを pin するリグレッションテスト（#1021）。
 
 このディレクトリの他テスト（test_run_affected_tests.py 等）は、temp repo に nx スタブを置く。
 どれも hermetic なユニットテストで、フック側のシェルロジックだけを検証する。
@@ -6,7 +6,7 @@
 リポジトリ実体の nx を実際に起動する。
 起動するのは node_modules/.bin/nx で、`.nxignore` と `nx.json` の namedInputs が生む affected の範囲そのものを検証する。
 スタブでは、「どのファイルがどの project を affected にするか」を捕捉できない。
-今回の回帰対象である、プロジェクト外ファイルでの全 project 発火も、スタブでは見つからない。
+今回のリグレッションの対象である、プロジェクト外ファイルでの全 project 発火も、スタブでは見つからない。
 
 実 nx に依存する代償として、次の制約を置く。
   - node_modules/.bin/nx が無ければ skip する。fresh clone の npm ci 前は、正当な未整備として扱う。
@@ -987,7 +987,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts",
                 {"pecot-workflow:test-hooks"},
             ),
-            # interface-spec の単体テストはソースの変更で動く。
+            # interface-spec の test-unit はソースの変更で動く。
             (
                 "libs/interface-spec/src/cli.ts",
                 {

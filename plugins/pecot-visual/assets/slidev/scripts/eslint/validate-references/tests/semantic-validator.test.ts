@@ -632,8 +632,8 @@ describe('semantic-validator', () => {
   });
 
   describe('category/known', () => {
-    // 隣接 _common.yaml の中身を差し替えられるよう、レイアウト yaml は一時ディレクトリに置く
-    // （実テンプレートの _common.yaml は正しい語彙を持つため、異常系を作れない）。
+    // 隣接 _common.yaml の中身を差し替えられるよう、レイアウト yaml は一時ディレクトリに置く。
+    // 実テンプレートの _common.yaml は正しい語彙を持つので、ネガティブなテストケースを作れない。
     function makeRefsDir(commonYaml: string | null): string {
       const refsDir = mkdtempSync(join(tmpdir(), 'pecotv-category-'));
       tempDirs.push(refsDir);
