@@ -69,3 +69,24 @@ Feature: w-pr
         pattern: '^(?=[^\n]*"type":"tool_result")[^\n]*(?:\\t|\\n|")CI_PASSED(?:\\n|")[\s\S]*^(?=[^\n]*"type":"assistant")[^\n]*"name":"mcp__github__pull_request_read"(?=[^\n]*"method":"get_review_comments")(?=[^\n]*"pullNumber":"?21(?!\d))'
         ---
         """
+
+  @req-051
+  Rule: w-active か w-quick で計画のシナリオのテストがパスすると、w-pr は利用者の依頼を待たずに起動し、PR を作成する
+
+  @req-052
+  Rule: w-pr は、PR の本文の Verified に、作業の Issue の計画のシナリオごとに見出しを作成し、その下にシナリオのテストの Red と Green の出力を記載する
+
+  @req-053
+  Rule: w-pr は、作業の Issue が Epic のとき、PR の本文に `Closes #<番号>` の行を記載しない
+
+  @req-054
+  Rule: w-pr は、CI が失敗すると、PR の変更が原因の失敗だけを修正して push し、CI の結果を待ち直す。修正して push する回数の上限は 3 回とする
+
+  @req-055
+  Rule: w-pr は、PR が base とコンフリクトすると、PR を直して push し、CI の結果を待ち直す。別のブランチの上にスタックした PR は pr_restack でスタックし直し、スタックしていない PR は base の新しい先頭に rebase する
+
+  @req-056
+  Rule: w-pr は、利用者に尋ねないで、レビューの指摘を 1 件ずつ「対応」か「対応不要」と判断する。対応不要の指摘では、根拠を添えた理由をスレッドに返信する
+
+  @req-057
+  Rule: w-pr は PR をマージせず、利用者が PR をマージした後に、手元の作業ブランチと作業の記録を削除する
