@@ -519,7 +519,9 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
 @allure.title("アクセスキーの環境変数で認証している場合は、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_env_keys(tmp_path: Path) -> None:
     """`AWS_ACCESS_KEY_ID` を指定して `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login --remote` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
-    with given_step("アクセスキーの環境変数と、認証情報の確認が失敗する aws のテストダブルと gh がある"):
+    with given_step(
+        "アクセスキーの環境変数と、認証情報の確認が失敗する aws のテストダブルと gh がある"
+    ):
         pass
     with when_step("deploy.sh を動かす"):
         result = _run_deploy(

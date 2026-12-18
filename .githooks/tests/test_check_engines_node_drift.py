@@ -55,7 +55,9 @@ def test_all_expected_passes(script_dir: Path, drift_repo: Path, run_script, git
         assert result.returncode == 0
 
 
-@allure.title("1 件の engines.node が期待結果と異なると、期待結果と実際の結果を出力して失敗で終わる")
+@allure.title(
+    "1 件の engines.node が期待結果と異なると、期待結果と実際の結果を出力して失敗で終わる"
+)
 def test_one_drift_fails_with_got(script_dir: Path, drift_repo: Path, run_script, git) -> None:
     """1 件の `engines.node` が `>=22.6.0` で、期待結果と異なる場合のテストです。終了コード 1 で終わり、期待結果と実際の結果を並べたメッセージと、許可リストの機構が存在しない旨を出力することを確認します。"""
     with given_step("1 件だけ engines.node が期待結果と異なる package.json がある"):

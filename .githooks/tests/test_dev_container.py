@@ -214,7 +214,9 @@ def test_build_failure_exits_1_with_failure_image(env: Env) -> None:
 @allure.title("up は、最小限の設定の上書きを使い、UID の更新をせずに起動する")
 def test_up_uses_minimal_override_and_no_uid_update(env: Env) -> None:
     """`dev-container.sh up` が `devcontainer up` に渡す引数のテストです。上書きの設定が `image` などの 3 項目だけで、`--update-remote-user-uid-default never` を指定し、コンテナ ID を保存することを確認します。"""
-    with given_step("docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         workspace = env.work
     with when_step("up を実行する"):
         result = env.run("up")
@@ -357,7 +359,9 @@ def test_up_fails_without_container_id(env: Env) -> None:
 @allure.title("up は、JSON の行の後ろに JSON ではない行が続いても、最後の JSON の行を使う")
 def test_up_takes_last_json_line_even_if_non_json_follows(env: Env) -> None:
     """`devcontainer up` の出力の最後に、JSON ではない行が続く場合のテストです。終了コード 0 で終わり、最後の JSON の行の `containerId` を保存することを確認します。"""
-    with given_step("JSON の行の後ろに JSON ではない行を出力する devcontainer のテストダブルがある"):
+    with given_step(
+        "JSON の行の後ろに JSON ではない行を出力する devcontainer のテストダブルがある"
+    ):
         stub_settings = {"STUB_UP_MODE": "trailing"}
     with when_step("up を実行する"):
         result = env.run("up", **stub_settings)
@@ -585,7 +589,9 @@ def _build_args(env: Env) -> list[str]:
 @allure.title("publish にフラグを付けないと、build だけを実行する")
 def test_publish_without_flags_builds_only(env: Env) -> None:
     """`publish` をフラグなしで実行するテストです。`devcontainer build` の引数が、ワークスペースとイメージ名と、`latest` のキャッシュだけであることを確認します。"""
-    with given_step("docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         flags: list[str] = []
     with when_step("フラグを付けずに publish を実行する"):
         result = env.run("publish", *flags)
@@ -661,7 +667,9 @@ def test_publish_latest_builds_even_if_tag_exists(env: Env) -> None:
 @allure.title("publish --no-cache は、build に --no-cache を渡す")
 def test_publish_no_cache_is_passed(env: Env) -> None:
     """`publish --push --latest --no-cache` を実行するテストです。`devcontainer build` の引数に `--no-cache` が含まれることを確認します。"""
-    with given_step("docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"):
+    with given_step(
+        "docker のテストダブルと devcontainer、コミット済みの .devcontainer を持つリポがある"
+    ):
         flags = ["--push", "--latest", "--no-cache"]
     with when_step("publish --push --latest --no-cache を実行する"):
         result = env.run("publish", *flags)

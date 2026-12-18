@@ -179,7 +179,9 @@ def pr_repo(
 )
 def test_stages_run_in_order_with_range(pr_repo: _PrChecksRepo, run_script) -> None:
     """`run-pr-checks.sh` を既定の引数で実行した場合のテストです。`pre-commit` のテストダブルが 3 つの stage の順に呼ばれることを確認します。どの呼び出しにも `--from-ref` と `--to-ref` が渡され、`--all-files` は含まれないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("既定の引数で run-pr-checks.sh を実行する"):
@@ -206,7 +208,9 @@ def test_stages_run_in_order_with_range(pr_repo: _PrChecksRepo, run_script) -> N
 )
 def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> None:
     """`pre-commit` に渡す環境変数のテストです。`SKIP` に `check-version-plan-required` が指定されます。`PECOT_VERSION_PLAN_BASE` は、pre-commit では未設定で、pre-push と manual では base になることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("既定の引数で run-pr-checks.sh を実行する"):
@@ -244,7 +248,9 @@ def test_part_selects_stages_and_skip(
     pr_repo: _PrChecksRepo, run_script, part: str, stages: list[str], skips: list[str]
 ) -> None:
     """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit と pre-push、tests では manual の stage だけが呼ばれ、`SKIP` の値が期待どおりになることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(f"--part={part} を指定して run-pr-checks.sh を実行する"):
@@ -261,7 +267,9 @@ def test_part_selects_stages_and_skip(
 @allure.title("`--part` は、位置引数の後ろに置いても指定できる")
 def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=lint` を base と head の後ろに置いた場合のテストです。オプションが認識され、pre-commit と pre-push の 2 つの stage だけが呼ばれることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
@@ -277,7 +285,9 @@ def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
 @allure.title("不明な `--part` を指定すると、使い方を表示して終了コード 2 で終了する")
 def test_unknown_part_exit_2(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=bogus` のように存在しない part を指定した場合のテストです。終了コードが 2 になり、標準エラー出力に使い方が表示され、`pre-commit` が呼ばれないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("存在しない --part=bogus を指定して run-pr-checks.sh を実行する"):
@@ -296,7 +306,9 @@ def test_summary_without_lane_sections_for_non_test_part(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
     """`--part=lint` で実行した場合の Summary のテストです。見出しに part が含まれ、範囲と環境の欄は表示される一方で、target ・失敗・skip の欄が存在しないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part=lint を指定して run-pr-checks.sh を実行する"):
@@ -318,7 +330,9 @@ def test_summary_without_lane_sections_for_non_test_part(
 )
 def test_summary_with_lane_sections_for_tests_part(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` で実行した場合の Summary のテストです。見出しに part が含まれ、テストスイート・失敗・skip の欄がすべて表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part=tests を指定して run-pr-checks.sh を実行する"):
@@ -336,7 +350,9 @@ def test_summary_without_part_has_plain_heading_and_lane_sections(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
     """`--part` を指定せずに実行した場合の Summary のテストです。見出しが part なしの形になり、テストスイート・失敗・skip の欄がすべて表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part を指定せずに run-pr-checks.sh を実行する"):
@@ -351,7 +367,9 @@ def test_summary_without_part_has_plain_heading_and_lane_sections(
 @allure.title("`--part=tests` の失敗の案内は、artifact の名前を `ci-logs-tests` にする")
 def test_failure_guide_names_part_artifact(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` で nx のログに失敗が含まれる場合のテストです。失敗の案内に、`ci-logs-tests` の artifact が表示され、part なしの `ci-logs` が表示されないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("失敗を含む nx のログを渡して、--part=tests で run-pr-checks.sh を実行する"):
@@ -373,7 +391,9 @@ def test_failure_guide_names_part_artifact(pr_repo: _PrChecksRepo, run_script) -
 )
 def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--lane` の指定の有無で、`pre-commit` に渡る環境変数が変わるかのテストです。`--lane` を指定した場合は `PECOT_NX_LANE` にそのテストスイートが入り、指定しない場合は未設定になることを確認します。"""
-    with given_step("指定するテストスイートの名前と、pre-commit のテストダブルを持つ repo を用意している"):
+    with given_step(
+        "指定するテストスイートの名前と、pre-commit のテストダブルを持つ repo を用意している"
+    ):
         lane = "pecot-visual:test-cli"
         base, head = pr_repo.base, pr_repo.head
 
@@ -396,7 +416,9 @@ def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) ->
 @allure.title("`--lane` は、位置引数の後ろに置いても指定できる")
 def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane` を base と head の後ろに置いた場合のテストです。オプションが認識され、`PECOT_NX_LANE` に指定したテストスイートが渡されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
@@ -421,7 +443,9 @@ def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
 )
 def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args: tuple) -> None:
     """`--lane` を、`--part` なしで指定した場合と、`--part=lint` と組み合わせた場合のテストです。終了コードが 2 になり、標準エラー出力に使い方が表示され、`pre-commit` が呼ばれないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(f"--part=tests なしで {args} を指定して run-pr-checks.sh を実行する"):
@@ -440,7 +464,9 @@ def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args
 )
 def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane=pecot-visual:test-cli` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-cli` になることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
@@ -485,7 +511,9 @@ def test_lane_summary_artifact_name_prefers_checks_slug(pr_repo: _PrChecksRepo, 
 @allure.title("環境変数 `SKIP` がすでに設定されている場合は、連結して引き継ぐ")
 def test_existing_skip_is_kept(pr_repo: _PrChecksRepo, run_script) -> None:
     """`SKIP=other-hook` を指定して実行した場合のテストです。どの呼び出しでも、`SKIP` が `other-hook` で始まり、`check-version-plan-required` が連結されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("環境変数 SKIP に other-hook を指定して run-pr-checks.sh を実行する"):
@@ -507,7 +535,9 @@ def test_failed_stage_does_not_stop_later_stages(
     pr_repo: _PrChecksRepo, run_script, failing: str
 ) -> None:
     """3 つの stage のいずれかが失敗する場合のテストです。失敗した stage の後ろも実行され、Summary に失敗と成功が stage ごとに表示されて、完了の印に 1 が書かれることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(f"{failing} の stage が失敗する状態で run-pr-checks.sh を実行する"):
@@ -574,7 +604,9 @@ def test_unknown_base_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None
 @allure.title("通常のモードでは、範囲の欄に base と head の SHA とモードを書く")
 def test_normal_mode_is_reported(pr_repo: _PrChecksRepo, run_script) -> None:
     """base が履歴にある通常の実行のテストです。Summary の範囲の欄に、base と head の SHA に加えて、通常のモードであることが表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("既定の引数で run-pr-checks.sh を実行する"):
@@ -601,7 +633,9 @@ def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None
             "2026-11-06T01:00:04+0000\ttask\tproj-a:test-skills\t1.0\tstatus=success\n"
         )
 
-    with when_step("所要時間の記録を追加する pre-commit のテストダブルで run-pr-checks.sh を実行する"):
+    with when_step(
+        "所要時間の記録を追加する pre-commit のテストダブルで run-pr-checks.sh を実行する"
+    ):
         result = pr_repo.run(run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv", tsv))})
 
     with then_step(
@@ -630,7 +664,9 @@ def test_tests_part_with_nx_cache_uses_remote_cache(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """`--part=tests` で `PECOT_CI_NX_CACHE` に保存先を指定した場合のテストです。manual の stage に `http://127.0.0.1:` で始まるサーバの URL が渡され、`NX_SKIP_NX_CACHE` は未設定になり、取り込み件数が表示されることを確認します。"""
-    with given_step("pre-commit のテストダブルと、成果物を 1 件持つキャッシュの保存先を用意している"):
+    with given_step(
+        "pre-commit のテストダブルと、成果物を 1 件持つキャッシュの保存先を用意している"
+    ):
         cache = tmp_path / "nx-remote"
         cache.mkdir()
         (cache / "abc123.tar.gz").write_bytes(b"x")
@@ -661,7 +697,9 @@ def test_other_parts_with_nx_cache_skip_the_cache(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """`--part=lint` で `PECOT_CI_NX_CACHE` に保存先を指定した場合のテストです。どの stage でも `NX_SKIP_NX_CACHE` が `true` のままで、サーバの URL が渡されず、Summary にキャッシュの行が表示されないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("保存先と --part=lint を指定して run-pr-checks.sh を実行する"):
@@ -687,7 +725,9 @@ def test_other_parts_with_nx_cache_skip_the_cache(
 @allure.title("tests の part でも、保存先を指定しなければキャッシュを使わない")
 def test_tests_part_without_nx_cache_skips_the_cache(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_NX_CACHE` を指定せずに `--part=tests` で実行した場合のテストです。manual の stage で `NX_SKIP_NX_CACHE` が `true` になり、サーバの URL が渡されず、Summary にキャッシュの行が表示されないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("保存先を指定せずに --part=tests で run-pr-checks.sh を実行する"):
@@ -794,7 +834,9 @@ def test_missing_node_falls_back_to_skip(
     pr_repo: _PrChecksRepo, run_script, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """`PATH` から `node` を取り除いて実行した場合のテストです。標準エラー出力に警告が表示され、終了コードは 0 のままで、manual の stage ではキャッシュを使わない設定になることを確認します。"""
-    with given_step("node が見つからない PATH と、pre-commit のテストダブルを持つ repo を用意している"):
+    with given_step(
+        "node が見つからない PATH と、pre-commit のテストダブルを持つ repo を用意している"
+    ):
         only = tmp_path / "no-node-bin"
         only.mkdir()
         for name in (
@@ -1040,7 +1082,9 @@ def test_upload_dir_is_empty_without_used_file(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """サーバが `nx-used.txt` を書かずに終了する場合のテストです。保存先に成果物があっても、upload 用の場所が空のままになることを確認します。"""
-    with given_step("一覧を書かずに終了する node のテストダブルと、成果物を持つ保存先を用意している"):
+    with given_step(
+        "一覧を書かずに終了する node のテストダブルと、成果物を持つ保存先を用意している"
+    ):
         _install_fake_node(mock_bin, monkeypatch, tmp_path, "exit")
         cache = tmp_path / "nx-remote"
         cache.mkdir()
@@ -1117,7 +1161,9 @@ def test_cache_inputs_use_dash_without_sources(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """取り込み元の `tested-tree.txt` と `pnpm-lock.yaml` が存在しない場合のテストです。Summary のキャッシュの入力の行で、該当する値が `-` と表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
@@ -1140,7 +1186,9 @@ def test_cache_inputs_use_dash_without_sources(
 @allure.title("`PECOT_CI_NX_CACHE` を指定しない場合は、キャッシュの入力の行を表示しない")
 def test_cache_inputs_absent_without_nx_cache(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_NX_CACHE` を指定せずに `--part=tests` で実行した場合のテストです。標準出力と標準エラー出力のどちらにも、キャッシュの入力の行が表示されないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("保存先を指定せずに --part=tests で run-pr-checks.sh を実行する"):
@@ -1224,7 +1272,9 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
 )
 def test_lane_option_emits_summary_with_environment(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane` を指定して実行した場合のテストです。Summary に 5 つの欄の見出しがすべて表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part=tests と --lane を指定して run-pr-checks.sh を実行する"):
@@ -1317,7 +1367,9 @@ Failed tasks:
 )
 def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """同じテストスイートが 2 回現れる失敗のログを渡した場合のテストです。失敗の欄に、失敗した 2 つのテストスイートが 1 回ずつ表示され、`ci-logs` の artifact の案内が含まれることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("同じテストスイートが 2 回現れる失敗のログを渡して run-pr-checks.sh を実行する"):
@@ -1384,7 +1436,9 @@ _NX_LOG_SKIPS = """\
 )
 def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
     """vitest の `Tests` の行と pytest の要約の行が、複数の task の塊に含まれる場合のテストです。同じテストスイートの塊は合計され、`Test Files` の行や `test-*` ではない target の塊は数えられないことを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
@@ -1412,7 +1466,9 @@ def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
 @allure.title("nx のログがない場合は、skip の欄を「なし」と表示する")
 def test_skip_section_without_log(pr_repo: _PrChecksRepo, run_script) -> None:
     """nx のログが存在しない場合のテストです。Summary の skip の欄が、「なし」と表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("nx のログが無い状態で run-pr-checks.sh を実行する"):
@@ -1474,7 +1530,9 @@ def test_summary_goes_to_file_when_set(pr_repo: _PrChecksRepo, run_script) -> No
 @allure.title("`PECOT_CI_SUMMARY` を指定しない場合は、Summary を標準出力に表示する")
 def test_summary_goes_to_stdout_when_unset(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_SUMMARY` を指定せずに実行した場合のテストです。標準出力に Summary の見出しが表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("PECOT_CI_SUMMARY を指定せずに run-pr-checks.sh を実行する"):
@@ -1504,7 +1562,9 @@ def test_environment_section(pr_repo: _PrChecksRepo, run_script, mock_bin) -> No
 @allure.title("`PECOT_CI_IMAGE` を指定しない場合は、イメージを `-` と表示する")
 def test_environment_section_defaults(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_IMAGE` を指定せずに実行した場合のテストです。環境の欄のイメージの行が、`-` と表示されることを確認します。"""
-    with given_step("base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"):
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("PECOT_CI_IMAGE を指定せずに run-pr-checks.sh を実行する"):

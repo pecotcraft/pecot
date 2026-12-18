@@ -43,7 +43,9 @@ def _git_repo(path: Path) -> Path:
 @allure.title("サブディレクトリから実行すると、作業ツリーのプラグインと引数を claude に渡す")
 def test_passes_worktree_plugins_and_args_from_subdirectory(tmp_path: Path) -> None:
     """作業ツリーのサブディレクトリから `pecot-rc.sh` を実行した場合のテストです。`claude` のテストダブルが `remote-control`・`--permission-mode auto` と指定した引数を受け取ることを確認します。あわせて、`CLAUDE_CODE_PLUGIN_DIRS` に 3 つのプラグインのパスが設定されることも確認します。"""
-    with given_step("claude のテストダブルと、plugins サブディレクトリを持つ git の作業ツリーがある"):
+    with given_step(
+        "claude のテストダブルと、plugins サブディレクトリを持つ git の作業ツリーがある"
+    ):
         env = _fake_claude(tmp_path)
         repo = _git_repo(tmp_path / "wt")
         sub = repo / "plugins"
