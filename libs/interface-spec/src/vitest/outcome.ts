@@ -1,5 +1,5 @@
 // When の step で操作の結果か例外を値として受け取り、Then の step で matcher に渡す補助。
-// 書式は .claude/rules/test-conventions.md の「シナリオの書式」にある。
+// 書式は .claude/rules/test-steps.md の「Given・When・Then」にある。
 export type Outcome<T> = { readonly threw: false, readonly value: T } | { readonly threw: true, readonly error: unknown }
 
 export function outcomeOf<T>(body: () => T): Outcome<T> {

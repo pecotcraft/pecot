@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // .feature の各 Scenario が、Given・When・Then の step（When は doc string 付き）とテストレベルのタグを持つかを確かめる。
-// 決まりは .claude/rules/test-conventions.md の「シナリオの書式（Gherkin）」。Cucumber.js が実行する単位の pickle で判定する。
+// 決まりは .claude/rules/test-features.md の「書き方」。Cucumber.js が実行する単位の pickle で判定する。
 
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { join, relative, resolve } from "node:path";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator, PickleStepType } from "@cucumber/messages";
 
-const CONVENTION = '(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)';
+const CONVENTION = '(see "書き方" in .claude/rules/test-features.md)';
 const KIND = {
   [PickleStepType.CONTEXT]: "Given",
   [PickleStepType.ACTION]: "When",

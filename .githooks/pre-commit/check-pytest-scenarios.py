@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pytest の test_* 関数の本体が、Given・When・Then の step をこの順に 1 つ以上ずつ持つかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「シナリオの書式」。引数のファイルをすべて読む。
+決まりは .claude/rules/test-steps.md の「Given・When・Then」。引数のファイルをすべて読む。
 """
 
 from __future__ import annotations

@@ -16,8 +16,8 @@ import { testDescriptionConfig } from '../interface-spec/src/eslint/test-descrip
 import { scenarioStepsConfig } from '../interface-spec/src/eslint/scenario-steps.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
-const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
-const KUTEN = '題が句点で終わる（.claude/rules/test-conventions.md）'
+const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
 
 const baseRestrictedSyntax = [
   { selector: 'TSEnumDeclaration', message: 'enum 禁止: const オブジェクト + as const か discriminated union を使う' },

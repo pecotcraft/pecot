@@ -16,8 +16,8 @@ import { tableKeyConfig } from '../interface-spec/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../interface-spec/src/eslint/test-description.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
-const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
-const KUTEN = '題が句点で終わる（.claude/rules/test-conventions.md）'
+const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
 const TEST_FILES = ['**/*.test.ts']
 
 const baseRestrictedSyntax = [
@@ -139,7 +139,7 @@ export default defineConfig(
   describeTitleConfig([]),
   tableKeyConfig(TEST_FILES),
   testDescriptionConfig(TEST_FILES),
-  // 最初からシナリオの書式で書く（.claude/rules/test-conventions.md の「シナリオの書式」）
+  // 最初からシナリオの書式で書く（.claude/rules/test-steps.md の「Given・When・Then」）
   scenarioStepsConfig(TEST_FILES),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],

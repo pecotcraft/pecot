@@ -2,11 +2,12 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 7.2.1 → 7.2.2
+  Version change: 7.2.2 → 7.2.3
   Modified principles:
-    - IX. 実物でテストする（「シミュレータ」「正常な入力」を、ISTQB（JSTQB）の語の「シミュレーター」「有効な値」に直す。
+    - III. テストファースト・IX. 実物でテストする（参照する .claude/rules/test-conventions.md を、
+      主題ごとに分けた test-titles.md・test-steps.md・test-features.md と plan-clarify.md に直す。
       決まりは変えないので PATCH にする）
-  Reason: テストの用語を ISTQB の語にそろえる（#1374）
+  Reason: テストの規約を主題ごとのファイルに分ける（#1383）
   Backward compatibility: 決まりは変わらない
   Added principles: なし
   Removed principles: なし
@@ -59,7 +60,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 2. Rule のシナリオのテストケースは、計画で利用者とシナリオに合意して承認を得る
 3. テストを実行し、不合格になることを確かめる
 
-- 合意したシナリオは、`.claude/rules/test-conventions.md` の「シナリオの書式」でテストケースに記述する（MUST）
+- 合意したシナリオは、`.claude/rules/test-features.md` の「書き方」と `.claude/rules/test-steps.md` の「Given・When・Then」でテストケースに記述する（MUST）
 - 計画で利用者と合意した Rule は要件で、`.feature` に記載し、要件の識別子のタグを付与する（MUST）。
   公開面（コマンド・MCP ツール・Action・hook）の振る舞いは、この Rule として記載する（MUST）。公開サイトの要件のページは、この Rule だけから作成する
 - 変更するものの種類による例外: エージェントが指示として読む文書（SKILL.md とその references・エージェントの定義・CLAUDE.md・
@@ -73,7 +74,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
   Python のテストには閾値を置いていない
-- テストケースの名前は、`.claude/rules/test-conventions.md` に従う（MUST）
+- テストケースの名前は、`.claude/rules/test-titles.md` に従う（MUST）
 
 ### IV. 標準準拠と不適合の是正（交渉不可）
 
@@ -164,7 +165,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 - 実際の結果は、具体的な期待結果と比べる（MUST）。値があること・型が合うこと・空でないことだけを確かめない
 - テストデータは、実際の使い方を反映させる。有効な値だけを通る作為的な例にしない
 - 実装の前に、インタフェースの入力と出力の形を確かめるテストケースを作成する（MUST）
-- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`.claude/rules/test-conventions.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
+- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
 - 外へ書き込むシナリオは、テスト環境のリポ `pecotcraft/pecot-sandbox` で実行する
 
 ## ガバナンス
@@ -183,4 +184,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 7.2.2 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-18
+**Version**: 7.2.3 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-18

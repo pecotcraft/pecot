@@ -1,11 +1,11 @@
 """check-pytest-scenarios.py と check-bats-scenarios.py が共有する、Given・When・Then の並びの判定。
 
-決まりは .claude/rules/test-conventions.md の「シナリオの書式」。
+決まりは .claude/rules/test-steps.md の「Given・When・Then」。
 """
 
 from __future__ import annotations
 
-CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
+CONVENTION = '(see "Given・When・Then" in .claude/rules/test-steps.md)'
 HELPERS = {"given_step": "Given", "when_step": "When", "then_step": "Then"}
 ORDER = ["Given", "When", "Then"]
 

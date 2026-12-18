@@ -16,8 +16,8 @@ import { defineDeckLintConfig } from './deck-lint.config.js'
 const tsFiles = ['scripts/**/*.ts']
 const testFiles = ['scripts/**/*.test.ts']
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
-const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
-const KUTEN = '題が句点で終わる（.claude/rules/test-conventions.md）'
+const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
 // 規則テスト用の fixture deck。デッキ lint の規則を、配布先のデッキと同じ設定で当てる。
 const deckRoot = path.join(import.meta.dirname, 'scripts/eslint/_shared/tests/fixtures/deck')
 // デッキ lint は、CLI の `slide theme` と同じ 4 項目を、fixture deck の宣言から組んで渡す。

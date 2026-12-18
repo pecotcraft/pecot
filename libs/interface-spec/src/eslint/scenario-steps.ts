@@ -15,7 +15,7 @@ interface Found {
 
 type Resolved = { readonly type: 'function', readonly node: FunctionNode } | { readonly type: 'unreadable' } | { readonly type: 'unknown' }
 
-const CONVENTION = 'see "シナリオの書式" in .claude/rules/test-conventions.md'
+const CONVENTION = 'see "Given・When・Then" in .claude/rules/test-steps.md'
 const ROOT_NAMES: ReadonlySet<string> = new Set(['it', 'test'])
 // テストを作らない呼び出し。todo は本体を持たず、ほかはフックと test の拡張。
 const SKIPPED_METHODS: ReadonlySet<string> = new Set(['todo', 'extend', 'scoped', 'override', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'])

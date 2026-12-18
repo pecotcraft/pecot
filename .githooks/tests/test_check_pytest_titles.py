@@ -117,7 +117,7 @@ def test_reports_missing_title_or_docstring(
         assert result.returncode == 1
         assert first.startswith(f"{tmp_path / 'test_sample.py'}:")
         assert first.endswith(f": test_a: {message}")
-        assert ".claude/rules/test-conventions.md" in result.stderr
+        assert ".claude/rules/test-titles.md" in result.stderr
 
 
 @allure.title("題と説明の両方が無いテストは、2 つの理由を 2 行で出す")

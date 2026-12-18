@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bats の @test が、本体の先頭で explains（テストレポートの説明）を呼ぶかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「bash のテスト」。引数のファイルだけを読む。
+決まりは .claude/rules/test-bash.md の「bats」。引数のファイルだけを読む。
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-CONVENTION = ".claude/rules/test-conventions.md"
+CONVENTION = ".claude/rules/test-titles.md"
 
 # @test と読む形は、bats-preprocess の BATS_TEST_PATTERN・BATS_TEST_PATTERN_COMMENT に合わせる。
 _TEST = re.compile(r"^[ \t]*@test[ \t]+(?P<title>.*[^ \t])[ \t]+\{(?P<rest>.*)$")

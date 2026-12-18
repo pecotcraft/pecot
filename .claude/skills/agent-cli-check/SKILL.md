@@ -23,7 +23,7 @@ description: Claude Code のスキルの発火・フック・プラグインの�
    | フック・MCP の詳しいログ | `--debug-file` |
 
    - スキルの発火とツールの呼び出しの順は、1 回の実行では決まらないので、`@eval` の Scenario で測る。`claude -p` の 1 回の実行で確かめるのは、フック・プラグインの読み込み・画面の表示に限る
-   - `@eval` の Scenario の書き方は、`.claude/rules/test-conventions.md` の「シナリオの書式（Gherkin）」にある
+   - `@eval` の Scenario の書き方は、`.claude/rules/test-features.md` の「eval」にある
 3. 動かして読む
    - 子の作業ディレクトリは、確かめたい変更がある worktree のルートにする
      - スキルの変更をテスト環境のリポで確かめる場合は、`sandbox-check` スキルの手順でテスト環境の clone を作成し、その clone にする
