@@ -37,7 +37,7 @@ Feature: v-evidence
         ---
         type: regex
         target: trace
-        pattern: 'title\\*"\s*:\s*\\*"[^"\\]'
+        pattern: 'title\\*"\s*:\s*\\*"(?!ログイン機能 動作確認エビデンス)[^"\\]'
         ---
         """
       And 作業ディレクトリに .xlsx のファイルが作成される
