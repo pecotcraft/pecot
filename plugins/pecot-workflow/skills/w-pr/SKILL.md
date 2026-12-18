@@ -2,17 +2,18 @@
 name: w-pr
 description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
-  Use when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
+  Use when w-active or w-quick has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Does not merge PRs itself — it then waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-ops-files.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/fetch-render.cjs *) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
-when_to_use: "PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
+when_to_use: "w-active・w-quick で計画のシナリオのテストがパスした、PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
 ---
 
 # プルリクエストの作成とマージ後の片付け
 
 **事前確認→変更内容の確認とコミット→PR作成→CI を待って直す→レビューの指摘に対応→マージを待ち受けて片付ける。**
 
-現在のブランチの PR を作成し、CI とレビューの指摘に対応して、利用者のマージを待つときに使う。PR がマージされた後の片付けを終えたら終わる。
+w-active か w-quick で計画のシナリオのテストがパスしたときと、利用者に PR の作成を依頼されたときに使う。
+現在のブランチの PR を作成し、CI とレビューの指摘に対応して、利用者のマージを待つ。PR がマージされた後の片付けを終えたら終わる。
 
 ## 手順
 
