@@ -1,0 +1,1 @@
+{"id":"fdc888b0fe22dc16a6680986ed10590f.449a4d875cd75c43687d8d048eb07adb","fullName":".githooks.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/interface-spec/docs/_static/pecot.css を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"5931e28a9f65c23d9e82cca41b04dbd8"}}

@@ -1,0 +1,1 @@
+error: plugins/sample/tests/sample.bats:5: case: missing Then step (see "シナリオの書式" in .claude/rules/test-conventions.md)

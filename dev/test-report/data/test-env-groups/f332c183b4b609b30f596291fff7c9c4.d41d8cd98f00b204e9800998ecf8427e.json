@@ -1,0 +1,1 @@
+{"id":"f332c183b4b609b30f596291fff7c9c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 吹き出しの枠と帯の幅 吹き出しがあると、値の列の幅を枠の右端まで広げ、無いと画像の幅に合わせる","name":"吹き出しがあると、値の列の幅を枠の右端まで広げ、無いと画像の幅に合わせる","status":"passed","testResultsByEnv":{"default":"ec5d3a627b50810357d57412e8837d73"}}

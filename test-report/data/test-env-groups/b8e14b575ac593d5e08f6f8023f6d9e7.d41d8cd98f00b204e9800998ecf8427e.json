@@ -1,0 +1,1 @@
+{"id":"b8e14b575ac593d5e08f6f8023f6d9e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature#同じ資格情報で Lambda の関数の一覧を呼ぶと、権限が無いとして拒まれる","name":"同じ資格情報で Lambda の関数の一覧を呼ぶと、権限が無いとして拒まれる","status":"passed","testResultsByEnv":{"default":"cee0a72527df6d3467e12ca43ff3e376"}}

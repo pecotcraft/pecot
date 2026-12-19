@@ -1,0 +1,3 @@
+affected -t test-cli,test-hooks,test-unit --base=4efafcc281796aa45ffd4ac4047f06947d2ba610 --head=143f7dda0722a7143bc728ed57201d8fefb12245 --parallel=4 --nxBail --output-style=stream
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1

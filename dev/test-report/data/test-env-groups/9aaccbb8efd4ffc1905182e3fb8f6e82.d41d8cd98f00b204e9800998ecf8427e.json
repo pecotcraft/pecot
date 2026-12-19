@@ -1,0 +1,1 @@
+{"id":"9aaccbb8efd4ffc1905182e3fb8f6e82.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_page_without_requirements_has_no_requirement_section","name":"要件の無い項目のページには、「機能要件」の見出しと表を表示しない","status":"passed","testResultsByEnv":{"default":"e75cec274bee186d2fcecf8865f6750c"}}

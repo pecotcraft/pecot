@@ -1,0 +1,1 @@
+{"id":"e5683badb3aac261b26f6c9887548d60.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles システムプロンプトに 3 つ以上続く - があると、frontmatter の区切りと読まれないように escape する","name":"システムプロンプトに 3 つ以上続く - があると、frontmatter の区切りと読まれないように escape する","status":"passed","testResultsByEnv":{"default":"51442566c65625dcbcf471c9b02253b1"}}

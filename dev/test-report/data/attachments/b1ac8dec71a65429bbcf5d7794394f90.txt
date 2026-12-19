@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-JRj2Mw/my-plugin/hooks

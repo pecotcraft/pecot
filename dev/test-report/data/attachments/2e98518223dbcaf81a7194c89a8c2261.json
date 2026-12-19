@@ -1,0 +1,163 @@
+[
+  {
+    "uuid": "3f712120-aee6-4090-925c-93f6f27e5dec",
+    "name": "PR の本文を書く",
+    "fullName": "pecot-workflow:plugins/pecot-workflow/cli/tests/features/sample.feature#PR の本文を書く",
+    "status": "skipped",
+    "statusDetails": {
+      "message": "実行の記録がありません"
+    },
+    "stage": "finished",
+    "start": 1797682588221,
+    "stop": 1797682588221,
+    "labels": [
+      {
+        "name": "epic",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "feature",
+        "value": "w-pr"
+      },
+      {
+        "name": "project",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "lane",
+        "value": "test-features-records"
+      },
+      {
+        "name": "layer",
+        "value": "system"
+      },
+      {
+        "name": "severity",
+        "value": "normal"
+      },
+      {
+        "name": "tag",
+        "value": "@system"
+      },
+      {
+        "name": "tag",
+        "value": "@eval"
+      }
+    ],
+    "parameters": [],
+    "steps": [
+      {
+        "name": "Given: 作業のブランチに commit がある",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588221,
+        "stop": 1797682588221
+      },
+      {
+        "name": "Given: Issue に計画のコメントがある",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588221,
+        "stop": 1797682588221
+      },
+      {
+        "name": "When: 利用者が PR の本文を書くよう頼む",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588221,
+        "stop": 1797682588221
+      },
+      {
+        "name": "Then: 本文が計画に沿う",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588221,
+        "stop": 1797682588221
+      }
+    ]
+  },
+  {
+    "uuid": "4948e1d8-d013-45c0-b30e-d6f87f1b0872",
+    "name": "PR を作る",
+    "fullName": "pecot-workflow:plugins/pecot-workflow/cli/tests/features/sample.feature#PR を作る",
+    "status": "passed",
+    "statusDetails": {},
+    "stage": "finished",
+    "start": 1796871845000,
+    "stop": 1796871845000,
+    "labels": [
+      {
+        "name": "epic",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "feature",
+        "value": "w-pr"
+      },
+      {
+        "name": "project",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "lane",
+        "value": "test-features-records"
+      },
+      {
+        "name": "layer",
+        "value": "system"
+      },
+      {
+        "name": "severity",
+        "value": "normal"
+      },
+      {
+        "name": "tag",
+        "value": "@system"
+      }
+    ],
+    "parameters": [
+      {
+        "name": "commit",
+        "value": "cccccccccccccccccccccccccccccccccccccccc",
+        "excluded": true
+      }
+    ],
+    "steps": [
+      {
+        "name": "Given: 作業のブランチに commit がある",
+        "status": "passed",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "Given: Issue に計画のコメントがある",
+        "status": "passed",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "When: 利用者が PR を作るよう頼む",
+        "status": "passed",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "Then: PR が作られる",
+        "status": "passed",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "Then: 本文に Issue を閉じる行がある",
+        "status": "passed",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      }
+    ]
+  }
+]

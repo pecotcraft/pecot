@@ -1,0 +1,7 @@
+{
+  "hookSpecificOutput": {
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "error: gh-stack-check: gh stack is not allowed (only gh stack view (use --json) and --help are).\n\n  Reason: running gh stack directly changes the stack without the workflow's records,\n  the Issue reference and the readiness checks, which breaks the consistency of the workflow.\n\n  Use these instead:\n    open a stacked PR: check with the MCP tool pr_check of the workflow server, create it with\n      create_pull_request of the official GitHub MCP server, then register it with the\n      stack-register operation of github-ops (steps: the /pecot-w:w-pr skill)\n    merge a PR: the merge button on the GitHub page (/pecot-w:w-pr waits for it and cleans up)\n    restack a stacked branch: the MCP tool pr_restack of the workflow server",
+    "hookEventName": "PreToolUse"
+  }
+}

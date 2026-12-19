@@ -1,0 +1,1 @@
+{"id":"13cde7f6ed8693a17e4c1bec2314c2be.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/allure.feature#@eval の無いシナリオの記録は、Given・When・Then の step を持つテストになる","name":"@eval の無いシナリオの記録は、Given・When・Then の step を持つテストになる","status":"passed","testResultsByEnv":{"default":"1184705153aa0432802b31f33b306370"}}

@@ -1,0 +1,1 @@
+{"id":"1259c5908932a22ec8b38ae88901d199.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#parseRecord 記録の形でない JSON（eval の前回の通過率が文字列）は、ファイルのパスを添えて例外にする","name":"記録の形でない JSON（eval の前回の通過率が文字列）は、ファイルのパスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"c545a7b4503b05e0a79c7dbb1b6ce466"}}

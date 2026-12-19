@@ -1,0 +1,1 @@
+{"id":"fdc888b0fe22dc16a6680986ed10590f.62f48fc421940d1e021a0941fa5fc4aa","fullName":".githooks.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/interface-spec/package.json を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"06474e0cd6074ef44032bde6bcdf2fcb"}}

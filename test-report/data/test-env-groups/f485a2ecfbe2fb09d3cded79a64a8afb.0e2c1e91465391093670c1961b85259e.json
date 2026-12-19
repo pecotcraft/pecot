@@ -1,0 +1,1 @@
+{"id":"f485a2ecfbe2fb09d3cded79a64a8afb.0e2c1e91465391093670c1961b85259e","fullName":".githooks.tests.test_check_bats_scenarios#test_passes_scenarios_in_order","name":"二重引用符の複数行の文字列の中に } だけの行があるテストは止めない","status":"passed","testResultsByEnv":{"default":"c1caca42b0035f854ee40229666ac741"}}

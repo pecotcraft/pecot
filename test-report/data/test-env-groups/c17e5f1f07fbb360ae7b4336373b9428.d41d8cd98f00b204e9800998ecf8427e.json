@@ -1,0 +1,1 @@
+{"id":"c17e5f1f07fbb360ae7b4336373b9428.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/scan.test.ts#pythonStrings 入力末尾で閉じていないトリプル のとき、引用符を含まない本文だけを切り出す","name":"入力末尾で閉じていないトリプル のとき、引用符を含まない本文だけを切り出す","status":"passed","testResultsByEnv":{"default":"7b3e4f81f6716704e15bdc07b1c4454c"}}

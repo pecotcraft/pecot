@@ -1,0 +1,1 @@
+{"id":"50c34a787cf4143b72fcf76665a74140.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs list 記録の無い Scenario を、行と判定の手段と null の結果で返す","name":"記録の無い Scenario を、行と判定の手段と null の結果で返す","status":"passed","testResultsByEnv":{"default":"9e328b6de6ac5e912182b11865ab2564"}}

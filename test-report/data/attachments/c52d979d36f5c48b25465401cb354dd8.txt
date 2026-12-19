@@ -1,0 +1,4 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-2fd18b9a/features/plugins/alpha/tests/features/a.feature:1: requirement id belongs on a Rule (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-2fd18b9a/features/plugins/alpha/tests/features/a.feature:6: requirement id must be 1 per Rule (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-2fd18b9a/features/plugins/alpha/tests/features/a.feature:8: requirement id belongs on a Rule (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-2fd18b9a/features/plugins/alpha/tests/features/a.feature:17: requirement id belongs on a Rule (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

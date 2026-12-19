@@ -1,0 +1,1 @@
+{"id":"1c234e7c0268a9982be2101d085ad221.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-manifest.test.ts#buildAppManifest 名前とリダイレクト先のほかの項目は、同梱の manifest の値のまま返す","name":"名前とリダイレクト先のほかの項目は、同梱の manifest の値のまま返す","status":"passed","testResultsByEnv":{"default":"91658c17376525edf530b8e04525b840"}}

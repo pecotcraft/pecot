@@ -1,0 +1,8 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_run_attached_attaches_out0/suite/sample.bats
+1..1
+# pecot-description: 出力を添付するテストです。
+# pecot-attachment: 892d12f7-3d94-47e4-b6a9-23738196463e-attachment.txt text/plain bash -c echo out; echo err >&2; exit 3（終了コード 3） stdout
+# pecot-attachment: 0615b04a-c9a6-42f3-a0e1-e2ed1d2fadbd-attachment.txt text/plain bash -c echo out; echo err >&2（終了コード 0） stdout
+# pecot-attachment: e0beaaa7-eda6-491d-8ca2-f345a6b735af-attachment.txt text/plain bash -c echo out; echo err >&2（終了コード 0） stderr
+# pecot-attachment: 16752e51-bc4d-4082-ba1f-ed225d7c91f9-attachment.txt text/plain true（終了コード 0） stdout
+ok 1 添付する # in 193 ms

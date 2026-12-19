@@ -1,0 +1,1 @@
+{"id":"c5a349ead903122a1416c6fb2500781d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/errors.test.ts#MCP ツールのネガティブなテストケースの応答 相対パスを指定すると、実際の処理を呼び出さずに、invalid-path で失敗する","name":"相対パスを指定すると、実際の処理を呼び出さずに、invalid-path で失敗する","status":"passed","testResultsByEnv":{"default":"bc87042c35890a976174461600469777"}}

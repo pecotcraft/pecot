@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo8/tests/features/sample.feature:5: When step 'When 利用者が次の依頼を送る' has no doc string (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

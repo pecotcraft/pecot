@@ -1,0 +1,1 @@
+{"id":"cc7db5de17d054b69ab7c01782a26baf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/select.feature#記録の無い @eval があっても、test-features-system は claude plugin eval を呼ばない","name":"記録の無い @eval があっても、test-features-system は claude plugin eval を呼ばない","status":"passed","testResultsByEnv":{"default":"724b3cb80d8bcd76604778193c882a2a"}}

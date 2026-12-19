@@ -1,0 +1,1 @@
+{"id":"5c94ee67caaaa47712eb4967ef75d2ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/tracker-body.test.ts#cell セルを作成すると、改行の無い NBSP は残す","name":"セルを作成すると、改行の無い NBSP は残す","status":"passed","testResultsByEnv":{"default":"db27d9ad244e34c6f79e5b8cf5da47bb"}}

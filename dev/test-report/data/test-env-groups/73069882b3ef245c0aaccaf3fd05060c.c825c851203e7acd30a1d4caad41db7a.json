@@ -1,0 +1,1 @@
+{"id":"73069882b3ef245c0aaccaf3fd05060c.c825c851203e7acd30a1d4caad41db7a","fullName":"tests.test_iface_defs#test_common_shows_product_requirements_or_drops_the_section","name":"`common` を渡すと、製品の要件の表を表示し、要件が無ければ「機能要件」の節ごと表示しない","status":"passed","testResultsByEnv":{"default":"c1adc11c568fbb3714b0d83484a0a63c"}}

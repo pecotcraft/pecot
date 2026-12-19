@@ -1,0 +1,1 @@
+{"id":"fdc888b0fe22dc16a6680986ed10590f.c5c7adc2ca39d3e79aa0341e6467c85e","fullName":".githooks.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"b7c13e349ff3a40538711c0e4bb2170b"}}

@@ -1,0 +1,1 @@
+モード: 通常（nx affected -t test-cli,test-hooks,test-unit --base=37997fc007b43ceafbaa45b87fc9fe81d83170d4 --head=37997fc007b43ceafbaa45b87fc9fe81d83170d4）

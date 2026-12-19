@@ -1,0 +1,13 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "/workspaces/base/pecot/plugins/pecot-workflow/cli -"
+    },
+    {
+      "type": "text",
+      "text": "{}"
+    }
+  ],
+  "structuredContent": {}
+}

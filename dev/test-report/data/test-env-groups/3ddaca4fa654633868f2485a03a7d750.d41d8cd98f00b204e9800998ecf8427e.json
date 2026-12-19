@@ -1,0 +1,1 @@
+{"id":"3ddaca4fa654633868f2485a03a7d750.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs allure @system の Scenario ごとに、記録の結果か skipped の Allure の結果を書く","name":"@system の Scenario ごとに、記録の結果か skipped の Allure の結果を書く","status":"passed","testResultsByEnv":{"default":"1b768c6ca4cba33ec58fbc498ab31d18"}}

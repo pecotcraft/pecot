@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "head: invalid head: :feat/demo/12 (expected: branch or owner:branch)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"value\",\"message\":\"invalid head: :feat/demo/12 (expected: branch or owner:branch)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "value",
+        "message": "invalid head: :feat/demo/12 (expected: branch or owner:branch)"
+      }
+    ]
+  }
+}

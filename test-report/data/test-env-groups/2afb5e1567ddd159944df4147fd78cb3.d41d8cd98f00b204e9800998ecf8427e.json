@@ -1,0 +1,1 @@
+{"id":"2afb5e1567ddd159944df4147fd78cb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/board-sync-workflow-template.test.ts#board sync のワークフローの雛形 checkout は既定のブランチを指定し、資格情報を残さない","name":"checkout は既定のブランチを指定し、資格情報を残さない","status":"passed","testResultsByEnv":{"default":"be4846050904296028a2d61db968eab2"}}

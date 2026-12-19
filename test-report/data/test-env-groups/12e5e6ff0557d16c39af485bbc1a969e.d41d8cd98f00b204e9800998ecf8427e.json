@@ -1,0 +1,1 @@
+{"id":"12e5e6ff0557d16c39af485bbc1a969e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles スキルを読み込む利用者の発言の後に、スキルの呼び出しと本文を transcript に書く","name":"スキルを読み込む利用者の発言の後に、スキルの呼び出しと本文を transcript に書く","status":"passed","testResultsByEnv":{"default":"4e27a82d615f8ada163e7d573d72a4af"}}

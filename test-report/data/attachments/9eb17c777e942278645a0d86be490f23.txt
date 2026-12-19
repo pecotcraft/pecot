@@ -1,0 +1,2 @@
+written: /tmp/bats-run-2t9aVO/file/1/multi.json
+written: /tmp/bats-run-2t9aVO/file/1/multi.md

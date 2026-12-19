@@ -1,0 +1,1 @@
+warning: cannot read layout catalog: /tmp/pecotv-slide-sync-xY3OWi/demo: /tmp/pecotv-slide-sync-xY3OWi/demo does not reference a theme (theme in slides.md is none or unset); to migrate to a theme reference, call slide_sync with theme: <theme-spec>

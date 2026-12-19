@@ -1,0 +1,1 @@
+{"id":"3cb72b5c4f4c08b7005ee2cc8ffccfd6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature#無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す","name":"無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す","status":"passed","testResultsByEnv":{"default":"66485fdae9259a10127b92e44c15811a"}}

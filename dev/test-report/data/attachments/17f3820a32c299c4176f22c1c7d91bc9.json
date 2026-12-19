@@ -1,0 +1,185 @@
+[
+  {
+    "uuid": "019f1949-660b-4094-93a8-bbd1211cc643",
+    "name": "PR を作る",
+    "fullName": "pecot-workflow:plugins/pecot-workflow/cli/tests/features/sample.feature#PR を作る",
+    "status": "skipped",
+    "statusDetails": {
+      "message": "実行の記録がありません"
+    },
+    "stage": "finished",
+    "start": 1797682588251,
+    "stop": 1797682588251,
+    "labels": [
+      {
+        "name": "epic",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "feature",
+        "value": "w-pr"
+      },
+      {
+        "name": "project",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "lane",
+        "value": "test-features-records"
+      },
+      {
+        "name": "layer",
+        "value": "system"
+      },
+      {
+        "name": "severity",
+        "value": "normal"
+      },
+      {
+        "name": "tag",
+        "value": "@system"
+      }
+    ],
+    "parameters": [],
+    "steps": [
+      {
+        "name": "Given: 作業のブランチに commit がある",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588251,
+        "stop": 1797682588251
+      },
+      {
+        "name": "Given: Issue に計画のコメントがある",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588251,
+        "stop": 1797682588251
+      },
+      {
+        "name": "When: 利用者が PR を作るよう頼む",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588251,
+        "stop": 1797682588251
+      },
+      {
+        "name": "Then: PR が作られる",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588251,
+        "stop": 1797682588251
+      },
+      {
+        "name": "Then: 本文に Issue を閉じる行がある",
+        "status": "skipped",
+        "stage": "finished",
+        "start": 1797682588251,
+        "stop": 1797682588251
+      }
+    ]
+  },
+  {
+    "uuid": "dc7683df-0e74-4117-8730-a094f7e950eb",
+    "name": "PR の本文を書く",
+    "fullName": "pecot-workflow:plugins/pecot-workflow/cli/tests/features/sample.feature#PR の本文を書く",
+    "status": "failed",
+    "statusDetails": {
+      "message": "通過率 0.67 が閾値 1 を下回りました（commit cccccccccccccccccccccccccccccccccccccccc）"
+    },
+    "stage": "finished",
+    "start": 1796871845000,
+    "stop": 1796871845000,
+    "labels": [
+      {
+        "name": "epic",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "feature",
+        "value": "w-pr"
+      },
+      {
+        "name": "project",
+        "value": "pecot-workflow"
+      },
+      {
+        "name": "lane",
+        "value": "test-features-records"
+      },
+      {
+        "name": "layer",
+        "value": "system"
+      },
+      {
+        "name": "severity",
+        "value": "normal"
+      },
+      {
+        "name": "tag",
+        "value": "@system"
+      },
+      {
+        "name": "tag",
+        "value": "@eval"
+      }
+    ],
+    "parameters": [
+      {
+        "name": "commit",
+        "value": "cccccccccccccccccccccccccccccccccccccccc",
+        "excluded": true
+      },
+      {
+        "name": "通過率",
+        "value": "0.67",
+        "excluded": true
+      },
+      {
+        "name": "前回の通過率",
+        "value": "1",
+        "excluded": true
+      },
+      {
+        "name": "実行の回数",
+        "value": "3",
+        "excluded": true
+      },
+      {
+        "name": "閾値",
+        "value": "1",
+        "excluded": true
+      }
+    ],
+    "steps": [
+      {
+        "name": "Given: 作業のブランチに commit がある",
+        "status": "unknown",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "Given: Issue に計画のコメントがある",
+        "status": "unknown",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "When: 利用者が PR の本文を書くよう頼む",
+        "status": "unknown",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      },
+      {
+        "name": "Then: 本文が計画に沿う",
+        "status": "unknown",
+        "stage": "finished",
+        "start": 1796871845000,
+        "stop": 1796871845000
+      }
+    ]
+  }
+]

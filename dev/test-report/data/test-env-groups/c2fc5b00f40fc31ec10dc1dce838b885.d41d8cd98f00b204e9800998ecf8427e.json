@@ -1,0 +1,1 @@
+{"id":"c2fc5b00f40fc31ec10dc1dce838b885.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval XDG_CACHE_HOME が相対パスなら、~/.cache の下に子の TMPDIR を作る","name":"XDG_CACHE_HOME が相対パスなら、~/.cache の下に子の TMPDIR を作る","status":"passed","testResultsByEnv":{"default":"f7e1f5267df32ad52d87ba3f77f7cad6"}}

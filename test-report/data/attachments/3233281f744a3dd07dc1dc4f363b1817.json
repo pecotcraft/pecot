@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "SSO authentication failed (auth-invalid). AWS rejected the access key of the profile. Check the access key, or use an SSO profile"
+    },
+    {
+      "type": "text",
+      "text": "{\"state\":\"failed\",\"profile\":\"plain\",\"log\":\"\\naws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.\\n\",\"kind\":\"auth-invalid\",\"detail\":\"SSO authentication failed (auth-invalid). AWS rejected the access key of the profile. Check the access key, or use an SSO profile\"}"
+    }
+  ],
+  "structuredContent": {
+    "state": "failed",
+    "profile": "plain",
+    "log": "\naws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.\n",
+    "kind": "auth-invalid",
+    "detail": "SSO authentication failed (auth-invalid). AWS rejected the access key of the profile. Check the access key, or use an SSO profile"
+  },
+  "isError": true
+}

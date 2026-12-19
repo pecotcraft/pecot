@@ -1,0 +1,1 @@
+{"id":"cdd1ab7d3d1b4f0de4b42aac9de370f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/gh-mock-wait-pr.feature#wait-pr.cjs ci を mock の fixture で実行すると、CI_PASSED を出力する","name":"wait-pr.cjs ci を mock の fixture で実行すると、CI_PASSED を出力する","status":"passed","testResultsByEnv":{"default":"ee013a08a2027e4a415a6440f01fd78c"}}

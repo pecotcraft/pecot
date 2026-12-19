@@ -1,0 +1,4 @@
+モード: 積（PR: nx affected --base=3ae0ae1e3563d7c17e487db71ab7093ac143c737 --head=20c0385514a2909976805cb50e4903313d1b206c / main: d98af4ef23fbb75a4a9dea66fcefe105bda5cc1f..3ae0ae1e3563d7c17e487db71ab7093ac143c737）
+PR の変更のテストスイート: q:test-hooks
+main の変更のテストスイート: q:test-hooks
+積: q:test-hooks

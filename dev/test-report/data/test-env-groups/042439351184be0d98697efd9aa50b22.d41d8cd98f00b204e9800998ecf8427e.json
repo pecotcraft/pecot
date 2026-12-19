@@ -1,0 +1,1 @@
+{"id":"042439351184be0d98697efd9aa50b22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project.test.ts#project_activate MCP の data 進行の欄に必須の値が欠けていると、kind が not-initialized の失敗を返す","name":"進行の欄に必須の値が欠けていると、kind が not-initialized の失敗を返す","status":"passed","testResultsByEnv":{"default":"e43b9a71173a7e3e6b0d81e37786996d"}}

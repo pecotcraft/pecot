@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-sDPqgp/entry/entry.sh: line 2: /tmp/pecot-hooks-sDPqgp/scripts/no_perm.sh: Permission denied

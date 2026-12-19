@@ -1,0 +1,1 @@
+{"id":"9290f3844961f4de388464d89bbd5cb2.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_with_timing#test_sigint_to_process_group_records_rc_130","name":"プロセスグループに SIGINT が届くと、`rc=130` を記録し、同じコードで終了する","status":"passed","testResultsByEnv":{"default":"af7d01158c1ea3f2d0665e047e9b523e"}}

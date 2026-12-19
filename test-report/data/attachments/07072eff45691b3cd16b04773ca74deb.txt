@@ -1,0 +1,1 @@
+cp: not writing through dangling symlink '/tmp/pecot-hooks-J1G4fY/repo/.pecot/config/hooks-config.json'

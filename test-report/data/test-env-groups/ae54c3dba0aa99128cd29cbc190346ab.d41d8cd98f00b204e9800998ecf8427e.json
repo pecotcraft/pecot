@@ -1,0 +1,1 @@
+{"id":"ae54c3dba0aa99128cd29cbc190346ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/scan.test.ts#shellStrings 二重引用符 のとき、引用符を含まない本文だけを切り出す","name":"二重引用符 のとき、引用符を含まない本文だけを切り出す","status":"passed","testResultsByEnv":{"default":"147eee7628b9dca0e6b462df230843b5"}}

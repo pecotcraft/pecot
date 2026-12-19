@@ -1,0 +1,1 @@
+{"id":"f85ae0a0de8dfdd74ad6f856dd94d9e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/issue-surface.test.ts#checkIssueCoverage 問題ごとに id を示し、id の順に返す","name":"問題ごとに id を示し、id の順に返す","status":"passed","testResultsByEnv":{"default":"63dee8180cf7c92ba4b7f44c316db4cf"}}

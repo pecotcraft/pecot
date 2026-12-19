@@ -1,0 +1,1 @@
+{"id":"431c6b652b7232086d1e7c97a92379ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/commands.test.ts#recordEval 読めない trace は、読み込まれたファイルを不明として記録する","name":"読めない trace は、読み込まれたファイルを不明として記録する","status":"passed","testResultsByEnv":{"default":"c0fa632fc26f6ded5191b9b530326295"}}

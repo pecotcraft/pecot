@@ -1,0 +1,105 @@
+{
+  "dev": {
+    "run_id": "50494646937",
+    "sha": "6185340a3fd66438eb1bdd0c84b64c1bd2a64783",
+    "stored_at": "2026-12-19T13:46:58Z"
+  },
+  "pr": {},
+  "release": {
+    "run_id": "50248489770",
+    "sha": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+    "sources": {
+      "commits": {
+        "pecot-actions": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+        "pecot-tools": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+        "pecot-visual": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+        "pecot-workflow": "5cc597d00c22858ae74047dac1d74ca1661b3bbf"
+      },
+      "skeleton": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+      "tags": {
+        "pecot-actions": "pecot-actions/v2.1.1",
+        "pecot-tools": "pecot-tools-v5.1.0",
+        "pecot-visual": "pecot-visual-v6.1.1",
+        "pecot-workflow": "pecot-workflow-v16.0.0"
+      }
+    },
+    "stored_at": "2026-12-18T07:32:22Z"
+  },
+  "reports": {
+    "dev": {
+      "run_id": "50494646980",
+      "sha": "6185340a3fd66438eb1bdd0c84b64c1bd2a64783",
+      "stored_at": "2026-12-19T13:49:41Z"
+    },
+    "release": {
+      "run_id": "50248493186",
+      "sha": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+      "sources": {
+        "missing": [],
+        "runs": [
+          {
+            "commit": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+            "lanes": [
+              "pecot-actions:test-unit"
+            ]
+          },
+          {
+            "commit": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+            "lanes": [
+              "pecot-tools:test-cli",
+              "pecot-tools:test-features-records",
+              "pecot-tools:test-release"
+            ]
+          },
+          {
+            "commit": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+            "lanes": [
+              "pecot-visual:test-cli",
+              "pecot-visual:test-compare",
+              "pecot-visual:test-features",
+              "pecot-visual:test-features-records",
+              "pecot-visual:test-hooks",
+              "pecot-visual:test-release",
+              "pecot-visual:test-skills",
+              "pecot-visual:test-slidev"
+            ]
+          },
+          {
+            "commit": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+            "lanes": [
+              "pecot-workflow:test-cli",
+              "pecot-workflow:test-features",
+              "pecot-workflow:test-features-records",
+              "pecot-workflow:test-hooks",
+              "pecot-workflow:test-release",
+              "pecot-workflow:test-skills"
+            ]
+          },
+          {
+            "commit": "5cc597d00c22858ae74047dac1d74ca1661b3bbf",
+            "lanes": [
+              "githooks:test-checks",
+              "githooks:test-ci",
+              "githooks:test-nx-affected",
+              "githooks:test-nx-cache",
+              "interface-spec:test-features",
+              "interface-spec:test-site",
+              "interface-spec:test-unit",
+              "ja-writing:test-unit",
+              "nx-release:test-unit",
+              "pecot-coordinator:test-features-records",
+              "pecot-coordinator:test-skills",
+              "scenario-runs:test-features",
+              "scenario-runs:test-unit",
+              "text-rules:test-features",
+              "text-rules:test-unit",
+              "workflow-core:test-unit"
+            ]
+          }
+        ],
+        "side": "release"
+      },
+      "stored_at": "2026-12-18T07:37:18Z"
+    }
+  }
+}

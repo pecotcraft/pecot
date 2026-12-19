@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_detects_a_child_agent_in_4/tests/features/sample.feature:5: When step 'When 利用者が次のコマンドを実行する' starts a child agent; tag the scenario @eval (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

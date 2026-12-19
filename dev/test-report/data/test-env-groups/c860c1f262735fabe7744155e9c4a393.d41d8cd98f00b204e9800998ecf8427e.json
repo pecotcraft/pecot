@@ -1,0 +1,1 @@
+{"id":"c860c1f262735fabe7744155e9c4a393.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/athena-query.test.ts#classifyAthenaQuery 文字列リテラルの中の -- と /* は、コメントの開始として扱わない","name":"文字列リテラルの中の -- と /* は、コメントの開始として扱わない","status":"passed","testResultsByEnv":{"default":"e4dc58c2177f8614b6fa673b13e96d2e"}}

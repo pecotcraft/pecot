@@ -1,0 +1,1 @@
+{"id":"3e82ab23561d84aa01e5c4659a959b3f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:plugins/pecot-workflow/cli/tests/features/pecot-review-stopped-on-limit.feature#レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く","name":"レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く","status":"passed","testResultsByEnv":{"default":"61117c1b90133ad4310343f9c40ab763"}}

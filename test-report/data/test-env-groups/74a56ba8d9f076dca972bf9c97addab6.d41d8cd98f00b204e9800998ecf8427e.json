@@ -1,0 +1,1 @@
+{"id":"74a56ba8d9f076dca972bf9c97addab6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/scenario.test.ts#シナリオのカバレッジ 片方だけの一覧のツールを除き、各ツールに ok と ok 以外のシナリオがあり、全体で state・usage の種別が含まれる","name":"片方だけの一覧のツールを除き、各ツールに ok と ok 以外のシナリオがあり、全体で state・usage の種別が含まれる","status":"passed","testResultsByEnv":{"default":"419794f6a87f076193ee3cb122ba3a44"}}

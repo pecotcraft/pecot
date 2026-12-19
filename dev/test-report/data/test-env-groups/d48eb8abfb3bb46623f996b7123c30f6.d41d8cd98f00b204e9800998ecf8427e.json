@@ -1,0 +1,1 @@
+{"id":"d48eb8abfb3bb46623f996b7123c30f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/ooxml.test.ts#buildSheetXml — 吹き出しのある帯の幅 レイアウトの値の列の幅を、宣言したピクセル数に戻る列幅で出力する","name":"レイアウトの値の列の幅を、宣言したピクセル数に戻る列幅で出力する","status":"passed","testResultsByEnv":{"default":"bc8780335158a8558c4c77e4ab719173"}}

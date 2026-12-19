@@ -1,0 +1,1 @@
+{"id":"170ac848517e2d3541ffd2b6b5bd6782.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:cli/tests/features/evidence-command.feature#先頭が = や - の行も文字列として扱い、行頭の空白がセルに残る","name":"先頭が = や - の行も文字列として扱い、行頭の空白がセルに残る","status":"passed","testResultsByEnv":{"default":"07bcfcfbe76632106672bce823a4d2a0"}}

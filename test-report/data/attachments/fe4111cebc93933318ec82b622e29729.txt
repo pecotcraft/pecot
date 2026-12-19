@@ -1,0 +1,3 @@
+warning: the worktree setup command timed out after 1 seconds: bash setup.sh
+  it runs again at the next session start
+  log: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_timeout_stops_setup0/repo/.git/worktrees/w1/pecot-worktree-setup.log

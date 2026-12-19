@@ -1,0 +1,1 @@
+{"id":"268017c3fe74f6ba284c6bba797da84b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval mock の github に gh api の fixture が無いときも、空の EVAL_GH_MOCKS を示す","name":"mock の github に gh api の fixture が無いときも、空の EVAL_GH_MOCKS を示す","status":"passed","testResultsByEnv":{"default":"f624932b2fdc1a72645ae8a0361516b2"}}

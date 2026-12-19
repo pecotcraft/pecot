@@ -1,0 +1,6 @@
+graph --file=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_overlap_remains0/repo/.pecot/tmp/nx-lanes.50xiy5/graph.json
+ENV NO_COLOR=1 LEGACY=unset
+affected -t test-cli,test-hooks,test-unit --base=cbbbd7515a986a3c3383f4a059a39165aa27d684 --head=9f1cb4e827e442a4f7d32abe958907674f0e348a --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_overlap_remains0/repo/.pecot/tmp/list-test-lanes.vT9lZL/tasks-graph-pr.json
+ENV NO_COLOR=1 LEGACY=unset
+affected -t test-cli,test-hooks,test-unit --base=5a67d7efc4d5b1610498c009c078da783745b3d9 --head=cbbbd7515a986a3c3383f4a059a39165aa27d684 --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_overlap_remains0/repo/.pecot/tmp/list-test-lanes.vT9lZL/tasks-graph-main.json
+ENV NO_COLOR=1 LEGACY=unset

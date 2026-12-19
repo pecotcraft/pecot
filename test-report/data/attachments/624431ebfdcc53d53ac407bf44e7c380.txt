@@ -1,0 +1,7 @@
+  remote: denied: fetch first        
+  error: failed to push some refs to '/tmp/pytest-of-vscode/pytest-0/popen-gw0/test_land_stops_at_once_when_r0/origin.git'
+  To /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_land_stops_at_once_when_r0/origin.git
+  !	caebcbc6ee542fba5889decd2932b48e4b24db6c:refs/heads/main	[remote rejected] (pre-receive hook declined)
+  !	:refs/heads/release/run-1-1	[remote rejected] (pre-receive hook declined)
+  Done
+error: push to main was rejected (branch: release/run-1-1)

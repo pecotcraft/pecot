@@ -1,0 +1,1 @@
+{"id":"b00e0c2c57702618b13f2a1b81688f73.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/setup.test.ts#createSandbox origin は git@host:owner/repo.git の形で、ssh のテストダブル経由で ベアリポジトリに届く","name":"origin は git@host:owner/repo.git の形で、ssh のテストダブル経由で ベアリポジトリに届く","status":"passed","testResultsByEnv":{"default":"4b0a5b3a7d40700de2fb7ad94a3e85a5"}}

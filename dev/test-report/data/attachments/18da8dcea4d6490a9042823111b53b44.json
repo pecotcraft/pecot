@@ -1,0 +1,7 @@
+[
+  "interface-spec:install",
+  "interface-spec:test-features",
+  "interface-spec:test-site",
+  "interface-spec:test-unit",
+  "pecot:install"
+]

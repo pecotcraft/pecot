@@ -1,0 +1,1 @@
+{"id":"026fe3ecbe7db50fdd3ba853ac7e59cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:cli/tests/features/pecot-workflow-hook-guidance.feature#gh pr create を止めたときの案内が、手順の場所として w-pr スキルを示す","name":"gh pr create を止めたときの案内が、手順の場所として w-pr スキルを示す","status":"passed","testResultsByEnv":{"default":"4bf7317b4a2a8e2a7481a39d4088cab5"}}

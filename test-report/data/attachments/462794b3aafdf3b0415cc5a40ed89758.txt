@@ -1,0 +1,5 @@
+To /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_run_cmd_nx_failure_after_0/origin.git
+ * [new branch]      release/run-1-1 -> release/run-1-1
+ * [new tag]         v1.0.0 -> v1.0.0
+nx failed after push
+landed: c7fd4246ca9f3a09475aec20700dbbabe2d3254b (fast-forward)

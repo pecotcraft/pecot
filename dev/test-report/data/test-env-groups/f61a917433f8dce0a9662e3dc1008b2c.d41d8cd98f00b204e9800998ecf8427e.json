@@ -1,0 +1,1 @@
+{"id":"f61a917433f8dce0a9662e3dc1008b2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:cli/tests/features/workflow-template-conditions.feature#fork の PR をマージしても、sync と finish の job が動かない","name":"fork の PR をマージしても、sync と finish の job が動かない","status":"passed","testResultsByEnv":{"default":"d80e5752336e8955d2c930838ece6c33"}}

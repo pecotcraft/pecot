@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"readinessChanges\":[],\"restack\":[],\"warnings\":[\"cannot read the remote URL; skipped local cleanup\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "readinessChanges": [],
+    "restack": [],
+    "warnings": [
+      "cannot read the remote URL; skipped local cleanup"
+    ]
+  }
+}

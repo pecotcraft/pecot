@@ -1,0 +1,1 @@
+{"id":"6382dcc4a8a39f50658b7ee40bf6c04c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の差分キャッシュ 同じ --theme で再実行するとすべてキャッシュに一致する（F-01）","name":"同じ --theme で再実行するとすべてキャッシュに一致する（F-01）","status":"passed","testResultsByEnv":{"default":"27e279eaec9a0f980d27ff0158ae1896"}}

@@ -1,0 +1,7 @@
+[
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "text-rules:test-features",
+  "text-rules:test-unit"
+]

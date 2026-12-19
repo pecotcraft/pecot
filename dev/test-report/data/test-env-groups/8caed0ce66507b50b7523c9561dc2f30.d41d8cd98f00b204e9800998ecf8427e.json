@@ -1,0 +1,1 @@
+{"id":"8caed0ce66507b50b7523c9561dc2f30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/eval.feature#eval のコマンドは、固定のモデルと費用の上限を claude plugin eval に渡す","name":"eval のコマンドは、固定のモデルと費用の上限を claude plugin eval に渡す","status":"passed","testResultsByEnv":{"default":"dbf3cdfb63a1a50e837ba3225605bae0"}}

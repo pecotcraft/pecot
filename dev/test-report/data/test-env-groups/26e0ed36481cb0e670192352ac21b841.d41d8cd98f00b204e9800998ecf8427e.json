@@ -1,0 +1,1 @@
+{"id":"26e0ed36481cb0e670192352ac21b841.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/e2e/mcp-stdio.test.ts#pecot-tools-mcp (stdio) awscli のテストダブルを PATH に置いて tools/call を呼び出すと、実行結果を返す","name":"awscli のテストダブルを PATH に置いて tools/call を呼び出すと、実行結果を返す","status":"passed","testResultsByEnv":{"default":"478ca91ce23c44358a98acc345aef32d"}}

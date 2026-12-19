@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-7030f775/features/plugins/alpha/tests/features/a.feature:3: requirement id '@req-003' is also used at /home/vscode/.cache/pecot/scenario-runs/features-7030f775/features/libs/beta/tests/features/b.feature:3 (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

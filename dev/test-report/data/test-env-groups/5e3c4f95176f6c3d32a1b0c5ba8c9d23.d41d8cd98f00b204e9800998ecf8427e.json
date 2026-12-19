@@ -1,0 +1,1 @@
+{"id":"5e3c4f95176f6c3d32a1b0c5ba8c9d23.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/eval.feature#`XDG_CACHE_HOME` が絶対パスなら、その下に子の TMPDIR を作成する","name":"`XDG_CACHE_HOME` が絶対パスなら、その下に子の TMPDIR を作成する","status":"passed","testResultsByEnv":{"default":"703b8603518238fe6ef122cc350f23d4"}}

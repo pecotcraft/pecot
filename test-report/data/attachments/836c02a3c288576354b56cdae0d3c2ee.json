@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: started http://localhost:38007"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.started\",\"dir\":\"/tmp/pecotv-test-e2e-LikOlR/sigterm-talk\",\"url\":\"http://localhost:38007\",\"port\":38007,\"reused\":false,\"pid\":10451}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.started",
+    "dir": "/tmp/pecotv-test-e2e-LikOlR/sigterm-talk",
+    "url": "http://localhost:38007",
+    "port": 38007,
+    "reused": false,
+    "pid": 10451
+  }
+}

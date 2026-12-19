@@ -1,0 +1,1 @@
+{"id":"003e132a1fbdb2e0fe75586318120843.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-workbook-writer.test.ts#writeEvidenceWorkbook — ポジティブなテストケース 同じパスの画像を 2 件並べても、重複を除かず、項目ごとに連番で格納する","name":"同じパスの画像を 2 件並べても、重複を除かず、項目ごとに連番で格納する","status":"passed","testResultsByEnv":{"default":"ac753f3806ab24f5ef88ac2626c5fbdb"}}

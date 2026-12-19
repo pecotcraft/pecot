@@ -1,0 +1,1 @@
+ファイルを送れません: markdown-render に渡せるのは .md のファイルだけです（a/shot.png）

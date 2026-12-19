@@ -1,0 +1,1 @@
+{"id":"21d8492371a514f60ce410f64d753fd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/features/feature-text.feature#違反のある .feature を check-text.sh に渡すと、違反の行を示して失敗で終わる","name":"違反のある .feature を check-text.sh に渡すと、違反の行を示して失敗で終わる","status":"passed","testResultsByEnv":{"default":"8515d372ea8821eda02ee6af5f758316"}}

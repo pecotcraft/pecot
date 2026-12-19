@@ -1,0 +1,6 @@
+graph --file=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_ignores_no_prev0/repo/.pecot/tmp/nx-lanes.EcIqJM/graph.json
+ENV NO_COLOR=1 LEGACY=unset
+affected -t test-cli,test-hooks,test-unit --base=3ae0ae1e3563d7c17e487db71ab7093ac143c737 --head=20c0385514a2909976805cb50e4903313d1b206c --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_ignores_no_prev0/repo/.pecot/tmp/list-test-lanes.aw7S60/tasks-graph-pr.json
+ENV NO_COLOR=1 LEGACY=unset
+affected -t test-cli,test-hooks,test-unit --base=d98af4ef23fbb75a4a9dea66fcefe105bda5cc1f --head=3ae0ae1e3563d7c17e487db71ab7093ac143c737 --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_ignores_no_prev0/repo/.pecot/tmp/list-test-lanes.aw7S60/tasks-graph-main.json
+ENV NO_COLOR=1 LEGACY=unset

@@ -1,0 +1,1 @@
+written: /tmp/bats-run-EHNZJs/test/1/same.md

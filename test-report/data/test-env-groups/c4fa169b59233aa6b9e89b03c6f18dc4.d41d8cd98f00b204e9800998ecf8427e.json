@@ -1,0 +1,1 @@
+{"id":"c4fa169b59233aa6b9e89b03c6f18dc4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:cli/tests/features/evidence-command.feature#複数の項目の SQL は、No. の順に、空白行で区切って「実行コマンド」シートに並ぶ","name":"複数の項目の SQL は、No. の順に、空白行で区切って「実行コマンド」シートに並ぶ","status":"passed","testResultsByEnv":{"default":"92f4cc3bb8676a7d750cd236f44e24a0"}}

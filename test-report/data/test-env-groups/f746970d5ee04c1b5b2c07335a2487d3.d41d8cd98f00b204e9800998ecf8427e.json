@@ -1,0 +1,1 @@
+{"id":"f746970d5ee04c1b5b2c07335a2487d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:cli/tests/features/workflow-template-conditions.feature#同じリポのブランチの PR をマージすると、finish と sync の job が動く","name":"同じリポのブランチの PR をマージすると、finish と sync の job が動く","status":"passed","testResultsByEnv":{"default":"424e6bc66ab9f6c22c03890547aee614"}}

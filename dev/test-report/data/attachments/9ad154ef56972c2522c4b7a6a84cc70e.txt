@@ -1,0 +1,1 @@
+/tmp/bats-run-e6pC7H/test/9/real-parent/new-dist

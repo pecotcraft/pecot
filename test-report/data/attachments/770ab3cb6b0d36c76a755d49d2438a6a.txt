@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_reports_missing_or_unorde6/repo/tests/sample.bats:5: check_two: missing Given, When and Then steps; cannot read function 'check_two' in this file (see "シナリオの書式" in .claude/rules/test-conventions.md)

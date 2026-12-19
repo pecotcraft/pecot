@@ -1,0 +1,1 @@
+{"id":"67e71f84aca27e7cb220fd8eec9f83ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/gh-mock.test.ts#ghMockFixture 順番を渡さないときは REST のパスの fixture を、渡すときは番号の付いた fixture を返す","name":"順番を渡さないときは REST のパスの fixture を、渡すときは番号の付いた fixture を返す","status":"passed","testResultsByEnv":{"default":"983e9bf97eabc93c33ae49164d97ce58"}}

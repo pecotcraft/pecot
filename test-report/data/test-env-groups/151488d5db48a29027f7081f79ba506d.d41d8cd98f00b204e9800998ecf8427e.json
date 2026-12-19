@@ -1,0 +1,1 @@
+{"id":"151488d5db48a29027f7081f79ba506d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-coordinator:plugins/pecot-coordinator/tests/features/c-start.feature#着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない","name":"着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない","status":"passed","testResultsByEnv":{"default":"8219921d10268120ff55ba89ac1bd1dc"}}

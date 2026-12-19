@@ -1,0 +1,29 @@
+{
+  "head": "897735512341bd0ec0369152f18f470b93fa5470",
+  "registry": "http://pecotv-release-test.invalid/",
+  "createdAt": "2026-12-18T10:05:01.229Z",
+  "dist": {
+    "fingerprint": "47b3ced211c36a038e87778e1f7ca152bb7f73d13e1de20c74da0f189ebea804",
+    "total": 1,
+    "vulnerabilities": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0
+    },
+    "excepted": []
+  },
+  "runtime": {
+    "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+    "total": 1,
+    "vulnerabilities": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0
+    },
+    "excepted": []
+  }
+}

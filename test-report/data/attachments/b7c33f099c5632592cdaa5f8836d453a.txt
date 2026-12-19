@@ -1,0 +1,1 @@
+/tmp/bats-run-UefT7M/test/11/dist-out 0

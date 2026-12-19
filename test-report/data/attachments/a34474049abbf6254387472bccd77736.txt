@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-XW0QB1/entry/entry.sh: line 2: /tmp/pecot-hooks-XW0QB1/scripts/nonexistent.sh: No such file or directory

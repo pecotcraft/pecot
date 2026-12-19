@@ -1,0 +1,1 @@
+{"id":"5f05c78a0dd0e9a9b87a16fb32d037fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:cli/tests/features/evidence-command.feature#項目ごとに、先頭の行に No. と見出しを記載し、その下に SQL を 1 行 1 セルで記載する","name":"項目ごとに、先頭の行に No. と見出しを記載し、その下に SQL を 1 行 1 セルで記載する","status":"passed","testResultsByEnv":{"default":"720d60f4f08536758738fa45810bd483"}}

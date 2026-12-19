@@ -1,0 +1,6 @@
+-C	/tmp/pecot-hooks-pzUpl8/compact	rev-parse	--show-toplevel	
+-C	/tmp/pecot-hooks-pzUpl8/compact	rev-parse	--show-toplevel	
+-C	/tmp/pecot-hooks-pzUpl8/compact	ls-files	--error-unmatch	--	.pecot/.gitignore	
+-C	/tmp/pecot-hooks-pzUpl8/compact	rev-parse	--abbrev-ref	HEAD	
+-C	/tmp/pecot-hooks-pzUpl8/compact	remote	
+-C	/tmp/pecot-hooks-pzUpl8/compact	remote	get-url	origin	

@@ -1,0 +1,1 @@
+{"id":"bc461156e7de147b585918baeb8d75ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql data が null で errors が無い のとき、GitHubAPIError が発生する","name":"data が null で errors が無い のとき、GitHubAPIError が発生する","status":"passed","testResultsByEnv":{"default":"3e2e6863eb27d0c719e373b535c06998"}}

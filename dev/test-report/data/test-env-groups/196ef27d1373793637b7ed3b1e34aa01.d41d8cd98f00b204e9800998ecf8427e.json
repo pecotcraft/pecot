@@ -1,0 +1,1 @@
+{"id":"196ef27d1373793637b7ed3b1e34aa01.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 本文と題の欠け create に題を渡さないと、title の required の problem にする","name":"create に題を渡さないと、title の required の problem にする","status":"passed","testResultsByEnv":{"default":"eb1355ba3517782ef28466d376d0595a"}}

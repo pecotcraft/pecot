@@ -1,0 +1,1 @@
+{"id":"7f172e50a7ba1b1017ae7480e15ec87a.6110a8f8b8bc440c68694d2fdb940c86","fullName":".githooks.tests.test_pre_commit_config_wiring#test_check_text_runs_for_text_sources","name":"plugins/pecot-workflow/cli/tests/features/w-quick.feature を変更すると、check-text が起動する","status":"passed","testResultsByEnv":{"default":"056458fafd4d35b8e239f8b164bece13"}}

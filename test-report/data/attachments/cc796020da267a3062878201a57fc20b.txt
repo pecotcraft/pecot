@@ -1,0 +1,2 @@
+created: config file /tmp/pecot-repo-lXiM9y/.pecot/config/projects/ghes.example.com_acme_1.json
+set: active project to ghes.example.com_acme_1

@@ -1,0 +1,1 @@
+{"id":"340ceef4cc92fdc299c263731f805f1e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/entry-point-library-references.test.ts#hooks のスクリプトの参照先 抽出器の自己テスト .sh で始まる別拡張子（foo.shellcheckrc）はテスト用のトークンにしない","name":".sh で始まる別拡張子（foo.shellcheckrc）はテスト用のトークンにしない","status":"passed","testResultsByEnv":{"default":"0561fe3376dfb009a0a87fd48eaef2ba"}}

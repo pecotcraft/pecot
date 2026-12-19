@@ -1,0 +1,1 @@
+{"id":"d58a9a42407fb2dad9ff24dc00b29034.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/requirements.feature#`@req-007` を付与した Rule が 1 つだけなら、配下に Scenario が 2 つあっても検査を通る","name":"`@req-007` を付与した Rule が 1 つだけなら、配下に Scenario が 2 つあっても検査を通る","status":"passed","testResultsByEnv":{"default":"d53b2ff162b2758a4034c2d7a3967386"}}

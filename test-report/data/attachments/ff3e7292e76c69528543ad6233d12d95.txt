@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo15/tests/features/sample.feature:10: scenario name 'a' is already used at line 3 (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

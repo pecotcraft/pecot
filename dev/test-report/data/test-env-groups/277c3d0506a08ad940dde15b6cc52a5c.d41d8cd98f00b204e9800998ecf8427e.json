@@ -1,0 +1,1 @@
+{"id":"277c3d0506a08ad940dde15b6cc52a5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/features/feature-text.feature#Feature の行の無い .feature は、読めない行と理由を示して失敗で終わる","name":"Feature の行の無い .feature は、読めない行と理由を示して失敗で終わる","status":"passed","testResultsByEnv":{"default":"5d5885d89434bc7a25061e6315add3be"}}

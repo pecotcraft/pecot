@@ -1,0 +1,1 @@
+{"id":"7f887b44188e715aaaae97cde509f8b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/errors.test.ts#MCP ツールのネガティブなテストケースの応答 必須パラメータを指定しない場合は、入力の検証で失敗し、structuredContent を返さない","name":"必須パラメータを指定しない場合は、入力の検証で失敗し、structuredContent を返さない","status":"passed","testResultsByEnv":{"default":"d8ed7e87eeeb03ea2fbe86bd896dcdac"}}

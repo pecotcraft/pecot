@@ -1,0 +1,1 @@
+{"id":"ed9441ced993af4df4f25d25a7022b5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:plugins/pecot-workflow/cli/tests/features/w-handoff.feature#引き継ぎのワークフローが起動すると、計画との違いを Epic に書き、変更の影響を受ける後続の Issue にだけ知らせる","name":"引き継ぎのワークフローが起動すると、計画との違いを Epic に書き、変更の影響を受ける後続の Issue にだけ知らせる","status":"passed","testResultsByEnv":{"default":"efcb43be7ee701916fe675909600002a"}}

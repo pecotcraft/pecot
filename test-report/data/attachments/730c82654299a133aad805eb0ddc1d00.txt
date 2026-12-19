@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo2/tests/features/sample.feature:5: cannot parse: (5:3): expected: #EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty, got '文法に合わない行' (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

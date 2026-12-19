@@ -1,0 +1,1 @@
+updated: dompurify override in pnpm-workspace.yaml and pnpm-lock.yaml: ^9.9.9 -> ^10.0.0

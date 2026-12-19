@@ -1,0 +1,18 @@
+モード: 通常（nx affected -t test-cli,test-hooks,test-unit --base=7ffc92579179a67ef5a1c8d1494bf9d8310ea88c --head=7ffc92579179a67ef5a1c8d1494bf9d8310ea88c）
+ERROR: nx の task graph からテストスイートを読めませんでした。
+       <anonymous_script>:2
+       
+       
+       SyntaxError: Unexpected end of JSON input
+           at JSON.parse (<anonymous>)
+           at readLanes ([eval]:6:24)
+           at [eval]:15:17
+           at runScriptInThisContext (node:internal/vm:219:10)
+           at node:internal/process/execution:451:12
+           at [eval]-wrapper:6:24
+           at runScriptInContext (node:internal/process/execution:449:60)
+           at evalFunction (node:internal/process/execution:283:30)
+           at evalTypeScript (node:internal/process/execution:295:3)
+           at node:internal/main/eval_string:71:3
+       
+       Node.js v24.22.1

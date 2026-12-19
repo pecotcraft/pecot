@@ -1,0 +1,1 @@
+{"id":"1eab7020e799b2fc16207cef4cca5443.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 吹き出しの枠と帯の幅 行末をまたぐ英単語は、語の頭から次の行に送って枠の行数を数える","name":"行末をまたぐ英単語は、語の頭から次の行に送って枠の行数を数える","status":"passed","testResultsByEnv":{"default":"56c1537dd285011bb656c8c865a86e09"}}

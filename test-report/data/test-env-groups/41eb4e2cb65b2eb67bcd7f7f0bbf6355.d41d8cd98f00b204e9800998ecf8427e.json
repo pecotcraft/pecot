@@ -1,0 +1,1 @@
+{"id":"41eb4e2cb65b2eb67bcd7f7f0bbf6355.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/board-sync-workflow-template.test.ts#board sync のワークフローの雛形 公開リポが既定で禁止する pull_request_target を使わず、pull_request を使う","name":"公開リポが既定で禁止する pull_request_target を使わず、pull_request を使う","status":"passed","testResultsByEnv":{"default":"937479df18cc4895c0edcdf598a7f44a"}}

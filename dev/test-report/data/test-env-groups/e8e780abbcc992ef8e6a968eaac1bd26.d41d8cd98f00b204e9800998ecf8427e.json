@@ -1,0 +1,1 @@
+{"id":"e8e780abbcc992ef8e6a968eaac1bd26.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-project/tests/sync.test.ts#runSlideSync エラー伝播 リンクの張り直しで想定外の例外が発生した場合は、symlink-failed の実行エラーに包み直す","name":"リンクの張り直しで想定外の例外が発生した場合は、symlink-failed の実行エラーに包み直す","status":"passed","testResultsByEnv":{"default":"c815383d9ed3f36a71d8fa879d2e38f7"}}

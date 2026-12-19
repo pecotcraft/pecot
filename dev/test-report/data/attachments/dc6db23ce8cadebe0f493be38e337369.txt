@@ -1,0 +1,7 @@
+$ pnpm exec cucumber-js --config '../../../../../home/vscode/.cache/pecot/scenario-runs/features-4f7d7397/features/cucumber.mjs' --tags 'not @system'
+......
+
+1 hook (1 passed)
+1 scenario (1 passed)
+5 steps (5 passed)
+0m 0.011s (0m 0.004s executing your code)

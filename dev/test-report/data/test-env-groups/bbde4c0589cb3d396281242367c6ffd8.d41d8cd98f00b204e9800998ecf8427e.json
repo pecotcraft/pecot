@@ -1,0 +1,1 @@
+{"id":"bbde4c0589cb3d396281242367c6ffd8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/requirements.test.ts#buildRequirements Feature の名前がどの主題にも当たらないと、要件にせず、場所と名前を示す問題を返す","name":"Feature の名前がどの主題にも当たらないと、要件にせず、場所と名前を示す問題を返す","status":"passed","testResultsByEnv":{"default":"6b587fb029cb6c2f153727d1a3e67311"}}
