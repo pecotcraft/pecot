@@ -140,7 +140,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 ```
 
 - `--plugin-dir` には、直した作業ツリーの絶対パスを渡す。base など別の checkout を渡すと、直していない版が動く
-- 読み込んだプラグインでも、MCP サーバは MCP の設定（`.mcp.json`）の npm の版が動く。直したツールをスキルから呼ばせるときは、cuj-run.md の「MCP サーバを変えた CUJ」の形にする。`.mcp.json` を差し替えたプラグインの写しを読ませる
+- 読み込んだプラグインでも、MCP サーバは MCP の設定（`.mcp.json`）の npm の版が動く。直したツールをスキルから呼ばせるときは、scenario-run.md の「MCP サーバを変えたシナリオ」の形にする。`.mcp.json` を差し替えたプラグインの写しを読ませる
 
   ```bash
   cd <作業ツリー>
@@ -270,7 +270,7 @@ pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push す
 | github-ops の `project-link` | リポとボードのつなぎ | `gh project unlink <番号> --owner pecotcraft --repo pecotcraft/pecot-sandbox` |
 | （配る workflow の `pecot-board-sync.yml`） | PR・Issue の変化で、pecot の action の board-sync と session-finish を動かす。マージした PR の閉じる Issue を閉じ、待つ Issue の列を動かす。board-sync は新しい 20 件を超えた Archived のカードを削除します | 「配る自動化を確かめる」の手順で入れて戻します。削除は戻せません |
 | github-ops の `pr-attach` | PR の本文と、一時ブランチ `pecot-attach/*` | sweep は `pecot-attach/*` を消しません。`pr-attach` は渡されたブランチを自分で消し、残ったものは次の `pr-attach` か `markdown-render` が 24 時間より古いものを消します |
-| github-ops の `markdown-render` | 一時ブランチ `pecot-render/*` | sweep は `pecot-render/*` を消しません。渡されたブランチは残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消します。CUJ の後に残ったものは `gh api -X DELETE repos/pecotcraft/pecot-sandbox/git/refs/heads/<名前>` で消します |
+| github-ops の `markdown-render` | 一時ブランチ `pecot-render/*` | sweep は `pecot-render/*` を消しません。渡されたブランチは残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消します。確かめの後に残ったものは `gh api -X DELETE repos/pecotcraft/pecot-sandbox/git/refs/heads/<名前>` で消します |
 
 テスト環境の `main` は「head ブランチを自動で消す」（`delete_branch_on_merge`）を有効にしています。pecot はリモートのブランチを消さないので、マージした PR の head は GitHub が消します。
 `sandbox-diff.sh` が、この設定をこのリポと比べます。
