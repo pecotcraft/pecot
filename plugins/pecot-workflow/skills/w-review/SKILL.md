@@ -39,7 +39,7 @@ gh pr view <PR番号> --repo <owner/repo> --json comments --jq '.comments[] | se
 
 ### Step 2: 前回のレビューの確認（2 巡目以降）
 
-前の `review-findings` の F-NN のうち、スレッドが未解決のものと、インラインでないものを、今の diff で確かめる。
+前の巡目の F-NN を、前の `review-findings` と、`get_review_comments` で読んだスレッドから集める。スレッドは、先頭コメントが `**F-NN**` で始まるものにする。集めた F-NN のうち、スレッドが未解決のものと、インラインでないものを、今の diff で確かめる。
 
 - F-NN ごとに、修正されたか・修正されていないかを決める
 - 修正されたかは指摘の要旨と今のコードで判断する
