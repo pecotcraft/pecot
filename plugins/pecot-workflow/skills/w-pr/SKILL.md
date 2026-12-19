@@ -120,7 +120,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 公式の MCP の `pull_request_read` で、PR のスレッドとコメントを読む。スレッドは `get_review_comments`、`review-findings` などのコメントは `get_comments` で読む。
 指摘が無ければ、その旨を伝えて [Step 6](#step-6-マージを待ち受けて片付ける) へ進む。
 
-最新の `review-findings` の Disposition で「直った」とされた F-NN は採否を決める対象から外す。この F-NN はスレッドを resolve する対象にし、`review-resolution` の Applied に書く。
+最新の `review-findings` の `### 前回の指摘` の節で「修正済み」とされた F-NN は採否を決める対象から外す。この F-NN はスレッドを resolve する対象にし、`review-resolution` の Applied に書く。
 
 #### F-NN とスレッド ID の対応表
 
@@ -140,7 +140,6 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 - 「対応不要」にするのは、次のどれかに該当するときだけにする
   - 指摘が事実と違う
   - 修正すると、承認された計画や Issue の決めた仕様・挙動と食い違う
-  - `review-findings` の Disposition が「対応不要」で、その理由に同意する
 - 「対応不要」の理由には確かめた根拠（読んだコード・仕様の文・計画）を添える。理由はスレッドの返信と Declined に書く
 - 指摘は「対応」か「対応不要」のどちらかに決める
 
