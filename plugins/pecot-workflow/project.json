@@ -251,7 +251,7 @@
         "{projectRoot}/.mcp.json",
         "{workspaceRoot}/plugins/pecot-visual/.mcp.json",
         "{projectRoot}/skills/w-active/references/issue-flow-rules.md",
-        "{projectRoot}/skills/w-active/references/cuj-run.md",
+        "{projectRoot}/skills/w-active/references/scenario-run.md",
         "{projectRoot}/scripts/ci/run-lint.sh",
         "{projectRoot}/project.json",
         "{workspaceRoot}/plugins/pecot-visual/scripts/ci/run-lint.sh",

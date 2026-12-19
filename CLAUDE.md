@@ -47,13 +47,13 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う
 - テスト環境のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
-  - 外へ書き込む CUJ は、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
+  - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
   - テスト環境へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
 - 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`
 
 ## 作業ファイルの置き場所
 
-- CUJ の evidence は、PR の Verified とコメントに中身を載せる。手元のパスを evidence として示さない。残し方は `plugins/pecot-workflow/skills/w-active/references/cuj-run.md` の「evidence の残し方」
+- シナリオの evidence は、PR の Verified とコメントに中身を載せる。手元のパスを evidence として示さない。残し方は `plugins/pecot-workflow/skills/w-active/references/scenario-run.md` の「evidence の残し方」
 - 一時ファイル・スクラッチは `.pecot/work/<Issue番号>/` に置く。直下のディレクトリ名は Issue 番号の数字だけ。Issue の無い作業は先に起票する
   - エージェントが子の Claude Code を起動するために作成するディレクトリ（テスト環境の clone など）は、リポの外の `~/.cache/pecot/<用途>/` に作成する。リポの中に作成すると、子がこのリポの `CLAUDE.md` と `.claude/rules/` を読み込む
     - エージェントが作業中の worktree のルートで子を起動する確かめ（`agent-cli-check`）は対象外

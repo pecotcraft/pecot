@@ -14,7 +14,7 @@ Epic と後続の Issue へのコメントは引き継ぎのワークフロー�
    - 待つ Issue のうち開いたものごとに、`issue_read`（`get`）と `issue_dependency_read`（`get_blocked_by`）で、その Issue と前提を読む
    - head ブランチの上にスタックした PR を、`list_pull_requests`（`base` に head ブランチ、`state: open`）で読む
 2. pecot-workflow の MCP ツール `session_finish` に、`pr_ref: "<owner>/<repo>/<番号>"` と、1 で読んだ `reads` を渡して、手元を片付ける
-3. CUJ のためにテスト環境のリポの clone を作成していれば、そのディレクトリを削除する。場所は `${XDG_CACHE_HOME:-$HOME/.cache}/pecot/cuj/<owner>-<repo>-<Issue番号>/` になる。`<Issue番号>` は 1 で特定した閉じる Issue にする
+3. シナリオの実行のためにテスト環境のリポの clone を作成していれば、そのディレクトリを削除する。場所は `${XDG_CACHE_HOME:-$HOME/.cache}/pecot/scenario/<owner>-<repo>-<Issue番号>/` になる。`<Issue番号>` は 1 で特定した閉じる Issue にする
 
 警告が出たら、その文に従って手で対応する。
 リモートのブランチの削除は GitHub の側で行う。リポの「head ブランチを自動で消す」の設定が無ければ、GitHub の画面で削除する。
