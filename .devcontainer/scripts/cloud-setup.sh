@@ -3,6 +3,7 @@
 # PATH に入っている node22 の bin に node24 のコマンドをリンクで置き、既定の Node を 24 にする。
 # 続けて、claude plugin eval で Bash を許可するのに要る bubblewrap と socat を導入する。
 # japanese-writing スキルの textlint の規則が使う KNP も組み立てる。
+# スレッドの clone に、端末の dev container と同じ Git の hook も導入する。
 set -u
 
 # 引数は /opt の代わりで、テストだけが渡す。0 以外で終わるとセッションが始まらないので、置けないときも 0 で終わる
@@ -25,6 +26,21 @@ setup_resources() {
     rm -rf "$checkout"
 }
 
+# クラウドのスレッドはリポの .claude/settings.json の hook を実行しないので、ここで clone に導入する。
+# clone は Setup script より先に作られ、snapshot に残る（#1420）。2 つ目の引数は clone の代わりで、テストだけが渡す
+install_git_hooks() {
+    [ "$#" -eq 0 ] || [ "$#" -ge 2 ] || return 0
+    local clone="${2:-/home/user/pecot}" code=0
+    if [ ! -f "$clone/.devcontainer/scripts/install-git-hooks.sh" ]; then
+        echo "warning: $clone/.devcontainer/scripts/install-git-hooks.sh not found; skipped installing the git hooks" >&2
+        return 0
+    fi
+    # uv の ~/.local/bin が Setup script の PATH にあるかは確かめていないので、前に足す。
+    # PyPI からの取得が止まっても、snapshot の残る約 5 分を使い切らないよう 60 秒で打ち切る。
+    PATH="${HOME:-/root}/.local/bin:$PATH" timeout --kill-after=10 60 bash "$clone/.devcontainer/scripts/install-git-hooks.sh" >&2 || code=$?
+    [ "$code" -eq 0 ] || echo "warning: could not install the git hooks (exit code $code)" >&2
+}
+
 # テストの実行（引数あり）では導入しない
 install_sandbox_tools() {
     [ "$#" -eq 0 ] || return 0
@@ -34,6 +50,7 @@ install_sandbox_tools() {
 }
 
 finish() {
+    install_git_hooks "$@"
     install_sandbox_tools "$@"
     setup_resources "$@"
     exit 0
