@@ -5,7 +5,7 @@
 # This workflow runs the pecot w-handoff skill with claude-code-action after a PR is merged.
 # It compares the merged changes with the plan of each closed issue.
 # Then it posts a merge-diff comment on the parent Epic of the issue.
-# When the merged changes affect other open sub-issues of the parent Epic, it posts precede-notify comments on them.
+# It posts precede-notify comments on the open sub-issues that the merged changes affect.
 # When no closed issue has a parent Epic, it posts nothing.
 # It never pushes, merges, closes, or edits files. It reads the PR with gh pr diff and gh pr view.
 # Other commands that need approval are denied.
