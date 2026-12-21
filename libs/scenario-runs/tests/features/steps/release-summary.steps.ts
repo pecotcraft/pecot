@@ -89,7 +89,7 @@ const WORKFLOW_FEATURE = [
   '',
 ].join('\n')
 
-Given('pecot-workflow に、記録の無いシナリオと、読み込んだファイルの変わった @eval のシナリオがある', function (this: FeatureRunWorld) {
+Given('pecot-workflow に、記録の無い @system の Scenario（@eval でないもの）と、読み込んだファイルの変わった @eval の Scenario がある', function (this: FeatureRunWorld) {
   const { repository } = repositoryOf(this)
   write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), WORKFLOW_FEATURE)
   write(path.join(repository, SKILL), '書き換えたスキル\n')
@@ -185,10 +185,9 @@ function unitLines(summary: string, unit: string): string[] {
   return (end === -1 ? rest : rest.slice(0, end)).filter(line => line.trim() !== '')
 }
 
-Then('job summary の「再実行の残ったシナリオ」の節で、pecot-workflow の見出しの下に 2 つのシナリオが `.feature` の場所と理由つきで並ぶ', function (this: FeatureRunWorld) {
+Then('job summary の pecot-workflow の見出しの下に、@eval の Scenario だけが場所と理由つきで並ぶ', function (this: FeatureRunWorld) {
   const lines = unitLines(stepSummary(this), 'pecot-workflow')
   const expected = [
-    `- \`${WORKFLOW_FEATURES}/sample.feature:4\` 記録の無いシナリオ (no-record)`,
     `- \`${WORKFLOW_FEATURES}/sample.feature:8\` スキルを読むシナリオ (changed)`,
   ]
   if (JSON.stringify(lines) !== JSON.stringify(expected)) throw new Error(`pecot-workflow の下の行が違います: ${JSON.stringify(lines)}`)
