@@ -1,3 +1,14 @@
+## 6.1.2 (2026-12-21)
+
+### 🩹 Fixes
+
+- スキルの手順書で、決定のカードの選択肢の説明を指す「動きの欄」という言い方を「選択肢の説明」に修正する。 ([#1376](https://github.com/pecotcraft/pecot/pull/1376), [#1358](https://github.com/pecotcraft/pecot/issues/1358))
+- slidev のテーマの ESLint の設定が表示するテストの題の文言の参照先を、`.claude/rules/test-titles.md` に変更する。 ([#1384](https://github.com/pecotcraft/pecot/pull/1384), [#1383](https://github.com/pecotcraft/pecot/issues/1383))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.1.1 (2026-12-18)
 
 ### 🩹 Fixes

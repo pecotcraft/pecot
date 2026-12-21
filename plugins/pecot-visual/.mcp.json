@@ -5,7 +5,7 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/visual-mcp@6.1.1"
+        "@pecot/visual-mcp@6.1.2"
       ]
     },
     "pecot-visual-playwright": {
