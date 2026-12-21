@@ -9,11 +9,11 @@ import { location } from './domain/select.js'
 import type { ScenarioEntry } from './domain/select.js'
 import { runProfile } from './infra/cucumber.js'
 import type { ProfileRun, RunProfile } from './infra/cucumber.js'
-import { featureScenarios, listScenarios } from './infra/files.js'
+import { featureScenarios, isSystemLevel, listScenarios } from './infra/files.js'
 import { findRepositoryRoot } from './infra/git.js'
 
-// 子の CLI を使う Scenario だけを実行する。profile の tags と and で合わさる
-const SYSTEM = '@system'
+// システムテストとシステム統合テストの Scenario だけを実行する。profile の tags と and で合わさる
+const SYSTEM = '@system or @system-integration'
 const PROFILES: readonly ProfileRun['profile'][] = ['default', 'eval']
 
 const USAGE = 'test-features --features <ディレクトリ> [--eval] | --project <nx project> [--eval [--rerun]] [--all] [<feature>:<line>]...'
@@ -28,7 +28,7 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
-  if (!found.tags.has(SYSTEM)) throw new Error(`@system の Scenario ではありません。@system の無い Scenario は ${project.project}:test-features で実行します: ${argument}`)
+  if (!isSystemLevel(found.tags)) throw new Error(`@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 

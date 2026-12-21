@@ -1,4 +1,4 @@
-@system @sandbox
+@system-integration @sandbox
 Feature: pecot-github-ops
 
   Scenario: 親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない

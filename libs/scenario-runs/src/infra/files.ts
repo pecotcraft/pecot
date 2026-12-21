@@ -57,18 +57,25 @@ function featureFiles(repositoryRoot: string, project: ScenarioProject): { reado
 }
 
 /**
-project の <tests>/features/ の下の .feature から、@system の Scenario を、パスと行の順に返す
+タグがシステムテストかシステム統合テストのテストレベルか。test-features-system が実行する Scenario を決める
+*/
+export function isSystemLevel(tags: ReadonlySet<string>): boolean {
+  return tags.has('@system') || tags.has('@system-integration')
+}
+
+/**
+project の <tests>/features/ の下の .feature から、@system と @system-integration の Scenario を、パスと行の順に返す
 */
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
   return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)
-    .filter(entry => entry.tags.has('@system'))
+    .filter(entry => isSystemLevel(entry.tags))
     .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
 }
 
 const STEP_KEYWORDS = new Map<string, ScenarioStep['keyword']>([['Context', 'Given'], ['Action', 'When'], ['Outcome', 'Then']])
 
 /**
-project の @system の Scenario を、Cucumber.js が実行する単位（pickle）の step とともに、パスと行の順に返す。Background の step も含む
+project の @system と @system-integration の Scenario を、Cucumber.js が実行する単位（pickle）の step とともに、パスと行の順に返す。Background の step も含む
 */
 export function scenarioDefinitions(repositoryRoot: string, project: ScenarioProject): ScenarioDefinition[] {
   return featureFiles(repositoryRoot, project).flatMap((file) => {
@@ -86,7 +93,7 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
       if (line !== undefined && !firstPickles.has(line)) firstPickles.set(line, pickle)
     }
     return [...firstPickles]
-      .filter(([, pickle]) => pickle.tags.some(tag => tag.name === '@system'))
+      .filter(([, pickle]) => isSystemLevel(new Set(pickle.tags.map(tag => tag.name))))
       .map(([line, pickle]) => {
         const entry = entries.get(line)
         if (entry === undefined) throw new Error(`${file.feature} の ${String(line)} 行の Scenario が見つかりません`)

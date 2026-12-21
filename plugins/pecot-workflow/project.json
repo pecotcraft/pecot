@@ -111,7 +111,7 @@
         "description": "cli/tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-workflow"
       }
     },

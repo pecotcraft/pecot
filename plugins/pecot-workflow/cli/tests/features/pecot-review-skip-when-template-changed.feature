@@ -1,4 +1,4 @@
-@system @sandbox
+@system-integration @sandbox
 Feature: pecot-review
 
   Scenario: レビューの雛形を変える PR を作ると、レビューを飛ばし、Finish の step がコメント無しで成功する
