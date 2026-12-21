@@ -87,11 +87,16 @@ while IFS= read -r lane; do
 done <<< "$lane_names"
 
 # 一覧に無いテストスイートの job が success 以外で残っていないかを確かめる。
-extra=$(jq -r --argjson lanes "$LANES_JSON" '
+# tests か system-tests の一方だけを飛ばした run では、飛ばした job が展開前の名前の skipped で残るので、数に入れない。
+skipped_needs=0
+[ "$TESTS_RESULT" = "skipped" ] && skipped_needs=1
+[ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] && skipped_needs=1
+extra=$(jq -r --argjson lanes "$LANES_JSON" --argjson allow_unexpanded "$skipped_needs" '
     ($lanes | map("tests (" + .lane + ")")) as $known
     | .jobs[]
     | select((.name | startswith("tests (")) and (.conclusion != "success")
-        and (.name as $n | $known | any(. == $n) | not))
+        and (.name as $n | $known | any(. == $n) | not)
+        and (($allow_unexpanded == 1 and .name == "tests (${{ matrix.lane }})" and .conclusion == "skipped") | not))
     | .name + ": " + (.conclusion // "none")' <<< "$jobs")
 if [ -n "$extra" ]; then
     echo "一覧に無い tests の job が success ではありません。"

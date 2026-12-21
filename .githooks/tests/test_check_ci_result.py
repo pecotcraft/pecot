@@ -402,3 +402,31 @@ def test_lint_mode_unknown_value_fails(run) -> None:
     with then_step("終了コードが 0 以外で、LINT_MODE を含むメッセージを出力する"):
         assert r.returncode != 0
         assert "LINT_MODE" in r.stdout
+
+
+_UNEXPANDED_TESTS = "tests (${{ matrix.lane }})"
+
+
+@allure.title("system-tests を飛ばした run で、展開前の名前のジョブが skipped でも、成功で終わる")
+def test_system_tests_skipped_with_unexpanded_job(run) -> None:
+    """システムテストのテストスイートが無いマージキューの run のように、`system-tests` のジョブだけを飛ばした場合のテストです。展開前の名前のジョブが `skipped` で一覧に出ても、終了コード 0 で終わることを確認します。"""
+    with given_step("system-tests を飛ばし、展開前の名前のジョブが skipped のジョブの一覧がある"):
+        jobs = _jobs(**{_UNEXPANDED_TESTS: "skipped"})
+    with when_step("system-tests の結果を skipped として check-ci-result.sh を実行する"):
+        r = run(jobs, SYSTEM_TESTS_RESULT="skipped")
+    with then_step("終了コード 0 で終わる"):
+        assert r.returncode == 0, r.stdout + r.stderr
+
+
+@allure.title(
+    "tests と system-tests を飛ばしていない run で、展開前の名前のジョブが skipped だと、失敗で終わる"
+)
+def test_unexpanded_job_skipped_without_skipped_needs(run) -> None:
+    """`tests` と `system-tests` のどちらも飛ばしていないのに、展開前の名前のジョブが `skipped` で一覧に出る場合のテストです。一覧に無いジョブとして扱い、失敗で終わることを確認します。"""
+    with given_step("展開前の名前のジョブが skipped のジョブの一覧がある"):
+        jobs = _jobs(**{_UNEXPANDED_TESTS: "skipped"})
+    with when_step("tests と system-tests の結果を success として check-ci-result.sh を実行する"):
+        r = run(jobs)
+    with then_step("終了コード 1 で終わり、一覧に無いジョブとして出力する"):
+        assert r.returncode == 1, r.stdout + r.stderr
+        assert "一覧に無い tests の job" in r.stdout
