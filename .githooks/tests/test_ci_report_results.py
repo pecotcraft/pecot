@@ -83,12 +83,12 @@ def test_workflow_env_points_tms_links_to_dev_site() -> None:
 
 @allure.title("tests の job は、サイトの URL を開発用のコンテナに渡す")
 def test_tests_pass_site_url_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 4 つの変数に続けて、`PECOT_REPORT_SITE_URL` が並ぶことを確認します。"""
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 4 つの変数に続けて `PECOT_REPORT_SITE_URL` が並び、その後にシステムテストがテスト環境と AWS に入るための変数が並ぶことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV の末尾に PECOT_REPORT_SITE_URL が並ぶ"):
+    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL とシステムテストの変数が並ぶ"):
         assert "PECOT_REPORT_SITE_URL" not in env
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
@@ -96,6 +96,17 @@ def test_tests_pass_site_url_into_container() -> None:
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
             "PECOT_REPORT_SITE_URL",
+            "GH_TOKEN",
+            "PECOT_CUJ_ISSUE",
+            "AWS_ACCESS_KEY_ID",
+            "AWS_SECRET_ACCESS_KEY",
+            "AWS_SESSION_TOKEN",
+            "AWS_REGION",
+            "PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS",
+            "PECOT_SCENARIO_AWS_SSO_START_URL",
+            "PECOT_SCENARIO_AWS_SSO_REGION",
+            "PECOT_SCENARIO_AWS_ACCOUNT_ID",
+            "PECOT_SCENARIO_AWS_SSO_ROLE_NAME",
         ]
 
 

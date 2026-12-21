@@ -172,6 +172,7 @@ jobs:
           QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
         run: .githooks/ci/find-pr-ci-base.sh >> "$GITHUB_OUTPUT"
 
+      # fork の PR には、テスト環境と AWS に入る鍵が渡らない。シナリオのテストスイートを外し、警告に残す。
       - name: List test lanes
         id: list
         env:
@@ -180,10 +181,16 @@ jobs:
           NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
           PR_MAIN: ${{ steps.prbase.outputs.pr_main }}
           QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          MSG_FORK_SKIP: fork の PR では test-features-system を実行しません。同じリポのブランチの PR で実行してください。
         run: |
           args=()
           if [ -n "$PR_MAIN" ]; then
             args+=(--pr-main="$PR_MAIN" --queue-base="$QUEUE_BASE")
+          fi
+          if [ "$FORK_PR" = true ]; then
+            args+=(--skip-target=test-features-system)
+            echo "::warning::$MSG_FORK_SKIP"
           fi
           .githooks/ci/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
 
@@ -235,7 +242,20 @@ jobs:
     if: needs.lanes.outputs.count != '0'
     name: tests (${{ matrix.lane }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # matrix の job ごとには変えられないので、AWS に入る pecot-tools:test-features-system のために job に付ける。
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      pull-requests: read
+      id-token: write
+    # テスト環境は 1 つなので、テスト環境に書くテストスイートは PR をまたいで 1 本ずつ順に動かす。
+    concurrency:
+      group: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 'pecot-scenario-sandbox' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
+      cancel-in-progress: false
+      queue: max
+    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。
+    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 120 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
@@ -253,6 +273,17 @@ jobs:
         PECOT_CI_NX_CACHE
         PECOT_CI_BROWSER
         PECOT_REPORT_SITE_URL
+        GH_TOKEN
+        PECOT_CUJ_ISSUE
+        AWS_ACCESS_KEY_ID
+        AWS_SECRET_ACCESS_KEY
+        AWS_SESSION_TOKEN
+        AWS_REGION
+        PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS
+        PECOT_SCENARIO_AWS_SSO_START_URL
+        PECOT_SCENARIO_AWS_SSO_REGION
+        PECOT_SCENARIO_AWS_ACCOUNT_ID
+        PECOT_SCENARIO_AWS_SSO_ROLE_NAME
     strategy:
       fail-fast: false
       matrix:
@@ -301,6 +332,40 @@ jobs:
           ARTIFACT_NAME: nx-cache-tests-${{ matrix.slug }}
         run: .githooks/ci/fetch-pr-nx-cache.sh --download-failed
 
+      # テスト環境に作るものの名前に入れる番号。PR と Issue の番号は重ならないので、手での確かめと混ざらない。
+      - name: Set sandbox number
+        id: sandbox
+        if: matrix.lane == 'pecot-workflow:test-features-system'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -euo pipefail
+          source .githooks/lib/pr-run.sh
+          number="${PR_NUMBER:-}"
+          if [ -z "$number" ]; then
+            number=$(pr_number_from_head_ref "$HEAD_REF")
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
+      - name: Create sandbox token
+        id: sandbox-token
+        if: matrix.lane == 'pecot-workflow:test-features-system'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_SCENARIO_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+          repositories: pecot-sandbox
+
+      - name: Configure AWS credentials
+        if: matrix.lane == 'pecot-tools:test-features-system'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PECOT_SCENARIO_AWS_ROLE_ARN || vars.PECOT_SCENARIO_AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.PECOT_SCENARIO_AWS_REGION || vars.PECOT_SCENARIO_AWS_REGION }}
+
       # GITHUB_ACTIONS は nx の ::group:: で切り出しが崩れるため、env に渡さない。
       - name: Start dev container
         id: up
@@ -311,9 +376,25 @@ jobs:
         id: verify
         env:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
+          PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-system' && secrets.PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS || '' }}
+          PECOT_SCENARIO_AWS_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_START_URL || vars.PECOT_SCENARIO_AWS_SSO_START_URL) || '' }}
+          PECOT_SCENARIO_AWS_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_REGION || vars.PECOT_SCENARIO_AWS_SSO_REGION) || '' }}
+          PECOT_SCENARIO_AWS_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_ACCOUNT_ID || vars.PECOT_SCENARIO_AWS_ACCOUNT_ID) || '' }}
+          PECOT_SCENARIO_AWS_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_ROLE_NAME || vars.PECOT_SCENARIO_AWS_SSO_ROLE_NAME) || '' }}
         run: |
           # shellcheck disable=SC2016
           .githooks/ci/dev-container.sh exec -- 'cd /workspaces/base/pecot && .githooks/ci/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
+
+      # 取り消し・失敗で残ったものも片付ける。片付けに失敗しても、テストの結果は変えない。
+      - name: Clean up sandbox
+        if: always() && steps.sandbox-token.outputs.token != '' && steps.sandbox.outputs.number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
+        run: plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh --issue "$SANDBOX_NUMBER"
 
       - *restore-owner
 

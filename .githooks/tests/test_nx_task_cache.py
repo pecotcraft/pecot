@@ -675,13 +675,14 @@ def _project_jsons() -> list[Path]:
     return found
 
 
-_EXCLUDED_LANE_TARGETS = excluded_lane_targets()
+# test-features-system は外部のシステムにつなぐので cache: false で、起点の test にも束ねない。
+_EXCLUDED_LANE_TARGETS = excluded_lane_targets() | {"test-features-system"}
 
 
 def _is_test_or_lint(target: str) -> bool:
-    """push / commit のチェックが実行する target（起点の test / lint と、target の test-* / lint-*）。
+    """キャッシュし、起点の test / lint が束ねる target（起点の test / lint と、target の test-* / lint-*）。
 
-    nx-lanes.sh がテストスイートから除く target（test-features-system など）は、チェックが実行しないので含めない。
+    nx-lanes.sh がテストスイートから除く target と test-features-system は含めない。
     """
     if target in _EXCLUDED_LANE_TARGETS:
         return False

@@ -42,6 +42,8 @@ def matrix(lanes: object) -> list[dict[str, str]]:
             continue
         if not isinstance(results, str):
             raise ValueError(f"report-lanes.json #{i}: results は文字列にします")
+        if not isinstance(entry.get("ci_only", False), bool):
+            raise ValueError(f"report-lanes.json #{i}: ci_only は真偽値にします")
         lane = f"{project}:{target}"
         jobs.append({"lane": lane, "slug": slug_of(lane), "results": results})
     seen: dict[str, str] = {}
@@ -52,6 +54,16 @@ def matrix(lanes: object) -> list[dict[str, str]]:
             )
         seen[job["slug"]] = job["lane"]
     return sorted(jobs, key=lambda job: job["lane"])
+
+
+def ci_only_lanes(lanes: object) -> set[str]:
+    """結果を CI の run からだけ拾い、test-report.yml では動かさないテストスイート（ci_only が true）。"""
+    matrix(lanes)
+    return {
+        f"{entry['project']}:{entry['target']}"
+        for entry in cast("list[dict[str, object]]", lanes)
+        if entry.get("ci_only") is True and "results" in entry
+    }
 
 
 def main(argv: list[str]) -> int:

@@ -72,7 +72,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | `side` | `dev` | `release` |
 | `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つ単位ごとに 1 項目（そのタグのコミットで、その単位のレーン）と、骨組みのコミットで、単位に属さないレーンの 1 項目 |
 | `missing` | 空 | 結果を出せないタグの単位の名前 |
-| `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | 持たない |
+| `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | `ci_only` のレーンだけ。骨組みのコミットから first-parent で遡り、ci の run の結果を拾う。前の開発版の run は使わない |
 
 形（`report-sources.json`）。`generate.py` が読むのは `runs` と `latest` で、`commit` は 40 桁の 16 進、`lanes`・`lane` は `<project>:<target>`。
 
@@ -82,6 +82,8 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 ```
 
 - 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
+- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-system`）は、`runs` に含めない。開発版は ci の結果を `latest` に記録し、どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない。リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない（2026-12-21 に #1402 で決めた）
+- リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない
 - `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
 決まり:
@@ -144,9 +146,9 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 | 確かめ | 落ちる条件 |
 |---|---|
-| 結果のディレクトリ | ReportSources の `runs` にあるレーン（開発版は、`latest` も含めた全レーン）のうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
-| そろい（開発版） | `runs` と `latest` を合わせて、レポートのレーンの全部が無いか、同じレーンが 2 回ある |
-| コミット（リリース版） | 手元でない実行で、結果の artifact の `source.json`（`tests` の job が書く、レーンと取り出したコミット）が無いか、`runs` のコミットと違う |
+| 結果のディレクトリ | ReportSources の `runs` と `latest` にあるレーンのうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
+| そろい（開発版） | `runs` と `latest` を合わせて、レポートのレーンの全部（`ci_only` のレーンは対象外）が無いか、同じレーンが 2 回ある |
+| コミット（リリース版） | 手元でない実行で、結果の artifact の `source.json`（`tests` の job が書く、レーンと取り出したコミット）が無いか、`runs`・`latest` のコミットと違う |
 | コミット（開発版） | `source.json` が `runs`・`latest` のコミットと違うか、そのコミットが今のコミット（`HEAD`）の祖先でない（`git merge-base --is-ancestor`）。`latest` のレーンの `source.json` は、report の job が取り出すときに書く（2026-11-27 に #821 で決めた） |
 
 - 落ちたら、欠けたレーンの名前を出して失敗する。レポートは作らない（FR-012・FR-015）

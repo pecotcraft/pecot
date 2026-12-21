@@ -36,14 +36,17 @@ _INCLUDED = [
     "nx-release:test-unit",
     "pecot-actions:test-unit",
     "pecot-coordinator:test-features-records",
+    "pecot-coordinator:test-features-system",
     "pecot-coordinator:test-skills",
     "pecot-tools:test-cli",
     "pecot-tools:test-features-records",
+    "pecot-tools:test-features-system",
     "pecot-tools:test-release",
     "pecot-visual:test-cli",
     "pecot-visual:test-compare",
     "pecot-visual:test-features",
     "pecot-visual:test-features-records",
+    "pecot-visual:test-features-system",
     "pecot-visual:test-hooks",
     "pecot-visual:test-release",
     "pecot-visual:test-skills",
@@ -51,6 +54,7 @@ _INCLUDED = [
     "pecot-workflow:test-cli",
     "pecot-workflow:test-features",
     "pecot-workflow:test-features-records",
+    "pecot-workflow:test-features-system",
     "pecot-workflow:test-hooks",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",
@@ -160,7 +164,7 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     with then_step(
         "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
     ):
-        assert keys <= {"project", "target", "plugin", "results", "excluded"}
+        assert keys <= {"project", "target", "plugin", "results", "excluded", "ci_only"}
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -177,10 +181,31 @@ def test_included_lanes_match_the_list() -> None:
 
 
 @allure.title(
+    "CI の結果だけを使う項目は、テスト環境につなぐ test-features-system のテストスイートだけになる"
+)
+def test_ci_only_lanes_are_the_system_scenarios() -> None:
+    """`ci_only` を持つ項目のテストです。`test-report.yml` で動かさないテストスイートが、`results` を持つ `test-features-system` のテストスイートと一致することを確認します。"""
+    with given_step("report-lanes.json がある"):
+        pass
+    with when_step("ci_only の項目と、results を持つ test-features-system の項目を集める"):
+        ci_only = sorted(
+            f"{e['project']}:{e['target']}" for e in _entries() if e.get("ci_only") is True
+        )
+        system = sorted(
+            f"{e['project']}:{e['target']}"
+            for e in _entries()
+            if "results" in e and e["target"] == "test-features-system"
+        )
+    with then_step("2 つの一覧が一致し、どちらも空でない"):
+        assert ci_only == system
+        assert ci_only
+
+
+@allure.title(
     "report-lanes.json で除外するテストスイートは、CI のテストスイートにしない target のテストスイートだけになる"
 )
 def test_excluded_reasons() -> None:
-    """`excluded` を持つ項目のテストです。除外するテストスイートが `test-features-system` と `test-features-eval` だけであることを確認します。あわせて、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
+    """`excluded` を持つ項目のテストです。除外するテストスイートが `test-features-eval` だけであることを確認します。あわせて、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
     with given_step("report-lanes.json の excluded を持つ項目がある"):
         pass
     with when_step("除外の理由を集める"):
@@ -188,16 +213,12 @@ def test_excluded_reasons() -> None:
             f"{e['project']}:{e['target']}": e["excluded"] for e in _entries() if "excluded" in e
         }
     with then_step(
-        "除外するテストスイートは、シナリオの test-features-system と test-features-eval だけで、理由が変数の名前を示す"
+        "除外するテストスイートは、eval の test-features-eval だけで、理由が変数の名前を示す"
     ):
         assert sorted(reasons) == [
             "pecot-coordinator:test-features-eval",
-            "pecot-coordinator:test-features-system",
-            "pecot-tools:test-features-system",
             "pecot-visual:test-features-eval",
-            "pecot-visual:test-features-system",
             "pecot-workflow:test-features-eval",
-            "pecot-workflow:test-features-system",
         ]
         assert {lane.split(":")[1] for lane in reasons} <= excluded_lane_targets()
         assert all("NX_LANE_EXCLUDED_TARGETS" in reason for reason in reasons.values())
@@ -353,9 +374,17 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         ([{"project": "p", "results": "a"}], "#1"),
         ([{"project": "p", "target": "test-a", "results": "a", "excluded": "x"}], "#1"),
         ([{"project": "p", "target": "test-a"}], "#1"),
+        ([{"project": "p", "target": "test-a", "results": "a", "ci_only": "yes"}], "ci_only"),
         ({"project": "p"}, "配列"),
     ],
-    ids=["duplicate-slug", "missing-target", "both-kinds", "no-kind", "not-a-list"],
+    ids=[
+        "duplicate-slug",
+        "missing-target",
+        "both-kinds",
+        "no-kind",
+        "ci-only-not-bool",
+        "not-a-list",
+    ],
 )
 def test_broken_lanes_stop_with_one_line(tmp_path: Path, lanes: object, message: str) -> None:
     """形式が正しくない `report-lanes.json` を渡した場合のテストです。終了コードが 1 になり、標準出力が空で、標準エラー出力に原因を示す 1 行のメッセージが表示されることを確認します。"""

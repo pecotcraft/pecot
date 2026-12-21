@@ -1,6 +1,6 @@
 name: test-report
 
-# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いテストスイートだけ、リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
+# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いテストスイートだけ、リリース版は ci_only を除く全テストスイートを動かす。ci_only はどちらの側も ci の結果を拾う。リリース版は履歴を S3 で読み書きする。
 # 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は .githooks/tests/test_report_workflow.py が固定する。
 
 on:
@@ -113,10 +113,10 @@ jobs:
           if [ "$SIDE" = "dev" ]; then
             out=$(python3 .githooks/scripts/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
           else
-            out=$(python3 .githooks/scripts/pages_site/release_sources.py --report release --main origin/main)
+            out=$(python3 .githooks/scripts/pages_site/release_sources.py --report release --main origin/main --repo "$REPO")
           fi
           run_tests=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 then "true" else "false" end')
-          report=$run_tests
+          report=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 or ((.sources.latest // []) | length) > 0 then "true" else "false" end')
           [ "$SIDE" != "dev" ] || report=true
           {
             echo "sources=$(printf '%s' "$out" | jq -c .sources)"
@@ -361,9 +361,8 @@ jobs:
           mkdir -p "$work"
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
-      # 開発版の laテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。
+      # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。リリース版は ci_only の分だけ。
       - name: Fetch latest results
-        if: ${{ needs.side.outputs.side == 'dev' }}
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

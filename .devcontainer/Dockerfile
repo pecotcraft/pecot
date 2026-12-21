@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# シナリオが公式の GitHub MCP サーバを stdio で起動するため、実行ファイルを写す。版は actions/templates/pecot-review.yml と同じ。
+FROM ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6 AS github-mcp-server
+
 FROM mcr.microsoft.com/devcontainers/base:ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742
 
 LABEL org.opencontainers.image.source=https://github.com/pecotcraft/pecot
@@ -31,6 +34,9 @@ cat >/etc/fonts/local.conf <<'XML'
 XML
 fc-cache -f
 EOF
+
+COPY --from=github-mcp-server /server/github-mcp-server /usr/local/bin/github-mcp-server
+RUN github-mcp-server --version
 
 # Claude Code はネイティブ版を vscode の持ち物で入れる。
 # root の持ち物だと、セッション中の自動更新が権限で止まる (#134)。

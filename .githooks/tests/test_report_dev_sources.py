@@ -169,6 +169,8 @@ def _resolve(
     not_ancestor: set[str] | None = None,
     max_commits: int = 50,
     current_run: int | None = None,
+    lanes: list[dict[str, object]] | None = None,
+    use_prev_runs: bool = True,
 ) -> tuple[dict[str, Any], list[str], list[str]]:
     """resolve を動かし、出力の JSON・ログ・list-test-lanes.sh を呼んだコミットを返す。"""
     logs: list[str] = []
@@ -182,12 +184,13 @@ def _resolve(
     report = dev_sources.resolve(
         commits[0],
         commits,
-        _LANES,
+        _LANES if lanes is None else lanes,
         gh,
         list_lanes=list_lanes,
         is_ancestor=lambda a, b: a not in (not_ancestor or set()),
         max_commits=max_commits,
         current_run=current_run,
+        use_prev_runs=use_prev_runs,
         log=logs.append,
     )
     return report.to_json(), logs, listed
@@ -523,6 +526,80 @@ def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> Non
         assert logs[-1].endswith(f"前の結果に無いので main で実行する: {B}")
 
 
+S = "s:test-features-system"
+_CI_ONLY_LANES: list[dict[str, object]] = [
+    *_LANES,
+    {
+        "project": "s",
+        "target": "test-features-system",
+        "results": "s/test-results/test-features-system/allure-results",
+        "ci_only": True,
+    },
+]
+
+
+@allure.title(
+    "CI の結果だけを使うテストスイートは main で実行せず、前の開発版の run より古いマージキューの結果を拾う"
+)
+def test_resolve_takes_ci_only_lanes_from_older_queue_runs(tmp_path: Path) -> None:
+    """`ci_only` のテストスイートのテストです。マージキューを通らないコミットで変更が届き、前の開発版の run にも結果が無い場合に、main で実行せずに古いマージキューの run の結果を使うことを確認します。"""
+    with given_step(
+        "変更の届いた land のコミット・結果の無い前の開発版の run・結果を持つ古いキューの run がある"
+    ):
+        fake = FakeGitHub()
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+        fake.add_queue(100, C2, [S])
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(
+            fake, tmp_path, [C0, C1, C2], changed={C0: [A, S]}, lanes=_CI_ONLY_LANES
+        )
+    with then_step("ci_only のテストスイートは main で実行せず、古いキューの run から拾う"):
+        assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
+        assert [job["lane"] for job in out["matrix"]] == [A]
+        assert _latest(S, C2, 100, 100, _art(S)) in out["sources"]["latest"]
+        assert any(f"CI の結果をさらに前のコミットで探す: {S}" in line for line in logs)
+
+
+@allure.title(
+    "CI の結果だけを使うテストスイートの結果がどこにも無いと、main で実行せずに材料から外す"
+)
+def test_resolve_leaves_out_ci_only_lanes_without_results(tmp_path: Path) -> None:
+    """`ci_only` のテストスイートのテストです。遡れるコミットのどこにも結果が存在しない場合に、main で実行せず、材料の `runs` と `latest` のどちらにも入れないことを確認します。"""
+    with given_step("ci_only のテストスイートの結果を持たない前の開発版の run がある"):
+        fake = FakeGitHub()
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(fake, tmp_path, [C0, C1], lanes=_CI_ONLY_LANES)
+    with then_step("ci_only のテストスイートは材料に入らず、名前をログに出す"):
+        assert out["sources"]["runs"] == []
+        assert out["matrix"] == []
+        assert S not in [e["lane"] for e in out["sources"]["latest"]]
+        assert logs[-1] == f"CI の結果が 50 コミット以内に無いので、レポートに入れない: {S}"
+
+
+@allure.title(
+    "前の開発版の run を使わない指定では、前の run の結果を持ち越さず、CI の結果だけを拾う"
+)
+def test_resolve_without_previous_runs_takes_only_ci_results(tmp_path: Path) -> None:
+    """リリース版が `ci_only` のテストスイートの結果を拾うときの指定のテストです。前の開発版の run に結果がある場合も、その run を読まずに、マージキューの run の結果を使うことを確認します。"""
+    with given_step("結果を持つ前の開発版の run と、結果を持つ古いキューの run がある"):
+        fake = FakeGitHub()
+        fake.add_prev(90, C0, {S: (C0, 90)})
+        fake.add_queue(100, C2, [S])
+    with when_step("前の開発版の run を使わない指定で材料を決める"):
+        out, _, _ = _resolve(
+            fake,
+            tmp_path,
+            [C0, C1, C2],
+            lanes=[e for e in _CI_ONLY_LANES if e["project"] == "s"],
+            use_prev_runs=False,
+        )
+    with then_step("キューの run の結果だけを拾い、開発版の run の一覧を読まない"):
+        assert out["sources"]["latest"] == [_latest(S, C2, 100, 100, _art(S))]
+        assert out["sources"]["runs"] == []
+        assert not any("test-report.yml" in call for call in fake.calls)
+
+
 @allure.title("head が 40 桁の SHA でないと、材料を決めずに例外が発生する")
 def test_resolve_rejects_a_head_that_is_not_a_full_sha(tmp_path: Path) -> None:
     """`resolve` に `HEAD` という名前を渡す場合のテストです。`DevSourcesError` が発生し、40 桁の SHA でない旨のメッセージが含まれることを確認します。"""
@@ -672,16 +749,28 @@ def test_pack_rejects_runs_of_another_commit(tmp_path: Path) -> None:
         assert re.search("runs のコミットが --commit と違います", str(raised.value))
 
 
+@allure.title("pack は、リリース版の材料を渡すと、例外が発生する")
+def test_pack_rejects_release_sources(tmp_path: Path) -> None:
+    """`lane-latest` を作る `pack` に、リリース版の report-sources.json を渡す場合のテストです。`DevSourcesError` が発生し、開発版の材料からだけ作る旨のメッセージが含まれることを確認します。"""
+    with given_step("リリース版の材料がある"):
+        sources = dev_sources.SourcesFile([], [], side="release")
+    with when_step("その材料で pack を実行する"):
+        with pytest.raises(DevSourcesError) as raised:
+            dev_sources.pack(sources, _root(tmp_path), tmp_path / "out", commit=C0, run_id=1)
+    with then_step("開発版の材料からだけ作る旨のメッセージを持つ DevSourcesError が発生する"):
+        assert re.search("開発版の report-sources.json からだけ作ります", str(raised.value))
+
+
 @allure.title(
     "report-sources.json の latest の artifact が {param_id} だと、読まずに例外が発生する"
 )
 @pytest.mark.parametrize(
     ("artifact", "side"),
-    [("ci-base", "dev"), (_art(B), "dev"), (_art(A), "release")],
-    ids=["決まりの外の名前", "ほかのテストスイートの名前", "開発版でない"],
+    [("ci-base", "dev"), (_art(B), "dev"), (_art(A), "pr")],
+    ids=["決まりの外の名前", "ほかのテストスイートの名前", "開発版とリリース版のどちらでもない"],
 )
 def test_parse_sources_rejects_unexpected_artifacts(artifact: str, side: str) -> None:
-    """`latest` の artifact の名前がテストスイートから決まる名前でないか、側が開発版でない場合のテストです。`DevSourcesError` が発生することを確認します。"""
+    """`latest` の artifact の名前がテストスイートから決まる名前でないか、側が開発版とリリース版のどちらでもない場合のテストです。`DevSourcesError` が発生することを確認します。"""
     with given_step("決まりの外の artifact の名前か側を持つ材料がある"):
         data = {
             "side": side,

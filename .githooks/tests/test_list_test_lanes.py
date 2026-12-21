@@ -195,6 +195,23 @@ def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
         assert "NO_COLOR=1 LEGACY=unset" in log
 
 
+@allure.title(
+    "--skip-target に指定した target のテストスイートを lanes から外し、外した名前を標準エラーに出す"
+)
+def test_skip_target_drops_lanes_of_that_target(env: _Env) -> None:
+    """`--skip-target` を指定して `list-test-lanes.sh` を動かすテストです。指定した target のテストスイートが `lanes` と `count` に含まれず、外したテストスイートの名前が標準エラーに出力されることを確認します。"""
+    with given_step("nx のタスクに、p:test-cli と q:test-hooks がある"):
+        env.set_tasks("p:test-cli", "q:test-hooks")
+    with when_step("test-hooks を --skip-target に指定して、テストスイートの一覧を作る"):
+        r = env.run(opts=["--skip-target=test-hooks"])
+    with then_step("lanes に p:test-cli だけが残り、q:test-hooks を外したことを標準エラーに出す"):
+        assert r.returncode == 0, r.stderr
+        lanes, count = _parse(r.stdout)
+        assert lanes == [{"lane": "p:test-cli", "slug": "p-test-cli"}]
+        assert count == "1"
+        assert "--skip-target で外したテストスイート: q:test-hooks" in r.stderr
+
+
 @allure.title("{target} のターゲットは、テストスイートの名前と lanes に含めない")
 @pytest.mark.parametrize("target", sorted(excluded_lane_targets()))
 def test_excluded_targets_are_not_lanes(env: _Env, target: str) -> None:
