@@ -19,7 +19,6 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45
-const MERGE_MINUTES = 25
 const WORKFLOW_DIRECTORY = '.github/workflows'
 const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 // Markdown の画像の記法の先頭の文字。文の規則が文字列の感嘆符を止めるため、符号位置で書く
@@ -64,7 +63,6 @@ interface Comment {
 */
 interface WorkflowState {
   readonly requestId: string
-  readonly installTitles: string[]
   readonly installed: Map<string, string>
   readonly cleanups: Cleanup[]
   readonly environment: Map<string, string | undefined>
@@ -96,7 +94,6 @@ function stateOf(world: AssertWorld): WorkflowState {
   if (existing !== undefined) return existing
   const state: WorkflowState = {
     requestId: `cuj-${randomBytes(4).toString('hex')}`,
-    installTitles: [],
     installed: new Map(),
     cleanups: [],
     environment: new Map(),
@@ -350,29 +347,17 @@ async function createPull(world: AssertWorld, title: string, head: string, base:
   return numberFrom(result, 'PR ')
 }
 
-// 検証用の main はマージキューを通る。公式の MCP の merge_pull_request はキューに入れられないので、gh で入れる
-async function mergeAndWait(repository: string, pull: number): Promise<void> {
-  gh(['pr', 'merge', String(pull), '-R', repository])
-  const deadline = Date.now() + MERGE_MINUTES * MINUTE
-  while (Date.now() < deadline) {
-    if (gh(['api', `repos/${repository}/pulls/${String(pull)}`, '--jq', '.merged']).trim() === 'true') return
-    await sleep(POLL)
-  }
-  throw new Error(`検証用のリポの PR #${String(pull)} が ${String(MERGE_MINUTES)} 分のうちにマージされません`)
+// テスト用の App は検証用の main のルールセットを bypass できるので、ワークフローのファイルは PR を作らずに main へ書く
+function writeMainWorkflow(repository: string, file: string, content: string | undefined, message: string): void {
+  const current = currentBlob(repository, file)
+  if (current === (content === undefined ? undefined : blobSha(content))) return
+  putWorkflowFile(repository, { file, content, message, branch: 'main', sha: current })
 }
 
-async function restoreTemplate(world: AssertWorld, name: string, original: string | undefined): Promise<void> {
+function restoreTemplate(world: AssertWorld, name: string, original: string | undefined): Promise<void> {
   const target = sandboxOf(world)
-  const file = `${WORKFLOW_DIRECTORY}/${name}.yml`
-  const current = currentBlob(target.repo, file)
-  if (current === (original === undefined ? undefined : blobSha(original))) return
-  const branch = `${target.branchPrefix}/template-${name}-restore`
-  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: 'main' })
-  putWorkflowFile(target.repo, { file, content: original, message: `cuj: ${name} の雛形を${original === undefined ? '消す' : '戻す'}`, branch, sha: current })
-  const title = `${name} の雛形を元に戻す`
-  stateOf(world).installTitles.push(`${target.titlePrefix} ${title}`)
-  const pull = await createPull(world, title, branch, 'main', 'シナリオのテストで入れた雛形を元に戻します。')
-  await mergeAndWait(target.repo, pull)
+  writeMainWorkflow(target.repo, `${WORKFLOW_DIRECTORY}/${name}.yml`, original, `cuj: ${name} の雛形を${original === undefined ? '消す' : '戻す'}`)
+  return Promise.resolve()
 }
 
 async function installTemplate(world: AssertWorld, name: string, isOnMain: boolean): Promise<void> {
@@ -383,20 +368,17 @@ async function installTemplate(world: AssertWorld, name: string, isOnMain: boole
   const content = workingTreeTemplate(name, sha)
   const originalPath = path.join(world.childCwd, file)
   const original = existsSync(originalPath) ? readFileSync(originalPath, 'utf8') : undefined
-  const branch = `${target.branchPrefix}/template-${name}`
-  await branchWithFile(world, { branch, from: 'main', file, content, sha: original === undefined ? undefined : blobSha(original) })
   state.installed.set(name, content)
   world.attach(content, { mediaType: 'text/plain', fileName: `作業ツリーの ${name} の雛形` })
   if (!isOnMain) {
+    const branch = `${target.branchPrefix}/template-${name}`
+    await branchWithFile(world, { branch, from: 'main', file, content, sha: original === undefined ? undefined : blobSha(original) })
     state.ref = branch
     exportValue(world, 'CUJ_REF', branch)
     return
   }
-  const title = `作業ツリーの ${name} の雛形を入れる`
-  state.installTitles.push(`${target.titlePrefix} ${title}`)
   state.cleanups.push({ name: `${name} の雛形を戻す`, run: () => restoreTemplate(world, name, original) })
-  const pull = await createPull(world, title, branch, 'main', 'シナリオのテストのために、作業ツリーの雛形を入れます。')
-  await mergeAndWait(target.repo, pull)
+  writeMainWorkflow(target.repo, file, content, `cuj: ${file} を置く`)
   state.ref = 'main'
   exportValue(world, 'CUJ_REF', 'main')
 }
@@ -441,7 +423,7 @@ function matchTemplateRuns(world: AssertWorld, name: string, event: string): Wor
     ? []
     : listRuns(target.repo, `${name}.yml`, event, merged ?? whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
         ? run.headBranch === state.ref
-        : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
+        : run.displayTitle.includes(target.titlePrefix)))
 }
 
 async function waitTemplateRuns(world: AssertWorld, name: string, event: string): Promise<readonly WorkflowRun[]> {
