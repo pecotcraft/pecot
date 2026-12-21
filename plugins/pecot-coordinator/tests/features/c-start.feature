@@ -1,7 +1,7 @@
 @system @eval
 Feature: c-start
 
-  @req-093
+  @req-c-start-001
   Rule: c-start は、claude.ai のプロジェクトの coordinator として、ボードで Ready の Issue ごとに作業を始めるかを利用者に聞く。利用者が始めると答えた Issue の作業を、新しいスレッドで開始させる
 
     Scenario: 着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない
@@ -58,14 +58,14 @@ Feature: c-start
         ---
         """
 
-  @req-094
+  @req-c-start-002
   Rule: c-start は、ブランチ・開いた PR・作業中のスレッド・投稿済みの着手のカードのどれも無い Ready の Issue にだけ、着手のカードを投稿する
 
-  @req-095
+  @req-c-start-003
   Rule: c-start は、スレッドが計画の承認を待っている Issue について、そのスレッドへのリンクを持つ「プランが届いています」の見出しと承認のカードを、チャットに表示する
 
-  @req-096
+  @req-c-start-004
   Rule: c-start は、利用者が Issue の起票を依頼すると、起票するスレッドを開始する
 
-  @req-097
+  @req-c-start-005
   Rule: c-start は、利用者が名前を挙げた Epic ごとに、w-breakdown で分解するスレッドを 1 つだけ開始する
