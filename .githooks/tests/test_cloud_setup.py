@@ -179,3 +179,69 @@ def test_skips_without_node22(tmp_path: Path, run_script: RunScript) -> None:
         assert result.returncode == 0
         assert f"warning: {opt}/node22/bin not found" in result.stderr
         assert _snapshot(opt) == before
+
+
+def _fake_clone(tmp_path: Path, body: str | None) -> Path:
+    """`install-git-hooks.sh` を body の中身で持つ clone の代わりを作る。body が None なら置かない。"""
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    if body is not None:
+        script = clone / ".devcontainer/scripts/install-git-hooks.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text(body, encoding="utf-8")
+    return clone
+
+
+@allure.title(
+    "clone があると、clone の install-git-hooks.sh を実行して Git の hook を導入する (#1420)"
+)
+def test_runs_install_git_hooks_of_clone(tmp_path: Path, run_script: RunScript) -> None:
+    """引数で渡した印のファイルを作る `install-git-hooks.sh` を持つ clone の代わりで、`cloud-setup.sh` を実行するテストです。clone の `install-git-hooks.sh` が clone の中で 1 回実行され、終了コード 0 で終わることを確認します。"""
+    with given_step(
+        "印のファイルを作る install-git-hooks.sh を持つ clone の代わりと、/opt の代わりがある"
+    ):
+        opt = _fake_opt(tmp_path)
+        marker = tmp_path / "ran"
+        clone = _fake_clone(tmp_path, f'echo "$0" >> "{marker}"\n')
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt), str(clone))
+    with then_step("clone の install-git-hooks.sh が 1 回実行され、終了コード 0 で終わる"):
+        assert result.returncode == 0, result.stderr
+        assert marker.read_text(encoding="utf-8").splitlines() == [
+            str(clone / ".devcontainer/scripts/install-git-hooks.sh")
+        ]
+
+
+@allure.title(
+    "clone に install-git-hooks.sh が無いと、理由を標準エラー出力に出して終了コード 0 で終わる (#1420)"
+)
+def test_warns_without_clone(tmp_path: Path, run_script: RunScript) -> None:
+    """`install-git-hooks.sh` の無い clone の代わりで `cloud-setup.sh` を実行するテストです。セッションの開始を止めないよう終了コード 0 で終わり、hook を導入しなかったことを標準エラー出力に出すことを確認します。"""
+    with given_step("install-git-hooks.sh の無い clone の代わりと、/opt の代わりがある"):
+        opt = _fake_opt(tmp_path)
+        clone = _fake_clone(tmp_path, None)
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt), str(clone))
+    with then_step("終了コード 0 で終わり、hook を導入しなかったことを標準エラー出力に出す"):
+        assert result.returncode == 0
+        assert (
+            f"warning: {clone}/.devcontainer/scripts/install-git-hooks.sh not found;"
+            " skipped installing the git hooks" in result.stderr
+        )
+
+
+@allure.title(
+    "install-git-hooks.sh が失敗すると、終了コードを標準エラー出力に出して終了コード 0 で終わる (#1420)"
+)
+def test_warns_when_install_git_hooks_fails(tmp_path: Path, run_script: RunScript) -> None:
+    """終了コード 3 で終わる `install-git-hooks.sh` を持つ clone の代わりで `cloud-setup.sh` を実行するテストです。終了コード 0 で終わり、導入の失敗と終了コード 3 を標準エラー出力に出すことを確認します。"""
+    with given_step(
+        "終了コード 3 で終わる install-git-hooks.sh を持つ clone の代わりと、/opt の代わりがある"
+    ):
+        opt = _fake_opt(tmp_path)
+        clone = _fake_clone(tmp_path, "exit 3\n")
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt), str(clone))
+    with then_step("終了コード 0 で終わり、導入の失敗と終了コード 3 を標準エラー出力に出す"):
+        assert result.returncode == 0
+        assert "warning: could not install the git hooks (exit code 3)" in result.stderr

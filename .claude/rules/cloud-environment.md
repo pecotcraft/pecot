@@ -24,6 +24,18 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - KNP の辞書は Docker Hub（`registry-1.docker.io`・`auth.docker.io`・`production.cloudfront.docker.com`）から取る。これらのホストは package manager の既定の一覧にあるので、**Network access** の **Allow package managers** を有効のままにする
 - 日本語 WordNet は、GitHub の release から omw-ja（約 4.3 MB）を取得し、`uv` で約 2 MB の索引を作成する。約 3 秒で完了し、導入先は `~/.cache/pecot/ja-writing/wordnet`
 
+## Git の hook
+
+スレッドの clone では dev container の `post-create.sh` を実行しないので、スクリプトが端末と同じ Git の hook を導入します。
+
+- スクリプトは、clone（`/home/user/pecot`）の `install-git-hooks.sh` を実行する。pre-commit・commit-msg・pre-push の hook を導入する
+- スレッドの VM では、clone が Setup script より先に作成され、Setup script の結果と共に snapshot に残る
+- clone か `install-git-hooks.sh` が無いときと、導入に失敗したときは、理由を出して 0 で終わる
+- 新しいスレッドで hook が無いときは、`bash .devcontainer/scripts/install-git-hooks.sh` で導入する
+
+clone と Setup script の順は、公式の文書に記載がありません。
+2026-12-21 に #1420 で、`.git` と `/opt/node22/bin/node` の作成時刻を比べて確かめました。
+
 ## プラグインをリポから読ませる
 
 pecot-c 以外のプラグイン（pecot-w・pecot-v・pecot-t）は、claude.ai の account に入れず、スレッドが clone したこのリポから読ませます。
@@ -82,6 +94,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 - `node --version` が 24 系で、Node の下限以上
 - `npm prefix -g` が `/opt/node22`
 - `pnpm install --frozen-lockfile` が通る
+- `/home/user/pecot/.git/hooks/` に `pre-commit`・`commit-msg`・`pre-push` がある
 
 ## Node 24 が無いと出たとき
 
