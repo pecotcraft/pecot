@@ -2,7 +2,7 @@
 Feature: pecot-tools
 
   @req-pecot-tools-aws-read-001
-  Rule: pecot-tools は、指定したプロファイルの資格情報で、許可した AWS の操作を実行し、その結果をツールの出力の形（outputSchema）に合わせて返す
+  Rule: pecot-tools は、指定したプロファイルの資格情報で、許可した AWS の操作を呼び出し、その結果をツールの出力の形（outputSchema）に合わせて返す
 
     Scenario: awscli の操作を呼ぶ 22 個のツールは、どれもエラー無く、出力の形に合う結果を返す
       Given pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある

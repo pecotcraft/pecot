@@ -1,7 +1,7 @@
 Feature: テストレポートへの実行の記録の表示
 
   @req-allure-001
-  Rule: scenario-runs allure は、@eval の Scenario の実行の記録だけを Allure の結果にし、@system と @system-integration の Scenario の結果は書かない
+  Rule: scenario-runs allure は、@eval の Scenario の実行の記録だけを Allure の結果にする。@system と @system-integration の Scenario の結果は書かない
 
     @component-integration
     Scenario: @eval でない @system の Scenario は、記録が無くても結果を書かない
