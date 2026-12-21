@@ -1,3 +1,27 @@
+## 16.1.0 (2026-12-21)
+
+### 🚀 Features
+
+- 自動レビューの指摘の印 `[cuj]` を `[scenario]` に替え、指摘の一覧の Disposition の表を削除する。 ([#1385](https://github.com/pecotcraft/pecot/pull/1385), [#1360](https://github.com/pecotcraft/pecot/issues/1360))
+  スキルの手順書の CUJ の語をシナリオに替え、`cuj-run.md` を `scenario-run.md` に改名する。
+
+- w-handoff は、前提の設定や specs/ のパスの有無にかかわらず、PR の変更の影響を受けるサブタスクにマージを知らせる。 ([#1391](https://github.com/pecotcraft/pecot/pull/1391), [#1355](https://github.com/pecotcraft/pecot/issues/1355))
+  引き継ぎの雛形の版を handoff 7 にし、使わなくなった前提の読み取りのツールの許可を外す。
+
+- w-issueize は、範囲と前提の確認のカードと、前提の食い違いの確認のカードを表示せずに Issue を作成する。 ([#1388](https://github.com/pecotcraft/pecot/pull/1388), [#1356](https://github.com/pecotcraft/pecot/issues/1356))
+
+### 🩹 Fixes
+
+- w-active と w-quick は、計画のシナリオのテストがパスしたら、利用者の依頼を待たずに w-pr を起動して PR を作成する。 ([#1380](https://github.com/pecotcraft/pecot/pull/1380), [#1357](https://github.com/pecotcraft/pecot/issues/1357))
+- スキルの手順書で、決定のカードの選択肢の説明を指す「動きの欄」という言い方を「選択肢の説明」に修正する。 ([#1376](https://github.com/pecotcraft/pecot/pull/1376), [#1358](https://github.com/pecotcraft/pecot/issues/1358))
+- w-active と w-quick は、計画の前に `.feature` の `Rule:` を読み、 ([#1382](https://github.com/pecotcraft/pecot/pull/1382), [#1381](https://github.com/pecotcraft/pecot/issues/1381))
+  計画の Rule の見出しに区分（新規・変更・廃止）を記載する。
+  計画のシナリオには、テストレベルを書かない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 16.0.0 (2026-12-18)
 
 ### 🩹 Fixes

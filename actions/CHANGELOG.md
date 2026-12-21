@@ -1,3 +1,14 @@
+## 2.1.2 (2026-12-21)
+
+### 🩹 Fixes
+
+- w-handoff は、前提の設定や specs/ のパスの有無にかかわらず、PR の変更の影響を受けるサブタスクにマージを知らせる。 ([#1391](https://github.com/pecotcraft/pecot/pull/1391), [#1355](https://github.com/pecotcraft/pecot/issues/1355))
+  引き継ぎの雛形の版を handoff 7 にし、使わなくなった前提の読み取りのツールの許可を外す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 2.1.1 (2026-12-18)
 
 ### 🩹 Fixes
