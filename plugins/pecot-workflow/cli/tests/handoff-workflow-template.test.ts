@@ -72,11 +72,11 @@ function toolList(flag: string): string[] {
 
 describe('handoff のワークフローの雛形', () => {
   it('1 行目に、雛形の名前と版の目印がある', async () => {
-    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 6` という、雛形の名前と版を示すコメントであることを確認します。')
+    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 7` という、雛形の名前と版を示すコメントであることを確認します。')
     const text = givenStepSync('引き継ぎのワークフローの雛形の本文がある', () => template)
     const first = whenStepSync('雛形の 1 行目を読む', () => text.split('\n', 1)[0])
     thenStepSync('1 行目が、雛形の名前と版を示すコメントになっている', () => {
-      expect(first).toBe('# pecot-workflow-template: handoff 6')
+      expect(first).toBe('# pecot-workflow-template: handoff 7')
     })
   })
 
@@ -226,7 +226,6 @@ describe('handoff のワークフローの雛形', () => {
         `${pecot}issue_comment_check`,
         official + 'issue_read',
         official + 'pull_request_read',
-        official + 'issue_dependency_read',
         official + 'add_issue_comment',
         official + 'update_issue_comment',
         'Bash(gh pr diff:*)',
@@ -245,12 +244,11 @@ describe('handoff のワークフローの雛形', () => {
           'github-official': {
             type: 'stdio',
             command: 'docker',
-            args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', '-e', 'GITHUB_HOST', '-e', 'GITHUB_TOOLS', '-e', 'GITHUB_FEATURES', image],
+            args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', '-e', 'GITHUB_HOST', '-e', 'GITHUB_TOOLS', image],
             env: {
               GITHUB_PERSONAL_ACCESS_TOKEN: '${PECOT_GITHUB_COM_TOKEN}',
               GITHUB_HOST: '${{ github.server_url }}',
-              GITHUB_TOOLS: 'issue_read,issue_dependency_read,add_issue_comment,update_issue_comment,pull_request_read',
-              GITHUB_FEATURES: 'issue_dependencies',
+              GITHUB_TOOLS: 'issue_read,add_issue_comment,update_issue_comment,pull_request_read',
             },
           },
         },
