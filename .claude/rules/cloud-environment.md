@@ -45,7 +45,7 @@ CLAUDE_CODE_PLUGIN_DIRS=/home/user/pecot/plugins/pecot-workflow:/home/user/pecot
 
 1. <https://claude.ai/code> の新しいセッションの画面で、入力欄の下の列の最初の項目（環境のセレクタ）を開く
 2. メニューの下の **New environment** を選ぶ
-3. 名前を付ける。**Network access** は、既定の **Limited** と **Allow package managers** のままにする
+3. 名前を付ける。**Network access** は、既定の **Limited** と **Allow package managers** のままにする。**Allowed domains** に、v-drawio が図の PNG と PDF の書き出しで接続する `viewer.diagrams.net`・`embed.diagrams.net` を足す
 4. **Setup script** の行を開き、`cloud-setup.sh` の中身を貼る。**Choose file** でファイルを読ませてもよい
 5. **Add environment** で保存する
 

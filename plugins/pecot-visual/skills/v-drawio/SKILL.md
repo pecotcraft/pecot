@@ -1,7 +1,7 @@
 ---
 name: v-drawio
 description: |
-  draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルとして出力します。
+  draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルと、PDF のファイルとして出力します。
   Use when the user wants a diagram — AWS (aws4) / Azure (azure2) architecture, infographic, comparison, dashboard, timeline, poster/report visual. Triggers: "draw.io", "構成図", "アーキテクチャ図", "ポスター", "可視化", "障害分析".
   Do NOT use for slide decks (use v-slidev) or screenshot evidence xlsx (use v-evidence).
 when_to_use: "構成図や図解を作りたい、ポスターやインフォグラフィックにしたい、draw.io で描きたい"
@@ -10,7 +10,7 @@ argument-hint: "[図の内容]"
 
 # draw.io のダイアグラム
 
-**用途とスタイルの決定→v-diagram-creator の起動→表示用 HTML と PNG の書き出し→PNG の確認と提示。**
+**用途とスタイルの決定→v-diagram-creator の起動→表示用 HTML・PNG・PDF の書き出し→PNG の確認と提示。**
 
 利用者が図の作成を頼んだときに使い、表示用 HTML のパスを利用者に示したら終わる。
 図の作成は XML とスタイルの DESIGN.md を大量に読み書きし、返すのはファイルのパスだけなので、`v-diagram-creator` サブエージェントが行う。XML は v-diagram-creator が書く。
@@ -46,7 +46,7 @@ DESIGN.md は [Google DESIGN.md 仕様](https://github.com/google-labs-code/desi
 
 出力先は `<project_root>/.pecotv/work/drawio/` 配下の絶対パスにする。利用者が出力先を指定したときは、そちらを渡す。
 
-各 v-diagram-creator は表示用 HTML と同時に実描画 PNG を生成する。その PNG を自分で `Read` し、はみ出し・重なり・折り返しの失敗・サイズ過大を判定し、崩れがあれば XML を直して再生成する。
+各 v-diagram-creator は表示用 HTML と同時に実描画 PNG を生成する。その PNG を自分で `Read` し、はみ出し・重なり・折り返しの失敗・サイズ過大を判定し、崩れがあれば XML を直して再生成する。崩れが無いことを確かめた後に、PDF を書き出す。
 
 #### infographic 用途（4 並列）
 
@@ -63,7 +63,7 @@ infographic 以外の用途は 1 並列に固定する。いずれも実体に�
 - 出力先は単一のファイル名にする（例: `diagram.drawio`）
 - アプローチは割り当てず、v-diagram-creator に任せる
 
-### Step 3: 表示用 HTML と PNG の書き出し
+### Step 3: 表示用 HTML・PNG・PDF の書き出し
 
 Step 2 の v-diagram-creator が、XML ファイルを `pecot-visual` サーバの `drawio_create` に渡す。`out_path` で表示用 HTML へ直接書き出す。
 XML は [XML の基本構造](references/xml-structure.md) の形で書く。書き出しの決まりは次のとおり。
@@ -128,18 +128,27 @@ XML は [XML の基本構造](references/xml-structure.md) の形で書く。書
 - URL 文字列そのものは画面（assistant 出力）に表示せず、`cat`・`echo` などで出力することもしない。Read 経由と応答経由のどちらでも同じ。
   URL 本体は base64 を含んで巨大で、コンテキストとチャットログを汚染するので、`out_path` で書き出した表示用 HTML のパスを案内する
 
+#### PDF の書き出し
+
+v-diagram-creator は、PNG で崩れが無いことを確かめた後に、`pecot-visual` サーバの `drawio_export` で SVG と PDF を書き出す。
+`drawio_export` はラベルの文章規則を確かめないので、`drawio_create` を通した `.drawio` だけを渡す。
+
+- `input_path`: `drawio_create` に渡した `.drawio` の絶対パス
+- `out_path`: `.drawio` のフルネームに `.svg` を足した絶対パス（例: `diagram.drawio.svg`）。PDF は拡張子を `.pdf` に置換した兄弟ファイル（`diagram.drawio.pdf`）に書き出される
+
+PDF は、テーマの宣言の書体を読み込まずに、手元の書体で描かれる。そのため、PDF の字幅と折り返しは PNG と異なる場合がある。
+
 ### Step 4: PNG の確認と利用者への提示
 
 判定の観点はサブエージェントと同じ（はみ出し・重なり・折り返しの失敗・サイズ過大）に、利用者の要件への適合度を加える。
 
 - infographic 用途では 4 枚の PNG を `Read` して横並びで比較する。
-  4 枚の出力は `diagram-N.drawio`・`diagram-N.drawio.html`・`diagram-N.drawio.png`（N=1..4、Step 2 の連番と対応）になる。
-  問題のあるものを除外し、残った案の数で動きを場合分けする
-  - 2〜4 案: 残った案の表示用 HTML のパスを返信に書く。どれを使うかを、「利用者に聞く」の節のカードで聞く。選択肢は案ごとに 1 つで、推奨は判定の観点で最も良い案にする。答えの後、選んだ案のパスを成果として示す。ほかの案のファイルは残す
-  - 1 案: カードを出さず、ほかの用途と同じくパスを示して終える
-  - 0 案: 除外の理由を返信に書き、作り直すかをカードで聞く。選択肢は「作り直す」「やめる」の順にし、「作り直す」を推奨にする。推奨の理由は、要件に合う図がまだ無いことにする。
-    「作り直す」が選ばれたら、除外の理由を要件に添えて、Step 2 の 4 並列からやり直す。出力先は同じ `diagram-N.drawio` に上書きする
+  案ごとの出力は `diagram-N.drawio` とその `.html`・`.png`・`.pdf`（N=1..4、Step 2 の連番と対応）になる。
+  4 案の表示用 HTML のパスを返信に書き、どれを使うかを「利用者に聞く」の節のカードで聞く。崩れのある案も選択肢から外さない
+  - 選択肢は案ごとに 1 つで、推奨は判定の観点で最も良い案にする。崩れが残る案は、その崩れを選択肢の説明に書く
+  - 答えの後、選んだ案のパスを成果として示す。ほかの案のファイルは残す
 - それ以外の用途では 1 枚の PNG を `Read` して崩れが無いことを確認し、表示用 HTML のパスを利用者に示す
+- v-diagram-creator の報告で PDF が無いときは、PDF を書き出せなかったことと、その理由を利用者に伝える
 
 ## 利用者に聞く
 

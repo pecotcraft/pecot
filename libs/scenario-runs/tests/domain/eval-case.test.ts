@@ -225,7 +225,7 @@ describe('allowedTools', () => {
     const plugin = givenStepSync('pecot-visual がある', () => 'pecot-visual')
     const tools = whenStepSync('許すツールを求める', () => allowedTools(plugin))
     thenStepSync('pecot-visual のツールを許す', () => {
-      expect(tools).toEqual(expect.arrayContaining(['Write', 'Bash(mkdir *)', 'mcp__plugin_pecot-v_pecot-visual__drawio_create', 'mcp__plugin_pecot-v_pecot-visual__slide_sync']))
+      expect(tools).toEqual(expect.arrayContaining(['Write', 'Bash(mkdir *)', 'mcp__plugin_pecot-v_pecot-visual__drawio_create', 'mcp__plugin_pecot-v_pecot-visual__drawio_export', 'mcp__plugin_pecot-v_pecot-visual__slide_sync']))
       expect(tools).not.toContain('mcp__plugin_pecot-v_pecot-visual__slide_dev')
     })
   })

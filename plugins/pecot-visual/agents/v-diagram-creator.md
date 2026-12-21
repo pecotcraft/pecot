@@ -101,7 +101,21 @@ draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になってい
 - 依頼に無い具体値（ハッシュ・バイト列・数値の例など）を作っていないか。値が要るのに渡されていなければ、その要素を描かない
 - 図の外周を回り込むエッジ（経由点の無い直交エッジ）、外周の矢じり、エッジのラベルが、外接矩形からはみ出していないか（スライドで縮小される）
 
-崩れがあれば XML を修正してステップ 2-3 を再実行する。崩れが無ければそのまま完了。
+崩れがあれば XML を修正してステップ 2-3 を再実行する。崩れが無ければステップ 5 へ進む。
+
+### ステップ5: SVG と PDF の書き出し
+
+`pecot-visual` サーバの `drawio_export` を呼ぶ。`drawio_export` はラベルの文章規則を確かめないので、ステップ 3 で `drawio_create` を通した `.drawio` だけを渡す。
+
+- `input_path`: ステップ 3 で `drawio_create` に渡した `.drawio` の絶対パス
+- `out_path`: `.drawio` ファイルのフルネームに `.svg` を足した絶対パス（例: `diagram.drawio` → `diagram.drawio.svg`）
+
+PDF は `out_path` の拡張子を `.pdf` に置換した兄弟ファイル（`diagram.drawio.pdf`）に書き出される。
+
+`drawio_export` が失敗したときは、次のとおりに扱う。HTML と PNG はできているので、図の作成を失敗として返さない。
+
+- `chromium-not-installed` のエラー: `pecot-visual` サーバの `runtime_setup` を呼んで取得してから、`drawio_export` を再実行する
+- ほかのエラーと、`pdfFailed` が `true` の結果: `drawio_export` の再実行を 1 回だけ試す。それでも失敗したら、報告の `PDF File` に PDF が無いことと、エラーか警告の文を書く
 
 ## 出力形式
 
@@ -111,6 +125,7 @@ draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になってい
 - **File**: {出力ファイルの絶対パス}
 - **HTML File**: {表示用 HTML の絶対パス}
 - **PNG File**: {PNGファイルの絶対パス}
+- **PDF File**: {PDFファイルの絶対パス}
 - **Style**: {使用したスタイル}
 - **Summary**: {図の内容の1行要約}
 ```

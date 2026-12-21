@@ -56,6 +56,7 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
 // slide_dev はプレビューのサーバを常駐させるので許さない
 const PECOT_VISUAL_TOOLS: readonly string[] = [
   'drawio_create',
+  'drawio_export',
   'evidence_create',
   'slide_create',
   'slide_theme',
