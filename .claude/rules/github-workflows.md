@@ -13,7 +13,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の `analyze (<言語>)` で、ruleset が参照するので job 名を変えない。
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
 - tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-visual:test-cli)`）。
-  テストスイートの一覧は `lanes` の job が nx の task graph から作る
+  テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
 
 # checkout の履歴
 
@@ -28,8 +28,10 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
-  - `test-features-system` の tests は、テスト環境のリポとテスト用の AWS アカウントにつなぐ。`pecot-workflow` はリポの App `pecot-scenario` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
+  - `pecot-workflow:test-features-system` と `pecot-tools:test-features-system` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
+    `pecot-workflow` はリポの App `pecot-scenario` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow:test-features-system` は、concurrency の group `pecot-scenario-sandbox` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。テストの実行の後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除する。削除するのは、テスト環境に残ったものだ
+    - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
 - `release.yml`: 人が手で起動する。入力 `dry-run`（既定 `true`）では案だけを出す。本番は一時ブランチへ push してタグと Release を出し、その後で `main` を取り込んで push する

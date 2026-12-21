@@ -47,6 +47,7 @@ def run(githooks_dir: Path, tmp_path: Path):
             "CHECKS_RESULT": "success",
             "LANES_RESULT": "success",
             "TESTS_RESULT": "success",
+            "SYSTEM_TESTS_RESULT": "success",
             "LANES_COUNT": str(len(lanes)),
             "LANES_JSON": json.dumps(lanes),
             "CI_RESULT_JOBS_FILE": str(f),
@@ -99,13 +100,13 @@ def test_lane_job_missing(run) -> None:
         assert "tests (p:test-cli): missing" in r.stdout
 
 
-@allure.title("テストスイートが 0 件で tests が skipped なら、成功で終わる")
+@allure.title("テストスイートが 0 件で tests と system-tests が skipped なら、成功で終わる")
 def test_zero_lanes_with_tests_skipped(run) -> None:
-    """テストスイートが 0 件で、`tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 テストスイート` を出力することを確認します。"""
-    with given_step("テストスイートが 0 件で、tests の結果が skipped のジョブの一覧がある"):
+    """テストスイートが 0 件で、`tests` と `system-tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 テストスイート` を出力することを確認します。"""
+    with given_step("テストスイートが 0 件で、tests と system-tests の結果が skipped のジョブの一覧がある"):
         jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
-        r = run(jobs, lanes=[], TESTS_RESULT="skipped")
+        r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="skipped")
     with then_step("終了コード 0 で終わり、0 テストスイートの旨を出力する"):
         assert r.returncode == 0, r.stdout + r.stderr
         assert "tests: 0 テストスイート" in r.stdout
@@ -117,9 +118,21 @@ def test_zero_lanes_with_tests_not_skipped(run) -> None:
     with given_step("テストスイートが 0 件で、tests の結果が success のジョブの一覧がある"):
         jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
-        r = run(jobs, lanes=[], TESTS_RESULT="success")
+        r = run(jobs, lanes=[], TESTS_RESULT="success", SYSTEM_TESTS_RESULT="skipped")
     with then_step("終了コードが 0 以外になる"):
         assert r.returncode != 0
+
+
+@allure.title("テストスイートが 0 件でも system-tests が skipped でなければ、失敗で終わる")
+def test_zero_lanes_with_system_tests_not_skipped(run) -> None:
+    """テストスイートが 0 件で、`tests` は `skipped`、`system-tests` は `success` の場合のテストです。`system-tests` も `skipped` であるべきなので、終了コードが 0 以外になることを確認します。"""
+    with given_step("テストスイートが 0 件で、system-tests の結果だけが success のジョブの一覧がある"):
+        jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
+    with when_step("check-ci-result.sh を実行する"):
+        r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="success")
+    with then_step("終了コードが 0 以外になり、system-tests の結果を出力する"):
+        assert r.returncode != 0
+        assert "system-tests: 0 テストスイート (success)" in r.stdout
 
 
 @allure.title("lanes の結果が failure だと、ジョブがすべて成功でも失敗で終わる")
@@ -262,6 +275,7 @@ def test_lint_skip_zero_lanes(run) -> None:
             jobs,
             lanes=[],
             TESTS_RESULT="skipped",
+            SYSTEM_TESTS_RESULT="skipped",
             LINT_MODE="skip",
             CHECKS_RESULT="skipped",
         )
@@ -308,7 +322,14 @@ def test_lint_skip_with_skipped_matrix_job_zero_lanes(run, name: str) -> None:
     with given_step(f"テストスイートが 0 件で、{name} のジョブが skipped のジョブの一覧がある"):
         jobs = [{"name": name, "conclusion": "skipped"}]
     with when_step("lint を飛ばす設定で、check-ci-result.sh を実行する"):
-        r = run(jobs, lanes=[], TESTS_RESULT="skipped", LINT_MODE="skip", CHECKS_RESULT="skipped")
+        r = run(
+            jobs,
+            lanes=[],
+            TESTS_RESULT="skipped",
+            SYSTEM_TESTS_RESULT="skipped",
+            LINT_MODE="skip",
+            CHECKS_RESULT="skipped",
+        )
     with then_step("終了コード 0 で終わる"):
         assert r.returncode == 0, r.stdout + r.stderr
 

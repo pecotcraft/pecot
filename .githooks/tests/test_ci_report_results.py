@@ -81,14 +81,14 @@ def test_workflow_env_points_tms_links_to_dev_site() -> None:
         assert env["PECOT_REPORT_SITE_URL"] == _DEV_URL
 
 
-@allure.title("tests の job は、サイトの URL を開発用のコンテナに渡す")
+@allure.title("tests の job は、サイトの URL を開発用のコンテナに渡し、外の鍵は渡さない")
 def test_tests_pass_site_url_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 4 つの変数に続けて `PECOT_REPORT_SITE_URL` が並び、その後にシステムテストがテスト環境と AWS に入るための変数が並ぶことを確認します。"""
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 4 つの変数に続けて `PECOT_REPORT_SITE_URL` だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL とシステムテストの変数が並ぶ"):
+    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL までの 5 つが並ぶ"):
         assert "PECOT_REPORT_SITE_URL" not in env
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
@@ -96,8 +96,26 @@ def test_tests_pass_site_url_into_container() -> None:
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
             "PECOT_REPORT_SITE_URL",
+        ]
+
+
+@allure.title("system-tests の job は、テスト環境の App の鍵と AWS の変数を開発用のコンテナに渡す")
+def test_system_tests_pass_outside_keys_into_container() -> None:
+    """`system-tests` の job の `DEVCONTAINER_ENV` のテストです。サイトの URL に続けて、テスト環境のトークンと App の鍵、AWS に入るための変数が並ぶことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("system-tests の job の env を読む"):
+        env = _job("system-tests")["env"]
+    with then_step("DEVCONTAINER_ENV に App の鍵と AWS の変数が並ぶ"):
+        assert env["DEVCONTAINER_ENV"].split() == [
+            "CHECKS_LANE",
+            "CHECKS_SLUG",
+            "PECOT_CI_NX_CACHE",
+            "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",
+            "PECOT_SCENARIO_APP_CLIENT_ID",
+            "PECOT_SCENARIO_APP_PRIVATE_KEY",
             "AWS_ACCESS_KEY_ID",
             "AWS_SECRET_ACCESS_KEY",
             "AWS_SESSION_TOKEN",
@@ -108,6 +126,114 @@ def test_tests_pass_site_url_into_container() -> None:
             "PECOT_SCENARIO_AWS_ACCOUNT_ID",
             "PECOT_SCENARIO_AWS_SSO_ROLE_NAME",
         ]
+
+
+# ---------------------------------------------------------------- system-tests
+
+
+@allure.title("id-token の書き込みとテスト環境の順番待ちは、system-tests の job だけが持つ")
+def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
+    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job は `system-tests` だけです。その job が group `pecot-scenario-sandbox` を `queue: max` で待つことを確認します。"""
+    with given_step("ci.yml がある"):
+        pass
+    with when_step("各 job の権限と system-tests の concurrency を読む"):
+        jobs = _load()["jobs"]
+        with_id_token = sorted(
+            name
+            for name, job in jobs.items()
+            if (job.get("permissions") or {}).get("id-token") == "write"
+        )
+        concurrency = jobs["system-tests"]["concurrency"]
+    with then_step("id-token を持つのは system-tests だけで、テスト環境の順番を待つ"):
+        assert with_id_token == ["system-tests"]
+        assert "pecot-scenario-sandbox" in concurrency["group"]
+        assert concurrency["queue"] == "max"
+        assert concurrency["cancel-in-progress"] is False
+        assert "concurrency" not in jobs["tests"]
+        assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.lane }})"
+
+
+@allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")
+def test_clean_up_sandbox_uses_recreated_token() -> None:
+    """`system-tests` の job の `Clean up sandbox` の step のテストです。直前の step が同じ App でトークンを作り直し、片付けがそのトークンを使うことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("トークンを作る step と片付けの step を読む"):
+        names = _names("system-tests")
+        first = _step("system-tests", "Create sandbox token")
+        again = _step("system-tests", "Create cleanup token")
+        sweep = _step("system-tests", "Clean up sandbox")
+    with then_step("片付けの直前にトークンを作り直し、片付けはそのトークンで動く"):
+        assert names.index("Run checks") < names.index("Create cleanup token")
+        assert names.index("Create cleanup token") + 1 == names.index("Clean up sandbox")
+        assert again["uses"] == first["uses"]
+        assert again["with"] == first["with"]
+        assert again["continue-on-error"] is True
+        assert sweep["env"]["GH_TOKEN"] == "${{ steps.cleanup-token.outputs.token }}"
+        assert "steps.cleanup-token.outputs.token != ''" in sweep["if"]
+
+
+@allure.title("pecot-workflow のシステムテストには、Scenario ごとにトークンを作る App の鍵を渡す")
+def test_run_checks_passes_scenario_app_keys() -> None:
+    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、`pecot-workflow:test-features-system` のときだけ渡すことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("Run checks の step の env を読む"):
+        env = _step("system-tests", "Run checks")["env"]
+    with then_step("App の鍵は pecot-workflow のシステムテストのときだけ渡る"):
+        assert env["PECOT_SCENARIO_APP_CLIENT_ID"] == (
+            "${{ matrix.lane == 'pecot-workflow:test-features-system'"
+            " && (secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID) || '' }}"
+        )
+        assert env["PECOT_SCENARIO_APP_PRIVATE_KEY"] == (
+            "${{ matrix.lane == 'pecot-workflow:test-features-system'"
+            " && secrets.PECOT_SCENARIO_APP_PRIVATE_KEY || '' }}"
+        )
+        assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
+
+
+def _split(tmp_path: Path, lanes: list[dict[str, str]]) -> dict[str, str]:
+    out = tmp_path / "github-output"
+    out.write_text("", encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    env = {"LANES": json.dumps(lanes), "GITHUB_OUTPUT": str(out)}
+    result = _run_step(_step("lanes", "Split test lanes"), repo, env)
+    assert result.returncode == 0, result.stderr
+    return dict(line.split("=", 1) for line in read_output(out).splitlines())
+
+
+@allure.title("テスト環境と AWS の鍵を読むテストスイートだけを、system-tests の一覧に分ける")
+def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
+    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には `pecot-workflow` と `pecot-tools` の `test-features-system` だけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
+    with given_step("外の鍵を読むテストスイートとほかのテストスイートを含む一覧がある"):
+        lanes = [
+            {"lane": name, "slug": name.replace(":", "-")}
+            for name in (
+                "githooks:test-ci",
+                "pecot-tools:test-features-system",
+                "pecot-visual:test-features-system",
+                "pecot-workflow:test-features-system",
+            )
+        ]
+    with when_step("一覧を分ける step を実行する"):
+        out = _split(tmp_path, lanes)
+    with then_step("外の鍵を読む 2 つだけが system の一覧に入る"):
+        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[3]]
+        assert out["system_count"] == "2"
+        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[2]]
+        assert out["test_count"] == "2"
+
+
+@allure.title("テストスイートが 0 件のとき、どちらの一覧も空で数は 0 になる")
+def test_split_test_lanes_with_no_lanes(tmp_path: Path) -> None:
+    """`Split test lanes` の step に空の一覧を渡した場合のテストです。`test_lanes` と `system_lanes` が空の配列で、どちらの数も `0` になることを確認します。"""
+    with given_step("空のテストスイートの一覧がある"):
+        lanes: list[dict[str, str]] = []
+    with when_step("一覧を分ける step を実行する"):
+        out = _split(tmp_path, lanes)
+    with then_step("どちらの一覧も空で、数は 0 になる"):
+        assert out == {"test_lanes": "[]", "test_count": "0", "system_lanes": "[]", "system_count": "0"}
 
 
 # ---------------------------------------------------------------- tests の結果

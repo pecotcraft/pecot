@@ -88,9 +88,52 @@ export function requireSandboxToolCall(name: string, arguments_: Readonly<Record
 }
 
 const GH_WRITE_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
-const GH_FIELD_OPTIONS: ReadonlySet<string> = new Set(['-f', '-F', '--field', '--raw-field'])
 // gh の読むだけのサブコマンド。ほかは書き込みとして、書き先を確かめる
 const GH_READ_COMMANDS: ReadonlySet<string> = new Set(['run view', 'run list', 'variable get', 'variable list', 'pr view', 'pr list', 'issue view', 'issue list', 'auth token', 'auth status'])
+// gh api の値を取るフラグ（gh の pkg/cmd/api/api.go）。-i だけが値を取らない 1 文字のフラグ
+const GH_API_VALUE_FLAGS: ReadonlySet<string> = new Set(['hostname', 'method', 'field', 'raw-field', 'header', 'preview', 'input', 'template', 'jq', 'cache'])
+const GH_API_SHORT_FLAGS: ReadonlyMap<string, string> = new Map([['X', 'method'], ['F', 'field'], ['f', 'raw-field'], ['H', 'header'], ['p', 'preview'], ['t', 'template'], ['q', 'jq']])
+const GH_API_BODY_FLAGS: ReadonlySet<string> = new Set(['field', 'raw-field', 'input'])
+
+interface GhApiRequest {
+  readonly endpoint: string | undefined
+  readonly method: string | undefined
+  readonly hasBody: boolean
+}
+
+// フラグの名前と、引数に続けた値（--name=value・-Xvalue・-X=value・-iX value）。フラグでない引数は undefined
+function ghApiFlag(argument: string): { readonly name: string | undefined, readonly inline: string | undefined } | undefined {
+  if (argument.startsWith('--') && argument.length > 2) {
+    const separator = argument.indexOf('=')
+    return separator === -1 ? { name: argument.slice(2), inline: undefined } : { name: argument.slice(2, separator), inline: argument.slice(separator + 1) }
+  }
+  if (!argument.startsWith('-') || argument.length === 1) return undefined
+  const flags = argument.slice(1).replace(/^i+/, '')
+  const value = flags.slice(1).replace(/^=/, '')
+  return { name: GH_API_SHORT_FLAGS.get(flags.charAt(0)), inline: value === '' ? undefined : value }
+}
+
+// gh api の引数を、gh のフラグの解釈（pflag）と同じ形で読む
+function ghApiRequest(arguments_: readonly string[]): GhApiRequest {
+  const rest = arguments_.slice(1)
+  let endpoint: string | undefined
+  let method: string | undefined
+  let hasBody = false
+  for (let index = 0; index < rest.length; index += 1) {
+    const argument = rest.at(index) ?? ''
+    const flag = ghApiFlag(argument)
+    if (flag === undefined) {
+      endpoint ??= argument
+      continue
+    }
+    if (flag.name === undefined || !GH_API_VALUE_FLAGS.has(flag.name)) continue
+    const value = flag.inline ?? rest.at(index + 1)
+    if (flag.inline === undefined) index += 1
+    if (flag.name === 'method') method = value?.toUpperCase()
+    else if (GH_API_BODY_FLAGS.has(flag.name)) hasBody = true
+  }
+  return { endpoint, method, hasBody }
+}
 
 function ghOption(arguments_: readonly string[], names: readonly string[]): string | undefined {
   const index = arguments_.findIndex(argument => names.includes(argument))
@@ -99,23 +142,20 @@ function ghOption(arguments_: readonly string[], names: readonly string[]): stri
   return prefixed?.slice(prefixed.indexOf('=') + 1)
 }
 
-function isGhWrite(arguments_: readonly string[]): boolean {
-  if (arguments_[0] === 'api') {
-    const method = ghOption(arguments_, ['-X', '--method'])?.toUpperCase()
-    // gh api は -f・-F があると既定で POST にする
-    return method === undefined ? arguments_.some(argument => GH_FIELD_OPTIONS.has(argument)) : GH_WRITE_METHODS.has(method)
-  }
-  return !GH_READ_COMMANDS.has(arguments_.slice(0, 2).join(' '))
+// gh api は --method が無いと、パラメータか --input があれば POST にする
+function isGhApiWrite(request: GhApiRequest): boolean {
+  return request.method === undefined ? request.hasBody : GH_WRITE_METHODS.has(request.method)
 }
 
 /**
 gh の書き込みの書き先が、検証用のリポかを確かめる。書き先が違えば、実行する前に例外を投げる
 */
 export function requireSandboxGhCall(arguments_: readonly string[]): void {
-  if (!isGhWrite(arguments_)) return
-  const repository = arguments_[0] === 'api'
-    ? /^\/?repos\/([^/]+\/[^/?]+)/.exec(arguments_.find(argument => !argument.startsWith('-') && argument !== 'api' && argument.includes('/')) ?? '')?.[1]
-    : ghOption(arguments_, ['-R', '--repo'])
+  const request = arguments_[0] === 'api' ? ghApiRequest(arguments_) : undefined
+  if (request === undefined ? GH_READ_COMMANDS.has(arguments_.slice(0, 2).join(' ')) : !isGhApiWrite(request)) return
+  const repository = request === undefined
+    ? ghOption(arguments_, ['-R', '--repo'])
+    : /^\/?repos\/([^/]+\/[^/?]+)/.exec(request.endpoint ?? '')?.[1]
   if (repository?.toLowerCase() !== REPOSITORY) {
     throw new Error(`検証用のリポ（${REPOSITORY}）の外へ gh で書き込もうとしたので止めました: gh ${arguments_.slice(0, 3).join(' ')}（書き先 ${repository ?? '不明'}）`)
   }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ci-result の判定。checks・lanes・tests の結果を照らし、テストスイートごとの結論を 1 行ずつ出す。
-# env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
+# ci-result の判定。checks・lanes・tests・system-tests の結果を照らし、テストスイートごとの結論を 1 行ずつ出す。
+# env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・SYSTEM_TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
+# LANES_JSON は tests と system-tests に分ける前の一覧。どちらの job もチェックの名前は `tests (<lane>)`。
 # LINT_MODE=skip のとき lint の job は飛ばされている。空・run は lint の success を求める。
 # CI_RESULT_JOBS_FILE があれば、gh run view の代わりにそのファイル（--json jobs の出力）を読む。
 
@@ -70,9 +71,11 @@ else
 fi
 
 if [ "$LANES_COUNT" = "0" ]; then
-    # 飛ばした job は展開前の名前で出るため、名前で数えず needs.tests.result で確かめる。
+    # 飛ばした job のチェックは展開前の名前になるので、名前で数えず needs.<job>.result を確かめる。
     echo "tests: 0 テストスイート ($TESTS_RESULT)"
+    echo "system-tests: 0 テストスイート (${SYSTEM_TESTS_RESULT:-})"
     [ "$TESTS_RESULT" = "skipped" ] || failed=1
+    [ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] || failed=1
     exit "$failed"
 fi
 

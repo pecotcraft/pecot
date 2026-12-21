@@ -91,6 +91,9 @@ describe('requireSandboxGhCall', () => {
     { case: '読むだけのサブコマンド', arguments_: ['run', 'view', '1', '-R', 'pecotcraft/pecot'] },
     { case: '検証用のリポへの api の書き込み', arguments_: ['api', '-X', 'PUT', 'repos/pecotcraft/pecot-sandbox/actions/variables/A'] },
     { case: '検証用のリポへのサブコマンドの書き込み', arguments_: ['pr', 'merge', '1', '--repo', 'pecotcraft/pecot-sandbox', '--squash'] },
+    { case: '-X GET を指定した -f の付いた api', arguments_: ['api', '-X', 'GET', 'repos/pecotcraft/pecot/issues', '-f', 'state=open'] },
+    { case: 'ヘッダと jq の値を持つ読むだけの api', arguments_: ['api', '-H', 'Accept: application/vnd.github+json', '-i', '--paginate', '--jq', '.[]', 'repos/pecotcraft/pecot/issues'] },
+    { case: '-H の後に書き先を置いた検証用のリポへの書き込み', arguments_: ['api', '-H', 'Accept: application/vnd.github+json', '-XPOST', 'repos/pecotcraft/pecot-sandbox/issues'] },
   ])('$case は通す', async ({ arguments_ }) => {
     await explains('gh の書き先を確かめる関数のテストです。読むだけの呼び出しと、検証用のリポへの書き込みの場合に、例外を送出しないことを確認します。')
     const call = givenStepSync('gh の引数がある', () => arguments_)
@@ -105,6 +108,17 @@ describe('requireSandboxGhCall', () => {
   it.each([
     { case: '-f の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-f', 'title=x'], target: 'pecotcraft/pecot' },
     { case: 'DELETE の api', arguments_: ['api', '--method=DELETE', 'repos/pecotcraft/pecot/git/refs/heads/x'], target: 'pecotcraft/pecot' },
+    { case: '--input の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '--input', 'body.json'], target: 'pecotcraft/pecot' },
+    { case: '--input= の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '--input=-'], target: 'pecotcraft/pecot' },
+    { case: '値を続けた -f の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-ftitle=x'], target: 'pecotcraft/pecot' },
+    { case: '値を続けた -F の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-Fnumber=1'], target: 'pecotcraft/pecot' },
+    { case: '-i と続けた -f の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-iftitle=x'], target: 'pecotcraft/pecot' },
+    { case: '--field= の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '--field=number=1'], target: 'pecotcraft/pecot' },
+    { case: '--raw-field= の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '--raw-field=title=x'], target: 'pecotcraft/pecot' },
+    { case: '-XPOST の api', arguments_: ['api', '-XPOST', 'repos/pecotcraft/pecot/issues'], target: 'pecotcraft/pecot' },
+    { case: '-X=PATCH の api', arguments_: ['api', '-X=PATCH', 'repos/pecotcraft/pecot/issues/1'], target: 'pecotcraft/pecot' },
+    { case: '--method POST の api', arguments_: ['api', '--method', 'post', 'repos/pecotcraft/pecot/issues'], target: 'pecotcraft/pecot' },
+    { case: '書き先がリポでない api の書き込み', arguments_: ['api', 'graphql', '-f', 'query=mutation{}'], target: '不明' },
     { case: 'リポの無いサブコマンド', arguments_: ['workflow', 'run', 'ci.yml'], target: '不明' },
   ])('$case は、実行前に例外を投げる', async ({ arguments_, target }) => {
     await explains('gh の書き先を確かめる関数のテストです。検証用のリポの外か、書き先の分からない書き込みの場合は、書き先を含む例外を送出することを確認します。')

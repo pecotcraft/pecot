@@ -29,6 +29,11 @@ _EXEMPT: dict[str, str] = {
         "キャッシュを使わないので再利用の誤りは起きない"
     ),
     "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
+    "PECOT_SCENARIO_APP_CLIENT_ID": (
+        "pecot-workflow:test-features-system（cache: false）が読む。CI が渡す GitHub App の値で、"
+        "キャッシュを使わないので再利用の誤りは起きない"
+    ),
+    "PECOT_SCENARIO_APP_PRIVATE_KEY": "PECOT_SCENARIO_APP_CLIENT_ID と同じ。秘密の値をハッシュに入れない点も合う",
     "PECOTV_SKIP_INSTALL": "test target の command が 1 を渡す。install と共有 build を nx の別 target に分ける",
     "PECOTV_SKIP_LIB_BUILD": (
         "build-slidev の command が 1 を渡す定数。nx では text-rules:build が先に dist を作る。"
