@@ -18,6 +18,7 @@ import type {
   Annotation,
   CalloutAnnotation,
   HeaderField,
+  HighlightAnnotation,
   NormalizedEvidenceItem,
   Point,
   Rect,
@@ -547,7 +548,7 @@ interface PixelRect {
 
 /**
 画像の上の注記 (highlight・arrow) は spec の順に写す。吹き出しは指し先の高さの順に右の余白へ並べ、
-枠と、枠の左辺の中点から指し先への矢印の 2 つの図形にする。
+枠と、枠の左辺の中点から矢印の先 (arrowTarget) への矢印の 2 つの図形にする。
 */
 function toAnnotationShapes(
   annotations: readonly Annotation[],
@@ -559,6 +560,9 @@ function toAnnotationShapes(
     displayWidthPx,
     displayHeightPx,
   )
+  const highlightRects = annotations
+    .filter((annotation): annotation is HighlightAnnotation => annotation.type === 'highlight')
+    .map(annotation => toPixelRect(annotation.box, displayWidthPx, displayHeightPx))
   return annotations.flatMap((annotation): readonly AnnotationShape[] => {
     switch (annotation.type) {
       case 'callout': {
@@ -566,7 +570,7 @@ function toAnnotationShapes(
         if (placed === undefined) throw new Error('callout box is not placed')
         return [
           { kind: 'callout', text: annotation.text, ...toEmu(placed.box) },
-          toArrowShape({ x: placed.box.left, y: placed.middleY }, placed.anchor),
+          toArrowShape({ x: placed.box.left, y: placed.middleY }, arrowTarget(placed.anchor, highlightRects)),
         ]
       }
       case 'highlight': {
@@ -577,6 +581,20 @@ function toAnnotationShapes(
       }
     }
   })
+}
+
+/**
+anchor を含む強調枠のうち面積の最小のもの (同じなら spec の先のもの) の右辺の縦の中央。含む枠が無ければ anchor。
+判定は描画と同じ整数 px の矩形で行い、辺の上は内側とする。
+*/
+function arrowTarget(anchor: PixelPoint, highlights: readonly PixelRect[]): PixelPoint {
+  let target: PixelRect | undefined
+  for (const rect of highlights) {
+    const isInside = anchor.x >= rect.left && anchor.x <= rect.left + rect.width
+      && anchor.y >= rect.top && anchor.y <= rect.top + rect.height
+    if (isInside && (target === undefined || rect.width * rect.height < target.width * target.height)) target = rect
+  }
+  return target === undefined ? anchor : { x: target.left + target.width, y: Math.round(target.top + target.height / 2) }
 }
 
 interface PixelPoint {
