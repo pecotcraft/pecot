@@ -86,4 +86,4 @@ Feature: v-evidence
   Rule: v-evidence は、各項目の見出しに、その画面で確認する内容を 1 行で記載し、確認の結果を画像と赤枠と注釈で示す
 
   @req-v-evidence-006
-  Rule: 利用者がスレッドに書いた SQL やコマンドを、v-evidence はそれを実行した画像の項目にそのまま書き写す
+  Rule: 利用者がスレッドに書いた SQL やコマンドと、Claude が実行した SQL やコマンドを、v-evidence はそれを実行した画像の項目にそのまま書き写す
