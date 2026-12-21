@@ -4,7 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator, PickleStepType } from "@cucumber/messages";
 
@@ -60,16 +60,19 @@ const parse = (source, uri) => {
   return { document, pickles: compile(document, uri, newId) };
 };
 
-// 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<番号> を 1 つ付与できる
+// 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<.feature のファイル名>-<番号> を 1 つ付与できる
 const REQ_PREFIX = /^@req-/i;
-const REQ_ID = /^@req-(?:\d{3}|[1-9]\d{3,})$/;
+const REQ_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
 const FEATURE_FILE = /(^|\/)tests\/features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
 
 const isRequirement = (tag) => REQ_PREFIX.test(tag.name);
 
 // 場所は feature・rule・scenario・examples の AST のタグで見る。
-const requirementProblems = (feature) => {
+const requirementProblems = (feature, path) => {
+  const stem = basename(path, ".feature");
+  const prefix = `@req-${stem}-`;
+  const isId = (name) => name.startsWith(prefix) && REQ_NUMBER.test(name.slice(prefix.length));
   const problems = [];
   const ids = [];
   const outside = (tags) => {
@@ -80,8 +83,8 @@ const requirementProblems = (feature) => {
       if (child.rule) {
         const tags = child.rule.tags.filter(isRequirement);
         for (const tag of tags) {
-          if (REQ_ID.test(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
-          else problems.push([tag.location.line, "requirement id must be @req-<number>"]);
+          if (isId(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
+          else problems.push([tag.location.line, `requirement id must be @req-${stem}-<number>`]);
         }
         if (tags.length > 1) problems.push([child.rule.location.line, "requirement id must be 1 per Rule"]);
         visit(child.rule.children);
@@ -152,7 +155,7 @@ const collectOccurrences = (root, display) => {
   for (const file of featureFiles(root).sort()) {
     const feature = parseFeature(file);
     if (!feature) continue;
-    for (const { id, line } of requirementProblems(feature).ids) {
+    for (const { id, line } of requirementProblems(feature, file).ids) {
       if (!occurrences.has(id)) occurrences.set(id, []);
       occurrences.get(id).push({ file: resolve(file), line, shown: display(file) });
     }
@@ -176,7 +179,7 @@ const check = (path) => {
   const problems = [];
   const names = new Map();
   for (const pickle of parsed.pickles) problems.push(...checkPickle(pickle, steps, names));
-  problems.push(...requirementProblems(feature).problems);
+  problems.push(...requirementProblems(feature, path).problems);
   return problems;
 };
 
@@ -231,7 +234,7 @@ const duplicateProblems = (path) => {
   const feature = parseFeature(path);
   if (!feature) return [];
   const problems = [];
-  for (const { id, line } of requirementProblems(feature).ids) {
+  for (const { id, line } of requirementProblems(feature, path).ids) {
     const other = occurrences.get(id)?.find((each) => !(each.file === resolve(path) && each.line === line));
     if (other) problems.push([line, `requirement id '${id}' is also used at ${other.shown}:${other.line}`]);
   }

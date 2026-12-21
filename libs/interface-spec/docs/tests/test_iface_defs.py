@@ -447,11 +447,11 @@ def _requirement(rid: str, rule: str, kind: str, name: str) -> dict[str, Any]:
 
 # interface-spec requirements の出力の形。項目・製品・スキルの主題の要件を 1 つ以上ずつ持つ。
 REQUIREMENTS = [
-    _requirement("req-001", "one run の要件", "item", "one run"),
-    _requirement("req-002", "sample_two の 1 つ目の要件", "item", "sample_two"),
-    _requirement("req-003", "sample_two の 2 つ目の要件", "item", "sample_two"),
-    _requirement("req-004", "製品の要件", "product", "sample"),
-    _requirement("req-005", "スキルの要件", "skill", "w-sample"),
+    _requirement("req-a-001", "one run の要件", "item", "one run"),
+    _requirement("req-a-002", "sample_two の 1 つ目の要件", "item", "sample_two"),
+    _requirement("req-a-003", "sample_two の 2 つ目の要件", "item", "sample_two"),
+    _requirement("req-a-004", "製品の要件", "product", "sample"),
+    _requirement("req-a-005", "スキルの要件", "skill", "w-sample"),
 ]
 
 
@@ -474,7 +474,7 @@ def test_requirement_tables_have_id_and_requirement_columns(
             assert re.findall(r"<th[^>]*><p>([^<]*)</p></th>", head) == ["ID", "要件"]
         for word in ("テスト結果", "未実行", "成功", "失敗したテスト", "スキップしたテスト"):
             assert word not in page, word
-        assert re.search(r'<tr[^>]*id="req-001"', page)
+        assert re.search(r'<tr[^>]*id="req-a-001"', page)
 
 
 @allure.title("ページの生成では、定義書の項目ごとのページを書き出す")
@@ -640,11 +640,11 @@ def test_requirement_rows_carry_the_id(tmp_path: Path, capfd: pytest.CaptureFixt
         assert built.code == 0
         page = built.html("page.html")
         rows = re.findall(r'<tr[^>]*id="([^"]+)"', page)
-        assert rows == ["req-002", "req-003"]
+        assert rows == ["req-a-002", "req-a-003"]
         assert requirement_heads(page) == [["ID", "要件"]]
         assert "SM-TWO-02" not in page
-        assert requirements_of(built) == {"req-002", "req-003"}
-        assert built.needs["req-002"]["belongs"] == ["SM-TWO"]
+        assert requirements_of(built) == {"req-a-002", "req-a-003"}
+        assert built.needs["req-a-002"]["belongs"] == ["SM-TWO"]
 
 
 @allure.title(
@@ -652,7 +652,7 @@ def test_requirement_rows_carry_the_id(tmp_path: Path, capfd: pytest.CaptureFixt
 )
 @pytest.mark.parametrize(
     ("requirements", "expected"),
-    [(REQUIREMENTS, ["req-004"]), ([], [])],
+    [(REQUIREMENTS, ["req-a-004"]), ([], [])],
     ids=["with-product-requirements", "without-requirements"],
 )
 def test_common_shows_product_requirements_or_drops_the_section(
@@ -984,7 +984,7 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
             head == ["ID", "要件", "テスト"] for head in requirement_heads(page)
         )
         ids = requirements_of(built)
-        assert ids == {"req-001", "req-002", "req-003", "req-004"}
+        assert ids == {"req-a-001", "req-a-002", "req-a-003", "req-a-004"}
         assert report_links(page) == {i: f"{REPORT}?tags=%40{i}" for i in ids}
 
 
@@ -1002,7 +1002,7 @@ def test_report_column_sits_beside_the_requirement(
         page = built.html()
         assert requirement_heads(page)
         assert all(head == ["ID", "要件", "テスト"] for head in requirement_heads(page))
-        assert report_links(page)["req-003"] == f"{REPORT}?tags=%40req-003"
+        assert report_links(page)["req-a-003"] == f"{REPORT}?tags=%40req-a-003"
 
 
 @allure.title("生成したページからテストレポートへのリンクは、側のルートを基準とする相対パスで表す")
@@ -1018,7 +1018,7 @@ def test_report_links_on_generated_pages_point_to_the_side_root(
         assert built.code == 0, built.warnings
         page = "_generated/sample/one-run.html"
         assert links_of(footer_of(built, page))["テストレポート"] == f"../../{REPORT}"
-        assert report_links(built.html(page)) == {"req-001": f"../../{REPORT}?tags=%40req-001"}
+        assert report_links(built.html(page)) == {"req-a-001": f"../../{REPORT}?tags=%40req-a-001"}
 
 
 @allure.title("リリース版では、レポートに含むプラグインの要件の行から、テストレポートへリンクする")
@@ -1149,11 +1149,11 @@ def test_requirement_cell_points_to_the_side_root(docname: str, up: str) -> None
     with given_step("テストレポートの URL がある"):
         report = REPORT
     with when_step("ページの名前と要件の ID から「テスト」の列の HTML を作る"):
-        cell = requirement_cell(docname, report, "req-001")
+        cell = requirement_cell(docname, report, "req-a-001")
     with then_step("ページからの相対パスで、要件の絞り込みと結果の数のファイルを指す"):
-        assert links_of(cell) == {"テスト": f"{up}{REPORT}?tags=%40req-001"}
+        assert links_of(cell) == {"テスト": f"{up}{REPORT}?tags=%40req-a-001"}
         assert f'data-requirements-url="{up}test-report/requirements.json"' in cell
-        assert 'data-requirement-id="req-001"' in cell
+        assert 'data-requirement-id="req-a-001"' in cell
 
 
 _COMMON = {

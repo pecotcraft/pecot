@@ -152,7 +152,7 @@ describe('requirements', () => {
       await mkdir(path.join(created, 'libs/interface-spec'), { recursive: true })
       await mkdir(path.join(created, 'plugins/alpha/tests/features'), { recursive: true })
       await cp(path.join(defaultRoot(), 'libs/interface-spec/targets.json'), path.join(created, 'libs/interface-spec/targets.json'))
-      await writeFile(path.join(created, 'plugins/alpha/tests/features/a.feature'), 'Feature: alpha\n\n  @req-001\n  Rule: 要件\n\n    @component\n    Scenario: S\n      Given 前\n      When 操作\n        """\n        x\n        """\n      Then 後\n')
+      await writeFile(path.join(created, 'plugins/alpha/tests/features/a.feature'), 'Feature: alpha\n\n  @req-a-001\n  Rule: 要件\n\n    @component\n    Scenario: S\n      Given 前\n      When 操作\n        """\n        x\n        """\n      Then 後\n')
       await exec('git', ['init', '-q'], { cwd: created })
       await exec('git', ['add', '-A'], { cwd: created })
       return created
@@ -163,7 +163,7 @@ describe('requirements', () => {
         expect(result).toEqual({
           code: 1,
           stdout: '',
-          stderr: 'plugins/alpha/tests/features/a.feature:4: Feature \'alpha\' of requirement \'@req-001\' names no product, MCP tool, Action or skill\n',
+          stderr: 'plugins/alpha/tests/features/a.feature:4: Feature \'alpha\' of requirement \'@req-a-001\' names no product, MCP tool, Action or skill\n',
         })
       })
     }

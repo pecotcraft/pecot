@@ -635,7 +635,7 @@ def main(
     return code
 
 
-_REQUIREMENT_TAG = re.compile(r"@req-(?:\d{3}|[1-9]\d{3,})")
+_REQUIREMENT_TAG = re.compile(r"@req-[a-z0-9_-]+-(?:\d{3}|[1-9]\d{3,})")
 
 
 def requirement_counts(results: list[Path]) -> dict[str, int]:
