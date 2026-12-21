@@ -230,8 +230,8 @@ importers:
         specifier: 13.3.0
         version: 13.3.0
       '@cucumber/gherkin':
-        specifier: 42.0.1
-        version: 42.0.1
+        specifier: 43.1.2
+        version: 43.1.2
       '@cucumber/messages':
         specifier: 34.2.1
         version: 34.2.1
@@ -390,8 +390,8 @@ importers:
   libs/interface-spec:
     dependencies:
       '@cucumber/gherkin':
-        specifier: 42.0.1
-        version: 42.0.1
+        specifier: 43.1.2
+        version: 43.1.2
       '@cucumber/messages':
         specifier: 34.2.1
         version: 34.2.1
@@ -557,8 +557,8 @@ importers:
   libs/scenario-runs:
     dependencies:
       '@cucumber/gherkin':
-        specifier: 42.0.1
-        version: 42.0.1
+        specifier: 43.1.2
+        version: 43.1.2
       '@modelcontextprotocol/client':
         specifier: ^2.4.0
         version: 2.4.0
@@ -645,8 +645,8 @@ importers:
         specifier: 1.0.0
         version: 1.0.0(textlint@15.8.0(supports-color@7.2.0))
       '@cucumber/gherkin':
-        specifier: 42.0.1
-        version: 42.0.1
+        specifier: 43.1.2
+        version: 43.1.2
       '@cucumber/messages':
         specifier: 34.2.1
         version: 34.2.1
@@ -1725,6 +1725,9 @@ packages:
 
   '@cucumber/gherkin@42.0.1':
     resolution: {integrity: sha512-Kqg0ULhWqbXp/a1c04ND4sS4KTlIL831tQ0NhZLXWdEhT6LiNsZ5LFRzy/lBy7QQpcKhroKp/i3C2WdEnRBKNg==}
+
+  '@cucumber/gherkin@43.1.2':
+    resolution: {integrity: sha512-f7sx8NUuRZJDwvTEbwyDp8DWpZxFl1STiA/skPIrf3SfkFRhNUDat5CjtiUoyzFaFsfywZxJE2N94mG5g7LmZQ==}
 
   '@cucumber/html-formatter@24.2.0':
     resolution: {integrity: sha512-6Y5ijKyFeNiaMdcYna/fo1Bluzebm8L+vSAyuymIt7Dxu5Fq1sDYMGqR1rYeuNdJmXyu/YRtGLOsrZdCJCQGIg==}
@@ -9224,6 +9227,10 @@ snapshots:
       source-map-support: 0.5.21
 
   '@cucumber/gherkin@42.0.1':
+    dependencies:
+      '@cucumber/messages': 34.2.1
+
+  '@cucumber/gherkin@43.1.2':
     dependencies:
       '@cucumber/messages': 34.2.1
 
