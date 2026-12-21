@@ -68,7 +68,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implem
 
 できた各ファイルを編集する。セクション構造（見出し）を保ち、テンプレート冒頭コメントの `読者:`・`書き方:` に従って埋める。spec/plan の本文は Artifacts のリンクで読者に届ける。
 `title`・`owner`・`repo`・`parent_owner`・`parent_repo`・`parent_issue_number` を設定し、Step 2 の前提を `blocked_by` に写す。題の番号は Epic の sub-issue の題で使っていない番号を、フェーズの順に振る。
-`project_fields` の `pecot-lane` は、利用者が分類の値を言ったときだけ書く。言っていなければ空のままにし、尋ねもしない。
+`project_fields` の `pecot-lane` は、利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類の値を指定したときだけ書く。どちらにも無ければ空のままにし、尋ねもしない。
 
 `blocked_by` の写し方は次のとおり。
 
