@@ -96,7 +96,7 @@ export function sandboxToolCaller(client: ToolClient): GithubMcp {
 */
 export async function connectGithubMcp(options: GithubMcpOptions = {}): Promise<GithubMcp> {
   const transport = new StdioClientTransport({ ...githubMcpServerParameters(options.environment ?? process.env), stderr: 'inherit' })
-  const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
+  const client = new Client({ name: 'pecot-ci-sandbox-writer', version: '0.0.0' })
   await client.connect(transport)
   return sandboxToolCaller(client)
 }

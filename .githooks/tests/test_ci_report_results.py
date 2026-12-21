@@ -114,8 +114,8 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",
-            "PECOT_SCENARIO_APP_CLIENT_ID",
-            "PECOT_SCENARIO_APP_PRIVATE_KEY",
+            "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID",
+            "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY",
             "AWS_ACCESS_KEY_ID",
             "AWS_SECRET_ACCESS_KEY",
             "AWS_SESSION_TOKEN",
@@ -133,7 +133,7 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
 
 @allure.title("id-token の書き込みとテスト環境の順番待ちは、system-tests の job だけが持つ")
 def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
-    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job は `system-tests` だけです。その job が group `pecot-scenario-sandbox` を `queue: max` で待つことを確認します。"""
+    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job は `system-tests` だけです。その job が group `pecot-ci-sandbox-writer` を `queue: max` で待つことを確認します。"""
     with given_step("ci.yml がある"):
         pass
     with when_step("各 job の権限と system-tests の concurrency を読む"):
@@ -146,7 +146,7 @@ def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
         concurrency = jobs["system-tests"]["concurrency"]
     with then_step("id-token を持つのは system-tests だけで、テスト環境の順番を待つ"):
         assert with_id_token == ["system-tests"]
-        assert "pecot-scenario-sandbox" in concurrency["group"]
+        assert "pecot-ci-sandbox-writer" in concurrency["group"]
         assert concurrency["queue"] == "max"
         assert concurrency["cancel-in-progress"] is False
         assert "concurrency" not in jobs["tests"]
@@ -181,13 +181,13 @@ def test_run_checks_passes_scenario_app_keys() -> None:
     with when_step("Run checks の step の env を読む"):
         env = _step("system-tests", "Run checks")["env"]
     with then_step("App の鍵は pecot-workflow のシステムテストのときだけ渡る"):
-        assert env["PECOT_SCENARIO_APP_CLIENT_ID"] == (
+        assert env["PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID"] == (
             "${{ matrix.lane == 'pecot-workflow:test-features-system'"
-            " && (secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID) || '' }}"
+            " && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}"
         )
-        assert env["PECOT_SCENARIO_APP_PRIVATE_KEY"] == (
+        assert env["PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY"] == (
             "${{ matrix.lane == 'pecot-workflow:test-features-system'"
-            " && secrets.PECOT_SCENARIO_APP_PRIVATE_KEY || '' }}"
+            " && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
         )
         assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
 

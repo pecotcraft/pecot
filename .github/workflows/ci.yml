@@ -420,7 +420,7 @@ jobs:
       id-token: write
     # テスト環境は 1 つなので、テスト環境に書くテストスイートは PR をまたいで 1 本ずつ順に動かす。
     concurrency:
-      group: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 'pecot-scenario-sandbox' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
+      group: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 'pecot-ci-sandbox-writer' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
       cancel-in-progress: false
       queue: max
     # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。
@@ -439,8 +439,8 @@ jobs:
         PECOT_REPORT_SITE_URL
         GH_TOKEN
         PECOT_CUJ_ISSUE
-        PECOT_SCENARIO_APP_CLIENT_ID
-        PECOT_SCENARIO_APP_PRIVATE_KEY
+        PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID
+        PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY
         AWS_ACCESS_KEY_ID
         AWS_SECRET_ACCESS_KEY
         AWS_SESSION_TOKEN
@@ -483,8 +483,8 @@ jobs:
         if: matrix.lane == 'pecot-workflow:test-features-system'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_SCENARIO_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
           repositories: pecot-sandbox
 
@@ -504,8 +504,8 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
-          PECOT_SCENARIO_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-system' && (secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID) || '' }}
-          PECOT_SCENARIO_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-system' && secrets.PECOT_SCENARIO_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-system' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-system' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
           PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-system' && secrets.PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS || '' }}
           PECOT_SCENARIO_AWS_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_START_URL || vars.PECOT_SCENARIO_AWS_SSO_START_URL) || '' }}
           PECOT_SCENARIO_AWS_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_REGION || vars.PECOT_SCENARIO_AWS_SSO_REGION) || '' }}
@@ -520,8 +520,8 @@ jobs:
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.PECOT_SCENARIO_APP_CLIENT_ID || vars.PECOT_SCENARIO_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_SCENARIO_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
           repositories: pecot-sandbox
 

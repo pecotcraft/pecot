@@ -29,8 +29,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
   - `pecot-workflow:test-features-system` と `pecot-tools:test-features-system` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
-    `pecot-workflow` はリポの App `pecot-scenario` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
-    - `pecot-workflow:test-features-system` は、concurrency の group `pecot-scenario-sandbox` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。テストの実行の後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除する。削除するのは、テスト環境に残ったものだ
+    `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
+    - `pecot-workflow:test-features-system` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。テストの実行の後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除する。削除するのは、テスト環境に残ったものだ
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）

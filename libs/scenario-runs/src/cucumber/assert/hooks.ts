@@ -9,7 +9,7 @@ import type { AssertWorld } from './world.js'
 setDefaultTimeout(30 * 60 * 1000)
 
 // CI が GH_TOKEN に渡す installation access token は 1 時間で切れるので、App の鍵があれば Scenario ごとに作り直す
-const sandboxToken = sandboxTokenSource({ clientId: process.env['PECOT_SCENARIO_APP_CLIENT_ID'], privateKey: process.env['PECOT_SCENARIO_APP_PRIVATE_KEY'] })
+const sandboxToken = sandboxTokenSource({ clientId: process.env['PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID'], privateKey: process.env['PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY'] })
 
 Before({ name: '検証用のリポのトークンを更新する' }, function () {
   const fresh = sandboxToken()
