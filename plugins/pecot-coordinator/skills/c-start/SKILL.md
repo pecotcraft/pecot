@@ -1,10 +1,10 @@
 ---
 name: c-start
 description: |
-  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。Epic の起票と、利用者が名指しした Epic の分解のスレッドも立てます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that files an Epic or breaks down one the user names, and checking that the plugins and the pecot actions are in place.
+  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。Issue の起票と、利用者が名指しした Epic の分解のスレッドも立てます。
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that files an Issue or breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick, w-breakdown and w-pr).
-when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Epic の起票・分解をスレッドに始めさせたい"
+when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Issue の起票・Epic の分解をスレッドに始めさせたい"
 ---
 
 # Issue の作業を始めさせる
@@ -74,13 +74,11 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 - 利用者がスレッドの一覧で作業を見分けられるよう、`issue_read`（`get`）で Issue の題を読んでから、スレッドの題を `#<Issue の番号> <作業の目的を表す文>` の形にする。例: `#<Issue の番号> README の誤字を直す`
 - 指示には PR を出すリポをスレッドのセッションへつなぐことも添える
 - Issue の無い小さな作業は新しいスレッドで `/pecot-w:w-quick` を実行させる
-- 利用者が Epic の起票を頼んだら、新しいスレッドで `/pecot-w:w-backlog` を実行させる。依頼に無い範囲が Epic に入らないよう、指示に記載するのは、利用者の発言の引用と `/pecot-w:w-backlog` と、スレッドのセッションへつなぐリポだけにする。範囲は、w-backlog のスレッドが利用者に確かめる
-  - つなぐリポは `aggregation_repo` のリポにする。`aggregation_repo` が null なら、利用者が挙げたリポにする
+- 利用者が Issue の起票を頼んだら、新しいスレッドで起票させる。Epic なら `/pecot-w:w-backlog` を、Epic か Tracker のサブタスクなら `/pecot-w:w-ready` を実行させる。指示に記載するのは、利用者の発言の引用と起票のスキルと、スレッドのセッションへつなぐリポだけにする。依頼に無い範囲が Issue に入るのを防ぐためである。範囲は、起票するスレッドが利用者に確かめる
+  - w-backlog のときにつなぐリポは `aggregation_repo` のリポにする。`aggregation_repo` が null なら、利用者が挙げたリポにする
+  - w-ready のときにつなぐリポは、利用者が挙げたリポにする。挙げていなければ、親の Epic か Tracker のリポにする
 - 利用者が名指しした Issue が Epic なら、`/pecot-w:w-active` の代わりに「Epic の分解」の節のとおりにスレッドを立てる。`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする
 - 開発を伴わない運用の作業（ボードの移行など）は、きっかけになった PR をマージしたスレッドに行わせる
-
-立てたスレッドが計画やカードへの答え、入力を待っているとき、利用者がその答えを coordinator に書いたら、その発言を添えてスレッドに送る。承認と答えには、利用者本人の言葉を使う。
-利用者が coordinator に宛てて書いた質問や意見には、coordinator がチャットで答える。スレッドに送る発言は、スレッドが待っている答えと入力に限る。
 
 スレッドの返信や利用者の書き込みで PR のマージを知ったら、Skill ツールで `pecot-c:c-patrol` を呼び、次の巡回を待たずに c-patrol の手順を行う。
 
