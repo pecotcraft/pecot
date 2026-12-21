@@ -4,7 +4,7 @@
 
 | 項目 | 決まり |
 |---|---|
-| 形 | `@req-<ファイル名>-<番号>`。ファイル名は Rule のある `.feature` の名前から `.feature` を除いたもの。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@req-w-active-007`）。#1394 で、リポ全体の連番から `.feature` ごとの連番に変更した |
+| 形 | `@req-<ファイル名>-<番号>`。ファイル名は Rule のある `.feature` の名前から `.feature` を除いたもので、英小文字・数字・`_`・`-` だけにする。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@req-w-active-007`）。#1394 で、リポ全体の連番から `.feature` ごとの連番に変更した |
 | 付与する場所 | `Rule:` の行の直前。1 つの Rule に 1 つ |
 | 一意 | `libs/` を含む、リポのすべての `.feature` の中で一意 |
 | 新しい番号 | その `.feature` の最大の番号に 1 を足した値 |
@@ -29,6 +29,7 @@ Feature: w-active
 |---|---|---|
 | 識別子の重複 | pre-commit の `check-features`、サイトの作成 | `<ファイル>:<行>: requirement id '<識別子>' is also used at <ファイル>:<行>` |
 | 識別子の形式 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be @req-<ファイル名>-<number>` |
+| ファイル名の文字 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id needs a .feature name of a-z, 0-9, _ and -` |
 | 識別子の場所 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id belongs on a Rule` |
 | 1 つの Rule の識別子の数 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be 1 per Rule` |
 

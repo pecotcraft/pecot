@@ -12,7 +12,7 @@
 
 - 2026-11-26 に、履歴をリリース版だけにし、置き場所を S3 に改めた（spec の FR-018〜FR-020）
 
-- テストへのリンク: `<側の URL>test-report/index.html?tags=%40req-<番号>`
+- テストへのリンク: `<側の URL>test-report/index.html?tags=%40req-<ファイル名>-<番号>`
 - レポートのテストからのリンク: `<側の URL>permalink.html?id=<要件の ID>`
 
 ## レーンが残すもの

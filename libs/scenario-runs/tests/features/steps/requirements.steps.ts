@@ -123,6 +123,11 @@ Given('一時のリポの plugins の `a.feature` と libs の `a.feature` の R
   writeFeature(this, BETA_SAME_NAME, featureLines(simpleRule(['@req-a-003'], 'libs の Rule')))
 })
 
+Given('一時のリポの `W-foo.feature` の Rule に `@req-W-foo-001` がある', function (this: FeatureRunWorld) {
+  const lines = featureLines(simpleRule(['@req-W-foo-001'], '大文字の名前の Rule'))
+  files.set(this, writeFeature(this, 'plugins/alpha/tests/features/W-foo.feature', lines))
+})
+
 const FORMS: readonly string[] = ['@req-a-7', '@req-a-0007', '@REQ-a-007', '@req-007', '@req-a-1000']
 const WRONG_FORMS = FORMS.slice(0, 4)
 
@@ -153,6 +158,12 @@ function expectFormMessage(world: FeatureRunWorld, tags: readonly string[]): voi
     if (!hasMessageAt(world, lineOf(file, tag), 'requirement id must be @req-a-<number>')) throw new Error(`${tag} の行に文言がありません:\n${world.output}`)
   }
 }
+
+Then('`@req-W-foo-001` の行に `requirement id needs a .feature name of a-z, 0-9, _ and -` と出力し、失敗する', function (this: FeatureRunWorld) {
+  failedOutput(this)
+  const file = fileOf(this)
+  if (!hasMessageAt(this, lineOf(file, '@req-W-foo-001'), 'requirement id needs a .feature name of a-z, 0-9, _ and -')) throw new Error(`@req-W-foo-001 の行に文言がありません:\n${this.output}`)
+})
 
 Then('`@req-b-001` の行に `requirement id must be @req-a-<number>` と出力し、失敗する', function (this: FeatureRunWorld) {
   expectFormMessage(this, ['@req-b-001'])

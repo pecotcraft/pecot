@@ -43,6 +43,15 @@ Feature: 要件の識別子とテストレポート
         """
 
     @component-integration
+    Scenario: 英小文字・数字・`_`・`-` のほかの文字を名前に含む .feature の識別子で止まる
+      Given 一時のリポの `W-foo.feature` の Rule に `@req-W-foo-001` がある
+      When 開発者が次のコマンドを実行する
+        """
+        node .githooks/pre-commit/check-features.mjs --root "$FIXTURE" "$FIXTURE/plugins/alpha/tests/features/W-foo.feature"
+        """
+      Then `@req-W-foo-001` の行に `requirement id needs a .feature name of a-z, 0-9, _ and -` と出力し、失敗する
+
+    @component-integration
     Scenario: 形式の誤った識別子で止まり、`@req-a-1000` では止まらない
       Given `a.feature` の Rule に `@req-a-7`・`@req-a-0007`・`@REQ-a-007`・`@req-007`・`@req-a-1000` を 1 つずつ付与している
       When 開発者が次のコマンドを実行する

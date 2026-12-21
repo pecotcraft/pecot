@@ -63,6 +63,8 @@ const parse = (source, uri) => {
 // 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<.feature のファイル名>-<番号> を 1 つ付与できる
 const REQ_PREFIX = /^@req-/i;
 const REQ_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
+// 識別子を読む interface-spec・test_report の正規表現と同じ文字
+const REQ_STEM = /^[\d_a-z-]+$/;
 const FEATURE_FILE = /(^|\/)tests\/features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
 
@@ -83,7 +85,8 @@ const requirementProblems = (feature, path) => {
       if (child.rule) {
         const tags = child.rule.tags.filter(isRequirement);
         for (const tag of tags) {
-          if (isId(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
+          if (!REQ_STEM.test(stem)) problems.push([tag.location.line, "requirement id needs a .feature name of a-z, 0-9, _ and -"]);
+          else if (isId(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
           else problems.push([tag.location.line, `requirement id must be @req-${stem}-<number>`]);
         }
         if (tags.length > 1) problems.push([child.rule.location.line, "requirement id must be 1 per Rule"]);
