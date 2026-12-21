@@ -92,7 +92,7 @@ function stepStatus(status: Status): string {
 }
 
 /**
-@system の Scenario の実行の記録を、Allure の結果にする。記録が無ければ skipped にする
+@system と @system-integration の Scenario の実行の記録を、Allure の結果にする。記録が無ければ skipped にする
 */
 export function allureResult(input: AllureInput): AllureResult {
   const { project, scenario, record } = input

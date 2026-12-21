@@ -67,6 +67,7 @@ Feature: w-quick
 
 ## 実行
 
+- `test-features` は、`@system` と `@system-integration` の Scenario を実行しない。どちらも `test-features-system` が実行する
 - `test-features-system` は、`@eval` の無い Scenario のうち、記録の無いものと、記録の後に読み込んだファイルの変わったものを実行する。全件は `--all` で実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
