@@ -2,7 +2,7 @@
 Feature: v-drawio
 
   @req-v-drawio-001
-  Rule: v-drawio は、利用者が Claude Code に依頼した内容を draw.io の図として作成する。図は、ブラウザで開くと draw.io で図を表示する HTML ファイル、図の画像の PNG ファイル、PDF ファイルに書き出す
+  Rule: v-drawio は、利用者が Claude Code に依頼した内容を draw.io の図として作成する。図は、ブラウザで開くと draw.io で図を表示する HTML ファイル、図の画像の PNG・SVG・PDF のファイルに書き出す
 
     Scenario: 処理の流れを書いた文書を図にするよう頼むと、文書の工程と分かれ道を描いた図を書き出し、表示用 HTML のパスを示す
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
