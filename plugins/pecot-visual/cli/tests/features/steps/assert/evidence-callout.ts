@@ -25,6 +25,7 @@ interface CalloutState {
   layout?: EvidenceLayout
   drawingXml?: string
   spec?: unknown
+  pending?: Annotation[]
   failure?: Readonly<Record<string, unknown>>
 }
 
@@ -118,6 +119,33 @@ Given('吹き出しの注記に box を記述した仕様 JSON がある', funct
       }],
     },
   })
+})
+
+function highlight(box: { readonly x: number, readonly y: number, readonly w: number, readonly h: number }): Annotation {
+  return { type: 'highlight', box }
+}
+
+const INNER_BOX = { x: 0.3, y: 0.28, w: 0.22, h: 0.09 }
+
+Given('表示の大きさが 960×540px の画像に、highlight の box \\{x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
+  states.set(this, { images: [], pending: [highlight(INNER_BOX)] })
+})
+
+Given('表示の大きさが 960×540px の画像に、外側の highlight の box \\{x: 0.10, y: 0.10, w: 0.60, h: 0.50} がある', function (this: AssertWorld) {
+  states.set(this, { images: [], pending: [highlight({ x: 0.1, y: 0.1, w: 0.6, h: 0.5 })] })
+})
+
+Given('その内側に、highlight の box \\{x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
+  stateOf(this).pending?.push(highlight(INNER_BOX))
+})
+
+Given('その後に、同じ面積の highlight の box \\{x: 0.40, y: 0.30, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
+  stateOf(this).pending?.push(highlight({ x: 0.4, y: 0.3, w: 0.22, h: 0.09 }))
+})
+
+Given('同じ画像に、anchor \\({float}, {float}) の注釈がある', function (this: AssertWorld, x: number, y: number) {
+  const state = stateOf(this)
+  state.images = [imageWith([...state.pending ?? [], callout('検証用アカウントを入力する', { x, y })], 540)]
 })
 
 When('xlsx の配置を決める', function (this: AssertWorld, _block: string) {
@@ -225,6 +253,28 @@ Then('枠の左辺の中点から指し先へ向かう矢尻付きの線が描�
     { startX: px(start.x), startY: Math.round(px(start.y)), endX: px(end.x), endNearAnchorY: Math.abs(px(end.y) - anchor.y) <= MIN_SHAPE_SIZE_PX, tail: arrow.tail },
     { startX: px(box.x), startY: Math.round(px(box.y + box.cy / 2)), endX: anchor.x, endNearAnchorY: true, tail: true },
   )
+})
+
+function arrowTipPx(world: AssertWorld): { readonly x: number, readonly y: number } {
+  const { drawingXml } = stateOf(world)
+  if (drawingXml === undefined) throw new Error('先に When で drawing を作ってください')
+  const arrow = drawnShapes(drawingXml).find(shape => shape.name === 'Arrow')
+  if (arrow === undefined) throw new Error('矢印の図形がありません')
+  return { x: px(arrow.flipH ? arrow.x : arrow.x + arrow.cx), y: px(arrow.flipV ? arrow.y : arrow.y + arrow.cy) }
+}
+
+Then('矢尻は highlight の右端の縦の中央（画像の左上から 499px, 176px）にある', function (this: AssertWorld) {
+  assert.deepEqual(arrowTipPx(this), { x: 499, y: 176 })
+})
+
+Then('矢尻は anchor（画像の左上から 576px, 178px）にある', function (this: AssertWorld) {
+  const tip = arrowTipPx(this)
+  // 水平な線は、描画されるように高さを最小の 1px にするので、矢尻の高さは anchor から 1px までずれる
+  assert.deepEqual({ x: tip.x, nearY: Math.abs(tip.y - 178) <= MIN_SHAPE_SIZE_PX }, { x: 576, nearY: true })
+})
+
+Then('矢尻は、面積の小さい内側の highlight の右端の縦の中央（画像の左上から 499px, 176px）にある', function (this: AssertWorld) {
+  assert.deepEqual(arrowTipPx(this), { x: 499, y: 176 })
 })
 
 Then('3 つの枠は互いに重ならず、指し先の高さの順に上から並ぶ', function (this: AssertWorld) {

@@ -19,7 +19,7 @@ Feature: エビデンスの xlsx の吹き出しの注記
         """
       Then 枠の幅は変わらず、枠の高さが 2 行以上の文言を収める高さになる
 
-  Rule: 注記の枠から指し先へ矢印を描画する
+  Rule: 矢印は、anchor を含む highlight があればその右端の中央を指し、無ければ anchor を指す
 
     Scenario: 矢印は注記の枠の左辺から出て、矢尻が指し先にある
       Given 指し先 (0.44, 0.33) の吹き出しの注記がある
@@ -28,6 +28,53 @@ Feature: エビデンスの xlsx の吹き出しの注記
         buildEvidenceLayout と buildDrawingXml
         """
       Then 枠の左辺の中点から指し先へ向かう矢尻付きの線が描画される
+
+    Scenario: anchor が highlight の内側にあると、矢印は highlight の右端の中央を指す
+      Given 表示の大きさが 960×540px の画像に、highlight の box {x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある
+      And 同じ画像に、anchor (0.44, 0.33) の注釈がある
+      When xlsx を生成する
+        """
+        buildEvidenceLayout と buildDrawingXml
+        """
+      Then 矢尻は highlight の右端の縦の中央（画像の左上から 499px, 176px）にある
+
+    Scenario: anchor が入れ子の highlight の内側にあると、矢印は内側の highlight の右端の中央を指す
+      Given 表示の大きさが 960×540px の画像に、外側の highlight の box {x: 0.10, y: 0.10, w: 0.60, h: 0.50} がある
+      And その内側に、highlight の box {x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある
+      And 同じ画像に、anchor (0.44, 0.33) の注釈がある
+      When xlsx を生成する
+        """
+        buildEvidenceLayout と buildDrawingXml
+        """
+      Then 矢尻は、面積の小さい内側の highlight の右端の縦の中央（画像の左上から 499px, 176px）にある
+
+    Scenario: anchor が highlight の右辺の上にあると、矢印は highlight の右端の中央を指す
+      Given 表示の大きさが 960×540px の画像に、highlight の box {x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある
+      And 同じ画像に、anchor (0.52, 0.30) の注釈がある
+      When xlsx を生成する
+        """
+        buildEvidenceLayout と buildDrawingXml
+        """
+      Then 矢尻は highlight の右端の縦の中央（画像の左上から 499px, 176px）にある
+
+    Scenario: anchor を含む同じ面積の highlight が 2 つあると、矢印は spec で先にある highlight の右端の中央を指す
+      Given 表示の大きさが 960×540px の画像に、highlight の box {x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある
+      And その後に、同じ面積の highlight の box {x: 0.40, y: 0.30, w: 0.22, h: 0.09} がある
+      And 同じ画像に、anchor (0.44, 0.33) の注釈がある
+      When xlsx を生成する
+        """
+        buildEvidenceLayout と buildDrawingXml
+        """
+      Then 矢尻は highlight の右端の縦の中央（画像の左上から 499px, 176px）にある
+
+    Scenario: anchor が highlight の外側にあると、矢印は anchor を指す
+      Given 表示の大きさが 960×540px の画像に、highlight の box {x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある
+      And 同じ画像に、anchor (0.60, 0.33) の注釈がある
+      When xlsx を生成する
+        """
+        buildEvidenceLayout と buildDrawingXml
+        """
+      Then 矢尻は anchor（画像の左上から 576px, 178px）にある
 
   Rule: 同じ画像の複数の注記は、余白の中で重ならない
 
