@@ -90,7 +90,7 @@ describe('handoff のワークフローの雛形', () => {
   })
 
   it('job の if は、マージされた・同じリポの head・bot でないか許可した bot の PR だけを通す', async () => {
-    await explains('引き継ぎのワークフローの雛形の、job の `if` のテストです。マージされた PR、同じリポジトリの head、Bot ではないか `PECOT_HANDOFF_ALLOWED_BOTS` に並べた作成者の条件を含み、`env.` と `secrets.` を参照しないことを確認します。')
+    await explains('引き継ぎのワークフローの雛形の、job の `if` のテストです。マージされた PR、同じリポジトリの head、Bot ではないか許可した Bot の作成者の条件を含むことを確認します。`env.` と `secrets.` を参照しないことも確認します。')
     const jobIf = givenStepSync('雛形に handoff の job の if がある', () => condition)
     const parts = whenStepSync('if の条件を読む', () => jobIf)
     thenStepSync('if が、マージされた・同じリポの head・Bot でないか許可した作成者の PR だけを通し、env. と secrets. を参照しない', () => {
