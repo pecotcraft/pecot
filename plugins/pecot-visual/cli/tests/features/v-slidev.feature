@@ -1,7 +1,7 @@
 @system @eval
 Feature: v-slidev
 
-  @req-035
+  @req-v-slidev-001
   Rule: v-slidev は、利用者が指定した文書の内容から、Slidev のスライドを作成する。ページは利用者が承認したアウトライン表のとおりに作成し、図の枠のページには draw.io の図を描く
 
     Scenario: アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く
@@ -82,23 +82,23 @@ Feature: v-slidev
         ---
         """
 
-  @req-070
+  @req-v-slidev-002
   Rule: 利用者がテーマを指定せずにスライドの作成を依頼すると、v-slidev は talk-dir を作成する前に、参照するテーマを決定のカードで利用者に尋ねる
 
-  @req-071
+  @req-v-slidev-003
   Rule: v-slidev は、利用者がアウトライン表を承認するまで、スライドのページを作成しない
 
-  @req-072
+  @req-v-slidev-004
   Rule: v-slidev は、利用者が指示していないページに showpiece の分類のレイアウトを選ばず、テーマが `status: deprecated` と宣言したレイアウトはどのページにも選ばない
 
-  @req-073
+  @req-v-slidev-005
   Rule: v-slidev は、ページを作成し終えると、Slidev のプレビューを起動し、表示の確認を決定のカードで利用者に依頼する
 
-  @req-074
+  @req-v-slidev-006
   Rule: 利用者が PPTX への変換を依頼すると、v-slidev は talk-dir の `pptx/` に、`slides.md` の title をファイル名にした PPTX のファイルを出力する
 
-  @req-075
+  @req-v-slidev-007
   Rule: 既存の talk-dir のページの変更を依頼されると、v-slidev はテーマのレイアウトの一覧を読み、その一覧にあるレイアウトでページを変更する
 
-  @req-076
+  @req-v-slidev-008
   Rule: 利用者が talk-dir の同期を依頼すると、v-slidev は talk-dir が参照するテーマとその版を、利用者が指定したものに変更する。`slides.md` の本文・`pages/`・`public/slides/` は残す

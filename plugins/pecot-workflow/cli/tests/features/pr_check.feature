@@ -2,7 +2,7 @@
 Feature: pr_check
   エージェントは、PR を作るときに、pecot の雛形との照合で止まりたくない
 
-  @req-026
+  @req-pr_check-001
   Rule: pr_check は、本文の見出しと画像を確かめない
 
     Scenario: PR の雛形の写しで書いた、見出しと画像の無い本文でも、本文と画像の項目は返らない
@@ -15,7 +15,7 @@ Feature: pr_check
       Then 結果の problems に、code が missing-section の項目が無い
       And 結果の problems に、field が screenshot の項目が無い
 
-  @req-027
+  @req-pr_check-002
   Rule: pr_check は、PR が閉じる Issue を今までどおり確かめる
 
     Scenario: 閉じる Issue の無い本文は、閉じる Issue の項目が返る
@@ -26,7 +26,7 @@ Feature: pr_check
         """
       Then 結果の problems に、code が missing-closes の項目がある
 
-  @req-028
+  @req-pr_check-003
   Rule: pr_check は、照合の引数を受け付けない
 
     Scenario: pr_check に screenshot を渡すと、入力のエラーになる

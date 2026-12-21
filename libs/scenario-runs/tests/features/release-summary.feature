@@ -1,7 +1,7 @@
 @system-integration
 Feature: リリースの前の再実行の残ったシナリオの表示
 
-  @req-006
+  @req-release-summary-001
   Rule: release.yml の dry-run は、再実行の残ったシナリオを単位ごとに分けて job summary へ出し、リリースは止めない
 
     Scenario: 再実行の残ったシナリオが、単位ごとに場所と理由つきで出る

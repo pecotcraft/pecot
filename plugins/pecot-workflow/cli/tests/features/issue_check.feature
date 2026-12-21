@@ -2,7 +2,7 @@
 Feature: issue_check
   エージェントは、Issue を起票するときに、pecot の雛形との照合で止まりたくない
 
-  @req-021
+  @req-issue_check-001
   Rule: issue_check は、本文の見出しと書き方を確かめない
 
     Scenario: Task の雛形の写しで書いた、見出しの無い本文でも、本文の項目は返らない
@@ -23,7 +23,7 @@ Feature: issue_check
       Then 結果の problems に、code が freeform-footer の項目が無い
       And 結果の problems に、code が freeform-title の項目が無い
 
-  @req-022
+  @req-issue_check-002
   Rule: issue_check は、題の接頭辞を今までどおり確かめる
 
     Scenario: 接頭辞の無い Task の題は、題の接頭辞の項目が返る
@@ -34,7 +34,7 @@ Feature: issue_check
         """
       Then 結果の problems に、code が title-prefix の項目がある
 
-  @req-023
+  @req-issue_check-003
   Rule: issue_check は、照合の引数を受け付けない
 
     Scenario: issue_check の Issue の引数に template を渡すと、入力のエラーになる

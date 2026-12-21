@@ -10,6 +10,7 @@ import type { FeatureRunWorld } from './world.js'
 
 const ALPHA = 'plugins/alpha/tests/features/a.feature'
 const BETA = 'libs/beta/tests/features/b.feature'
+const BETA_SAME_NAME = 'libs/beta/tests/features/a.feature'
 const GENERATE = path.join(REPO_ROOT, '.githooks/scripts/test_report/generate.py')
 const PROJECT = 'pecot-workflow'
 const RECORDED_FEATURE = 'plugins/pecot-workflow/cli/tests/features/sample.feature'
@@ -99,30 +100,47 @@ function simpleRule(tags: readonly string[], title: string): string[] {
   return ruleLines(tags, title, scenarioLines(`${title}の例`))
 }
 
-Given('一時のリポに `@req-007` の Rule が 1 つだけあり、その配下に Scenario と Scenario Outline が 1 つずつある', function (this: FeatureRunWorld) {
-  const rule = ruleLines(['@req-007'], '識別子のある Rule', [...scenarioLines('Scenario の例'), '', ...outlineLines(undefined, undefined)])
+Given('一時のリポの `a.feature` に `@req-a-001` の Rule が 1 つだけあり、その配下に Scenario と Scenario Outline が 1 つずつある', function (this: FeatureRunWorld) {
+  const rule = ruleLines(['@req-a-001'], '識別子のある Rule', [...scenarioLines('Scenario の例'), '', ...outlineLines(undefined, undefined)])
   files.set(this, writeFeature(this, ALPHA, featureLines(rule)))
   writeFeature(this, BETA, featureLines(simpleRule([], '識別子の無い Rule')))
 })
 
-Given('一時のリポの plugins の `.feature` と libs の `.feature` の Rule に、同じ `@req-003` がある', function (this: FeatureRunWorld) {
-  const lines = featureLines(simpleRule(['@req-003'], 'plugins の Rule'))
+Given('一時のリポの plugins の `a.feature` の Rule に `@req-a-001` があり、libs の `b.feature` の Rule に `@req-b-001` がある', function (this: FeatureRunWorld) {
+  const lines = featureLines(simpleRule(['@req-a-001'], 'plugins の Rule'))
   files.set(this, writeFeature(this, ALPHA, lines))
-  writeFeature(this, BETA, featureLines(simpleRule(['@req-003'], 'libs の Rule')))
+  writeFeature(this, BETA, featureLines(simpleRule(['@req-b-001'], 'libs の Rule')))
 })
 
-const FORMS: readonly string[] = ['@req-7', '@req-0007', '@REQ-007', '@req-1000']
+Given('一時のリポの `a.feature` の Rule に `@req-b-001` がある', function (this: FeatureRunWorld) {
+  const lines = featureLines(simpleRule(['@req-b-001'], 'ファイル名の違う Rule'))
+  files.set(this, writeFeature(this, ALPHA, lines))
+})
 
-Given('Rule に `@req-7`・`@req-0007`・`@REQ-007`・`@req-1000` を 1 つずつ付与した `.feature` がある', function (this: FeatureRunWorld) {
+Given('一時のリポの plugins の `a.feature` と libs の `a.feature` の Rule に、同じ `@req-a-003` がある', function (this: FeatureRunWorld) {
+  const lines = featureLines(simpleRule(['@req-a-003'], 'plugins の Rule'))
+  files.set(this, writeFeature(this, ALPHA, lines))
+  writeFeature(this, BETA_SAME_NAME, featureLines(simpleRule(['@req-a-003'], 'libs の Rule')))
+})
+
+Given('一時のリポの `W-foo.feature` の Rule に `@req-W-foo-001` がある', function (this: FeatureRunWorld) {
+  const lines = featureLines(simpleRule(['@req-W-foo-001'], '大文字の名前の Rule'))
+  files.set(this, writeFeature(this, 'plugins/alpha/tests/features/W-foo.feature', lines))
+})
+
+const FORMS: readonly string[] = ['@req-a-7', '@req-a-0007', '@REQ-a-007', '@req-007', '@req-a-1000']
+const WRONG_FORMS = FORMS.slice(0, 4)
+
+Given('`a.feature` の Rule に `@req-a-7`・`@req-a-0007`・`@REQ-a-007`・`@req-007`・`@req-a-1000` を 1 つずつ付与している', function (this: FeatureRunWorld) {
   const rules = FORMS.flatMap((tag, index) => simpleRule([tag], `形の例 ${String(index)}`))
   files.set(this, writeFeature(this, ALPHA, featureLines(rules)))
 })
 
-const OUTSIDE: readonly string[] = ['@req-021', '@req-022', '@req-023']
+const OUTSIDE: readonly string[] = ['@req-a-021', '@req-a-022', '@req-a-023']
 
-Given('Feature・Scenario・Examples に `@req-` のタグがあり、1 つの Rule に `@req-011` と `@req-012` がある', function (this: FeatureRunWorld) {
+Given('Feature・Scenario・Examples に `@req-` のタグがあり、1 つの Rule に `@req-a-011` と `@req-a-012` がある', function (this: FeatureRunWorld) {
   const [feature, scenario, examples] = OUTSIDE
-  const rule = ruleLines(['@req-011', '@req-012'], '識別子が 2 つある Rule', outlineLines(scenario, examples))
+  const rule = ruleLines(['@req-a-011', '@req-a-012'], '識別子が 2 つある Rule', outlineLines(scenario, examples))
   files.set(this, writeFeature(this, ALPHA, featureLines(rule, feature)))
 })
 
@@ -133,18 +151,32 @@ Then('コマンドが失敗し、重なる Rule の 2 つの場所を示す次�
   if (!lineMatcher(parts.join(optionalRoot)).test(this.output)) throw new Error(`出力に「${block.trim()}」がありません:\n${this.output}`)
 })
 
-Then('`@req-7`・`@req-0007`・`@REQ-007` の行に `requirement id must be @req-<number>` と出力し、失敗する', function (this: FeatureRunWorld) {
+function expectFormMessage(world: FeatureRunWorld, tags: readonly string[]): void {
+  failedOutput(world)
+  const file = fileOf(world)
+  for (const tag of tags) {
+    if (!hasMessageAt(world, lineOf(file, tag), 'requirement id must be @req-a-<number>')) throw new Error(`${tag} の行に文言がありません:\n${world.output}`)
+  }
+}
+
+Then('`@req-W-foo-001` の行に `requirement id needs a .feature name of a-z, 0-9, _ and -` と出力し、失敗する', function (this: FeatureRunWorld) {
   failedOutput(this)
   const file = fileOf(this)
-  for (const tag of FORMS.slice(0, 3)) {
-    if (!hasMessageAt(this, lineOf(file, tag), 'requirement id must be @req-<number>')) throw new Error(`${tag} の行に文言がありません:\n${this.output}`)
-  }
+  if (!hasMessageAt(this, lineOf(file, '@req-W-foo-001'), 'requirement id needs a .feature name of a-z, 0-9, _ and -')) throw new Error(`@req-W-foo-001 の行に文言がありません:\n${this.output}`)
 })
 
-Then('`@req-1000` の行には出力が無い', function (this: FeatureRunWorld) {
+Then('`@req-b-001` の行に `requirement id must be @req-a-<number>` と出力し、失敗する', function (this: FeatureRunWorld) {
+  expectFormMessage(this, ['@req-b-001'])
+})
+
+Then('`@req-a-7`・`@req-a-0007`・`@REQ-a-007`・`@req-007` の行に `requirement id must be @req-a-<number>` と出力し、失敗する', function (this: FeatureRunWorld) {
+  expectFormMessage(this, WRONG_FORMS)
+})
+
+Then('`@req-a-1000` の行には出力が無い', function (this: FeatureRunWorld) {
   const file = fileOf(this)
-  const line = lineOf(file, '@req-1000')
-  if (this.output.split('\n').some(row => row.includes(`${path.relative(this.fixture, file)}:${String(line)}:`))) throw new Error(`@req-1000 の行に出力があります:\n${this.output}`)
+  const line = lineOf(file, '@req-a-1000')
+  if (this.output.split('\n').some(row => row.includes(`${path.relative(this.fixture, file)}:${String(line)}:`))) throw new Error(`@req-a-1000 の行に出力があります:\n${this.output}`)
 })
 
 Then('Feature・Scenario・Examples の行に `requirement id belongs on a Rule` と出力する', function (this: FeatureRunWorld) {
@@ -192,22 +224,22 @@ function allureResult(index: number, tag: string): Record<string, unknown> {
   }
 }
 
-Given('Allure の結果に、`@req-001` のタグの結果が 2 件、`@requirement` のタグの結果が 1 件あり、`@req-002` の結果が無い', function (this: FeatureRunWorld) {
+Given('Allure の結果に、`@req-a-001` のタグの結果が 2 件、`@requirement` のタグの結果が 1 件あり、`@req-a-002` の結果が無い', function (this: FeatureRunWorld) {
   writeGenerateWrapper(this)
   mkdirSync(this.results, { recursive: true })
-  for (const [index, tag] of ['@req-001', '@req-001', '@requirement'].entries()) {
+  for (const [index, tag] of ['@req-a-001', '@req-a-001', '@requirement'].entries()) {
     const content = allureResult(index, tag)
     writeFileSync(path.join(this.results, `${String(content['uuid'])}-result.json`), JSON.stringify(content))
   }
 })
 
-Given('`@req-001` の Rule の配下の `@system` のシナリオに、実行の記録がある', function (this: FeatureRunWorld) {
+Given('`@req-sample-001` の Rule の配下の `@system` のシナリオに、実行の記録がある', function (this: FeatureRunWorld) {
   writeGenerateWrapper(this)
   writeFeature(this, RECORDED_FEATURE, [
     '@system',
     'Feature: 試しの機能',
     '',
-    '  @req-001',
+    '  @req-sample-001',
     '  Rule: 記録のある Rule',
     '',
     `    Scenario: ${RECORDED_SCENARIO}`,
@@ -244,17 +276,17 @@ Then('テストレポートの `requirements.json` が次の内容になる', fu
   expectEqual(requirements(this), expected, 'requirements.json ')
 })
 
-Then('実行の記録の結果の `tag` のラベルが `@req-001` になる', function (this: FeatureRunWorld) {
+Then('実行の記録の結果の `tag` のラベルが `@req-sample-001` になる', function (this: FeatureRunWorld) {
   const names = readdirSync(this.results).filter(name => name.endsWith('-result.json'))
   // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
   const results = names.map(name => JSON.parse(readFileSync(path.join(this.results, name), 'utf8')) as { name: string, labels: { name: string, value: string }[] })
   const found = results.find(entry => entry.name === RECORDED_SCENARIO)
   if (found === undefined) throw new Error(`${RECORDED_SCENARIO} の Allure の結果がありません（${PROJECT}）:\n${this.output}`)
-  expectEqual(found.labels.filter(entry => entry.name === 'tag').map(entry => entry.value).includes('@req-001'), true, 'tag のラベルに @req-001 を含むか ')
+  expectEqual(found.labels.filter(entry => entry.name === 'tag').map(entry => entry.value).includes('@req-sample-001'), true, 'tag のラベルに @req-sample-001 を含むか ')
 })
 
-Then('テストレポートの `requirements.json` の `req-001` が 1 になる', function (this: FeatureRunWorld) {
+Then('テストレポートの `requirements.json` の `req-sample-001` が 1 になる', function (this: FeatureRunWorld) {
   // eslint-disable-next-line no-restricted-syntax -- requirements.json の形を読む
   const counts = requirements(this) as Record<string, unknown>
-  expectEqual(counts['req-001'], 1, 'req-001 ')
+  expectEqual(counts['req-sample-001'], 1, 'req-sample-001 ')
 })

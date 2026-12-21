@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-active
 
-  @req-032
+  @req-w-active-001
   Rule: 利用者がカードで答えた内容に従った計画を Issue に投稿し、承認を得てから実装を始める
 
     Scenario: 計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す
@@ -92,17 +92,17 @@ Feature: w-active
         ---
         """
 
-  @req-038
+  @req-w-active-002
   Rule: 計画の承認の後に Rule とシナリオを足すときは、「合意する」と「修正を依頼する」の決定のカードで合意を聞く
 
-  @req-039
+  @req-w-active-003
   Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
-  @req-040
+  @req-w-active-004
   Rule: 変更する機能の `.feature` が無いとき、w-active と w-quick は `.feature` を新しく作成することを計画に記載する
 
-  @req-041
+  @req-w-active-005
   Rule: w-plan-reviewer は、計画の Rule と `.feature` の `Rule:` の文を比べて指摘する。指摘するのは、既存の Rule と食い違う「新規」の Rule と、`.feature` に無い文を記載した「変更」「廃止」と区分の無い Rule とする
 
-  @req-042
+  @req-w-active-006
   Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する

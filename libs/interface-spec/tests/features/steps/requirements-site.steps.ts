@@ -19,7 +19,7 @@ const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
 const RULE = 'バケットの中身を一覧にする'
 const BROKEN = 'スライドの pptx への変換'
-const BROKEN_FILE = 'plugins/pecot-visual/cli/tests/features/section-animation.feature'
+const BROKEN_FILE = 'plugins/pecot-visual/cli/tests/features/a.feature'
 
 // docs/conf.py を読み込み、定義書の置き場所と要件の JSON だけを一時のリポに差し替える Sphinx の設定
 function config(world: RequirementsWorld): string {
@@ -99,35 +99,35 @@ function htmlFiles(directory: string): readonly string[] {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.html'))
 }
 
-Given(literal('一時のリポの `.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-tools/cli/tests/features/s3.feature': ['aws_s3_ls', [{ tag: '@req-001', rule: RULE }]] })
+Given(literal('一時のリポの `a.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+  site(this, { 'plugins/pecot-tools/cli/tests/features/a.feature': ['aws_s3_ls', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
-Given(literal('Feature が `aws_s3_ls` の Rule に `@req-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-tools/cli/tests/features/s3.feature': ['aws_s3_ls', [{ tag: '@req-001', rule: RULE }]] })
+Given(literal('Feature が `aws_s3_ls` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+  site(this, { 'plugins/pecot-tools/cli/tests/features/a.feature': ['aws_s3_ls', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
-Given(literal('一時のリポの `.feature` の Feature が `github ops` で、その Rule に `@req-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'actions/tests/features/ops.feature': ['github ops', [{ tag: '@req-001', rule: RULE }]] })
+Given(literal('一時のリポの `.feature` の Feature が `github ops` で、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+  site(this, { 'actions/tests/features/a.feature': ['github ops', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
-Given(literal('一時のリポに、Feature が `pecot-tools` の `@req-001` の Rule と、Feature が `pecot-actions` の `@req-002` の Rule がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポに、Feature が `pecot-tools` の `@req-a-001` の Rule と、Feature が `pecot-actions` の `@req-a-002` の Rule がある'), function (this: RequirementsWorld) {
   site(this, {
-    'plugins/pecot-tools/cli/tests/features/tools.feature': ['pecot-tools', [{ tag: '@req-001', rule: RULE }]],
-    'actions/tests/features/actions.feature': ['pecot-actions', [{ tag: '@req-002', rule: 'action の Rule' }]],
+    'plugins/pecot-tools/cli/tests/features/a.feature': ['pecot-tools', [{ tag: '@req-a-001', rule: RULE }]],
+    'actions/tests/features/a.feature': ['pecot-actions', [{ tag: '@req-a-002', rule: 'action の Rule' }]],
   })
 })
 
 Given(literal('定義書に振る舞いの項目のある MCP のツールと製品があり、それを Feature の名前にした `@req` の Rule が無い'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-tools/cli/tests/features/s3.feature': ['aws_s3_ls', [{ rule: '識別子の無い Rule' }]] })
+  site(this, { 'plugins/pecot-tools/cli/tests/features/a.feature': ['aws_s3_ls', [{ rule: '識別子の無い Rule' }]] })
 })
 
-Given(literal('Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quick/SKILL.md` があり、その Rule に `@req-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-workflow/cli/tests/features/quick.feature': ['w-quick', [{ tag: '@req-001', rule: RULE }]] })
+Given(literal('Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quick/SKILL.md` があり、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+  site(this, { 'plugins/pecot-workflow/cli/tests/features/a.feature': ['w-quick', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
-Given(literal('Feature が `スライドの pptx への変換` で、その Rule に `@req-003` がある'), function (this: RequirementsWorld) {
-  site(this, { [BROKEN_FILE]: [BROKEN, [{ tag: '@req-003', rule: RULE }]] })
+Given(literal('Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある'), function (this: RequirementsWorld) {
+  site(this, { [BROKEN_FILE]: [BROKEN, [{ tag: '@req-a-003', rule: RULE }]] })
 })
 
 function build(world: RequirementsWorld, documentString: string): void {
@@ -151,9 +151,9 @@ When(literal('開発者が、テストレポートの無い側（PR 版）とし
   build(this, documentString)
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に、`req-001`・Rule の文・`test-report/index.html?tags=%40req-001` へのリンクの行がある'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に、`req-a-001`・Rule の文・`test-report/index.html?tags=%40req-a-001` へのリンクの行がある'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
-  const missing = ['req-001', RULE, 'href="../../test-report/index.html?tags=%40req-001"'].filter(word => !found.includes(word))
+  const missing = ['req-a-001', RULE, 'href="../../test-report/index.html?tags=%40req-a-001"'].filter(word => !found.includes(word))
   assert.deepEqual(missing, [])
 })
 
@@ -162,17 +162,17 @@ Then(literal('その表に、定義書の振る舞いの項目の行は無い'),
   assert.doesNotMatch(found, /PT-AWS-S3-LS-\d+/u)
 })
 
-Then(literal('github ops の Action のページの「機能要件」の表に、`req-001`・Rule の文・テストレポートへのリンクの行がある'), function (this: RequirementsWorld) {
+Then(literal('github ops の Action のページの「機能要件」の表に、`req-a-001`・Rule の文・テストレポートへのリンクの行がある'), function (this: RequirementsWorld) {
   const found = table(this, OPS_PAGE)
-  const missing = ['req-001', RULE, 'href="../../test-report/index.html?tags=%40req-001"'].filter(word => !found.includes(word))
+  const missing = ['req-a-001', RULE, 'href="../../test-report/index.html?tags=%40req-a-001"'].filter(word => !found.includes(word))
   assert.deepEqual(missing, [])
   assert.doesNotMatch(found, /PA-GITHUB-OPS-\d+/u)
 })
 
-Then(literal('pecot-tools の共通仕様のページの「機能要件」の表に `req-001` の行があり、pecot-actions の共通仕様のページの表に `req-002` の行がある'), function (this: RequirementsWorld) {
+Then(literal('pecot-tools の共通仕様のページの「機能要件」の表に `req-a-001` の行があり、pecot-actions の共通仕様のページの表に `req-a-002` の行がある'), function (this: RequirementsWorld) {
   const tools = table(this, TOOLS_COMMON)
   const actions = table(this, ACTIONS_COMMON)
-  assert.deepEqual({ tools: tools.includes('req-001'), actions: actions.includes('req-002') }, { tools: true, actions: true })
+  assert.deepEqual({ tools: tools.includes('req-a-001'), actions: actions.includes('req-a-002') }, { tools: true, actions: true })
   assert.doesNotMatch(tools, /PT-COMMON-\d+/u)
 })
 
@@ -188,8 +188,8 @@ Then(literal('そのツールのページと製品の共通仕様のページに
   assert.deepEqual(found, [S3_PAGE, TOOLS_COMMON].map(relative => ({ relative, heading: false, table: false })))
 })
 
-Then(literal('どのページの「機能要件」の表にも `req-001` は出ない'), function (this: RequirementsWorld) {
-  const shown = htmlFiles(this.outputDirectory).filter(name => requirementsTable(readFileSync(path.join(this.outputDirectory, name), 'utf8'))?.includes('req-001') === true)
+Then(literal('どのページの「機能要件」の表にも `req-a-001` は出ない'), function (this: RequirementsWorld) {
+  const shown = htmlFiles(this.outputDirectory).filter(name => requirementsTable(readFileSync(path.join(this.outputDirectory, name), 'utf8'))?.includes('req-a-001') === true)
   assert.deepEqual(shown, [])
 })
 
@@ -201,10 +201,10 @@ Then(literal('`<ファイル>:<行>` と Feature の名前を示して、サイ�
   assert.ok(line?.includes(BROKEN), `場所と Feature の名前を示す行が無い: ${command.stderr}`)
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に `req-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に `req-a-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
   assert.deepEqual(
-    { id: found.includes('req-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
+    { id: found.includes('req-a-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
     { id: true, rule: true, column: false, marker: false },
   )
 })

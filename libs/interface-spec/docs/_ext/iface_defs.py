@@ -553,7 +553,7 @@ def interface_plugins(root: Path) -> list[str]:
 # ---------------------------------------------------------------- 要件
 
 REQUIREMENTS_CLASS = "iface-requirements"
-_REQUIREMENT_ID = re.compile(r"req-\d{3,}")
+_REQUIREMENT_ID = re.compile(r"req-[a-z0-9_-]+-\d{3,}")
 
 
 @dataclass(frozen=True)

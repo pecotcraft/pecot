@@ -65,16 +65,16 @@ const pages = new WeakMap<RequirementsWorld, { readonly page: Page, readonly fet
 
 const readable: FakeFetch = (url) => {
   assert.equal(url, URL)
-  return Promise.resolve({ ok: true, json: () => Promise.resolve({ 'req-001': 2 }) })
+  return Promise.resolve({ ok: true, json: () => Promise.resolve({ 'req-a-001': 2 }) })
 }
 const missing: FakeFetch = () => Promise.resolve({ ok: false, json: () => Promise.reject(new Error('404')) })
 
-Given(literal('コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` が `{"req-001": 2}` になっている'), function (this: RequirementsWorld) {
-  pages.set(this, { page: page(['req-001', 'req-002']), fetchFunction: readable })
+Given(literal('コマンドのページの「機能要件」の表に `req-a-001` と `req-a-002` があり、`test-report/requirements.json` が `{"req-a-001": 2}` になっている'), function (this: RequirementsWorld) {
+  pages.set(this, { page: page(['req-a-001', 'req-a-002']), fetchFunction: readable })
 })
 
-Given(literal('コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` を読めない'), function (this: RequirementsWorld) {
-  pages.set(this, { page: page(['req-001', 'req-002']), fetchFunction: missing })
+Given(literal('コマンドのページの「機能要件」の表に `req-a-001` と `req-a-002` があり、`test-report/requirements.json` を読めない'), function (this: RequirementsWorld) {
+  pages.set(this, { page: page(['req-a-001', 'req-a-002']), fetchFunction: missing })
 })
 
 When(literal('利用者がそのページを開く'), async function (this: RequirementsWorld, _documentString: string) {
@@ -97,12 +97,12 @@ function messages(world: RequirementsWorld): Readonly<Record<string, string>> {
   return Object.fromEntries(state.page.elements.map(element => [element.id, element.slot.textContent]))
 }
 
-Then(literal('`req-002` に「テストの結果がありません」と表示される'), function (this: RequirementsWorld) {
-  assert.equal(messages(this)['req-002'], MESSAGE)
+Then(literal('`req-a-002` に「テストの結果がありません」と表示される'), function (this: RequirementsWorld) {
+  assert.equal(messages(this)['req-a-002'], MESSAGE)
 })
 
-Then(literal('`req-001` には表示されない'), function (this: RequirementsWorld) {
-  assert.equal(messages(this)['req-001'], '')
+Then(literal('`req-a-001` には表示されない'), function (this: RequirementsWorld) {
+  assert.equal(messages(this)['req-a-001'], '')
 })
 
 Then(literal('どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される'), function (this: RequirementsWorld) {
@@ -110,5 +110,5 @@ Then(literal('どちらの要件にも「テストの結果がありません」
   const state = pages.get(this)
   const links = state?.page.elements.map(({ link: { hidden, textContent, removed } }) => ({ hidden, textContent, removed }))
   const shownLink = { hidden: false, textContent: LINK_TEXT, removed: false }
-  assert.deepEqual({ shown, links }, { shown: { 'req-001': '', 'req-002': '' }, links: [shownLink, shownLink] })
+  assert.deepEqual({ shown, links }, { shown: { 'req-a-001': '', 'req-a-002': '' }, links: [shownLink, shownLink] })
 })

@@ -59,7 +59,7 @@ html_theme_options = {
     },
 }
 
-# 既定の正規表現は PW-… の ID に合わない。要件の ID（req-001）は小文字なので、小文字も許す。
+# 既定の正規表現は PW-… の ID に合わない。要件の ID（req-<ファイル名>-001）は小文字なので、小文字も許す。
 needs_id_regex = r"^[A-Za-z0-9_\-]{4,}"
 needs_types = [
     {

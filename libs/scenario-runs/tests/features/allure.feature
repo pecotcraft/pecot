@@ -1,6 +1,6 @@
 Feature: テストレポートへの実行の記録の表示
 
-  @req-004
+  @req-allure-001
   Rule: テストレポートに、@system のシナリオを実行の記録の結果で並べる
 
     @component-integration

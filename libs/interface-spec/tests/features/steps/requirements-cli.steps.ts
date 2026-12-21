@@ -7,9 +7,9 @@ import { copyInterface, copySkill, copyTargets, featureText, trackAll } from './
 import { literal, runDocumentString, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
-const WORKFLOW_FEATURE = 'plugins/pecot-workflow/cli/tests/features/plan.feature'
-const ACTION_FEATURE = 'actions/tests/features/ops.feature'
-const LIBS_FEATURE = 'libs/text-rules/tests/features/text.feature'
+const WORKFLOW_FEATURE = 'plugins/pecot-workflow/cli/tests/features/a.feature'
+const ACTION_FEATURE = 'actions/tests/features/a.feature'
+const LIBS_FEATURE = 'libs/text-rules/tests/features/a.feature'
 const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
 
 const requirementsSchema = z.array(z.object({
@@ -45,7 +45,7 @@ Given(literal('一時のリポの plugins/・actions/・libs/ に、識別子の
     '  Scenario: Rule の外の Scenario',
     STEPS,
     '',
-    '  @req-001',
+    '  @req-a-001',
     '  Rule: 識別子のある Rule',
     '',
     '    @component-integration',
@@ -59,39 +59,39 @@ Given(literal('一時のリポの plugins/・actions/・libs/ に、識別子の
     STEPS,
     '',
   ].join('\n'))
-  writeText(this.directory, ACTION_FEATURE, featureText('pecot-actions', [{ tag: '@req-002', rule: 'Action の Rule' }]))
-  writeText(this.directory, LIBS_FEATURE, featureText('文字', [{ tag: '@req-003', rule: 'libs の Rule' }]))
+  writeText(this.directory, ACTION_FEATURE, featureText('pecot-actions', [{ tag: '@req-a-002', rule: 'Action の Rule' }]))
+  writeText(this.directory, LIBS_FEATURE, featureText('文字', [{ tag: '@req-a-003', rule: 'libs の Rule' }]))
   trackAll(this.directory)
 })
 
-Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-003` がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-a-003` がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   const first = 'plugins/pecot-workflow/cli/tests/features/a.feature'
-  const second = 'plugins/pecot-visual/cli/tests/features/b.feature'
+  const second = 'plugins/pecot-visual/cli/tests/features/a.feature'
   // 2 つのタグの行が違うように、2 つ目のファイルには Feature の説明を足す
-  writeText(this.directory, first, featureText('pecot-workflow', [{ tag: '@req-003', rule: '1 つ目' }]))
-  writeText(this.directory, second, featureText('pecot-visual', [{ tag: '@req-003', rule: '2 つ目' }], ['  行をずらす説明']))
+  writeText(this.directory, first, featureText('pecot-workflow', [{ tag: '@req-a-003', rule: '1 つ目' }]))
+  writeText(this.directory, second, featureText('pecot-visual', [{ tag: '@req-a-003', rule: '2 つ目' }], ['  行をずらす説明']))
   this.tagLocations = [`${first}:3`, `${second}:4`]
   trackAll(this.directory)
 })
 
-Given(literal('一時のリポの plugins/ の `.feature` の Feature が `スライドの pptx への変換` で、その Rule に `@req-003` がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポの plugins/ の `.feature` の Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   copyInterface(this.directory, 'pecot-visual', ['slide_convert'])
-  const file = 'plugins/pecot-visual/cli/tests/features/section-animation.feature'
-  writeText(this.directory, file, featureText('スライドの pptx への変換', [{ tag: '@req-003', rule: 'セクションのアニメーションを残す' }]))
+  const file = 'plugins/pecot-visual/cli/tests/features/a.feature'
+  writeText(this.directory, file, featureText('スライドの pptx への変換', [{ tag: '@req-a-003', rule: 'セクションのアニメーションを残す' }]))
   this.tagLocations = [`${file}:4`]
   trackAll(this.directory)
 })
 
-Given(literal('一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-001` がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   copyInterface(this.directory, 'pecot-workflow', ['board_check'])
   copySkill(this.directory, 'pecot-workflow', 'board_check')
-  writeText(this.directory, 'plugins/pecot-workflow/cli/tests/features/board.feature', featureText('board_check', [{ tag: '@req-001', rule: 'ボードを確かめる' }]))
+  writeText(this.directory, 'plugins/pecot-workflow/cli/tests/features/a.feature', featureText('board_check', [{ tag: '@req-a-001', rule: 'ボードを確かめる' }]))
   trackAll(this.directory)
 })
 
@@ -102,16 +102,16 @@ When(literal('開発者が `interface-spec requirements --root <一時のリポ>
 Then(literal('plugins/ と actions/ の識別子のある Rule だけが、JSON の配列で出力される'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, file }) => ({ id, file }))
   assert.deepEqual(found, [
-    { id: 'req-001', file: WORKFLOW_FEATURE },
-    { id: 'req-002', file: ACTION_FEATURE },
+    { id: 'req-a-001', file: WORKFLOW_FEATURE },
+    { id: 'req-a-002', file: ACTION_FEATURE },
   ])
 })
 
 Then(literal('各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, rule, feature, file, line }) => ({ id, rule, feature, file, line }))
   assert.deepEqual(found, [
-    { id: 'req-001', rule: '識別子のある Rule', feature: 'pecot-workflow', file: WORKFLOW_FEATURE, line: 13 },
-    { id: 'req-002', rule: 'Action の Rule', feature: 'pecot-actions', file: ACTION_FEATURE, line: 4 },
+    { id: 'req-a-001', rule: '識別子のある Rule', feature: 'pecot-workflow', file: WORKFLOW_FEATURE, line: 13 },
+    { id: 'req-a-002', rule: 'Action の Rule', feature: 'pecot-actions', file: ACTION_FEATURE, line: 4 },
   ])
 })
 

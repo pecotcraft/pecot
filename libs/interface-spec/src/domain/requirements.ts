@@ -60,7 +60,7 @@ export interface Requirements {
   readonly problems: readonly string[]
 }
 
-const REQUIREMENT = /^@(req-\d{3,})$/u
+const REQUIREMENT = /^@(req-[\d_a-z-]+-\d{3,})$/u
 const LEVELS = new Set(['component', 'component-integration', 'system-integration', 'system'])
 // サイトに載せる配布物の置き場。libs/ の要件は、重複の検査にだけ使う
 const DISTRIBUTED = /^(?:plugins|actions)\//u

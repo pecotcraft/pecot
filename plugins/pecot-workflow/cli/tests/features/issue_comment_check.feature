@@ -2,7 +2,7 @@
 Feature: issue_comment_check
   エージェントは、Issue にコメントを書くときに、pecot の雛形との照合で止まりたくない
 
-  @req-024
+  @req-issue_comment_check-001
   Rule: issue_comment_check は、計画のコメントの見出しと書き方を確かめない
 
     Scenario: 計画の雛形の写しで書いた、雛形に無い見出しと折りたたみを含む計画でも、項目は返らない
@@ -14,7 +14,7 @@ Feature: issue_comment_check
         """
       Then 結果の isError が false で、problems が空になる
 
-  @req-025
+  @req-issue_comment_check-002
   Rule: issue_comment_check は、照合の引数を受け付けない
 
     Scenario: issue_comment_check に template を渡すと、入力のエラーになる

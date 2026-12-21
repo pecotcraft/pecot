@@ -1,7 +1,7 @@
 @system @eval
 Feature: v-evidence
 
-  @req-036
+  @req-v-evidence-001
   Rule: v-evidence は、利用者が用意したスクリーンショットを操作の順に並べ、作業エビデンスの xlsx にまとめる
 
     Scenario: 既定のまま作ると答えると、スクリーンショットを操作の順に並べた xlsx を作って報告し、見た目を確かめるカードを出す
@@ -73,17 +73,17 @@ Feature: v-evidence
         ---
         """
 
-  @req-065
+  @req-v-evidence-002
   Rule: 依頼に画像の場所が無いと、v-evidence は xlsx を作成する前に、画像の場所を尋ねる
 
-  @req-066
+  @req-v-evidence-003
   Rule: 依頼に xlsx のタイトルが無いと、v-evidence はタイトルを尋ねずに、依頼の文と画像の内容からタイトルを決める
 
-  @req-067
+  @req-v-evidence-004
   Rule: 依頼にキャプション・並び順・追加ヘッダー・注記の指定が無いと、v-evidence は既定の値で作成してよいかを尋ねる
 
-  @req-068
+  @req-v-evidence-005
   Rule: v-evidence は、各項目の見出しに、その画面で確認する内容を 1 行で記載し、確認の結果を画像と赤枠と注釈で示す
 
-  @req-069
+  @req-v-evidence-006
   Rule: 利用者がスレッドに書いた SQL やコマンドを、v-evidence はそれを実行した画像の項目にそのまま書き写す

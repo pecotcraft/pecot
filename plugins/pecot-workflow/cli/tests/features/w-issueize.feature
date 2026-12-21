@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-issueize
 
-  @req-085
+  @req-w-issueize-001
   Rule: w-issueize は、tasks.md に記載された実装計画のフェーズごとに、そのフェーズのタスクを本文に記載したサブタスクの Issue を親 Epic の下に作成する。各 Issue のボードの列は、tasks.md の前提に従って Ready か Blocked に設定する
 
     Scenario: tasks.md と Epic を指定して実行すると、フェーズごとにそのフェーズのタスクだけを記載した Issue を作成し、前提とボードの列を tasks.md のとおりに設定する
@@ -63,8 +63,8 @@ Feature: w-issueize
         ---
         """
 
-  @req-086
+  @req-w-issueize-002
   Rule: w-issueize は、Epic の既存のサブタスクの Tasks にタスクがすべて記載されているフェーズの Issue を作成しない。tasks.md でそのフェーズを前提とするフェーズの Issue には、既存のサブタスクを前提として設定する
 
-  @req-087
+  @req-w-issueize-003
   Rule: tasks.md に前提の 4 列の表が無いとき、w-issueize は `Phase Dependencies` などの節の文からフェーズの前提を読み取る。読み取った前提の種類をすべてスタック可にして、Issue を作成する

@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-review
 
-  @req-077
+  @req-w-review-001
   Rule: w-review は、自動レビューのワークフローから PR の番号を受け取ると、PR の diff をレビューして指摘を PR に投稿する。diff の行を特定できる指摘はその行のインラインコメントに、行を特定できない指摘は `## Findings` のコメントの General 節に記載する
 
     Scenario: 自動レビューのワークフローが起動すると、計画の Rule と違う変更だけを、該当の行のコメントと指摘の一覧で PR に投稿する
@@ -55,23 +55,23 @@ Feature: w-review
         ---
         """
 
-  @req-078
+  @req-w-review-002
   Rule: PR にリンクしている Issue に計画のコメントがあるとき、w-review は、計画の Rules か Questions の答えと異なる diff の変更を指摘する。指摘には、その Rule か答えを引用する
 
-  @req-079
+  @req-w-review-003
   Rule: PR にリンクしている Issue が無いとき、またはその Issue に計画のコメントが無いとき、w-review は、計画との突き合わせを省略し、diff のレビューと指摘の投稿を続ける
 
-  @req-080
+  @req-w-review-004
   Rule: w-review は、標準との適合と技術的正確性についての指摘の先頭に [tech] を、シナリオとテストの品質についての指摘の先頭に [scenario] を記載する。各指摘の本文には、根拠の出典と修正案を記載する
 
-  @req-081
+  @req-w-review-005
   Rule: w-review は、1 つの PR の指摘に F-01 から順に番号を付与し、2 回目以降のレビューでは、前回までの最大の番号の次の番号から付与する
 
-  @req-082
+  @req-w-review-006
   Rule: 2 回目以降のレビューで、w-review は、前回までの指摘がそれぞれ修正されたかを今の diff で確認する。`### 前回の指摘` の節には、修正された指摘を「修正済み」、修正されていない指摘を「未修正」と記載する
 
-  @req-083
+  @req-w-review-007
   Rule: w-review は、ほかのレビュアーが PR に投稿した番号の無い指摘にも番号を付与する。付与した指摘は、`### ほかのレビュアーの指摘` の節に、その指摘のスレッドへのリンクとして記載する
 
-  @req-084
+  @req-w-review-008
   Rule: 指摘が 0 件のときも、w-review は、0 件であることを本文に記載した `## Findings` のコメントを PR に投稿する

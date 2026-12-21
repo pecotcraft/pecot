@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-handoff
 
-  @req-088
+  @req-w-handoff-001
   Rule: PR がマージされると、w-handoff は、PR の変更と計画との違いを、PR がクローズする Issue の親 Epic にコメントで記載する。また、その変更の影響を受ける後続の Issue に、PR がマージされたことをコメントで知らせる
 
     Scenario: 引き継ぎのワークフローが起動すると、計画との違いを Epic に書き、変更の影響を受ける後続の Issue にだけ知らせる
@@ -53,14 +53,14 @@ Feature: w-handoff
         ---
         """
 
-  @req-089
+  @req-w-handoff-002
   Rule: w-handoff は、head ブランチの名前の末尾の `/<番号>` が指す Issue を、PR がクローズする Issue として扱う。PR の本文の `Closes #N` などのクローズキーワードが指す Issue も、同じように扱う。どちらも、PR と同じリポジトリの Issue に限る
 
-  @req-090
+  @req-w-handoff-003
   Rule: 1 つの PR が同じ Epic の下の Issue を 2 件以上クローズするときは、w-handoff は、その Epic に投稿するコメントを 1 件にする
 
-  @req-091
+  @req-w-handoff-004
   Rule: Issue に計画のコメントが 2 件以上あるときは、w-handoff は、最も新しい計画のコメントと PR の変更を照合する
 
-  @req-092
+  @req-w-handoff-005
   Rule: w-handoff は、親 Epic のオープンのサブタスクのうち、PR の変更の影響を受ける Issue のすべてに、PR がマージされたことをコメントで知らせる。PR がクローズする Issue を前提に設定しているかと、本文に `specs/` のパスがあるかは問わない
