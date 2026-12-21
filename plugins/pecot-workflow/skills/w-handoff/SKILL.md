@@ -2,7 +2,7 @@
 name: w-handoff
 description: |
   マージされたPRの結果を、Epicと後続のIssueにコメントで引き継ぎます。引き継ぎのワークフローが起こします。
-  Use when the pecot handoff workflow on GitHub Actions runs after a pull request is merged — compares the merged changes with the plan and posts a merge-diff comment on the parent Epic, and a precede-notify comment on the later tasks when a speckit task affects them.
+  Use when the pecot handoff workflow on GitHub Actions runs after a pull request is merged — compares the merged changes with the plan and posts a merge-diff comment on the parent Epic, and a precede-notify comment on the later tasks that the merged changes affect.
   Do NOT use for a local session or for cleaning up after a merge (use w-pr, which runs session finish).
 when_to_use: "引き継ぎのワークフローが、マージされた PR の結果を Epic と後続の Issue に書くとき"
 ---
@@ -51,13 +51,12 @@ PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む
 
 ### Step 3: 後続の Issue に precede-notify を投稿する
 
-speckit 由来のタスクで、後続のタスクに影響する変更があるときだけ行う。speckit 由来とは、PR が閉じた Issue の本文か、親 Epic のほかのサブタスクが `specs/`・`.specify/` に触れているものを指す。どちらでもなければ、ここで終える。
+後続のタスクに影響する変更があるときだけ行う。
 
-1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読む。OPEN のものの前提を、`issue_dependency_read`（`get_blocked_by`）で 1 つずつ読む。
+1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読み、OPEN のものを候補にする。
    ボードの同期のワークフローが Issue を閉じている途中でも通知先がぶれないよう、Step 1 で求めた PR が閉じた Issue は、まだ OPEN でも候補から除く
-2. 通知する Issue を選ぶ。前提に、PR が閉じた Issue を持つものを選ぶ。無ければ、1 で候補に残った OPEN のサブタスクのすべてを選ぶ
-3. 選んだ Issue のうち、Step 2 で読んだ変更の影響を受けるものだけに絞る。影響を受けるものが無ければ、ここで終える
-4. pecot-workflow の MCP サーバの resource `pecot-template://comment/precede-notify` を読む。そのガイドに従って、Issue ごとに本文を書く
-5. 本文を直接、その Issue の `owner`・`repo`・`issue_number` と一緒に `issue_comment_check` へ渡す。通ったら、`add_issue_comment` で投稿する
+2. 候補のうち、Step 2 で読んだ変更の影響を受けるものを選ぶ。PR が閉じた Issue を前提に持つかと、本文が `specs/`・`.specify/` に触れているかは問わない。影響を受けるものが無ければ、ここで終える
+3. pecot-workflow の MCP サーバの resource `pecot-template://comment/precede-notify` を読む。そのガイドに従って、Issue ごとに本文を書く
+4. 本文を直接、その Issue の `owner`・`repo`・`issue_number` と一緒に `issue_comment_check` へ渡す。通ったら、`add_issue_comment` で投稿する
 
 投稿したら終わる。
