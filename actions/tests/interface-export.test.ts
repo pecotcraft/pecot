@@ -45,9 +45,9 @@ runs:
 describe('export-interface', () => {
   it('action.yml の inputs と outputs から、action の面を持つ項目を作る', async () => {
     await explains('定義書の項目を作る `exportEntries` のテストです。`action.yml` を 1 つ置いた場合に、`inputs` を入力のスキーマに、`outputs` を action の出力に写した項目を作ることを確認します。')
-    const root = await givenStep('action.yml と無関係の雛形を持つ一時のディレクトリがある', () => {
+    const root = await givenStep('action.yml と無関係のワークフローを持つ一時のディレクトリがある', () => {
       const directory = makeTemporaryDirectory('pecot-export-')
-      writeTree(directory, { 'board-sync/action.yml': ACTION, 'templates/x.yml': 'x: 1\n' })
+      writeTree(directory, { 'board-sync/action.yml': ACTION, 'workflows/x.yml': 'x: 1\n' })
       return directory
     })
     const entries = await whenStep('exportEntries を呼び出す', () => exportEntries(root))

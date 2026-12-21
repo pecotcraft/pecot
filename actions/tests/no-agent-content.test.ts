@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは actions/ の下のファイルだけ */
-// actions/ が AI に向けたものを持たないことを確かめる（spec 031 の FR-010）。雛形の claude-code-action の行だけは AI を呼ぶ。
+// actions/ が AI に向けたものを持たないことを確かめる（spec 031 の FR-010）。ワークフローの claude-code-action の行だけは AI を呼ぶ。
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -44,10 +44,10 @@ describe('actions/ の中身', () => {
     })
   })
 
-  it('雛形の mcp__ のツール名は、claude-code-action の --allowedTools の行にだけ出る', async () => {
-    await explains('利用者のリポに置くワークフローの雛形（`templates/`）のテストです。`mcp__` のツール名が 1 行以上あり、どれも claude-code-action の `--allowedTools` の行にだけ現れることを確認します。')
-    await givenStep('雛形のファイルの一覧がある', () => ALL.filter(file => relative(file).startsWith('templates')))
-    const lines = await whenStep('雛形から mcp__ を含む行を抽出する', () => ALL.filter(file => relative(file).startsWith('templates'))
+  it('ワークフローの mcp__ のツール名は、claude-code-action の --allowedTools の行にだけ出る', async () => {
+    await explains('利用者のリポに置く pecot-actions のワークフロー（`workflows/`）のテストです。`mcp__` のツール名が 1 行以上あり、どれも claude-code-action の `--allowedTools` の行にだけ現れることを確認します。')
+    await givenStep('ワークフローのファイルの一覧がある', () => ALL.filter(file => relative(file).startsWith('workflows/')))
+    const lines = await whenStep('ワークフローから mcp__ を含む行を抽出する', () => ALL.filter(file => relative(file).startsWith('workflows/'))
       .flatMap(file => readFileSync(file, 'utf8').split('\n').filter(line => line.includes('mcp__')).map(line => `${relative(file)}: ${line.trim()}`)))
     await thenStep('mcp__ を含む行は 1 行以上あり、すべて --allowedTools の行になっている', () => {
       expect(lines.length).toBeGreaterThan(0)

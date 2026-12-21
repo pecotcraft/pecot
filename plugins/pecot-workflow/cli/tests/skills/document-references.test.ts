@@ -121,6 +121,7 @@ describe('スキルの参照', () => {
         ...glob('hooks/**/*.{sh,md,json}'),
         ...glob('cli/src/**/*.ts'),
         ...glob('cli/templates/**/*.{md,yml}'),
+        ...glob('cli/workflows/*.yml'),
       ]
       for (const source of sources) {
         for (const match of readPluginFile(source).matchAll(SKILL_REFERENCE)) {

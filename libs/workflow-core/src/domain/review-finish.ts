@@ -106,7 +106,7 @@ function decideFailure(input: Readonly<FinishInput>): FinishDecision {
 結果を決める。上から順に見て、最初に当たった条件で決める
 */
 export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision {
-  // PR のブランチで雛形を変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
+  // PR のブランチでワークフローを変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
   if (input.reviewOutcome === 'success' && input.reviewConclusion === '') return { action: 'skip', reason: 'workflow-mismatch' }
   switch (input.jobStatus) {
     case 'success': { return { action: 'skip', reason: 'job-succeeded' } }

@@ -3,7 +3,7 @@
   "name": "pecot-workflow",
   "projectType": "library",
   "tags": ["type:plugin", "scope:p-w"],
-  "//implicitDependencies-reason": "cli/templates/workflow/ に actions/templates/ の写しを持つ。actions の版上げで写しが変わるので、pecot-workflow の版も上げる",
+  "//implicitDependencies-reason": "cli/workflows/ に actions/workflows/ の写しを持つ。actions の版上げで写しが変わるので、pecot-workflow の版も上げる",
   "implicitDependencies": ["pecot-actions"],
   "targets": {
     "install": {
@@ -53,8 +53,8 @@
         "{projectRoot}/cli/tests/features/**/*",
         "!{projectRoot}/cli/tests/features/runs/**/*",
         "!{projectRoot}/cli/tests/features/**/*.md",
-        "{workspaceRoot}/actions/templates/**/*",
-        "!{workspaceRoot}/actions/templates/**/*.md",
+        "{workspaceRoot}/actions/workflows/**/*",
+        "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/actions/src/**/*",
         "{workspaceRoot}/actions/*/action.yml",
         "{workspaceRoot}/actions/*/dist/**/*",
@@ -112,6 +112,7 @@
       "inputs": [
         "{projectRoot}/cli/src/**/*",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/cli/tests/features/**/*",
         "{projectRoot}/cli/package.json",
         "{projectRoot}/hooks/pre-tool-use-bash.sh",
@@ -161,6 +162,7 @@
         "{projectRoot}/agents/*.md",
         "{projectRoot}/scripts/ci/run-tests.sh",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/interface/generated.json",
         "{projectRoot}/interface/authored.yaml",
         "{projectRoot}/interface/github-issue-surface.json",
@@ -303,6 +305,7 @@
         "{workspaceRoot}/package.json",
         "{projectRoot}/scripts/release/**/*",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/hooks/lib/core/pecot-gitignore-ensure.sh",
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/scripts/ci/run-tests.sh",

@@ -16,8 +16,8 @@ import { callOperation, startOperation } from '../../_helpers/github-ops-case.js
 useIsolatedEnvironment()
 
 const REPO = '/repos/acme/demo'
-const TEMPLATES = path.join(import.meta.dirname, '../../../templates')
-// 雛形の版はリリースで上がるので、actions/package.json の版から求める
+const TEMPLATES = path.join(import.meta.dirname, '../../../workflows')
+// ワークフローの版はリリースで上がるので、actions/package.json の版から求める
 const RELEASE_TAG = `pecot-actions/v${/"version": "([^"]+)"/u.exec(readFileSync(path.join(import.meta.dirname, '../../../package.json'), 'utf8'))?.[1] ?? ''}`
 const absent = (name: string): Record<string, unknown> => ({ path: `.github/workflows/${name}`, present: false })
 
@@ -50,10 +50,10 @@ describe('github ops', () => {
     })
   })
 
-  it('workflow-doctor は、secret と variable の名前と、置いたワークフローの雛形の目印を返し、値を返さない', async (context) => {
+  it('workflow-doctor は、secret と variable の名前と、置いた pecot-actions のワークフローの目印を返し、値を返さない', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-13')
-    await explains('`workflow-doctor` のテストです。secret と variable の名前を名前順で返し、checkout したワークフローの雛形の名前と action の参照を返すことを確認します。variable の値は返しません。')
-    const workspace = givenStepSync('board-sync の雛形を置いた作業ディレクトリを作成する', () => {
+    await explains('`workflow-doctor` のテストです。secret と variable の名前を名前順で返し、checkout した pecot-actions のワークフローの名前と action の参照を返すことを確認します。variable の値は返しません。')
+    const workspace = givenStepSync('pecot-board-sync.yml を置いた作業ディレクトリを作成する', () => {
       const directory = makeTemporaryDirectory('github-ops-')
       writeTree(directory, { '.github/workflows/pecot-board-sync.yml': readFileSync(path.join(TEMPLATES, 'pecot-board-sync.yml'), 'utf8') })
       return directory
@@ -61,7 +61,7 @@ describe('github ops', () => {
     const setup = { environment: { GITHUB_WORKSPACE: workspace } }
     const github = await givenStep('secret と variable の一覧を返す GitHub のテストダブルを起動する', async () => await startOperation(settingRules(['ZED', 'ALPHA'], ['PECOT_PROJECT']), setup))
     const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
-    await thenStep('名前と雛形の目印だけを返し、variable の値と GraphQL の要求を含まない', () => {
+    await thenStep('名前とワークフローの目印だけを返し、variable の値と GraphQL の要求を含まない', () => {
       expect(result.code).toBe(0)
       expect(result.result).toEqual({
         secrets: { names: ['ALPHA', 'ZED'], complete: true },

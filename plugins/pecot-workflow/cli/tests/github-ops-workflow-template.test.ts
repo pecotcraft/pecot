@@ -1,5 +1,6 @@
-// 配布する github-ops のワークフローの雛形が、安全な形・token の分け方・pecot の action の呼び方を保つことを確かめる。
-// actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
+// 配布する pecot-github-ops.yml が、安全な形・token の分け方・pecot の action の呼び方を保つことを確かめる。
+// actionlint は pre-commit が掛ける。
+// .pre-commit-config.yaml の actionlint-system が、pecot-actions のワークフローも対象にする。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,7 +11,7 @@ import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
-const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-github-ops.yml'), 'utf8')
+const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-github-ops.yml'), 'utf8')
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
 interface Step {
@@ -37,7 +38,7 @@ interface Workflow {
   'jobs': Record<string, Job>
 }
 
-// parse は unknown を返す。雛形は下のテストが形を確かめる。
+// parse は unknown を返す。pecot-github-ops.yml は下のテストが形を確かめる。
 // eslint-disable-next-line no-restricted-syntax
 const workflow = parse(template) as Workflow
 const githubTokenJob: Job = workflow.jobs['github-token'] ?? { steps: [] }
@@ -54,14 +55,14 @@ const RENDER_OPERATIONS = ['markdown-render']
 // job の if の fromJSON('[...]') に並べた operation を読む
 function operationsIn(condition = ''): string[] {
   const list = /fromJSON\('(\[[^\]]*\])'\)/u.exec(condition)?.[1]
-  // eslint-disable-next-line no-restricted-syntax -- 雛形の if に書いた JSON の配列
+  // eslint-disable-next-line no-restricted-syntax -- `pecot-github-ops.yml` の if に書いた JSON の配列
   return list === undefined ? [] : JSON.parse(list) as string[]
 }
 
-describe('github-ops のワークフローの雛形', () => {
+describe('pecot-github-ops.yml', () => {
   it('workflow_dispatch だけで起動し、operation を 10 個の操作の選択肢で受ける', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。契機が `workflow_dispatch` だけで、`operation` が 10 個の操作を選択肢に持つ必須の入力であることを確認します。')
-    const parsed = givenStepSync('github-ops のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-github-ops.yml` のテストです。契機が `workflow_dispatch` だけで、`operation` が 10 個の操作を選択肢に持つ必須の入力であることを確認します。')
+    const parsed = givenStepSync('pecot-github-ops.yml がある', () => workflow)
     const inputs = whenStepSync('workflow_dispatch の入力を読む', () => parsed.on.workflow_dispatch.inputs)
     thenStepSync('契機が workflow_dispatch だけで、operation が 10 個の操作を選択肢に持つ必須の入力となっている', () => {
       expect(Object.keys(parsed.on)).toEqual(['workflow_dispatch'])
@@ -71,8 +72,8 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('run-name に operation と request_id を入れ、呼び出し元が実行を探せるようにする', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。実行の名前に `operation` と `request_id` の入力が含まれ、スキルが実行の一覧から自分の実行を探せることを確認します。')
-    const parsed = givenStepSync('github-ops のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-github-ops.yml` のテストです。実行の名前に `operation` と `request_id` の入力が含まれ、スキルが実行の一覧から自分の実行を探せることを確認します。')
+    const parsed = givenStepSync('pecot-github-ops.yml がある', () => workflow)
     const runName = whenStepSync('run-name を読む', () => parsed['run-name'])
     thenStepSync('run-name に operation と request_id の入力が含まれる', () => {
       expect(runName).toBe('pecot github-ops ${{ inputs.operation }} ${{ inputs.request_id }}')
@@ -80,7 +81,7 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('4 つの job の条件は重ならず、どの操作もちょうど 1 つの job で動く', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。`github-token`・`app`・`attach`・`render` の 4 つの job の `if` を評価し直し、10 個の操作のどれもが 1 つの job だけで動くことを確認します。')
+    await explains('`pecot-github-ops.yml` のテストです。`github-token`・`app`・`attach`・`render` の 4 つの job の `if` を評価し直し、10 個の操作のどれもが 1 つの job だけで動くことを確認します。')
     const jobs = givenStepSync('github-token・app・attach・render の 4 つの job がある', () => ({ githubToken: githubTokenJob, app: appJob }))
     const { githubTokenOperations, appOperations } = whenStepSync('2 つの job の if から操作の一覧を読む', () => ({ githubTokenOperations: operationsIn(jobs.githubToken.if), appOperations: operationsIn(jobs.app.if) }))
     thenStepSync('操作の一覧と if の形が決まったとおりになっている', () => {
@@ -101,8 +102,8 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('workflow の permissions は contents: read だけで、GITHUB_TOKEN の job だけが書き込める', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。全体の `permissions` が `contents: read` だけであることを確認します。書き込みは、`GITHUB_TOKEN` を使う job（`github-token`・`attach`・`render`）にだけ許します。')
-    const parsed = givenStepSync('github-ops のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-github-ops.yml` のテストです。全体の `permissions` が `contents: read` だけであることを確認します。書き込みは、`GITHUB_TOKEN` を使う job（`github-token`・`attach`・`render`）にだけ許します。')
+    const parsed = givenStepSync('pecot-github-ops.yml がある', () => workflow)
     const permissions = whenStepSync('全体の permissions を読む', () => parsed.permissions)
     thenStepSync('全体が contents: read だけで、書き込めるのは GITHUB_TOKEN の job だけになっている', () => {
       expect(permissions).toEqual({ contents: 'read' })
@@ -114,8 +115,8 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('App の token を、ワークフローのリポの持ち主とリポに向け、操作ごとに要る権限だけに絞る', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。App のトークンを、`project-link` を除いてワークフローのリポだけに絞り、操作ごとに必要な権限だけを要求することを確認します。')
-    const job = givenStepSync('雛形に app の job がある', () => appJob)
+    await explains('`pecot-github-ops.yml` のテストです。App のトークンを、`project-link` を除いてワークフローのリポだけに絞り、操作ごとに必要な権限だけを要求することを確認します。')
+    const job = givenStepSync('pecot-github-ops.yml に app の job がある', () => appJob)
     const step = whenStepSync('App のトークンの step を読む', () => job.steps.find(candidate => candidate.uses?.startsWith('actions/create-github-app-token@')) ?? {})
     thenStepSync('App のトークンが、操作ごとに要る権限だけに絞られている', () => {
       expect(step.if).toBe('${{ vars.PECOT_AGENT_APP_CLIENT_ID != \'\' }}')
@@ -133,7 +134,7 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('github-token・app・render の job は、入力を run に埋めず、github-ops の action の with にだけ渡す', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。`run` の step を持たず、入力を `github-ops` の action の `with` にだけ渡して、シェルへの埋め込みが起きないことを確認します。')
+    await explains('`pecot-github-ops.yml` のテストです。`run` の step を持たず、入力を `github-ops` の action の `with` にだけ渡して、シェルへの埋め込みが起きないことを確認します。')
     const jobs = givenStepSync('github-token・app・render の 3 つの job と、それぞれの渡す token がある', (): readonly (readonly [Job, string])[] => [[githubTokenJob, '${{ github.token }}'], [appJob, '${{ steps.app-token.outputs.token }}'], [renderJob, '${{ github.token }}']])
     const withs = whenStepSync('3 つの job の github-ops の step を読む', () => jobs.map(([job, token]) => ({ token, actual: job.steps.find(candidate => PECOT_ACTION.exec(candidate.uses ?? '')?.[1] === 'github-ops')?.with })))
     thenStepSync('run の step が無く、with が入力だけを github-ops の action に渡す', () => {
@@ -145,8 +146,8 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('attach の job は、画像の読み取りと片付けに GITHUB_TOKEN を、アップロードに PECOT_ATTACH_TOKEN の PAT を渡す', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。`attach` の job が、`token` に `github.token` を、`attach-token` に secret `PECOT_ATTACH_TOKEN` を渡すことを確認します。App の token の step は持ちません。')
-    const job = givenStepSync('雛形に attach の job がある', () => attachJob)
+    await explains('`pecot-github-ops.yml` のテストです。`attach` の job が、`token` に `github.token` を、`attach-token` に secret `PECOT_ATTACH_TOKEN` を渡すことを確認します。App の token の step は持ちません。')
+    const job = givenStepSync('pecot-github-ops.yml に attach の job がある', () => attachJob)
     const step = whenStepSync('attach の job の github-ops の step を読む', () => job.steps.find(candidate => PECOT_ACTION.exec(candidate.uses ?? '')?.[1] === 'github-ops'))
     thenStepSync('with が token と attach-token を渡し、App の token の step が無い', () => {
       expect(step?.with).toEqual({
@@ -161,7 +162,7 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('checkout は ref を指定せず、資格情報を残さない', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。4 つの job の `checkout` が、どれも `ref` を指定せず、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
+    await explains('`pecot-github-ops.yml` のテストです。4 つの job の `checkout` が、どれも `ref` を指定せず、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
     const jobs = givenStepSync('github-token・app・attach・render の 4 つの job がある', () => [githubTokenJob, appJob, attachJob, renderJob])
     const checkouts = whenStepSync('4 つの job の checkout の step を読む', () => jobs.map(job => job.steps.find(step => step.uses?.startsWith('actions/checkout@'))))
     thenStepSync('どの checkout も ref を指定せず、persist-credentials が false になっている', () => {
@@ -170,7 +171,7 @@ describe('github-ops のワークフローの雛形', () => {
   })
 
   it('pecot の action はリリースのタグで指し、ほかの action は 40 桁の SHA で固定し、npx で CLI を取らない', async () => {
-    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。pecot の action をリリースのタグで、ほかの action を 40 桁の SHA で指定し、`npx` で `@pecot/workflow-mcp` を取得しないことを確認します。')
+    await explains('`pecot-github-ops.yml` のテストです。pecot の action をリリースのタグで、ほかの action を 40 桁の SHA で指定し、`npx` で `@pecot/workflow-mcp` を取得しないことを確認します。')
     const steps = givenStepSync('4 つの job の step がある', () => allSteps)
     const uses = whenStepSync('step が使う action を集める', () => steps.map(step => step.uses).filter(use => use !== undefined))
     thenStepSync('pecot の action がリリースのタグで、ほかの action が 40 桁の SHA で固定され、npx で CLI を取らない', () => {

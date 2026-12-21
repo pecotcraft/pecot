@@ -15,16 +15,16 @@ import { explains } from '../_helpers/explains.js'
 useIsolatedEnvironment()
 
 const DESTINATION = '.github/workflows/pecot-review.yml'
-const TEMPLATE_FILE = path.join(pluginRoot(), 'cli/templates/workflow/pecot-review.yml')
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
+const TEMPLATE_FILE = path.join(pluginRoot(), 'cli/workflows/pecot-review.yml')
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
 const BUNDLED = readFileSync(TEMPLATE_FILE, 'utf8')
 const OLD = BUNDLED.replace(/^# pecot-workflow-template: review \d+/u, '# pecot-workflow-template: review 0')
 const HANDOFF_DESTINATION = '.github/workflows/pecot-handoff.yml'
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-const BUNDLED_HANDOFF = readFileSync(path.join(pluginRoot(), 'cli/templates/workflow/pecot-handoff.yml'), 'utf8')
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+const BUNDLED_HANDOFF = readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-handoff.yml'), 'utf8')
 const GITHUB_OPS_DESTINATION = '.github/workflows/pecot-github-ops.yml'
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-const BUNDLED_GITHUB_OPS = readFileSync(path.join(pluginRoot(), 'cli/templates/workflow/pecot-github-ops.yml'), 'utf8')
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+const BUNDLED_GITHUB_OPS = readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-github-ops.yml'), 'utf8')
 const TOKEN_MISSING = 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*'
 const KEY_MISSING = 'secret PECOT_AGENT_APP_PRIVATE_KEY'
 const CLIENT_ID_MISSING = 'variable PECOT_AGENT_APP_CLIENT_ID'
@@ -97,7 +97,7 @@ describe('workflow_doctor', () => {
 
   it('もしワークフローのファイルが存在しないなら、その項目を missing にして失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-02')
-    await explains('ワークフローのファイル（`.github/workflows/pecot-review.yml`）が存在しない場合のテストです。その項目が `missing` になって失敗の結果が返り、雛形の版の項目は `items` に含まれないことを確認します。')
+    await explains('ワークフローのファイル（`.github/workflows/pecot-review.yml`）が存在しない場合のテストです。その項目が `missing` になって失敗の結果が返り、ワークフローの版の項目は `items` に含まれないことを確認します。')
     const inputs = givenStepSync<Parameters<typeof doctor>>('workflow_doctor に渡す入力がある', () => [READY, {}])
     const result = await whenStep('workflow_doctor を呼ぶ', () => doctor(...inputs))
     await thenStep('その項目が missing になり、失敗が返る', () => {
@@ -107,9 +107,9 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('もしファイルの版が同梱の雛形より古いなら、その項目を outdated にして失敗を返す', async (context) => {
+  it('もしファイルの版が同梱のワークフローより古いなら、その項目を outdated にして失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-03')
-    await explains('ワークフローのファイルの版が、同梱の雛形より古い場合のテストです。雛形の項目が `outdated` になり、`repo-setting-missing` の失敗の結果が返ることを確認します。')
+    await explains('ワークフローのファイルの版が、同梱のワークフローより古い場合のテストです。ワークフローの項目が `outdated` になり、`repo-setting-missing` の失敗の結果が返ることを確認します。')
     const inputs = givenStepSync<Parameters<typeof doctor>>('workflow_doctor に渡す入力がある', () => [READY, { [DESTINATION]: OLD }])
     const result = await whenStep('workflow_doctor を呼ぶ', () => doctor(...inputs))
     await thenStep('その項目が outdated になり、失敗が返る', () => {
@@ -211,9 +211,9 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('名前が雛形の一覧に存在しないと、一覧の名前を detail に含めて invalid-input の失敗を返す', async (context) => {
+  it('名前がワークフローの一覧に存在しないと、一覧の名前を detail に含めて invalid-input の失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-12')
-    await explains('存在しない雛形の名前（`deploy`）を指定した場合のテストです。`invalid-input` の失敗が返り、`detail` に不明な雛形の名前と、指定できる名前の一覧が含まれることを確認します。')
+    await explains('存在しないワークフローの名前（`deploy`）を指定した場合のテストです。`invalid-input` の失敗が返り、`detail` に不明なワークフローの名前と、指定できる名前の一覧が含まれることを確認します。')
     const input = givenStepSync<Parameters<typeof runTool>[0]>('workflow_doctor に渡す入力がある', () => ({ tool: 'workflow_doctor', arguments: { name: 'deploy' }, config: false }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool(input))
     await thenStep('一覧の名前を detail に含む invalid-input の失敗が返る', () => {
@@ -224,13 +224,13 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('name に handoff を渡すと、引き継ぎの雛形と review と同じエージェント用の認証を確かめ、Claude の App の項目を入れない', async (context) => {
+  it('name に handoff を渡すと、pecot-handoff.yml と、review と共通のエージェント用の認証を確かめ、Claude の App の項目を入れない', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-01')
-    await explains('`name` に `handoff` を指定した場合のテストです。引き継ぎの雛形と、`review` と同じエージェント用の認証が項目に含まれ、Claude GitHub App の項目は含まれないことを確認します。')
+    await explains('`name` に `handoff` を指定した場合のテストです。pecot-handoff.yml と、`review` と同じエージェント用の認証が項目に含まれ、Claude GitHub App の項目は含まれないことを確認します。')
     await verifies(context, 'PW-WORKFLOW-DOCTOR-16')
     const input = givenStepSync<Parameters<typeof runTool>[0]>('workflow_doctor に渡す入力がある', () => ({ tool: 'workflow_doctor', arguments: doctorArguments('handoff', READY), files: { [HANDOFF_DESTINATION]: BUNDLED_HANDOFF }, config: false }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool(input))
-    await thenStep('引き継ぎの雛形と review と同じエージェント用の認証の項目が ok で、Claude の App の項目が無い', () => {
+    await thenStep('pecot-handoff.yml と、review と共通のエージェント用の認証の項目が ok で、Claude の App の項目が無い', () => {
       expect(result.isError).toBe(false)
       expect(itemsOf(result)).toEqual([
         { name: HANDOFF_DESTINATION, state: 'ok' },
@@ -366,8 +366,8 @@ describe('workflow_doctor', () => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-19')
     await explains(`\`workflow_doctor\` の、board sync のトークンの設定の確認のテストです。リポジトリに \`${row.name}\` がある場合に、トークンの組の項目を \`${row.state}\` にすることを確認します。`)
     const destination = givenStepSync('置き先のパスがある', () => '.github/workflows/pecot-board-sync.yml')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-    const bundled = givenStepSync('同梱の雛形がある', () => readFileSync(path.join(pluginRoot(), 'cli/templates/workflow/pecot-board-sync.yml'), 'utf8'))
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+    const bundled = givenStepSync('同梱のワークフローがある', () => readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-board-sync.yml'), 'utf8'))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('board-sync', row.settings), files: { [destination]: bundled }, config: false }))
     await thenStep('board-sync の項目の一覧が期待どおりになっている', () => {
       expect(itemsOf(result)).toEqual([

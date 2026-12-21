@@ -39584,7 +39584,7 @@ function describeApiError(failure) {
     return details.length === 0 ? failure.message : `${failure.message} ${details.join(' ')}`;
 }
 
-// 導入先のリポに置くワークフローの雛形の一覧と、版・利用者の行・要る設定の判定。
+// 導入先のリポに置く pecot-actions のワークフローの一覧と、版・利用者の行・要る設定の判定。
 const AGENT_ANTHROPIC_VARIABLES = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID']
     .map(suffix => ({ kind: 'variable', name: `PECOT_AGENT_ANTHROPIC_${suffix}` }));
 const APP_CLIENT_ID = { kind: 'variable', name: 'PECOT_AGENT_APP_CLIENT_ID' };
@@ -39606,7 +39606,7 @@ const GITHUB_OPS_REQUIREMENTS = [
     { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
 ];
 /**
-ボードの同期は App か PAT のどちらかの組を使う（雛形の先頭のコメント）
+ボードの同期は App か PAT のどちらかの組を使う（ワークフローの先頭のコメント）
 */
 const BOARD_SYNC_REQUIREMENTS = [
     {
@@ -39619,7 +39619,7 @@ const BOARD_SYNC_REQUIREMENTS = [
     },
 ];
 /**
-雛形の一覧。雛形を足すときは行を足す
+ワークフローの一覧。ワークフローを足すときは行を足す
 */
 const WORKFLOW_TEMPLATES = [
     { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
@@ -39650,7 +39650,7 @@ function pecotActionReferences(text) {
     });
 }
 /**
-`@pecot/workflow-mcp` を npx で呼ぶ行。pecot の action に移す前の雛形にある
+`@pecot/workflow-mcp` を npx で呼ぶ行。pecot の action に移す前のワークフローにある
 */
 function npxWorkflowMcpLines(text) {
     return text.split('\n').filter(line => NPX_WORKFLOW_MCP.test(line) && !line.trimStart().startsWith('#'));
@@ -39672,7 +39672,7 @@ function serverHost() {
 
 // github-ops。公式の MCP に手の無い GitHub の操作を 1 つ行い、結果を PECOT_RESULT の 1 行で返す。
 // 何を書くかは呼ぶ側（pecot-workflow の計算）が決める。この処理は渡された中身を書くか、読んだ値を返すだけにする。
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは雛形と RUNNER_TEMP の下だけ */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのはワークフローと RUNNER_TEMP の下だけ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 const GITHUB_OPS_INPUT = strictObject({
     operation: string(),
@@ -40047,7 +40047,7 @@ async function renderMarkdownBranch(parameters, context) {
     return { branch: parameters.branch, sha, files: rendered.map(file => ({ markdown: file.markdown, html: file.html })), deleted_branches: [...deleted] };
 }
 /**
-operation の一覧。鍵は雛形の choice と同じ順にする
+operation の一覧。鍵はワークフローの choice と同じ順にする
 */
 const OPERATIONS = {
     'link-branch': operation(LINK_BRANCH_PARAMS, linkBranch),

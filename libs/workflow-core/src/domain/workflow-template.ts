@@ -1,4 +1,4 @@
-// 導入先のリポに置くワークフローの雛形の一覧と、版・利用者の行・要る設定の判定。
+// 導入先のリポに置く pecot-actions のワークフローの一覧と、版・利用者の行・要る設定の判定。
 
 /**
 secret か変数の名前 1 つ
@@ -9,7 +9,7 @@ export interface SettingName {
 }
 
 /**
-雛形が動くのに要る設定。候補のどれか 1 つの組が、全部そろっている
+ワークフローが動くのに要る設定。候補のどれか 1 つの組が、全部そろっている
 */
 export interface SettingRequirement {
   readonly type: 'anyOf'
@@ -20,7 +20,7 @@ export interface SettingRequirement {
 export interface WorkflowTemplate {
   readonly name: string
   /**
-  `cli/templates/workflow/` の下のファイル名
+  `cli/workflows/` の下のファイル名
   */
   readonly templateFile: string
   /**
@@ -29,7 +29,7 @@ export interface WorkflowTemplate {
   readonly destination: string
   readonly requirements: readonly SettingRequirement[]
   /**
-  Claude の GitHub App を使うか。使う雛形だけ、doctor の項目と install の案内に App を入れる
+  Claude の GitHub App を使うか。使うワークフローだけ、doctor の項目と install の案内に App を入れる
   */
   readonly claudeApp: boolean
 }
@@ -60,7 +60,7 @@ const GITHUB_OPS_REQUIREMENTS: readonly SettingRequirement[] = [
 ]
 
 /**
-ボードの同期は App か PAT のどちらかの組を使う（雛形の先頭のコメント）
+ボードの同期は App か PAT のどちらかの組を使う（ワークフローの先頭のコメント）
 */
 const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
   {
@@ -74,7 +74,7 @@ const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
 ]
 
 /**
-雛形の一覧。雛形を足すときは行を足す
+ワークフローの一覧。ワークフローを足すときは行を足す
 */
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
   { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
@@ -103,7 +103,7 @@ export function readTemplateVersion(text: string): TemplateVersion | undefined {
 }
 
 /**
-置いたファイルが同梱の雛形より古いか。目印の無いもの、名前の違うもの、版の小さいものを古いとする
+置いたファイルが同梱のワークフローより古いか。目印の無いもの、名前の違うもの、版の小さいものを古いとする
 */
 export function isOutdated(installed: string, bundled: string): boolean {
   const current = readTemplateVersion(installed)
@@ -113,7 +113,7 @@ export function isOutdated(installed: string, bundled: string): boolean {
 }
 
 /**
-雛形が pecot の action を指す行の、action の名前とタグ
+ワークフローが pecot の action を指す行の、action の名前とタグ
 */
 export interface PecotActionReference {
   readonly action: string
@@ -149,7 +149,7 @@ export function pinPecotActions(text: string, shaOf: (tag: string) => string): s
 }
 
 /**
-`@pecot/workflow-mcp` を npx で呼ぶ行。pecot の action に移す前の雛形にある
+`@pecot/workflow-mcp` を npx で呼ぶ行。pecot の action に移す前のワークフローにある
 */
 export function npxWorkflowMcpLines(text: string): readonly string[] {
   return text.split('\n').filter(line => NPX_WORKFLOW_MCP.test(line) && !line.trimStart().startsWith('#'))
@@ -185,8 +185,8 @@ function blocksOf(text: string): ReadonlyMap<string, readonly string[]> {
 }
 
 /**
-置いたファイルの begin・end の囲みの中で、同梱の雛形の同じ囲みに無い行。
-同梱の雛形と比べるので、後の版で囲みの中の既定の行を変えると、古い既定の行もここに出る（警告に出るだけなので許す）
+置いたファイルの begin・end の囲みの中で、同梱のワークフローの同じ囲みに無い行。
+同梱のワークフローと比べるので、後の版で囲みの中の既定の行を変えると、古い既定の行もここに出る（警告に出るだけなので許す）
 */
 export function userLines(installed: string, bundled: string): readonly string[] {
   const bundledBlocks = blocksOf(bundled)

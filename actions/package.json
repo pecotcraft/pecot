@@ -3,7 +3,7 @@
   "version": "2.1.2",
   "private": true,
   "license": "MIT",
-  "description": "利用者のリポのワークフローが uses: で呼ぶ GitHub Actions の action と、ワークフローの雛形。",
+  "description": "利用者のリポのワークフローが uses: で呼ぶ GitHub Actions の action と、pecot-actions のワークフロー。",
   "type": "module",
   "engines": {
     "node": "^24.22.1 || >=26.12.1"

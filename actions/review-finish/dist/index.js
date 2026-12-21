@@ -16174,7 +16174,7 @@ function decideFailure(input) {
 結果を決める。上から順に見て、最初に当たった条件で決める
 */
 function decideReviewFinish(input) {
-    // PR のブランチで雛形を変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
+    // PR のブランチでワークフローを変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
     if (input.reviewOutcome === 'success' && input.reviewConclusion === '')
         return { action: 'skip', reason: 'workflow-mismatch' };
     switch (input.jobStatus) {
@@ -20213,7 +20213,7 @@ function displayOf(target) {
     return `PR ${target.owner}/${target.repository}#${String(target.number)}`;
 }
 function parseSince(out, since) {
-    // 雛形の出力が空のときも、止まった場所が分からないとして書く
+    // ワークフローの出力が空のときも、止まった場所が分からないとして書く
     const value = nonEmpty(since);
     if (value === undefined)
         return undefined;

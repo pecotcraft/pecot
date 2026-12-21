@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { pluginRoot } from '../version.js'
 
-export type TemplateKind = 'issue' | 'comment' | 'pr' | 'workflow' | 'app'
+export type TemplateKind = 'issue' | 'comment' | 'pr' | 'app'
 
 /**
 種別ごとのテンプレートのディレクトリ

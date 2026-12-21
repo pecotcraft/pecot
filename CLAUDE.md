@@ -15,7 +15,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-unit` / `test-features` |
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-unit` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-unit` |
-| `actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、ワークフローの雛形。AI と無関係に動く | `pecot-actions` | `test-unit` |
+| `actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、pecot-actions のワークフロー。AI と無関係に動く | `pecot-actions` | `test-unit` |
 | `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-unit` / `test-site` / `test-features` |
 | `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-unit` / `test-features` |
 | `.githooks` | root 共通の hook とそのテスト | `githooks` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |

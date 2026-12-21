@@ -18,7 +18,7 @@ entries:
     details:
       - 'MCP の Multi Round-Trip Requests の形で、2 回の呼び出しに分けて動作します。1 回目の結果は `input_required` で、URL モードの elicitation の要求と `requestState` を含みます。クライアントは、利用者が URL を開いた後に、同じ引数と `requestState` でツールを呼び直します。'
       - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限、登録先に variable `PECOT_WORKFLOW_APP_CLIENT_ID` が無いことを確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
-      - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱の雛形から作成します。'
+      - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱のワークフローから作成します。'
       - '利用者が作成画面で App を作成すると、GitHub は一時コードと `state` をクエリに含めて、手元の HTTP サーバへリダイレクトします。呼び直しでは、`state` の一致を確かめます。その後、`POST /app-manifests/{code}/conversions` で一時コードを client ID と秘密鍵に交換します。'
       - '`registration` が `organization` のときは、組織の Actions に鍵を 1 組登録します。鍵は variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` です。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
       - '`registration` が `repository` のときは、`repos` のリポごとに、リポの Actions の variable と secret を登録します。'
@@ -1899,21 +1899,21 @@ entries:
         pattern: unwanted
         statement: 'もし `issue_ref`・`stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないなら、何も書かずに `kind` が `invalid-input` の失敗を返します'
   PW-WORKFLOW-DOCTOR:
-    summary: ワークフローの雛形と、雛形の要る設定が、導入先のリポにそろっているかを確かめます。
+    summary: pecot-actions のワークフローと、ワークフローの要る設定が、導入先のリポにそろっているかを確かめます。
     arguments:
-      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
+      name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
       reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。'
     constraints: []
     details:
-      - '`directory` のリポに、名前の雛形のワークフローのファイルと、雛形が要る GitHub の設定がそろっているかを確かめます。GitHub を読み書きせず、何も書きません。'
+      - '`directory` のリポに、名前のワークフローのファイルと、ワークフローが要る GitHub の設定がそろっているかを確かめます。GitHub を読み書きせず、何も書きません。'
       - 'リポは `directory` の git remote から読みます。プロジェクトの設定とボードは読みません。'
       - '確かめた項目を、結果の `items` に 1 つずつ入れます。状態の `state` は `ok`・`missing`・`outdated`・`skipped` のどれかです。'
-      - '項目は、ワークフローのファイル、その 1 行目の版の目印、雛形が要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`github-ops` は Claude の GitHub App を使いません。'
+      - '項目は、ワークフローのファイル、その 1 行目の版の目印、ワークフローが要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`github-ops` は Claude の GitHub App を使いません。'
       - '`review` と `handoff` の要る設定は同じで、モデルの認証だけです。secret `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つの変数のすべてが要ります。`PECOT_AGENT_APP_*` は読みません。'
       - '`github-ops` では、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が要ります。それぞれを項目に入れます。モデルの認証は要りません。'
       - '`board-sync` では、token の組が 1 つ要ります。1 つは、変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` と secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` の組です。もう 1 つは、変数 `PECOT_BOARD_SYNC_USE_PAT` と secret `PECOT_BOARD_SYNC_TOKEN` の組です。'
-      - '同梱の雛形が pecot の action を使うときは、ファイルが npx の `@pecot/workflow-mcp` でなく pecot の action を呼んでいるかを項目に入れます。npx で `@pecot/workflow-mcp` を呼ぶファイルは `outdated` です。'
+      - '同梱のワークフローが pecot の action を使うときは、ファイルが npx の `@pecot/workflow-mcp` でなく pecot の action を呼んでいるかを項目に入れます。npx で `@pecot/workflow-mcp` を呼ぶファイルは `outdated` です。'
       - 'secret と変数の名前は、`reads.settings` から読みます。github-ops がリポと organization の単位の一覧を読み、名前だけを返します。'
       - '`reads.settings` の一覧が `complete` でないと、その一覧に名前の見つからない項目を `skipped` にします。`skipped` は足りないと数えません。'
       - '`reads.settings` が無いか失敗の結果なら、secret と変数の項目をすべて `skipped` にします。'
@@ -1933,7 +1933,7 @@ entries:
       - kind: repo-setting-missing
         when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数を示します。'
       - kind: invalid-input
-        when: '名前が雛形の一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
+        when: '名前がワークフローの一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外か、その git remote からリポジトリを読めません。'
       - kind: other
@@ -1947,7 +1947,7 @@ entries:
         what: '`directory` を含むリポのルートと、その remote の URL を読みます。'
       - target: file
         kind: read
-        what: 'リポのルートの下のワークフローのファイルと、同梱の雛形を読みます。'
+        what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。'
     prerequisites:
       - 'secret と変数を確かめるには、先に github-ops の `workflow-doctor` の操作を動かし、その結果を `reads.settings` に渡します。'
     idempotent: true
@@ -1966,7 +1966,7 @@ entries:
         statement: 'もしワークフローのファイルが無いなら、その項目を `missing` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-03
         pattern: unwanted
-        statement: 'もしファイルの版が同梱の雛形より古いなら、その項目を `outdated` にして失敗を返します'
+        statement: 'もしファイルの版が同梱のワークフローより古いなら、その項目を `outdated` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-05
         pattern: unwanted
         statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
@@ -1981,7 +1981,7 @@ entries:
         statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
       - id: PW-WORKFLOW-DOCTOR-12
         pattern: unwanted
-        statement: 'もし名前が雛形の一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+        statement: 'もし名前がワークフローの一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-13
         pattern: unwanted
         statement: 'もし Git リポジトリの外か、git remote からリポジトリを読めないなら、`kind` が `git-unresolved` の失敗を返します'
@@ -1996,7 +1996,7 @@ entries:
         statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-18
         pattern: unwanted
-        statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱の雛形の使う pecot の action を呼ばないなら、その項目を `outdated` にして失敗を返します'
+        statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱のファイルが使う action を呼ばないなら、その項目を `outdated` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-19
         pattern: unwanted
         statement: 'もし `board-sync` で、App の組と PAT の組のどちらもそろっていないなら、token の組の項目を `missing` にして失敗を返します'
@@ -2007,26 +2007,26 @@ entries:
         pattern: unwanted
         statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
   PW-WORKFLOW-INSTALL:
-    summary: pecot が同梱する GitHub Actions のワークフローの雛形を、リポに書き出します。
+    summary: pecot が同梱する GitHub Actions の pecot-actions のワークフローを、リポに書き出します。
     arguments:
-      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
-      check: '書き出さずに、置いたファイルの版が同梱の雛形と同じかを確かめるかどうかです。'
+      name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
+      check: '書き出さずに、置いたファイルの版が同梱のワークフローと同じかを確かめるかどうかです。'
       force: 'ファイルが既にあるときに上書きするかどうかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
-      reads: '公式の MCP の読み取りの結果です。雛形が pecot の action を使うときは、`get_commit` の結果を `commit` に渡します。`owner` は `pecotcraft`、`repo` は `pecot`、`sha` は `pecot-actions/v<版>` です。`check` では要りません。'
+      reads: '公式の MCP の読み取りの結果です。ワークフローが pecot の action を使うときは、`get_commit` の結果を `commit` に渡します。`owner` は `pecotcraft`、`repo` は `pecot`、`sha` は `pecot-actions/v<版>` です。`check` では要りません。'
     constraints:
       - conflicts: [check, force]
     details:
-      - '名前の雛形を、`directory` のリポに書き出します。`review` の置き先は `.github/workflows/pecot-review.yml` です。'
+      - '名前のワークフローを、`directory` のリポに書き出します。`review` の置き先は `.github/workflows/pecot-review.yml` です。'
       - '`handoff` の置き先は `.github/workflows/pecot-handoff.yml` です。PR がマージされると、GitHub Actions で、親 Epic へ merge-diff のコメントを、後続の Issue へ precede-notify のコメントを書きます。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
       - '`board-sync` の置き先は `.github/workflows/pecot-board-sync.yml` です。PR と Issue が変わるとボードの列を直し、マージした PR の Issue を閉じます。GitHub App か個人のアクセストークンの、どちらかの組の変数と secret が要ります。'
-      - '雛形が pecot の action をリリースのタグ（`pecot-actions/v<版>`）で指すときは、`reads.commit` の SHA に直します。`pecotcraft/pecot/actions/<処理>@<SHA> # pecot-actions/v<版>` の形で書きます。GitHub は読みません。'
+      - 'ワークフローが pecot の action をリリースのタグ（`pecot-actions/v<版>`）で指すときは、`reads.commit` の SHA に直します。`pecotcraft/pecot/actions/<処理>@<SHA> # pecot-actions/v<版>` の形で書きます。GitHub は読みません。'
       - '`reads.commit` が無ければ、`get_commit` の読み方を `detail` に入れて、何も書かずに止まります。'
       - '親のディレクトリが無ければ作ります。'
       - '書き出した後は、モデルの認証を設定し、`workflow_doctor` で確かめます。`review` では、その前に Claude の GitHub App を入れます。'
       - 'ファイルが既にあるときは、`force` が無ければ失敗を返します。'
       - '`force` では、利用者が begin と end の印の間に足した行を、結果の `removedLines` と `warnings` に入れてから上書きします。'
-      - '`check` では何も書きません。ファイルの 1 行目の版が同梱の雛形と同じかを確かめ、結果の `upToDate` に入れます。ファイルが無いか古いときは、更新の呼び方を `detail` に入れて失敗を返します。'
+      - '`check` では何も書きません。ファイルの 1 行目の版が同梱のワークフローと同じかを確かめ、結果の `upToDate` に入れます。ファイルが無いか古いときは、更新の呼び方を `detail` に入れて失敗を返します。'
       - '合言葉や上限など利用者が変える値は、リポの変数にあります。ファイルを上書きしても消えません。'
     stdin: none
     output:
@@ -2034,20 +2034,20 @@ entries:
     mcp_output:
       fields:
         path: 'リポのルートからのワークフローのファイルのパスです。'
-        version: '同梱の雛形の版です。'
+        version: '同梱のワークフローの版です。'
         installedVersion: '置いてあったファイルの版です。ファイルが無いか、版の目印が無いときは入りません。'
         written: 'ファイルを書いたかどうかです。`check` のときは、いつも `false` です。'
-        upToDate: '`check` のときだけ入ります。置いたファイルの版が同梱の雛形と同じかどうかです。'
-        removedLines: '既にあるファイルを上書きするときだけ入ります。利用者が印の間に足した行で、雛形の中身に置き換わります。'
+        upToDate: '`check` のときだけ入ります。置いたファイルの版が同梱のワークフローと同じかどうかです。'
+        removedLines: '既にあるファイルを上書きするときだけ入ります。利用者が印の間に足した行で、ワークフローの中身に置き換わります。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: already-exists
         when: 'ファイルが既にあり、`force` がありません。'
       - kind: not-ready
-        when: '`check` で、ファイルが無いか、版が同梱の雛形より古いです。'
+        when: '`check` で、ファイルが無いか、版が同梱のワークフローより古いです。'
       - kind: invalid-input
-        when: '名前が雛形の一覧に無いか、`check` を `force` と一緒に渡したか、`directory` が無いパス・ファイル・読めないディレクトリです。pecot の action を使う雛形で `reads.commit` が無いときと、ほかの引数の誤りも含みます。'
+        when: '名前がワークフローの一覧に無いか、`check` を `force` と一緒に渡したか、`directory` が無いパス・ファイル・読めないディレクトリです。pecot の action を使うワークフローで `reads.commit` が無いときと、ほかの引数の誤りも含みます。'
       - kind: github-mcp-shape
         when: '`reads.commit` に渡した値が、公式の GitHub MCP の `get_commit` の結果の形と違います。'
       - kind: git-unresolved
@@ -2063,7 +2063,7 @@ entries:
         what: '`directory` を含むリポのルートを読みます。'
       - target: file
         kind: read
-        what: '同梱の雛形と、リポのルートの下に置いてあるワークフローのファイルを読みます。'
+        what: '同梱のワークフローと、リポのルートの下に置いてあるワークフローのファイルを読みます。'
       - target: file
         kind: write
         what: 'リポのルートの下に、ワークフローのファイルを書きます。'
@@ -2071,12 +2071,12 @@ entries:
         kind: destructive
         what: '`force` のときは、既にあるファイルを上書きします。'
     prerequisites:
-      - '雛形が pecot の action を使うときは、先に公式の MCP の `get_commit` でタグの commit を読みます。'
+      - 'ワークフローが pecot の action を使うときは、先に公式の MCP の `get_commit` でタグの commit を読みます。'
     idempotent: false
     examples:
       - arguments:
           name: review
-        note: '自動レビューのワークフローを書き出します。`reads.commit` に、雛形のタグの `get_commit` の結果を渡します。'
+        note: '自動レビューのワークフローを書き出します。`reads.commit` に、ワークフローのタグの `get_commit` の結果を渡します。'
       - arguments:
           name: review
           check: true
@@ -2090,28 +2090,28 @@ entries:
     behaviors:
       - id: PW-WORKFLOW-INSTALL-01
         pattern: event
-        statement: '置き先にファイルが無いとき呼ぶと、雛形を書き出し、結果の `written` を `true` にします'
+        statement: '置き先にファイルが無いとき呼ぶと、ワークフローを書き出し、結果の `written` を `true` にします'
       - id: PW-WORKFLOW-INSTALL-02
         pattern: event
-        statement: '雛形を書き出すと、結果の `path` に置き先を、`version` に同梱の雛形の版を入れます'
+        statement: 'ワークフローを書き出すと、結果の `path` に置き先を、`version` に同梱のワークフローの版を入れます'
       - id: PW-WORKFLOW-INSTALL-04
         pattern: unwanted
         statement: 'もし置き先にファイルのあるとき `force` を付けずに呼ぶなら、何も書かずに、`kind` が `already-exists` の失敗を返します'
       - id: PW-WORKFLOW-INSTALL-05
         pattern: event
-        statement: '`force` を付けて呼ぶと、既にあるファイルを雛形で上書きし、`written` を `true` にします'
+        statement: '`force` を付けて呼ぶと、既にあるファイルを同梱のワークフローで上書きし、`written` を `true` にします'
       - id: PW-WORKFLOW-INSTALL-06
         pattern: event
         statement: '`force` で、利用者の足した行が印の間にあると、消える行を `removedLines` と `warnings` に入れます'
       - id: PW-WORKFLOW-INSTALL-07
         pattern: event
-        statement: '置いたファイルの版が同梱の雛形と同じとき `check` を付けて呼ぶと、何も書かずに、`upToDate` を `true` にして成功を返します'
+        statement: '置いたファイルの版が同梱のワークフローと同じとき `check` を付けて呼ぶと、何も書かずに、`upToDate` を `true` にして成功を返します'
       - id: PW-WORKFLOW-INSTALL-08
         pattern: unwanted
         statement: 'もし `check` で、ファイルが無いか版が古いなら、更新の呼び方を `detail` に入れて、`kind` が `not-ready` の失敗を返します'
       - id: PW-WORKFLOW-INSTALL-09
         pattern: unwanted
-        statement: 'もし名前が雛形の一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+        statement: 'もし名前がワークフローの一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
       - id: PW-WORKFLOW-INSTALL-10
         pattern: unwanted
         statement: 'もし `check` を `force` と一緒に渡したなら、何も書かずに、`kind` が `invalid-input` の失敗を返します'
@@ -2123,10 +2123,10 @@ entries:
         statement: 'もし `directory` が Git リポジトリの外なら、何も書かずに、`kind` が `git-unresolved` の失敗を返します'
       - id: PW-WORKFLOW-INSTALL-15
         pattern: event
-        statement: '雛形が pecot の action をタグで指すと、GitHub を読まずに、タグを `reads.commit` の SHA に直し、`<SHA> # <タグ>` の形で書き出します'
+        statement: 'ワークフローが pecot の action をタグで指すと、GitHub を読まずに、タグを `reads.commit` の SHA に直し、`<SHA> # <タグ>` の形で書き出します'
       - id: PW-WORKFLOW-INSTALL-17
         pattern: unwanted
-        statement: 'もし pecot の action を使う雛形で `reads.commit` が無いなら、読み方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+        statement: 'もし pecot の action を使うワークフローで `reads.commit` が無いなら、読み方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
       - id: PW-WORKFLOW-INSTALL-18
         pattern: unwanted
         statement: 'もし `reads.commit` の値が公式の MCP の結果の形でないなら、何も書かずに、`kind` が `github-mcp-shape` の失敗を返します'

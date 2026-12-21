@@ -274,26 +274,26 @@ describe('review finish', () => {
     })
   })
 
-  it('自動レビューの step が成功で conclusion が空だと、雛形の食い違いの理由を添えて、書かずに skipped の行を出す', async (context) => {
+  it('自動レビューの step が成功で conclusion が空だと、ワークフローの食い違いの理由を添えて、書かずに skipped の行を出す', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-19')
     await explains('`review-finish` の action のワークフローファイルの不一致を検出するテストです。自動レビューの step が成功なのに conclusion が空の場合に、ワークフローファイルがデフォルトブランチと異なることを示す理由を添えて、`skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish(ensureInputs('success', 'success', '', 'false'))
-    await thenStep('雛形の食い違いの理由を添えた skipped の行を出す', () => {
+    await thenStep('ワークフローの食い違いの理由を添えた skipped の行を出す', () => {
       expect(outcome).toEqual({ code: 0, stdout: '', stderr: 'skipped: stopped-review comment on PR acme/demo#11 (the workflow file differs from the default branch, so the action skipped the review; a review started by a comment does not run on this PR either)\n' })
       expect(github.requests()).toEqual([])
     })
   })
 
   it('review-conclusion の input が無いと、空と同じに Claude Code が動かなかった run とみなす', async () => {
-    await explains('`review-finish` の action の input `review-conclusion` のテストです。input を渡さない場合に、空の値と同じく雛形の食い違いを理由に添えた `skipped` の行を出し、PR を読まないことを確認します。')
+    await explains('`review-finish` の action の input `review-conclusion` のテストです。input を渡さない場合に、空の値と同じくワークフローの食い違いを理由に添えた `skipped` の行を出し、PR を読まないことを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
     const outcome = await finish({ ...SUCCEEDED_RUN, 'review-conclusion': undefined })
-    await thenStep('雛形の食い違いの理由を添えた skipped の行を出す', () => {
+    await thenStep('ワークフローの食い違いの理由を添えた skipped の行を出す', () => {
       expect(outcome.stderr).toContain('(the workflow file differs from the default branch')
       expect(github.requests()).toEqual([])
     })

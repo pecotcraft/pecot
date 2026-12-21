@@ -9,7 +9,7 @@ import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
-const TEMPLATES = path.resolve(import.meta.dirname, '../../../../templates/workflow')
+const TEMPLATES = path.resolve(import.meta.dirname, '../../../../workflows')
 const JOB = z.looseObject({ if: z.string().optional() })
 const WORKFLOW = z.looseObject({
   on: z.record(z.string(), z.unknown()),
@@ -37,7 +37,7 @@ function stateOf(world: World): ConditionState {
 
 function readTemplate(name: string): Workflow {
   const file = path.join(TEMPLATES, `${name}.yml`)
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 雛形の置き場所の下のファイルだけを読む
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- actions/workflows/ の下のファイルだけを読む
   const text = readFileSync(file, 'utf8')
   return WORKFLOW.parse(parse(text))
 }
@@ -64,7 +64,7 @@ function contextOf(state: ConditionState): data.Dictionary {
 
 function isJobRunning(state: ConditionState, job: string): boolean {
   const workflow = state.workflow
-  if (workflow === undefined) throw new Error('雛形をまだ読んでいません')
+  if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
   const condition = Object.entries(workflow.jobs).find(([name]) => name === job)?.[1].if
   if (condition === undefined) return true
   const expression = condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1')
@@ -73,20 +73,20 @@ function isJobRunning(state: ConditionState, job: string): boolean {
   return truthy(new Evaluator(parsed, contextOf(state), STATUS_FUNCTIONS).evaluate())
 }
 
-Given('雛形の {word} があり、board-sync の App の変数が設定されている', function (this: World, name: string) {
+Given('{word}.yml があり、board-sync の App の変数が設定されている', function (this: World, name: string) {
   const state = stateOf(this)
   state.workflow = readTemplate(name)
   state.variables = { PECOT_BOARD_SYNC_APP_CLIENT_ID: 'Iv23li0000000000' }
 })
 
-Given('雛形の {word} がある', function (this: World, name: string) {
+Given('{word}.yml がある', function (this: World, name: string) {
   stateOf(this).workflow = readTemplate(name)
 })
 
 When(/^[^、]+、(\S+) の契機で run が起こる$/, function (this: World, event: string, github: string) {
   const state = stateOf(this)
   const triggers = Object.keys(state.workflow?.on ?? {})
-  if (!triggers.includes(event)) throw new Error(`雛形の on に ${event} が無いので、run が起こりません`)
+  if (!triggers.includes(event)) throw new Error(`ワークフローの on に ${event} が無いので、run が起こりません`)
   state.github = JSON.parse(github)
 })
 
