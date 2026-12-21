@@ -13,7 +13,7 @@ Step 3 の PR の作成と、画像の添付・Markdown の描画で読む。
 | スタック PR の登録 | — | github-ops の `stack-register` |
 | クラウドのスレッドで PR の本文の画像 | — | github-ops の `pr-attach` |
 
-公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・Actions のテンプレートのサーバ）で接続の名前が違っても、ツール名で指す。
+公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・pecot-actions のワークフローのサーバ）で接続の名前が違っても、ツール名で指す。
 公式のツールが無い、または読み取りだけのときは、書き込まずに止める。利用者に、GitHub の公式の MCP サーバを書き込みのできる形でつなぐよう伝える。つなぎ方は [公式の MCP をつなぐ](#公式の-mcp-をつなぐ) にある。
 
 ## PR の作成と更新
@@ -71,7 +71,7 @@ operation ごとの params と返すものは、https://pecotcraft.github.io/pec
 - JSON が `"ok": false`。`error.kind` と `error.message` も示す
 - 起動から 10 分たっても終わらない
 - 実行が見つからない。リポに `pecot-github-ops.yml` が無ければ、`workflow_install` で `pecot-github-ops.yml` を配置するよう伝える
-- 起動を 422 で断られた。リポに配置したテンプレートが古く、`operation` の選択肢にその操作が無い。`workflow_install` でテンプレートを配置し直すよう伝える
+- 起動を 422 で断られた。リポに配置した `pecot-github-ops.yml` が古く、`operation` の選択肢にその操作が無い。`workflow_install` で `pecot-github-ops.yml` を配置し直すよう伝える
 
 `error.kind` ごとの直し方は次のとおり。
 
@@ -79,7 +79,7 @@ operation ごとの params と返すものは、https://pecotcraft.github.io/pec
 |---|---|
 | `invalid-input` | params の形を修正する。先に通すチェックがある operation は、チェックに通し直す |
 | `order-conflict` | スタックの順が合わない。`message` の PR の並びを利用者に示し、どう解消するかを決めてもらう |
-| `github-auth` | App の variable と secret、App の権限を確かめるよう伝える。`pr-attach` では secret `PECOT_ATTACH_TOKEN` の PAT を確かめる。要るものはテンプレートの先頭のコメントにある |
+| `github-auth` | App の variable と secret、App の権限を確かめるよう伝える。`pr-attach` では secret `PECOT_ATTACH_TOKEN` の PAT を確かめる。要るものは `pecot-github-ops.yml` の先頭のコメントにある |
 | `github-api` | GitHub が断った。`message` を示す。5xx のときは、次の節に従ってやり直す |
 
 ### 再実行前の確認

@@ -37,7 +37,7 @@ function stateOf(world: World): ConditionState {
 
 function readTemplate(name: string): Workflow {
   const file = path.join(TEMPLATES, `${name}.yml`)
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- actions/workflows/ の下のファイルだけを読む
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- cli/workflows/ の下のファイルだけを読む
   const text = readFileSync(file, 'utf8')
   return WORKFLOW.parse(parse(text))
 }

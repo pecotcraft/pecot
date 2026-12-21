@@ -18,7 +18,7 @@ entries:
     details:
       - 'MCP の Multi Round-Trip Requests の形で、2 回の呼び出しに分けて動作します。1 回目の結果は `input_required` で、URL モードの elicitation の要求と `requestState` を含みます。クライアントは、利用者が URL を開いた後に、同じ引数と `requestState` でツールを呼び直します。'
       - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限、登録先に variable `PECOT_WORKFLOW_APP_CLIENT_ID` が無いことを確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
-      - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱のワークフローから作成します。'
+      - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱の雛形から作成します。'
       - '利用者が作成画面で App を作成すると、GitHub は一時コードと `state` をクエリに含めて、手元の HTTP サーバへリダイレクトします。呼び直しでは、`state` の一致を確かめます。その後、`POST /app-manifests/{code}/conversions` で一時コードを client ID と秘密鍵に交換します。'
       - '`registration` が `organization` のときは、組織の Actions に鍵を 1 組登録します。鍵は variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` です。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
       - '`registration` が `repository` のときは、`repos` のリポごとに、リポの Actions の variable と secret を登録します。'
