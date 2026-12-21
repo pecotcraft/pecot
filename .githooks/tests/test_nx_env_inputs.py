@@ -24,6 +24,11 @@ _EXEMPT: dict[str, str] = {
         "実行ファイルの版は runtime 入力（node / uv / aws の --version）で見る。値そのものは"
         "端末・フック・IDE ごとに揺れ、入れると無関係な再実行が増える"
     ),
+    "AWS_REGION": (
+        "pecot-tools:test-features-system（cache: false）が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
+        "キャッシュを使わないので再利用の誤りは起きない"
+    ),
+    "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
     "PECOTV_SKIP_INSTALL": "test target の command が 1 を渡す。install と共有 build を nx の別 target に分ける",
     "PECOTV_SKIP_LIB_BUILD": (
         "build-slidev の command が 1 を渡す定数。nx では text-rules:build が先に dist を作る。"

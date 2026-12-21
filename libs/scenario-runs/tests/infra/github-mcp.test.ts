@@ -24,7 +24,7 @@ describe('toolResultValue', () => {
 
 describe('githubMcpServerParameters', () => {
   it('PECOT_GITHUB_MCP_SERVER の実行ファイルを、GH_TOKEN とプロキシを渡して stdio で起動する', async () => {
-    await explains('github-mcp-server を起動する値を作る関数のテストです。PECOT_GITHUB_MCP_SERVER がある場合にその実行ファイルを使い、GH_TOKEN を GITHUB_PERSONAL_ACCESS_TOKEN に、プロキシの変数をそのまま渡すことを確認します。')
+    await explains('github-mcp-server を起動する値を作る関数のテストです。PECOT_GITHUB_MCP_SERVER がある場合は、その実行ファイルを使います。GH_TOKEN は GITHUB_PERSONAL_ACCESS_TOKEN として渡し、プロキシの変数はそのまま渡すことを確認します。')
     const environment = givenStepSync('実行ファイル・トークン・プロキシの環境変数がある', () => ({ PECOT_GITHUB_MCP_SERVER: '/opt/github-mcp-server', GH_TOKEN: 'token-1', HTTPS_PROXY: 'http://proxy.test:3128', UNRELATED: 'x' }))
     const parameters = whenStepSync('githubMcpServerParameters を呼び出す', () => githubMcpServerParameters(environment))
     thenStepSync('実行ファイル・引数・環境変数を返す', () => {
@@ -45,7 +45,7 @@ describe('githubMcpServerParameters', () => {
     })
   })
 
-  it('GH_TOKEN が無いと、起動する前に例外にする', async () => {
+  it('GH_TOKEN が無いと、起動前に例外を投げる', async () => {
     await explains('github-mcp-server を起動する値を作る関数のテストです。GH_TOKEN が無い場合に、起動せずに理由の例外を送出することを確認します。')
     const environment = givenStepSync('GH_TOKEN の無い環境変数がある', () => ({}))
     const message = whenStepSync('githubMcpServerParameters を呼び出す', () => thrownMessage(() => githubMcpServerParameters(environment)))
@@ -99,8 +99,8 @@ describe('sandboxToolCaller', () => {
     })
   })
 
-  it('検証用のリポの外への書き込みは、クライアントに渡さずに例外にする', async () => {
-    await explains('公式の MCP のクライアントを包む関数のテストです。検証用のリポの外へ書き込む呼び出しを、クライアントに渡す前に止めることを確認します。')
+  it('検証用のリポの外への書き込みは、クライアントへ渡さず例外を投げる', async () => {
+    await explains('公式の MCP のクライアントを包む関数のテストです。検証用のリポの外へ書き込む呼び出しを、クライアントへ渡す前に止めることを確認します。')
     const fake = givenStepSync('クライアントがある', () => fakeClient(new Map()))
     const message = await whenStep('このリポに issue_write を呼ぶ', () => rejectedMessage(sandboxToolCaller(fake.client).call('issue_write', { owner: 'pecotcraft', repo: 'pecot', method: 'create' })))
     thenStepSync('クライアントに渡さず、repo を示す例外を送出する', () => {

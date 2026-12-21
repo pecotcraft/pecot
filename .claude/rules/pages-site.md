@@ -80,7 +80,7 @@ paths:
 
 ## テストレポート
 
-テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。レポートのテストスイートは、`.githooks/scripts/test_report/report-lanes.json` の `results` を持つ 38 本。`ci_only` が true の `test-features-system` の 4 本は、開発版もリリース版も、ci の run がテスト環境の鍵でテストスイートを実行した結果だけを使い、`test-report.yml` では実行しない。
+テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。レポートのテストスイートは、`.githooks/scripts/test_report/report-lanes.json` の `results` を持つ 38 本。`ci_only` が true の `test-features-system` の 4 本は、開発版とリリース版は、ci の run がテスト環境の鍵でテストスイートを実行した結果だけを使う。`test-report.yml` では実行しない。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
 | 側 | URL | 作られるとき |

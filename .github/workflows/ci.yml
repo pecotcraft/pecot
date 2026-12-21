@@ -242,7 +242,7 @@ jobs:
     if: needs.lanes.outputs.count != '0'
     name: tests (${{ matrix.lane }})
     runs-on: ubuntu-latest
-    # matrix の job ごとには変えられないので、AWS に入る pecot-tools:test-features-system のために job に付ける。
+    # matrix の job ごとには変えられないので、job 全体に付ける。AWS へ入る pecot-tools:test-features-system のためだ。
     permissions:
       contents: read
       actions: read

@@ -29,7 +29,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
   - `test-features-system` の tests は、テスト環境のリポとテスト用の AWS アカウントにつなぐ。`pecot-workflow` はリポの App `pecot-scenario` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
-    - `pecot-workflow:test-features-system` は、concurrency の group `pecot-scenario-sandbox` と `queue: max` で順番を待つ。ほかの run と同時に実行されず、取り消されない。テストの実行の後に `sandbox-sweep.sh` が、テスト環境に残った、PR の番号の付いた Issue・PR・ブランチを削除する
+    - `pecot-workflow:test-features-system` は、concurrency の group `pecot-scenario-sandbox` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。テストの実行の後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除する。削除するのは、テスト環境に残ったものだ
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
 - `release.yml`: 人が手で起動する。入力 `dry-run`（既定 `true`）では案だけを出す。本番は一時ブランチへ push してタグと Release を出し、その後で `main` を取り込んで push する
@@ -49,7 +49,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は、`report-lanes.json` の `ci_only` が true のテストスイートを除いて、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
-  - `ci_only` のテストスイート（`test-features-system`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版もリリース版も、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
+  - `ci_only` のテストスイート（`test-features-system`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する

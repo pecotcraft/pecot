@@ -73,8 +73,8 @@ describe('requireSandboxToolCall', () => {
     { case: 'owner が無い', name: 'add_issue_comment', arguments_: { repo: 'pecot-sandbox' }, reason: 'add_issue_comment の owner がありません' },
     { case: 'ほかのボード', name: 'projects_write', arguments_: { method: 'update_project_item', owner: 'pecotcraft', project_number: 1 }, reason: 'projects_write の project_number が 1 です' },
     { case: 'ほかのリポの item', name: 'projects_write', arguments_: { method: 'add_project_item', owner: 'pecotcraft', project_number: 3, item_owner: 'pecotcraft', item_repo: 'pecot' }, reason: 'projects_write の item_repo が pecot です' },
-  ])('$case への書き込みは、呼ぶ前に例外にする', async ({ name, arguments_, reason }) => {
-    await explains('公式の MCP の書き先を確かめる関数のテストです。検証用のリポとボードの外へ書き込む場合に、書き先を含む例外を送出することを確認します。')
+  ])('$case への書き込みは、呼ぶ前に例外を投げる', async ({ name, arguments_, reason }) => {
+    await explains('公式の MCP の書き先を確かめる関数のテストです。検証用のリポとボードの外へ書き込む場合は、書き先を含む例外を送出することを確認します。')
     const call = givenStepSync('検証用の外を指す引数がある', () => arguments_)
     const message = whenStepSync('requireSandboxToolCall を呼び出す', () => thrownMessage(() => {
       requireSandboxToolCall(name, call)
@@ -106,8 +106,8 @@ describe('requireSandboxGhCall', () => {
     { case: '-f の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-f', 'title=x'], target: 'pecotcraft/pecot' },
     { case: 'DELETE の api', arguments_: ['api', '--method=DELETE', 'repos/pecotcraft/pecot/git/refs/heads/x'], target: 'pecotcraft/pecot' },
     { case: 'リポの無いサブコマンド', arguments_: ['workflow', 'run', 'ci.yml'], target: '不明' },
-  ])('$case は、実行する前に例外にする', async ({ arguments_, target }) => {
-    await explains('gh の書き先を確かめる関数のテストです。検証用のリポの外か、書き先の分からない書き込みの場合に、書き先を含む例外を送出することを確認します。')
+  ])('$case は、実行前に例外を投げる', async ({ arguments_, target }) => {
+    await explains('gh の書き先を確かめる関数のテストです。検証用のリポの外か、書き先の分からない書き込みの場合は、書き先を含む例外を送出することを確認します。')
     const call = givenStepSync('検証用の外か書き先の分からない gh の引数がある', () => arguments_)
     const message = whenStepSync('requireSandboxGhCall を呼び出す', () => thrownMessage(() => {
       requireSandboxGhCall(call)

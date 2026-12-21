@@ -405,8 +405,8 @@ def _log(line: str) -> None:
 def git_find_latest(root: Path, repo: str | None) -> FindLatest:
     """dev_sources.py の resolve で、コミットから first-parent で遡って CI の結果を拾う。
 
-    前の開発版の run は読まない。リリースの land と同時に動く開発版の run の有無で、
-    verify.py が求め直す材料が変わらないようにするため。
+    前の開発版の run は読まない。リリースの land と同時に動く開発版の run があっても、
+    verify.py が求め直す材料を変えないためだ。
     """
 
     def find(commit: str, entries: list[dict[str, object]]) -> list[dict[str, object]]:

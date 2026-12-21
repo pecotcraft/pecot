@@ -63,7 +63,7 @@ function stringArgument(arguments_: Readonly<Record<string, unknown>>, key: stri
 }
 
 /**
-公式の MCP のツールの書き込みの書き先が、検証用のリポとボードかを確かめる。違えば、呼ぶ前に例外にする。
+公式の MCP のツールの書き込みの書き先が、検証用のリポとボードかを確かめる。書き先が違えば、呼ぶ前に例外を投げる。
 allowedProjects は、ボードのほかに書いてよい project の番号（このテストが作ったもの）
 */
 export function requireSandboxToolCall(name: string, arguments_: Readonly<Record<string, unknown>>, allowedProjects: ReadonlySet<number> = new Set()): void {
@@ -109,7 +109,7 @@ function isGhWrite(arguments_: readonly string[]): boolean {
 }
 
 /**
-gh の書き込みの書き先が、検証用のリポかを確かめる。違えば、実行する前に例外にする
+gh の書き込みの書き先が、検証用のリポかを確かめる。書き先が違えば、実行する前に例外を投げる
 */
 export function requireSandboxGhCall(arguments_: readonly string[]): void {
   if (!isGhWrite(arguments_)) return

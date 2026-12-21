@@ -2,7 +2,8 @@
 //
 // awscli はエラーを構造化して返さないため、終了コードと stderr の文字列比較が唯一の手段になる。
 // 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
-// permission-denied・resource-not-found は awscli の実採取でなく AWS のエラーのコードの転記で、ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
+// permission-denied・resource-not-found は、awscli の実採取でなく AWS のエラーのコードを転記した。
+// ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
 // 実アカウントでの判定は、pecot-tools-aws-read.feature の Scenario が PR の CI で確かめる。
 
 import type { FailureKind } from './allowlist.js'
