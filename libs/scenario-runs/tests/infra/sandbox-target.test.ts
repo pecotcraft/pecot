@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { sandboxTarget } from '../../src/infra/sandbox-target.js'
+import { requireSandboxGhCall, requireSandboxToolCall, sandboxTarget } from '../../src/infra/sandbox-target.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
@@ -35,6 +35,86 @@ describe('sandboxTarget', () => {
     thenStepSync('検証用の名前に使う Issue の番号を決められないことを示す例外を送出する', () => {
       expect(message).toContain('cannot determine the Issue number')
       expect(message).toContain('PECOT_CUJ_ISSUE')
+    })
+  })
+})
+
+// 処理が投げた例外のメッセージ。投げなければ undefined
+function errorMessage(action: () => void): string | undefined {
+  try {
+    action()
+    return undefined
+  }
+  catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
+describe('requireSandboxToolCall', () => {
+  it.each([
+    { case: '読むだけのツール', name: 'issue_read', arguments_: { owner: 'pecotcraft', repo: 'pecot', issue_number: 1 } },
+    { case: '検証用のリポへの書き込み', name: 'issue_write', arguments_: { method: 'create', owner: 'pecotcraft', repo: 'pecot-sandbox', title: 't' } },
+    { case: '検証用のボードへの書き込み', name: 'projects_write', arguments_: { method: 'add_project_item', owner: 'pecotcraft', project_number: 3, item_owner: 'pecotcraft', item_repo: 'pecot-sandbox' } },
+    { case: '作った project への書き込み', name: 'projects_write', arguments_: { method: 'update_project_item', owner: 'pecotcraft', project_number: 42 } },
+  ])('$case は通す', async ({ name, arguments_ }) => {
+    await explains('公式の MCP の書き先を確かめる関数のテストです。読むだけのツールと、検証用のリポ・ボード・このテストが作った project への書き込みの場合に、例外を送出しないことを確認します。')
+    const allowed = givenStepSync('このテストが 42 番の project を作った', () => new Set([42]))
+    const message = whenStepSync('requireSandboxToolCall を呼び出す', () => errorMessage(() => {
+      requireSandboxToolCall(name, arguments_, allowed)
+    }))
+    thenStepSync('例外を送出しない', () => {
+      expect(message).toBeUndefined()
+    })
+  })
+
+  it.each([
+    { case: 'ほかのリポ', name: 'issue_write', arguments_: { method: 'create', owner: 'pecotcraft', repo: 'pecot' }, reason: 'issue_write の repo が pecot です' },
+    { case: 'ほかの owner', name: 'create_branch', arguments_: { owner: 'someone', repo: 'pecot-sandbox' }, reason: 'create_branch の owner が someone です' },
+    { case: 'owner が無い', name: 'add_issue_comment', arguments_: { repo: 'pecot-sandbox' }, reason: 'add_issue_comment の owner がありません' },
+    { case: 'ほかのボード', name: 'projects_write', arguments_: { method: 'update_project_item', owner: 'pecotcraft', project_number: 1 }, reason: 'projects_write の project_number が 1 です' },
+    { case: 'ほかのリポの item', name: 'projects_write', arguments_: { method: 'add_project_item', owner: 'pecotcraft', project_number: 3, item_owner: 'pecotcraft', item_repo: 'pecot' }, reason: 'projects_write の item_repo が pecot です' },
+  ])('$case への書き込みは、呼ぶ前に例外にする', async ({ name, arguments_, reason }) => {
+    await explains('公式の MCP の書き先を確かめる関数のテストです。検証用のリポとボードの外へ書き込む場合に、書き先を含む例外を送出することを確認します。')
+    const call = givenStepSync('検証用の外を指す引数がある', () => arguments_)
+    const message = whenStepSync('requireSandboxToolCall を呼び出す', () => thrownMessage(() => {
+      requireSandboxToolCall(name, call)
+    }))
+    thenStepSync('止めた理由の例外を送出する', () => {
+      expect(message).toBe(`検証用のリポとボード（pecotcraft/pecot-sandbox・pecotcraft の 3 番）の外へ書き込もうとしたので止めました: ${reason}`)
+    })
+  })
+})
+
+describe('requireSandboxGhCall', () => {
+  it.each([
+    { case: '読むだけの api', arguments_: ['api', 'repos/pecotcraft/pecot/contents/README.md'] },
+    { case: '読むだけのサブコマンド', arguments_: ['run', 'view', '1', '-R', 'pecotcraft/pecot'] },
+    { case: '検証用のリポへの api の書き込み', arguments_: ['api', '-X', 'PUT', 'repos/pecotcraft/pecot-sandbox/actions/variables/A'] },
+    { case: '検証用のリポへのサブコマンドの書き込み', arguments_: ['pr', 'merge', '1', '--repo', 'pecotcraft/pecot-sandbox', '--squash'] },
+  ])('$case は通す', async ({ arguments_ }) => {
+    await explains('gh の書き先を確かめる関数のテストです。読むだけの呼び出しと、検証用のリポへの書き込みの場合に、例外を送出しないことを確認します。')
+    const call = givenStepSync('gh の引数がある', () => arguments_)
+    const message = whenStepSync('requireSandboxGhCall を呼び出す', () => errorMessage(() => {
+      requireSandboxGhCall(call)
+    }))
+    thenStepSync('例外を送出しない', () => {
+      expect(message).toBeUndefined()
+    })
+  })
+
+  it.each([
+    { case: '-f の付いた api', arguments_: ['api', 'repos/pecotcraft/pecot/issues', '-f', 'title=x'], target: 'pecotcraft/pecot' },
+    { case: 'DELETE の api', arguments_: ['api', '--method=DELETE', 'repos/pecotcraft/pecot/git/refs/heads/x'], target: 'pecotcraft/pecot' },
+    { case: 'リポの無いサブコマンド', arguments_: ['workflow', 'run', 'ci.yml'], target: '不明' },
+  ])('$case は、実行する前に例外にする', async ({ arguments_, target }) => {
+    await explains('gh の書き先を確かめる関数のテストです。検証用のリポの外か、書き先の分からない書き込みの場合に、書き先を含む例外を送出することを確認します。')
+    const call = givenStepSync('検証用の外か書き先の分からない gh の引数がある', () => arguments_)
+    const message = whenStepSync('requireSandboxGhCall を呼び出す', () => thrownMessage(() => {
+      requireSandboxGhCall(call)
+    }))
+    thenStepSync('書き先を含む例外を送出する', () => {
+      expect(message).toContain('検証用のリポ（pecotcraft/pecot-sandbox）の外へ gh で書き込もうとしたので止めました')
+      expect(message).toContain(`（書き先 ${target}）`)
     })
   })
 })

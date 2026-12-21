@@ -2,7 +2,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { featuresDirectory, scenarioProject } from '../../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../../src/domain/record.js'
-import { selectEvalScenarios, selectScenarios } from '../../../src/domain/select.js'
+import { selectEvalScenarios } from '../../../src/domain/select.js'
 import type { ScenarioEntry } from '../../../src/domain/select.js'
 import type { ProfileRun } from '../../../src/infra/cucumber.js'
 import { chooseScenarios, profileRuns } from '../../../src/test-features.js'
@@ -115,7 +115,6 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
   state.chosen = chooseScenarios({ mode: 'eval', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    select: () => { throw new Error('eval のコマンドは、再実行の選択を使いません') },
     selectEval: () => selectEvalScenarios({
       scenarios: state.scenarios,
       project,
@@ -137,7 +136,6 @@ When('開発者が次のコマンドでシナリオを実行する', function (t
   state.chosen = chooseScenarios({ mode: 'system', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    select: () => selectScenarios({ scenarios: state.scenarios, recordOf: feature => state.records.get(feature), currentBlobs: new Map() }),
     selectEval: () => { throw new Error('test-features-system は、eval の選択を使いません') },
   })
   state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')

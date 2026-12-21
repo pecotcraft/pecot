@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "シナリオ（.feature）の実行の記録・一覧・再実行の選択と、シナリオの共通の step 定義を持つ。@eval の Scenario を claude plugin eval で判定する step 定義も持つ。配布しない。",
+  "description": "シナリオ（.feature）の一覧と、@eval の Scenario の実行の記録・再実行の選択と、シナリオの共通の step 定義を持つ。@eval の Scenario を claude plugin eval で判定する step 定義も持つ。配布しない。",
   "type": "module",
   "engines": {
     "node": "^24.22.1 || >=26.12.1"
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",
+    "@modelcontextprotocol/client": "^2.4.0",
     "allure-cucumberjs": "3.15.0",
     "tsx": "^4.23.15"
   },

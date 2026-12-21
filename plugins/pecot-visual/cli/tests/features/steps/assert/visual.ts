@@ -63,8 +63,6 @@ function hookInput(input: unknown, values: Readonly<Record<string, string>>): Re
 }
 
 export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>): Promise<T> {
-  // 記録の読み込まれたファイルに、サーバの bin の project の build の入力を数える
-  if (!world.commands.includes('pecot-visual-mcp')) world.commands.push('pecot-visual-mcp')
   // Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所も渡す
   const browsers = process.env['PLAYWRIGHT_BROWSERS_PATH']
   const environment = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data'), ...(browsers !== undefined && { PLAYWRIGHT_BROWSERS_PATH: browsers }) }

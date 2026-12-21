@@ -12,6 +12,7 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
+import { requireSandboxGhCall } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
@@ -160,6 +161,7 @@ function numberOf(world: AssertWorld, key: string): number {
 }
 
 function gh(arguments_: readonly string[]): string {
+  requireSandboxGhCall(arguments_)
   return execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
 }
 
@@ -251,7 +253,7 @@ function workingTreeTemplate(name: string, sha: string): string {
   return pinned
 }
 
-// GitHub の読み書き。書き込みは検証用のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）
+// GitHub の読み書き。書き込みは検証用のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）。書き先の外は、呼ぶ前に止める
 
 async function callGithub(world: AssertWorld, name: string, arguments_: Json): Promise<unknown> {
   const client = await world.github()

@@ -6,14 +6,14 @@ import { evalResult, evalSummary } from './domain/eval-case.js'
 import type { Kind, ScenarioProject } from './domain/projects.js'
 import { featureProject, featuresDirectory, isRunRecord, recordPath } from './domain/projects.js'
 import { readFiles, requiredProjects } from './domain/read-files.js'
-import type { ProjectReference, ReadFiles, ReadFilesInput } from './domain/read-files.js'
+import type { ReadFiles, ReadFilesInput } from './domain/read-files.js'
 import { buildRecord, byCodePoint, parseRecord, scenarioRecord } from './domain/record.js'
 import type { EvalSummary, FeatureRecord, Result, ScenarioRecord } from './domain/record.js'
 import { selectEvalScenarios, selectScenarios } from './domain/select.js'
 import type { Selection } from './domain/select.js'
 import { listScenarios, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from './infra/files.js'
 import { fileAtMainBase, filesChangedFromMain, filesDifferingFromHead, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from './infra/git.js'
-import { buildTargetInputs, commandProjects } from './infra/nx.js'
+import { buildTargetInputs } from './infra/nx.js'
 
 export interface ListEntry {
   readonly feature: string
@@ -63,8 +63,11 @@ export function listCommand(repositoryRoot: string, projects: readonly ScenarioP
   })
 }
 
+/**
+再実行の残った @eval の Scenario を選ぶ。@eval の無い Scenario は CI が実行するので選ばない
+*/
 export function selectCommand(repositoryRoot: string, projects: readonly ScenarioProject[]): Selection[] {
-  const scenarios = projects.flatMap(project => listScenarios(repositoryRoot, project))
+  const scenarios = projects.flatMap(project => listScenarios(repositoryRoot, project)).filter(entry => entry.kind === 'eval')
   const recordOf = recordReader(repositoryRoot)
   const paths = new Set<string>()
   for (const entry of scenarios) {
@@ -89,19 +92,15 @@ export function selectEvalCommand(repositoryRoot: string, project: ScenarioProje
 }
 
 /**
-project の @system と @system-integration の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す
+project の @eval の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す。@eval の無い Scenario は CI が実行するので書かない
 */
 export function allureCommand(repositoryRoot: string, project: ScenarioProject, out: string, now: number = Date.now()): number {
   const recordOf = recordReader(repositoryRoot)
-  const scenarios = scenarioDefinitions(repositoryRoot, project)
+  const scenarios = scenarioDefinitions(repositoryRoot, project).filter(scenario => scenario.kind === 'eval')
   for (const scenario of scenarios) {
     writeAllureResult(out, allureResult({ project: project.project, scenario, record: recordOf(scenario.feature, scenario.name), uuid: randomUUID(), now }))
   }
   return scenarios.length
-}
-
-function hasCommands(commands: readonly string[] | undefined): boolean {
-  return commands !== undefined && commands.length > 0
 }
 
 const UNKNOWN_FILES: ReadFiles = { known: false, files: [] }
@@ -153,54 +152,6 @@ function saveRecord(input: SaveInput): ScenarioRecord {
   return record
 }
 
-export interface RecordAssertInput {
-  readonly repositoryRoot: string
-  /**
-  .feature の、リポのルートからのパス
-  */
-  readonly feature: string
-  /**
-  Scenario の名前。記録の鍵
-  */
-  readonly name: string
-  readonly result: Result
-  /**
-  利用者が実行したコマンドの行
-  */
-  readonly commands: readonly string[]
-  /**
-  実行を開始した日時（ISO 8601）
-  */
-  readonly executedAt: string
-}
-
-/**
-@eval の無い Scenario の実行を、<features>/runs/<名前>.json に記録する。project の features/ の外の .feature は記録せず undefined を返す
-*/
-export function recordAssert(input: RecordAssertInput): ScenarioRecord | undefined {
-  const project = featureProject(input.feature)
-  if (project === undefined) return undefined
-  const run: ReadFilesInput = {
-    kind: 'assert',
-    feature: input.feature,
-    featuresDirectory: featuresDirectory(project),
-    repoFiles: repositoryFiles(input.repositoryRoot),
-    commands: input.commands,
-    commandProjects: hasCommands(input.commands) ? commandProjects(input.repositoryRoot) : new Map<string, ProjectReference>(),
-  }
-  return saveRecord({
-    repositoryRoot: input.repositoryRoot,
-    feature: input.feature,
-    name: input.name,
-    kind: 'assert',
-    result: input.result,
-    executedAt: input.executedAt,
-    readFiles: readFilesOfRuns(input.repositoryRoot, [run]),
-    // eslint-disable-next-line unicorn/no-null -- assert の記録の eval は JSON の null（data-model）
-    eval: null,
-  })
-}
-
 export interface RecordEvalInput {
   readonly repositoryRoot: string
   readonly feature: string
@@ -231,7 +182,7 @@ export function recordEval(input: RecordEvalInput): ScenarioRecord | undefined {
   const trackedFiles = repositoryFiles(input.repositoryRoot)
   const streams = input.outcome.tracePaths.map(trace => streamOf(trace))
   const read = streams.length > 0 && streams.every(stream => stream !== undefined)
-    ? readFilesOfRuns(input.repositoryRoot, streams.map(stream => ({ kind: 'eval', feature: input.feature, featuresDirectory: featuresDirectory(project), repoFiles: trackedFiles, stream })))
+    ? readFilesOfRuns(input.repositoryRoot, streams.map(stream => ({ feature: input.feature, featuresDirectory: featuresDirectory(project), repoFiles: trackedFiles, stream })))
     : UNKNOWN_FILES
   const previous = scenarioRecord(readRecord(input.repositoryRoot, input.feature), input.name)
   return saveRecord({

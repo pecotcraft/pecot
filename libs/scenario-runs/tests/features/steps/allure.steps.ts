@@ -75,17 +75,17 @@ function evalRecord(passRate: number, previous: number | null): ScenarioRecord {
   }
 }
 
-function writeRecord(repository: string, scenario: string, record: ScenarioRecord): void {
-  write(path.join(repository, path.dirname(FEATURE), 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: FEATURE, scenarios: { [scenario]: record } }, undefined, 2)}\n`)
+function writeRecord(repository: string, record: ScenarioRecord): void {
+  write(path.join(repository, path.dirname(FEATURE), 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: FEATURE, scenarios: { [EVAL_SCENARIO]: record } }, undefined, 2)}\n`)
 }
 
-// 一時の git のリポに .feature を書き、記録があれば記録のファイルも書く
-function placeScenario(world: FeatureRunWorld, scenario: string, record: ScenarioRecord | undefined): void {
+// 一時の git のリポに .feature を書き、@eval の Scenario の記録があれば記録のファイルも書く
+function placeScenario(world: FeatureRunWorld, record: ScenarioRecord | undefined): void {
   const repository = path.join(world.runDirectory, 'allure-repository')
   write(path.join(repository, FEATURE), FEATURE_TEXT)
   git(repository, 'init', '--quiet')
-  if (record !== undefined) writeRecord(repository, scenario, record)
-  states.set(world, { repository, scenario, results: [] })
+  if (record !== undefined) writeRecord(repository, record)
+  states.set(world, { repository, scenario: EVAL_SCENARIO, results: [] })
 }
 
 // scenario-runs の CLI を、一時のリポを作業のディレクトリにして実行し、書いた結果を読む
@@ -107,15 +107,15 @@ function runAllure(repository: string, arguments_: readonly string[], out: strin
 }
 
 Given('pecot-workflow に、@eval でない @system の Scenario と、記録のある @eval の Scenario がある', function (this: FeatureRunWorld) {
-  placeScenario(this, EVAL_SCENARIO, evalRecord(1, 1))
+  placeScenario(this, evalRecord(1, 1))
 })
 
 Given('通過率 0.67・前回の通過率 1.0 の記録を持つ @eval のシナリオがある', function (this: FeatureRunWorld) {
-  placeScenario(this, EVAL_SCENARIO, evalRecord(0.67, 1))
+  placeScenario(this, evalRecord(0.67, 1))
 })
 
 Given('pecot-workflow に、記録の無い @eval の Scenario がある', function (this: FeatureRunWorld) {
-  placeScenario(this, EVAL_SCENARIO, undefined)
+  placeScenario(this, undefined)
 })
 
 When('利用者が次のコマンドで記録を Allure の結果にする', function (this: FeatureRunWorld, block: string) {
@@ -132,10 +132,6 @@ function scenarioResult(world: FeatureRunWorld): AllureResult {
   const result = state.results.find(entry => entry.name === state.scenario)
   if (result === undefined) throw new Error(`${state.scenario} の Allure の結果がありません: ${JSON.stringify(state.results.map(entry => entry.name))}`)
   return result
-}
-
-function label(result: AllureResult, name: string): string | undefined {
-  return result.labels.find(entry => entry.name === name)?.value
 }
 
 function parameter(result: AllureResult, name: string): string | undefined {
@@ -167,7 +163,7 @@ Then('2 回目の実行で通過率が変わっても、Allure が同じテス�
   const state = stateOf(this)
   const first = scenarioResult(this)
   if (historyKey(first) === null) throw new Error('Allure の履歴の鍵を求められません')
-  writeRecord(state.repository, state.scenario, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
+  writeRecord(state.repository, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
   const second = runAllure(state.repository, ['allure', '--project', PROJECT, '--out', 'allure-results-2'], 'allure-results-2').find(entry => entry.name === state.scenario)
   if (second === undefined) throw new Error('2 回目の Allure の結果がありません')
   expectEqual(parameter(second, '通過率'), '0.33', '2 回目の通過率 ')

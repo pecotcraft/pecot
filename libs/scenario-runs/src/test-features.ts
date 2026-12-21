@@ -2,7 +2,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-import { selectCommand, selectEvalCommand } from './commands.js'
+import { selectEvalCommand } from './commands.js'
 import { featuresDirectory, scenarioProject } from './domain/projects.js'
 import type { ScenarioProject } from './domain/projects.js'
 import { location } from './domain/select.js'
@@ -16,7 +16,7 @@ import { findRepositoryRoot } from './infra/git.js'
 const SYSTEM = '@system or @system-integration'
 const PROFILES: readonly ProfileRun['profile'][] = ['default', 'eval']
 
-const USAGE = 'test-features --features <ディレクトリ> [--eval] | --project <nx project> [--eval [--rerun]] [--all] [<feature>:<line>]...'
+const USAGE = 'test-features --features <ディレクトリ> [--eval] | --project <nx project> [--eval [--rerun] [--all]] [<feature>:<line>]...'
 
 // <feature>:<line> の Scenario を求める。パスは cwd から読み、リポのルートからのパスにする
 function scenarioAt(argument: string, cwd: string, repositoryRoot: string, project: ScenarioProject): ScenarioEntry {
@@ -33,12 +33,11 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
 }
 
 /**
-実行する Scenario の求め方。at は <feature>:<line> の 1 つ、list は @system の全件、select は再実行の選択、selectEval はスキルのディレクトリの変わった @eval の選択
+実行する Scenario の求め方。at は <feature>:<line> の 1 つ、list は @system の全件、selectEval はスキルのディレクトリの変わった @eval の選択
 */
 export interface ScenarioSources {
   readonly at: (argument: string) => ScenarioEntry
   readonly list: () => readonly ScenarioEntry[]
-  readonly select: () => readonly ScenarioEntry[]
   readonly selectEval: () => readonly ScenarioEntry[]
 }
 
@@ -65,13 +64,13 @@ function atOfMode(entry: ScenarioEntry, mode: RunMode): ScenarioEntry {
 }
 
 /**
-実行する Scenario を選ぶ。<feature>:<line> があればそれだけ、--all なら mode の全件、どちらも無ければ mode の選び方で選ぶ
+実行する Scenario を選ぶ。<feature>:<line> があればそれだけを選ぶ。system は @eval の無い全件、eval は --all なら全件、無ければスキルの変わったものを選ぶ
 */
 export function chooseScenarios(options: ChooseOptions, sources: ScenarioSources): readonly ScenarioEntry[] {
   if (options.positionals.length > 0) return options.positionals.map(argument => atOfMode(sources.at(argument), options.mode))
+  if (options.mode === 'eval' && !options.all) return sources.selectEval()
   const kind = kindOf(options.mode)
-  if (options.all) return sources.list().filter(entry => entry.kind === kind)
-  return options.mode === 'eval' ? sources.selectEval() : sources.select().filter(entry => entry.kind === kind)
+  return sources.list().filter(entry => entry.kind === kind)
 }
 
 /**
@@ -93,11 +92,10 @@ function runProject(options: ProjectOptions, cwd: string, run: RunProfile): numb
   const scenarios = chooseScenarios(options, {
     at: argument => scenarioAt(argument, cwd, repositoryRoot, options.project),
     list: () => listScenarios(repositoryRoot, options.project),
-    select: () => selectCommand(repositoryRoot, [options.project]),
     selectEval: () => selectEvalCommand(repositoryRoot, options.project, options.rerun),
   })
   if (scenarios.length === 0) {
-    process.stdout.write(`${options.project.project}: ${options.mode === 'eval' ? '流す @eval はありません' : '再実行するシナリオはありません'}\n`)
+    process.stdout.write(`${options.project.project}: ${options.mode === 'eval' ? '流す @eval はありません' : '実行するシナリオはありません'}\n`)
     return 0
   }
   const config = path.posix.join(featuresDirectory(options.project), 'cucumber.mjs')
@@ -132,6 +130,7 @@ export function testFeatures(arguments_: readonly string[], cwd: string, run: Ru
     return runDirectory(values.features, mode, cwd, run)
   }
   if (values.project === undefined) throw new Error(`--features か --project を指定してください。使い方: ${USAGE}`)
+  if (values.all && !values.eval) throw new Error(`--all は --eval と一緒に指定します。@eval の無い Scenario は、いつも全件を実行します。使い方: ${USAGE}`)
   if (values.all && positionals.length > 0) throw new Error('--all と <feature>:<line> は一緒に指定できません')
   return runProject({ project: scenarioProject(values.project), mode, positionals, all: values.all, rerun: values.rerun }, cwd, run)
 }
