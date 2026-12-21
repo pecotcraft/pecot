@@ -1,12 +1,12 @@
 # SKILL.md と references の形
 
-プラグインのスキルの SKILL.md と references を、このページの形で書く。例は pecot-w のスキルから取った。
+プラグインのスキルとこのリポのスキルの SKILL.md と references を、このページの形で書く。例は pecot-w のスキルから取った。このリポのスキルでは、「プラグイン」を `.claude/skills/` と読み替える。
 
 ## frontmatter
 
 | キー | 書くもの | 例（w-quick） |
 |:---|:---|:---|
-| `name` | ディレクトリの名前。プラグインの頭文字（`w-`・`v-`・`c-`）で始める | `w-quick` |
+| `name` | ディレクトリの名前。プラグインのスキルは、プラグインの頭文字（`w-`・`v-`・`c-`）で始める。このリポのスキルは頭文字を付けない | `w-quick` |
 | `description` | 3 行。1 行目は日本語で何をするか。2 行目は英語の `Use when ...`。3 行目は英語で、ほかのスキルを使う場面と、そのスキルの名前 | `小タスクを即Issue化しブランチ作成・実装開始します。` |
 | `when_to_use` | 利用者が言いそうな依頼を、日本語で「、」でつなぐ | `"小さな修正をすぐ始めたい、Issue 作成からブランチ作成まで一度に済ませたい"` |
 | `argument-hint` | 引数を取るスキルだけ。引数の形 | `"[タスクの内容]"` |
@@ -51,7 +51,7 @@
 ## references
 
 - references は、SKILL.md から直接リンクする。references から別の references へのリンクをたどらせると、Claude が先の方を一部しか読まないことがある
-- 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に配置する
+- 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に配置する。このリポのスキルは `.claude/skills/<スキル>/references/<名前>.md` に配置する
   - 名前は英小文字とハイフンで、中身を表す語にする。Claude はファイル名から、開くかどうかを決める。例: `after-merge.md`・`review-viewpoints.md`
 - 複数のスキルが使う決まりは、使うスキルごとに、そのスキルの references に、そのスキルが使う節だけを写す。決まりを直すときは、写したスキルをすべて直す
   - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
