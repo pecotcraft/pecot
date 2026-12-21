@@ -445,11 +445,11 @@ jobs:
         AWS_SECRET_ACCESS_KEY
         AWS_SESSION_TOKEN
         AWS_REGION
-        PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS
-        PECOT_SCENARIO_AWS_SSO_START_URL
-        PECOT_SCENARIO_AWS_SSO_REGION
-        PECOT_SCENARIO_AWS_ACCOUNT_ID
-        PECOT_SCENARIO_AWS_SSO_ROLE_NAME
+        PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS
+        PECOT_CI_AWS_READER_SSO_START_URL
+        PECOT_CI_AWS_READER_SSO_REGION
+        PECOT_CI_AWS_READER_ACCOUNT_ID
+        PECOT_CI_AWS_READER_SSO_ROLE_NAME
     strategy:
       fail-fast: false
       matrix:
@@ -492,8 +492,8 @@ jobs:
         if: matrix.lane == 'pecot-tools:test-features-system'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ secrets.PECOT_SCENARIO_AWS_ROLE_ARN || vars.PECOT_SCENARIO_AWS_ROLE_ARN }}
-          aws-region: ${{ secrets.PECOT_SCENARIO_AWS_REGION || vars.PECOT_SCENARIO_AWS_REGION }}
+          role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
+          aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
       - *tests-up
 
@@ -506,11 +506,11 @@ jobs:
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
           PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-system' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
           PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-system' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
-          PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-system' && secrets.PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS || '' }}
-          PECOT_SCENARIO_AWS_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_START_URL || vars.PECOT_SCENARIO_AWS_SSO_START_URL) || '' }}
-          PECOT_SCENARIO_AWS_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_REGION || vars.PECOT_SCENARIO_AWS_SSO_REGION) || '' }}
-          PECOT_SCENARIO_AWS_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_ACCOUNT_ID || vars.PECOT_SCENARIO_AWS_ACCOUNT_ID) || '' }}
-          PECOT_SCENARIO_AWS_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_SCENARIO_AWS_SSO_ROLE_NAME || vars.PECOT_SCENARIO_AWS_SSO_ROLE_NAME) || '' }}
+          PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-system' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
+          PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
+          PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
+          PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}
+          PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
         run: *tests-run
 
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。

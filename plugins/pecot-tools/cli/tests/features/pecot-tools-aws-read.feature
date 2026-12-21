@@ -10,25 +10,25 @@ Feature: pecot-tools
         """
         {"name": "aws_sts_get_caller_identity", "arguments": {}}
         {"name": "aws_lambda_list_functions", "arguments": {"max_items": 10}}
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "pecot-scenario-function"}}
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"function_name": "pecot-scenario-function"}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "pecot-scenario-"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "pecot-scenario-logs"}}
-        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "pecot-scenario-logs", "log_stream_name": "pecot-scenario-stream"}}
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "pecot-scenario-logs"}}
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Invocations", "dimensions": [{"name": "FunctionName", "value": "pecot-scenario-function"}], "start_time": "<1 時間前>", "end_time": "<今>", "period": 300, "statistics": ["Sum"]}}
-        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "pecot-scenario-"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/pecot-scenario-queue"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "work_group": "pecot-scenario-workgroup"}}
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "pecot-ci-aws-reader-function"}}
+        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"function_name": "pecot-ci-aws-reader-function"}}
+        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "pecot-ci-aws-reader-"}}
+        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs"}}
+        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs", "log_stream_name": "pecot-ci-aws-reader-stream"}}
+        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs"}}
+        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Invocations", "dimensions": [{"name": "FunctionName", "value": "pecot-ci-aws-reader-function"}], "start_time": "<1 時間前>", "end_time": "<今>", "period": 300, "statistics": ["Sum"]}}
+        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "pecot-ci-aws-reader-"}}
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/pecot-ci-aws-reader-queue"}}
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "work_group": "pecot-ci-aws-reader-workgroup"}}
         {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "<クエリの ID>"}}
         {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "<クエリの ID>"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://pecot-scenario-athena-<アカウント>-<リージョン>/"}}
+        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://pecot-ci-aws-reader-athena-<アカウント>-<リージョン>/"}}
         {"name": "aws_rds_describe_events", "arguments": {"duration": 60}}
         {"name": "aws_rds_describe_db_clusters", "arguments": {}}
         {"name": "aws_rds_describe_db_instances", "arguments": {}}
-        {"name": "aws_scheduler_list_schedules", "arguments": {"name_prefix": "pecot-scenario-"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "pecot-scenario-schedule"}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "pecot-scenario-repository"}}
+        {"name": "aws_scheduler_list_schedules", "arguments": {"name_prefix": "pecot-ci-aws-reader-"}}
+        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "pecot-ci-aws-reader-schedule"}}
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "pecot-ci-aws-reader-repository"}}
         {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 10}}
         """
       Then どのツールの結果も isError が true でなく、structuredContent が tools/list のそのツールの outputSchema に合う

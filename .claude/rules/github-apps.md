@@ -62,7 +62,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
 | ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID はリポの variable、秘密鍵はリポの secret に登録する。どちらも Dependabot の secret にも登録する。App は `pecotcraft/pecot-sandbox` にだけインストールする | `ci.yml` の `pecot-workflow:test-features-system` がテスト環境に書き込む |
-| scenario-aws | テスト用の AWS アカウントのロール（App ではない） | `PECOT_SCENARIO_AWS_ROLE_ARN`・`PECOT_SCENARIO_AWS_REGION`・`PECOT_SCENARIO_AWS_SSO_START_URL`・`PECOT_SCENARIO_AWS_SSO_REGION`・`PECOT_SCENARIO_AWS_ACCOUNT_ID`・`PECOT_SCENARIO_AWS_SSO_ROLE_NAME`・`PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS` | `PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS` はリポの secret、ほかはリポの variable に登録する。どれも Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-system` が OIDC でロールを引き受ける |
+| ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` はリポの secret、ほかはリポの variable に登録する。どれも Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-system` が OIDC でロールを引き受ける |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 

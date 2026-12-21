@@ -13,8 +13,8 @@ import { ALLOWLIST } from '../../../../src/domain/allowlist.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
 const CALL_TIMEOUT_MS = 120_000
-// テスト用アカウントの資源の名前（plugins/pecot-tools/scripts/scenario-aws/template.yaml）
-const RESOURCE_PREFIX = 'pecot-scenario-'
+// テスト用アカウントの資源の名前（plugins/pecot-tools/scripts/ci-aws-reader/template.yaml）
+const RESOURCE_PREFIX = 'pecot-ci-aws-reader-'
 const MISSING_NAME = `${RESOURCE_PREFIX}missing`
 // Athena のクエリの終わりを待つ上限と間隔
 const QUERY_WAIT_MS = 60_000
@@ -159,7 +159,7 @@ async function sessionOf(world: AssertWorld): Promise<McpSession> {
   const created = (async () => {
     const transport = makeTransport(serverVariables(filesOf(world)))
     const stderr = drainStderr(transport.stderr)
-    const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
+    const client = new Client({ name: 'pecot-ci-aws-reader', version: '0.0.0' })
     await client.connect(transport)
     return { client, stderr }
   })()
@@ -285,12 +285,12 @@ Given('テスト用アカウントに、ロールが操作を許された名前�
 Given('sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある', function (this: AssertWorld) {
   writeProfile(this, {
     config: {
-      'profile sso': 'sso_session = pecot-scenario\n'
-        + `sso_account_id = ${requiredEnvironment('PECOT_SCENARIO_AWS_ACCOUNT_ID')}\n`
-        + `sso_role_name = ${requiredEnvironment('PECOT_SCENARIO_AWS_SSO_ROLE_NAME')}\n`
+      'profile sso': 'sso_session = pecot-ci-aws-reader\n'
+        + `sso_account_id = ${requiredEnvironment('PECOT_CI_AWS_READER_ACCOUNT_ID')}\n`
+        + `sso_role_name = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_ROLE_NAME')}\n`
         + `region = ${region()}\n`,
-      'sso-session pecot-scenario': `sso_start_url = ${requiredEnvironment('PECOT_SCENARIO_AWS_SSO_START_URL')}\n`
-        + `sso_region = ${requiredEnvironment('PECOT_SCENARIO_AWS_SSO_REGION')}\n`
+      'sso-session pecot-ci-aws-reader': `sso_start_url = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_START_URL')}\n`
+        + `sso_region = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_REGION')}\n`
         + 'sso_registration_scopes = sso:account:access\n',
     },
   })
@@ -298,11 +298,11 @@ Given('sso のプロファイルに、テスト用アカウントの IAM Identit
 
 // 値は aws sts get-session-token の出力の Credentials（AccessKeyId・SecretAccessKey・SessionToken）
 Given('expired のプロファイルに、期限の切れた一時の認証情報がある', function (this: AssertWorld) {
-  const credentials: unknown = JSON.parse(requiredEnvironment('PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS'))
+  const credentials: unknown = JSON.parse(requiredEnvironment('PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS'))
   const fields = new Map(isRecord(credentials) ? Object.entries(credentials) : [])
   const field = (key: string): string => {
     const value = fields.get(key)
-    if (typeof value !== 'string') throw new TypeError(`PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS に ${key} がありません`)
+    if (typeof value !== 'string') throw new TypeError(`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS に ${key} がありません`)
     return value
   }
   writeProfile(this, {

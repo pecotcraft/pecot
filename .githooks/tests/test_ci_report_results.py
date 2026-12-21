@@ -120,11 +120,11 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "AWS_SECRET_ACCESS_KEY",
             "AWS_SESSION_TOKEN",
             "AWS_REGION",
-            "PECOT_SCENARIO_AWS_EXPIRED_CREDENTIALS",
-            "PECOT_SCENARIO_AWS_SSO_START_URL",
-            "PECOT_SCENARIO_AWS_SSO_REGION",
-            "PECOT_SCENARIO_AWS_ACCOUNT_ID",
-            "PECOT_SCENARIO_AWS_SSO_ROLE_NAME",
+            "PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS",
+            "PECOT_CI_AWS_READER_SSO_START_URL",
+            "PECOT_CI_AWS_READER_SSO_REGION",
+            "PECOT_CI_AWS_READER_ACCOUNT_ID",
+            "PECOT_CI_AWS_READER_SSO_ROLE_NAME",
         ]
 
 
