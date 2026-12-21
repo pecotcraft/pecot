@@ -72,11 +72,11 @@ function toolList(flag: string): string[] {
 
 describe('handoff のワークフローの雛形', () => {
   it('1 行目に、雛形の名前と版の目印がある', async () => {
-    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 7` という、雛形の名前と版を示すコメントであることを確認します。')
+    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 8` という、雛形の名前と版を示すコメントであることを確認します。')
     const text = givenStepSync('引き継ぎのワークフローの雛形の本文がある', () => template)
     const first = whenStepSync('雛形の 1 行目を読む', () => text.split('\n', 1)[0])
     thenStepSync('1 行目が、雛形の名前と版を示すコメントになっている', () => {
-      expect(first).toBe('# pecot-workflow-template: handoff 7')
+      expect(first).toBe('# pecot-workflow-template: handoff 8')
     })
   })
 
@@ -89,14 +89,15 @@ describe('handoff のワークフローの雛形', () => {
     })
   })
 
-  it('job の if は、マージされた・同じリポの head・bot でない PR だけを通す', async () => {
-    await explains('引き継ぎのワークフローの雛形の、job の `if` のテストです。マージされた PR、同じリポジトリの head、Bot ではない作成者の条件を含み、`env.` と `secrets.` を参照しないことを確認します。')
+  it('job の if は、マージされた・同じリポの head・bot でないか許可した bot の PR だけを通す', async () => {
+    await explains('引き継ぎのワークフローの雛形の、job の `if` のテストです。マージされた PR、同じリポジトリの head、Bot ではないか `PECOT_HANDOFF_ALLOWED_BOTS` に並べた作成者の条件を含み、`env.` と `secrets.` を参照しないことを確認します。')
     const jobIf = givenStepSync('雛形に handoff の job の if がある', () => condition)
     const parts = whenStepSync('if の条件を読む', () => jobIf)
-    thenStepSync('if が、マージされた・同じリポの head・Bot でない作成者の PR だけを通し、env. と secrets. を参照しない', () => {
+    thenStepSync('if が、マージされた・同じリポの head・Bot でないか許可した作成者の PR だけを通し、env. と secrets. を参照しない', () => {
       expect(parts).toContain('github.event.pull_request.merged')
       expect(parts).toContain('github.event.pull_request.head.repo.full_name == github.repository')
       expect(parts).toContain('github.event.pull_request.user.type != \'Bot\'')
+      expect(parts).toContain('contains(fromJSON(vars.PECOT_HANDOFF_ALLOWED_BOTS || \'[]\'), github.event.pull_request.user.login)')
       expect(parts).not.toContain('env.')
       expect(parts).not.toContain('secrets.')
     })
@@ -165,13 +166,22 @@ describe('handoff のワークフローの雛形', () => {
   })
 
   it('action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない', async () => {
-    await explains('引き継ぎのワークフローの雛形の、action の入力のテストです。`allowed_non_write_users`・`track_progress`・`anthropic_api_key`・`allowed_bots` のいずれも指定されていないことを確認します。')
-    const keys = givenStepSync('渡さないキーの一覧がある', () => ['allowed_non_write_users', 'track_progress', 'anthropic_api_key', 'allowed_bots'])
+    await explains('引き継ぎのワークフローの雛形の、action の入力のテストです。`allowed_non_write_users`・`track_progress`・`anthropic_api_key` のいずれも指定されていないことを確認します。')
+    const keys = givenStepSync('渡さないキーの一覧がある', () => ['allowed_non_write_users', 'track_progress', 'anthropic_api_key'])
     const actionInputs = whenStepSync('action の入力を読む', () => inputs)
     thenStepSync('どのキーも action の入力に無い', () => {
       for (const key of keys) {
         expect(actionInputs).not.toHaveProperty(key)
       }
+    })
+  })
+
+  it('action に、許可した bot の一覧を PECOT_HANDOFF_ALLOWED_BOTS から渡す', async () => {
+    await explains('引き継ぎのワークフローの雛形の、action の `allowed_bots` の入力のテストです。job の `if` と同じ `PECOT_HANDOFF_ALLOWED_BOTS` を `,` つなぎで渡すことを確認します。')
+    const actionInputs = givenStepSync('雛形に claude-code-action の step の with がある', () => inputs)
+    const allowed = whenStepSync('allowed_bots の入力を読む', () => actionInputs['allowed_bots'])
+    thenStepSync('allowed_bots が PECOT_HANDOFF_ALLOWED_BOTS を , でつないだ値になっている', () => {
+      expect(allowed).toBe('${{ join(fromJSON(vars.PECOT_HANDOFF_ALLOWED_BOTS || \'[]\'), \',\') }}')
     })
   })
 
