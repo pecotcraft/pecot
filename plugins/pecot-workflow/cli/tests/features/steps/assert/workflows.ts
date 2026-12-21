@@ -347,8 +347,8 @@ async function createPull(world: AssertWorld, title: string, head: string, base:
   return numberFrom(result, 'PR ')
 }
 
-// テスト用の App は検証用の main のルールセットを bypass できるので、ワークフローのファイルは PR を作らずに main へ書く
-// 同時に流すほかの Scenario が main に commit すると、GitHub は 409 を返す。そのときは読み直して書き直す
+// テスト用の App は検証用の main のルールセットを bypass できるので、ワークフローのファイルは PR を作らずに main へ書く。
+// 同時に流すほかの Scenario が main に commit すると 409 が返るので、読み直して書き直す。
 function writeMainWorkflow(repository: string, file: string, content: string | undefined, message: string, attempts = 5): void {
   const current = currentBlob(repository, file)
   if (current === (content === undefined ? undefined : blobSha(content))) return
