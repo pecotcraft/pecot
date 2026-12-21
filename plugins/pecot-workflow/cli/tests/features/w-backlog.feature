@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-backlog
 
-  @req-088
+  @req-098
   Rule: w-backlog は、利用者の依頼から Epic の題と本文を作成して返信に記載する。利用者が決定のカードで「起票する」を選ぶと、w-backlog はその題と本文で Epic を起票し、ボードの Backlog の列に配置する
 
     Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic を作り、Backlog に置く
