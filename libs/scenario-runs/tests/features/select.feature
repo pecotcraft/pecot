@@ -1,7 +1,7 @@
 @component
 Feature: 再実行の選択
 
-  @req-007
+  @req-select-001
   Rule: eval のコマンドは、main から変更されたスキルのディレクトリの @eval だけを選ぶ
 
     Scenario: スキルのディレクトリの外だけを変更したブランチでは、@eval を 1 本も選ばない
@@ -54,7 +54,7 @@ Feature: 再実行の選択
         """
       Then w-pr の @eval の 1 本だけが選ばれる
 
-  @req-008
+  @req-select-002
   Rule: 普段のシステムテストの実行は、@eval を流さない
 
     Scenario: 記録の無い @eval があっても、test-features-system は claude plugin eval を呼ばない

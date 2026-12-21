@@ -89,8 +89,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
-- 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<番号>` を開き、その要件のテストだけを出す
-- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<番号>` から作る。Feature の名前と同じ名前の主題のページに出す
+- 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
+- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前と同じ名前の主題のページに出す
   - 製品の主題は `targets.json` のキーで、共通仕様のページに出す
   - MCP のツールと Action の主題は `generated.json` の `name` で、そのページに出す
   - スキルの主題は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す

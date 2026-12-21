@@ -4,10 +4,10 @@
 
 | 項目 | 決まり |
 |---|---|
-| 形 | `@req-<番号>`。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@req-007`） |
+| 形 | `@req-<ファイル名>-<番号>`。ファイル名は Rule のある `.feature` の名前から `.feature` を除いたもの。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@req-w-active-007`）。#1394 で、リポ全体の連番から `.feature` ごとの連番に変更した |
 | 付与する場所 | `Rule:` の行の直前。1 つの Rule に 1 つ |
 | 一意 | `libs/` を含む、リポのすべての `.feature` の中で一意 |
-| 新しい番号 | リポの最大の番号に 1 を足した値 |
+| 新しい番号 | その `.feature` の最大の番号に 1 を足した値 |
 | 付与しない所 | `Feature:` と `Scenario:` の行 |
 
 例:
@@ -16,7 +16,7 @@
 @system
 Feature: w-active
 
-  @req-012
+  @req-w-active-012
   Rule: 計画の承認の後に Rules に無いシステムテストが要るときは、利用者と Rule を合意する
 
     Scenario: 承認の後にシステムテストが要ると、Rule とシナリオを返信に記載し、合意のカードを出す
@@ -28,13 +28,13 @@ Feature: w-active
 | エラー | チェック | 出力 |
 |---|---|---|
 | 識別子の重複 | pre-commit の `check-features`、サイトの作成 | `<ファイル>:<行>: requirement id '<識別子>' is also used at <ファイル>:<行>` |
-| 識別子の形式 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be @req-<number>` |
+| 識別子の形式 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be @req-<ファイル名>-<number>` |
 | 識別子の場所 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id belongs on a Rule` |
 | 1 つの Rule の識別子の数 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be 1 per Rule` |
 
 ## テストレポートへのリンク
 
-- URL は `<側の URL>test-report/index.html?tags=%40req-<番号>`。`allure-cucumberjs` が、タグを `@` の付いた値のまま Allure の `tag` のラベルにするため
+- URL は `<側の URL>test-report/index.html?tags=%40req-<ファイル名>-<番号>`。`allure-cucumberjs` が、タグを `@` の付いた値のまま Allure の `tag` のラベルにするため
 - `specs/030-allure-test-report/contracts/test-report.md` の「定義書の項目からのリンク」の行を、この形に置き換える
 
 ## 要件ごとの結果

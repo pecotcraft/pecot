@@ -1,6 +1,6 @@
 Feature: 要件の識別子とテストレポート
 
-  @req-016
+  @req-requirements-001
   Rule: 要件の識別子は、Rule にだけ、`@req-<.feature のファイル名>-<番号>` の形で 1 つ付与でき、識別子はリポで一意にする
 
     @component-integration
@@ -62,7 +62,7 @@ Feature: 要件の識別子とテストレポート
       Then Feature・Scenario・Examples の行に `requirement id belongs on a Rule` と出力する
       And その Rule の行に `requirement id must be 1 per Rule` と出力し、失敗する
 
-  @req-017
+  @req-requirements-002
   Rule: テストレポートは、要件ごとの結果の数を `test-report/requirements.json` に記載する
 
     @component-integration

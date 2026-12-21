@@ -1,6 +1,6 @@
 Feature: ISTQB のテストレベル
 
-  @req-009
+  @req-test-levels-001
   Rule: .feature の Scenario は、テストレベルのタグに ISTQB の名前だけを使用する
 
     @component-integration
@@ -36,7 +36,7 @@ Feature: ISTQB のテストレベル
         @eval is allowed only with @system
         """
 
-  @req-010
+  @req-test-levels-002
   Rule: システムテストの Scenario は、システムテストのテストスイートだけで実行する
 
     @component-integration
@@ -57,7 +57,7 @@ Feature: ISTQB のテストレベル
         """
       Then どの project でも、1 つの Scenario だけが実行され、パスする
 
-  @req-011
+  @req-test-levels-003
   Rule: テストレポートは、テストの結果を ISTQB のテストレベルで集計する
 
     @component-integration

@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-ready
 
-  @req-034
+  @req-w-ready-001
   Rule: w-ready は、Epic か Tracker の次のサブタスクを 1 件計画し、Issue に起票する
 
     Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く
@@ -86,23 +86,23 @@ Feature: w-ready
         ---
         """
 
-  @req-058
+  @req-w-ready-002
   Rule: w-ready は、前提のあるサブタスクを Blocked の列に配置し、前提の無いサブタスクを Ready の列に配置する
 
-  @req-059
+  @req-w-ready-003
   Rule: 依頼から親の Epic か Tracker を特定できないとき、w-ready は Backlog の列にある Epic と Tracker の一覧を提示する。利用者には、どの Issue の下に作成するかを尋ねる
 
-  @req-060
+  @req-w-ready-004
   Rule: 依頼と同じ内容のサブタスクが、親の下の Pending・Blocked・Ready・Active・In Review のいずれかの列にあるとき、w-ready は起票の内容を作成せず利用者に確認する
 
-  @req-061
+  @req-w-ready-005
   Rule: 親が Tracker のとき、w-ready は Tracker の本文の一覧から 1 行を選択し、その行の alert を修正するサブタスクを計画する
 
-  @req-062
+  @req-w-ready-006
   Rule: w-ready は、サブタスクの題の番号を、親の sub-issue の題で使われている番号の最大値に 1 を足した 2 桁の数にする
 
-  @req-063
+  @req-w-ready-007
   Rule: w-ready は、Issue を作成する前に、題・本文・前提・Issue を配置する列をすべて提示し、起票してよいかを利用者に確認する。利用者に提示した内容を修正したときは、もう一度確認する
 
-  @req-064
+  @req-w-ready-008
   Rule: w-ready は、利用者が pecot-lane の値を指定したときだけ、その値を Issue に設定する
