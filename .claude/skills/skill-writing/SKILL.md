@@ -1,11 +1,13 @@
 ---
 name: skill-writing
-description: pecot のプラグインのスキルを作成・修正する手順。plugins/*/skills/ の SKILL.md と references を新しく作成するとき、書き直すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
+description: pecot のスキルを作成・修正する手順。配布するプラグインのスキル（plugins/*/skills/）と、このリポの開発で使うスキル（.claude/skills/）の SKILL.md と references を新しく作成するとき、書き直すとき、rule などの文書をスキルに移すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
 ---
 
 # pecot のスキルの作成
 
 **評価の作成→書き方の根拠と既存のスキルの確認→SKILL.md の作成→references の作成→文の推敲→子の Claude による評価と修正→テストの実行。**
+
+対象は、配布するプラグインのスキル（`plugins/*/skills/`）と、このリポの開発で使うスキル（`.claude/skills/`）の両方にする。どちらも Claude が同じ仕組みで読むので、同じ手順で作成する。上流の写し（`speckit-*`・`yomiyasu`）は対象から外す。
 
 ## 手順
 
@@ -21,7 +23,7 @@ SKILL.md に書く決まりは、思い込みでなく、子の Claude が手順
 
 [スキルの書き方の根拠](references/principles.md) を読む。決まりの多くは、Claude がスキルを読む仕組みから導かれる。どの決まりにも当たらない場面では、この仕組みに照らして書き方を決める。
 
-続けて、作成・修正するスキルと、そのスキルがリンクする references を読む。新しく作成するときと、Step を追加・並べ替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれがリンクする references も読む。3 つに満たなければ、すべてを読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
+続けて、作成・修正するスキルと、そのスキルがリンクする references を読む。新しく作成するときと、Step を追加・並べ替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれがリンクする references も読む。このリポのスキルでは、`.claude/skills/` の SKILL.md を 3 つ読む。3 つに満たなければ、すべてを読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
 
 - `plugins/pecot-workflow/skills/w-active/SKILL.md`
 - `plugins/pecot-workflow/skills/w-quick/SKILL.md`
@@ -49,12 +51,14 @@ Step の本文に収まらない決まり・ツールの手順・表・例を、
 
 ### Step 6: 子の Claude による評価と修正
 
-作成・修正したスキルを作業ツリーのプラグインのディレクトリに配置し、Step 1 の依頼文を子の Claude Code に渡す。SKILL.md の文が読まれ、そのとおりに動作するかを、子の Claude に使わせて確認する。1 行だけ修正したときも渡す。
+作成・修正したスキルを作業ツリーのプラグインのディレクトリか `.claude/skills/` に配置し、Step 1 の依頼文を子の Claude Code に渡す。SKILL.md の文が読まれ、そのとおりに動作するかを、子の Claude に使わせて確認する。1 行だけ修正したときも渡す。
 リポジトリのルートで次のコマンドを実行する。
 
 ```bash
 claude -p "<依頼文>" --plugin-dir "$PWD/plugins/<プラグインのディレクトリ>" --output-format stream-json --verbose > .pecot/work/<Issue番号>/<名前>.jsonl
 ```
+
+このリポのスキルは、子が作業ディレクトリの `.claude/skills/` から読むので、`--plugin-dir` を外して同じコマンドを実行する。
 
 権限の渡し方と出力の読み方は、[agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
 GitHub やボードに書き込むスキルは、依頼文にテスト環境のリポジトリ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。テスト環境のリポジトリに作成された Issue・PR・ブランチは、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
@@ -74,7 +78,7 @@ GitHub やボードに書き込むスキルは、依頼文にテスト環境の�
 
 ### Step 7: テストの実行
 
-作成・修正したスキルのプラグインで、スキルの本文を読むテストを実行する。スキルの名前・見出し・変更箇所の文で検索し、検索で見つかったテストのファイルだけを実行する。
+作成・修正したスキルのプラグインで、スキルの本文を読むテストを実行する。このリポのスキルには本文を読むテストが無いので、この Step を省く。スキルの名前・見出し・変更箇所の文で検索し、検索で見つかったテストのファイルだけを実行する。
 
 | プラグイン | テストのディレクトリ | 実行方法 |
 |:---|:---|:---|
