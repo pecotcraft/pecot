@@ -348,10 +348,17 @@ async function createPull(world: AssertWorld, title: string, head: string, base:
 }
 
 // テスト用の App は検証用の main のルールセットを bypass できるので、ワークフローのファイルは PR を作らずに main へ書く
-function writeMainWorkflow(repository: string, file: string, content: string | undefined, message: string): void {
+// 同時に流すほかの Scenario が main に commit すると、GitHub は main の先頭が動いたとして 409 を返すので、読み直して書き直す
+function writeMainWorkflow(repository: string, file: string, content: string | undefined, message: string, attempts = 5): void {
   const current = currentBlob(repository, file)
   if (current === (content === undefined ? undefined : blobSha(content))) return
-  putWorkflowFile(repository, { file, content, message, branch: 'main', sha: current })
+  try {
+    putWorkflowFile(repository, { file, content, message, branch: 'main', sha: current })
+  }
+  catch (error) {
+    if (attempts <= 1 || !messageOf(error).includes('(HTTP 409)')) throw error
+    writeMainWorkflow(repository, file, content, message, attempts - 1)
+  }
 }
 
 function restoreTemplate(world: AssertWorld, name: string, original: string | undefined): Promise<void> {
