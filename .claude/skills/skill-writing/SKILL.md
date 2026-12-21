@@ -23,7 +23,8 @@ SKILL.md に書く決まりは、思い込みでなく、子の Claude が手順
 
 [スキルの書き方の根拠](references/principles.md) を読む。決まりの多くは、Claude がスキルを読む仕組みから導かれる。どの決まりにも当たらない場面では、この仕組みに照らして書き方を決める。
 
-続けて、作成・修正するスキルと、そのスキルがリンクする references を読む。新しく作成するときと、Step を追加・並べ替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれがリンクする references も読む。このリポのスキルでは、`.claude/skills/` の SKILL.md を 3 つ読む。3 つに満たなければ、すべてを読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
+続けて、作成・修正するスキルと、そのスキルがリンクする references を読む。新しく作成するときと、Step を追加・並べ替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれがリンクする references も読む。このリポのスキルでは、`.claude/skills/` の SKILL.md を 3 つ読む。
+3 つに満たなければ、すべてを読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
 
 - `plugins/pecot-workflow/skills/w-active/SKILL.md`
 - `plugins/pecot-workflow/skills/w-quick/SKILL.md`
