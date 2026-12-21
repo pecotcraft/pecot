@@ -46,7 +46,7 @@ DESIGN.md は [Google DESIGN.md 仕様](https://github.com/google-labs-code/desi
 
 出力先は `<project_root>/.pecotv/work/drawio/` 配下の絶対パスにする。利用者が出力先を指定したときは、そちらを渡す。
 
-各 v-diagram-creator は表示用 HTML と同時に実描画 PNG を生成する。その PNG を自分で `Read` し、はみ出し・重なり・折り返しの失敗・サイズ過大を判定し、崩れがあれば XML を直して再生成する。
+各 v-diagram-creator は表示用 HTML と同時に実描画 PNG を生成する。その PNG を自分で `Read` し、はみ出し・重なり・折り返しの失敗・サイズ過大を判定し、崩れがあれば XML を直して再生成する。崩れが無いことを確かめた後に、PDF を書き出す。
 
 #### infographic 用途（4 並列）
 
@@ -136,16 +136,19 @@ v-diagram-creator は、PNG で崩れが無いことを確かめた後に、`pec
 - `input_path`: `drawio_create` に渡した `.drawio` の絶対パス
 - `out_path`: `.drawio` のフルネームに `.svg` を足した絶対パス（例: `diagram.drawio.svg`）。PDF は拡張子を `.pdf` に置換した兄弟ファイル（`diagram.drawio.pdf`）に書き出される
 
+PDF は、テーマの宣言の書体を読み込まずに、手元の書体で描かれる。そのため、PDF の字幅と折り返しは PNG と異なる場合がある。
+
 ### Step 4: PNG の確認と利用者への提示
 
 判定の観点はサブエージェントと同じ（はみ出し・重なり・折り返しの失敗・サイズ過大）に、利用者の要件への適合度を加える。
 
 - infographic 用途では 4 枚の PNG を `Read` して横並びで比較する。
-  4 枚の出力は `diagram-N.drawio`・`diagram-N.drawio.html`・`diagram-N.drawio.png`（N=1..4、Step 2 の連番と対応）になる。
+  案ごとの出力は `diagram-N.drawio` とその `.html`・`.png`・`.pdf`（N=1..4、Step 2 の連番と対応）になる。
   4 案の表示用 HTML のパスを返信に書き、どれを使うかを「利用者に聞く」の節のカードで聞く。崩れのある案も選択肢から外さない
   - 選択肢は案ごとに 1 つで、推奨は判定の観点で最も良い案にする。崩れが残る案は、その崩れを選択肢の説明に書く
   - 答えの後、選んだ案のパスを成果として示す。ほかの案のファイルは残す
 - それ以外の用途では 1 枚の PNG を `Read` して崩れが無いことを確認し、表示用 HTML のパスを利用者に示す
+- v-diagram-creator の報告で PDF が無いときは、PDF を書き出せなかったことと、その理由を利用者に伝える
 
 ## 利用者に聞く
 

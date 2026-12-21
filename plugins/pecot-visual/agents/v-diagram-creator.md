@@ -112,6 +112,11 @@ draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になってい
 
 PDF は `out_path` の拡張子を `.pdf` に置換した兄弟ファイル（`diagram.drawio.pdf`）に書き出される。
 
+`drawio_export` が失敗したときは、次のとおりに扱う。HTML と PNG はできているので、図の作成を失敗として返さない。
+
+- `chromium-not-installed` のエラー: `pecot-visual` サーバの `runtime_setup` を呼んで取得してから、`drawio_export` を再実行する
+- ほかのエラーと、`pdfFailed` が `true` の結果: `drawio_export` の再実行を 1 回だけ試す。それでも失敗したら、報告の `PDF File` に PDF が無いことと、エラーか警告の文を書く
+
 ## 出力形式
 
 ```text
