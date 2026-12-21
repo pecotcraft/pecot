@@ -62,12 +62,17 @@ function createdProjectNumber(value: unknown): unknown {
 }
 
 /**
-公式の GitHub MCP サーバ（github-mcp-server）に stdio でつなぐ。書き込みは検証用のリポとボードだけに通す
+MCP のクライアントのうち、ツールを呼ぶ口と閉じる口
 */
-export async function connectGithubMcp(options: GithubMcpOptions = {}): Promise<GithubMcp> {
-  const transport = new StdioClientTransport({ ...githubMcpServerParameters(options.environment ?? process.env), stderr: 'inherit' })
-  const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
-  await client.connect(transport)
+export interface ToolClient {
+  callTool(request: { readonly name: string, readonly arguments: Readonly<Record<string, unknown>> }, options: { readonly timeout: number }): Promise<{ readonly isError?: unknown, readonly content?: unknown }>
+  close(): Promise<void>
+}
+
+/**
+クライアントを、書き込みを検証用のリポとボードだけに通す ToolCaller にする。create_project で作った project には書いてよい
+*/
+export function sandboxToolCaller(client: ToolClient): GithubMcp {
   // このテストが create_project で作った project。検証用のボードのほかに書いてよい
   const createdProjects = new Set<number>()
   return {
@@ -84,4 +89,14 @@ export async function connectGithubMcp(options: GithubMcpOptions = {}): Promise<
       await client.close()
     },
   }
+}
+
+/**
+公式の GitHub MCP サーバ（github-mcp-server）に stdio でつなぐ。書き込みは検証用のリポとボードだけに通す
+*/
+export async function connectGithubMcp(options: GithubMcpOptions = {}): Promise<GithubMcp> {
+  const transport = new StdioClientTransport({ ...githubMcpServerParameters(options.environment ?? process.env), stderr: 'inherit' })
+  const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
+  await client.connect(transport)
+  return sandboxToolCaller(client)
 }
