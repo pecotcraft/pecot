@@ -1,17 +1,25 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+/* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario の実行のディレクトリ（リポの外）の中 */
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Client } from '@modelcontextprotocol/client'
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { ALLOWLIST } from '../../../../src/domain/allowlist.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
-const PROFILE = 'pecot'
 const CALL_TIMEOUT_MS = 120_000
+// テスト用アカウントの資源の名前（plugins/pecot-tools/scripts/ci-aws-reader/template.yaml）
+const RESOURCE_PREFIX = 'pecot-ci-aws-reader-'
+const MISSING_NAME = `${RESOURCE_PREFIX}missing`
+// Athena のクエリの終わりを待つ上限と間隔
+const QUERY_WAIT_MS = 60_000
+const QUERY_POLL_MS = 2000
+const QUERY_DONE_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 
 interface ToolResult {
   readonly name: string
@@ -20,106 +28,395 @@ interface ToolResult {
   readonly sentence: string
 }
 
-// Scenario ごとの World に、呼んだ結果を結びつける
-const toolResults = new WeakMap<AssertWorld, ToolResult>()
-// Given が置いた、Scenario だけの AWS の設定ファイル
-const awsFiles = new WeakMap<AssertWorld, Record<string, string>>()
-const awsDirectories = new WeakMap<AssertWorld, string>()
+interface McpSession {
+  readonly client: Client
+  readonly stderr: () => string
+}
 
-After(function (this: AssertWorld) {
-  const directory = awsDirectories.get(this)
-  if (directory !== undefined) rmSync(directory, { recursive: true, force: true })
+/**
+Scenario だけの AWS の設定ファイル。プロファイルの節を足すたびに書き直す
+*/
+interface AwsFiles {
+  readonly directory: string
+  readonly config: Map<string, string>
+  readonly credentials: Map<string, string>
+}
+
+// Scenario ごとの World に、呼んだ結果・サーバとの接続・AWS の設定ファイルを結びつける
+const toolResults = new WeakMap<AssertWorld, ToolResult[]>()
+const sessions = new WeakMap<AssertWorld, Promise<McpSession>>()
+const awsFiles = new WeakMap<AssertWorld, AwsFiles>()
+
+After(async function (this: AssertWorld) {
+  const session = sessions.get(this)
+  if (session !== undefined) {
+    const { client, stderr } = await session
+    await client.close()
+    this.attach(stderr(), { mediaType: 'text/plain', fileName: 'サーバの stderr' })
+  }
+  const files = awsFiles.get(this)
+  if (files !== undefined) rmSync(files.directory, { recursive: true, force: true })
 })
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-// aws の CLI・資格情報・設定を読むので、PATH と AWS_ の変数をサーバに渡す。プロキシの内側の環境のため、プロキシの変数も渡す
-const PROXY_VARIABLES = new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
-function awsEnvironment(): Record<string, string> {
-  const passed = Object.entries(process.env).filter((entry): entry is [string, string] =>
-    (entry[0].startsWith('AWS_') || PROXY_VARIABLES.has(entry[0])) && entry[1] !== undefined)
-  return { ...Object.fromEntries(passed), PATH: process.env['PATH'] ?? '' }
+function requiredEnvironment(name: string): string {
+  // eslint-disable-next-line security/detect-object-injection -- name は、このファイルの決まった環境変数の名前
+  const value = process.env[name]
+  if (value === undefined || value === '') throw new Error(`環境変数 ${name} がありません。CI の job が置く値です`)
+  return value
 }
 
-function resultOf(world: AssertWorld, name: string): ToolResult {
-  const result = toolResults.get(world)
-  if (result?.name !== name) throw new Error(`${name} を呼んだ結果がありません: ${JSON.stringify(result)}`)
+function filesOf(world: AssertWorld): AwsFiles {
+  const existing = awsFiles.get(world)
+  if (existing !== undefined) return existing
+  const directory = path.join(world.runDirectory, 'aws')
+  mkdirSync(directory, { recursive: true })
+  const files: AwsFiles = { directory, config: new Map(), credentials: new Map() }
+  awsFiles.set(world, files)
+  return files
+}
+
+function configPath(files: AwsFiles): string {
+  return path.join(files.directory, 'config')
+}
+
+function credentialsPath(files: AwsFiles): string {
+  return path.join(files.directory, 'credentials')
+}
+
+function serialize(sections: ReadonlyMap<string, string>): string {
+  return Array.from(sections, ([header, body]) => `[${header}]\n${body}`).join('\n')
+}
+
+/**
+AWS の config と credentials に節を足す。値はファイルにだけ書き、添付には節の名前だけを残す
+*/
+function writeProfile(
+  world: AssertWorld,
+  sections: { readonly config?: Readonly<Record<string, string>>, readonly credentials?: Readonly<Record<string, string>> },
+): void {
+  const files = filesOf(world)
+  const configSections = Object.entries(sections.config ?? {})
+  const credentialSections = Object.entries(sections.credentials ?? {})
+  for (const [header, body] of configSections) files.config.set(header, body)
+  for (const [header, body] of credentialSections) files.credentials.set(header, body)
+  writeFileSync(configPath(files), serialize(files.config))
+  writeFileSync(credentialsPath(files), serialize(files.credentials))
+  world.attach(
+    `config: ${Array.from(files.config, ([header]) => header).join(', ')}\ncredentials: ${Array.from(files.credentials, ([header]) => header).join(', ')}`,
+    { mediaType: 'text/plain', fileName: 'AWS の設定ファイルの節' },
+  )
+}
+
+function region(): string {
+  return requiredEnvironment('AWS_REGION')
+}
+
+/**
+CI の aws-actions/configure-aws-credentials が環境変数に置いたロールの資格情報を、pecot のプロファイルに写す
+*/
+function writePecotProfile(world: AssertWorld): void {
+  const sessionToken = process.env['AWS_SESSION_TOKEN']
+  writeProfile(world, {
+    config: { 'profile pecot': `region = ${region()}\n` },
+    credentials: {
+      pecot: `aws_access_key_id = ${requiredEnvironment('AWS_ACCESS_KEY_ID')}\n`
+        + `aws_secret_access_key = ${requiredEnvironment('AWS_SECRET_ACCESS_KEY')}\n`
+        + (sessionToken === undefined || sessionToken === '' ? '' : `aws_session_token = ${sessionToken}\n`),
+    },
+  })
+}
+
+// プロキシの内側の環境のため、プロキシの変数と CA を渡す
+const PASSED_VARIABLES = new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'AWS_CA_BUNDLE'])
+
+/**
+サーバに渡す環境変数。資格情報は Scenario の設定ファイルからだけ読ませ、環境変数の資格情報・既定のプロファイル・インスタンスのメタデータは渡さない
+*/
+function serverVariables(files: AwsFiles): Record<string, string> {
+  const passed = Object.entries(process.env).filter((entry): entry is [string, string] =>
+    PASSED_VARIABLES.has(entry[0]) && entry[1] !== undefined)
+  return {
+    ...Object.fromEntries(passed),
+    PATH: process.env['PATH'] ?? '',
+    // SSO のトークンのキャッシュ（~/.aws/sso/cache）を、開発者のものと分ける
+    HOME: files.directory,
+    AWS_CONFIG_FILE: configPath(files),
+    AWS_SHARED_CREDENTIALS_FILE: credentialsPath(files),
+    AWS_EC2_METADATA_DISABLED: 'true',
+  }
+}
+
+/**
+npx で起動するサーバと同じ dist/main.js を、Claude Code と同じ stdio でつなぐ。aws_sso_login の状態はサーバのプロセスが持つので、Scenario の中では 1 つの接続を使い続ける
+*/
+async function sessionOf(world: AssertWorld): Promise<McpSession> {
+  const existing = sessions.get(world)
+  if (existing !== undefined) return existing
+  const created = (async () => {
+    const transport = makeTransport(serverVariables(filesOf(world)))
+    const stderr = drainStderr(transport.stderr)
+    const client = new Client({ name: 'pecot-ci-aws-reader', version: '0.0.0' })
+    await client.connect(transport)
+    return { client, stderr }
+  })()
+  sessions.set(world, created)
+  return created
+}
+
+async function callTool(world: AssertWorld, name: string, arguments_: Readonly<Record<string, unknown>>): Promise<ToolResult> {
+  const { client } = await sessionOf(world)
+  const result = await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: CALL_TIMEOUT_MS })
+  const structured = isRecord(result.structuredContent) ? result.structuredContent : undefined
+  const [first] = Array.isArray(result.content) ? result.content : []
+  const sentence = first?.type === 'text' ? first.text : ''
+  const toolResult = { name, isError: result.isError === true, structured, sentence }
+  toolResults.set(world, [...toolResults.get(world) ?? [], toolResult])
+  world.attach(
+    JSON.stringify({ arguments: arguments_, result }, undefined, 2),
+    { mediaType: 'application/json', fileName: `${name} の結果` },
+  )
+  return toolResult
+}
+
+function resultsOf(world: AssertWorld): readonly ToolResult[] {
+  const results = toolResults.get(world) ?? []
+  if (results.length === 0) throw new Error('ツールを呼んだ結果がありません')
+  return results
+}
+
+function lastResultOf(world: AssertWorld, name?: string): ToolResult {
+  const result = resultsOf(world).at(-1)
+  if (result === undefined || (name !== undefined && result.name !== name)) {
+    throw new Error(`${name ?? 'ツール'} を呼んだ結果がありません: ${JSON.stringify(result)}`)
+  }
   return result
 }
 
+function requestLines(block: string): string[] {
+  return block.split('\n').map(line => line.trim()).filter(line => line !== '')
+}
+
+function parseRequest(line: string): { tool: string, arguments_: Record<string, unknown> } {
+  const parsed: unknown = JSON.parse(line)
+  if (!isRecord(parsed) || typeof parsed['name'] !== 'string' || !isRecord(parsed['arguments'])) {
+    throw new Error(`入力は {"name": "<ツール>", "arguments": {...}} の形にしてください: ${line}`)
+  }
+  return { tool: parsed['name'], arguments_: { ...parsed['arguments'] } }
+}
+
+/**
+呼び出し元のアカウントの ID。aws_sts_get_caller_identity の結果から取る
+*/
+async function accountOf(world: AssertWorld): Promise<string> {
+  const identity = await callTool(world, 'aws_sts_get_caller_identity', { profile: 'pecot' })
+  const account = identity.structured?.['Account']
+  if (typeof account !== 'string' || identity.isError) {
+    throw new Error(`アカウントの ID を読めません: ${JSON.stringify(identity)}`)
+  }
+  return account
+}
+
+/**
+入力の置き換え。<アカウント>・<リージョン>・<クエリの ID>・<1 時間前>・<今>・<存在しない名前> を実行時の値にする
+*/
+interface Placeholders {
+  account?: string
+  queryExecutionId?: string
+  readonly now: Date
+}
+
+function fill(text: string, values: Readonly<Placeholders>): string {
+  const now = values.now
+  const replacements: Record<string, string | undefined> = {
+    '<アカウント>': values.account,
+    '<リージョン>': region(),
+    '<クエリの ID>': values.queryExecutionId,
+    '<1 時間前>': new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
+    '<今>': now.toISOString(),
+    '<存在しない名前>': MISSING_NAME,
+  }
+  let filled = text
+  for (const [placeholder, value] of Object.entries(replacements)) {
+    if (!filled.includes(placeholder)) continue
+    if (value === undefined) throw new Error(`${placeholder} の値がまだありません。入力の並びを確かめてください: ${text}`)
+    filled = filled.replaceAll(placeholder, () => value)
+  }
+  return filled
+}
+
+/**
+Athena のクエリが終わるまで aws_athena_get_query_execution を呼び、最後の結果を返す。終わる前の結果では aws_athena_get_query_results が失敗する
+*/
+async function waitForQuery(world: AssertWorld, arguments_: Readonly<Record<string, unknown>>): Promise<ToolResult> {
+  const deadline = Date.now() + QUERY_WAIT_MS
+  for (;;) {
+    const result = await callTool(world, 'aws_athena_get_query_execution', arguments_)
+    const execution = result.structured?.['QueryExecution']
+    const status = isRecord(execution) ? execution['Status'] : undefined
+    const state = isRecord(status) ? status['State'] : undefined
+    if (result.isError || Date.now() > deadline || (typeof state === 'string' && QUERY_DONE_STATES.has(state))) return result
+    await sleep(QUERY_POLL_MS)
+  }
+}
+
 Given('invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い', function (this: AssertWorld) {
-  const directory = mkdtempSync(path.join(tmpdir(), 'pecot-cuj-aws-'))
-  awsDirectories.set(this, directory)
-  const config = path.join(directory, 'config')
-  const credentials = path.join(directory, 'credentials')
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作ったディレクトリの中
-  writeFileSync(config, '[profile invalid]\nregion = ap-northeast-1\n')
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作ったディレクトリの中
-  writeFileSync(credentials, '[invalid]\naws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n')
-  awsFiles.set(this, { AWS_CONFIG_FILE: config, AWS_SHARED_CREDENTIALS_FILE: credentials })
-  this.attach(`${config}\n${credentials}`, { mediaType: 'text/plain', fileName: 'AWS の設定ファイル' })
+  writeProfile(this, {
+    config: { 'profile invalid': `region = ${process.env['AWS_REGION'] ?? 'ap-northeast-1'}\n` },
+    credentials: { invalid: 'aws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n' },
+  })
 })
 
-Given('pecot のプロファイルに、バケットの一覧だけを読める AWS の資格情報がある', function (this: AssertWorld) {
-  const identity = execFileSync('aws', ['sts', 'get-caller-identity', '--profile', PROFILE, '--output', 'json'], { encoding: 'utf8' })
-  this.attach(identity, { mediaType: 'application/json', fileName: 'AWS の呼び出し元' })
+Given('pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある', function (this: AssertWorld) {
+  writePecotProfile(this)
 })
 
-// npx で起動するサーバと同じ dist/main.js を、Claude Code と同じ stdio でつなぐ
+Given('テスト用アカウントに、ロールが読む権限を持たない Lambda の関数がある', function (this: AssertWorld) {
+  writePecotProfile(this)
+})
+
+Given('テスト用アカウントに、ロールが操作を許された名前の前置きで、存在しない名前がある', function (this: AssertWorld) {
+  writePecotProfile(this)
+})
+
+Given('sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある', function (this: AssertWorld) {
+  writeProfile(this, {
+    config: {
+      'profile sso': 'sso_session = pecot-ci-aws-reader\n'
+        + `sso_account_id = ${requiredEnvironment('PECOT_CI_AWS_READER_ACCOUNT_ID')}\n`
+        + `sso_role_name = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_ROLE_NAME')}\n`
+        + `region = ${region()}\n`,
+      'sso-session pecot-ci-aws-reader': `sso_start_url = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_START_URL')}\n`
+        + `sso_region = ${requiredEnvironment('PECOT_CI_AWS_READER_SSO_REGION')}\n`
+        + 'sso_registration_scopes = sso:account:access\n',
+    },
+  })
+})
+
+// 値は aws sts get-session-token の出力の Credentials（AccessKeyId・SecretAccessKey・SessionToken）
+Given('expired のプロファイルに、期限の切れた一時の認証情報がある', function (this: AssertWorld) {
+  const credentials: unknown = JSON.parse(requiredEnvironment('PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS'))
+  const fields = new Map(isRecord(credentials) ? Object.entries(credentials) : [])
+  const field = (key: string): string => {
+    const value = fields.get(key)
+    if (typeof value !== 'string') throw new TypeError(`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS に ${key} がありません`)
+    return value
+  }
+  writeProfile(this, {
+    config: { 'profile expired': `region = ${region()}\n` },
+    credentials: {
+      expired: `aws_access_key_id = ${field('AccessKeyId')}\n`
+        + `aws_secret_access_key = ${field('SecretAccessKey')}\n`
+        + `aws_session_token = ${field('SessionToken')}\n`,
+    },
+  })
+  const expiration = fields.get('Expiration')
+  if (typeof expiration === 'string') this.attach(expiration, { mediaType: 'text/plain', fileName: '認証情報の期限' })
+})
+
 When('build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ', async function (this: AssertWorld, block: string) {
   const request: unknown = JSON.parse(block)
   if (!isRecord(request) || typeof request['name'] !== 'string' || !isRecord(request['arguments'])) {
     throw new Error(`入力は {"name": "<ツール>", "arguments": {...}} の形にしてください: ${block}`)
   }
-  const name = request['name']
-  // 記録の読み込まれたファイルに、サーバの bin の project の build の入力を数える
-  this.commands.push('pecot-tools-mcp')
-  const transport = makeTransport({ ...awsEnvironment(), ...awsFiles.get(this) })
-  const stderr = drainStderr(transport.stderr)
-  const client = new Client({ name: 'pecot-cuj', version: '0.0.0' })
-  try {
-    await client.connect(transport)
-    const result = await client.callTool({ name, arguments: { ...request['arguments'] } }, { timeout: CALL_TIMEOUT_MS })
-    const structured = isRecord(result.structuredContent) ? result.structuredContent : undefined
-    const [first] = Array.isArray(result.content) ? result.content : []
-    const sentence = first?.type === 'text' ? first.text : ''
-    toolResults.set(this, { name, isError: result.isError === true, structured, sentence })
-    this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
+  await callTool(this, request['name'], request['arguments'])
+})
+
+// 入力の行の順に呼ぶ。入力に profile は書かず、すべて pecot のプロファイルで呼ぶ
+When('利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
+  const values: Placeholders = { now: new Date() }
+  const lines = requestLines(block)
+  const listed = lines.map(line => parseRequest(line).tool).toSorted((a, b) => a.localeCompare(b))
+  const allowed = ALLOWLIST.map(entry => entry.toolName).toSorted((a, b) => a.localeCompare(b))
+  if (JSON.stringify(listed) !== JSON.stringify(allowed)) {
+    throw new Error(`入力のツールが、awscli の操作を呼ぶツール（${String(allowed.length)} 個）と一致しません: ${JSON.stringify(listed)}`)
   }
-  finally {
-    await client.close()
-    this.attach(stderr(), { mediaType: 'text/plain', fileName: 'サーバの stderr' })
+  for (const line of lines) {
+    const { tool, arguments_ } = parseRequest(fill(line, values))
+    const input = { ...arguments_, profile: 'pecot' }
+    const result = tool === 'aws_athena_get_query_execution'
+      ? await waitForQuery(this, input)
+      : await callTool(this, tool, input)
+    const account = result.structured?.['Account']
+    if (tool === 'aws_sts_get_caller_identity' && typeof account === 'string') values.account = account
+    const queryExecutionId = result.structured?.['QueryExecutionId']
+    if (tool === 'aws_athena_start_query_execution' && typeof queryExecutionId === 'string') values.queryExecutionId = queryExecutionId
   }
 })
 
-Then('pecot-tools の aws_s3_ls が isError でなく、バケットの一覧を返す', function (this: AssertWorld) {
-  const result = resultOf(this, 'aws_s3_ls')
-  const lines = result.structured?.['lines']
-  if (result.isError || !Array.isArray(lines) || lines.length === 0) {
-    throw new Error(`aws_s3_ls がバケットの一覧を返していません: ${JSON.stringify(result)}`)
+When('利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
+  const values: Placeholders = { now: new Date(), account: await accountOf(this) }
+  // 結果の判定には、入力のツールの結果だけを使う
+  toolResults.set(this, [])
+  for (const line of requestLines(block)) {
+    const { tool, arguments_ } = parseRequest(fill(line, values))
+    await callTool(this, tool, { ...arguments_, profile: 'pecot' })
   }
 })
 
-// 権限が無いことは、結果の kind の permission-denied で示す（interface/authored.yaml）
-Then('pecot-tools の aws_lambda_list_functions が isError になり、権限が無いことを示す', function (this: AssertWorld) {
-  const result = resultOf(this, 'aws_lambda_list_functions')
-  if (!result.isError || result.structured?.['kind'] !== 'permission-denied') {
-    throw new Error(`aws_lambda_list_functions が権限の無いことを示していません: ${JSON.stringify(result)}`)
+Then('どのツールの結果も isError が true でなく、structuredContent が tools\\/list のそのツールの outputSchema に合う', async function (this: AssertWorld) {
+  const { client } = await sessionOf(this)
+  const schemas = new Map<string, Readonly<Record<string, unknown>>>()
+  let cursor: string | undefined
+  do {
+    const page = await client.listTools(cursor === undefined ? undefined : { cursor }, { timeout: CALL_TIMEOUT_MS })
+    for (const tool of page.tools) if (tool.outputSchema !== undefined) schemas.set(tool.name, tool.outputSchema)
+    cursor = page.nextCursor
+  } while (cursor !== undefined)
+  const validator = new AjvJsonSchemaValidator()
+  const failures = resultsOf(this).map((result) => {
+    if (result.isError) return `${result.name}: isError が true です: ${result.sentence}`
+    const schema = schemas.get(result.name)
+    if (schema === undefined) return `${result.name}: tools/list に outputSchema がありません`
+    const checked = validator.getValidator(schema)(result.structured)
+    return checked.valid ? undefined : `${result.name}: structuredContent が outputSchema に合いません: ${checked.errorMessage}`
+  }).filter(failure => failure !== undefined)
+  if (failures.length > 0) throw new Error(failures.join('\n'))
+})
+
+Then('どのツールも isError が true になり、結果の kind が resource-not-found になる', function (this: AssertWorld) {
+  const failures = resultsOf(this)
+    .filter(result => !result.isError || result.structured?.['kind'] !== 'resource-not-found')
+    .map(result => `${result.name}: ${JSON.stringify(result)}`)
+  if (failures.length > 0) throw new Error(`対象が無いことを示していないツールがあります:\n${failures.join('\n')}`)
+})
+
+// 失敗の種類は、結果の kind で示す（interface/authored.yaml）
+Then('isError が true になり、結果の kind が {word} になる', function (this: AssertWorld, kind: string) {
+  const result = lastResultOf(this)
+  if (!result.isError || result.structured?.['kind'] !== kind) {
+    throw new Error(`${result.name} の結果が、kind が ${kind} の失敗ではありません: ${JSON.stringify(result)}`)
   }
 })
 
 Then('pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する', function (this: AssertWorld) {
-  const result = resultOf(this, 'aws_s3_ls')
+  const result = lastResultOf(this, 'aws_s3_ls')
   if (!result.isError || !result.sentence.includes('access key') || !result.sentence.includes('profile')) {
     throw new Error(`aws_s3_ls がアクセスキーかプロファイルを確かめるよう案内していません: ${JSON.stringify(result)}`)
   }
 })
 
 Then('結果の kind が auth-invalid になる', function (this: AssertWorld) {
-  const result = toolResults.get(this)
-  if (result?.structured?.['kind'] !== 'auth-invalid') {
+  const result = lastResultOf(this)
+  if (result.structured?.['kind'] !== 'auth-invalid') {
     throw new Error(`結果の kind が auth-invalid ではありません: ${JSON.stringify(result)}`)
+  }
+})
+
+Then('状態が pending で、承認の URL を返す', function (this: AssertWorld) {
+  const result = lastResultOf(this, 'aws_sso_login')
+  const url = result.structured?.['verificationUrl']
+  if (typeof url !== 'string' || result.isError || result.structured?.['state'] !== 'pending' || !url.startsWith('https://')) {
+    throw new Error(`aws_sso_login が承認待ちの状態と承認の URL を返していません: ${JSON.stringify(result)}`)
+  }
+})
+
+Then('続けて aws_sso_login_status を呼ぶと、状態が pending で返る', async function (this: AssertWorld) {
+  const result = await callTool(this, 'aws_sso_login_status', { profile: 'sso' })
+  if (result.isError || result.structured?.['state'] !== 'pending') {
+    throw new Error(`aws_sso_login_status が承認待ちの状態を返していません: ${JSON.stringify(result)}`)
   }
 })

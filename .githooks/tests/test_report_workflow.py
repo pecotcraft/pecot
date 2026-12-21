@@ -359,7 +359,8 @@ def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None
         )
     with then_step("report と run_tests が false になり、不足したプラグインの一覧がサマリーに載る"):
         assert read_output(calls) == (
-            ".githooks/scripts/pages_site/release_sources.py --report release --main origin/main\n"
+            ".githooks/scripts/pages_site/release_sources.py --report release --main origin/main"
+            " --repo o/r\n"
         )
         out = _outputs(output)
         assert out["report"] == "false"
@@ -377,7 +378,7 @@ def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None
 
 @allure.title("tests の job は、テストスイートがあるときだけ動き、1 つが失敗しても続ける")
 def test_tests_run_only_with_lanes_and_keep_going() -> None:
-    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にテストスイートが入り、タイムアウトが ci.yml と同じで、`fail-fast` が `false` の matrix を使うことを確認します。"""
+    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にテストスイートが入り、`fail-fast` が `false` の matrix を使うことを確認します。タイムアウトは、ci.yml の `tests` の job と同じ値にします。"""
     with given_step("test-report.yml の tests の job がある"):
         pass
     with when_step("tests の job を読む"):
@@ -385,7 +386,7 @@ def test_tests_run_only_with_lanes_and_keep_going() -> None:
     with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
         assert job["if"] == "${{ needs.side.outputs.run_tests == 'true' }}"
         assert job["name"] == "tests (${{ matrix.lane }})"
-        assert job["timeout-minutes"] == _job("tests", _CI)["timeout-minutes"]
+        assert _job("tests", _CI)["timeout-minutes"] == job["timeout-minutes"]
         assert job["strategy"] == {
             "fail-fast": False,
             "matrix": {"include": "${{ fromJSON(needs.side.outputs.matrix) }}"},
@@ -624,10 +625,35 @@ def test_report_writes_sources_into_the_work_dir(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "開発版では、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
+    "リリース版で ci_only の CI の結果だけがあると、テストスイートを実行せずにレポートを作る"
 )
-def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
-    """`Fetch latest results` の step のテストです。開発版のときだけ動き、`dev_sources.py fetch` に材料・リポジトリ・ルートを渡し、`gh` に `GH_TOKEN` を渡すことを確認します。"""
+def test_side_reports_release_with_only_ci_results(tmp_path: Path) -> None:
+    """`Resolve report sources` の step を `release` で実行し、matrix が空で `latest` だけがある場合のテストです。`run_tests` が `false` で、`report` が `true` になることを確認します。"""
+    with given_step("latest だけを持つ release の材料を返す script のテストダブルがある"):
+        latest = [
+            {
+                "lane": "p:test-features-system",
+                "commit": _SHA,
+                "run_id": 7,
+                "from_run": 7,
+                "artifact": "allure-results-p-test-features-system",
+            }
+        ]
+        sources = {"side": "release", "runs": [], "missing": [], "latest": latest}
+    with when_step("release で report の元を決める step を実行する"):
+        _, output, _ = _resolve_sources(tmp_path, "release", {"sources": sources, "matrix": []})
+    with then_step("run_tests は false で、report は true になる"):
+        out = _outputs(output)
+        assert out["run_tests"] == "false"
+        assert out["report"] == "true"
+        assert json.loads(out["sources"]) == sources
+
+
+@allure.title(
+    "どちらの側でも、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
+)
+def test_report_fetches_latest_results(tmp_path: Path) -> None:
+    """`Fetch latest results` の step のテストです。開発版とリリース版のどちらでも実行され、`dev_sources.py fetch` に材料・リポジトリ・ルートを渡し、`gh` に `GH_TOKEN` を渡すことを確認します。"""
     with given_step("Fetch latest results の step と、python3 のテストダブルがある"):
         step = _step("report", "Fetch latest results")
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
@@ -635,8 +661,8 @@ def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
         env = {"RUNNER_TEMP": str(tmp_path), "REPO": "o/r"}
     with when_step("その step の run を実行する"):
         result = _bash(step["run"], tmp_path, env, bin_dir)
-    with then_step("開発版だけで動き、dev_sources.py fetch に引数とトークンが渡る"):
-        assert step["if"] == "${{ needs.side.outputs.side == 'dev' }}"
+    with then_step("側を問わず動き、dev_sources.py fetch に引数とトークンが渡る"):
+        assert "if" not in step
         assert step["env"] == {
             "REPO": "${{ github.repository }}",
             "GH_TOKEN": "${{ github.token }}",

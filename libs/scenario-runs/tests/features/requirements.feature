@@ -87,8 +87,8 @@ Feature: 要件の識別子とテストレポート
         """
 
     @component-integration
-    Scenario: 実行の記録から作るシステムテストの結果も、要件の絞り込みと数に入る
-      Given `@req-sample-001` の Rule の配下の `@system` のシナリオに、実行の記録がある
+    Scenario: 実行の記録から作る @eval のシナリオの結果も、要件の絞り込みと数に入る
+      Given `@req-sample-001` の Rule の配下の `@eval` のシナリオに、実行の記録がある
       When 開発者が次のコマンドを実行する
         """
         (cd "$FIXTURE" && node "$OLDPWD/libs/scenario-runs/bin/scenario-runs.mjs" allure --project pecot-workflow --out "$RESULTS") &&

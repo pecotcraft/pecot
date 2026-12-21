@@ -514,6 +514,50 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         assert lanes == expected
 
 
+@allure.title(
+    "{changed_file} は、システムテストとシステム統合テストのテストスイートのうち、期待するものの inputs にだけ含まれる"
+)
+@pytest.mark.parametrize(
+    ("changed_file", "expected"),
+    [
+        # テスト環境で動かす雛形・その写し・雛形が呼ぶ action は、pecot-workflow のシナリオだけが読む。
+        ("actions/templates/pecot-review.yml", {"pecot-workflow:test-features-system"}),
+        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
+        ("actions/src/board-sync.ts", {"pecot-workflow:test-features-system"}),
+        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-system"}),
+        ("actions/board-sync/dist/index.js", {"pecot-workflow:test-features-system"}),
+        ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-system"}),
+        # シナリオの実行の仕組みは、すべてのプラグインのシナリオが読む。
+        (
+            "libs/scenario-runs/src/test-features.ts",
+            {
+                "pecot-coordinator:test-features-system",
+                "pecot-tools:test-features-system",
+                "pecot-visual:test-features-system",
+                "pecot-workflow:test-features-system",
+            },
+        ),
+        # 文書は読まない。
+        ("plugins/pecot-workflow/cli/tests/features/support/mocks/github/_server.md", set()),
+        ("actions/README.md", set()),
+    ],
+)
+def test_system_scenario_lanes_read_only_their_inputs(
+    lane_input_files: dict[str, set[str]], changed_file: str, expected: set[str]
+) -> None:
+    """外部のシステムにつなぐ `test-features-system` のテストスイートの inputs のテストです。シナリオが動かす雛形・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
+        lane_inputs = lane_input_files
+    with when_step("変更したファイルを inputs に持つ test-features-system を調べる"):
+        lanes = {
+            lane
+            for lane in _lanes_reading(lane_inputs, changed_file)
+            if lane.endswith(":test-features-system")
+        }
+    with then_step("期待するテストスイートだけが inputs に持つ"):
+        assert lanes == expected
+
+
 @allure.title("{changed_file} を変更すると、pecot-workflow:test-hooks テストスイートが再実行される")
 @pytest.mark.parametrize(
     "changed_file",
@@ -839,9 +883,13 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-cli",
                     "pecot-visual:test-compare",
                     "pecot-visual:test-features",
+                    "pecot-visual:test-features-system",
                 },
             ),
-            ("plugins/pecot-tools/cli/src/version.ts", {"pecot-tools:test-cli"}),
+            (
+                "plugins/pecot-tools/cli/src/version.ts",
+                {"pecot-tools:test-cli", "pecot-tools:test-features-system"},
+            ),
             # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。
             (
                 "plugins/pecot-workflow/test-levels.txt",
@@ -927,6 +975,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-tools:test-cli",
                     "pecot-tools:test-release",
                     "pecot-tools:test-features-records",
+                    "pecot-tools:test-features-system",
                     "pecot-visual:test-cli",
                     *_GITHOOKS_GRAPH,
                 },
@@ -934,7 +983,11 @@ _PECOTV_TEST_LANES = {
             # pecot-tools の node-runtime.ts は、2 つの複製の一致を確かめる pecot-visual:test-cli も読む。
             (
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
-                {"pecot-tools:test-cli", "pecot-visual:test-cli"},
+                {
+                    "pecot-tools:test-cli",
+                    "pecot-tools:test-features-system",
+                    "pecot-visual:test-cli",
+                },
             ),
             # pnpm の解決のファイルは pecotPluginNodeInputs が引くテストスイートに届く。
             (

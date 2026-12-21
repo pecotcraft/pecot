@@ -43,8 +43,20 @@
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install", "build-cli"],
+      "inputs": [
+        "{projectRoot}/cli/src/**/*",
+        "{projectRoot}/cli/tests/features/**/*",
+        "!{projectRoot}/cli/tests/features/runs/**/*",
+        "!{projectRoot}/cli/tests/features/**/*.md",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features-system/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものを Cucumber.js で 1 回ずつ実行する。記録は features の runs/ に書く。再実行の選択で選んだもの（--all で全件）を実行する。<feature>:<line> で Scenario を指定できる。子のエージェントの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュせず、test の全量実行に束ねない。CI は inputs の変わった PR で動かす。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-tools"

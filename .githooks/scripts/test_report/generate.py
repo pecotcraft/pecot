@@ -68,6 +68,16 @@ def excluded_lanes(raw: object) -> set[str]:
     return {f"{e['project']}:{e['target']}" for e in entries if "excluded" in e}
 
 
+def ci_only_lanes(raw: object) -> set[str]:
+    """CI の結果だけを使うテストスイート。開発版の材料に無くてもよい。"""
+    entries = cast("list[dict[str, object]]", raw)
+    return {
+        f"{e['project']}:{e['target']}"
+        for e in entries
+        if e.get("ci_only") is True and "results" in e
+    }
+
+
 class ReportSources(NamedTuple):
     side: str
     # runs と latest の全テストスイートの、結果のコミット
@@ -84,10 +94,11 @@ class LaneTable(NamedTuple):
     lanes: dict[str, str]
     excluded: set[str]
     file: str = "report-lanes.json"
+    ci_only: frozenset[str] = frozenset()
 
 
 def lane_table(raw: object, file: str = "report-lanes.json") -> LaneTable:
-    return LaneTable(report_lanes(raw), excluded_lanes(raw), file)
+    return LaneTable(report_lanes(raw), excluded_lanes(raw), file, frozenset(ci_only_lanes(raw)))
 
 
 def git_lanes_at(root: Path, commit: str) -> object:
@@ -192,6 +203,7 @@ def read_sources(
     """ReportSources を読む。開発版は、runs と latest を合わせてレポートのテストスイートが全部そろうこと。
 
     リリース版のテストスイートは、tests の job が選んだのと同じ、runs のコミットの表（table_at）で引く。
+    リリース版の latest は ci_only のテストスイートだけで、fetch が写すのと同じ今の表（table）で引く。
     """
     if not isinstance(sources, dict):
         raise InputError("材料がオブジェクトではありません")
@@ -205,8 +217,11 @@ def read_sources(
     )
     lanes = table.lanes
     latest = latest_lanes(raw, table)
-    if side == "release" and latest:
-        raise InputError("リリース版の材料に latest があります")
+    not_ci_only = sorted(set(latest) - table.ci_only)
+    if side == "release" and not_ci_only:
+        raise InputError(
+            f"リリース版の材料の latest に、ci_only でないテストスイート {', '.join(not_ci_only)} があります"
+        )
     both = sorted(set(commits) & set(latest))
     if both:
         raise InputError(
@@ -214,7 +229,7 @@ def read_sources(
         )
     commits.update({name: commit for name, (commit, _) in latest.items()})
     results.update({name: lanes[name] for name in latest})
-    absent = sorted(set(lanes) - set(commits))
+    absent = sorted(set(lanes) - set(commits) - table.ci_only)
     if side == "dev" and absent:
         raise InputError(f"開発版の材料に、テストスイート {', '.join(absent)} がありません")
     return ReportSources(

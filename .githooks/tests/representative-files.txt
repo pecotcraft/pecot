@@ -113,3 +113,9 @@ actions/templates/pecot-handoff.yml
 actions/templates/pecot-review.yml
 plugins/pecot-workflow/test-levels.txt
 libs/workflow-core/test-levels.txt
+libs/scenario-runs/src/test-features.ts
+actions/board-sync/action.yml
+actions/src/board-sync.ts
+actions/README.md
+plugins/pecot-workflow/cli/tests/features/support/mocks/github/_server.md
+actions/board-sync/dist/index.js

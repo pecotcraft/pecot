@@ -12,3 +12,6 @@ paths:
   plugins/pecot-workflow/cli/templates/workflow/pecot-review.yml:
     ignore:
       - 'unexpected key "queue" for "concurrency" section'
+  .github/workflows/ci.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

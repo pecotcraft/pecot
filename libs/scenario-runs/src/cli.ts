@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
@@ -7,8 +6,6 @@ import { allureCommand, listCommand, selectCommand } from './commands.js'
 import { SCENARIO_PROJECTS, scenarioProject } from './domain/projects.js'
 import type { ScenarioProject } from './domain/projects.js'
 import { findRepositoryRoot } from './infra/git.js'
-import { pendingRequests, RUNS_ROOT, savedResultText, writeResponse } from './infra/thread-bridge.js'
-import type { BridgeResponse } from './infra/thread-bridge.js'
 
 export interface CliIo {
   readonly cwd: string
@@ -19,8 +16,6 @@ export interface CliIo {
 const USAGE = `scenario-runs ${[
   'list|select [--project <nx project>]...',
   'allure --project <nx project> --out <dir>',
-  'bridge pending [--runs <dir>]',
-  'bridge respond --request <file> --text <s>|--from <file>|--error <s>',
 ].join(' | ')}`
 
 function projectsOf(values: readonly string[] | undefined): ScenarioProject[] {
@@ -38,15 +33,9 @@ function run(arguments_: readonly string[], repositoryRoot: () => string, cwd: s
     options: {
       project: { type: 'string', multiple: true },
       out: { type: 'string' },
-      runs: { type: 'string' },
-      request: { type: 'string' },
-      text: { type: 'string' },
-      from: { type: 'string' },
-      error: { type: 'string' },
     },
   })
   const [command, ...rest] = positionals
-  if (command === 'bridge') return bridgeCommand(rest, values)
   if (rest.length > 0) throw new Error(`余分な引数があります: ${rest.join(' ')}`)
   if (command === 'allure') return allure(values.project, values.out, repositoryRoot, cwd)
   if (values.out !== undefined) throw new Error('--out は allure のときだけ使えます')
@@ -61,36 +50,6 @@ function allure(projects: readonly string[] | undefined, out: string | undefined
   if (name === undefined || extra.length > 0) throw new Error('allure には --project を 1 つ指定してください')
   if (out === undefined) throw new Error('allure には --out で結果のディレクトリを指定してください')
   return json({ results: allureCommand(repositoryRoot(), scenarioProject(name), path.resolve(cwd, out)) })
-}
-
-interface BridgeOptions {
-  readonly runs?: string | undefined
-  readonly request?: string | undefined
-}
-
-function bridgeCommand(rest: readonly string[], values: BridgeOptions & RespondOptions): string {
-  const [subcommand, ...extra] = rest
-  if (extra.length > 0) throw new Error(`余分な引数があります: ${extra.join(' ')}`)
-  if (subcommand === 'pending') return json(pendingRequests(values.runs ?? RUNS_ROOT))
-  if (subcommand === 'respond') {
-    if (values.request === undefined) throw new Error('--request で頼みのファイルを指定してください')
-    return json({ response: writeResponse(values.request, bridgeResponse(values)) })
-  }
-  throw new Error(`コマンドが違います。使い方: ${USAGE}`)
-}
-
-interface RespondOptions {
-  readonly text?: string | undefined
-  readonly from?: string | undefined
-  readonly error?: string | undefined
-}
-
-function bridgeResponse(options: RespondOptions): BridgeResponse {
-  const given = [options.text, options.from, options.error].filter(value => value !== undefined)
-  if (given.length !== 1) throw new Error('--text・--from・--error のどれか 1 つを指定してください')
-  if (options.error !== undefined) return { error: options.error }
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 記録を取るスレッドが渡すツールの結果のファイル
-  return { result: options.from === undefined ? options.text : savedResultText(readFileSync(options.from, 'utf8')) }
 }
 
 /**

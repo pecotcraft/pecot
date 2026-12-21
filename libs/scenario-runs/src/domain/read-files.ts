@@ -1,7 +1,6 @@
 import path from 'node:path'
 
 import { SCENARIO_PROJECTS } from './projects.js'
-import type { Kind } from './projects.js'
 import { byCodePoint } from './record.js'
 
 export interface ReadFiles {
@@ -24,7 +23,6 @@ export interface ProjectReference {
 }
 
 export interface ReadFilesInput {
-  readonly kind: Kind
   /**
   Scenario の .feature の、リポのルートからのパス
   */
@@ -42,27 +40,18 @@ export interface ReadFilesInput {
   */
   readonly stream?: readonly unknown[] | undefined
   /**
-  利用者が実行したコマンドの行
-  */
-  readonly commands?: readonly string[] | undefined
-  /**
-  package.json の bin の名前から、それを宣言した nx project
-  */
-  readonly commandProjects?: ReadonlyMap<string, ProjectReference> | undefined
-  /**
   nx project から、build-cli か build の入力のファイル。target を決められない project は持たない
   */
   readonly targetInputs?: ReadonlyMap<string, readonly string[]> | undefined
 }
 
-// 共通の step 定義と、プラグインの写し・検証用の読み書き・記録を取るスレッドとの中継。Scenario の実行の条件を決める
+// 共通の step 定義と、プラグインの写し・検証用の読み書き。Scenario の実行の条件を決める
 const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
   'libs/scenario-runs/src/domain/stream.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
   'libs/scenario-runs/src/infra/sandbox-snapshot.ts',
   'libs/scenario-runs/src/infra/sandbox-target.ts',
-  'libs/scenario-runs/src/infra/thread-bridge.ts',
 ]
 // @eval の Scenario を claude plugin eval のケースにする処理と、その起動
 const EVAL_RUNNER: readonly string[] = [
@@ -76,8 +65,6 @@ const RESOURCE_TOOL = 'ReadMcpResourceTool'
 const RESOURCE_LIST_TOOL = 'ListMcpResourcesTool'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
 const UNTRACEABLE_TOOLS: ReadonlySet<string> = new Set(['Bash', 'Grep', 'Glob'])
-// pnpm exec・npx の後ろの語が、利用者が実行したコマンドの名前
-const RUNNERS: readonly (readonly string[])[] = [['pnpm', 'exec'], ['npx']]
 
 interface ToolCall {
   readonly name: string
@@ -241,17 +228,6 @@ function listedServers(copies: readonly PluginCopy[], repositoryFiles: readonly 
   return server === undefined ? copies.filter(copy => repositoryFiles.includes(`${copy.root}/.mcp.json`)).map(copy => pluginServer(copy)) : [resourceServer(copies, server)]
 }
 
-function commandWord(command: string): string | undefined {
-  let words = command.trim().split(/\s+/).filter(word => word !== '')
-  for (const runner of RUNNERS) {
-    if (words.slice(0, runner.length).join(' ') === runner.join(' ')) {
-      words = words.slice(runner.length)
-      break
-    }
-  }
-  return words.find(word => !word.startsWith('-'))
-}
-
 interface Collected {
   readonly files: readonly string[]
   readonly projects: readonly ProjectReference[]
@@ -300,25 +276,13 @@ function streamReads(stream: readonly unknown[], repositoryFiles: readonly strin
   return { files, projects }
 }
 
-function commandReads(input: ReadFilesInput): ProjectReference[] | undefined {
-  const projects: ProjectReference[] = []
-  const commands = input.commands ?? []
-  for (const command of commands) {
-    const word = commandWord(command)
-    const project = word === undefined ? undefined : input.commandProjects?.get(word)
-    if (project === undefined) return undefined
-    projects.push(project)
-  }
-  return projects
-}
-
 // 子のセッションの読み方にかかわらず、Scenario の実行の条件を決めるファイル
 function scenarioFiles(input: ReadFilesInput): string[] {
   const features = input.featuresDirectory
   return [
     input.feature,
     ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
-    ...(input.kind === 'eval' ? EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)) : []),
+    ...EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)),
     ...filesUnder(input.repoFiles, `${features}/steps/`),
     ...filesUnder(input.repoFiles, `${features}/support/`),
     ...input.repoFiles.filter(file => file === `${features}/cucumber.mjs`),
@@ -327,10 +291,9 @@ function scenarioFiles(input: ReadFilesInput): string[] {
 
 function analyze(input: ReadFilesInput): Analysis {
   const fromStream = input.stream === undefined ? NOTHING : streamReads(input.stream, input.repoFiles)
-  const fromCommands = commandReads(input)
-  if (fromStream === undefined || fromCommands === undefined) return UNKNOWN
+  if (fromStream === undefined) return UNKNOWN
   const files = new Set([...scenarioFiles(input), ...fromStream.files])
-  const projects = [...fromStream.projects, ...fromCommands]
+  const { projects } = fromStream
   return { known: true, files, projects: projects.filter((project, index) => projects.findIndex(other => other.project === project.project) === index) }
 }
 
@@ -343,7 +306,7 @@ export function requiredProjects(input: ReadFilesInput): readonly ProjectReferen
 }
 
 /**
-data-model の「読み込まれたファイルの求め方」で、子のセッションとコマンドが読み込んだファイルを求める
+data-model の「読み込まれたファイルの求め方」で、子のセッションが読み込んだファイルを求める
 */
 export function readFiles(input: ReadFilesInput): ReadFiles {
   const analysis = analyze(input)

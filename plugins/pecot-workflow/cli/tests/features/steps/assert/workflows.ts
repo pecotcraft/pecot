@@ -12,13 +12,13 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
+import { requireSandboxGhCall } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45
-const MERGE_MINUTES = 25
 const WORKFLOW_DIRECTORY = '.github/workflows'
 const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 // Markdown の画像の記法の先頭の文字。文の規則が文字列の感嘆符を止めるため、符号位置で書く
@@ -63,7 +63,6 @@ interface Comment {
 */
 interface WorkflowState {
   readonly requestId: string
-  readonly installTitles: string[]
   readonly installed: Map<string, string>
   readonly cleanups: Cleanup[]
   readonly environment: Map<string, string | undefined>
@@ -95,7 +94,6 @@ function stateOf(world: AssertWorld): WorkflowState {
   if (existing !== undefined) return existing
   const state: WorkflowState = {
     requestId: `cuj-${randomBytes(4).toString('hex')}`,
-    installTitles: [],
     installed: new Map(),
     cleanups: [],
     environment: new Map(),
@@ -160,6 +158,7 @@ function numberOf(world: AssertWorld, key: string): number {
 }
 
 function gh(arguments_: readonly string[]): string {
+  requireSandboxGhCall(arguments_)
   return execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
 }
 
@@ -251,7 +250,7 @@ function workingTreeTemplate(name: string, sha: string): string {
   return pinned
 }
 
-// GitHub の読み書き。書き込みは検証用のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）
+// GitHub の読み書き。書き込みは検証用のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）。書き先の外は、呼ぶ前に止める
 
 async function callGithub(world: AssertWorld, name: string, arguments_: Json): Promise<unknown> {
   const client = await world.github()
@@ -348,29 +347,24 @@ async function createPull(world: AssertWorld, title: string, head: string, base:
   return numberFrom(result, 'PR ')
 }
 
-// 検証用の main はマージキューを通る。公式の MCP の merge_pull_request はキューに入れられないので、gh で入れる
-async function mergeAndWait(repository: string, pull: number): Promise<void> {
-  gh(['pr', 'merge', String(pull), '-R', repository])
-  const deadline = Date.now() + MERGE_MINUTES * MINUTE
-  while (Date.now() < deadline) {
-    if (gh(['api', `repos/${repository}/pulls/${String(pull)}`, '--jq', '.merged']).trim() === 'true') return
-    await sleep(POLL)
+// テスト用の App は検証用の main のルールセットを bypass できるので、ワークフローのファイルは PR を作らずに main へ書く。
+// 同時に流すほかの Scenario が main に commit すると 409 が返るので、読み直して書き直す。
+function writeMainWorkflow(repository: string, file: string, content: string | undefined, message: string, attempts = 5): void {
+  const current = currentBlob(repository, file)
+  if (current === (content === undefined ? undefined : blobSha(content))) return
+  try {
+    putWorkflowFile(repository, { file, content, message, branch: 'main', sha: current })
   }
-  throw new Error(`検証用のリポの PR #${String(pull)} が ${String(MERGE_MINUTES)} 分のうちにマージされません`)
+  catch (error) {
+    if (attempts <= 1 || !messageOf(error).includes('(HTTP 409)')) throw error
+    writeMainWorkflow(repository, file, content, message, attempts - 1)
+  }
 }
 
-async function restoreTemplate(world: AssertWorld, name: string, original: string | undefined): Promise<void> {
+function restoreTemplate(world: AssertWorld, name: string, original: string | undefined): Promise<void> {
   const target = sandboxOf(world)
-  const file = `${WORKFLOW_DIRECTORY}/${name}.yml`
-  const current = currentBlob(target.repo, file)
-  if (current === (original === undefined ? undefined : blobSha(original))) return
-  const branch = `${target.branchPrefix}/template-${name}-restore`
-  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: 'main' })
-  putWorkflowFile(target.repo, { file, content: original, message: `cuj: ${name} の雛形を${original === undefined ? '消す' : '戻す'}`, branch, sha: current })
-  const title = `${name} の雛形を元に戻す`
-  stateOf(world).installTitles.push(`${target.titlePrefix} ${title}`)
-  const pull = await createPull(world, title, branch, 'main', 'シナリオのテストで入れた雛形を元に戻します。')
-  await mergeAndWait(target.repo, pull)
+  writeMainWorkflow(target.repo, `${WORKFLOW_DIRECTORY}/${name}.yml`, original, `cuj: ${name} の雛形を${original === undefined ? '消す' : '戻す'}`)
+  return Promise.resolve()
 }
 
 async function installTemplate(world: AssertWorld, name: string, isOnMain: boolean): Promise<void> {
@@ -381,20 +375,17 @@ async function installTemplate(world: AssertWorld, name: string, isOnMain: boole
   const content = workingTreeTemplate(name, sha)
   const originalPath = path.join(world.childCwd, file)
   const original = existsSync(originalPath) ? readFileSync(originalPath, 'utf8') : undefined
-  const branch = `${target.branchPrefix}/template-${name}`
-  await branchWithFile(world, { branch, from: 'main', file, content, sha: original === undefined ? undefined : blobSha(original) })
   state.installed.set(name, content)
   world.attach(content, { mediaType: 'text/plain', fileName: `作業ツリーの ${name} の雛形` })
   if (!isOnMain) {
+    const branch = `${target.branchPrefix}/template-${name}`
+    await branchWithFile(world, { branch, from: 'main', file, content, sha: original === undefined ? undefined : blobSha(original) })
     state.ref = branch
     exportValue(world, 'CUJ_REF', branch)
     return
   }
-  const title = `作業ツリーの ${name} の雛形を入れる`
-  state.installTitles.push(`${target.titlePrefix} ${title}`)
   state.cleanups.push({ name: `${name} の雛形を戻す`, run: () => restoreTemplate(world, name, original) })
-  const pull = await createPull(world, title, branch, 'main', 'シナリオのテストのために、作業ツリーの雛形を入れます。')
-  await mergeAndWait(target.repo, pull)
+  writeMainWorkflow(target.repo, file, content, `cuj: ${file} を置く`)
   state.ref = 'main'
   exportValue(world, 'CUJ_REF', 'main')
 }
@@ -439,7 +430,7 @@ function matchTemplateRuns(world: AssertWorld, name: string, event: string): Wor
     ? []
     : listRuns(target.repo, `${name}.yml`, event, merged ?? whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
         ? run.headBranch === state.ref
-        : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
+        : run.displayTitle.includes(target.titlePrefix)))
 }
 
 async function waitTemplateRuns(world: AssertWorld, name: string, event: string): Promise<readonly WorkflowRun[]> {
@@ -828,7 +819,9 @@ Then('雛形の github-ops の stack-register の 2 件の結果で、親と子�
 })
 
 function optionNames(field: unknown): string {
-  return arrayIn(valueAt(field, 'options'), 'options').map(option => textOf(valueAt(option, 'name'))).toSorted((left, right) => left.localeCompare(right)).join(',')
+  // 公式の MCP は選択肢の名前を { html, raw } で返す
+  return arrayIn(valueAt(field, 'options'), 'options').map(option => valueAt(option, 'name')).map(name => textOf(typeof name === 'object' && name !== null && 'raw' in name ? name.raw : name))
+    .toSorted((left, right) => left.localeCompare(right)).join(',')
 }
 
 Then('雛形の github-ops の 1 件目の PECOT_RESULT の欄と選択肢が、使い捨てのボードの欄と同じになる', async function (this: AssertWorld) {
@@ -836,9 +829,10 @@ Then('雛形の github-ops の 1 件目の PECOT_RESULT の欄と選択肢が、
   const reported = arrayIn(valueAt(opsResult(this, 1), 'result.fields'), 'fields')
   const board = arrayIn(await callGithub(this, 'projects_list', { method: 'list_project_fields', owner: target.owner, owner_type: 'org', project_number: numberOf(this, 'project'), perPage: 50 }), 'fields')
   const boardFields = new Map(board.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
-  const differences = reported.map(field => ({ name: textOf(valueAt(field, 'name')), options: optionNames(field) }))
-    .filter(field => boardFields.get(field.name) !== field.options)
-  if (!boardFields.has('cuj-size') || differences.length > 0) {
+  const reportedFields = new Map(reported.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
+  // 公式の MCP の一覧に出ない欄（Created など）があるので、両方に出る欄の選択肢を比べる
+  const differences = [...boardFields].filter(([name, options]) => reportedFields.has(name) && reportedFields.get(name) !== options).map(([name, options]) => ({ name, board: options, reported: reportedFields.get(name) }))
+  if (!boardFields.has('cuj-size') || !reportedFields.has('cuj-size') || differences.length > 0) {
     throw new Error(`PECOT_RESULT の欄と使い捨てのボードの欄が違います: ${JSON.stringify({ differences, board: Object.fromEntries(boardFields) })}`)
   }
 })
@@ -878,20 +872,42 @@ Then('雛形の確かめの後に、sandbox-ops の diff で検証用の設定�
   throw new Error(`sandbox-ops の diff の run が ${String(RUN_MINUTES)} 分のうちに終わりません`)
 })
 
+// 待っていた Issue の欄の値を、欄の名前ごとに読む
+async function waitingFields(world: AssertWorld, names: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const target = sandboxOf(world)
+  const waiting = numberOf(world, 'waiting')
+  const result = await callGithub(world, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: names, query: target.titlePrefix.slice(5, -1), perPage: 50 })
+  const item = arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === waiting)
+  const fields = arrayIn(valueAt(item, 'fields'), 'fields')
+  return new Map(names.map((name) => {
+    const field = fields.find(entry => valueAt(entry, 'name') === name)
+    return [name, textOf(valueAt(field, 'value.name') ?? '')]
+  }))
+}
+
 Then('雛形の確かめで、待っていた Issue の pecot-status が Ready になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const waiting = numberOf(this, 'waiting')
   const deadline = Date.now() + 10 * MINUTE
   let status = ''
   while (Date.now() < deadline) {
-    const result = await callGithub(this, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: ['pecot-status'], query: target.titlePrefix.slice(5, -1), perPage: 50 })
-    const item = arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === waiting)
-    const field = arrayIn(valueAt(item, 'fields'), 'fields').find(entry => valueAt(entry, 'name') === 'pecot-status')
-    status = textOf(valueAt(field, 'value.name') ?? '')
+    const fields = await waitingFields(this, ['pecot-status'])
+    status = fields.get('pecot-status') ?? ''
     if (status === 'Ready') return
     await sleep(POLL)
   }
-  throw new Error(`待っていた Issue #${String(waiting)} の pecot-status が Ready になりません: ${status}`)
+  throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の pecot-status が Ready になりません: ${status}`)
+})
+
+Then('雛形の確かめで、待っていた Issue の pecot-status が Blocked のまま、Status が Needs Attention になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  const deadline = Date.now() + 10 * MINUTE
+  let fields: ReadonlyMap<string, string> = new Map()
+  while (Date.now() < deadline) {
+    fields = await waitingFields(this, ['pecot-status', 'Status'])
+    if (fields.get('Status') === 'Needs Attention') break
+    await sleep(POLL)
+  }
+  if (fields.get('pecot-status') !== 'Blocked' || fields.get('Status') !== 'Needs Attention') {
+    throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の欄が、Blocked と Needs Attention になりません: ${JSON.stringify(Object.fromEntries(fields))}`)
+  }
 })
 
 Then('雛形のレビューで、検証用の PR に {word} の ## Findings のコメントが付く', function (this: AssertWorld, login: string) {

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { recordAssert, recordEval } from '../src/commands.js'
+import { recordEval } from '../src/commands.js'
 import { evalOutcome } from '../src/domain/eval-output.js'
 import type { EvalOutcome } from '../src/domain/eval-output.js'
 import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, readJson, setScore, W_READY, W_READY_RECORD, W_READY_SCENARIO, writeTrace } from './_helpers/eval-run.js'
@@ -17,7 +17,6 @@ import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 // fixtures/eval/two-arms.json の値。claude plugin eval 2.1.340 の --runs 1 の実際の出力
 const STARTED_AT = '2026-12-09T02:37:04.333Z'
 const EXECUTED_AT = '2026-12-09T09:00:00.000Z'
-const W_PR = `${FEATURES}/w-pr.feature`
 
 function outcomeOf(traces: readonly string[], edit?: (output: unknown) => void): EvalOutcome {
   const output = outputWithTraces('two-arms.json', traces)
@@ -136,41 +135,11 @@ describe('recordEval', () => {
   })
 })
 
-describe('recordAssert', () => {
-  it('コマンドを打たない Scenario は、.feature と step 定義と support を記録し、ほかの Scenario の記録を残す', async () => {
-    await explains('assert の Scenario の記録のテストです。コマンドの無い Scenario を記録した場合に、.feature・共通の step 定義・`features/` の step 定義・support を読み込まれたファイルとして書くことを確認します。同じ .feature のほかの Scenario の記録は残します。')
-    const repository = givenStepSync('@eval の Scenario の記録のあるリポがある', () => {
-      const created = evalRepository()
-      previousRecord(created)
-      return created
-    })
-    const record = whenStepSync('同じ .feature の assert の Scenario を記録する', () => recordAssert({ repositoryRoot: repository.root, feature: W_READY, name: '前提を確かめる', result: 'passed', commands: [], executedAt: EXECUTED_AT }))
-    thenStepSync('assert の記録を足し、@eval の記録を残す', () => {
-      const files = [
-        'libs/scenario-runs/src/cucumber/eval/run.ts',
-        'libs/scenario-runs/src/infra/copy-plugin.ts',
-        `${FEATURES}/cucumber.mjs`,
-        `${FEATURES}/steps/eval/example-app.ts`,
-        `${FEATURES}/support/mocks/github/issue_read.md`,
-        `${FEATURES}/support/scaffold/common.sh`,
-        W_READY,
-      ]
-      expect(record).toEqual({
-        kind: 'assert',
-        result: 'passed',
-        commit: repository.git('rev-parse', 'HEAD').trim(),
-        executed_at: EXECUTED_AT,
-        read_files: { known: true, files: files.map(file => ({ path: file, blob: headBlob(repository, file) })) },
-        eval: null,
-      })
-      expect(readJson(repository, W_READY_RECORD)).toMatchObject({ scenarios: { 前提を確かめる: record, [W_READY_SCENARIO]: { kind: 'eval', result: 'failed' } } })
-    })
-  })
-
+describe('recordEval の記録の書き込み', () => {
   it('features の外の .feature は記録しない', async () => {
-    await explains('assert の Scenario の記録のテストです。project の `features/` の外の .feature の場合に、記録のファイルを書かず、undefined を返すことを確認します。')
+    await explains('@eval の Scenario の記録のテストです。project の `features/` の外の .feature の場合に、記録のファイルを書かず、undefined を返すことを確認します。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
-    const record = whenStepSync('features の外の .feature を記録する', () => recordAssert({ repositoryRoot: repository.root, feature: 'docs/a.feature', name: 'a', result: 'passed', commands: [], executedAt: EXECUTED_AT }))
+    const record = whenStepSync('features の外の .feature を記録する', () => recordEval({ repositoryRoot: repository.root, feature: 'docs/a.feature', name: 'a', outcome: outcomeOf([writeTrace(repository)]), executedAt: EXECUTED_AT }))
     thenStepSync('undefined を返し、何も書かない', () => {
       expect(record).toBeUndefined()
       expect(existsSync(path.join(repository.root, 'docs/runs/a.json'))).toBe(false)
@@ -178,27 +147,28 @@ describe('recordAssert', () => {
   })
 
   it('読み込まれたファイルが HEAD と作業ツリーで違うと、記録せず例外にする', async () => {
-    await explains('assert の Scenario の記録のテストです。step 定義を commit しないで変えた場合に、記録のファイルを書かず、違うファイルを含むエラーを投げることを確認します。')
+    await explains('@eval の Scenario の記録のテストです。step 定義を commit しないで変えた場合に、記録のファイルを書かず、違うファイルを含むエラーを投げることを確認します。')
     const repository = givenStepSync('step 定義を commit せずに変えている', () => {
       const created = evalRepository()
       created.write(`${FEATURES}/steps/eval/example-app.ts`, 'export const changed = 1\n')
       return created
     })
-    const message = whenStepSync('記録する', () => thrownMessage(() => recordAssert({ repositoryRoot: repository.root, feature: W_PR, name: 'PR を作る', result: 'passed', commands: [], executedAt: EXECUTED_AT })))
+    const message = whenStepSync('記録する', () => thrownMessage(() => evalRecord(repository, outcomeOf([writeTrace(repository)]))))
     thenStepSync('違うファイルを含むエラーを投げ、記録を書かない', () => {
       expect(message).toBe(`作業ツリーで HEAD と違うファイルがあるので記録しません。commit してから実行し直してください: ${FEATURES}/steps/eval/example-app.ts`)
-      expect(existsSync(path.join(repository.root, `${FEATURES}/runs/w-pr.json`))).toBe(false)
+      expect(existsSync(path.join(repository.root, W_READY_RECORD))).toBe(false)
     })
   })
 
   it('記録を commit せずに、続けて記録できる', async () => {
-    await explains('assert の Scenario の記録のテストです。1 回目の記録のファイルを commit せずに 2 回目を記録する場合に、記録のファイルを HEAD との比較から除き、2 回目の結果で上書きすることを確認します。')
+    await explains('@eval の Scenario の記録のテストです。1 回目の記録のファイルを commit せずに 2 回目を記録する場合に、記録のファイルを HEAD との比較から除き、2 回目の結果で上書きすることを確認します。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
-    const input = { repositoryRoot: repository.root, feature: W_PR, name: 'PR を作る', commands: [], executedAt: EXECUTED_AT }
-    givenStepSync('1 回目の記録を commit せずに残している', () => recordAssert({ ...input, result: 'failed' }))
-    whenStepSync('2 回目の記録を書く', () => recordAssert({ ...input, result: 'passed' }))
+    givenStepSync('1 回目の failed の記録を commit せずに残している', () => evalRecord(repository, outcomeOf([writeTrace(repository)], (output) => {
+      setScore(output, 0.33)
+    })))
+    whenStepSync('2 回目の記録を書く', () => evalRecord(repository, outcomeOf([writeTrace(repository)])))
     thenStepSync('2 回目の結果で上書きする', () => {
-      expect(readFileSync(path.join(repository.root, `${FEATURES}/runs/w-pr.json`), 'utf8')).toContain('"result": "passed"')
+      expect(readFileSync(path.join(repository.root, W_READY_RECORD), 'utf8')).toContain('"result": "passed"')
     })
   })
 })

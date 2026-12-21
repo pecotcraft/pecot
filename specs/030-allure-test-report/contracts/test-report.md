@@ -157,10 +157,10 @@ attach_file <ファイル>
 
 | job | すること |
 |---|---|
-| side | 側と ReportSources（data-model.md）を決める。リリース版は `release_sources.py`、開発版は `dev_sources.py resolve`。出力の `report` はレポートを作るか（開発版は常に作る）、`run_tests` は流すレーンがあるか。リリース版で、結果を出せるプラグインが無ければ、後の job を飛ばして成功で終える |
+| side | 側と ReportSources（data-model.md）を決める。リリース版は `release_sources.py`（`ci_only` のレーンの ci の結果を拾うため `--repo` を渡す）、開発版は `dev_sources.py resolve`。出力の `report` はレポートを作るか（開発版は常に作る。リリース版は `runs` か `latest` があれば作る）、`run_tests` は流すレーンがあるか。リリース版で、結果を出せるプラグインが無ければ、後の job を飛ばして成功で終える |
 | tests | `run_tests` のときだけ動く。ReportSources の `runs` とレーンの matrix。そのコミットを取り出し、dev container で 1 つのレーンを動かす。テストが落ちても、結果のディレクトリと `source.json`（レーンと取り出したコミット）を artifact `allure-results-<slug>` に上げる |
 | history-get | リリース版だけ。S3 から `release/history.jsonl` を取り、Allure が読めるかを確かめる。`state`（`found`・`absent`・`unreadable`）と、`found` のときの `etag` を出す。`unreadable` は job summary に警告を出す。`found` のときだけ、ファイルを artifact `test-report-history-in` に上げる。取れない・読めないときも成功で終えるが、`read_history` が読めない行のほかの理由で止まったら失敗する（#822） |
-| report | 全レーンの結果を取り、ResultsCheck で確かめる。開発版は、`dev_sources.py fetch` で `latest` の結果を取り出して `tests` の結果と合わせ、履歴を読まずに作る。作った後で `dev_sources.py pack` で `lane-latest`・`lane-latest-index` を上げる。リリース版は、`test-report-history-in` の履歴を `--history` に渡す。`generate.py` でレポートを作り、artifact `test-report-<side>` に上げる |
+| report | 全レーンの結果を取り、ResultsCheck で確かめる。どの側も、`dev_sources.py fetch` で `latest` の結果を取り出して `tests` の結果と合わせる。開発版は、履歴を読まずに作る。作った後で `dev_sources.py pack` で `lane-latest`・`lane-latest-index` を上げる。リリース版は、`test-report-history-in` の履歴を `--history` に渡す。`generate.py` でレポートを作り、artifact `test-report-<side>` に上げる |
 | history-put | リリース版で、`report` が成功し、`history-get` の `state` が `unreadable` でないときだけ。`test-report-history-out` を S3 に戻す。`found` は `If-Match: <etag>`、`absent` は `If-None-Match: *` の条件付きの書き込みにする。条件で断られたら、job summary に出して失敗する（#822） |
 
 - 読めなかった回に書き戻さないのは、空の履歴から作った 1 行で、S3 の前の回を消さないため
@@ -211,7 +211,7 @@ verify（RunProvenance に足す決まり）:
 | `test-report.yml` の run の event | `push` か `workflow_dispatch`。`pull_request` の run は捨てる |
 | head | main の祖先。開発版は、保管中のレポートのコミットより古くない |
 | 側 | `push` は開発版。`workflow_dispatch` は、上がっている `test-report-{dev,release}` の artifact が 1 つだけのとき、その側 |
-| リリース版の材料 | artifact の `report-sources.json` が、タグと main から決め直した値と同じ |
+| リリース版の材料 | artifact の `report-sources.json` が、タグと main と ci の run（`--repo`）から決め直した値と同じ |
 | 中身 | SideCheck（`store.py` の確かめ。安全でないパスが無い・`index.html` がある）。どの側も、tar の直下に `history.jsonl` があれば捨てる（開発版は #821、リリース版は #822）。履歴の行の確かめは、`history-get` が S3 から取ったときに行う |
 
 store:

@@ -68,11 +68,11 @@ Feature: w-quick
 ## 実行
 
 - `test-features` は、`@system` と `@system-integration` の Scenario を実行しない。どちらも `test-features-system` が実行する
-- `test-features-system` は、`@eval` の無い Scenario のうち、記録の無いものと、記録の後に読み込んだファイルの変わったものを実行する。全件は `--all` で実行する
+- `test-features-system` は、`@eval` の無い Scenario をすべて実行する。CI は、`inputs` のファイルが変わった PR とマージキューで実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
   - エージェントの定義や CLAUDE.md だけを変えた PR では、eval を実行しない
 - 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では `--` の後に置く（`pnpm exec nx run <project>:test-features-system -- <ファイル>:<行>`）。`--` の前に置くと nx が受け取り、シナリオの実行に渡らない
-- `test-features-records` は、実行の記録を Allure の結果にする。シナリオは実行せず、記録の無い Scenario は skipped になる
+- `test-features-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする。シナリオは実行せず、記録の無い Scenario は skipped になる
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に書く

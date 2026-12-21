@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # CI の lanes job が、変更が届いたテストスイートの一覧を `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip` の 4 行で出す。
-# 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] <base> <head>（オプションは位置引数の前後どちらでも可）
+# 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>
+# オプションは、位置引数の前後のどちらでも指定できる。
 # 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
 # skipped は積モードで省いたテストスイートの名前（PR の変更のテストスイート − 積）で、ほかのモードは []。
 # lint=skip は積モードで pr-main と queue-base が同じ commit のときだけ。graph を取れないときは非 0 で止める。
+# --skip-target=<target>[,<target>...] は、その target のテストスイートを lanes から外し、外した名前を stderr に出す。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
@@ -13,14 +15,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/push-range.sh"
 # shellcheck source=../lib/nx-lanes.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/nx-lanes.sh"
 
-usage="使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] <base> <head>"
+usage="使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>"
 pr_main=""
 queue_base=""
+skip_targets=""
 positional=()
 for arg in "$@"; do
     case "$arg" in
         --pr-main=*) pr_main="${arg#--pr-main=}" ;;
         --queue-base=*) queue_base="${arg#--queue-base=}" ;;
+        --skip-target=*) skip_targets="${arg#--skip-target=}" ;;
         *) positional+=("$arg") ;;
     esac
 done
@@ -110,7 +114,11 @@ const readLanes = (file) => {
 };
 const prLanes = readLanes(process.argv[2]);
 const mainLanes = process.argv[3] ? readLanes(process.argv[3]) : null;
-const out = [...prLanes.values()].filter((x) => !mainLanes || mainLanes.has(x.lane));
+const skipTargets = new Set(process.argv[4] ? process.argv[4].split(",") : []);
+const kept = [...prLanes.values()].filter((x) => !mainLanes || mainLanes.has(x.lane));
+const out = kept.filter((x) => !skipTargets.has(x.lane.split(":")[1]));
+const dropped = kept.filter((x) => !out.includes(x)).map((x) => x.lane);
+if (dropped.length > 0) console.error(`${process.argv[5]}: ${dropped.join(", ")}`);
 const bySlug = new Map();
 for (const { lane, slug } of out) bySlug.set(slug, [...(bySlug.get(slug) || []), lane]);
 for (const [slug, names] of bySlug) {
@@ -130,7 +138,7 @@ if (mainLanes) {
 # slug の重なりは JS 内で数えて止める。upload-artifact の名前が重なると後の job が 409 で落ちる。
 main_file=""
 [ "$stack" = true ] && main_file="$graph_main"
-if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" 2> "$work/node.err"); then
+if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" 2> "$work/node.err"); then
     {
         echo "ERROR: nx の task graph からテストスイートを読めませんでした。"
         sed 's/^/       /' "$work/node.err"

@@ -1,14 +1,14 @@
 /* eslint-disable unicorn/no-null -- list の JSON の null */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { main } from '../src/cli.js'
-import { recordAssert } from '../src/commands.js'
+import { headBlobs } from '../src/infra/git.js'
+import { writeScenarioRecord } from '../src/infra/files.js'
 import { explains } from './_helpers/explains.js'
 import { temporaryRepository } from './_helpers/repository.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
@@ -69,8 +69,18 @@ function committedRepository(): TemporaryRepository {
   return repository
 }
 
+// @eval の Scenario の passed の記録を書く。読み込まれたファイルは .feature と step 定義
 function record(repository: TemporaryRepository): void {
-  recordAssert({ repositoryRoot: repository.root, feature: FEATURE, name: ASSERT, result: 'passed', commands: [], executedAt: '2026-12-08T09:00:00.000Z' })
+  const blobs = headBlobs(repository.root)
+  const files = [FEATURE, `${FEATURES}/steps/w-help.ts`].map(file => ({ path: file, blob: blobs.get(file) ?? '' }))
+  writeScenarioRecord(repository.root, FEATURE, EVAL, {
+    kind: 'eval',
+    result: 'passed',
+    commit: repository.git('rev-parse', 'HEAD').trim(),
+    executed_at: '2026-12-08T09:00:00.000Z',
+    read_files: { known: true, files },
+    eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null },
+  })
 }
 
 function parsed(text: string): unknown {
@@ -92,8 +102,8 @@ describe('scenario-runs list', () => {
   })
 
   it('記録の後は、その Scenario の結果を返す', async () => {
-    await explains('`scenario-runs list` のテストです。assert の Scenario の記録がある場合に、その Scenario だけに記録の結果・commit・日時を返すことを確認します。')
-    const repository = givenStepSync('assert の Scenario の記録を書いたリポがある', () => {
+    await explains('`scenario-runs list` のテストです。@eval の Scenario の記録がある場合に、その Scenario だけに記録の結果・commit・日時を返すことを確認します。')
+    const repository = givenStepSync('@eval の Scenario の記録を書いたリポがある', () => {
       const committed = committedRepository()
       record(committed)
       return committed
@@ -102,22 +112,21 @@ describe('scenario-runs list', () => {
     thenStepSync('記録のある Scenario だけに結果を返す', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', result: 'passed', commit: repository.git('rev-parse', 'HEAD').trim(), executed_at: '2026-12-08T09:00:00.000Z' },
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', result: null, commit: null, executed_at: null },
+        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', result: null, commit: null, executed_at: null },
+        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', result: 'passed', commit: repository.git('rev-parse', 'HEAD').trim(), executed_at: '2026-12-08T09:00:00.000Z' },
       ])
     })
   })
 })
 
 describe('scenario-runs select', () => {
-  it('記録の無い assert と @eval の Scenario を、どちらも no-record で選ぶ', async () => {
-    await explains('`scenario-runs select` のテストです。記録の無い Scenario の場合に、assert と @eval のどちらも理由を `no-record` として選ぶことを確認します。')
+  it('記録の無い @eval の Scenario だけを no-record で選び、@eval の無い Scenario は選ばない', async () => {
+    await explains('`scenario-runs select` のテストです。記録の無い Scenario の場合に、@eval の Scenario だけを理由 `no-record` で選ぶことを確認します。@eval の無い Scenario は CI が実行するので選びません。')
     const repository = givenStepSync('assert と @eval の Scenario を commit したリポがある', () => committedRepository())
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
-    thenStepSync('2 つの Scenario を no-record で選ぶ', () => {
+    thenStepSync('@eval の Scenario だけを no-record で選ぶ', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'no-record' },
         { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
       ])
     })
@@ -134,8 +143,8 @@ describe('scenario-runs select', () => {
       repository.commit('revert')
     })
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
-    thenStepSync('記録の無い @eval の Scenario だけを選ぶ', () => {
-      expect(parsed(run.stdout)).toEqual([{ feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' }])
+    thenStepSync('どの Scenario も選ばない', () => {
+      expect(parsed(run.stdout)).toEqual([])
     })
   })
 
@@ -149,111 +158,27 @@ describe('scenario-runs select', () => {
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
     thenStepSync('changed で選ぶ', () => {
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'changed' },
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
+        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'changed' },
       ])
     })
   })
 })
 
-// 実行のディレクトリの bridge/ に、答えの無い頼みを 1 つ置いた runs の親。テストの後に消す
-function runsWithRequest(): { readonly runs: string, readonly request: string } {
-  const runs = mkdtempSync(path.join(tmpdir(), 'scenario-runs-cli-bridge-'))
-  onTestFinished(() => {
-    rmSync(runs, { recursive: true, force: true })
-  })
-  const bridge = path.join(runs, 'run-1', 'bridge')
-  mkdirSync(bridge, { recursive: true })
-  const request = path.join(bridge, '0001.request.json')
-  writeFileSync(request, JSON.stringify({ id: '0001', kind: 'github', payload: { tool: 'issue_read', arguments: { issue_number: 1 } }, created_at: '2026-12-09T00:00:00.000Z' }))
-  return { runs, request }
-}
-
-function response(request: string): unknown {
-  return JSON.parse(readFileSync(request.replace(/\.request\.json$/, '.response.json'), 'utf8'))
-}
-
-describe('scenario-runs bridge', () => {
-  it('pending は答えの無い頼みを返し、respond の後は返さない', async () => {
-    await explains('`scenario-runs bridge` のテストです。答えの無い頼みがある場合に `pending` がその頼みを返し、`respond --text` で答えを書いた後は返さないことを確認します。')
-    const { runs, request } = givenStepSync('答えの無い頼みが 1 つある', () => runsWithRequest())
-    const result = whenStepSync('pending・respond --text・pending の順に実行する', () => [
-      runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]),
-      runCli(tmpdir(), ['bridge', 'respond', '--request', request, '--text', '{"number":1}']),
-      runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]),
-    ])
-    thenStepSync('最初の pending だけが頼みを返し、答えのファイルに文字が入る', () => {
-      expect(result.map(run => run.code)).toEqual([0, 0, 0])
-      expect(parsed(result[0]?.stdout ?? '')).toEqual([{ file: request, id: '0001', kind: 'github', payload: { tool: 'issue_read', arguments: { issue_number: 1 } }, created_at: '2026-12-09T00:00:00.000Z' }])
-      expect(parsed(result[2]?.stdout ?? '')).toEqual([])
-      expect(response(request)).toEqual({ result: '{"number":1}' })
-    })
-  })
-
-  it.each([
-    { case: 'エラー', option: () => ['--error', 'forbidden'], expected: { error: 'forbidden' } },
-    { case: 'ツールの結果のファイル', option: (directory: string) => ['--from', path.join(directory, 'result.txt')], expected: { result: '{"number":1}' } },
-  ])('respond は、$case を答えのファイルに書く', async ({ option, expected }) => {
-    await explains('`scenario-runs bridge respond` のテストです。渡したオプションに応じて、理由と、注記を外したツールの結果を答えのファイルに書くことを確認します。')
-    const { runs, request } = givenStepSync('答えの無い頼みと、保存したツールの結果がある', () => {
-      const created = runsWithRequest()
-      writeFileSync(path.join(created.runs, 'result.txt'), 'Output:\n[{"type":"text","text":"{\\"number\\":1}"}]\n')
-      return created
-    })
-    const run = whenStepSync('respond を実行する', () => runCli(tmpdir(), ['bridge', 'respond', '--request', request, ...option(runs)]))
-    thenStepSync('答えのファイルを書き、そのパスを返す', () => {
-      expect(run.code).toBe(0)
-      expect(parsed(run.stdout)).toEqual({ response: request.replace(/\.request\.json$/, '.response.json') })
-      expect(response(request)).toEqual(expected)
-    })
-  })
-
-  it.each([
-    { case: '頼みのファイルが無い', arguments_: ['bridge', 'respond', '--text', 'x'], message: '--request で頼みのファイルを指定してください' },
-    { case: '答えが 2 つ', arguments_: ['bridge', 'respond', '--request', 'a.request.json', '--text', 'x', '--error', 'y'], message: '--text・--from・--error のどれか 1 つを指定してください' },
-    { case: '頼みのファイルでない', arguments_: ['bridge', 'respond', '--request', 'a.json', '--text', 'x'], message: '頼みのファイルではありません: a.json' },
-    { case: 'サブコマンドが違う', arguments_: ['bridge', 'list'], message: 'コマンドが違います。使い方: scenario-runs list|select' },
-    { case: '余分な引数', arguments_: ['bridge', 'pending', 'extra'], message: '余分な引数があります: extra' },
-  ])('引数が違うとき（$case）は、終了コード 1 と理由を返す', async ({ arguments_, message }) => {
-    await explains('`scenario-runs bridge` の引数の確認のテストです。頼みのファイル・答え・サブコマンドが違う場合に、終了コード 1 と理由の 1 行を返すことを確認します。')
-    const cwd = givenStepSync('一時ディレクトリにいる', () => tmpdir())
-    const run = whenStepSync('違う引数で bridge を実行する', () => runCli(cwd, arguments_))
-    thenStepSync('終了コード 1 と理由を返す', () => {
-      expect(run.code).toBe(1)
-      expect(run.stderr).toContain(`scenario-runs: ${message}`)
-    })
-  })
-
-  it('runs の親が無いときは、pending は空を返す', async () => {
-    await explains('`scenario-runs bridge pending` のテストです。実行のディレクトリの親が無い場合に、空の配列を返すことを確認します。')
-    const runs = givenStepSync('無いディレクトリのパスがある', () => path.join(tmpdir(), 'scenario-runs-cli-missing', String(process.pid)))
-    const run = whenStepSync('pending を実行する', () => runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]))
-    thenStepSync('空の配列を返す', () => {
-      expect(run.code).toBe(0)
-      expect(parsed(run.stdout)).toEqual([])
-    })
-  })
-})
-
 describe('scenario-runs allure', () => {
-  it('@system の Scenario ごとに、記録の結果か skipped の Allure の結果を書く', async () => {
-    await explains('`scenario-runs allure` のテストです。記録のある Scenario と無い Scenario がある場合に、`--out` の相対パスに Scenario ごとの結果を書き、書いた数を返すことを確認します。')
-    const repository = givenStepSync('assert の Scenario だけに記録を持つリポがある', () => {
+  it('@eval の Scenario だけ、記録の結果の Allure の結果を書く', async () => {
+    await explains('`scenario-runs allure` のテストです。@eval の Scenario に記録がある場合に、`--out` の相対パスに @eval の Scenario の結果だけを書き、書いた数を返すことを確認します。@eval の無い Scenario の結果は書きません。')
+    const repository = givenStepSync('@eval の Scenario に記録を持つリポがある', () => {
       const committed = committedRepository()
       record(committed)
       return committed
     })
     const run = whenStepSync('allure を実行する', () => runCli(repository.root, ['allure', '--project', 'pecot-workflow', '--out', 'allure-results']))
-    thenStepSync('2 つの結果を、記録の有無に応じた状態で書く', () => {
+    thenStepSync('@eval の Scenario の結果だけを書く', () => {
       expect(run.code).toBe(0)
-      expect(parsed(run.stdout)).toEqual({ results: 2 })
+      expect(parsed(run.stdout)).toEqual({ results: 1 })
       const out = path.join(repository.root, 'allure-results')
       const results = readdirSync(out).map(name => parsed(readFileSync(path.join(out, name), 'utf8')))
-      expect(results).toHaveLength(2)
-      expect(results).toEqual(expect.arrayContaining([
-        expect.objectContaining({ name: ASSERT, status: 'passed' }),
-        expect.objectContaining({ name: EVAL, status: 'skipped' }),
-      ]))
+      expect(results).toEqual([expect.objectContaining({ name: EVAL, status: 'passed' })])
     })
   })
 })

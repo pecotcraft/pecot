@@ -18,7 +18,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
    - `CONTEXT7_API_KEY`。Context7 の CLI と公式のプラグインがこの名前を読む。secret・devcontainer の `containerEnv`・クラウドの環境の設定のどこでも、この名前にする
 4. 同じ役割を本番とテスト環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
    - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。テスト環境の App は借りない
-5. 鍵は、その鍵を使うワークフローのあるリポから読める所に置く。値がリポで違う鍵は、使うリポに置く。同じ値を複数のリポで使う鍵は、組織の Actions の secret・variable に 1 つ置く。テスト環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
+5. 鍵は、その鍵を読むワークフローのあるリポに置く。複数のリポのワークフローが同じ値を読む鍵は、組織の Actions の secret・variable に 1 つ置く
    - 使い捨てのリポの App と鍵は、そのリポだけに置き、確かめの後にリポと一緒に消す。モデルの認証のように組織に置く鍵は、公開先に使い捨てのリポを足し、消すときに外す
    - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
    - GitHub Free の組織では、private のリポから組織の secret・variable を読めない。その場合は、値が同じでも使うリポに置く
@@ -61,7 +61,8 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| scenario-aws-read | AWS のロール（App ではない） | `PECOT_SCENARIO_AWS_READ_ROLE_ARN` | Environment `scenario-aws-read`。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ | `scenario-aws-read.yml` |
+| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID はリポの variable、秘密鍵はリポの secret に登録する。どちらも Dependabot の secret にも登録する。App は `pecotcraft/pecot-sandbox` にだけインストールし、pecot-sandbox の ruleset `main` の bypass に入れる | `ci.yml` の `pecot-workflow:test-features-system` がテスト環境に書き込む |
+| ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` はリポの secret、ほかはリポの variable に登録する。どれも Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-system` が OIDC でロールを引き受ける |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 

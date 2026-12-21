@@ -17,7 +17,6 @@ const SHARED: readonly string[] = [
   'libs/scenario-runs/src/cucumber/assert/world.ts',
   'libs/scenario-runs/src/cucumber/eval/context.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/thread-bridge.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [
@@ -63,7 +62,7 @@ function sorted(files: readonly string[]): string[] {
 }
 
 function base(overrides: Partial<ReadFilesInput>): ReadFilesInput {
-  return { kind: 'assert', feature: FEATURE, featuresDirectory: FEATURES, repoFiles: REPO_FILES, ...overrides }
+  return { feature: FEATURE, featuresDirectory: FEATURES, repoFiles: REPO_FILES, ...overrides }
 }
 
 function init(plugins: readonly unknown[]): unknown {
@@ -126,20 +125,6 @@ describe('readFiles', () => {
     })
   })
 
-  it('利用者が打ったコマンドは、bin を宣言した project の build の入力を返す', async () => {
-    await explains('読み込まれたファイルの求め方のテストです。bin のコマンドを打った場合に、bin を宣言した project の build の入力と `cli/templates/` の下を返すことを確認します。同じ project は 1 回だけ数えます。')
-    const input = givenStepSync('pecot-workflow-mcp を 2 回打ったコマンドの行がある', () => base({
-      commands: ['pnpm exec pecot-workflow-mcp --help', 'npx --yes pecot-workflow-mcp doctor'],
-      commandProjects: new Map([['pecot-workflow-mcp', PECOT_WORKFLOW]]),
-      targetInputs: new Map([['pecot-workflow', BUILD_INPUTS]]),
-    }))
-    const read = whenStepSync('読み込まれたファイルを求める', () => ({ projects: requiredProjects(input), files: readFiles(input) }))
-    thenStepSync('pecot-workflow の build の入力を返す', () => {
-      expect(read.projects).toEqual([PECOT_WORKFLOW])
-      expect(read.files).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...BUILD_INPUTS, TEMPLATE]) })
-    })
-  })
-
   it('失敗した Read、写しの外の Read、外の MCP のサーバ、写しに触れない Bash は数えない', async () => {
     await explains('読み込まれたファイルの求め方のテストです。失敗した `Read`・写しの外の `Read`・ほかのサーバのツール・写しに触れない `Bash` の場合に、ファイルを加えず、`known` を `true` のまま返すことを確認します。')
     const input = givenStepSync('数えない tool の呼び出しを持つ stream-json がある', () => base({
@@ -189,9 +174,6 @@ describe('readFiles', () => {
     { case: '写しの中の作業ツリーに無いファイルを Read した', input: { stream: [init([PECOT_W]), call('Read', { file_path: `${COPY}/skills/w-help/gone.md` }), RESULT] } },
     { case: 'init の plugins に作業ツリーのプラグインの写しが無い', input: { stream: [init([{ name: 'builtin', path: 'builtin' }]), RESULT] } },
     { case: 'pecot のサーバの project が分からない', input: { stream: [init([{ name: 'pecot-x', path: '/x/plugin-pecot-x' }]), call('mcp__plugin_pecot-x_pecot-x__run', {}), RESULT] } },
-    { case: 'bin の無いコマンドを打った', input: { commands: ['pnpm exec unknown-tool'], commandProjects: new Map<string, ProjectReference>() } },
-    { case: 'コマンドの行が空', input: { commands: ['pnpm exec'] } },
-    { case: 'build の入力を決められない', input: { commands: ['pecot-workflow-mcp'], commandProjects: new Map([['pecot-workflow-mcp', PECOT_WORKFLOW]]) } },
   ])('読み込まれたファイルを決められないとき（$case）は known を false にする', async ({ input }) => {
     await explains('読み込まれたファイルの求め方のテストです。data-model が `read_files.known` を `false` にすると定める場合に、`known` を `false` にしてファイルを空で返すことを確認します。')
     const given = givenStepSync('読み込まれたファイルを決められない実行がある', () => base({
@@ -313,7 +295,6 @@ describe('readFiles（@eval の Scenario）', () => {
   it('@eval の Scenario は、.feature・step 定義・support・eval の実行の処理を返し、ほかの .feature と runs を返さない', async () => {
     await explains('@eval の Scenario の読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、`.feature`・`features/` の step 定義・support・cucumber.mjs を返すことを確認します。共通の step 定義・eval の実行の処理・起動のときのファイルも返します。ほかの `.feature` と `runs/` は返しません。')
     const input = givenStepSync('tool を呼ばずに答えた trace と、@eval の Scenario のあるリポがある', (): ReadFilesInput => ({
-      kind: 'eval',
       feature: EVAL_FEATURE,
       featuresDirectory: FEATURES,
       repoFiles: EVAL_REPO_FILES,
@@ -325,15 +306,6 @@ describe('readFiles（@eval の Scenario）', () => {
         known: true,
         files: sorted([EVAL_FEATURE, ...SHARED, ...RUNNER, STEPS, EVAL_STEPS, ...SUPPORT, CONFIG, ...STARTUP]),
       })
-    })
-  })
-
-  it('assert の Scenario は、eval の実行の処理を返さない', async () => {
-    await explains('assert の Scenario の読み込まれたファイルの求め方のテストです。eval の実行の処理があるリポでも、assert の Scenario には返さないことを確認します。')
-    const input = givenStepSync('eval の実行の処理のあるリポの、子を起動しない assert の Scenario がある', () => base({ repoFiles: EVAL_REPO_FILES }))
-    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
-    thenStepSync('eval の実行の処理を含めずに返す', () => {
-      expect(read).toEqual({ known: true, files: sorted([FEATURE, ...SHARED, STEPS, EVAL_STEPS, ...SUPPORT, CONFIG]) })
     })
   })
 })

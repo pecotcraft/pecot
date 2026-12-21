@@ -740,6 +740,29 @@ def test_dev_sources_need_every_report_lane(
 
 
 @allure.title(
+    "開発版の材料に CI の結果だけを使うテストスイートが無くても、ほかのテストスイートでレポートを作る"
+)
+def test_dev_sources_may_lack_ci_only_lanes(root: Path, tmp_path: Path) -> None:
+    """`ci_only` を付けた `beta:test-cli` を含まない開発版の材料のテストです。終了コードが 0 になり、`allure generate` が残りのテストスイートの結果だけを受け取ることを確認します。"""
+    with given_step(
+        "beta:test-cli に ci_only を付けた report-lanes.json と、それを含まない材料がある"
+    ):
+        lanes = [dict(entry) for entry in _LANES]
+        lanes[1]["ci_only"] = True
+        (root / "report-lanes.json").write_text(json.dumps(lanes), encoding="utf-8")
+        _dev_results(root)
+        sources = _dev_sources(tmp_path, [{"commit": SHA_A, "lanes": ["alpha:test-unit"]}], [])
+
+    with when_step("開発版の材料で生成する"):
+        code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
+
+    with then_step("終了コード 0 で、alpha:test-unit の結果だけで作られる"):
+        assert code == 0
+        assert str(root / _LANES[0]["results"]) in run.calls[0][0]
+        assert str(root / _LANES[1]["results"]) not in run.calls[0][0]
+
+
+@allure.title(
     "材料の runs と latest に同じテストスイートがあると、そのテストスイートの名前を表示して失敗する"
 )
 def test_sources_refuse_a_lane_in_both_runs_and_latest(
@@ -837,15 +860,19 @@ def test_bad_latest_stops_with_a_message(
         assert expected in capsys.readouterr().err
 
 
-@allure.title("材料の side が {param_id} のとき、メッセージを表示して失敗する")
+@allure.title("材料の side か latest が {param_id} のとき、メッセージを表示して失敗する")
 @pytest.mark.parametrize(
     ("side", "latest", "expected"),
     [
         ("pr", [], "side 'pr' が dev と release のどちらでもありません"),
         (None, [], "side None が dev と release のどちらでもありません"),
-        ("release", [_latest("beta:test-cli", SHA_B)], "リリース版の材料に latest があります"),
+        (
+            "release",
+            [_latest("beta:test-cli", SHA_B)],
+            "リリース版の材料の latest に、ci_only でないテストスイート beta:test-cli があります",
+        ),
     ],
-    ids=["other-side", "no-side", "release-with-latest"],
+    ids=["other-side", "no-side", "release-with-latest-not-ci-only"],
 )
 def test_sources_side_must_be_dev_or_release(
     root: Path,
@@ -855,7 +882,7 @@ def test_sources_side_must_be_dev_or_release(
     latest: list[dict[str, Any]],
     expected: str,
 ) -> None:
-    """`side` が `pr` の材料、`side` が無い材料、`latest` を持つリリース版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が表示されることを確認します。"""
+    """`side` が `pr` の材料、`side` が無い材料、`ci_only` でない `latest` を持つリリース版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が表示されることを確認します。"""
     with given_step("side が不正な材料がある"):
         _dev_results(root)
         path = tmp_path / "report-sources.json"

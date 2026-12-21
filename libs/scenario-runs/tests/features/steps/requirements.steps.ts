@@ -233,10 +233,11 @@ Given('Allure の結果に、`@req-a-001` のタグの結果が 2 件、`@requir
   }
 })
 
-Given('`@req-sample-001` の Rule の配下の `@system` のシナリオに、実行の記録がある', function (this: FeatureRunWorld) {
+Given('`@req-sample-001` の Rule の配下の `@eval` のシナリオに、実行の記録がある', function (this: FeatureRunWorld) {
   writeGenerateWrapper(this)
+  // 実行の記録を Allure の結果にするのは @eval の Scenario だけ
   writeFeature(this, RECORDED_FEATURE, [
-    '@system',
+    '@system @eval',
     'Feature: 試しの機能',
     '',
     '  @req-sample-001',
@@ -251,7 +252,7 @@ Given('`@req-sample-001` の Rule の配下の `@system` のシナリオに、�
     '      Then 結果が出る',
   ])
   // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-  const record = { kind: 'assert', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: null }
+  const record = { kind: 'eval', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
   // scenario-runs は git のリポの中で動く
   execFileSync('git', ['init', '--quiet'], { cwd: this.fixture })
   const runs = path.join(this.fixture, path.dirname(RECORDED_FEATURE), 'runs')

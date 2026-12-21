@@ -1,4 +1,4 @@
-# pecot-workflow-template: handoff 7
+# pecot-workflow-template: handoff 8
 #
 # Place this file at .github/workflows/pecot-handoff.yml in your repository.
 #
@@ -10,7 +10,8 @@
 # It never pushes, merges, closes, or edits files. It reads the PR with gh pr diff and gh pr view.
 # Other commands that need approval are denied.
 # Running it again posts the comments again.
-# PRs from forks and PRs opened by bots are skipped.
+# PRs from forks are skipped.
+# PRs opened by bots are skipped, except bots in PECOT_HANDOFF_ALLOWED_BOTS.
 #
 # A PR event runs this file as it is in the PR merged into its base branch.
 # The job checks out the default branch, never the code of the PR.
@@ -42,6 +43,8 @@
 #   PECOT_HANDOFF_EFFORT sets the effort level (low/medium/high/xhigh/max). The default is "medium".
 #   PECOT_HANDOFF_MAX_TURNS limits the turns of the main agent. The default is 30.
 #   PECOT_HANDOFF_TIMEOUT_MINUTES limits the job time in minutes. The default is 20.
+#   PECOT_HANDOFF_ALLOWED_BOTS lists bots whose PRs are handed off. The default is [].
+#     Write it as a JSON array, for example ["my-app[bot]"].
 #   PECOT_HANDOFF_PROJECT names the pecot project config to use. The default is unset.
 #     Set it when the repository is in two or more configs under .pecot/config/projects.
 #     Write the file name without .json.
@@ -65,7 +68,10 @@ jobs:
       ${{
         github.event.pull_request.merged &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.user.type != 'Bot'
+        (
+          github.event.pull_request.user.type != 'Bot' ||
+          contains(fromJSON(vars.PECOT_HANDOFF_ALLOWED_BOTS || '[]'), github.event.pull_request.user.login)
+        )
       }}
     runs-on: ubuntu-latest
     # Variables are strings, and timeout-minutes needs a number.
@@ -110,6 +116,7 @@ jobs:
           github_token: ${{ github.token }}
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
           plugins: pecot-w@pecot
+          allowed_bots: ${{ join(fromJSON(vars.PECOT_HANDOFF_ALLOWED_BOTS || '[]'), ',') }}
           prompt: /pecot-w:w-handoff ${{ github.repository }}/${{ github.event.pull_request.number }}${{ vars.PECOT_HANDOFF_PROJECT != '' && format(' project={0}', vars.PECOT_HANDOFF_PROJECT) || '' }}
           # The hook writes the effort level in use, which the record step shows. It returns nothing.
           settings: >-
