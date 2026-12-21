@@ -103,7 +103,9 @@ def test_lane_job_missing(run) -> None:
 @allure.title("テストスイートが 0 件で tests と system-tests が skipped なら、成功で終わる")
 def test_zero_lanes_with_tests_skipped(run) -> None:
     """テストスイートが 0 件で、`tests` と `system-tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 テストスイート` を出力することを確認します。"""
-    with given_step("テストスイートが 0 件で、tests と system-tests の結果が skipped のジョブの一覧がある"):
+    with given_step(
+        "テストスイートが 0 件で、tests と system-tests の結果が skipped のジョブの一覧がある"
+    ):
         jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="skipped")
@@ -126,7 +128,9 @@ def test_zero_lanes_with_tests_not_skipped(run) -> None:
 @allure.title("テストスイートが 0 件でも system-tests が skipped でなければ、失敗で終わる")
 def test_zero_lanes_with_system_tests_not_skipped(run) -> None:
     """テストスイートが 0 件で、`tests` は `skipped`、`system-tests` は `success` の場合のテストです。`system-tests` も `skipped` であるべきなので、終了コードが 0 以外になることを確認します。"""
-    with given_step("テストスイートが 0 件で、system-tests の結果だけが success のジョブの一覧がある"):
+    with given_step(
+        "テストスイートが 0 件で、system-tests の結果だけが success のジョブの一覧がある"
+    ):
         jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="success")

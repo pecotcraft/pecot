@@ -6,30 +6,31 @@ Feature: pecot-tools
 
     Scenario: awscli の操作を呼ぶ 22 個のツールは、どれもエラー無く、出力の形に合う結果を返す
       Given pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある
-      When 利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、テストの資源を指定して 1 つずつ呼ぶ
-        | ツール                                | 入力                                                                                                                                                                                                                           |
-        | aws_sts_get_caller_identity           | {}                                                                                                                                                                                                                             |
-        | aws_lambda_list_functions             | {"max_items": 10}                                                                                                                                                                                                              |
-        | aws_lambda_get_function_configuration | {"function_name": "pecot-scenario-function"}                                                                                                                                                                                   |
-        | aws_lambda_list_event_source_mappings | {"function_name": "pecot-scenario-function"}                                                                                                                                                                                   |
-        | aws_logs_describe_log_groups          | {"log_group_name_prefix": "pecot-scenario-"}                                                                                                                                                                                   |
-        | aws_logs_describe_log_streams         | {"log_group_name": "pecot-scenario-logs"}                                                                                                                                                                                      |
-        | aws_logs_get_log_events               | {"log_group_name": "pecot-scenario-logs", "log_stream_name": "pecot-scenario-stream"}                                                                                                                                          |
-        | aws_logs_filter_log_events            | {"log_group_name": "pecot-scenario-logs"}                                                                                                                                                                                      |
-        | aws_cloudwatch_get_metric_statistics  | {"namespace": "AWS/Lambda", "metric_name": "Invocations", "dimensions": [{"name": "FunctionName", "value": "pecot-scenario-function"}], "start_time": "<1 時間前>", "end_time": "<今>", "period": 300, "statistics": ["Sum"]} |
-        | aws_sqs_list_queues                   | {"queue_name_prefix": "pecot-scenario-"}                                                                                                                                                                                       |
-        | aws_sqs_get_queue_attributes          | {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/pecot-scenario-queue"}                                                                                                                                      |
-        | aws_athena_start_query_execution      | {"query_string": "SELECT 1", "work_group": "pecot-scenario-workgroup"}                                                                                                                                                         |
-        | aws_athena_get_query_execution        | {"query_execution_id": "<クエリの ID>"}                                                                                                                                                                                        |
-        | aws_athena_get_query_results          | {"query_execution_id": "<クエリの ID>"}                                                                                                                                                                                        |
-        | aws_s3_ls                             | {"s3_uri": "s3://pecot-scenario-athena-<アカウント>-<リージョン>/"}                                                                                                                                                            |
-        | aws_rds_describe_events               | {"duration": 60}                                                                                                                                                                                                               |
-        | aws_rds_describe_db_clusters          | {}                                                                                                                                                                                                                             |
-        | aws_rds_describe_db_instances         | {}                                                                                                                                                                                                                             |
-        | aws_scheduler_list_schedules          | {"name_prefix": "pecot-scenario-"}                                                                                                                                                                                             |
-        | aws_scheduler_get_schedule            | {"name": "pecot-scenario-schedule"}                                                                                                                                                                                            |
-        | aws_ecr_describe_images               | {"repository_name": "pecot-scenario-repository"}                                                                                                                                                                               |
-        | aws_ec2_describe_instances            | {"max_items": 10}                                                                                                                                                                                                              |
+      When 利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、次の入力で 1 行ずつ呼ぶ
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {}}
+        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 10}}
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "pecot-scenario-function"}}
+        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"function_name": "pecot-scenario-function"}}
+        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "pecot-scenario-"}}
+        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "pecot-scenario-logs"}}
+        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "pecot-scenario-logs", "log_stream_name": "pecot-scenario-stream"}}
+        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "pecot-scenario-logs"}}
+        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Invocations", "dimensions": [{"name": "FunctionName", "value": "pecot-scenario-function"}], "start_time": "<1 時間前>", "end_time": "<今>", "period": 300, "statistics": ["Sum"]}}
+        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "pecot-scenario-"}}
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/pecot-scenario-queue"}}
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "work_group": "pecot-scenario-workgroup"}}
+        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "<クエリの ID>"}}
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "<クエリの ID>"}}
+        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://pecot-scenario-athena-<アカウント>-<リージョン>/"}}
+        {"name": "aws_rds_describe_events", "arguments": {"duration": 60}}
+        {"name": "aws_rds_describe_db_clusters", "arguments": {}}
+        {"name": "aws_rds_describe_db_instances", "arguments": {}}
+        {"name": "aws_scheduler_list_schedules", "arguments": {"name_prefix": "pecot-scenario-"}}
+        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "pecot-scenario-schedule"}}
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "pecot-scenario-repository"}}
+        {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 10}}
+        """
       Then どのツールの結果も isError が true でなく、structuredContent が tools/list のそのツールの outputSchema に合う
 
   @req-pecot-tools-aws-read-002
@@ -37,7 +38,10 @@ Feature: pecot-tools
 
     Scenario: 権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる
       Given テスト用アカウントに、ロールが読む権限を持たない Lambda の関数がある
-      When 利用者のエージェントが、MCP のクライアントから aws_lambda_get_function_configuration をその関数の名前で呼ぶ
+      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
+        """
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"profile": "pecot", "function_name": "pecot-denied-function"}}
+        """
       Then isError が true になり、結果の kind が permission-denied になる
 
   @req-pecot-tools-aws-read-003
@@ -57,15 +61,16 @@ Feature: pecot-tools
 
     Scenario: 名前で資源を指定するツールに存在しない名前を渡すと、対象が無いことを示す
       Given テスト用アカウントに、ロールが操作を許された名前の前置きで、存在しない名前がある
-      When 利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを存在しない名前で 1 つずつ呼ぶ
-        | ツール                                |
-        | aws_lambda_get_function_configuration |
-        | aws_logs_describe_log_streams         |
-        | aws_sqs_get_queue_attributes          |
-        | aws_scheduler_get_schedule            |
-        | aws_ecr_describe_images               |
-        | aws_rds_describe_db_instances         |
-        | aws_s3_ls                             |
+      When 利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ
+        """
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "<存在しない名前>"}}
+        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "<存在しない名前>"}}
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/<存在しない名前>"}}
+        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "<存在しない名前>"}}
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "<存在しない名前>"}}
+        {"name": "aws_rds_describe_db_instances", "arguments": {"db_instance_identifier": "<存在しない名前>"}}
+        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://<存在しない名前>-<アカウント>/"}}
+        """
       Then どのツールも isError が true になり、結果の kind が resource-not-found になる
 
   @req-pecot-tools-aws-read-005

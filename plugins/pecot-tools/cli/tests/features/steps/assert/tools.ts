@@ -7,7 +7,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Client } from '@modelcontextprotocol/client'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 import { After, Given, Then, When } from '@cucumber/cucumber'
-import type { DataTable } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { ALLOWLIST } from '../../../../src/domain/allowlist.js'
@@ -17,7 +16,6 @@ const CALL_TIMEOUT_MS = 120_000
 // テスト用アカウントの資源の名前（plugins/pecot-tools/scripts/scenario-aws/template.yaml）
 const RESOURCE_PREFIX = 'pecot-scenario-'
 const MISSING_NAME = `${RESOURCE_PREFIX}missing`
-const DENIED_FUNCTION = 'pecot-denied-function'
 // Athena のクエリの終わりを待つ上限と間隔
 const QUERY_WAIT_MS = 60_000
 const QUERY_POLL_MS = 2000
@@ -198,10 +196,16 @@ function lastResultOf(world: AssertWorld, name?: string): ToolResult {
   return result
 }
 
-function parseArguments(text: string, tool: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(text)
-  if (!isRecord(parsed)) throw new Error(`${tool} の入力は JSON の object にしてください: ${text}`)
-  return { ...parsed }
+function requestLines(block: string): string[] {
+  return block.split('\n').map(line => line.trim()).filter(line => line !== '')
+}
+
+function parseRequest(line: string): { tool: string, arguments_: Record<string, unknown> } {
+  const parsed: unknown = JSON.parse(line)
+  if (!isRecord(parsed) || typeof parsed['name'] !== 'string' || !isRecord(parsed['arguments'])) {
+    throw new Error(`入力は {"name": "<ツール>", "arguments": {...}} の形にしてください: ${line}`)
+  }
+  return { tool: parsed['name'], arguments_: { ...parsed['arguments'] } }
 }
 
 /**
@@ -217,7 +221,7 @@ async function accountOf(world: AssertWorld): Promise<string> {
 }
 
 /**
-表の入力の置き換え。<アカウント>・<リージョン>・<クエリの ID>・<1 時間前>・<今> を実行時の値にする
+入力の置き換え。<アカウント>・<リージョン>・<クエリの ID>・<1 時間前>・<今>・<存在しない名前> を実行時の値にする
 */
 interface Placeholders {
   account?: string
@@ -233,11 +237,12 @@ function fill(text: string, values: Readonly<Placeholders>): string {
     '<クエリの ID>': values.queryExecutionId,
     '<1 時間前>': new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
     '<今>': now.toISOString(),
+    '<存在しない名前>': MISSING_NAME,
   }
   let filled = text
   for (const [placeholder, value] of Object.entries(replacements)) {
     if (!filled.includes(placeholder)) continue
-    if (value === undefined) throw new Error(`${placeholder} の値がまだありません。表の並びを確かめてください: ${text}`)
+    if (value === undefined) throw new Error(`${placeholder} の値がまだありません。入力の並びを確かめてください: ${text}`)
     filled = filled.replaceAll(placeholder, () => value)
   }
   return filled
@@ -320,21 +325,21 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
   await callTool(this, request['name'], request['arguments'])
 })
 
-// 表の行の順に呼ぶ。入力に profile は書かず、すべて pecot のプロファイルで呼ぶ
-When('利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、テストの資源を指定して 1 つずつ呼ぶ', async function (this: AssertWorld, table: DataTable) {
-  const rows = table.hashes()
-  const listed = rows.map(row => row['ツール'] ?? '').toSorted((a, b) => a.localeCompare(b))
+// 入力の行の順に呼ぶ。入力に profile は書かず、すべて pecot のプロファイルで呼ぶ
+When('利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
+  const values: Placeholders = { now: new Date() }
+  const lines = requestLines(block)
+  const listed = lines.map(line => parseRequest(line).tool).toSorted((a, b) => a.localeCompare(b))
   const allowed = ALLOWLIST.map(entry => entry.toolName).toSorted((a, b) => a.localeCompare(b))
   if (JSON.stringify(listed) !== JSON.stringify(allowed)) {
-    throw new Error(`表のツールが、awscli の操作を呼ぶツール（${String(allowed.length)} 個）と一致しません: ${JSON.stringify(listed)}`)
+    throw new Error(`入力のツールが、awscli の操作を呼ぶツール（${String(allowed.length)} 個）と一致しません: ${JSON.stringify(listed)}`)
   }
-  const values: Placeholders = { now: new Date() }
-  for (const row of rows) {
-    const tool = row['ツール'] ?? ''
-    const arguments_ = { ...parseArguments(fill(row['入力'] ?? '{}', values), tool), profile: 'pecot' }
+  for (const line of lines) {
+    const { tool, arguments_ } = parseRequest(fill(line, values))
+    const input = { ...arguments_, profile: 'pecot' }
     const result = tool === 'aws_athena_get_query_execution'
-      ? await waitForQuery(this, arguments_)
-      : await callTool(this, tool, arguments_)
+      ? await waitForQuery(this, input)
+      : await callTool(this, tool, input)
     const account = result.structured?.['Account']
     if (tool === 'aws_sts_get_caller_identity' && typeof account === 'string') values.account = account
     const queryExecutionId = result.structured?.['QueryExecutionId']
@@ -342,33 +347,17 @@ When('利用者のエージェントが、MCP のクライアントから build 
   }
 })
 
-When('利用者のエージェントが、MCP のクライアントから aws_lambda_get_function_configuration をその関数の名前で呼ぶ', async function (this: AssertWorld) {
-  await callTool(this, 'aws_lambda_get_function_configuration', { profile: 'pecot', function_name: DENIED_FUNCTION })
-})
-
-When('利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを存在しない名前で 1 つずつ呼ぶ', async function (this: AssertWorld, table: DataTable) {
-  const account = await accountOf(this)
-  const inputs = new Map<string, Readonly<Record<string, unknown>>>(Object.entries({
-    aws_lambda_get_function_configuration: { function_name: MISSING_NAME },
-    aws_logs_describe_log_streams: { log_group_name: MISSING_NAME },
-    aws_sqs_get_queue_attributes: { queue_url: `https://sqs.${region()}.amazonaws.com/${account}/${MISSING_NAME}` },
-    aws_scheduler_get_schedule: { name: MISSING_NAME },
-    aws_ecr_describe_images: { repository_name: MISSING_NAME },
-    aws_rds_describe_db_instances: { db_instance_identifier: MISSING_NAME },
-    // バケットの名前は全アカウントで共通なので、アカウントの ID を付けて他人のバケットと重ならないようにする
-    aws_s3_ls: { s3_uri: `s3://${MISSING_NAME}-${account}/` },
-  }))
-  // 結果の判定には、表のツールの結果だけを使う
+When('利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
+  const values: Placeholders = { now: new Date(), account: await accountOf(this) }
+  // 結果の判定には、入力のツールの結果だけを使う
   toolResults.set(this, [])
-  for (const row of table.hashes()) {
-    const tool = row['ツール'] ?? ''
-    const input = inputs.get(tool)
-    if (input === undefined) throw new Error(`存在しない名前の入力を決めていないツールです: ${tool}`)
-    await callTool(this, tool, { ...input, profile: 'pecot' })
+  for (const line of requestLines(block)) {
+    const { tool, arguments_ } = parseRequest(fill(line, values))
+    await callTool(this, tool, { ...arguments_, profile: 'pecot' })
   }
 })
 
-Then('どのツールの結果も isError が true でなく、structuredContent が tools/list のそのツールの outputSchema に合う', async function (this: AssertWorld) {
+Then('どのツールの結果も isError が true でなく、structuredContent が tools\\/list のそのツールの outputSchema に合う', async function (this: AssertWorld) {
   const { client } = await sessionOf(this)
   const schemas = new Map<string, Readonly<Record<string, unknown>>>()
   let cursor: string | undefined

@@ -233,7 +233,12 @@ def test_split_test_lanes_with_no_lanes(tmp_path: Path) -> None:
     with when_step("一覧を分ける step を実行する"):
         out = _split(tmp_path, lanes)
     with then_step("どちらの一覧も空で、数は 0 になる"):
-        assert out == {"test_lanes": "[]", "test_count": "0", "system_lanes": "[]", "system_count": "0"}
+        assert out == {
+            "test_lanes": "[]",
+            "test_count": "0",
+            "system_lanes": "[]",
+            "system_count": "0",
+        }
 
 
 # ---------------------------------------------------------------- tests の結果

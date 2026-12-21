@@ -343,6 +343,10 @@ def report_release(
     return _report_sources("release", groups, missing, latest)
 
 
+def _no_lanes(_commit: str) -> list[str]:
+    return []
+
+
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
 
@@ -428,7 +432,7 @@ def git_find_latest(root: Path, repo: str | None) -> FindLatest:
                 commits,
                 entries,
                 gh,
-                list_lanes=lambda _commit: [],
+                list_lanes=_no_lanes,
                 is_ancestor=dev_sources.git_ancestor(root),
                 max_commits=max_commits,
                 use_prev_runs=False,
