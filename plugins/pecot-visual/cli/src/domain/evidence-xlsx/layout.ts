@@ -256,7 +256,7 @@ interface AnnotationShapeBase {
 }
 
 /**
-吹き出しの枠。画像の右の余白に置き、指し先への矢印は別の ArrowShape で描く。
+吹き出しの枠。画像の右の余白に置き、anchor から決まる矢印の先への矢印は別の ArrowShape で描く。
 */
 export interface CalloutShape extends AnnotationShapeBase {
   readonly kind: 'callout'

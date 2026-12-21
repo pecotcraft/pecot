@@ -139,15 +139,13 @@ Given('その内側に、highlight の box \\{x: 0.30, y: 0.28, w: 0.22, h: 0.09
   stateOf(this).pending?.push(highlight(INNER_BOX))
 })
 
-Given('同じ画像に、anchor \\(0.44, 0.33) の注釈がある', function (this: AssertWorld) {
-  const state = stateOf(this)
-  state.images = [imageWith([...state.pending ?? [], callout('検証用アカウントを入力する')], 540)]
+Given('その後に、同じ面積の highlight の box \\{x: 0.40, y: 0.30, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
+  stateOf(this).pending?.push(highlight({ x: 0.4, y: 0.3, w: 0.22, h: 0.09 }))
 })
 
-When('evidence_create で xlsx を作成する', function (this: AssertWorld, _block: string) {
+Given('同じ画像に、anchor \\({float}, {float}) の注釈がある', function (this: AssertWorld, x: number, y: number) {
   const state = stateOf(this)
-  state.layout = buildEvidenceLayout({ title: '注記の確認', createdDate: '2026-12-15', extraHeaders: [], images: state.images })
-  state.drawingXml = buildDrawingXml(state.layout.placements)
+  state.images = [imageWith([...state.pending ?? [], callout('検証用アカウントを入力する', { x, y })], 540)]
 })
 
 When('xlsx の配置を決める', function (this: AssertWorld, _block: string) {
@@ -267,6 +265,12 @@ function arrowTipPx(world: AssertWorld): { readonly x: number, readonly y: numbe
 
 Then('矢尻は highlight の右端の縦の中央（画像の左上から 499px, 176px）にある', function (this: AssertWorld) {
   assert.deepEqual(arrowTipPx(this), { x: 499, y: 176 })
+})
+
+Then('矢尻は anchor（画像の左上から 576px, 178px）にある', function (this: AssertWorld) {
+  const tip = arrowTipPx(this)
+  // 水平な線は、描画されるように高さを最小の 1px にするので、矢尻の高さは anchor から 1px までずれる
+  assert.deepEqual({ x: tip.x, nearY: Math.abs(tip.y - 178) <= MIN_SHAPE_SIZE_PX }, { x: 576, nearY: true })
 })
 
 Then('矢尻は、面積の小さい内側の highlight の右端の縦の中央（画像の左上から 499px, 176px）にある', function (this: AssertWorld) {

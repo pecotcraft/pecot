@@ -38,7 +38,7 @@ export interface CalloutAnnotation {
   readonly type: 'callout'
   // 空文字不可。
   readonly text: string
-  // 矢印の指し先。枠の位置と寸法は配置の側が画像の右の余白に決める。
+  // 注記する箇所。含む highlight があれば矢印はその右端の中央を指す。枠の位置と寸法は配置の側が決める。
   readonly anchor: Point
 }
 
