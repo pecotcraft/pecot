@@ -35,8 +35,9 @@ install_git_hooks() {
         echo "warning: $clone/.devcontainer/scripts/install-git-hooks.sh not found; skipped installing the git hooks" >&2
         return 0
     fi
-    # uv は ~/.local/bin にあり、Setup script の PATH に入っているかを確かめていないので前に足す
-    PATH="${HOME:-/root}/.local/bin:$PATH" bash "$clone/.devcontainer/scripts/install-git-hooks.sh" >&2 || code=$?
+    # uv の ~/.local/bin が Setup script の PATH にあるかは確かめていないので、前に足す。
+    # PyPI からの取得が止まっても、snapshot の残る約 5 分を使い切らないよう 60 秒で打ち切る。
+    PATH="${HOME:-/root}/.local/bin:$PATH" timeout --kill-after=10 60 bash "$clone/.devcontainer/scripts/install-git-hooks.sh" >&2 || code=$?
     [ "$code" -eq 0 ] || echo "warning: could not install the git hooks (exit code $code)" >&2
 }
 

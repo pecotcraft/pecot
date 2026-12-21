@@ -30,7 +30,8 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 
 - スクリプトは、clone（`/home/user/pecot`）の `install-git-hooks.sh` を実行する。pre-commit・commit-msg・pre-push の hook を導入する
 - スレッドの VM では、clone が Setup script より先に作成され、Setup script の結果と共に snapshot に残る
-- clone か `install-git-hooks.sh` が無いときと、導入に失敗したときは、理由を出して 0 で終わる
+- 導入は 60 秒で打ち切る。PyPI からの取得が止まっても、snapshot の残る約 5 分を使い切らないため
+- clone か `install-git-hooks.sh` が無いときと、導入に失敗したときと、打ち切ったときは、理由を出して 0 で終わる
 - 新しいスレッドで hook が無いときは、`bash .devcontainer/scripts/install-git-hooks.sh` で導入する
 
 clone と Setup script の順は、公式の文書に記載がありません。
