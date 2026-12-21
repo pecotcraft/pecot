@@ -1,7 +1,7 @@
 @system @eval
 Feature: c-patrol
 
-  @req-099
+  @req-c-patrol-001
   Rule: c-patrol は、巡回の通知が届くと Issue の作業を担当するスレッドをヘルスチェックし、停止したスレッドに作業の再開を、main とコンフリクトした PR のスレッドに rebase を頼む
 
     Scenario: 巡回の通知が届くと、止まったスレッドに続きを、コンフリクトした PR のスレッドに rebase を頼み、作業中のスレッドには送らない
@@ -55,14 +55,14 @@ Feature: c-patrol
         ---
         """
 
-  @req-100
+  @req-c-patrol-002
   Rule: c-patrol は、利用者の依頼に応じて、巡回の予定タスクを作成・変更・削除する
 
-  @req-101
+  @req-c-patrol-003
   Rule: c-patrol は、エラーかマシンの停止で作業が中断したスレッドと、担当の PR が main とコンフリクトして作業中でないスレッドだけを、停止したスレッドとみなす
 
-  @req-102
+  @req-c-patrol-004
   Rule: Issue の番号を含まないブランチの PR は、スレッドの一覧でそれを返すスレッドが担当する
 
-  @req-103
+  @req-c-patrol-005
   Rule: PR のマージを知らされると、c-patrol は次の巡回を待たずにヘルスチェックを行い、担当していたスレッドが作業中でも完了でもなければ resolve する
