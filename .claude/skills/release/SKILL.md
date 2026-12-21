@@ -1,17 +1,17 @@
 ---
 name: release
 description: |
-  このリポ（pecotcraft/pecot）のプラグインを、release.yml の dry-run と本番でリリースする手順。
-  Use when the user asks to release, cut a release, bump versions or publish the plugins of this repository, when a release.yml run failed, or when only the npm publish needs a retry.
+  このリポ（pecotcraft/pecot）のプラグインを、release.yml の dry-run と本番でリリースする手順。利用者が /release を打ったときに動く。
+  Use when the user types /release to release the plugins of this repository, to retry after a release.yml run failed, or to retry only the npm publish.
   Do NOT use for writing version plans or CHANGELOG entries (follow .claude/rules/nx-release.md).
-when_to_use: "リリースしたい、新しい版を出したい、release.yml の run が失敗した、npm の publish だけをやり直したい"
+disable-model-invocation: true
 ---
 
 # プラグインのリリース
 
 **dry-run の起動→案の確認と利用者の OK→本番の起動→結果の報告。**
 
-利用者にリリースを頼まれたときに使い、Step 4 で結果を報告したら終わる。run が失敗したときと、publish だけをやり直すときは、[リリースのやり直し](references/retry.md) に従う。
+本番の起動を利用者が始められるよう、利用者が `/release` を打ったときだけ動く。Step 4 で結果を報告したら終わる。run が失敗したときと、publish だけをやり直すときは、[リリースのやり直し](references/retry.md) に従う。
 
 このリポのリリースは、`release.yml` がランナーの上で `nx release` を動かして作る。
 手元で `nx release` を打たない。CHANGELOG と version plan の書き方は `.claude/rules/nx-release.md` にある。

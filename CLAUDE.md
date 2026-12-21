@@ -64,7 +64,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 ## リリース
 
 - `main` の trunk-based。dry-run は、公式の MCP の `actions_run_trigger` で `release.yml` を起動する。案を確かめてから、dry-run の run の `head_sha` を `sha` に指定して本番を起動する。手元で `nx release` を打たない
-- 手順とやり直しは `release` スキル（`.claude/skills/release/SKILL.md`）
+- 手順とやり直しは `release` スキル（`.claude/skills/release/SKILL.md`）。エージェントが自分の判断で始めないよう `disable-model-invocation: true` にしているので、利用者が `/release` を打って始める
 
 ## 環境の既知事項
 
