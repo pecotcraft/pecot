@@ -1,13 +1,12 @@
 ---
-paths:
-  - ".github/workflows/release.yml"
-  - ".githooks/scripts/release-land.sh"
+name: release
+description: pecotcraft/pecot のリリースの手順とやり直し。release.yml を dry-run で起動して案を確かめ、利用者の OK の後に本番を起動する。利用者がリリースを頼んだとき、release.yml の run が失敗したとき、publish だけをやり直すときに使う。
 ---
 
 # リリースの手順とやり直し
 
 このリポのリリースは、`release.yml` がランナーの上で `nx release` を動かして作る。
-手元で `nx release` を打たない。CHANGELOG と version plan の書き方は `nx-release.md` にある。
+手元で `nx release` を打たない。CHANGELOG と version plan の書き方は `.claude/rules/nx-release.md` にある。
 
 ## 前提
 
@@ -96,7 +95,7 @@ pecot-visual の version を作る前に、依存の監査が動く。dry-run �
 `release.yml` は、`nx release` の publish の段を通す。
 publish target は、MCP サーバの tgz を Release に添え、npm への publish のワークフロー（`publish-npm.yml`）を起動する。
 dry-run でも、publish target のコマンドは動く。Release への添付とワークフローの起動は、表示だけになる。
-npm への publish の決まりは `npm-publish.md` にある。
+npm への publish の決まりは `.claude/rules/npm-publish.md` にある。
 
 ## やり直し
 
