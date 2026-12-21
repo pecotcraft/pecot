@@ -812,7 +812,9 @@ Then('雛形の github-ops の stack-register の 2 件の結果で、親と子�
 })
 
 function optionNames(field: unknown): string {
-  return arrayIn(valueAt(field, 'options'), 'options').map(option => textOf(valueAt(option, 'name'))).toSorted((left, right) => left.localeCompare(right)).join(',')
+  // 公式の MCP は選択肢の名前を { html, raw } で返す
+  return arrayIn(valueAt(field, 'options'), 'options').map(option => valueAt(option, 'name')).map(name => textOf(typeof name === 'object' && name !== null && 'raw' in name ? name.raw : name))
+    .toSorted((left, right) => left.localeCompare(right)).join(',')
 }
 
 Then('雛形の github-ops の 1 件目の PECOT_RESULT の欄と選択肢が、使い捨てのボードの欄と同じになる', async function (this: AssertWorld) {
@@ -820,9 +822,10 @@ Then('雛形の github-ops の 1 件目の PECOT_RESULT の欄と選択肢が、
   const reported = arrayIn(valueAt(opsResult(this, 1), 'result.fields'), 'fields')
   const board = arrayIn(await callGithub(this, 'projects_list', { method: 'list_project_fields', owner: target.owner, owner_type: 'org', project_number: numberOf(this, 'project'), perPage: 50 }), 'fields')
   const boardFields = new Map(board.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
-  const differences = reported.map(field => ({ name: textOf(valueAt(field, 'name')), options: optionNames(field) }))
-    .filter(field => boardFields.get(field.name) !== field.options)
-  if (!boardFields.has('cuj-size') || differences.length > 0) {
+  const reportedFields = new Map(reported.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
+  // 公式の MCP の一覧に出ない欄（Created など）があるので、両方に出る欄の選択肢を比べる
+  const differences = [...boardFields].filter(([name, options]) => reportedFields.has(name) && reportedFields.get(name) !== options).map(([name, options]) => ({ name, board: options, reported: reportedFields.get(name) }))
+  if (!boardFields.has('cuj-size') || !reportedFields.has('cuj-size') || differences.length > 0) {
     throw new Error(`PECOT_RESULT の欄と使い捨てのボードの欄が違います: ${JSON.stringify({ differences, board: Object.fromEntries(boardFields) })}`)
   }
 })
