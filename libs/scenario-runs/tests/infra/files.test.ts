@@ -125,7 +125,7 @@ describe('listScenarios', () => {
 
 describe('scenarioDefinitions', () => {
   it('@system と @system-integration の Scenario を、Background と And の step を含む Given・When・Then の並びで返す', async () => {
-    await explains('Allure の結果に使う Scenario の定義のテストです。Background・`And`・`*` の step を持つ `.feature` の場合に、@system と @system-integration の Scenario だけを、step の種類を補った並びで返すことを確認します。')
+    await explains('Allure の結果に使う Scenario の定義のテストです。Background・`And`・`*` の step を持つ `.feature` の場合に、@system と @system-integration の Scenario だけを返すことを確認します。返す step の並びには、step の種類を補います。')
     const root = givenStepSync('Background と And の step を持つ .feature がある', () => repositoryRoot({
       [`${FEATURES}/a.feature`]: [
         'Feature: 機能',
