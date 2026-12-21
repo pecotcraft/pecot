@@ -25,7 +25,7 @@ component-integration cli/tests/hooks/mcp-guidance.test.ts
 component-integration cli/tests/hooks/pre-tool-use-permission-mode.test.ts
 component-integration cli/tests/hooks/pre-tool-use-temporary-path-warner.test.ts
 component-integration cli/tests/hooks/session-start-common.test.ts
-system-integration cli/tests/hooks/session-start-git-sync.test.ts
+component-integration cli/tests/hooks/session-start-git-sync.test.ts
 component-integration cli/tests/hooks/user-prompt-submit-title.test.ts
 component-integration cli/tests/hooks/lib/
 component cli/tests/hooks/lib/agent-definitions.test.ts
@@ -39,7 +39,7 @@ system cli/tests/mcp/session-directory.test.ts
 system cli/tests/mcp/app-create.test.ts
 component cli/tests/parity/
 system cli/tests/parity/parity.test.ts
-system-integration cli/tests/parity/setup.test.ts
+component-integration cli/tests/parity/setup.test.ts
 component cli/tests/skills/
 system-integration cli/tests/skills/skill-scripts.test.ts
 component-integration scripts/release/tests/
