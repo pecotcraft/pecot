@@ -162,6 +162,12 @@ describe('classifyFailure', () => {
     ['An error occurred (QueueDoesNotExist) when calling the GetQueueAttributes operation', 'resource-not-found'],
     ['An error occurred (AWS.SimpleQueueService.NonExistentQueue) when calling the GetQueueUrl operation', 'resource-not-found'],
     ['An error occurred (404) when calling the HeadObject operation: Not Found', 'resource-not-found'],
+    // 次の 5 件は botocore のサービスモデルの error.code と ec2 の waiter から写した（failure.ts の先頭のコメント）
+    ['An error occurred (RepositoryNotFoundException) when calling the DescribeImages operation', 'resource-not-found'],
+    ['An error occurred (ImageNotFoundException) when calling the DescribeImages operation', 'resource-not-found'],
+    ['An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation', 'resource-not-found'],
+    ['An error occurred (DBClusterNotFoundFault) when calling the DescribeDBClusters operation', 'resource-not-found'],
+    ['An error occurred (InvalidInstanceID.NotFound) when calling the DescribeInstances operation', 'resource-not-found'],
     [
       'An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: '
       + 'The specified log group could not be found',

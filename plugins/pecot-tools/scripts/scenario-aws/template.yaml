@@ -1,0 +1,321 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  pecot-tools のシステム統合テストを PR の CI から流す、テスト専用のアカウントの OIDC のプロバイダ・ロール・テストの資源（#1402）。
+  テストの資源の名前は pecot-scenario- で始める
+
+Parameters:
+  SubjectPrefix:
+    Type: String
+    Default: repo:pecotcraft@351183614/pecot@1445775113
+    Description: OIDC の sub の前置き（gh api repos/pecotcraft/pecot/actions/oidc/customization/sub の sub_claim_prefix）
+  ExpiredTokenIssuerName:
+    Type: String
+    Default: pecot-scenario-expired-token-issuer
+    Description: 期限切れの一時の認証情報を一度だけ作る IAM ユーザー。ポリシーを持たない
+
+Resources:
+  OidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  # PR の CI（pull_request）と merge queue（merge_group）の job が引き受ける。merge_group の sub は ref の形になる
+  ActionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: pecot-scenario-actions
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                Ref: OidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - Fn::Sub: ${SubjectPrefix}:pull_request
+                  - Fn::Sub: ${SubjectPrefix}:ref:refs/heads/gh-readonly-queue/main/*
+      Policies:
+        - PolicyName: pecot-scenario-tools
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # 資源を指定できない一覧の操作
+              - Sid: ListWithoutResource
+                Effect: Allow
+                Action:
+                  - lambda:ListFunctions
+                  - lambda:ListEventSourceMappings
+                  - logs:DescribeLogGroups
+                  - cloudwatch:GetMetricStatistics
+                  - sqs:ListQueues
+                  - rds:DescribeEvents
+                  - scheduler:ListSchedules
+                  - ec2:DescribeInstances
+                Resource: "*"
+              # 識別子を省いた describe は db:* と cluster:* で評価される
+              - Sid: RdsDescribe
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBInstances
+                  - rds:DescribeDBClusters
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:*
+                  - Fn::Sub: arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:cluster:*
+              - Sid: Lambda
+                Effect: Allow
+                Action: lambda:GetFunctionConfiguration
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:pecot-scenario-*
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:DescribeLogStreams
+                  - logs:GetLogEvents
+                  - logs:FilterLogEvents
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:pecot-scenario-*
+              - Sid: Sqs
+                Effect: Allow
+                Action: sqs:GetQueueAttributes
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:pecot-scenario-*
+              - Sid: Athena
+                Effect: Allow
+                Action:
+                  - athena:StartQueryExecution
+                  - athena:GetQueryExecution
+                  - athena:GetQueryResults
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/pecot-scenario-*
+              # Athena は呼び出し元の権限で既定のデータベースを引く
+              - Sid: AthenaCatalog
+                Effect: Allow
+                Action:
+                  - glue:GetDatabase
+                  - glue:GetDatabases
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog
+                  - Fn::Sub: arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/default
+              # Athena は呼び出し元の権限で結果のバケットに書く
+              - Sid: S3Bucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:ListBucketMultipartUploads
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:s3:::pecot-scenario-*
+              - Sid: S3Object
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                  - s3:ListMultipartUploadParts
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:s3:::pecot-scenario-*/*
+              - Sid: Scheduler
+                Effect: Allow
+                Action: scheduler:GetSchedule
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/pecot-scenario-*
+              - Sid: Ecr
+                Effect: Allow
+                Action: ecr:DescribeImages
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/pecot-scenario-*
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: pecot-scenario-function
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      # イベントソースのマッピングの作成で、キューを読む権限が確かめられる
+      Policies:
+        - PolicyName: pecot-scenario-queue
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource:
+                  Fn::GetAtt: [Queue, Arn]
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: pecot-scenario-function
+      Runtime: python3.13
+      Handler: index.handler
+      Role:
+        Fn::GetAtt: [FunctionRole, Arn]
+      Code:
+        ZipFile: |
+          def handler(event, context):
+              return None
+
+  # Rule 4 の、ロールが読めない関数。名前を pecot-scenario- の外に置く
+  DeniedFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: pecot-denied-function
+      Runtime: python3.13
+      Handler: index.handler
+      Role:
+        Fn::GetAtt: [FunctionRole, Arn]
+      Code:
+        ZipFile: |
+          def handler(event, context):
+              return None
+
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: pecot-scenario-queue
+
+  # 無効にして、キューを読みに行かせない（ReceiveMessage の料金を出さない）
+  EventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName:
+        Ref: Function
+      EventSourceArn:
+        Fn::GetAtt: [Queue, Arn]
+      Enabled: false
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: pecot-scenario-logs
+      RetentionInDays: 1
+
+  LogStream:
+    Type: AWS::Logs::LogStream
+    Properties:
+      LogGroupName:
+        Ref: LogGroup
+      LogStreamName: pecot-scenario-stream
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: pecot-scenario-scheduler
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount:
+                  Ref: AWS::AccountId
+      Policies:
+        - PolicyName: pecot-scenario-invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  Fn::GetAtt: [Function, Arn]
+
+  # 無効にして、関数を起動しない
+  Schedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: pecot-scenario-schedule
+      ScheduleExpression: rate(1 day)
+      State: DISABLED
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn:
+          Fn::GetAtt: [Function, Arn]
+        RoleArn:
+          Fn::GetAtt: [SchedulerRole, Arn]
+
+  # イメージは置かない。空のリポジトリでも describe-images は空の一覧を返す
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: pecot-scenario-repository
+      EmptyOnDelete: true
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Fn::Sub: pecot-scenario-athena-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-results
+            Status: Enabled
+            ExpirationInDays: 1
+          - Id: abort-incomplete-multipart-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  WorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: pecot-scenario-workgroup
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        # 1 回のクエリの読み取りの上限（下限の 10 MB）
+        BytesScannedCutoffPerQuery: 10485760
+        ResultConfiguration:
+          OutputLocation:
+            Fn::Sub: s3://${AthenaResultsBucket}/
+
+  ExpiredTokenIssuer:
+    Type: AWS::IAM::User
+    Properties:
+      UserName:
+        Ref: ExpiredTokenIssuerName
+
+Outputs:
+  RoleArn:
+    Description: ci.yml の aws-actions/configure-aws-credentials の role-to-assume に渡すロールの ARN
+    Value:
+      Fn::GetAtt: [ActionsRole, Arn]
+  Region:
+    Description: スタックのリージョン。CI の aws-region と環境変数 AWS_REGION に渡す
+    Value:
+      Ref: AWS::Region
+  ExpiredTokenIssuer:
+    Description: 期限切れの一時の認証情報を作る IAM ユーザー
+    Value:
+      Ref: ExpiredTokenIssuer
