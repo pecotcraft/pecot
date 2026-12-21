@@ -74,8 +74,8 @@ export function listScenarios(repositoryRoot: string, project: ScenarioProject):
 
 const STEP_KEYWORDS = new Map<string, ScenarioStep['keyword']>([['Context', 'Given'], ['Action', 'When'], ['Outcome', 'Then']])
 
+/**
 project の @system と @system-integration の Scenario を、Cucumber.js が実行する単位（pickle）の step とともに返す。順はパスと行の順で、Background の step も含む
-project の @system と @system-integration の Scenario を、Cucumber.js が実行する単位（pickle）の step とともに、パスと行の順に返す。Background の step も含む
 */
 export function scenarioDefinitions(repositoryRoot: string, project: ScenarioProject): ScenarioDefinition[] {
   return featureFiles(repositoryRoot, project).flatMap((file) => {

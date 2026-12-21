@@ -216,7 +216,7 @@
         "install"
       ],
       "metadata": {
-        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの「機能要件」の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json と定義書も inputs に置く。"
+        "description": "tests/features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの「機能要件」の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json と定義書も inputs に置く。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs --tags 'not @system and not @system-integration'",

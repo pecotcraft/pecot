@@ -101,6 +101,17 @@ describe('testFeatures --project', () => {
     })
   })
 
+  it('<feature>:<line> で @system-integration の Scenario を指定すると、default の profile に渡す', async () => {
+    await explains('シナリオの実行のテストです。`<feature>:<line>` で `@system-integration` の Scenario を指定した場合に、例外にせず、その Scenario を default の profile に渡すことを確認します。')
+    const repository = givenStepSync('@system-integration の Scenario がある', () => repositoryWith({ 'b.feature': '@system-integration\nFeature: b\n\n  Scenario: 実物の場面\n    Given g\n' }))
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const code = whenStepSync('features のディレクトリから @system-integration の Scenario を指定して実行する', () => testFeatures(['--project', 'pecot-tools', 'b.feature:4'], path.join(repository.root, FEATURES), runner.run))
+    thenStepSync('指定した Scenario を default の profile に渡す', () => {
+      expect(code).toBe(0)
+      expect(runner.runs.map(run => [run.profile, run.paths])).toEqual([['default', [`${FEATURES}/b.feature:4`]]])
+    })
+  })
+
   it('<feature>:<line> は cwd から読んで、その Scenario だけを渡す', async () => {
     await explains('シナリオの実行のテストです。`<feature>:<line>` を指定した場合に、パスを cwd から読んでリポのルートからのパスにし、その Scenario だけを渡すことを確認します。@eval の Scenario は `--eval` を付けて指定します。')
     const repository = givenStepSync('assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))
