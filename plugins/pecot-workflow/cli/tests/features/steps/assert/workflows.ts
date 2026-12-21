@@ -865,20 +865,42 @@ Then('雛形の確かめの後に、sandbox-ops の diff で検証用の設定�
   throw new Error(`sandbox-ops の diff の run が ${String(RUN_MINUTES)} 分のうちに終わりません`)
 })
 
+// 待っていた Issue の欄の値を、欄の名前ごとに読む
+async function waitingFields(world: AssertWorld, names: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const target = sandboxOf(world)
+  const waiting = numberOf(world, 'waiting')
+  const result = await callGithub(world, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: names, query: target.titlePrefix.slice(5, -1), perPage: 50 })
+  const item = arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === waiting)
+  const fields = arrayIn(valueAt(item, 'fields'), 'fields')
+  return new Map(names.map((name) => {
+    const field = fields.find(entry => valueAt(entry, 'name') === name)
+    return [name, textOf(valueAt(field, 'value.name') ?? '')]
+  }))
+}
+
 Then('雛形の確かめで、待っていた Issue の pecot-status が Ready になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const waiting = numberOf(this, 'waiting')
   const deadline = Date.now() + 10 * MINUTE
   let status = ''
   while (Date.now() < deadline) {
-    const result = await callGithub(this, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: ['pecot-status'], query: target.titlePrefix.slice(5, -1), perPage: 50 })
-    const item = arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === waiting)
-    const field = arrayIn(valueAt(item, 'fields'), 'fields').find(entry => valueAt(entry, 'name') === 'pecot-status')
-    status = textOf(valueAt(field, 'value.name') ?? '')
+    const fields = await waitingFields(this, ['pecot-status'])
+    status = fields.get('pecot-status') ?? ''
     if (status === 'Ready') return
     await sleep(POLL)
   }
-  throw new Error(`待っていた Issue #${String(waiting)} の pecot-status が Ready になりません: ${status}`)
+  throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の pecot-status が Ready になりません: ${status}`)
+})
+
+Then('雛形の確かめで、待っていた Issue の pecot-status が Blocked のまま、Status が Needs Attention になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  const deadline = Date.now() + 10 * MINUTE
+  let fields: ReadonlyMap<string, string> = new Map()
+  while (Date.now() < deadline) {
+    fields = await waitingFields(this, ['pecot-status', 'Status'])
+    if (fields.get('Status') === 'Needs Attention') break
+    await sleep(POLL)
+  }
+  if (fields.get('pecot-status') !== 'Blocked' || fields.get('Status') !== 'Needs Attention') {
+    throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の欄が、Blocked と Needs Attention になりません: ${JSON.stringify(Object.fromEntries(fields))}`)
+  }
 })
 
 Then('雛形のレビューで、検証用の PR に {word} の ## Findings のコメントが付く', function (this: AssertWorld, login: string) {
