@@ -6,5 +6,7 @@ export default function profiles() {
   return featureProfiles({
     directory: import.meta.dirname,
     resultsDir: path.resolve(import.meta.dirname, '../../../test-results/test-features-system/allure-results'),
+    // テスト環境の run を待つ時間が大半なので、1 つの job の中で 4 本まで同時に流す。重ねない組は steps/assert/parallel.ts が決める
+    parallel: 4,
   })
 }

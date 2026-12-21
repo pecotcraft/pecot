@@ -4,8 +4,8 @@ import path from 'node:path'
 const shared = import.meta.dirname
 
 // .feature を置くディレクトリの cucumber.mjs が返す profile。default は @eval の無い Scenario を assert で判定する。
-// eval は @eval の Scenario を claude plugin eval で判定する。resultsDir を省くと Allure に書かない
-export function featureProfiles({ directory, resultsDir }) {
+// eval は @eval の Scenario を claude plugin eval で判定する。resultsDir を省くと Allure に書かない。parallel は default の同時に流す数
+export function featureProfiles({ directory, resultsDir, parallel }) {
   const format = ['progress']
   const formatOptions = {}
   if (resultsDir !== undefined) {
@@ -25,5 +25,6 @@ export function featureProfiles({ directory, resultsDir }) {
     format,
     formatOptions,
   })
-  return { default: profile('assert', 'not @eval'), eval: profile('eval', '@eval') }
+  const assert = profile('assert', 'not @eval')
+  return { default: parallel === undefined ? assert : { ...assert, parallel }, eval: profile('eval', '@eval') }
 }
