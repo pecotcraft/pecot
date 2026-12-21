@@ -79,6 +79,24 @@ Given('タグ @component-integration の Scenario と、失敗する @system の
   ])
 })
 
+Given('タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+  writeFixture(this, [
+    scenario('@component-integration', 'コンポーネント統合テストの例', 'echo ok'),
+    scenario('@system-integration', '失敗するシステム統合テストの例', 'exit 1'),
+  ])
+})
+
+Given('タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+  writeFixture(this, [
+    scenario('@system', 'システムテストの例', 'echo ok'),
+    scenario('@system-integration', 'システム統合テストの例', 'echo ok'),
+  ])
+})
+
+Given('タグ @sandbox と @system を持つ Scenario の .feature がある', function (this: FeatureRunWorld) {
+  writeFixture(this, [checkedScenario('@system @sandbox')])
+})
+
 Given('タグ @system の Scenario があり、Allure の結果を書く設定がある', function (this: FeatureRunWorld) {
   writeFixture(this, [scenario('@system', 'システムテストの例', 'echo ok')], true)
 })
@@ -124,6 +142,11 @@ Then('コマンドが失敗し、次のメッセージを表示する', function
 Then('1 つの Scenario だけが実行され、パスする', function (this: FeatureRunWorld) {
   if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
   if (!this.output.includes('1 scenario (1 passed)')) throw new Error(`1 つの Scenario だけがパスした出力ではありません:\n${this.output}`)
+})
+
+Then('2 つの Scenario が実行され、パスする', function (this: FeatureRunWorld) {
+  if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
+  if (!this.output.includes('2 scenarios (2 passed)')) throw new Error(`2 つの Scenario がパスした出力ではありません:\n${this.output}`)
 })
 
 interface TargetCommand {

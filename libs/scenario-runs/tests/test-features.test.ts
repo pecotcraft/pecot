@@ -74,7 +74,7 @@ describe('testFeatures --project', () => {
     thenStepSync('default の profile だけに渡し、1 を返す', () => {
       expect(code).toBe(1)
       expect(runner.runs).toEqual([
-        { config: CONFIG, profile: 'default', tags: '@system', paths: [ASSERT_AT], cwd: rootOf(repository) },
+        { config: CONFIG, profile: 'default', tags: '@system or @system-integration', paths: [ASSERT_AT], cwd: rootOf(repository) },
       ])
     })
   })
@@ -98,6 +98,17 @@ describe('testFeatures --project', () => {
     thenStepSync('@eval の Scenario だけを eval の profile に渡す', () => {
       expect(code).toBe(0)
       expect(runner.runs.map(run => [run.profile, run.paths])).toEqual([['eval', [EVAL_AT]]])
+    })
+  })
+
+  it('<feature>:<line> で @system-integration の Scenario を指定すると、default の profile に渡す', async () => {
+    await explains('シナリオの実行のテストです。`@system-integration` の Scenario を `<feature>:<line>` で指定すると、default の profile に渡すことを確認します。')
+    const repository = givenStepSync('@system-integration の Scenario がある', () => repositoryWith({ 'b.feature': '@system-integration\nFeature: b\n\n  Scenario: 実物の場面\n    Given g\n' }))
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const code = whenStepSync('features のディレクトリから @system-integration の Scenario を指定して実行する', () => testFeatures(['--project', 'pecot-tools', 'b.feature:4'], path.join(repository.root, FEATURES), runner.run))
+    thenStepSync('指定した Scenario を default の profile に渡す', () => {
+      expect(code).toBe(0)
+      expect(runner.runs.map(run => [run.profile, run.paths])).toEqual([['default', [`${FEATURES}/b.feature:4`]]])
     })
   })
 
@@ -150,8 +161,8 @@ describe('testFeatures --features', () => {
       const config = path.join(cwd, 'tests/features/cucumber.mjs')
       expect(codes).toEqual([2, 0])
       expect(runner.runs).toEqual([
-        { config, profile: 'default', tags: '@system', paths: [], cwd },
-        { config, profile: 'eval', tags: '@system', paths: [], cwd },
+        { config, profile: 'default', tags: '@system or @system-integration', paths: [], cwd },
+        { config, profile: 'eval', tags: '@system or @system-integration', paths: [], cwd },
       ])
     })
   })
@@ -172,7 +183,7 @@ describe('testFeatures の失敗', () => {
     { case: '行の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature'], message: 'Scenario は <feature>:<line> で指定してください: a.feature' },
     { case: 'features の外', arguments_: ['--project', 'pecot-tools', '../../../../../README.feature:1'], message: 'pecot-tools の plugins/pecot-tools/cli/tests/features の下の .feature ではありません' },
     { case: 'Scenario の無い行', arguments_: ['--project', 'pecot-tools', 'a.feature:5'], message: 'その行に Scenario がありません: a.feature:5' },
-    { case: '@system の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:12'], message: '@system の Scenario ではありません。@system の無い Scenario は pecot-tools:test-features で実行します: a.feature:12' },
+    { case: '@system の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:12'], message: '@system か @system-integration の Scenario ではありません。ほかの Scenario は pecot-tools:test-features で実行します: a.feature:12' },
   ])('引数が違うとき（$case）は、cucumber-js を起動せず、例外にする', async ({ arguments_, message }) => {
     await explains('シナリオの実行の引数の確認のテストです。オプションの組み合わせ・project・Scenario の指定が違う場合に、cucumber-js を起動せず、理由を含むエラーを投げることを確認します。')
     const repository = givenStepSync('assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))

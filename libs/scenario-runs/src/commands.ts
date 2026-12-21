@@ -89,7 +89,7 @@ export function selectEvalCommand(repositoryRoot: string, project: ScenarioProje
 }
 
 /**
-project の @system の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す
+project の @system と @system-integration の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す
 */
 export function allureCommand(repositoryRoot: string, project: ScenarioProject, out: string, now: number = Date.now()): number {
   const recordOf = recordReader(repositoryRoot)

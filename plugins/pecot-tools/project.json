@@ -44,7 +44,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の無い @system の Scenario を Cucumber.js で 1 回ずつ実行し、記録を features の runs/ に書く。再実行の選択で選んだもの（--all で全件）を実行する。<feature>:<line> で Scenario を指定できる。子のエージェントの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものを Cucumber.js で 1 回ずつ実行する。記録は features の runs/ に書く。再実行の選択で選んだもの（--all で全件）を実行する。<feature>:<line> で Scenario を指定できる。子のエージェントの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-tools"
@@ -65,7 +65,7 @@
       "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
-        "description": "features/ の @system の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
+        "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
       },
       "options": {
         "command": "rm -rf plugins/pecot-tools/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-tools --out plugins/pecot-tools/test-results/test-features-records/allure-results"

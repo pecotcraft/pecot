@@ -1,5 +1,14 @@
 Feature: ISTQB のテストレベル
 
+  @req-test-levels-004
+  Rule: テストレベルはテストの役割で決める。システムテストは、外部のシステムの影響を受けずに製品自身の振る舞いを確かめ、システム統合テストは、外部のシステムの実物かテスト環境とつないでやり取りが通ることを確かめる
+
+  @req-test-levels-005
+  Rule: システム統合テストは、製品が外部のシステムとやり取りする操作の種類ごとに作り、実物が製品の想定どおりに受け付けて返すことと、製品が中身で動きを変えるエラーを実物が想定どおりに返すことを確かめる
+
+  @req-test-levels-006
+  Rule: 製品が外部のシステムとやり取りする機能は、システム統合テストで必ず確かめる
+
   @req-test-levels-001
   Rule: .feature の Scenario は、テストレベルのタグに ISTQB の名前だけを使用する
 
@@ -37,7 +46,7 @@ Feature: ISTQB のテストレベル
         """
 
   @req-test-levels-002
-  Rule: システムテストの Scenario は、システムテストのテストスイートだけで実行する
+  Rule: システムテストとシステム統合テストの Scenario は、test-features-system だけで実行する
 
     @component-integration
     Scenario: test-features-system は @system の Scenario だけを実行する
@@ -56,6 +65,39 @@ Feature: ISTQB のテストレベル
         test-features
         """
       Then どの project でも、1 つの Scenario だけが実行され、パスする
+
+    @component-integration
+    Scenario: test-features は @system-integration の Scenario を実行しない
+      Given タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある
+      When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
+        """
+        test-features
+        """
+      Then どの project でも、1 つの Scenario だけが実行され、パスする
+
+    @component-integration
+    Scenario: test-features-system は @system-integration の Scenario も実行する
+      Given タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある
+      When 開発者が次のコマンドを実行する
+        """
+        node libs/scenario-runs/bin/test-features.mjs --features "$FIXTURE"
+        """
+      Then 2 つの Scenario が実行され、パスする
+
+  @req-test-levels-007
+  Rule: テスト環境のリポとボードにつなぐ Scenario（@sandbox）は、タグが @system-integration でなければ check-features で失敗する
+
+    @component-integration
+    Scenario: タグ @sandbox と @system の Scenario は、check-features で失敗する
+      Given タグ @sandbox と @system を持つ Scenario の .feature がある
+      When 開発者が次のコマンドを実行する
+        """
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
+        """
+      Then コマンドが失敗し、次のメッセージを表示する
+        """
+        @sandbox is allowed only with @system-integration
+        """
 
   @req-test-levels-003
   Rule: テストレポートは、テストの結果を ISTQB のテストレベルで集計する

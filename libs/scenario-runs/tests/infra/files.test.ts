@@ -92,20 +92,22 @@ describe('featureScenarios', () => {
 })
 
 describe('listScenarios', () => {
-  it('features の下の .feature から、@system の Scenario だけをパスと行の順に返す', async () => {
-    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@system の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@system の Scenario だけをパスと行の順に返すことを確認します。')
+  it('features の下の .feature から、@system と @system-integration の Scenario だけをパスと行の順に返す', async () => {
+    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@system の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@system と @system-integration の Scenario だけをパスと行の順に返すことを確認します。')
     const root = givenStepSync('features の下に、@system と @component-integration の Scenario がある', () => repositoryRoot({
       [`${FEATURES}/b.feature`]: '@system\nFeature: 後\n\n  Scenario: 後の場面\n    Given 前提\n',
       [`${FEATURES}/a.feature`]: 'Feature: 前\n\n  @component-integration\n  Scenario: 結合\n    Given 前提\n\n  @system @eval\n  Scenario: 判定\n    Given 前提\n',
       [`${FEATURES}/nested/c.feature`]: '@system\nFeature: 入れ子\n\n  Scenario: 入れ子の場面\n    Given 前提\n',
+      [`${FEATURES}/e.feature`]: '@system-integration\nFeature: 実物\n\n  Scenario: 実物の場面\n    Given 前提\n',
       [`${FEATURES}/node_modules/x/d.feature`]: '@system\nFeature: 依存\n\n  Scenario: 依存の場面\n    Given 前提\n',
       [`${FEATURES}/steps/a.ts`]: 'export {}\n',
     }))
     const scenarios = whenStepSync('pecot-tools のシナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
-    thenStepSync('@system の Scenario だけを、タグを除いて返す', () => {
+    thenStepSync('@system と @system-integration の Scenario だけを、タグを除いて返す', () => {
       expect(scenarios).toEqual([
         { feature: `${FEATURES}/a.feature`, name: '判定', line: 8, kind: 'eval' },
         { feature: `${FEATURES}/b.feature`, name: '後の場面', line: 4, kind: 'assert' },
+        { feature: `${FEATURES}/e.feature`, name: '実物の場面', line: 4, kind: 'assert' },
         { feature: `${FEATURES}/nested/c.feature`, name: '入れ子の場面', line: 4, kind: 'assert' },
       ])
     })
@@ -122,8 +124,8 @@ describe('listScenarios', () => {
 })
 
 describe('scenarioDefinitions', () => {
-  it('@system の Scenario を、Background と And の step を含む Given・When・Then の並びで返す', async () => {
-    await explains('Allure の結果に使う Scenario の定義のテストです。Background・`And`・`*` の step を持つ `.feature` の場合に、@system の Scenario だけを、step の種類を補った並びで返すことを確認します。')
+  it('@system と @system-integration の Scenario を、Background と And の step を含む Given・When・Then の並びで返す', async () => {
+    await explains('Allure の結果に使う Scenario の定義のテストです。Background・`And`・`*` の step を持つ `.feature` の場合に、@system と @system-integration の Scenario だけを返すことを確認します。返す step の並びには、step の種類を補います。')
     const root = givenStepSync('Background と And の step を持つ .feature がある', () => repositoryRoot({
       [`${FEATURES}/a.feature`]: [
         'Feature: 機能',
@@ -146,10 +148,14 @@ describe('scenarioDefinitions', () => {
         '  Scenario: 部品',
         '    Given 前提',
         '',
+        '  @system-integration',
+        '  Scenario: 実物',
+        '    Given 実物の前提',
+        '',
       ].join('\n'),
     }))
     const definitions = whenStepSync('pecot-tools の Scenario の定義を読む', () => scenarioDefinitions(root, scenarioProject('pecot-tools')))
-    thenStepSync('@system の Scenario だけを、種類を補った step で返す', () => {
+    thenStepSync('@system と @system-integration の Scenario だけを、種類を補った step で返す', () => {
       expect(definitions).toEqual([{
         feature: `${FEATURES}/a.feature`,
         name: '場面',
@@ -164,6 +170,17 @@ describe('scenarioDefinitions', () => {
           { keyword: 'Then', text: '結果になる' },
           { keyword: 'Then', text: '別の結果になる' },
           { keyword: 'Then', text: '補う' },
+        ],
+      }, {
+        feature: `${FEATURES}/a.feature`,
+        name: '実物',
+        line: 22,
+        kind: 'assert',
+        featureName: '機能',
+        tags: ['@system-integration'],
+        steps: [
+          { keyword: 'Given', text: '共通の前提' },
+          { keyword: 'Given', text: '実物の前提' },
         ],
       }])
     })

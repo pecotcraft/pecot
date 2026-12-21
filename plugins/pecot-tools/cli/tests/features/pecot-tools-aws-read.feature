@@ -1,4 +1,4 @@
-@system
+@system-integration
 Feature: pecot-tools
 
   @req-pecot-tools-aws-read-001
