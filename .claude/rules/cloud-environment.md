@@ -35,7 +35,7 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - 新しいスレッドで hook が無いときは、`bash .devcontainer/scripts/install-git-hooks.sh` で導入する
 
 clone と Setup script の順は、公式の文書に記載がありません。
-2026-12-21 に #1420 で、`.git` と `/opt/node22/bin/node` の作成時刻を比べて確かめました。
+2026-12-21 に #1420 で確かめました。Setup script が作成する `/opt/node22/bin/node` のリンクより、`.git` の作成時刻が 4 秒先でした。
 
 ## プラグインをリポから読ませる
 
