@@ -107,16 +107,19 @@ Given('一時のリポの `a.feature` に `@req-a-001` の Rule が 1 つだけ�
 })
 
 Given('一時のリポの plugins の `a.feature` の Rule に `@req-a-001` があり、libs の `b.feature` の Rule に `@req-b-001` がある', function (this: FeatureRunWorld) {
-  files.set(this, writeFeature(this, ALPHA, featureLines(simpleRule(['@req-a-001'], 'plugins の Rule'))))
+  const lines = featureLines(simpleRule(['@req-a-001'], 'plugins の Rule'))
+  files.set(this, writeFeature(this, ALPHA, lines))
   writeFeature(this, BETA, featureLines(simpleRule(['@req-b-001'], 'libs の Rule')))
 })
 
 Given('一時のリポの `a.feature` の Rule に `@req-b-001` がある', function (this: FeatureRunWorld) {
-  files.set(this, writeFeature(this, ALPHA, featureLines(simpleRule(['@req-b-001'], 'ファイル名の違う Rule'))))
+  const lines = featureLines(simpleRule(['@req-b-001'], 'ファイル名の違う Rule'))
+  files.set(this, writeFeature(this, ALPHA, lines))
 })
 
 Given('一時のリポの plugins の `a.feature` と libs の `a.feature` の Rule に、同じ `@req-a-003` がある', function (this: FeatureRunWorld) {
-  files.set(this, writeFeature(this, ALPHA, featureLines(simpleRule(['@req-a-003'], 'plugins の Rule'))))
+  const lines = featureLines(simpleRule(['@req-a-003'], 'plugins の Rule'))
+  files.set(this, writeFeature(this, ALPHA, lines))
   writeFeature(this, BETA_SAME_NAME, featureLines(simpleRule(['@req-a-003'], 'libs の Rule')))
 })
 
