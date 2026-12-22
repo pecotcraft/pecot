@@ -24,6 +24,27 @@ function read(name: string): string {
 }
 
 describe('actions/workflows', () => {
+  it('先頭のコメントは 1 つの App の鍵の名前を記載し、前の形の鍵の名前と廃止した自動処理を記載しない', async () => {
+    await explains('利用者のリポに置く pecot-actions のワークフローの、先頭のコメントのテストです。App を使う 2 つのワークフローが、`PECOT_WORKFLOW_APP_` で始まる 2 つの名前を記載することを確認します。4 つのどれも、`PECOT_AGENT_APP_`・`PECOT_BOARD_SYNC_APP_`・`automated fix workflow` を記載しないことも確認します。')
+    await givenStep('ワークフローのディレクトリがある', () => SOURCE)
+    const comments = await whenStep('ワークフローごとに、先頭のコメントを読み出す', () => new Map(TEMPLATES.map((name) => {
+      const lines = read(name).split('\n')
+      const end = lines.findIndex(line => !line.startsWith('#'))
+      return [name, lines.slice(0, end === -1 ? lines.length : end).join('\n')]
+    })))
+    await thenStep('App を使う 2 つが新しい鍵の名前を記載し、どれも前の形の鍵の名前と廃止した自動処理を記載しない', () => {
+      for (const name of ['pecot-board-sync.yml', 'pecot-github-ops.yml']) {
+        expect(comments.get(name)).toContain('PECOT_WORKFLOW_APP_CLIENT_ID')
+        expect(comments.get(name)).toContain('PECOT_WORKFLOW_APP_PRIVATE_KEY')
+      }
+      for (const comment of comments.values()) {
+        expect(comment).not.toContain('PECOT_AGENT_APP_')
+        expect(comment).not.toContain('PECOT_BOARD_SYNC_APP_')
+        expect(comment).not.toContain('automated fix workflow')
+      }
+    })
+  })
+
   it('ワークフローは 4 つで、どれも 1 行目に版の目印を持つ', async () => {
     await explains('利用者のリポに置く pecot-actions のワークフロー（`actions/workflows/`）のテストです。ワークフローが 4 つあり、どれも 1 行目に `pecot-workflow-template:` の版の目印を持つことを確認します。')
     await givenStep('ワークフローのディレクトリがある', () => SOURCE)

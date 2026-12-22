@@ -10,7 +10,11 @@ import { parse } from 'yaml'
 import { z } from 'zod'
 
 const TEMPLATES = path.resolve(import.meta.dirname, '../../../../workflows')
-const JOB = z.looseObject({ if: z.string().optional() })
+const INPUT = z.union([z.string(), z.number(), z.boolean()])
+const INPUTS = z.record(z.string(), INPUT)
+const STEP = z.looseObject({ id: z.string().optional(), if: z.string().optional(), with: INPUTS.optional() })
+const JOB = z.looseObject({ if: z.string().optional(), steps: z.array(STEP).optional() })
+const APP_TOKEN_STEP = 'app-token'
 const WORKFLOW = z.looseObject({
   on: z.record(z.string(), z.unknown()),
   jobs: z.record(z.string(), JOB),
@@ -62,10 +66,7 @@ function contextOf(state: ConditionState): data.Dictionary {
   return parsed
 }
 
-function isJobRunning(state: ConditionState, job: string): boolean {
-  const workflow = state.workflow
-  if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
-  const condition = Object.entries(workflow.jobs).find(([name]) => name === job)?.[1].if
+function isTrue(state: ConditionState, condition: string | undefined): boolean {
   if (condition === undefined) return true
   const expression = condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1')
   const tokens = new Lexer(expression).lex().tokens
@@ -73,10 +74,41 @@ function isJobRunning(state: ConditionState, job: string): boolean {
   return truthy(new Evaluator(parsed, contextOf(state), STATUS_FUNCTIONS).evaluate())
 }
 
+function jobOf(state: ConditionState, job: string): Workflow['jobs'][string] {
+  const workflow = state.workflow
+  if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
+  const found = Object.entries(workflow.jobs).find(([name]) => name === job)?.[1]
+  if (found === undefined) throw new Error(`ワークフローに ${job} の job がありません`)
+  return found
+}
+
+function isJobRunning(state: ConditionState, job: string): boolean {
+  return isTrue(state, jobOf(state, job).if)
+}
+
+// App のトークンを発行する step は、id が app-token の step
+function appTokenStep(state: ConditionState, job: string): z.infer<typeof STEP> {
+  const found = jobOf(state, job).steps?.find(step => step.id === APP_TOKEN_STEP)
+  if (found === undefined) throw new Error(`${job} の job に、id が ${APP_TOKEN_STEP} の step がありません`)
+  return found
+}
+
+Given('{word}.yml があり、変数 {word} だけが登録されている', function (this: World, name: string, variable: string) {
+  const state = stateOf(this)
+  state.workflow = readTemplate(name)
+  state.variables = { [variable]: 'Iv23li0000000000' }
+})
+
+Given('{word}.yml があり、変数 {word} と、true の {word} がある', function (this: World, name: string, variable: string, flag: string) {
+  const state = stateOf(this)
+  state.workflow = readTemplate(name)
+  state.variables = { [variable]: 'Iv23li0000000000', [flag]: 'true' }
+})
+
 Given('{word}.yml があり、board-sync の App の変数が設定されている', function (this: World, name: string) {
   const state = stateOf(this)
   state.workflow = readTemplate(name)
-  state.variables = { PECOT_BOARD_SYNC_APP_CLIENT_ID: 'Iv23li0000000000' }
+  state.variables = { PECOT_WORKFLOW_APP_CLIENT_ID: 'Iv23li0000000000' }
 })
 
 Given('{word}.yml がある', function (this: World, name: string) {
@@ -98,4 +130,30 @@ Then('{word} の job の if が偽になり、{word} の job は動かない', f
 Then('{word} の job の if が真になり、{word} の job が動く', function (this: World, job: string, again: string) {
   if (job !== again) throw new Error(`job の名前が食い違います: ${job} と ${again}`)
   if (!isJobRunning(stateOf(this), job)) throw new Error(`${job} の job の if が偽になり、job が動きません`)
+})
+
+Then('{word} の job の App のトークンを発行する step が実行される', function (this: World, job: string) {
+  const state = stateOf(this)
+  const step = appTokenStep(state, job)
+  if (!isTrue(state, step.if)) throw new Error(`${job} の job の App のトークンを発行する step の if が偽になり、step がスキップされます: ${step.if ?? ''}`)
+})
+
+Then('{word} の job の app-token の step が、{word} と {word} を読む', function (this: World, job: string, variable: string, secret: string) {
+  const step = appTokenStep(stateOf(this), job)
+  const clientId = String(step.with?.['client-id'])
+  if (clientId !== `\${{ vars.${variable} }}`) throw new Error(`client-id が変数 ${variable} を読みません: ${clientId}`)
+  const privateKey = String(step.with?.['private-key'])
+  if (privateKey !== `\${{ secrets.${secret} }}`) throw new Error(`private-key が secret ${secret} を読みません: ${privateKey}`)
+})
+
+Then('{word} の job の App のトークンを発行する step がスキップされる', function (this: World, job: string) {
+  const state = stateOf(this)
+  const step = appTokenStep(state, job)
+  if (isTrue(state, step.if)) throw new Error(`${job} の job の App のトークンを発行する step の if が真になり、step が実行されます: ${step.if ?? ''}`)
+})
+
+Then('{word} の job は、App のトークンが無い場合に secret {word} でボードを同期する', function (this: World, job: string, secret: string) {
+  const tokens = (jobOf(stateOf(this), job).steps ?? []).map(step => String(step.with?.['token'] ?? ''))
+  const expected = `\${{ steps.${APP_TOKEN_STEP}.outputs.token || secrets.${secret} }}`
+  if (!tokens.includes(expected)) throw new Error(`${job} の job に、token が ${expected} の step がありません: ${JSON.stringify(tokens)}`)
 })
