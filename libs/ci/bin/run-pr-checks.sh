@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で実行する（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
+# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で実行する（使い方: run-pr-checks.sh [--part=<part>] <base> <head>）。
 # --part=tests には --lane=<project>:<target> を足せる。そのテストスイート 1 本だけを動かす。
 # --part を付けると、その部分の stage だけを実行する。オプションは位置引数の前後どちらにも置ける。
-#   lint: pre-commit・pre-push と、manual の nx-affected-lint。tests: manual の残りの hook。
+#   hooks: pre-commit・pre-push。lint-<組>: manual の nx-affected-lint を、組の project だけで（組は run-affected-lint.sh の PECOT_NX_LINT_GROUP）。
+#   lint: hooks と、すべての project の nx-affected-lint。tests: manual の残りの hook。
 # 落ちても最後まで動かし、完了の印 .pecot/tmp/ci/done に exit code を書く。
 # NO_PREV=true または base が履歴に無いときは、全テストスイートのモード（--all-files）にする。
 
@@ -12,8 +13,10 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/timing.sh"
 # shellcheck source=../../../.githooks/src/push-range.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/push-range.sh"
+# shellcheck source=../../../.githooks/src/nx-lanes.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 
-usage="使い方: run-pr-checks.sh [--part=<lint|tests>] [--lane=<project>:<target>] <base> <head>"
+usage="使い方: run-pr-checks.sh [--part=<hooks|lint|lint-<組>|tests>] [--lane=<project>:<target>] <base> <head>"
 part=""
 lane=""
 positional=()
@@ -24,10 +27,12 @@ for arg in "$@"; do
         *) positional+=("$arg") ;;
     esac
 done
+lint_group=""
 case "$part" in
-    "" | lint | tests) ;;
+    "" | hooks | lint | tests) ;;
+    lint-?*) lint_group="${part#lint-}" ;;
     *)
-        echo "ERROR: --part は lint・tests のどれかです: $part" >&2
+        echo "ERROR: --part は hooks・lint・lint-<組>・tests のどれかです: $part" >&2
         echo "$usage" >&2
         exit 2
         ;;
@@ -203,7 +208,9 @@ fi
 
 stages=(pre-commit pre-push manual)
 case "$part" in
+    hooks) stages=(pre-commit pre-push) ;;
     lint) stages=(pre-commit pre-push manual) ;;
+    lint-*) stages=(manual) ;;
     tests) stages=(manual) ;;
 esac
 declare -A stage_rc=()
@@ -216,9 +223,10 @@ run_stage() {
     [ -z "${SKIP:-}" ] || skip="$SKIP,$skip"
     if [ "$stage" = "manual" ]; then
         case "$part" in
-            lint) hook_args=(nx-affected-lint) ;;
+            lint | lint-*) hook_args=(nx-affected-lint) ;;
             tests) skip="$skip,nx-affected-lint" ;;
         esac
+        [ -z "$lint_group" ] || extra_env+=("PECOT_NX_LINT_GROUP=$lint_group")
     fi
     if [ "$mode" = "全テストスイート" ]; then
         range_args=(--all-files)
@@ -240,13 +248,18 @@ run_stage() {
     echo "=== stage: $stage 終了 exit=$rc ==="
 }
 
+# テストスイートの target の名前か。nx-lanes.sh の nx_lane_targets が集める名前と同じ決まりで判定する。
+is_lane_target() {
+    [[ $1 == test || $1 == test-* || " $NX_LANE_EXTRA_TEST_TARGETS " == *" $1 "* ]]
+}
+
 print_lane_rows() {
     [ -f "$timing_file" ] || return 0
     local kind name sec detail target status label
     while IFS=$'\t' read -r _ kind name sec detail; do
         [ "$kind" = "task" ] || continue
         target=$(cut -d: -f2 <<< "$name")
-        [[ $target == test-* ]] || continue
+        is_lane_target "$target" || continue
         status=${detail#*status=}
         status=${status%% *}
         label=$status
@@ -334,7 +347,7 @@ print_skip_counts() {
             task_id=${BASH_REMATCH[2]}
             target=$(cut -d: -f2 <<< "$task_id")
             lane=""
-            if [[ $target == test-* ]]; then
+            if is_lane_target "$target"; then
                 lane=$(cut -d: -f1-2 <<< "$task_id")
                 if [ -z "${skipped[$lane]+set}" ]; then
                     skipped[$lane]=0
@@ -370,8 +383,8 @@ emit_summary() {
     local stage overall="成功"
     local ci_logs="ci-logs"
     if [ -n "$lane" ]; then
-        echo "## 検証の結果（tests: $lane）"
-        # ワークフローの matrix.slug と同じ規則（env CHECKS_SLUG があればそれを使う）。
+        # job の名前と slug は、ワークフローが env の CHECKS_NAME・CHECKS_SLUG で渡す。無ければ lane から作る。
+        echo "## 検証の結果（tests: ${CHECKS_NAME:-$lane}）"
         ci_logs="ci-logs-tests-${CHECKS_SLUG:-${lane//[^A-Za-z0-9._-]/-}}"
     elif [ -n "$part" ]; then
         echo "## 検証の結果（$part）"

@@ -57,7 +57,7 @@ function featureFiles(repositoryRoot: string, project: ScenarioProject): { reado
 }
 
 /**
-タグがシステムテストかシステム統合テストのテストレベルか。test-features-system が実行する Scenario を決める
+タグがシステムテストかシステム統合テストのテストレベルか。test-features.mjs が実行する Scenario を決める
 */
 export function isSystemLevel(tags: ReadonlySet<string>): boolean {
   return tags.has('@system') || tags.has('@system-integration')

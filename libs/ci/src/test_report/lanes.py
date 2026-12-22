@@ -44,6 +44,9 @@ def matrix(lanes: object) -> list[dict[str, str]]:
             raise ValueError(f"report-lanes.json #{i}: results は文字列にします")
         if not isinstance(entry.get("ci_only", False), bool):
             raise ValueError(f"report-lanes.json #{i}: ci_only は真偽値にします")
+        shards = entry.get("shards", 2)
+        if not isinstance(shards, int) or isinstance(shards, bool) or shards < 2:
+            raise ValueError(f"report-lanes.json #{i}: shards は 2 以上の整数にします")
         lane = f"{project}:{target}"
         jobs.append({"lane": lane, "slug": slug_of(lane), "results": results})
     seen: dict[str, str] = {}

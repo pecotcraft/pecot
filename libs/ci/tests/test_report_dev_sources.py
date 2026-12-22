@@ -28,12 +28,12 @@ _REPO = "o/r"
 C0, C1, C2, C3, C4 = ("0" * 39 + str(i) for i in range(5))
 P = "f" * 40
 _LANES = [
-    {"project": "a", "target": "test-unit", "results": "a/test-results/test-unit/allure-results"},
-    {"project": "b", "target": "test-unit", "results": "b/test-results/test-unit/allure-results"},
-    {"project": ".gh", "target": "test-ci", "results": ".gh/test-results/test-ci/allure-results"},
+    {"project": "a", "target": "test-hooks", "results": "a/test-results/test-hooks/allure-results"},
+    {"project": "b", "target": "test-hooks", "results": "b/test-results/test-hooks/allure-results"},
+    {"project": ".gh", "target": "test", "results": ".gh/test-results/test/allure-results"},
     {"project": "x", "target": "test-bash", "excluded": "bash の *.test.sh"},
 ]
-A, B, G = "a:test-unit", "b:test-unit", ".gh:test-ci"
+A, B, G = "a:test-hooks", "b:test-hooks", ".gh:test"
 _ALL = sorted([A, B, G])
 
 
@@ -517,7 +517,7 @@ def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> Non
         "足したテストスイートと外れたテストスイートを持つ index の、前の開発版の run がある"
     ):
         fake = FakeGitHub()
-        fake.add_prev(90, C1, {A: (C4, 1), G: (C3, 2), "old:test-unit": (C4, 1)})
+        fake.add_prev(90, C1, {A: (C4, 1), G: (C3, 2), "old:test-hooks": (C4, 1)})
     with when_step("材料を決める"):
         out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
     with then_step("足したテストスイートを main で実行し、外れたテストスイートは材料に入らない"):
@@ -526,13 +526,13 @@ def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> Non
         assert logs[-1].endswith(f"前の結果に無いので main で実行する: {B}")
 
 
-S = "s:test-features-system"
+S = "s:test-features-sandbox"
 _CI_ONLY_LANES: list[dict[str, object]] = [
     *_LANES,
     {
         "project": "s",
-        "target": "test-features-system",
-        "results": "s/test-results/test-features-system/allure-results",
+        "target": "test-features-sandbox",
+        "results": "s/test-results/test-features-sandbox/allure-results",
         "ci_only": True,
     },
 ]
@@ -652,7 +652,7 @@ def test_fetch_copies_results_and_writes_source(tmp_path: Path) -> None:
         fake.files[(90, "lane-latest")] = {
             f"{_results(B)}/2-result.json": '{"b":1}',
             f"{_results(G)}/3-result.json": '{"g":1}',
-            "b/test-results/test-unit/source.json": '{"lane":"b:test-unit","commit":"x"}',
+            "b/test-results/test-hooks/source.json": '{"lane":"b:test-hooks","commit":"x"}',
         }
         sources = _sources(
             [],

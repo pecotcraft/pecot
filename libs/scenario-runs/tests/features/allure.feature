@@ -36,6 +36,6 @@ Feature: テストレポートへの実行の記録の表示
       Given pecot-workflow のタグのコミットに、@eval のシナリオの記録がある
       When test-report.yml が、タグのコミットで次のテストスイートを実行してリリース版のテストレポートを作る
         """
-        pnpm exec nx run pecot-workflow:test-features-records
+        pnpm exec nx run pecot-workflow:eval-records
         """
       Then レポートの epic「pecot-workflow」の下に、自動テストと並んで、@eval のシナリオのテストが出る

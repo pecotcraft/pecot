@@ -52,9 +52,8 @@ _PROJECT_GRAPH = {
             "p": {
                 "data": {
                     "targets": {
-                        "test": _NOOP,
-                        "test-unit": {},
-                        "test-cli": {},
+                        "test": {},
+                        "test-skills": {},
                         "install": {},
                         "build-cli": {},
                     }
@@ -142,11 +141,22 @@ def env(git_repo: Callable[..., Path], git, git_rev_parse, tmp_path: Path, ci_di
 
 def _parse(stdout: str, lint: str = "run") -> tuple[list[dict], str]:
     lines = stdout.splitlines()
-    assert len(lines) == 4
+    assert len(lines) == 6
     assert lines[0].startswith("lanes=") and lines[1].startswith("count=")
     assert lines[2].startswith("skipped=")
-    assert lines[3] == f"lint={lint}"
+    assert lines[3].startswith("shard_lanes=") and lines[4].startswith("shard_count=")
+    assert lines[5] == f"lint={lint}"
     return json.loads(lines[0][len("lanes=") :]), lines[1][len("count=") :]
+
+
+def _job(lane: str) -> dict[str, str]:
+    """分けないテストスイートの job。name は lane と同じで、shard は空になる。"""
+    return {"lane": lane, "slug": lane.replace(":", "-"), "name": lane, "shard": ""}
+
+
+def _shard_lanes(stdout: str) -> tuple[list[dict], str]:
+    lines = stdout.splitlines()
+    return json.loads(lines[3][len("shard_lanes=") :]), lines[4][len("shard_count=") :]
 
 
 def _skipped(stdout: str) -> list[str]:
@@ -156,26 +166,23 @@ def _skipped(stdout: str) -> list[str]:
 
 @allure.title("affected のモードでは、タスクのうちテストスイートのものだけを残して出力する")
 def test_affected_mode_keeps_only_lane_tasks(env: _Env) -> None:
-    """`list-test-lanes.sh` を `nx` のテストダブルで動かし、タスクの一覧から `test-` のテストスイートだけを残すことのテストです。`install` や `build` のタスクを除外し、`p:test-cli` と `q:test-hooks` の 2 件を `lanes` と `count` に出力することを確認します。"""
+    """`list-test-lanes.sh` を `nx` のテストダブルで動かし、タスクの一覧から `test-` のテストスイートだけを残すことのテストです。`install` や `build` のタスクを除外し、`p:test` と `q:test-hooks` の 2 件を `lanes` と `count` に出力することを確認します。"""
     with given_step("nx のタスクに、テストスイートとテストスイート以外が混ざっている"):
-        env.set_tasks("q:test-hooks", "p:install", "p:test-cli", "p:build-cli", "q:build")
+        env.set_tasks("q:test-hooks", "p:install", "p:test", "p:build-cli", "q:build")
     with when_step("テストスイートの一覧を作る"):
         r = env.run()
     with then_step("テストスイートのタスクだけを、lanes と count に出力する"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout)
-        assert lanes == [
-            {"lane": "p:test-cli", "slug": "p-test-cli"},
-            {"lane": "q:test-hooks", "slug": "q-test-hooks"},
-        ]
+        assert lanes == [_job("p:test"), _job("q:test-hooks")]
         assert count == "2"
 
 
 @allure.title("affected のモードでは、base・head・テストスイート名を nx affected に渡す")
 def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
     """`nx` のテストダブルの呼び出しの記録のテストです。`affected` を 1 回だけ呼び、`-t` にテストスイート名（`test` や `install` などは除く）、`--base`・`--head` に sha を渡すことを確認します。`run-many` を呼ばないことも確認します。"""
-    with given_step("nx のタスクに p:test-unit がある"):
-        env.set_tasks("p:test-unit")
+    with given_step("nx のタスクに p:test-skills がある"):
+        env.set_tasks("p:test-skills")
     with when_step("テストスイートの一覧を作る"):
         returncode = env.run().returncode
     with then_step("nx affected に、base・head・テストスイート名を 1 回だけ渡す"):
@@ -183,11 +190,11 @@ def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
         affected = [c for c in env.calls() if c.startswith("affected ")]
         assert len(affected) == 1
         assert (
-            f"-t test-cli,test-hooks,test-unit --base={env.head} --head={env.head} --graph="
+            f"-t test,test-hooks,test-skills --base={env.head} --head={env.head} --graph="
             in affected[0]
         )
         assert not any(c.startswith("run-many") for c in env.calls())
-        # 起点の test と依存の target は -t に入らない。
+        # 依存の target は -t に入らない。
         assert "install" not in affected[0] and "build" not in affected[0]
         log = read_output(env.log)
         assert "NO_COLOR=1 LEGACY=unset" in log
@@ -198,14 +205,14 @@ def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
 )
 def test_skip_target_drops_lanes_of_that_target(env: _Env) -> None:
     """`--skip-target` を指定して `list-test-lanes.sh` を動かすテストです。指定した target のテストスイートが `lanes` と `count` に含まれず、外したテストスイートの名前が標準エラーに出力されることを確認します。"""
-    with given_step("nx のタスクに、p:test-cli と q:test-hooks がある"):
-        env.set_tasks("p:test-cli", "q:test-hooks")
+    with given_step("nx のタスクに、p:test と q:test-hooks がある"):
+        env.set_tasks("p:test", "q:test-hooks")
     with when_step("test-hooks を --skip-target に指定して、テストスイートの一覧を作る"):
         r = env.run(opts=["--skip-target=test-hooks"])
-    with then_step("lanes に p:test-cli だけが残り、q:test-hooks を外したことを標準エラーに出す"):
+    with then_step("lanes に p:test だけが残り、q:test-hooks を外したことを標準エラーに出す"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout)
-        assert lanes == [{"lane": "p:test-cli", "slug": "p-test-cli"}]
+        assert lanes == [_job("p:test")]
         assert count == "1"
         assert "--skip-target で外したテストスイート: q:test-hooks" in r.stderr
 
@@ -222,29 +229,29 @@ def test_excluded_targets_are_not_lanes(env: _Env, target: str) -> None:
                 "cache": False,
             }
         env.project_graph.write_text(json.dumps(graph))
-        env.set_tasks("p:test-cli", f"p:{target}", f"q:{target}")
+        env.set_tasks("p:test", f"p:{target}", f"q:{target}")
     with when_step("テストスイートの一覧を作る"):
         r = env.run()
     with then_step(f"-t と lanes に {target} が無い"):
         assert r.returncode == 0, r.stderr
         (affected,) = [c for c in env.calls() if c.startswith("affected ")]
-        assert "-t test-cli,test-hooks,test-unit --base=" in affected
+        assert "-t test,test-hooks,test-skills --base=" in affected
         lanes, count = _parse(r.stdout)
-        assert lanes == [{"lane": "p:test-cli", "slug": "p-test-cli"}]
+        assert lanes == [_job("p:test")]
         assert count == "1"
 
 
 @allure.title("NO_PREV が true だと、affected ではなく run-many を使う")
 def test_no_prev_uses_run_many(env: _Env) -> None:
     """`NO_PREV=true` を指定して実行するテストです。`affected` を呼ばず、`run-many -t` にテストスイート名を渡して、`count` が 2 になることを確認します。"""
-    with given_step("nx のタスクに p:test-unit と q:test-hooks がある"):
-        env.set_tasks("p:test-unit", "q:test-hooks")
+    with given_step("nx のタスクに p:test-skills と q:test-hooks がある"):
+        env.set_tasks("p:test-skills", "q:test-hooks")
     with when_step("NO_PREV を true にして、テストスイートの一覧を作る"):
         r = env.run(NO_PREV="true")
     with then_step("run-many を使い、affected を使わない"):
         assert r.returncode == 0, r.stderr
         assert any(
-            c.startswith("run-many -t test-cli,test-hooks,test-unit --graph=") for c in env.calls()
+            c.startswith("run-many -t test,test-hooks,test-skills --graph=") for c in env.calls()
         )
         assert not any(c.startswith("affected") for c in env.calls())
         assert _parse(r.stdout)[1] == "2"
@@ -253,8 +260,8 @@ def test_no_prev_uses_run_many(env: _Env) -> None:
 @allure.title("base のコミットが存在しないと、affected ではなく run-many を使う")
 def test_missing_base_uses_run_many(env: _Env) -> None:
     """base に、リポジトリに存在しない sha（`0` を 40 個並べたもの）を渡す場合のテストです。`affected` を呼ばず、`run-many` を呼ぶことを確認します。"""
-    with given_step("nx のタスクに p:test-unit があり、base の sha がリポジトリに存在しない"):
-        env.set_tasks("p:test-unit")
+    with given_step("nx のタスクに p:test-skills があり、base の sha がリポジトリに存在しない"):
+        env.set_tasks("p:test-skills")
     with when_step("存在しない base を渡して、テストスイートの一覧を作る"):
         r = env.run(base="0" * 40)
     with then_step("run-many を使い、affected を使わない"):
@@ -286,16 +293,76 @@ def test_slug_collision_fails_closed(env: _Env) -> None:
         assert r.stdout == ""
 
 
+def _report_lanes(tmp: Path, *entries: dict) -> str:
+    path = tmp / "report-lanes.json"
+    path.write_text(json.dumps(list(entries)), encoding="utf-8")
+    return str(path)
+
+
+@allure.title(
+    "shards が 3 のテストスイートは、3 つの job に分け、分けたテストスイートを shard_lanes に出力する"
+)
+def test_sharded_lane_becomes_one_job_per_shard(env: _Env) -> None:
+    """`report-lanes.json` の `shards` が 3 のテストスイートを含む場合のテストです。`lanes` にそのテストスイートの job が 3 つ並び、`name`・`shard`・`slug` に何番目かが入ることを確認します。分けないテストスイートは 1 つの job のままで、`shard_lanes` には分けたテストスイートだけが出力されることも確認します。"""
+    with given_step(
+        "nx のタスクに p:test と q:test-hooks があり、p:test の shards が 3 になっている"
+    ):
+        env.set_tasks("p:test", "q:test-hooks")
+        report_lanes = _report_lanes(
+            env.tmp,
+            {"project": "p", "target": "test", "results": "a", "shards": 3},
+            {"project": "q", "target": "test-hooks", "results": "b"},
+        )
+    with when_step("テストスイートの一覧を作る"):
+        r = env.run(PECOT_REPORT_LANES_FILE=report_lanes)
+    with then_step(
+        "p:test の job が 3 つと q:test-hooks の job が 1 つ並び、shard_lanes に p:test だけを出力する"
+    ):
+        assert r.returncode == 0, r.stderr
+        lanes, count = _parse(r.stdout)
+        assert lanes == [
+            {
+                "lane": "p:test",
+                "slug": f"p-test-{i}of3",
+                "name": f"p:test ({i}/3)",
+                "shard": f"{i}/3",
+            }
+            for i in (1, 2, 3)
+        ] + [_job("q:test-hooks")]
+        assert count == "4"
+        assert _shard_lanes(r.stdout) == ([{"lane": "p:test", "slug": "p-test"}], "1")
+
+
+@allure.title(
+    "shards を持つテストスイートに変更が届いていないと、job と shard_lanes のどちらにも出力しない"
+)
+def test_sharded_lane_without_tasks_is_not_listed(env: _Env) -> None:
+    """`report-lanes.json` の `shards` を持つテストスイートが、nx のタスクに存在しない場合のテストです。`lanes` と `shard_lanes` のどちらにも、そのテストスイートが出力されないことを確認します。"""
+    with given_step("nx のタスクは q:test-hooks だけで、shards を持つ p:test は無い"):
+        env.set_tasks("q:test-hooks")
+        report_lanes = _report_lanes(
+            env.tmp, {"project": "p", "target": "test", "results": "a", "shards": 3}
+        )
+    with when_step("テストスイートの一覧を作る"):
+        r = env.run(PECOT_REPORT_LANES_FILE=report_lanes)
+    with then_step("lanes は q:test-hooks の 1 つで、shard_lanes は空になる"):
+        assert r.returncode == 0, r.stderr
+        assert _parse(r.stdout) == ([_job("q:test-hooks")], "1")
+        assert _shard_lanes(r.stdout) == ([], "0")
+
+
 @allure.title("テストスイートのタスクが存在しないと、空の lanes と count の 0 を出力する")
 def test_zero_lanes(env: _Env) -> None:
-    """タスクが、テストスイート以外（`install` と `build-cli`）だけの場合のテストです。標準出力が `lanes=[]`、`count=0`、`skipped=[]`、`lint=run` の 4 行になることを確認します。"""
+    """タスクが、テストスイート以外（`install` と `build-cli`）だけの場合のテストです。標準出力の `lanes` と `shard_lanes` が空で、`count` と `shard_count` が 0 の 6 行になることを確認します。"""
     with given_step("nx のタスクは、テストスイート以外の install と build-cli だけになる"):
         env.set_tasks("p:install", "p:build-cli")
     with when_step("テストスイートの一覧を作る"):
         r = env.run()
-    with then_step("lanes が空で count が 0 の 4 行を出力する"):
+    with then_step("lanes が空で count が 0 の 6 行を出力する"):
         assert r.returncode == 0, r.stderr
-        assert r.stdout == "lanes=[]\ncount=0\nskipped=[]\nlint=run\n"
+        assert r.stdout == (
+            "lanes=[]\ncount=0\nskipped=[]\nshard_lanes=[]\nshard_count=0\nlint=run\n"
+        )
 
 
 @allure.title("{mode}のモードでは、省いたテストスイートが無いので skipped に空の配列を出力する")
@@ -307,7 +374,7 @@ def test_zero_lanes(env: _Env) -> None:
 def test_skipped_is_empty_outside_stack_mode(env: _Env, mode: str, extra: dict[str, str]) -> None:
     """積でないモード（`nx affected` と `nx run-many`）で、テストスイートが 2 件ある場合のテストです。`lanes` に 2 件を出力し、`skipped` には空の配列を出力することを確認します。"""
     with given_step(f"{mode}のモードで、nx のタスクにテストスイートが 2 件ある"):
-        env.set_tasks("p:test-cli", "q:test-hooks")
+        env.set_tasks("p:test", "q:test-hooks")
     with when_step(f"{mode}のモードで、テストスイートの一覧を作る"):
         r = env.run(**extra)
     with then_step("lanes に 2 件を出力し、skipped は空の配列になる"):
@@ -358,8 +425,8 @@ def test_broken_task_graph_fails_closed(env: _Env) -> None:
 @allure.title("一時ディレクトリは、実行後に削除する")
 def test_temp_dir_is_removed(env: _Env) -> None:
     """`list-test-lanes.sh` を正常に実行したあとのテストです。`.pecot/tmp` に、`list-test-lanes.` で始まるディレクトリが残っていないことを確認します。"""
-    with given_step("nx のタスクに p:test-unit がある"):
-        env.set_tasks("p:test-unit")
+    with given_step("nx のタスクに p:test-skills がある"):
+        env.set_tasks("p:test-skills")
     with when_step("テストスイートの一覧を作る"):
         returncode = env.run().returncode
     with then_step("正常に終了し、一時ディレクトリが残らない"):
@@ -384,7 +451,7 @@ def test_stack_same_main_calls_nx_once_and_skips_lint(env: _Env) -> None:
     with given_step("積の base が PR と同じ main で、PR の変更のテストスイートが 2 件ある"):
         m0 = env.head
         head = env.new_commit("a")
-        env.set_tasks("p:test-cli", "q:test-hooks")
+        env.set_tasks("p:test", "q:test-hooks")
     with when_step("積のモードで、テストスイートの一覧を作る"):
         r = env.run(base=m0, opts=_stack_opts(m0, m0), head=head)
     with then_step("lanes が空で、nx を 1 回だけ呼び、lint を飛ばす"):
@@ -395,10 +462,10 @@ def test_stack_same_main_calls_nx_once_and_skips_lint(env: _Env) -> None:
         calls = _affected(env)
         assert len(calls) == 1
         assert f"--base={m0} --head={head}" in calls[0]
-        assert "PR の変更のテストスイート: p:test-cli,q:test-hooks" in r.stderr
+        assert "PR の変更のテストスイート: p:test,q:test-hooks" in r.stderr
         assert "main の変更のテストスイート: なし" in r.stderr
         assert "積: なし" in r.stderr
-        assert _skipped(r.stdout) == ["p:test-cli", "q:test-hooks"]
+        assert _skipped(r.stdout) == ["p:test", "q:test-hooks"]
 
 
 def _stack_run(env: _Env, m0: str, qbase: str, head: str, **extra: str):
@@ -414,21 +481,21 @@ def test_stack_overlap_remains(env: _Env) -> None:
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
-        env.set_tasks_for_base(qbase, "p:test-cli", "q:test-hooks")
-        env.set_tasks_for_base(m0, "q:test-hooks", "p:test-unit")
+        env.set_tasks_for_base(qbase, "p:test", "q:test-hooks")
+        env.set_tasks_for_base(m0, "q:test-hooks", "p:test-skills")
     with when_step("積のモードで、テストスイートの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
     with then_step("共通するテストスイートだけを出力し、nx を 2 回呼ぶ"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout, lint="run")
-        assert lanes == [{"lane": "q:test-hooks", "slug": "q-test-hooks"}]
+        assert lanes == [_job("q:test-hooks")]
         assert count == "1"
         calls = _affected(env)
         assert len(calls) == 2
         assert f"--base={qbase} --head={head}" in calls[0]
         assert f"--base={m0} --head={qbase}" in calls[1]
         assert "積: q:test-hooks" in r.stderr
-        assert _skipped(r.stdout) == ["p:test-cli"]
+        assert _skipped(r.stdout) == ["p:test"]
 
 
 @allure.title(
@@ -442,15 +509,15 @@ def test_stack_skipped_lists_pr_lanes_outside_product_sorted(env: _Env) -> None:
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
-        env.set_tasks_for_base(qbase, "q:test-hooks", "p:test-unit", "p:test-cli")
-        env.set_tasks_for_base(m0, "p:test-unit")
+        env.set_tasks_for_base(qbase, "q:test-hooks", "p:test-skills", "p:test")
+        env.set_tasks_for_base(m0, "p:test-skills")
     with when_step("積のモードで、テストスイートの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
     with then_step("積から外れた 2 件を、名前順で skipped へ出力する"):
         assert r.returncode == 0, r.stderr
         lanes, _ = _parse(r.stdout, lint="run")
-        assert [x["lane"] for x in lanes] == ["p:test-unit"]
-        assert _skipped(r.stdout) == ["p:test-cli", "q:test-hooks"]
+        assert [x["lane"] for x in lanes] == ["p:test-skills"]
+        assert _skipped(r.stdout) == ["p:test", "q:test-hooks"]
 
 
 @allure.title("積モードで共通するテストスイートが存在しないと、lanes を空にして lint は実行する")
@@ -460,7 +527,7 @@ def test_stack_no_overlap(env: _Env) -> None:
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
-        env.set_tasks_for_base(qbase, "p:test-cli")
+        env.set_tasks_for_base(qbase, "p:test")
         env.set_tasks_for_base(m0, "q:test-hooks")
     with when_step("積のモードで、テストスイートの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
@@ -468,7 +535,7 @@ def test_stack_no_overlap(env: _Env) -> None:
         assert r.returncode == 0, r.stderr
         assert _parse(r.stdout, lint="run") == ([], "0")
         assert "積: なし" in r.stderr
-        assert _skipped(r.stdout) == ["p:test-cli"]
+        assert _skipped(r.stdout) == ["p:test"]
 
 
 @allure.title("積モードでは、NO_PREV が true でも run-many を使わない")
@@ -508,7 +575,7 @@ def test_stack_single_option_is_usage_error(env: _Env, opt: str) -> None:
 def test_stack_unreadable_sha_falls_back_to_normal(env: _Env, bad: str) -> None:
     """`--pr-main` か `--queue-base` の sha が、リポジトリに存在しない場合のテストです。終了コード 0 で終わり、標準エラーに `WARN` を出力し、通常のモードとして `affected` を 1 回呼んで `count` が 1 になることを確認します。"""
     with given_step(f"積の指定のうち {bad} の sha が、リポジトリに存在しない"):
-        env.set_tasks("p:test-unit")
+        env.set_tasks("p:test-skills")
         good = env.head
         pr_main = "0" * 40 if bad == "pr_main" else good
         queue_base = "0" * 40 if bad == "queue_base" else good

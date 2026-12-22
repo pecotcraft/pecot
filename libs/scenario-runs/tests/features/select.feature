@@ -57,11 +57,11 @@ Feature: 再実行の選択
   @req-select-002
   Rule: 普段のシステムテストの実行は、@eval を流さない
 
-    Scenario: 記録の無い @eval があっても、test-features-system は claude plugin eval を呼ばない
+    Scenario: 記録の無い @eval があっても、test-features-sandbox は claude plugin eval を呼ばない
       Given 記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある
       When 開発者が次のコマンドでシナリオを実行する
         """
-        pnpm exec nx run pecot-workflow:test-features-system
+        pnpm exec nx run pecot-workflow:test-features-sandbox
         """
       Then @eval の無い Scenario だけが実行される
       And `claude plugin eval` は呼ばれない

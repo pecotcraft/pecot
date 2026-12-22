@@ -39,7 +39,11 @@ from scenario import given_step, then_step, when_step
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, read_output, run_attached  # noqa: E402
-from lane_targets import excluded_lane_targets  # noqa: E402
+from lane_targets import (  # noqa: E402
+    excluded_lane_targets,
+    extra_test_targets,
+    outside_lane_targets,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _NX_JSON = _REPO_ROOT / "nx.json"
@@ -229,8 +233,8 @@ class _Workspace:
         shutil.rmtree(self.repo / ".nx", ignore_errors=True)
 
 
-# lane 名 → test-<lane> target の inputs。実リポと同じく 1 project（fx）の target として並べ、
-# `test`（nx:noop）が dependsOn で束ねる。None は targetDefaults（test-*）の inputs を使う
+# lane 名 → test-<lane> target の inputs。1 project（fx）の target として並べ、
+# テストが 1 度に起動できるよう、`test`（nx:noop）が dependsOn で束ねる。None は targetDefaults（test-*）の inputs を使う
 # テストスイートで、projectRoot 全体が入力になるため別 project（lane-defaults）に置く。
 # 実リポの 3 つの Globals を通る流れ（namedInput の入れ子）と、targetDefaults 経由の流れがある。
 # 両方で runtime / env が有効になることを見る。
@@ -672,18 +676,19 @@ def _project_jsons() -> list[Path]:
     return found
 
 
-# test-features-system は外部のシステムにつなぐので cache: false で、起点の test にも束ねない。
-_EXCLUDED_LANE_TARGETS = excluded_lane_targets() | {"test-features-system"}
+# テスト環境につなぐ target（test-features-sandbox・test-features-aws）は、cache: false にする。
+_EXCLUDED_LANE_TARGETS = excluded_lane_targets() | outside_lane_targets()
 
 
 def _is_test_or_lint(target: str) -> bool:
-    """キャッシュし、起点の test / lint が束ねる target（起点の test / lint と、target の test-* / lint-*）。
+    """キャッシュする target（test / lint と、test-* / lint-* と、NX_LANE_EXTRA_TEST_TARGETS の target）。
 
-    nx-lanes.sh がテストスイートから除く target と test-features-system は含めない。
+    nx-lanes.sh がテストスイートから除く target と、テスト環境につなぐ target は含めない。
     """
     if target in _EXCLUDED_LANE_TARGETS:
         return False
-    return target in {"test", "lint"} or target.startswith(("test-", "lint-"))
+    named = target in {"test", "lint"} or target.startswith(("test-", "lint-"))
+    return named or target in extra_test_targets()
 
 
 def _declared_targets() -> list[tuple[str, str, dict]]:
@@ -779,16 +784,16 @@ def test_graph_has_no_test_or_lint_target_outside_project_json(
         assert resolved == declared
 
 
-@allure.title("起点の test と lint は、同じ project の target だけを束ねる")
+@allure.title("起点の lint は、同じ project の lint-* の target だけを束ねる")
 def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> None:
-    """`nx:noop` の起点の target のテストです。`dependsOn` が、同じ project の `test-*` または `lint-*` の target と過不足なく一致することを確認します。"""
+    """`nx:noop` の起点の target のテストです。`dependsOn` が、同じ project の `lint-*` の target と過不足なく一致することを確認します。"""
     with given_step("nx が解決した target の一覧がある"):
         targets = resolved_targets
     with when_step("起点の target ごとに、同じ project のテストスイートを集める"):
         bundled = {}
         for key, config in targets.items():
             project, target = key.split(":", 1)
-            if target not in {"test", "lint"} or config.get("executor") != "nx:noop":
+            if target != "lint" or config.get("executor") != "nx:noop":
                 continue
             lanes = {
                 t
@@ -840,12 +845,12 @@ def test_cacheable_target_declares_runtime_and_env(
 @allure.title("{project_target} は、そのテストスイート固有の runtime を入力に宣言する")
 @pytest.mark.parametrize(
     ("project_target", "commands"),
-    [("pecot-tools:test-cli", ["aws --version | cut -d' ' -f1"])],
+    [("pecot-tools:test", ["aws --version | cut -d' ' -f1"])],
 )
 def test_lane_specific_runtime_is_declared(
     nx_bin: Path, project_target: str, commands: list[str]
 ) -> None:
-    """`pecot-tools:test-cli` の runtime のテストです。`aws --version` から版の先頭の 1 語だけを取り出すコマンドが、入力の runtime に含まれることを確認します。"""
+    """`pecot-tools:test` の runtime のテストです。`aws --version` から版の先頭の 1 語だけを取り出すコマンドが、入力の runtime に含まれることを確認します。"""
     with given_step(f"{project_target} の target がある"):
         target_name = project_target
     with when_step("target の runtime の入力を読む"):
@@ -888,7 +893,7 @@ _SLIDEV = "plugins/pecot-visual/assets/slidev/"
 
 
 @allure.title("{project_target} は、eslint plugin の dist を作る build-slidev を先に実行する")
-@pytest.mark.parametrize("project_target", ["pecot-visual:test-cli"])
+@pytest.mark.parametrize("project_target", ["pecot-visual:test"])
 def test_lane_that_runs_template_eslint_plugins_builds_them_first(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
@@ -902,17 +907,17 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
 
 
 @allure.title(
-    "pecot-visual:test-cli の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
+    "pecot-visual:test の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
 )
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
-    """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
-    with given_step("pecot-visual:test-cli のテストスイートがある"):
-        project_target = "pecot-visual:test-cli"
+    """`assets/slidev` のうち、`pecot-visual:test` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
+    with given_step("pecot-visual:test のテストスイートがある"):
+        project_target = "pecot-visual:test"
     with when_step("テストスイートの inputs から slidev のファイルを集める"):
         files = [
             f for f in _target_inputs(nx_bin, project_target)["files"] if f.startswith(_SLIDEV)
         ]
-        attach_json(f"pecot-visual:test-cli の inputs の {_SLIDEV} の files", files)
+        attach_json(f"pecot-visual:test の inputs の {_SLIDEV} の files", files)
     with then_step("eslint の設定と plugin のソースだけが入り、レイアウトとテストは入らない"):
         assert _SLIDEV + "deck-lint.config.js" in files
         assert _SLIDEV + "deck-lint.env.config.js" in files
@@ -1021,19 +1026,12 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "pecot-visual:build-slidev",
         "pecot-tools:build-cli",
         "pecot-workflow:build-cli",
-        "pecot-workflow:test",
         "pecot-workflow:lint",
-        "pecot-visual:test",
         "pecot-visual:lint",
-        "pecot-tools:test",
-        "nx-release:test",
         "text-rules:install",
         "text-rules:build",
-        "text-rules:test",
-        "pecot-workflow:test-features-system",
-        "pecot-visual:test-features-system",
-        "pecot-tools:test-features-system",
-        "pecot-coordinator:test-features-system",
+        "pecot-workflow:test-features-sandbox",
+        "pecot-tools:test-features-aws",
         "pecot-workflow:test-features-eval",
         "pecot-visual:test-features-eval",
         "pecot-coordinator:test-features-eval",
@@ -1053,7 +1051,7 @@ def test_non_cacheable_target_says_cache_false(
 
 @allure.title("nx:noop の起点の target は、inputs を持たない")
 def test_noop_entry_targets_have_no_inputs(resolved_targets: dict[str, dict]) -> None:
-    """起点の `test` と `lint` のテストです。`nx.json` の `nx:noop` の `inputs` が空で、解決後の起点の target も `inputs` が空であることを確認します。"""
+    """起点の `lint` のテストです。`nx.json` の `nx:noop` の `inputs` が空で、解決後の起点の target も `inputs` が空であることを確認します。"""
     with given_step("nx.json と、nx が解決した target の一覧がある"):
         nx_json_path = _NX_JSON
     with when_step("nx.json を読む"):
@@ -1063,16 +1061,9 @@ def test_noop_entry_targets_have_no_inputs(resolved_targets: dict[str, dict]) ->
         entries = {
             key: config
             for key, config in resolved_targets.items()
-            if config.get("executor") == "nx:noop" and key.split(":", 1)[1] in {"test", "lint"}
+            if config.get("executor") == "nx:noop" and key.split(":", 1)[1] == "lint"
         }
-        assert {
-            "pecot-visual:lint",
-            "pecot-visual:test",
-            "pecot-workflow:test",
-            "pecot-workflow:lint",
-            "pecot-tools:test",
-            "text-rules:test",
-        } <= set(entries)
+        assert {"pecot-visual:lint", "pecot-workflow:lint"} <= set(entries)
         for key, config in entries.items():
             assert config.get("inputs") == [], f"{key} の inputs が空でない: {config.get('inputs')}"
 
@@ -1101,12 +1092,12 @@ def test_affected_uses_task_level_selection() -> None:
 
 @allure.title("nx-release のテストは、入っている nx の版を入力として読む")
 def test_nx_release_test_reads_the_installed_nx_version() -> None:
-    """`libs/nx-release/project.json` の `test-unit` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
+    """`libs/nx-release/project.json` の `test` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
     with given_step("nx-release の project.json がある"):
         project_json = _REPO_ROOT / "libs" / "nx-release" / "project.json"
-    with when_step("test-unit の inputs を読む"):
+    with when_step("test の inputs を読む"):
         data = json.loads(project_json.read_text("utf-8"))
-        inputs = data["targets"]["test-unit"]["inputs"]
+        inputs = data["targets"]["test"]["inputs"]
     with then_step("入っている nx の版を入力として読む"):
         assert "{workspaceRoot}/package-lock.json" not in inputs
         runtimes = [i["runtime"] for i in inputs if isinstance(i, dict) and "runtime" in i]

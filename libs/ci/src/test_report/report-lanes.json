@@ -1,9 +1,9 @@
 [
   {
     "project": "pecot-workflow",
-    "target": "test-cli",
+    "target": "test",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-cli/allure-results"
+    "results": "plugins/pecot-workflow/test-results/test/allure-results"
   },
   {
     "project": "pecot-workflow",
@@ -31,9 +31,9 @@
   },
   {
     "project": "pecot-workflow",
-    "target": "test-features-system",
+    "target": "test-features-sandbox",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-features-system/allure-results",
+    "results": "plugins/pecot-workflow/test-results/test-features-sandbox/allure-results",
     "ci_only": true
   },
   {
@@ -44,15 +44,16 @@
   },
   {
     "project": "pecot-workflow",
-    "target": "test-features-records",
+    "target": "eval-records",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-features-records/allure-results"
+    "results": "plugins/pecot-workflow/test-results/eval-records/allure-results"
   },
   {
     "project": "pecot-visual",
-    "target": "test-cli",
+    "target": "test",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-cli/allure-results"
+    "results": "plugins/pecot-visual/test-results/test/allure-results",
+    "shards": 3
   },
   {
     "project": "pecot-visual",
@@ -86,28 +87,21 @@
   },
   {
     "project": "pecot-visual",
-    "target": "test-features-system",
-    "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-features-system/allure-results",
-    "ci_only": true
-  },
-  {
-    "project": "pecot-visual",
     "target": "test-features-eval",
     "plugin": "pecot-visual",
     "excluded": "シナリオ（.feature）の @eval の判定。claude plugin eval で子のエージェントを呼ぶので、CI のテストスイートにしない。手で起動する（.githooks/src/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-visual",
-    "target": "test-features-records",
+    "target": "eval-records",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-features-records/allure-results"
+    "results": "plugins/pecot-visual/test-results/eval-records/allure-results"
   },
   {
     "project": "pecot-tools",
-    "target": "test-cli",
+    "target": "test",
     "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test-cli/allure-results"
+    "results": "plugins/pecot-tools/test-results/test/allure-results"
   },
   {
     "project": "pecot-tools",
@@ -117,21 +111,15 @@
   },
   {
     "project": "pecot-tools",
-    "target": "test-features-system",
+    "target": "test-features-aws",
     "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test-features-system/allure-results",
+    "results": "plugins/pecot-tools/test-results/test-features-aws/allure-results",
     "ci_only": true
   },
   {
     "project": "pecot-coordinator",
-    "target": "test-skills",
-    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
-  },
-  {
-    "project": "pecot-coordinator",
-    "target": "test-features-system",
-    "results": "plugins/pecot-coordinator/test-results/test-features-system/allure-results",
-    "ci_only": true
+    "target": "test",
+    "results": "plugins/pecot-coordinator/test-results/test/allure-results"
   },
   {
     "project": "pecot-coordinator",
@@ -140,18 +128,18 @@
   },
   {
     "project": "pecot-coordinator",
-    "target": "test-features-records",
-    "results": "plugins/pecot-coordinator/test-results/test-features-records/allure-results"
+    "target": "eval-records",
+    "results": "plugins/pecot-coordinator/test-results/eval-records/allure-results"
   },
   {
     "project": "ja-writing",
-    "target": "test-unit",
-    "results": "libs/ja-writing/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/ja-writing/test-results/test/allure-results"
   },
   {
     "project": "text-rules",
-    "target": "test-unit",
-    "results": "libs/text-rules/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/text-rules/test-results/test/allure-results"
   },
   {
     "project": "text-rules",
@@ -160,13 +148,13 @@
   },
   {
     "project": "workflow-core",
-    "target": "test-unit",
-    "results": "libs/workflow-core/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/workflow-core/test-results/test/allure-results"
   },
   {
     "project": "scenario-runs",
-    "target": "test-unit",
-    "results": "libs/scenario-runs/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/scenario-runs/test-results/test/allure-results"
   },
   {
     "project": "scenario-runs",
@@ -175,14 +163,14 @@
   },
   {
     "project": "pecot-actions",
-    "target": "test-unit",
+    "target": "test",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test-unit/allure-results"
+    "results": "libs/actions/test-results/test/allure-results"
   },
   {
     "project": "interface-spec",
-    "target": "test-unit",
-    "results": "libs/interface-spec/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/interface-spec/test-results/test/allure-results"
   },
   {
     "project": "interface-spec",
@@ -206,13 +194,13 @@
   },
   {
     "project": "ci",
-    "target": "test-ci",
-    "results": "libs/ci/test-results/test-ci/allure-results"
+    "target": "test",
+    "results": "libs/ci/test-results/test/allure-results"
   },
   {
     "project": "githooks",
-    "target": "test-checks",
-    "results": ".githooks/test-results/test-checks/allure-results"
+    "target": "test",
+    "results": ".githooks/test-results/test/allure-results"
   },
   {
     "project": "ci",
@@ -221,7 +209,7 @@
   },
   {
     "project": "nx-release",
-    "target": "test-unit",
-    "results": "libs/nx-release/test-results/test-unit/allure-results"
+    "target": "test",
+    "results": "libs/nx-release/test-results/test/allure-results"
   }
 ]

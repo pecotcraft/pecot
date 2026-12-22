@@ -26,16 +26,12 @@ _LANES = {
     f"{directory}:{name}": target
     for directory, project in _PROJECTS.items()
     for name, target in project["targets"].items()
-    if name.startswith("test-") and target["executor"] != "nx:noop"
+    if name == "test" or name.startswith("test-")
 }
 
 
 def _directory(lane_name: str) -> str:
     return lane_name.split(":")[0]
-
-
-def _target(lane_name: str) -> str:
-    return lane_name.split(":")[1]
 
 
 def _command_words(lane: dict) -> list[str]:
@@ -47,8 +43,9 @@ def _command_tests(lane: dict) -> list[str]:
     return [Path(word).name for word in _command_words(lane)]
 
 
-# 新しいテストのファイルは test-checks の glob で拾い、テストスイートへの未登録を見る確認を動かす。
-_GLOB_LANE = "test-checks"
+# 新しいテストのファイルはこの 2 つの glob で拾い、テストスイートへの未登録を見る確認を動かす。
+_GLOB_LANES = {".githooks:test", "libs/ci:test-checks"}
+_GRAPH_LANES = _GLOB_LANES | {"libs/ci:test-nx-cache", "libs/ci:test-nx-affected"}
 _TEST_GLOB = "{projectRoot}/tests/test_*.py"
 _BROAD_INPUTS = {
     "default",
@@ -57,23 +54,6 @@ _BROAD_INPUTS = {
     "{projectRoot}/tests/**/*",
     "{projectRoot}/tests/*",
 }
-
-
-@allure.title("{directory} の test の起点の target は、すべてのテストスイートをまとめて実行する")
-@pytest.mark.parametrize("directory", _PROJECT_DIRS)
-def test_test_entry_bundles_exactly_the_lanes(directory: str) -> None:
-    """`project.json` の `test` の target のテストです。executor が `nx:noop` で、`dependsOn` が `test-` で始まるテストスイートの集合と一致することを確認します。"""
-    with given_step("project.json に test の target がある"):
-        project = _PROJECTS[directory]
-
-    with when_step("test の target を読む"):
-        entry = project["targets"]["test"]
-
-    with then_step("executor が nx:noop で、全テストスイートを依存に持つ"):
-        assert entry["executor"] == "nx:noop"
-        assert {f"{directory}:{name}" for name in entry["dependsOn"]} == {
-            name for name in _LANES if _directory(name) == directory
-        }
 
 
 @allure.title("{directory} の tests の各テストのファイルは、ちょうど 1 つのテストスイートに載る")
@@ -116,7 +96,7 @@ def test_command_names_the_full_path_of_each_test(lane_name: str) -> None:
 @allure.title("{lane_name} は、広い入力を使わず、必要な入力だけを宣言する")
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_declares_narrow_inputs(lane_name: str) -> None:
-    """テストスイートの `inputs` のテストです。`default` などの広い入力を含まず、`test_*.py` の glob は `test-checks` だけが持ち、ほかのテストスイートは自分のテストのファイルを入力に挙げていることを確認します。"""
+    """テストスイートの `inputs` のテストです。`default` などの広い入力を含まず、`test_*.py` の glob は githooks の `test` と ci の `test-checks` だけが持つことを確認します。ほかのテストスイートが、自分のテストのファイルを入力に挙げていることも確認します。"""
     with given_step(f"{lane_name} のテストスイートがある"):
         lane = _LANES[lane_name]
 
@@ -125,9 +105,9 @@ def test_lane_declares_narrow_inputs(lane_name: str) -> None:
 
     with then_step("広い入力が無く、重複せず、テストごとの入力がある"):
         assert not _BROAD_INPUTS & {i for i in inputs if isinstance(i, str)}
-        assert (_TEST_GLOB in inputs) == (_target(lane_name) == _GLOB_LANE)
+        assert (_TEST_GLOB in inputs) == (lane_name in _GLOB_LANES)
         assert len(inputs) == len({json.dumps(i, sort_keys=True) for i in inputs}), "重複した入力"
-        if _target(lane_name) != _GLOB_LANE:
+        if lane_name not in _GLOB_LANES:
             for name in _command_tests(_LANES[lane_name]):
                 assert f"{{projectRoot}}/tests/{name}" in inputs, (
                     f"{lane_name} の inputs に {name} が無い"
@@ -148,11 +128,11 @@ def test_lane_waits_for_the_shared_install(lane_name: str) -> None:
         assert {"projects": ["pecot"], "target": "install"} in depends_on
 
 
-@allure.title("githooks の test-checks のテストスイートは、text-rules の build を待つ")
-def test_checks_lane_waits_for_the_text_rules_build() -> None:
-    """githooks の `test-checks` の `dependsOn` のテストです。`test_check_text.py` が使う `libs/text-rules/dist` を作るため、`text-rules` の `build` の target が含まれていることを確認します。"""
-    with given_step("githooks の test-checks のテストスイートがある"):
-        lane = _LANES[".githooks:test-checks"]
+@allure.title("githooks の test のテストスイートは、text-rules の build を待つ")
+def test_githooks_lane_waits_for_the_text_rules_build() -> None:
+    """githooks の `test` の `dependsOn` のテストです。`test_check_text.py` が使う `libs/text-rules/dist` を作るため、`text-rules` の `build` の target が含まれていることを確認します。"""
+    with given_step("githooks の test のテストスイートがある"):
+        lane = _LANES[".githooks:test"]
 
     with when_step("テストスイートの dependsOn を読む"):
         depends_on = lane["dependsOn"]
@@ -164,7 +144,7 @@ def test_checks_lane_waits_for_the_text_rules_build() -> None:
 @allure.title("{lane_name} は、共通の入力を使う")
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_uses_the_shared_inputs(lane_name: str) -> None:
-    """テストスイートの `inputs` のテストです。`githooksTestGlobals` を含み、`githooksGraphInputs` は `test-nx-cache` など 3 つのテストスイートだけが含むことを確認します。"""
+    """テストスイートの `inputs` のテストです。`githooksTestGlobals` を含み、`githooksGraphInputs` は `test-nx-cache` など 4 つのテストスイートだけが含むことを確認します。"""
     with given_step(f"{lane_name} のテストスイートがある"):
         lane = _LANES[lane_name]
 
@@ -173,6 +153,4 @@ def test_lane_uses_the_shared_inputs(lane_name: str) -> None:
 
     with then_step("共通の入力を使う"):
         assert "githooksTestGlobals" in inputs
-        assert ("githooksGraphInputs" in inputs) == (
-            _target(lane_name) in {"test-nx-cache", "test-nx-affected", "test-checks"}
-        )
+        assert ("githooksGraphInputs" in inputs) == (lane_name in _GRAPH_LANES)

@@ -6,7 +6,7 @@
 # なぜ `-t test` / `-t lint` でなく target 名を並べるのか (#1232)。
 #   nx 24 のタスク単位 affected は、変更が届いた「要求 target のタスク」だけを選ぶ。
 #   選んだタスクの依存は、丸ごと実行対象に足される。
-#   起点（`test` / `lint` の nx:noop）を要求すると、起点自身が project 全体を入力にして affected になる。
+#   起点（`lint` の nx:noop）を要求すると、起点自身が project 全体を入力にして affected になる。
 #   その結果、全 target が残る。
 #   target を直接要求すれば、変更が届いた target だけが選ばれる。
 #   target 名の glob（`-t 'test-*'`）は完全一致で 0 件になるため使えない。
@@ -33,12 +33,12 @@
 #       check-version-plan-required.sh もこの関数で graph を取る。
 #   nx_lane_targets <nx_bin> <repo_root> <test|lint>
 #                                    → 該当 target 名をカンマ区切り 1 行で stdout へ出す。失敗で非 0。
-#       名前が `^test(-|$)`（test）または `^lint(-|$)`（lint）に当たる target を集める。
+#       名前が `^test(-|$)` か NX_LANE_EXTRA_TEST_TARGETS にある（test）、または `^lint(-|$)`（lint）に当たる target を集める。
 #       ただし executor が nx:noop または nx:run-script の target は除く。
 #       - nx:noop（target を束ねる起点）は除く。起点を `-t` に入れると、起点自身が affected になる。
 #       - nx:run-script（package.json の scripts 由来。例: postinstall）は、名前が合っても
 #         チェックの対象ではないので除く。
-#       - 実体の `test` / `lint` target（pecot-tools の `lint` など）は集まる。
+#       - 実体の `test` / `lint` target（project の本体のテストの `test`、pecot-tools の `lint` など）は集まる。
 #       名前が NX_LANE_EXCLUDED_TARGETS にある target も除く。
 
 # repo root・node・nx を fail-closed で解決する。呼び出し側は失敗で exit する。
@@ -73,8 +73,12 @@ nx_graph_json() {
 }
 
 # CI のテストスイートとキャッシュの対象にしない target。claude plugin eval で子のエージェントを呼ぶので、手で起動する（cache: false）。
-# .githooks/tests の lane_targets.py がこの行を読む。
+# libs/ci/tests の lane_targets.py が、下の 3 つの変数の行を読む。
 NX_LANE_EXCLUDED_TARGETS="test-features-eval"
+# 名前が test で始まらないが、CI のテストスイートと同じく実行する target。@eval の実行の記録を Allure の結果にする。
+NX_LANE_EXTRA_TEST_TARGETS="eval-records"
+# 外の環境につなぐ target。鍵が要るので、CI だけが実行する。run-affected-tests.sh は、すべてを実行するフォールバックで除く。
+NX_LANE_OUTSIDE_TARGETS="test-features-sandbox test-features-aws"
 
 # graph の JSON から kind に当たる target 名を重複なし・昇順で 1 行 1 件出す。
 # shellcheck disable=SC2016  # node へ渡す JS 本文
@@ -84,12 +88,13 @@ const kind = process.argv[2];
 const pattern = kind === "test" ? /^test(-|$)/ : /^lint(-|$)/;
 const skippedExecutors = new Set(["nx:noop", "nx:run-script"]);
 const excludedTargets = new Set(process.argv[3].split(" ").filter(Boolean));
+const extraTargets = new Set(kind === "test" ? process.argv[4].split(" ").filter(Boolean) : []);
 const nodes = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).graph.nodes;
 const names = new Set();
 for (const node of Object.values(nodes)) {
     const targets = (node.data && node.data.targets) || {};
     for (const [target, config] of Object.entries(targets)) {
-        if (!pattern.test(target) || excludedTargets.has(target)) continue;
+        if (!(pattern.test(target) || extraTargets.has(target)) || excludedTargets.has(target)) continue;
         if (skippedExecutors.has(config && config.executor)) continue;
         names.add(target);
     }
@@ -128,7 +133,7 @@ nx_lane_targets() {
     fi
 
     local names
-    if ! names=$(node -e "$_nx_lane_names_js" "$work/graph.json" "$kind" "$NX_LANE_EXCLUDED_TARGETS" 2> "$work/node.err"); then
+    if ! names=$(node -e "$_nx_lane_names_js" "$work/graph.json" "$kind" "$NX_LANE_EXCLUDED_TARGETS" "$NX_LANE_EXTRA_TEST_TARGETS" 2> "$work/node.err"); then
         {
             echo "ERROR: nx graph の出力から $kind の target 名を読めませんでした。"
             sed 's/^/       /' "$work/node.err"

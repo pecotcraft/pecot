@@ -15,7 +15,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
-from lane_targets import excluded_lane_targets  # noqa: E402
+from lane_targets import (  # noqa: E402
+    excluded_lane_targets,
+    extra_test_targets,
+    outside_lane_targets,
+)
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -25,43 +29,41 @@ _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
 _TARGETS = _REPO / "libs/interface-spec/targets.json"
 
 _INCLUDED = [
+    "ci:test",
     "ci:test-checks",
-    "ci:test-ci",
     "ci:test-nx-affected",
     "ci:test-nx-cache",
-    "githooks:test-checks",
+    "githooks:test",
+    "interface-spec:test",
     "interface-spec:test-features",
     "interface-spec:test-site",
-    "interface-spec:test-unit",
-    "ja-writing:test-unit",
-    "nx-release:test-unit",
-    "pecot-actions:test-unit",
-    "pecot-coordinator:test-features-records",
-    "pecot-coordinator:test-features-system",
-    "pecot-coordinator:test-skills",
-    "pecot-tools:test-cli",
-    "pecot-tools:test-features-system",
+    "ja-writing:test",
+    "nx-release:test",
+    "pecot-actions:test",
+    "pecot-coordinator:eval-records",
+    "pecot-coordinator:test",
+    "pecot-tools:test",
+    "pecot-tools:test-features-aws",
     "pecot-tools:test-release",
-    "pecot-visual:test-cli",
+    "pecot-visual:eval-records",
+    "pecot-visual:test",
     "pecot-visual:test-features",
-    "pecot-visual:test-features-records",
-    "pecot-visual:test-features-system",
     "pecot-visual:test-hooks",
     "pecot-visual:test-release",
     "pecot-visual:test-skills",
     "pecot-visual:test-slidev",
-    "pecot-workflow:test-cli",
+    "pecot-workflow:eval-records",
+    "pecot-workflow:test",
     "pecot-workflow:test-features",
-    "pecot-workflow:test-features-records",
-    "pecot-workflow:test-features-system",
+    "pecot-workflow:test-features-sandbox",
     "pecot-workflow:test-hooks",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",
+    "scenario-runs:test",
     "scenario-runs:test-features",
-    "scenario-runs:test-unit",
+    "text-rules:test",
     "text-rules:test-features",
-    "text-rules:test-unit",
-    "workflow-core:test-unit",
+    "workflow-core:test",
 ]
 
 
@@ -74,13 +76,15 @@ def _project_files() -> list[str]:
 
 
 def _test_targets() -> dict[tuple[str, str], tuple[str, dict[str, Any]]]:
-    """全部の project.json の test-* の target（nx:noop を除く）を、(project, target) から (project の root, 定め) で引く。"""
+    """全部の project.json のテストスイートの target を、(project, target) から (project の root, 定め) で引く。名前が `test`・`test-*` か、`NX_LANE_EXTRA_TEST_TARGETS` にあるもので、nx:noop は除く。"""
     found: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
+    extra = extra_test_targets()
     for path in _project_files():
         project = json.loads((_REPO / path).read_text(encoding="utf-8"))
         root = str(PurePosixPath(path).parent)
         for target, definition in project.get("targets", {}).items():
-            if target.startswith("test-") and definition.get("executor") != "nx:noop":
+            named = target == "test" or target.startswith("test-") or target in extra
+            if named and definition.get("executor") != "nx:noop":
                 found[(project["name"], target)] = (root, definition)
     return found
 
@@ -113,7 +117,7 @@ def test_project_files_include_all_kinds() -> None:
 
 @allure.title("nx の test target は、すべて report-lanes.json に載っている")
 def test_every_test_target_is_listed() -> None:
-    """`project.json` に定義された `test-` で始まる target（`nx:noop` を除く）のテストです。`report-lanes.json` に載っていない target が 1 件も存在しないことを確認します。"""
+    """`project.json` に定義されたテストスイートの target（`test`・`test-*`・`eval-records`）のテストです。`report-lanes.json` に載っていない target が 1 件も存在しないことを確認します。"""
     with given_step("project.json の test target と report-lanes.json がある"):
         pass
     with when_step("nx の test target を読み、report-lanes.json に載る項目と突き合わせる"):
@@ -162,7 +166,7 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     with then_step(
         "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
     ):
-        assert keys <= {"project", "target", "plugin", "results", "excluded", "ci_only"}
+        assert keys <= {"project", "target", "plugin", "results", "excluded", "ci_only", "shards"}
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -178,25 +182,23 @@ def test_included_lanes_match_the_list() -> None:
         assert included == _INCLUDED
 
 
-@allure.title(
-    "CI の結果だけを使う項目は、テスト環境につなぐ test-features-system のテストスイートだけになる"
-)
-def test_ci_only_lanes_are_the_system_scenarios() -> None:
-    """`ci_only` を持つ項目のテストです。`test-report.yml` で動かさないテストスイートが、`results` を持つ `test-features-system` のテストスイートと一致することを確認します。"""
-    with given_step("report-lanes.json がある"):
-        pass
-    with when_step("ci_only の項目と、results を持つ test-features-system の項目を集める"):
+@allure.title("CI の結果だけを使う項目は、外の環境につなぐ target のテストスイートだけになる")
+def test_ci_only_lanes_are_the_outside_targets() -> None:
+    """`ci_only` を持つ項目のテストです。`test-report.yml` で実行しないテストスイートが、`NX_LANE_OUTSIDE_TARGETS` にある target のテストスイートと一致することを確認します。"""
+    with given_step("report-lanes.json と、外の環境につなぐ target の名前がある"):
+        outside_targets = outside_lane_targets()
+    with when_step("ci_only の項目と、外の環境につなぐ target の項目を集める"):
         ci_only = sorted(
             f"{e['project']}:{e['target']}" for e in _entries() if e.get("ci_only") is True
         )
-        system = sorted(
+        outside = sorted(
             f"{e['project']}:{e['target']}"
             for e in _entries()
-            if "results" in e and e["target"] == "test-features-system"
+            if "results" in e and e["target"] in outside_targets
         )
-    with then_step("2 つの一覧が一致し、どちらも空でない"):
-        assert ci_only == system
-        assert ci_only
+    with then_step("2 つの一覧が一致し、どの target にもテストスイートがある"):
+        assert ci_only == outside
+        assert {lane.split(":")[1] for lane in ci_only} == outside_targets
 
 
 @allure.title(
@@ -324,11 +326,27 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         matrix = json.loads(result.stdout)
         assert [job["lane"] for job in matrix] == _INCLUDED
         assert matrix[0] == {
-            "lane": "ci:test-checks",
-            "slug": "ci-test-checks",
-            "results": "libs/ci/test-results/test-checks/allure-results",
+            "lane": "ci:test",
+            "slug": "ci-test",
+            "results": "libs/ci/test-results/test/allure-results",
         }
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
+
+
+@allure.title("shards を持つテストスイートも、lanes.py は 1 つの job として出力する")
+def test_sharded_lane_stays_one_job(tmp_path: Path) -> None:
+    """`shards` を持つ項目を含む `report-lanes.json` から、`lanes.py` が matrix を作る場合のテストです。テストレポートのワークフローは job を分けないので、そのテストスイートが 1 つの job として出力されることを確認します。"""
+    with given_step("shards が 3 の項目を持つ report-lanes.json がある"):
+        path = tmp_path / "report-lanes.json"
+        path.write_text(
+            json.dumps([{"project": "p", "target": "test", "results": "a", "shards": 3}]),
+            encoding="utf-8",
+        )
+    with when_step("その report-lanes.json で lanes.py を実行する"):
+        result = _run(str(path))
+    with then_step("そのテストスイートの job が 1 つだけ出力される"):
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == [{"lane": "p:test", "slug": "p-test", "results": "a"}]
 
 
 @allure.title("テストスイート名から作る slug は、ci.yml の matrix の式と一致する")
@@ -373,6 +391,8 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         ([{"project": "p", "target": "test-a", "results": "a", "excluded": "x"}], "#1"),
         ([{"project": "p", "target": "test-a"}], "#1"),
         ([{"project": "p", "target": "test-a", "results": "a", "ci_only": "yes"}], "ci_only"),
+        ([{"project": "p", "target": "test-a", "results": "a", "shards": 1}], "shards"),
+        ([{"project": "p", "target": "test-a", "results": "a", "shards": "3"}], "shards"),
         ({"project": "p"}, "配列"),
     ],
     ids=[
@@ -381,6 +401,8 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         "both-kinds",
         "no-kind",
         "ci-only-not-bool",
+        "shards-below-two",
+        "shards-not-int",
         "not-a-list",
     ],
 )

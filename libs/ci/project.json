@@ -6,19 +6,6 @@
     "scope:repo"
   ],
   "targets": {
-    "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": [
-        "test-nx-cache",
-        "test-nx-affected",
-        "test-ci",
-        "test-checks"
-      ],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされる。"
-      }
-    },
     "lint": {
       "executor": "nx:run-commands",
       "inputs": [
@@ -102,7 +89,7 @@
         "cwd": "."
       }
     },
-    "test-ci": {
+    "test": {
       "executor": "nx:run-commands",
       "inputs": [
         "githooksTestGlobals",
@@ -151,7 +138,7 @@
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-ci/allure-results"
+        "{projectRoot}/test-results/test/allure-results"
       ],
       "dependsOn": [
         {

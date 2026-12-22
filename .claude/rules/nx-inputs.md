@@ -27,9 +27,9 @@ inputs に入れるのは、変わったときにこの target の判定が変�
 材料として借りているだけで、持ち主の target が確認しているなら、足しません。代わりに、
 足さない理由を target の metadata か `//inputs-reason` に書きます。
 
-## 例: pecot-visual の test-cli とテーマの素材
+## 例: pecot-visual の test とテーマの素材
 
-test-cli の e2e は、`slide create` などの動作確認に、
+test の e2e は、`slide create` などの動作確認に、
 `cli/tests/fixtures/themes/` 配下の fixture テーマを使います。
 fixture テーマの中身を確認するためではありません。
 本体はテーマを持たず、テーマの中身はテーマ側のリポジトリが確かめます。

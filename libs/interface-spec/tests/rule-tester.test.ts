@@ -25,7 +25,7 @@ async function recorded(body: () => unknown): Promise<Recorded> {
   const previous = getGlobalTestRuntime()
   const runtime = new HolderRuntime()
   setGlobalTestRuntime(runtime)
-  vi.stubEnv('NX_TASK_TARGET_TARGET', 'test-unit')
+  vi.stubEnv('NX_TASK_TARGET_TARGET', 'test')
   try {
     await runRuleCase('sample-rule', 'invalid', 'ケースの題', body)
     return { steps: stepsOf(runtime.messages()) }

@@ -5,7 +5,9 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 cd "$PECOTV_PLUGIN_ROOT"
 
-# --scope=slidev|cli|hooks|release|skills でテストスイート（pecot-visual:test-<scope>）の範囲に絞る。引数なしは全部。
+# --scope=slidev|cli|hooks|release|skills でテストスイートの範囲に絞る。cli は pecot-visual:test、ほかは pecot-visual:test-<scope>。引数なしは全部。
+# PECOT_TEST_SHARD=<i>/<n> は、cli の範囲を n 個に分けた i 番目だけを実行する。CI が job を分けるために渡す。
+# 1 番目はカバレッジを測定するテスト、2 番目からは tests/e2e を vitest の --shard で n-1 個に分けたもの。
 # PECOTV_SKIP_INSTALL=1 は nx 専用で、install・check-pm-guard・build を飛ばす。本ファイルや lock を足したら nx.json の pecotvPluginTestGlobals に足す。
 SCOPE="all"
 for arg in "$@"; do
@@ -24,6 +26,23 @@ done
 SKIP_SHARED=false
 if [ "${PECOTV_SKIP_INSTALL:-0}" = "1" ]; then
     SKIP_SHARED=true
+fi
+
+# CLI_PART は cli の範囲のうち実行する package.json の script。all・test・test:e2e のどれか。E2E_SHARD は vitest の --shard に渡す値。
+CLI_PART="all"
+E2E_SHARD=""
+if [ -n "${PECOT_TEST_SHARD:-}" ]; then
+    if ! [[ $PECOT_TEST_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] \
+        || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ] || [ "${BASH_REMATCH[2]}" -lt 2 ]; then
+        echo "ERROR: PECOT_TEST_SHARD を <i>/<n>（n は 2 以上、i は 1 から n）の形にしてください: $PECOT_TEST_SHARD" >&2
+        exit 1
+    fi
+    if [ "${BASH_REMATCH[1]}" -eq 1 ]; then
+        CLI_PART="test"
+    else
+        CLI_PART="test:e2e"
+        E2E_SHARD="$((BASH_REMATCH[1] - 1))/$((BASH_REMATCH[2] - 1))"
+    fi
 fi
 
 RUN_CLI=false
@@ -139,13 +158,19 @@ if [ "$RUN_CLI" = true ]; then
         ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run build )
     fi
 
-    echo "==> $PNPM --filter @pecot/pecotv-cli run test (cli: vitest run --coverage。閾値を満たすこと)"
-    # shellcheck disable=SC2086
-    ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run test )
+    if [ "$CLI_PART" != "test:e2e" ]; then
+        echo "==> $PNPM --filter @pecot/pecotv-cli run test (cli: vitest run --coverage。閾値を満たすこと)"
+        # shellcheck disable=SC2086
+        ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run test )
+    fi
 
-    echo "==> $PNPM --filter @pecot/pecotv-cli run test:e2e (cli: vitest run --config vitest.e2e.config.ts)"
-    # shellcheck disable=SC2086
-    ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run test:e2e )
+    if [ "$CLI_PART" != "test" ]; then
+        e2e_args=()
+        [ -z "$E2E_SHARD" ] || e2e_args=(--shard="$E2E_SHARD")
+        echo "==> $PNPM --filter @pecot/pecotv-cli run test:e2e ${e2e_args[*]} (cli: vitest run --config vitest.e2e.config.ts)"
+        # shellcheck disable=SC2086
+        ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run test:e2e "${e2e_args[@]}" )
+    fi
 fi
 
 if [ "$RUN_HOOKS" = true ]; then

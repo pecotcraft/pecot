@@ -98,7 +98,7 @@ export function allureCommand(repositoryRoot: string, project: ScenarioProject, 
   const recordOf = recordReader(repositoryRoot)
   const scenarios = scenarioDefinitions(repositoryRoot, project).filter(scenario => scenario.kind === 'eval')
   if (scenarios.length === 0) {
-    throw new Error(`${project.project} に @eval の Scenario が無いので、Allure の結果を書けません。@eval の Scenario を追加するか、test-features-records を project.json と report-lanes.json から削除してください`)
+    throw new Error(`${project.project} に @eval の Scenario が無いので、Allure の結果を書けません。@eval の Scenario を追加するか、eval-records を project.json と report-lanes.json から削除してください`)
   }
   for (const scenario of scenarios) {
     writeAllureResult(out, allureResult({ project: project.project, scenario, record: recordOf(scenario.feature, scenario.name), uuid: randomUUID(), now }))
