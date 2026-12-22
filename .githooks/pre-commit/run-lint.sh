@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # repo root
 
-# .githooks/gitlint/ と libs/ci/src/ の pages_site・test_report の Python を pyright --strict で確認する。
+# .githooks/gitlint/ の Python を pyright --strict で確認する。libs/ci/src/ の Python は ci:lint（libs/ci/bin/run-lint.sh）が確認する。
 
 if ! command -v uv &>/dev/null; then
     echo "ERROR: githooks-lint 実行に uv が必要です (pre-commit フック githooks-lint)。" >&2
@@ -34,10 +34,3 @@ uv pip install --quiet --python "$VENV_DIR/bin/python" "gitlint==$GITLINT_VERSIO
 # npm 11 は、cwd から上の package.json が pnpm を宣言していると npx を止めるので、cwd を / にして絶対パスを渡す。
 REPO_ROOT="$PWD"
 ( cd / && npx --yes pyright@1.1.410 --pythonpath "$REPO_ROOT/$VENV_DIR/bin/python" --project "$REPO_ROOT/.githooks/gitlint" )
-# pages_site は標準ライブラリだけを使うので、venv を渡さない。
-( cd / && npx --yes pyright@1.1.410 --project "$REPO_ROOT/libs/ci/src/pages_site" )
-# test_report/pytest/scenario.py は allure を読むので、run-pytest.sh と同じ版の allure-pytest の venv を渡す。
-REPORT_VENV_DIR="libs/ci/.venv"
-uv venv "$REPORT_VENV_DIR" --quiet --allow-existing --python 3.12
-uv pip install --quiet --python "$REPORT_VENV_DIR/bin/python" "allure-pytest==2.16.2"
-( cd / && npx --yes pyright@1.1.410 --pythonpath "$REPO_ROOT/$REPORT_VENV_DIR/bin/python" --project "$REPO_ROOT/libs/ci/src/test_report" )

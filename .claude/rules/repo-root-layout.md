@@ -50,7 +50,8 @@
 | 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `libs/ci/bin/` |
 | hook | `.githooks/<stage>/`（`pre-commit` / `commit-msg` / `pre-push`） |
 | hook が共有する関数 | `.githooks/src/` |
-| root 共通のテスト | `.githooks/tests/` |
+| hook のテスト | `.githooks/tests/` |
+| CI・リリース・テストレポート・公開サイトの処理のテスト | `libs/ci/tests/` |
 | プラグインの中身 | `plugins/<name>/` |
 | ライブラリ | `libs/<name>/` |
 | ワークフロー | `.github/workflows/` |

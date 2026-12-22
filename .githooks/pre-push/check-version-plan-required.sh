@@ -20,6 +20,7 @@ RELEASE_RE="${PECOT_VERSION_PLAN_RELEASE_RE:-^chore\\(release\\)}"
 # 変更ファイル（stdin, NUL 区切り）が触れた release group を stdout へ出す。
 # 引数: nx.json・graph JSON・group 名一覧の書き出し先・repo root・nx 実行ファイル。
 # 終了コードは 0 = 判定済み、3 = 解析失敗、4 = 入れ子の project（stdout に名前）、5 = ignore を解決できない。
+# outside は、project の root の外にある配布物（ルートの actions/）を、配布する project に割り当てる表。
 touched_release_groups() {
     node -e '
         const fs = require("fs");
@@ -47,7 +48,10 @@ touched_release_groups() {
                     process.exit(4);
                 }
                 const roots = projects.sort((a, b) => b[1].length - a[1].length);
+                const outside = [["actions", "pecot-actions"]];
                 const owner = (f) => {
+                    const extra = outside.find(([r]) => under(f, r));
+                    if (extra) return extra[1];
                     const hit = roots.find(([, r]) => under(f, r));
                     return hit && hit[0];
                 };
