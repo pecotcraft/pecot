@@ -493,9 +493,9 @@ make_test_repo() {
     rm -rf "$TEST_PECOTV/scripts/release"
     cp -a "$PECOTV_ROOT/scripts/release" "$TEST_PECOTV/scripts/release"
     # 共通スクリプト（pack から gh まで）と runtime の manifest も同じ理由で作業ツリーから置く。
-    mkdir -p "$TEST_REPO/.githooks/scripts" "$TEST_REPO/.githooks/lib"
-    cp -a "$REPO_ROOT/.githooks/scripts/attach-mcp-tgz.sh" "$REPO_ROOT/.githooks/scripts/origin-slug.mjs" "$TEST_REPO/.githooks/scripts/"
-    cp -a "$REPO_ROOT/.githooks/lib/mcp-publish-common.sh" "$TEST_REPO/.githooks/lib/"
+    mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
+    cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$TEST_REPO/libs/ci/src/"
     rm -rf "$TEST_PECOTV/assets/slidev/runtime"
     mkdir -p "$TEST_PECOTV/assets/slidev"
     cp -a "$RUNTIME_SOURCE" "$TEST_PECOTV/assets/slidev/runtime"
@@ -1283,10 +1283,10 @@ STUB_NPM
     given_step "親 commit の無いリポと、HEAD の一致しない監査記録がある"
     local solo="$T/solo-repo"
     # publish は記録の確認で止まるので、起動に要る scripts/release とリリースタグだけを置く。
-    mkdir -p "$solo/plugins/pecot-visual/scripts" "$solo/.githooks/lib"
+    mkdir -p "$solo/plugins/pecot-visual/scripts" "$solo/libs/ci/src"
     git init --quiet --initial-branch=main "$solo"
     cp -a "$PECOTV_ROOT/scripts/release" "$solo/plugins/pecot-visual/scripts/release"
-    cp -a "$REPO_ROOT/.githooks/lib/mcp-publish-common.sh" "$solo/.githooks/lib/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$solo/libs/ci/src/"
     git -C "$solo" add -A > /dev/null 2>&1
     git -C "$solo" commit --quiet -m "solo fixture" > /dev/null 2>&1
     git -C "$solo" tag "pecot-visual-v$TEST_VERSION" HEAD

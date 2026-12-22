@@ -7,7 +7,7 @@
 #
 # .pre-commit-config.yaml の外部 hook（ruff / markdownlint / gitlint 等）の rev は Dependabot の対象外。
 # pre-commit autoupdate で上げる。
-# gitlint のバージョンはその rev が定義元で、型確認用の venv も .githooks/scripts/run-lint.sh がそこから読む。
+# gitlint のバージョンはその rev が定義元で、型確認用の venv も .githooks/pre-commit/run-lint.sh がそこから読む。
 #
 # cooldown の 1 日は pnpm-workspace.yaml の minimumReleaseAge: 1440 に揃える。
 

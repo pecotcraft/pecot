@@ -20,7 +20,7 @@ paths:
 - `plugins/pecot-coordinator/CHANGELOG.md`
 - `libs/text-rules/CHANGELOG.md`
 - `libs/workflow-core/CHANGELOG.md`
-- `actions/CHANGELOG.md`
+- `libs/actions/CHANGELOG.md`
 
 これらはリリース時に nx が version-plans から自動生成・追記します。手で編集してもリリース時に
 上書きされる可能性があるため、変更を入れたい時は CHANGELOG ではなく
@@ -63,7 +63,7 @@ dom-to-pptx 1.1.7 の Fractional Font Precision 修正で sz が +5〜13.3% 増�
 - `nx.json` の `release.groups` には、1 group に 1 project だけを入れる
   - 複数入れると CHANGELOG が commit から抜ける（nrwl/nx#35559）
 - version-plan の frontmatter のキーは group 名だけにする
-- release の依存は、`implicitDependencies` の辺も数える（`.nx/nx-release/src/version-actions.js` の `readDependencies`）
+- release の依存は、`implicitDependencies` の辺も数える（`libs/nx-release/src/version-actions.js` の `readDependencies`）
   - 依存先の版上げは、`release.groups` の並び順に関わらず届く。並び順に頼らない
 - config の `develop_branch` と `release_branch` が同じなら単一ブランチ
 

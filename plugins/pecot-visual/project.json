@@ -187,9 +187,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{projectRoot}/cli/**/*",
         "{projectRoot}/interface/**/*",
         "{workspaceRoot}/libs/interface-spec/src/domain/diff.ts",
@@ -227,7 +227,7 @@
         "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest・agents は plugin-manifests.test.ts が確かめる。assets は、drawio の E2E が読むアイコンと証明書になる。skills の references は drawio の E2E が読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 4 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）、THEME.md。slide lint 系のテスト（slide-lint.test.ts と mcp-tools.test.ts の slide_lint）が、子プロセスで起動するファイルを指す。THEME.md は、宣言の誤りが案内する文書として plugin-root.test.ts が読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test-cli/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
         "cwd": "plugins/pecot-visual"
       }
     },
@@ -242,9 +242,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/rule-tester.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{projectRoot}/assets/slidev/**/*",
         "{projectRoot}/cli/tests/fixtures/themes/**",
         "sharedGlobals",
@@ -263,7 +263,7 @@
         "description": "libs/text-rules の変更は、project graph の依存先として ^production が取り込む。cli/tests/fixtures/themes/** は inputs に入れる。scripts/eslint の規則のテスト（slidev-pages-lint / text-constraints）が、テスト用テーマの宣言と references を読むため。規則のテスト用の fixture deck は assets/slidev/** に含まれる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-slidev/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=slidev && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-slidev/allure-results",
+        "command": "rm -rf test-results/test-slidev/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=slidev && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-slidev/allure-results",
         "cwd": "plugins/pecot-visual"
       }
     },
@@ -271,8 +271,8 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
         "{projectRoot}/hooks/**/*",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
@@ -292,8 +292,8 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
         "{projectRoot}/scripts/pptx-compare/**/*",
         "{projectRoot}/scripts/page-compare/**/*",
         "sharedGlobals",
@@ -315,19 +315,19 @@
       "inputs": [
         "{workspaceRoot}/.githooks/test-levels.txt",
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
         "{projectRoot}/scripts/release/**/*",
         "{projectRoot}/assets/slidev/THEME.md",
         "{projectRoot}/scripts/ci/pnpm-lib.sh",
         "{workspaceRoot}/LICENSE",
-        "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",
-        "{workspaceRoot}/.githooks/scripts/attach-mcp-tgz.sh",
-        "{workspaceRoot}/.githooks/scripts/origin-slug.mjs",
-        "{workspaceRoot}/.githooks/scripts/tests/call-bash-function.sh",
-        "{workspaceRoot}/.githooks/scripts/tests/attach-mcp-tgz.bats",
-        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common.bats",
-        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common-steps.sh",
+        "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+        "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+        "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+        "{workspaceRoot}/libs/ci/tests/call-bash-function.sh",
+        "{workspaceRoot}/libs/ci/tests/attach-mcp-tgz.bats",
+        "{workspaceRoot}/libs/ci/tests/mcp-publish-common.bats",
+        "{workspaceRoot}/libs/ci/tests/mcp-publish-common-steps.sh",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
         "{projectRoot}/.claude-plugin/plugin.json",
@@ -354,8 +354,8 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
         "{projectRoot}/skills/v-drawio/**/*",
         "{projectRoot}/skills/v-evidence/**/*",
         "{projectRoot}/skills/v-slidev/**/*",
@@ -379,7 +379,7 @@
       "cache": false,
       "dependsOn": ["lint-cli", "lint-slidev", "lint-skills"],
       "metadata": {
-        "description": "pre-commit の nx-affected-lint が起動する、lint 全体の起点となる target。各 target（lint-*）はそれぞれの inputs でキャッシュされ、入力の変わった target だけが実行される。"
+        "description": "CI の nx-affected-lint が起動する、lint 全体の起点となる target。各 target（lint-*）はそれぞれの inputs でキャッシュされ、入力の変わった target だけが実行される。"
       }
     },
     "lint-cli": {
@@ -470,7 +470,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/version-actions.js",
+      "versionActions": "./libs/nx-release/src/version-actions.js",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

@@ -18,7 +18,7 @@ const DESTINATION = '.github/workflows/pecot-review.yml'
 const TEMPLATE_FILE = path.join(pluginRoot(), 'cli/workflows/pecot-review.yml')
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
 const BUNDLED = readFileSync(TEMPLATE_FILE, 'utf8')
-// ワークフローの pecot の action のタグ。どのワークフローも actions/package.json の同じ版を指す
+// ワークフローの pecot の action のタグ。どのワークフローも libs/actions/package.json の同じ版を指す
 const TAG = /@(pecot-actions\/v\S+)$/mu.exec(BUNDLED)?.[1] ?? ''
 const TAG_SHA = 'c0ffee'.padEnd(40, '0')
 // get_commit（owner pecotcraft、repo pecot、sha はタグ）の結果

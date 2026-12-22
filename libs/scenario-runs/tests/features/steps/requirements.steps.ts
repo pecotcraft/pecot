@@ -11,7 +11,7 @@ import type { FeatureRunWorld } from './world.js'
 const ALPHA = 'plugins/alpha/tests/features/a.feature'
 const BETA = 'libs/beta/tests/features/b.feature'
 const BETA_SAME_NAME = 'libs/beta/tests/features/a.feature'
-const GENERATE = path.join(REPO_ROOT, '.githooks/scripts/test_report/generate.py')
+const GENERATE = path.join(REPO_ROOT, 'libs/ci/src/test_report/generate.py')
 const PROJECT = 'pecot-workflow'
 const RECORDED_FEATURE = 'plugins/pecot-workflow/cli/tests/features/sample.feature'
 const RECORDED_SCENARIO = '記録のあるシナリオ'

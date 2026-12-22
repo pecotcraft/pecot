@@ -125,9 +125,9 @@ make_test_repo() {
     # ls-files は未追跡ファイルを落とすので、scripts/release と共通スクリプトは作業ツリーから置く。
     rm -rf "$test_tools/scripts/release"
     cp -a "$TOOLS_ROOT/scripts/release" "$test_tools/scripts/release"
-    mkdir -p "$TEST_REPO/.githooks/scripts" "$TEST_REPO/.githooks/lib"
-    cp -a "$REPO_ROOT/.githooks/scripts/attach-mcp-tgz.sh" "$REPO_ROOT/.githooks/scripts/origin-slug.mjs" "$TEST_REPO/.githooks/scripts/"
-    cp -a "$REPO_ROOT/.githooks/lib/mcp-publish-common.sh" "$TEST_REPO/.githooks/lib/"
+    mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
+    cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$TEST_REPO/libs/ci/src/"
     # git 管理外の build 生成物は実体を持ち込む。
     cp -a "$TOOLS_ROOT/cli/dist" "$test_tools/cli/dist"
     git -C "$TEST_REPO" add -A > /dev/null 2>&1

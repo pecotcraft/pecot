@@ -133,7 +133,7 @@ describe('buildRequirements', () => {
   it('テストレベルのタグがどこにも無いシナリオは、テストレベルを空の文字列にする', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario・Rule・Feature のどれにもテストレベルのタグが無い場合に、テストレベルが空の文字列、eval が偽になることを確認します。')
     const files = givenStepSync('テストレベルのタグの無いシナリオがある', (): FeatureFile[] => [{
-      path: 'actions/tests/features/a.feature',
+      path: 'libs/actions/tests/features/a.feature',
       document: { feature: { name: 'pecot-tools', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
     }])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))

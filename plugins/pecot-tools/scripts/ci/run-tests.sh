@@ -96,9 +96,9 @@ if [ "$RUN_RELEASE" = true ]; then
         exit 1
     fi
     # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このテストスイートで実行する。
-    release_test_files+=("$PLUGIN_ROOT/../../.githooks/scripts/tests/attach-mcp-tgz.bats")
-    release_test_files+=("$PLUGIN_ROOT/../../.githooks/scripts/tests/mcp-publish-common.bats")
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$PLUGIN_ROOT/../../.githooks/scripts/test_report/bats/run.sh" "${release_test_files[@]}"
+    release_test_files+=("$PLUGIN_ROOT/../../libs/ci/tests/attach-mcp-tgz.bats")
+    release_test_files+=("$PLUGIN_ROOT/../../libs/ci/tests/mcp-publish-common.bats")
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$PLUGIN_ROOT/../../libs/ci/src/test_report/bats/run.sh" "${release_test_files[@]}"
 fi
 
 echo "pecot-tools all checks passed"

@@ -6,7 +6,7 @@
 
 | 名前 | 役割 |
 |:---|:---|
-| `actions` | GitHub Actions の action と、利用者のリポに置く pecot-actions のワークフロー（`actions/<処理>/`） |
+| `actions` | 利用者のワークフローが読むものだけ。action の `action.yml`・`dist/`（`actions/<処理>/`）と、pecot-actions のワークフロー（`actions/workflows/`）。ソースは `libs/actions/` |
 | `libs` | ライブラリ（`libs/<name>/`） |
 | `plugins` | 配布するプラグイン（`plugins/<name>/`） |
 | `specs` | Spec Kit の仕様 |
@@ -26,12 +26,14 @@
 | 置くもの | 置き場所 |
 |:---|:---|
 | 1 つのプラグイン・ライブラリだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/scripts/`・`libs/<name>/` |
-| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `.githooks/scripts/` |
+| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `libs/ci/bin/` |
 | hook | `.githooks/<stage>/`（`pre-commit` / `commit-msg` / `pre-push`） |
-| hook が共有する関数 | `.githooks/lib/` |
-| root 共通のテスト | `.githooks/tests/` |
+| hook が共有する関数 | `.githooks/src/` |
+| hook のテスト | `.githooks/tests/` |
+| CI・リリース・テストレポート・公開サイトの処理のテスト | `libs/ci/tests/` |
 | プラグインの中身 | `plugins/<name>/` |
 | ライブラリ | `libs/<name>/` |
 | ワークフロー | `.github/workflows/` |
-| 利用者のリポが `uses:` で呼ぶ action と、pecot-actions のワークフロー | `actions/` |
+| 利用者のリポが `uses:` で呼ぶ action のソース・テスト・定義書 | `libs/actions/` |
+| action の `action.yml`・`dist/` と、pecot-actions のワークフロー | `actions/` |
 | 作業ファイル・スクラッチ | `.pecot/work/<Issue番号>/` |

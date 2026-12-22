@@ -16,7 +16,7 @@ import { givenStepSync, step, thenStepSync, whenStep } from '../../src/vitest/st
 import { explains } from '../../src/vitest/explains.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
-const GENERATE = path.join(REPO_ROOT, '.githooks/scripts/test_report/generate.py')
+const GENERATE = path.join(REPO_ROOT, 'libs/ci/src/test_report/generate.py')
 // generate.py の main() を、一時ディレクトリの root と report-lanes.json で呼ぶ。そろいの判定から allure generate まで、公開と同じ道で作る。
 const GENERATE_LOCAL = [
   'import runpy, sys',

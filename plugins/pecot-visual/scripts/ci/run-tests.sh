@@ -157,7 +157,7 @@ if [ "$RUN_HOOKS" = true ]; then
         echo "ERROR: hooks/tests/ 配下に *.bats が見つかりません (hooks/tests の消失か、find の失敗)。" >&2
         exit 1
     fi
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/.githooks/scripts/test_report/bats/run.sh" "${test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "${test_files[@]}"
 fi
 
 if [ "$RUN_RELEASE" = true ]; then
@@ -185,19 +185,19 @@ if [ "$RUN_RELEASE" = true ]; then
         exit 1
     fi
     # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このテストスイートで実行する。
-    release_test_files+=("$REPO_ROOT/.githooks/scripts/tests/attach-mcp-tgz.bats")
-    release_test_files+=("$REPO_ROOT/.githooks/scripts/tests/mcp-publish-common.bats")
+    release_test_files+=("$REPO_ROOT/libs/ci/tests/attach-mcp-tgz.bats")
+    release_test_files+=("$REPO_ROOT/libs/ci/tests/mcp-publish-common.bats")
     # publish の setup_file は CPU を使い切らないので、ほかのファイルと同時に動かす。ログは publish を後に出す。
     publish_log="$(mktemp)"
     # 止められたときに publish の子を残さないよう、別のプロセスグループで起こし、cleanup がグループごと止める。
     set -m
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/.githooks/scripts/test_report/bats/run.sh" "$PUBLISH_TEST" > "$publish_log" 2>&1 &
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "$PUBLISH_TEST" > "$publish_log" 2>&1 &
     publish_pid=$!
     set +m
     trap 'exit 130' INT
     trap 'exit 143' TERM
     release_rc=0
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/.githooks/scripts/test_report/bats/run.sh" "${release_test_files[@]}" || release_rc=$?
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "${release_test_files[@]}" || release_rc=$?
     wait "$publish_pid" || release_rc=$?
     publish_pid=""
     trap - INT TERM
@@ -223,7 +223,7 @@ if [ "$RUN_COMPARE" = true ]; then
         fi
     done
     mapfile -t compare_test_files < <(find "$PECOTV_PLUGIN_ROOT/scripts/pptx-compare/tests" "$PECOTV_PLUGIN_ROOT/scripts/page-compare/tests" -name '*.bats' | LC_ALL=C sort)
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/.githooks/scripts/test_report/bats/run.sh" "${compare_test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "${compare_test_files[@]}"
 fi
 
 if [ "$RUN_SKILLS" = true ]; then
@@ -234,7 +234,7 @@ if [ "$RUN_SKILLS" = true ]; then
         echo "ERROR: scripts/ci/tests/ 配下に *.bats が見つかりません (消失か、find の失敗)。" >&2
         exit 1
     fi
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/.githooks/scripts/test_report/bats/run.sh" "${skills_test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "${skills_test_files[@]}"
 fi
 
 echo "pecotv all checks passed"

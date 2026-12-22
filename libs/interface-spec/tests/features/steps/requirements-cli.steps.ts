@@ -8,7 +8,7 @@ import { literal, runDocumentString, temporaryDirectory, writeText } from './wor
 import type { RequirementsWorld } from './world.js'
 
 const WORKFLOW_FEATURE = 'plugins/pecot-workflow/cli/tests/features/a.feature'
-const ACTION_FEATURE = 'actions/tests/features/a.feature'
+const ACTION_FEATURE = 'libs/actions/tests/features/a.feature'
 const LIBS_FEATURE = 'libs/text-rules/tests/features/a.feature'
 const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
 

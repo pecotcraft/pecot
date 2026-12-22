@@ -6,7 +6,7 @@
   "venvPath": "docs",
   "venv": ".venv",
   "executionEnvironments": [
-    { "root": "docs", "pythonVersion": "3.14", "extraPaths": ["docs/_ext", "../../.githooks/scripts/test_report/pytest"] },
+    { "root": "docs", "pythonVersion": "3.14", "extraPaths": ["docs/_ext", "../../libs/ci/src/test_report/pytest"] },
     { "root": "." }
   ]
 }

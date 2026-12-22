@@ -1,0 +1,251 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  App の webhook と Scheduler を受け、4 つの workflow を workflow_dispatch で起こす Lambda（#175）
+
+Parameters:
+  SecurityAlertsAppClientId:
+    Type: String
+    Description: security-alerts の GitHub App の Client ID（変数 PECOT_SECURITY_ALERTS_APP_CLIENT_ID の値）
+  SecurityAlertsAppInstallationId:
+    Type: String
+    Description: 組織への security-alerts の App の installation id
+  SchedulerAppClientId:
+    Type: String
+    Description: scheduler の GitHub App の Client ID。Actions の変数には置かない。deploy-board-sync.sh の --scheduler-client-id で渡す
+  SchedulerAppInstallationId:
+    Type: String
+    Description: 組織への scheduler の App の installation id
+  DependabotPrsAppClientId:
+    Type: String
+    Description: dependabot-prs の GitHub App の Client ID（変数 PECOT_DEPENDABOT_PRS_APP_CLIENT_ID の値）
+  DependabotPrsAppInstallationId:
+    Type: String
+    Description: 組織への dependabot-prs の App の installation id
+  GitHubRepositoryId:
+    Type: String
+    Description: pecot の repository id
+  GitHubRepository:
+    Type: String
+    Default: pecotcraft/pecot
+  DispatchRef:
+    Type: String
+    Default: main
+  SecurityAlertsWorkflowFile:
+    Type: String
+    Default: security-alerts.yml
+  DependabotPrsWorkflowFile:
+    Type: String
+    Default: dependabot-prs.yml
+  BoardSyncWorkflowFile:
+    Type: String
+    Default: pecot-board-sync.yml
+    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
+  IssueSurfaceWorkflowFile:
+    Type: String
+    Default: issue-surface-drift.yml
+    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
+  SecurityAlertsSsmPrivateKeyName:
+    Type: String
+    Default: /pecot/board-sync/security-alerts/app-private-key
+  SecurityAlertsSsmWebhookSecretName:
+    Type: String
+    Default: /pecot/board-sync/security-alerts/webhook-secret
+  SchedulerSsmPrivateKeyName:
+    Type: String
+    Default: /pecot/board-sync/scheduler/app-private-key
+  DependabotPrsSsmPrivateKeyName:
+    Type: String
+    Default: /pecot/board-sync/dependabot-prs/app-private-key
+  DependabotPrsSsmWebhookSecretName:
+    Type: String
+    Default: /pecot/board-sync/dependabot-prs/webhook-secret
+  ConfigVersion:
+    Type: String
+    Default: "1"
+    Description: 値を変えると温まった実行環境が入れ替わる（deploy-board-sync.sh --rotate が上げる）
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/pecot-board-sync
+      RetentionInDays: 14
+
+  # 境界のポリシー pecot-board-sync-boundary は、スタックの外で人が先に作る。
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      PermissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/pecot-board-sync-boundary
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: pecot-board-sync
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource:
+                  Fn::GetAtt: [LogGroup, Arn]
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmPrivateKeyName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmWebhookSecretName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SchedulerSsmPrivateKeyName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmPrivateKeyName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmWebhookSecretName}
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: pecot-board-sync
+      Runtime: nodejs24.x
+      Architectures:
+        - arm64
+      Handler: handler.handler
+      MemorySize: 256
+      # Scheduler は非同期の起動で、GitHub の 10 秒の期限は webhook だけに掛かる（1 App 分は 10 秒以内に返る）。
+      Timeout: 20
+      Role:
+        Fn::GetAtt: [Role, Arn]
+      LoggingConfig:
+        LogGroup:
+          Ref: LogGroup
+      Environment:
+        Variables:
+          GITHUB_REPOSITORY_ID:
+            Ref: GitHubRepositoryId
+          GITHUB_REPOSITORY:
+            Ref: GitHubRepository
+          DISPATCH_REF:
+            Ref: DispatchRef
+          CONFIG_VERSION:
+            Ref: ConfigVersion
+          PECOT_SECURITY_ALERTS_APP_CLIENT_ID:
+            Ref: SecurityAlertsAppClientId
+          PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID:
+            Ref: SecurityAlertsAppInstallationId
+          PECOT_SECURITY_ALERTS_WORKFLOW_FILE:
+            Ref: SecurityAlertsWorkflowFile
+          PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME:
+            Ref: SecurityAlertsSsmPrivateKeyName
+          PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME:
+            Ref: SecurityAlertsSsmWebhookSecretName
+          PECOT_SCHEDULER_APP_CLIENT_ID:
+            Ref: SchedulerAppClientId
+          PECOT_SCHEDULER_APP_INSTALLATION_ID:
+            Ref: SchedulerAppInstallationId
+          PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME:
+            Ref: SchedulerSsmPrivateKeyName
+          PECOT_DEPENDABOT_PRS_APP_CLIENT_ID:
+            Ref: DependabotPrsAppClientId
+          PECOT_DEPENDABOT_PRS_APP_INSTALLATION_ID:
+            Ref: DependabotPrsAppInstallationId
+          PECOT_DEPENDABOT_PRS_WORKFLOW_FILE:
+            Ref: DependabotPrsWorkflowFile
+          PECOT_DEPENDABOT_PRS_SSM_PRIVATE_KEY_NAME:
+            Ref: DependabotPrsSsmPrivateKeyName
+          PECOT_DEPENDABOT_PRS_SSM_WEBHOOK_SECRET_NAME:
+            Ref: DependabotPrsSsmWebhookSecretName
+          PECOT_BOARD_SYNC_WORKFLOW_FILE:
+            Ref: BoardSyncWorkflowFile
+          PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE:
+            Ref: IssueSurfaceWorkflowFile
+      # 仮のコード。deploy-board-sync.sh が直後に handler.mjs へ差し替える前提で、これ自体は呼ばれない。
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({ statusCode: 200, body: "placeholder" });
+
+  EventInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName:
+        Ref: Function
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  FunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn:
+        Fn::GetAtt: [Function, Arn]
+      AuthType: NONE
+
+  PermissionInvokeUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: Function
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  # 条件が無いと、誰でも Invoke API で任意の event を渡せる。
+  PermissionInvokeFunction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: Function
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      PermissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/pecot-board-sync-boundary
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount:
+                  Ref: AWS::AccountId
+              ArnEquals:
+                aws:SourceArn:
+                  Fn::Sub: arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/default
+      Policies:
+        - PolicyName: pecot-board-sync-scheduler
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  Fn::GetAtt: [Function, Arn]
+
+  Schedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: pecot-board-sync
+      ScheduleExpression: rate(1 hour)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn:
+          Fn::GetAtt: [Function, Arn]
+        RoleArn:
+          Fn::GetAtt: [SchedulerRole, Arn]
+        Input: '{"source":"pecot-scheduler"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+Outputs:
+  FunctionUrl:
+    Description: webhook を受ける App の URL は、この URL の末尾に security-alerts・dependabot-prs を足す。scheduler は webhook を受けない
+    Value:
+      Fn::GetAtt: [FunctionUrl, FunctionUrl]

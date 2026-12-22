@@ -1,0 +1,244 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "ci",
+  "projectType": "library",
+  "tags": [
+    "scope:repo"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
+        "test-nx-cache",
+        "test-nx-affected",
+        "test-ci",
+        "test-checks"
+      ],
+      "metadata": {
+        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされる。"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/src/pages_site/**/*.py",
+        "{projectRoot}/src/pages_site/**/*.json",
+        "{projectRoot}/src/test_report/**/*.py",
+        "{projectRoot}/src/test_report/**/*.json",
+        "{projectRoot}/bin/run-lint.sh",
+        "runtime",
+        "env"
+      ],
+      "metadata": {
+        "description": "libs/ci/src/ の pages_site・test_report の Python の型の確認（pyright --strict）。"
+      },
+      "options": {
+        "command": "bash libs/ci/bin/run-lint.sh"
+      }
+    },
+    "test-nx-cache": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "githooksTestGlobals",
+        "githooksGraphInputs",
+        "{projectRoot}/tests/test_nx_task_cache.py",
+        {
+          "runtime": "git ls-files -- plugins/pecot-visual/assets/slidev/deck-lint.config.js plugins/pecot-visual/assets/slidev/deck-lint.env.config.js plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/lib/schema-validator.ts plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/references/plain.yaml | git hash-object --stdin"
+        },
+        "{projectRoot}/bin/run-affected-tests.sh",
+        "{projectRoot}/bin/run-affected-lint.sh"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-nx-cache/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "実 nx の graph と、フィクスチャでのキャッシュの再利用を確かめる。実リポの特定のファイルの実在は runtime 入力で見る。それ以外の実リポのファイルを読む確認は入力に無い。"
+      },
+      "options": {
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_nx_task_cache.py",
+        "cwd": "."
+      }
+    },
+    "test-nx-affected": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "githooksTestGlobals",
+        "githooksGraphInputs",
+        "{projectRoot}/tests/test_nx_affected_mapping.py",
+        {
+          "runtime": "git ls-files -- $(cat libs/ci/tests/representative-files.txt) | git hash-object --stdin"
+        },
+        {
+          "runtime": "git ls-files -- plugins/pecot-workflow/cli/src libs/workflow-core/src | git hash-object --stdin"
+        },
+        "{workspaceRoot}/libs/interface-spec/targets.json",
+        "{projectRoot}/tests/representative-files.txt"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-nx-affected/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "実 nx の affected とテストスイート入力の対応を確かめる。代表ファイルの実在は representative-files.txt の runtime 入力で見る。cli/src のファイルの増減は runtime 入力で見る。"
+      },
+      "options": {
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_nx_affected_mapping.py",
+        "cwd": "."
+      }
+    },
+    "test-ci": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "githooksTestGlobals",
+        "{projectRoot}/tests/test_run_pr_checks.py",
+        "{projectRoot}/tests/test_run_affected_tests.py",
+        "{projectRoot}/tests/test_run_affected_lint.py",
+        "{projectRoot}/tests/test_list_test_lanes.py",
+        "{projectRoot}/tests/test_fetch_pr_nx_cache.py",
+        "{projectRoot}/tests/test_find_pr_ci_base.py",
+        "{projectRoot}/tests/test_pr_run.py",
+        "{projectRoot}/tests/test_nx_cache_server.py",
+        "{projectRoot}/tests/test_dev_container.py",
+        "{projectRoot}/tests/test_check_ci_result.py",
+        "{projectRoot}/tests/test_pages_provenance.py",
+        "{projectRoot}/tests/test_pages_release.py",
+        "{projectRoot}/tests/test_pages_store.py",
+        "{projectRoot}/tests/test_pages_verify.py",
+        "{projectRoot}/tests/test_pages_served.py",
+        "{projectRoot}/tests/test_report_lanes.py",
+        "{projectRoot}/tests/test_report_generate.py",
+        "{projectRoot}/tests/test_report_dev_sources.py",
+        "{projectRoot}/tests/test_allure_report_labels.py",
+        "{projectRoot}/tests/test_attach.py",
+        "{projectRoot}/tests/test_step_gate.py",
+        "{projectRoot}/tests/test_bats_report.py",
+        "{projectRoot}/tests/test_report_pytest_scenario.py",
+        "{workspaceRoot}/libs/interface-spec/docs/tests/conftest.py",
+        "{projectRoot}/src/pages_site/**/*",
+        "{projectRoot}/src/test_report/**/*",
+        "{workspaceRoot}/libs/interface-spec/targets.json",
+        "{workspaceRoot}/plugins/*/project.json",
+        "{workspaceRoot}/libs/*/project.json",
+        "{workspaceRoot}/libs/nx-release/project.json",
+        "{projectRoot}/bin/check-ci-result.sh",
+        "{projectRoot}/bin/check-version-plan.sh",
+        "{projectRoot}/bin/dev-container.sh",
+        "{projectRoot}/bin/fetch-pr-nx-cache.sh",
+        "{projectRoot}/bin/find-pr-ci-base.sh",
+        "{projectRoot}/bin/finish-ci-summary.sh",
+        "{projectRoot}/bin/list-test-lanes.sh",
+        "{projectRoot}/bin/nx-cache-server.mjs",
+        "{projectRoot}/bin/run-affected-tests.sh",
+        "{projectRoot}/bin/run-affected-lint.sh",
+        "{projectRoot}/bin/run-pr-checks.sh",
+        "{projectRoot}/src/pr-run.sh",
+        "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-ci/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "CI のスクリプト（run-pr-checks・run-affected-*・キャッシュ・dev-container・pages_site・test_report）のテスト。"
+      },
+      "options": {
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_run_affected_lint.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
+        "cwd": "."
+      }
+    },
+    "test-checks": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "githooksTestGlobals",
+        "githooksGraphInputs",
+        "{projectRoot}/tests/test_*.py",
+        "{workspaceRoot}/.githooks/project.json",
+        "{workspaceRoot}/.githooks/tests/test_*.py",
+        "{projectRoot}/src/pages_site/served.py",
+        "{projectRoot}/bin/sync-playwright-deps.mjs",
+        "{projectRoot}/bin/sync-runtime-overrides.mjs",
+        "{projectRoot}/bin/run-pnpm.sh",
+        "{projectRoot}/bin/release-land.sh",
+        "{projectRoot}/bin/claude-worktree-setup.sh",
+        "{workspaceRoot}/.claude/settings.json",
+        "{projectRoot}/bin/dev-version.mjs",
+        "{projectRoot}/bin/dev-superseded.mjs",
+        "{projectRoot}/bin/dev-targets.mjs",
+        "{workspaceRoot}/plugins/pecot-visual/cli/scripts/tsc.mjs",
+        "{workspaceRoot}/plugins/pecot-visual/assets/slidev/scripts/tsc.mjs",
+        "{workspaceRoot}/plugins/pecot-tools/cli/scripts/tsc.mjs",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/scripts/tsc.mjs",
+        "{workspaceRoot}/libs/text-rules/scripts/tsc.mjs",
+        "{workspaceRoot}/libs/workflow-core/scripts/tsc.mjs",
+        "{workspaceRoot}/libs/interface-spec/scripts/tsc.mjs",
+        "{workspaceRoot}/plugins/pecot-coordinator/scripts/tsc.mjs",
+        "{workspaceRoot}/.github/workflows/*.yml",
+        "{workspaceRoot}/.devcontainer/scripts/exclude-pages-store.sh",
+        "{workspaceRoot}/.devcontainer/scripts/cloud-setup.sh",
+        "{workspaceRoot}/.github/dependabot.yml",
+        "{workspaceRoot}/.devcontainer/Dockerfile",
+        "{workspaceRoot}/.devcontainer/scripts/pecot-rc.sh",
+        "{workspaceRoot}/.devcontainer/tmux/pecot-open.sh",
+        "{workspaceRoot}/.devcontainer/tmux/pecot-open-mobile.sh",
+        "{workspaceRoot}/.devcontainer/tmux/layouts/default.conf",
+        "{workspaceRoot}/.github/actionlint.yaml",
+        "{workspaceRoot}/actions/workflows/pecot-board-sync.yml",
+        "{workspaceRoot}/actions/workflows/pecot-review.yml",
+        "{workspaceRoot}/actions/workflows/pecot-handoff.yml",
+        "{workspaceRoot}/actions/workflows/pecot-github-ops.yml",
+        "{workspaceRoot}/libs/nx-release/src/dependabot-plans.js",
+        "{workspaceRoot}/.github/rulesets/*.json",
+        "{projectRoot}/src/board-sync/**/*",
+        "{projectRoot}/tests/board-sync/**/*",
+        "{projectRoot}/templates/board-sync/**/*",
+        "{projectRoot}/bin/deploy-board-sync.sh",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock",
+        "{workspaceRoot}/libs/workflow-core/tests/output/cases.json",
+        "{workspaceRoot}/plugins/pecot-visual/cli/tests/diagnostics-cases.json",
+        "{workspaceRoot}/plugins/pecot-tools/cli/tests/diagnostics-cases.json"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-checks/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "ワークフロー・開発環境・ルートの設定の整合のテスト。"
+      },
+      "options": {
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_board_sync.py libs/ci/tests/test_board_sync_workflow_copy.py libs/ci/tests/test_review_workflow_copy.py libs/ci/tests/test_handoff_workflow_copy.py libs/ci/tests/test_github_ops_workflow_copy.py libs/ci/tests/test_devcontainer_playwright_version.py libs/ci/tests/test_devcontainer_actionlint_feature.py libs/ci/tests/test_tsc_mjs_consistency.py libs/ci/tests/test_pytest_lanes.py libs/ci/tests/test_root_package_manifest.py libs/ci/tests/test_ruleset_main.py libs/ci/tests/test_run_pnpm.py libs/ci/tests/test_cli_output_lines_match.py libs/ci/tests/test_sync_playwright_deps.py libs/ci/tests/test_sync_runtime_overrides.py libs/ci/tests/test_dependabot_commit_workflow.py libs/ci/tests/test_release_workflow.py libs/ci/tests/test_publish_npm_workflow.py libs/ci/tests/test_pages_workflows.py libs/ci/tests/test_report_workflow.py libs/ci/tests/test_issue_surface_workflow.py libs/ci/tests/test_pecot_rc.py libs/ci/tests/test_pecot_open_rc.py libs/ci/tests/test_workflow_checkouts.py libs/ci/tests/test_ci_report_results.py libs/ci/tests/test_exclude_pages_store.py libs/ci/tests/test_cloud_setup.py libs/ci/tests/test_claude_worktree_setup.py",
+        "cwd": "."
+      }
+    }
+  }
+}

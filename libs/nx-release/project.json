@@ -1,0 +1,110 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "nx-release",
+  "projectType": "library",
+  "tags": ["type:release", "scope:repo"],
+  "targets": {
+    "lint": {
+      "executor": "nx:noop",
+      "dependsOn": ["lint-types", "lint-eslint"],
+      "metadata": {
+        "description": "CI の nx-affected-lint が起動する起点。target（lint-*）を dependsOn で束ねる。"
+      }
+    },
+    "lint-types": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        { "runtime": "node -p \"require('typescript7/package.json').version\"" },
+        { "runtime": "node -p \"require('nx/package.json').version\"" },
+        { "runtime": "node -p \"require('@types/node/package.json').version\"" }
+      ],
+      "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
+      "metadata": {
+        "description": "typescript7 の tsc で src/ の JSDoc 型を確かめる。nx と @types/node の実体の版も runtime 入力で見る（root の lock は入力から外れるため）。"
+      },
+      "options": {
+        "command": "node bin/tsc.mjs -p .",
+        "cwd": "libs/nx-release"
+      }
+    },
+    "lint-eslint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        { "runtime": "node -p \"require('eslint/package.json').version\"" },
+        "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts"
+      ],
+      "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
+      "metadata": {
+        "description": "eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "eslint --max-warnings=0 .",
+        "cwd": "libs/nx-release"
+      }
+    },
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": ["test-unit"],
+      "metadata": {
+        "description": "CI と manual の stage の nx-affected-tests が起動する起点。プラグインの project と同じく、テストスイート（test-*）を dependsOn で束ねる。"
+      }
+    },
+    "test-unit": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "projects": ["text-rules"], "target": "build" }],
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        { "runtime": "node -p \"require('nx/package.json').version\"" },
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/plugins/pecot-workflow/project.json",
+        "{workspaceRoot}/plugins/pecot-visual/project.json",
+        "{workspaceRoot}/plugins/pecot-visual/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/project.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/project.json",
+        "{workspaceRoot}/libs/text-rules/project.json",
+        "{workspaceRoot}/libs/text-rules/package.json",
+        "{workspaceRoot}/libs/text-rules/index.ts",
+        "{workspaceRoot}/libs/text-rules/lib/**/*",
+        "{workspaceRoot}/libs/text-rules/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/project.json",
+        "{workspaceRoot}/libs/workflow-core/package.json",
+        "{workspaceRoot}/libs/actions/project.json",
+        "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-visual/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/plugin.json",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
+      "metadata": {
+        "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-unit/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "cwd": "libs/nx-release"
+      }
+    }
+  }
+}
