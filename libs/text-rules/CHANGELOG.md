@@ -1,3 +1,14 @@
+## 0.2.17 (2026-12-22)
+
+### 🩹 Fixes
+
+- 計画のシナリオのテストを、テストレベルの役割で選ぶ。外部のシステムとのやり取りを足す・変える Rule には、システムテストとシステム統合テストの両方を選ぶ。 ([#1404](https://github.com/pecotcraft/pecot/pull/1404), [#1400](https://github.com/pecotcraft/pecot/issues/1400))
+  `test-features` は、システム統合テストの Scenario を実行しない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.16 (2026-12-18)
 
 ### 🩹 Fixes

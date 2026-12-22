@@ -1,3 +1,18 @@
+## 5.1.1 (2026-12-22)
+
+### 🩹 Fixes
+
+- 計画のシナリオのテストを、テストレベルの役割で選ぶ。外部のシステムとのやり取りを足す・変える Rule には、システムテストとシステム統合テストの両方を選ぶ。 ([#1404](https://github.com/pecotcraft/pecot/pull/1404), [#1400](https://github.com/pecotcraft/pecot/issues/1400))
+  `test-features` は、システム統合テストの Scenario を実行しない。
+
+- PR の CI で、システムテストとシステム統合テストの Scenario を実行する。 ([#1415](https://github.com/pecotcraft/pecot/pull/1415), [#1402](https://github.com/pecotcraft/pecot/issues/1402))
+  pecot-tools は、ECR・RDS・EC2 の存在しない資源のエラーを、対象が無いことを示すエラーとして返す。
+  pecot-handoff.yml は、変数 PECOT_HANDOFF_ALLOWED_BOTS に名前を並べた bot の PR も引き継ぐ。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 5.1.0 (2026-12-18)
 
 ### 🚀 Features

@@ -1,3 +1,14 @@
+## 0.7.2 (2026-12-22)
+
+### 🩹 Fixes
+
+- pecot-actions のワークフローを、actions/workflows/ と pecot-workflow の cli/workflows/ に置く。 ([#1423](https://github.com/pecotcraft/pecot/pull/1423), [#1418](https://github.com/pecotcraft/pecot/issues/1418))
+  workflow_install・workflow_doctor の説明も、ワークフローとして書き直す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.7.1 (2026-12-18)
 
 ### 🩹 Fixes

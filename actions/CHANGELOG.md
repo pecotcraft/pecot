@@ -1,3 +1,21 @@
+## 2.2.0 (2026-12-22)
+
+### 🚀 Features
+
+- PR の CI で、システムテストとシステム統合テストの Scenario を実行する。 ([#1415](https://github.com/pecotcraft/pecot/pull/1415), [#1402](https://github.com/pecotcraft/pecot/issues/1402))
+  pecot-tools は、ECR・RDS・EC2 の存在しない資源のエラーを、対象が無いことを示すエラーとして返す。
+  pecot-handoff.yml は、変数 PECOT_HANDOFF_ALLOWED_BOTS に名前を並べた bot の PR も引き継ぐ。
+
+
+### 🩹 Fixes
+
+- pecot-actions のワークフローを、actions/workflows/ と pecot-workflow の cli/workflows/ に置く。 ([#1423](https://github.com/pecotcraft/pecot/pull/1423), [#1418](https://github.com/pecotcraft/pecot/issues/1418))
+  workflow_install・workflow_doctor の説明も、ワークフローとして書き直す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 2.1.2 (2026-12-21)
 
 ### 🩹 Fixes

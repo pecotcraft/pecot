@@ -1,3 +1,28 @@
+## 16.2.0 (2026-12-22)
+
+### 🚀 Features
+
+- PR の CI で、システムテストとシステム統合テストの Scenario を実行する。 ([#1415](https://github.com/pecotcraft/pecot/pull/1415), [#1402](https://github.com/pecotcraft/pecot/issues/1402))
+  pecot-tools は、ECR・RDS・EC2 の存在しない資源のエラーを、対象が無いことを示すエラーとして返す。
+  pecot-handoff.yml は、変数 PECOT_HANDOFF_ALLOWED_BOTS に名前を並べた bot の PR も引き継ぐ。
+
+
+### 🩹 Fixes
+
+- w-backlog の起票の前のカードの選択肢「直しを伝える」を「修正を依頼する」に修正する。 ([#1387](https://github.com/pecotcraft/pecot/pull/1387), [#1354](https://github.com/pecotcraft/pecot/issues/1354))
+  起票するスキルは、`CLAUDE.md` や `.claude/rules/` の決まりで指定した pecot-lane も設定する。
+
+- 計画のシナリオのテストを、テストレベルの役割で選ぶ。外部のシステムとのやり取りを足す・変える Rule には、システムテストとシステム統合テストの両方を選ぶ。 ([#1404](https://github.com/pecotcraft/pecot/pull/1404), [#1400](https://github.com/pecotcraft/pecot/issues/1400))
+  `test-features` は、システム統合テストの Scenario を実行しない。
+
+- 計画のシナリオのテストで、システムテストは外部のシステムをすべてテストダブルに替える。描画など、製品の結果を外部のシステムが作る操作は、システム統合テストで出力の中身も確かめる。 ([#1412](https://github.com/pecotcraft/pecot/pull/1412), [#1403](https://github.com/pecotcraft/pecot/issues/1403))
+- pecot-actions のワークフローを、actions/workflows/ と pecot-workflow の cli/workflows/ に置く。 ([#1423](https://github.com/pecotcraft/pecot/pull/1423), [#1418](https://github.com/pecotcraft/pecot/issues/1418))
+  workflow_install・workflow_doctor の説明も、ワークフローとして書き直す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 16.1.0 (2026-12-21)
 
 ### 🚀 Features

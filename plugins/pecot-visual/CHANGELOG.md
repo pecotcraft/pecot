@@ -1,3 +1,27 @@
+## 6.2.0 (2026-12-22)
+
+### 🚀 Features
+
+- v-evidence は、Claude が実行した SQL やコマンドも、その工程の画像の項目の `command` に記述し、「実行コマンド」シートに載せる。 ([#1414](https://github.com/pecotcraft/pecot/pull/1414), [#1413](https://github.com/pecotcraft/pecot/issues/1413))
+- v-evidence の注釈の矢印は、`anchor` を含む `highlight` があれば、その右端の縦の中央を指す。 ([#1417](https://github.com/pecotcraft/pecot/pull/1417), [#1416](https://github.com/pecotcraft/pecot/issues/1416))
+- v-drawio は、図を表示用 HTML と PNG に加えて PDF のファイルにも書き出す。 ([#1399](https://github.com/pecotcraft/pecot/pull/1399), [#1346](https://github.com/pecotcraft/pecot/issues/1346))
+  スライドに添える図では、崩れのある案も選択肢から外さず、4 つの案のどれを使うかを利用者に選択させる。
+
+
+### 🩹 Fixes
+
+- リリース監査の例外の一覧（`audit-exceptions.json`）の説明から、このリポのリリースの手順への参照を削除する。 ([#1397](https://github.com/pecotcraft/pecot/pull/1397), [#1396](https://github.com/pecotcraft/pecot/issues/1396))
+- 計画のシナリオのテストを、テストレベルの役割で選ぶ。外部のシステムとのやり取りを足す・変える Rule には、システムテストとシステム統合テストの両方を選ぶ。 ([#1404](https://github.com/pecotcraft/pecot/pull/1404), [#1400](https://github.com/pecotcraft/pecot/issues/1400))
+  `test-features` は、システム統合テストの Scenario を実行しない。
+
+- PR の CI で、システムテストとシステム統合テストの Scenario を実行する。 ([#1415](https://github.com/pecotcraft/pecot/pull/1415), [#1402](https://github.com/pecotcraft/pecot/issues/1402))
+  pecot-tools は、ECR・RDS・EC2 の存在しない資源のエラーを、対象が無いことを示すエラーとして返す。
+  pecot-handoff.yml は、変数 PECOT_HANDOFF_ALLOWED_BOTS に名前を並べた bot の PR も引き継ぐ。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.1.2 (2026-12-21)
 
 ### 🩹 Fixes

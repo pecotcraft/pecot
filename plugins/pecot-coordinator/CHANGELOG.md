@@ -1,3 +1,27 @@
+## 0.5.0 (2026-12-22)
+
+### 🚀 Features
+
+- c-start は、利用者が Epic 以外の Issue の起票を頼むと、`/pecot-w:w-ready` を実行するスレッドを立てる。 ([#1393](https://github.com/pecotcraft/pecot/pull/1393), [#1345](https://github.com/pecotcraft/pecot/issues/1345))
+  利用者の答えをスレッドへ送る決まりを、c-start から削除する。
+
+
+### 🩹 Fixes
+
+- 計画のシナリオのテストを、テストレベルの役割で選ぶ。外部のシステムとのやり取りを足す・変える Rule には、システムテストとシステム統合テストの両方を選ぶ。 ([#1404](https://github.com/pecotcraft/pecot/pull/1404), [#1400](https://github.com/pecotcraft/pecot/issues/1400))
+  `test-features` は、システム統合テストの Scenario を実行しない。
+
+- PR の CI で、システムテストとシステム統合テストの Scenario を実行する。 ([#1415](https://github.com/pecotcraft/pecot/pull/1415), [#1402](https://github.com/pecotcraft/pecot/issues/1402))
+  pecot-tools は、ECR・RDS・EC2 の存在しない資源のエラーを、対象が無いことを示すエラーとして返す。
+  pecot-handoff.yml は、変数 PECOT_HANDOFF_ALLOWED_BOTS に名前を並べた bot の PR も引き継ぐ。
+
+- pecot-actions のワークフローを、actions/workflows/ と pecot-workflow の cli/workflows/ に置く。 ([#1423](https://github.com/pecotcraft/pecot/pull/1423), [#1418](https://github.com/pecotcraft/pecot/issues/1418))
+  workflow_install・workflow_doctor の説明も、ワークフローとして書き直す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.4.1 (2026-12-18)
 
 ### 🩹 Fixes
