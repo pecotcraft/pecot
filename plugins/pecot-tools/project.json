@@ -34,7 +34,7 @@
     "test": {
       "executor": "nx:noop",
       "cache": false,
-      "dependsOn": ["test-cli", "test-release", "test-features-records"],
+      "dependsOn": ["test-cli", "test-release"],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
       }
@@ -60,27 +60,6 @@
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-tools"
-      }
-    },
-    "test-features-records": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": [
-        "{projectRoot}/cli/tests/features/**/*.feature",
-        "{projectRoot}/cli/tests/features/runs/*.json",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
-        "runtime",
-        "env"
-      ],
-      "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
-      "dependsOn": ["install"],
-      "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
-      },
-      "options": {
-        "command": "rm -rf plugins/pecot-tools/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-tools --out plugins/pecot-tools/test-results/test-features-records/allure-results"
       }
     },
     "test-cli": {

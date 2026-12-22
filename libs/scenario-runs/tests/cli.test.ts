@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- list の JSON の null */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -179,6 +179,18 @@ describe('scenario-runs allure', () => {
       const out = path.join(repository.root, 'allure-results')
       const results = readdirSync(out).map(name => parsed(readFileSync(path.join(out, name), 'utf8')))
       expect(results).toEqual([expect.objectContaining({ name: EVAL, status: 'passed' })])
+    })
+  })
+
+  it('@eval の Scenario が 1 つも無い project では、結果を書かずに終了コード 1 と理由を返す', async () => {
+    await explains('`scenario-runs allure` のテストです。@eval の Scenario が 1 つも無い project の場合に、終了コード 1 と理由の 1 行を返すことを確認します。`--out` のディレクトリは作りません。')
+    const repository = givenStepSync('pecot-workflow だけが @eval の Scenario を持つリポがある', () => committedRepository())
+    const run = whenStepSync('pecot-tools の allure を実行する', () => runCli(repository.root, ['allure', '--project', 'pecot-tools', '--out', 'allure-results']))
+    thenStepSync('結果を書かず、終了コード 1 と理由の 1 行を返す', () => {
+      expect(run.code).toBe(1)
+      expect(run.stdout).toBe('')
+      expect(run.stderr).toBe('scenario-runs: pecot-tools に @eval の Scenario が無いので、Allure の結果を書けません。test-features-records の target と report-lanes.json の項目を削除してください\n')
+      expect(existsSync(path.join(repository.root, 'allure-results'))).toBe(false)
     })
   })
 })

@@ -39,7 +39,6 @@ _INCLUDED = [
     "pecot-coordinator:test-features-system",
     "pecot-coordinator:test-skills",
     "pecot-tools:test-cli",
-    "pecot-tools:test-features-records",
     "pecot-tools:test-features-system",
     "pecot-tools:test-release",
     "pecot-visual:test-cli",
