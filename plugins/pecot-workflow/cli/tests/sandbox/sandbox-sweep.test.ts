@@ -567,6 +567,45 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
+    it('戻す先の commit にワークフローのディレクトリが無ければ、main のワークフローのファイルを消す', async () => {
+      await explains('戻す先の commit に `.github/workflows` が無い場合の `--restore-main` の動作のテストです。ディレクトリの一覧が HTTP 404 で返る場合に、main のワークフローのファイルを元に無かったファイルとして削除することを確認します。')
+      givenStepSync('gh のテストダブルに、main のワークフローの一覧だけを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [[{ sha: 'c3', message: 'cuj: .github/workflows/extra.yml を置く' }, { sha: 'c2', message: '初期状態を置く' }]],
+          { main: { 'extra.yml': 'sha-extra' } },
+          { '.github/workflows/extra.yml?ref=main': 'sha-extra' },
+        )
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('main のワークフローのファイルを削除する', () => {
+        const extra = '.github/workflows/extra.yml'
+        expect(result.status).toBe(0)
+        expect(environment.writes()).toStrictEqual([
+          ['api -X DELETE', `repos/${SANDBOX}/contents/${extra}`, `-f message=cuj: ${extra} を消す`, '-f branch=main -f sha=sha-extra'].join(' '),
+        ])
+      })
+    })
+
+    it('ワークフローの一覧を読めなければ、書き換えずに 2 で終わる', async () => {
+      await explains('ワークフローの一覧の読み取りが失敗した場合の `--restore-main` の動作のテストです。一覧の呼び出しが HTTP 404 以外で失敗した場合に、何も書き換えずに終了コード 2 で終わることを確認します。')
+      givenStepSync('gh のテストダブルに、ワークフローの一覧の読み取りの失敗を設定する', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [[{ sha: 'c3', message: 'cuj: .github/workflows/extra.yml を置く' }, { sha: 'c2', message: '初期状態を置く' }]],
+          { c2: {}, main: { 'extra.yml': 'sha-extra' } },
+          { '.github/workflows/extra.yml?ref=main': 'sha-extra' },
+        )
+        environment.fail = 'contents/.github/workflows?ref='
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('一覧を読めないと表示し、何も書き換えない', () => {
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('c2 のワークフローの一覧を読めない')
+        expect(environment.writes()).toStrictEqual([])
+      })
+    })
+
     it('PECOT_SANDBOX_REPOSITORY を設定すると、そのリポを片付ける', async () => {
       await explains('書き先のリポを環境変数で替える動作のテストです。`PECOT_SANDBOX_REPOSITORY` に CI 専用のリポを設定した場合に、そのリポの一覧を読むことを確認します。')
       givenStepSync('gh のテストダブルに、何も置かない', () => {
