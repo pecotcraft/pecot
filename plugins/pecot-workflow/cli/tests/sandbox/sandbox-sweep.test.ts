@@ -649,6 +649,20 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
+    it('--restore-main と --reset-main を同時に指定すると、書き換えずに終了コード 2 で止まる', async () => {
+      await explains('引数の組み合わせのテストです。`--restore-main` と `--reset-main` を同時に指定した場合に、エラーを表示して何も書き換えないことを確認します。')
+      givenStepSync('gh のテストダブルに、Scenario の commit と、その前の commit を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainCommits([...scenarioCommits(3), { sha: 'base', message: 'sandbox-ops.yml を置く' }])
+      })
+      const result = whenStepSync('--restore-main と --reset-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main', '--reset-main'))
+      thenStepSync('エラーを表示し、何も書き換えない', () => {
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('--restore-main と --reset-main は同時に指定できない')
+        expect(environment.writes()).toStrictEqual([])
+      })
+    })
+
     it('--reset-main を指定しても、main の先頭が Scenario の commit でなければ、何も書き換えない', async () => {
       await explains('`--reset-main` が書き換えない場合のテストです。main の最新の commit が Scenario の commit でない場合に、0 件と表示して何も書き換えないことを確認します。')
       givenStepSync('gh のテストダブルに、Scenario が作っていない commit だけを置く', () => {

@@ -50,6 +50,10 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
+if [ "$RESTORE_MAIN" = true ] && [ "$RESET_MAIN" = true ]; then
+    die "--restore-main と --reset-main は同時に指定できない"
+fi
+
 # <乱数> は [0-9a-z]{4}。session start はブランチの後ろに /<Issue 番号> を付けるので、その形も拾う。
 TITLE_RE="\\[cuj ${NUM}-[0-9a-z]{4}\\]"
 BRANCH_RE="^refs/heads/cuj/${NUM}-[0-9a-z]{4}(/|$)"
