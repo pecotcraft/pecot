@@ -369,15 +369,33 @@ def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) 
         ("結果が 1 件ある", "p:test-cli", ["1-result.json"], 0),
         ("結果のディレクトリが存在しない", "p:test-cli", None, 1),
         ("結果のファイルが 1 つも無い", "p:test-cli", ["environment.properties"], 1),
+        ("結果を CI の run からだけ集めるテストスイート", "p:test-system", None, 0),
         ("レポートのテストスイートでない", "q:test-other", None, 0),
     ],
 )
 def test_check_results_fails_without_results(
     stage_repo: tuple[Path, Path], case: str, lane: str, files: list[str] | None, code: int
 ) -> None:
-    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ、テストスイートの名前を示して失敗することを確認します。"""
-    with given_step("lanes.py のテストダブルと、テストスイートの結果を置いたリポジトリがある"):
+    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ失敗し、`ci_only` のテストスイートでは成功することを確認します。"""
+    with given_step("report-lanes.json と、テストスイートの結果を置いたリポジトリがある"):
         repo, _ = stage_repo
+        lanes = [
+            {
+                "project": "p",
+                "target": "test-cli",
+                "results": "plugins/p/test-results/test-cli/allure-results",
+            },
+            {
+                "project": "p",
+                "target": "test-system",
+                "results": "plugins/p/test-results/test-system/allure-results",
+                "ci_only": True,
+            },
+            {"project": "q", "target": "test-other", "excluded": "対象外"},
+        ]
+        (repo / ".githooks/scripts/test_report/report-lanes.json").write_text(
+            json.dumps(lanes), encoding="utf-8"
+        )
         if files is not None:
             path = repo / "plugins/p/test-results/test-cli/allure-results"
             path.mkdir(parents=True)
