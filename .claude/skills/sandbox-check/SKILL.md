@@ -176,7 +176,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 引き継ぎ（`pecot-handoff.yml`） | 有無と中身 | この節の「引き継ぎを確かめる」 |
 | 手の無い操作（`pecot-github-ops.yml`） | 有無と中身 | `pecotcraft/pecot` の `specs/031-pecot-coordinator/tasks.md` の T073。手順 1〜3・5・6 で写しを入れて戻し、手順 4 の代わりに `actions_run_trigger` で operation ごとに起動する |
 
-利用者に配る `actions/workflows/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.js` を読みます。
+利用者に配る `actions/workflows/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.mjs` を読みます。
 テスト環境の `main` の workflow を書き換えるので、この確かめは一度に 1 人で行います。
 
 1. 作業ツリーで `pnpm exec nx run pecot-actions:build` を打って `dist` を作り直し、作業ブランチに commit して push する

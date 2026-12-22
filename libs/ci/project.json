@@ -19,6 +19,22 @@
         "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされる。"
       }
     },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/src/pages_site/**/*.py",
+        "{projectRoot}/src/pages_site/**/*.json",
+        "{projectRoot}/src/test_report/**/*.py",
+        "{projectRoot}/src/test_report/**/*.json",
+        "{projectRoot}/bin/run-lint.sh"
+      ],
+      "metadata": {
+        "description": "libs/ci/src/ の pages_site・test_report の Python の型の確認（pyright --strict）。"
+      },
+      "options": {
+        "command": "bash libs/ci/bin/run-lint.sh"
+      }
+    },
     "test-nx-cache": {
       "executor": "nx:run-commands",
       "inputs": [

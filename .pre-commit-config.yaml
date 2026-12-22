@@ -134,7 +134,7 @@ repos:
         entry: bash .githooks/pre-commit/run-lint.sh
         language: unsupported
         pass_filenames: false
-        files: ^(\.githooks/gitlint|libs/ci/src/(pages_site|test_report))/.*\.(py|json)$
+        files: ^\.githooks/gitlint/.*\.(py|json)$
         stages: [pre-commit]
 
       - id: check-engines-node-drift

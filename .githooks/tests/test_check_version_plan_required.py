@@ -1691,3 +1691,27 @@ def test_real_09_block_scripts_outside_ci(real_nx: _RealNx) -> None:
         for rel, group, result in results:
             assert result.returncode == 1, f"{rel}: {result.stderr}"
             assert f"release group [{group}]" in result.stderr
+
+
+@allure.title(
+    "実際の nx で、ルートの actions/ の配布物だけの変更は、pecot-actions の group を示して失敗する"
+)
+def test_real_10_block_root_actions_outputs(real_nx: _RealNx) -> None:
+    """実際の nx を使い、ルートの `actions/` の `action.yml` とワークフローを、それぞれ変更する場合のテストです。pecot-actions の root の外にある配布物のため、どちらも終了コード 1 で終わり、`release group [pecot-actions]` を出力することを確認します。"""
+    with given_step("ルートの actions/ の 2 つのファイルを変更する対象にする"):
+        cases = (
+            ("real-10a", "actions/board-sync/action.yml"),
+            ("real-10b", "actions/workflows/pecot-board-sync.yml"),
+        )
+    with when_step("ファイルを 1 つずつ変更してコミットし、実 nx でフックを動かす"):
+        results = []
+        for case, rel in cases:
+            real_nx.case(case)
+            path = real_nx.probe / rel
+            path.write_text(path.read_text() + "\n")
+            real_nx.commit()
+            results.append((rel, real_nx.run_hook()))
+    with then_step("どちらも終了コード 1 で終わり、pecot-actions の group を出力する"):
+        for rel, result in results:
+            assert result.returncode == 1, f"{rel}: {result.stderr}"
+            assert "release group [pecot-actions]" in result.stderr
