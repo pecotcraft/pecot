@@ -2,7 +2,7 @@
 // eval の子の MCP サーバが PECOT_GITHUB_API_URL で読む GitHub。
 // REST の GET に、mock の fixtures/gh-api/<パス>.json を返す。
 // 同じパスに <パス>.1.json・<パス>.2.json があれば読まれた順に返し、最後の応答を繰り返す。
-// POST /__eval/reset で順を最初に戻す
+// 順は Authorization の値ごとに数える。eval の試行は、mock の gh が試行ごとに違うトークンを返す
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
@@ -13,13 +13,14 @@ if (mocks === undefined || urlFile === undefined) throw new Error('usage: server
 const root = path.join(mocks, 'fixtures', 'gh-api')
 const counts = new Map()
 
-const fixtureFile = (endpoint) => {
+const fixtureFile = (endpoint, client) => {
   const base = path.join(root, endpoint)
   if (!base.startsWith(`${root}${path.sep}`)) return
   if (existsSync(`${base}.json`)) return `${base}.json`
   if (!existsSync(`${base}.1.json`)) return
-  let order = (counts.get(endpoint) ?? 0) + 1
-  counts.set(endpoint, order)
+  const key = `${client}\0${endpoint}`
+  let order = (counts.get(key) ?? 0) + 1
+  counts.set(key, order)
   while (order > 1 && !existsSync(`${base}.${String(order)}.json`)) order -= 1
   return `${base}.${String(order)}.json`
 }
@@ -31,12 +32,7 @@ const send = (response, status, body) => {
 
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (pathname === '/__eval/reset' && request.method === 'POST') {
-    counts.clear()
-    send(response, 200, '{}')
-    return
-  }
-  const file = request.method === 'GET' ? fixtureFile(decodeURIComponent(pathname).replace(/^\/+/u, '')) : undefined
+  const file = request.method === 'GET' ? fixtureFile(decodeURIComponent(pathname).replace(/^\/+/u, ''), request.headers.authorization ?? '') : undefined
   if (file === undefined) send(response, 404, JSON.stringify({ message: `Not Found: no fixture for ${request.method ?? ''} ${pathname} in the eval mock` }))
   else send(response, 200, readFileSync(file, 'utf8'))
 })

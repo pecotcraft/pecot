@@ -8,10 +8,9 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'test-results', 'coverage']
 // pecot のサーバの名前は、プラグインのディレクトリの名前と同じ。サーバを持たないプラグインは、どの設定にも項目が無い
 const MCP_CONFIG_FILES: readonly string[] = ['.mcp.json']
 
-// claude plugin eval は子に PATH と EVAL_* だけを渡すので、mock の GitHub の接続先とトークンは EVAL_* で受けてサーバに渡す。未設定なら空で、サーバは未設定として扱う
+// claude plugin eval は子に PATH と EVAL_* だけを渡すので、mock の GitHub の接続先は EVAL_* で受けてサーバに渡す。未設定なら空で、サーバは未設定として扱う
 const SERVER_ENVIRONMENT = {
   PECOT_GITHUB_API_URL: '${EVAL_GITHUB_API_URL:-}',
-  PECOT_GITHUB_COM_TOKEN: '${EVAL_GITHUB_TOKEN:-}',
 }
 
 interface McpConfig {

@@ -59,7 +59,7 @@ function childEnvironment(temporaryDirectory: string, ghMock: GhMock | undefined
   // claude plugin eval は子に PATH と EVAL_* を渡す。case.yaml の execution.env は EVAL_* しか書けない
   return ghMock === undefined
     ? environment
-    : { ...environment, PATH: [ghMock.bin, process.env['PATH'] ?? ''].join(path.delimiter), EVAL_GH_MOCKS: ghMock.mocks, EVAL_GITHUB_API_URL: ghMock.apiUrl, EVAL_GITHUB_TOKEN: 'eval-mock-token' }
+    : { ...environment, PATH: [ghMock.bin, process.env['PATH'] ?? ''].join(path.delimiter), EVAL_GH_MOCKS: ghMock.mocks, EVAL_GITHUB_API_URL: ghMock.apiUrl }
 }
 
 /**

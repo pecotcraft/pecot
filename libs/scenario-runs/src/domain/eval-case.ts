@@ -75,9 +75,6 @@ const GIT_COMMANDS: readonly string[] = [
   'remote -v', 'remote get-url', 'push origin', 'push -u origin',
 ]
 
-// 試行ごとに、mock の github のサーバが fixture を返す順を最初に戻す
-const GITHUB_MOCK_RESET = 'if [ -n "${EVAL_GITHUB_API_URL:-}" ]; then node -e \'fetch(process.env.EVAL_GITHUB_API_URL + "/__eval/reset", { method: "POST" }).catch(() => {})\'; fi'
-
 // push は origin（scaffold の手元の bare リポ）にだけ許す。リモートの URL は書き換えさせない
 const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pecot-workflow', [
@@ -327,7 +324,7 @@ export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
   if (input.scaffolds.length > 0) {
     context.push('  scaffold_script: setup.sh')
     const sources = input.scaffolds.map((scaffold, index) => `source "$(dirname "$0")/${scaffoldFile(index, scaffold)}"`)
-    files.set('setup.sh', ['#!/usr/bin/env bash', 'set -euo pipefail', GITHUB_MOCK_RESET, ...sources, ''].join('\n'))
+    files.set('setup.sh', ['#!/usr/bin/env bash', 'set -euo pipefail', ...sources, ''].join('\n'))
     for (const [index, scaffold] of input.scaffolds.entries()) files.set(scaffoldFile(index, scaffold), scaffold.script)
   }
   if (history.length > 0) {

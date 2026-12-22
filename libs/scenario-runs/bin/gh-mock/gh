@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // eval の子の PATH の先頭に置く gh。gh api の REST の GET に、EVAL_GH_MOCKS の fixtures/gh-api/<パス>.json を返し、本物の GitHub には問い合わせない
 // 同じパスに <パス>.1.json・<パス>.2.json があれば呼ばれた順に返し、最後の応答を繰り返す
+// gh auth token には、試行（作業ディレクトリと TMPDIR）ごとに違う仮のトークンを返す。mock のサーバが試行を見分ける
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,6 +14,10 @@ const fail = (message) => {
 }
 
 const [command, ...rest] = process.argv.slice(2)
+if (command === 'auth' && rest[0] === 'token') {
+  process.stdout.write(`eval-${createHash('sha256').update(`${process.cwd()}\0${tmpdir()}`).digest('hex').slice(0, 16)}\n`)
+  process.exit(0)
+}
 if (command !== 'api') fail(`the eval mock supports only gh api (gh ${command ?? ''})`)
 const mocks = process.env.EVAL_GH_MOCKS
 if (!mocks) fail('EVAL_GH_MOCKS is not set')
