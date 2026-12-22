@@ -53,6 +53,7 @@
         "{projectRoot}/cli/tests/features/**/*",
         "!{projectRoot}/cli/tests/features/runs/**/*",
         "!{projectRoot}/cli/tests/features/**/*.md",
+        "{projectRoot}/scripts/sandbox/sandbox-sweep.sh",
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/libs/actions/src/**/*",
