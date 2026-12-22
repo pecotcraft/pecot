@@ -18,7 +18,7 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && bash -n scripts/setup-resources.sh scripts/resources/knp.sh scripts/resources/heading-terms.sh scripts/resources/wordnet.sh"
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && bash -n bin/setup-resources.sh bin/resources/knp.sh bin/resources/heading-terms.sh bin/resources/wordnet.sh"
   },
   "dependencies": {
     "kuromojin": "3.0.1",

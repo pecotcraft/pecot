@@ -266,9 +266,9 @@ jobs:
             PLUGIN
           runCmd: |
             cd /workspaces/base/pecot &&
-            if [ "$PLUGIN" = "pecot-visual" ]; then bash plugins/pecot-visual/scripts/release/audit-mcp-dist.sh --dev; fi &&
+            if [ "$PLUGIN" = "pecot-visual" ]; then bash plugins/pecot-visual/cli/bin/audit-mcp-dist.sh --dev; fi &&
             out="$(mktemp -d)" &&
-            bash "plugins/$PLUGIN/scripts/release/publish-mcp-dist.sh" --dry-run --version="$DEV_VERSION" --out-dir="$out" &&
+            bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh" --dry-run --version="$DEV_VERSION" --out-dir="$out" &&
             cd "$out" &&
             npm pack --ignore-scripts --pack-destination /workspaces/base/pecot/.pecot/tmp/dev-publish
 

@@ -1,9 +1,9 @@
 import type * as NodeModule from 'node:module'
 import { describe, expect, it, vi } from 'vitest'
-import { buildDescriptor } from '../lib/descriptor.js'
-import { main } from '../lib/main.js'
-import type { IgnoreCheck, MainDependencies } from '../lib/main.js'
-import { typescriptStrings } from '../lib/plugins/typescript.js'
+import { buildDescriptor } from '../src/descriptor.js'
+import { main } from '../src/main.js'
+import type { IgnoreCheck, MainDependencies } from '../src/main.js'
+import { typescriptStrings } from '../src/plugins/typescript.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 

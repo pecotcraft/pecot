@@ -32,6 +32,6 @@ pecot-visual の version を作る前に、依存の監査が動く。dry-run �
 
 - 対象は、配布ツリー（`@pecot/visual-mcp`）と永続層の 2 つ
 - どちらかで high 以上の脆弱性を検出したときと、監査の結果を得られなかったときは、version の前で止まる。commit・タグ・push はできない
-- high 以上でも止めない advisory は、`plugins/pecot-visual/scripts/release/audit-exceptions.json` に並べている
+- high 以上でも止めない advisory は、`plugins/pecot-visual/cli/src/audit-exceptions.json` に並べている
   - 期限で失効しないので、リリースのたびに各項目の `reevaluate` を読む
   - 上流に修正版が出ていれば、依存を上げて項目を消す

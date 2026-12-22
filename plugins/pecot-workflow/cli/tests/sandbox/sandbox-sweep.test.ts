@@ -17,7 +17,7 @@ const REFS = `repos/${SANDBOX}/git/matching-refs/heads/`
 const ISSUES = `repos/${SANDBOX}/issues?state=open&per_page=100`
 const ALL_ISSUES = `repos/${SANDBOX}/issues?state=all&per_page=100`
 const RELEASES = `repos/${SANDBOX}/releases?per_page=100`
-const script = pluginScript('scripts/sandbox/sandbox-sweep.sh')
+const script = pluginScript('cli/bin/sandbox-sweep.sh')
 
 // FAKE_GH_FAIL の部分文字列を含む呼び出しは失敗する。読む呼び出し（-X の無い api）は、エンドポイントの記号を _ に替えた名前のフィクスチャを返す
 const FAKE_GH = [

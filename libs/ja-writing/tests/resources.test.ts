@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
-import { findResource, missingMessage, resourcesRoot, VERSION_FILE } from '../lib/resources.ts'
+import { findResource, missingMessage, resourcesRoot, VERSION_FILE } from '../src/resources.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
@@ -42,7 +42,7 @@ describe('resources', () => {
     const result = whenStepSync('資源を探し、導入の文を作る', () => ({ found: findResource('knp', environment), message: missingMessage('KNP', 'knp', environment) }))
     thenStepSync('導入済みとならず、導入の文が期待どおりになる', () => {
       expect(result.found).toBeUndefined()
-      expect(result.message).toBe(`KNP is not installed, so this rule cannot check the document. Run \`bash libs/ja-writing/scripts/setup-resources.sh knp\` at the repository root to install it in ${knp}.`)
+      expect(result.message).toBe(`KNP is not installed, so this rule cannot check the document. Run \`bash libs/ja-writing/bin/setup-resources.sh knp\` at the repository root to install it in ${knp}.`)
     })
   })
 

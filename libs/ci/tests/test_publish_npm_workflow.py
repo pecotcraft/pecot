@@ -295,9 +295,9 @@ def test_dev_build_audits_visual_before_building() -> None:
         run_cmd = step["with"]["runCmd"]
         audit = (
             'if [ "$PLUGIN" = "pecot-visual" ]; then'
-            " bash plugins/pecot-visual/scripts/release/audit-mcp-dist.sh --dev; fi"
+            " bash plugins/pecot-visual/cli/bin/audit-mcp-dist.sh --dev; fi"
         )
-        build = 'bash "plugins/$PLUGIN/scripts/release/publish-mcp-dist.sh" --dry-run'
+        build = 'bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh" --dry-run'
     with then_step("pecot-visual は build の前に audit することを確かめる"):
         # --dev が抜けると記録が skipped になり、publish の dry-run は突合なしで通る。
         assert audit in run_cmd

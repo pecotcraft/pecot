@@ -34,7 +34,7 @@ const HEREDOC_START = /(?:^|\s)<<(?<dash>-?)\s*(?<quote>['"]?)(?<terminator>[A-Z
 
 // 例外は、.gitignore を書き出す heredoc の日本語のコメント行。ファイルと行の内容で名指しして外す。
 const EXEMPT: readonly (readonly [string, string])[] = [
-  ['lib/core/pecot-gitignore-ensure.sh', '# pecot の設定だけを追跡し、生成物は管理外にする許可の一覧。'],
+  ['src/core/pecot-gitignore-ensure.sh', '# pecot の設定だけを追跡し、生成物は管理外にする許可の一覧。'],
 ]
 
 type NumberedLine = readonly [number, string]
@@ -139,7 +139,7 @@ function targets(directory: string): string[] {
   const scripts = globSync('**/*.sh', { cwd: directory })
     .filter((relative) => {
       const parts = relative.split('/')
-      return parts[0] !== 'tests' && !(parts[0] === 'lib' && parts[1] === 'tests')
+      return parts[0] !== 'tests' && !(parts[0] === 'src' && parts[1] === 'tests')
     })
     .toSorted(comparePathParts)
   const configs = globSync('hooks*.json', { cwd: directory }).toSorted(compareStrings)

@@ -72,7 +72,7 @@ function readManifest(manifestPath: string): Record<string, unknown> {
 }
 
 /**
-`catalog:` が残っていないかを見る依存フィールド。scripts/release/catalog.mjs が置き換える対象と同じ。
+`catalog:` が残っていないかを見る依存フィールド。cli/bin/catalog.mjs が置き換える対象と同じ。
 */
 const CATALOG_CHECKED_FIELDS: ReadonlySet<string> = new Set(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
 

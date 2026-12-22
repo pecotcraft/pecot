@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 
-import { lintText } from '../../lib/lint-text.js'
+import { lintText } from '../../src/lint-text.js'
 
 const RULE_ID = 'ja-no-redundant-expression'
 const KATAKANA_TO_HIRAGANA = 0x60

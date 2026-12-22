@@ -29,7 +29,7 @@
         "runtime",
         "env",
         "{projectRoot}/pyrightconfig.json",
-        "{projectRoot}/scripts/lint-py.sh",
+        "{projectRoot}/bin/lint-py.sh",
         "{projectRoot}/docs/pyproject.toml",
         "{projectRoot}/docs/uv.lock",
         "{workspaceRoot}/libs/ci/src/test_report/pytest/scenario.py"

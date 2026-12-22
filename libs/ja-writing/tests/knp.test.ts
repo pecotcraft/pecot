@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
-import { knpInput, parseKnp, runKnp, splitLongMorphemes } from '../lib/text/knp.ts'
+import { knpInput, parseKnp, runKnp, splitLongMorphemes } from '../src/text/knp.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 

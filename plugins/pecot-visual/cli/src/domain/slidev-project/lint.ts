@@ -1,7 +1,7 @@
 // slide_lint の domain ロジック。talk-dir 全体 (`pages/**/*.md` + `slides.md`) を
 // 本体の assets/slidev の eslint で lint し、結果を集計する。
 //
-// PostToolUse hook (`hooks/lib/post-tool-use/eslint-check.sh`) は、編集された 1 ファイルしか見ない。
+// PostToolUse hook (`hooks/src/post-tool-use/eslint-check.sh`) は、編集された 1 ファイルしか見ない。
 // そのため、既存 talk-dir に蓄積した違反は検出できない。
 // 本 domain は、その抜けを埋めるデッキ全体 lint を担う。
 //

@@ -4,6 +4,6 @@
     "noEmit": false,
     "rootDir": "."
   },
-  "include": ["index.ts", "lib/**/*", "bin/**/*"],
+  "include": ["index.ts", "src/**/*", "bin/**/*"],
   "exclude": ["dist", "coverage", "node_modules", "tests", "**/tests/**"]
 }

@@ -1,7 +1,7 @@
 import { TextlintKernel } from '@textlint/kernel'
-import { SUMMARY_PREFIX } from '../../lib/findings.js'
-import strings from '../../lib/plugins/strings.js'
-import { buildRules } from '../../lib/rules.js'
+import { SUMMARY_PREFIX } from '../../src/findings.js'
+import strings from '../../src/plugins/strings.js'
+import { buildRules } from '../../src/rules.js'
 import { redundantExpression } from './redundant-expression.js'
 
 // ja-no-redundant-expression が 1 件返す違反文。語は辞書から組み立てる。

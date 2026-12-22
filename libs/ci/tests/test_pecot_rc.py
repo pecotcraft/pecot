@@ -1,4 +1,4 @@
-"""`.devcontainer/scripts/pecot-rc.sh` が作業ツリーのプラグインを渡して claude remote-control を起動することを確かめる (#675)。"""
+"""`.devcontainer/pecot-rc.sh` が作業ツリーのプラグインを渡して claude remote-control を起動することを確かめる (#675)。"""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "pecot-rc.sh"
+_SCRIPT = _REPO_ROOT / ".devcontainer" / "pecot-rc.sh"
 
 
 def _fake_claude(tmp_path: Path) -> dict[str, str]:

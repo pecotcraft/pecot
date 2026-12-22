@@ -64,7 +64,7 @@ updates:
     commit-message:
       prefix: "build(repo)"
 
-  # pecot-visual のリリース監査（plugins/pecot-visual/scripts/release/audit-mcp-dist.sh）が使う canary。
+  # pecot-visual のリリース監査（plugins/pecot-visual/cli/bin/audit-mcp-dist.sh）が使う canary。
   # 用途は「監査先が advisory を返すこと」の確認。
   # minimist 1.2.5 は意図して置いた脆弱依存で、更新されると検出確認が成立しなくなる。
   # version updates は open-pull-requests-limit: 0 で立てない。
@@ -73,7 +73,7 @@ updates:
   # schedule は必須キーなので、他と同じ週次を書く。
   # alert は GitHub 側で not_used として dismiss する（dependabot.yml は alert に影響しない）。
   - package-ecosystem: "npm"
-    directory: "/plugins/pecot-visual/scripts/release/audit-canary"
+    directory: "/plugins/pecot-visual/cli/src/audit-canary"
     schedule:
       interval: "weekly"
       day: "monday"
