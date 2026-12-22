@@ -23,8 +23,8 @@ const CHECK_TOOL_FILES = [
   'commands/project-check.ts',
 ].map(file => path.join(CLI_SRC, file))
 
-// 秘密鍵を会話に通さないため、GitHub に読み書きしてよいツール。.claude/rules/pecot-workflow-tools.md の例外。起点にも、辿る先にもしない
-const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set([path.join(CLI_SRC, 'commands/app-create.ts')])
+// GitHub に読み書きしてよいツール。.claude/rules/pecot-workflow-tools.md の例外の 4 つ。起点にも、辿る先にもしない
+const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set(['commands/app-create.ts', 'commands/pr-wait.ts', 'commands/pr-attachment.ts'].map(file => path.join(CLI_SRC, file)))
 
 // ツールを defineTool() で定義するファイルと、ツールを呼ぶ MCP のサーバ
 const TOOL_ENTRY_FILES = [

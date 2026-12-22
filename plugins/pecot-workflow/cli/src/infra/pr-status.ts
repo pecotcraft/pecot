@@ -1,0 +1,128 @@
+// pr_wait が PR の状態を REST で読み、待ちを終える語を決める。クラウドのプロキシが GraphQL を遮断するので、REST だけで読む
+import { jsonField } from '@pecot/workflow-core/domain/json.js'
+import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
+import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
+import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { asArray, asObject } from '@pecot/workflow-core/infra/github/payload.js'
+import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
+
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+export const WAIT_OUTCOMES = ['MERGED', 'CLOSED', 'CONFLICTING', 'DEQUEUED', 'CI_FAILED', 'CI_PASSED', 'NO_CHECKS', 'TIMEOUT'] as const
+export type WaitOutcome = typeof WAIT_OUTCOMES[number]
+export type WaitMode = 'ci' | 'merge'
+
+export interface PullRequestTarget {
+  readonly owner: string
+  readonly repository: string
+  readonly number: number
+}
+
+/**
+head の commit のチェックを 1 つにまとめた状態。NONE は、チェックが 1 つも報告されていない
+*/
+export type ChecksState = 'NONE' | 'FAILURE' | 'PENDING' | 'SUCCESS'
+
+/**
+merge queue の出入り。removed は、queue から外れた回数
+*/
+export interface QueueState {
+  readonly removed: number
+  readonly last: string | undefined
+  readonly isMerged: boolean
+}
+
+const PASSING_CONCLUSIONS = new Set<JsonValue | undefined>(['success', 'neutral', 'skipped'])
+const FAILED_STATUS_STATES = new Set<JsonValue | undefined>(['failure', 'error'])
+// head にチェックの無い回がこの数だけ続いたら、CI の無いリポとみなす
+const MAX_EMPTY_READS = 3
+const PAGE_SIZE = 100
+
+type Client = Readonly<GitHubClient>
+
+// Link ヘッダの rel="next" をたどって全ページを読み、ページの中身をつなぐ
+async function readPages(client: Client, target: string, contentOf: (page: JsonValue) => JsonValue | undefined, parameters: Readonly<Record<string, string>> = {}): Promise<readonly JsonValue[]> {
+  const items: JsonValue[] = []
+  let response = await client.restRequest('GET', target, { params: { ...parameters, per_page: PAGE_SIZE } })
+  for (;;) {
+    if (!response.isSuccess) client.handleHttpError(response)
+    const page = contentOf(response.json())
+    items.push(...asArray(page))
+    const next = response.links.get('next')
+    if (next === undefined) return items
+    response = await client.restRequest('GET', next.url)
+  }
+}
+
+/**
+チェックの一覧から、まとめた状態を決める。GraphQL の statusCheckRollup と同じく、まだ報告の無い必須チェックは待たない。
+combined status の state は、status が 0 件でも pending なので使わない
+*/
+export function checksStateOf(runs: readonly JsonValue[], statuses: readonly JsonValue[]): ChecksState {
+  if (runs.length === 0 && statuses.length === 0) return 'NONE'
+  const hasFailedRun = runs.some(run => jsonField(run, 'status') === 'completed' && !PASSING_CONCLUSIONS.has(jsonField(run, 'conclusion')))
+  if (hasFailedRun || statuses.some(status => FAILED_STATUS_STATES.has(jsonField(status, 'state')))) return 'FAILURE'
+  const isWaiting = runs.some(run => jsonField(run, 'status') !== 'completed') || statuses.some(status => jsonField(status, 'state') === 'pending')
+  return isWaiting ? 'PENDING' : 'SUCCESS'
+}
+
+/**
+timeline の出来事から、merge queue の出入りを読む。REST の PR には queue の欄が無い
+*/
+export function queueStateOf(timeline: readonly JsonValue[]): QueueState {
+  const names = timeline.map(item => jsonField(item, 'event'))
+  const events = names.filter(name => name === 'added_to_merge_queue' || name === 'removed_from_merge_queue')
+  const last = events.at(-1)
+  return {
+    removed: events.filter(name => name === 'removed_from_merge_queue').length,
+    last: typeof last === 'string' ? last : undefined,
+    isMerged: names.includes('merged'),
+  }
+}
+
+/**
+PR の状態で待ちを終える語。同じ回に複数が当てはまるときは、上から先に返す。
+コンフリクトを直すと CI は動き直すので、CI の失敗より先にする。timeline と PR は別の endpoint なので、PR が open でも timeline の merged をマージとみなす
+*/
+export function outcomeOfState(pullRequest: JsonObject, queue: Readonly<QueueState>, baseline: number): WaitOutcome | undefined {
+  if (queue.isMerged || pullRequest['merged'] === true) return 'MERGED'
+  if (pullRequest['state'] === 'closed') return 'CLOSED'
+  if (pullRequest['mergeable'] === false) return 'CONFLICTING'
+  if (queue.removed > baseline && queue.last === 'removed_from_merge_queue') return 'DEQUEUED'
+  return undefined
+}
+
+/**
+チェックの状態で待ちを終える語。merge の待ちは、CI の失敗だけで終える
+*/
+export function outcomeOfChecks(mode: WaitMode, state: ChecksState, emptyReads: number): WaitOutcome | undefined {
+  if (state === 'FAILURE') return 'CI_FAILED'
+  if (mode !== 'ci') return undefined
+  if (state === 'SUCCESS') return 'CI_PASSED'
+  return emptyReads >= MAX_EMPTY_READS ? 'NO_CHECKS' : undefined
+}
+
+export interface PullRequestReading {
+  readonly pullRequest: JsonObject
+  readonly queue: QueueState
+}
+
+/**
+timeline と PR を読む。マージでは merged の後に removed_from_merge_queue が並ぶので、timeline を先に読み、マージを queue からの外れと取り違えない
+*/
+export async function readPullRequest(client: Client, target: Readonly<PullRequestTarget>): Promise<PullRequestReading> {
+  const base = repositoryPath(target.owner, target.repository)
+  const queue = queueStateOf(await readPages(client, `${base}/issues/${String(target.number)}/timeline`, page => page))
+  const pullRequest = await client.restObject('GET', `${base}/pulls/${String(target.number)}`)
+  return { pullRequest, queue }
+}
+
+export async function readChecksState(client: Client, target: Readonly<PullRequestTarget>, pullRequest: JsonObject): Promise<ChecksState> {
+  const sha = jsonField(pullRequest['head'], 'sha')
+  if (typeof sha !== 'string') return 'NONE'
+  const commit = `${repositoryPath(target.owner, target.repository)}/commits/${encodePathSegment(sha)}`
+  const [runs, statuses] = await Promise.all([
+    readPages(client, `${commit}/check-runs`, page => asObject(page)['check_runs'], { filter: 'latest' }),
+    readPages(client, `${commit}/status`, page => asObject(page)['statuses']),
+  ])
+  return checksStateOf(runs, statuses)
+}

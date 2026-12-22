@@ -45,6 +45,15 @@ export interface CommandIo {
   クライアントへの入力の要求（MCP の Multi Round-Trip Requests）の答えを読む。MCP だけが渡す
   */
   readonly inputs?: CommandInputs
+  /**
+  長い待ちを、作業ディレクトリと呼び出しの順番を手放して実行する。work の中では作業ディレクトリに頼らない。
+  MCP のサーバは、クライアントが tasks に対応していれば、ここで task を返して待ちを続ける。MCP だけが渡す
+  */
+  readonly background?: <T>(work: () => Promise<T>) => Promise<T>
+  /**
+  background の待ちが task として返る（クライアントが MCP の tasks に対応している）。MCP だけが渡す
+  */
+  readonly supportsTasks?: boolean
 }
 
 /**

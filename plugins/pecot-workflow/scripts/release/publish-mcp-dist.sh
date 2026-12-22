@@ -83,6 +83,7 @@ mkdir -p "$DIST/cli"
 cp -a "$WORKFLOW_ROOT/cli/dist" "$DIST/cli/dist"
 cp -a "$WORKFLOW_ROOT/cli/templates" "$DIST/cli/templates"
 cp -a "$WORKFLOW_ROOT/cli/workflows" "$DIST/cli/workflows"
+cp -a "$WORKFLOW_ROOT/cli/assets" "$DIST/cli/assets"
 # finalize-dist.mjs が cli/dist の @pecot/workflow-core/ の import を、この実体への相対パスへ書き換える。
 mkdir -p "$DIST/vendor/workflow-core"
 cp -a "$REPO_ROOT/libs/workflow-core/dist" "$DIST/vendor/workflow-core/dist"

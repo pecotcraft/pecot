@@ -112,6 +112,7 @@
       "inputs": [
         "{projectRoot}/cli/src/**/*",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/cli/tests/features/**/*",
         "{projectRoot}/cli/package.json",
@@ -162,6 +163,7 @@
         "{projectRoot}/agents/*.md",
         "{projectRoot}/scripts/ci/run-tests.sh",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/interface/generated.json",
         "{projectRoot}/interface/authored.yaml",
@@ -305,6 +307,7 @@
         "{workspaceRoot}/package.json",
         "{projectRoot}/scripts/release/**/*",
         "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/hooks/lib/core/pecot-gitignore-ensure.sh",
         "{projectRoot}/.claude-plugin/plugin.json",
@@ -344,8 +347,6 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/cli/**/*",
-        "{projectRoot}/skills/*/scripts/*.cjs",
-        "{projectRoot}/eslint.skills.config.mjs",
         "sharedGlobals",
         "runtime",
         "env",
