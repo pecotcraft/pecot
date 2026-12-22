@@ -21,6 +21,8 @@ const CODE = 'temporary-code'
 const CLIENT_ID = 'Iv23liClientId'
 const PRIVATE_KEY = '-----BEGIN RSA PRIVATE KEY-----\nMIIEtestkey\n-----END RSA PRIVATE KEY-----\n'
 const NOT_FOUND = { message: 'Not Found' }
+// sealed box の宛先にできる 32 バイトの値。テストダブルは復号しない
+const PUBLIC_KEY = Buffer.alloc(32, 7).toString('base64')
 const REPOSITORY = /`([\w.-]+\/[\w.-]+)`/gu
 
 const ARGUMENTS = z.record(z.string(), z.unknown())
@@ -63,6 +65,7 @@ function organizationOwner(): readonly ResponseRule[] {
   return [
     rule('GET', '/user/memberships/orgs/acme', 200, { role: 'admin', state: 'active', organization: { login: 'acme' } }, { 'x-oauth-scopes': 'admin:org, repo, workflow' }),
     rule('GET', '/orgs/acme', 200, { login: 'acme', plan: { name: 'team' } }),
+    ...registration('/orgs/acme'),
   ]
 }
 
@@ -70,9 +73,23 @@ function organizationVariable(status: number): ResponseRule {
   return rule('GET', `/orgs/acme/actions/variables/${CLIENT_ID_NAME}`, status, status === 200 ? { name: CLIENT_ID_NAME, value: 'Iv23old', visibility: 'selected' } : NOT_FOUND)
 }
 
+function idOf(fullName: string): number {
+  return Buffer.from(fullName).reduce((sum, byte) => sum + byte, 0)
+}
+
+// 公開鍵を返し、secret と variable の登録を受ける
+function registration(scope: string): readonly ResponseRule[] {
+  return [
+    rule('GET', `${scope}/actions/secrets/public-key`, 200, { key_id: 'key-1', key: PUBLIC_KEY }),
+    rule('PUT', `${scope}/actions/secrets/${PRIVATE_KEY_NAME}`, 201, {}),
+    rule('POST', `${scope}/actions/variables`, 201, {}),
+  ]
+}
+
 function repositoryWithoutKeys(fullName: string): readonly ResponseRule[] {
   return [
-    rule('GET', `/repos/${fullName}`, 200, { full_name: fullName, visibility: 'private', private: true, permissions: { admin: true } }),
+    ...registration(`/repos/${fullName}`),
+    rule('GET', `/repos/${fullName}`, 200, { id: idOf(fullName), full_name: fullName, visibility: 'private', private: true, permissions: { admin: true } }),
     rule('GET', `/repos/${fullName}/actions/variables/${CLIENT_ID_NAME}`, 404, NOT_FOUND),
     rule('GET', `/repos/${fullName}/actions/secrets/${PRIVATE_KEY_NAME}`, 404, NOT_FOUND),
   ]
@@ -160,14 +177,28 @@ function resultOf(world: World): Result {
   return result
 }
 
-function ghSetCalls(world: World): readonly (readonly string[])[] {
-  return readFakeCalls(stateOf(world).bin, 'gh').filter(call => call[0] === 'secret' || call[0] === 'variable')
+interface Registration {
+  readonly kind: string
+  readonly scope: string
+  readonly name: string
+  readonly body: Readonly<Record<string, unknown>>
 }
 
-function expectCalls(world: World, expected: readonly (readonly string[])[], description: string): void {
-  const calls = ghSetCalls(world)
-  const found = expected.filter(call => calls.some(each => JSON.stringify(each.slice(0, call.length)) === JSON.stringify(call)))
-  if (found.length !== expected.length) throw new Error(`${description}が登録されていない: ${JSON.stringify(calls)}`)
+const BODY = z.record(z.string(), z.unknown())
+const SECRET_PATH = /^(.+)\/actions\/secrets\/([A-Z_]+)$/u
+const VARIABLE_PATH = /^(.+)\/actions\/variables$/u
+
+// GitHub のテストダブルが受けた、secret と variable の登録の要求
+function registrations(world: World): readonly Registration[] {
+  return (stateOf(world).github?.requests() ?? []).flatMap((request): readonly Registration[] => {
+    if (request.type !== 'rest') return []
+    const secretPath = request.method === 'PUT' ? SECRET_PATH.exec(request.path) ?? undefined : undefined
+    if (secretPath !== undefined) return [{ kind: 'secret', scope: secretPath[1] ?? '', name: secretPath[2] ?? '', body: BODY.parse(request.body) }]
+    const variable = request.method === 'POST' ? VARIABLE_PATH.exec(request.path) ?? undefined : undefined
+    if (variable === undefined) return []
+    const body = BODY.parse(request.body)
+    return [{ kind: 'variable', scope: variable[1] ?? '', name: String(body['name']), body }]
+  })
 }
 
 Given(/^利用者の gh のログインが組織 acme の owner で、組織 acme とリポ (`[^`]+`) に `PECOT_WORKFLOW_APP_\*` が登録されていない$/u, function (this: World, repositories: string) {
@@ -216,15 +247,14 @@ Then(/^GitHub の作成画面に送信される manifest の `name` が `([^`]+)
 })
 
 Then(/^組織 acme の Actions に、(secret|variable) `([^`]+)` が 1 つ登録される$/u, function (this: World, kind: string, name: string) {
-  const calls = ghSetCalls(this).filter(call => call[0] === kind && call.includes('--org'))
-  if (calls.length !== 1 || calls[0]?.[2] !== name || calls[0][4] !== 'acme') throw new Error(`組織 acme の ${kind} ${name} が 1 つでない: ${JSON.stringify(ghSetCalls(this))}`)
+  const found = registrations(this).filter(each => each.kind === kind && each.scope === '/orgs/acme')
+  if (found.length !== 1 || found[0]?.name !== name) throw new Error(`組織 acme の ${kind} ${name} が 1 つでない: ${JSON.stringify(registrations(this))}`)
 })
 
 Then(/^組織の鍵の公開先が (.+) になる$/u, function (this: World, repositories: string) {
-  const expected = repositoriesIn(repositories).map(fullName => fullName.split('/', 2)[1]).join(',')
-  const calls = ghSetCalls(this).filter(call => call.includes('--org'))
-  const visible = calls.map(call => call[call.indexOf('--repos') + 1])
-  if (calls.length === 0 || visible.some(each => each !== expected)) throw new Error(`公開先が ${expected} でない: ${JSON.stringify(calls)}`)
+  const expected = JSON.stringify(repositoriesIn(repositories).map(fullName => idOf(fullName)))
+  const found = registrations(this).filter(each => each.scope === '/orgs/acme')
+  if (found.length === 0 || found.some(each => each.body['visibility'] !== 'selected' || JSON.stringify(each.body['selected_repository_ids']) !== expected)) throw new Error(`公開先が ${expected} でない: ${JSON.stringify(found)}`)
 })
 
 Then('結果の `structuredContent` の `registered` が 1 件になる', function (this: World) {
@@ -240,7 +270,13 @@ Then(/^その `variables` が `(\[[^`]+\])`、`secrets` が `(\[[^`]+\])` にな
 })
 
 Then(/^`([\w.-]+\/[\w.-]+)` の Actions に、(secret|variable) `([^`]+)` が登録される$/u, function (this: World, fullName: string, kind: string, name: string) {
-  expectCalls(this, [[kind, 'set', name, '--repo', fullName]], `${fullName} の ${kind} ${name} `)
+  const found = registrations(this).filter(each => each.kind === kind && each.scope === `/repos/${fullName}` && each.name === name)
+  if (found.length !== 1) throw new Error(`${fullName} の ${kind} ${name} が登録されていない: ${JSON.stringify(registrations(this))}`)
+})
+
+Then('`gh secret set` と `gh variable set` は実行されない', function (this: World) {
+  const calls = readFakeCalls(stateOf(this).bin, 'gh').filter(call => call[0] === 'secret' || call[0] === 'variable')
+  if (calls.length > 0) throw new Error(`gh で登録している: ${JSON.stringify(calls)}`)
 })
 
 Then('作成画面の URL を提示しない', function (this: World) {

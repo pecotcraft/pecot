@@ -1009,6 +1009,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-features",
+                    "scenario-runs:test-features",
                 },
             ),
             # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各テストスイートへ ^production で届く。
@@ -1022,6 +1023,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-features",
+                    "scenario-runs:test-features",
                 },
             ),
             ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-unit"}),

@@ -61,3 +61,17 @@ Feature: app_create
       Then 作成画面の URL を提示しない
       And 結果の `isError` が true で、`structuredContent` の `problems` が 1 件になる
       And その問題の `code` が `already-registered` で、`message` が `PECOT_WORKFLOW_APP_CLIENT_ID` を名指しする
+
+  @req-app-create-003
+  Rule: app_create は、gh を実行せずに、GitHub の REST API で variable と secret を登録する
+
+    @component-integration
+    Scenario: gh の secret と variable のコマンドを実行せずに、variable と secret が登録される
+      Given 利用者の gh のログインがリポ `kohei/x` の admin で、`kohei/x` に `PECOT_WORKFLOW_APP_*` が登録されていない
+      When エージェントが次の入力で `app_create` を呼び出し、利用者が作成画面で App を作成する
+        """
+        {"repos": ["kohei/x"], "owner_type": "user"}
+        """
+      Then `kohei/x` の Actions に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される
+      And `kohei/x` の Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される
+      And `gh secret set` と `gh variable set` は実行されない

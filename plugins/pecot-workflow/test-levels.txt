@@ -41,6 +41,7 @@ component cli/tests/parity/
 system cli/tests/parity/parity.test.ts
 component-integration cli/tests/parity/setup.test.ts
 component cli/tests/skills/
-system-integration cli/tests/skills/skill-scripts.test.ts
 component-integration scripts/release/tests/
 system scripts/release/tests/publish-mcp-dist.bats
+component cli/src/infra/tests/pr-status.test.ts
+system-integration cli/src/infra/tests/attachment-files.test.ts

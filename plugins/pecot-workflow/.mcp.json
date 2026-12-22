@@ -7,6 +7,9 @@
         "-y",
         "@pecot/workflow-mcp@16.2.0"
       ],
+      "env": {
+        "NODE_USE_ENV_PROXY": "1"
+      },
       "timeout": 900000
     },
     "context7": {
@@ -23,7 +26,8 @@
         "-y",
         "@playwright/mcp@0.0.83",
         "--headless",
-        "--no-sandbox"
+        "--no-sandbox",
+        "--allow-unrestricted-file-access"
       ]
     }
   }

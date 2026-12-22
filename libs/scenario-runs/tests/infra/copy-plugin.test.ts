@@ -45,7 +45,7 @@ describe('copyPlugin', () => {
     thenStepSync('pecot のサーバを替え、依存とリンクを除いた写しを作る', () => {
       expect(copy).toBe(path.join(root, 'run/plugin-pecot-tools'))
       expect(readJson(path.join(copy, '.mcp.json'))).toEqual({ mcpServers: {
-        'pecot-tools': { type: 'stdio', command: 'node', args: [path.join(root, 'repo/plugins/pecot-tools/cli/dist/main.js')] },
+        'pecot-tools': { type: 'stdio', command: 'node', args: [path.join(root, 'repo/plugins/pecot-tools/cli/dist/main.js')], env: { PECOT_GITHUB_API_URL: '${EVAL_GITHUB_API_URL:-}' } },
         'other': { command: 'other' },
       } })
       expect(['skills/t/SKILL.md', 'node_modules', 'cli/coverage', 'vendor'].map(file => existsSync(path.join(copy, file)))).toEqual([true, false, false, false])

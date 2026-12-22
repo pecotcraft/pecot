@@ -1,12 +1,14 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 
-import { GH_MOCK_BIN, ghMockFixture } from '../../../src/infra/gh-mock.js'
+import { GH_MOCK_BIN, ghMockFixture, startGithubMockServer } from '../../../src/infra/gh-mock.js'
 import { runPluginEval } from '../../../src/infra/plugin-eval.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
@@ -22,6 +24,8 @@ interface GhRun {
 
 interface GhMockState {
   readonly runs: GhRun[]
+  readonly closers: (() => Promise<void> | void)[]
+  toolResult?: unknown
   childLog?: ChildLog
 }
 
@@ -38,7 +42,7 @@ const states = new WeakMap<FeatureRunWorld, GhMockState>()
 function stateOf(world: FeatureRunWorld): GhMockState {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: GhMockState = { runs: [] }
+  const created: GhMockState = { runs: [], closers: [] }
   states.set(world, created)
   return created
 }
@@ -171,8 +175,36 @@ When('開発者が次のコマンドで gh api を 3 回実行する', function 
   for (let count = 0; count < 3; count += 1) stateOf(this).runs.push(runBash(this, command))
 })
 
-When('開発者が mock の gh を `PATH` の先頭にして次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
-  stateOf(this).runs.push(runBash(this, command))
+// git と node だけがあり、gh の無い PATH
+function pathWithoutGh(world: FeatureRunWorld): string {
+  const directory = path.join(world.runDirectory, 'bin-without-gh')
+  mkdirSync(directory, { recursive: true })
+  const git = spawnSync('which', ['git'], { encoding: 'utf8' }).stdout.trim()
+  symlinkSync(git, path.join(directory, 'git'))
+  symlinkSync(process.execPath, path.join(directory, 'node'))
+  return directory
+}
+
+// pecot-workflow の MCP サーバを起動し、gh の無い PATH と mock の github の接続先を渡す
+When('開発者が、GitHub の API の接続先を mock の github にして、pr_wait を次の入力で呼び出す', async function (this: FeatureRunWorld, input: string) {
+  const state = stateOf(this)
+  const server = startGithubMockServer(githubMocks(this), mockTemporaryDirectory(this))
+  state.closers.push(server.stop)
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: ['--import', 'tsx', path.join(REPO_ROOT, 'plugins/pecot-workflow/cli/src/main.ts')],
+    cwd: REPO_ROOT,
+    env: { ...process.env, PATH: pathWithoutGh(this), PECOT_GITHUB_API_URL: server.url, PECOT_GITHUB_COM_TOKEN: 'mock-token' },
+  })
+  const client = new Client({ name: 'scenario-runs', version: '0.0.0' })
+  state.closers.push(async () => {
+    await client.close()
+  })
+  await client.connect(transport)
+  const parsedInput: unknown = JSON.parse(input)
+  if (!isRecord(parsedInput)) throw new Error(`入力が JSON のオブジェクトではありません: ${input}`)
+  state.toolResult = await client.callTool({ name: 'pr_wait', arguments: parsedInput })
+  this.attach(JSON.stringify(state.toolResult, undefined, 2), { mediaType: 'application/json', fileName: 'pr_wait の結果' })
 })
 
 Then('応答は REST の pulls の項目 `state`・`merged`・`mergeable`・`head.sha` を含む', function (this: FeatureRunWorld) {
@@ -210,14 +242,14 @@ Then('stderr に、`gh:` で始まる行を出力する', function (this: Featur
   if (!/^gh: /mu.test(stderr)) throw new Error(`stderr に gh: で始まる行がありません: ${stderr}`)
 })
 
-Then('標準出力は `CI_PASSED` の 1 行になる', function (this: FeatureRunWorld) {
-  const { stdout, stderr } = lastRun(this)
-  if (stdout !== 'CI_PASSED\n') throw new Error(`標準出力が CI_PASSED の 1 行ではありません: ${JSON.stringify(stdout)}・stderr: ${stderr}`)
+Then('結果の `outcome` は `CI_PASSED` になる', function (this: FeatureRunWorld) {
+  const result = stateOf(this).toolResult
+  const structured = isRecord(result) ? result['structuredContent'] : undefined
+  if (!isRecord(structured) || structured['outcome'] !== 'CI_PASSED') throw new Error(`outcome が CI_PASSED ではありません: ${JSON.stringify(result)}`)
 })
 
-Then('終了コードは 0 になる', function (this: FeatureRunWorld) {
-  const { exitCode, stderr } = lastRun(this)
-  if (exitCode !== 0) throw new Error(`終了コードが 0 ではありません: ${String(exitCode)}・stderr: ${stderr}`)
+After(async function (this: FeatureRunWorld) {
+  for (const close of stateOf(this).closers.toReversed()) await close()
 })
 
 // 子の環境の PATH の先頭と EVAL_GH_MOCKS を記録し、子の中から gh api を実行する claude のテストダブル
