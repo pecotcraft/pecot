@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { outcomeOf, replay } from '../../../../../../libs/interface-spec/src/vitest/outcome.js'
+import { outcomeOf, replay, replayAsync, settledOf } from '../../../../../../libs/interface-spec/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { openWorkspace } from '../../../tests/_helpers/workspace.js'
@@ -96,9 +96,9 @@ describe('pushOpsBranch', () => {
       writeFileSync(file, '# note\n')
       return { workspace: opened, note: file }
     })
-    const pushing = whenStepSync('存在しない remote へ push する', () => pushOpsBranch(workspace.directory, 'nowhere', 'markdown-render', ID, new Map([['note.md', note]])))
+    const pushing = await whenStep('存在しない remote へ push する', async () => await settledOf(async () => await pushOpsBranch(workspace.directory, 'nowhere', 'markdown-render', ID, new Map([['note.md', note]]))))
     await thenStep('失敗を投げ、一時の index が残らない', async () => {
-      await expect(pushing).rejects.toThrow(/git push failed/u)
+      await expect(replayAsync(pushing)).rejects.toThrow(/git push failed/u)
       expect(temporaryIndexes(workspace)).toEqual([])
     })
   })
@@ -127,18 +127,18 @@ describe('fetchRendered', () => {
       const opened = openWorkspace()
       return { workspace: opened, head: await renderedBranch(opened, files) }
     })
-    const fetching = whenStepSync('描画された HTML を取得する', () => fetchRendered(workspace.directory, 'origin', RENDER_BRANCH, sha ?? head))
+    const fetching = await whenStep('描画された HTML を取得する', async () => await settledOf(async () => await fetchRendered(workspace.directory, 'origin', RENDER_BRANCH, sha ?? head)))
     await thenStep('理由を示す失敗を投げる', async () => {
-      await expect(fetching).rejects.toThrow(message)
+      await expect(replayAsync(fetching)).rejects.toThrow(message)
     })
   })
 
   it('一時ブランチが remote に無いと、git fetch の失敗を投げる', async () => {
     await explains('描画された HTML の取得の失敗のテストです。remote に一時ブランチが存在しない場合に、`git fetch failed` で始まる失敗を投げることを確認します。')
     const workspace = givenStepSync('origin に一時ブランチが無い', () => openWorkspace())
-    const fetching = whenStepSync('描画された HTML を取得する', () => fetchRendered(workspace.directory, 'origin', RENDER_BRANCH, '1111111111111111111111111111111111111111'))
+    const fetching = await whenStep('描画された HTML を取得する', async () => await settledOf(async () => await fetchRendered(workspace.directory, 'origin', RENDER_BRANCH, '1111111111111111111111111111111111111111')))
     await thenStep('git fetch の失敗を投げる', async () => {
-      await expect(fetching).rejects.toThrow(/git fetch failed/u)
+      await expect(replayAsync(fetching)).rejects.toThrow(/git fetch failed/u)
     })
   })
 })

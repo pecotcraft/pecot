@@ -7,8 +7,9 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/w
 import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
+import { replayAsync, settledOf } from '../../../../../../libs/interface-spec/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { givenStep, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+import { givenStep, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { parseOpsResult, runOpsOperation } from '../github-ops-run.js'
 
 useIsolatedEnvironment()
@@ -127,9 +128,9 @@ describe('runOpsOperation の実行の探し方と結果の読み方', () => {
   it('起動が 500 になると、GitHub の API の失敗を投げる', async () => {
     await explains('起動の失敗のテストです。起動の要求が 500 で失敗した場合は、GitHub の API の失敗を投げることを確認します。')
     const { client } = await givenStep('起動の要求が 500 になる', async () => await clientFor([rule('GET', BASE, 200, { default_branch: 'main' }), rule('POST', DISPATCHES, 500, { message: 'Server Error' })]))
-    const running = whenStepSync('markdown-render を起動する', () => runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    const running = await whenStep('markdown-render を起動する', async () => await settledOf(async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST)))
     await thenStep('失敗を投げる', async () => {
-      await expect(running).rejects.toThrow(/500|Server Error/u)
+      await expect(replayAsync(running)).rejects.toThrow(/500|Server Error/u)
     })
   })
 
@@ -143,16 +144,16 @@ describe('runOpsOperation の実行の探し方と結果の読み方', () => {
       rule('POST', DISPATCHES, 204, {}),
       rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [] }),
     ]))
-    const running = whenStepSync('取り消しの合図を渡して、markdown-render を起動する', () => {
+    const running = await whenStep('取り消しの合図を渡して、markdown-render を起動する', async () => {
       const controller = new AbortController()
       if (delay === 0) controller.abort()
       else setTimeout(() => {
         controller.abort()
       }, delay)
-      return runOpsOperation(client, REPOSITORY, DISPATCH, { pollMilliseconds: 5000, limitMilliseconds: 60_000 }, controller.signal)
+      return await settledOf(async () => await runOpsOperation(client, REPOSITORY, DISPATCH, { pollMilliseconds: 5000, limitMilliseconds: 60_000 }, controller.signal))
     })
     await thenStep('取り消しの失敗を投げる', async () => {
-      await expect(running).rejects.toThrow(CancelledError)
+      await expect(replayAsync(running)).rejects.toThrow(CancelledError)
     })
   })
 })
