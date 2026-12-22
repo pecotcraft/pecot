@@ -46,3 +46,16 @@ jobs:
           jq '{slug, owner: .owner.login, permissions, events}' "$RUNNER_TEMP/app.json"
           jq '{url}' "$RUNNER_TEMP/config.json"
           jq 'map({account: .account.login, repository_selection, permissions, events})' "$RUNNER_TEMP/installations.json"
+
+      - name: List the names of the keys by the level they are registered at
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          for repo in pecot pecot-sandbox pecot-ci-sandbox; do
+            for kind in variables secrets; do
+              for level in "organization-$kind" "$kind"; do
+                printf '%s %s: ' "$repo" "$level"
+                gh api "repos/pecotcraft/$repo/actions/$level?per_page=30" --jq "[.${kind}[].name | select(startswith(\"PECOT_WORKFLOW_\"))] | tostring"
+              done
+            done
+          done
