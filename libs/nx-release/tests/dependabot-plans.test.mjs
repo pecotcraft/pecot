@@ -163,7 +163,7 @@ test("dependencies の宣言は、group の path の前方一致で plan の対�
       declarations: {
         commander: [decl("plugins/pecot-tools/cli/package.json", "dependencies")],
         zod: [decl("libs/text-rules/package.json", "optionalDependencies")],
-        "@actions/core": [decl("actions/package.json", "dependencies")],
+        "@actions/core": [decl("libs/actions/package.json", "dependencies")],
       },
     });
     return { ctx };
@@ -489,10 +489,10 @@ test("pecot-visual の配布物の dev 依存から届く indirect は作る", a
 });
 
 test("actions の本番の依存から届く indirect は pecot-actions に作り、dev の依存からだけなら作らない", async () => {
-  await explains("pnpm の間接依存から plan の対象を決める `resolveGroups` のテストです。lock の importer `actions` の本番の依存から届く間接依存は pecot-actions を対象とし、開発用の依存からだけ届くものは開発用として外すことを確認します。");
+  await explains("pnpm の間接依存から plan の対象を決める `resolveGroups` のテストです。lock の importer `libs/actions` の本番の依存から届く間接依存は pecot-actions を対象とし、開発用の依存からだけ届くものは開発用として外すことを確認します。");
   const { ctx } = givenStepSync("actions の本番の依存と開発用の依存から届く依存の lock を持つ文脈がある", () => {
     const lock = lockOf(
-      { actions: { dependencies: { "@actions/core": dep("3.0.1") }, devDependencies: { rollup: dep("4.68.8") } } },
+      { "libs/actions": { dependencies: { "@actions/core": dep("3.0.1") }, devDependencies: { rollup: dep("4.68.8") } } },
       {
         "@actions/core@3.0.1": { dependencies: { "@actions/http-client": "4.0.1" } },
         "@actions/http-client@4.0.1": { dependencies: { undici: "6.29.1" } },
@@ -1274,14 +1274,14 @@ const actionsPackage = (core, rollup) =>
   pkg({ name: "@pecot/actions", dependencies: { "@actions/core": core }, devDependencies: { rollup } });
 
 test("actions の dependencies を上げた commit から、pecot-actions の plan を作る", async () => {
-  await explains("pecot-actions の依存を扱う `main` のテストです。`actions/package.json` の `dependencies` を更新した commit の場合に、`pecot-actions: patch` の plan を作成することを確認します。");
+  await explains("pecot-actions の依存を扱う `main` のテストです。`libs/actions/package.json` の `dependencies` を更新した commit で、`pecot-actions: patch` の plan を作成することを確認します。");
   const { dir } = givenStepSync("actions の dependencies を上げた commit を持つ一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "actions/package.json": actionsPackage("^3.0.1", "^4.68.8") }, "chore: init");
+    commit(dir, { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.68.8") }, "chore: init");
     commit(
       dir,
-      { "actions/package.json": actionsPackage("^3.1.0", "^4.68.8") },
+      { "libs/actions/package.json": actionsPackage("^3.1.0", "^4.68.8") },
       `build(repo): bump @actions/core in / (#70)\n\n${dependabotBody("@actions/core", "3.1.0", "direct:production", "3.0.1")}\n`,
     );
     return { dir };
@@ -1299,17 +1299,17 @@ test("actions の dependencies を上げた commit から、pecot-actions の pl
 const rollupBumpRepo = (pr) => {
   const dir = makeRepo();
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-  commit(dir, { "actions/package.json": actionsPackage("^3.0.1", "^4.68.8"), "actions/x/dist/index.js": "a\n" }, "chore: init");
+  commit(dir, { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.68.8"), "actions/x/dist/index.js": "a\n" }, "chore: init");
   commit(
     dir,
-    { "actions/package.json": actionsPackage("^3.0.1", "^4.69.0") },
+    { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.69.0") },
     `build(repo): bump rollup in / (#${pr})\n\n${dependabotBody("rollup", "4.69.0", "direct:development", "4.68.8")}\n`,
   );
   return dir;
 };
 
 test("actions の devDependencies の更新は、dist が変わらなければ plan を作らない", async () => {
-  await explains("dist を作り直さない PR を扱う `main` のテストです。`actions/package.json` の `devDependencies` の更新で作業ツリーの dist が変わらない場合は、plan を作成しないことを確認します。");
+  await explains("dist を作り直さない PR を扱う `main` のテストです。`libs/actions/package.json` の `devDependencies` の更新で作業ツリーの dist が変わらない場合は、plan を作成しないことを確認します。");
   const { unchanged } = givenStepSync("dist の変わらないリポがある", () => {
     const unchanged = rollupBumpRepo(71);
     return { unchanged };
@@ -1323,7 +1323,7 @@ test("actions の devDependencies の更新は、dist が変わらなければ p
 });
 
 test("actions の devDependencies の更新は、dist が変わったら pecot-actions の plan を作る", async () => {
-  await explains("dist を作り直した PR を扱う `main` のテストです。`actions/package.json` の `devDependencies` の更新で作業ツリーの dist が変わった場合は、pecot-actions の plan を作成することを確認します。");
+  await explains("dist を作り直した PR を扱う `main` のテストです。`devDependencies` の更新で作業ツリーの dist が変わった場合は、pecot-actions の plan を作成することを確認します。");
   const { rebuilt } = givenStepSync("dist の変わったリポがある", () => {
     const rebuilt = rollupBumpRepo(71);
     writeFiles(rebuilt, { "actions/x/dist/index.js": "b\n" });

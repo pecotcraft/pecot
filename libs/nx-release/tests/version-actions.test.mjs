@@ -357,7 +357,7 @@ test.for([
   await explains("release の依存を読み取る `readDependencies` のテストです。nx の標準の実装が除外する `implicit` の辺も、`static` の辺と同じく依存として返すことを確認します。");
   const { actions } = givenStepSync("依存の辺を持つ project graph と更新対象がある", () => {
     const actions = Object.create(Actions.prototype);
-    actions.projectGraphNode = { name: "pecot-actions", data: { root: "actions" } };
+    actions.projectGraphNode = { name: "pecot-actions", data: { root: "libs/actions" } };
     return { actions };
   });
   const dependencies = await whenStep("release の依存を読む", () => actions.readDependencies(makeTree({}), PROJECT_GRAPH));

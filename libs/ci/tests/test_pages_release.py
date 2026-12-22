@@ -257,7 +257,7 @@ def test_units_of_this_repo() -> None:
     with then_step("4 つの単位の置き場所とタグの形が決まる"):
         assert found == {
             "pecot-actions": Unit(
-                name="pecot-actions", root="actions", tag="pecot-actions/v{version}"
+                name="pecot-actions", root="libs/actions", tag="pecot-actions/v{version}"
             ),
             "pecot-tools": _unit("pecot-tools"),
             "pecot-visual": _unit("pecot-visual"),

@@ -6,7 +6,7 @@ test_nx_affected_mapping.py と同じく、リポ実体の nx（node_modules/.bi
 テストは次の 2 群から成る。
 
   1. 振る舞い。一時 git リポにリポの nx.json を写し、制御用のフィクスチャ project を置く。
-     そのうえで run-affected-tests.sh（pre-push の test）と run-affected-lint.sh（pre-commit の lint）を、
+     そのうえで run-affected-tests.sh（pre-push の test）と run-affected-lint.sh（CI の lint）を、
      実際に再実行する。
      test の結果は、hook が書く `.pecot/tmp/githooks-timing.tsv` の task 行の status で判定する。
      lint の結果は、target の command が追記する実行回数で判定する（run-affected-lint.sh は所要を記録しない）。
@@ -189,7 +189,7 @@ class _Workspace:
         return result, self._new_test_statuses()
 
     def run_lint(self) -> subprocess.CompletedProcess:
-        """pre-commit と同じ流れで run-affected-lint.sh を実行する（lane-lint の変更ファイルを渡す）。"""
+        """CI の lint と同じ流れで run-affected-lint.sh を実行する（lane-lint の変更ファイルを渡す）。"""
         return run_attached(
             ["bash", str(self.lint_script), "lane-lint/src.txt"],
             cwd=self.repo,
@@ -345,7 +345,7 @@ def ws(
     git(repo, "commit", "-q", "-m", "feat: touch every lane")
 
     script = _REPO_ROOT / "libs" / "ci" / "bin" / "run-affected-tests.sh"
-    lint_script = _REPO_ROOT / ".githooks" / "pre-commit" / "run-affected-lint.sh"
+    lint_script = _REPO_ROOT / "libs" / "ci" / "bin" / "run-affected-lint.sh"
     return _Workspace(
         repo,
         script,
@@ -660,7 +660,6 @@ def _declared_env(nx_json: dict, input_name: str = "env") -> list[str]:
 
 def _project_jsons() -> list[Path]:
     roots = [
-        _REPO_ROOT / "actions",
         _REPO_ROOT / "plugins",
         _REPO_ROOT / "libs",
         _REPO_ROOT / ".githooks",

@@ -306,7 +306,7 @@ def test_commit_workflow_rebuilds_actions_dist_before_plans_without_nx() -> None
         assert build["continue-on-error"] is True
         assert build["run"].split("\n")[:2] == [
             "pnpm --dir libs/workflow-core run build",
-            "pnpm --dir actions run build",
+            "pnpm --dir libs/actions run build",
         ]
         assert "nx" not in build["run"].split()
 
@@ -327,7 +327,7 @@ def test_commit_workflow_syncs_template_pins_before_plans() -> None:
         assert _step_index(steps, "Install dependencies") < _step_index(steps, "Sync template pins")
         assert _step_index(steps, "Sync template pins") < _step_index(steps, "Create version plans")
         assert pins["continue-on-error"] is True
-        assert pins["run"] == "pnpm --dir actions run sync-template-pins --write"
+        assert pins["run"] == "pnpm --dir libs/actions run sync-template-pins --write"
         assert "actions/workflows plugins/pecot-workflow/cli/workflows" in run
 
 

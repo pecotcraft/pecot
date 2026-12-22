@@ -83,6 +83,7 @@
       "{workspaceRoot}/.nxignore",
       "{workspaceRoot}/.gitignore",
       "{workspaceRoot}/actions/.gitignore",
+      "{workspaceRoot}/libs/actions/.gitignore",
       "{workspaceRoot}/libs/interface-spec/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
       "{workspaceRoot}/libs/workflow-core/.gitignore",
@@ -96,8 +97,6 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/plugins/**/project.json",
       "{workspaceRoot}/libs/**/project.json",
-      "{workspaceRoot}/actions/project.json",
-      "{workspaceRoot}/actions/package.json",
       "{workspaceRoot}/libs/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
       "{workspaceRoot}/plugins/*/package.json",
@@ -318,7 +317,7 @@
           "currentVersionResolver": "disk"
         },
         "changelog": {
-          "file": "actions/CHANGELOG.md",
+          "file": "libs/actions/CHANGELOG.md",
           "createRelease": "github"
         }
       }
@@ -340,9 +339,9 @@
         "plugins/*/scripts/ci/**",
         "plugins/*/scripts/sandbox/**",
         "plugins/*/interface/**",
-        "actions/interface/**",
-        "actions/scripts/export-interface.ts",
-        "actions/eslint.config.js",
+        "libs/actions/interface/**",
+        "libs/actions/bin/export-interface.ts",
+        "libs/actions/eslint.config.js",
         "plugins/*/cli*/scripts/export-interface.ts",
         "!plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
         "plugins/pecot-visual/scripts/pptx-compare/",

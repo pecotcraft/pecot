@@ -11,7 +11,7 @@ packages:
   - libs/text-rules
   - libs/workflow-core
   - libs/scenario-runs
-  - actions
+  - libs/actions
   - plugins/pecot-workflow
   - plugins/pecot-tools
   - plugins/pecot-visual

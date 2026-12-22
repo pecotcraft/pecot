@@ -379,7 +379,7 @@
       "cache": false,
       "dependsOn": ["lint-cli", "lint-slidev", "lint-skills"],
       "metadata": {
-        "description": "pre-commit の nx-affected-lint が起動する、lint 全体の起点となる target。各 target（lint-*）はそれぞれの inputs でキャッシュされ、入力の変わった target だけが実行される。"
+        "description": "CI の nx-affected-lint が起動する、lint 全体の起点となる target。各 target（lint-*）はそれぞれの inputs でキャッシュされ、入力の変わった target だけが実行される。"
       }
     },
     "lint-cli": {

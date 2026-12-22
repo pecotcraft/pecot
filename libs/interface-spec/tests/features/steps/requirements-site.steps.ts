@@ -108,13 +108,13 @@ Given(literal('Feature が `aws_s3_ls` の Rule に `@req-a-001` がある'), fu
 })
 
 Given(literal('一時のリポの `.feature` の Feature が `github ops` で、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'actions/tests/features/a.feature': ['github ops', [{ tag: '@req-a-001', rule: RULE }]] })
+  site(this, { 'libs/actions/tests/features/a.feature': ['github ops', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
 Given(literal('一時のリポに、Feature が `pecot-tools` の `@req-a-001` の Rule と、Feature が `pecot-actions` の `@req-a-002` の Rule がある'), function (this: RequirementsWorld) {
   site(this, {
     'plugins/pecot-tools/cli/tests/features/a.feature': ['pecot-tools', [{ tag: '@req-a-001', rule: RULE }]],
-    'actions/tests/features/a.feature': ['pecot-actions', [{ tag: '@req-a-002', rule: 'action の Rule' }]],
+    'libs/actions/tests/features/a.feature': ['pecot-actions', [{ tag: '@req-a-002', rule: 'action の Rule' }]],
   })
 })
 

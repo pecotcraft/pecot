@@ -183,7 +183,7 @@
     "project": "pecot-actions",
     "target": "test-unit",
     "plugin": "pecot-actions",
-    "results": "actions/test-results/test-unit/allure-results"
+    "results": "libs/actions/test-results/test-unit/allure-results"
   },
   {
     "project": "interface-spec",

@@ -202,7 +202,7 @@ def test_project_set_is_the_expected_one(nx_bin: Path) -> None:
                 {"workflow-core", "pecot-workflow", "pecot-actions"},
             ),
             # pecot-workflow は pecot-actions のワークフローの写しを持ち、implicitDependencies で actions に頼る。
-            ("actions/src/entry.ts", {"pecot-actions", "pecot-workflow"}),
+            ("libs/actions/src/entry.ts", {"pecot-actions", "pecot-workflow"}),
         ]
     ),
 )
@@ -523,9 +523,9 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-workflow のシナリオだけが読む。
         ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
         (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
-        ("actions/src/board-sync.ts", {"pecot-workflow:test-features-system"}),
+        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-system"}),
         ("actions/board-sync/action.yml", {"pecot-workflow:test-features-system"}),
-        ("actions/board-sync/dist/index.js", {"pecot-workflow:test-features-system"}),
+        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-system"}),
         ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-system"}),
         # シナリオの実行の仕組みは、すべてのプラグインのシナリオが読む。
         (

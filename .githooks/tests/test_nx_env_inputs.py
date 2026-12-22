@@ -341,11 +341,11 @@ def _declared_env() -> set[str]:
 
 
 # プラグインの配布物に同梱し、そのプラグインのテストスイートが読むライブラリ → プラグインのディレクトリ名。
-_BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow"}
+_BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow", "libs/actions": "pecot-actions"}
 
 
 def _plugin_of(rel: str) -> str:
-    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
+    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、actions/ と libs/actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
     parts = rel.split("/")
     if parts[0] == "plugins":
         return parts[1]

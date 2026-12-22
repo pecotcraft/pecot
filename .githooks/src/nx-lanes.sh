@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # nx affected の `-t` に渡す target 名を project graph から集める共通 lib。
 #
-# run-affected-tests.sh（manual）と run-affected-lint.sh（pre-commit）が source して使う。
+# run-affected-tests.sh と run-affected-lint.sh（どちらも manual）が source して使う。
 #
 # なぜ `-t test` / `-t lint` でなく target 名を並べるのか (#1232)。
 #   nx 24 のタスク単位 affected は、変更が届いた「要求 target のタスク」だけを選ぶ。

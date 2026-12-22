@@ -29,7 +29,7 @@
           "runtime": "git ls-files -- plugins/pecot-visual/assets/slidev/deck-lint.config.js plugins/pecot-visual/assets/slidev/deck-lint.env.config.js plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/lib/schema-validator.ts plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/references/plain.yaml | git hash-object --stdin"
         },
         "{projectRoot}/bin/run-affected-tests.sh",
-        "{workspaceRoot}/.githooks/pre-commit/run-affected-lint.sh"
+        "{projectRoot}/bin/run-affected-lint.sh"
       ],
       "outputs": [
         "{projectRoot}/test-results/test-nx-cache/allure-results"
@@ -118,7 +118,7 @@
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/libs/nx-release/project.json",
         "{projectRoot}/bin/**/*",
-        "{workspaceRoot}/.githooks/pre-commit/run-affected-lint.sh",
+        "{projectRoot}/bin/run-affected-lint.sh",
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
       ],
       "outputs": [

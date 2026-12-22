@@ -53,7 +53,7 @@ def test_workflow_is_a_copy_of_the_template() -> None:
         template = _masked(_TEMPLATE)
     with then_step("写しが actions/workflows/pecot-review.yml と同じことを確かめる"):
         assert copy == template, (
-            f"{_COPY} が {_TEMPLATE} と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で actions/workflows/ へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、"
+            f"{_COPY} が {_TEMPLATE} と違う。action の版だけが違うなら、`pnpm --dir libs/actions run sync-template-pins --write` で actions/workflows/ へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、"
             "pecot の action を `./.pecot-actions/actions/<処理>` に替え、Finish の前に Check out the pecot actions の step を足す"
         )
 

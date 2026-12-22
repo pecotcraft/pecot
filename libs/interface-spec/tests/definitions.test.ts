@@ -108,11 +108,11 @@ describe('generated.json checks', () => {
 
   it('root を持つ定義書の指摘は、root の下のパスで出す', async () => {
     await explains('定義書の検証のテストです。`root` を持つプラグインの場合に、検証エラーのファイルのパスを `root` の下のパスで返すことを確認します。')
-    const plugin = await givenStep('root を actions にした、定義書のディレクトリの無いプラグインがある', async () => ({ ...await validPlugin(), root: 'actions', dirExists: false }))
+    const plugin = await givenStep('root を libs/actions にした、定義書のディレクトリの無いプラグインがある', async () => ({ ...await validPlugin(), root: 'libs/actions', dirExists: false }))
     const lines = whenStepSync('定義書を検証する', () =>
       validateDefinitions([plugin]).map(finding => finding.file))
     thenStepSync('root の下のパスで指摘を返す', () => {
-      expect(lines).toEqual(['actions/interface'])
+      expect(lines).toEqual(['libs/actions/interface'])
     })
   })
 

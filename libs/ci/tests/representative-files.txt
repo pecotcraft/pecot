@@ -107,7 +107,7 @@ pnpm-workspace.yaml
 pyproject.toml
 specs/026-pre-merge-test-env/spec.md
 uv.lock
-actions/src/entry.ts
+libs/actions/src/entry.ts
 actions/workflows/pecot-board-sync.yml
 actions/workflows/pecot-handoff.yml
 actions/workflows/pecot-review.yml
@@ -115,7 +115,7 @@ plugins/pecot-workflow/test-levels.txt
 libs/workflow-core/test-levels.txt
 libs/scenario-runs/src/test-features.ts
 actions/board-sync/action.yml
-actions/src/board-sync.ts
+libs/actions/src/board-sync.ts
 actions/README.md
 plugins/pecot-workflow/cli/tests/features/support/mocks/github/_server.md
-actions/board-sync/dist/index.js
+actions/board-sync/dist/index.mjs

@@ -35,9 +35,9 @@ _SITE_PATHS = [
     "libs/interface-spec/targets.json",
     "libs/interface-spec/project.json",
     "plugins/*/interface/**",
-    "actions/interface/**",
+    "libs/actions/interface/**",
     "plugins/**/tests/features/**",
-    "actions/**/tests/features/**",
+    "libs/actions/**/tests/features/**",
     "plugins/*/skills/*/SKILL.md",
     "libs/interface-spec/src/**",
     ".github/assets/**",
@@ -134,20 +134,20 @@ def test_build_paths_cover_every_interface_directory() -> None:
         files += ["libs/interface-spec/docs/conf.py", ".github/assets/pecot-icon-light.svg"]
     with then_step("どの定義書のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]
-        assert "actions/interface/generated.json" in files
+        assert "libs/actions/interface/generated.json" in files
         for file in files:
             assert any(_path_filter_matches(file, pattern) for pattern in paths), file
 
 
 @allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と libs/actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
     with given_step(
-        "pages-build.yml と、追跡している plugins/・actions/ の .feature と SKILL.md がある"
+        "pages-build.yml と、追跡している plugins/・libs/actions/ の .feature と SKILL.md がある"
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "actions")
+            for base in ("plugins", "libs/actions")
             for p in (_REPO_ROOT / base).glob("**/tests/features/*.feature")
             if "node_modules" not in p.parts
         )

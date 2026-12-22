@@ -59,7 +59,7 @@ jobs:
       - name: Sync template pins
         id: pins
         continue-on-error: true
-        run: pnpm --dir actions run sync-template-pins --write
+        run: pnpm --dir libs/actions run sync-template-pins --write
 
       # nx の build は dependsOn の root の install が scripts 付きで pnpm install をやり直すので使わない。
       # plan は作り直した dist の差分も見るので、plan の前に置く。
@@ -68,7 +68,7 @@ jobs:
         continue-on-error: true
         run: |
           pnpm --dir libs/workflow-core run build
-          pnpm --dir actions run build
+          pnpm --dir libs/actions run build
 
       - name: Create version plans
         id: plans

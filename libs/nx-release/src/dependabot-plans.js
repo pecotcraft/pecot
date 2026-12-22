@@ -36,7 +36,7 @@ const GROUP_PATHS = {
   "pecot-coordinator": "plugins/pecot-coordinator/",
   "text-rules": "libs/text-rules/",
   "workflow-core": "libs/workflow-core/",
-  "pecot-actions": "actions/",
+  "pecot-actions": "libs/actions/",
 };
 // dependabot-commit.yml が作り直して commit するもの（依存を同梱した dist と、写しの action の版を書き写したワークフロー）の glob。
 // 変わった PR には、その group の plan を求める

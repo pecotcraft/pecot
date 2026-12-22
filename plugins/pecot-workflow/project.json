@@ -55,7 +55,7 @@
         "!{projectRoot}/cli/tests/features/**/*.md",
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
-        "{workspaceRoot}/actions/src/**/*",
+        "{workspaceRoot}/libs/actions/src/**/*",
         "{workspaceRoot}/actions/*/action.yml",
         "{workspaceRoot}/actions/*/dist/**/*",
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
@@ -337,7 +337,7 @@
       "executor": "nx:noop",
       "dependsOn": ["lint-cli"],
       "metadata": {
-        "description": "lint のまとめ役。target（lint-cli）を束ねるだけで、実行するものは無い。pre-commit の nx-affected-lint は、まとめ役でなく target 名を列挙して要求する。"
+        "description": "lint のまとめ役。target（lint-cli）を束ねるだけで、実行するものは無い。CI の nx-affected-lint は、まとめ役でなく target 名を列挙して要求する。"
       }
     },
     "lint-cli": {

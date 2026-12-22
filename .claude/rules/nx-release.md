@@ -20,7 +20,7 @@ paths:
 - `plugins/pecot-coordinator/CHANGELOG.md`
 - `libs/text-rules/CHANGELOG.md`
 - `libs/workflow-core/CHANGELOG.md`
-- `actions/CHANGELOG.md`
+- `libs/actions/CHANGELOG.md`
 
 これらはリリース時に nx が version-plans から自動生成・追記します。手で編集してもリリース時に
 上書きされる可能性があるため、変更を入れたい時は CHANGELOG ではなく

@@ -156,13 +156,13 @@ describe('linkRepository', () => {
     await explains('リポジトリのテストから、定義書に存在しない ID を探す `linkRepository` のテストです。`targets.json` で `root` を指定したプラグインの場合に、`root` の下の定義書とテストを読み込み、報告が空になることを確認します。')
     const root = await givenStep('定義書とテストを root の下に移し、targets.json に root を書いたリポジトリがある', async () => {
       const directory = await materialize('links')
-      await mkdir(path.join(directory, 'actions/tests'), { recursive: true })
-      await rename(path.join(directory, 'plugins/pecot-workflow/interface'), path.join(directory, 'actions/interface'))
+      await mkdir(path.join(directory, 'libs/actions/tests'), { recursive: true })
+      await rename(path.join(directory, 'plugins/pecot-workflow/interface'), path.join(directory, 'libs/actions/interface'))
       await writeFile(path.join(directory, 'libs/interface-spec/targets.json'), JSON.stringify({
         format: 1,
-        plugins: { 'pecot-workflow': { root: 'actions', entries: 'complete', coverage: 'on', sources: [], tests: ['tests/*.txt'] } },
+        plugins: { 'pecot-workflow': { root: 'libs/actions', entries: 'complete', coverage: 'on', sources: [], tests: ['tests/*.txt'] } },
       }))
-      await writeFile(path.join(directory, 'actions/tests/a.txt'), 'PW-COMMON-01\nPW-ISSUE-CREATE-02\nPW-ISSUE-QUICK-01\nPW-ISSUE-CREATE-01\n')
+      await writeFile(path.join(directory, 'libs/actions/tests/a.txt'), 'PW-COMMON-01\nPW-ISSUE-CREATE-02\nPW-ISSUE-QUICK-01\nPW-ISSUE-CREATE-01\n')
       execFileSync('git', ['add', '--all'], { cwd: directory })
       return directory
     })

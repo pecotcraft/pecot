@@ -123,10 +123,11 @@ repos:
 
       - id: nx-affected-lint
         name: nx affected lint
-        entry: .githooks/src/with-timing.sh nx-affected-lint .githooks/pre-commit/run-affected-lint.sh
+        entry: .githooks/src/with-timing.sh nx-affected-lint libs/ci/bin/run-affected-lint.sh
         language: unsupported_script
         require_serial: true
-        stages: [pre-commit]
+        # commit では実行しない。CI の lint の job（run-pr-checks.sh の lint）が、この id を指定して実行する
+        stages: [manual]
 
       - id: githooks-lint
         name: githooks python lint

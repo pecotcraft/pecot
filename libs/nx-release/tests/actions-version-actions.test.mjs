@@ -10,14 +10,14 @@ import { givenStepSync, thenStepSync, whenStep } from "../../../libs/interface-s
 const require = createRequire(import.meta.url);
 const { PecotActionsVersionActions } = require("../src/actions-version-actions");
 
-const MANIFEST = "actions/package.json";
+const MANIFEST = "libs/actions/package.json";
 const TEMPLATE = "actions/workflows/pecot-board-sync.yml";
 const COPY = "plugins/pecot-workflow/cli/workflows/pecot-board-sync.yml";
 
 function makeActions() {
   const actions = Object.create(PecotActionsVersionActions.prototype);
   actions.manifestsToUpdate = [{ manifestPath: MANIFEST }];
-  actions.projectGraphNode = { name: "pecot-actions", data: { root: "actions" } };
+  actions.projectGraphNode = { name: "pecot-actions", data: { root: "libs/actions" } };
   return actions;
 }
 
@@ -38,7 +38,7 @@ function makeTree(files) {
 }
 
 test("package.json の版を上げ、正と写しのワークフローの版の印を書き換える", async () => {
-  await explains("actions の版を上げる `updateProjectVersion` のテストです。`actions/package.json` の版を上げ、正のワークフローとプラグインの写しにある `pecot-actions/v<版>` の印を書き換え、README は書き換えないことを確認します。");
+  await explains("actions の版を上げる `updateProjectVersion` のテストです。`package.json` の版を上げ、正のワークフローとプラグインの写しにある `pecot-actions/v<版>` の印を書き換え、README は書き換えないことを確認します。");
   const { uses, tree } = givenStepSync("版 1.0.0 の package.json と、同じ版の印を持つワークフロー・写し・README を持つ木がある", () => {
     const uses = (version) => `      - uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v${version}\n`;
     const tree = makeTree({

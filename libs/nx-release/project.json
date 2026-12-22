@@ -8,7 +8,7 @@
       "executor": "nx:noop",
       "dependsOn": ["lint-types", "lint-eslint"],
       "metadata": {
-        "description": "pre-commit の nx-affected-lint が起動する起点。target（lint-*）を dependsOn で束ねる。"
+        "description": "CI の nx-affected-lint が起動する起点。target（lint-*）を dependsOn で束ねる。"
       }
     },
     "lint-types": {
@@ -80,7 +80,7 @@
         "{workspaceRoot}/libs/text-rules/bin/**/*",
         "{workspaceRoot}/libs/workflow-core/project.json",
         "{workspaceRoot}/libs/workflow-core/package.json",
-        "{workspaceRoot}/actions/project.json",
+        "{workspaceRoot}/libs/actions/project.json",
         "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
         "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
         "{workspaceRoot}/.githooks/src/text-rules-ready.sh",

@@ -2,7 +2,7 @@
 # CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で実行する（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
 # --part=tests には --lane=<project>:<target> を足せる。そのテストスイート 1 本だけを動かす。
 # --part を付けると、その部分の stage だけを実行する。オプションは位置引数の前後どちらにも置ける。
-#   lint: pre-commit と pre-push。tests: manual。
+#   lint: pre-commit・pre-push と、manual の nx-affected-lint。tests: manual の残りの hook。
 # 落ちても最後まで動かし、完了の印 .pecot/tmp/ci/done に exit code を書く。
 # NO_PREV=true または base が履歴に無いときは、全テストスイートのモード（--all-files）にする。
 
@@ -203,16 +203,23 @@ fi
 
 stages=(pre-commit pre-push manual)
 case "$part" in
-    lint) stages=(pre-commit pre-push) ;;
+    lint) stages=(pre-commit pre-push manual) ;;
     tests) stages=(manual) ;;
 esac
 declare -A stage_rc=()
 
+# manual の stage の hook は、lint の job が nx-affected-lint だけを、tests の job がそれ以外を実行する。
 run_stage() {
     # version plan の判定はここでは動かさない。CI では `version-plan` の job が判定する。
     local stage="$1" skip="check-version-plan-required" plan_base=""
-    local -a range_args=() extra_env=()
+    local -a range_args=() extra_env=() hook_args=()
     [ -z "${SKIP:-}" ] || skip="$SKIP,$skip"
+    if [ "$stage" = "manual" ]; then
+        case "$part" in
+            lint) hook_args=(nx-affected-lint) ;;
+            tests) skip="$skip,nx-affected-lint" ;;
+        esac
+    fi
     if [ "$mode" = "全テストスイート" ]; then
         range_args=(--all-files)
         if [ "$stage" != "pre-commit" ]; then
@@ -227,7 +234,7 @@ run_stage() {
     local rc=0
     [ "$stage" != "manual" ] || check_nx_cache_alive
     [ -z "$lane" ] || [ "$stage" != "manual" ] || extra_env+=("PECOT_NX_LANE=$lane")
-    env "SKIP=$skip" "${extra_env[@]}" "$pre_commit" run --hook-stage "$stage" \
+    env "SKIP=$skip" "${extra_env[@]}" "$pre_commit" run "${hook_args[@]}" --hook-stage "$stage" \
         "${range_args[@]}" --show-diff-on-failure --color=never || rc=$?
     stage_rc["$stage"]=$rc
     echo "=== stage: $stage 終了 exit=$rc ==="

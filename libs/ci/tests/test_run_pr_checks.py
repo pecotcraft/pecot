@@ -238,16 +238,16 @@ def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> Non
     [
         (
             "lint",
-            ["pre-commit", "pre-push"],
-            ["check-version-plan-required"] * 2,
+            ["pre-commit", "pre-push", "manual"],
+            ["check-version-plan-required"] * 3,
         ),
-        ("tests", ["manual"], ["check-version-plan-required"]),
+        ("tests", ["manual"], ["check-version-plan-required,nx-affected-lint"]),
     ],
 )
 def test_part_selects_stages_and_skip(
     pr_repo: _PrChecksRepo, run_script, part: str, stages: list[str], skips: list[str]
 ) -> None:
-    """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit と pre-push、tests では manual の stage だけが呼ばれ、`SKIP` の値が期待どおりになることを確認します。"""
+    """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit・pre-push と、hook を `nx-affected-lint` に限定した manual が呼ばれます。tests では manual の stage だけが呼ばれ、`SKIP` に `nx-affected-lint` が加わります。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
@@ -262,11 +262,14 @@ def test_part_selects_stages_and_skip(
         calls = pr_repo.calls()
         assert [c["stage"] for c in calls] == stages
         assert [c["SKIP"] for c in calls] == skips
+        # manual の stage は、lint では nx-affected-lint だけを実行し、tests では hook を限定しない
+        manual_args = [c["args"] for c in calls if c["stage"] == "manual"]
+        assert [a.startswith("run nx-affected-lint ") for a in manual_args] == [part == "lint"]
 
 
 @allure.title("`--part` は、位置引数の後ろに置いても指定できる")
 def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=lint` を base と head の後ろに置いた場合のテストです。オプションが認識され、pre-commit と pre-push の 2 つの stage だけが呼ばれることを確認します。"""
+    """`--part=lint` を base と head の後ろに置いた場合のテストです。オプションが認識され、lint の part の 3 つの stage（pre-commit・pre-push・manual）が呼ばれることを確認します。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
@@ -277,9 +280,9 @@ def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
     ):
         result = pr_repo.run(run_script, base, head, "--part=lint")
 
-    with then_step("pre-commit と pre-push の 2 つの stage だけが呼び出される"):
+    with then_step("lint の part の 3 つの stage が呼び出される"):
         assert result.returncode == 0, result.stderr
-        assert [c["stage"] for c in pr_repo.calls()] == ["pre-commit", "pre-push"]
+        assert [c["stage"] for c in pr_repo.calls()] == ["pre-commit", "pre-push", "manual"]
 
 
 @allure.title("不明な `--part` を指定すると、使い方を表示して終了コード 2 で終了する")
