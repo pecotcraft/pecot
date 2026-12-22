@@ -65,7 +65,7 @@ const REVIEW = [
   '    env:',
   '      # pecot-review:allowed-tools:begin',
   '      # Tools that your preparation steps need.',
-  '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"',
+  '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(libs/ci/bin/run-pytest.sh *)"',
   '      # pecot-review:allowed-tools:end',
   '    steps:',
   '      # pecot-review:prepare:begin',
@@ -90,7 +90,7 @@ const REVIEW = [
 
 // 囲みの中がワークフローの既定のままの写し
 const DEFAULT_BLOCKS_REVIEW = REVIEW
-  .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
+  .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(libs/ci/bin/run-pytest.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
   .replace('      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n', '')
 
 // テスト環境の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない

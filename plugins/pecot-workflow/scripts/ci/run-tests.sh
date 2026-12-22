@@ -170,7 +170,7 @@ if [ "$RUN_RELEASE" = true ]; then
         echo "ERROR: scripts/release/tests/ 配下に *.bats が見つかりません (消失 or find 失敗の疑い)。" >&2
         exit 1
     fi
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$PLUGIN_ROOT/../../.githooks/scripts/test_report/bats/run.sh" "${release_test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$PLUGIN_ROOT/../../libs/ci/src/test_report/bats/run.sh" "${release_test_files[@]}"
 fi
 
 echo "all checks passed"

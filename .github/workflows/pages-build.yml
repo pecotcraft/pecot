@@ -1,7 +1,7 @@
 name: pages-build
 
 # 公開サイトの 1 つの側（リリース版・開発版・PR 版）を作り、artifact に上げる。テストは動かさない。確かめと公開は pages-deploy.yml が行う。
-# 契機と出力の決まりは specs/028-pages-site/contracts/pages.md。形は .githooks/tests/test_pages_workflows.py が固定する。
+# 契機と出力の決まりは specs/028-pages-site/contracts/pages.md。形は libs/ci/tests/test_pages_workflows.py が固定する。
 
 on:
   push:
@@ -21,7 +21,7 @@ on:
       - "libs/interface-spec/src/**"
       - ".github/assets/**"
       - ".github/workflows/pages-build.yml"
-      - ".githooks/ci/dev-container.sh"
+      - "libs/ci/bin/dev-container.sh"
       - ".devcontainer/**"
       - "nx.json"
   workflow_dispatch:
@@ -125,8 +125,8 @@ jobs:
         if: steps.decide.outputs.side == 'release'
         run: |
           set -euo pipefail
-          sources=$(python3 .githooks/scripts/pages_site/release_sources.py --main origin/main)
-          report=$(python3 .githooks/scripts/pages_site/release_sources.py --report release --main origin/main)
+          sources=$(python3 libs/ci/src/pages_site/release_sources.py --main origin/main)
+          report=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main)
           skeleton=$(printf '%s' "$sources" | jq -r .skeleton)
           {
             echo "sources=$(printf '%s' "$sources" | jq -c .)"
@@ -161,16 +161,16 @@ jobs:
           persist-credentials: false
 
       - name: Start pulling dev container image
-        run: .githooks/ci/dev-container.sh prefetch
+        run: libs/ci/bin/dev-container.sh prefetch
 
       - name: Start dev container
-        run: .githooks/ci/dev-container.sh up
+        run: libs/ci/bin/dev-container.sh up
 
       - name: Build site
         if: env.SIDE != 'release'
         run: |
           # shellcheck disable=SC2016
-          .githooks/ci/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run interface-spec:docs --skip-nx-cache'
+          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run interface-spec:docs --skip-nx-cache'
 
       # タグのコミットと骨組みのコミットを順に取り出して作る（contracts の「リリース版の build」）。
       - name: Build release side
@@ -178,13 +178,13 @@ jobs:
         run: |
           printf '%s' "$SOURCES" > "$RUNNER_TEMP/release-sources-full.json"
           printf '%s' "$REPORT_SOURCES" > "$RUNNER_TEMP/report-sources.json"
-          python3 .githooks/scripts/pages_site/release_build.py \
+          python3 libs/ci/src/pages_site/release_build.py \
             --sources "$RUNNER_TEMP/release-sources-full.json" \
             --report-sources "$RUNNER_TEMP/report-sources.json" --out "$RUNNER_TEMP/pages-side"
 
       - name: Restore workspace owner
         if: always()
-        run: .githooks/ci/dev-container.sh restore-owner
+        run: libs/ci/bin/dev-container.sh restore-owner
 
       - name: Pack site
         if: env.SIDE != 'release'

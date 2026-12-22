@@ -44,7 +44,7 @@ repos:
 
       - id: check-commit-text
         name: text rules (commit message)
-        entry: .githooks/lib/with-timing.sh check-commit-text .githooks/commit-msg/check-commit-text.sh
+        entry: .githooks/src/with-timing.sh check-commit-text .githooks/commit-msg/check-commit-text.sh
         language: unsupported_script
         # メッセージは COMMIT_EDITMSG で、files: の対象にならないため常に動かす
         always_run: true
@@ -70,7 +70,7 @@ repos:
 
       - id: check-text
         name: text rules
-        entry: .githooks/lib/with-timing.sh check-text .githooks/pre-commit/check-text.sh
+        entry: .githooks/src/with-timing.sh check-text .githooks/pre-commit/check-text.sh
         language: unsupported_script
         files: \.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash|bats|feature)$
         # 外すファイルは exclude でなく .textlintignore に書く。bin が読み、push と pecot-visual のフックも同じ一覧を使う。
@@ -84,7 +84,7 @@ repos:
       # version plan ガードと同じ push 範囲（ブランチ全体）を対象にする
       - id: check-text-push
         name: text rules (push range)
-        entry: .githooks/lib/with-timing.sh check-text-push .githooks/pre-push/check-text-push.sh
+        entry: .githooks/src/with-timing.sh check-text-push .githooks/pre-push/check-text-push.sh
         language: unsupported_script
         pass_filenames: false
         always_run: true
@@ -93,7 +93,7 @@ repos:
 
       - id: check-version-plan-required
         name: require version plan for package source changes (branch vs base branch)
-        entry: .githooks/lib/with-timing.sh check-version-plan-required .githooks/pre-push/check-version-plan-required.sh
+        entry: .githooks/src/with-timing.sh check-version-plan-required .githooks/pre-push/check-version-plan-required.sh
         language: unsupported_script
         pass_filenames: false
         always_run: true
@@ -103,7 +103,7 @@ repos:
 
       - id: nx-env-inputs
         name: nx env inputs declared
-        entry: .githooks/lib/with-timing.sh nx-env-inputs .githooks/pre-push/check-nx-env-inputs.sh
+        entry: .githooks/src/with-timing.sh nx-env-inputs .githooks/pre-push/check-nx-env-inputs.sh
         language: unsupported_script
         pass_filenames: false
         # test_nx_env_inputs.py の走査範囲と、その確認が読む nx.json。未宣言の変数だけを足した push でも確認を起動する (#1225)。
@@ -112,7 +112,7 @@ repos:
 
       - id: nx-affected-tests
         name: nx affected tests
-        entry: .githooks/lib/with-timing.sh nx-affected-tests .githooks/ci/run-affected-tests.sh
+        entry: .githooks/src/with-timing.sh nx-affected-tests libs/ci/bin/run-affected-tests.sh
         language: unsupported_script
         pass_filenames: false
         always_run: true
@@ -123,17 +123,17 @@ repos:
 
       - id: nx-affected-lint
         name: nx affected lint
-        entry: .githooks/lib/with-timing.sh nx-affected-lint .githooks/pre-commit/run-affected-lint.sh
+        entry: .githooks/src/with-timing.sh nx-affected-lint .githooks/pre-commit/run-affected-lint.sh
         language: unsupported_script
         require_serial: true
         stages: [pre-commit]
 
       - id: githooks-lint
         name: githooks python lint
-        entry: bash .githooks/scripts/run-lint.sh
+        entry: bash .githooks/pre-commit/run-lint.sh
         language: unsupported
         pass_filenames: false
-        files: ^\.githooks/(gitlint|scripts/pages_site|scripts/test_report)/.*\.(py|json)$
+        files: ^(\.githooks/gitlint|libs/ci/src/(pages_site|test_report))/.*\.(py|json)$
         stages: [pre-commit]
 
       - id: check-engines-node-drift
@@ -201,7 +201,7 @@ repos:
 
       - id: plugin-validate
         name: claude plugin validate --strict
-        entry: .githooks/lib/with-timing.sh plugin-validate .githooks/pre-commit/plugin-validate.sh
+        entry: .githooks/src/with-timing.sh plugin-validate .githooks/pre-commit/plugin-validate.sh
         language: unsupported_script
         pass_filenames: false
         files: ^(\.claude-plugin/[^/]+\.json|plugins/[^/]+/(\.claude-plugin/[^/]+\.json|hooks/hooks[^/]*\.json|\.mcp\.json|skills/.+/SKILL\.md|agents/[^/]+\.md))$

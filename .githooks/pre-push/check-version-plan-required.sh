@@ -10,10 +10,10 @@
 set -e
 
 # base/head 解決は affected テストのチェックと共有する lib を source する（同じ push range を評価するため）。
-# shellcheck source=../lib/push-range.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../lib/push-range.sh"
-# shellcheck source=../lib/nx-lanes.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../lib/nx-lanes.sh"
+# shellcheck source=../src/push-range.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../src/push-range.sh"
+# shellcheck source=../src/nx-lanes.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../src/nx-lanes.sh"
 
 RELEASE_RE="${PECOT_VERSION_PLAN_RELEASE_RE:-^chore\\(release\\)}"
 

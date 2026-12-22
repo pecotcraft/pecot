@@ -11,7 +11,7 @@ import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const WORKFLOW = path.join(REPO_ROOT, '.github/workflows/release.yml')
-const SCRIPT = '.githooks/scripts/release-scenarios.sh'
+const SCRIPT = 'libs/ci/bin/release-scenarios.sh'
 const SECTION = '### 再実行の残ったシナリオ'
 const WORKFLOW_FEATURES = 'plugins/pecot-workflow/cli/tests/features'
 const TOOLS_FEATURES = 'plugins/pecot-tools/cli/tests/features'

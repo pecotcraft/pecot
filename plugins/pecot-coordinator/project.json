@@ -107,9 +107,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env"
@@ -120,7 +120,7 @@
         "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-coordinator"
       }
     },

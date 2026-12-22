@@ -26,9 +26,9 @@
 | 置くもの | 置き場所 |
 |:---|:---|
 | 1 つのプラグイン・ライブラリだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/scripts/`・`libs/<name>/` |
-| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `.githooks/scripts/` |
+| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `libs/ci/bin/` |
 | hook | `.githooks/<stage>/`（`pre-commit` / `commit-msg` / `pre-push`） |
-| hook が共有する関数 | `.githooks/lib/` |
+| hook が共有する関数 | `.githooks/src/` |
 | root 共通のテスト | `.githooks/tests/` |
 | プラグインの中身 | `plugins/<name>/` |
 | ライブラリ | `libs/<name>/` |

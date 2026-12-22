@@ -34,7 +34,7 @@ echo "ERROR: ルート直下に、許可の一覧に無いディレクトリが�
 printf '  - %s/\n' "${unexpected[@]}" >&2
 echo "" >&2
 echo "許可の一覧と置き場所は .claude/rules/repo-root-layout.md にあります。" >&2
-echo "  リポ全体のスクリプト: .githooks/scripts/" >&2
+echo "  リポ全体のスクリプト: libs/ci/bin/" >&2
 echo "  プラグインの中身: plugins/<name>/" >&2
 echo "  ライブラリ: libs/<name>/" >&2
 echo "  作業ファイル: .pecot/work/<Issue番号>/" >&2

@@ -144,9 +144,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{projectRoot}/cli/**/*",
         "!{projectRoot}/cli/tests/hooks/**",
@@ -186,7 +186,7 @@
         "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。.claude-plugin/plugin.json・.mcp.json・agents/ の登録ファイルも、同じ理由で宣言する。hooks/lib/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、カバレッジのテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。scripts/sandbox/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・GitHub のテストダブルのクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test-cli/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -200,9 +200,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{projectRoot}/skills/**/*",
         "{projectRoot}/agents/*.md",
         "{projectRoot}/cli/templates/pr/create.md",
@@ -231,7 +231,7 @@
         "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -245,9 +245,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{projectRoot}/hooks/**/*",
         "sharedGlobals",
         "pecotPluginTestGlobals",
@@ -289,7 +289,7 @@
         "description": "hooks テスト（cli/tests/hooks/）の vitest（project hooks）を、通常の環境と空の設定の環境で 2 回実行して結果を比べる。テストが読む hooks・agents・SKILL.md・plugin.json・各 project.json と run-*.sh を宣言する。state-directory-resolution は build 済みの CLI を起動するので、build-cli を dependsOn に、cli/src を入力に置く。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。install は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-hooks/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-hooks/allure-results",
+        "command": "rm -rf test-results/test-hooks/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-hooks/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -297,11 +297,11 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/package.json",
         "{projectRoot}/scripts/release/**/*",
         "{projectRoot}/cli/templates/**/*",
@@ -313,9 +313,9 @@
         "{projectRoot}/cli/src/mcp/server.ts",
         "{projectRoot}/cli/src/infra/template-store.ts",
         "{workspaceRoot}/LICENSE",
-        "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",
-        "{workspaceRoot}/.githooks/scripts/attach-mcp-tgz.sh",
-        "{workspaceRoot}/.githooks/scripts/origin-slug.mjs",
+        "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+        "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+        "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
         "sharedGlobals",
         "runtime",
         "env",
@@ -329,7 +329,7 @@
         "description": "MCP 単体配布の publish スクリプトの確認。npm の依存解決でレジストリの状態を読むが、入力ハッシュには表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに実行しないため。レジストリ側の変化はリリース時の dry-run で拾う。ツールの一覧が決まる cli/src/commands・mcp/server.ts・template-store.ts だけを入力に置く。配布ツリーに同梱する libs/workflow-core は ^production で取り込み、dist は workflow-core:build が作る。dist は build-cli の dependsOn が用意する。npm の依存解決のキャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-release/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-workflow\" bash scripts/ci/run-tests.sh --scope=release && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-release/allure-results",
+        "command": "rm -rf test-results/test-release/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-workflow\" bash scripts/ci/run-tests.sh --scope=release && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-release/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },

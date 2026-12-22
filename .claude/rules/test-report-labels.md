@@ -39,7 +39,7 @@ it.for([
 
 | 順 | 段階 | 当てるテスト |
 |---|---|---|
-| 1 | minor | リポの開発のためだけのテスト。project が `githooks`・`interface-spec` |
+| 1 | minor | リポの開発のためだけのテスト。project が `githooks`・`ci`・`interface-spec` |
 | 2 | blocker | 落ちると配れないテスト。target が `test-release`、project が `nx-release` |
 | 3 | critical | 定義書の振る舞いの項目を確かめるテスト。`verifies` で ID を持つ（vitest だけ） |
 | 4 | normal | 配布物のそのほかのテスト |

@@ -68,9 +68,9 @@
         "{projectRoot}/tests/features/**/*",
         "{projectRoot}/package.json",
         "{workspaceRoot}/.github/workflows/release.yml",
-        "{workspaceRoot}/.githooks/scripts/release-scenarios.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/allurerc.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/report-lanes.json",
+        "{workspaceRoot}/libs/ci/bin/release-scenarios.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/allurerc.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/report-lanes.json",
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "runtime",
         "env",
@@ -101,9 +101,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env",
@@ -121,7 +121,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": "libs/scenario-runs"
       }
     }

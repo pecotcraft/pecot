@@ -25,10 +25,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-_LIB = Path(__file__).resolve().parents[1] / "lib" / "timing.sh"
+_LIB = Path(__file__).resolve().parents[1] / "src" / "timing.sh"
 
 _TIMING_RELPATH = Path(".pecot/tmp/githooks-timing.tsv")
-_WRAPPER_RELPATH = ".githooks/lib/with-timing.sh"
+_WRAPPER_RELPATH = ".githooks/src/with-timing.sh"
 
 # 子として渡す bash 本文。引数を 1 行ずつ・stdin をそのまま stdout へ出し、$EXIT_CODE で終わる。
 _CHILD = 'for a in "$@"; do echo "ARG:$a"; done; cat; exit "${EXIT_CODE:-0}"'
@@ -50,7 +50,7 @@ def _wrap(
     env: dict | None = None,
 ) -> subprocess.CompletedProcess:
     return run_script(
-        script_dir.parent / "lib" / "with-timing.sh",
+        script_dir.parent / "src" / "with-timing.sh",
         hook_id,
         "bash",
         "-c",
@@ -171,7 +171,7 @@ def test_usage_error_without_child(script_dir: Path, run_script, repo: Path) -> 
     with given_step("git のリポジトリがある"):
         pass
     with when_step("子のコマンドを指定せずに with-timing.sh を実行する"):
-        result = run_script(script_dir.parent / "lib" / "with-timing.sh", "probe-hook", cwd=repo)
+        result = run_script(script_dir.parent / "src" / "with-timing.sh", "probe-hook", cwd=repo)
     with then_step("終了コード 2 で終わり、標準エラー出力に usage が含まれ、記録は作成されない"):
         assert result.returncode == 2
         assert "usage" in result.stderr
@@ -180,7 +180,7 @@ def test_usage_error_without_child(script_dir: Path, run_script, repo: Path) -> 
 
 @allure.title("`with-timing.sh` は、git のモードを、実行可能な 100755 にする")
 def test_wrapper_is_executable_in_git(script_dir: Path) -> None:
-    """`.githooks/lib/with-timing.sh` のファイルモードのテストです。pre-commit が直接実行できるよう、git の記録が 100755 であることを確認します。まだ追跡されていない場合は、実行権限が付いていることを確認します。"""
+    """`.githooks/src/with-timing.sh` のファイルモードのテストです。pre-commit が直接実行できるよう、git の記録が 100755 であることを確認します。まだ追跡されていない場合は、実行権限が付いていることを確認します。"""
     with given_step("with-timing.sh を含むリポジトリがある"):
         repo_root = script_dir.parents[1]
     with when_step("git に記録されたファイルモードを読む"):
@@ -224,7 +224,7 @@ def _start_blocking_child(script_dir: Path, repo: Path, tmp_path: Path):
     proc = subprocess.Popen(
         [
             "bash",
-            str(script_dir.parent / "lib" / "with-timing.sh"),
+            str(script_dir.parent / "src" / "with-timing.sh"),
             "sig-hook",
             "bash",
             "-c",

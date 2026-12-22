@@ -45,7 +45,7 @@ jobs:
       - name: Sync runtime overrides
         id: overrides
         continue-on-error: true
-        run: node .githooks/scripts/sync-runtime-overrides.mjs
+        run: node libs/ci/bin/sync-runtime-overrides.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -53,7 +53,7 @@ jobs:
       - name: Sync playwright-deps version
         id: sync
         continue-on-error: true
-        run: node .githooks/scripts/sync-playwright-deps.mjs
+        run: node libs/ci/bin/sync-playwright-deps.mjs
 
       # Dependabot は .github/workflows/ の写しだけを上げる。配布する pecot-actions のワークフローとプラグインの写しへ、同じ版を書き写す。
       - name: Sync template pins
@@ -79,7 +79,7 @@ jobs:
         run: node .nx/nx-release/src/dependabot-plans.js --pr "$PR_NUMBER" --base "origin/$BASE_REF"
 
       # commit の本文の [dependabot skip] が無いと、dependabot は他者の commit がある PR を rebase しなくなる。
-      # 固定するテスト: .githooks/tests/test_dependabot_commit_workflow.py
+      # 固定するテスト: libs/ci/tests/test_dependabot_commit_workflow.py
       - name: Commit generated files
         id: commit
         env:
@@ -137,8 +137,8 @@ jobs:
           PECOT_CI_IMAGE_REPO: ghcr.io/pecotcraft/pecot-devcontainer
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          .githooks/ci/dev-container.sh install-cli
-          .githooks/ci/dev-container.sh publish --push --base "$BASE_REF"
+          libs/ci/bin/dev-container.sh install-cli
+          libs/ci/bin/dev-container.sh publish --push --base "$BASE_REF"
 
       # 載せられなくても push は続ける。ci は PR の定義から build して通る。
       - name: Warn when image was not published

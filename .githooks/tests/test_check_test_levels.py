@@ -22,7 +22,7 @@ _FILES = {
     "plugins/p/hooks/tests/e.bats": "",
     ".githooks/project.json": "{}",
     ".githooks/tests/test_f.py": "",
-    ".githooks/tests/conftest.py": "",
+    "libs/ci/src/test_report/pytest/pecot_fixtures.py": "",
     ".github/board-sync/handler.test.mjs": "",
 }
 

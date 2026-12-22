@@ -83,7 +83,7 @@
         "{workspaceRoot}/actions/project.json",
         "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
         "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
-        "{workspaceRoot}/.githooks/lib/text-rules-ready.sh",
+        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
         "{workspaceRoot}/plugins/pecot-workflow/.claude-plugin/plugin.json",
         "{workspaceRoot}/plugins/pecot-visual/.claude-plugin/plugin.json",
         "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
@@ -93,16 +93,16 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh"
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh"
       ],
       "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
       "metadata": {
         "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && vitest run && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test-unit/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": ".nx/nx-release"
       }
     }

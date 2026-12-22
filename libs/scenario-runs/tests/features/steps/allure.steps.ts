@@ -207,7 +207,7 @@ interface LaneEntry {
 
 function lane(project: string, target: string): LaneEntry {
   // eslint-disable-next-line no-restricted-syntax -- このリポの report-lanes.json の形を読む
-  const lanes = JSON.parse(readFileSync(path.join(REPO_ROOT, '.githooks/scripts/test_report/report-lanes.json'), 'utf8')) as readonly LaneEntry[]
+  const lanes = JSON.parse(readFileSync(path.join(REPO_ROOT, 'libs/ci/src/test_report/report-lanes.json'), 'utf8')) as readonly LaneEntry[]
   const found = lanes.find(entry => entry.project === project && entry.target === target)
   if (found?.results === undefined) throw new Error(`report-lanes.json に ${project}:${target} の結果のテストスイートがありません`)
   return found
@@ -270,7 +270,7 @@ When('test-report.yml が、タグのコミットで次のテストスイート�
     labels: [{ name: 'epic', value: PROJECT }, { name: 'feature', value: 'tests' }, { name: 'layer', value: 'component' }],
   }))
   const recorded = path.join(release.repository, entry.results ?? '')
-  const generate = spawnSync('pnpm', ['exec', 'allure', 'generate', '--config', '.githooks/scripts/test_report/allurerc.mjs', '--output', this.report, '--clean', automated, recorded], { cwd: REPO_ROOT, encoding: 'utf8' })
+  const generate = spawnSync('pnpm', ['exec', 'allure', 'generate', '--config', 'libs/ci/src/test_report/allurerc.mjs', '--output', this.report, '--clean', automated, recorded], { cwd: REPO_ROOT, encoding: 'utf8' })
   this.attach(`${generate.stdout}${generate.stderr}`, { mediaType: 'text/plain', fileName: 'allure generate の出力' })
   if (generate.status !== 0) throw new Error(`allure generate が失敗しました:\n${generate.stdout}${generate.stderr}`)
   releases.set(this, { ...release, results: readdirSync(recorded) })
