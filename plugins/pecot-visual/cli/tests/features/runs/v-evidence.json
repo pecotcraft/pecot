@@ -4,9 +4,9 @@
   "scenarios": {
     "画像の場所だけを記載して依頼すると、決定のカードを表示せずに xlsx を作成して報告する": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "7f9fffc45becc894fb026fe5d985860bca41b037",
-      "executed_at": "2026-12-22T08:47:37.887Z",
+      "result": "passed",
+      "commit": "108bddccece32b71712059ab333422f173fbc0c8",
+      "executed_at": "2026-12-22T08:58:38.738Z",
       "read_files": {
         "known": true,
         "files": [
@@ -848,7 +848,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/eval/visual.ts",
-            "blob": "ea4e88472ffc163fd20dc6911a32cf4971f3673e"
+            "blob": "0d20ec3f731054bcb0b02fe8c98aa343ff3f1c3b"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/support/create-talk-directory.mjs",
@@ -880,7 +880,55 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/support/scaffold/screenshots.sh",
-            "blob": "6f78b63cb7a96c500c719b5494522cb292a551c8"
+            "blob": "9580ade4bc74a39dd21c6a3309abf97731985b31"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/1.png",
+            "blob": "9e574a2919ca135303a96f436d5c8e414750c79d"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/10.png",
+            "blob": "54c9e8dcc344f35954326b774cea8e9d32892655"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/11.png",
+            "blob": "b61636e702b94414739bcdf0ba1ba3ae30027a1d"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/12.png",
+            "blob": "19de4a7ac911e2523d3a6a04323896e4d7e82710"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/2.png",
+            "blob": "151085ad9a4844e29f94857aa2278fe1e3dd0979"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/3.png",
+            "blob": "f79900dd868c06a80517d138e7534059105b568e"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/4.png",
+            "blob": "717910a137e9be30047db8db09b13c0fe29b9a1f"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/5.png",
+            "blob": "f4e19049b9c2ad5bddb82184e3b3614f3a5e4bd9"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/6.png",
+            "blob": "7725fae5fcfcbaeb4e8d6e30f6388be72e66f73a"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/7.png",
+            "blob": "f3522fa69f9b5ead0610dc8c8b60c0d59eee459c"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/8.png",
+            "blob": "6b7ee5986037d292b2dcc8b0abfd00a3a79ca75d"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/screenshots/9.png",
+            "blob": "7d7c6c1ca733e57e0e43548babb853536e023aa4"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/v-evidence.feature",
@@ -996,11 +1044,11 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-            "blob": "2b41e5ebaccf314b6491691aebb78367b2770775"
+            "blob": "36f13c55106bb7feaf162528ba99593848f81998"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
-            "blob": "12f7c4698ee5e0deb0da6c4d802dcac0fd9f1a3b"
+            "blob": "e52018f4607abeb37419273446017b119cdf796c"
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
@@ -1010,9 +1058,9 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.7777777777777777,
+        "pass_rate": 1,
         "threshold": 1,
-        "previous_pass_rate": null
+        "previous_pass_rate": 0.7777777777777777
       }
     }
   }
