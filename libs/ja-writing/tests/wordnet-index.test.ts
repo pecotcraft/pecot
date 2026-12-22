@@ -8,7 +8,7 @@ import { explains } from './helpers/explains.ts'
 import { temporaryDirectory } from './helpers/temporary.ts'
 
 const run = promisify(execFile)
-const script = path.resolve(import.meta.dirname, '../bin/resources/wordnet-index.py')
+const script = path.resolve(import.meta.dirname, '../src/resources/wordnet-index.py')
 const fixture = path.resolve(import.meta.dirname, 'fixtures/wordnet-lmf.xml')
 
 async function exitOf(commandArguments: readonly string[]): Promise<{ code: unknown, stderr: unknown }> {

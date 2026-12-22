@@ -81,6 +81,21 @@ def test_scripts_or_lib_directory_blocks(
         assert _RULE in result.stderr
 
 
+@allure.title("プラグインの直下の bin/ を追跡していると、パスを出力して失敗で終わる")
+def test_plugin_root_bin_blocks(script_dir: Path, git_repo, git, run_script) -> None:
+    """プラグインの直下の `bin/` にファイルを追跡している場合のテストです。終了コード 1 で終わり、ディレクトリのパスと、`cli/bin/` へ置く案内を出力することを確認します。"""
+    with given_step("プラグインの直下の bin/ と cli/bin/ にファイルを追跡したリポがある"):
+        repo = git_repo()
+        _track(repo, git, "plugins/p/bin/run.sh", "plugins/p/cli/bin/run.sh")
+    with when_step("check-project-layout.sh を実行する"):
+        result = run_script(script_dir / _HOOK, cwd=repo)
+    with then_step("終了コード 1 で終わり、直下の bin/ のパスだけを出力する"):
+        assert result.returncode == 1
+        assert "  - plugins/p/bin/\n" in result.stderr
+        assert "plugins/p/cli/bin/" not in result.stderr
+        assert "cli/bin/ に置きます" in result.stderr
+
+
 @allure.title("{tracked} の project.json を追跡していると、パスを出力して失敗で終わる")
 @pytest.mark.parametrize(
     "tracked",
@@ -103,7 +118,7 @@ def test_misplaced_project_json_blocks(
     with then_step("終了コード 1 で終わり、project.json のパスと置ける場所を出力する"):
         assert result.returncode == 1
         assert f"  - {tracked}\n" in result.stderr
-        assert "plugins/<名前>/ と libs/<名前>/" in result.stderr
+        assert "plugins/<名前>/・libs/<名前>/ と .githooks/" in result.stderr
 
 
 @allure.title("名前を変更しない場所の scripts と lib は、対象にしない")

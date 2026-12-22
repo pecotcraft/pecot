@@ -22,7 +22,7 @@
 ## project の中のディレクトリ
 
 コードとテストは、nx の project に配置します。
-`.githooks/pre-commit/check-project-layout.sh` が、追跡しているファイルのパスを次の決まりと比べ、外れたパスがあれば終了コード 1 で終了します。
+次の決まりのうち、`.githooks/pre-commit/check-project-layout.sh` が確かめるのは 3 つです。`project.json` の場所、`scripts`・`lib` という名前のディレクトリ、プラグインの直下の `bin/` です。追跡しているファイルのパスが外れていると、終了コード 1 で終了します。ほかの決まりは、hook では確かめません。
 
 - `project.json` は、`plugins/<name>/` と `libs/<name>/` だけに配置する。hook の project の `.githooks/project.json` だけを例外にする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する

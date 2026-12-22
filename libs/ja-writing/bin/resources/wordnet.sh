@@ -44,7 +44,7 @@ tar -C "$work" -xJf "$work/omw-ja.tar.xz"
 
 rm -rf "$dest"
 mkdir -p "$dest"
-uv run --no-project --quiet python -I "$here/wordnet-index.py" "$work/omw-ja/omw-ja.xml" "$dest/verbs.json"
+uv run --no-project --quiet python -I "$here/../../src/resources/wordnet-index.py" "$work/omw-ja/omw-ja.xml" "$dest/verbs.json"
 # omw-ja の LICENSE は、改変した写しにも著作権の表示を求める
 cp "$work/omw-ja/LICENSE" "$dest/LICENSE"
 printf '%s\n' "$VERSION" > "$dest/.version"

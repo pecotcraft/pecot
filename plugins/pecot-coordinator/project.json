@@ -31,7 +31,7 @@
       ],
       "dependsOn": ["install"],
       "metadata": {
-        "description": "tests の型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
+        "description": "tests の型チェック（tsc --noEmit）と eslint（警告も失敗）。tsc は interface-spec の tsc.mjs と typescript7 を使う。プラグインの直下に bin/ を作成できないため。"
       },
       "options": {
         "command": "node ../../libs/interface-spec/bin/tsc.mjs --noEmit && eslint --max-warnings=0 .",

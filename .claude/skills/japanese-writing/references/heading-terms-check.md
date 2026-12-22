@@ -6,7 +6,7 @@
 ## 参照する文書
 
 規則は、次の公式の日本語の文書を参照します。
-取得する版とパスは、`libs/ja-writing/bin/resources/heading-terms-sources.json` に記載しています。
+取得する版とパスは、`libs/ja-writing/src/resources/heading-terms-sources.json` に記載しています。
 
 | 文書 | 取得するもの | ライセンス |
 |---|---|---|
