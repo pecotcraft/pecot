@@ -10,7 +10,7 @@ pecot-workflow に、manifest から GitHub App を作成するツール `app_cr
 ツールは一時コードを localhost で受け取って交換し、Client ID と秘密鍵を gh で組織の variable と secret に登録します。公開先は使うリポにします。組織に登録できないリポ（GitHub Free の組織の private のリポ、個人のアカウントのリポ）だけ、リポに登録します。
 github-ops とボードの同期の雛形は、鍵 `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` を読むよう変更します。
 `workflow_doctor` は、鍵の有無・権限の不足・前の形の鍵の名前を報告します。
-最後に、このリポと検証用のリポの App を、`app_create` で作成した App に移行します。
+最後に、このリポと 2 つのテスト環境の App を、1 つの App `pecot-workflow-pecotcraft` に移行します。`app_create` の実物の作成画面での確認は、使い捨てのリポで実行します。
 
 ## Technical Context
 
@@ -46,7 +46,7 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_WORKFLOW_APP_CLIENT_ID
 | VI. 層の分離 | 合格 | localhost の HTTP サーバと gh の実行はインフラ層、manifest と権限の比較はドメイン層に記述する |
 | VII. シンプルさ | 合格 | 新しい nx project を追加しない |
 | VIII. 抽象化しない | 合格 | MCP の SDK と gh を直接使う |
-| IX. 統合テスト | 合格 | CUJ は検証用のリポで、実物の App の作成から github-ops とボードの同期の実行までを確かめる |
+| IX. 統合テスト | 合格 | CUJ は使い捨てのリポで、実物の App の作成から github-ops とボードの同期の実行までを確かめる |
 
 ## Project Structure
 
@@ -91,7 +91,7 @@ actions/
 ├── interface/authored.yaml      # workflow-doctor の操作の結果にインストールの権限を追加
 └── src/commands/github-ops.ts   # workflow-doctor の操作がインストールの権限を返す
 
-.claude/rules/github-apps.md     # 配布するもの・決まりの 1 番・このリポ・試験環境の表
+.claude/rules/github-apps.md     # 配布するもの・決まりの 1 番・このリポ・テスト環境の表
 ```
 
 **Structure Decision**: pecot-workflow の `cli/`・`libs/workflow-core`・`actions/` の既存の構成に追加します。ドメインの処理は、既存の雛形の処理と同じ `libs/workflow-core/src/domain/` に記述します。
@@ -103,7 +103,7 @@ manifest はそれを読む `app_create` と `workflow_doctor` がある pecot-w
 |---|---|---|
 | 1 | manifest と、manifest と雛形の権限の一致のテスト | FR-001・FR-002 |
 | 2 | `app_create` | FR-003〜FR-006 |
-| 3 | このリポと検証用のリポに、`app_create` で新しい App と鍵を用意する。このリポの鍵は組織に、検証用のリポの鍵はリポに登録する | FR-015 |
+| 3 | このリポと 2 つのテスト環境に、新しい App `pecot-workflow-pecotcraft` と鍵を用意する。鍵は組織に 1 組だけ登録する | FR-015 |
 | 4 | 4 つの雛形を `PECOT_WORKFLOW_APP_*` に変更する | FR-007〜FR-009 |
 | 5 | `workflow_doctor` と github-ops の `workflow-doctor` の操作 | FR-010・FR-011 |
 | 6 | 文書。w-onboarding・w-help・`.claude/rules/github-apps.md`・公開サイトの参照 | FR-012〜FR-014・FR-016 |
@@ -115,12 +115,12 @@ Claude Code の elicitation の URL モードへの対応・ツールの打ち�
 
 ## CUJ
 
-検証用のリポ `pecotcraft/pecot-sandbox` とボード pecot sandbox で、sandbox-check のスキルに従って確かめます。
+使い捨てのリポ `pecotcraft/cuj-<Issue番号>-<乱数>` とボード pecot sandbox で、sandbox-check のスキルに従って確かめます。App の名前は `pecot-workflow-cuj-<Issue番号>-<乱数>` にします。
 
 1. 利用者の端末の Claude Code のセッションで `app_create` を実行し、作成画面を開いて App を作成する。鍵が登録され、利用者が値を手で入力・コピーしていないことを確認する（SC-001・SC-002）。作成画面を開いてから鍵の登録までの時間を記録する
-2. 作成した App を検証用のリポにインストールし、github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` と、ボードの同期を実行する。どの操作の結果も成功であることを確認する（User Story 2）。
-   App のインストールからボードの同期の成功までの時間を記録し、1 の時間との合計が 10 分以内であることを確認する（SC-003）。1 と 2 は、雛形の変更のリリースを挟むので、続けて実行しない
-3. App の設定画面で権限を 1 つずつ削除し、`workflow_doctor` が不足した権限を報告することを確認する（SC-005）
+2. 作成した App を使い捨てのリポにインストールし、github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` と、ボードの同期を実行する。どの操作の結果も成功であることを確認する（User Story 2）。
+   App のインストールからボードの同期の成功までの時間を記録し、1 の時間との合計が 10 分以内であることを確認する（SC-003）
+3. 使い捨てのリポの App の設定画面で権限を 1 つずつ削除し、`workflow_doctor` が不足した権限を報告することを確認する（SC-005）
 4. 前の形の鍵を登録したリポで `workflow_doctor` を実行し、移行の手順が報告されることを確認する（FR-011）
 5. ツールの出力・Claude Code の会話の記録・Actions のログを検索し、秘密鍵が含まれていないことを確認する（SC-004）
 

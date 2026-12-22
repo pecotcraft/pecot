@@ -8,8 +8,8 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
 2. 名前は役割から付ける。配布物・このリポ・テスト環境で同じ形にする
    - App は `pecot-<役割>`
-     - pecot-workflow が配布する manifest で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする
-   - 鍵の名前は、App の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める
+     - pecot-workflow が配布する manifest で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする。使い捨てのリポの App の名前は、4 番に従う
+   - 鍵の名前は、役割の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める。App の名前に `<owner>` があっても、鍵の名前には含めない。どの利用者のリポでも、ワークフローが同じ名前の鍵を読むため
      - App の鍵は、variable `PECOT_<役割>_APP_CLIENT_ID` と secret `PECOT_<役割>_APP_PRIVATE_KEY`
      - PAT は、secret `PECOT_<役割>_TOKEN`
      - App・PAT でない値は、`PECOT_<役割>_<中身>`（例: `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`）

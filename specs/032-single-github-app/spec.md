@@ -109,7 +109,7 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 
 **Why this priority**: App の処理の修正は action の版の更新で届くが、権限の追加には利用者の操作が必要になる。案内が無いと、利用者はワークフローの失敗で初めて不足に気づく。
 
-**Independent Test**: manifest の権限を 1 つ外して App を作成し、その App の鍵を検証用のリポに登録する。`workflow_doctor` が、不足した権限と追加の手順を利用者に報告することを確認する。
+**Independent Test**: manifest の権限を 1 つ外して App を作成し、その App の鍵を使い捨てのリポに登録する。`workflow_doctor` が、不足した権限と追加の手順を利用者に報告することを確認する。
 
 **Acceptance Scenarios**:
 
@@ -137,7 +137,7 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 
 ### User Story 5 - 既存のリポジトリの移行 (Priority: P3)
 
-保守者はこのリポ（`pecotcraft/pecot`）と検証用のリポ（`pecotcraft/pecot-sandbox`）の App を、User Story 1 の方法で作成した 1 つの App に移行する。
+保守者はこのリポ（`pecotcraft/pecot`）と2 つのテスト環境（`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox`）の App を、1 つの App `pecot-workflow-pecotcraft` に移行する。
 
 **Why this priority**: 検証用のリポの App が新しい形と違うと、配布物の変更を検証用のリポで確認できない。このリポも配布物の雛形の写しを使っている。
 
@@ -184,7 +184,7 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 - **FR-013**: w-onboarding は App の作成と鍵の登録を FR-003・FR-004 の方法で案内しなければならない。組織に pecot の App と鍵があるときは、App のインストールと、鍵の公開先にリポを足す手順を案内する。利用者への質問は決定のカードだけで実行する
 - **FR-014**: `.claude/rules/github-apps.md` の「配布するもの」の表には、利用者が作成する App を 1 つだけ記載し、鍵の登録先を組織（例外はリポ）と記載しなければならない。決まりの 1 番は利用者に配布する App と、このリポだけが使う App の扱いを区別できる文に変更する。
   決まりの 5 番の「組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない」は、組織の鍵の公開先のリポに限る文に変更する。
-  決まりの 4 番と「使い捨てのリポ」の表は、使い捨てのリポの App を `pecot-workflow-<owner>-cuj-<Issue番号>-<乱数>`、鍵を `registration: repository` で登録するリポの `PECOT_WORKFLOW_APP_*` に変更する
+  決まりの 4 番と「使い捨てのリポ」の表は、使い捨てのリポの App を `pecot-workflow-cuj-<Issue番号>-<乱数>`、鍵を `registration: repository` で登録するリポの `PECOT_WORKFLOW_APP_*` に変更する
 - **FR-015**: テスト環境の `pecot-agent-sandbox` と、このリポとテスト環境の `pecot-board-sync` は、1 つの App `pecot-workflow-pecotcraft` に置き換えなければならない。鍵の名前は FR-007 の名前とする。
   鍵は `.claude/rules/github-apps.md` の決まりの 4・5 番に従って組織に 1 組だけ登録し、公開先を `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox` にする。「このリポ」と「テスト環境」の表も、同じ変更で更新する
 - **FR-016**: github-ops の操作の一覧の文書（公開サイトの pecot-actions-tools の参照）と、w-help の認証の文書（`auth-config.md`・`board-sync-workflow.md` など）は、1 つの App の形で記載されなければならない

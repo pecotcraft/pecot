@@ -56,7 +56,7 @@ GitHub Docs「Registering a GitHub App from a manifest」の手順に従いま�
   - GitHub Free の組織の private のリポ。GitHub Docs は、GitHub Free の組織の secret・variable を private のリポから読めないと記載している。
     `app_create` は `GET /orgs/{org}` の `plan.name` と、`GET /repos/{owner}/{repo}` の `visibility` で見分ける。`plan` は組織の owner に返される
   - 個人のアカウントのリポ。組織の secret が無い
-  - 引数の `registration` に `repository` を指定したリポ。同じ組織に、同じ鍵の名前の App が 2 つあるとき（このリポと検証用のリポ）に使う
+  - 引数の `registration` に `repository` を指定したリポ。同じ組織に、同じ鍵の名前の App が 2 つあるとき（`pecot-workflow-pecotcraft` と、使い捨てのリポの App）に使う
 - 組織に `PECOT_WORKFLOW_APP_CLIENT_ID` の variable があるときは、組織に登録せずに止まる。`gh secret set --org --repos` は組織の secret の値と公開先の一覧を置き換え、前の公開先のリポが鍵を読めなくなるため。
   REST API の文書の「Set selected repositories for an organization secret」は、公開先の一覧を置き換える操作と記載している。有無は `GET /orgs/{org}/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID` で確かめる
 - 組織への登録には、組織の owner の権限と、gh のログインの `admin:org` のスコープが要る。`app_create` は、作成画面の URL を提示する前に、`GET /user/memberships/orgs/{org}` の `role` が `admin` であることと、gh のスコープを確かめる。足りなければ、App を作成せずに止まる
