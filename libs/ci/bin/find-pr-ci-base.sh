@@ -7,7 +7,7 @@
 # -e は付けない。失敗は全部 none（reason を出して exit 0 = 全部を動かす側）に集めるため。
 set -uo pipefail
 
-# shellcheck source=../lib/pr-run.sh
+# shellcheck source=../src/pr-run.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../src/pr-run.sh"
 
 repo="${REPO:-}"

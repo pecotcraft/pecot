@@ -8,9 +8,9 @@
 
 set -euo pipefail
 
-# shellcheck source=../lib/timing.sh
+# shellcheck source=../../../.githooks/src/timing.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/timing.sh"
-# shellcheck source=../lib/push-range.sh
+# shellcheck source=../../../.githooks/src/push-range.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/push-range.sh"
 
 usage="使い方: run-pr-checks.sh [--part=<lint|tests>] [--lane=<project>:<target>] <base> <head>"

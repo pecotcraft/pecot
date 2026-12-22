@@ -5,7 +5,7 @@
 set -uo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
-# shellcheck source=../lib/pr-run.sh
+# shellcheck source=../src/pr-run.sh
 source "$repo_root/libs/ci/src/pr-run.sh"
 source_file="${NX_SOURCE_FILE:-$repo_root/.pecot/tmp/ci/nx-source.txt}"
 repo="${REPO:-}"

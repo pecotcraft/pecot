@@ -10,9 +10,9 @@
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
 
-# shellcheck source=../lib/push-range.sh
+# shellcheck source=../../../.githooks/src/push-range.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/push-range.sh"
-# shellcheck source=../lib/nx-lanes.sh
+# shellcheck source=../../../.githooks/src/nx-lanes.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 
 usage="使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>"

@@ -5,7 +5,7 @@
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
 
-# shellcheck source=../lib/timing.sh
+# shellcheck source=../../../.githooks/src/timing.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/timing.sh"
 hook_start_us=$(timing_now_us)
 
@@ -16,9 +16,9 @@ if ! [[ $NX_PARALLEL =~ ^[1-9][0-9]*$ ]]; then
     exit 1
 fi
 
-# shellcheck source=../lib/push-range.sh
+# shellcheck source=../../../.githooks/src/push-range.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/push-range.sh"
-# shellcheck source=../lib/nx-lanes.sh
+# shellcheck source=../../../.githooks/src/nx-lanes.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 
 # repo root・nx・node を fail-closed で解決（テストのチェックを素通しさせない）。
