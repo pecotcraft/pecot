@@ -18,16 +18,15 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
    - `CONTEXT7_API_KEY`。Context7 の CLI と公式のプラグインがこの名前を読む。secret・devcontainer の `containerEnv`・クラウドの環境の設定のどこでも、この名前にする
 4. 同じ役割を本番とテスト環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
    - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。テスト環境の App は借りない
-5. 鍵は、その鍵を読むワークフローのあるリポに置く。複数のリポのワークフローが同じ値を読む鍵は、組織の Actions の secret・variable に 1 つ置く
-   - 使い捨てのリポの App と鍵は、そのリポだけに置き、確かめの後にリポと一緒に消す。モデルの認証のように組織に置く鍵は、公開先に使い捨てのリポを足し、消すときに外す
-   - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
-   - GitHub Free の組織では、private のリポから組織の secret・variable を読めない。その場合は、値が同じでも使うリポに置く
+5. 鍵は、組織の Actions の secret・variable に置く。公開先は「Selected repositories」にして、使うリポだけを選ぶ
+   - リポ・Environment に置くのは、GitHub の仕組みで組織に置けない鍵だけにする。今は次の 2 つ
+     - main の決まった job だけに渡す鍵（6 番）。組織には Environment が無い
+     - GitHub Free の組織の private のリポが読む鍵。private のリポは、組織の secret・variable を読めない
    - 組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
-   - 6 番で Environment に置く鍵は、値が同じでもリポごとの Environment に置く。組織には Environment が無い
-   - 7 番の Dependabot の secret も、値が同じなら組織の Dependabot の secret に置く。Actions の secret は、Dependabot の起こす run から読めない
-6. リポの中で、main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。ほかはリポの Actions に置く
-   - job の `if` で読む variable は、リポの Actions に置く。Environment には置かない
-7. Dependabot の起こす run で読む鍵は、Dependabot の secret に、Client ID も含めて置く
+   - 使い捨てのリポの鍵も組織に置き、公開先に使い捨てのリポを選ぶ。確かめの後に、リポと一緒に鍵を消すか、公開先から外す
+6. main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。値が同じでも、リポごとの Environment に置く
+   - job の `if` で読む variable は、Environment に置かない。`if` は Environment の値を読めない
+7. Dependabot の起こす run で読む鍵は、組織の Dependabot の secret に、Client ID も含めて置く。Actions の secret は、Dependabot の起こす run から読めない
 8. App を入れる先は、使うリポだけにする。Webhook は、受ける役割の App だけが持つ
 
 ## 配布するもの
@@ -88,5 +87,5 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ | 導入の手順で置いた雛形 |
+| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | 組織。公開先は使い捨てのリポ | 導入の手順で置いた雛形 |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いた雛形 |
