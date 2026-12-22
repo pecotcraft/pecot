@@ -31,7 +31,7 @@
 # The pecot-review.yml workflow uses the same settings.
 #
 # Comments come from github-actions[bot].
-# Setting PECOT_AGENT_APP_* for the automated fix workflow does not change who posts.
+# Setting PECOT_WORKFLOW_APP_* for the other pecot workflows does not change who posts.
 # The job permissions narrow the workflow token.
 # It gets Issues: write, Pull requests: read, and Contents: read.
 # It also runs the official GitHub MCP server in Docker as "github-official".

@@ -3,7 +3,7 @@ Feature: pecot-review
 
   Scenario: 自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける
     Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
-    And テスト環境のリポに変数 PECOT_AGENT_APP_CLIENT_ID がある
+    And テスト環境のリポに変数 PECOT_WORKFLOW_APP_CLIENT_ID がある
     And 指摘の出る変更を載せたブランチがある
     When 利用者が次のコマンドを実行する
       """

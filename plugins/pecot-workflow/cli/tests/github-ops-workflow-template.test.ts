@@ -119,10 +119,10 @@ describe('pecot-github-ops.yml', () => {
     const job = givenStepSync('pecot-github-ops.yml に app の job がある', () => appJob)
     const step = whenStepSync('App のトークンの step を読む', () => job.steps.find(candidate => candidate.uses?.startsWith('actions/create-github-app-token@')) ?? {})
     thenStepSync('App のトークンが、操作ごとに要る権限だけに絞られている', () => {
-      expect(step.if).toBe('${{ vars.PECOT_AGENT_APP_CLIENT_ID != \'\' }}')
+      expect(step.if).toBe('${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\' }}')
       expect(step.with).toEqual({
-        'client-id': '${{ vars.PECOT_AGENT_APP_CLIENT_ID }}',
-        'private-key': '${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}',
+        'client-id': '${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}',
+        'private-key': '${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}',
         'owner': '${{ github.repository_owner }}',
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
         'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || \'\' }}',

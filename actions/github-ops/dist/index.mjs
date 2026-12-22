@@ -39587,8 +39587,8 @@ function describeApiError(failure) {
 // 導入先のリポに置く pecot-actions のワークフローの一覧と、版・利用者の行・要る設定の判定。
 const AGENT_ANTHROPIC_VARIABLES = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID']
     .map(suffix => ({ kind: 'variable', name: `PECOT_AGENT_ANTHROPIC_${suffix}` }));
-const APP_CLIENT_ID = { kind: 'variable', name: 'PECOT_AGENT_APP_CLIENT_ID' };
-const APP_PRIVATE_KEY = { kind: 'secret', name: 'PECOT_AGENT_APP_PRIVATE_KEY' };
+const APP_CLIENT_ID = { kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' };
+const APP_PRIVATE_KEY = { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' };
 const MODEL_AUTH_REQUIREMENT = {
     type: 'anyOf',
     options: [[{ kind: 'secret', name: 'CLAUDE_CODE_OAUTH_TOKEN' }], AGENT_ANTHROPIC_VARIABLES],
@@ -39602,8 +39602,8 @@ const AGENT_REQUIREMENTS = [MODEL_AUTH_REQUIREMENT];
 github-ops は自前の App だけを使い、モデルの認証は要らない。必須の 1 つの名前は、候補 1 つの anyOf で書く
 */
 const GITHUB_OPS_REQUIREMENTS = [
-    { type: 'anyOf', options: [[APP_CLIENT_ID]], missing: 'variable PECOT_AGENT_APP_CLIENT_ID' },
-    { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
+    { type: 'anyOf', options: [[APP_CLIENT_ID]], missing: 'variable PECOT_WORKFLOW_APP_CLIENT_ID' },
+    { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY' },
 ];
 /**
 ボードの同期は App か PAT のどちらかの組を使う（ワークフローの先頭のコメント）
@@ -39612,10 +39612,10 @@ const BOARD_SYNC_REQUIREMENTS = [
     {
         type: 'anyOf',
         options: [
-            [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_APP_CLIENT_ID' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_APP_PRIVATE_KEY' }],
+            [{ kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' }, { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' }],
             [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' }],
         ],
-        missing: 'variable PECOT_BOARD_SYNC_APP_CLIENT_ID and secret PECOT_BOARD_SYNC_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN',
+        missing: 'variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN',
     },
 ];
 /**

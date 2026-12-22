@@ -406,15 +406,15 @@ describe('pecot-review.yml', () => {
     })
   })
 
-  it('自前の GitHub App のトークンを発行するステップを持たず、PECOT_AGENT_APP_* を読まない', async () => {
-    await explains('投稿者を決めるトークンのテストです。`actions/create-github-app-token` のステップが存在せず、変数と secret の `PECOT_AGENT_APP_*` を読まないことを確認します。')
+  it('自前の GitHub App のトークンを発行するステップを持たず、PECOT_WORKFLOW_APP_* を読まない', async () => {
+    await explains('投稿者を決めるトークンのテストです。`actions/create-github-app-token` のステップが存在せず、変数と secret の `PECOT_WORKFLOW_APP_*` を読まないことを確認します。')
     const jobSteps = givenStepSync('review の job の step がある', () => steps)
-    const found = whenStepSync('トークン発行の step と PECOT_AGENT_APP_* の参照を探す', () => ({
+    const found = whenStepSync('トークン発行の step と PECOT_WORKFLOW_APP_* の参照を探す', () => ({
       hasAppToken: jobSteps.some(step => step.uses?.startsWith('actions/create-github-app-token@') === true),
       hasTokenStep: jobSteps.some(step => step.id === 'token'),
-      readsAgentApp: template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n').includes('PECOT_AGENT_APP_'),
+      readsAgentApp: template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n').includes('PECOT_WORKFLOW_APP_'),
     }))
-    thenStepSync('トークン発行の step が無く、PECOT_AGENT_APP_* を読まない', () => {
+    thenStepSync('トークン発行の step が無く、PECOT_WORKFLOW_APP_* を読まない', () => {
       expect(found).toEqual({ hasAppToken: false, hasTokenStep: false, readsAgentApp: false })
     })
   })

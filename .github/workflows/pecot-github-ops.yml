@@ -1,4 +1,4 @@
-# pecot-workflow-template: github-ops 6
+# pecot-workflow-template: github-ops 7
 #
 # Place this file at .github/workflows/pecot-github-ops.yml in your repository.
 # `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
@@ -24,8 +24,9 @@
 #   project-link is the exception, because params.repo can name another repository.
 #   Give the App these permissions and install it on the owner of this repository.
 #   Set these in Settings > Secrets and variables > Actions.
-#     Variable PECOT_AGENT_APP_CLIENT_ID.
-#     Secret PECOT_AGENT_APP_PRIVATE_KEY.
+#     Variable PECOT_WORKFLOW_APP_CLIENT_ID.
+#     Secret PECOT_WORKFLOW_APP_PRIVATE_KEY.
+#   pecot-board-sync.yml reads the same variable and secret, so one GitHub App serves both workflows.
 #   The board must belong to the same organization as this repository.
 #   Boards of a personal account and boards of another owner are not supported.
 #
@@ -135,11 +136,11 @@ jobs:
       # Without the variable, the operation runs without a token and its result line says github-auth.
       - name: Generate GitHub App token
         id: app-token
-        if: ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }}
+        if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.PECOT_AGENT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
           permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || '' }}
