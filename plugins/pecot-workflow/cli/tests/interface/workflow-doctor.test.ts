@@ -29,6 +29,10 @@ const TOKEN_MISSING = 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_A
 const KEY_MISSING = 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY'
 const CLIENT_ID_MISSING = 'variable PECOT_WORKFLOW_APP_CLIENT_ID'
 const ACTIONS_ITEM = `${DESTINATION} calls the pecot actions, not npx @pecot/workflow-mcp`
+const APP_PERMISSIONS = 'GitHub App installation permissions'
+const REGISTRATION_DETAIL: unknown = expect.stringMatching(/^2 item\(s\) of workflow github-ops are missing or outdated\n[\s\S]*call app_create$/u)
+// cli/templates/app/manifest.json の default_permissions と同じ
+const MANIFEST_PERMISSIONS: Readonly<Record<string, string>> = { actions_variables: 'read', contents: 'write', issues: 'read', organization_projects: 'write', pull_requests: 'read', secrets: 'read' }
 
 interface Settings {
   readonly secrets?: readonly string[]
@@ -36,6 +40,10 @@ interface Settings {
   // false にした一覧は、トークンで読めない一覧があったことを示す
   readonly secretsComplete?: boolean
   readonly variablesComplete?: boolean
+  // ワークフローが式で書いた登録の有無
+  readonly registered?: { readonly secrets: Readonly<Record<string, boolean>>, readonly variables: Readonly<Record<string, boolean>> }
+  // App のインストールの権限
+  readonly permissions?: Readonly<Record<string, string>>
 }
 
 // github-ops の workflow-doctor が出す PECOT_RESULT の行の JSON
@@ -48,6 +56,8 @@ function settingsResult(settings: Readonly<Settings>): Readonly<Record<string, u
     secrets: { names: settings.secrets ?? [], complete: settings.secretsComplete ?? true },
     variables: { names: settings.variables ?? [], complete: settings.variablesComplete ?? true },
     workflows: [],
+    ...settings.registered !== undefined && { registered: settings.registered },
+    ...settings.permissions !== undefined && { installation: { permissions: settings.permissions } },
   }
 }
 
@@ -256,6 +266,7 @@ describe('workflow_doctor', () => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-17')
     await explains('`name` に `github-ops` を指定し、App の変数と secret が存在しない場合のテストです。その 2 項目が `missing` になり、Claude GitHub App の項目は含まれず、失敗の結果が返ることを確認します。')
     await verifies(context, 'PW-WORKFLOW-DOCTOR-16')
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-25')
     const input = givenStepSync<Parameters<typeof runTool>[0]>('workflow_doctor に渡す入力がある', () => ({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops'), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool(input))
     await thenStep('その 2 つが missing になり、Claude の App の項目が無く、失敗が返る', () => {
@@ -266,8 +277,9 @@ describe('workflow_doctor', () => {
         { name: `${GITHUB_OPS_DESTINATION} calls the pecot actions, not npx @pecot/workflow-mcp`, state: 'ok' },
         { name: CLIENT_ID_MISSING, state: 'missing' },
         { name: KEY_MISSING, state: 'missing' },
+        { name: APP_PERMISSIONS, state: 'skipped' },
       ])
-      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '2 item(s) of workflow github-ops are missing or outdated' })
+      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: REGISTRATION_DETAIL })
     })
   })
 
@@ -359,9 +371,9 @@ describe('workflow_doctor', () => {
   })
 
   it.for([
-    { name: 'App の組', settings: { secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'ok' },
-    { name: 'PAT の組', settings: { secrets: ['PECOT_BOARD_SYNC_TOKEN'], variables: ['PECOT_BOARD_SYNC_USE_PAT'] }, state: 'ok' },
-    { name: 'App の変数だけ', settings: { variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'missing' },
+    { name: 'App の組', settings: { secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'ok', app: [{ name: APP_PERMISSIONS, state: 'skipped' }] },
+    { name: 'PAT の組', settings: { secrets: ['PECOT_BOARD_SYNC_TOKEN'], variables: ['PECOT_BOARD_SYNC_USE_PAT'] }, state: 'ok', app: [] },
+    { name: 'App の変数だけ', settings: { variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'missing', app: [{ name: APP_PERMISSIONS, state: 'skipped' }] },
   ])('board-sync で $name があると、token の組の項目を $state にする', async (row, context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-19')
     await explains(`\`workflow_doctor\` の、board sync のトークンの設定の確認のテストです。リポジトリに \`${row.name}\` がある場合に、トークンの組の項目を \`${row.state}\` にすることを確認します。`)
@@ -375,7 +387,62 @@ describe('workflow_doctor', () => {
         { name: 'workflow template board-sync', state: 'ok' },
         { name: `${destination} calls the pecot actions, not npx @pecot/workflow-mcp`, state: 'ok' },
         { name: 'variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN', state: row.state },
+        ...row.app,
       ])
+    })
+  })
+
+  it.for(Object.entries(MANIFEST_PERMISSIONS).map(([name, level]) => ({ name, level })))('github-ops でインストールに $name の権限が無いと、その権限と必要な値を detail に記載する', async ({ name, level }, context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-22')
+    await explains(`\`workflow_doctor\` の、App のインストールの権限の確認のテストです。インストールに \`${name}\` の権限が無い場合に、App の権限の項目を \`missing\` にし、\`${name}\` と必要な値を \`detail\` に記載することを確認します。`)
+    const permissions = givenStepSync(`${name} を除いたインストールの権限がある`, () => Object.fromEntries(Object.entries(MANIFEST_PERMISSIONS).filter(([each]) => each !== name)))
+    const settings = { secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], permissions }
+    const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops', settings), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
+    await thenStep('App の権限の項目が missing になり、detail にその権限だけが記載される', () => {
+      expect(itemsOf(result)).toContainEqual({ name: APP_PERMISSIONS, state: 'missing' })
+      const detail = String(result.structured['detail'])
+      expect(detail).toContain(`  ${name}: needs ${level}, not granted`)
+      expect(detail.match(/: needs /gu)).toHaveLength(1)
+    })
+  })
+
+  it('github-ops で一覧が読めず、登録の有無だけが届くと、前の名前の登録と移行の手順を記載する', async (context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-26')
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-23')
+    await explains('`workflow_doctor` の、ワークフローが式で書いた登録の有無の読み取りのテストです。secret と variable の一覧が読めず、`registered` で前の名前だけが登録済みの場合を扱います。App の鍵の項目を `missing` にし、移行の手順を `detail` に記載することを確認します。')
+    const settings = givenStepSync('一覧が読めず、前の名前だけが登録済みの結果がある', () => ({
+      secretsComplete: false,
+      variablesComplete: false,
+      registered: {
+        secrets: { PECOT_WORKFLOW_APP_PRIVATE_KEY: false, PECOT_AGENT_APP_PRIVATE_KEY: true, PECOT_BOARD_SYNC_APP_PRIVATE_KEY: false },
+        variables: { PECOT_WORKFLOW_APP_CLIENT_ID: false, PECOT_AGENT_APP_CLIENT_ID: true, PECOT_BOARD_SYNC_APP_CLIENT_ID: false },
+      },
+    }))
+    const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops', settings), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
+    await thenStep('App の鍵の項目が missing になり、登録済みの前の名前だけが detail に記載される', () => {
+      expect(itemsOf(result)).toContainEqual({ name: CLIENT_ID_MISSING, state: 'missing' })
+      expect(itemsOf(result)).toContainEqual({ name: KEY_MISSING, state: 'missing' })
+      const detail = String(result.structured['detail'])
+      expect(detail).toContain('variable PECOT_AGENT_APP_CLIENT_ID -> PECOT_WORKFLOW_APP_CLIENT_ID')
+      expect(detail).toContain('secret PECOT_AGENT_APP_PRIVATE_KEY -> PECOT_WORKFLOW_APP_PRIVATE_KEY')
+      expect(detail).not.toContain('PECOT_BOARD_SYNC_APP_')
+    })
+  })
+
+  it('board-sync で PAT の組と前の名前の鍵があると、PAT の名前も前の名前も報告しない', async (context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-24')
+    await explains('`workflow_doctor` の、personal access token でボードを同期するリポのテストです。PAT の組で要件を満たす場合に、App の権限の項目と、前の名前の報告を出力しないことを確認します。')
+    const settings = givenStepSync('PAT の組と、前の名前の鍵が登録済みの結果がある', () => ({
+      secrets: ['PECOT_BOARD_SYNC_TOKEN', 'PECOT_BOARD_SYNC_APP_PRIVATE_KEY'],
+      variables: ['PECOT_BOARD_SYNC_USE_PAT', 'PECOT_BOARD_SYNC_APP_CLIENT_ID'],
+    }))
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+    const bundled = givenStepSync('同梱のワークフローがある', () => readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-board-sync.yml'), 'utf8'))
+    const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('board-sync', settings), files: { '.github/workflows/pecot-board-sync.yml': bundled }, config: false }))
+    await thenStep('ready が true で、App の権限の項目と warnings が無い', () => {
+      expect(result.isError).toBe(false)
+      expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: APP_PERMISSIONS }))
+      expect(result.structured['warnings']).toBeUndefined()
     })
   })
 })

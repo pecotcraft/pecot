@@ -24661,6 +24661,15 @@ class ReposApi extends GitHubClientBase {
         return await this.listNamesOrUndefined(`${repositoryPath(owner, repository)}/actions/${kind}`, VARIABLES_PER_PAGE, 'variables');
     }
     /**
+    リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+    */
+    async getRepositoryInstallationPermissions(owner, repository) {
+        const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`);
+        const permissions = jsonField(installation, 'permissions');
+        const entries = isJsonObject(permissions) ? Object.entries(permissions) : [];
+        return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []));
+    }
+    /**
     リポジトリの設定（`GET /repos/{owner}/{repo}` を 1 回読む）
     */
     async getRepositorySettings(owner, repository) {

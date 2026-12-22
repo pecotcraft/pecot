@@ -1,17 +1,21 @@
 // workflow install・workflow doctor。導入先のリポにワークフローを置き、版と要る設定を確かめる。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
-import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
-import type { WorkflowTemplate } from '@pecot/workflow-core/domain/workflow-template.js'
+import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, PREVIOUS_APP_SETTINGS, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
+import type { PreviousSetting, SettingName, WorkflowTemplate } from '@pecot/workflow-core/domain/workflow-template.js'
 import { gitToplevel, primaryRemoteRepository } from '@pecot/workflow-core/infra/git.js'
+import { readAppManifestTemplate } from '../infra/app-manifest-file.js'
 import { readBundledWorkflow, readInstalledWorkflow, writeWorkflow } from '../infra/workflow-file.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { missingAppPermissions } from '@pecot/workflow-core/domain/app-manifest.js'
+import { commandHint, hinted, inputNameHint, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { parseOfficial } from './official-reads.js'
-import { COMMIT, settingNamesOf } from './official-reads-workflow.js'
+import { COMMIT, doctorSettingsOf } from './official-reads-workflow.js'
+import type { DoctorSettings } from './official-reads-workflow.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
@@ -123,7 +127,7 @@ const workflowInstallCommand = defineTool({
 })
 
 const DOCTOR_ITEM = z.strictObject({
-  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, or the Claude GitHub App (only for a template that uses it)'),
+  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, the permissions of the installation of the GitHub App (only for a template that uses the App), or the Claude GitHub App (only for a template that uses it)'),
   state: z.enum(['ok', 'missing', 'outdated', 'skipped']).describe('ok, missing, outdated, or skipped (not readable; not counted as missing)'),
 })
 
@@ -156,14 +160,88 @@ function templateItems(template: Readonly<WorkflowTemplate>, installed: string, 
   ]
 }
 
+const APP_PERMISSIONS_ITEM = 'GitHub App installation permissions'
+const APP_CREATE_PATH = ['app', 'create']
+const PERMISSIONS_HELP = 'https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app'
+
+function describeSetting(setting: Readonly<SettingName>): string {
+  return `${setting.kind} ${setting.name}`
+}
+
+const APP_SETTINGS_TEXT = APP_SETTINGS.map(setting => describeSetting(setting)).join(' and ')
+
+interface AppReport {
+  readonly items: readonly z.input<typeof DOCTOR_ITEM>[]
+  /**
+  失敗の文に続ける手順
+  */
+  readonly guidance: readonly (string | HintedText)[]
+  readonly warnings: readonly string[]
+}
+
+const NO_APP_REPORT: AppReport = { items: [], guidance: [], warnings: [] }
+
+// インストールの権限を manifest の権限と比べる。結果に権限が無ければ skipped
+function permissionsReport(permissions: DoctorSettings['permissions']): Pick<AppReport, 'items' | 'guidance'> {
+  if (permissions === undefined) return { items: [{ name: APP_PERMISSIONS_ITEM, state: 'skipped' }], guidance: [] }
+  const shortages = missingAppPermissions(permissions, readAppManifestTemplate().default_permissions)
+  if (shortages.length === 0) return { items: [{ name: APP_PERMISSIONS_ITEM, state: 'ok' }], guidance: [] }
+  const lines = shortages.map(shortage => `  ${shortage.name}: needs ${shortage.required}, ${shortage.granted === undefined ? 'not granted' : `granted ${shortage.granted}`}`)
+  const guidance = [
+    'the installation of the GitHub App lacks permissions that the pecot workflows need:',
+    ...lines,
+    'add them on the settings page of the GitHub App (Permissions & events)',
+    'then open the installation under GitHub Apps in the settings of the organization, and approve the permission update',
+    `see ${PERMISSIONS_HELP}`,
+  ]
+  return { items: [{ name: APP_PERMISSIONS_ITEM, state: 'missing' }], guidance: [guidance.join('\n')] }
+}
+
+function migrationGuidance(found: readonly PreviousSetting[]): HintedText {
+  const install = (name: string): HintedText => hinted`${commandHint(INSTALL_PATH, { name, force: true })}`
+  return joinHinted([
+    'secrets and variables are set under previous names, which the bundled workflows no longer read:',
+    ...found.map(({ previous, current }) => `  ${describeSetting(previous)} -> ${current.name}`),
+    'move to the new names in this order:',
+    hinted`  1. create the GitHub App and set ${APP_SETTINGS_TEXT}: call ${commandHint(APP_CREATE_PATH)}`,
+    '     when the organization already has them, add this repository to their repository access instead',
+    hinted`  2. update the workflow files: call ${install('github-ops')}, then ${install('board-sync')}`,
+    '  3. after checking that no other repository uses the previous names, delete the secrets and variables under them',
+  ])
+}
+
+const REGISTRATION_GUIDANCE: HintedText = joinHinted([
+  `${APP_SETTINGS_TEXT} are not set for this repository`,
+  'when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)',
+  hinted`when the organization does not have them, call ${commandHint(APP_CREATE_PATH)}`,
+])
+
+// App を使うワークフローの、インストールの権限・前の名前・登録の手順。App を使わないか、ほかの組で要件を満たすなら何も足さない
+function appReport(template: Readonly<WorkflowTemplate>, settings: Readonly<DoctorSettings>): AppReport {
+  const options = template.requirements.flatMap(requirement => requirement.options)
+  const appNames = new Set(APP_SETTINGS.map(setting => setting.name))
+  const others = options.filter(option => option.every(setting => !appNames.has(setting.name)))
+  if (others.length === options.length || others.some(option => areSettingsPresent(settings.names, option) === true)) return NO_APP_REPORT
+  const isRegistered = areSettingsPresent(settings.names, APP_SETTINGS)
+  const previous = PREVIOUS_APP_SETTINGS.filter(setting => isSettingPresent(settings.names, setting.previous) === true)
+  const permissions = permissionsReport(isRegistered === true ? settings.permissions : undefined)
+  if (isRegistered === true) {
+    const names = previous.map(setting => describeSetting(setting.previous)).join(' and ')
+    const warnings = previous.length === 0 ? [] : [`${names} are set under previous names; the bundled workflows do not read them\nafter checking that no other repository uses them, delete them`]
+    return { ...permissions, warnings }
+  }
+  if (isRegistered === undefined) return { ...permissions, warnings: [] }
+  return { items: permissions.items, guidance: [previous.length > 0 ? migrationGuidance(previous) : REGISTRATION_GUIDANCE], warnings: [] }
+}
+
 const DOCTOR_READS = z.object({
-  settings: z.unknown().optional().describe('Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets and variables are then skipped'),
+  settings: z.unknown().optional().describe('Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets, the variables and the permissions of the GitHub App are then skipped'),
 })
 
 const workflowDoctorCommand = defineTool({
   name: 'workflow_doctor',
   title: 'Check workflow setup',
-  description: 'Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped',
+  description: 'Check that the repository has the workflow file and the settings it needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. They come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped',
   hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
@@ -184,13 +262,16 @@ const workflowDoctorCommand = defineTool({
       ? [{ name: template.destination, state: 'missing' }]
       : templateItems(template, installed, readBundledWorkflow(template))
 
-    const names = settingNamesOf(input.reads?.settings) ?? stopWith(out, 'reads.settings is not the result of the workflow-doctor operation of github-ops\npass the JSON of its PECOT_RESULT line, or its result', 'invalid-input')
-    const items = [...fileItems, ...evaluateRequirements(template.requirements, names), ...template.claudeApp ? [CLAUDE_APP_ITEM] : []]
+    const settings = doctorSettingsOf(input.reads?.settings) ?? stopWith(out, 'reads.settings is not the result of the workflow-doctor operation of github-ops\npass the JSON of its PECOT_RESULT line, or its result', 'invalid-input')
+    const app = appReport(template, settings)
+    const items = [...fileItems, ...evaluateRequirements(template.requirements, settings.names), ...app.items, ...template.claudeApp ? [CLAUDE_APP_ITEM] : []]
 
     out.data(items.map(item => `${item.state}: ${item.name}`).join('\n'))
+    for (const warning of app.warnings) out.warning(warning)
     const failing = items.filter(item => item.state === 'missing' || item.state === 'outdated')
     out.result({ repository: `${owner}/${repository}`, items, ready: failing.length === 0 })
-    return failing.length > 0 ? stopWith(out, `${String(failing.length)} item(s) of workflow ${template.name} are missing or outdated`, 'repo-setting-missing') : Promise.resolve(0)
+    const summary = `${String(failing.length)} item(s) of workflow ${template.name} are missing or outdated`
+    return failing.length > 0 ? stopWith(out, joinHinted([summary, ...app.guidance]), 'repo-setting-missing') : Promise.resolve(0)
   },
 })
 

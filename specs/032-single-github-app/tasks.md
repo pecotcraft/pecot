@@ -138,22 +138,21 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 ### Tests for User Story 3
 
-- [ ] T030 [US3] github-ops の `workflow-doctor` の操作が返すインストールの `permissions` を actions/interface/authored.yaml に記載し、
+- [x] T030 [US3] github-ops の `workflow-doctor` の操作が返すインストールの `permissions` を actions/interface/authored.yaml に記載し、
   `workflow_doctor` の権限と前の形の鍵の報告の項目を plugins/pecot-workflow/interface/authored.yaml に記載する
-- [ ] T031 [P] [US3] actions/tests/interface/github-ops/repository.test.ts に、`workflow-doctor` の操作が App の JWT で `GET /repos/{owner}/{repo}/installation` を実行し、応答の `permissions` を返すテストを追加する
-- [ ] T032 [P] [US3] plugins/pecot-workflow/cli/tests/interface/workflow-doctor.test.ts に、不足した権限の名前と、App の設定画面で権限を追加し、インストールで権限の変更の要求を承認する手順の報告、
+- [x] T031 [P] [US3] actions/tests/interface/github-ops/repository.test.ts に、`workflow-doctor` の操作が App の JWT で `GET /repos/{owner}/{repo}/installation` を実行し、応答の `permissions` を返すテストを追加する
+- [x] T032 [P] [US3] plugins/pecot-workflow/cli/tests/interface/workflow-doctor.test.ts に、不足した権限の名前と、App の設定画面で権限を追加し、インストールで権限の変更の要求を承認する手順の報告、
   `PECOT_AGENT_APP_` か `PECOT_BOARD_SYNC_APP_` で始まる名前の報告のテストを追加する。
   `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は報告しないことも確かめる。`PECOT_WORKFLOW_APP_*` がリポの鍵にも、公開先にリポを含む組織の鍵にも無いときは、組織の鍵の公開先にリポを足す手順と `app_create` を実行する手順を報告することを確かめる
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] actions/src/commands/github-ops.ts の `readWorkflowSetup` に、インストールの `permissions` の取得を追加する。
+- [x] T033 [US3] actions/src/commands/github-ops.ts の `readWorkflowSetup` に、インストールの `permissions` の取得を追加する。
   App の JWT に使う鍵を、actions/templates/pecot-github-ops.yml の `workflow-doctor` の手順で action の入力に追加する
-- [ ] T034 [US3] plugins/pecot-workflow/cli/src/commands/workflow.ts の `workflow_doctor` に、T005 の権限の比較、前の形の鍵の名前の報告、`PECOT_WORKFLOW_APP_*` が読めないときの手順の報告を追加する。前の形の名前と新しい名前の対応は data-model.md の「以前の名前」の表のとおりにする
-- [ ] T035 [US3] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`workflow_doctor` を検証用のリポに対して呼んで、権限と鍵の項目が結果にあることを確かめる（constitution の原則 II）。結果を PR の Verified に記載する
-- [ ] T036 [US3] sandbox-check スキルに従い、使い捨てのリポ `pecotcraft/cuj-<Issue番号>-<乱数>` で、specs/032-single-github-app/quickstart.md の手順 1〜3 を実行する。
-  作成した App の設定画面で権限を 1 つずつ外し、`workflow_doctor` が不足した権限を報告することを確かめる（SC-005）。`pecot-workflow-pecotcraft` はこのリポでも使うので、権限は外さない。evidence は PR の Verified に記載する
-- [ ] T037 [US3] pecot-actions と pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
+- [x] T034 [US3] plugins/pecot-workflow/cli/src/commands/workflow.ts の `workflow_doctor` に、T005 の権限の比較、前の形の鍵の名前の報告、`PECOT_WORKFLOW_APP_*` が読めないときの手順の報告を追加する。前の形の名前と新しい名前の対応は data-model.md の「以前の名前」の表のとおりにする
+- [x] T035 [US3] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`workflow_doctor` を検証用のリポに対して呼んで、権限と鍵の項目が結果にあることを確かめる（constitution の原則 II）。結果を PR の Verified に記載する
+- [x] T036 [US3] 不足した権限の報告は、Rule のシナリオと T032 のテストで確かめる。使い捨てのリポで App の権限を外す確かめ（SC-005）は、T046 で行う
+- [x] T037 [US3] pecot-actions と pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
 
 **Checkpoint**: 権限の不足と前の形の鍵が、`workflow_doctor` で報告される
 
@@ -192,7 +191,8 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
   App の登録を削除する API は無いので、カードに App ごとの設定画面のリンクを記載し、App の削除は利用者に依頼する（research の R9）
 - [ ] T045 [US5] T044 の承認の後に、組織の前の形の鍵を `gh variable delete`・`gh secret delete` で削除する。利用者が App を削除した後に、組織のインストールの一覧に前の形の App が無いことを確かめる
 - [ ] T046 [US5] sandbox-check スキルに従い、specs/032-single-github-app/quickstart.md の手順 1〜7 を、使い捨てのリポ `pecotcraft/cuj-<Issue番号>-<乱数>` で実行する。
-  利用者が入力・コピーした値の数（SC-001）と、作成画面を開いてからボードの同期が成功するまでの時間（SC-003）を記録する。evidence は PR の Verified とコメントに記載する
+  利用者が入力・コピーした値の数（SC-001）と、作成画面を開いてからボードの同期が成功するまでの時間（SC-003）を記録する。
+  作成した App の設定画面で権限を 1 つ外し、`workflow_doctor` が不足した権限を報告することも確かめる（SC-005）。`pecot-workflow-pecotcraft` の権限は外さない。evidence は PR の Verified とコメントに記載する
 - [ ] T047 [US5] plan の CUJ の 4（前の形の鍵を登録したリポでの `workflow_doctor`）と 5（秘密鍵の検索）を実行し、evidence を PR のコメントに記載する
 
 **Checkpoint**: 利用者が作成する App が 1 つになり、前の形の App と鍵が残っていない

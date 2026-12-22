@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
+import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
 
 const BUNDLED = [
@@ -146,6 +146,34 @@ function names(secrets: readonly string[] | undefined, variables: readonly strin
     variables: list(variables),
   }
 }
+
+describe('isSettingPresent', () => {
+  it('一覧が読めなくても、absent にある名前は登録が無いと判定する', async () => {
+    await explains('名前の登録の有無の判定のテストです。一覧が `complete` でない場合に、`absent` にある名前を登録なし、`names` にある名前を登録あり、どちらにも無い名前を未定と判定することを確認します。')
+    const settings = givenStepSync('一覧が読めず、登録の有無が 2 つの名前だけ分かっている', (): SettingNames => ({
+      secrets: { names: new Set(['PECOT_AGENT_APP_PRIVATE_KEY']), complete: false, absent: new Set(['PECOT_WORKFLOW_APP_PRIVATE_KEY']) },
+      variables: { names: new Set(), complete: false },
+    }))
+    const results = whenStepSync('3 つの名前の登録の有無を判定する', () => ['PECOT_AGENT_APP_PRIVATE_KEY', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', 'OTHER'].map(name => isSettingPresent(settings, { kind: 'secret', name })))
+    thenStepSync('登録あり・登録なし・未定の順になり、App の鍵の組は登録なしになる', () => {
+      expect(results).toEqual([true, false, undefined])
+      expect(areSettingsPresent(settings, APP_SETTINGS)).toBe(false)
+    })
+  })
+})
+
+describe('registeredSettingNames', () => {
+  it('ワークフローの要件の名前と、前の名前の App の鍵を、重複なく返す', async () => {
+    await explains('`pecot-github-ops.yml` が登録の有無を渡す名前の一覧のテストです。全ワークフローの要件の名前と、前の名前の App の鍵の 4 つを、重複なく含むことを確認します。')
+    givenStepSync('ワークフローの一覧がある', () => WORKFLOW_TEMPLATES)
+    const found = whenStepSync('登録の有無を渡す名前を読み出す', () => registeredSettingNames().map(setting => `${setting.kind} ${setting.name}`))
+    thenStepSync('App の鍵・PAT の組・モデルの認証・前の名前の 4 つを含み、重複が無い', () => {
+      expect(found).toEqual(expect.arrayContaining(['variable PECOT_WORKFLOW_APP_CLIENT_ID', 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY', 'secret PECOT_BOARD_SYNC_TOKEN', 'secret CLAUDE_CODE_OAUTH_TOKEN']))
+      expect(found).toEqual(expect.arrayContaining(PREVIOUS_APP_SETTINGS.map(setting => `${setting.previous.kind} ${setting.previous.name}`)))
+      expect(new Set(found).size).toBe(found.length)
+    })
+  })
+})
 
 describe('evaluateRequirements', () => {
   const requirements = review().requirements

@@ -1088,6 +1088,9 @@ entries:
     arguments:
       token: '操作に使う GitHub トークンです。`link-branch`・`stack-register`・`repo-settings`・`pr-attach`・`markdown-render` には `GITHUB_TOKEN` を渡します。ほかの操作には App のトークンを渡します。`pr-attach` と `markdown-render` は、一時ブランチの読み書きと削除にこのトークンを使います。'
       attach-token: '`pr-attach` だけが使う fine-grained PAT です。このリポの Contents と Pull requests の書き込みの権限が要ります。gh にだけ渡し、画像のアップロードと PR の本文の書き換えに使います。省くと空の文字列です。'
+      client-id: '`workflow-doctor` だけが使う、GitHub App の Client ID です。`private-key` と合わせて、App のインストールの権限を読むために使います。省くと空の文字列です。'
+      private-key: '`workflow-doctor` だけが使う、GitHub App の秘密鍵です。runner の中で JSON Web Token の署名に使い、ログには出しません。省くと空の文字列です。'
+      registered: '`workflow-doctor` だけが使う JSON です。secret と variable の名前ごとに、値があるかを `true`・`false` で書きます。ワークフローが `secrets.<名前> != ''''` の式で書きます。省くと空の文字列です。'
       operation: '行う操作の名前です。`params` の説明に並べた 10 個の操作のどれかを渡します。'
       request-id: '呼び出し元が決める ID です。結果の行にそのまま入ります。省くと空の文字列です。'
       params: '操作ごとの値を入れた JSON のオブジェクトです。省くと `{}` です。'
@@ -1103,6 +1106,8 @@ entries:
       - '`project-link` は `project`・`repo` を受け、リポをボードにつなぎます。`repo` を省くと、ワークフローが動くリポを使います。'
       - '`repo-settings` は、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を返します。'
       - '`workflow-doctor` は、secret と variable の名前と、checkout したリポに置いた pecot-actions のワークフローの目印を返します。値は読みません。揃っているかの判定はしません。'
+      - '`workflow-doctor` は、`client-id` と `private-key` があると、App の JSON Web Token でインストールの権限を読みます。呼ぶのは `GET /repos/{owner}/{repo}/installation` です。権限は `installation.permissions` に、読めない理由は `installation_error` に入れます。'
+      - '`workflow-doctor` は、`registered` があると、その JSON を結果の `registered` に入れます。`token` が空なら、名前の一覧を読まずに、secret と variable を `complete: false` にします。'
       - '`pr-attach` は `pr`・`branch` を受け、一時ブランチの画像を PR の本文に載せます。`branch` は `pecot-attach/` で始まる名前に限ります。'
       - '`pr-attach` は、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
       - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけのファイルで、拡張子は png・jpg・jpeg・gif・webp・svg・mp4・mov・webm です。数は 50 個までです。合わないものが 1 つでもあれば、何も載せません。'
@@ -1174,7 +1179,7 @@ entries:
         what: '`markdown-render` は、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。渡されたブランチは消しません。'
       - target: github
         kind: read
-        what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前を読みます。'
+        what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前と、App のインストールの権限を読みます。'
       - target: file
         kind: read
         what: '`workflow-doctor` は、checkout したリポの `.github/workflows` の下の pecot のワークフローを読みます。'
@@ -1213,6 +1218,9 @@ entries:
     default_notes:
       request-id: '省くと空の文字列です。'
       attach-token: '省くと空の文字列です。`pr-attach` は `github-auth` になります。'
+      client-id: '省くと空の文字列です。`workflow-doctor` は、インストールの権限を読みません。'
+      private-key: '省くと空の文字列です。`workflow-doctor` は、インストールの権限を読みません。'
+      registered: '省くと空の文字列です。`workflow-doctor` の結果に `registered` が入りません。'
       params: '省くか空なら `{}` として読みます。'
     behaviors:
       - id: PA-GITHUB-OPS-01
@@ -1287,3 +1295,15 @@ entries:
       - id: PA-GITHUB-OPS-25
         pattern: unwanted
         statement: 'もし `markdown-render` でブランチが無いか、GitHub が描画かブランチの更新を断ったなら、`ok: false` を返してブランチを残します'
+      - id: PA-GITHUB-OPS-26
+        pattern: event
+        statement: '`client-id` と `private-key` を渡して `workflow-doctor` を呼ぶと、App のインストールの権限を `installation.permissions` に入れて返します'
+      - id: PA-GITHUB-OPS-27
+        pattern: unwanted
+        statement: 'もし `workflow-doctor` でインストールの権限が読めないなら、`ok: true` のまま、secret と variable の名前と `installation_error` を返します'
+      - id: PA-GITHUB-OPS-28
+        pattern: event
+        statement: '`registered` を渡して `workflow-doctor` を呼ぶと、`token` が空でも `ok: true` を返し、`registered` を結果に入れます'
+      - id: PA-GITHUB-OPS-29
+        pattern: unwanted
+        statement: 'もし `registered` が登録の有無の JSON の形でないなら、GitHub を呼ばずに `invalid-input` を返します'

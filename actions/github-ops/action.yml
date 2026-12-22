@@ -2,10 +2,22 @@ name: pecot github-ops
 description: Run one GitHub operation that the official GitHub MCP server has no tool for, and print the result as one PECOT_RESULT line of JSON in the job log.
 inputs:
   token:
-    description: Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it
+    description: Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it. workflow-doctor runs without it, and then does not list the names of the secrets and variables
     required: false
   attach-token:
     description: Fine-grained personal access token with Contents and Pull requests (write) on this repository. Only pr-attach uses it, and passes it only to gh, which uploads the images and rewrites the pull request body
+    required: false
+    default: ''
+  client-id:
+    description: Client ID of the GitHub App. Only workflow-doctor uses it, with private-key, to read the permissions of the installation of the App on this repository
+    required: false
+    default: ''
+  private-key:
+    description: Private key of the GitHub App. Only workflow-doctor uses it. It signs a JSON Web Token on the runner and is never printed
+    required: false
+    default: ''
+  registered:
+    description: 'JSON object that says whether each secret and variable has a value, written by the workflow from expressions such as secrets.NAME != '''': {"secrets": {"NAME": true}, "variables": {"NAME": false}}. Only workflow-doctor uses it, and copies it into the result'
     required: false
     default: ''
   operation:

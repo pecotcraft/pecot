@@ -343,7 +343,8 @@ Then('PECOT_RESULT の {word} に {word} が無い', function (this: World, key:
 })
 
 Then('github-ops の action の出力に、secret の値が含まれない', function (this: World) {
-  const { stdout } = outcomeOf(this)
+  // ::add-mask:: の行は、runner が値を隠すために読んで捨てる
+  const stdout = outcomeOf(this).stdout.split('\n').filter(line => !line.startsWith('::add-mask::')).join('\n')
   const leaked = Object.entries(stateOf(this).secrets).filter(([, value]) => stdout.includes(value) || stdout.includes('PRIVATE KEY')).map(([name]) => name)
   if (leaked.length > 0) throw new Error(`github-ops の action の出力に、secret の値が含まれます: ${leaked.join(', ')}`)
 })

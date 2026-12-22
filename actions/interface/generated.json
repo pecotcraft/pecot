@@ -103,6 +103,11 @@
             "default": "",
             "description": "Fine-grained personal access token with Contents and Pull requests (write) on this repository. Only pr-attach uses it, and passes it only to gh, which uploads the images and rewrites the pull request body"
           },
+          "client-id": {
+            "type": "string",
+            "default": "",
+            "description": "Client ID of the GitHub App. Only workflow-doctor uses it, with private-key, to read the permissions of the installation of the App on this repository"
+          },
           "operation": {
             "type": "string",
             "description": "Operation to run: link-branch, stack-register, project-fields, project-view, project-link, repo-settings, workflow-doctor, pr-attach or markdown-render"
@@ -112,6 +117,16 @@
             "default": "{}",
             "description": "JSON object with the values of the operation. link-branch: issue, branch, base (default: the default branch). stack-register: pr, parent_pr. project-fields: project, changes (each one of create {name, options}, rename {name, to}, delete {name}, set-options {name, options}). project-view: project, name, column, row. project-link: project, repo (default: this repository). repo-settings and workflow-doctor: none. pr-attach: pr, branch (a pecot-attach/ branch whose top-level files are the images to attach). markdown-render: branch (a pecot-render/ branch whose top-level files are the Markdown files to render)"
           },
+          "private-key": {
+            "type": "string",
+            "default": "",
+            "description": "Private key of the GitHub App. Only workflow-doctor uses it. It signs a JSON Web Token on the runner and is never printed"
+          },
+          "registered": {
+            "type": "string",
+            "default": "",
+            "description": "JSON object that says whether each secret and variable has a value, written by the workflow from expressions such as secrets.NAME != '': {\"secrets\": {\"NAME\": true}, \"variables\": {\"NAME\": false}}. Only workflow-doctor uses it, and copies it into the result"
+          },
           "request-id": {
             "type": "string",
             "default": "",
@@ -119,7 +134,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it"
+            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it. workflow-doctor runs without it, and then does not list the names of the secrets and variables"
           }
         },
         "required": [

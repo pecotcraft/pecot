@@ -115,6 +115,7 @@
         "{projectRoot}/cli/workflows/**/*",
         "{projectRoot}/cli/tests/features/**/*",
         "{projectRoot}/cli/package.json",
+        "{workspaceRoot}/actions/github-ops/dist/**/*",
         "{projectRoot}/hooks/pre-tool-use-bash.sh",
         "{projectRoot}/hooks/lib/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
