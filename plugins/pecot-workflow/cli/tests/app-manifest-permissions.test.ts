@@ -1,5 +1,5 @@
-// 配布する GitHub App の manifest の権限が、雛形がトークンの発行で指定する権限と一致することを確かめる。
-// 雛形は配布する写し（cli/templates/workflow/）を読む。写しと actions/templates/ の一致は actions/tests/templates.test.ts が確かめる。
+// 配布する GitHub App の manifest の権限が、ワークフローがトークンの発行で指定する権限と一致することを確かめる。
+// ワークフローは配布する写し（cli/workflows/）を読む。写しと actions/workflows/ の一致は actions/tests/templates.test.ts が確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -9,12 +9,12 @@ import { parse } from 'yaml'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
-const templatesRoot = path.resolve(import.meta.dirname, '..', 'templates')
+const cliRoot = path.resolve(import.meta.dirname, '..')
 const TOKEN_TEMPLATES: readonly string[] = [
-  readFileSync(path.join(templatesRoot, 'workflow', 'pecot-github-ops.yml'), 'utf8'),
-  readFileSync(path.join(templatesRoot, 'workflow', 'pecot-board-sync.yml'), 'utf8'),
+  readFileSync(path.join(cliRoot, 'workflows', 'pecot-github-ops.yml'), 'utf8'),
+  readFileSync(path.join(cliRoot, 'workflows', 'pecot-board-sync.yml'), 'utf8'),
 ]
-const MANIFEST = readFileSync(path.join(templatesRoot, 'app', 'manifest.json'), 'utf8')
+const MANIFEST = readFileSync(path.join(cliRoot, 'templates', 'app', 'manifest.json'), 'utf8')
 const LEVELS: readonly string[] = ['read', 'write', 'admin']
 const TOKEN_ACTION = 'actions/create-github-app-token@'
 const PERMISSION_INPUT = 'permission-'
@@ -44,9 +44,9 @@ function strongestLevel(input: string, value: unknown): string {
   return strongest
 }
 
-// 雛形のトークンの発行の permission-* の入力を、権限の名前と段階の表に加える
+// ワークフローのトークンの発行の permission-* の入力を、権限の名前と段階の表に加える
 function addTokenPermissions(permissions: Map<string, string>, template: string): void {
-  // eslint-disable-next-line no-restricted-syntax -- 配布する雛形の YAML
+  // eslint-disable-next-line no-restricted-syntax -- 配布する pecot-actions のワークフローの YAML
   const workflow = parse(template) as Workflow
   const tokenSteps = Object.values(workflow.jobs)
     .flatMap(job => job.steps ?? [])
@@ -66,10 +66,10 @@ function permissionUnion(): Readonly<Record<string, string>> {
 }
 
 describe('GitHub App の manifest', () => {
-  it('default_permissions が、github-ops とボードの同期の雛形のトークンの権限の和と、最も強い段階で一致する', async () => {
-    await explains('配布する GitHub App の manifest の権限のテストです。`default_permissions` が、2 つの雛形の `permission-*` の和と一致し、各権限が雛形の指定する最も強い段階であることを確認します。')
-    const manifest = givenStepSync('配布する manifest と 2 つの雛形がある', readManifest)
-    const union = whenStepSync('雛形のトークンの発行の権限を 1 つの一覧にする', permissionUnion)
+  it('default_permissions が、pecot-github-ops.yml と pecot-board-sync.yml のトークンの権限の和と、最も強い段階で一致する', async () => {
+    await explains('配布する GitHub App の manifest の権限のテストです。`default_permissions` が、2 つのワークフローの `permission-*` の和と一致し、各権限がワークフローの指定する最も強い段階であることを確認します。')
+    const manifest = givenStepSync('配布する manifest と 2 つのワークフローがある', readManifest)
+    const union = whenStepSync('ワークフローのトークンの発行の権限を 1 つの一覧にする', permissionUnion)
     thenStepSync('一覧が manifest の default_permissions と一致する', () => {
       expect(union['contents']).toBe('write')
       expect(manifest['default_permissions']).toEqual(union)

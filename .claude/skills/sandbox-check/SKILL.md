@@ -128,7 +128,7 @@ diff のログの項目の名前で、直し方が決まります。直したら
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者がテスト環境の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
 | `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-backlog/references/github-write.md` の「github-ops で書く」 |
 | `config-file`・`config-options / <欄>` | テスト環境の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
-| `workflows / <ファイル>` | テスト環境の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、雛形の既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
+| `workflows / <ファイル>` | テスト環境の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、ワークフローの既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 
 ## 直した pecot-workflow を動かす
 
@@ -163,7 +163,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 利用者に配る workflow は、このリポの `main` の `.github/workflows/` と同じ写しを、テスト環境の `main` にも置いています。`sandbox-diff.sh` は、テンプレートではなく、この 2 つの写しを比べます。
 
 テスト環境には `actions/` がありません。テスト環境の写しは、pecot の action を `pecotcraft/pecot/actions/<処理>@main` で呼びます。このリポだけの step（`Check out the pecot actions`）も持ちません。
-`pecot-*:*:begin`〜`:end` の囲みの中は、利用者が自分のリポに合わせて書く場所です。テスト環境では雛形の既定のまま置きます。
+`pecot-*:*:begin`〜`:end` の囲みの中は、利用者が自分のリポに合わせて書く場所です。テスト環境ではワークフローの既定のまま置きます。
 `sandbox-diff.sh` は、この 3 つの違いをそろえてから比べます。囲みの中は比べません。
 
 | 配るもの | `sandbox-diff.sh` の比べ方 | 確かめの手順 |
@@ -173,7 +173,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 引き継ぎ（`pecot-handoff.yml`） | 有無と中身 | この節の「引き継ぎを確かめる」 |
 | 手の無い操作（`pecot-github-ops.yml`） | 有無と中身 | `pecotcraft/pecot` の `specs/031-pecot-coordinator/tasks.md` の T073。手順 1〜3・5・6 で写しを入れて戻し、手順 4 の代わりに `actions_run_trigger` で operation ごとに起動する |
 
-利用者に配る `actions/templates/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.js` を読みます。
+利用者に配る `actions/workflows/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.js` を読みます。
 テスト環境の `main` の workflow を書き換えるので、この確かめは一度に 1 人で行います。
 
 1. 作業ツリーで `pnpm exec nx run pecot-actions:build` を打って `dist` を作り直し、作業ブランチに commit して push する
@@ -184,7 +184,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 4. PR・Issue を変えるか、`gh workflow run pecot-board-sync.yml -R pecotcraft/pecot-sandbox` で起動し、次の 2 つを確かめる
    - 実行の `Sync the board` の step が成功し、ログに `moved:`・`set:` の行が出ること
    - `projects_list`（`list_project_items`）で読んだ、動かす見込みのカードの列か Status が変わったこと
-5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中は雛形の既定のままにする
+5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中はワークフローの既定のままにする
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
 定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`.github/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
@@ -194,7 +194,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 テスト環境にも自動レビューの写しがあるので、テスト環境で作る draft でない PR には、自動レビューが付きます。
 今の写しのまま確かめるときは、下のシナリオを実行するだけです。
 
-直した雛形を確かめるときは、テスト環境の写しを一時的に替えます。
+直したワークフローを確かめるときは、テスト環境の写しを一時的に替えます。
 
 1. テスト環境の clone で、pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）を、直した作業ツリーのツールとして呼ぶ。テスト環境には写しが既にあるので、`force: true` を付けないと止まる
 2. 置き換えた写しを入れる PR を「基本の流れ」の手順で作り、merge queue に入れる。claude-code-action は、ワークフローのファイルが既定のブランチと違う PR ではレビューを飛ばす。そのため、写しはテスト環境の `main` に入ってから動く
@@ -223,7 +223,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 17 | 同じ開発者 | シナリオ 1 の実行が進行中の間に、同じ PR に `@pecotbot review` とコメントする | 2 つ目の実行は、1 つ目が終わるまで待つ。同時に 2 つ動かない |
 | 18 | 同じ開発者 | シナリオ 1 の実行の後、PR と Issue の状態を見る | PR はマージも閉じられもしていない。結び付いた Issue も開いたままだ |
 | 19 | 同じ開発者 | PR に「please @pecotbot review」と `@pecotbot reviewer` とコメントする。Issue に `@pecotbot review` とコメントする。GitHub の画面から、`@pecotbot review` の後に改行して文を続けたコメントを書く | 前の 3 つは job が飛ばされる。最後の 1 つは起動する |
-| 20 | 同じ開発者 | 雛形を変える PR を作る | レビューが飛ばされ、PR に止まったことのコメントが付かない。実行の記録に、この PR では動かないことが出る |
+| 20 | 同じ開発者 | `pecot-review.yml` を変える PR を作る | レビューが飛ばされ、PR に止まったことのコメントが付かない。実行の記録に、この PR では動かないことが出る |
 | 21 | 同じ開発者 | 使い捨てのリポで、github-ops の鍵を置かずに PR を作る | 投稿者は変わらず、`claude[bot]` と `github-actions[bot]` で付く |
 | 22 | 同じ開発者 | base とコンフリクトするブランチで PR を作り、コンフリクトを解いて push する | PR を作ったときは実行が起きない。解いた push で、合言葉を書かずに `review-findings` が 1 つ付く |
 | 23 | 同じ開発者 | レビューの実行中に、前に作ったコミットを用意し、`@pecotbot review` とコメントしてから push する | 合言葉の実行は取り消されずに動き、2 巡目の `review-findings` が付く。push の実行はレビューを飛ばす |

@@ -38,12 +38,12 @@ const GROUP_PATHS = {
   "workflow-core": "libs/workflow-core/",
   "pecot-actions": "actions/",
 };
-// dependabot-commit.yml が作り直して commit するもの（依存を同梱した dist と、写しの action の版を書き写した雛形）の glob。
+// dependabot-commit.yml が作り直して commit するもの（依存を同梱した dist と、写しの action の版を書き写したワークフロー）の glob。
 // 変わった PR には、その group の plan を求める
 /** @type {Record<string, string[]>} */
 const GENERATED_PATHS = {
-  "pecot-actions": ["actions/*/dist", "actions/templates"],
-  "pecot-workflow": ["plugins/pecot-workflow/cli/templates/workflow"],
+  "pecot-actions": ["actions/*/dist", "actions/workflows"],
+  "pecot-workflow": ["plugins/pecot-workflow/cli/workflows"],
 };
 // 上限は .githooks/pre-commit/check-version-plan-format.sh と同じ値
 const MAX_LINE_CHARS = 100;

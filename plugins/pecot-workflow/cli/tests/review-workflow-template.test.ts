@@ -1,5 +1,6 @@
-// 配布する自動レビューのワークフローの雛形（`cli/templates/workflow/pecot-review.yml`）の形を確かめる。
-// actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
+// 配布する pecot-review.yml の形を確かめる。
+// actionlint は pre-commit が掛ける。
+// .pre-commit-config.yaml の actionlint-system が、pecot-actions のワークフローも対象にする。
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -13,7 +14,7 @@ import { stoppedMarker } from '@pecot/workflow-core/domain/review-finish.js'
 import { attachOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
-const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-review.yml'), 'utf8')
+const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-review.yml'), 'utf8')
 
 // ワークフローの jq の式を動かし、受けた出力を添付して返す。
 function runJq(arguments_: readonly string[], input: string): string {
@@ -45,7 +46,7 @@ interface Workflow {
   jobs: Record<string, Job>
 }
 
-// parse は unknown を返す。雛形は下のテストが形を確かめる。
+// parse は unknown を返す。pecot-review.yml は下のテストが形を確かめる。
 // eslint-disable-next-line no-restricted-syntax
 const workflow = parse(template) as Workflow
 const job: Job = workflow.jobs['review'] ?? { steps: [] }
@@ -89,19 +90,19 @@ function toolList(flag: string): string[] {
   return value.replaceAll(/\$\{\{.*?\}\}/g, '').split(',').map(tool => tool.trim()).filter(tool => tool !== '')
 }
 
-describe('review のワークフローの雛形', () => {
-  it('1 行目に、テンプレートの名前と版を示すコメントが存在する', async () => {
-    await explains('`pecot-review.yml` テンプレートの 1 行目のテストです。`# pecot-workflow-template: review <版の数字>` の形のコメントが存在することを確認します。')
-    const text = givenStepSync('review のワークフローの雛形の本文がある', () => template)
-    const first = whenStepSync('雛形の 1 行目を読む', () => text.split('\n', 1)[0])
-    thenStepSync('1 行目が、テンプレートの名前と版を示すコメントになっている', () => {
+describe('pecot-review.yml', () => {
+  it('1 行目に、ワークフローの名前と版を示すコメントが存在する', async () => {
+    await explains('`pecot-review.yml` の 1 行目のテストです。`# pecot-workflow-template: review <版の数字>` の形のコメントが存在することを確認します。')
+    const text = givenStepSync('pecot-review.yml の本文がある', () => template)
+    const first = whenStepSync('pecot-review.yml の 1 行目を読む', () => text.split('\n', 1)[0])
+    thenStepSync('1 行目が、ワークフローの名前と版を示すコメントになっている', () => {
       expect(first).toMatch(/^# pecot-workflow-template: review \d+$/)
     })
   })
 
   it('YAML として読み込め、review の job にステップが存在する', async () => {
     await explains('`pecot-review.yml` の構造のテストです。YAML として読み込め、`review` の job に 1 つ以上のステップが存在することを確認します。')
-    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const parsed = givenStepSync('pecot-review.yml を YAML として読んだ結果がある', () => workflow)
     const reviewSteps = whenStepSync('review の job の step を読む', () => parsed.jobs['review']?.steps ?? [])
     thenStepSync('step が 1 つ以上ある', () => {
       expect(reviewSteps.length).toBeGreaterThan(0)
@@ -110,7 +111,7 @@ describe('review のワークフローの雛形', () => {
 
   it('pull_request_target のトリガーを持たない', async () => {
     await explains('ワークフローのトリガーのテストです。`on` に `pull_request_target` が含まれないことを確認します。')
-    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const parsed = givenStepSync('pecot-review.yml を YAML として読んだ結果がある', () => workflow)
     const triggers = whenStepSync('トリガーを読む', () => parsed.on)
     thenStepSync('トリガーに pull_request_target が無い', () => {
       expect(triggers).not.toHaveProperty('pull_request_target')
@@ -119,7 +120,7 @@ describe('review のワークフローの雛形', () => {
 
   it('トリガーは pull_request の opened', async () => {
     await explains('ワークフローのトリガーのテストです。`on` が `pull_request` と `issue_comment` だけで、種類が `opened`・`ready_for_review`・`synchronize`・`created` だけであることを確認します。')
-    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const parsed = givenStepSync('pecot-review.yml を YAML として読んだ結果がある', () => workflow)
     const triggers = whenStepSync('トリガーを読む', () => parsed.on)
     thenStepSync('トリガーが pull_request と issue_comment だけで、種類が決まったものだけになっている', () => {
       expect(Object.keys(triggers).toSorted((a, b) => a.localeCompare(b))).toEqual(['issue_comment', 'pull_request'])
@@ -156,7 +157,7 @@ describe('review のワークフローの雛形', () => {
 
   it('issue_comment のときは PR の状態を確認し、checkout はその head.sha を使う', async () => {
     await explains('`issue_comment` で起動した場合のテストです。PR を確認するステップが結果を出力し、`checkout` がその `head.sha` を指定し、後続のステップが確認の結果に従うことを確認します。')
-    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const check = givenStepSync('pecot-review.yml に PR の確認ステップがある', () => checkPr)
     const checkout = whenStepSync('checkout の step を読む', () => stepUsing('actions/checkout'))
     thenStepSync('PR の確認ステップが結果を出力し、checkout が head.sha を指定し、後続の step が確認の結果に従う', () => {
       expect(check.if).toContain('github.event_name == \'issue_comment\'')
@@ -174,7 +175,7 @@ describe('review のワークフローの雛形', () => {
 
   it('前のレビューの確認ステップは、synchronize のときだけ動き、トークンと PR 番号を env で受け取る', async () => {
     await explains('前回のレビューの有無を確認するステップのテストです。`synchronize` のときだけ動き、トークンと PR 番号を環境変数で受け取って、結果を `GITHUB_OUTPUT` に書くことを確認します。')
-    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const check = givenStepSync('pecot-review.yml に前のレビューの確認ステップがある', () => checkFirst)
     const recordStart = whenStepSync('開始時刻を記録する step の位置を読む', () => steps.findIndex(step => step.name === 'Record the start time'))
     thenStepSync('確認ステップが synchronize のときだけ動き、トークンと PR 番号を env で受け取って結果を GITHUB_OUTPUT に書く', () => {
       expect(check.if).toBe('${{ github.event.action == \'synchronize\' }}')
@@ -187,7 +188,7 @@ describe('review のワークフローの雛形', () => {
 
   it('前のレビューの確認ステップは、API の失敗を隠すパイプとプロセス置換を使わない', async () => {
     await explains('前回のレビューの有無を確認するステップのテストです。式の埋め込み・プロセス置換・パイプが含まれず、API の失敗が隠れないことを確認します。')
-    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const check = givenStepSync('pecot-review.yml に前のレビューの確認ステップがある', () => checkFirst)
     const script = whenStepSync('確認ステップの run を読む', () => check.run)
     thenStepSync('run が式の埋め込み・プロセス置換・パイプを含まない', () => {
       expect(script).not.toContain('${{')
@@ -233,7 +234,7 @@ describe('review のワークフローの雛形', () => {
 
   it('前のレビューの確認ステップが探す文字列は、指摘の一覧のテンプレートと、止まったことを示す目印の書き出しに一致する', async () => {
     await explains('前回のレビューの有無を確認するステップの検索文字列のテストです。指摘の一覧のテンプレートの見出し `## Findings` と、止まったことを示す目印の書き出しが、検索する文字列と一致することを確認します。')
-    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const check = givenStepSync('pecot-review.yml に前のレビューの確認ステップがある', () => checkFirst)
     const findings = whenStepSync('指摘の一覧のテンプレートを読む', () => readFileSync(path.join(pluginRoot, 'cli/templates/comment/review-findings.md'), 'utf8'))
     thenStepSync('確認ステップの検索文字列が、指摘の一覧の見出しと、止まったことを示す目印の書き出しに一致する', () => {
       // 書き方の説明のコメントの後ろにある、本文の最初の見出しを読む
@@ -256,7 +257,7 @@ describe('review のワークフローの雛形', () => {
 
   it('PR の確認ステップは、コメントした人の permission を取得し、admin か write の場合だけ通す', async () => {
     await explains('PR を確認するステップのテストです。コメントした人の権限を取得し、`admin` と `write` の場合だけ通し、`role_name` は使わないことを確認します。')
-    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const check = givenStepSync('pecot-review.yml に PR の確認ステップがある', () => checkPr)
     const script = whenStepSync('確認ステップの run を読む', () => check.run)
     thenStepSync('確認ステップが、コメントした人の権限を取得し、admin か write の場合だけ通し、role_name を使わない', () => {
       expect(check.env?.['COMMENTER']).toBe('${{ github.event.comment.user.login }}')
@@ -269,7 +270,7 @@ describe('review のワークフローの雛形', () => {
 
   it('PR の確認ステップは、起動用のコメントより後のコミットが head の場合は通さない', async () => {
     await explains('PR を確認するステップのテストです。起動用のコメントより後に作成されたコミットが head の場合に通さないよう、コメントとコミットの時刻を比較していることを確認します。')
-    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const check = givenStepSync('pecot-review.yml に PR の確認ステップがある', () => checkPr)
     const script = whenStepSync('確認ステップの run を読む', () => check.run)
     thenStepSync('確認ステップが、コメントとコミットの時刻を比べて、後のコミットが head の場合は通さない', () => {
       expect(check.env?.['COMMENT_AT']).toBe('${{ github.event.comment.created_at }}')
@@ -282,7 +283,7 @@ describe('review のワークフローの雛形', () => {
 
   it('PR の確認ステップは、API の失敗をプロセス置換で隠さない', async () => {
     await explains('PR を確認するステップのテストです。プロセス置換と式の埋め込みを使わず、`gh api` の結果を変数に受け取っていることを確認します。')
-    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const check = givenStepSync('pecot-review.yml に PR の確認ステップがある', () => checkPr)
     const script = whenStepSync('確認ステップの run を読む', () => check.run)
     thenStepSync('run がプロセス置換と式の埋め込みを使わず、gh api の結果を変数に受け取る', () => {
       expect(script).not.toContain('< <(')
@@ -293,7 +294,7 @@ describe('review のワークフローの雛形', () => {
 
   it('job の if・timeout-minutes・concurrency は、env を参照しない', async () => {
     await explains('job の設定のテストです。`if`・`timeout-minutes`・`concurrency` が `env` を参照しないことを確認します。')
-    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const reviewJob = givenStepSync('pecot-review.yml に review の job がある', () => job)
     const settings = whenStepSync('if・timeout-minutes・concurrency を読む', () => ({ condition: reviewJob.if, timeout: reviewJob['timeout-minutes'], concurrency: reviewJob.concurrency }))
     thenStepSync('どれも env を参照しない', () => {
       expect(settings.condition).not.toContain('env.')
@@ -303,9 +304,9 @@ describe('review のワークフローの雛形', () => {
   })
 
   it('利用者が変える 6 つの変数に、既定値の式がある', async () => {
-    await explains('テンプレートの変数のテストです。利用者が変える 6 つの変数それぞれに、`vars.<名前> || \'<既定値>\'` の形で既定値を指定していることを確認します。')
-    const text = givenStepSync('review のワークフローの雛形の本文がある', () => template)
-    const expressions = whenStepSync('雛形に書かれた既定値の式を読む', () => text)
+    await explains('`pecot-review.yml` の変数のテストです。利用者が変える 6 つの変数それぞれに、`vars.<名前> || \'<既定値>\'` の形で既定値を指定していることを確認します。')
+    const text = givenStepSync('pecot-review.yml の本文がある', () => template)
+    const expressions = whenStepSync('pecot-review.yml に書かれた既定値の式を読む', () => text)
     thenStepSync('6 つの変数それぞれに、既定値の式がある', () => {
       expect(expressions).toContain(phrase)
       expect(expressions).toContain('vars.PECOT_REVIEW_ALLOWED_BOTS || \'[]\'')
@@ -318,7 +319,7 @@ describe('review のワークフローの雛形', () => {
 
   it('timeout-minutes は、変数を fromJSON で数値に変換する', async () => {
     await explains('job の `timeout-minutes` のテストです。変数 `PECOT_REVIEW_TIMEOUT_MINUTES` を `fromJSON` で数値に変換し、既定値を 30 とした式であることを確認します。')
-    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const reviewJob = givenStepSync('pecot-review.yml に review の job がある', () => job)
     const timeout = whenStepSync('timeout-minutes を読む', () => reviewJob['timeout-minutes'])
     thenStepSync('timeout-minutes が、変数を fromJSON で数値に変換する式となっている', () => {
       expect(timeout).toBe('${{ fromJSON(vars.PECOT_REVIEW_TIMEOUT_MINUTES || \'30\') }}')
@@ -398,7 +399,7 @@ describe('review のワークフローの雛形', () => {
 
   it('job の permissions は contents: read・pull-requests: write・issues: read・id-token: write だけになる', async () => {
     await explains('job の `permissions` のテストです。`contents: read`・`pull-requests: write`・`issues: read`・`id-token: write` の 4 つだけであることを確認します。')
-    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const reviewJob = givenStepSync('pecot-review.yml に review の job がある', () => job)
     const permissions = whenStepSync('job の permissions を読む', () => reviewJob.permissions)
     thenStepSync('permissions が 4 つだけになっている', () => {
       expect(permissions).toEqual({ 'contents': 'read', 'pull-requests': 'write', 'issues': 'read', 'id-token': 'write' })
@@ -439,7 +440,7 @@ describe('review のワークフローの雛形', () => {
 
   it('job に timeout-minutes と PR 番号ごとの concurrency があり、待機中の job を取り消さない', async () => {
     await explains('job の同時実行の設定のテストです。`timeout-minutes` が存在し、`concurrency` が PR 番号ごとのグループで、実行待ちの job を取り消さない設定であることを確認します。')
-    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const reviewJob = givenStepSync('pecot-review.yml に review の job がある', () => job)
     const settings = whenStepSync('timeout-minutes と concurrency を読む', () => ({ hasTimeout: 'timeout-minutes' in reviewJob, concurrency: reviewJob.concurrency }))
     thenStepSync('timeout-minutes があり、concurrency が PR 番号ごとのグループで、待機中の job を取り消さない', () => {
       expect(settings.hasTimeout).toBe(true)
@@ -453,7 +454,7 @@ describe('review のワークフローの雛形', () => {
 
   it('claude_args は権限モード・ターン数の上限・許可・拒否を持ち、コメントの行を含まない', async () => {
     await explains('`claude_args` のテストです。権限モード・ターン数の上限・モデル・effort・許可・拒否を指定し、`#` のコメントを含まないことを確認します。')
-    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const arguments_ = givenStepSync('pecot-review.yml に claude_args の入力がある', () => claudeArguments)
     const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
     thenStepSync('claude_args が権限モード・ターン数の上限・モデル・effort・許可・拒否を持ち、# のコメントを含まない', () => {
       expect(specified).toContain('--permission-mode default')
@@ -502,7 +503,7 @@ describe('review のワークフローの雛形', () => {
 
   it('PECOT_REVIEW_WEB_ACCESS が false でないとき、Context7 を追加し、WebSearch・docs.github.com・Context7 のツールを許可する', async () => {
     await explains('変数 `PECOT_REVIEW_WEB_ACCESS` が `false` でない場合のテストです。Context7 の MCP 設定を追加し、`WebSearch`・`docs.github.com` の `WebFetch`・Context7 のツールを許可する式であることを確認します。')
-    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const arguments_ = givenStepSync('pecot-review.yml に claude_args の入力がある', () => claudeArguments)
     const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
     thenStepSync('Context7 の MCP 設定を追加し、WebSearch・docs.github.com の WebFetch・Context7 のツールを許可する式になっている', () => {
       expect(specified).toContain('${{ vars.PECOT_REVIEW_WEB_ACCESS != \'false\' && format(\'--mcp-config \'\'{0}\'\'\', secrets.CONTEXT7_API_KEY != \'\' && env.PECOT_REVIEW_CONTEXT7_WITH_KEY || env.PECOT_REVIEW_CONTEXT7) || \'\' }}')
@@ -512,7 +513,7 @@ describe('review のワークフローの雛形', () => {
 
   it('WebFetch は docs.github.com だけをドメインつきで許可し、すべてのドメインは許可しない', async () => {
     await explains('`WebFetch` の許可のテストです。`--allowedTools` に含まれる `WebFetch` が、`WebFetch(domain:docs.github.com)` だけであることを確認します。')
-    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const arguments_ = givenStepSync('pecot-review.yml に claude_args の入力がある', () => claudeArguments)
     const allowed = whenStepSync('許可するツールの指定を読む', () => /--allowedTools "([^"]*)"/.exec(arguments_)?.[1] ?? '')
     thenStepSync('許可する WebFetch が WebFetch(domain:docs.github.com) だけになっている', () => {
       expect(Array.from(allowed.matchAll(/WebFetch[^,']*/g), match => match[0])).toEqual(['WebFetch(domain:docs.github.com)'])
@@ -521,7 +522,7 @@ describe('review のワークフローの雛形', () => {
 
   it('PECOT_REVIEW_WEB_ACCESS が false のとき、WebFetch と WebSearch を拒否する', async () => {
     await explains('変数 `PECOT_REVIEW_WEB_ACCESS` が `false` の場合のテストです。`--disallowedTools` に `WebFetch` と `WebSearch` を追加する式であることを確認します。')
-    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const arguments_ = givenStepSync('pecot-review.yml に claude_args の入力がある', () => claudeArguments)
     const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
     thenStepSync('--disallowedTools に WebFetch と WebSearch を追加する式になっている', () => {
       expect(specified).toContain('Agent${{ vars.PECOT_REVIEW_WEB_ACCESS == \'false\' && \',WebFetch,WebSearch\' || \'\' }},Bash(git clone:*)')
@@ -592,7 +593,7 @@ describe('review のワークフローの雛形', () => {
 
   it('利用者が追加する許可は、job の env の変数から --allowedTools の末尾に追加する', async () => {
     await explains('利用者によるツールの追加のテストです。job の `env` の `PECOT_REVIEW_EXTRA_ALLOWED_TOOLS` が空で、値があるときだけ `--allowedTools` の末尾に追加する式であることを確認します。')
-    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const reviewJob = givenStepSync('pecot-review.yml に review の job がある', () => job)
     const environment = whenStepSync('job の env を読む', () => reviewJob.env)
     thenStepSync('PECOT_REVIEW_EXTRA_ALLOWED_TOOLS は空で、値のあるときだけ --allowedTools の末尾へ追加する式を持つ', () => {
       expect(environment?.['PECOT_REVIEW_EXTRA_ALLOWED_TOOLS']).toBe('')
@@ -604,7 +605,7 @@ describe('review のワークフローの雛形', () => {
   it('利用者が追加する行の範囲は、開始と終了を示すコメントで囲む', async () => {
     await explains('利用者が追加する行の範囲のテストです。`allowed-tools` と `prepare` のそれぞれに、開始と終了のコメント（`# pecot-review:<名前>:begin` と `:end`）が存在することを確認します。')
     const areas = givenStepSync('利用者が追加する行の範囲の名前がある', () => ['allowed-tools', 'prepare'])
-    const text = whenStepSync('雛形の本文を読む', () => template)
+    const text = whenStepSync('pecot-review.yml の本文を読む', () => template)
     thenStepSync('どの範囲にも、開始と終了のコメントがこの順で存在する', () => {
       for (const area of areas) {
         const begin = text.indexOf(`# pecot-review:${area}:begin`)
@@ -617,7 +618,7 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、前のレビューの跡で飛ばした run のほかは if: always() で動き、PR の番号を with で渡す', async () => {
     await explains('後始末のステップ（`review-finish` の action）のテストです。前回のレビューがあった場合を除いて `always()` で動き、`run` を持たず、PR の番号を `with` で渡すことを確認します。')
-    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const finishStep = givenStepSync('pecot-review.yml に review-finish の action の step がある', () => finish)
     const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
     thenStepSync('後始末の step が、前回のレビューがあった場合を除いて always() で動き、run を持たず、PR の番号を with で渡す', () => {
       expect(finishStep.if).toBe('${{ always() && steps.first.outputs.ok != \'false\' }}')
@@ -628,7 +629,7 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は自動レビューの 4 つの値を with で受け、自動レビューのトークンの値そのものは受けない', async () => {
     await explains('後始末のステップの入力のテストです。job の状態など 4 つの値を `with` で受け取り、トークンの値そのものは受け取らないことを確認します。')
-    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const finishStep = givenStepSync('pecot-review.yml に review-finish の action の step がある', () => finish)
     const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
     thenStepSync('後始末の step が 4 つの値を with で受け、トークンの値そのものは受けない', () => {
       expect(inputsOfFinish).toMatchObject({
@@ -646,7 +647,7 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、実行のファイルと最初の step が記録した開始時刻を with で、合言葉の変数を env で受ける', async () => {
     await explains('後始末のステップの入力のテストです。実行結果のファイルと開始時刻を `with` で、起動用のフレーズの変数を `env` で受け取ることを確認します。')
-    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const finishStep = givenStepSync('pecot-review.yml に review-finish の action の step がある', () => finish)
     const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
     thenStepSync('実行結果のファイルと開始時刻を with で、起動用のフレーズの変数を env で受ける', () => {
       expect(steps[0]?.id).toBe('start')
@@ -674,7 +675,7 @@ describe('review のワークフローの雛形', () => {
 
   it('記録のステップは、Review の直後に置かれ、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない', async () => {
     await explains('記録のステップ（`Record the run`）のテストです。Review の直後にあり、実行結果のファイルがある場合に動き、`continue-on-error` で job を失敗にしないことを確認します。')
-    const recordStep = givenStepSync('雛形に実行を記録する step がある', () => record)
+    const recordStep = givenStepSync('pecot-review.yml に実行を記録する step がある', () => record)
     const next = whenStepSync('Review の次の step を読む', () => steps[steps.indexOf(review) + 1])
     thenStepSync('記録の step が Review の直後にあり、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない', () => {
       expect(next).toBe(recordStep)
@@ -733,7 +734,7 @@ describe('review のワークフローの雛形', () => {
 
   it('setup-node は、npm のキャッシュを復元せず、保存しない', async () => {
     await explains('`actions/setup-node` のテストです。secret を扱う job のため、`package-manager-cache` を `false` にして、キャッシュを復元せず保存しないことを確認します。')
-    const action = givenStepSync('雛形に actions/setup-node の step がある', () => 'actions/setup-node')
+    const action = givenStepSync('pecot-review.yml に actions/setup-node の step がある', () => 'actions/setup-node')
     const setupNode = whenStepSync('setup-node の step を読む', () => stepUsing(action))
     thenStepSync('package-manager-cache が false になっている', () => {
       expect(setupNode.with?.['package-manager-cache']).toBe(false)
@@ -752,7 +753,7 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、pecot の action の review-finish を、リリースのタグで呼ぶ', async () => {
     await explains('後始末のステップの action のテストです。`pecotcraft/pecot/actions/review-finish` を、`pecot-actions/v<版>` のリリースのタグで指定して呼ぶことを確認します。')
-    const finishStep = givenStepSync('雛形に後始末の step がある', () => finish)
+    const finishStep = givenStepSync('pecot-review.yml に後始末の step がある', () => finish)
     const uses = whenStepSync('後始末の step の action の指定を読む', () => finishStep.uses)
     thenStepSync('review-finish がリリースのタグで指定されている', () => {
       expect(uses).toMatch(/^pecotcraft\/pecot\/actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)

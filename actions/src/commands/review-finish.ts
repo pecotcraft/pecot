@@ -64,7 +64,7 @@ function displayOf(target: Readonly<Target>): string {
 }
 
 function parseSince(out: FinishOutput, since: string | undefined): Date | undefined {
-  // 雛形の出力が空のときも、止まった場所が分からないとして書く
+  // ワークフローの出力が空のときも、止まった場所が分からないとして書く
   const value = nonEmpty(since)
   if (value === undefined) return undefined
   const time = Date.parse(value)

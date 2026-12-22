@@ -11,8 +11,8 @@ const require = createRequire(import.meta.url);
 const { PecotActionsVersionActions } = require("../src/actions-version-actions");
 
 const MANIFEST = "actions/package.json";
-const TEMPLATE = "actions/templates/pecot-board-sync.yml";
-const COPY = "plugins/pecot-workflow/cli/templates/workflow/pecot-board-sync.yml";
+const TEMPLATE = "actions/workflows/pecot-board-sync.yml";
+const COPY = "plugins/pecot-workflow/cli/workflows/pecot-board-sync.yml";
 
 function makeActions() {
   const actions = Object.create(PecotActionsVersionActions.prototype);
@@ -37,31 +37,31 @@ function makeTree(files) {
   };
 }
 
-test("package.json の版を上げ、正と写しの雛形の版の印を書き換える", async () => {
-  await explains("actions の版を上げる `updateProjectVersion` のテストです。`actions/package.json` の版を上げ、正の雛形とプラグインの写しにある `pecot-actions/v<版>` の印を書き換え、README は書き換えないことを確認します。");
-  const { uses, tree } = givenStepSync("版 1.0.0 の package.json と、同じ版の印を持つ雛形・写し・README を持つ木がある", () => {
+test("package.json の版を上げ、正と写しのワークフローの版の印を書き換える", async () => {
+  await explains("actions の版を上げる `updateProjectVersion` のテストです。`actions/package.json` の版を上げ、正のワークフローとプラグインの写しにある `pecot-actions/v<版>` の印を書き換え、README は書き換えないことを確認します。");
+  const { uses, tree } = givenStepSync("版 1.0.0 の package.json と、同じ版の印を持つワークフロー・写し・README を持つ木がある", () => {
     const uses = (version) => `      - uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v${version}\n`;
     const tree = makeTree({
       [MANIFEST]: '{"name":"@pecot/pecot-actions","version":"1.0.0"}\n',
       [TEMPLATE]: uses("1.0.0"),
       [COPY]: uses("1.0.0"),
-      "actions/templates/README.md": uses("1.0.0"),
+      "actions/workflows/README.md": uses("1.0.0"),
     });
     return { uses, tree };
   });
   const logs = await whenStep("版を上げる", () => makeActions().updateProjectVersion(tree, "1.1.0"));
-  thenStepSync("書き換えた雛形を比べる", () => {
+  thenStepSync("書き換えたワークフローを比べる", () => {
     assert.deepEqual(JSON.parse(tree.get(MANIFEST)), { name: "@pecot/pecot-actions", version: "1.1.0" });
     assert.equal(tree.get(TEMPLATE), uses("1.1.0"));
     assert.equal(tree.get(COPY), uses("1.1.0"));
-    assert.equal(tree.get("actions/templates/README.md"), uses("1.0.0"));
+    assert.equal(tree.get("actions/workflows/README.md"), uses("1.0.0"));
     assert.equal(logs.length, 3);
   });
 });
 
 test("前の版で始まる別の版の印は書き換えない", async () => {
   await explains("actions の版を上げる `updateProjectVersion` のテストです。`v1.0.1` から上げるときに、前の版で始まる別の版（`v1.0.10`）の印を書き換えないことを確認します。");
-  const { text, tree } = givenStepSync("前の版で始まる別の版の印を持つ雛形の木がある", () => {
+  const { text, tree } = givenStepSync("前の版で始まる別の版の印を持つワークフローの木がある", () => {
     const text = "uses: pecotcraft/pecot/actions/review-finish@pecot-actions/v1.0.10\n";
     const tree = makeTree({
       [MANIFEST]: '{"name":"@pecot/pecot-actions","version":"1.0.1"}\n',
@@ -70,7 +70,7 @@ test("前の版で始まる別の版の印は書き換えない", async () => {
     return { text, tree };
   });
   await whenStep("版を上げる", () => makeActions().updateProjectVersion(tree, "1.0.2"));
-  thenStepSync("雛形が変わらないことを比べる", () => {
+  thenStepSync("ワークフローが変わらないことを比べる", () => {
     assert.equal(tree.get(TEMPLATE), text);
   });
 });

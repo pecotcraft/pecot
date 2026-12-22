@@ -108,9 +108,9 @@ pyproject.toml
 specs/026-pre-merge-test-env/spec.md
 uv.lock
 actions/src/entry.ts
-actions/templates/pecot-board-sync.yml
-actions/templates/pecot-handoff.yml
-actions/templates/pecot-review.yml
+actions/workflows/pecot-board-sync.yml
+actions/workflows/pecot-handoff.yml
+actions/workflows/pecot-review.yml
 plugins/pecot-workflow/test-levels.txt
 libs/workflow-core/test-levels.txt
 libs/scenario-runs/src/test-features.ts

@@ -1,18 +1,18 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスは雛形の一覧の置き先と、利用者が渡した -D から決まる */
-// ワークフローの雛形を読み、導入先のリポに書き出す。
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはワークフローの一覧の置き先と、利用者が渡した -D から決まる */
+// pecot-actions のワークフローを読み、導入先のリポに書き出す。
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { WorkflowTemplate } from '@pecot/workflow-core/domain/workflow-template.js'
-import { templatesDirectory } from './template-store.js'
+import { pluginRoot } from '../version.js'
 import { readTextFile } from '@pecot/workflow-core/infra/text-file.js'
 
 /**
-同梱の雛形の中身
+同梱のワークフローの中身
 */
 export function readBundledWorkflow(template: Readonly<WorkflowTemplate>): string {
-  return readTextFile(path.join(templatesDirectory('workflow'), template.templateFile))
+  return readTextFile(path.join(pluginRoot(), 'cli', 'workflows', template.templateFile))
 }
 
 /**

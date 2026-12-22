@@ -31,9 +31,9 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 
 ## 配布するもの
 
-利用者のリポに置く名前です。雛形ごとに要るものは、雛形の先頭のコメントにあります。
+利用者のリポに置く名前です。ワークフローごとに要るものは、ワークフローの先頭のコメントにあります。
 
-| 役割 | 種類 | 名前 | 使う雛形 |
+| 役割 | 種類 | 名前 | 使うワークフロー |
 |:---|:---|:---|:---|
 | agent | App（利用者が作る） | `PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY` | `pecot-github-ops.yml`（必須） |
 | board-sync | App（利用者が作る）か PAT | App: `PECOT_BOARD_SYNC_APP_CLIENT_ID`・`PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。PAT: `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
@@ -87,5 +87,5 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | 組織。公開先は使い捨てのリポ | 導入の手順で置いた雛形 |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いた雛形 |
+| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | 組織。公開先は使い捨てのリポ | 導入の手順で置いたワークフロー |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いたワークフロー |

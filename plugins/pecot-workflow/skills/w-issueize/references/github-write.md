@@ -12,7 +12,7 @@ Issue を一括で投稿するときに読む。
 | 前提条件の設定（blocked by） | `issue_check`（作成と一緒に）、`issue_dependency_check`（作成の後） | `issue_dependency_write` |
 | ボードのフィールド（作成時のフィールド・`pecot-lane` など） | `issue_check` | `projects_write` |
 
-公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・Actions のテンプレートのサーバ）で接続の名前が違っても、ツール名で指す。
+公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・pecot-actions のワークフローのサーバ）で接続の名前が違っても、ツール名で指す。
 公式のツールが無い、または読み取りだけのときは、書き込まずに止める。利用者に、GitHub の公式の MCP サーバを書き込みのできる形でつなぐよう伝える。つなぎ方は [公式の MCP をつなぐ](#公式の-mcp-をつなぐ) にある。
 
 ## Issue を作る

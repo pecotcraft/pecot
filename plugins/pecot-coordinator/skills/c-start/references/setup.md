@@ -13,8 +13,8 @@ Issue を割り振るのに必要な準備と、その準備が欠けていた�
 
 - 確認のしかた: 設定ファイルのあるリポジトリだけで、`get_file_contents` でリポの `.github/workflows/` を読む
 - 文: `<owner/repo>に pecot-github-ops.yml がありません`
-- 直し方: スレッドで、pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使ってテンプレートを置く
-  - テンプレートの先頭のコメントにある App の variable・secret を登録し、既定のブランチに取り込む
+- 直し方: スレッドで、pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）で `pecot-github-ops.yml` を置く
+  - `pecot-github-ops.yml` の先頭のコメントにある App の variable・secret を登録し、既定のブランチに取り込む
 
 ## pecot-c の版
 

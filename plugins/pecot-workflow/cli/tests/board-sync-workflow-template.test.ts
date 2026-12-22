@@ -1,5 +1,6 @@
-// 配布する board sync のワークフローの雛形が、安全な形と pecot の action の呼び方を保つことを確かめる。
-// actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
+// 配布する pecot-board-sync.yml が、安全な形と pecot の action の呼び方を保つことを確かめる。
+// actionlint は pre-commit が掛ける。
+// .pre-commit-config.yaml の actionlint-system が、pecot-actions のワークフローも対象にする。
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -13,7 +14,7 @@ import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
-const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-board-sync.yml'), 'utf8')
+const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-board-sync.yml'), 'utf8')
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
 interface Step {
@@ -39,7 +40,7 @@ interface Workflow {
   jobs: Record<string, Job>
 }
 
-// parse は unknown を返す。雛形は下のテストが形を確かめる。
+// parse は unknown を返す。pecot-board-sync.yml は下のテストが形を確かめる。
 // eslint-disable-next-line no-restricted-syntax
 const workflow = parse(template) as Workflow
 const sync: Job = workflow.jobs['sync'] ?? { steps: [] }
@@ -62,10 +63,10 @@ function branchOutput(headReference: string): string {
   return readOutput(output).trim()
 }
 
-describe('board sync のワークフローの雛形', () => {
+describe('pecot-board-sync.yml', () => {
   it('3 つの契機がそろっている', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。契機に `pull_request`・`issues`・`workflow_dispatch` の 3 つが含まれることを確認します。')
-    const parsed = givenStepSync('board sync のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-board-sync.yml` のテストです。契機に `pull_request`・`issues`・`workflow_dispatch` の 3 つが含まれることを確認します。')
+    const parsed = givenStepSync('pecot-board-sync.yml がある', () => workflow)
     const triggers = whenStepSync('契機を読む', () => Object.keys(parsed.on))
     thenStepSync('契機に pull_request・issues・workflow_dispatch が含まれる', () => {
       expect(triggers).toEqual(expect.arrayContaining(['pull_request', 'issues', 'workflow_dispatch']))
@@ -73,8 +74,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('公開リポが既定で禁止する pull_request_target を使わず、pull_request を使う', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。公開リポジトリで既定の設定では実行されない `pull_request_target` を使わず、`pull_request` を使うことを確認します。')
-    const parsed = givenStepSync('board sync のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-board-sync.yml` のテストです。公開リポジトリで既定の設定では実行されない `pull_request_target` を使わず、`pull_request` を使うことを確認します。')
+    const parsed = givenStepSync('pecot-board-sync.yml がある', () => workflow)
     const triggers = whenStepSync('契機を読む', () => parsed.on)
     thenStepSync('契機が pull_request を持ち、pull_request_target を持たない', () => {
       expect(triggers).toHaveProperty('pull_request')
@@ -83,8 +84,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('job の if が変数で実行を省き、Dependabot が起こした実行と fork の PR の実行を除く', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`sync` の `if` が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、`secrets` を参照しないことを確認します。')
-    const job = givenStepSync('雛形に sync の job がある', () => sync)
+    await explains('`pecot-board-sync.yml` のテストです。`sync` の `if` が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、`secrets` を参照しないことを確認します。')
+    const job = givenStepSync('pecot-board-sync.yml に sync の job がある', () => sync)
     const condition = whenStepSync('sync の if を読む', () => job.if ?? '')
     thenStepSync('if が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、secrets を参照しない', () => {
       expect(condition).toContain('vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != \'\'')
@@ -96,7 +97,7 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('checkout は既定のブランチを指定し、資格情報を残さない', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`checkout` が PR のマージのコミットでなく既定のブランチを指定し、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
+    await explains('`pecot-board-sync.yml` のテストです。`checkout` が PR のマージのコミットでなく既定のブランチを指定し、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
     const syncSteps = givenStepSync('sync の job の step がある', () => steps)
     const checkout = whenStepSync('checkout の step を読む', () => syncSteps.find(step => step.uses?.startsWith('actions/checkout@')))
     thenStepSync('checkout が既定のブランチを指定し、persist-credentials が false になっている', () => {
@@ -105,8 +106,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('workflow の permissions は contents: read だけで、concurrency の group には sync の job だけが入る', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。ワークフロー全体の `permissions` が `contents: read` だけで、`concurrency` の group を `sync` の job にだけ指定していることを確認します。')
-    const parsed = givenStepSync('board sync のワークフローの雛形がある', () => workflow)
+    await explains('`pecot-board-sync.yml` のテストです。ワークフロー全体の `permissions` が `contents: read` だけで、`concurrency` の group を `sync` の job にだけ指定していることを確認します。')
+    const parsed = givenStepSync('pecot-board-sync.yml がある', () => workflow)
     const { permissions, concurrency } = whenStepSync('permissions と concurrency を読む', () => ({ permissions: parsed.permissions, concurrency: parsed.jobs['sync']?.concurrency }))
     thenStepSync('permissions が contents: read だけで、concurrency の group が sync の job だけにある', () => {
       expect(permissions).toEqual({ contents: 'read' })
@@ -117,8 +118,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('sync の job は finish の後に動き、finish が失敗しても取り消されない限り動く', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`sync` が `finish` の後に動き、`finish` が失敗しても、取り消されていない限り実行される条件であることを確認します。')
-    const job = givenStepSync('雛形に sync の job がある', () => sync)
+    await explains('`pecot-board-sync.yml` のテストです。`sync` が `finish` の後に動き、`finish` が失敗しても、取り消されていない限り実行される条件であることを確認します。')
+    const job = givenStepSync('pecot-board-sync.yml に sync の job がある', () => sync)
     const { needs, condition } = whenStepSync('sync の needs と if を読む', () => ({ needs: job.needs, condition: job.if }))
     thenStepSync('needs が finish で、if が取り消されていない限り動く条件になっている', () => {
       expect(needs).toBe('finish')
@@ -128,8 +129,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('finish の job は、token の変数があり、同じリポの head の PR がマージされた closed の実行だけで動く', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`finish` の `if` が、トークンの変数があり、同じリポジトリの head の PR がマージで閉じた実行だけを対象にし、`secrets` を参照しないことを確認します。')
-    const job = givenStepSync('雛形に finish の job がある', () => finish)
+    await explains('`pecot-board-sync.yml` のテストです。`finish` の `if` が、トークンの変数があり、同じリポジトリの head の PR がマージで閉じた実行だけを対象にし、`secrets` を参照しないことを確認します。')
+    const job = givenStepSync('pecot-board-sync.yml に finish の job がある', () => finish)
     const condition = whenStepSync('finish の if を読む', () => job.if ?? '')
     thenStepSync('if が、token の変数があり、同じリポの head の PR がマージで閉じた実行だけを対象にし、secrets を参照しない', () => {
       expect(condition).toContain(tokenCondition)
@@ -142,8 +143,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('finish の job は、ブランチを消さないので contents に書かず、issues: write・pull-requests: read だけを広げる', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`finish` の `permissions` が、`contents: read`・`issues: write`・`pull-requests: read` だけであることを確認します。')
-    const job = givenStepSync('雛形に finish の job がある', () => finish)
+    await explains('`pecot-board-sync.yml` のテストです。`finish` の `permissions` が、`contents: read`・`issues: write`・`pull-requests: read` だけであることを確認します。')
+    const job = givenStepSync('pecot-board-sync.yml に finish の job がある', () => finish)
     const permissions = whenStepSync('finish の permissions を読む', () => job.permissions)
     thenStepSync('permissions が contents: read・issues: write・pull-requests: read だけになっている', () => {
       expect(permissions).toEqual({ 'contents': 'read', 'issues': 'write', 'pull-requests': 'read' })
@@ -151,8 +152,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('finish の job は既定のブランチを checkout し、GITHUB_TOKEN と PR の番号を session-finish の action に渡す', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`finish` が既定のブランチを `checkout` し、`GITHUB_TOKEN` と PR の番号を `session-finish` の action に渡すことを確認します。')
-    const job = givenStepSync('雛形に finish の job がある', () => finish)
+    await explains('`pecot-board-sync.yml` のテストです。`finish` が既定のブランチを `checkout` し、`GITHUB_TOKEN` と PR の番号を `session-finish` の action に渡すことを確認します。')
+    const job = givenStepSync('pecot-board-sync.yml に finish の job がある', () => finish)
     const checkout = whenStepSync('finish の checkout の step を読む', () => job.steps.find(step => step.uses?.startsWith('actions/checkout@')))
     thenStepSync('checkout が既定のブランチを指定し、session-finish に token と PR の番号を渡す', () => {
       expect(checkout?.with).toEqual({ 'ref': '${{ github.event.repository.default_branch }}', 'persist-credentials': false })
@@ -167,7 +168,7 @@ describe('board sync のワークフローの雛形', () => {
     { name: 'feat/732-csv', expected: '' },
     { name: 'dependabot/npm_and_yarn/foo-1.2.3', expected: '' },
   ])('head ブランチが $name のとき、末尾が /<番号> のときだけ session-finish を動かす出力を出す', async ({ name, expected }) => {
-    await explains(`board sync のワークフローの雛形 \`pecot-board-sync.yml\` のテストです。head ブランチが \`${name}\` の場合に、末尾が \`/<番号>\` のときだけ \`session-finish\` の action を動かす出力を出すことを確認します。`)
+    await explains(`\`pecot-board-sync.yml\` のテストです。head ブランチが \`${name}\` の場合に、末尾が \`/<番号>\` のときだけ \`session-finish\` の action を動かす出力を出すことを確認します。`)
     const headReference = givenStepSync(`head ブランチが ${name} になっている`, () => name)
     const output = whenStepSync('head ブランチを見る step を bash で動かす', () => branchOutput(headReference))
     thenStepSync('step が head ブランチを env で受け取り、末尾が /<番号> のときだけ出力を出す', () => {
@@ -178,8 +179,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('sync の job は、App の token か PAT を board-sync の action に渡す', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`sync` が、App のトークンか PAT（`PECOT_BOARD_SYNC_TOKEN`）を `board-sync` の action に渡すことを確認します。')
-    const step = givenStepSync('雛形に board-sync の action の step がある', () => syncStep)
+    await explains('`pecot-board-sync.yml` のテストです。`sync` が、App のトークンか PAT（`PECOT_BOARD_SYNC_TOKEN`）を `board-sync` の action に渡すことを確認します。')
+    const step = givenStepSync('pecot-board-sync.yml に board-sync の action の step がある', () => syncStep)
     const inputs = whenStepSync('action に渡す with を読む', () => step.with)
     thenStepSync('with が App の token か PAT を token に渡す', () => {
       expect(inputs).toEqual({ token: '${{ steps.app-token.outputs.token || secrets.PECOT_BOARD_SYNC_TOKEN }}' })
@@ -187,8 +188,8 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('npx で CLI を取らず、Node.js を用意しない', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`npx` で `@pecot/workflow-mcp` を取得せず、`setup-node` で Node.js を用意しないことを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
+    await explains('`pecot-board-sync.yml` のテストです。`npx` で `@pecot/workflow-mcp` を取得せず、`setup-node` で Node.js を用意しないことを確認します。')
+    const text = givenStepSync('pecot-board-sync.yml のコメントを除いた記述がある', () => active)
     const found = whenStepSync('npx・@pecot/workflow-mcp・setup-node の記述を探す', () => ({
       npx: /\bnpx\b/.test(text),
       workflowMcp: text.includes('@pecot/workflow-mcp'),
@@ -200,7 +201,7 @@ describe('board sync のワークフローの雛形', () => {
   })
 
   it('pecot の action はリリースのタグで指し、ほかの action は 40 桁の SHA で固定する', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。pecot の action をリリースのタグで指定し、ほかのすべての action を 40 桁の SHA で固定していることを確認します。')
+    await explains('`pecot-board-sync.yml` のテストです。pecot の action をリリースのタグで指定し、ほかのすべての action を 40 桁の SHA で固定していることを確認します。')
     const allSteps = givenStepSync('finish と sync の job の step がある', () => [...finish.steps, ...steps])
     const uses = whenStepSync('step が使う action を集める', () => allSteps.map(step => step.uses).filter(use => use !== undefined))
     thenStepSync('pecot の action がリリースのタグで、ほかの action が 40 桁の SHA で固定されている', () => {
@@ -211,10 +212,10 @@ describe('board sync のワークフローの雛形', () => {
     })
   })
 
-  it('雛形が参照する variable と secret は、PECOT_BOARD_SYNC_ で始まる 4 つだけになる', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。雛形が参照する変数と secret の名前が `PECOT_BOARD_SYNC_` で始まる 4 つであることを確認します。')
-    const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
-    const names = whenStepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.(PECOT_BOARD_SYNC_[A-Z_]+)/g), match => match[1] ?? '')))
+  it('pecot-board-sync.yml が参照する variable と secret は、PECOT_BOARD_SYNC_ で始まる 4 つだけになる', async () => {
+    await explains('`pecot-board-sync.yml` のテストです。`pecot-board-sync.yml` が参照する変数と secret の名前が `PECOT_BOARD_SYNC_` で始まる 4 つであることを確認します。')
+    const text = givenStepSync('pecot-board-sync.yml のコメントを除いた記述がある', () => active)
+    const names = whenStepSync('pecot-board-sync.yml が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.(PECOT_BOARD_SYNC_[A-Z_]+)/g), match => match[1] ?? '')))
     thenStepSync('名前が PECOT_BOARD_SYNC_ で始まる 4 つになっている', () => {
       expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
         'PECOT_BOARD_SYNC_APP_CLIENT_ID',

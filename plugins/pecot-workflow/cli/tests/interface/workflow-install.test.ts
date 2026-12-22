@@ -15,10 +15,10 @@ import { explains } from '../_helpers/explains.js'
 useIsolatedEnvironment()
 
 const DESTINATION = '.github/workflows/pecot-review.yml'
-const TEMPLATE_FILE = path.join(pluginRoot(), 'cli/templates/workflow/pecot-review.yml')
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
+const TEMPLATE_FILE = path.join(pluginRoot(), 'cli/workflows/pecot-review.yml')
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
 const BUNDLED = readFileSync(TEMPLATE_FILE, 'utf8')
-// 雛形の pecot の action のタグ。どの雛形も actions/package.json の同じ版を指す
+// ワークフローの pecot の action のタグ。どのワークフローも actions/package.json の同じ版を指す
 const TAG = /@(pecot-actions\/v\S+)$/mu.exec(BUNDLED)?.[1] ?? ''
 const TAG_SHA = 'c0ffee'.padEnd(40, '0')
 // get_commit（owner pecotcraft、repo pecot、sha はタグ）の結果
@@ -41,24 +41,24 @@ async function install(argumentsOfTool: Readonly<Record<string, unknown>>, files
 }
 
 describe('workflow_install', () => {
-  it('置き先にファイルが存在しないとき呼ぶと、雛形を書き出し、written を true にする', async (context) => {
+  it('置き先にファイルが存在しないとき呼ぶと、ワークフローを書き出し、written を true にする', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-01')
-    await explains('ワークフローの雛形の書き出し（`workflow_install`）のテストです。置き先にファイルが存在しない場合に、雛形を書き出して `written` が `true` になることを確認します。')
+    await explains('pecot-actions のワークフローの書き出し（`workflow_install`）のテストです。置き先にファイルが存在しない場合に、ワークフローを書き出して `written` が `true` になることを確認します。')
     const input = givenStepSync<Parameters<typeof install>[0]>('workflow_install に渡す入力がある', () => ({}))
     const result = await whenStep('workflow_install を呼ぶ', () => install(input))
-    await thenStep('雛形が書き出され、written が true になっている', () => {
+    await thenStep('ワークフローが書き出され、written が true になっている', () => {
       expect(result.isError).toBe(false)
       expect(result.read(DESTINATION)).toBe(PINNED)
       expect(result.structured).toMatchObject({ written: true })
     })
   })
 
-  it('雛形を書き出すと、置き先を path に、同梱の雛形の版を version に入れる', async (context) => {
+  it('ワークフローを書き出すと、置き先を path に、同梱のワークフローの版を version に入れる', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-02')
-    await explains('雛形を書き出した場合の、結果の項目のテストです。置き先が `path` に、同梱の雛形の版が `version` に格納されることを確認します。')
+    await explains('ワークフローを書き出した場合の、結果の項目のテストです。置き先が `path` に、同梱のワークフローの版が `version` に格納されることを確認します。')
     const input = givenStepSync<Parameters<typeof install>[0]>('workflow_install に渡す入力がある', () => ({}))
     const result = await whenStep('workflow_install を呼ぶ', () => install(input))
-    await thenStep('置き先が path に、同梱の雛形の版が version に入っている', () => {
+    await thenStep('置き先が path に、同梱のワークフローの版が version に入っている', () => {
       expect(result.structured).toMatchObject({ path: DESTINATION, version: BUNDLED_VERSION })
     })
   })
@@ -76,12 +76,12 @@ describe('workflow_install', () => {
     })
   })
 
-  it('force を付けて呼ぶと、既にあるファイルを雛形で上書きし、written を true にする', async (context) => {
+  it('force を付けて呼ぶと、既にあるファイルを同梱のワークフローで上書きし、written を true にする', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-05')
-    await explains('`force` を指定して呼び出した場合のテストです。既存のファイルが雛形で上書きされ、`written` が `true` になることを確認します。')
+    await explains('`force` を指定して呼び出した場合のテストです。既存のファイルが同梱のワークフローで上書きされ、`written` が `true` になることを確認します。')
     const inputs = givenStepSync<Parameters<typeof install>>('workflow_install に渡す入力がある', () => [{ force: true }, { [DESTINATION]: OLD }])
     const result = await whenStep('workflow_install を呼ぶ', () => install(...inputs))
-    await thenStep('既にあるファイルが雛形で上書きされ、written が true となっている', () => {
+    await thenStep('既にあるファイルが同梱のワークフローで上書きされ、written が true となっている', () => {
       expect(result.isError).toBe(false)
       expect(result.read(DESTINATION)).toBe(PINNED)
       expect(result.structured).toMatchObject({ written: true })
@@ -100,9 +100,9 @@ describe('workflow_install', () => {
     })
   })
 
-  it('check を付けて呼び、版が同梱の雛形と同じなら、何も書かずに upToDate を true にして成功を返す', async (context) => {
+  it('check を付けて呼び、版が同梱のワークフローと同じなら、何も書かずに upToDate を true にして成功を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-07')
-    await explains('`check` を指定して呼び出し、版が同梱の雛形と同じ場合のテストです。ファイルを書き換えず、`upToDate` が `true` になって成功の結果が返ることを確認します。')
+    await explains('`check` を指定して呼び出し、版が同梱のワークフローと同じ場合のテストです。ファイルを書き換えず、`upToDate` が `true` になって成功の結果が返ることを確認します。')
     const inputs = givenStepSync<Parameters<typeof install>>('workflow_install に渡す入力がある', () => [{ check: true }, { [DESTINATION]: WITH_USER_LINE }])
     const result = await whenStep('workflow_install を呼ぶ', () => install(...inputs))
     await thenStep('何も書かれず、upToDate が true で成功が返る', () => {
@@ -130,9 +130,9 @@ describe('workflow_install', () => {
     })
   })
 
-  it('名前が雛形の一覧に存在しないと、一覧の名前を detail に含めて invalid-input の失敗を返す', async (context) => {
+  it('名前がワークフローの一覧に存在しないと、一覧の名前を detail に含めて invalid-input の失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-09')
-    await explains('存在しない雛形の名前（`deploy`）を指定した場合のテストです。`invalid-input` の失敗が返り、`detail` に不明な雛形であることと、指定できる名前の一覧が含まれることを確認します。')
+    await explains('存在しないワークフローの名前（`deploy`）を指定した場合のテストです。`invalid-input` の失敗が返り、`detail` に不明なワークフローであることと、指定できる名前の一覧が含まれることを確認します。')
     const input = givenStepSync<Parameters<typeof install>[0]>('workflow_install に渡す入力がある', () => ({ name: 'deploy' }))
     const result = await whenStep('workflow_install を呼ぶ', () => install(input))
     await thenStep('一覧の名前を detail に含む invalid-input の失敗が返る', () => {
@@ -143,14 +143,14 @@ describe('workflow_install', () => {
     })
   })
 
-  it('name に handoff を渡すと、引き継ぎの雛形を .github/workflows/pecot-handoff.yml に書き出す', async (context) => {
+  it('name に handoff を渡すと、同梱の pecot-handoff.yml を .github/workflows/pecot-handoff.yml に書き出す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-01')
-    await explains('`name` に `handoff` を指定した場合のテストです。引き継ぎの雛形が `.github/workflows/pecot-handoff.yml` に書き出され、結果に版が含まれることを確認します。')
-    const handoffFile = givenStepSync('引き継ぎの雛形のパスがある', () => path.join(pluginRoot(), 'cli/templates/workflow/pecot-handoff.yml'))
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-    const bundledHandoff = givenStepSync('同梱の引き継ぎの雛形がある', () => readFileSync(handoffFile, 'utf8'))
+    await explains('`name` に `handoff` を指定した場合のテストです。同梱の pecot-handoff.yml が `.github/workflows/pecot-handoff.yml` に書き出され、結果に版が含まれることを確認します。')
+    const handoffFile = givenStepSync('pecot-handoff.yml のパスがある', () => path.join(pluginRoot(), 'cli/workflows/pecot-handoff.yml'))
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+    const bundledHandoff = givenStepSync('同梱の pecot-handoff.yml がある', () => readFileSync(handoffFile, 'utf8'))
     const result = await whenStep('workflow_install を呼ぶ', () => install({ name: 'handoff' }))
-    await thenStep('handoff の雛形のファイルと version が書き出されている', () => {
+    await thenStep('pecot-handoff.yml のファイルと version が書き出されている', () => {
       expect(result.isError).toBe(false)
       expect(result.read('.github/workflows/pecot-handoff.yml')).toBe(bundledHandoff)
       expect(result.structured).toMatchObject({ written: true, path: '.github/workflows/pecot-handoff.yml', version: 8 })
@@ -193,10 +193,10 @@ describe('workflow_install', () => {
     })
   })
 
-  it('雛形が pecot の action をタグで指すと、タグの commit の SHA に直し、タグをコメントに残して書き出す', async (context) => {
+  it('ワークフローが pecot の action をタグで指すと、タグの commit の SHA に直し、タグをコメントに残して書き出す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-15')
-    await explains('雛形の中で pecot の action をタグで指す行のテストです。書き出したファイルでは、タグが commit の SHA に置き換わり、元のタグがコメントとして残ることを確認します。')
-    const input = givenStepSync<Parameters<typeof install>[0]>('雛形が pecot の action をタグで指している', () => ({}))
+    await explains('ワークフローの中で pecot の action をタグで指す行のテストです。書き出したファイルでは、タグが commit の SHA に置き換わり、元のタグがコメントとして残ることを確認します。')
+    const input = givenStepSync<Parameters<typeof install>[0]>('ワークフローが pecot の action をタグで指している', () => ({}))
     const result = await whenStep('workflow_install を呼ぶ', () => install(input))
     const written = whenStepSync('書き出したファイルを読む', () => result.read(DESTINATION) ?? '')
     await thenStep('action のタグが SHA とコメントに替わっている', () => {
@@ -207,7 +207,7 @@ describe('workflow_install', () => {
 
   it('reads.commit が無いと、何も書かずに get_commit を案内して invalid-input の失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-17')
-    await explains('`reads.commit` を省略して、pecot の action を使う雛形を書き出そうとした場合のテストです。ファイルを書き出さず、タグを読む `get_commit` を案内する `invalid-input` の失敗を返すことを確認します。')
+    await explains('`reads.commit` を省略して、pecot の action を使うワークフローを書き出そうとした場合のテストです。ファイルを書き出さず、タグを読む `get_commit` を案内する `invalid-input` の失敗を返すことを確認します。')
     const input = givenStepSync<Parameters<typeof install>[0]>('workflow_install に渡す入力がある', () => ({ reads: {} }))
     const result = await whenStep('workflow_install を呼ぶ', () => install(input))
     await thenStep('何も書かれず、get_commit を案内する invalid-input の失敗が返る', () => {
@@ -229,10 +229,10 @@ describe('workflow_install', () => {
 
   it.for([
     { name: '置いたファイルの版を確かめる', installed: PINNED, argumentsOfTool: { check: true } },
-    { name: 'pecot の action を使わない雛形を書き出す', installed: undefined, argumentsOfTool: { name: 'handoff' } },
+    { name: 'pecot の action を使わないワークフローを書き出す', installed: undefined, argumentsOfTool: { name: 'handoff' } },
   ])('$name ときは、reads.commit が無くても成功を返す', async ({ installed, argumentsOfTool }, context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-17')
-    await explains('`reads.commit` を省略した場合のテストです。`check` と、pecot の action をタグで指さない雛形では、commit を使わずに成功を返すことを確認します。')
+    await explains('`reads.commit` を省略した場合のテストです。`check` と、pecot の action をタグで指さないワークフローでは、commit を使わずに成功を返すことを確認します。')
     const inputs = givenStepSync<Parameters<typeof install>>('workflow_install に渡す入力がある', () => [{ reads: undefined, ...argumentsOfTool }, installed === undefined ? NO_FILES : { [DESTINATION]: installed }])
     const result = await whenStep('workflow_install を呼ぶ', () => install(...inputs))
     await thenStep('reads.commit が無くても成功が返る', () => {
@@ -242,11 +242,11 @@ describe('workflow_install', () => {
 
   it('board-sync を書き出すと、.github/workflows/pecot-board-sync.yml に置く', async (context) => {
     await verifies(context, 'PW-WORKFLOW-INSTALL-01')
-    await explains('`board-sync` の雛形を書き出した場合のテストです。同梱の雛形を、タグを SHA に直して `.github/workflows/pecot-board-sync.yml` に書き出すことを確認します。')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-    const bundled = givenStepSync('同梱の雛形がある', () => readFileSync(path.join(pluginRoot(), 'cli/templates/workflow/pecot-board-sync.yml'), 'utf8'))
+    await explains('pecot-board-sync.yml を書き出した場合のテストです。同梱のワークフローを、タグを SHA に直して `.github/workflows/pecot-board-sync.yml` に書き出すことを確認します。')
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
+    const bundled = givenStepSync('同梱のワークフローがある', () => readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-board-sync.yml'), 'utf8'))
     const result = await whenStep('workflow_install を呼ぶ', () => runCommand({ tool: 'workflow_install', arguments: { name: 'board-sync', reads: READS }, config: false }))
-    await thenStep('終了コードが 0 で、board-sync の雛形が置かれている', () => {
+    await thenStep('終了コードが 0 で、pecot-board-sync.yml が置かれている', () => {
       expect(result.code).toBe(0)
       expect(result.read('.github/workflows/pecot-board-sync.yml')).toBe(pinned(bundled))
     })

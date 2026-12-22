@@ -1,4 +1,4 @@
-# Dependabot の PR に、version plan・playwright-deps の版・override・actions/<処理>/dist・雛形の action の版を足す。
+# Dependabot の PR に、version plan・playwright-deps の版・override・actions/<処理>/dist・ワークフローの action の版を足す。
 # push は App のトークンで行う（GITHUB_TOKEN の push で起きる ci の run は承認待ちで止まる）。
 name: dependabot-commit
 
@@ -55,7 +55,7 @@ jobs:
         continue-on-error: true
         run: node .githooks/scripts/sync-playwright-deps.mjs
 
-      # Dependabot は .github/workflows/ の写しだけを上げる。配る雛形とプラグインの写しへ、同じ版を書き写す。
+      # Dependabot は .github/workflows/ の写しだけを上げる。配布する pecot-actions のワークフローとプラグインの写しへ、同じ版を書き写す。
       - name: Sync template pins
         id: pins
         continue-on-error: true
@@ -83,10 +83,10 @@ jobs:
       - name: Commit generated files
         id: commit
         env:
-          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・override・actions の dist・雛形の版を dependabot の更新から作る"
+          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・override・actions の dist・ワークフローの版を dependabot の更新から作る"
         run: |
           git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**' \
-            actions/templates plugins/pecot-workflow/cli/templates/workflow pnpm-workspace.yaml pnpm-lock.yaml
+            actions/workflows plugins/pecot-workflow/cli/workflows pnpm-workspace.yaml pnpm-lock.yaml
           if git diff --cached --quiet; then
             exit 0
           fi
@@ -99,7 +99,7 @@ jobs:
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
       # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
-      # その run では plan・版・override・dist・雛形の差分が無く push もしないので、トークンを作らない。
+      # その run では plan・版・override・dist・ワークフローの差分が無く push もしないので、トークンを作らない。
       - name: Generate GitHub App token
         id: app-token
         if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
@@ -112,7 +112,7 @@ jobs:
       - name: Fail when App token is missing
         if: ${{ steps.commit.outputs.committed == 'true' && steps.app-token.outputs.token == '' }}
         env:
-          NO_TOKEN_MSG: "App のトークンが無く、plan・版・override・dist・雛形を push できない。PR で @dependabot recreate を打つ"
+          NO_TOKEN_MSG: "App のトークンが無く、plan・版・override・dist・ワークフローを push できない。PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${NO_TOKEN_MSG}"
           exit 1
@@ -178,7 +178,7 @@ jobs:
       - name: Fail when template pins were not synced
         if: ${{ steps.pins.outcome == 'failure' }}
         env:
-          PINS_FAILED_MSG: "配る雛形に action の版を書き写せなかった。ほかの生成物は push した。ログを見て、PR で @dependabot recreate を打つ"
+          PINS_FAILED_MSG: "配布する pecot-actions のワークフローに action の版を書き写せなかった。ほかの生成物は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${PINS_FAILED_MSG}"
           exit 1
