@@ -34,7 +34,7 @@ defineEvalContext(/^作業ディレクトリの `docs\/flow\.md` に、注文の
 })
 
 defineEvalContext(/^作業ディレクトリの `screenshots\/` に、操作の順に `1\.png` から `12\.png` まで番号を付けた PNG が 12 枚ある$/, (setup) => {
-  scaffold(setup, 'screenshots', `sample_png=${quoted(path.join(THEME, 'public', 'sample.png'))}\n`)
+  scaffold(setup, 'screenshots', `screenshots_directory=${quoted(path.join(SUPPORT, 'screenshots'))}\n`)
 })
 
 // scaffold の HOME は実行ごとの一時のディレクトリなので、slide_create が使う実行時の依存の置き場を、この環境の HOME で指す
