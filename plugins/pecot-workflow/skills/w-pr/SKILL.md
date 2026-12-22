@@ -4,7 +4,7 @@ description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
   Use when w-active or w-quick has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Does not merge PRs itself — it then waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
-allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-ops-files.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/fetch-render.cjs *) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
+allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
 when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
 ---
 
@@ -24,10 +24,10 @@ w-active か w-quick で計画のシナリオのテストがパスしたとき�
 
 引数: $ARGUMENTS
 
-引数が `resume` のときは、background の待ちか、Step 2 の決定のカードの答えの後の呼び直しなので、その続きから進める。
+引数が `resume` のときは、`pr_wait` の待ちか、Step 2 の決定のカードの答えの後の呼び直しなので、その続きから進める。
 
-- CI 待ちの `wait-pr.cjs ci` なら、[Step 4](#step-4-ci-を待って直す) の出力を読むところから続ける
-- マージ待ちの `wait-pr.cjs merge` なら、[Step 6](#step-6-マージを待ち受けて片付ける) の出力の表から続ける
+- CI 待ちの `pr_wait`（`mode: ci`）なら、[Step 4](#step-4-ci-を待って直す) の結果を読むところから続ける
+- マージ待ちの `pr_wait`（`mode: merge`）なら、[Step 6](#step-6-マージを待ち受けて片付ける) の結果の表から続ける
 - Step 2 のカードの答えなら、答えに合わせて変更を扱い、[Step 3](#step-3-pr作成) から続ける
 
 公式の MCP の `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: open`）で、ブランチの PR を読む。PR がもうあるときは、Step 2・3 を飛ばして [Step 4](#step-4-ci-を待って直す) から進む。
@@ -52,14 +52,13 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
 2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、PR を作成する前に、同じ節の手順で結果の画像を撮る
-   - Markdown の描画では、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動し、結果を読む
 3. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
    - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [シナリオの実行方法](references/scenario-run.md) の「evidence の残し方」に従う
    - 2 で撮った画像は Summary から参照する
-   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動する
+   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
 4. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
    公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある
 
@@ -84,27 +83,24 @@ PR を作成した後は結果を確認して利用者に伝える。
 
 base が進んでもコンフリクトを指摘される前に修正できるよう、CI の結果と一緒に、base とのコンフリクトと merge queue からの外れを待つ。
 
-次のコマンドで待ち、CI が終わるか PR の状態が変わったときに 1 語だけ出力する。Bash の background 実行で起動する。
+pecot-workflow の MCP ツール `pr_wait` を `pr_ref` に PR の URL、`mode` に `ci` を渡して呼び出す。CI が終わるか PR の状態が変わると、結果の `outcome` に 1 語が返る。
 
-クラウドのプロキシは、セッションにつないだリポの API だけを通すので、つないでいないリポの PR では、`ERROR: cannot keep waiting:` で止まる。
+クラウドのプロキシは、セッションにつないだリポの API だけを通すので、つないでいないリポの PR では、`cannot keep waiting` の失敗で止まる。
 
-```bash
-node <このスキルの base directory>/scripts/wait-pr.cjs ci <PR の URL>
-```
+間隔と上限は [Step 6](#step-6-マージを待ち受けて片付ける) と同じで、`interval_seconds` と `limit_seconds` に秒で渡せる。
 
-間隔と上限は [Step 6](#step-6-マージを待ち受けて片付ける) と同じで、3 つ目と 4 つ目の引数に秒で渡せる。
+待ちが長いと、Claude Code は呼び出しを background に移し、終わったときに通知で結果を渡す。呼び出しが待ちの終わりまで戻ったときは、通知を待たずに結果の `outcome` を読む。
+allowed-tools の許可はスキルを起動したターンの間だけ続き、通知で始まるターンでは切れている。そのため、待ちが終わった通知を受け取ったら、結果を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。
 
-allowed-tools の許可はスキルを起動したターンの間だけ続き、通知で始まるターンでは切れている。そのため、待ちが終わった通知を受け取ったら、出力を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。
-
-| 出力 | 次の手順 |
+| `outcome` | 次の手順 |
 |---|---|
 | `CI_PASSED` | Step 5 へ進む |
 | `CI_FAILED` | 公式の MCP の `pull_request_read`（`get_check_runs`）で失敗した check を、`get_job_logs` でそのログを読む。PR の変更が原因のものだけ修正して push し、待ち直す。関係ない失敗は利用者に伝えて止まる |
 | `NO_CHECKS` | CI の無いリポとみなし、その旨を伝えて Step 5 へ進む |
 | `CONFLICTING` | base とコンフリクトした。別のブランチの上にスタックしたブランチでは `pr_restack` でスタックし直し、ほかのブランチでは base の新しい先頭へ rebase して push し、待ち直す |
 | `DEQUEUED`・`MERGED`・`CLOSED` | Step 6 の表の同じ行に従う |
-| `TIMEOUT` | 同じコマンドで待ち直す |
-| `ERROR:` で始まる | 文を利用者に伝えて止まる |
+| `TIMEOUT` | 同じ入力で待ち直す |
+| 呼び出しの失敗 | 失敗の文を利用者に伝えて止まる |
 
 CI の失敗を修正するのは 3 回までにする。超えたら状況を利用者に伝えて止まる。コンフリクトの修正はこの回数に数えない。
 
@@ -201,24 +197,20 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 マージは、利用者が GitHub の画面で実施する。PR がマージされるか閉じられるまで待ち、マージされたらその場で片付ける。
 
-次のコマンドで待ち、PR の状態が変わったときに 1 語だけ出力する。Step 4 と同じく、Bash の background 実行で起動する。
+`pr_wait` を `pr_ref` に PR の URL、`mode` に `merge` を渡して呼び出す。PR の状態が変わると、結果の `outcome` に 1 語が返る。
 
-```bash
-node <このスキルの base directory>/scripts/wait-pr.cjs merge <PR の URL>
-```
+`pr_ref` と `mode` だけを渡すと、60 秒おきに PR を読む。上限は、クライアントが MCP の tasks に対応していれば 25 分、対応していなければ 14 分で、上限を過ぎると `TIMEOUT` が返る。間隔と上限は、`interval_seconds` と `limit_seconds` に秒で渡せる。
 
-待ち方と URL だけを渡すと、60 秒おきに PR を読み、25 分で切り上げる。間隔と上限は、3 つ目と 4 つ目の引数に秒で渡せる。
+待ちが終わった通知を受け取ったら、Step 4 と同じく Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから `outcome` に合う行を実行する。マージを待ち直したときも、待ちが終わるたびに呼び直す。
 
-待ちが終わった通知を受け取ったら、Step 4 と同じく Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから出力に合う行を実行する。マージを待ち直したときも、待ちが終わるたびに呼び直す。
-
-| 出力 | 次の手順 |
+| `outcome` | 次の手順 |
 |---|---|
 | `MERGED` | [マージされた後の片付け](references/after-merge.md) に従って片付ける |
 | `CLOSED` | PR がマージされずに閉じられた旨を利用者に伝えて止まる |
 | `CONFLICTING` | base とコンフリクトした。Step 4 に戻り、スタックし直すか base へ rebase してから CI とレビューの指摘に対応し、ここで待ち直す |
 | `CI_FAILED` | CI が成功した後で、再実行や push により失敗した。Step 4 に戻り、失敗した check を修正してから CI とレビューの指摘に対応し、ここで待ち直す |
 | `DEQUEUED` | merge queue のチェックが失敗したか、コンフリクトで queue から外された。スタックの子 PR では、親 PR が先にマージされて外れることもある。Step 4 に戻り、原因を修正してから待ち直す。修正する箇所が無ければ、もう一度マージのボタンを押すよう利用者に伝えて待ち直す |
-| `TIMEOUT` | 同じコマンドで待ち直す |
-| `ERROR:` で始まる | 文を利用者に伝えて止まる |
+| `TIMEOUT` | 同じ入力で待ち直す |
+| 呼び出しの失敗 | 失敗の文を利用者に伝えて止まる |
 
-待ちのコマンドが上限で中断されて何も出力せずに終わったときも、同じコマンドで待ち直す。
+呼び出しが上限で中断されて結果を返さずに終わったときも、同じ入力で待ち直す。

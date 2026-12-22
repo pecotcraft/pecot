@@ -1,13 +1,13 @@
-// app_create の鍵の登録先の決定を GitHub のテストダブルのサーバで、gh での登録を PATH の先頭の gh のテストダブルで確かめる。
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
+/* eslint-disable import-x/no-named-as-default-member -- libsodium の関数は、ready の後に default の値に入る */
+// app_create の鍵の登録先の決定と REST API での登録を GitHub のテストダブルのサーバで、gh のトークンの取得を PATH の先頭の gh のテストダブルで確かめる。
+import sodium from 'libsodium-wrappers'
 import { afterEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { installFakeExecutable, prependToPath, readFakeCalls } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
+import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
@@ -83,24 +83,11 @@ function restPaths(github: Readonly<FakeGithub>): readonly string[] {
   return github.requests().map(request => request.type === 'rest' ? `${request.method} ${request.path}` : request.type)
 }
 
-// gh は、auth token にテスト用のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する。failing の最初の引数の呼び出しは失敗する
-function setUpGh(failing?: string): string {
+// gh は、auth token にテスト用のトークンを返す
+function setUpGh(): void {
   const bin = makeTemporaryDirectory('pecot-repository-settings-bin-')
-  const stdinFile = path.join(bin, 'gh.stdin')
-  const failure = failing === undefined ? '' : `if [ "$1" = ${failing} ]; then echo 'HTTP 403: Resource not accessible by integration' >&2; exit 1; fi\n`
-  installFakeExecutable(bin, 'gh', `if [ "$1" = auth ] && [ "$2" = token ]; then echo '  gho_faketoken  '; exit 0; fi\ncat >> '${stdinFile}'\n${failure}exit 0\n`)
+  installFakeExecutable(bin, 'gh', `if [ "$1" = auth ] && [ "$2" = token ]; then echo '  gho_faketoken  '; exit 0; fi\nexit 1\n`)
   prependToPath(bin)
-  return bin
-}
-
-function ghStdin(bin: string): string {
-  try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- gh のテストダブルを置いた一時のディレクトリのファイル
-    return readFileSync(path.join(bin, 'gh.stdin'), 'utf8')
-  }
-  catch {
-    return ''
-  }
 }
 
 const ORGANIZATION_TARGET: RegistrationTarget = { target: 'organization', repositories: ['acme/a', 'acme/b'] }
@@ -230,58 +217,100 @@ describe('planRegistration', () => {
   })
 })
 
+interface Registering extends Planning {
+  /**
+  secret の本文の `encrypted_value` を、テストの秘密鍵で復号する
+  */
+  readonly open: (encrypted: unknown) => string
+}
+
+function writeRule(method: string, path_: string, status: number, body: unknown = {}): ResponseRule {
+  return { match: { method, path: path_ }, respond: { status, body }, times: 10 }
+}
+
+// 公開鍵を返し、secret と variable の書き込みを受ける GitHub。failing の「メソッド パス」は 403 にする
+async function setUpRegistering(scopes: readonly string[], failing?: string): Promise<Registering> {
+  await sodium.ready
+  const pair = sodium.crypto_box_keypair()
+  const statusOf = (method: string, path_: string, status: number): number => failing === `${method} ${path_}` ? 403 : status
+  const rules = scopes.flatMap((scope) => {
+    const secret = `${scope}/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY`
+    return [
+      rule(`${scope}/actions/secrets/public-key`, 200, { key_id: 'key-1', key: sodium.to_base64(pair.publicKey, sodium.base64_variants.ORIGINAL) }),
+      writeRule('PUT', secret, statusOf('PUT', secret, 201), failing === `PUT ${secret}` ? { message: 'Resource not accessible by integration' } : {}),
+      writeRule('POST', `${scope}/actions/variables`, 201),
+    ]
+  })
+  const ids = [rule('/repos/acme/a', 200, { id: 11, full_name: 'acme/a' }), rule('/repos/acme/b', 200, { id: 12, full_name: 'acme/b' })]
+  const planning = await setUpGithub([...rules, ...ids])
+  const open = (encrypted: unknown): string => {
+    const sealed = sodium.from_base64(String(encrypted), sodium.base64_variants.ORIGINAL)
+    return sodium.to_string(sodium.crypto_box_seal_open(sealed, pair.publicKey, pair.privateKey))
+  }
+  return { ...planning, open }
+}
+
+const BODY = z.record(z.string(), z.unknown())
+
+function writes(github: Readonly<FakeGithub>): readonly { readonly line: string, readonly body: Readonly<Record<string, unknown>> }[] {
+  return github.requests()
+    .filter(request => request.type === 'rest' && request.method !== 'GET')
+    .map(request => request.type === 'rest' ? { line: `${request.method} ${request.path}`, body: BODY.parse(request.body) } : { line: request.type, body: {} })
+}
+
 describe('registerKeys', () => {
-  it('組織とリポの登録先に、secret を先に variable を後に登録し、秘密鍵を標準入力だけで渡す', async () => {
-    await explains('鍵の登録のテストです。`gh` を組織の登録先、リポの登録先の順に、secret、variable の順で起動し、秘密鍵を引数に含めず標準入力で渡すことを確認します。')
-    const bin = givenStepSync('gh のテストダブルを PATH の先頭に置く', () => setUpGh())
-    const result = await whenStep('組織の登録先とリポの登録先に鍵を登録する', async () => await registerKeys([ORGANIZATION_TARGET, REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
-    thenStepSync('4 回の gh の後に両方の登録先を返し、秘密鍵は標準入力にだけある', () => {
-      expect(readFakeCalls(bin, 'gh')).toEqual([
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/c'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/c', '--body', CLIENT_ID],
+  it('gh を実行せずに、組織とリポの登録先に、secret を先に variable を後に REST API で登録する', async () => {
+    await explains('鍵の登録のテストです。`gh` が `PATH` に無くても、組織の登録先、リポの登録先の順に、secret、variable の順で REST API を呼び出すことを確認します。秘密鍵を、GitHub の公開鍵で暗号化した値だけで送ることも確認します。')
+    const { github, client, open } = await givenStep('PATH に gh が無く、GitHub が公開鍵を返す', async () => {
+      setEnvironment({ PATH: makeTemporaryDirectory('pecot-repository-settings-empty-') })
+      return await setUpRegistering(['/orgs/acme', '/repos/acme/c'])
+    })
+    const result = await whenStep('組織の登録先とリポの登録先に鍵を登録する', async () => await registerKeys(client, [ORGANIZATION_TARGET, REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
+    thenStepSync('4 回の書き込みの後に両方の登録先を返し、送った値を復号すると秘密鍵になる', () => {
+      const sent = writes(github)
+      expect(sent.map(each => each.line)).toEqual([
+        'PUT /orgs/acme/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY',
+        'POST /orgs/acme/actions/variables',
+        'PUT /repos/acme/c/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY',
+        'POST /repos/acme/c/actions/variables',
       ])
+      expect(sent[0]?.body).toMatchObject({ key_id: 'key-1', visibility: 'selected', selected_repository_ids: [11, 12] })
+      expect(sent[1]?.body).toEqual({ name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: CLIENT_ID, visibility: 'selected', selected_repository_ids: [11, 12] })
+      expect(sent[3]?.body).toEqual({ name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: CLIENT_ID })
+      expect(open(sent[0]?.body['encrypted_value'])).toBe(PRIVATE_KEY)
+      expect(open(sent[2]?.body['encrypted_value'])).toBe(PRIVATE_KEY)
+      expect(JSON.stringify(github.requests())).not.toContain(PRIVATE_KEY_MARK)
       expect(result).toEqual({ registered: [entry('organization', ['acme/a', 'acme/b']), entry('repository', ['acme/c'])] })
-      expect(ghStdin(bin)).toBe(`${PRIVATE_KEY}${PRIVATE_KEY}`)
     })
   })
 
-  it('最初の secret の登録が失敗すると、以降の gh を起動せず、登録先を返さずに失敗の要約を返す', async () => {
-    await explains('`gh` の登録が途中で失敗する場合のテストです。失敗した後の `gh` を起動せず、両方を登録できた登録先と、秘密鍵を含まない標準エラーの要約を返すことを確認します。')
-    const bin = givenStepSync('secret の登録で失敗する gh のテストダブルを置く', () => setUpGh('secret'))
-    const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
-    thenStepSync('最初の secret の失敗で止まり、登録先を返さず、失敗の要約を返す', () => {
-      expect(readFakeCalls(bin, 'gh')).toEqual([['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/c']])
-      expect(result).toEqual({ registered: [], failure: 'gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme/c failed with exit code 1: HTTP 403: Resource not accessible by integration' })
-    })
-  })
-
-  it('gh が標準エラーに秘密鍵を写して失敗しても、失敗の要約から秘密鍵の行を除く', async () => {
-    await explains('2 つ目の登録先で `gh secret set` が標準入力を標準エラーに写して失敗する場合のテストです。1 つ目の登録先だけを登録済みとして返し、失敗の要約に秘密鍵を含めないことを確認します。')
-    const bin = givenStepSync('標準入力を標準エラーに写し、acme/d の secret の登録で失敗する gh のテストダブルを置く', () => {
-      const directory = makeTemporaryDirectory('pecot-repository-settings-bin-')
-      installFakeExecutable(directory, 'gh', `cat >&2\nif [ "$1" = secret ] && [ "$5" = acme/d ]; then echo 'HTTP 422: Validation Failed' >&2; exit 1; fi\nexit 0\n`)
-      prependToPath(directory)
-      return directory
-    })
-    const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
+  it('2 つ目の登録先の secret の登録が失敗すると、以降を登録せず、1 つ目の登録先と失敗の要約を返す', async () => {
+    await explains('登録が途中で失敗する場合のテストです。失敗した後の variable を登録せず、両方を登録できた登録先と、秘密鍵を含まない失敗の要約を返すことを確認します。')
+    const { github, client } = await givenStep('acme/d の secret の登録だけが 403 になる', async () => await setUpRegistering(['/repos/acme/c', '/repos/acme/d'], 'PUT /repos/acme/d/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY'))
+    const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys(client, [REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('acme/c だけを返し、失敗の要約に秘密鍵が無い', () => {
-      expect(readFakeCalls(bin, 'gh')).toHaveLength(3)
-      expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme/d failed with exit code 1: HTTP 422: Validation Failed' })
+      expect(writes(github).map(each => each.line)).toHaveLength(3)
+      expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/d failed with HTTP 403: Resource not accessible by integration' })
       expect(JSON.stringify(result)).not.toContain(PRIVATE_KEY_MARK)
     })
   })
 
-  it('gh を起動できないと、起動の失敗を要約にして返す', async () => {
-    await explains('`gh` が `PATH` に存在しない場合のテストです。例外を投げずに、登録先を返さず、起動できなかったことを示す失敗の要約を返すことを確認します。')
-    givenStepSync('PATH に gh が無い', () => {
-      setEnvironment({ PATH: makeTemporaryDirectory('pecot-repository-settings-empty-') })
+  it('同じ名前の variable があると、値を書き換える', async () => {
+    await explains('variable の作成が 409 になる場合のテストです。同じ名前の variable の値を `PATCH` で書き換え、登録先を返すことを確認します。')
+    const { github, client } = await givenStep('acme/c の variable の作成が 409 になる', async () => {
+      await sodium.ready
+      const key = sodium.to_base64(sodium.crypto_box_keypair().publicKey, sodium.base64_variants.ORIGINAL)
+      return await setUpGithub([
+        rule('/repos/acme/c/actions/secrets/public-key', 200, { key_id: 'key-1', key }),
+        writeRule('PUT', '/repos/acme/c/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY', 201),
+        writeRule('POST', '/repos/acme/c/actions/variables', 409, { message: 'Already exists' }),
+        writeRule('PATCH', '/repos/acme/c/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', 204),
+      ])
     })
-    const result = await whenStep('リポの登録先に鍵を登録する', async () => await registerKeys([REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
-    thenStepSync('起動の失敗の要約を返す', () => {
-      expect(result.registered).toEqual([])
-      expect(result.failure).toMatch(/^could not run gh secret set PECOT_WORKFLOW_APP_PRIVATE_KEY --repo acme\/c: /u)
+    const result = await whenStep('リポの登録先に鍵を登録する', async () => await registerKeys(client, [REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
+    thenStepSync('PATCH で書き換え、登録先を返す', () => {
+      expect(writes(github).at(-1)).toEqual({ line: 'PATCH /repos/acme/c/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', body: { name: 'PECOT_WORKFLOW_APP_CLIENT_ID', value: CLIENT_ID } })
+      expect(result).toEqual({ registered: [entry('repository', ['acme/c'])] })
     })
   })
 })
@@ -289,7 +318,7 @@ describe('registerKeys', () => {
 describe('readGhToken', () => {
   it('gh auth token の標準出力の前後の空白を除いて返す', async () => {
     await explains('`gh auth token` でトークンを読むテストです。標準出力の前後の空白と改行を除いたトークンを返すことを確認します。')
-    givenStepSync('トークンを出力する gh のテストダブルを置く', () => setUpGh())
+    givenStepSync('トークンを出力する gh のテストダブルを置く', setUpGh)
     const token = await whenStep('gh のトークンを読む', async () => await readGhToken())
     thenStepSync('前後の空白を除いたトークンを返す', () => {
       expect(token).toBe('gho_faketoken')

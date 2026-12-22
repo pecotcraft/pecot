@@ -69,8 +69,8 @@ describe('MCP のサーバの起動', () => {
   const pinned = `${PACKAGE_NAME}@${claudeManifest.version}`
 
   it('.mcp.json は npx で、plugin.json と同じ版の npm の package を、15 分の打ち切りで起動する', async () => {
-    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動し、ツールの打ち切りを `app_create` の待機より長い 15 分にすることを確認します。')
-    const expected = givenStepSync('plugin.json と同じ版の npm の package が決まっている', () => ({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], timeout: 900_000 }))
+    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動することを確認します。ツールの打ち切りは `app_create` の待機より長い 15 分で、Node の fetch は環境変数のプロキシを使います。')
+    const expected = givenStepSync('plugin.json と同じ版の npm の package が決まっている', () => ({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], timeout: 900_000, env: { NODE_USE_ENV_PROXY: '1' } }))
     const server = whenStepSync('.mcp.json のサーバーの定義を読む', () => claudeServers.get(MCP_SERVER_NAME))
     thenStepSync('npx で同じ版の package を 15 分の打ち切りで起動する定義になっている', () => {
       expect(server).toEqual(expected)

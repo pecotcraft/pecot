@@ -22,7 +22,7 @@ entries:
       - '利用者が作成画面で App を作成すると、GitHub は一時コードと `state` をクエリに含めて、手元の HTTP サーバへリダイレクトします。呼び直しでは、`state` の一致を確かめます。その後、`POST /app-manifests/{code}/conversions` で一時コードを client ID と秘密鍵に交換します。'
       - '`registration` が `organization` のときは、組織の Actions に鍵を 1 組登録します。鍵は variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` です。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
       - '`registration` が `repository` のときは、`repos` のリポごとに、リポの Actions の variable と secret を登録します。'
-      - '鍵は `gh variable set` と `gh secret set` で登録します。秘密鍵は gh の標準入力で渡し、結果・gh の引数・標準エラーに出力しません。'
+      - '鍵は GitHub の REST API で登録します。secret は、登録先の公開鍵で暗号化して送ります。秘密鍵は結果と失敗の文に出力しません。'
       - 'ブラウザを作成画面に転送するページの URL は、提示してから 10 分で無効になります。呼び直しの無いまま 10 分が過ぎると、HTTP サーバを停止します。'
       - '成功すると、結果の `install_url` に、App をリポにインストールする URL を返します。App は、利用者がリポにインストールします。'
     stdin: none
@@ -50,7 +50,7 @@ entries:
       - kind: github-api
         when: '一時コードを App の鍵に交換できませんでした。事前の確認で、GitHub の API がほかの失敗を返したときも含みます。'
       - kind: partial-failure
-        when: 'App を作成した後に、gh による鍵の登録が失敗しました。登録済みの鍵は `registered` に含まれます。'
+        when: 'App を作成した後に、鍵の登録が失敗しました。登録済みの鍵は `registered` に含まれます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
@@ -70,7 +70,7 @@ entries:
         what: '組織の membership とプラン、リポの権限と visibility、登録先の variable `PECOT_WORKFLOW_APP_CLIENT_ID` を読みます。'
       - target: github
         kind: write
-        what: '一時コードを交換し、作成した App の鍵を受け取ります。`gh variable set` と `gh secret set` で、組織かリポの Actions の variable と secret を作成します。'
+        what: '一時コードを交換し、作成した App の鍵を受け取ります。REST API で、組織かリポの Actions の variable と secret を作成します。'
     prerequisites:
       - 'gh にログインします。組織に鍵を登録するときは、組織の owner のログインと、トークンの `admin:org` のスコープが必要です。リポに鍵を登録するときは、リポの admin のログインが必要です。'
       - 'クライアントが MCP の URL モードの elicitation を宣言します。'
@@ -93,7 +93,7 @@ entries:
         statement: '`owner_type` に `organization` を渡すと、App を作成し、組織の Actions に鍵を 1 組登録して `repos` を公開先にします'
       - id: PW-APP-CREATE-02
         pattern: ubiquitous
-        statement: '常に、秘密鍵を結果と gh の引数に含めず、gh の標準入力で渡します'
+        statement: '常に、秘密鍵を結果と失敗の文に含めず、登録先の公開鍵で暗号化して送ります'
       - id: PW-APP-CREATE-03
         pattern: event
         statement: 'GitHub Free の組織の private のリポを `repos` に渡すと、そのリポを組織の鍵の公開先に含めず、リポの Actions に鍵を登録します'
@@ -126,7 +126,7 @@ entries:
         statement: 'もし一時コードを交換できないなら、鍵を登録せずに、App の削除の手順と `conversion-failed` の `github-api` の失敗を返します'
       - id: PW-APP-CREATE-13
         pattern: unwanted
-        statement: 'もし gh による鍵の登録が失敗したなら、登録済みの鍵と、秘密鍵の作り直しの手順を含む `register-failed` の `partial-failure` の失敗を返します'
+        statement: 'もし鍵の登録が失敗したなら、登録済みの鍵と、秘密鍵の作り直しの手順を含む `register-failed` の `partial-failure` の失敗を返します'
   PW-BOARD-CHECK:
     summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
@@ -661,6 +661,150 @@ entries:
       - id: PW-ISSUE-DEPENDENCY-CHECK-10
         pattern: unwanted
         statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PR-ATTACHMENT-CREATE:
+    summary: '画像を PR の本文に添付します。画像の push と `pecot-github-ops.yml` の `pr-attach` の起動から完了の待ちまでを、1 回の呼び出しで行います。'
+    arguments:
+      pr_ref: '画像を添付する PR です。URL・`owner/repo#N`・番号のどれかを渡します。'
+      files: '添付する画像のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。PR の本文は、それぞれの画像を `./<ファイル名>` で参照します。'
+    constraints: []
+    details:
+      - '`pr-attach` が、PR の本文の `./<ファイル名>` の参照を、アップロードした画像の URL に置き換えます。'
+      - 'クライアントが MCP の tasks への対応を宣言していれば、task を返し、完了の後に task の結果を返します。'
+      - '`gh pr edit --attach` が動く環境では、エージェントは gh で添付します。このツールは、gh で添付できないときに使用します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        pull_request: '画像を添付した PR（`owner/repo/N`）です。'
+        attached: '添付した画像のファイル名です。'
+        run_url: '画像を添付した `pecot-github-ops.yml` の実行の URL です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '`files` が空か、ファイルでないパスか、同じ名前のファイルを含みます。PR が `directory` のリポと違うリポにあるときと、ほかの引数の誤りも含みます。'
+      - kind: repo-setting-missing
+        when: 'リポに `pecot-github-ops.yml` が無いか、`pr-attach` の operation を持たない古い版です。失敗の文に `workflow_install` の案内を含めます。'
+      - kind: github-auth
+        when: 'GitHub の認証に失敗しました。'
+      - kind: github-not-found
+        when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
+      - kind: github-rate-limit
+        when: 'GitHub の API が rate limit の超過を返しました。'
+      - kind: github-api
+        when: '`pr-attach` の起動に失敗したか、実行が見つからないか、10 分で終わらないか、実行が `ok: false` を返しました。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外か、一時ブランチの push か fetch に失敗しました。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: process
+        kind: read
+        what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
+      - target: git
+        kind: write
+        what: 'ファイルを 1 つの commit にして、remote の一時ブランチ `pecot-attach/<ID>` へ push します。作業ツリー・index・HEAD は変更しません。'
+      - target: github
+        kind: write
+        what: 'REST API で `pecot-github-ops.yml` の `pr-attach` を起動します。`pr-attach` が画像をアップロードし、PR の本文を書き換えます。'
+      - target: github
+        kind: read
+        what: '`pecot-github-ops.yml` の実行と job のログを、完了まで 5 秒おきに読みます。'
+    prerequisites:
+      - 'リポの既定のブランチに `pecot-github-ops.yml` があります。'
+      - 'リポに secret `PECOT_ATTACH_TOKEN` があります。'
+      - 'リポに push でき、Actions を起動できるトークンがあります。'
+    idempotent: false
+    examples:
+      - arguments:
+          pr_ref: acme/app#7
+          files: [.playwright-mcp/shot.png]
+        note: '`shot.png` を PR 7 の本文に添付します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PR-ATTACHMENT-CREATE-01
+        pattern: unwanted
+        statement: 'もし PR が `directory` のリポと違うリポにあるなら、画像を push せずに、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-ATTACHMENT-CREATE-02
+        pattern: event
+        statement: '画像を渡すと、一時ブランチ `pecot-attach/<ID>` へ push し、PR の番号と一時ブランチを params に渡して `pr-attach` を起動します。リポに `pecot-github-ops.yml` が無いと、`workflow_install` の案内を含む `repo-setting-missing` の失敗を返します'
+  PW-PR-ATTACHMENT-RENDER:
+    summary: 'Markdown を GitHub の描画で HTML にし、github-markdown-css 付きのページとして保存します。PR に添付するスクリーンショットを撮るためのページです。'
+    arguments:
+      files: '描画する Markdown（`.md`）のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。'
+      destination: 'ページを保存するディレクトリです。`<名前>.md` が `<名前>.html` になります。'
+    constraints: []
+    details:
+      - 'Markdown の push、`pecot-github-ops.yml` の `markdown-render` の起動、完了の待ち、描画された HTML の fetch を、1 回の呼び出しで行います。'
+      - '保存するページは、同梱の github-markdown-css を含みます。外部の CSS を参照しません。'
+      - 'クライアントが MCP の tasks への対応を宣言していれば、task を返し、完了の後に task の結果を返します。'
+      - '一時ブランチは描画の後も残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを削除します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        pages: '保存したページの絶対パスです。`file://` の URL で開いてスクリーンショットを撮ります。'
+        run_url: 'Markdown を描画した `pecot-github-ops.yml` の実行の URL です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '`files` が空か、ファイルでないパスか、`.md` でないファイルか、同じ名前のファイルを含みます。ほかの引数の誤りも含みます。'
+      - kind: repo-setting-missing
+        when: 'リポに `pecot-github-ops.yml` が無いか、`markdown-render` の operation を持たない古い版です。失敗の文に `workflow_install` の案内を含めます。'
+      - kind: github-auth
+        when: 'GitHub の認証に失敗しました。'
+      - kind: github-not-found
+        when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
+      - kind: github-rate-limit
+        when: 'GitHub の API が rate limit の超過を返しました。'
+      - kind: github-api
+        when: '`markdown-render` の起動に失敗したか、実行が見つからないか、10 分で終わらないか、実行が `ok: false` を返しました。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外か、一時ブランチの push か fetch に失敗しました。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: process
+        kind: read
+        what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
+      - target: git
+        kind: write
+        what: 'ファイルを 1 つの commit にして、remote の一時ブランチ `pecot-render/<ID>` へ push します。作業ツリー・index・HEAD は変更しません。 描画の後に、一時ブランチを fetch します。'
+      - target: github
+        kind: write
+        what: 'REST API で `pecot-github-ops.yml` の `markdown-render` を起動します。`markdown-render` が、描画した HTML を一時ブランチに commit します。'
+      - target: github
+        kind: read
+        what: '`pecot-github-ops.yml` の実行と job のログを、完了まで 5 秒おきに読みます。'
+      - target: file
+        kind: write
+        what: '`destination` に、Markdown ごとの HTML のページを書きます。'
+    prerequisites:
+      - 'リポの既定のブランチに `pecot-github-ops.yml` があります。'
+      - 'リポに push でき、Actions を起動できるトークンがあります。'
+    idempotent: false
+    examples:
+      - arguments:
+          files: [.pecot/work/12/body.md]
+          destination: .pecot/work/12
+        note: '`body.md` を描画し、`.pecot/work/12/body.html` に保存します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PR-ATTACHMENT-RENDER-01
+        pattern: unwanted
+        statement: 'もし `.md` でないファイルを渡したなら、push せず、ワークフローも起動せずに、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-ATTACHMENT-RENDER-02
+        pattern: unwanted
+        statement: 'もしリポの既定のブランチに `pecot-github-ops.yml` が無いなら、`workflow_install` の案内を含む `repo-setting-missing` の失敗を返します。作業ツリー・index・HEAD は変更しません'
   PW-PR-CHECK:
     summary: '公式の MCP の `create_pull_request`・`update_pull_request`・`merge_pull_request` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
@@ -1028,6 +1172,82 @@ entries:
       - id: PW-PR-RESTACK-37
         pattern: unwanted
         statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PR-WAIT:
+    summary: 'PR の CI が終わるか、PR がマージされるか閉じられるまで待ち、待ちを終えた理由を返します。GitHub の REST API で読みます。'
+    arguments:
+      pr_ref: '待つ PR です。URL・`owner/repo#N`・番号のどれかを渡します。'
+      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・チェックの失敗でも終わります。'
+      interval_seconds: '読み直す間隔の秒数です。'
+      limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
+    constraints: []
+    details:
+      - 'PR、PR の timeline、head の commit の check run と commit status を、GitHub の REST API で読みます。gh は、トークンの取得（`gh auth token`）だけに使用します。'
+      - 'クライアントが MCP の tasks への対応を宣言していれば、task を返し、待ちが終わった後に task の結果を返します。'
+      - '`outcome` は、`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。'
+      - '`DEQUEUED` は、待ちを始めた後に PR が merge queue から外れたときに返します。'
+      - 'GitHub の読み取りが続けて失敗したときは、待ちを中止して失敗を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        outcome: '待ちを終えた理由です。'
+        pull_request: '読んだ PR（`owner/repo/N`）です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '`pr_ref` が PR として読めないなど、引数の誤りがあります。'
+      - kind: github-auth
+        when: 'GitHub の認証に失敗しました。'
+      - kind: github-not-found
+        when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
+      - kind: github-rate-limit
+        when: 'GitHub の API が rate limit の超過を返しました。'
+      - kind: github-api
+        when: 'GitHub の読み取りが続けて失敗しました。失敗の文は `cannot keep waiting` で始まります。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: process
+        kind: read
+        what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
+      - target: github
+        kind: read
+        what: 'PR、PR の timeline、head の commit の check run と commit status を、間隔ごとに読みます。'
+    prerequisites:
+      - 'PR のリポを読めるトークンがあります。'
+    idempotent: true
+    examples:
+      - arguments:
+          pr_ref: https://github.com/acme/app/pull/7
+          mode: ci
+        note: 'PR 7 の CI が終わるまで待ちます。'
+      - arguments:
+          pr_ref: acme/app#7
+          mode: merge
+        note: 'PR 7 がマージされるか閉じられるまで待ちます。'
+    default_notes:
+      interval_seconds: '60 です。'
+      limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
+    behaviors:
+      - id: PW-PR-WAIT-01
+        pattern: event
+        statement: '`mode` に `ci` を渡すと、head の commit のチェックがすべて成功した PR で、`outcome` に `CI_PASSED` を返します'
+      - id: PW-PR-WAIT-02
+        pattern: event
+        statement: '`mode` に `merge` を渡すと、マージされた PR で、`outcome` に `MERGED` を返します'
+      - id: PW-PR-WAIT-03
+        pattern: unwanted
+        statement: 'もし `limit_seconds` を過ぎても待ちを終える状態にならないなら、`outcome` に `TIMEOUT` を返します'
+      - id: PW-PR-WAIT-04
+        pattern: unwanted
+        statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
   PW-PROJECT-ACTIVATE:
     summary: 初期化済みのボードの設定ファイルを、公式の MCP で読んだ結果から書き、アクティブにします。GitHub を読み書きしません。
     arguments:

@@ -1,13 +1,11 @@
 // app_create の振る舞い（PW-APP-CREATE-*）を、2026-07-28 の版でつないだ同じプロセスの MCP のクライアントから呼んで確かめる。
-// GitHub はサーバのテストダブル、gh は PATH の先頭のテストダブルで置き換える。ブラウザの操作は、クライアントの elicitation の受け口が代わりに行う。
+// GitHub はサーバのテストダブルで置き換える。gh のテストダブルは、トークンだけを返す。ブラウザの操作は、クライアントの elicitation の受け口が代わりに行う。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { InMemoryTransport } from '@modelcontextprotocol/client'
 import type { ElicitResult } from '@modelcontextprotocol/client'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { installFakeExecutable, prependToPath, readFakeCalls } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
@@ -39,6 +37,18 @@ function rule(method: string, path_: string, status: number, body: unknown, head
 }
 
 const NOT_FOUND = { message: 'Not Found' }
+// sealed box の宛先にできる 32 バイトの値。テストダブルは復号しない
+const PUBLIC_KEY = Buffer.alloc(32, 7).toString('base64')
+const REPOSITORY_IDS: ReadonlyMap<string, number> = new Map([['acme/a', 101], ['acme/b', 102], ['kohei/x', 201]])
+
+// 公開鍵を返し、secret と variable の登録を受ける
+function registration(scope: string, secretStatus = 201): readonly ResponseRule[] {
+  return [
+    rule('GET', `${scope}/actions/secrets/public-key`, 200, { key_id: 'key-1', key: PUBLIC_KEY }),
+    rule('PUT', `${scope}/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY`, secretStatus, secretStatus === 201 ? {} : { message: 'Resource not accessible by integration' }),
+    rule('POST', `${scope}/actions/variables`, 201, {}),
+  ]
+}
 
 function organizationOwner(role = 'admin', scopes = 'admin:org, repo, workflow'): ResponseRule {
   return rule('GET', '/user/memberships/orgs/acme', 200, { role, state: 'active', organization: { login: 'acme' } }, { 'x-oauth-scopes': scopes })
@@ -62,7 +72,7 @@ function repositoryKeys(fullName: string, secretStatus = 404): readonly Response
 
 function repository(fullName: string, visibility: string): readonly ResponseRule[] {
   return [
-    rule('GET', `/repos/${fullName}`, 200, { full_name: fullName, visibility, private: visibility === 'private', permissions: { admin: true } }),
+    rule('GET', `/repos/${fullName}`, 200, { id: REPOSITORY_IDS.get(fullName), full_name: fullName, visibility, private: visibility === 'private', permissions: { admin: true } }),
     ...repositoryKeys(fullName),
   ]
 }
@@ -73,7 +83,7 @@ function conversion(status = 201): ResponseRule {
     : { message: 'Not Found' })
 }
 
-const PAID_ORGANIZATION: readonly ResponseRule[] = [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), ...repositoryKeys('acme/b'), conversion()]
+const PAID_ORGANIZATION: readonly ResponseRule[] = [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repository('acme/a', 'private'), ...repository('acme/b', 'private'), conversion()]
 
 interface Visit {
   readonly action: URL
@@ -186,14 +196,13 @@ afterEach(async () => {
   }))
 })
 
-// gh は、auth token にテスト用のトークンを返し、ほかの呼び出しの標準入力を gh.stdin に追記する
+// gh は、auth token にテスト用のトークンを返し、ほかの呼び出しを記録する
 async function setUpFakes(rules: readonly ResponseRule[], failing?: 'secret'): Promise<Fakes> {
-  const github = await startFakeGithub(rules)
+  const scopes = ['/orgs/acme', ...[...REPOSITORY_IDS].map(([fullName]) => `/repos/${fullName}`)]
+  const github = await startFakeGithub([...rules, ...scopes.flatMap(scope => registration(scope, failing === undefined ? 201 : 403))])
   opened.push(github)
   const bin = makeTemporaryDirectory('pecot-app-create-bin-')
-  const stdinFile = path.join(bin, 'gh.stdin')
-  const failure = failing === undefined ? '' : `if [ "$1" = ${failing} ]; then echo 'HTTP 403: Resource not accessible by integration' >&2; exit 1; fi\n`
-  installFakeExecutable(bin, 'gh', `if [ "$1" = auth ] && [ "$2" = token ]; then echo gho_faketoken; exit 0; fi\ncat >> '${stdinFile}'\n${failure}exit 0\n`)
+  installFakeExecutable(bin, 'gh', 'if [ "$1" = auth ] && [ "$2" = token ]; then echo gho_faketoken; exit 0; fi\nexit 0\n')
   prependToPath(bin)
   setEnvironment({ PECOT_GITHUB_API_URL: github.url })
   return { github, bin }
@@ -203,14 +212,22 @@ function ghCalls(fakes: Readonly<Fakes>): readonly (readonly string[])[] {
   return readFakeCalls(fakes.bin, 'gh').filter(call => call[0] !== 'auth')
 }
 
-function ghStdin(fakes: Readonly<Fakes>): string {
-  try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- gh のテストダブルを置いた一時のディレクトリのファイル
-    return readFileSync(path.join(fakes.bin, 'gh.stdin'), 'utf8')
-  }
-  catch {
-    return ''
-  }
+const BODY = z.looseObject({ name: z.string().optional(), value: z.string().optional(), encrypted_value: z.string().optional(), selected_repository_ids: z.array(z.number()).optional() })
+
+// GitHub のテストダブルが受けた登録の要求を、[種類, 登録先, 公開先のリポの ID か値] の順に並べる
+function registrations(fakes: Readonly<Fakes>): readonly (readonly unknown[])[] {
+  return fakes.github.requests().flatMap((request): readonly (readonly unknown[])[] => {
+    if (request.type !== 'rest') return []
+    const body = BODY.safeParse(request.body).data ?? {}
+    const secretScope = request.method === 'PUT' ? /^(.+)\/actions\/secrets\/PECOT_WORKFLOW_APP_PRIVATE_KEY$/u.exec(request.path)?.[1] : undefined
+    if (secretScope !== undefined) return [['secret', secretScope, ...body.selected_repository_ids === undefined ? [] : [body.selected_repository_ids]]]
+    const variable = request.method === 'POST' ? /^(.+)\/actions\/variables$/u.exec(request.path)?.[1] : undefined
+    return variable === undefined ? [] : [['variable', variable, ...body.selected_repository_ids === undefined ? [] : [body.selected_repository_ids], body.value]]
+  })
+}
+
+function sentBodies(fakes: Readonly<Fakes>): string {
+  return JSON.stringify(fakes.github.requests().map(request => request.type === 'rest' ? request.body : undefined))
 }
 
 function conversions(fakes: Readonly<Fakes>): number {
@@ -313,17 +330,18 @@ interface StopAfterUrl {
 describe('app_create', () => {
   it('組織のリポを渡すと、App を作成し、鍵を組織に 1 組登録して公開先にリポを選ぶ', async (context) => {
     await verifies(context, 'PW-APP-CREATE-01')
-    await explains('組織 `acme` の owner が、有料のプランの組織のリポ 2 つを渡した場合のテストです。作成画面で App を作成すると、`gh` で組織の variable と secret を公開先 2 つで 1 回ずつ登録し、結果に App と登録先が入ることを確認します。')
+    await explains('組織 `acme` の owner が、有料のプランの組織のリポ 2 つを渡した場合のテストです。作成画面で App を作成すると、組織の variable と secret を公開先 2 つで 1 回ずつ登録し、結果に App と登録先が入ることを確認します。')
     const log: BrowserLog = { visits: [] }
     const fakes = await givenStep('組織 acme の owner で、組織に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a', 'acme/b'], owner_type: 'organization' }, { browser: createsApp(log) }))
     await thenStep('組織の作成画面を開き、鍵を組織に登録して、App と登録先を返す', async () => {
       expect(call.outcome.isError).toBe(false)
       expect(`${log.visits[0]?.action.origin ?? ''}${log.visits[0]?.action.pathname ?? ''}`).toBe(ORGANIZATION_CREATE_URL)
-      expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'a,b'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'a,b', '--body', CLIENT_ID],
+      expect(registrations(fakes)).toEqual([
+        ['secret', '/orgs/acme', [101, 102]],
+        ['variable', '/orgs/acme', [101, 102], CLIENT_ID],
       ])
+      expect(ghCalls(fakes)).toEqual([])
       expect(call.outcome.structured).toMatchObject({
         app: { slug: 'pecot-workflow-acme', html_url: 'https://github.com/apps/pecot-workflow-acme' },
         install_url: 'https://github.com/apps/pecot-workflow-acme/installations/new',
@@ -334,17 +352,18 @@ describe('app_create', () => {
     })
   })
 
-  it('App を作成しても、秘密鍵を結果と gh の引数に出さず、gh の標準入力で渡す', async (context) => {
+  it('App を作成しても、秘密鍵を結果に出さず、登録先の公開鍵で暗号化して送る', async (context) => {
     await verifies(context, 'PW-APP-CREATE-02')
-    await explains('作成した App の秘密鍵の扱いのテストです。秘密鍵が結果の JSON と `gh` の引数に含まれず、`gh secret set` の標準入力で渡されることを確認します。')
+    await explains('作成した App の秘密鍵の扱いのテストです。秘密鍵が結果の JSON と GitHub への要求に平文で含まれず、暗号化した値が secret の登録の要求で送られることを確認します。')
     const log: BrowserLog = { visits: [] }
     const fakes = await givenStep('組織 acme の owner で、組織に PECOT_WORKFLOW_APP_* が無い', async () => await setUpFakes(PAID_ORGANIZATION))
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: createsApp(log) }))
-    await thenStep('秘密鍵は結果と引数に無く、標準入力にある', () => {
+    await thenStep('秘密鍵は結果と要求に平文で無く、暗号化した値が送られる', () => {
       expect(call.outcome.isError).toBe(false)
       expect(JSON.stringify(call.raw)).not.toContain(PRIVATE_KEY_MARK)
-      expect(JSON.stringify(readFakeCalls(fakes.bin, 'gh'))).not.toContain(PRIVATE_KEY_MARK)
-      expect(ghStdin(fakes)).toContain(PRIVATE_KEY)
+      expect(sentBodies(fakes)).not.toContain(PRIVATE_KEY_MARK)
+      expect(sentBodies(fakes)).toMatch(/"encrypted_value":"[A-Za-z0-9+/=]{40,}"/u)
+      expect(ghCalls(fakes)).toEqual([])
     })
   })
 
@@ -363,11 +382,11 @@ describe('app_create', () => {
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a', 'acme/b'], owner_type: 'organization' }, { browser: createsApp(log) }))
     await thenStep('acme/b は組織の公開先、acme/a はリポに登録する', () => {
       expect(call.outcome.isError).toBe(false)
-      expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--org', 'acme', '--repos', 'b'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--org', 'acme', '--repos', 'b', '--body', CLIENT_ID],
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/a'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
+      expect(registrations(fakes)).toEqual([
+        ['secret', '/orgs/acme', [102]],
+        ['variable', '/orgs/acme', [102], CLIENT_ID],
+        ['secret', '/repos/acme/a'],
+        ['variable', '/repos/acme/a', CLIENT_ID],
       ])
       expect(call.outcome.structured['registered']).toEqual([
         { target: 'organization', repositories: ['acme/b'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] },
@@ -378,7 +397,7 @@ describe('app_create', () => {
 
   it('GitHub Free の組織の private リポだけを渡すと、組織の鍵を確かめずに、リポの Actions へ鍵を登録する', async (context) => {
     await verifies(context, 'PW-APP-CREATE-03')
-    await explains('GitHub Free の組織で、private のリポ `acme/a` だけを渡した場合のテストです。組織に別の App の鍵があり、gh に `admin:org` が無くても止まらず、`acme/a` にリポの鍵を登録することを確認します。')
+    await explains('GitHub Free の組織で、private のリポ `acme/a` だけを渡した場合のテストです。組織に別の App の鍵があり、トークンに `admin:org` が無くても止まらず、`acme/a` にリポの鍵を登録することを確認します。')
     const log: BrowserLog = { visits: [] }
     const fakes = await givenStep('組織 acme が GitHub Free で、組織に別の App の鍵があり、gh に admin:org が無い', async () => await setUpFakes([
       organizationOwner('admin', 'repo, workflow'),
@@ -390,9 +409,9 @@ describe('app_create', () => {
     const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: createsApp(log) }))
     await thenStep('組織の鍵で止まらず、acme/a にリポの鍵を登録する', () => {
       expect(call.outcome.isError).toBe(false)
-      expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'acme/a'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
+      expect(registrations(fakes)).toEqual([
+        ['secret', '/repos/acme/a'],
+        ['variable', '/repos/acme/a', CLIENT_ID],
       ])
     })
   })
@@ -407,9 +426,9 @@ describe('app_create', () => {
       expect(call.outcome.isError).toBe(false)
       expect(`${log.visits[0]?.action.origin ?? ''}${log.visits[0]?.action.pathname ?? ''}`).toBe(USER_CREATE_URL)
       expect(log.visits[0]?.manifest).toMatchObject({ name: 'pecot-workflow-kohei' })
-      expect(ghCalls(fakes)).toEqual([
-        ['secret', 'set', 'PECOT_WORKFLOW_APP_PRIVATE_KEY', '--repo', 'kohei/x'],
-        ['variable', 'set', 'PECOT_WORKFLOW_APP_CLIENT_ID', '--repo', 'kohei/x', '--body', CLIENT_ID],
+      expect(registrations(fakes)).toEqual([
+        ['secret', '/repos/kohei/x'],
+        ['variable', '/repos/kohei/x', CLIENT_ID],
       ])
       await expectMatchesOutputSchema(call.outcome)
     })
@@ -432,7 +451,7 @@ describe('app_create', () => {
       expect(call.outcome.isError).toBe(true)
       expect(call.elicitations).toBe(0)
       expect(conversions(fakes)).toBe(0)
-      expect(ghCalls(fakes)).toEqual([])
+      expect(registrations(fakes)).toEqual([])
       expect(call.outcome.structured['kind']).toBe(kind)
       expectProblem(call.outcome, code, next)
       await expectMatchesOutputSchema(call.outcome)
@@ -444,7 +463,7 @@ describe('app_create', () => {
     { name: '10 分のうちにリダイレクトが届かない', id: 'PW-APP-CREATE-10', code: 'timeout', kind: 'other', next: /delete/u, browser: 'leaves', failing: undefined, conversionStatus: 201 },
     { name: '/callback の state が一致しない', id: 'PW-APP-CREATE-11', code: 'state-mismatch', kind: 'other', next: /app_create/u, browser: 'forges', failing: undefined, conversionStatus: 201 },
     { name: '一時コードの交換が失敗した', id: 'PW-APP-CREATE-12', code: 'conversion-failed', kind: 'github-api', next: /delete/u, browser: 'creates', failing: undefined, conversionStatus: 404 },
-    { name: 'gh の登録が失敗した', id: 'PW-APP-CREATE-13', code: 'register-failed', kind: 'partial-failure', next: /private key/u, browser: 'creates', failing: 'secret', conversionStatus: 201 },
+    { name: '鍵の登録が失敗した', id: 'PW-APP-CREATE-13', code: 'register-failed', kind: 'partial-failure', next: /private key/u, browser: 'creates', failing: 'secret', conversionStatus: 201 },
   ])('URL を出した後に「$name」と、鍵を登録せずに $code を返す', async ({ name, id, code, kind, next, browser, failing, conversionStatus }, context) => {
     await verifies(context, id)
     await explains(`作成画面の URL を提示した後に止まる場合のテストです。条件が「${name}」の場合に、鍵を登録せず、\`${code}\` とやり直しの手順を返すことを確認します。`)
@@ -458,7 +477,7 @@ describe('app_create', () => {
     await thenStep(`鍵を登録せず、problems に ${code} とやり直しの手順が入る`, async () => {
       expect(call.outcome.isError).toBe(true)
       expect(call.elicitations).toBe(1)
-      expect(ghCalls(fakes).filter(call_ => call_[0] === 'variable')).toEqual([])
+      expect(registrations(fakes).filter(each => each[0] === 'variable')).toEqual([])
       expect(call.outcome.structured['kind']).toBe(kind)
       expect(call.outcome.structured['registered'] ?? []).toEqual([])
       expectProblem(call.outcome, code, next)
