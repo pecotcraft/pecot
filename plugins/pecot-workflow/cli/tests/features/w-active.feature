@@ -106,3 +106,15 @@ Feature: w-active
 
   @req-w-active-006
   Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
+
+  @req-w-active-007
+  Rule: w-active と w-quick は、実装方法の内容と、実装方法についての計画のレビューの指摘を、計画の Implementation の下にだけ記載する
+
+  @req-w-active-008
+  Rule: w-active と w-quick は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
+
+  @req-w-active-009
+  Rule: w-plan-reviewer は、シナリオのレビューで、計画を Cucumber の公式文書の BDD の定義と比べる。実装方法を記述した Rule・シナリオ・質問と、変更の前と後で結果が同じシナリオは、削除するよう指摘する
+
+  @req-w-active-010
+  Rule: w-plan-reviewer は、実装方法のレビューで、計画の実装方法が標準・公式の方法と、その最新の版の方法に合っているかを最初に確認する。標準に合っていない点は不適合として、公式文書の出典と、標準に合う形を添えて指摘する

@@ -55,12 +55,12 @@ describe('templatesDirectory・templateFile', () => {
 })
 
 describe('comment/plan.md の実体の見出しの集合（#1140）', () => {
-  it('plan.md の見出しは 3 つの h2 で、先頭のガイドコメントの見出しは含まない', async () => {
-    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。h2 の `Story`・`Rules`・`Questions` を、この順に抽出することを確認します。')
+  it('plan.md の見出しは 4 つの h2 で、先頭のガイドコメントの見出しは含まない', async () => {
+    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。h2 の `Story`・`Rules`・`Questions`・`Implementation` を、この順に抽出することを確認します。')
     const file = givenStepSync('comment の plan のテンプレートがある', () => templateFile('comment', 'plan'))
     const names = whenStepSync('plan.md の h2 の見出しを読む', () => h2Names(file))
-    thenStepSync('見出しが 3 つの h2 で、先頭のガイドコメントの見出しを含まない', () => {
-      expect(names).toEqual(['Story', 'Rules', 'Questions'])
+    thenStepSync('見出しが 4 つの h2 で、先頭のガイドコメントの見出しを含まない', () => {
+      expect(names).toEqual(['Story', 'Rules', 'Questions', 'Implementation'])
     })
   })
 })

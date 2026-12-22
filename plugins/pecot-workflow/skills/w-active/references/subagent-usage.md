@@ -35,7 +35,7 @@ Agent ツール:
   name: w-implementer-1
   subagent_type: w-implementer
   model: エージェントのモデルの基準で単位ごとに選んだモデル
-  prompt: 単位の対象のファイル、計画の Rules と Questions の該当箇所、expected_output
+  prompt: 単位の対象のファイル、計画の Rules・Questions・Implementation の該当箇所、expected_output
 ```
 
 - モデルの基準は [エージェントのモデル](#エージェントのモデル) にある

@@ -73,3 +73,9 @@ Feature: w-quick
 
   @req-w-quick-009
   Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
+
+  @req-w-quick-010
+  Rule: w-active と w-quick は、実装方法の内容と、実装方法についての計画のレビューの指摘を、計画の Implementation の下にだけ記載する
+
+  @req-w-quick-011
+  Rule: w-active と w-quick は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く

@@ -38,7 +38,7 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 
 ### Step 3: 計画の承認を頼む
 
-`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画の全文を返信に書き、続けて計画の承認の決定のカードを出している。
+`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画の Story・Rules・Questions を返信に書き、続けて計画の承認の決定のカードを出している。
 
 `list_threads` を `state: blocked` で呼び、`next_cursor` が無くなるまで読む。
 各スレッドを `read_thread` で読み、`tool` が `ask_decision` の記録からカードを探す。
@@ -51,7 +51,7 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 ### プランが届いています [#⁠<Issue の番号>](#<スレッドの id>)
 ```
 
-利用者がチャットと Issue を行き来せずに計画を読めるよう、リンク先は、計画の全文を返信で示したスレッドとする。`<スレッドの id>` には `read_thread` の結果の `thread_id` を書く。
+利用者がチャットと Issue を行き来せずに計画を読めるよう、リンク先は、計画の Story・Rules・Questions を返信で示したスレッドとする。`<スレッドの id>` には `read_thread` の結果の `thread_id` を書く。
 リンクの文字は `#` と番号の間に U+2060（word joiner）を入れた `#⁠<Issue の番号>` にする。
 
 ### Step 4: 着手のカードを出す
