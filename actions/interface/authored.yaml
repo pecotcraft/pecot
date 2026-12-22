@@ -401,7 +401,7 @@ entries:
     constraints: []
     details:
       - '判定は、上から順に見て、最初に当たったもので決めます。'
-      - '自動レビューの step が `success` で `conclusion` が空なら、書きません。PR のブランチで雛形を変えたので、action がレビューを飛ばした run です。合言葉で起こし直してもこの PR では動かないことを、`skipped` の行で知らせます。'
+      - '自動レビューの step が `success` で `conclusion` が空なら、書きません。PR のブランチでワークフローを変えたので、action がレビューを飛ばした run です。合言葉で起こし直してもこの PR では動かないことを、`skipped` の行で知らせます。'
       - 'job が `success` のときは、コメントを書かずに、理由を `skipped` の行に出します。'
       - 'job が `cancelled` のときは、`limit` として書きます。時間の上限と、人が run を取り消したときを見分けません。'
       - 'job が `failure` のときは、まず `execution-file` の最後の `result` の行を見ます。'
@@ -517,7 +517,7 @@ entries:
         statement: '`since` に空の値を渡すと、止まった場所を「分からない」と書きます'
       - id: PA-REVIEW-FINISH-19
         pattern: event
-        statement: '自動レビューの step が `success` で `conclusion` が空だと、PR を読まずに、雛形の食い違いを理由に添えた `skipped` の行を出します'
+        statement: '自動レビューの step が `success` で `conclusion` が空だと、PR を読まずに、ワークフローの食い違いを理由に添えた `skipped` の行を出します'
   PA-TRACKER-SYNC:
     summary: 'ワークフローが動くリポで、`source` に選んだものの一覧を、open の Tracker に書き直します。`dependabot` は人の判断を待つ Dependabot の PR、`security` は open のセキュリティ alert です。`issue-surface` は、GitHub の今のスキーマと Issue の機能の写しとの差です。'
     arguments:
@@ -1102,7 +1102,7 @@ entries:
       - '`project-view` は `project`・`name`・`column`・`row` を受け、列と行を単一選択の欄で分けたボードのビューを作ります。同じ名前のビューがあれば、作らずに返します。'
       - '`project-link` は `project`・`repo` を受け、リポをボードにつなぎます。`repo` を省くと、ワークフローが動くリポを使います。'
       - '`repo-settings` は、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を返します。'
-      - '`workflow-doctor` は、secret と variable の名前と、checkout したリポに置いた pecot のワークフローの雛形の目印を返します。値は読みません。揃っているかの判定はしません。'
+      - '`workflow-doctor` は、secret と variable の名前と、checkout したリポに置いた pecot-actions のワークフローの目印を返します。値は読みません。揃っているかの判定はしません。'
       - '`pr-attach` は `pr`・`branch` を受け、一時ブランチの画像を PR の本文に載せます。`branch` は `pecot-attach/` で始まる名前に限ります。'
       - '`pr-attach` は、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
       - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけのファイルで、拡張子は png・jpg・jpeg・gif・webp・svg・mp4・mov・webm です。数は 50 個までです。合わないものが 1 つでもあれば、何も載せません。'
@@ -1177,13 +1177,13 @@ entries:
         what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前を読みます。'
       - target: file
         kind: read
-        what: '`workflow-doctor` は、checkout したリポの `.github/workflows` の下の pecot の雛形を読みます。'
+        what: '`workflow-doctor` は、checkout したリポの `.github/workflows` の下の pecot のワークフローを読みます。'
       - target: file
         kind: write
         what: '`pr-attach` は、`RUNNER_TEMP` の下に新しいディレクトリを作って画像を書き、gh が終わったら消します。'
     prerequisites:
       - '`workflow_dispatch` で起動したワークフローの step で呼びます。`workflow-doctor` は、リポを checkout した後の step で呼びます。'
-      - '操作に合った権限を持つ GitHub トークンが要ります。権限は `pecot-github-ops.yml` の雛形の先頭のコメントにあります。'
+      - '操作に合った権限を持つ GitHub トークンが要ります。権限は `pecot-github-ops.yml` の先頭のコメントにあります。'
     idempotent: false
     examples:
       - arguments:
@@ -1253,7 +1253,7 @@ entries:
         statement: '`repo-settings` を呼ぶと、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を返します。`delete_branch_on_merge` が返らなければ `github-auth` を返します'
       - id: PA-GITHUB-OPS-13
         pattern: event
-        statement: '`workflow-doctor` を呼ぶと、secret と variable の名前と、置いたワークフローの雛形の目印を返します。読めない一覧は `complete: false` にします'
+        statement: '`workflow-doctor` を呼ぶと、secret と variable の名前と、置いた pecot-actions のワークフローの目印を返します。読めない一覧は `complete: false` にします'
       - id: PA-GITHUB-OPS-15
         pattern: ubiquitous
         statement: '常に、トークンの値を、結果の行と標準エラーに書きません'

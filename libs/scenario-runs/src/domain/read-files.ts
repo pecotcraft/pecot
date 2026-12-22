@@ -317,6 +317,8 @@ export function readFiles(input: ReadFilesInput): ReadFiles {
     if (inputs === undefined) return { known: false, files: [] }
     for (const file of inputs) files.add(file)
     for (const file of filesUnder(input.repoFiles, `${project.root}/cli/templates/`)) files.add(file)
+    // workflow_install・workflow_doctor は cli/workflows/ の pecot-actions のワークフローを読む
+    for (const file of filesUnder(input.repoFiles, `${project.root}/cli/workflows/`)) files.add(file)
   }
   return { known: true, files: [...files].toSorted(byCodePoint) }
 }

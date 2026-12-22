@@ -127,8 +127,8 @@ describe('decideReviewFinish', () => {
   it.for<[string, FinishInput]>([
     ['job も成功', finishInput({ job: 'success', outcome: 'success', conclusion: '' })],
     ['後の step で job が失敗', finishInput({ job: 'failure', outcome: 'success', conclusion: '' })],
-  ])('自動レビューの step が成功で conclusion が空の場合（%s）は、雛形の食い違いとして書かない', async ([name, input]) => {
-    await explains('Actions の雛形とのずれがある場合のテストです。自動レビューの step が成功なのに `conclusion` が空のとき、コメントを書かず、理由を `workflow-mismatch` として省略することを確認します。')
+  ])('自動レビューの step が成功で conclusion が空の場合（%s）は、ワークフローの食い違いとして書かない', async ([name, input]) => {
+    await explains('Actions のワークフローとのずれがある場合のテストです。自動レビューの step が成功なのに `conclusion` が空のとき、コメントを書かず、理由を `workflow-mismatch` として省略することを確認します。')
     const finish = givenStepSync(`自動レビューの step が成功で、conclusion が空の状況（${name}）がある`, () => input)
     const decision = whenStepSync('書く内容を決める', () => decideReviewFinish(finish))
     thenStepSync('コメントを書かず、理由を workflow-mismatch として省略する', () => {

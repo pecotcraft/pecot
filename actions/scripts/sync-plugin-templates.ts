@@ -1,4 +1,4 @@
-// actions/templates/ の雛形を、pecot-workflow が配る写し（cli/templates/workflow/）に書き写す。
+// actions/workflows/ のワークフローを、pecot-workflow が配る写し（cli/workflows/）に書き写す。
 // マーケットプレイスはプラグインのディレクトリだけを配るので、写しを commit する。
 /* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは 2 つの固定のディレクトリだけ */
 import { copyFileSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
@@ -7,8 +7,8 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
-export const SOURCE = path.join(ROOT, 'actions', 'templates')
-export const COPY = path.join(ROOT, 'plugins', 'pecot-workflow', 'cli', 'templates', 'workflow')
+export const SOURCE = path.join(ROOT, 'actions', 'workflows')
+export const COPY = path.join(ROOT, 'plugins', 'pecot-workflow', 'cli', 'workflows')
 const WRITE_COMMAND = 'pnpm --dir actions run sync-templates --write'
 
 function names(directory: string): string[] {
@@ -38,7 +38,7 @@ function main(mode: string | undefined): number {
   if (mode === '--check') {
     const stale = staleCopies()
     if (stale.length === 0) return 0
-    process.stderr.write(`error: the plugin copies differ from actions/templates: ${stale.join(', ')}\n  run: ${WRITE_COMMAND}\n`)
+    process.stderr.write(`error: the plugin copies differ from actions/workflows: ${stale.join(', ')}\n  run: ${WRITE_COMMAND}\n`)
     return 1
   }
   process.stderr.write('error: usage: pnpm run sync-templates --check | --write\n')

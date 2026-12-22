@@ -33,6 +33,7 @@ const W_HELP = [
   `${ROOT}/skills/w-help/references/skills.md`,
 ]
 const TEMPLATE = `${ROOT}/cli/templates/issue.md`
+const WORKFLOW = `${ROOT}/cli/workflows/pecot-review.yml`
 const REPO_FILES: readonly string[] = [
   FEATURE,
   STEPS,
@@ -43,6 +44,7 @@ const REPO_FILES: readonly string[] = [
   `${ROOT}/skills/w-pr/references/review.md`,
   `${ROOT}/cli/src/main.ts`,
   TEMPLATE,
+  WORKFLOW,
   'plugins/pecot-visual/.claude-plugin/plugin.json',
   'plugins/pecot-visual/skills/v-drawio/SKILL.md',
   'libs/workflow-core/src/index.ts',
@@ -112,16 +114,16 @@ describe('readFiles', () => {
     })
   })
 
-  it('pecot のサーバの MCP のツールを呼んだ子のセッションは、build の入力と cli/templates の下を返す', async () => {
-    await explains('読み込まれたファイルの求め方のテストです。pecot-workflow のサーバのツールを呼んだ場合に、失敗の結果でも、build の入力と `cli/templates/` の下を返すことを確認します。build の入力は `libs/workflow-core` を含みます。')
+  it('pecot のサーバの MCP のツールを呼んだ子のセッションは、build の入力と cli/templates・cli/workflows の下を返す', async () => {
+    await explains('読み込まれたファイルの求め方のテストです。pecot-workflow のサーバのツールを呼んだ場合に、失敗の結果でも、build の入力と `cli/templates/`・`cli/workflows/` の下を返すことを確認します。build の入力は `libs/workflow-core` を含みます。')
     const input = givenStepSync('workflow_doctor を呼んだ stream-json と、pecot-workflow の build の入力がある', () => base({
       stream: fixture('mcp-tool'),
       targetInputs: new Map([['pecot-workflow', BUILD_INPUTS]]),
     }))
     const read = whenStepSync('読み込まれたファイルを求める', () => ({ projects: requiredProjects(input), files: readFiles(input) }))
-    thenStepSync('build の入力と cli/templates の下を含めて返す', () => {
+    thenStepSync('build の入力と cli/templates・cli/workflows の下を含めて返す', () => {
       expect(read.projects).toEqual([PECOT_WORKFLOW])
-      expect(read.files).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP, ...BUILD_INPUTS, TEMPLATE]) })
+      expect(read.files).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP, ...BUILD_INPUTS, TEMPLATE, WORKFLOW]) })
     })
   })
 

@@ -127,6 +127,7 @@ make_test_repo() {
         plugins/pecot-workflow/package.json \
         plugins/pecot-workflow/cli/package.json \
         plugins/pecot-workflow/cli/templates \
+        plugins/pecot-workflow/cli/workflows \
         plugins/pecot-workflow/scripts/release \
         LICENSE \
         | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
@@ -539,9 +540,9 @@ SCAN_JS
 }
 
 @test "配布ツリーが MCP サーバの起動と実行時に読むファイルをすべて同梱する" {
-    explains "配布ツリーに同梱するファイルのテストです。\`cli/dist\` の起動に要るファイルと、ソースと同じ一覧のテンプレートがあることを確認します。"
+    explains "配布ツリーに同梱するファイルのテストです。\`cli/dist\` の起動に要るファイルと、ソースと同じ一覧のテンプレートと pecot-actions のワークフローがあることを確認します。"
     given_step "dry-run で作った配布ツリーとソースのテンプレートがある"
-    local entry dist_template_list template_source_list
+    local entry dist_template_list template_source_list workflow_source_list
     when_step "配布ツリーのテンプレートの一覧を読む"
     dist_template_list="$(cd "$DIST/cli/templates" && find . -type f | sort)"
     then_step "起動に要るファイルがあり、テンプレートの一覧がソースの全ファイルと同じになっている"
@@ -553,6 +554,10 @@ SCAN_JS
     template_source_list="$(cd "$WORKFLOW_ROOT/cli/templates" && find . -type f | sort)"
     assert_equal "$dist_template_list" "$template_source_list"
     [ -n "$template_source_list" ] || fail "cli/templates の一覧が空で、空同士の一致になっている"
+    # workflow_install が読む pecot-actions のワークフローも、ソースの全ファイルの一覧と比べる。
+    workflow_source_list="$(cd "$WORKFLOW_ROOT/cli/workflows" && find . -type f | sort)"
+    assert_equal "$(cd "$DIST/cli/workflows" && find . -type f | sort)" "$workflow_source_list"
+    [ -n "$workflow_source_list" ] || fail "cli/workflows の一覧が空で、空同士の一致になっている"
 }
 
 @test "配布ツリーが .gitignore・ソースマップ・cert を含まず、ルートの LICENSE を同梱する" {

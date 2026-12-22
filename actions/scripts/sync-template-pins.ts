@@ -1,6 +1,6 @@
-// .github/workflows/ の写しの action の版を、actions/templates/ の雛形と、pecot-workflow が配る写しに書き写す。
+// .github/workflows/ の写しの action の版を、actions/workflows/ のワークフローと、pecot-workflow が配る写しに書き写す。
 // Dependabot は .github/workflows/ の写しだけを上げるので、dependabot-commit.yml が Dependabot の PR で動かす。
-/* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは固定のディレクトリの雛形と写しだけ */
+/* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは固定のディレクトリのワークフローと写しだけ */
 import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -33,7 +33,7 @@ export function pinsOf(text: string): ReadonlyMap<string, string> {
 }
 
 /**
-雛形の `uses:` の行のうち、pins にある action の版を pins の値に置き換える
+ワークフローの `uses:` の行のうち、pins にある action の版を pins の値に置き換える
 */
 export function withPins(template: string, pins: ReadonlyMap<string, string>): string {
   return template.split('\n').map((line) => {
@@ -46,7 +46,7 @@ export function withPins(template: string, pins: ReadonlyMap<string, string>): s
 }
 
 /**
-雛形ごとに、同じ名前の写しの版を書き写す。書き換えた雛形の名前を返す。写しの無い雛形は飛ばす
+ワークフローごとに、同じ名前の写しの版を書き写す。書き換えたワークフローの名前を返す。写しの無いワークフローは飛ばす
 */
 export function syncPins(source: string = SOURCE, workflows: string = WORKFLOWS): string[] {
   const copies = new Set(readdirSync(workflows))
@@ -70,7 +70,7 @@ function main(mode: string | undefined): number {
     process.stderr.write('error: usage: pnpm run sync-template-pins --write\n')
     return 2
   }
-  for (const name of syncPins()) process.stdout.write(`updated: actions/templates/${name}\n`)
+  for (const name of syncPins()) process.stdout.write(`updated: actions/workflows/${name}\n`)
   writeCopies()
   return 0
 }

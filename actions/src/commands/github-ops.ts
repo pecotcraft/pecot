@@ -1,6 +1,6 @@
 // github-ops。公式の MCP に手の無い GitHub の操作を 1 つ行い、結果を PECOT_RESULT の 1 行で返す。
 // 何を書くかは呼ぶ側（pecot-workflow の計算）が決める。この処理は渡された中身を書くか、読んだ値を返すだけにする。
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは雛形と RUNNER_TEMP の下だけ */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのはワークフローと RUNNER_TEMP の下だけ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -443,7 +443,7 @@ async function renderMarkdownBranch(parameters: Readonly<{ branch: string }>, co
 }
 
 /**
-operation の一覧。鍵は雛形の choice と同じ順にする
+operation の一覧。鍵はワークフローの choice と同じ順にする
 */
 export const OPERATIONS = {
   'link-branch': operation(LINK_BRANCH_PARAMS, linkBranch),

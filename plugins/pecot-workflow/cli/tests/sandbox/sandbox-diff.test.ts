@@ -88,7 +88,7 @@ const REVIEW = [
   '',
 ].join('\n')
 
-// 囲みの中が雛形の既定のままの写し
+// 囲みの中がワークフローの既定のままの写し
 const DEFAULT_BLOCKS_REVIEW = REVIEW
   .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
   .replace('      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n', '')
@@ -619,7 +619,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
 
   it('pecot-review.yml の囲みの中身だけが違う写しは、ずれに出さない', async () => {
     await explains('利用者が自分のリポジトリに合わせて書く囲みの扱いのテストです。`pecot-review.yml` の `pecot-review:*:begin` と `:end` の間の行だけが違う場合に、「ずれは 0 件」と表示することを確認します。')
-    givenStepSync('テスト環境に、囲みの中が雛形の既定のままの写しを置く', () => {
+    givenStepSync('テスト環境に、囲みの中がワークフローの既定のままの写しを置く', () => {
       scene = setUpScene()
       expect(DEFAULT_BLOCKS_REVIEW).not.toBe(REVIEW)
       scene.sandbox.files['pecot-review.yml'] = DEFAULT_BLOCKS_REVIEW

@@ -1,4 +1,4 @@
-"""このリポの自動レビューのワークフローが、配布する雛形の写しであることを確かめる。"""
+"""このリポの自動レビューのワークフローが、actions/workflows/pecot-review.yml の写しであることを確かめる。"""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ import pytest
 from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_TEMPLATE = "actions/templates/pecot-review.yml"
+_TEMPLATE = "actions/workflows/pecot-review.yml"
 _COPY = ".github/workflows/pecot-review.yml"
 
-# pecot の action のタグはリリースが書き換えるので伏せる。ほかの action は版まで比べる（Dependabot が上げた写しの版は、dependabot-commit.yml が雛形へ書き写す）
+# pecot の action のタグはリリースが書き換えるので伏せる。ほかの action は版まで比べる（Dependabot が上げた写しの版は、dependabot-commit.yml が actions/workflows/ へ書き写す）
 _ACTION_REF = re.compile(r"^(\s*(?:- )?uses: pecotcraft/pecot/actions/[a-z-]+)@.*$", re.MULTILINE)
-# 写しは、既定のブランチを .pecot-actions に置き、そこの action を呼ぶ。雛形の `pecotcraft/pecot/actions/<処理>@<ref>` に読み替えて比べる
+# 写しは、既定のブランチを .pecot-actions に置き、そこの action を呼ぶ。actions/workflows/pecot-review.yml の `pecotcraft/pecot/actions/<処理>@<ref>` に読み替えて比べる
 _LOCAL_ACTION = re.compile(
     r"^(\s*(?:- )?uses: )\./\.pecot-actions/actions/([a-z-]+)$", re.MULTILINE
 )
@@ -40,18 +40,20 @@ def _masked(path: str) -> str:
 
 
 @allure.title(
-    "自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて雛形と一致する"
+    "自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて actions/workflows/pecot-review.yml と一致する"
 )
 def test_workflow_is_a_copy_of_the_template() -> None:
-    """`.github/workflows/pecot-review.yml` と配布する雛形を比較するテストです。pecot の action のタグと、このリポだけの checkout の step を除いた内容が、雛形と一致することを確認します。"""
-    with given_step("ワークフローの写しと雛形のファイルがある"):
+    """`.github/workflows/pecot-review.yml` と actions/workflows/pecot-review.yml を比較するテストです。pecot の action のタグと、このリポだけの checkout の step を除くと、両者が一致することを確認します。"""
+    with given_step("写しと actions/workflows/pecot-review.yml のファイルがある"):
         pass
-    with when_step("写しと雛形を、pecot の action のタグとこのリポだけの step を伏せて読む"):
+    with when_step(
+        "写しと actions/workflows/pecot-review.yml を、pecot の action のタグとこのリポだけの step を伏せて読む"
+    ):
         copy = _masked(_COPY)
         template = _masked(_TEMPLATE)
-    with then_step("写しが雛形と同じことを確かめる"):
+    with then_step("写しが actions/workflows/pecot-review.yml と同じことを確かめる"):
         assert copy == template, (
-            f"{_COPY} が雛形と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で雛形へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、"
+            f"{_COPY} が {_TEMPLATE} と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で actions/workflows/ へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、"
             "pecot の action を `./.pecot-actions/actions/<処理>` に替え、Finish の前に Check out the pecot actions の step を足す"
         )
 
@@ -74,7 +76,7 @@ def test_copy_checks_out_the_default_branch_for_the_pecot_actions() -> None:
 @allure.title("{path} は、npm のパッケージを呼ぶ step を持たない")
 @pytest.mark.parametrize("path", [_COPY, _TEMPLATE])
 def test_no_step_runs_the_npm_package(path: str) -> None:
-    """自動レビューのワークフローとその雛形で、pecot の処理の呼び方のテストです。`@pecot/workflow-mcp` を npx で呼ぶ行が存在しないことを確認します。"""
+    """自動レビューのワークフローと actions/workflows/pecot-review.yml で、pecot の処理の呼び方のテストです。`@pecot/workflow-mcp` を npx で呼ぶ行が存在しないことを確認します。"""
     with given_step(f"{path} のワークフローのファイルがある"):
         pass
     with when_step("ワークフローを読む"):
@@ -92,7 +94,7 @@ def test_no_step_runs_the_npm_package(path: str) -> None:
     ],
 )
 def test_every_action_is_pinned(path: str, pecot_action: re.Pattern[str]) -> None:
-    """自動レビューのワークフローとその雛形の、`uses:` の行のテストです。pecot の action を呼ぶ行があり、ほかの action がすべて 40 桁の SHA で固定されていることを確認します。"""
+    """自動レビューのワークフローと actions/workflows/pecot-review.yml の、`uses:` の行のテストです。pecot の action を呼ぶ行があり、ほかの action がすべて 40 桁の SHA で固定されていることを確認します。"""
     with given_step(f"{path} のワークフローのファイルがある"):
         pass
     with when_step("ワークフローの uses の行を集める"):

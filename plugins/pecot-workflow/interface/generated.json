@@ -79,7 +79,7 @@
         },
         {
           "word": "install",
-          "meaning": "雛形をリポに書き出す"
+          "meaning": "ワークフローをリポに書き出す"
         },
         {
           "word": "create",

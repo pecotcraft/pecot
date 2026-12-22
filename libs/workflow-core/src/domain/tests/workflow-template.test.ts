@@ -20,12 +20,12 @@ function review(): NonNullable<ReturnType<typeof findWorkflowTemplate>> {
   return template
 }
 
-describe('雛形の一覧', () => {
-  it('review の行が、名前・雛形のファイル・置き先を持ち、要る設定としてモデルの認証だけを持つ', async () => {
-    await explains('ワークフローのテンプレート一覧のテストです。一覧が `board-sync` から `github-ops` までの 4 つの順に並び、`review` の行がファイル名・配置先と、必要な設定としてモデルの認証だけを持つことを確認します。')
-    const templates = givenStepSync('ワークフローのテンプレートの一覧がある', () => WORKFLOW_TEMPLATES)
+describe('ワークフローの一覧', () => {
+  it('review の行が、名前・ワークフローのファイル・置き先を持ち、要る設定としてモデルの認証だけを持つ', async () => {
+    await explains('ワークフローの一覧のテストです。一覧が `board-sync` から `github-ops` までの 4 つの順に並び、`review` の行がファイル名・配置先と、必要な設定としてモデルの認証だけを持つことを確認します。')
+    const templates = givenStepSync('ワークフローの一覧がある', () => WORKFLOW_TEMPLATES)
     const templateNames = whenStepSync('一覧の名前を順に読む', () => templates.map(template => template.name))
-    const template = whenStepSync('review の雛形を取り出す', () => review())
+    const template = whenStepSync('一覧から review の行を取り出す', () => review())
     thenStepSync('4 つの名前を順に返し、review の行がファイル名・配置先と、モデルの認証だけの必要な設定を持つ', () => {
       expect(templateNames).toEqual(['board-sync', 'review', 'handoff', 'github-ops'])
       expect(template.templateFile).toBe('pecot-review.yml')
@@ -36,11 +36,11 @@ describe('雛形の一覧', () => {
     })
   })
 
-  it('handoff の行は、引き継ぎのテンプレートと配置先を持ち、review と同じエージェント用の認証を必要とする', async () => {
-    await explains('ワークフローのテンプレート一覧のテストです。`handoff` の行が、引き継ぎのテンプレートと配置先を持ち、`review` と同じエージェント用の認証を必要とすることを確認します。')
+  it('handoff の行は、pecot-handoff.yml と配置先を持ち、review と同じエージェント用の認証を必要とする', async () => {
+    await explains('ワークフローの一覧のテストです。`handoff` の行が、pecot-handoff.yml と配置先を持ち、`review` と同じエージェント用の認証を必要とすることを確認します。')
     const name = givenStepSync('名前 handoff がある', () => 'handoff')
-    const template = whenStepSync('名前でテンプレートを探す', () => findWorkflowTemplate(name))
-    thenStepSync('引き継ぎのテンプレートと配置先を持ち、review と同じ認証を必要とする行を返す', () => {
+    const template = whenStepSync('名前でワークフローを探す', () => findWorkflowTemplate(name))
+    thenStepSync('pecot-handoff.yml と配置先を持ち、review と同じ認証を必要とする行を返す', () => {
       expect(template?.templateFile).toBe('pecot-handoff.yml')
       expect(template?.destination).toBe('.github/workflows/pecot-handoff.yml')
       expect(template?.requirements).toBe(review().requirements)
@@ -48,9 +48,9 @@ describe('雛形の一覧', () => {
   })
 
   it('一覧に存在しない名前を渡すと、undefined を返す', async () => {
-    await explains('ワークフローのテンプレート一覧のテストです。一覧に存在しない名前を渡した場合に、`undefined` を返すことを確認します。')
+    await explains('ワークフローの一覧のテストです。一覧に存在しない名前を渡した場合に、`undefined` を返すことを確認します。')
     const name = givenStepSync('一覧に存在しない名前 deploy がある', () => 'deploy')
-    const template = whenStepSync('名前でテンプレートを探す', () => findWorkflowTemplate(name))
+    const template = whenStepSync('名前でワークフローを探す', () => findWorkflowTemplate(name))
     thenStepSync('何も返さない', () => {
       expect(template).toBeUndefined()
     })
@@ -59,18 +59,18 @@ describe('雛形の一覧', () => {
 
 describe('readTemplateVersion', () => {
   it('1 行目のマーカーから、名前と版を読み取る', async () => {
-    await explains('テンプレートの版を読み取る関数のテストです。1 行目に `# pecot-workflow-template: review 2` のマーカーがある場合に、名前 `review` と版 `2` を返すことを確認します。')
-    const text = givenStepSync('1 行目に review 2 のマーカーを持つテンプレートがある', () => BUNDLED)
-    const version = whenStepSync('テンプレートの版を読み取る', () => readTemplateVersion(text))
+    await explains('ワークフローの版を読み取る関数のテストです。1 行目に `# pecot-workflow-template: review 2` のマーカーがある場合に、名前 `review` と版 `2` を返すことを確認します。')
+    const text = givenStepSync('1 行目に review 2 のマーカーを持つワークフローがある', () => BUNDLED)
+    const version = whenStepSync('ワークフローの版を読み取る', () => readTemplateVersion(text))
     thenStepSync('名前 review と版 2 を返す', () => {
       expect(version).toEqual({ name: 'review', version: 2 })
     })
   })
 
   it('1 行目にマーカーが存在しない場合は、undefined を返す', async () => {
-    await explains('テンプレートの版を読み取る関数のテストです。1 行目にマーカーが存在しない場合に、`undefined` を返すことを確認します。')
+    await explains('ワークフローの版を読み取る関数のテストです。1 行目にマーカーが存在しない場合に、`undefined` を返すことを確認します。')
     const text = givenStepSync('1 行目にマーカーを持たないファイルがある', () => 'name: review\n# pecot-workflow-template: review 2\n')
-    const version = whenStepSync('テンプレートの版を読み取る', () => readTemplateVersion(text))
+    const version = whenStepSync('ワークフローの版を読み取る', () => readTemplateVersion(text))
     thenStepSync('何も返さない', () => {
       expect(version).toBeUndefined()
     })
@@ -79,36 +79,36 @@ describe('readTemplateVersion', () => {
 
 describe('isOutdated', () => {
   it('版が同じ場合は、古くないと判定する', async () => {
-    await explains('テンプレートが古いかを判定する関数のテストです。インストール済みのファイルと同梱のテンプレートの版が同じ場合に、古くないと判定することを確認します。')
-    const installed = givenStepSync('同梱のテンプレートと版が同じ、インストール済みのファイルがある', () => BUNDLED)
-    const isStale = whenStepSync('テンプレートが古いかを判定する', () => isOutdated(installed, BUNDLED))
+    await explains('ワークフローが古いかを判定する関数のテストです。インストール済みのファイルと同梱のワークフローの版が同じ場合に、古くないと判定することを確認します。')
+    const installed = givenStepSync('同梱のワークフローと版が同じ、インストール済みのファイルがある', () => BUNDLED)
+    const isStale = whenStepSync('ワークフローが古いかを判定する', () => isOutdated(installed, BUNDLED))
     thenStepSync('古くないと判定する', () => {
       expect(isStale).toBe(false)
     })
   })
 
   it('版が小さい場合は、古いと判定する', async () => {
-    await explains('テンプレートが古いかを判定する関数のテストです。インストール済みのファイルの版が同梱のテンプレートより小さい場合に、古いと判定することを確認します。')
-    const installed = givenStepSync('同梱のテンプレートより版が小さい、インストール済みのファイルがある', () => BUNDLED.replace('review 2', 'review 1'))
-    const isStale = whenStepSync('テンプレートが古いかを判定する', () => isOutdated(installed, BUNDLED))
+    await explains('ワークフローが古いかを判定する関数のテストです。インストール済みのファイルの版が同梱のワークフローより小さい場合に、古いと判定することを確認します。')
+    const installed = givenStepSync('同梱のワークフローより版が小さい、インストール済みのファイルがある', () => BUNDLED.replace('review 2', 'review 1'))
+    const isStale = whenStepSync('ワークフローが古いかを判定する', () => isOutdated(installed, BUNDLED))
     thenStepSync('古いと判定する', () => {
       expect(isStale).toBe(true)
     })
   })
 
   it('マーカーが存在しないファイルは、古いと判定する', async () => {
-    await explains('テンプレートが古いかを判定する関数のテストです。マーカーが存在しないファイルを、古いと判定することを確認します。')
+    await explains('ワークフローが古いかを判定する関数のテストです。マーカーが存在しないファイルを、古いと判定することを確認します。')
     const installed = givenStepSync('マーカーを持たないファイルがある', () => 'name: review\n')
-    const isStale = whenStepSync('テンプレートが古いかを判定する', () => isOutdated(installed, BUNDLED))
+    const isStale = whenStepSync('ワークフローが古いかを判定する', () => isOutdated(installed, BUNDLED))
     thenStepSync('古いと判定する', () => {
       expect(isStale).toBe(true)
     })
   })
 
   it('マーカーの名前が異なる場合は、古いと判定する', async () => {
-    await explains('テンプレートが古いかを判定する関数のテストです。マーカーの名前が同梱のテンプレートと異なる場合に、古いと判定することを確認します。')
-    const installed = givenStepSync('マーカーの名前が同梱のテンプレートと異なるファイルがある', () => BUNDLED.replace('review 2', 'deploy 9'))
-    const isStale = whenStepSync('テンプレートが古いかを判定する', () => isOutdated(installed, BUNDLED))
+    await explains('ワークフローが古いかを判定する関数のテストです。マーカーの名前が同梱のワークフローと異なる場合に、古いと判定することを確認します。')
+    const installed = givenStepSync('マーカーの名前が同梱のワークフローと異なるファイルがある', () => BUNDLED.replace('review 2', 'deploy 9'))
+    const isStale = whenStepSync('ワークフローが古いかを判定する', () => isOutdated(installed, BUNDLED))
     thenStepSync('古いと判定する', () => {
       expect(isStale).toBe(true)
     })
@@ -116,18 +116,18 @@ describe('isOutdated', () => {
 })
 
 describe('userLines', () => {
-  it('囲みの中にある、同梱のテンプレートに存在しない行を返す', async () => {
-    await explains('利用者が追加した行を取り出す関数のテストです。囲みの中に、同梱のテンプレートに存在しない行がある場合に、その行を返すことを確認します。')
-    const installed = givenStepSync('囲みの中に、同梱のテンプレートに存在しない行を足した雛形がある', () => BUNDLED.replace('  # Add steps here.', '  # Add steps here.\n  - run: pnpm install'))
+  it('囲みの中にある、同梱のワークフローに存在しない行を返す', async () => {
+    await explains('利用者が追加した行を取り出す関数のテストです。囲みの中に、同梱のワークフローに存在しない行がある場合に、その行を返すことを確認します。')
+    const installed = givenStepSync('囲みの中に、同梱のワークフローに存在しない行を足したワークフローがある', () => BUNDLED.replace('  # Add steps here.', '  # Add steps here.\n  - run: pnpm install'))
     const lines = whenStepSync('利用者が追加した行を取り出す', () => userLines(installed, BUNDLED))
     thenStepSync('足した行を返す', () => {
       expect(lines).toEqual(['  - run: pnpm install'])
     })
   })
 
-  it('囲みの外の行と、同梱のテンプレートと同じ行は返さない', async () => {
-    await explains('利用者が追加した行を取り出す関数のテストです。囲みの外の行と、同梱のテンプレートと同じ行を、返さないことを確認します。')
-    const installed = givenStepSync('囲みの外に行を足した雛形がある', () => `${BUNDLED}extra: true\n`)
+  it('囲みの外の行と、同梱のワークフローと同じ行は返さない', async () => {
+    await explains('利用者が追加した行を取り出す関数のテストです。囲みの外の行と、同梱のワークフローと同じ行を、返さないことを確認します。')
+    const installed = givenStepSync('囲みの外に行を足したワークフローがある', () => `${BUNDLED}extra: true\n`)
     const lines = whenStepSync('利用者が追加した行を取り出す', () => userLines(installed, BUNDLED))
     thenStepSync('何も返さない', () => {
       expect(lines).toEqual([])
@@ -226,7 +226,7 @@ describe('evaluateRequirements（board-sync）', () => {
     { name: 'PAT の変数と secret', secrets: ['PECOT_BOARD_SYNC_TOKEN'], variables: ['PECOT_BOARD_SYNC_USE_PAT'], state: 'ok' },
     { name: 'App の変数だけ', secrets: [], variables: ['PECOT_BOARD_SYNC_APP_CLIENT_ID'], state: 'missing' },
   ])('$name があると、token の組の項目を $state にする', async (row) => {
-    await explains(`\`board-sync\` のテンプレートの、必要な設定の判定のテストです。${row.name}がある場合に、トークンの組の項目を \`${row.state}\` と判定することを確認します。`)
+    await explains(`\`board-sync\` のワークフローの、必要な設定の判定のテストです。${row.name}がある場合に、トークンの組の項目を \`${row.state}\` と判定することを確認します。`)
     const settings = givenStepSync(`${row.name}が存在する`, () => names(row.secrets, row.variables))
     const results = whenStepSync('必要な設定を判定する', () => evaluateRequirements(requirements, settings))
     thenStepSync(`トークンの組の項目を ${row.state} と判定する`, () => {
@@ -245,8 +245,8 @@ const PECOT_ACTION_STEPS = [
 
 describe('pecot の action の参照', () => {
   it('タグで pecot の action を指す行から、action の名前とタグを出てくる順に読む', async () => {
-    await explains('雛形の中の pecot の action の参照を読む `pecotActionReferences` のテストです。タグで pecot の action を指す行から、action の名前とタグを出現順に返し、ほかの action の行は含めないことを確認します。')
-    const text = givenStepSync('pecot の action とほかの action を指す行を含む雛形がある', () => PECOT_ACTION_STEPS)
+    await explains('ワークフローの中の pecot の action の参照を読む `pecotActionReferences` のテストです。タグで pecot の action を指す行から、action の名前とタグを出現順に返し、ほかの action の行は含めないことを確認します。')
+    const text = givenStepSync('pecot の action とほかの action を指す行を含むワークフローがある', () => PECOT_ACTION_STEPS)
     const references = whenStepSync('pecot の action の参照を読む', () => pecotActionReferences(text))
     thenStepSync('action の名前とタグを出現順に返し、ほかの action の行は含めない', () => {
       expect(references).toEqual([

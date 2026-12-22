@@ -201,7 +201,7 @@ def test_project_set_is_the_expected_one(nx_bin: Path) -> None:
                 "libs/workflow-core/src/domain/config.ts",
                 {"workflow-core", "pecot-workflow", "pecot-actions"},
             ),
-            # pecot-workflow は actions の雛形の写しを持ち、implicitDependencies で actions に頼る。
+            # pecot-workflow は pecot-actions のワークフローの写しを持ち、implicitDependencies で actions に頼る。
             ("actions/src/entry.ts", {"pecot-actions", "pecot-workflow"}),
         ]
     ),
@@ -520,8 +520,8 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     [
-        # テスト環境で動かす雛形・その写し・雛形が呼ぶ action は、pecot-workflow のシナリオだけが読む。
-        ("actions/templates/pecot-review.yml", {"pecot-workflow:test-features-system"}),
+        # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-workflow のシナリオだけが読む。
+        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
         (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
         ("actions/src/board-sync.ts", {"pecot-workflow:test-features-system"}),
         ("actions/board-sync/action.yml", {"pecot-workflow:test-features-system"}),
@@ -545,7 +545,7 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 def test_system_scenario_lanes_read_only_their_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str, expected: set[str]
 ) -> None:
-    """外部のシステムにつなぐ `test-features-system` のテストスイートの inputs のテストです。シナリオが動かす雛形・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
+    """外部のシステムにつなぐ `test-features-system` のテストスイートの inputs のテストです。シナリオが動かすワークフロー・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
     with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
     with when_step("変更したファイルを inputs に持つ test-features-system を調べる"):
@@ -1203,17 +1203,17 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             (".github/workflows/dependabot-commit.yml", _GITHOOKS_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _GITHOOKS_CHECKS),
             (
-                "actions/templates/pecot-board-sync.yml",
+                "actions/workflows/pecot-board-sync.yml",
                 _GITHOOKS_CHECKS,
             ),
             (".github/workflows/pecot-review.yml", _GITHOOKS_CHECKS),
             (
-                "actions/templates/pecot-review.yml",
+                "actions/workflows/pecot-review.yml",
                 _GITHOOKS_CHECKS,
             ),
             (".github/workflows/pecot-handoff.yml", _GITHOOKS_CHECKS),
             (
-                "actions/templates/pecot-handoff.yml",
+                "actions/workflows/pecot-handoff.yml",
                 _GITHOOKS_CHECKS,
             ),
             ("plugins/pecot-workflow/scripts/ci/run-tests.sh", _GITHOOKS_CHECKS),

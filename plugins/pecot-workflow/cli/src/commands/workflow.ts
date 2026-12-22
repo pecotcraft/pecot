@@ -1,4 +1,4 @@
-// workflow install・workflow doctor。導入先のリポに雛形を置き、版と要る設定を確かめる。GitHub は読まず、読んだ結果を reads に受ける。
+// workflow install・workflow doctor。導入先のリポにワークフローを置き、版と要る設定を確かめる。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
 import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
@@ -33,12 +33,12 @@ function versionOf(text: string | undefined): number | undefined {
   return text === undefined ? undefined : readTemplateVersion(text)?.version
 }
 
-// pecot の action を置くリポ。雛形の uses の `pecotcraft/pecot/actions/<処理>` と同じ
+// pecot の action を置くリポ。ワークフローの uses の `pecotcraft/pecot/actions/<処理>` と同じ
 const ACTIONS_OWNER = 'pecotcraft'
 const ACTIONS_REPOSITORY = 'pecot'
 
 /**
-雛形がタグで指す pecot の action を、reads.commit（get_commit でタグを読んだ結果）の SHA に直す
+ワークフローがタグで指す pecot の action を、reads.commit（get_commit でタグを読んだ結果）の SHA に直す
 */
 function pinnedTemplate(out: Readonly<Output>, bundled: string, commit: unknown): string {
   const tags = [...new Set(pecotActionReferences(bundled).map(reference => reference.tag))]
@@ -133,7 +133,7 @@ const DOCTOR_OUTPUT = z.strictObject({
   ready: z.boolean().describe('Whether nothing is missing or outdated'),
 })
 
-// Claude の App が入っているかは、リポのトークンでは読めない。App を使う雛形だけ入れる
+// Claude の App が入っているかは、リポのトークンでは読めない。App を使うワークフローだけ入れる
 const CLAUDE_APP_ITEM: z.input<typeof DOCTOR_ITEM> = { name: 'Claude GitHub App', state: 'skipped' }
 
 function stateOf(isOk: boolean): 'ok' | 'outdated' {
@@ -142,7 +142,7 @@ function stateOf(isOk: boolean): 'ok' | 'outdated' {
 
 /**
 置いたファイルの版の項目と、npx の `@pecot/workflow-mcp` から pecot の action に移ったかの項目。
-後者は、同梱の雛形が action を使うか、置いたファイルが npx で呼ぶときだけ出す
+後者は、同梱のワークフローが action を使うか、置いたファイルが npx で呼ぶときだけ出す
 */
 function templateItems(template: Readonly<WorkflowTemplate>, installed: string, bundled: string): readonly z.input<typeof DOCTOR_ITEM>[] {
   const hasNpxCall = npxWorkflowMcpLines(installed).length > 0
