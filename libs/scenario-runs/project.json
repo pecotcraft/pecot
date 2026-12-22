@@ -72,6 +72,8 @@
         "{workspaceRoot}/.githooks/scripts/test_report/allurerc.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/report-lanes.json",
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/*",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
         "runtime",
         "env",
         {
@@ -81,9 +83,7 @@
       "outputs": [
         "{projectRoot}/test-results/test-features/allure-results"
       ],
-      "dependsOn": [
-        "install"
-      ],
+      "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
         "description": "tests/features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。test-features.mjs の profile の選び方と、@eval の Scenario を、claude plugin eval に代わるテストダブルで判定する流れを確かめる。"
       },
