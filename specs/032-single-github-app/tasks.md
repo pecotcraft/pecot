@@ -93,9 +93,9 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Independent Test**: このリポと 2 つのテスト環境から、組織の `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` を読め、App がインストールされている
 
-- [ ] T018 [US5] 設定を入力済みの GitHub の作成画面のリンクから、App `pecot-workflow-pecotcraft` を作成する。App を `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox` にインストールする
-- [ ] T019 [US5] 組織に variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` を登録し、公開先を T018 の 3 つのリポだけにする。`.claude/rules/github-apps.md` の決まりの 2 番と、「このリポ」・「テスト環境」の表に App を加える
-- [ ] T020 [US5] このリポでは、新しい鍵で App のトークンを発行し、App の権限とインストール先を確かめる。2 つのテスト環境では、github-ops の `workflow-doctor` を実行し、新しい鍵の名前があることを確かめる。結果を PR の Verified に記載する
+- [x] T018 [US5] 設定を入力済みの GitHub の作成画面のリンクから、App `pecot-workflow-pecotcraft` を作成する。App を `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox` にインストールする
+- [x] T019 [US5] 組織に variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` を登録し、公開先を T018 の 3 つのリポだけにする。`.claude/rules/github-apps.md` の決まりの 2 番と、「このリポ」・「テスト環境」の表に App を加える
+- [x] T020 [US5] このリポでは、新しい鍵で App のトークンを発行し、App の権限とインストール先を確かめる。2 つのテスト環境では、github-ops の `workflow-doctor` を実行し、新しい鍵の名前があることを確かめる。結果を PR の Verified に記載する
 
 **Checkpoint**: どのリポからも新しい鍵を読め、前の形の鍵も残っている
 
