@@ -286,7 +286,7 @@ function registeredOf(text: string): z.output<typeof REGISTERED> | undefined {
 // App の JWT で、リポのインストールの permissions を読む。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function readInstallationPermissions(context: OperationContext): Promise<Readonly<Record<string, string>>> {
   const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' })
-  const appClient = new GitHubClient({ host: serverHost(), token, diagnostics: context.output, signal: context.output.signal })
+  const appClient = new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal })
   return await appClient.getRepositoryInstallationPermissions(context.owner, context.repository)
 }
 

@@ -59,6 +59,8 @@ function operationsIn(condition = ''): string[] {
   return list === undefined ? [] : JSON.parse(list) as string[]
 }
 
+const ANY_TEXT: unknown = expect.any(String)
+
 describe('pecot-github-ops.yml', () => {
   it('workflow_dispatch だけで起動し、operation を 10 個の操作の選択肢で受ける', async () => {
     await explains('`pecot-github-ops.yml` のテストです。契機が `workflow_dispatch` だけで、`operation` が 10 個の操作を選択肢に持つ必須の入力であることを確認します。')
@@ -135,12 +137,17 @@ describe('pecot-github-ops.yml', () => {
 
   it('github-token・app・render の job は、入力を run に埋めず、github-ops の action の with にだけ渡す', async () => {
     await explains('`pecot-github-ops.yml` のテストです。`run` の step を持たず、入力を `github-ops` の action の `with` にだけ渡して、シェルへの埋め込みが起きないことを確認します。')
-    const jobs = givenStepSync('github-token・app・render の 3 つの job と、それぞれの渡す token がある', (): readonly (readonly [Job, string])[] => [[githubTokenJob, '${{ github.token }}'], [appJob, '${{ steps.app-token.outputs.token }}'], [renderJob, '${{ github.token }}']])
-    const withs = whenStepSync('3 つの job の github-ops の step を読む', () => jobs.map(([job, token]) => ({ token, actual: job.steps.find(candidate => PECOT_ACTION.exec(candidate.uses ?? '')?.[1] === 'github-ops')?.with })))
-    thenStepSync('run の step が無く、with が入力だけを github-ops の action に渡す', () => {
+    const appOnly = {
+      'client-id': '${{ inputs.operation == \'workflow-doctor\' && vars.PECOT_WORKFLOW_APP_CLIENT_ID || \'\' }}',
+      'private-key': '${{ inputs.operation == \'workflow-doctor\' && secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY || \'\' }}',
+      'registered': ANY_TEXT,
+    }
+    const jobs = givenStepSync('github-token・app・render の 3 つの job と、それぞれの渡す値がある', (): readonly (readonly [Job, string, Record<string, unknown>])[] => [[githubTokenJob, '${{ github.token }}', {}], [appJob, '${{ steps.app-token.outputs.token }}', appOnly], [renderJob, '${{ github.token }}', {}]])
+    const withs = whenStepSync('3 つの job の github-ops の step を読む', () => jobs.map(([job, token, extra]) => ({ token, extra, actual: job.steps.find(candidate => PECOT_ACTION.exec(candidate.uses ?? '')?.[1] === 'github-ops')?.with })))
+    thenStepSync('run の step が無く、with が入力と App の鍵だけを github-ops の action に渡す', () => {
       expect(allSteps.filter(step => step.run !== undefined)).toEqual([])
-      for (const { token, actual } of withs) {
-        expect(actual).toEqual({ 'token': token, 'operation': '${{ inputs.operation }}', 'request-id': '${{ inputs.request_id }}', 'params': '${{ inputs.params }}' })
+      for (const { token, extra, actual } of withs) {
+        expect(actual).toEqual({ 'token': token, 'operation': '${{ inputs.operation }}', 'request-id': '${{ inputs.request_id }}', 'params': '${{ inputs.params }}', ...extra })
       }
     })
   })

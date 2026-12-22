@@ -39755,6 +39755,7 @@ class GitHubClientBase {
     usedFallback = false;
     signal;
     ghToken;
+    bearer;
     host;
     token;
     timeoutMilliseconds;
@@ -39764,6 +39765,7 @@ class GitHubClientBase {
     constructor(options) {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
+        this.bearer = options.bearer ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -39851,7 +39853,7 @@ or authenticate with the GitHub CLI:
     // github.com は Bearer、GHE Server は token（gh CLI 互換）
     requestHeaders(apiVersion = DEFAULT_API_VERSION) {
         return {
-            'Authorization': `${this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
+            'Authorization': `${this.bearer || this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
             'Accept': 'application/vnd.github+json',
             'X-GitHub-Api-Version': apiVersion,
         };
@@ -42867,7 +42869,7 @@ function registeredOf(text) {
 // App の JWT で、リポのインストールの permissions を読む。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function readInstallationPermissions(context) {
     const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' });
-    const appClient = new GitHubClient({ host: serverHost(), token, diagnostics: context.output, signal: context.output.signal });
+    const appClient = new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal });
     return await appClient.getRepositoryInstallationPermissions(context.owner, context.repository);
 }
 async function attempt(read) {

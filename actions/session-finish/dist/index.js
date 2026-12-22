@@ -24084,6 +24084,7 @@ class GitHubClientBase {
     usedFallback = false;
     signal;
     ghToken;
+    bearer;
     host;
     token;
     timeoutMilliseconds;
@@ -24093,6 +24094,7 @@ class GitHubClientBase {
     constructor(options) {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
+        this.bearer = options.bearer ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -24180,7 +24182,7 @@ or authenticate with the GitHub CLI:
     // github.com は Bearer、GHE Server は token（gh CLI 互換）
     requestHeaders(apiVersion = DEFAULT_API_VERSION) {
         return {
-            'Authorization': `${this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
+            'Authorization': `${this.bearer || this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
             'Accept': 'application/vnd.github+json',
             'X-GitHub-Api-Version': apiVersion,
         };

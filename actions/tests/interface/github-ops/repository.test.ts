@@ -134,6 +134,18 @@ describe('github ops', () => {
     })
   })
 
+  it('workflow-doctor は、GitHub Enterprise Server でも App の JWT を Bearer で送る', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-26')
+    await explains('`workflow-doctor` の、GitHub Enterprise Server での認証の形のテストです。host が github.com でない場合も、インストールの取得を Bearer の認証で呼ぶことを確認します。')
+    const setup = givenStepSync('host が GitHub Enterprise Server で、App の Client ID と秘密鍵がある', () => ({ environment: { ...emptyWorkspace().environment, GITHUB_SERVER_URL: 'https://ghe.example.com' }, inputs: appInputs() }))
+    const github = await givenStep('名前の一覧とインストールを返す GitHub のテストダブルを起動する', async () => await startOperation([...settingRules([], []), restRule('GET', INSTALLATION, 200, { id: 1, permissions: PERMISSIONS })], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('インストールの取得を Bearer で送り、権限を返す', () => {
+      expect(result.result).toMatchObject({ installation: { permissions: PERMISSIONS } })
+      expect(result.github.requests()).toContainEqual(expect.objectContaining({ type: 'rest', path: INSTALLATION, auth: 'Bearer' }))
+    })
+  })
+
   it('workflow-doctor でインストールの取得だけが失敗すると、名前の一覧と installation_error を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-27')
     await explains('`workflow-doctor` の、インストールの取得の失敗のテストです。インストールの取得だけが 404 になっても、成功のまま、secret と variable の名前と `installation_error` を返すことを確認します。')

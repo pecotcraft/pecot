@@ -227,7 +227,8 @@ function appReport(template: Readonly<WorkflowTemplate>, settings: Readonly<Doct
   const permissions = permissionsReport(isRegistered === true ? settings.permissions : undefined)
   if (isRegistered === true) {
     const names = previous.map(setting => describeSetting(setting.previous)).join(' and ')
-    const warnings = previous.length === 0 ? [] : [`${names} are set under previous names; the bundled workflows do not read them\nafter checking that no other repository uses them, delete them`]
+    const unread = settings.permissionsError === undefined ? [] : [`could not read the GitHub App installation permissions: ${settings.permissionsError}\ncheck that the GitHub App is installed on this repository, and that the Client ID and the private key belong to the same App`]
+    const warnings = [...unread, ...(previous.length === 0 ? [] : [`${names} are set under previous names; the bundled workflows do not read them\nafter checking that no other repository uses them, delete them`])]
     return { ...permissions, warnings }
   }
   if (isRegistered === undefined) return { ...permissions, warnings: [] }

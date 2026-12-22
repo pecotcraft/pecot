@@ -44,6 +44,7 @@ interface Settings {
   readonly registered?: { readonly secrets: Readonly<Record<string, boolean>>, readonly variables: Readonly<Record<string, boolean>> }
   // App のインストールの権限
   readonly permissions?: Readonly<Record<string, string>>
+  readonly installationError?: string
 }
 
 // github-ops の workflow-doctor が出す PECOT_RESULT の行の JSON
@@ -58,6 +59,7 @@ function settingsResult(settings: Readonly<Settings>): Readonly<Record<string, u
     workflows: [],
     ...settings.registered !== undefined && { registered: settings.registered },
     ...settings.permissions !== undefined && { installation: { permissions: settings.permissions } },
+    ...settings.installationError !== undefined && { installation_error: settings.installationError },
   }
 }
 
@@ -403,6 +405,17 @@ describe('workflow_doctor', () => {
       const detail = String(result.structured['detail'])
       expect(detail).toContain(`  ${name}: needs ${level}, not granted`)
       expect(detail.match(/: needs /gu)).toHaveLength(1)
+    })
+  })
+
+  it('github-ops でインストールを読めなかった理由が届くと、App の権限の項目を skipped にして、理由を warnings に記載する', async (context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
+    await explains('`workflow_doctor` の、インストールを読めなかった結果の扱いのテストです。`installation_error` がある場合に、App の権限の項目を `skipped` にし、理由と確認する点を `warnings` に記載することを確認します。')
+    const settings = givenStepSync('鍵が登録済みで、インストールを読めなかった理由がある', () => ({ secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], installationError: 'not found: /repos/acme/demo/installation' }))
+    const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops', settings), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
+    await thenStep('App の権限の項目が skipped になり、warnings に理由が記載される', () => {
+      expect(itemsOf(result)).toContainEqual({ name: APP_PERMISSIONS, state: 'skipped' })
+      expect(result.structured['warnings']).toEqual([expect.stringContaining('could not read the GitHub App installation permissions: not found: /repos/acme/demo/installation')])
     })
   })
 

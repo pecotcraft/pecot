@@ -137,7 +137,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # Without the variable, the operation runs without a token and its result line says github-auth.
+      # Without the variable, the project operations run without a token.
+      # Their result line says github-auth.
+      # workflow-doctor still reports the settings.
       - name: Generate GitHub App token
         id: app-token
         if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' }}

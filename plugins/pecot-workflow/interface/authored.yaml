@@ -2021,6 +2021,9 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-26
         pattern: event
         statement: '`reads.settings` に `registered` があると、一覧が `complete` でなくても、`registered` にある名前の登録の有無を決めます'
+      - id: PW-WORKFLOW-DOCTOR-27
+        pattern: unwanted
+        statement: 'もし `reads.settings` に `installation_error` があるなら、App の権限の項目を `skipped` にし、インストールを読めなかった理由を `warnings` に入れます'
   PW-WORKFLOW-INSTALL:
     summary: pecot が同梱する GitHub Actions の pecot-actions のワークフローを、リポに書き出します。
     arguments:

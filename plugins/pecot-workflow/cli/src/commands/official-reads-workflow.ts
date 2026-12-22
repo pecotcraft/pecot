@@ -17,7 +17,7 @@ const REGISTERED = z.looseObject({ secrets: REGISTERED_NAMES, variables: REGISTE
 
 const INSTALLATION = z.looseObject({ permissions: z.record(z.string(), z.string()) })
 
-const DOCTOR_RESULT = z.looseObject({ secrets: SETTING_LIST, variables: SETTING_LIST, registered: REGISTERED.optional(), installation: INSTALLATION.optional() })
+const DOCTOR_RESULT = z.looseObject({ secrets: SETTING_LIST, variables: SETTING_LIST, registered: REGISTERED.optional(), installation: INSTALLATION.optional(), installation_error: z.string().optional() })
 
 // github-ops の workflow-doctor の結果。PECOT_RESULT の行の JSON か、その result
 const OK_READ = z.looseObject({ ok: z.literal(true), result: DOCTOR_RESULT })
@@ -38,13 +38,17 @@ export interface DoctorSettings {
   App のインストールの permissions。結果に無ければ undefined
   */
   readonly permissions: Readonly<Record<string, string>> | undefined
+  /**
+  インストールを読めなかった理由。読めたか、読んでいなければ undefined
+  */
+  readonly permissionsError: string | undefined
 }
 
 /**
 読んだ secret と variable の名前と、App のインストールの権限。無いか失敗なら、名前はどちらも未読（complete: false）。workflow-doctor の結果の形でなければ undefined
 */
 export function doctorSettingsOf(read: unknown): DoctorSettings | undefined {
-  if (read === undefined || FAILED_READ.safeParse(read).success) return { names: { secrets: UNREAD, variables: UNREAD }, permissions: undefined }
+  if (read === undefined || FAILED_READ.safeParse(read).success) return { names: { secrets: UNREAD, variables: UNREAD }, permissions: undefined, permissionsError: undefined }
   const ok = OK_READ.safeParse(read)
   const result = DOCTOR_RESULT.safeParse(ok.success ? ok.data.result : read)
   if (!result.success) return undefined
@@ -52,5 +56,6 @@ export function doctorSettingsOf(read: unknown): DoctorSettings | undefined {
   return {
     names: { secrets: settingListOf(secrets, registered?.secrets), variables: settingListOf(variables, registered?.variables) },
     permissions: installation?.permissions,
+    permissionsError: installation === undefined ? result.data.installation_error : undefined,
   }
 }
