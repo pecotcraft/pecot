@@ -121,6 +121,15 @@ class Environment {
     for (const [endpoint, value] of Object.entries(contents)) writeFileSync(path.join(this.sandbox.fake, fixtureName(`repos/${SANDBOX}/contents/${endpoint}`)), value)
   }
 
+  // main の commit の一覧を、API と同じに 100 件ずつのページで置く。最後のページの次は空のページになる
+  mainCommits(commits: readonly { sha: string, message: string }[]): void {
+    const pageCount = Math.ceil(commits.length / 100) + 1
+    for (let page = 1; page <= pageCount; page++) {
+      const slice = commits.slice((page - 1) * 100, page * 100)
+      this.put(`repos/${SANDBOX}/commits?sha=main&per_page=100&page=${String(page)}`, [slice.map(commit => ({ sha: commit.sha, commit: { message: commit.message } }))])
+    }
+  }
+
   releases(...tags: string[]): void {
     this.put(RELEASES, [tags.map(tag => ({ tag_name: tag, name: tag }))])
   }
@@ -137,6 +146,11 @@ class Environment {
   writes(): string[] {
     return this.calls().filter(call => !isRead(call))
   }
+}
+
+// Scenario が main に作る commit を、新しい順に count 件
+function scenarioCommits(count: number): { sha: string, message: string }[] {
+  return Array.from({ length: count }, (_, index) => ({ sha: `s${String(count - index)}`, message: 'cuj: .github/workflows/pecot-review.yml を置く' }))
 }
 
 // 456 の PR・ブランチ・Issue・カード・リリースと、形に合わないもの、457 のもの
@@ -602,6 +616,35 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       thenStepSync('一覧を読めないと表示し、何も書き換えない', () => {
         expect(result.status).toBe(2)
         expect(result.stderr).toContain('c2 のワークフローの一覧を読めない')
+        expect(environment.writes()).toStrictEqual([])
+      })
+    })
+
+    it('--reset-main を指定すると、main を Scenario が作っていない最新の commit へ強制的に戻す', async () => {
+      await explains('`--reset-main` の動作のテストです。Scenario の commit が main で 112 件続く場合です。main のブランチを 113 件目の commit へ強制的に戻し、ファイルごとの commit は作らないことを確認します。')
+      givenStepSync('gh のテストダブルに、112 件の Scenario の commit と、その前の commit を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainCommits([...scenarioCommits(112), { sha: 'base', message: 'sandbox-ops.yml を置く' }])
+      })
+      const result = whenStepSync('--reset-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--reset-main'))
+      thenStepSync('main のブランチを、113 件目の commit へ force で書き換える', () => {
+        expect(result.stderr).toBe('')
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['main を base に戻す'])
+        expect(environment.writes()).toStrictEqual([`api -X PATCH repos/${SANDBOX}/git/refs/heads/main -f sha=base -F force=true`])
+      })
+    })
+
+    it('--reset-main を指定しても、main の先頭が Scenario の commit でなければ、何も書き換えない', async () => {
+      await explains('`--reset-main` が書き換えない場合のテストです。main の最新の commit が Scenario の commit でない場合に、0 件と表示して何も書き換えないことを確認します。')
+      givenStepSync('gh のテストダブルに、Scenario が作っていない commit だけを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainCommits([{ sha: 'base', message: 'sandbox-ops.yml を置く' }])
+      })
+      const result = whenStepSync('--reset-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--reset-main'))
+      thenStepSync('0 件と表示し、何も書き換えない', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['片付けるものは 0 件'])
         expect(environment.writes()).toStrictEqual([])
       })
     })
