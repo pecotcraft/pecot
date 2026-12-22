@@ -44,3 +44,4 @@ component cli/tests/skills/
 component-integration scripts/release/tests/
 system scripts/release/tests/publish-mcp-dist.bats
 component cli/src/infra/tests/pr-status.test.ts
+system-integration cli/src/infra/tests/attachment-files.test.ts

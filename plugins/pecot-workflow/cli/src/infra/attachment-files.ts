@@ -96,9 +96,12 @@ markdown-render が一時ブランチに積んだ commit を取得し、描画�
 ブランチの先頭が sha と違うとき、.md に対応する .html が無いときは止める
 */
 export async function fetchRendered(cwd: string, remote: string, branch: string, sha: string, signal?: Readonly<AbortSignal>): Promise<readonly RenderedFile[]> {
-  const fetched = await runGitAsync(['fetch', '--no-tags', '--refmap=', remote, `refs/heads/${branch}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
+  // FETCH_HEAD は、待ちの間に動くほかの git fetch が書き換えるので、専用の ref に取得して読む
+  const reference = `refs/pecot-tmp/${branch}`
+  const fetched = await runGitAsync(['fetch', '--no-tags', '--refmap=', remote, `+refs/heads/${branch}:${reference}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
   if (fetched.exitCode !== 0) throw new AttachmentFilesError(`git fetch failed: ${fetched.stderr.trim()}`)
-  const head = git(cwd, ['rev-parse', 'FETCH_HEAD'])
+  const head = git(cwd, ['rev-parse', reference])
+  runGit(['update-ref', '-d', reference], { cwd })
   if (head !== sha) throw new AttachmentFilesError(`the head of ${branch} (${head}) is not the commit that markdown-render reported (${sha})`)
   const names = git(cwd, ['ls-tree', '--name-only', '-z', sha]).split('\0').filter(name => name !== '')
   const missing = names.filter(name => name.endsWith(MARKDOWN_EXTENSION)).map(name => `${name.slice(0, -MARKDOWN_EXTENSION.length)}${HTML_EXTENSION}`).filter(name => !names.includes(name))

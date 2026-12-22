@@ -452,12 +452,12 @@ function isToolResult(result: CallToolResult | InputRequiredResult): result is C
 async function settleTask(running: Promise<CallToolResult | InputRequiredResult>, handle: Readonly<TaskHandle>, options: Readonly<McpServerOptions>): Promise<void> {
   try {
     const result = await running
-    if (isToolResult(result)) await handle.complete(result)
-    else await handle.fail({ code: -32_603, message: 'the command asked for input after it started to wait' })
+    await handle.complete(isToolResult(result) ? result : toToolResult({ exitCode: 1, stdout: '', kind: 'other', message: 'the command asked for input after it started to wait' }))
   }
   catch (error: unknown) {
     options.reportUnexpected?.(error, { stdout: '', stderr: '' })
-    await handle.fail({ code: -32_603, message: unexpectedMessage(error) })
+    // ツールの失敗は、tasks に対応しないクライアントと同じ isError の結果で返す。fail は JSON-RPC のエラーだけに使う
+    await handle.complete(toToolResult({ exitCode: 1, stdout: '', kind: 'other', message: unexpectedMessage(error) }))
   }
 }
 

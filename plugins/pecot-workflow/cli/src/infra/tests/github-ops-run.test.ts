@@ -1,13 +1,14 @@
 // pecot-github-ops.yml の operation の起動と結果の読み取りを、GitHub のテストダブルのサーバで確かめる。
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
+import { givenStep, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { parseOpsResult, runOpsOperation } from '../github-ops-run.js'
 
 useIsolatedEnvironment()
@@ -86,6 +87,72 @@ describe('runOpsOperation', () => {
     const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
     thenStepSync('止まった理由を返す', () => {
       expect(outcome).toMatchObject({ kind: 'stopped', code })
+    })
+  })
+})
+
+describe('runOpsOperation の実行の探し方と結果の読み方', () => {
+  it('実行の名前が display_title だけにあり、1 つ目の job のログを読めないと、次の job のログから結果を読む', async () => {
+    await explains('実行と結果の探し方のテストです。実行の名前が `display_title` にあり、1 つ目の job のログが 404 の場合に、次の job のログの結果を返すことを確認します。既定のブランチを読めないときは、`main` で起動します。')
+    const titled = { id: 5, name: 'pecot github-ops', display_title: 'pecot github-ops markdown-render abc12345', status: 'completed', html_url: RUN_URL }
+    const { github, client } = await givenStep('実行の名前が display_title にあり、1 つ目の job のログが 404 になる', async () => await clientFor([
+      rule('GET', BASE, 200, {}),
+      rule('POST', DISPATCHES, 204, {}),
+      rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [titled] }),
+      rule('GET', `${BASE}/actions/runs/5/jobs`, 200, { jobs: [{ id: 8, conclusion: 'failure' }, { id: 9, conclusion: 'success' }] }),
+      rule('GET', `${BASE}/actions/jobs/8/logs`, 404, { message: 'Not Found' }),
+      rule('GET', `${BASE}/actions/jobs/9/logs`, 200, 'PECOT_RESULT {"ok":true,"result":{"sha":"abc"}}\n'),
+    ]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('2 つ目の job の結果を返し、main で起動している', () => {
+      expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
+      expect(github.requests().find(request => request.type === 'rest' && request.method === 'POST')).toMatchObject({ body: { ref: 'main' } })
+    })
+  })
+
+  it.for([
+    { name: 'どの job のログにも結果の行が無い', log: 'setup\n', code: 'result-missing', message: /without a PECOT_RESULT line/u },
+    { name: '結果の行が JSON のオブジェクトでない', log: 'PECOT_RESULT 1\n', code: 'result-missing', message: /without a PECOT_RESULT line/u },
+    { name: '失敗の結果に種類と文が無い', log: 'PECOT_RESULT {"ok":false}\n', code: 'operation-failed', message: /^other: the operation failed/u },
+  ])('$name と、$code で止まる', async ({ name, log, code, message }) => {
+    await explains(`完了した実行の結果を読めない場合のテストです。条件が「${name}」の場合に、\`${code}\` で止まり、理由の文を返すことを確認します。`)
+    const { client } = await givenStep('実行が完了し、job のログが条件どおりになっている', async () => await clientFor([...finishedRun('').slice(0, 5), rule('GET', `${BASE}/actions/jobs/9/logs`, 200, log)]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('止まった理由を返す', () => {
+      expect(outcome).toMatchObject({ kind: 'stopped', code })
+      expect(outcome.kind === 'stopped' ? outcome.message : '').toMatch(message)
+    })
+  })
+
+  it('起動が 500 になると、GitHub の API の失敗を投げる', async () => {
+    await explains('起動の失敗のテストです。起動の要求が 500 で失敗した場合は、GitHub の API の失敗を投げることを確認します。')
+    const { client } = await givenStep('起動の要求が 500 になる', async () => await clientFor([rule('GET', BASE, 200, { default_branch: 'main' }), rule('POST', DISPATCHES, 500, { message: 'Server Error' })]))
+    const running = whenStepSync('markdown-render を起動する', () => runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    await thenStep('失敗を投げる', async () => {
+      await expect(running).rejects.toThrow(/500|Server Error/u)
+    })
+  })
+
+  it.for([
+    { name: '待ち始める前に取り消されている', delay: 0 },
+    { name: '待っている間に取り消される', delay: 30 },
+  ])('$name と、実行の完了を待たずに取り消しの失敗を投げる', async ({ name, delay }) => {
+    await explains(`待ちの取り消しのテストです。条件が「${name}」の場合に、上限まで待たずに取り消しの失敗を投げることを確認します。`)
+    const { client } = await givenStep('実行が完了しないままになっている', async () => await clientFor([
+      rule('GET', BASE, 200, { default_branch: 'main' }),
+      rule('POST', DISPATCHES, 204, {}),
+      rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [] }),
+    ]))
+    const running = whenStepSync('取り消しの合図を渡して、markdown-render を起動する', () => {
+      const controller = new AbortController()
+      if (delay === 0) controller.abort()
+      else setTimeout(() => {
+        controller.abort()
+      }, delay)
+      return runOpsOperation(client, REPOSITORY, DISPATCH, { pollMilliseconds: 5000, limitMilliseconds: 60_000 }, controller.signal)
+    })
+    await thenStep('取り消しの失敗を投げる', async () => {
+      await expect(running).rejects.toThrow(CancelledError)
     })
   })
 })

@@ -52,14 +52,13 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
 2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、PR を作成する前に、同じ節の手順で結果の画像を撮る
-   - Markdown の描画では、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動し、結果を読む
 3. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
    - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [シナリオの実行方法](references/scenario-run.md) の「evidence の残し方」に従う
    - 2 で撮った画像は Summary から参照する
-   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動する
+   - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
 4. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
    公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある
 
@@ -90,7 +89,7 @@ pecot-workflow の MCP ツール `pr_wait` を `pr_ref` に PR の URL、`mode` 
 
 間隔と上限は [Step 6](#step-6-マージを待ち受けて片付ける) と同じで、`interval_seconds` と `limit_seconds` に秒で渡せる。
 
-待ちが長いと、呼び出しは background に移り、終わったときに通知で結果が届く。
+待ちが長いと、Claude Code は呼び出しを background に移し、終わったときに通知で結果を渡す。呼び出しが待ちの終わりまで戻ったときは、通知を待たずに結果の `outcome` を読む。
 allowed-tools の許可はスキルを起動したターンの間だけ続き、通知で始まるターンでは切れている。そのため、待ちが終わった通知を受け取ったら、結果を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。
 
 | `outcome` | 次の手順 |
@@ -200,7 +199,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 `pr_wait` を `pr_ref` に PR の URL、`mode` に `merge` を渡して呼び出す。PR の状態が変わると、結果の `outcome` に 1 語が返る。
 
-`pr_ref` と `mode` だけを渡すと、60 秒おきに PR を読み、25 分で切り上げる。間隔と上限は、`interval_seconds` と `limit_seconds` に秒で渡せる。
+`pr_ref` と `mode` だけを渡すと、60 秒おきに PR を読む。上限は、クライアントが MCP の tasks に対応していれば 25 分、対応していなければ 14 分で、上限を過ぎると `TIMEOUT` が返る。間隔と上限は、`interval_seconds` と `limit_seconds` に秒で渡せる。
 
 待ちが終わった通知を受け取ったら、Step 4 と同じく Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから `outcome` に合う行を実行する。マージを待ち直したときも、待ちが終わるたびに呼び直す。
 

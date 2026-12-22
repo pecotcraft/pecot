@@ -100,6 +100,8 @@ token の列の値は、[contracts/actions-interface.md](actions-interface.md) �
 
 ## 5. `gh api` の REST で行う（FR-013 の例外）
 
+# 1434 で、この節の待ち受けのスクリプトを pecot-workflow の MCP ツール `pr_wait` に置き換えた。`pr_wait` は gh を実行せずに、次の表の REST API を直接呼び出す。gh は、トークンの取得（`gh auth token`）だけに使用する。例外の理由は `.claude/rules/pecot-workflow-tools.md` の表にある。以下は、置き換える前の記録である。
+
 w-pr の待ち受けのスクリプト（`skills/w-pr/scripts/wait-pr.cjs`）は、background で PR を読み続ける。
 background のスクリプトからは MCP のツールを呼べず、公式の MCP には queue の状態を返すツールも無い。
 クラウドのプロキシは GraphQL を止め、REST は通す（[cloud-environments の GitHub proxy](https://code.claude.com/docs/en/cloud-environments)）。

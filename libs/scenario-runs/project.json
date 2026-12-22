@@ -73,7 +73,9 @@
         "{workspaceRoot}/.githooks/scripts/test_report/report-lanes.json",
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/*",
+        "!{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**",
         "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "!{workspaceRoot}/libs/workflow-core/src/**/tests/**",
         "runtime",
         "env",
         {

@@ -11,7 +11,7 @@ Step 3 の PR の作成と、画像の添付・Markdown の描画で読む。
 | 着手・PR の作成など、その他の列の移動 | `board_check` | `projects_write`（`update_project_item`） |
 | PR の作成・書き換え・マージ | `pr_check`（`create`・`update`・`merge`） | `create_pull_request`・`update_pull_request`・`merge_pull_request` |
 | スタック PR の登録 | — | github-ops の `stack-register` |
-| クラウドのスレッドで PR の本文の画像 | — | github-ops の `pr-attach` |
+| クラウドのスレッドで PR の本文の画像 | — | pecot-workflow の `pr_attachment_create` |
 
 公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・pecot-actions のワークフローのサーバ）で接続の名前が違っても、ツール名で指す。
 公式のツールが無い、または読み取りだけのときは、書き込まずに止める。利用者に、GitHub の公式の MCP サーバを書き込みのできる形でつなぐよう伝える。つなぎ方は [公式の MCP をつなぐ](#公式の-mcp-をつなぐ) にある。
@@ -48,8 +48,6 @@ Step 3 の PR の作成と、画像の添付・Markdown の描画で読む。
 | operation | 使う場面 | 事前のチェック |
 |---|---|---|
 | `stack-register` | 子 PR を親 PR のスタックに登録する | — |
-| `pr-attach` | gh が動かないクラウドのスレッドで、PR の本文に画像を載せる（w-pr） | — |
-| `markdown-render` | スクリーンショット用の Markdown を、GitHub と同じ HTML にする（w-pr） | — |
 
 operation ごとの params と返すものは、https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
@@ -91,7 +89,7 @@ GitHub が 5xx を返しても、書き込みが済んでいることがある�
 | `stack-register` | 子 PR の base（`pull_request_read`） |
 | `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。変わっていなければ、`pr_attachment_create` を呼び出し直す |
 
-書けていれば、やり直さずに先へ進む。書けていなければ、同じ params で起動し直す。
+書けていれば、やり直さずに先へ進む。書けていなければ、`stack-register` は同じ params で起動し直す。
 
 ## 公式の MCP をつなぐ
 

@@ -122,6 +122,7 @@ async function useFakeGithub(state: PrToolsState): Promise<void> {
 }
 
 const BUILT_SERVER = fileURLToPath(new URL('../../../../dist/main.js', import.meta.url))
+const MARKDOWN_CSS = fileURLToPath(new URL('../../../../assets/github-markdown-light.css', import.meta.url))
 
 function definedEnvironment(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).flatMap(([name, value]) => value === undefined ? [] : [[name, value]]))
@@ -254,7 +255,7 @@ Then(/^保存先に `([\w.-]+)` が保存され、結果の `pages` にそのパ
 
 Then(/^保存された `([\w.-]+)` が、github-markdown-css と、GitHub が描画した本文を含む$/u, function (this: World, name: string) {
   const html = readFileSync(savedPage(name), 'utf8')
-  if (!html.includes('.markdown-body') || !/<h1[^>]*>.*描かせる文書/su.test(html)) throw new Error(`ページに CSS か描画した本文が無い: ${html.slice(0, 2000)}`)
+  if (!html.includes(readFileSync(MARKDOWN_CSS, 'utf8').trimEnd()) || !/<h1[^>]*>.*描かせる文書/su.test(html)) throw new Error(`ページに CSS か描画した本文が無い: ${html.slice(0, 2000)}`)
 })
 
 Then('テスト環境のリポの clone の作業ツリー・index・HEAD は変わらない', function (this: World) {
