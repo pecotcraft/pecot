@@ -90,6 +90,7 @@
         "githooksTestGlobals",
         "{projectRoot}/tests/test_run_pr_checks.py",
         "{projectRoot}/tests/test_run_affected_tests.py",
+        "{projectRoot}/tests/test_run_affected_lint.py",
         "{projectRoot}/tests/test_list_test_lanes.py",
         "{projectRoot}/tests/test_fetch_pr_nx_cache.py",
         "{projectRoot}/tests/test_find_pr_ci_base.py",
@@ -117,8 +118,18 @@
         "{workspaceRoot}/plugins/*/project.json",
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/libs/nx-release/project.json",
-        "{projectRoot}/bin/**/*",
+        "{projectRoot}/bin/check-ci-result.sh",
+        "{projectRoot}/bin/check-version-plan.sh",
+        "{projectRoot}/bin/dev-container.sh",
+        "{projectRoot}/bin/fetch-pr-nx-cache.sh",
+        "{projectRoot}/bin/find-pr-ci-base.sh",
+        "{projectRoot}/bin/finish-ci-summary.sh",
+        "{projectRoot}/bin/list-test-lanes.sh",
+        "{projectRoot}/bin/nx-cache-server.mjs",
+        "{projectRoot}/bin/run-affected-tests.sh",
         "{projectRoot}/bin/run-affected-lint.sh",
+        "{projectRoot}/bin/run-pr-checks.sh",
+        "{projectRoot}/src/pr-run.sh",
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
       ],
       "outputs": [
@@ -136,7 +147,7 @@
         "description": "CI のスクリプト（run-pr-checks・run-affected-*・キャッシュ・dev-container・pages_site・test_report）のテスト。"
       },
       "options": {
-        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_run_affected_lint.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
         "cwd": "."
       }
     },
@@ -146,15 +157,11 @@
         "githooksTestGlobals",
         "githooksGraphInputs",
         "{projectRoot}/tests/test_*.py",
-        "{projectRoot}/bin/run-affected-tests.sh",
-        "{workspaceRoot}/.githooks/commit-msg/**/*",
-        "{workspaceRoot}/.githooks/pre-commit/**/*",
-        "{workspaceRoot}/.githooks/pre-push/**/*",
-        "{workspaceRoot}/.githooks/gitlint/**/*",
+        "{workspaceRoot}/.githooks/project.json",
+        "{workspaceRoot}/.githooks/tests/test_*.py",
         "{projectRoot}/src/pages_site/served.py",
         "{projectRoot}/bin/sync-playwright-deps.mjs",
         "{projectRoot}/bin/sync-runtime-overrides.mjs",
-        "{workspaceRoot}/.githooks/pre-commit/run-lint.sh",
         "{projectRoot}/bin/run-pnpm.sh",
         "{projectRoot}/bin/release-land.sh",
         "{projectRoot}/bin/claude-worktree-setup.sh",
@@ -170,15 +177,6 @@
         "{workspaceRoot}/libs/workflow-core/scripts/tsc.mjs",
         "{workspaceRoot}/libs/interface-spec/scripts/tsc.mjs",
         "{workspaceRoot}/plugins/pecot-coordinator/scripts/tsc.mjs",
-        {
-          "input": "production",
-          "projects": [
-            "text-rules"
-          ]
-        },
-        "{workspaceRoot}/.pre-commit-config.yaml",
-        "{workspaceRoot}/.textlintignore",
-        "{workspaceRoot}/.gitlint",
         "{workspaceRoot}/.github/workflows/*.yml",
         "{workspaceRoot}/.devcontainer/scripts/exclude-pages-store.sh",
         "{workspaceRoot}/.devcontainer/scripts/cloud-setup.sh",
@@ -199,12 +197,8 @@
         "{projectRoot}/tests/board-sync/**/*",
         "{projectRoot}/templates/board-sync/**/*",
         "{projectRoot}/bin/deploy-board-sync.sh",
-        "{workspaceRoot}/.claude-plugin/marketplace.json",
-        "{workspaceRoot}/.claude/rules/repo-root-layout.md",
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
-        "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-tests.sh",
-        "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-lint.sh",
         "{workspaceRoot}/libs/workflow-core/tests/output/cases.json",
         "{workspaceRoot}/plugins/pecot-visual/cli/tests/diagnostics-cases.json",
         "{workspaceRoot}/plugins/pecot-tools/cli/tests/diagnostics-cases.json"

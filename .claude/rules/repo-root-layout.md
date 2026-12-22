@@ -6,7 +6,7 @@
 
 | 名前 | 役割 |
 |:---|:---|
-| `actions` | GitHub Actions の action と、利用者のリポに置く pecot-actions のワークフロー（`actions/<処理>/`） |
+| `actions` | 利用者のワークフローが読むものだけ。action の `action.yml`・`dist/`（`actions/<処理>/`）と、pecot-actions のワークフロー（`actions/workflows/`）。ソースは `libs/actions/` |
 | `libs` | ライブラリ（`libs/<name>/`） |
 | `plugins` | 配布するプラグイン（`plugins/<name>/`） |
 | `specs` | Spec Kit の仕様 |
@@ -33,5 +33,6 @@
 | プラグインの中身 | `plugins/<name>/` |
 | ライブラリ | `libs/<name>/` |
 | ワークフロー | `.github/workflows/` |
-| 利用者のリポが `uses:` で呼ぶ action と、pecot-actions のワークフロー | `actions/` |
+| 利用者のリポが `uses:` で呼ぶ action のソース・テスト・定義書 | `libs/actions/` |
+| action の `action.yml`・`dist/` と、pecot-actions のワークフロー | `actions/` |
 | 作業ファイル・スクラッチ | `.pecot/work/<Issue番号>/` |

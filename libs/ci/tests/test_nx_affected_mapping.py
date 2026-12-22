@@ -361,16 +361,16 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             # 出力の行の期待結果は、Node の出力のテストと githooks の一致のテストが読む (#205)。
             (
                 "libs/workflow-core/tests/output/cases.json",
-                {"workflow-core:test-unit", "githooks:test-checks"},
+                {"workflow-core:test-unit", "ci:test-checks"},
             ),
             # 診断行の期待は、3 プラグインの一致のテストが読む (#215)。
             (
                 "plugins/pecot-visual/cli/tests/diagnostics-cases.json",
-                {"pecot-visual:test-cli", "githooks:test-checks"},
+                {"pecot-visual:test-cli", "ci:test-checks"},
             ),
             (
                 "plugins/pecot-tools/cli/tests/diagnostics-cases.json",
-                {"pecot-tools:test-cli", "githooks:test-checks"},
+                {"pecot-tools:test-cli", "ci:test-checks"},
             ),
             # vitest の題の重なりを止める setupFiles。読む vitest の設定を持つテストスイートだけに届く。
             (
@@ -448,6 +448,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 {
                     "pecot-actions:test-unit",
                     "githooks:test-checks",
+                    "ci:test-checks",
                     "ci:test-ci",
                     "ci:test-nx-affected",
                     "ci:test-nx-cache",
@@ -861,8 +862,10 @@ def _selected_lanes(nx_bin: Path, tmp_path: Path, lanes: list[str], changed_file
     return {task for task in tasks if task.split(":")[1] in wanted}
 
 
-# githooks のテストスイートのうち、graph を作るファイル（package.json など）に反応する 3 本と、hook・設定のテストの 1 本。
-_GITHOOKS_CHECKS = {"githooks:test-checks", "ci:test-checks"}
+# hook のテスト（githooks）と、CI・設定のテスト（ci）。graph を作るファイル（package.json など）には、ci の 2 本も反応する。
+_HOOK_CHECKS = {"githooks:test-checks"}
+_CI_CHECKS = {"ci:test-checks"}
+_GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
 
 _PECOTV_TEST_LANES = {
@@ -942,7 +945,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-release",
                     "pecot-visual:test-cli",
                     "pecot-visual:test-slidev",
-                    *_GITHOOKS_CHECKS,
+                    *_HOOK_CHECKS,
                 },
             ),
             # 依存だけの変更も同じ。root の lock が libs/text-rules の importer を持つため、
@@ -966,7 +969,7 @@ _PECOTV_TEST_LANES = {
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
                 ".githooks/pre-commit/check-engines-node-drift.sh",
-                {"pecot-tools:test-cli", "pecot-visual:test-cli", *_GITHOOKS_CHECKS},
+                {"pecot-tools:test-cli", "pecot-visual:test-cli", *_HOOK_CHECKS},
             ),
             # plugins/pecot-tools/package.json は pecot-visual:test-cli も読む（projectRoot の外）。
             (
@@ -1124,16 +1127,13 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-release",
                 },
             ),
-            # 3 つの publish-mcp-dist.sh が source する共通の関数は、3 つの test-release と githooks のテストスイートに届く。
-            # そのテストは、テストを動かす 2 つの test-release にだけ届く。
+            # 3 つの publish-mcp-dist.sh が source する共通の関数は、3 つの test-release にだけ届く。
             (
                 "libs/ci/src/mcp-publish-common.sh",
                 {
                     "pecot-tools:test-release",
                     "pecot-visual:test-release",
                     "pecot-workflow:test-release",
-                    "ci:test-ci",
-                    *_GITHOOKS_GRAPH,
                 },
             ),
             (
@@ -1197,26 +1197,26 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/ci/bin/run-pr-checks.sh", {"ci:test-ci"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-ci"}),
-            ("libs/ci/src/board-sync/handler.mjs", _GITHOOKS_CHECKS),
-            ("libs/ci/templates/board-sync/template.yaml", _GITHOOKS_CHECKS),
-            (".github/workflows/dependabot-commit.yml", _GITHOOKS_CHECKS),
-            (".github/workflows/pecot-board-sync.yml", _GITHOOKS_CHECKS),
+            ("libs/ci/src/board-sync/handler.mjs", _CI_CHECKS),
+            ("libs/ci/templates/board-sync/template.yaml", _CI_CHECKS),
+            (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
+            (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-board-sync.yml",
-                _GITHOOKS_CHECKS,
+                _CI_CHECKS,
             ),
-            (".github/workflows/pecot-review.yml", _GITHOOKS_CHECKS),
+            (".github/workflows/pecot-review.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-review.yml",
-                _GITHOOKS_CHECKS,
+                _CI_CHECKS,
             ),
-            (".github/workflows/pecot-handoff.yml", _GITHOOKS_CHECKS),
+            (".github/workflows/pecot-handoff.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-handoff.yml",
-                _GITHOOKS_CHECKS,
+                _CI_CHECKS,
             ),
-            ("plugins/pecot-workflow/scripts/ci/run-tests.sh", _GITHOOKS_CHECKS),
-            ("plugins/pecot-workflow/scripts/ci/run-lint.sh", _GITHOOKS_CHECKS),
+            ("plugins/pecot-workflow/scripts/ci/run-tests.sh", _HOOK_CHECKS),
+            ("plugins/pecot-workflow/scripts/ci/run-lint.sh", _HOOK_CHECKS),
             ("pyproject.toml", _GITHOOKS_CHECKS),
             ("uv.lock", _GITHOOKS_CHECKS),
             # nx 24.0.7 から、差分の無い --files の pnpm-workspace.yaml は overrides を読めず、全 project を選ぶ。
@@ -1226,25 +1226,25 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             # test-ci の test_report_lanes.py は、全部の project.json の target と outputs を読む。
             ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-ci"}),
             # test-checks が読む設定。外れると、整合の確認が古い成功を返す。
-            (".pre-commit-config.yaml", _GITHOOKS_CHECKS),
-            (".textlintignore", _GITHOOKS_CHECKS),
-            (".github/workflows/ci.yml", _GITHOOKS_CHECKS),
-            (".devcontainer/scripts/exclude-pages-store.sh", _GITHOOKS_CHECKS),
-            (".github/rulesets/main.json", _GITHOOKS_CHECKS),
-            (".gitlint", _GITHOOKS_CHECKS),
-            (".claude-plugin/marketplace.json", _GITHOOKS_CHECKS),
-            (".claude/rules/repo-root-layout.md", _GITHOOKS_CHECKS),
-            ("libs/text-rules/index.ts", _GITHOOKS_CHECKS),
+            (".pre-commit-config.yaml", _HOOK_CHECKS),
+            (".textlintignore", _HOOK_CHECKS),
+            (".github/workflows/ci.yml", _CI_CHECKS),
+            (".devcontainer/scripts/exclude-pages-store.sh", _CI_CHECKS),
+            (".github/rulesets/main.json", _CI_CHECKS),
+            (".gitlint", _HOOK_CHECKS),
+            (".claude-plugin/marketplace.json", _HOOK_CHECKS),
+            (".claude/rules/repo-root-layout.md", _HOOK_CHECKS),
+            ("libs/text-rules/index.ts", _HOOK_CHECKS),
             (
                 "libs/ci/bin/run-affected-tests.sh",
-                _GITHOOKS_CHECKS | {"ci:test-ci", "ci:test-nx-cache"},
+                {"ci:test-ci", "ci:test-nx-cache"},
             ),
             ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
             # 新しいテストのファイルは tests/test_*.py の glob で test-checks に届く。自分のテストスイートの入力にも載る。
-            ("libs/ci/tests/test_ruleset_main.py", _GITHOOKS_CHECKS),
+            ("libs/ci/tests/test_ruleset_main.py", _CI_CHECKS),
             (
                 "libs/ci/tests/test_nx_task_cache.py",
-                _GITHOOKS_CHECKS | {"ci:test-nx-cache"},
+                _CI_CHECKS | {"ci:test-nx-cache"},
             ),
             # graph を作るファイル。nx は .gitignore に従ってファイルの一覧を作る。
             (".gitignore", _GITHOOKS_GRAPH | {"ci:test-ci"}),

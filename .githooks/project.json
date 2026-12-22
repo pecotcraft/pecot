@@ -22,29 +22,11 @@
         "githooksTestGlobals",
         "githooksGraphInputs",
         "{projectRoot}/tests/test_*.py",
-        "{workspaceRoot}/libs/ci/bin/run-affected-tests.sh",
+        "{projectRoot}/tests/pre_commit_repo.py",
         "{projectRoot}/commit-msg/**/*",
         "{projectRoot}/pre-commit/**/*",
         "{projectRoot}/pre-push/**/*",
         "{projectRoot}/gitlint/**/*",
-        "{workspaceRoot}/libs/ci/src/pages_site/served.py",
-        "{workspaceRoot}/libs/ci/bin/sync-playwright-deps.mjs",
-        "{workspaceRoot}/libs/ci/bin/sync-runtime-overrides.mjs",
-        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
-        "{workspaceRoot}/libs/ci/bin/release-land.sh",
-        "{workspaceRoot}/libs/ci/bin/claude-worktree-setup.sh",
-        "{workspaceRoot}/.claude/settings.json",
-        "{workspaceRoot}/libs/ci/bin/dev-version.mjs",
-        "{workspaceRoot}/libs/ci/bin/dev-superseded.mjs",
-        "{workspaceRoot}/libs/ci/bin/dev-targets.mjs",
-        "{workspaceRoot}/plugins/pecot-visual/cli/scripts/tsc.mjs",
-        "{workspaceRoot}/plugins/pecot-visual/assets/slidev/scripts/tsc.mjs",
-        "{workspaceRoot}/plugins/pecot-tools/cli/scripts/tsc.mjs",
-        "{workspaceRoot}/plugins/pecot-workflow/cli/scripts/tsc.mjs",
-        "{workspaceRoot}/libs/text-rules/scripts/tsc.mjs",
-        "{workspaceRoot}/libs/workflow-core/scripts/tsc.mjs",
-        "{workspaceRoot}/libs/interface-spec/scripts/tsc.mjs",
-        "{workspaceRoot}/plugins/pecot-coordinator/scripts/tsc.mjs",
         {
           "input": "production",
           "projects": [
@@ -54,32 +36,13 @@
         "{workspaceRoot}/.pre-commit-config.yaml",
         "{workspaceRoot}/.textlintignore",
         "{workspaceRoot}/.gitlint",
-        "{workspaceRoot}/.github/workflows/*.yml",
-        "{workspaceRoot}/.devcontainer/scripts/exclude-pages-store.sh",
-        "{workspaceRoot}/.devcontainer/scripts/cloud-setup.sh",
-        "{workspaceRoot}/.github/dependabot.yml",
-        "{workspaceRoot}/.devcontainer/Dockerfile",
-        "{workspaceRoot}/.devcontainer/scripts/pecot-rc.sh",
-        "{workspaceRoot}/.devcontainer/tmux/pecot-open.sh",
-        "{workspaceRoot}/.devcontainer/tmux/pecot-open-mobile.sh",
-        "{workspaceRoot}/.devcontainer/tmux/layouts/default.conf",
-        "{workspaceRoot}/.github/actionlint.yaml",
-        "{workspaceRoot}/actions/workflows/pecot-board-sync.yml",
-        "{workspaceRoot}/actions/workflows/pecot-review.yml",
-        "{workspaceRoot}/actions/workflows/pecot-handoff.yml",
-        "{workspaceRoot}/actions/workflows/pecot-github-ops.yml",
         "{workspaceRoot}/libs/nx-release/src/dependabot-plans.js",
-        "{workspaceRoot}/.github/rulesets/*.json",
         "{workspaceRoot}/.claude-plugin/marketplace.json",
         "{workspaceRoot}/.claude/rules/repo-root-layout.md",
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-tests.sh",
-        "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-lint.sh",
-        "{workspaceRoot}/libs/workflow-core/tests/output/cases.json",
-        "{workspaceRoot}/plugins/pecot-visual/cli/tests/diagnostics-cases.json",
-        "{workspaceRoot}/plugins/pecot-tools/cli/tests/diagnostics-cases.json",
-        "{projectRoot}/tests/pre_commit_repo.py"
+        "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-lint.sh"
       ],
       "outputs": [
         "{projectRoot}/test-results/test-checks/allure-results"
@@ -102,7 +65,7 @@
         "description": "hook のテスト。実リポ全体を読む test_check_root_entries と test_plugin_validate は、入力に入れない。checks (lint) の check-root-entries と plugin-validate が受け持つため。test_nx_env_inputs の走査範囲も nx-env-inputs が受け持つ。"
       },
       "options": {
-        "command": "libs/ci/bin/run-pytest.sh .githooks/tests/test_check_direct_commit.py .githooks/tests/test_check_engines_node_drift.py .githooks/tests/test_check_misplaced_pecot.py .githooks/tests/test_check_release_group_changelog.py .githooks/tests/test_check_root_entries.py .githooks/tests/test_check_skill_doc_direct_call.py .githooks/tests/test_check_pytest_titles.py .githooks/tests/test_check_pytest_scenarios.py .githooks/tests/test_check_bats_explains.py .githooks/tests/test_check_bats_scenarios.py .githooks/tests/test_check_features.py .githooks/tests/test_check_test_levels.py .githooks/tests/test_check_text.py .githooks/tests/test_check_version_plan_format.py .githooks/tests/test_entry_point_linter.py .githooks/tests/test_gitlint_japanese_rule.py .githooks/tests/test_nx_env_inputs.py .githooks/tests/test_plugin_validate.py .githooks/tests/test_pre_commit_config_wiring.py .githooks/tests/test_check_version_plan_required.py .githooks/tests/test_run_affected_lint.py .githooks/tests/test_with_timing.py .githooks/tests/test_push_range_env_isolation.py",
+        "command": "libs/ci/bin/run-pytest.sh .githooks/tests/test_check_direct_commit.py .githooks/tests/test_check_engines_node_drift.py .githooks/tests/test_check_misplaced_pecot.py .githooks/tests/test_check_release_group_changelog.py .githooks/tests/test_check_root_entries.py .githooks/tests/test_check_skill_doc_direct_call.py .githooks/tests/test_check_pytest_titles.py .githooks/tests/test_check_pytest_scenarios.py .githooks/tests/test_check_bats_explains.py .githooks/tests/test_check_bats_scenarios.py .githooks/tests/test_check_features.py .githooks/tests/test_check_test_levels.py .githooks/tests/test_check_text.py .githooks/tests/test_check_version_plan_format.py .githooks/tests/test_entry_point_linter.py .githooks/tests/test_gitlint_japanese_rule.py .githooks/tests/test_nx_env_inputs.py .githooks/tests/test_plugin_validate.py .githooks/tests/test_pre_commit_config_wiring.py .githooks/tests/test_check_version_plan_required.py .githooks/tests/test_with_timing.py .githooks/tests/test_push_range_env_isolation.py",
         "cwd": "."
       }
     }
