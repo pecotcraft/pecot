@@ -26,7 +26,9 @@
         "{projectRoot}/src/pages_site/**/*.json",
         "{projectRoot}/src/test_report/**/*.py",
         "{projectRoot}/src/test_report/**/*.json",
-        "{projectRoot}/bin/run-lint.sh"
+        "{projectRoot}/bin/run-lint.sh",
+        "runtime",
+        "env"
       ],
       "metadata": {
         "description": "libs/ci/src/ の pages_site・test_report の Python の型の確認（pyright --strict）。"

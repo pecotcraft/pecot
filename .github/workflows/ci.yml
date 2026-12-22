@@ -506,13 +506,13 @@ jobs:
           owner: pecotcraft
           repositories: pecot-ci-sandbox
 
-      # 取り消された run が main に置いたままのワークフローのファイルを、テストの前に戻す。CI 専用のリポは 1 本ずつしか使わない。
+      # 前の run の Scenario が main に作った commit を、テストの前に main から外す。CI 専用のリポは 1 本ずつしか使わないので、main を強制的に戻せる。
       - name: Restore sandbox main
         if: steps.sandbox-token.outputs.token != '' && steps.sandbox.outputs.number != ''
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
-        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
       - name: Configure AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-system'
@@ -551,14 +551,14 @@ jobs:
           owner: pecotcraft
           repositories: pecot-ci-sandbox
 
-      # 取り消し・失敗で残ったものも片付ける。片付けに失敗しても、テストの結果は変えない。
+      # 取り消し・失敗で残ったものも片付ける。Scenario の commit が main にたまらないよう、main も戻す。片付けに失敗しても、テストの結果は変えない。
       - name: Clean up sandbox
         if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox.outputs.number != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
-        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
       - *restore-owner
       - *job-summary

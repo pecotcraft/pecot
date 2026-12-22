@@ -900,9 +900,10 @@ _PECOTV_TEST_LANES = {
             ),
             ("libs/workflow-core/test-levels.txt", {"workflow-core:test-unit"}),
             # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
+            # sandbox-sweep.sh は、CI の test-features-system の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-                {"pecot-workflow:test-cli"},
+                {"pecot-workflow:test-cli", "pecot-workflow:test-features-system"},
             ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-cli"}),
             # pnpm の解決のファイルは Globals が test-cli・test-release に引く。
