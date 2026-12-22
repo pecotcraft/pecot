@@ -196,7 +196,7 @@ jobs:
             args+=(--pr-main="$PR_MAIN" --queue-base="$QUEUE_BASE")
           fi
           if [ "$FORK_PR" = true ]; then
-            args+=(--skip-target=test-features-sandbox,test-features-aws)
+            args+=("--skip-target=test-features-sandbox,test-features-aws")
             echo "::warning::$MSG_FORK_SKIP"
           fi
           libs/ci/bin/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"

@@ -903,7 +903,7 @@ def test_checkouts_do_not_persist_credentials() -> None:
 
 @allure.title("すべての action は、40 桁の SHA で固定する")
 def test_actions_are_pinned_by_sha() -> None:
-    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` の `uses` のテストです。すべての参照が `owner/repo@<40 桁の 16 進数>` の形であることを確認します。"""
+    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` の `uses` のテストです。すべての参照が `owner/repo@<40 桁の 16 進数>` か `owner/repo/<パス>@<40 桁の 16 進数>` の形であることを確認します。"""
     with given_step("pages-build.yml・pages-deploy.yml・ci.yml がある"):
         for path in (_BUILD, _DEPLOY, _CI):
             assert path.is_file()
@@ -914,9 +914,11 @@ def test_actions_are_pinned_by_sha() -> None:
             for step in _all_steps(path)
             if "uses" in step
         ]
-    with then_step("どの参照も owner/repo@ に 40 桁の 16 進数が続く形になる"):
+    with then_step(
+        "どの参照も owner/repo か owner/repo/<パス> に、@ と 40 桁の 16 進数が続く形になる"
+    ):
         for reference in references:
-            assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", reference), reference
+            assert re.fullmatch(r"[\w.-]+/[\w.-]+(/[\w.-]+)*@[0-9a-f]{40}", reference), reference
 
 
 @allure.title("run の中に、式と日本語を書かない")
