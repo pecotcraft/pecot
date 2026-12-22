@@ -28,6 +28,6 @@
     "types": ["node"],
     "rootDir": "../../.."
   },
-  "include": ["src/**/*", "tests/**/*", "scripts/**/*.ts"],
+  "include": ["src/**/*", "tests/**/*", "bin/**/*.ts"],
   "exclude": ["dist", "coverage", "node_modules"]
 }

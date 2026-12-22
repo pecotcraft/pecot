@@ -17,9 +17,9 @@
   },
   "workspaceFolder": "/workspaces/base",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/base/pecot,type=bind,consistency=cached",
-  "onCreateCommand": "bash /workspaces/base/pecot/.devcontainer/scripts/on-create.sh",
-  "postCreateCommand": "bash /workspaces/base/pecot/.devcontainer/scripts/post-create.sh",
-  "postStartCommand": "bash /workspaces/base/pecot/.devcontainer/scripts/post-start.sh",
+  "onCreateCommand": "bash /workspaces/base/pecot/.devcontainer/on-create.sh",
+  "postCreateCommand": "bash /workspaces/base/pecot/.devcontainer/post-create.sh",
+  "postStartCommand": "bash /workspaces/base/pecot/.devcontainer/post-start.sh",
   "forwardPorts": [3030, 3031, 3032, 3033, 3034],
   "portsAttributes": {
     "3030": { "label": "Slidev dev server", "onAutoForward": "notify" },

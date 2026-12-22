@@ -12,7 +12,7 @@ const projectDirectory = path.resolve(import.meta.dirname, '../..')
 const infraFile = path.join(projectDirectory, 'src', 'infra', 'state-store.ts')
 const commandFile = path.join(projectDirectory, 'src', 'commands', 'project.ts')
 const testFile = path.join(projectDirectory, 'tests', 'issue-coverage.test.ts')
-const scriptFile = path.join(projectDirectory, 'scripts', 'export-interface.ts')
+const scriptFile = path.join(projectDirectory, 'bin', 'export-interface.ts')
 
 // 型情報付きの ESLint は、最初の lintText がプロジェクト全体の読み込みで重い（単体で約 1.5 秒）。
 // CI では他のテストスイートと並列に動き、その数倍になる。重い処理は beforeAll の 1 回に寄せ、
@@ -69,7 +69,7 @@ const LINTED_FILES = [
   { name: 'infra', filePath: infraFile },
   { name: 'commands', filePath: commandFile },
   { name: 'tests', filePath: testFile },
-  { name: 'scripts', filePath: scriptFile },
+  { name: 'bin', filePath: scriptFile },
 ]
 
 describe('GitHub の I/O の import', () => {

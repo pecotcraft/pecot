@@ -8,5 +8,5 @@ component-integration cli/tests/integration/
 system-integration cli/tests/integration/real-awscli.test.ts
 component-integration cli/tests/interface-export.test.ts
 system cli/tests/e2e/
-component-integration scripts/release/tests/
-system scripts/release/tests/publish-mcp-dist.bats
+component-integration cli/tests/release/
+system cli/tests/release/publish-mcp-dist.bats

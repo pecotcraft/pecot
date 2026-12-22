@@ -512,7 +512,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
-        run: plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
 
       - name: Configure AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-system'
@@ -558,7 +558,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
-        run: plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --restore-main
 
       - *restore-owner
       - *job-summary

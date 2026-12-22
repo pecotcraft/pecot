@@ -30,9 +30,9 @@ description: PR の CI（checks (lint) や tests (<project>:<target>)）が落�
 4. 特定できたら、そのテストだけを再実行する。`<scope>` はテストスイート名 `test-<scope>` に当たる
 
    ```
-   plugins/pecot-workflow/scripts/ci/run-tests.sh --scope=<py|cli|hooks|skills>
-   plugins/pecot-visual/scripts/ci/run-tests.sh --scope=<cli|slidev|hooks|release|compare|skills>
-   plugins/pecot-tools/scripts/ci/run-tests.sh --scope=<cli|release>
+   plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<py|cli|hooks|skills>
+   plugins/pecot-visual/cli/bin/run-tests.sh --scope=<cli|slidev|hooks|release|skills>
+   plugins/pecot-tools/cli/bin/run-tests.sh --scope=<cli|release>
    ```
 
    - githooks は `libs/ci/bin/run-pytest.sh <file>`。text-rules・workflow-core・interface-spec・nx-release には `run-tests.sh` が無いので、手順 3 の `nx run` を使う

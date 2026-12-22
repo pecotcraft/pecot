@@ -15,7 +15,7 @@ import { compareText } from '../../../../libs/interface-spec/src/domain/utility.
 import { collectVerifiedIds, missingIds } from './_helpers/behavior-ids.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import vitestConfig from '../vitest.config.js'
-import { exportEntries, exportNames, exportResources, main } from '../scripts/export-interface.js'
+import { exportEntries, exportNames, exportResources, main } from '../bin/export-interface.js'
 import { COMMAND_GROUPS, COMMAND_VERBS } from '@pecot/workflow-core/commands-shared/names.js'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
@@ -378,7 +378,7 @@ const ProjectSchema = z.object({ test: IncludeSchema })
 const ConfigSchema = z.object({ test: z.object({ projects: z.array(ProjectSchema) }) })
 
 const generated = path.resolve(import.meta.dirname, '../../interface/generated.json')
-const WRITE_COMMAND = 'pnpm --dir plugins/pecot-workflow/cli exec tsx scripts/export-interface.ts --write'
+const WRITE_COMMAND = 'pnpm --dir plugins/pecot-workflow/cli exec tsx bin/export-interface.ts --write'
 
 function fileOf(commands: Parameters<typeof exportEntries>[0]): Record<string, unknown> {
   return { format: 1, plugin: 'pecot-workflow', prefix: 'PW', names: exportNames(), entries: exportEntries(commands), resources: exportResources() }

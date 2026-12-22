@@ -49,7 +49,7 @@ function grepHits(pattern: string, options: { readonly scope?: string, readonly 
 
 beforeAll(() => {
   if (!existsSync(CLI_TS_DIST)) {
-    throw new Error(`cli dist が存在しません: ${CLI_TS_DIST}\n先に plugins/pecot-visual/scripts/ci/run-tests.sh の build ステップを実行してください`)
+    throw new Error(`cli dist が存在しません: ${CLI_TS_DIST}\n先に plugins/pecot-visual/cli/bin/run-tests.sh の build ステップを実行してください`)
   }
   if (!existsSync(NODE_MODULES_DIR)) {
     throw new Error(`node_modules が存在しません: ${NODE_MODULES_DIR}\n先に repo root で pnpm install --frozen-lockfile を実行してください`)
@@ -77,13 +77,13 @@ describe('Python ランタイム痕跡ゼロ件', () => {
   })
 
   it('plugins/pecot-visual/cli に、Python の実装が存在しない', async () => {
-    // #475 の rename 済み。cli/pyproject.toml が無いこと、cli/src/** と cli/scripts/** に *.py が無いことを assert する。cli/node_modules 配下の第三者パッケージの *.py を拾わないため、glob はこの 2 ディレクトリに限定する。
-    await explains('Python の実装を撤去したことのテストです。`cli/pyproject.toml` が存在せず、`cli/src` と `cli/scripts` の下に `*.py` が 0 件であることを確認します。')
+    // #475 の rename 済み。cli/pyproject.toml が無いこと、cli/src/** と cli/bin/** に *.py が無いことを assert する。cli/node_modules 配下の第三者パッケージの *.py を拾わないため、glob はこの 2 ディレクトリに限定する。
+    await explains('Python の実装を撤去したことのテストです。`cli/pyproject.toml` が存在せず、`cli/src` と `cli/bin` の下に `*.py` が 0 件であることを確認します。')
     const cliRoot = givenStepSync('cli ディレクトリがある', () => path.join(PLUGIN_ROOT, 'cli'))
     const found = whenStepSync('cli の pyproject.toml と、src・scripts の下の *.py を探す', () => ({
       pyproject: existsSync(path.join(cliRoot, 'pyproject.toml')),
       source: globSync('cli/src/**/*.py', { cwd: PLUGIN_ROOT }),
-      scripts: globSync('cli/scripts/**/*.py', { cwd: PLUGIN_ROOT }),
+      scripts: globSync('cli/bin/**/*.py', { cwd: PLUGIN_ROOT }),
     }))
     thenStepSync('pyproject.toml が無く、src と scripts の下の *.py が 0 件になる', () => {
       expect(found.pyproject).toBe(false)

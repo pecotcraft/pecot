@@ -19,7 +19,7 @@ from attach import read_output, run_attached  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TMUX_DIR = _REPO_ROOT / ".devcontainer" / "tmux"
-_RC = ".devcontainer/scripts/pecot-rc.sh"
+_RC = ".devcontainer/pecot-rc.sh"
 _FAKE_DOCKER = """#!/bin/bash
 case "$1" in
   ps) echo fakecid ;;

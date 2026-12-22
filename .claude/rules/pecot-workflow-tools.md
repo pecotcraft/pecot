@@ -98,7 +98,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 ### 決まりを確かめる場所
 
 - `libs/interface-spec` の検証が、定義書の全項目の名前を、最上位の `names` と比べる。定義書は `plugins/pecot-workflow/interface/generated.json`。pecot-visual と pecot-tools の定義書も対象
-  - 語彙を変えたら、`plugins/pecot-workflow/cli/scripts/export-interface.ts` で `generated.json` を書き出し直す。書き出し直さないと `diffGenerated` が失敗する
+  - 語彙を変えたら、`plugins/pecot-workflow/cli/bin/export-interface.ts` で `generated.json` を書き出し直す。書き出し直さないと `diffGenerated` が失敗する
 - `plugins/pecot-workflow/cli/src/commands/tests/registry.test.ts` が、すべてのツールの名前を `names.ts` の関数で確かめる
 - `plugins/pecot-workflow/cli/tests/interface/` が、対象ごとの入力名を確かめる
 - `plugins/pecot-workflow/cli/tests/direct-hint-lint.test.ts` が、`cli/src/` の出力に案内の直書きが無いことを確かめる

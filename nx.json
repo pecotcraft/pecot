@@ -17,9 +17,9 @@
       "{workspaceRoot}/.devcontainer/devcontainer.json",
       "{workspaceRoot}/.devcontainer/devcontainer-lock.json",
       "{workspaceRoot}/.devcontainer/features/**",
-      "{workspaceRoot}/.devcontainer/scripts/on-create.sh",
-      "{workspaceRoot}/.devcontainer/scripts/post-create.sh",
-      "{workspaceRoot}/.devcontainer/scripts/post-start.sh"
+      "{workspaceRoot}/.devcontainer/on-create.sh",
+      "{workspaceRoot}/.devcontainer/post-create.sh",
+      "{workspaceRoot}/.devcontainer/post-start.sh"
     ],
     "runtime": [
       { "runtime": "node --version" },
@@ -114,16 +114,16 @@
       { "runtime": "git --version" },
       { "runtime": "jq --version" },
       "{workspaceRoot}/pnpm-lock.yaml",
-      "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/run-tests.sh",
-      "{workspaceRoot}/plugins/pecot-workflow/cli/scripts/compare-junit.ts"
+      "{workspaceRoot}/plugins/pecot-workflow/cli/bin/run-tests.sh",
+      "{workspaceRoot}/plugins/pecot-workflow/cli/bin/compare-junit.ts"
     ],
     "pecotPluginNodeInputs": [
       "{workspaceRoot}/plugins/pecot-workflow/**/package.json",
       "{workspaceRoot}/plugins/pecot-workflow/.gitignore",
-      "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/pnpm-lib.sh",
-      "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/install.sh",
-      "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/check-pm-scripts.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh"
+      "{workspaceRoot}/plugins/pecot-workflow/cli/src/pnpm-lib.sh",
+      "{workspaceRoot}/plugins/pecot-workflow/cli/bin/install.sh",
+      "{workspaceRoot}/plugins/pecot-workflow/cli/bin/check-pm-scripts.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/pm-guard-lib.sh"
     ],
     "pecotvPluginTestGlobals": [
       "runtime",
@@ -132,11 +132,11 @@
       { "runtime": "git --version" },
       { "runtime": "jq --version" },
       "{workspaceRoot}/plugins/pecot-visual/**/package.json",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/run-tests.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/pnpm-lib.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/bin/run-tests.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/bin/check-pm-guard.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/pm-guard-lib.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/dev-install-lib.sh",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/.npmrc"
     ],
@@ -145,9 +145,9 @@
       "env",
       "pecotvPluginEnv",
       "{workspaceRoot}/plugins/pecot-visual/**/package.json",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/run-lint.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/dev-install-lib.sh"
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/pnpm-lib.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/bin/run-lint.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/dev-install-lib.sh"
     ],
     "pecotToolsPluginTestGlobals": [
       "runtime",
@@ -155,10 +155,10 @@
       { "runtime": "aws --version | cut -d' ' -f1" },
       "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
       "{workspaceRoot}/plugins/pecot-tools/**/package.json",
-      "{workspaceRoot}/plugins/pecot-tools/scripts/ci/run-tests.sh",
-      "{workspaceRoot}/plugins/pecot-tools/scripts/ci/check-pm-scripts.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh",
-      "{workspaceRoot}/plugins/pecot-tools/scripts/ci/pnpm-lib.sh",
+      "{workspaceRoot}/plugins/pecot-tools/cli/bin/run-tests.sh",
+      "{workspaceRoot}/plugins/pecot-tools/cli/bin/check-pm-scripts.sh",
+      "{workspaceRoot}/plugins/pecot-visual/cli/src/pm-guard-lib.sh",
+      "{workspaceRoot}/plugins/pecot-tools/cli/src/pnpm-lib.sh",
       "{workspaceRoot}/plugins/pecot-tools/.mcp.json"
     ],
     "pecotToolsPluginLintGlobals": [
@@ -166,8 +166,8 @@
       "env",
       "{workspaceRoot}/plugins/pecot-tools/**/package.json",
       "{workspaceRoot}/plugins/pecot-tools/.gitignore",
-      "{workspaceRoot}/plugins/pecot-tools/scripts/ci/run-lint.sh",
-      "{workspaceRoot}/plugins/pecot-tools/scripts/ci/pnpm-lib.sh",
+      "{workspaceRoot}/plugins/pecot-tools/cli/bin/run-lint.sh",
+      "{workspaceRoot}/plugins/pecot-tools/cli/src/pnpm-lib.sh",
       "{workspaceRoot}/plugins/pecot-tools/.mcp.json"
     ]
   },
@@ -231,7 +231,7 @@
           "specifierSource": "version-plans",
           "updateDependents": "never",
           "currentVersionResolver": "disk",
-          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/plugins/pecot-visual/scripts/release/audit-mcp-dist.sh\""
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/plugins/pecot-visual/cli/bin/audit-mcp-dist.sh\""
         },
         "changelog": {
           "file": "plugins/pecot-visual/CHANGELOG.md",
@@ -335,14 +335,21 @@
         "vitest.config.ts",
         "vitest.e2e.config.ts",
         ".gitignore",
-        "plugins/*/scripts/ci/**",
-        "plugins/*/scripts/sandbox/**",
+        "plugins/*/cli/bin/check-pm-scripts.sh",
+        "plugins/*/cli/bin/check-pm-guard.sh",
+        "plugins/*/cli/bin/chromium-preflight.*",
+        "plugins/*/cli/bin/install.sh",
+        "plugins/*/cli/bin/run-lint.sh",
+        "plugins/*/cli/bin/run-tests.sh",
+        "plugins/*/cli/bin/sandbox-*.sh",
+        "plugins/*/cli/assets/sandbox-diff-items.json",
+        "plugins/*/cli/src/pnpm-lib.sh",
+        "plugins/*/cli/src/pm-guard-lib.sh",
         "plugins/*/interface/**",
         "libs/actions/interface/**",
         "libs/actions/bin/export-interface.ts",
         "libs/actions/eslint.config.js",
-        "plugins/*/cli*/scripts/export-interface.ts",
-        "!plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
+        "plugins/*/cli*/bin/export-interface.ts",
         "plugins/*/cli/eslint.config.js",
         "plugins/pecot-coordinator/eslint.config.js",
         "libs/text-rules/eslint.config.js",

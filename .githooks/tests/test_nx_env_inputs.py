@@ -204,14 +204,17 @@ def _strip_shell_comments(text: str) -> str:
 
 
 def _is_shell_in_scope(rel: str) -> bool:
-    """テストスイートが呼ぶシェル。ci スクリプト・bin の wrapper・setup.sh・tests 配下の *.sh と *.bats。
+    """テストスイートが呼ぶシェル。cli/bin の CI のスクリプトと、それが読む cli/src の 3 つ・bin の wrapper・setup.sh・tests 配下の *.sh と *.bats。
 
     hooks 配下は含めない（理由はモジュールの docstring）。
     """
     if "/hooks/" in rel:
         return False
     return bool(
-        re.fullmatch(r"plugins/[^/]+/scripts/ci/[^/]+\.sh", rel)
+        re.fullmatch(
+            r"plugins/[^/]+/cli/bin/(?!publish-mcp-dist|audit-mcp-dist|sandbox-)[^/]+\.sh", rel
+        )
+        or re.fullmatch(r"plugins/[^/]+/cli/src/(?:pnpm-lib|pm-guard-lib|dev-install-lib)\.sh", rel)
         or re.fullmatch(r"plugins/[^/]+/bin/[^/]+", rel)
         or re.fullmatch(r"plugins/[^/]+/setup\.sh", rel)
         or re.fullmatch(r"plugins/[^/]+/(?:[^/]+/)*tests/(?:[^/]+/)*[^/]+\.(?:sh|bats)", rel)
@@ -551,8 +554,8 @@ def test_scan_finds_undeclared_variable_in_each_kind_of_file(tmp_path: Path) -> 
     """環境変数の走査（`scan_env_reads`）のテストです。シェルのスクリプトと `bin`、`package.json`、設定とソースとテストの TypeScript、Python のファイルに書いた 8 つの変数を、すべて検出することを確認します。"""
     with given_step("種類の違うファイルが、宣言の無い変数をそれぞれ読む"):
         files = {
-            "plugins/p/scripts/ci/run-tests.sh": 'echo "${UNDECLARED_SH:-x}"\n',
-            "plugins/p/scripts/ci/run-lint.sh": 'if [ -n "$UNDECLARED_LINT" ]; then :; fi\n',
+            "plugins/p/cli/bin/run-tests.sh": 'echo "${UNDECLARED_SH:-x}"\n',
+            "plugins/p/cli/bin/run-lint.sh": 'if [ -n "$UNDECLARED_LINT" ]; then :; fi\n',
             "plugins/p/bin/wrapper": "echo $UNDECLARED_BIN\n",
             "plugins/p/cli/package.json": json.dumps(
                 {"scripts": {"test": "vitest run $UNDECLARED_PKG"}}
@@ -587,7 +590,7 @@ def test_scan_ignores_variables_the_file_assigns_itself(tmp_path: Path) -> None:
     """シェルの代入や `vi.stubEnv` など、ファイル自身が環境変数を設定する場合のテストです。外の値を読まないため、検出結果が空になることを確認します。"""
     with given_step("ファイル自身が代入した変数を読むファイルがある"):
         files = {
-            "plugins/p/scripts/ci/run-tests.sh": 'LOCAL_SH=1\nexport EXPORTED_SH=2\necho "$LOCAL_SH $EXPORTED_SH"\n',
+            "plugins/p/cli/bin/run-tests.sh": 'LOCAL_SH=1\nexport EXPORTED_SH=2\necho "$LOCAL_SH $EXPORTED_SH"\n',
             "plugins/p/cli/package.json": json.dumps(
                 {"scripts": {"test": "SET_PKG=1 vitest run $SET_PKG"}}
             ),
@@ -614,7 +617,7 @@ def test_scan_ignores_variables_the_file_assigns_itself(tmp_path: Path) -> None:
 def test_scan_skips_comments_and_shell_builtins(tmp_path: Path) -> None:
     """コメントの中の変数と、`BASH_SOURCE` や `PWD` のようなシェルの組み込みの変数がある場合のテストです。検出結果が空になることを確認します。"""
     with given_step("コメントとシェルの組み込みの変数だけを持つスクリプトがある"):
-        rel = "plugins/p/scripts/ci/run-tests.sh"
+        rel = "plugins/p/cli/bin/run-tests.sh"
         (tmp_path / rel).parent.mkdir(parents=True)
         (tmp_path / rel).write_text(
             '# NODE_V8_COVERAGE=\'\' bash run-tests.sh\nDIR="$(dirname "${BASH_SOURCE[0]}")"\ncd "$PWD"\n',
@@ -645,7 +648,7 @@ def test_scan_counts_default_expansion_even_when_the_file_assigns_the_variable(
         rels = _write_files(
             tmp_path,
             {
-                "plugins/p/scripts/ci/run-tests.sh": f'DEFAULTED_SH="${{DEFAULTED_SH{operator}1}}"\necho "$DEFAULTED_SH"\n'
+                "plugins/p/cli/bin/run-tests.sh": f'DEFAULTED_SH="${{DEFAULTED_SH{operator}1}}"\necho "$DEFAULTED_SH"\n'
             },
         )
 
@@ -712,7 +715,7 @@ def test_scan_reads_shell_under_tests_but_not_under_hooks(tmp_path: Path) -> Non
             tmp_path,
             {
                 "plugins/p/cli/tests/bootstrap/run.sh": 'echo "${UNDECLARED_TESTS_SH:-}"\n',
-                "plugins/p/scripts/release/tests/audit.test.sh": 'echo "$UNDECLARED_RELEASE_TEST"\n',
+                "plugins/p/cli/tests/release/audit.test.sh": 'echo "$UNDECLARED_RELEASE_TEST"\n',
                 "plugins/p/scripts/x/tests/case.bats": 'echo "$UNDECLARED_BATS $BATS_TEST_DIRNAME"\n',
                 "plugins/p/hooks/tests/session-start.test.sh": 'echo "$HOOKS_TEST_ONLY"\n',
                 "plugins/p/hooks/src/core/dispatcher.sh": 'echo "$HOOKS_LIB_ONLY"\n',

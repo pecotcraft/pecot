@@ -29,6 +29,6 @@
     "types": ["node"],
     "rootDir": "../../.."
   },
-  "include": ["src/**/*", "types/**/*", "tests/**/*", "scripts/**/*.ts"],
+  "include": ["src/**/*", "types/**/*", "tests/**/*", "bin/**/*.ts"],
   "exclude": ["dist", "coverage", "node_modules"]
 }

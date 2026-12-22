@@ -52,7 +52,7 @@ const MAX_BODY_CHARS = 200;
 const PLANS_DIR = ".nx/version-plans";
 const SHIPPED_SECTIONS = ["dependencies", "optionalDependencies"];
 const SECTIONS = [...SHIPPED_SECTIONS, "devDependencies"];
-const AUDIT_CANARY = "plugins/pecot-visual/scripts/release/audit-canary/";
+const AUDIT_CANARY = "plugins/pecot-visual/cli/assets/audit-canary/";
 const UV_DEV_EXTRAS = /^(dev|test|tests|lint|docs|typing)$/;
 
 /**
@@ -573,7 +573,7 @@ function readUvLock(cwd, sha, directory) {
  * @returns {Promise<Set<string>>}
  */
 async function loadDistDepsDefault(toolsRoot) {
-  const manifestPath = path.join(toolsRoot, "plugins/pecot-visual/scripts/release/dist-manifest.mjs");
+  const manifestPath = path.join(toolsRoot, "plugins/pecot-visual/cli/bin/dist-manifest.mjs");
   const url = require("node:url").pathToFileURL(manifestPath);
   const { buildDistManifest } = await import(url.href);
   const manifest = buildDistManifest(path.join(toolsRoot, "plugins/pecot-visual"), "0.0.0", toolsRoot);

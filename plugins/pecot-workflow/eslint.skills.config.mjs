@@ -1,5 +1,5 @@
 // スキルの scripts/*.cjs の lint。ESLint は設定のディレクトリの外を見ないので、cli の設定をここから当てる。
-// 打ち方は scripts/ci/run-lint.sh（プラグインのルートで --config に渡す）
+// 打ち方は cli/bin/run-lint.sh（プラグインのルートで --config に渡す）
 import { defineConfig } from 'eslint/config'
 
 import cli from './cli/eslint.config.js'

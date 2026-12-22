@@ -1,4 +1,4 @@
-"""`.devcontainer/scripts/exclude-pages-store.sh` が pages-store を origin からの取得の対象から外すことを確かめる (#763)。"""
+"""`.devcontainer/exclude-pages-store.sh` が pages-store を origin からの取得の対象から外すことを確かめる (#763)。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "exclude-pages-store.sh"
+_SCRIPT = _REPO_ROOT / ".devcontainer" / "exclude-pages-store.sh"
 
 _DEFAULT_FETCH = "+refs/heads/*:refs/remotes/origin/*"
 _EXCLUDE = "^refs/heads/pages-store"
@@ -113,7 +113,7 @@ def test_defaults_to_repo_holding_the_script(
     with given_step("スクリプトを含む clone と、その外のディレクトリがある"):
         src = _source(git_repo, git)
         clone = _clone(git, src, tmp_path / "clone")
-        script = clone / ".devcontainer" / "scripts" / "exclude-pages-store.sh"
+        script = clone / ".devcontainer" / "exclude-pages-store.sh"
         script.parent.mkdir(parents=True)
         shutil.copy(_SCRIPT, script)
 

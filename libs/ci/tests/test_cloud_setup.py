@@ -1,4 +1,4 @@
-"""`.devcontainer/scripts/cloud-setup.sh` がクラウドの VM の既定の Node を 24 に切り替えることを確かめる (#832)。"""
+"""`.devcontainer/cloud-setup.sh` がクラウドの VM の既定の Node を 24 に切り替えることを確かめる (#832)。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import allure
 from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "cloud-setup.sh"
+_SCRIPT = _REPO_ROOT / ".devcontainer" / "cloud-setup.sh"
 
 RunScript = Callable[..., subprocess.CompletedProcess]
 
@@ -186,7 +186,7 @@ def _fake_clone(tmp_path: Path, body: str | None) -> Path:
     clone = tmp_path / "clone"
     clone.mkdir()
     if body is not None:
-        script = clone / ".devcontainer/scripts/install-git-hooks.sh"
+        script = clone / ".devcontainer/install-git-hooks.sh"
         script.parent.mkdir(parents=True)
         script.write_text(body, encoding="utf-8")
     return clone
@@ -208,7 +208,7 @@ def test_runs_install_git_hooks_of_clone(tmp_path: Path, run_script: RunScript) 
     with then_step("clone の install-git-hooks.sh が 1 回実行され、終了コード 0 で終わる"):
         assert result.returncode == 0, result.stderr
         assert marker.read_text(encoding="utf-8").splitlines() == [
-            str(clone / ".devcontainer/scripts/install-git-hooks.sh")
+            str(clone / ".devcontainer/install-git-hooks.sh")
         ]
 
 
@@ -225,7 +225,7 @@ def test_warns_without_clone(tmp_path: Path, run_script: RunScript) -> None:
     with then_step("終了コード 0 で終わり、hook を導入しなかったことを標準エラー出力に出す"):
         assert result.returncode == 0
         assert (
-            f"warning: {clone}/.devcontainer/scripts/install-git-hooks.sh not found;"
+            f"warning: {clone}/.devcontainer/install-git-hooks.sh not found;"
             " skipped installing the git hooks" in result.stderr
         )
 

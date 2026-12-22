@@ -53,7 +53,8 @@ component-integration assets/slidev/scripts/eslint/validate-references/tests/sem
 component-integration hooks/
 component hooks/tests/english-only.bats
 component hooks/tests/hooks-json.bats
-component-integration scripts/
-system-integration scripts/release/tests/audit-mcp-dist.bats
-system scripts/release/tests/publish-mcp-dist.bats
-component scripts/ci/tests/text-violation-guidance.bats
+component-integration cli/tests/ci/
+component-integration cli/tests/release/
+system-integration cli/tests/release/audit-mcp-dist.bats
+system cli/tests/release/publish-mcp-dist.bats
+component cli/tests/ci/text-violation-guidance.bats

@@ -18,9 +18,9 @@
   },
   "scripts": {
     "prebuild": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "node scripts/tsc.mjs -p tsconfig.build.json",
+    "build": "node bin/tsc.mjs -p tsconfig.build.json",
     "postbuild": "node --eval \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}))\"",
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip && knip --directory ../../.. --config plugins/pecot-workflow/cli/knip-workflow-core.json --tsConfig tsconfig.build.json --workspace libs/workflow-core",
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip && knip --directory ../../.. --config plugins/pecot-workflow/cli/knip-workflow-core.json --tsConfig tsconfig.build.json --workspace libs/workflow-core",
     "test": "vitest run --coverage --project cli",
     "test:watch": "vitest",
     "dev": "tsx src/main.ts",
@@ -40,7 +40,7 @@
     "project": [
       "src/**/*.ts",
       "tests/**/*.ts",
-      "scripts/**/*.ts"
+      "bin/**/*.ts"
     ],
     "ignoreDependencies": [
       "typescript7",
