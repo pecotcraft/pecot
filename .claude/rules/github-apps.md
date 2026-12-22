@@ -8,6 +8,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
 2. 名前は役割から付ける。配布物・このリポ・テスト環境で同じ形にする
    - App は `pecot-<役割>`
+     - `app_create` で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする
    - 鍵の名前は、App の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める
      - App の鍵は、variable `PECOT_<役割>_APP_CLIENT_ID` と secret `PECOT_<役割>_APP_PRIVATE_KEY`
      - PAT は、secret `PECOT_<役割>_TOKEN`
