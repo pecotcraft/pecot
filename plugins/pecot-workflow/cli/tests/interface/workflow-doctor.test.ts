@@ -26,8 +26,8 @@ const GITHUB_OPS_DESTINATION = '.github/workflows/pecot-github-ops.yml'
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱のワークフローのパス
 const BUNDLED_GITHUB_OPS = readFileSync(path.join(pluginRoot(), 'cli/workflows/pecot-github-ops.yml'), 'utf8')
 const TOKEN_MISSING = 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*'
-const KEY_MISSING = 'secret PECOT_AGENT_APP_PRIVATE_KEY'
-const CLIENT_ID_MISSING = 'variable PECOT_AGENT_APP_CLIENT_ID'
+const KEY_MISSING = 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY'
+const CLIENT_ID_MISSING = 'variable PECOT_WORKFLOW_APP_CLIENT_ID'
 const ACTIONS_ITEM = `${DESTINATION} calls the pecot actions, not npx @pecot/workflow-mcp`
 
 interface Settings {
@@ -121,8 +121,8 @@ describe('workflow_doctor', () => {
 
   it('review で自前の App の変数を置き、秘密鍵の secret を置いていなくても、秘密鍵の項目を入れずに成功を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-01')
-    await explains('`review` で、Client ID の変数（`PECOT_AGENT_APP_CLIENT_ID`）だけを設定した場合のテストです。秘密鍵の項目が `items` に含まれず、モデルの認証がそろっていれば成功の結果が返ることを確認します。')
-    const input = givenStepSync<Parameters<typeof doctor>[0]>('workflow_doctor に渡す入力がある', () => ({ secrets: ['CLAUDE_CODE_OAUTH_TOKEN'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] }))
+    await explains('`review` で、Client ID の変数（`PECOT_WORKFLOW_APP_CLIENT_ID`）だけを設定した場合のテストです。秘密鍵の項目が `items` に含まれず、モデルの認証がそろっていれば成功の結果が返ることを確認します。')
+    const input = givenStepSync<Parameters<typeof doctor>[0]>('workflow_doctor に渡す入力がある', () => ({ secrets: ['CLAUDE_CODE_OAUTH_TOKEN'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => doctor(input))
     await thenStep('秘密鍵の secret が無くても、秘密鍵の項目が無く、成功が返る', () => {
       expect(result.isError).toBe(false)
@@ -274,7 +274,7 @@ describe('workflow_doctor', () => {
   it('github-ops で App の変数と secret がそろっていると、モデルの認証が無くても ready を true にして成功を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-06')
     await explains('`name` に `github-ops` を指定し、App の変数と secret がそろっている場合のテストです。モデルの認証が存在しなくても、`ready` が `true` になり、成功の結果が返ることを確認します。')
-    const settings = givenStepSync('secret と変数の設定がある', () => ({ secrets: ['PECOT_AGENT_APP_PRIVATE_KEY'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] }))
+    const settings = givenStepSync('secret と変数の設定がある', () => ({ secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops', settings), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
     await thenStep('モデルの認証が無くても、ready が true で成功が返る', () => {
       expect(result.isError).toBe(false)
@@ -359,9 +359,9 @@ describe('workflow_doctor', () => {
   })
 
   it.for([
-    { name: 'App の組', settings: { secrets: ['PECOT_BOARD_SYNC_APP_PRIVATE_KEY'], variables: ['PECOT_BOARD_SYNC_APP_CLIENT_ID'] }, state: 'ok' },
+    { name: 'App の組', settings: { secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'ok' },
     { name: 'PAT の組', settings: { secrets: ['PECOT_BOARD_SYNC_TOKEN'], variables: ['PECOT_BOARD_SYNC_USE_PAT'] }, state: 'ok' },
-    { name: 'App の変数だけ', settings: { variables: ['PECOT_BOARD_SYNC_APP_CLIENT_ID'] }, state: 'missing' },
+    { name: 'App の変数だけ', settings: { variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'] }, state: 'missing' },
   ])('board-sync で $name があると、token の組の項目を $state にする', async (row, context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-19')
     await explains(`\`workflow_doctor\` の、board sync のトークンの設定の確認のテストです。リポジトリに \`${row.name}\` がある場合に、トークンの組の項目を \`${row.state}\` にすることを確認します。`)
@@ -374,7 +374,7 @@ describe('workflow_doctor', () => {
         { name: destination, state: 'ok' },
         { name: 'workflow template board-sync', state: 'ok' },
         { name: `${destination} calls the pecot actions, not npx @pecot/workflow-mcp`, state: 'ok' },
-        { name: 'variable PECOT_BOARD_SYNC_APP_CLIENT_ID and secret PECOT_BOARD_SYNC_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN', state: row.state },
+        { name: 'variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN', state: row.state },
       ])
     })
   })

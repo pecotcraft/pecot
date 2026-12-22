@@ -1,4 +1,4 @@
-# pecot-workflow-template: board-sync 3
+# pecot-workflow-template: board-sync 4
 #
 # Place this file at .github/workflows/pecot-board-sync.yml in your repository.
 # `workflow_install` (name: board-sync) places it and pins the pecot actions to a commit SHA.
@@ -21,12 +21,14 @@
 #   GitHub App.
 #     Use it when the board and this repository have the same organization as owner.
 #     The token covers only the installation on that owner (owner: github.repository_owner).
-#     Set variable PECOT_BOARD_SYNC_APP_CLIENT_ID.
-#     Set secret PECOT_BOARD_SYNC_APP_PRIVATE_KEY.
+#     Set variable PECOT_WORKFLOW_APP_CLIENT_ID.
+#     Set secret PECOT_WORKFLOW_APP_PRIVATE_KEY.
+#     pecot-github-ops.yml reads the same variable and secret, so one GitHub App serves both workflows.
 #   Personal access token.
 #     Use it for a personal account board, or when the board owner differs from the repository.
 #     Set variable PECOT_BOARD_SYNC_USE_PAT to true.
 #     Set secret PECOT_BOARD_SYNC_TOKEN.
+#   When both setups exist, the job uses the personal access token.
 #
 # The pecot actions are pinned to a commit SHA, with the release tag in the comment after it.
 # Dependabot can update them when .github/dependabot.yml has the github-actions ecosystem.
@@ -57,7 +59,7 @@ jobs:
     # Skipped without a token setup too, since the project settings may not be there yet.
     if: >-
       ${{
-        (vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != '' || vars.PECOT_BOARD_SYNC_USE_PAT == 'true') &&
+        (vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' || vars.PECOT_BOARD_SYNC_USE_PAT == 'true') &&
         github.event_name == 'pull_request' &&
         github.event.action == 'closed' &&
         github.event.pull_request.merged &&
@@ -100,7 +102,7 @@ jobs:
     if: >-
       ${{
         !cancelled() &&
-        (vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != '' || vars.PECOT_BOARD_SYNC_USE_PAT == 'true') &&
+        (vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' || vars.PECOT_BOARD_SYNC_USE_PAT == 'true') &&
         github.actor != 'dependabot[bot]' &&
         (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       }}
@@ -119,11 +121,11 @@ jobs:
 
       - name: Generate GitHub App token
         id: app-token
-        if: ${{ vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != '' }}
+        if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' && vars.PECOT_BOARD_SYNC_USE_PAT != 'true' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.PECOT_BOARD_SYNC_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_BOARD_SYNC_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-issues: read

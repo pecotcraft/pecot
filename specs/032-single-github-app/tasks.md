@@ -109,22 +109,22 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] 雛形のテストを plugins/pecot-workflow/cli/tests/github-ops-workflow-template.test.ts と plugins/pecot-workflow/cli/tests/board-sync-workflow-template.test.ts で更新する。
+- [x] T021 [P] [US2] 雛形のテストを plugins/pecot-workflow/cli/tests/github-ops-workflow-template.test.ts と plugins/pecot-workflow/cli/tests/board-sync-workflow-template.test.ts で更新する。
   トークンの発行が `vars.PECOT_WORKFLOW_APP_CLIENT_ID` と `secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY` を読み、`PECOT_AGENT_APP_` と `PECOT_BOARD_SYNC_APP_` を読まないこと、
   ボードの同期が `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` を受け付けることを確かめる
-- [ ] T022 [P] [US2] 雛形の要る設定のテストを libs/workflow-core/src/domain/tests/workflow-template.test.ts で更新する。github-ops は `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`、ボードの同期は App の組か PAT の組を要ることを確かめる
-- [ ] T023 [P] [US2] actions/tests/templates.test.ts を更新し、4 つの雛形の先頭のコメントが 1 つの App の作成の手順と鍵の名前を記載し、廃止した自動処理（pecot-auto）に言及しないことを確かめる（FR-009）
+- [x] T022 [P] [US2] 雛形の要る設定のテストを libs/workflow-core/src/domain/tests/workflow-template.test.ts で更新する。github-ops は `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`、ボードの同期は App の組か PAT の組を要ることを確かめる
+- [x] T023 [P] [US2] actions/tests/templates.test.ts を更新し、4 つの雛形の先頭のコメントが 1 つの App の作成の手順と鍵の名前を記載し、廃止した自動処理（pecot-auto）に言及しないことを確かめる（FR-009）
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] actions/templates/pecot-github-ops.yml と actions/templates/pecot-board-sync.yml のトークンの発行・`if` の条件・先頭のコメントを `PECOT_WORKFLOW_APP_*` に変更する
-- [ ] T025 [P] [US2] actions/templates/pecot-review.yml と actions/templates/pecot-handoff.yml の先頭のコメントの `PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する
-- [ ] T026 [US2] libs/workflow-core/src/domain/workflow-template.ts の `GITHUB_OPS_REQUIREMENTS` と `BOARD_SYNC_REQUIREMENTS` を `PECOT_WORKFLOW_APP_*` に変更する。
+- [x] T024 [US2] actions/templates/pecot-github-ops.yml と actions/templates/pecot-board-sync.yml のトークンの発行・`if` の条件・先頭のコメントを `PECOT_WORKFLOW_APP_*` に変更する
+- [x] T025 [P] [US2] actions/templates/pecot-review.yml と actions/templates/pecot-handoff.yml の先頭のコメントの `PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する
+- [x] T026 [US2] libs/workflow-core/src/domain/workflow-template.ts の `GITHUB_OPS_REQUIREMENTS` と `BOARD_SYNC_REQUIREMENTS` を `PECOT_WORKFLOW_APP_*` に変更する。
   plugins/pecot-workflow/interface/authored.yaml の `workflow_doctor` の項目で、雛形の要る設定を説明する文（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）も `PECOT_WORKFLOW_APP_*` の形に変更する
-- [ ] T027 [US2] actions/scripts/sync-plugin-templates.ts で plugins/pecot-workflow/cli/templates/workflow/ の写しを作り直し、
+- [x] T027 [US2] actions/scripts/sync-plugin-templates.ts で plugins/pecot-workflow/cli/templates/workflow/ の写しを作り直し、
   .github/workflows/ の写し（pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml）を雛形と同じ内容に更新する
-- [ ] T028 [US2] pecot-actions と pecot-workflow の major の version plan を .nx/version-plans/ に作成する。前の形の鍵を読まなくなることと、移行の手順を記載する
-- [ ] T029 [US2] sandbox-check スキルに従い、検証用のリポで変更後の雛形を実行し、github-ops の 4 つの操作とボードの同期が成功することを確かめる。App の作成からボードの同期の成功までの時間（SC-003）は、T046 で記録する。evidence は PR の Verified に記載する
+- [x] T028 [US2] pecot-actions と pecot-workflow の major の version plan を .nx/version-plans/ に作成する。前の形の鍵を読まなくなることと、移行の手順を記載する
+- [x] T029 [US2] sandbox-check スキルに従い、検証用のリポで変更後の雛形を実行し、github-ops の 4 つの操作とボードの同期が成功することを確かめる。App の作成からボードの同期の成功までの時間（SC-003）は、T046 で記録する。evidence は PR の Verified に記載する
 
 **Checkpoint**: 2 つの機能が 1 組の鍵で成功する
 

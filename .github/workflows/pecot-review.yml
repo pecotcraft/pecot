@@ -31,7 +31,7 @@
 #     Set variable PECOT_AGENT_ANTHROPIC_WORKSPACE_ID.
 #
 # The Claude GitHub App posts the inline comments. github-actions[bot] posts the findings list.
-# Setting PECOT_AGENT_APP_* for the automated fix workflow does not change who posts.
+# Setting PECOT_WORKFLOW_APP_* for the other pecot workflows does not change who posts.
 # The job permissions narrow the workflow token.
 # It gets Pull requests: write, Issues: read, and Contents: read.
 # The workflow also runs the official GitHub MCP server in Docker as "github-official".
