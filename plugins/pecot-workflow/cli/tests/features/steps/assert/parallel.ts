@@ -8,8 +8,13 @@ interface Pickle {
 const MAIN_FILE = /pecot-sandbox の main に、このブランチの (\S+)\.yml をコミットする/u
 // 変数を外す Scenario は、同じ変数を読むワークフローの Scenario と重ねない
 const LOCKS: readonly (readonly [RegExp, string])[] = [[/PECOT_BOARD_SYNC_APP_CLIENT_ID を Scenario の間だけ削除する/u, 'pecot-board-sync']]
-// テスト環境の設定やファイル全体を読む Scenario は、ほかの Scenario と重ねない
-const ALONE: readonly RegExp[] = [/sandbox-ops の diff/u, /result\.(?:secrets|variables)\.complete/u]
+// テスト環境の設定やファイル全体を読む Scenario は、ほかの Scenario と重ねない。
+// main の pecot-board-sync.yml の実行は、ほかの Scenario が起こす実行に押し出されるので、それを待つ Scenario も重ねない
+const ALONE: readonly RegExp[] = [
+  /sandbox-ops の diff/u,
+  /result\.(?:secrets|variables)\.complete/u,
+  /pecot-sandbox の main に、このブランチの pecot-board-sync\.yml をコミットする/u,
+]
 
 function locksOf(pickle: Pickle): ReadonlySet<string> {
   const locks = new Set<string>()
