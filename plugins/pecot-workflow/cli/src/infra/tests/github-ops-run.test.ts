@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { API_PLACEHOLDER, startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
 import { replayAsync, settledOf } from '../../../../../../libs/interface-spec/src/vitest/outcome.js'
@@ -108,6 +108,19 @@ describe('runOpsOperation の実行の探し方と結果の読み方', () => {
     thenStepSync('2 つ目の job の結果を返し、main で起動している', () => {
       expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
       expect(github.requests().find(request => request.type === 'rest' && request.method === 'POST')).toMatchObject({ body: { ref: 'main' } })
+    })
+  })
+
+  it('job のログが署名付きの URL への 302 で返ると、Location の URL から結果を読む', async () => {
+    await explains('job のログのリダイレクトのテストです。ログの要求が 302 と `Location` を返す場合に、その URL を読み、`PECOT_RESULT` の結果を返すことを確認します。')
+    const { client } = await givenStep('job のログの要求が、302 で別の URL を指す', async () => await clientFor([
+      ...finishedRun('').slice(0, 5),
+      { match: { method: 'GET', path: `${BASE}/actions/jobs/9/logs` }, respond: { status: 302, body: {}, headers: { location: `${API_PLACEHOLDER}/signed/9` } }, times: 100 },
+      rule('GET', '/signed/9', 200, 'PECOT_RESULT {"ok":true,"result":{"sha":"abc"}}\n'),
+    ]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('Location の先のログの結果を返す', () => {
+      expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
     })
   })
 

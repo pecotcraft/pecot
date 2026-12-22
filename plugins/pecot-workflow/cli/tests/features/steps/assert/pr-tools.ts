@@ -212,12 +212,17 @@ When('エージェントが、pecot-workflow の Playwright MCP の `browser_nav
   const server = new Map(Object.entries(SERVERS.parse(config).mcpServers)).get(PLAYWRIGHT_SERVER)
   const data = path.join(homedir(), '.cache', 'pecot', 'playwright-mcp')
   mkdirSync(data, { recursive: true })
+  const command = server?.command ?? ''
+  const serverArguments = (server?.args ?? []).map(argument => argument.replace('${CLAUDE_PLUGIN_DATA}', () => data))
+  // CI のコンテナには Google Chrome が無いので、同じ版の Playwright MCP で Chromium を取得し、Chromium で開く
+  const packageIndex = serverArguments.findIndex(argument => argument.startsWith('@playwright/mcp@'))
+  execFileSync(command, [...serverArguments.slice(0, packageIndex + 1), 'install-browser', 'chromium'], { env: definedEnvironment(), stdio: 'pipe', timeout: 5 * MINUTE })
   const transport = new StdioClientTransport({
-    command: server?.command ?? '',
-    args: (server?.args ?? []).map(argument => argument.replace('${CLAUDE_PLUGIN_DATA}', () => data)),
+    command,
+    args: serverArguments,
     cwd: path.dirname(state.page),
     // npx がレジストリとプロキシの設定を読めるよう、環境変数をそのまま渡す
-    env: definedEnvironment(),
+    env: { ...definedEnvironment(), PLAYWRIGHT_MCP_BROWSER: 'chromium' },
   })
   const client = new Client({ name: 'test-client', version: '0.0.0' })
   state.closers.push(async () => {

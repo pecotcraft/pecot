@@ -14,6 +14,7 @@ const RESULT_PREFIX = 'PECOT_RESULT '
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 const ID_LENGTH = 8
 const RUNS_PER_PAGE = 30
+const LOG_TIMEOUT_MILLISECONDS = 30_000
 
 export type OpsOperation = 'pr-attach' | 'markdown-render'
 
@@ -104,13 +105,24 @@ async function findRun(client: Client, repository: Readonly<OpsRepository>, name
   return run === undefined ? undefined : asObject(run)
 }
 
-async function readResult(client: Client, repository: Readonly<OpsRepository>, runId: JsonValue | undefined): Promise<JsonObject | undefined> {
+// GitHub は job のログを、署名付きの URL への 302 で返す。client はリダイレクトをたどらないので、Location を認証なしで読む
+async function readJobLog(client: Client, target: string, signal: Readonly<AbortSignal> | undefined): Promise<string | undefined> {
+  const response = await client.restRequest('GET', target)
+  if (response.isSuccess) return response.text
+  const location = response.header('location')
+  if (location === undefined || response.statusCode !== 302) return undefined
+  const timeout = AbortSignal.timeout(LOG_TIMEOUT_MILLISECONDS)
+  const followed = await fetch(location, { signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]) })
+  return followed.ok ? await followed.text() : undefined
+}
+
+async function readResult(client: Client, repository: Readonly<OpsRepository>, runId: JsonValue | undefined, signal: Readonly<AbortSignal> | undefined): Promise<JsonObject | undefined> {
   const base = repositoryPath(repository.owner, repository.repository)
   const jobs = await client.restObject('GET', `${base}/actions/runs/${textOf(runId)}/jobs`, { params: { per_page: RUNS_PER_PAGE } })
   const executed = asArray(jobs['jobs']).filter(job => jsonField(job, 'conclusion') !== 'skipped')
   for (const job of executed) {
-    const log = await client.restRequest('GET', `${base}/actions/jobs/${textOf(jsonField(job, 'id'))}/logs`)
-    const result = log.isSuccess ? parseOpsResult(log.text) : undefined
+    const log = await readJobLog(client, `${base}/actions/jobs/${textOf(jsonField(job, 'id'))}/logs`, signal)
+    const result = log === undefined ? undefined : parseOpsResult(log)
     if (result !== undefined) return result
   }
   return undefined
@@ -150,6 +162,6 @@ export async function runOpsOperation(client: Client, repository: Readonly<OpsRe
     await sleep(timing.pollMilliseconds, signal)
   }
   const runUrl = textOf(run['html_url'])
-  const result = await readResult(client, repository, run['id'])
+  const result = await readResult(client, repository, run['id'], signal)
   return result?.['ok'] === true ? { kind: 'ok', result: asObject(result['result']), runUrl } : stoppedBy(result, runUrl)
 }
