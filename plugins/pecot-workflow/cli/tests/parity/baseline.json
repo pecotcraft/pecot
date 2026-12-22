@@ -7,6 +7,9 @@
   "hooks": {
     "testCount": 1569,
     "scripts": [
+      "hooks/pre-tool-use-bash.sh",
+      "hooks/pre-tool-use-skill.sh",
+      "hooks/session-start.sh",
       "hooks/src/adapters/claude-bash-guards.sh",
       "hooks/src/core/config-dispatcher.sh",
       "hooks/src/core/gh-command-check.sh",
@@ -24,9 +27,6 @@
       "hooks/src/pre-tool-use/tmp-path-warner.sh",
       "hooks/src/session-start-common.sh",
       "hooks/src/session-start/git-sync.sh",
-      "hooks/pre-tool-use-bash.sh",
-      "hooks/pre-tool-use-skill.sh",
-      "hooks/session-start.sh",
       "hooks/user-prompt-submit-title.sh",
       "hooks/user-prompt-submit.sh"
     ]
