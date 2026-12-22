@@ -8,7 +8,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
 2. 名前は役割から付ける。配布物・このリポ・テスト環境で同じ形にする
    - App は `pecot-<役割>`
-     - `app_create` で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする
+     - pecot-workflow が配布する manifest で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする
    - 鍵の名前は、App の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める
      - App の鍵は、variable `PECOT_<役割>_APP_CLIENT_ID` と secret `PECOT_<役割>_APP_PRIVATE_KEY`
      - PAT は、secret `PECOT_<役割>_TOKEN`
@@ -50,6 +50,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | 組織 | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
 | agent | まだ置かない | `PECOT_AGENT_APP_*` はまだ置かない | — | 配布物の写しの `pecot-github-ops.yml` が読む |
+| workflow | `pecot-workflow-pecotcraft` | `PECOT_WORKFLOW_APP_*` | 組織 | 読むワークフローはまだ無い。配布物のワークフローを変更した後に、配布物の写しの `pecot-github-ops.yml`・`pecot-board-sync.yml` が読む |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
@@ -71,13 +72,14 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 テスト環境は 2 つあります。`pecotcraft/pecot-sandbox`（ボード 3）はスレッドが確かめに使い、`pecotcraft/pecot-ci-sandbox`（ボード 33）は PR の CI だけが使います。
 2 つのリポには同じ App を入れ、同じ値の鍵は、5 番のとおり組織の secret・variable に 1 つ置きます。公開先は 2 つのテスト環境です。
-board-sync・attach・モデル・Context7 の鍵は `pecotcraft/pecot` と同じもので、`pecotcraft/pecot` も公開先に入れます。
+board-sync・workflow・attach・モデル・Context7 の鍵は `pecotcraft/pecot` と同じもので、`pecotcraft/pecot` も公開先に入れます。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
 | agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | 組織 | `pecot-github-ops.yml` の写し |
 | review | Claude の GitHub App | 名前は登録しない | App を 2 つのテスト環境のリポに入れる | `pecot-review.yml` の写し |
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | 組織 | `pecot-board-sync.yml` の写し |
+| workflow | `pecot-workflow-pecotcraft` | `PECOT_WORKFLOW_APP_*` | 組織 | 読むワークフローはまだ無い。配布物のワークフローを変更した後に、`pecot-github-ops.yml`・`pecot-board-sync.yml` の写しが読む |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | `pecot-github-ops.yml` の写し |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 組織。`CLAUDE_CODE_OAUTH_TOKEN` は `pecotcraft/pecot` と同じ値 | 配布物の写し |
 | Context7 | API キー | `CONTEXT7_API_KEY` | 組織の secret で、`pecotcraft/pecot` と同じ値 | `pecot-review.yml` の写し |

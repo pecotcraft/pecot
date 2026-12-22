@@ -43,7 +43,7 @@ GitHub Docs「Registering a GitHub App from a manifest」の手順に従いま�
 - 作成画面を開く方法は、`manifest` パラメタを `https://github.com/organizations/<組織>/settings/apps/new`（個人のアカウントは `https://github.com/settings/apps/new`）へ POST するフォームにする。GET のリンクでは開けないので、localhost のページがフォームを自動で送信する
 - `state` パラメタに乱数を指定する。GitHub Docs の例のとおり、`state` はフォームの送信先の URL のクエリ（`.../settings/apps/new?state=<乱数>`）に指定する。リダイレクトで戻った値が一致しない場合は、交換しない
 - `redirect_url` は `http://127.0.0.1:<空いているポート>/callback` にする。Probot のセットアップも、`http://localhost:3000` で同じ流れを実行している（Probot の docs/development.md）。
-  実物の作成画面でのリダイレクトは、`app_create` で検証用の App を作成するとき（tasks の T018）に確かめる。spec 一式を作成したクラウドの Claude Code のセッションからは、利用者のブラウザを操作できなかったため
+  実物の作成画面でのリダイレクトは、quickstart.md の手順 1〜3 で確かめる。spec 一式を作成したクラウドの Claude Code のセッションからは、利用者のブラウザを操作できなかったため
 - 一時コードは 1 時間以内に `POST /app-manifests/{code}/conversions` で交換する。応答には App の ID・`slug`・`client_id`・`client_secret`・`webhook_secret`・`pem`（秘密鍵）が含まれる。REST API の文書は `client_id` を必須の項目としている。
   `client_secret`・`webhook_secret`・`pem` は結果に含めない
 - manifest に `hook_attributes` を記載せず、webhook を使わない（FR-002）。`public` は `false` にする
@@ -103,10 +103,10 @@ manifest と雛形の権限が一致することは、pecot-workflow のテス�
 
 ## R9. このリポジトリの移行
 
-- App の名前は、このリポが `pecot-workflow-pecotcraft`、検証用のリポが `pecot-workflow-pecotcraft-sandbox` にする（spec の FR-015）
-- このリポの鍵は組織に登録し、公開先を `pecotcraft/pecot` だけにする。配布する既定の登録の形を、このリポで使う。検証用のリポの鍵は、`registration: repository` でリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため
+- App は、このリポとテスト環境で同じ `pecot-workflow-pecotcraft` を使う（spec の FR-015）
+- 鍵は組織に 1 組だけ登録し、公開先を、このリポと 2 つのテスト環境にする。配布する既定の登録の形を、このリポで使う
 - App の作成画面で「Create GitHub App」を押す操作は、利用者の端末のブラウザで、利用者のログインのまま実行する
-- 移行の後に、`pecot-agent-sandbox`・`pecot-board-sync-sandbox`・`pecot-board-sync` の App と、前の形の鍵を削除する。削除は戻せない操作なので、削除の前に利用者に承認を依頼する
+- 移行の後に、`pecot-agent-sandbox`・`pecot-board-sync` の App と、前の形の鍵を削除する。削除は戻せない操作なので、削除の前に利用者に承認を依頼する
 - 鍵は gh で削除する。REST API の文書には、App のインストールを削除する操作（`DELETE /app/installations/{installation_id}`）だけがあり、App の登録を削除する操作が無い。App の登録の削除は、App の設定画面の「Delete GitHub App」で利用者が実行する。
   spec 一式を作成したクラウドの Claude Code のセッションからは利用者のブラウザを操作できなかったため、設定画面のリンクを決定のカードに記載して依頼する
 
@@ -115,4 +115,4 @@ manifest と雛形の権限が一致することは、pecot-workflow のテス�
 - **Decision**: `app_create` は、クライアントが `initialize` で elicitation の URL モードを宣言したときだけ実行する。宣言が無いクライアントでは、App を作成せずに、`elicitation-unsupported` の `problems` を返し、Claude Code での実行を案内する
 - **Rationale**: pecot-workflow は Copilot CLI にも配る（`plugins/pecot-workflow/mcp.json`）。Copilot CLI の URL モードへの対応は確かめていない。宣言の有無で分ければ、確かめていないクライアントでも、App を作成した後に鍵を受け取れない状態にならない
 - constitution の原則 II の MCP Inspector の `--cli` での呼び出しでは、作成画面の操作に進まない入力で確かめる。持ち主の違う 2 つのリポを `repos` に渡し、App を作成せずに `invalid-repos` の `problems` が返ることを確かめる。
-  作成画面の操作を伴う確かめは、利用者の端末の Claude Code で実行する（tasks の T018）
+  作成画面の操作を伴う確かめは、利用者の端末の Claude Code で実行する（quickstart.md の手順 1〜3）

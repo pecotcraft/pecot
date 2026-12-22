@@ -141,13 +141,13 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 
 **Why this priority**: 検証用のリポの App が新しい形と違うと、配布物の変更を検証用のリポで確認できない。このリポも配布物の雛形の写しを使っている。
 
-**Independent Test**: 検証用のリポの 2 つの App（`pecot-agent-sandbox`・`pecot-board-sync-sandbox`）を削除する。その状態で、新しい App だけで github-ops とボードの同期が成功することを確認する。
+**Independent Test**: 前の形の App（`pecot-agent-sandbox`・`pecot-board-sync`）を削除する。その状態で、新しい App だけで github-ops とボードの同期が成功することを確認する。
 
 **Acceptance Scenarios**:
 
 1. **Given** 検証用のリポに新しい App だけがインストールされている、**When** sandbox-check の手順で github-ops とボードの同期を実行する、**Then** すべての操作が成功する
 2. **Given** このリポに新しい App だけがインストールされている、**When** PR のマージでボードの同期が起動する、**Then** ボードの列が更新される
-3. **Given** 移行が完了した、**When** 保守者が `.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表を読む、**Then** 表の内容が実際の App の名前・鍵の名前・鍵の登録先と一致している
+3. **Given** 移行が完了した、**When** 保守者が `.claude/rules/github-apps.md` の「このリポ」と「テスト環境」の表を読む、**Then** 表の内容が実際の App の名前・鍵の名前・鍵の登録先と一致している
 
 ### Edge Cases
 
@@ -185,9 +185,8 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 - **FR-014**: `.claude/rules/github-apps.md` の「配布するもの」の表には、利用者が作成する App を 1 つだけ記載し、鍵の登録先を組織（例外はリポ）と記載しなければならない。決まりの 1 番は利用者に配布する App と、このリポだけが使う App の扱いを区別できる文に変更する。
   決まりの 5 番の「組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない」は、組織の鍵の公開先のリポに限る文に変更する。
   決まりの 4 番と「使い捨てのリポ」の表は、使い捨てのリポの App を `pecot-workflow-<owner>-cuj-<Issue番号>-<乱数>`、鍵を `registration: repository` で登録するリポの `PECOT_WORKFLOW_APP_*` に変更する
-- **FR-015**: 検証用のリポの `pecot-agent-sandbox`・`pecot-board-sync-sandbox` と、このリポの `pecot-board-sync` は、FR-003・FR-004 の方法で作成した 1 つの App に置き換えなければならない。
-  このリポの App は `pecot-workflow-pecotcraft`、検証用のリポの App は `.claude/rules/github-apps.md` の決まりの 4 番に従って `pecot-workflow-pecotcraft-sandbox` とし、鍵の名前はどちらも FR-007 の名前とする。
-  このリポの鍵は組織に登録して公開先を `pecotcraft/pecot` だけにし、検証用のリポの鍵はリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため、検証用の鍵はリポに登録する。`.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表も、同じ変更で更新する
+- **FR-015**: テスト環境の `pecot-agent-sandbox` と、このリポとテスト環境の `pecot-board-sync` は、1 つの App `pecot-workflow-pecotcraft` に置き換えなければならない。鍵の名前は FR-007 の名前とする。
+  鍵は `.claude/rules/github-apps.md` の決まりの 4・5 番に従って組織に 1 組だけ登録し、公開先を `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox` にする。「このリポ」と「テスト環境」の表も、同じ変更で更新する
 - **FR-016**: github-ops の操作の一覧の文書（公開サイトの pecot-actions-tools の参照）と、w-help の認証の文書（`auth-config.md`・`board-sync-workflow.md` など）は、1 つの App の形で記載されなければならない
 
 ### Key Entities
