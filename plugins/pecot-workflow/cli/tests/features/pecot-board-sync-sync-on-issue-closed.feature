@@ -3,7 +3,7 @@ Feature: pecot-board-sync
 
   Scenario: 前提の Issue を PR 無しで閉じると、board-sync が issues の契機で動き、待つ Issue を Blocked のままにし、札を Needs Attention にする
     Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
-    And pecot sandbox のボードに前提の Issue と、それを待つ Blocked の Issue がある
+    And テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある
     When 利用者が次のコマンドを実行する
       """
       gh api -X PATCH "repos/$CUJ_REPO/issues/$CUJ_PREREQUISITE" -f state=closed -f state_reason=completed

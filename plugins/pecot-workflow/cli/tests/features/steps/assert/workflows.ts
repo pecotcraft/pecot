@@ -622,7 +622,7 @@ Given('テスト環境のリポに変数 {word} がある', function (this: Asse
   if (value === '') throw new Error(`テスト環境のリポの変数 ${name} が空です`)
 })
 
-Given('pecot sandbox のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
+Given('テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const prerequisite = await createIssue(this, '前提の Issue', 'シナリオのテストの前提の Issue です。')
   const waiting = await createIssue(this, '前提を待つ Issue', `#${String(prerequisite)} を待つ、シナリオのテストの Issue です。`)
