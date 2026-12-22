@@ -53,7 +53,7 @@ for (const file of walk(CLI_DIST_DIR)) {
 // --- 2. 配布用 package.json ---
 
 // cli/dist が bare import する外部パッケージ。版指定は必ず cli/package.json から読む。
-const RUNTIME_DEPS = ['@modelcontextprotocol/server', 'yaml', 'zod']
+const RUNTIME_DEPS = ['@modelcontextprotocol/server', 'libsodium-wrappers', 'yaml', 'zod']
 
 const pick = (source, names, origin) =>
   Object.fromEntries(

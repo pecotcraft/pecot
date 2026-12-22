@@ -33,7 +33,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
 
 - `--prefix` は外さない。`package.json` の無いディレクトリを渡す。外すと、リポの `package.json` の `devEngines` で npm が止まる（`EBADDEVENGINES`）
 - ツールの一覧は `--method tools/list`、テンプレートは `--method resources/read --uri pecot-template://comment/plan` で読める
-- Inspector は、サーバに `HOME`・`PATH` など 6 つの環境変数しか渡さない。ほかの環境変数は `-e <名前>=<値>` で渡す。ツールは GitHub を呼ばないので、トークンは要らない
+- Inspector は、サーバに `HOME`・`PATH` など 6 つの環境変数しか渡さない。ほかの環境変数は `-e <名前>=<値>` で渡す。GitHub の API を呼び出す `app_create`・`pr_wait`・`pr_attachment_render`・`pr_attachment_create` には、トークンの環境変数を渡す。ほかのツールは GitHub を呼び出さないので、トークンは要らない
 - `-e` は、次のオプションまでの引数を環境変数として読むので、行の最後に置く。サーバのコマンドの前に置くと、サーバを起動できない（`No servers found in config file`）
 - 結果は JSON で出る。失敗は `result.isError` が `true` で、`structuredContent.kind` に原因の名前が入る
 
@@ -257,7 +257,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 ## GitHub に書き込む処理の一覧
 
 スキルが GitHub に書く手と、配る workflow が書くものの一覧です。書く手と先に通すチェックの組は、各スキルの references の `github-write.md` の表にあります。
-pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push する `pr_restack` だけです。「sweep」は sandbox-ops の sweep で片付くことを表します。
+pecot-workflow の MCP ツールで GitHub に書くのは、次の 3 つだけです。`pr_restack` は remote へ push します。`pr_attachment_render` と `pr_attachment_create` は、一時ブランチを push して github-ops を起動します。「sweep」は sandbox-ops の sweep で片付くことを表します。
 テスト環境で作った Issue は、sweep が閉じます（コメントと値は残ります）。
 
 | 書く手 | 作るもの・変えるもの | 片付け方・注意 |

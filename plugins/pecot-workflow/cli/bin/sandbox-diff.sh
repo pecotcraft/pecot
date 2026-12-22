@@ -43,7 +43,7 @@ PECOT_ACTIONS='
         | {lines: map(.l), numbers: map(.n)};'
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-items_file="$script_dir/../assets/sandbox-diff-items.json"
+items_file="$script_dir/../src/sandbox-diff-items.json"
 
 fail() {
     echo "error: $*" >&2

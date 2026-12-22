@@ -116,7 +116,6 @@ def test_exempt_prefixes_pass(script_dir: Path, git_repo, git, run_script) -> No
             git,
             ".specify/scripts/bash/a.sh",
             "plugins/pecot-visual/assets/slidev/scripts/eslint/x/lib/a.ts",
-            "plugins/pecot-workflow/skills/w-pr/scripts/a.cjs",
         )
     with when_step("check-project-layout.sh を実行する"):
         result = run_script(script_dir / _HOOK, cwd=repo)

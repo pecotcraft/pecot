@@ -1,20 +1,20 @@
-// app_create の鍵の登録先を決めて確かめ、gh で Actions の variable と secret を登録する。
-// 秘密鍵は gh の標準入力だけで渡し、引数・失敗の文に入れない
-import { spawn } from 'node:child_process'
-
+/* eslint-disable import-x/no-named-as-default-member -- libsodium の関数は、ready の後に default の値に入る */
+// app_create の鍵の登録先を決めて確かめ、REST API で Actions の variable と secret を登録する。
+// 秘密鍵は、GitHub の公開鍵で暗号化した値だけを送り、失敗の文に入れない
 import { APP_CLIENT_ID_NAME as CLIENT_ID_NAME, APP_PRIVATE_KEY_NAME as PRIVATE_KEY_NAME } from '@pecot/workflow-core/domain/app-manifest.js'
 import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
-import { GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
+import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
+import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
+import { GitHubAPIError, GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { asObject } from '@pecot/workflow-core/infra/github/payload.js'
 import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
-import { cancelledBy, runProcess } from '@pecot/workflow-core/infra/process-run.js'
+import { runProcess } from '@pecot/workflow-core/infra/process-run.js'
+import sodium from 'libsodium-wrappers'
 
 const GH_TOKEN_TIMEOUT_MILLISECONDS = 10_000
-// gh の登録は GitHub へ送るので、応答の無い gh で app_create が止まり続けないよう上限を置く
-const GH_SET_TIMEOUT_MILLISECONDS = 120_000
 const MAX_FAILURE_LENGTH = 500
 
 type Client = Readonly<GitHubClient>
@@ -64,7 +64,7 @@ export interface RegistrationRequest {
 export interface RegistrationKeys {
   readonly clientId: string
   /**
-  秘密鍵。gh の標準入力だけで渡す
+  秘密鍵。暗号化した値だけを GitHub に送る
   */
   readonly pem: string
 }
@@ -72,13 +72,13 @@ export interface RegistrationKeys {
 export interface RegistrationResult {
   readonly registered: readonly RegisteredEntry[]
   /**
-  gh の失敗の要約。秘密鍵を含めない。すべて登録できたときは無い
+  登録の失敗の要約。秘密鍵を含めない。すべて登録できたときは無い
   */
   readonly failure?: string
 }
 
 /**
-`gh auth token` の標準出力。gh で鍵を登録するのと同じトークンで GitHub を読むために使う。読めなければ GitHubAuthError
+`gh auth token` の標準出力。gh のログインのトークンで GitHub を読み書きするために使う。読めなければ GitHubAuthError
 */
 export async function readGhToken(signal?: Readonly<AbortSignal>): Promise<string> {
   let token = ''
@@ -180,7 +180,7 @@ async function checkRepository(client: Client, fullName: string, repository: Jso
     return problem('permission-missing', `nothing was created: the gh login is not an admin of the repository ${fullName}, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos`)
   }
   if (!await hasRepositoryKeys(client, fullName)) return undefined
-  return problem('already-registered', `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and gh would overwrite them; leave the repository out of repos to keep its App, `
+  return problem('already-registered', `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and app_create would overwrite them; leave the repository out of repos to keep its App, `
     + `or delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the repository, then call app_create again`)
 }
 
@@ -231,87 +231,80 @@ export async function planRegistration(client: Readonly<GitHubClient>, request: 
   return { kind: 'ready', targets }
 }
 
-// 秘密鍵の行を含む行を落とす。gh が標準入力を写して返すことに備える
-function summarizeStderr(stderr: string, pem: string): string {
-  const secretLines = pem.split('\n').map(line => line.trim()).filter(line => line.length >= 8)
-  const kept = stderr.split('\n').map(line => line.trim()).filter(line => line !== '' && secretLines.every(secret => !line.includes(secret)))
-  const text = kept.join(' ')
-  return text.length > MAX_FAILURE_LENGTH ? `${text.slice(0, MAX_FAILURE_LENGTH)}...` : text
+class RegistrationFailure extends Error {}
+
+function failureOf(label: string, response: Readonly<Response>): RegistrationFailure {
+  const message = bodyOf(response)['message']
+  const detail = typeof message === 'string' ? `: ${message}` : ''
+  const text = `${label} failed with HTTP ${String(response.statusCode)}${detail}`
+  return new RegistrationFailure(text.length > MAX_FAILURE_LENGTH ? `${text.slice(0, MAX_FAILURE_LENGTH)}...` : text)
 }
 
-/**
-gh を動かし、失敗なら要約を返す。成功なら undefined。取り消しは CancelledError
-*/
-async function runGh(arguments_: readonly string[], stdin: string, pem: string, signal: Readonly<AbortSignal> | undefined): Promise<string | undefined> {
-  if (signal?.aborted === true) throw cancelledBy(signal)
-  const timeout = AbortSignal.timeout(GH_SET_TIMEOUT_MILLISECONDS)
-  const label = `gh ${arguments_.join(' ')}`
-  return await new Promise<string | undefined>((resolve, reject) => {
-    const child = spawn('gh', [...arguments_], { stdio: ['pipe', 'ignore', 'pipe'], signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]) })
-    const chunks: string[] = []
-    child.stderr.setEncoding('utf8')
-    child.stderr.on('data', (chunk: string) => {
-      chunks.push(chunk)
-    })
-    child.stdin.on('error', () => {
-      // 子が標準入力を読まずに終わったときの EPIPE。結果は終了コードで決める
-    })
-    child.stdin.end(stdin)
-    const wasStopped = (): boolean => {
-      if (signal?.aborted === true) {
-        reject(cancelledBy(signal))
-        return true
-      }
-      if (timeout.aborted) {
-        resolve(`${label} timed out after ${String(GH_SET_TIMEOUT_MILLISECONDS / 1000)} seconds`)
-        return true
-      }
-      return false
-    }
-    child.once('error', (error) => {
-      if (!wasStopped()) resolve(`could not run ${label}: ${error.message}`)
-    })
-    child.once('close', (exitCode: number | null) => {
-      if (wasStopped()) return
-      if (exitCode === 0) {
-        resolve(undefined)
-        return
-      }
-      const detail = summarizeStderr(chunks.join(''), pem)
-      resolve(`${label} failed with exit code ${String(exitCode)}${detail === '' ? '' : `: ${detail}`}`)
-    })
-  })
+async function send(client: Client, label: string, method: 'PATCH' | 'POST' | 'PUT', target: string, json: JsonValue): Promise<void> {
+  const response = await client.restRequest(method, target, { json })
+  if (!response.isSuccess) throw failureOf(label, response)
 }
 
-interface GhCall {
-  readonly arguments_: readonly string[]
-  readonly stdin: string
+// GitHub の公開鍵で秘密鍵を sealed box に暗号化する。secret の REST API は、この形の値だけを受ける
+async function sealSecret(client: Client, label: string, scope: string, value: string): Promise<{ readonly encrypted_value: string, readonly key_id: string }> {
+  const response = await client.restRequest('GET', `${scope}/actions/secrets/public-key`)
+  const { key, key_id: keyId } = bodyOf(response)
+  if (typeof key !== 'string' || typeof keyId !== 'string' || !response.isSuccess) throw failureOf(`reading the public key for ${label}`, response)
+  await sodium.ready
+  const sealed = sodium.crypto_box_seal(sodium.from_string(value), sodium.from_base64(key, sodium.base64_variants.ORIGINAL))
+  return { encrypted_value: sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL), key_id: keyId }
 }
 
-function callsFor(target: Readonly<RegistrationTarget>, owner: string, keys: Readonly<RegistrationKeys>): readonly GhCall[] {
-  if (target.target === 'organization') {
-    const names = target.repositories.map(fullName => splitRepository(fullName).name).join(',')
-    return [
-      { arguments_: ['secret', 'set', PRIVATE_KEY_NAME, '--org', owner, '--repos', names], stdin: keys.pem },
-      { arguments_: ['variable', 'set', CLIENT_ID_NAME, '--org', owner, '--repos', names, '--body', keys.clientId], stdin: '' },
-    ]
+// secret を先に、variable を後に登録する。同じ名前の variable があれば値を書き換える
+async function setKeys(client: Client, scope: string, place: string, keys: Readonly<RegistrationKeys>, access: Readonly<Record<string, JsonValue>>): Promise<void> {
+  const secretLabel = `setting the secret ${PRIVATE_KEY_NAME} of ${place}`
+  const sealed = await sealSecret(client, secretLabel, scope, keys.pem)
+  await send(client, secretLabel, 'PUT', `${scope}/actions/secrets/${PRIVATE_KEY_NAME}`, { ...sealed, ...access })
+  const variableLabel = `setting the variable ${CLIENT_ID_NAME} of ${place}`
+  const variable = { name: CLIENT_ID_NAME, value: keys.clientId, ...access }
+  const created = await client.restRequest('POST', `${scope}/actions/variables`, { json: variable })
+  if (created.isSuccess) return
+  if (created.statusCode !== 409) throw failureOf(variableLabel, created)
+  await send(client, variableLabel, 'PATCH', `${scope}/actions/variables/${CLIENT_ID_NAME}`, variable)
+}
+
+async function repositoryIds(client: Client, repositories: readonly string[]): Promise<readonly number[]> {
+  const ids: number[] = []
+  for (const fullName of repositories) {
+    const { owner, name } = splitRepository(fullName)
+    const response = await client.restRequest('GET', repositoryPath(owner, name))
+    const { id } = bodyOf(response)
+    if (typeof id !== 'number' || !response.isSuccess) throw failureOf(`reading the id of the repository ${fullName}`, response)
+    ids.push(id)
   }
-  return target.repositories.flatMap(fullName => [
-    { arguments_: ['secret', 'set', PRIVATE_KEY_NAME, '--repo', fullName], stdin: keys.pem },
-    { arguments_: ['variable', 'set', CLIENT_ID_NAME, '--repo', fullName, '--body', keys.clientId], stdin: '' },
-  ])
+  return ids
+}
+
+async function registerTarget(client: Client, target: Readonly<RegistrationTarget>, owner: string, keys: Readonly<RegistrationKeys>): Promise<void> {
+  if (target.target === 'organization') {
+    const access = { visibility: 'selected', selected_repository_ids: [...await repositoryIds(client, target.repositories)] }
+    await setKeys(client, `/orgs/${encodePathSegment(owner)}`, `the organization ${owner}`, keys, access)
+    return
+  }
+  for (const fullName of target.repositories) {
+    const repository = splitRepository(fullName)
+    await setKeys(client, repositoryPath(repository.owner, repository.name), `the repository ${fullName}`, keys, {})
+  }
 }
 
 /**
-target の順に、gh で secret を先に、variable を後に登録する。秘密鍵は標準入力で渡す。
-失敗したら以降を実行せず、それまでに済んだ target と失敗の要約を返す。取り消しは CancelledError
+target の順に、REST API で secret を先に、variable を後に登録する。
+失敗したら以降を実行せず、それまでに済んだ target と失敗の要約を返す。取り消しは client の CancelledError
 */
-export async function registerKeys(targets: readonly RegistrationTarget[], owner: string, keys: Readonly<RegistrationKeys>, signal?: Readonly<AbortSignal>): Promise<RegistrationResult> {
+export async function registerKeys(client: Readonly<GitHubClient>, targets: readonly RegistrationTarget[], owner: string, keys: Readonly<RegistrationKeys>): Promise<RegistrationResult> {
   const registered: RegisteredEntry[] = []
   for (const target of targets) {
-    for (const call of callsFor(target, owner, keys)) {
-      const failure = await runGh(call.arguments_, call.stdin, keys.pem, signal)
-      if (failure !== undefined) return { registered, failure }
+    try {
+      await registerTarget(client, target, owner, keys)
+    }
+    catch (error: unknown) {
+      if (error instanceof RegistrationFailure || error instanceof GitHubAPIError || error instanceof TransportFailure) return { registered, failure: error.message }
+      throw error
     }
     registered.push({ target: target.target, repositories: target.repositories, variables: [CLIENT_ID_NAME], secrets: [PRIVATE_KEY_NAME] })
   }

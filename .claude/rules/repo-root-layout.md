@@ -39,7 +39,6 @@
 |:---|:---|
 | `.specify/` | Spec Kit が生成し、Spec Kit のコマンドが読む |
 | `plugins/pecot-visual/assets/slidev/` | 利用者の talk-dir に、同じ名前のディレクトリで同期する |
-| `plugins/pecot-workflow/skills/w-pr/scripts/` | #1434 が、中のスクリプトの処理を MCP サーバのツールとして実装し、ディレクトリを削除する。同じ変更で、この行を削除する |
 
 ## 新しいものの置き場所
 

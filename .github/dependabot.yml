@@ -73,7 +73,7 @@ updates:
   # schedule は必須キーなので、他と同じ週次を書く。
   # alert は GitHub 側で not_used として dismiss する（dependabot.yml は alert に影響しない）。
   - package-ecosystem: "npm"
-    directory: "/plugins/pecot-visual/cli/assets/audit-canary"
+    directory: "/plugins/pecot-visual/cli/src/audit-canary"
     schedule:
       interval: "weekly"
       day: "monday"

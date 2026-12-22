@@ -116,7 +116,7 @@ if { [ -n "$DIST" ] && [ -z "$RUNTIME_DIST" ]; } || { [ -z "$DIST" ] && [ -n "$R
 fi
 
 if [ "$EXCEPTIONS_EXPLICIT" = false ]; then
-    EXCEPTIONS="$SCRIPT_DIR/../assets/audit-exceptions.json"
+    EXCEPTIONS="$SCRIPT_DIR/../src/audit-exceptions.json"
     [ -f "$EXCEPTIONS" ] || EXCEPTIONS=""
 elif [ ! -f "$EXCEPTIONS" ]; then
     echo "ERROR: 監査未実施のため中止: 指定された例外リストがありません: $EXCEPTIONS" >&2
@@ -300,7 +300,7 @@ NPM_FLAGS=(--cache="$WORK/npm-cache" --offline=false --prefer-offline=false)
 CANARY_PKG="minimist"
 CANARY="$WORK/canary"
 # audit-canary/ は git 管理下の読み取り専用ソース。npm が書き込むため WORK へ複製して使う。
-cp -R "$SCRIPT_DIR/../assets/audit-canary" "$CANARY"
+cp -R "$SCRIPT_DIR/../src/audit-canary" "$CANARY"
 
 echo "==> 監査先の advisory 応答を確認 (canary $CANARY_PKG)"
 CANARY_RC=0

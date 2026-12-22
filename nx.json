@@ -342,7 +342,7 @@
         "plugins/*/cli/bin/run-lint.sh",
         "plugins/*/cli/bin/run-tests.sh",
         "plugins/*/cli/bin/sandbox-*.sh",
-        "plugins/*/cli/assets/sandbox-diff-items.json",
+        "plugins/*/cli/src/sandbox-diff-items.json",
         "plugins/*/cli/src/pnpm-lib.sh",
         "plugins/*/cli/src/pm-guard-lib.sh",
         "plugins/*/interface/**",

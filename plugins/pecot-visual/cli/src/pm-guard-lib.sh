@@ -133,7 +133,7 @@ list_npmrc_files() {
 classify_package_json() {
     local root="$1" rel="$2" plugin sub member
     case "$rel" in
-        plugins/pecot-visual/cli/assets/audit-canary/package.json | \
+        plugins/pecot-visual/cli/src/audit-canary/package.json | \
         plugins/pecot-visual/cli/tests/release/fixtures/*/package.json | \
         plugins/pecot-visual/cli/tests/fixtures/themes/*/package.json)
             echo exempt; return ;;

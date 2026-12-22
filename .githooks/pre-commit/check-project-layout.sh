@@ -7,7 +7,6 @@ set -euo pipefail
 EXEMPT=(
     .specify/
     plugins/pecot-visual/assets/slidev/
-    plugins/pecot-workflow/skills/w-pr/scripts/
 )
 
 cd "$(git rev-parse --show-toplevel)"

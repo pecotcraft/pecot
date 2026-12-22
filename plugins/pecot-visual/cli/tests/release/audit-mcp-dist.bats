@@ -1340,7 +1340,7 @@ STUB_EOF
     explains "既定の \`audit-exceptions.json\` を \`audit-summary.mjs\` の \`loadExceptions\` で読むテストです。ほかのケースは一時ファイルを渡すので、実在のファイルの書き損じをここで検出できることを確認します。"
     given_step "同梱の audit-exceptions.json がある"
     when_step "loadExceptions で同梱の例外リストを読む"
-    run_attached env SUMMARY_JS="$SUMMARY_JS" EXC="$RELEASE_DIR/../assets/audit-exceptions.json" node --input-type=module -e '
+    run_attached env SUMMARY_JS="$SUMMARY_JS" EXC="$RELEASE_DIR/../src/audit-exceptions.json" node --input-type=module -e '
 import { pathToFileURL } from "node:url"
 const { loadExceptions } = await import(pathToFileURL(process.env.SUMMARY_JS).href)
 loadExceptions(process.env.EXC)

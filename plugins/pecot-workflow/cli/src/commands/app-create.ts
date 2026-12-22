@@ -1,4 +1,4 @@
-// app_create。GitHub App を manifest の作成画面で作り、一時コードを交換して、鍵を gh で Actions の variable と secret に登録する。
+// app_create。GitHub App を manifest の作成画面で作り、一時コードを交換して、鍵を REST API で Actions の variable と secret に登録する。
 // 秘密鍵を会話に通さないため、交換から登録までをツールの中で行う（.claude/rules/pecot-workflow-tools.md の例外）
 import { randomBytes } from 'node:crypto'
 
@@ -223,7 +223,7 @@ async function finish(out: AppCreateOut, pending: Readonly<PendingCreation>, inp
   const app = await convert(out, client, outcome.code, appSettingsUrl(ownerType, owner))
   const created = { app: { slug: app.slug, html_url: app.htmlUrl }, install_url: `https://github.com/apps/${app.slug}/installations/new` }
   out.done({ verb: 'create', target: `GitHub App ${app.slug}` })
-  const result = await registerKeys(targets, owner, { clientId: app.clientId, pem: app.pem }, signal)
+  const result = await registerKeys(client, targets, owner, { clientId: app.clientId, pem: app.pem })
   for (const entry of result.registered) out.done({ verb: 'set', target: `${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in ${describeTarget(entry, owner)}` })
   const registered = result.registered.map(entry => ({ ...entry, repositories: [...entry.repositories], variables: [...entry.variables], secrets: [...entry.secrets] }))
   if (result.failure !== undefined) {

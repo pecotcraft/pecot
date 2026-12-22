@@ -1082,7 +1082,7 @@ interface Item { id: string, name: string, compare: boolean, reason?: string, ig
 describe('sandbox-diff-items.json', { timeout: 30_000 }, () => {
   it('比較する項目と除外する理由が、spec.md の 2 つの表と一致する', async () => {
     await explains('`sandbox-diff-items.json` と仕様書の対応のテストです。比較する項目が 3 つの要件に対応し、比較から除外する項目の理由が `spec.md` の表の内容と一致することを確認します。')
-    const location = givenStepSync('項目の定義と spec.md のファイルがある', () => ({ definition: pluginScript('cli/assets/sandbox-diff-items.json'), spec: path.join(repositoryRoot, 'specs/026-pre-merge-test-env/spec.md') }))
+    const location = givenStepSync('項目の定義と spec.md のファイルがある', () => ({ definition: pluginScript('cli/src/sandbox-diff-items.json'), spec: path.join(repositoryRoot, 'specs/026-pre-merge-test-env/spec.md') }))
     const { items, spec } = whenStepSync('項目の定義と spec.md を読む', () => ({
       // eslint-disable-next-line no-restricted-syntax -- リポ内の定義ファイル。直後に項目の形を確かめて使う
       items: JSON.parse(readFileSync(location.definition, 'utf8')) as Item[],

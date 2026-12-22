@@ -487,15 +487,16 @@ make_test_repo() {
         plugins/pecot-visual/cli/src/self-exec.mjs \
         plugins/pecot-visual/cli/bin \
         plugins/pecot-visual/cli/docs \
-        plugins/pecot-visual/cli/assets \
+        plugins/pecot-visual/cli/src/audit-exceptions.json \
+        plugins/pecot-visual/cli/src/audit-canary \
         libs/text-rules/package.json \
         LICENSE \
         pnpm-workspace.yaml \
         | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
-    # ls-files は未追跡ファイルを落とすので、追加直後のスクリプトも入るよう cli/bin・cli/docs・cli/assets は作業ツリーから上書きする。
-    rm -rf "$TEST_PECOTV/cli/bin" "$TEST_PECOTV/cli/docs" "$TEST_PECOTV/cli/assets"
-    cp -a "$PECOTV_ROOT/cli/bin" "$PECOTV_ROOT/cli/docs" "$PECOTV_ROOT/cli/assets" "$TEST_PECOTV/cli/"
-    cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$TEST_PECOTV/cli/src/"
+    # ls-files は未追跡ファイルを落とすので、追加直後のスクリプトも入るよう cli/bin・cli/docs と cli/src の監査のデータは作業ツリーから上書きする。
+    rm -rf "$TEST_PECOTV/cli/bin" "$TEST_PECOTV/cli/docs" "$TEST_PECOTV/cli/src/audit-canary"
+    cp -a "$PECOTV_ROOT/cli/bin" "$PECOTV_ROOT/cli/docs" "$TEST_PECOTV/cli/"
+    cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$PECOTV_ROOT/cli/src/audit-exceptions.json" "$PECOTV_ROOT/cli/src/audit-canary" "$TEST_PECOTV/cli/src/"
     # 共通スクリプト（pack から gh まで）と runtime の manifest も同じ理由で作業ツリーから置く。
     mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
     cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"

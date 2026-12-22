@@ -11,7 +11,7 @@ PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 # gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
 TEST_SLUG="acme-labs/example-repo"
 # tools/list の期待結果。TOOLS（cli/src/commands/registry.ts）の並びを写している。
-EXPECTED_TOOL_COUNT=21
+EXPECTED_TOOL_COUNT=24
 EXPECTED_FIRST_TOOL="project_list"
 
 # setup_file が作り、@test が読むもの。@test はここへ書き込まない。
@@ -127,6 +127,7 @@ make_test_repo() {
         plugins/pecot-workflow/package.json \
         plugins/pecot-workflow/cli/package.json \
         plugins/pecot-workflow/cli/templates \
+        plugins/pecot-workflow/cli/assets \
         plugins/pecot-workflow/cli/workflows \
         plugins/pecot-workflow/cli/bin \
         plugins/pecot-workflow/cli/docs \

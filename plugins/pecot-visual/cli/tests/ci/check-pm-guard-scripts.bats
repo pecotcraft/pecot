@@ -171,7 +171,7 @@ assert_static_accepts() {
 
 bats_test_function --description "現行ツリーをそのまま複製すると、静的確認が通る" -- assert_static_accepts true
 bats_test_function --description "nodeLinker の行の末尾にコメントを付けても、静的確認が通る" -- assert_static_accepts replace_line pnpm-workspace.yaml 'nodeLinker: hoisted' 'nodeLinker: hoisted # 末尾コメント'
-bats_test_function --description "宣言しない例外の監査の canary を置いても、静的確認が通る" -- assert_static_accepts put_file "$VIS/cli/assets/audit-canary/package.json" '{"name":"canary"}'
+bats_test_function --description "宣言しない例外の監査の canary を置いても、静的確認が通る" -- assert_static_accepts put_file "$VIS/cli/src/audit-canary/package.json" '{"name":"canary"}'
 
 # $1=落ちるときの文言 $2...=書き換えの手順
 assert_static_rejects_workspace() {

@@ -1007,6 +1007,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-features",
+                    "scenario-runs:test-features",
                 },
             ),
             # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各テストスイートへ ^production で届く。
@@ -1020,6 +1021,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-features",
+                    "scenario-runs:test-features",
                 },
             ),
             ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-unit"}),
@@ -1255,7 +1257,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
-            ("plugins/pecot-visual/cli/assets/audit-canary/package.json", set()),
+            ("plugins/pecot-visual/cli/src/audit-canary/package.json", set()),
             ("plugins/pecot-visual/cli/bin/run-lint.sh", set()),
             ("README.md", set()),
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),

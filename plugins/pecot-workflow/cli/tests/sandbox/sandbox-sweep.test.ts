@@ -114,10 +114,10 @@ class Environment {
     this.put('graphql', withDefault.map(nodes => ({ data: { organization: { projectV2: { items: { nodes } } } } })))
   }
 
-  // main の commit の一覧・差・ファイルの中身。テストダブルは --jq を読まないので、中身は --jq の結果の文字列で置く
-  mainHistory(commits: readonly { sha: string, message: string }[], base: string, files: readonly string[], contents: Readonly<Record<string, string>>): void {
-    this.put(`repos/${SANDBOX}/commits?sha=main&per_page=100`, [commits.map(commit => ({ sha: commit.sha, commit: { message: commit.message } }))])
-    this.put(`repos/${SANDBOX}/compare/${base}...main`, [{ files: files.map(filename => ({ filename })) }])
+  // main の commit の一覧（100 件ずつのページ）・2 つの commit のワークフローの一覧・ファイルの中身。テストダブルは --jq を読まないので、中身は --jq の結果の文字列で置く
+  mainHistory(pages: readonly (readonly { sha: string, message: string }[])[], workflows: Readonly<Record<string, Readonly<Record<string, string>>>>, contents: Readonly<Record<string, string>>): void {
+    for (const [index, commits] of pages.entries()) this.put(`repos/${SANDBOX}/commits?sha=main&per_page=100&page=${String(index + 1)}`, [commits.map(commit => ({ sha: commit.sha, commit: { message: commit.message } }))])
+    for (const [reference_, files] of Object.entries(workflows)) this.put(`repos/${SANDBOX}/contents/.github/workflows?ref=${reference_}`, [Object.entries(files).map(([name, sha]) => ({ type: 'file', path: `.github/workflows/${name}`, sha }))])
     for (const [endpoint, value] of Object.entries(contents)) writeFileSync(path.join(this.sandbox.fake, fixtureName(`repos/${SANDBOX}/contents/${endpoint}`)), value)
   }
 
@@ -504,9 +504,11 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       givenStepSync('gh のテストダブルに、Scenario の commit で変わった 2 つのワークフローのファイルと README を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.mainHistory(
-          [{ sha: 'c4', message: '[cuj 1422-a1b2] 前提の Issue を閉じる (#12)' }, { sha: 'c3', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }],
-          'c2',
-          ['.github/workflows/pecot-review.yml', '.github/workflows/extra.yml', 'README.md'],
+          [[{ sha: 'c4', message: '[cuj 1422-a1b2] 前提の Issue を閉じる (#12)' }, { sha: 'c3', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }]],
+          {
+            c2: { 'pecot-review.yml': 'blob-original', 'sandbox-ops.yml': 'blob-ops' },
+            main: { 'pecot-review.yml': 'sha-review', 'extra.yml': 'sha-extra', 'sandbox-ops.yml': 'blob-ops' },
+          },
           {
             '.github/workflows/pecot-review.yml?ref=main': 'sha-review',
             '.github/workflows/pecot-review.yml?ref=c2': 'b3JpZ2luYWw=',
@@ -518,15 +520,89 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       thenStepSync('元にあったファイルを元の中身で書き、元に無かったファイルを削除する', () => {
         expect(result.status).toBe(0)
         expect(splitLines(result.stdout)).toStrictEqual([
-          'main の .github/workflows/pecot-review.yml を戻す',
           'main の .github/workflows/extra.yml を消す',
+          'main の .github/workflows/pecot-review.yml を戻す',
         ])
         const review = '.github/workflows/pecot-review.yml'
         const extra = '.github/workflows/extra.yml'
         expect(environment.writes()).toStrictEqual([
+          ['api -X DELETE', `repos/${SANDBOX}/contents/${extra}`, `-f message=cuj: ${extra} を消す`, '-f branch=main -f sha=sha-extra'].join(' '),
           ['api -X PUT', `repos/${SANDBOX}/contents/${review}`, `-f message=cuj: ${review} を元に戻す`, '-f content=b3JpZ2luYWw= -f branch=main -f sha=sha-review'].join(' '),
+        ])
+      })
+    })
+
+    it('Scenario が作っていない commit が 100 件より前にあっても、その commit の中身に戻す', async () => {
+      await explains('main の commit が増えた場合の `--restore-main` の動作のテストです。Scenario の commit が 100 件を超えた場合に、commit の一覧の次のページを読むことを確認します。Scenario が作っていない最新の commit の中身に、ワークフローのファイルを戻します。')
+      givenStepSync('gh のテストダブルに、Scenario の commit を 100 件と、その前の Scenario が作っていない commit を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [
+            Array.from({ length: 100 }, (_, index) => ({ sha: `s${String(index)}`, message: 'cuj: pecot-review.yml を戻す' })),
+            [{ sha: 's100', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }, { sha: 'c1', message: '初期状態を置く' }],
+          ],
+          { c2: { 'pecot-review.yml': 'blob-original' }, main: { 'pecot-review.yml': 'sha-review' } },
+          { '.github/workflows/pecot-review.yml?ref=main': 'sha-review', '.github/workflows/pecot-review.yml?ref=c2': 'b3JpZ2luYWw=' },
+        )
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('2 ページ目の commit の中身に、ワークフローのファイルを戻す', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['main の .github/workflows/pecot-review.yml を戻す'])
+        expect(environment.calls()).toContain(`api repos/${SANDBOX}/contents/.github/workflows?ref=c2`)
+      })
+    })
+
+    it('main の commit がすべて Scenario の commit なら、書き換えずに 2 で終わる', async () => {
+      await explains('戻す先の commit が無い場合の `--restore-main` の動作のテストです。main の commit がすべて Scenario の commit の場合に、何も書き換えずに終了コード 2 で終わることを確認します。')
+      givenStepSync('gh のテストダブルに、Scenario の commit だけの 1 ページと、空の 2 ページ目を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory([[{ sha: 's1', message: 'cuj: pecot-review.yml を戻す' }], []], {}, {})
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('Scenario が作っていない commit がないと表示し、何も書き換えない', () => {
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('main に、Scenario が作っていない commit がない')
+        expect(environment.writes()).toStrictEqual([])
+      })
+    })
+
+    it('戻す先の commit にワークフローのディレクトリが無ければ、main のワークフローのファイルを消す', async () => {
+      await explains('戻す先の commit に `.github/workflows` が無い場合の `--restore-main` の動作のテストです。ディレクトリの一覧が HTTP 404 で返る場合に、main のワークフローのファイルを元に無かったファイルとして削除することを確認します。')
+      givenStepSync('gh のテストダブルに、main のワークフローの一覧だけを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [[{ sha: 'c3', message: 'cuj: .github/workflows/extra.yml を置く' }, { sha: 'c2', message: '初期状態を置く' }]],
+          { main: { 'extra.yml': 'sha-extra' } },
+          { '.github/workflows/extra.yml?ref=main': 'sha-extra' },
+        )
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('main のワークフローのファイルを削除する', () => {
+        const extra = '.github/workflows/extra.yml'
+        expect(result.status).toBe(0)
+        expect(environment.writes()).toStrictEqual([
           ['api -X DELETE', `repos/${SANDBOX}/contents/${extra}`, `-f message=cuj: ${extra} を消す`, '-f branch=main -f sha=sha-extra'].join(' '),
         ])
+      })
+    })
+
+    it('ワークフローの一覧を読めなければ、書き換えずに 2 で終わる', async () => {
+      await explains('ワークフローの一覧の読み取りが失敗した場合の `--restore-main` の動作のテストです。一覧の呼び出しが HTTP 404 以外で失敗した場合に、何も書き換えずに終了コード 2 で終わることを確認します。')
+      givenStepSync('gh のテストダブルに、ワークフローの一覧の読み取りの失敗を設定する', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [[{ sha: 'c3', message: 'cuj: .github/workflows/extra.yml を置く' }, { sha: 'c2', message: '初期状態を置く' }]],
+          { c2: {}, main: { 'extra.yml': 'sha-extra' } },
+          { '.github/workflows/extra.yml?ref=main': 'sha-extra' },
+        )
+        environment.fail = 'contents/.github/workflows?ref='
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('一覧を読めないと表示し、何も書き換えない', () => {
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('c2 のワークフローの一覧を読めない')
+        expect(environment.writes()).toStrictEqual([])
       })
     })
 
