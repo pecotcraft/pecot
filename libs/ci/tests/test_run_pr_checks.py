@@ -43,11 +43,11 @@ for a in "$@"; do
     if [ "$prev" = "--hook-stage" ]; then stage="$a"; fi
     prev="$a"
 done
-printf 'stage=%s|args=%s|SKIP=%s|PVB=%s|TO=%s|NXC=%s|NXCI=%s|LANE=%s|SRV=%s|NXCF=%s\n' \
+printf 'stage=%s|args=%s|SKIP=%s|PVB=%s|TO=%s|NXC=%s|NXCI=%s|LANE=%s|SRV=%s|NXCF=%s|GROUP=%s\n' \
     "$stage" "$*" "${SKIP-unset}" "${PECOT_VERSION_PLAN_BASE-unset}" \
     "${PRE_COMMIT_TO_REF-unset}" "${NX_SKIP_NX_CACHE-unset}" "${PECOT_NX_CI-unset}" \
     "${PECOT_NX_LANE-unset}" "${NX_SELF_HOSTED_REMOTE_CACHE_SERVER-unset}" \
-    "${NX_CACHE_FAILURES-unset}" >> "$STUB_PC_LOG"
+    "${NX_CACHE_FAILURES-unset}" "${PECOT_NX_LINT_GROUP-unset}" >> "$STUB_PC_LOG"
 root=$(git rev-parse --show-toplevel)
 if [ "$stage" = "manual" ]; then
     if [ -n "${STUB_TSV_APPEND:-}" ]; then
@@ -104,6 +104,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "NX_SKIP_NX_CACHE",
         "PECOT_NX_CI",
         "PECOT_NX_LANE",
+        "PECOT_NX_LINT_GROUP",
         "PECOT_CI_NX_CACHE",
         "NX_SELF_HOSTED_REMOTE_CACHE_SERVER",
         "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN",
@@ -236,18 +237,20 @@ def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> Non
 @pytest.mark.parametrize(
     ("part", "stages", "skips"),
     [
+        ("hooks", ["pre-commit", "pre-push"], ["check-version-plan-required"] * 2),
         (
             "lint",
             ["pre-commit", "pre-push", "manual"],
             ["check-version-plan-required"] * 3,
         ),
+        ("lint-others", ["manual"], ["check-version-plan-required"]),
         ("tests", ["manual"], ["check-version-plan-required,nx-affected-lint"]),
     ],
 )
 def test_part_selects_stages_and_skip(
     pr_repo: _PrChecksRepo, run_script, part: str, stages: list[str], skips: list[str]
 ) -> None:
-    """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit・pre-push と、hook を `nx-affected-lint` に限定した manual が呼ばれます。tests では manual の stage だけが呼ばれ、`SKIP` に `nx-affected-lint` が加わります。"""
+    """`--part` ごとに、呼ばれる stage と `SKIP` の値を確認するテストです。lint の part は manual の hook を `nx-affected-lint` に限定し、tests の part は `SKIP` に `nx-affected-lint` を加えます。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
@@ -264,7 +267,45 @@ def test_part_selects_stages_and_skip(
         assert [c["SKIP"] for c in calls] == skips
         # manual の stage は、lint では nx-affected-lint だけを実行し、tests では hook を限定しない
         manual_args = [c["args"] for c in calls if c["stage"] == "manual"]
-        assert [a.startswith("run nx-affected-lint ") for a in manual_args] == [part == "lint"]
+        assert [a.startswith("run nx-affected-lint ") for a in manual_args] == [
+            part.startswith("lint") for _ in manual_args
+        ]
+
+
+@allure.title("`--part=lint-{group}` を指定すると、lint の組を `PECOT_NX_LINT_GROUP` として渡す")
+@pytest.mark.parametrize("group", ["pecot-workflow", "others"])
+def test_lint_part_passes_the_group(pr_repo: _PrChecksRepo, run_script, group: str) -> None:
+    """`--part` に `lint-<組>` を指定した場合のテストです。manual の stage の `pre-commit` に、`PECOT_NX_LINT_GROUP` として組の名前が渡されることを確認します。"""
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part=lint-{group} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, f"--part=lint-{group}", base, head)
+
+    with then_step("manual の stage だけが呼び出され、組の名前が環境変数で渡される"):
+        assert result.returncode == 0, result.stderr
+        assert [(c["stage"], c["GROUP"]) for c in pr_repo.calls()] == [("manual", group)]
+
+
+@allure.title("`--part=lint` と `--part=hooks` では、lint の組を渡さない")
+@pytest.mark.parametrize("part", ["lint", "hooks"])
+def test_parts_without_group_pass_no_lint_group(
+    pr_repo: _PrChecksRepo, run_script, part: str
+) -> None:
+    """組を持たない part を指定した場合のテストです。どの stage の `pre-commit` にも `PECOT_NX_LINT_GROUP` が渡されず、すべての project の lint が対象のままになることを確認します。"""
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part={part} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, f"--part={part}", base, head)
+
+    with then_step("どの stage にも lint の組が渡されない"):
+        assert result.returncode == 0, result.stderr
+        assert {c["GROUP"] for c in pr_repo.calls()} == {"unset"}
 
 
 @allure.title("`--part` は、位置引数の後ろに置いても指定できる")

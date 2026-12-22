@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { allureResult } from './domain/allure.js'
+import { allureResult, isLevelSelected } from './domain/allure.js'
 import type { EvalOutcome } from './domain/eval-output.js'
 import { evalResult, evalSummary } from './domain/eval-case.js'
 import type { Kind, ScenarioProject } from './domain/projects.js'
@@ -92,18 +92,19 @@ export function selectEvalCommand(repositoryRoot: string, project: ScenarioProje
 }
 
 /**
-project の @eval の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す。@eval の無い Scenario は CI が実行するので書かない。@eval の Scenario が 1 つも無ければ失敗する
+project の @eval の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す。@eval の無い Scenario は CI が実行するので書かない。@eval の Scenario が 1 つも無ければ失敗する。level は PECOT_TEST_LEVEL の値で、そのテストレベルの Scenario だけを書く
 */
-export function allureCommand(repositoryRoot: string, project: ScenarioProject, out: string, now: number = Date.now()): number {
+export function allureCommand(repositoryRoot: string, project: ScenarioProject, out: string, now: number = Date.now(), level?: string): number {
   const recordOf = recordReader(repositoryRoot)
   const scenarios = scenarioDefinitions(repositoryRoot, project).filter(scenario => scenario.kind === 'eval')
   if (scenarios.length === 0) {
     throw new Error(`${project.project} に @eval の Scenario が無いので、Allure の結果を書けません。@eval の Scenario を追加するか、test-features-records を project.json と report-lanes.json から削除してください`)
   }
-  for (const scenario of scenarios) {
+  const selected = scenarios.filter(scenario => isLevelSelected(scenario.tags, level))
+  for (const scenario of selected) {
     writeAllureResult(out, allureResult({ project: project.project, scenario, record: recordOf(scenario.feature, scenario.name), uuid: randomUUID(), now }))
   }
-  return scenarios.length
+  return selected.length
 }
 
 const UNKNOWN_FILES: ReadFiles = { known: false, files: [] }

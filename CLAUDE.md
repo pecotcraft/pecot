@@ -44,6 +44,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 ## テスト・lint
 
 - 検証は PR ごとの CI（`ci.yml`）が担う。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
+  - CI の tests の job は、テストレベルと project の組ごとに分かれ、テストスイートに `PECOT_TEST_LEVEL` でテストレベルを指定する。target はテストレベルと関係がなく、分け方を変更しない。決まりは `.claude/rules/test-levels.md` の「テストレベルを指定した実行」
 - ローカルのテスト環境では、変更箇所に絞ったテストと CI の失敗の再現だけを動かす。push 前にテストスイートの全量を動かさない
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う

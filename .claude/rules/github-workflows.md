@@ -12,8 +12,10 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 失敗の切り分けに使う step は、名前で区別できるようにする。例: 基盤の失敗は `Start dev container`、テストの失敗は `Run checks` に出る
 - 必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の `analyze (<言語>)` で、ruleset が参照するので job 名を変えない。
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
-- tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-visual:test-cli)`）。
-  テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
+- tests は動的な matrix で、テストレベルと project の組ごとに job を 1 つ作成する。チェックの名前は `tests (<テストレベル> / <組>)` になる（例: `tests (system / pecot-visual)`）
+  - 組は `pecot-workflow`・`pecot-visual`・`githooks`・`ci` と、ほかの project をまとめた `others`。コンポーネントテストは、すべての project で 1 つの job `tests (component)` にする
+  - job の一覧は、`lanes` の job が作成する。変更が届いたテストスイートは、nx の task graph から求める。`libs/ci/src/test_report/jobs.py` が、`report-lanes.json` の `levels` でテストスイートを job に分ける
+  - `system-tests` の job も、チェックの名前は同じ形にする。末尾には、読む鍵の種類が付く（例: `tests (system-integration / pecot-workflow / sandbox)`）
 
 # checkout の履歴
 
@@ -23,12 +25,23 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks (lint)` とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する（`ci_only` を除く）
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks` の 4 つの job、テストレベルと project の組ごとの `tests`、`coverage` を `ci-result` にまとめ、`version-plan` も動かす
+  - `checks` の job は、次の 4 つ
+    - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
+    - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
+  - tests の job は、テストスイートに環境変数 `PECOT_TEST_LEVEL` でテストレベルを渡し、そのテストレベルのテストだけを実行する。target の分け方と入力は変更しない
+  - tests の job は、実行の後に `level_results.py check` で結果のテストレベルを確かめる。job のテストスイートが、job のテストレベルの結果を 1 件も出力しないと失敗する。`report-lanes.json` の `levels` に無いテストレベルの結果があるときも失敗する
+  - `coverage` の job は、tests の job が上げた vitest の blob を設定ごとに合算し、カバレッジの閾値を判定する。blob の artifact は `coverage-blobs-<slug>`（1 日）で、判定は `libs/ci/bin/check-coverage.sh` が行う
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
-  - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
+  - 同じリポの PR とマージキューの run は、tests の job が Allure の結果を `level-results-<slug>`（7 日）に上げる
+    - `ci-result` の job が、すべての job の結果を 1 つの `allure-results` と、テストスイートの一覧 `allure-results-index`（30 日）にまとめる。結果の欠けた job があれば、まとめない
+    - マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる
+    - `allure-results` と `lane-sources` は、開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
-  - `pecot-workflow:test-features-system` と `pecot-tools:test-features-system` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
+  - `pecot-workflow:test-features-system` と `pecot-tools:test-features-system` は、外のテスト環境につなぐ。
+    `lanes` の job が、`report-lanes.json` の `secrets` を持つこの 2 つを、テストスイートごとの `system-tests` の job に振り分ける。
+    `id-token: write` の権限と鍵は、その job だけに付与する。
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow` の書き先は、CI 専用のテスト環境 `pecotcraft/pecot-ci-sandbox` とボード 33。job の環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - `pecot-workflow:test-features-system` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。

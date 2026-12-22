@@ -162,7 +162,16 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     with then_step(
         "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
     ):
-        assert keys <= {"project", "target", "plugin", "results", "excluded", "ci_only"}
+        assert keys <= {
+            "project",
+            "target",
+            "plugin",
+            "results",
+            "excluded",
+            "ci_only",
+            "levels",
+            "secrets",
+        }
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -197,6 +206,41 @@ def test_ci_only_lanes_are_the_system_scenarios() -> None:
     with then_step("2 つの一覧が一致し、どちらも空でない"):
         assert ci_only == system
         assert ci_only
+
+
+@allure.title("レポートに載せるテストスイート {param_id} は、テストレベルの一覧を持つ")
+@pytest.mark.parametrize(
+    "entry",
+    [e for e in _entries() if "results" in e],
+    ids=lambda e: f"{e['project']}:{e['target']}",
+)
+def test_included_lane_has_levels(entry: dict[str, Any]) -> None:
+    """`results` を持つ各項目の `levels` のテストです。CI の job の一覧が `levels` から作られるため、値が 4 つのテストレベルの範囲に収まり、ピラミッドの下の段から重ならずに並ぶ配列であることを確認します。"""
+    with given_step("レポートに載せるテストスイートの項目がある"):
+        order = ["component", "component-integration", "system", "system-integration"]
+    with when_step("項目の levels を読む"):
+        levels = entry.get("levels")
+    with then_step("levels は、テストレベルを下の段から重複なく並べた配列になる"):
+        assert isinstance(levels, list), "levels の配列が要ります"
+        assert levels == [level for level in order if level in levels]
+
+
+@allure.title("鍵を読む項目は、CI の結果だけを使うシステム統合テストのテストスイートだけになる")
+def test_secrets_lanes_are_ci_only_system_integration() -> None:
+    """`secrets` を持つ項目のテストです。値が `sandbox` か `aws` で、どの項目も `ci_only` が true であり、テストレベルがシステム統合テストだけであることを確認します。"""
+    with given_step("report-lanes.json がある"):
+        pass
+    with when_step("secrets を持つ項目を集める"):
+        found = {
+            f"{e['project']}:{e['target']}": (e["secrets"], e.get("ci_only"), e.get("levels"))
+            for e in _entries()
+            if "secrets" in e
+        }
+    with then_step("テスト環境と AWS の鍵を読む 2 つのテストスイートだけが当たる"):
+        assert found == {
+            "pecot-workflow:test-features-system": ("sandbox", True, ["system-integration"]),
+            "pecot-tools:test-features-system": ("aws", True, ["system-integration"]),
+        }
 
 
 @allure.title(
@@ -374,6 +418,22 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         ([{"project": "p", "target": "test-a"}], "#1"),
         ([{"project": "p", "target": "test-a", "results": "a", "ci_only": "yes"}], "ci_only"),
         ({"project": "p"}, "配列"),
+        ([{"project": "p", "target": "test-a", "results": "a", "levels": ["unit"]}], "levels"),
+        (
+            [
+                {
+                    "project": "p",
+                    "target": "test-a",
+                    "results": "a",
+                    "levels": ["system", "component"],
+                }
+            ],
+            "順に並べます",
+        ),
+        (
+            [{"project": "p", "target": "test-a", "results": "a", "levels": [], "secrets": "npm"}],
+            "secrets",
+        ),
     ],
     ids=[
         "duplicate-slug",
@@ -382,6 +442,9 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         "no-kind",
         "ci-only-not-bool",
         "not-a-list",
+        "unknown-level",
+        "levels-out-of-order",
+        "unknown-secrets",
     ],
 )
 def test_broken_lanes_stop_with_one_line(tmp_path: Path, lanes: object, message: str) -> None:

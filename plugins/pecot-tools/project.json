@@ -72,6 +72,8 @@
         "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
@@ -97,7 +99,7 @@
         "{workspaceRoot}/.githooks/pre-commit/check-engines-node-drift.sh"
       ],
       "dependsOn": ["install", "build-cli"],
-      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
+      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results", "{projectRoot}/test-results/test-cli/blob"],
       "metadata": {
         "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。.claude-plugin/plugin.json・.mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全テストスイートに引く。"
       },
@@ -162,6 +164,8 @@
         "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",

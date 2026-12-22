@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ci-result の判定。checks・lanes・tests・system-tests の結果を照らし、テストスイートごとの結論を 1 行ずつ出す。
-# env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・SYSTEM_TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
-# LANES_JSON は tests と system-tests に分ける前の一覧。どちらの job もチェックの名前は `tests (<lane>)`。
-# LINT_MODE=skip のとき lint の job は飛ばされている。空・run は lint の success を求める。
+# ci-result の判定。checks・lanes・tests・system-tests・coverage の結果を照らし、job ごとの結論を 1 行ずつ出す。
+# env: CHECKS・LANES・TESTS・SYSTEM_TESTS・COVERAGE の各 _RESULT と、JOBS_COUNT・JOBS_JSON・GH_TOKEN。
+# JOBS_JSON は tests と system-tests に分ける前の job の一覧（jobs.py の jobs）。どちらの job もチェックの名前は `tests (<name>)`。
+# LINT_MODE=skip のとき checks の job は飛ばされている。空・run は checks の 4 つの job の success を求める。
 # CI_RESULT_JOBS_FILE があれば、gh run view の代わりにそのファイル（--json jobs の出力）を読む。
 
 set -euo pipefail
@@ -35,13 +35,13 @@ if [ "$LANES_RESULT" != "success" ]; then
 fi
 
 # lanes が success のときだけ出力が意味を持つ。数と配列の長さが合わなければ、理由を出して止める。
-if ! [[ "${LANES_COUNT:-}" =~ ^[0-9]+$ ]]; then
-    echo "LANES_COUNT が数ではありません: '${LANES_COUNT:-}'"
+if ! [[ "${JOBS_COUNT:-}" =~ ^[0-9]+$ ]]; then
+    echo "JOBS_COUNT が数ではありません: '${JOBS_COUNT:-}'"
     exit 1
 fi
-lanes_len=$(jq -r 'if type == "array" then length else "not-array" end' <<< "${LANES_JSON:-}") || lanes_len="invalid"
-if [ "$lanes_len" != "$LANES_COUNT" ]; then
-    echo "LANES_JSON が配列でないか、長さ ($lanes_len) が LANES_COUNT ($LANES_COUNT) と一致しません。"
+jobs_len=$(jq -r 'if type == "array" then length else "not-array" end' <<< "${JOBS_JSON:-}") || jobs_len="invalid"
+if [ "$jobs_len" != "$JOBS_COUNT" ]; then
+    echo "JOBS_JSON が配列でないか、長さ ($jobs_len) が JOBS_COUNT ($JOBS_COUNT) と一致しません。"
     exit 1
 fi
 
@@ -65,38 +65,48 @@ if [ "$LINT_MODE" = "skip" ]; then
         failed=1
     fi
 else
-    conclusion=$(conclusion_of "checks (lint)")
-    echo "checks (lint): $conclusion"
-    [ "$conclusion" = "success" ] || failed=1
+    # ci.yml の checks の matrix の part と同じ並び。
+    for part in hooks lint-pecot-workflow lint-pecot-visual lint-others; do
+        conclusion=$(conclusion_of "checks ($part)")
+        echo "checks ($part): $conclusion"
+        [ "$conclusion" = "success" ] || failed=1
+    done
 fi
 
-if [ "$LANES_COUNT" = "0" ]; then
+# coverage は、tests が success のときだけ動く。tests が飛ばされた run では、coverage も飛ばされる。
+echo "coverage: ${COVERAGE_RESULT:-}"
+case "$TESTS_RESULT" in
+    success) [ "${COVERAGE_RESULT:-}" = "success" ] || failed=1 ;;
+    skipped) [ "${COVERAGE_RESULT:-}" = "skipped" ] || failed=1 ;;
+esac
+
+if [ "$JOBS_COUNT" = "0" ]; then
     # 飛ばした job のチェックは展開前の名前になるので、名前で数えず needs.<job>.result を確かめる。
-    echo "tests: 0 テストスイート ($TESTS_RESULT)"
-    echo "system-tests: 0 テストスイート (${SYSTEM_TESTS_RESULT:-})"
+    echo "tests: 0 job ($TESTS_RESULT)"
+    echo "system-tests: 0 job (${SYSTEM_TESTS_RESULT:-})"
     [ "$TESTS_RESULT" = "skipped" ] || failed=1
     [ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] || failed=1
     exit "$failed"
 fi
 
-lane_names=$(jq -r '.[].lane' <<< "$LANES_JSON")
-while IFS= read -r lane; do
-    conclusion=$(conclusion_of "tests ($lane)")
-    echo "tests ($lane): $conclusion"
+job_names=$(jq -r '.[].name' <<< "$JOBS_JSON")
+while IFS= read -r name; do
+    conclusion=$(conclusion_of "tests ($name)")
+    echo "tests ($name): $conclusion"
     [ "$conclusion" = "success" ] || failed=1
-done <<< "$lane_names"
+done <<< "$job_names"
 
-# 一覧に無いテストスイートの job が success 以外で残っていないかを確かめる。
+# 一覧に無い tests の job が success 以外で残っていないかを確かめる。
 # tests か system-tests の一方だけを飛ばした run では、飛ばした job が展開前の名前の skipped で残るので、数に入れない。
 skipped_needs=0
 [ "$TESTS_RESULT" = "skipped" ] && skipped_needs=1
 [ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] && skipped_needs=1
-extra=$(jq -r --argjson lanes "$LANES_JSON" --argjson allow_unexpanded "$skipped_needs" '
-    ($lanes | map("tests (" + .lane + ")")) as $known
+extra=$(jq -r --argjson job_list "$JOBS_JSON" --argjson allow_unexpanded "$skipped_needs" '
+    ($job_list | map("tests (" + .name + ")")) as $known
     | .jobs[]
     | select((.name | startswith("tests (")) and (.conclusion != "success")
         and (.name as $n | $known | any(. == $n) | not)
-        and (($allow_unexpanded == 1 and .name == "tests (${{ matrix.lane }})" and .conclusion == "skipped") | not))
+        and (($allow_unexpanded == 1 and .name == "tests (${{ matrix.name }})" and .conclusion == "skipped") | not))
     | .name + ": " + (.conclusion // "none")' <<< "$jobs")
 if [ -n "$extra" ]; then
     echo "一覧に無い tests の job が success ではありません。"

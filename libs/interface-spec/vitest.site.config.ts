@@ -1,6 +1,7 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from './src/vitest/allure-reporter.js'
+import { levelSetupFile, otherLevelFiles, selectedLevels } from './src/vitest/test-level.js'
 
 // test-site のテストスイート。ビルドした定義書のサイトを Chromium で開き、見た目の崩れを測る。
 export default defineConfig({
@@ -11,7 +12,9 @@ export default defineConfig({
       ...allureReporter(import.meta.dirname),
     ],
     include: ['tests/site/**/*.test.ts'],
-    setupFiles: ['src/vitest/unique-titles.ts'],
+    exclude: [...configDefaults.exclude, ...otherLevelFiles(import.meta.dirname)],
+    passWithNoTests: selectedLevels() !== undefined,
+    setupFiles: [levelSetupFile, 'src/vitest/unique-titles.ts'],
     testTimeout: 120_000,
     hookTimeout: 300_000,
   },

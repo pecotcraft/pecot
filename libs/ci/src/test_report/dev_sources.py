@@ -26,16 +26,16 @@ REPORT_PATH = ".github/workflows/test-report.yml"
 LANE_SOURCES = "lane-sources"
 LANE_LATEST = "lane-latest"
 LANE_LATEST_INDEX = "lane-latest-index"
-RESULTS_PREFIX = "allure-results-"
+# ci.yml の ci-result の job が上げる。CI の run のすべての job の結果と、結果のあるテストスイートの名前。
+CI_RESULTS = "allure-results"
+CI_RESULTS_INDEX = "allure-results-index"
 DEFAULT_MAX_COMMITS = 50
 
 _SHA = re.compile(r"[0-9a-f]{40}")
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
-def _load_lanes() -> tuple[
-    Callable[[object], list[dict[str, str]]], Callable[[str], str], Callable[[object], set[str]]
-]:
+def _load_lanes() -> tuple[Callable[[object], list[dict[str, str]]], Callable[[object], set[str]]]:
     # このディレクトリは sys.path に無いことがあるので、release_sources.py と同じくパスで読む
     path = Path(__file__).resolve().parent / "lanes.py"
     spec = importlib.util.spec_from_file_location("test_report_lanes", path)
@@ -45,12 +45,11 @@ def _load_lanes() -> tuple[
     spec.loader.exec_module(module)
     return (
         cast("Callable[[object], list[dict[str, str]]]", module.matrix),
-        cast("Callable[[str], str]", module.slug_of),
         cast("Callable[[object], set[str]]", module.ci_only_lanes),
     )
 
 
-report_matrix, slug_of, ci_only_lanes = _load_lanes()
+report_matrix, ci_only_lanes = _load_lanes()
 
 
 class DevSourcesError(ValueError):
@@ -284,6 +283,19 @@ def find_prev_run(
     return None
 
 
+def _ci_results(gh: GitHub, run_id: int, artifacts: set[str], notes: list[str]) -> set[str]:
+    """CI の run が結果を上げたテストスイートの名前。artifact か index が無ければ空。"""
+    if not {CI_RESULTS, CI_RESULTS_INDEX} <= artifacts:
+        return set()
+    lanes = _str_list(
+        _map(_download_json(gh, run_id, CI_RESULTS_INDEX, f"{CI_RESULTS_INDEX}.json")).get("lanes")
+    )
+    if lanes is None:
+        notes.append(f"run {run_id} の {CI_RESULTS_INDEX} の形が違う")
+        return set()
+    return set(lanes)
+
+
 def _merge_queue_run(gh: GitHub, commit: str, notes: list[str]) -> tuple[int, set[str]] | None:
     """commit を試して ci-result が成功したマージキューの run と、その artifact の名前。"""
     runs = _runs(gh, f"repos/{gh.repo}/actions/runs", {"event": "merge_group", "head_sha": commit})
@@ -420,21 +432,21 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
     ]
     pr_artifacts = verify_pr_run(gh, sources, notes) if from_pr else None
     pr_run = sources.pr_run
+    queue_results = _ci_results(gh, run_id, artifacts, notes) if queued else set[str]()
+    pr_results = (
+        _ci_results(gh, pr_run, pr_artifacts, notes)
+        if pr_run is not None and pr_artifacts is not None
+        else set[str]()
+    )
     taken_queue: list[str] = []
     taken_pr: list[str] = []
     missing: list[str] = []
     for lane in sorted(set(queued + from_pr)):
-        artifact = f"{RESULTS_PREFIX}{walk.jobs[lane]['slug']}"
-        if lane in queued and artifact in artifacts:
-            walk.take(lane, Latest(lane, commit, run_id, run_id, artifact))
+        if lane in queued and lane in queue_results:
+            walk.take(lane, Latest(lane, commit, run_id, run_id, CI_RESULTS))
             taken_queue.append(lane)
-        elif (
-            lane in from_pr
-            and pr_run is not None
-            and pr_artifacts is not None
-            and artifact in pr_artifacts
-        ):
-            walk.take(lane, Latest(lane, commit, pr_run, pr_run, artifact))
+        elif lane in from_pr and pr_run is not None and lane in pr_results:
+            walk.take(lane, Latest(lane, commit, pr_run, pr_run, CI_RESULTS))
             taken_pr.append(lane)
         elif walk.run_on_main(lane):
             missing.append(lane)
@@ -564,7 +576,7 @@ def parse_sources(data: object) -> SourcesFile:
             raise DevSourcesError("report-sources.json の latest の形が違います")
         if run_id is None or from_run is None:
             raise DevSourcesError(f"report-sources.json の latest の {lane} に run の ID が無い")
-        if artifact not in (LANE_LATEST, f"{RESULTS_PREFIX}{slug_of(lane)}"):
+        if artifact not in (LANE_LATEST, CI_RESULTS):
             raise DevSourcesError(f"{lane} の artifact の名前が違います: {artifact}")
         latest.append(Latest(lane, commit, run_id, from_run, artifact))
     lanes = [lane for _, names in runs for lane in names] + [e.lane for e in latest]

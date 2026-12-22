@@ -1129,3 +1129,51 @@ def test_real_allure_reads_the_steps(tmp_path: Path) -> None:
             ("step", "When: 操作", "passed"),
             ("step", "Then: 結果", "failed"),
         ]
+
+
+@allure.title("テストレベルを指定すると、そのテストレベルのファイルの @test だけを実行する")
+def test_test_level_selects_files(tmp_path: Path) -> None:
+    """`PECOT_TEST_LEVEL` を指定して、テストレベルの違う 2 つのファイルを `run.sh` で実行するテストです。指定したテストレベルのファイルの結果だけが書かれ、ほかのテストレベルのファイルは実行されないことを確認します。"""
+    with given_step("component のファイルと system のファイルを持つ project がある"):
+        project = tmp_path / "plugins/p"
+        _project(project, "component tests/unit/\nsystem tests/e2e/\n")
+        unit = _write_test(
+            project / "tests/unit", _case("部品", 'explains "部品のテストです。"', "run true")
+        )
+        e2e = _write_test(
+            project / "tests/e2e", _case("全体", 'explains "全体のテストです。"', "run true")
+        )
+
+    with when_step("テストレベルに system を指定して run.sh で動かし、結果を読む"):
+        done = _run(
+            tmp_path, unit, e2e, results=tmp_path / "results", env={"PECOT_TEST_LEVEL": "system"}
+        )
+        results = _results(tmp_path / "results")
+
+    with then_step("system のファイルの @test の結果だけが書かれる"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert list(results) == ["全体"]
+        assert _label(results["全体"], "layer") == ["system"]
+
+
+@allure.title("指定したテストレベルのファイルが無いと、何も実行せずに成功で終わる")
+def test_test_level_without_matching_files_runs_nothing(tmp_path: Path) -> None:
+    """`PECOT_TEST_LEVEL` に、どのファイルにも当たらないテストレベルを指定して `run.sh` を実行するテストです。終了コード 0 で終わり、結果が 1 件も書かれないことを確認します。"""
+    with given_step("component のファイルだけを持つ project がある"):
+        project = tmp_path / "plugins/p"
+        _project(project, "component tests/\n")
+        unit = _write_test(
+            project / "tests", _case("部品", 'explains "部品のテストです。"', "run true")
+        )
+
+    with when_step("テストレベルに system-integration を指定して run.sh で動かす"):
+        done = _run(
+            tmp_path,
+            unit,
+            results=tmp_path / "results",
+            env={"PECOT_TEST_LEVEL": "system-integration"},
+        )
+
+    with then_step("終了コード 0 で終わり、結果のファイルが無い"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert list((tmp_path / "results").glob("*-result.json")) == []

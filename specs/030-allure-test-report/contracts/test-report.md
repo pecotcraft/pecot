@@ -229,7 +229,8 @@ deploy と preview-status は変えない。
 
 - tests の job の「Stage JUnit」「Upload JUnit」の step を消す。artifact `pages-junit-<slug>` は上げない
 - レポートのレーンは、CI でも Allure の結果を残す
-- 同じリポの PR とマージキューの run は、流したレーンの結果を artifact `allure-results-<slug>`（30 日）に上げ、開発版のレーンの最新の結果の材料にする。成功した job だけが上げる（2026-11-27 に #821 で決めた）
+- 同じリポの PR とマージキューの run は、流したレーンの結果を artifact `allure-results` と `allure-results-index`（30 日）に上げ、開発版のレーンの最新の結果の材料にする（2026-11-27 に #821 で決めた）
+  - tests の job は、テストレベルと project の組ごとに分かれる（#1430）。job ごとの結果を `level-results-<slug>`（7 日）に上げ、ci-result の job が 1 つにまとめる。結果の欠けた job があれば、まとめない
 - マージキューの run の lanes の job は、そのコミットで変更が届いたレーンと、その結果を持つ run を `lane-sources`（30 日）に上げる。積のモードで省いたレーンは、`find-pr-ci-base.sh` が見つけた PR の run を指す
 - workflow の env に、開発版の URL を `PECOT_REPORT_SITE_URL` で渡す。PR とマージキューの run の nx のキャッシュの hash をそろえるため、両方に同じ値を渡す
 

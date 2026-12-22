@@ -93,6 +93,7 @@ _NX_STUB_BODY = """#!/bin/bash
 @@GRAPH_BRANCH@@printf '%s\\n' "$*" >> "$STUB_NX_LOG"
 printf 'ENV PECOTV_PM_GUARD_BEHAVIOR=%s\\n' "${PECOTV_PM_GUARD_BEHAVIOR-unset}" >> "$STUB_NX_LOG"
 printf 'ENV NO_COLOR=%s\\n' "${NO_COLOR-unset}" >> "$STUB_NX_LOG"
+printf 'ENV PECOT_TEST_LEVEL=%s\\n' "${PECOT_TEST_LEVEL-unset}" >> "$STUB_NX_LOG"
 
 calls_file="$STUB_NX_LOG.calls"
 call_n=$(( $(cat "$calls_file" 2>/dev/null || echo 0) + 1 ))
@@ -2258,6 +2259,11 @@ def _nx_calls(h: _AffectedTestsRepo, sub: str) -> list[str]:
     return [ln for ln in read_output(h.nx_log).splitlines() if ln.startswith(f"{sub} ")]
 
 
+def _level_values(h: _AffectedTestsRepo) -> list[str]:
+    prefix = "ENV PECOT_TEST_LEVEL="
+    return [ln[len(prefix) :] for ln in read_output(h.nx_log).splitlines() if ln.startswith(prefix)]
+
+
 def _guard_values(h: _AffectedTestsRepo) -> list[str]:
     prefix = "ENV PECOTV_PM_GUARD_BEHAVIOR="
     return [ln[len(prefix) :] for ln in read_output(h.nx_log).splitlines() if ln.startswith(prefix)]
@@ -2295,6 +2301,109 @@ def test_lane_mode_runs_one_lane_with_run_many(
         assert "--output-style=static" in calls[0]
         assert "--nxBail" not in calls[0]
         assert _guard_values(at_repo) == ["0"]
+        assert _level_values(at_repo) == ["unset"]
+
+
+@allure.title(
+    "lane に複数のテストスイートとテストレベルを指定すると、project とテストレベルの組ごとに run-many を実行する"
+)
+def test_lane_mode_runs_each_project_with_its_test_levels(
+    script_dir: Path, at_repo: _AffectedTestsRepo, run_script
+) -> None:
+    """`PECOT_NX_LANE` に、テストレベルを付けた 2 つの project のテストスイートを `,` で並べた場合のテストです。`nx run-many` が project ごとに 1 回ずつ実行され、`@` の後ろのテストレベルが `,` 区切りの `PECOT_TEST_LEVEL` として渡されることを確認します。"""
+    with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
+        at_repo.install_nx_stub()
+        at_repo.build_feature()
+
+    with when_step(
+        "テストレベルを付けた 2 つのテストスイートを指定した CI のモードで run-affected-tests.sh を実行する"
+    ):
+        result = _run(
+            script_dir,
+            at_repo,
+            run_script,
+            env={
+                "PECOT_NX_CI": "1",
+                "PECOT_NX_LANE": "lane-one:test-unit@component+system-integration,lane-two:test-unit@system",
+                "PRE_COMMIT_TO_REF": at_repo.feature_sha,
+            },
+        )
+
+    with then_step(
+        "nx run-many が project ごとに 1 回ずつ呼び出され、それぞれに指定したテストレベルが渡される"
+    ):
+        assert result.returncode == 0, result.stderr
+        calls = _nx_calls(at_repo, "run-many")
+        assert [call.split(" --parallel")[0] for call in calls] == [
+            "run-many -t test-unit -p lane-one",
+            "run-many -t test-unit -p lane-two",
+        ]
+        assert _level_values(at_repo) == ["component,system-integration", "system"]
+
+
+@allure.title(
+    "同じ project で同じテストレベルのテストスイートは、1 回の run-many にまとめて実行する"
+)
+def test_lane_mode_merges_lanes_of_the_same_project_and_levels(
+    script_dir: Path, at_repo: _AffectedTestsRepo, run_script
+) -> None:
+    """`PECOT_NX_LANE` に、同じ project で同じテストレベルの 2 つのテストスイートを並べた場合のテストです。`nx run-many` が 1 回だけ実行され、`-t` に 2 つの target が `,` 区切りで渡されることを確認します。"""
+    with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
+        at_repo.install_nx_stub()
+        at_repo.build_feature()
+
+    with when_step(
+        "同じ project の 2 つのテストスイートを指定した CI のモードで run-affected-tests.sh を実行する"
+    ):
+        result = _run(
+            script_dir,
+            at_repo,
+            run_script,
+            env={
+                "PECOT_NX_CI": "1",
+                "PECOT_NX_LANE": "lane-one:test-unit@component,lane-one:test-hooks@component",
+                "STUB_NX_SAME_PROJECT": "1",
+                "PRE_COMMIT_TO_REF": at_repo.feature_sha,
+            },
+        )
+
+    with then_step("nx run-many が 2 つの target を指定して 1 回だけ呼び出される"):
+        assert result.returncode == 0, result.stderr
+        calls = _nx_calls(at_repo, "run-many")
+        assert len(calls) == 1
+        assert calls[0].startswith("run-many -t test-unit,test-hooks -p lane-one ")
+        assert _level_values(at_repo) == ["component"]
+
+
+@allure.title(
+    "lane モードで先の project の run-many が失敗しても、残りの project を実行してから終了コード 1 で終了する"
+)
+def test_lane_mode_runs_remaining_projects_after_a_failure(
+    script_dir: Path, at_repo: _AffectedTestsRepo, run_script
+) -> None:
+    """2 つの project のテストスイートを指定し、`nx run-many` が失敗する場合のテストです。1 つ目の失敗で止まらずに 2 つ目の project も実行され、スクリプトの終了コードが 1 になることを確認します。"""
+    with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
+        at_repo.install_nx_stub()
+        at_repo.build_feature()
+
+    with when_step(
+        "nx run-many が失敗する状態で、2 つの project のテストスイートを指定した CI のモードで run-affected-tests.sh を実行する"
+    ):
+        result = _run(
+            script_dir,
+            at_repo,
+            run_script,
+            env={
+                "PECOT_NX_CI": "1",
+                "PECOT_NX_LANE": "lane-one:test-unit@component,lane-two:test-unit@component",
+                "STUB_NX_EXIT": "1",
+                "PRE_COMMIT_TO_REF": at_repo.feature_sha,
+            },
+        )
+
+    with then_step("nx run-many が 2 回呼び出され、終了コード 1 で終了する"):
+        assert result.returncode == 1
+        assert len(_nx_calls(at_repo, "run-many")) == 2
 
 
 @allure.title(
@@ -2459,6 +2568,8 @@ def test_lane_mode_mixed_guard_and_fallback_tips_run_lane_once_without_guard(
         "lane-one:test-unit:ci",
         ":test-unit",
         "lane-one:",
+        "lane-one:test-unit@",  # テストレベルが空
+        "lane-one:test-unit@Component",  # テストレベルは小文字で綴る
     ],
 )
 def test_lane_mode_rejects_invalid_lane_before_nx_run(

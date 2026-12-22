@@ -90,6 +90,8 @@
         "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/plugin.json",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",

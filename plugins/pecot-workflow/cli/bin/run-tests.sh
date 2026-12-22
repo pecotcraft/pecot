@@ -76,6 +76,7 @@ _run_vitest_pass2() {
             GIT_DIR="$empty/.git" \
             GIT_CONFIG_GLOBAL=/dev/null \
             GIT_CONFIG_SYSTEM=/dev/null \
+            PECOT_TEST_LEVEL="${PECOT_TEST_LEVEL:-}" \
             node "$PLUGIN_ROOT/../../node_modules/vitest/vitest.mjs" run --project hooks \
                 --outputFile.junit="$junit"
     )

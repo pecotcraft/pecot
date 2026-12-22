@@ -77,6 +77,16 @@ paths:
 
 - システムテストとシステム統合テストの Scenario は、`test-features-system` だけで実行する。`test-features` は、どちらも実行しない
 
+## テストレベルを指定した実行
+
+- 環境変数 `PECOT_TEST_LEVEL` にテストレベルを `,` 区切りで指定すると、テストスイートは、そのテストレベルのテストだけを実行する。指定しなければ、すべてのテストを実行する
+  - 例: `PECOT_TEST_LEVEL=system pnpm exec nx run pecot-tools:test-cli`
+  - vitest・pytest・bats は `test-levels.txt` のテストレベルで選び、Cucumber は Scenario のテストレベルのタグで選ぶ
+- CI の tests の job は、テストレベルと project の組ごとに分かれ、この変数でテストレベルを指定する。nx の target は「どのコードが変更されたら実行するか」を決める単位で、テストレベルとは関係がない。そのため、target をテストレベルで分けない
+- `libs/ci/src/test_report/report-lanes.json` の `levels` に、テストスイートが持つテストのテストレベルを、ピラミッドの下の段から並べて記載する。CI の job の一覧は、この値から作成する
+  - テストを足して、テストスイートに新しいテストレベルのテストができたら、`levels` に足す。足さないと、CI の tests の job が「Check results」の step で失敗する
+- カバレッジの閾値は、テストレベルを指定した実行では判定しない。CI では `coverage` の job が、すべての job の結果を合算して判定する
+
 ## test-levels.txt
 
 テストレベルは、テストのファイルごとに、各 project の root の `test-levels.txt` で決めます。結果の Allure の `layer` のラベルに、この値が入ります。

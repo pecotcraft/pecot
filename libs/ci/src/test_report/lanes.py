@@ -14,6 +14,10 @@ from typing import cast
 
 DEFAULT_LANES = Path(__file__).resolve().parent / "report-lanes.json"
 
+# ピラミッドの下の段から並べる（.claude/rules/test-levels.md）。
+TEST_LEVELS = ("component", "component-integration", "system", "system-integration")
+SECRETS = ("sandbox", "aws")
+
 
 def slug_of(lane: str) -> str:
     # libs/ci/bin/list-test-lanes.sh の slug と同じ作り方。artifact の名前に使う。
@@ -44,6 +48,12 @@ def matrix(lanes: object) -> list[dict[str, str]]:
             raise ValueError(f"report-lanes.json #{i}: results は文字列にします")
         if not isinstance(entry.get("ci_only", False), bool):
             raise ValueError(f"report-lanes.json #{i}: ci_only は真偽値にします")
+        if "levels" in entry:
+            levels_of(entry, i)
+        if entry.get("secrets") not in (None, *SECRETS):
+            raise ValueError(
+                f"report-lanes.json #{i}: secrets は {'・'.join(SECRETS)} のどれかにします"
+            )
         lane = f"{project}:{target}"
         jobs.append({"lane": lane, "slug": slug_of(lane), "results": results})
     seen: dict[str, str] = {}
@@ -54,6 +64,23 @@ def matrix(lanes: object) -> list[dict[str, str]]:
             )
         seen[job["slug"]] = job["lane"]
     return sorted(jobs, key=lambda job: job["lane"])
+
+
+def levels_of(entry: dict[str, object], index: int) -> list[str]:
+    """テストスイートが持つテストのテストレベル。ピラミッドの下の段から並べ、重ねない。テストが 1 件も無ければ空にする。"""
+    levels = entry.get("levels")
+    if not isinstance(levels, list) or not all(
+        level in TEST_LEVELS for level in cast("list[object]", levels)
+    ):
+        raise ValueError(
+            f"report-lanes.json #{index}: levels は {'・'.join(TEST_LEVELS)} の配列にします"
+        )
+    found = cast("list[str]", levels)
+    if found != [level for level in TEST_LEVELS if level in found]:
+        raise ValueError(
+            f"report-lanes.json #{index}: levels は重ねずに、{'・'.join(TEST_LEVELS)} の順に並べます"
+        )
+    return found
 
 
 def ci_only_lanes(lanes: object) -> set[str]:

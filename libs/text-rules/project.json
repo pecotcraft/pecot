@@ -51,6 +51,8 @@
         "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
@@ -83,6 +85,8 @@
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
@@ -94,7 +98,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-unit/allure-results", "{projectRoot}/test-results/test-unit/blob"],
       "dependsOn": [
         "install",
         "build"
@@ -113,6 +117,7 @@
         "default",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/level.mjs",
         "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
         "{workspaceRoot}/.githooks/pre-push/check-text-push.sh",
         "{workspaceRoot}/.githooks/src/push-range.sh",

@@ -61,3 +61,6 @@ plugins/pecot-workflow/cli/test-results/
 
 # テストスイートが残す Allure の結果（<project>/test-results/<target>/allure-results）
 allure-results
+
+# テストレベルごとの実行が残す vitest の blob（<project>/test-results/<target>/blob）
+**/test-results/*/blob/

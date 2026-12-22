@@ -25,8 +25,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # lint と、変更が届いた target ごとの tests を別の job に分けて同時に動かす。
-  # main が進んでいない merge queue では lanes が lint=skip を出し、lint の runner を立てない。
+  # hook と lint を 4 つの job に分け、tests の job と同時に動かす。lint は project の組ごとに分ける。
+  # main が進んでいない merge queue では lanes が lint=skip を出し、checks の runner を立てない。
   checks:
     needs: lanes
     if: ${{ !cancelled() && needs.lanes.outputs.lint != 'skip' }}
@@ -40,8 +40,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 要素は 1 つ。job 名 `checks (lint)` と artifact 名 `ci-logs-lint` を保つために matrix を残す。
-        part: [lint]
+        # hooks は pre-commit・pre-push の stage、lint-<組> は組の project の lint。check-ci-result.sh が同じ名前を照合する。
+        part: [hooks, lint-pecot-workflow, lint-pecot-visual, lint-others]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,12 +107,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      lanes: ${{ steps.list.outputs.lanes }}
-      count: ${{ steps.list.outputs.count }}
-      test_lanes: ${{ steps.split.outputs.test_lanes }}
-      test_count: ${{ steps.split.outputs.test_count }}
-      system_lanes: ${{ steps.split.outputs.system_lanes }}
-      system_count: ${{ steps.split.outputs.system_count }}
+      jobs: ${{ steps.jobs.outputs.jobs }}
+      jobs_count: ${{ steps.jobs.outputs.jobs_count }}
+      test_jobs: ${{ steps.jobs.outputs.test_jobs }}
+      test_count: ${{ steps.jobs.outputs.test_count }}
+      system_jobs: ${{ steps.jobs.outputs.system_jobs }}
+      system_count: ${{ steps.jobs.outputs.system_count }}
       lint: ${{ steps.list.outputs.lint }}
       base: ${{ steps.shas.outputs.base }}
       head: ${{ steps.shas.outputs.head }}
@@ -198,19 +198,12 @@ jobs:
           fi
           libs/ci/bin/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
 
-      # テスト環境・AWS の鍵を読むテストスイートを system-tests の job に分ける。lanes・count は分ける前の一覧のまま ci-result が読む。
-      - name: Split test lanes
-        id: split
+      # job は、テストレベルと project の組ごとに 1 つ。テスト環境・AWS の鍵を読むテストスイートは、system-tests の自分だけの job にする。
+      - name: List test jobs
+        id: jobs
         env:
           LANES: ${{ steps.list.outputs.lanes }}
-        run: |
-          set -euo pipefail
-          jq -rn --argjson lanes "$LANES" '
-            ["pecot-workflow:test-features-system", "pecot-tools:test-features-system"] as $outside
-            | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
-            | ($lanes - $system) as $tests
-            | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
-              "system_lanes=\($system | tojson)", "system_count=\($system | length)"' >> "$GITHUB_OUTPUT"
+        run: python3 libs/ci/src/test_report/jobs.py <<< "$LANES" >> "$GITHUB_OUTPUT"
 
       # 開発版のレポートが、このコミットのテストスイートの結果をどの run から取るかの印。pr_run が無ければ PR の欄は null にする。
       - name: Write lane sources
@@ -254,26 +247,31 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # テストスイートが 0 本のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
+  # job が 0 個のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
   tests:
     needs: lanes
     if: needs.lanes.outputs.test_count != '0'
-    name: tests (${{ matrix.lane }})
+    name: tests (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
       NO_PREV: ${{ needs.lanes.outputs.no_prev }}
+      # matrix.lane は job が実行するテストスイートとテストレベルの指定、matrix.lanes はテストスイートの名前だけを並べたもの。
       CHECKS_LANE: ${{ matrix.lane }}
+      CHECKS_LANES: ${{ matrix.lanes }}
+      CHECKS_LEVEL: ${{ matrix.level }}
+      CHECKS_NAME: ${{ matrix.name }}
       CHECKS_SLUG: ${{ matrix.slug }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
       # Chromium を使うテストは、pecot-visual と interface-spec:test-site にある。別のテストスイートに足すときは、この条件も直す。
       # test-report.yml の tests の job も同じ式を持つ（test_report_workflow.py が比べる）。
-      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-site') && '1' || '0' }}
+      PECOT_CI_BROWSER: ${{ (contains(matrix.lane, 'pecot-visual:') || contains(matrix.lane, 'interface-spec:test-site')) && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE
+        CHECKS_NAME
         CHECKS_SLUG
         PECOT_CI_NX_CACHE
         PECOT_CI_BROWSER
@@ -281,7 +279,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.lanes.outputs.test_lanes) }}
+        include: ${{ fromJSON(needs.lanes.outputs.test_jobs) }}
     steps:
       - &tests-checkout
         name: Checkout
@@ -374,56 +372,48 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      # 結果の無いテストスイートがあると main の test-report が失敗するので、マージの前に落とす。
-      # ci_only のテストスイートは、結果が無くても test-report が失敗しないので、確かめない。
-      - name: Check results
-        env:
-          MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
-        run: |
-          set -euo pipefail
-          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane and .ci_only != true) | .results // empty' libs/ci/src/test_report/report-lanes.json)
-          if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
-            echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
-            exit 1
-          fi
+      # job の結果が、job のテストレベルのテストだけで、表（report-lanes.json の levels）のテストレベルの結果が 1 件以上あることを確かめる。
+      - &check-results
+        name: Check results
+        run: python3 libs/ci/src/test_report/level_results.py check --level "$CHECKS_LEVEL" --lanes "$CHECKS_LANES"
 
-      # 開発版のレポートの材料。レポートのテストスイートの結果だけを、リポのルートからのパスのまま置く。
+      # テストスイートの結果とカバレッジの blob を、リポのルートからのパスのまま置く。
       - &stage-results
         name: Stage results
-        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
-        # 集め終えたときだけ mv で置く。途中で落ちても、欠けた結果を上げない。
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          stage="$RUNNER_TEMP/ci-results"
-          partial="$RUNNER_TEMP/ci-results.partial"
-          rm -rf "$stage" "$partial"
-          results=$(python3 libs/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
-          if [ -n "$results" ] && [ -d "$results" ]; then
-            mkdir -p "$partial/$(dirname "$results")"
-            cp -R "$results" "$partial/$(dirname "$results")/"
-            mv "$partial" "$stage"
-          fi
+        run: python3 libs/ci/src/test_report/level_results.py stage --name "$CHECKS_NAME" --lanes "$CHECKS_LANES" --out "$RUNNER_TEMP/level-results"
 
-      # 集められず上げられなくても、開発版のレポートがそのテストスイートを main で実行し直すだけなので、job は落とさない。
+      # coverage の job が、テストレベルごとの job の blob を合わせて閾値を判定する。
+      - &upload-blobs
+        name: Upload coverage blobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-blobs-${{ matrix.slug }}
+          path: ${{ runner.temp }}/level-results/blobs/
+          retention-days: 1
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+      # 開発版のレポートの材料。ci-result の job が、すべての job の結果を artifact `allure-results` にまとめる。
+      # 上げられなくても、開発版のレポートがテストスイートを main で実行し直すだけなので、job は落とさない。
       - &upload-results
         name: Upload results
         if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: allure-results-${{ matrix.slug }}
-          path: ${{ runner.temp }}/ci-results/
-          retention-days: 30
+          name: level-results-${{ matrix.slug }}
+          path: ${{ runner.temp }}/level-results/results/
+          retention-days: 7
           overwrite: true
           include-hidden-files: true
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   # テスト環境・AWS の鍵と id-token を、それを読むテストスイートの job だけに渡す。チェックの名前は tests の job と同じ形にする。
   system-tests:
     needs: lanes
     if: needs.lanes.outputs.system_count != '0'
-    name: tests (${{ matrix.lane }})
+    name: tests (${{ matrix.name }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -433,16 +423,19 @@ jobs:
       id-token: write
     # テスト環境は 1 つなので、テスト環境に書くテストスイートは PR をまたいで 1 本ずつ順に動かす。
     concurrency:
-      group: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 'pecot-ci-sandbox-writer' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
+      group: ${{ matrix.sandbox && 'pecot-ci-sandbox-writer' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
       cancel-in-progress: false
       queue: max
     # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。
-    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 120 || 45 }}
+    timeout-minutes: ${{ matrix.sandbox && 120 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
       NO_PREV: ${{ needs.lanes.outputs.no_prev }}
       CHECKS_LANE: ${{ matrix.lane }}
+      CHECKS_LANES: ${{ matrix.lanes }}
+      CHECKS_LEVEL: ${{ matrix.level }}
+      CHECKS_NAME: ${{ matrix.name }}
       CHECKS_SLUG: ${{ matrix.slug }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
       # スレッドが確かめに使う pecot-sandbox と分け、CI 専用のリポとボードに書く。
@@ -450,6 +443,7 @@ jobs:
       PECOT_SANDBOX_PROJECT_NUMBER: '33'
       DEVCONTAINER_ENV: |
         CHECKS_LANE
+        CHECKS_NAME
         CHECKS_SLUG
         PECOT_CI_NX_CACHE
         PECOT_REPORT_SITE_URL
@@ -471,7 +465,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.lanes.outputs.system_lanes) }}
+        include: ${{ fromJSON(needs.lanes.outputs.system_jobs) }}
     steps:
       - *tests-checkout
       - *prefetch
@@ -482,7 +476,7 @@ jobs:
       # テスト環境に作るものの名前に入れる番号。PR と Issue の番号は重ならないので、手での確かめと混ざらない。
       - name: Set sandbox number
         id: sandbox
-        if: matrix.lane == 'pecot-workflow:test-features-system'
+        if: matrix.sandbox
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.merge_group.head_ref }}
@@ -498,7 +492,7 @@ jobs:
       # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
       - name: Create sandbox token
         id: sandbox-token
-        if: matrix.lane == 'pecot-workflow:test-features-system'
+        if: matrix.sandbox
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
@@ -515,7 +509,7 @@ jobs:
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
       - name: Configure AWS credentials
-        if: matrix.lane == 'pecot-tools:test-features-system'
+        if: matrix.aws
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
@@ -530,13 +524,13 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
-          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-system' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
-          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-system' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
-          PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-system' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
-          PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
-          PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
-          PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}
-          PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-system' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.sandbox && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.sandbox && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.aws && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
+          PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.aws && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
+          PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.aws && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
+          PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.aws && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}
+          PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.aws && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
         run: *tests-run
 
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
@@ -564,8 +558,44 @@ jobs:
       - *job-summary
       - *upload-test-logs
       - *upload-nx-cache
+      - *check-results
       - *stage-results
+      - *upload-blobs
       - *upload-results
+
+  # テストレベルごとの job が残した blob を合わせ、カバレッジの閾値を判定する。blob はカバレッジを絶対パスで持つので、tests と同じ dev container で合わせる。
+  coverage:
+    needs: [lanes, tests]
+    if: ${{ !cancelled() && needs.tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *tests-checkout
+      - *prefetch
+
+      - name: Download coverage blobs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-blobs-*
+          merge-multiple: true
+          path: .
+
+      - name: Count coverage blobs
+        id: blobs
+        run: echo "count=$(find plugins libs .githooks -path '*/test-results/*/blob/*/*.json' | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: Start dev container
+        id: up
+        if: steps.blobs.outputs.count != '0'
+        run: libs/ci/bin/dev-container.sh up
+
+      - name: Check coverage
+        if: steps.blobs.outputs.count != '0'
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+        run: libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/check-coverage.sh'
+
+      - *restore-owner
 
   version-plan:
     runs-on: ubuntu-latest
@@ -599,7 +629,7 @@ jobs:
         run: libs/ci/bin/check-version-plan.sh
 
   ci-result:
-    needs: [checks, lanes, tests, system-tests]
+    needs: [checks, lanes, tests, system-tests, coverage]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -617,8 +647,52 @@ jobs:
           LANES_RESULT: ${{ needs.lanes.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
           SYSTEM_TESTS_RESULT: ${{ needs.system-tests.result }}
-          LANES_COUNT: ${{ needs.lanes.outputs.count }}
+          COVERAGE_RESULT: ${{ needs.coverage.result }}
+          JOBS_COUNT: ${{ needs.lanes.outputs.jobs_count }}
           LINT_MODE: ${{ needs.lanes.outputs.lint }}
-          LANES_JSON: ${{ needs.lanes.outputs.lanes }}
+          JOBS_JSON: ${{ needs.lanes.outputs.jobs }}
           GH_TOKEN: ${{ github.token }}
         run: libs/ci/bin/check-ci-result.sh
+
+      # 開発版のレポートの材料。job ごとの結果を 1 つの artifact にまとめる。まとめられなくても、開発版のレポートがテストスイートを main で実行し直すだけなので、job は落とさない。
+      - name: Download level results
+        id: results
+        if: needs.lanes.outputs.jobs_count != '0' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group')
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: level-results-*
+          path: ${{ runner.temp }}/level-results
+
+      - name: Merge level results
+        id: merge
+        if: steps.results.outcome == 'success'
+        continue-on-error: true
+        env:
+          JOBS_JSON: ${{ needs.lanes.outputs.jobs }}
+        run: python3 libs/ci/src/test_report/level_results.py merge --jobs-env JOBS_JSON --from "$RUNNER_TEMP/level-results" --out "$RUNNER_TEMP/merged-results"
+
+      - name: Upload results
+        id: upload
+        if: steps.merge.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results
+          path: ${{ runner.temp }}/merged-results/allure-results/
+          retention-days: 30
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+      # index は結果の後に上げる。index のある run は、結果の artifact も持つ。
+      - name: Upload results index
+        if: steps.upload.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results-index
+          path: ${{ runner.temp }}/merged-results/allure-results-index/allure-results-index.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error

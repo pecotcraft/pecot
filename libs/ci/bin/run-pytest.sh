@@ -25,6 +25,26 @@ if [ -n "${NX_TASK_TARGET_TARGET:-}" ]; then
     report=(--alluredir "$results" -o "pecot_report_project=${NX_TASK_TARGET_PROJECT:-}" -o "pecot_report_lane=$NX_TASK_TARGET_TARGET")
 fi
 
+# PECOT_TEST_LEVEL（`,` 区切り）があれば、そのテストレベルのファイルだけを動かす（.claude/rules/test-levels.md）。テストが起動する子には渡さない。
+level="${PECOT_TEST_LEVEL:-}"
+unset PECOT_TEST_LEVEL
+if [ -n "$level" ]; then
+    ROOT="$(cd -P "$SUPPORT_DIR/../../../.." && pwd -P)"
+    # shellcheck source=../src/test_report/allure-result.sh
+    . "$SUPPORT_DIR/allure-result.sh"
+    selected=()
+    for target in "${targets[@]}"; do
+        case ",$level," in
+            *",$(allure_result_layer "$(allure_result_relpath "$target" "$ROOT")" "$ROOT"),"*) selected+=("$target") ;;
+        esac
+    done
+    if [ "${#selected[@]}" -eq 0 ]; then
+        echo "==> pytest: $level のテストのファイルはありません"
+        exit 0
+    fi
+    targets=("${selected[@]}")
+fi
+
 # fixture（pecot_fixtures.py）とシナリオの補助（scenario.py）を読めるようにする。-o は nx のテストスイートの報告の値だけに使うので、PYTHONPATH で渡す。
 PYTHONPATH="$SUPPORT_DIR/pytest${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH

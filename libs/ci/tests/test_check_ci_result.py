@@ -17,14 +17,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 
 _LANES = [
-    {"lane": "p:test-cli", "slug": "p-test-cli"},
-    {"lane": "q:test-hooks", "slug": "q-test-hooks"},
+    {"name": "p:test-cli", "slug": "p-test-cli"},
+    {"name": "q:test-hooks", "slug": "q-test-hooks"},
+]
+_CHECKS = [
+    "checks (hooks)",
+    "checks (lint-pecot-workflow)",
+    "checks (lint-pecot-visual)",
+    "checks (lint-others)",
 ]
 
 
 def _jobs(**overrides: str | None) -> list[dict]:
     """既定は全部 success。overrides の値が None なら job を省く。"""
-    names = ["checks (lint)", "tests (p:test-cli)", "tests (q:test-hooks)"]
+    names = [*_CHECKS, "tests (p:test-cli)", "tests (q:test-hooks)"]
     out = []
     for n in names:
         c = overrides.pop(n, "success")
@@ -48,8 +54,9 @@ def run(ci_dir: Path, tmp_path: Path):
             "LANES_RESULT": "success",
             "TESTS_RESULT": "success",
             "SYSTEM_TESTS_RESULT": "success",
-            "LANES_COUNT": str(len(lanes)),
-            "LANES_JSON": json.dumps(lanes),
+            "COVERAGE_RESULT": "skipped" if env.get("TESTS_RESULT") == "skipped" else "success",
+            "JOBS_COUNT": str(len(lanes)),
+            "JOBS_JSON": json.dumps(lanes),
             "CI_RESULT_JOBS_FILE": str(f),
             **env,
         }
@@ -88,6 +95,29 @@ def test_one_lane_failure(run) -> None:
         assert "tests (p:test-cli): success" in r.stdout
 
 
+@allure.title(
+    "tests が {tests} で coverage が {coverage} だと、カバレッジの判定が済んでいないので失敗で終わる"
+)
+@pytest.mark.parametrize(
+    ("tests", "coverage"),
+    [
+        ("success", "failure"),
+        ("success", "skipped"),
+        ("success", "cancelled"),
+        ("skipped", "success"),
+    ],
+)
+def test_coverage_result_must_follow_tests(run, tests: str, coverage: str) -> None:
+    """`coverage` の job の結果が、`tests` の結果に見合わない場合のテストです。`tests` が成功した run で `coverage` が成功以外の場合と、`tests` を飛ばした run で `coverage` が飛ばされていない場合に、終了コードが 0 以外になることを確認します。"""
+    with given_step("checks とすべてのテストスイートのジョブが成功したジョブの一覧がある"):
+        jobs = _jobs()
+    with when_step(f"coverage の結果を {coverage} にして check-ci-result.sh を実行する"):
+        r = run(jobs, TESTS_RESULT=tests, COVERAGE_RESULT=coverage)
+    with then_step("終了コードが 0 以外で、coverage の結果を出力する"):
+        assert r.returncode != 0
+        assert f"coverage: {coverage}" in r.stdout
+
+
 @allure.title("テストスイートのジョブが存在しないと、missing と出力して失敗で終わる")
 def test_lane_job_missing(run) -> None:
     """テストスイートの一覧にあるジョブが、ジョブの一覧に存在しない場合のテストです。終了コードが 0 以外で、そのテストスイートを `missing` として出力することを確認します。"""
@@ -102,16 +132,16 @@ def test_lane_job_missing(run) -> None:
 
 @allure.title("テストスイートが 0 件で tests と system-tests が skipped なら、成功で終わる")
 def test_zero_lanes_with_tests_skipped(run) -> None:
-    """テストスイートが 0 件で、`tests` と `system-tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 テストスイート` を出力することを確認します。"""
+    """テストスイートが 0 件で、`tests` と `system-tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 job` を出力することを確認します。"""
     with given_step(
         "テストスイートが 0 件で、tests と system-tests の結果が skipped のジョブの一覧がある"
     ):
         jobs = _jobs(**{"tests (p:test-cli)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="skipped")
-    with then_step("終了コード 0 で終わり、0 テストスイートの旨を出力する"):
+    with then_step("終了コード 0 で終わり、0 jobの旨を出力する"):
         assert r.returncode == 0, r.stdout + r.stderr
-        assert "tests: 0 テストスイート" in r.stdout
+        assert "tests: 0 job" in r.stdout
 
 
 @allure.title("テストスイートが 0 件でも tests が skipped でなければ、失敗で終わる")
@@ -136,7 +166,7 @@ def test_zero_lanes_with_system_tests_not_skipped(run) -> None:
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="success")
     with then_step("終了コードが 0 以外になり、system-tests の結果を出力する"):
         assert r.returncode != 0
-        assert "system-tests: 0 テストスイート (success)" in r.stdout
+        assert "system-tests: 0 job (success)" in r.stdout
 
 
 @allure.title("lanes の結果が failure だと、ジョブがすべて成功でも失敗で終わる")
@@ -184,16 +214,16 @@ def test_unlisted_tests_job_success_is_ignored(run) -> None:
         assert r.returncode == 0
 
 
-@allure.title("checks (lint) のジョブが失敗すると、失敗で終わる")
+@allure.title("checks (hooks) のジョブが失敗すると、失敗で終わる")
 def test_checks_lint_failure(run) -> None:
-    """`checks (lint)` のジョブが `failure` の場合のテストです。終了コードが 0 以外で、そのジョブの結果を出力することを確認します。"""
-    with given_step("checks (lint) のジョブが失敗したジョブの一覧がある"):
-        jobs = _jobs(**{"checks (lint)": "failure"})
+    """`checks (hooks)` のジョブが `failure` の場合のテストです。終了コードが 0 以外で、そのジョブの結果を出力することを確認します。"""
+    with given_step("checks (hooks) のジョブが失敗したジョブの一覧がある"):
+        jobs = _jobs(**{"checks (hooks)": "failure"})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs)
     with then_step("終了コードが 0 以外で、そのジョブの失敗を出力する"):
         assert r.returncode != 0
-        assert "checks (lint): failure" in r.stdout
+        assert "checks (hooks): failure" in r.stdout
 
 
 @allure.title("checks や lanes の結果が success でないと、その値を理由として出力する")
@@ -213,28 +243,28 @@ def test_non_success_result_prints_reason(run) -> None:
         assert "lanes が success ではありません: cancelled" in r_lanes.stdout
 
 
-@allure.title("LANES_COUNT か LANES_JSON が {env} のように不正だと、理由を出力して失敗で終わる")
+@allure.title("JOBS_COUNT か JOBS_JSON が {env} のように不正だと、理由を出力して失敗で終わる")
 @pytest.mark.parametrize(
     "env",
     [
-        {"LANES_COUNT": ""},
-        {"LANES_COUNT": "abc"},
-        {"LANES_COUNT": "1"},
-        {"LANES_COUNT": "3"},
-        {"LANES_JSON": ""},
-        {"LANES_JSON": "not json"},
-        {"LANES_JSON": '{"lane": "p:test-cli"}'},
+        {"JOBS_COUNT": ""},
+        {"JOBS_COUNT": "abc"},
+        {"JOBS_COUNT": "1"},
+        {"JOBS_COUNT": "3"},
+        {"JOBS_JSON": ""},
+        {"JOBS_JSON": "not json"},
+        {"JOBS_JSON": '{"lane": "p:test-cli"}'},
     ],
 )
 def test_malformed_lanes_output_fails_with_reason(run, env: dict[str, str]) -> None:
-    """`LANES_COUNT` が空・数字でない・テストスイートの数と異なる場合や、`LANES_JSON` が空・JSON でない・配列でない場合のテストです。終了コードが 0 以外で、`LANES_COUNT` か `LANES_JSON` を理由として出力することを確認します。"""
+    """`JOBS_COUNT` が空・数字でない・テストスイートの数と異なる場合や、`JOBS_JSON` が空・JSON でない・配列でない場合のテストです。終了コードが 0 以外で、`JOBS_COUNT` か `JOBS_JSON` を理由として出力することを確認します。"""
     with given_step("すべてのジョブが成功したジョブの一覧と、不正な lanes の出力がある"):
         jobs = _jobs()
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, **env)
-    with then_step("終了コードが 0 以外で、LANES_COUNT か LANES_JSON を出力する"):
+    with then_step("終了コードが 0 以外で、JOBS_COUNT か JOBS_JSON を出力する"):
         assert r.returncode != 0
-        assert "LANES_COUNT" in r.stdout or "LANES_JSON" in r.stdout
+        assert "JOBS_COUNT" in r.stdout or "JOBS_JSON" in r.stdout
 
 
 @allure.title("同じテストスイートのジョブが重複すると、missing として扱い、失敗で終わる")
@@ -264,16 +294,14 @@ def test_lane_conclusion_not_success(run, conclusion: str | None) -> None:
 
 
 def _skip_jobs() -> list[dict]:
-    return _jobs(**{"checks (lint)": None})
+    return _jobs(**dict.fromkeys(_CHECKS))
 
 
 @allure.title("lint を飛ばす設定で、テストスイートが 0 件なら、成功で終わる")
 def test_lint_skip_zero_lanes(run) -> None:
     """`LINT_MODE` が `skip` で、テストスイートが 0 件の場合のテストです。`checks` と `tests` がどちらも `skipped` のときに、終了コード 0 で終わることを確認します。"""
     with given_step("lint を飛ばす設定で、テストスイートが 0 件のジョブの一覧がある"):
-        jobs = _jobs(
-            **{"checks (lint)": None, "tests (p:test-cli)": None, "tests (q:test-hooks)": None}
-        )
+        jobs = _jobs(**dict.fromkeys([*_CHECKS, "tests (p:test-cli)", "tests (q:test-hooks)"]))
     with when_step("check-ci-result.sh を実行する"):
         r = run(
             jobs,
@@ -305,7 +333,7 @@ _EXPANDED = "checks (${{ matrix.part }})"
 @allure.title(
     "lint を飛ばす設定で、{name} のジョブが skipped でも、テストスイートがあれば成功で終わる"
 )
-@pytest.mark.parametrize("name", [_EXPANDED, "checks (lint)", "checks (lint-py)"])
+@pytest.mark.parametrize("name", [_EXPANDED, "checks (hooks)", "checks (lint-py)"])
 def test_lint_skip_with_skipped_matrix_job_with_lanes(run, name: str) -> None:
     """`LINT_MODE` が `skip` で、`if` で飛ばした matrix のジョブが `skipped` として一覧に出る場合のテストです。終了コード 0 で終わり、テストスイートの結果を `success` として出力することを確認します。"""
     with given_step(f"lint を飛ばす設定で、{name} のジョブが skipped のジョブの一覧がある"):
@@ -320,7 +348,7 @@ def test_lint_skip_with_skipped_matrix_job_with_lanes(run, name: str) -> None:
 @allure.title(
     "lint を飛ばす設定で、{name} のジョブが skipped でも、テストスイートが 0 件なら成功で終わる"
 )
-@pytest.mark.parametrize("name", [_EXPANDED, "checks (lint)", "checks (lint-py)"])
+@pytest.mark.parametrize("name", [_EXPANDED, "checks (hooks)", "checks (lint-py)"])
 def test_lint_skip_with_skipped_matrix_job_zero_lanes(run, name: str) -> None:
     """`LINT_MODE` が `skip` で、テストスイートが 0 件のときに、飛ばした matrix のジョブが `skipped` として一覧に出る場合のテストです。終了コード 0 で終わることを確認します。"""
     with given_step(f"テストスイートが 0 件で、{name} のジョブが skipped のジョブの一覧がある"):
@@ -351,16 +379,16 @@ def test_lint_skip_requires_checks_skipped(run, result: str) -> None:
         assert "skipped" in r.stdout
 
 
-@allure.title("lint を飛ばす設定でも、checks (lint) のジョブが失敗していれば、失敗で終わる")
+@allure.title("lint を飛ばす設定でも、checks (hooks) のジョブが失敗していれば、失敗で終わる")
 def test_lint_skip_with_failed_checks_job(run) -> None:
-    """`LINT_MODE` が `skip` で、`checks (lint)` のジョブが `failure` の場合のテストです。終了コードが 0 以外で、そのジョブの結果を出力することを確認します。"""
-    with given_step("lint を飛ばす設定で、checks (lint) のジョブが失敗したジョブの一覧がある"):
-        jobs = _skip_jobs() + [{"name": "checks (lint)", "conclusion": "failure"}]
+    """`LINT_MODE` が `skip` で、`checks (hooks)` のジョブが `failure` の場合のテストです。終了コードが 0 以外で、そのジョブの結果を出力することを確認します。"""
+    with given_step("lint を飛ばす設定で、checks (hooks) のジョブが失敗したジョブの一覧がある"):
+        jobs = _skip_jobs() + [{"name": "checks (hooks)", "conclusion": "failure"}]
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, LINT_MODE="skip", CHECKS_RESULT="skipped")
     with then_step("終了コードが 0 以外で、そのジョブの失敗を出力する"):
         assert r.returncode != 0
-        assert "checks (lint): failure" in r.stdout
+        assert "checks (hooks): failure" in r.stdout
 
 
 @allure.title("lint を飛ばす設定でも、lanes の結果が failure なら、失敗で終わる")
@@ -374,10 +402,10 @@ def test_lint_skip_still_checks_lanes(run) -> None:
         assert r.returncode != 0
 
 
-@allure.title("lint を実行する設定では、checks (lint) のジョブが成功していないと失敗で終わる")
+@allure.title("lint を実行する設定では、checks (hooks) のジョブが成功していないと失敗で終わる")
 def test_lint_run_requires_checks_lint(run) -> None:
-    """`LINT_MODE` が `run` の場合のテストです。`checks (lint)` が成功していれば終了コード 0 で終わり、ジョブが存在しない場合や `CHECKS_RESULT` が `skipped` の場合は 0 以外で終わることを確認します。"""
-    with given_step("checks (lint) が成功したジョブの一覧と、無いジョブの一覧がある"):
+    """`LINT_MODE` が `run` の場合のテストです。`checks (hooks)` が成功していれば終了コード 0 で終わり、ジョブが存在しない場合や `CHECKS_RESULT` が `skipped` の場合は 0 以外で終わることを確認します。"""
+    with given_step("checks (hooks) が成功したジョブの一覧と、無いジョブの一覧がある"):
         jobs = _jobs()
         jobs_without_lint = _skip_jobs()
     with when_step("lint を実行する設定で、check-ci-result.sh を 3 通りの入力で実行する"):
@@ -404,7 +432,7 @@ def test_lint_mode_unknown_value_fails(run) -> None:
         assert "LINT_MODE" in r.stdout
 
 
-_UNEXPANDED_TESTS = "tests (${{ matrix.lane }})"
+_UNEXPANDED_TESTS = "tests (${{ matrix.name }})"
 
 
 @allure.title("system-tests を飛ばした run で、展開前の名前のジョブが skipped でも、成功で終わる")
