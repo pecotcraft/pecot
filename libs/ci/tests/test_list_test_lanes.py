@@ -330,7 +330,7 @@ def test_sharded_lane_becomes_one_job_per_shard(env: _Env) -> None:
             for i in (1, 2, 3)
         ] + [_job("q:test-hooks")]
         assert count == "4"
-        assert _shard_lanes(r.stdout) == ([{"lane": "p:test", "slug": "p-test"}], "1")
+        assert _shard_lanes(r.stdout) == ([{"lane": "p:test", "slug": "p-test", "shards": 3}], "1")
 
 
 @allure.title(

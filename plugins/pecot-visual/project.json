@@ -188,6 +188,7 @@
         "{workspaceRoot}/libs/interface-spec/package.json",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
+        { "env": "PECOT_TEST_SHARD" },
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
         "{projectRoot}/agents/*.md",

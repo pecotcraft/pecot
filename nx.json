@@ -48,7 +48,6 @@
       { "env": "WSL_DISTRO_NAME" },
       { "env": "PECOTV_WSL_MOUNT_ROOT" },
       { "env": "PECOTV_E2E_CEILING_SCALE" },
-      { "env": "PECOT_TEST_SHARD" },
       { "env": "PECOTV_DECK_LINT" },
       { "env": "PECOTV_PLAYWRIGHT_AVAILABLE" },
       { "env": "PECOTV_CACHE_IDENTITY_A" },

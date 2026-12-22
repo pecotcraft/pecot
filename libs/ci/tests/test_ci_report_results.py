@@ -321,14 +321,24 @@ def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
     "分割した job の結果は、テストスイートの slug の名前の 1 つの artifact にまとめて 30 日間保存する"
 )
 def test_shard_results_merge_into_one_artifact() -> None:
-    """`shard-results` の job のテストです。分割したテストスイートごとに、`tests` の job がすべて成功した後で、分割した job の artifact だけを `allure-results-<slug>` にまとめることを確認します。"""
+    """`shard-results` の job のテストです。`tests` の job が成功し、分割した job の結果がそろっている場合に、その artifact だけを `allure-results-<slug>` にまとめることを確認します。"""
     with given_step("ci.yml の shard-results の job がある"):
         pass
-    with when_step("shard-results の job と、結果をまとめる step を読む"):
+    with when_step("shard-results の job と、結果を数える step・まとめる step を読む"):
         job = _job("shard-results")
+        check = _step("shard-results", "Check shard results")
         merge = _step("shard-results", "Merge results")
         pattern = merge["with"]["pattern"].replace("${{ matrix.slug }}", "p-test")
-    with then_step("tests の成功の後で、分割した job の artifact だけを 1 つにまとめる"):
+    with then_step(
+        "tests の成功の後で、artifact がそろっているときだけ、分割した job の artifact を 1 つにまとめる"
+    ):
+        assert check["id"] == "check"
+        assert check["env"]["SLUG"] == "${{ matrix.slug }}"
+        assert check["env"]["SHARDS"] == "${{ matrix.shards }}"
+        assert check["run"] == (
+            'libs/ci/bin/check-shard-results.sh "$SLUG" "$SHARDS" >> "$GITHUB_OUTPUT"'
+        )
+        assert merge["if"] == "steps.check.outputs.complete == 'true'"
         assert job["needs"] == ["lanes", "tests"]
         assert "needs.lanes.outputs.shard_count != '0'" in job["if"]
         assert "needs.tests.result == 'success'" in job["if"]

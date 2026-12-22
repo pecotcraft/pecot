@@ -2,7 +2,7 @@
 # CI の lanes job が、変更が届いたテストスイートの job の一覧を 6 行で出す。
 # 行は `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`shard_lanes=<JSON>`・`shard_count=<n>`・`lint=run|skip`。
 # lanes の要素は `{lane, slug, name, shard}`。report-lanes.json の `shards` が n のテストスイートは、n 個の job に分ける。name は `<lane> (<i>/<n>)`、shard は `<i>/<n>` になる。
-# shard_lanes は、job を分けたテストスイートの `{lane, slug}`。CI は、この一覧を読み、分けた job の結果を 1 つの artifact へまとめる。
+# shard_lanes は、job を分けたテストスイートの `{lane, slug, shards}`。CI は、この一覧を読み、分けた job の結果を 1 つの artifact へまとめる。
 # 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>
 # オプションは、位置引数の前後のどちらでも指定できる。
 # 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
@@ -127,7 +127,7 @@ out.sort((a, b) => byName(a.lane, b.lane));
 const shards = new Map(JSON.parse(fs.readFileSync(process.argv[6], "utf8"))
     .filter((x) => x.shards !== undefined)
     .map((x) => [`${x.project}:${x.target}`, x.shards]));
-const shardLanes = out.filter((x) => shards.has(x.lane));
+const shardLanes = out.filter((x) => shards.has(x.lane)).map((x) => ({ ...x, shards: shards.get(x.lane) }));
 const jobs = out.flatMap(({ lane, slug }) => {
     const n = shards.get(lane);
     if (n === undefined) return [{ lane, slug, name: lane, shard: "" }];

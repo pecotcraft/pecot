@@ -357,18 +357,33 @@ def _plugin_of(rel: str) -> str:
     return _BUNDLED_LIBS.get(lib, lib)
 
 
+def _target_env(plugin: str) -> set[str]:
+    """プラグインの project.json の target が、inputs に直接書いた env。1 つの target だけが読む変数の宣言先。"""
+    data = json.loads(
+        (_REPO_ROOT / "plugins" / plugin / "project.json").read_text(encoding="utf-8")
+    )
+    return {
+        e["env"]
+        for target in data["targets"].values()
+        for e in target.get("inputs", [])
+        if isinstance(e, dict) and "env" in e
+    }
+
+
 def _declared_for(plugin: str) -> set[str]:
-    """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別）。
+    """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別 + target の inputs）。
 
     libs/<name>/ のライブラリは専用の env を持たず、共通の env だけを宣言済みとみなす。
     """
     if plugin not in _PLUGIN_ENV_INPUT:
         return _declared_env()
-    return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin])
+    return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin]) | _target_env(plugin)
 
 
 def _all_declared_env() -> set[str]:
-    return _declared_env().union(*(_named_env(name) for name in _PLUGIN_ENV_INPUT.values()))
+    return _declared_env().union(
+        *(_named_env(name) | _target_env(plugin) for plugin, name in _PLUGIN_ENV_INPUT.items())
+    )
 
 
 @pytest.fixture(scope="module")
@@ -380,7 +395,7 @@ def repo_reads() -> dict[str, set[str]]:
     "環境変数の読み取りは、プラグインの env か共通の env に宣言するか、_EXEMPT に理由を添えて載せる"
 )
 def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -> None:
-    """テストスイートが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、そのファイルのあるプラグインの `env` か共通の `env` に宣言されているか、`_EXEMPT` に載っていることを確認します。"""
+    """テストスイートが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、プラグインの `env`・共通の `env`・target の `inputs` のどれかに宣言されているか、`_EXEMPT` に載っていることを確認します。"""
     with given_step("リポジトリの追跡ファイルが読む環境変数の一覧がある"):
         reads = repo_reads
 
@@ -399,6 +414,7 @@ def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -
             "宣言先は、読むファイルのあるプラグインの env、共通の env、_EXEMPT のどれかです。"
             "プラグインの env は nx.json の pecotPluginEnv / pecotvPluginEnv を指します。"
             "結果を左右するなら、そのプラグインの env へ載せてください。"
+            "1 つの target の結果だけを左右するなら、その target の inputs へ載せてください。"
             "全テストスイートに関わるなら、共通の env へ載せてください。"
             "結果を左右しないなら、理由を添えて _EXEMPT へ載せてください:\n"
             + "\n".join(f"  {name}: {files}" for name, files in undeclared.items())

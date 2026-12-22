@@ -593,7 +593,23 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.lanes.outputs.shard_lanes) }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: libs/ci/bin
+          persist-credentials: false
+
+      # tests の job は、結果を上げられなくても success になる。欠けた結果をテストスイートの全部の結果としてまとめない。
+      - name: Check shard results
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ matrix.slug }}
+          SHARDS: ${{ matrix.shards }}
+        run: libs/ci/bin/check-shard-results.sh "$SLUG" "$SHARDS" >> "$GITHUB_OUTPUT"
+
       - name: Merge results
+        if: steps.check.outputs.complete == 'true'
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: allure-results-${{ matrix.slug }}
