@@ -1,0 +1,48 @@
+# #1104 の確かめのための一時的なワークフロー。マージの前に削除する。
+name: verify-workflow-app
+
+on:
+  push:
+    branches:
+      - claude/project-thread-pnfhaz/1104
+    paths:
+      - .github/workflows/verify-workflow-app.yml
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      - name: List the repositories of the installation
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh api installation/repositories --jq '.total_count, .repositories[].full_name'
+
+      - name: Show the permissions and the events of the App
+        env:
+          CLIENT_ID: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
+          PRIVATE_KEY: ${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}
+        run: |
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          head=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+          body=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' "$((now - 60))" "$((now + 300))" "$CLIENT_ID" | b64)
+          sign=$(printf '%s.%s' "$head" "$body" | openssl dgst -sha256 -sign <(printf '%s\n' "$PRIVATE_KEY") | b64)
+          jwt="$head.$body.$sign"
+          echo "::add-mask::$jwt"
+          for path in app app/hook/config app/installations; do
+            curl -sS -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" "https://api.github.com/$path" > "$RUNNER_TEMP/$(basename "$path").json"
+          done
+          jq '{slug, owner: .owner.login, permissions, events}' "$RUNNER_TEMP/app.json"
+          jq '{url}' "$RUNNER_TEMP/config.json"
+          jq 'map({account: .account.login, repository_selection, permissions, events})' "$RUNNER_TEMP/installations.json"
