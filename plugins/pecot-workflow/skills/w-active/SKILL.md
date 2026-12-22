@@ -112,7 +112,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 書いた計画をレビューしてもらう。
 
 - `Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡してレビューを依頼する。agent teams が有効なら `name: w-plan-reviewer` を付ける。視点は w-plan-reviewer の定義が持つ
-- 指摘を計画に反映する。「振る舞い」の指摘は Story・Rules・Questions に、「実装方法」の指摘は Implementation に記載する
+- 指摘を計画に反映する。「計画の記載」の指摘は、直した形のとおりに Story・Rules・Questions を修正する。「実装方法」の指摘は Implementation に記載する。「振る舞いの変更」の指摘は、次の項目の手順で利用者に聞く
 - 報告に利用者の判断を要する事項があれば、計画の投稿より先に、決定のカードで聞く。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」にある
 - 再レビューせずに次の Step へ進む
 
