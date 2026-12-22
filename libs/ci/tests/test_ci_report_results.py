@@ -83,16 +83,15 @@ def test_workflow_env_points_tms_links_to_dev_site() -> None:
 
 @allure.title("tests の job は、サイトの URL を開発用のコンテナに渡し、外の鍵は渡さない")
 def test_tests_pass_site_url_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 5 つの変数に続けて `PECOT_REPORT_SITE_URL` だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 4 つの変数に続けて `PECOT_REPORT_SITE_URL` だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL までの 6 つが並ぶ"):
+    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL までの 5 つが並ぶ"):
         assert "PECOT_REPORT_SITE_URL" not in env
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
-            "CHECKS_NAME",
             "CHECKS_SLUG",
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
@@ -110,7 +109,6 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
     with then_step("DEVCONTAINER_ENV に App の鍵と AWS の変数が並ぶ"):
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
-            "CHECKS_NAME",
             "CHECKS_SLUG",
             "PECOT_CI_NX_CACHE",
             "PECOT_REPORT_SITE_URL",
@@ -154,7 +152,7 @@ def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
         assert concurrency["queue"] == "max"
         assert concurrency["cancel-in-progress"] is False
         assert "concurrency" not in jobs["tests"]
-        assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.name }})"
+        assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.lane }})"
 
 
 @allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")
@@ -179,72 +177,68 @@ def test_clean_up_sandbox_uses_recreated_token() -> None:
 
 @allure.title("pecot-workflow のシステムテストには、Scenario ごとにトークンを作る App の鍵を渡す")
 def test_run_checks_passes_scenario_app_keys() -> None:
-    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、テスト環境の鍵を読む job（`matrix.sandbox`）のときだけ渡すことを確認します。"""
+    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、`pecot-workflow:test-features-system` のときだけ渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("Run checks の step の env を読む"):
         env = _step("system-tests", "Run checks")["env"]
-    with then_step("App の鍵は、テスト環境の鍵を読む job のときだけ渡る"):
+    with then_step("App の鍵は pecot-workflow のシステムテストのときだけ渡る"):
         assert env["PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID"] == (
-            "${{ matrix.sandbox"
+            "${{ matrix.lane == 'pecot-workflow:test-features-system'"
             " && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}"
         )
         assert env["PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY"] == (
-            "${{ matrix.sandbox && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
+            "${{ matrix.lane == 'pecot-workflow:test-features-system'"
+            " && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
         )
         assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
 
 
-def _list_jobs(tmp_path: Path, lanes: list[str]) -> dict[str, str]:
+def _split(tmp_path: Path, lanes: list[dict[str, str]]) -> dict[str, str]:
     out = tmp_path / "github-output"
     out.write_text("", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
-    (repo / "libs").symlink_to(_REPO_ROOT / "libs")
-    env = {"LANES": json.dumps([{"lane": lane} for lane in lanes]), "GITHUB_OUTPUT": str(out)}
-    result = _run_step(_step("lanes", "List test jobs"), repo, env)
+    env = {"LANES": json.dumps(lanes), "GITHUB_OUTPUT": str(out)}
+    result = _run_step(_step("lanes", "Split test lanes"), repo, env)
     assert result.returncode == 0, result.stderr
     return dict(line.split("=", 1) for line in read_output(out).splitlines())
 
 
-@allure.title("テスト環境と AWS の鍵を読むテストスイートだけを、system-tests の job の一覧に分ける")
-def test_list_test_jobs_moves_secret_lanes_to_system(tmp_path: Path) -> None:
-    """`lanes` の job の `List test jobs` の step のテストです。`system_jobs` には、鍵を読む 2 つのテストスイートだけを実行する job が入ります。`test_jobs` の job は、そのテストスイートを含まないことを確認します。"""
-    with given_step("鍵を読むテストスイートとほかのテストスイートを含む一覧がある"):
+@allure.title("テスト環境と AWS の鍵を読むテストスイートだけを、system-tests の一覧に分ける")
+def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
+    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には `pecot-workflow` と `pecot-tools` の `test-features-system` だけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
+    with given_step("外の鍵を読むテストスイートとほかのテストスイートを含む一覧がある"):
         lanes = [
-            "githooks:test-checks",
-            "pecot-tools:test-features-system",
-            "pecot-visual:test-features-system",
-            "pecot-workflow:test-features-system",
+            {"lane": name, "slug": name.replace(":", "-")}
+            for name in (
+                "githooks:test-ci",
+                "pecot-tools:test-features-system",
+                "pecot-visual:test-features-system",
+                "pecot-workflow:test-features-system",
+            )
         ]
-    with when_step("job の一覧を作成する step を実行する"):
-        out = _list_jobs(tmp_path, lanes)
-    with then_step("鍵を読む 2 つだけが system の一覧に入り、数が合う"):
-        system = json.loads(out["system_jobs"])
-        tests = json.loads(out["test_jobs"])
-        assert sorted(job["lanes"] for job in system) == [lanes[1], lanes[3]]
+    with when_step("一覧を分ける step を実行する"):
+        out = _split(tmp_path, lanes)
+    with then_step("外の鍵を読む 2 つだけが system の一覧に入る"):
+        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[3]]
         assert out["system_count"] == "2"
-        assert not {lanes[1], lanes[3]} & {
-            lane for job in tests for lane in job["lanes"].split(",")
-        }
-        assert out["test_count"] == str(len(tests))
-        assert out["jobs_count"] == str(len(tests) + 2)
+        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[2]]
+        assert out["test_count"] == "2"
 
 
-@allure.title("テストスイートが 0 件のとき、どの job の一覧も空で数は 0 になる")
-def test_list_test_jobs_with_no_lanes(tmp_path: Path) -> None:
-    """`List test jobs` の step に空の一覧を渡した場合のテストです。`jobs`・`test_jobs`・`system_jobs` が空の配列で、どの数も `0` になることを確認します。"""
+@allure.title("テストスイートが 0 件のとき、どちらの一覧も空で数は 0 になる")
+def test_split_test_lanes_with_no_lanes(tmp_path: Path) -> None:
+    """`Split test lanes` の step に空の一覧を渡した場合のテストです。`test_lanes` と `system_lanes` が空の配列で、どちらの数も `0` になることを確認します。"""
     with given_step("空のテストスイートの一覧がある"):
-        lanes: list[str] = []
-    with when_step("job の一覧を作成する step を実行する"):
-        out = _list_jobs(tmp_path, lanes)
-    with then_step("どの一覧も空で、数は 0 になる"):
+        lanes: list[dict[str, str]] = []
+    with when_step("一覧を分ける step を実行する"):
+        out = _split(tmp_path, lanes)
+    with then_step("どちらの一覧も空で、数は 0 になる"):
         assert out == {
-            "jobs": "[]",
-            "jobs_count": "0",
-            "test_jobs": "[]",
+            "test_lanes": "[]",
             "test_count": "0",
-            "system_jobs": "[]",
+            "system_lanes": "[]",
             "system_count": "0",
         }
 
@@ -252,30 +246,32 @@ def test_list_test_jobs_with_no_lanes(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- tests の結果
 
 
-@allure.title("{job} の job は、結果を確かめてから、blob と結果を上げる")
-@pytest.mark.parametrize("job", ["tests", "system-tests"])
-def test_results_are_checked_then_uploaded(job: str) -> None:
-    """`tests` と `system-tests` の job の、結果を扱う step の並びのテストです。`Run checks` の後に、結果の確認・写し・blob の upload・結果の upload がこの順に並び、確認と写しと blob の upload が条件を持たないことを確認します。"""
-    with given_step("ci.yml の job がある"):
+@allure.title(
+    "テストスイートの結果は、同じリポの PR とマージキューで、job が成功したときだけ上げる"
+)
+def test_results_are_uploaded_only_on_success_of_same_repo_pr_or_queue() -> None:
+    """`tests` の job の `Stage results` と `Upload results` の条件のテストです。どちらも同じリポの PR かマージキューに限り、`always()` を含まず、`Write job summary` の後に並ぶことを確認します。"""
+    with given_step("ci.yml の tests の job がある"):
         pass
-    with when_step("job の step を読む"):
-        names = _names(job)
-        order = ["Check results", "Stage results", "Upload coverage blobs", "Upload results"]
-        steps = [_step(job, name) for name in order]
-    with then_step("4 つの step が Run checks の後に続けて並び、最後の step だけが条件を持つ"):
-        first = names.index("Check results")
-        assert names.index("Run checks") < first
-        assert names[first : first + 4] == order
-        for step in steps[:3]:
-            assert "if" not in step
-            assert "continue-on-error" not in step
-        assert steps[3]["if"] == _SAME_REPO_OR_QUEUE
-        assert steps[3]["continue-on-error"] is True
+    with when_step("tests の job の step を読む"):
+        names = _names("tests")
+        stage, upload = _step("tests", "Stage results"), _step("tests", "Upload results")
+    with then_step(
+        "結果を集める step と上げる step は、同じリポの PR かマージキューに限り、always() を含まず、決まった順に並ぶ"
+    ):
+        assert stage["if"] == _SAME_REPO_OR_QUEUE
+        assert upload["if"] == _SAME_REPO_OR_QUEUE
+        assert "always()" not in stage["if"] and "always()" not in upload["if"]
+        assert names.index("Write job summary") < names.index("Stage results")
+        assert names.index("Stage results") + 1 == names.index("Upload results")
+        assert stage["continue-on-error"] is True
 
 
-@allure.title("job の結果は、job の slug の名前で、隠しファイルも含めて 7 日間保存する")
-def test_upload_results_keeps_hidden_files_for_seven_days() -> None:
-    """`tests` の job の `Upload results` の step のテストです。artifact の名前・パス・保存期間 7 日・上書きの許可・`include-hidden-files` が期待どおりで、ファイルが存在しないと失敗することを確認します。"""
+@allure.title(
+    "テストスイートの結果は、テストスイートの slug の名前で、隠しファイルも含めて 30 日間保存する"
+)
+def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
+    """`Upload results` の step のテストです。artifact の名前・パス・保存期間 30 日・上書きの許可・`include-hidden-files`・ファイルが存在しないときに無視する設定が、期待どおりであることを確認します。"""
     with given_step("ci.yml の Upload results の step がある"):
         pass
     with when_step("結果の upload の step を読む"):
@@ -284,105 +280,177 @@ def test_upload_results_keeps_hidden_files_for_seven_days() -> None:
         "artifact の名前・パス・保存期間・上書き・隠しファイルの扱いが期待どおりになっている"
     ):
         assert upload["uses"].startswith("actions/upload-artifact@")
+        assert upload["continue-on-error"] is True
         assert upload["with"] == {
-            "name": "level-results-${{ matrix.slug }}",
-            "path": "${{ runner.temp }}/level-results/results/",
-            "retention-days": 7,
-            "overwrite": True,
-            # 無いと .githooks/ の下のテストスイートの結果が外れる。
-            "include-hidden-files": True,
-            "if-no-files-found": "error",
-        }
-
-
-@allure.title("カバレッジの blob は、job の slug の名前で上げ、blob が無い job では何も上げない")
-def test_upload_coverage_blobs_ignores_jobs_without_blobs() -> None:
-    """`tests` の job の `Upload coverage blobs` の step のテストです。artifact の名前とパスが job ごとに決まり、隠しファイルを含め、ファイルが存在しない場合は無視することを確認します。"""
-    with given_step("ci.yml の Upload coverage blobs の step がある"):
-        pass
-    with when_step("blob の upload の step を読む"):
-        upload = _step("tests", "Upload coverage blobs")
-    with then_step("artifact の名前・パス・隠しファイルの扱いが期待どおりになっている"):
-        assert upload["uses"].startswith("actions/upload-artifact@")
-        assert upload["with"] == {
-            "name": "coverage-blobs-${{ matrix.slug }}",
-            "path": "${{ runner.temp }}/level-results/blobs/",
-            "retention-days": 1,
-            "overwrite": True,
-            "include-hidden-files": True,
-            "if-no-files-found": "ignore",
-        }
-
-
-@allure.title(
-    "coverage の job は、tests が成功したときだけ、すべての job の blob を合わせて判定する"
-)
-def test_coverage_job_merges_blobs_of_all_test_jobs() -> None:
-    """`coverage` の job が、`tests` の成功を条件に、`coverage-blobs-` で始まる artifact を 1 つの木に取得することのテストです。blob がある場合だけ、dev container で `check-coverage.sh` を実行することを確認します。"""
-    with given_step("ci.yml の coverage の job がある"):
-        pass
-    with when_step("coverage の job と step を読む"):
-        job = _job("coverage")
-        download = _step("coverage", "Download coverage blobs")
-        check = _step("coverage", "Check coverage")
-    with then_step("tests の成功を条件に、blob を 1 つの木に合わせて判定する"):
-        assert job["needs"] == ["lanes", "tests"]
-        assert job["if"] == "${{ !cancelled() && needs.tests.result == 'success' }}"
-        assert download["with"] == {
-            "pattern": "coverage-blobs-*",
-            "merge-multiple": True,
-            "path": ".",
-        }
-        assert check["if"] == "steps.blobs.outputs.count != '0'"
-        assert "libs/ci/bin/check-coverage.sh" in check["run"]
-        assert "coverage" in _job("ci-result")["needs"]
-
-
-@allure.title(
-    "ci-result の job は、判定の後に、job ごとの結果を 1 つの artifact にまとめて 30 日間保存する"
-)
-def test_ci_result_merges_level_results_into_one_artifact() -> None:
-    """`ci-result` の job の、結果をまとめる step のテストです。判定の後に、同じリポの PR かマージキューに限って job ごとの結果を取得し、`allure-results` と `allure-results-index` をこの順に上げることを確認します。"""
-    with given_step("ci.yml の ci-result の job がある"):
-        pass
-    with when_step("ci-result の job の step を読む"):
-        names = _names("ci-result")
-        download = _step("ci-result", "Download level results")
-        merge = _step("ci-result", "Merge level results")
-        upload = _step("ci-result", "Upload results")
-        index = _step("ci-result", "Upload results index")
-    with then_step(
-        "判定の後に結果をまとめ、結果・index の順に上げ、どの step も job を失敗させない"
-    ):
-        order = [
-            "Download level results",
-            "Merge level results",
-            "Upload results",
-            "Upload results index",
-        ]
-        first = names.index("Download level results")
-        assert names.index("Require checks to succeed") < first
-        assert names[first : first + 4] == order
-        assert download["if"] == f"needs.lanes.outputs.jobs_count != '0' && ({_SAME_REPO_OR_QUEUE})"
-        assert download["with"] == {
-            "pattern": "level-results-*",
-            "path": "${{ runner.temp }}/level-results",
-        }
-        assert merge["if"] == "steps.results.outcome == 'success'"
-        assert upload["if"] == "steps.merge.outcome == 'success'"
-        assert index["if"] == "steps.upload.outcome == 'success'"
-        assert all(step["continue-on-error"] is True for step in (download, merge, upload, index))
-        assert upload["with"] == {
-            "name": "allure-results",
-            "path": "${{ runner.temp }}/merged-results/allure-results/",
+            "name": "allure-results-${{ matrix.slug }}",
+            "path": "${{ runner.temp }}/ci-results/",
             "retention-days": 30,
             "overwrite": True,
             # 無いと .githooks/ の下のテストスイートの結果が外れる。
             "include-hidden-files": True,
             "if-no-files-found": "ignore",
         }
-        assert index["with"]["name"] == "allure-results-index"
-        assert index["with"]["retention-days"] == 30
+
+
+_LANES_PY = """import json
+print(json.dumps([
+    {"lane": "githooks:test-ci", "slug": "githooks-test-ci", "results": ".githooks/test-results/test-ci/allure-results"},
+    {"lane": "p:test-cli", "slug": "p-test-cli", "results": "plugins/p/test-results/test-cli/allure-results"},
+]))
+"""
+
+
+@pytest.fixture
+def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
+    repo = tmp_path / "repo"
+    lanes = repo / "libs/ci/src/test_report/lanes.py"
+    lanes.parent.mkdir(parents=True)
+    lanes.write_text(_LANES_PY, encoding="utf-8")
+    temp = tmp_path / "runner-temp"
+    temp.mkdir()
+    return repo, temp
+
+
+@allure.title(
+    "テストスイートが {lane} のとき、結果のディレクトリをリポのルートからのパスのまま集める"
+)
+@pytest.mark.parametrize(
+    "lane",
+    ["githooks:test-ci", "p:test-cli"],
+)
+def test_stage_results_keeps_the_repo_relative_path(
+    stage_repo: tuple[Path, Path], lane: str
+) -> None:
+    """`Stage results` の step を、`lanes.py` のテストダブルを置いたディレクトリで実行した場合のテストです。そのテストスイートの結果だけが、リポのルートからのパスのまま集められ、`source.json` を作らないことを確認します。"""
+    with given_step(
+        "2 つのテストスイートの結果と、lanes.py のテストダブルを置いたリポジトリがある"
+    ):
+        repo, temp = stage_repo
+        paths = {
+            "githooks:test-ci": ".githooks/test-results/test-ci/allure-results",
+            "p:test-cli": "plugins/p/test-results/test-cli/allure-results",
+        }
+        for path in paths.values():
+            (repo / path).mkdir(parents=True)
+            (repo / path / "1-result.json").write_text("{}", encoding="utf-8")
+        env = {"RUNNER_TEMP": str(temp), "CHECKS_LANE": lane}
+    with when_step("そのテストスイートを指定して、結果を集める step を実行する"):
+        result = _run_step(_step("tests", "Stage results"), repo, env)
+    with then_step("そのテストスイートの結果だけが、リポのルートからのパスのまま集まる"):
+        assert result.returncode == 0, result.stderr
+        stage = temp / "ci-results"
+        files = sorted(str(p.relative_to(stage)) for p in stage.rglob("*") if p.is_file())
+        assert files == [f"{paths[lane]}/1-result.json"]
+
+
+@allure.title("{case}のとき、結果を集めず、何も上げない")
+@pytest.mark.parametrize(
+    "case", ["レポートのテストスイートでない", "結果のディレクトリが存在しない"]
+)
+def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) -> None:
+    """`Stage results` の step で、集める結果が無い場合のテストです。step は成功で終わり、集める場所にファイルを作らないことを確認します。"""
+    with given_step(
+        "集める結果が無いテストスイートの指定と、lanes.py のテストダブルを置いたリポジトリがある"
+    ):
+        repo, temp = stage_repo
+        lane = "q:test-other" if case == "レポートのテストスイートでない" else "p:test-cli"
+    with when_step("結果を集める step を実行する"):
+        result = _run_step(
+            _step("tests", "Stage results"), repo, {"RUNNER_TEMP": str(temp), "CHECKS_LANE": lane}
+        )
+    with then_step("成功で終わり、集める場所にファイルは作られない"):
+        assert result.returncode == 0, result.stderr
+        stage = temp / "ci-results"
+        assert not stage.exists() or not any(p.is_file() for p in stage.rglob("*"))
+
+
+@allure.title("{case}のとき、結果を確認する step は終了コード {code} で終わる")
+@pytest.mark.parametrize(
+    ("case", "lane", "files", "code"),
+    [
+        ("結果が 1 件ある", "p:test-cli", ["1-result.json"], 0),
+        ("結果のディレクトリが存在しない", "p:test-cli", None, 1),
+        ("結果のファイルが 1 つも無い", "p:test-cli", ["environment.properties"], 1),
+        ("結果を CI の run からだけ集めるテストスイート", "p:test-system", None, 0),
+        ("レポートのテストスイートでない", "q:test-other", None, 0),
+    ],
+)
+def test_check_results_fails_without_results(
+    stage_repo: tuple[Path, Path], case: str, lane: str, files: list[str] | None, code: int
+) -> None:
+    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ失敗し、`ci_only` のテストスイートでは成功することを確認します。"""
+    with given_step("report-lanes.json と、テストスイートの結果を置いたリポジトリがある"):
+        repo, _ = stage_repo
+        lanes = [
+            {
+                "project": "p",
+                "target": "test-cli",
+                "results": "plugins/p/test-results/test-cli/allure-results",
+            },
+            {
+                "project": "p",
+                "target": "test-system",
+                "results": "plugins/p/test-results/test-system/allure-results",
+                "ci_only": True,
+            },
+            {"project": "q", "target": "test-other", "excluded": "対象外"},
+        ]
+        (repo / "libs/ci/src/test_report/report-lanes.json").write_text(
+            json.dumps(lanes), encoding="utf-8"
+        )
+        if files is not None:
+            path = repo / "plugins/p/test-results/test-cli/allure-results"
+            path.mkdir(parents=True)
+            for name in files:
+                (path / name).write_text("{}", encoding="utf-8")
+    with when_step("結果を確認する step を実行する"):
+        step = _step("tests", "Check results")
+        result = _run_step(step, repo, {**step["env"], "CHECKS_LANE": lane})
+    with then_step("結果が 1 件も無いレポートのテストスイートだけが失敗する"):
+        assert result.returncode == code, result.stderr
+        assert (f"::error::{lane}" in result.stdout) == (code == 1)
+
+
+@allure.title("結果を確認する step は、失敗すると tests の job を失敗にする")
+def test_check_results_fails_the_job() -> None:
+    """`tests` の job の `Check results` の step の形のテストです。`if` と `continue-on-error` を持たず、`Run checks` の後に並ぶことを確認します。"""
+    with given_step("ci.yml の tests の job がある"):
+        pass
+    with when_step("tests の job の step を読む"):
+        names = _names("tests")
+        check = _step("tests", "Check results")
+    with then_step("条件と continue-on-error が無く、Run checks の後に並ぶ"):
+        assert "if" not in check
+        assert "continue-on-error" not in check
+        assert names.index("Run checks") < names.index("Check results")
+
+
+@allure.title("結果を写す途中で失敗すると、step は失敗し、上げる場所に欠けた結果を置かない")
+@pytest.mark.skipif(os.geteuid() == 0, reason="root は読み取り権限を無視する")
+def test_stage_results_leaves_nothing_when_copy_fails(stage_repo: tuple[Path, Path]) -> None:
+    """`Stage results` の step で、結果のファイルを写せない場合のテストです。step が失敗で終わり、前の run の残りも含めて、上げる場所に何も存在しないことを確認します。"""
+    with given_step("読めないファイルを含む結果と、前の run の残りがある"):
+        repo, temp = stage_repo
+        path = repo / "plugins/p/test-results/test-cli/allure-results"
+        path.mkdir(parents=True)
+        (path / "1-result.json").write_text("{}", encoding="utf-8")
+        unreadable = path / "2-result.json"
+        unreadable.write_text("{}", encoding="utf-8")
+        unreadable.chmod(0)
+        (temp / "ci-results").mkdir()
+        (temp / "ci-results" / "old.json").write_text("{}", encoding="utf-8")
+    with when_step("結果を集める step を実行する"):
+        try:
+            result = _run_step(
+                _step("tests", "Stage results"),
+                repo,
+                {"RUNNER_TEMP": str(temp), "CHECKS_LANE": "p:test-cli"},
+            )
+        finally:
+            unreadable.chmod(0o644)
+    with then_step("step が失敗で終わり、上げる場所は存在しない"):
+        assert result.returncode != 0
+        assert not (temp / "ci-results").exists()
 
 
 # ---------------------------------------------------------------- lane-sources

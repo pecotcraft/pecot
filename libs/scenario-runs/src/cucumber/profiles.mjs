@@ -1,8 +1,6 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
-import { withLevelTags } from './level.mjs'
-
 const shared = import.meta.dirname
 
 // .feature を置くディレクトリの cucumber.mjs が返す profile。default は @eval の無い Scenario を assert で判定する。
@@ -23,7 +21,7 @@ export function featureProfiles({ directory, resultsDir, parallel }) {
       path.join(directory, 'steps', kind, '**/*.ts'),
     ],
     paths: [path.join(directory, '**/*.feature')],
-    tags: withLevelTags(tags),
+    tags,
     format,
     formatOptions,
   })

@@ -24,45 +24,31 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 # repo root・nx・node を fail-closed で解決（テストのチェックを素通しさせない）。
 require_repo_node_nx tests || exit 1
 
-# CI の lane モード: PECOT_NX_LANE のテストスイートだけを動かす。値は `<project>:<target>[@<テストレベル>[+<テストレベル>...]]` を `,` で並べる。
-# `@` の後ろのテストレベルは、そのテストスイートに PECOT_TEST_LEVEL（`,` 区切り）で渡す。
-# PECOT_NX_CI=1 以外では無視する。手元の manual の stage で、テストスイートが狭まるのを防ぐ。
+# CI の lane モード: PECOT_NX_LANE=<project>:<target> のテストスイート 1 本だけを動かす。
+# PECOT_NX_CI=1 以外では無視する。手元の manual の stage で、テストスイートが 1 本に狭まるのを防ぐ。
 lane="${PECOT_NX_LANE:-}"
-# lane_runs の要素は `<テストレベル>|<project>|<target>,<target>...`。同じ project と同じテストレベルのテストスイートを、nx の 1 回の実行にまとめる。
-declare -a lane_names=() lane_runs=()
+lane_project=""
+lane_target=""
 if [ -n "$lane" ] && [ "${PECOT_NX_CI:-}" != "1" ]; then
     echo "WARN: PECOT_NX_LANE は PECOT_NX_CI=1 のときだけ読みます。無視して affected を実行します: $lane" >&2
     lane=""
 fi
 if [ -n "$lane" ]; then
+    if ! [[ $lane =~ ^([^:[:space:]]+):([^:[:space:]]+)$ ]]; then
+        echo "ERROR: PECOT_NX_LANE は <project>:<target> の形です: $lane" >&2
+        exit 1
+    fi
+    lane_project="${BASH_REMATCH[1]}"
+    lane_target="${BASH_REMATCH[2]}"
     # まとめ役（<project>:test）は nx:noop で集合に入らない。入れると project の全テストスイートが動く。
     lane_set=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
-    declare -A lane_run_index=()
-    IFS=',' read -r -a lane_items <<< "$lane"
-    for lane_item in "${lane_items[@]}"; do
-        if ! [[ $lane_item =~ ^([^:@[:space:]]+):([^:@[:space:]]+)(@([a-z+-]+))?$ ]]; then
-            echo "ERROR: PECOT_NX_LANE は <project>:<target>[@<テストレベル>+...] を , で並べた形です: $lane_item" >&2
-            exit 1
-        fi
-        lane_project="${BASH_REMATCH[1]}"
-        lane_target="${BASH_REMATCH[2]}"
-        lane_levels="${BASH_REMATCH[4]//+/,}"
-        if [[ ",$lane_set," != *",$lane_target,"* ]]; then
-            echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane_item（テストスイート: $lane_set）" >&2
-            exit 1
-        fi
-        lane_names+=("$lane_project:$lane_target")
-        lane_key="$lane_levels $lane_project"
-        if [ -n "${lane_run_index[$lane_key]+set}" ]; then
-            lane_runs[lane_run_index[$lane_key]]+=",$lane_target"
-        else
-            lane_run_index[$lane_key]=${#lane_runs[@]}
-            lane_runs+=("$lane_levels|$lane_project|$lane_target")
-        fi
-    done
+    if [[ ",$lane_set," != *",$lane_target,"* ]]; then
+        echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane（テストスイート: $lane_set）" >&2
+        exit 1
+    fi
 fi
-# 直近の run の profile に task があったテストスイート（record_lane_timings が足す）。
-declare -A lane_seen=()
+# 直近の run の profile に lane の task があったか（record_lane_timings が立てる）。
+lane_seen=0
 
 # 失敗の切り出しと run-pr-checks.sh の skip 集計は、static の見出し `> nx run <project>:<target>` に依存する。
 # 見出しの前に `::group::<icon> ` を伴う場合もある。
@@ -122,7 +108,7 @@ record_lane_timings() {
             [ -n "$name" ] || continue
             [[ $sec =~ ^[0-9]+\.[0-9]$ ]] || continue
             timing_record "$repo_root" task "$name" "$sec" "status=$status"
-            lane_seen["$(cut -d: -f1-2 <<< "$name")"]=1
+            [ -z "$lane" ] || [ "$(cut -d: -f1-2 <<< "$name")" != "$lane" ] || lane_seen=1
             if [[ $target == test-* ]]; then
                 lanes=$((lanes + 1))
                 push_lanes["$(cut -d: -f1-2 <<< "$name")"]=1
@@ -271,9 +257,6 @@ report_nx_failure() {
 }
 
 # NX_PROFILE は repo root 相対で渡す（nx が cwd 基準で解決する）。
-# nx_keep_going=1 のあいだは、nx が失敗しても終了せず、nx_failed に記録する。lane モードが、残りのテストスイートも実行するために使う。
-nx_keep_going=0
-nx_failed=0
 run_nx() {
     local rc=0 nx_start_us nx_sec
     if [ "$nx_log_started" -eq 0 ]; then
@@ -292,8 +275,7 @@ run_nx() {
     record_lane_timings "$2" "$nx_sec" "$rc"
     if [ "$rc" -ne 0 ]; then
         report_nx_failure "$rc"
-        [ "$nx_keep_going" -eq 1 ] || exit 1
-        nx_failed=1
+        exit 1
     fi
 }
 
@@ -306,33 +288,18 @@ run_all_tests() {
 # lane モードの本体。nx run-many は target が無い project で 0 件のまま成功するため、task の有無を確かめる。
 # $1 が空でなければ PECOTV_PM_GUARD_BEHAVIOR をその値で export し、空なら unset する。
 run_lane() {
-    local levels project targets target entry
     if [ -n "$1" ]; then
         export PECOTV_PM_GUARD_BEHAVIOR="$1"
     else
         unset PECOTV_PM_GUARD_BEHAVIOR
     fi
-    lane_seen=()
-    nx_keep_going=1
-    for entry in "${lane_runs[@]}"; do
-        IFS='|' read -r levels project targets <<< "$entry"
-        if [ -n "$levels" ]; then
-            export PECOT_TEST_LEVEL="$levels"
-        else
-            unset PECOT_TEST_LEVEL
-        fi
-        run_nx "$nx_bin" run-many -t "$targets" -p "$project" \
-            --parallel="$NX_PARALLEL" "${nx_bail_args[@]}" --output-style="$nx_output_style"
-    done
-    unset PECOT_TEST_LEVEL
-    nx_keep_going=0
-    [ "$nx_failed" -eq 0 ] || exit 1
-    for target in "${lane_names[@]}"; do
-        if [ -z "${lane_seen[$target]:-}" ]; then
-            echo "ERROR: $target の task を nx の profile で見つけられません。project に target を定義したか確かめてください。" >&2
-            exit 1
-        fi
-    done
+    lane_seen=0
+    run_nx "$nx_bin" run-many -t "$lane_target" -p "$lane_project" \
+        --parallel="$NX_PARALLEL" "${nx_bail_args[@]}" --output-style="$nx_output_style"
+    if [ "$lane_seen" -eq 0 ]; then
+        echo "ERROR: $lane の task を nx の profile で見つけられません。project に target を定義したか確かめてください。" >&2
+        exit 1
+    fi
 }
 
 # push される tip を列挙。何も得られなければ push 情報なしとして全 project へフォールバック。

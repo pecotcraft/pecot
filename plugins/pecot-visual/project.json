@@ -210,8 +210,6 @@
         "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
@@ -251,7 +249,7 @@
         "{workspaceRoot}/.githooks/pre-commit/check-engines-node-drift.sh",
         "^production"
       ],
-      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results", "{projectRoot}/test-results/test-cli/blob"],
+      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
       "dependsOn": [
         "install",
         "check-pm-guard",
@@ -273,8 +271,6 @@
         "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
@@ -291,7 +287,7 @@
         "{projectRoot}/skills/v-slidev/references/implementation-guide.md",
         "^production"
       ],
-      "outputs": ["{projectRoot}/test-results/test-slidev/allure-results", "{projectRoot}/test-results/test-slidev/blob"],
+      "outputs": ["{projectRoot}/test-results/test-slidev/allure-results"],
       "dependsOn": [
         "install",
         "check-pm-guard",
@@ -438,8 +434,6 @@
         "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",

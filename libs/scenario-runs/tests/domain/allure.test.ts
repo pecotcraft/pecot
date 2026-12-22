@@ -1,7 +1,7 @@
 /* eslint-disable unicorn/no-null -- 記録の JSON の null */
 import { describe, expect, it } from 'vitest'
 
-import { allureResult, isLevelSelected } from '../../src/domain/allure.js'
+import { allureResult } from '../../src/domain/allure.js'
 import type { ScenarioDefinition } from '../../src/domain/allure.js'
 import type { EvalSummary, ScenarioRecord } from '../../src/domain/record.js'
 import { explains } from '../_helpers/explains.js'
@@ -91,23 +91,6 @@ describe('allureResult', () => {
         { name: '閾値', value: '1', excluded: true },
       ])
       expect(result.labels.some(label => label.name === 'layer')).toBe(false)
-    })
-  })
-})
-
-describe('isLevelSelected', () => {
-  it.for([
-    { name: '値が無い', tags: ['@system', '@eval'], value: undefined, expected: true },
-    { name: '値が空文字', tags: ['@system', '@eval'], value: '', expected: true },
-    { name: '値が Scenario のテストレベルを含む', tags: ['@eval', '@system'], value: 'component,system', expected: true },
-    { name: '値が Scenario のテストレベルを含まない', tags: ['@system', '@eval'], value: 'system-integration', expected: false },
-    { name: 'Scenario がテストレベルのタグを持たない', tags: ['@eval'], value: 'system', expected: false },
-  ])('$name と、Scenario を選ぶかは $expected になる', async ({ tags, value, expected }) => {
-    await explains('`PECOT_TEST_LEVEL` の値で Scenario を選ぶ処理のテストです。値が無いか空の場合はすべての Scenario を選び、値がある場合は、Scenario のテストレベルのタグが値に含まれるときだけ選ぶことを確認します。')
-    const given = givenStepSync('Scenario のタグと PECOT_TEST_LEVEL の値がある', () => ({ tags, value }))
-    const isSelected = whenStepSync('Scenario を選ぶかを求める', () => isLevelSelected(given.tags, given.value))
-    thenStepSync('期待どおりに選ぶ', () => {
-      expect(isSelected).toBe(expected)
     })
   })
 })

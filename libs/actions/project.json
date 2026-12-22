@@ -57,8 +57,6 @@
         "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts"
@@ -116,8 +114,6 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/test-level.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/hide-test-level.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
@@ -132,7 +128,7 @@
         "env",
         { "runtime": "git --version" }
       ],
-      "outputs": ["{projectRoot}/test-results/test-unit/allure-results", "{projectRoot}/test-results/test-unit/blob"],
+      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
       "dependsOn": [
         "install",
         {

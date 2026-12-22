@@ -91,18 +91,6 @@ function stepStatus(status: Status): string {
   return status === 'failed' ? 'unknown' : status
 }
 
-function levelTag(tags: readonly string[]): string | undefined {
-  return tags.find(tag => TEST_LEVEL_TAG.test(tag))
-}
-
-/**
-PECOT_TEST_LEVEL の値（`,` 区切りのテストレベル）で、タグの Scenario を選ぶかを返す。値が無いか空なら、すべてを選ぶ
-*/
-export function isLevelSelected(tags: readonly string[], value = ''): boolean {
-  const levels = value.split(',').filter(level => level !== '')
-  return levels.length === 0 || levels.includes(levelTag(tags)?.slice(1) ?? '')
-}
-
 /**
 @eval の Scenario の実行の記録を、Allure の結果にする。記録が無ければ skipped にする
 */
@@ -110,7 +98,7 @@ export function allureResult(input: AllureInput): AllureResult {
   const { project, scenario, record } = input
   const status: Status = record?.result ?? 'skipped'
   const time = record === undefined ? input.now : Date.parse(record.executed_at)
-  const level = levelTag(scenario.tags)
+  const level = scenario.tags.find(tag => TEST_LEVEL_TAG.test(tag))
   const labels: AllureLabel[] = [
     { name: 'epic', value: project },
     { name: 'feature', value: scenario.featureName },

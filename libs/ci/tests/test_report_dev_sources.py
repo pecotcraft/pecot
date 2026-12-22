@@ -38,9 +38,7 @@ _ALL = sorted([A, B, G])
 
 
 def _art(lane: str) -> str:
-    """CI の run は、どのテストスイートの結果も 1 つの artifact に持つ。"""
-    assert lane
-    return dev_sources.CI_RESULTS
+    return f"allure-results-{dev_sources.slug_of(lane)}"
 
 
 def _dev_run(run_id: int, sha: str, **over: object) -> dict[str, object]:
@@ -118,12 +116,6 @@ class FakeGitHub:
     def add_artifacts(self, run_id: int, *names: str, expired: bool = False) -> None:
         self.artifacts.setdefault(run_id, {}).update(dict.fromkeys(names, expired))
 
-    def add_ci_results(self, run_id: int, lanes: list[str]) -> None:
-        """lanes の結果を持つ allure-results と、その index を置く。"""
-        self.add_artifacts(run_id, dev_sources.CI_RESULTS, dev_sources.CI_RESULTS_INDEX)
-        index = {f"{dev_sources.CI_RESULTS_INDEX}.json": json.dumps({"lanes": lanes})}
-        self.files[(run_id, dev_sources.CI_RESULTS_INDEX)] = index
-
     def add_prev(self, run_id: int, sha: str, lanes: dict[str, tuple[str, int]]) -> None:
         """lane-latest と index を持つ、前の開発版の run を置く。"""
         self.dev_runs.setdefault(sha, []).append(_dev_run(run_id, sha))
@@ -147,8 +139,7 @@ class FakeGitHub:
         """lane-sources と、results のテストスイートの結果を持つマージキューの run を置く。"""
         self.queue_runs.setdefault(sha, []).append(_ci_run(run_id, sha, "merge_group"))
         lanes = merge_group if results is None else results
-        self.add_artifacts(run_id, "lane-sources")
-        self.add_ci_results(run_id, lanes)
+        self.add_artifacts(run_id, "lane-sources", *(_art(lane) for lane in lanes))
         sources = {
             "commit": sha,
             "pr": 7 if pr_run else None,
@@ -161,7 +152,7 @@ class FakeGitHub:
 
     def add_pr_run(self, run_id: int, lanes: list[str], **over: object) -> None:
         self.runs[run_id] = {**_ci_run(run_id, P, "pull_request"), **over}
-        self.add_ci_results(run_id, lanes)
+        self.add_artifacts(run_id, *(_art(lane) for lane in lanes))
         self.pulls[7] = {
             "number": 7,
             "base": {"repo": {"full_name": _REPO}},
@@ -405,22 +396,6 @@ def test_resolve_treats_expired_artifacts_as_missing(tmp_path: Path) -> None:
         out, _, _ = _resolve(fake, tmp_path, [C0, C1])
     with then_step("期限切れのテストスイートを main で実行する"):
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
-
-
-@allure.title("結果の index の形が違うと、その run の結果を使わず main で実行する")
-def test_resolve_treats_malformed_results_index_as_missing(tmp_path: Path) -> None:
-    """マージキューの run の `allure-results-index` が、テストスイートの名前の配列を持たない場合のテストです。その run の結果を拾わず、テストスイートを main で実行し、index の形が違うことをログに出力することを確認します。"""
-    with given_step("形の違う index を持つキューの run と、前の開発版の run がある"):
-        fake = FakeGitHub()
-        fake.add_queue(100, C0, [A])
-        name = f"{dev_sources.CI_RESULTS_INDEX}.json"
-        fake.files[(100, dev_sources.CI_RESULTS_INDEX)] = {name: json.dumps({"lanes": "a"})}
-        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
-    with when_step("材料を決める"):
-        out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("そのテストスイートを main で実行し、index の形が違う旨をログに出す"):
-        assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
-        assert "run 100 の allure-results-index の形が違う" in logs[0]
 
 
 @allure.title("前の開発版の run が無いと、決まらなかったテストスイートを main で実行する")
@@ -791,8 +766,8 @@ def test_pack_rejects_release_sources(tmp_path: Path) -> None:
 )
 @pytest.mark.parametrize(
     ("artifact", "side"),
-    [("ci-base", "dev"), ("allure-results-b-test-unit", "dev"), (_art(A), "pr")],
-    ids=["決まりの外の名前", "テストスイートごとの名前", "開発版とリリース版のどちらでもない"],
+    [("ci-base", "dev"), (_art(B), "dev"), (_art(A), "pr")],
+    ids=["決まりの外の名前", "ほかのテストスイートの名前", "開発版とリリース版のどちらでもない"],
 )
 def test_parse_sources_rejects_unexpected_artifacts(artifact: str, side: str) -> None:
     """`latest` の artifact の名前がテストスイートから決まる名前でないか、側が開発版とリリース版のどちらでもない場合のテストです。`DevSourcesError` が発生することを確認します。"""

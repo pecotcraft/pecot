@@ -11,10 +11,8 @@ ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd -P)"
 BATS="$ROOT/node_modules/.bin/bats"
 FORMATTER="$ROOT/libs/ci/src/test_report/bats/allure-formatter.sh"
 RESULTS="${PECOT_REPORT_RESULTS:-}"
-# PECOT_TEST_LEVEL（`,` 区切り）があれば、そのテストレベルのファイルだけを動かす（.claude/rules/test-levels.md）。
-LEVEL="${PECOT_TEST_LEVEL:-}"
 # テストと被テストのスクリプトには渡さない。外の run.sh が置いた値も、テストの中の run.sh には持ち込まない。
-unset PECOT_REPORT_RESULTS PECOT_BATS_REPORT PECOT_BATS_ATTACHMENTS PECOT_TEST_LEVEL
+unset PECOT_REPORT_RESULTS PECOT_BATS_REPORT PECOT_BATS_ATTACHMENTS
 export BATS_LIB_PATH="$ROOT/libs/ci/src/test_report/bats:$ROOT/node_modules"
 
 # bats の --jobs は GNU parallel で @test を並べる。GNU parallel は空いた枠を待つ間に眠るため、枠は CPU の数より多くする。
@@ -30,9 +28,6 @@ trap 'rm -rf "$work"' EXIT
 failed=()
 missing=()
 for file in "$@"; do
-    if [ -n "$LEVEL" ] && [[ ",$LEVEL," != *",$(allure_result_layer "$(allure_result_relpath "$file" "$ROOT")" "$ROOT"),"* ]]; then
-        continue
-    fi
     echo "==> bats $file"
     rc=0
     if [ -z "$RESULTS" ]; then

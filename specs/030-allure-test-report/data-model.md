@@ -78,7 +78,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 ```json
 {"side": "dev", "runs": [{"commit": "<SHA>", "lanes": ["pecot-workflow:test-cli"]}], "missing": [],
- "latest": [{"lane": "pecot-tools:test-cli", "commit": "<SHA>", "run_id": 123, "from_run": 456, "artifact": "allure-results"}]}
+ "latest": [{"lane": "pecot-tools:test-cli", "commit": "<SHA>", "run_id": 123, "from_run": 456, "artifact": "allure-results-pecot-tools-test-cli"}]}
 ```
 
 - 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
@@ -86,7 +86,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
   - 開発版は ci の結果を `latest` に記録する。どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない
   - リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない
 - リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない
-- `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`。ci の run から拾うレーンは、`artifact` が `allure-results`
+- `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
 決まり:
 
@@ -123,8 +123,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 | artifact | 上げる run | 中身 | 保持 |
 |---|---|---|---|
-| `allure-results` | `ci.yml` の ci-result（同じリポの PR とマージキュー。tests のすべての job の結果がそろったときだけ） | その run が流した全レーンの結果のディレクトリ。リポのルートからのパスのまま置く（2026-12-22 に #1430 で、レーンごとの `allure-results-<slug>` から変えた） | 30 日 |
-| `allure-results-index` | 同上。`allure-results` の後に上げる | `{"lanes": [レーン]}`。`allure-results` が結果を持つレーン | 30 日 |
+| `allure-results-<slug>` | `ci.yml` の tests（同じリポの PR とマージキュー。成功した job だけ） | レーンの結果のディレクトリ | 30 日 |
 | `lane-sources` | `ci.yml` の lanes（マージキューだけ） | `{"commit", "pr", "pr_head", "pr_run", "merge_group": [レーン], "pull_request": [レーン]}`。そのコミットで変更が届いたレーンと、結果を持つ run | 30 日 |
 | `lane-latest` | `test-report.yml` の report（開発版だけ） | 全レーンの結果のディレクトリと `source.json` | 90 日 |
 | `lane-latest-index` | 同上 | `{"commit", "lanes": {"<レーン>": {"commit", "run_id"}}}` | 90 日 |

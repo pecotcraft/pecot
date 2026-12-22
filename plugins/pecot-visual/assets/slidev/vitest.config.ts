@@ -3,7 +3,6 @@ import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from '../../../../libs/interface-spec/src/vitest/allure-reporter.js'
-import { blobReporter, levelSetupFile, levelThresholds, otherLevelFiles, selectedLevels } from '../../../../libs/interface-spec/src/vitest/test-level.js'
 
 const testDirectories = [
   'scripts/eslint/2layer/tests',
@@ -26,13 +25,10 @@ export default defineConfig({
       ...configDefaults.reporters,
       // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET PECOT_REPORT_SITE_URL
       ...allureReporter(path.resolve(import.meta.dirname, '../..')),
-      ...blobReporter(import.meta.filename),
     ],
     include: testDirectories.map(directory => `${directory}/**/*.test.ts`),
-    passWithNoTests: selectedLevels() !== undefined,
-    exclude: ['**/node_modules/**', '**/dist/**', ...otherLevelFiles(import.meta.dirname)],
+    exclude: ['**/node_modules/**', '**/dist/**'],
     setupFiles: [
-      levelSetupFile,
       path.resolve(import.meta.dirname, '../../../../libs/interface-spec/src/vitest/unique-titles.ts'),
       path.resolve(import.meta.dirname, 'vitest.setup.ts'),
     ],
@@ -54,12 +50,12 @@ export default defineConfig({
         'scripts/eslint/validate-references/**/*.ts',
       ],
       exclude: ['**/*.test.ts', '**/dist/**', '**/node_modules/**'],
-      thresholds: levelThresholds({
+      thresholds: {
         lines: 63,
         branches: 83,
         functions: 85,
         statements: 63,
-      }),
+      },
     },
   },
 })

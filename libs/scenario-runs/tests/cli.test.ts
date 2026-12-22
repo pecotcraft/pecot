@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { main } from '../src/cli.js'
 import { headBlobs } from '../src/infra/git.js'
@@ -179,31 +179,6 @@ describe('scenario-runs allure', () => {
       const out = path.join(repository.root, 'allure-results')
       const results = readdirSync(out).map(name => parsed(readFileSync(path.join(out, name), 'utf8')))
       expect(results).toEqual([expect.objectContaining({ name: EVAL, status: 'passed' })])
-    })
-  })
-
-  it.for([
-    { level: 'system', results: 1 },
-    { level: 'component,system-integration', results: 0 },
-  ])('PECOT_TEST_LEVEL が $level だと、そのテストレベルの @eval の Scenario の結果だけを $results 件書く', async ({ level, results }) => {
-    await explains('`scenario-runs allure` のテストです。`PECOT_TEST_LEVEL` を指定した場合に、そのテストレベルの @eval の Scenario の結果だけを書くことを確認します。当たる Scenario が無ければ、0 件を返して成功で終わります。')
-    const repository = givenStepSync('@system の @eval の Scenario に記録を持つリポがある', () => {
-      const committed = committedRepository()
-      record(committed)
-      return committed
-    })
-    const run = whenStepSync('テストレベルを指定して allure を実行する', () => {
-      vi.stubEnv('PECOT_TEST_LEVEL', level)
-      onTestFinished(() => {
-        vi.unstubAllEnvs()
-      })
-      return runCli(repository.root, ['allure', '--project', 'pecot-workflow', '--out', 'allure-results'])
-    })
-    thenStepSync('指定したテストレベルの Scenario の数だけ結果を書く', () => {
-      expect(run.code).toBe(0)
-      expect(parsed(run.stdout)).toEqual({ results })
-      const out = path.join(repository.root, 'allure-results')
-      expect(existsSync(out) ? readdirSync(out).length : 0).toBe(results)
     })
   })
 

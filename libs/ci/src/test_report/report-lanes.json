@@ -3,45 +3,38 @@
     "project": "pecot-workflow",
     "target": "test-cli",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-cli/allure-results",
-    "levels": ["component", "component-integration", "system", "system-integration"]
+    "results": "plugins/pecot-workflow/test-results/test-cli/allure-results"
   },
   {
     "project": "pecot-workflow",
     "target": "test-skills",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-skills/allure-results",
-    "levels": ["component"]
+    "results": "plugins/pecot-workflow/test-results/test-skills/allure-results"
   },
   {
     "project": "pecot-workflow",
     "target": "test-hooks",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-hooks/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "plugins/pecot-workflow/test-results/test-hooks/allure-results"
   },
   {
     "project": "pecot-workflow",
     "target": "test-release",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-release/allure-results",
-    "levels": ["component-integration", "system"]
+    "results": "plugins/pecot-workflow/test-results/test-release/allure-results"
   },
   {
     "project": "pecot-workflow",
     "target": "test-features",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-features/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "plugins/pecot-workflow/test-results/test-features/allure-results"
   },
   {
     "project": "pecot-workflow",
     "target": "test-features-system",
     "plugin": "pecot-workflow",
     "results": "plugins/pecot-workflow/test-results/test-features-system/allure-results",
-    "ci_only": true,
-    "levels": ["system-integration"],
-    "secrets": "sandbox"
+    "ci_only": true
   },
   {
     "project": "pecot-workflow",
@@ -53,58 +46,50 @@
     "project": "pecot-workflow",
     "target": "test-features-records",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-features-records/allure-results",
-    "levels": ["system"]
+    "results": "plugins/pecot-workflow/test-results/test-features-records/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-cli",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-cli/allure-results",
-    "levels": ["component", "component-integration", "system", "system-integration"]
+    "results": "plugins/pecot-visual/test-results/test-cli/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-slidev",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-slidev/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "plugins/pecot-visual/test-results/test-slidev/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-hooks",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-hooks/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "plugins/pecot-visual/test-results/test-hooks/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-release",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-release/allure-results",
-    "levels": ["component-integration", "system", "system-integration"]
+    "results": "plugins/pecot-visual/test-results/test-release/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-skills",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-skills/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "plugins/pecot-visual/test-results/test-skills/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-features",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-features/allure-results",
-    "levels": ["component"]
+    "results": "plugins/pecot-visual/test-results/test-features/allure-results"
   },
   {
     "project": "pecot-visual",
     "target": "test-features-system",
     "plugin": "pecot-visual",
     "results": "plugins/pecot-visual/test-results/test-features-system/allure-results",
-    "ci_only": true,
-    "levels": ["system"]
+    "ci_only": true
   },
   {
     "project": "pecot-visual",
@@ -116,44 +101,37 @@
     "project": "pecot-visual",
     "target": "test-features-records",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-features-records/allure-results",
-    "levels": ["system"]
+    "results": "plugins/pecot-visual/test-results/test-features-records/allure-results"
   },
   {
     "project": "pecot-tools",
     "target": "test-cli",
     "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test-cli/allure-results",
-    "levels": ["component", "component-integration", "system", "system-integration"]
+    "results": "plugins/pecot-tools/test-results/test-cli/allure-results"
   },
   {
     "project": "pecot-tools",
     "target": "test-release",
     "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test-release/allure-results",
-    "levels": ["component-integration", "system", "system-integration"]
+    "results": "plugins/pecot-tools/test-results/test-release/allure-results"
   },
   {
     "project": "pecot-tools",
     "target": "test-features-system",
     "plugin": "pecot-tools",
     "results": "plugins/pecot-tools/test-results/test-features-system/allure-results",
-    "ci_only": true,
-    "levels": ["system-integration"],
-    "secrets": "aws"
+    "ci_only": true
   },
   {
     "project": "pecot-coordinator",
     "target": "test-skills",
-    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results",
-    "levels": ["component"]
+    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
   },
   {
     "project": "pecot-coordinator",
     "target": "test-features-system",
     "results": "plugins/pecot-coordinator/test-results/test-features-system/allure-results",
-    "ci_only": true,
-    "levels": []
+    "ci_only": true
   },
   {
     "project": "pecot-coordinator",
@@ -163,104 +141,87 @@
   {
     "project": "pecot-coordinator",
     "target": "test-features-records",
-    "results": "plugins/pecot-coordinator/test-results/test-features-records/allure-results",
-    "levels": ["system"]
+    "results": "plugins/pecot-coordinator/test-results/test-features-records/allure-results"
   },
   {
     "project": "ja-writing",
     "target": "test-unit",
-    "results": "libs/ja-writing/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/ja-writing/test-results/test-unit/allure-results"
   },
   {
     "project": "text-rules",
     "target": "test-unit",
-    "results": "libs/text-rules/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system"]
+    "results": "libs/text-rules/test-results/test-unit/allure-results"
   },
   {
     "project": "text-rules",
     "target": "test-features",
-    "results": "libs/text-rules/test-results/test-features/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "libs/text-rules/test-results/test-features/allure-results"
   },
   {
     "project": "workflow-core",
     "target": "test-unit",
-    "results": "libs/workflow-core/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/workflow-core/test-results/test-unit/allure-results"
   },
   {
     "project": "scenario-runs",
     "target": "test-unit",
-    "results": "libs/scenario-runs/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/scenario-runs/test-results/test-unit/allure-results"
   },
   {
     "project": "scenario-runs",
     "target": "test-features",
-    "results": "libs/scenario-runs/test-results/test-features/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "libs/scenario-runs/test-results/test-features/allure-results"
   },
   {
     "project": "pecot-actions",
     "target": "test-unit",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/actions/test-results/test-unit/allure-results"
   },
   {
     "project": "interface-spec",
     "target": "test-unit",
-    "results": "libs/interface-spec/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/interface-spec/test-results/test-unit/allure-results"
   },
   {
     "project": "interface-spec",
     "target": "test-site",
-    "results": "libs/interface-spec/test-results/test-site/allure-results",
-    "levels": ["system"]
+    "results": "libs/interface-spec/test-results/test-site/allure-results"
   },
   {
     "project": "interface-spec",
     "target": "test-features",
-    "results": "libs/interface-spec/test-results/test-features/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "libs/interface-spec/test-results/test-features/allure-results"
   },
   {
     "project": "ci",
     "target": "test-nx-cache",
-    "results": "libs/ci/test-results/test-nx-cache/allure-results",
-    "levels": ["system-integration"]
+    "results": "libs/ci/test-results/test-nx-cache/allure-results"
   },
   {
     "project": "ci",
     "target": "test-nx-affected",
-    "results": "libs/ci/test-results/test-nx-affected/allure-results",
-    "levels": ["component-integration"]
+    "results": "libs/ci/test-results/test-nx-affected/allure-results"
   },
   {
     "project": "ci",
     "target": "test-ci",
-    "results": "libs/ci/test-results/test-ci/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/ci/test-results/test-ci/allure-results"
   },
   {
     "project": "githooks",
     "target": "test-checks",
-    "results": ".githooks/test-results/test-checks/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": ".githooks/test-results/test-checks/allure-results"
   },
   {
     "project": "ci",
     "target": "test-checks",
-    "results": "libs/ci/test-results/test-checks/allure-results",
-    "levels": ["component", "component-integration", "system-integration"]
+    "results": "libs/ci/test-results/test-checks/allure-results"
   },
   {
     "project": "nx-release",
     "target": "test-unit",
-    "results": "libs/nx-release/test-results/test-unit/allure-results",
-    "levels": ["component", "component-integration"]
+    "results": "libs/nx-release/test-results/test-unit/allure-results"
   }
 ]

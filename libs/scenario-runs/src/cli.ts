@@ -49,8 +49,7 @@ function allure(projects: readonly string[] | undefined, out: string | undefined
   const [name, ...extra] = projects ?? []
   if (name === undefined || extra.length > 0) throw new Error('allure には --project を 1 つ指定してください')
   if (out === undefined) throw new Error('allure には --out で結果のディレクトリを指定してください')
-  // interface-env: PECOT_TEST_LEVEL
-  return json({ results: allureCommand(repositoryRoot(), scenarioProject(name), path.resolve(cwd, out), Date.now(), process.env['PECOT_TEST_LEVEL']) })
+  return json({ results: allureCommand(repositoryRoot(), scenarioProject(name), path.resolve(cwd, out)) })
 }
 
 /**

@@ -30,8 +30,7 @@
       { "env": "NODE_OPTIONS" },
       { "env": "NODE_V8_COVERAGE" },
       { "env": "HOME" },
-      { "env": "PECOT_REPORT_SITE_URL" },
-      { "env": "PECOT_TEST_LEVEL" }
+      { "env": "PECOT_REPORT_SITE_URL" }
     ],
     "pecotPluginEnv": [
       { "env": "PECOT_HOOKS_CONFIG_PATH" },
@@ -72,7 +71,6 @@
       "{workspaceRoot}/libs/ci/src/test_report/pytest/attach.py",
       "{workspaceRoot}/libs/ci/tests/lane_targets.py",
       "{workspaceRoot}/libs/ci/bin/run-pytest.sh",
-      "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
       "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
       "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
       "{workspaceRoot}/libs/ci/src/test_report/pytest/scenario.py",

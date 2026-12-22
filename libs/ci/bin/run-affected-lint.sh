@@ -64,26 +64,10 @@ fi
 # nx の --files はカンマ区切り 1 引数。
 files_csv=$(IFS=','; printf '%s' "$*")
 
-# CI の lint の job は、project の組ごとに分かれる。PECOT_NX_LINT_GROUP は組の名前で、project の名前か others。
-# others は、名前で分けた project のほかのすべて。指定が無ければ、すべての project を対象にする。
-LINT_GROUP_PROJECTS="pecot-workflow,pecot-visual"
-exclude_args=()
-case "${PECOT_NX_LINT_GROUP:-}" in
-    "") ;;
-    others) exclude_args=(--exclude="$LINT_GROUP_PROJECTS") ;;
-    *)
-        if [[ ",$LINT_GROUP_PROJECTS," != *",$PECOT_NX_LINT_GROUP,"* ]]; then
-            echo "ERROR: PECOT_NX_LINT_GROUP は others か、${LINT_GROUP_PROJECTS//,/・} のどれかです: $PECOT_NX_LINT_GROUP" >&2
-            exit 1
-        fi
-        exclude_args=(--exclude="*,!$PECOT_NX_LINT_GROUP")
-        ;;
-esac
-
 # lint target 名が取れなければ fail-closed（nx_lane_targets が ERROR を stderr へ出す）。
 lint_lanes=$(nx_lane_targets "$nx_bin" "$repo_root" lint) || exit 1
 
 # affected に lint target が届かなければ nx は no-op exit 0。
 # lint 失敗時の非 0 はサブシェルの exit code が set -e に捕捉され即終了する。
 (cd "$repo_root" && "$nx_bin" affected -t "$lint_lanes" \
-    --files="$files_csv" "${exclude_args[@]}" --parallel=4 --output-style=stream)
+    --files="$files_csv" --parallel=4 --output-style=stream)
