@@ -1,6 +1,6 @@
 # attach-mcp-tgz.sh（npm pack から gh の 3 回の呼び出しまで）の検証。gh は PATH 先頭のスタブで差し替え、npm pack は本物を使う。
 
-ATTACH="$BATS_TEST_DIRNAME/../attach-mcp-tgz.sh"
+ATTACH="$BATS_TEST_DIRNAME/../bin/attach-mcp-tgz.sh"
 SLUG="acme-labs/example-repo"
 TAG="example-v1.2.3"
 

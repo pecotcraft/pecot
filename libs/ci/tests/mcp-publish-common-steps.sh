@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # mcp-publish-common.bats の手順。call-bash-function.sh で読み、手順の関数を値の引数と一緒に呼ぶ。
 set -euo pipefail
-# shellcheck source=../../lib/mcp-publish-common.sh
+# shellcheck source=../src/mcp-publish-common.sh
 . "${BASH_SOURCE[0]%/*}/../src/mcp-publish-common.sh"
 
 step_sanitize_env() {
