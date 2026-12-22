@@ -118,6 +118,30 @@ describe('sandboxToolCaller', () => {
     })
   })
 
+  it('ツールの結果が GitHub の 5xx なら、待ってから呼び直し、次の結果を返す', async () => {
+    await explains('公式の MCP のクライアントを包む関数のテストです。github-mcp-server が GitHub の 502 を isError で返した場合に、待ってから同じツールを呼び直し、次の結果を返すことを確認します。')
+    const calls: string[] = []
+    const results = [{ isError: true, text: 'failed to get issue: GET https://api.github.com/repos/pecotcraft/pecot-sandbox/issues/1: 502  []' }, { isError: false, text: '{"number":1}' }]
+    const client = givenStepSync('1 回目に 502 を返し、2 回目に結果を返すクライアントがある', (): ToolClient => ({
+      callTool(request) {
+        calls.push(request.name)
+        const result = results.shift() ?? { isError: false, text: '{}' }
+        return Promise.resolve({ isError: result.isError, content: [{ type: 'text', text: result.text }] })
+      },
+      close: () => Promise.resolve(),
+    }))
+    const waits: number[] = []
+    const value = await whenStep('検証用のリポに issue_dependency_write を呼ぶ', () => sandboxToolCaller(client, (milliseconds) => {
+      waits.push(milliseconds)
+      return Promise.resolve()
+    }).call('issue_dependency_write', { owner: 'pecotcraft', repo: 'pecot-sandbox', issue_number: 1 }))
+    thenStepSync('1 回待ってから呼び直し、2 回目の結果を返す', () => {
+      expect(value).toEqual({ number: 1 })
+      expect(calls).toEqual(['issue_dependency_write', 'issue_dependency_write'])
+      expect(waits).toHaveLength(1)
+    })
+  })
+
   it.each([
     { case: '結果の最上位の number', text: '{"number":42}' },
     { case: '結果の project の number', text: '{"project":{"number":42}}' },

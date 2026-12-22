@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # 確かめで作ったもの（data-model.md の「確かめで作ったもの」）を、テスト環境のリポとボードから片付ける。
 #
-#   --issue <番号>  その Issue の番号を持つものだけを片付ける
-#   --dry-run       片付けるものを出すだけで、書き換えない
+#   --issue <番号>  その Issue の番号を持つものだけを片付ける。
+#   --dry-run       片付けるものを出すだけで、書き換えない。
+#   --restore-main  main の .github/workflows を、Scenario が作っていない最新の commit の中身に戻す。
+#
+# 書き先は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で替えられる。既定は pecot-sandbox とボード 3。
 #
 # 終了コード: 0 片付けた・0 件 / 1 一部の片付けが失敗 / 2 引数の誤り・一覧を読めない
 set -euo pipefail
 
-REPO="pecotcraft/pecot-sandbox"
+REPO="${PECOT_SANDBOX_REPOSITORY:-pecotcraft/pecot-sandbox}"
 OWNER="pecotcraft"
-PROJECT=3
+PROJECT="${PECOT_SANDBOX_PROJECT_NUMBER:-3}"
 
 NUM='[0-9]+'
 DRY_RUN=false
+RESTORE_MAIN=false
 
 die() {
     echo "error: $*" >&2
@@ -31,7 +35,11 @@ while [ "$#" -gt 0 ]; do
             DRY_RUN=true
             shift
             ;;
-        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run)" ;;
+        --restore-main)
+            RESTORE_MAIN=true
+            shift
+            ;;
+        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run | --restore-main)" ;;
     esac
 done
 
@@ -39,6 +47,9 @@ done
 TITLE_RE="\\[cuj ${NUM}-[0-9a-z]{4}\\]"
 BRANCH_RE="^refs/heads/cuj/${NUM}-[0-9a-z]{4}(/|$)"
 TAG_RE="^cuj/${NUM}-[0-9a-z]{4}-tgz$"
+
+[[ "$REPO" =~ ^pecotcraft/[A-Za-z0-9._-]+$ ]] || die "PECOT_SANDBOX_REPOSITORY は pecotcraft/<リポの名前> の形で渡す: $REPO"
+[[ "$PROJECT" =~ ^[1-9][0-9]*$ ]] || die "PECOT_SANDBOX_PROJECT_NUMBER は数字で渡す: $PROJECT"
 
 # 一覧を読む。失敗したら、何も書き換えずに 2 で止める。
 read_list() {
@@ -95,7 +106,17 @@ still_open() {
 still_open prs
 still_open issues
 
-total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]}))
+# Scenario が main に作る commit は、「cuj: 」か、PR の題の印（[cuj <番号>-<乱数>]）で始まる。取り消された run が残したものを、その前の commit の中身に戻す。
+restores=()
+if [ "$RESTORE_MAIN" = true ]; then
+    commits_json=$(read_list "main の commit の一覧" api "repos/$REPO/commits?sha=main&per_page=100")
+    base=$(jq -r 'first(.[] | select(.commit.message | test("^(cuj: |\\[cuj )") | not) | .sha) // empty' <<<"$commits_json")
+    [ -n "$base" ] || die "main の直近 100 件に、Scenario が作っていない commit がない"
+    compare_json=$(read_list "main と $base の差" api "repos/$REPO/compare/$base...main")
+    mapfile -t restores < <(jq -r '.files[]? | select(.filename | startswith(".github/workflows/")) | .filename' <<<"$compare_json")
+fi
+
+total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]} + ${#restores[@]}))
 if [ "$total" -eq 0 ]; then
     echo "片付けるものは 0 件"
     exit 0
@@ -138,6 +159,14 @@ for line in "${boards[@]}"; do
 done
 for tag in "${releases[@]}"; do
     sweep "リリース $tag" "消せない" release delete "$tag" --cleanup-tag --yes -R "$REPO"
+done
+for file in "${restores[@]}"; do
+    current=$(gh api "repos/$REPO/contents/$file?ref=main" --jq .sha 2>/dev/null || true)
+    if original=$(gh api "repos/$REPO/contents/$file?ref=$base" --jq '.content | gsub("\\n"; "")' 2>/dev/null); then
+        sweep "main の $file を戻す" "戻せない" api -X PUT "repos/$REPO/contents/$file" -f message="cuj: $file を元に戻す" -f content="$original" -f branch=main ${current:+-f sha="$current"}
+    elif [ -n "$current" ]; then
+        sweep "main の $file を消す" "消せない" api -X DELETE "repos/$REPO/contents/$file" -f message="cuj: $file を消す" -f branch=main -f sha="$current"
+    fi
 done
 
 if [ "$DRY_RUN" = true ]; then

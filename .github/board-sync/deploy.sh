@@ -137,10 +137,10 @@ fi
 
 # SSM へ書く前、gh の値とスタックの有無を済ませる。途中で止まっても、SSM だけが変わった状態を残さない。
 if [ -z "$SECURITY_ALERTS_CLIENT_ID" ]; then
-    SECURITY_ALERTS_CLIENT_ID="$(gh variable get PECOT_SECURITY_ALERTS_APP_CLIENT_ID -R "$REPO")"
+    SECURITY_ALERTS_CLIENT_ID="$(gh variable get PECOT_SECURITY_ALERTS_APP_CLIENT_ID --org "${REPO%%/*}")"
 fi
 if [ -z "$DEPENDABOT_CLIENT_ID" ]; then
-    DEPENDABOT_CLIENT_ID="$(gh variable get PECOT_DEPENDABOT_PRS_APP_CLIENT_ID -R "$REPO")"
+    DEPENDABOT_CLIENT_ID="$(gh variable get PECOT_DEPENDABOT_PRS_APP_CLIENT_ID --org "${REPO%%/*}")"
 fi
 if [ -z "$REPOSITORY_ID" ]; then
     REPOSITORY_ID="$(gh api "repos/$REPO" --jq .id)"

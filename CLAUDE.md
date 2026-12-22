@@ -47,6 +47,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う
 - テスト環境のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
+  - PR の CI のシステム統合テストは、CI 専用の `pecotcraft/pecot-ci-sandbox` とボード `pecot ci sandbox` だけを使う
   - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
   - テスト環境へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
 - 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`

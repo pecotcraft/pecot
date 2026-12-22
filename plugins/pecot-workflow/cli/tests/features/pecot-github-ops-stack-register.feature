@@ -2,7 +2,7 @@
 Feature: pecot-github-ops
 
   Scenario: 親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない
-    Given pecot-sandbox の新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
+    Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
     And 親と子の draft の PR がある
     When 利用者が次のコマンドを実行する
       """

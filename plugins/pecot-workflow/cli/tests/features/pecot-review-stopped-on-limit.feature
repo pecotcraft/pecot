@@ -2,7 +2,7 @@
 Feature: pecot-review
 
   Scenario: レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く
-    Given pecot-sandbox の main に、このブランチの pecot-review.yml をコミットする
+    Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
     And 指摘の出る変更を載せたブランチがある
     When 利用者が次のコマンドを実行する
       """

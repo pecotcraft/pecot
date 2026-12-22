@@ -114,6 +114,13 @@ class Environment {
     this.put('graphql', withDefault.map(nodes => ({ data: { organization: { projectV2: { items: { nodes } } } } })))
   }
 
+  // main の commit の一覧・差・ファイルの中身。テストダブルは --jq を読まないので、中身は --jq の結果の文字列で置く
+  mainHistory(commits: readonly { sha: string, message: string }[], base: string, files: readonly string[], contents: Readonly<Record<string, string>>): void {
+    this.put(`repos/${SANDBOX}/commits?sha=main&per_page=100`, [commits.map(commit => ({ sha: commit.sha, commit: { message: commit.message } }))])
+    this.put(`repos/${SANDBOX}/compare/${base}...main`, [{ files: files.map(filename => ({ filename })) }])
+    for (const [endpoint, value] of Object.entries(contents)) writeFileSync(path.join(this.sandbox.fake, fixtureName(`repos/${SANDBOX}/contents/${endpoint}`)), value)
+  }
+
   releases(...tags: string[]): void {
     this.put(RELEASES, [tags.map(tag => ({ tag_name: tag, name: tag }))])
   }
@@ -487,6 +494,51 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
         expect(result.status).toBe(2)
         expect(splitLines(result.stderr)[0]?.startsWith('error: リリースの一覧を読めない: ')).toBe(true)
         expect(environment.writes()).toStrictEqual([])
+      })
+    })
+  })
+
+  describe('main のワークフローのファイルを戻す場合', () => {
+    it('--restore-main を指定すると、Scenario が作っていない最新の commit の後に変わったワークフローのファイルを、その commit の中身に戻す', async () => {
+      await explains('`--restore-main` の動作のテストです。取り消された run が main に置いたままのファイルが存在する場合に、元にあったファイルは元の中身に戻し、元に無かったファイルは削除することを確認します。')
+      givenStepSync('gh のテストダブルに、Scenario の commit で変わった 2 つのワークフローのファイルと README を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainHistory(
+          [{ sha: 'c4', message: '[cuj 1422-a1b2] 前提の Issue を閉じる (#12)' }, { sha: 'c3', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }],
+          'c2',
+          ['.github/workflows/pecot-review.yml', '.github/workflows/extra.yml', 'README.md'],
+          {
+            '.github/workflows/pecot-review.yml?ref=main': 'sha-review',
+            '.github/workflows/pecot-review.yml?ref=c2': 'b3JpZ2luYWw=',
+            '.github/workflows/extra.yml?ref=main': 'sha-extra',
+          },
+        )
+      })
+      const result = whenStepSync('--restore-main を指定して sandbox-sweep.sh を動かす', () => environment.run('--restore-main'))
+      thenStepSync('元にあったファイルを元の中身で書き、元に無かったファイルを削除する', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual([
+          'main の .github/workflows/pecot-review.yml を戻す',
+          'main の .github/workflows/extra.yml を消す',
+        ])
+        const review = '.github/workflows/pecot-review.yml'
+        const extra = '.github/workflows/extra.yml'
+        expect(environment.writes()).toStrictEqual([
+          ['api -X PUT', `repos/${SANDBOX}/contents/${review}`, `-f message=cuj: ${review} を元に戻す`, '-f content=b3JpZ2luYWw= -f branch=main -f sha=sha-review'].join(' '),
+          ['api -X DELETE', `repos/${SANDBOX}/contents/${extra}`, `-f message=cuj: ${extra} を消す`, '-f branch=main -f sha=sha-extra'].join(' '),
+        ])
+      })
+    })
+
+    it('PECOT_SANDBOX_REPOSITORY を設定すると、そのリポを片付ける', async () => {
+      await explains('書き先のリポを環境変数で替える動作のテストです。`PECOT_SANDBOX_REPOSITORY` に CI 専用のリポを設定した場合に、そのリポの一覧を読むことを確認します。')
+      givenStepSync('gh のテストダブルに、何も置かない', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+      })
+      const result = whenStepSync('PECOT_SANDBOX_REPOSITORY に pecotcraft/pecot-ci-sandbox を設定して sandbox-sweep.sh を動かす', () => runScript(environment.sandbox, script, [], { PECOT_SANDBOX_REPOSITORY: 'pecotcraft/pecot-ci-sandbox' }))
+      thenStepSync('pecot-ci-sandbox のブランチの一覧を読もうとする', () => {
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('repos/pecotcraft/pecot-ci-sandbox/git/matching-refs/heads/')
       })
     })
   })

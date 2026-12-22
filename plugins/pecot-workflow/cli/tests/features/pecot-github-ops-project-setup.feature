@@ -2,7 +2,7 @@
 Feature: pecot-github-ops
 
   Scenario: 使い捨てのボードに project-fields・project-view・project-link を起動すると、欄とビューが結果と同じになる
-    Given pecot-sandbox の新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
+    Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
     And 題に接頭辞のある使い捨てのボードがある
     When 利用者が次のコマンドを実行する
       """

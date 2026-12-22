@@ -14,6 +14,7 @@ import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/do
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
+import { retryOnServerErrorSync } from '../../../../../../../libs/scenario-runs/src/infra/server-error.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const MINUTE = 60 * 1000
@@ -130,7 +131,7 @@ function repositoryName(target: SandboxTarget): string {
 function sandboxOf(world: AssertWorld): SandboxTarget {
   const target = world.sandbox
   if (target === undefined) {
-    throw new Error('pecot-sandbox の設定がありません。Scenario に @sandbox のタグを付けてください')
+    throw new Error('テスト環境のリポの設定がありません。Scenario に @sandbox のタグを付けてください')
   }
   const state = stateOf(world)
   if (!state.environment.has('CUJ_REPO')) {
@@ -159,7 +160,7 @@ function numberOf(world: AssertWorld, key: string): number {
 
 function gh(arguments_: readonly string[]): string {
   requireSandboxGhCall(arguments_)
-  return execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+  return retryOnServerErrorSync(() => execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }))
 }
 
 function ghJson(arguments_: readonly string[]): unknown {
@@ -205,7 +206,7 @@ function whenStarted(world: AssertWorld): number {
   return started
 }
 
-// pecot-sandbox に書き込む、このブランチのワークフロー
+// テスト環境のリポに書き込む、このブランチのワークフロー
 
 function pushedHead(): string {
   const sha = git(['rev-parse', 'HEAD'])
@@ -250,7 +251,7 @@ function workingTreeTemplate(name: string, sha: string): string {
   return pinned
 }
 
-// GitHub の読み書き。書き込みは pecot-sandbox だけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）。書き先の外は、呼ぶ前に止める
+// GitHub の読み書き。書き込みはテスト環境のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）。書き先の外は、呼ぶ前に止める
 
 async function callGithub(world: AssertWorld, name: string, arguments_: Json): Promise<unknown> {
   const client = await world.github()
@@ -367,12 +368,12 @@ function restoreTemplate(world: AssertWorld, name: string, original: string | un
   return Promise.resolve()
 }
 
-async function installTemplate(world: AssertWorld, name: string, isOnMain: boolean): Promise<void> {
+async function installTemplate(world: AssertWorld, name: string, isOnMain: boolean, edit = (template: string): string => template): Promise<void> {
   const target = sandboxOf(world)
   const state = stateOf(world)
   const sha = pushedHead()
   const file = `${WORKFLOW_DIRECTORY}/${name}.yml`
-  const content = workingTreeTemplate(name, sha)
+  const content = edit(workingTreeTemplate(name, sha))
   const originalPath = path.join(world.childCwd, file)
   const original = existsSync(originalPath) ? readFileSync(originalPath, 'utf8') : undefined
   state.installed.set(name, content)
@@ -589,34 +590,39 @@ After({ name: 'ワークフロー・フックの確かめを片付ける' }, fun
 
 // pecot-actions のワークフローの確かめの Given
 
-Given('pecot-sandbox の新しいブランチに、このブランチの {word}.yml をコミットする', async function (this: AssertWorld, name: string) {
+Given('テスト環境のリポの新しいブランチに、このブランチの {word}.yml をコミットする', async function (this: AssertWorld, name: string) {
   await installTemplate(this, name, false)
 })
 
-Given('pecot-sandbox の main に、このブランチの {word}.yml をコミットする', { timeout: 60 * MINUTE }, async function (this: AssertWorld, name: string) {
+// 組織の変数はリポの単位では外せず、空の値のリポの変数も GitHub が断る。変数の無いリポの代わりに、ワークフローが読む変数の名前を、値の無い名前に変える
+Given('テスト環境のリポの新しいブランチに、変数 {word} を値の無い名前に変えた {word}.yml をコミットする', async function (this: AssertWorld, variable: string, name: string) {
+  const unset = `${variable}_UNSET`
+  if (variableValue(sandboxOf(this).repo, unset) !== '') throw new Error(`テスト環境のリポの変数 ${unset} に値があります`)
+  await installTemplate(this, name, false, (template) => {
+    if (!template.includes(`vars.${variable}`)) throw new Error(`${name}.yml が変数 ${variable} を読んでいません`)
+    return template.split(`vars.${variable}`).join(`vars.${unset}`)
+  })
+})
+
+Given('テスト環境のリポの main に、このブランチの {word}.yml をコミットする', { timeout: 60 * MINUTE }, async function (this: AssertWorld, name: string) {
   await installTemplate(this, name, true)
 })
 
-Given('pecot-sandbox の変数 {word} を Scenario の間だけ削除する', function (this: AssertWorld, name: string) {
-  const target = sandboxOf(this)
-  const value = gh(['variable', 'get', name, '-R', target.repo]).trim()
-  stateOf(this).cleanups.push({
-    name: `変数 ${name} を戻す`,
-    run: () => {
-      gh(['variable', 'set', name, '-R', target.repo, '--body', value])
-      return Promise.resolve()
-    },
-  })
-  gh(['variable', 'delete', name, '-R', target.repo])
+// 同じ名前の変数は、GitHub と同じくリポの値を組織の値より先に使う
+function variableValue(repository: string, name: string): string {
+  for (const kind of ['variables', 'organization-variables']) {
+    const found = gh(['api', '--paginate', `repos/${repository}/actions/${kind}?per_page=30`, '--jq', `.variables[] | select(.name == "${name}") | .value`]).trim()
+    if (found !== '') return found
+  }
+  return ''
+}
+
+Given('テスト環境のリポに変数 {word} がある', function (this: AssertWorld, name: string) {
+  const value = variableValue(sandboxOf(this).repo, name)
+  if (value === '') throw new Error(`テスト環境のリポの変数 ${name} が空です`)
 })
 
-Given('pecot-sandbox に変数 {word} がある', function (this: AssertWorld, name: string) {
-  const target = sandboxOf(this)
-  const value = gh(['variable', 'get', name, '-R', target.repo]).trim()
-  if (value === '') throw new Error(`pecot-sandbox の変数 ${name} が空です`)
-})
-
-Given('pecot sandbox のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
+Given('テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const prerequisite = await createIssue(this, '前提の Issue', 'シナリオのテストの前提の Issue です。')
   const waiting = await createIssue(this, '前提を待つ Issue', `#${String(prerequisite)} を待つ、シナリオのテストの Issue です。`)
@@ -637,12 +643,12 @@ Given('前提の Issue を閉じる PR がある', async function (this: AssertW
   remember(this, 'pr', 'CUJ_PR', await createPull(this, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
 })
 
-Given('pecot-sandbox にモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
+Given('テスト環境のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
   const target = sandboxOf(this)
   const secrets = ghJson(['api', `repos/${target.repo}/actions/organization-secrets`, '--jq', '[.secrets[].name]'])
-  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`pecot-sandbox から CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
+  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`テスト環境のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
   const configs = ghJson(['api', `repos/${target.repo}/contents/.pecot/config/projects?ref=main`, '--jq', '[.[].name]'])
-  if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`pecot-sandbox の main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
+  if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`テスト環境のリポの main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
 })
 
 Given('親の Epic の無い Issue と、それを閉じる PR がある', async function (this: AssertWorld) {
@@ -686,7 +692,7 @@ Given('指摘の出る変更を載せたブランチがある', async function (
 
 Given('pecot-review.yml を変えるブランチがある', async function (this: AssertWorld) {
   const installed = stateOf(this).installed.get('pecot-review')
-  if (installed === undefined) throw new Error('先に「pecot-sandbox の main に、このブランチの pecot-review.yml をコミットする」の Given を書いてください')
+  if (installed === undefined) throw new Error('先に「テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする」の Given を書いてください')
   await reviewBranch(this, 'review-template', `${WORKFLOW_DIRECTORY}/pecot-review.yml`, `${installed}# cuj: pecot-review.yml を変える\n`, blobSha(installed))
 })
 
@@ -854,7 +860,7 @@ Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画�
   }
 })
 
-Then('Scenario の後に、sandbox-ops の diff で pecot-sandbox の設定のずれが 0 件になる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld) {
+Then('Scenario の後に、sandbox-ops の diff でテスト環境のリポの設定のずれが 0 件になる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const requestId = `${stateOf(this).requestId}-diff`
   const since = Date.now() - 5000

@@ -1,8 +1,8 @@
 @system-integration @sandbox
 Feature: pecot-github-ops
 
-  Scenario: workflow-doctor を起動すると、pecot-sandbox の secret と variable がそろっていると返す
-    Given pecot-sandbox の新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
+  Scenario: workflow-doctor を起動すると、テスト環境のリポの secret と variable がそろっていると返す
+    Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
     When 利用者が次のコマンドを実行する
       """
       gh api -X POST "repos/$CUJ_REPO/actions/workflows/pecot-github-ops.yml/dispatches" -f ref="$CUJ_REF" -f "inputs[operation]=workflow-doctor" -f "inputs[request_id]=$CUJ_REQUEST_ID-1" -f "inputs[params]={}"

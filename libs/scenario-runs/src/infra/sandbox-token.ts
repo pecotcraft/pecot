@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process'
 import { createPrivateKey, sign } from 'node:crypto'
 import process from 'node:process'
 
+import { sandboxRepositoryName } from './sandbox-target.js'
+
 const OWNER = 'pecotcraft'
-const REPOSITORY_NAME = 'pecot-sandbox'
 // 1 つの Scenario は github-mcp-server を最初のトークンのまま使い続ける。step の上限（30 分）より長く残るトークンだけを使い回す
 const REUSE_MARGIN_MS = 30 * 60 * 1000
 
@@ -23,6 +24,7 @@ export type AppApi = (path: string, jwt: string, body?: unknown) => unknown
 export interface SandboxTokenOptions {
   readonly api?: AppApi
   readonly now?: () => number
+  readonly repositoryName?: string
 }
 
 function base64url(value: unknown): string {
@@ -64,12 +66,12 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function installationToken(key: SandboxAppKey, api: AppApi, nowMs: number): { readonly token: string, readonly expiresAt: number } {
+function installationToken(key: SandboxAppKey, api: AppApi, nowMs: number, repositoryName: string): { readonly token: string, readonly expiresAt: number } {
   const jwt = appJwt(key, nowMs)
-  const installation = api(`repos/${OWNER}/${REPOSITORY_NAME}/installation`, jwt)
+  const installation = api(`repos/${OWNER}/${repositoryName}/installation`, jwt)
   const id = isRecord(installation) ? installation['id'] : undefined
-  if (typeof id !== 'number') throw new TypeError(`GitHub App が ${OWNER}/${REPOSITORY_NAME} に入っていません: ${JSON.stringify(installation)}`)
-  const created = api(`app/installations/${String(id)}/access_tokens`, jwt, { repositories: [REPOSITORY_NAME] })
+  if (typeof id !== 'number') throw new TypeError(`GitHub App が ${OWNER}/${repositoryName} に入っていません: ${JSON.stringify(installation)}`)
+  const created = api(`app/installations/${String(id)}/access_tokens`, jwt, { repositories: [repositoryName] })
   const token = isRecord(created) ? created['token'] : undefined
   const expiresAt = isRecord(created) && typeof created['expires_at'] === 'string' ? Date.parse(created['expires_at']) : NaN
   if (typeof token !== 'string' || Number.isNaN(expiresAt)) throw new TypeError('installation access token の応答に token と expires_at がありません')
@@ -84,11 +86,12 @@ export function sandboxTokenSource(key: { readonly clientId?: string | undefined
   const { clientId = '', privateKey = '' } = key
   const api = options.api ?? ghAppApi()
   const now = options.now ?? Date.now
+  const repositoryName = options.repositoryName ?? sandboxRepositoryName()
   let current: { readonly token: string, readonly expiresAt: number } | undefined
   return () => {
     if (clientId === '' || privateKey === '') return
     const nowMs = now()
-    if (current === undefined || current.expiresAt - nowMs < REUSE_MARGIN_MS) current = installationToken({ clientId, privateKey }, api, nowMs)
+    if (current === undefined || current.expiresAt - nowMs < REUSE_MARGIN_MS) current = installationToken({ clientId, privateKey }, api, nowMs, repositoryName)
     return current.token
   }
 }

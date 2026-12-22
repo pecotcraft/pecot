@@ -16,18 +16,18 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 3. 例外は、外の仕組みが名前を決めているものだけにする。今は次の 2 つ
    - `CLAUDE_CODE_OAUTH_TOKEN`。claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
    - `CONTEXT7_API_KEY`。Context7 の CLI と公式のプラグインがこの名前を読む。secret・devcontainer の `containerEnv`・クラウドの環境の設定のどこでも、この名前にする
-4. 同じ役割を本番とテスト環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
-   - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。テスト環境の App は借りない
-5. 鍵は、その鍵を読むワークフローのあるリポに置く。複数のリポのワークフローが同じ値を読む鍵は、組織の Actions の secret・variable に 1 つ置く
-   - 使い捨てのリポの App と鍵は、そのリポだけに置き、確かめの後にリポと一緒に消す。モデルの認証のように組織に置く鍵は、公開先に使い捨てのリポを足し、消すときに外す
-   - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
-   - GitHub Free の組織では、private のリポから組織の secret・variable を読めない。その場合は、値が同じでも使うリポに置く
-   - 組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
-   - 6 番で Environment に置く鍵は、値が同じでもリポごとの Environment に置く。組織には Environment が無い
-   - 7 番の Dependabot の secret も、値が同じなら組織の Dependabot の secret に置く。Actions の secret は、Dependabot の起こす run から読めない
-6. リポの中で、main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。ほかはリポの Actions に置く
-   - job の `if` で読む variable は、リポの Actions に置く。Environment には置かない
-7. Dependabot の起こす run で読む鍵は、Dependabot の secret に、Client ID も含めて置く
+4. `pecotcraft/pecot` とテスト環境の同じ役割には、同じ App・PAT を使い、鍵を 1 つにする
+   - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。ほかの App は借りない
+5. 鍵は、組織の Actions の secret・variable に置く。公開先は「Selected repositories」にして、使うリポだけを選ぶ
+   - リポ・Environment に置くのは、GitHub の仕組みで組織に置けない鍵だけにする。今は次の 3 つ
+     - main の決まった job だけに渡す鍵（6 番）。組織には Environment が無い
+     - GitHub Free の組織の private のリポが読む鍵。private のリポは、組織の secret・variable を読めない
+     - 使い捨てのリポの App の鍵（4 番）。組織には同じ名前の鍵を 1 つしか置けない
+   - 組織に置いた鍵の公開先のリポには、同じ名前の鍵を置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
+   - 使い捨てのリポを組織の鍵の公開先に選んだら、確かめの後に公開先から外す
+6. main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。値が同じでも、リポごとの Environment に置く
+   - job の `if` で読む variable は、Environment に置かない。`if` は Environment の値を読めない
+7. Dependabot の起こす run で読む鍵は、組織の Dependabot の secret に、Client ID も含めて置く。Actions の secret は、Dependabot の起こす run から読めない
 8. App を入れる先は、使うリポだけにする。Webhook は、受ける役割の App だけが持つ
 
 ## 配布するもの
@@ -47,36 +47,41 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 
 | 役割 | App | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
+| board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | 組織 | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
 | agent | まだ置かない | `PECOT_AGENT_APP_*` はまだ置かない | — | 配布物の写しの `pecot-github-ops.yml` が読む |
-| attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` |
+| attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー | `CONTEXT7_API_KEY` | Actions は組織の secret で、公開先は `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`。開発環境は、devcontainer の `containerEnv` がホストの環境変数から渡す。クラウドの環境は Network secrets（`cloud-environment.md`） | 配布物の写しの `pecot-review.yml`、pecot-workflow の `context7` |
-| release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
-| dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
-| dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |
-| security-alerts | `pecot-security-alerts` | `PECOT_SECURITY_ALERTS_APP_*` | リポ。Lambda の分は SSM | `security-alerts.yml`、Lambda の webhook |
-| issue-surface-drift | `pecot-issue-surface-drift` | `PECOT_ISSUE_SURFACE_DRIFT_APP_*` | リポ | `issue-surface-drift.yml` |
+| release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID は組織、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
+| dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | 組織の Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
+| dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | 組織。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |
+| security-alerts | `pecot-security-alerts` | `PECOT_SECURITY_ALERTS_APP_*` | 組織。Lambda の分は SSM | `security-alerts.yml`、Lambda の webhook |
+| issue-surface-drift | `pecot-issue-surface-drift` | `PECOT_ISSUE_SURFACE_DRIFT_APP_*` | 組織 | `issue-surface-drift.yml` |
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID はリポの variable、秘密鍵はリポの secret に登録する。どちらも Dependabot の secret にも登録する。App は `pecotcraft/pecot-sandbox` にだけインストールし、pecot-sandbox の ruleset `main` の bypass に入れる | `ci.yml` の `pecot-workflow:test-features-system` がテスト環境に書き込む |
-| ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` はリポの secret、ほかはリポの variable に登録する。どれも Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-system` が OIDC でロールを引き受ける |
+| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App は CI 専用のテスト環境 `pecotcraft/pecot-ci-sandbox` にだけインストールし、その ruleset `main` の bypass に入れる | `ci.yml` の `pecot-workflow:test-features-system` がテスト環境に書き込む |
+| ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` は組織の secret、ほかは組織の variable に登録する。どれも組織の Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-system` が OIDC でロールを引き受ける |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
-## テスト環境（`pecotcraft/pecot-sandbox`）
+## テスト環境（`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox`）
+
+テスト環境は 2 つあります。`pecotcraft/pecot-sandbox`（ボード 3）はスレッドが確かめに使い、`pecotcraft/pecot-ci-sandbox`（ボード 33）は PR の CI だけが使います。
+2 つのリポには同じ App を入れ、同じ値の鍵は、5 番のとおり組織の secret・variable に 1 つ置きます。公開先は 2 つのテスト環境です。
+board-sync・attach・モデル・Context7 の鍵は `pecotcraft/pecot` と同じもので、`pecotcraft/pecot` も公開先に入れます。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | リポ | `pecot-github-ops.yml` の写し |
-| review | Claude の GitHub App | 名前は登録しない | App をテスト環境のリポに入れる | `pecot-review.yml` の写し |
-| board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml` の写し |
-| attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | `pecot-github-ops.yml` の写し |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | `CLAUDE_CODE_OAUTH_TOKEN` は組織の secret で、`pecotcraft/pecot` と同じ値。`PECOT_AGENT_ANTHROPIC_*` はリポ | 配布物の写し |
+| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | 組織 | `pecot-github-ops.yml` の写し |
+| review | Claude の GitHub App | 名前は登録しない | App を 2 つのテスト環境のリポに入れる | `pecot-review.yml` の写し |
+| board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | 組織 | `pecot-board-sync.yml` の写し |
+| attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | `pecot-github-ops.yml` の写し |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 組織。`CLAUDE_CODE_OAUTH_TOKEN` は `pecotcraft/pecot` と同じ値 | 配布物の写し |
 | Context7 | API キー | `CONTEXT7_API_KEY` | 組織の secret で、`pecotcraft/pecot` と同じ値 | `pecot-review.yml` の写し |
-| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | リポ | テスト環境だけの `sandbox-ops.yml` |
+| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 組織 | テスト環境だけの `sandbox-ops.yml` |
+| 振る舞いの変数 | — | `PECOT_REVIEW_*`・`PECOT_HANDOFF_*` | 組織の variable | `pecot-review.yml`・`pecot-handoff.yml` の写し |
 
 ## 使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）
 
@@ -84,5 +89,5 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ | 導入の手順で置いたワークフロー |
+| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ。リポと一緒に消える | 導入の手順で置いたワークフロー |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いたワークフロー |

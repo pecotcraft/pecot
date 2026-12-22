@@ -2,7 +2,7 @@
 Feature: pecot-github-ops
 
   Scenario: Markdown を一時ブランチに送って markdown-render を起動すると、render の job だけが動き ok を返す
-    Given pecot-sandbox の新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
+    Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
     And 描かせる Markdown のファイルが手元にある
     When 利用者が次のコマンドを実行する
       """

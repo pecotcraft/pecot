@@ -2,7 +2,7 @@
 Feature: pecot-github-ops
 
   Scenario: 同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す
-    Given pecot-sandbox の新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
+    Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
     And Issue と、その番号で終わる紐づけの無いブランチがある
     When 利用者が次のコマンドを実行する
       """

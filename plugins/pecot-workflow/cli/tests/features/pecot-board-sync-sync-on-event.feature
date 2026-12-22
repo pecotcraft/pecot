@@ -2,9 +2,9 @@
 Feature: pecot-board-sync
 
   Scenario: 前提の Issue を閉じる PR をマージすると、board-sync が前提を待つ Issue を Ready に移す
-    Given pecot-sandbox の main に、このブランチの pecot-board-sync.yml をコミットする
-    And pecot-sandbox に変数 PECOT_BOARD_SYNC_APP_CLIENT_ID がある
-    And pecot sandbox のボードに前提の Issue と、それを待つ Blocked の Issue がある
+    Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
+    And テスト環境のリポに変数 PECOT_BOARD_SYNC_APP_CLIENT_ID がある
+    And テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある
     And 前提の Issue を閉じる PR がある
     When 利用者が次のコマンドを実行する
       """

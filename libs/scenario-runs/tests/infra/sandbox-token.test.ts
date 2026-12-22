@@ -70,6 +70,18 @@ describe('sandboxTokenSource', () => {
     })
   })
 
+  it('repositoryName を渡すと、そのリポの installation を引き、そのリポだけに絞る', async () => {
+    await explains('検証用のリポのトークンを作る関数のテストです。CI が CI 専用のリポを指定した場合に、そのリポの installation を引き、そのリポだけに絞ったトークンを作ることを確認します。')
+    const fake = givenStepSync('GitHub の API のテストダブルがある', () => fakeApi(60 * MINUTE, INSTALLATION))
+    whenStepSync('repositoryName に pecot-ci-sandbox を渡して作った関数を呼び出す', () => sandboxTokenSource(KEY, { api: fake.api, now: () => NOW, repositoryName: 'pecot-ci-sandbox' })())
+    thenStepSync('pecot-ci-sandbox の installation を引き、pecot-ci-sandbox だけを指定してトークンを作る', () => {
+      expect(fake.calls.map(call => [call.path, call.body])).toEqual([
+        ['repos/pecotcraft/pecot-ci-sandbox/installation', undefined],
+        ['app/installations/77/access_tokens', { repositories: ['pecot-ci-sandbox'] }],
+      ])
+    })
+  })
+
   it.each([
     { remaining: '31 分', result: '前のトークンを使い回す', elapsedMs: 29 * MINUTE, expected: 'ghs_2', calls: 2 },
     { remaining: '29 分', result: 'トークンを作り直す', elapsedMs: 31 * MINUTE, expected: 'ghs_4', calls: 4 },
