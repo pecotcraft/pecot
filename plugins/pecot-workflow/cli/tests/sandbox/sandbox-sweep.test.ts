@@ -635,6 +635,20 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
+    it('--reset-main と --dry-run を指定すると、戻す commit を表示するだけで main を書き換えない', async () => {
+      await explains('`--reset-main` と `--dry-run` を同時に指定する場合のテストです。main を戻す commit を表示し、main のブランチを書き換えないことを確認します。')
+      givenStepSync('gh のテストダブルに、112 件の Scenario の commit と、その前の commit を置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.mainCommits([...scenarioCommits(112), { sha: 'base', message: 'sandbox-ops.yml を置く' }])
+      })
+      const result = whenStepSync('--reset-main と --dry-run を指定して sandbox-sweep.sh を動かす', () => environment.run('--reset-main', '--dry-run'))
+      thenStepSync('戻す commit と件数を表示し、何も書き換えない', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['main を base に戻す', '--dry-run のため、1 件を書き換えていない'])
+        expect(environment.writes()).toStrictEqual([])
+      })
+    })
+
     it('--reset-main を指定しても、main の先頭が Scenario の commit でなければ、何も書き換えない', async () => {
       await explains('`--reset-main` が書き換えない場合のテストです。main の最新の commit が Scenario の commit でない場合に、0 件と表示して何も書き換えないことを確認します。')
       givenStepSync('gh のテストダブルに、Scenario が作っていない commit だけを置く', () => {
