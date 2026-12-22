@@ -3,7 +3,7 @@
 #
 #   --issue <番号>  その Issue の番号を持つものだけを片付ける。
 #   --dry-run       片付けるものを出すだけで、書き換えない。
-#   --restore-main  main の .github/workflows を、cuj: で始まらない最新の commit の中身に戻す。
+#   --restore-main  main の .github/workflows を、Scenario が作っていない最新の commit の中身に戻す。
 #
 # 書き先は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で替えられる。既定は pecot-sandbox とボード 3。
 #
@@ -106,12 +106,12 @@ still_open() {
 still_open prs
 still_open issues
 
-# Scenario は main のワークフローのファイルを「cuj: 」で始まる commit で置き・戻す。取り消された run が残したものを、その前の commit の中身に戻す。
+# Scenario が main に作る commit は、「cuj: 」か、PR の題の印（[cuj <番号>-<乱数>]）で始まる。取り消された run が残したものを、その前の commit の中身に戻す。
 restores=()
 if [ "$RESTORE_MAIN" = true ]; then
     commits_json=$(read_list "main の commit の一覧" api "repos/$REPO/commits?sha=main&per_page=100")
-    base=$(jq -r 'first(.[] | select(.commit.message | startswith("cuj: ") | not) | .sha) // empty' <<<"$commits_json")
-    [ -n "$base" ] || die "main の直近 100 件に、cuj: で始まらない commit がない"
+    base=$(jq -r 'first(.[] | select(.commit.message | test("^(cuj: |\\[cuj )") | not) | .sha) // empty' <<<"$commits_json")
+    [ -n "$base" ] || die "main の直近 100 件に、Scenario が作っていない commit がない"
     compare_json=$(read_list "main と $base の差" api "repos/$REPO/compare/$base...main")
     mapfile -t restores < <(jq -r '.files[]? | select(.filename | startswith(".github/workflows/")) | .filename' <<<"$compare_json")
 fi

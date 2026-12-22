@@ -499,12 +499,12 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
   })
 
   describe('main のワークフローのファイルを戻す場合', () => {
-    it('--restore-main を指定すると、cuj: で始まらない最新の commit の後に変わったワークフローのファイルを、その commit の中身に戻す', async () => {
+    it('--restore-main を指定すると、Scenario が作っていない最新の commit の後に変わったワークフローのファイルを、その commit の中身に戻す', async () => {
       await explains('`--restore-main` の動作のテストです。取り消された run が main に置いたままのファイルが存在する場合に、元にあったファイルは元の中身に戻し、元に無かったファイルは削除することを確認します。')
-      givenStepSync('gh のテストダブルに、cuj: の commit で変わった 2 つのワークフローのファイルと README を置く', () => {
+      givenStepSync('gh のテストダブルに、Scenario の commit で変わった 2 つのワークフローのファイルと README を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.mainHistory(
-          [{ sha: 'c3', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }],
+          [{ sha: 'c4', message: '[cuj 1422-a1b2] 前提の Issue を閉じる (#12)' }, { sha: 'c3', message: 'cuj: .github/workflows/pecot-review.yml を置く' }, { sha: 'c2', message: 'sandbox-ops.yml を置く' }],
           'c2',
           ['.github/workflows/pecot-review.yml', '.github/workflows/extra.yml', 'README.md'],
           {

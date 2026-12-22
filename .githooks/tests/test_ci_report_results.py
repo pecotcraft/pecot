@@ -101,7 +101,7 @@ def test_tests_pass_site_url_into_container() -> None:
 
 @allure.title("system-tests の job は、テスト環境の App の鍵と AWS の変数を開発用のコンテナに渡す")
 def test_system_tests_pass_outside_keys_into_container() -> None:
-    """`system-tests` の job の `DEVCONTAINER_ENV` のテストです。サイトの URL に続けて、テスト環境のトークンと App の鍵、AWS に入るための変数が並ぶことを確認します。"""
+    """`system-tests` の job の `DEVCONTAINER_ENV` のテストです。サイトの URL に続けて、テスト環境のトークンと書き先、App の鍵、AWS に入るための変数が並ぶことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("system-tests の job の env を読む"):
@@ -114,6 +114,8 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",
+            "PECOT_SANDBOX_REPOSITORY",
+            "PECOT_SANDBOX_PROJECT_NUMBER",
             "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID",
             "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY",
             "AWS_ACCESS_KEY_ID",
