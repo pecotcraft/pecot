@@ -7,7 +7,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
     GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
 HOOK="$BATS_TEST_DIRNAME/../session-start.sh"
-ENSURE="$BATS_TEST_DIRNAME/../lib/core/pecotv-gitignore-ensure.sh"
+ENSURE="$BATS_TEST_DIRNAME/../src/core/pecotv-gitignore-ensure.sh"
 NODE_OLD_MESSAGE="pecotv: Node.js 0.0.0 は起動しません。"
 
 setup_file() {

@@ -6,7 +6,7 @@ bats_require_minimum_version 1.5.0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
     GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
-HOOK="$BATS_TEST_DIRNAME/../lib/session-start/plugin-update-notice.sh"
+HOOK="$BATS_TEST_DIRNAME/../src/session-start/plugin-update-notice.sh"
 SESSION_START="$BATS_TEST_DIRNAME/../session-start.sh"
 
 # 親リポの GIT_* と実行環境の CLAUDE_CONFIG_DIR を外して起動する（session-start.bats と同形）。

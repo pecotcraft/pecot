@@ -715,7 +715,7 @@ def test_scan_reads_shell_under_tests_but_not_under_hooks(tmp_path: Path) -> Non
                 "plugins/p/scripts/release/tests/audit.test.sh": 'echo "$UNDECLARED_RELEASE_TEST"\n',
                 "plugins/p/scripts/x/tests/case.bats": 'echo "$UNDECLARED_BATS $BATS_TEST_DIRNAME"\n',
                 "plugins/p/hooks/tests/session-start.test.sh": 'echo "$HOOKS_TEST_ONLY"\n',
-                "plugins/p/hooks/lib/core/dispatcher.sh": 'echo "$HOOKS_LIB_ONLY"\n',
+                "plugins/p/hooks/src/core/dispatcher.sh": 'echo "$HOOKS_LIB_ONLY"\n',
                 "plugins/p/cli/src/helper.sh": 'echo "$NOT_IN_SCOPE_SH"\n',
             },
         )

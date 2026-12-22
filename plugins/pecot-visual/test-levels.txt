@@ -57,4 +57,3 @@ component-integration scripts/
 system-integration scripts/release/tests/audit-mcp-dist.bats
 system scripts/release/tests/publish-mcp-dist.bats
 component scripts/ci/tests/text-violation-guidance.bats
-component scripts/pptx-compare/tests/usage-comment.bats

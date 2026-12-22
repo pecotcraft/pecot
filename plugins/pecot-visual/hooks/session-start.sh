@@ -10,18 +10,18 @@ PECOTV_DIR="${PROJECT_DIR}/.pecotv"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -d "$PECOTV_DIR" ]; then
-    CLAUDE_PROJECT_DIR="$PROJECT_DIR" "${SCRIPT_DIR}/lib/core/pecotv-gitignore-ensure.sh" || true
+    CLAUDE_PROJECT_DIR="$PROJECT_DIR" "${SCRIPT_DIR}/src/core/pecotv-gitignore-ensure.sh" || true
 fi
 
 # dispatcher は ${CLAUDE_PROJECT_DIR} で hooks-config.json を探すので、source の前に export する。
 export CLAUDE_PROJECT_DIR="$PROJECT_DIR"
-source "${SCRIPT_DIR}/lib/core/config-dispatcher.sh"
+source "${SCRIPT_DIR}/src/core/config-dispatcher.sh"
 
 # MCP のサーバが node の版で起動を拒むとき、Claude Code では failed と見えるだけなので、理由を systemMessage と additionalContext に出す。
 NODE_RUNTIME_MESSAGE=""
 if pecotv_hook_enabled "node-runtime-notice" true; then
-    # shellcheck source=lib/core/node-runtime-notice.sh
-    source "${SCRIPT_DIR}/lib/core/node-runtime-notice.sh"
+    # shellcheck source=src/core/node-runtime-notice.sh
+    source "${SCRIPT_DIR}/src/core/node-runtime-notice.sh"
     NODE_RUNTIME_MESSAGE="$(pecotv_node_runtime_message "$(cd "${SCRIPT_DIR}/.." && pwd)" || true)"
 fi
 _HOOK_BODY_FILE="$(mktemp)"
@@ -50,6 +50,6 @@ trap _emit_session_start EXIT
 
 # ensure の後に置く（ブランチを跨いだ直後に .gitignore が消えていても、判定が index だけで決まる）。
 # source すると notice の `exit 0` で後ろの plugin-update-notice が飛ぶので、子プロセスで呼ぶ。
-"${SCRIPT_DIR}/lib/session-start/gitignore-track-notice.sh" || true
+"${SCRIPT_DIR}/src/session-start/gitignore-track-notice.sh" || true
 
-"${SCRIPT_DIR}/lib/session-start/plugin-update-notice.sh" || true
+"${SCRIPT_DIR}/src/session-start/plugin-update-notice.sh" || true

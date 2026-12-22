@@ -19,7 +19,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['index.ts', 'lib/**/*.ts'],
+      include: ['index.ts', 'src/**/*.ts'],
       thresholds: {
         lines: 90,
         branches: 90,

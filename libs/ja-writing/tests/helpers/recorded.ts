@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { TextlintResult } from '@textlint/types'
 import { createTestLinter, createTextlintKernelDescriptor } from 'textlint-tester/lib/src/textlint-tester.js'
-import type { CaseFrames, Frame } from '../../lib/rules/no-omitted-argument/case-frames.ts'
-import { createRule } from '../../lib/rules/no-omitted-argument/rule.ts'
-import type { Analyzer } from '../../lib/rules/no-omitted-argument/rule.ts'
+import type { CaseFrames, Frame } from '../../src/rules/no-omitted-argument/case-frames.ts'
+import { createRule } from '../../src/rules/no-omitted-argument/rule.ts'
+import type { Analyzer } from '../../src/rules/no-omitted-argument/rule.ts'
 
 const FIXTURES = path.join(import.meta.dirname, '..', 'fixtures')
 

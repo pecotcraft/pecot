@@ -1,9 +1,9 @@
 import type { TxtDocumentNode, TxtParentNode } from '@textlint/ast-node-types'
 import { describe, expect, it } from 'vitest'
 import { givenStep, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
-import { itemNamesOf } from '../lib/text/item-names.ts'
-import { CODE_MASK, sentencesOf } from '../lib/text/sentences.ts'
-import { bunsetsuOf, tokensOf } from '../lib/text/tokens.ts'
+import { itemNamesOf } from '../src/text/item-names.ts'
+import { CODE_MASK, sentencesOf } from '../src/text/sentences.ts'
+import { bunsetsuOf, tokensOf } from '../src/text/tokens.ts'
 import { explains } from './helpers/explains.ts'
 import { parseMarkdown } from './helpers/markdown.ts'
 

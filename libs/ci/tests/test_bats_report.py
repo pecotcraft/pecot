@@ -23,7 +23,7 @@ from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[3]
 _REPORT = "libs/ci/src/test_report"
-_LANE = {"NX_TASK_TARGET_PROJECT": "pecot-visual", "NX_TASK_TARGET_TARGET": "test-compare"}
+_LANE = {"NX_TASK_TARGET_PROJECT": "pecot-visual", "NX_TASK_TARGET_TARGET": "test-skills"}
 _SETUP = "setup() {\n    bats_load_library pecot-bats\n}\n\n"
 
 pytestmark = pytest.mark.skipif(
@@ -177,14 +177,14 @@ def test_labels_and_times(tmp_path: Path) -> None:
     with then_step("テストスイート・パス・機能の階層・枠組みのラベルが付き、時刻はミリ秒になる"):
         path = "plugins/p/tests/sample.bats"
         assert _label(result, "project") == ["pecot-visual"]
-        assert _label(result, "lane") == ["test-compare"]
+        assert _label(result, "lane") == ["test-skills"]
         assert _label(result, "parentSuite") == [path]
         assert _label(result, "epic") == ["pecot-visual"]
         assert _label(result, "feature") == ["plugins/p/tests"]
         assert _label(result, "story") == [path]
         assert _label(result, "language") == ["bash"]
         assert _label(result, "framework") == ["bats"]
-        assert result["fullName"] == f"pecot-visual:test-compare {path}#通る"
+        assert result["fullName"] == f"pecot-visual:test-skills {path}#通る"
         assert isinstance(result["start"], int) and isinstance(result["stop"], int)
         assert 1_000_000_000_000 < result["start"] <= result["stop"]
 

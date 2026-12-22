@@ -5,16 +5,16 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 cd "$PECOTV_PLUGIN_ROOT"
 
-# --scope=slidev|cli|hooks|release|compare|skills でテストスイート（pecot-visual:test-<scope>）の範囲に絞る。引数なしは全部。
+# --scope=slidev|cli|hooks|release|skills でテストスイート（pecot-visual:test-<scope>）の範囲に絞る。引数なしは全部。
 # PECOTV_SKIP_INSTALL=1 は nx 専用で、install・check-pm-guard・build を飛ばす。本ファイルや lock を足したら nx.json の pecotvPluginTestGlobals に足す。
 SCOPE="all"
 for arg in "$@"; do
     case "$arg" in
-        --scope=cli | --scope=slidev | --scope=hooks | --scope=release | --scope=compare | --scope=skills | --scope=all)
+        --scope=cli | --scope=slidev | --scope=hooks | --scope=release | --scope=skills | --scope=all)
             SCOPE="${arg#--scope=}"
             ;;
         *)
-            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=cli|slidev|hooks|release|compare|skills|all)" >&2
+            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=cli|slidev|hooks|release|skills|all)" >&2
             exit 1
             ;;
     esac
@@ -30,16 +30,14 @@ RUN_CLI=false
 RUN_SLIDEV=false
 RUN_HOOKS=false
 RUN_RELEASE=false
-RUN_COMPARE=false
 RUN_SKILLS=false
 case "$SCOPE" in
     cli) RUN_CLI=true ;;
     slidev) RUN_SLIDEV=true ;;
     hooks) RUN_HOOKS=true ;;
     release) RUN_RELEASE=true ;;
-    compare) RUN_COMPARE=true ;;
     skills) RUN_SKILLS=true ;;
-    all) RUN_CLI=true; RUN_SLIDEV=true; RUN_HOOKS=true; RUN_RELEASE=true; RUN_COMPARE=true; RUN_SKILLS=true ;;
+    all) RUN_CLI=true; RUN_SLIDEV=true; RUN_HOOKS=true; RUN_RELEASE=true; RUN_SKILLS=true ;;
 esac
 
 # shellcheck source=pnpm-lib.sh
@@ -204,26 +202,6 @@ if [ "$RUN_RELEASE" = true ]; then
     cat "$publish_log"
     rm -f "$publish_log"
     [ "$release_rc" -eq 0 ] || exit "$release_rc"
-fi
-
-if [ "$RUN_COMPARE" = true ]; then
-    # pptx 前後比較 (#1073) は cli/dist を使う。nx 経由で重ねて build すると、並行する test-cli の dist を消す。
-    if [ "$SKIP_SHARED" = false ] && [ "$RUN_CLI" = false ]; then
-        echo "==> $PNPM --filter @pecot/pecotv-cli run build (pptx 比較スクリプト用の cli/dist)"
-        # shellcheck disable=SC2086
-        ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run build )
-    fi
-
-    # page-compare (#1341) は cli/dist を使わないが、同じテストスイートで一緒に動かす。
-    echo "==> pecotv pptx-compare / page-compare のテスト (各 tests/ 配下の *.bats を、find | sort の順に bats で実行)"
-    for compare_tests_dir in pptx-compare page-compare; do
-        if [ -z "$(find "$PECOTV_PLUGIN_ROOT/scripts/$compare_tests_dir/tests" -name '*.bats' 2> /dev/null)" ]; then
-            echo "ERROR: scripts/$compare_tests_dir/tests/ 配下に *.bats が見つかりません (消失か、find の失敗)。" >&2
-            exit 1
-        fi
-    done
-    mapfile -t compare_test_files < <(find "$PECOTV_PLUGIN_ROOT/scripts/pptx-compare/tests" "$PECOTV_PLUGIN_ROOT/scripts/page-compare/tests" -name '*.bats' | LC_ALL=C sort)
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/ci/src/test_report/bats/run.sh" "${compare_test_files[@]}"
 fi
 
 if [ "$RUN_SKILLS" = true ]; then

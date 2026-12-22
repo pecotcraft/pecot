@@ -1,7 +1,7 @@
 ---
 name: japanese-writing
 description: 日本語の文書を作成する手順。設計書・手順書・README・コミットメッセージ・Issue と PR の本文・コメント・SKILL.md を日本語で作成するときに、最初の文を書く前に使う。会話での応答には使わない。
-allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
+allowed-tools: Bash(bash libs/ja-writing/bin/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
 ---
 
 # 日本語の文書の作成
@@ -14,7 +14,7 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 ### Step 1: 規則を確認する
 
-リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
+リポのルートで `bash libs/ja-writing/bin/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
 
 次のコマンドも `run_in_background` で起動し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
 

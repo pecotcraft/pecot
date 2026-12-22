@@ -7,7 +7,7 @@ bats_require_minimum_version 1.5.0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
     GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
-HOOK="$BATS_TEST_DIRNAME/../lib/core/pecotv-dir-init.sh"
+HOOK="$BATS_TEST_DIRNAME/../src/core/pecotv-dir-init.sh"
 
 # git の操作もフックの起動も GIT_* を外して行う。
 _GIT_ISOLATE=(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \

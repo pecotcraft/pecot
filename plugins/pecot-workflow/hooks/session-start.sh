@@ -10,6 +10,6 @@
 # merge-hook-outputs.sh はスクリプトごとに出力を判定する。同じスクリプト内では入り込む。
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 INPUT=$(cat)
-source "$SCRIPT_DIR/lib/core/project-root.sh" "$INPUT"
+source "$SCRIPT_DIR/src/core/project-root.sh" "$INPUT"
 
-echo "$INPUT" | "$SCRIPT_DIR/lib/core/merge-hook-outputs.sh" "$SCRIPT_DIR/lib/session-start-common.sh" "$SCRIPT_DIR/lib/core/session-title.sh"
+echo "$INPUT" | "$SCRIPT_DIR/src/core/merge-hook-outputs.sh" "$SCRIPT_DIR/src/session-start-common.sh" "$SCRIPT_DIR/src/core/session-title.sh"

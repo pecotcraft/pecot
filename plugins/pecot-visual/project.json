@@ -87,7 +87,6 @@
         "test-cli",
         "test-slidev",
         "test-hooks",
-        "test-compare",
         "test-release",
         "test-skills",
         "test-features",
@@ -285,28 +284,6 @@
       },
       "options": {
         "command": "rm -rf test-results/test-hooks/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks",
-        "cwd": "plugins/pecot-visual"
-      }
-    },
-    "test-compare": {
-      "executor": "nx:run-commands",
-      "inputs": [
-        "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
-        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
-        "{projectRoot}/scripts/pptx-compare/**/*",
-        "{projectRoot}/scripts/page-compare/**/*",
-        "sharedGlobals",
-        "pecotvPluginTestGlobals",
-        "cliProduction"
-      ],
-      "dependsOn": ["install", "check-pm-guard", "build-cli"],
-      "outputs": ["{projectRoot}/test-results/test-compare/allure-results"],
-      "metadata": {
-        "description": "依存更新の前後比較スクリプト (#1073) の検証。ページ画像を画素で比べる page-compare (#1341) の検証も同じテストスイートで実行する。pptx-compare の被テストスクリプトは cli/dist の archive・xml-engine・preview-normalize を import する。fixture の合成にも同じ writer を使う。そのため cliProduction を inputs に入れる。入れないと cli/src の変更でキャッシュがヒットし、古い cli/dist に対する判定のまま緑になる。compare-cx-measure のテストは、scripts/pptx-compare/tests/fixtures の汎用の config.yml を読む。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する。テストスイート内で cli を再 build すると、prebuild の dist 削除が並行する test-cli の E2E から CLI を奪う。この現象は #1084 で、実際の実行での間欠的な失敗として観測した。"
-      },
-      "options": {
-        "command": "rm -rf test-results/test-compare/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=compare",
         "cwd": "plugins/pecot-visual"
       }
     },

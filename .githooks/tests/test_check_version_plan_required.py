@@ -1637,7 +1637,6 @@ def test_real_07_pass_dev_only_files_without_plan(real_nx: _RealNx) -> None:
             "plugins/pecot-workflow/cli/tests/probe.test.ts",
             "plugins/pecot-tools/scripts/ci/probe.sh",
             "plugins/pecot-visual/cli/eslint.config.js",
-            "plugins/pecot-visual/scripts/pptx-compare/probe.mjs",
             "libs/text-rules/vitest.config.ts",
             "plugins/pecot-workflow/scripts/ci/run-tests.sh",
             "plugins/pecot-workflow/interface/authored.yaml",

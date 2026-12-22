@@ -17,7 +17,7 @@ def test_valid_entry_point_passes(script_dir: Path, tmp_path: Path, run_script) 
             "#!/bin/bash\n"
             "# Good entry point\n"
             'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
-            'LIB="$SCRIPT_DIR/lib"\n'
+            'LIB="$SCRIPT_DIR/src"\n'
             'source "$LIB/core/config.sh"\n'
             "INPUT=$(cat)\n"
             '"$LIB/core/handler.sh"\n'

@@ -12,7 +12,7 @@ JA_RE='[\x{3000}-\x{30FF}\x{3400}-\x{9FFF}\x{F900}-\x{FAFF}\x{FF00}-\x{FFEF}]'
 
 # 例外: エージェントへのメッセージではなく、利用者の .gitignore へ書き出す内容（heredoc の中のコメント行）。
 # 書き換えると、書き出した .gitignore との差が出る。ファイルと行の内容で名指しする。
-EXC_FILE='hooks/lib/core/pecotv-gitignore-ensure.sh'
+EXC_FILE='hooks/src/core/pecotv-gitignore-ensure.sh'
 EXC_TEXT='# pecotv の生成物を管理外にする許可の一覧。追跡する設定は無い。'
 
 # .sh の非コメント行を `path:line:text` で出す。

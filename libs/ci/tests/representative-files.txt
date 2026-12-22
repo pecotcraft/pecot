@@ -93,7 +93,7 @@ plugins/pecot-workflow/cli/src/main.ts
 plugins/pecot-workflow/cli/templates/comment/plan.md
 plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts
 plugins/pecot-workflow/cli/tests/parity/baseline.json
-plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh
+plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh
 plugins/pecot-workflow/interface/authored.yaml
 plugins/pecot-workflow/interface/generated.json
 plugins/pecot-workflow/project.json

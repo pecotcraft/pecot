@@ -18,7 +18,7 @@ setup_resources() {
     checkout="$(mktemp -d)"
     if git clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" https://github.com/pecotcraft/pecot.git "$checkout" \
         && git -C "$checkout" sparse-checkout set libs/ja-writing/scripts; then
-        timeout --kill-after=10 270 bash "$checkout/libs/ja-writing/scripts/setup-resources.sh" || code=$?
+        timeout --kill-after=10 270 bash "$checkout/libs/ja-writing/bin/setup-resources.sh" || code=$?
         [ "$code" -eq 0 ] || echo "warning: could not build KNP (exit code $code); the japanese-writing skill builds it later" >&2
     else
         echo "warning: could not fetch libs/ja-writing/scripts at $ref; skipped building KNP" >&2

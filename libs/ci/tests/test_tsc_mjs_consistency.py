@@ -15,9 +15,9 @@ _COPIES = (
     "plugins/pecot-visual/assets/slidev/scripts/tsc.mjs",
     "plugins/pecot-tools/cli/scripts/tsc.mjs",
     "plugins/pecot-workflow/cli/scripts/tsc.mjs",
-    "libs/text-rules/scripts/tsc.mjs",
-    "libs/workflow-core/scripts/tsc.mjs",
-    "libs/interface-spec/scripts/tsc.mjs",
+    "libs/text-rules/bin/tsc.mjs",
+    "libs/workflow-core/bin/tsc.mjs",
+    "libs/interface-spec/bin/tsc.mjs",
     "plugins/pecot-coordinator/scripts/tsc.mjs",
 )
 

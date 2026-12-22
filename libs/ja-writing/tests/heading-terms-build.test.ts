@@ -9,7 +9,7 @@ import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
 const run = promisify(execFile)
-const BUILDER = path.join(import.meta.dirname, '..', 'scripts', 'resources', 'heading-terms.mjs')
+const BUILDER = path.join(import.meta.dirname, '..', 'bin', 'resources', 'heading-terms.mjs')
 
 const MARKDOWN = [
   '---',

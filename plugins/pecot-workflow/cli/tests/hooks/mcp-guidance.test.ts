@@ -1,4 +1,4 @@
-// 移行後の案内文（hooks/lib/core/mcp-guidance.sh）を固定する。
+// 移行後の案内文（hooks/src/core/mcp-guidance.sh）を固定する。
 // 各関数の出力の全文と、対応する MCP ツール名があり、pecot の起動形が無いことを確かめる。
 import path from 'node:path'
 
@@ -9,7 +9,7 @@ import { runShell } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const guidanceScript = path.resolve(import.meta.dirname, '../../../hooks/lib/core/mcp-guidance.sh')
+const guidanceScript = path.resolve(import.meta.dirname, '../../../hooks/src/core/mcp-guidance.sh')
 
 // pecot の起動形: `pecot <語>`・`$PECOT`・`bin/pecot`。
 const launcherForm = /(?<![\w-])pecot\s+[a-z]|\$PECOT|bin\/pecot/

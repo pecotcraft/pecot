@@ -481,7 +481,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "ci:test-ci",
                     "pecot-workflow:test-release",
                     "pecot-visual:test-hooks",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-release",
                     "pecot-visual:test-skills",
                     "pecot-tools:test-release",
@@ -492,7 +491,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "libs/ci/src/test_report/bats/run.sh",
                 {
                     "ci:test-ci",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-hooks",
                     "pecot-visual:test-skills",
                     "pecot-visual:test-release",
@@ -693,13 +691,12 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
         attach_json("graph.json のタスクの依存", {task: sorted(ids) for task, ids in deps.items()})
         lanes = [t for t in tasks["tasks"] if t.startswith("pecot-visual:test-")]
     with then_step("テストスイートが install と build を共有して待つ"):
-        assert "pecot-visual:test-compare" in lanes, lanes
+        assert "pecot-visual:test-release" in lanes, lanes
         for lane in lanes:
             assert "pecot-visual:install" in deps[lane], f"{lane} が install に依存しない"
         for lane in (
             "pecot-visual:test-cli",
             "pecot-visual:test-release",
-            "pecot-visual:test-compare",
         ):
             assert "pecot-visual:build-cli" in deps[lane], f"{lane} が build-cli に依存しない"
         # 共有ステップは task graph 上で project ごとの 1 件が載る。
@@ -884,7 +881,6 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-visual/cli/src/version.ts",
                 {
                     "pecot-visual:test-cli",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-features",
                     "pecot-visual:test-features-system",
                 },
@@ -1107,7 +1103,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             (
-                "plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh",
+                "plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh",
                 {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-features",

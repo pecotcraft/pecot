@@ -18,7 +18,7 @@
     "scenario-runs": "./bin/scenario-runs.mjs"
   },
   "scripts": {
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",
