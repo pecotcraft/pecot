@@ -146,7 +146,7 @@ SKILL.md の Step 1〜4 で、仕様 JSON の項目・座標の換算・除外�
 
 - 定義: 文字列中の数値部分を数値として比較する（`Intl.Collator(undefined, { numeric: true })` 相当）
 - `img2.png` < `img10.png` になる（単純な辞書順では逆になる）
-- ゼロ埋めの有無が混在すると結果が直感とずれる場合がある（`img01.png` と `img1.png` の混在など）
+- 数値が同じファイル名（`img01.png` と `img1.png` など）は、桁数の多い方を先にする
 
 ## 画像の除外（skip）
 
