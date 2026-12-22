@@ -47,7 +47,7 @@ const sync: Job = workflow.jobs['sync'] ?? { steps: [] }
 const finish: Job = workflow.jobs['finish'] ?? { steps: [] }
 const steps = sync.steps
 const PECOT_ACTION = /^pecotcraft\/pecot\/actions\/([a-z-]+)@pecot-actions\/v\d+\.\d+\.\d+$/
-const tokenCondition = '(vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != \'\' || vars.PECOT_BOARD_SYNC_USE_PAT == \'true\')'
+const tokenCondition = '(vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\' || vars.PECOT_BOARD_SYNC_USE_PAT == \'true\')'
 const finishStep = finish.steps.find(step => PECOT_ACTION.exec(step.uses ?? '')?.[1] === 'session-finish') ?? {}
 const syncStep = steps.find(step => PECOT_ACTION.exec(step.uses ?? '')?.[1] === 'board-sync') ?? {}
 const branchStep = finish.steps.find(step => step.id === 'branch') ?? {}
@@ -88,7 +88,7 @@ describe('pecot-board-sync.yml', () => {
     const job = givenStepSync('pecot-board-sync.yml に sync の job がある', () => sync)
     const condition = whenStepSync('sync の if を読む', () => job.if ?? '')
     thenStepSync('if が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、secrets を参照しない', () => {
-      expect(condition).toContain('vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != \'\'')
+      expect(condition).toContain('vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\'')
       expect(condition).toContain('vars.PECOT_BOARD_SYNC_USE_PAT == \'true\'')
       expect(condition).toContain('github.actor != \'dependabot[bot]\'')
       expect(condition).toContain('(github.event_name != \'pull_request\' || github.event.pull_request.head.repo.full_name == github.repository)')
@@ -212,16 +212,16 @@ describe('pecot-board-sync.yml', () => {
     })
   })
 
-  it('pecot-board-sync.yml が参照する variable と secret は、PECOT_BOARD_SYNC_ で始まる 4 つだけになる', async () => {
-    await explains('`pecot-board-sync.yml` のテストです。`pecot-board-sync.yml` が参照する変数と secret の名前が `PECOT_BOARD_SYNC_` で始まる 4 つであることを確認します。')
+  it('pecot-board-sync.yml が参照する variable と secret は、App の鍵の 2 つと PAT の組の 2 つだけになる', async () => {
+    await explains('`pecot-board-sync.yml` のテストです。参照する変数と secret の名前が、App の鍵の 2 つと、PAT の組の 2 つだけであることを確認します。')
     const text = givenStepSync('pecot-board-sync.yml のコメントを除いた記述がある', () => active)
-    const names = whenStepSync('pecot-board-sync.yml が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.(PECOT_BOARD_SYNC_[A-Z_]+)/g), match => match[1] ?? '')))
-    thenStepSync('名前が PECOT_BOARD_SYNC_ で始まる 4 つになっている', () => {
+    const names = whenStepSync('pecot-board-sync.yml が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.(PECOT_[A-Z_]+)/g), match => match[1] ?? '')))
+    thenStepSync('名前が App の鍵の 2 つと PAT の組の 2 つになっている', () => {
       expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
-        'PECOT_BOARD_SYNC_APP_CLIENT_ID',
-        'PECOT_BOARD_SYNC_APP_PRIVATE_KEY',
         'PECOT_BOARD_SYNC_TOKEN',
         'PECOT_BOARD_SYNC_USE_PAT',
+        'PECOT_WORKFLOW_APP_CLIENT_ID',
+        'PECOT_WORKFLOW_APP_PRIVATE_KEY',
       ])
     })
   })

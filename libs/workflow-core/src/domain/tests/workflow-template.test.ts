@@ -182,8 +182,8 @@ describe('evaluateRequirements', () => {
   })
 
   it('自前の App の変数と secret が存在しても、モデルの認証の項目だけを返す', async () => {
-    await explains('必要な設定の判定のテストです。`PECOT_AGENT_APP_*` の変数と secret が存在する場合も、結果にはモデルの認証の項目だけが含まれることを確認します。')
-    const withApp = givenStepSync('自前の App の変数と secret が存在する', () => names(['PECOT_AGENT_APP_PRIVATE_KEY'], ['PECOT_AGENT_APP_CLIENT_ID']))
+    await explains('必要な設定の判定のテストです。`PECOT_WORKFLOW_APP_*` の変数と secret が存在する場合も、結果にはモデルの認証の項目だけが含まれることを確認します。')
+    const withApp = givenStepSync('自前の App の変数と secret が存在する', () => names(['PECOT_WORKFLOW_APP_PRIVATE_KEY'], ['PECOT_WORKFLOW_APP_CLIENT_ID']))
     const results = whenStepSync('必要な設定を判定する', () => evaluateRequirements(requirements, withApp))
     thenStepSync('モデルの認証の項目だけを返す', () => {
       expect(results).toEqual([{ name: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*', state: 'missing' }])
@@ -222,9 +222,9 @@ describe('evaluateRequirements（board-sync）', () => {
   const requirements = findWorkflowTemplate('board-sync')?.requirements ?? []
 
   it.for([
-    { name: 'App の変数と secret', secrets: ['PECOT_BOARD_SYNC_APP_PRIVATE_KEY'], variables: ['PECOT_BOARD_SYNC_APP_CLIENT_ID'], state: 'ok' },
+    { name: 'App の変数と secret', secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], state: 'ok' },
     { name: 'PAT の変数と secret', secrets: ['PECOT_BOARD_SYNC_TOKEN'], variables: ['PECOT_BOARD_SYNC_USE_PAT'], state: 'ok' },
-    { name: 'App の変数だけ', secrets: [], variables: ['PECOT_BOARD_SYNC_APP_CLIENT_ID'], state: 'missing' },
+    { name: 'App の変数だけ', secrets: [], variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], state: 'missing' },
   ])('$name があると、token の組の項目を $state にする', async (row) => {
     await explains(`\`board-sync\` のワークフローの、必要な設定の判定のテストです。${row.name}がある場合に、トークンの組の項目を \`${row.state}\` と判定することを確認します。`)
     const settings = givenStepSync(`${row.name}が存在する`, () => names(row.secrets, row.variables))
