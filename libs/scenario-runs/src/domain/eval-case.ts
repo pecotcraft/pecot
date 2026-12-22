@@ -44,6 +44,9 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'issue_comment_check',
   'pr_check',
   'pr_restack',
+  'pr_wait',
+  'pr_attachment_render',
+  'pr_attachment_create',
   'release_check',
   'workflow_install',
   'workflow_doctor',
@@ -72,13 +75,8 @@ const GIT_COMMANDS: readonly string[] = [
   'remote -v', 'remote get-url', 'push origin', 'push -u origin',
 ]
 
-// 子が node で動かせるスキルのスクリプト
-const SKILL_SCRIPTS: readonly string[] = [
-  'w-pr/scripts/fetch-render.cjs',
-  'w-pr/scripts/push-ops-files.cjs',
-  'w-pr/scripts/serve-preview.cjs',
-  'w-pr/scripts/wait-pr.cjs',
-]
+// 試行ごとに、mock の github のサーバが fixture を返す順を最初に戻す
+const GITHUB_MOCK_RESET = 'if [ -n "${EVAL_GITHUB_API_URL:-}" ]; then node -e \'fetch(process.env.EVAL_GITHUB_API_URL + "/__eval/reset", { method: "POST" }).catch(() => {})\'; fi'
 
 // push は origin（scaffold の手元の bare リポ）にだけ許す。リモートの URL は書き換えさせない
 const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -89,8 +87,7 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
     'ReadMcpResourceTool',
     'ListMcpResourcesTool',
     ...GIT_COMMANDS.map(command => `Bash(git ${command} *)`),
-    // スキルの allowed-tools は eval の許可を広げないので、スクリプトと node のテストを名指しで許す
-    ...SKILL_SCRIPTS.map(script => `Bash(node */skills/${script} *)`),
+    // スキルの allowed-tools は eval の許可を広げないので、node のテストを名指しで許す
     'Bash(node --test *)',
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
@@ -330,7 +327,7 @@ export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
   if (input.scaffolds.length > 0) {
     context.push('  scaffold_script: setup.sh')
     const sources = input.scaffolds.map((scaffold, index) => `source "$(dirname "$0")/${scaffoldFile(index, scaffold)}"`)
-    files.set('setup.sh', ['#!/usr/bin/env bash', 'set -euo pipefail', ...sources, ''].join('\n'))
+    files.set('setup.sh', ['#!/usr/bin/env bash', 'set -euo pipefail', GITHUB_MOCK_RESET, ...sources, ''].join('\n'))
     for (const [index, scaffold] of input.scaffolds.entries()) files.set(scaffoldFile(index, scaffold), scaffold.script)
   }
   if (history.length > 0) {

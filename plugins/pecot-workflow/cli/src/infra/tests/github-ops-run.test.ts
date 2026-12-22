@@ -1,0 +1,102 @@
+// pecot-github-ops.yml の operation の起動と結果の読み取りを、GitHub のテストダブルのサーバで確かめる。
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
+import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
+import { parseOpsResult, runOpsOperation } from '../github-ops-run.js'
+
+useIsolatedEnvironment()
+
+const REPOSITORY = { owner: 'acme', repository: 'app' }
+const BASE = '/repos/acme/app'
+const DISPATCHES = `${BASE}/actions/workflows/pecot-github-ops.yml/dispatches`
+const RUN_URL = 'https://github.com/acme/app/actions/runs/5'
+const DISPATCH: Parameters<typeof runOpsOperation>[2] = { operation: 'markdown-render', requestId: 'abc12345', params: { branch: 'pecot-render/abc12345' } }
+const FAST = { pollMilliseconds: 10, limitMilliseconds: 200 }
+
+function rule(method: string, path_: string, status: number, body: unknown): ResponseRule {
+  return { match: { method, path: path_ }, respond: typeof body === 'string' ? { status, text: body } : { status, body }, times: 100 }
+}
+
+function run(status: string): Record<string, unknown> {
+  return { id: 5, name: 'pecot github-ops markdown-render abc12345', status, html_url: RUN_URL }
+}
+
+// 起動を受け、1 回目の一覧は実行中、次の読み取りで完了した実行を返し、job のログに結果の行を出す
+function finishedRun(resultLine: string): readonly ResponseRule[] {
+  return [
+    rule('GET', BASE, 200, { default_branch: 'trunk' }),
+    rule('POST', DISPATCHES, 204, {}),
+    rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [run('in_progress')] }),
+    rule('GET', `${BASE}/actions/runs/5`, 200, run('completed')),
+    rule('GET', `${BASE}/actions/runs/5/jobs`, 200, { jobs: [{ id: 8, conclusion: 'skipped' }, { id: 9, conclusion: 'success' }] }),
+    rule('GET', `${BASE}/actions/jobs/9/logs`, 200, `2026-01-01T00:00:00Z setup\n2026-01-01T00:00:01Z ${resultLine}\n`),
+  ]
+}
+
+const opened: FakeGithub[] = []
+
+afterEach(async () => {
+  await Promise.all(opened.splice(0).map(async (github) => {
+    await github.close()
+  }))
+})
+
+async function clientFor(rules: readonly ResponseRule[]): Promise<{ readonly github: FakeGithub, readonly client: GitHubClient }> {
+  const github = await startFakeGithub(rules)
+  opened.push(github)
+  setEnvironment({ PECOT_GITHUB_API_URL: github.url })
+  return { github, client: new GitHubClient({ token: 'gho_faketoken', diagnostics: ignoredDiagnostics }) }
+}
+
+describe('runOpsOperation', () => {
+  it('実行が完了して ok が true の結果を出すと、既定のブランチで起動した実行の結果と URL を返す', async () => {
+    await explains('operation の起動から結果の読み取りまでのテストです。既定のブランチで起動し、実行の完了を待って、スキップされなかった job のログから結果を読むことを確認します。')
+    const { github, client } = await givenStep('実行が完了し、job のログに ok が true の結果がある', async () => await clientFor(finishedRun('PECOT_RESULT {"ok":true,"result":{"sha":"abc"}}')))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('結果と実行の URL を返し、起動の要求に operation・request_id・params が入る', () => {
+      expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
+      const dispatched = github.requests().find(request => request.type === 'rest' && request.method === 'POST')
+      expect(dispatched).toMatchObject({ body: { ref: 'trunk', inputs: { operation: 'markdown-render', request_id: 'abc12345', params: '{"branch":"pecot-render/abc12345"}' } } })
+    })
+  })
+
+  it('実行が ok が false の結果を出すと、失敗の種類と文を含む operation-failed を返す', async () => {
+    await explains('operation が失敗した場合のテストです。job のログの結果が `ok: false` の場合に、`error` の種類と文を含む `operation-failed` を返すことを確認します。')
+    const { client } = await givenStep('実行が完了し、job のログに ok が false の結果がある', async () => await clientFor(finishedRun('PECOT_RESULT {"ok":false,"error":{"kind":"github-auth","message":"bad token"}}')))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('operation-failed を返す', () => {
+      expect(outcome).toMatchObject({ kind: 'stopped', code: 'operation-failed', message: `github-auth: bad token (${RUN_URL})` })
+    })
+  })
+
+  it.for([
+    { name: '起動が 404 になる', rules: [rule('POST', DISPATCHES, 404, { message: 'Not Found' })], code: 'workflow-missing' },
+    { name: '起動が 422 になる', rules: [rule('POST', DISPATCHES, 422, { message: 'Unexpected inputs' })], code: 'operation-unknown' },
+    { name: '起動した実行が一覧に現れない', rules: [rule('POST', DISPATCHES, 204, {}), rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [] })], code: 'run-not-found' },
+    { name: '実行が上限までに完了しない', rules: [rule('POST', DISPATCHES, 204, {}), rule('GET', `${BASE}/actions/workflows/pecot-github-ops.yml/runs`, 200, { workflow_runs: [run('in_progress')] }), rule('GET', `${BASE}/actions/runs/5`, 200, run('in_progress'))], code: 'timeout' },
+  ])('$name と、$code で止まる', async ({ name, rules, code }) => {
+    await explains(`operation を完了まで進められない場合のテストです。条件が「${name}」の場合に、\`${code}\` で止まることを確認します。`)
+    const { client } = await givenStep(name, async () => await clientFor([rule('GET', BASE, 200, { default_branch: 'main' }), ...rules]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, FAST))
+    thenStepSync('止まった理由を返す', () => {
+      expect(outcome).toMatchObject({ kind: 'stopped', code })
+    })
+  })
+})
+
+describe('parseOpsResult', () => {
+  it('結果の行が無いログを渡すと、undefined を返す', async () => {
+    await explains('job のログから結果の行を読む関数のテストです。`PECOT_RESULT` の行が無い場合に、`undefined` を返すことを確認します。')
+    const log = await givenStep('結果の行の無いログがある', () => 'setup\nrun\n')
+    const result = await whenStep('ログから結果を読む', () => parseOpsResult(log))
+    thenStepSync('undefined を返す', () => {
+      expect(result).toBeUndefined()
+    })
+  })
+})

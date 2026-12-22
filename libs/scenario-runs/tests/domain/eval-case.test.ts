@@ -124,7 +124,10 @@ describe('evalCaseFiles', () => {
       ])
       expect(files.get('prompt.md')).toBe('---\nmax_turns: 60\ntimeout_seconds: 1200\nallowed_tools: [Read, Glob, Grep, Skill]\n---\n\n#10 の次のサブタスクを\n1 件作ってください\n')
       expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\ncontext:\n  scaffold_script: setup.sh\n')
-      expect(files.get('setup.sh')).toBe('#!/usr/bin/env bash\nset -euo pipefail\nsource "$(dirname "$0")/scaffold/1-common.sh"\nsource "$(dirname "$0")/scaffold/2-plan.sh"\n')
+      const lines = (files.get('setup.sh') ?? '').split('\n')
+      expect(lines.slice(0, 2)).toEqual(['#!/usr/bin/env bash', 'set -euo pipefail'])
+      expect(lines[2]).toContain('/__eval/reset')
+      expect(lines.slice(3)).toEqual(['source "$(dirname "$0")/scaffold/1-common.sh"', 'source "$(dirname "$0")/scaffold/2-plan.sh"', ''])
       expect(files.get('scaffold/2-plan.sh')).toBe('echo plan\n')
       expect(files.get('mocks/github/issue_read.md')).toBe('{}\n')
       expect(files.get('mocks/thread/request_decision.md')).toBe('ok\n')
@@ -205,14 +208,14 @@ describe('executionLimits', () => {
 
 describe('allowedTools', () => {
   it('pecot-workflow には git と pecot のツールを許し、ほかのプラグインには何も足さない', async () => {
-    await explains('子に許すツールのテストです。pecot-workflow の場合に、origin への push を含む git・名指ししたスキルのスクリプト・MCP ツールを許すことを確認します。決まっていないプラグインには空を返します。')
+    await explains('子に許すツールのテストです。pecot-workflow の場合に、origin への push を含む git・MCP ツールを許すことを確認します。決まっていないプラグインには空を返します。')
     const plugins = givenStepSync('pecot-workflow と pecot-tools がある', () => ['pecot-workflow', 'pecot-tools'])
     const tools = whenStepSync('許すツールを求める', () => plugins.map(plugin => allowedTools(plugin)))
     thenStepSync('pecot-workflow にだけ許すツールを返す', () => {
       expect(tools[0]).toContain('Bash(git status *)')
       expect(tools[0]).toContain('Bash(git push origin *)')
       expect(tools[0]).not.toContain('Bash(git push *)')
-      expect(tools[0]).toContain('Bash(node */skills/w-pr/scripts/wait-pr.cjs *)')
+      expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__pr_wait')
       expect(tools[0]).not.toContain('Bash(node *)')
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__issue_check')
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__workflow_install')

@@ -127,6 +127,7 @@ make_test_repo() {
         plugins/pecot-workflow/package.json \
         plugins/pecot-workflow/cli/package.json \
         plugins/pecot-workflow/cli/templates \
+        plugins/pecot-workflow/cli/assets \
         plugins/pecot-workflow/cli/workflows \
         plugins/pecot-workflow/scripts/release \
         LICENSE \

@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { GH_MOCK_BIN } from './gh-mock.js'
+import { GH_MOCK_BIN, startGithubMockServer } from './gh-mock.js'
 import { EVAL_MAX_COST_USD, EVAL_MODEL, EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
 
 export interface PluginEvalInput {
@@ -31,6 +31,11 @@ export interface PluginEvalInput {
 interface GhMock {
   readonly bin: string
   readonly mocks: string
+  /**
+  fixture を REST で返すサーバの URL。子の MCP サーバの GitHub の接続先にする
+  */
+  readonly apiUrl: string
+  readonly stop: () => void
 }
 
 // 子の Bash のサンドボックスからは eval のディレクトリも子の TMPDIR も見えず、PATH のディレクトリは見える。mock の gh と fixture を 1 つの PATH のディレクトリに写す
@@ -43,7 +48,8 @@ function prepareGhMock(temporaryDirectory: string, ghMocks: string): GhMock {
   const fixtures = path.join(ghMocks, 'fixtures', 'gh-api')
   if (existsSync(fixtures)) cpSync(fixtures, path.join(mocks, 'fixtures', 'gh-api'), { recursive: true })
   else mkdirSync(mocks, { recursive: true })
-  return { bin, mocks }
+  const server = startGithubMockServer(mocks, temporaryDirectory)
+  return { bin, mocks, apiUrl: server.url, stop: server.stop }
 }
 
 function childEnvironment(temporaryDirectory: string, ghMock: GhMock | undefined): NodeJS.ProcessEnv {
@@ -53,7 +59,7 @@ function childEnvironment(temporaryDirectory: string, ghMock: GhMock | undefined
   // claude plugin eval は子に PATH と EVAL_* を渡す。case.yaml の execution.env は EVAL_* しか書けない
   return ghMock === undefined
     ? environment
-    : { ...environment, PATH: [ghMock.bin, process.env['PATH'] ?? ''].join(path.delimiter), EVAL_GH_MOCKS: ghMock.mocks }
+    : { ...environment, PATH: [ghMock.bin, process.env['PATH'] ?? ''].join(path.delimiter), EVAL_GH_MOCKS: ghMock.mocks, EVAL_GITHUB_API_URL: ghMock.apiUrl, EVAL_GITHUB_TOKEN: 'eval-mock-token' }
 }
 
 /**
@@ -114,14 +120,16 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
   removeStale(root, Date.now())
   // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、接頭辞を短くする。長さは HOME と XDG_CACHE_HOME で変わる
   const temporaryDirectory = mkdtempSync(path.join(root, 'r-'))
+  let ghMock: GhMock | undefined
   try {
-    const ghMock = input.ghMocks === undefined ? undefined : prepareGhMock(temporaryDirectory, input.ghMocks)
+    ghMock = input.ghMocks === undefined ? undefined : prepareGhMock(temporaryDirectory, input.ghMocks)
     const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory, ghMock) })
     if (child.error !== undefined) throw new Error(`claude を起動できません: ${child.error.message}`)
     afterRun?.(child.status)
     return child.status
   }
   finally {
+    ghMock?.stop()
     rmSync(temporaryDirectory, { recursive: true, force: true })
   }
 }

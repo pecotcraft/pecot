@@ -89,8 +89,7 @@ GitHub が 5xx を返しても、書き込みが済んでいることがある�
 | operation | 取得する情報 |
 |---|---|
 | `stack-register` | 子 PR の base（`pull_request_read`） |
-| `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。一時ブランチは消えているので、操作をやり直すときは `push-ops-files.cjs` から打ち直す |
-| `markdown-render` | `list_commits`（`sha` に一時ブランチ）で、先頭の commit が `.html` を足したものか。足していれば、その commit の SHA を `fetch-render.cjs` に渡す。一時ブランチは残るので、書けていなければ同じ params で起動し直す |
+| `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。変わっていなければ、`pr_attachment_create` を呼び出し直す |
 
 書けていれば、やり直さずに先へ進む。書けていなければ、同じ params で起動し直す。
 

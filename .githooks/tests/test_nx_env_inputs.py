@@ -40,7 +40,6 @@ _EXEMPT: dict[str, str] = {
         "ミラーの bootstrap は渡さず、build.mjs が text-rules も build する"
     ),
     "PECOT_TOOLS_SKIP_INSTALL": "test target の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ",
-    "PECOT_RENDER_CSS_URL": "fetch-render.cjs のテストが、子のプロセスに手元のサーバの URL を必ず渡す。外の値は読まれない",
     "NX_TASK_TARGET_PROJECT": "nx が task ごとに渡す project の名前。キャッシュの鍵のテストスイートで値が決まる",
     "NX_TASK_TARGET_TARGET": "NX_TASK_TARGET_PROJECT と同じく、nx が task ごとに渡す target の名前",
     "PECOT_WORKFLOW_SKIP_INSTALL": (
@@ -69,6 +68,7 @@ _EXEMPT: dict[str, str] = {
     "CUJ_WORK": "シナリオの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "TMPDIR": "plugin-eval.test.ts の claude のテストダブルが、runPluginEval が子に渡した値を読む。外の値は読まれない",
     "EVAL_GH_MOCKS": "plugin-eval.test.ts と gh-mock.steps.ts の claude のテストダブルと mock の gh が、テストの渡した値を読む。外の値は読まれない",
+    "EVAL_GITHUB_API_URL": "eval の scaffold が、plugin-eval.ts の渡した mock のサーバの URL を読む。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く pnpm のテストダブルが実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する pnpm のテストダブルの終了コード。外の値は読まれない",

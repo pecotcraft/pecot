@@ -55,9 +55,8 @@ describe('coverage', () => {
       return typeof project === 'object' && 'test' in project ? project.test.include ?? [] : []
     })
     const matched = whenStepSync('include に当たるファイルを集める', () => include.flatMap(pattern => globSync(pattern, { cwd: cliRoot })))
-    thenStepSync('skills の tool-names.test.ts と skill-scripts.test.ts を含む', () => {
+    thenStepSync('skills の tool-names.test.ts を含む', () => {
       expect(matched).toContain('tests/skills/tool-names.test.ts')
-      expect(matched).toContain('tests/skills/skill-scripts.test.ts')
     })
   })
 

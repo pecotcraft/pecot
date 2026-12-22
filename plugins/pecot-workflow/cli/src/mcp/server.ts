@@ -5,6 +5,8 @@ import path from 'node:path'
 
 import { CLIENT_CAPABILITIES_META_KEY, McpServer, createRequestStateCodec, inputRequired, inputResponse } from '@modelcontextprotocol/server'
 import type { CallToolResult, InputRequiredResult, InputRequests, ServerContext, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
+import { InMemoryTaskStore, TasksExtension, declaresTasksExtension } from '@modelcontextprotocol/server/ext/tasks'
+import type { TaskHandle } from '@modelcontextprotocol/server/ext/tasks'
 import { z } from 'zod'
 
 import { CancelledError, InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
@@ -227,7 +229,15 @@ function leave(entered: Entered, host: CallHost, options: Readonly<McpServerOpti
   }
 }
 
-async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>, inputs: CommandInputs): Promise<CallToolResult | InputRequiredResult> {
+/**
+長い待ちに入るコマンドのための口。onBackground は、コマンドが作業ディレクトリと呼び出しの順番を手放したときに呼ばれる
+*/
+interface BackgroundHooks {
+  readonly supportsTasks: boolean
+  readonly onBackground: () => void
+}
+
+async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>, inputs: CommandInputs, hooks: Readonly<BackgroundHooks>): Promise<CallToolResult | InputRequiredResult> {
   const collected = collectIo(signal, inputs)
   const host = options.host ?? PROCESS_HOST
   let exitCode: number
@@ -241,11 +251,22 @@ async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, option
     if (target.kind === 'unresolved') return unresolvedResult(target.reason, target.failure)
     const entered = enter(target, host)
     if (typeof entered === 'string') return unresolvedResult(entered, 'session-directory-unresolved')
+    let hasLeft = false
+    const leaveOnce = (): void => {
+      if (hasLeft) return
+      hasLeft = true
+      leave(entered, host, options, collected)
+    }
+    const background = async <T>(work: () => Promise<T>): Promise<T> => {
+      leaveOnce()
+      hooks.onBackground()
+      return await work()
+    }
     try {
-      exitCode = await preparation.command.run(collected.io)
+      exitCode = await preparation.command.run({ ...collected.io, background, supportsTasks: hooks.supportsTasks })
     }
     finally {
-      leave(entered, host, options, collected)
+      leaveOnce()
     }
   }
   catch (error: unknown) {
@@ -361,14 +382,19 @@ function commandInputsOf(server: McpServer, definition: Readonly<ToolDefinition>
 // 呼び出しごとに cwd と環境変数を移し、コマンドは .pecot/ の状態ファイルも読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
 const sequence: { tail: Promise<boolean> } = { tail: Promise.resolve(true) }
 
-async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: () => Promise<CallToolResult | InputRequiredResult>): Promise<CallToolResult | InputRequiredResult> {
+// task には、順番を先に手放す関数を渡す。長い待ちに入るコマンドが、ほかの呼び出しを止めないようにする
+async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: (release: () => void) => Promise<CallToolResult | InputRequiredResult>): Promise<CallToolResult | InputRequiredResult> {
   const previous = sequence.tail
   const turn = Promise.withResolvers<boolean>()
   sequence.tail = turn.promise
   await previous
   try {
     // 待っている間に中断（notifications/cancelled）か接続の切断があれば、本体を呼ばない。応答は届かない
-    if (!signal.aborted) return await task()
+    if (!signal.aborted) {
+      return await task(() => {
+        turn.resolve(true)
+      })
+    }
     options.reportCancelled?.(cancelledBy(signal).message)
     return toAbortedResult()
   }
@@ -409,11 +435,61 @@ function registerTemplates(server: McpServer): void {
   }
 }
 
+// task は接続をまたいで読まれるので、store はプロセスで 1 つにする
+const TASK_STORE = new InMemoryTaskStore()
+const TASKS = new TasksExtension(TASK_STORE)
+const BACKGROUND = 'background'
+
+/**
+ツールを呼ぶ。コマンドが長い待ちに入り、クライアントが MCP の tasks を宣言していれば、task を返して待ちを続ける。
+待つ前に終わった呼び出しと、tasks を宣言しないクライアントには、結果をそのまま返す
+*/
+function isToolResult(result: CallToolResult | InputRequiredResult): result is CallToolResult {
+  return 'content' in result
+}
+
+// 待ちに入った後のコマンドは入力を求めないので、結果は CallToolResult になる
+async function settleTask(running: Promise<CallToolResult | InputRequiredResult>, handle: Readonly<TaskHandle>, options: Readonly<McpServerOptions>): Promise<void> {
+  try {
+    const result = await running
+    if (isToolResult(result)) await handle.complete(result)
+    else await handle.fail({ code: -32_603, message: 'the command asked for input after it started to wait' })
+  }
+  catch (error: unknown) {
+    options.reportUnexpected?.(error, { stdout: '', stderr: '' })
+    await handle.fail({ code: -32_603, message: unexpectedMessage(error) })
+  }
+}
+
+async function call(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, context: ServerContext, inputs: CommandInputs): Promise<CallToolResult | InputRequiredResult> {
+  const isSupportsTasks = declaresTasksExtension(context)
+  const stop = new AbortController()
+  const signal = AbortSignal.any([context.mcpReq.signal, stop.signal])
+  const entered = Promise.withResolvers<typeof BACKGROUND>()
+  const running = inSequence(signal, options, async release => await invoke(definition, raw, options, signal, inputs, {
+    supportsTasks: isSupportsTasks,
+    onBackground: () => {
+      release()
+      entered.resolve(BACKGROUND)
+    },
+  }))
+  if (!isSupportsTasks) return await running
+  const first = await Promise.race([running, entered.promise])
+  if (first !== BACKGROUND) return first
+  const task = await TASKS.create(context)
+  const handle = TASK_STORE.handle(task.taskId)
+  handle.signal.addEventListener('abort', () => {
+    stop.abort(handle.signal.reason)
+  }, { once: true })
+  void settleTask(running, handle, options)
+  return task
+}
+
 /**
 MCP サーバを作り、tools のそれぞれをツールとして、テンプレートを resource として登録する。並びは tools の順
 */
 export function createMcpServer(tools: readonly ToolDefinition[] = TOOLS, options: Readonly<McpServerOptions> = {}): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options), requestState: { verify: async (state, context) => await REQUEST_STATE_CODEC.verify(state, context) } })
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options), extensions: [TASKS], requestState: { verify: async (state, context) => await REQUEST_STATE_CODEC.verify(state, context) } })
   registerTemplates(server)
   for (const definition of tools) {
     server.registerTool(
@@ -421,9 +497,7 @@ export function createMcpServer(tools: readonly ToolDefinition[] = TOOLS, option
       { title: definition.title, description: definition.description, inputSchema: passthroughSchema(definition), outputSchema: standardOutputSchema(toolOutputSchema(definition.output)), annotations: toolAnnotationsOf(definition) },
       async (arguments_, serverContext) => {
         const inputs = commandInputsOf(server, definition, serverContext)
-        return typeof inputs === 'string'
-          ? toRejectedResult(inputs)
-          : await inSequence(serverContext.mcpReq.signal, options, async () => await invoke(definition, arguments_, options, serverContext.mcpReq.signal, inputs))
+        return typeof inputs === 'string' ? toRejectedResult(inputs) : await call(definition, arguments_, options, serverContext, inputs)
       },
     )
   }
