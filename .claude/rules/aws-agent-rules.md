@@ -1,6 +1,8 @@
 ---
 paths:
-  - ".github/board-sync/**"
+  - "libs/ci/src/board-sync/**"
+  - "libs/ci/templates/**"
+  - "libs/ci/bin/deploy-board-sync.sh"
 ---
 
 <!-- 出典: https://github.com/aws/agent-toolkit-for-aws/blob/fe004f4aa06867e5a9bb66f9d8dce7723924fc50/rules/aws-agent-rules.md -->

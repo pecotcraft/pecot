@@ -397,7 +397,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/version-actions.js",
+      "versionActions": "./libs/nx-release/src/version-actions.js",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

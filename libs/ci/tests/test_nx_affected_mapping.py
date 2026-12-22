@@ -641,11 +641,11 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
 @pytest.mark.parametrize(
     "changed_file",
     [
-        ".nx/nx-release/src/version-actions.js",
+        "libs/nx-release/src/version-actions.js",
         "package.json",  # nx 本体の版
         "libs/text-rules/project.json",  # versionActions / manifestRootsToUpdate
         "libs/text-rules/package.json",  # 実体の版
-        ".nx/nx-release/src/package-version-actions.js",
+        "libs/nx-release/src/package-version-actions.js",
         "plugins/pecot-workflow/project.json",  # versionActions / manifestRootsToUpdate
         "plugins/pecot-tools/.claude-plugin/plugin.json",
     ],
@@ -653,7 +653,7 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
 def test_nx_release_lane_follows_its_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
-    """nx の本体やリリースの設定を変更した場合のテストです。`.nx/nx-release` の `nx-release:test-unit` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
+    """nx の本体やリリースの設定を変更した場合のテストです。`libs/nx-release` の `nx-release:test-unit` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
     with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
     with when_step("nx や release の設定のファイルを inputs に持つテストスイートを調べる"):
@@ -1197,8 +1197,8 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/ci/bin/run-pr-checks.sh", {"ci:test-ci"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-ci"}),
-            (".github/board-sync/handler.mjs", _GITHOOKS_CHECKS),
-            (".github/board-sync/template.yaml", _GITHOOKS_CHECKS),
+            ("libs/ci/src/board-sync/handler.mjs", _GITHOOKS_CHECKS),
+            ("libs/ci/templates/board-sync/template.yaml", _GITHOOKS_CHECKS),
             (".github/workflows/dependabot-commit.yml", _GITHOOKS_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _GITHOOKS_CHECKS),
             (

@@ -11,7 +11,7 @@ Parameters:
     Description: 組織への security-alerts の App の installation id
   SchedulerAppClientId:
     Type: String
-    Description: scheduler の GitHub App の Client ID（Actions の変数には置かない。deploy.sh の --scheduler-client-id で渡す）
+    Description: scheduler の GitHub App の Client ID。Actions の変数には置かない。deploy-board-sync.sh の --scheduler-client-id で渡す
   SchedulerAppInstallationId:
     Type: String
     Description: 組織への scheduler の App の installation id
@@ -62,7 +62,7 @@ Parameters:
   ConfigVersion:
     Type: String
     Default: "1"
-    Description: 値を変えると温まった実行環境が入れ替わる（deploy.sh --rotate が上げる）
+    Description: 値を変えると温まった実行環境が入れ替わる（deploy-board-sync.sh --rotate が上げる）
 
 Resources:
   LogGroup:
@@ -160,7 +160,7 @@ Resources:
             Ref: BoardSyncWorkflowFile
           PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE:
             Ref: IssueSurfaceWorkflowFile
-      # 仮のコード。deploy.sh が直後に handler.mjs へ差し替える前提で、これ自体は呼ばれない。
+      # 仮のコード。deploy-board-sync.sh が直後に handler.mjs へ差し替える前提で、これ自体は呼ばれない。
       Code:
         ZipFile: |
           exports.handler = async () => ({ statusCode: 200, body: "placeholder" });

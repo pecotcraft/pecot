@@ -112,7 +112,7 @@ ERROR: 次の push は release group [${groups}] のファイルを変更して�
        ブランチで足した version plan に該当 group の bump 宣言がありません。
 
 対処:
-  1. cp .nx/nx-release/version-plan-template.md .nx/version-plans/<番号>-<slug>.md
+  1. cp libs/nx-release/version-plan-template.md .nx/version-plans/<番号>-<slug>.md
      （<番号> は Issue/PR 番号、<slug> は kebab-case 英字＋数字）
   2. frontmatter で影響を受けた release group (${groups}) の bump 種別
      (patch/minor/major) を宣言（キーは group 名）
@@ -176,7 +176,7 @@ check_branch() {
         && printf '%s\n' "$authors" | grep -qxF 'dependabot[bot]'; then
         local plans_root
         plans_root=$(git rev-parse --show-toplevel 2>/dev/null || echo "")
-        if [ -z "$plans_root" ] || [ ! -f "$plans_root/.nx/nx-release/src/dependabot-plans.js" ]; then
+        if [ -z "$plans_root" ] || [ ! -f "$plans_root/libs/nx-release/src/dependabot-plans.js" ]; then
             skip_or_fail "dependabot-plans.js が見つからないため version plan check を skip"
             return $?
         fi
@@ -184,7 +184,7 @@ check_branch() {
             skip_or_fail "node が見つからないため version plan check を skip"
             return $?
         fi
-        (cd "$plans_root" && node .nx/nx-release/src/dependabot-plans.js --check --base "$from_sha" --head "$to_sha") || return 1
+        (cd "$plans_root" && node libs/nx-release/src/dependabot-plans.js --check --base "$from_sha" --head "$to_sha") || return 1
         echo "dependabot の更新の version plan は PR の commit で作るため、version plan check を skip" >&2
         return 0
     fi

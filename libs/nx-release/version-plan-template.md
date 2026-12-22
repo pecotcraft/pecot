@@ -9,7 +9,7 @@ pecot-visual: patch
   - <slug>: kebab-case の英字＋数字（連続ハイフン・末尾ハイフン・大文字不可）
   - 例: 227-version-plan-naming.md
 
-コピー元は `.nx/nx-release/version-plan-template.md`（`.nx/version-plans/` の外）。
+コピー元は `libs/nx-release/version-plan-template.md`（`.nx/version-plans/` の外）。
 Nx が `.nx/version-plans/` 配下の全ファイルを plan として読むため、
 テンプレート自身はそこに置かない。
 

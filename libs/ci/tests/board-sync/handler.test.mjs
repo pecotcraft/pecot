@@ -8,7 +8,7 @@ import {
   loadSecretsFromSsm,
   normalizeRequest,
   verifySignature,
-} from "./handler.mjs";
+} from "../../src/board-sync/handler.mjs";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,

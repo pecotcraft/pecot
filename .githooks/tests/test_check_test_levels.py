@@ -23,7 +23,7 @@ _FILES = {
     ".githooks/project.json": "{}",
     ".githooks/tests/test_f.py": "",
     "libs/ci/src/test_report/pytest/pecot_fixtures.py": "",
-    ".github/board-sync/handler.test.mjs": "",
+    "libs/ci/tests/board-sync/handler.test.mjs": "",
 }
 
 _TABLES = {

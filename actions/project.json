@@ -156,7 +156,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/actions-version-actions.js",
+      "versionActions": "./libs/nx-release/src/actions-version-actions.js",
       "manifestRootsToUpdate": [
         {
           "path": "{projectRoot}"

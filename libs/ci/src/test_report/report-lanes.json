@@ -228,6 +228,6 @@
   {
     "project": "nx-release",
     "target": "test-unit",
-    "results": ".nx/nx-release/test-results/test-unit/allure-results"
+    "results": "libs/nx-release/test-results/test-unit/allure-results"
   }
 ]

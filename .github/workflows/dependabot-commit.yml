@@ -76,7 +76,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: node .nx/nx-release/src/dependabot-plans.js --pr "$PR_NUMBER" --base "origin/$BASE_REF"
+        run: node libs/nx-release/src/dependabot-plans.js --pr "$PR_NUMBER" --base "origin/$BASE_REF"
 
       # commit の本文の [dependabot skip] が無いと、dependabot は他者の commit がある PR を rebase しなくなる。
       # 固定するテスト: libs/ci/tests/test_dependabot_commit_workflow.py

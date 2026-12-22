@@ -1,4 +1,4 @@
-"""Lambda の webhook 受け口（.github/board-sync/handler.mjs）の node:test を pytest から動かす (#175)。
+"""Lambda の webhook 受け口（libs/ci/src/board-sync/handler.mjs）の node:test を pytest から動かす (#175)。
 
 ディレクトリを渡すと失敗し、引数なしでは .github を探さず 0 件で通る。そのためファイル名を明示する。
 """
@@ -23,19 +23,21 @@ from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_BOARD_SYNC = _REPO_ROOT / ".github/board-sync"
+_CI = _REPO_ROOT / "libs/ci"
+_TEMPLATES = _CI / "templates/board-sync"
+_DEPLOY = _CI / "bin/deploy-board-sync.sh"
 
 
 @allure.title(
     "handler.test.mjs の node:test を pytest から実行すると、失敗・skip・todo が 0 件で終わる"
 )
 def test_handler_node_tests_pass() -> None:
-    """Lambda の webhook 受け口（`.github/board-sync/handler.mjs`）の `node:test` を、pytest から実行するテストです。終了コードが 0 で、実行したテストが 1 件以上あり、失敗・skip・todo が 0 件であることを確認します。"""
+    """Lambda の webhook 受け口（`libs/ci/src/board-sync/handler.mjs`）の `node:test` を、pytest から実行するテストです。終了コードが 0 で、実行したテストが 1 件以上あり、失敗・skip・todo が 0 件であることを確認します。"""
     with given_step("handler.test.mjs のファイルがある"):
         pass
     with when_step("handler.test.mjs を node --test で動かす"):
         result = run_attached(
-            ["node", "--test", "--test-reporter=tap", ".github/board-sync/handler.test.mjs"],
+            ["node", "--test", "--test-reporter=tap", "libs/ci/tests/board-sync/handler.test.mjs"],
             cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
@@ -53,11 +55,11 @@ def test_handler_node_tests_pass() -> None:
 
 def _template() -> dict[str, Any]:
     # 短い形の CFN タグは使わない前提で、safe_load で読む。
-    return yaml.safe_load((_BOARD_SYNC / "template.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load((_TEMPLATES / "template.yaml").read_text(encoding="utf-8"))
 
 
 def _handler_text() -> str:
-    return (_BOARD_SYNC / "handler.mjs").read_text(encoding="utf-8")
+    return (_CI / "src/board-sync/handler.mjs").read_text(encoding="utf-8")
 
 
 def _permissions() -> list[dict[str, Any]]:
@@ -175,13 +177,13 @@ def test_schedule_input_source_matches_handler() -> None:
         assert yaml.safe_load(target["Input"]) == {"source": source.group(1)}
 
 
-@allure.title("deploy.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")
+@allure.title("deploy-board-sync.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")
 def test_deploy_ssm_paths_match_template_defaults() -> None:
-    """`deploy.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
-    with given_step("deploy.sh と template.yaml のファイルがある"):
+    """`deploy-board-sync.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
+    with given_step("deploy-board-sync.sh と template.yaml のファイルがある"):
         pass
-    with when_step("deploy.sh から SSM の prefix とパスを読む"):
-        deploy = (_BOARD_SYNC / "deploy.sh").read_text(encoding="utf-8")
+    with when_step("deploy-board-sync.sh から SSM の prefix とパスを読む"):
+        deploy = _DEPLOY.read_text(encoding="utf-8")
         prefix = re.search(r'^SSM_PREFIX="([^"]+)"$', deploy, flags=re.M)
 
     with then_step("SSM のパスが template の既定値と一致することを確かめる"):
@@ -203,7 +205,7 @@ def test_deploy_ssm_paths_match_template_defaults() -> None:
 
 
 def _agent_denies() -> dict[str, dict[str, Any]]:
-    policy = json.loads((_BOARD_SYNC / "agent-role-policy.json").read_text(encoding="utf-8"))
+    policy = json.loads((_TEMPLATES / "agent-role-policy.json").read_text(encoding="utf-8"))
     return {s["Sid"]: s for s in policy["Statement"] if s["Effect"] == "Deny"}
 
 
@@ -239,26 +241,26 @@ def test_agent_secret_reads_stay_denied_unconditionally() -> None:
         )
 
 
-@allure.title("deploy.sh が使う環境変数名の抽出は、template の環境変数と一致する")
+@allure.title("deploy-board-sync.sh が使う環境変数名の抽出は、template の環境変数と一致する")
 def test_deploy_env_keys_parse_from_template() -> None:
-    """`deploy.sh` が環境変数の反映を確認するために使う、変数名の抽出のテストです。`sed` で `template.yaml` から取り出した名前が、関数の環境変数のキーと順序も含めて一致することを確認します。"""
-    with given_step("環境変数名を取り出すコマンドと deploy.sh がある"):
+    """`deploy-board-sync.sh` が環境変数の反映を確認するために使う、変数名の抽出のテストです。`sed` で `template.yaml` から取り出した名前が、関数の環境変数のキーと順序も含めて一致することを確認します。"""
+    with given_step("環境変数名を取り出すコマンドと deploy-board-sync.sh がある"):
         script = (
             "sed -n '/^        Variables:$/,/^      [^ ]/p' \"$1\" | "
             "sed -n 's/^          \\([A-Z_][A-Z0-9_]*\\):$/\\1/p'"
         )
-        deploy = (_BOARD_SYNC / "deploy.sh").read_text(encoding="utf-8")
+        deploy = _DEPLOY.read_text(encoding="utf-8")
 
     with when_step("取り出しのコマンドを template に当てて、環境変数名を得る"):
         out = run_attached(
-            ["bash", "-c", script, "_", str(_BOARD_SYNC / "template.yaml")],
+            ["bash", "-c", script, "_", str(_TEMPLATES / "template.yaml")],
             capture_output=True,
             text=True,
             check=True,
         ).stdout.split()
         variables = _template()["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
 
-    with then_step("deploy.sh に同じ取り出しのコマンドがあることを確かめる"):
+    with then_step("deploy-board-sync.sh に同じ取り出しのコマンドがあることを確かめる"):
         assert "sed -n '/^        Variables:$/,/^      [^ ]/p'" in deploy
 
     with then_step("取り出した名前が template の Variables と一致することを確かめる"):
@@ -354,7 +356,7 @@ def _run_deploy(
     sts_error: str | None = _EXPIRED,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """aws・gh のテストダブルを PATH の先頭に置いて deploy.sh を動かす (#776)。gh は呼ばれた印を残して止まる。"""
+    """aws・gh のテストダブルを PATH の先頭に置いて deploy-board-sync.sh を動かす (#776)。gh は呼ばれた印を残して止まる。"""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "aws").write_text(_FAKE_AWS, encoding="utf-8")
@@ -385,7 +387,7 @@ def _run_deploy(
     if sts_error:
         env["FAKE_STS_ERROR"] = sts_error
     return run_attached(
-        ["bash", str(_BOARD_SYNC / "deploy.sh"), *args],
+        ["bash", str(_DEPLOY), *args],
         env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -423,10 +425,10 @@ def _last_line(result: subprocess.CompletedProcess[str]) -> str:
 def test_deploy_shows_runnable_login_command_when_credentials_fail(
     tmp_path: Path, args: list[str], config: dict[str, dict[str, str]], expected: str
 ) -> None:
-    """認証情報の期限が切れた状態で `deploy.sh` を実行したときの、案内のテストです。終了コード 1 で終わり、期限切れのメッセージと、`aws login --remote` に正しいプロファイルとリージョンを付けたコマンドを表示し、`gh` を呼び出さないことを確認します。"""
+    """認証情報の期限が切れた状態で `deploy-board-sync.sh` を実行したときの、案内のテストです。終了コード 1 で終わり、期限切れのメッセージと、`aws login --remote` に正しいプロファイルとリージョンを付けたコマンドを表示し、`gh` を呼び出さないことを確認します。"""
     with given_step(f"認証情報の確認が失敗する aws のテストダブルと gh があり、引数 {args} を渡す"):
         pass
-    with when_step("deploy.sh を動かす"):
+    with when_step("deploy-board-sync.sh を動かす"):
         result = _run_deploy(tmp_path, args, config)
 
     with then_step("終了コード 1 と、実行できる aws login の案内を確かめる"):
@@ -438,10 +440,10 @@ def test_deploy_shows_runnable_login_command_when_credentials_fail(
 
 @allure.title("SSO など aws login ではない認証情報の期限が切れても、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path) -> None:
-    """SSO の認証情報の期限が切れた状態で `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
+    """SSO の認証情報の期限が切れた状態で `deploy-board-sync.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
     with given_step("SSO の設定で認証情報の確認が失敗する aws のテストダブルと gh がある"):
         config = {"sso": {"sso_session": "corp", "sso_account_id": "111111111111"}}
-    with when_step("deploy.sh を SSO のプロファイルで動かす"):
+    with when_step("deploy-board-sync.sh を SSO のプロファイルで動かす"):
         result = _run_deploy(
             tmp_path, ["--profile", "sso"], config, sts_error="aws: [ERROR]: Token has expired"
         )
@@ -455,11 +457,11 @@ def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path)
 
 @allure.title("認証情報の確認に失敗すると、secret の入力を求める前に終了する")
 def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
-    """`--put-secrets` を指定して `deploy.sh` を実行したときのテストです。認証情報が使えない場合に、webhook の secret の入力を求める前に、終了コード 1 で終わることを確認します。"""
+    """`--put-secrets` を指定して `deploy-board-sync.sh` を実行したときのテストです。認証情報が使えない場合に、webhook の secret の入力を求める前に、終了コード 1 で終わることを確認します。"""
     with given_step("鍵ファイルがあり、認証情報の確認が失敗する aws のテストダブルと gh がある"):
         key = tmp_path / "key.pem"
         key.write_text("dummy\n", encoding="utf-8")
-    with when_step("deploy.sh を秘密鍵の保存を指定して動かす"):
+    with when_step("deploy-board-sync.sh を秘密鍵の保存を指定して動かす"):
         result = _run_deploy(
             tmp_path,
             ["--profile", "pecot", "--put-secrets", "security-alerts", str(key)],
@@ -475,10 +477,10 @@ def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
 
 @allure.title("認証情報が使えると、確認を通過して gh を呼び出す")
 def test_deploy_passes_the_check_when_credentials_work(tmp_path: Path) -> None:
-    """認証情報の確認が成功する場合の、`deploy.sh` のテストです。確認を通過して `gh` を呼び出し、`aws login` を案内しないことを確認します。"""
+    """認証情報の確認が成功する場合の、`deploy-board-sync.sh` のテストです。確認を通過して `gh` を呼び出し、`aws login` を案内しないことを確認します。"""
     with given_step("認証情報の確認が通る aws のテストダブルと gh がある"):
         pass
-    with when_step("deploy.sh を動かす"):
+    with when_step("deploy-board-sync.sh を動かす"):
         result = _run_deploy(tmp_path, ["--profile", "pecot"], _PECOT_CONFIG, sts_error=None)
 
     with then_step("gh が呼ばれ、aws login を案内しないことを確かめる"):
@@ -499,7 +501,7 @@ def test_deploy_passes_the_check_when_credentials_work(tmp_path: Path) -> None:
 def test_deploy_starts_from_the_profile_aws_cli_uses(
     tmp_path: Path, extra_env: dict[str, str], expected: str
 ) -> None:
-    """`AWS_PROFILE` と `AWS_DEFAULT_PROFILE` を指定して `deploy.sh` を実行したときのテストです。aws-cli と同じく `AWS_PROFILE` を優先してプロファイルを選び、`aws login` のコマンドに表示することを確認します。"""
+    """`AWS_PROFILE` と `AWS_DEFAULT_PROFILE` を指定して `deploy-board-sync.sh` を実行したときのテストです。aws-cli と同じく `AWS_PROFILE` を優先してプロファイルを選び、`aws login` のコマンドに表示することを確認します。"""
     with given_step(
         f"プロファイルを指す環境変数 {extra_env} と、認証情報の確認が失敗する aws のテストダブルと gh がある"
     ):
@@ -508,7 +510,7 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
             "other": {"login_session": _LOGIN_SESSION},
             **_PECOT_CONFIG,
         }
-    with when_step("deploy.sh を動かす"):
+    with when_step("deploy-board-sync.sh を動かす"):
         result = _run_deploy(tmp_path, [], config, extra_env=extra_env)
 
     with then_step("案内の aws login が、期待するプロファイルを使うことを確かめる"):
@@ -518,12 +520,12 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
 
 @allure.title("アクセスキーの環境変数で認証している場合は、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_env_keys(tmp_path: Path) -> None:
-    """`AWS_ACCESS_KEY_ID` を指定して `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login --remote` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
+    """`AWS_ACCESS_KEY_ID` を指定して `deploy-board-sync.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login --remote` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
     with given_step(
         "アクセスキーの環境変数と、認証情報の確認が失敗する aws のテストダブルと gh がある"
     ):
         pass
-    with when_step("deploy.sh を動かす"):
+    with when_step("deploy-board-sync.sh を動かす"):
         result = _run_deploy(
             tmp_path, [], _PECOT_CONFIG, extra_env={"AWS_ACCESS_KEY_ID": "AKIAFAKE"}
         )

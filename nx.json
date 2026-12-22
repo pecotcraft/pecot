@@ -98,7 +98,7 @@
       "{workspaceRoot}/libs/**/project.json",
       "{workspaceRoot}/actions/project.json",
       "{workspaceRoot}/actions/package.json",
-      "{workspaceRoot}/.nx/nx-release/project.json",
+      "{workspaceRoot}/libs/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
       "{workspaceRoot}/plugins/*/package.json",
       "{workspaceRoot}/plugins/pecot-workflow/cli/package.json",

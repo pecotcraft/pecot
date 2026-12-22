@@ -29,7 +29,6 @@ node_modules/
 node_modules
 .nx/*
 !.nx/version-plans/
-!.nx/nx-release/
 # pnpm が devcontainer の filesystem 不一致で repo root に fallback で作るローカル store
 .pnpm-store/
 

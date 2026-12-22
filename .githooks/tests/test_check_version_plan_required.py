@@ -47,7 +47,7 @@ pecot-visual=plugins/pecot-visual
 pecot-tools=plugins/pecot-tools
 text-rules=libs/text-rules
 workflow-core=libs/workflow-core
-nx-release=.nx/nx-release
+nx-release=libs/nx-release
 interface-spec=libs/interface-spec
 pecot-workflowx=plugins/pecot-workflowx"""
 
@@ -186,7 +186,7 @@ def vpr_repo(git_repo: Callable[..., Path], mock_bin, git, git_rev_parse) -> _Vp
         "plugins/pecot-tools/cli",
         "libs/text-rules/tests",
         ".nx/version-plans",
-        ".nx/nx-release",
+        "libs/nx-release",
     ):
         (repo / d).mkdir(parents=True, exist_ok=True)
     (repo / "README.md").write_text("main\n")
@@ -494,7 +494,7 @@ updated-dependencies:
 def _install_real_plans(h: _VprRepo) -> None:
     """本物の dependabot-plans.js と、その依存（dist-manifest と package.json）を temp repo へ写す。"""
     shutil.copytree(
-        _REPO_ROOT / ".nx/nx-release/src", h.repo / ".nx/nx-release/src", dirs_exist_ok=True
+        _REPO_ROOT / "libs/nx-release/src", h.repo / "libs/nx-release/src", dirs_exist_ok=True
     )
     for rel in _DIST_FILES:
         dst = h.repo / rel
@@ -548,7 +548,7 @@ def _commit_plan_as_actions(h: _VprRepo) -> str:
 
 def _stub_plans_ok(h: _VprRepo) -> None:
     """--check が常に通るスタブ。author 判定の分岐だけを見るテストで使う。"""
-    src = h.repo / ".nx/nx-release/src"
+    src = h.repo / "libs/nx-release/src"
     src.mkdir(parents=True, exist_ok=True)
     (src / "dependabot-plans.js").write_text("process.exit(0);\n")
 
@@ -598,7 +598,7 @@ def test_38b_check_receives_base_and_head(script_dir: Path, vpr_repo: _VprRepo, 
     """`dependabot-plans.js` を、引数を記録するスタブに差し替える場合のテストです。`--check --base <main の SHA> --head <push する SHA>` の引数で呼ばれることを確認します。"""
     with given_step("引数を記録する dependabot-plans.js のスタブと、dependabot の commit がある"):
         sha = _authored_feature(vpr_repo, [_DEPENDABOT])
-        src = vpr_repo.repo / ".nx/nx-release/src"
+        src = vpr_repo.repo / "libs/nx-release/src"
         src.mkdir(parents=True, exist_ok=True)
         (src / "dependabot-plans.js").write_text(
             'require("node:fs").writeFileSync("argv.txt", process.argv.slice(2).join(" "));'
@@ -823,9 +823,9 @@ def test_12_pass_files_outside_projects(script_dir: Path, vpr_repo: _VprRepo, ru
 
 @allure.title("release group に入っていない project だけを変更した場合は、成功する")
 def test_13_pass_project_outside_groups(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
-    """`.nx/nx-release` の `nx-release` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
+    """`libs/nx-release` の `nx-release` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
     with given_step("group に入らない project だけを変更した feature ブランチがある"):
-        feature_sha = _commit_feature(vpr_repo, {".nx/nx-release/src/probe.js": "// probe\n"})
+        feature_sha = _commit_feature(vpr_repo, {"libs/nx-release/src/probe.js": "// probe\n"})
         vpr_repo.stub_nx()
     with when_step("check-version-plan-required.sh を実行する"):
         result = _run(script_dir, vpr_repo, run_script, to_ref=feature_sha)

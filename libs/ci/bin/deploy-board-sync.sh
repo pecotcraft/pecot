@@ -92,8 +92,10 @@ for i in "${!PUT_APPS[@]}"; do
     [ -r "${KEY_FILES[$i]}" ] || die "--put-secrets の鍵のファイルを読めません: ${KEY_FILES[$i]}"
 done
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[ -f "$HERE/handler.mjs" ] || die "handler.mjs がありません: $HERE"
+CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HANDLER_DIR="$CI_DIR/src/board-sync"
+TEMPLATE="$CI_DIR/templates/board-sync/template.yaml"
+[ -f "$HANDLER_DIR/handler.mjs" ] || die "handler.mjs がありません: $HANDLER_DIR"
 
 AWS=(aws --region "$REGION")
 if [ -n "$PROFILE" ]; then
@@ -216,7 +218,7 @@ fi
 
 "${AWS[@]}" cloudformation deploy \
     --stack-name "$STACK" \
-    --template-file "$HERE/template.yaml" \
+    --template-file "$TEMPLATE" \
     --capabilities CAPABILITY_IAM \
     --no-fail-on-empty-changeset \
     --parameter-overrides "${OVERRIDES[@]}"
@@ -228,7 +230,7 @@ ENV_ERROR="$(jq -r '.Error.ErrorCode // empty' <<<"$ENV_JSON")"
 if [ -n "$ENV_ERROR" ]; then
     die "関数の環境変数を読めず、反映を確かめられません: $ENV_ERROR。打ったロールが、Lambda を通す kms:Decrypt を拒否していないかを確かめてください"
 fi
-EXPECTED_KEYS="$(sed -n '/^        Variables:$/,/^      [^ ]/p' "$HERE/template.yaml" |
+EXPECTED_KEYS="$(sed -n '/^        Variables:$/,/^      [^ ]/p' "$TEMPLATE" |
     sed -n 's/^          \([A-Z_][A-Z0-9_]*\):$/\1/p')"
 [ -n "$EXPECTED_KEYS" ] || die "template.yaml から環境変数の名前を読めません"
 MISSING="$(comm -23 <(sort <<<"$EXPECTED_KEYS") <(jq -r '.Variables // {} | keys[]' <<<"$ENV_JSON" | sort) | tr '\n' ' ')"
@@ -241,7 +243,7 @@ fi
 echo "関数の環境変数の反映を確かめました"
 
 # 4. handler.mjs だけを zip にして載せる。
-(cd "$HERE" && zip -q -j "$SCRATCH/function.zip" handler.mjs)
+(cd "$HANDLER_DIR" && zip -q -j "$SCRATCH/function.zip" handler.mjs)
 "${AWS[@]}" lambda update-function-code --function-name "$FUNCTION" \
     --zip-file "fileb://$SCRATCH/function.zip" >/dev/null
 "${AWS[@]}" lambda wait function-updated --function-name "$FUNCTION"

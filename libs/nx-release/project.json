@@ -26,8 +26,8 @@
         "description": "typescript7 の tsc で src/ の JSDoc 型を確かめる。nx と @types/node の実体の版も runtime 入力で見る（root の lock は入力から外れるため）。"
       },
       "options": {
-        "command": "node scripts/tsc.mjs -p .",
-        "cwd": ".nx/nx-release"
+        "command": "node bin/tsc.mjs -p .",
+        "cwd": "libs/nx-release"
       }
     },
     "lint-eslint": {
@@ -48,7 +48,7 @@
       },
       "options": {
         "command": "eslint --max-warnings=0 .",
-        "cwd": ".nx/nx-release"
+        "cwd": "libs/nx-release"
       }
     },
     "test": {
@@ -103,7 +103,7 @@
       },
       "options": {
         "command": "rm -rf test-results/test-unit/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
-        "cwd": ".nx/nx-release"
+        "cwd": "libs/nx-release"
       }
     }
   }

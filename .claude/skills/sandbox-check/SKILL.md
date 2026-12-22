@@ -190,7 +190,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中はワークフローの既定のままにする
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
-定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`.github/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
+定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`libs/ci/src/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
 
 ### 自動レビューを確かめる
 

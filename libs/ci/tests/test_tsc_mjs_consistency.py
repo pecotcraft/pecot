@@ -10,7 +10,7 @@ from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _REFERENCE = "plugins/pecot-visual/cli/scripts/tsc.mjs"
-# .nx/nx-release/scripts/tsc.mjs は別の中身なので、この一覧に入れない。
+# libs/nx-release/bin/tsc.mjs は別の中身なので、この一覧に入れない。
 _COPIES = (
     "plugins/pecot-visual/assets/slidev/scripts/tsc.mjs",
     "plugins/pecot-tools/cli/scripts/tsc.mjs",

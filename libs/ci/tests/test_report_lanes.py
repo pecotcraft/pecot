@@ -98,17 +98,16 @@ def _roots() -> dict[str, str]:
     return {project: root for (project, _), (root, _) in _test_targets().items()}
 
 
-@allure.title("`project.json` の収集結果に、置き場所の 4 種類がすべて含まれる")
+@allure.title("`project.json` の収集結果に、置き場所の 3 種類がすべて含まれる")
 def test_project_files_include_all_kinds() -> None:
-    """`git ls-files` から `project.json` を集める処理のテストです。`.githooks`・`.nx/nx-release`・`libs`・`plugins` の 4 種類の置き場所が、いずれも収集結果に含まれることを確認します。"""
+    """`git ls-files` から `project.json` を集める処理のテストです。`.githooks`・`libs`・`plugins` の 3 種類の置き場所が、いずれも収集結果に含まれることを確認します。"""
     with given_step("リポジトリが git で管理するファイルの一覧がある"):
         pass
     with when_step("project.json の一覧を読む"):
-        # 集め方が狭まると、下の突き合わせが抜けに気づかず通るので、置き場所の 4 種類を確かめる。
+        # 集め方が狭まると、下の突き合わせが抜けに気づかず通るので、置き場所の 3 種類を確かめる。
         files = _project_files()
-    with then_step("4 種類の置き場所の project.json がすべて含まれる"):
+    with then_step("3 種類の置き場所の project.json がすべて含まれる"):
         assert ".githooks/project.json" in files
-        assert ".nx/nx-release/project.json" in files
         assert "libs/interface-spec/project.json" in files
         assert "plugins/pecot-workflow/project.json" in files
 
@@ -326,9 +325,9 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         matrix = json.loads(result.stdout)
         assert [job["lane"] for job in matrix] == _INCLUDED
         assert matrix[0] == {
-            "lane": "githooks:test-checks",
-            "slug": "githooks-test-checks",
-            "results": ".githooks/test-results/test-checks/allure-results",
+            "lane": "ci:test-checks",
+            "slug": "ci-test-checks",
+            "results": "libs/ci/test-results/test-checks/allure-results",
         }
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
 

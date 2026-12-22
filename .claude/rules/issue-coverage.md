@@ -44,7 +44,7 @@ PR の CI は写しだけを読み、GitHub には取りに行きません。
 
 ## 定期の確かめ
 
-`.github/workflows/issue-surface-drift.yml` が、GitHub の今のスキーマを写しと比べます。`.github/board-sync/` の Lambda の Scheduler が、毎時 dispatch します。
+`.github/workflows/issue-surface-drift.yml` が、GitHub の今のスキーマを写しと比べます。`libs/ci/src/board-sync/` の Lambda の Scheduler が、毎時 dispatch します。
 
 差は、pecot の action の tracker-sync が立てる Tracker と同じ形の Tracker 1 件にまとめます。ラベルは `issue-surface` で、題は `[Tracker] GitHub issue surface — <立てた日>` です。
 本文には、`list-begin`・`list-end` の間に、見ている先（`## Source`）と、増えた項目（`## Added`）・消えた項目（`## Removed`）の `id` だけを並べます。

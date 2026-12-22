@@ -20,8 +20,8 @@ libs/ci/src/test_report/step-gate.mjs
 libs/ci/tests/mcp-publish-common.bats
 libs/ci/tests/test_nx_task_cache.py
 libs/ci/tests/test_ruleset_main.py
-.github/board-sync/handler.mjs
-.github/board-sync/template.yaml
+libs/ci/src/board-sync/handler.mjs
+libs/ci/templates/board-sync/template.yaml
 .github/rulesets/main.json
 .github/workflows/ci.yml
 .github/workflows/dependabot-commit.yml
@@ -31,8 +31,8 @@ libs/ci/tests/test_ruleset_main.py
 .gitignore
 .gitlint
 .markdownlint-cli2.jsonc
-.nx/nx-release/src/package-version-actions.js
-.nx/nx-release/src/version-actions.js
+libs/nx-release/src/package-version-actions.js
+libs/nx-release/src/version-actions.js
 .nxignore
 .pre-commit-config.yaml
 .textlintignore
