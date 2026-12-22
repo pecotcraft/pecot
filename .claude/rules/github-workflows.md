@@ -32,7 +32,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow` の書き先は、CI 専用のテスト環境 `pecotcraft/pecot-ci-sandbox` とボード 33。job の環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - `pecot-workflow:test-features-system` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。
-      テストの実行の前と後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除し、main のワークフローのファイルを戻す。取り消された run が残したものを片付けるためだ
+      テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
