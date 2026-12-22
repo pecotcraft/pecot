@@ -129,12 +129,6 @@
     "ci_only": true
   },
   {
-    "project": "pecot-tools",
-    "target": "test-features-records",
-    "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test-features-records/allure-results"
-  },
-  {
     "project": "pecot-coordinator",
     "target": "test-skills",
     "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"

@@ -374,6 +374,19 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # 結果の無いテストスイートがあると main の test-report が失敗するので、マージの前に落とす。
+      # ci_only のテストスイートは、結果が無くても test-report が失敗しないので、確かめない。
+      - name: Check results
+        env:
+          MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
+        run: |
+          set -euo pipefail
+          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane and .ci_only != true) | .results // empty' .githooks/scripts/test_report/report-lanes.json)
+          if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
+            echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
+            exit 1
+          fi
+
       # 開発版のレポートの材料。レポートのテストスイートの結果だけを、リポのルートからのパスのまま置く。
       - &stage-results
         name: Stage results
