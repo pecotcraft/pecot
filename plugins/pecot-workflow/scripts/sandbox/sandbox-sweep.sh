@@ -106,14 +106,32 @@ still_open() {
 still_open prs
 still_open issues
 
+# ワークフローのディレクトリの一覧を「<パス>\t<blob の sha>」で出す。ディレクトリが無ければ 0 件にする。
+list_workflows() {
+    local out
+    if ! out=$(gh api "repos/$REPO/contents/.github/workflows?ref=$1" 2>&1); then
+        [[ "$out" == *"HTTP 404"* ]] || die "$1 のワークフローの一覧を読めない: ${out##*$'\n'}"
+        return 0
+    fi
+    jq -r '.[] | select(.type == "file") | "\(.path)\t\(.sha)"' <<<"$out"
+}
+
 # Scenario が main に作る commit は、「cuj: 」か、PR の題の印（[cuj <番号>-<乱数>]）で始まる。取り消された run が残したものを、その前の commit の中身に戻す。
 restores=()
 if [ "$RESTORE_MAIN" = true ]; then
-    commits_json=$(read_list "main の commit の一覧" api "repos/$REPO/commits?sha=main&per_page=100")
-    base=$(jq -r 'first(.[] | select(.commit.message | test("^(cuj: |\\[cuj )") | not) | .sha) // empty' <<<"$commits_json")
-    [ -n "$base" ] || die "main の直近 100 件に、Scenario が作っていない commit がない"
-    compare_json=$(read_list "main と $base の差" api "repos/$REPO/compare/$base...main")
-    mapfile -t restores < <(jq -r '.files[]? | select(.filename | startswith(".github/workflows/")) | .filename' <<<"$compare_json")
+    # commit は増え続けるので、Scenario が作っていない commit が出るまで 100 件ずつ読む。
+    base=""
+    page=1
+    while [ -z "$base" ]; do
+        commits_json=$(read_list "main の commit の一覧" api "repos/$REPO/commits?sha=main&per_page=100&page=$page")
+        [ "$(jq 'length' <<<"$commits_json")" -gt 0 ] || die "main に、Scenario が作っていない commit がない"
+        base=$(jq -r 'first(.[] | select(.commit.message | test("^(cuj: |\\[cuj )") | not) | .sha) // empty' <<<"$commits_json")
+        page=$((page + 1))
+    done
+    # compare の files は 300 件で切れるので、2 つの commit のディレクトリの一覧を比べる。
+    base_workflows=$(list_workflows "$base")
+    main_workflows=$(list_workflows main)
+    mapfile -t restores < <(comm -3 <(sort <<<"$base_workflows") <(sort <<<"$main_workflows") | sed -E 's/^\t//' | cut -f1 | sed '/^$/d' | sort -u)
 fi
 
 total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]} + ${#restores[@]}))
