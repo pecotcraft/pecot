@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # このリポとテスト環境の設定（FR-001〜003）を比べ、ずれを出す。何も書き換えない。
 # テスト環境のリポの Actions（sandbox-ops.yml）で、App pecot-sandbox-ops の token を GH_TOKEN に渡して動く。端末では gh の認証で動く。
+# 比べるテスト環境は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で替えられる。既定は pecot-sandbox とボード 3。
 # このリポは公開リポなので、読むだけ。
 # 終了コード: 0 = ずれ 0 件、1 = ずれあり、2 = 読めない（gh の失敗・比べるキーの欠け）。
 set -euo pipefail
 
 THIS_REPO="pecotcraft/pecot"
 THIS_PROJECT=1
-SANDBOX_REPO="pecotcraft/pecot-sandbox"
-SANDBOX_PROJECT=3
+SANDBOX_REPO="${PECOT_SANDBOX_REPOSITORY:-pecotcraft/pecot-sandbox}"
+SANDBOX_PROJECT="${PECOT_SANDBOX_PROJECT_NUMBER:-3}"
 WORKFLOWS=".github/workflows"
 HOST="github.com"
 CONFIG_DIR=".pecot/config/projects"

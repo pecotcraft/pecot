@@ -14,6 +14,7 @@ import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/do
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
+import { retryOnServerErrorSync } from '../../../../../../../libs/scenario-runs/src/infra/server-error.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const MINUTE = 60 * 1000
@@ -159,7 +160,7 @@ function numberOf(world: AssertWorld, key: string): number {
 
 function gh(arguments_: readonly string[]): string {
   requireSandboxGhCall(arguments_)
-  return execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+  return retryOnServerErrorSync(() => execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }))
 }
 
 function ghJson(arguments_: readonly string[]): unknown {

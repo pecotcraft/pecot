@@ -5,6 +5,7 @@ import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotoc
 
 import type { ToolCaller } from './sandbox-snapshot.js'
 import { requireSandboxToolCall } from './sandbox-target.js'
+import { retryOnServerError } from './server-error.js'
 
 // issue_dependency_write は機能フラグ issue_dependencies の下にある
 const SERVER_ARGUMENTS: readonly string[] = ['stdio', '--toolsets=all', '--features=issue_dependencies']
@@ -72,15 +73,18 @@ export interface ToolClient {
 /**
 クライアントを、書き込みを検証用のリポとボードだけに通す ToolCaller にする。create_project で作った project には書いてよい
 */
-export function sandboxToolCaller(client: ToolClient): GithubMcp {
+export function sandboxToolCaller(client: ToolClient, sleep?: (milliseconds: number) => Promise<void>): GithubMcp {
   // このテストが create_project で作った project。検証用のボードのほかに書いてよい
   const createdProjects = new Set<number>()
   return {
     async call(name, arguments_) {
       requireSandboxToolCall(name, arguments_, createdProjects)
-      const result = await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: CALL_TIMEOUT_MS })
-      const value = toolResultValue(result)
-      if (result.isError === true) throw new Error(`公式の MCP の ${name} が失敗しました: ${typeof value === 'string' ? value : JSON.stringify(value)}`)
+      const value = await retryOnServerError(async () => {
+        const result = await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: CALL_TIMEOUT_MS })
+        const read = toolResultValue(result)
+        if (result.isError === true) throw new Error(`公式の MCP の ${name} が失敗しました: ${typeof read === 'string' ? read : JSON.stringify(read)}`)
+        return read
+      }, sleep)
       const created = name === 'projects_write' && arguments_['method'] === 'create_project' ? createdProjectNumber(value) : undefined
       if (typeof created === 'number') createdProjects.add(created)
       return value

@@ -28,6 +28,27 @@ describe('sandboxTarget', () => {
     })
   })
 
+  it('PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER があると、そのリポとボードを返す', async () => {
+    await explains('検証用の場所を決める関数のテストです。CI が CI 専用のリポとボードを環境変数で渡した場合に、既定の pecot-sandbox とボード 3 に替えて、そのリポとボードを返すことを確認します。')
+    const input = givenStepSync('PECOT_SANDBOX_REPOSITORY に pecotcraft/pecot-ci-sandbox、PECOT_SANDBOX_PROJECT_NUMBER に 33 を設定している', () => ({ branch: 'claude/x/1422', environment: { PECOT_SANDBOX_REPOSITORY: 'pecotcraft/pecot-ci-sandbox', PECOT_SANDBOX_PROJECT_NUMBER: '33' } }))
+    const target = whenStepSync('sandboxTarget を呼び出す', () => sandboxTarget(input))
+    thenStepSync('リポが pecotcraft/pecot-ci-sandbox、ボードが 33 番になる', () => {
+      expect(target).toMatchObject({ owner: 'pecotcraft', repo: 'pecotcraft/pecot-ci-sandbox', projectNumber: 33, issue: 1422 })
+    })
+  })
+
+  it.each([
+    { case: 'pecotcraft 以外の owner のリポ', environment: { PECOT_SANDBOX_REPOSITORY: 'someone/pecot-ci-sandbox' }, expected: 'PECOT_SANDBOX_REPOSITORY' },
+    { case: '数字でないボードの番号', environment: { PECOT_SANDBOX_PROJECT_NUMBER: 'x' }, expected: 'PECOT_SANDBOX_PROJECT_NUMBER' },
+  ])('環境変数が $case なら、書き込みの前に中止する', async ({ environment, expected }) => {
+    await explains('検証用の場所を決める関数のテストです。環境変数のリポかボードの値が形式に合わない場合は、書き先を決めずに例外を送出することを確認します。')
+    const input = givenStepSync('形に合わない環境変数を設定している', () => ({ branch: 'claude/x/1422', environment }))
+    const message = whenStepSync('sandboxTarget を呼び出す', () => thrownMessage(() => sandboxTarget(input)))
+    thenStepSync('環境変数の名前を示す例外を送出する', () => {
+      expect(message).toContain(expected)
+    })
+  })
+
   it('Issue の番号を決められないと、書き込みの前に中止する', async () => {
     await explains('検証用の場所を決める関数のテストです。作業ブランチが Issue の番号で終わらず、環境変数も無い場合に、名前を返さずに例外を送出することを確認します（FR-019）。')
     const input = givenStepSync('作業ブランチが main で、PECOT_CUJ_ISSUE が無い', () => ({ branch: 'main', environment: {} }))

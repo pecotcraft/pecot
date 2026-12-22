@@ -6,9 +6,10 @@ import { currentBranch } from './git.js'
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const OWNER = 'pecotcraft'
-const REPOSITORY = 'pecotcraft/pecot-sandbox'
+// 既定はスレッドが確かめに使うテスト環境。CI は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で CI 専用のリポとボードを渡す。
 // sandbox-sweep.sh と sandbox-check の「作るものの名前」と同じ値
-const PROJECT_NUMBER = 3
+const DEFAULT_REPOSITORY_NAME = 'pecot-sandbox'
+const DEFAULT_PROJECT_NUMBER = 3
 const SUFFIX_CHARACTERS = '0123456789abcdefghijklmnopqrstuvwxyz'
 
 export interface SandboxTarget {
@@ -25,7 +26,34 @@ export interface SandboxTargetInput {
   readonly environment?: Readonly<Record<string, string | undefined>>
 }
 
-function issueNumber(branch: string, environment: Readonly<Record<string, string | undefined>>): number {
+type Environment = Readonly<Record<string, string | undefined>>
+
+/**
+書き込むテスト環境のリポの名前（owner を除く）。PECOT_SANDBOX_REPOSITORY に pecotcraft/<名前> があれば、その名前にする
+*/
+export function sandboxRepositoryName(environment: Environment = process.env): string {
+  const value = environment['PECOT_SANDBOX_REPOSITORY']
+  if (value === undefined || value === '') return DEFAULT_REPOSITORY_NAME
+  const match = /^([^/]+)\/([\w.-]+)$/.exec(value)
+  if (match?.[1]?.toLowerCase() !== OWNER || match[2] === undefined) throw new Error(`PECOT_SANDBOX_REPOSITORY は ${OWNER}/<リポの名前> の形で渡します: ${value}`)
+  return match[2]
+}
+
+/**
+書き込むテスト環境のボードの番号。PECOT_SANDBOX_PROJECT_NUMBER があれば、その番号にする
+*/
+export function sandboxProjectNumber(environment: Environment = process.env): number {
+  const value = environment['PECOT_SANDBOX_PROJECT_NUMBER']
+  if (value === undefined || value === '') return DEFAULT_PROJECT_NUMBER
+  if (!/^[1-9]\d*$/.test(value)) throw new Error(`PECOT_SANDBOX_PROJECT_NUMBER は数字で渡します: ${value}`)
+  return Number(value)
+}
+
+function sandboxRepository(environment: Environment = process.env): string {
+  return `${OWNER}/${sandboxRepositoryName(environment)}`
+}
+
+function issueNumber(branch: string, environment: Environment): number {
   const fromEnvironment = environment['PECOT_CUJ_ISSUE']
   if (fromEnvironment !== undefined && /^\d+$/.test(fromEnvironment)) {
     return Number(fromEnvironment)
@@ -45,13 +73,10 @@ function randomSuffix(): string {
 検証用のリポとボードと、書き込む名前の接頭辞。Issue の番号は PECOT_CUJ_ISSUE、作業ブランチの末尾の /<数字> の順に読む
 */
 export function sandboxTarget(input: SandboxTargetInput = {}): SandboxTarget {
-  const issue = issueNumber(input.branch ?? currentBranch(REPOSITORY_ROOT), input.environment ?? process.env)
+  const environment = input.environment ?? process.env
+  const issue = issueNumber(input.branch ?? currentBranch(REPOSITORY_ROOT), environment)
   const suffix = `${String(issue)}-${randomSuffix()}`
-  return { owner: OWNER, repo: REPOSITORY, projectNumber: PROJECT_NUMBER, issue, titlePrefix: `[cuj ${suffix}]`, branchPrefix: `cuj/${suffix}` }
-}
-
-function repositoryName(): string {
-  return REPOSITORY.slice(OWNER.length + 1)
+  return { owner: OWNER, repo: sandboxRepository(environment), projectNumber: sandboxProjectNumber(environment), issue, titlePrefix: `[cuj ${suffix}]`, branchPrefix: `cuj/${suffix}` }
 }
 
 // 公式の MCP のツールのうち、読むだけのもの。ほかは書き込みとして、書き先を確かめる
@@ -66,10 +91,12 @@ function stringArgument(arguments_: Readonly<Record<string, unknown>>, key: stri
 公式の MCP のツールの書き込みの書き先が、検証用のリポとボードかを確かめる。書き先が違えば、呼ぶ前に例外を投げる。
 allowedProjects は、ボードのほかに書いてよい project の番号（このテストが作ったもの）
 */
-export function requireSandboxToolCall(name: string, arguments_: Readonly<Record<string, unknown>>, allowedProjects: ReadonlySet<number> = new Set()): void {
+export function requireSandboxToolCall(name: string, arguments_: Readonly<Record<string, unknown>>, allowedProjects: ReadonlySet<number> = new Set(), environment: Environment = process.env): void {
   if (READ_TOOL.test(name)) return
+  const repositoryName = sandboxRepositoryName(environment)
+  const projectNumber = sandboxProjectNumber(environment)
   const refuse = (reason: string): never => {
-    throw new Error(`検証用のリポとボード（${REPOSITORY}・${OWNER} の ${String(PROJECT_NUMBER)} 番）の外へ書き込もうとしたので止めました: ${name} の ${reason}`)
+    throw new Error(`検証用のリポとボード（${OWNER}/${repositoryName}・${OWNER} の ${String(projectNumber)} 番）の外へ書き込もうとしたので止めました: ${name} の ${reason}`)
   }
   const owner = stringArgument(arguments_, 'owner')
   if (owner === undefined) refuse('owner がありません')
@@ -79,10 +106,10 @@ export function requireSandboxToolCall(name: string, arguments_: Readonly<Record
   }
   for (const key of ['repo', 'item_repo', 'related_repo']) {
     const value = stringArgument(arguments_, key)
-    if (value !== undefined && value !== repositoryName()) refuse(`${key} が ${value} です`)
+    if (value !== undefined && value !== repositoryName) refuse(`${key} が ${value} です`)
   }
   const project = arguments_['project_number']
-  if (project !== undefined && project !== PROJECT_NUMBER && !(typeof project === 'number' && allowedProjects.has(project))) {
+  if (project !== undefined && project !== projectNumber && !(typeof project === 'number' && allowedProjects.has(project))) {
     refuse(`project_number が ${JSON.stringify(project)} です`)
   }
 }
@@ -150,13 +177,14 @@ function isGhApiWrite(request: GhApiRequest): boolean {
 /**
 gh の書き込みの書き先が、検証用のリポかを確かめる。書き先が違えば、実行する前に例外を投げる
 */
-export function requireSandboxGhCall(arguments_: readonly string[]): void {
+export function requireSandboxGhCall(arguments_: readonly string[], environment: Environment = process.env): void {
   const request = arguments_[0] === 'api' ? ghApiRequest(arguments_) : undefined
   if (request === undefined ? GH_READ_COMMANDS.has(arguments_.slice(0, 2).join(' ')) : !isGhApiWrite(request)) return
   const repository = request === undefined
     ? ghOption(arguments_, ['-R', '--repo'])
     : /^\/?repos\/([^/]+\/[^/?]+)/.exec(request.endpoint ?? '')?.[1]
-  if (repository?.toLowerCase() !== REPOSITORY) {
-    throw new Error(`検証用のリポ（${REPOSITORY}）の外へ gh で書き込もうとしたので止めました: gh ${arguments_.slice(0, 3).join(' ')}（書き先 ${repository ?? '不明'}）`)
+  const sandbox = sandboxRepository(environment)
+  if (repository?.toLowerCase() !== sandbox.toLowerCase()) {
+    throw new Error(`検証用のリポ（${sandbox}）の外へ gh で書き込もうとしたので止めました: gh ${arguments_.slice(0, 3).join(' ')}（書き先 ${repository ?? '不明'}）`)
   }
 }
