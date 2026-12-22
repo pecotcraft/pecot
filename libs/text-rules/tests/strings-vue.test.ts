@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { documentOf } from '../lib/plugins/inline-spans.js'
-import strings, { stringParagraphs } from '../lib/plugins/strings.js'
+import { documentOf } from '../src/plugins/inline-spans.js'
+import strings, { stringParagraphs } from '../src/plugins/strings.js'
 import { at, lint, lintAll, sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'

@@ -6,5 +6,5 @@ INPUT=$(cat)
 SKILL=$(echo "$INPUT" | jq -r '.tool_input.skill // ""' 2>/dev/null) || SKILL=""
 if [[ "$SKILL" == pecot-v:* ]] \
     || { [[ "$SKILL" =~ ^[A-Za-z0-9._-]+$ ]] && [ -f "${CLAUDE_PLUGIN_ROOT}/skills/${SKILL}/SKILL.md" ]; }; then
-    "${CLAUDE_PLUGIN_ROOT}/hooks/lib/core/pecotv-dir-init.sh" </dev/null >/dev/null 2>&1 || true
+    "${CLAUDE_PLUGIN_ROOT}/hooks/src/core/pecotv-dir-init.sh" </dev/null >/dev/null 2>&1 || true
 fi

@@ -74,6 +74,8 @@
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/*",
         "!{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**",
+        "!{workspaceRoot}/plugins/pecot-workflow/cli/src/pnpm-lib.sh",
+        "!{workspaceRoot}/plugins/pecot-workflow/cli/src/sandbox-diff-items.json",
         "{workspaceRoot}/libs/workflow-core/src/**/*",
         "!{workspaceRoot}/libs/workflow-core/src/**/tests/**",
         "runtime",

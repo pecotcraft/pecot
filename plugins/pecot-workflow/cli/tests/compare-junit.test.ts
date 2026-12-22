@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// scripts/compare-junit.ts が、2 つの JUnit を (classname, name) ごとの結果で比べることを確かめる。
+// bin/compare-junit.ts が、2 つの JUnit を (classname, name) ごとの結果で比べることを確かめる。
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
-import { compareJunit, main, parseJunit } from '../scripts/compare-junit.js'
+import { compareJunit, main, parseJunit } from '../bin/compare-junit.js'
 import { makeTemporaryDirectory } from '../../../../libs/workflow-core/tests/_helpers/temporary.js'
 
 function suite(body: string): string {

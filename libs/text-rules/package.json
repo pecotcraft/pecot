@@ -21,8 +21,8 @@
     "pecot-text-lint": "./dist/bin/pecot-text-lint.js"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 ."
+    "build": "node bin/build.mjs",
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 ."
   },
   "dependencies": {
     "@cffnpwr/textlint-plugin-comments": "1.0.0",

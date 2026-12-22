@@ -995,7 +995,7 @@ def test_pm_guard_behavior_off_without_manifest_change(
         "plugins/pecot-visual/cli/package.json",
         ".npmrc",
         "plugins/pecot-visual/pnpm-workspace.yaml",
-        "plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
+        "plugins/pecot-visual/cli/bin/check-pm-guard.sh",
     ],
 )
 def test_pm_guard_behavior_on_with_manifest_change(

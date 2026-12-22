@@ -14,7 +14,7 @@ const assetRoot = resolve(__dirname, "..");
 
 // text-constraints が読む text-rules を先に build する。
 // vendor/text-rules は、リンクで載せた repo 共通のライブラリ（実体は repo root の libs/text-rules）。
-// build の実体は libs/text-rules/scripts/build.mjs の 1 本で、ここでは起動するだけにする。
+// build の実体は libs/text-rules/bin/build.mjs の 1 本で、ここでは起動するだけにする。
 // nx 経由では text-rules:build が先に済ませている。
 // PECOTV_SKIP_LIB_BUILD=1 のときは飛ばす。同じ dist を並行して消し、作り直すのを避けるため。
 if (process.env.PECOTV_SKIP_LIB_BUILD !== "1") {

@@ -1,4 +1,4 @@
-// hooks スクリプトの lib・テンプレ参照の静的な抽出。
+// hooks スクリプトの src・テンプレ参照の静的な抽出。
 //
 // 解決できない参照が 1 件でもあれば throw する（fail-closed）。dir 変数の写像は Map<変数名, 実パス>。
 // パスの連結は path.join なので `..` を畳む。
@@ -10,7 +10,7 @@ const COMMENT_LINE = /^\s*#/u
 
 // 自己ディレクトリ変数は、識別子名を決め打ちせず、代入イディオムから認識する。
 const SELF_DIR_ASSIGN = /^\s*(?<name>[A-Za-z_]\w*)="\$\(cd "\$\(dirname "(?:\$0|\$\{BASH_SOURCE\[0\]\})"\)" && pwd\)"\s*$/u
-// 既知ディレクトリ変数からの派生代入（LIB_DIR="$SCRIPT_DIR/lib/notification" など）。
+// 既知ディレクトリ変数からの派生代入（LIB_DIR="$SCRIPT_DIR/src/notification" など）。
 const DERIVED_DIR_ASSIGN = /^\s*(?<name>[A-Za-z_]\w*)="\$\{?(?<base>[A-Za-z_]\w*)\}?\/(?<relative>[^"$]+)"\s*$/u
 // 末尾の否定先読みは、`foo.shellcheckrc` から `foo.sh` を切り出さないための語境界。
 // eslint-disable-next-line security/detect-unsafe-regex -- 入力は hooks の shell スクリプト。量指定子は固定の区切りで終わり、バックトラックは増えない

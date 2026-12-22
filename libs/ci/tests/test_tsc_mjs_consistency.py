@@ -1,4 +1,4 @@
-"""配布の都合でプロジェクトごとに持つ scripts/tsc.mjs が、pecot-visual/cli のものと逐語で一致することを確かめる。"""
+"""配布の都合でプロジェクトごとに持つ tsc.mjs が、pecot-visual/cli のものと逐語で一致することを確かめる。"""
 
 from __future__ import annotations
 
@@ -9,23 +9,22 @@ import pytest
 from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_REFERENCE = "plugins/pecot-visual/cli/scripts/tsc.mjs"
+_REFERENCE = "plugins/pecot-visual/cli/bin/tsc.mjs"
 # libs/nx-release/bin/tsc.mjs は別の中身なので、この一覧に入れない。
 _COPIES = (
     "plugins/pecot-visual/assets/slidev/scripts/tsc.mjs",
-    "plugins/pecot-tools/cli/scripts/tsc.mjs",
-    "plugins/pecot-workflow/cli/scripts/tsc.mjs",
-    "libs/text-rules/scripts/tsc.mjs",
-    "libs/workflow-core/scripts/tsc.mjs",
-    "libs/interface-spec/scripts/tsc.mjs",
-    "plugins/pecot-coordinator/scripts/tsc.mjs",
+    "plugins/pecot-tools/cli/bin/tsc.mjs",
+    "plugins/pecot-workflow/cli/bin/tsc.mjs",
+    "libs/text-rules/bin/tsc.mjs",
+    "libs/workflow-core/bin/tsc.mjs",
+    "libs/interface-spec/bin/tsc.mjs",
 )
 
 
 @allure.title("{relative} の tsc.mjs は、pecot-visual/cli の tsc.mjs と逐語で一致する")
 @pytest.mark.parametrize("relative", _COPIES)
 def test_tsc_mjs_は_pecot_visual_cli_と逐語一致する(relative: str) -> None:
-    """配布の都合でプロジェクトごとに持つ `scripts/tsc.mjs` のテストです。各プロジェクトの写しが、`plugins/pecot-visual/cli/scripts/tsc.mjs` とバイト単位で一致することを確認します。"""
+    """配布の都合でプロジェクトごとに持つ `tsc.mjs` のテストです。各プロジェクトの写しが、`plugins/pecot-visual/cli/bin/tsc.mjs` とバイト単位で一致することを確認します。"""
     with given_step(f"{relative} の tsc.mjs と、pecot-visual/cli の tsc.mjs がある"):
         copy_path = _REPO_ROOT / relative
         reference_path = _REPO_ROOT / _REFERENCE

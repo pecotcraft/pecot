@@ -471,8 +471,8 @@ def _authored_feature(h: _VprRepo, authors: list[str]) -> str:
 
 
 _DIST_FILES = (
-    "plugins/pecot-visual/scripts/release/dist-manifest.mjs",
-    "plugins/pecot-visual/scripts/release/self-exec.mjs",
+    "plugins/pecot-visual/cli/bin/dist-manifest.mjs",
+    "plugins/pecot-visual/cli/src/self-exec.mjs",
     "plugins/pecot-visual/cli/package.json",
     "plugins/pecot-visual/assets/slidev/package.json",
     "plugins/pecot-visual/assets/slidev/scripts/eslint/_shared/package.json",
@@ -1635,13 +1635,12 @@ def test_real_07_pass_dev_only_files_without_plan(real_nx: _RealNx) -> None:
         real_nx.case("real-07")
         for rel in (
             "plugins/pecot-workflow/cli/tests/probe.test.ts",
-            "plugins/pecot-tools/scripts/ci/probe.sh",
+            "plugins/pecot-tools/cli/bin/run-lint.sh",
             "plugins/pecot-visual/cli/eslint.config.js",
-            "plugins/pecot-visual/scripts/pptx-compare/probe.mjs",
             "libs/text-rules/vitest.config.ts",
-            "plugins/pecot-workflow/scripts/ci/run-tests.sh",
+            "plugins/pecot-workflow/cli/bin/run-tests.sh",
             "plugins/pecot-workflow/interface/authored.yaml",
-            "plugins/pecot-workflow/cli/scripts/export-interface.ts",
+            "plugins/pecot-workflow/cli/bin/export-interface.ts",
         ):
             path = real_nx.probe / rel
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1671,13 +1670,13 @@ def test_real_08_block_slidev_eslint_config(real_nx: _RealNx) -> None:
         assert "release group [pecot-visual]" in result.stderr
 
 
-@allure.title("実際の nx で、scripts/ci の glob が及ばないスクリプトの変更は、失敗する")
+@allure.title("実際の nx で、リリースのスクリプトと導入の手順のスクリプトの変更は、失敗する")
 def test_real_09_block_scripts_outside_ci(real_nx: _RealNx) -> None:
-    """実際の nx を使い、`publish-mcp-dist.sh` と `dev-install-lib.sh` を、それぞれ変更する場合のテストです。`scripts/ci/` の glob が及ばないため、どちらも終了コード 1 で終わり、該当する group を出力することを確認します。"""
-    with given_step("scripts/ci/ の外にある 2 つのスクリプトを変更する対象にする"):
+    """実際の nx を使い、`publish-mcp-dist.sh` と `dev-install-lib.sh` を、それぞれ変更する場合のテストです。除外の一覧に無いため、どちらも終了コード 1 で終わり、該当する group を出力することを確認します。"""
+    with given_step("除外の一覧に無い 2 つのスクリプトを変更する対象にする"):
         cases = (
-            ("real-09a", "plugins/pecot-tools/scripts/release/publish-mcp-dist.sh", "pecot-tools"),
-            ("real-09b", "plugins/pecot-visual/scripts/ci/dev-install-lib.sh", "pecot-visual"),
+            ("real-09a", "plugins/pecot-tools/cli/bin/publish-mcp-dist.sh", "pecot-tools"),
+            ("real-09b", "plugins/pecot-visual/cli/src/dev-install-lib.sh", "pecot-visual"),
         )
     with when_step("スクリプトを 1 つずつ変更してコミットし、実 nx でフックを動かす"):
         results = []

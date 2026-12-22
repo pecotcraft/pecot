@@ -21,7 +21,7 @@ Usage: pecot-open-mobile.sh [-l|--layout <name>] [--rc]
        pecot-open-mobile.sh --list-layouts
 
   -l, --layout <name>   レイアウト名（layouts/<name>.conf）。省略時は default。
-      --rc              新しく作るセッションで .devcontainer/scripts/pecot-rc.sh を起動する。
+      --rc              新しく作るセッションで .devcontainer/pecot-rc.sh を起動する。
       --list-layouts    利用可能なレイアウトを一覧表示して終了。
 EOF
 }
@@ -244,7 +244,7 @@ for i in "${!REPOS[@]}"; do
         ctmux new-session -d -s "$session" -c "$(dir_for "$entry")" bash
         echo "セッション '$session' を作成しました"
         if (( RC )); then
-            ctmux send-keys -t "$(target_for "$session"):" .devcontainer/scripts/pecot-rc.sh Enter
+            ctmux send-keys -t "$(target_for "$session"):" .devcontainer/pecot-rc.sh Enter
         fi
     fi
 done

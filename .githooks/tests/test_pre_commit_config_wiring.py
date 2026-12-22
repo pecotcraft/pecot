@@ -112,19 +112,19 @@ def _hook_files_pattern(script_dir: Path, hook_id: str) -> re.Pattern[str]:
         # 宣言の抜けを探す静的解析（test_nx_env_inputs.py）が探す範囲と、その解析が読む nx.json。
         # ここが外れると、未宣言の環境変数を足しただけの push で解析が起動しない。
         # その結果、キャッシュの誤再利用に気づけなくなる (#1225)。
-        "plugins/pecot-tools/scripts/ci/run-tests.sh",
-        "plugins/pecot-tools/scripts/ci/install.sh",
-        "plugins/pecot-visual/scripts/ci/run-lint.sh",
-        "plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
-        "plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
+        "plugins/pecot-tools/cli/bin/run-tests.sh",
+        "plugins/pecot-tools/cli/bin/install.sh",
+        "plugins/pecot-visual/cli/bin/run-lint.sh",
+        "plugins/pecot-visual/cli/bin/check-pm-guard.sh",
+        "plugins/pecot-visual/cli/src/pnpm-lib.sh",
         "plugins/pecot-visual/cli/package.json",
         "plugins/pecot-visual/package.json",
         "plugins/pecot-visual/cli/vitest.config.ts",
         "plugins/pecot-visual/cli/vitest.e2e.config.ts",
         "plugins/pecot-visual/cli/src/infra/drawio/pdf.ts",
         "plugins/pecot-visual/cli/tests/e2e/mcp-tools.test.ts",
-        "plugins/pecot-visual/scripts/pptx-compare/lib/cli-dist.mjs",
-        "plugins/pecot-visual/scripts/pptx-compare/tests/compare-pptx.bats",
+        "plugins/pecot-visual/cli/bin/catalog.mjs",
+        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
         "plugins/pecot-workflow/cli/src/cli.ts",
         "plugins/pecot-workflow/cli/tests/hooks/_helpers/run.ts",
         "nx.json",
@@ -201,7 +201,7 @@ def test_plugin_validate_runs_when_definitions_change(script_dir: Path, changed_
     "changed_path",
     [
         "plugins/pecot-workflow/project.json",
-        "plugins/pecot-workflow/scripts/ci/tests/test_x.py",
+        "plugins/pecot-workflow/cli/tests/ci/test_x.py",
         "README.md",
     ],
 )
@@ -231,7 +231,7 @@ _LONG_SENTENCE = "あ" * 101 + "。"
         "nx.json",
         "plugins/pecot-workflow/hooks/hooks.json",
         "libs/text-rules/package-lock.json",
-        "plugins/pecot-visual/scripts/page-compare/tests/compare-pages.bats",
+        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
         "plugins/pecot-workflow/cli/tests/features/w-quick.feature",
     ],
 )

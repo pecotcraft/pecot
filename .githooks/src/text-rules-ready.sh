@@ -11,7 +11,7 @@
 #
 # 提供する関数:
 #   require_text_rules_ready <repo_root>
-#       scripts/ready.mjs で dist と依存の状態を確かめる。
+#       bin/ready.mjs で dist と依存の状態を確かめる。
 #       依存が欠けていれば、root で pnpm install --frozen-lockfile して確かめ直す (#1313)。
 #       dist が無いか古ければ、build.mjs で作り直す (#1331)。
 #       古いとは、ソースのハッシュが dist の stamp と違うことを指す。
@@ -32,13 +32,13 @@ require_text_rules_ready() {
     local pkg="$repo_root/libs/text-rules"
     local rc
 
-    if [ ! -f "$pkg/scripts/ready.mjs" ]; then
+    if [ ! -f "$pkg/bin/ready.mjs" ]; then
         echo "ERROR: libs/text-rules が無いため文章規則を適用できません。root で pnpm install --frozen-lockfile を実行してください" >&2
         return 1
     fi
 
     rc=0
-    node "$pkg/scripts/ready.mjs" >/dev/null 2>&1 || rc=$?
+    node "$pkg/bin/ready.mjs" >/dev/null 2>&1 || rc=$?
     if [ "$rc" -eq 0 ]; then
         return 0
     fi
@@ -53,7 +53,7 @@ require_text_rules_ready() {
             return 1
         fi
         rc=0
-        node "$pkg/scripts/ready.mjs" >/dev/null 2>&1 || rc=$?
+        node "$pkg/bin/ready.mjs" >/dev/null 2>&1 || rc=$?
     fi
 
     if [ "$rc" -eq 30 ]; then
@@ -65,16 +65,16 @@ require_text_rules_ready() {
             # ロックを取れた順に、中で ready を再確認する。先の 1 回が作り直していれば、以後は消さない。
             # shellcheck disable=SC2016  # bash -c へ渡す本文。展開は子 shell で行う
             flock -w 120 "$lock" bash -c 'node "$1" >/dev/null 2>&1 || node "$2"' _ \
-                "$pkg/scripts/ready.mjs" "$pkg/scripts/build.mjs" >&2 || build_rc=$?
+                "$pkg/bin/ready.mjs" "$pkg/bin/build.mjs" >&2 || build_rc=$?
         else
-            node "$pkg/scripts/build.mjs" >&2 || build_rc=$?
+            node "$pkg/bin/build.mjs" >&2 || build_rc=$?
         fi
         if [ "$build_rc" -ne 0 ]; then
             echo "ERROR: libs/text-rules/dist を作れません。上の出力を確認してください" >&2
             return 1
         fi
         rc=0
-        node "$pkg/scripts/ready.mjs" >/dev/null 2>&1 || rc=$?
+        node "$pkg/bin/ready.mjs" >/dev/null 2>&1 || rc=$?
     fi
 
     case "$rc" in
@@ -88,11 +88,11 @@ require_text_rules_ready() {
             echo "ERROR: libs/text-rules/dist が build 後もソースと一致しません。もう一度 commit してください" >&2
             ;;
         40)
-            node "$pkg/scripts/ready.mjs" >/dev/null || true
+            node "$pkg/bin/ready.mjs" >/dev/null || true
             echo "ERROR: libs/text-rules のソースか package.json を読めません。上の出力を確認してください" >&2
             ;;
         *)
-            node "$pkg/scripts/ready.mjs" >/dev/null || true
+            node "$pkg/bin/ready.mjs" >/dev/null || true
             echo "ERROR: ready.mjs を実行できません (node が無い等)。root で pnpm install --frozen-lockfile を実行してください" >&2
             ;;
     esac

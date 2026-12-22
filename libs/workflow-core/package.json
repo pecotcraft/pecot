@@ -18,8 +18,8 @@
     "./*": "./dist/*"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
+    "build": "node bin/build.mjs",
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
   },
   "dependencies": {
     "micromark": "^4.0.0",

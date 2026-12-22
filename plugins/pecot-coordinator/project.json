@@ -26,14 +26,15 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts"
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/libs/interface-spec/bin/tsc.mjs"
       ],
       "dependsOn": ["install"],
       "metadata": {
         "description": "tests の型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
       },
       "options": {
-        "command": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 .",
+        "command": "node ../../libs/interface-spec/bin/tsc.mjs --noEmit && eslint --max-warnings=0 .",
         "cwd": "plugins/pecot-coordinator"
       }
     },

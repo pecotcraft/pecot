@@ -154,7 +154,7 @@ def test_outside_project_file_affects_nothing(nx_bin: Path, changed_file: str) -
         ".pecot/config/projects/github.com_pecotcraft_1.json",
         # CI で使わない .devcontainer のファイル。sharedGlobals に載せていない。
         ".devcontainer/tmux/tmux.conf",
-        ".devcontainer/scripts/install-git-hooks.sh",
+        ".devcontainer/install-git-hooks.sh",
     ],
 )
 def test_outside_project_file_affects_only_the_root_project(
@@ -237,8 +237,8 @@ def test_nx_json_still_affects_all_projects(nx_bin: Path) -> None:
     [
         ".devcontainer/devcontainer.json",
         ".devcontainer/features/playwright-deps/install.sh",
-        ".devcontainer/scripts/post-create.sh",
-        ".devcontainer/scripts/post-start.sh",
+        ".devcontainer/post-create.sh",
+        ".devcontainer/post-start.sh",
     ],
 )
 def test_devcontainer_change_affects_all_projects(nx_bin: Path, changed_file: str) -> None:
@@ -343,10 +343,10 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-workflow:test-skills",
                 },
             ),
-            # scripts/ci/tests の *.bats を実行するのは、run-tests.sh --scope=skills だけとなる (#1225)。
+            # cli/tests/ci の *.bats を実行するのは、run-tests.sh --scope=skills だけとなる (#1225)。
             # pecotvPluginTestGlobals（pecot-visual 全テストスイート共有）に置くと、1 ファイルの変更で全テストスイートが再実行される。
             (
-                "plugins/pecot-visual/scripts/ci/tests/references-path-existence.bats",
+                "plugins/pecot-visual/cli/tests/ci/references-path-existence.bats",
                 {"pecot-visual:test-skills"},
             ),
             # fake-aws を使うのは pecot-tools の cli のテストだけ (#1225)。
@@ -481,7 +481,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "ci:test-ci",
                     "pecot-workflow:test-release",
                     "pecot-visual:test-hooks",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-release",
                     "pecot-visual:test-skills",
                     "pecot-tools:test-release",
@@ -492,7 +491,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "libs/ci/src/test_report/bats/run.sh",
                 {
                     "ci:test-ci",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-hooks",
                     "pecot-visual:test-skills",
                     "pecot-visual:test-release",
@@ -693,13 +691,12 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
         attach_json("graph.json のタスクの依存", {task: sorted(ids) for task, ids in deps.items()})
         lanes = [t for t in tasks["tasks"] if t.startswith("pecot-visual:test-")]
     with then_step("テストスイートが install と build を共有して待つ"):
-        assert "pecot-visual:test-compare" in lanes, lanes
+        assert "pecot-visual:test-release" in lanes, lanes
         for lane in lanes:
             assert "pecot-visual:install" in deps[lane], f"{lane} が install に依存しない"
         for lane in (
             "pecot-visual:test-cli",
             "pecot-visual:test-release",
-            "pecot-visual:test-compare",
         ):
             assert "pecot-visual:build-cli" in deps[lane], f"{lane} が build-cli に依存しない"
         # 共有ステップは task graph 上で project ごとの 1 件が載る。
@@ -869,8 +866,7 @@ _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
 
 _PECOTV_TEST_LANES = {
-    f"pecot-visual:test-{lane}"
-    for lane in ("cli", "slidev", "hooks", "compare", "release", "skills")
+    f"pecot-visual:test-{lane}" for lane in ("cli", "slidev", "hooks", "release", "skills")
 }
 
 
@@ -884,7 +880,6 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-visual/cli/src/version.ts",
                 {
                     "pecot-visual:test-cli",
-                    "pecot-visual:test-compare",
                     "pecot-visual:test-features",
                     "pecot-visual:test-features-system",
                 },
@@ -907,17 +902,17 @@ _PECOTV_TEST_LANES = {
             # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
             # sandbox-sweep.sh は、CI の test-features-system の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (
-                "plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh",
+                "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
                 {"pecot-workflow:test-cli", "pecot-workflow:test-features-system"},
             ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-cli"}),
             # pnpm の解決のファイルは Globals が test-cli・test-release に引く。
             (
-                "plugins/pecot-tools/scripts/ci/pnpm-lib.sh",
+                "plugins/pecot-tools/cli/src/pnpm-lib.sh",
                 {"pecot-tools:test-cli", "pecot-tools:test-release"},
             ),
             (
-                "plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
+                "plugins/pecot-visual/cli/src/pnpm-lib.sh",
                 _PECOTV_TEST_LANES,
             ),
             # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
@@ -994,7 +989,7 @@ _PECOTV_TEST_LANES = {
             ),
             # pnpm の解決のファイルは pecotPluginNodeInputs が引くテストスイートに届く。
             (
-                "plugins/pecot-workflow/scripts/ci/pnpm-lib.sh",
+                "plugins/pecot-workflow/cli/src/pnpm-lib.sh",
                 {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-hooks",
@@ -1110,7 +1105,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             (
-                "plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh",
+                "plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh",
                 {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-features",
@@ -1119,7 +1114,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             (
-                "plugins/pecot-workflow/scripts/release/publish-mcp-dist.sh",
+                "plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh",
                 {"pecot-workflow:test-release"},
             ),
             (
@@ -1218,8 +1213,8 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 "actions/workflows/pecot-handoff.yml",
                 _CI_CHECKS,
             ),
-            ("plugins/pecot-workflow/scripts/ci/run-tests.sh", _HOOK_CHECKS),
-            ("plugins/pecot-workflow/scripts/ci/run-lint.sh", _HOOK_CHECKS),
+            ("plugins/pecot-workflow/cli/bin/run-tests.sh", _HOOK_CHECKS),
+            ("plugins/pecot-workflow/cli/bin/run-lint.sh", _HOOK_CHECKS),
             ("pyproject.toml", _GITHOOKS_CHECKS),
             ("uv.lock", _GITHOOKS_CHECKS),
             # nx 24.0.7 から、差分の無い --files の pnpm-workspace.yaml は overrides を読めず、全 project を選ぶ。
@@ -1232,7 +1227,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             (".pre-commit-config.yaml", _HOOK_CHECKS),
             (".textlintignore", _HOOK_CHECKS),
             (".github/workflows/ci.yml", _CI_CHECKS),
-            (".devcontainer/scripts/exclude-pages-store.sh", _CI_CHECKS),
+            (".devcontainer/exclude-pages-store.sh", _CI_CHECKS),
             (".github/rulesets/main.json", _CI_CHECKS),
             (".gitlint", _HOOK_CHECKS),
             (".claude-plugin/marketplace.json", _HOOK_CHECKS),
@@ -1263,8 +1258,8 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
-            ("plugins/pecot-visual/scripts/release/audit-canary/package.json", set()),
-            ("plugins/pecot-visual/scripts/ci/run-lint.sh", set()),
+            ("plugins/pecot-visual/cli/src/audit-canary/package.json", set()),
+            ("plugins/pecot-visual/cli/bin/run-lint.sh", set()),
             ("README.md", set()),
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
@@ -1445,7 +1440,7 @@ def test_graph_lanes_read_every_workspace_package_json(
             ),
             # pecot-tools の lint は実体の target。plugins/pecot-tools/package.json は pecot-visual:lint-cli も読む。
             ("plugins/pecot-tools/package.json", {"pecot-tools:lint", "pecot-visual:lint-cli"}),
-            ("plugins/pecot-tools/scripts/ci/pnpm-lib.sh", {"pecot-tools:lint"}),
+            ("plugins/pecot-tools/cli/src/pnpm-lib.sh", {"pecot-tools:lint"}),
             # root の package.json は、どのプロジェクトの lint の target にも届かない。
             ("package.json", set()),
             # pecot-workflow の lint は lint-cli だけ。

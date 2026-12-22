@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
-import type { CaseFrames, Frame } from '../lib/rules/no-omitted-argument/case-frames.ts'
-import { detectOmissions, requiredCases } from '../lib/rules/no-omitted-argument/detect.ts'
-import type { Tag } from '../lib/text/knp.ts'
+import type { CaseFrames, Frame } from '../src/rules/no-omitted-argument/case-frames.ts'
+import { detectOmissions, requiredCases } from '../src/rules/no-omitted-argument/detect.ts'
+import type { Tag } from '../src/text/knp.ts'
 import { explains } from './helpers/explains.ts'
 
 function frame(cases: Readonly<Record<string, readonly string[]>>): Frame {

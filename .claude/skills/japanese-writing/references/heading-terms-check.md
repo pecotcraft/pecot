@@ -6,7 +6,7 @@
 ## 参照する文書
 
 規則は、次の公式の日本語の文書を参照します。
-取得する版とパスは、`libs/ja-writing/scripts/resources/heading-terms-sources.json` に記載しています。
+取得する版とパスは、`libs/ja-writing/bin/resources/heading-terms-sources.json` に記載しています。
 
 | 文書 | 取得するもの | ライセンス |
 |---|---|---|
@@ -83,7 +83,7 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 | `license` | 文書のライセンス |
 
 一覧は、拡張子が `.md`・`.po`・`.json` のファイルから作ります。
-追加したら、リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh heading-terms` を実行し、一覧を作り直します。
+追加したら、リポのルートで `bash libs/ja-writing/bin/setup-resources.sh heading-terms` を実行し、一覧を作り直します。
 定義の変更は PR の差分に表れ、利用者がレビューします。
 
 ## 確認できない場合

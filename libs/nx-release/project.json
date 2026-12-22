@@ -76,7 +76,7 @@
         "{workspaceRoot}/libs/text-rules/project.json",
         "{workspaceRoot}/libs/text-rules/package.json",
         "{workspaceRoot}/libs/text-rules/index.ts",
-        "{workspaceRoot}/libs/text-rules/lib/**/*",
+        "{workspaceRoot}/libs/text-rules/src/**/*",
         "{workspaceRoot}/libs/text-rules/bin/**/*",
         "{workspaceRoot}/libs/workflow-core/project.json",
         "{workspaceRoot}/libs/workflow-core/package.json",

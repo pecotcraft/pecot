@@ -21,7 +21,7 @@ import { readOutput } from '../../../../../libs/interface-spec/src/vitest/attach
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const COMMON_SCRIPT = path.join(hooksDirectory, 'lib', 'session-start-common.sh')
+const COMMON_SCRIPT = path.join(hooksDirectory, 'src', 'session-start-common.sh')
 
 // CLAUDE_ENV_FILE を、空ファイルへ向ける。
 function setUpEnvironmentFile(hookCase: HookCase): string {

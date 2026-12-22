@@ -2,10 +2,10 @@
 // 日本語 WordNet は、その解析で検索した見出しと synset だけを記録した verbs-wordnet.json を使う。LICENSE は verbs-wordnet.LICENSE。
 import type { TextlintResult } from '@textlint/types'
 import { createTestLinter, createTextlintKernelDescriptor } from 'textlint-tester/lib/src/textlint-tester.js'
-import { createRule } from '../../lib/rules/no-polysemous-verb/rule.ts'
-import type { Analyzer } from '../../lib/rules/no-polysemous-verb/rule.ts'
-import { wordNetOf } from '../../lib/rules/no-polysemous-verb/wordnet.ts'
-import type { WordNet, WordNetIndex } from '../../lib/rules/no-polysemous-verb/wordnet.ts'
+import { createRule } from '../../src/rules/no-polysemous-verb/rule.ts'
+import type { Analyzer } from '../../src/rules/no-polysemous-verb/rule.ts'
+import { wordNetOf } from '../../src/rules/no-polysemous-verb/wordnet.ts'
+import type { WordNet, WordNetIndex } from '../../src/rules/no-polysemous-verb/wordnet.ts'
 import { fixture } from './recorded.ts'
 
 function isIndex(value: unknown): value is WordNetIndex {

@@ -34,7 +34,8 @@ const outputWriteSyntax = [
 ]
 
 export default defineConfig(
-  { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
+  // リリースの .mjs は、cli の規則で書いていないので対象から外す。
+  { ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'bin/finalize-dist.mjs'] },
   js.configs.recommended,
   ...tsConfigs.strictTypeChecked,
   ...tsConfigs.stylisticTypeChecked,

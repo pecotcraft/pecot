@@ -1,6 +1,6 @@
 ---
 paths:
-  - ".devcontainer/scripts/cloud-setup.sh"
+  - ".devcontainer/cloud-setup.sh"
 ---
 
 # プロジェクトのクラウドの環境
@@ -9,7 +9,7 @@ claude.ai のプロジェクトのクラウドのスレッドは、リポの `.c
 スレッドの VM に手を入れられるのは、プロジェクトの環境の設定だけです。
 
 VM の既定の Node は 22 で、このリポの Node の下限に届きません。
-そのため、環境の Setup script に `.devcontainer/scripts/cloud-setup.sh` の中身を貼り、既定の Node を 24 にしています。
+そのため、環境の Setup script に `.devcontainer/cloud-setup.sh` の中身を貼り、既定の Node を 24 にしています。
 
 - スクリプトは、PATH に入っている `/opt/node22/bin` に、`/opt/node24/bin` の `node`・`npm`・`npx`・`corepack` をリンクで置く。`/opt/node22/bin` のほかのコマンド（`claude`・`pnpm` など）は残す
 - npm は global の置き場所と設定ファイルを、`node` の実体の位置から決める。スクリプトは `/opt/node22/etc/npmrc` の設定を `/opt/node24/etc/npmrc` に引き継ぎ、`prefix=/opt/node22` を書く。`npm install -g` の置き場所は PATH の上に戻る
@@ -17,7 +17,7 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 
 続けて、japanese-writing スキルの textlint の規則（`libs/ja-writing`）が使う KNP を組み立て、日本語 WordNet を導入します。
 
-- main の `libs/ja-writing/scripts/` を git の sparse checkout で取得し、`setup-resources.sh` を実行する。取得する ref は、環境変数 `PECOT_SETUP_RESOURCES_REF` で変えられる
+- main の `libs/ja-writing/bin/` を git の sparse checkout で取得し、`setup-resources.sh` を実行する。取得する ref は、環境変数 `PECOT_SETUP_RESOURCES_REF` で変えられる
 - 組み立ては約 1 分 30 秒（測った値は 90 秒）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
 - snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。打ち切ったときと失敗したときは、理由を出して 0 で終わる。そのときは、スレッドで japanese-writing スキルを使うときに組み立てる
 - `setup-resources.sh` は、KNP と並行して、規則 `heading-terms` が項目名と比べる一覧も作る。作成は約 15 秒で、導入先は `~/.cache/pecot/ja-writing/heading-terms`（約 60 MB）。参照する文書は GitHub から取る
@@ -32,7 +32,7 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - スレッドの VM では、clone が Setup script より先に作成され、Setup script の結果と共に snapshot に残る
 - 導入は 60 秒で打ち切る。PyPI からの取得が止まっても、snapshot の残る約 5 分を使い切らないため
 - clone か `install-git-hooks.sh` が無いときと、導入に失敗したときと、打ち切ったときは、理由を出して 0 で終わる
-- 新しいスレッドで hook が無いときは、`bash .devcontainer/scripts/install-git-hooks.sh` で導入する
+- 新しいスレッドで hook が無いときは、`bash .devcontainer/install-git-hooks.sh` で導入する
 
 clone と Setup script の順は、公式の文書に記載がありません。
 2026-12-21 に #1420 で確かめました。Setup script が作成する `/opt/node22/bin/node` のリンクより、`.git` の作成時刻が 4 秒先でした。
