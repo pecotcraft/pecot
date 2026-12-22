@@ -23,7 +23,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks (lint)` とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks (lint)` とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため

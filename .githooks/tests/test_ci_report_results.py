@@ -362,6 +362,49 @@ def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) 
         assert not stage.exists() or not any(p.is_file() for p in stage.rglob("*"))
 
 
+@allure.title("{case}のとき、結果を確認する step は終了コード {code} で終わる")
+@pytest.mark.parametrize(
+    ("case", "lane", "files", "code"),
+    [
+        ("結果が 1 件ある", "p:test-cli", ["1-result.json"], 0),
+        ("結果のディレクトリが存在しない", "p:test-cli", None, 1),
+        ("結果のファイルが 1 つも無い", "p:test-cli", ["environment.properties"], 1),
+        ("レポートのテストスイートでない", "q:test-other", None, 0),
+    ],
+)
+def test_check_results_fails_without_results(
+    stage_repo: tuple[Path, Path], case: str, lane: str, files: list[str] | None, code: int
+) -> None:
+    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ、テストスイートの名前を示して失敗することを確認します。"""
+    with given_step("lanes.py のテストダブルと、テストスイートの結果を置いたリポジトリがある"):
+        repo, _ = stage_repo
+        if files is not None:
+            path = repo / "plugins/p/test-results/test-cli/allure-results"
+            path.mkdir(parents=True)
+            for name in files:
+                (path / name).write_text("{}", encoding="utf-8")
+    with when_step("結果を確認する step を実行する"):
+        step = _step("tests", "Check results")
+        result = _run_step(step, repo, {**step["env"], "CHECKS_LANE": lane})
+    with then_step("結果が 1 件も無いレポートのテストスイートだけが失敗する"):
+        assert result.returncode == code, result.stderr
+        assert (f"::error::{lane}" in result.stdout) == (code == 1)
+
+
+@allure.title("結果を確認する step は、失敗すると tests の job を失敗にする")
+def test_check_results_fails_the_job() -> None:
+    """`tests` の job の `Check results` の step の形のテストです。`if` と `continue-on-error` を持たず、`Run checks` の後に並ぶことを確認します。"""
+    with given_step("ci.yml の tests の job がある"):
+        pass
+    with when_step("tests の job の step を読む"):
+        names = _names("tests")
+        check = _step("tests", "Check results")
+    with then_step("条件と continue-on-error が無く、Run checks の後に並ぶ"):
+        assert "if" not in check
+        assert "continue-on-error" not in check
+        assert names.index("Run checks") < names.index("Check results")
+
+
 @allure.title("結果を写す途中で失敗すると、step は失敗し、上げる場所に欠けた結果を置かない")
 @pytest.mark.skipif(os.geteuid() == 0, reason="root は読み取り権限を無視する")
 def test_stage_results_leaves_nothing_when_copy_fails(stage_repo: tuple[Path, Path]) -> None:

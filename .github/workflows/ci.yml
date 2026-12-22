@@ -374,6 +374,18 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # 結果の無いテストスイートがあると main の test-report が失敗するので、マージの前に落とす。
+      - name: Check results
+        env:
+          MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
+        run: |
+          set -euo pipefail
+          results=$(python3 .githooks/scripts/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
+          if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
+            echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
+            exit 1
+          fi
+
       # 開発版のレポートの材料。レポートのテストスイートの結果だけを、リポのルートからのパスのまま置く。
       - &stage-results
         name: Stage results
