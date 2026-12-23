@@ -804,6 +804,20 @@ Then('pecot-github-ops.yml の {int} 件目の実行のログに、秘密鍵の�
   if (log.includes('PRIVATE KEY')) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに、秘密鍵の値が出力されています`)
 })
 
+Then('pecot-github-ops.yml の {int} 件目の実行の Annotations に、{string} の警告が表示されない', function (this: AssertWorld, index: number, text: string) {
+  const target = sandboxOf(this)
+  const run = stateOf(this).opsRuns[index - 1]?.run
+  if (run === undefined) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行がありません`)
+  const jobs = arrayIn(ghJson(['api', `repos/${target.repo}/actions/runs/${String(run.id)}/jobs?per_page=100`]), 'jobs').filter(entry => isRecord(entry))
+  const annotations = jobs.flatMap((job) => {
+    const found = ghJson(['api', `repos/${target.repo}/check-runs/${textOf(job['id'] ?? '')}/annotations?per_page=100`])
+    return Array.isArray(found) ? found.filter(entry => isRecord(entry)) : []
+  })
+  this.attach(JSON.stringify(annotations, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の実行の Annotations' })
+  const warnings = annotations.filter(entry => entry['annotation_level'] === 'warning' && textOf(entry['message'] ?? '').includes(text))
+  if (warnings.length > 0) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} の Annotations に、${text} の警告があります: ${warnings.map(entry => textOf(entry['message'] ?? '')).join(' / ')}`)
+})
+
 Then('pecot-github-ops.yml の実行で、{word} の job だけが動く', function (this: AssertWorld, job: string) {
   const target = sandboxOf(this)
   for (const { run } of stateOf(this).opsRuns) {

@@ -52,9 +52,13 @@ interface ConditionState {
   variables: Record<string, string>
   secrets: Record<string, string>
   github: unknown
-  // App のトークンを発行する step が失敗する場面か
-  appTokenFails: boolean
-  // GET /repos/{owner}/{repo}/installation の応答。無ければ 404
+  // GitHub が、インストールのトークンの発行の要求にエラーを返す場面か
+  tokenIssueFails: boolean
+  // GET /repos/{owner}/{repo}/installation の要求のうち、500 を返す最初の回数
+  installationFailures: number
+  // GitHub のテストダブルが受けた要求の `<メソッド> <パス>`
+  requests: string[]
+  // GET /repos/{owner}/{repo}/installation の応答。無ければ、manifest と同じ権限のインストール
   installation: FakeResponse | undefined
   outcome: ActionOutcome | undefined
   cleanups: (() => void)[]
@@ -66,7 +70,7 @@ const STATES = new WeakMap<World, ConditionState>()
 function stateOf(world: World): ConditionState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: ConditionState = { workflow: undefined, variables: {}, secrets: {}, github: undefined, appTokenFails: false, installation: undefined, outcome: undefined, cleanups: [] }
+  const created: ConditionState = { workflow: undefined, variables: {}, secrets: {}, github: undefined, tokenIssueFails: false, installationFailures: 0, requests: [], installation: undefined, outcome: undefined, cleanups: [] }
   STATES.set(world, created)
   return created
 }
@@ -223,18 +227,52 @@ function namesBody(key: string, names: readonly string[]): FakeResponse {
   return { status: 200, body: { total_count: names.length, [key]: names.map(name => ({ name })) } }
 }
 
-// GitHub のテストダブル。リポの持ち主・secret と変数の名前・App のインストールだけを返す
+const ISSUED_TOKEN = 'ghs_issuedInstallationToken'
+const STEP_TOKEN = 'app-token'
+const INSTALLATION_ID = 1
+const NOT_FOUND: FakeResponse = { status: 404, body: { message: 'Not Found' } }
+const SERVER_ERROR: FakeResponse = { status: 500, body: { message: 'Server Error' } }
+
+function installedPermissions(): FakeResponse {
+  return { status: 200, body: { id: INSTALLATION_ID, permissions: { ...manifestPermissions(), metadata: 'read' } } }
+}
+
+// secret と変数の名前は、インストールのトークンを付けた要求にだけ返す
+function namesResponse(authorization: string, key: string, names: readonly string[]): FakeResponse {
+  const isTokenSent = authorization.endsWith(` ${ISSUED_TOKEN}`) || authorization.endsWith(` ${STEP_TOKEN}`)
+  return isTokenSent ? namesBody(key, names) : { status: 401, body: { message: 'Bad credentials' } }
+}
+
+function installationResponse(state: ConditionState): FakeResponse {
+  const asked = state.requests.filter(request => request.endsWith('/installation')).length
+  if (asked <= state.installationFailures) return SERVER_ERROR
+  return state.installation ?? installedPermissions()
+}
+
+function respond(state: ConditionState, repository: string, method: string, pathname: string, authorization: string): FakeResponse {
+  const route = `${method} ${pathname}`
+  if (route === `GET /repos/${repository}`) return { status: 200, body: { default_branch: 'main', owner: { type: 'User' } } }
+  if (route === `GET /repos/${repository}/actions/secrets`) return namesResponse(authorization, 'secrets', Object.keys(state.secrets))
+  if (route === `GET /repos/${repository}/actions/variables`) return namesResponse(authorization, 'variables', Object.keys(state.variables))
+  if (route === `GET /repos/${repository}/installation`) return installationResponse(state)
+  if (route === `POST /app/installations/${String(INSTALLATION_ID)}/access_tokens`) {
+    return state.tokenIssueFails
+      ? { status: 422, body: { message: 'The permissions requested are not granted to this installation.' } }
+      : { status: 201, body: { token: ISSUED_TOKEN, expires_at: '2099-01-01T00:00:00Z' } }
+  }
+  if (route === 'DELETE /installation/token') return { status: 204, body: undefined }
+  return NOT_FOUND
+}
+
+// GitHub のテストダブル。リポの持ち主・secret と変数の名前・App のインストール・インストールのトークンの発行と失効だけを返す
 async function startGithub(state: ConditionState, repository: string): Promise<string> {
-  const routes = new Map<string, FakeResponse>([
-    [`/repos/${repository}`, { status: 200, body: { default_branch: 'main', owner: { type: 'User' } } }],
-    [`/repos/${repository}/actions/secrets`, namesBody('secrets', Object.keys(state.secrets))],
-    [`/repos/${repository}/actions/variables`, namesBody('variables', Object.keys(state.variables))],
-  ])
-  if (state.installation !== undefined) routes.set(`/repos/${repository}/installation`, state.installation)
   const server: Server = createServer((request, response) => {
-    const found = routes.get(new URL(request.url ?? '/', 'http://127.0.0.1').pathname) ?? { status: 404, body: { message: 'Not Found' } }
-    response.writeHead(request.method === 'GET' ? found.status : 404, { 'content-type': 'application/json' })
-    response.end(JSON.stringify(found.body))
+    const method = request.method ?? 'GET'
+    const pathname = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+    state.requests.push(`${method} ${pathname}`)
+    const found = respond(state, repository, method, pathname, request.headers.authorization ?? '')
+    response.writeHead(found.status, { 'content-type': 'application/json' })
+    response.end(found.body === undefined ? undefined : JSON.stringify(found.body))
   })
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve)
@@ -247,13 +285,9 @@ async function startGithub(state: ConditionState, repository: string): Promise<s
   return `http://127.0.0.1:${String(address.port)}`
 }
 
-// App のトークン。step がスキップされるか、失敗しても job が続く場合は空
+// App のトークンを発行する step の出力。step がスキップされる場合は空
 function appTokenOf(state: ConditionState, job: string): string {
-  const step = appTokenStep(state, job)
-  if (!isTrue(state, step.if)) return ''
-  if (!state.appTokenFails) return 'app-token'
-  if (!isTrue(state, String(step['continue-on-error'] ?? false))) throw new Error(`App のトークンを発行する step が失敗すると、${job} の job が止まります`)
-  return ''
+  return isTrue(state, appTokenStep(state, job).if) ? STEP_TOKEN : ''
 }
 
 async function runGithubOps(state: ConditionState, job: string): Promise<ActionOutcome> {
@@ -313,15 +347,15 @@ Given('{word}.yml があり、次の変数と secret だけが登録されてい
   state.secrets = Object.fromEntries(names.secrets.map(secret => [secret, secret.endsWith('_PRIVATE_KEY') ? privateKey() : 'secret-value']))
 })
 
-Given('App のインストールに {word} の権限が無く、App のトークンを発行する step が失敗する', function (this: World, permission: string) {
+Given('App のインストールに {word} の権限が無く、GitHub がトークンの発行の要求にエラーを返す', function (this: World, permission: string) {
   const state = stateOf(this)
   const permissions = Object.fromEntries(Object.entries(manifestPermissions()).filter(([name]) => name !== permission))
-  state.appTokenFails = true
-  state.installation = { status: 200, body: { id: 1, permissions: { ...permissions, metadata: 'read' } } }
+  state.tokenIssueFails = true
+  state.installation = { status: 200, body: { id: INSTALLATION_ID, permissions: { ...permissions, metadata: 'read' } } }
 })
 
-Given('GitHub が、App のインストールの取得の要求にだけエラーを返す', function (this: World) {
-  stateOf(this).installation = { status: 500, body: { message: 'Server Error' } }
+Given('GitHub が App のインストールの取得の要求にだけ、{int} 回とも 500 のエラーを返す', function (this: World, count: number) {
+  stateOf(this).installationFailures = count
 })
 
 Then('{word} の job の github-ops の action が、PECOT_RESULT の ok が {word} の行を出力する', async function (this: World, job: string, expected: string) {
@@ -347,4 +381,32 @@ Then('github-ops の action の出力に、secret の値が含まれない', fun
   const stdout = outcomeOf(this).stdout.split('\n').filter(line => !line.startsWith('::add-mask::')).join('\n')
   const leaked = Object.entries(stateOf(this).secrets).filter(([, value]) => stdout.includes(value) || stdout.includes('PRIVATE KEY')).map(([name]) => name)
   if (leaked.length > 0) throw new Error(`github-ops の action の出力に、secret の値が含まれます: ${leaked.join(', ')}`)
+})
+
+function requestCount(world: World, route: string): number {
+  return stateOf(world).requests.filter(request => request === route).length
+}
+
+Then('GitHub が、App のインストールの取得の要求を {int} 回受ける', function (this: World, expected: number) {
+  const repository = EVENT.parse(stateOf(this).github).repository ?? ''
+  const actual = requestCount(this, `GET /repos/${repository}/installation`)
+  if (actual !== expected) throw new Error(`App のインストールの取得の要求が ${String(expected)} 回でありません: ${String(actual)} 回`)
+})
+
+Then('GitHub が、トークンの失効の要求を {int} 回受ける', function (this: World, expected: number) {
+  const actual = requestCount(this, 'DELETE /installation/token')
+  if (actual !== expected) throw new Error(`トークンの失効の要求が ${String(expected)} 回でありません: ${String(actual)} 回`)
+})
+
+Then('github-ops の action の出力に、発行したトークンの値が含まれない', function (this: World) {
+  const lines = outcomeOf(this).stdout.split('\n')
+  if (!lines.includes(`::add-mask::${ISSUED_TOKEN}`)) throw new Error('github-ops の action が、発行したトークンをマスクしていません')
+  const leaked = lines.filter(line => !line.startsWith('::add-mask::') && line.includes(ISSUED_TOKEN))
+  if (leaked.length > 0) throw new Error(`github-ops の action の出力に、発行したトークンの値が含まれます: ${leaked.join(' / ')}`)
+})
+
+Then('github-ops の action の出力に、インストールの取得のエラーの内容が 1 行で出力される', function (this: World) {
+  const lines = outcomeOf(this).stdout.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))
+  if (lines.length !== 1) throw new Error(`名前の一覧を取得できなかった理由の行が 1 行でありません: ${outcomeOf(this).stdout}`)
+  if (!lines[0]?.includes('500')) throw new Error(`名前の一覧を取得できなかった理由の行に、500 のエラーの内容がありません: ${lines[0] ?? ''}`)
 })
