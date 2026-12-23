@@ -461,6 +461,8 @@ jobs:
         PECOT_CUJ_ISSUE
         PECOT_SANDBOX_REPOSITORY
         PECOT_SANDBOX_PROJECT_NUMBER
+        PECOT_SANDBOX_SECOND_REPOSITORY
+        PECOT_SANDBOX_SECOND_PROJECT_NUMBER
         PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID
         PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY
         AWS_ACCESS_KEY_ID
@@ -559,6 +561,30 @@ jobs:
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
+      # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のテスト環境で同時に実行する。空きが無ければ待たず、1 つ目だけで実行する。
+      - name: Claim second sandbox environment
+        id: sandbox-claim-second
+        if: steps.sandbox-claim.outputs.repository != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_RUN_TOKEN: ${{ github.token }}
+          PECOT_SANDBOX_CLAIM_TIMEOUT: '0'
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-environment.sh claim > "$RUNNER_TEMP/sandbox-environment-second"
+          cat "$RUNNER_TEMP/sandbox-environment-second" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-environment-second" >> "$GITHUB_ENV"
+
+      - name: Restore second sandbox main
+        if: steps.sandbox-claim-second.outputs.repository != '' && steps.sandbox.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
+          PECOT_SANDBOX_REPOSITORY: ${{ steps.sandbox-claim-second.outputs.repository }}
+          PECOT_SANDBOX_PROJECT_NUMBER: ${{ steps.sandbox-claim-second.outputs.project_number }}
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
+
       - name: Configure AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-aws'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -611,6 +637,24 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
           SANDBOX_REPOSITORY: ${{ steps.sandbox-claim.outputs.repository }}
+        run: libs/ci/bin/sandbox-environment.sh release "$SANDBOX_REPOSITORY"
+
+      - name: Clean up second sandbox
+        if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-claim-second.outputs.repository != '' && steps.sandbox.outputs.number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+          SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
+          PECOT_SANDBOX_REPOSITORY: ${{ steps.sandbox-claim-second.outputs.repository }}
+          PECOT_SANDBOX_PROJECT_NUMBER: ${{ steps.sandbox-claim-second.outputs.project_number }}
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
+
+      - name: Release second sandbox environment
+        if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-claim-second.outputs.repository != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+          SANDBOX_REPOSITORY: ${{ steps.sandbox-claim-second.outputs.repository }}
         run: libs/ci/bin/sandbox-environment.sh release "$SANDBOX_REPOSITORY"
 
       - *restore-owner

@@ -123,6 +123,8 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "PECOT_CUJ_ISSUE",
             "PECOT_SANDBOX_REPOSITORY",
             "PECOT_SANDBOX_PROJECT_NUMBER",
+            "PECOT_SANDBOX_SECOND_REPOSITORY",
+            "PECOT_SANDBOX_SECOND_PROJECT_NUMBER",
             "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID",
             "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY",
             "AWS_ACCESS_KEY_ID",
@@ -185,6 +187,38 @@ def test_system_tests_claim_and_release_sandbox_environment() -> None:
         assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
         assert release["if"].startswith("always()")
         assert release["continue-on-error"] is True
+
+
+@allure.title(
+    "system-tests の job は、2 つ目のテスト環境を待たずに選び、選べなくてもテストを実行する"
+)
+def test_system_tests_claim_second_sandbox_environment_without_waiting() -> None:
+    """`system-tests` の job が 2 つ目のテスト環境を選ぶ step のテストです。空きを待たずに選ぶことと、選べなくても job が止まらないこと、選んだテスト環境を片付けて「空き」に戻すことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("2 つ目のテスト環境を選ぶ step と、片付けの step を読む"):
+        names = _names("system-tests")
+        claim = _step("system-tests", "Claim second sandbox environment")
+        restore = _step("system-tests", "Restore second sandbox main")
+        sweep = _step("system-tests", "Clean up second sandbox")
+        release = _step("system-tests", "Release second sandbox environment")
+    with then_step("待たずに選び、失敗しても続け、テストの後に片付けて「空き」に戻す"):
+        second = "${{ steps.sandbox-claim-second.outputs.repository }}"
+        assert claim["env"]["PECOT_SANDBOX_CLAIM_TIMEOUT"] == "0"
+        assert claim["continue-on-error"] is True
+        assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in claim["run"]
+        assert names.index("Claim sandbox environment") < names.index(
+            "Claim second sandbox environment"
+        )
+        assert names.index("Restore second sandbox main") < names.index("Run checks")
+        assert names.index("Run checks") < names.index("Clean up second sandbox")
+        assert names.index("Clean up second sandbox") + 1 == names.index(
+            "Release second sandbox environment"
+        )
+        for step in (restore, sweep):
+            assert step["env"]["PECOT_SANDBOX_REPOSITORY"] == second
+        assert release["env"]["SANDBOX_REPOSITORY"] == second
+        assert release["if"].startswith("always()")
 
 
 @allure.title(
