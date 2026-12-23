@@ -8,8 +8,8 @@
 # 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
 # skipped は積モードで省いたテストスイートの名前（PR の変更のテストスイート − 積）で、ほかのモードは []。
 # lint=skip は積モードで pr-main と queue-base が同じ commit のときだけ。graph を取れないときは非 0 で止める。
-# テスト環境につなぐ target は、.feature を nx の入力にしない。system-pickles.mjs が、実行する Scenario の変わった .feature を求め、1 つでもあればテストスイートを足す。
-# 積モードで、PR と main のどちらも .feature の変更だけで選ばれたテストスイートは、両方が変更した .feature があるときだけ残す。
+# テスト環境につなぐ target は、.feature を nx の入力にしない。system-pickles.mjs が、変わった Scenario を求め、1 つでもあればテストスイートを足して、その Scenario だけを実行する。
+# 積モードで、PR と main のどちらも .feature の変更だけで選ばれたテストスイートは、両方が変更した Scenario だけを実行する。
 # --skip-target=<target>[,<target>...] は、その target のテストスイートを lanes から外し、外した名前を stderr に出す。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
@@ -65,10 +65,10 @@ printf '{}\n' > "$changed_main"
 
 system_pickles="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../scenario-runs/bin" && pwd)/system-pickles.mjs"
 # shellcheck disable=SC2086  # target の名前を空白で分けて渡す
-changed_features() {
+changed_scenarios() {
     if ! (cd "$repo_root" && node "$system_pickles" changed "$1" "$2" $NX_LANE_OUTSIDE_TARGETS) > "$3" 2> "$work/changed.err"; then
         {
-            echo "ERROR: Scenario の変わった .feature を求められませんでした（$1..$2）。"
+            echo "ERROR: 変わった Scenario を求められませんでした（$1..$2）。"
             sed 's/^/       /' "$work/changed.err"
         } >&2
         exit 1
@@ -103,13 +103,13 @@ lint=run
 if [ "$stack" = true ]; then
     echo "モード: 積（PR: nx affected --base=$queue_base --head=$head / main: $pr_main..$queue_base）" >&2
     run_nx affected -t "$lane_names" --base="$queue_base" --head="$head" --graph="$graph_pr"
-    changed_features "$queue_base" "$head" "$changed_pr"
+    changed_scenarios "$queue_base" "$head" "$changed_pr"
     if [ "$(git rev-parse "${pr_main}^{commit}")" = "$(git rev-parse "${queue_base}^{commit}")" ]; then
         lint=skip
         printf '%s\n' '{"tasks":{"tasks":{}}}' > "$graph_main"
     else
         run_nx affected -t "$lane_names" --base="$pr_main" --head="$queue_base" --graph="$graph_main"
-        changed_features "$pr_main" "$queue_base" "$changed_main"
+        changed_scenarios "$pr_main" "$queue_base" "$changed_main"
     fi
 elif needs_all_lanes "$base"; then
     echo "モード: 全テストスイート（nx run-many -t $lane_names）" >&2
@@ -117,11 +117,11 @@ elif needs_all_lanes "$base"; then
 else
     echo "モード: 通常（nx affected -t $lane_names --base=$base --head=$head）" >&2
     run_nx affected -t "$lane_names" --base="$base" --head="$head" --graph="$graph_pr"
-    changed_features "$base" "$head" "$changed_pr"
+    changed_scenarios "$base" "$head" "$changed_pr"
 fi
 
 # slug の作り方は libs/ci/src/test_report/lanes.py の slug_of と同じにする。
-# JS の features が null のテストスイートは、nx が選んだもの。配列は、Scenario の変わった .feature だけで選んだもの。
+# JS の scenarios が null のテストスイートは、全件を実行する。配列は、変わった Scenario だけを実行する。job の scenarios は、全件なら空文字、ほかは配列の JSON。
 # shellcheck disable=SC2016  # node へ渡す JS 本文
 js='
 const fs = require("fs");
@@ -133,24 +133,29 @@ const readLanes = (file, changedFile) => {
         const { project, target } = task.target;
         if (!lanes.has(target)) continue;
         const lane = `${project}:${target}`;
-        found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), features: null });
+        found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), scenarios: null });
     }
-    for (const [lane, features] of Object.entries(JSON.parse(fs.readFileSync(changedFile, "utf8")))) {
-        if (features.length === 0 || found.has(lane) || !lanes.has(lane.split(":")[1])) continue;
-        found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), features });
+    for (const [lane, scenarios] of Object.entries(JSON.parse(fs.readFileSync(changedFile, "utf8")))) {
+        if (found.has(lane) || !lanes.has(lane.split(":")[1])) continue;
+        if (scenarios !== null && scenarios.length === 0) continue;
+        found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), scenarios });
     }
     return found;
 };
 const prLanes = readLanes(process.argv[2], process.argv[7]);
 const mainLanes = process.argv[3] ? readLanes(process.argv[3], process.argv[8]) : null;
-const inProduct = (pr) => {
-    if (!mainLanes) return true;
+const selected = (pr) => {
+    if (!mainLanes) return pr.scenarios;
     const main = mainLanes.get(pr.lane);
-    if (!main) return false;
-    return pr.features === null || main.features === null || pr.features.some((x) => main.features.includes(x));
+    if (!main) return undefined;
+    if (pr.scenarios === null) return main.scenarios;
+    if (main.scenarios === null) return pr.scenarios;
+    const both = pr.scenarios.filter((x) => main.scenarios.includes(x));
+    return both.length > 0 ? both : undefined;
 };
 const skipTargets = new Set(process.argv[4] ? process.argv[4].split(",") : []);
-const kept = [...prLanes.values()].filter(inProduct).map(({ lane, slug }) => ({ lane, slug }));
+const kept = [...prLanes.values()].map((pr) => ({ lane: pr.lane, slug: pr.slug, picked: selected(pr) })).filter((x) => x.picked !== undefined)
+    .map(({ lane, slug, picked }) => ({ lane, slug, scenarios: picked === null ? "" : JSON.stringify(picked) }));
 const out = kept.filter((x) => !skipTargets.has(x.lane.split(":")[1]));
 const dropped = kept.filter((x) => !out.includes(x)).map((x) => x.lane);
 if (dropped.length > 0) console.error(`${process.argv[5]}: ${dropped.join(", ")}`);
@@ -159,11 +164,11 @@ out.sort((a, b) => byName(a.lane, b.lane));
 const shards = new Map(JSON.parse(fs.readFileSync(process.argv[6], "utf8"))
     .filter((x) => x.shards !== undefined)
     .map((x) => [`${x.project}:${x.target}`, x.shards]));
-const shardLanes = out.filter((x) => shards.has(x.lane)).map((x) => ({ ...x, shards: shards.get(x.lane) }));
-const jobs = out.flatMap(({ lane, slug }) => {
+const shardLanes = out.filter((x) => shards.has(x.lane)).map(({ lane, slug }) => ({ lane, slug, shards: shards.get(lane) }));
+const jobs = out.flatMap(({ lane, slug, scenarios }) => {
     const n = shards.get(lane);
-    if (n === undefined) return [{ lane, slug, name: lane, shard: "" }];
-    return Array.from({ length: n }, (_, i) => ({ lane, slug: `${slug}-${i + 1}of${n}`, name: `${lane} (${i + 1}/${n})`, shard: `${i + 1}/${n}` }));
+    if (n === undefined) return [{ lane, slug, name: lane, shard: "", scenarios }];
+    return Array.from({ length: n }, (_, i) => ({ lane, slug: `${slug}-${i + 1}of${n}`, name: `${lane} (${i + 1}/${n})`, shard: `${i + 1}/${n}`, scenarios }));
 });
 const bySlug = new Map();
 for (const { name, slug } of jobs) bySlug.set(slug, [...(bySlug.get(slug) || []), name]);

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/test_report"))
 
 import dev_sources  # noqa: E402
 from attach import run_attached  # noqa: E402
-from dev_sources import DevSourcesError, GitHub, Latest  # noqa: E402
+from dev_sources import DevSourcesError, GitHub, Latest, Overlay  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "src/test_report/dev_sources.py"
@@ -577,6 +577,61 @@ def test_resolve_leaves_out_ci_only_lanes_without_results(tmp_path: Path) -> Non
         assert logs[-1] == f"CI の結果が 50 コミット以内に無いので、レポートに入れない: {S}"
 
 
+def _partial_queue(fake: FakeGitHub, run_id: int, sha: str) -> None:
+    """S の一部の Scenario だけを実行した、マージキューの run を置く。"""
+    fake.add_queue(run_id, sha, [S])
+    fake.add_artifacts(run_id, "lane-scenarios")
+    scenarios = {S: ["s/features/x.feature#例"]}
+    fake.files[(run_id, "lane-scenarios")] = {"lane-scenarios.json": json.dumps(scenarios)}
+
+
+@allure.title(
+    "一部の Scenario だけを実行した CI の結果は、前の開発版の run の結果を土台にして、古い順に重ねる"
+)
+def test_resolve_overlays_partial_results_on_the_previous_results(tmp_path: Path) -> None:
+    """変更した Scenario だけを実行したテストスイートのテストです。一部の結果を持つコミットが 2 つあり、その前に開発版の run がある場合に、前の run の結果を土台にし、一部の結果を古い順で `overlays` へ並べることを確認します。"""
+    with given_step(
+        "一部の Scenario だけを実行したキューの run が 2 つと、その前の開発版の run がある"
+    ):
+        fake = FakeGitHub()
+        _partial_queue(fake, 101, C0)
+        _partial_queue(fake, 100, C1)
+        fake.add_prev(90, C2, dict.fromkeys([*_ALL, S], (C4, 1)))
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(
+            fake,
+            tmp_path,
+            [C0, C1, C2],
+            changed={C0: [S], C1: [S]},
+            lanes=_CI_ONLY_LANES,
+        )
+    with then_step("土台は前の run の結果で、重ねる結果は古い順に並ぶ"):
+        expected = Latest(
+            S,
+            C0,
+            101,
+            90,
+            "lane-latest",
+            (Overlay(C1, 100, _art(S)), Overlay(C0, 101, _art(S))),
+        ).to_json()
+        assert expected in out["sources"]["latest"]
+        assert out["sources"]["runs"] == []
+        assert any("残りの Scenario の結果を前のコミットで探す" in line for line in logs)
+
+
+@allure.title("一部の Scenario の結果の土台がどこにも無いと、一部の結果だけを材料に入れる")
+def test_resolve_takes_partial_results_alone_without_a_base(tmp_path: Path) -> None:
+    """変更した Scenario だけを実行したテストスイートのテストです。前の開発版の run が存在せず、全件を実行した結果も無い場合に、一部の結果だけを `latest` に入れ、その旨をログに出すことを確認します。"""
+    with given_step("一部の Scenario だけを実行したキューの run だけがある"):
+        fake = FakeGitHub()
+        _partial_queue(fake, 101, C0)
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
+    with then_step("一部の結果だけを、重ねる結果なしで材料に入れる"):
+        assert _latest(S, C0, 101, 101, _art(S)) in out["sources"]["latest"]
+        assert any("一部の Scenario の結果だけを使う" in line for line in logs)
+
+
 @allure.title(
     "前の開発版の run を使わない指定では、前の run の結果を持ち越さず、CI の結果だけを拾う"
 )
@@ -635,6 +690,86 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
         "latest": [entry.to_json() for entry in latest],
     }
     return dev_sources.parse_sources(data)
+
+
+def _scenario_result(name: str, status: str) -> str:
+    return json.dumps({"fullName": f"a:a/features/x.feature#{name}", "status": status})
+
+
+@allure.title(
+    "fetch は、一部の Scenario の結果を土台の結果に重ね、今の .feature に無い Scenario の結果を外す"
+)
+def test_fetch_overlays_partial_results_and_drops_removed_scenarios(tmp_path: Path) -> None:
+    """`overlays` を持つテストスイートの取り出しのテストです。土台に 3 つの Scenario の結果があり、1 つを実行し直した結果を重ねる場合に、その Scenario の結果だけを置き換え、今は存在しない Scenario の結果を消すことを確認します。"""
+    with given_step("3 つの Scenario の土台の結果と、1 つの Scenario を実行し直した結果がある"):
+        root = _root(tmp_path)
+        fake = FakeGitHub()
+        fake.files[(90, "lane-latest")] = {
+            f"{_results(A)}/1-result.json": _scenario_result("残る", "passed"),
+            f"{_results(A)}/2-result.json": _scenario_result("実行し直す", "failed"),
+            f"{_results(A)}/3-result.json": _scenario_result("削除した", "passed"),
+        }
+        fake.files[(100, _art(A))] = {
+            f"{_results(A)}/9-result.json": _scenario_result("実行し直す", "passed"),
+            f"{_results(A)}/9-attachment.txt": "log",
+        }
+        sources = _sources(
+            [], [Latest(A, C0, 100, 90, "lane-latest", (Overlay(C0, 100, _art(A)),))]
+        )
+        work = tmp_path / "work"
+        work.mkdir()
+        keys = {A: ["a/features/x.feature#残る", "a/features/x.feature#実行し直す"]}
+    with when_step("今の Scenario の一覧を渡して fetch を実行する"):
+        gh = GitHub(_REPO, fake.api, fake.download, work)
+        dev_sources.fetch(sources, root, gh, scenarios=keys)
+    with then_step("実行し直した Scenario は新しい結果になり、削除した Scenario の結果は無い"):
+        results = root / _results(A)
+        assert sorted(path.name for path in results.iterdir()) == [
+            "1-result.json",
+            "9-attachment.txt",
+            "9-result.json",
+        ]
+        assert json.loads((results / "9-result.json").read_text(encoding="utf-8"))["status"] == (
+            "passed"
+        )
+        source = json.loads((results.parent / "source.json").read_text(encoding="utf-8"))
+        assert source == {"lane": A, "commit": C0}
+
+
+@allure.title("今の Scenario の一覧が、どの結果にも当たらないと、fetch は結果を消さない")
+def test_fetch_keeps_results_when_no_key_matches(tmp_path: Path) -> None:
+    """`overlays` を持つテストスイートの取り出しのテストです。今の Scenario のキーが結果の `fullName` と 1 つも合わない場合に、キーの形が違うとみなして、結果を 1 つも消さないことを確認します。"""
+    with given_step("土台の結果と重ねる結果があり、今の Scenario のキーが別の形になっている"):
+        root = _root(tmp_path)
+        fake = FakeGitHub()
+        fake.files[(90, "lane-latest")] = {
+            f"{_results(A)}/1-result.json": _scenario_result("残る", "passed"),
+        }
+        fake.files[(100, _art(A))] = {
+            f"{_results(A)}/9-result.json": _scenario_result("実行し直す", "passed"),
+        }
+        sources = _sources(
+            [], [Latest(A, C0, 100, 90, "lane-latest", (Overlay(C0, 100, _art(A)),))]
+        )
+        work = tmp_path / "work"
+        work.mkdir()
+    with when_step("別の形のキーを渡して fetch を実行する"):
+        gh = GitHub(_REPO, fake.api, fake.download, work)
+        dev_sources.fetch(sources, root, gh, scenarios={A: ["別の形のキー"]})
+    with then_step("2 つの結果がどちらも残る"):
+        names = sorted(path.name for path in (root / _results(A)).iterdir())
+        assert names == ["1-result.json", "9-result.json"]
+
+
+@allure.title("report-sources.json の overlays の artifact の名前が違うと、読み込みを止める")
+def test_parse_sources_rejects_overlay_with_wrong_artifact() -> None:
+    """`overlays` を持つ材料の読み込みのテストです。重ねる結果の artifact の名前がテストスイートから決まる名前と違う場合に、`DevSourcesError` が発生することを確認します。"""
+    with given_step("重ねる結果の artifact が lane-latest になっている材料がある"):
+        entry = Latest(A, C0, 100, 90, "lane-latest", (Overlay(C0, 100, "lane-latest"),))
+    with when_step("材料を読み込む"), pytest.raises(DevSourcesError) as error:
+        _sources([], [entry])
+    with then_step("artifact の名前が違うことを伝える"):
+        assert "overlays の artifact の名前が違います" in str(error.value)
 
 
 @allure.title(

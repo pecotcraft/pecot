@@ -47,7 +47,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     - job は、1 つ目のテスト環境に続けて、2 つ目のテスト環境を待たずに選ぶ。空きが 2 つ以下のときは選ばない（`PECOT_SANDBOX_CLAIM_KEEP_FREE`）。ほかの run の 1 つ目を残すためだ。選べたら、`PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
       ほかの Scenario と同じリポで実行できない Scenario（`steps/assert/parallel.ts` の `ALONE`）を、2 つ目で同時に実行する。選べなければ、今までどおり 1 つ目で 1 本ずつ実行する
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
-    - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、実行する Scenario の変わった `.feature` を求め、1 つでもあれば matrix に追加する
+    - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、変わった Scenario を求め、1 つでもあれば matrix に追加する。job は `PECOT_TEST_FEATURES_SCENARIOS` で受け取り、その Scenario だけを実行する
+    - nx が選んだときは、すべての Scenario を実行する
+    - 一部の Scenario だけを実行した run は、artifact `lane-scenarios` を上げる。開発版のテストレポートは、前の結果にその結果を重ねる
     - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、テスト環境を確保しない
       - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
     - 入力が同じ PR の前の run と同じなら、ほかのテストスイートと同じく、前の run の結果を使用する

@@ -26,6 +26,7 @@ REPORT_PATH = ".github/workflows/test-report.yml"
 LANE_SOURCES = "lane-sources"
 LANE_LATEST = "lane-latest"
 LANE_LATEST_INDEX = "lane-latest-index"
+LANE_SCENARIOS = "lane-scenarios"
 RESULTS_PREFIX = "allure-results-"
 DEFAULT_MAX_COMMITS = 50
 
@@ -65,23 +66,42 @@ Log = Callable[[str], None]
 
 
 @dataclass(frozen=True)
+class Overlay:
+    """一部の Scenario だけを実行した CI の結果。土台の結果の、同じ Scenario の結果と置き換える。"""
+
+    commit: str
+    run_id: int
+    artifact: str
+
+    def to_json(self) -> dict[str, object]:
+        return {"commit": self.commit, "run_id": self.run_id, "artifact": self.artifact}
+
+
+@dataclass(frozen=True)
 class Latest:
-    """拾ったテストスイートの結果。commit はテストスイートの結果のコミット、run_id は試した run、from_run・artifact は取り出す元。"""
+    """拾ったテストスイートの結果。commit はテストスイートの結果のコミット、run_id は試した run、from_run・artifact は取り出す元。
+
+    overlays があるときは、from_run・artifact が土台で、overlays を古い順に重ねる。commit・run_id は、最後に重ねる結果のもの。
+    """
 
     lane: str
     commit: str
     run_id: int
     from_run: int
     artifact: str
+    overlays: tuple[Overlay, ...] = ()
 
     def to_json(self) -> dict[str, object]:
-        return {
+        data: dict[str, object] = {
             "lane": self.lane,
             "commit": self.commit,
             "run_id": self.run_id,
             "from_run": self.from_run,
             "artifact": self.artifact,
         }
+        if self.overlays:
+            data["overlays"] = [overlay.to_json() for overlay in self.overlays]
+        return data
 
 
 @dataclass(frozen=True)
@@ -367,14 +387,37 @@ class _Walk:
     on_main: set[str] = field(default_factory=lambda: set[str]())
     latest: dict[str, Latest] = field(default_factory=lambda: dict[str, Latest]())
 
+    # 一部の Scenario だけを実行した結果。新しい順に並ぶ。土台の結果が決まるまで、テストスイートは undecided に残る。
+    partial: dict[str, list[Latest]] = field(default_factory=lambda: dict[str, list[Latest]]())
+
     def take(self, lane: str, entry: Latest) -> None:
+        """土台の結果を決める。一部の Scenario の結果は、古い順で土台へ重ねる。"""
+        newer = self.partial.pop(lane, [])
+        if newer:
+            overlays = tuple(Overlay(e.commit, e.from_run, e.artifact) for e in reversed(newer))
+            entry = Latest(
+                lane, newer[0].commit, newer[0].run_id, entry.from_run, entry.artifact, overlays
+            )
         self.latest[lane] = entry
         self.undecided.discard(lane)
+
+    def take_partial(self, lane: str, entry: Latest) -> None:
+        """一部の Scenario だけを実行した結果を控える。土台は、さらに前のコミットで探す。"""
+        self.partial.setdefault(lane, []).append(entry)
+
+    def take_partial_only(self) -> list[str]:
+        """土台が見つからなかったテストスイートを、いちばん古い一部の結果を土台にして決める。"""
+        lanes = sorted(lane for lane in self.partial if lane in self.ci_only)
+        for lane in lanes:
+            oldest = self.partial[lane].pop()
+            self.take(lane, oldest)
+        return lanes
 
     def run_on_main(self, lane: str) -> bool:
         """main で実行すると決める。CI の結果だけを使うテストスイートは決めずに残し、False を返す。"""
         if lane in self.ci_only:
             return False
+        self.partial.pop(lane, None)
         self.on_main.add(lane)
         self.undecided.discard(lane)
         return True
@@ -382,6 +425,14 @@ class _Walk:
 
 def _names(lanes: list[str]) -> str:
     return ", ".join(lanes) if lanes else "なし"
+
+
+def _partial_lanes(gh: GitHub, run_id: int, artifacts: set[str]) -> set[str]:
+    """run が一部の Scenario だけを実行したテストスイート。artifact lane-scenarios が無い run は、どれも全件を実行している。"""
+    if LANE_SCENARIOS not in artifacts:
+        return set()
+    data = _download_json(gh, run_id, LANE_SCENARIOS, "lane-scenarios.json")
+    return set(_map(data))
 
 
 def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, log: Log) -> None:
@@ -423,10 +474,26 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
     taken_queue: list[str] = []
     taken_pr: list[str] = []
     missing: list[str] = []
+    partial: list[str] = []
+    queue_partial = _partial_lanes(gh, run_id, artifacts)
+    pr_partial = (
+        _partial_lanes(gh, pr_run, pr_artifacts)
+        if pr_run is not None and pr_artifacts is not None
+        else set[str]()
+    )
+
+    def take(lane: str, entry: Latest, *, is_partial: bool) -> None:
+        if is_partial:
+            walk.take_partial(lane, entry)
+            partial.append(lane)
+        else:
+            walk.take(lane, entry)
+
     for lane in sorted(set(queued + from_pr)):
         artifact = f"{RESULTS_PREFIX}{walk.jobs[lane]['slug']}"
         if lane in queued and artifact in artifacts:
-            walk.take(lane, Latest(lane, commit, run_id, run_id, artifact))
+            entry = Latest(lane, commit, run_id, run_id, artifact)
+            take(lane, entry, is_partial=lane in queue_partial)
             taken_queue.append(lane)
         elif (
             lane in from_pr
@@ -434,13 +501,18 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             and pr_artifacts is not None
             and artifact in pr_artifacts
         ):
-            walk.take(lane, Latest(lane, commit, pr_run, pr_run, artifact))
+            entry = Latest(lane, commit, pr_run, pr_run, artifact)
+            take(lane, entry, is_partial=lane in pr_partial)
             taken_pr.append(lane)
         elif walk.run_on_main(lane):
             missing.append(lane)
     parts = [f"マージキューの run {run_id} から: {_names(taken_queue)}"]
     if from_pr:
         parts.append(f"PR #{sources.pr} の run {sources.pr_run} から: {_names(taken_pr)}")
+    if partial:
+        parts.append(
+            f"一部の Scenario だけの結果なので、残りの Scenario の結果を前のコミットで探す: {_names(partial)}"
+        )
     if missing:
         parts.append(f"結果の artifact が無いので main で実行する: {_names(missing)}")
     if notes:
@@ -512,6 +584,12 @@ def resolve(
             break
         _decide_commit(gh, walk, commit, list_lanes, log)
     if walk.undecided:
+        alone = walk.take_partial_only()
+        if alone:
+            log(
+                f"残りの Scenario の結果が無いので、一部の Scenario の結果だけを使う: {_names(alone)}"
+            )
+    if walk.undecided:
         rest = [lane for lane in sorted(walk.undecided) if walk.run_on_main(lane)]
         if rest and not reached:
             log(
@@ -566,11 +644,29 @@ def parse_sources(data: object) -> SourcesFile:
             raise DevSourcesError(f"report-sources.json の latest の {lane} に run の ID が無い")
         if artifact not in (LANE_LATEST, f"{RESULTS_PREFIX}{slug_of(lane)}"):
             raise DevSourcesError(f"{lane} の artifact の名前が違います: {artifact}")
-        latest.append(Latest(lane, commit, run_id, from_run, artifact))
+        latest.append(
+            Latest(lane, commit, run_id, from_run, artifact, _parse_overlays(entry, lane))
+        )
     lanes = [lane for _, names in runs for lane in names] + [e.lane for e in latest]
     if len(lanes) != len(set(lanes)):
         raise DevSourcesError("report-sources.json の runs と latest でテストスイートが重なります")
     return SourcesFile(runs=runs, latest=latest, side=cast("str", _str(obj, "side")))
+
+
+def _parse_overlays(entry: Mapping[str, object], lane: str) -> tuple[Overlay, ...]:
+    overlays: list[Overlay] = []
+    for item in _list(entry.get("overlays")):
+        overlay = _map(item)
+        commit, artifact = _str(overlay, "commit"), _str(overlay, "artifact")
+        run_id = _int(overlay.get("run_id"))
+        if commit is None or not _SHA.fullmatch(commit) or run_id is None:
+            raise DevSourcesError(
+                f"report-sources.json の latest の {lane} の overlays の形が違います"
+            )
+        if artifact != f"{RESULTS_PREFIX}{slug_of(lane)}":
+            raise DevSourcesError(f"{lane} の overlays の artifact の名前が違います: {artifact}")
+        overlays.append(Overlay(commit, run_id, artifact))
+    return tuple(overlays)
 
 
 def _results_of(root: Path) -> dict[str, str]:
@@ -605,8 +701,63 @@ def _results_path(results: dict[str, str], lane: str) -> str:
     return path
 
 
-def fetch(sources: SourcesFile, root: Path, gh: GitHub, log: Log = lambda line: None) -> None:
-    """laテストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。"""
+def _full_names(directory: Path) -> dict[Path, str]:
+    """結果のファイルと、その Scenario を表す fullName。読めないファイルと fullName の無い結果は含めない。"""
+    names: dict[Path, str] = {}
+    for file in sorted(directory.glob("*-result.json")):
+        try:
+            name = _map(json.loads(file.read_text(encoding="utf-8"))).get("fullName")
+        except (OSError, ValueError):
+            continue
+        if isinstance(name, str):
+            names[file] = name
+    return names
+
+
+def _overlay_results(src: Path, dst: Path) -> int:
+    """src の結果を dst に重ねる。dst の同じ Scenario の結果は消す。重ねた Scenario の数を返す。"""
+    replaced = set(_full_names(src).values())
+    for file, name in _full_names(dst).items():
+        if name in replaced:
+            file.unlink()
+    for file in sorted(src.iterdir()):
+        if file.is_file() and not file.is_symlink():
+            shutil.copy2(file, dst / file.name)
+    return len(replaced)
+
+
+def _drop_removed(directory: Path, keys: list[str]) -> list[str]:
+    """今の .feature に無い Scenario の結果を消し、消した fullName を返す。fullName は「<project>:<キー>」か「<キー>」。
+
+    どの結果もキーに当たらないときは、キーの形が違うとみなして何も消さない。
+    """
+    names = _full_names(directory)
+    current = set(keys)
+
+    def is_current(name: str) -> bool:
+        return name in current or name.partition(":")[2] in current
+
+    removed = {file: name for file, name in names.items() if not is_current(name)}
+    if len(removed) == len(names):
+        return []
+    for file in removed:
+        file.unlink()
+    return sorted(removed.values())
+
+
+def fetch(
+    sources: SourcesFile,
+    root: Path,
+    gh: GitHub,
+    log: Log = lambda line: None,
+    *,
+    scenarios: Mapping[str, list[str]] | None = None,
+) -> None:
+    """テストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。
+
+    overlays を持つテストスイートは、土台の結果に、一部の Scenario の結果を古い順に重ねる。
+    scenarios は、テストスイートごとの今の Scenario のキー。重ねたテストスイートから、今は無い Scenario の結果を消す。
+    """
     results = _results_of(root)
     groups: dict[tuple[int, str], list[Latest]] = {}
     for entry in sources.latest:
@@ -627,6 +778,28 @@ def fetch(sources: SourcesFile, root: Path, gh: GitHub, log: Log = lambda line: 
         finally:
             shutil.rmtree(dest, ignore_errors=True)
         log(f"run {run_id} の {artifact} から: {_names([e.lane for e in entries])}")
+    for entry in sources.latest:
+        path = _results_path(results, entry.lane)
+        for overlay in entry.overlays:
+            dest = Path(tempfile.mkdtemp(prefix="dev-sources-", dir=gh.work))
+            try:
+                gh.download(overlay.run_id, overlay.artifact, dest)
+                src = dest / path
+                if not src.is_dir():
+                    raise DevSourcesError(
+                        f"run {overlay.run_id} の {overlay.artifact} に {entry.lane} の結果がありません: {path}"
+                    )
+                count = _overlay_results(src, root / path)
+            finally:
+                shutil.rmtree(dest, ignore_errors=True)
+            log(
+                f"run {overlay.run_id} の {overlay.artifact} から、{entry.lane} の {count} 個の Scenario の結果を重ねる"
+            )
+        keys = (scenarios or {}).get(entry.lane)
+        if entry.overlays and keys is not None:
+            removed = _drop_removed(root / path, keys)
+            if removed:
+                log(f"{entry.lane}: 今の .feature に無い Scenario の結果を外す: {_names(removed)}")
 
 
 def pack(sources: SourcesFile, root: Path, out: Path, *, commit: str, run_id: int) -> None:
@@ -799,7 +972,13 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     work = Path(tempfile.mkdtemp(prefix="dev-sources-", dir=work_dir(root)))
     try:
         gh = GitHub(args.repo, gh_api(root), gh_download(root, args.repo), work)
-        fetch(sources, root, gh, _log)
+        scenarios: dict[str, list[str]] | None = None
+        if args.scenarios is not None:
+            scenarios = {
+                lane: _str_list(keys) or []
+                for lane, keys in _map(_read_json(args.scenarios)).items()
+            }
+        fetch(sources, root, gh, _log, scenarios=scenarios)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return 0
@@ -826,6 +1005,9 @@ def main(argv: list[str]) -> int:
     p_fetch.add_argument("--sources", required=True, type=Path)
     p_fetch.add_argument("--repo", required=True, type=_repo_arg)
     p_fetch.add_argument("--root", required=True, type=Path)
+    p_fetch.add_argument(
+        "--scenarios", type=Path, help="system-pickles.mjs scenarios の出力（今の Scenario のキー）"
+    )
     p_fetch.set_defaults(handler=_cmd_fetch)
 
     p_pack = commands.add_parser("pack", help="lane-latest と lane-latest-index を作る")

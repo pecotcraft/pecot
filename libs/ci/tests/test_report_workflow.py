@@ -650,15 +650,18 @@ def test_side_reports_release_with_only_ci_results(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "どちらの側でも、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
+    "{side} の側で、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
 )
-def test_report_fetches_latest_results(tmp_path: Path) -> None:
-    """`Fetch latest results` の step のテストです。開発版とリリース版のどちらでも実行され、`dev_sources.py fetch` に材料・リポジトリ・ルートを渡し、`gh` に `GH_TOKEN` を渡すことを確認します。"""
-    with given_step("Fetch latest results の step と、python3 のテストダブルがある"):
+@pytest.mark.parametrize("side", ["dev", "release"])
+def test_report_fetches_latest_results(tmp_path: Path, side: str) -> None:
+    """`Fetch latest results` の step のテストです。どちらの側でも `dev_sources.py fetch` に材料・リポジトリ・ルートを渡します。開発版のときだけ、今の Scenario の一覧を作って `--scenarios` で渡すことを確認します。"""
+    with given_step("Fetch latest results の step と、python3・node のテストダブルがある"):
         step = _step("report", "Fetch latest results")
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
         _fake(bin_dir, "python3", f'echo "$*" >> {calls}')
-        env = {"RUNNER_TEMP": str(tmp_path), "REPO": "o/r"}
+        _fake(bin_dir, "node", 'echo "{}"')
+        (tmp_path / "test-report").mkdir()
+        env = {"RUNNER_TEMP": str(tmp_path), "REPO": "o/r", "SIDE": side}
     with when_step("その step の run を実行する"):
         result = _bash(step["run"], tmp_path, env, bin_dir)
     with then_step("側を問わず動き、dev_sources.py fetch に引数とトークンが渡る"):
@@ -666,11 +669,13 @@ def test_report_fetches_latest_results(tmp_path: Path) -> None:
         assert step["env"] == {
             "REPO": "${{ github.repository }}",
             "GH_TOKEN": "${{ github.token }}",
+            "SIDE": "${{ needs.side.outputs.side }}",
         }
         assert result.returncode == 0, result.stderr
+        scenarios = f" --scenarios {tmp_path}/test-report/scenarios.json" if side == "dev" else ""
         assert read_output(calls) == (
             "libs/ci/src/test_report/dev_sources.py fetch"
-            f" --sources {tmp_path}/test-report/report-sources.json --repo o/r --root .\n"
+            f" --sources {tmp_path}/test-report/report-sources.json --repo o/r --root .{scenarios}\n"
         )
 
 

@@ -67,31 +67,32 @@ Feature: 再実行の選択
       And `claude plugin eval` は呼ばれない
 
   @req-select-003
-  Rule: テスト環境につなぐ target は、CI では、PR が Scenario を変更した .feature の Scenario だけを実行する
+  Rule: テスト環境につなぐ target は、CI では、PR が変更した Scenario だけを実行する
+
+    Scenario: Scenario を 1 つ変更した PR では、その Scenario だけを実行する
+      Given test-features-github が実行する Scenario を 2 つ含む .feature がある
+      And 開発者が、PR のブランチで、そのうち 1 つの Scenario の step を変更している
+      When 開発者が次のコマンドで PR に push し、CI が変更された Scenario を求める
+        """
+        git push
+        """
+      Then 変更された Scenario は、step を変更した 1 つだけになる
 
     Scenario: Rule: の文言のみを変更した PR では、テスト環境のテストを実行しない
       Given 開発者が、PR のブランチで、test-features-github が実行する Scenario を含む .feature の、Rule: の文だけを変更している
-      When 開発者が次のコマンドで PR に push し、CI が Scenario の変わった .feature を求める
+      When 開発者が次のコマンドで PR に push し、CI が変更された Scenario を求める
         """
         git push
         """
-      Then Scenario の変わった .feature は 0 個になり、テスト環境のテストは実行されない
+      Then 変更された Scenario は 0 個になり、テスト環境のテストは実行されない
 
     Scenario: テスト環境のテストが実行する Scenario の無い .feature だけを変更した PR では、テスト環境のテストを実行しない
       Given 開発者が、PR のブランチで、test-features-github が実行する Scenario を 1 つも含まない .feature の step を変更している
-      When 開発者が次のコマンドで PR に push し、CI が Scenario の変わった .feature を求める
+      When 開発者が次のコマンドで PR に push し、CI が変更された Scenario を求める
         """
         git push
         """
-      Then Scenario の変わった .feature は 0 個になり、テスト環境のテストは実行されない
-
-    Scenario: 実行する Scenario の step を変更した PR では、テスト環境のテストを実行する
-      Given 開発者が、PR のブランチで、test-features-github が実行する Scenario の step を変更している
-      When 開発者が次のコマンドで PR に push し、CI が Scenario の変わった .feature を求める
-        """
-        git push
-        """
-      Then Scenario の変わった .feature は 1 個になり、テスト環境のテストが実行される
+      Then 変更された Scenario は 0 個になり、テスト環境のテストは実行されない
 
   @req-select-004
   Rule: テスト環境につなぐ target は、入力が変わらなければ、前回の結果を使用し、Scenario を再実行しない
@@ -119,3 +120,6 @@ Feature: 再実行の選択
         PECOT_TEST_FEATURES_CACHE_ONLY=1 node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow
         """
       Then コマンドは Scenario を実行せず、終了コード 75 で終了する
+
+  @req-select-005
+  Rule: テストレポートは、テスト環境につなぐ target の Scenario ごとに、その Scenario を最後に実行した結果を表示する

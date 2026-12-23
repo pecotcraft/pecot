@@ -362,14 +362,22 @@ jobs:
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
       # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。リリース版は ci_only の分だけ。
+      # 開発版は、一部の Scenario だけの結果を前の結果に重ねた後、今の .feature に無い Scenario の結果を外す。
       - name: Fetch latest results
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          SIDE: ${{ needs.side.outputs.side }}
         run: |
           set -euo pipefail
+          args=()
+          if [ "$SIDE" = dev ]; then
+            node libs/scenario-runs/bin/system-pickles.mjs scenarios test-features-github test-features-aws \
+              > "$RUNNER_TEMP/test-report/scenarios.json"
+            args+=(--scenarios "$RUNNER_TEMP/test-report/scenarios.json")
+          fi
           python3 libs/ci/src/test_report/dev_sources.py fetch \
-            --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root .
+            --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root . "${args[@]}"
 
       # 履歴はリリース版だけで、history-get が S3 から取ったものを受ける。
       - name: Download history

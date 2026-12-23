@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
-const USAGE = 'system-pickles.mjs hash <features のディレクトリ> | changed <base> <head> <target>...'
+const USAGE = 'system-pickles.mjs hash <features のディレクトリ> | changed <base> <head> <target>... | scenarios <target>...'
 const [command, ...rest] = process.argv.slice(2)
 
 if (command === 'hash' && rest.length === 1) {
@@ -17,12 +17,21 @@ if (command === 'hash' && rest.length === 1) {
   }
 }
 else if (command === 'changed' && rest.length >= 3) {
-  const { changedFeatures, laneDirectories, repositoryRoot } = await import('../src/system-pickles.mjs')
+  // 値は、変わった Scenario のキーの配列。読めない .feature があるテストスイートは null で、全件を実行する
+  const { changedScenarios, laneDirectories, repositoryRoot } = await import('../src/system-pickles.mjs')
   const [base, head, ...targets] = rest
   const root = repositoryRoot(process.cwd())
   const lanes = [...laneDirectories(root, targets)]
-  const changed = Object.fromEntries(lanes.map(([lane, directory]) => [lane, changedFeatures(root, base, head, directory)]))
+  // eslint-disable-next-line unicorn/no-null -- JSON に全件の印として出力する
+  const changed = Object.fromEntries(lanes.map(([lane, directory]) => [lane, changedScenarios(root, base, head, directory) ?? null]))
   process.stdout.write(`${JSON.stringify(changed)}\n`)
+}
+else if (command === 'scenarios' && rest.length > 0) {
+  const { laneDirectories, repositoryRoot, scenarioKeys } = await import('../src/system-pickles.mjs')
+  const root = repositoryRoot(process.cwd())
+  const lanes = [...laneDirectories(root, rest)]
+  const keys = Object.fromEntries(lanes.map(([lane, directory]) => [lane, scenarioKeys(root, directory)]))
+  process.stdout.write(`${JSON.stringify(keys)}\n`)
 }
 else {
   process.stderr.write(`使い方: ${USAGE}\n`)
