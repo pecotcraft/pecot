@@ -89,7 +89,7 @@
 2. 合意した項目を定義書から削除し、テストの `verifies` を削除する。
    項目を 0 件にできるよう、#1464 で `behaviors` の `min(1)` を削除した。変換の Issue は Phase 4 の Issue を前提にしない
 3. すべての項目を変換した後に、定義書の `behaviors` の欄、`verifies` の関数、`interface-spec:lint-defs` の項目の確かめを削除する
-4. 憲章 III は、この分解の PR で、公開面の振る舞いを Rule として `.feature` に記載する決まりに改正した（7.0.0）。変換するまでの `behaviors` と `verifies` の扱いは憲章に書かず、FR-006 に従う。Phase 4 で `behaviors` を空にできるようにした後は、新しい項目を足さない
+4. 憲章 III は、この分解の PR で、公開面の振る舞いを Rule として `.feature` に記載する決まりに改正した（7.0.0）。変換するまでの `behaviors` と `verifies` の扱いは憲章に書かず、FR-006 に従う。#1464 で `behaviors` を空にできるようにした後は、新しい項目を足さない
 
 変換するまでは、項目の ID を付与した vitest の結果をテストレポートに記録し、サイトには表示しない。
 
