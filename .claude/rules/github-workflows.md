@@ -91,4 +91,4 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `release.yml` の push は、リリースの App のトークンで行う
 - `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
 - 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
-- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と `pecotcraft/pecot-ci-sandbox` にある。手順は `sandbox-check` スキル
+- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と、CI 専用のテスト環境の 8 つのリポにある。手順は `sandbox-check` スキル
