@@ -216,16 +216,16 @@ describe('authored.yaml checks', () => {
     })
   })
 
-  it('authored.yaml の behaviors が空、または behavior の必須の欄がないと、検証エラーにする', async () => {
-    await explains('`authored.yaml` の検証のテストです。`behaviors` が空の場合と、`pattern` を持たない behavior がある場合に、それぞれ検証エラーが返ることを確認します。')
+  it('authored.yaml の behaviors が空の項目は検証エラーにせず、behavior の必須の欄がないと、検証エラーにする', async () => {
+    await explains('`authored.yaml` の検証のテストです。`behaviors` が空の項目には検証エラーが返らないことと、`pattern` を持たない behavior がある場合に検証エラーが返ることを確認します。')
     const plugin = await givenStep('behaviors が空の項目と、pattern を欠く behavior を持つ authored.yaml がある', () => authoredWith((data) => {
       entry(data, 'PW-ISSUE-QUICK')['behaviors'] = []
       const create = entry(data, 'PW-ISSUE-CREATE')
       create['behaviors'] = [{ id: 'PW-ISSUE-CREATE-01', statement: '常に、終わる' }]
     }))
     const lines = whenStepSync('定義書を検証する', () => findingLines(plugin))
-    thenStepSync('それぞれの検証エラーを返す', () => {
-      expect(lines).toContain(`${AUTHORED}|PW-ISSUE-QUICK|behaviors|must have at least 1 item(s)`)
+    thenStepSync('behaviors が空の項目の検証エラーを返さず、pattern の検証エラーを返す', () => {
+      expect(lines.filter(line => line.startsWith(`${AUTHORED}|PW-ISSUE-QUICK|`))).toEqual([])
       expect(lines).toContain(`${AUTHORED}|PW-ISSUE-CREATE-01|pattern|field is missing`)
     })
   })
