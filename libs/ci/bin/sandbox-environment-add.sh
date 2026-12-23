@@ -51,8 +51,7 @@ find_board_number() {
         }
       }
     }' -f org="$ORG" |
-    jq -r --arg title "$1" '.data.organization.projectsV2.nodes[] | select(.title == $title and (.closed | not)) | .number' |
-    head -n 1
+    jq -rs --arg title "$1" '[.[].data.organization.projectsV2.nodes[] | select(.title == $title and (.closed | not)) | .number][0] // empty'
 }
 
 ensure_repo() {
@@ -97,7 +96,7 @@ write_config() {
   source_config="$(find "$dir/.pecot/config/projects" -name '*.json' | head -n 1)"
   [[ -n "$source_config" ]] || die "$SOURCE_REPO に .pecot/config/projects の設定ファイルがありません"
   board="$(board_json "$number")"
-  jq --argjson board "$board" --arg name "$name" '
+  jq --argjson board "$board" --arg name "$name" --arg source "$SOURCE_REPO" --arg target "$ORG/$name" '
     def key: ascii_downcase | gsub("[ -]"; "_");
     def field($n): $board.data.organization.projectV2.fields.nodes[] | select(.name == $n);
     def options($n; $keys): [field($n).options[] | select((.name | key) as $k | $keys | index($k)) | { key: (.name | key), value: .id }] | from_entries;
@@ -111,11 +110,20 @@ write_config() {
     | .project.fields.status.id = field("Status").id
     | .project.fields.status.options = options("Status"; $status_keys)
     | .repositories[0].name = $name
+    | if .aggregation_repo == $source then .aggregation_repo = $target else . end
   ' "$source_config" >"$WORK/config.json"
   jq -e '(.project.fields.workflow.options | length) == 7 and (.project.fields.status.options | length) == 3' \
     "$WORK/config.json" >/dev/null || die "$name: ボード $number 番の欄の選択肢が、$SOURCE_REPO の設定ファイルと合いません"
+  ! grep -qE "$SOURCE_NAME(\"|\$|/)" "$WORK/config.json" || die "$name: 設定ファイルに $SOURCE_REPO を指す値が残っています"
   rm -f "$dir"/.pecot/config/projects/*.json
   cp "$WORK/config.json" "$dir/.pecot/config/projects/github.com_${ORG}_${number}.json"
+}
+
+# ci-lock の先頭の commit の題が free でないリポは、CI の job が使用中（sandbox-environment.sh の記録）。
+in_use() {
+  local subject
+  subject="$(gh api "repos/$ORG/$1/commits/ci-lock" --jq '.commit.message | split("\n")[0]' 2>/dev/null || true)"
+  [[ -n "$subject" && "$subject" != "ci-lock: free"* ]]
 }
 
 delete_rulesets() {
@@ -196,15 +204,22 @@ SOURCE_VISIBILITY="$(gh api "repos/$SOURCE_REPO" --jq .visibility)"
 git clone --quiet --branch main "https://github.com/$SOURCE_REPO.git" "$WORK/source"
 git -C "$WORK/source" remote remove origin
 # CI のテスト中の main は Scenario の commit を持つので、sandbox-sweep.sh --reset-main が戻す先と同じ commit を写す。
-SOURCE_SHA="$(git -C "$WORK/source" log --format='%H %s' | grep -vE '^[0-9a-f]+ (cuj: |\[cuj )' | head -n 1 | cut -d' ' -f1)"
+git -C "$WORK/source" log --format='%H %s' >"$WORK/log.txt"
+SOURCE_SHA="$(grep -m 1 -vE '^[0-9a-f]+ (cuj: |\[cuj )' "$WORK/log.txt" | cut -d' ' -f1 || true)"
 [[ -n "$SOURCE_SHA" ]] || die "$SOURCE_REPO の main に、Scenario が作成していない commit がありません"
 git -C "$WORK/source" checkout --quiet --detach "$SOURCE_SHA"
 
 RULESET_PENDING=()
+IN_USE=()
 rows='[]'
 for name in "$@"; do
   title="$SOURCE_BOARD_TITLE ${name##*-}"
   ensure_repo "$name"
+  if in_use "$name"; then
+    echo "$name: CI の job が使用中なので、写しません。job の終了の後に、実行し直してください" >&2
+    IN_USE+=("$name")
+    continue
+  fi
   number="$(ensure_board "$name" "$title")"
   push_main "$name" "$number" "$title"
   delete_rulesets "$name"
@@ -219,4 +234,7 @@ echo "一覧に追加する行:"
 jq . <<<"$rows"
 if [[ ${#RULESET_PENDING[@]} -gt 0 ]]; then
   die "ruleset を写せていないリポ: ${RULESET_PENDING[*]}"
+fi
+if [[ ${#IN_USE[@]} -gt 0 ]]; then
+  die "CI の job が使用中で、写していないリポ: ${IN_USE[*]}"
 fi
