@@ -28,6 +28,10 @@ _EXEMPT: dict[str, str] = {
         "pecot-tools:test-features-aws（cache: false）が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
         "キャッシュを使わないので再利用の誤りは起きない"
     ),
+    "GH_TOKEN": (
+        "libs/ci/tests/test_sandbox_environment.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
+        "外の値は結果を左右しない"
+    ),
     "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
         "pecot-workflow:test-features-sandbox（cache: false）が読む。CI が渡す GitHub App の値で、"
