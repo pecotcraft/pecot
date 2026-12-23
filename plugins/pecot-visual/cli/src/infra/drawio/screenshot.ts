@@ -180,6 +180,7 @@ data URI の base64 部分のみを扱う（editor は png / svg いずれも ba
 export async function exportViaEmbed(
   xmlString: string,
   options: Readonly<{ format: EmbedExportFormat }>,
+  launch: () => Promise<Browser> = launchChromium,
 ): Promise<Buffer> {
   const failFlagName = FORCE_FAIL_ENV[options.format]
   // interface-env: PECOTV_FORCE_PNG_FAIL PECOTV_FORCE_SVG_FAIL
@@ -187,7 +188,7 @@ export async function exportViaEmbed(
     throw new Error(`forced ${options.format.toUpperCase()} failure (${failFlagName}=1)`)
   }
 
-  const browser = await launchChromium()
+  const browser = await launch()
 
   try {
     const page = await browser.newPage({ userAgent: await headedUserAgent(browser) })

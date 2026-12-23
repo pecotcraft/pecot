@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import {
   assertOutputExtension as assertDrawioExportOutputExtension,
+  type DrawioExportDependencies,
   type DrawioExportExecution,
   drawioExportDefaultDependencies,
   errorToReason as drawioExportErrorToReason,
@@ -27,6 +28,7 @@ import type { ToolDefinition, ToolCallContext } from '../server.js'
 import {
   captureCommandOutput,
   chromiumDefaultDependencies,
+  type ChromiumDependencies,
   ensureChromium,
   failureDetailOf,
   formatError,
@@ -205,10 +207,23 @@ const handleDrawioCreate = async (
   }
 }
 
-const handleDrawioExport = async (
+/**
+drawio_export が使う外部とのやり取り。シナリオのテストは、ここにテストダブルを渡す。
+*/
+export interface DrawioExportToolDependencies {
+  readonly chromium: ChromiumDependencies
+  readonly export: DrawioExportDependencies
+}
+
+function drawioExportToolDefaultDependencies(): DrawioExportToolDependencies {
+  return { chromium: chromiumDefaultDependencies(), export: drawioExportDefaultDependencies() }
+}
+
+export const handleDrawioExport = async (
   arguments_: Readonly<Record<string, unknown>>,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
   call: ToolCallContext,
+  dependencies: DrawioExportToolDependencies = drawioExportToolDefaultDependencies(),
 ): Promise<CallToolResult> => {
   const validated = parsePathArguments(
     drawioExportInput,
@@ -229,7 +244,7 @@ const handleDrawioExport = async (
 
   // print_hash はハッシュ算出だけで export しないため chromium に触れない。
   if (!input.print_hash) {
-    const unavailable = await ensureChromium('drawio_export', chromiumDefaultDependencies(), call.signal)
+    const unavailable = await ensureChromium('drawio_export', dependencies.chromium, call.signal)
     if (unavailable !== undefined) return toCallToolResult(unavailable)
   }
 
@@ -242,7 +257,7 @@ const handleDrawioExport = async (
     const execution = await executeDrawioExport(
       input.input_path,
       { icons: iconsRoot, output: input.out_path, printHash: input.print_hash, pdf: input.pdf },
-      { ...drawioExportDefaultDependencies(), stdout: output.stdout, stderr: output.stderr },
+      { ...dependencies.export, stdout: output.stdout, stderr: output.stderr },
     )
     // PDF 生成の失敗という警告ありでも SVG の書き出しは完了しているので成功で返す。
     return output.finish({
@@ -296,5 +311,6 @@ export const drawioExportTool: ToolDefinition = {
     outputSchema: drawioExportOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
-  handler: handleDrawioExport,
+  // サーバは第 3 引数に ToolContext を渡すので、依存の引数へ流れないように 2 つだけ渡す。
+  handler: (arguments_, call) => handleDrawioExport(arguments_, call),
 }
