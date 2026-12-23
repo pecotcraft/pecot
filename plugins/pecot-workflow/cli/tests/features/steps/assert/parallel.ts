@@ -1,5 +1,8 @@
 import { setParallelCanAssign } from '@cucumber/cucumber'
 
+import { canAssign } from '../../../../../../../libs/scenario-runs/src/domain/parallel-assign.js'
+import { hasSecondEnvironment, setSecondEnvironmentScenarios } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/second-environment.js'
+
 interface Pickle {
   readonly steps: readonly { readonly text: string }[]
 }
@@ -23,18 +26,11 @@ function locksOf(pickle: Pickle): ReadonlySet<string> {
   return locks
 }
 
-function hasCommonLock(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
-  for (const lock of left) if (right.has(lock)) return true
-  return false
-}
-
 function isAlone(pickle: Pickle): boolean {
   return pickle.steps.some(({ text }) => ALONE.some(pattern => pattern.test(text)))
 }
 
-setParallelCanAssign((candidate: Pickle, running: readonly Pickle[]) => {
-  if (running.length === 0) return true
-  if (isAlone(candidate) || running.some(pickle => isAlone(pickle))) return false
-  const locks = locksOf(candidate)
-  return running.every(pickle => !hasCommonLock(locksOf(pickle), locks))
-})
+// 2 つ目のテスト環境があれば、重ねない Scenario をそこで実行し、1 つ目の Scenario と同時に実行する
+setSecondEnvironmentScenarios(isAlone)
+
+setParallelCanAssign((candidate: Pickle, running: readonly Pickle[]) => canAssign(candidate, running, { hasSecond: hasSecondEnvironment(), isAlone, locksOf }))

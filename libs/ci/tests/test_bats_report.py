@@ -311,10 +311,10 @@ def test_without_project_no_epic(tmp_path: Path) -> None:
     ("project", "lane", "expected"),
     [
         ("pecot-tools", "test-release", "blocker"),
-        ("githooks", "test", "minor"),
+        ("githooks", "test-hooks", "minor"),
         ("pecot-visual", "test-hooks", "normal"),
     ],
-    ids=["pecot-tools:test-release", "githooks:test", "pecot-visual:test-hooks"],
+    ids=["pecot-tools:test-release", "githooks:test-hooks", "pecot-visual:test-hooks"],
 )
 def test_severity_defaults_by_lane(tmp_path: Path, project: str, lane: str, expected: str) -> None:
     """`severity` を呼ばない `@test` の、重大度のラベルのテストです。nx の project とテストスイートから重大度の表で決めた段階が、結果の severity に 1 つだけ付くことを確認します。"""

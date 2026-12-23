@@ -49,6 +49,19 @@ export function sandboxProjectNumber(environment: Environment = process.env): nu
   return Number(value)
 }
 
+/**
+2 つ目のテスト環境の書き先。PECOT_SANDBOX_SECOND_REPOSITORY と PECOT_SANDBOX_SECOND_PROJECT_NUMBER の両方があれば、1 つ目と同じ名前の環境変数で返す
+*/
+export function secondEnvironment(environment: Environment = process.env): Environment | undefined {
+  const repository = environment['PECOT_SANDBOX_SECOND_REPOSITORY']
+  const project = environment['PECOT_SANDBOX_SECOND_PROJECT_NUMBER']
+  if (repository === undefined || repository === '' || project === undefined || project === '') return undefined
+  const second = { PECOT_SANDBOX_REPOSITORY: repository, PECOT_SANDBOX_PROJECT_NUMBER: project }
+  sandboxRepositoryName(second)
+  sandboxProjectNumber(second)
+  return second
+}
+
 function sandboxRepository(environment: Environment = process.env): string {
   return `${OWNER}/${sandboxRepositoryName(environment)}`
 }

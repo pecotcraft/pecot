@@ -67,7 +67,7 @@
         "cwd": "libs/text-rules"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -83,7 +83,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
       "dependsOn": [
         "install",
         "build"
@@ -92,7 +92,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/text-rules"
       }
     },

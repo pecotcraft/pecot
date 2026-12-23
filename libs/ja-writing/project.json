@@ -49,7 +49,7 @@
         "cwd": "libs/ja-writing"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -66,7 +66,7 @@
         "env"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test/allure-results"
+        "{projectRoot}/test-results/test-lib/allure-results"
       ],
       "dependsOn": [
         "install"
@@ -75,7 +75,7 @@
         "description": "vitest のテスト。KNP の実行は記録した出力に差し替える。カバレッジ閾値は 90%。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/ja-writing"
       }
     }

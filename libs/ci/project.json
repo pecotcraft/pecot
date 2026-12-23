@@ -89,7 +89,7 @@
         "cwd": "."
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "githooksTestGlobals",
@@ -148,7 +148,7 @@
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test/allure-results"
+        "{projectRoot}/test-results/test-lib/allure-results"
       ],
       "dependsOn": [
         {
@@ -166,7 +166,7 @@
         "cwd": "."
       }
     },
-    "test-checks": {
+    "test-repo": {
       "executor": "nx:run-commands",
       "inputs": [
         "githooksTestGlobals",
@@ -218,7 +218,7 @@
         "{workspaceRoot}/plugins/pecot-tools/cli/tests/diagnostics-cases.json"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-checks/allure-results"
+        "{projectRoot}/test-results/test-repo/allure-results"
       ],
       "dependsOn": [
         {

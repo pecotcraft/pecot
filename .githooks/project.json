@@ -6,7 +6,7 @@
     "scope:repo"
   ],
   "targets": {
-    "test": {
+    "test-hooks": {
       "executor": "nx:run-commands",
       "inputs": [
         "githooksTestGlobals",
@@ -35,7 +35,7 @@
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/run-lint.sh"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test/allure-results"
+        "{projectRoot}/test-results/test-hooks/allure-results"
       ],
       "dependsOn": [
         {

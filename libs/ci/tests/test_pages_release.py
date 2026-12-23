@@ -564,7 +564,7 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
         a_cli = _rlane("a", "test", "a", results="plugins/a/old/allure-results")
         lanes_a = [a_cli, _rlane("b", "test-old", "b"), _rlane("githooks", "test-old")]
         b_cli, b_hooks = _rlane("b", "test", "b"), _rlane("b", "test-hooks", "b")
-        ci, unit = _rlane("githooks", "test"), _rlane("text-rules", "test-skills")
+        ci, unit = _rlane("githooks", "test-hooks"), _rlane("text-rules", "test-skills")
         lanes_b = [
             _rlane("a", "test", "a"),
             b_cli,
@@ -588,7 +588,7 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
             "runs": [
                 {"commit": A, "lanes": ["a:test"]},
                 {"commit": B, "lanes": ["b:test", "b:test-hooks"]},
-                {"commit": B, "lanes": ["githooks:test", "text-rules:test-skills"]},
+                {"commit": B, "lanes": ["githooks:test-hooks", "text-rules:test-skills"]},
             ],
             "missing": ["c", "d"],
             "latest": [],
@@ -717,7 +717,7 @@ def test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lane
     with given_step("骨組みの commit にテストスイートの一覧が無く、プラグインの commit にだけある"):
         # 骨組みの B に report-lanes.json が無いので、A のファイルにある githooks のテストスイートは入れない。
         a_cli = _rlane("a", "test", "a")
-        lanes_of = {A: [a_cli, _rlane("githooks", "test")]}
+        lanes_of = {A: [a_cli, _rlane("githooks", "test-hooks")]}
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A, "b": B}, {(A, B)}, lanes_of)
     with then_step(
@@ -741,7 +741,7 @@ def test_report_release_makes_no_runs_when_only_shared_lanes_remain() -> None:
         "プラグインのテストスイートがすべて除外対象で、共通の githooks のテストスイートだけが残る"
     ):
         # どのプラグインも結果を出せなければ、骨組みのテストスイートだけのレポートは作らない。
-        lanes = [_excluded("a", "test-bootstrap", "a"), _rlane("githooks", "test")]
+        lanes = [_excluded("a", "test-bootstrap", "a"), _rlane("githooks", "test-hooks")]
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A}, set(), {A: lanes})
     with then_step("run と jobs が空になり、プラグインが missing に入る"):
@@ -789,7 +789,7 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
         )
         _commit(repo, files, "first")
         _git(repo, "tag", "a-v1.0.0")
-        b_cli, ci = _rlane("b", "test", "b"), _rlane("githooks", "test")
+        b_cli, ci = _rlane("b", "test", "b"), _rlane("githooks", "test-hooks")
         second = _commit(
             repo, {_REPORT_LANES: json.dumps([_rlane("a", "test", "a"), b_cli, ci])}, "second"
         )
@@ -806,7 +806,7 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
                 "side": "release",
                 "runs": [
                     {"commit": second, "lanes": ["b:test"]},
-                    {"commit": second, "lanes": ["githooks:test"]},
+                    {"commit": second, "lanes": ["githooks:test-hooks"]},
                 ],
                 "missing": ["a"],
                 "latest": [],

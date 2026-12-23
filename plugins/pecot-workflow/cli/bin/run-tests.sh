@@ -5,7 +5,7 @@ PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${PLUGIN_ROOT}"
 
 # --scope で実行範囲を絞る（nx のテストスイート pecot-workflow:test-<scope> から呼ぶ）。引数なしは全部。
-#   cli / hooks / skills / release。release は cli/dist が要る（nx では build-cli が用意する）。hooks は vitest の hooks project を、通常の環境と空の設定の環境で 2 回実行して比べる。
+#   mcp / hooks / skills / release。release は cli/dist が要る（nx では build-cli が用意する）。hooks は vitest の hooks project を、通常の環境と空の設定の環境で 2 回実行して比べる。
 # env PECOT_WORKFLOW_SKIP_INSTALL=1: install と lib の build を飛ばす。
 #   nx 経由では、pecot-workflow:install と workflow-core:build が 1 回だけ実行する。
 # 本ファイルや lock を足したら、nx.json の pecotPluginTestGlobals か pecotPluginNodeInputs に足す。
@@ -20,11 +20,11 @@ PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PLUGIN_ROOT/test-results/$NX_TAS
 SCOPE="all"
 for arg in "$@"; do
     case "$arg" in
-        --scope=cli | --scope=hooks | --scope=skills | --scope=release | --scope=all)
+        --scope=mcp | --scope=hooks | --scope=skills | --scope=release | --scope=all)
             SCOPE="${arg#--scope=}"
             ;;
         *)
-            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=cli|hooks|skills|release|all)" >&2
+            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=mcp|hooks|skills|release|all)" >&2
             exit 1
             ;;
     esac
@@ -35,7 +35,7 @@ RUN_HOOKS=false
 RUN_SKILLS=false
 RUN_RELEASE=false
 case "$SCOPE" in
-    cli) RUN_CLI=true ;;
+    mcp) RUN_CLI=true ;;
     hooks) RUN_HOOKS=true ;;
     skills) RUN_SKILLS=true ;;
     release) RUN_RELEASE=true ;;

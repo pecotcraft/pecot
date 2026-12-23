@@ -69,7 +69,7 @@
         "cwd": "libs/workflow-core"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -88,15 +88,15 @@
         "pecotPluginEnv",
         { "runtime": "git --version" }
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
       "dependsOn": [
         "install"
       ],
       "metadata": {
-        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。interface-spec の ESLint の規則のファイルは入力に置かない。規則の判定は interface-spec:test が、読み込めることは lint が確かめる。"
+        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。interface-spec の ESLint の規則のファイルは入力に置かない。規則の判定は interface-spec:test-lib が、読み込めることは lint が確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/workflow-core"
       }
     },

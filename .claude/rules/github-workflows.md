@@ -12,9 +12,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 失敗の切り分けに使う step は、名前で区別できるようにする。例: 基盤の失敗は `Start dev container`、テストの失敗は `Run checks` に出る
 - 必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の `analyze (<言語>)` で、ruleset が参照するので job 名を変えない。
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
-- tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-workflow:test)`）。
+- tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-workflow:test-mcp)`）。
   テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
-  - `report-lanes.json` の `shards` が n のテストスイートは、n 個の job に分かれる。名前の末尾に `(<i>/<n>)` が付く（例: `tests (pecot-visual:test (1/3))`）
+  - `report-lanes.json` の `shards` が n のテストスイートは、n 個の job に分かれる。名前の末尾に `(<i>/<n>)` が付く（例: `tests (pecot-visual:test-mcp (1/3))`）
 
 # checkout の履歴
 
@@ -28,7 +28,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `checks` の job は、次の 4 つ
     - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
-  - `pecot-visual:test` は 3 つの job に分ける。job は環境変数 `PECOT_TEST_SHARD` に `<i>/3` を渡し、`run-tests.sh` が実行するテストを選ぶ
+  - `pecot-visual:test-mcp` は 3 つの job に分ける。job は環境変数 `PECOT_TEST_SHARD` に `<i>/3` を渡し、`run-tests.sh` が実行するテストを選ぶ
     - 1 つ目は、カバレッジを測定するテストを実行する。2 つ目と 3 つ目は、`cli/tests/e2e/` のテストを vitest の `--shard` で半分ずつ実行する
     - `shard-results` の job が、3 つの job の Allure の結果を 1 つの `allure-results-<slug>` にまとめる
       - 3 つの結果の artifact がそろっていないときは、まとめない。開発版のテストレポートが、そのテストスイートを main で実行し直す
@@ -47,6 +47,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     - job は、テスト環境を選択して main を戻した直後に、`libs/ci/bin/sandbox-workflows-sync.sh` を実行する。
       スクリプトは、選択したテスト環境の写しを `pecotcraft/pecot` の main の中身に更新する。
       対象は、pecot-actions のワークフローの写し 4 つと `sandbox-ops.yml`
+    - job は、1 つ目のテスト環境に続けて、2 つ目のテスト環境を待たずに選ぶ。空きが 2 つ以下のときは選ばない（`PECOT_SANDBOX_CLAIM_KEEP_FREE`）。ほかの run の 1 つ目を残すためだ。選べたら、`PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
+      ほかの Scenario と同じリポで実行できない Scenario（`steps/assert/parallel.ts` の `ALONE`）を、2 つ目で同時に実行する。選べなければ、今までどおり 1 つ目で 1 本ずつ実行する
+      2 つ目のテスト環境を選べたときは、2 つ目にも同じスクリプトを実行する
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、実行する Scenario の変わった `.feature` を求め、1 つでもあれば matrix に追加する
     - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、テスト環境を確保しない

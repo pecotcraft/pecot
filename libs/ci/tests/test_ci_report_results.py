@@ -123,6 +123,8 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "PECOT_CUJ_ISSUE",
             "PECOT_SANDBOX_REPOSITORY",
             "PECOT_SANDBOX_PROJECT_NUMBER",
+            "PECOT_SANDBOX_SECOND_REPOSITORY",
+            "PECOT_SANDBOX_SECOND_PROJECT_NUMBER",
             "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID",
             "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY",
             "AWS_ACCESS_KEY_ID",
@@ -185,6 +187,39 @@ def test_system_tests_claim_and_release_sandbox_environment() -> None:
         assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
         assert release["if"].startswith("always()")
         assert release["continue-on-error"] is True
+
+
+@allure.title(
+    "system-tests の job は、2 つ目のテスト環境を待たずに選び、選べなくてもテストを実行する"
+)
+def test_system_tests_claim_second_sandbox_environment_without_waiting() -> None:
+    """`system-tests` の job が 2 つ目のテスト環境を選ぶ step のテストです。空きを待たずに選ぶことと、選べなくても job が止まらないこと、選んだテスト環境を片付けて「空き」に戻すことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("2 つ目のテスト環境を選ぶ step と、片付けの step を読む"):
+        names = _names("system-tests")
+        claim = _step("system-tests", "Claim second sandbox environment")
+        restore = _step("system-tests", "Restore second sandbox main")
+        sweep = _step("system-tests", "Clean up second sandbox")
+        release = _step("system-tests", "Release second sandbox environment")
+    with then_step("待たずに選び、失敗しても続け、テストの後に片付けて「空き」に戻す"):
+        second = "${{ steps.sandbox-claim-second.outputs.repository }}"
+        assert claim["env"]["PECOT_SANDBOX_CLAIM_TIMEOUT"] == "0"
+        assert claim["env"]["PECOT_SANDBOX_CLAIM_KEEP_FREE"] == "2"
+        assert claim["continue-on-error"] is True
+        assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in claim["run"]
+        assert names.index("Claim sandbox environment") < names.index(
+            "Claim second sandbox environment"
+        )
+        assert names.index("Restore second sandbox main") < names.index("Run checks")
+        assert names.index("Run checks") < names.index("Clean up second sandbox")
+        assert names.index("Clean up second sandbox") + 1 == names.index(
+            "Release second sandbox environment"
+        )
+        for step in (restore, sweep):
+            assert step["env"]["PECOT_SANDBOX_REPOSITORY"] == second
+        assert release["env"]["SANDBOX_REPOSITORY"] == second
+        assert release["if"].startswith("always()")
 
 
 @allure.title(
@@ -274,7 +309,7 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
         lanes = [
             {"lane": name, "slug": name.replace(":", "-")}
             for name in (
-                "ci:test",
+                "ci:test-lib",
                 "pecot-tools:test-features-aws",
                 "pecot-visual:test-features",
                 "pecot-workflow:test-features-github",
@@ -417,7 +452,7 @@ def test_shard_results_merge_into_one_artifact() -> None:
 
 _LANES_PY = """import json
 print(json.dumps([
-    {"lane": "githooks:test", "slug": "githooks-test", "results": ".githooks/test-results/test/allure-results"},
+    {"lane": "githooks:test-hooks", "slug": "githooks-test-hooks", "results": ".githooks/test-results/test-hooks/allure-results"},
     {"lane": "p:test", "slug": "p-test", "results": "plugins/p/test-results/test/allure-results"},
 ]))
 """
@@ -439,7 +474,7 @@ def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
 )
 @pytest.mark.parametrize(
     "lane",
-    ["githooks:test", "p:test"],
+    ["githooks:test-hooks", "p:test"],
 )
 def test_stage_results_keeps_the_repo_relative_path(
     stage_repo: tuple[Path, Path], lane: str
@@ -450,7 +485,7 @@ def test_stage_results_keeps_the_repo_relative_path(
     ):
         repo, temp = stage_repo
         paths = {
-            "githooks:test": ".githooks/test-results/test/allure-results",
+            "githooks:test-hooks": ".githooks/test-results/test-hooks/allure-results",
             "p:test": "plugins/p/test-results/test/allure-results",
         }
         for path in paths.values():
@@ -649,7 +684,7 @@ def _write_lane_sources(tmp_path: Path, pr_run: str, pr_head: str, head_ref: str
         "PR_HEAD": pr_head,
         "LANES": json.dumps(
             [
-                {"lane": "githooks:test", "slug": "githooks-test"},
+                {"lane": "githooks:test-hooks", "slug": "githooks-test-hooks"},
                 {"lane": "p:test", "slug": "p-test"},
             ]
         ),
@@ -675,7 +710,7 @@ def test_write_lane_sources_with_pr_run(tmp_path: Path) -> None:
             "pr": 123,
             "pr_head": _PR_HEAD,
             "pr_run": 456,
-            "merge_group": ["githooks:test", "p:test"],
+            "merge_group": ["githooks:test-hooks", "p:test"],
             "pull_request": ["p:test-skills", "q:test-hooks"],
         }
 
@@ -706,6 +741,6 @@ def test_write_lane_sources_without_pr_run(
             "pr": None,
             "pr_head": None,
             "pr_run": None,
-            "merge_group": ["githooks:test", "p:test"],
+            "merge_group": ["githooks:test-hooks", "p:test"],
             "pull_request": [],
         }

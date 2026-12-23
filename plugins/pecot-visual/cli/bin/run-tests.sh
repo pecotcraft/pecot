@@ -5,18 +5,18 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 cd "$PECOTV_PLUGIN_ROOT"
 
-# --scope=slidev|cli|hooks|release|skills でテストスイートの範囲に絞る。cli は pecot-visual:test、ほかは pecot-visual:test-<scope>。引数なしは全部。
+# --scope=mcp|assets|hooks|release|skills でテストスイートの範囲に絞る（nx のテストスイート pecot-visual:test-<scope> から呼ぶ）。引数なしは全部。
 # PECOT_TEST_SHARD=<i>/<n> は、cli の範囲を n 個に分けた i 番目だけを実行する。CI が job を分けるために渡す。
 # 1 番目はカバレッジを測定するテスト、2 番目からは tests/e2e を vitest の --shard で n-1 個に分けたもの。
 # PECOTV_SKIP_INSTALL=1 は nx 専用で、install・check-pm-guard・build を飛ばす。本ファイルや lock を足したら nx.json の pecotvPluginTestGlobals に足す。
 SCOPE="all"
 for arg in "$@"; do
     case "$arg" in
-        --scope=cli | --scope=slidev | --scope=hooks | --scope=release | --scope=skills | --scope=all)
+        --scope=mcp | --scope=assets | --scope=hooks | --scope=release | --scope=skills | --scope=all)
             SCOPE="${arg#--scope=}"
             ;;
         *)
-            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=cli|slidev|hooks|release|skills|all)" >&2
+            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=mcp|assets|hooks|release|skills|all)" >&2
             exit 1
             ;;
     esac
@@ -51,8 +51,8 @@ RUN_HOOKS=false
 RUN_RELEASE=false
 RUN_SKILLS=false
 case "$SCOPE" in
-    cli) RUN_CLI=true ;;
-    slidev) RUN_SLIDEV=true ;;
+    mcp) RUN_CLI=true ;;
+    assets) RUN_SLIDEV=true ;;
     hooks) RUN_HOOKS=true ;;
     release) RUN_RELEASE=true ;;
     skills) RUN_SKILLS=true ;;
@@ -185,7 +185,7 @@ fi
 
 if [ "$RUN_RELEASE" = true ]; then
     # publish を全て --skip-build で呼ぶため、cli と eslint プラグインの dist はここで用意する。
-    # cli・slidev テストスイートが持たない scope のときだけ補う。nx 経由では build-cli・build-slidev が先に動く。
+    # mcp・assets のテストスイートを実行しない scope のときだけ補う。nx 経由では build-cli・build-slidev が先に動く。
     if [ "$SKIP_SHARED" = false ]; then
         if [ "$RUN_CLI" = false ]; then
             echo "==> $PNPM --filter @pecot/pecotv-cli run build (配布ツリー用の cli/dist)"

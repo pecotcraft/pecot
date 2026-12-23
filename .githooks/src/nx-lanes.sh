@@ -38,7 +38,7 @@
 #       - nx:noop（target を束ねる起点）は除く。起点を `-t` に入れると、起点自身が affected になる。
 #       - nx:run-script（package.json の scripts 由来。例: postinstall）は、名前が合っても
 #         チェックの対象ではないので除く。
-#       - 実体の `test` / `lint` target（project の本体のテストの `test`、pecot-tools の `lint` など）は集まる。
+#       - 実体の `lint` target（pecot-tools の `lint` など）は集まる。`test` だけの名前の target は作成しない（CLAUDE.md）。
 #       名前が NX_LANE_EXCLUDED_TARGETS にある target も除く。
 
 # repo root・node・nx を fail-closed で解決する。呼び出し側は失敗で exit する。

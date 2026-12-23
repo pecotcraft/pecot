@@ -36,6 +36,8 @@ _EXEMPT: dict[str, str] = {
         "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"
     ),
+    "PECOT_SANDBOX_REPOSITORY": "CI の job が選んだテスト環境の書き先。job ごとに変わるので、入れると前回の結果を使用できない",
+    "PECOT_SANDBOX_PROJECT_NUMBER": "PECOT_SANDBOX_REPOSITORY と同じ",
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
         "pecot-workflow:test-features-github が読む。CI が渡す GitHub App の値で、"
         "組織の変数で決まり、PR の変更では変わらない"
@@ -516,7 +518,7 @@ def test_library_project_files_are_scanned_against_the_common_env() -> None:
 
 @allure.title("プラグインに同梱するライブラリは、そのプラグインの env で宣言済みとみなす")
 def test_bundled_library_is_scanned_against_its_plugin_env() -> None:
-    """`libs/workflow-core` の走査のテストです。同梱先の `pecot-workflow` のプラグインに属するものとして扱い、`test` の入力に `pecotPluginEnv` を持つことを確認します。"""
+    """`libs/workflow-core` の走査のテストです。同梱先の `pecot-workflow` のプラグインに属するものとして扱い、`test-lib` の入力に `pecotPluginEnv` を持つことを確認します。"""
     with given_step("プラグインに同梱するライブラリ libs/workflow-core がある"):
         project_json = _REPO_ROOT / "libs/workflow-core/project.json"
 
@@ -525,10 +527,10 @@ def test_bundled_library_is_scanned_against_its_plugin_env() -> None:
         project = json.loads(project_json.read_text(encoding="utf-8"))
 
     with then_step(
-        "所属するプラグインは pecot-workflow で、test の入力にそのプラグインの env がある"
+        "所属するプラグインは pecot-workflow で、test-lib の入力にそのプラグインの env がある"
     ):
         assert plugin == "pecot-workflow"
-        assert "pecotPluginEnv" in project["targets"]["test"]["inputs"]
+        assert "pecotPluginEnv" in project["targets"]["test-lib"]["inputs"]
 
 
 @allure.title("_EXEMPT の変数は、現在も読み取りが存在する")
