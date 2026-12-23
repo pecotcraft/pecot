@@ -145,9 +145,9 @@ describe('requirements', () => {
     })
   })
 
-  it('Feature の名前がどの主題にも当たらないと、場所を 1 行出力し、1 で終了する', async () => {
-    await explains('`interface-spec requirements` コマンドのテストです。targets.json に無い名前を Feature に持つ `@req` の Rule がある場合に、その場所を示す 1 行を標準エラーに出力し、終了コード 1 で終了することを確認します。')
-    const root = await givenStep('Feature の名前が主題に当たらない Rule を持つ git のリポジトリがある', async () => {
+  it('主題の名前でない Feature の `.feature` がどの製品にも無いと、場所を 1 行出力し、1 で終了する', async () => {
+    await explains('`interface-spec requirements` コマンドのテストです。Feature の名前が主題の名前でない `@req` の Rule を、製品でない `plugins/alpha/` が持つ場合を扱います。その場所を示す 1 行を標準エラーへ出力し、終了コード 1 で終了することを確認します。')
+    const root = await givenStep('主題の名前でない Feature の Rule を、製品でない plugins/alpha/ に持つ git のリポジトリがある', async () => {
       const created = await mkdtemp(path.join(tmpdir(), 'interface-spec-requirements-'))
       await mkdir(path.join(created, 'libs/interface-spec'), { recursive: true })
       await mkdir(path.join(created, 'plugins/alpha/features'), { recursive: true })
@@ -163,7 +163,7 @@ describe('requirements', () => {
         expect(result).toEqual({
           code: 1,
           stdout: '',
-          stderr: 'plugins/alpha/features/a.feature:4: Feature \'alpha\' of requirement \'@req-a-001\' names no product, MCP tool, Action or skill\n',
+          stderr: 'plugins/alpha/features/a.feature:4: Feature \'alpha\' of requirement \'@req-a-001\' names no product, MCP tool, Action or skill, and the file is in no product\n',
         })
       })
     }

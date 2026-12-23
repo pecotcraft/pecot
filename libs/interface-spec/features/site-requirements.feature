@@ -102,13 +102,13 @@ Feature: 公開サイトの要件
 
     @component-integration
     Scenario: pecot-tools に `例外処理` と `接続方式` の Feature があると、Feature ごとに見出しと表を表示する
-      Given `plugins/pecot-tools/features/` に Feature `例外処理` の `.feature` と `接続方式` の `.feature` がある
+      Given 一時のリポの `plugins/pecot-tools/features/` に、Feature の名前が `例外処理` の `.feature` と、`接続方式` の `.feature` がある
       And どちらの Feature の Rule にも、要件の識別子がある
       When 開発者が定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then 「機能要件」に `例外処理` と `接続方式` の見出しがある
+      Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しがある
       And それぞれの見出しの下の表に、その Feature の Rule の行だけがある
 
     @component-integration

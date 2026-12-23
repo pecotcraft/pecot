@@ -5,7 +5,8 @@ import { explains } from '../src/vitest/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 
 const SUBJECTS: readonly Subject[] = [
-  { kind: 'product', product: 'pecot-tools', name: 'pecot-tools', label: 'product' },
+  { kind: 'product', product: 'pecot-tools', name: 'pecot-tools', label: 'product', root: 'plugins/pecot-tools' },
+  { kind: 'product', product: 'pecot-actions', name: 'pecot-actions', label: 'product', root: 'libs/actions' },
   { kind: 'item', product: 'pecot-tools', name: 'aws_s3_ls', label: 'MCP tool' },
 ]
 
@@ -80,9 +81,27 @@ describe('buildRequirements', () => {
     })
   })
 
-  it('Feature の名前がどの主題にも当たらないと、要件にせず、場所と名前を示す問題を返す', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。plugins/ の Rule の Feature の名前が主題に当たらない場合、Rule の行の場所と Feature の名前を含む問題を 1 件返すことを確認します。')
-    const files = givenStepSync('Feature の名前が主題に当たらない plugins/ の Rule がある', () => [
+  it('主題の名前でない Feature の要件は、`.feature` を配置した製品の主題にし、Feature の名前を残す', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が製品・MCP のツール・Action・スキルのどの名前でもない場合に、要件の主題が `.feature` を配置した製品になり、Feature の名前が要件に残ることを確認します。`plugins/pecot-tools/` と `libs/actions/` の 2 つの置き場で確認します。')
+    const files = givenStepSync('主題の名前でない Feature の Rule が、plugins/pecot-tools/ と libs/actions/ にある', () => [
+      file('plugins/pecot-tools/features/a.feature', ['@req-a-003'], '例外処理'),
+      file('libs/actions/features/b.feature', ['@req-b-001'], '処理タイミング'),
+    ])
+    const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('主題が pecot-tools と pecot-actions の製品になり、問題を返さない', () => {
+      expect({ found: result.requirements.map(item => ({ feature: item.feature, subject: item.subject })), problems: result.problems }).toEqual({
+        found: [
+          { feature: '例外処理', subject: { kind: 'product', product: 'pecot-tools', name: 'pecot-tools' } },
+          { feature: '処理タイミング', subject: { kind: 'product', product: 'pecot-actions', name: 'pecot-actions' } },
+        ],
+        problems: [],
+      })
+    })
+  })
+
+  it('主題の名前でない Feature の `.feature` がどの製品にも無いと、要件にせず、場所と名前を示す問題を返す', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が主題の名前でなく、`.feature` の場所がどの製品のディレクトリでもない場合に、Rule の行の場所と Feature の名前を含む問題を 1 件返すことを確認します。')
+    const files = givenStepSync('主題の名前でない Feature の Rule が、製品でない plugins/pecot-visual/ にある', () => [
       file('plugins/pecot-visual/features/a.feature', ['@req-a-003'], 'スライドの変換'),
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
@@ -91,7 +110,8 @@ describe('buildRequirements', () => {
         requirements: [],
         problems: [
           'plugins/pecot-visual/features/a.feature:4: '
-          + 'Feature \'スライドの変換\' of requirement \'@req-a-003\' names no product, MCP tool, Action or skill',
+          + 'Feature \'スライドの変換\' of requirement \'@req-a-003\' '
+          + 'names no product, MCP tool, Action or skill, and the file is in no product',
         ],
       })
     })

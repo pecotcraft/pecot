@@ -130,7 +130,7 @@ Given(literal('一時のリポの `plugins/pecot-tools/features/exception-handli
   this.featureNames = { [EXCEPTION_FILE]: '例外処理' }
 })
 
-Given(literal('`plugins/pecot-tools/features/` に Feature `例外処理` の `.feature` と `接続方式` の `.feature` がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポの `plugins/pecot-tools/features/` に、Feature の名前が `例外処理` の `.feature` と、`接続方式` の `.feature` がある'), function (this: RequirementsWorld) {
   this.featureNames = { [EXCEPTION_FILE]: '例外処理', [CONNECTION_FILE]: '接続方式' }
 })
 
@@ -233,7 +233,7 @@ Then(literal('pecot-tools の共通仕様のページの「機能要件」に `�
   )
 })
 
-Then(literal('「機能要件」に `例外処理` と `接続方式` の見出しがある'), function (this: RequirementsWorld) {
+Then(literal('pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しがある'), function (this: RequirementsWorld) {
   const headings = new Set(Object.keys(featureTables(this)))
   assert.deepEqual(headings, new Set(['例外処理', '接続方式']))
 })

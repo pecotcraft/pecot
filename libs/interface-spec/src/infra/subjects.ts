@@ -21,8 +21,9 @@ export async function loadSubjects(root: string): Promise<Subject[]> {
   if (targets === undefined) throw new LoadError(findings.map(finding => formatFinding(finding)).join('; '))
   const subjects: Subject[] = []
   for (const [name, setting] of Object.entries(targets.plugins)) {
-    subjects.push({ kind: 'product', product: name, name, label: 'product' })
-    const generated = await loadJson(path.join(root, pluginRoot(name, setting), 'interface', 'generated.json'))
+    const base = pluginRoot(name, setting)
+    subjects.push({ kind: 'product', product: name, name, label: 'product', root: base })
+    const generated = await loadJson(path.join(root, base, 'interface', 'generated.json'))
     const parsed = generated.kind === 'ok' ? entriesSchema.safeParse(generated.data) : undefined
     const entries = parsed?.success === true ? parsed.data.entries : []
     for (const entry of entries) {
