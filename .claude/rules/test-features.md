@@ -40,6 +40,45 @@ Feature: w-quick
     And Issue に計画のコメントが投稿される
 ```
 
+## Feature の単位と名前
+
+Feature の単位は、IPA の「機能要件の合意形成ガイド」が対象の種類ごとに定める合意の単位にします。1 つの単位につき 1 つの Feature にします。
+
+| 対象 | ガイドの単位 | Feature の名前 |
+|:---|:---|:---|
+| スキル・エージェント・ワークフロー | システム振舞い編のシステム化業務 1 つ | スキル・エージェントの名前と、ワークフローのファイル名から拡張子を除いたもの |
+| MCP のツール・Action・フック | 外部インタフェース編の外部インタフェース 1 つ | ツール・Action の名前と、`hooks/hooks.json` のイベントの名前（`PreToolUse`・`PostToolUse` など） |
+| MCP サーバの複数のツールに共通する振る舞いと、pecot-actions の複数のワークフローに共通する振る舞い | ガイドにある項目 1 つ | 次の表の語 |
+| 利用者に配布しない project のコマンド・hook・テストの target | バッチ編のバッチ処理 1 つ | `package.json` の `bin` とそのサブコマンド、`.pre-commit-config.yaml` の `id`、`project.json` の target |
+| テストレポート | 帳票編の帳票 1 つ | テストレポート |
+
+共通する振る舞いの Feature の名前は、次の表のとおりにします。MCP サーバの振る舞いの Feature は、MCP の仕様（2025-11-25 版）の節ごとに 1 つ作成します。
+
+| 対象 | 振る舞い | Feature の名前 | ガイドでの記載 |
+|:---|:---|:---|:---|
+| MCP サーバ | 仕様の Transports の節 | 接続方式 | 外部インタフェース編の一覧の項目「接続方式」 |
+| MCP サーバ | 仕様の Error Handling の節 | 例外処理 | 外部インタフェース編「例外処理に関する要件を正しく伝えるには」 |
+| MCP サーバ | 仕様の Security Considerations の節 | セキュリティ | 外部インタフェース編「セキュリティポリシ」 |
+| MCP サーバ | 仕様の Tool Result の節 | データ形式 | 外部インタフェース編「接続方式、データ形式」 |
+| MCP サーバ | 仕様の Lifecycle の節 | 起動と終了 | バッチ編「ジョブの起動や監視、終了」 |
+| MCP サーバ | 仕様の Cancellation の節 | 取消処理 | システム振舞い編の図の「取消処理」 |
+| pecot-actions のワークフロー | job を実行する条件 | 処理タイミング | 外部インタフェース編の一覧の項目「処理タイミング」 |
+| pecot-actions のワークフロー | 実行に使用する変数と secret | セキュリティ | 外部インタフェース編「セキュリティポリシ」 |
+
+- 表に無い Feature の名前は計画に記載し、利用者の承認の後に作成する
+  - 仕様の Listing Tools と Calling Tools の節に対応する語は、ガイドに無い。この 2 つの節の Feature の名前は Feature を作成する Issue の計画に記載する
+- 製品の名前の Feature は作成しない
+- 1 つのツールやスキルの一部だけの Feature は作成しない。その Rule はそのツールやスキルの Feature に記載する
+- 1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載する
+- 公開サイトで要件を表示する製品は、`.feature` を配置した場所（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
+
+根拠の文書は次の 4 つです。
+
+- [Gherkin のリファレンスの Feature](https://cucumber.io/docs/gherkin/reference/#feature): Feature は、関連するシナリオをまとめる。「a high-level description of a software feature」
+- [Cucumber の文書の Who does what](https://cucumber.io/docs/bdd/who-does-what/): 1 つの Feature にシナリオが多いときは、複数の Feature への分割を推奨する。「you might actually be describing *more* than one feature」
+- [MCP の仕様（2025-11-25 版）](https://modelcontextprotocol.io/specification/2025-11-25): MCP サーバの振る舞いの Feature の単位にする節
+- [IPA の「機能要件の合意形成ガイド」](https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/ent03-a.html): 対象の種類ごとの合意の単位と、Feature の名前に使用する語
+
 ## 要件の識別子
 
 プラグインと Action の `.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
@@ -49,7 +88,7 @@ Feature: w-quick
   - 番号は 3 桁以上の数（足りない桁は先頭を 0 で埋める）で、その `.feature` の中の Rule に付いた識別子の最大の番号に 1 を足した値にする。ほかの `.feature` の番号は数えない
   - 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない
 - 識別子はリポで一意にする。名前が同じ `.feature` が 2 つあると識別子が重なりうるので、`.feature` の名前はリポで重ねない
-- `plugins/` と `actions/` では、Feature の名前が主題の名前と同じ `.feature` に足す。主題の決まりは `.claude/rules/pages-site.md` の「機能要件」の項目にある
+- Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に足す。公開サイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「機能要件」の項目にある
 - 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。`.feature` の名前を変更したときは、その中の識別子のファイル名も変更する。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 
