@@ -118,7 +118,7 @@ sweep は、名前の形に合わないものと、テスト環境の `main`・�
 
 token は、テスト環境のリポだけに入れた App `pecot-sandbox-ops` で作ります。このリポは公開されているので、同じ token で読めます。マージの設定は GraphQL で読みます。
 
-テスト環境の `sandbox-ops.yml` は、このリポの dependabot が版を上げません。このリポの dependabot が、`actions/checkout` か `actions/create-github-app-token` の版を上げたとします。そのときは、テスト環境の `sandbox-ops.yml` も同じ版に上げる PR を作ります。
+テスト環境の `sandbox-ops.yml` の元は、このリポの `libs/ci/src/sandbox-ops.yml` です。`sandbox-ops.yml` を修正するときは、このファイルを修正します。マージの後に、「ワークフローの写しの更新」の仕組みがテスト環境の `sandbox-ops.yml` を更新します。
 
 ### ずれを直す
 
@@ -131,7 +131,25 @@ CI 専用のテスト環境では、表のリポを一覧のリポに、ボー�
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者がテスト環境の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
 | `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-backlog/references/github-write.md` の「github-ops で書く」 |
 | `config-file`・`config-options / <欄>` | テスト環境の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
-| `workflows / <ファイル>` | テスト環境の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、ワークフローの既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
+| `workflows / <ファイル>` | 「ワークフローの写しの更新」の手順で、テスト環境の写しをこのリポの `main` の中身に更新する |
+
+### ワークフローの写しの更新
+
+`libs/ci/bin/sandbox-workflows-sync.sh` が、テスト環境の `main` の次の 5 つを、このリポの `main` の中身に更新します。
+
+- 写し 4 つ（`pecot-board-sync.yml`・`pecot-github-ops.yml`・`pecot-handoff.yml`・`pecot-review.yml`）
+- `sandbox-ops.yml`
+
+写しの元は、`plugins/pecot-workflow/cli/workflows/` のワークフローです。
+スクリプトは、pecot の action の呼び方だけを `pecotcraft/pecot/actions/<処理>@main` に置き換えます。
+
+| テスト環境 | 写しを更新する時点 | 手で更新する方法 |
+|:---|:---|:---|
+| `pecotcraft/pecot-sandbox` | このリポの `main` に、写しの元か `libs/ci/src/sandbox-ops.yml` を変更する commit が push された時点。このリポの `sandbox-workflows-sync.yml` が更新する | `actions_run_trigger`（`run_workflow`）で、`pecotcraft/pecot` の `sandbox-workflows-sync.yml` を `ref` を `main` にして起動する |
+| CI 専用のテスト環境 | PR の CI の job がテスト環境を選択した直後 | PR の CI を実行する。スレッドは更新しない |
+
+`pecotcraft/pecot-sandbox` の写しを確かめのために一時的に置き換えている間に、写しの元を変更する PR がこのリポでマージされると、写しは `main` の中身に戻ります。
+そのため、確かめの結果を読む前に、テスト環境の `main` の写しが自分の置き換えた中身のままかを確認します。
 
 ## 直した pecot-workflow を動かす
 
@@ -187,7 +205,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 4. PR・Issue を変えるか、`gh workflow run pecot-board-sync.yml -R pecotcraft/pecot-sandbox` で起動し、次の 2 つを確かめる
    - 実行の `Sync the board` の step が成功し、ログに `moved:`・`set:` の行が出ること
    - `projects_list`（`list_project_items`）で読んだ、動かす見込みのカードの列か Status が変わったこと
-5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中はワークフローの既定のままにする
+5. 写しをこのリポの `main` の中身に戻す。方法は「ワークフローの写しの更新」の表の「手で更新する方法」
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
 定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`libs/ci/src/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
@@ -203,7 +221,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 2. 置き換えた写しを入れる PR を「基本の流れ」の手順で作り、merge queue に入れる。claude-code-action は、ワークフローのファイルが既定のブランチと違う PR ではレビューを飛ばす。そのため、写しはテスト環境の `main` に入ってから動く
 3. 足りない設定を `workflow_doctor`（`name: "review"`）で見る
 4. 下のシナリオを実行する
-5. 確かめの後に、写しをこのリポの `main` の `.github/workflows/pecot-review.yml` と同じ中身に戻す PR を入れる。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
+5. 確かめの後に、写しをこのリポの `main` の中身に戻す。方法は「ワークフローの写しの更新」の表の「手で更新する方法」。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
 
 シナリオは次のとおりです。合言葉は既定の `@pecotbot review` で書いています。
 
@@ -252,7 +270,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 2. claude-code-action の `plugin_marketplaces` を `./pecot-src` にする。`./` で始まる値は、ローカルのマーケットプレイスとして渡る。`#<ref>` を付けた URL は受けない
 3. `plugins` は `pecot-w@pecot` のままにする
 4. 写しをテスト環境の `main` に入れてから、テスト環境で PR をマージし、Epic と後続の Issue のコメントと実行の結果を読む
-5. 確かめの後に、写しをこのリポの `main` の `.github/workflows/pecot-handoff.yml` と同じ中身に戻す PR を入れる。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
+5. 確かめの後に、写しをこのリポの `main` の中身に戻す。方法は「ワークフローの写しの更新」の表の「手で更新する方法」。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
 
 ## GitHub に書き込む処理の一覧
 

@@ -141,6 +141,8 @@
         "{projectRoot}/bin/sandbox-environment.sh",
         "{projectRoot}/bin/sandbox-environment-add.sh",
         "{projectRoot}/src/sandbox-environments.json",
+        "{projectRoot}/bin/sandbox-workflows-sync.sh",
+        "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/src/pr-run.sh",
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
       ],

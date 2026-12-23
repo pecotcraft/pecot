@@ -329,6 +329,7 @@ def test_commit_workflow_syncs_template_pins_before_plans() -> None:
         assert pins["continue-on-error"] is True
         assert pins["run"] == "pnpm --dir libs/actions run sync-template-pins --write"
         assert "actions/workflows plugins/pecot-workflow/cli/workflows" in run
+        assert "libs/ci/src/sandbox-ops.yml" in run
 
 
 @allure.title(

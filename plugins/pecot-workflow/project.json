@@ -53,6 +53,8 @@
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-environment.sh",
         "{workspaceRoot}/libs/ci/src/sandbox-environments.json",
+        "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
+        "{workspaceRoot}/libs/ci/src/sandbox-ops.yml",
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/libs/actions/src/**/*",
