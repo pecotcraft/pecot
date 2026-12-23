@@ -120,7 +120,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。 drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
