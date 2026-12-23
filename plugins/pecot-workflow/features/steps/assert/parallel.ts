@@ -12,7 +12,7 @@ const MAIN_FILE = /テスト環境のリポの main に、このブランチの 
 // テスト環境の設定やファイル全体を読む Scenario は、ほかの Scenario と重ねない。
 // main の pecot-board-sync.yml の実行は、ほかの Scenario が起こす実行に押し出されるので、それを待つ Scenario も重ねない
 const ALONE: readonly RegExp[] = [
-  /sandbox-ops の diff/u,
+  /sandbox-diff で/u,
   /result\.(?:secrets|variables)\.complete/u,
   /テスト環境のリポの main に、このブランチの pecot-board-sync\.yml をコミットする/u,
 ]

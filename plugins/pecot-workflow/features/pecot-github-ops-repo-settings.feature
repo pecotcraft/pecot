@@ -9,4 +9,4 @@ Feature: pecot-github-ops
       """
     Then pecot-github-ops.yml の実行が 1 件あり、どれも success で終わる
     And pecot-github-ops.yml の 1 件目の実行の PECOT_RESULT で、ok の値が true になる
-    And Scenario の後に、sandbox-ops の diff でテスト環境のリポの設定のずれが 0 件になる
+    And Scenario の後に、sandbox-diff でテスト環境のリポの設定のずれが 0 件になる
