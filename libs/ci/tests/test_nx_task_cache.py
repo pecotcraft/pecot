@@ -42,7 +42,6 @@ from attach import attach_json, attach_output, read_output, run_attached  # noqa
 from lane_targets import (  # noqa: E402
     excluded_lane_targets,
     extra_test_targets,
-    outside_lane_targets,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -676,14 +675,13 @@ def _project_jsons() -> list[Path]:
     return found
 
 
-# テスト環境につなぐ target（test-features-sandbox・test-features-aws）は、cache: false にする。
-_EXCLUDED_LANE_TARGETS = excluded_lane_targets() | outside_lane_targets()
+_EXCLUDED_LANE_TARGETS = excluded_lane_targets()
 
 
 def _is_test_or_lint(target: str) -> bool:
     """キャッシュする target（test / lint と、test-* / lint-* と、NX_LANE_EXTRA_TEST_TARGETS の target）。
 
-    nx-lanes.sh がテストスイートから除く target と、テスト環境につなぐ target は含めない。
+    nx-lanes.sh がテストスイートから除く target は含めない。
     """
     if target in _EXCLUDED_LANE_TARGETS:
         return False
@@ -968,8 +966,11 @@ def test_hooks_test_inputs_do_not_take_slidev_assets(nx_bin: Path) -> None:
 
 # 版の文字列を出さない runtime コマンドの出力の形。lock のハッシュと、dpkg の「名前=版」の一覧。
 _HASH = re.compile(r"^[0-9a-f]{40}\n$")
+_PICKLES_HASH = re.compile(r"^[0-9a-f]{64}\n$")
 _RUNTIME_OUTPUT_PATTERNS = {
     "git hash-object pnpm-lock.yaml": _HASH,
+    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/cli/tests/features": _PICKLES_HASH,
+    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/cli/tests/features": _PICKLES_HASH,
     "dpkg-query -W -f='${Package}=${Version}\\n'": re.compile(r"^\S+=\S+$", re.M),
 }
 
@@ -1030,8 +1031,6 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "pecot-visual:lint",
         "text-rules:install",
         "text-rules:build",
-        "pecot-workflow:test-features-sandbox",
-        "pecot-tools:test-features-aws",
         "pecot-workflow:test-features-eval",
         "pecot-visual:test-features-eval",
         "pecot-coordinator:test-features-eval",

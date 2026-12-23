@@ -189,14 +189,14 @@ jobs:
           PR_MAIN: ${{ steps.prbase.outputs.pr_main }}
           QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-          MSG_FORK_SKIP: fork の PR では test-features-sandbox と test-features-aws を実行しません。同じリポのブランチの PR で実行してください。
+          MSG_FORK_SKIP: fork の PR では test-features-github と test-features-aws を実行しません。同じリポのブランチの PR で実行してください。
         run: |
           args=()
           if [ -n "$PR_MAIN" ]; then
             args+=(--pr-main="$PR_MAIN" --queue-base="$QUEUE_BASE")
           fi
           if [ "$FORK_PR" = true ]; then
-            args+=("--skip-target=test-features-sandbox,test-features-aws")
+            args+=("--skip-target=test-features-github,test-features-aws")
             echo "::warning::$MSG_FORK_SKIP"
           fi
           libs/ci/bin/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           jq -rn --argjson lanes "$LANES" '
-            ["pecot-workflow:test-features-sandbox", "pecot-tools:test-features-aws"] as $outside
+            ["pecot-workflow:test-features-github", "pecot-tools:test-features-aws"] as $outside
             | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
             | ($lanes - $system) as $tests
             | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
@@ -441,7 +441,7 @@ jobs:
       pull-requests: read
       id-token: write
     # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。空いているテスト環境を待つ上限の 50 分を足す。
-    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && 170 || 45 }}
+    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-github' && 170 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
@@ -455,6 +455,7 @@ jobs:
         CHECKS_NAME
         CHECKS_SLUG
         PECOT_CI_NX_CACHE
+        PECOT_TEST_FEATURES_CACHE_ONLY
         PECOT_REPORT_SITE_URL
         GH_TOKEN
         PECOT_CUJ_ISSUE
@@ -481,11 +482,26 @@ jobs:
       - *find-nx-cache
       - *download-nx-cache
       - *record-nx-cache
+      - *tests-up
+
+      # 前回の結果を取り込めた run は、先にテスト環境なしで実行する。入力が前回と同じなら nx が前回の結果を使用し、テスト環境を確保しない。
+      # 入力が変わっていると、test-features.mjs が Scenario を実行せずに終了コード 75 で終了し、次の step からテスト環境で実行する。
+      - name: Use previous result
+        id: previous
+        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.nxdl.outcome == 'success'
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+          PECOT_TEST_FEATURES_CACHE_ONLY: '1'
+        run: |
+          # shellcheck disable=SC2016
+          if libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'; then
+            echo "used=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # テスト環境に作るものの名前に入れる番号。PR と Issue の番号は重ならないので、手での確かめと混ざらない。
       - name: Set sandbox number
         id: sandbox
-        if: matrix.lane == 'pecot-workflow:test-features-sandbox'
+        if: matrix.lane == 'pecot-workflow:test-features-github'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.merge_group.head_ref }}
@@ -501,7 +517,7 @@ jobs:
       # CI 専用のテスト環境の一覧は libs/ci/src/sandbox-environments.json にある。
       - name: List sandbox environments
         id: sandbox-list
-        if: matrix.lane == 'pecot-workflow:test-features-sandbox'
+        if: matrix.lane == 'pecot-workflow:test-features-github'
         run: |
           set -euo pipefail
           {
@@ -513,7 +529,7 @@ jobs:
       # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
       - name: Create sandbox token
         id: sandbox-token
-        if: matrix.lane == 'pecot-workflow:test-features-sandbox'
+        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.previous.outputs.used != 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
@@ -550,17 +566,16 @@ jobs:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
-      - *tests-up
-
       # installation token は 1 時間で切れるので、App の鍵も渡し、scenario-runs が Scenario ごとにトークンを作り直す。
       - name: Run checks
         id: verify
+        if: steps.previous.outputs.used != 'true'
         env:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
-          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
-          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-github' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-github' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
           PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-aws' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
           PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
           PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}

@@ -78,7 +78,7 @@ NX_LANE_EXCLUDED_TARGETS="test-features-eval"
 # 名前が test で始まらないが、CI のテストスイートと同じく実行する target。@eval の実行の記録を Allure の結果にする。
 NX_LANE_EXTRA_TEST_TARGETS="eval-records"
 # 外の環境につなぐ target。鍵が要るので、CI だけが実行する。run-affected-tests.sh は、すべてを実行するフォールバックで除く。
-NX_LANE_OUTSIDE_TARGETS="test-features-sandbox test-features-aws"
+NX_LANE_OUTSIDE_TARGETS="test-features-github test-features-aws"
 
 # graph の JSON から kind に当たる target 名を重複なし・昇順で 1 行 1 件出す。
 # shellcheck disable=SC2016  # node へ渡す JS 本文

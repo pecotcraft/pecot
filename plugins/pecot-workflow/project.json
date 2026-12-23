@@ -42,14 +42,16 @@
         "cwd": "plugins/pecot-workflow"
       }
     },
-    "test-features-sandbox": {
+    "test-features-github": {
       "executor": "nx:run-commands",
-      "cache": false,
       "dependsOn": ["install", "build-cli"],
       "inputs": [
         "{projectRoot}/cli/tests/features/**/*",
         "!{projectRoot}/cli/tests/features/runs/**/*",
         "!{projectRoot}/cli/tests/features/**/*.md",
+        "!{projectRoot}/cli/tests/features/**/*.feature",
+        "!{projectRoot}/cli/tests/features/steps/eval/**/*",
+        "!{projectRoot}/cli/tests/features/support/**/*",
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-environment.sh",
         "{workspaceRoot}/libs/ci/src/sandbox-environments.json",
@@ -62,13 +64,14 @@
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
+        { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/cli/tests/features" },
         "runtime",
         "env",
         "pecotPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-sandbox/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュしない。CI は inputs の変わった PR で動かす。スキルと MCP サーバは、テストの材料として借りるだけで、test-skills・test・test-features-eval が確かめるので inputs に入れない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。スキルと MCP サーバは、テストの材料として借りるだけで、test-skills・test・test-features-eval が確かめるので inputs に入れない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"

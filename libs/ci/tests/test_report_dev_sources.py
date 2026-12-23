@@ -526,13 +526,13 @@ def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> Non
         assert logs[-1].endswith(f"前の結果に無いので main で実行する: {B}")
 
 
-S = "s:test-features-sandbox"
+S = "s:test-features-github"
 _CI_ONLY_LANES: list[dict[str, object]] = [
     *_LANES,
     {
         "project": "s",
-        "target": "test-features-sandbox",
-        "results": "s/test-results/test-features-sandbox/allure-results",
+        "target": "test-features-github",
+        "results": "s/test-results/test-features-github/allure-results",
         "ci_only": True,
     },
 ]

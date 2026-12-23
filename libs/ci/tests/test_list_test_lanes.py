@@ -588,3 +588,132 @@ def test_stack_unreadable_sha_falls_back_to_normal(env: _Env, bad: str) -> None:
         assert _skipped(r.stdout) == []
         assert len(_affected(env)) == 1
         assert f"--base={good} --head={good}" in _affected(env)[0]
+
+
+_FEATURES = "plugins/w/features"
+_OUTSIDE_LANE = "w:test-features-github"
+
+
+def _feature(rule: str, step: str, level: str = "@system-integration") -> str:
+    return (
+        "Feature: 試しの機能\n\n"
+        f"  Rule: {rule}\n\n"
+        f"    {level}\n"
+        "    Scenario: 例\n"
+        "      Given 前提がある\n"
+        f"      Then {step}\n"
+    )
+
+
+def _commit_feature(env: _Env, name: str, text: str) -> str:
+    path = env.repo / _FEATURES / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    env.git(env.repo, "add", str(path.relative_to(env.repo)))
+    env.git(env.repo, "commit", "-q", "-m", f"chore: {name}")
+    return env.rev(env.repo, "HEAD")
+
+
+@pytest.fixture
+def outside(env: _Env) -> _Env:
+    """テスト環境につなぐ target を持つ project `w` と、`.feature` を 2 つ持つリポ。nx は、どのテストスイートも選ばない。"""
+    graph = json.loads(json.dumps(_PROJECT_GRAPH))
+    graph["graph"]["nodes"]["w"] = {"data": {"targets": {"test-features-github": {}}}}
+    env.project_graph.write_text(json.dumps(graph))
+    command = f"node libs/scenario-runs/bin/system-pickles.mjs hash {_FEATURES}"
+    project = {
+        "name": "w",
+        "targets": {"test-features-github": {"inputs": [{"runtime": command}]}},
+    }
+    (env.repo / "plugins" / "w").mkdir(parents=True)
+    (env.repo / "plugins" / "w" / "project.json").write_text(json.dumps(project))
+    env.git(env.repo, "add", "plugins/w/project.json")
+    _commit_feature(env, "a.feature", _feature("a の Rule", "a の結果が出る"))
+    env.head = _commit_feature(env, "b.feature", _feature("b の Rule", "b の結果が出る"))
+    env.set_tasks()
+    return env
+
+
+@allure.title(
+    "テスト環境につなぐ target の Scenario の step を変更すると、nx が選ばなくても、そのテストスイートを出力する"
+)
+def test_changed_scenario_adds_outside_lane(outside: _Env) -> None:
+    """`.feature` を `nx` の入力にしないテストスイートのテストです。実行する Scenario の step を変更した場合に、`nx affected` がテストスイートを選ばなくても、`lanes` に出力することを確認します。"""
+    with given_step("base の後に、実行する Scenario の step を変更している"):
+        base = outside.head
+        head = _commit_feature(outside, "a.feature", _feature("a の Rule", "a の別の結果が出る"))
+    with when_step("テストスイートの一覧を作る"):
+        r = outside.run(base=base, head=head)
+    with then_step("テスト環境につなぐテストスイートを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE)]
+
+
+@allure.title("{case}だけを変更すると、テスト環境につなぐテストスイートを出力しない")
+@pytest.mark.parametrize(
+    ("case", "text"),
+    [
+        ("Rule: の文", _feature("a の新しい Rule", "a の結果が出る")),
+        (
+            "実行しない Scenario",
+            _feature("a の Rule", "a の結果が出る") + "\n"
+            "    @system @eval\n    Scenario: 採点する例\n      Given 前提がある\n",
+        ),
+    ],
+)
+def test_unexecuted_change_does_not_add_outside_lane(outside: _Env, case: str, text: str) -> None:
+    """実行する Scenario が変わらない `.feature` の変更のテストです。`Rule:` の文や `@eval` の Scenario だけを変更した場合に、`lanes` が空になることを確認します。"""
+    with given_step(f"base の後に、{case}だけを変更している"):
+        base = outside.head
+        head = _commit_feature(outside, "a.feature", text)
+    with when_step("テストスイートの一覧を作る"):
+        r = outside.run(base=base, head=head)
+    with then_step("lanes が空になる"):
+        assert r.returncode == 0, r.stderr
+        assert _parse(r.stdout) == ([], "0")
+
+
+@allure.title(
+    "積モードで PR と main が {main_file} の Scenario を変更すると、テスト環境につなぐテストスイートは {count} 件になる"
+)
+@pytest.mark.parametrize(("main_file", "count"), [("a.feature", "1"), ("b.feature", "0")])
+def test_stack_outside_lane_needs_a_feature_changed_on_both_sides(
+    outside: _Env, main_file: str, count: str
+) -> None:
+    """PR が `a.feature` の Scenario を変更した場合の、積モードのテストです。main も同じ `.feature` の Scenario を変更したときだけ `lanes` に出力し、別の `.feature` のときは `skipped` に出力することを確認します。"""
+    with given_step(
+        f"main が {main_file} の Scenario を変更し、PR が a.feature の Scenario を変更している"
+    ):
+        m0 = outside.head
+        letter = main_file[0]
+        qbase = _commit_feature(
+            outside, main_file, _feature(f"{letter} の Rule", "main の結果が出る")
+        )
+        head = _commit_feature(outside, "a.feature", _feature("a の Rule", "PR の結果が出る"))
+    with when_step("積のモードで、テストスイートの一覧を作る"):
+        r = _stack_run(outside, m0, qbase, head)
+    with then_step(f"テスト環境につなぐテストスイートが {count} 件になる"):
+        assert r.returncode == 0, r.stderr
+        lanes, got = _parse(r.stdout)
+        assert got == count
+        assert [x["lane"] for x in lanes] == ([_OUTSIDE_LANE] if count == "1" else [])
+        assert _skipped(r.stdout) == ([] if count == "1" else [_OUTSIDE_LANE])
+
+
+@allure.title(
+    "積モードで nx が main の変更でテストスイートを選ぶと、PR が .feature を 1 つ変更しただけでも出力する"
+)
+def test_stack_outside_lane_remains_when_nx_selects_main_side(outside: _Env) -> None:
+    """main の変更が step 定義などに届き、PR が `.feature` の Scenario だけを変更した場合の、積モードのテストです。テスト環境につなぐテストスイートを `lanes` に出力することを確認します。"""
+    with given_step(
+        "nx が main の変更でテストスイートを選び、PR が a.feature の Scenario を変更している"
+    ):
+        m0 = outside.head
+        qbase = outside.new_commit("m")
+        head = _commit_feature(outside, "a.feature", _feature("a の Rule", "PR の結果が出る"))
+        outside.set_tasks_for_base(m0, _OUTSIDE_LANE)
+    with when_step("積のモードで、テストスイートの一覧を作る"):
+        r = _stack_run(outside, m0, qbase, head)
+    with then_step("テスト環境につなぐテストスイートを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert [x["lane"] for x in _parse(r.stdout)[0]] == [_OUTSIDE_LANE]

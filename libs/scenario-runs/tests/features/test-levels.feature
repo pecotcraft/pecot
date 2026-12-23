@@ -49,7 +49,7 @@ Feature: ISTQB のテストレベル
         """
 
   @req-test-levels-002
-  Rule: テスト環境につなぐ target は、test-features-sandbox と test-features-aws の 2 つとする。この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する
+  Rule: テスト環境を使う Scenario は、外部のシステムごとの target で実行する。この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する
 
     @component-integration
     Scenario: テスト環境につなぐ target は @system の Scenario だけを実行する
@@ -74,7 +74,7 @@ Feature: ISTQB のテストレベル
       Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
       When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
         """
-        test-features-sandbox
+        test-features-github
         test-features-aws
         """
       Then どの project でも、1 つの Scenario だけが実行され、パスする
@@ -84,7 +84,7 @@ Feature: ISTQB のテストレベル
       Given タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある
       When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
         """
-        test-features-sandbox
+        test-features-github
         test-features-aws
         """
       Then どの project でも、1 つの Scenario だけが実行され、パスする
