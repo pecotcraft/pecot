@@ -11,6 +11,7 @@ import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 import { COPY, SOURCE, staleCopies } from '../bin/sync-plugin-templates.js'
 import { pinsOf, syncPins, withPins } from '../bin/sync-template-pins.js'
+import { registeredSettingNames } from '@pecot/workflow-core/domain/workflow-template.js'
 import { makeTemporaryDirectory } from '../../workflow-core/tests/_helpers/temporary.js'
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..')
@@ -25,6 +26,16 @@ function read(name: string): string {
 }
 
 describe('actions/workflows', () => {
+  it('pecot-github-ops.yml は、workflow_doctor が確かめる名前の登録の有無を、すべて registered に書く', async () => {
+    await explains('`pecot-github-ops.yml` が github-ops の action に渡す `registered` のテストです。ワークフローの要件の名前と、前の名前の App の鍵のすべてについて、値があるかの式を書くことを確認します。')
+    const text = await givenStep('pecot-github-ops.yml を読み込む', () => read('pecot-github-ops.yml'))
+    const written = await whenStep('registered に書いた式の名前を読み出す', () => Array.from(text.matchAll(/^ +"(\w+)": \$\{\{ (vars|secrets)\.(\w+) != '' \}\},?$/gmu), match => `${match[2] === 'vars' ? 'variable' : 'secret'} ${String(match[1])} ${String(match[3])}`))
+    await thenStep('workflow-core の一覧の名前と同じになる', () => {
+      const expected = registeredSettingNames().map(setting => `${setting.kind} ${setting.name} ${setting.name}`)
+      expect(written.toSorted((a, b) => a.localeCompare(b))).toEqual(expected.toSorted((a, b) => a.localeCompare(b)))
+    })
+  })
+
   it('先頭のコメントは 1 つの App の鍵の名前を記載し、前の形の鍵の名前と廃止した自動処理を記載しない', async () => {
     await explains('利用者のリポに置く pecot-actions のワークフローの、先頭のコメントのテストです。App を使う 2 つのワークフローが、`PECOT_WORKFLOW_APP_` で始まる 2 つの名前を記載することを確認します。4 つのどれも、`PECOT_AGENT_APP_`・`PECOT_BOARD_SYNC_APP_`・`automated fix workflow` を記載しないことも確認します。')
     await givenStep('ワークフローのディレクトリがある', () => SOURCE)

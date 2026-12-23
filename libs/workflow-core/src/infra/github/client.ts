@@ -372,6 +372,10 @@ export interface GitHubClientOptions {
   */
   readonly token?: string | undefined
   /**
+  true なら、host によらず Bearer で送る。App の JWT は Bearer でしか通らない
+  */
+  readonly bearer?: boolean | undefined
+  /**
   MCP の要求の取り消し。gh auth token と HTTP の要求を止める
   */
   readonly signal?: Readonly<AbortSignal> | undefined
@@ -406,6 +410,7 @@ export class GitHubClientBase {
   private usedFallback = false
   private readonly signal: Readonly<AbortSignal> | undefined
   private ghToken: Promise<void> | undefined
+  private readonly bearer: boolean
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -416,6 +421,7 @@ export class GitHubClientBase {
   constructor(options: Readonly<GitHubClientOptions>) {
     this.diagnostics = options.diagnostics
     this.host = options.host ?? 'github.com'
+    this.bearer = options.bearer ?? false
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
     this.signal = options.signal
     // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -507,7 +513,7 @@ or authenticate with the GitHub CLI:
   // github.com は Bearer、GHE Server は token（gh CLI 互換）
   private requestHeaders(apiVersion = DEFAULT_API_VERSION): Record<string, string> {
     return {
-      'Authorization': `${this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
+      'Authorization': `${this.bearer || this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
       'Accept': 'application/vnd.github+json',
       'X-GitHub-Api-Version': apiVersion,
     }

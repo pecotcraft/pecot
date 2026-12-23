@@ -27,7 +27,8 @@ Feature: pecot-actions
       And app の job の app-token の step が、PECOT_WORKFLOW_APP_CLIENT_ID と PECOT_WORKFLOW_APP_PRIVATE_KEY を読む
 
   @req-pecot-actions-app-keys-002
-  Rule: 変数と secret が `PECOT_AGENT_APP_*` と `PECOT_BOARD_SYNC_APP_*` だけの場合、github-ops の App を使用する操作とボードの同期は実行できない
+  Rule: 変数と secret が前の名前だけの場合、github-ops の `project-fields`・`project-view`・`project-link` とボードの同期は実行できない
+    前の名前は、`PECOT_AGENT_APP_*` と `PECOT_BOARD_SYNC_APP_*` です。
 
     @component
     Scenario: 変数が `PECOT_BOARD_SYNC_APP_CLIENT_ID` だけの場合に PR をマージしても、finish と sync の job はスキップされる
@@ -47,6 +48,22 @@ Feature: pecot-actions
         {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
         """
       Then app の job の App のトークンを発行する step がスキップされる
+
+    @component-integration
+    Scenario: `PECOT_AGENT_APP_*` だけが登録されているリポで workflow-doctor を起動すると、登録されている名前を返す
+      Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": ["PECOT_AGENT_APP_CLIENT_ID"], "secrets": ["PECOT_AGENT_APP_PRIVATE_KEY"]}
+        """
+      When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
+        """
+        {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
+        """
+      Then app の job の github-ops の action が、PECOT_RESULT の ok が true の行を出力する
+      And PECOT_RESULT の result.registered.variables.PECOT_AGENT_APP_CLIENT_ID の値が true になる
+      And PECOT_RESULT の result.registered.secrets.PECOT_AGENT_APP_PRIVATE_KEY の値が true になる
+      And PECOT_RESULT の result.registered.variables.PECOT_WORKFLOW_APP_CLIENT_ID の値が false になる
+      And PECOT_RESULT の result.registered.secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY の値が false になる
 
   @req-pecot-actions-app-keys-003
   Rule: 変数 `PECOT_BOARD_SYNC_USE_PAT` が true の場合、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` があっても、ボードの同期は PAT でボードを更新する

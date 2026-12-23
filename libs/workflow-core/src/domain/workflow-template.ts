@@ -40,6 +40,24 @@ const AGENT_ANTHROPIC_VARIABLES: readonly SettingName[] = ['FEDERATION_RULE_ID',
 const APP_CLIENT_ID: SettingName = { kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' }
 const APP_PRIVATE_KEY: SettingName = { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' }
 
+/**
+ワークフローが読む App の鍵の組
+*/
+export const APP_SETTINGS: readonly SettingName[] = [APP_CLIENT_ID, APP_PRIVATE_KEY]
+
+/**
+前の名前の App の鍵と、移行先の名前
+*/
+export interface PreviousSetting {
+  readonly previous: SettingName
+  readonly current: SettingName
+}
+
+export const PREVIOUS_APP_SETTINGS: readonly PreviousSetting[] = ['PECOT_AGENT_APP', 'PECOT_BOARD_SYNC_APP'].flatMap(prefix => [
+  { previous: { kind: 'variable', name: `${prefix}_CLIENT_ID` }, current: APP_CLIENT_ID },
+  { previous: { kind: 'secret', name: `${prefix}_PRIVATE_KEY` }, current: APP_PRIVATE_KEY },
+])
+
 const MODEL_AUTH_REQUIREMENT: SettingRequirement = {
   type: 'anyOf',
   options: [[{ kind: 'secret', name: 'CLAUDE_CODE_OAUTH_TOKEN' }], AGENT_ANTHROPIC_VARIABLES],
@@ -202,6 +220,10 @@ export function userLines(installed: string, bundled: string): readonly string[]
 export interface SettingList {
   readonly names: ReadonlySet<string>
   readonly complete: boolean
+  /**
+  一覧が読めなくても、登録が無いと分かっている名前
+  */
+  readonly absent?: ReadonlySet<string>
 }
 
 export interface SettingNames {
@@ -216,15 +238,17 @@ export interface RequirementResult {
   readonly state: RequirementState
 }
 
-// 名前の有無。見つからず、読めなかった一覧があるなら undefined
-function has(names: Readonly<SettingNames>, setting: Readonly<SettingName>): boolean | undefined {
+/**
+名前の登録の有無。見つからず、読めなかった一覧に頼るなら undefined
+*/
+export function isSettingPresent(names: Readonly<SettingNames>, setting: Readonly<SettingName>): boolean | undefined {
   const list = setting.kind === 'secret' ? names.secrets : names.variables
   if (list.names.has(setting.name)) return true
-  return list.complete ? false : undefined
+  return list.complete || list.absent?.has(setting.name) === true ? false : undefined
 }
 
 function allPresent(names: Readonly<SettingNames>, settings: readonly SettingName[]): boolean | undefined {
-  const found = new Set(settings.map(setting => has(names, setting)))
+  const found = new Set(settings.map(setting => isSettingPresent(names, setting)))
   if (found.has(false)) return false
   return found.has(undefined) ? undefined : true
 }
@@ -236,8 +260,25 @@ function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingReq
 }
 
 /**
+組の名前がすべて登録されているか。読めなかった一覧に頼るなら undefined
+*/
+export function areSettingsPresent(names: Readonly<SettingNames>, settings: readonly SettingName[]): boolean | undefined {
+  return allPresent(names, settings)
+}
+
+/**
 要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
   return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
+}
+
+/**
+pecot-github-ops.yml が、登録の有無を workflow-doctor に渡す名前。ワークフローの要件の名前と、前の名前の App の鍵
+*/
+export function registeredSettingNames(): readonly SettingName[] {
+  const required = WORKFLOW_TEMPLATES.flatMap(template => template.requirements.flatMap(requirement => requirement.options.flat()))
+  const all = [...required, ...PREVIOUS_APP_SETTINGS.map(setting => setting.previous)]
+  const keys = all.map(setting => `${setting.kind} ${setting.name}`)
+  return all.filter((_setting, index) => keys.indexOf(keys.at(index) ?? '') === index)
 }

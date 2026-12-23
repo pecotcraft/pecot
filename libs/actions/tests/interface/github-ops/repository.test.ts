@@ -1,4 +1,5 @@
 // github-ops の repo-settings・workflow-doctor を確かめる。
+import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -26,6 +27,20 @@ const settingRules = (secrets: readonly string[], variables: readonly string[]):
   restRule('GET', `${REPO}/actions/secrets`, 200, { total_count: secrets.length, secrets: secrets.map(name => ({ name })) }),
   restRule('GET', `${REPO}/actions/variables`, 200, { total_count: variables.length, variables: variables.map(name => ({ name, value: `${name}-value` })) }),
 ]
+
+const INSTALLATION = `${REPO}/installation`
+const ANY_TEXT: unknown = expect.any(String)
+const PERMISSIONS = { contents: 'write', metadata: 'read', secrets: 'read' }
+const REGISTERED = { secrets: { PECOT_AGENT_APP_PRIVATE_KEY: true, PECOT_WORKFLOW_APP_PRIVATE_KEY: false }, variables: { PECOT_AGENT_APP_CLIENT_ID: true, PECOT_WORKFLOW_APP_CLIENT_ID: false } }
+
+function appInputs(): Record<string, string> {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs1', format: 'pem' } })
+  return { 'client-id': 'Iv23li0000000000', 'private-key': privateKey }
+}
+
+function emptyWorkspace(): { environment: { GITHUB_WORKSPACE: string } } {
+  return { environment: { GITHUB_WORKSPACE: makeTemporaryDirectory('github-ops-') } }
+}
 
 describe('github ops', () => {
   it('repo-settings は、マージ後にブランチを消す設定・既定のブランチ・持ち主の種類を返す', async (context) => {
@@ -101,6 +116,72 @@ describe('github ops', () => {
     await thenStep('終了コード 0 で、secret の complete だけが false の result を返す', () => {
       expect(result.code).toBe(0)
       expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: true } })
+    })
+  })
+
+  it('workflow-doctor に client-id と private-key を渡すと、App の JWT でインストールの権限を読んで返す', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-26')
+    await explains('`workflow-doctor` の、App のインストールの権限の読み取りのテストです。`client-id` と `private-key` がある場合に、`GET /repos/{owner}/{repo}/installation` を Bearer の認証で呼ぶことを確認します。応答の `permissions` は結果に入れ、秘密鍵は出力しません。')
+    const setup = givenStepSync('空の作業ディレクトリと、App の Client ID と秘密鍵がある', () => ({ ...emptyWorkspace(), inputs: appInputs() }))
+    const github = await givenStep('名前の一覧とインストールを返す GitHub のテストダブルを起動する', async () => await startOperation([...settingRules([], []), restRule('GET', INSTALLATION, 200, { id: 1, permissions: PERMISSIONS })], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('インストールの権限を返し、秘密鍵を出力しない', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { complete: true }, installation: { permissions: PERMISSIONS } })
+      expect(result.github.requests()).toContainEqual(expect.objectContaining({ type: 'rest', path: INSTALLATION, auth: 'Bearer' }))
+      expect(result.stdout.replaceAll(/^::add-mask::.*$/gmu, '')).not.toContain('PRIVATE KEY')
+      expect(result.stderr).not.toContain('PRIVATE KEY')
+    })
+  })
+
+  it('workflow-doctor は、GitHub Enterprise Server でも App の JWT を Bearer で送る', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-26')
+    await explains('`workflow-doctor` の、GitHub Enterprise Server での認証の形のテストです。host が github.com でない場合も、インストールの取得を Bearer の認証で呼ぶことを確認します。')
+    const setup = givenStepSync('host が GitHub Enterprise Server で、App の Client ID と秘密鍵がある', () => ({ environment: { ...emptyWorkspace().environment, GITHUB_SERVER_URL: 'https://ghe.example.com' }, inputs: appInputs() }))
+    const github = await givenStep('名前の一覧とインストールを返す GitHub のテストダブルを起動する', async () => await startOperation([...settingRules([], []), restRule('GET', INSTALLATION, 200, { id: 1, permissions: PERMISSIONS })], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('インストールの取得を Bearer で送り、権限を返す', () => {
+      expect(result.result).toMatchObject({ installation: { permissions: PERMISSIONS } })
+      expect(result.github.requests()).toContainEqual(expect.objectContaining({ type: 'rest', path: INSTALLATION, auth: 'Bearer' }))
+    })
+  })
+
+  it('workflow-doctor でインストールの取得だけが失敗すると、名前の一覧と installation_error を返す', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-27')
+    await explains('`workflow-doctor` の、インストールの取得の失敗のテストです。インストールの取得だけが 404 になっても、成功のまま、secret と variable の名前と `installation_error` を返すことを確認します。')
+    const setup = givenStepSync('空の作業ディレクトリと、App の Client ID と秘密鍵がある', () => ({ ...emptyWorkspace(), inputs: appInputs() }))
+    const github = await givenStep('インストールの取得だけ 404 を返す GitHub のテストダブルを起動する', async () => await startOperation([...settingRules(['ALPHA'], []), restRule('GET', INSTALLATION, 404, { message: 'Not Found' })], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('終了コード 0 で、名前の一覧と installation_error を返し、installation を返さない', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { names: ['ALPHA'], complete: true }, installation_error: ANY_TEXT })
+      expect(result.result).not.toHaveProperty('installation')
+    })
+  })
+
+  it('workflow-doctor に registered を渡すと、token が空でも registered を結果に入れて返す', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-28')
+    await explains('`workflow-doctor` の、登録の有無の受け渡しのテストです。`token` が空で `registered` がある場合に、GitHub を呼ばずに `registered` を結果に入れることを確認します。secret と variable は `complete: false` になります。')
+    const setup = givenStepSync('空の作業ディレクトリと、空の token と registered がある', () => ({ ...emptyWorkspace(), inputs: { token: '', registered: JSON.stringify(REGISTERED) } }))
+    const github = await givenStep('応答の無い GitHub のテストダブルを起動する', async () => await startOperation([], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('終了コード 0 で registered を返し、GitHub を呼ばない', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: false }, registered: REGISTERED })
+      expect(result.github.requests()).toEqual([])
+    })
+  })
+
+  it('もし workflow-doctor の registered が登録の有無の JSON でないなら、GitHub を呼ばずに invalid-input を返す', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-29')
+    await explains('`workflow-doctor` の、`registered` の形の誤りのテストです。`registered` が登録の有無の JSON の形でない場合に、GitHub を呼ばずに `invalid-input` を返すことを確認します。')
+    const setup = givenStepSync('空の作業ディレクトリと、形の違う registered がある', () => ({ ...emptyWorkspace(), inputs: { registered: '{"secrets": ["ALPHA"]}' } }))
+    const github = await givenStep('応答の無い GitHub のテストダブルを起動する', async () => await startOperation([], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('終了コード 1 と invalid-input の結果の行を返す', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
+      expect(result.github.requests()).toEqual([])
     })
   })
 })

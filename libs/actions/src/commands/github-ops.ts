@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import path from 'node:path'
 import process from 'node:process'
 
+import { createAppAuth } from '@octokit/auth-app'
 import { z } from 'zod'
 
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -15,17 +16,18 @@ import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-k
 import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
+import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
 import { describeApiError } from '@pecot/workflow-core/domain/api-error-detail.js'
 import type { FieldOptionInput } from '@pecot/workflow-core/domain/field-options.js'
-import type { SettingList } from '@pecot/workflow-core/domain/workflow-template.js'
+import type { SettingList, SettingNames } from '@pecot/workflow-core/domain/workflow-template.js'
 import { hasPecotActionStep, npxWorkflowMcpLines, pecotActionReferences, readTemplateVersion, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError, GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
-import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import type { BranchHead, TreeEntry } from '@pecot/workflow-core/infra/github/repos.js'
 import { asArray, requireNumber, requireString } from '@pecot/workflow-core/infra/github/payload.js'
 import { jsonField } from '@pecot/workflow-core/domain/json.js'
@@ -39,6 +41,10 @@ export const GITHUB_OPS_INPUT = z.strictObject({
   request_id: z.string(),
   params: z.string(),
   attach_token: z.string().default(''),
+  has_token: z.boolean().default(true),
+  client_id: z.string().default(''),
+  private_key: z.string().default(''),
+  registered: z.string().default(''),
 })
 
 /**
@@ -64,6 +70,19 @@ interface OperationContext {
   pr-attach が gh にだけ渡す fine-grained PAT。無ければ空
   */
   readonly attachToken: string
+  /**
+  token の input があるか。無ければ workflow-doctor は名前の一覧を読まない
+  */
+  readonly hasToken: boolean
+  /**
+  workflow-doctor が App の JWT を作る Client ID と秘密鍵。無ければ空
+  */
+  readonly app: { readonly clientId: string, readonly privateKey: string }
+  /**
+  ワークフローが式で書いた、secret と variable の登録の有無の JSON。無ければ空
+  */
+  readonly registered: string
+  readonly output: Output
 }
 
 interface Operation<Schema extends z.ZodType> {
@@ -252,13 +271,52 @@ function installedWorkflow(workspace: string, destination: string): JsonValue {
   }
 }
 
+const REGISTERED_NAMES = z.record(z.string(), z.boolean())
+const REGISTERED = z.strictObject({ secrets: REGISTERED_NAMES, variables: REGISTERED_NAMES })
+const UNREAD_NAMES: SettingNames = { secrets: { names: new Set(), complete: false }, variables: { names: new Set(), complete: false } }
+
+function registeredOf(text: string): z.output<typeof REGISTERED> | undefined {
+  if (text.trim() === '') return undefined
+  const json = parseJson(text)
+  const parsed = REGISTERED.safeParse(json.ok ? json.value : undefined)
+  if (!parsed.success) throw new OperationRefused('invalid-input', 'registered is not a JSON object of the form {"secrets": {"NAME": true}, "variables": {"NAME": false}}')
+  return parsed.data
+}
+
+// App の JWT で、リポのインストールの permissions を読む。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
+async function readInstallationPermissions(context: OperationContext): Promise<Readonly<Record<string, string>>> {
+  const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' })
+  const appClient = new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal })
+  return await appClient.getRepositoryInstallationPermissions(context.owner, context.repository)
+}
+
+type Read<Value> = { readonly ok: true, readonly value: Value } | { readonly ok: false, readonly error: unknown }
+
+async function attempt<Value>(read: () => Promise<Value>): Promise<Read<Value>> {
+  try {
+    return { ok: true, value: await read() }
+  }
+  catch (error: unknown) {
+    return { ok: false, error }
+  }
+}
+
+// 名前の一覧とインストールの権限は別々に読み、片方が失敗しても他方を返す
 async function readWorkflowSetup(_parameters: Readonly<Record<string, never>>, context: OperationContext): Promise<JsonValue> {
   const { client, owner, repository, workspace } = context
-  const names = await readSettingNames(client, owner, repository)
+  const registered = registeredOf(context.registered)
+  const hasApp = context.app.clientId !== '' && context.app.privateKey !== ''
+  const names = context.hasToken ? await attempt(async () => await readSettingNames(client, owner, repository)) : undefined
+  const installation = hasApp ? await attempt(async () => await readInstallationPermissions(context)) : undefined
+  if (registered === undefined && names?.ok === false && installation?.ok !== true) throw names.error
+  const listed = names?.ok === true ? names.value : UNREAD_NAMES
   return {
-    secrets: settingListOf(names.secrets),
-    variables: settingListOf(names.variables),
+    secrets: settingListOf(listed.secrets),
+    variables: settingListOf(listed.variables),
     workflows: WORKFLOW_TEMPLATES.map(template => installedWorkflow(workspace, template.destination)),
+    ...registered !== undefined && { registered },
+    ...installation?.ok === true && { installation: { permissions: installation.value } },
+    ...installation?.ok === false && { installation_error: failureOf(installation.error).message },
   }
 }
 
@@ -505,8 +563,19 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
   if (!parameters.success) return { ok: false, error: invalidInput(`invalid params for ${input.operation}: ${z.prettifyError(parameters.error)}`) }
   const repository = repositoryOf()
   if (repository === undefined) return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') }
-  const client = createGitHubClient(createOutput(false, io), serverHost())
-  const context: OperationContext = { client, owner: repository[0], repository: repository[1], workspace: process.env['GITHUB_WORKSPACE'] ?? process.cwd(), attachToken: input.attach_token }
+  const output = createOutput(false, io)
+  const client = createGitHubClient(output, serverHost())
+  const context: OperationContext = {
+    client,
+    owner: repository[0],
+    repository: repository[1],
+    workspace: process.env['GITHUB_WORKSPACE'] ?? process.cwd(),
+    attachToken: input.attach_token,
+    hasToken: input.has_token,
+    app: { clientId: input.client_id, privateKey: input.private_key },
+    registered: input.registered,
+    output,
+  }
   try {
     return { ok: true, result: await selected.run(parameters.data, context) }
   }

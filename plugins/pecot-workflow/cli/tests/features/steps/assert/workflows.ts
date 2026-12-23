@@ -797,6 +797,13 @@ Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word
   if (!actual.includes(expected)) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行の PECOT_RESULT の ${key} に ${expected} がありません: ${actual}`)
 })
 
+Then('pecot-github-ops.yml の {int} 件目の実行のログに、秘密鍵の値が出力されない', function (this: AssertWorld, index: number) {
+  const run = stateOf(this).opsRuns[index - 1]?.run
+  if (run === undefined) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行がありません`)
+  const log = gh(['run', 'view', String(run.id), '-R', sandboxOf(this).repo, '--log'])
+  if (log.includes('PRIVATE KEY')) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに、秘密鍵の値が出力されています`)
+})
+
 Then('pecot-github-ops.yml の実行で、{word} の job だけが動く', function (this: AssertWorld, job: string) {
   const target = sandboxOf(this)
   for (const { run } of stateOf(this).opsRuns) {

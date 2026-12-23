@@ -9,10 +9,16 @@ import { rawInput, runAction } from './entry.js'
 export async function main(io?: CommandIo): Promise<number> {
   const attachToken = rawInput('attach-token')
   if (attachToken !== '') setSecret(attachToken)
+  const privateKey = rawInput('private-key')
+  if (privateKey !== '') setSecret(privateKey)
   return await runAction({ input: GITHUB_OPS_INPUT, run: runGithubOps }, {
     operation: rawInput('operation'),
     request_id: rawInput('request-id'),
     params: rawInput('params'),
     attach_token: attachToken,
+    has_token: rawInput('token') !== '',
+    client_id: rawInput('client-id'),
+    private_key: privateKey,
+    registered: rawInput('registered'),
   }, io)
 }

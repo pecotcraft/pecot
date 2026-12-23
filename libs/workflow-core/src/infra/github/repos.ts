@@ -1,6 +1,6 @@
 // リポジトリ・ブランチ・リリース操作の API。cli/core/github/repos.py の移植。
 
-import { jsonField } from '../../domain/json.js'
+import { isJsonObject, jsonField } from '../../domain/json.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import { GitHubClientBase } from './client.js'
 import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from './errors.js'
@@ -315,6 +315,16 @@ export class ReposApi extends GitHubClientBase {
   async listActionsVariableNames(owner: string, repository: string, scope: ActionsScope): Promise<readonly string[] | undefined> {
     const kind = scope === 'organization' ? 'organization-variables' : 'variables'
     return await this.listNamesOrUndefined(`${repositoryPath(owner, repository)}/actions/${kind}`, VARIABLES_PER_PAGE, 'variables')
+  }
+
+  /**
+  リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+  */
+  async getRepositoryInstallationPermissions(owner: string, repository: string): Promise<Readonly<Record<string, string>>> {
+    const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`)
+    const permissions = jsonField(installation, 'permissions')
+    const entries = isJsonObject(permissions) ? Object.entries(permissions) : []
+    return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []))
   }
 
   /**

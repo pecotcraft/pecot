@@ -2160,7 +2160,7 @@ entries:
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
+    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。App の権限の不足・前の名前の鍵・App の鍵の未登録があれば、対処の手順も `detail` に入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
     effects:
       - target: git
         kind: read
@@ -2169,7 +2169,7 @@ entries:
         kind: read
         what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。'
     prerequisites:
-      - 'secret と変数を確かめるには、先に github-ops の `workflow-doctor` の操作を動かし、その結果を `reads.settings` に渡します。'
+      - 'secret・変数・App のインストールの権限を確かめるには、先に github-ops の `workflow-doctor` を動かし、その結果を `reads.settings` に渡します。'
     idempotent: true
     examples:
       - arguments:
@@ -2226,6 +2226,24 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-21
         pattern: unwanted
         statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-22
+        pattern: unwanted
+        statement: 'もし App のインストールの権限が manifest の権限に足りないなら、App の権限の項目を `missing` にし、足りない権限と追加の手順を `detail` に入れます'
+      - id: PW-WORKFLOW-DOCTOR-23
+        pattern: unwanted
+        statement: 'もし前の名前の `PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*` が登録済みなら、その名前を報告します。`PECOT_WORKFLOW_APP_*` が無ければ移行の手順を `detail` に、あれば削除の手順を `warnings` に入れます'
+      - id: PW-WORKFLOW-DOCTOR-24
+        pattern: event
+        statement: '`board-sync` で PAT の組がそろっていると、App の権限の項目と、前の名前の報告を入れません'
+      - id: PW-WORKFLOW-DOCTOR-25
+        pattern: unwanted
+        statement: 'もし App の変数か secret が無く、前の名前も登録されていないなら、組織の鍵の公開先にリポを足す手順と `app_create` を `detail` に入れます'
+      - id: PW-WORKFLOW-DOCTOR-26
+        pattern: event
+        statement: '`reads.settings` に `registered` があると、一覧が `complete` でなくても、`registered` にある名前の登録の有無を決めます'
+      - id: PW-WORKFLOW-DOCTOR-27
+        pattern: unwanted
+        statement: 'もし `reads.settings` に `installation_error` があるなら、App の権限の項目を `skipped` にし、インストールを読めなかった理由を `warnings` に入れます'
   PW-WORKFLOW-INSTALL:
     summary: pecot が同梱する GitHub Actions の pecot-actions のワークフローを、リポに書き出します。
     arguments:

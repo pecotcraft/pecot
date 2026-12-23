@@ -1,18 +1,33 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World を step で書き換える */
-import { readFileSync } from 'node:fs'
+import { execFile, execFileSync } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { Server } from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
 
 import { Evaluator, Lexer, Parser, data } from '@actions/expressions'
 import type { FunctionDefinition } from '@actions/expressions/funcs/info'
 import { truthy } from '@actions/expressions/result'
-import { Given, Then, When, type World } from '@cucumber/cucumber'
+import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
 const TEMPLATES = path.resolve(import.meta.dirname, '../../../../workflows')
+const MANIFEST = path.resolve(import.meta.dirname, '../../../../templates/app/manifest.json')
+// commit してある github-ops の action の本体。runner と同じに、node で起動する
+const GITHUB_OPS_ACTION = path.resolve(import.meta.dirname, '../../../../../../../actions/github-ops/dist/index.mjs')
+const GITHUB_OPS_USES = '/actions/github-ops@'
 const INPUT = z.union([z.string(), z.number(), z.boolean()])
 const INPUTS = z.record(z.string(), INPUT)
-const STEP = z.looseObject({ id: z.string().optional(), if: z.string().optional(), with: INPUTS.optional() })
+const STEP = z.looseObject({
+  'id': z.string().optional(),
+  'if': z.string().optional(),
+  'uses': z.string().optional(),
+  'continue-on-error': z.union([z.boolean(), z.string()]).optional(),
+  'with': INPUTS.optional(),
+})
 const JOB = z.looseObject({ if: z.string().optional(), steps: z.array(STEP).optional() })
 const APP_TOKEN_STEP = 'app-token'
 const WORKFLOW = z.looseObject({
@@ -22,10 +37,27 @@ const WORKFLOW = z.looseObject({
 
 type Workflow = z.infer<typeof WORKFLOW>
 
+interface FakeResponse {
+  readonly status: number
+  readonly body: unknown
+}
+
+interface ActionOutcome {
+  readonly stdout: string
+  readonly result: unknown
+}
+
 interface ConditionState {
   workflow: Workflow | undefined
   variables: Record<string, string>
+  secrets: Record<string, string>
   github: unknown
+  // App のトークンを発行する step が失敗する場面か
+  appTokenFails: boolean
+  // GET /repos/{owner}/{repo}/installation の応答。無ければ 404
+  installation: FakeResponse | undefined
+  outcome: ActionOutcome | undefined
+  cleanups: (() => void)[]
 }
 
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
@@ -34,7 +66,7 @@ const STATES = new WeakMap<World, ConditionState>()
 function stateOf(world: World): ConditionState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: ConditionState = { workflow: undefined, variables: {}, github: undefined }
+  const created: ConditionState = { workflow: undefined, variables: {}, secrets: {}, github: undefined, appTokenFails: false, installation: undefined, outcome: undefined, cleanups: [] }
   STATES.set(world, created)
   return created
 }
@@ -59,19 +91,33 @@ const STATUS_LIST = [
 ]
 const STATUS_FUNCTIONS = new Map(STATUS_LIST.map(definition => [definition.name, definition]))
 
-function contextOf(state: ConditionState): data.Dictionary {
-  const text = JSON.stringify({ github: state.github, vars: state.variables, secrets: {} })
+const EVENT_INPUTS = z.record(z.string(), z.string())
+const EVENT_BODY = z.looseObject({ inputs: EVENT_INPUTS.optional() })
+const EVENT = z.looseObject({ repository: z.string().optional(), event: EVENT_BODY.optional() })
+
+function contextOf(state: ConditionState, appToken: string): data.Dictionary {
+  const event = EVENT.safeParse(state.github)
+  const inputs = event.data?.event?.inputs ?? {}
+  const steps = { [APP_TOKEN_STEP]: { outputs: { token: appToken } } }
+  const text = JSON.stringify({ github: state.github, vars: state.variables, secrets: state.secrets, inputs, steps })
   const parsed: unknown = JSON.parse(text, data.reviver)
   if (!(parsed instanceof data.Dictionary)) throw new TypeError('式の文脈を辞書にできません')
   return parsed
 }
 
-function isTrue(state: ConditionState, condition: string | undefined): boolean {
-  if (condition === undefined) return true
-  const expression = condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1')
+function evaluate(state: ConditionState, expression: string, appToken = ''): data.ExpressionData {
   const tokens = new Lexer(expression).lex().tokens
-  const parsed = new Parser(tokens, ['github', 'vars', 'secrets'], STATUS_LIST).parse()
-  return truthy(new Evaluator(parsed, contextOf(state), STATUS_FUNCTIONS).evaluate())
+  const parsed = new Parser(tokens, ['github', 'vars', 'secrets', 'inputs', 'steps'], STATUS_LIST).parse()
+  return new Evaluator(parsed, contextOf(state, appToken), STATUS_FUNCTIONS).evaluate()
+}
+
+function isTrue(state: ConditionState, condition: string | undefined): boolean {
+  return condition === undefined || truthy(evaluate(state, condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1')))
+}
+
+// with の値の式を、runner と同じ文字列に置き換える
+function interpolate(state: ConditionState, text: string, appToken: string): string {
+  return text.replaceAll(/\$\{\{([\s\S]*?)\}\}/g, (_match, expression: string) => evaluate(state, expression, appToken).coerceString())
 }
 
 function jobOf(state: ConditionState, job: string): Workflow['jobs'][string] {
@@ -156,4 +202,149 @@ Then('{word} の job は、App のトークンが無い場合に secret {word} �
   const tokens = (jobOf(stateOf(this), job).steps ?? []).map(step => String(step.with?.['token'] ?? ''))
   const expected = `\${{ steps.${APP_TOKEN_STEP}.outputs.token || secrets.${secret} }}`
   if (!tokens.includes(expected)) throw new Error(`${job} の job に、token が ${expected} の step がありません: ${JSON.stringify(tokens)}`)
+})
+
+// github-ops の action を、ワークフローの式を評価した inputs で起動する確かめ
+
+After(function (this: World) {
+  const cleanups = STATES.get(this)?.cleanups ?? []
+  for (const cleanup of cleanups) cleanup()
+})
+
+function privateKey(): string {
+  return generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs1', format: 'pem' } }).privateKey
+}
+
+function manifestPermissions(): Record<string, string> {
+  return z.looseObject({ default_permissions: z.record(z.string(), z.string()) }).parse(JSON.parse(readFileSync(MANIFEST, 'utf8'))).default_permissions
+}
+
+function namesBody(key: string, names: readonly string[]): FakeResponse {
+  return { status: 200, body: { total_count: names.length, [key]: names.map(name => ({ name })) } }
+}
+
+// GitHub のテストダブル。リポの持ち主・secret と変数の名前・App のインストールだけを返す
+async function startGithub(state: ConditionState, repository: string): Promise<string> {
+  const routes = new Map<string, FakeResponse>([
+    [`/repos/${repository}`, { status: 200, body: { default_branch: 'main', owner: { type: 'User' } } }],
+    [`/repos/${repository}/actions/secrets`, namesBody('secrets', Object.keys(state.secrets))],
+    [`/repos/${repository}/actions/variables`, namesBody('variables', Object.keys(state.variables))],
+  ])
+  if (state.installation !== undefined) routes.set(`/repos/${repository}/installation`, state.installation)
+  const server: Server = createServer((request, response) => {
+    const found = routes.get(new URL(request.url ?? '/', 'http://127.0.0.1').pathname) ?? { status: 404, body: { message: 'Not Found' } }
+    response.writeHead(request.method === 'GET' ? found.status : 404, { 'content-type': 'application/json' })
+    response.end(JSON.stringify(found.body))
+  })
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  state.cleanups.push(() => {
+    server.close()
+  })
+  const address = server.address()
+  if (address === null || typeof address === 'string') throw new Error('GitHub のテストダブルのポートを読めません')
+  return `http://127.0.0.1:${String(address.port)}`
+}
+
+// App のトークン。step がスキップされるか、失敗しても job が続く場合は空
+function appTokenOf(state: ConditionState, job: string): string {
+  const step = appTokenStep(state, job)
+  if (!isTrue(state, step.if)) return ''
+  if (!state.appTokenFails) return 'app-token'
+  if (!isTrue(state, String(step['continue-on-error'] ?? false))) throw new Error(`App のトークンを発行する step が失敗すると、${job} の job が止まります`)
+  return ''
+}
+
+async function runGithubOps(state: ConditionState, job: string): Promise<ActionOutcome> {
+  const step = jobOf(state, job).steps?.find(each => each.uses?.includes(GITHUB_OPS_USES) === true)
+  if (step === undefined) throw new Error(`${job} の job に、github-ops の action の step がありません`)
+  const repository = EVENT.parse(state.github).repository ?? ''
+  const token = appTokenOf(state, job)
+  const inputs = new Map(Object.entries(step.with ?? {}).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, interpolate(state, String(value), token)]))
+  const workspace = mkdtempSync(path.join(os.tmpdir(), 'github-ops-run-'))
+  // runner の checkout の代わり。action は git のリポの中で動く
+  execFileSync('git', ['-C', workspace, 'init', '-q', '-b', 'main'], { stdio: 'ignore' })
+  state.cleanups.push(() => {
+    rmSync(workspace, { recursive: true, force: true })
+  })
+  const environment: Record<string, string | undefined> = {
+    PATH: process.env['PATH'],
+    HOME: workspace,
+    GITHUB_REPOSITORY: repository,
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_WORKSPACE: workspace,
+    PECOT_GITHUB_API_URL: await startGithub(state, repository),
+  }
+  for (const [name, value] of inputs) Reflect.set(environment, name, value)
+  const stdout = await new Promise<string>((resolve) => {
+    execFile(process.execPath, [GITHUB_OPS_ACTION], { env: environment, cwd: workspace }, (_error, out, error) => {
+      resolve(`${out}${error}`)
+    })
+  })
+  const line = /^PECOT_RESULT (\{.*\})$/m.exec(stdout)?.[1]
+  if (line === undefined) throw new Error(`github-ops の action の出力に PECOT_RESULT の行がありません: ${stdout}`)
+  const result: unknown = JSON.parse(line)
+  return { stdout, result }
+}
+
+function outcomeOf(world: World): ActionOutcome {
+  const outcome = stateOf(world).outcome
+  if (outcome === undefined) throw new Error('github-ops の action をまだ起動していません')
+  return outcome
+}
+
+const RECORD = z.record(z.string(), z.unknown())
+
+function valueAt(value: unknown, key: string): unknown {
+  let current = value
+  for (const part of key.split('.')) {
+    const fields = RECORD.safeParse(current)
+    current = fields.success ? new Map(Object.entries(fields.data)).get(part) : undefined
+  }
+  return current
+}
+
+Given('{word}.yml があり、次の変数と secret だけが登録されている', function (this: World, name: string, registered: string) {
+  const state = stateOf(this)
+  const names = z.object({ variables: z.array(z.string()), secrets: z.array(z.string()) }).parse(JSON.parse(registered))
+  state.workflow = readTemplate(name)
+  state.variables = Object.fromEntries(names.variables.map(variable => [variable, 'Iv23li0000000000']))
+  state.secrets = Object.fromEntries(names.secrets.map(secret => [secret, secret.endsWith('_PRIVATE_KEY') ? privateKey() : 'secret-value']))
+})
+
+Given('App のインストールに {word} の権限が無く、App のトークンを発行する step が失敗する', function (this: World, permission: string) {
+  const state = stateOf(this)
+  const permissions = Object.fromEntries(Object.entries(manifestPermissions()).filter(([name]) => name !== permission))
+  state.appTokenFails = true
+  state.installation = { status: 200, body: { id: 1, permissions: { ...permissions, metadata: 'read' } } }
+})
+
+Given('GitHub が、App のインストールの取得の要求にだけエラーを返す', function (this: World) {
+  stateOf(this).installation = { status: 500, body: { message: 'Server Error' } }
+})
+
+Then('{word} の job の github-ops の action が、PECOT_RESULT の ok が {word} の行を出力する', async function (this: World, job: string, expected: string) {
+  const state = stateOf(this)
+  state.outcome = await runGithubOps(state, job)
+  this.attach(state.outcome.stdout, { mediaType: 'text/plain', fileName: 'github-ops の action の出力' })
+  const actual = String(valueAt(state.outcome.result, 'ok'))
+  if (actual !== expected) throw new Error(`PECOT_RESULT の ok が ${expected} でありません: ${state.outcome.stdout}`)
+})
+
+Then('PECOT_RESULT の {word} の値が {word} になる', function (this: World, key: string, expected: string) {
+  const actual = String(valueAt(outcomeOf(this).result, key))
+  if (actual !== expected) throw new Error(`PECOT_RESULT の ${key} が ${expected} でありません: ${actual}`)
+})
+
+Then('PECOT_RESULT の {word} に {word} が無い', function (this: World, key: string, name: string) {
+  const actual = valueAt(outcomeOf(this).result, `${key}.${name}`)
+  if (actual !== undefined) throw new Error(`PECOT_RESULT の ${key} に ${name} があります: ${JSON.stringify(actual)}`)
+})
+
+Then('github-ops の action の出力に、secret の値が含まれない', function (this: World) {
+  // ::add-mask:: の行は、runner が値を隠すために読んで捨てる
+  const stdout = outcomeOf(this).stdout.split('\n').filter(line => !line.startsWith('::add-mask::')).join('\n')
+  const leaked = Object.entries(stateOf(this).secrets).filter(([, value]) => stdout.includes(value) || stdout.includes('PRIVATE KEY')).map(([name]) => name)
+  if (leaked.length > 0) throw new Error(`github-ops の action の出力に、secret の値が含まれます: ${leaked.join(', ')}`)
 })

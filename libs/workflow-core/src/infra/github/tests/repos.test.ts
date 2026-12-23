@@ -748,6 +748,20 @@ describe('isDependabotAlertsEnabled', () => {
   })
 })
 
+describe('getRepositoryInstallationPermissions', () => {
+  it('インストールの permissions のうち、値が文字列のものを返す', async () => {
+    await explains('App のインストールの権限を取得する `getRepositoryInstallationPermissions` のテストです。`GET /repos/{owner}/{repo}/installation` の応答の `permissions` から、値が文字列の権限を返すことを確認します。')
+    const { client } = await givenStep('インストールを返す GitHub サーバのテストダブルとクライアントがある', async () => {
+      const { client } = await startClient([restResponse('GET', '/repos/owner/repo/installation', { status: 200, body: { id: 1, permissions: { contents: 'write', metadata: 'read', other: 1 } } })])
+      return { client }
+    })
+    const result = await whenStep('インストールの権限を取得する', async () => await client.getRepositoryInstallationPermissions('owner', 'repo'))
+    await thenStep('値が文字列の権限だけを返す', () => {
+      expect(result).toEqual({ contents: 'write', metadata: 'read' })
+    })
+  })
+})
+
 describe('listActionsSecretNames', () => {
   it('応答の secrets から名前だけを取り出し、per_page=100 でページをたどって返す', async () => {
     await explains('Actions の secret の名前を取得する `listActionsSecretNames` のテストです。リポジトリの単位で `per_page=100` を指定し、`Link` ヘッダをたどって、2 ページ分の名前だけを返すことを確認します。')

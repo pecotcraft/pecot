@@ -1,4 +1,4 @@
-# pecot-workflow-template: github-ops 7
+# pecot-workflow-template: github-ops 8
 #
 # Place this file at .github/workflows/pecot-github-ops.yml in your repository.
 # `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
@@ -20,6 +20,10 @@
 #     project-fields, project-view: Organization projects (write).
 #     project-link: Organization projects (write) and Contents (write).
 #     workflow-doctor: Secrets (read) and Variables (read). It reads only the names, never the values.
+#       It also reads the permissions of the installation of your GitHub App.
+#       For that, it signs a JSON Web Token with the private key on the runner.
+#       The job passes true or false for each secret and variable that the pecot workflows read.
+#       So it reports the settings even when a setting is missing or the App lacks a permission.
 #   The App token covers only this repository.
 #   project-link is the exception, because params.repo can name another repository.
 #   Give the App these permissions and install it on the owner of this repository.
@@ -133,10 +137,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # Without the variable, the operation runs without a token and its result line says github-auth.
+      # Without the variable, the project operations run without a token.
+      # Their result line says github-auth.
+      # workflow-doctor still reports the settings.
       - name: Generate GitHub App token
         id: app-token
         if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' }}
+        # workflow-doctor still reports the settings when the token cannot be issued.
+        continue-on-error: ${{ inputs.operation == 'workflow-doctor' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
@@ -157,6 +165,27 @@ jobs:
           operation: ${{ inputs.operation }}
           request-id: ${{ inputs.request_id }}
           params: ${{ inputs.params }}
+          # Only workflow-doctor receives the keys. It reads the permissions of the installation of the App with them.
+          client-id: ${{ inputs.operation == 'workflow-doctor' && vars.PECOT_WORKFLOW_APP_CLIENT_ID || '' }}
+          private-key: ${{ inputs.operation == 'workflow-doctor' && secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY || '' }}
+          # Whether each secret and variable has a value. The values themselves are not passed.
+          registered: >-
+            {"variables": {
+            "PECOT_WORKFLOW_APP_CLIENT_ID": ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' }},
+            "PECOT_BOARD_SYNC_USE_PAT": ${{ vars.PECOT_BOARD_SYNC_USE_PAT != '' }},
+            "PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID": ${{ vars.PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID != '' }},
+            "PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID": ${{ vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID != '' }},
+            "PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID": ${{ vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID != '' }},
+            "PECOT_AGENT_ANTHROPIC_WORKSPACE_ID": ${{ vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID != '' }},
+            "PECOT_AGENT_APP_CLIENT_ID": ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }},
+            "PECOT_BOARD_SYNC_APP_CLIENT_ID": ${{ vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != '' }}
+            }, "secrets": {
+            "PECOT_WORKFLOW_APP_PRIVATE_KEY": ${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY != '' }},
+            "PECOT_BOARD_SYNC_TOKEN": ${{ secrets.PECOT_BOARD_SYNC_TOKEN != '' }},
+            "CLAUDE_CODE_OAUTH_TOKEN": ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }},
+            "PECOT_AGENT_APP_PRIVATE_KEY": ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY != '' }},
+            "PECOT_BOARD_SYNC_APP_PRIVATE_KEY": ${{ secrets.PECOT_BOARD_SYNC_APP_PRIVATE_KEY != '' }}
+            }}
 
   # The operation that uploads images with a fine-grained personal access token.
   attach:

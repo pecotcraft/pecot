@@ -8332,6 +8332,7 @@ class GitHubClientBase {
     usedFallback = false;
     signal;
     ghToken;
+    bearer;
     host;
     token;
     timeoutMilliseconds;
@@ -8341,6 +8342,7 @@ class GitHubClientBase {
     constructor(options) {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
+        this.bearer = options.bearer ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -8428,7 +8430,7 @@ or authenticate with the GitHub CLI:
     // github.com は Bearer、GHE Server は token（gh CLI 互換）
     requestHeaders(apiVersion = DEFAULT_API_VERSION) {
         return {
-            'Authorization': `${this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
+            'Authorization': `${this.bearer || this.host === 'github.com' ? 'Bearer' : 'token'} ${this.token}`,
             'Accept': 'application/vnd.github+json',
             'X-GitHub-Api-Version': apiVersion,
         };
@@ -19511,6 +19513,15 @@ class ReposApi extends GitHubClientBase {
     async listActionsVariableNames(owner, repository, scope) {
         const kind = scope === 'organization' ? 'organization-variables' : 'variables';
         return await this.listNamesOrUndefined(`${repositoryPath(owner, repository)}/actions/${kind}`, VARIABLES_PER_PAGE, 'variables');
+    }
+    /**
+    リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+    */
+    async getRepositoryInstallationPermissions(owner, repository) {
+        const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`);
+        const permissions = jsonField(installation, 'permissions');
+        const entries = isJsonObject(permissions) ? Object.entries(permissions) : [];
+        return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []));
     }
     /**
     リポジトリの設定（`GET /repos/{owner}/{repo}` を 1 回読む）
