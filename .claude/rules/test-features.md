@@ -45,8 +45,7 @@ Feature: w-quick
 Feature は、この節の決まりのとおりに作成します。決まりに当てはまらない Feature は作成しません。製品や機能を新しく作成するときも、同じ決まりで決めます。
 
 - 利用者が使う機能の Rule は、その機能の Feature に記載する。Feature は機能 1 つにつき 1 つ作成し、名前は機能の名前にする
-  - 例: スキル・エージェント・フックイベント・MCP サーバのツール・GitHub Actions の action とワークフロー
-  - `libs/` の project と `.githooks` でも同じにする。例: CLI のコマンド・pre-commit の hook・テストレポート
+  - 例: スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド
   - 1 つの機能の一部だけの Feature は作成しない
 - 複数の機能に共通する振る舞いの Rule は、その種類の製品の標準か公式の仕様の節の Feature に記載する。Feature は節 1 つにつき 1 つ作成する
   - 仕様の節ではない分け方の Feature は作成しない
