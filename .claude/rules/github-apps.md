@@ -6,6 +6,8 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 ## 決まり
 
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
+   - 利用者に配布する App は、役割 workflow の 1 つだけにする。役割 workflow は、github-ops とボードの同期の両方を受け持つ。役割 board-sync は、App の代わりにボードを同期する PAT だけを指し、App を持たない。利用者に配布するワークフローが新しい権限を使用するときは、その権限をこの App の manifest に追加する
+   - このリポとテスト環境だけが使用する App は、役割ごとに 1 つずつ作成し、利用者には配布しない
 2. 名前は役割から付ける。配布物・このリポ・テスト環境で同じ形にする
    - App は `pecot-<役割>`
      - pecot-workflow が配布する manifest で作成する App は、`pecot-<役割>-<owner>` にする。`<owner>` は、App を入れるリポの owner の名前。App の名前は GitHub 全体で一意なので、利用者ごとに名前が重ならないようにする。使い捨てのリポの App の名前は、4 番に従う
@@ -30,6 +32,10 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
    - job の `if` で読む variable は、Environment に置かない。`if` は Environment の値を読めない
 7. Dependabot の起こす run で読む鍵は、組織の Dependabot の secret に、Client ID も含めて置く。Actions の secret は、Dependabot の起こす run から読めない
 8. App を入れる先は、使うリポだけにする。Webhook は、受ける役割の App だけが持つ
+9. pecot-workflow が配布する manifest の権限を変更する PR は、pecot-workflow の version plan に、その権限と利用者の手順を記載する
+   - manifest は `plugins/pecot-workflow/cli/templates/app/manifest.json`
+   - 対象は、権限を追加する変更と、権限の段階を上げる変更（`read` から `write`、`write` から `admin`）
+   - 手順は、App の設定画面で権限を変更し、インストールの画面で変更の要求を承認する操作にする
 
 ## 配布するもの
 
@@ -43,6 +49,8 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー（任意） | `CONTEXT7_API_KEY` | `pecot-review.yml`。無ければキー無しでつなぐ |
+
+利用者は、表の鍵を組織の secret・variable に登録します。GitHub Free の組織の private のリポと、個人のアカウントのリポでは、リポに登録します。
 
 ## このリポ（`pecotcraft/pecot`）
 

@@ -164,17 +164,22 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Independent Test**: 配布物の雛形・スキル・w-help の文書で、`pecot-agent`・`pecot-board-sync` の App への言及が 0 件になる（SC-006）
 
-- [ ] T038 [US4] skill-writing スキルに従い、plugins/pecot-workflow/skills/w-onboarding/SKILL.md の App の作成と鍵の登録を、`app_create` の実行と `install_url` からのインストールの案内に変更する。
+- [x] T038 [US4] （外した）w-onboarding は #1268 で削除した。skill-writing スキルに従い、plugins/pecot-workflow/skills/w-onboarding/SKILL.md の App の作成と鍵の登録を、`app_create` の実行と `install_url` からのインストールの案内に変更する。
   組織に pecot の App と鍵があるときは、App のインストールと、鍵の公開先にリポを足す手順を案内する。利用者への質問は決定のカードだけにする
-- [ ] T039 [P] [US4] plugins/pecot-workflow/skills/w-help/references/ の auth-config.md・board-sync-workflow.md・github-ops.md・commands.md・after-merge.md・review-workflow.md・handoff-workflow.md を、
+- [x] T039 [P] [US4] （外した）w-help は #1264 で削除した。
+  plugins/pecot-workflow/skills/w-help/references/ の auth-config.md・board-sync-workflow.md・github-ops.md・commands.md・after-merge.md・review-workflow.md・handoff-workflow.md を、
   1 つの App と鍵 `PECOT_WORKFLOW_APP_*` の形に変更する
-- [ ] T040 [P] [US4] .claude/rules/github-apps.md の「配布するもの」の表を、利用者が作成する App 1 つの行に変更し、鍵の登録先を組織（例外はリポ）と記載する。
+- [x] T040 [P] [US4] .claude/rules/github-apps.md の「配布するもの」の表を、利用者が作成する App 1 つの行に変更し、鍵の登録先を組織（例外はリポ）と記載する。
   決まりの 4 番と「使い捨てのリポ」の表を、spec の FR-014 のとおりに変更する。
   決まりの 1 番を、利用者に配布する App とこのリポだけが使う App を区別できる文に変更する。manifest に権限を追加する PR は version plan に追加した権限と利用者の手順を記載する、という決まりを追加する（research の R8）
-- [ ] T041 [P] [US4] .claude/rules/github-workflows.md と .claude/skills/sandbox-check/SKILL.md の `PECOT_BOARD_SYNC_APP_*`・`PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する
-- [ ] T042 [US4] 配布物の雛形・plugins/pecot-workflow/skills/・actions/interface/authored.yaml（公開サイトの pecot-actions-tools の参照の元）・plugins/pecot-workflow/interface/authored.yaml を検索する。
+- [x] T041 [P] [US4] .claude/rules/github-workflows.md と .claude/skills/sandbox-check/SKILL.md の `PECOT_BOARD_SYNC_APP_*`・`PECOT_AGENT_APP_*` を `PECOT_WORKFLOW_APP_*` に変更する。
+  #1455 で変更済みで、#1107 の時点の一致は 0 件
+- [x] T042 [US4] 配布物の雛形・plugins/pecot-workflow/skills/・libs/actions/interface/authored.yaml（公開サイトの pecot-actions-tools の参照の元）・plugins/pecot-workflow/interface/authored.yaml を検索する。
   `pecot-agent`・`PECOT_AGENT_APP_`・`PECOT_BOARD_SYNC_APP_` の一致が 0 件であることを確かめる。
   `pecot-board-sync` はボードの同期のワークフローの名前（`pecot-board-sync.yml` と `concurrency` の `group`）にも一致するので、一致した行を読み、App を指す行が 0 件であることを確かめる
+  #1107 の検索の結果: `pecot-agent` の一致と、App の `pecot-board-sync` を指す行は 0 件。
+  `PECOT_AGENT_APP_`・`PECOT_BOARD_SYNC_APP_` は、`pecot-github-ops.yml` の 3 つの写しの `workflow-doctor` の step と、plugins/pecot-workflow/interface/authored.yaml の `workflow_doctor` の要件に一致する。
+  どれも、#1106 の `workflow_doctor` が前の名前の鍵を検出して移行の手順を利用者に報告するための行なので、削除しない
 
 **Checkpoint**: 文書と決まりが 1 つの App の形になる
 
