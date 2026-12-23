@@ -2,7 +2,7 @@
 
 最終更新：2026-12-23
 
-この本文は、Claude Doc「[日本語スタイルガイド](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 55 の写しである。japanese-writing スキルの Step 1 で読む。
+この本文は、Claude Doc「[日本語スタイルガイド](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 56 の写しである。japanese-writing スキルの Step 1 で読む。
 
 - [1. 項目名の造語](#1-項目名の造語)
 - [2. 連体修飾節での項の省略の禁止](#2-連体修飾節での項の省略の禁止)
