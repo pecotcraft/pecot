@@ -41378,13 +41378,31 @@ class ReposApi extends GitHubClientBase {
         return await this.listNamesOrUndefined(`${repositoryPath(owner, repository)}/actions/${kind}`, VARIABLES_PER_PAGE, 'variables');
     }
     /**
-    リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+    リポの GitHub App のインストールの id と permissions。App の JWT のクライアントで呼ぶ
     */
-    async getRepositoryInstallationPermissions(owner, repository) {
+    async getRepositoryInstallation(owner, repository) {
         const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`);
         const permissions = jsonField(installation, 'permissions');
         const entries = isJsonObject(permissions) ? Object.entries(permissions) : [];
-        return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []));
+        return {
+            id: requireNumber(jsonField(installation, 'id'), 'id'),
+            permissions: Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : [])),
+        };
+    }
+    /**
+    インストールのトークンを発行する。App の JWT のクライアントで呼ぶ。届くリポと権限は、渡したものだけにする
+    */
+    async createInstallationToken(installationId, repositories, permissions) {
+        const issued = await this.restJson('POST', `/app/installations/${String(installationId)}/access_tokens`, { json: { repositories: [...repositories], permissions: { ...permissions } } });
+        return requireString(jsonField(issued, 'token'), 'token');
+    }
+    /**
+    このクライアントのインストールのトークンを失効させる
+    */
+    async revokeInstallationToken() {
+        const response = await this.restRequest('DELETE', '/installation/token');
+        if (!response.isSuccess)
+            this.handleHttpError(response);
     }
     /**
     リポジトリの設定（`GET /repos/{owner}/{repo}` を 1 回読む）
@@ -42491,6 +42509,10 @@ const PR_ATTACH_PARAMS = strictObject({
 const MARKDOWN_RENDER_PARAMS = strictObject({
     branch: string().refine(value => /^pecot-render\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-render/'),
 });
+/**
+workflow-doctor が発行するトークンの権限。secret と variable の名前の一覧を読む。Actions の variable の権限は、REST API の名前で actions_variables
+*/
+const WORKFLOW_DOCTOR_TOKEN_PERMISSIONS = { secrets: 'read', actions_variables: 'read' };
 
 /**
 前提を待つ Issue を pecot が置く列
@@ -42866,11 +42888,10 @@ function registeredOf(text) {
         throw new OperationRefused('invalid-input', 'registered is not a JSON object of the form {"secrets": {"NAME": true}, "variables": {"NAME": false}}');
     return parsed.data;
 }
-// App の JWT で、リポのインストールの permissions を読む。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
-async function readInstallationPermissions(context) {
+// App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
+async function appClientOf(context) {
     const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' });
-    const appClient = new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal });
-    return await appClient.getRepositoryInstallationPermissions(context.owner, context.repository);
+    return new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal });
 }
 async function attempt(read) {
     try {
@@ -42880,22 +42901,72 @@ async function attempt(read) {
         return { ok: false, error };
     }
 }
+const APP_REQUEST_ATTEMPTS = 3;
+const APP_REQUEST_WAIT_MILLISECONDS = 1000;
+const SERVER_ERROR = 500;
+function isTemporaryFailure(error) {
+    return error instanceof TransportFailure || (error instanceof GitHubAPIError && error.statusCode !== undefined && error.statusCode >= SERVER_ERROR);
+}
+// GitHub の側の一時的な失敗（5xx と通信の失敗）のときだけ、3 回まで要求する
+async function attemptAppRequest(request) {
+    let result = await attempt(request);
+    for (let count = 1; count < APP_REQUEST_ATTEMPTS && !result.ok && isTemporaryFailure(result.error); count += 1) {
+        await new Promise(resolve => setTimeout(resolve, APP_REQUEST_WAIT_MILLISECONDS * count));
+        result = await attempt(request);
+    }
+    return result;
+}
+// インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
+async function readSettingNamesWithAppToken(appClient, installationId, context) {
+    const { owner, repository, output } = context;
+    const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS));
+    if (!issued.ok)
+        return issued;
+    setSecret(issued.value);
+    const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, diagnostics: output, signal: output.signal });
+    try {
+        return await attempt(async () => await readSettingNames(namesClient, owner, repository));
+    }
+    finally {
+        const revoked = await attempt(async () => {
+            await namesClient.revokeInstallationToken();
+        });
+        if (!revoked.ok)
+            output.warning(`the token that read the names of the secrets and variables was not revoked: ${failureOf(revoked.error).message}`);
+    }
+}
+// 名前の一覧は、token の入力があればそのトークンで読む。無ければ、App の鍵から発行したトークンを使う
+async function readNames(context, appClient, installation) {
+    const { client, owner, repository } = context;
+    if (context.hasToken)
+        return await attempt(async () => await readSettingNames(client, owner, repository));
+    if (appClient === undefined || installation === undefined)
+        return undefined;
+    if (!appClient.ok)
+        return appClient;
+    if (!installation.ok)
+        return installation;
+    return await readSettingNamesWithAppToken(appClient.value, installation.value.id, context);
+}
 // 名前の一覧とインストールの権限は別々に読み、片方が失敗しても他方を返す
 async function readWorkflowSetup(_parameters, context) {
-    const { client, owner, repository, workspace } = context;
+    const { owner, repository, workspace } = context;
     const registered = registeredOf(context.registered);
     const hasApp = context.app.clientId !== '' && context.app.privateKey !== '';
-    const names = context.hasToken ? await attempt(async () => await readSettingNames(client, owner, repository)) : undefined;
-    const installation = hasApp ? await attempt(async () => await readInstallationPermissions(context)) : undefined;
+    const appClient = hasApp ? await attempt(async () => await appClientOf(context)) : undefined;
+    const installation = appClient?.ok === true ? await attemptAppRequest(async () => await appClient.value.getRepositoryInstallation(owner, repository)) : appClient;
+    const names = await readNames(context, appClient, installation);
     if (registered === undefined && names?.ok === false && installation?.ok !== true)
         throw names.error;
+    if (names?.ok === false && !context.hasToken)
+        context.log(`workflow-doctor: the names of the secrets and variables were not read: ${failureOf(names.error).message.replaceAll(/\s*\n\s*/gu, ' ')}`);
     const listed = names?.ok === true ? names.value : UNREAD_NAMES;
     return {
         secrets: settingListOf(listed.secrets),
         variables: settingListOf(listed.variables),
         workflows: WORKFLOW_TEMPLATES.map(template => installedWorkflow(workspace, template.destination)),
         ...registered !== undefined && { registered },
-        ...installation?.ok === true && { installation: { permissions: installation.value } },
+        ...installation?.ok === true && { installation: { permissions: installation.value.permissions } },
         ...installation?.ok === false && { installation_error: failureOf(installation.error).message },
     };
 }
@@ -43145,6 +43216,9 @@ async function perform(input, io) {
         hasToken: input.has_token,
         app: { clientId: input.client_id, privateKey: input.private_key },
         registered: input.registered,
+        log: (line) => {
+            io.stderr(`${line}\n`);
+        },
         output,
     };
     try {

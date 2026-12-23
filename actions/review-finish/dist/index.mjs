@@ -19160,13 +19160,31 @@ class ReposApi extends GitHubClientBase {
         return await this.listNamesOrUndefined(`${repositoryPath(owner, repository)}/actions/${kind}`, VARIABLES_PER_PAGE, 'variables');
     }
     /**
-    リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+    リポの GitHub App のインストールの id と permissions。App の JWT のクライアントで呼ぶ
     */
-    async getRepositoryInstallationPermissions(owner, repository) {
+    async getRepositoryInstallation(owner, repository) {
         const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`);
         const permissions = jsonField(installation, 'permissions');
         const entries = isJsonObject(permissions) ? Object.entries(permissions) : [];
-        return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []));
+        return {
+            id: requireNumber(jsonField(installation, 'id'), 'id'),
+            permissions: Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : [])),
+        };
+    }
+    /**
+    インストールのトークンを発行する。App の JWT のクライアントで呼ぶ。届くリポと権限は、渡したものだけにする
+    */
+    async createInstallationToken(installationId, repositories, permissions) {
+        const issued = await this.restJson('POST', `/app/installations/${String(installationId)}/access_tokens`, { json: { repositories: [...repositories], permissions: { ...permissions } } });
+        return requireString(jsonField(issued, 'token'), 'token');
+    }
+    /**
+    このクライアントのインストールのトークンを失効させる
+    */
+    async revokeInstallationToken() {
+        const response = await this.restRequest('DELETE', '/installation/token');
+        if (!response.isSuccess)
+            this.handleHttpError(response);
     }
     /**
     リポジトリの設定（`GET /repos/{owner}/{repo}` を 1 回読む）

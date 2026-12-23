@@ -22,7 +22,7 @@ Feature: github ops
         """
         {"variables": ["PECOT_WORKFLOW_APP_CLIENT_ID"], "secrets": ["PECOT_WORKFLOW_APP_PRIVATE_KEY"]}
         """
-      And App のインストールに secrets の権限が無く、App のトークンを発行する step が失敗する
+      And App のインストールに secrets の権限が無く、GitHub がトークンの発行の要求にエラーを返す
       When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
         """
         {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
@@ -33,12 +33,12 @@ Feature: github ops
       And github-ops の action の出力に、secret の値が含まれない
 
     @component-integration
-    Scenario: インストールの取得だけが失敗した場合も、secret と variable の登録を返す
+    Scenario: GitHub がインストールの取得の要求に毎回エラーを返す場合は、名前の一覧を取得せずに、secret と variable の登録の有無を返す
       Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
         """
         {"variables": ["PECOT_WORKFLOW_APP_CLIENT_ID"], "secrets": ["PECOT_WORKFLOW_APP_PRIVATE_KEY"]}
         """
-      And GitHub が、App のインストールの取得の要求にだけエラーを返す
+      And GitHub が App のインストールの取得の要求にだけ、3 回とも 500 のエラーを返す
       When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
         """
         {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
@@ -46,5 +46,8 @@ Feature: github ops
       Then app の job の github-ops の action が、PECOT_RESULT の ok が true の行を出力する
       And PECOT_RESULT の result.registered.variables.PECOT_WORKFLOW_APP_CLIENT_ID の値が true になる
       And PECOT_RESULT の result.registered.secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY の値が true になる
-      And PECOT_RESULT の result.secrets.complete の値が true になる
+      And PECOT_RESULT の result.secrets.complete の値が false になる
+      And PECOT_RESULT の result.variables.complete の値が false になる
       And PECOT_RESULT の result に installation が無い
+      And GitHub が、App のインストールの取得の要求を 3 回受ける
+      And github-ops の action の出力に、インストールの取得のエラーの内容が 1 行で出力される

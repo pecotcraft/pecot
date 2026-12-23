@@ -748,16 +748,16 @@ describe('isDependabotAlertsEnabled', () => {
   })
 })
 
-describe('getRepositoryInstallationPermissions', () => {
-  it('インストールの permissions のうち、値が文字列のものを返す', async () => {
-    await explains('App のインストールの権限を取得する `getRepositoryInstallationPermissions` のテストです。`GET /repos/{owner}/{repo}/installation` の応答の `permissions` から、値が文字列の権限を返すことを確認します。')
+describe('getRepositoryInstallation', () => {
+  it('インストールの id と、permissions のうち値が文字列のものを返す', async () => {
+    await explains('App のインストールを取得する `getRepositoryInstallation` のテストです。`GET /repos/{owner}/{repo}/installation` の応答から、`id` と、`permissions` のうち値が文字列の権限を返すことを確認します。')
     const { client } = await givenStep('インストールを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/installation', { status: 200, body: { id: 1, permissions: { contents: 'write', metadata: 'read', other: 1 } } })])
       return { client }
     })
-    const result = await whenStep('インストールの権限を取得する', async () => await client.getRepositoryInstallationPermissions('owner', 'repo'))
-    await thenStep('値が文字列の権限だけを返す', () => {
-      expect(result).toEqual({ contents: 'write', metadata: 'read' })
+    const result = await whenStep('インストールを取得する', async () => await client.getRepositoryInstallation('owner', 'repo'))
+    await thenStep('id と、値が文字列の権限だけを返す', () => {
+      expect(result).toEqual({ id: 1, permissions: { contents: 'write', metadata: 'read' } })
     })
   })
 })

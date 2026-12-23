@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import path from 'node:path'
 import process from 'node:process'
 
+import { setSecret } from '@actions/core'
 import { createAppAuth } from '@octokit/auth-app'
 import { z } from 'zod'
 
@@ -17,7 +18,7 @@ import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_TOKEN_PERMISSIONS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
@@ -28,7 +29,7 @@ import { hasPecotActionStep, npxWorkflowMcpLines, pecotActionReferences, readTem
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError, GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
-import type { BranchHead, TreeEntry } from '@pecot/workflow-core/infra/github/repos.js'
+import type { BranchHead, RepositoryInstallation, TreeEntry } from '@pecot/workflow-core/infra/github/repos.js'
 import { asArray, requireNumber, requireString } from '@pecot/workflow-core/infra/github/payload.js'
 import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
@@ -82,6 +83,10 @@ interface OperationContext {
   ワークフローが式で書いた、secret と variable の登録の有無の JSON。無ければ空
   */
   readonly registered: string
+  /**
+  action のログに 1 行を書く
+  */
+  readonly log: (line: string) => void
   readonly output: Output
 }
 
@@ -283,11 +288,10 @@ function registeredOf(text: string): z.output<typeof REGISTERED> | undefined {
   return parsed.data
 }
 
-// App の JWT で、リポのインストールの permissions を読む。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
-async function readInstallationPermissions(context: OperationContext): Promise<Readonly<Record<string, string>>> {
+// App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
+async function appClientOf(context: OperationContext): Promise<GitHubClient> {
   const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' })
-  const appClient = new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal })
-  return await appClient.getRepositoryInstallationPermissions(context.owner, context.repository)
+  return new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal })
 }
 
 type Read<Value> = { readonly ok: true, readonly value: Value } | { readonly ok: false, readonly error: unknown }
@@ -301,21 +305,69 @@ async function attempt<Value>(read: () => Promise<Value>): Promise<Read<Value>> 
   }
 }
 
+const APP_REQUEST_ATTEMPTS = 3
+const APP_REQUEST_WAIT_MILLISECONDS = 1000
+const SERVER_ERROR = 500
+
+function isTemporaryFailure(error: unknown): boolean {
+  return error instanceof TransportFailure || (error instanceof GitHubAPIError && error.statusCode !== undefined && error.statusCode >= SERVER_ERROR)
+}
+
+// GitHub の側の一時的な失敗（5xx と通信の失敗）のときだけ、3 回まで要求する
+async function attemptAppRequest<Value>(request: () => Promise<Value>): Promise<Read<Value>> {
+  let result = await attempt(request)
+  for (let count = 1; count < APP_REQUEST_ATTEMPTS && !result.ok && isTemporaryFailure(result.error); count += 1) {
+    await new Promise(resolve => setTimeout(resolve, APP_REQUEST_WAIT_MILLISECONDS * count))
+    result = await attempt(request)
+  }
+  return result
+}
+
+// インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
+async function readSettingNamesWithAppToken(appClient: GitHubClient, installationId: number, context: OperationContext): Promise<Read<SettingNames>> {
+  const { owner, repository, output } = context
+  const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS))
+  if (!issued.ok) return issued
+  setSecret(issued.value)
+  const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, diagnostics: output, signal: output.signal })
+  try {
+    return await attempt(async () => await readSettingNames(namesClient, owner, repository))
+  }
+  finally {
+    const revoked = await attempt(async () => {
+      await namesClient.revokeInstallationToken()
+    })
+    if (!revoked.ok) output.warning(`the token that read the names of the secrets and variables was not revoked: ${failureOf(revoked.error).message}`)
+  }
+}
+
+// 名前の一覧は、token の入力があればそのトークンで読む。無ければ、App の鍵から発行したトークンを使う
+async function readNames(context: OperationContext, appClient: Read<GitHubClient> | undefined, installation: Read<RepositoryInstallation> | undefined): Promise<Read<SettingNames> | undefined> {
+  const { client, owner, repository } = context
+  if (context.hasToken) return await attempt(async () => await readSettingNames(client, owner, repository))
+  if (appClient === undefined || installation === undefined) return undefined
+  if (!appClient.ok) return appClient
+  if (!installation.ok) return installation
+  return await readSettingNamesWithAppToken(appClient.value, installation.value.id, context)
+}
+
 // 名前の一覧とインストールの権限は別々に読み、片方が失敗しても他方を返す
 async function readWorkflowSetup(_parameters: Readonly<Record<string, never>>, context: OperationContext): Promise<JsonValue> {
-  const { client, owner, repository, workspace } = context
+  const { owner, repository, workspace } = context
   const registered = registeredOf(context.registered)
   const hasApp = context.app.clientId !== '' && context.app.privateKey !== ''
-  const names = context.hasToken ? await attempt(async () => await readSettingNames(client, owner, repository)) : undefined
-  const installation = hasApp ? await attempt(async () => await readInstallationPermissions(context)) : undefined
+  const appClient = hasApp ? await attempt(async () => await appClientOf(context)) : undefined
+  const installation = appClient?.ok === true ? await attemptAppRequest(async () => await appClient.value.getRepositoryInstallation(owner, repository)) : appClient
+  const names = await readNames(context, appClient, installation)
   if (registered === undefined && names?.ok === false && installation?.ok !== true) throw names.error
+  if (names?.ok === false && !context.hasToken) context.log(`workflow-doctor: the names of the secrets and variables were not read: ${failureOf(names.error).message.replaceAll(/\s*\n\s*/gu, ' ')}`)
   const listed = names?.ok === true ? names.value : UNREAD_NAMES
   return {
     secrets: settingListOf(listed.secrets),
     variables: settingListOf(listed.variables),
     workflows: WORKFLOW_TEMPLATES.map(template => installedWorkflow(workspace, template.destination)),
     ...registered !== undefined && { registered },
-    ...installation?.ok === true && { installation: { permissions: installation.value } },
+    ...installation?.ok === true && { installation: { permissions: installation.value.permissions } },
     ...installation?.ok === false && { installation_error: failureOf(installation.error).message },
   }
 }
@@ -574,6 +626,9 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
     hasToken: input.has_token,
     app: { clientId: input.client_id, privateKey: input.private_key },
     registered: input.registered,
+    log: (line) => {
+      io.stderr(`${line}\n`)
+    },
     output,
   }
   try {

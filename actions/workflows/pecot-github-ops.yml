@@ -1,4 +1,4 @@
-# pecot-workflow-template: github-ops 8
+# pecot-workflow-template: github-ops 9
 #
 # Place this file at .github/workflows/pecot-github-ops.yml in your repository.
 # `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
@@ -20,8 +20,9 @@
 #     project-fields, project-view: Organization projects (write).
 #     project-link: Organization projects (write) and Contents (write).
 #     workflow-doctor: Secrets (read) and Variables (read). It reads only the names, never the values.
-#       It also reads the permissions of the installation of your GitHub App.
+#       The github-ops action issues this token itself, and revokes it after reading the names.
 #       For that, it signs a JSON Web Token with the private key on the runner.
+#       It also reads the permissions of the installation of your GitHub App.
 #       The job passes true or false for each secret and variable that the pecot workflows read.
 #       So it reports the settings even when a setting is missing or the App lacks a permission.
 #   The App token covers only this repository.
@@ -139,12 +140,10 @@ jobs:
 
       # Without the variable, the project operations run without a token.
       # Their result line says github-auth.
-      # workflow-doctor still reports the settings.
+      # workflow-doctor skips this step. The github-ops action issues its token.
       - name: Generate GitHub App token
         id: app-token
-        if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' }}
-        # workflow-doctor still reports the settings when the token cannot be issued.
-        continue-on-error: ${{ inputs.operation == 'workflow-doctor' }}
+        if: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' && inputs.operation != 'workflow-doctor' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}
@@ -153,10 +152,6 @@ jobs:
           repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
           permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || '' }}
           permission-contents: ${{ inputs.operation == 'project-link' && 'write' || '' }}
-          permission-secrets: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
-          # create-github-app-token v3.4.0 does not declare this input and warns. The permission is still granted.
-          # Upstream: github/rest-api-description#5437, actions/create-github-app-token#231
-          permission-actions-variables: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
 
       - name: Run the operation
         uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v2.2.0
@@ -165,7 +160,8 @@ jobs:
           operation: ${{ inputs.operation }}
           request-id: ${{ inputs.request_id }}
           params: ${{ inputs.params }}
-          # Only workflow-doctor receives the keys. It reads the permissions of the installation of the App with them.
+          # Only workflow-doctor receives the keys.
+          # It issues its token and reads the permissions of the installation of the App with them.
           client-id: ${{ inputs.operation == 'workflow-doctor' && vars.PECOT_WORKFLOW_APP_CLIENT_ID || '' }}
           private-key: ${{ inputs.operation == 'workflow-doctor' && secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY || '' }}
           # Whether each secret and variable has a value. The values themselves are not passed.

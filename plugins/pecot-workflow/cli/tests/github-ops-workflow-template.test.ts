@@ -117,11 +117,12 @@ describe('pecot-github-ops.yml', () => {
   })
 
   it('App の token を、ワークフローのリポの持ち主とリポに向け、操作ごとに要る権限だけに絞る', async () => {
-    await explains('`pecot-github-ops.yml` のテストです。App のトークンを、`project-link` を除いてワークフローのリポだけに絞り、操作ごとに必要な権限だけを要求することを確認します。')
+    await explains('`pecot-github-ops.yml` のテストです。App のトークンを、`project-link` を除いてワークフローのリポだけに絞り、操作ごとに必要な権限だけを要求することを確認します。`workflow-doctor` では step を実行せず、公式の action が宣言していない入力を渡しません。')
     const job = givenStepSync('pecot-github-ops.yml に app の job がある', () => appJob)
     const step = whenStepSync('App のトークンの step を読む', () => job.steps.find(candidate => candidate.uses?.startsWith('actions/create-github-app-token@')) ?? {})
     thenStepSync('App のトークンが、操作ごとに要る権限だけに絞られている', () => {
-      expect(step.if).toBe('${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\' }}')
+      expect(step.if).toBe('${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\' && inputs.operation != \'workflow-doctor\' }}')
+      expect(step).not.toHaveProperty('continue-on-error')
       expect(step.with).toEqual({
         'client-id': '${{ vars.PECOT_WORKFLOW_APP_CLIENT_ID }}',
         'private-key': '${{ secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY }}',
@@ -129,8 +130,6 @@ describe('pecot-github-ops.yml', () => {
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
         'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || \'\' }}',
         'permission-contents': '${{ inputs.operation == \'project-link\' && \'write\' || \'\' }}',
-        'permission-secrets': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
-        'permission-actions-variables': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
       })
     })
   })

@@ -45,3 +45,8 @@ export const PR_ATTACH_PARAMS = z.strictObject({
 export const MARKDOWN_RENDER_PARAMS = z.strictObject({
   branch: z.string().refine(value => /^pecot-render\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-render/'),
 })
+
+/**
+workflow-doctor が発行するトークンの権限。secret と variable の名前の一覧を読む。Actions の variable の権限は、REST API の名前で actions_variables
+*/
+export const WORKFLOW_DOCTOR_TOKEN_PERMISSIONS: Readonly<Record<string, string>> = { secrets: 'read', actions_variables: 'read' }
