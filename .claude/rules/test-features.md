@@ -42,38 +42,31 @@ Feature: w-quick
 
 ## Feature の単位と名前
 
-Feature は、次の表の対象の 1 つにつき 1 つ作成します。
+Feature は、次の表の「Feature の単位」ごとに 1 つ作成し、名前は表の「Feature の名前」にします。
 
-| 対象 | 定義のあるファイル | Feature の名前 |
-|:---|:---|:---|
-| スキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
-| エージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
-| フックイベント | `plugins/<プラグイン>/hooks/hooks.json` | フックイベントの名前（例: `PreToolUse`） |
-| MCP サーバのツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
-| GitHub Actions の action | `libs/actions/interface/generated.json` | action の `name`（例: `github ops`） |
-| GitHub Actions のワークフロー | `actions/workflows/<名前>.yml`・`.github/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`・`release`） |
-| CLI のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
-| pre-commit の hook | `.pre-commit-config.yaml` の `repo: local` | hook の `id`（例: `check-features`） |
-| Allure Report のテストレポート | `libs/ci/src/test_report/allurerc.mjs` | テストレポート |
+| Feature の単位 | Feature の名前 |
+|:---|:---|
+| スキル 1 つ | スキルの名前（例: `w-quick`） |
+| エージェント 1 つ | エージェントの名前（例: `w-plan-reviewer`） |
+| フックイベント 1 つ | フックイベントの名前（例: `PreToolUse`） |
+| MCP サーバのツール 1 つ | ツールの名前（例: `pr_check`） |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Transports の節） | 接続方式 |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Error Handling の節） | 例外処理 |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Security Considerations の節） | セキュリティ |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Tool Result の節） | データ形式 |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Lifecycle の節） | ライフサイクル |
+| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Cancellation の節） | 取消処理 |
+| GitHub Actions の action 1 つ | `libs/actions/interface/generated.json` に記載した action の `name`（例: `github ops`） |
+| GitHub Actions のワークフロー 1 つ | ワークフローのファイルの名前から拡張子を除いた名前（例: `pecot-review`・`release`） |
+| pecot-actions の複数のワークフローに共通する振る舞い（job を実行する条件） | 処理タイミング |
+| pecot-actions の複数のワークフローに共通する振る舞い（実行に使用する変数と secret） | セキュリティ |
+| CLI のコマンドかサブコマンド 1 つ | コマンドの名前。サブコマンドは、コマンドの名前とサブコマンドの名前を空白で区切る（例: `scenario-runs allure`） |
+| pre-commit の hook 1 つ | `.pre-commit-config.yaml` に記載した hook の `id`（例: `check-features`） |
+| Allure Report のテストレポート | テストレポート |
 
+- MCP の仕様は 2025-11-25 版を読む
 - 1 つのフックイベントに複数のフックハンドラーがあるときは、そのフックイベントの Feature に、すべてのフックハンドラーの Rule を記載する
 - 同じ名前のフックイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
-
-MCP サーバの複数のツールに共通する振る舞いは、MCP の仕様（2025-11-25 版）の節ごとに 1 つの Feature にします。
-pecot-actions の複数のワークフローに共通する振る舞いは、次の表の振る舞いごとに 1 つの Feature にします。
-どちらも、Feature の名前は次の表のとおりにします。
-
-| 対象 | 振る舞い | Feature の名前 |
-|:---|:---|:---|
-| MCP サーバ | 仕様の Transports の節 | 接続方式 |
-| MCP サーバ | 仕様の Error Handling の節 | 例外処理 |
-| MCP サーバ | 仕様の Security Considerations の節 | セキュリティ |
-| MCP サーバ | 仕様の Tool Result の節 | データ形式 |
-| MCP サーバ | 仕様の Lifecycle の節 | ライフサイクル |
-| MCP サーバ | 仕様の Cancellation の節 | 取消処理 |
-| pecot-actions のワークフロー | job を実行する条件 | 処理タイミング |
-| pecot-actions のワークフロー | 実行に使用する変数と secret | セキュリティ |
-
 - 表に無い Feature の名前は計画に記載し、利用者の承認の後に作成する。仕様の Listing Tools と Calling Tools の節の Feature の名前も、同じ手順で決める
 - 製品の名前の Feature は作成しない
 - 1 つのツールやスキルの一部だけの Feature は作成しない。その Rule はそのツールやスキルの Feature に記載する
