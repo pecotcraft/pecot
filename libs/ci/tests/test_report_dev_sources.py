@@ -809,6 +809,31 @@ def test_fetch_keeps_results_when_no_key_matches(tmp_path: Path) -> None:
         assert names == ["1-result.json", "9-result.json"]
 
 
+@allure.title(
+    "重ねる結果の無いテストスイートでも、fetch は今の .feature に無い Scenario の結果を外す"
+)
+def test_fetch_drops_removed_scenarios_without_overlays(tmp_path: Path) -> None:
+    """Scenario を削除しただけの変更の後の取り出しのテストです。`overlays` を持たないテストスイートに今は存在しない Scenario の結果がある場合に、その結果だけを消すことを確認します。"""
+    with given_step(
+        "前の run が 2 つの Scenario の結果を持ち、片方の Scenario が今の .feature に無い"
+    ):
+        root = _root(tmp_path)
+        fake = FakeGitHub()
+        fake.files[(90, "lane-latest")] = {
+            f"{_results(A)}/1-result.json": _scenario_result("残る", "passed"),
+            f"{_results(A)}/2-result.json": _scenario_result("削除した", "passed"),
+        }
+        sources = _sources([], [Latest(A, C0, 90, 90, "lane-latest")])
+        work = tmp_path / "work"
+        work.mkdir()
+    with when_step("今の Scenario の一覧を渡して fetch を実行する"):
+        gh = GitHub(_REPO, fake.api, fake.download, work)
+        dev_sources.fetch(sources, root, gh, scenarios={A: ["a/features/x.feature#残る"]})
+    with then_step("今もある Scenario の結果だけが残る"):
+        names = sorted(path.name for path in (root / _results(A)).iterdir())
+        assert names == ["1-result.json"]
+
+
 @allure.title("report-sources.json の overlays の artifact の名前が違うと、読み込みを止める")
 def test_parse_sources_rejects_overlay_with_wrong_artifact() -> None:
     """`overlays` を持つ材料の読み込みのテストです。重ねる結果の artifact の名前がテストスイートから決まる名前と違う場合に、`DevSourcesError` が発生することを確認します。"""

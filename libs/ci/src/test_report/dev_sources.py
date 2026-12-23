@@ -726,7 +726,7 @@ def _full_names(directory: Path) -> dict[Path, str]:
     return names
 
 
-def _overlay_results(src: Path, dst: Path) -> int:
+def overlay_results(src: Path, dst: Path) -> int:
     """src の結果を dst に重ねる。dst の同じ Scenario の結果は消す。重ねた Scenario の数を返す。"""
     replaced = set(_full_names(src).values())
     for file, name in _full_names(dst).items():
@@ -738,7 +738,7 @@ def _overlay_results(src: Path, dst: Path) -> int:
     return len(replaced)
 
 
-def _drop_removed(directory: Path, keys: list[str]) -> list[str]:
+def drop_removed(directory: Path, keys: list[str]) -> list[str]:
     """今の .feature に無い Scenario の結果を消し、消した fullName を返す。fullName は「<project>:<キー>」か「<キー>」。
 
     どの結果もキーに当たらないときは、キーの形が違うとみなして何も消さない。
@@ -768,7 +768,7 @@ def fetch(
     """テストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。
 
     overlays を持つテストスイートは、土台の結果に、一部の Scenario の結果を古い順に重ねる。
-    scenarios は、テストスイートごとの今の Scenario のキー。重ねたテストスイートから、今は無い Scenario の結果を消す。
+    scenarios は、テストスイートごとの今の Scenario のキー。キーのあるテストスイートから、今は無い Scenario の結果を消す。
     """
     results = _results_of(root)
     groups: dict[tuple[int, str], list[Latest]] = {}
@@ -801,15 +801,15 @@ def fetch(
                     raise DevSourcesError(
                         f"run {overlay.run_id} の {overlay.artifact} に {entry.lane} の結果がありません: {path}"
                     )
-                count = _overlay_results(src, root / path)
+                count = overlay_results(src, root / path)
             finally:
                 shutil.rmtree(dest, ignore_errors=True)
             log(
                 f"run {overlay.run_id} の {overlay.artifact} から、{entry.lane} の {count} 個の Scenario の結果を重ねる"
             )
         keys = (scenarios or {}).get(entry.lane)
-        if entry.overlays and keys is not None:
-            removed = _drop_removed(root / path, keys)
+        if keys is not None:
+            removed = drop_removed(root / path, keys)
             if removed:
                 log(f"{entry.lane}: 今の .feature に無い Scenario の結果を外す: {_names(removed)}")
 

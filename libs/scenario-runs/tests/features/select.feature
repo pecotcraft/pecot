@@ -123,3 +123,20 @@ Feature: 再実行の選択
 
   @req-select-005
   Rule: テストレポートは、テスト環境につなぐ target の Scenario ごとに、その Scenario を最後に実行した結果を表示する
+
+    Scenario: 一部の Scenario だけを実行した後も、実行しなかった Scenario の結果が表示される
+      Given マージされた PR の CI が、test-features-github の Scenario のうち、1 つの Scenario だけを実行した
+      When テストレポートを作成する run が、次のコマンドで、テストレポートの材料の結果を取得する
+        """
+        python3 libs/ci/src/test_report/dev_sources.py fetch
+        """
+      Then 実行した Scenario の結果は、その CI の結果になる
+      And 実行しなかった Scenario の結果は、最後に実行したときの結果のまま残る
+
+    Scenario: 削除した Scenario は、テストレポートに表示されない
+      Given マージされた PR が、test-features-github が実行する Scenario を 1 つ削除している
+      When テストレポートを作成する run が、次のコマンドで、テストレポートの材料の結果を取得する
+        """
+        python3 libs/ci/src/test_report/dev_sources.py fetch
+        """
+      Then 削除した Scenario の結果は、材料に残らない

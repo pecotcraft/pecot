@@ -69,6 +69,29 @@ function onlyOf(environment: Readonly<Record<string, string | undefined>>): read
   return keys
 }
 
+// Scenario Outline の名前の <列名> は、キーでは Examples の行の値に置き換わっている
+function isOutlineName(template: string, name: string): boolean {
+  const parts = template.split(/<[^<>]+>/v)
+  const first = parts[0] ?? ''
+  const last = parts.at(-1) ?? ''
+  if (parts.length < 2 || !name.startsWith(first) || !name.endsWith(last) || name.length < first.length + last.length) return false
+  let from = first.length
+  const middle = parts.slice(1, -1)
+  for (const part of middle) {
+    const found = name.indexOf(part, from)
+    if (found === -1) return false
+    from = found + part.length
+  }
+  return from <= name.length - last.length
+}
+
+function isKeyOf(entry: ScenarioEntry, key: string): boolean {
+  const prefix = `${entry.feature}#`
+  if (!key.startsWith(prefix)) return false
+  const name = key.slice(prefix.length)
+  return name === entry.name || isOutlineName(entry.name, name)
+}
+
 function kindOf(mode: RunMode): ScenarioEntry['kind'] {
   return mode === 'eval' ? 'eval' : 'assert'
 }
@@ -90,7 +113,7 @@ export function chooseScenarios(options: ChooseOptions, sources: ScenarioSources
   const listed = sources.list().filter(entry => entry.kind === kind)
   const { only } = options
   if (only === undefined || options.mode === 'eval') return listed
-  const chosen = listed.filter(entry => only.includes(`${entry.feature}#${entry.name}`))
+  const chosen = listed.filter(entry => only.some(key => isKeyOf(entry, key)))
   if (chosen.length === 0) throw new Error(`${ONLY} の Scenario が 1 つもありません: ${only.join(', ')}`)
   return chosen
 }

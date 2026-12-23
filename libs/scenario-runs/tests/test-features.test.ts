@@ -128,6 +128,19 @@ describe('testFeatures --project', () => {
     })
   })
 
+  it('Scenario Outline の Examples の行の名前のキーを渡すと、その Scenario Outline を default の profile に渡す', async () => {
+    await explains('変更した Scenario だけを実行するテストです。名前に `<列名>` を含む Scenario Outline で、列を値に置き換えた名前のキーがある場合に、その Scenario Outline を渡すことを確認します。')
+    const outline = '@system\nFeature: b\n\n  Scenario Outline: <user> がログインする\n    Given g\n\n    Examples:\n      | user |\n      | alice |\n'
+    const repository = givenStepSync('名前に列名を含む Scenario Outline と、別の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN, 'b.feature': outline }))
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const environment = { PECOT_TEST_FEATURES_SCENARIOS: JSON.stringify([`${FEATURES}/b.feature#alice がログインする`]) }
+    const code = whenStepSync('Examples の行の名前のキーを渡して実行する', () => testFeatures(['--project', 'pecot-tools'], repository.root, runner.run, environment))
+    thenStepSync('Scenario Outline だけを渡す', () => {
+      expect(code).toBe(0)
+      expect(runner.runs.map(run => [run.profile, run.paths])).toEqual([['default', [`${FEATURES}/b.feature:4`]]])
+    })
+  })
+
   it('環境変数の Scenario のキーが、どの Scenario にも当たらないと、cucumber-js を起動せず、例外にする', async () => {
     await explains('変更した Scenario だけを実行するテストです。`PECOT_TEST_FEATURES_SCENARIOS` のキーの Scenario が存在しない場合に、何も実行せずに成功とせず、エラーを投げることを確認します。')
     const repository = givenStepSync('@system の Scenario が 1 つある', () => repositoryWith({ 'a.feature': GHERKIN }))
