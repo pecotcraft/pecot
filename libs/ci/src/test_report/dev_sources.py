@@ -469,13 +469,15 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
         for lane in sources.pull_request
         if lane in walk.undecided and lane not in sources.merge_group
     ]
-    pr_artifacts = verify_pr_run(gh, sources, notes) if from_pr else None
+    queue_partial = _partial_lanes(gh, run_id, artifacts)
+    # マージキューが一部の Scenario だけを実行したテストスイートは、残りの結果を PR の run から取得する。
+    under_queue = [lane for lane in queued if lane in queue_partial]
+    pr_artifacts = verify_pr_run(gh, sources, notes) if from_pr or under_queue else None
     pr_run = sources.pr_run
     taken_queue: list[str] = []
     taken_pr: list[str] = []
     missing: list[str] = []
     partial: list[str] = []
-    queue_partial = _partial_lanes(gh, run_id, artifacts)
     pr_partial = (
         _partial_lanes(gh, pr_run, pr_artifacts)
         if pr_run is not None and pr_artifacts is not None
@@ -495,6 +497,15 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             entry = Latest(lane, commit, run_id, run_id, artifact)
             take(lane, entry, is_partial=lane in queue_partial)
             taken_queue.append(lane)
+            if (
+                lane in under_queue
+                and pr_run is not None
+                and pr_artifacts is not None
+                and artifact in pr_artifacts
+            ):
+                under = Latest(lane, commit, pr_run, pr_run, artifact)
+                take(lane, under, is_partial=lane in pr_partial)
+                taken_pr.append(lane)
         elif (
             lane in from_pr
             and pr_run is not None
@@ -507,7 +518,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
         elif walk.run_on_main(lane):
             missing.append(lane)
     parts = [f"マージキューの run {run_id} から: {_names(taken_queue)}"]
-    if from_pr:
+    if from_pr or taken_pr:
         parts.append(f"PR #{sources.pr} の run {sources.pr_run} から: {_names(taken_pr)}")
     if partial:
         parts.append(

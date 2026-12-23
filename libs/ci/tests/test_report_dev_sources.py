@@ -619,6 +619,54 @@ def test_resolve_overlays_partial_results_on_the_previous_results(tmp_path: Path
         assert any("残りの Scenario の結果を前のコミットで探す" in line for line in logs)
 
 
+@allure.title(
+    "マージキューが一部の Scenario だけを実行し、PR の run がすべてを実行していると、PR の run の結果を土台にする"
+)
+def test_resolve_takes_the_pr_results_as_the_base_of_a_partial_queue_run(tmp_path: Path) -> None:
+    """マージキューの run が一部の Scenario だけを実行したテストスイートのテストです。同じ PR の run がすべての Scenario を実行している場合に、PR の run の結果を土台にし、キューの結果を重ねることを確認します。"""
+    with given_step("一部だけを実行したキューの run と、すべてを実行した PR の run がある"):
+        fake = FakeGitHub()
+        fake.add_queue(100, C0, [S], pr_run=200)
+        fake.add_artifacts(100, "lane-scenarios")
+        scenarios = {S: ["s/features/x.feature#例"]}
+        fake.files[(100, "lane-scenarios")] = {"lane-scenarios.json": json.dumps(scenarios)}
+        fake.add_pr_run(200, [S])
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
+    with then_step("土台は PR の run の結果で、キューの結果を重ねる"):
+        expected = Latest(S, C0, 100, 200, _art(S), (Overlay(C0, 100, _art(S)),)).to_json()
+        assert expected in out["sources"]["latest"]
+
+
+@allure.title(
+    "マージキューと PR の run がどちらも一部の Scenario だけを実行していると、PR の結果、キューの結果の順に重ねる"
+)
+def test_resolve_overlays_the_pr_results_under_a_partial_queue_run(tmp_path: Path) -> None:
+    """マージキューの run と PR の run が、どちらも一部の Scenario だけを実行したテストスイートのテストです。前の開発版の run の結果を土台にし、PR の run の結果、キューの run の結果の順で `overlays` へ並べることを確認します。"""
+    with given_step("一部だけを実行したキューの run と PR の run、その前の開発版の run がある"):
+        fake = FakeGitHub()
+        scenarios = json.dumps({S: ["s/features/x.feature#例"]})
+        fake.add_queue(100, C0, [S], pr_run=200)
+        fake.add_artifacts(100, "lane-scenarios")
+        fake.files[(100, "lane-scenarios")] = {"lane-scenarios.json": scenarios}
+        fake.add_pr_run(200, [S])
+        fake.add_artifacts(200, "lane-scenarios")
+        fake.files[(200, "lane-scenarios")] = {"lane-scenarios.json": scenarios}
+        fake.add_prev(90, C1, dict.fromkeys([*_ALL, S], (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
+    with then_step("重ねる結果は、PR の run、キューの run の順に並ぶ"):
+        expected = Latest(
+            S,
+            C0,
+            100,
+            90,
+            "lane-latest",
+            (Overlay(C0, 200, _art(S)), Overlay(C0, 100, _art(S))),
+        ).to_json()
+        assert expected in out["sources"]["latest"]
+
+
 @allure.title("一部の Scenario の結果の土台がどこにも無いと、一部の結果だけを材料に入れる")
 def test_resolve_takes_partial_results_alone_without_a_base(tmp_path: Path) -> None:
     """変更した Scenario だけを実行したテストスイートのテストです。前の開発版の run が存在せず、全件を実行した結果も無い場合に、一部の結果だけを `latest` に入れ、その旨をログに出すことを確認します。"""
