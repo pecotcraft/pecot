@@ -1,4 +1,4 @@
-// commands/drawio/export.ts の integration test。embed API は DI の exportSvg スタブで置き換え、icon 解決 → export → color-scheme 固定 → SHA-256 埋め込み → 書き出しを検証する。
+// commands/drawio/export.ts の integration test。embed API は DI の exportSvg スタブで置き換え、icon 解決 → export → color-scheme 固定 → 書き出しを検証する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -16,8 +16,7 @@ import {
   runDrawioExport,
 } from '../../../src/commands/drawio/export.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { SOURCE_HASH_ATTRIBUTE, collectIconReferences, computeSourceHash, readSourceHash } from '../../../src/domain/drawio/export.js'
-import { createIconResolver } from '../../../src/infra/drawio/icons.js'
+import { collectIconReferences } from '../../../src/domain/drawio/export.js'
 import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { readOutput } from '../../_helpers/attach.js'
 import { makeStream } from '../../_helpers/talk-directory.js'
@@ -88,7 +87,7 @@ describe('runDrawioExport', () => {
 
     const summary = await whenStep('2 件の icon:// を含む図を書き出す', async () => await runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies({ exportSvg }),
     ))
 
@@ -104,29 +103,22 @@ describe('runDrawioExport', () => {
     })
   })
 
-  it('書き出す SVG は color-scheme が light 固定で、入力の合成ハッシュを持つ', async () => {
-    await explains('`runDrawioExport` が書き出す SVG のテストです。書き出した SVG が `color-scheme: light;` を持ち、入力と画像から計算した合成ハッシュを持つことを確認します。')
+  it('書き出す SVG は color-scheme が light 固定になる', async () => {
+    await explains('`runDrawioExport` が書き出す SVG のテストです。書き出した SVG が `color-scheme: light;` を持ち、結果が出力先のパスを返すことを確認します。')
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
     const summary = await givenStep('図が SVG に書き出されている', async () => await runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies(),
     ))
 
-    const written = givenStepSync('書き出した SVG が読まれている', () => readOutput(outputPath))
-    const expectedSha = whenStepSync('入力と画像から合成ハッシュを計算する', () => computeSourceHash(
-      readFileSync(RESOLVABLE_FIXTURE, 'utf8'),
-      createIconResolver(ICON_ROOT),
-    ))
-
-    thenStepSync('SVG の color-scheme が light になり、元データのハッシュが書き込まれる', () => {
+    const written = whenStepSync('書き出した SVG を読む', () => readOutput(outputPath))
+    thenStepSync('SVG の color-scheme が light になる', () => {
       expect(written).toContain('color-scheme: light;')
       expect(written).not.toContain('light dark')
     })
-    thenStepSync('SVG と summary が同じ合成ハッシュを持ち、summary が出力先を返す', () => {
-      expect(readSourceHash(written)).toBe(expectedSha)
-      expect(summary.sourceSha256).toBe(expectedSha)
+    thenStepSync('summary が出力先を返す', () => {
       expect(summary.outputFile).toBe(outputPath)
     })
   })
@@ -139,8 +131,8 @@ describe('runDrawioExport', () => {
     })
 
     await whenStep('同じ入力を a.svg と b.svg に 2 回書き出す', async () => {
-      await runDrawioExport(RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: first, printHash: false, pdf: true }, buildDependencies())
-      await runDrawioExport(RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: second, printHash: false, pdf: true }, buildDependencies())
+      await runDrawioExport(RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: first, pdf: true }, buildDependencies())
+      await runDrawioExport(RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: second, pdf: true }, buildDependencies())
     })
 
     thenStepSync('2 つの SVG がバイト単位で一致する', () => {
@@ -149,18 +141,18 @@ describe('runDrawioExport', () => {
   })
 
   it('--output 省略時は <input>.svg に書き出す', async () => {
-    await explains('`runDrawioExport` の出力先の既定値のテストです。出力先を省略した場合に、入力のファイル名に `.svg` を付けたパスへ書き出し、合成ハッシュを含むことを確認します。')
+    await explains('`runDrawioExport` の出力先の既定値のテストです。出力先を省略した場合に、入力のファイル名に `.svg` を付けたパスへ書き出すことを確認します。')
     const directory = makeTemporaryDirectory()
     const inputPath = path.join(directory, 'diagram.drawio')
     await givenStep('最小の図が入力として置かれている', async () => {
       await fsWriteFile(inputPath, readFileSync(MINIMAL_FIXTURE, 'utf8'), 'utf8')
     })
 
-    const summary = await whenStep('出力先を省略して書き出す', async () => await runDrawioExport(inputPath, { icons: ICON_ROOT, output: undefined, printHash: false, pdf: true }, buildDependencies()))
+    const summary = await whenStep('出力先を省略して書き出す', async () => await runDrawioExport(inputPath, { icons: ICON_ROOT, output: undefined, pdf: true }, buildDependencies()))
 
-    thenStepSync('出力先が <input>.svg で、合成ハッシュを含む', () => {
+    thenStepSync('<input>.svg に SVG が書き出される', () => {
       expect(summary.outputFile).toBe(`${inputPath}.svg`)
-      expect(readOutput(summary.outputFile)).toContain(SOURCE_HASH_ATTRIBUTE)
+      expect(readOutput(summary.outputFile)).toContain('<svg')
     })
   })
 
@@ -174,7 +166,7 @@ describe('runDrawioExport', () => {
 
     const rejected = await whenStep('runDrawioExport を呼び、失敗の理由を受け取る', () => rejectionOf(runDrawioExport(
       ICON_INCLUDED_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies({ exportSvg }),
     )))
     thenStepSync('icon-unresolved の理由で失敗する', () => {
@@ -186,34 +178,6 @@ describe('runDrawioExport', () => {
     })
   })
 
-  it('`--print-hash` は export と書き出しを行わず、ハッシュだけを返す', async () => {
-    await explains('`runDrawioExport` のハッシュだけを返す指定のテストです。`printHash` を指定した場合に、export を呼ばず、ファイルも書き出さず、入力から計算したハッシュを返すことを確認します。')
-    const exportSvg = vi.fn<(xmlString: string) => Promise<string>>(() => Promise.resolve(EXPORTED_SVG))
-    const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
-
-    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: true, pdf: true }, buildDependencies({ exportSvg })] satisfies Parameters<typeof runDrawioExport>)
-    const summary = await whenStep('printHash を指定して書き出す', async () => await runDrawioExport(...input))
-
-    thenStepSync('書き出さず、export を呼ばず、sourceSha256 は入力と icon から計算したハッシュと一致する', () => {
-      expect(summary.written).toBe(false)
-      expect(exportSvg).not.toHaveBeenCalled()
-      expect(existsSync(outputPath)).toBe(false)
-      expect(summary.sourceSha256).toBe(
-        computeSourceHash(readFileSync(RESOLVABLE_FIXTURE, 'utf8'), createIconResolver(ICON_ROOT)),
-      )
-    })
-  })
-
-  it('`--print-hash` は、`icon://` が解決できなくてもハッシュを返す', async () => {
-    await explains('`runDrawioExport` のハッシュだけを返す指定のテストです。解決できない `icon://` を含む図でも、解決の判定は export のときに行うため、64 桁の 16 進数のハッシュを返すことを確認します。')
-    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [ICON_INCLUDED_FIXTURE, { icons: ICON_ROOT, output: undefined, printHash: true, pdf: true }, buildDependencies()] satisfies Parameters<typeof runDrawioExport>)
-    const summary = await whenStep('解決できない icon:// を含む図に printHash を指定して書き出す', async () => await runDrawioExport(...input))
-
-    thenStepSync('ハッシュが 64 桁の 16 進数になる', () => {
-      expect(summary.sourceSha256).toMatch(/^[\da-f]{64}$/)
-    })
-  })
-
   it('入力ファイルを読めなければ、`input-not-found` で失敗する', async () => {
     await explains('`runDrawioExport` の入力の検証のテストです。存在しない入力ファイルを指定した場合に、`DrawioExportRuntimeError` の例外が発生することを確認します。')
     const { missingInput } = givenStepSync('runDrawioExport に渡す入力がある', () => {
@@ -222,7 +186,7 @@ describe('runDrawioExport', () => {
     })
     const rejected = await whenStep('runDrawioExport を呼び、失敗の理由を受け取る', () => rejectionOf(runDrawioExport(
       missingInput,
-      { icons: ICON_ROOT, output: undefined, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: undefined, pdf: true },
       buildDependencies(),
     )))
     thenStepSync('DrawioExportRuntimeError で失敗する', () => {
@@ -238,7 +202,7 @@ describe('runDrawioExport', () => {
     })
     const rejected = await whenStep('runDrawioExport を呼び、失敗の理由を受け取る', () => rejectionOf(runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output, pdf: true },
       buildDependencies({ exportSvg: () => Promise.reject(new Error('net::ERR_INTERNET_DISCONNECTED')) }),
     )))
     thenStepSync('export-failed の理由で失敗する', () => {
@@ -254,7 +218,7 @@ describe('runDrawioExport', () => {
     })
     const rejected = await whenStep('runDrawioExport を呼び、失敗の理由を受け取る', () => rejectionOf(runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output, pdf: true },
       buildDependencies({ writeFile: () => Promise.reject(new Error('EACCES')) }),
     )))
     thenStepSync('output-write-failed の理由で失敗する', () => {
@@ -268,7 +232,7 @@ describe('executeDrawioExport の結果', () => {
     await explains('`executeDrawioExport` の成功時の結果のテストです。図の書き出しが成功した場合は、`drawio.export.done` のイベントへ出力先と解決したアイコンの数が含まれ、警告が 0 件であることを確認します。')
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
-    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: false }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
+    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, pdf: false }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF なしで図を書き出す', async () => await executeDrawioExport(...input))
 
     thenStepSync('done のイベントは出力先とアイコン数 2 を持ち、警告は 0 件になる', () => {
@@ -277,27 +241,11 @@ describe('executeDrawioExport の結果', () => {
     })
   })
 
-  it('printHash は export を行わず hash の data とハッシュ値だけを返す', async () => {
-    await explains('`executeDrawioExport` の `printHash` のテストです。`printHash` を指定した場合に、書き出しを行わず、`drawio.export.hash` のイベントとハッシュ値だけを返し、成果物が空であることを確認します。')
-    const execution = await givenStep('printHash が指定されている', async () => await executeDrawioExport(
-      RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: undefined, printHash: true, pdf: false },
-      buildDependencies(),
-    ))
-
-    const expected = whenStepSync('入力から期待するハッシュを計算する', () => computeSourceHash(readFileSync(RESOLVABLE_FIXTURE, 'utf8'), createIconResolver(ICON_ROOT)))
-    thenStepSync('hash イベントがハッシュとアイコン数を返し、成果物が空になる', () => {
-      expect(execution.sourceSha256).toBe(expected)
-      expect(execution.data).toMatchObject({ event: 'drawio.export.hash', icons: 2, sourceSha256: expected })
-      expect(execution.artifacts).toEqual([])
-    })
-  })
-
   it('解決できない icon は icon-unresolved の runtime error になる', async () => {
     await explains('`executeDrawioExport` の `icon://` の解決のテストです。解決できない `icon://` を含む図を書き出す場合に、`DrawioExportRuntimeError` が発生し、理由が `icon-unresolved` になることを確認します。')
     const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [
       ICON_INCLUDED_FIXTURE,
-      { icons: ICON_ROOT, output: undefined, printHash: false, pdf: false },
+      { icons: ICON_ROOT, output: undefined, pdf: false },
       buildDependencies(),
     ] satisfies Parameters<typeof executeDrawioExport>)
     const error = await whenStep('解決できない icon:// を含む図を書き出して、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioExport(...input)))
@@ -319,7 +267,7 @@ describe('兄弟 PDF', () => {
     const exportPdf = pdfStub()
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
-    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
+    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('PDF ありで図を書き出す', async () => await runDrawioExport(...input))
 
     const pdfPath = path.join(path.dirname(outputPath), 'out.pdf')
@@ -330,7 +278,6 @@ describe('兄弟 PDF', () => {
     thenStepSync('PDF の生成へ渡された SVG が、書き出した SVG と同じ内容になる', () => {
       const passedSvg = exportPdf.mock.calls[0]?.[0] ?? ''
       expect(passedSvg).toBe(readOutput(outputPath))
-      expect(passedSvg).toContain(SOURCE_HASH_ATTRIBUTE)
       expect(passedSvg).toContain('color-scheme: light;')
     })
     thenStepSync('summary の PDF のパスは出力先と一致し、PDF の失敗は無く、警告は 0 件になる', () => {
@@ -351,7 +298,7 @@ describe('兄弟 PDF', () => {
 
     const execution = await whenStep('pdf: false で図を書き出す', async () => await executeDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: false },
+      { icons: ICON_ROOT, output: outputPath, pdf: false },
       buildDependencies({ exportPdf, removeFile }),
     ))
 
@@ -372,7 +319,7 @@ describe('兄弟 PDF', () => {
     const stderr = makeStream('stderr')
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
-    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true }, buildDependencies({ stderr: asStream(stderr), exportPdf: () => Promise.reject(new Error('chromium crashed')) })] satisfies Parameters<typeof executeDrawioExport>)
+    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, pdf: true }, buildDependencies({ stderr: asStream(stderr), exportPdf: () => Promise.reject(new Error('chromium crashed')) })] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF の生成が失敗する状態で図を書き出す', async () => await executeDrawioExport(...input))
 
     thenStepSync('SVG が残っている', () => {
@@ -408,7 +355,7 @@ describe('兄弟 PDF', () => {
     await whenStep('PDF の生成が失敗する状態で図を書き出す', async () => {
       await runDrawioExport(
         RESOLVABLE_FIXTURE,
-        { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+        { icons: ICON_ROOT, output: outputPath, pdf: true },
         buildDependencies({ exportPdf: () => Promise.reject(new Error('boom')) }),
       )
     })
@@ -424,7 +371,7 @@ describe('兄弟 PDF', () => {
     const stderr = makeStream('stderr')
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
-    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true }, buildDependencies({
+    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, pdf: true }, buildDependencies({
       stderr: asStream(stderr),
       exportPdf: () => Promise.reject(new Error('boom')),
       removeFile: () => Promise.reject(new Error('EACCES')),
@@ -435,7 +382,7 @@ describe('兄弟 PDF', () => {
       // 削除失敗は独立した警告に数えない（JSON のキーも増やさない）。
       // eslint-disable-next-line unicorn/no-null -- PDF 失敗時の `pdf: null` を pin する
       expect(execution.data).toEqual(expect.objectContaining({ pdf: null, pdfFailed: true, warnings: 1 }))
-      expect(Object.keys(execution.data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'pdf', 'pdfFailed', 'sourceSha256', 'warnings'])
+      expect(Object.keys(execution.data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'pdf', 'pdfFailed', 'warnings'])
       expect(execution.warningCount).toBe(1)
     })
     thenStepSync('標準エラー出力に削除できなかった旨がある', () => {
@@ -448,7 +395,7 @@ describe('兄弟 PDF', () => {
     const exportPdf = pdfStub()
     const directory = makeTemporaryDirectory()
 
-    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, 'diagram.drawio.svg'), printHash: false, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
+    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, 'diagram.drawio.svg'), pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('出力先を diagram.drawio.svg にして書き出す', async () => await runDrawioExport(...input))
 
     thenStepSync('PDF のパスが diagram.drawio.pdf になる', () => {
@@ -462,7 +409,7 @@ describe('兄弟 PDF', () => {
     const exportPdf = pdfStub()
     const directory = makeTemporaryDirectory()
 
-    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, '.svg'), printHash: false, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
+    const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, '.svg'), pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('出力先を .svg にして書き出す', async () => await runDrawioExport(...input))
 
     thenStepSync('出力先が .svg なら、PDF のパスが .svg.pdf になる', () => {
@@ -480,7 +427,7 @@ describe('兄弟 PDF', () => {
       await fsWriteFile(inputPath, readFileSync(MINIMAL_FIXTURE, 'utf8'), 'utf8')
     })
 
-    const summary = await whenStep('出力先を省略して PDF ありで書き出す', async () => await runDrawioExport(inputPath, { icons: ICON_ROOT, output: undefined, printHash: false, pdf: true }, buildDependencies({ exportPdf })))
+    const summary = await whenStep('出力先を省略して PDF ありで書き出す', async () => await runDrawioExport(inputPath, { icons: ICON_ROOT, output: undefined, pdf: true }, buildDependencies({ exportPdf })))
 
     thenStepSync('PDF のパスが、入力に .pdf を付けた形になる', () => {
       expect(summary.pdfFile).toBe(path.join(directory, 'diagram.drawio.pdf'))
@@ -497,7 +444,7 @@ describe('兄弟 PDF', () => {
 
     const rejected = await whenStep('runDrawioExport を呼び、失敗の理由を受け取る', () => rejectionOf(runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies({ readFile }),
     )))
     thenStepSync('DrawioExportUsageError になり、理由が invalid-output-extension になる', () => {
@@ -509,37 +456,23 @@ describe('兄弟 PDF', () => {
   })
 
   it('`pdf: false` でも `-o` に `.pdf` を指定すると拒否し、`.svg` の指定を案内する', async () => {
-    await explains('`runDrawioExport` の出力先の拡張子の検証のテストです。`pdf: false` でも `-o` に `.pdf` を指定した場合に、拒否してファイルを作らず、`.svg` など別の拡張子を案内することを確認します。')
+    await explains('`runDrawioExport` の出力先の拡張子の検証のテストです。`pdf: false` でも `-o` に `.pdf` を指定した場合に、拒否してファイルを作らず、`.svg` への変更を案内することを確認します。')
     const outputPath = givenStepSync('.pdf の出力先がある', () => path.join(makeTemporaryDirectory(), 'diagram.pdf'))
 
     const rejected = await whenStep('pdf: false で出力先を .pdf にして書き出し、拒否された理由を受け取る', async () => await rejectionOf(runDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: false },
+      { icons: ICON_ROOT, output: outputPath, pdf: false },
       buildDependencies(),
     )))
 
-    thenStepSync('使い方の誤りで、.svg など別の拡張子を案内する文言になる', () => {
+    thenStepSync('使い方の誤りになり、拡張子を .svg へ変更するよう案内する', () => {
       expect(rejected).toMatchObject({ name: 'DrawioExportUsageError', reason: 'invalid-output-extension' })
       const message = rejected instanceof Error ? rejected.message : ''
-      expect(message).toContain('so use an extension such as .svg')
+      expect(message).toContain('change the extension to .svg')
       expect(message).not.toContain('--no-pdf')
     })
     thenStepSync('出力先のファイルが作られていない', () => {
       expect(existsSync(outputPath)).toBe(false)
-    })
-  })
-
-  it('`--print-hash` は PDF を生成せず、hash のイベントのキーは従来のままにする', async () => {
-    await explains('`executeDrawioExport` の `--print-hash` のテストです。`--print-hash` を指定した場合に、PDF の生成を呼ばず、結果のキーが `event`・`file`・`icons`・`sourceSha256` だけで、終了コード 0 であることを確認します。')
-    const exportPdf = pdfStub()
-
-    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: undefined, printHash: true, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof executeDrawioExport>)
-    const execution = await whenStep('PDF ありで printHash を指定して実行する', async () => await executeDrawioExport(...input))
-
-    thenStepSync('PDF の生成が呼ばれず、結果のキーと成果物が従来どおりに残る', () => {
-      expect(exportPdf).not.toHaveBeenCalled()
-      expect(Object.keys(execution.data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'sourceSha256'])
-      expect(execution.artifacts).toEqual([])
     })
   })
 })
@@ -549,7 +482,7 @@ describe('executeDrawioExport の PDF', () => {
     await explains('`executeDrawioExport` の PDF の結果のテストです。PDF の生成が成功した場合は、`drawio.export.done` のイベントへ PDF のパスと `pdfFailed: false`、警告 0 件が含まれることを確認します。')
     const outputPath = path.join(makeTemporaryDirectory(), 'out.svg')
 
-    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
+    const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, pdf: true }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF ありで図を書き出す', async () => await executeDrawioExport(...input))
 
     thenStepSync('done のイベントは PDF のパスを持ち、PDF の失敗は無く、警告は 0 件になる', () => {
@@ -574,7 +507,7 @@ describe('executeDrawioExport の PDF', () => {
     await whenStep('pdf: false で図を書き出す', async () => {
       await executeDrawioExport(
         RESOLVABLE_FIXTURE,
-        { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: false },
+        { icons: ICON_ROOT, output: outputPath, pdf: false },
         buildDependencies({ stderr: asStream(stderr), exportPdf }),
       )
     })
@@ -591,7 +524,7 @@ describe('executeDrawioExport の PDF', () => {
 
     const execution = await givenStep('理由つきで PDF の生成が失敗する図の書き出しを行う', async () => await executeDrawioExport(
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies({ stderr: asStream(stderr), exportPdf: () => Promise.reject(new Error('forced PDF failure')) }),
     ))
 
@@ -609,7 +542,7 @@ describe('executeDrawioExport の PDF', () => {
 
     const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [
       RESOLVABLE_FIXTURE,
-      { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
+      { icons: ICON_ROOT, output: outputPath, pdf: true },
       buildDependencies(),
     ] satisfies Parameters<typeof executeDrawioExport>)
     const error = await whenStep('出力先を .pdf にして図を書き出し、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioExport(...input)))

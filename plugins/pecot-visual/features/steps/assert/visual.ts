@@ -13,6 +13,7 @@ import { CLI_ROOT, drainStderr, makeTransport, PLUGIN_ROOT } from '../../../cli/
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
 export const CALL_TIMEOUT_MS = 180_000
+const PASSED_ENVIRONMENT: ReadonlySet<string> = new Set(['PLAYWRIGHT_BROWSERS_PATH', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
 
 interface HookCall {
   readonly tool: string
@@ -63,9 +64,11 @@ function hookInput(input: unknown, values: Readonly<Record<string, string>>): Re
 }
 
 export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>): Promise<T> {
-  // Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所も渡す
-  const browsers = process.env['PLAYWRIGHT_BROWSERS_PATH']
-  const environment = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data'), ...(browsers !== undefined && { PLAYWRIGHT_BROWSERS_PATH: browsers }) }
+  // Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所とプロキシも渡す
+  const environment: Record<string, string> = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data') }
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value !== undefined && PASSED_ENVIRONMENT.has(name)) Object.assign(environment, { [name]: value })
+  }
   const transport = makeTransport(environment, { cwd: world.childCwd })
   const stderr = drainStderr(transport.stderr)
   const client = new Client({ name: 'pecot-cuj', version: '0.0.0' })

@@ -256,7 +256,7 @@
     },
     {
       "deprecated": false,
-      "description": "Exports drawio XML to a static SVG and a sibling PDF. Set pdf: false to suppress the PDF. With print_hash, it exports nothing and returns only the composite hash used for staleness checks. It does not check the diagram text, so pass a .drawio that has gone through drawio_create.",
+      "description": "Exports drawio XML to a static SVG and a sibling PDF. Set pdf: false to suppress the PDF. It does not check the diagram text, so pass a .drawio that has gone through drawio_create.",
       "hidden": false,
       "id": "PV-DRAWIO-EXPORT",
       "input": {
@@ -270,17 +270,12 @@
             "type": "string"
           },
           "out_path": {
-            "description": "Absolute path of the output SVG. If omitted, it is written to <input_path>.svg. The PDF is written to a sibling file (<out_path with the extension replaced by .pdf>). Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
+            "description": "Absolute path of the output SVG. The extension must be .svg. If omitted, it is written to <input_path>.svg. The PDF is written to a sibling file (<out_path with the extension replaced by .pdf>). Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
             "type": "string"
           },
           "pdf": {
             "default": true,
             "description": "Whether to also write a PDF as a sibling file (<out_path with the extension replaced by .pdf>) alongside the SVG",
-            "type": "boolean"
-          },
-          "print_hash": {
-            "default": false,
-            "description": "Compute only the composite hash used for staleness checks, without exporting",
             "type": "boolean"
           }
         },
@@ -302,7 +297,6 @@
               "required": [
                 "event",
                 "file",
-                "sourceSha256",
                 "icons"
               ]
             },
@@ -344,7 +338,7 @@
               "type": "string"
             },
             "event": {
-              "description": "drawio.export.done after exporting, drawio.export.hash with print_hash, drawio.export.error or chromium.unavailable on failure (omitted when a path argument is rejected)",
+              "description": "drawio.export.done after exporting, drawio.export.error or chromium.unavailable on failure (omitted when a path argument is rejected)",
               "type": "string"
             },
             "expectedAt": {
@@ -352,7 +346,7 @@
               "type": "string"
             },
             "file": {
-              "description": "Absolute path of the written SVG; with print_hash, the absolute path of the input (success only)",
+              "description": "Absolute path of the written SVG (success only)",
               "type": "string"
             },
             "icons": {
@@ -375,19 +369,15 @@
               "type": "string"
             },
             "pdf": {
-              "description": "Absolute path of the written PDF, or null when no PDF was written (pdf is false or writing it failed; success only, not with print_hash)",
+              "description": "Absolute path of the written PDF, or null when no PDF was written (pdf is false or writing it failed; success only)",
               "type": [
                 "string",
                 "null"
               ]
             },
             "pdfFailed": {
-              "description": "Whether writing the PDF failed (success only, not with print_hash)",
+              "description": "Whether writing the PDF failed (success only)",
               "type": "boolean"
-            },
-            "sourceSha256": {
-              "description": "Composite hash of the input and the referenced icons, used for staleness checks (success only)",
-              "type": "string"
             },
             "warnings": {
               "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted",

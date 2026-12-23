@@ -121,7 +121,7 @@ spy が返す成功の項目。ツールごとに、成功のときに必ず返�
 */
 const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map(Object.entries({
   drawio_create: { event: 'spy', theme: { source: 'default', fonts: { body: [] } } },
-  drawio_export: { event: 'spy', file: '/spy.svg', sourceSha256: 'spy', icons: 0 },
+  drawio_export: { event: 'spy', file: '/spy.svg', icons: 0 },
   evidence_create: { event: 'spy', outPath: '/spy.xlsx', items: 0, annotations: 0, skipped: [] },
   runtime_setup: { event: 'spy', runtime: SPY_STAGE, chromium: SPY_STAGE, hostDeps: SPY_STAGE },
   slide_convert: { event: 'spy', input: '/spy', output: '/spy.pptx', durationMs: 0, errors: [], animationTimingRemovedSlides: 0 },

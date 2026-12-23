@@ -1,15 +1,10 @@
-// domain/drawio/export.ts のコンポーネントテスト。icon:// の data URI 置換（件数一致）、ルートの color-scheme light 固定、
-// 元 XML の SHA-256 のルート属性への掲載（陳腐化検知の基準）を pin する。
+// domain/drawio/export.ts のコンポーネントテスト。icon:// の data URI 置換（件数一致）、ルートの color-scheme light 固定を pin する。
 
 import { describe, expect, it } from 'vitest'
 
 import {
-  SOURCE_HASH_ATTRIBUTE,
   collectIconReferences,
-  computeSourceHash,
-  embedSourceHash,
   forceLightColorScheme,
-  readSourceHash,
   readSvgPixelSize,
   resolveIconsForExport,
   siblingPath,
@@ -17,8 +12,6 @@ import {
 import type { IconResolver } from '../types.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
-
-const SHA = 'a'.repeat(64)
 
 // 例外が発生する関数を呼び、例外のメッセージを返す。例外が発生しない場合は undefined を返す。
 function messageOfThrown(body: () => unknown): string | undefined {
@@ -132,57 +125,6 @@ describe('resolveIconsForExport', () => {
   })
 })
 
-describe('computeSourceHash', () => {
-  it('同じ XML と同じ icon の内容からは、同じハッシュ値を返す', async () => {
-    await explains('書き出し元のハッシュ値を求める `computeSourceHash` のテストです。同じ XML と同じ icon の内容を渡した場合に、同じハッシュ値を返すことを確認します。')
-    const xml = givenStepSync('XML と、すべての icon を解決できる関数がある', () => ICON_XML)
-    const hashes = whenStepSync('同じ入力のハッシュ値を 2 回求める', () => [
-      computeSourceHash(xml, resolveAll),
-      computeSourceHash(xml, resolveAll),
-    ])
-    thenStepSync('2 回のハッシュ値が同じになる', () => {
-      expect(hashes[0]).toBe(hashes[1])
-    })
-  })
-
-  it('XML が変わった場合は、ハッシュ値が変わる', async () => {
-    await explains('書き出し元のハッシュ値を求める `computeSourceHash` のテストです。XML の末尾にコメントを追加した場合に、元の XML とは異なるハッシュ値を返すことを確認します。')
-    const xml = givenStepSync('XML と、末尾にコメントを追加した XML がある', () => ICON_XML)
-    const hashes = whenStepSync('元の XML と変更した XML のハッシュ値を求める', () => [
-      computeSourceHash(xml, resolveAll),
-      computeSourceHash(`${xml}<!-- edit -->`, resolveAll),
-    ])
-    thenStepSync('元と変更後のハッシュ値が異なる', () => {
-      expect(hashes[0]).not.toBe(hashes[1])
-    })
-  })
-
-  it('XML が同じでも icon の内容が変わった場合は、ハッシュ値が変わる', async () => {
-    await explains('書き出し元のハッシュ値を求める `computeSourceHash` のテストです。XML が同じで、icon の解決結果だけが異なる場合に、異なるハッシュ値を返すことを確認します。')
-    const xml = givenStepSync('XML と、icon の解決結果が違う 2 つの関数がある', () => ICON_XML)
-    const hashes = whenStepSync('解決結果が違う 2 つの関数でハッシュ値を求める', () => {
-      const changedCatalog: IconResolver = (relativePath, color) =>
-        `${resolveAll(relativePath, color) ?? ''}-v2`
-      return [
-        computeSourceHash(xml, resolveAll),
-        computeSourceHash(xml, changedCatalog),
-      ]
-    })
-    thenStepSync('2 つのハッシュ値が異なる', () => {
-      expect(hashes[0]).not.toBe(hashes[1])
-    })
-  })
-
-  it('icon を解決できない場合でも、ハッシュ値を返す', async () => {
-    await explains('書き出し元のハッシュ値を求める `computeSourceHash` のテストです。icon を 1 つも解決できない場合でも、例外を発生させず、64 桁の 16 進数のハッシュ値を返すことを確認します。')
-    const xml = givenStepSync('icon を 1 つも解決できない状態の XML がある', () => ICON_XML)
-    const hash = whenStepSync('ハッシュ値を求める', () => computeSourceHash(xml, resolveNone))
-    thenStepSync('64 桁の 16 進数のハッシュ値を返す', () => {
-      expect(hash).toMatch(/^[\da-f]{64}$/)
-    })
-  })
-})
-
 describe('forceLightColorScheme', () => {
   it('ルート要素の color-scheme が light dark の場合は、light に置き換える', async () => {
     await explains('SVG のルート要素の `color-scheme` を `light` に固定する `forceLightColorScheme` のテストです。ルート要素の `color-scheme` が `light dark` の場合に、`light` へ置き換え、ほかのスタイルを残すことを確認します。')
@@ -246,62 +188,6 @@ describe('forceLightColorScheme', () => {
       expect(result).toBe(
         '<svg width="10px" style="color-scheme: light;"/>',
       )
-    })
-  })
-})
-
-describe('embedSourceHash / readSourceHash', () => {
-  it('ルート要素に SHA-256 の属性を追加し、同じ値を読み取れる', async () => {
-    await explains('ルート要素へ書き出し元の SHA-256 を埋め込む `embedSourceHash` と、読み取る `readSourceHash` のテストです。ルート要素に属性を追加した場合に、属性が付き、`readSourceHash` で同じ値を読み取れることを確認します。')
-    const svg = givenStepSync('属性のないルート要素の SVG がある', () => '<svg width="10px"><g/></svg>')
-    const result = whenStepSync('ルート要素に SHA-256 を埋め込む', () => embedSourceHash(svg, SHA))
-    thenStepSync('属性が付き、同じ値を読み取れる', () => {
-      expect(result).toContain(`${SOURCE_HASH_ATTRIBUTE}="${SHA}"`)
-      expect(readSourceHash(result)).toBe(SHA)
-    })
-  })
-
-  it('SHA-256 の属性が既にある場合は、重複させず、新しい値に置き換える', async () => {
-    await explains('ルート要素へ書き出し元の SHA-256 を埋め込む `embedSourceHash` のテストです。埋め込み済みの SVG に別の値を埋め込んだ場合に、属性は 1 つだけになり、新しい値を読み取れることを確認します。')
-    const svg = givenStepSync('属性のないルート要素の SVG がある', () => '<svg width="10px"><g/></svg>')
-    const twice = whenStepSync('SHA-256 を 2 回埋め込む', () => {
-      const once = embedSourceHash(svg, SHA)
-      return embedSourceHash(once, 'b'.repeat(64))
-    })
-    thenStepSync('属性は 1 つだけで、新しい値を読み取れる', () => {
-      expect(twice.split(SOURCE_HASH_ATTRIBUTE)).toHaveLength(2)
-      expect(readSourceHash(twice)).toBe('b'.repeat(64))
-    })
-  })
-
-  it('SHA-256 の属性がない SVG からは、undefined を返す', async () => {
-    await explains('SVG のルート要素から書き出し元の SHA-256 を読み取る `readSourceHash` のテストです。属性を持たない SVG を渡した場合に、`undefined` を返すことを確認します。')
-    const svg = givenStepSync('SHA-256 の属性を持たない SVG がある', () => '<svg><g/></svg>')
-    const hash = whenStepSync('SHA-256 を読み取る', () => readSourceHash(svg))
-    thenStepSync('undefined を返す', () => {
-      expect(hash).toBeUndefined()
-    })
-  })
-
-  it('自己終了タグのルート要素でも、/> を保ったまま SHA-256 の属性を埋め込む', async () => {
-    await explains('ルート要素へ書き出し元の SHA-256 を埋め込む `embedSourceHash` のテストです。ルート要素が自己終了タグの場合に、`/>` を保ったまま属性を追加し、同じ値を読み取れることを確認します。')
-    const svg = givenStepSync('自己終了タグのルート要素の SVG がある', () => '<svg width="10px"/>')
-    const result = whenStepSync('ルート要素に SHA-256 を埋め込む', () => embedSourceHash(svg, SHA))
-    thenStepSync('/> を保ったまま属性を追加し、同じ値を読み取れる', () => {
-      expect(result).toBe(`<svg width="10px" ${SOURCE_HASH_ATTRIBUTE}="${SHA}"/>`)
-      expect(readSourceHash(result)).toBe(SHA)
-    })
-  })
-
-  it('color-scheme の固定と SHA-256 の埋め込みを続けて行っても、両方の属性がルート要素に残る', async () => {
-    await explains('`forceLightColorScheme` と `embedSourceHash` を続けて呼び出すテストです。`color-scheme: light` の固定と SHA-256 の埋め込みを両方行った場合に、どちらの内容もルート要素に残ることを確認します。')
-    const svg = givenStepSync('color-scheme が light dark のルート要素の SVG がある', () => '<svg style="color-scheme: light dark;"><g/></svg>')
-
-    const baked = whenStepSync('color-scheme の固定と SHA-256 の埋め込みを続けて行う', () => embedSourceHash(forceLightColorScheme(svg), SHA))
-
-    thenStepSync('color-scheme: light と SHA-256 の両方がルート要素に残る', () => {
-      expect(baked).toContain('color-scheme: light;')
-      expect(readSourceHash(baked)).toBe(SHA)
     })
   })
 })

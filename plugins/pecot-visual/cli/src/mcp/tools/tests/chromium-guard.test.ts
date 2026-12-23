@@ -15,9 +15,8 @@ import {
 import { LOCK_CONFLICT_EXIT_CODE } from '../../../infra/_shared/flock.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
-import { snapshotTree } from './tree-snapshot.js'
 import type { ToolCallContext } from '../../server.js'
-import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioExportDefinition } from '../drawio.js'
+import { drawioCreateTool as drawioCreateDefinition } from '../drawio.js'
 import { withOutputCheck } from './_output.js'
 import { ensureChromium, type ChromiumDependencies } from '../_shared.js'
 import { slideConvertTool as slideConvertDefinition } from '../slide.js'
@@ -25,12 +24,9 @@ import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 const drawioCreateTool = withOutputCheck(drawioCreateDefinition)
-const drawioExportTool = withOutputCheck(drawioExportDefinition)
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
-const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
-const ICON_ROOT = path.join(PLUGIN_ROOT, 'assets', 'drawio-icons')
 const MINIMAL_DRAWIO = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
 
 const CALL: ToolCallContext = { signal: new AbortController().signal }
@@ -381,47 +377,6 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 })
 
 describe('chromium 未取得時のツール応答', () => {
-  it('Chromium を取得していない場合は、drawio_export は実際の処理を呼び出さず、エラーを返す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-EXPORT-07')
-    await explains('Chromium を取得していない状態で、`drawio_export` を呼び出した場合のテストです。`isError` が `true` で、`kind` が `chromium-not-installed` になり、出力先に何も書き出されないことを確認します。')
-    const workDirectory = givenStepSync('Chromium の無い状態と空の出力先を用意してある', () => {
-      stubChromium()
-      return createWorkDirectory()
-    })
-
-    const result = await whenStep('SVG の出力先を指定して drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: MINIMAL_DRAWIO, icons_dir: ICON_ROOT, out_path: path.join(workDirectory, 'out.svg') },
-      CALL,
-    ))
-
-    thenStepSync('エラーの結果が chromium-not-installed の種類で、文に runtime_setup ツールの呼び出しが案内されている', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('chromium-not-installed')
-      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
-    })
-    thenStepSync('出力先に何も書き出されていない', () => {
-      expect(snapshotTree(workDirectory)).toEqual(new Map())
-    })
-  })
-
-  it('Chromium を取得していなくても、print_hash を指定した drawio_export は成功する', async (context) => {
-    await verifies(context, 'PV-DRAWIO-EXPORT-03')
-    await explains('Chromium を取得していない状態で、`print_hash` を指定して `drawio_export` を呼び出した場合のテストです。エラーにならず、`drawio.export.hash` のイベントが返ることを確認します。')
-    givenStepSync('Chromium の無い状態を用意してある', () => {
-      stubChromium()
-    })
-
-    const result = await whenStep('print_hash を指定して drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: MINIMAL_DRAWIO, icons_dir: ICON_ROOT, print_hash: true },
-      CALL,
-    ))
-
-    thenStepSync('エラーが無く、ハッシュのイベントが返る', () => {
-      expect(result.isError).toBeUndefined()
-      expect(dataOf(result)['event']).toBe('drawio.export.hash')
-    })
-  })
-
   it('Chromium を取得していない場合は、slide_convert は実際の処理を呼び出さず、エラーを返す', async (context) => {
     await verifies(context, 'PV-SLIDE-CONVERT-07')
     await explains('Chromium を取得していない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true` で、`kind` が `chromium-not-installed` になり、`runtime_setup` ツールの呼び出しを案内することを確認します。')
