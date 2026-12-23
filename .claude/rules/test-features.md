@@ -78,11 +78,6 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
 - project に Rule の無い事項の Feature は作成しない
 - 18 個は、デジタル庁の標準ガイドライン（DS-100）が非機能要件に定義する事項である
 
-### 公開サイトの表示
-
-- 公開サイトで要件を表示する製品は、`.feature` を配置した project（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
-- pecot-actions のワークフローと action の `.feature` は、`plugins/pecot-workflow/features/` に配置している
-
 ## 要件の識別子
 
 プラグインと Action の `.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
