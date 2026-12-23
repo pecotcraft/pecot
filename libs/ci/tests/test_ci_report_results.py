@@ -199,9 +199,7 @@ def test_system_tests_create_and_delete_sandbox_repository() -> None:
             )
 
 
-@allure.title(
-    "system-tests の job は、2 つ目のリポを作成し、作成できなくてもテストを実行する"
-)
+@allure.title("system-tests の job は、2 つ目のリポを作成し、作成できなくてもテストを実行する")
 def test_system_tests_create_second_sandbox_repository() -> None:
     """`system-tests` の job が 2 つ目のリポを作成する step のテストです。作成できなくても job が止まらないことと、作成したリポを 2 つ目のテスト環境の環境変数で渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):

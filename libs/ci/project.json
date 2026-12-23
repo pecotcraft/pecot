@@ -99,8 +99,6 @@
         "{projectRoot}/tests/test_list_test_lanes.py",
         "{projectRoot}/tests/test_fetch_pr_nx_cache.py",
         "{projectRoot}/tests/test_find_pr_ci_base.py",
-        "{projectRoot}/tests/test_sandbox_environment.py",
-        "{projectRoot}/tests/test_sandbox_environment_add.py",
         "{projectRoot}/tests/test_sandbox_workflows_sync.py",
         "{projectRoot}/tests/test_sandbox_repo.py",
         "{projectRoot}/tests/test_pr_run.py",
@@ -140,14 +138,12 @@
         "{projectRoot}/bin/run-affected-tests.sh",
         "{projectRoot}/bin/run-affected-lint.sh",
         "{projectRoot}/bin/run-pr-checks.sh",
-        "{projectRoot}/bin/sandbox-environment.sh",
-        "{projectRoot}/bin/sandbox-environment-add.sh",
-        "{projectRoot}/src/sandbox-environments.json",
         "{projectRoot}/bin/sandbox-workflows-sync.sh",
         "{projectRoot}/bin/sandbox-repo.sh",
         "{projectRoot}/src/sandbox-repo/**/*",
         "{projectRoot}/src/sandbox-repo-settings.json",
         "{projectRoot}/src/sandbox-repo-ruleset.json",
+        "{projectRoot}/src/sandbox-repo-config.json",
         "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/src/pr-run.sh",
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
@@ -167,7 +163,7 @@
         "description": "CI のスクリプト（run-pr-checks・run-affected-*・キャッシュ・dev-container・pages_site・test_report）のテスト。"
       },
       "options": {
-        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_run_affected_lint.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_sandbox_environment.py libs/ci/tests/test_sandbox_workflows_sync.py libs/ci/tests/test_sandbox_repo.py libs/ci/tests/test_sandbox_environment_add.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_check_shard_results.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_run_affected_lint.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_sandbox_workflows_sync.py libs/ci/tests/test_sandbox_repo.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_check_shard_results.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
         "cwd": "."
       }
     },

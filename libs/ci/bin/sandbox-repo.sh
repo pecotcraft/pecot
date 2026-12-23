@@ -14,8 +14,7 @@ COPIED=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$HERE/../src"
 TEMPLATE="$SRC/sandbox-repo"
-BOARD="$(basename "$(find "$TEMPLATE/.pecot/config/projects" -name '*.json')" .json)"
-BOARD="${BOARD##*_}"
+BOARD="$(jq -r '.project.number' "$SRC/sandbox-repo-config.json")"
 
 die() {
     echo "error: $*" >&2
@@ -57,7 +56,8 @@ write_main() {
     local name="$1" source_sha file path sha entries='[]' parent tree commit
     mkdir "$WORK/tree"
     cp -R "$TEMPLATE/." "$WORK/tree/"
-    jq --arg name "$name" '.repositories[0].name = $name' "$TEMPLATE/.pecot/config/projects/github.com_${ORG}_$BOARD.json" \
+    mkdir -p "$WORK/tree/.pecot/config/projects"
+    jq --arg name "$name" '.repositories[0].name = $name' "$SRC/sandbox-repo-config.json" \
         > "$WORK/tree/.pecot/config/projects/github.com_${ORG}_$BOARD.json"
     sed -i "s/^# pecot-ci-tmp\$/# $name/" "$WORK/tree/README.md"
     source_sha="$(api "repos/$SOURCE_REPO/commits/main" --jq '.sha')" || fail "$SOURCE_REPO の main を読めない: $ERR"
@@ -116,14 +116,14 @@ delete() {
     log "$repo を削除した"
 }
 
-# 名前の run が終了しているかを返す。名前から run を読めないリポは、作成から 3 時間たっていれば終了として扱う。
+# 名前の run が終了しているかを返す。run を読めないリポは、作成から 3 時間たっていれば終了として扱う。
+# 名前に run の無いリポ（手で作成した試しのリポ）は、使用する run が無いので終了として扱う。
 run_finished() {
     local name="$1" created="$2" status age
-    if [[ "$name" =~ ^$PREFIX([0-9]+)-([0-9]+)-[0-9]+$ ]]; then
-        if status="$(GH_TOKEN="${PECOT_RUN_TOKEN:-}" gh api "repos/$SOURCE_REPO/actions/runs/${BASH_REMATCH[1]}/attempts/${BASH_REMATCH[2]}" --jq '.status' 2> /dev/null)"; then
-            [ "$status" = "completed" ]
-            return
-        fi
+    [[ "$name" =~ ^$PREFIX([0-9]+)-([0-9]+)-[0-9]+$ ]] || return 0
+    if status="$(GH_TOKEN="${PECOT_RUN_TOKEN:-}" gh api "repos/$SOURCE_REPO/actions/runs/${BASH_REMATCH[1]}/attempts/${BASH_REMATCH[2]}" --jq '.status' 2> /dev/null)"; then
+        [ "$status" = "completed" ]
+        return
     fi
     age=$(($(date -u +%s) - $(date -u -d "$created" +%s)))
     [ "$age" -ge 10800 ]

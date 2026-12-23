@@ -913,15 +913,6 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
                 {"pecot-workflow:test-mcp", "pecot-workflow:test-features-github"},
             ),
-            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-github の job が実行して読むので、そこにも届く (#1448)。
-            (
-                "libs/ci/bin/sandbox-environment.sh",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
-            ),
-            (
-                "libs/ci/src/sandbox-environments.json",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
-            ),
             # 写しを更新するスクリプトと sandbox-ops.yml の元は、CI の test-features-github の job が実行して読む (#1445)。
             (
                 "libs/ci/bin/sandbox-workflows-sync.sh",

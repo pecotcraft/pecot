@@ -16,8 +16,6 @@ jobs:
     name: ci-result
     runs-on: ubuntu-latest
     steps:
-      - if: github.head_ref == 'cuj/914-5ysj'
-        run: sleep 240
       - run: echo ok
 
   version-plan:

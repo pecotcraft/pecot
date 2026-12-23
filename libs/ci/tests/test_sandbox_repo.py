@@ -223,20 +223,28 @@ def test_delete_refuses_other_repositories(env: Env) -> None:
         assert "pecot" in env.state["repos"]
 
 
-@allure.title("sweep は、run が終了したリポと、run を読めない古いリポだけを削除する")
+@allure.title(
+    "sweep は、run が終了したリポと、run を読めない古いリポと、名前に run の無いリポだけを削除する"
+)
 def test_sweep_deletes_only_finished_repositories(env: Env) -> None:
-    """残ったリポを削除する `sandbox-repo.sh sweep` のテストです。名前の run が終了したリポと、名前から run を読めず作成から 3 時間たったリポを削除することを確認します。実行中の run のリポと、名前が `pecot-ci-tmp-` で始まらないリポを残すことも確認します。"""
-    with given_step("終了した run・実行中の run・run を読めない古いリポと、ほかのリポがある"):
+    """残ったリポを削除する `sandbox-repo.sh sweep` のテストです。名前の run が終了したリポと、run を読めず作成から 3 時間たったリポ、名前に run の無いリポを削除することを確認します。実行中の run のリポと、run を読めない新しいリポ、名前が `pecot-ci-tmp-` で始まらないリポを残すことも確認します。"""
+    with given_step("終了した run・実行中の run・run を読めないリポと、ほかのリポがある"):
         old = "2026-01-01T00:00:00Z"
         env.state["repos"] = {
             "pecot-ci-tmp-500-1-1": {"created_at": old},
             "pecot-ci-tmp-600-1-2": {"created_at": old},
-            "pecot-ci-tmp-probe": {"created_at": old},
+            "pecot-ci-tmp-800-1-1": {"created_at": old},
+            "pecot-ci-tmp-900-1-1": {"created_at": "2999-01-01T00:00:00Z"},
+            "pecot-ci-tmp-probe": {"created_at": "2999-01-01T00:00:00Z"},
             "pecot-ci-sandbox": {"created_at": old},
         }
         env.state["runs"] = {"500/attempts/1": "completed", "600/attempts/1": "in_progress"}
     with when_step("sweep を実行する"):
         r = env.go("sweep", run=False)
-    with then_step("終了した run のリポと古いリポだけを削除する"):
+    with then_step("終了した run のリポ、古いリポ、名前に run の無いリポだけを削除する"):
         assert r.returncode == 0, r.stderr
-        assert sorted(env.state["repos"]) == ["pecot-ci-sandbox", "pecot-ci-tmp-600-1-2"]
+        assert sorted(env.state["repos"]) == [
+            "pecot-ci-sandbox",
+            "pecot-ci-tmp-600-1-2",
+            "pecot-ci-tmp-900-1-1",
+        ]
