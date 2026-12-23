@@ -9,18 +9,18 @@ import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 interface SystemPickles {
-  readonly systemPickles: (source: string) => readonly unknown[]
+  readonly haveScenariosChanged: (before: string | undefined, after: string | undefined) => boolean
   readonly hashOf: (directory: string) => string
 }
 
 function isSystemPickles(value: unknown): value is SystemPickles {
-  return typeof value === 'object' && value !== null && 'systemPickles' in value && 'hashOf' in value
+  return typeof value === 'object' && value !== null && 'haveScenariosChanged' in value && 'hashOf' in value
 }
 
 // tsx の無い job でも実行する素の .mjs なので、型の無いモジュールとして読み込む
 async function loadSystemPickles(): Promise<SystemPickles> {
   const loaded: unknown = await import(pathToFileURL(path.join(REPO_ROOT, 'libs/scenario-runs/src/system-pickles.mjs')).href)
-  if (!isSystemPickles(loaded)) throw new Error('system-pickles.mjs に systemPickles と hashOf がありません')
+  if (!isSystemPickles(loaded)) throw new Error('system-pickles.mjs に haveScenariosChanged と hashOf がありません')
   return loaded
 }
 
@@ -101,9 +101,9 @@ Given('開発者が、PR のブランチで、test-features-github が実行す�
 
 When('開発者が次のコマンドで PR に push し、CI が Scenario の変わった .feature を求める', async function (this: FeatureRunWorld, command: string) {
   requirePush(command)
-  const { systemPickles } = await loadSystemPickles()
+  const { haveScenariosChanged } = await loadSystemPickles()
   const state = stateOf(this)
-  state.changed = JSON.stringify(systemPickles(state.base)) === JSON.stringify(systemPickles(state.head)) ? 0 : 1
+  state.changed = haveScenariosChanged(state.base, state.head) ? 1 : 0
 })
 
 Then('Scenario の変わった .feature は 0 個になり、テスト環境のテストは実行されない', function (this: FeatureRunWorld) {

@@ -52,6 +52,13 @@ function fingerprint(source) {
   }
 }
 
+/**
+2 つの本文の間で、target が実行する Scenario が変わったか。undefined は、ファイルが無いことを表す
+*/
+export function haveScenariosChanged(before, after) {
+  return fingerprint(before) !== fingerprint(after)
+}
+
 function featureFiles(directory) {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- project.json に書いたパス
   return readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -100,7 +107,7 @@ export function changedFeatures(root, base, head, directory) {
   return git(root, ['diff', '--name-only', '--no-renames', '-z', from, head, '--', directory])
     .split('\0')
     .filter(file => file.endsWith('.feature'))
-    .filter(file => fingerprint(show(root, from, file)) !== fingerprint(show(root, head, file)))
+    .filter(file => haveScenariosChanged(show(root, from, file), show(root, head, file)))
     .toSorted(byCodeUnit)
 }
 
