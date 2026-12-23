@@ -8,21 +8,28 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 | ディレクトリ | 役割 | nx project | テストスイート（target） |
 |---|---|---|---|
-| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-system` / `test-features-eval` / `test-features-records` |
-| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-release` / `test-skills` / `test-features` / `test-features-system` / `test-features-eval` / `test-features-records` |
-| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` / `test-features-system` |
-| `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-system` / `test-features-eval` / `test-features-records` |
-| `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-unit` / `test-features` |
-| `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-unit` |
-| `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-unit` |
-| `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く | `pecot-actions` | `test-unit` |
-| `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-unit` / `test-site` / `test-features` |
-| `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-unit` / `test-features` |
-| `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-checks` |
-| `libs/ci` | CI・リリース・テストレポート・公開サイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |
-| `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
+| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-sandbox` / `test-features-eval` / `eval-records` |
+| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test` / `test-slidev` / `test-hooks` / `test-release` / `test-skills` / `test-features` / `test-features-eval` / `eval-records` |
+| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test` / `test-release` / `test-features-aws` |
+| `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test` / `test-features-eval` / `eval-records` |
+| `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test` / `test-features` |
+| `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test` |
+| `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test` |
+| `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く | `pecot-actions` | `test` |
+| `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test` / `test-site` / `test-features` |
+| `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test` / `test-features` |
+| `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test` |
+| `libs/ci` | CI・リリース・テストレポート・公開サイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test` / `test-checks` |
+| `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test` |
 
-- `test` target は全量実行（`nx run-many -t test`）の起点で、入力を持たない。`nx affected -t test` は 0 件で成功するので、チェックはテストスイートの名前を列挙して `nx affected` で要求する
+- project の本体のテストの target は `test` にする。本体と別に実行するテストだけ、`test-<名前>` にする
+  - 別に実行する理由は、次の 3 つのどれかにする
+    - project の一部分（`test-hooks` など）
+    - 別の道具（Cucumber の `test-features`）
+    - 鍵が要る外の環境（`test-features-sandbox`・`test-features-aws`）
+  - 名前に、テストレベル・テストの種類・テスト技法の言葉（`unit`・`system`・`e2e` など）を使わない
+  - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする target で、テストを実行しない
+- CI と hook は、テストスイートの名前を列挙して `nx affected` で要求する。名前は、`.githooks/src/nx-lanes.sh` が project.json から集める
 - lint は pecot-visual・pecot-workflow・nx-release が `lint-*` の target に分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
   - pecot-actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
 - `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす

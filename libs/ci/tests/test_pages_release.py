@@ -561,12 +561,12 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
     """`report_release` に、複数のプラグインのタグと、commit ごとのテストスイートの一覧を渡す場合のテストです。`runs` と `missing` が期待どおりで、`jobs` の `results` がテストスイートを入れた commit の値になることを確認します。"""
     with given_step("複数のプラグインのタグと、commit ごとのテストスイートの一覧がある"):
         # A・C・D は B の祖先で、B が骨組み。C には report-lanes.json が無く、D には入れるテストスイートが無い。
-        a_cli = _rlane("a", "test-cli", "a", results="plugins/a/old/allure-results")
+        a_cli = _rlane("a", "test", "a", results="plugins/a/old/allure-results")
         lanes_a = [a_cli, _rlane("b", "test-old", "b"), _rlane("githooks", "test-old")]
-        b_cli, b_hooks = _rlane("b", "test-cli", "b"), _rlane("b", "test-hooks", "b")
-        ci, unit = _rlane("githooks", "test-ci"), _rlane("text-rules", "test-unit")
+        b_cli, b_hooks = _rlane("b", "test", "b"), _rlane("b", "test-hooks", "b")
+        ci, unit = _rlane("githooks", "test"), _rlane("text-rules", "test-skills")
         lanes_b = [
-            _rlane("a", "test-cli", "a"),
+            _rlane("a", "test", "a"),
             b_cli,
             b_hooks,
             ci,
@@ -586,9 +586,9 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
         assert sources.record() == {
             "side": "release",
             "runs": [
-                {"commit": A, "lanes": ["a:test-cli"]},
-                {"commit": B, "lanes": ["b:test-cli", "b:test-hooks"]},
-                {"commit": B, "lanes": ["githooks:test-ci", "text-rules:test-unit"]},
+                {"commit": A, "lanes": ["a:test"]},
+                {"commit": B, "lanes": ["b:test", "b:test-hooks"]},
+                {"commit": B, "lanes": ["githooks:test", "text-rules:test-skills"]},
             ],
             "missing": ["c", "d"],
             "latest": [],
@@ -621,10 +621,10 @@ def _found(lane: str, commit: str, run_id: int) -> dict[str, object]:
 def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
     """`ci_only` を持つテストスイートを含む、プラグインのタグのテストです。`ci_only` のテストスイートが `runs` と `jobs` に入らず、タグのコミットから拾った CI の結果が `latest` に入ることを確認します。"""
     with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
-        a_cli = _rlane("a", "test-cli", "a")
-        system: dict[str, object] = {**_rlane("a", "test-features-system", "a"), "ci_only": True}
+        a_cli = _rlane("a", "test", "a")
+        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
         calls: list[tuple[str, list[dict[str, object]]]] = []
-        found = _found("a:test-features-system", C, 7)
+        found = _found("a:test-features-sandbox", C, 7)
 
         def find_latest(commit: str, entries: list[dict[str, object]]) -> list[dict[str, object]]:
             calls.append((commit, entries))
@@ -638,7 +638,7 @@ def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
         assert calls == [(A, [system])]
         assert sources.record() == {
             "side": "release",
-            "runs": [{"commit": A, "lanes": ["a:test-cli"]}],
+            "runs": [{"commit": A, "lanes": ["a:test"]}],
             "missing": [],
             "latest": [found],
         }
@@ -651,8 +651,8 @@ def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
 def test_report_release_keeps_unit_with_only_ci_results() -> None:
     """ほかのテストスイートが除外対象で、`ci_only` のテストスイートだけを持つプラグインのタグのテストです。拾った CI の結果があれば、`missing` に入らず、`latest` に入ることを確認します。"""
     with given_step("ci_only のテストスイートだけが結果を出せるタグがある"):
-        system: dict[str, object] = {**_rlane("a", "test-features-system", "a"), "ci_only": True}
-        found = _found("a:test-features-system", C, 7)
+        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
+        found = _found("a:test-features-sandbox", C, 7)
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report(
             {"a": A},
@@ -676,14 +676,14 @@ def test_report_release_keeps_unit_with_only_ci_results() -> None:
 def test_report_release_leaves_out_ci_only_lanes_without_results() -> None:
     """`ci_only` のテストスイートの CI の結果を拾えなかったプラグインのタグのテストです。`runs`・`jobs`・`latest` のどれにも入らず、ほかのテストスイートだけが入ることを確認します。"""
     with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
-        a_cli = _rlane("a", "test-cli", "a")
-        system: dict[str, object] = {**_rlane("a", "test-features-system", "a"), "ci_only": True}
+        a_cli = _rlane("a", "test", "a")
+        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
     with when_step("CI の結果を拾えない状態で、リリース版のレポートの材料を作る"):
         sources = _report({"a": A}, set(), {A: [a_cli, system]})
     with then_step("ci_only のテストスイートは runs・jobs・latest に入らない"):
         assert sources.record() == {
             "side": "release",
-            "runs": [{"commit": A, "lanes": ["a:test-cli"]}],
+            "runs": [{"commit": A, "lanes": ["a:test"]}],
             "missing": [],
             "latest": [],
         }
@@ -716,8 +716,8 @@ def test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lane
     """骨組みの commit にテストスイートの一覧が存在せず、プラグインの commit にだけ存在する場合のテストです。プラグインのテストスイートだけが `runs` に入り、`githooks` のテストスイートは含まれないことを確認します。"""
     with given_step("骨組みの commit にテストスイートの一覧が無く、プラグインの commit にだけある"):
         # 骨組みの B に report-lanes.json が無いので、A のファイルにある githooks のテストスイートは入れない。
-        a_cli = _rlane("a", "test-cli", "a")
-        lanes_of = {A: [a_cli, _rlane("githooks", "test-ci")]}
+        a_cli = _rlane("a", "test", "a")
+        lanes_of = {A: [a_cli, _rlane("githooks", "test")]}
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A, "b": B}, {(A, B)}, lanes_of)
     with then_step(
@@ -725,7 +725,7 @@ def test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lane
     ):
         assert sources.record() == {
             "side": "release",
-            "runs": [{"commit": A, "lanes": ["a:test-cli"]}],
+            "runs": [{"commit": A, "lanes": ["a:test"]}],
             "missing": ["b"],
             "latest": [],
         }
@@ -741,7 +741,7 @@ def test_report_release_makes_no_runs_when_only_shared_lanes_remain() -> None:
         "プラグインのテストスイートがすべて除外対象で、共通の githooks のテストスイートだけが残る"
     ):
         # どのプラグインも結果を出せなければ、骨組みのテストスイートだけのレポートは作らない。
-        lanes = [_excluded("a", "test-bootstrap", "a"), _rlane("githooks", "test-ci")]
+        lanes = [_excluded("a", "test-bootstrap", "a"), _rlane("githooks", "test")]
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A}, set(), {A: lanes})
     with then_step("run と jobs が空になり、プラグインが missing に入る"):
@@ -789,9 +789,9 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
         )
         _commit(repo, files, "first")
         _git(repo, "tag", "a-v1.0.0")
-        b_cli, ci = _rlane("b", "test-cli", "b"), _rlane("githooks", "test-ci")
+        b_cli, ci = _rlane("b", "test", "b"), _rlane("githooks", "test")
         second = _commit(
-            repo, {_REPORT_LANES: json.dumps([_rlane("a", "test-cli", "a"), b_cli, ci])}, "second"
+            repo, {_REPORT_LANES: json.dumps([_rlane("a", "test", "a"), b_cli, ci])}, "second"
         )
         _git(repo, "tag", "-a", "-m", "b", "b/v1.0.0")
         _git(repo, "tag", "a-v2.0.0-rc.1")
@@ -805,8 +805,8 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
             "sources": {
                 "side": "release",
                 "runs": [
-                    {"commit": second, "lanes": ["b:test-cli"]},
-                    {"commit": second, "lanes": ["githooks:test-ci"]},
+                    {"commit": second, "lanes": ["b:test"]},
+                    {"commit": second, "lanes": ["githooks:test"]},
                 ],
                 "missing": ["a"],
                 "latest": [],
@@ -839,7 +839,7 @@ def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) ->
 def test_cli_report_release_needs_repo_for_ci_only_lanes(repo: Path) -> None:
     """タグのコミットの `report-lanes.json` に `ci_only` のテストスイートがあるときに、`--repo` を付けずに `--report release` を実行する場合のテストです。終了コード 1 で終わり、`--repo` が必要なことを標準エラーに出力することを確認します。"""
     with given_step("ci_only のテストスイートを持つタグを打った git のリポジトリがある"):
-        system = {**_rlane("a", "test-features-system", "a"), "ci_only": True}
+        system = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
         files = {**_plain_units("a"), _REPORT_LANES: json.dumps([system])}
         _commit(repo, files, "first")
         _git(repo, "tag", "a-v1.0.0")
@@ -978,9 +978,7 @@ def _report_sources_file(tmp_path: Path, record: object) -> Path:
 def _report_record(missing: list[str]) -> dict[str, object]:
     """release_sources.py --report release の標準出力の sources の形。"""
     commits = {"a": A, "b": B}
-    runs = [
-        {"commit": c, "lanes": [f"{p}:test-cli"]} for p, c in commits.items() if p not in missing
-    ]
+    runs = [{"commit": c, "lanes": [f"{p}:test"]} for p, c in commits.items() if p not in missing]
     return {"side": "release", "runs": runs, "missing": missing}
 
 

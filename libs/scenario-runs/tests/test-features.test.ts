@@ -166,7 +166,7 @@ describe('testFeatures の失敗', () => {
     { case: '--eval の無い --rerun', arguments_: ['--project', 'pecot-tools', '--rerun'], message: '--rerun は --eval と一緒に指定します。' },
     { case: '--eval の無い --all', arguments_: ['--project', 'pecot-tools', '--all'], message: '--all は --eval と一緒に指定します。' },
     { case: '普段の実行に @eval の Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:8'], message: '@eval の Scenario は test-features-eval で実行します: plugins/pecot-tools/cli/tests/features/a.feature:8' },
-    { case: 'eval の実行に assert の Scenario', arguments_: ['--project', 'pecot-tools', '--eval', 'a.feature:4'], message: '@eval の Scenario ではありません。test-features-system で実行します' },
+    { case: 'eval の実行に assert の Scenario', arguments_: ['--project', 'pecot-tools', '--eval', 'a.feature:4'], message: '@eval の Scenario ではありません。--eval を付けずに実行します' },
     { case: '廃止した --release', arguments_: ['--project', 'pecot-tools', '--release'], message: 'Unknown option' },
     { case: '--all と Scenario', arguments_: ['--project', 'pecot-tools', '--eval', '--all', 'a.feature:8'], message: '--all と <feature>:<line> は一緒に指定できません' },
     { case: 'シナリオを持たない project', arguments_: ['--project', 'workflow-core'], message: 'シナリオを持つ project ではありません: workflow-core' },

@@ -25,12 +25,12 @@ _EXEMPT: dict[str, str] = {
         "端末・フック・IDE ごとに揺れ、入れると無関係な再実行が増える"
     ),
     "AWS_REGION": (
-        "pecot-tools:test-features-system（cache: false）が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
+        "pecot-tools:test-features-aws（cache: false）が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
         "キャッシュを使わないので再利用の誤りは起きない"
     ),
     "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
-        "pecot-workflow:test-features-system（cache: false）が読む。CI が渡す GitHub App の値で、"
+        "pecot-workflow:test-features-sandbox（cache: false）が読む。CI が渡す GitHub App の値で、"
         "キャッシュを使わないので再利用の誤りは起きない"
     ),
     "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY": "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID と同じ。秘密の値をハッシュに入れない点も合う",
@@ -43,7 +43,7 @@ _EXEMPT: dict[str, str] = {
     "NX_TASK_TARGET_PROJECT": "nx が task ごとに渡す project の名前。キャッシュの鍵のテストスイートで値が決まる",
     "NX_TASK_TARGET_TARGET": "NX_TASK_TARGET_PROJECT と同じく、nx が task ごとに渡す target の名前",
     "PECOT_WORKFLOW_SKIP_INSTALL": (
-        "test-cli・test-hooks・lint-cli の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ。"
+        "test・test-hooks・lint-cli の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ。"
         "install を nx の別 target に分ける"
     ),
     "PECOTV_TEST": "process.test.ts が子プロセスの env へ渡す値で、外の値は読まれない",
@@ -357,18 +357,33 @@ def _plugin_of(rel: str) -> str:
     return _BUNDLED_LIBS.get(lib, lib)
 
 
+def _target_env(plugin: str) -> set[str]:
+    """プラグインの project.json の target が、inputs に直接書いた env。1 つの target だけが読む変数の宣言先。"""
+    data = json.loads(
+        (_REPO_ROOT / "plugins" / plugin / "project.json").read_text(encoding="utf-8")
+    )
+    return {
+        e["env"]
+        for target in data["targets"].values()
+        for e in target.get("inputs", [])
+        if isinstance(e, dict) and "env" in e
+    }
+
+
 def _declared_for(plugin: str) -> set[str]:
-    """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別）。
+    """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別 + target の inputs）。
 
     libs/<name>/ のライブラリは専用の env を持たず、共通の env だけを宣言済みとみなす。
     """
     if plugin not in _PLUGIN_ENV_INPUT:
         return _declared_env()
-    return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin])
+    return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin]) | _target_env(plugin)
 
 
 def _all_declared_env() -> set[str]:
-    return _declared_env().union(*(_named_env(name) for name in _PLUGIN_ENV_INPUT.values()))
+    return _declared_env().union(
+        *(_named_env(name) | _target_env(plugin) for plugin, name in _PLUGIN_ENV_INPUT.items())
+    )
 
 
 @pytest.fixture(scope="module")
@@ -380,7 +395,7 @@ def repo_reads() -> dict[str, set[str]]:
     "環境変数の読み取りは、プラグインの env か共通の env に宣言するか、_EXEMPT に理由を添えて載せる"
 )
 def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -> None:
-    """テストスイートが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、そのファイルのあるプラグインの `env` か共通の `env` に宣言されているか、`_EXEMPT` に載っていることを確認します。"""
+    """テストスイートが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、プラグインの `env`・共通の `env`・target の `inputs` のどれかに宣言されているか、`_EXEMPT` に載っていることを確認します。"""
     with given_step("リポジトリの追跡ファイルが読む環境変数の一覧がある"):
         reads = repo_reads
 
@@ -399,6 +414,7 @@ def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -
             "宣言先は、読むファイルのあるプラグインの env、共通の env、_EXEMPT のどれかです。"
             "プラグインの env は nx.json の pecotPluginEnv / pecotvPluginEnv を指します。"
             "結果を左右するなら、そのプラグインの env へ載せてください。"
+            "1 つの target の結果だけを左右するなら、その target の inputs へ載せてください。"
             "全テストスイートに関わるなら、共通の env へ載せてください。"
             "結果を左右しないなら、理由を添えて _EXEMPT へ載せてください:\n"
             + "\n".join(f"  {name}: {files}" for name, files in undeclared.items())
@@ -489,7 +505,7 @@ def test_library_project_files_are_scanned_against_the_common_env() -> None:
 
 @allure.title("プラグインに同梱するライブラリは、そのプラグインの env で宣言済みとみなす")
 def test_bundled_library_is_scanned_against_its_plugin_env() -> None:
-    """`libs/workflow-core` の走査のテストです。同梱先の `pecot-workflow` のプラグインに属するものとして扱い、`test-unit` の入力に `pecotPluginEnv` を持つことを確認します。"""
+    """`libs/workflow-core` の走査のテストです。同梱先の `pecot-workflow` のプラグインに属するものとして扱い、`test` の入力に `pecotPluginEnv` を持つことを確認します。"""
     with given_step("プラグインに同梱するライブラリ libs/workflow-core がある"):
         project_json = _REPO_ROOT / "libs/workflow-core/project.json"
 
@@ -498,10 +514,10 @@ def test_bundled_library_is_scanned_against_its_plugin_env() -> None:
         project = json.loads(project_json.read_text(encoding="utf-8"))
 
     with then_step(
-        "所属するプラグインは pecot-workflow で、test-unit の入力にそのプラグインの env がある"
+        "所属するプラグインは pecot-workflow で、test の入力にそのプラグインの env がある"
     ):
         assert plugin == "pecot-workflow"
-        assert "pecotPluginEnv" in project["targets"]["test-unit"]["inputs"]
+        assert "pecotPluginEnv" in project["targets"]["test"]["inputs"]
 
 
 @allure.title("_EXEMPT の変数は、現在も読み取りが存在する")

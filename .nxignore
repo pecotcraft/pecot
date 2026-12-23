@@ -6,5 +6,5 @@
 /plugins/pecot-visual/samples/
 
 # lock は affected 判定からだけ外す (#1021)。変わるたびに root の project が affected になるため。
-# nx の版は nx-release:test-unit の runtime 入力で見る。
+# nx の版は nx-release:test の runtime 入力で見る。
 /pnpm-lock.yaml

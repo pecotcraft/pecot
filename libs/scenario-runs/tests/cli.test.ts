@@ -189,7 +189,7 @@ describe('scenario-runs allure', () => {
     thenStepSync('結果を書かず、終了コード 1 と理由の 1 行を返す', () => {
       expect(run.code).toBe(1)
       expect(run.stdout).toBe('')
-      expect(run.stderr).toBe('scenario-runs: pecot-tools に @eval の Scenario が無いので、Allure の結果を書けません。@eval の Scenario を追加するか、test-features-records を project.json と report-lanes.json から削除してください\n')
+      expect(run.stderr).toBe('scenario-runs: pecot-tools に @eval の Scenario が無いので、Allure の結果を書けません。@eval の Scenario を追加するか、eval-records を project.json と report-lanes.json から削除してください\n')
       expect(existsSync(path.join(repository.root, 'allure-results'))).toBe(false)
     })
   })

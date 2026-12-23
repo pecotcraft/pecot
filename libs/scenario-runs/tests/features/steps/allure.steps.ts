@@ -262,7 +262,7 @@ When('test-report.yml が、タグのコミットで次のテストスイート�
   write(path.join(automated, '00000000-0000-4000-8000-0000000000aa-result.json'), JSON.stringify({
     uuid: '00000000-0000-4000-8000-0000000000aa',
     name: AUTOMATED_TEST,
-    fullName: `${PROJECT}:test-cli tests/example.test.ts#${AUTOMATED_TEST}`,
+    fullName: `${PROJECT}:test tests/example.test.ts#${AUTOMATED_TEST}`,
     status: 'passed',
     stage: 'finished',
     start: NOW,

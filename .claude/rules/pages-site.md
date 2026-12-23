@@ -81,8 +81,8 @@ paths:
 ## テストレポート
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
-レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 38 本。
-`ci_only` が true の `test-features-system` の 4 本は、`test-report.yml` では実行しない。開発版とリリース版は、ci の run がテスト環境の鍵で実行した結果だけを使う。
+レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 35 本。
+`ci_only` が true の `test-features-sandbox`・`test-features-aws` の 2 本は、`test-report.yml` では実行しない。開発版とリリース版は、ci の run がテスト環境の鍵で実行した結果だけを使う。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
 | 側 | URL | 作られるとき |
@@ -124,7 +124,7 @@ paths:
 | `pages-deploy.yml` の deploy の job | 26 秒〜30 秒 | 46 秒 |
 
 - deploy の job の値は、upload と deploy が 1 つの job だったとき（#804 で分ける前）に測った
-- run の実行の時間が長いのは、どちらの側も `pecot-workflow:test-cli` の tests の job
+- run の実行の時間が長いのは、どちらの側も `pecot-workflow:test`（測定のときの名前は `test-cli`）の tests の job
 - 起動からの時間には、前の run の終わりを concurrency で待つ時間が入る
 - 結果がそろってから公開が変わるまでは、どの回も SC-008 の 30 分に収まる。開発版の長い回は、PR 版の保管と同時に動き、store の job が待った。リリース版の回は、ほとんど report・verify・store・deploy の job の時間で、job の間の空きは合わせて 27 秒だった
 - deploy の job は、`actions/deploy-pages` に渡す `timeout`（300000 ms）に余裕がある。公開の確かめを足した後（#872）は、出そろうまでの 30 秒ほどが加わる
@@ -199,8 +199,8 @@ S3 の `release/history.jsonl` は、`history-get` の job が取り、`history-
 ### 手元でレポートを作る
 
 ```bash
-# 見たいテストスイートを動かす（例: pecot-tools:test-cli）
-pnpm exec nx run pecot-tools:test-cli
+# 見たいテストスイートを動かす（例: pecot-tools:test）
+pnpm exec nx run pecot-tools:test
 python3 libs/ci/src/test_report/generate.py --local --output <作業ディレクトリ>
 pnpm exec allure open <作業ディレクトリ>
 ```

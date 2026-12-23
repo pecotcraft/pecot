@@ -12,8 +12,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 失敗の切り分けに使う step は、名前で区別できるようにする。例: 基盤の失敗は `Start dev container`、テストの失敗は `Run checks` に出る
 - 必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の `analyze (<言語>)` で、ruleset が参照するので job 名を変えない。
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
-- tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-visual:test-cli)`）。
+- tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-workflow:test)`）。
   テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
+  - `report-lanes.json` の `shards` が n のテストスイートは、n 個の job に分かれる。名前の末尾に `(<i>/<n>)` が付く（例: `tests (pecot-visual:test (1/3))`）
 
 # checkout の履歴
 
@@ -23,15 +24,22 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks (lint)` とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する（`ci_only` を除く）
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する（`ci_only` を除く）
+  - `checks` の job は、次の 4 つ
+    - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
+    - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
+  - `pecot-visual:test` は 3 つの job に分ける。job は環境変数 `PECOT_TEST_SHARD` に `<i>/3` を渡し、`run-tests.sh` が実行するテストを選ぶ
+    - 1 つ目は、カバレッジを測定するテストを実行する。2 つ目と 3 つ目は、`cli/tests/e2e/` のテストを vitest の `--shard` で半分ずつ実行する
+    - `shard-results` の job が、3 つの job の Allure の結果を 1 つの `allure-results-<slug>` にまとめる
+      - 3 つの結果の artifact がそろっていないときは、まとめない。開発版のテストレポートが、そのテストスイートを main で実行し直す
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
-  - `pecot-workflow:test-features-system` と `pecot-tools:test-features-system` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
+  - `pecot-workflow:test-features-sandbox` と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow` の書き先は、CI 専用のテスト環境 `pecotcraft/pecot-ci-sandbox` とボード 33。job の環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
-    - `pecot-workflow:test-features-system` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。
+    - `pecot-workflow:test-features-sandbox` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
@@ -53,7 +61,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は、`report-lanes.json` の `ci_only` が true のテストスイートを除いて、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
-  - `ci_only` のテストスイート（`test-features-system`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
+  - `ci_only` のテストスイート（`test-features-sandbox`・`test-features-aws`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する

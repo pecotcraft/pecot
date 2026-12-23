@@ -42,8 +42,11 @@ _CI_ENV = (
     # tests の job が 1 テストスイートを動かすときに渡す。
     "PECOT_NX_LANE",
     "CHECKS_LANE",
+    "CHECKS_NAME",
     "CHECKS_SLUG",
     "CHECKS_PART",
+    "PECOT_TEST_SHARD",
+    "PECOT_NX_LINT_GROUP",
     "PECOT_CI_BROWSER",
 )
 

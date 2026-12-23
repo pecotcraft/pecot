@@ -19,7 +19,7 @@
         }
       ],
       "metadata": {
-        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / lint-defs / test-unit に与える。root の pnpm-lock.yaml は入力にしないので、lock だけの更新では affected に入らない。"
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / lint-defs / test に与える。root の pnpm-lock.yaml は入力にしないので、lock だけの更新では affected に入らない。"
       }
     },
     "lint": {
@@ -95,18 +95,6 @@
       }
     },
     "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": [
-        "test-unit",
-        "test-site",
-        "test-features"
-      ],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。テストスイート（test-*）を dependsOn で束ねる。"
-      }
-    },
-    "test-unit": {
       "executor": "nx:run-commands",
       "inputs": [
         "default",
@@ -119,7 +107,7 @@
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test/allure-results"],
       "dependsOn": [
         "install"
       ],
@@ -127,7 +115,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-unit/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test-unit && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "libs/interface-spec"
       }
     },

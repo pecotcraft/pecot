@@ -1,5 +1,5 @@
 // hooks 配下のファイルを読むテストは、test-hooks だけが実行する（vitest の project hooks）。
-// test-cli の入力に hooks/ を含めないため、cli 側のテストからは hooks/ を読まない。
+// test の入力に hooks/ を含めないため、cli 側のテストからは hooks/ を読まない。
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 

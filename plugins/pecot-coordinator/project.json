@@ -9,7 +9,7 @@
       "cache": false,
       "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
       "metadata": {
-        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / test-skills に与える。"
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / test に与える。"
       }
     },
     "lint": {
@@ -38,48 +38,18 @@
         "cwd": "plugins/pecot-coordinator"
       }
     },
-    "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": ["test-skills", "test-features-records"],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。ほかのプラグインの project と同じく、テストスイート（test-*）を dependsOn で束ねる。"
-      }
-    },
-    "test-features-system": {
-      "executor": "nx:run-commands",
-      "cache": false,
-      "dependsOn": ["install"],
-      "inputs": [
-        "{projectRoot}/tests/features/**/*",
-        "!{projectRoot}/tests/features/runs/**/*",
-        "!{projectRoot}/tests/features/**/*.md",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
-        "runtime",
-        "env"
-      ],
-      "outputs": ["{projectRoot}/test-results/test-features-system/allure-results"],
-      "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュせず、test の全量実行に束ねない。CI は inputs の変わった PR で動かす。"
-      },
-      "options": {
-        "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-coordinator"
-      }
-    },
     "test-features-eval": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI と test の全量実行では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-coordinator --eval"
       }
     },
-    "test-features-records": {
+    "eval-records": {
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
@@ -91,16 +61,16 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
+      "outputs": ["{projectRoot}/test-results/eval-records/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
       },
       "options": {
-        "command": "rm -rf plugins/pecot-coordinator/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-coordinator --out plugins/pecot-coordinator/test-results/test-features-records/allure-results"
+        "command": "rm -rf plugins/pecot-coordinator/test-results/eval-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-coordinator --out plugins/pecot-coordinator/test-results/eval-records/allure-results"
       }
     },
-    "test-skills": {
+    "test": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -115,13 +85,13 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-skills/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
         "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "command": "rm -rf test-results/test/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "plugins/pecot-coordinator"
       }
     },

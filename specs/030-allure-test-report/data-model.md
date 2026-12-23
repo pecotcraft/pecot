@@ -4,20 +4,22 @@
 
 ## レポートのレーン（ReportLane）
 
-`.githooks/scripts/test_report/report-lanes.json` の 1 項目。nx の `test-*` の target を全部並べる。
+`libs/ci/src/test_report/report-lanes.json` の 1 項目。nx の `test`・`test-*`・`eval-records` の target を全部並べる。
 
 | 欄 | 例 | 決まり |
 |---|---|---|
 | `project` | `pecot-workflow` | nx の project の名前 |
-| `target` | `test-hooks` | nx の target の名前。`test-` で始まる |
+| `target` | `test-hooks` | nx の target の名前。`test`・`test-<名前>`・`eval-records` のどれか |
 | `plugin` | `pecot-workflow` | リリース版の単位のレーンなら、その名前。単位に属さないレーン（libs・`.githooks`）は持たない |
 | `results` | `plugins/pecot-workflow/test-results/test-hooks/allure-results` | レポートに入れるレーンだけが持つ。結果のディレクトリ。リポのルートからのパス |
 | `excluded` | `node --test` | レポートに入れないレーンだけが持つ。入れない理由。今は持つレーンが無い |
+| `ci_only` | `true` | テスト環境の鍵が要り、ci の run だけが実行するレーンだけが持つ |
+| `shards` | `3` | ci が複数の job に分けて実行するレーンだけが持つ。job の数で、2 以上の整数。結果は、レーンの 1 つの artifact にまとめる |
 
 決まり:
 
 - `results` と `excluded` は、どちらか一方だけを持つ
-- nx の `test-*` の target は、全部この一覧にある。無い target があると、`.githooks/tests/test_report_lanes.py` が落ちる
+- nx の `test`・`test-*`・`eval-records` の target は、全部この一覧にある。無い target があると、`libs/ci/tests/test_report_lanes.py` が落ちる
 - `results` は、その target の nx の `outputs` にある
 - `results` の最後のディレクトリの名前は `allure-results`
 - 2026-11-26 に、レポートのレーンを nx の `test-*` のすべてに改めた（spec の FR-002）。`excluded` を持つレーンは、#809・#810 で無くなる
@@ -77,12 +79,12 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 形（`report-sources.json`）。`generate.py` が読むのは `runs` と `latest` で、`commit` は 40 桁の 16 進、`lanes`・`lane` は `<project>:<target>`。
 
 ```json
-{"side": "dev", "runs": [{"commit": "<SHA>", "lanes": ["pecot-workflow:test-cli"]}], "missing": [],
- "latest": [{"lane": "pecot-tools:test-cli", "commit": "<SHA>", "run_id": 123, "from_run": 456, "artifact": "allure-results-pecot-tools-test-cli"}]}
+{"side": "dev", "runs": [{"commit": "<SHA>", "lanes": ["pecot-workflow:test"]}], "missing": [],
+ "latest": [{"lane": "pecot-tools:test-features-aws", "commit": "<SHA>", "run_id": 123, "from_run": 456, "artifact": "allure-results-pecot-tools-test-features-aws"}]}
 ```
 
 - 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
-- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-system`）は、`runs` に含めない（2026-12-21 に #1402 で決めた）
+- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-sandbox`・`test-features-aws`）は、`runs` に含めない（2026-12-21 に #1402 で決めた）
   - 開発版は ci の結果を `latest` に記録する。どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない
   - リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない
 - リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない

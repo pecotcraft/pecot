@@ -1,6 +1,6 @@
 ---
 name: ci-repro
-description: PR の CI（checks (lint) や tests (<project>:<target>)）が落ちたとき、ローカルのテスト環境で同じ失敗を再現して落ちたテストを特定する手順。CI の失敗の調査・再現・再実行のときに使う。
+description: PR の CI（checks (hooks)・checks (lint-<組>) や tests (<project>:<target>)）が落ちたとき、ローカルのテスト環境で同じ失敗を再現して落ちたテストを特定する手順。CI の失敗の調査・再現・再実行のときに使う。
 ---
 
 # CI の失敗をローカルのテスト環境で再現する
@@ -14,27 +14,35 @@ description: PR の CI（checks (lint) や tests (<project>:<target>)）が落�
      NX_SKIP_NX_CACHE=true PECOTV_E2E_CEILING_SCALE=3 pnpm exec nx run <project>:<target>
      ```
 
+     - job 名の末尾に `(2/3)` のような番号があるテストスイートは、CI が複数の job に分けて実行している。同じ部分だけを実行するには、先頭に `PECOT_TEST_SHARD=2/3` を足す
+
    - 変更が届いたテストスイートすべて
 
      ```
      NX_SKIP_NX_CACHE=true pre-commit run --hook-stage manual nx-affected-tests --from-ref origin/main --to-ref HEAD
      ```
 
-   - `checks (lint)`（CI は version plan の確認を動かさないので `SKIP` でそろえる）
+   - `checks (hooks)`（CI は version plan の確認を動かさないので `SKIP` でそろえる）
 
      ```
      pre-commit run --from-ref origin/main --to-ref HEAD
      SKIP=check-version-plan-required pre-commit run --hook-stage pre-push --from-ref origin/main --to-ref HEAD
      ```
 
-4. 特定できたら、そのテストだけを再実行する。`<scope>` はテストスイート名 `test-<scope>` に当たる
+   - `checks (lint-<組>)`（`<組>` は job 名の `lint-` の後ろで、`pecot-workflow`・`pecot-visual`・`others` のどれか）
+
+     ```
+     PECOT_NX_LINT_GROUP=<組> pre-commit run --hook-stage manual nx-affected-lint --from-ref origin/main --to-ref HEAD
+     ```
+
+4. 特定できたら、そのテストだけを再実行する。`--scope=cli` は target の `test` に、ほかの `<scope>` は `test-<scope>` に当たる
 
    ```
-   plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<py|cli|hooks|skills>
+   plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<cli|hooks|skills|release>
    plugins/pecot-visual/cli/bin/run-tests.sh --scope=<cli|slidev|hooks|release|skills>
    plugins/pecot-tools/cli/bin/run-tests.sh --scope=<cli|release>
    ```
 
-   - githooks は `libs/ci/bin/run-pytest.sh <file>`。text-rules・workflow-core・interface-spec・nx-release には `run-tests.sh` が無いので、手順 3 の `nx run` を使う
+   - githooks と ci は `libs/ci/bin/run-pytest.sh <file>`。text-rules・workflow-core・interface-spec・nx-release には `run-tests.sh` が無いので、手順 3 の `nx run` を使う
 
 `pre-commit run` は staged でない変更を退避して index の内容で動くので、直しは `git add` してから打ち直します。

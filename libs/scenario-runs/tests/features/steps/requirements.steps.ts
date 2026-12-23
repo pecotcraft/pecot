@@ -196,7 +196,7 @@ Then('その Rule の行に `requirement id must be 1 per Rule` と出力し、�
 // テストレポートを作る。generate.py の main() を、一時のリポの root と report-lanes.json で呼ぶ。結果のディレクトリは world.results
 function writeGenerateWrapper(world: FeatureRunWorld): void {
   mkdirSync(world.fixture, { recursive: true })
-  writeFileSync(path.join(world.fixture, 'report-lanes.json'), `${JSON.stringify([{ project: 'sample', target: 'test-unit', results: 'allure-results' }])}\n`)
+  writeFileSync(path.join(world.fixture, 'report-lanes.json'), `${JSON.stringify([{ project: 'sample', target: 'test', results: 'allure-results' }])}\n`)
   writeFileSync(path.join(world.fixture, 'generate-local.py'), [
     'import runpy, sys',
     'from pathlib import Path',

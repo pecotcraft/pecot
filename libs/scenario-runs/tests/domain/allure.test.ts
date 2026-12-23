@@ -54,7 +54,7 @@ describe('allureResult', () => {
         { name: 'epic', value: 'pecot-workflow' },
         { name: 'feature', value: 'w-help' },
         { name: 'project', value: 'pecot-workflow' },
-        { name: 'lane', value: 'test-features-records' },
+        { name: 'lane', value: 'eval-records' },
         { name: 'layer', value: 'system' },
         { name: 'severity', value: 'normal' },
         { name: 'tag', value: '@system' },

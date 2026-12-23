@@ -396,7 +396,7 @@ def test_pull_request_run_with_other_conclusion_is_dropped(conclusion: str | Non
 
 @allure.title("pull_request の run は、その PR の artifact が {names} だと破棄する")
 @pytest.mark.parametrize(
-    "names", [[], ["pages-junit-pecot-tools-test-cli"], ["pages-side-pr-6"], ["pages-side-dev"]]
+    "names", [[], ["pages-junit-pecot-tools-test"], ["pages-side-pr-6"], ["pages-side-dev"]]
 )
 def test_pull_request_run_without_its_pr_artifact_is_dropped(names: list[str]) -> None:
     """`pull_request` の run の artifact に、その PR 用の `pages-side-pr-5` が存在しない場合のテストです。側と artifact は決まらず、理由に `pages-side-pr-5` を含めることを確認します。"""
@@ -656,17 +656,17 @@ REPORT_HEAD = "cc8e7b6bb7a45ac768fa995df639dd45313df27a"
 _RESULTS = [
     f"allure-results-{lane}"
     for lane in (
-        "pecot-workflow-test-cli",
-        "pecot-tools-test-cli",
-        "pecot-visual-test-cli",
+        "pecot-workflow-test",
+        "pecot-tools-test",
+        "pecot-visual-test",
         "githooks-test-nx-affected",
         "pecot-workflow-test-hooks",
         "pecot-workflow-test-skills",
-        "githooks-test-ci",
-        "interface-spec-test-unit",
+        "githooks-test",
+        "interface-spec-test-release",
         "githooks-test-checks",
         "githooks-test-nx-cache",
-        "text-rules-test-unit",
+        "text-rules-test-release",
         "interface-spec-test-site",
     )
 ]

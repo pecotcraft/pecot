@@ -312,7 +312,7 @@ def _resolve_sources(tmp_path: Path, side: str, stdout: dict[str, Any]) -> tuple
     return calls, output, summary
 
 
-_DEV_JOB = {"lane": "p:test-cli", "slug": "p-test-cli", "results": "r", "commit": _SHA}
+_DEV_JOB = {"lane": "p:test", "slug": "p-test", "results": "r", "commit": _SHA}
 
 
 @allure.title(
@@ -328,7 +328,7 @@ def test_side_resolves_dev_with_dev_sources(
 ) -> None:
     """`Resolve report sources` の step を `dev` で実行した場合のテストです。`dev_sources.py resolve` にコミットとリポジトリが渡され、`report` が常に `true` で、`run_tests` が matrix の有無で決まることを確認します。"""
     with given_step("dev の元を返す script のテストダブルと、元の有無に応じた matrix がある"):
-        runs = [{"commit": _SHA, "lanes": ["p:test-cli"]}] if jobs else []
+        runs = [{"commit": _SHA, "lanes": ["p:test"]}] if jobs else []
         sources = {"side": "dev", "runs": runs, "missing": [], "latest": []}
     with when_step("dev で report の元を決める step を実行する"):
         calls, output, summary = _resolve_sources(
@@ -503,13 +503,13 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
     """`Stage results` の step を一時的な git リポジトリで実行した場合のテストです。`source.json` にテストスイートと HEAD のコミットが書かれ、テスト結果は存在するときだけコピーされることを確認します。"""
     with given_step("一時の git リポジトリと、結果の有無に応じた環境がある"):
         repo, head = _stage_repo(tmp_path)
-        results = ".githooks/test-results/test-ci/allure-results"
+        results = ".githooks/test-results/test/allure-results"
         if with_results:
             (repo / results).mkdir(parents=True)
             (repo / results / "1-result.json").write_text("{}", encoding="utf-8")
         temp = tmp_path / "runner-temp"
         temp.mkdir()
-        env = {"RUNNER_TEMP": str(temp), "RESULTS": results, "CHECKS_LANE": "githooks:test-ci"}
+        env = {"RUNNER_TEMP": str(temp), "RESULTS": results, "CHECKS_LANE": "githooks:test"}
 
     with when_step("結果を集める step の run を実行する"):
         result = _bash(_step("tests", "Stage results")["run"], repo, env)
@@ -517,8 +517,8 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
     with then_step("source.json にテストスイートと commit が書かれ、結果があるときだけ写される"):
         assert result.returncode == 0, result.stderr
         stage = temp / "test-report-results"
-        source = json.loads(read_output(stage / ".githooks/test-results/test-ci/source.json"))
-        assert source == {"lane": "githooks:test-ci", "commit": head}
+        source = json.loads(read_output(stage / ".githooks/test-results/test/source.json"))
+        assert source == {"lane": "githooks:test", "commit": head}
         assert (stage / results / "1-result.json").is_file() == with_results
 
 
@@ -632,11 +632,11 @@ def test_side_reports_release_with_only_ci_results(tmp_path: Path) -> None:
     with given_step("latest だけを持つ release の材料を返す script のテストダブルがある"):
         latest = [
             {
-                "lane": "p:test-features-system",
+                "lane": "p:test-features-sandbox",
                 "commit": _SHA,
                 "run_id": 7,
                 "from_run": 7,
-                "artifact": "allure-results-p-test-features-system",
+                "artifact": "allure-results-p-test-features-sandbox",
             }
         ]
         sources = {"side": "release", "runs": [], "missing": [], "latest": latest}

@@ -75,7 +75,9 @@ paths:
 
 ## 実行するテストスイート
 
-- システムテストとシステム統合テストの Scenario は、`test-features-system` だけで実行する。`test-features` は、どちらも実行しない
+- テスト環境につなぐ target は、`test-features-sandbox` と `test-features-aws` の 2 つとする
+- この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する。その project の `test-features` は、どちらも実行しない
+- pecot-visual は、テスト環境につなぐ target を持たない。システムテストの Scenario は `test-features` が実行する
 
 ## test-levels.txt
 
