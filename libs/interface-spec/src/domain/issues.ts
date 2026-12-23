@@ -17,6 +17,7 @@ const UNUSED_VALUES: Readonly<Record<string, string>> = {
   effects: 'write [] if none',
   prerequisites: 'write [] if none',
   default_notes: 'write {} if none',
+  behaviors: 'write [] if none',
   common_behaviors: 'write [] if none',
 }
 

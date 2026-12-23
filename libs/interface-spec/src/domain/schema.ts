@@ -137,7 +137,7 @@ export const authoredEntrySchema = z.strictObject({
   idempotent: z.boolean(),
   examples: z.array(callExample),
   default_notes: z.record(z.string(), authoredText),
-  behaviors: z.array(behaviorSchema).min(1),
+  behaviors: z.array(behaviorSchema),
 })
 
 export const authoredFileSchema = z.strictObject({
