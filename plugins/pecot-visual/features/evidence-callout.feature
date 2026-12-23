@@ -1,5 +1,5 @@
 @component
-Feature: エビデンスの xlsx の吹き出しの注記
+Feature: evidence_create
 
   Rule: 吹き出しの注記は、画像の右の余白に配置する
 

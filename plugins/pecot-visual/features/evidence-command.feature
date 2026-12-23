@@ -1,5 +1,5 @@
 @component
-Feature: エビデンスの xlsx の「実行コマンド」シート
+Feature: evidence_create
 
   Rule: 項目に SQL やコマンドを記述すると、別シート「実行コマンド」に載せる
 

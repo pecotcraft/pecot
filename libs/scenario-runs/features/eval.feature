@@ -1,5 +1,5 @@
 @component
-Feature: eval の実行
+Feature: test-features-eval
 
   @req-eval-001
   Rule: eval は、固定のモデルとプラグイン有りの 1 通りで 3 回流し、閾値 1.0 で合否を決める

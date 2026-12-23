@@ -1,4 +1,4 @@
-Feature: pecot-workflow
+Feature: PreToolUse
   エージェントは、止められた gh のコマンドの代わりに、どのスキルの手順で進めるかを知りたい
 
   @req-pecot-workflow-hook-guidance-001

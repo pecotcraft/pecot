@@ -1,4 +1,4 @@
-Feature: pecot-workflow
+Feature: pecot-workflow-playwright
   エージェントは、作業ディレクトリに保存したページを、サーバを起動せずにブラウザで開きたい
 
   @req-pecot-workflow-playwright-001

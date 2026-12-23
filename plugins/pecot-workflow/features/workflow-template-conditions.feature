@@ -1,5 +1,5 @@
 @component
-Feature: pecot-actions のワークフローの job の実行の条件
+Feature: 処理タイミング
   利用者は、公開リポに置いた pecot-board-sync.yml と pecot-handoff.yml を、PR の契機で安全に動かしたい
 
   Rule: 同じリポのブランチの PR がマージされると、board-sync と handoff の job が動く
