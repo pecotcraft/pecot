@@ -210,10 +210,13 @@ async function main([sourcesFile, work, out]) {
   await Promise.all(targets.map(({ source, directory }) => (source.files ? fetchFiles : fetchSource)(source, directory)))
   const labels = new Set()
   const lines = []
-  for (const { source, directory } of targets) {
-    await readSource(directory, labels, lines, source.files ? FILE_READERS : REPOSITORY_READERS)
-  }
   await mkdir(out, { recursive: true })
+  for (const { source, directory } of targets) {
+    const start = lines.length
+    await readSource(directory, labels, lines, source.files ? FILE_READERS : REPOSITORY_READERS)
+    // URL で指定した文書は、その文書の用語だけを探せるよう、本文を文書ごとのファイルにも書く
+    if (source.files) await writeFile(path.join(out, `${source.name}.txt`), lines.slice(start).join('\n') + '\n')
+  }
   await writeFile(path.join(out, 'labels.txt'), [...labels].toSorted(byCodePoint).join('\n') + '\n')
   await writeFile(path.join(out, 'text.txt'), lines.join('\n') + '\n')
   return { labels: labels.size, lines: lines.length }

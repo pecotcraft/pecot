@@ -47,7 +47,7 @@ Step の本文に収まらない決まり・ツールの手順・表・例を、
 
 ### Step 5: 文の推敲
 
-[Claude が日本語を書くときの規則](../japanese-writing/references/rules.md) を、最後まで読む。
+[日本語スタイルガイド](../japanese-writing/references/rules.md) を、最後まで読む。
 作成・修正した SKILL.md と references を、[文の決まり](references/wording.md) の節ごとと、その規則に照らして読み直し、修正する。
 
 ### Step 6: 子の Claude による評価と修正

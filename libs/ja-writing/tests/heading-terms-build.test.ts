@@ -99,8 +99,8 @@ describe('heading-terms.mjs', () => {
     })
   })
 
-  it('URL のファイルを取得し、短い行を項目名の一覧に、すべての行を本文の一覧に書く', async () => {
-    await explains('一覧を作る `heading-terms.mjs` のテストです。参照する文書を URL で指定した場合に、ファイルを取得し、20 字以下で句読点の無い行を項目名の一覧に、すべての行を本文の一覧に書くことを確認します。')
+  it('URL のファイルを取得し、短い行を項目名の一覧に、すべての行を本文の一覧と文書ごとのファイルに書く', async () => {
+    await explains('一覧を作る `heading-terms.mjs` のテストです。参照する文書を URL で指定した場合に、ファイルを取得し、20 字以下で句読点の無い行を項目名の一覧に、すべての行を本文の一覧と `<文書の名前>.txt` に書くことを確認します。')
     const created = await temporaryDirectory()
     directory = created
     const content = '取消処理\n\n帳票の出力項目を、発注者と開発者が合意する。\n'
@@ -115,11 +115,14 @@ describe('heading-terms.mjs', () => {
       const labels = await readFile(path.join(out, 'labels.txt'), 'utf8')
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
       const text = await readFile(path.join(out, 'text.txt'), 'utf8')
-      return { labels: labels.split('\n'), text: text.split('\n') }
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
+      const guide = await readFile(path.join(out, 'guide.txt'), 'utf8')
+      return { labels: labels.split('\n'), text: text.split('\n'), guide }
     })
     thenStepSync('書いた一覧が期待どおりになる', () => {
       expect(output.labels).toEqual(['取消処理', ''])
       expect(output.text).toEqual(['取消処理', '帳票の出力項目を、発注者と開発者が合意する。', ''])
+      expect(output.guide).toBe('取消処理\n帳票の出力項目を、発注者と開発者が合意する。\n')
     })
   })
 

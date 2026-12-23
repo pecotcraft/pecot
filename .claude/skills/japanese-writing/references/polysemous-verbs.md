@@ -2,7 +2,7 @@
 
 規則「多義的な動詞の使用」に違反する可能性のある動詞を、textlint の規則 `@pecot/ja-writing/no-polysemous-verb` が報告します。
 規則の本体は `libs/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にします。
-規則の文は [Claude が日本語を書くときの規則](rules.md) の「3. 多義的な動詞の使用」にあります。
+規則の文は [日本語スタイルガイド](rules.md) の「3. 多義的な動詞の使用」にあります。
 
 ## 報告の対象
 

@@ -6,7 +6,7 @@
 ## 参照する文書
 
 規則は、次の公式の日本語の文書を参照します。
-取得する版とパスは、`libs/ja-writing/src/resources/heading-terms-sources.json` に記載しています。
+取得する版・パス・URL は、`libs/ja-writing/src/resources/heading-terms-sources.json` に記載しています。
 
 | 文書 | 取得するもの | ライセンス |
 |---|---|---|
@@ -14,13 +14,16 @@
 | MDN Web Docs | mdn/translated-content の `files/ja` | CC BY-SA 2.5 |
 | Python の文書 | python/python-docs-ja の PO ファイル | PSF ライセンス |
 | Visual Studio Code の UI | microsoft/vscode-loc の `vscode-language-pack-ja` | MIT |
+| IPA の「機能要件の合意形成ガイド」 | IPA のサイトの 7 編の PDF | ガイドの使用条件（Copyright©2010 IPA） |
 
 導入のスクリプトは、これらの文書から次の 2 つの一覧を作ります。
 
 | 一覧 | 内容 |
 |---|---|
-| 項目名 | Markdown の見出しと front matter の `title`、表のセル（20 字以下）、箇条書きの先頭の太字、PO の訳文（20 字以下で「、」「。」を含まない）、UI の文字列（20 字以下で「。」を含まない）。どれも 40 字以下で、日本語の文字を含むもの |
+| 項目名 | Markdown の見出しと front matter の `title`、表のセル（20 字以下）、箇条書きの先頭の太字、PO の訳文（20 字以下で「、」「。」を含まない）、UI の文字列（20 字以下で「。」を含まない）、PDF の行（20 字以下で「、」「。」を含まない）。どれも 40 字以下で、日本語の文字を含むもの |
 | 本文 | 文書の全文。空白を除いた行 |
+
+ガイドの使用条件は、複製を許可し、公衆送信を禁止しています。そのため、ガイドの本文はリポに追加せず、導入のときに取得します。ガイドの本文は、導入先の `ipa-requirements-guide.txt` にも書き出します。
 
 ## 検出の仕組み
 
@@ -83,6 +86,8 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 | `license` | 文書のライセンス |
 
 一覧は、拡張子が `.md`・`.po`・`.json` のファイルから作ります。
+
+公式の文書が PDF かテキストのファイルで公開されていれば、`repository`・`commit`・`paths` の代わりに、`files` を記載します。`files` は、ファイルごとの `url` と `sha256` の並びです。PDF は `pdftotext` でテキストに変換します。
 追加したら、リポのルートで `bash libs/ja-writing/bin/setup-resources.sh heading-terms` を実行し、一覧を作り直します。
 定義の変更は PR の差分に表れ、利用者がレビューします。
 
@@ -93,5 +98,5 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 - Step 1 の `setup-resources.sh` が 0 以外で終わった。理由は、出力の `error:` で始まる行にある
 - textlint が、`The reference list for item names is not installed` で始まる文を報告した
 
-一覧の作成は、文書の取得を含めて約 15 秒かかり、導入先に約 60 MB を使います。
+一覧の作成は、文書の取得を含めて約 15 秒かかり、導入先に約 65 MB を使います。
 導入先は `${XDG_CACHE_HOME:-~/.cache}/pecot/ja-writing/heading-terms` です。
