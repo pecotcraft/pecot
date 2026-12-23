@@ -32,7 +32,10 @@ _EXEMPT: dict[str, str] = {
         "libs/ci/tests/test_sandbox_environment.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
         "外の値は結果を左右しない"
     ),
-    "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
+    "AWS_SESSION_TOKEN": (
+        "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
+        "合否は資格情報の値で変わらない"
+    ),
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
         "pecot-workflow:test-features-github が読む。CI が渡す GitHub App の値で、"
         "組織の変数で決まり、PR の変更では変わらない"
