@@ -561,7 +561,7 @@ jobs:
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
-      # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のテスト環境で同時に実行する。空きが無ければ待たず、1 つ目だけで実行する。
+      # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のテスト環境で同時に実行する。空きが 2 つ以下なら選ばず、1 つ目だけで実行する。ほかの run の 1 つ目のテスト環境を残すため。
       - name: Claim second sandbox environment
         id: sandbox-claim-second
         if: steps.sandbox-claim.outputs.repository != ''
@@ -570,6 +570,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_RUN_TOKEN: ${{ github.token }}
           PECOT_SANDBOX_CLAIM_TIMEOUT: '0'
+          PECOT_SANDBOX_CLAIM_KEEP_FREE: '2'
         run: |
           set -euo pipefail
           libs/ci/bin/sandbox-environment.sh claim > "$RUNNER_TEMP/sandbox-environment-second"

@@ -205,6 +205,7 @@ def test_system_tests_claim_second_sandbox_environment_without_waiting() -> None
     with then_step("待たずに選び、失敗しても続け、テストの後に片付けて「空き」に戻す"):
         second = "${{ steps.sandbox-claim-second.outputs.repository }}"
         assert claim["env"]["PECOT_SANDBOX_CLAIM_TIMEOUT"] == "0"
+        assert claim["env"]["PECOT_SANDBOX_CLAIM_KEEP_FREE"] == "2"
         assert claim["continue-on-error"] is True
         assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in claim["run"]
         assert names.index("Claim sandbox environment") < names.index(
