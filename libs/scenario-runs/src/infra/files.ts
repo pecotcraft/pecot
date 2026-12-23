@@ -44,7 +44,7 @@ export function featureScenarios(file: string, feature: string): (ScenarioEntry 
   return entries
 }
 
-// project の <tests>/features/ の下の .feature を、リポのルートからのパスの順に返す
+// project の features/ の下の .feature を、リポのルートからのパスの順に返す
 function featureFiles(repositoryRoot: string, project: ScenarioProject): { readonly absolute: string, readonly feature: string }[] {
   const directory = featuresDirectory(project)
   const absolute = path.join(repositoryRoot, directory)
@@ -64,7 +64,7 @@ export function isSystemLevel(tags: ReadonlySet<string>): boolean {
 }
 
 /**
-project の <tests>/features/ の下の .feature から、@system と @system-integration の Scenario を、パスと行の順に返す
+project の features/ の下の .feature から、@system と @system-integration の Scenario を、パスと行の順に返す
 */
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
   return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)

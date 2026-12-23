@@ -114,6 +114,7 @@ export default defineConfig(
       'src/eslint/test-description.ts',
       'src/vitest/rule-tester.ts',
       'tests/**/*.ts',
+      'features/**/*.ts',
     ],
     rules: { '@typescript-eslint/prefer-readonly-parameter-types': 'off' },
   },

@@ -14,7 +14,7 @@ import { temporaryRepository } from '../_helpers/repository.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURES = 'plugins/pecot-tools/cli/tests/features'
+const FEATURES = 'plugins/pecot-tools/features'
 const RECORD: ScenarioRecord = {
   kind: 'assert',
   result: 'passed',

@@ -441,7 +441,7 @@ DEFS_ONLY = "Sample\n======\n\n.. iface-defs:: sample\n"
 
 def _requirement(rid: str, rule: str, kind: str, name: str) -> dict[str, Any]:
     subject = {"kind": kind, "product": "sample", "name": name}
-    file = "plugins/sample/tests/features/a.feature"
+    file = "plugins/sample/features/a.feature"
     return {"id": rid, "rule": rule, "feature": name, "file": file, "line": 3, "subject": subject}
 
 

@@ -65,7 +65,7 @@ const REQ_PREFIX = /^@req-/i;
 const REQ_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
 // 識別子を読む interface-spec・test_report の正規表現と同じ文字
 const REQ_STEM = /^[\d_a-z-]+$/;
-const FEATURE_FILE = /(^|\/)tests\/features\/.*\.feature$/;
+const FEATURE_FILE = /(^|\/)features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
 
 const isRequirement = (tag) => REQ_PREFIX.test(tag.name);
@@ -116,7 +116,7 @@ const walk = (directory) =>
     return entry.name.endsWith(".feature") ? [join(directory, entry.name)] : [];
   });
 
-// root の下の tests/features の .feature。git 管理下なら git ls-files、そうでなければ走査する
+// root の下の features の .feature。git 管理下なら git ls-files、そうでなければ走査する
 const featureFiles = (root) => {
   let listed;
   try {

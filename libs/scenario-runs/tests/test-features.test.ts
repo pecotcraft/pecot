@@ -11,7 +11,7 @@ import type { TemporaryRepository } from './_helpers/repository.js'
 import { thrownMessage } from './_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
-const FEATURES = 'plugins/pecot-tools/cli/tests/features'
+const FEATURES = 'plugins/pecot-tools/features'
 const CONFIG = `${FEATURES}/cucumber.mjs`
 const GHERKIN = [
   'Feature: f',
@@ -180,11 +180,11 @@ describe('testFeatures --features', () => {
     const cwd = givenStepSync('libs/scenario-runs にいる', () => path.resolve(import.meta.dirname, '..'))
     const runner = givenStepSync('default が 2 を返す cucumber-js の代わりがある', () => fakeRunner([2, 0]))
     const codes = whenStepSync('--eval の有り無しで実行する', () => [
-      testFeatures(['--features', 'tests/features'], cwd, runner.run),
-      testFeatures(['--features', 'tests/features', '--eval'], cwd, runner.run),
+      testFeatures(['--features', 'features'], cwd, runner.run),
+      testFeatures(['--features', 'features', '--eval'], cwd, runner.run),
     ])
     thenStepSync('profile ごとに渡し、0 でない終了コードを返す', () => {
-      const config = path.join(cwd, 'tests/features/cucumber.mjs')
+      const config = path.join(cwd, 'features/cucumber.mjs')
       expect(codes).toEqual([2, 0])
       expect(runner.runs).toEqual([
         { config, profile: 'default', tags: '@system or @system-integration', paths: [], cwd },
@@ -202,13 +202,13 @@ describe('testFeatures の失敗', () => {
     { case: '--features に --all', arguments_: ['--features', 'x', '--all'], message: '--features には --eval だけを付けられます。' },
     { case: '--eval の無い --rerun', arguments_: ['--project', 'pecot-tools', '--rerun'], message: '--rerun は --eval と一緒に指定します。' },
     { case: '--eval の無い --all', arguments_: ['--project', 'pecot-tools', '--all'], message: '--all は --eval と一緒に指定します。' },
-    { case: '普段の実行に @eval の Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:8'], message: '@eval の Scenario は test-features-eval で実行します: plugins/pecot-tools/cli/tests/features/a.feature:8' },
+    { case: '普段の実行に @eval の Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:8'], message: '@eval の Scenario は test-features-eval で実行します: plugins/pecot-tools/features/a.feature:8' },
     { case: 'eval の実行に assert の Scenario', arguments_: ['--project', 'pecot-tools', '--eval', 'a.feature:4'], message: '@eval の Scenario ではありません。--eval を付けずに実行します' },
     { case: '廃止した --release', arguments_: ['--project', 'pecot-tools', '--release'], message: 'Unknown option' },
     { case: '--all と Scenario', arguments_: ['--project', 'pecot-tools', '--eval', '--all', 'a.feature:8'], message: '--all と <feature>:<line> は一緒に指定できません' },
     { case: 'シナリオを持たない project', arguments_: ['--project', 'workflow-core'], message: 'シナリオを持つ project ではありません: workflow-core' },
     { case: '行の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature'], message: 'Scenario は <feature>:<line> で指定してください: a.feature' },
-    { case: 'features の外', arguments_: ['--project', 'pecot-tools', '../../../../../README.feature:1'], message: 'pecot-tools の plugins/pecot-tools/cli/tests/features の下の .feature ではありません' },
+    { case: 'features の外', arguments_: ['--project', 'pecot-tools', '../../../../../README.feature:1'], message: 'pecot-tools の plugins/pecot-tools/features の下の .feature ではありません' },
     { case: 'Scenario の無い行', arguments_: ['--project', 'pecot-tools', 'a.feature:5'], message: 'その行に Scenario がありません: a.feature:5' },
     { case: '@system の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:12'], message: '@system か @system-integration の Scenario ではありません。ほかの Scenario は pecot-tools:test-features で実行します: a.feature:12' },
   ])('引数が違うとき（$case）は、cucumber-js を起動せず、例外にする', async ({ arguments_, message }) => {

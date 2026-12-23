@@ -73,7 +73,7 @@ draft: false
 - Red — 3f9c2a1 で 1 件失敗
 
   ```console
-  $ npx cucumber-js tests/features/export-csv.feature
+  $ npx cucumber-js features/export-csv.feature
   Error: unknown option: --format
   1 scenario (1 failed)
   ```
@@ -81,7 +81,7 @@ draft: false
 - Green — 8b1e4d7 で 1 件パス
 
   ```console
-  $ npx cucumber-js tests/features/export-csv.feature
+  $ npx cucumber-js features/export-csv.feature
   1 scenario (1 passed)
   ```
 
