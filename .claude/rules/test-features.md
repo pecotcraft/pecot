@@ -52,6 +52,8 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
 
 `.feature` は、Rule の対象の project の `features/` に配置します。1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載します。
 
+事項は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章が定義する、機能要件と非機能要件の事項です。Rule を記載する事項は、DS-100 の事項の定義を読んで選択します。
+
 ### 機能
 
 - 利用者が使う機能 1 つにつき、Feature を 1 つ作成する
