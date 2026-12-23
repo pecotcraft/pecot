@@ -1,0 +1,39 @@
+name: delete fixed ci sandboxes
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/delete-fixed-ci-sandboxes.yml
+
+permissions: {}
+
+jobs:
+  delete:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create sandbox token
+        id: sandbox-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      - name: Delete fixed sandbox repositories
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: |
+          failed=0
+          for name in pecot-ci-sandbox pecot-ci-sandbox-2 pecot-ci-sandbox-3 pecot-ci-sandbox-4 pecot-ci-sandbox-5 pecot-ci-sandbox-6 pecot-ci-sandbox-7 pecot-ci-sandbox-8; do
+            if gh api -X DELETE "repos/pecotcraft/$name" --silent; then
+              echo "deleted pecotcraft/$name"
+            elif [ "$(gh api "repos/pecotcraft/$name" --silent 2>&1 | grep -c 'HTTP 404')" -gt 0 ]; then
+              echo "already gone pecotcraft/$name"
+            else
+              echo "::error::failed to delete pecotcraft/$name"
+              failed=1
+            fi
+          done
+          exit "$failed"
