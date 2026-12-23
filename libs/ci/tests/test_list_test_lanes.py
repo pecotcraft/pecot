@@ -149,9 +149,16 @@ def _parse(stdout: str, lint: str = "run") -> tuple[list[dict], str]:
     return json.loads(lines[0][len("lanes=") :]), lines[1][len("count=") :]
 
 
-def _job(lane: str) -> dict[str, str]:
-    """分けないテストスイートの job。name は lane と同じで、shard は空になる。"""
-    return {"lane": lane, "slug": lane.replace(":", "-"), "name": lane, "shard": ""}
+def _job(lane: str, scenarios: list[str] | None = None) -> dict[str, str]:
+    """分けないテストスイートの job。name は lane と同じで、shard は空になる。scenarios は、全件なら空文字になる。"""
+    picked = "" if scenarios is None else json.dumps(scenarios, ensure_ascii=False)
+    return {
+        "lane": lane,
+        "slug": lane.replace(":", "-"),
+        "name": lane,
+        "shard": "",
+        "scenarios": picked,
+    }
 
 
 def _shard_lanes(stdout: str) -> tuple[list[dict], str]:
@@ -326,6 +333,7 @@ def test_sharded_lane_becomes_one_job_per_shard(env: _Env) -> None:
                 "slug": f"p-test-{i}of3",
                 "name": f"p:test ({i}/3)",
                 "shard": f"{i}/3",
+                "scenarios": "",
             }
             for i in (1, 2, 3)
         ] + [_job("q:test-hooks")]
@@ -635,18 +643,18 @@ def outside(env: _Env) -> _Env:
 
 
 @allure.title(
-    "テスト環境につなぐ target の Scenario の step を変更すると、nx が選ばなくても、そのテストスイートを出力する"
+    "テスト環境につなぐ target の Scenario の step を変更すると、nx が選ばなくても、その Scenario だけを実行するテストスイートを出力する"
 )
 def test_changed_scenario_adds_outside_lane(outside: _Env) -> None:
-    """`.feature` を `nx` の入力にしないテストスイートのテストです。実行する Scenario の step を変更した場合に、`nx affected` がテストスイートを選ばなくても、`lanes` に出力することを確認します。"""
+    """`.feature` を `nx` の入力にしないテストスイートのテストです。実行する Scenario の step を変更した場合に、`nx affected` が選ばなくても、変更した Scenario だけを `scenarios` に持つ job を出力することを確認します。"""
     with given_step("base の後に、実行する Scenario の step を変更している"):
         base = outside.head
         head = _commit_feature(outside, "a.feature", _feature("a の Rule", "a の別の結果が出る"))
     with when_step("テストスイートの一覧を作る"):
         r = outside.run(base=base, head=head)
-    with then_step("テスト環境につなぐテストスイートを出力する"):
+    with then_step("変更した Scenario だけを実行するテストスイートを出力する"):
         assert r.returncode == 0, r.stderr
-        assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE)]
+        assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE, [f"{_FEATURES}/a.feature#例"])]
 
 
 @allure.title("{case}だけを変更すると、テスト環境につなぐテストスイートを出力しない")
@@ -696,7 +704,8 @@ def test_stack_outside_lane_needs_a_feature_changed_on_both_sides(
         assert r.returncode == 0, r.stderr
         lanes, got = _parse(r.stdout)
         assert got == count
-        assert [x["lane"] for x in lanes] == ([_OUTSIDE_LANE] if count == "1" else [])
+        both = [_job(_OUTSIDE_LANE, [f"{_FEATURES}/a.feature#例"])]
+        assert lanes == (both if count == "1" else [])
         assert _skipped(r.stdout) == ([] if count == "1" else [_OUTSIDE_LANE])
 
 
@@ -714,6 +723,25 @@ def test_stack_outside_lane_remains_when_nx_selects_main_side(outside: _Env) -> 
         outside.set_tasks_for_base(m0, _OUTSIDE_LANE)
     with when_step("積のモードで、テストスイートの一覧を作る"):
         r = _stack_run(outside, m0, qbase, head)
-    with then_step("テスト環境につなぐテストスイートを出力する"):
+    with then_step("PR が変更した Scenario だけを実行するテストスイートを出力する"):
         assert r.returncode == 0, r.stderr
-        assert [x["lane"] for x in _parse(r.stdout)[0]] == [_OUTSIDE_LANE]
+        assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE, [f"{_FEATURES}/a.feature#例"])]
+
+
+@allure.title(
+    "積モードで nx が PR の変更でテストスイートを選び、main が Scenario を変更すると、main が変更した Scenario だけを実行する"
+)
+def test_stack_outside_lane_runs_main_scenarios_when_nx_selects_pr_side(outside: _Env) -> None:
+    """PR の変更が step 定義などに届き、main が `.feature` の Scenario だけを変更した場合の、積モードのテストです。main が変更した Scenario だけを `scenarios` に持つ job を出力することを確認します。"""
+    with given_step(
+        "main が b.feature の Scenario を変更し、nx が PR の変更でテストスイートを選んでいる"
+    ):
+        m0 = outside.head
+        qbase = _commit_feature(outside, "b.feature", _feature("b の Rule", "main の結果が出る"))
+        head = outside.new_commit("p")
+        outside.set_tasks_for_base(qbase, _OUTSIDE_LANE)
+    with when_step("積のモードで、テストスイートの一覧を作る"):
+        r = _stack_run(outside, m0, qbase, head)
+    with then_step("main が変更した Scenario だけを実行するテストスイートを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE, [f"{_FEATURES}/b.feature#例"])]

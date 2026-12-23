@@ -99,16 +99,65 @@ export function repositoryRoot(cwd) {
   return git(cwd, ['rev-parse', '--show-toplevel']).trim()
 }
 
+// 名前が同じ Scenario（Scenario Outline の行）は、1 つにまとめて比べる
+function byName(source) {
+  const found = new Map()
+  for (const pickle of systemPickles(source)) found.set(pickle.name, [...(found.get(pickle.name) ?? []), pickle])
+  return found
+}
+
 /**
-base と head の間で、target が実行する Scenario が変わった .feature。base は、nx affected と同じく head との merge-base にする
+2 つの本文の間で、中身が変わったか、新しく加わった Scenario の名前。読めない本文のときは undefined を返し、呼び出し側が全件の実行にする
 */
-export function changedFeatures(root, base, head, directory) {
+export function changedScenarioNames(before, after) {
+  if (after === undefined) return []
+  try {
+    const old = before === undefined ? new Map() : byName(before)
+    return [...byName(after)]
+      .filter(([name, pickles]) => JSON.stringify(old.get(name)) !== JSON.stringify(pickles))
+      .map(([name]) => name)
+      .toSorted(byCodeUnit)
+  }
+  catch {
+    return haveScenariosChanged(before, after) ? undefined : []
+  }
+}
+
+/**
+Scenario を表すキー。Allure の結果の fullName の、project の名前の後ろと同じ形にする
+*/
+export function scenarioKey(feature, name) {
+  return `${feature}#${name}`
+}
+
+/**
+base と head の間で変わった、target が実行する Scenario のキー。base は、nx affected と同じく head との merge-base にする。
+読めない .feature があるときは undefined を返す
+*/
+export function changedScenarios(root, base, head, directory) {
   const from = git(root, ['merge-base', base, head]).trim()
-  return git(root, ['diff', '--name-only', '--no-renames', '-z', from, head, '--', directory])
+  const files = git(root, ['diff', '--name-only', '--no-renames', '-z', from, head, '--', directory])
     .split('\0')
     .filter(file => file.endsWith('.feature'))
-    .filter(file => haveScenariosChanged(show(root, from, file), show(root, head, file)))
     .toSorted(byCodeUnit)
+  const keys = []
+  for (const file of files) {
+    const names = changedScenarioNames(show(root, from, file), show(root, head, file))
+    if (names === undefined) return
+    keys.push(...names.map(name => scenarioKey(file, name)))
+  }
+  return keys
+}
+
+/**
+ディレクトリの下の .feature の、target が実行する Scenario のキー
+*/
+export function scenarioKeys(root, directory) {
+  return featureFiles(path.join(root, directory)).flatMap((file) => {
+    const feature = path.relative(root, file).split(path.sep).join('/')
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
+    return Array.from(byName(readFileSync(file, 'utf8')).keys(), name => scenarioKey(feature, name))
+  }).toSorted(byCodeUnit)
 }
 
 /**

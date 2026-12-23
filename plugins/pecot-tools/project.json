@@ -48,12 +48,13 @@
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/cli/tests/features" },
+        { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
         "runtime",
         "env"
       ],
       "outputs": ["{projectRoot}/test-results/test-features-aws/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-tools"

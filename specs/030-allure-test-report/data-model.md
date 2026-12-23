@@ -88,6 +88,12 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
   - 開発版は ci の結果を `latest` に記録する。どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない
   - リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない
 - リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない
+- 一部の Scenario だけを実行した ci の結果（その run に artifact `lane-scenarios` がある）は、`latest` の `overlays` に古い順に並べる（2026-12-23 に #1453 で足した）
+  - `from_run`・`artifact` は土台の結果で、`fetch` が `overlays` の結果を、同じ Scenario（結果の `fullName`）の結果と置き換える
+  - `commit`・`run_id` は、最後に重ねる結果のもの
+  - 開発版の土台は、前の開発版の run の `lane-latest`。リリース版の土台は、遡って見つけた、すべての Scenario を実行した ci の結果。土台が無ければ、一部の結果だけを使う
+  - 開発版は、今の `.feature` に無い Scenario の結果を外す。重ねる結果が無いテストスイートでも外す
+  - リリース版は外さない。リリース版の結果はタグのコミットのもので、run がチェックアウトする main の `.feature` とは Scenario が違いうるため
 - `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
 決まり:
