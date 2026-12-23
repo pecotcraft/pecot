@@ -15,7 +15,7 @@ GitHub に書き込む変更は、マージの前にテスト環境のリポと�
 | テスト環境のリポ | `pecotcraft/pecot-sandbox`。確かめで作る Issue・PR・ブランチを置きます |
 | テスト環境のボード | `pecot sandbox`（Projects の 3 番）。確かめで書き込むボードはこれだけです。ただし、ボードを作る確かめに限り、題に `[cuj <Issue番号>-<乱数>]` を入れた使い捨てのボードを作り、終わったら消します |
 | テスト環境の clone | `~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox/`。作業ツリーのツールを呼ぶ作業ディレクトリです。`<乱数>` は「基本の流れ」の手順 4 と同じ形です |
-| CI 専用のテスト環境 | `pecotcraft/pecot-ci-sandbox` と、ボード `pecot ci sandbox`（Projects の 33 番）。PR の CI だけが書き込みます。スレッドは、設定のずれを比べて直すときと、CI が残したものを片付けるときだけ使います |
+| CI 専用のテスト環境 | `libs/ci/src/sandbox-environments.json` の一覧にある 8 つのリポとボード。1 つ目は `pecotcraft/pecot-ci-sandbox` と、ボード `pecot ci sandbox`（Projects の 33 番）。PR の CI だけが書き込みます。スレッドは、設定のずれを比べて直すときと、CI が残したものを片付けるときだけ使います |
 | 使い捨てのリポ | `pecotcraft/cuj-<Issue番号>-<乱数>`。pecot をまだ入れていないリポへの導入を、手順だけでたどる確かめに限って作ります。テスト環境には pecot が入っているので、この確かめに使えません。ボードはテスト環境のボードにつなぎます。終わったら、利用者の確認を得て消します |
 
 ## 作業ツリーのツールを呼ぶ
@@ -95,7 +95,7 @@ sweep は、名前の形に合わないものと、テスト環境の `main`・�
 
 1. `request_id` を決める。`<Issue番号>-<乱数>` のように、同じ operation を何度起動しても見分けられる値にする
 2. `actions_run_trigger`（`run_workflow`）で起動する。`owner` は `pecotcraft`、`repo` は `pecot-sandbox`、`workflow_id` は `sandbox-ops.yml`、`ref` は `main` にする。
-   CI 専用のテスト環境を比べる・片付けるときは、`repo` を `pecot-ci-sandbox` にする
+   CI 専用のテスト環境を比べる・片付けるときは、`repo` を一覧のリポの名前（`pecot-ci-sandbox`・`pecot-ci-sandbox-2` など）にする
    `pecot-ref` は、動かすスクリプトのこのリポの版で、省くと `main` になる。直しているスクリプトを確かめるときは、そのブランチを渡す
 
    | operation | `inputs` |
@@ -123,7 +123,7 @@ token は、テスト環境のリポだけに入れた App `pecot-sandbox-ops` �
 ### ずれを直す
 
 diff のログの項目の名前で、直し方が決まります。直したら、もう一度 diff で比べます。
-CI 専用のテスト環境では、表のリポを `pecotcraft/pecot-ci-sandbox` に、ボードの 3 番を 33 番に読み替えます。
+CI 専用のテスト環境では、表のリポを一覧のリポに、ボードの 3 番を一覧のボードの番号に読み替えます。
 
 | 項目 | 直し方 |
 |:---|:---|
@@ -222,7 +222,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 12 | Dependabot か、許していない bot | PR を作る | job が飛ばされる |
 | 13 | 同じ bot。変数 `PECOT_REVIEW_ALLOWED_BOTS` に名前を足した後 | PR を作る | レビューが始まる。始まらなければ、ユーザーに伝える |
 | 15 | 書き込み権限のある開発者 | 許していない bot の PR に、`@pecotbot review` とコメントする | レビューが始まる。始まらなければ、ユーザーに伝える |
-| 16 | 同じ開発者 | テスト環境に置いてある github-ops の鍵（`PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY`）のまま、PR を作る | インラインコメントは `claude[bot]`、指摘の一覧は `github-actions[bot]` で付き、github-ops の App の名前では付かない |
+| 16 | 同じ開発者 | テスト環境に置いてある github-ops の鍵（`PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`）のまま、PR を作る | インラインコメントは `claude[bot]`、指摘の一覧は `github-actions[bot]` で付き、github-ops の App の名前では付かない |
 | 17 | 同じ開発者 | シナリオ 1 の実行が進行中の間に、同じ PR に `@pecotbot review` とコメントする | 2 つ目の実行は、1 つ目が終わるまで待つ。同時に 2 つ動かない |
 | 18 | 同じ開発者 | シナリオ 1 の実行の後、PR と Issue の状態を見る | PR はマージも閉じられもしていない。結び付いた Issue も開いたままだ |
 | 19 | 同じ開発者 | PR に「please @pecotbot review」と `@pecotbot reviewer` とコメントする。Issue に `@pecotbot review` とコメントする。GitHub の画面から、`@pecotbot review` の後に改行して文を続けたコメントを書く | 前の 3 つは job が飛ばされる。最後の 1 つは起動する |

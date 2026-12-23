@@ -42,7 +42,6 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       選んだ組は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - `pecot-workflow:test-features-sandbox` は、`libs/ci/bin/sandbox-environment.sh claim` でテスト環境を選ぶ。選ぶのは、ほかの job が使用していないテスト環境にする。全部が使用中のときだけ、30 秒ごとに選び直す。
       使用中の記録は、テスト環境のブランチ `ci-lock` の先頭の commit の題に書く。ブランチは fast-forward だけで進めるので、2 つの job が同じテスト環境を選ばない。
-      一覧が 1 行の間は、concurrency の group `pecot-ci-sandbox-writer` も残し、PR をまたいで 1 本ずつ実行する。
       job は、片付けの後に `release` で記録を「空き」に戻す。記録が残っても、記録の run が終了していれば、次の job がそのテスト環境を選ぶ。
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
@@ -81,7 +80,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
   - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/workflows/pecot-board-sync.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
-  - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` が空の間は動かない
+  - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が空で、`PECOT_BOARD_SYNC_USE_PAT` も `true` でない間は動かない
 - `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する
   - `actions/workflows/pecot-github-ops.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
 - `pecot-review.yml`: PR を w-review スキルでレビューし、指摘を PR に投稿する。`actions/workflows/pecot-review.yml` の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
@@ -92,4 +91,4 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `release.yml` の push は、リリースの App のトークンで行う
 - `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
 - 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
-- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と `pecotcraft/pecot-ci-sandbox` にある。手順は `sandbox-check` スキル
+- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と、CI 専用のテスト環境の 8 つのリポにある。手順は `sandbox-check` スキル

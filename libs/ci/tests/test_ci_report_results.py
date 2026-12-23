@@ -139,24 +139,25 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
 # ---------------------------------------------------------------- system-tests
 
 
-@allure.title("id-token の書き込みとテスト環境の順番待ちは、system-tests の job だけが持つ")
-def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
-    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job は `system-tests` だけです。その job が group `pecot-ci-sandbox-writer` を `queue: max` で待つことを確認します。"""
+@allure.title(
+    "id-token の書き込みは system-tests の job だけが持ち、system-tests は concurrency で順番を待たない"
+)
+def test_only_system_tests_have_id_token_and_no_sandbox_queue() -> None:
+    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job が `system-tests` だけであることと、`system-tests` が `concurrency` を持たないことを確認します。"""
     with given_step("ci.yml がある"):
         pass
-    with when_step("各 job の権限と system-tests の concurrency を読む"):
+    with when_step("各 job の権限と concurrency を読む"):
         jobs = _load()["jobs"]
         with_id_token = sorted(
             name
             for name, job in jobs.items()
             if (job.get("permissions") or {}).get("id-token") == "write"
         )
-        concurrency = jobs["system-tests"]["concurrency"]
-    with then_step("id-token を持つのは system-tests だけで、テスト環境の順番を待つ"):
+    with then_step(
+        "id-token を持つのは system-tests だけで、どちらの job も concurrency を持たない"
+    ):
         assert with_id_token == ["system-tests"]
-        assert "pecot-ci-sandbox-writer" in concurrency["group"]
-        assert concurrency["queue"] == "max"
-        assert concurrency["cancel-in-progress"] is False
+        assert "concurrency" not in jobs["system-tests"]
         assert "concurrency" not in jobs["tests"]
         assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.name }})"
 
