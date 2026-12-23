@@ -109,7 +109,7 @@
         "!{projectRoot}/cli/src/self-exec.mjs",
         "!{projectRoot}/cli/src/audit-exceptions.json",
         "!{projectRoot}/cli/src/audit-canary/**/*",
-        "{projectRoot}/cli/tests/features/**/*",
+        "{projectRoot}/features/**/*",
         "{projectRoot}/cli/package.json",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -120,10 +120,10 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "cli/tests/features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-visual"
       }
     },
@@ -142,8 +142,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "{projectRoot}/cli/tests/features/**/*.feature",
-        "{projectRoot}/cli/tests/features/runs/*.json",
+        "{projectRoot}/features/**/*.feature",
+        "{projectRoot}/features/runs/*.json",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -369,6 +369,10 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/cli/**/*",
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/**/*.feature",
+        "!{projectRoot}/features/runs/**/*",
+        "{projectRoot}/package.json",
         "!{projectRoot}/cli/bin/install.sh",
         "!{projectRoot}/cli/bin/run-tests.sh",
         "!{projectRoot}/cli/bin/check-pm-guard.sh",

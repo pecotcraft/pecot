@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-visual/features/v-slidev.feature",
+  "scenarios": {
+    "アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く": {
+      "kind": "eval",
+      "result": "failed",
+      "commit": "8d4b6ae2bc6eabbd8705fe13b7c24ef31aa85588",
+      "executed_at": "2026-12-14T05:23:45.011Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": {
+        "runs": 3,
+        "pass_rate": 0.7333333333333334,
+        "threshold": 1,
+        "previous_pass_rate": null
+      }
+    }
+  }
+}

@@ -869,7 +869,14 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
-  plugins/pecot-tools: {}
+  plugins/pecot-tools:
+    devDependencies:
+      '@cucumber/cucumber':
+        specifier: 13.3.0
+        version: 13.3.0
+      '@modelcontextprotocol/client':
+        specifier: ^2.4.0
+        version: 2.6.0
 
   plugins/pecot-tools/cli:
     dependencies:
@@ -956,6 +963,12 @@ importers:
         specifier: workspace:*
         version: link:../../libs/text-rules
     devDependencies:
+      '@cucumber/cucumber':
+        specifier: 13.3.0
+        version: 13.3.0
+      '@modelcontextprotocol/client':
+        specifier: ^2.4.0
+        version: 2.6.0
       patch-package:
         specifier: 8.0.1
         version: 8.0.1
@@ -1284,6 +1297,25 @@ importers:
       '@pecot/workflow-core-src':
         specifier: workspace:*
         version: link:../../libs/workflow-core
+    devDependencies:
+      '@actions/expressions':
+        specifier: ^0.3.62
+        version: 0.3.62
+      '@cucumber/cucumber':
+        specifier: 13.3.0
+        version: 13.3.0
+      '@modelcontextprotocol/client':
+        specifier: ^2.6.0
+        version: 2.6.0
+      '@modelcontextprotocol/server':
+        specifier: ^2.6.0
+        version: 2.6.0
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   plugins/pecot-workflow/cli:
     dependencies:
@@ -1303,9 +1335,6 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@actions/expressions':
-        specifier: ^0.3.62
-        version: 0.3.62
       '@cucumber/cucumber':
         specifier: 13.3.0
         version: 13.3.0

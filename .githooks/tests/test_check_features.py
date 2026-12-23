@@ -1,6 +1,6 @@
 """check-features.mjs のテスト。
 
-一時ディレクトリの `tests/features/` に .feature を書き、hook を node で動かす。
+一時ディレクトリの `features/` に .feature を書き、hook を node で動かす。
 """
 
 from __future__ import annotations

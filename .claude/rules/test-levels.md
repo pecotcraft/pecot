@@ -4,7 +4,7 @@ paths:
   - "libs/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
-  - "**/tests/features/*.feature"
+  - "**/features/*.feature"
   - "**/test-levels.txt"
 ---
 

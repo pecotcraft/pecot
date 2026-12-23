@@ -35,14 +35,14 @@
       "bin/*.mjs",
       "src/**/*.ts",
       "src/cucumber/*.mjs",
-      "tests/features/cucumber.mjs",
-      "tests/features/steps/**/*.ts"
+      "features/steps/**/*.ts"
     ],
     "project": [
       "bin/*.mjs",
       "src/**/*.ts",
       "src/cucumber/*.mjs",
-      "tests/**/*.ts"
+      "tests/**/*.ts",
+      "features/**/*.ts"
     ],
     "ignoreDependencies": [
       "typescript7"

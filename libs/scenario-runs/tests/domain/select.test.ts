@@ -8,7 +8,7 @@ import type { ScenarioEntry, SelectEvalInput, SelectInput } from '../../src/doma
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURE = 'plugins/pecot-workflow/cli/tests/features/w-help.feature'
+const FEATURE = 'plugins/pecot-workflow/features/w-help.feature'
 const SKILL = 'plugins/pecot-workflow/skills/w-help/SKILL.md'
 
 function entry(name: string, line: number, kind: ScenarioEntry['kind'] = 'assert'): ScenarioEntry {
@@ -100,8 +100,8 @@ describe('selectScenarios', () => {
   })
 })
 
-const W_PR = 'plugins/pecot-workflow/cli/tests/features/w-pr.feature'
-const W_ACTIVE = 'plugins/pecot-workflow/cli/tests/features/w-active.feature'
+const W_PR = 'plugins/pecot-workflow/features/w-pr.feature'
+const W_ACTIVE = 'plugins/pecot-workflow/features/w-active.feature'
 
 function evalEntry(feature: string): ScenarioEntry {
   return { feature, name: 'Scenario', line: 4, kind: 'eval' }

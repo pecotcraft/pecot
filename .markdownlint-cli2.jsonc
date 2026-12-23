@@ -19,5 +19,5 @@
     "MD051": false,
     "MD060": false
   },
-  "ignores": ["**/CHANGELOG.md", "**/tests/features/support/mocks*/**"]
+  "ignores": ["**/CHANGELOG.md", "**/features/support/mocks*/**"]
 }

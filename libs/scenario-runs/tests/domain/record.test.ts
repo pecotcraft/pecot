@@ -7,7 +7,7 @@ import { explains } from '../_helpers/explains.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURE = 'plugins/pecot-workflow/cli/tests/features/w-help.feature'
+const FEATURE = 'plugins/pecot-workflow/features/w-help.feature'
 
 function input(overrides: Partial<BuildRecordInput>): BuildRecordInput {
   return {

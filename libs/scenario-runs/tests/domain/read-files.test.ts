@@ -10,7 +10,7 @@ import type { ProjectReference, ReadFilesInput } from '../../src/domain/read-fil
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURES = 'plugins/pecot-workflow/cli/tests/features'
+const FEATURES = 'plugins/pecot-workflow/features'
 const FEATURE = `${FEATURES}/w-help.feature`
 const STEPS = `${FEATURES}/steps/w-help.ts`
 const SHARED: readonly string[] = [
