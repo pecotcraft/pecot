@@ -154,6 +154,11 @@ push_main() {
   write_config "$dir" "$name" "$number"
   local old_board="$SOURCE_BOARD_TITLE（$ORG の $SOURCE_BOARD 番）" new_board="$title（$ORG の $number 番）"
   sed -i -e "s/^# $SOURCE_NAME\$/# $name/" -e "s/$old_board/$new_board/" "$dir/README.md"
+  local ops="$dir/.github/workflows/sandbox-ops.yml"
+  sed -i -e "s/（ボード $SOURCE_BOARD）/（ボード $number）/" \
+    -e "s/PECOT_SANDBOX_PROJECT_NUMBER: '$SOURCE_BOARD'/PECOT_SANDBOX_PROJECT_NUMBER: '$number'/" "$ops"
+  ! grep -q "PECOT_SANDBOX_PROJECT_NUMBER: '$SOURCE_BOARD'" "$ops" || die "$name: sandbox-ops.yml にボード $SOURCE_BOARD 番が残っています"
+  grep -q "PECOT_SANDBOX_PROJECT_NUMBER: '$number'" "$ops" || die "$name: sandbox-ops.yml にボードの番号の行がありません"
   git -C "$dir" add -A
   if ! git -C "$dir" diff --cached --quiet; then
     git -C "$dir" commit --quiet -m "chore: $SOURCE_REPO の main から、$name の設定に置き換える"

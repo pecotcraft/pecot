@@ -217,6 +217,12 @@ class Env:
         (work / "README.md").write_text(
             f"# {SOURCE}\n\nボードは pecot ci sandbox（{ORG} の 33 番）です。\n"
         )
+        ops = work / ".github" / "workflows" / "sandbox-ops.yml"
+        ops.parent.mkdir(parents=True)
+        ops.write_text(
+            "# CI 専用のテスト環境（ボード 33）を比べる。\n"
+            "env:\n  PECOT_SANDBOX_PROJECT_NUMBER: '33'\n"
+        )
         git(work, "init", "--quiet", home=self.home)
         git(work, "add", "-A", home=self.home)
         git(work, "commit", "--quiet", "-m", "chore: 設定を置く", home=self.home)
@@ -253,7 +259,7 @@ def env(tmp_path: Path, ci_dir: Path) -> Env:
     "新しいテスト環境には、ボードを複製し、設定ファイルを新しいリポとボードの値に書き換えた main を写す"
 )
 def test_add_writes_config_for_new_environment(env: Env) -> None:
-    """テスト環境を追加するスクリプトのテストです。App を入れたリポを追加する場合に、Scenario の commit を除いた main を写し、設定ファイルのボード・欄の選択肢・リポの名前を新しい値に書き換えることを確認します。"""
+    """テスト環境を追加するスクリプトのテストです。App を入れたリポを追加する場合に、Scenario の commit を除いた main を写すことを確認します。設定ファイルと `sandbox-ops.yml` は、新しいボードとリポの値に書き換えます。"""
     with given_step("追加するリポに、bypass の App が入っている"):
         env.state["installed"] = [TARGET]
     with when_step("リポの名前を渡して実行する"):
@@ -272,10 +278,13 @@ def test_add_writes_config_for_new_environment(env: Env) -> None:
         }
         assert config["repositories"][0]["name"] == TARGET
         assert config["aggregation_repo"] == f"{ORG}/{TARGET}"
-    with then_step("README はリポとボードの名前を書き換え、Scenario の commit は写さない"):
+    with then_step("README と sandbox-ops.yml は新しいボードを指し、Scenario の commit は写さない"):
         readme = env.pushed(TARGET, "README.md")
         assert readme.startswith(f"# {TARGET}\n")
         assert f"pecot ci sandbox 2（{ORG} の 34 番）" in readme
+        ops = env.pushed(TARGET, ".github/workflows/sandbox-ops.yml")
+        assert "PECOT_SANDBOX_PROJECT_NUMBER: '34'" in ops
+        assert "33" not in ops
         tree = git(env.remotes / f"{TARGET}.git", "ls-tree", "--name-only", "main", home=env.home)
         assert "scenario.txt" not in tree
     with then_step("ruleset を写し、ボードをリポにつなぎ、一覧に追加する行を出力する"):
