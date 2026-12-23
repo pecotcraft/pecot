@@ -309,7 +309,7 @@ def _clean_push_env(monkeypatch: pytest.MonkeyPatch) -> None:
 _NOOP = {"executor": "nx:noop"}
 _RUN_SCRIPT = {"executor": "nx:run-script"}
 # テストスイート名の収集（lib/nx-lanes.sh）が読む graph。nx:noop と package.json の scripts 由来（nx:run-script）は、名前が合っても集めない。
-# 名前が test で始まらない `eval-records` と、外の環境につなぐ `test-features-sandbox` も集める。
+# 名前が test で始まらない `eval-records` と、外の環境につなぐ `test-features-github` も集める。
 _GRAPH = {
     "graph": {
         "nodes": {
@@ -332,7 +332,7 @@ _GRAPH = {
                         "test": _NOOP,
                         "test-skills": {},
                         "test-features": {},
-                        "test-features-sandbox": {},
+                        "test-features-github": {},
                         "eval-records": {},
                         "build": {},
                     }
@@ -490,7 +490,7 @@ def test_env_path_affected_with_merge_base(
         log = read_output(at_repo.nx_log)
         # 起点の `test`（nx:noop）ではなく、graph の test-* テストスイートを名前で列挙して要求する（#1232）。
         assert (
-            "affected -t eval-records,test-features,test-features-sandbox,test-hooks,test-skills --base="
+            "affected -t eval-records,test-features,test-features-github,test-hooks,test-skills --base="
             in log
         )
         assert f"--base={at_repo.from_sha}" in log
@@ -700,7 +700,7 @@ def test_lane_names_come_from_the_graph_each_run(
         assert len(affected) == 1
         assert (
             affected[0].split()[2]
-            == "eval-records,test-features,test-features-sandbox,test-hooks,test-skills"
+            == "eval-records,test-features,test-features-github,test-hooks,test-skills"
         )
 
 
@@ -758,7 +758,7 @@ def test_affected_fails_closed_when_graph_has_no_test_lane(
 def test_run_many_fallback_leaves_out_outside_targets(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script
 ) -> None:
-    """base を解決できず、全 project にフォールバックした場合のテストです。`nx run-many` に、graph から集めたテストスイートのうち `test-features-sandbox` を除いた名前が渡されることを確認します。"""
+    """base を解決できず、全 project にフォールバックした場合のテストです。`nx run-many` に、graph から集めたテストスイートのうち `test-features-github` を除いた名前が渡されることを確認します。"""
     with given_step(
         "nx のスタブがあり、base を解決できない feature ブランチを持つ repo を用意している"
     ):
@@ -770,7 +770,7 @@ def test_run_many_fallback_leaves_out_outside_targets(
             script_dir, at_repo, run_script, env={"PRE_COMMIT_TO_REF": at_repo.feature_sha}
         )
 
-    with then_step("test-features-sandbox を除いた名前を指定した nx run-many が呼び出される"):
+    with then_step("test-features-github を除いた名前を指定した nx run-many が呼び出される"):
         assert result.returncode == 0
         run_many = [line for line in read_output(at_repo.nx_log).splitlines() if "run-many" in line]
         assert len(run_many) == 1

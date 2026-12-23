@@ -530,18 +530,18 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
     ("changed_file", "expected"),
     [
         # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-workflow のシナリオだけが読む。
-        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-sandbox"}),
-        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-sandbox"}),
-        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-sandbox"}),
-        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-sandbox"}),
-        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-sandbox"}),
+        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-github"}),
+        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-github"}),
+        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-github"}),
+        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-github"}),
+        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-github"}),
         ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどちらのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
             {
                 "pecot-tools:test-features-aws",
-                "pecot-workflow:test-features-sandbox",
+                "pecot-workflow:test-features-github",
             },
         ),
         # 文書は読まない。
@@ -552,7 +552,7 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 def test_outside_scenario_lanes_read_only_their_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str, expected: set[str]
 ) -> None:
-    """テスト環境につなぐ `test-features-sandbox` と `test-features-aws` の inputs のテストです。シナリオが動かすワークフロー・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
+    """テスト環境につなぐ `test-features-github` と `test-features-aws` の inputs のテストです。シナリオが動かすワークフロー・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
     with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
     with when_step("変更したファイルを inputs に持つ、テスト環境につなぐテストスイートを調べる"):
@@ -908,28 +908,28 @@ _PECOTV_TEST_LANES = {
             ),
             ("libs/workflow-core/test-levels.txt", {"workflow-core:test"}),
             # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test だけに届く (#562)。
-            # sandbox-sweep.sh は、CI の test-features-sandbox の job がテストの前と後に実行するので、そこにも届く (#1442)。
+            # sandbox-sweep.sh は、CI の test-features-github の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-                {"pecot-workflow:test", "pecot-workflow:test-features-sandbox"},
+                {"pecot-workflow:test", "pecot-workflow:test-features-github"},
             ),
-            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-sandbox の job が実行して読むので、そこにも届く (#1448)。
+            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-github の job が実行して読むので、そこにも届く (#1448)。
             (
                 "libs/ci/bin/sandbox-environment.sh",
-                {"ci:test", "pecot-workflow:test-features-sandbox"},
+                {"ci:test", "pecot-workflow:test-features-github"},
             ),
             (
                 "libs/ci/src/sandbox-environments.json",
-                {"ci:test", "pecot-workflow:test-features-sandbox"},
+                {"ci:test", "pecot-workflow:test-features-github"},
             ),
-            # 写しを更新するスクリプトと sandbox-ops.yml の元は、CI の test-features-sandbox の job が実行して読む (#1445)。
+            # 写しを更新するスクリプトと sandbox-ops.yml の元は、CI の test-features-github の job が実行して読む (#1445)。
             (
                 "libs/ci/bin/sandbox-workflows-sync.sh",
-                {"ci:test", "pecot-workflow:test-features-sandbox"},
+                {"ci:test", "pecot-workflow:test-features-github"},
             ),
             (
                 "libs/ci/src/sandbox-ops.yml",
-                {"ci:test", "pecot-workflow:test-features-sandbox"},
+                {"ci:test", "pecot-workflow:test-features-github"},
             ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test"}),
             # pnpm の解決のファイルは Globals が test・test-release に引く。

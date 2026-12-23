@@ -109,7 +109,7 @@ function runDirectory(directory: string, mode: RunMode, cwd: string, run: RunPro
 }
 
 /**
-nx の test-features-sandbox・test-features-aws と test-features-eval から呼び、終了コードを返す。--eval が無ければ、@eval の無い @system と @system-integration の Scenario を 1 回の実行で実行する。--eval なら、@eval の Scenario を claude plugin eval で実行する
+nx の test-features-github・test-features-aws と test-features-eval から呼び、終了コードを返す。--eval が無ければ、@eval の無い @system と @system-integration の Scenario を 1 回の実行で実行する。--eval なら、@eval の Scenario を claude plugin eval で実行する
 */
 export function testFeatures(arguments_: readonly string[], cwd: string, run: RunProfile = runProfile): number {
   const { values, positionals } = parseArgs({

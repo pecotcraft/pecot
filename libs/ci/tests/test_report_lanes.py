@@ -55,7 +55,7 @@ _INCLUDED = [
     "pecot-workflow:eval-records",
     "pecot-workflow:test",
     "pecot-workflow:test-features",
-    "pecot-workflow:test-features-sandbox",
+    "pecot-workflow:test-features-github",
     "pecot-workflow:test-hooks",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",

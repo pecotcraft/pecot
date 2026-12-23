@@ -622,9 +622,9 @@ def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
     """`ci_only` を持つテストスイートを含む、プラグインのタグのテストです。`ci_only` のテストスイートが `runs` と `jobs` に入らず、タグのコミットから拾った CI の結果が `latest` に入ることを確認します。"""
     with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
         a_cli = _rlane("a", "test", "a")
-        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
+        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
         calls: list[tuple[str, list[dict[str, object]]]] = []
-        found = _found("a:test-features-sandbox", C, 7)
+        found = _found("a:test-features-github", C, 7)
 
         def find_latest(commit: str, entries: list[dict[str, object]]) -> list[dict[str, object]]:
             calls.append((commit, entries))
@@ -651,8 +651,8 @@ def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
 def test_report_release_keeps_unit_with_only_ci_results() -> None:
     """ほかのテストスイートが除外対象で、`ci_only` のテストスイートだけを持つプラグインのタグのテストです。拾った CI の結果があれば、`missing` に入らず、`latest` に入ることを確認します。"""
     with given_step("ci_only のテストスイートだけが結果を出せるタグがある"):
-        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
-        found = _found("a:test-features-sandbox", C, 7)
+        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
+        found = _found("a:test-features-github", C, 7)
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report(
             {"a": A},
@@ -677,7 +677,7 @@ def test_report_release_leaves_out_ci_only_lanes_without_results() -> None:
     """`ci_only` のテストスイートの CI の結果を拾えなかったプラグインのタグのテストです。`runs`・`jobs`・`latest` のどれにも入らず、ほかのテストスイートだけが入ることを確認します。"""
     with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
         a_cli = _rlane("a", "test", "a")
-        system: dict[str, object] = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
+        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
     with when_step("CI の結果を拾えない状態で、リリース版のレポートの材料を作る"):
         sources = _report({"a": A}, set(), {A: [a_cli, system]})
     with then_step("ci_only のテストスイートは runs・jobs・latest に入らない"):
@@ -839,7 +839,7 @@ def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) ->
 def test_cli_report_release_needs_repo_for_ci_only_lanes(repo: Path) -> None:
     """タグのコミットの `report-lanes.json` に `ci_only` のテストスイートがあるときに、`--repo` を付けずに `--report release` を実行する場合のテストです。終了コード 1 で終わり、`--repo` が必要なことを標準エラーに出力することを確認します。"""
     with given_step("ci_only のテストスイートを持つタグを打った git のリポジトリがある"):
-        system = {**_rlane("a", "test-features-sandbox", "a"), "ci_only": True}
+        system = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
         files = {**_plain_units("a"), _REPORT_LANES: json.dumps([system])}
         _commit(repo, files, "first")
         _git(repo, "tag", "a-v1.0.0")

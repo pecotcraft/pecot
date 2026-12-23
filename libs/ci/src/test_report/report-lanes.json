@@ -31,9 +31,9 @@
   },
   {
     "project": "pecot-workflow",
-    "target": "test-features-sandbox",
+    "target": "test-features-github",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test-features-sandbox/allure-results",
+    "results": "plugins/pecot-workflow/test-results/test-features-github/allure-results",
     "ci_only": true
   },
   {
