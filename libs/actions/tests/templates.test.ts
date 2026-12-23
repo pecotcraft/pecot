@@ -204,7 +204,7 @@ describe('sync-template-pins', () => {
   })
 
   it('1 つのファイルに、別のワークフローの版を書き写す', async () => {
-    await explains('1 つのファイルに別のワークフローの版を書き写す `syncFilePins` のテストです。版が違えばファイルを書き換えて true を返し、同じなら書き換えずに false を返すことを確認します。')
+    await explains('1 つのファイルに別のワークフローの版を書き写す `syncFilePins` のテストです。版が違えばファイルを書き換えてそのパスを返し、同じなら書き換えずに空の配列を返すことを確認します。')
     const { file, pinsFile } = await givenStep('古い版のファイルと、新しい版のワークフローがある', () => {
       const root = makeTemporaryDirectory('pecot-file-pins-')
       const target = path.join(root, 'sandbox-ops.yml')
@@ -218,9 +218,9 @@ describe('sync-template-pins', () => {
       return { first, content: readFileSync(file, 'utf8'), second: syncFilePins(file, pinsFile) }
     })
     await thenStep('1 回目だけがファイルを書き換える', () => {
-      expect(result.first).toBe(true)
+      expect(result.first).toEqual([file])
       expect(result.content).toBe(`- uses: ${CHECKOUT_NEW}\n`)
-      expect(result.second).toBe(false)
+      expect(result.second).toEqual([])
     })
   })
 })

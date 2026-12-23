@@ -69,14 +69,14 @@ export function syncPins(source: string = SOURCE, workflows: string = WORKFLOWS)
 }
 
 /**
-file の `uses:` の行に、pinsFile の同じ action の版を書き写す。書き換えたら true を返す
+file の `uses:` の行に、pinsFile の同じ action の版を書き写す。書き換えたファイルのパスを返す
 */
-export function syncFilePins(file: string = SANDBOX_OPS, pinsFile: string = SANDBOX_OPS_PINS): boolean {
+export function syncFilePins(file: string = SANDBOX_OPS, pinsFile: string = SANDBOX_OPS_PINS): string[] {
   const template = readFileSync(file, 'utf8')
   const updated = withPins(template, pinsOf(readFileSync(pinsFile, 'utf8')))
-  if (updated === template) return false
+  if (updated === template) return []
   writeFileSync(file, updated)
-  return true
+  return [file]
 }
 
 function main(mode: string | undefined): number {
@@ -86,7 +86,7 @@ function main(mode: string | undefined): number {
   }
   for (const name of syncPins()) process.stdout.write(`updated: actions/workflows/${name}\n`)
   writeCopies()
-  if (syncFilePins()) process.stdout.write('updated: libs/ci/src/sandbox-ops.yml\n')
+  for (const file of syncFilePins()) process.stdout.write(`updated: ${path.relative(ROOT, file)}\n`)
   return 0
 }
 
