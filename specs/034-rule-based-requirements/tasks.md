@@ -163,8 +163,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   libs/interface-spec/tests/allure-reporter.test.ts に、`verifies` のテストの結果に tms のリンクが無く、tag は残ることを確かめるテストケースを足す
 - [ ] T037 [P] [US6] libs/interface-spec/docs/tests/test_site_text.py を作成し、contracts/site-pages.md の「チェック」のうち pytest の 4 つ（文章のファイルの無いツール・Action・resource、対応するものの無い文章のファイル、
       冒頭の段落が 3 文以上の文章、SKILL.md と MCP ツールの description の文をそのまま含む文章）を確かめるテストケースを書く
-- [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書の項目と resource に `summary`・`details` の欄があるとエラーになるテストケースと、
-  `behaviors` が空の項目が通るテストケースを足し、2 つの欄の日本語の確かめのテストを削除する。
+- [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書の項目と resource に `summary`・`details` の欄があるとエラーになるテストケースを足し、
+  2 つの欄の日本語の確かめのテストを削除する。
   libs/interface-spec/tests/field-map.test.ts の `definedFields()` の期待結果から `summary`・`details` を外す
 - [ ] T039 [US2] T036〜T038 に絞ってテストを実行し、不合格になることを記録する
 
@@ -180,7 +180,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   plugins/pecot-workflow/interface/authored.yaml・plugins/pecot-visual/interface/authored.yaml・
   plugins/pecot-tools/interface/authored.yaml・actions/interface/authored.yaml。
   libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする。
-  libs/interface-spec/src/domain/field-map.ts の対応表から 2 つの欄を外す。schema.ts の `behaviors` の `min(1)` を外す（research.md の R5）
+  libs/interface-spec/src/domain/field-map.ts の対応表から 2 つの欄を外す
 - [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する。
   同じファイルの、振る舞いの項目の「テスト」の列から `?tags=<ID>` へ移り、`permalink.html?id=<ID>` へ戻る説明を、「機能要件」の表の要件と `?tags=%40req-<番号>` の形に書き直す
 - [ ] T044 [US2] T036〜T038 のテストと `pnpm exec nx run interface-spec:lint-defs` を実行して合格を確かめ、quickstart の 4 を実行して、ツールと Action のページに振る舞いの項目・summary・details が無いことを PR の本文に記載する（SC-002）
