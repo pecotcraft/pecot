@@ -50,7 +50,6 @@ Feature は、次の表の対象の 1 つにつき 1 つ作成します。
 | エージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
 | フックイベント | `plugins/<プラグイン>/hooks/hooks.json` | フックイベントの名前（例: `PreToolUse`） |
 | MCP サーバのツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
-| Playwright MCP など、ほかの製品の MCP サーバ | `plugins/<プラグイン>/.mcp.json` | サーバの名前（例: `pecot-workflow-playwright`） |
 | GitHub Actions の action | `libs/actions/interface/generated.json` | action の `name`（例: `github ops`） |
 | GitHub Actions のワークフロー | `actions/workflows/<名前>.yml`・`.github/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`・`release`） |
 | CLI のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
