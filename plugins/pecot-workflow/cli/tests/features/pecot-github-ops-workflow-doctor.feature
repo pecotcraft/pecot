@@ -1,5 +1,5 @@
 @system-integration @sandbox
-Feature: pecot-github-ops
+Feature: github ops
 
   @req-pecot-github-ops-workflow-doctor-001
   Rule: github-ops の workflow-doctor は、`Unexpected input(s)` の警告を出力せずに、secret と variable の名前の一覧を返す
