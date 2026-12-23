@@ -127,10 +127,10 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
   state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
 })
 
-// pnpm exec nx run <p>:test-features-sandbox か test-features-aws を、シナリオの選び方と profile の分け方の関数で求める
+// pnpm exec nx run <p>:test-features-github か test-features-aws を、シナリオの選び方と profile の分け方の関数で求める
 When('開発者が次のコマンドでシナリオを実行する', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):test-features-(?:sandbox|aws)$/u.exec(block.trim())
-  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-sandbox か test-features-aws ではありません: ${block}`)
+  const match = /^pnpm exec nx run ([\w-]+):test-features-(?:github|aws)$/u.exec(block.trim())
+  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-github か test-features-aws ではありません: ${block}`)
   const project = scenarioProject(match[1])
   const state = stateOf(this)
   state.chosen = chooseScenarios({ mode: 'system', positionals: [], all: false }, {

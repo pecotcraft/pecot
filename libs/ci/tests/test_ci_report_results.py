@@ -210,18 +210,18 @@ def test_clean_up_sandbox_uses_recreated_token() -> None:
     "テスト環境につなぐ pecot-workflow のテストには、Scenario ごとにトークンを作る App の鍵を渡す"
 )
 def test_run_checks_passes_scenario_app_keys() -> None:
-    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、`pecot-workflow:test-features-sandbox` のときだけ渡すことを確認します。"""
+    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、`pecot-workflow:test-features-github` のときだけ渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("Run checks の step の env を読む"):
         env = _step("system-tests", "Run checks")["env"]
-    with then_step("App の鍵は pecot-workflow:test-features-sandbox のときだけ渡る"):
+    with then_step("App の鍵は pecot-workflow:test-features-github のときだけ渡る"):
         assert env["PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID"] == (
-            "${{ matrix.lane == 'pecot-workflow:test-features-sandbox'"
+            "${{ matrix.lane == 'pecot-workflow:test-features-github'"
             " && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}"
         )
         assert env["PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY"] == (
-            "${{ matrix.lane == 'pecot-workflow:test-features-sandbox'"
+            "${{ matrix.lane == 'pecot-workflow:test-features-github'"
             " && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
         )
         assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
@@ -240,7 +240,7 @@ def _split(tmp_path: Path, lanes: list[dict[str, str]]) -> dict[str, str]:
 
 @allure.title("テスト環境と AWS の鍵を読むテストスイートだけを、system-tests の一覧に分ける")
 def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
-    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には `pecot-workflow:test-features-sandbox` と `pecot-tools:test-features-aws` だけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
+    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には `pecot-workflow:test-features-github` と `pecot-tools:test-features-aws` だけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
     with given_step("外の鍵を読むテストスイートとほかのテストスイートを含む一覧がある"):
         lanes = [
             {"lane": name, "slug": name.replace(":", "-")}
@@ -248,7 +248,7 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
                 "ci:test",
                 "pecot-tools:test-features-aws",
                 "pecot-visual:test-features",
-                "pecot-workflow:test-features-sandbox",
+                "pecot-workflow:test-features-github",
             )
         ]
     with when_step("一覧を分ける step を実行する"):
@@ -465,7 +465,7 @@ def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) 
         ("結果が 1 件ある", "p:test", ["1-result.json"], 0),
         ("結果のディレクトリが存在しない", "p:test", None, 1),
         ("結果のファイルが 1 つも無い", "p:test", ["environment.properties"], 1),
-        ("結果を CI の run からだけ集めるテストスイート", "p:test-features-sandbox", None, 0),
+        ("結果を CI の run からだけ集めるテストスイート", "p:test-features-github", None, 0),
         ("レポートのテストスイートでない", "q:test-other", None, 0),
     ],
 )
@@ -483,8 +483,8 @@ def test_check_results_fails_without_results(
             },
             {
                 "project": "p",
-                "target": "test-features-sandbox",
-                "results": "plugins/p/test-results/test-features-sandbox/allure-results",
+                "target": "test-features-github",
+                "results": "plugins/p/test-results/test-features-github/allure-results",
                 "ci_only": True,
             },
             {"project": "q", "target": "test-other", "excluded": "対象外"},

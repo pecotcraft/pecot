@@ -8,7 +8,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 | ディレクトリ | 役割 | nx project | テストスイート（target） |
 |---|---|---|---|
-| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-sandbox` / `test-features-eval` / `eval-records` |
+| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-github` / `test-features-eval` / `eval-records` |
 | `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test` / `test-slidev` / `test-hooks` / `test-release` / `test-skills` / `test-features` / `test-features-eval` / `eval-records` |
 | `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test` / `test-release` / `test-features-aws` |
 | `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test` / `test-features-eval` / `eval-records` |
@@ -26,7 +26,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - 別に実行する理由は、次の 3 つのどれかにする
     - project の一部分（`test-hooks` など）
     - 別の道具（Cucumber の `test-features`）
-    - 鍵が要る外の環境（`test-features-sandbox`・`test-features-aws`）
+    - 鍵が要る外の環境（`test-features-github`・`test-features-aws`）
   - 名前に、テストレベル・テストの種類・テスト技法の言葉（`unit`・`system`・`e2e` など）を使わない
   - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする target で、テストを実行しない
 - CI と hook は、テストスイートの名前を列挙して `nx affected` で要求する。名前は、`.githooks/src/nx-lanes.sh` が project.json から集める

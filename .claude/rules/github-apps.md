@@ -61,7 +61,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App は CI 専用のテスト環境の 8 つのリポにだけインストールし、各リポの ruleset `main` の bypass に入れる | `ci.yml` の `pecot-workflow:test-features-sandbox` がテスト環境に書き込む |
+| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App は CI 専用のテスト環境の 8 つのリポにだけインストールし、各リポの ruleset `main` の bypass に入れる | `ci.yml` の `pecot-workflow:test-features-github` がテスト環境に書き込む |
 | ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` は組織の secret、ほかは組織の variable に登録する。どれも組織の Dependabot の secret にも登録する | `ci.yml` の `pecot-tools:test-features-aws` が OIDC でロールを引き受ける |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。

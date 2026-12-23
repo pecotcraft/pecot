@@ -84,7 +84,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 ```
 
 - 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
-- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-sandbox`・`test-features-aws`）は、`runs` に含めない（2026-12-21 に #1402 で決めた）
+- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-github`・`test-features-aws`）は、`runs` に含めない（2026-12-21 に #1402 で決めた）
   - 開発版は ci の結果を `latest` に記録する。どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない
   - リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない
 - リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない

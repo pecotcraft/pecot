@@ -25,8 +25,8 @@ _EXEMPT: dict[str, str] = {
         "端末・フック・IDE ごとに揺れ、入れると無関係な再実行が増える"
     ),
     "AWS_REGION": (
-        "pecot-tools:test-features-aws（cache: false）が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
-        "キャッシュを使わないので再利用の誤りは起きない"
+        "pecot-tools:test-features-aws が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
+        "組織の変数で決まり、PR の変更では変わらない"
     ),
     "GH_TOKEN": (
         "libs/ci/tests/test_sandbox_environment.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
@@ -34,8 +34,8 @@ _EXEMPT: dict[str, str] = {
     ),
     "AWS_SESSION_TOKEN": "AWS_REGION と同じ。ロールの一時的な資格情報で、実行ごとに変わる",
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
-        "pecot-workflow:test-features-sandbox（cache: false）が読む。CI が渡す GitHub App の値で、"
-        "キャッシュを使わないので再利用の誤りは起きない"
+        "pecot-workflow:test-features-github が読む。CI が渡す GitHub App の値で、"
+        "組織の変数で決まり、PR の変更では変わらない"
     ),
     "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY": "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID と同じ。秘密の値をハッシュに入れない点も合う",
     "PECOTV_SKIP_INSTALL": "test target の command が 1 を渡す。install と共有 build を nx の別 target に分ける",

@@ -36,15 +36,18 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
   - 公開サイトは作らない
-  - `pecot-workflow:test-features-sandbox` と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
+  - `pecot-workflow:test-features-github` と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow` の書き先は、CI 専用のテスト環境の一覧（`libs/ci/src/sandbox-environments.json`）から job が選ぶ。一覧の行は、リポとボードの番号の組にする。
       選んだ組は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
-    - `pecot-workflow:test-features-sandbox` は、`libs/ci/bin/sandbox-environment.sh claim` でテスト環境を選ぶ。選ぶのは、ほかの job が使用していないテスト環境にする。全部が使用中のときだけ、30 秒ごとに選び直す。
+    - `pecot-workflow:test-features-github` は、`libs/ci/bin/sandbox-environment.sh claim` でテスト環境を選ぶ。選ぶのは、ほかの job が使用していないテスト環境にする。全部が使用中のときだけ、30 秒ごとに選び直す。
       使用中の記録は、テスト環境のブランチ `ci-lock` の先頭の commit の題に書く。ブランチは fast-forward だけで進めるので、2 つの job が同じテスト環境を選ばない。
       job は、片付けの後に `release` で記録を「空き」に戻す。記録が残っても、記録の run が終了していれば、次の job がそのテスト環境を選ぶ。
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
+    - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、実行する Scenario の変わった `.feature` を求め、1 つでもあれば matrix に追加する
+      - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
+    - 入力が同じ PR の前の run と同じなら、ほかのテストスイートと同じく、前の run の結果を使用する
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
 - `release.yml`: 人が手で起動する。入力 `dry-run`（既定 `true`）では案だけを出す。本番は一時ブランチへ push してタグと Release を出し、その後で `main` を取り込んで push する
@@ -64,7 +67,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は、`report-lanes.json` の `ci_only` が true のテストスイートを除いて、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
-  - `ci_only` のテストスイート（`test-features-sandbox`・`test-features-aws`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
+  - `ci_only` のテストスイート（`test-features-github`・`test-features-aws`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する

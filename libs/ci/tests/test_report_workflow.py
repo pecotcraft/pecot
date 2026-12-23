@@ -632,11 +632,11 @@ def test_side_reports_release_with_only_ci_results(tmp_path: Path) -> None:
     with given_step("latest だけを持つ release の材料を返す script のテストダブルがある"):
         latest = [
             {
-                "lane": "p:test-features-sandbox",
+                "lane": "p:test-features-github",
                 "commit": _SHA,
                 "run_id": 7,
                 "from_run": 7,
-                "artifact": "allure-results-p-test-features-sandbox",
+                "artifact": "allure-results-p-test-features-github",
             }
         ]
         sources = {"side": "release", "runs": [], "missing": [], "latest": latest}
