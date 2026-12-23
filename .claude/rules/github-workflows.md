@@ -80,7 +80,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
   - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/workflows/pecot-board-sync.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
-  - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` が空の間は動かない
+  - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が空で、`PECOT_BOARD_SYNC_USE_PAT` も `true` でない間は動かない
 - `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する
   - `actions/workflows/pecot-github-ops.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
 - `pecot-review.yml`: PR を w-review スキルでレビューし、指摘を PR に投稿する。`actions/workflows/pecot-review.yml` の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
