@@ -245,8 +245,7 @@ function namesResponse(authorization: string, key: string, names: readonly strin
 
 function installationResponse(state: ConditionState): FakeResponse {
   const asked = state.requests.filter(request => request.endsWith('/installation')).length
-  if (asked <= state.installationFailures) return SERVER_ERROR
-  return state.installation ?? installedPermissions()
+  return asked <= state.installationFailures ? SERVER_ERROR : state.installation ?? installedPermissions()
 }
 
 function respond(state: ConditionState, repository: string, method: string, pathname: string, authorization: string): FakeResponse {
