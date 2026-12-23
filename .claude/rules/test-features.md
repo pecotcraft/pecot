@@ -42,31 +42,32 @@ Feature: w-quick
 
 ## Feature の単位と名前
 
-Feature は、利用者と合意する振る舞いの単位です。製品や機能を新しく作成するときも、この節の決め方で Feature を決めます。
+Feature は、次の決め方で作成します。製品や機能を新しく作成するときも、同じ決め方で決めます。
 
 - 利用者が使う機能は、1 つにつき 1 つの Feature にする。Feature の名前は、機能の名前にする
-  - 機能は、製品の定義に名前を記載したもの。スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド・フックイベント・pre-commit の hook が、これにあたる
-  - 機能の名前は、製品の定義に記載した名前をそのまま使用する
-    - 例: スキルの `w-quick`、ツールの `pr_check`、action の `github ops`、コマンドとサブコマンドの `scenario-runs allure`
-- 複数の機能に共通する振る舞いは、次の表の項目ごとに 1 つの Feature にする。Feature の名前は、項目の名前にする
-  - 項目は、製品の種類が変わっても同じものを使用する。製品ごとに項目を作成しない
+  - 例: スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド
+- 複数の機能に共通する振る舞いは、その種類の製品の標準か公式の仕様の節 1 つにつき、1 つの Feature にする
+  - MCP サーバでは、MCP の仕様（2025-11-25 版）の節にする
+  - 振る舞いの区分は作成しない
+- 共通する振る舞いの Feature の名前は、日本語の要件定義の文書で使用されている語から選択する。語は作成しない
+  - 例: IPA の「機能要件の合意形成ガイド」
+  - 選択した語と、語のある文書は、計画に記載する。利用者の承認の後に Feature を作成する
 
-| 項目 | 説明 | 例 |
+承認済みの、共通する振る舞いの Feature は次のとおりです。
+
+| 対象 | 振る舞い | Feature の名前 |
 |:---|:---|:---|
-| 接続方式 | 製品と、製品を呼び出す側が、どのような仕組みでデータをやりとりするか | MCP サーバでは、MCP の仕様の Transports の節 |
-| 処理タイミング | 処理を、どのようなタイミングと条件で実行するか | pecot-actions のワークフローでは、job を実行する条件 |
-| データ形式 | やりとりするデータの形式 | MCP サーバでは、MCP の仕様の Tool Result の節 |
-| セキュリティ | 入力の検証、権限、秘密の値の扱い | MCP サーバでは、MCP の仕様の Security Considerations の節。pecot-actions のワークフローでは、実行に使用する変数と secret |
-| 例外処理 | 例外の定義と、例外が発生したときの対応 | MCP サーバでは、MCP の仕様の Error Handling の節 |
-| ライフサイクル | 接続の初期化から終了までの段階と、段階ごとの処理 | MCP サーバでは、MCP の仕様の Lifecycle の節 |
-| 取消処理 | 実行中の処理の取り消し | MCP サーバでは、MCP の仕様の Cancellation の節 |
+| MCP サーバ | 仕様の Transports の節 | 接続方式 |
+| MCP サーバ | 仕様の Error Handling の節 | 例外処理 |
+| MCP サーバ | 仕様の Security Considerations の節 | セキュリティ |
+| MCP サーバ | 仕様の Tool Result の節 | データ形式 |
+| MCP サーバ | 仕様の Lifecycle の節 | ライフサイクル |
+| MCP サーバ | 仕様の Cancellation の節 | 取消処理 |
+| pecot-actions のワークフロー | job を実行する条件 | 処理タイミング |
+| pecot-actions のワークフロー | 実行に使用する変数と secret | セキュリティ |
 
-- MCP の仕様は 2025-11-25 版を読む
-- 表の項目に当てはまらない共通の振る舞いがあるときは、項目を作成せず、項目の案を計画に記載する。利用者の承認の後に、表に追加する。MCP の仕様の Listing Tools と Calling Tools の節の振る舞いも、同じ手順で決める
-- 項目の名前は、IPA の「機能要件の合意形成ガイド」など、日本語の要件定義の文書で使用されている語から選択する
-- 同じ名前の機能や、同じ項目の Feature が複数の製品にあるときは、製品ごとに Feature を作成する。製品は `.feature` を配置した場所で決まる
+- MCP の仕様の Listing Tools と Calling Tools の節の Feature の名前は、Feature を作成する Issue の計画に記載する
 - 製品の名前の Feature は作成しない
-- 設定の名前や、nx の target のように機能を起動するだけのものの名前の Feature は作成しない。設定が実現する振る舞いは、その振る舞いをする機能の Feature の Rule に記載する
 - 1 つの機能の一部だけの Feature は作成しない。その Rule はその機能の Feature に記載する
 - 1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載する
 - 公開サイトで要件を表示する製品は、`.feature` を配置した場所（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
