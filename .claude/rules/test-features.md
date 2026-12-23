@@ -44,14 +44,24 @@ Feature: w-quick
 
 Feature は、次の表の対象の 1 つにつき 1 つ作成します。
 
-| 対象 | Feature の名前 |
-|:---|:---|
-| スキル・エージェント | スキル・エージェントの名前 |
-| ワークフロー | ワークフローのファイル名から拡張子を除いたもの |
-| MCP のツール・Action | ツール・Action の名前 |
-| フック | `hooks/hooks.json` のイベントの名前（`PreToolUse`・`PostToolUse` など） |
-| 利用者に配布しない project のコマンド・hook・テストの target | `package.json` の `bin` とそのサブコマンド、`.pre-commit-config.yaml` の `id`、`project.json` の target |
-| テストレポート | テストレポート |
+| 対象 | 対象を定義するファイル | Feature の名前 |
+|:---|:---|:---|
+| スキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
+| エージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
+| MCP のツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
+| Action | `libs/actions/interface/generated.json` | Action の `name`（例: `github ops`） |
+| pecot-actions のワークフロー | `actions/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`） |
+| プラグインのフックのイベント | `plugins/<プラグイン>/hooks/hooks.json` | イベントの名前（例: `PreToolUse`） |
+| プラグインの名前と異なる名前の MCP サーバ | `plugins/<プラグイン>/.mcp.json` | サーバの名前（例: `pecot-workflow-playwright`） |
+| `libs/` の project のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
+| commit と push の hook | `.pre-commit-config.yaml` の `repo: local` | hook の `id`（例: `check-features`） |
+| テストの target | `project.json` | target の名前（例: `test-features-eval`） |
+| pecot-actions のワークフローでない、GitHub Actions のワークフロー | `.github/workflows/<名前>.yml` | `<名前>`（例: `release`） |
+| テストレポート | `libs/ci/src/test_report/allurerc.mjs` | テストレポート |
+
+- 1 つのイベントに複数のフックを登録しているときは、そのイベントの Feature に、すべてのフックの Rule を記載する
+- 同じ名前のイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
+- 同じ名前の target が複数の project にあるときは、Feature を 1 つだけ作成する
 
 MCP サーバの複数のツールに共通する振る舞いは、MCP の仕様（2025-11-25 版）の節ごとに 1 つの Feature にします。
 pecot-actions の複数のワークフローに共通する振る舞いは、次の表の振る舞いごとに 1 つの Feature にします。
