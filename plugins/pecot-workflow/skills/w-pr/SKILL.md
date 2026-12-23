@@ -3,7 +3,7 @@ name: w-pr
 description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
   Use when w-active or w-quick has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
-  Does not merge PRs itself — it then waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
+  Do NOT use for reviewing a pull request (use w-review) or for starting a task (use w-active or w-quick). It does not merge PRs itself — it waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
 when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
 ---
@@ -13,7 +13,7 @@ when_to_use: "計画のテストがパスした、PR を作りたい、レビュ
 **事前確認→変更内容の確認とコミット→PR作成→CI を待って直す→レビューの指摘に対応→マージを待ち受けて片付ける。**
 
 w-active か w-quick で計画のシナリオのテストがパスしたときと、利用者に PR の作成を依頼されたときに使う。
-現在のブランチの PR を作成し、CI とレビューの指摘に対応して、利用者のマージを待つ。PR がマージされた後の片付けを終えたら終わる。
+現在のブランチの PR を作成して CI とレビューの指摘に対応し、利用者のマージを待って、マージの後の片付けを終えたら終わる。
 
 ## 手順
 
@@ -118,76 +118,14 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 最新の `review-findings` の `### 前回の指摘` の節で「修正済み」とされた F-NN は採否を決める対象から外す。この F-NN はスレッドを resolve する対象にし、`review-resolution` の Applied に書く。
 
-#### F-NN とスレッド ID の対応表
+指摘があれば、[レビューの指摘への対応](references/review-response.md) の順に実施する。F-NN ごとに対応の可否を決めて修正し、スレッドを resolve して、`review-resolution` を投稿する。
+途中の次の場面では、右のページも開く。
 
-`get_review_comments` の結果から、先頭コメントが `**F-NN**` で始まるスレッドを拾い、F-NN ごとに次の 3 つを控える。結果が複数ページに分かれるときは、`after` に前のページの `endCursor` を渡して全ページを読む。
-
-| 取得する項目 | 取得する値 |
+| 場面 | 開くページ |
 |---|---|
-| スレッドの ID | スレッドの `id`（`PRRT_` で始まる） |
-| 解決済みか | スレッドの `is_resolved` |
-| 先頭コメントの番号 | 先頭コメントの `html_url` の末尾の `#discussion_r<番号>` の番号 |
-
-#### 対応の可否の決定
-
-採否は、main が F-NN ごとに「対応」か「対応不要」かを決め、対応を終えてから利用者に報告する。
-
-- 既定は「対応」にする。指摘が挙げる箇所と仕様を読んで確かめてから修正する
-- 「対応不要」にするのは、次のどれかに該当するときだけにする
-  - 指摘が事実と違う
-  - 修正すると、承認された計画や Issue の決めた仕様・挙動と食い違う
-- 「対応不要」の理由には確かめた根拠（読んだコード・仕様の文・計画）を添える。理由はスレッドの返信と Declined に書く
-- 指摘は「対応」か「対応不要」のどちらかに決める
-
-指摘が 0 件の `review-findings` なら、`review-resolution` を 0 件の文言で投稿し、この後の修正と resolve を飛ばして Step 6 へ進む。
-
-#### 採用分を直し、main がコミット
-
-まず、次の 2 つを実施する。
-
-1. resource `pecot-template://comment/review-resolution` を読み、PR 宛てのテンプレートのファイルを作成する。frontmatter の `owner`・`repo`・`issue_number` には PR を指定する。Decision 節と Declined 節を埋める。
-
-2. 対応不要の F-NN のスレッドに、理由を返信する。公式の MCP の `add_reply_to_pull_request_comment` に、対応表の先頭コメントの番号を `commentId` で渡す。`pullNumber` と `body` も渡す
-
-「対応」の F-NN が無ければ、ここで「スレッドを一括 resolve」へ進む。採用分があれば、main が採用分を修正することを基本にする。
-
-委譲するかは [サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。該当しなければ main が修正する。
-
-条件に該当して、実装者へ作業を委譲するときは、次のとおりにする。
-
-- 複数 w-implementer の並列起動を既定とする。実装者を直列にする場合のみ、理由を `w-implementer-1` の Goal 末尾に括弧書きで添える（例: `(直列の理由: ...)`）
-- 採用した F-NN をファイル群に分類し、1 群に 1 体を割り当てる。1 つのファイルは 1 体だけに渡す。ファイルに紐づかない F-NN は main が修正する
-- 群ごとに実装者のモデル（`sonnet` / `opus`）を選び、`Agent` の `model` に渡す。基準は [サブエージェントの使い方](references/subagent-usage.md) の「エージェントのモデル」
-- spawn の前に、割り当て表（実装者名 / モデル / 担当 F-NN / 担当ファイル群）をチャットに出力する
-- 実装者を並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する
-- 全員の結果がそろったら、main が 1 コミットにまとめる
-
-コミットメッセージには対応した F-NN を記載する。
-
-採用した指摘はこの PR の中で直しきる。
-
-#### シナリオのテストの再実行
-
-修正が、計画の Rules のシナリオのテストの対象に触れるなら、main が計画の Rules のシナリオのテストを再実行する。シナリオのテストは [シナリオの実行方法](references/scenario-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
-修正が、エージェントが指示として読む文書のシナリオの対象に触れるなら、同じ参照の「エージェントの指示を変更したシナリオの実行」のとおりに、子の Claude Code をもう一度起動する。
-再実行した結果で、Verified の Green と実行の項目を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
-
-#### スレッドを一括 resolve
-
-`get_review_comments` を読み直し、次をすべて満たすスレッドを、採用分・対応不要分とも resolve する。
-
-- 先頭コメントが `^\*\*F-\d+` に一致する
-- `is_resolved` が false
-- 今回の対応表に載っている
-
-スレッドごとに、公式の MCP の `pull_request_review_write` を `method: resolve_thread` で実行し、スレッドの ID を `threadId` で渡す。
-すべて実行したら `get_review_comments` を読み直し、対象のスレッドがすべて `is_resolved` になったことを確かめる。残ったスレッドだけを resolve し直す。
-
-#### `review-resolution` を投稿
-
-書き始めたファイルを、テンプレートのガイドに従って仕上げて投稿する。本文はコミットの sha とコミットメッセージにある対応内容を除いた内容にする。投稿は pecot-workflow の MCP ツール `issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で実施する。
-
-対応を終えたら、チャットに `review-resolution` の本文をそのまま提示して報告する。
+| 修正を実装者に委譲するかを決める | [サブエージェントの使い方](references/subagent-usage.md) |
+| 修正がシナリオの対象に触れる | [シナリオの実行方法](references/scenario-run.md) |
+| Verified のログを載せ直す | [PR に添付するログとスクリーンショット](references/pr-attachments.md) |
 
 修正を push したら、Step 4 に戻って CI を待つ。push する修正が無ければ、Step 6 へ進む。
 

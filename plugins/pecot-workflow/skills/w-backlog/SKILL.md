@@ -12,7 +12,7 @@ argument-hint: "[Epic の内容]"
 
 **ボードを確認する→既存Epicを確認→Epic の範囲を確かめる→集約リポジトリの確認→Epic の題と本文を書く→起票する内容を確かめる→Epic Issueを作成→完了報告。**
 
-利用者が Epic の登録を明示して頼んだときに使う。Epic の Issue を作って Backlog に置いたら終わる。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
+利用者が Epic の登録を明示して頼んだときに使い、Epic の Issue を作って Backlog に置いたら終わる。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
 
 ## 手順
 

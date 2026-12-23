@@ -13,12 +13,11 @@ when_to_use: "Epic または Tracker の次のサブタスクを 1 件作りた�
 
 Epic または Tracker の次のサブタスクを 1 件登録するとき、このスキルを使う。Issue を作って `Ready` か `Blocked` に置いたら終わる。
 
-Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが次のサブタスク1件を計画し、Epic配下のIssueとして登録する。
-先に終える Issue があれば前提（`blocked_by`）に書く。前提が済んでいなければ `Blocked`、そのほかは `Ready` に置く。Issue を置く列は `issue_check` が確かめる。
-親が Tracker（security alert など）のときは、GAP の代わりに一覧の行から1件を選んで計画する。実装は `/pecot-w:w-active` で行う。
-
 ## 手順
 
+Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、次のサブタスク 1 件を計画し、Epic 配下の Issue として登録する。
+先に終える Issue があれば前提（`blocked_by`）に書く。前提が済んでいなければ `Blocked`、そのほかは `Ready` に置く。Issue を置く列は `issue_check` が確かめる。
+親が Tracker（security alert など）のときは、GAP の代わりに一覧の行から 1 件を選んで計画する。実装は `/pecot-w:w-active` で行う。
 利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 1: 対象Epic・Trackerを特定

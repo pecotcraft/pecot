@@ -83,7 +83,7 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 
 ## 参照する文書を追加する
 
-項目名の語を使う分野の公式の日本語の文書が GitHub のリポジトリにあれば、`heading-terms-sources.json` の `sources` に追加する。公式の文書は、製品・プロジェクト・標準の開発元が公開する文書です。各項目には、次のキーを記載する。
+項目名の語を使う分野の公式の日本語の文書が GitHub のリポジトリにあれば、`heading-terms-sources.json` の `sources` に追加する。公式の文書は、製品・プロジェクト・標準の開発元が公開する文書を指す。各項目には、次のキーを記載する。
 
 | キー | 値 |
 |---|---|
@@ -95,7 +95,7 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 
 一覧は、拡張子が `.md`・`.po`・`.json` のファイルから作る。
 
-公式の文書が PDF かテキストのファイルで公開されていれば、`repository`・`commit`・`paths` の代わりに、`files` を記載する。`files` は、ファイルごとの `url` と `sha256` の並びです。PDF は `pdftotext` でテキストに変換する。
+公式の文書が PDF かテキストのファイルで公開されていれば、`repository`・`commit`・`paths` の代わりに、`files` を記載する。`files` には、ファイルごとの `url` と `sha256` を並べる。PDF は `pdftotext` でテキストに変換する。
 追加したら、リポのルートで `bash libs/ja-writing/bin/setup-resources.sh heading-terms` を実行し、一覧を作り直す。
 定義の変更は PR の差分に表れ、利用者がレビューする。
 

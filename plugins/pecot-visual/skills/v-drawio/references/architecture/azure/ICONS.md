@@ -2,6 +2,38 @@
 
 # Azure2 Icon Catalog
 
+Step 1 でスタイルに `azure` を選んだときに読む。
+
+- [ai_machine_learning](#ai_machine_learning)
+- [analytics](#analytics)
+- [app_services](#app_services)
+- [azure_ecosystem](#azure_ecosystem)
+- [azure_stack](#azure_stack)
+- [azure_vmware_solution](#azure_vmware_solution)
+- [blockchain](#blockchain)
+- [compute](#compute)
+- [containers](#containers)
+- [databases](#databases)
+- [devops](#devops)
+- [general](#general)
+- [hybrid_multicloud](#hybrid_multicloud)
+- [identity](#identity)
+- [integration](#integration)
+- [internet_of_things](#internet_of_things)
+- [intune](#intune)
+- [iot](#iot)
+- [management_governance](#management_governance)
+- [migrate](#migrate)
+- [mixed_reality](#mixed_reality)
+- [monitor](#monitor)
+- [networking](#networking)
+- [other](#other)
+- [power_platform](#power_platform)
+- [preview](#preview)
+- [security](#security)
+- [storage](#storage)
+- [web](#web)
+
 選ぶ対象は `<category>` と `<filename>`。以下から選ぶ。
 
 置き場は、`azure/DESIGN.md` の `$extensions.pecotv.components.resource-icon.styleTemplate`。
