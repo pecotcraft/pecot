@@ -49,7 +49,7 @@ Feature: ISTQB のテストレベル
         """
 
   @req-test-levels-002
-  Rule: テスト環境につなぐ target は、test-features-github と test-features-aws の 2 つとする。この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する
+  Rule: テスト環境を使う Scenario は、外部のシステムごとの target で実行する。この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する
 
     @component-integration
     Scenario: テスト環境につなぐ target は @system の Scenario だけを実行する

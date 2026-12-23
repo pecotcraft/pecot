@@ -75,7 +75,7 @@ paths:
 
 ## 実行するテストスイート
 
-- テスト環境につなぐ target は、`test-features-github` と `test-features-aws` の 2 つとする
+- テスト環境を使う Scenario は、外部のシステムごとの target（`test-features-github`・`test-features-aws`）で実行する
 - この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する。その project の `test-features` は、どちらも実行しない
 - pecot-visual は、テスト環境につなぐ target を持たない。システムテストの Scenario は `test-features` が実行する
 
