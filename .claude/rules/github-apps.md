@@ -77,7 +77,7 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 ## テスト環境（`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-tmp-*`）
 
-テスト環境は 2 種類あります。`pecotcraft/pecot-sandbox`（ボード 3）は、スレッドが確かめに使います。一時的なリポ（`pecotcraft/pecot-ci-tmp-*`、ボード 33）は、PR の CI の job が作成し、テストの後に削除します。
+テスト環境は 2 種類あります。`pecotcraft/pecot-sandbox`（ボード 3）は、スレッドが確かめに使います。一時的なリポ（`pecotcraft/pecot-ci-tmp-*`、ボード 33）は、PR の CI とテストレポートの run の job が作成し、テストの後に削除します。
 
 一時的なリポは run ごとに名前が変わるので、App の workflow・review と attach の PAT は、対象を「All repositories」にします。鍵の公開先は、5 番のとおり「All repositories」にします。
 sandbox-ops の App と鍵は、`pecotcraft/pecot-sandbox` だけが対象です。一時的なリポには `sandbox-ops.yml` を置きません。

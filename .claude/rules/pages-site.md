@@ -84,6 +84,7 @@ paths:
 レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 35 本。
 テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
 開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
+この job は、`ci.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
 タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 

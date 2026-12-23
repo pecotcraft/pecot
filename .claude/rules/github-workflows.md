@@ -71,6 +71,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
   - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
+    - step は `ci.yml` の `system-tests` の写し。テスト環境の名前に含める番号は、PR の番号の代わりに run の id にする。写しの差は `libs/ci/tests/test_report_system_tests_copy.py` が確かめる
   - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る

@@ -122,10 +122,10 @@ def test_dispatch_outside_main_fails_before_anything_else() -> None:
 
 
 @allure.title(
-    "test-report の権限は、contents の読み取りと、side と report の actions の読み取りと、履歴の job の id-token に限る"
+    "test-report の権限は、contents と actions の読み取りと、テスト環境と履歴の job の id-token に限る"
 )
 def test_permissions_are_limited_per_job() -> None:
-    """`test-report.yml` の権限のテストです。workflow の既定は `contents: read` だけで、`side` と `report` は `actions: read` を加えます。`id-token: write` を持つのは、`history-get` と `history-put` だけであることを確認します。"""
+    """`test-report.yml` の権限のテストです。workflow の既定は `contents: read` だけで、`side`・`report`・`system-tests` は `actions: read` を加えます。`id-token: write` を持つのは、`system-tests` と履歴の 2 つの job だけであることを確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("workflow と job の権限を読む"):
@@ -136,6 +136,11 @@ def test_permissions_are_limited_per_job() -> None:
         for name in ("side", "report"):
             assert jobs[name]["permissions"] == {"contents": "read", "actions": "read"}, name
         assert "permissions" not in jobs["tests"]
+        assert jobs["system-tests"]["permissions"] == {
+            "contents": "read",
+            "actions": "read",
+            "id-token": "write",
+        }
         assert jobs["history-get"]["permissions"] == {"contents": "read", "id-token": "write"}
         assert jobs["history-put"]["permissions"] == {"id-token": "write"}
 
@@ -155,6 +160,7 @@ def test_only_history_jobs_use_the_history_environment() -> None:
         assert environments == {
             "side": None,
             "tests": None,
+            "system-tests": None,
             "history-get": expected,
             "report": None,
             "history-put": expected,
@@ -194,19 +200,27 @@ def test_env_matches_ci_and_holds_side_urls_once() -> None:
 
 
 @allure.title(
-    "job は side・tests・history-get・report・history-put の順に、前の job を待って実行する"
+    "job は side・tests・system-tests・history-get・report・history-put の順に、前の job を待つ"
 )
-def test_jobs_are_side_tests_history_get_report_history_put() -> None:
-    """`test-report.yml` の job の構成のテストです。5 つの job が決まった順に存在し、`report` が `history-get` を待ち、`history-put` が `history-get` と `report` を待つことを確認します。"""
+def test_jobs_wait_for_previous_jobs() -> None:
+    """`test-report.yml` の job の構成のテストです。6 つの job が決まった順に存在することを確認します。`report` が `system-tests` と `history-get` を待ち、`history-put` が `history-get` と `report` を待つことも確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("test-report.yml の job を読む"):
         jobs = _load(_REPORT)["jobs"]
-    with then_step("5 つの job が決まった順に並び、前の job を待つ"):
-        assert list(jobs) == ["side", "tests", "history-get", "report", "history-put"]
+    with then_step("6 つの job が決まった順に並び、前の job を待つ"):
+        assert list(jobs) == [
+            "side",
+            "tests",
+            "system-tests",
+            "history-get",
+            "report",
+            "history-put",
+        ]
+        assert jobs["system-tests"]["needs"] == "side"
         assert jobs["tests"]["needs"] == "side"
         assert jobs["history-get"]["needs"] == "side"
-        assert jobs["report"]["needs"] == ["side", "tests", "history-get"]
+        assert jobs["report"]["needs"] == ["side", "tests", "system-tests", "history-get"]
         assert jobs["history-put"]["needs"] == ["side", "history-get", "report"]
 
 
@@ -537,6 +551,57 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
         source = json.loads(read_output(stage / ".githooks/test-results/test-hooks/source.json"))
         assert source == {"lane": "githooks:test-hooks", "commit": head}
         assert (stage / results / "1-result.json").is_file() == with_results
+
+
+# ---------------------------------------------------------------- system-tests
+
+
+@allure.title(
+    "system-tests の job は、テスト環境につなぐテストスイートがあるときだけ、ci.yml と同じ時間の上限で動く"
+)
+def test_system_tests_run_only_with_system_lanes() -> None:
+    """`system-tests` の job の条件のテストです。`run_system_tests` が `true` のときだけ `system_matrix` を実行し、名前と時間の上限が期待どおりであることを確認します。"""
+    with given_step("test-report.yml と ci.yml の system-tests の job がある"):
+        pass
+    with when_step("system-tests の job を読む"):
+        job = _job("system-tests")
+    with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
+        assert job["if"] == "${{ needs.side.outputs.run_system_tests == 'true' }}"
+        assert job["name"] == "tests (${{ matrix.lane }})"
+        assert job["timeout-minutes"] == _job("system-tests", _CI)["timeout-minutes"]
+        assert job["strategy"] == {
+            "fail-fast": False,
+            "matrix": {"include": "${{ fromJSON(needs.side.outputs.system_matrix) }}"},
+        }
+
+
+@allure.title("system-tests の job は、tests の job と同じ手順でコミットを切り替え、結果を上げる")
+def test_system_tests_share_steps_with_tests() -> None:
+    """`system-tests` の job が `tests` の job と共有する step のテストです。コンテナの起動までの step と、後始末の step が、`tests` の job と同じ内容であることを確認します。"""
+    with given_step("test-report.yml の tests と system-tests の job がある"):
+        pass
+    with when_step("両方の job の step を読む"):
+        tests, system = _steps("tests"), _steps("system-tests")
+    with then_step("最初の 4 つと最後の 3 つの step が一致する"):
+        assert system[:4] == tests[:4]
+        assert system[-3:] == tests[-3:]
+        assert _job("system-tests")["env"]["COMMIT"] == "${{ matrix.commit }}"
+        assert _job("system-tests")["env"]["RESULTS"] == "${{ matrix.results }}"
+
+
+@allure.title("テスト環境に作るものの番号は、run の id にする")
+def test_system_tests_number_sandbox_names_by_run_id(tmp_path: Path) -> None:
+    """`Set sandbox number` の step のテストです。`github.run_id` の値が、出力 `number` にそのまま書かれることを確認します。"""
+    with given_step("Set sandbox number の step と、run の id を渡す環境がある"):
+        step = _step("system-tests", "Set sandbox number")
+        output = tmp_path / "output"
+        env = {"RUN_ID": "17000000001", "GITHUB_OUTPUT": str(output)}
+    with when_step("その環境で run を実行する"):
+        result = _bash(step["run"], tmp_path, env)
+    with then_step("出力の number が run の id になる"):
+        assert step["env"] == {"RUN_ID": "${{ github.run_id }}"}
+        assert result.returncode == 0, result.stderr
+        assert _outputs(output) == {"number": "17000000001"}
 
 
 # ---------------------------------------------------------------- report
@@ -1211,7 +1276,7 @@ def test_put_history_refuses_an_unknown_state(tmp_path: Path) -> None:
 
 @allure.title("checkout は github の参照を使い、history-get のほかは全履歴を取得する")
 def test_checkouts_use_github_ref_with_full_history() -> None:
-    """`test-report.yml` の `actions/checkout` のテストです。どの checkout も `ref` が `github.sha` で、認証情報を残さないことを確認します。`side`・`tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
+    """`test-report.yml` の `actions/checkout` のテストです。どの checkout も `ref` が `github.sha` で、認証情報を残さないことを確認します。`side`・`tests`・`system-tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
     with given_step("test-report.yml の checkout の step がある"):
         pass
     with when_step("checkout の step を job ごとに集める"):
@@ -1231,6 +1296,7 @@ def test_checkouts_use_github_ref_with_full_history() -> None:
         assert checkouts == {
             "side": full,
             "tests": full,
+            "system-tests": full,
             "history-get": {
                 "ref": "${{ github.sha }}",
                 "sparse-checkout": "libs/ci/src/test_report",

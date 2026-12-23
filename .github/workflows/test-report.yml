@@ -170,7 +170,8 @@ jobs:
         include: ${{ fromJSON(needs.side.outputs.matrix) }}
     steps:
       # ref は step の出力でなく GitHub が決める値から取る（CodeQL の actions/cache-poisoning）。
-      - name: Checkout
+      - &tests-checkout
+        name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -179,7 +180,8 @@ jobs:
           persist-credentials: false
 
       # dev container の取得と起動より前に替え、そのコミットの .devcontainer の定義で動かす。
-      - name: Check out report commit
+      - &report-commit
+        name: Check out report commit
         run: |
           set -euo pipefail
           if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
@@ -188,10 +190,13 @@ jobs:
           fi
           git checkout --force "$COMMIT"
 
-      - name: Start pulling dev container image
+      - &prefetch
+        name: Start pulling dev container image
         run: libs/ci/bin/dev-container.sh prefetch
 
-      - name: Start dev container
+      - &up
+        name: Start dev container
+        id: up
         run: libs/ci/bin/dev-container.sh up
 
       # テストが落ちても結果を上げ、レポートに載せる。
@@ -201,12 +206,14 @@ jobs:
           # shellcheck disable=SC2016
           libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
-      - name: Restore workspace owner
+      - &restore-owner
+        name: Restore workspace owner
         if: always()
         run: libs/ci/bin/dev-container.sh restore-owner
 
       # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がテストスイートの名前を出して落とす。
-      - name: Stage results
+      - &stage-results
+        name: Stage results
         if: always()
         run: |
           set -euo pipefail
@@ -220,7 +227,8 @@ jobs:
             '{lane: $lane, commit: $commit}' > "$stage/$parent/source.json"
 
       # include-hidden-files が無いと、.githooks/ の下のテストスイートの結果が外れる。
-      - name: Upload results
+      - &upload-results
+        name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -230,6 +238,165 @@ jobs:
           overwrite: true
           include-hidden-files: true
           if-no-files-found: error
+
+  # テスト環境の鍵と id-token は、この job だけに渡す。step は ci.yml の system-tests の写しで、test_report_system_tests_copy.py が比べる。
+  system-tests:
+    needs: side
+    if: ${{ needs.side.outputs.run_system_tests == 'true' }}
+    name: tests (${{ matrix.lane }})
+    runs-on: ubuntu-latest
+    # sandbox-repo.sh sweep が、リポを作成した run の状態を読む。
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-github' && 170 || 45 }}
+    env:
+      COMMIT: ${{ matrix.commit }}
+      RESULTS: ${{ matrix.results }}
+      CHECKS_LANE: ${{ matrix.lane }}
+      PECOT_REPORT_SITE_URL: ${{ needs.side.outputs.site_url }}
+      DEVCONTAINER_ENV: |
+        CHECKS_LANE
+        PECOT_REPORT_SITE_URL
+        GH_TOKEN
+        PECOT_CUJ_ISSUE
+        PECOT_SANDBOX_REPOSITORY
+        PECOT_SANDBOX_PROJECT_NUMBER
+        PECOT_SANDBOX_SECOND_REPOSITORY
+        PECOT_SANDBOX_SECOND_PROJECT_NUMBER
+        PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID
+        PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY
+        AWS_ACCESS_KEY_ID
+        AWS_SECRET_ACCESS_KEY
+        AWS_SESSION_TOKEN
+        AWS_REGION
+        PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS
+        PECOT_CI_AWS_READER_SSO_START_URL
+        PECOT_CI_AWS_READER_SSO_REGION
+        PECOT_CI_AWS_READER_ACCOUNT_ID
+        PECOT_CI_AWS_READER_SSO_ROLE_NAME
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.side.outputs.system_matrix) }}
+    steps:
+      - *tests-checkout
+      - *report-commit
+      - *prefetch
+      - *up
+
+      # テスト環境に作るものの名前に入れる番号。main の run には PR が無いので、PR・Issue の番号と重ならない run の id を使う。
+      - name: Set sandbox number
+        id: sandbox
+        if: matrix.lane == 'pecot-workflow:test-features-github'
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: echo "number=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
+      # リポを作成するので、トークンの対象をリポで絞らない。
+      - name: Create sandbox token
+        id: sandbox-token
+        if: matrix.lane == 'pecot-workflow:test-features-github'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      # 取り消し・失敗で残った、終了した run のリポを削除する。削除できなくても、テストは実行する。
+      - name: Delete leftover sandbox repositories
+        if: steps.sandbox-token.outputs.token != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_RUN_TOKEN: ${{ github.token }}
+        run: libs/ci/bin/sandbox-repo.sh sweep
+
+      - name: Create sandbox repository
+        id: sandbox-repo
+        if: steps.sandbox-token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh create 1 > "$RUNNER_TEMP/sandbox-repo"
+          cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
+
+      # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のリポで同時に実行する。作成できなければ、1 つ目だけで実行する。
+      - name: Create second sandbox repository
+        id: sandbox-repo-second
+        if: steps.sandbox-repo.outputs.repository != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh create 2 > "$RUNNER_TEMP/sandbox-repo-second"
+          cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
+
+      - name: Configure AWS credentials
+        if: matrix.lane == 'pecot-tools:test-features-aws'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
+          aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
+
+      # installation token は 1 時間で切れるので、App の鍵も渡し、scenario-runs が Scenario ごとにトークンを作り直す。
+      - name: Run tests
+        continue-on-error: true
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-github' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-github' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-aws' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
+          PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
+          PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
+          PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}
+          PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
+        run: |
+          # shellcheck disable=SC2016
+          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+
+      # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
+      - name: Create cleanup token
+        id: cleanup-token
+        if: always() && steps.sandbox-token.outputs.token != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      # Scenario が作成したボードは、リポを削除しても残るので閉じる。片付けに失敗しても、テストの結果は変えない。
+      - name: Clean up sandbox
+        if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-repo.outputs.repository != '' && steps.sandbox.outputs.number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+          SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
+        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER"
+
+      # 作成の途中で失敗したリポも削除できるよう、名前を run から求める。削除できなくても、次の run が削除する。
+      - name: Delete sandbox repositories
+        if: always() && steps.cleanup-token.outputs.token != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-2"
+
+      - *restore-owner
+      - *stage-results
+      - *upload-results
 
   # S3 の履歴を取る。取れなくても成功で終え、state を unreadable にして history-put を止める（FR-021）。
   history-get:
@@ -320,9 +487,9 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # tests・history-get が飛ばされても、一部が基盤で落ちても動き、ResultsCheck で欠けたテストスイートを出す。
+  # tests・system-tests・history-get が飛ばされても、一部が基盤で落ちても動き、ResultsCheck で欠けたテストスイートを出す。
   report:
-    needs: [side, tests, history-get]
+    needs: [side, tests, system-tests, history-get]
     if: ${{ !cancelled() && needs.side.outputs.report == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
