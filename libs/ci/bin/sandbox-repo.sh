@@ -130,9 +130,15 @@ run_finished() {
 }
 
 sweep() {
-    local name created failed=0
-    api "orgs/$ORG/repos?per_page=100&sort=created&direction=desc" --jq ".[] | select(.name | startswith(\"$PREFIX\")) | [.name, .created_at] | @tsv" > "$WORK/repos" \
-        || fail "$ORG のリポの一覧を読めない: $ERR"
+    local name created failed=0 page=1
+    : > "$WORK/repos"
+    while :; do
+        api "orgs/$ORG/repos?per_page=100&page=$page" --jq '.[] | [.name, .created_at] | @tsv' > "$WORK/page" \
+            || fail "$ORG のリポの一覧を読めない: $ERR"
+        grep -q . "$WORK/page" || break
+        grep "^$PREFIX" "$WORK/page" >> "$WORK/repos" || true
+        page=$((page + 1))
+    done
     while IFS=$'\t' read -r name created; do
         run_finished "$name" "$created" || continue
         if ! api -X DELETE "repos/$ORG/$name" > /dev/null; then

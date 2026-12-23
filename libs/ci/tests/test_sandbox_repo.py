@@ -56,7 +56,9 @@ if url == "orgs/pecotcraft/repos" and method == "POST":
     state["repos"][fields["name"]] = {"created_at": "2026-01-01T00:00:00Z", "fields": fields}
     done("{}")
 if url.startswith("orgs/pecotcraft/repos?"):
-    done("\n".join(f"{n}\t{r['created_at']}" for n, r in state["repos"].items() if n.startswith("pecot-ci-tmp-")))
+    page = int(url.split("page=")[-1])
+    rows = [f"{n}\t{r['created_at']}" for n, r in state["repos"].items()]
+    done("\n".join(rows[(page - 1) * 2 : page * 2]))
 if url == pecot + "commits/main":
     done("abcdef1234567890")
 if url.startswith(pecot + "contents/"):
