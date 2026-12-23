@@ -101,6 +101,7 @@
         "{projectRoot}/tests/test_find_pr_ci_base.py",
         "{projectRoot}/tests/test_sandbox_environment.py",
         "{projectRoot}/tests/test_sandbox_environment_add.py",
+        "{projectRoot}/tests/test_sandbox_workflows_sync.py",
         "{projectRoot}/tests/test_pr_run.py",
         "{projectRoot}/tests/test_nx_cache_server.py",
         "{projectRoot}/tests/test_dev_container.py",
