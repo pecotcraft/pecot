@@ -6,7 +6,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 ## 決まり
 
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
-   - 利用者に配布する App は、役割 workflow の 1 つだけにする。github-ops とボードの同期は、この App を使用する。利用者に配布するワークフローが新しい権限を使用するときは、その権限をこの App の manifest に追加する
+   - 利用者に配布する App は、役割 workflow の 1 つだけにする。役割 workflow は、github-ops とボードの同期の両方を受け持つ。役割 board-sync は、App の代わりにボードを同期する PAT だけを指し、App を持たない。利用者に配布するワークフローが新しい権限を使用するときは、その権限をこの App の manifest に追加する
    - このリポとテスト環境だけが使用する App は、役割ごとに 1 つずつ作成し、利用者には配布しない
 2. 名前は役割から付ける。配布物・このリポ・テスト環境で同じ形にする
    - App は `pecot-<役割>`
@@ -34,7 +34,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 8. App を入れる先は、使うリポだけにする。Webhook は、受ける役割の App だけが持つ
 9. pecot-workflow が配布する manifest の権限を変更する PR は、pecot-workflow の version plan に、その権限と利用者の手順を記載する
    - manifest は `plugins/pecot-workflow/cli/templates/app/manifest.json`
-   - 対象は、権限を追加する変更と、権限を `read` から `write` にする変更
+   - 対象は、権限を追加する変更と、権限の段階を上げる変更（`read` から `write`、`write` から `admin`）
    - 手順は、App の設定画面で権限を変更し、インストールの画面で変更の要求を承認する操作にする
 
 ## 配布するもの
