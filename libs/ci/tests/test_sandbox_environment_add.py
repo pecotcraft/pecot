@@ -57,7 +57,7 @@ state["calls"].append(f"{method} {url}")
 def done(body, code=0):
     path.write_text(json.dumps(state))
     if code:
-        print(body, file=sys.stderr); sys.exit(code)
+        print(json.dumps({"message": body})); print(body, file=sys.stderr); sys.exit(code)
     if silent:
         sys.exit(0)
     text = json.dumps(body)

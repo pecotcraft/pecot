@@ -119,10 +119,10 @@ write_config() {
   cp "$WORK/config.json" "$dir/.pecot/config/projects/github.com_${ORG}_${number}.json"
 }
 
-# ci-lock の先頭の commit の題が free でないリポは、CI の job が使用中（sandbox-environment.sh の記録）。
+# ci-lock の先頭の commit の題が free でないリポは、CI の job が使用中。gh は失敗のときも本文を標準出力に出す。
 in_use() {
   local subject
-  subject="$(gh api "repos/$ORG/$1/commits/ci-lock" --jq '.commit.message | split("\n")[0]' 2>/dev/null || true)"
+  subject="$(gh api "repos/$ORG/$1/commits/ci-lock" --jq '.commit.message | split("\n")[0]' 2>/dev/null)" || subject=""
   [[ -n "$subject" && "$subject" != "ci-lock: free"* ]]
 }
 
