@@ -251,6 +251,10 @@ jobs:
       actions: read
       id-token: write
     timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-github' && 170 || 45 }}
+    # main の run では、この environment の job だけがテスト用の AWS のロールを引き受けられる。デプロイではないので記録を積まない。
+    environment:
+      name: ci-aws-reader
+      deployment: false
     env:
       COMMIT: ${{ matrix.commit }}
       RESULTS: ${{ matrix.results }}

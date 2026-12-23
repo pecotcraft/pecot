@@ -146,21 +146,23 @@ def test_permissions_are_limited_per_job() -> None:
 
 
 @allure.title(
-    "environment の test-report-history は、デプロイを記録せず、履歴の 2 つの job だけが使う"
+    "environment は、履歴の 2 つの job と system-tests の job だけが使い、デプロイを記録しない"
 )
 def test_only_history_jobs_use_the_history_environment() -> None:
-    """`test-report.yml` の environment のテストです。`test-report-history` を使うのが `history-get` と `history-put` だけで、どちらも `deployment: false` であることを確認します。"""
+    """`test-report.yml` の environment のテストです。`test-report-history` を使うのが `history-get` と `history-put` だけであることを確認します。`system-tests` は `ci-aws-reader` を使います。どの environment も `deployment: false` であることを確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("job ごとの environment を読む"):
         jobs = _load(_REPORT)["jobs"]
-    with then_step("履歴の 2 つの job だけが、デプロイを記録しない environment を持つ"):
+    with then_step(
+        "履歴の 2 つの job と system-tests だけが、デプロイを記録しない environment を持つ"
+    ):
         environments = {name: job.get("environment") for name, job in jobs.items()}
         expected = {"name": "test-report-history", "deployment": False}
         assert environments == {
             "side": None,
             "tests": None,
-            "system-tests": None,
+            "system-tests": {"name": "ci-aws-reader", "deployment": False},
             "history-get": expected,
             "report": None,
             "history-put": expected,
