@@ -431,8 +431,13 @@ jobs:
       packages: read
       pull-requests: read
       id-token: write
-    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。
-    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 120 || 45 }}
+    # main の古い ci.yml の job と同じテスト環境を使用しないよう、一覧が 1 行の間は PR をまたいで 1 本ずつ動かす。#1455 で外す。
+    concurrency:
+      group: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 'pecot-ci-sandbox-writer' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
+      cancel-in-progress: false
+      queue: max
+    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。空いているテスト環境を待つ上限の 50 分を足す。
+    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-system' && 170 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}

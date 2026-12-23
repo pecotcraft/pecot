@@ -11,6 +11,8 @@ LIST="${PECOT_SANDBOX_ENVIRONMENTS:-$(dirname "${BASH_SOURCE[0]}")/../src/sandbo
 INTERVAL="${PECOT_SANDBOX_CLAIM_INTERVAL:-30}"
 TIMEOUT="${PECOT_SANDBOX_CLAIM_TIMEOUT:-5400}"
 STALE="${PECOT_SANDBOX_CLAIM_STALE:-10800}"
+RUN_RECHECK=300
+declare -A RUN_STATUS=() RUN_CHECKED=()
 
 die() {
     echo "error: $*" >&2
@@ -70,13 +72,20 @@ create_branch() {
 }
 
 # 使用中の記録の run が終了しているかを返す。run を読めないときは、記録が STALE 秒より古ければ終了として扱う。
+# run の状態は RUN_RECHECK 秒ごとに読み直す。GITHUB_TOKEN の API の上限が、リポごとに 1 時間 1,000 回のため。
 holder_finished() {
-    local holder_repo="$1" run_id="$2" attempt="$3" status age
-    if status=$(GH_TOKEN="${PECOT_RUN_TOKEN:-}" gh api "repos/$holder_repo/actions/runs/$run_id/attempts/$attempt" --jq '.status' 2> /dev/null); then
-        [ "$status" = "completed" ]
+    local holder_repo="$1" run_id="$2" attempt="$3" key="$1 $2 $3" now age
+    now=$(date -u +%s)
+    if [ -z "${RUN_STATUS[$key]:-}" ] || [ $((now - RUN_CHECKED[$key])) -ge "$RUN_RECHECK" ]; then
+        RUN_STATUS[$key]=$(GH_TOKEN="${PECOT_RUN_TOKEN:-}" gh api "repos/$holder_repo/actions/runs/$run_id/attempts/$attempt" --jq '.status' 2> /dev/null) \
+            || RUN_STATUS[$key]="unreadable"
+        RUN_CHECKED[$key]=$now
+    fi
+    if [ "${RUN_STATUS[$key]}" != "unreadable" ]; then
+        [ "${RUN_STATUS[$key]}" = "completed" ]
         return
     fi
-    age=$(($(date -u +%s) - $(date -u -d "$TIP_DATE" +%s 2> /dev/null || date -u +%s)))
+    age=$((now - $(date -u -d "$TIP_DATE" +%s 2> /dev/null || echo "$now")))
     [ "$age" -ge "$STALE" ]
 }
 

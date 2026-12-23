@@ -34,6 +34,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       選んだ組は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - `pecot-workflow:test-features-system` は、`libs/ci/bin/sandbox-environment.sh claim` でテスト環境を選ぶ。選ぶのは、ほかの job が使用していないテスト環境にする。全部が使用中のときだけ、30 秒ごとに選び直す。
       使用中の記録は、テスト環境のブランチ `ci-lock` の先頭の commit の題に書く。ブランチは fast-forward だけで進めるので、2 つの job が同じテスト環境を選ばない。
+      一覧が 1 行の間は、concurrency の group `pecot-ci-sandbox-writer` も残し、PR をまたいで 1 本ずつ実行する。
       job は、片付けの後に `release` で記録を「空き」に戻す。記録が残っても、記録の run が終了していれば、次の job がそのテスト環境を選ぶ。
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す

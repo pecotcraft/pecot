@@ -20,7 +20,7 @@ A = "pecotcraft/env-a"
 B = "pecotcraft/env-b"
 
 _FAKE_GH = r"""#!/usr/bin/env python3
-import json, sys
+import json, os, sys
 from pathlib import Path
 
 path = Path(__file__).resolve().parent.parent / "fake" / "state.json"
@@ -39,6 +39,7 @@ while i < len(args):
     else:
         url = a; i += 1
 state["calls"].append(f"{method} {url}")
+state.setdefault("tokens", {})[url] = os.environ.get("GH_TOKEN", "")
 
 def done(body, code=0):
     path.write_text(json.dumps(state))
@@ -222,7 +223,7 @@ def test_claim_skips_environment_in_use(env: Env) -> None:
 
 @allure.title("使用中の記録の run が終了していると、そのテスト環境を選ぶ")
 def test_claim_takes_environment_whose_run_finished(env: Env) -> None:
-    """異常終了した job の記録が残ったテスト環境を選ぶ `claim` のテストです。使用中の記録の run が終了している場合に、そのテスト環境を出力することを確認します。"""
+    """異常終了した job の記録が残ったテスト環境を選ぶ `claim` のテストです。使用中の記録の run が終了している場合に、そのテスト環境を出力し、API ごとのトークンを使い分けることを確認します。"""
     with given_step("1 つ目の使用中の記録の run が終了している"):
         env.tip(A, f"ci-lock: busy {PECOT} 7 1")
         env.run(7, 1, "completed")
@@ -230,6 +231,10 @@ def test_claim_takes_environment_whose_run_finished(env: Env) -> None:
         r = env.go("claim")
     with then_step("1 つ目のテスト環境を出力する"):
         assert (r.returncode, r.stdout) == (0, chosen(A, 11)), r.stderr
+    with then_step("run はこのリポのトークンで、テスト環境はテスト環境のトークンで読む"):
+        tokens = env.state["tokens"]
+        assert tokens[f"repos/{PECOT}/actions/runs/7/attempts/1"] == "run"
+        assert {token for url, token in tokens.items() if "/git/" in url} == {"sandbox"}
 
 
 @allure.title("再実行した attempt が使用中のテスト環境は、前の attempt が終了していても選ばない")
@@ -295,6 +300,22 @@ def test_claim_moves_on_when_environment_unreadable(env: Env) -> None:
         r = env.go("claim")
     with then_step("2 つ目のテスト環境を出力する"):
         assert (r.returncode, r.stdout) == (0, chosen(B, 12)), r.stderr
+
+
+@allure.title("同じ run が使用中のテスト環境が 2 つあっても、run の状態を 1 回だけ読む")
+def test_claim_reads_run_status_once_per_run(env: Env) -> None:
+    """空きを待つ `claim` が run の状態を読む回数のテストです。同じ実行中の run が 2 つのテスト環境を使用している場合に、run の状態の読み出しが 1 回だけであることを確認します。"""
+    with given_step("2 つとも同じ実行中の run が使用中"):
+        for repo in (A, B):
+            env.tip(repo, f"ci-lock: busy {PECOT} 7 1")
+        env.run(7, 1, "in_progress")
+    with when_step("claim を待ち時間の上限 0 秒で実行する"):
+        r = env.go("claim")
+    with then_step("run の状態を 1 回だけ読み、終了コード 1 で終了する"):
+        assert r.returncode == 1
+        assert [c for c in env.state["calls"] if "/actions/runs/" in c] == [
+            f"GET repos/{PECOT}/actions/runs/7/attempts/1"
+        ]
 
 
 @allure.title("すべてのテスト環境が使用中のまま待ち時間の上限を超えると、終了コード 1 で終了する")
