@@ -1,0 +1,128 @@
+# テスト環境（ボード 0）を pecotcraft/pecot と比べるか、確かめで作ったものを片付ける。元は pecotcraft/pecot の libs/ci/src/sandbox-ops.yml で、libs/ci/bin/sandbox-workflows-sync.sh が写す。
+# 変数 PECOT_SANDBOX_OPS_APP_CLIENT_ID が空の間は job を飛ばす。
+name: sandbox-ops
+run-name: sandbox-ops ${{ inputs.operation }} ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "diff: compare this sandbox with pecotcraft/pecot / sweep: clean up what the checks created"
+        required: true
+        type: choice
+        options:
+          - diff
+          - sweep
+      issue:
+        description: Number of the pecotcraft/pecot Issue whose leftovers sweep cleans up (empty for all)
+        required: false
+        default: ''
+        type: string
+      dry-run:
+        description: Show what sweep would clean up without changing anything
+        required: false
+        default: true
+        type: boolean
+      pecot-ref:
+        description: Branch, tag or SHA of pecotcraft/pecot whose scripts run
+        required: false
+        default: main
+        type: string
+      request_id:
+        description: ID the caller puts into the run name to find the run
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    if: ${{ inputs.operation == 'diff' && vars.PECOT_SANDBOX_OPS_APP_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # refs/pull/<N>/head などの、利用者の手を経ない版を App の token で動かさない。
+      - name: Check pecot ref
+        env:
+          PECOT_REF: ${{ inputs.pecot-ref }}
+        run: |
+          case "$PECOT_REF" in
+            refs/*) echo "::error::pecot-ref は refs/ で始めず、ブランチ・タグ・SHA で渡します"; exit 1 ;;
+          esac
+
+      - name: Checkout pecot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pecotcraft/pecot
+          ref: ${{ inputs.pecot-ref }}
+          persist-credentials: false
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PECOT_SANDBOX_OPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_SANDBOX_OPS_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-organization-projects: read
+
+      - name: Compare the sandbox
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PECOT_SANDBOX_REPOSITORY: ${{ github.repository }}
+          PECOT_SANDBOX_PROJECT_NUMBER: '0'
+        run: plugins/pecot-workflow/cli/bin/sandbox-diff.sh
+
+  sweep:
+    if: ${{ inputs.operation == 'sweep' && vars.PECOT_SANDBOX_OPS_APP_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: sandbox-ops-sweep
+      cancel-in-progress: false
+    steps:
+      # refs/pull/<N>/head などの、利用者の手を経ない版を App の token で動かさない。
+      - name: Check pecot ref
+        env:
+          PECOT_REF: ${{ inputs.pecot-ref }}
+        run: |
+          case "$PECOT_REF" in
+            refs/*) echo "::error::pecot-ref は refs/ で始めず、ブランチ・タグ・SHA で渡します"; exit 1 ;;
+          esac
+
+      - name: Checkout pecot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pecotcraft/pecot
+          ref: ${{ inputs.pecot-ref }}
+          persist-credentials: false
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PECOT_SANDBOX_OPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_SANDBOX_OPS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-organization-projects: write
+
+      - name: Clean up the sandbox
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PECOT_SANDBOX_REPOSITORY: ${{ github.repository }}
+          PECOT_SANDBOX_PROJECT_NUMBER: '0'
+          ISSUE: ${{ inputs.issue }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          args=()
+          if [ -n "$ISSUE" ]; then
+            args+=(--issue "$ISSUE")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          plugins/pecot-workflow/cli/bin/sandbox-sweep.sh "${args[@]}"

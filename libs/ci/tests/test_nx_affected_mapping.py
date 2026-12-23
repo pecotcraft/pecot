@@ -922,6 +922,15 @@ _PECOTV_TEST_LANES = {
                 "libs/ci/src/sandbox-environments.json",
                 {"ci:test-lib", "pecot-workflow:test-features-github"},
             ),
+            # 写しを更新するスクリプトと sandbox-ops.yml の元は、CI の test-features-github の job が実行して読む (#1445)。
+            (
+                "libs/ci/bin/sandbox-workflows-sync.sh",
+                {"ci:test-lib", "pecot-workflow:test-features-github"},
+            ),
+            (
+                "libs/ci/src/sandbox-ops.yml",
+                {"ci:test-lib", "pecot-workflow:test-features-github"},
+            ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-mcp"}),
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (

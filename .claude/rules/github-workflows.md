@@ -44,8 +44,12 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       使用中の記録は、テスト環境のブランチ `ci-lock` の先頭の commit の題に書く。ブランチは fast-forward だけで進めるので、2 つの job が同じテスト環境を選ばない。
       job は、片付けの後に `release` で記録を「空き」に戻す。記録が残っても、記録の run が終了していれば、次の job がそのテスト環境を選ぶ。
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
+    - job は、テスト環境を選択して main を戻した直後に、`libs/ci/bin/sandbox-workflows-sync.sh` を実行する。
+      スクリプトは、選択したテスト環境の写しを `pecotcraft/pecot` の main の中身に更新する。
+      対象は、pecot-actions のワークフローの写し 4 つと `sandbox-ops.yml`
     - job は、1 つ目のテスト環境に続けて、2 つ目のテスト環境を待たずに選ぶ。空きが 2 つ以下のときは選ばない（`PECOT_SANDBOX_CLAIM_KEEP_FREE`）。ほかの run の 1 つ目を残すためだ。選べたら、`PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
       ほかの Scenario と同じリポで実行できない Scenario（`steps/assert/parallel.ts` の `ALONE`）を、2 つ目で同時に実行する。選べなければ、今までどおり 1 つ目で 1 本ずつ実行する
+      2 つ目のテスト環境を選べたときは、2 つ目にも同じスクリプトを実行する
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、実行する Scenario の変わった `.feature` を求め、1 つでもあれば matrix に追加する
     - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、テスト環境を確保しない
@@ -81,6 +85,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直す
   - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
   - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
+  - `ci.yml` の action の版を、`libs/ci/src/sandbox-ops.yml` へ書き写す（`sync-template-pins`）
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
@@ -97,4 +102,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `release.yml` の push は、リリースの App のトークンで行う
 - `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
 - 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
-- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と、CI 専用のテスト環境の 8 つのリポにある。手順は `sandbox-check` スキル
+- `sandbox-workflows-sync.yml`: `pecotcraft/pecot-sandbox` の main の写し 4 つと `sandbox-ops.yml` を、main の中身に更新する
+  - main への push と、手での起動で動く。push は、写しの元・`libs/ci/src/sandbox-ops.yml`・スクリプトを変更するものだけ
+  - トークンは App `pecot-ci-sandbox-writer` で作成し、`pecot-sandbox` の contents と workflows の書き込みだけに絞る。
+    main には、ruleset `main` の bypass で直接書き込む
+- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と、CI 専用のテスト環境の 8 つのリポにある。元は `libs/ci/src/sandbox-ops.yml`。手順は `sandbox-check` スキル

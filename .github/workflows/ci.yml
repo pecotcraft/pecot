@@ -561,6 +561,13 @@ jobs:
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
 
+      # sandbox-ops の diff は pecotcraft/pecot の main と比べるので、選んだテスト環境の写しを main の中身に更新する。
+      - name: Sync sandbox workflows
+        if: steps.sandbox-claim.outputs.repository != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: libs/ci/bin/sandbox-workflows-sync.sh "$PECOT_SANDBOX_REPOSITORY" "$PECOT_SANDBOX_PROJECT_NUMBER"
+
       # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のテスト環境で同時に実行する。空きが 2 つ以下なら選ばず、1 つ目だけで実行する。ほかの run の 1 つ目のテスト環境を残すため。
       - name: Claim second sandbox environment
         id: sandbox-claim-second
@@ -585,6 +592,14 @@ jobs:
           PECOT_SANDBOX_REPOSITORY: ${{ steps.sandbox-claim-second.outputs.repository }}
           PECOT_SANDBOX_PROJECT_NUMBER: ${{ steps.sandbox-claim-second.outputs.project_number }}
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
+
+      - name: Sync second sandbox workflows
+        if: steps.sandbox-claim-second.outputs.repository != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          SECOND_REPOSITORY: ${{ steps.sandbox-claim-second.outputs.repository }}
+          SECOND_PROJECT_NUMBER: ${{ steps.sandbox-claim-second.outputs.project_number }}
+        run: libs/ci/bin/sandbox-workflows-sync.sh "$SECOND_REPOSITORY" "$SECOND_PROJECT_NUMBER"
 
       - name: Configure AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-aws'

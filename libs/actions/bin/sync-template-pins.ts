@@ -10,6 +10,9 @@ import { SOURCE, writeCopies } from './sync-plugin-templates.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 export const WORKFLOWS = path.join(ROOT, '.github', 'workflows')
+// テスト環境に写す sandbox-ops.yml の元。Dependabot が見ない場所にあるので、ci.yml の版を書き写す。
+export const SANDBOX_OPS = path.join(ROOT, 'libs', 'ci', 'src', 'sandbox-ops.yml')
+const SANDBOX_OPS_PINS = path.join(WORKFLOWS, 'ci.yml')
 
 const USES_LINE = /^(\s*(?:- )?uses: )([^@\s]+)@(\S.*)$/u
 const PECOT_ACTION = 'pecotcraft/pecot/actions/'
@@ -65,6 +68,17 @@ export function syncPins(source: string = SOURCE, workflows: string = WORKFLOWS)
   return changed
 }
 
+/**
+file の `uses:` の行に、pinsFile の同じ action の版を書き写す。書き換えたファイルのパスを返す
+*/
+export function syncFilePins(file: string = SANDBOX_OPS, pinsFile: string = SANDBOX_OPS_PINS): string[] {
+  const template = readFileSync(file, 'utf8')
+  const updated = withPins(template, pinsOf(readFileSync(pinsFile, 'utf8')))
+  if (updated === template) return []
+  writeFileSync(file, updated)
+  return [file]
+}
+
 function main(mode: string | undefined): number {
   if (mode !== '--write') {
     process.stderr.write('error: usage: pnpm run sync-template-pins --write\n')
@@ -72,6 +86,7 @@ function main(mode: string | undefined): number {
   }
   for (const name of syncPins()) process.stdout.write(`updated: actions/workflows/${name}\n`)
   writeCopies()
+  for (const file of syncFilePins()) process.stdout.write(`updated: ${path.relative(ROOT, file)}\n`)
   return 0
 }
 

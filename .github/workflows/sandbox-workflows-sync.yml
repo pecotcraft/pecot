@@ -1,0 +1,46 @@
+# pecotcraft/pecot-sandbox の main のワークフローの写しを、main の中身に更新する。CI 専用のテスト環境は、ci.yml の job が選んだ直後に更新する。
+name: sandbox-workflows-sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - plugins/pecot-workflow/cli/workflows/pecot-*.yml
+      - libs/ci/src/sandbox-ops.yml
+      - libs/ci/bin/sandbox-workflows-sync.sh
+      - .github/workflows/sandbox-workflows-sync.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-workflows-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'pecotcraft/pecot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create sandbox token
+        id: sandbox-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+          repositories: pecot-sandbox
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Sync sandbox workflows
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: libs/ci/bin/sandbox-workflows-sync.sh pecotcraft/pecot-sandbox 3

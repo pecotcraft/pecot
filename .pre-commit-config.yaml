@@ -298,4 +298,4 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint-system
-        files: ^(\.github/workflows|plugins/pecot-workflow/cli/workflows)/.*\.ya?ml$
+        files: ^((\.github/workflows|plugins/pecot-workflow/cli/workflows)/.*\.ya?ml|libs/ci/src/sandbox-ops\.yml)$

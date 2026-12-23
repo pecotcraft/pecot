@@ -86,7 +86,7 @@ jobs:
           COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・override・actions の dist・ワークフローの版を dependabot の更新から作る"
         run: |
           git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**' \
-            actions/workflows plugins/pecot-workflow/cli/workflows pnpm-workspace.yaml pnpm-lock.yaml
+            actions/workflows plugins/pecot-workflow/cli/workflows libs/ci/src/sandbox-ops.yml pnpm-workspace.yaml pnpm-lock.yaml
           if git diff --cached --quiet; then
             exit 0
           fi
