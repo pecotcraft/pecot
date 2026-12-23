@@ -36,8 +36,8 @@ _SITE_PATHS = [
     "libs/interface-spec/project.json",
     "plugins/*/interface/**",
     "libs/actions/interface/**",
-    "plugins/**/tests/features/**",
-    "libs/actions/**/tests/features/**",
+    "plugins/**/features/**",
+    "libs/actions/**/features/**",
     "plugins/*/skills/*/SKILL.md",
     "libs/interface-spec/src/**",
     ".github/assets/**",
@@ -148,7 +148,7 @@ def test_build_paths_cover_requirement_sources() -> None:
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
             for base in ("plugins", "libs/actions")
-            for p in (_REPO_ROOT / base).glob("**/tests/features/*.feature")
+            for p in (_REPO_ROOT / base).glob("**/features/*.feature")
             if "node_modules" not in p.parts
         )
         assert features

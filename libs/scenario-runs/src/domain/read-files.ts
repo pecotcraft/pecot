@@ -28,7 +28,7 @@ export interface ReadFilesInput {
   */
   readonly feature: string
   /**
-  .feature を置く project の <tests>/features
+  .feature を置く project の features/
   */
   readonly featuresDirectory: string
   /**

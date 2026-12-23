@@ -7,7 +7,7 @@ import type { EvalSummary, ScenarioRecord } from '../../src/domain/record.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURE = 'plugins/pecot-workflow/cli/tests/features/w-help.feature'
+const FEATURE = 'plugins/pecot-workflow/features/w-help.feature'
 const EXECUTED_AT = '2026-12-08T09:00:00.000Z'
 const NOW = 1_800_000_000_000
 

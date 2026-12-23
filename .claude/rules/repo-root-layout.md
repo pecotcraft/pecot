@@ -27,8 +27,10 @@
 - `project.json` は、`plugins/<name>/` と `libs/<name>/` だけに配置する。hook の project の `.githooks/project.json` だけを例外にする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する
 - project の中では、処理を `src/`、テストを `tests/`、コマンドの入口を `bin/` に配置する
+- `.feature` と step 定義は、project の直下の `features/` に配置する。`tests/` の中には配置しない
 - `scripts` と `lib` という名前のディレクトリは作成しない
 - MCP サーバを提供するプラグインは、`src/`・`tests/`・`bin/` を `cli/` の中に配置する
+  - `features/` は `cli/` の中に配置せず、プラグインの直下に配置する。step 定義が読む依存は、プラグインの直下の `package.json` に記載する
   - プラグインの直下の `bin/` は作成しない。Claude Code が、プラグインの直下の `bin/` を Bash ツールの `PATH` に追加するため（[Plugin components](https://code.claude.com/docs/en/plugins/components)）
 
 ### 名前を変更しない場所

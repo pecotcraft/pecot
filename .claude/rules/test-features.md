@@ -1,7 +1,7 @@
 ---
 paths:
-  - "**/tests/features/*.feature"
-  - "**/tests/features/steps/**/*.ts"
+  - "**/features/*.feature"
+  - "**/features/steps/**/*.ts"
 ---
 
 # .feature のシナリオ
@@ -13,7 +13,8 @@ plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあ�
 
 ## 書き方
 
-- 各 project の `tests/features/` に置く。pecot-workflow は `plugins/pecot-workflow/cli/tests/features/` に置く
+- project の直下の `features/` に置く。step 定義は `features/steps/` に置く
+  - MCP サーバを提供するプラグインも、`cli/` の中ではなく、プラグインの直下に置く（例: `plugins/pecot-workflow/features/`）
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない
 - Scenario か Feature に、テストレベルのタグを 1 つ付ける
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか

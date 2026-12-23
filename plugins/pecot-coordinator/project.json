@@ -53,8 +53,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "{projectRoot}/tests/features/**/*.feature",
-        "{projectRoot}/tests/features/runs/*.json",
+        "{projectRoot}/features/**/*.feature",
+        "{projectRoot}/features/runs/*.json",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",

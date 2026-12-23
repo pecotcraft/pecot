@@ -9,7 +9,7 @@ import { temporaryRepository } from './repository.js'
 import type { TemporaryRepository } from './repository.js'
 
 export const PLUGIN = 'plugins/pecot-workflow'
-export const FEATURES = `${PLUGIN}/cli/tests/features`
+export const FEATURES = `${PLUGIN}/features`
 export const W_READY = `${FEATURES}/w-ready.feature`
 export const W_READY_RECORD = `${FEATURES}/runs/w-ready.json`
 export const W_READY_SCENARIO = '次のサブタスクを計画する'

@@ -545,7 +545,7 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
             },
         ),
         # 文書は読まない。
-        ("plugins/pecot-workflow/cli/tests/features/support/mocks/github/_server.md", set()),
+        ("plugins/pecot-workflow/features/support/mocks/github/_server.md", set()),
         ("actions/README.md", set()),
     ],
 )
