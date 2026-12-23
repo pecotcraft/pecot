@@ -44,23 +44,22 @@ Feature: w-quick
 
 Feature は、次の表の対象の 1 つにつき 1 つ作成します。
 
-| 対象 | 対象を定義するファイル | Feature の名前 |
+| 対象 | 定義のあるファイル | Feature の名前 |
 |:---|:---|:---|
-| スキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
-| エージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
-| MCP のツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
-| Action | `libs/actions/interface/generated.json` | Action の `name`（例: `github ops`） |
-| pecot-actions のワークフロー | `actions/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`） |
-| プラグインのフックのイベント | `plugins/<プラグイン>/hooks/hooks.json` | イベントの名前（例: `PreToolUse`） |
-| プラグインの名前と異なる名前の MCP サーバ | `plugins/<プラグイン>/.mcp.json` | サーバの名前（例: `pecot-workflow-playwright`） |
-| `libs/` の project のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
-| commit と push の hook | `.pre-commit-config.yaml` の `repo: local` | hook の `id`（例: `check-features`） |
-| テストの target | `project.json` | target の名前（例: `test-features-eval`） |
-| pecot-actions のワークフローでない、GitHub Actions のワークフロー | `.github/workflows/<名前>.yml` | `<名前>`（例: `release`） |
-| テストレポート | `libs/ci/src/test_report/allurerc.mjs` | テストレポート |
+| Claude Code のプラグインのスキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
+| Claude Code のプラグインのエージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
+| Claude Code のプラグインのフックイベント | `plugins/<プラグイン>/hooks/hooks.json` | フックイベントの名前（例: `PreToolUse`） |
+| MCP サーバのツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
+| Playwright MCP など、ほかの製品の MCP サーバ | `plugins/<プラグイン>/.mcp.json` | サーバの名前（例: `pecot-workflow-playwright`） |
+| GitHub Actions の action | `libs/actions/interface/generated.json` | action の `name`（例: `github ops`） |
+| GitHub Actions のワークフロー | `actions/workflows/<名前>.yml`・`.github/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`・`release`） |
+| CLI のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
+| pre-commit の hook | `.pre-commit-config.yaml` の `repo: local` | hook の `id`（例: `check-features`） |
+| nx の target | `project.json` | target の名前（例: `test-features-eval`） |
+| Allure Report のテストレポート | `libs/ci/src/test_report/allurerc.mjs` | テストレポート |
 
-- 1 つのイベントに複数のフックを登録しているときは、そのイベントの Feature に、すべてのフックの Rule を記載する
-- 同じ名前のイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
+- 1 つのフックイベントに複数のフックハンドラーがあるときは、そのフックイベントの Feature に、すべてのフックハンドラーの Rule を記載する
+- 同じ名前のフックイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
 - 同じ名前の target が複数の project にあるときは、Feature を 1 つだけ作成する
 
 MCP サーバの複数のツールに共通する振る舞いは、MCP の仕様（2025-11-25 版）の節ごとに 1 つの Feature にします。
