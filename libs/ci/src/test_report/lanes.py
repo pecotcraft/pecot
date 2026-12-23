@@ -59,16 +59,6 @@ def matrix(lanes: object) -> list[dict[str, str]]:
     return sorted(jobs, key=lambda job: job["lane"])
 
 
-def ci_only_lanes(lanes: object) -> set[str]:
-    """結果を CI の run からだけ拾い、test-report.yml では動かさないテストスイート（ci_only が true）。"""
-    matrix(lanes)
-    return {
-        f"{entry['project']}:{entry['target']}"
-        for entry in cast("list[dict[str, object]]", lanes)
-        if entry.get("ci_only") is True and "results" in entry
-    }
-
-
 def main(argv: list[str]) -> int:
     path = Path(argv[1]) if len(argv) > 1 else DEFAULT_LANES
     try:

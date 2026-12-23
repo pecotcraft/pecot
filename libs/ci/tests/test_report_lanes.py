@@ -18,7 +18,6 @@ from attach import run_attached  # noqa: E402
 from lane_targets import (  # noqa: E402
     excluded_lane_targets,
     extra_test_targets,
-    outside_lane_targets,
 )
 from scenario import given_step, then_step, when_step  # noqa: E402
 
@@ -197,7 +196,7 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     with then_step(
         "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
     ):
-        assert keys <= {"project", "target", "plugin", "results", "excluded", "ci_only", "shards"}
+        assert keys <= {"project", "target", "plugin", "results", "excluded", "shards"}
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -211,25 +210,6 @@ def test_included_lanes_match_the_list() -> None:
         included = sorted(f"{e['project']}:{e['target']}" for e in _entries() if "results" in e)
     with then_step("含めるテストスイートが、期待の一覧と過不足なく一致する"):
         assert included == _INCLUDED
-
-
-@allure.title("CI の結果だけを使う項目は、外の環境につなぐ target のテストスイートだけになる")
-def test_ci_only_lanes_are_the_outside_targets() -> None:
-    """`ci_only` を持つ項目のテストです。`test-report.yml` で実行しないテストスイートが、`NX_LANE_OUTSIDE_TARGETS` にある target のテストスイートと一致することを確認します。"""
-    with given_step("report-lanes.json と、外の環境につなぐ target の名前がある"):
-        outside_targets = outside_lane_targets()
-    with when_step("ci_only の項目と、外の環境につなぐ target の項目を集める"):
-        ci_only = sorted(
-            f"{e['project']}:{e['target']}" for e in _entries() if e.get("ci_only") is True
-        )
-        outside = sorted(
-            f"{e['project']}:{e['target']}"
-            for e in _entries()
-            if "results" in e and e["target"] in outside_targets
-        )
-    with then_step("2 つの一覧が一致し、どの target にもテストスイートがある"):
-        assert ci_only == outside
-        assert {lane.split(":")[1] for lane in ci_only} == outside_targets
 
 
 @allure.title(

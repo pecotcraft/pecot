@@ -16,6 +16,7 @@ component tests/test_handoff_workflow_copy.py
 component tests/test_pages_provenance.py
 component tests/test_pages_served.py
 component tests/test_pages_workflows.py
+component tests/test_report_system_tests_copy.py
 component tests/test_review_workflow_copy.py
 component tests/test_root_package_manifest.py
 component tests/test_ruleset_main.py

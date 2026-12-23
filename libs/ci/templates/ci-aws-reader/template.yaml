@@ -21,7 +21,7 @@ Resources:
       ClientIdList:
         - sts.amazonaws.com
 
-  # PR の CI（pull_request）と merge queue（merge_group）の job が引き受ける。merge_group の sub は ref の形になる
+  # PR の CI・merge queue の job と、test-report の environment ci-aws-reader の job が引き受ける。merge_group の sub は ref の形になる
   ActionsRole:
     Type: AWS::IAM::Role
     Properties:
@@ -42,6 +42,7 @@ Resources:
                 token.actions.githubusercontent.com:sub:
                   - Fn::Sub: ${SubjectPrefix}:pull_request
                   - Fn::Sub: ${SubjectPrefix}:ref:refs/heads/gh-readonly-queue/main/*
+                  - Fn::Sub: ${SubjectPrefix}:environment:ci-aws-reader
       Policies:
         - PolicyName: pecot-ci-aws-reader-tools
           PolicyDocument:

@@ -22,6 +22,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
+from lane_targets import outside_lane_targets  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -121,10 +122,10 @@ def test_dispatch_outside_main_fails_before_anything_else() -> None:
 
 
 @allure.title(
-    "test-report の権限は、contents の読み取りと、side と report の actions の読み取りと、履歴の job の id-token に限る"
+    "test-report の権限は、contents と actions の読み取りと、テスト環境と履歴の job の id-token に限る"
 )
 def test_permissions_are_limited_per_job() -> None:
-    """`test-report.yml` の権限のテストです。workflow の既定は `contents: read` だけで、`side` と `report` は `actions: read` を加えます。`id-token: write` を持つのは、`history-get` と `history-put` だけであることを確認します。"""
+    """`test-report.yml` の権限のテストです。workflow の既定は `contents: read` だけで、`side`・`report`・`system-tests` は `actions: read` を加えます。`id-token: write` を持つのは、`system-tests` と履歴の 2 つの job だけであることを確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("workflow と job の権限を読む"):
@@ -135,25 +136,33 @@ def test_permissions_are_limited_per_job() -> None:
         for name in ("side", "report"):
             assert jobs[name]["permissions"] == {"contents": "read", "actions": "read"}, name
         assert "permissions" not in jobs["tests"]
+        assert jobs["system-tests"]["permissions"] == {
+            "contents": "read",
+            "actions": "read",
+            "id-token": "write",
+        }
         assert jobs["history-get"]["permissions"] == {"contents": "read", "id-token": "write"}
         assert jobs["history-put"]["permissions"] == {"id-token": "write"}
 
 
 @allure.title(
-    "environment の test-report-history は、デプロイを記録せず、履歴の 2 つの job だけが使う"
+    "environment は、履歴の 2 つの job と system-tests の job だけが使い、デプロイを記録しない"
 )
 def test_only_history_jobs_use_the_history_environment() -> None:
-    """`test-report.yml` の environment のテストです。`test-report-history` を使うのが `history-get` と `history-put` だけで、どちらも `deployment: false` であることを確認します。"""
+    """`test-report.yml` の environment のテストです。`test-report-history` を使うのが `history-get` と `history-put` だけであることを確認します。`system-tests` は `ci-aws-reader` を使います。どの environment も `deployment: false` であることを確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("job ごとの environment を読む"):
         jobs = _load(_REPORT)["jobs"]
-    with then_step("履歴の 2 つの job だけが、デプロイを記録しない environment を持つ"):
+    with then_step(
+        "履歴の 2 つの job と system-tests だけが、デプロイを記録しない environment を持つ"
+    ):
         environments = {name: job.get("environment") for name, job in jobs.items()}
         expected = {"name": "test-report-history", "deployment": False}
         assert environments == {
             "side": None,
             "tests": None,
+            "system-tests": {"name": "ci-aws-reader", "deployment": False},
             "history-get": expected,
             "report": None,
             "history-put": expected,
@@ -193,19 +202,27 @@ def test_env_matches_ci_and_holds_side_urls_once() -> None:
 
 
 @allure.title(
-    "job は side・tests・history-get・report・history-put の順に、前の job を待って実行する"
+    "job は side・tests・system-tests・history-get・report・history-put の順に、前の job を待つ"
 )
-def test_jobs_are_side_tests_history_get_report_history_put() -> None:
-    """`test-report.yml` の job の構成のテストです。5 つの job が決まった順に存在し、`report` が `history-get` を待ち、`history-put` が `history-get` と `report` を待つことを確認します。"""
+def test_jobs_wait_for_previous_jobs() -> None:
+    """`test-report.yml` の job の構成のテストです。6 つの job が決まった順に存在することを確認します。`report` が `system-tests` と `history-get` を待ち、`history-put` が `history-get` と `report` を待つことも確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("test-report.yml の job を読む"):
         jobs = _load(_REPORT)["jobs"]
-    with then_step("5 つの job が決まった順に並び、前の job を待つ"):
-        assert list(jobs) == ["side", "tests", "history-get", "report", "history-put"]
+    with then_step("6 つの job が決まった順に並び、前の job を待つ"):
+        assert list(jobs) == [
+            "side",
+            "tests",
+            "system-tests",
+            "history-get",
+            "report",
+            "history-put",
+        ]
+        assert jobs["system-tests"]["needs"] == "side"
         assert jobs["tests"]["needs"] == "side"
         assert jobs["history-get"]["needs"] == "side"
-        assert jobs["report"]["needs"] == ["side", "tests", "history-get"]
+        assert jobs["report"]["needs"] == ["side", "tests", "system-tests", "history-get"]
         assert jobs["history-put"]["needs"] == ["side", "history-get", "report"]
 
 
@@ -230,6 +247,8 @@ def test_side_resolves_report_sources() -> None:
             "report": "${{ steps.sources.outputs.report }}",
             "run_tests": "${{ steps.sources.outputs.run_tests }}",
             "matrix": "${{ steps.sources.outputs.matrix }}",
+            "run_system_tests": "${{ steps.sources.outputs.run_system_tests }}",
+            "system_matrix": "${{ steps.sources.outputs.system_matrix }}",
             "sources": "${{ steps.sources.outputs.sources }}",
         }
 
@@ -359,8 +378,7 @@ def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None
         )
     with then_step("report と run_tests が false になり、不足したプラグインの一覧がサマリーに載る"):
         assert read_output(calls) == (
-            "libs/ci/src/pages_site/release_sources.py --report release --main origin/main"
-            " --repo o/r\n"
+            "libs/ci/src/pages_site/release_sources.py --report release --main origin/main\n"
         )
         out = _outputs(output)
         assert out["report"] == "false"
@@ -371,6 +389,21 @@ def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None
         assert env["MSG_MISSING"] in text
         assert env["MSG_NO_REPORT"] in text
         assert "- pecot-tools\n- pecot-visual\n" in text
+
+
+@allure.title(
+    "side の job が分けるテストスイートの一覧は、テスト環境につなぐ target の一覧と一致する"
+)
+def test_side_outside_targets_match_nx_lanes() -> None:
+    """`Resolve report sources` の step が名前で書く、テスト環境につなぐテストスイートのテストです。一覧の target の名前が、`NX_LANE_OUTSIDE_TARGETS` と一致することを確認します。"""
+    with given_step("nx-lanes.sh が、テスト環境につなぐ target の一覧を持つ"):
+        outside = outside_lane_targets()
+    with when_step("side の job の step の run を読む"):
+        run = _step("side", "Resolve report sources")["run"]
+        lanes = re.search(r"\[([^\]]*)\] as \$outside", run)
+    with then_step("target の名前が、nx-lanes.sh の一覧と一致する"):
+        assert lanes is not None
+        assert {name.split(":")[1] for name in json.loads(f"[{lanes.group(1)}]")} == outside
 
 
 # ---------------------------------------------------------------- tests
@@ -522,6 +555,57 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
         assert (stage / results / "1-result.json").is_file() == with_results
 
 
+# ---------------------------------------------------------------- system-tests
+
+
+@allure.title(
+    "system-tests の job は、テスト環境につなぐテストスイートがあるときだけ、ci.yml と同じ時間の上限で動く"
+)
+def test_system_tests_run_only_with_system_lanes() -> None:
+    """`system-tests` の job の条件のテストです。`run_system_tests` が `true` のときだけ `system_matrix` を実行し、名前と時間の上限が期待どおりであることを確認します。"""
+    with given_step("test-report.yml と ci.yml の system-tests の job がある"):
+        pass
+    with when_step("system-tests の job を読む"):
+        job = _job("system-tests")
+    with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
+        assert job["if"] == "${{ needs.side.outputs.run_system_tests == 'true' }}"
+        assert job["name"] == "tests (${{ matrix.lane }})"
+        assert job["timeout-minutes"] == _job("system-tests", _CI)["timeout-minutes"]
+        assert job["strategy"] == {
+            "fail-fast": False,
+            "matrix": {"include": "${{ fromJSON(needs.side.outputs.system_matrix) }}"},
+        }
+
+
+@allure.title("system-tests の job は、tests の job と同じ手順でコミットを切り替え、結果を上げる")
+def test_system_tests_share_steps_with_tests() -> None:
+    """`system-tests` の job が `tests` の job と共有する step のテストです。コンテナの起動までの step と、後始末の step が、`tests` の job と同じ内容であることを確認します。"""
+    with given_step("test-report.yml の tests と system-tests の job がある"):
+        pass
+    with when_step("両方の job の step を読む"):
+        tests, system = _steps("tests"), _steps("system-tests")
+    with then_step("最初の 4 つと最後の 3 つの step が一致する"):
+        assert system[:4] == tests[:4]
+        assert system[-3:] == tests[-3:]
+        assert _job("system-tests")["env"]["COMMIT"] == "${{ matrix.commit }}"
+        assert _job("system-tests")["env"]["RESULTS"] == "${{ matrix.results }}"
+
+
+@allure.title("テスト環境に作るものの番号は、run の id にする")
+def test_system_tests_number_sandbox_names_by_run_id(tmp_path: Path) -> None:
+    """`Set sandbox number` の step のテストです。`github.run_id` の値が、出力 `number` にそのまま書かれることを確認します。"""
+    with given_step("Set sandbox number の step と、run の id を渡す環境がある"):
+        step = _step("system-tests", "Set sandbox number")
+        output = tmp_path / "output"
+        env = {"RUN_ID": "17000000001", "GITHUB_OUTPUT": str(output)}
+    with when_step("その環境で run を実行する"):
+        result = _bash(step["run"], tmp_path, env)
+    with then_step("出力の number が run の id になる"):
+        assert step["env"] == {"RUN_ID": "${{ github.run_id }}"}
+        assert result.returncode == 0, result.stderr
+        assert _outputs(output) == {"number": "17000000001"}
+
+
 # ---------------------------------------------------------------- report
 
 
@@ -624,58 +708,48 @@ def test_report_writes_sources_into_the_work_dir(tmp_path: Path) -> None:
         assert read_output(tmp_path / "test-report/report-sources.json") == sources
 
 
-@allure.title(
-    "リリース版で ci_only の CI の結果だけがあると、テストスイートを実行せずにレポートを作る"
-)
-def test_side_reports_release_with_only_ci_results(tmp_path: Path) -> None:
-    """`Resolve report sources` の step を `release` で実行し、matrix が空で `latest` だけがある場合のテストです。`run_tests` が `false` で、`report` が `true` になることを確認します。"""
-    with given_step("latest だけを持つ release の材料を返す script のテストダブルがある"):
-        latest = [
-            {
-                "lane": "p:test-features-github",
-                "commit": _SHA,
-                "run_id": 7,
-                "from_run": 7,
-                "artifact": "allure-results-p-test-features-github",
-            }
-        ]
-        sources = {"side": "release", "runs": [], "missing": [], "latest": latest}
+@allure.title("テスト環境につなぐテストスイートは system_matrix に分け、それだけでもレポートを作る")
+def test_side_splits_system_lanes(tmp_path: Path) -> None:
+    """`Resolve report sources` の step を `release` で実行する、テスト環境につなぐテストスイートだけの matrix のテストです。`system_matrix` に分かれ、`run_system_tests` と `report` が `true` になることを確認します。"""
+    with given_step("テスト環境につなぐテストスイートだけを返す script のテストダブルがある"):
+        job = {**_DEV_JOB, "lane": "pecot-tools:test-features-aws"}
+        sources = {"side": "release", "runs": [], "missing": [], "latest": []}
     with when_step("release で report の元を決める step を実行する"):
-        _, output, _ = _resolve_sources(tmp_path, "release", {"sources": sources, "matrix": []})
-    with then_step("run_tests は false で、report は true になる"):
+        _, output, _ = _resolve_sources(tmp_path, "release", {"sources": sources, "matrix": [job]})
+    with then_step("system_matrix の側だけが true で、report は true になる"):
         out = _outputs(output)
         assert out["run_tests"] == "false"
+        assert out["matrix"] == "[]"
+        assert out["run_system_tests"] == "true"
+        assert json.loads(out["system_matrix"]) == [job]
         assert out["report"] == "true"
-        assert json.loads(out["sources"]) == sources
 
 
 @allure.title(
-    "{side} の側で、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
+    "開発版では、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
 )
-@pytest.mark.parametrize("side", ["dev", "release"])
-def test_report_fetches_latest_results(tmp_path: Path, side: str) -> None:
-    """`Fetch latest results` の step のテストです。どちらの側でも `dev_sources.py fetch` に材料・リポジトリ・ルートを渡します。開発版のときだけ、今の Scenario の一覧を作って `--scenarios` で渡すことを確認します。"""
+def test_report_fetches_latest_results(tmp_path: Path) -> None:
+    """`Fetch latest results` の step のテストです。開発版のときだけ動き、今の Scenario の一覧を作って `dev_sources.py fetch` に材料・リポジトリ・ルートと一緒に渡すことを確認します。"""
     with given_step("Fetch latest results の step と、python3・node のテストダブルがある"):
         step = _step("report", "Fetch latest results")
         bin_dir, calls = tmp_path / "bin", tmp_path / "calls"
         _fake(bin_dir, "python3", f'echo "$*" >> {calls}')
         _fake(bin_dir, "node", 'echo "{}"')
         (tmp_path / "test-report").mkdir()
-        env = {"RUNNER_TEMP": str(tmp_path), "REPO": "o/r", "SIDE": side}
+        env = {"RUNNER_TEMP": str(tmp_path), "REPO": "o/r"}
     with when_step("その step の run を実行する"):
         result = _bash(step["run"], tmp_path, env, bin_dir)
-    with then_step("側を問わず動き、dev_sources.py fetch に引数とトークンが渡る"):
-        assert "if" not in step
+    with then_step("dev_sources.py fetch に引数とトークンが渡る"):
+        assert step["if"] == "${{ needs.side.outputs.side == 'dev' }}"
         assert step["env"] == {
             "REPO": "${{ github.repository }}",
             "GH_TOKEN": "${{ github.token }}",
-            "SIDE": "${{ needs.side.outputs.side }}",
         }
         assert result.returncode == 0, result.stderr
-        scenarios = f" --scenarios {tmp_path}/test-report/scenarios.json" if side == "dev" else ""
         assert read_output(calls) == (
             "libs/ci/src/test_report/dev_sources.py fetch"
-            f" --sources {tmp_path}/test-report/report-sources.json --repo o/r --root .{scenarios}\n"
+            f" --sources {tmp_path}/test-report/report-sources.json --repo o/r --root ."
+            f" --scenarios {tmp_path}/test-report/scenarios.json\n"
         )
 
 
@@ -1204,7 +1278,7 @@ def test_put_history_refuses_an_unknown_state(tmp_path: Path) -> None:
 
 @allure.title("checkout は github の参照を使い、history-get のほかは全履歴を取得する")
 def test_checkouts_use_github_ref_with_full_history() -> None:
-    """`test-report.yml` の `actions/checkout` のテストです。どの checkout も `ref` が `github.sha` で、認証情報を残さないことを確認します。`side`・`tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
+    """`test-report.yml` の `actions/checkout` のテストです。どの checkout も `ref` が `github.sha` で、認証情報を残さないことを確認します。`side`・`tests`・`system-tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
     with given_step("test-report.yml の checkout の step がある"):
         pass
     with when_step("checkout の step を job ごとに集める"):
@@ -1224,6 +1298,7 @@ def test_checkouts_use_github_ref_with_full_history() -> None:
         assert checkouts == {
             "side": full,
             "tests": full,
+            "system-tests": full,
             "history-get": {
                 "ref": "${{ github.sha }}",
                 "sparse-checkout": "libs/ci/src/test_report",

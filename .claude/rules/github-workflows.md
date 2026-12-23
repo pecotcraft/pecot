@@ -24,7 +24,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する（`ci_only` を除く）
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
   - `checks` の job は、次の 4 つ
     - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
@@ -69,8 +69,11 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
-  - リリース版は、`report-lanes.json` の `ci_only` が true のテストスイートを除いて、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
-  - `ci_only` のテストスイート（`test-features-github`・`test-features-aws`）は、テスト環境の鍵を ci の run が読めるので、ci だけで実行する。開発版とリリース版は、ci の結果を使う。結果が無ければ、さらに前のコミットの ci の結果を使う。どのコミットにも結果が無ければ、レポートに含めない
+  - リリース版は、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
+  - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
+    - step は `ci.yml` の `system-tests` の写し。テスト環境の名前に含める番号は、PR の番号の代わりに run の id にする。写しの差は `libs/ci/tests/test_report_system_tests_copy.py` が確かめる
+    - main の run では、environment `ci-aws-reader` の job だけがテスト用の AWS のロールを引き受けられる。この job がその environment を使う
+  - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する

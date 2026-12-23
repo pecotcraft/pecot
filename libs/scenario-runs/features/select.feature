@@ -140,3 +140,22 @@ Feature: 再実行の選択
         python3 libs/ci/src/test_report/dev_sources.py fetch
         """
       Then 削除した Scenario の結果は、材料に残らない
+
+  @req-select-006
+  Rule: テストレポートを作成する run は、結果の無い Scenario を、テスト環境につなぐ target でも実行する
+
+    Scenario: 結果の無い Scenario は、テストレポートを作成する run が実行する
+      Given test-features-github のテストスイートに、引き継ぐ結果が無い
+      When テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める
+        """
+        python3 libs/ci/src/test_report/dev_sources.py resolve
+        """
+      Then main で実行するテストスイートは、test-features-github だけになる
+
+    Scenario: リリース版のテストレポートを作成する run も、テスト環境につなぐテストスイートを実行する
+      Given リリースのタグのコミットのテストスイートの表に、test-features-github がある
+      When テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --report release
+        """
+      Then main で実行するテストスイートに、test-features-github が含まれる

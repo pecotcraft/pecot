@@ -61,6 +61,8 @@
         "{workspaceRoot}/libs/ci/src/test_report/allurerc.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/report-lanes.json",
         "{workspaceRoot}/libs/ci/src/test_report/dev_sources.py",
+        "{workspaceRoot}/libs/ci/src/test_report/lanes.py",
+        "{workspaceRoot}/libs/ci/src/pages_site/release_sources.py",
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/*",
         "!{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**",
