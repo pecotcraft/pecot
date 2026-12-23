@@ -162,12 +162,11 @@ const TABLES: readonly ToolTable[] = [
   {
     tool: 'drawio_export',
     minimal: { input_path: '/work/a.drawio' },
-    delivered: { input_path: '/work/a.drawio', print_hash: false, pdf: true },
-    full: { input_path: '/work/a.drawio', icons_dir: '/work/icons', out_path: '/work/a.svg', print_hash: true, pdf: false },
+    delivered: { input_path: '/work/a.drawio', pdf: true },
+    full: { input_path: '/work/a.drawio', icons_dir: '/work/icons', out_path: '/work/a.svg', pdf: false },
     rejects: [
       ['必須の input_path が無い', {}],
       ['input_path が数値', { input_path: 1 }],
-      ['print_hash が文字列', { input_path: '/work/a.drawio', print_hash: 'true' }],
       ['pdf が数値', { input_path: '/work/a.drawio', pdf: 0 }],
     ],
   },

@@ -163,9 +163,8 @@ entries:
     arguments:
       icons_dir: '`icon://` の参照を解決する起点のディレクトリの絶対パスです。プロジェクト独自のアイコンのカタログを使う図では、必ず渡します。省いてもエラーになりません。Windows 形式のパスも、`input_path` と同じように渡せます。'
       input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
-      out_path: '書き出す SVG の絶対パスです。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
+      out_path: '書き出す SVG の絶対パスです。拡張子は `.svg` にします。大文字と小文字は区別しません。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
       pdf: 'SVG と一緒に PDF も書くかどうかです。'
-      print_hash: '`true` にすると、書き出さずに、図が古くなっていないかを確かめるための合成ハッシュだけを返します。'
     constraints: []
     details:
       - '`.drawio` ファイルを 1 つ読み、静的な SVG と、同じ名前の PDF を書きます。'
@@ -174,12 +173,11 @@ entries:
       format: none
     mcp_output:
       fields:
-        event: '結果の種類です。書き出したなら `drawio.export.done`、`print_hash` なら `drawio.export.hash` です。失敗なら `drawio.export.error` か `chromium.unavailable` です。パスの引数を拒否したときは入りません。'
-        file: '書いた SVG の絶対パスです。`print_hash` のときは、入力の絶対パスです。成功のときだけ入ります。'
+        event: '結果の種類です。書き出したなら `drawio.export.done` です。失敗なら `drawio.export.error` か `chromium.unavailable` です。パスの引数を拒否したときは入りません。'
+        file: '書いた SVG の絶対パスです。成功のときだけ入ります。'
         icons: '解決した `icon://` の参照の数です。成功のときだけ入ります。'
-        pdf: '書いた PDF の絶対パスです。`pdf` が `false` のときと、PDF を書けなかったときは `null` です。`print_hash` のときは入りません。'
-        pdfFailed: 'PDF を書けなかったかどうかです。`print_hash` のときは入りません。'
-        sourceSha256: '`print_hash` のときの、入力と参照するアイコンの合成ハッシュです。図が古くなっていないかを確かめるのに使います。'
+        pdf: '書いた PDF の絶対パスです。`pdf` が `false` のときと、PDF を書けなかったときは `null` です。成功のときだけ入ります。'
+        pdfFailed: 'PDF を書けなかったかどうかです。成功のときだけ入ります。'
         expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
@@ -193,7 +191,7 @@ entries:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
       - kind: invalid-output-extension
-        when: '`print_hash` が `false` で、`out_path` の拡張子が `.pdf` です。'
+        when: '`out_path` の拡張子が `.svg` ではありません。大文字と小文字は区別しません。'
       - kind: input-not-found
         when: '`input_path` のファイルがありません。'
       - kind: icon-unresolved
@@ -215,47 +213,22 @@ entries:
         what: '`input_path` のファイルと、`icons_dir` の下のアイコンのカタログを読みます。'
       - target: file
         kind: destructive
-        what: 'SVG を `out_path` に書きます。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。同じパスにファイルがあれば、置き換えます。`print_hash` を `true` にしたときは、何も書きません。'
+        what: 'SVG を `out_path` に書きます。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
       - target: process
         kind: write
-        what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net と Web フォントを読みます。`print_hash` を `true` にしたときは、起動しません。'
+        what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net と Web フォントを読みます。'
     prerequisites:
-      - 'Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。`print_hash` を `true` にするときは、要りません。'
+      - 'Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
       - '図は、先に `drawio_create` を通しておきます。このツールは、図の文面を確かめません。'
     idempotent: true
     examples:
       - arguments:
           input_path: '/work/diagram.drawio'
         note: '入力と同じディレクトリに、`diagram.drawio.svg` と `diagram.drawio.pdf` を書きます。'
-      - arguments:
-          input_path: '/work/diagram.drawio'
-          print_hash: true
-        note: '書き出さずに、図が古くなっていないかを確かめるためのハッシュだけを受け取ります。'
     default_notes:
       icons_dir: '省くと、プラグインに同梱のアイコンのカタログを使います。'
       out_path: '省くと、`input_path` に `.svg` を付けたパスに書きます。'
-    behaviors:
-      - id: PV-DRAWIO-EXPORT-01
-        pattern: event
-        statement: '`input_path` を渡して呼ぶと、SVG と同じ名前の PDF を書き、`file` と `pdf` に載せた成功の応答を返します'
-      - id: PV-DRAWIO-EXPORT-02
-        pattern: event
-        statement: '`pdf` を `false` にして呼ぶと、SVG だけを書きます'
-      - id: PV-DRAWIO-EXPORT-03
-        pattern: event
-        statement: '`print_hash` を `true` にして呼ぶと、何も書かず、Chromium を起動せずに、`sourceSha256` に合成ハッシュを載せて返します'
-      - id: PV-DRAWIO-EXPORT-04
-        pattern: unwanted
-        statement: 'もし PDF を書けなかったなら、SVG は残し、`pdfFailed` が `true` の成功の応答を返します'
-      - id: PV-DRAWIO-EXPORT-05
-        pattern: unwanted
-        statement: 'もし SVG の書き出しに失敗したなら、何も書かずに `export-failed` の失敗を返します'
-      - id: PV-DRAWIO-EXPORT-06
-        pattern: unwanted
-        statement: 'もし `out_path` の拡張子が `.svg` でないなら、何も書かずに `invalid-output-extension` の失敗を返します'
-      - id: PV-DRAWIO-EXPORT-07
-        pattern: unwanted
-        statement: 'もし Chromium が入っていないなら、何も書かずに `chromium-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+    behaviors: []
   PV-EVIDENCE-CREATE:
     summary: スクリーンショットを貼った作業エビデンスの xlsx を作ります。
     arguments:

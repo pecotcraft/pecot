@@ -652,12 +652,12 @@ run_dryrun_chain() {
         return 1
     fi
     link_dist_node_modules > "$SF/missing-links.txt" 2> "$SF/missing-links.err" || echo "LINK_ERROR" >> "$SF/missing-links.txt"
-    # 実 export（id 7）は PECOTV_FORCE_SVG_FAIL=1 で embed への到達だけを落とす。
+    # drawio_export は PECOTV_FORCE_SVG_FAIL=1 で embed への到達だけを落とす。アイコンを解決できれば export-failed、できなければ icon-unresolved になる。
     write_requests "$SF/smoke-requests.json" \
         tools/list '{}' \
-        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"print_hash\":true}")" \
-        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"icons_dir\":\"$DIST/assets/drawio-icons\",\"print_hash\":true}")" \
-        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"icons_dir\":\"$EMPTY_ICONS\",\"print_hash\":true}")" \
+        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\"}")" \
+        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"icons_dir\":\"$DIST/assets/drawio-icons\"}")" \
+        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"icons_dir\":\"$EMPTY_ICONS\"}")" \
         tools/call "$(call_params drawio_create "{\"input_path\":\"$SMOKE_FIXTURE\"}")" \
         tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"out_path\":\"$SF/smoke-export.svg\"}")" \
         tools/call "$(call_params slide_lint "{\"dir\":\"$TEXT_DIR\"}")"
@@ -965,7 +965,7 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
         [ -f "$DIST_ESLINT/$pkg/dist/index.js" ] \
             || fail "eslint プラグイン $pkg の dist が配布ツリーに無い（.gitignore の dist/ に落とされた疑い）"
     done
-    # icon カタログは drawio_export の既定 icons root の実体。欠けると icon:// を解決できないまま別のハッシュが返る。
+    # icon カタログは drawio_export の既定 icons root の実体。欠けると icon:// を解決できず、icon-unresolved になる。
     [ -f "$DIST/assets/drawio-icons/science/brain-circuit.svg" ] && [ -f "$DIST/assets/drawio-icons/weather/cloud.svg" ] \
         || fail "smoke で使う icon カタログが配布ツリーに無い"
     # 期待結果は、ソースの manifest の vite だけを HEAD の catalog.vite に差し替えて作る。
@@ -1077,7 +1077,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     explains "配布ツリーの MCP サーバを引数なしで起動し、JSON-RPC で呼び出すテストです。\`tools/list\` と drawio 系のツールと \`slide_lint\` が期待どおりの結果を返すことを確認します。"
     given_step "dry-run で構築した配布ツリーと、chromium のテストダブルがある"
     when_step "配布ツリーの MCP サーバを引数なしで起動し、tools/list と tools/call を送る"
-    local json="$SF/smoke.json" tools_error hash_default hash_explicit hash_empty detail chromium_err main_js
+    local json="$SF/smoke.json" tools_error detail chromium_err main_js
     # tsc の出力は実行権を持たず、npm の bin-links が導入時に付ける。ここでは node の shebang を見る。
     then_step "起動に成功し、tools/list と drawio 系と slide_lint の呼び出しが期待どおりの結果を返す"
     main_js="$(read_output "$DIST/cli/dist/main.js")"
@@ -1093,14 +1093,11 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     run smoke_value "$json" 2.tools
     assert_output --partial '"runtime_setup"'
     assert_output --partial '"slide_theme"'
-    hash_default="$(smoke_value "$json" 3.call.data.sourceSha256)"
-    hash_explicit="$(smoke_value "$json" 4.call.data.sourceSha256)"
-    hash_empty="$(smoke_value "$json" 5.call.data.sourceSha256)"
     detail="$(smoke_value "$json" 3)"
-    [ -n "$hash_default" ] || fail "icons_dir 省略の drawio_export が失敗した: $detail"
-    assert_equal "$hash_default" "$hash_explicit"
-    [ -n "$hash_empty" ] && [ "$hash_empty" != "$hash_default" ] \
-        || fail "icons_dir の明示が既定を上書きしていない (empty='$hash_empty' default='$hash_default')"
+    [ "$(smoke_value "$json" 3.call.data.kind)" = "export-failed" ] || fail "icons_dir 省略の drawio_export がアイコンを解決できない: $detail"
+    assert_equal "$(smoke_value "$json" 4.call.data.kind)" "export-failed"
+    # 空の icons_dir を明示すると、同梱のカタログは使わない。
+    assert_equal "$(smoke_value "$json" 5.call.data.kind)" "icon-unresolved"
     # ok（isError が無い）と warnings の無さは 1 件の判定にまとめる。warnings は、警告が無いと項目ごと入らない。
     assert_equal "ok=$(smoke_value "$json" 6.call.ok) warnings=$(smoke_value "$json" 6.call.data.warnings)" "ok=true warnings="
     assert_equal "$(smoke_value "$json" 8.call.ok) $(smoke_value "$json" 8.call.data | grep -o 'text-constraints/textlint' | sort -u)" \
@@ -1110,30 +1107,28 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     # chromium のテストダブルにはバイナリが無く、注入が外れても export-failed になるので、detail で embed への到達を見る。
     detail="$(smoke_value "$json" 7.call.data.detail)"
     [[ "$detail" == *PECOTV_FORCE_SVG_FAIL* ]] || fail "embed 到達前に失敗している (detail: $detail)"
-    # 失敗した export は成果物を残さない。部分的な SVG が、陳腐化の判定をすり抜けないようにする。
+    # 失敗した export は成果物を残さない。
     [ ! -e "$SF/smoke-export.svg" ] || fail "実 export が失敗したのに SVG が残っている"
 }
 
 # --- 8-2. CLAUDE_PLUGIN_ROOT が別の場所を指す起動 ---
 
 @test "CLAUDE_PLUGIN_ROOT が別の場所を指しても、既定の icons root が配布ツリーを指す" {
-    explains "\`CLAUDE_PLUGIN_ROOT\` を別の場所に向けて、配布ツリーの \`drawio_export\` を呼び出すテストです。既定の icons root が配布ツリーのカタログを指し、明示した場合と同じハッシュになることを確認します。"
-    given_step "icons_dir を明示した drawio_export のハッシュを取った smoke の結果がある"
-    local hash_explicit
+    explains "\`CLAUDE_PLUGIN_ROOT\` を別の場所に向けて、配布ツリーの \`drawio_export\` を呼び出すテストです。既定の icons root が配布ツリーのカタログを指し、アイコンの解決を通過して SVG の書き出しへ進むことを確認します。"
+    given_step "アイコンを使う図と、chromium のテストダブルがある"
     # npx の起動でも、Claude Code は導入済みのプラグインの置き場所を CLAUDE_PLUGIN_ROOT に渡す。サーバはそれを読まない。
-    attach_file "$SF/smoke.json"
-    hash_explicit="$(smoke_value "$SF/smoke.json" 4.call.data.sourceSha256)"
-    [ -n "$hash_explicit" ] || fail "比較対象（icons_dir 明示のハッシュ）が smoke から取れていない"
+    attach_file "$SMOKE_FIXTURE"
     when_step "CLAUDE_PLUGIN_ROOT を別の場所に向けて、icons_dir を省略した drawio_export を呼び出す"
     mkdir -p "$T/other-plugin-root"
     cp -a "$SF/home-smoke" "$T/home-smoke"
     write_requests "$T/direct-requests.json" \
-        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"print_hash\":true}")"
+        tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\"}")"
     env -u CLAUDE_PLUGIN_DATA -u PLUGIN_DATA -u XDG_DATA_HOME HOME="$T/home-smoke" CLAUDE_PLUGIN_ROOT="$T/other-plugin-root" \
+        PLAYWRIGHT_BROWSERS_PATH="$FAKE_BROWSERS" PECOTV_FORCE_SVG_FAIL=1 \
         node "$SMOKE_MJS" "$T/direct-requests.json" "$DIST/cli/dist/main.js" > "$T/direct.json" 2> "$T/direct.err" || true
-    then_step "起動に成功し、既定の icons root が配布ツリーを指して、明示した場合と同じハッシュを返す"
+    then_step "起動に成功し、既定の icons root が配布ツリーを指して、SVG の書き出しへ進む"
     smoke_must_start "$T/direct.json" "$T/direct.err"
-    assert_equal "$(smoke_value "$T/direct.json" 2.call.data.sourceSha256)" "$hash_explicit"
+    assert_equal "$(smoke_value "$T/direct.json" 2.call.data.kind)" "export-failed"
 }
 
 # runtime_setup の取得を試す前に、npm のテストダブルと chromium の完了マーカーと要求ファイルを用意する。

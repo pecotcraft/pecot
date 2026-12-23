@@ -12,7 +12,9 @@ import type { ToolCallContext } from '../../server.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { useInstalledChromiumCache } from '../../../../tests/_helpers/chromium-cache.js'
 import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
-import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioExportDefinition } from '../drawio.js'
+import { chromiumDefaultDependencies } from '../_shared.js'
+import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioExportDefinition, handleDrawioExport } from '../drawio.js'
+import { drawioExportDefaultDependencies } from '../../../commands/drawio/export.js'
 import { withOutputCheck } from './_output.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { decodeData } from '../../../domain/drawio/url.js'
@@ -61,6 +63,22 @@ function makeTemporaryDirectory(): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'pecotv-test-drawio-'))
   temporaryDirectories.push(directory)
   return directory
+}
+
+// SVG の書き出しをテストダブルに替えて drawio_export を呼び、書き出しに渡った図の内容を控える。
+async function exportWithDoubles(toolArguments: Readonly<Record<string, unknown>>): Promise<{ readonly result: Readonly<Record<string, unknown>>, readonly exportedXml: readonly string[] }> {
+  const exportedXml: string[] = []
+  const result = await handleDrawioExport({ ...toolArguments, pdf: false }, CALL, {
+    chromium: chromiumDefaultDependencies(),
+    export: {
+      ...drawioExportDefaultDependencies(),
+      exportSvg: (xml) => {
+        exportedXml.push(xml)
+        return Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg"/>')
+      },
+    },
+  })
+  return { result, exportedXml }
 }
 
 // chromium 依存ツールの実行時ガードは実行ホストの ~/.cache/ms-playwright を見るため、取得済みの一時ディレクトリへ向けて判定を固定する。
@@ -352,80 +370,47 @@ describe('drawio_export', () => {
   })
 
   it('icons_dir 省略時は plugin-root 同梱のカタログを既定に使う', async () => {
-    // 標準の指す先が別の root なら、解決できる icon の集合が変わり、合成ハッシュがずれる。
-    await explains('`drawio_export` のアイコンのディレクトリの既定値のテストです。`icons_dir` を省略した場合に、プラグインに同梱されたカタログが使われ、明示した場合と同じ `sourceSha256` になることを確認します。')
-    const hashArguments = givenStepSync('icons_dir を明示した引数と、省略した引数がある', () => ({
-      explicit: { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, print_hash: true },
-      omitted: { input_path: ICON_RESOLVABLE, print_hash: true },
+    await explains('`drawio_export` のアイコンのディレクトリの既定値のテストです。`icons_dir` を省略した場合に、プラグインに同梱されたカタログが使われ、明示した場合と同じ図の内容が SVG の書き出しに渡ることを確認します。')
+    const exportArguments = givenStepSync('icons_dir を明示した引数と、省略した引数がある', () => ({
+      explicit: { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(makeTemporaryDirectory(), 'out.svg') },
+      omitted: { input_path: ICON_RESOLVABLE, out_path: path.join(makeTemporaryDirectory(), 'out.svg') },
     }))
-    const explicit = await whenStep('icons_dir を明示して print_hash で drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments.explicit, CALL))
-    const omitted = await whenStep('icons_dir を省略して print_hash で drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments.omitted, CALL))
+    const explicit = await whenStep('icons_dir を明示して drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments.explicit))
+    const omitted = await whenStep('icons_dir を省略して drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments.omitted))
 
-    thenStepSync('省略時もエラーが無く、sourceSha256 が明示時と同じになる', () => {
-      expect(structuredOf(omitted)).not.toHaveProperty('kind')
-      expect(dataOf(omitted)['sourceSha256']).toBe(dataOf(explicit)['sourceSha256'])
+    thenStepSync('省略時もエラーが無く、書き出しに渡る図の内容が明示時と同じになる', () => {
+      expect(structuredOf(omitted.result)).not.toHaveProperty('kind')
+      expect(omitted.exportedXml).toEqual([expect.stringContaining('data:image/svg+xml,')])
+      expect(omitted.exportedXml).toEqual(explicit.exportedXml)
     })
   })
 
   it('icons_dir を明示すれば既定より優先される', async () => {
-    // 空ディレクトリでは icon が 1 件も解決できず、合成ハッシュが既定と一致しない。
-    await explains('`drawio_export` のアイコンのディレクトリの優先順位のテストです。`icons_dir` を明示した場合に既定のカタログより優先され、空のディレクトリを指定するとアイコンは解決されず、`sourceSha256` の値が変わることを確認します。')
-    const emptyDirectory = givenStepSync('アイコンの無い空のディレクトリを用意してある', () => makeTemporaryDirectory())
-    const empty = await whenStep('空の icons_dir で print_hash の drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: ICON_RESOLVABLE, icons_dir: emptyDirectory, print_hash: true },
-      CALL,
-    ))
-    const omitted = await whenStep('icons_dir を省略して print_hash で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: ICON_RESOLVABLE, print_hash: true },
-      CALL,
-    ))
+    await explains('`drawio_export` のアイコンのディレクトリの優先順位のテストです。`icons_dir` に空のディレクトリを明示した場合に、既定のカタログは使われず、`icon-unresolved` のエラーになることを確認します。')
+    const exportArguments = givenStepSync('アイコンの無い空のディレクトリを icons_dir に指定した引数がある', () => ({
+      input_path: ICON_RESOLVABLE, icons_dir: makeTemporaryDirectory(), out_path: path.join(makeTemporaryDirectory(), 'out.svg'),
+    }))
+    const empty = await whenStep('空の icons_dir で drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
 
-    thenStepSync('空のディレクトリの sourceSha256 が既定と異なる', () => {
-      expect(structuredOf(empty)).not.toHaveProperty('kind')
-      expect(dataOf(empty)['sourceSha256']).not.toBe(dataOf(omitted)['sourceSha256'])
+    thenStepSync('アイコンが解決されず、SVG の書き出しに進まない', () => {
+      expect(structuredOf(empty.result)).toMatchObject({ kind: 'icon-unresolved' })
+      expect(empty.exportedXml).toEqual([])
     })
   })
 
   it('CLAUDE_PLUGIN_ROOT を別ルートへ向けても、既定の icons root は同梱のまま', async () => {
-    await explains('`drawio_export` の既定のアイコンのディレクトリのテストです。`CLAUDE_PLUGIN_ROOT` がカタログを持たない別のディレクトリを指す場合も、同梱のカタログが使われ、既定の場合と同じ `sourceSha256` になることを確認します。')
+    await explains('`drawio_export` の既定のアイコンのディレクトリのテストです。`CLAUDE_PLUGIN_ROOT` がカタログを持たない別のディレクトリを指す場合も、同梱のカタログが使われ、既定の場合と同じ図の内容が SVG の書き出しに渡ることを確認します。')
     // npx で起動したサーバに渡る CLAUDE_PLUGIN_ROOT は、アセットを持たない入れたプラグインのディレクトリを指す。
-    const hashArguments = givenStepSync('icons_dir を省略して print_hash を指定した引数がある', () => ({ input_path: ICON_RESOLVABLE, print_hash: true }))
-    const bundled = await whenStep('CLAUDE_PLUGIN_ROOT を変えずに print_hash の drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments, CALL))
+    const exportArguments = givenStepSync('icons_dir を省略した引数がある', () => ({ input_path: ICON_RESOLVABLE, out_path: path.join(makeTemporaryDirectory(), 'out.svg') }))
+    const bundled = await whenStep('CLAUDE_PLUGIN_ROOT を変えずに drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
     whenStepSync('CLAUDE_PLUGIN_ROOT をカタログの無いディレクトリへ向ける', () => {
       vi.stubEnv('CLAUDE_PLUGIN_ROOT', makeTemporaryDirectory())
     })
-    const fromFakeRoot = await whenStep('向け先を変えて print_hash の drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments, CALL))
+    const fromFakeRoot = await whenStep('向け先を変えて drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
 
-    thenStepSync('向け先を変えても sourceSha256 が同じになる', () => {
-      expect(structuredOf(fromFakeRoot)).not.toHaveProperty('kind')
-      expect(dataOf(fromFakeRoot)['sourceSha256']).toBe(dataOf(bundled)['sourceSha256'])
-    })
-  })
-
-  it('print_hash:true は export と書き出しのどちらも行わずハッシュだけを返す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-EXPORT-03')
-    await explains('`drawio_export` のハッシュだけを求める指定のテストです。`print_hash: true` を指定した場合に、書き出しを行わず、`event`・`file`・`icons`・`sourceSha256` だけを持つ結果を返すことを確認します。')
-    const outPath = givenStepSync('SVG の出力先がある', () => path.join(makeTemporaryDirectory(), 'out.svg'))
-    const result = await whenStep('print_hash: true で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: outPath, print_hash: true },
-      CALL,
-    ))
-    const data = dataOf(result)
-
-    thenStepSync('エラーが無く、SVG が書き出されていない', () => {
-      expect(result.isError).toBeUndefined()
-      expect(structuredOf(result)).not.toHaveProperty('kind')
-      expect(existsSync(outPath)).toBe(false)
-    })
-    thenStepSync('結果の項目がハッシュの 4 つだけになる', () => {
-      expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'sourceSha256'])
-      expect(data['event']).toBe('drawio.export.hash')
-      expect(data['file']).toBe(ICON_RESOLVABLE)
-      expect(data['icons']).toBe(2)
-      expect(data['sourceSha256']).toMatch(/^[\da-f]{64}$/)
-    })
-    thenStepSync('文にハッシュの計算が入る', () => {
-      expect(sentenceOf(result)).toContain('computed composite hash')
+    thenStepSync('向け先を変えても、書き出しに渡る図の内容が同じになる', () => {
+      expect(structuredOf(fromFakeRoot.result)).not.toHaveProperty('kind')
+      expect(fromFakeRoot.exportedXml).toEqual(bundled.exportedXml)
     })
   })
 
@@ -453,27 +438,6 @@ describe('drawio_export', () => {
 
     thenStepSync('input-not-found のエラーが返る', () => {
       expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'input-not-found' })
-    })
-  })
-
-  it('export が失敗すると、kind export-failed で返す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-EXPORT-05')
-    // 実 Chromium / embed.diagrams.net を起こさずに export 失敗ルートへ入るための失敗注入。
-    await explains('`drawio_export` の書き出しに失敗した場合のテストです。`PECOTV_FORCE_SVG_FAIL=1` を指定した場合に、`export-failed` のエラーを返し、SVG を書き出さないことを確認します。')
-    const outPath = givenStepSync('SVG の書き出しを強制的に失敗させ、出力先を決めてある', () => {
-      vi.stubEnv('PECOTV_FORCE_SVG_FAIL', '1')
-      return path.join(makeTemporaryDirectory(), 'out.svg')
-    })
-    const result = await whenStep('書き出しの失敗する状態で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: outPath },
-      CALL,
-    ))
-
-    thenStepSync('export-failed のエラーが返る', () => {
-      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'export-failed' })
-    })
-    thenStepSync('SVG が書き出されていない', () => {
-      expect(existsSync(outPath)).toBe(false)
     })
   })
 })

@@ -56,8 +56,7 @@ const drawioCreateInput = z.object({
 const drawioExportInput = z.object({
   input_path: z.string().describe('Absolute path of the input .drawio file. ' + WINDOWS_PATH_NOTE),
   icons_dir: z.string().describe('Absolute path of the root directory that resolves icon:// references. If omitted, <plugin-root>/assets/drawio-icons (the catalog bundled with the plugin) is used. Always specify it for diagrams that use a project-specific icon catalog (omitting it does not raise an error). ' + WINDOWS_PATH_NOTE).optional(),
-  out_path: z.string().describe('Absolute path of the output SVG. If omitted, it is written to <input_path>.svg. The PDF is written to a sibling file (<out_path with the extension replaced by .pdf>). ' + WINDOWS_PATH_NOTE).optional(),
-  print_hash: z.boolean().describe('Compute only the composite hash used for staleness checks, without exporting').default(false),
+  out_path: z.string().describe('Absolute path of the output SVG. The extension must be .svg. If omitted, it is written to <input_path>.svg. The PDF is written to a sibling file (<out_path with the extension replaced by .pdf>). ' + WINDOWS_PATH_NOTE).optional(),
   pdf: z.boolean().describe('Whether to also write a PDF as a sibling file (<out_path with the extension replaced by .pdf>) alongside the SVG').default(true),
 })
 
@@ -95,16 +94,15 @@ const drawioCreateOutput = toolOutputFields(drawioCreateShape, TEXT_VIOLATION_OU
 
 const drawioExportShape = {
   event: z.string().describe(
-    'drawio.export.done after exporting, drawio.export.hash with print_hash, drawio.export.error or chromium.unavailable on failure '
+    'drawio.export.done after exporting, drawio.export.error or chromium.unavailable on failure '
     + '(omitted when a path argument is rejected)',
   ),
-  file: z.string().describe('Absolute path of the written SVG; with print_hash, the absolute path of the input (success only)'),
-  sourceSha256: z.string().describe('Composite hash of the input and the referenced icons, used for staleness checks (success only)'),
+  file: z.string().describe('Absolute path of the written SVG (success only)'),
   icons: z.number().describe('Number of icon:// references resolved (success only)'),
   pdf: z.string().nullable().optional().describe(
-    'Absolute path of the written PDF, or null when no PDF was written (pdf is false or writing it failed; success only, not with print_hash)',
+    'Absolute path of the written PDF, or null when no PDF was written (pdf is false or writing it failed; success only)',
   ),
-  pdfFailed: z.boolean().optional().describe('Whether writing the PDF failed (success only, not with print_hash)'),
+  pdfFailed: z.boolean().optional().describe('Whether writing the PDF failed (success only)'),
 }
 const drawioExportOutput = toolOutputFields(drawioExportShape, MISSING_RUNTIME_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
@@ -236,17 +234,14 @@ export const handleDrawioExport = async (
   // 不正な out_path は Chromium の有無に関係なく UsageError で返す。
   // Chromium の確認を先にすると、未取得環境では引数の誤りより先に chromium-not-installed が返ってしまう。
   try {
-    assertDrawioExportOutputExtension(input.out_path, { printHash: input.print_hash })
+    assertDrawioExportOutputExtension(input.out_path)
   }
   catch (error: unknown) {
     return toCallToolResult(drawioExportFailure(error))
   }
 
-  // print_hash はハッシュ算出だけで export しないため chromium に触れない。
-  if (!input.print_hash) {
-    const unavailable = await ensureChromium('drawio_export', dependencies.chromium, call.signal)
-    if (unavailable !== undefined) return toCallToolResult(unavailable)
-  }
+  const unavailable = await ensureChromium('drawio_export', dependencies.chromium, call.signal)
+  if (unavailable !== undefined) return toCallToolResult(unavailable)
 
   // 既定は plugin-root 同梱のカタログ。単体配布では npx の展開先 hash が環境ごとに変わる。
   // 呼び出し側が絶対パスを組み立てられないため、既定を持たないと実質呼べない。
@@ -256,7 +251,7 @@ export const handleDrawioExport = async (
   try {
     const execution = await executeDrawioExport(
       input.input_path,
-      { icons: iconsRoot, output: input.out_path, printHash: input.print_hash, pdf: input.pdf },
+      { icons: iconsRoot, output: input.out_path, pdf: input.pdf },
       { ...dependencies.export, stdout: output.stdout, stderr: output.stderr },
     )
     // PDF 生成の失敗という警告ありでも SVG の書き出しは完了しているので成功で返す。
@@ -284,7 +279,6 @@ function drawioExportFailure(error: unknown): FailedToolResult {
 }
 
 function drawioExportMessage(execution: Readonly<DrawioExportExecution>, warningCount: number): string {
-  if (execution.outputFile === undefined) return `computed composite hash: ${execution.sourceSha256}`
   const pdf = execution.pdfFile === undefined ? '' : ` (PDF: ${execution.pdfFile})`
   return `wrote SVG to ${execution.outputFile}${pdf}${warningSuffix(warningCount)}`
 }
@@ -306,7 +300,7 @@ export const drawioExportTool: ToolDefinition = {
   name: 'drawio_export',
   config: {
     title: 'Export draw.io diagram',
-    description: 'Exports drawio XML to a static SVG and a sibling PDF. Set pdf: false to suppress the PDF. With print_hash, it exports nothing and returns only the composite hash used for staleness checks. It does not check the diagram text, so pass a .drawio that has gone through drawio_create.',
+    description: 'Exports drawio XML to a static SVG and a sibling PDF. Set pdf: false to suppress the PDF. It does not check the diagram text, so pass a .drawio that has gone through drawio_create.',
     inputSchema: drawioExportInput,
     outputSchema: drawioExportOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
