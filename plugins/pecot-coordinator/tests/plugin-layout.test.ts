@@ -23,7 +23,7 @@ const ALLOWED_FILES = new Set([
   'test-levels.txt',
   '.gitignore',
 ])
-const ALLOWED_DIRECTORIES = ['skills/', 'tests/']
+const ALLOWED_DIRECTORIES = ['skills/', 'tests/', 'features/']
 // 依存の導入とテストスイートが作るもの。git は追跡しない
 const GENERATED_DIRECTORIES = new Set(['node_modules', 'test-results'])
 const FORBIDDEN = ['bin', 'hooks', '.mcp.json']
@@ -40,7 +40,7 @@ function isAllowed(file: string): boolean {
 }
 
 describe('プラグインの直下', () => {
-  it('プラグインのファイルは、マニフェスト・スキル・README・CHANGELOG・テストと nx の project のファイルに限られる', async () => {
+  it('プラグインのファイルは、マニフェスト・スキル・README・CHANGELOG・テスト・シナリオと nx の project のファイルに限られる', async () => {
     await explains('pecot-coordinator の直下に置いたファイルのテストです。`node_modules` と `test-results` を除いたすべてのファイルが、置いてよいものの一覧に含まれることを確認します。')
     await givenStep('プラグインの直下にファイルが置いてある', () => pluginRoot)
     const files = await whenStep('プラグインの下のファイルを集める', () => pluginFiles())
