@@ -230,6 +230,17 @@ describe('authored.yaml checks', () => {
     })
   })
 
+  it('authored.yaml の項目に behaviors の欄がないと、使わないときの値を添えた検証エラーにする', async () => {
+    await explains('`authored.yaml` の検証のテストです。項目から `behaviors` の欄を削除した場合に、使わないときの値の案内を付けた検証エラーが返ることを確認します。')
+    const plugin = await givenStep('behaviors の欄が無い項目を持つ authored.yaml がある', () => authoredWith((data) => {
+      delete entry(data, 'PW-ISSUE-QUICK')['behaviors']
+    }))
+    const lines = whenStepSync('定義書を検証する', () => findingLines(plugin))
+    thenStepSync('field is missing に、使わないときの値の案内を付けた検証エラーを返す', () => {
+      expect(lines).toContain(`${AUTHORED}|PW-ISSUE-QUICK|behaviors|field is missing (write [] if none)`)
+    })
+  })
+
   it('authored.yaml の behavior がオブジェクトでないと、項目の ID を含む検証エラーにする', async () => {
     await explains('`authored.yaml` の検証のテストです。`behaviors` の要素が文字列の場合に、項目の ID と実際の型を含む検証エラーが返ることを確認します。')
     const plugin = await givenStep('behaviors の要素が文字列の authored.yaml がある', () => authoredWith((data) => {

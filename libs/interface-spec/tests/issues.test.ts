@@ -23,6 +23,15 @@ describe('issuesToFindings', () => {
     })
   })
 
+  it('要素の数が足りない配列は、必要な数を含む must have at least の行として報告する', async () => {
+    await explains('zod の検証結果を検証エラーに変換する `issuesToFindings` のテストです。配列の要素の数が下限に足りない issue を渡した場合に、`must have at least 1 item(s)` の行を出力することを確認します。')
+    const issue = givenStepSync('配列の要素の数が下限の 1 に足りないという issue がある', (): Issue => ({ code: 'too_small', origin: 'array', minimum: 1, inclusive: true, path: ['entries', 'PW-A', 'x'], message: 'Too small', input: [] }))
+    const actual = whenStepSync('issue を検証エラーの行に変換する', () => lines([issue], { entries: { 'PW-A': { x: [] } } }))
+    thenStepSync('must have at least 1 item(s) の行を返す', () => {
+      expect(actual).toEqual(['error: f.yaml: PW-A: x: must have at least 1 item(s)'])
+    })
+  })
+
   it('空の文字列は is empty とし、既定値を書ける欄には括弧の案内を付けて報告する', async () => {
     await explains('zod の検証結果を検証エラーに変換する `issuesToFindings` のテストです。`on_error` が空の文字列の場合に、`is empty` に `(write "default" if nothing remains)` の案内を付けた行を出力することを確認します。')
     const issue = givenStepSync('on_error が空の文字列だという issue がある', (): Issue => ({ code: 'too_small', origin: 'string', minimum: 1, inclusive: true, path: ['entries', 'PW-A', 'on_error'], message: 'Too small', input: '' }))

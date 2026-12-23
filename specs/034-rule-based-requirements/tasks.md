@@ -243,6 +243,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 - [x] T056 定義書の振る舞いの項目を、確かめる対象（MCP ツール・Action・製品）ごとに数える。製品は、定義書の最上位の `common_behaviors` の項目を受け持つ（research.md の R5）
 - [x] T057 T055・T056 と、T033 で照らせなかった Rule を、確かめる対象ごとに 1 つの Issue にまとめ、w-ready で #1214 の下に起票する。本文には、対象の振る舞いの項目の ID、Rule の外のテスト、照らせなかった Rule を記載する。
   振る舞いの項目を含む Issue には、Phase 4 の Issue を前提（blocked by）に付ける（research.md の R5）
+  この前提は、#1464 のマージの後に削除する
   GitHub は 1 つの Issue の sub-issue を 100 件までに制限している。#1214 の sub-issue が 100 件になったので、93 件目の #1368（`libs/workflow-core`）は #1223 の sub-issue にした
 
 **Checkpoint**: Rule に変換・合意し直すものが、すべて #1214 の下の Issue にある
