@@ -711,6 +711,28 @@ def test_common_groups_requirements_under_feature_headings(
         ]
 
 
+@allure.title("`common` を渡すと、Feature の名前がページのほかの見出しと同じでも、ビルドが成功する")
+def test_common_feature_heading_same_as_another_heading(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """「機能要件」の前に `例外処理` の見出しがあるページのテストです。Feature の名前が `例外処理` の要件を表示しても、見出しの重複の警告が出力されず、2 つの節に別の id が付くことを確認します。"""
+    with given_step("ページの見出しと同じ `例外処理` という名前の Feature の要件がある"):
+        index = "Sample\n======\n\n.. toctree::\n\n   page\n"
+        page_text = (
+            "Page\n====\n\n例外処理\n--------\n\n本文。\n\n"
+            "機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        )
+        files = {"index.rst": index, "page.rst": page_text}
+        requirements = [_requirement("req-a-001", "例外の要件", "product", "sample", "例外処理")]
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, requirements=requirements)
+    with then_step("ビルドが成功し、2 つの `例外処理` の節に別の id が付く"):
+        assert built.code == 0, built.warnings
+        assert "Duplicate" not in built.warnings
+        ids = re.findall(r'<section id="([^"]+)">\s*<h[23]>例外処理', built.html("page.html"))
+        assert len(ids) == 2 and len(set(ids)) == 2, ids
+
+
 # ---------------------------------------------------------------- site_stamp
 
 PR_ENV = {"PECOT_SITE_SIDE": "pr", "PECOT_SITE_PR": "612"}
