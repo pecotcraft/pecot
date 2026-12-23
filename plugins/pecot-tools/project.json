@@ -34,15 +34,7 @@
         "cwd": "plugins/pecot-tools"
       }
     },
-    "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": ["test-cli", "test-release"],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
-      }
-    },
-    "test-features-system": {
+    "test-features-aws": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install", "build-cli"],
@@ -58,15 +50,15 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-system/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-aws/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュせず、test の全量実行に束ねない。CI は inputs の変わった PR で動かす。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュしない。CI は inputs の変わった PR で動かす。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-tools"
       }
     },
-    "test-cli": {
+    "test": {
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
@@ -97,12 +89,12 @@
         "{workspaceRoot}/.githooks/pre-commit/check-engines-node-drift.sh"
       ],
       "dependsOn": ["install", "build-cli"],
-      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
+      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test/allure-results"],
       "metadata": {
         "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。.claude-plugin/plugin.json・.mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全テストスイートに引く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -133,7 +125,7 @@
       "//command-reason": "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで渡すため、cwd からの $PWD で組む (#1225)。",
       "outputs": ["{projectRoot}/test-results/test-release/allure-results"],
       "metadata": {
-        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。publish のテストは npm の依存解決で外部レジストリの状態を読み、その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに本テストスイートを実行しないため。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。掃除は .pecot/tmp/release-npm-cache/pecot-tools を消す。本テストスイートの publish は --skip-build で共有の cli/dist を複製するだけなので、test-cli と並行して動いても dist を奪い合わない (#1235)。"
+        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。publish のテストは npm の依存解決で外部レジストリの状態を読み、その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに本テストスイートを実行しないため。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。掃除は .pecot/tmp/release-npm-cache/pecot-tools を消す。本テストスイートの publish は --skip-build で共有の cli/dist を複製するだけなので、test と並行して動いても dist を奪い合わない (#1235)。"
       },
       "options": {
         "command": "rm -rf test-results/test-release/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-tools\" bash cli/bin/run-tests.sh --scope=release",

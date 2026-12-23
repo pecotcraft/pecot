@@ -19,7 +19,7 @@
         }
       ],
       "metadata": {
-        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを build / lint / test-unit に与える。cache: false は明示的な宣言で、何もしないので、キャッシュしても省ける処理が無い。"
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを build / lint / test に与える。cache: false は明示的な宣言で、何もしないので、キャッシュしても省ける処理が無い。"
       }
     },
     "build": {
@@ -68,17 +68,6 @@
       }
     },
     "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": [
-        "test-unit",
-        "test-features"
-      ],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。プラグインの project と同じく、テストスイート（test-*）を dependsOn で束ねる。"
-      }
-    },
-    "test-unit": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -94,7 +83,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test/allure-results"],
       "dependsOn": [
         "install",
         "build"
@@ -103,7 +92,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "libs/text-rules"
       }
     },

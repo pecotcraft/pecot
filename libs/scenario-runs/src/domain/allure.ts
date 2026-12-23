@@ -55,7 +55,7 @@ export interface AllureInput {
 
 const NO_RECORD = '実行の記録がありません'
 // report-lanes.json の、記録を Allure の結果にするテストスイートの target
-const LANE = 'test-features-records'
+const LANE = 'eval-records'
 const TEST_LEVEL_TAG = /^@(?:component|component-integration|system-integration|system)$/
 
 type Status = AllureResult['status']

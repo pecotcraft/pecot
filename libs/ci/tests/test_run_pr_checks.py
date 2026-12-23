@@ -43,11 +43,11 @@ for a in "$@"; do
     if [ "$prev" = "--hook-stage" ]; then stage="$a"; fi
     prev="$a"
 done
-printf 'stage=%s|args=%s|SKIP=%s|PVB=%s|TO=%s|NXC=%s|NXCI=%s|LANE=%s|SRV=%s|NXCF=%s\n' \
+printf 'stage=%s|args=%s|SKIP=%s|PVB=%s|TO=%s|NXC=%s|NXCI=%s|LANE=%s|SRV=%s|NXCF=%s|GROUP=%s\n' \
     "$stage" "$*" "${SKIP-unset}" "${PECOT_VERSION_PLAN_BASE-unset}" \
     "${PRE_COMMIT_TO_REF-unset}" "${NX_SKIP_NX_CACHE-unset}" "${PECOT_NX_CI-unset}" \
     "${PECOT_NX_LANE-unset}" "${NX_SELF_HOSTED_REMOTE_CACHE_SERVER-unset}" \
-    "${NX_CACHE_FAILURES-unset}" >> "$STUB_PC_LOG"
+    "${NX_CACHE_FAILURES-unset}" "${PECOT_NX_LINT_GROUP-unset}" >> "$STUB_PC_LOG"
 root=$(git rev-parse --show-toplevel)
 if [ "$stage" = "manual" ]; then
     if [ -n "${STUB_TSV_APPEND:-}" ]; then
@@ -104,6 +104,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "NX_SKIP_NX_CACHE",
         "PECOT_NX_CI",
         "PECOT_NX_LANE",
+        "PECOT_NX_LINT_GROUP",
         "PECOT_CI_NX_CACHE",
         "NX_SELF_HOSTED_REMOTE_CACHE_SERVER",
         "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN",
@@ -236,18 +237,20 @@ def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> Non
 @pytest.mark.parametrize(
     ("part", "stages", "skips"),
     [
+        ("hooks", ["pre-commit", "pre-push"], ["check-version-plan-required"] * 2),
         (
             "lint",
             ["pre-commit", "pre-push", "manual"],
             ["check-version-plan-required"] * 3,
         ),
+        ("lint-others", ["manual"], ["check-version-plan-required"]),
         ("tests", ["manual"], ["check-version-plan-required,nx-affected-lint"]),
     ],
 )
 def test_part_selects_stages_and_skip(
     pr_repo: _PrChecksRepo, run_script, part: str, stages: list[str], skips: list[str]
 ) -> None:
-    """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit・pre-push と、hook を `nx-affected-lint` に限定した manual が呼ばれます。tests では manual の stage だけが呼ばれ、`SKIP` に `nx-affected-lint` が加わります。"""
+    """`--part` ごとに、呼ばれる stage と `SKIP` の値を確認するテストです。lint の part は manual の hook を `nx-affected-lint` に限定し、tests の part は `SKIP` に `nx-affected-lint` を加えます。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
@@ -264,7 +267,45 @@ def test_part_selects_stages_and_skip(
         assert [c["SKIP"] for c in calls] == skips
         # manual の stage は、lint では nx-affected-lint だけを実行し、tests では hook を限定しない
         manual_args = [c["args"] for c in calls if c["stage"] == "manual"]
-        assert [a.startswith("run nx-affected-lint ") for a in manual_args] == [part == "lint"]
+        assert [a.startswith("run nx-affected-lint ") for a in manual_args] == [
+            part.startswith("lint") for _ in manual_args
+        ]
+
+
+@allure.title("`--part=lint-{group}` を指定すると、lint の組を `PECOT_NX_LINT_GROUP` として渡す")
+@pytest.mark.parametrize("group", ["pecot-workflow", "others"])
+def test_lint_part_passes_the_group(pr_repo: _PrChecksRepo, run_script, group: str) -> None:
+    """`--part` に `lint-<組>` を指定した場合のテストです。manual の stage の `pre-commit` に、`PECOT_NX_LINT_GROUP` として組の名前が渡されることを確認します。"""
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part=lint-{group} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, f"--part=lint-{group}", base, head)
+
+    with then_step("manual の stage だけが呼び出され、組の名前が環境変数で渡される"):
+        assert result.returncode == 0, result.stderr
+        assert [(c["stage"], c["GROUP"]) for c in pr_repo.calls()] == [("manual", group)]
+
+
+@allure.title("`--part=lint` と `--part=hooks` では、lint の組を渡さない")
+@pytest.mark.parametrize("part", ["lint", "hooks"])
+def test_parts_without_group_pass_no_lint_group(
+    pr_repo: _PrChecksRepo, run_script, part: str
+) -> None:
+    """組を持たない part を指定した場合のテストです。どの stage の `pre-commit` にも `PECOT_NX_LINT_GROUP` が渡されず、すべての project の lint が対象のままになることを確認します。"""
+    with given_step(
+        "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
+    ):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part={part} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, f"--part={part}", base, head)
+
+    with then_step("どの stage にも lint の組が渡されない"):
+        assert result.returncode == 0, result.stderr
+        assert {c["GROUP"] for c in pr_repo.calls()} == {"unset"}
 
 
 @allure.title("`--part` は、位置引数の後ろに置いても指定できる")
@@ -397,7 +438,7 @@ def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) ->
     with given_step(
         "指定するテストスイートの名前と、pre-commit のテストダブルを持つ repo を用意している"
     ):
-        lane = "pecot-visual:test-cli"
+        lane = "pecot-visual:test"
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--lane を指定した実行と、指定しない実行を続けて run-pr-checks.sh で行う"):
@@ -466,19 +507,19 @@ def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args
     "`--lane` を指定すると、Summary の見出しにテストスイートを書き、失敗の案内の artifact の名前にテストスイートの slug を付ける"
 )
 def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=tests` と `--lane=pecot-visual:test-cli` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-cli` になることを確認します。"""
+    """`--part=tests` と `--lane=pecot-visual:test` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test` になることを確認します。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
-        "失敗を含む nx のログを渡して、--part=tests と --lane=pecot-visual:test-cli を指定して run-pr-checks.sh を実行する"
+        "失敗を含む nx のログを渡して、--part=tests と --lane=pecot-visual:test を指定して run-pr-checks.sh を実行する"
     ):
         result = pr_repo.run(
             run_script,
             "--part=tests",
-            "--lane=pecot-visual:test-cli",
+            "--lane=pecot-visual:test",
             base,
             head,
             env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
@@ -487,18 +528,18 @@ def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_scri
     with then_step(
         "Summary の見出しにテストスイートが含まれ、失敗の案内の artifact の名前にテストスイートの slug が付く"
     ):
-        assert "## 検証の結果（tests: pecot-visual:test-cli）\n" in result.stdout
-        assert "artifact `ci-logs-tests-pecot-visual-test-cli`" in result.stdout
+        assert "## 検証の結果（tests: pecot-visual:test）\n" in result.stdout
+        assert "artifact `ci-logs-tests-pecot-visual-test`" in result.stdout
 
 
 @allure.title(
     "環境変数 `CHECKS_SLUG` があれば artifact の名前に使い、なければ記号を `-` に置き換える"
 )
 def test_lane_summary_artifact_name_prefers_checks_slug(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`@scope/pkg:test-cli` のように記号を含むテストスイートを指定した場合のテストです。`CHECKS_SLUG` がないときは英数字と `.`・`_`・`-` 以外が `-` に置き換わり、`CHECKS_SLUG` があるときはその値が artifact の名前に使われることを確認します。"""
+    """`@scope/pkg:test` のように記号を含むテストスイートを指定した場合のテストです。`CHECKS_SLUG` がないときは英数字と `.`・`_`・`-` 以外が `-` に置き換わり、`CHECKS_SLUG` があるときはその値が artifact の名前に使われることを確認します。"""
     with given_step("失敗を含む nx のログと、記号を含むテストスイートの指定を用意している"):
         nx_log = {"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))}
-        args = ("--part=tests", "--lane=@scope/pkg:test-cli", pr_repo.base, pr_repo.head)
+        args = ("--part=tests", "--lane=@scope/pkg:test", pr_repo.base, pr_repo.head)
 
     with when_step("CHECKS_SLUG を指定しない実行と、指定する実行を続けて run-pr-checks.sh で行う"):
         without_slug = pr_repo.run(run_script, *args, env=nx_log)
@@ -507,7 +548,7 @@ def test_lane_summary_artifact_name_prefers_checks_slug(pr_repo: _PrChecksRepo, 
     with then_step(
         "指定しないと記号が - に置き換わり、指定するとその値が artifact の名前に使われる"
     ):
-        assert "artifact `ci-logs-tests--scope-pkg-test-cli`" in without_slug.stdout
+        assert "artifact `ci-logs-tests--scope-pkg-test`" in without_slug.stdout
         assert "artifact `ci-logs-tests-custom-slug`" in with_slug.stdout
 
 
@@ -630,7 +671,7 @@ def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None
         "ローカルとリモートのキャッシュ由来の状態と、実行した状態を並べた所要時間の記録を用意している"
     ):
         tsv = (
-            "2026-11-06T01:00:01+0000\ttask\tproj-a:test-cli\t1.0\tstatus=local-cache\n"
+            "2026-11-06T01:00:01+0000\ttask\tproj-a:test\t1.0\tstatus=local-cache\n"
             "2026-11-06T01:00:02+0000\ttask\tproj-a:test-hooks\t1.0\tstatus=remote-cache\n"
             "2026-11-06T01:00:03+0000\ttask\tproj-a:test-py\t1.0\tstatus=local-cache-kept-existing\n"
             "2026-11-06T01:00:04+0000\ttask\tproj-a:test-skills\t1.0\tstatus=success\n"
@@ -645,7 +686,7 @@ def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None
         "キャッシュ由来のテストスイートだけが「成功（キャッシュ）」と表示され、実行したテストスイートは「成功」と表示される"
     ):
         out = result.stdout
-        assert "| proj-a:test-cli | 成功（キャッシュ） | 1.0s |" in out
+        assert "| proj-a:test | 成功（キャッシュ） | 1.0s |" in out
         assert "| proj-a:test-hooks | 成功（キャッシュ） | 1.0s |" in out
         assert "| proj-a:test-py | 成功（キャッシュ） | 1.0s |" in out
         assert "| proj-a:test-skills | 成功 | 1.0s |" in out
@@ -1291,22 +1332,23 @@ def test_lane_option_emits_summary_with_environment(pr_repo: _PrChecksRepo, run_
             assert heading in result.stdout
 
 
-_TSV_OLD = "2026-11-06T00:00:00+0000\ttask\told-project:test-cli\t9.0\tstatus=success\n"
+_TSV_OLD = "2026-11-06T00:00:00+0000\ttask\told-project:test\t9.0\tstatus=success\n"
 _TSV_NEW = (
     "2026-11-06T01:00:00+0000\thook\tnx-affected-tests\t30.0\trc=0\n"
-    "2026-11-06T01:00:01+0000\ttask\tproj-a:test-cli\t12.3\tstatus=success\n"
-    "2026-11-06T01:00:02+0000\ttask\tproj-b:test-unit:ci\t4.0\tstatus=failure\n"
+    "2026-11-06T01:00:01+0000\ttask\tproj-a:test\t12.3\tstatus=success\n"
+    "2026-11-06T01:00:02+0000\ttask\tproj-b:test-release:ci\t4.0\tstatus=failure\n"
     "2026-11-06T01:00:03+0000\ttask\tproj-a:install\t50.0\tstatus=success\n"
-    "2026-11-06T01:00:04+0000\ttask\tproj-a:test\t9.0\tstatus=success\n"
+    "2026-11-06T01:00:04+0000\ttask\tproj-a:lint\t9.0\tstatus=success\n"
+    "2026-11-06T01:00:04+0000\ttask\tproj-a:eval-records\t0.5\tstatus=success\n"
     "2026-11-06T01:00:05+0000\tnx\trun-many\t30.0\tparallel=4 lanes=2\n"
 )
 
 
 @allure.title(
-    "テストスイートの表には、開始より後ろの task の行のうち、target が `test-*` のものだけを表示する"
+    "テストスイートの表には、開始より後ろの task の行のうち、target がテストスイートのものだけを表示する"
 )
 def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_script) -> None:
-    """所要時間の記録に、開始前の行と、install や起点の `test` の行が並んでいる場合のテストです。開始後の `test-*` の task だけが成功と失敗の状態つきで表示され、それ以外の行は含まれないことを確認します。"""
+    """所要時間の記録に、開始前の行と、install や `lint` の行が並んでいる場合のテストです。開始後の `test`・`test-*`・`eval-records` の task だけが成功と失敗の状態つきで表示され、それ以外の行は含まれないことを確認します。"""
     with given_step("開始前の task の行を持つ所要時間の記録を用意している"):
         pr_repo.tsv().parent.mkdir(parents=True)
         pr_repo.tsv().write_text(_TSV_OLD)
@@ -1317,20 +1359,21 @@ def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_scri
         )
 
     with then_step(
-        "開始後の test-* の task だけが、成功と失敗の状態つきでテストスイートの表に表示される"
+        "開始後のテストスイートの task だけが、成功と失敗の状態つきでテストスイートの表に表示される"
     ):
         assert result.returncode == 0, result.stderr
 
         out = result.stdout
-        assert "| proj-a:test-cli | 成功 | 12.3s |" in out
-        assert "| proj-b:test-unit:ci | 失敗 | 4.0s |" in out
+        assert "| proj-a:test | 成功 | 12.3s |" in out
+        assert "| proj-b:test-release:ci | 失敗 | 4.0s |" in out
         assert "old-project" not in out
         assert "proj-a:install" not in out
-        assert "proj-a:test |" not in out
+        assert "| proj-a:eval-records | 成功 | 0.5s |" in out
+        assert "proj-a:lint" not in out
         assert "対象なし（成功）" not in out
 
 
-@allure.title("`test-*` の task の行が 0 件の場合は、「対象なし（成功）」と表示する")
+@allure.title("テストスイートの task の行が 0 件の場合は、「対象なし（成功）」と表示する")
 def test_lane_table_without_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """開始後の task の行が存在しない場合のテストです。テストスイートの欄に、「対象なし（成功）」と表示されることを確認します。"""
     with given_step("開始前の task の行だけを持つ所要時間の記録を用意している"):
@@ -1345,13 +1388,13 @@ def test_lane_table_without_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
 
 
 _NX_LOG_FAILED = """\
-::group::proj-a:test-cli
-> nx run proj-a:test-cli
+::group::proj-a:test
+> nx run proj-a:test
 
 proj-a: boom
 ::endgroup::
 
- NX   Ran target test-cli for 2 projects (3s)
+ NX   Ran target test for 2 projects (3s)
 
    ✔  1/2 succeeded
 
@@ -1359,9 +1402,9 @@ proj-a: boom
 
 Failed tasks:
 
-- proj-a:test-cli
-- proj-b:test-unit
-- proj-a:test-cli
+- proj-a:test
+- proj-b:test-release
+- proj-a:test
 """
 
 
@@ -1387,8 +1430,8 @@ def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) 
         "失敗の欄に失敗した 2 つのテストスイートが 1 回ずつ表示され、ci-logs の artifact の案内が含まれる"
     ):
         out = result.stdout
-        assert "- proj-a:test-cli\n- proj-b:test-unit\n" in out
-        assert out.count("- proj-a:test-cli") == 1
+        assert "- proj-a:test\n- proj-b:test-release\n" in out
+        assert out.count("- proj-a:test") == 1
         assert "artifact `ci-logs`" in out
         assert "=== 失敗テストスイート: ... ===" in out
 
@@ -1405,7 +1448,7 @@ def test_failure_section_ignores_log_from_earlier_run(pr_repo: _PrChecksRepo, ru
         result = pr_repo.run(run_script)
 
     with then_step("古いログのテストスイートは表示されず、失敗の欄は「なし」になる"):
-        assert "proj-b:test-unit" not in result.stdout
+        assert "proj-b:test-release" not in result.stdout
         assert "### 失敗\n\nなし" in result.stdout
 
 
@@ -1415,21 +1458,21 @@ _NX_LOG_SKIPS = """\
 
  Tests  9 skipped | 1 passed (10)
 
-::group::proj-a:test-cli > nx run proj-a:test-cli  [local cache]
+::group::proj-a:test > nx run proj-a:test  [local cache]
 
  Test Files  1 passed | 1 skipped (2)
       Tests  2 skipped | 8 passed (10)
       Tests  1 failed | 3 skipped | 6 passed (10)
 
-> nx run proj-b:test-unit
+> nx run proj-b:test-release
 
 ============ 3 passed, 4 skipped in 0.19s ============
 45 passed, 2 skipped in 0.19s
 
- NX   Successfully ran target test-unit
+ NX   Successfully ran target test-release
 
  Tests  7 skipped | 1 passed (8)
-> nx run proj-a:test-cli
+> nx run proj-a:test
       Tests  1 skipped | 1 passed (2)
 """
 
@@ -1458,10 +1501,10 @@ def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
         "同じテストスイートの塊は合計され、Test Files の行と test-* でない target の塊は数えられない"
     ):
         out = result.stdout
-        # proj-a:test-cli は 2 つの塊の合計（2 + 3 + 1）。Test Files 行は数えない。
-        assert "| proj-a:test-cli | 6 |" in out
-        # proj-b:test-unit は pytest の 2 形式の合計（4 + 2）。NX 行の後ろは数えない。
-        assert "| proj-b:test-unit | 6 |" in out
+        # proj-a:test は 2 つの塊の合計（2 + 3 + 1）。Test Files 行は数えない。
+        assert "| proj-a:test | 6 |" in out
+        # proj-b:test-release は pytest の 2 形式の合計（4 + 2）。NX 行の後ろは数えない。
+        assert "| proj-b:test-release | 6 |" in out
         # test-* でない target の塊は数えない。
         assert "proj-a:install" not in out.split("### skip")[1]
 
@@ -1613,7 +1656,7 @@ def test_explicit_pre_commit_env(pr_repo: _PrChecksRepo, run_script, mock_bin) -
 _GRAPH = {
     "graph": {
         "nodes": {
-            "lane-one": {"data": {"targets": {"test": {"executor": "nx:noop"}, "test-unit": {}}}}
+            "lane-one": {"data": {"targets": {"test": {"executor": "nx:noop"}, "test-release": {}}}}
         }
     }
 }

@@ -21,7 +21,7 @@
         }
       ],
       "metadata": {
-        "description": "依存の導入は、root の project の install が行う。build / lint / test-unit に、root の install の後に動く順序だけを与える。"
+        "description": "依存の導入は、root の project の install が行う。build / lint / test に、root の install の後に動く順序だけを与える。"
       }
     },
     "build": {
@@ -99,16 +99,6 @@
       }
     },
     "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": [
-        "test-unit"
-      ],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。テストスイート（test-*）を dependsOn で束ねる。"
-      }
-    },
-    "test-unit": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -128,7 +118,7 @@
         "env",
         { "runtime": "git --version" }
       ],
-      "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test/allure-results"],
       "dependsOn": [
         "install",
         {
@@ -142,7 +132,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "libs/actions"
       }
     },

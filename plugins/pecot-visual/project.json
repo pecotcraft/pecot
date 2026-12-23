@@ -66,7 +66,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "Chromium を使うテストスイート (test-cli) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
+        "description": "Chromium を使うテストスイート (test) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
       },
       "options": {
         "command": "bash cli/bin/chromium-preflight.sh",
@@ -101,22 +101,6 @@
         "cwd": "plugins/pecot-visual"
       }
     },
-    "test": {
-      "executor": "nx:noop",
-      "cache": false,
-      "dependsOn": [
-        "test-cli",
-        "test-slidev",
-        "test-hooks",
-        "test-release",
-        "test-skills",
-        "test-features",
-        "test-features-records"
-      ],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する、テスト全体の起点となる target。各テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
-      }
-    },
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
@@ -134,41 +118,13 @@
         "pecotvPluginEnv"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
-      "dependsOn": ["install"],
-      "metadata": {
-        "description": "cli/tests/features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読む。"
-      },
-      "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
-        "cwd": "plugins/pecot-visual"
-      }
-    },
-    "test-features-system": {
-      "executor": "nx:run-commands",
-      "cache": false,
       "dependsOn": ["install", "build-cli"],
-      "inputs": [
-        "{projectRoot}/cli/src/**/*",
-        "!{projectRoot}/cli/src/*.sh",
-        "!{projectRoot}/cli/src/self-exec.mjs",
-        "!{projectRoot}/cli/src/audit-exceptions.json",
-        "!{projectRoot}/cli/src/audit-canary/**/*",
-        "{projectRoot}/cli/tests/features/**/*",
-        "!{projectRoot}/cli/tests/features/runs/**/*",
-        "!{projectRoot}/cli/tests/features/**/*.md",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
-        "runtime",
-        "env",
-        "pecotvPluginEnv"
-      ],
-      "outputs": ["{projectRoot}/test-results/test-features-system/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュせず、test の全量実行に束ねない。CI は inputs の変わった PR で動かす。"
+        "description": "cli/tests/features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。"
       },
       "options": {
-        "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-visual"
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "plugins/pecot-visual"
       }
     },
     "test-features-eval": {
@@ -176,13 +132,13 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI と test の全量実行では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-visual --eval"
       }
     },
-    "test-features-records": {
+    "eval-records": {
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
@@ -195,16 +151,16 @@
         "env",
         "pecotvPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
+      "outputs": ["{projectRoot}/test-results/eval-records/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
       },
       "options": {
-        "command": "rm -rf plugins/pecot-visual/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-visual --out plugins/pecot-visual/test-results/test-features-records/allure-results"
+        "command": "rm -rf plugins/pecot-visual/test-results/eval-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-visual --out plugins/pecot-visual/test-results/eval-records/allure-results"
       }
     },
-    "test-cli": {
+    "test": {
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
@@ -232,6 +188,7 @@
         "{workspaceRoot}/libs/interface-spec/package.json",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
+        { "env": "PECOT_TEST_SHARD" },
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
         "{projectRoot}/agents/*.md",
@@ -249,7 +206,7 @@
         "{workspaceRoot}/.githooks/pre-commit/check-engines-node-drift.sh",
         "^production"
       ],
-      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
+      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test/allure-results"],
       "dependsOn": [
         "install",
         "check-pm-guard",
@@ -261,7 +218,7 @@
         "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest・agents は plugin-manifests.test.ts が確かめる。assets は、drawio の E2E が読むアイコンと証明書になる。skills の references は drawio の E2E が読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 4 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）、THEME.md。slide lint 系のテスト（slide-lint.test.ts と mcp-tools.test.ts の slide_lint）が、子プロセスで起動するファイルを指す。THEME.md は、宣言の誤りが案内する文書として plugin-root.test.ts が読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "plugins/pecot-visual"
       }
     },

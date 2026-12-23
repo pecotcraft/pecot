@@ -67,7 +67,7 @@ describe('step', () => {
   it('テストスイートの中では、名前の付いた step を始めて閉じ、本体の値を返す', async () => {
     await explains('名前の付いた Allure の step を送る `step` のテストです。nx のテストスイートの中で呼んだ場合に、名前の付いた step を開始して終了し、本体の値を返すことを確認します。')
     const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
-    const result = await whenStep('テストスイートの中で、本体を渡して step を呼び出す', () => recorded('test-unit', () => step('CLI を動かす', body)))
+    const result = await whenStep('テストスイートの中で、本体を渡して step を呼び出す', () => recorded('test', () => step('CLI を動かす', body)))
     await thenStep('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: 'CLI を動かす' }, { type: 'step_stop', status: 'passed' }] })
     })
@@ -77,7 +77,7 @@ describe('step', () => {
     await explains('名前の付いた Allure の step を送る `step` のテストです。nx のテストスイートの中で本体が例外を発生させた場合に、step を失敗の状態で終了し、同じ例外を再度発生させることを確認します。')
     const thrown = new Error('本体が失敗した')
     const fail = await givenStep('例外を投げる本体がある', () => throwing(thrown))
-    const result = await whenStep('テストスイートの中で、本体を渡して step を呼び出す', () => recorded('test-unit', () => step('CLI を動かす', fail)))
+    const result = await whenStep('テストスイートの中で、本体を渡して step を呼び出す', () => recorded('test', () => step('CLI を動かす', fail)))
     await thenStep('step を失敗で終了し、同じ例外を投げる', () => {
       expect(result).toEqual({ error: thrown, steps: [{ type: 'step_start', name: 'CLI を動かす' }, { type: 'step_stop', status: 'broken' }] })
     })
@@ -97,7 +97,7 @@ describe('stepSync', () => {
   it('テストスイートの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す', async () => {
     await explains('名前の付いた Allure の step を送る `stepSync` のテストです。nx のテストスイートの中で呼んだ場合に、名前の付いた step を開始して終了し、本体の値をそのまま返すことを確認します。')
     const body = givenStepSync('値を返す本体がある', () => returning('ok'))
-    const result = await whenStep('テストスイートの中で、本体を渡して stepSync を呼び出す', () => recorded('test-unit', () => stepSync('規則にかける', body)))
+    const result = await whenStep('テストスイートの中で、本体を渡して stepSync を呼び出す', () => recorded('test', () => stepSync('規則にかける', body)))
     thenStepSync('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: '規則にかける' }, { type: 'step_stop', status: 'passed' }] })
     })
@@ -107,7 +107,7 @@ describe('stepSync', () => {
     await explains('名前の付いた Allure の step を送る `stepSync` のテストです。nx のテストスイートの中で本体が例外を発生させた場合に、step を失敗の状態で終了し、同じ例外を再度発生させることを確認します。')
     const thrown = new Error('本体が失敗した')
     const fail = givenStepSync('例外を投げる本体がある', () => throwing(thrown))
-    const result = await whenStep('テストスイートの中で、本体を渡して stepSync を呼び出す', () => recorded('test-unit', () => stepSync('規則にかける', fail)))
+    const result = await whenStep('テストスイートの中で、本体を渡して stepSync を呼び出す', () => recorded('test', () => stepSync('規則にかける', fail)))
     thenStepSync('step を失敗で終了し、同じ例外を投げる', () => {
       expect(result).toEqual({ error: thrown, steps: [{ type: 'step_start', name: '規則にかける' }, { type: 'step_stop', status: 'broken' }] })
     })
@@ -138,7 +138,7 @@ describe('stepInTest', () => {
   it('動いているテストの中では、名前の付いた step を始めて閉じ、本体の値を返す', async () => {
     await explains('補助が使う `stepInTest` のテストです。動いているテストの中で呼んだ場合に、`step` と同じく名前の付いた step を開始して終了し、本体の値を返すことを確認します。')
     const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
-    const result = await whenStep('動いているテストの中で、本体を渡して stepInTest を呼び出す', () => recorded('test-unit', () => stepInTest('MCP のサーバにつなぐ', body)))
+    const result = await whenStep('動いているテストの中で、本体を渡して stepInTest を呼び出す', () => recorded('test', () => stepInTest('MCP のサーバにつなぐ', body)))
     await thenStep('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: 'MCP のサーバにつなぐ' }, { type: 'step_stop', status: 'passed' }] })
     })
@@ -147,7 +147,7 @@ describe('stepInTest', () => {
   it('テストの外（beforeAll など）では、step を送らずに本体の値を返す', async () => {
     await explains('補助が使う `stepInTest` のテストです。`beforeAll` のようにテストの外で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
     const body = await givenStep('値を返す本体がある', () => returning(Promise.resolve('done')))
-    const result = await whenStep('テストの外で、本体を渡して stepInTest を呼び出す', () => recorded('test-unit', () => outsideTest(() => stepInTest('MCP のサーバにつなぐ', body))))
+    const result = await whenStep('テストの外で、本体を渡して stepInTest を呼び出す', () => recorded('test', () => outsideTest(() => stepInTest('MCP のサーバにつなぐ', body))))
     await thenStep('step を送らずに、本体の値を返す', () => {
       expect(result).toEqual({ value: 'done', steps: [] })
     })
@@ -158,7 +158,7 @@ describe('stepSyncInTest', () => {
   it('動いているテストの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す', async () => {
     await explains('補助が使う `stepSyncInTest` のテストです。動いているテストの中で呼んだ場合に、`stepSync` と同じく名前の付いた step を開始して終了し、本体の値をそのまま返すことを確認します。')
     const body = givenStepSync('値を返す本体がある', () => returning('ok'))
-    const result = await whenStep('動いているテストの中で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test-unit', () => stepSyncInTest('テーマを写す', body)))
+    const result = await whenStep('動いているテストの中で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test', () => stepSyncInTest('テーマを写す', body)))
     thenStepSync('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: 'テーマを写す' }, { type: 'step_stop', status: 'passed' }] })
     })
@@ -167,7 +167,7 @@ describe('stepSyncInTest', () => {
   it('テストの外（beforeAll など）では、step を送らずに本体の値を返す', async () => {
     await explains('補助が使う `stepSyncInTest` のテストです。`beforeAll` のようにテストの外で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
     const body = givenStepSync('値を返す本体がある', () => returning(7))
-    const result = await whenStep('テストの外で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test-unit', () => outsideTest(() => stepSyncInTest('テーマを写す', body))))
+    const result = await whenStep('テストの外で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test', () => outsideTest(() => stepSyncInTest('テーマを写す', body))))
     thenStepSync('step を送らずに、本体の値を返す', () => {
       expect(result).toEqual({ value: 7, steps: [] })
     })
@@ -190,7 +190,7 @@ describe('シナリオの step の補助', () => {
   it.for(SCENARIO_STEPS)('$helper は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値を返す', async ({ helper, marker, run }) => {
     await explains(`シナリオの書式の \`${helper}\` のテストです。テストスイートの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値を返すことを確認します。`)
     const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
-    const result = await whenStep('テストスイートの中で、本体を渡して補助を呼び出す', () => recorded('test-unit', () => run('ボードに Issue が 2 件ある', body)))
+    const result = await whenStep('テストスイートの中で、本体を渡して補助を呼び出す', () => recorded('test', () => run('ボードに Issue が 2 件ある', body)))
     await thenStep('目印を付けた名前の step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: `${marker}: ボードに Issue が 2 件ある` }, { type: 'step_stop', status: 'passed' }] })
     })
@@ -199,7 +199,7 @@ describe('シナリオの step の補助', () => {
   it.for(SCENARIO_SYNC_STEPS)('$helper は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値をそのまま返す', async ({ helper, marker, run }) => {
     await explains(`シナリオの書式の \`${helper}\` のテストです。テストスイートの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値をそのまま返すことを確認します。`)
     const body = givenStepSync('値を返す本体がある', () => returning('ok'))
-    const result = await whenStep('テストスイートの中で、本体を渡して補助を呼び出す', () => recorded('test-unit', () => run('規則にかける', body)))
+    const result = await whenStep('テストスイートの中で、本体を渡して補助を呼び出す', () => recorded('test', () => run('規則にかける', body)))
     thenStepSync('目印を付けた名前の step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: `${marker}: 規則にかける` }, { type: 'step_stop', status: 'passed' }] })
     })

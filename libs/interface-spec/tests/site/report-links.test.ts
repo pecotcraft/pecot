@@ -25,7 +25,7 @@ const GENERATE_LOCAL = [
   'main = runpy.run_path(script)["main"]',
   'sys.exit(main(["generate.py", "--local", "--output", output], root=Path(root), lanes_path=Path(lanes)))',
 ].join('\n')
-const RESULTS = 'sample/test-results/test-unit/allure-results'
+const RESULTS = 'sample/test-results/test/allure-results'
 // 片方の頭がもう片方と同じ 2 つの ID。research R6 が URL の query を退けた前方の一致を、URL の tags が持たないことを見る。
 const TAGGED = [
   { id: 'SM-ONE-02', name: 'SM-ONE-02 を確かめるテスト' },
@@ -77,7 +77,7 @@ function result(index: number, name: string, id: string | undefined): TestResult
     stop: start + 10,
     labels: [
       { name: 'project', value: 'sample' },
-      { name: 'lane', value: 'test-unit' },
+      { name: 'lane', value: 'test' },
       { name: 'epic', value: 'sample' },
       { name: 'feature', value: hierarchy.feature },
       { name: 'story', value: hierarchy.story },
@@ -127,7 +127,7 @@ beforeAll(async () => {
     writeFileSync(path.join(results, `${content.uuid}-result.json`), JSON.stringify(content))
   }
   const lanes = path.join(directory, 'report-lanes.json')
-  writeFileSync(lanes, JSON.stringify([{ project: 'sample', target: 'test-unit', results: RESULTS }]))
+  writeFileSync(lanes, JSON.stringify([{ project: 'sample', target: 'test', results: RESULTS }]))
   const output = path.join(directory, 'report')
   execFileSync('python3', ['-c', GENERATE_LOCAL, GENERATE, directory, lanes, output], {
     cwd: REPO_ROOT,

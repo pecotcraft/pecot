@@ -155,15 +155,19 @@ interface TargetCommand {
   readonly cwd: string
 }
 
-// リポの project.json のうち、target を持つものの command と cwd を集める
-function targetCommands(target: string): readonly TargetCommand[] {
+const FEATURES_TARGET = 'test-features'
+
+// リポの project.json のうち、sandboxTargets のどれかと test-features を持つものの、test-features の command と cwd を集める
+function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCommand[] {
   const listed = spawnSync('git', ['ls-files', '*project.json'], { cwd: REPO_ROOT, encoding: 'utf8' })
   const found: TargetCommand[] = []
   for (const file of listed.stdout.split('\n')) {
     if (file === '') continue
     // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
     const json = JSON.parse(readFileSync(path.join(REPO_ROOT, file), 'utf8')) as { name?: string, targets?: Record<string, { options?: { command?: string, cwd?: string } } | undefined> }
-    const options = Object.entries(json.targets ?? {}).find(([name]) => name === target)?.[1]?.options
+    const targets = Object.entries(json.targets ?? {})
+    if (targets.every(([name]) => !sandboxTargets.includes(name))) continue
+    const options = targets.find(([name]) => name === FEATURES_TARGET)?.[1]?.options
     if (options?.command !== undefined) found.push({ project: json.name ?? path.dirname(file), command: options.command, cwd: path.join(REPO_ROOT, options.cwd ?? '.') })
   }
   return found
@@ -178,9 +182,10 @@ function withFixtureConfig(world: FeatureRunWorld, target: TargetCommand): strin
   return cucumber.replace(/--config\s+\S+/u, () => `--config '${config}'`).trim()
 }
 
-When('開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, target: string) {
-  const targets = targetCommands(target.trim())
-  if (targets.length === 0) throw new Error(`target ${target.trim()} を持つ project がありません`)
+When('開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, names: string) {
+  const sandboxTargets = names.split('\n').map(name => name.trim()).filter(name => name !== '')
+  const targets = featuresCommands(sandboxTargets)
+  if (targets.length === 0) throw new Error(`${sandboxTargets.join('・')} のどれかと ${FEATURES_TARGET} を持つ project がありません`)
   this.targetRuns = targets.map((item) => {
     const command = withFixtureConfig(this, item)
     const run = runCommand(this, command, item.cwd)

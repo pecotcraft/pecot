@@ -2,8 +2,8 @@
 
 hook は base/head を共有 lib（lib/push-range.sh）で解決し、tip ごとに repo root で affected を実行する。
 実行するコマンドは、このドキュメント末尾に示す。
-テストスイート名（`test-*` の target 名）は `nx graph --file` の JSON から集める（lib/nx-lanes.sh、#1232）。
-判定不能時は `nx run-many -t test --parallel=4 --nxBail` へフォールバックする。
+テストスイート名（`test`・`test-*`・`eval-records` の target 名）は `nx graph --file` の JSON から集める（lib/nx-lanes.sh、#1232）。
+判定不能時は、外の環境につなぐ target を除いたテストスイート名を `nx run-many -t` に渡してフォールバックする。
 push range にパッケージマネージャガードの対象ファイルが含まれるかで、PECOTV_PM_GUARD_BEHAVIOR を 1 / 0 に決める。
 その値を nx へ export する（#1080）。
 nx の出力は端末でなく `<repo_root>/.pecot/tmp/nx-affected-tests/nx-affected-tests.log` へ書く。
@@ -69,26 +69,26 @@ _ZERO_SHA = "0000000000000000000000000000000000000000"
 #   STUB_NX_NO_PROFILE     : NX_PROFILE があっても profile を書かない。
 #   STUB_NX_EMPTY_PROFILE  : profile に空配列を書く（affected 0 件の nx）。
 #   STUB_NX_BROKEN_PROFILE : profile に途中までの JSON を書く（nx 中断時）。
-#   STUB_NX_NEGATIVE_DUR   : lane-one:test-unit の dur を負にする（壁時計差が負になった nx）。
-#   STUB_NX_CONFIGURED     : lane-two:test-unit を configuration 付き task にする。
-#                            task id は `lane-two:test-unit:ci`、args.target.target は test-unit。
-#   STUB_NX_SAME_PROJECT   : lane-two:test-unit を lane-one:test-hooks にする。
-#                            lane-one:test-unit と同じ project の別テストスイート。
+#   STUB_NX_NEGATIVE_DUR   : lane-one:test-skills の dur を負にする（壁時計差が負になった nx）。
+#   STUB_NX_CONFIGURED     : lane-two:test-skills を configuration 付き task にする。
+#                            task id は `lane-two:test-skills:ci`、args.target.target は test-skills。
+#   STUB_NX_SAME_PROJECT   : lane-two:test-skills を lane-one:test-hooks にする。
+#                            lane-one:test-skills と同じ project の別テストスイート。
 #   STUB_NX_STATIC         : `--output-style=static` 形式の疑似出力にする（task ごとの塊）。
-#                            塊は p:test-unit（成功）/ p:test-cli-x（成功）/ q:test-hooks（成功）と、
-#                            失敗の p:test-cli は、見出しを次の形にする。
-#                              ::group::❌ > nx run p:test-cli  [local cache]
-#                            `Failed tasks:` は `- p:test-cli` の 1 件。
+#                            塊は p:test-skills（成功）/ p:test-features-x（成功）/ q:test-hooks（成功）と、
+#                            失敗の p:test-features は、見出しを次の形にする。
+#                              ::group::❌ > nx run p:test-features  [local cache]
+#                            `Failed tasks:` は `- p:test-features` の 1 件。
 #   STUB_NX_AGGREGATOR     : テストスイートを束ねる起点 lane-one:test（nx:noop）を 9.0s で足す。
-#   STUB_NX_CALL2_LONGER   : 2 回目の呼び出しだけ lane-one:test-unit の dur を 4.0s にする。
+#   STUB_NX_CALL2_LONGER   : 2 回目の呼び出しだけ lane-one:test-skills の dur を 4.0s にする。
 #
 # NX_PROFILE があれば、実 nx と同じく cwd 基準（`path.join(cwd, 値)`）で解決したパスへ trace JSON を書く。
 # 中身はメタ行 1 本と task 3 本で、dur はマイクロ秒。
-# task は lane-two:install 3.0s / lane-one:test-unit 1.5s / lane-two:test-unit 2.5s の 3 本。
+# task は lane-two:install 3.0s / lane-one:test-skills 1.5s / lane-two:test-skills 2.5s の 3 本。
 # install を test より長くして、install が最長判定に混入する退行を検出できるようにする。
 # 末尾に nx が書く `Performance Profile: <path>` 行は、失敗時の出力にも載せる。
 # status は、成功時は success。
-# 失敗時（rc が非 0）は、lane-two:test-unit だけ failure。
+# 失敗時（rc が非 0）は、lane-two:test-skills だけ failure。
 _NX_STUB_BODY = """#!/bin/bash
 @@GRAPH_BRANCH@@printf '%s\\n' "$*" >> "$STUB_NX_LOG"
 printf 'ENV PECOTV_PM_GUARD_BEHAVIOR=%s\\n' "${PECOTV_PM_GUARD_BEHAVIOR-unset}" >> "$STUB_NX_LOG"
@@ -102,7 +102,7 @@ emit_recommend() {
     case "${STUB_NX_RECOMMEND:-}" in
         "") return 0 ;;
         hidden)
-            echo "Output of lane-three:test-unit not shown. Re-run with --verbose to see it."
+            echo "Output of lane-three:test-skills not shown. Re-run with --verbose to see it."
             echo
             ;;
     esac
@@ -138,11 +138,11 @@ if [ -n "${NX_PROFILE:-}" ] && [ -z "${STUB_NX_NO_PROFILE:-}" ]; then
         one_dur=1500000
         [ -n "${STUB_NX_NEGATIVE_DUR:-}" ] && one_dur=-1500000
         [ -n "${STUB_NX_CALL2_LONGER:-}" ] && [ "$call_n" = 2 ] && one_dur=4000000
-        two_id=lane-two:test-unit
+        two_id=lane-two:test-skills
         two_target=
         if [ -n "${STUB_NX_CONFIGURED:-}" ]; then
-            two_id=lane-two:test-unit:ci
-            two_target='"target":{"project":"lane-two","target":"test-unit","configuration":"ci"},'
+            two_id=lane-two:test-skills:ci
+            two_target='"target":{"project":"lane-two","target":"test-skills","configuration":"ci"},'
         fi
         if [ -n "${STUB_NX_SAME_PROJECT:-}" ]; then
             two_id=lane-one:test-hooks
@@ -151,7 +151,7 @@ if [ -n "${NX_PROFILE:-}" ] && [ -z "${STUB_NX_NO_PROFILE:-}" ]; then
         cat > "$profile" <<PROFILE
 [{"name":"thread_name","ph":"M","pid":1,"tid":0,"ts":0,"args":{"name":"Group #1"}},
 {"name":"lane-two:install","ph":"X","ts":1000,"dur":3000000,"pid":1,"tid":0,"args":{"status":"success"}},
-{"name":"lane-one:test-unit","ph":"X","ts":2000,"dur":$one_dur,"pid":1,"tid":0,"args":{"status":"success"}},
+{"name":"lane-one:test-skills","ph":"X","ts":2000,"dur":$one_dur,"pid":1,"tid":0,"args":{"status":"success"}},
 {"name":"$two_id","ph":"X","ts":3000,"dur":2500000,"pid":1,"tid":0,"args":{$two_target"status":"$two_status"}}]
 PROFILE
         if [ -n "${STUB_NX_AGGREGATOR:-}" ]; then
@@ -172,15 +172,15 @@ if [ -n "${STUB_NX_STATIC:-}" ]; then
  NX   Running target test for 3 projects
 
 
-> nx run p:test-unit
+> nx run p:test-skills
 
 STATIC_PASS_UNIT_BODY 3 passed, 2 skipped
 
-> nx run p:test-cli-x
+> nx run p:test-features-x
 
 STATIC_PASS_CLIX_BODY 1 passed
 
-::group::❌ > nx run p:test-cli  [local cache]
+::group::❌ > nx run p:test-features  [local cache]
 
 STATIC_FAIL_BODY AssertionError: expected 1 to be 2
 ::endgroup::
@@ -195,7 +195,7 @@ STATIC_PASS_HOOKS_BODY 5 passed, 1 skipped
 
 Failed tasks:
 
-- p:test-cli
+- p:test-features
 STATIC
     if [ -n "${STUB_NX_FAILED_TWO:-}" ]; then
         echo "- q:test-hooks"
@@ -209,10 +209,10 @@ fi
 
 cat <<'STREAM'
 
-> nx run lane-one:test-unit
+> nx run lane-one:test-skills
 
 
-> nx run lane-two:test-unit
+> nx run lane-two:test-skills
 
 lane-one: LANE_ONE_BODY ok
 lane-two: LANE_TWO_BODY running
@@ -259,7 +259,7 @@ lane-one: LANE_ONE_TAIL still running when bail fired
 
 Tasks not run because their dependencies failed or --nx-bail=true:
 
-- lane-three:test-unit
+- lane-three:test-skills
 
 NG
 
@@ -276,9 +276,9 @@ fi
 
 echo "Failed tasks:"
 echo
-echo "- lane-two:test-unit"
+echo "- lane-two:test-skills"
 if [ -n "${STUB_NX_FAILED_TWO:-}" ]; then
-    echo "- lane-one:test-unit"
+    echo "- lane-one:test-skills"
 fi
 echo
 emit_recommend
@@ -308,8 +308,8 @@ def _clean_push_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 _NOOP = {"executor": "nx:noop"}
 _RUN_SCRIPT = {"executor": "nx:run-script"}
-# テストスイート名の収集（lib/nx-lanes.sh）が読む graph。起点の `test`（nx:noop）と package.json の scripts 由来（nx:run-script）は、名前が合っても集めない。
-# 実体の `test` target はチェックの対象なので集める。
+# テストスイート名の収集（lib/nx-lanes.sh）が読む graph。nx:noop と package.json の scripts 由来（nx:run-script）は、名前が合っても集めない。
+# 名前が test で始まらない `eval-records` と、外の環境につなぐ `test-features-sandbox` も集める。
 _GRAPH = {
     "graph": {
         "nodes": {
@@ -317,7 +317,7 @@ _GRAPH = {
                 "data": {
                     "targets": {
                         "test": _NOOP,
-                        "test-unit": {},
+                        "test-skills": {},
                         "test-hooks": {},
                         "test-postinstall": _RUN_SCRIPT,
                         "install": {},
@@ -330,8 +330,10 @@ _GRAPH = {
                 "data": {
                     "targets": {
                         "test": _NOOP,
-                        "test-unit": {},
-                        "test-cli": {},
+                        "test-skills": {},
+                        "test-features": {},
+                        "test-features-sandbox": {},
+                        "eval-records": {},
                         "build": {},
                     }
                 }
@@ -487,7 +489,10 @@ def test_env_path_affected_with_merge_base(
 
         log = read_output(at_repo.nx_log)
         # 起点の `test`（nx:noop）ではなく、graph の test-* テストスイートを名前で列挙して要求する（#1232）。
-        assert "affected -t test-cli,test-hooks,test-unit --base=" in log
+        assert (
+            "affected -t eval-records,test-features,test-features-sandbox,test-hooks,test-skills --base="
+            in log
+        )
         assert f"--base={at_repo.from_sha}" in log
         assert f"--head={at_repo.feature_sha}" in log
         assert "--parallel=4" in log
@@ -517,7 +522,7 @@ def test_stdin_path_affected(script_dir: Path, at_repo: _AffectedTestsRepo, run_
         assert result.returncode == 0
 
         log = read_output(at_repo.nx_log)
-        assert "affected -t test" in log
+        assert "affected -t eval-records,test-" in log
         assert f"--base={at_repo.from_sha}" in log
         assert f"--head={at_repo.feature_sha}" in log
 
@@ -606,7 +611,7 @@ def test_affected_test_failure_propagates(
 
     with then_step("終了コード 1 で終了し、nx affected が呼び出される"):
         assert result.returncode == 1
-        assert "affected -t test" in read_output(at_repo.nx_log)
+        assert "affected -t eval-records,test-" in read_output(at_repo.nx_log)
 
 
 @allure.title("nx を解決できない場合は、復旧手順を添えたエラーを出して終了コード 1 で終了する")
@@ -656,11 +661,11 @@ def test_base_unresolved_run_many_fallback(
         assert "WARN" in (result.stdout + result.stderr)
 
         log = read_output(at_repo.nx_log)
-        assert "run-many -t test" in log
+        assert "run-many -t eval-records,test-features,test-hooks,test-skills " in log
         assert "--parallel=4" in log
         assert "--nxBail" in log
         assert "--output-style=stream" in log
-        assert "affected -t test" not in log
+        assert "affected -t eval-records,test-" not in log
         # フォールバックは push range を判定できないため pm-guard は未設定（両方実行）で起動する。
         assert "ENV PECOTV_PM_GUARD_BEHAVIOR=unset" in log
 
@@ -693,7 +698,10 @@ def test_lane_names_come_from_the_graph_each_run(
             ln for ln in read_output(at_repo.nx_log).splitlines() if ln.startswith("affected ")
         ]
         assert len(affected) == 1
-        assert affected[0].split()[2] == "test-cli,test-hooks,test-unit"
+        assert (
+            affected[0].split()[2]
+            == "eval-records,test-features,test-features-sandbox,test-hooks,test-skills"
+        )
 
 
 @allure.title("graph を取得できない場合は、nx を起動せずにエラーで止まる")
@@ -744,11 +752,13 @@ def test_affected_fails_closed_when_graph_has_no_test_lane(
         assert "affected" not in read_output(at_repo.nx_log)
 
 
-@allure.title("全 project の run-many は、graph を読まずに起点の `test` を指定して実行する")
-def test_run_many_fallback_does_not_need_the_graph(
+@allure.title(
+    "全 project の run-many は、外の環境につなぐ target を除いたテストスイートを指定して実行する"
+)
+def test_run_many_fallback_leaves_out_outside_targets(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script
 ) -> None:
-    """base を解決できず、全 project にフォールバックした場合のテストです。`nx graph` が呼ばれず、`nx run-many` に起点の `test` が渡されることを確認します。"""
+    """base を解決できず、全 project にフォールバックした場合のテストです。`nx run-many` に、graph から集めたテストスイートのうち `test-features-sandbox` を除いた名前が渡されることを確認します。"""
     with given_step(
         "nx のスタブがあり、base を解決できない feature ブランチを持つ repo を用意している"
     ):
@@ -757,16 +767,39 @@ def test_run_many_fallback_does_not_need_the_graph(
 
     with when_step("base を解決できない push を渡して run-affected-tests.sh を実行する"):
         result = _run(
+            script_dir, at_repo, run_script, env={"PRE_COMMIT_TO_REF": at_repo.feature_sha}
+        )
+
+    with then_step("test-features-sandbox を除いた名前を指定した nx run-many が呼び出される"):
+        assert result.returncode == 0
+        run_many = [line for line in read_output(at_repo.nx_log).splitlines() if "run-many" in line]
+        assert len(run_many) == 1
+        assert " -t eval-records,test-features,test-hooks,test-skills " in run_many[0]
+
+
+@allure.title("全 project の run-many でも、nx graph が失敗するとエラーで止まる")
+def test_run_many_fallback_fails_closed_without_the_graph(
+    script_dir: Path, at_repo: _AffectedTestsRepo, run_script
+) -> None:
+    """base を解決できない push で、`nx graph` が失敗した場合のテストです。テストスイートの名前を集められないので、`nx run-many` を実行せず、終了コード 1 で終わることを確認します。"""
+    with given_step(
+        "nx のスタブがあり、base を解決できない feature ブランチを持つ repo を用意している"
+    ):
+        at_repo.install_nx_stub()
+        at_repo.build_feature_no_remote()
+
+    with when_step("nx graph が失敗する状態で run-affected-tests.sh を実行する"):
+        result = _run(
             script_dir,
             at_repo,
             run_script,
             env={"PRE_COMMIT_TO_REF": at_repo.feature_sha, "STUB_NX_GRAPH_FAIL": "1"},
         )
 
-    with then_step("nx graph を呼び出さず、起点の test を指定した nx run-many が呼び出される"):
-        assert result.returncode == 0
-        assert "run-many -t test " in read_output(at_repo.nx_log)
-        assert not Path(f"{at_repo.nx_log}.graph").exists()
+    with then_step("終了コード 1 で終了し、エラーを出力して nx run-many を呼び出さない"):
+        assert result.returncode == 1
+        assert "nx graph" in (result.stdout + result.stderr)
+        assert "run-many" not in read_output(at_repo.nx_log)
 
 
 @allure.title("base を解決できない場合の run-many が失敗すると、終了コード 1 で終了する")
@@ -792,7 +825,9 @@ def test_base_unresolved_run_many_failure_propagates(
 
     with then_step("終了コードが 0 以外になり、nx run-many が呼び出される"):
         assert result.returncode == 1
-        assert "run-many -t test" in read_output(at_repo.nx_log)
+        assert "run-many -t eval-records,test-features,test-hooks,test-skills " in read_output(
+            at_repo.nx_log
+        )
 
 
 @allure.title(
@@ -813,7 +848,9 @@ def test_no_push_info_run_many_fallback(
     with then_step("警告が出力され、nx run-many が呼び出される"):
         assert result.returncode == 0
         assert "WARN" in (result.stdout + result.stderr)
-        assert "run-many -t test" in read_output(at_repo.nx_log)
+        assert "run-many -t eval-records,test-features,test-hooks,test-skills " in read_output(
+            at_repo.nx_log
+        )
 
 
 @allure.title("標準入力が 2 行（2 ブランチ）の場合は、それぞれの head で affected を 2 回実行する")
@@ -841,7 +878,7 @@ def test_stdin_two_lines_two_affected(
 
         log = read_output(at_repo.nx_log)
         # affected が tip ごとに 2 回実行され、run-many は呼ばれない。
-        assert log.count("affected -t test") == 2
+        assert log.count("affected -t eval-records,test-") == 2
         assert f"--base={at_repo.from_sha}" in log
         assert f"--head={at_repo.feature_sha}" in log
         assert f"--base={from2_sha}" in log
@@ -882,7 +919,7 @@ def test_annotated_tag_peeled(
         assert result.returncode == 0
 
         log = read_output(at_repo.nx_log)
-        assert "affected -t test" in log
+        assert "affected -t eval-records,test-" in log
         # peel 後の commit SHA が --head に渡る（tag object SHA ではない）。
         assert f"--head={at_repo.feature_sha}" in log
         assert f"--base={at_repo.from_sha}" in log
@@ -921,7 +958,12 @@ def test_multiple_tip_all_fallback_run_many_once(
         assert out.count("WARN") == 1
 
         # run-many が 1 回だけ実行される（フォールバックは集約され 1 回）。
-        assert read_output(at_repo.nx_log).count("run-many -t test") == 1
+        assert (
+            read_output(at_repo.nx_log).count(
+                "run-many -t eval-records,test-features,test-hooks,test-skills "
+            )
+            == 1
+        )
 
 
 @allure.title("node を解決できない場合は、復旧手順を添えたエラーを出して終了コード 1 で終了する")
@@ -1156,7 +1198,7 @@ def test_fallback_run_many_failure_reports_failed_lane(
         assert result.returncode == 1
 
         args_log = read_output(at_repo.nx_log)
-        assert "run-many -t test" in args_log
+        assert "run-many -t eval-records,test-features,test-hooks,test-skills " in args_log
         assert "--nxBail" in args_log
 
         assert "LANE_TWO_BODY" in result.stderr
@@ -1408,7 +1450,7 @@ def test_success_prints_one_summary_line(
         assert len(lines) == 1
         line = lines[0]
         assert re.match(r"^nx affected tests: 合計 \d+\.\ds / ", line)
-        assert "最長 lane-two:test-unit 2.5s" in line
+        assert "最長 lane-two:test-skills 2.5s" in line
         assert "並列 4" in line
         assert "テストスイート 2" in line
         assert "WARN" not in result.stderr
@@ -1435,14 +1477,14 @@ def test_success_records_task_and_nx_rows(
         tasks = _rows_of(at_repo, "task")
         assert [(r[2], r[3], r[4]) for r in tasks] == [
             ("lane-two:install", "3.0", "status=success"),
-            ("lane-one:test-unit", "1.5", "status=success"),
-            ("lane-two:test-unit", "2.5", "status=success"),
+            ("lane-one:test-skills", "1.5", "status=success"),
+            ("lane-two:test-skills", "2.5", "status=success"),
         ]
         nx_rows = _rows_of(at_repo, "nx")
         assert len(nx_rows) == 1
         assert nx_rows[0][2] == "affected"
         float(nx_rows[0][3])
-        assert nx_rows[0][4].startswith("parallel=4 lanes=2 longest=lane-two:test-unit rec=")
+        assert nx_rows[0][4].startswith("parallel=4 lanes=2 longest=lane-two:test-skills rec=")
         float(nx_rows[0][4].rsplit("rec=", 1)[1])
         # hook 行はラッパーの責務で、本スクリプトは書かない。
         assert _rows_of(at_repo, "hook") == []
@@ -1477,7 +1519,7 @@ def test_multiple_tips_aggregate_lanes_without_duplicates(
         assert len(_rows_of(at_repo, "task")) == 6
         lines = result.stdout.splitlines()
         assert len(lines) == 1
-        assert "最長 lane-two:test-unit 2.5s" in lines[0]
+        assert "最長 lane-two:test-skills 2.5s" in lines[0]
         assert "テストスイート 2" in lines[0]
 
 
@@ -1638,8 +1680,8 @@ def test_failure_records_tasks_without_summary_line(
         assert "Performance Profile" not in result.stderr
 
         tasks = {r[2]: r[4] for r in _rows_of(at_repo, "task")}
-        assert tasks["lane-two:test-unit"] == "status=failure"
-        assert tasks["lane-one:test-unit"] == "status=success"
+        assert tasks["lane-two:test-skills"] == "status=failure"
+        assert tasks["lane-one:test-skills"] == "status=success"
         assert len(_rows_of(at_repo, "nx")) == 1
 
 
@@ -1733,17 +1775,17 @@ def test_negative_duration_is_clamped_to_zero(
 
         lines = result.stdout.splitlines()
         assert len(lines) == 1
-        assert "最長 lane-two:test-unit 2.5s" in lines[0]
+        assert "最長 lane-two:test-skills 2.5s" in lines[0]
         assert "テストスイート 2" in lines[0]
         tasks = {r[2]: r[3] for r in _rows_of(at_repo, "task")}
-        assert tasks["lane-one:test-unit"] == "0.0"
+        assert tasks["lane-one:test-skills"] == "0.0"
 
 
 @allure.title("configuration 付きの test の task も、テストスイートとして数える")
 def test_configured_test_task_counts_as_lane(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script
 ) -> None:
-    """task の id が `lane-two:test-unit:ci` のように configuration を含む場合のテストです。テストスイート名が `<project>:<target>` として数えられ、最長の名前は task の id のまま表示されることを確認します。"""
+    """task の id が `lane-two:test-skills:ci` のように configuration を含む場合のテストです。テストスイート名が `<project>:<target>` として数えられ、最長の名前は task の id のまま表示されることを確認します。"""
     with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
         at_repo.install_nx_stub()
         at_repo.build_feature()
@@ -1765,17 +1807,17 @@ def test_configured_test_task_counts_as_lane(
 
         lines = result.stdout.splitlines()
         assert len(lines) == 1
-        assert "最長 lane-two:test-unit:ci 2.5s" in lines[0]
+        assert "最長 lane-two:test-skills:ci 2.5s" in lines[0]
         assert "テストスイート 2" in lines[0]
         nx_rows = _rows_of(at_repo, "nx")
-        assert nx_rows[0][4].startswith("parallel=4 lanes=2 longest=lane-two:test-unit:ci rec=")
+        assert nx_rows[0][4].startswith("parallel=4 lanes=2 longest=lane-two:test-skills:ci rec=")
 
 
 @allure.title("同じ project の 2 つのテストスイートは、2 テストスイートとして数える")
 def test_two_lanes_of_the_same_project_count_as_two(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script
 ) -> None:
-    """`lane-one:test-unit` と `lane-one:test-hooks` のように、同じ project に 2 つのテストスイートがある場合のテストです。重複を除く単位が `<project>:<target>` となり、テストスイート数が 2 になることを確認します。"""
+    """`lane-one:test-skills` と `lane-one:test-hooks` のように、同じ project に 2 つのテストスイートがある場合のテストです。重複を除く単位が `<project>:<target>` となり、テストスイート数が 2 になることを確認します。"""
     with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
         at_repo.install_nx_stub()
         at_repo.build_feature()
@@ -1822,7 +1864,7 @@ def test_aggregator_test_target_is_not_a_lane(
 
         lines = result.stdout.splitlines()
         assert len(lines) == 1
-        assert "最長 lane-two:test-unit 2.5s" in lines[0]
+        assert "最長 lane-two:test-skills 2.5s" in lines[0]
         assert "テストスイート 2" in lines[0]
         tasks = {r[2] for r in _rows_of(at_repo, "task")}
         assert "lane-one:test" in tasks
@@ -1857,11 +1899,11 @@ def test_multiple_tips_pick_longest_across_runs(
 
         nx_rows = _rows_of(at_repo, "nx")
         assert len(nx_rows) == 2
-        assert "longest=lane-two:test-unit " in nx_rows[0][4]
-        assert "longest=lane-one:test-unit " in nx_rows[1][4]
+        assert "longest=lane-two:test-skills " in nx_rows[0][4]
+        assert "longest=lane-one:test-skills " in nx_rows[1][4]
         lines = result.stdout.splitlines()
         assert len(lines) == 1
-        assert "最長 lane-one:test-unit 4.0s" in lines[0]
+        assert "最長 lane-one:test-skills 4.0s" in lines[0]
         assert "テストスイート 2" in lines[0]
 
 
@@ -1983,12 +2025,12 @@ def test_ci_mode_unset_or_other_value_keeps_stream_and_bail(
 def test_ci_mode_failure_reports_only_the_failed_task_chunk(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script
 ) -> None:
-    """static の出力で `p:test-cli` が失敗した場合のテストです。失敗したテストスイートの本文と要約が表示され、前方一致する `p:test-cli-x` を含む他のテストスイートの塊は表示されず、ログには全テストスイート分が残ることを確認します。"""
+    """static の出力で `p:test-features` が失敗した場合のテストです。失敗したテストスイートの本文と要約が表示され、前方一致する `p:test-features-x` を含む他のテストスイートの塊は表示されず、ログには全テストスイート分が残ることを確認します。"""
     with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
         at_repo.install_nx_stub()
         at_repo.build_feature()
 
-    with when_step("CI のモードで p:test-cli を失敗させ、run-affected-tests.sh を実行する"):
+    with when_step("CI のモードで p:test-features を失敗させ、run-affected-tests.sh を実行する"):
         result = _run(
             script_dir,
             at_repo,
@@ -2008,13 +2050,13 @@ def test_ci_mode_failure_reports_only_the_failed_task_chunk(
         assert "nx exit code: 1" in result.stderr
 
         # 失敗の単位は `<project>:<target>`。
-        assert "=== 失敗テストスイート: p:test-cli ===" in result.stderr
+        assert "=== 失敗テストスイート: p:test-features ===" in result.stderr
         assert "=== 失敗テストスイート: p:" not in result.stderr.replace(
-            "=== 失敗テストスイート: p:test-cli ===", ""
+            "=== 失敗テストスイート: p:test-features ===", ""
         )
-        assert "> nx run p:test-cli  [local cache]" in result.stderr
+        assert "> nx run p:test-features  [local cache]" in result.stderr
         assert "STATIC_FAIL_BODY AssertionError: expected 1 to be 2" in result.stderr
-        # 他のテストスイートの塊は出さない（前方一致の p:test-cli-x も含む）。
+        # 他のテストスイートの塊は出さない（前方一致の p:test-features-x も含む）。
         assert "STATIC_PASS_UNIT_BODY" not in result.stderr
         assert "STATIC_PASS_CLIX_BODY" not in result.stderr
         assert "STATIC_PASS_HOOKS_BODY" not in result.stderr
@@ -2106,7 +2148,7 @@ def test_failure_ignores_performance_report_recommendations_in_stream(
 def test_failure_ignores_performance_report_recommendations_in_static(
     script_dir: Path, at_repo: _AffectedTestsRepo, run_script, shape: str
 ) -> None:
-    """`nx` の性能レポートに推奨の行が続く場合のテストです。static の出力で、失敗したテストスイートの見出しが `p:test-cli` の 1 つだけになることを確認します。"""
+    """`nx` の性能レポートに推奨の行が続く場合のテストです。static の出力で、失敗したテストスイートの見出しが `p:test-features` の 1 つだけになることを確認します。"""
     with given_step("nx のスタブがあり、feature ブランチを持つ repo を用意している"):
         at_repo.install_nx_stub()
         at_repo.build_feature()
@@ -2127,9 +2169,9 @@ def test_failure_ignores_performance_report_recommendations_in_static(
             },
         )
 
-    with then_step("失敗したテストスイートの見出しは p:test-cli の 1 つだけになる"):
+    with then_step("失敗したテストスイートの見出しは p:test-features の 1 つだけになる"):
         assert result.returncode == 1
-        assert _lane_headings(result.stderr) == ["=== 失敗テストスイート: p:test-cli ==="]
+        assert _lane_headings(result.stderr) == ["=== 失敗テストスイート: p:test-features ==="]
 
 
 @allure.title(
@@ -2161,7 +2203,10 @@ def test_failure_with_two_lanes_and_recommendations_reports_both(
     with then_step("失敗したテストスイートの見出しが 2 つだけ表示され、推奨の行は含まれない"):
         assert result.returncode == 1
         expected = (
-            ["=== 失敗テストスイート: p:test-cli ===", "=== 失敗テストスイート: q:test-hooks ==="]
+            [
+                "=== 失敗テストスイート: p:test-features ===",
+                "=== 失敗テストスイート: q:test-hooks ===",
+            ]
             if static
             else ["=== 失敗テストスイート: lane-two ===", "=== 失敗テストスイート: lane-one ==="]
         )
@@ -2250,7 +2295,7 @@ def test_nx_parallel_invalid_fails_before_nx(
 # lane モード（PECOT_NX_LANE + PECOT_NX_CI=1）: テストスイート 1 本を run-many で 1 回だけ動かす
 # ====
 
-_LANE = "lane-one:test-unit"
+_LANE = "lane-one:test-skills"
 _LANE_ENV = {"PECOT_NX_CI": "1", "PECOT_NX_LANE": _LANE}
 
 
@@ -2290,7 +2335,7 @@ def test_lane_mode_runs_one_lane_with_run_many(
         assert _nx_calls(at_repo, "affected") == []
         calls = _nx_calls(at_repo, "run-many")
         assert len(calls) == 1
-        assert calls[0].startswith("run-many -t test-unit -p lane-one ")
+        assert calls[0].startswith("run-many -t test-skills -p lane-one ")
         assert "--parallel=4" in calls[0]
         assert "--output-style=static" in calls[0]
         assert "--nxBail" not in calls[0]
@@ -2353,7 +2398,7 @@ def test_lane_mode_fallback_runs_lane_once_without_guard(
         assert result.returncode == 0, result.stderr
         calls = _nx_calls(at_repo, "run-many")
         assert len(calls) == 1
-        assert calls[0].startswith("run-many -t test-unit -p lane-one ")
+        assert calls[0].startswith("run-many -t test-skills -p lane-one ")
         assert _guard_values(at_repo) == ["unset"]
 
 
@@ -2456,8 +2501,8 @@ def test_lane_mode_mixed_guard_and_fallback_tips_run_lane_once_without_guard(
         "lane-one:test-postinstall",  # nx:run-script 由来
         "lane-one:lint",  # test の target ではない
         "lane-one",  # 不正な形
-        "lane-one:test-unit:ci",
-        ":test-unit",
+        "lane-one:test-skills:ci",
+        ":test-skills",
         "lane-one:",
     ],
 )
@@ -2512,14 +2557,14 @@ def test_lane_mode_fails_when_profile_has_no_task_of_the_lane(
             run_script,
             env={
                 "PECOT_NX_CI": "1",
-                "PECOT_NX_LANE": "lane-two:test-cli",
+                "PECOT_NX_LANE": "lane-two:test-features",
                 "PRE_COMMIT_TO_REF": at_repo.feature_sha,
             },
         )
 
     with then_step("終了コード 1 で終了し、task を見つけられないエラーが出力される"):
         assert result.returncode == 1
-        assert "lane-two:test-cli の task を nx の profile で見つけられません" in result.stderr
+        assert "lane-two:test-features の task を nx の profile で見つけられません" in result.stderr
 
 
 @allure.title(

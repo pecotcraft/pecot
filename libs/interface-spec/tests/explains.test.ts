@@ -49,7 +49,7 @@ describe('explains', () => {
     const runtime = givenStepSync('Allure へ送った内容を記録する runtime がある', () => new HolderRuntime())
     await whenStep('nx のテストスイートの中で、説明を渡して explains を呼び出す', async () => {
       holdRuntime(runtime)
-      vi.stubEnv('NX_TASK_TARGET_TARGET', 'test-unit')
+      vi.stubEnv('NX_TASK_TARGET_TARGET', 'test')
       await subject.explains('説明の文です。')
       restoreRuntime()
     })

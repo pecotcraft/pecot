@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # プラグインルート (= plugins/pecot-tools/)
 PLUGIN_ROOT="$PWD"
 
-# --scope=cli|release|all（既定 all）。nx のテストスイート test-cli / test-release が呼び分ける。
+# --scope=cli|release|all（既定 all）。nx のテストスイート test / test-release が呼び分ける。
 # PECOT_TOOLS_SKIP_INSTALL=1 は nx 経由専用で、install と build を nx の別 target に任せる (#1080)。
 # 本 CI スクリプトを追加・改名したら、nx.json の pecotToolsPluginTestGlobals にも足す。
 SCOPE="all"

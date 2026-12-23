@@ -42,14 +42,7 @@
         "cwd": "plugins/pecot-workflow"
       }
     },
-    "test": {
-      "executor": "nx:noop",
-      "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release", "test-features", "test-features-records"],
-      "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
-      }
-    },
-    "test-features-system": {
+    "test-features-sandbox": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install", "build-cli"],
@@ -73,9 +66,9 @@
         "env",
         "pecotPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-system/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-sandbox/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュせず、test の全量実行に束ねない。CI は inputs の変わった PR で動かす。スキルと MCP サーバは、テストの材料として借りるだけで、test-skills・test-cli・test-features-eval が確かめるので inputs に入れない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。外部のシステムにつなぐので、キャッシュしない。CI は inputs の変わった PR で動かす。スキルと MCP サーバは、テストの材料として借りるだけで、test-skills・test・test-features-eval が確かめるので inputs に入れない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
@@ -86,13 +79,13 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI と test の全量実行では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow --eval"
       }
     },
-    "test-features-records": {
+    "eval-records": {
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
@@ -105,13 +98,13 @@
         "env",
         "pecotPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
+      "outputs": ["{projectRoot}/test-results/eval-records/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
       },
       "options": {
-        "command": "rm -rf plugins/pecot-workflow/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-workflow --out plugins/pecot-workflow/test-results/test-features-records/allure-results"
+        "command": "rm -rf plugins/pecot-workflow/test-results/eval-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-workflow --out plugins/pecot-workflow/test-results/eval-records/allure-results"
       }
     },
     "test-features": {
@@ -144,7 +137,7 @@
         "cwd": "plugins/pecot-workflow"
       }
     },
-    "test-cli": {
+    "test": {
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
@@ -196,12 +189,12 @@
         "{workspaceRoot}/libs/workflow-core/src/infra/github/tests/fake-client.ts"
       ],
       "dependsOn": ["install", "build-cli", { "projects": ["workflow-core"], "target": "build" }],
-      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
+      "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test/allure-results"],
       "metadata": {
         "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。.claude-plugin/plugin.json・.mcp.json・agents/ の登録ファイルも、同じ理由で宣言する。hooks/src/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、カバレッジのテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。cli/bin/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・GitHub のテストダブルのクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },

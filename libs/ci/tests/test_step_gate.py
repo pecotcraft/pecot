@@ -130,11 +130,11 @@ def test_fails_and_names_only_the_tests_without_named_steps(tmp_path: Path) -> N
     "step の存在しないテストが parametrize の行である場合は、行ごとの値を添えた名前を出力する"
 )
 def test_names_parametrized_rows_with_their_values(tmp_path: Path) -> None:
-    """名前が同じで `parameters` だけが異なる、step のない 2 つの結果を渡した場合のテストです。gate が失敗で終わり、出力される名前に `[lane=test-ci]` のように行ごとの値が付くことを確認します。"""
+    """名前が同じで `parameters` だけが異なる、step のない 2 つの結果を渡した場合のテストです。gate が失敗で終わり、出力される名前に `[lane=test]` のように行ごとの値が付くことを確認します。"""
     with given_step("同じ名前で parameters だけが違う、step の無い 2 つの結果がある"):
         _write(
             tmp_path / "results",
-            _result("1", "a", parameters=[{"name": "lane", "value": "test-ci"}]),
+            _result("1", "a", parameters=[{"name": "lane", "value": "test"}]),
             _result("2", "a", parameters=[{"name": "lane", "value": "test-checks"}]),
         )
     with when_step("step-gate.sh を実行する"):
@@ -143,7 +143,7 @@ def test_names_parametrized_rows_with_their_values(tmp_path: Path) -> None:
         assert done.returncode != 0
         assert _missing(done) == {
             "alpha/sample.test.ts#a [lane=test-checks]",
-            "alpha/sample.test.ts#a [lane=test-ci]",
+            "alpha/sample.test.ts#a [lane=test]",
         }
 
 

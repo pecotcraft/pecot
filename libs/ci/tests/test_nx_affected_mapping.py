@@ -33,7 +33,11 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, run_attached  # noqa: E402
-from lane_targets import excluded_lane_targets  # noqa: E402
+from lane_targets import (  # noqa: E402
+    excluded_lane_targets,
+    extra_test_targets,
+    outside_lane_targets,
+)
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -66,6 +70,12 @@ class _Lanes(frozenset[str]):
     # Allure の history ID が実行ごとに変わらないように、要素を並べて表す。
     def __repr__(self) -> str:
         return "{" + ", ".join(repr(item) for item in sorted(self)) + "}" if self else "set()"
+
+
+def _is_test_lane(target: str) -> bool:
+    """nx-lanes.sh が test のテストスイートとして集める target の名前か。"""
+    named = target == "test" or target.startswith("test-") or target in extra_test_targets()
+    return named and target not in excluded_lane_targets()
 
 
 def _lane_cases(cases: list[tuple]) -> list[tuple]:
@@ -295,7 +305,7 @@ def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> 
         f"{project}:{target}"
         for project, node in nodes.items()
         for target in node["data"]["targets"]
-        if target.startswith("test-") and target not in excluded_lane_targets()
+        if _is_test_lane(target)
     ]
     attach_json("graph.json の test- のテストスイート", lanes)
     return {
@@ -327,18 +337,18 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "plugins/pecot-visual/agents/v-diagram-creator.md",
                 {
                     "pecot-visual:test-skills",
-                    "pecot-visual:test-cli",
+                    "pecot-visual:test",
                     "pecot-workflow:test-hooks",
                 },
             ),
             # w-plan-reviewer.md を読むテストは 2 つある。
             # 1 つは CUJ 定義の単一化を確かめるテストで、test-hooks が持つ (#1091)。
             # 1 つは本文のツール名と入力名を COMMANDS の定義と比べるテスト（cli/tests/skills/）で、test-skills が持つ (#1185, #350)。
-            # エージェントの定義の一致は cli/tests/plugin-manifests.test.ts が確かめるので、test-cli も読む。
+            # エージェントの定義の一致は cli/tests/plugin-manifests.test.ts が確かめるので、test も読む。
             (
                 "plugins/pecot-workflow/agents/w-plan-reviewer.md",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                 },
@@ -350,9 +360,9 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 {"pecot-visual:test-skills"},
             ),
             # fake-aws を使うのは pecot-tools の cli のテストだけ (#1225)。
-            ("plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws", {"pecot-tools:test-cli"}),
-            # manifest のテストは vitest で確かめる test-cli だけに届く。
-            ("plugins/pecot-visual/cli/tests/plugin-manifests.test.ts", {"pecot-visual:test-cli"}),
+            ("plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws", {"pecot-tools:test"}),
+            # manifest のテストは vitest で確かめる test だけに届く。
+            ("plugins/pecot-visual/cli/tests/plugin-manifests.test.ts", {"pecot-visual:test"}),
             # hooks.json の形を確かめるのは hooks テストスイートだけ。
             (
                 "plugins/pecot-visual/hooks/tests/hooks-json.bats",
@@ -361,124 +371,124 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             # 出力の行の期待結果は、Node の出力のテストと githooks の一致のテストが読む (#205)。
             (
                 "libs/workflow-core/tests/output/cases.json",
-                {"workflow-core:test-unit", "ci:test-checks"},
+                {"workflow-core:test", "ci:test-checks"},
             ),
             # 診断行の期待は、3 プラグインの一致のテストが読む (#215)。
             (
                 "plugins/pecot-visual/cli/tests/diagnostics-cases.json",
-                {"pecot-visual:test-cli", "ci:test-checks"},
+                {"pecot-visual:test", "ci:test-checks"},
             ),
             (
                 "plugins/pecot-tools/cli/tests/diagnostics-cases.json",
-                {"pecot-tools:test-cli", "ci:test-checks"},
+                {"pecot-tools:test", "ci:test-checks"},
             ),
             # vitest の題の重なりを止める setupFiles。読む vitest の設定を持つテストスイートだけに届く。
             (
                 "libs/interface-spec/src/vitest/unique-titles.ts",
                 {
-                    "pecot-actions:test-unit",
-                    "pecot-coordinator:test-skills",
-                    "interface-spec:test-unit",
+                    "pecot-actions:test",
+                    "pecot-coordinator:test",
+                    "interface-spec:test",
                     "interface-spec:test-site",
-                    "nx-release:test-unit",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
+                    "nx-release:test",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
-                    "ja-writing:test-unit",
-                    "scenario-runs:test-unit",
-                    "text-rules:test-unit",
-                    "workflow-core:test-unit",
+                    "ja-writing:test",
+                    "scenario-runs:test",
+                    "text-rules:test",
+                    "workflow-core:test",
                 },
             ),
             # Allure の結果を残す reporter。題の重なりの setupFiles と同じ viテストスイートに届く。
             (
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
-                    "pecot-actions:test-unit",
-                    "pecot-coordinator:test-skills",
-                    "interface-spec:test-unit",
+                    "pecot-actions:test",
+                    "pecot-coordinator:test",
+                    "interface-spec:test",
                     "interface-spec:test-site",
-                    "nx-release:test-unit",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
+                    "nx-release:test",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
-                    "ja-writing:test-unit",
-                    "scenario-runs:test-unit",
-                    "text-rules:test-unit",
-                    "workflow-core:test-unit",
+                    "ja-writing:test",
+                    "scenario-runs:test",
+                    "text-rules:test",
+                    "workflow-core:test",
                 },
             ),
             # verifies の本体。3 つのプラグインの _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
             (
                 "libs/interface-spec/src/vitest/verifies.ts",
                 {
-                    "interface-spec:test-unit",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
-                    "pecot-workflow:test-cli",
+                    "interface-spec:test",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
+                    "pecot-workflow:test",
                 },
             ),
             # 判定に使った出力や成果物の添付。各プラグイン・ライブラリの vitest の補助と test-site が読む (#696, #816)。
             (
                 "libs/interface-spec/src/vitest/attach.ts",
                 {
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-site",
-                    "pecot-visual:test-cli",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
-                    "pecot-tools:test-cli",
-                    "pecot-workflow:test-cli",
+                    "pecot-tools:test",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
-                    "ja-writing:test-unit",
-                    "scenario-runs:test-unit",
-                    "text-rules:test-unit",
-                    "workflow-core:test-unit",
+                    "ja-writing:test",
+                    "scenario-runs:test",
+                    "text-rules:test",
+                    "workflow-core:test",
                 },
             ),
             # step の無いテストを止める quality gate。gate を置いたテストスイートだけに届く (#814, #838, #839)。
             (
                 "libs/ci/src/test_report/step-gate.mjs",
                 {
-                    "pecot-actions:test-unit",
-                    "githooks:test-checks",
+                    "pecot-actions:test",
+                    "githooks:test",
                     "ci:test-checks",
-                    "ci:test-ci",
+                    "ci:test",
                     "ci:test-nx-affected",
                     "ci:test-nx-cache",
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-site",
-                    "nx-release:test-unit",
-                    "pecot-coordinator:test-skills",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
+                    "nx-release:test",
+                    "pecot-coordinator:test",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
-                    "ja-writing:test-unit",
-                    "scenario-runs:test-unit",
-                    "text-rules:test-unit",
-                    "workflow-core:test-unit",
+                    "ja-writing:test",
+                    "scenario-runs:test",
+                    "text-rules:test",
+                    "workflow-core:test",
                 },
             ),
             # テストレポートを作るスクリプト。test-site は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 "libs/ci/src/test_report/generate.py",
-                {"ci:test-ci", "interface-spec:test-site"},
+                {"ci:test", "interface-spec:test-site"},
             ),
             # bats の formatter と run.sh が共有する、Allure の結果を書く関数 (#844)。
             (
                 "libs/ci/src/test_report/allure-result.sh",
                 {
-                    "ci:test-ci",
+                    "ci:test",
                     "pecot-workflow:test-release",
                     "pecot-visual:test-hooks",
                     "pecot-visual:test-release",
@@ -490,7 +500,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/ci/src/test_report/bats/run.sh",
                 {
-                    "ci:test-ci",
+                    "ci:test",
                     "pecot-visual:test-hooks",
                     "pecot-visual:test-skills",
                     "pecot-visual:test-release",
@@ -514,26 +524,24 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 
 
 @allure.title(
-    "{changed_file} は、システムテストとシステム統合テストのテストスイートのうち、期待するものの inputs にだけ含まれる"
+    "{changed_file} は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる"
 )
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     [
         # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-workflow のシナリオだけが読む。
-        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
-        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-system"}),
-        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-system"}),
-        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-system"}),
-        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-system"}),
-        ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-system"}),
-        # シナリオの実行の仕組みは、すべてのプラグインのシナリオが読む。
+        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-sandbox"}),
+        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-sandbox"}),
+        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-sandbox"}),
+        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-sandbox"}),
+        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-sandbox"}),
+        ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
+        # シナリオの実行の仕組みは、テスト環境につなぐどちらのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
             {
-                "pecot-coordinator:test-features-system",
-                "pecot-tools:test-features-system",
-                "pecot-visual:test-features-system",
-                "pecot-workflow:test-features-system",
+                "pecot-tools:test-features-aws",
+                "pecot-workflow:test-features-sandbox",
             },
         ),
         # 文書は読まない。
@@ -541,17 +549,17 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         ("actions/README.md", set()),
     ],
 )
-def test_system_scenario_lanes_read_only_their_inputs(
+def test_outside_scenario_lanes_read_only_their_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str, expected: set[str]
 ) -> None:
-    """外部のシステムにつなぐ `test-features-system` のテストスイートの inputs のテストです。シナリオが動かすワークフロー・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
+    """テスト環境につなぐ `test-features-sandbox` と `test-features-aws` の inputs のテストです。シナリオが動かすワークフロー・action・CLI と実行の仕組みを変えたときだけ、それを読むプラグインのテストスイートが選ばれ、文書の変更では選ばれないことを確認します。"""
     with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
-    with when_step("変更したファイルを inputs に持つ test-features-system を調べる"):
+    with when_step("変更したファイルを inputs に持つ、テスト環境につなぐテストスイートを調べる"):
         lanes = {
             lane
             for lane in _lanes_reading(lane_inputs, changed_file)
-            if lane.endswith(":test-features-system")
+            if lane.split(":")[1] in outside_lane_targets()
         }
     with then_step("期待するテストスイートだけが inputs に持つ"):
         assert lanes == expected
@@ -636,7 +644,7 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
         assert config.get("cache") is True
 
 
-@allure.title("{changed_file} を変更すると、nx-release:test-unit テストスイートが再実行される")
+@allure.title("{changed_file} を変更すると、nx-release:test テストスイートが再実行される")
 @pytest.mark.parametrize(
     "changed_file",
     [
@@ -652,13 +660,13 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
 def test_nx_release_lane_follows_its_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
-    """nx の本体やリリースの設定を変更した場合のテストです。`libs/nx-release` の `nx-release:test-unit` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
+    """nx の本体やリリースの設定を変更した場合のテストです。`libs/nx-release` の `nx-release:test` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
     with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
     with when_step("nx や release の設定のファイルを inputs に持つテストスイートを調べる"):
         lanes = _lanes_reading(lane_inputs, changed_file)
     with then_step("nx-release のテストスイートが含まれる"):
-        assert "nx-release:test-unit" in lanes
+        assert "nx-release:test" in lanes
 
 
 # -----------------------------------------------------------------------------
@@ -669,7 +677,7 @@ def test_nx_release_lane_follows_its_inputs(
 #
 # pecot-visual の各テストスイートは、run-tests.sh を別プロセスで起動する。
 # install や cli build をテストスイート内で重ねると、並列実行中の別テストスイートから CLI を奪うことがある。
-# 奪われるのは、test-cli の E2E が起動する bin/pecotv で、prebuild の dist 削除が原因になる。
+# 奪われるのは、test の E2E が起動する bin/pecotv で、prebuild の dist 削除が原因になる。
 # #1084 で実 push の間欠的な失敗として観測した。
 # pecot-visual の全テストスイートは install に、cli/dist を読むテストスイートは build-cli に dependsOn する。
 # これを実 nx の task graph で確かめる。
@@ -677,11 +685,12 @@ def test_nx_release_lane_follows_its_inputs(
 
 @allure.title("pecot-visual のテストスイートは、共有の install と build-cli のタスクに依存する")
 def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx_bin: Path) -> None:
-    """`pecot-visual` のテストスイートの、task graph のテストです。すべてのテストスイートが `install` に依存し、`test-cli` などの dist を読むテストスイートが `build-cli` にも依存することを確認します。"""
+    """`pecot-visual` のテストスイートの、task graph のテストです。すべてのテストスイートが `install` に依存し、`test` などの dist を読むテストスイートが `build-cli` にも依存することを確認します。"""
     with given_step("pecot-visual の test の依存を書き出す graph ファイルの置き場を決める"):
         graph_file = tmp_path / "graph.json"
     with when_step("pecot-visual の test の依存を graph に書き出して集める"):
-        _nx(nx_bin, "run-many", "-t", "test", "-p", "pecot-visual", f"--graph={graph_file}")
+        targets = ",".join(_graph_lane_names(nx_bin, tmp_path, "test"))
+        _nx(nx_bin, "run-many", "-t", targets, "-p", "pecot-visual", f"--graph={graph_file}")
         tasks = json.loads(graph_file.read_text(encoding="utf-8"))["tasks"]
         # nx 24 の dependencies は、task id から `[{"id": <依存 task id>}]` への対応になる。
         # nx 22 では、id の文字列の配列だった。
@@ -689,13 +698,13 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
             task: {dep["id"] for dep in entries} for task, entries in tasks["dependencies"].items()
         }
         attach_json("graph.json のタスクの依存", {task: sorted(ids) for task, ids in deps.items()})
-        lanes = [t for t in tasks["tasks"] if t.startswith("pecot-visual:test-")]
+        lanes = [t for t in tasks["tasks"] if re.match(r"pecot-visual:test(-|$)", t)]
     with then_step("テストスイートが install と build を共有して待つ"):
         assert "pecot-visual:test-release" in lanes, lanes
         for lane in lanes:
             assert "pecot-visual:install" in deps[lane], f"{lane} が install に依存しない"
         for lane in (
-            "pecot-visual:test-cli",
+            "pecot-visual:test",
             "pecot-visual:test-release",
         ):
             assert "pecot-visual:build-cli" in deps[lane], f"{lane} が build-cli に依存しない"
@@ -806,7 +815,7 @@ def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_pa
 # pre-commit と pre-push の確認は、`nx affected -t <テストスイート名の列挙>` を呼ぶ。
 # 呼ぶのは run-affected-tests.sh と run-affected-lint.sh になる。
 # nx 24 のタスク単位 affected は、変更が届いた「要求 target のタスク」だけを選ぶ。
-# そのため、起点となる target（test / lint の nx:noop）を要求すると、project 全体を入力にして全 target を連れてくる。
+# そのため、起点となる target（lint の nx:noop）を要求すると、project 全体を入力にして全 target を連れてくる。
 # テストスイートを直接要求すれば、変更が届いたテストスイートだけが選ばれる。
 # nx 22 は project 単位で選ぶので、affected になった project の全テストスイートが残る。このテストは nx 22 で失敗する。
 
@@ -814,11 +823,11 @@ def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_pa
 def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
     """pre-push と pre-commit の確認と同じ規則で、graph から集めた target 名を返す。
 
-    対象は、名前が `^test(-|$)`（test の場合）か `^lint(-|$)`（lint の場合）に合う target とする。
+    対象は、test なら `test`・`test-*` と NX_LANE_EXTRA_TEST_TARGETS の target、lint なら `^lint(-|$)` に合う target とする。
     ただし executor が nx:noop（起点の target）の場合と、nx:run-script（package.json の scripts 由来）の場合は除く。
-    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-features-system など）も除く。
+    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-features-eval）も除く。
     """
-    pattern = re.compile(r"^test(-|$)" if kind == "test" else r"^lint(-|$)")
+    pattern = re.compile(r"^lint(-|$)")
     graph_file = tmp_path / f"graph-{kind}.json"
     _nx(nx_bin, "graph", f"--file={graph_file}")
     nodes = json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["nodes"]
@@ -826,9 +835,8 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
         target
         for node in nodes.values()
         for target, config in node["data"]["targets"].items()
-        if pattern.match(target)
+        if (_is_test_lane(target) if kind == "test" else pattern.match(target))
         and config.get("executor") not in ("nx:noop", "nx:run-script")
-        and target not in excluded_lane_targets()
     }
     attach_json(f"graph.json の {kind} のテストスイート", sorted(names))
     assert names, f"{kind} のテストスイートが graph に無い"
@@ -860,13 +868,14 @@ def _selected_lanes(nx_bin: Path, tmp_path: Path, lanes: list[str], changed_file
 
 
 # hook のテスト（githooks）と、CI・設定のテスト（ci）。graph を作るファイル（package.json など）には、ci の 2 本も反応する。
-_HOOK_CHECKS = {"githooks:test-checks"}
+_HOOK_CHECKS = {"githooks:test"}
 _CI_CHECKS = {"ci:test-checks"}
 _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
 
 _PECOTV_TEST_LANES = {
-    f"pecot-visual:test-{lane}" for lane in ("cli", "slidev", "hooks", "release", "skills")
+    "pecot-visual:test",
+    *(f"pecot-visual:test-{lane}" for lane in ("slidev", "hooks", "release", "skills")),
 }
 
 
@@ -879,46 +888,45 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-visual/cli/src/version.ts",
                 {
-                    "pecot-visual:test-cli",
+                    "pecot-visual:test",
                     "pecot-visual:test-features",
-                    "pecot-visual:test-features-system",
                 },
             ),
             (
                 "plugins/pecot-tools/cli/src/version.ts",
-                {"pecot-tools:test-cli", "pecot-tools:test-features-system"},
+                {"pecot-tools:test", "pecot-tools:test-features-aws"},
             ),
             # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。
             (
                 "plugins/pecot-workflow/test-levels.txt",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-skills",
                 },
             ),
-            ("libs/workflow-core/test-levels.txt", {"workflow-core:test-unit"}),
-            # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
-            # sandbox-sweep.sh は、CI の test-features-system の job がテストの前と後に実行するので、そこにも届く (#1442)。
+            ("libs/workflow-core/test-levels.txt", {"workflow-core:test"}),
+            # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test だけに届く (#562)。
+            # sandbox-sweep.sh は、CI の test-features-sandbox の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-                {"pecot-workflow:test-cli", "pecot-workflow:test-features-system"},
+                {"pecot-workflow:test", "pecot-workflow:test-features-sandbox"},
             ),
-            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-system の job が実行して読むので、そこにも届く (#1448)。
+            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-sandbox の job が実行して読むので、そこにも届く (#1448)。
             (
                 "libs/ci/bin/sandbox-environment.sh",
-                {"ci:test-ci", "pecot-workflow:test-features-system"},
+                {"ci:test", "pecot-workflow:test-features-sandbox"},
             ),
             (
                 "libs/ci/src/sandbox-environments.json",
-                {"ci:test-ci", "pecot-workflow:test-features-system"},
+                {"ci:test", "pecot-workflow:test-features-sandbox"},
             ),
-            ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-cli"}),
-            # pnpm の解決のファイルは Globals が test-cli・test-release に引く。
+            ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test"}),
+            # pnpm の解決のファイルは Globals が test・test-release に引く。
             (
                 "plugins/pecot-tools/cli/src/pnpm-lib.sh",
-                {"pecot-tools:test-cli", "pecot-tools:test-release"},
+                {"pecot-tools:test", "pecot-tools:test-release"},
             ),
             (
                 "plugins/pecot-visual/cli/src/pnpm-lib.sh",
@@ -930,25 +938,25 @@ _PECOTV_TEST_LANES = {
                 "package.json",
                 _PECOTV_TEST_LANES
                 | {
-                    "nx-release:test-unit",
+                    "nx-release:test",
                     "pecot-tools:test-release",
                     "pecot-workflow:test-release",
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のテストスイートは test-unit と test-features の 2 本で、どちらも project のファイルすべてを入力に持つ。
+            # libs/text-rules のテストスイートは test と test-features の 2 本で、どちらも project のファイルすべてを入力に持つ。
             # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
-            # そのため text-constraints を使う test-cli / test-slidev も inputs に持つ (#1297)。
+            # そのため text-constraints を使う test / test-slidev も inputs に持つ (#1297)。
             # nx-release の dependabot-plans は、作った plan に check-text をかける (#67)。
             (
                 "libs/text-rules/index.ts",
                 {
-                    "text-rules:test-unit",
+                    "text-rules:test",
                     "text-rules:test-features",
-                    "nx-release:test-unit",
+                    "nx-release:test",
                     "pecot-visual:test-release",
-                    "pecot-visual:test-cli",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
                     *_HOOK_CHECKS,
                 },
@@ -958,49 +966,49 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/text-rules/package.json",
                 {
-                    "text-rules:test-unit",
+                    "text-rules:test",
                     "text-rules:test-features",
-                    "nx-release:test-unit",
+                    "nx-release:test",
                     "pecot-visual:test-release",
-                    "pecot-visual:test-cli",
+                    "pecot-visual:test",
                     "pecot-visual:test-slidev",
                     *_GITHOOKS_GRAPH,
                 },
             ),
             (
                 "libs/text-rules/tests/index.test.ts",
-                {"text-rules:test-unit", "text-rules:test-features"},
+                {"text-rules:test", "text-rules:test-features"},
             ),
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
                 ".githooks/pre-commit/check-engines-node-drift.sh",
-                {"pecot-tools:test-cli", "pecot-visual:test-cli", *_HOOK_CHECKS},
+                {"pecot-tools:test", "pecot-visual:test", *_HOOK_CHECKS},
             ),
-            # plugins/pecot-tools/package.json は pecot-visual:test-cli も読む（projectRoot の外）。
+            # plugins/pecot-tools/package.json は pecot-visual:test も読む（projectRoot の外）。
             (
                 "plugins/pecot-tools/package.json",
                 {
-                    "pecot-tools:test-cli",
+                    "pecot-tools:test",
                     "pecot-tools:test-release",
-                    "pecot-tools:test-features-system",
-                    "pecot-visual:test-cli",
+                    "pecot-tools:test-features-aws",
+                    "pecot-visual:test",
                     *_GITHOOKS_GRAPH,
                 },
             ),
-            # pecot-tools の node-runtime.ts は、2 つの複製の一致を確かめる pecot-visual:test-cli も読む。
+            # pecot-tools の node-runtime.ts は、2 つの複製の一致を確かめる pecot-visual:test も読む。
             (
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {
-                    "pecot-tools:test-cli",
-                    "pecot-tools:test-features-system",
-                    "pecot-visual:test-cli",
+                    "pecot-tools:test",
+                    "pecot-tools:test-features-aws",
+                    "pecot-visual:test",
                 },
             ),
             # pnpm の解決のファイルは pecotPluginNodeInputs が引くテストスイートに届く。
             (
                 "plugins/pecot-workflow/cli/src/pnpm-lib.sh",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
@@ -1013,7 +1021,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/cli/src/main.ts",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-features",
@@ -1024,9 +1032,9 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
-                    "workflow-core:test-unit",
-                    "pecot-actions:test-unit",
-                    "pecot-workflow:test-cli",
+                    "workflow-core:test",
+                    "pecot-actions:test",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
@@ -1034,12 +1042,12 @@ _PECOTV_TEST_LANES = {
                     "scenario-runs:test-features",
                 },
             ),
-            ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-unit"}),
-            # baseline.json は test-cli の閾値と、test-hooks の起動スクリプトの実在確認と、test-skills の並べ替えの関数（baseline.ts と対）が読む。
+            ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test"}),
+            # baseline.json は test の閾値と、test-hooks の起動スクリプトの実在確認と、test-skills の並べ替えの関数（baseline.ts と対）が読む。
             (
                 "plugins/pecot-workflow/cli/tests/parity/baseline.json",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                 },
@@ -1049,47 +1057,47 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts",
                 {"pecot-workflow:test-hooks"},
             ),
-            # interface-spec の test-unit はソースの変更で動く。
+            # interface-spec の test はソースの変更で動く。
             (
                 "libs/interface-spec/src/cli.ts",
                 {
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-features",
                     "interface-spec:test-site",
                 },
             ),
-            # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test-cli にも届く。
+            # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test にも届く。
             (
                 "libs/interface-spec/src/domain/diff.ts",
                 {
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-features",
                     "interface-spec:test-site",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
-                    "pecot-workflow:test-cli",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
+                    "pecot-workflow:test",
                 },
             ),
-            # interface-spec の package.json（zod の版）は、pecot-tools・pecot-visual の test-cli にも届く。
+            # interface-spec の package.json（zod の版）は、pecot-tools・pecot-visual の test にも届く。
             (
                 "libs/interface-spec/package.json",
                 {
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-features",
                     "interface-spec:test-site",
-                    "pecot-tools:test-cli",
-                    "pecot-visual:test-cli",
-                    "pecot-workflow:test-cli",
+                    "pecot-tools:test",
+                    "pecot-visual:test",
+                    "pecot-workflow:test",
                     *_GITHOOKS_GRAPH,
                 },
             ),
-            # 定義書の書き出し結果は、一致のテストの pecot-visual:test-cli に届く。
+            # 定義書の書き出し結果は、一致のテストの pecot-visual:test に届く。
             # 3 つのプラグインの generated.json は、interface-spec の出力の形のテストも読む。
             (
                 "plugins/pecot-visual/interface/generated.json",
                 {
-                    "pecot-visual:test-cli",
-                    "interface-spec:test-unit",
+                    "pecot-visual:test",
+                    "interface-spec:test",
                     "interface-spec:test-site",
                     "interface-spec:test-features",
                 },
@@ -1097,8 +1105,8 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/interface/generated.json",
                 {
-                    "pecot-tools:test-cli",
-                    "interface-spec:test-unit",
+                    "pecot-tools:test",
+                    "interface-spec:test",
                     "interface-spec:test-site",
                     "interface-spec:test-features",
                 },
@@ -1107,7 +1115,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/cli/templates/comment/plan.md",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-features",
@@ -1116,7 +1124,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "pecot-workflow:test-features",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
@@ -1150,12 +1158,12 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-release",
                 },
             ),
-            # pecot-workflow の定義書は、一致のテストの test-cli に届く。
+            # pecot-workflow の定義書は、一致のテストの test に届く。
             (
                 "plugins/pecot-workflow/interface/generated.json",
                 {
-                    "pecot-workflow:test-cli",
-                    "interface-spec:test-unit",
+                    "pecot-workflow:test",
+                    "interface-spec:test",
                     "interface-spec:test-site",
                     "interface-spec:test-features",
                 },
@@ -1164,16 +1172,16 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/interface/authored.yaml",
                 {
-                    "pecot-workflow:test-cli",
+                    "pecot-workflow:test",
                     "interface-spec:test-site",
                     "interface-spec:test-features",
                 },
             ),
-            # サイトの CSS は、サイトを組む pytest（test-unit）と見た目を測る test-site に届く。
+            # サイトの CSS は、サイトを組む pytest（test）と見た目を測る test-site に届く。
             (
                 "libs/interface-spec/docs/_static/pecot.css",
                 {
-                    "interface-spec:test-unit",
+                    "interface-spec:test",
                     "interface-spec:test-site",
                     "interface-spec:test-features",
                 },
@@ -1201,9 +1209,9 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
     _lane_cases(
         [
             # 当たる側。.githooks/ の外のファイルも、テストが読むなら、それを読むテストスイートが動く。
-            ("libs/ci/bin/run-pr-checks.sh", {"ci:test-ci"}),
+            ("libs/ci/bin/run-pr-checks.sh", {"ci:test"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
-            ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-ci"}),
+            ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test"}),
             ("libs/ci/src/board-sync/handler.mjs", _CI_CHECKS),
             ("libs/ci/templates/board-sync/template.yaml", _CI_CHECKS),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
@@ -1227,11 +1235,11 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("pyproject.toml", _GITHOOKS_CHECKS),
             ("uv.lock", _GITHOOKS_CHECKS),
             # nx 24.0.7 から、差分の無い --files の pnpm-workspace.yaml は overrides を読めず、全 project を選ぶ。
-            ("pnpm-workspace.yaml", _GITHOOKS_GRAPH | {"ci:test-ci"}),
-            ("nx.json", _GITHOOKS_GRAPH | {"ci:test-ci"}),
-            (".nxignore", _GITHOOKS_GRAPH | {"ci:test-ci"}),
-            # test-ci の test_report_lanes.py は、全部の project.json の target と outputs を読む。
-            ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-ci"}),
+            ("pnpm-workspace.yaml", _GITHOOKS_GRAPH | {"ci:test"}),
+            ("nx.json", _GITHOOKS_GRAPH | {"ci:test"}),
+            (".nxignore", _GITHOOKS_GRAPH | {"ci:test"}),
+            # test の test_report_lanes.py は、全部の project.json の target と outputs を読む。
+            ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test"}),
             # test-checks が読む設定。外れると、整合の確認が古い成功を返す。
             (".pre-commit-config.yaml", _HOOK_CHECKS),
             (".textlintignore", _HOOK_CHECKS),
@@ -1244,7 +1252,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/text-rules/index.ts", _HOOK_CHECKS),
             (
                 "libs/ci/bin/run-affected-tests.sh",
-                {"ci:test-ci", "ci:test-nx-cache"},
+                {"ci:test", "ci:test-nx-cache"},
             ),
             ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
             # 新しいテストのファイルは tests/test_*.py の glob で test-checks に届く。自分のテストスイートの入力にも載る。
@@ -1254,7 +1262,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 _CI_CHECKS | {"ci:test-nx-cache"},
             ),
             # graph を作るファイル。nx は .gitignore に従ってファイルの一覧を作る。
-            (".gitignore", _GITHOOKS_GRAPH | {"ci:test-ci"}),
+            (".gitignore", _GITHOOKS_GRAPH | {"ci:test"}),
             ("plugins/pecot-visual/.gitignore", _GITHOOKS_GRAPH),
             # pnpm-workspace.yaml の packages にある package.json だけが graph を作る。
             (
@@ -1379,7 +1387,7 @@ def _selected_lanes_between(
 def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
-    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test-ci` を選ばないことを確認します。graph を読む 3 つの githooks のテストスイートだけを選ぶことも確認します。"""
+    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test` を選ばないことを確認します。graph を読む 3 つの githooks のテストスイートだけを選ぶことも確認します。"""
     with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
     with when_step(
@@ -1413,7 +1421,7 @@ def test_workspace_overrides_commit_affects_every_project_via_base_head(
 
 @allure.title("{lane} は、ワークスペースのすべての package.json を入力として読む")
 @pytest.mark.parametrize(
-    "lane", ["ci:test-nx-cache", "ci:test-nx-affected", "ci:test-checks", "githooks:test-checks"]
+    "lane", ["ci:test-nx-cache", "ci:test-nx-affected", "ci:test-checks", "githooks:test"]
 )
 def test_graph_lanes_read_every_workspace_package_json(
     lane_input_files: dict[str, set[str]], lane: str

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nx affected のテストスイートを実行する root 共通のチェック（Hook stage: manual。CI と手動で動かす）。
-# テストスイート名は lib/nx-lanes.sh で集めて要求する。起点の `test` を要求すると全テストスイートが選ばれる。
+# テストスイート名は .githooks/src/nx-lanes.sh で集めて要求する。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
@@ -24,6 +24,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 # repo root・nx・node を fail-closed で解決（テストのチェックを素通しさせない）。
 require_repo_node_nx tests || exit 1
 
+# テストスイートの target 名（nx graph から 1 回だけ集める）。取れなければ止める（空の -t は全 target を評価する）。
+test_lanes=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
+
 # CI の lane モード: PECOT_NX_LANE=<project>:<target> のテストスイート 1 本だけを動かす。
 # PECOT_NX_CI=1 以外では無視する。手元の manual の stage で、テストスイートが 1 本に狭まるのを防ぐ。
 lane="${PECOT_NX_LANE:-}"
@@ -40,10 +43,8 @@ if [ -n "$lane" ]; then
     fi
     lane_project="${BASH_REMATCH[1]}"
     lane_target="${BASH_REMATCH[2]}"
-    # まとめ役（<project>:test）は nx:noop で集合に入らない。入れると project の全テストスイートが動く。
-    lane_set=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
-    if [[ ",$lane_set," != *",$lane_target,"* ]]; then
-        echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane（テストスイート: $lane_set）" >&2
+    if [[ ",$test_lanes," != *",$lane_target,"* ]]; then
+        echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane（テストスイート: $test_lanes）" >&2
         exit 1
     fi
 fi
@@ -109,7 +110,7 @@ record_lane_timings() {
             [[ $sec =~ ^[0-9]+\.[0-9]$ ]] || continue
             timing_record "$repo_root" task "$name" "$sec" "status=$status"
             [ -z "$lane" ] || [ "$(cut -d: -f1-2 <<< "$name")" != "$lane" ] || lane_seen=1
-            if [[ $target == test-* ]]; then
+            if [[ ",$test_lanes," == *",$target,"* ]]; then
                 lanes=$((lanes + 1))
                 push_lanes["$(cut -d: -f1-2 <<< "$name")"]=1
                 tenths=$((10#${sec/./}))
@@ -280,9 +281,14 @@ run_nx() {
 }
 
 # 先行 tip が export した PECOTV_PM_GUARD_BEHAVIOR=0 を引き継がないよう unset する。
+# 外の環境につなぐ target（NX_LANE_OUTSIDE_TARGETS）は、鍵が要るので除く。
 run_all_tests() {
+    local name all_lanes=""
     unset PECOTV_PM_GUARD_BEHAVIOR
-    run_nx "$nx_bin" run-many -t test --parallel="$NX_PARALLEL" "${nx_bail_args[@]}" --output-style="$nx_output_style"
+    while IFS= read -r name; do
+        [[ " $NX_LANE_OUTSIDE_TARGETS " == *" $name "* ]] || all_lanes="${all_lanes:+$all_lanes,}$name"
+    done < <(tr ',' '\n' <<< "$test_lanes")
+    run_nx "$nx_bin" run-many -t "$all_lanes" --parallel="$NX_PARALLEL" "${nx_bail_args[@]}" --output-style="$nx_output_style"
 }
 
 # lane モードの本体。nx run-many は target が無い project で 0 件のまま成功するため、task の有無を確かめる。
@@ -333,8 +339,6 @@ warn_once() {
     fallback_requested=1
 }
 
-# affected に渡すテストスイート名（nx graph から 1 回だけ集める。最初の affected の直前に埋める）。
-test_lanes=""
 # lane モードで tip を通した pm-guard の判定（空は判定なし）。1 つでも 1 なら 1。
 lane_guard=""
 
@@ -383,11 +387,6 @@ for tip in "${tips[@]}"; do
         continue
     fi
     export PECOTV_PM_GUARD_BEHAVIOR=$guard
-
-    # テストスイート名が取れなければ止める（空の -t は全 target を評価する）。
-    if [ -z "$test_lanes" ]; then
-        test_lanes=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
-    fi
 
     run_nx "$nx_bin" affected -t "$test_lanes" \
         --base="$from" --head="$to" --parallel="$NX_PARALLEL" "${nx_bail_args[@]}" --output-style="$nx_output_style"
