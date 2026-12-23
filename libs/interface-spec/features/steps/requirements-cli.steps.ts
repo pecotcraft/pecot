@@ -76,16 +76,6 @@ Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-
   trackAll(this.directory)
 })
 
-Given(literal('一時のリポの plugins/ の `.feature` の Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある'), function (this: RequirementsWorld) {
-  this.directory = temporaryDirectory()
-  copyTargets(this.directory)
-  copyInterface(this.directory, 'pecot-visual', ['slide_convert'])
-  const file = 'plugins/pecot-visual/features/a.feature'
-  writeText(this.directory, file, featureText('スライドの pptx への変換', [{ tag: '@req-a-003', rule: 'セクションのアニメーションを残す' }]))
-  this.tagLocations = [`${file}:4`]
-  trackAll(this.directory)
-})
-
 Given(literal('一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
@@ -119,13 +109,6 @@ Then(literal('2 つの Rule の場所を示すエラーを出力する'), functi
   const text = stderr(this)
   const reported = this.tagLocations.filter(location => text.includes(location))
   assert.deepEqual(reported, this.tagLocations, `標準エラーに 2 つの場所が無い: ${text}`)
-})
-
-Then(literal('`<ファイル>:<行>` と Feature の名前を示すエラーを出力する'), function (this: RequirementsWorld) {
-  const text = stderr(this)
-  const [location = ''] = this.tagLocations
-  const line = text.split('\n').find(item => item.startsWith(`${location}:`))
-  assert.ok(line?.includes('スライドの pptx への変換'), `場所と Feature の名前を示す行が無い: ${text}`)
 })
 
 Then(literal('`board_check` と 2 つの主題を示すエラーを出力する'), function (this: RequirementsWorld) {

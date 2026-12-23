@@ -30,6 +30,8 @@ export class RequirementsWorld extends World {
   // JavaScript の結果。例外は Then で投げ直す
   failure: Error | undefined = undefined
   elements: readonly FakeRequirement[] = []
+  // 1 つ目の Given が決めた `.feature`（パスと Feature の名前）。2 つ目の Given が識別子を付けて書く
+  featureNames: Readonly<Record<string, string>> = {}
 }
 
 export interface FakeSlot { textContent: string }

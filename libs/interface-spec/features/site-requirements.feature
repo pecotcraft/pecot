@@ -25,16 +25,6 @@ Feature: 公開サイトの要件
       And 終了コードが 1 になる
 
     @component-integration
-    Scenario: Feature の名前がどの主題にも当たらない要件は、場所と Feature の名前を示して終了コード 1 で終わる
-      Given 一時のリポの plugins/ の `.feature` の Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある
-      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
-        """
-        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
-        """
-      Then `<ファイル>:<行>` と Feature の名前を示すエラーを出力する
-      And 終了コードが 1 になる
-
-    @component-integration
     Scenario: 同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる
       Given 一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-a-001` がある
       When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
@@ -45,11 +35,11 @@ Feature: 公開サイトの要件
       And 終了コードが 1 になる
 
   @req-site-requirements-002
-  Rule: 要件は、Feature の名前と同じ主題のページの「機能要件」の表に出る
-    主題の名前は次のとおり。
-    製品は `targets.json` の名前にする。
-    MCP のツールと Action は、各製品の `generated.json` の `name` にする。
-    スキルは、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
+  Rule: Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下に表示する
+    製品の名前は、`targets.json` の名前にする。
+    MCP のツールと Action の名前は、各製品の `generated.json` の `name` にする。
+    スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
+    `.feature` を配置した製品は、`.feature` のパスで決める。`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions にする。
 
     @component-integration
     Scenario: ファイル名を含む識別子の要件が、そのツールのページの表に出て、その識別子のテストのリンクが表示される
@@ -100,13 +90,26 @@ Feature: 公開サイトの要件
       And どのページの「機能要件」の表にも `req-a-001` は出ない
 
     @component-integration
-    Scenario: Feature の名前がどの主題にも当たらない要件で、サイトの作成が止まる
-      Given Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある
+    Scenario: Feature の名前が `例外処理` の要件を、pecot-tools の共通仕様のページに、`例外処理` の見出しの下に表示する
+      Given 一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている
+      And その Feature の Rule に、要件の識別子がある
       When 開発者が定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then `<ファイル>:<行>` と Feature の名前を示して、サイトの作成が失敗する
+      Then サイトの作成が成功する
+      And pecot-tools の共通仕様のページの「機能要件」に `例外処理` の見出しがあり、その下の表に、その Rule の行がある
+
+    @component-integration
+    Scenario: pecot-tools に `例外処理` と `接続方式` の Feature があると、Feature ごとに見出しと表を表示する
+      Given `plugins/pecot-tools/features/` に Feature `例外処理` の `.feature` と `接続方式` の `.feature` がある
+      And どちらの Feature の Rule にも、要件の識別子がある
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then 「機能要件」に `例外処理` と `接続方式` の見出しがある
+      And それぞれの見出しの下の表に、その Feature の Rule の行だけがある
 
     @component-integration
     Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない
