@@ -14,7 +14,7 @@ allowed-tools: Bash(bash libs/ja-writing/bin/setup-resources.sh:*), Bash(pnpm ex
 
 ### Step 1: 規則を確認する
 
-リポのルートで `bash libs/ja-writing/bin/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
+リポのルートで `bash libs/ja-writing/bin/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 2 と Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
 
 次のコマンドも `run_in_background` で起動し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
 
@@ -22,11 +22,19 @@ allowed-tools: Bash(bash libs/ja-writing/bin/setup-resources.sh:*), Bash(pnpm ex
 pnpm exec skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
 ```
 
-[Claude が日本語を書くときの規則](references/rules.md) を、最後まで読む。
+[日本語スタイルガイド](references/rules.md) を、最後まで読む。
 
 ### Step 2: 文書を書く
 
-見出しも含めた文書の全体を、[Claude が日本語を書くときの規則](references/rules.md) に従って書く。
+見出しも含めた文書の全体を、[日本語スタイルガイド](references/rules.md) に従って書く。
+
+要件を記述するときは、Step 1 の組み立てが完了してから、使用する用語を IPA の「機能要件の合意形成ガイド」の本文から `grep -F` で探す。本文に無い語は、要件の用語として使用しない。
+探した語の前後の行を `grep -F -C 3` で読み、合意する項目の名前か、項目の説明の文にある語だけを使用する。図と表記例にだけある、例の業務の語は使用しない。
+ガイドに用語が無いときは、語を作成せず、用語が無いことを返信に記載する。
+
+```bash
+grep -F '方式' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-terms/ipa-requirements-guide.txt"
+```
 
 ### Step 3: textlint の結果を確認する
 
@@ -50,7 +58,7 @@ Step 1 の `pnpm exec skills add` が完了するのを待つ。
 取得に失敗したときは、前に取得した `.claude/skills/yomiyasu/` で推敲する。`.claude/skills/yomiyasu/` も無ければ推敲を省き、文書を yomiyasu で推敲できなかったことを最後の応答に記載する。
 
 Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
-最終稿を作成するときに、[Claude が日本語を書くときの規則](references/rules.md) と yomiyasu の書き換えの案が食い違う箇所では、規則に従う。
+最終稿を作成するときに、[日本語スタイルガイド](references/rules.md) と yomiyasu の書き換えの案が食い違う箇所では、規則に従う。
 Skill ツールが `Unknown skill: yomiyasu` を返したときは、`.claude/skills/yomiyasu/SKILL.md` を Read ツールで読み、その手順で推敲する。
 yomiyasu は原文のファイルを書き換えず、最終稿を同じディレクトリに別の名前で保存する。最終稿のファイルで原文のファイルを上書きし、抜き書きのファイル（`<最終稿の名前>.material.txt`）も削除する。
 ファイルに保存しない文書は本文を yomiyasu で推敲し、yomiyasu が応答に出力した最終稿を使用する。コミットメッセージや、Write ツールの無い環境のコメントも、この方法で推敲する。
