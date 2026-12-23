@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: pecot-handoff
 
   Scenario: 同じリポのブランチの PR をマージすると、handoff の run が pull_request の契機で動き、成功する

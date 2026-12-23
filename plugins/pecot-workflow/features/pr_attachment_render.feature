@@ -4,7 +4,7 @@ Feature: pr_attachment_render
   @req-pr_attachment_render-001
   Rule: pr_attachment_render は、Markdown を github-ops で描画し、github-markdown-css 付きのページを保存して、パスを返す
 
-    @system-integration @sandbox
+    @system-integration @github
     Scenario: Markdown のファイルを指定すると、GitHub の描画のページが保存される
       Given 描かせる Markdown のファイルが手元にある
       When エージェントが `pr_attachment_render` を次の入力で呼び出す

@@ -4,7 +4,7 @@ Feature: github ops
   @req-github-ops-workflow-doctor-001
   Rule: github-ops の workflow-doctor は、App のインストールの権限を返す
 
-    @system-integration @sandbox
+    @system-integration @github
     Scenario: workflow-doctor を起動すると、App のインストールの権限を返す
       Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
       When 利用者が次のコマンドを実行する

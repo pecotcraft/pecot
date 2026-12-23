@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: pecot-board-sync
 
   Scenario: 鍵の変数が無いリポで pecot-board-sync.yml を起動すると、sync の job を飛ばし、run は失敗しない

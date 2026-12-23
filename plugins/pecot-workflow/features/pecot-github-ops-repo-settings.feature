@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: pecot-github-ops
 
   Scenario: repo-settings を起動すると、ok を返し、テスト環境のリポの設定のずれが 0 件になる

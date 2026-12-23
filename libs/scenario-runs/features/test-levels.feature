@@ -90,18 +90,18 @@ Feature: ISTQB のテストレベル
       Then どの project でも、1 つの Scenario だけが実行され、パスする
 
   @req-test-levels-007
-  Rule: テスト環境のリポとボードにつなぐ Scenario（@sandbox）は、タグが @system-integration でなければ check-features で失敗する
+  Rule: テスト環境のリポとボードにつなぐ Scenario（@github）は、タグが @system-integration でなければ check-features で失敗する
 
     @component-integration
-    Scenario: タグ @sandbox と @system の Scenario は、check-features で失敗する
-      Given タグ @sandbox と @system を持つ Scenario の .feature がある
+    Scenario: タグ @github と @system の Scenario は、check-features で失敗する
+      Given タグ @github と @system を持つ Scenario の .feature がある
       When 開発者が次のコマンドを実行する
         """
         node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
         """
       Then コマンドが失敗し、次のメッセージを表示する
         """
-        @sandbox is allowed only with @system-integration
+        @github is allowed only with @system-integration
         """
 
   @req-test-levels-003

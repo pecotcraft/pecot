@@ -201,7 +201,7 @@ const checkPickle = (pickle, steps, names) => {
     problems.push([line, `scenario needs exactly 1 test level tag of ${TEST_LEVELS.join(", ")}; found ${found}`]);
   }
   if (tags.has("@eval") && !tags.has("@system")) problems.push([line, "@eval is allowed only with @system"]);
-  if (tags.has("@sandbox") && !tags.has("@system-integration")) problems.push([line, "@sandbox is allowed only with @system-integration"]);
+  if (tags.has("@github") && !tags.has("@system-integration")) problems.push([line, "@github is allowed only with @system-integration"]);
   const kinds = [];
   for (const pickleStep of pickle.steps) {
     const step = steps.get(pickleStep.astNodeIds[0]);
