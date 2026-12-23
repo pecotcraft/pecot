@@ -36,6 +36,7 @@ _INCLUDED = [
     "interface-spec:test-docs",
     "interface-spec:test-features",
     "interface-spec:test-lib",
+    "ja-writing:test-features",
     "ja-writing:test-lib",
     "nx-release:test-lib",
     "pecot-actions:test-lib",

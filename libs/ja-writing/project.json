@@ -78,6 +78,29 @@
         "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/ja-writing"
       }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "runtime",
+        "env"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario を Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりのファイルから作成する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration'",
+        "cwd": "libs/ja-writing"
+      }
     }
   }
 }

@@ -135,6 +135,11 @@
     "results": "libs/ja-writing/test-results/test-lib/allure-results"
   },
   {
+    "project": "ja-writing",
+    "target": "test-features",
+    "results": "libs/ja-writing/test-results/test-features/allure-results"
+  },
+  {
     "project": "text-rules",
     "target": "test-lib",
     "results": "libs/text-rules/test-results/test-lib/allure-results"
