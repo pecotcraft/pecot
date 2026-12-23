@@ -111,3 +111,11 @@ Feature: 再実行の選択
         git push
         """
       Then test-features-github の入力のハッシュは、前回と異なる
+
+    Scenario: 前回の結果を使用できるかを CI が確かめる実行では、Scenario を実行しない
+      Given PR の CI で、test-features-github の入力が前回と異なる
+      When CI が、テスト環境を確保する前に、次のコマンドを実行する
+        """
+        PECOT_TEST_FEATURES_CACHE_ONLY=1 node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow
+        """
+      Then コマンドは Scenario を実行せず、終了コード 75 で終了する

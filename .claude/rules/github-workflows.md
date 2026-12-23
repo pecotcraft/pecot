@@ -46,6 +46,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、実行する Scenario の変わった `.feature` を求め、1 つでもあれば matrix に追加する
+    - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、テスト環境を確保しない
       - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
     - 入力が同じ PR の前の run と同じなら、ほかのテストスイートと同じく、前の run の結果を使用する
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する

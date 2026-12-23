@@ -117,6 +117,7 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "CHECKS_NAME",
             "CHECKS_SLUG",
             "PECOT_CI_NX_CACHE",
+            "PECOT_TEST_FEATURES_CACHE_ONLY",
             "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",
@@ -184,6 +185,34 @@ def test_system_tests_claim_and_release_sandbox_environment() -> None:
         assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
         assert release["if"].startswith("always()")
         assert release["continue-on-error"] is True
+
+
+@allure.title(
+    "system-tests の job は、前回の結果を使用できるとき、テスト環境を確保せず、テストを実行し直さない"
+)
+def test_system_tests_skip_sandbox_when_previous_result_is_used() -> None:
+    """`system-tests` の job の `Use previous result` の step のテストです。前回の結果を取り込めたときだけ、テスト環境を選ぶ前に実行することと、成功するとトークンの作成と `Run checks` を実行しないことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("前回の結果を使用する step と、その後の step の条件を読む"):
+        names = _names("system-tests")
+        previous = _step("system-tests", "Use previous result")
+        token = _step("system-tests", "Create sandbox token")
+        claim = _step("system-tests", "Claim sandbox environment")
+        checks = _step("system-tests", "Run checks")
+    with then_step("テスト環境を選ぶ前に実行し、成功するとテスト環境を確保しない"):
+        assert names.index("Start dev container") < names.index("Use previous result")
+        assert names.index("Use previous result") < names.index("Create sandbox token")
+        assert "steps.nxdl.outcome == 'success'" in previous["if"]
+        assert previous["env"]["PECOT_TEST_FEATURES_CACHE_ONLY"] == "1"
+        assert (
+            "PECOT_TEST_FEATURES_CACHE_ONLY"
+            in _job("system-tests")["env"]["DEVCONTAINER_ENV"].split()
+        )
+        assert _step("tests", "Run checks")["run"].splitlines()[-1] in previous["run"]
+        assert "steps.previous.outputs.used != 'true'" in token["if"]
+        assert claim["if"] == "steps.sandbox-token.outputs.token != ''"
+        assert checks["if"] == "steps.previous.outputs.used != 'true'"
 
 
 @allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")

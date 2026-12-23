@@ -1,6 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -33,6 +35,8 @@ interface Versions {
   head: string
   changed: number
   hashes: string[]
+  status: number | undefined
+  stderr: string
 }
 
 const states = new WeakMap<FeatureRunWorld, Versions>()
@@ -40,7 +44,7 @@ const states = new WeakMap<FeatureRunWorld, Versions>()
 function stateOf(world: FeatureRunWorld): Versions {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: Versions = { base: '', head: '', changed: 0, hashes: [] }
+  const created: Versions = { base: '', head: '', changed: 0, hashes: [], status: undefined, stderr: '' }
   states.set(world, created)
   return created
 }
@@ -145,4 +149,28 @@ Then('test-features-github の入力のハッシュは、前回と同じにな�
 Then('test-features-github の入力のハッシュは、前回と異なる', function (this: FeatureRunWorld) {
   const [before, after] = stateOf(this).hashes
   if (before === undefined || after === undefined || before === after) throw new Error(`ハッシュが変わっていません: ${String(before)}`)
+})
+
+const CACHE_ONLY_COMMAND = 'PECOT_TEST_FEATURES_CACHE_ONLY=1 node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow'
+
+Given('PR の CI で、test-features-github の入力が前回と異なる', function (this: FeatureRunWorld) {
+  stateOf(this).status = undefined
+})
+
+When('CI が、テスト環境を確保する前に、次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
+  if (command.trim() !== CACHE_ONLY_COMMAND) throw new Error(`想定のコマンドではありません: ${command}`)
+  const result = spawnSync('node', ['libs/scenario-runs/bin/test-features.mjs', '--project', 'pecot-workflow'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, PECOT_TEST_FEATURES_CACHE_ONLY: '1' },
+  })
+  const state = stateOf(this)
+  state.status = result.status ?? undefined
+  state.stderr = result.stderr
+})
+
+Then('コマンドは Scenario を実行せず、終了コード 75 で終了する', function (this: FeatureRunWorld) {
+  const { status, stderr } = stateOf(this)
+  if (status !== 75) throw new Error(`終了コードが ${String(status)} です: ${stderr}`)
+  if (!stderr.includes('Scenario を実行せずに終了します')) throw new Error(`Scenario を実行しない旨の出力がありません: ${stderr}`)
 })

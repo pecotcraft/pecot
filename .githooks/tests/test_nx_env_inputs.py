@@ -41,6 +41,10 @@ _EXEMPT: dict[str, str] = {
         "組織の変数で決まり、PR の変更では変わらない"
     ),
     "PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY": "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID と同じ。秘密の値をハッシュに入れない点も合う",
+    "PECOT_TEST_FEATURES_CACHE_ONLY": (
+        "test-features.mjs が読む。値が 1 だと Scenario を実行せずに失敗する。失敗は nx がキャッシュしない。"
+        "入れると、確かめの実行と本番の実行でハッシュが分かれる"
+    ),
     "PECOTV_SKIP_INSTALL": "test target の command が 1 を渡す。install と共有 build を nx の別 target に分ける",
     "PECOTV_SKIP_LIB_BUILD": (
         "build-slidev の command が 1 を渡す定数。nx では text-rules:build が先に dist を作る。"

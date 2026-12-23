@@ -455,6 +455,7 @@ jobs:
         CHECKS_NAME
         CHECKS_SLUG
         PECOT_CI_NX_CACHE
+        PECOT_TEST_FEATURES_CACHE_ONLY
         PECOT_REPORT_SITE_URL
         GH_TOKEN
         PECOT_CUJ_ISSUE
@@ -481,6 +482,21 @@ jobs:
       - *find-nx-cache
       - *download-nx-cache
       - *record-nx-cache
+      - *tests-up
+
+      # 前回の結果を取り込めた run は、先にテスト環境なしで実行する。入力が前回と同じなら nx が前回の結果を使用し、テスト環境を確保しない。
+      # 入力が変わっていると、test-features.mjs が Scenario を実行せずに終了コード 75 で終了し、次の step からテスト環境で実行する。
+      - name: Use previous result
+        id: previous
+        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.nxdl.outcome == 'success'
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+          PECOT_TEST_FEATURES_CACHE_ONLY: '1'
+        run: |
+          # shellcheck disable=SC2016
+          if libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'; then
+            echo "used=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # テスト環境に作るものの名前に入れる番号。PR と Issue の番号は重ならないので、手での確かめと混ざらない。
       - name: Set sandbox number
@@ -513,7 +529,7 @@ jobs:
       # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
       - name: Create sandbox token
         id: sandbox-token
-        if: matrix.lane == 'pecot-workflow:test-features-github'
+        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.previous.outputs.used != 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
@@ -550,11 +566,10 @@ jobs:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
-      - *tests-up
-
       # installation token は 1 時間で切れるので、App の鍵も渡し、scenario-runs が Scenario ごとにトークンを作り直す。
       - name: Run checks
         id: verify
+        if: steps.previous.outputs.used != 'true'
         env:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
