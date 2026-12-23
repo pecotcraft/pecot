@@ -739,7 +739,9 @@ def overlay_results(src: Path, dst: Path) -> int:
 
 
 def drop_removed(directory: Path, keys: list[str]) -> list[str]:
-    """今の .feature に無い Scenario の結果を消し、消した fullName を返す。fullName は「<project>:<キー>」か「<キー>」。
+    """今の .feature に無い Scenario の結果を消し、消した fullName を返す。
+
+    fullName は「<package の名前>:<package からの .feature のパス>#<Scenario の名前>」。キーはリポのルートからのパスなので、末尾で照合する。
 
     どの結果もキーに当たらないときは、キーの形が違うとみなして何も消さない。
     """
@@ -747,7 +749,8 @@ def drop_removed(directory: Path, keys: list[str]) -> list[str]:
     current = set(keys)
 
     def is_current(name: str) -> bool:
-        return name in current or name.partition(":")[2] in current
+        tail = name.partition(":")[2] or name
+        return tail in current or any(key.endswith(f"/{tail}") for key in current)
 
     removed = {file: name for file, name in names.items() if not is_current(name)}
     if len(removed) == len(names):

@@ -741,7 +741,7 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
 
 
 def _scenario_result(name: str, status: str) -> str:
-    return json.dumps({"fullName": f"a:a/features/x.feature#{name}", "status": status})
+    return json.dumps({"fullName": f"@pecot/a:features/x.feature#{name}", "status": status})
 
 
 @allure.title(

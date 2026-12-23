@@ -17,7 +17,7 @@ function keyOf(name: string): string {
 
 function writeResult(directory: string, file: string, name: string, status: string): void {
   mkdirSync(directory, { recursive: true })
-  writeFileSync(path.join(directory, `${file}-result.json`), JSON.stringify({ fullName: `pecot-workflow:${keyOf(name)}`, status }))
+  writeFileSync(path.join(directory, `${file}-result.json`), JSON.stringify({ fullName: `@pecot/workflow-cli:tests/features/x.feature#${name}`, status }))
 }
 
 function directoriesOf(world: FeatureRunWorld): { base: string, over: string, keys: string } {
