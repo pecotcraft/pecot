@@ -2,6 +2,7 @@ import process from 'node:process'
 
 import { Before } from '@cucumber/cucumber'
 
+import { environmentFor } from '../../domain/parallel-assign.js'
 import { secondEnvironment } from '../../infra/sandbox-target.js'
 
 interface Pickle {
@@ -36,7 +37,7 @@ function setOrDelete(name: 'PECOT_SANDBOX_REPOSITORY' | 'PECOT_SANDBOX_PROJECT_N
 
 // ほかの hook が書き先を読む前に実行するよう、assert/index.ts の最初に読み込む
 Before({ name: '書き先のテスト環境を選ぶ' }, ({ pickle }) => {
-  const target = SECOND !== undefined && scenarios.isOnSecond(pickle) ? SECOND : FIRST
-  setOrDelete('PECOT_SANDBOX_REPOSITORY', target.PECOT_SANDBOX_REPOSITORY)
-  setOrDelete('PECOT_SANDBOX_PROJECT_NUMBER', target.PECOT_SANDBOX_PROJECT_NUMBER)
+  const target = environmentFor(scenarios.isOnSecond(pickle), FIRST, SECOND)
+  setOrDelete('PECOT_SANDBOX_REPOSITORY', target['PECOT_SANDBOX_REPOSITORY'])
+  setOrDelete('PECOT_SANDBOX_PROJECT_NUMBER', target['PECOT_SANDBOX_PROJECT_NUMBER'])
 })
