@@ -663,9 +663,10 @@ def _parse_overlays(entry: Mapping[str, object], lane: str) -> tuple[Overlay, ..
             raise DevSourcesError(
                 f"report-sources.json の latest の {lane} の overlays の形が違います"
             )
-        if artifact != f"{RESULTS_PREFIX}{slug_of(lane)}":
+        expected = f"{RESULTS_PREFIX}{slug_of(lane)}"
+        if artifact != expected:
             raise DevSourcesError(f"{lane} の overlays の artifact の名前が違います: {artifact}")
-        overlays.append(Overlay(commit, run_id, artifact))
+        overlays.append(Overlay(commit, run_id, expected))
     return tuple(overlays)
 
 
