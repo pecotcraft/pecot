@@ -3,16 +3,16 @@ import path from 'node:path'
 export interface ScenarioProject {
   readonly project: string
   readonly root: string
-  readonly tests: string
+  readonly features: string
 }
 
-// data-model の「単位と配置」の <tests>。シナリオは <tests>/features/ の下の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
+// シナリオは project の直下の features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
 export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
-  { project: 'pecot-workflow', root: 'plugins/pecot-workflow', tests: 'plugins/pecot-workflow/cli/tests' },
-  { project: 'pecot-visual', root: 'plugins/pecot-visual', tests: 'plugins/pecot-visual/cli/tests' },
-  { project: 'pecot-tools', root: 'plugins/pecot-tools', tests: 'plugins/pecot-tools/cli/tests' },
-  { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', tests: 'plugins/pecot-coordinator/tests' },
-  { project: 'scenario-runs', root: 'libs/scenario-runs', tests: 'libs/scenario-runs/tests' },
+  { project: 'pecot-workflow', root: 'plugins/pecot-workflow', features: 'plugins/pecot-workflow/features' },
+  { project: 'pecot-visual', root: 'plugins/pecot-visual', features: 'plugins/pecot-visual/features' },
+  { project: 'pecot-tools', root: 'plugins/pecot-tools', features: 'plugins/pecot-tools/features' },
+  { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', features: 'plugins/pecot-coordinator/features' },
+  { project: 'scenario-runs', root: 'libs/scenario-runs', features: 'libs/scenario-runs/features' },
 ]
 
 /**
@@ -29,7 +29,7 @@ export function scenarioProject(name: string): ScenarioProject {
 }
 
 export function featuresDirectory(project: ScenarioProject): string {
-  return path.posix.join(project.tests, 'features')
+  return project.features
 }
 
 /**
@@ -40,7 +40,7 @@ export function recordPath(feature: string): string {
 }
 
 /**
-.feature のパスが、どの project の <tests>/features/ の下にあるかを求める。どれの下にも無ければ undefined
+.feature のパスが、どの project の features/ の下にあるかを求める。どれの下にも無ければ undefined
 */
 export function featureProject(feature: string): ScenarioProject | undefined {
   return feature.endsWith('.feature')

@@ -46,12 +46,12 @@
       "executor": "nx:run-commands",
       "dependsOn": ["install", "build-cli"],
       "inputs": [
-        "{projectRoot}/cli/tests/features/**/*",
-        "!{projectRoot}/cli/tests/features/runs/**/*",
-        "!{projectRoot}/cli/tests/features/**/*.md",
-        "!{projectRoot}/cli/tests/features/**/*.feature",
-        "!{projectRoot}/cli/tests/features/steps/eval/**/*",
-        "!{projectRoot}/cli/tests/features/support/**/*",
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/runs/**/*",
+        "!{projectRoot}/features/**/*.md",
+        "!{projectRoot}/features/**/*.feature",
+        "!{projectRoot}/features/steps/eval/**/*",
+        "!{projectRoot}/features/support/**/*",
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-environment.sh",
         "{workspaceRoot}/libs/ci/src/sandbox-environments.json",
@@ -66,7 +66,7 @@
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
-        { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/cli/tests/features" },
+        { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/features" },
         { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
         "runtime",
         "env",
@@ -95,8 +95,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "{projectRoot}/cli/tests/features/**/*.feature",
-        "{projectRoot}/cli/tests/features/runs/*.json",
+        "{projectRoot}/features/**/*.feature",
+        "{projectRoot}/features/runs/*.json",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -122,7 +122,7 @@
         "{projectRoot}/cli/templates/**/*",
         "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
-        "{projectRoot}/cli/tests/features/**/*",
+        "{projectRoot}/features/**/*",
         "{projectRoot}/cli/package.json",
         "{workspaceRoot}/actions/github-ops/dist/**/*",
         "{projectRoot}/hooks/pre-tool-use-bash.sh",
@@ -137,10 +137,10 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
-        "description": "cli/tests/features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
+        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -365,6 +365,10 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/cli/**/*",
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/**/*.feature",
+        "!{projectRoot}/features/runs/**/*",
+        "{projectRoot}/package.json",
         "!{projectRoot}/cli/bin/run-tests.sh",
         "!{projectRoot}/cli/bin/publish-mcp-dist.sh",
         "!{projectRoot}/cli/bin/finalize-dist.mjs",

@@ -88,7 +88,7 @@ export default defineConfig(
   },
   {
     // Cucumber.js のステップ定義は、this の World に状態を書く
-    files: ['tests/features/steps/**/*.ts'],
+    files: ['features/steps/**/*.ts'],
     rules: {
       '@typescript-eslint/prefer-readonly-parameter-types': 'off',
     },

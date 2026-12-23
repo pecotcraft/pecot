@@ -15,6 +15,6 @@ libs/nx-release/tests/_fixtures/**
 specs/**
 .claude/skills/japanese-writing/references/rules.md
 libs/ja-writing/tests/fixtures/**
-**/tests/features/support/mocks/**
-**/tests/features/support/mocks-*/**
+**/features/support/mocks/**
+**/features/support/mocks-*/**
 libs/scenario-runs/tests/fixtures/eval/**

@@ -14,7 +14,7 @@ import { temporaryRepository } from './_helpers/repository.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
-const FEATURES = 'plugins/pecot-workflow/cli/tests/features'
+const FEATURES = 'plugins/pecot-workflow/features'
 const FEATURE = `${FEATURES}/w-help.feature`
 const ASSERT = '使い方を尋ねると w-help で答える'
 const EVAL = 'w-help の手順で答える'

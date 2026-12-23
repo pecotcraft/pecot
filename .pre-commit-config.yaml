@@ -197,7 +197,7 @@ repos:
         name: feature scenario format
         entry: node .githooks/pre-commit/check-features.mjs
         language: unsupported
-        files: (^|/)tests/features/.*\.feature$
+        files: (^|/)features/.*\.feature$
         stages: [pre-commit]
 
       - id: check-test-levels

@@ -146,7 +146,7 @@ export default defineConfig(
     files: [
       'src/commands/app-create.ts', 'src/commands/pr-wait.ts', 'src/commands/pr-attachment.ts',
       'src/infra/tests/app-conversion.test.ts', 'src/infra/tests/repository-settings.test.ts', 'src/infra/tests/pr-status.test.ts', 'src/infra/tests/github-ops-run.test.ts',
-      'tests/interface/app-create.test.ts', 'tests/features/steps/assert/app-create.ts', 'tests/features/steps/assert/pr-tools.ts', 'tests/interface/pr-wait.test.ts', 'tests/interface/pr-attachment.test.ts', 'tests/interface/pr-attachment-run.test.ts',
+      'tests/interface/app-create.test.ts', 'tests/interface/pr-wait.test.ts', 'tests/interface/pr-attachment.test.ts', 'tests/interface/pr-attachment-run.test.ts',
     ],
     rules: { 'no-restricted-imports': 'off' },
   },

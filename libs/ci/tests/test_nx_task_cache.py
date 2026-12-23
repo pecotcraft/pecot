@@ -969,8 +969,8 @@ _HASH = re.compile(r"^[0-9a-f]{40}\n$")
 _PICKLES_HASH = re.compile(r"^[0-9a-f]{64}\n$")
 _RUNTIME_OUTPUT_PATTERNS = {
     "git hash-object pnpm-lock.yaml": _HASH,
-    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/cli/tests/features": _PICKLES_HASH,
-    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/cli/tests/features": _PICKLES_HASH,
+    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/features": _PICKLES_HASH,
+    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/features": _PICKLES_HASH,
     "dpkg-query -W -f='${Package}=${Version}\\n'": re.compile(r"^\S+=\S+$", re.M),
 }
 

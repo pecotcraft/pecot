@@ -21,7 +21,7 @@
     "prebuild": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "node bin/tsc.mjs -p tsconfig.build.json",
     "postbuild": "node --eval \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}))\"",
-    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip",
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . ../features && knip",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
@@ -44,8 +44,7 @@
   },
   "knip": {
     "entry": [
-      "tests/_helpers/mcp-tool-call.ts",
-      "tests/features/steps/**/*.ts"
+      "tests/_helpers/mcp-tool-call.ts"
     ],
     "project": [
       "src/**/*.ts",
@@ -63,8 +62,7 @@
     "ignoreDependencies": [
       "dom-to-pptx",
       "@slidev/cli",
-      "typescript7",
-      "@cucumber/cucumber"
+      "typescript7"
     ],
     "ignoreExportsUsedInFile": true,
     "rules": {
