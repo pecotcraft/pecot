@@ -87,9 +87,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env"
@@ -103,7 +103,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": "libs/text-rules"
       }
     },
@@ -115,8 +115,8 @@
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
         "{workspaceRoot}/.githooks/pre-push/check-text-push.sh",
-        "{workspaceRoot}/.githooks/lib/push-range.sh",
-        "{workspaceRoot}/.githooks/lib/text-rules-ready.sh",
+        "{workspaceRoot}/.githooks/src/push-range.sh",
+        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
         "{workspaceRoot}/.textlintignore",
         "runtime",
         "env",
@@ -151,7 +151,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/package-version-actions.js",
+      "versionActions": "./libs/nx-release/src/package-version-actions.js",
       "manifestRootsToUpdate": [
         {
           "path": "{projectRoot}"

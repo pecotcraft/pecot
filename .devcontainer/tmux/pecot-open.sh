@@ -21,7 +21,7 @@ Usage: pecot-open.sh [-l|--layout <name>] [--rc] [session-name]
        pecot-open.sh --list-layouts
 
   -l, --layout <name>   レイアウト名（layouts/<name>.conf）。省略時は default。
-      --rc              新しく作るペインで .devcontainer/scripts/pecot-rc.sh を起動する。
+      --rc              新しく作るペインで .devcontainer/pecot-rc.sh を起動する。
       --list-layouts    利用可能なレイアウトを一覧表示して終了。
   session-name          tmux セッション名。省略時は `pecot-base-<layout>`。
 EOF
@@ -270,7 +270,7 @@ build_panes
 # 各ペインの作業ディレクトリはリポのルートなので、同じ相対パスで足りる。
 if (( RC )); then
     while read -r pane; do
-        ctmux send-keys -t "$pane" .devcontainer/scripts/pecot-rc.sh Enter
+        ctmux send-keys -t "$pane" .devcontainer/pecot-rc.sh Enter
     done < <(ctmux list-panes -t "$SESSION_NAME" -F '#{pane_id}')
 fi
 

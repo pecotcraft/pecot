@@ -2,7 +2,7 @@
 //
 // standalone talk-dir には lint 資材を同梱しない方針のため、eslint 本体と flat config は本体の `assets/slidev` から借りる。
 // テーマの宣言の解釈結果（slide_theme の lint）は、環境変数 PECOTV_DECK_LINT に JSON で渡す。
-// PostToolUse hook (`hooks/lib/post-tool-use/eslint-check.sh`) と同じ供給機構。
+// PostToolUse hook (`hooks/src/post-tool-use/eslint-check.sh`) と同じ供給機構。
 //
 // cwd は必ず talk-dir にする。
 // flat config の files / ignores パターンは、`--config` 指定時でも cwd 基準で解決される。

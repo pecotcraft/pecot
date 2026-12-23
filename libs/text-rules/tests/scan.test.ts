@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from '../lib/plugins/scan.js'
-import type { Segment } from '../lib/plugins/scan.js'
+import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from '../src/plugins/scan.js'
+import type { Segment } from '../src/plugins/scan.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 

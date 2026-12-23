@@ -14,7 +14,7 @@ import { explains } from './helpers/explains.js'
 
 const execFileAsync = promisify(execFile)
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const script = path.join(root, 'scripts/source-hash.mjs')
+const script = path.join(root, 'bin/source-hash.mjs')
 const scriptUrl = pathToFileURL(script).href
 
 // .mjs を TypeScript から直接 import すると型解決と lint が落ちるので、子プロセスで呼ぶ。
@@ -46,7 +46,7 @@ describe('source-hash', () => {
     directory = await mkdtemp(path.join(tmpdir(), 'source-hash-'))
     await put(directory, 'package.json', '{}')
     await put(directory, 'index.ts', 'export {}')
-    await put(directory, 'lib/a.ts', 'a')
+    await put(directory, 'src/a.ts', 'a')
     await put(directory, 'bin/b.ts', 'b')
   })
 
@@ -63,11 +63,11 @@ describe('source-hash', () => {
     })
   })
 
-  it('lib のファイルの内容が変わると、ハッシュが変わる', async () => {
-    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。`lib/a.ts` の内容を書き換えた場合に、書き換える前と違う値になることを確認します。')
+  it('src のファイルの内容が変わると、ハッシュが変わる', async () => {
+    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。`src/a.ts` の内容を書き換えた場合に、書き換える前と違う値になることを確認します。')
     const before = await givenStep('変更前のハッシュを求めてある', () => hashOf(directory))
-    const after = await whenStep('lib/a.ts の内容を書き換えて、ハッシュを求める', async () => {
-      await put(directory, 'lib/a.ts', 'changed')
+    const after = await whenStep('src/a.ts の内容を書き換えて、ハッシュを求める', async () => {
+      await put(directory, 'src/a.ts', 'changed')
       return await hashOf(directory)
     })
     thenStepSync('書き換えた後のハッシュが、変更前と違う値になる', () => {
@@ -76,10 +76,10 @@ describe('source-hash', () => {
   })
 
   it('ソースのファイルが増えると、ハッシュが変わる', async () => {
-    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。`scripts/c.mjs` を追加した場合に、追加する前と違う値になることを確認します。')
+    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。`bin/c.mjs` を追加した場合に、追加する前と違う値になることを確認します。')
     const before = await givenStep('変更前のハッシュを求めてある', () => hashOf(directory))
-    const after = await whenStep('scripts/c.mjs を追加して、ハッシュを求める', async () => {
-      await put(directory, 'scripts/c.mjs', 'c')
+    const after = await whenStep('bin/c.mjs を追加して、ハッシュを求める', async () => {
+      await put(directory, 'bin/c.mjs', 'c')
       return await hashOf(directory)
     })
     thenStepSync('追加した後のハッシュが、変更前と違う値になる', () => {
@@ -88,10 +88,10 @@ describe('source-hash', () => {
   })
 
   it('ファイルの名前だけが変わっても、ハッシュが変わる', async () => {
-    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。内容を変えずに `lib/a.ts` の名前を変更した場合に、変更する前と違う値になることを確認します。')
+    await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。内容を変えずに `src/a.ts` の名前を変更した場合に、変更する前と違う値になることを確認します。')
     const before = await givenStep('変更前のハッシュを求めてある', () => hashOf(directory))
-    const after = await whenStep('lib/a.ts の名前だけを変更して、ハッシュを求める', async () => {
-      await rename(path.join(directory, 'lib/a.ts'), path.join(directory, 'lib/renamed.ts'))
+    const after = await whenStep('src/a.ts の名前だけを変更して、ハッシュを求める', async () => {
+      await rename(path.join(directory, 'src/a.ts'), path.join(directory, 'src/renamed.ts'))
       return await hashOf(directory)
     })
     thenStepSync('名前を変更した後のハッシュが、変更前と違う値になる', () => {
@@ -101,14 +101,14 @@ describe('source-hash', () => {
 
   it('隣り合うファイルの間で内容の一部を移すと、ハッシュが変わる', async () => {
     await explains('パッケージのソースファイルのハッシュを求める `sourceHash` のテストです。2 つのファイルを連結した内容が同じになるように境界をずらした場合に、ずらす前と違う値になることを確認します。')
-    const before = await givenStep('lib/a.ts と lib/b.ts を置き、ハッシュを求めてある', async () => {
-      await put(directory, 'lib/a.ts', 'ab')
-      await put(directory, 'lib/b.ts', 'c')
+    const before = await givenStep('src/a.ts と lib/b.ts を置き、ハッシュを求めてある', async () => {
+      await put(directory, 'src/a.ts', 'ab')
+      await put(directory, 'src/b.ts', 'c')
       return await hashOf(directory)
     })
     const after = await whenStep('連結した内容を変えずに境界をずらして、ハッシュを求める', async () => {
-      await put(directory, 'lib/a.ts', 'a')
-      await put(directory, 'lib/b.ts', 'bc')
+      await put(directory, 'src/a.ts', 'a')
+      await put(directory, 'src/b.ts', 'bc')
       return await hashOf(directory)
     })
     thenStepSync('境界をずらした後のハッシュが、ずらす前と違う値になる', () => {
@@ -117,14 +117,14 @@ describe('source-hash', () => {
   })
 
   it('ファイルへのシンボリックリンクは、ハッシュの対象に含める', async () => {
-    await explains('ハッシュの対象のファイルを求める `sourceFiles` のテストです。`lib/link.ts` が実ファイルへのシンボリックリンクの場合に、対象の一覧に含まれることを確認します。')
-    await givenStep('実ファイルへのシンボリックリンク lib/link.ts がある', async () => {
+    await explains('ハッシュの対象のファイルを求める `sourceFiles` のテストです。`src/link.ts` が実ファイルへのシンボリックリンクの場合に、対象の一覧に含まれることを確認します。')
+    await givenStep('実ファイルへのシンボリックリンク src/link.ts がある', async () => {
       await put(directory, 'real.txt', 'real')
-      await symlink(path.join(directory, 'real.txt'), path.join(directory, 'lib/link.ts'))
+      await symlink(path.join(directory, 'real.txt'), path.join(directory, 'src/link.ts'))
     })
     const files = await whenStep('ハッシュの対象のファイルを取得する', () => filesOf(directory))
-    thenStepSync('対象の一覧に lib/link.ts が含まれる', () => {
-      expect(files).toContain('lib/link.ts')
+    thenStepSync('対象の一覧に src/link.ts が含まれる', () => {
+      expect(files).toContain('src/link.ts')
     })
   })
 
@@ -140,7 +140,7 @@ describe('source-hash', () => {
     })
     thenStepSync('ハッシュが変わらず、追加したファイルが対象の一覧に含まれない', () => {
       expect(result.hash).toBe(before)
-      expect(result.files).toEqual(['bin/b.ts', 'index.ts', 'lib/a.ts', 'package.json'])
+      expect(result.files).toEqual(['bin/b.ts', 'index.ts', 'package.json', 'src/a.ts'])
     })
   })
 
@@ -159,9 +159,9 @@ describe('source-hash', () => {
   })
 
   it('実際のパッケージで、ビルドの対象のファイルがすべてハッシュの対象に含まれる', async () => {
-    await explains('ハッシュの対象のファイルを求める `sourceFiles` のテストです。`index.ts` および `lib`・`bin` の下に実在するファイルが、すべて対象の一覧に含まれることを確認します。')
+    await explains('ハッシュの対象のファイルを求める `sourceFiles` のテストです。`index.ts` および `src`・`bin` の下に実在するファイルが、すべて対象の一覧に含まれることを確認します。')
     // git は使わない。pre-push の hook は GIT_DIR を子プロセスへ渡し、cwd を変えた git ls-files が空になる。
-    const expected = givenStepSync('tsconfig.build.json の include に当たる実在のファイルがある', () => globSync(['index.ts', 'lib/**/*', 'bin/**/*'], { cwd: root })
+    const expected = givenStepSync('tsconfig.build.json の include に当たる実在のファイルがある', () => globSync(['index.ts', 'src/**/*', 'bin/**/*'], { cwd: root })
       .filter(name => statSync(path.join(root, name)).isFile()))
     const files = await whenStep('実際のパッケージのハッシュの対象のファイルを取得する', () => filesOf(root))
     thenStepSync('ビルドの対象のファイルがすべて対象の一覧に含まれる', () => {
@@ -174,7 +174,7 @@ describe('source-hash', () => {
     await explains('`source-hash.mjs` を直接実行するテストです。実行した場合に、64 桁の 16 進数を 1 行で標準出力へ出力し、その値が `sourceHash` の結果と一致することを確認します。')
     const file = givenStepSync('ハッシュを求めるスクリプトがある', () => script)
     const { stdout, stderr } = await whenStep('スクリプトを直接実行する', () => execFileAsync(process.execPath, [file]))
-    attachOutput('node scripts/source-hash.mjs', 0, stdout, stderr)
+    attachOutput('node bin/source-hash.mjs', 0, stdout, stderr)
     await thenStep('64 桁の 16 進数を 1 行で出力し、パッケージのハッシュと一致する', async () => {
       expect(stdout).toMatch(/^[0-9a-f]{64}\n$/)
       expect(stdout.trim()).toBe(await hashOf(root))

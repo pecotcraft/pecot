@@ -110,7 +110,7 @@ Feature: ISTQB のテストレベル
       Given project の test-levels.txt に、テストのファイルのテストレベルを system とする行がある
       When 開発者が次のコマンドを実行する
         """
-        source .githooks/scripts/test_report/allure-result.sh && allure_result_layer alpha/tests/a.bats "$FIXTURE"
+        source libs/ci/src/test_report/allure-result.sh && allure_result_layer alpha/tests/a.bats "$FIXTURE"
         """
       Then layer のラベルの値として system を出力する
 
@@ -142,7 +142,7 @@ Feature: ISTQB のテストレベル
       Given $RESULTS に、4 つのテストレベルのテストの結果が 1 件ずつある
       When 開発者が次のコマンドを実行する
         """
-        pnpm exec allure generate --config .githooks/scripts/test_report/allurerc.mjs --output "$REPORT" --clean "$RESULTS"
+        pnpm exec allure generate --config libs/ci/src/test_report/allurerc.mjs --output "$REPORT" --clean "$RESULTS"
         """
       Then テストピラミッドのグラフのデータが、下から component・component-integration・system・system-integration の 4 段になる
       And Allure の既定のほかのグラフも生成される

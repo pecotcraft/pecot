@@ -74,8 +74,8 @@ def _repo_with_dist_only(git_repo: Callable[..., Path]) -> Path:
     )
     (package_dir / "dist/package.json").write_text(json.dumps({"type": "module"}))
     bin_path.write_text('import "@textlint/kernel";\n')
-    # ready.mjs が dist の stamp と比べるため、実リポの scripts を複製し、package.json の後に stamp を書く。
-    shutil.copytree(_real_root() / "libs/text-rules/scripts", package_dir / "scripts")
+    # ready.mjs が dist の stamp と比べるため、実リポの bin を複製し、package.json の後に stamp を書く。
+    shutil.copytree(_real_root() / "libs/text-rules/bin", package_dir / "bin")
     _write_stamp(package_dir)
     return repo
 
@@ -96,7 +96,7 @@ def _real_sources() -> list[str]:
         ],
         env={
             **os.environ,
-            "HASH_MODULE": str(real / "scripts/source-hash.mjs"),
+            "HASH_MODULE": str(real / "bin/source-hash.mjs"),
             "PACKAGE_ROOT": str(real),
         },
         capture_output=True,
@@ -125,7 +125,7 @@ def _copy_real_sources(repo: Path, link_node_modules: bool = True) -> Path:
         shutil.copy2(real / rel, package_dir / rel)
     if link_node_modules:
         os.symlink(real_node_modules, repo / "node_modules")
-        subprocess.run(["node", str(package_dir / "scripts/build.mjs")], check=True)
+        subprocess.run(["node", str(package_dir / "bin/build.mjs")], check=True)
     return package_dir
 
 
@@ -135,7 +135,7 @@ def _stamp(package_dir: Path) -> str:
 
 def _expected_stamp(package_dir: Path) -> str:
     out = run_attached(
-        ["node", str(package_dir / "scripts/source-hash.mjs")],
+        ["node", str(package_dir / "bin/source-hash.mjs")],
         capture_output=True,
         text=True,
         check=True,
@@ -144,11 +144,11 @@ def _expected_stamp(package_dir: Path) -> str:
 
 
 def _disable_all_rules(package_dir: Path) -> None:
-    """lib/rules.ts が全規則を外すように書き換え、ソースだけを dist より新しくする。
+    """src/rules.ts が全規則を外すように書き換え、ソースだけを dist より新しくする。
 
     古い dist が使われれば違反が出て、作り直されれば違反が出なくなる。
     """
-    rules = package_dir / "lib/rules.ts"
+    rules = package_dir / "src/rules.ts"
     old = ".filter(([ruleId]) => !EXCLUDED_RULE_IDS.has(ruleId))"
     text = rules.read_text()
     assert old in text
@@ -318,7 +318,7 @@ def test_check_text_restores_missing_deps(
 
 @allure.title("dist がソースより古いと、作り直してから文章規則を適用する")
 def test_check_text_rebuilds_stale_dist(script_dir: Path, source_repo: Path, run_script) -> None:
-    """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-text.sh` を実行するテストです。`dist` を作り直す旨を出力し、新しい規則で確認して成功し、`source-hash` が期待結果に更新されることを確認します。"""
+    """規則のソース（`src/rules.ts`）を変更して、`dist` が古くなった状態で `check-text.sh` を実行するテストです。`dist` を作り直す旨を出力し、新しい規則で確認して成功し、`source-hash` が期待結果に更新されることを確認します。"""
     with given_step("規則のソースを変えて dist が古くなったリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         before = _stamp(package_dir)
@@ -365,7 +365,7 @@ def test_check_text_errors_when_build_fails(
     """ソースに型エラーを入れ、`dist` を削除して `check-text.sh` を実行したときのテストです。終了コード 1 で終わり、`dist` を作れない旨を出力して、`source-hash` を書き込まないことを確認します。"""
     with given_step("ソースに型エラーがあり、dist が存在しないリポがある"):
         package_dir = source_repo / "libs/text-rules"
-        with (package_dir / "lib/findings.ts").open("a") as f:
+        with (package_dir / "src/findings.ts").open("a") as f:
             f.write("\nconst broken: number = 'a'\n")
         shutil.rmtree(package_dir / "dist")
         target = source_repo / "ok.md"
@@ -532,7 +532,7 @@ def test_check_commit_text_restores_missing_deps(
 def test_check_commit_text_rebuilds_stale_dist(
     script_dir: Path, source_repo: Path, run_script
 ) -> None:
-    """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-commit-text.sh` を実行するテストです。新しい規則で確認して終了コード 0 で終わり、`source-hash` が更新されることを確認します。"""
+    """規則のソース（`src/rules.ts`）を変更して、`dist` が古くなった状態で `check-commit-text.sh` を実行するテストです。新しい規則で確認して終了コード 0 で終わり、`source-hash` が更新されることを確認します。"""
     with given_step("規則のソースを変えて dist が古くなったリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         before = _stamp(package_dir)

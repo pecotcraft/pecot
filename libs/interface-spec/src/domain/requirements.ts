@@ -63,7 +63,7 @@ export interface Requirements {
 const REQUIREMENT = /^@(req-[\d_a-z-]+-\d{3,})$/u
 const LEVELS = new Set(['component', 'component-integration', 'system-integration', 'system'])
 // サイトに載せる配布物の置き場。libs/ の要件は、重複の検査にだけ使う
-const DISTRIBUTED = /^(?:plugins|actions)\//u
+const DISTRIBUTED = /^(?:plugins|libs\/actions)\//u
 
 interface Found {
   readonly id: string
@@ -108,7 +108,7 @@ function describe(subject: Subject): string {
 }
 
 // 識別子の付与された Rule を集め、Feature の名前から載せるページの主題を決める。
-// 重複は libs/ を含む全部で見るが、返す要件と主題の検査は plugins/・actions/ だけにする
+// 重複は libs/ を含む全部で見るが、返す要件と主題の検査は plugins/・libs/actions/ だけにする
 export function buildRequirements(files: readonly FeatureFile[], subjects: readonly Subject[]): Requirements {
   const seen = new Map<string, { readonly file: string, readonly line: number }>()
   const problems: string[] = []

@@ -168,7 +168,7 @@ if [ "${#violations[@]}" -gt 0 ]; then
     echo "  - <番号>: 紐づく Issue 番号を優先、Issue が無い場合は PR 番号"
     echo "  - <slug>: kebab-case 英字＋数字（連続ハイフン・末尾ハイフン・大文字不可）"
     echo ""
-    echo "テンプレート: .nx/nx-release/version-plan-template.md"
+    echo "テンプレート: libs/nx-release/version-plan-template.md"
     echo "=========================================="
     echo ""
     exit 1

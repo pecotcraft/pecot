@@ -13,7 +13,7 @@ import type { RunResult } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const SCRIPT = path.join(hooksDirectory, 'lib', 'pre-tool-use', 'tmp-path-warner.sh')
+const SCRIPT = path.join(hooksDirectory, 'src', 'pre-tool-use', 'tmp-path-warner.sh')
 
 function setUpConfig(hookCase: HookCase): HooksConfig {
   return givenStepSync('警告を有効にした設定がある', () => {

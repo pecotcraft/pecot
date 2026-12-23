@@ -13,7 +13,7 @@ import { ALLOWLIST } from '../../../../src/domain/allowlist.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
 const CALL_TIMEOUT_MS = 120_000
-// テスト用アカウントの資源の名前（plugins/pecot-tools/scripts/ci-aws-reader/template.yaml）
+// テスト用アカウントの資源の名前（libs/ci/templates/ci-aws-reader/template.yaml）
 const RESOURCE_PREFIX = 'pecot-ci-aws-reader-'
 const MISSING_NAME = `${RESOURCE_PREFIX}missing`
 // Athena のクエリの終わりを待つ上限と間隔

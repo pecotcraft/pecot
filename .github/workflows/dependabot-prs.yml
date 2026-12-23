@@ -1,5 +1,5 @@
 # 人の判断を待つ dependabot の PR を読み、ボードの Tracker の一覧にそろえる。
-# App の webhook と EventBridge Scheduler（.github/board-sync/ の Lambda）が、workflow_dispatch で起動する。
+# App の webhook と EventBridge Scheduler（libs/ci/src/board-sync/ の Lambda）が、workflow_dispatch で起動する。
 # schedule（毎時 47 分）は、AWS 側の障害に備えた最後の補助。security-alerts.yml の 17 分とずらす。
 # GITHUB_TOKEN は org の Projects を扱えないため、GitHub App のトークンを使う。
 # App は security alert 用とは分け、この用途専用のものを使う。

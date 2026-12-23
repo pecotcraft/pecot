@@ -322,14 +322,14 @@ describe('listed names', () => {
   it('プラグインのディレクトリの外のソースは、リポからのパスで挙げる', async () => {
     await explains('環境変数の読み取りの確認のテストです。プラグインのディレクトリの外にあるソースの場合に、指摘のパスをリポジトリのルートからのパスで返すことを確認します。')
     const input = givenStepSync('プラグインのディレクトリの外に、定義書に無い名前を読むソースがある', () => ({
-      pluginDir: 'actions',
-      authoredPath: 'actions/interface/authored.yaml',
+      pluginDir: 'libs/actions',
+      authoredPath: 'libs/actions/interface/authored.yaml',
       listed: [],
       sources: [{ path: 'libs/core/src/paths.ts', text: 'process.env[\'HOME\']\n' }],
     }))
     const findings = whenStepSync('環境変数の読み取りと定義書の整合を検証する', () => checkEnvironment(input))
     thenStepSync('リポのルートからのパスで指摘を返す', () => {
-      expect(findings).toEqual([{ file: 'actions/interface/authored.yaml', field: 'environment', reason: 'HOME is read by libs/core/src/paths.ts but not listed' }])
+      expect(findings).toEqual([{ file: 'libs/actions/interface/authored.yaml', field: 'environment', reason: 'HOME is read by libs/core/src/paths.ts but not listed' }])
     })
   })
 })

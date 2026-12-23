@@ -17,7 +17,7 @@ import { z } from 'zod'
 const TEMPLATES = path.resolve(import.meta.dirname, '../../../../workflows')
 const MANIFEST = path.resolve(import.meta.dirname, '../../../../templates/app/manifest.json')
 // commit してある github-ops の action の本体。runner と同じに、node で起動する
-const GITHUB_OPS_ACTION = path.resolve(import.meta.dirname, '../../../../../../../actions/github-ops/dist/index.js')
+const GITHUB_OPS_ACTION = path.resolve(import.meta.dirname, '../../../../../../../actions/github-ops/dist/index.mjs')
 const GITHUB_OPS_USES = '/actions/github-ops@'
 const INPUT = z.union([z.string(), z.number(), z.boolean()])
 const INPUTS = z.record(z.string(), INPUT)

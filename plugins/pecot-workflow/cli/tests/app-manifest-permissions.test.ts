@@ -1,5 +1,5 @@
 // 配布する GitHub App の manifest の権限が、ワークフローがトークンの発行で指定する権限と一致することを確かめる。
-// ワークフローは配布する写し（cli/workflows/）を読む。写しと actions/workflows/ の一致は actions/tests/templates.test.ts が確かめる。
+// ワークフローは配布する写し（cli/workflows/）を読む。写しと actions/workflows/ の一致は libs/actions/tests/templates.test.ts が確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 

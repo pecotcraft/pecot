@@ -10,16 +10,17 @@
 set -e
 
 # base/head 解決は affected テストのチェックと共有する lib を source する（同じ push range を評価するため）。
-# shellcheck source=../lib/push-range.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../lib/push-range.sh"
-# shellcheck source=../lib/nx-lanes.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../lib/nx-lanes.sh"
+# shellcheck source=../src/push-range.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../src/push-range.sh"
+# shellcheck source=../src/nx-lanes.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../src/nx-lanes.sh"
 
 RELEASE_RE="${PECOT_VERSION_PLAN_RELEASE_RE:-^chore\\(release\\)}"
 
 # 変更ファイル（stdin, NUL 区切り）が触れた release group を stdout へ出す。
 # 引数: nx.json・graph JSON・group 名一覧の書き出し先・repo root・nx 実行ファイル。
 # 終了コードは 0 = 判定済み、3 = 解析失敗、4 = 入れ子の project（stdout に名前）、5 = ignore を解決できない。
+# outside は、project の root の外にある配布物（ルートの actions/）を、配布する project に割り当てる表。
 touched_release_groups() {
     node -e '
         const fs = require("fs");
@@ -47,7 +48,10 @@ touched_release_groups() {
                     process.exit(4);
                 }
                 const roots = projects.sort((a, b) => b[1].length - a[1].length);
+                const outside = [["actions", "pecot-actions"]];
                 const owner = (f) => {
+                    const extra = outside.find(([r]) => under(f, r));
+                    if (extra) return extra[1];
                     const hit = roots.find(([, r]) => under(f, r));
                     return hit && hit[0];
                 };
@@ -112,7 +116,7 @@ ERROR: 次の push は release group [${groups}] のファイルを変更して�
        ブランチで足した version plan に該当 group の bump 宣言がありません。
 
 対処:
-  1. cp .nx/nx-release/version-plan-template.md .nx/version-plans/<番号>-<slug>.md
+  1. cp libs/nx-release/version-plan-template.md .nx/version-plans/<番号>-<slug>.md
      （<番号> は Issue/PR 番号、<slug> は kebab-case 英字＋数字）
   2. frontmatter で影響を受けた release group (${groups}) の bump 種別
      (patch/minor/major) を宣言（キーは group 名）
@@ -176,7 +180,7 @@ check_branch() {
         && printf '%s\n' "$authors" | grep -qxF 'dependabot[bot]'; then
         local plans_root
         plans_root=$(git rev-parse --show-toplevel 2>/dev/null || echo "")
-        if [ -z "$plans_root" ] || [ ! -f "$plans_root/.nx/nx-release/src/dependabot-plans.js" ]; then
+        if [ -z "$plans_root" ] || [ ! -f "$plans_root/libs/nx-release/src/dependabot-plans.js" ]; then
             skip_or_fail "dependabot-plans.js が見つからないため version plan check を skip"
             return $?
         fi
@@ -184,7 +188,7 @@ check_branch() {
             skip_or_fail "node が見つからないため version plan check を skip"
             return $?
         fi
-        (cd "$plans_root" && node .nx/nx-release/src/dependabot-plans.js --check --base "$from_sha" --head "$to_sha") || return 1
+        (cd "$plans_root" && node libs/nx-release/src/dependabot-plans.js --check --base "$from_sha" --head "$to_sha") || return 1
         echo "dependabot の更新の version plan は PR の commit で作るため、version plan check を skip" >&2
         return 0
     fi

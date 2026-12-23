@@ -17,12 +17,12 @@ on:
       - "package.json"
       - "pnpm-workspace.yaml"
       - "LICENSE"
-      - ".githooks/lib/mcp-publish-common.sh"
-      - ".githooks/scripts/attach-mcp-tgz.sh"
-      - ".githooks/scripts/origin-slug.mjs"
-      - ".githooks/scripts/dev-version.mjs"
-      - ".githooks/scripts/dev-superseded.mjs"
-      - ".githooks/scripts/dev-targets.mjs"
+      - "libs/ci/src/mcp-publish-common.sh"
+      - "libs/ci/bin/attach-mcp-tgz.sh"
+      - "libs/ci/bin/origin-slug.mjs"
+      - "libs/ci/bin/dev-version.mjs"
+      - "libs/ci/bin/dev-superseded.mjs"
+      - "libs/ci/bin/dev-targets.mjs"
       - ".devcontainer/**"
       - ".github/workflows/publish-npm.yml"
   workflow_dispatch:
@@ -188,9 +188,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" = "push" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            plugins="$(git diff --name-only --no-renames "$BEFORE" "$SHA" | node .githooks/scripts/dev-targets.mjs)"
+            plugins="$(git diff --name-only --no-renames "$BEFORE" "$SHA" | node libs/ci/bin/dev-targets.mjs)"
           else
-            plugins="$(node .githooks/scripts/dev-targets.mjs --all)"
+            plugins="$(node libs/ci/bin/dev-targets.mjs --all)"
           fi
           jq -e 'type == "array"' <<< "$plugins" > /dev/null
           echo "$plugins"
@@ -240,7 +240,7 @@ jobs:
           PLUGIN: ${{ matrix.plugin }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          version="$(node .githooks/scripts/dev-version.mjs "plugins/$PLUGIN/.claude-plugin/plugin.json" "$RUN_NUMBER")"
+          version="$(node libs/ci/bin/dev-version.mjs "plugins/$PLUGIN/.claude-plugin/plugin.json" "$RUN_NUMBER")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       # コンテナより先にホストで作り、持ち主をホストにそろえる。
@@ -266,9 +266,9 @@ jobs:
             PLUGIN
           runCmd: |
             cd /workspaces/base/pecot &&
-            if [ "$PLUGIN" = "pecot-visual" ]; then bash plugins/pecot-visual/scripts/release/audit-mcp-dist.sh --dev; fi &&
+            if [ "$PLUGIN" = "pecot-visual" ]; then bash plugins/pecot-visual/cli/bin/audit-mcp-dist.sh --dev; fi &&
             out="$(mktemp -d)" &&
-            bash "plugins/$PLUGIN/scripts/release/publish-mcp-dist.sh" --dry-run --version="$DEV_VERSION" --out-dir="$out" &&
+            bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh" --dry-run --version="$DEV_VERSION" --out-dir="$out" &&
             cd "$out" &&
             npm pack --ignore-scripts --pack-destination /workspaces/base/pecot/.pecot/tmp/dev-publish
 
@@ -316,8 +316,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            .githooks/scripts/dev-superseded.mjs
-            .githooks/scripts/dev-version.mjs
+            libs/ci/bin/dev-superseded.mjs
+            libs/ci/bin/dev-version.mjs
             plugins/${{ matrix.plugin }}/.claude-plugin/plugin.json
           sparse-checkout-cone-mode: false
 
@@ -332,7 +332,7 @@ jobs:
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          version="$(node .githooks/scripts/dev-version.mjs "plugins/$PLUGIN/.claude-plugin/plugin.json" "$RUN_NUMBER")"
+          version="$(node libs/ci/bin/dev-version.mjs "plugins/$PLUGIN/.claude-plugin/plugin.json" "$RUN_NUMBER")"
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Download package
@@ -361,7 +361,7 @@ jobs:
             exit 1
           fi
           next="$(npm view "$PACKAGE" dist-tags.next)"
-          superseded="$(node .githooks/scripts/dev-superseded.mjs "$next" "$RUN_NUMBER")"
+          superseded="$(node libs/ci/bin/dev-superseded.mjs "$next" "$RUN_NUMBER")"
           if [ "$superseded" = "true" ]; then
             echo "$MSG_STALE (next: $next)"
             echo "done=true" >> "$GITHUB_OUTPUT"

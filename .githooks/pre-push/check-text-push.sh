@@ -20,8 +20,8 @@ set -euo pipefail
 TEXT_FILES_RE='\.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash|bats|feature)$'
 
 here="$(dirname "${BASH_SOURCE[0]}")"
-# shellcheck source=../lib/push-range.sh
-source "$here/../lib/push-range.sh"
+# shellcheck source=../src/push-range.sh
+source "$here/../src/push-range.sh"
 
 declare -a tips=()
 while IFS= read -r tip; do

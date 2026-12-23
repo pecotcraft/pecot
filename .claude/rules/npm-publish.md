@@ -1,12 +1,12 @@
 ---
 paths:
   - ".github/workflows/publish-npm.yml"
-  - "plugins/*/scripts/release/publish-mcp-dist.sh"
-  - "plugins/*/scripts/release/finalize-dist.mjs"
-  - ".githooks/lib/mcp-publish-common.sh"
-  - ".githooks/scripts/dev-version.mjs"
-  - ".githooks/scripts/dev-superseded.mjs"
-  - ".githooks/scripts/dev-targets.mjs"
+  - "plugins/*/cli/bin/publish-mcp-dist.sh"
+  - "plugins/*/cli/bin/finalize-dist.mjs"
+  - "libs/ci/src/mcp-publish-common.sh"
+  - "libs/ci/bin/dev-version.mjs"
+  - "libs/ci/bin/dev-superseded.mjs"
+  - "libs/ci/bin/dev-targets.mjs"
 ---
 
 # 新しい @pecot/<name>-mcp を初めて npm に出す
@@ -22,7 +22,7 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 - npm 11.15.0 以上（`npm trust` の要件）
 - npm のアカウントの 2FA
 - npm の Organization `pecot`
-- `plugins/<plugin>/scripts/release/publish-mcp-dist.sh` がある
+- `plugins/<plugin>/cli/bin/publish-mcp-dist.sh` がある
 - `.github/workflows/publish-npm.yml` に、プラグイン名を足し終えている。直す箇所は、tag の正規表現・package 名の組み立て・input の description・エラー文（`MSG_BAD_TAG`）
 - npm のコマンドは、すべて out-dir（またはリポの外）で打つ。リポの中で打つと、ルートの package.json の devEngines で `EBADDEVENGINES` になる。対象は `npm login`・`npm publish`・`npm trust`・`npm deprecate`・`npm view`・`npm dist-tag`
 
@@ -33,7 +33,7 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 1. 配布ツリーを placeholder の版で作る。
 
    ```bash
-   bash plugins/<plugin>/scripts/release/publish-mcp-dist.sh --dry-run --version=0.0.0-placeholder.0 --out-dir="$(mktemp -d)"
+   bash plugins/<plugin>/cli/bin/publish-mcp-dist.sh --dry-run --version=0.0.0-placeholder.0 --out-dir="$(mktemp -d)"
    ```
 
    dry-run はタグの確認を飛ばし、`npm pack` までを行う。out-dir は実体のパスでリポの外にあり、空である必要がある。出力の `==> 配布ツリー:` の行のパスを使う。

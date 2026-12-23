@@ -76,7 +76,7 @@ def test_entry_wrapped_with_timing(script_dir: Path, hook_id: str) -> None:
     with then_step("entry が with-timing.sh で元のスクリプトを包み、元のスクリプトが実在する"):
         assert len(entries) == 1
         entry = entries[0].removeprefix("entry:").strip()
-        prefix = f".githooks/lib/with-timing.sh {hook_id} "
+        prefix = f".githooks/src/with-timing.sh {hook_id} "
         assert entry.startswith(prefix)
         wrapped = entry[len(prefix) :].split()[0]
         assert (config_dir.parents[1] / wrapped).is_file()
@@ -112,19 +112,19 @@ def _hook_files_pattern(script_dir: Path, hook_id: str) -> re.Pattern[str]:
         # 宣言の抜けを探す静的解析（test_nx_env_inputs.py）が探す範囲と、その解析が読む nx.json。
         # ここが外れると、未宣言の環境変数を足しただけの push で解析が起動しない。
         # その結果、キャッシュの誤再利用に気づけなくなる (#1225)。
-        "plugins/pecot-tools/scripts/ci/run-tests.sh",
-        "plugins/pecot-tools/scripts/ci/install.sh",
-        "plugins/pecot-visual/scripts/ci/run-lint.sh",
-        "plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
-        "plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
+        "plugins/pecot-tools/cli/bin/run-tests.sh",
+        "plugins/pecot-tools/cli/bin/install.sh",
+        "plugins/pecot-visual/cli/bin/run-lint.sh",
+        "plugins/pecot-visual/cli/bin/check-pm-guard.sh",
+        "plugins/pecot-visual/cli/src/pnpm-lib.sh",
         "plugins/pecot-visual/cli/package.json",
         "plugins/pecot-visual/package.json",
         "plugins/pecot-visual/cli/vitest.config.ts",
         "plugins/pecot-visual/cli/vitest.e2e.config.ts",
         "plugins/pecot-visual/cli/src/infra/drawio/pdf.ts",
         "plugins/pecot-visual/cli/tests/e2e/mcp-tools.test.ts",
-        "plugins/pecot-visual/scripts/pptx-compare/lib/cli-dist.mjs",
-        "plugins/pecot-visual/scripts/pptx-compare/tests/compare-pptx.bats",
+        "plugins/pecot-visual/cli/bin/catalog.mjs",
+        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
         "plugins/pecot-workflow/cli/src/cli.ts",
         "plugins/pecot-workflow/cli/tests/hooks/_helpers/run.ts",
         "nx.json",
@@ -201,7 +201,7 @@ def test_plugin_validate_runs_when_definitions_change(script_dir: Path, changed_
     "changed_path",
     [
         "plugins/pecot-workflow/project.json",
-        "plugins/pecot-workflow/scripts/ci/tests/test_x.py",
+        "plugins/pecot-workflow/cli/tests/ci/test_x.py",
         "README.md",
     ],
 )
@@ -231,7 +231,7 @@ _LONG_SENTENCE = "あ" * 101 + "。"
         "nx.json",
         "plugins/pecot-workflow/hooks/hooks.json",
         "libs/text-rules/package-lock.json",
-        "plugins/pecot-visual/scripts/page-compare/tests/compare-pages.bats",
+        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
         "plugins/pecot-workflow/cli/tests/features/w-quick.feature",
     ],
 )
@@ -262,7 +262,7 @@ _IGNORED_TEXT_PATHS = [
     "plugins/pecot-visual/CHANGELOG.md",
     "plugins/pecot-workflow/cli/tests/parity/golden/pr-create-ok.json",
     "libs/workflow-core/tests/python-output/sections.json",
-    ".nx/nx-release/tests/_fixtures/dependabot-real.json",
+    "libs/nx-release/tests/_fixtures/dependabot-real.json",
     ".specify/templates/spec-template.md",
     ".claude/skills/speckit-plan/SKILL.md",
     ".claude/skills/speckit-notes.md",
@@ -276,7 +276,7 @@ _KEPT_TEXT_PATHS = [
     "plugins/pecot-workflow/docs-guide.md",
     "plugins/pecot-workflow/cli/tests/parity/run.ts",
     "plugins/pecot-workflow/cli/src/python-output/x.ts",
-    ".nx/nx-release/tests/dependabot-plans.test.mjs",
+    "libs/nx-release/tests/dependabot-plans.test.mjs",
     "plugins/pecot-workflow/specs/x.md",
 ]
 
@@ -468,7 +468,7 @@ def test_local_hooks_use_unsupported_languages(script_dir: Path) -> None:
 #
 # hook の実体が `pre-commit/`・`commit-msg/`・`pre-push/` の直下にあるとき、
 # そのディレクトリ名がその hook の stages と一致する。
-# `.githooks/ci/` 直下に実体がある hook は manual で動く。
+# `libs/ci/bin/` 直下に実体がある hook は manual で動く。
 
 _STAGE_DIRS = ("pre-commit", "commit-msg", "pre-push")
 
@@ -572,17 +572,17 @@ def test_stage_dir_matches_stages(script_dir: Path) -> None:
         assert mismatched == []
 
 
-@allure.title("`.githooks/ci/` 直下のスクリプトを使う hook は、manual の stage だけで動く")
+@allure.title("`libs/ci/bin/` 直下のスクリプトを使う hook は、manual の stage だけで動く")
 def test_ci_dir_hooks_run_only_in_manual(script_dir: Path) -> None:
-    """`.githooks/ci/` 直下にスクリプトを置く local hook のテストです。1 件以上存在し、すべての `stages` が `manual` だけであることを確認します。"""
+    """`libs/ci/bin/` 直下にスクリプトを置く local hook のテストです。1 件以上存在し、すべての `stages` が `manual` だけであることを確認します。"""
     with given_step(".pre-commit-config.yaml がある"):
         config_dir = script_dir
-    with when_step(".githooks/ci/ 直下のスクリプトを使う hook を集める"):
+    with when_step("libs/ci/bin/ 直下のスクリプトを使う hook を集める"):
         blocks = _local_hook_blocks(_config_text(config_dir))
         ci_hooks = {
             hook_id: script
             for hook_id, script in _local_scripts(config_dir).items()
-            if (parts := Path(script).parts)[:2] == (".githooks", "ci") and len(parts) == 3
+            if (parts := Path(script).parts)[:3] == ("libs", "ci", "bin") and len(parts) == 4
         }
     with then_step("1 件以上存在し、どれも stages は manual だけになる"):
         assert ci_hooks

@@ -12,7 +12,7 @@
         "description": "リポジトリ全体の依存導入は、root の project の install が 1 回の nx 実行につき 1 回だけ行う (#1080, #113)。各テストスイートはこの install を dependsOn で参照する。nx の task graph は、同じ project:target を 1 タスクにまとめる。そのため、実行するテストスイートが何本あっても、導入は 1 回になる。本ターゲットは pnpm を打たず、導入の後に scripts の package manager 自己呼び出しガード (#1217) を確かめる。cache: false は明示的な宣言。ガードは node_modules の状態に依らないが、cache を付けると、確認が 0 回になる。"
       },
       "options": {
-        "command": "bash scripts/ci/check-pm-scripts.sh",
+        "command": "bash cli/bin/check-pm-scripts.sh",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -24,6 +24,9 @@
         "!{projectRoot}/cli/**/tests/**/*",
         "!{projectRoot}/cli/**/*.test.*",
         "!{projectRoot}/cli/dist/**/*",
+        "!{projectRoot}/cli/bin/*.sh",
+        "!{projectRoot}/cli/bin/finalize-dist.mjs",
+        "!{projectRoot}/cli/src/pnpm-lib.sh",
         "sharedGlobals"
       ],
       "options": {
@@ -45,6 +48,7 @@
       "dependsOn": ["install", "build-cli"],
       "inputs": [
         "{projectRoot}/cli/src/**/*",
+        "!{projectRoot}/cli/src/pnpm-lib.sh",
         "{projectRoot}/cli/tests/features/**/*",
         "!{projectRoot}/cli/tests/features/runs/**/*",
         "!{projectRoot}/cli/tests/features/**/*.md",
@@ -72,11 +76,17 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{projectRoot}/cli/**/*",
+        "!{projectRoot}/cli/bin/install.sh",
+        "!{projectRoot}/cli/bin/run-lint.sh",
+        "!{projectRoot}/cli/bin/publish-mcp-dist.sh",
+        "!{projectRoot}/cli/bin/finalize-dist.mjs",
+        "!{projectRoot}/cli/docs/**/*",
+        "!{projectRoot}/cli/tests/release/**/*",
         "{projectRoot}/interface/**/*",
         "{workspaceRoot}/libs/interface-spec/src/domain/diff.ts",
         "{workspaceRoot}/libs/interface-spec/src/domain/schema.ts",
@@ -92,7 +102,7 @@
         "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。.claude-plugin/plugin.json・.mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全テストスイートに引く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
+        "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=cli && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-cli/allure-results",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -101,18 +111,21 @@
       "inputs": [
         "{workspaceRoot}/.githooks/test-levels.txt",
         "{projectRoot}/test-levels.txt",
-        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
-        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
         "{workspaceRoot}/package.json",
-        "{projectRoot}/scripts/release/**/*",
+        "{projectRoot}/cli/bin/publish-mcp-dist.sh",
+        "{projectRoot}/cli/bin/finalize-dist.mjs",
+        "{projectRoot}/cli/docs/mcp-dist-README.md",
+        "{projectRoot}/cli/tests/release/**/*",
         "{workspaceRoot}/LICENSE",
-        "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",
-        "{workspaceRoot}/.githooks/scripts/attach-mcp-tgz.sh",
-        "{workspaceRoot}/.githooks/scripts/origin-slug.mjs",
-        "{workspaceRoot}/.githooks/scripts/tests/call-bash-function.sh",
-        "{workspaceRoot}/.githooks/scripts/tests/attach-mcp-tgz.bats",
-        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common.bats",
-        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common-steps.sh",
+        "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+        "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+        "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+        "{workspaceRoot}/libs/ci/tests/call-bash-function.sh",
+        "{workspaceRoot}/libs/ci/tests/attach-mcp-tgz.bats",
+        "{workspaceRoot}/libs/ci/tests/mcp-publish-common.bats",
+        "{workspaceRoot}/libs/ci/tests/mcp-publish-common-steps.sh",
         "sharedGlobals",
         "pecotToolsPluginTestGlobals"
       ],
@@ -123,7 +136,7 @@
         "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。publish のテストは npm の依存解決で外部レジストリの状態を読み、その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに本テストスイートを実行しないため。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。掃除は .pecot/tmp/release-npm-cache/pecot-tools を消す。本テストスイートの publish は --skip-build で共有の cli/dist を複製するだけなので、test-cli と並行して動いても dist を奪い合わない (#1235)。"
       },
       "options": {
-        "command": "rm -rf test-results/test-release/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-tools\" bash scripts/ci/run-tests.sh --scope=release",
+        "command": "rm -rf test-results/test-release/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-tools\" bash cli/bin/run-tests.sh --scope=release",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -131,6 +144,13 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/cli/**/*",
+        "!{projectRoot}/cli/bin/install.sh",
+        "!{projectRoot}/cli/bin/check-pm-scripts.sh",
+        "!{projectRoot}/cli/bin/run-tests.sh",
+        "!{projectRoot}/cli/bin/publish-mcp-dist.sh",
+        "!{projectRoot}/cli/bin/finalize-dist.mjs",
+        "!{projectRoot}/cli/docs/**/*",
+        "!{projectRoot}/cli/tests/release/**/*",
         "{workspaceRoot}/libs/interface-spec/src/domain/diff.ts",
         "{workspaceRoot}/libs/interface-spec/src/domain/schema.ts",
         "{workspaceRoot}/libs/interface-spec/src/domain/utility.ts",
@@ -150,7 +170,7 @@
         "{projectRoot}/interface/generated.json"
       ],
       "options": {
-        "command": "bash scripts/ci/run-lint.sh --scope=cli",
+        "command": "bash cli/bin/run-lint.sh --scope=cli",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -162,14 +182,14 @@
       "options": {
         "//forwardAllArgs-reason": "既定 true だと --dryRun=true が末尾に注入される。dry-run は NX_DRY_RUN で受ける (#1056)。",
         "forwardAllArgs": false,
-        "command": "bash scripts/release/publish-mcp-dist.sh",
+        "command": "bash cli/bin/publish-mcp-dist.sh",
         "cwd": "plugins/pecot-tools"
       }
     }
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/version-actions.js",
+      "versionActions": "./libs/nx-release/src/version-actions.js",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

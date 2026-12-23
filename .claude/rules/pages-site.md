@@ -3,8 +3,8 @@ paths:
   - ".github/workflows/pages-build.yml"
   - ".github/workflows/pages-deploy.yml"
   - ".github/workflows/test-report.yml"
-  - ".githooks/scripts/pages_site/**"
-  - ".githooks/scripts/test_report/**"
+  - "libs/ci/src/pages_site/**"
+  - "libs/ci/src/test_report/**"
   - ".github/rulesets/pages-store.json"
   - ".github/rulesets/release-tags.json"
   - "libs/interface-spec/docs/**"
@@ -42,7 +42,7 @@ paths:
   - job summary は API で読めない。手元で読むときは、同じ判定を次のコマンドで出す
 
     ```bash
-    python3 .githooks/scripts/pages_site/verify.py --run-id <run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
+    python3 libs/ci/src/pages_site/verify.py --run-id <run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
     ```
 
   - 受ける run なら、artifact を `--out` の親の `pages-raw` に落とし（前の中身は消す）、`--out` に写す。`--out` は、上のように `.pecot/work/<Issue番号>/` の 1 段下にする
@@ -81,7 +81,7 @@ paths:
 ## テストレポート
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
-レポートのテストスイートは、`.githooks/scripts/test_report/report-lanes.json` の `results` を持つ 37 本。
+レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 38 本。
 `ci_only` が true の `test-features-system` の 4 本は、`test-report.yml` では実行しない。開発版とリリース版は、ci の run がテスト環境の鍵で実行した結果だけを使う。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
@@ -166,11 +166,11 @@ paths:
 
   ```bash
   # side の job と同じ判定（リリース版の材料）
-  python3 .githooks/scripts/pages_site/release_sources.py --report release --main origin/main
+  python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main
   # side の job と同じ判定（開発版の材料。API を読むだけ）
-  python3 .githooks/scripts/test_report/dev_sources.py resolve --head origin/main --repo pecotcraft/pecot
+  python3 libs/ci/src/test_report/dev_sources.py resolve --head origin/main --repo pecotcraft/pecot
   # verify の job と同じ判定
-  python3 .githooks/scripts/pages_site/verify.py --run-id <test-report.yml の run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
+  python3 libs/ci/src/pages_site/verify.py --run-id <test-report.yml の run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
   ```
 
 - 保管の push は、`store.py` が出力を捨てるので、GitHub が出す 50 MB 超の警告はログに出ない。大きさは次のコマンドで読む。手元の clone は `pages-store` を取らないので、API で読む
@@ -201,7 +201,7 @@ S3 の `release/history.jsonl` は、`history-get` の job が取り、`history-
 ```bash
 # 見たいテストスイートを動かす（例: pecot-tools:test-cli）
 pnpm exec nx run pecot-tools:test-cli
-python3 .githooks/scripts/test_report/generate.py --local --output <作業ディレクトリ>
+python3 libs/ci/src/test_report/generate.py --local --output <作業ディレクトリ>
 pnpm exec allure open <作業ディレクトリ>
 ```
 
@@ -215,12 +215,12 @@ pnpm exec allure open <作業ディレクトリ>
 | 見る所 | 理由 |
 |---|---|
 | `libs/interface-spec/tests/site/report-links.test.ts` | `?tags=` の絞り込みと、要件の ID のリンクを、作ったレポートを Chromium で開いて確かめる |
-| `.githooks/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
+| `libs/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
 | `allurerc.mjs` の `groupBy`・`reportLanguage`・`historyLimit` | 木の段・画面の言葉・履歴の数が変わりうる |
-| `allurerc.mjs` の `categories` と、`.githooks/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
-| `.githooks/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
-| `.githooks/scripts/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
+| `allurerc.mjs` の `categories` と、`libs/ci/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
+| `libs/ci/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
+| `libs/ci/src/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
 | `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと、`layer` でまとめる時間のグラフは、`layer` の値（`test-levels.txt` のテストレベル）で集める。`allurerc.mjs` の `charts` は `defaultChartsConfig` の写しに、ピラミッドの `layers` を足したもの。既定のグラフが変わったら、`charts` も合わせる |
 
 ## 管理者の設定

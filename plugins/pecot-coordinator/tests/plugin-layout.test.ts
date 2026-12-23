@@ -22,7 +22,6 @@ const ALLOWED_FILES = new Set([
   'eslint.config.js',
   'test-levels.txt',
   '.gitignore',
-  'scripts/tsc.mjs',
 ])
 const ALLOWED_DIRECTORIES = ['skills/', 'tests/']
 // 依存の導入とテストスイートが作るもの。git は追跡しない

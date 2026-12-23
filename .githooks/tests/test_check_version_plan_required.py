@@ -47,7 +47,7 @@ pecot-visual=plugins/pecot-visual
 pecot-tools=plugins/pecot-tools
 text-rules=libs/text-rules
 workflow-core=libs/workflow-core
-nx-release=.nx/nx-release
+nx-release=libs/nx-release
 interface-spec=libs/interface-spec
 pecot-workflowx=plugins/pecot-workflowx"""
 
@@ -186,7 +186,7 @@ def vpr_repo(git_repo: Callable[..., Path], mock_bin, git, git_rev_parse) -> _Vp
         "plugins/pecot-tools/cli",
         "libs/text-rules/tests",
         ".nx/version-plans",
-        ".nx/nx-release",
+        "libs/nx-release",
     ):
         (repo / d).mkdir(parents=True, exist_ok=True)
     (repo / "README.md").write_text("main\n")
@@ -471,8 +471,8 @@ def _authored_feature(h: _VprRepo, authors: list[str]) -> str:
 
 
 _DIST_FILES = (
-    "plugins/pecot-visual/scripts/release/dist-manifest.mjs",
-    "plugins/pecot-visual/scripts/release/self-exec.mjs",
+    "plugins/pecot-visual/cli/bin/dist-manifest.mjs",
+    "plugins/pecot-visual/cli/src/self-exec.mjs",
     "plugins/pecot-visual/cli/package.json",
     "plugins/pecot-visual/assets/slidev/package.json",
     "plugins/pecot-visual/assets/slidev/scripts/eslint/_shared/package.json",
@@ -494,7 +494,7 @@ updated-dependencies:
 def _install_real_plans(h: _VprRepo) -> None:
     """本物の dependabot-plans.js と、その依存（dist-manifest と package.json）を temp repo へ写す。"""
     shutil.copytree(
-        _REPO_ROOT / ".nx/nx-release/src", h.repo / ".nx/nx-release/src", dirs_exist_ok=True
+        _REPO_ROOT / "libs/nx-release/src", h.repo / "libs/nx-release/src", dirs_exist_ok=True
     )
     for rel in _DIST_FILES:
         dst = h.repo / rel
@@ -548,7 +548,7 @@ def _commit_plan_as_actions(h: _VprRepo) -> str:
 
 def _stub_plans_ok(h: _VprRepo) -> None:
     """--check が常に通るスタブ。author 判定の分岐だけを見るテストで使う。"""
-    src = h.repo / ".nx/nx-release/src"
+    src = h.repo / "libs/nx-release/src"
     src.mkdir(parents=True, exist_ok=True)
     (src / "dependabot-plans.js").write_text("process.exit(0);\n")
 
@@ -598,7 +598,7 @@ def test_38b_check_receives_base_and_head(script_dir: Path, vpr_repo: _VprRepo, 
     """`dependabot-plans.js` を、引数を記録するスタブに差し替える場合のテストです。`--check --base <main の SHA> --head <push する SHA>` の引数で呼ばれることを確認します。"""
     with given_step("引数を記録する dependabot-plans.js のスタブと、dependabot の commit がある"):
         sha = _authored_feature(vpr_repo, [_DEPENDABOT])
-        src = vpr_repo.repo / ".nx/nx-release/src"
+        src = vpr_repo.repo / "libs/nx-release/src"
         src.mkdir(parents=True, exist_ok=True)
         (src / "dependabot-plans.js").write_text(
             'require("node:fs").writeFileSync("argv.txt", process.argv.slice(2).join(" "));'
@@ -823,9 +823,9 @@ def test_12_pass_files_outside_projects(script_dir: Path, vpr_repo: _VprRepo, ru
 
 @allure.title("release group に入っていない project だけを変更した場合は、成功する")
 def test_13_pass_project_outside_groups(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
-    """`.nx/nx-release` の `nx-release` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
+    """`libs/nx-release` の `nx-release` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
     with given_step("group に入らない project だけを変更した feature ブランチがある"):
-        feature_sha = _commit_feature(vpr_repo, {".nx/nx-release/src/probe.js": "// probe\n"})
+        feature_sha = _commit_feature(vpr_repo, {"libs/nx-release/src/probe.js": "// probe\n"})
         vpr_repo.stub_nx()
     with when_step("check-version-plan-required.sh を実行する"):
         result = _run(script_dir, vpr_repo, run_script, to_ref=feature_sha)
@@ -1635,13 +1635,12 @@ def test_real_07_pass_dev_only_files_without_plan(real_nx: _RealNx) -> None:
         real_nx.case("real-07")
         for rel in (
             "plugins/pecot-workflow/cli/tests/probe.test.ts",
-            "plugins/pecot-tools/scripts/ci/probe.sh",
+            "plugins/pecot-tools/cli/bin/run-lint.sh",
             "plugins/pecot-visual/cli/eslint.config.js",
-            "plugins/pecot-visual/scripts/pptx-compare/probe.mjs",
             "libs/text-rules/vitest.config.ts",
-            "plugins/pecot-workflow/scripts/ci/run-tests.sh",
+            "plugins/pecot-workflow/cli/bin/run-tests.sh",
             "plugins/pecot-workflow/interface/authored.yaml",
-            "plugins/pecot-workflow/cli/scripts/export-interface.ts",
+            "plugins/pecot-workflow/cli/bin/export-interface.ts",
         ):
             path = real_nx.probe / rel
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1671,13 +1670,13 @@ def test_real_08_block_slidev_eslint_config(real_nx: _RealNx) -> None:
         assert "release group [pecot-visual]" in result.stderr
 
 
-@allure.title("実際の nx で、scripts/ci の glob が及ばないスクリプトの変更は、失敗する")
+@allure.title("実際の nx で、リリースのスクリプトと導入の手順のスクリプトの変更は、失敗する")
 def test_real_09_block_scripts_outside_ci(real_nx: _RealNx) -> None:
-    """実際の nx を使い、`publish-mcp-dist.sh` と `dev-install-lib.sh` を、それぞれ変更する場合のテストです。`scripts/ci/` の glob が及ばないため、どちらも終了コード 1 で終わり、該当する group を出力することを確認します。"""
-    with given_step("scripts/ci/ の外にある 2 つのスクリプトを変更する対象にする"):
+    """実際の nx を使い、`publish-mcp-dist.sh` と `dev-install-lib.sh` を、それぞれ変更する場合のテストです。除外の一覧に無いため、どちらも終了コード 1 で終わり、該当する group を出力することを確認します。"""
+    with given_step("除外の一覧に無い 2 つのスクリプトを変更する対象にする"):
         cases = (
-            ("real-09a", "plugins/pecot-tools/scripts/release/publish-mcp-dist.sh", "pecot-tools"),
-            ("real-09b", "plugins/pecot-visual/scripts/ci/dev-install-lib.sh", "pecot-visual"),
+            ("real-09a", "plugins/pecot-tools/cli/bin/publish-mcp-dist.sh", "pecot-tools"),
+            ("real-09b", "plugins/pecot-visual/cli/src/dev-install-lib.sh", "pecot-visual"),
         )
     with when_step("スクリプトを 1 つずつ変更してコミットし、実 nx でフックを動かす"):
         results = []
@@ -1691,3 +1690,27 @@ def test_real_09_block_scripts_outside_ci(real_nx: _RealNx) -> None:
         for rel, group, result in results:
             assert result.returncode == 1, f"{rel}: {result.stderr}"
             assert f"release group [{group}]" in result.stderr
+
+
+@allure.title(
+    "実際の nx で、ルートの actions/ の配布物だけの変更は、pecot-actions の group を示して失敗する"
+)
+def test_real_10_block_root_actions_outputs(real_nx: _RealNx) -> None:
+    """実際の nx を使い、ルートの `actions/` の `action.yml` とワークフローを、それぞれ変更する場合のテストです。pecot-actions の root の外にある配布物のため、どちらも終了コード 1 で終わり、`release group [pecot-actions]` を出力することを確認します。"""
+    with given_step("ルートの actions/ の 2 つのファイルを変更する対象にする"):
+        cases = (
+            ("real-10a", "actions/board-sync/action.yml"),
+            ("real-10b", "actions/workflows/pecot-board-sync.yml"),
+        )
+    with when_step("ファイルを 1 つずつ変更してコミットし、実 nx でフックを動かす"):
+        results = []
+        for case, rel in cases:
+            real_nx.case(case)
+            path = real_nx.probe / rel
+            path.write_text(path.read_text() + "\n")
+            real_nx.commit()
+            results.append((rel, real_nx.run_hook()))
+    with then_step("どちらも終了コード 1 で終わり、pecot-actions の group を出力する"):
+        for rel, result in results:
+            assert result.returncode == 1, f"{rel}: {result.stderr}"
+            assert "release group [pecot-actions]" in result.stderr

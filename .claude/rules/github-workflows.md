@@ -19,7 +19,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 `fetch-depth: 0` の `actions/checkout` には、`filter: blob:none` を `fetch-depth` の直後に付ける。
 全部のブランチを取ると、保管ブランチ `pages-store`（展開で数百 MB）まで入る。`filter` を付けると、blob は読むものだけをその場で取る。
-`.githooks/tests/test_workflow_checkouts.py` が、全 workflow でこれを固定する。
+`libs/ci/tests/test_workflow_checkouts.py` が、全 workflow でこれを固定する。
 
 # workflow の一覧
 
@@ -32,7 +32,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-workflow` の書き先は、CI 専用のテスト環境 `pecotcraft/pecot-ci-sandbox` とボード 33。job の環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - `pecot-workflow:test-features-system` は、concurrency の group `pecot-ci-sandbox-writer` で順番を待つ。`queue: max` を付けているので、ほかの run と同時に実行されず、取り消されない。
-      テストの実行の前と後に、`sandbox-sweep.sh` が PR の番号の付いた Issue・PR・ブランチを削除し、main のワークフローのファイルを戻す。取り消された run が残したものを片付けるためだ
+      テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
@@ -73,7 +73,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する
   - `actions/workflows/pecot-github-ops.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
 - `pecot-review.yml`: PR を w-review スキルでレビューし、指摘を PR に投稿する。`actions/workflows/pecot-review.yml` の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
-  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。`actions/workflows/pecot-review.yml` との差は `.githooks/tests/test_review_workflow_copy.py` が確かめる
+  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。`actions/workflows/pecot-review.yml` との差は `libs/ci/tests/test_review_workflow_copy.py` が確かめる
 - `pecot-handoff.yml`: マージされた PR の結果を、w-handoff スキルで Epic と後続の Issue にコメントとして投稿する。`actions/workflows/pecot-handoff.yml` の写し
 - `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
   Scheduler（毎時）だけが起こし、変数 `PECOT_ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない

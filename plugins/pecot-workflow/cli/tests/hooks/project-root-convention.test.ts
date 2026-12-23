@@ -12,13 +12,13 @@ import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const entryPoints = globSync('*.sh', { cwd: hooksDirectory }).toSorted(comparePathParts)
-const libraryScripts = globSync('lib/**/*.sh', { cwd: hooksDirectory })
+const libraryScripts = globSync('src/**/*.sh', { cwd: hooksDirectory })
   .filter(relative => !relative.split('/').includes('tests'))
   .toSorted(comparePathParts)
 
 const INPUT_LINE = 'INPUT=$(cat)'
-// lib/core を指す変数。CORE_DIR を定義するエントリポイントは $CORE_DIR 経由に限る。
-const SOURCE_PATTERN = /^source "\$(?<variable>[A-Z_]+)(?<core>\/lib\/core)?\/project-root\.sh" "\$INPUT"$/u
+// src/core を指す変数。CORE_DIR を定義するエントリポイントは $CORE_DIR 経由に限る。
+const SOURCE_PATTERN = /^source "\$(?<variable>[A-Z_]+)(?<core>\/src\/core)?\/project-root\.sh" "\$INPUT"$/u
 const FALLBACK_PATTERN = /\$\{CLAUDE_PROJECT_DIR:?-[^}]/u
 // `git` の直後（大域オプションを挟んでも）に `-C` が無いまま rev-parse --show-toplevel を呼ぶ形。
 
@@ -35,10 +35,10 @@ function offendingLines(relative: string, pattern: Readonly<RegExp>): string[] {
 }
 
 describe('hooks の基準ディレクトリの規約', () => {
-  it('エントリポイントと lib のスクリプトを下限以上の数で列挙できる', async () => {
-    await explains('hooks の基準ディレクトリ（`CLAUDE_PROJECT_DIR`）の規約の静的なテストです。エントリポイントと lib のスクリプトを列挙した場合に、件数が下限（5 件と 20 件）以上であることを確認します。')
-    const minimums = givenStepSync('エントリポイントの件数の下限が 5 件、lib のスクリプトの件数の下限が 20 件になっている', () => ({ entry: 5, library: 20 }))
-    const counts = whenStepSync('エントリポイントと lib のスクリプトを列挙して数える', () => ({ entry: entryPoints.length, library: libraryScripts.length }))
+  it('エントリポイントと src のスクリプトを下限以上の数で列挙できる', async () => {
+    await explains('hooks の基準ディレクトリ（`CLAUDE_PROJECT_DIR`）の規約の静的なテストです。エントリポイントと src のスクリプトを列挙した場合に、件数が下限（5 件と 20 件）以上であることを確認します。')
+    const minimums = givenStepSync('エントリポイントの件数の下限が 5 件、src のスクリプトの件数の下限が 20 件になっている', () => ({ entry: 5, library: 20 }))
+    const counts = whenStepSync('エントリポイントと src のスクリプトを列挙して数える', () => ({ entry: entryPoints.length, library: libraryScripts.length }))
     thenStepSync('件数がどちらも下限以上になっている', () => {
       expect(counts.entry).toBeGreaterThanOrEqual(minimums.entry)
       expect(counts.library).toBeGreaterThanOrEqual(minimums.library)
@@ -62,13 +62,13 @@ describe('hooks の基準ディレクトリの規約', () => {
       const base = directoryVariables.get(source?.groups?.['variable'] ?? '')
       expect(base, `${row.label}: 変数を解決できません`).toBeDefined()
       const core = (source?.groups?.['core'] ?? '').replace(/^\/+/u, '')
-      expect(path.join(base ?? '', core, 'project-root.sh')).toBe(path.join(hooksDirectory, 'lib', 'core', 'project-root.sh'))
+      expect(path.join(base ?? '', core, 'project-root.sh')).toBe(path.join(hooksDirectory, 'src', 'core', 'project-root.sh'))
     })
   })
 
   it.for(libraryScripts.map(label => ({ label })))('$label に CLAUDE_PROJECT_DIR の独自の fallback は無い', async (row) => {
-    await explains(`hooks の基準ディレクトリの規約の静的なテストです。lib のスクリプト \`${row.label}\` を読んだ場合に、\`CLAUDE_PROJECT_DIR\` の独自の fallback が無いことを確認します。`)
-    const target = givenStepSync('lib のスクリプトの相対パスがある', () => row.label)
+    await explains(`hooks の基準ディレクトリの規約の静的なテストです。src のスクリプト \`${row.label}\` を読んだ場合に、\`CLAUDE_PROJECT_DIR\` の独自の fallback が無いことを確認します。`)
+    const target = givenStepSync('src のスクリプトの相対パスがある', () => row.label)
     const offending = whenStepSync('fallback の行を探す', () => offendingLines(target, FALLBACK_PATTERN))
     thenStepSync('fallback の行が無い', () => {
       expect(offending, `${row.label}: CLAUDE_PROJECT_DIR の独自 fallback があります。基準ディレクトリはエントリポイントの project-root.sh が決めます`).toEqual([])
@@ -92,8 +92,8 @@ describe('hooks の基準ディレクトリの規約', () => {
   })
 
   it.for(libraryScripts.map(label => ({ label })))('$label はプロセスの cwd を基準にした git rev-parse --show-toplevel を呼ばない', async (row) => {
-    await explains(`hooks の基準ディレクトリの規約の静的なテストです。lib のスクリプト \`${row.label}\` を読んだ場合に、プロセスの cwd 基準の \`git rev-parse --show-toplevel\` を呼ばないことを確認します。`)
-    const target = givenStepSync('lib のスクリプトの相対パスがある', () => row.label)
+    await explains(`hooks の基準ディレクトリの規約の静的なテストです。src のスクリプト \`${row.label}\` を読んだ場合に、プロセスの cwd 基準の \`git rev-parse --show-toplevel\` を呼ばないことを確認します。`)
+    const target = givenStepSync('src のスクリプトの相対パスがある', () => row.label)
     const offending = whenStepSync('toplevel を呼ぶ行を探す', () => offendingLines(target, CWD_TOPLEVEL_PATTERN))
     thenStepSync('cwd 基準の呼び出しが無い', () => {
       expect(offending, `${row.label}: プロセス cwd 基準の \`git rev-parse --show-toplevel\` があります。別ディレクトリを調べるときは \`git -C <dir>\` で対象を明示してください`).toEqual([])

@@ -37,14 +37,14 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 写しの REST の版は、pecot の action が REST へ送る版と同じにします。版は `libs/workflow-core/src/infra/github/client.ts` の `DEFAULT_API_VERSION` です。`--api-version` を省くと、その版になります。
 
 ```bash
-pnpm --dir actions exec tsx scripts/issue-surface-extract.ts --out ../plugins/pecot-workflow/interface/github-issue-surface.json
+pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
 ```
 
 PR の CI は写しだけを読み、GitHub には取りに行きません。
 
 ## 定期の確かめ
 
-`.github/workflows/issue-surface-drift.yml` が、GitHub の今のスキーマを写しと比べます。`.github/board-sync/` の Lambda の Scheduler が、毎時 dispatch します。
+`.github/workflows/issue-surface-drift.yml` が、GitHub の今のスキーマを写しと比べます。`libs/ci/src/board-sync/` の Lambda の Scheduler が、毎時 dispatch します。
 
 差は、pecot の action の tracker-sync が立てる Tracker と同じ形の Tracker 1 件にまとめます。ラベルは `issue-surface` で、題は `[Tracker] GitHub issue surface — <立てた日>` です。
 本文には、`list-begin`・`list-end` の間に、見ている先（`## Source`）と、増えた項目（`## Added`）・消えた項目（`## Removed`）の `id` だけを並べます。
@@ -61,7 +61,7 @@ Tracker ができたら、「写しを作り直す」の手順で写しを作り
 比べは、pecot の action の tracker-sync（`source: issue-surface`、入力 `surface-file` に写しのパス）が行います。
 結果だけを見るときは、公式の MCP の `actions_run_trigger`（`run_workflow`）で `issue-surface-drift.yml` を起動します。`inputs` は `{"dry-run":"true"}` にします。
 `get_job_logs` で読むログに、書き込まずに予定の操作（`dry-run: would create …` など）が出ます。直した tracker-sync を確かめるときは、`ref` に作業ブランチを渡します。
-比べと Tracker の扱いの振る舞いは、`actions/tests/interface/tracker-sync-issue-surface.test.ts` が持ちます。
+比べと Tracker の扱いの振る舞いは、`libs/actions/tests/interface/tracker-sync-issue-surface.test.ts` が持ちます。
 
 ## カバレッジのテストが落ちたとき
 

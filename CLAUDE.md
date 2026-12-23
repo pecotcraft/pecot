@@ -9,21 +9,22 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | ディレクトリ | 役割 | nx project | テストスイート（target） |
 |---|---|---|---|
 | `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-system` / `test-features-eval` / `test-features-records` |
-| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-compare` / `test-release` / `test-skills` / `test-features` / `test-features-system` / `test-features-eval` / `test-features-records` |
+| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-release` / `test-skills` / `test-features` / `test-features-system` / `test-features-eval` / `test-features-records` |
 | `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` / `test-features-system` |
 | `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-system` / `test-features-eval` / `test-features-records` |
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-unit` / `test-features` |
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-unit` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-unit` |
-| `actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、pecot-actions のワークフロー。AI と無関係に動く | `pecot-actions` | `test-unit` |
+| `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く | `pecot-actions` | `test-unit` |
 | `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-unit` / `test-site` / `test-features` |
 | `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-unit` / `test-features` |
-| `.githooks` | root 共通の hook とそのテスト | `githooks` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |
-| `.nx/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
+| `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-checks` |
+| `libs/ci` | CI・リリース・テストレポート・公開サイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |
+| `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
 
 - `test` target は全量実行（`nx run-many -t test`）の起点で、入力を持たない。`nx affected -t test` は 0 件で成功するので、チェックはテストスイートの名前を列挙して `nx affected` で要求する
 - lint は pecot-visual・pecot-workflow・nx-release が `lint-*` の target に分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
-  - actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
+  - pecot-actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
 - `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提
@@ -50,7 +51,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - PR の CI のシステム統合テストは、CI 専用の `pecotcraft/pecot-ci-sandbox` とボード `pecot ci sandbox` だけを使う
   - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
   - テスト環境へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
-- 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`
+- 手元の検証は pre-commit と commit-msg が行い、変更したファイルだけを確かめる。project ごとの lint（`nx-affected-lint`）は CI の lint の job だけが実行する。hook の一覧は `.pre-commit-config.yaml`
 
 ## 作業ファイルの置き場所
 

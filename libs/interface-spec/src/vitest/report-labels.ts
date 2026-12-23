@@ -40,7 +40,7 @@ export function featureStory(ids: readonly string[], testFile: string, table: It
   return { feature, story: chosen }
 }
 
-const MINOR_PROJECTS: ReadonlySet<string> = new Set(['githooks', 'interface-spec'])
+const MINOR_PROJECTS: ReadonlySet<string> = new Set(['githooks', 'ci', 'interface-spec'])
 
 // 表を上から読み、最初に当てはまった段階を返す。trivial は場所からは付けない。
 export function severityOf(project: string, lane: string, hasIds: boolean): Severity {

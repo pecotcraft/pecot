@@ -57,7 +57,7 @@
   - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
   - 写した節がほかの節を読ませているときは、読ませている節も同じファイルに写す
 - Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/` に配置する。スキルは resource（`pecot-template://...`）で読む
-- スキルが実行するスクリプトは、`plugins/<プラグイン>/skills/<スキル>/scripts/` に配置する
+- スキルのディレクトリに `scripts/` は作成しない。配布するプラグインのスキルが実行する処理は、プラグインの MCP サーバのツールとして実装する。このリポのスキルが実行するスクリプトは、nx の project の `bin/` に配置する。置き場所の決まりは `.claude/rules/repo-root-layout.md` にある
 
 ページの形は次のとおりにする。
 

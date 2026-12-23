@@ -20,7 +20,7 @@ const WORKFLOWS = '.github/workflows'
 const CONFIG_DIR = '.pecot/config/projects'
 const CURRENT_FORM = '<host>_<owner>_<number>.json'
 const LEGACY_FORM = '<host>_<owner>_<題>_<suffix>.json'
-const script = pluginScript('scripts/sandbox/sandbox-diff.sh')
+const script = pluginScript('cli/bin/sandbox-diff.sh')
 
 // GraphQL は、`-F number=` があれば graphql_<番号>（ボード）を、`-F name=` があれば graphql_name_<リポ名>（マージの設定）を返す。FAKE_GH_AUTH_FAIL が立っていれば認証の失敗を返す。
 // FAKE_GH_UNRESOLVED のリポ名を `-F name=` で読むと、gh と同じく GraphQL の errors を `gh: …` で標準エラーに出して 1 で終わる。
@@ -65,7 +65,7 @@ const REVIEW = [
   '    env:',
   '      # pecot-review:allowed-tools:begin',
   '      # Tools that your preparation steps need.',
-  '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"',
+  '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(libs/ci/bin/run-pytest.sh *)"',
   '      # pecot-review:allowed-tools:end',
   '    steps:',
   '      # pecot-review:prepare:begin',
@@ -90,7 +90,7 @@ const REVIEW = [
 
 // 囲みの中がワークフローの既定のままの写し
 const DEFAULT_BLOCKS_REVIEW = REVIEW
-  .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
+  .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(libs/ci/bin/run-pytest.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
   .replace('      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n', '')
 
 // テスト環境の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない
@@ -1082,7 +1082,7 @@ interface Item { id: string, name: string, compare: boolean, reason?: string, ig
 describe('sandbox-diff-items.json', { timeout: 30_000 }, () => {
   it('比較する項目と除外する理由が、spec.md の 2 つの表と一致する', async () => {
     await explains('`sandbox-diff-items.json` と仕様書の対応のテストです。比較する項目が 3 つの要件に対応し、比較から除外する項目の理由が `spec.md` の表の内容と一致することを確認します。')
-    const location = givenStepSync('項目の定義と spec.md のファイルがある', () => ({ definition: pluginScript('scripts/sandbox/sandbox-diff-items.json'), spec: path.join(repositoryRoot, 'specs/026-pre-merge-test-env/spec.md') }))
+    const location = givenStepSync('項目の定義と spec.md のファイルがある', () => ({ definition: pluginScript('cli/src/sandbox-diff-items.json'), spec: path.join(repositoryRoot, 'specs/026-pre-merge-test-env/spec.md') }))
     const { items, spec } = whenStepSync('項目の定義と spec.md を読む', () => ({
       // eslint-disable-next-line no-restricted-syntax -- リポ内の定義ファイル。直後に項目の形を確かめて使う
       items: JSON.parse(readFileSync(location.definition, 'utf8')) as Item[],

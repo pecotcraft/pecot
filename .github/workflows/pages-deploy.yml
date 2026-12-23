@@ -2,7 +2,7 @@ name: pages-deploy
 
 # pages-build.yml（定義書）と test-report.yml（レポート）の run を確かめる。pages-store のその側だけを差し替えて公開する。
 # 決まりは specs/028-pages-site/contracts/pages.md。レポートの決まりは specs/030-allure-test-report/contracts/test-report.md。
-# 形は .githooks/tests/test_pages_workflows.py が固定する。
+# 形は libs/ci/tests/test_pages_workflows.py が固定する。
 
 on:
   workflow_run:
@@ -45,7 +45,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          python3 .githooks/scripts/pages_site/verify.py --run-id "$RUN_ID" --repo "$REPO" \
+          python3 libs/ci/src/pages_site/verify.py --run-id "$RUN_ID" --repo "$REPO" \
             --out "$RUNNER_TEMP/pages-verified" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload verified side
@@ -139,7 +139,7 @@ jobs:
           else
             args+=(--side none)
           fi
-          python3 .githooks/scripts/pages_site/store.py publish "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+          python3 libs/ci/src/pages_site/store.py publish "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
 
       # 手での起動と、push の後に失敗した store のやり直しでも上げる（store.py は push 済みの中身に changed=false を返す）。
       - name: Decide upload
@@ -226,7 +226,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          sparse-checkout: .githooks/scripts/pages_site
+          sparse-checkout: libs/ci/src/pages_site
           persist-credentials: false
 
       # 直前の deploy の処理中は作成を断られる。断られても、待って deploy し直す。
@@ -244,7 +244,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           VERSION: ${{ needs.store.outputs.version }}
-        run: python3 .githooks/scripts/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"
+        run: python3 libs/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"
 
       - name: Wait before redeploy
         if: steps.served.outputs.served != 'true'
@@ -262,7 +262,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.redeploy.outputs.page_url }}
           VERSION: ${{ needs.store.outputs.version }}
-        run: python3 .githooks/scripts/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
+        run: python3 libs/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
 
       # 開いたときに中身があるように、deploy の後で付ける。
       - name: Set preview status

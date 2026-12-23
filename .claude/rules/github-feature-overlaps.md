@@ -7,7 +7,7 @@ paths:
   - "libs/workflow-core/src/commands-shared/issue-shared.ts"
   - "libs/workflow-core/src/domain/issue-kind.ts"
   - "libs/workflow-core/src/domain/issue-order.ts"
-  - "actions/src/commands/board-sync.ts"
+  - "libs/actions/src/commands/board-sync.ts"
   - "plugins/pecot-workflow/cli/templates/issue/**"
   - "plugins/pecot-workflow/cli/templates/comment/**"
   - "plugins/pecot-workflow/cli/templates/pr/**"

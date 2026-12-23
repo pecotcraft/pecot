@@ -153,7 +153,7 @@ bats_test_function --description "自プラグインのスキルでない空の�
     ( cd "$PROJ" && _git init -q && _git config user.email t@t && _git config user.name t )
     when_step "pecotv-dir-init.sh を動かし、.pecotv/work/drawio にファイルを置く"
     run_attached --separate-stderr "${_GIT_ISOLATE[@]}" CLAUDE_PROJECT_DIR="$PROJ" CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" \
-        bash "$PLUGIN_ROOT/hooks/lib/core/pecotv-dir-init.sh"
+        bash "$PLUGIN_ROOT/hooks/src/core/pecotv-dir-init.sh"
     assert_success
     mkdir -p "$PROJ/.pecotv/work/drawio"
     touch "$PROJ/.pecotv/work/drawio/dummy.drawio"

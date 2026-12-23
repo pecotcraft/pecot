@@ -34,7 +34,9 @@ const outputWriteSyntax = [
 ]
 
 export default defineConfig(
+  // リリースの .mjs は、cli の規則で書いていないので対象から外す。
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
+  { ignores: ['bin/audit-record.mjs', 'bin/audit-summary.mjs', 'bin/catalog.mjs', 'bin/chromium-preflight.mjs', 'bin/dist-fingerprint.mjs', 'bin/dist-manifest.mjs', 'bin/finalize-dist.mjs', 'bin/release-groups.mjs', 'bin/runtime-manifest.mjs', 'src/self-exec.mjs'] },
   js.configs.recommended,
   ...tsConfigs.strictTypeChecked,
   ...tsConfigs.stylisticTypeChecked,

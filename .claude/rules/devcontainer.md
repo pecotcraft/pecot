@@ -1,7 +1,7 @@
 ---
 paths:
   - ".devcontainer/**"
-  - ".githooks/ci/dev-container.sh"
+  - "libs/ci/bin/dev-container.sh"
   - ".github/workflows/devcontainer-image.yml"
   - "plugins/pecot-visual/cli/src/node-runtime.ts"
   - "plugins/pecot-tools/cli/tests/**"
@@ -11,7 +11,7 @@ paths:
 
 ## CI 用のイメージ
 
-- tag は `def-<key>` と、main だけの `latest`。`<key>` は `.githooks/ci/dev-container.sh tag` が出す
+- tag は `def-<key>` と、main だけの `latest`。`<key>` は `libs/ci/bin/dev-container.sh tag` が出す
   - `<key>` は、イメージに入るファイル（`Dockerfile`・`devcontainer.json`・`devcontainer-lock.json`・`features/`）の hash
 - tag が無いと、CI の job ごとに build して 1 本 5〜29 分かかる。これらのファイルを変える PR は、merge queue の前に `gh workflow run devcontainer-image.yml --ref <ブランチ>` で tag を載せる。main 以外の ref は既存の tag を上書きしない
 - `devcontainer-image.yml` の PR の run は build だけの job で動き、`packages: write` を持たない。push は手での起動・main への push・schedule の job が行う
@@ -31,7 +31,7 @@ paths:
 - 下限を上げるときは、次の 2 つを同じ変更で直す
   - `grep -rn <旧下限> plugins .githooks .github` で当たる箇所
   - `devcontainer.json` の `node` feature の `version`
-- プロジェクトのクラウドのスレッドは、`.devcontainer/scripts/cloud-setup.sh` が VM の `/opt/node24` を既定にする。下限を上げるときは、次も確かめる
+- プロジェクトのクラウドのスレッドは、`.devcontainer/cloud-setup.sh` が VM の `/opt/node24` を既定にする。下限を上げるときは、次も確かめる
   - クラウドのスレッドで `/opt/node24/bin/node --version` が新しい下限以上か。下回るときは、スクリプトで Node を入れる形に直す
   - 系列が変わるときは、スクリプトの `node24` を直し、環境の Setup script に貼り直す（`.claude/rules/cloud-environment.md`）
 - 更新前から動いている Claude Code・MCP サーバ・端末は古い Node.js のままなので開き直す

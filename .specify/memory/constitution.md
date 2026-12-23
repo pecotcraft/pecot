@@ -2,14 +2,12 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 7.2.3 → 8.0.0
+  Version change: 8.0.0 → 8.0.1
   Modified principles:
-    - IX. 実物でテストする（テスト対象とつながるシステムをスタブに替えることを禁じる決まりを、
-      外部のシステムとやり取りする機能にシステム統合テストを求める決まりに替える。
-      原則の再定義なので MAJOR にする）
-  Reason: テストレベルを役割で定め、外部のシステムとのやり取りをシステム統合テストで必ず確かめる（#1400）
-  Backward compatibility: 外部のシステムの影響を切り離すシステムテストを妨げなくなる。
-    外部のシステムとやり取りする機能に、システム統合テストが要るようになる
+    - V. のチェックの置き場の表（nx project の lint を、pre-commit の行から CI の行に移す。
+      表を実際の置き場に合わせる訂正なので PATCH にする）
+  Reason: commit の hook は変更したファイルだけを確かめ、project ごとの lint は CI の lint の job だけが実行する（#1430）
+  Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -121,10 +119,10 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 
 | 置き場 | 役割 |
 |---|---|
-| pre-commit（CI でも動く） | 変更のある nx project の lint（`nx-affected-lint`）、文面・Markdown・YAML・ワークフロー・Python の形、リポの配置と運用の決まり |
+| pre-commit（CI でも動く） | 変更したファイルの文面・Markdown・YAML・ワークフロー・Python の形、リポの配置と運用の決まり |
 | commit-msg | Conventional Commits の形、文面の規則、`main` への直接の commit |
 | pre-push | push の範囲の文面、nx の入力の宣言の不足、version plan の欠け（いずれも CI でも動く） |
-| CI の必須チェック | `ci-result`（affected なテストスイートと、pre-commit・pre-push の hook の結果）、`version-plan`、CodeQL の言語ごとの解析（`analyze (<言語>)`） |
+| CI の必須チェック | `ci-result`（affected なテストスイートと、変更のある nx project の lint（`nx-affected-lint`）と、pre-commit・pre-push の hook の結果）、`version-plan`、CodeQL の言語ごとの解析（`analyze (<言語>)`） |
 
 ### VI. 層の分離
 
@@ -185,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.0.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-21
+**Version**: 8.0.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-22

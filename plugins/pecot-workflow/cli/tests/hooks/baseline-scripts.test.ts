@@ -11,11 +11,11 @@ import { compareStrings, readBaseline } from '../parity/baseline.js'
 import { pluginRoot } from './_helpers/paths.js'
 import { codeLines } from './_helpers/script-references.js'
 
-// テストが名指しできない lib スクリプトは、別のスクリプトから呼ばれて動く。
+// テストが名指しできない src スクリプトは、別のスクリプトから呼ばれて動く。
 // キーは hooks.scripts の相対パス、値はそれを呼ぶスクリプト。呼ぶ側もテストが名指しするか、この表の別の行にある。
 const INDIRECT_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  'hooks/lib/core/pecot-dir-init-detect.sh': ['hooks/pre-tool-use-skill.sh', 'hooks/user-prompt-submit.sh'],
-  'hooks/lib/core/skill-name.sh': ['hooks/lib/core/pecot-dir-init-detect.sh'],
+  'hooks/src/core/pecot-dir-init-detect.sh': ['hooks/pre-tool-use-skill.sh', 'hooks/user-prompt-submit.sh'],
+  'hooks/src/core/skill-name.sh': ['hooks/src/core/pecot-dir-init-detect.sh'],
 }
 
 // hooks のスクリプトを起動せず、ファイルの中身を読むだけのテスト。名指しの走査から外す。
@@ -25,11 +25,11 @@ const NON_LAUNCHING_TESTS: ReadonlySet<string> = new Set([
   'entry-point-library-references.test.ts',
   'hooks-config-parity.test.ts',
   'hooks-config-sample-sync.test.ts',
-  'lib/agent-definitions.test.ts',
-  'lib/entry-point-linter.test.ts',
-  'lib/hooks-definitions.test.ts',
-  'lib/mcp-definitions.test.ts',
-  'lib/pecot-state-write-convention.test.ts',
+  'src/agent-definitions.test.ts',
+  'src/entry-point-linter.test.ts',
+  'src/hooks-definitions.test.ts',
+  'src/mcp-definitions.test.ts',
+  'src/pecot-state-write-convention.test.ts',
   'project-root-convention.test.ts',
   'regex-posix-convention.test.ts',
   'skill-name-prefix-convention.test.ts',

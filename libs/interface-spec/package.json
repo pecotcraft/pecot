@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && bash scripts/lint-py.sh"
+    "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && bash bin/lint-py.sh"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",

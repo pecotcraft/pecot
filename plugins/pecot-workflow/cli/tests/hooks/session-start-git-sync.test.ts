@@ -14,7 +14,7 @@ import { run } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const HOOK_SCRIPT = path.join(hooksDirectory, 'lib', 'session-start', 'git-sync.sh')
+const HOOK_SCRIPT = path.join(hooksDirectory, 'src', 'session-start', 'git-sync.sh')
 
 // upstream の無いリポジトリを作り、CLAUDE_PROJECT_DIR に向ける。
 function setUpProject(hookCase: HookCase): void {

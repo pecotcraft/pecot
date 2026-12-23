@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下と、ケースの一時ディレクトリ配下のみ */
-// hooks 全域のスクリプトが参照する lib とテンプレが実在するかの静的な確認。抽出は _helpers/script-references.ts を使う。
+// hooks 全域のスクリプトが参照する src とテンプレが実在するかの静的な確認。抽出は _helpers/script-references.ts を使う。
 import { globSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
@@ -22,8 +22,8 @@ import type { LibraryReference } from './_helpers/script-references.js'
 import { comparePathParts, parseJson } from './_helpers/text.js'
 
 const entryPoints = globSync('*.sh', { cwd: hooksDirectory }).toSorted(comparePathParts)
-// lib/tests/ はテスト資材なので外す。
-const libraryScripts = globSync('lib/**/*.sh', { cwd: hooksDirectory })
+// src/tests/ はテスト資材なので外す。
+const libraryScripts = globSync('src/**/*.sh', { cwd: hooksDirectory })
   .filter(relative => !relative.split('/').includes('tests'))
   .toSorted(comparePathParts)
 const guardedScripts: readonly string[] = [...entryPoints, ...libraryScripts]
@@ -114,14 +114,14 @@ const SYNTHETIC_NAME = 'synthetic-entry.sh'
 const SYNTHETIC_HEADER
   = '#!/bin/bash\n'
     + 'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
-    + 'LIB_DIR="$SCRIPT_DIR/lib/pre-tool-use"\n'
-// config-dispatcher.sh を source する lib 配下スクリプトの合成ヘッダ。PLUGIN_HOOKS の seed の条件を満たす。
+    + 'LIB_DIR="$SCRIPT_DIR/src/pre-tool-use"\n'
+// config-dispatcher.sh を source する src 配下スクリプトの合成ヘッダ。PLUGIN_HOOKS の seed の条件を満たす。
 const SYNTHETIC_LIBRARY_HEADER
   = '#!/bin/bash\n'
     + 'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
     + 'source "${SCRIPT_DIR%/*}/core/config-dispatcher.sh"\n'
-const adaptersDirectory = path.join(hooksDirectory, 'lib', 'adapters')
-const syntheticLibraryDirectory = path.join(hooksDirectory, 'lib', 'post-tool-use')
+const adaptersDirectory = path.join(hooksDirectory, 'src', 'adapters')
+const syntheticLibraryDirectory = path.join(hooksDirectory, 'src', 'post-tool-use')
 
 describe('hooks のスクリプトの参照先', () => {
   describe('対象の列挙', () => {
@@ -139,7 +139,7 @@ describe('hooks のスクリプトの参照先', () => {
     })
 
     it('hooks 設定の command はすべてエントリポイントを指す', async () => {
-      await explains('hooks の設定ファイルのテストです。`hooks.json` などの `command` の指すスクリプトは、すべて `hooks/` 直下のエントリポイントであり、`lib` 内部を直接指していないことを確認します。')
+      await explains('hooks の設定ファイルのテストです。`hooks.json` などの `command` の指すスクリプトは、すべて `hooks/` 直下のエントリポイントであり、`src` 内部を直接指していないことを確認します。')
       const enumerated = givenStepSync('hooks/ 直下のエントリポイントが列挙されている', () => new Set(entryPoints.map(relative => path.posix.join('hooks', relative))))
       for (const configName of CONFIG_FILES) {
         const scripts = whenStepSync('hooks 設定の command を読む', () => configCommandScripts(configName))
@@ -148,24 +148,24 @@ describe('hooks のスクリプトの参照先', () => {
           return [...new Set(scripts)].filter(script => !enumerated.has(script)).toSorted(compareStrings)
         })
         thenStepSync('エントリポイントでない command が無い', () => {
-          expect(unenumerated, `${configName} の command がエントリポイント（hooks/ 直下）ではありません。hooks 設定は lib 内部を直接指さない規約`).toEqual([])
+          expect(unenumerated, `${configName} の command がエントリポイント（hooks/ 直下）ではありません。hooks 設定は src 内部を直接指さない規約`).toEqual([])
         })
       }
     })
 
     it('ガード対象の列挙は下限を割らない', async () => {
-      await explains('走査対象の列挙のテストです。エントリポイントと `lib` 配下のスクリプトが、それぞれ 1 件以上、合計で下限の 25 件以上列挙されることを確認します。')
+      await explains('走査対象の列挙のテストです。エントリポイントと `src` 配下のスクリプトが、それぞれ 1 件以上、合計で下限の 25 件以上列挙されることを確認します。')
       const minimum = givenStepSync('ガード対象の件数の下限が決まっている', () => MIN_GUARDED_SCRIPTS)
       const counts = whenStepSync('列挙した件数を数える', () => ({ guarded: guardedScripts.length, entry: entryPoints.length, library: libraryScripts.length }))
       thenStepSync('列挙した件数が下限を割らない', () => {
         expect(counts.guarded, `ガード対象が ${String(counts.guarded)} 件しか列挙できていません`).toBeGreaterThanOrEqual(minimum)
         expect(counts.entry, 'hooks/ 直下のエントリポイントが 0 件です').toBeGreaterThan(0)
-        expect(counts.library, 'lib 配下のスクリプトが 0 件です').toBeGreaterThan(0)
+        expect(counts.library, 'src 配下のスクリプトが 0 件です').toBeGreaterThan(0)
       })
     })
 
     it('全対象を通算した解決参照の数は下限を割らない', async () => {
-      await explains('スクリプトの参照の抽出のテストです。すべての走査対象から解決できた `lib` スクリプトへの参照が、通算で下限の 39 件以上であることを確認します。')
+      await explains('スクリプトの参照の抽出のテストです。すべての走査対象から解決できた `src` スクリプトへの参照が、通算で下限の 39 件以上であることを確認します。')
       const minimum = givenStepSync('解決参照の件数の下限が決まっている', () => MIN_RESOLVED_REFERENCES)
       const total = whenStepSync('全対象の参照を数える', () => guardedScripts
         .map(relative => extractReferences(readText(scriptPath(relative)), path.dirname(scriptPath(relative)), pluginRoot).length)
@@ -179,8 +179,8 @@ describe('hooks のスクリプトの参照先', () => {
   describe('参照の実在とトークン会計', () => {
     const rows = guardedScripts.map(label => ({ label }))
 
-    it.for(rows)('$label が呼ぶ lib スクリプトはすべて実在する', async (row) => {
-      await explains(`スクリプトの参照先のテストです。\`${row.label}\` が呼ぶ \`lib\` のスクリプトが、すべて実在することを確認します。`)
+    it.for(rows)('$label が呼ぶ src スクリプトはすべて実在する', async (row) => {
+      await explains(`スクリプトの参照先のテストです。\`${row.label}\` が呼ぶ \`src\` のスクリプトが、すべて実在することを確認します。`)
       const target = givenStepSync('走査対象のスクリプトのパスがある', () => scriptPath(row.label))
       const references = whenStepSync('スクリプトの参照を抽出する', () => extractReferences(readText(target), path.dirname(target), pluginRoot))
       thenStepSync('実在しない参照が無い', () => {
@@ -225,7 +225,7 @@ describe('hooks のスクリプトの参照先', () => {
   describe('抽出器の前提', () => {
     it('config-dispatcher.sh は ${CLAUDE_PLUGIN_ROOT}/hooks から PLUGIN_HOOKS を導く行を持つ', async () => {
       await explains('抽出器の前提のテストです。`config-dispatcher.sh` に、`CLAUDE_PLUGIN_ROOT` 配下の `hooks` から `PLUGIN_HOOKS` を導く代入の行が存在することを確認します。')
-      const target = givenStepSync('config-dispatcher.sh のパスがある', () => path.join(hooksDirectory, 'lib', 'core', 'config-dispatcher.sh'))
+      const target = givenStepSync('config-dispatcher.sh のパスがある', () => path.join(hooksDirectory, 'src', 'core', 'config-dispatcher.sh'))
       const dispatcher = whenStepSync('config-dispatcher.sh を読む', () => readText(target))
       thenStepSync('PLUGIN_HOOKS の導出行がある', () => {
         expect(HOOKS_ROOT_DERIVATION.test(dispatcher), 'PLUGIN_HOOKS の導出行がありません。PLUGIN_HOOKS の seed の前提が崩れています').toBe(true)
@@ -234,12 +234,12 @@ describe('hooks のスクリプトの参照先', () => {
   })
 
   describe('抽出器の自己テスト', () => {
-    it('実在しない lib への参照を検出する', async () => {
-      await explains('抽出器の自己テストです。存在しない `lib` のスクリプトを呼ぶコードを渡した場合に、その参照が実在しないものとして検出されることを確認します。')
-      const text = givenStepSync('存在しない lib のスクリプトを呼ぶコードがある', () => `${SYNTHETIC_HEADER}echo "$INPUT" | "$LIB_DIR/does-not-exist.sh"\n`)
+    it('実在しない src への参照を検出する', async () => {
+      await explains('抽出器の自己テストです。存在しない `src` のスクリプトを呼ぶコードを渡した場合に、その参照が実在しないものとして検出されることを確認します。')
+      const text = givenStepSync('存在しない src のスクリプトを呼ぶコードがある', () => `${SYNTHETIC_HEADER}echo "$INPUT" | "$LIB_DIR/does-not-exist.sh"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, hooksDirectory, pluginRoot))
       thenStepSync('実在しない参照として検出される', () => {
-        expect(missingReferencePaths(references)).toEqual([path.join(hooksDirectory, 'lib', 'pre-tool-use', 'does-not-exist.sh')])
+        expect(missingReferencePaths(references)).toEqual([path.join(hooksDirectory, 'src', 'pre-tool-use', 'does-not-exist.sh')])
       })
     })
 
@@ -279,7 +279,7 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('同名のディレクトリ変数を 2 回代入するとエラーにする', async () => {
       await explains('抽出器の自己テストです。同じ名前のディレクトリ変数に 2 回代入するコードを渡した場合に、変数名を含む例外が発生することを確認します。')
-      const text = givenStepSync('同じ名前のディレクトリ変数に 2 回代入するコードがある', () => `${SYNTHETIC_HEADER}LIB_DIR="$SCRIPT_DIR/lib/post-tool-use"\n"$LIB_DIR/auto-push.sh"\n`)
+      const text = givenStepSync('同じ名前のディレクトリ変数に 2 回代入するコードがある', () => `${SYNTHETIC_HEADER}LIB_DIR="$SCRIPT_DIR/src/post-tool-use"\n"$LIB_DIR/auto-push.sh"\n`)
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, hooksDirectory, pluginRoot)))
       thenStepSync('変数名を含む例外になる', () => {
         expect(error).toBeInstanceOf(Error)
@@ -308,12 +308,12 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('変数プレフィックスのない参照は抽出されず、会計の不一致として現れる', async () => {
       await explains('抽出器の自己テストです。変数の接頭辞がない `.sh` の参照を渡した場合に、抽出は 0 件になり、会計では未解決のトークンとして残ることを確認します。')
-      const text = givenStepSync('変数の接頭辞がない .sh の参照がある', () => `${SYNTHETIC_HEADER}bash lib/pre-tool-use/handler.sh\n`)
+      const text = givenStepSync('変数の接頭辞がない .sh の参照がある', () => `${SYNTHETIC_HEADER}bash src/pre-tool-use/handler.sh\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, hooksDirectory, pluginRoot))
       const [blunt, extracted] = whenStepSync('.sh トークンを数える', () => tokenAccounting(text, references, SYNTHETIC_NAME))
       thenStepSync('抽出は 0 件で、未解決のトークンが残る', () => {
         expect(extracted).toEqual([])
-        expect(blunt).toEqual(['lib/pre-tool-use/handler.sh'])
+        expect(blunt).toEqual(['src/pre-tool-use/handler.sh'])
       })
     })
 
@@ -363,14 +363,14 @@ describe('hooks のスクリプトの参照先', () => {
       await explains('抽出器の自己テストです。`BASH_SOURCE` を使う自己ディレクトリ・波括弧つきの変数・サブディレクトリ・`CLAUDE_PLUGIN_ROOT` の各形式の参照を、正しいパスに解決することを確認します。')
       const text = givenStepSync('BASH_SOURCE 版の自己ディレクトリ・波括弧つきの変数・CLAUDE_PLUGIN_ROOT の参照を含むコードがある', () => '#!/bin/bash\n'
         + 'SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        + 'GUARD_DIR="$SELF_DIR/lib"\n'
+        + 'GUARD_DIR="$SELF_DIR/src"\n'
         + 'echo "$INPUT" | "${GUARD_DIR}/adapters/claude-bash-guards.sh"\n'
-        + '"${CLAUDE_PLUGIN_ROOT}/hooks/lib/core/pecot-dir-init.sh"\n')
+        + '"${CLAUDE_PLUGIN_ROOT}/hooks/src/core/pecot-dir-init.sh"\n')
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, hooksDirectory, pluginRoot))
       thenStepSync('各参照が正しいパスに解決され、すべて実在する', () => {
         expect(references.map(reference => reference.path)).toEqual([
-          path.join(hooksDirectory, 'lib', 'adapters', 'claude-bash-guards.sh'),
-          path.join(pluginRoot, 'hooks', 'lib', 'core', 'pecot-dir-init.sh'),
+          path.join(hooksDirectory, 'src', 'adapters', 'claude-bash-guards.sh'),
+          path.join(pluginRoot, 'hooks', 'src', 'core', 'pecot-dir-init.sh'),
         ])
         expect(missingReferencePaths(references)).toEqual([])
       })
@@ -382,8 +382,8 @@ describe('hooks のスクリプトの参照先', () => {
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, adaptersDirectory, pluginRoot))
       thenStepSync('1 段上のディレクトリを起点に解決され、すべて実在する', () => {
         expect(references.map(reference => reference.path)).toEqual([
-          path.join(hooksDirectory, 'lib', 'core', 'config-dispatcher.sh'),
-          path.join(hooksDirectory, 'lib', 'core', 'git-no-verify-check.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'config-dispatcher.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'git-no-verify-check.sh'),
         ])
         expect(missingReferencePaths(references)).toEqual([])
       })
@@ -391,22 +391,22 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('%/* 以外の % 修飾は解決せずエラーにする', async () => {
       await explains('抽出器の自己テストです。`%/*` 以外の `%` による修飾を使った参照を渡した場合に、解決せずに例外が発生することを確認します。')
-      const text = givenStepSync('%/* 以外の % 修飾を使った参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/lib/*}/core/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('%/* 以外の % 修飾を使った参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/src/*}/core/git-no-verify-check.sh"\n`)
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, adaptersDirectory, pluginRoot)))
       thenStepSync('修飾を含む例外になる', () => {
         expect(error).toBeInstanceOf(Error)
-        expect(error).toHaveProperty('message', expect.stringContaining('SCRIPT_DIR%/lib/*'))
+        expect(error).toHaveProperty('message', expect.stringContaining('SCRIPT_DIR%/src/*'))
       })
     })
 
     it('config-dispatcher.sh を source していれば ${PLUGIN_HOOKS} 起点を解決する', async () => {
       await explains('抽出器の自己テストです。`config-dispatcher.sh` を読み込むスクリプトでは、`PLUGIN_HOOKS` を起点とする参照が、`hooks` ディレクトリのパスに解決されることを確認します。')
-      const text = givenStepSync('config-dispatcher.sh を source して PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_LIBRARY_HEADER}CORE_DIR="\${PLUGIN_HOOKS}/lib/core"\n"$CORE_DIR/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('config-dispatcher.sh を source して PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_LIBRARY_HEADER}CORE_DIR="\${PLUGIN_HOOKS}/src/core"\n"$CORE_DIR/git-no-verify-check.sh"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, adaptersDirectory, pluginRoot))
       thenStepSync('hooks ディレクトリのパスに解決され、すべて実在する', () => {
         expect(references.map(reference => reference.path)).toEqual([
-          path.join(hooksDirectory, 'lib', 'core', 'config-dispatcher.sh'),
-          path.join(hooksDirectory, 'lib', 'core', 'git-no-verify-check.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'config-dispatcher.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'git-no-verify-check.sh'),
         ])
         expect(missingReferencePaths(references)).toEqual([])
       })
@@ -414,7 +414,7 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('config-dispatcher.sh を source しないスクリプトの ${PLUGIN_HOOKS} は未解決にする', async () => {
       await explains('抽出器の自己テストです。`config-dispatcher.sh` を読み込まないスクリプトが `PLUGIN_HOOKS` を使った場合に、未解決として例外が発生することを確認します。')
-      const text = givenStepSync('config-dispatcher.sh を source せず PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_HEADER}"\${PLUGIN_HOOKS}/lib/core/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('config-dispatcher.sh を source せず PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_HEADER}"\${PLUGIN_HOOKS}/src/core/git-no-verify-check.sh"\n`)
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, hooksDirectory, pluginRoot)))
       thenStepSync('PLUGIN_HOOKS を含む例外になる', () => {
         expect(error).toBeInstanceOf(Error)
@@ -427,7 +427,7 @@ describe('hooks のスクリプトの参照先', () => {
       const text = givenStepSync('末尾だけが config-dispatcher.sh と同じ別名のファイルを source するコードがある', () => '#!/bin/bash\n'
         + 'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
         + 'source "${SCRIPT_DIR%/*}/core/my-config-dispatcher.sh"\n'
-        + '"${PLUGIN_HOOKS}/lib/core/git-no-verify-check.sh"\n')
+        + '"${PLUGIN_HOOKS}/src/core/git-no-verify-check.sh"\n')
       const directoryVariables = whenStepSync('ディレクトリ変数を解決する', () => resolveDirectoryVariables(text, adaptersDirectory, pluginRoot))
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, adaptersDirectory, pluginRoot)))
       thenStepSync('PLUGIN_HOOKS は seed されず、参照で例外になる', () => {
@@ -440,12 +440,12 @@ describe('hooks のスクリプトの参照先', () => {
     it('崩れた symlink への参照を実在ありと判定しない', async () => {
       await explains('抽出器の自己テストです。リンク先が存在しない symlink を参照するコードを渡した場合に、その参照を実在するものとして扱わず、存在しないものとして検出することを確認します。')
       const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
-      const coreDirectory = path.join(hookCase.temporaryPath, 'hooks', 'lib', 'core')
-      givenStepSync('lib/core に、リンク先の無い symlink が置かれている', () => {
+      const coreDirectory = path.join(hookCase.temporaryPath, 'hooks', 'src', 'core')
+      givenStepSync('src/core に、リンク先の無い symlink が置かれている', () => {
         mkdirSync(coreDirectory, { recursive: true })
         symlinkSync(path.join(hookCase.temporaryPath, 'nowhere.sh'), path.join(coreDirectory, 'dangling.sh'))
       })
-      const text = givenStepSync('その symlink を参照するコードがある', () => `${SYNTHETIC_HEADER}"$SCRIPT_DIR/lib/core/dangling.sh"\n`)
+      const text = givenStepSync('その symlink を参照するコードがある', () => `${SYNTHETIC_HEADER}"$SCRIPT_DIR/src/core/dangling.sh"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, path.join(hookCase.temporaryPath, 'hooks'), hookCase.temporaryPath))
       thenStepSync('実在しない参照として検出される', () => {
         expect(missingReferencePaths(references)).toEqual([path.join(coreDirectory, 'dangling.sh')])

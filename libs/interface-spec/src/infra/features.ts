@@ -9,9 +9,9 @@ import { LoadError } from './load.js'
 
 const run = promisify(execFile)
 const FEATURE = /(?:^|\/)tests\/features\/[^/]+\.feature$/u
-const TOP = /^(?:plugins|actions|libs)\//u
+const TOP = /^(?:plugins|libs)\//u
 
-// リポで追跡している tests/features/*.feature（plugins/・actions/・libs/）を読み、解析した文書を返す
+// リポで追跡している tests/features/*.feature（plugins/・libs/）を読み、解析した文書を返す
 export async function loadFeatures(root: string): Promise<FeatureFile[]> {
   const { stdout } = await run('git', ['ls-files', '-z', '--', '*.feature'], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
   const files = stdout.split('\0').filter(file => FEATURE.test(file) && TOP.test(file)).toSorted((a, b) => a.localeCompare(b))

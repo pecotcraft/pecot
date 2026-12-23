@@ -1,7 +1,7 @@
 name: test-report
 
 # Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いテストスイートだけ、リリース版は ci_only を除く全テストスイートを動かす。ci_only はどちらの側も ci の結果を拾う。リリース版は履歴を S3 で読み書きする。
-# 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は .githooks/tests/test_report_workflow.py が固定する。
+# 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は libs/ci/tests/test_report_workflow.py が固定する。
 
 on:
   push:
@@ -111,9 +111,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SIDE" = "dev" ]; then
-            out=$(python3 .githooks/scripts/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
+            out=$(python3 libs/ci/src/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
           else
-            out=$(python3 .githooks/scripts/pages_site/release_sources.py --report release --main origin/main --repo "$REPO")
+            out=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main --repo "$REPO")
           fi
           run_tests=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 then "true" else "false" end')
           report=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 or ((.sources.latest // []) | length) > 0 then "true" else "false" end')
@@ -179,21 +179,21 @@ jobs:
           git checkout --force "$COMMIT"
 
       - name: Start pulling dev container image
-        run: .githooks/ci/dev-container.sh prefetch
+        run: libs/ci/bin/dev-container.sh prefetch
 
       - name: Start dev container
-        run: .githooks/ci/dev-container.sh up
+        run: libs/ci/bin/dev-container.sh up
 
       # テストが落ちても結果を上げ、レポートに載せる。
       - name: Run tests
         continue-on-error: true
         run: |
           # shellcheck disable=SC2016
-          .githooks/ci/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
       - name: Restore workspace owner
         if: always()
-        run: .githooks/ci/dev-container.sh restore-owner
+        run: libs/ci/bin/dev-container.sh restore-owner
 
       # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がテストスイートの名前を出して落とす。
       - name: Stage results
@@ -243,7 +243,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: .githooks/scripts/test_report
+          sparse-checkout: libs/ci/src/test_report
           persist-credentials: false
 
       - name: Configure AWS credentials
@@ -276,7 +276,7 @@ jobs:
             reason=$MSG_NO_CREDENTIALS
           elif aws s3api get-object --bucket "$BUCKET" --key release/history.jsonl \
             --query ETag --output text "$history" > "$RUNNER_TEMP/history-etag" 2> "$RUNNER_TEMP/history-error"; then
-            if python3 -c 'import sys; sys.path.insert(0, ".githooks/scripts/test_report"); from generate import read_history; sys.exit(3 if read_history(open(sys.argv[1], "rb").read()) else 0)' "$history"; then
+            if python3 -c 'import sys; sys.path.insert(0, "libs/ci/src/test_report"); from generate import read_history; sys.exit(3 if read_history(open(sys.argv[1], "rb").read()) else 0)' "$history"; then
               state=found
             else
               code=$?
@@ -368,7 +368,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 .githooks/scripts/test_report/dev_sources.py fetch \
+          python3 libs/ci/src/test_report/dev_sources.py fetch \
             --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root .
 
       # 履歴はリリース版だけで、history-get が S3 から取ったものを受ける。
@@ -408,7 +408,7 @@ jobs:
           work="$RUNNER_TEMP/test-report"
           args=(--sources "$work/report-sources.json" --output "$work/site")
           [ "$SIDE" = "dev" ] || args+=(--history "$work/history.jsonl")
-          python3 .githooks/scripts/test_report/generate.py "${args[@]}"
+          python3 libs/ci/src/test_report/generate.py "${args[@]}"
 
       # 履歴は allure generate --clean に消されないよう出力の外で書かせ、tar には入れない。
       - name: Pack report
@@ -448,7 +448,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          python3 .githooks/scripts/test_report/dev_sources.py pack \
+          python3 libs/ci/src/test_report/dev_sources.py pack \
             --sources "$RUNNER_TEMP/test-report/report-sources.json" --root . \
             --out "$RUNNER_TEMP/lane-latest" --commit "$SHA" --run-id "$RUN_ID"
 

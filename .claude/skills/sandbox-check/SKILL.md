@@ -176,7 +176,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 引き継ぎ（`pecot-handoff.yml`） | 有無と中身 | この節の「引き継ぎを確かめる」 |
 | 手の無い操作（`pecot-github-ops.yml`） | 有無と中身 | `pecotcraft/pecot` の `specs/031-pecot-coordinator/tasks.md` の T073。手順 1〜3・5・6 で写しを入れて戻し、手順 4 の代わりに `actions_run_trigger` で operation ごとに起動する |
 
-利用者に配る `actions/workflows/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.js` を読みます。
+利用者に配る `actions/workflows/pecot-board-sync.yml` や、それが呼ぶ pecot の action を直したときは、マージの前に動かします。テスト環境の `.github/workflows/` に入れます。`uses:` は、作業ブランチの `actions/<処理>/dist/index.mjs` を読みます。
 テスト環境の `main` の workflow を書き換えるので、この確かめは一度に 1 人で行います。
 
 1. 作業ツリーで `pnpm exec nx run pecot-actions:build` を打って `dist` を作り直し、作業ブランチに commit して push する
@@ -190,7 +190,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中はワークフローの既定のままにする
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
-定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`.github/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
+定期の起動はテスト環境には届きません。テスト環境の写しは `schedule` を持ちません。このリポの Lambda（`libs/ci/src/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
 
 ### 自動レビューを確かめる
 

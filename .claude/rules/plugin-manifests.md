@@ -6,7 +6,7 @@ paths:
   - ".claude-plugin/marketplace.json"
   - "README.md"
   - "plugins/*/README.md"
-  - "plugins/*/scripts/release/mcp-dist-README.md"
+  - "plugins/*/cli/docs/mcp-dist-README.md"
   - "plugins/*/hooks/README.md"
   - "actions/README.md"
 ---
@@ -57,7 +57,7 @@ pecot-tools のパッケージ名・配布物名・MCP サーバのキーには 
 
 ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。
 
-- 対象は、プラグインの `README.md`・`hooks/README.md`・`scripts/release/mcp-dist-README.md` と、`actions/README.md`
+- 対象は、プラグインの `README.md`・`hooks/README.md`・`cli/docs/mcp-dist-README.md` と、`actions/README.md`
 - リンクはリリース版の URL にする
 - 開発者向けの README と CONTRIBUTING は置かない。開発の決まりは `.claude/rules/`、手順は `.claude/skills/` に書く
 - バッジは置かない

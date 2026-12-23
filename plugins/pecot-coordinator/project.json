@@ -26,14 +26,15 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts"
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/libs/interface-spec/bin/tsc.mjs"
       ],
       "dependsOn": ["install"],
       "metadata": {
-        "description": "tests の型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
+        "description": "tests の型チェック（tsc --noEmit）と eslint（警告も失敗）。tsc は interface-spec の tsc.mjs と typescript7 を使う。プラグインの直下に bin/ を作成できないため。"
       },
       "options": {
-        "command": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 .",
+        "command": "node ../../libs/interface-spec/bin/tsc.mjs --noEmit && eslint --max-warnings=0 .",
         "cwd": "plugins/pecot-coordinator"
       }
     },
@@ -107,9 +108,9 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
-        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
-        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env"
@@ -120,7 +121,7 @@
         "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-coordinator"
       }
     },
@@ -138,7 +139,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./.nx/nx-release/src/version-actions.js",
+      "versionActions": "./libs/nx-release/src/version-actions.js",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

@@ -1,4 +1,4 @@
-# hooks スクリプト（エントリポイント + lib 配下）と hooks 設定 command の `.sh` 参照が実在することを確かめる（#870）。
+# hooks スクリプト（エントリポイント + src 配下）と hooks 設定 command の `.sh` 参照が実在することを確かめる（#870）。
 # 実行時の 3 段解決が通ることまでは保証しない。実物の hooks の走査は setup_file で 1 回だけ行い、結果をファイルで渡す。
 
 # 本テストは `$SCRIPT_DIR` 等を「展開せずリテラル文字列として」扱うのが目的のため、
@@ -10,7 +10,7 @@ bats_require_minimum_version 1.5.0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
     GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
-# `..` を含むパスだと、find の `! -path '*/tests/*'` が lib 配下まで外すため、末尾を削って組む。
+# `..` を含むパスだと、find の `! -path '*/tests/*'` が src 配下まで外すため、末尾を削って組む。
 HOOKS_DIR="${BATS_TEST_DIRNAME%/tests}"
 PLUGIN_ROOT="${HOOKS_DIR%/hooks}"
 
@@ -136,7 +136,7 @@ scan_hooks() {
     local out="$1" target rel file_ok st tok resolved
     {
         find "$HOOKS_DIR" -maxdepth 1 -type f -name '*.sh'
-        find "$HOOKS_DIR/lib" -type f -name '*.sh' ! -path '*/tests/*'
+        find "$HOOKS_DIR/src" -type f -name '*.sh' ! -path '*/tests/*'
     } | LC_ALL=C sort > "$out/targets.txt"
     : > "$out/refs.tsv"
     : > "$out/entry-refs.tsv"
@@ -147,7 +147,7 @@ scan_hooks() {
             [ "$st" = "OK" ] && file_ok=$((file_ok + 1))
             printf '%s\t%s\t%s\t%s\n' "$rel" "$st" "$tok" "$resolved" >> "$out/refs.tsv"
         done < <(scan_file "$target" "$PLUGIN_ROOT")
-        # hooks/ 直下のエントリポイントのみ記録する（lib/ 配下は対象外）。
+        # hooks/ 直下のエントリポイントのみ記録する（src/ 配下は対象外）。
         case "$rel" in
             */*) ;;
             *) printf '%s\t%s\n' "$rel" "$file_ok" >> "$out/entry-refs.tsv" ;;
@@ -230,8 +230,8 @@ assert_self_status() {
 }
 
 @test "ガード対象のスクリプトを 10 本以上列挙し、tests 配下を含めない" {
-    explains "\`hooks/\` 直下と \`hooks/lib/\` 配下から、参照を調べるスクリプトを列挙するテストです。10 本以上が列挙され、\`tests/\` 配下のファイルが含まれないことを確認します。"
-    given_step "hooks 直下と lib 配下を走査して列挙した、ガード対象の一覧がある"
+    explains "\`hooks/\` 直下と \`hooks/src/\` 配下から、参照を調べるスクリプトを列挙するテストです。10 本以上が列挙され、\`tests/\` 配下のファイルが含まれないことを確認します。"
+    given_step "hooks 直下と src 配下を走査して列挙した、ガード対象の一覧がある"
     local count
     when_step "一覧の本数を数え、tests 配下のパスを探す"
     count=$(wc -l < "$BATS_FILE_TMPDIR/targets.txt")
@@ -314,15 +314,15 @@ EOF
 }
 
 @test "変数で始まらない裸の参照は、UNRESOLVED と判定する" {
-    explains "\`lib/core/probe.sh\` のように変数を付けずに書いた参照を持つ合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
-    given_step "変数を付けずに lib/core/probe.sh と書いた参照を持つ合成スクリプトがある"
+    explains "\`src/core/probe.sh\` のように変数を付けずに書いた参照を持つ合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
+    given_step "変数を付けずに src/core/probe.sh と書いた参照を持つ合成スクリプトがある"
     self_root
     cat > "$SELF/s-bare.sh" << 'EOF'
 #!/bin/bash
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-bash lib/core/probe.sh
+bash src/core/probe.sh
 EOF
-    assert_self_status "$SELF/s-bare.sh" 'lib/core/probe.sh' UNRESOLVED
+    assert_self_status "$SELF/s-bare.sh" 'src/core/probe.sh' UNRESOLVED
 }
 
 @test "起動したスクリプトのパスから SCRIPT_DIR を代入したファイルでは、SCRIPT_DIR で始まる参照を解決する" {
@@ -454,13 +454,13 @@ EOF
 }
 
 @test "SCRIPT_DIR に末尾の 1 段を削る形のほかの % の修飾を付けた参照は、UNRESOLVED と判定する" {
-    explains "\`\${SCRIPT_DIR%/lib/*}/\` のように \`%/*\` 以外の修飾を持つ参照の合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
-    given_step "${SCRIPT_DIR%/lib/*}/ 起点の参照を持つ合成スクリプトがある"
+    explains "\`\${SCRIPT_DIR%/src/*}/\` のように \`%/*\` 以外の修飾を持つ参照の合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
+    given_step "${SCRIPT_DIR%/src/*}/ 起点の参照を持つ合成スクリプトがある"
     self_root
     cat > "$SELF/s-percent-other.sh" << 'EOF'
 #!/bin/bash
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-source "${SCRIPT_DIR%/lib/*}/x.sh"
+source "${SCRIPT_DIR%/src/*}/x.sh"
 EOF
-    assert_self_status "$SELF/s-percent-other.sh" '${SCRIPT_DIR%/lib/*}/x.sh' UNRESOLVED
+    assert_self_status "$SELF/s-percent-other.sh" '${SCRIPT_DIR%/src/*}/x.sh' UNRESOLVED
 }
