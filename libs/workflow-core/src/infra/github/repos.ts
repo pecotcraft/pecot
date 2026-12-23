@@ -31,6 +31,14 @@ export type ActionsScope = 'repository' | 'organization'
 /**
 リポジトリの設定のうち、action が読むもの
 */
+/**
+リポの GitHub App のインストール
+*/
+export interface RepositoryInstallation {
+  readonly id: number
+  readonly permissions: Readonly<Record<string, string>>
+}
+
 export interface RepositorySettings {
   /**
   マージしたブランチを自動で消すか。merge の設定は contents:write の無い token では応答に載らず、その場合は undefined
@@ -318,13 +326,32 @@ export class ReposApi extends GitHubClientBase {
   }
 
   /**
-  リポの GitHub App のインストールの permissions。App の JWT のクライアントで呼ぶ
+  リポの GitHub App のインストールの id と permissions。App の JWT のクライアントで呼ぶ
   */
-  async getRepositoryInstallationPermissions(owner: string, repository: string): Promise<Readonly<Record<string, string>>> {
+  async getRepositoryInstallation(owner: string, repository: string): Promise<RepositoryInstallation> {
     const installation = await this.restJson('GET', `${repositoryPath(owner, repository)}/installation`)
     const permissions = jsonField(installation, 'permissions')
     const entries = isJsonObject(permissions) ? Object.entries(permissions) : []
-    return Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : []))
+    return {
+      id: requireNumber(jsonField(installation, 'id'), 'id'),
+      permissions: Object.fromEntries(entries.flatMap(([name, level]) => typeof level === 'string' ? [[name, level]] : [])),
+    }
+  }
+
+  /**
+  インストールのトークンを発行する。App の JWT のクライアントで呼ぶ。届くリポと権限は、渡したものだけにする
+  */
+  async createInstallationToken(installationId: number, repositories: readonly string[], permissions: Readonly<Record<string, string>>): Promise<string> {
+    const issued = await this.restJson('POST', `/app/installations/${String(installationId)}/access_tokens`, { json: { repositories: [...repositories], permissions: { ...permissions } } })
+    return requireString(jsonField(issued, 'token'), 'token')
+  }
+
+  /**
+  このクライアントのインストールのトークンを失効させる
+  */
+  async revokeInstallationToken(): Promise<void> {
+    const response = await this.restRequest('DELETE', '/installation/token')
+    if (!response.isSuccess) this.handleHttpError(response)
   }
 
   /**

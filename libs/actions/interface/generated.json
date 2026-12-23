@@ -106,7 +106,7 @@
           "client-id": {
             "type": "string",
             "default": "",
-            "description": "Client ID of the GitHub App. Only workflow-doctor uses it, with private-key, to read the permissions of the installation of the App on this repository"
+            "description": "Client ID of the GitHub App. Only workflow-doctor uses it, with private-key. It reads the permissions of the installation of the App on this repository. When token is empty, it also issues an installation token that reads the names of the secrets and variables, and revokes the token after reading"
           },
           "operation": {
             "type": "string",
@@ -134,7 +134,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it. workflow-doctor runs without it, and then does not list the names of the secrets and variables"
+            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view and project-link. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it. workflow-doctor runs without it, and then reads the names of the secrets and variables with a token that it issues from client-id and private-key"
           }
         },
         "required": [
