@@ -112,7 +112,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 書いた計画をレビューしてもらう。
 
 - `Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡してレビューを依頼する。agent teams が有効なら `name: w-plan-reviewer` を付ける。視点は w-plan-reviewer の定義が持つ
-- 指摘を計画に反映する
+- 指摘を計画に反映する。「計画の記載」の指摘は、直した形のとおりに Story・Rules・Questions を修正する。「実装方法」の指摘は Implementation に記載する。「振る舞いの変更」の指摘は、次の項目の手順で利用者に聞く
 - 報告に利用者の判断を要する事項があれば、計画の投稿より先に、決定のカードで聞く。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」にある
 - 再レビューせずに次の Step へ進む
 
@@ -131,7 +131,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 1. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」を開き、その手順でカードの `Status` を `Needs Attention` にする。利用者はこの値で、承認を待つ Issue をボードから見つけるので、承認のカードより前に変更する
    - `list_project_fields` で読んだ `Status` の欄に `Needs Attention` の選択肢が無ければ、変更せずに進む
 2. 次の順で承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
-   1. 計画のコメントの URL と、投稿した計画の本文の全文を返信に書く
+   1. 計画のコメントの URL と、投稿した計画の Story・Rules・Questions を返信に書く
    2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える
    - 利用者がチャットと Issue を行き来せずに計画を読めるよう、返信には frontmatter を除いた Story・Rules・Questions を、投稿した本文のまま書く
    - カードの問いは、Issue の題から `[Task]` などの種別の接頭辞だけを外した文そのものにする。coordinator は、この問いで承認のカードを見つけ、チャットに出す
@@ -144,7 +144,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 - 承認が実装の開始の合図なので、実装の編集・w-implementer の起動・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
 - この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、ファイルを読むことと変更前の結果を取得することを行う
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
-- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換える。直した計画の全文を返信に書いてから、もう一度承認を頼み、カードを出したところで手番を終える
+- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換える。直した計画の Story・Rules・Questions を返信に書いてから、もう一度承認を頼み、カードを出したところで手番を終える
 
 ### Step 11: 実装
 
@@ -152,7 +152,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる
    - 計画の Rule の区分ごとの `.feature` の変更は、[clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
-2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えに沿うように実装する。main が実装するか、Rules を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えと Implementation の内容に沿うように実装する。main が実装するか、Rules を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
