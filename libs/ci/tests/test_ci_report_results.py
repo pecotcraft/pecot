@@ -165,61 +165,60 @@ def test_only_system_tests_have_id_token_and_no_sandbox_queue() -> None:
         assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.name }})"
 
 
-@allure.title(
-    "system-tests の job は、一覧から選んだテスト環境でテストを実行し、片付けの後に「空き」に戻す"
-)
-def test_system_tests_claim_and_release_sandbox_environment() -> None:
-    """`system-tests` の job がテスト環境を選ぶ step のテストです。トークンの対象が一覧のリポであることと、テスト環境を選ぶ step が main を戻す step の前に、「空き」に戻す step が片付けの後にあることを確認します。"""
+@allure.title("system-tests の job は、テストを実行するリポを作成し、テストの後に削除する")
+def test_system_tests_create_and_delete_sandbox_repository() -> None:
+    """`system-tests` の job がリポを作成する step のテストです。トークンの対象をリポで絞らないことと、残ったリポを削除する step が作成の前に、作成したリポを削除する step が片付けの後にあることを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
-    with when_step("テスト環境を選ぶ step と「空き」に戻す step を読む"):
+    with when_step("リポを作成する step と削除する step を読む"):
         names = _names("system-tests")
         token = _step("system-tests", "Create sandbox token")
-        claim = _step("system-tests", "Claim sandbox environment")
-        release = _step("system-tests", "Release sandbox environment")
-    with then_step("一覧のリポのトークンで選び、片付けの後に「空き」に戻す"):
-        assert token["with"]["repositories"] == "${{ steps.sandbox-list.outputs.repositories }}"
-        assert names.index("List sandbox environments") < names.index("Create sandbox token")
-        assert names.index("Create sandbox token") < names.index("Claim sandbox environment")
-        assert names.index("Claim sandbox environment") + 1 == names.index("Restore sandbox main")
-        assert names.index("Clean up sandbox") + 1 == names.index("Release sandbox environment")
-        assert "libs/ci/bin/sandbox-environment.sh claim" in claim["run"]
-        assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
-        assert release["if"].startswith("always()")
-        assert release["continue-on-error"] is True
+        leftover = _step("system-tests", "Delete leftover sandbox repositories")
+        create = _step("system-tests", "Create sandbox repository")
+        delete = _step("system-tests", "Delete sandbox repositories")
+    with then_step("組織のトークンで作成し、片付けの後に run の名前のリポを削除する"):
+        assert "repositories" not in token["with"]
+        assert names.index("Create sandbox token") + 1 == names.index(
+            "Delete leftover sandbox repositories"
+        )
+        assert names.index("Delete leftover sandbox repositories") + 1 == names.index(
+            "Create sandbox repository"
+        )
+        assert names.index("Clean up sandbox") + 1 == names.index("Delete sandbox repositories")
+        assert leftover["run"] == "libs/ci/bin/sandbox-repo.sh sweep"
+        assert leftover["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
+        assert leftover["continue-on-error"] is True
+        assert "libs/ci/bin/sandbox-repo.sh create 1" in create["run"]
+        assert "PECOT_SANDBOX_REPOSITORY=" in create["run"]
+        assert delete["if"] == "always() && steps.cleanup-token.outputs.token != ''"
+        assert delete["continue-on-error"] is True
+        for index in ("1", "2"):
+            assert (
+                f'sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-{index}"'
+                in delete["run"]
+            )
 
 
 @allure.title(
-    "system-tests の job は、2 つ目のテスト環境を待たずに選び、選べなくてもテストを実行する"
+    "system-tests の job は、2 つ目のリポを作成し、作成できなくてもテストを実行する"
 )
-def test_system_tests_claim_second_sandbox_environment_without_waiting() -> None:
-    """`system-tests` の job が 2 つ目のテスト環境を選ぶ step のテストです。空きを待たずに選ぶことと、選べなくても job が止まらないこと、選んだテスト環境を片付けて「空き」に戻すことを確認します。"""
+def test_system_tests_create_second_sandbox_repository() -> None:
+    """`system-tests` の job が 2 つ目のリポを作成する step のテストです。作成できなくても job が止まらないことと、作成したリポを 2 つ目のテスト環境の環境変数で渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
-    with when_step("2 つ目のテスト環境を選ぶ step と、片付けの step を読む"):
+    with when_step("2 つ目のリポを作成する step を読む"):
         names = _names("system-tests")
-        claim = _step("system-tests", "Claim second sandbox environment")
-        restore = _step("system-tests", "Restore second sandbox main")
-        sweep = _step("system-tests", "Clean up second sandbox")
-        release = _step("system-tests", "Release second sandbox environment")
-    with then_step("待たずに選び、失敗しても続け、テストの後に片付けて「空き」に戻す"):
-        second = "${{ steps.sandbox-claim-second.outputs.repository }}"
-        assert claim["env"]["PECOT_SANDBOX_CLAIM_TIMEOUT"] == "0"
-        assert claim["env"]["PECOT_SANDBOX_CLAIM_KEEP_FREE"] == "2"
-        assert claim["continue-on-error"] is True
-        assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in claim["run"]
-        assert names.index("Claim sandbox environment") < names.index(
-            "Claim second sandbox environment"
+        create = _step("system-tests", "Create second sandbox repository")
+    with then_step("1 つ目の後に作成し、失敗しても続ける"):
+        assert create["if"] == "steps.sandbox-repo.outputs.repository != ''"
+        assert create["continue-on-error"] is True
+        assert "libs/ci/bin/sandbox-repo.sh create 2" in create["run"]
+        assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in create["run"]
+        assert "PECOT_SANDBOX_SECOND_PROJECT_NUMBER=" in create["run"]
+        assert names.index("Create sandbox repository") + 1 == names.index(
+            "Create second sandbox repository"
         )
-        assert names.index("Restore second sandbox main") < names.index("Run checks")
-        assert names.index("Run checks") < names.index("Clean up second sandbox")
-        assert names.index("Clean up second sandbox") + 1 == names.index(
-            "Release second sandbox environment"
-        )
-        for step in (restore, sweep):
-            assert step["env"]["PECOT_SANDBOX_REPOSITORY"] == second
-        assert release["env"]["SANDBOX_REPOSITORY"] == second
-        assert release["if"].startswith("always()")
+        assert names.index("Create second sandbox repository") < names.index("Run checks")
 
 
 @allure.title(
@@ -233,7 +232,7 @@ def test_system_tests_skip_sandbox_when_previous_result_is_used() -> None:
         names = _names("system-tests")
         previous = _step("system-tests", "Use previous result")
         token = _step("system-tests", "Create sandbox token")
-        claim = _step("system-tests", "Claim sandbox environment")
+        create = _step("system-tests", "Create sandbox repository")
         checks = _step("system-tests", "Run checks")
     with then_step("テスト環境を選ぶ前に実行し、成功するとテスト環境を確保しない"):
         assert names.index("Start dev container") < names.index("Use previous result")
@@ -246,7 +245,7 @@ def test_system_tests_skip_sandbox_when_previous_result_is_used() -> None:
         )
         assert _step("tests", "Run checks")["run"].splitlines()[-1] in previous["run"]
         assert "steps.previous.outputs.used != 'true'" in token["if"]
-        assert claim["if"] == "steps.sandbox-token.outputs.token != ''"
+        assert create["if"] == "steps.sandbox-token.outputs.token != ''"
         assert checks["if"] == "steps.previous.outputs.used != 'true'"
 
 

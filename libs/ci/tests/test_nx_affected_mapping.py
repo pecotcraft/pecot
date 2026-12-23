@@ -931,6 +931,19 @@ _PECOTV_TEST_LANES = {
                 "libs/ci/src/sandbox-ops.yml",
                 {"ci:test-lib", "pecot-workflow:test-features-github"},
             ),
+            # リポを作成・削除するスクリプトと、リポの元のファイルは、CI の test-features-github の job が実行して読む (#1469)。
+            (
+                "libs/ci/bin/sandbox-repo.sh",
+                {"ci:test-lib", "pecot-workflow:test-features-github"},
+            ),
+            (
+                "libs/ci/src/sandbox-repo/README.md",
+                {"ci:test-lib", "pecot-workflow:test-features-github"},
+            ),
+            (
+                "libs/ci/src/sandbox-repo-ruleset.json",
+                {"ci:test-lib", "pecot-workflow:test-features-github"},
+            ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-mcp"}),
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (

@@ -105,6 +105,9 @@ plugins/pecot-workflow/cli/bin/sandbox-sweep.sh
 libs/ci/bin/sandbox-environment.sh
 libs/ci/src/sandbox-environments.json
 libs/ci/bin/sandbox-workflows-sync.sh
+libs/ci/bin/sandbox-repo.sh
+libs/ci/src/sandbox-repo/README.md
+libs/ci/src/sandbox-repo-ruleset.json
 libs/ci/src/sandbox-ops.yml
 plugins/pecot-workflow/skills/w-pr/SKILL.md
 pnpm-workspace.yaml
