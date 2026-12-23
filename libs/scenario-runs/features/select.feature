@@ -152,8 +152,8 @@ Feature: 再実行の選択
         """
       Then main で実行するテストスイートは、test-features-github だけになる
 
-    Scenario: リリース版のテストレポートにも、すべての Scenario の結果が表示される
-      Given test-features-github が実行する Scenario のうち 1 つを、3 か月の間どの PR も変更していない
+    Scenario: リリース版のテストレポートを作成する run も、テスト環境につなぐテストスイートを実行する
+      Given リリースのタグのコミットのテストスイートの表に、test-features-github がある
       When テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める
         """
         python3 libs/ci/src/pages_site/release_sources.py --report release

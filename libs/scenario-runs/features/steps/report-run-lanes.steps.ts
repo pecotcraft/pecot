@@ -16,7 +16,7 @@ Given('test-features-github のテストスイートに、引き継ぐ結果が�
   sides.set(this, 'dev')
 })
 
-Given('test-features-github が実行する Scenario のうち 1 つを、3 か月の間どの PR も変更していない', function (this: FeatureRunWorld) {
+Given('リリースのタグのコミットのテストスイートの表に、test-features-github がある', function (this: FeatureRunWorld) {
   sides.set(this, 'release')
 })
 
