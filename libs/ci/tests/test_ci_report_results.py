@@ -118,6 +118,7 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "CHECKS_SLUG",
             "PECOT_CI_NX_CACHE",
             "PECOT_TEST_FEATURES_CACHE_ONLY",
+            "PECOT_TEST_FEATURES_SCENARIOS",
             "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",

@@ -11,18 +11,18 @@ import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 interface SystemPickles {
-  readonly haveScenariosChanged: (before: string | undefined, after: string | undefined) => boolean
+  readonly changedScenarioNames: (before: string | undefined, after: string | undefined) => string[] | undefined
   readonly hashOf: (directory: string) => string
 }
 
 function isSystemPickles(value: unknown): value is SystemPickles {
-  return typeof value === 'object' && value !== null && 'haveScenariosChanged' in value && 'hashOf' in value
+  return typeof value === 'object' && value !== null && 'changedScenarioNames' in value && 'hashOf' in value
 }
 
 // tsx の無い job でも実行する素の .mjs なので、型の無いモジュールとして読み込む
 async function loadSystemPickles(): Promise<SystemPickles> {
   const loaded: unknown = await import(pathToFileURL(path.join(REPO_ROOT, 'libs/scenario-runs/src/system-pickles.mjs')).href)
-  if (!isSystemPickles(loaded)) throw new Error('system-pickles.mjs に haveScenariosChanged と hashOf がありません')
+  if (!isSystemPickles(loaded)) throw new Error('system-pickles.mjs に changedScenarioNames と hashOf がありません')
   return loaded
 }
 
@@ -33,7 +33,7 @@ function requirePush(command: string): void {
 interface Versions {
   base: string
   head: string
-  changed: number
+  changed: string[] | undefined
   hashes: string[]
   status: number | undefined
   stderr: string
@@ -44,7 +44,7 @@ const states = new WeakMap<FeatureRunWorld, Versions>()
 function stateOf(world: FeatureRunWorld): Versions {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: Versions = { base: '', head: '', changed: 0, hashes: [], status: undefined, stderr: '' }
+  const created: Versions = { base: '', head: '', changed: undefined, hashes: [], status: undefined, stderr: '' }
   states.set(world, created)
   return created
 }
@@ -52,6 +52,7 @@ function stateOf(world: FeatureRunWorld): Versions {
 interface FeatureText {
   readonly rule: string
   readonly integrationStep: string
+  readonly secondStep?: string
   readonly evalStep: string
   readonly hasIntegration: boolean
 }
@@ -79,6 +80,7 @@ function featureText(text: FeatureText): string {
     `  Rule: ${text.rule}`,
     '',
     ...(text.hasIntegration ? scenarioLines('@system-integration', 'テスト環境につなぐ例', text.integrationStep) : []),
+    ...(text.secondStep === undefined ? [] : scenarioLines('@system-integration', 'テスト環境につなぐ 2 つ目の例', text.secondStep)),
     ...scenarioLines('@system @eval', '採点する例', text.evalStep),
     ...scenarioLines('@component', '関数の例', text.evalStep),
   ].join('\n')
@@ -99,25 +101,31 @@ Given('開発者が、PR のブランチで、test-features-github が実行す�
   setVersions(this, base, { ...base, evalStep: '変更後の採点の結果が出る' })
 })
 
-Given('開発者が、PR のブランチで、test-features-github が実行する Scenario の step を変更している', function (this: FeatureRunWorld) {
-  setVersions(this, ORIGINAL, { ...ORIGINAL, integrationStep: '変更後の結果が出る' })
+const TWO: FeatureText = { ...ORIGINAL, secondStep: '2 つ目の結果が出る' }
+
+Given('test-features-github が実行する Scenario を 2 つ含む .feature がある', function (this: FeatureRunWorld) {
+  setVersions(this, TWO, TWO)
 })
 
-When('開発者が次のコマンドで PR に push し、CI が Scenario の変わった .feature を求める', async function (this: FeatureRunWorld, command: string) {
+Given('開発者が、PR のブランチで、そのうち 1 つの Scenario の step を変更している', function (this: FeatureRunWorld) {
+  setVersions(this, TWO, { ...TWO, secondStep: '変更後の 2 つ目の結果が出る' })
+})
+
+When('開発者が次のコマンドで PR に push し、CI が変更された Scenario を求める', async function (this: FeatureRunWorld, command: string) {
   requirePush(command)
-  const { haveScenariosChanged } = await loadSystemPickles()
+  const { changedScenarioNames } = await loadSystemPickles()
   const state = stateOf(this)
-  state.changed = haveScenariosChanged(state.base, state.head) ? 1 : 0
+  state.changed = changedScenarioNames(state.base, state.head)
 })
 
-Then('Scenario の変わった .feature は 0 個になり、テスト環境のテストは実行されない', function (this: FeatureRunWorld) {
+Then('変更された Scenario は 0 個になり、テスト環境のテストは実行されない', function (this: FeatureRunWorld) {
   const { changed } = stateOf(this)
-  if (changed !== 0) throw new Error(`Scenario の変わった .feature が ${String(changed)} 個あります`)
+  if (changed?.length !== 0) throw new Error(`変更された Scenario があります: ${String(changed)}`)
 })
 
-Then('Scenario の変わった .feature は 1 個になり、テスト環境のテストが実行される', function (this: FeatureRunWorld) {
+Then('変更された Scenario は、step を変更した 1 つだけになる', function (this: FeatureRunWorld) {
   const { changed } = stateOf(this)
-  if (changed !== 1) throw new Error(`Scenario の変わった .feature が ${String(changed)} 個です`)
+  if (changed?.join('\n') !== 'テスト環境につなぐ 2 つ目の例') throw new Error(`変更された Scenario が違います: ${String(changed)}`)
 })
 
 async function writeAndHash(world: FeatureRunWorld, text: FeatureText): Promise<void> {
