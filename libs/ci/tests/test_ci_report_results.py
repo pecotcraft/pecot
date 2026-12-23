@@ -161,6 +161,30 @@ def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
         assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.name }})"
 
 
+@allure.title(
+    "system-tests の job は、一覧から選んだテスト環境でテストを実行し、片付けの後に「空き」に戻す"
+)
+def test_system_tests_claim_and_release_sandbox_environment() -> None:
+    """`system-tests` の job がテスト環境を選ぶ step のテストです。トークンの対象が一覧のリポであることと、テスト環境を選ぶ step が main を戻す step の前に、「空き」に戻す step が片付けの後にあることを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("テスト環境を選ぶ step と「空き」に戻す step を読む"):
+        names = _names("system-tests")
+        token = _step("system-tests", "Create sandbox token")
+        claim = _step("system-tests", "Claim sandbox environment")
+        release = _step("system-tests", "Release sandbox environment")
+    with then_step("一覧のリポのトークンで選び、片付けの後に「空き」に戻す"):
+        assert token["with"]["repositories"] == "${{ steps.sandbox-list.outputs.repositories }}"
+        assert names.index("List sandbox environments") < names.index("Create sandbox token")
+        assert names.index("Create sandbox token") < names.index("Claim sandbox environment")
+        assert names.index("Claim sandbox environment") + 1 == names.index("Restore sandbox main")
+        assert names.index("Clean up sandbox") + 1 == names.index("Release sandbox environment")
+        assert "libs/ci/bin/sandbox-environment.sh claim" in claim["run"]
+        assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
+        assert release["if"].startswith("always()")
+        assert release["continue-on-error"] is True
+
+
 @allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")
 def test_clean_up_sandbox_uses_recreated_token() -> None:
     """`system-tests` の job の `Clean up sandbox` の step のテストです。直前の step が同じ App でトークンを作り直し、片付けがそのトークンを使うことを確認します。"""

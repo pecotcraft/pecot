@@ -440,13 +440,13 @@ jobs:
       packages: read
       pull-requests: read
       id-token: write
-    # テスト環境は 1 つなので、テスト環境に書くテストスイートは PR をまたいで 1 本ずつ順に動かす。
+    # main の古い ci.yml の job と同じテスト環境を使用しないよう、一覧が 1 行の間は PR をまたいで 1 本ずつ動かす。#1455 で外す。
     concurrency:
       group: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && 'pecot-ci-sandbox-writer' || format('ci-tests-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.slug) }}
       cancel-in-progress: false
       queue: max
-    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。
-    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && 120 || 45 }}
+    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。空いているテスト環境を待つ上限の 50 分を足す。
+    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-sandbox' && 170 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
@@ -455,9 +455,6 @@ jobs:
       CHECKS_NAME: ${{ matrix.name }}
       CHECKS_SLUG: ${{ matrix.slug }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
-      # スレッドが確かめに使う pecot-sandbox と分け、CI 専用のリポとボードに書く。
-      PECOT_SANDBOX_REPOSITORY: pecotcraft/pecot-ci-sandbox
-      PECOT_SANDBOX_PROJECT_NUMBER: '33'
       DEVCONTAINER_ENV: |
         CHECKS_LANE
         CHECKS_NAME
@@ -506,6 +503,18 @@ jobs:
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
+      # CI 専用のテスト環境の一覧は libs/ci/src/sandbox-environments.json にある。
+      - name: List sandbox environments
+        id: sandbox-list
+        if: matrix.lane == 'pecot-workflow:test-features-sandbox'
+        run: |
+          set -euo pipefail
+          {
+            echo "repositories<<EOF"
+            libs/ci/bin/sandbox-environment.sh names
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
       - name: Create sandbox token
         id: sandbox-token
@@ -515,11 +524,25 @@ jobs:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
-          repositories: pecot-ci-sandbox
+          repositories: ${{ steps.sandbox-list.outputs.repositories }}
 
-      # 前の run の Scenario が main に作った commit を、テストの前に main から外す。CI 専用のリポは 1 本ずつしか使わないので、main を強制的に戻せる。
+      # ほかの job が使用していないテスト環境を選ぶ。待つ間にトークン（1 時間）が切れないよう、待つ上限を 50 分にする。
+      - name: Claim sandbox environment
+        id: sandbox-claim
+        if: steps.sandbox-token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_RUN_TOKEN: ${{ github.token }}
+          PECOT_SANDBOX_CLAIM_TIMEOUT: '3000'
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-environment.sh claim > "$RUNNER_TEMP/sandbox-environment"
+          cat "$RUNNER_TEMP/sandbox-environment" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-environment" >> "$GITHUB_ENV"
+
+      # 前の run の Scenario が main に作った commit を、テストの前に main から外す。選んだテスト環境はこの job だけが使用するので、main を強制的に戻せる。
       - name: Restore sandbox main
-        if: steps.sandbox-token.outputs.token != '' && steps.sandbox.outputs.number != ''
+        if: steps.sandbox-claim.outputs.repository != '' && steps.sandbox.outputs.number != ''
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
@@ -553,14 +576,14 @@ jobs:
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
       - name: Create cleanup token
         id: cleanup-token
-        if: always() && steps.sandbox-token.outputs.token != '' && steps.sandbox.outputs.number != ''
+        if: always() && steps.sandbox-claim.outputs.repository != '' && steps.sandbox.outputs.number != ''
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
-          repositories: pecot-ci-sandbox
+          repositories: ${{ steps.sandbox-list.outputs.repositories }}
 
       # 取り消し・失敗で残ったものも片付ける。Scenario の commit が main にたまらないよう、main も戻す。片付けに失敗しても、テストの結果は変えない。
       - name: Clean up sandbox
@@ -570,6 +593,15 @@ jobs:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
         run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER" --reset-main
+
+      # 片付けの後に、選んだテスト環境を「空き」に戻す。戻せなくても、run が終了すれば次の job が使用できる。
+      - name: Release sandbox environment
+        if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-claim.outputs.repository != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+          SANDBOX_REPOSITORY: ${{ steps.sandbox-claim.outputs.repository }}
+        run: libs/ci/bin/sandbox-environment.sh release "$SANDBOX_REPOSITORY"
 
       - *restore-owner
       - *job-summary
