@@ -105,7 +105,7 @@ describe('allureReporterConfig', () => {
   })
 
   it('Allure の結果の出力先を、project の root の下の test-results/<target>/allure-results にする', async () => {
-    await explains('Allure の結果ファイルの出力先を決める、`allureReporterConfig` のテストです。nx の環境変数が設定されている場合に、出力先が project の root の下の `test-results/test/allure-results` になることを確認します。')
+    await explains('Allure の結果ファイルの出力先を決める、`allureReporterConfig` のテストです。nx の環境変数が設定されている場合に、出力先が project の root の下の `test-results/<target>/allure-results` になることを確認します。')
     const variables = givenStepSync('nx の task の環境変数がある', () => NX_ENV)
     const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
     thenStepSync('結果の出力先を project の root の下の test-results/<target>/allure-results にする', () => {
