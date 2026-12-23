@@ -302,7 +302,7 @@ async function runAnimationPolicyCuj(
     }
   })
   thenStepSync('section スライドの図形の大きさが正で、タイトルと説明文が残る', () => {
-    // 除去は図形に触らない。描画の一致は section-animation.feature のシナリオが確かめる。
+    // 除去は図形に触らない。描画の一致は slide_convert.feature のシナリオが確かめる。
     const section = parsePart(converted.entries, SECTION_SLIDE_PART)
     const sectionPictureExtents = section
       .selectNodes('//p:pic//a:ext[@cx]', PPTX_NS)

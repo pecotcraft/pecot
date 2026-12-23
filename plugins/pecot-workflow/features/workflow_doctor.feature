@@ -1,7 +1,7 @@
 Feature: workflow_doctor
   利用者は、github-ops とボードの同期に必要な App の鍵がリポから読めるかを、ワークフローの失敗より前に知りたい
 
-  @req-workflow-doctor-settings-001
+  @req-workflow_doctor-001
   Rule: github-ops とボードの同期に必要な App の鍵を、`PECOT_WORKFLOW_APP_*` の名前で確認する
 
     @component-integration
@@ -19,7 +19,7 @@ Feature: workflow_doctor
       And github-ops の結果の items で、名前に "PECOT_WORKFLOW_APP_" を含む項目の state がすべて ok になる
       And board-sync の結果の items で、名前に "PECOT_WORKFLOW_APP_" を含む項目の state がすべて ok になる
 
-  @req-workflow-doctor-settings-002
+  @req-workflow_doctor-002
   Rule: App のインストールの権限が manifest の権限に足りない場合は、不足した権限の名前と、権限を追加する手順を報告する
 
     @component-integration
@@ -94,7 +94,7 @@ Feature: workflow_doctor
       Then github-ops の結果の items で、名前に "GitHub App installation permissions" を含む項目の state がすべて skipped になる
       And github-ops の結果の structuredContent の ready が true になる
 
-  @req-workflow-doctor-settings-003
+  @req-workflow_doctor-003
   Rule: 前の名前の secret・variable が登録されている場合は、その名前と、`PECOT_WORKFLOW_APP_*` に移行する手順を報告する
     前の名前は、`PECOT_AGENT_APP_*` と `PECOT_BOARD_SYNC_APP_*` です。
 
@@ -144,7 +144,7 @@ Feature: workflow_doctor
         ["variable PECOT_AGENT_APP_CLIENT_ID", "secret PECOT_AGENT_APP_PRIVATE_KEY", "the bundled workflows do not read them", "no other repository uses them", "delete"]
         """
 
-  @req-workflow-doctor-settings-004
+  @req-workflow_doctor-004
   Rule: ワークフローに App が必要で、`PECOT_WORKFLOW_APP_*` の secret・variable が登録されていない場合は、登録の手順を報告する
 
     @component-integration

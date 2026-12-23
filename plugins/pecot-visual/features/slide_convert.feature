@@ -1,7 +1,7 @@
 @system
 Feature: slide_convert
 
-  @req-section-animation-001
+  @req-slide_convert-001
   Rule: slide_convert は、section スライドの飾りの CSS アニメーションを除き、アニメーションの無いスライドと同じ見た目の PPTX を書く
 
     Scenario: アニメーションの除去は、section スライドの見た目を変えない
