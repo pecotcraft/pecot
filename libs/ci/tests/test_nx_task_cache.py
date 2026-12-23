@@ -843,12 +843,12 @@ def test_cacheable_target_declares_runtime_and_env(
 @allure.title("{project_target} は、そのテストスイート固有の runtime を入力に宣言する")
 @pytest.mark.parametrize(
     ("project_target", "commands"),
-    [("pecot-tools:test", ["aws --version | cut -d' ' -f1"])],
+    [("pecot-tools:test-mcp", ["aws --version | cut -d' ' -f1"])],
 )
 def test_lane_specific_runtime_is_declared(
     nx_bin: Path, project_target: str, commands: list[str]
 ) -> None:
-    """`pecot-tools:test` の runtime のテストです。`aws --version` から版の先頭の 1 語だけを取り出すコマンドが、入力の runtime に含まれることを確認します。"""
+    """`pecot-tools:test-mcp` の runtime のテストです。`aws --version` から版の先頭の 1 語だけを取り出すコマンドが、入力の runtime に含まれることを確認します。"""
     with given_step(f"{project_target} の target がある"):
         target_name = project_target
     with when_step("target の runtime の入力を読む"):
@@ -891,7 +891,7 @@ _SLIDEV = "plugins/pecot-visual/assets/slidev/"
 
 
 @allure.title("{project_target} は、eslint plugin の dist を作る build-slidev を先に実行する")
-@pytest.mark.parametrize("project_target", ["pecot-visual:test"])
+@pytest.mark.parametrize("project_target", ["pecot-visual:test-mcp"])
 def test_lane_that_runs_template_eslint_plugins_builds_them_first(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
@@ -905,17 +905,17 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
 
 
 @allure.title(
-    "pecot-visual:test の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
+    "pecot-visual:test-mcp の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
 )
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
-    """`assets/slidev` のうち、`pecot-visual:test` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
-    with given_step("pecot-visual:test のテストスイートがある"):
-        project_target = "pecot-visual:test"
+    """`assets/slidev` のうち、`pecot-visual:test-mcp` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
+    with given_step("pecot-visual:test-mcp のテストスイートがある"):
+        project_target = "pecot-visual:test-mcp"
     with when_step("テストスイートの inputs から slidev のファイルを集める"):
         files = [
             f for f in _target_inputs(nx_bin, project_target)["files"] if f.startswith(_SLIDEV)
         ]
-        attach_json(f"pecot-visual:test の inputs の {_SLIDEV} の files", files)
+        attach_json(f"pecot-visual:test-mcp の inputs の {_SLIDEV} の files", files)
     with then_step("eslint の設定と plugin のソースだけが入り、レイアウトとテストは入らない"):
         assert _SLIDEV + "deck-lint.config.js" in files
         assert _SLIDEV + "deck-lint.env.config.js" in files
@@ -1091,12 +1091,12 @@ def test_affected_uses_task_level_selection() -> None:
 
 @allure.title("nx-release のテストは、入っている nx の版を入力として読む")
 def test_nx_release_test_reads_the_installed_nx_version() -> None:
-    """`libs/nx-release/project.json` の `test` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
+    """`libs/nx-release/project.json` の `test-lib` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
     with given_step("nx-release の project.json がある"):
         project_json = _REPO_ROOT / "libs" / "nx-release" / "project.json"
-    with when_step("test の inputs を読む"):
+    with when_step("test-lib の inputs を読む"):
         data = json.loads(project_json.read_text("utf-8"))
-        inputs = data["targets"]["test"]["inputs"]
+        inputs = data["targets"]["test-lib"]["inputs"]
     with then_step("入っている nx の版を入力として読む"):
         assert "{workspaceRoot}/package-lock.json" not in inputs
         runtimes = [i["runtime"] for i in inputs if isinstance(i, dict) and "runtime" in i]

@@ -29,42 +29,50 @@ _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
 _TARGETS = _REPO / "libs/interface-spec/targets.json"
 
 _INCLUDED = [
-    "ci:test",
-    "ci:test-checks",
+    "ci:test-lib",
     "ci:test-nx-affected",
     "ci:test-nx-cache",
-    "githooks:test",
-    "interface-spec:test",
+    "ci:test-repo",
+    "githooks:test-hooks",
+    "interface-spec:test-docs",
     "interface-spec:test-features",
-    "interface-spec:test-site",
-    "ja-writing:test",
-    "nx-release:test",
-    "pecot-actions:test",
+    "interface-spec:test-lib",
+    "ja-writing:test-lib",
+    "nx-release:test-lib",
+    "pecot-actions:test-lib",
     "pecot-coordinator:eval-records",
-    "pecot-coordinator:test",
-    "pecot-tools:test",
+    "pecot-coordinator:test-skills",
     "pecot-tools:test-features-aws",
+    "pecot-tools:test-mcp",
     "pecot-tools:test-release",
     "pecot-visual:eval-records",
-    "pecot-visual:test",
+    "pecot-visual:test-assets",
     "pecot-visual:test-features",
     "pecot-visual:test-hooks",
+    "pecot-visual:test-mcp",
     "pecot-visual:test-release",
     "pecot-visual:test-skills",
-    "pecot-visual:test-slidev",
     "pecot-workflow:eval-records",
-    "pecot-workflow:test",
     "pecot-workflow:test-features",
     "pecot-workflow:test-features-github",
     "pecot-workflow:test-hooks",
+    "pecot-workflow:test-mcp",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",
-    "scenario-runs:test",
     "scenario-runs:test-features",
-    "text-rules:test",
+    "scenario-runs:test-lib",
     "text-rules:test-features",
-    "workflow-core:test",
+    "text-rules:test-lib",
+    "workflow-core:test-lib",
 ]
+
+
+# CLAUDE.md の「リポジトリ構成」の、テストの target の名前の分類。増やすには、ユーザーの明示の同意が要る。
+_CATEGORIES = ("mcp", "skills", "hooks", "release", "features", "assets", "docs", "lib")
+# 分類に入らない target。ci の 3 つだけで、増やさない。
+_UNCATEGORIZED = {"ci:test-nx-cache", "ci:test-nx-affected", "ci:test-repo"}
+# test-<分類> か、外の環境につなぐ test-features-<つなぐ先>。
+_CATEGORY_NAME = re.compile(rf"^test-(?:{'|'.join(_CATEGORIES)})$|^test-features-[a-z]+$")
 
 
 def _project_files() -> list[str]:
@@ -113,6 +121,29 @@ def test_project_files_include_all_kinds() -> None:
         assert ".githooks/project.json" in files
         assert "libs/interface-spec/project.json" in files
         assert "plugins/pecot-workflow/project.json" in files
+
+
+@allure.title("テストの target の名前は、分類の一覧の `test-<分類>` だけを使う")
+def test_test_target_names_use_the_categories() -> None:
+    """`project.json` のテストの target の名前のテストです。名前が `test` か `test-` で始まる target を、`CLAUDE.md` の 8 つの分類の `test-<分類>` と比べます。分類から外れる ci の 3 つの target を除き、一覧に無い名前が 1 件も存在しないことを確認します。"""
+    with given_step("project.json の、名前が test か test- で始まる target がある"):
+        names = [
+            f"{project['name']}:{target}"
+            for project in (
+                json.loads((_REPO / path).read_text(encoding="utf-8")) for path in _project_files()
+            )
+            for target in project.get("targets", {})
+            if target == "test" or target.startswith("test-")
+        ]
+    with when_step("target の名前を、分類の一覧と突き合わせる"):
+        unknown = sorted(
+            name
+            for name in names
+            if name not in _UNCATEGORIZED and not _CATEGORY_NAME.match(name.split(":")[1])
+        )
+    with then_step("分類の一覧に無い名前の target が 1 件も無い"):
+        assert len(names) > len(_UNCATEGORIZED)
+        assert unknown == [], f"分類の一覧に無い名前の target: {unknown}"
 
 
 @allure.title("nx の test target は、すべて report-lanes.json に載っている")
@@ -326,9 +357,9 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         matrix = json.loads(result.stdout)
         assert [job["lane"] for job in matrix] == _INCLUDED
         assert matrix[0] == {
-            "lane": "ci:test",
-            "slug": "ci-test",
-            "results": "libs/ci/test-results/test/allure-results",
+            "lane": "ci:test-lib",
+            "slug": "ci-test-lib",
+            "results": "libs/ci/test-results/test-lib/allure-results",
         }
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
 

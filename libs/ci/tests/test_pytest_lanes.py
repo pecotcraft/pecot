@@ -44,7 +44,7 @@ def _command_tests(lane: dict) -> list[str]:
 
 
 # 新しいテストのファイルはこの 2 つの glob で拾い、テストスイートへの未登録を見る確認を動かす。
-_GLOB_LANES = {".githooks:test", "libs/ci:test-checks"}
+_GLOB_LANES = {".githooks:test-hooks", "libs/ci:test-repo"}
 _GRAPH_LANES = _GLOB_LANES | {"libs/ci:test-nx-cache", "libs/ci:test-nx-affected"}
 _TEST_GLOB = "{projectRoot}/tests/test_*.py"
 _BROAD_INPUTS = {
@@ -96,7 +96,7 @@ def test_command_names_the_full_path_of_each_test(lane_name: str) -> None:
 @allure.title("{lane_name} は、広い入力を使わず、必要な入力だけを宣言する")
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_declares_narrow_inputs(lane_name: str) -> None:
-    """テストスイートの `inputs` のテストです。`default` などの広い入力を含まず、`test_*.py` の glob は githooks の `test` と ci の `test-checks` だけが持つことを確認します。ほかのテストスイートが、自分のテストのファイルを入力に挙げていることも確認します。"""
+    """テストスイートの `inputs` のテストです。`default` などの広い入力を含まず、`test_*.py` の glob は githooks の `test-hooks` と ci の `test-repo` だけが持つことを確認します。ほかのテストスイートが、自分のテストのファイルを入力に挙げていることも確認します。"""
     with given_step(f"{lane_name} のテストスイートがある"):
         lane = _LANES[lane_name]
 
@@ -128,11 +128,11 @@ def test_lane_waits_for_the_shared_install(lane_name: str) -> None:
         assert {"projects": ["pecot"], "target": "install"} in depends_on
 
 
-@allure.title("githooks の test のテストスイートは、text-rules の build を待つ")
+@allure.title("githooks の test-hooks のテストスイートは、text-rules の build を待つ")
 def test_githooks_lane_waits_for_the_text_rules_build() -> None:
-    """githooks の `test` の `dependsOn` のテストです。`test_check_text.py` が使う `libs/text-rules/dist` を作るため、`text-rules` の `build` の target が含まれていることを確認します。"""
-    with given_step("githooks の test のテストスイートがある"):
-        lane = _LANES[".githooks:test"]
+    """githooks の `test-hooks` の `dependsOn` のテストです。`test_check_text.py` が使う `libs/text-rules/dist` を作るため、`text-rules` の `build` の target が含まれていることを確認します。"""
+    with given_step("githooks の test-hooks のテストスイートがある"):
+        lane = _LANES[".githooks:test-hooks"]
 
     with when_step("テストスイートの dependsOn を読む"):
         depends_on = lane["dependsOn"]

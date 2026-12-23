@@ -274,9 +274,9 @@ jobs:
       # 分けて実行するテストスイートの、何番目の job か（<i>/<n>）。分けないテストスイートでは空。
       PECOT_TEST_SHARD: ${{ matrix.shard }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
-      # Chromium を使うテストは、pecot-visual と interface-spec:test-site にある。別のテストスイートに足すときは、この条件も直す。
+      # Chromium を使うテストは、pecot-visual と interface-spec:test-docs にある。別のテストスイートに足すときは、この条件も直す。
       # test-report.yml の tests の job も同じ式を持つ（test_report_workflow.py が比べる）。
-      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-site') && '1' || '0' }}
+      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-docs') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE

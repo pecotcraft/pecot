@@ -503,13 +503,13 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
     """`Stage results` の step を一時的な git リポジトリで実行した場合のテストです。`source.json` にテストスイートと HEAD のコミットが書かれ、テスト結果は存在するときだけコピーされることを確認します。"""
     with given_step("一時の git リポジトリと、結果の有無に応じた環境がある"):
         repo, head = _stage_repo(tmp_path)
-        results = ".githooks/test-results/test/allure-results"
+        results = ".githooks/test-results/test-hooks/allure-results"
         if with_results:
             (repo / results).mkdir(parents=True)
             (repo / results / "1-result.json").write_text("{}", encoding="utf-8")
         temp = tmp_path / "runner-temp"
         temp.mkdir()
-        env = {"RUNNER_TEMP": str(temp), "RESULTS": results, "CHECKS_LANE": "githooks:test"}
+        env = {"RUNNER_TEMP": str(temp), "RESULTS": results, "CHECKS_LANE": "githooks:test-hooks"}
 
     with when_step("結果を集める step の run を実行する"):
         result = _bash(_step("tests", "Stage results")["run"], repo, env)
@@ -517,8 +517,8 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
     with then_step("source.json にテストスイートと commit が書かれ、結果があるときだけ写される"):
         assert result.returncode == 0, result.stderr
         stage = temp / "test-report-results"
-        source = json.loads(read_output(stage / ".githooks/test-results/test/source.json"))
-        assert source == {"lane": "githooks:test", "commit": head}
+        source = json.loads(read_output(stage / ".githooks/test-results/test-hooks/source.json"))
+        assert source == {"lane": "githooks:test-hooks", "commit": head}
         assert (stage / results / "1-result.json").is_file() == with_results
 
 

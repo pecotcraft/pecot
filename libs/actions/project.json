@@ -98,7 +98,7 @@
         "cwd": "{workspaceRoot}"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -118,7 +118,7 @@
         "env",
         { "runtime": "git --version" }
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
       "dependsOn": [
         "install",
         {
@@ -132,7 +132,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/actions"
       }
     },
