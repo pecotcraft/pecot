@@ -67,8 +67,9 @@ Feature: w-quick
 
 ## 実行
 
-- `test-features` は、`@system` と `@system-integration` の Scenario を実行しない。どちらも `test-features-system` が実行する
-- `test-features-system` は、`@eval` の無い Scenario をすべて実行する。CI は、`inputs` のファイルが変わった PR とマージキューで実行する
+- テスト環境につなぐ target を持つ project の `test-features` は、`@system` と `@system-integration` の Scenario を実行しない。どちらも、テスト環境につなぐ target が実行する
+- テスト環境につなぐ target（`test-features-sandbox`・`test-features-aws`）は、`@eval` の無い Scenario をすべて実行する。CI は、`inputs` のファイルが変わった PR とマージキューで実行する
+- pecot-visual の `test-features` は、`@eval` の無い Scenario をすべて実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

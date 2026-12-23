@@ -49,10 +49,10 @@ Feature: ISTQB のテストレベル
         """
 
   @req-test-levels-002
-  Rule: システムテストとシステム統合テストの Scenario は、test-features-system だけで実行する
+  Rule: テスト環境につなぐ target は、test-features-sandbox と test-features-aws の 2 つとする。この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する
 
     @component-integration
-    Scenario: test-features-system は @system の Scenario だけを実行する
+    Scenario: テスト環境につなぐ target は @system の Scenario だけを実行する
       Given タグ @system の Scenario と、失敗する @component-integration の Scenario が 1 つずつある
       When 開発者が次のコマンドを実行する
         """
@@ -61,31 +61,33 @@ Feature: ISTQB のテストレベル
       Then 1 つの Scenario だけが実行され、パスする
 
     @component-integration
-    Scenario: test-features は @system の Scenario を実行しない
-      Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
-      When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
-        """
-        test-features
-        """
-      Then どの project でも、1 つの Scenario だけが実行され、パスする
-
-    @component-integration
-    Scenario: test-features は @system-integration の Scenario を実行しない
-      Given タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある
-      When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
-        """
-        test-features
-        """
-      Then どの project でも、1 つの Scenario だけが実行され、パスする
-
-    @component-integration
-    Scenario: test-features-system は @system-integration の Scenario も実行する
+    Scenario: テスト環境につなぐ target は @system-integration の Scenario も実行する
       Given タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある
       When 開発者が次のコマンドを実行する
         """
         node libs/scenario-runs/bin/test-features.mjs --features "$FIXTURE"
         """
       Then 2 つの Scenario が実行され、パスする
+
+    @component-integration
+    Scenario: テスト環境につなぐ target を持つ project の test-features は @system の Scenario を実行しない
+      Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
+      When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
+        """
+        test-features-sandbox
+        test-features-aws
+        """
+      Then どの project でも、1 つの Scenario だけが実行され、パスする
+
+    @component-integration
+    Scenario: テスト環境につなぐ target を持つ project の test-features は @system-integration の Scenario を実行しない
+      Given タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある
+      When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
+        """
+        test-features-sandbox
+        test-features-aws
+        """
+      Then どの project でも、1 つの Scenario だけが実行され、パスする
 
   @req-test-levels-007
   Rule: テスト環境のリポとボードにつなぐ Scenario（@sandbox）は、タグが @system-integration でなければ check-features で失敗する
