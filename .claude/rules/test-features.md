@@ -46,9 +46,9 @@ Feature は、次の表の対象の 1 つにつき 1 つ作成します。
 
 | 対象 | 定義のあるファイル | Feature の名前 |
 |:---|:---|:---|
-| Claude Code のスキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
-| Claude Code のエージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
-| Claude Code のフックイベント | `plugins/<プラグイン>/hooks/hooks.json` | フックイベントの名前（例: `PreToolUse`） |
+| スキル | `plugins/<プラグイン>/skills/<名前>/SKILL.md` | `<名前>`（例: `w-quick`） |
+| エージェント | `plugins/<プラグイン>/agents/<名前>.md` | `<名前>`（例: `w-plan-reviewer`） |
+| フックイベント | `plugins/<プラグイン>/hooks/hooks.json` | フックイベントの名前（例: `PreToolUse`） |
 | MCP サーバのツール | `plugins/<プラグイン>/interface/generated.json` | ツールの `name`（例: `pr_check`） |
 | Playwright MCP など、ほかの製品の MCP サーバ | `plugins/<プラグイン>/.mcp.json` | サーバの名前（例: `pecot-workflow-playwright`） |
 | GitHub Actions の action | `libs/actions/interface/generated.json` | action の `name`（例: `github ops`） |
