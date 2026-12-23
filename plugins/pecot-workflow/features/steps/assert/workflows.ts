@@ -131,7 +131,7 @@ function repositoryName(target: SandboxTarget): string {
 function sandboxOf(world: AssertWorld): SandboxTarget {
   const target = world.sandbox
   if (target === undefined) {
-    throw new Error('テスト環境のリポの設定がありません。Scenario に @sandbox のタグを付けてください')
+    throw new Error('テスト環境のリポの設定がありません。Scenario に @github のタグを付けてください')
   }
   const state = stateOf(world)
   if (!state.environment.has('CUJ_REPO')) {

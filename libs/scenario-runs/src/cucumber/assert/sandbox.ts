@@ -7,7 +7,7 @@ import { sandboxTarget } from '../../infra/sandbox-target.js'
 import type { AssertWorld } from './world.js'
 
 // 外へ書き込む Scenario は、検証用のリポとボードをテスト環境にする。タグで選び、Given には書かない
-Before({ tags: '@sandbox', name: '検証用のリポとボードを用意する' }, function (this: AssertWorld) {
+Before({ tags: '@github', name: '検証用のリポとボードを用意する' }, function (this: AssertWorld) {
   const target = sandboxTarget()
   this.sandbox = target
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ

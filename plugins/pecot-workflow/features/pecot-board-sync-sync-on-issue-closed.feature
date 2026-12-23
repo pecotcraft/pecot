@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: pecot-board-sync
 
   Scenario: 前提の Issue を PR 無しで閉じると、board-sync が issues の契機で動き、待つ Issue を Blocked のままにし、札を Needs Attention にする

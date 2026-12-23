@@ -17,7 +17,7 @@ export class AssertWorld extends World {
   readonly runDirectory = newRunDirectory()
   readonly commands: string[] = []
   /**
-  子のプロセスの作業のディレクトリ。@sandbox では検証用のリポを clone する
+  子のプロセスの作業のディレクトリ。@github では検証用のリポを clone する
   */
   readonly childCwd = path.join(this.runDirectory, 'work')
   commandOutput = ''

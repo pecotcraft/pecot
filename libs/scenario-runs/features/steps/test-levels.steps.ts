@@ -93,8 +93,8 @@ Given('タグ @system の Scenario と、タグ @system-integration の Scenario
   ])
 })
 
-Given('タグ @sandbox と @system を持つ Scenario の .feature がある', function (this: FeatureRunWorld) {
-  writeFixture(this, [checkedScenario('@system @sandbox')])
+Given('タグ @github と @system を持つ Scenario の .feature がある', function (this: FeatureRunWorld) {
+  writeFixture(this, [checkedScenario('@system @github')])
 })
 
 Given('タグ @system の Scenario があり、Allure の結果を書く設定がある', function (this: FeatureRunWorld) {

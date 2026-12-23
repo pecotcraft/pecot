@@ -43,7 +43,7 @@ paths:
 - eval は eval として扱い、システムテストとは別のものにする。この節の役割と「システム統合テストを作る基準」は、eval に当てない
 - 外部のシステムとして数えるのは、製品の依存の外で別に導入するもの（git・Chromium・jq・npm の CLI・aws など）と外部のサービス（GitHub・AWS など）だけにする。node_modules の依存（allure・textlint など）は製品のコンポーネントとし、OS に付属するコマンド（coreutils・grep・tar など）は数えない
   - LibreOffice・Sphinx・pnpm の CLI も、製品の依存の外で別に導入するものに数える
-- テスト環境のリポとボードにつなぐ Scenario（`@sandbox`）は、やり取りを確かめる役割なので `@system-integration` にする。ほかのタグは hook `check-features` が止める
+- テスト環境のリポとボードにつなぐ Scenario（`@github`）は、やり取りを確かめる役割なので `@system-integration` にする。ほかのタグは hook `check-features` が止める
 - 製品の結果を外部のシステムが作る操作は、システムテストではテストダブルに替え、実物が返す出力の中身をシステム統合テストで確かめる
   - 例は、Chromium・LibreOffice での描画、Sphinx でのサイトの生成、jq のフィルタ
 - 外部のシステムの実物を使い、製品が結果を読まず、出力の中身も確かめないテストは、どの役割にも合わない

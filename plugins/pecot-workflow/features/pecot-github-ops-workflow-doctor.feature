@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: github ops
 
   @req-pecot-github-ops-workflow-doctor-001

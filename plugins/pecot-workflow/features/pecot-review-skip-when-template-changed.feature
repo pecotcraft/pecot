@@ -1,4 +1,4 @@
-@system-integration @sandbox
+@system-integration @github
 Feature: pecot-review
 
   Scenario: pecot-review.yml を変える PR を作ると、レビューを飛ばし、Finish の step がコメント無しで成功する
