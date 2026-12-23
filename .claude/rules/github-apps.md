@@ -37,8 +37,8 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 
 | 役割 | 種類 | 名前 | 使うワークフロー |
 |:---|:---|:---|:---|
-| agent | App（利用者が作る） | `PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY` | `pecot-github-ops.yml`（必須） |
-| board-sync | App（利用者が作る）か PAT | App: `PECOT_BOARD_SYNC_APP_CLIENT_ID`・`PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。PAT: `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
+| workflow | App（利用者が作る） | `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` | `pecot-github-ops.yml`（必須）・`pecot-board-sync.yml` |
+| board-sync | PAT（App の代わりに使うとき） | `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
 | attach | fine-grained PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の `pr-attach` だけ |
 | review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml` |
@@ -90,5 +90,5 @@ workflow・attach・モデル・Context7 の鍵は `pecotcraft/pecot` と同じ�
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ。リポと一緒に消える | 導入の手順で置いたワークフロー |
+| workflow | `pecot-workflow-cuj-<Issue番号>-<乱数>` | `PECOT_WORKFLOW_APP_*` | リポ。リポと一緒に消える | 導入の手順で置いたワークフロー |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いたワークフロー |
