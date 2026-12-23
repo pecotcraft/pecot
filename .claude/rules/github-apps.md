@@ -69,8 +69,12 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 ## テスト環境（`pecotcraft/pecot-sandbox`・`pecotcraft/pecot-ci-sandbox`〜`pecot-ci-sandbox-8`）
 
 テスト環境は 2 種類あります。`pecotcraft/pecot-sandbox`（ボード 3）は、スレッドが確かめに使います。CI 専用のテスト環境は 8 つで、PR の CI だけが使います。
-CI 専用のテスト環境のリポとボードの番号は、`libs/ci/src/sandbox-environments.json` に記載します。追加は `libs/ci/bin/sandbox-environment-add.sh` で行います。
-スクリプトの実行の後に、利用者が画面で、追加したリポを次の 5 つの対象に追加します。App の workflow・sandbox-ops・review・ci-sandbox-writer と、attach の PAT です。
+CI 専用のテスト環境のリポとボードの番号は、`libs/ci/src/sandbox-environments.json` に記載します。追加は、`libs/ci/bin/sandbox-environment-add.sh` で次の順に行います。
+
+1. スクリプトを実行する。新しいリポは bypass の App が入っていないので、ruleset を写せないリポの名前を出力して、終了コード 1 で終了する
+2. 利用者が画面で、追加したリポを次の 5 つの対象に追加する。App の workflow・sandbox-ops・review・ci-sandbox-writer と、attach の PAT
+3. スクリプトをもう一度実行して、ruleset を写す
+
 どのリポにも同じ App を入れ、同じ値の鍵は、5 番のとおり組織の secret・variable に 1 つ置きます。公開先はすべてのテスト環境です。
 workflow・attach・モデル・Context7 の鍵は `pecotcraft/pecot` と同じもので、`pecotcraft/pecot` も公開先に入れます。
 
