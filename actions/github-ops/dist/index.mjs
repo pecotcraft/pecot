@@ -42509,6 +42509,10 @@ const PR_ATTACH_PARAMS = strictObject({
 const MARKDOWN_RENDER_PARAMS = strictObject({
     branch: string().refine(value => /^pecot-render\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-render/'),
 });
+/**
+workflow-doctor が発行するトークンの権限。secret と variable の名前の一覧を読む。Actions の variable の権限は、REST API の名前で actions_variables
+*/
+const WORKFLOW_DOCTOR_TOKEN_PERMISSIONS = { secrets: 'read', actions_variables: 'read' };
 
 /**
 前提を待つ Issue を pecot が置く列
@@ -42912,12 +42916,10 @@ async function attemptAppRequest(request) {
     }
     return result;
 }
-// secret と variable の名前の一覧を読むトークンの権限。Actions の variable の権限は、REST API の名前で actions_variables
-const NAMES_TOKEN_PERMISSIONS = { secrets: 'read', actions_variables: 'read' };
 // インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient, installationId, context) {
     const { owner, repository, output } = context;
-    const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], NAMES_TOKEN_PERMISSIONS));
+    const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS));
     if (!issued.ok)
         return issued;
     setSecret(issued.value);

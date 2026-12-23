@@ -18,7 +18,7 @@ import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_TOKEN_PERMISSIONS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
@@ -323,13 +323,10 @@ async function attemptAppRequest<Value>(request: () => Promise<Value>): Promise<
   return result
 }
 
-// secret と variable の名前の一覧を読むトークンの権限。Actions の variable の権限は、REST API の名前で actions_variables
-const NAMES_TOKEN_PERMISSIONS = { secrets: 'read', actions_variables: 'read' }
-
 // インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient: GitHubClient, installationId: number, context: OperationContext): Promise<Read<SettingNames>> {
   const { owner, repository, output } = context
-  const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], NAMES_TOKEN_PERMISSIONS))
+  const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS))
   if (!issued.ok) return issued
   setSecret(issued.value)
   const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, diagnostics: output, signal: output.signal })

@@ -1,10 +1,12 @@
-// 配布する GitHub App の manifest の権限が、ワークフローがトークンの発行で指定する権限と一致することを確かめる。
+// 配布する GitHub App の manifest の権限が、ワークフローと github-ops の action がトークンの発行で指定する権限と一致することを確かめる。
 // ワークフローは配布する写し（cli/workflows/）を読む。写しと actions/workflows/ の一致は libs/actions/tests/templates.test.ts が確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+
+import { WORKFLOW_DOCTOR_TOKEN_PERMISSIONS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
@@ -62,14 +64,16 @@ function addTokenPermissions(permissions: Map<string, string>, template: string)
 function permissionUnion(): Readonly<Record<string, string>> {
   const permissions = new Map<string, string>()
   for (const template of TOKEN_TEMPLATES) addTokenPermissions(permissions, template)
+  // workflow-doctor のトークンは、ワークフローの step でなく github-ops の action が発行する
+  for (const [name, level] of Object.entries(WORKFLOW_DOCTOR_TOKEN_PERMISSIONS)) permissions.set(name, strongerOf(permissions.get(name), level))
   return Object.fromEntries(permissions)
 }
 
 describe('GitHub App の manifest', () => {
   it('default_permissions が、pecot-github-ops.yml と pecot-board-sync.yml のトークンの権限の和と、最も強い段階で一致する', async () => {
-    await explains('配布する GitHub App の manifest の権限のテストです。`default_permissions` が、2 つのワークフローの `permission-*` の和と一致し、各権限がワークフローの指定する最も強い段階であることを確認します。')
+    await explains('配布する GitHub App の manifest の権限のテストです。`default_permissions` が、トークンの発行で指定する権限の和と一致することを確認します。指定は、2 つのワークフローの `permission-*` と、github-ops の action の `workflow-doctor` のトークンの権限です。各権限は、指定のうち最も強い段階です。')
     const manifest = givenStepSync('配布する manifest と 2 つのワークフローがある', readManifest)
-    const union = whenStepSync('ワークフローのトークンの発行の権限を 1 つの一覧にする', permissionUnion)
+    const union = whenStepSync('ワークフローと github-ops の action のトークンの発行の権限を 1 つの一覧にする', permissionUnion)
     thenStepSync('一覧が manifest の default_permissions と一致する', () => {
       expect(union['contents']).toBe('write')
       expect(manifest['default_permissions']).toEqual(union)
