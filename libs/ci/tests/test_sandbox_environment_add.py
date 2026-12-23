@@ -23,7 +23,7 @@ WORKFLOW = ["Backlog", "Ready", "Blocked", "Active", "In Review", "Done", "Pendi
 STATUS = ["Todo", "In Progress", "Needs Attention"]
 
 _FAKE_GH = r"""#!/usr/bin/env python3
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 
 path = Path(__file__).resolve().parent.parent / "fake" / "state.json"
@@ -55,7 +55,9 @@ if source:
 state["calls"].append(f"{method} {url}")
 
 def done(body, code=0):
-    path.write_text(json.dumps(state))
+    tmp = path.with_name(f"state.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(state))
+    os.replace(tmp, path)
     if code:
         print(json.dumps({"message": body})); print(body, file=sys.stderr); sys.exit(code)
     if silent:
