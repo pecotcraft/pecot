@@ -80,8 +80,10 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
 
 ### 公開サイトの表示
 
-- 公開サイトで要件を表示する製品は、`.feature` を配置した project（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
-- pecot-actions のワークフローと action の `.feature` は、`plugins/pecot-workflow/features/` に配置している
+- 公開サイトは、`.feature` の要件を、その `.feature` がある project の製品のページに表示する
+  - 例: `plugins/pecot-tools/features/` の `.feature` の要件は、pecot-tools のページに表示する
+- 表示する製品を指定するタグと、Feature と製品の対応表は作成しない
+- pecot-actions のワークフローと action の `.feature` は、移動を決定するまで `plugins/pecot-workflow/features/` に配置する
 
 ## 要件の識別子
 
