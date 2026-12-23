@@ -536,6 +536,8 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         ("actions/board-sync/action.yml", {"pecot-workflow:test-features-github"}),
         ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-github"}),
         ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
+        # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
+        ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどちらのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
@@ -1026,7 +1028,7 @@ _PECOTV_TEST_LANES = {
             # pecot-workflow の Node の CLI のソースは、次のテストスイートを選ぶ (#1313)。
             # cli/src/ は COMMANDS を持ち、本文を確認する test-skills も読む。
             # test-hooks の state-directory-resolution は、build 済みの CLI を起動する。
-            # test-features の step 定義は、cli/src の MCP サーバを直に呼ぶ。
+            # test-features と test-features-github の step 定義は、cli/src の MCP サーバを直に呼ぶ。
             (
                 "plugins/pecot-workflow/cli/src/main.ts",
                 {
@@ -1034,6 +1036,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-features",
+                    "pecot-workflow:test-features-github",
                     "scenario-runs:test-features",
                 },
             ),
