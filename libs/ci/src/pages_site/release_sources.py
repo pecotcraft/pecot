@@ -3,7 +3,7 @@
 単位は libs/interface-spec/targets.json の plugins の各キーで、タグの形は nx.json の同じ名前のグループから読む。
 標準出力に tags・commits・skeleton の JSON を出す。--record に release-sources.json を書く。
 --report release のときは、リリース版のテストレポートの材料（ReportSources）と matrix を出す。
-ci_only のテストスイートは main で実行せず、--repo の CI の run が上げた結果を dev_sources.py で拾う。
+タグのコミットの表で ci_only が true のテストスイート（以前の版の表にある）は、レポートに含めない。
 開発版の材料は libs/ci/src/test_report/dev_sources.py が決める。
 """
 
@@ -13,10 +13,8 @@ import argparse
 import importlib.util
 import json
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,10 +45,9 @@ report_matrix = cast(
     "Callable[[object], list[dict[str, str]]]",
     _load_module("test_report_lanes", "lanes.py").matrix,
 )
-dev_sources = _load_module("test_report_dev_sources", "dev_sources.py")
 
-# コミットと、その単位の ci_only のテストスイートの report-lanes.json の項目から、拾った CI の結果（LaneLatest）を返す。
-FindLatest = Callable[[str, list[dict[str, object]]], list[dict[str, object]]]
+
+Log = Callable[[str], None]
 
 
 class ReleaseSourcesError(ValueError):
@@ -93,7 +90,6 @@ class ReportSources:
     runs: list[dict[str, object]]
     missing: list[str]
     jobs: list[dict[str, str]]
-    latest: list[dict[str, object]]
 
     def record(self) -> dict[str, object]:
         """report-sources.json の形。"""
@@ -101,7 +97,7 @@ class ReportSources:
             "side": self.side,
             "runs": self.runs,
             "missing": self.missing,
-            "latest": self.latest,
+            "latest": [],
         }
 
     def to_json(self) -> dict[str, object]:
@@ -260,13 +256,9 @@ def _report_jobs(
     where: str,
     commit: str,
     keep: Callable[[dict[str, object]], bool],
-    find_latest: FindLatest,
-) -> tuple[list[dict[str, str]], list[dict[str, object]]]:
-    """report-lanes.json のうち keep に当たるテストスイートの、matrix と拾った CI の結果。
-
-    ci_only のテストスイートは、テスト環境の鍵を持つ CI だけで実行するので、main で実行し直さず、
-    commit から遡って CI の結果を拾う。
-    """
+    log: Log,
+) -> list[dict[str, str]]:
+    """report-lanes.json のうち keep に当たるテストスイートの matrix。ci_only が true のものは含めない。"""
     try:
         report_matrix(data)
         kept = [e for e in cast("list[dict[str, object]]", data) if keep(e) and "results" in e]
@@ -275,17 +267,16 @@ def _report_jobs(
             {**job, "commit": commit}
             for job in report_matrix([e for e in kept if e.get("ci_only") is not True])
         ]
-        latest = find_latest(commit, ci_only) if ci_only else []
     except ValueError as error:
         raise ReleaseSourcesError(f"{where}: {error}") from error
-    return jobs, latest
+    if ci_only:
+        names = ", ".join(f"{e['project']}:{e['target']}" for e in ci_only)
+        log(f"{where}: ci_only のテストスイートはレポートに含めない: {names}")
+    return jobs
 
 
 def _report_sources(
-    side: str,
-    groups: list[list[dict[str, str]]],
-    missing: list[str],
-    latest: list[dict[str, object]],
+    side: str, groups: list[list[dict[str, str]]], missing: list[str]
 ) -> ReportSources:
     runs: list[dict[str, object]] = [
         {"commit": jobs[0]["commit"], "lanes": [job["lane"] for job in jobs]} for jobs in groups
@@ -298,8 +289,7 @@ def _report_sources(
                 f"slug {job['slug']} が {seen[job['slug']]} と {job['lane']} で重なります"
             )
         seen[job["slug"]] = job["lane"]
-    latest = sorted(latest, key=lambda entry: str(entry["lane"]))
-    return ReportSources(side=side, runs=runs, missing=missing, jobs=jobs, latest=latest)
+    return ReportSources(side=side, runs=runs, missing=missing, jobs=jobs)
 
 
 def report_release(
@@ -310,41 +300,34 @@ def report_release(
     is_ancestor: Callable[[str, str], bool],
     read_lanes: Callable[[str], object | None],
     main: str,
-    find_latest: FindLatest,
+    log: Log = lambda line: None,
 ) -> ReportSources:
     """リリース版の ReportSources。read_lanes はコミットの report-lanes.json を読み、無ければ None。"""
     tags, commits, skeleton = resolve_tags(
         tag_names, units, commit_of=commit_of, is_ancestor=is_ancestor, main=main
     )
     groups: list[list[dict[str, str]]] = []
-    latest: list[dict[str, object]] = []
     missing: list[str] = []
     for plugin, tag in tags.items():
         data = read_lanes(commits[plugin])
         where = f"{tag}:{REPORT_LANES}"
-        jobs, found = (
-            ([], [])
+        jobs = (
+            []
             if data is None
-            else _report_jobs(data, where, commits[plugin], _owned_by(plugin), find_latest)
+            else _report_jobs(data, where, commits[plugin], _owned_by(plugin), log)
         )
         if jobs:
             groups.append(jobs)
-        latest += found
-        if not jobs and not found:
+        else:
             missing.append(plugin)
     # 結果を出せる単位が無ければ、単位に属さないテストスイートだけのレポートは作らない。
-    shared = read_lanes(skeleton) if groups or latest else None
+    shared = read_lanes(skeleton) if groups else None
     if shared is not None:
         where = f"{skeleton[:7]}:{REPORT_LANES}"
-        jobs, found = _report_jobs(shared, where, skeleton, _owned_by(None), find_latest)
+        jobs = _report_jobs(shared, where, skeleton, _owned_by(None), log)
         if jobs:
             groups.append(jobs)
-        latest += found
-    return _report_sources("release", groups, missing, latest)
-
-
-def _no_lanes(_commit: str) -> list[str]:
-    return []
+    return _report_sources("release", groups, missing)
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -406,48 +389,7 @@ def _log(line: str) -> None:
     print(line, file=sys.stderr)
 
 
-def git_find_latest(root: Path, repo: str | None) -> FindLatest:
-    """dev_sources.py の resolve で、コミットから first-parent で遡って CI の結果を拾う。
-
-    前の開発版の run は読まない。リリースの land と同時に動く開発版の run があっても、
-    verify.py が求め直す材料を変えないためだ。
-    """
-
-    def find(commit: str, entries: list[dict[str, object]]) -> list[dict[str, object]]:
-        if repo is None:
-            raise ReleaseSourcesError(
-                "ci_only のテストスイートの CI の結果を拾うには、--repo が要ります"
-            )
-        max_commits = dev_sources.DEFAULT_MAX_COMMITS
-        commits = _git_out(
-            root, "rev-list", "--first-parent", f"--max-count={max_commits + 1}", commit
-        ).split()
-        work = Path(tempfile.mkdtemp(prefix="release-sources-", dir=dev_sources.work_dir(root)))
-        try:
-            gh = dev_sources.GitHub(
-                repo, dev_sources.gh_api(root), dev_sources.gh_download(root, repo), work
-            )
-            report = dev_sources.resolve(
-                commit,
-                commits,
-                entries,
-                gh,
-                list_lanes=_no_lanes,
-                is_ancestor=dev_sources.git_ancestor(root),
-                max_commits=max_commits,
-                use_prev_runs=False,
-                log=_log,
-            )
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
-        if report.on_main:
-            raise ReleaseSourcesError(f"ci_only でないテストスイートを拾いました: {report.on_main}")
-        return [entry.to_json() for entry in report.latest]
-
-    return find
-
-
-def resolve_report_git(root: Path, *, main: str, repo: str | None = None) -> ReportSources:
+def resolve_report_git(root: Path, *, main: str) -> ReportSources:
     return report_release(
         _git_out(root, "tag", "-l").split(),
         units(root).values(),
@@ -455,7 +397,7 @@ def resolve_report_git(root: Path, *, main: str, repo: str | None = None) -> Rep
         is_ancestor=_git_ancestor(root),
         read_lanes=_git_reader(root, REPORT_LANES),
         main=main,
-        find_latest=git_find_latest(root, repo),
+        log=_log,
     )
 
 
@@ -472,17 +414,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--report", choices=["release"], help="リリース版のテストレポートの材料と matrix を出す"
     )
-    parser.add_argument(
-        "--repo", help="--report で、ci_only のテストスイートの CI の結果を拾うリポ（owner/repo）"
-    )
     args = parser.parse_args(argv[1:])
     if args.report is not None and args.record is not None:
         parser.error("--report は --record と一緒に使えません")
-    if args.repo is not None and args.report is None:
-        parser.error("--repo は --report と一緒に使います")
     try:
         if args.report is not None:
-            report = resolve_report_git(args.root, main=args.main, repo=args.repo)
+            report = resolve_report_git(args.root, main=args.main)
             print(json.dumps(report.to_json(), ensure_ascii=False, separators=(",", ":")))
             return 0
         sources = resolve_git(args.root, args.main)

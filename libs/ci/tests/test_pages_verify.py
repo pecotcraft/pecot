@@ -402,7 +402,7 @@ def test_check_side_compares_release_report_sources_with_the_recomputed_ones(
 def test_report_record_is_the_sources_of_release_sources_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`report_record` が `release_sources.py` を呼ぶ場合のテストです。サブプロセスの実行を置き換え、`--report release --main origin/main --repo o/r` の引数で呼ばれ、出力の `sources` の値が返ることを確認します。"""
+    """`report_record` が `release_sources.py` を呼ぶ場合のテストです。サブプロセスの実行を置き換え、`--report release --main origin/main` の引数で呼ばれ、出力の `sources` の値が返ることを確認します。"""
     with given_step("release_sources.py の実行を差し替えた状態がある"):
         calls: list[list[str]] = []
 
@@ -417,14 +417,12 @@ def test_report_record_is_the_sources_of_release_sources_report(
 
         monkeypatch.setattr(verify.subprocess, "run", run)
     with when_step("release のレポートの記録を読み取る"):
-        record = verify.report_record("origin/main", "o/r")
-    with then_step(
-        "出力の sources の値を返し、子を --report release --main origin/main --repo o/r で呼ぶ"
-    ):
+        record = verify.report_record("origin/main")
+    with then_step("出力の sources の値を返し、子を --report release --main origin/main で呼ぶ"):
         assert record == _REPORT_SOURCES
         (args,) = calls
         assert args[1].endswith("pages_site/release_sources.py")
-        assert args[2:] == ["--report", "release", "--main", "origin/main", "--repo", "o/r"]
+        assert args[2:] == ["--report", "release", "--main", "origin/main"]
 
 
 @allure.title("定義書の artifact に site.tar が存在しないと、問題として報告する")
@@ -591,7 +589,7 @@ def test_release_report_is_downloaded_checked_and_output(
         monkeypatch.setattr(verify, "gh_api", api)
         monkeypatch.setattr(verify, "download", download)
         monkeypatch.setattr(verify, "release_record", release_record)
-        monkeypatch.setattr(verify, "report_record", lambda _ref, _repo: dict(_REPORT_SOURCES))
+        monkeypatch.setattr(verify, "report_record", lambda _ref: dict(_REPORT_SOURCES))
         output = tmp_path / "output"
         output.write_text("", encoding="utf-8")
         monkeypatch.setenv("GITHUB_OUTPUT", str(output))

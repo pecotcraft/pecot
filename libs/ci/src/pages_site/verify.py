@@ -120,8 +120,8 @@ def release_record(main_ref: str) -> dict[str, object]:
     return {k: full.get(k) for k in ("tags", "commits", "skeleton")}
 
 
-def report_record(main_ref: str, repo: str) -> dict[str, object]:
-    """リリース版のレポートの材料（report-sources.json の形）を、タグと main と repo の CI の run から求め直す。"""
+def report_record(main_ref: str) -> dict[str, object]:
+    """リリース版のレポートの材料（report-sources.json の形）を、タグと main から求め直す。"""
     done = subprocess.run(
         [
             sys.executable,
@@ -130,8 +130,6 @@ def report_record(main_ref: str, repo: str) -> dict[str, object]:
             "release",
             "--main",
             main_ref,
-            "--repo",
-            repo,
         ],
         capture_output=True,
         text=True,
@@ -195,11 +193,7 @@ def main(argv: list[str]) -> int:
         raw = args.out.parent / "pages-raw"
         shutil.rmtree(raw, ignore_errors=True)
         download(args.repo, args.run_id, verdict.artifact, raw)
-        record: Callable[[str], dict[str, object]] = (
-            (lambda ref: report_record(ref, args.repo))
-            if verdict.kind == "report"
-            else release_record
-        )
+        record = report_record if verdict.kind == "report" else release_record
         problems = check_side(verdict, raw, args.main_ref, record)
         if problems:
             side, reason = None, "側の中身を捨てた: " + " / ".join(problems)

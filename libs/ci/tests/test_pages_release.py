@@ -533,7 +533,7 @@ def _report(
     ancestors: set[tuple[str, str]],
     lanes_of: dict[str, object],
     main_ancestors: set[str] | None = None,
-    find_latest: release_sources.FindLatest = lambda _commit, _entries: [],
+    logs: list[str] | None = None,
 ) -> release_sources.ReportSources:
     tag_to_commit = {f"{p}-v1.0.0": c for p, c in commits.items()}
     main_ok = set(commits.values()) if main_ancestors is None else main_ancestors
@@ -550,7 +550,7 @@ def _report(
         is_ancestor=is_ancestor,
         read_lanes=lambda commit: lanes_of.get(commit),
         main="origin/main",
-        find_latest=find_latest,
+        log=(logs if logs is not None else []).append,
     )
 
 
@@ -603,84 +603,18 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
         ]
 
 
-def _found(lane: str, commit: str, run_id: int) -> dict[str, object]:
-    """CI の run から拾った、ci_only のテストスイートの結果（LaneLatest）。"""
-    artifact = "allure-results-" + lane.replace(":", "-")
-    return {
-        "lane": lane,
-        "commit": commit,
-        "run_id": run_id,
-        "from_run": run_id,
-        "artifact": artifact,
-    }
-
-
 @allure.title(
-    "CI の結果だけを使うテストスイートは、main で実行し直さず、タグのコミットから遡って拾った CI の結果を latest に入れる"
+    "タグの表で ci_only が true のテストスイートは、リリース版のレポートに含めず、名前をログに出す"
 )
-def test_report_release_takes_ci_only_lanes_from_ci_runs() -> None:
-    """`ci_only` を持つテストスイートを含む、プラグインのタグのテストです。`ci_only` のテストスイートが `runs` と `jobs` に入らず、タグのコミットから拾った CI の結果が `latest` に入ることを確認します。"""
+def test_report_release_leaves_out_ci_only_lanes_of_old_tags() -> None:
+    """以前の版の表を持つタグのテストです。`ci_only` が true のテストスイートが `runs`・`jobs`・`latest` のどれにも入らず、そのテストスイートの名前がログに出ることを確認します。"""
     with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
         a_cli = _rlane("a", "test", "a")
         system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
-        calls: list[tuple[str, list[dict[str, object]]]] = []
-        found = _found("a:test-features-github", C, 7)
-
-        def find_latest(commit: str, entries: list[dict[str, object]]) -> list[dict[str, object]]:
-            calls.append((commit, entries))
-            return [found]
-
+        logs: list[str] = []
     with when_step("リリース版のレポートの材料を作る"):
-        sources = _report({"a": A}, set(), {A: [a_cli, system]}, find_latest=find_latest)
-    with then_step(
-        "ci_only のテストスイートは runs と jobs に入らず、拾った CI の結果が latest に入る"
-    ):
-        assert calls == [(A, [system])]
-        assert sources.record() == {
-            "side": "release",
-            "runs": [{"commit": A, "lanes": ["a:test"]}],
-            "missing": [],
-            "latest": [found],
-        }
-        assert sources.jobs == [_job(a_cli, A)]
-
-
-@allure.title(
-    "CI の結果だけを使うテストスイートしか結果の無い単位も、拾った CI の結果があればレポートに含める"
-)
-def test_report_release_keeps_unit_with_only_ci_results() -> None:
-    """ほかのテストスイートが除外対象で、`ci_only` のテストスイートだけを持つプラグインのタグのテストです。拾った CI の結果があれば、`missing` に入らず、`latest` に入ることを確認します。"""
-    with given_step("ci_only のテストスイートだけが結果を出せるタグがある"):
-        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
-        found = _found("a:test-features-github", C, 7)
-    with when_step("リリース版のレポートの材料を作る"):
-        sources = _report(
-            {"a": A},
-            set(),
-            {A: [_excluded("a", "test-bootstrap", "a"), system]},
-            find_latest=lambda _commit, _entries: [found],
-        )
-    with then_step("runs と jobs は空で、missing に入らず、拾った CI の結果が latest に入る"):
-        assert sources.record() == {
-            "side": "release",
-            "runs": [],
-            "missing": [],
-            "latest": [found],
-        }
-        assert sources.jobs == []
-
-
-@allure.title(
-    "CI の結果を拾えない CI の結果だけを使うテストスイートは、リリース版のレポートに含めない"
-)
-def test_report_release_leaves_out_ci_only_lanes_without_results() -> None:
-    """`ci_only` のテストスイートの CI の結果を拾えなかったプラグインのタグのテストです。`runs`・`jobs`・`latest` のどれにも入らず、ほかのテストスイートだけが入ることを確認します。"""
-    with given_step("ci_only のテストスイートと、ほかのテストスイートを持つタグがある"):
-        a_cli = _rlane("a", "test", "a")
-        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
-    with when_step("CI の結果を拾えない状態で、リリース版のレポートの材料を作る"):
-        sources = _report({"a": A}, set(), {A: [a_cli, system]})
-    with then_step("ci_only のテストスイートは runs・jobs・latest に入らない"):
+        sources = _report({"a": A}, set(), {A: [a_cli, system]}, logs=logs)
+    with then_step("ci_only のテストスイートは含まれず、名前がログに出る"):
         assert sources.record() == {
             "side": "release",
             "runs": [{"commit": A, "lanes": ["a:test"]}],
@@ -688,6 +622,28 @@ def test_report_release_leaves_out_ci_only_lanes_without_results() -> None:
             "latest": [],
         }
         assert sources.jobs == [_job(a_cli, A)]
+        assert logs == [
+            f"a-v1.0.0:{_REPORT_LANES}: ci_only のテストスイートはレポートに含めない: "
+            "a:test-features-github"
+        ]
+
+
+@allure.title("結果を出せるテストスイートが ci_only のものだけのタグは、missing に入る")
+def test_report_release_lists_a_unit_with_only_ci_only_lanes_as_missing() -> None:
+    """以前の版の表で、ほかのテストスイートが除外対象で、`ci_only` のテストスイートだけが結果を出せるタグのテストです。その単位が `missing` に入り、`runs` が空になることを確認します。"""
+    with given_step("ci_only のテストスイートだけが結果を出せるタグがある"):
+        system: dict[str, object] = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
+        lanes = [_excluded("a", "test-bootstrap", "a"), system]
+    with when_step("リリース版のレポートの材料を作る"):
+        sources = _report({"a": A}, set(), {A: lanes})
+    with then_step("runs と jobs は空で、単位が missing に入る"):
+        assert sources.record() == {
+            "side": "release",
+            "runs": [],
+            "missing": ["a"],
+            "latest": [],
+        }
+        assert sources.jobs == []
 
 
 @allure.title(
@@ -833,24 +789,6 @@ def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) ->
         }
 
 
-@allure.title(
-    "CI の結果だけを使うテストスイートがあるのに --repo が無いと、CLI の --report release は失敗する"
-)
-def test_cli_report_release_needs_repo_for_ci_only_lanes(repo: Path) -> None:
-    """タグのコミットの `report-lanes.json` に `ci_only` のテストスイートがあるときに、`--repo` を付けずに `--report release` を実行する場合のテストです。終了コード 1 で終わり、`--repo` が必要なことを標準エラーに出力することを確認します。"""
-    with given_step("ci_only のテストスイートを持つタグを打った git のリポジトリがある"):
-        system = {**_rlane("a", "test-features-github", "a"), "ci_only": True}
-        files = {**_plain_units("a"), _REPORT_LANES: json.dumps([system])}
-        _commit(repo, files, "first")
-        _git(repo, "tag", "a-v1.0.0")
-    with when_step("--repo を付けずに --report release で release_sources.py を実行する"):
-        result = _run_cli(repo, "--report", "release")
-    with then_step("終了コード 1 で終わり、--repo が必要なことを出力する"):
-        assert result.returncode == 1
-        assert "--repo が要ります" in result.stderr
-        assert result.stdout == ""
-
-
 @allure.title("git のリーダーは、指定のパスが存在しない commit に対して、None を返す")
 def test_git_reader_returns_none_without_the_path(repo: Path) -> None:
     """`_git_reader` に、存在しないパスを持つ commit を渡す場合のテストです。例外を発生させず、`None` を返すことを確認します。"""
@@ -901,11 +839,10 @@ def test_git_reader_tells_unreadable_blob_from_missing_path(repo: Path, tmp_path
         (["--report", "dev"], "invalid choice: 'dev'"),
         (["--report", "release", "--commit", A], f"unrecognized arguments: --commit {A}"),
         (["--report", "release", "--record", "x.json"], "--report は --record"),
-        (["--repo", "o/r"], "--repo は --report と一緒に使います"),
     ],
 )
 def test_cli_report_rejects_wrong_arguments(repo: Path, args: list[str], message: str) -> None:
-    """`--report` と `--record` の誤った組み合わせ、`--report` の無い `--repo`、開発版の引数を渡す場合のテストです。開発版は `dev_sources.py` が扱うので、終了コード 2 で終わり、その理由を標準エラーに出力することを確認します。"""
+    """`--report` と `--record` の誤った組み合わせと、開発版の引数を渡す場合のテストです。開発版は `dev_sources.py` が扱うので、終了コード 2 で終わり、その理由を標準エラーに出力することを確認します。"""
     with given_step(f"誤った引数 {args} がある"):
         argv = list(args)
     with when_step("その引数で release_sources.py を実行する"):

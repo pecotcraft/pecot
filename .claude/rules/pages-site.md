@@ -82,7 +82,9 @@ paths:
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
 レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 35 本。
-`ci_only` が true の `test-features-github`・`test-features-aws` の 2 本は、`test-report.yml` では実行しない。開発版とリリース版は、ci の run がテスト環境の鍵で実行した結果だけを使う。
+テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
+開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
+タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
 | 側 | URL | 作られるとき |

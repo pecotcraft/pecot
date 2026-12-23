@@ -1,6 +1,6 @@
 name: test-report
 
-# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いテストスイートだけ、リリース版は ci_only を除く全テストスイートを動かす。ci_only はどちらの側も ci の結果を拾う。リリース版は履歴を S3 で読み書きする。
+# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾い、結果の無いテストスイートだけを動かす。リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
 # 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は libs/ci/tests/test_report_workflow.py が固定する。
 
 on:
@@ -41,6 +41,8 @@ jobs:
       report: ${{ steps.sources.outputs.report }}
       run_tests: ${{ steps.sources.outputs.run_tests }}
       matrix: ${{ steps.sources.outputs.matrix }}
+      run_system_tests: ${{ steps.sources.outputs.run_system_tests }}
+      system_matrix: ${{ steps.sources.outputs.system_matrix }}
       sources: ${{ steps.sources.outputs.sources }}
     steps:
       # main 以外のブランチや、main という名前のタグからの手での起動はレポートを作らない。
@@ -99,6 +101,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts --filter pecot
 
       # data-model の ReportSources。開発版はレポートを必ず作り、リリース版は材料が無ければ後の job を飛ばす。
+      # テスト環境につなぐテストスイートは system_matrix に分ける。一覧は ci.yml の lanes の job と同じ。
       - name: Resolve report sources
         id: sources
         env:
@@ -113,16 +116,23 @@ jobs:
           if [ "$SIDE" = "dev" ]; then
             out=$(python3 libs/ci/src/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
           else
-            out=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main --repo "$REPO")
+            out=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main)
           fi
-          run_tests=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 then "true" else "false" end')
-          report=$(printf '%s' "$out" | jq -r 'if (.matrix | length) > 0 or ((.sources.latest // []) | length) > 0 then "true" else "false" end')
+          split=$(printf '%s' "$out" | jq -c '
+            ["pecot-workflow:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            | (.matrix | map(select(.lane as $l | $outside | index($l)))) as $system
+            | {tests: (.matrix - $system), system: $system}')
+          run_tests=$(printf '%s' "$split" | jq -r '.tests | length > 0')
+          run_system_tests=$(printf '%s' "$split" | jq -r '.system | length > 0')
+          report=$(printf '%s' "$out" | jq -r '.matrix | length > 0')
           [ "$SIDE" != "dev" ] || report=true
           {
             echo "sources=$(printf '%s' "$out" | jq -c .sources)"
-            echo "matrix=$(printf '%s' "$out" | jq -c .matrix)"
+            echo "matrix=$(printf '%s' "$split" | jq -c .tests)"
+            echo "system_matrix=$(printf '%s' "$split" | jq -c .system)"
             echo "report=$report"
             echo "run_tests=$run_tests"
+            echo "run_system_tests=$run_system_tests"
           } >> "$GITHUB_OUTPUT"
           if [ "$(printf '%s' "$out" | jq '.sources.missing | length')" -gt 0 ]; then
             {
@@ -361,23 +371,20 @@ jobs:
           mkdir -p "$work"
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
-      # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。リリース版は ci_only の分だけ。
-      # 開発版は、一部の Scenario だけの結果を前の結果に重ねた後、今の .feature に無い Scenario の結果を外す。
+      # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。latest があるのは開発版だけ。
+      # 一部の Scenario だけの結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。
       - name: Fetch latest results
+        if: ${{ needs.side.outputs.side == 'dev' }}
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          SIDE: ${{ needs.side.outputs.side }}
         run: |
           set -euo pipefail
-          args=()
-          if [ "$SIDE" = dev ]; then
-            node libs/scenario-runs/bin/system-pickles.mjs scenarios test-features-github test-features-aws \
-              > "$RUNNER_TEMP/test-report/scenarios.json"
-            args+=(--scenarios "$RUNNER_TEMP/test-report/scenarios.json")
-          fi
+          node libs/scenario-runs/bin/system-pickles.mjs scenarios test-features-github test-features-aws \
+            > "$RUNNER_TEMP/test-report/scenarios.json"
           python3 libs/ci/src/test_report/dev_sources.py fetch \
-            --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root . "${args[@]}"
+            --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root . \
+            --scenarios "$RUNNER_TEMP/test-report/scenarios.json"
 
       # 履歴はリリース版だけで、history-get が S3 から取ったものを受ける。
       - name: Download history

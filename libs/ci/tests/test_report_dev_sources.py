@@ -169,8 +169,7 @@ def _resolve(
     not_ancestor: set[str] | None = None,
     max_commits: int = 50,
     current_run: int | None = None,
-    lanes: list[dict[str, object]] | None = None,
-    use_prev_runs: bool = True,
+    lanes: list[dict[str, str]] | None = None,
 ) -> tuple[dict[str, Any], list[str], list[str]]:
     """resolve を動かし、出力の JSON・ログ・list-test-lanes.sh を呼んだコミットを返す。"""
     logs: list[str] = []
@@ -190,7 +189,6 @@ def _resolve(
         is_ancestor=lambda a, b: a not in (not_ancestor or set()),
         max_commits=max_commits,
         current_run=current_run,
-        use_prev_runs=use_prev_runs,
         log=logs.append,
     )
     return report.to_json(), logs, listed
@@ -527,54 +525,31 @@ def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> Non
 
 
 S = "s:test-features-github"
-_CI_ONLY_LANES: list[dict[str, object]] = [
+_SANDBOX_LANES = [
     *_LANES,
     {
         "project": "s",
         "target": "test-features-github",
         "results": "s/test-results/test-features-github/allure-results",
-        "ci_only": True,
     },
 ]
 
 
 @allure.title(
-    "CI の結果だけを使うテストスイートは main で実行せず、前の開発版の run より古いマージキューの結果を拾う"
+    "テスト環境につなぐテストスイートの結果が前の開発版の run に無いと、古い run を探さず main で実行する"
 )
-def test_resolve_takes_ci_only_lanes_from_older_queue_runs(tmp_path: Path) -> None:
-    """`ci_only` のテストスイートのテストです。マージキューを通らないコミットで変更が届き、前の開発版の run にも結果が無い場合に、main で実行せずに古いマージキューの run の結果を使うことを確認します。"""
-    with given_step(
-        "変更の届いた land のコミット・結果の無い前の開発版の run・結果を持つ古いキューの run がある"
-    ):
+def test_resolve_runs_a_sandbox_lane_without_results_on_main(tmp_path: Path) -> None:
+    """`test-features-github` のテストスイートの結果が前の開発版の run に無い場合のテストです。その run より古いマージキューの run が結果を持っていても、main で実行する `matrix` に入れることを確認します。"""
+    with given_step("結果の無い前の開発版の run と、結果を持つ古いキューの run がある"):
         fake = FakeGitHub()
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
         fake.add_queue(100, C2, [S])
     with when_step("材料を決める"):
-        out, logs, _ = _resolve(
-            fake, tmp_path, [C0, C1, C2], changed={C0: [A, S]}, lanes=_CI_ONLY_LANES
-        )
-    with then_step("ci_only のテストスイートは main で実行せず、古いキューの run から拾う"):
-        assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
-        assert [job["lane"] for job in out["matrix"]] == [A]
-        assert _latest(S, C2, 100, 100, _art(S)) in out["sources"]["latest"]
-        assert any(f"CI の結果をさらに前のコミットで探す: {S}" in line for line in logs)
-
-
-@allure.title(
-    "CI の結果だけを使うテストスイートの結果がどこにも無いと、main で実行せずに材料から外す"
-)
-def test_resolve_leaves_out_ci_only_lanes_without_results(tmp_path: Path) -> None:
-    """`ci_only` のテストスイートのテストです。遡れるコミットのどこにも結果が存在しない場合に、main で実行せず、材料の `runs` と `latest` のどちらにも入れないことを確認します。"""
-    with given_step("ci_only のテストスイートの結果を持たない前の開発版の run がある"):
-        fake = FakeGitHub()
-        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
-    with when_step("材料を決める"):
-        out, logs, _ = _resolve(fake, tmp_path, [C0, C1], lanes=_CI_ONLY_LANES)
-    with then_step("ci_only のテストスイートは材料に入らず、名前をログに出す"):
-        assert out["sources"]["runs"] == []
-        assert out["matrix"] == []
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1, C2], lanes=_SANDBOX_LANES)
+    with then_step("テストスイートは main で実行し、古いキューの run の結果は使わない"):
+        assert out["sources"]["runs"] == [{"commit": C0, "lanes": [S]}]
+        assert [job["lane"] for job in out["matrix"]] == [S]
         assert S not in [e["lane"] for e in out["sources"]["latest"]]
-        assert logs[-1] == f"CI の結果が 50 コミット以内に無いので、レポートに入れない: {S}"
 
 
 def _partial_queue(fake: FakeGitHub, run_id: int, sha: str) -> None:
@@ -603,7 +578,7 @@ def test_resolve_overlays_partial_results_on_the_previous_results(tmp_path: Path
             tmp_path,
             [C0, C1, C2],
             changed={C0: [S], C1: [S]},
-            lanes=_CI_ONLY_LANES,
+            lanes=_SANDBOX_LANES,
         )
     with then_step("土台は前の run の結果で、重ねる結果は古い順に並ぶ"):
         expected = Latest(
@@ -632,7 +607,7 @@ def test_resolve_takes_the_pr_results_as_the_base_of_a_partial_queue_run(tmp_pat
         fake.files[(100, "lane-scenarios")] = {"lane-scenarios.json": json.dumps(scenarios)}
         fake.add_pr_run(200, [S])
     with when_step("材料を決める"):
-        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_SANDBOX_LANES)
     with then_step("土台は PR の run の結果で、キューの結果を重ねる"):
         expected = Latest(S, C0, 100, 200, _art(S), (Overlay(C0, 100, _art(S)),)).to_json()
         assert expected in out["sources"]["latest"]
@@ -654,7 +629,7 @@ def test_resolve_overlays_the_pr_results_under_a_partial_queue_run(tmp_path: Pat
         fake.files[(200, "lane-scenarios")] = {"lane-scenarios.json": scenarios}
         fake.add_prev(90, C1, dict.fromkeys([*_ALL, S], (C4, 1)))
     with when_step("材料を決める"):
-        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_SANDBOX_LANES)
     with then_step("重ねる結果は、PR の run、キューの run の順に並ぶ"):
         expected = Latest(
             S,
@@ -667,40 +642,17 @@ def test_resolve_overlays_the_pr_results_under_a_partial_queue_run(tmp_path: Pat
         assert expected in out["sources"]["latest"]
 
 
-@allure.title("一部の Scenario の結果の土台がどこにも無いと、一部の結果だけを材料に入れる")
-def test_resolve_takes_partial_results_alone_without_a_base(tmp_path: Path) -> None:
-    """変更した Scenario だけを実行したテストスイートのテストです。前の開発版の run が存在せず、全件を実行した結果も無い場合に、一部の結果だけを `latest` に入れ、その旨をログに出すことを確認します。"""
+@allure.title("一部の Scenario の結果の土台がどこにも無いと、一部の結果を使わず main で実行する")
+def test_resolve_runs_partial_results_without_a_base_on_main(tmp_path: Path) -> None:
+    """変更した Scenario だけを実行したテストスイートのテストです。前の開発版の run が存在せず、全件を実行した結果も無い場合に、一部の結果を `latest` に入れず、main で実行することを確認します。"""
     with given_step("一部の Scenario だけを実行したキューの run だけがある"):
         fake = FakeGitHub()
         _partial_queue(fake, 101, C0)
     with when_step("材料を決める"):
-        out, logs, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_CI_ONLY_LANES)
-    with then_step("一部の結果だけを、重ねる結果なしで材料に入れる"):
-        assert _latest(S, C0, 101, 101, _art(S)) in out["sources"]["latest"]
-        assert any("一部の Scenario の結果だけを使う" in line for line in logs)
-
-
-@allure.title(
-    "前の開発版の run を使わない指定では、前の run の結果を持ち越さず、CI の結果だけを拾う"
-)
-def test_resolve_without_previous_runs_takes_only_ci_results(tmp_path: Path) -> None:
-    """リリース版が `ci_only` のテストスイートの結果を拾うときの指定のテストです。前の開発版の run に結果がある場合も、その run を読まずに、マージキューの run の結果を使うことを確認します。"""
-    with given_step("結果を持つ前の開発版の run と、結果を持つ古いキューの run がある"):
-        fake = FakeGitHub()
-        fake.add_prev(90, C0, {S: (C0, 90)})
-        fake.add_queue(100, C2, [S])
-    with when_step("前の開発版の run を使わない指定で材料を決める"):
-        out, _, _ = _resolve(
-            fake,
-            tmp_path,
-            [C0, C1, C2],
-            lanes=[e for e in _CI_ONLY_LANES if e["project"] == "s"],
-            use_prev_runs=False,
-        )
-    with then_step("キューの run の結果だけを拾い、開発版の run の一覧を読まない"):
-        assert out["sources"]["latest"] == [_latest(S, C2, 100, 100, _art(S))]
-        assert out["sources"]["runs"] == []
-        assert not any("test-report.yml" in call for call in fake.calls)
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], changed={C0: [S]}, lanes=_SANDBOX_LANES)
+    with then_step("テストスイートは main で実行し、一部の結果は材料に入らない"):
+        assert S in out["sources"]["runs"][0]["lanes"]
+        assert S not in [e["lane"] for e in out["sources"]["latest"]]
 
 
 @allure.title("head が 40 桁の SHA でないと、材料を決めずに例外が発生する")

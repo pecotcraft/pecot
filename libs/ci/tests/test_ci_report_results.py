@@ -527,14 +527,13 @@ def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) 
         ("結果が 1 件ある", "p:test", ["1-result.json"], 0),
         ("結果のディレクトリが存在しない", "p:test", None, 1),
         ("結果のファイルが 1 つも無い", "p:test", ["environment.properties"], 1),
-        ("結果を CI の run からだけ集めるテストスイート", "p:test-features-github", None, 0),
         ("レポートのテストスイートでない", "q:test-other", None, 0),
     ],
 )
 def test_check_results_fails_without_results(
     stage_repo: tuple[Path, Path], case: str, lane: str, files: list[str] | None, code: int
 ) -> None:
-    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ失敗し、`ci_only` のテストスイートでは成功することを確認します。"""
+    """`tests` の job の `Check results` の step のテストです。レポートのテストスイートが結果を 1 件も出力していない場合だけ失敗することを確認します。"""
     with given_step("report-lanes.json と、テストスイートの結果を置いたリポジトリがある"):
         repo, _ = stage_repo
         lanes = [
@@ -542,12 +541,6 @@ def test_check_results_fails_without_results(
                 "project": "p",
                 "target": "test",
                 "results": "plugins/p/test-results/test/allure-results",
-            },
-            {
-                "project": "p",
-                "target": "test-features-github",
-                "results": "plugins/p/test-results/test-features-github/allure-results",
-                "ci_only": True,
             },
             {"project": "q", "target": "test-other", "excluded": "対象外"},
         ]

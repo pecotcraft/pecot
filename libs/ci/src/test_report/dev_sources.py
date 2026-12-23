@@ -34,9 +34,7 @@ _SHA = re.compile(r"[0-9a-f]{40}")
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 
-def _load_lanes() -> tuple[
-    Callable[[object], list[dict[str, str]]], Callable[[str], str], Callable[[object], set[str]]
-]:
+def _load_lanes() -> tuple[Callable[[object], list[dict[str, str]]], Callable[[str], str]]:
     # このディレクトリは sys.path に無いことがあるので、release_sources.py と同じくパスで読む
     path = Path(__file__).resolve().parent / "lanes.py"
     spec = importlib.util.spec_from_file_location("test_report_lanes", path)
@@ -47,11 +45,10 @@ def _load_lanes() -> tuple[
     return (
         cast("Callable[[object], list[dict[str, str]]]", module.matrix),
         cast("Callable[[str], str]", module.slug_of),
-        cast("Callable[[object], set[str]]", module.ci_only_lanes),
     )
 
 
-report_matrix, slug_of, ci_only_lanes = _load_lanes()
+report_matrix, slug_of = _load_lanes()
 
 
 class DevSourcesError(ValueError):
@@ -382,8 +379,6 @@ def verify_pr_run(gh: GitHub, sources: LaneSources, notes: list[str]) -> set[str
 class _Walk:
     jobs: dict[str, dict[str, str]]
     undecided: set[str]
-    # CI の結果だけを使うテストスイート。main で実行せず、さらに前のコミットの結果を探す。
-    ci_only: set[str] = field(default_factory=lambda: set[str]())
     on_main: set[str] = field(default_factory=lambda: set[str]())
     latest: dict[str, Latest] = field(default_factory=lambda: dict[str, Latest]())
 
@@ -405,22 +400,11 @@ class _Walk:
         """一部の Scenario だけを実行した結果を控える。土台は、さらに前のコミットで探す。"""
         self.partial.setdefault(lane, []).append(entry)
 
-    def take_partial_only(self) -> list[str]:
-        """土台が見つからなかったテストスイートを、いちばん古い一部の結果を土台にして決める。"""
-        lanes = sorted(lane for lane in self.partial if lane in self.ci_only)
-        for lane in lanes:
-            oldest = self.partial[lane].pop()
-            self.take(lane, oldest)
-        return lanes
-
-    def run_on_main(self, lane: str) -> bool:
-        """main で実行すると決める。CI の結果だけを使うテストスイートは決めずに残し、False を返す。"""
-        if lane in self.ci_only:
-            return False
+    def run_on_main(self, lane: str) -> None:
+        """main で実行すると決める。控えた一部の Scenario の結果は使わない。"""
         self.partial.pop(lane, None)
         self.on_main.add(lane)
         self.undecided.discard(lane)
-        return True
 
 
 def _names(lanes: list[str]) -> str:
@@ -451,11 +435,9 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             notes.append(f"マージキューの run {run_id} に {LANE_SOURCES} が無い")
 
     if queue is None or sources is None:
-        changed = [
-            lane
-            for lane in sorted(set(list_lanes(commit)) & walk.undecided)
-            if walk.run_on_main(lane)
-        ]
+        changed = sorted(set(list_lanes(commit)) & walk.undecided)
+        for lane in changed:
+            walk.run_on_main(lane)
         reason = "マージキューの run が無い" if queue is None and not notes else "; ".join(notes)
         log(
             f"{short}: {reason}。list-test-lanes.sh で届いたテストスイートを main で実行する: {_names(changed)}"
@@ -515,7 +497,8 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             entry = Latest(lane, commit, pr_run, pr_run, artifact)
             take(lane, entry, is_partial=lane in pr_partial)
             taken_pr.append(lane)
-        elif walk.run_on_main(lane):
+        else:
+            walk.run_on_main(lane)
             missing.append(lane)
     parts = [f"マージキューの run {run_id} から: {_names(taken_queue)}"]
     if from_pr or taken_pr:
@@ -541,36 +524,22 @@ def resolve(
     is_ancestor: IsAncestor,
     max_commits: int = DEFAULT_MAX_COMMITS,
     current_run: int | None = None,
-    use_prev_runs: bool = True,
     log: Log = lambda line: None,
 ) -> DevReport:
-    """head から first-parent で遡り、テストスイートごとに結果を拾う。commits は head から始まる first-parent の並び。
-
-    use_prev_runs が False なら、前の開発版の run を読まず、CI の run だけから拾う。
-    """
+    """head から first-parent で遡り、テストスイートごとに結果を拾う。commits は head から始まる first-parent の並び。"""
     if not _SHA.fullmatch(head) or not commits or commits[0] != head:
         raise DevSourcesError(f"head が 40 桁の SHA でないか、commits の先頭でありません: {head}")
     try:
         jobs = {job["lane"]: job for job in report_matrix(report_lanes)}
     except ValueError as error:
         raise DevSourcesError(f"{head[:7]}:{REPORT_LANES}: {error}") from error
-    try:
-        ci_only = ci_only_lanes(report_lanes)
-    except ValueError as error:
-        raise DevSourcesError(f"{head[:7]}:{REPORT_LANES}: {error}") from error
-    walk = _Walk(jobs=jobs, undecided=set(jobs), ci_only=ci_only)
-    reached = False
+    walk = _Walk(jobs=jobs, undecided=set(jobs))
     for depth, commit in enumerate(commits[: max_commits + 1]):
         if not walk.undecided:
-            reached = True
             break
         notes: list[str] = []
-        prev = (
-            find_prev_run(
-                gh, commit, head, is_ancestor=is_ancestor, current_run=current_run, notes=notes
-            )
-            if use_prev_runs
-            else None
+        prev = find_prev_run(
+            gh, commit, head, is_ancestor=is_ancestor, current_run=current_run, notes=notes
         )
         if prev is not None:
             carried = sorted(walk.undecided & set(prev.lanes))
@@ -578,39 +547,25 @@ def resolve(
             for lane in carried:
                 lane_commit, lane_run = prev.lanes[lane]
                 walk.take(lane, Latest(lane, lane_commit, lane_run, prev.run_id, LANE_LATEST))
-            added = [lane for lane in added if walk.run_on_main(lane)]
+            for lane in added:
+                walk.run_on_main(lane)
             line = f"{commit[:7]}: 前の開発版の run {prev.run_id} から持ち越す: {len(carried)} 本"
             if added:
                 line += f" / 前の結果に無いので main で実行する: {_names(added)}"
-            if walk.undecided:
-                line += f" / CI の結果をさらに前のコミットで探す: {_names(sorted(walk.undecided))}"
             log(line)
-            reached = True
-            if not walk.undecided:
-                break
-            continue
+            break
         if notes:
             log(f"{commit[:7]}: 前の開発版の run として使わない（{'; '.join(notes)}）")
         if depth == max_commits:
             break
         _decide_commit(gh, walk, commit, list_lanes, log)
     if walk.undecided:
-        alone = walk.take_partial_only()
-        if alone:
-            log(
-                f"残りの Scenario の結果が無いので、一部の Scenario の結果だけを使う: {_names(alone)}"
-            )
-    if walk.undecided:
-        rest = [lane for lane in sorted(walk.undecided) if walk.run_on_main(lane)]
-        if rest and not reached:
-            log(
-                f"前の開発版の run が {max_commits} コミット以内に無いので、main で実行する: {_names(rest)}"
-            )
-        if walk.undecided:
-            log(
-                f"CI の結果が {max_commits} コミット以内に無いので、レポートに入れない: "
-                f"{_names(sorted(walk.undecided))}"
-            )
+        rest = sorted(walk.undecided)
+        for lane in rest:
+            walk.run_on_main(lane)
+        log(
+            f"前の開発版の run が {max_commits} コミット以内に無いので、main で実行する: {_names(rest)}"
+        )
     on_main = sorted(walk.on_main)
     matrix = [{**jobs[lane], "commit": head} for lane in on_main]
     latest = [walk.latest[lane] for lane in sorted(walk.latest)]
@@ -628,10 +583,7 @@ class SourcesFile:
 
 
 def parse_sources(data: object) -> SourcesFile:
-    """report-sources.json を読む。artifact の名前はテストスイートから決まるものだけを受ける。
-
-    リリース版の latest は、ci_only のテストスイートの CI の結果だけ。
-    """
+    """report-sources.json を読む。artifact の名前はテストスイートから決まるものだけを受ける。"""
     obj = _map(data)
     if _str(obj, "side") not in ("dev", "release"):
         raise DevSourcesError(

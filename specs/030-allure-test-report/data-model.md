@@ -13,7 +13,7 @@
 | `plugin` | `pecot-workflow` | リリース版の単位のレーンなら、その名前。単位に属さないレーン（libs・`.githooks`）は持たない |
 | `results` | `plugins/pecot-workflow/test-results/test-hooks/allure-results` | レポートに入れるレーンだけが持つ。結果のディレクトリ。リポのルートからのパス |
 | `excluded` | `node --test` | レポートに入れないレーンだけが持つ。入れない理由。今は持つレーンが無い |
-| `ci_only` | `true` | テスト環境の鍵が要り、ci の run だけが実行するレーンだけが持つ |
+| `ci_only` | `true` | 古いタグのコミットの表だけに記載がある。`true` のレーンは実行せず、レポートに含めない |
 | `shards` | `3` | ci が複数の job に分けて実行するレーンだけが持つ。job の数で、2 以上の整数。結果は、レーンの 1 つの artifact にまとめる |
 
 決まり:
@@ -74,7 +74,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | `side` | `dev` | `release` |
 | `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つ単位ごとに 1 項目（そのタグのコミットで、その単位のレーン）と、骨組みのコミットで、単位に属さないレーンの 1 項目 |
 | `missing` | 空 | 結果を出せないタグの単位の名前 |
-| `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | `ci_only` のレーンだけ。骨組みのコミットから first-parent で遡り、ci の run の結果を拾う。前の開発版の run は使わない |
+| `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | 空（すべてのレーンを `runs` で実行する） |
 
 形（`report-sources.json`）。`generate.py` が読むのは `runs` と `latest` で、`commit` は 40 桁の 16 進、`lanes`・`lane` は `<project>:<target>`。
 
@@ -84,16 +84,14 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 ```
 
 - 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
-- `report-lanes.json` で `ci_only` の付いたレーン（`test-features-github`・`test-features-aws`）は、`runs` に含めない（2026-12-21 に #1402 で決めた）
-  - 開発版は ci の結果を `latest` に記録する。どのコミットにも結果が無ければ、`runs` にも `latest` にも含めない
-  - リリース版も ci の結果を `latest` に記録する。どのコミットにも結果が無ければ含めない
-- リリース版が前の開発版の run を使わないのは、verify が `report-sources.json` を決め直して比べるため。同じコミットの開発版の run の終わる時刻で、材料が変わらないようにする。そのため、ci の artifact（30 日）が切れたレーンは、リリース版のレポートに含めない
+- テスト環境につなぐレーン（`test-features-github`・`test-features-aws`）も、ほかのレーンと同じ扱いにする（2026-12-23 に #1453 で変更した）
+  - 開発版は結果が無ければ main で実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する
+  - タグのコミットの表で `ci_only` が `true` のレーンは、実行せず、`runs` にも `latest` にも含めない
 - 一部の Scenario だけを実行した ci の結果（その run に artifact `lane-scenarios` がある）は、`latest` の `overlays` に古い順に並べる（2026-12-23 に #1453 で足した）
   - `from_run`・`artifact` は土台の結果で、`fetch` が `overlays` の結果を、同じ Scenario（結果の `fullName`）の結果と置き換える
   - `commit`・`run_id` は、最後に重ねる結果のもの
-  - 開発版の土台は、前の開発版の run の `lane-latest`。リリース版の土台は、遡って見つけた、すべての Scenario を実行した ci の結果。土台が無ければ、一部の結果だけを使う
+  - 土台は、前の開発版の run の `lane-latest` か、遡って見つけた、すべての Scenario を実行した ci の結果。土台が無ければ、一部の結果を使わず、main で実行する
   - 開発版は、今の `.feature` に無い Scenario の結果を外す。重ねる結果が無いテストスイートでも外す
-  - リリース版は外さない。リリース版の結果はタグのコミットのもので、run がチェックアウトする main の `.feature` とは Scenario が違いうるため
 - `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
 決まり:
@@ -157,7 +155,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 確かめ | 落ちる条件 |
 |---|---|
 | 結果のディレクトリ | ReportSources の `runs` と `latest` にあるレーンのうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
-| そろい（開発版） | `runs` と `latest` を合わせて、レポートのレーンの全部（`ci_only` のレーンは対象外）が無いか、同じレーンが 2 回ある |
+| そろい（開発版） | `runs` と `latest` を合わせて、レポートのレーンの全部が無いか、同じレーンが 2 回ある |
 | コミット（リリース版） | 手元でない実行で、結果の artifact の `source.json`（`tests` の job が書く、レーンと取り出したコミット）が無いか、`runs`・`latest` のコミットと違う |
 | コミット（開発版） | `source.json` が `runs`・`latest` のコミットと違うか、そのコミットが今のコミット（`HEAD`）の祖先でない（`git merge-base --is-ancestor`）。`latest` のレーンの `source.json` は、report の job が取り出すときに書く（2026-11-27 に #821 で決めた） |
 
