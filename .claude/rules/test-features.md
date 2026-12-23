@@ -72,6 +72,7 @@ Feature: w-quick
   - CI は、`inputs` のファイルか、実行する Scenario が変わった PR とマージキューで実行する
   - `.feature` は `inputs` に含めない。`libs/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
+  - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。CI が、テスト環境を確保する前に、前の結果を使用できるかを確かめるために渡す
 - pecot-visual の `test-features` は、`@eval` の無い Scenario をすべて実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
