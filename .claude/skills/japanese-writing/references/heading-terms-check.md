@@ -106,5 +106,5 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 - Step 1 の `setup-resources.sh` が 0 以外で終わった。理由は、出力の `error:` で始まる行にある
 - textlint が、`The reference list for item names is not installed` で始まる文を報告した
 
-一覧の作成は、文書の取得を含めて約 15 秒かかり、導入先に約 65 MB を使う。
+一覧の作成は、文書の取得を含めて約 16 秒かかり、導入先に約 63 MB を使う。
 導入先は `${XDG_CACHE_HOME:-~/.cache}/pecot/ja-writing/heading-terms` にある。

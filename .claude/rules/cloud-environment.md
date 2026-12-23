@@ -20,7 +20,7 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - main の `libs/ja-writing/bin/` を git の sparse checkout で取得し、`setup-resources.sh` を実行する。取得する ref は、環境変数 `PECOT_SETUP_RESOURCES_REF` で変えられる
 - 組み立ては約 1 分 30 秒（測った値は 90 秒）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
 - snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。打ち切ったときと失敗したときは、理由を出して 0 で終わる。そのときは、スレッドで japanese-writing スキルを使うときに組み立てる
-- `setup-resources.sh` は、KNP と並行して、規則 `heading-terms` が項目名と比べる一覧も作る。作成は約 15 秒で、導入先は `~/.cache/pecot/ja-writing/heading-terms`（約 60 MB）。参照する文書は GitHub から取る
+- `setup-resources.sh` は、KNP と並行して、規則 `heading-terms` が項目名と比べる一覧も作る。作成は約 16 秒で、導入先は `~/.cache/pecot/ja-writing/heading-terms`（約 63 MB）。参照する文書は、GitHub と IPA のサイト（`www.ipa.go.jp`）から取得する
 - KNP の辞書は Docker Hub（`registry-1.docker.io`・`auth.docker.io`・`production.cloudfront.docker.com`）から取る。これらのホストは package manager の既定の一覧にあるので、**Network access** の **Allow package managers** を有効のままにする
 - 日本語 WordNet は、GitHub の release から omw-ja（約 4.3 MB）を取得し、`uv` で約 2 MB の索引を作成する。約 3 秒で完了し、導入先は `~/.cache/pecot/ja-writing/wordnet`
 
@@ -58,7 +58,9 @@ CLAUDE_CODE_PLUGIN_DIRS=/home/user/pecot/plugins/pecot-workflow:/home/user/pecot
 
 1. <https://claude.ai/code> の新しいセッションの画面で、入力欄の下の列の最初の項目（環境のセレクタ）を開く
 2. メニューの下の **New environment** を選ぶ
-3. 名前を付ける。**Network access** は、既定の **Limited** と **Allow package managers** のままにする。**Allowed domains** に、v-drawio が図の PNG と PDF の書き出しで接続する `viewer.diagrams.net`・`embed.diagrams.net` を足す
+3. 名前を付ける。**Network access** は、既定の **Limited** と **Allow package managers** のままにする。**Allowed domains** に、次のドメインを足す
+   - `viewer.diagrams.net`・`embed.diagrams.net`。v-drawio が、図の PNG と PDF の書き出しで接続する
+   - `www.ipa.go.jp`。項目名の一覧が、IPA のガイドを取得する
 4. **Setup script** の行を開き、`cloud-setup.sh` の中身を貼る。**Choose file** でファイルを読ませてもよい
 5. **Add environment** で保存する
 
