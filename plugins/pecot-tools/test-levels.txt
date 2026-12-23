@@ -5,8 +5,6 @@ component-integration cli/src/mcp/tools/tests/_shared.test.ts
 component-integration cli/src/mcp/tools/tests/sso.test.ts
 component cli/tests/
 component-integration cli/tests/integration/
-system-integration cli/tests/integration/real-awscli.test.ts
 component-integration cli/tests/interface-export.test.ts
-system cli/tests/e2e/
 component-integration cli/tests/release/
 system cli/tests/release/publish-mcp-dist.bats

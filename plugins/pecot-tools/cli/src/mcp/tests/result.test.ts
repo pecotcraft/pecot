@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { OUTPUT_LIMIT_BYTES } from '../../infra/awscli.js'
 import { limitOutput, toCallToolResult, type ExecutionResult } from '../result.js'
@@ -39,8 +38,7 @@ describe('toCallToolResult', () => {
     })
   })
 
-  it('content の 2 つ目の text は、structuredContent の JSON と一致する', async (context) => {
-    await verifies(context, 'PT-COMMON-10')
+  it('content の 2 つ目の text は、structuredContent の JSON と一致する', async () => {
     await explains('ツールの実行結果を MCP の `CallToolResult` に変換する `toCallToolResult` のテストです。成功と失敗の両方の結果で、`content` の 2 つ目の `text` が、`structuredContent` を `JSON.stringify` した文字列と一致することを確認します。')
     for (const result of [BASE_RESULT, FAILED_RESULT]) {
       givenStepSync(`ツールの${result.ok ? '成功' : '失敗'}の結果がある`, () => result)

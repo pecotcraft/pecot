@@ -3,7 +3,7 @@
 // serveStdio に InMemoryTransport を差し込んでクライアントと直結し、実プロセスを起こさずに
 // tools/list・tools/call の応答形を観測する。serveStdio は接続ごとに 2025 系と 2026-07-28 系の
 // どちらかを選ぶので、クライアント側の設定でどちらの接続も通せる。実プロセス経由の検証は
-// tests/e2e/ が担う。
+// features/ の @system のシナリオが担う。
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の Client は mutable なクラス型 */
 
