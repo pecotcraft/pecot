@@ -27,6 +27,19 @@
       "commit": "47bea3f4d1d37d04c05f199c150894825b87e249",
       "paths": ["/i18n/vscode-language-pack-ja/"],
       "license": "MIT"
+    },
+    {
+      "name": "ipa-requirements-guide",
+      "files": [
+        { "url": "https://www.ipa.go.jp/archive/files/000004501.pdf", "sha256": "1a9a68124f105b9a2ddf05774cb1b0d6f47a3bc2639267dd6927c20e90cc416f" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004505.pdf", "sha256": "57c67acf261b8e0463a6bc00c7c8c923dda3941ecc30d05793578334dff02f36" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004509.pdf", "sha256": "be3a9585993751bb724d436cdff3ce234f920ce407a2ea5330fb0562bd5b9df4" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004513.pdf", "sha256": "28e0583dc907772e5a0f20dcef06cc854db03685c1de556ad7c855f63aeb02b1" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004517.pdf", "sha256": "a092257e5a9b2afcacd4483a72b085b1d5cbcfbed812911e988a1de83a354c14" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004521.pdf", "sha256": "4ab518563f1da7db594bddcbbc268cd58fb1a968f29e422ecfed681affd5f0d4" },
+        { "url": "https://www.ipa.go.jp/archive/files/000004525.pdf", "sha256": "96dee2adec4297c6bd79ae73826f4b93a2150829575bc4c34d1746a633861fd0" }
+      ],
+      "license": "Copyright©2010 IPA"
     }
   ]
 }

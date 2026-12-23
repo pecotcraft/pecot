@@ -8,7 +8,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 sources="$here/../../src/resources"
 
 missing=()
-for tool in git node sha256sum; do
+for tool in git node sha256sum curl pdftotext; do
     command -v "$tool" > /dev/null 2>&1 || missing+=("$tool")
 done
 if [ "${#missing[@]}" -gt 0 ]; then

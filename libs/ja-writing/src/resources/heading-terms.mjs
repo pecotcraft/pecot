@@ -1,8 +1,9 @@
 // node heading-terms.mjs <sources.json> <work> <out>
 // 比べる先の文書を取得し、項目名の一覧（labels.txt）と本文の一覧（text.txt）を <out> に書く。
-// cloud-setup.sh は node_modules の無い sparse checkout から動かすため、Node の組み込みと git だけを使う。
+// cloud-setup.sh は node_modules の無い sparse checkout から動かすため、Node の組み込みと git・curl・pdftotext だけを使う。
 /* eslint-disable security/detect-non-literal-fs-filename -- 読み書きする場所は引数で決まる */
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -13,6 +14,9 @@ const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u
 const LINES = /\r\n|[\n\r]/u
 const QUOTED = /"((?:[^"\\]|\\.)*)"/gu
 const BYTE_ORDER_MARK = 0xFE_FF
+// pdftotext の -enc の値。utf8 の表記は受け付けない
+// eslint-disable-next-line unicorn/text-encoding-identifier-case -- pdftotext の符号化の名前
+const PDFTOTEXT_ENCODING = 'UTF-8'
 const strict = new TextDecoder('utf-8', { fatal: true })
 const loose = new TextDecoder('utf-8')
 
@@ -140,7 +144,17 @@ function json(content, labels, lines) {
   }
 }
 
-const READERS = new Map([['.md', markdown], ['.po', po], ['.json', json]])
+// pdftotext の出力と、テキストのファイル。20 字以下で句読点の無い行を、項目名にする
+function plain(content, labels, lines) {
+  for (const line of content.split(LINES)) {
+    const text = line.trim()
+    addText(lines, text)
+    if (text !== '' && lengthOf(text) <= 20 && !text.includes('。') && !text.includes('、')) addLabel(labels, text)
+  }
+}
+
+const REPOSITORY_READERS = new Map([['.md', markdown], ['.po', po], ['.json', json]])
+const FILE_READERS = new Map([['.txt', plain]])
 const byCodePoint = (left, right) => (left < right ? -1 : (left > right ? 1 : 0))
 
 async function fetchSource(source, directory) {
@@ -153,14 +167,29 @@ async function fetchSource(source, directory) {
   await git('-c', 'advice.detachedHead=false', 'checkout', '-q', 'FETCH_HEAD')
 }
 
-async function readSource(directory, labels, lines) {
+// URL のファイルを取得し、sha256 を確かめる。PDF は pdftotext でテキストにする
+async function fetchFiles(source, directory) {
+  await mkdir(directory, { recursive: true })
+  for (const [index, file] of source.files.entries()) {
+    const extension = path.extname(new URL(file.url).pathname)
+    const fetched = path.join(directory, `${String(index)}.fetched`)
+    await run('curl', ['--fail', '--silent', '--show-error', '--location', '--retry', '2', '--output', fetched, file.url])
+    const sha256 = createHash('sha256').update(await readFile(fetched)).digest('hex')
+    if (sha256 !== file.sha256) throw new Error(`sha256 of ${file.url} is ${sha256}, not ${file.sha256}`)
+    const text = path.join(directory, `${String(index)}.txt`)
+    if (extension === '.pdf') await run('pdftotext', ['-enc', PDFTOTEXT_ENCODING, fetched, text])
+    else await writeFile(text, await readFile(fetched))
+  }
+}
+
+async function readSource(directory, labels, lines, readers) {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true })
   const files = entries
     .filter(entry => entry.isFile() && !entry.parentPath.split(path.sep).includes('.git'))
     .map(entry => path.join(entry.parentPath, entry.name))
     .toSorted(byCodePoint)
   for (const file of files) {
-    const reader = READERS.get(path.extname(file))
+    const reader = readers.get(path.extname(file))
     if (!reader) continue
     const bytes = await readFile(file)
     let content
@@ -177,11 +206,13 @@ async function readSource(directory, labels, lines) {
 
 async function main([sourcesFile, work, out]) {
   const { sources } = JSON.parse(await readFile(sourcesFile, 'utf8'))
-  const directories = sources.map(source => path.join(work, source.name))
-  await Promise.all(sources.map(source => fetchSource(source, path.join(work, source.name))))
+  const targets = sources.map(source => ({ source, directory: path.join(work, source.name) }))
+  await Promise.all(targets.map(({ source, directory }) => (source.files ? fetchFiles : fetchSource)(source, directory)))
   const labels = new Set()
   const lines = []
-  for (const directory of directories) await readSource(directory, labels, lines)
+  for (const { source, directory } of targets) {
+    await readSource(directory, labels, lines, source.files ? FILE_READERS : REPOSITORY_READERS)
+  }
   await mkdir(out, { recursive: true })
   await writeFile(path.join(out, 'labels.txt'), [...labels].toSorted(byCodePoint).join('\n') + '\n')
   await writeFile(path.join(out, 'text.txt'), lines.join('\n') + '\n')
