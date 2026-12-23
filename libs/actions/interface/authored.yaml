@@ -1319,3 +1319,9 @@ entries:
       - id: PA-GITHUB-OPS-31
         pattern: unwanted
         statement: 'もし `token` が空でインストールの取得が 3 回とも 5xx なら、`ok: true` のまま、名前の一覧を `complete: false` にして、理由をログに出します'
+      - id: PA-GITHUB-OPS-32
+        pattern: unwanted
+        statement: 'もし `token` が空でトークンの発行が 3 回とも 5xx なら、`ok: true` のまま、名前の一覧を `complete: false` にして、理由をログに出します'
+      - id: PA-GITHUB-OPS-33
+        pattern: unwanted
+        statement: 'もし発行したトークンの失効に失敗するなら、結果を変えずに、warning を 1 行出します'

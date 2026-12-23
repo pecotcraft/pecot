@@ -195,6 +195,42 @@ describe('github ops', () => {
     })
   })
 
+  it('もし空の token の workflow-doctor でトークンの発行が 3 回とも 500 なら、名前の一覧を返さず、理由を 1 行で出力する', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-32')
+    await explains('`workflow-doctor` の、トークンの発行の失敗のテストです。`token` が空で、トークンの発行が 3 回とも 500 の場合に、成功のまま、secret と variable を `complete: false` で返すことを確認します。発行は 3 回だけ要求し、理由を標準エラーに 1 行で出力します。')
+    const setup = givenStepSync('空の作業ディレクトリと、空の token・App の鍵・registered がある', () => ({ ...emptyWorkspace(), inputs: { token: '', registered: JSON.stringify(REGISTERED), ...appInputs() } }))
+    const github = await givenStep('トークンの発行に 500 を返す GitHub のテストダブルを起動する', async () => await startOperation([
+      restRule('GET', INSTALLATION, 200, { id: 7, permissions: PERMISSIONS }),
+      { ...restRule('POST', TOKENS, 500, { message: 'Server Error' }), times: 3 },
+    ], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('終了コード 0 で、名前の一覧を complete: false にし、発行を 3 回だけ要求して、理由を 1 行で出力する', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: false }, installation: { permissions: PERMISSIONS } })
+      expect(requestLabels(result.github.requests())).toEqual([`GET ${INSTALLATION}`, `POST ${TOKENS}`, `POST ${TOKENS}`, `POST ${TOKENS}`])
+      expect(result.stderr.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))).toEqual([expect.stringContaining('500')])
+    })
+  })
+
+  it('もし workflow-doctor が発行したトークンの失効に失敗するなら、結果を変えずに warning を 1 行出力する', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-33')
+    await explains('`workflow-doctor` の、トークンの失効の失敗のテストです。失効の要求が 500 になっても、成功のまま、読んだ名前の一覧を返すことを確認します。失効できなかったことは、warning の 1 行で出力し、トークンの値は出力しません。')
+    const setup = givenStepSync('空の作業ディレクトリと、空の token と App の鍵がある', () => ({ ...emptyWorkspace(), inputs: { token: '', ...appInputs() } }))
+    const github = await givenStep('トークンの失効にだけ 500 を返す GitHub のテストダブルを起動する', async () => await startOperation([
+      ...settingRules(['ALPHA'], ['BETA']),
+      restRule('GET', INSTALLATION, 200, { id: 7, permissions: PERMISSIONS }),
+      restRule('POST', TOKENS, 201, { token: ISSUED_TOKEN, expires_at: '2030-01-01T00:00:00Z' }),
+      restRule('DELETE', '/installation/token', 500, { message: 'Server Error' }),
+    ], setup))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
+    await thenStep('終了コード 0 で名前の一覧を返し、warning を 1 行出力して、トークンの値を出力しない', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { names: ['ALPHA'], complete: true }, variables: { names: ['BETA'], complete: true } })
+      expect(result.stderr.split('\n').filter(line => line.startsWith('warning: the token that read the names of the secrets and variables was not revoked:'))).toEqual([expect.stringContaining('500')])
+      expect(`${result.stdout.replaceAll(/^::add-mask::.*$/gmu, '')}${result.stderr}`).not.toContain(ISSUED_TOKEN)
+    })
+  })
+
   it('workflow-doctor に registered を渡すと、token が空でも registered を結果に入れて返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-28')
     await explains('`workflow-doctor` の、登録の有無の受け渡しのテストです。`token` が空で `registered` がある場合に、GitHub を呼ばずに `registered` を結果に入れることを確認します。secret と variable は `complete: false` になります。')
