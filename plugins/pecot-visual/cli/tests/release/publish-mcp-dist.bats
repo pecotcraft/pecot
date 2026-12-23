@@ -1117,12 +1117,12 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     explains "\`CLAUDE_PLUGIN_ROOT\` を別の場所に向けて、配布ツリーの \`drawio_export\` を呼び出すテストです。既定の icons root が配布ツリーのカタログを指し、アイコンの解決を通過して SVG の書き出しへ進むことを確認します。"
     given_step "アイコンを使う図と、chromium のテストダブルがある"
     # npx の起動でも、Claude Code は導入済みのプラグインの置き場所を CLAUDE_PLUGIN_ROOT に渡す。サーバはそれを読まない。
-    attach_file "$SMOKE_FIXTURE"
     when_step "CLAUDE_PLUGIN_ROOT を別の場所に向けて、icons_dir を省略した drawio_export を呼び出す"
     mkdir -p "$T/other-plugin-root"
     cp -a "$SF/home-smoke" "$T/home-smoke"
     write_requests "$T/direct-requests.json" \
         tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\"}")"
+    attach_file "$T/direct-requests.json"
     env -u CLAUDE_PLUGIN_DATA -u PLUGIN_DATA -u XDG_DATA_HOME HOME="$T/home-smoke" CLAUDE_PLUGIN_ROOT="$T/other-plugin-root" \
         PLAYWRIGHT_BROWSERS_PATH="$FAKE_BROWSERS" PECOTV_FORCE_SVG_FAIL=1 \
         node "$SMOKE_MJS" "$T/direct-requests.json" "$DIST/cli/dist/main.js" > "$T/direct.json" 2> "$T/direct.err" || true
