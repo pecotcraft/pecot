@@ -81,17 +81,6 @@ project に、その事項の Rule が無いときは、その事項の Feature 
 - 運用
 - 保守
 
-MCP サーバの複数のツールに共通する振る舞いの Rule は、次の表の Feature に記載します。節は、MCP の仕様（2025-11-25 版）の節です。
-
-| MCP の仕様の節 | Feature の名前 |
-|:---|:---|
-| Transports | 接続方式 |
-| Error Handling | 例外処理 |
-| Security Considerations | 情報セキュリティ |
-| Tool Result | データ形式 |
-| Lifecycle | ライフサイクル |
-| Cancellation | 取消処理 |
-
 pecot-actions の複数のワークフローに共通する振る舞いの Rule は、次の表の Feature に記載します。
 
 | 振る舞い | Feature の名前 |
@@ -99,8 +88,7 @@ pecot-actions の複数のワークフローに共通する振る舞いの Rule 
 | job を実行する条件 | 処理タイミング |
 | 実行に使用する変数と secret | 情報セキュリティ |
 
-- 表に無い節や振る舞いの Rule を `.feature` に記載するときは、Feature の名前を上の決まりで選択し、選択した語と、語のある文書を計画に記載する。利用者の承認の後に、Feature を作成して表に追加する
-  - MCP の仕様の Listing Tools と Calling Tools の節は、この手順で名前を選択する
+- 複数の機能に共通する機能要件の Feature を新しく作成するときは、選択した事項か項目の語と、語のある文書を計画に記載する。利用者の承認の後に、Feature を作成する
 - 1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載する
 - 公開サイトで要件を表示する製品は、`.feature` を配置した場所（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
 
