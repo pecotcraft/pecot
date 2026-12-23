@@ -50,7 +50,7 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
 | 共通の機能要件 | 複数の機能に共通する機能要件 | 項目 1 つにつき 1 つ | 項目の名前 |
 | 非機能要件 | 非機能要件 | 項目 1 つにつき 1 つ | 項目の名前 |
 
-`.feature` は、Rule の対象の project の `features/` に配置します。1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載します。
+`.feature` は、Rule の対象の project の `features/` に配置します。1 つの Feature の Rule は、1 つの `.feature` に記載します。
 
 共通の機能要件と非機能要件の項目は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章にある項目です。Rule をどの項目の Feature に記載するかは、DS-100 の項目の定義を読んで決定します。
 
@@ -75,6 +75,39 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
   - 上位互換性・中立性・継続性・情報セキュリティ・情報システム稼働環境・データマネジメント
   - テスト・移行・引継ぎ・教育・運用・保守
 - project に Rule が 1 つも無い項目の Feature は作成しない
+
+### `.feature` のファイル名
+
+- 個別の機能要件の `.feature` は、`<機能の名前>.feature` にする
+  - 機能の名前の空白は、`-` に置き換える
+- 共通の機能要件と非機能要件の `.feature` は、`<project の名前>-<項目の英語の名前>.feature` にする
+  - project の名前は、nx の project の名前にする
+  - 項目の英語の名前は、次の表の 22 個にする。表に無い名前は使用しない
+
+| 項目の英語の名前 | 項目 |
+|:---|:---|
+| `screen` | 画面 |
+| `form` | 帳票 |
+| `data` | データ |
+| `external-interface` | 外部インタフェース |
+| `usability-accessibility` | ユーザビリティ及びアクセシビリティ |
+| `system-architecture` | システム方式 |
+| `scale` | 規模 |
+| `performance` | 性能 |
+| `reliability` | 信頼性 |
+| `scalability` | 拡張性 |
+| `upward-compatibility` | 上位互換性 |
+| `neutrality` | 中立性 |
+| `continuity` | 継続性 |
+| `information-security` | 情報セキュリティ |
+| `runtime-environment` | 情報システム稼働環境 |
+| `data-management` | データマネジメント |
+| `test` | テスト |
+| `migration` | 移行 |
+| `handover` | 引継ぎ |
+| `training` | 教育 |
+| `operation` | 運用 |
+| `maintenance` | 保守 |
 
 ## 要件の識別子
 

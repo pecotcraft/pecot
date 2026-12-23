@@ -1,7 +1,7 @@
 Feature: app_create
   保守者と利用者は、app_create で作成した App の名前と鍵の名前から、pecot-workflow のものだと読み取りたい
 
-  @req-app-create-001
+  @req-app_create-001
   Rule: `name` を省くと、作成画面の App の名前を `pecot-workflow-<owner>` にする
 
     @component-integration
@@ -24,7 +24,7 @@ Feature: app_create
         """
       Then GitHub の作成画面に送信される manifest の `name` が `acme-board` になる
 
-  @req-app-create-002
+  @req-app_create-002
   Rule: 鍵を `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` の名前で登録する
 
     @component-integration
@@ -62,7 +62,7 @@ Feature: app_create
       And 結果の `isError` が true で、`structuredContent` の `problems` が 1 件になる
       And その問題の `code` が `already-registered` で、`message` が `PECOT_WORKFLOW_APP_CLIENT_ID` を名指しする
 
-  @req-app-create-003
+  @req-app_create-003
   Rule: app_create は、gh を実行せずに、GitHub の REST API で variable と secret を登録する
 
     @component-integration
