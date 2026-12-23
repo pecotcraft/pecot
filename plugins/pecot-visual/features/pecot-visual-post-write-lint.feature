@@ -1,5 +1,5 @@
 @system
-Feature: pecot-visual
+Feature: PostToolUse
 
   Scenario: talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ
     Given 手元のディレクトリに、テーマを参照するスライドの talk-dir がある

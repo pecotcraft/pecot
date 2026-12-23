@@ -18,8 +18,8 @@ const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
 const RULE = 'バケットの中身を一覧にする'
-const BROKEN = 'スライドの pptx への変換'
-const BROKEN_FILE = 'plugins/pecot-visual/features/a.feature'
+const EXCEPTION_FILE = 'plugins/pecot-tools/features/exception-handling.feature'
+const CONNECTION_FILE = 'plugins/pecot-tools/features/connection.feature'
 
 // docs/conf.py を読み込み、定義書の置き場所と要件の JSON だけを一時のリポに差し替える Sphinx の設定
 function config(world: RequirementsWorld): string {
@@ -126,8 +126,28 @@ Given(literal('Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quic
   site(this, { 'plugins/pecot-workflow/features/a.feature': ['w-quick', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
-Given(literal('Feature が `スライドの pptx への変換` で、その Rule に `@req-a-003` がある'), function (this: RequirementsWorld) {
-  site(this, { [BROKEN_FILE]: [BROKEN, [{ tag: '@req-a-003', rule: RULE }]] })
+Given(literal('一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている'), function (this: RequirementsWorld) {
+  this.featureNames = { [EXCEPTION_FILE]: '例外処理' }
+})
+
+Given(literal('一時のリポの `plugins/pecot-tools/features/` に、Feature の名前が `例外処理` の `.feature` と、`接続方式` の `.feature` がある'), function (this: RequirementsWorld) {
+  this.featureNames = { [EXCEPTION_FILE]: '例外処理', [CONNECTION_FILE]: '接続方式' }
+})
+
+// 識別子は `@req-<ファイル名>-001`、Rule の文は `<Feature の名前>の Rule` にする
+function tagged(world: RequirementsWorld): void {
+  const features = Object.entries(world.featureNames).map(([file, feature]): [string, [string, RuleSpec[]]] => {
+    return [file, [feature, [{ tag: `@req-${path.basename(file, '.feature')}-001`, rule: `${feature}の Rule` }]]]
+  })
+  site(world, Object.fromEntries(features))
+}
+
+Given(literal('その Feature の Rule に、要件の識別子がある'), function (this: RequirementsWorld) {
+  tagged(this)
+})
+
+Given(literal('どちらの Feature の Rule にも、要件の識別子がある'), function (this: RequirementsWorld) {
+  tagged(this)
 })
 
 function build(world: RequirementsWorld, documentString: string): void {
@@ -193,12 +213,34 @@ Then(literal('どのページの「機能要件」の表にも `req-a-001` は�
   assert.deepEqual(shown, [])
 })
 
-Then(literal('`<ファイル>:<行>` と Feature の名前を示して、サイトの作成が失敗する'), function (this: RequirementsWorld) {
-  const command = this.command
-  assert.ok(command, 'When の step が実行されていない')
-  assert.notEqual(command.status, 0, 'サイトの作成が成功した')
-  const line = command.stderr.split('\n').find(item => item.startsWith(`${BROKEN_FILE}:4:`))
-  assert.ok(line?.includes(BROKEN), `場所と Feature の名前を示す行が無い: ${command.stderr}`)
+// pecot-tools の共通仕様のページの「機能要件」の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
+function featureTables(world: RequirementsWorld): Readonly<Record<string, string>> {
+  const html = page(world, TOOLS_COMMON)
+  const start = html.search(/<h2[^>]*>機能要件/u)
+  const parts = start === -1 ? [] : html.slice(start).split(/<h3[^>]*>/u).slice(1)
+  return Object.fromEntries(parts.map(part => [/^[^<]*/u.exec(part)?.[0] ?? '', requirementsTable(part) ?? '']))
+}
+
+function rowIds(table: string): readonly string[] {
+  return table.matchAll(/<tr[^>]*id="(req-[^"]+)"/gu).map(match => match[1] ?? '').toArray()
+}
+
+Then(literal('pecot-tools の共通仕様のページの「機能要件」に `例外処理` の見出しがあり、その下の表に、その Rule の行がある'), function (this: RequirementsWorld) {
+  const found = featureTables(this)['例外処理']
+  assert.deepEqual(
+    { heading: found !== undefined, ids: rowIds(found ?? ''), rule: found?.includes('例外処理の Rule') === true },
+    { heading: true, ids: ['req-exception-handling-001'], rule: true },
+  )
+})
+
+Then(literal('pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しがある'), function (this: RequirementsWorld) {
+  const headings = new Set(Object.keys(featureTables(this)))
+  assert.deepEqual(headings, new Set(['例外処理', '接続方式']))
+})
+
+Then(literal('それぞれの見出しの下の表に、その Feature の Rule の行だけがある'), function (this: RequirementsWorld) {
+  const found = Object.fromEntries(Object.entries(featureTables(this)).map(([name, table]) => [name, rowIds(table)]))
+  assert.deepEqual(found, { 例外処理: ['req-exception-handling-001'], 接続方式: ['req-connection-001'] })
 })
 
 Then(literal('aws_s3_ls のページの「機能要件」の表に `req-a-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い'), function (this: RequirementsWorld) {

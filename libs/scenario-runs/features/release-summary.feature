@@ -1,5 +1,5 @@
 @system-integration
-Feature: リリースの前の再実行の残ったシナリオの表示
+Feature: release
 
   @req-release-summary-001
   Rule: release.yml の dry-run は、再実行の残った @eval のシナリオを単位ごとに分けて job summary へ出し、リリースは止めない

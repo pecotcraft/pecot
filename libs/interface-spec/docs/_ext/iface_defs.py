@@ -558,13 +558,14 @@ _REQUIREMENT_ID = re.compile(r"req-[a-z0-9_-]+-\d{3,}")
 
 @dataclass(frozen=True)
 class Requirement:
-    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。"""
+    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。feature は Feature の名前。"""
 
     id: str
     rule: str
     kind: str
     product: str
     name: str
+    feature: str
 
 
 def load_requirements(path: Path) -> list[Requirement]:
@@ -579,6 +580,7 @@ def load_requirements(path: Path) -> list[Requirement]:
             kind=str(item["subject"]["kind"]),
             product=str(item["subject"]["product"]),
             name=str(item["subject"]["name"]),
+            feature=str(item["feature"]),
         )
         for item in items
         if _REQUIREMENT_ID.fullmatch(str(item["id"]))
@@ -676,11 +678,32 @@ class IfaceDefs(_Base):
             for r in rows:
                 out += self._requirement(r, None, source)
             if rows:
-                parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(rows, plugin)))
-                out += self._anchored_nodes(parsed, rows)
+                out += self._product_tables(rows, plugin)
             elif only == COMMON:
                 # 要件が無ければ、共通仕様のページの「機能要件」の節ごと消す（_DropEmptyRequirements）。
                 out.append(_NoRequirements())
+        return out
+
+    def _product_tables(self, rows: list[Requirement], plugin: str) -> list[nodes.Node]:
+        """製品の要件の表。製品の名前でない Feature の要件は、Feature の名前の見出しの下に分ける。"""
+        groups: dict[str, list[Requirement]] = {}
+        for r in rows:
+            groups.setdefault(r.feature, []).append(r)
+        out: list[nodes.Node] = []
+        # 製品の名前の Feature の表を先に置く。見出しの節を先に置くと、表がその節の続きに見える
+        for feature in sorted(groups, key=lambda name: name != plugin):
+            group = groups[feature]
+            parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(group, plugin)))
+            table = self._anchored_nodes(parsed, group)
+            if feature == plugin:
+                out += table
+                continue
+            section = nodes.section()
+            section += nodes.title(text=feature)
+            section += table
+            section["names"].append(nodes.fully_normalize_name(feature))
+            self.state.document.note_implicit_target(section, section)
+            out.append(section)
         return out
 
     def _requirements(self) -> list[Requirement]:

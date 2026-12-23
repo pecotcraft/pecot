@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と SDK の型は mutable */
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario が作った一時のディレクトリの中 */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,16 +22,11 @@ import { createMcpServer } from '../../../cli/src/mcp/server.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
-const PAGE_TITLE = 'pecot-workflow-playwright の確かめのページ'
-const MCP_CONFIG = path.resolve(import.meta.dirname, '../../../.mcp.json')
-const PLAYWRIGHT_SERVER = 'pecot-workflow-playwright'
 
 const ARGUMENTS = z.record(z.string(), z.unknown())
 const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional() })
 const TEXT = z.looseObject({ text: z.string().optional() })
 const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredContent: STRUCTURED.optional(), content: z.array(TEXT).optional() })
-const SERVER = z.looseObject({ command: z.string().optional(), args: z.array(z.string()).optional() })
-const SERVERS = z.looseObject({ mcpServers: z.record(z.string(), SERVER) })
 
 type Result = z.infer<typeof RESULT>
 
@@ -44,7 +39,6 @@ interface PrToolsState {
   outcome: CallToolOutcome | undefined
   tasks: TasksClientExtension | undefined
   clone: { readonly directory: string, readonly snapshot: string } | undefined
-  page: string | undefined
   temporary: string[]
   closers: (() => Promise<void>)[]
   restore: (() => void) | undefined
@@ -56,7 +50,7 @@ const STATES = new WeakMap<World, PrToolsState>()
 function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { rules: [], declaresTasks: false, hidesGh: false, github: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, page: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { rules: [], declaresTasks: false, hidesGh: false, github: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -194,44 +188,8 @@ Given('クライアントが MCP の tasks への対応を宣言している', f
   stateOf(this).declaresTasks = true
 })
 
-Given('作業ディレクトリの下に `page.html` がある', function (this: World) {
-  const state = stateOf(this)
-  state.page = path.join(temporaryDirectory(state, 'pecot-playwright-work-'), 'page.html')
-  writeFileSync(state.page, `<!doctype html><title>${PAGE_TITLE}</title><p>page</p>\n`)
-})
-
 When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
   await callTool(this, name, input)
-})
-
-// .mcp.json の起動の引数のまま、Playwright MCP の実物を起動する。データ置き場だけを、リポの外のディレクトリにする
-When('エージェントが、pecot-workflow の Playwright MCP の `browser_navigate` を次の入力で呼び出す', { timeout: 10 * MINUTE }, async function (this: World, input: string) {
-  const state = stateOf(this)
-  if (state.page === undefined) throw new Error('page.html がありません')
-  const config: unknown = JSON.parse(readFileSync(MCP_CONFIG, 'utf8'))
-  const server = new Map(Object.entries(SERVERS.parse(config).mcpServers)).get(PLAYWRIGHT_SERVER)
-  const data = path.join(homedir(), '.cache', 'pecot', 'playwright-mcp')
-  mkdirSync(data, { recursive: true })
-  const command = server?.command ?? ''
-  const serverArguments = (server?.args ?? []).map(argument => argument.replace('${CLAUDE_PLUGIN_DATA}', () => data))
-  // CI のコンテナには Google Chrome が無いので、同じ版の Playwright MCP で Chromium を取得し、Chromium で開く
-  const packageIndex = serverArguments.findIndex(argument => argument.startsWith('@playwright/mcp@'))
-  execFileSync(command, [...serverArguments.slice(0, packageIndex + 1), 'install-browser', 'chromium'], { env: definedEnvironment(), stdio: 'pipe', timeout: 5 * MINUTE })
-  const transport = new StdioClientTransport({
-    command,
-    args: serverArguments,
-    cwd: path.dirname(state.page),
-    // npx がレジストリとプロキシの設定を読めるよう、環境変数をそのまま渡す
-    env: { ...definedEnvironment(), PLAYWRIGHT_MCP_BROWSER: 'chromium' },
-  })
-  const client = new Client({ name: 'test-client', version: '0.0.0' })
-  state.closers.push(async () => {
-    await client.close()
-  })
-  await client.connect(transport)
-  const raw = await client.callTool({ name: 'browser_navigate', arguments: expand(input, { PAGE: state.page }) }, { timeout: 5 * MINUTE })
-  this.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: 'browser_navigate の結果' })
-  state.result = RESULT.parse(raw)
 })
 
 Then(/^結果の `outcome` が `([A-Z_]+)` になる$/u, function (this: World, expected: string) {
@@ -268,12 +226,6 @@ Then('テスト環境のリポの clone の作業ツリー・index・HEAD は変
   if (clone === undefined) throw new Error('入力に directory がありません')
   const after = snapshotOf(clone.directory)
   if (after !== clone.snapshot) throw new Error(`clone が変わった: ${clone.snapshot} → ${after}`)
-})
-
-Then('`page.html` のページが開く', function (this: World) {
-  const { result } = stateOf(this)
-  const text = (result?.content ?? []).map(each => each.text ?? '').join('\n')
-  if (result?.isError === true || !text.includes(PAGE_TITLE)) throw new Error(`ページが開いていない: ${JSON.stringify(result)}`)
 })
 
 After(async function (this: World) {

@@ -95,12 +95,14 @@ paths:
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
 - 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
-- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前と同じ名前の主題のページに出す
-  - 製品の主題は `targets.json` のキーで、共通仕様のページに出す
-  - MCP のツールと Action の主題は `generated.json` の `name` で、そのページに出す
-  - スキルの主題は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
+- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページに表示する
+  - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
+  - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
+  - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
+  - ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下の表に表示する。製品は `.feature` のパスで決まり、`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions になる
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
-  - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない。重複した ID と、どの主題にも当たらない・2 つ以上に当たる Feature の名前は、`interface-spec requirements` が止める。`lint-defs` も同じ確かめを行う
+  - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない
+  - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。ページの名前でない Feature の `.feature` がどの製品にも無いときも同じ。`lint-defs` も同じ確かめを行う
   - 要件の無いページには、「機能要件」の見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない

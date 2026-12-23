@@ -1,4 +1,4 @@
-Feature: テストレポートへの実行の記録の表示
+Feature: scenario-runs allure
 
   @req-allure-001
   Rule: scenario-runs allure は、@eval の Scenario の実行の記録だけを Allure の結果にする。@system と @system-integration の Scenario の結果は書かない

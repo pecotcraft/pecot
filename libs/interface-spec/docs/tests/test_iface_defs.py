@@ -439,10 +439,13 @@ def test_index_table_links_each_page(tmp_path: Path, capfd: pytest.CaptureFixtur
 DEFS_ONLY = "Sample\n======\n\n.. iface-defs:: sample\n"
 
 
-def _requirement(rid: str, rule: str, kind: str, name: str) -> dict[str, Any]:
+def _requirement(
+    rid: str, rule: str, kind: str, name: str, feature: str | None = None
+) -> dict[str, Any]:
     subject = {"kind": kind, "product": "sample", "name": name}
     file = "plugins/sample/features/a.feature"
-    return {"id": rid, "rule": rule, "feature": name, "file": file, "line": 3, "subject": subject}
+    named = feature or name
+    return {"id": rid, "rule": rule, "feature": named, "file": file, "line": 3, "subject": subject}
 
 
 # interface-spec requirements の出力の形。項目・製品・スキルの主題の要件を 1 つ以上ずつ持つ。
@@ -674,6 +677,60 @@ def test_common_shows_product_requirements_or_drops_the_section(
         headings = re.findall(r"<h2>(.*?)<a ", page, flags=re.S)
         assert headings == (["概要", "機能要件"] if expected else ["概要"])
         assert re.findall(r'<tr[^>]*id="([^"]+)"', page) == expected
+
+
+@allure.title(
+    "`common` を渡すと、製品の名前でない Feature の要件を、Feature の名前の見出しの下の表に分ける"
+)
+def test_common_groups_requirements_under_feature_headings(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の名前の Feature の要件の表が先に表示され、ほかの Feature の要件が、Feature の名前の見出しの下の表に分かれて表示されることを確認します。"""
+    with given_step("製品の要件に、製品の名前の Feature と、ほかの 2 つの Feature のものがある"):
+        index = "Sample\n======\n\n.. toctree::\n\n   page\n"
+        page_text = "Page\n====\n\n機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        files = {"index.rst": index, "page.rst": page_text}
+        requirements = [
+            _requirement("req-a-001", "例外の 1 つ目", "product", "sample", "例外処理"),
+            _requirement("req-a-002", "製品の要件", "product", "sample"),
+            _requirement("req-a-003", "接続の要件", "product", "sample", "接続方式"),
+            _requirement("req-a-004", "例外の 2 つ目", "product", "sample", "例外処理"),
+        ]
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, requirements=requirements)
+    with then_step("製品の名前の Feature の表に続けて、Feature ごとの見出しと表が表示される"):
+        assert built.code == 0, built.warnings
+        section = built.html("page.html").split("<h2>機能要件", 1)[1]
+        first, *parts = re.split(r"<h3>", section)
+        found = [("", re.findall(r'<tr[^>]*id="([^"]+)"', first))]
+        found += [(p.split("<", 1)[0], re.findall(r'<tr[^>]*id="([^"]+)"', p)) for p in parts]
+        assert found == [
+            ("", ["req-a-002"]),
+            ("例外処理", ["req-a-001", "req-a-004"]),
+            ("接続方式", ["req-a-003"]),
+        ]
+
+
+@allure.title("`common` を渡すと、Feature の名前がページのほかの見出しと同じでも、ビルドが成功する")
+def test_common_feature_heading_same_as_another_heading(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """「機能要件」の前に `例外処理` の見出しがあるページのテストです。Feature の名前が `例外処理` の要件を表示しても、見出しの重複の警告が出力されず、2 つの節に別の id が付くことを確認します。"""
+    with given_step("ページの見出しと同じ `例外処理` という名前の Feature の要件がある"):
+        index = "Sample\n======\n\n.. toctree::\n\n   page\n"
+        page_text = (
+            "Page\n====\n\n例外処理\n--------\n\n本文。\n\n"
+            "機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        )
+        files = {"index.rst": index, "page.rst": page_text}
+        requirements = [_requirement("req-a-001", "例外の要件", "product", "sample", "例外処理")]
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, requirements=requirements)
+    with then_step("ビルドが成功し、2 つの `例外処理` の節に別の id が付く"):
+        assert built.code == 0, built.warnings
+        assert "Duplicate" not in built.warnings
+        ids = re.findall(r'<section id="([^"]+)">\s*<h[23]>例外処理', built.html("page.html"))
+        assert len(ids) == 2 and len(set(ids)) == 2, ids
 
 
 # ---------------------------------------------------------------- site_stamp

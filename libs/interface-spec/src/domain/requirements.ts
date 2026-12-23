@@ -35,6 +35,8 @@ export interface Subject {
   readonly name: string
   // エラーに出す主題の種類（product・MCP tool・Action・skill）
   readonly label: string
+  // 製品のディレクトリ（`plugins/<名前>`・`libs/actions`）。product だけが持つ
+  readonly root?: string | undefined
 }
 
 export interface Scenario {
@@ -50,13 +52,13 @@ export interface Requirement {
   readonly file: string
   // Rule のキーワードの行
   readonly line: number
-  readonly subject: Omit<Subject, 'label'>
+  readonly subject: Pick<Subject, 'kind' | 'product' | 'name'>
   readonly scenarios: readonly Scenario[]
 }
 
 export interface Requirements {
   readonly requirements: readonly Requirement[]
-  // 識別子の重複と、主題の決まらない Feature の名前。1 件 1 行の `<ファイル>:<行>: ...`
+  // 識別子の重複と、載せるページの決まらない Feature の名前。1 件 1 行の `<ファイル>:<行>: ...`
   readonly problems: readonly string[]
 }
 
@@ -107,7 +109,12 @@ function describe(subject: Subject): string {
   return subject.kind === 'product' ? `product '${subject.name}'` : `${subject.label} '${subject.name}' of ${subject.product}`
 }
 
-// 識別子の付与された Rule を集め、Feature の名前から載せるページの主題を決める。
+// 主題の名前でない Feature の要件は、`.feature` を配置した製品の共通仕様のページに載せる
+function productOf(filePath: string, subjects: readonly Subject[]): Subject | undefined {
+  return subjects.find(subject => subject.root !== undefined && filePath.startsWith(`${subject.root}/`))
+}
+
+// 識別子の付与された Rule を集め、Feature の名前と `.feature` の場所から、載せるページの主題を決める。
 // 重複は libs/ を含む全部で見るが、返す要件と主題の検査は plugins/・libs/actions/ だけにする
 export function buildRequirements(files: readonly FeatureFile[], subjects: readonly Subject[]): Requirements {
   const seen = new Map<string, { readonly file: string, readonly line: number }>()
@@ -121,9 +128,9 @@ export function buildRequirements(files: readonly FeatureFile[], subjects: reado
       if (!DISTRIBUTED.test(file.path)) continue
       const where = `${file.path}:${String(rule.location.line)}`
       const matched = subjects.filter(subject => subject.name === feature)
-      const [subject] = matched
+      const [subject = productOf(file.path, subjects)] = matched
       if (subject === undefined) {
-        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action or skill`)
+        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action or skill, and the file is in no product`)
         continue
       }
       if (matched.length > 1) {
