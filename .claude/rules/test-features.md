@@ -44,6 +44,9 @@ Feature: w-quick
 
 Feature は、この節の決まりのとおりに作成します。決まりに当てはまらない Feature は作成しません。製品や機能を新しく作成するときも、同じ決まりで決めます。
 
+Feature は、nx の project ごとに 1 セット作成します。1 セットは、機能の Feature、複数の機能に共通する機能要件の Feature、非機能要件の Feature の 3 種類です。
+`.feature` は、Rule の対象の project の `features/` に配置します。pecot-actions のワークフローと action の `.feature` は、`plugins/pecot-workflow/features/` に配置しています。
+
 - 利用者が使う機能の Rule は、その機能の Feature に記載する。Feature は機能 1 つにつき 1 つ作成し、名前は機能の名前にする
   - 例: スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド
   - 1 つの機能の一部だけの Feature は作成しない
@@ -57,6 +60,7 @@ Feature は、この節の決まりのとおりに作成します。決まりに
 - 製品の名前の Feature は作成しない
 
 非機能要件の Feature は、次の 18 個です。名前は、デジタル庁の標準ガイドライン（DS-100）が非機能要件に定義する事項の語です。非機能要件の Feature は、この 18 個のほかに作成しません。
+project に、その事項の Rule が無いときは、その事項の Feature を作成しません。
 
 - ユーザビリティ及びアクセシビリティ
 - システム方式
