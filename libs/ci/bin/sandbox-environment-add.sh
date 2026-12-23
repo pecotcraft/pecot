@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CI 専用のテスト環境を、一覧の先頭のテスト環境から写して追加する。作成済みなら、main と設定を写し直す。
-# 使い方: sandbox-environment-add.sh <リポ名>...（例: pecot-ci-sandbox-2）。組織の admin の gh で実行する。
+# 使い方: sandbox-environment-add.sh <リポ名>...（例: pecot-ci-sandbox-2）。組織の admin で、scope に project のある gh で実行する。
 set -euo pipefail
 
 ORG=pecotcraft
@@ -129,8 +129,13 @@ copy_rulesets() {
   local name="$1" id
   for id in $(gh api "repos/$SOURCE_REPO/rulesets?includes_parents=false" --jq '.[].id'); do
     gh api "repos/$SOURCE_REPO/rulesets/$id" |
-      jq '{ name, target, enforcement, bypass_actors, conditions, rules }' |
-      gh api -X POST "repos/$ORG/$name/rulesets" --input - --silent
+      jq '{ name, target, enforcement, bypass_actors, conditions, rules }' >"$WORK/ruleset.json"
+    # bypass の App は、リポにインストールした後でないと ruleset に登録できない（422）。
+    if ! gh api -X POST "repos/$ORG/$name/rulesets" --input "$WORK/ruleset.json" --silent 2>"$WORK/ruleset.err"; then
+      echo "$name: ruleset $id を写せません。bypass の App をリポに入れてから、実行し直してください" >&2
+      cat "$WORK/ruleset.err" >&2
+      RULESET_PENDING+=("$name")
+    fi
   done
 }
 
@@ -190,7 +195,12 @@ SOURCE_ID="$(gh api "repos/$SOURCE_REPO" --jq .id)"
 SOURCE_VISIBILITY="$(gh api "repos/$SOURCE_REPO" --jq .visibility)"
 git clone --quiet --branch main "https://github.com/$SOURCE_REPO.git" "$WORK/source"
 git -C "$WORK/source" remote remove origin
+# CI のテスト中の main は Scenario の commit を持つので、sandbox-sweep.sh --reset-main が戻す先と同じ commit を写す。
+SOURCE_SHA="$(git -C "$WORK/source" log --format='%H %s' | grep -vE '^[0-9a-f]+ (cuj: |\[cuj )' | head -n 1 | cut -d' ' -f1)"
+[[ -n "$SOURCE_SHA" ]] || die "$SOURCE_REPO の main に、Scenario が作成していない commit がありません"
+git -C "$WORK/source" checkout --quiet --detach "$SOURCE_SHA"
 
+RULESET_PENDING=()
 rows='[]'
 for name in "$@"; do
   title="$SOURCE_BOARD_TITLE ${name##*-}"
@@ -207,3 +217,6 @@ done
 
 echo "一覧に追加する行:"
 jq . <<<"$rows"
+if [[ ${#RULESET_PENDING[@]} -gt 0 ]]; then
+  die "ruleset を写せていないリポ: ${RULESET_PENDING[*]}"
+fi
