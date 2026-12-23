@@ -35,12 +35,12 @@ description: PR の CI（checks (hooks)・checks (lint-<組>) や tests (<projec
      PECOT_NX_LINT_GROUP=<組> pre-commit run --hook-stage manual nx-affected-lint --from-ref origin/main --to-ref HEAD
      ```
 
-4. 特定できたら、そのテストだけを再実行する。`--scope=cli` は target の `test` に、ほかの `<scope>` は `test-<scope>` に当たる
+4. 特定できたら、そのテストだけを再実行する。`--scope=<scope>` は、target の `test-<scope>` と同じテストを実行する
 
    ```
-   plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<cli|hooks|skills|release>
-   plugins/pecot-visual/cli/bin/run-tests.sh --scope=<cli|slidev|hooks|release|skills>
-   plugins/pecot-tools/cli/bin/run-tests.sh --scope=<cli|release>
+   plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<mcp|hooks|skills|release>
+   plugins/pecot-visual/cli/bin/run-tests.sh --scope=<mcp|assets|hooks|release|skills>
+   plugins/pecot-tools/cli/bin/run-tests.sh --scope=<mcp|release>
    ```
 
    - githooks と ci は `libs/ci/bin/run-pytest.sh <file>`。text-rules・workflow-core・interface-spec・nx-release には `run-tests.sh` が無いので、手順 3 の `nx run` を使う

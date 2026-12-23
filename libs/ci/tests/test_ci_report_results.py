@@ -274,7 +274,7 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
         lanes = [
             {"lane": name, "slug": name.replace(":", "-")}
             for name in (
-                "ci:test",
+                "ci:test-lib",
                 "pecot-tools:test-features-aws",
                 "pecot-visual:test-features",
                 "pecot-workflow:test-features-github",
@@ -417,7 +417,7 @@ def test_shard_results_merge_into_one_artifact() -> None:
 
 _LANES_PY = """import json
 print(json.dumps([
-    {"lane": "githooks:test", "slug": "githooks-test", "results": ".githooks/test-results/test/allure-results"},
+    {"lane": "githooks:test-hooks", "slug": "githooks-test-hooks", "results": ".githooks/test-results/test-hooks/allure-results"},
     {"lane": "p:test", "slug": "p-test", "results": "plugins/p/test-results/test/allure-results"},
 ]))
 """
@@ -439,7 +439,7 @@ def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
 )
 @pytest.mark.parametrize(
     "lane",
-    ["githooks:test", "p:test"],
+    ["githooks:test-hooks", "p:test"],
 )
 def test_stage_results_keeps_the_repo_relative_path(
     stage_repo: tuple[Path, Path], lane: str
@@ -450,7 +450,7 @@ def test_stage_results_keeps_the_repo_relative_path(
     ):
         repo, temp = stage_repo
         paths = {
-            "githooks:test": ".githooks/test-results/test/allure-results",
+            "githooks:test-hooks": ".githooks/test-results/test-hooks/allure-results",
             "p:test": "plugins/p/test-results/test/allure-results",
         }
         for path in paths.values():
@@ -649,7 +649,7 @@ def _write_lane_sources(tmp_path: Path, pr_run: str, pr_head: str, head_ref: str
         "PR_HEAD": pr_head,
         "LANES": json.dumps(
             [
-                {"lane": "githooks:test", "slug": "githooks-test"},
+                {"lane": "githooks:test-hooks", "slug": "githooks-test-hooks"},
                 {"lane": "p:test", "slug": "p-test"},
             ]
         ),
@@ -675,7 +675,7 @@ def test_write_lane_sources_with_pr_run(tmp_path: Path) -> None:
             "pr": 123,
             "pr_head": _PR_HEAD,
             "pr_run": 456,
-            "merge_group": ["githooks:test", "p:test"],
+            "merge_group": ["githooks:test-hooks", "p:test"],
             "pull_request": ["p:test-skills", "q:test-hooks"],
         }
 
@@ -706,6 +706,6 @@ def test_write_lane_sources_without_pr_run(
             "pr": None,
             "pr_head": None,
             "pr_run": None,
-            "merge_group": ["githooks:test", "p:test"],
+            "merge_group": ["githooks:test-hooks", "p:test"],
             "pull_request": [],
         }

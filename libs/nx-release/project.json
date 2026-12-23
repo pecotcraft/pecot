@@ -51,7 +51,7 @@
         "cwd": "libs/nx-release"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "dependsOn": [{ "projects": ["text-rules"], "target": "build" }],
       "inputs": [
@@ -90,12 +90,12 @@
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh"
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
       "metadata": {
         "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/nx-release"
       }
     }

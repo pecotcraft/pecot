@@ -7,7 +7,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js
 import { explains } from '../src/vitest/explains.js'
 
 const ROOT = path.join(path.sep, 'repo', 'plugins', 'pecot-tools')
-const NX_ENV = { NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test' }
+const NX_ENV = { NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test-mcp' }
 const ETC = '/etc/os-release'
 const USR_LIB = '/usr/lib/os-release'
 
@@ -109,7 +109,7 @@ describe('allureReporterConfig', () => {
     const variables = givenStepSync('nx の task の環境変数がある', () => NX_ENV)
     const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
     thenStepSync('結果の出力先を project の root の下の test-results/<target>/allure-results にする', () => {
-      expect(config?.resultsDir).toBe(path.join(ROOT, 'test-results', 'test', 'allure-results'))
+      expect(config?.resultsDir).toBe(path.join(ROOT, 'test-results', 'test-mcp', 'allure-results'))
     })
   })
 
@@ -120,7 +120,7 @@ describe('allureReporterConfig', () => {
     thenStepSync('project・lane・epic と Node.js の版のラベルを付ける', () => {
       expect(config?.globalLabels).toEqual([
         { name: 'project', value: 'pecot-tools' },
-        { name: 'lane', value: 'test' },
+        { name: 'lane', value: 'test-mcp' },
         { name: 'epic', value: 'pecot-tools' },
         { name: 'Node.js', value: process.version },
       ])

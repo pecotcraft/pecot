@@ -1,9 +1,9 @@
 [
   {
     "project": "pecot-workflow",
-    "target": "test",
+    "target": "test-mcp",
     "plugin": "pecot-workflow",
-    "results": "plugins/pecot-workflow/test-results/test/allure-results"
+    "results": "plugins/pecot-workflow/test-results/test-mcp/allure-results"
   },
   {
     "project": "pecot-workflow",
@@ -50,16 +50,16 @@
   },
   {
     "project": "pecot-visual",
-    "target": "test",
+    "target": "test-mcp",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test/allure-results",
+    "results": "plugins/pecot-visual/test-results/test-mcp/allure-results",
     "shards": 3
   },
   {
     "project": "pecot-visual",
-    "target": "test-slidev",
+    "target": "test-assets",
     "plugin": "pecot-visual",
-    "results": "plugins/pecot-visual/test-results/test-slidev/allure-results"
+    "results": "plugins/pecot-visual/test-results/test-assets/allure-results"
   },
   {
     "project": "pecot-visual",
@@ -99,9 +99,9 @@
   },
   {
     "project": "pecot-tools",
-    "target": "test",
+    "target": "test-mcp",
     "plugin": "pecot-tools",
-    "results": "plugins/pecot-tools/test-results/test/allure-results"
+    "results": "plugins/pecot-tools/test-results/test-mcp/allure-results"
   },
   {
     "project": "pecot-tools",
@@ -118,8 +118,8 @@
   },
   {
     "project": "pecot-coordinator",
-    "target": "test",
-    "results": "plugins/pecot-coordinator/test-results/test/allure-results"
+    "target": "test-skills",
+    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
   },
   {
     "project": "pecot-coordinator",
@@ -133,13 +133,13 @@
   },
   {
     "project": "ja-writing",
-    "target": "test",
-    "results": "libs/ja-writing/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/ja-writing/test-results/test-lib/allure-results"
   },
   {
     "project": "text-rules",
-    "target": "test",
-    "results": "libs/text-rules/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/text-rules/test-results/test-lib/allure-results"
   },
   {
     "project": "text-rules",
@@ -148,13 +148,13 @@
   },
   {
     "project": "workflow-core",
-    "target": "test",
-    "results": "libs/workflow-core/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/workflow-core/test-results/test-lib/allure-results"
   },
   {
     "project": "scenario-runs",
-    "target": "test",
-    "results": "libs/scenario-runs/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/scenario-runs/test-results/test-lib/allure-results"
   },
   {
     "project": "scenario-runs",
@@ -163,19 +163,19 @@
   },
   {
     "project": "pecot-actions",
-    "target": "test",
+    "target": "test-lib",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test/allure-results"
+    "results": "libs/actions/test-results/test-lib/allure-results"
   },
   {
     "project": "interface-spec",
-    "target": "test",
-    "results": "libs/interface-spec/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/interface-spec/test-results/test-lib/allure-results"
   },
   {
     "project": "interface-spec",
-    "target": "test-site",
-    "results": "libs/interface-spec/test-results/test-site/allure-results"
+    "target": "test-docs",
+    "results": "libs/interface-spec/test-results/test-docs/allure-results"
   },
   {
     "project": "interface-spec",
@@ -194,22 +194,22 @@
   },
   {
     "project": "ci",
-    "target": "test",
-    "results": "libs/ci/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/ci/test-results/test-lib/allure-results"
   },
   {
     "project": "githooks",
-    "target": "test",
-    "results": ".githooks/test-results/test/allure-results"
+    "target": "test-hooks",
+    "results": ".githooks/test-results/test-hooks/allure-results"
   },
   {
     "project": "ci",
-    "target": "test-checks",
-    "results": "libs/ci/test-results/test-checks/allure-results"
+    "target": "test-repo",
+    "results": "libs/ci/test-results/test-repo/allure-results"
   },
   {
     "project": "nx-release",
-    "target": "test",
-    "results": "libs/nx-release/test-results/test/allure-results"
+    "target": "test-lib",
+    "results": "libs/nx-release/test-results/test-lib/allure-results"
   }
 ]

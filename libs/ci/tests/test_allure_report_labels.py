@@ -84,7 +84,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path, conftest: str) -> 
     with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
         done = _run_pytest(
             tmp_path, conftest, body,
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test",
+            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
     with then_step("どちらの結果にも、指定した project と lane のラベルが 1 つずつ付く"):
         assert done.returncode == 0, done.stdout + done.stderr
@@ -95,7 +95,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path, conftest: str) -> 
                 {"name": "project", "value": "githooks"}
             ]
             assert [label for label in result if label["name"] == "lane"] == [
-                {"name": "lane", "value": "test"}
+                {"name": "lane", "value": "test-hooks"}
             ]
 
 
@@ -111,7 +111,7 @@ def test_hierarchy_labels_without_nx_json_use_rootpath(tmp_path: Path, conftest:
     with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
         done = _run_pytest(
             tmp_path, conftest, body,
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test",
+            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
     with then_step("どの結果にも epic・feature・story が 1 つずつ付き、feature は rootpath を指す"):
         assert done.returncode == 0, done.stdout + done.stderr
@@ -300,7 +300,7 @@ def test_severity_minor_is_added_to_every_result(tmp_path: Path, conftest: str) 
     with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
         done = _run_pytest(
             tmp_path, conftest, body,
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test",
+            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
     with then_step("どちらの結果にも、minor の severity が 1 つずつ付く"):
         assert done.returncode == 0, done.stdout + done.stderr
@@ -326,7 +326,7 @@ def test_severity_written_in_test_is_kept(tmp_path: Path, conftest: str) -> None
     with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
         done = _run_pytest(
             tmp_path, conftest, body,
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test",
+            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
     with then_step("書いた段階が残り、印の無いテストだけが minor になる"):
         assert done.returncode == 0, done.stdout + done.stderr
@@ -591,14 +591,14 @@ def test_run_sh_in_nx_lane_passes_alluredir_and_labels(
     with given_step(
         "前回の結果が残る nx のテストスイートの結果のディレクトリと、run-pytest.sh の写しがある"
     ):
-        results = tmp_path / ".githooks/test-results/test/allure-results"
+        results = tmp_path / ".githooks/test-results/test-hooks/allure-results"
         results.mkdir(parents=True)
         (results / "stale-result.json").write_text("{}", encoding="utf-8")
     with when_step("nx のテストスイートを指定して run-pytest.sh を実行する"):
         done = run_script(
             run_sh_copy,
             str(tmp_path / ".githooks/tests/test_sample.py"),
-            env={"NX_TASK_TARGET_PROJECT": "githooks", "NX_TASK_TARGET_TARGET": "test"},
+            env={"NX_TASK_TARGET_PROJECT": "githooks", "NX_TASK_TARGET_TARGET": "test-hooks"},
         )
     with then_step("前回の結果が消え、pytest に --alluredir と -o が渡り、結果が gate に渡る"):
         assert done.returncode == 0, done.stdout + done.stderr
@@ -611,7 +611,7 @@ def test_run_sh_in_nx_lane_passes_alluredir_and_labels(
             "-o",
             "pecot_report_project=githooks",
             "-o",
-            "pecot_report_lane=test",
+            "pecot_report_lane=test-hooks",
         ]
         gate_args = read_output(tmp_path / "gate-args").splitlines()
         assert gate_args == [str(results)]

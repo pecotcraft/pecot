@@ -94,7 +94,7 @@
         "cwd": "libs/interface-spec"
       }
     },
-    "test": {
+    "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
         "default",
@@ -107,7 +107,7 @@
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
       "dependsOn": [
         "install"
       ],
@@ -115,11 +115,11 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-lib/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/interface-spec"
       }
     },
-    "test-site": {
+    "test-docs": {
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/test-levels.txt",
@@ -159,7 +159,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-site/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-docs/allure-results"],
       "dependsOn": [
         "install"
       ],
@@ -167,7 +167,7 @@
         "description": "定義書のサイトをビルドし、Chromium で全ページを開いて見た目の崩れ（目次の無いページの右の空欄・見出しの ¶・幅 390px のはみ出し）を測る。Chromium は pecot-visual と同じ playwright の版のものを使う。 report-links.test.ts は、一時の結果から test_report/generate.py でテストレポートを作る。 そのレポートを URL の tags で開き、その ID のテストだけが出ることを確かめる。 layout.test.ts は、docs の target と同じく interface-spec requirements の出力を作ってからビルドするので、要件の材料を inputs に置く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-site/allure-results && pnpm exec vitest run --config vitest.site.config.ts && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-site/allure-results",
+        "command": "rm -rf test-results/test-docs/allure-results && pnpm exec vitest run --config vitest.site.config.ts && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-docs/allure-results",
         "cwd": "libs/interface-spec"
       }
     },

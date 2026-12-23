@@ -70,7 +70,7 @@
         "command": "rm -rf plugins/pecot-coordinator/test-results/eval-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-coordinator --out plugins/pecot-coordinator/test-results/eval-records/allure-results"
       }
     },
-    "test": {
+    "test-skills": {
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
@@ -85,13 +85,13 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-skills/allure-results"],
       "dependsOn": ["install"],
       "metadata": {
         "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test/allure-results",
+        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-coordinator"
       }
     },

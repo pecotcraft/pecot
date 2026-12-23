@@ -438,7 +438,7 @@ def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) ->
     with given_step(
         "指定するテストスイートの名前と、pre-commit のテストダブルを持つ repo を用意している"
     ):
-        lane = "pecot-visual:test"
+        lane = "pecot-visual:test-mcp"
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--lane を指定した実行と、指定しない実行を続けて run-pr-checks.sh で行う"):
@@ -507,19 +507,19 @@ def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args
     "`--lane` を指定すると、Summary の見出しにテストスイートを書き、失敗の案内の artifact の名前にテストスイートの slug を付ける"
 )
 def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=tests` と `--lane=pecot-visual:test` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test` になることを確認します。"""
+    """`--part=tests` と `--lane=pecot-visual:test-mcp` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-mcp` になることを確認します。"""
     with given_step(
         "base と head の 2 commit を持つ repo と、pre-commit のテストダブルを用意している"
     ):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step(
-        "失敗を含む nx のログを渡して、--part=tests と --lane=pecot-visual:test を指定して run-pr-checks.sh を実行する"
+        "失敗を含む nx のログを渡して、--part=tests と --lane=pecot-visual:test-mcp を指定して run-pr-checks.sh を実行する"
     ):
         result = pr_repo.run(
             run_script,
             "--part=tests",
-            "--lane=pecot-visual:test",
+            "--lane=pecot-visual:test-mcp",
             base,
             head,
             env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
@@ -528,8 +528,8 @@ def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_scri
     with then_step(
         "Summary の見出しにテストスイートが含まれ、失敗の案内の artifact の名前にテストスイートの slug が付く"
     ):
-        assert "## 検証の結果（tests: pecot-visual:test）\n" in result.stdout
-        assert "artifact `ci-logs-tests-pecot-visual-test`" in result.stdout
+        assert "## 検証の結果（tests: pecot-visual:test-mcp）\n" in result.stdout
+        assert "artifact `ci-logs-tests-pecot-visual-test-mcp`" in result.stdout
 
 
 @allure.title(

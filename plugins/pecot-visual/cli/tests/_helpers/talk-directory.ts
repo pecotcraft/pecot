@@ -53,7 +53,7 @@ export function assertTemplatePluginsBuilt(): void {
   if (missing.length > 0) {
     throw new Error(
       `テンプレート側 eslint plugin が未 build です (${missing.join(', ')} が存在しません)。`
-      + ' plugins/pecot-visual/cli/bin/run-tests.sh --scope=slidev などで build してから再実行してください。',
+      + ' plugins/pecot-visual/cli/bin/run-tests.sh --scope=assets などで build してから再実行してください。',
     )
   }
 }

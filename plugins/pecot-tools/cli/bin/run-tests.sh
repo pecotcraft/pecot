@@ -3,17 +3,17 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # プラグインルート (= plugins/pecot-tools/)
 PLUGIN_ROOT="$PWD"
 
-# --scope=cli|release|all（既定 all）。nx のテストスイート test / test-release が呼び分ける。
+# --scope=mcp|release|all（既定 all）。nx のテストスイート pecot-tools:test-<scope> から呼ぶ。
 # PECOT_TOOLS_SKIP_INSTALL=1 は nx 経由専用で、install と build を nx の別 target に任せる (#1080)。
 # 本 CI スクリプトを追加・改名したら、nx.json の pecotToolsPluginTestGlobals にも足す。
 SCOPE="all"
 for arg in "$@"; do
     case "$arg" in
-        --scope=cli | --scope=release | --scope=all)
+        --scope=mcp | --scope=release | --scope=all)
             SCOPE="${arg#--scope=}"
             ;;
         *)
-            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=cli|release|all)" >&2
+            echo "ERROR: 未対応の引数: $arg (使用可能: --scope=mcp|release|all)" >&2
             exit 1
             ;;
     esac
@@ -28,7 +28,7 @@ fi
 RUN_CLI=false
 RUN_RELEASE=false
 case "$SCOPE" in
-    cli) RUN_CLI=true ;;
+    mcp) RUN_CLI=true ;;
     release) RUN_RELEASE=true ;;
     all) RUN_CLI=true; RUN_RELEASE=true ;;
 esac
@@ -81,7 +81,7 @@ if [ "$RUN_CLI" = true ]; then
 fi
 
 if [ "$RUN_RELEASE" = true ]; then
-    # テストは publish を --skip-build で呼ぶので、cli テストスイートを動かさない scope のときだけ cli/dist を用意する。
+    # テストは publish を --skip-build で呼ぶので、mcp のテストスイートを実行しない scope のときだけ cli/dist を用意する。
     if [ "$SKIP_SHARED" = false ] && [ "$RUN_CLI" = false ]; then
         echo "==> $PNPM --filter @pecot/pecot-tools-cli run build (配布ツリー用の cli/dist)"
         # shellcheck disable=SC2086

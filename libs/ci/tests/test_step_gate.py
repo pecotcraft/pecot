@@ -135,14 +135,14 @@ def test_names_parametrized_rows_with_their_values(tmp_path: Path) -> None:
         _write(
             tmp_path / "results",
             _result("1", "a", parameters=[{"name": "lane", "value": "test"}]),
-            _result("2", "a", parameters=[{"name": "lane", "value": "test-checks"}]),
+            _result("2", "a", parameters=[{"name": "lane", "value": "test-repo"}]),
         )
     with when_step("step-gate.sh を実行する"):
         done = _gate(tmp_path / "results", tmp_path)
     with then_step("失敗で終わり、行ごとに値を添えた名前を出力する"):
         assert done.returncode != 0
         assert _missing(done) == {
-            "alpha/sample.test.ts#a [lane=test-checks]",
+            "alpha/sample.test.ts#a [lane=test-repo]",
             "alpha/sample.test.ts#a [lane=test]",
         }
 

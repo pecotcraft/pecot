@@ -60,7 +60,7 @@ function severities(labels: readonly Label[]): string[] {
   return labels.filter(label => label.name === 'severity').map(label => label.value)
 }
 
-const LANE_LABELS: readonly Label[] = [{ name: 'project', value: 'pecot-tools' }, { name: 'lane', value: 'test' }]
+const LANE_LABELS: readonly Label[] = [{ name: 'project', value: 'pecot-tools' }, { name: 'lane', value: 'test-mcp' }]
 
 const labelSchema = z.object({ name: z.string(), value: z.string() })
 const childResultSchema = z.object({
@@ -120,15 +120,15 @@ describe('featureStory', () => {
 
 describe('severityOf', () => {
   it.for([
-    { name: 'githooks のテスト', project: 'githooks', lane: 'test', hasIds: false, expected: Severity.MINOR },
-    { name: 'interface-spec の ID を持つテスト', project: 'interface-spec', lane: 'test', hasIds: true, expected: Severity.MINOR },
+    { name: 'githooks のテスト', project: 'githooks', lane: 'test-hooks', hasIds: false, expected: Severity.MINOR },
+    { name: 'interface-spec の ID を持つテスト', project: 'interface-spec', lane: 'test-lib', hasIds: true, expected: Severity.MINOR },
     { name: 'test-release のテストスイートのテスト', project: 'pecot-tools', lane: 'test-release', hasIds: false, expected: Severity.BLOCKER },
     { name: 'test-release のテストスイートの ID を持つテスト', project: 'pecot-workflow', lane: 'test-release', hasIds: true, expected: Severity.BLOCKER },
-    { name: 'nx-release のテスト', project: 'nx-release', lane: 'test', hasIds: false, expected: Severity.BLOCKER },
-    { name: 'pecot-tools の ID を持つテスト', project: 'pecot-tools', lane: 'test', hasIds: true, expected: Severity.CRITICAL },
-    { name: 'pecot-actions の ID を持つテスト', project: 'pecot-actions', lane: 'test', hasIds: true, expected: Severity.CRITICAL },
-    { name: 'pecot-tools の ID を持たないテスト', project: 'pecot-tools', lane: 'test', hasIds: false, expected: Severity.NORMAL },
-    { name: 'text-rules のテスト', project: 'text-rules', lane: 'test', hasIds: false, expected: Severity.NORMAL },
+    { name: 'nx-release のテスト', project: 'nx-release', lane: 'test-lib', hasIds: false, expected: Severity.BLOCKER },
+    { name: 'pecot-tools の ID を持つテスト', project: 'pecot-tools', lane: 'test-mcp', hasIds: true, expected: Severity.CRITICAL },
+    { name: 'pecot-actions の ID を持つテスト', project: 'pecot-actions', lane: 'test-lib', hasIds: true, expected: Severity.CRITICAL },
+    { name: 'pecot-tools の ID を持たないテスト', project: 'pecot-tools', lane: 'test-mcp', hasIds: false, expected: Severity.NORMAL },
+    { name: 'text-rules のテスト', project: 'text-rules', lane: 'test-lib', hasIds: false, expected: Severity.NORMAL },
     { name: 'project とテストスイートの無いテスト', project: '', lane: '', hasIds: false, expected: Severity.NORMAL },
   ])('$name には、段階 $expected を返す', async ({ name, project, lane, hasIds, expected }) => {
     await explains(`テストの重大度を決める \`severityOf\` のテストです。${name}の場合に、表の上から読んで最初に当てはまる段階の \`${expected}\` を返すことを確認します。`)
@@ -253,10 +253,10 @@ describe('reportLabelsListener', () => {
   })
 
   it.for([
-    { name: 'pecot-tools の test で ID を持つ', project: 'pecot-tools', lane: 'test', ids: ['PT-AWS-S3-LS-03'], expected: Severity.CRITICAL },
-    { name: 'pecot-tools の test で ID を持たない', project: 'pecot-tools', lane: 'test', ids: [], expected: Severity.NORMAL },
-    { name: 'nx-release の test で ID を持たない', project: 'nx-release', lane: 'test', ids: [], expected: Severity.BLOCKER },
-    { name: 'githooks の test で ID を持つ', project: 'githooks', lane: 'test', ids: ['PT-AWS-S3-LS-03'], expected: Severity.MINOR },
+    { name: 'pecot-tools の test-mcp で ID を持つ', project: 'pecot-tools', lane: 'test-mcp', ids: ['PT-AWS-S3-LS-03'], expected: Severity.CRITICAL },
+    { name: 'pecot-tools の test-mcp で ID を持たない', project: 'pecot-tools', lane: 'test-mcp', ids: [], expected: Severity.NORMAL },
+    { name: 'nx-release の test-lib で ID を持たない', project: 'nx-release', lane: 'test-lib', ids: [], expected: Severity.BLOCKER },
+    { name: 'githooks の test-hooks で ID を持つ', project: 'githooks', lane: 'test-hooks', ids: ['PT-AWS-S3-LS-03'], expected: Severity.MINOR },
     { name: 'pecot-tools の test-release で ID を持つ', project: 'pecot-tools', lane: 'test-release', ids: ['PT-AWS-S3-LS-03'], expected: Severity.BLOCKER },
   ])('severity の無い結果が $name とき、結果の project・テストスイートと ID から決めた段階を 1 つ足す', async ({ name, project, lane, ids, expected }) => {
     await explains(`結果を書き出す前に呼ぶ \`reportLabelsListener\` のテストです。severity の無い、${name}結果に、結果のラベルから読んだ project とテストスイートで決めた \`${expected}\` が 1 つ付くことを確認します。`)
