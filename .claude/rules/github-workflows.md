@@ -38,23 +38,17 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 公開サイトは作らない
   - `pecot-workflow:test-features-github` と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。`lanes` の job がこの 2 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
     `pecot-workflow` はリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
-    - `pecot-workflow` の書き先は、CI 専用のテスト環境の一覧（`libs/ci/src/sandbox-environments.json`）から job が選ぶ。一覧の行は、リポとボードの番号の組にする。
-      選んだ組は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
-    - `pecot-workflow:test-features-github` は、`libs/ci/bin/sandbox-environment.sh claim` でテスト環境を選ぶ。選ぶのは、ほかの job が使用していないテスト環境にする。全部が使用中のときだけ、30 秒ごとに選び直す。
-      使用中の記録は、テスト環境のブランチ `ci-lock` の先頭の commit の題に書く。ブランチは fast-forward だけで進めるので、2 つの job が同じテスト環境を選ばない。
-      job は、片付けの後に `release` で記録を「空き」に戻す。記録が残っても、記録の run が終了していれば、次の job がそのテスト環境を選ぶ。
-      テストの実行の前と後に、`sandbox-sweep.sh --reset-main` が PR の番号の付いた Issue・PR・ブランチを削除する。続けて、main を Scenario が作成していない最新の commit へ強制的に戻す。取り消された run が残したものを片付けるためだ。main を戻すので、Scenario の commit は main で増え続けない
-    - job は、テスト環境を選択して main を戻した直後に、`libs/ci/bin/sandbox-workflows-sync.sh` を実行する。
-      スクリプトは、選択したテスト環境の写しを `pecotcraft/pecot` の main の中身に更新する。
-      対象は、pecot-actions のワークフローの写し 4 つと `sandbox-ops.yml`
-    - job は、1 つ目のテスト環境に続けて、2 つ目のテスト環境を待たずに選ぶ。空きが 2 つ以下のときは選ばない（`PECOT_SANDBOX_CLAIM_KEEP_FREE`）。ほかの run の 1 つ目を残すためだ。選べたら、`PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
-      ほかの Scenario と同じリポで実行できない Scenario（`steps/assert/parallel.ts` の `ALONE`）を、2 つ目で同時に実行する。選べなければ、今までどおり 1 つ目で 1 本ずつ実行する
-      2 つ目のテスト環境を選べたときは、2 つ目にも同じスクリプトを実行する
+    - `pecot-workflow:test-features-github` の書き先は、job が `libs/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
+      リポの main には、`libs/ci/src/sandbox-repo/` と、PR のブランチのワークフローの写し 4 つを書き込む。ボードは 33 番を、すべての run が共有する。
+      作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
+    - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。対象の Scenario は `steps/assert/parallel.ts` の `ALONE`。作成できなければ、1 つのリポで順に実行する
+    - job は、テストの後に `sandbox-sweep.sh` でボードのカードを片付け、`sandbox-repo.sh delete` でリポを削除する。
+      取り消された run が残したリポは、次の job が作成の前に `sandbox-repo.sh sweep` で削除する。削除するのは、名前の run が終了したリポだけにする
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
     - この 2 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、変わった Scenario を求め、1 つでもあれば matrix に追加する。job は `PECOT_TEST_FEATURES_SCENARIOS` で受け取り、その Scenario だけを実行する
     - nx が選んだときは、すべての Scenario を実行する
     - 一部の Scenario だけを実行した run は、artifact `lane-scenarios` を上げる。開発版のテストレポートは、前の結果にその結果を重ねる
-    - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、テスト環境を確保しない
+    - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、リポを作成しない
       - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
     - 入力が同じ PR の前の run と同じなら、ほかのテストスイートと同じく、前の run の結果を使用する
     - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
@@ -108,4 +102,4 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - main への push と、手での起動で動く。push は、写しの元・`libs/ci/src/sandbox-ops.yml`・スクリプトを変更するものだけ
   - トークンは App `pecot-ci-sandbox-writer` で作成し、`pecot-sandbox` の contents と workflows の書き込みだけに絞る。
     main には、ruleset `main` の bypass で直接書き込む
-- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` と、CI 専用のテスト環境の 8 つのリポにある。元は `libs/ci/src/sandbox-ops.yml`。手順は `sandbox-check` スキル
+- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` にある。元は `libs/ci/src/sandbox-ops.yml`。手順は `sandbox-check` スキル

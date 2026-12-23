@@ -4,8 +4,6 @@
 #   --issue <番号>  その Issue の番号を持つものだけを片付ける。
 #   --dry-run       片付けるものを出すだけで、書き換えない。
 #   --restore-main  main の .github/workflows を、Scenario が作っていない最新の commit の中身に戻す。
-#   --reset-main    main を、Scenario が作っていない最新の commit へ強制的に戻す。Scenario の commit は main に残らない。
-#                   1 本ずつしか使わない CI 専用のリポだけで使う。
 #
 # 書き先は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で替えられる。既定は pecot-sandbox とボード 3。
 #
@@ -19,7 +17,6 @@ PROJECT="${PECOT_SANDBOX_PROJECT_NUMBER:-3}"
 NUM='[0-9]+'
 DRY_RUN=false
 RESTORE_MAIN=false
-RESET_MAIN=false
 
 die() {
     echo "error: $*" >&2
@@ -42,17 +39,10 @@ while [ "$#" -gt 0 ]; do
             RESTORE_MAIN=true
             shift
             ;;
-        --reset-main)
-            RESET_MAIN=true
-            shift
-            ;;
-        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run | --restore-main | --reset-main)" ;;
+        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run | --restore-main)" ;;
     esac
 done
 
-if [ "$RESTORE_MAIN" = true ] && [ "$RESET_MAIN" = true ]; then
-    die "--restore-main と --reset-main は同時に指定できない"
-fi
 
 # <乱数> は [0-9a-z]{4}。session start はブランチの後ろに /<Issue 番号> を付けるので、その形も拾う。
 TITLE_RE="\\[cuj ${NUM}-[0-9a-z]{4}\\]"
@@ -130,29 +120,22 @@ list_workflows() {
 # Scenario が main に作る commit は、「cuj: 」か、PR の題の印（[cuj <番号>-<乱数>]）で始まる。取り消された run が残したものを、その前の commit の中身に戻す。
 # Scenario の commit は CI のたびに増えるので、Scenario が作っていない commit に届くまで、100 件ずつ古い方へ読む。
 restores=()
-resets=()
-if [ "$RESTORE_MAIN" = true ] || [ "$RESET_MAIN" = true ]; then
+if [ "$RESTORE_MAIN" = true ]; then
     base=""
-    head=""
     page=1
     while [ -z "$base" ]; do
         commits_json=$(read_list "main の commit の一覧" api "repos/$REPO/commits?sha=main&per_page=100&page=$page")
         [ "$(jq 'length' <<<"$commits_json")" -gt 0 ] || die "main に、Scenario が作っていない commit がない"
-        [ -n "$head" ] || head=$(jq -r '.[0].sha' <<<"$commits_json")
         base=$(jq -r 'first(.[] | select(.commit.message | test("^(cuj: |\\[cuj )") | not) | .sha) // empty' <<<"$commits_json")
         page=$((page + 1))
     done
-    if [ "$RESET_MAIN" = true ]; then
-        [ "$head" = "$base" ] || resets=("$base")
-    else
-        # compare の files は 300 件で切れるので、2 つの commit のディレクトリの一覧を比べる。
-        base_workflows=$(list_workflows "$base")
-        main_workflows=$(list_workflows main)
-        mapfile -t restores < <(comm -3 <(sort <<<"$base_workflows") <(sort <<<"$main_workflows") | sed -E 's/^\t//' | cut -f1 | sed '/^$/d' | sort -u)
-    fi
+    # compare の files は 300 件で切れるので、2 つの commit のディレクトリの一覧を比べる。
+    base_workflows=$(list_workflows "$base")
+    main_workflows=$(list_workflows main)
+    mapfile -t restores < <(comm -3 <(sort <<<"$base_workflows") <(sort <<<"$main_workflows") | sed -E 's/^\t//' | cut -f1 | sed '/^$/d' | sort -u)
 fi
 
-total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]} + ${#restores[@]} + ${#resets[@]}))
+total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]} + ${#restores[@]}))
 if [ "$total" -eq 0 ]; then
     echo "片付けるものは 0 件"
     exit 0
@@ -203,9 +186,6 @@ for file in "${restores[@]}"; do
     elif [ -n "$current" ]; then
         sweep "main の $file を消す" "消せない" api -X DELETE "repos/$REPO/contents/$file" -f message="cuj: $file を消す" -f branch=main -f sha="$current"
     fi
-done
-for sha in "${resets[@]}"; do
-    sweep "main を $sha に戻す" "戻せない" api -X PATCH "repos/$REPO/git/refs/heads/main" -f sha="$sha" -F force=true
 done
 
 if [ "$DRY_RUN" = true ]; then

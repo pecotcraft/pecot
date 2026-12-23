@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは実行のディレクトリ・子の作業ディレクトリ・リポの中 */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -867,22 +867,13 @@ Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画�
   }
 })
 
-Then('Scenario の後に、sandbox-ops の diff でテスト環境のリポの設定のずれが 0 件になる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld) {
+Then('Scenario の後に、sandbox-diff でテスト環境のリポの設定のずれが 0 件になる', function (this: AssertWorld) {
   const target = sandboxOf(this)
-  const requestId = `${stateOf(this).requestId}-diff`
-  const since = Date.now() - 5000
-  await callGithub(this, 'actions_run_trigger', { method: 'run_workflow', owner: target.owner, repo: repositoryName(target), workflow_id: 'sandbox-ops.yml', ref: 'main', inputs: { operation: 'diff', request_id: requestId } })
-  const deadline = Date.now() + RUN_MINUTES * MINUTE
-  while (Date.now() < deadline) {
-    const run = listRuns(target.repo, 'sandbox-ops.yml', 'workflow_dispatch', since).find(entry => entry.displayTitle.includes(requestId))
-    if (run?.status === 'completed') {
-      const log = gh(['run', 'view', String(run.id), '-R', target.repo, '--log'])
-      if (run.conclusion !== 'success' || !log.includes('ずれは 0 件')) throw new Error(`sandbox-ops の diff で、検証用の設定にずれがあります（run ${String(run.id)}、${run.conclusion}）: ${log.slice(-2000)}`)
-      return
-    }
-    await sleep(POLL)
+  const environment = { ...process.env, PECOT_SANDBOX_REPOSITORY: target.repo, PECOT_SANDBOX_PROJECT_NUMBER: String(target.projectNumber) }
+  const result = spawnSync(path.join(REPO_ROOT, 'plugins/pecot-workflow/cli/bin/sandbox-diff.sh'), [], { cwd: REPO_ROOT, env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+  if (result.status !== 0) {
+    throw new Error(`sandbox-diff で、テスト環境のリポの設定にずれがあります（終了コード ${String(result.status)}）: ${`${result.stdout}\n${result.stderr}`.slice(-2000)}`)
   }
-  throw new Error(`sandbox-ops の diff の run が ${String(RUN_MINUTES)} 分のうちに終わりません`)
 })
 
 // 待っていた Issue の欄の値を、欄の名前ごとに読む

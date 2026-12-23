@@ -29,7 +29,7 @@ _EXEMPT: dict[str, str] = {
         "組織の変数で決まり、PR の変更では変わらない"
     ),
     "GH_TOKEN": (
-        "libs/ci/tests/test_sandbox_environment.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
+        "libs/ci/tests/test_sandbox_repo.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
         "外の値は結果を左右しない"
     ),
     "AWS_SESSION_TOKEN": (

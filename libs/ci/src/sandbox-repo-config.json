@@ -1,0 +1,39 @@
+{
+  "host": "github.com",
+  "owner": "pecotcraft",
+  "project": {
+    "number": 33,
+    "id": "PVT_kwDOFO6i_s4Bwtbj",
+    "board_url": "https://github.com/orgs/pecotcraft/projects/33",
+    "fields": {
+      "workflow": {
+        "id": "PVTSSF_lADOFO6i_s4Bwtbjzhuooc4",
+        "options": {
+          "backlog": "24bcb244",
+          "pending": "b8046ce6",
+          "blocked": "23571769",
+          "ready": "3bd97814",
+          "active": "efd3e169",
+          "in_review": "8d530494",
+          "archived": "caf80ab8"
+        }
+      },
+      "status": {
+        "id": "PVTSSF_lADOFO6i_s4BwtbjzhuooPA",
+        "options": {
+          "todo": "f75ad846",
+          "in_progress": "47fc9ee4",
+          "needs_attention": "ce59007c"
+        }
+      }
+    }
+  },
+  "repositories": [
+    {
+      "owner": "pecotcraft",
+      "name": "pecot-ci-tmp",
+      "develop_branch": "main",
+      "release_branch": "main"
+    }
+  ]
+}
