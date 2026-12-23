@@ -29,6 +29,8 @@ pnpm exec skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
 見出しも含めた文書の全体を、[日本語スタイルガイド](references/rules.md) に従って書く。
 
 要件を記述するときは、Step 1 の組み立てが完了してから、使用する用語を IPA の「機能要件の合意形成ガイド」の本文から `grep -F` で探す。本文に無い語は、要件の用語として使用しない。
+探した語の前後の行を `grep -F -C 3` で読み、合意する項目の名前か、項目の説明の文にある語だけを使用する。図と表記例にだけある、例の業務の語は使用しない。
+ガイドに用語が無いときは、語を作成せず、用語が無いことを返信に記載する。
 
 ```bash
 grep -F '方式' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-terms/ipa-requirements-guide.txt"
