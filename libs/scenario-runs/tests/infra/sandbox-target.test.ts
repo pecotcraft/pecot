@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { requireSandboxGhCall, requireSandboxToolCall, sandboxTarget } from '../../src/infra/sandbox-target.js'
+import { requireSandboxGhCall, requireSandboxToolCall, sandboxTarget, secondEnvironment } from '../../src/infra/sandbox-target.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
@@ -150,6 +150,35 @@ describe('requireSandboxGhCall', () => {
     thenStepSync('書き先を含む例外を送出する', () => {
       expect(message).toContain('検証用のリポ（pecotcraft/pecot-sandbox）の外へ gh で書き込もうとしたので止めました')
       expect(message).toContain(`（書き先 ${target}）`)
+    })
+  })
+})
+
+describe('secondEnvironment', () => {
+  it('2 つ目のリポとボードの環境変数があると、1 つ目と同じ名前の環境変数で返す', async () => {
+    await explains('2 つ目のテスト環境の書き先を読む関数のテストです。CI が 2 つ目のリポとボードを環境変数で渡した場合に、1 つ目の書き先と同じ名前の環境変数にして返すことを確認します。')
+    const environment = givenStepSync('2 つ目のリポに pecotcraft/pecot-ci-sandbox-2、2 つ目のボードに 34 を設定している', () => ({ PECOT_SANDBOX_SECOND_REPOSITORY: 'pecotcraft/pecot-ci-sandbox-2', PECOT_SANDBOX_SECOND_PROJECT_NUMBER: '34' }))
+    const second = whenStepSync('secondEnvironment を呼び出す', () => secondEnvironment(environment))
+    thenStepSync('PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER に、2 つ目の値が入る', () => {
+      expect(second).toEqual({ PECOT_SANDBOX_REPOSITORY: 'pecotcraft/pecot-ci-sandbox-2', PECOT_SANDBOX_PROJECT_NUMBER: '34' })
+    })
+  })
+
+  it('2 つ目のボードの環境変数が無いと、2 つ目のテスト環境は無いと返す', async () => {
+    await explains('2 つ目のテスト環境の書き先を読む関数のテストです。リポとボードのどちらかが無い場合に、`undefined` を返すことを確認します。')
+    const environment = givenStepSync('PECOT_SANDBOX_SECOND_REPOSITORY だけを設定している', () => ({ PECOT_SANDBOX_SECOND_REPOSITORY: 'pecotcraft/pecot-ci-sandbox-2' }))
+    const second = whenStepSync('secondEnvironment を呼び出す', () => secondEnvironment(environment))
+    thenStepSync('undefined を返す', () => {
+      expect(second).toBeUndefined()
+    })
+  })
+
+  it('2 つ目のリポが pecotcraft 以外の owner なら、書き込みの前に中止する', async () => {
+    await explains('2 つ目のテスト環境の書き先を読む関数のテストです。リポの owner が `pecotcraft` でない場合に、書き先を決めずに例外を送出することを確認します。')
+    const environment = givenStepSync('PECOT_SANDBOX_SECOND_REPOSITORY に someone/x を設定している', () => ({ PECOT_SANDBOX_SECOND_REPOSITORY: 'someone/x', PECOT_SANDBOX_SECOND_PROJECT_NUMBER: '34' }))
+    const message = whenStepSync('secondEnvironment を呼び出す', () => thrownMessage(() => secondEnvironment(environment)))
+    thenStepSync('環境変数の名前を示す例外を送出する', () => {
+      expect(message).toContain('PECOT_SANDBOX_REPOSITORY')
     })
   })
 })

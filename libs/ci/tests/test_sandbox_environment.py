@@ -332,6 +332,32 @@ def test_claim_fails_after_timeout_when_all_in_use(env: Env) -> None:
         assert "空いているテスト環境が無い" in r.stderr
 
 
+@allure.title("残す数より多くテスト環境が空いていると、空いているテスト環境を選ぶ")
+def test_claim_takes_environment_when_more_than_keep_free(env: Env) -> None:
+    """空きを残して選ぶ `claim` のテストです。残す数が 1 で、2 つのテスト環境がどちらも「空き」の場合に、1 つ目のテスト環境を出力することを確認します。"""
+    with given_step("2 つのテスト環境がどちらも「空き」"):
+        env.tip(A, "ci-lock: free")
+        env.tip(B, "ci-lock: free")
+    with when_step("残す数を 1 にして claim を実行する"):
+        r = env.go("claim", PECOT_SANDBOX_CLAIM_KEEP_FREE="1")
+    with then_step("1 つ目のテスト環境を出力する"):
+        assert (r.returncode, r.stdout) == (0, chosen(A, 11)), r.stderr
+
+
+@allure.title("空いているテスト環境が残す数以下だと、選ばずに終了コード 1 で終了する")
+def test_claim_leaves_environments_when_free_is_not_more_than_keep_free(env: Env) -> None:
+    """空きを残して選ぶ `claim` のテストです。残す数が 1 で、空いているテスト環境が 1 つだけの場合に、記録を変更せずに終了コード 1 で終了することを確認します。"""
+    with given_step("1 つ目はこの run が使用中で、2 つ目は「空き」"):
+        env.tip(A, f"ci-lock: busy {PECOT} 100 1")
+        env.run(100, 1, "in_progress")
+        env.tip(B, "ci-lock: free")
+    with when_step("残す数を 1 にして claim を実行する"):
+        r = env.go("claim", PECOT_SANDBOX_CLAIM_KEEP_FREE="1")
+    with then_step("何も出力せず、2 つ目の記録は「空き」のまま、終了コード 1 で終了する"):
+        assert (r.returncode, r.stdout) == (1, ""), r.stderr
+        assert env.title(B) == "ci-lock: free [skip ci]"
+
+
 @allure.title("release は、この job が使用中と記録したテスト環境を「空き」に戻す")
 def test_release_marks_own_environment_free(env: Env) -> None:
     """テストの後にテスト環境を返す `release` のテストです。使用中の記録がこの job の run のものである場合に、記録を「空き」に変更することを確認します。"""

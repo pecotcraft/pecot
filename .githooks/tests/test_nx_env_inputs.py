@@ -36,6 +36,8 @@ _EXEMPT: dict[str, str] = {
         "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"
     ),
+    "PECOT_SANDBOX_REPOSITORY": "CI の job が選んだテスト環境の書き先。job ごとに変わるので、入れると前回の結果を使用できない",
+    "PECOT_SANDBOX_PROJECT_NUMBER": "PECOT_SANDBOX_REPOSITORY と同じ",
     "PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID": (
         "pecot-workflow:test-features-github が読む。CI が渡す GitHub App の値で、"
         "組織の変数で決まり、PR の変更では変わらない"

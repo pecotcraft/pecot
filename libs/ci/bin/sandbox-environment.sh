@@ -3,6 +3,7 @@
 # 使い方: names（リポの名前の一覧）| claim（選んだテスト環境を出力）| release <owner/repo>
 # 使用中の記録は、テスト環境のブランチ ci-lock の先頭の commit の題。fast-forward だけで進め、後から進めた job を GitHub が断る。
 # env: GH_TOKEN（テスト環境に書く）・PECOT_RUN_TOKEN（このリポの run を読む）。job の run は GITHUB_RUN_ID などから読む。
+# PECOT_SANDBOX_CLAIM_KEEP_FREE=<n> を渡した claim は、空いているテスト環境が n 以下なら選ばずに終了コード 1 で終了する。
 # 終了コード: 0 成功 / 1 上限まで待っても空かない・読み書きの失敗 / 2 引数・一覧・環境変数の誤り
 set -euo pipefail
 
@@ -11,6 +12,7 @@ LIST="${PECOT_SANDBOX_ENVIRONMENTS:-$(dirname "${BASH_SOURCE[0]}")/../src/sandbo
 INTERVAL="${PECOT_SANDBOX_CLAIM_INTERVAL:-30}"
 TIMEOUT="${PECOT_SANDBOX_CLAIM_TIMEOUT:-5400}"
 STALE="${PECOT_SANDBOX_CLAIM_STALE:-10800}"
+KEEP_FREE="${PECOT_SANDBOX_CLAIM_KEEP_FREE:-0}"
 RUN_RECHECK=300
 declare -A RUN_STATUS=() RUN_CHECKED=()
 
@@ -106,10 +108,31 @@ try_claim() {
     advance "$repo" "$BUSY_TITLE"
 }
 
+# 空いているテスト環境を数える。読めないテスト環境は、空きに数えない。
+count_free() {
+    local repo free=0
+    while read -r repo; do
+        read_tip "$repo" || continue
+        if [[ "$TIP_TITLE" =~ ^ci-lock:\ busy\ ([^ ]+)\ ([0-9]+)\ ([0-9]+) ]]; then
+            holder_finished "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" || continue
+        fi
+        free=$((free + 1))
+    done < <(jq -r '.[].repository' "$LIST")
+    echo "$free"
+}
+
 claim() {
     require_run
     [[ "$INTERVAL" =~ ^[0-9]+$ ]] && [[ "$TIMEOUT" =~ ^[0-9]+$ ]] && [[ "$STALE" =~ ^[0-9]+$ ]] || die "秒数は 0 以上の整数で渡す"
-    local started repo project
+    [[ "$KEEP_FREE" =~ ^[0-9]+$ ]] || die "PECOT_SANDBOX_CLAIM_KEEP_FREE は 0 以上の整数で渡す"
+    local started repo project free
+    if [ "$KEEP_FREE" -gt 0 ]; then
+        free=$(count_free)
+        if [ "$free" -le "$KEEP_FREE" ]; then
+            echo "error: 空いているテスト環境が $free 個で、残す数の $KEEP_FREE 個以下なので選ばない" >&2
+            return 1
+        fi
+    fi
     started=$(date -u +%s)
     while :; do
         while IFS=$'\t' read -r repo project; do
