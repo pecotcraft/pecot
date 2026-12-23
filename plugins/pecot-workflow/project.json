@@ -58,6 +58,8 @@
         "!{projectRoot}/cli/tests/features/runs/**/*",
         "!{projectRoot}/cli/tests/features/**/*.md",
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
+        "{workspaceRoot}/libs/ci/bin/sandbox-environment.sh",
+        "{workspaceRoot}/libs/ci/src/sandbox-environments.json",
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/libs/actions/src/**/*",

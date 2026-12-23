@@ -905,6 +905,15 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
                 {"pecot-workflow:test-cli", "pecot-workflow:test-features-system"},
             ),
+            # テスト環境を選ぶスクリプトと一覧は、CI の test-features-system の job が実行して読むので、そこにも届く (#1448)。
+            (
+                "libs/ci/bin/sandbox-environment.sh",
+                {"ci:test-ci", "pecot-workflow:test-features-system"},
+            ),
+            (
+                "libs/ci/src/sandbox-environments.json",
+                {"ci:test-ci", "pecot-workflow:test-features-system"},
+            ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-cli"}),
             # pnpm の解決のファイルは Globals が test-cli・test-release に引く。
             (

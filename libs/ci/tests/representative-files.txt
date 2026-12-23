@@ -102,6 +102,8 @@ plugins/pecot-workflow/cli/bin/run-lint.sh
 plugins/pecot-workflow/cli/bin/run-tests.sh
 plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh
 plugins/pecot-workflow/cli/bin/sandbox-sweep.sh
+libs/ci/bin/sandbox-environment.sh
+libs/ci/src/sandbox-environments.json
 plugins/pecot-workflow/skills/w-pr/SKILL.md
 pnpm-workspace.yaml
 pyproject.toml

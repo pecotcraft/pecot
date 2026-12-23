@@ -133,26 +133,51 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
 # ---------------------------------------------------------------- system-tests
 
 
-@allure.title("id-token の書き込みとテスト環境の順番待ちは、system-tests の job だけが持つ")
-def test_only_system_tests_have_id_token_and_sandbox_queue() -> None:
-    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job は `system-tests` だけです。その job が group `pecot-ci-sandbox-writer` を `queue: max` で待つことを確認します。"""
+@allure.title(
+    "id-token の書き込みは system-tests の job だけが持ち、system-tests は concurrency で順番を待たない"
+)
+def test_only_system_tests_have_id_token_and_no_sandbox_queue() -> None:
+    """`ci.yml` の job の権限と concurrency のテストです。`id-token: write` を持つ job が `system-tests` だけであることと、`system-tests` が `concurrency` を持たないことを確認します。"""
     with given_step("ci.yml がある"):
         pass
-    with when_step("各 job の権限と system-tests の concurrency を読む"):
+    with when_step("各 job の権限と concurrency を読む"):
         jobs = _load()["jobs"]
         with_id_token = sorted(
             name
             for name, job in jobs.items()
             if (job.get("permissions") or {}).get("id-token") == "write"
         )
-        concurrency = jobs["system-tests"]["concurrency"]
-    with then_step("id-token を持つのは system-tests だけで、テスト環境の順番を待つ"):
+    with then_step(
+        "id-token を持つのは system-tests だけで、どちらの job も concurrency を持たない"
+    ):
         assert with_id_token == ["system-tests"]
-        assert "pecot-ci-sandbox-writer" in concurrency["group"]
-        assert concurrency["queue"] == "max"
-        assert concurrency["cancel-in-progress"] is False
+        assert "concurrency" not in jobs["system-tests"]
         assert "concurrency" not in jobs["tests"]
         assert jobs["tests"]["name"] == jobs["system-tests"]["name"] == "tests (${{ matrix.lane }})"
+
+
+@allure.title(
+    "system-tests の job は、一覧から選んだテスト環境でテストを実行し、片付けの後に「空き」に戻す"
+)
+def test_system_tests_claim_and_release_sandbox_environment() -> None:
+    """`system-tests` の job がテスト環境を選ぶ step のテストです。トークンの対象が一覧のリポであることと、テスト環境を選ぶ step が main を戻す step の前に、「空き」に戻す step が片付けの後にあることを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("テスト環境を選ぶ step と「空き」に戻す step を読む"):
+        names = _names("system-tests")
+        token = _step("system-tests", "Create sandbox token")
+        claim = _step("system-tests", "Claim sandbox environment")
+        release = _step("system-tests", "Release sandbox environment")
+    with then_step("一覧のリポのトークンで選び、片付けの後に「空き」に戻す"):
+        assert token["with"]["repositories"] == "${{ steps.sandbox-list.outputs.repositories }}"
+        assert names.index("List sandbox environments") < names.index("Create sandbox token")
+        assert names.index("Create sandbox token") < names.index("Claim sandbox environment")
+        assert names.index("Claim sandbox environment") + 1 == names.index("Restore sandbox main")
+        assert names.index("Clean up sandbox") + 1 == names.index("Release sandbox environment")
+        assert "libs/ci/bin/sandbox-environment.sh claim" in claim["run"]
+        assert claim["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
+        assert release["if"].startswith("always()")
+        assert release["continue-on-error"] is True
 
 
 @allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")
