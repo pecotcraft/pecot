@@ -42,34 +42,32 @@ Feature: w-quick
 
 ## Feature の単位と名前
 
-Feature は、次の表の「Feature の単位」ごとに 1 つ作成し、名前は表の「Feature の名前」にします。
+Feature は、利用者と合意する振る舞いの単位です。製品や機能を新しく作成するときも、この節の決め方で Feature を決めます。
 
-| Feature の単位 | Feature の名前 |
-|:---|:---|
-| スキル 1 つ | スキルの名前（例: `w-quick`） |
-| エージェント 1 つ | エージェントの名前（例: `w-plan-reviewer`） |
-| フックイベント 1 つ | フックイベントの名前（例: `PreToolUse`） |
-| MCP サーバのツール 1 つ | ツールの名前（例: `pr_check`） |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Transports の節） | 接続方式 |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Error Handling の節） | 例外処理 |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Security Considerations の節） | セキュリティ |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Tool Result の節） | データ形式 |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Lifecycle の節） | ライフサイクル |
-| MCP サーバの複数のツールに共通する振る舞い（MCP の仕様の Cancellation の節） | 取消処理 |
-| GitHub Actions の action 1 つ | `libs/actions/interface/generated.json` に記載した action の `name`（例: `github ops`） |
-| GitHub Actions のワークフロー 1 つ | ワークフローのファイルの名前から拡張子を除いた名前（例: `pecot-review`・`release`） |
-| pecot-actions の複数のワークフローに共通する振る舞い（job を実行する条件） | 処理タイミング |
-| pecot-actions の複数のワークフローに共通する振る舞い（実行に使用する変数と secret） | セキュリティ |
-| CLI のコマンドかサブコマンド 1 つ | コマンドの名前。サブコマンドは、コマンドの名前とサブコマンドの名前を空白で区切る（例: `scenario-runs allure`） |
-| pre-commit の hook 1 つ | `.pre-commit-config.yaml` に記載した hook の `id`（例: `check-features`） |
-| Allure Report のテストレポート | テストレポート |
+- 利用者が使う機能は、1 つにつき 1 つの Feature にする。Feature の名前は、機能の名前にする
+  - 機能は、製品の定義に名前を記載したもの。スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド・フックイベント・pre-commit の hook が、これにあたる
+  - 機能の名前は、製品の定義に記載した名前をそのまま使用する
+    - 例: スキルの `w-quick`、ツールの `pr_check`、action の `github ops`、コマンドとサブコマンドの `scenario-runs allure`
+- 複数の機能に共通する振る舞いは、次の表の項目ごとに 1 つの Feature にする。Feature の名前は、項目の名前にする
+  - 項目は、製品の種類が変わっても同じものを使用する。製品ごとに項目を作成しない
+
+| 項目 | 説明 | 例 |
+|:---|:---|:---|
+| 接続方式 | 製品と、製品を呼び出す側が、どのような仕組みでデータをやりとりするか | MCP サーバでは、MCP の仕様の Transports の節 |
+| 処理タイミング | 処理を、どのようなタイミングと条件で実行するか | pecot-actions のワークフローでは、job を実行する条件 |
+| データ形式 | やりとりするデータの形式 | MCP サーバでは、MCP の仕様の Tool Result の節 |
+| セキュリティ | 入力の検証、権限、秘密の値の扱い | MCP サーバでは、MCP の仕様の Security Considerations の節。pecot-actions のワークフローでは、実行に使用する変数と secret |
+| 例外処理 | 例外の定義と、例外が発生したときの対応 | MCP サーバでは、MCP の仕様の Error Handling の節 |
+| ライフサイクル | 接続の初期化から終了までの段階と、段階ごとの処理 | MCP サーバでは、MCP の仕様の Lifecycle の節 |
+| 取消処理 | 実行中の処理の取り消し | MCP サーバでは、MCP の仕様の Cancellation の節 |
 
 - MCP の仕様は 2025-11-25 版を読む
-- 1 つのフックイベントに複数のフックハンドラーがあるときは、そのフックイベントの Feature に、すべてのフックハンドラーの Rule を記載する
-- 同じ名前のフックイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
-- 表に無い Feature の名前は計画に記載し、利用者の承認の後に作成する。仕様の Listing Tools と Calling Tools の節の Feature の名前も、同じ手順で決める
+- 表の項目に当てはまらない共通の振る舞いがあるときは、項目を作成せず、項目の案を計画に記載する。利用者の承認の後に、表に追加する。MCP の仕様の Listing Tools と Calling Tools の節の振る舞いも、同じ手順で決める
+- 項目の名前は、IPA の「機能要件の合意形成ガイド」など、日本語の要件定義の文書で使用されている語から選択する
+- 同じ名前の機能や、同じ項目の Feature が複数の製品にあるときは、製品ごとに Feature を作成する。製品は `.feature` を配置した場所で決まる
 - 製品の名前の Feature は作成しない
-- 1 つのツールやスキルの一部だけの Feature は作成しない。その Rule はそのツールやスキルの Feature に記載する
+- 設定の名前や、nx の target のように機能を起動するだけのものの名前の Feature は作成しない。設定が実現する振る舞いは、その振る舞いをする機能の Feature の Rule に記載する
+- 1 つの機能の一部だけの Feature は作成しない。その Rule はその機能の Feature に記載する
 - 1 つの Feature の Rule を複数の `.feature` に記載するときは、どの `.feature` にも同じ Feature の名前を記載する
 - 公開サイトで要件を表示する製品は、`.feature` を配置した場所（`plugins/<名前>/` と `libs/actions/`）で決まる。タグと対応表は追加しない
 
