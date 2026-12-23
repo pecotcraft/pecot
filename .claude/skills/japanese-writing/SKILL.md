@@ -1,6 +1,10 @@
 ---
 name: japanese-writing
-description: 日本語の文書を作成する手順。設計書・手順書・README・コミットメッセージ・Issue と PR の本文・コメント・SKILL.md を日本語で作成するときに、最初の文を書く前に使う。会話での応答には使わない。
+description: |
+  日本語の文書を、日本語スタイルガイドに従って作成し、textlint と yomiyasu で確認します。
+  Use when writing a Japanese document that stays in a file or on GitHub — a design document, a procedure, a README, a commit message, the body or a comment of an Issue or pull request, or a SKILL.md — before writing its first sentence.
+  Do NOT use for replies in conversation, or for deciding the structure of a pecot skill (use skill-writing).
+when_to_use: "日本語の文書を書きたい、README を書きたい、コミットメッセージを書きたい、Issue や PR の本文・コメントを書きたい、SKILL.md の文を書きたい"
 allowed-tools: Bash(bash libs/ja-writing/bin/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
 ---
 
@@ -11,6 +15,9 @@ allowed-tools: Bash(bash libs/ja-writing/bin/setup-resources.sh:*), Bash(pnpm ex
 日本語の文書の作成を始めるときに使い、Step 4 の手順をすべて実行したら終わる。
 
 ## 手順
+
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
+カードの答えで始まるターンでは、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
 ### Step 1: 規則を確認する
 
@@ -55,18 +62,16 @@ Step 1 で起動した組み立てが終わるのを待ち、リポのルート�
 ### Step 4: yomiyasu で推敲する
 
 Step 1 の `pnpm exec skills add` が完了するのを待つ。
-取得に失敗したときは、前に取得した `.claude/skills/yomiyasu/` で推敲する。`.claude/skills/yomiyasu/` も無ければ推敲を省き、文書を yomiyasu で推敲できなかったことを最後の応答に記載する。
-
 Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
 最終稿を作成するときに、[日本語スタイルガイド](references/rules.md) と yomiyasu の書き換えの案が食い違う箇所では、規則に従う。
-Skill ツールが `Unknown skill: yomiyasu` を返したときは、`.claude/skills/yomiyasu/SKILL.md` を Read ツールで読み、その手順で推敲する。
 yomiyasu は原文のファイルを書き換えず、最終稿を同じディレクトリに別の名前で保存する。最終稿のファイルで原文のファイルを上書きし、抜き書きのファイル（`<最終稿の名前>.material.txt`）も削除する。
-ファイルに保存しない文書は本文を yomiyasu で推敲し、yomiyasu が応答に出力した最終稿を使用する。コミットメッセージや、Write ツールの無い環境のコメントも、この方法で推敲する。
+
+yomiyasu の取得か読み込みに失敗したときと、ファイルに保存しない文書を推敲するときは、[yomiyasu を既定の方法で実行できないとき](references/yomiyasu-fallback.md) に従う。
 
 yomiyasu の verify が完了したら、最終稿を完成した文書とし、最後の応答の作成に進む。verify の後に実行する作業は、最後の応答の作成だけにする。
 
 最後の応答に、Step 3 で処理した textlint の報告から次の 3 つを並べる。行番号と列には、文書を yomiyasu で推敲する前の位置を記載する。
 
 - `no-omitted-argument` の候補ごとの行番号・語句・判定
-- [多義的な動詞の判定の記録](references/polysemous-verbs.md#判定の記録)
+- [多義的な動詞の判定の仕方](references/polysemous-verbs.md) の「判定の記録」の形で書いた、動詞ごとの判定
 - 置き換える前と後の項目名

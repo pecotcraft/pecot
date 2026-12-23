@@ -1,6 +1,6 @@
 # SKILL.md と references の形
 
-プラグインのスキルとこのリポのスキルの SKILL.md と references を、このページの形で書く。例は pecot-w のスキルから取った。このリポのスキルでは、「プラグイン」を `.claude/skills/` と読み替える。
+Step 3 と Step 4 で読む。プラグインのスキルとこのリポのスキルの SKILL.md と references を、このページの形で書く。例は pecot-w のスキルから取った。このリポのスキルでは、「プラグイン」を `.claude/skills/` と読み替える。
 
 ## frontmatter
 
@@ -41,7 +41,8 @@
 - Step の名前は、何をする節かが読んで分かる名前にする。目的語と動詞か、名詞句にする
   - 例: `### Step 2: ブランチ作成とブランチ切り替え`・`### Step 5: 計画の投稿`・`### Step 6: 承認を待つ`
 - Step の中の小見出しは `####` にする
-- 本文は、その Step ですることを 1〜3 文で書き、決まりの references にリンクする
+- 本文には、Claude がスキルを使うたびに使う文と、references を開く条件を書く
+- Claude が条件に該当したときだけ使う文・表・例は、references に移し、Step からリンクする
 - ツールは名前をコードで書き、出どころを添える
   - 例: 公式の MCP の `issue_write`・pecot-workflow の MCP ツール `issue_check`
 - 利用者に聞く Step は、決定のカードで聞く文と、同じプラグインの中の「利用者に聞く」へのリンクにする
@@ -56,7 +57,7 @@
 - 複数のスキルが使う決まりは、使うスキルごとに、そのスキルの references に、そのスキルが使う節だけを写す。決まりを直すときは、写したスキルをすべて直す
   - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
   - 写した節がほかの節を読ませているときは、読ませている節も同じファイルに写す
-- Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/` に配置する。スキルは resource（`pecot-template://...`）で読む
+- Issue・PR・コメントの本文のテンプレートは、`plugins/pecot-workflow/cli/templates/` に配置する。スキルは resource（`pecot-template://...`）で読む
 - スキルのディレクトリに `scripts/` は作成しない。配布するプラグインのスキルが実行する処理は、プラグインの MCP サーバのツールとして実装する。このリポのスキルが実行するスクリプトは、nx の project の `bin/` に配置する。置き場所の決まりは `.claude/rules/repo-root-layout.md` にある
 
 ページの形は次のとおりにする。
@@ -64,6 +65,8 @@
 - H1 は、ページの中身の名前にする。例: `# 利用者に聞く`・`# GitHub に公式の MCP と github-ops で書く`
 - H1 の下の 1〜2 文で、どの Step で読むページかを書く
 - 節は `## <中身の名前>` にする。手順は番号付きのリスト、条件と値の組は表にする
+
+v-drawio の `DESIGN.md` の 6 ファイルは、[Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md) の形式で書く。「長さ」の目次と、H1 の下の「どの Step で読むページか」の文は、この 6 ファイルを対象外にする。SKILL.md からは、ほかの references と同じくリンクで指す。
 
 ## リンク
 
