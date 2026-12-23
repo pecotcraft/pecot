@@ -146,9 +146,6 @@ Given('実行環境に、日本語の書体 Noto Sans CJK JP がインストー�
     ...['pdftotext', 'pdffonts'].filter(command => spawnSync(command, ['-v']).error !== undefined).map(command => `poppler のコマンド ${command}`),
   ]
   if (missing.length > 0) throw new Error(`この Scenario に必要なものが実行環境にありません: ${missing.join('、')}`)
-  // ほかの日本語の書体が優先される環境では、Chromium が Noto Sans CJK JP を選ばない
-  const preferred = spawnSync('fc-match', ['-f', '%{family}', 'sans-serif:lang=ja'], { encoding: 'utf8' }).stdout
-  if (!preferred.includes(JAPANESE_FONT)) throw new Error(`fontconfig が日本語の書体に ${JAPANESE_FONT} を選びません: ${preferred}`)
 })
 
 Given('作業ディレクトリに、図 `diagram.drawio` がある', function (this: AssertWorld) {
@@ -267,7 +264,7 @@ Then('PDF に Noto Sans CJK JP が埋め込まれる', function (this: AssertWor
   const listed = popplerOutput('pdffonts', inWork(this, PDF_FILE))
   // 1 行目は見出し、2 行目は罫線。先頭の列が書体の名前
   const names = listed.split('\n').slice(2).map(line => line.split(/\s+/, 1)[0] ?? '')
-  assert.ok(names.some(name => name.includes(JAPANESE_FONT_IN_PDF)), `pdffonts の一覧:\n${listed}`)
+  assert.ok(names.some(name => name.includes(JAPANESE_FONT_IN_PDF)), `Chromium が ${JAPANESE_FONT} を選びませんでした。ほかの日本語の書体がインストールされていないかを確かめてください。pdffonts の一覧:\n${listed}`)
 })
 
 Then('入力ファイルと同じディレクトリに、`diagram.drawio.svg` と `diagram.drawio.pdf` が作成される', function (this: AssertWorld) {
