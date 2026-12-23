@@ -54,12 +54,10 @@ Feature は、次の表の対象の 1 つにつき 1 つ作成します。
 | GitHub Actions のワークフロー | `actions/workflows/<名前>.yml`・`.github/workflows/<名前>.yml` | `<名前>`（例: `pecot-review`・`release`） |
 | CLI のコマンド | `libs/<project>/package.json` の `bin` | コマンドとサブコマンドの名前（例: `scenario-runs allure`） |
 | pre-commit の hook | `.pre-commit-config.yaml` の `repo: local` | hook の `id`（例: `check-features`） |
-| nx の target | `project.json` | target の名前（例: `test-features-eval`） |
 | Allure Report のテストレポート | `libs/ci/src/test_report/allurerc.mjs` | テストレポート |
 
 - 1 つのフックイベントに複数のフックハンドラーがあるときは、そのフックイベントの Feature に、すべてのフックハンドラーの Rule を記載する
 - 同じ名前のフックイベントが複数のプラグインにあるときは、プラグインごとに Feature を作成する。プラグインは `.feature` を配置した場所で決まる
-- 同じ名前の target が複数の project にあるときは、Feature を 1 つだけ作成する
 
 MCP サーバの複数のツールに共通する振る舞いは、MCP の仕様（2025-11-25 版）の節ごとに 1 つの Feature にします。
 pecot-actions の複数のワークフローに共通する振る舞いは、次の表の振る舞いごとに 1 つの Feature にします。
