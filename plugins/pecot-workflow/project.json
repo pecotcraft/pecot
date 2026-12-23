@@ -52,6 +52,9 @@
         "!{projectRoot}/features/**/*.feature",
         "!{projectRoot}/features/steps/eval/**/*",
         "!{projectRoot}/features/support/**/*",
+        "{projectRoot}/cli/src/**/*",
+        "!{projectRoot}/cli/src/**/tests/**/*",
+        "!{projectRoot}/cli/src/pnpm-lib.sh",
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-repo.sh",
@@ -77,7 +80,7 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。スキルと MCP サーバは、テストの材料として借りるだけで、test-skills・test・test-features-eval が確かめるので inputs に入れない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。MCP サーバのソース（cli/src）は、Scenario がツールを呼び出すので inputs に入れる。スキルは、テストの材料として借りるだけで、test-skills・test-features-eval が確かめるので inputs に入れない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
