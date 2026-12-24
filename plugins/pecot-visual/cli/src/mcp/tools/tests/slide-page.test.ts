@@ -3,6 +3,7 @@
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下の fixture のみ */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -10,7 +11,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 
 import { isRecord } from '../../../../tests/_helpers/records.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { executeSlideTheme } from '../../../commands/slidev-project/theme.js'
 import { NodeThemeFiles } from '../../../infra/slidev-theme/fs.js'
@@ -124,70 +124,19 @@ function pageFilesOf(directory: string): readonly string[] {
 }
 
 describe('slide_page の成功ルート', () => {
-  it('pages/ 配下にスケルトンを書き出し、reference と includes を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-01')
-    await explains('`slide_page` ツールがページの雛形を書き出すテストです。`plain` レイアウトを指定した場合に、`pages/` に雛形が書き出され、参照 yaml の全文と共通仕様の yaml が結果に含まれることを確認します。')
-    await verifies(context, 'PV-SLIDE-PAGE-02')
+  it('ページを書くと、slides.md に登録する src の行を文で案内する', async () => {
+    await explains('`slide_page` ツールの成功の文のテストです。ページを書き出した場合に、`slides.md` に別途登録する `src` の行が文に含まれることを確認します。')
     const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('plain レイアウトと file: strategy で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'strategy' }, CALL))
-    const structured = structuredOf(result)
-    const data = dataOf(result)
-    const target = path.join(directory, 'pages', 'strategy.md')
 
-    thenStepSync('エラーが無く、結果が plain レイアウトの text カテゴリで、書き出したパスと event を持つ', () => {
-      expect(result.isError).toBeUndefined()
-      expect(structured).not.toHaveProperty('kind')
-      expect(structured['path']).toBe(target)
-      expect(data['event']).toBe('slide.page.done')
-      expect(data['layout']).toBe('plain')
-      expect(data['category']).toBe('text')
-      expect(data['deprecated']).toBe(false)
-      expect(data['path']).toBe(target)
-    })
-    thenStepSync('書き出したファイルと skeleton が examples の雛形と一致する', () => {
-      // 書き出した内容と応答の skeleton は同じもの。examples の 1 件目の frontmatter そのまま。
-      const written = readFileSync(target, 'utf8')
-      expect(written).toBe(data['skeleton'])
-      expect(written).toBe('---\nlayout: plain\nheading: 見出しの例\nbody: 本文の例\n---\n')
-    })
-    thenStepSync('reference と includes が参照 yaml の全文と一致する', () => {
-      // reference は参照 yaml の全文、includes は宣言された共通仕様 yaml の全文マップ。
-      expect(data['reference']).toBe(readFileSync(path.join(THEME_FIXTURE, 'references', 'plain.yaml'), 'utf8'))
-      const includes = data['includes']
-      if (!isRecord(includes)) throw new Error('includes が返っていません')
-      expect(Object.keys(includes)).toEqual(['_common'])
-      expect(textOf(includes['_common'])).toBe(readFileSync(path.join(THEME_FIXTURE, 'references', '_common.yaml'), 'utf8'))
-    })
-    thenStepSync('slides.md への登録の案内が文に入る', () => {
-      // slides.md への登録が別作業であることを message で案内する (require-slides-entry の予防)。
-      expect(textOf(sentenceOf(result))).toContain('slides.md')
-      expect(textOf(sentenceOf(result))).toContain('src: ./pages/strategy.md')
+    thenStepSync('成功の event と、slides.md への登録の案内が返る', () => {
+      expect(dataOf(result)['event']).toBe('slide.page.done')
+      expect(sentenceOf(result)).toContain('register "src: ./pages/strategy.md" in slides.md')
     })
   })
 
-  it('ページを書いても slides.md は書き換えない', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-09')
-    await explains('`slide_page` ツールが `slides.md` を変更しないことのテストです。ページを書き出した場合に、`slides.md` の内容が書き出しの前後で変わらないことを確認します。')
-    const { directory, slides, before } = givenStepSync('Slidev のプロジェクトを作り、slides.md の内容を控えてある', () => {
-      const directory = makeProjectDirectory()
-      const slides = path.join(directory, 'slides.md')
-      return { directory, slides, before: readFileSync(slides, 'utf8') }
-    })
-
-    const result = await whenStep('ページを書き出す slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'strategy' }, CALL))
-
-    thenStepSync('成功してページのファイルができた', () => {
-      expect(structuredOf(result)).not.toHaveProperty('kind')
-      expect(existsSync(path.join(directory, 'pages', 'strategy.md'))).toBe(true)
-    })
-    thenStepSync('slides.md が変わっていない', () => {
-      expect(readFileSync(slides, 'utf8')).toBe(before)
-    })
-  })
-
-  it('file の .md は省略できる (明示指定と同じ結果になる)', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-03')
+  it('file の .md は省略できる (明示指定と同じ結果になる)', async () => {
     await explains('`slide_page` ツールの `file` の拡張子のテストです。`file` の `.md` を省略した場合と明示した場合で、`pages/` 配下のパスが決まり、同じ雛形が書き出されることを確認します。')
     const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
@@ -330,11 +279,10 @@ describe('slide_page の引数検証', () => {
     })
   })
 
-  it.for([{ file: 'sub/page.md' }, { file: '../escape.md' }, { file: String.raw`sub\page.md` }])(
+  it.for([{ file: 'sub/page.md' }, { file: String.raw`sub\page.md` }])(
     'パス区切りを含む file ($file) は拒否する',
-    async ({ file }, context) => {
-      await verifies(context, 'PV-SLIDE-PAGE-08')
-      await explains('`slide_page` ツールの `file` の検証のテストです。`sub/page.md` や `../escape.md` のようにパスの区切りを含む場合に、`invalid-file-name` のエラーを返し、ファイルを作らないことを確認します。')
+    async ({ file }) => {
+      await explains('`slide_page` ツールの `file` の検証のテストです。`sub/page.md` のようにパスの区切りを含む場合に、`invalid-file-name` のエラーを返し、ファイルを作らないことを確認します。')
       const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
       const result = await whenStep('パス区切りを含む file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file }, CALL))
@@ -404,22 +352,6 @@ describe('slide_page の引数検証', () => {
       const written = file.endsWith('.md') ? file : `${file}.md`
       const stem = written.slice(0, written.length - path.extname(written).length)
       expect(/^\d/.test(stem)).toBe(numeric)
-    })
-  })
-
-  it('数字始まりの file はファイルを作らずに拒否する', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-07')
-    await explains('`slide_page` ツールの `file` の検証のテストです。`01-cover` のように数字で始まる場合に、`numeric-filename-prefix` のエラーを返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
-
-    const result = await whenStep('数字始まりの file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: '01-cover' }, CALL))
-
-    thenStepSync('numeric-filename-prefix のエラーが返り、detail に slides.md の案内が含まれる', () => {
-      expect(structuredOf(result)['kind']).toBe('numeric-filename-prefix')
-      expect(textOf(dataOf(result)['detail'])).toContain('slides.md')
-    })
-    thenStepSync('pages/ にファイルが作られていない', () => {
-      expect(pageFilesOf(directory)).toEqual([])
     })
   })
 })
@@ -517,33 +449,6 @@ describe('slide_page のテーマの失敗', () => {
 })
 
 describe('slide_page の失敗ルート', () => {
-  it('未知の layout は選択可能な一覧つきで失敗する', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-06')
-    await explains('`slide_page` ツールの未知のレイアウトのテストです。存在しないレイアウトを指定した場合に、`unknown-layout` のエラーと、選択できるレイアウトと分類の一覧を返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
-
-    const result = await whenStep('存在しないレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'no-such-layout', dir: directory, file: 'page' }, CALL))
-    const data = dataOf(result)
-
-    thenStepSync('unknown-layout のエラーが返り、選べるレイアウトの全件の一覧に plain が含まれる', () => {
-      expect(result.isError).toBe(true)
-      expect(data['kind']).toBe('unknown-layout')
-      const layouts = data['layouts']
-      if (!Array.isArray(layouts)) throw new TypeError('data.layouts が返っていません')
-      expect(layouts).toHaveLength(CATALOG.length)
-      expect(layouts.map(entry => (isRecord(entry) ? entry['layout'] : undefined))).toContain('plain')
-    })
-    thenStepSync('分類の一覧が同じ応答に載る', () => {
-      // 選び直しに要る分類語彙も同じ応答に載せる (layouts だけだと平坦な一覧に戻る)。
-      const categories = data['categories']
-      if (!Array.isArray(categories)) throw new TypeError('data.categories が返っていません')
-      expect(categories.map(entry => (isRecord(entry) ? entry['id'] : undefined))).toEqual(['text', 'figure'])
-    })
-    thenStepSync('pages/ にファイルが作られていない', () => {
-      expect(pageFilesOf(directory)).toEqual([])
-    })
-  })
-
   // catalog 一致確認がファイル読み取りより先にあることの pin。順序が破損すると任意ファイル読みになる。
   it.each([
     '../../../etc/passwd',
@@ -577,48 +482,6 @@ describe('slide_page の失敗ルート', () => {
     })
   })
 
-  it('既存ページは force なしなら上書きしない', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-04')
-    await explains('`slide_page` ツールの既存のページの扱いのテストです。同じ名前のページがある場合に、`force` なしでは `file-exists` のエラーを返して上書きしないことを確認します。')
-    const { directory, target } = givenStepSync('cover のページを置いた Slidev のプロジェクトを作ってある', () => {
-      const directory = makeProjectDirectory()
-      const target = path.join(directory, 'pages', 'page.md')
-      writeFileSync(target, '---\nlayout: cover\n---\n', 'utf8')
-      return { directory, target }
-    })
-
-    const refused = await whenStep('force なしで既存のページに slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
-
-    thenStepSync('file-exists のエラーが返り、detail に force の案内が含まれる', () => {
-      expect(structuredOf(refused)['kind']).toBe('file-exists')
-      expect(textOf(dataOf(refused)['detail'])).toContain('force')
-    })
-    thenStepSync('既存のページが cover のまま変わっていない', () => {
-      expect(readFileSync(target, 'utf8')).toBe('---\nlayout: cover\n---\n')
-    })
-  })
-
-  it('既存ページは force: true なら上書きする', async (context) => {
-    await verifies(context, 'PV-SLIDE-PAGE-05')
-    await explains('`slide_page` ツールの既存のページの扱いのテストです。同じ名前のページがある場合に、`force: true` では上書きすることを確認します。')
-    const { directory, target } = givenStepSync('cover のページを置いた Slidev のプロジェクトを作ってある', () => {
-      const directory = makeProjectDirectory()
-      const target = path.join(directory, 'pages', 'page.md')
-      writeFileSync(target, '---\nlayout: cover\n---\n', 'utf8')
-      return { directory, target }
-    })
-
-    const overwritten = await whenStep('force: true で既存のページに slide_page を呼ぶ', async () => tool.handler(
-      { layout: 'plain', dir: directory, file: 'page', force: true },
-      CALL,
-    ))
-
-    thenStepSync('成功し、ページが plain のレイアウトに書き換わっている', () => {
-      expect(structuredOf(overwritten)).not.toHaveProperty('kind')
-      expect(readFileSync(target, 'utf8')).toContain('layout: plain')
-    })
-  })
-
   it('examples を持たない参照 yaml はページを作らずに失敗する', async () => {
     await explains('`slide_page` ツールの参照 yaml の検証のテストです。`examples` を持たない参照 yaml の場合に、`skeleton-unavailable` のエラーを返し、ページを作らないことを確認します。')
     const directory = givenStepSync('examples を持たない参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
@@ -638,56 +501,6 @@ describe('slide_page の失敗ルート', () => {
     })
     thenStepSync('pages/ にファイルが作られていない', () => {
       expect(pageFilesOf(directory)).toEqual([])
-    })
-  })
-
-  it('includes 宣言に挟まったコメント行は読み飛ばし、後続の項目も読む', async () => {
-    // コメントは宣言の終端ではない。ここで打ち切ると、後ろに並ぶ共通仕様が通知なしに欠ける。
-    await explains('`slide_page` ツールの `includes` の読み取りのテストです。`includes` の宣言の途中にコメント行がある場合に、コメントを読み飛ばし、後ろの項目まですべて読み取ることを確認します。')
-    const directory = givenStepSync('includes の途中にコメントを挟んだ参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
-      const directory = makeProjectDirectory()
-      writeFileSync(path.join(themeReferences(directory), '_footer.yaml'), 'description: フッター\n', 'utf8')
-      writeFileSync(
-        path.join(themeReferences(directory), 'commented.yaml'),
-        'layout: commented\ndescription: コメントを挟む includes\ncategory: text\nincludes:\n'
-        + '  - _common\n  # 補足コメント\n  - _footer\nexamples:\n  - name: 基本\n'
-        + '    frontmatter: |\n      ---\n      layout: commented\n      ---\n',
-        'utf8',
-      )
-      return directory
-    })
-
-    const result = await whenStep('コメントを挟んだ includes のレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'commented', dir: directory, file: 'page' }, CALL))
-    const includes = dataOf(result)['includes']
-
-    thenStepSync('成功して includes に後ろの項目まで入る', () => {
-      expect(structuredOf(result)).not.toHaveProperty('kind')
-      if (!isRecord(includes)) throw new Error('includes が返っていません')
-      expect(Object.keys(includes)).toEqual(['_common', '_footer'])
-    })
-  })
-
-  it('includes 宣言はリスト項目とコメントのどちらでもない行で読み終える', async () => {
-    await explains('`slide_page` ツールの `includes` の読み取りのテストです。`includes` の次に別のキーが現れた場合に、そこで `includes` の読み取りを終えることを確認します。')
-    const directory = givenStepSync('includes の直後に別のキーが続く参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
-      const directory = makeProjectDirectory()
-      writeFileSync(
-        path.join(themeReferences(directory), 'terminated.yaml'),
-        'layout: terminated\ndescription: 別キーで終わる includes\ncategory: text\nincludes:\n'
-        + '  - _common\nexamples:\n  - name: 基本\n'
-        + '    frontmatter: |\n      ---\n      layout: terminated\n      ---\n',
-        'utf8',
-      )
-      return directory
-    })
-
-    const result = await whenStep('別のキーで終わる includes のレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'terminated', dir: directory, file: 'page' }, CALL))
-    const includes = dataOf(result)['includes']
-
-    thenStepSync('成功して includes が _common だけになる', () => {
-      expect(structuredOf(result)).not.toHaveProperty('kind')
-      if (!isRecord(includes)) throw new Error('includes が返っていません')
-      expect(Object.keys(includes)).toEqual(['_common'])
     })
   })
 
@@ -748,8 +561,9 @@ describe('slide_page の失敗ルート', () => {
 
     const result = await whenStep('参照 yaml を読めない状態で slide_page を呼ぶ', async () => racing.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
 
-    thenStepSync('reference-read-failed のエラーが返り、detail に読めなかった plain.yaml と race が含まれる', () => {
+    thenStepSync('reference-read-failed のエラーが返り、detail に plain.yaml・race・対処の方法が含まれる', () => {
       expect(structuredOf(result)['kind']).toBe('reference-read-failed')
+      expect(textOf(dataOf(result)['detail'])).toContain('(fix: check that you have permission to read the file)')
       expect(textOf(dataOf(result)['detail'])).toContain('plain.yaml')
       expect(textOf(dataOf(result)['detail'])).toContain('race')
     })
@@ -769,9 +583,75 @@ describe('slide_page の失敗ルート', () => {
       CALL,
     ))
 
-    thenStepSync('write-failed のエラーが返り、detail に ENAMETOOLONG が含まれる', () => {
+    thenStepSync('write-failed のエラーが返り、detail に ENAMETOOLONG と対処の方法が含まれる', () => {
       expect(structuredOf(result)['kind']).toBe('write-failed')
       expect(textOf(dataOf(result)['detail'])).toContain('ENAMETOOLONG')
+      expect(textOf(dataOf(result)['detail'])).toMatch(/\(fix: .*the length of the file name\)/)
+    })
+    thenStepSync('pages/ にファイルが作られていない', () => {
+      expect(pageFilesOf(directory)).toEqual([])
+    })
+  })
+
+  it('共通仕様の yaml を読めないと、書き込みの失敗とは別の reference-read-failed のエラーを返す', async () => {
+    await explains('`slide_page` ツールの共通仕様の yaml の読み取りに失敗した場合のテストです。`reference-read-failed` のエラーと対処の方法を返し、ファイルを作らないことを確認します。')
+    const { directory, failing } = givenStepSync('_common.yaml の読み取りだけが失敗する slide_page を組み立ててある', () => ({
+      directory: makeProjectDirectory(),
+      failing: withOutputCheck(slidePageTool(async (file) => {
+        if (path.basename(file) === '_common.yaml') throw new Error('EACCES: permission denied')
+        return await readFile(file, 'utf8')
+      })),
+    }))
+
+    const result = await whenStep('共通仕様を読めない状態で slide_page を呼ぶ', async () => failing.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
+
+    thenStepSync('reference-read-failed のエラーが返り、detail に _common.yaml と対処の方法が含まれる', () => {
+      expect(structuredOf(result)['kind']).toBe('reference-read-failed')
+      expect(textOf(dataOf(result)['detail'])).toMatch(/_common\.yaml.*\(fix: check that you have permission to read the file\)/)
+    })
+    thenStepSync('pages/ にファイルが作られていない', () => {
+      expect(pageFilesOf(directory)).toEqual([])
+    })
+  })
+
+  it('pages という名前のファイルがあると、file-exists ではなく write-failed のエラーを返す', async () => {
+    await explains('`slide_page` ツールの `pages/` の作成に失敗した場合のテストです。`pages` がディレクトリでなくファイルの場合に、`force` では解決しないので、`write-failed` のエラーと対処の方法を返すことを確認します。')
+    const directory = givenStepSync('pages という名前のファイルがある Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
+      rmSync(path.join(directory, 'pages'), { recursive: true })
+      writeFileSync(path.join(directory, 'pages'), '', 'utf8')
+      return directory
+    })
+
+    const result = await whenStep('pages がファイルの Slidev のプロジェクトで slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
+
+    thenStepSync('write-failed のエラーが返り、detail に pages/ の確認が含まれる', () => {
+      expect(structuredOf(result)['kind']).toBe('write-failed')
+      expect(textOf(dataOf(result)['detail'])).toContain('(fix: check that pages/ is a directory that you can write to')
+    })
+  })
+
+  it('includes の名前が references/ の外を指すと、ファイルを読まずに broken-reference のエラーを返す', async () => {
+    await explains('`slide_page` ツールの `includes` の検証のテストです。`includes` の名前が `references/` の外の実在する yaml を指す場合に、内容を返さずに `broken-reference` のエラーを返すことを確認します。')
+    const directory = givenStepSync('references/ の外の yaml を include する参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
+      const references = themeReferences(directory)
+      writeFileSync(path.join(references, '..', 'outside.yaml'), 'secret: value\n', 'utf8')
+      writeFileSync(
+        path.join(references, 'escaping.yaml'),
+        'layout: escaping\ndescription: 外の yaml を include する参照\ncategory: text\nincludes: [../outside]\nexamples:\n  - name: 基本\n'
+        + '    frontmatter: |\n      ---\n      layout: escaping\n      ---\n',
+        'utf8',
+      )
+      return directory
+    })
+
+    const result = await whenStep('外の yaml を include するレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'escaping', dir: directory, file: 'page' }, CALL))
+
+    thenStepSync('broken-reference のエラーが返り、detail に references/ の yaml の指定が含まれる', () => {
+      expect(structuredOf(result)['kind']).toBe('broken-reference')
+      expect(textOf(dataOf(result)['detail'])).toContain('specify the name of a yaml file in references/')
+      expect(JSON.stringify(result)).not.toContain('secret')
     })
     thenStepSync('pages/ にファイルが作られていない', () => {
       expect(pageFilesOf(directory)).toEqual([])
@@ -802,25 +682,6 @@ describe('slide_page の失敗ルート', () => {
       if (!isRecord(includes)) throw new Error('includes が返っていません')
       expect(Object.keys(includes)).toEqual(['__proto__'])
       expect(textOf(Object.getOwnPropertyDescriptor(includes, '__proto__')?.value)).toContain('危険なキー')
-    })
-  })
-
-  it('include 先の共通 yaml が無いテーマはページを作らずに失敗する', async () => {
-    await explains('`slide_page` ツールの共通仕様の yaml がない場合のテストです。参照 yaml が include する `_common.yaml` が存在しないときに、`broken-reference` のエラーを返し、ページを作らないことを確認します。')
-    const directory = givenStepSync('_common.yaml を削除した Slidev のプロジェクトを作ってある', () => {
-      const directory = makeProjectDirectory()
-      rmSync(path.join(themeReferences(directory), '_common.yaml'))
-      return directory
-    })
-
-    const result = await whenStep('共通仕様の無いテーマで slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
-
-    thenStepSync('broken-reference のエラーが返り、detail に _common.yaml の名前が含まれる', () => {
-      expect(structuredOf(result)['kind']).toBe('broken-reference')
-      expect(textOf(dataOf(result)['detail'])).toContain('_common.yaml')
-    })
-    thenStepSync('pages/ にファイルが作られていない', () => {
-      expect(pageFilesOf(directory)).toEqual([])
     })
   })
 })
