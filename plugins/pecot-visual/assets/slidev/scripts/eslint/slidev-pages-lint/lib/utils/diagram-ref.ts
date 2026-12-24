@@ -1,6 +1,6 @@
 import { isPlainObject } from '@v-slidev/eslint-shared';
 
-// xmlSrc（/slides/diagrams/x.drawio）は talk-dir の public/ 配下に解決される
+// xmlSrc（/slides/diagrams/x.drawio）は Slidev のプロジェクトの public/ 配下に解決される
 export const PUBLIC_DIR = 'public';
 
 export function xmlSrcOf(value: unknown): string | null {

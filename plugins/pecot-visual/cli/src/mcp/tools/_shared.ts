@@ -418,7 +418,7 @@ export function runtimeDefaultDependencies(): RuntimeDependencies {
 /**
 実行時依存を使える状態にする。準備できなければ SoftwareUnavailableError を投げる。
 
-slide_create / slide_convert / slide_sync / slide_dev が、入力と talk-dir を確かめた後に呼ぶ。
+slide_create / slide_convert / slide_sync / slide_dev が、入力と Slidev のプロジェクトを確かめた後に呼ぶ。
 プラグインとして導入した場合、実行時依存は同梱されているため、何もしない。
 */
 export async function ensureRuntimeDependencies(
@@ -481,7 +481,7 @@ function absoluteThemePath(filePath: string, subject: string, original: string):
 /**
 MCP の `theme` 引数を、MCP サーバが読める形にそろえる。
 `file:` のパスは絶対パスにする。git の指定はそのまま返す。
-allowPath を true にすると、`file:` でも `git+` でもない値を talk-dir かテーマ root のパスとして絶対パスにする（drawio_create）。
+allowPath を true にすると、`file:` でも `git+` でもない値を Slidev のプロジェクトかテーマ root のパスとして絶対パスにする（drawio_create）。
 slide_create はパスを受けないため、その値はそのまま返し、後段の指定の解釈に任せる。
 */
 export function normalizeThemeArgument(theme: string, options: Readonly<{ allowPath?: boolean }> = {}): NormalizedThemeArgument {

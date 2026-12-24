@@ -192,13 +192,13 @@ describe('slide_convert への接続', () => {
       return withOutputCheck(slideConvertTool(undefined, () => runtime, () => deps))
     })
 
-    const talk = temporaryRoot('talk')
-    cpSync(path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev'), talk, { recursive: true })
+    const project = temporaryRoot('talk')
+    cpSync(path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev'), project, { recursive: true })
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの中
-    symlinkSync(path.resolve(CLI_ROOT, '..', '..', '..', 'node_modules'), path.join(talk, 'node_modules'))
+    symlinkSync(path.resolve(CLI_ROOT, '..', '..', '..', 'node_modules'), path.join(project, 'node_modules'))
 
     const result: CallToolResult = await whenStep('最小のデッキで slide_convert を呼ぶ', async () => await tool.handler(
-      { project_dir: talk, out_path: temporaryRoot('deck.pptx') },
+      { project_dir: project, out_path: temporaryRoot('deck.pptx') },
       CALL,
     ))
 

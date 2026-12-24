@@ -11,7 +11,7 @@ import path from 'node:path'
 import { createDiagnostics } from '../../diagnostics.js'
 import { SlideCreateRuntimeError, SlideCreateUsageError } from '../../domain/slidev-project/errors.js'
 import { buildInitialPages, nameToTitle } from '../../domain/slidev-project/initial-pages.js'
-import { talkPackageJsonSource } from '../../domain/slidev-project/package-json.js'
+import { projectPackageJsonSource } from '../../domain/slidev-project/package-json.js'
 import { slidesMdSource } from '../../domain/slidev-project/slides-md.js'
 import type { NodeModulesThemeLink } from '../../domain/slidev-project/sync.js'
 import { LINK_COLOR_OMITTED_WARNING } from '../../domain/slidev-project/warnings.js'
@@ -31,9 +31,9 @@ import {
   assertDependencyRootAvailable,
   isInsideDirectory,
   linkNodeModules,
-  replaceTalkDirectory,
+  replaceProjectDirectory,
   setupPublicSlides,
-  talkDirectoryExists,
+  projectDirectoryExists,
   writeGeneratedFiles,
 } from '../../infra/slidev-project/fs.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
@@ -103,7 +103,7 @@ export interface SlideCreateResultSummary {
 }
 
 /**
-runSlideCreate が返す、生成した talk-dir とテーマの情報。
+runSlideCreate が返す、生成した Slidev のプロジェクトとテーマの情報。
 */
 export interface SlideCreateRun extends SlideCreateResultSummary {
   readonly catalog: LayoutCatalog
@@ -114,7 +114,7 @@ export interface SlideCreateRun extends SlideCreateResultSummary {
 }
 
 /**
-テーマを取得し、talk-dir を生成する。
+テーマを取得し、Slidev のプロジェクトを生成する。
 
 取得中の警告は、失敗の前に出たものも stderr へ流す。
 */
@@ -127,7 +127,7 @@ export async function runSlideCreate(
 ): Promise<SlideCreateRun> {
   const warnings: string[] = []
   try {
-    return await generateTalk(projectDirectory, options, dependencies, warnings)
+    return await generateProject(projectDirectory, options, dependencies, warnings)
   }
   catch (error: unknown) {
     // 成功したときの警告は executeSlideCreate が流す。失敗したときは、ここで流さないと捨てられる。
@@ -150,9 +150,9 @@ async function assertThemeOutside(projectDirectory: string, themeDirectory: stri
   )
 }
 
-async function linkTheme(talkDirectory: string, dependencyRoot: string, theme: NodeModulesThemeLink): Promise<void> {
+async function linkTheme(projectDirectory: string, dependencyRoot: string, theme: NodeModulesThemeLink): Promise<void> {
   try {
-    await linkNodeModules(talkDirectory, dependencyRoot, [theme])
+    await linkNodeModules(projectDirectory, dependencyRoot, [theme])
   }
   catch (error: unknown) {
     if (error instanceof SlideCreateRuntimeError) throw error
@@ -163,7 +163,7 @@ async function linkTheme(talkDirectory: string, dependencyRoot: string, theme: N
   }
 }
 
-async function generateTalk(
+async function generateProject(
   projectDirectory: string,
   options: Readonly<SlideCreateOptions>,
   // DI 経由の write は mutate メソッド。
@@ -181,7 +181,7 @@ async function generateTalk(
   const spec = absoluteSpec(parseThemeSpec(options.theme), currentDirectory)
 
   // 生成先には、取得の後まで触れない。生成先の存在と依存ルートの実体は、取得の前に確かめる。
-  const destination = await talkDirectoryExists(projectAbsolute)
+  const destination = await projectDirectoryExists(projectAbsolute)
   if (!options.force && destination.exists) {
     throw new SlideCreateUsageError(
       `destination already exists (pass force: true to overwrite): ${projectAbsolute}`,
@@ -210,7 +210,7 @@ async function generateTalk(
   const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, fetched.directory, themeGuidePath())
   const references = await resolveLayoutReferences(files, {
     themeRoot: fetched.directory,
-    talkDirectory: projectAbsolute,
+    projectDirectory: projectAbsolute,
     referencesDirectory: declaration.layouts.references,
   })
   const vocabulary = await readLayoutCategories(files, references.directories)
@@ -233,7 +233,7 @@ async function generateTalk(
     )
     await writeFile(
       path.join(staging, 'package.json'),
-      talkPackageJsonSource({ name: path.basename(projectAbsolute), themeName: fetched.name, themeSpec: specInPackage }),
+      projectPackageJsonSource({ name: path.basename(projectAbsolute), themeName: fetched.name, themeSpec: specInPackage }),
       'utf8',
     )
     const pagesDirectory = path.join(staging, 'pages')
@@ -247,8 +247,8 @@ async function generateTalk(
     await linkTheme(staging, dependencyRoot, { name: fetched.name, directory: fetched.directory })
     dependencies.signal?.throwIfAborted()
     if (destination.exists) {
-      const leftover = await replaceTalkDirectory(staging, projectAbsolute)
-      if (leftover !== undefined) warnings.push(`the previous talk-dir could not be deleted: ${leftover} (fix: delete it)`)
+      const leftover = await replaceProjectDirectory(staging, projectAbsolute)
+      if (leftover !== undefined) warnings.push(`the previous Slidev project could not be deleted: ${leftover} (fix: delete it)`)
     }
     else {
       await rename(staging, projectAbsolute)
@@ -258,7 +258,7 @@ async function generateTalk(
     await rm(staging, { recursive: true, force: true })
     if (dependencies.signal?.aborted === true || error instanceof SlideCreateRuntimeError) throw error
     throw new SlideCreateRuntimeError(
-      `creating the talk-dir failed: ${formatError(error)} (fix: check the free disk space, and specify a project_dir in a directory that you can write to)`,
+      `creating the Slidev project failed: ${formatError(error)} (fix: check the free disk space, and specify a project_dir in a directory that you can write to)`,
       'copy-failed',
     )
   }

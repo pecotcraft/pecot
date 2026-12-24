@@ -1,7 +1,7 @@
 Feature: file_brief
 
   @req-file_brief-001
-  Rule: file_brief は、talk-dir の pages/ のページを編集すると、ページの layout に対応する参照の YAML から、規約の節を原文のまま 3500 バイトまで返す
+  Rule: file_brief は、Slidev のプロジェクトの pages/ のページを編集すると、ページの layout に対応する参照の YAML から、規約の節を原文のまま 3500 バイトまで返す
 
     @system
     Scenario: ページを編集すると、参照の YAML のパスと、規約の節を返す
@@ -9,7 +9,7 @@ Feature: file_brief
       And 同じ YAML に、規約ではない節の `props` と `examples` も記述されている
       When エージェントが `layout: legacy-panel` のページ `pages/panel.md` を作成し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/panel.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/panel.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `hookSpecificOutput.additionalContext` に、参照の YAML のパスが記載される
       And `status`・`best_practices`・`anti_patterns` の節が、YAML の記述と同じ文字列で記載される
@@ -18,32 +18,32 @@ Feature: file_brief
 
     @component-integration
     Scenario: 箇条書きに字下げが無く、途中に行頭からのコメントがあっても、節のすべての項目を返す
-      Given talk-dir の `references/flat.yaml` の `best_practices` に、字下げの無い箇条書きの項目が 2 つあり、項目の間に行頭からのコメントがある
+      Given Slidev のプロジェクトの `references/flat.yaml` の `best_practices` に、字下げの無い箇条書きの項目が 2 つあり、項目の間に行頭からのコメントがある
       And `best_practices` の後ろに、行頭からのコメントと、`anti_patterns` の節が続く
       When エージェントが `layout: flat` のページ `pages/flat.md` を作成し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/flat.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/flat.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `additionalContext` に、`best_practices` の 2 つの項目とその間のコメントが、YAML の記述と同じ文字列で記載される
       And `anti_patterns` の節も記載され、その直前のコメントは記載されない
 
     @component-integration
     Scenario: 参照の YAML に節を追加すると、次のページの編集から、追加した節も返す
-      Given talk-dir の `references/memo.yaml` に、規約の節は `best_practices` だけが記述されている
+      Given Slidev のプロジェクトの `references/memo.yaml` に、規約の節は `best_practices` だけが記述されている
       And `layout: memo` のページ `pages/memo.md` の編集で、`file_brief` が 1 回実行されている
       And その後に、MCP サーバを再起動せずに、`references/memo.yaml` に `anti_patterns` の節が追加されている
       When エージェントが `pages/memo.md` をもう一度編集し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/memo.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/memo.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `additionalContext` に、`best_practices` と `anti_patterns` の両方の節が記載される
 
     @component-integration
     Scenario: 規約の節が 3500 バイトを超えると、上限に収まる行までを返し、省略した行数を知らせる
-      Given talk-dir の `references/long.yaml` の `best_practices` に、合計で 3500 バイトを超える項目が記述されている
+      Given Slidev のプロジェクトの `references/long.yaml` の `best_practices` に、合計で 3500 バイトを超える項目が記述されている
       When エージェントが `layout: long` のページ `pages/long.md` を作成し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/long.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/long.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `additionalContext` に、参照の YAML のパスと、3500 バイトに収まる行までが、YAML の記述と同じ文字列で記載される
       And `additionalContext` の最後の行に、省略した行数が記載される
@@ -63,29 +63,29 @@ Feature: file_brief
 
     @component-integration
     Scenario: slides.md を編集すると、空のオブジェクトを返す
-      Given talk-dir に `slides.md` がある
+      Given Slidev のプロジェクトに `slides.md` がある
       When エージェントが `slides.md` を編集し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/slides.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/slides.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `isError` が `true` にならず、`structuredContent` が `{}` になる
 
     @component-integration
     Scenario: layout の無いページを編集すると、空のオブジェクトを返す
-      Given talk-dir のページ `pages/no-layout.md` のフロントマターに `layout` が無い
+      Given Slidev のプロジェクトのページ `pages/no-layout.md` のフロントマターに `layout` が無い
       When エージェントが `pages/no-layout.md` を編集し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/no-layout.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/no-layout.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `isError` が `true` にならず、`structuredContent` が `{}` になる
 
     @component-integration
     Scenario: 参照の YAML が無い layout のページを編集すると、空のオブジェクトを返す
-      Given talk-dir に `layout: no-such-layout` のページ `pages/unknown.md` がある
-      And テーマと talk-dir のどちらにも、`no-such-layout.yaml` は無い
+      Given Slidev のプロジェクトに `layout: no-such-layout` のページ `pages/unknown.md` がある
+      And テーマと Slidev のプロジェクトのどちらにも、`no-such-layout.yaml` は無い
       When エージェントが `pages/unknown.md` を編集し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<talk-dir>/pages/unknown.md", "cwd": "<talk-dir>"}
+        {"file_path": "<Slidev のプロジェクト>/pages/unknown.md", "cwd": "<Slidev のプロジェクト>"}
         """
       Then 結果の `isError` が `true` にならず、`structuredContent` が `{}` になる
 

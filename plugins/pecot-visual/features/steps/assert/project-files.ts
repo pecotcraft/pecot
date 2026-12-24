@@ -9,7 +9,7 @@ import { Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork } from './in-process-server.js'
 
-const TALK = '/work/talk'
+const PROJECT = '/work/talk'
 
 const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
 
@@ -38,11 +38,11 @@ function snapshot(directory: string, prefix = ''): ReadonlyMap<string, string> {
 ツールを呼び出す直前の、Slidev のプロジェクトのファイルの内容を記録する
 */
 export function recordProjectFiles(world: AssertWorld): void {
-  snapshots.set(world, snapshot(inWork(world, TALK)))
+  snapshots.set(world, snapshot(inWork(world, PROJECT)))
 }
 
 Then(/^`\/work\/talk` のファイルは、(?:`\/work\/talk\/theme` のテーマも含めて、)?呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
   const before = snapshots.get(this)
   assert.ok(before !== undefined && before.size > 0)
-  assert.deepEqual(snapshot(inWork(this, TALK)), before)
+  assert.deepEqual(snapshot(inWork(this, PROJECT)), before)
 })

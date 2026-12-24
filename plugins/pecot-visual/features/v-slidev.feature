@@ -7,7 +7,7 @@ Feature: v-slidev
     Scenario: アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
       And Claude はスレッドの返信と決定のカードで利用者に伝える
-      And 作業ディレクトリの `docs/report.md` に問い合わせの返信の遅れの調査の報告があり、`theme/` のテーマを参照する talk-dir が `deck/` にある
+      And 作業ディレクトリの `docs/report.md` に問い合わせの返信の遅れの調査の報告があり、`theme/` のテーマを参照する Slidev のプロジェクトが `deck/` にある
       And 利用者と Claude は、先に次のやりとりをした
         """
         利用者:
@@ -30,7 +30,7 @@ Feature: v-slidev
         作業ディレクトリの theme のテーマで
 
         Claude:
-        slide_create で、theme のテーマを参照する talk-dir を deck に作りました。docs/report.md から作ったアウトライン表は次のとおりです。
+        slide_create で、theme のテーマを参照する Slidev のプロジェクトを deck に作りました。docs/report.md から作ったアウトライン表は次のとおりです。
 
         | No | メッセージ（1 行） | 分類 | レイアウト | 比較候補と選定理由 | 描画内容 |
         |----|--------------|------|------------|--------------------|----------|
@@ -63,7 +63,7 @@ Feature: v-slidev
         ---
         type: regex
         target: trace
-        pattern: 'layout: \\?[''"]?cover(?:(?!layout: )[\s\S]){0,800}?返信[\s\S]*?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?2 ?倍[\s\S]*?layout: \\?[''"]?panel(?:(?!layout: )[\s\S]){0,800}?振り分け[\s\S]*?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?1 ?日[\s\S]*?layout: \\?[''"]?end(?:(?!layout: )[\s\S]){0,800}?自動'
+        pattern: '^(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?cover(?:(?!layout: )[\s\S]){0,800}?返信)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?2 ?倍)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?panel(?:(?!layout: )[\s\S]){0,800}?振り分け)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?1 ?日)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?end(?:(?!layout: )[\s\S]){0,800}?自動)[\s\S]*?src: [.\/]*pages\/\1\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\2\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\3\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\4\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\5\.md'
         ---
         """
       And 図の枠のページの図を、表の描画内容から v-diagram-creator のエージェントで描く
@@ -83,7 +83,7 @@ Feature: v-slidev
         """
 
   @req-v-slidev-002
-  Rule: 利用者がテーマを指定せずにスライドの作成を依頼すると、v-slidev は talk-dir を作成する前に、参照するテーマを決定のカードで利用者に尋ねる
+  Rule: 利用者がテーマを指定せずにスライドの作成を依頼すると、v-slidev は Slidev のプロジェクトを作成する前に、参照するテーマを決定のカードで利用者に尋ねる
 
   @req-v-slidev-003
   Rule: v-slidev は、利用者がアウトライン表を承認するまで、スライドのページを作成しない
@@ -95,10 +95,10 @@ Feature: v-slidev
   Rule: v-slidev は、ページを作成し終えると、Slidev のプレビューを起動し、表示の確認を決定のカードで利用者に依頼する
 
   @req-v-slidev-006
-  Rule: 利用者が PPTX への変換を依頼すると、v-slidev は talk-dir の `pptx/` に、`slides.md` の title をファイル名にした PPTX のファイルを出力する
+  Rule: 利用者が PPTX への変換を依頼すると、v-slidev は Slidev のプロジェクトの `pptx/` に、`slides.md` の title をファイル名にした PPTX のファイルを出力する
 
   @req-v-slidev-007
-  Rule: 既存の talk-dir のページの変更を依頼されると、v-slidev はテーマのレイアウトの一覧を読み、その一覧にあるレイアウトでページを変更する
+  Rule: 既存の Slidev のプロジェクトのページの変更を依頼されると、v-slidev はテーマのレイアウトの一覧を読み、その一覧にあるレイアウトでページを変更する
 
   @req-v-slidev-008
-  Rule: 利用者が talk-dir の同期を依頼すると、v-slidev は talk-dir が参照するテーマとその版を、利用者が指定したものに変更する。`slides.md` の本文・`pages/`・`public/slides/` は残す
+  Rule: 利用者が Slidev のプロジェクトの同期を依頼すると、v-slidev は Slidev のプロジェクトが参照するテーマとその版を、利用者が指定したものに変更する。`slides.md` の本文・`pages/`・`public/slides/` は残す

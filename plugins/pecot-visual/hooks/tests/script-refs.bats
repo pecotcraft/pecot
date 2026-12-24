@@ -42,7 +42,7 @@ setup() {
 
 # --- `.sh` / `.mjs` 参照トークンの抽出 ---
 # 語を欲張って取り、`.sh` / `.mjs` で終わらない語を捨てる（ERE は否定先読みを使えない）。日本語のため LC_ALL=C。
-# `start.mjs` は利用者の talk-dir のマーカーで、plugin 内の資産ではないので外す。
+# `start.mjs` は利用者の Slidev のプロジェクトのマーカーで、plugin 内の資産ではないので外す。
 extract_sh_tokens() {
     LC_ALL=C sed -E -e '/^[[:space:]]*#/d' -e 's/[[:space:]]#.*$//' \
         | LC_ALL=C grep -oE '[A-Za-z0-9._/${}%*-]*\.(sh|mjs)[A-Za-z0-9_.-]*' \
@@ -434,16 +434,16 @@ EOF
     assert_self_status "$SELF/s-mjs-missing.sh" '$SCRIPT_DIR/no-such-helper.mjs' MISSING
 }
 
-# 除外が外れると裸トークンとして UNRESOLVED になり、talk-dir 探索を持つ hook 3 本が一斉に失敗する。
-@test "talk-dir のマーカーの start.mjs は、参照として抽出しない" {
-    explains "talk-dir のマーカーの \`start.mjs\` を調べる合成スクリプトのテストです。プラグインの中の資産ではないので、参照として抽出されないことを確認します。"
-    given_step "talk-dir のマーカー start.mjs を参照する合成スクリプトがある"
+# 除外が外れると裸トークンとして UNRESOLVED になり、Slidev のプロジェクトの探索を持つ hook 3 本が一斉に失敗する。
+@test "Slidev のプロジェクトのマーカーの start.mjs は、参照として抽出しない" {
+    explains "Slidev のプロジェクトのマーカーの \`start.mjs\` を調べる合成スクリプトのテストです。プラグインの中の資産ではないので、参照として抽出されないことを確認します。"
+    given_step "Slidev のプロジェクトのマーカー start.mjs を参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-marker.sh" << 'EOF'
 #!/bin/bash
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -f "$DIR/start.mjs" ]; then
-    echo "talk-dir マーカー (start.mjs) を検出"
+    echo "Slidev のプロジェクトのマーカー (start.mjs) を検出"
 fi
 EOF
     when_step "合成スクリプトから参照を抽出する"

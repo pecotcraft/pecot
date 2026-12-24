@@ -25,15 +25,15 @@ afterEach(() => {
 })
 
 /**
-fixture テーマを node_modules/<name> に symlink した talk-dir を作る。
+fixture テーマを node_modules/<name> に symlink した Slidev のプロジェクトを作る。
 */
-function makeTalk(): string {
-  const talk = temporaryRoot('talk')
-  mkdirSync(path.join(talk, 'node_modules'), { recursive: true })
-  writeFileSync(path.join(talk, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n\n# 表紙\n`)
-  writeFileSync(path.join(talk, 'package.json'), JSON.stringify({ name: 'talk', dependencies: { [THEME_NAME]: `file:${THEME_ROOT}` } }))
-  symlinkSync(THEME_ROOT, path.join(talk, 'node_modules', THEME_NAME))
-  return talk
+function makeProject(): string {
+  const project = temporaryRoot('talk')
+  mkdirSync(path.join(project, 'node_modules'), { recursive: true })
+  writeFileSync(path.join(project, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n\n# 表紙\n`)
+  writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'talk', dependencies: { [THEME_NAME]: `file:${THEME_ROOT}` } }))
+  symlinkSync(THEME_ROOT, path.join(project, 'node_modules', THEME_NAME))
+  return project
 }
 
 interface ReferenceEntry {
@@ -63,9 +63,9 @@ function readReferences(): readonly ReferenceEntry[] {
 describe('fixture テーマの一覧', () => {
   it('hidden を除いたすべてのレイアウトを、分類を付けて返す', async () => {
     await explains('fixture のテーマのレイアウトの一覧のテストです。`references` に書いた内容と比較して、hidden 以外のレイアウトが同じ数で、非推奨と分類が一致し、hidden のレイアウトが含まれないことを確認します。')
-    const talk = givenStepSync('fixture テーマを張った talk-dir がある', () => makeTalk())
-    const data = await whenStep('talk-dir で executeSlideTheme を呼ぶ', async () => {
-      const { data } = await executeSlideTheme({ dir: talk }, { files: new NodeThemeFiles() })
+    const project = givenStepSync('fixture テーマを張った Slidev のプロジェクトがある', () => makeProject())
+    const data = await whenStep('Slidev のプロジェクトで executeSlideTheme を呼ぶ', async () => {
+      const { data } = await executeSlideTheme({ dir: project }, { files: new NodeThemeFiles() })
       return data
     })
     const { selectable, hiddenReferences } = whenStepSync('references/ を読んで、選べるものと hidden に分ける', () => {
@@ -105,13 +105,13 @@ describe('fixture テーマの一覧', () => {
 describe('v-slidev SKILL.md の応答キー名', () => {
   it('SKILL.md が名指しするキー名が、fixture のテーマの一覧に実在する', async () => {
     await explains('`v-slidev` の `SKILL.md` と応答の整合のテストです。`categories` と `layouts` を名指しする行のキー名が、`executeSlideTheme` の応答のキーに含まれ、選択の手順が使うキーも存在することを確認します。')
-    const talk = givenStepSync('fixture テーマを張った talk-dir がある', () => makeTalk())
+    const project = givenStepSync('fixture テーマを張った Slidev のプロジェクトがある', () => makeProject())
     const skill = whenStepSync('v-slidev の SKILL.md を読む', () => {
       const skillPath = path.join(PLUGIN_ROOT, 'skills', 'v-slidev', 'SKILL.md')
       return readFileSync(skillPath, 'utf8')
     })
     const catalog = await whenStep('fixture テーマの一覧を取り出す', async () => {
-      const { data } = await executeSlideTheme({ dir: talk }, { files: new NodeThemeFiles() })
+      const { data } = await executeSlideTheme({ dir: project }, { files: new NodeThemeFiles() })
       return { categories: data.categories, layouts: data.layouts }
     })
     const { categoryKeys, layoutKeys, responseKeys, categoryIds } = whenStepSync('応答のキー名と分類の id を集める', () => {

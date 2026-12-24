@@ -1,4 +1,4 @@
-// slide_theme ツール。talk-dir が参照するテーマの宣言とレイアウトの一覧を返す。
+// slide_theme ツール。Slidev のプロジェクトが参照するテーマの宣言とレイアウトの一覧を返す。
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import { z } from 'zod'
@@ -17,7 +17,7 @@ import { LAYOUT_CATALOG_OUTPUT_SHAPE } from './slide.js'
 
 const slideThemeInput = z.object({
   dir: z.string()
-    .describe('Absolute path of the talk-dir whose theme to inspect. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
+    .describe('Absolute path of the Slidev project whose theme to inspect. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
 })
 
 const sizeOutput = z.strictObject({ width: z.number(), height: z.number() })
@@ -39,8 +39,8 @@ const slideThemeShape = {
     spec: z.string().describe('Theme specification in the dependencies of package.json'),
     declared: z.boolean().describe('Whether the theme has pecot-theme.json'),
     directory: z.string().describe('Absolute path of the theme root'),
-    linked: z.boolean().describe('Whether the theme was found in node_modules directly under the talk-dir'),
-  }).describe('Theme the talk-dir references (success only)'),
+    linked: z.boolean().describe('Whether the theme was found in node_modules directly under the Slidev project'),
+  }).describe('Theme the Slidev project references (success only)'),
   declaration: z.strictObject({
     schema: z.number(),
     slide: sizeOutput,
@@ -77,7 +77,7 @@ export function slideThemeTool(
     name: 'slide_theme',
     config: {
       title: 'Get Slidev theme',
-      description: 'Returns the theme declaration referenced by a talk-dir and the list of layouts. '
+      description: 'Returns the theme declaration referenced by a Slidev project and the list of layouts. '
         + 'The declaration covers fonts, font sizes, PPTX fonts and link colors, and lint rules. '
         + 'Skills use it to obtain theme values.',
       inputSchema: slideThemeInput,

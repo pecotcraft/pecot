@@ -36,8 +36,8 @@ export interface DrawioUrlOptions {
   readonly mode: 'view' | 'edit'
   readonly png: boolean
   /**
-  書体・文字サイズを確かめるテーマの指定（`git+https://<host>/<owner>/<repo>.git#<tag>`・`file:<path>`・
-  talk-dir かテーマ root のパス）。省略時は図の祖先の talk-dir、無ければ本体の既定値。
+  書体・文字サイズを確かめるテーマの指定。
+  `git+https://<host>/<owner>/<repo>.git#<tag>`・`file:<path>`・Slidev のプロジェクトかテーマ root のパスのどれか。省略時は図の祖先の Slidev のプロジェクト、無ければ本体の既定値。
   */
   readonly theme?: string | undefined
   /**
@@ -139,7 +139,7 @@ export async function runDrawioUrl(
 
   // 診断のうち、警告の件数に数えるのは warning だけ。
   // note (fontColor 二重指定など) は stderr に流すが、件数には数えない。
-  // 書体は常に確かめる。5 段のサイズは、テーマが決まったとき（talk-dir の中か theme 指定）だけ確かめる。
+  // 書体は常に確かめる。5 段のサイズは、テーマが決まったとき（Slidev のプロジェクトの中か theme 指定）だけ確かめる。
   const { fontSizes } = theme
   const validators: readonly ((xml: string) => readonly DrawioFinding[])[] = [
     validateHtml,
