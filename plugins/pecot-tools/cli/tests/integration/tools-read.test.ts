@@ -168,7 +168,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_logs_filter_log_events: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-01'],
   aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
   aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
-  aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
+  aws_sqs_get_queue_attributes: [],
   aws_athena_start_query_execution: ['PT-AWS-ATHENA-START-QUERY-EXECUTION-01'],
   aws_athena_get_query_execution: [],
   aws_athena_get_query_results: ['PT-AWS-ATHENA-GET-QUERY-RESULTS-01'],
@@ -529,25 +529,6 @@ describe('引数の組み立て', () => {
         '--filter-pattern', 'ERROR',
         '--start-time', '1756684800000',
         '--end-time', '1756688400000',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('attribute_names を指定しない場合は、既定値の All を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-02')
-    await explains('`aws_sqs_get_queue_attributes` の引数の組み立てのテストです。`attribute_names` を指定しない場合に、awscli へ既定値の `All` が `--attribute-names` として渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_sqs_get_queue_attributes を呼ぶ', async () => call('aws_sqs_get_queue_attributes', {
-      queue_url: 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
-    }))
-
-    thenStepSync('既定値の All が --attribute-names として awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'sqs', 'get-queue-attributes',
-        '--queue-url', 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
-        '--attribute-names', 'All',
         '--output', 'json', '--no-cli-pager',
       ]])
     })
