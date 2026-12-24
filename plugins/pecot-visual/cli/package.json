@@ -44,6 +44,7 @@
   },
   "knip": {
     "entry": [
+      "tests/_helpers/in-process-server.ts",
       "tests/_helpers/mcp-tool-call.ts"
     ],
     "project": [
@@ -53,7 +54,6 @@
     ],
     "ignoreBinaries": [
       "flock",
-      "strace",
       "fc-list",
       "pdftotext",
       "pdffonts",

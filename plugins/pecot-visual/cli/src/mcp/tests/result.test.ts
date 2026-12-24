@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import {
   createOutputCapture,
@@ -51,8 +50,7 @@ describe('toCallToolResult', () => {
     })
   })
 
-  it('content の 2 つ目の text は、structuredContent の JSON と同じ内容になる', async (context) => {
-    await verifies(context, 'PV-COMMON-06')
+  it('content の 2 つ目の text は、structuredContent の JSON と同じ内容になる', async () => {
     await explains('成功と失敗のどちらの結果についても、`toCallToolResult` を実行した場合のテストです。`content` の 2 つ目の `text` が、`structuredContent` を JSON にした文字列と同じ内容になることを確認します。')
     const results = givenStepSync('ツールの成功の結果と失敗の結果がある', () => [BASE_RESULT, FAILED_RESULT])
     const converted = whenStepSync('成功と失敗の結果を MCP の応答に変換する', () => results.map(result => toCallToolResult(result)))
@@ -78,8 +76,7 @@ describe('toCallToolResult', () => {
     })
   })
 
-  it('失敗のとき、isError を立て、ツールの項目に kind と detail を重ね、reason を持たない', async (context) => {
-    await verifies(context, 'PV-COMMON-07')
+  it('失敗のとき、isError を立て、ツールの項目に kind と detail を重ね、reason を持たない', async () => {
     await explains('`toCallToolResult` の失敗時のテストです。`isError` が `true` になり、ツールの項目に `kind` と `detail` が加わり、`reason` を含まず、1 つ目の `text` が `detail` と同じになることを確認します。')
     const result = givenStepSync('ツールの失敗の結果がある', () => FAILED_RESULT)
     const converted = whenStepSync('失敗の結果を MCP の応答に変換する', () => toCallToolResult(result))
@@ -313,8 +310,7 @@ describe('parsePathArguments', () => {
     })
   })
 
-  it('変換できない Windows 形式のパスは、専用のメッセージで拒否する', async (context) => {
-    await verifies(context, 'PV-COMMON-05')
+  it('変換できない Windows 形式のパスは、専用のメッセージで拒否する', async () => {
     await explains('変換できない Windows 形式のパス（別のディストリビューションの WSL のパス）を渡した場合のテストです。`Windows-style` と、そのディストリビューション名を含むメッセージで拒否し、変換できたパスは `convertedPaths` に含めることを確認します。')
     const schema = givenStepSync('パス引数を持つツールのスキーマと、マウントルートを設定した環境がある', () => PATH_SCHEMA)
     const parsed = whenStepSync('別ディストリビューションの WSL のパスを含む引数を検証する', () => parsePathArguments(
@@ -405,8 +401,7 @@ describe('createOutputCapture', () => {
     })
   })
 
-  it('上限を超えた場合は、先頭を捨てて末尾を残し、切り詰めたことを先頭の行で示す', async (context) => {
-    await verifies(context, 'PV-COMMON-11')
+  it('上限を超えた場合は、先頭を捨てて末尾を残し、切り詰めたことを先頭の行で示す', async () => {
     await explains('上限を超える文字列を書き込んだ場合のテストです。先頭の行に上限の値と `truncated` が表示され、その後に上限と同じ大きさの末尾が残ることを確認します。')
     const capture = givenStepSync('空の出力の捕捉がある', () => createOutputCapture())
     const text = await whenStep('上限と同じ大きさの文字列と末尾の目印を書き込んで取り出す', async () => {
@@ -506,8 +501,7 @@ describe('truncateCapturedText', () => {
     })
   })
 
-  it('上限を超えた場合は、末尾だけを残し、切り詰めたことを先頭で示す', async (context) => {
-    await verifies(context, 'PV-COMMON-11')
+  it('上限を超えた場合は、末尾だけを残し、切り詰めたことを先頭で示す', async () => {
     await explains('上限を超える文字列を `truncateCapturedText` に渡した場合のテストです。先頭に `[pecotv]` で始まる行が加わり、その後に上限と同じ大きさの末尾（`END` で終わる部分）が残ることを確認します。')
     const captured = givenStepSync('上限の 2 倍の文字列がある', () => 'z'.repeat(LIMIT_BYTES * 2) + 'END')
     const retained = whenStepSync('上限の 2 倍の文字列を切り詰める', () => truncateCapturedText(captured))

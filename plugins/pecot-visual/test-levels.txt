@@ -16,6 +16,7 @@ component cli/src/infra/slidev-to-pptx/tests/prerender-config.test.ts
 component cli/src/infra/slidev-to-pptx/tests/scanner.test.ts
 component cli/src/infra/slidev-to-pptx/tests/visibility-helpers.test.ts
 component-integration cli/src/mcp/tests/contract.test.ts
+component-integration cli/src/mcp/tests/serve.test.ts
 component-integration cli/src/mcp/tests/server.test.ts
 component-integration cli/src/mcp/tests/text-violation.test.ts
 component-integration cli/src/mcp/tools/
@@ -24,8 +25,8 @@ component cli/src/mcp/tools/tests/runtime-guard.test.ts
 component cli/src/mcp/tools/tests/setup.test.ts
 component-integration cli/tests/interface-export.test.ts
 system cli/tests/e2e/
+component-integration cli/tests/e2e/runner-unexpected-exit-log.test.ts
 component-integration cli/tests/integration/
-system cli/tests/integration/no-python-runtime.test.ts
 component cli/tests/integration/infra/xml-engine.test.ts
 component-integration cli/tests/interface/
 component-integration cli/tests/unit/commands/slide-create-catalog.test.ts

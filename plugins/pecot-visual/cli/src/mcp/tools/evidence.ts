@@ -14,7 +14,7 @@ import {
 } from '../../commands/evidence-xlsx/create.js'
 import { failureKindOf } from '../../domain/_shared/failure-kind.js'
 import { parsePathArguments, toCallToolResult, withoutCommonFailureFields } from '../result.js'
-import type { ToolDefinition } from '../server.js'
+import type { ToolCallContext, ToolDefinition } from '../server.js'
 import {
   captureCommandOutput,
   failureDetailOf,
@@ -55,6 +55,8 @@ function defaultOutPath(inputPath: string): string {
 
 async function handleEvidenceCreate(
   arguments_: Readonly<Record<string, unknown>>,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
+  call: ToolCallContext,
 ): Promise<CallToolResult> {
   const validated = parsePathArguments(evidenceCreateInput, arguments_, ['input_path', 'out_path'])
   if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
@@ -69,6 +71,7 @@ async function handleEvidenceCreate(
       ...evidenceCreateDefaultDependencies(),
       stdout: output.stdout,
       stderr: output.stderr,
+      signal: call.signal,
     }
     const data = await executeEvidenceCreate(
       { input: input.input_path, out: input.out_path ?? defaultOutPath(input.input_path) },
