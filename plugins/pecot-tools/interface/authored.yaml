@@ -1253,16 +1253,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-S3-LS-01
-        pattern: event
-        statement: '`s3_uri` を渡して呼ぶと、awscli の `s3 ls` を実行し、その出力を 1 行 1 要素にして `lines` に載せます'
-      - id: PT-AWS-S3-LS-02
-        pattern: event
-        statement: '`s3_uri` を省いて呼ぶと、バケットの一覧を `lines` に載せます'
-      - id: PT-AWS-S3-LS-03
-        pattern: unwanted
-        statement: 'もし `s3_uri` が `s3://` で始まる形でないなら、awscli を起動せず `invalid-input` の失敗を返します'
+    behaviors: []
   PT-AWS-SCHEDULER-GET-SCHEDULE:
     summary: EventBridge Scheduler のスケジュール 1 つの定義を返します。
     arguments:

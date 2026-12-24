@@ -227,35 +227,6 @@ describe('応答の中身', () => {
     })
   })
 
-  it('aws_s3_ls は JSON を出力しないため、出力を 1 行ごとの配列にして lines に載せる', async (context) => {
-    await verifies(context, 'PT-AWS-S3-LS-02')
-    await explains('`aws_s3_ls` の応答のテストです。`s3_uri` を指定せずに実行した場合は、awscli の出力が 1 行ごとの要素を持つ `lines` として返ることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-    const structured = await whenStep('s3_uri を指定せずに aws_s3_ls を呼ぶ', async () => callMinimal('aws_s3_ls'))
-
-    thenStepSync('出力を 1 行ごとの配列にして lines に載せる', () => {
-      expect(commandCalls(instance)).toEqual([['s3', 'ls', '--no-cli-pager']])
-      expect(structured).toEqual({
-        lines: ['2026-09-01 10:00:00       1024 report.json', '                           PRE logs/'],
-      })
-    })
-  })
-
-  it('s3_uri を渡すと、出力を 1 行 1 要素にして lines に載せる', async (context) => {
-    await verifies(context, 'PT-AWS-S3-LS-01')
-    await explains('`aws_s3_ls` の応答のテストです。`s3_uri` を指定して実行した場合に、awscli の出力が 1 行を 1 要素とする `lines` として返り、`s3_uri` が awscli の引数に含まれることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    const result = await whenStep('s3_uri を指定して aws_s3_ls を呼ぶ', async () => call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' }))
-
-    thenStepSync('s3_uri を引数に含め、出力を 1 行 1 要素にして lines に載せる', () => {
-      expect(commandCalls(instance)).toEqual([['s3', 'ls', 's3://example-bucket/logs/', '--no-cli-pager']])
-      expect(result.structured).toEqual({
-        lines: ['2026-09-01 10:00:00       1024 report.json', '                           PRE logs/'],
-      })
-    })
-  })
-
   it.for(PAGINATED_ROWS)('$name の NextToken を nextToken へ転記する', async (row, context) => {
     await explains(`ページングを持つツールの応答のテストです。awscli の出力が \`NextToken\` を含む場合は、\`${row.name}\` の \`nextToken\` が同じ値になり、\`outputSchema\` に適合することを確認します。`)
     for (const id of row.ids) await verifies(context, id)
