@@ -50,6 +50,7 @@ import {
   optionalFields,
   PATH_REJECTION_OUTPUT_SHAPE,
   runtimeDefaultDependencies,
+  softwareFailure,
   toolOutputFields,
   WINDOWS_PATH_NOTE,
   withPresence,
@@ -251,7 +252,7 @@ export function slideCreateTool(
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     },
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変
-    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext): Promise<CallToolResult> => {
+    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext, context?: ToolContext): Promise<CallToolResult> => {
       const validated = parsePathArguments(slideCreateInput, arguments_, ['project_dir'])
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
@@ -261,12 +262,6 @@ export function slideCreateTool(
         return toCallToolResult(failureResult('slide.create.error', 'invalid-option', new Error(normalized.detail)))
       }
 
-      // 生成の最後に行う node_modules の張り直しは依存ルートの実体を要る。実処理より前に見る。
-      // 見ずに進むと、テーマの取得 (git) を終えた後で symlink-failed になり、runtime_setup の案内も出ない。
-      // 失敗した生成は一時 dir を消すため、途中まで作った talk-dir は残らない。
-      const missingRuntime = ensureRuntimeDependencies('slide_create', buildRuntimeDependencies())
-      if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
-
       const output = captureCommandOutput()
       try {
         const dependencies: SlideCreateDependencies = {
@@ -274,6 +269,7 @@ export function slideCreateTool(
           stdout: output.stdout,
           stderr: output.stderr,
           signal: call.signal,
+          prepareRuntime: () => ensureRuntimeDependencies('slide_create', buildRuntimeDependencies(), { signal: call.signal, reportProgress: context?.reportProgress }),
         }
         const execution = await executeSlideCreate(
           input.project_dir,
@@ -289,7 +285,7 @@ export function slideCreateTool(
         })
       }
       catch (error: unknown) {
-        return output.finish(failureResult(
+        return output.finish(softwareFailure(error) ?? failureResult(
           'slide.create.error',
           slideCreateErrorToReason(error),
           error,
@@ -316,7 +312,7 @@ const slideConvertInput = z.object({
 })
 
 /**
-`slidev build` と in-process pipeline を起動するため、11 ツールの中で最も長時間かかる。
+`slidev build` と in-process pipeline を起動するため、全ツールの中で最も長時間かかる。
 progress ハートビートは server.ts 側が一律で送り、文言は工程と変換の件数・割合に差し替える。
 */
 export function slideConvertTool(
@@ -344,17 +340,8 @@ export function slideConvertTool(
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
 
-      // pipeline (infra/slidev-to-pptx) は @slidev/cli / dom-to-pptx / @slidev/parser を
-      // 起動時ではなく実行時に解決する。単体配布ルートではこれらが永続層にしか無いため、
-      // 未取得なら `runtime_setup` を案内して実行前に返す。
-      const missingRuntime = ensureRuntimeDependencies('slide_convert', buildRuntimeDependencies())
-      if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
-
-      // pipeline が chromium を起こすため、未取得なら実行前に返す。
-      const unavailable = await ensureChromium('slide_convert', buildChromiumDependencies(), call.signal)
-      if (unavailable !== undefined) return toCallToolResult(unavailable)
-
       const output = captureCommandOutput()
+      const preparation = { signal: call.signal, reportProgress: context?.reportProgress }
       try {
         // 出力を捕捉する。warning の行は warnings、失敗のときの出力は log に入る。
         const dependencies: SlideConvertDependencies = {
@@ -365,6 +352,8 @@ export function slideConvertTool(
           ...(context !== undefined && { onProgress: context.reportProgress }),
           // クライアントのキャンセルで slidev build と pipeline を止める。
           signal: call.signal,
+          prepareRuntime: () => ensureRuntimeDependencies('slide_convert', buildRuntimeDependencies(), preparation),
+          prepareBrowser: () => ensureChromium('slide_convert', buildChromiumDependencies(), preparation),
         }
         const out = input.out_path
           ?? await resolveDefaultOut(path.resolve(input.project_dir), output.stderr)
@@ -384,7 +373,7 @@ export function slideConvertTool(
         })
       }
       catch (error: unknown) {
-        return output.finish(failureResult(
+        return output.finish(softwareFailure(error) ?? failureResult(
           'slide.convert.error',
           slideConvertErrorToReason(error),
           error,
@@ -436,7 +425,7 @@ export function slideSyncTool(
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変
-    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext): Promise<CallToolResult> => {
+    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext, context?: ToolContext): Promise<CallToolResult> => {
       const validated = parsePathArguments(slideSyncInput, arguments_, ['dir'])
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
@@ -451,11 +440,6 @@ export function slideSyncTool(
         theme = normalized.theme
       }
 
-      // sync も node_modules を張り直すため、依存ルートの実体を要る。
-      // 3 ツールで「未取得のときの失敗の型」を揃える (reason と event を同じにする)。
-      const missingRuntime = ensureRuntimeDependencies('slide_sync', buildRuntimeDependencies())
-      if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
-
       const output = captureCommandOutput()
       try {
         const dependencies: SlideSyncDependencies = {
@@ -463,6 +447,7 @@ export function slideSyncTool(
           stdout: output.stdout,
           stderr: output.stderr,
           signal: call.signal,
+          prepareRuntime: () => ensureRuntimeDependencies('slide_sync', buildRuntimeDependencies(), { signal: call.signal, reportProgress: context?.reportProgress }),
         }
         const execution = await executeSlideSync(
           { dir: input.dir, nodeModulesOnly: input.node_modules_only, theme },
@@ -475,7 +460,7 @@ export function slideSyncTool(
         })
       }
       catch (error: unknown) {
-        return output.finish(failureResult(
+        return output.finish(softwareFailure(error) ?? failureResult(
           'slide.sync.error',
           slideSyncErrorToReason(error),
           error,

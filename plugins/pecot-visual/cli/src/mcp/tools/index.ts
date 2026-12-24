@@ -1,4 +1,4 @@
-// 公開する 14 ツールの集約。系統別 8 ファイルの定義をここで 1 本の配列にまとめ、
+// 公開する 13 ツールの集約。系統別 7 ファイルの定義をここで 1 本の配列にまとめ、
 // serve.ts が createMcpServer() へ渡す。
 //
 // 呼び出しごとに配列を組み直すのは、slide 系がツール定義をファクトリ関数で公開しているため。
@@ -8,14 +8,13 @@ import type { ToolDefinition } from '../server.js'
 import { drawioCreateTool, drawioExportTool } from './drawio.js'
 import { evidenceCreateTool } from './evidence.js'
 import { fileBriefTool, fileLintTool, fileValidateTool } from './file.js'
-import { setupTool } from './setup.js'
 import { slideTools } from './slide.js'
 import { slideDevTool } from './slide-dev.js'
 import { slidePageTool } from './slide-page.js'
 import { slideThemeTool } from './slide-theme.js'
 
 /**
-tools/list に公開する 14 ツール。並びはそのまま tools/list の並びになる。
+tools/list に公開する 13 ツール。並びはそのまま tools/list の並びになる。
 */
 export function allTools(): readonly ToolDefinition[] {
   return [
@@ -26,7 +25,6 @@ export function allTools(): readonly ToolDefinition[] {
     drawioCreateTool,
     drawioExportTool,
     evidenceCreateTool,
-    setupTool(),
     fileLintTool,
     fileValidateTool,
     fileBriefTool,

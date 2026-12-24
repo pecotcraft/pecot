@@ -61,16 +61,12 @@ Then(/^結果の `warnings` は 1 件で、(\d+) 枚の要素を確認してい�
   assert.deepEqual(warningsOf(this), [`element diagnostics were not re-run for ${String(count)} steps because their cache was reused`])
 })
 
-Then(/^結果はエラーにならず、`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.deepEqual({ isError: resultOf(this)['isError'] === true, isCreated: existsSync(inWork(this, file)) }, { isError: false, isCreated: true })
-})
-
 Then('結果の `warnings` に、保存に失敗したことが記載される', function (this: AssertWorld) {
   assert.ok(warningsOf(this).some(warning => warning.startsWith('cache save failed')), JSON.stringify(warningsOf(this)))
 })
 
-Then(/^結果の `detail` に、`(runtime_setup|slide_sync)` の呼び出しが案内され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, tool: string, file: string) {
-  assertGuidance(this, tool === 'slide_sync' ? /slide_sync/u : /call the `runtime_setup` tool/u, file)
+Then(/^結果の `detail` に、`slide_sync` の呼び出しが案内され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
+  assertGuidance(this, /slide_sync/u, file)
 })
 
 Then(/^結果の `detail` に、`slides\.md` がある talk-dir を指定することが記載され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {

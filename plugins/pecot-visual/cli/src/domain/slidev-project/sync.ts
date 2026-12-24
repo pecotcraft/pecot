@@ -10,6 +10,7 @@
 
 import path from 'node:path'
 
+import { SoftwareUnavailableError } from '../_shared/software-unavailable.js'
 import { isThemeError } from '../slidev-theme/error-reason.js'
 import { themeRootMessage, type TalkThemeKind } from '../slidev-theme/talk-theme.js'
 import { SlideCreateRuntimeError } from './errors.js'
@@ -355,7 +356,7 @@ async function migrate(
 */
 function wrapLinkError(error: unknown): Error {
   if (error instanceof SlideSyncRuntimeError || error instanceof SlideSyncUsageError) return error
-  if (isThemeError(error)) return error
+  if (isThemeError(error) || error instanceof SoftwareUnavailableError) return error
   // theme-name-mismatch など、原因の文言を持つ例外は包み直さない。
   if (error instanceof SlideCreateRuntimeError) return error
   return new SlideSyncRuntimeError(

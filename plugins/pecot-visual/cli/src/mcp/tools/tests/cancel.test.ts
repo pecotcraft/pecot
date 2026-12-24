@@ -11,7 +11,6 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { drawioExportDefaultDependencies } from '../../../commands/drawio/export.js'
 import { slideCreateDefaultDependencies } from '../../../commands/slidev-project/create.js'
 import { slideSyncDefaultDependencies } from '../../../commands/slidev-project/sync.js'
-import { useInstalledChromiumCache } from '../../../../tests/_helpers/chromium-cache.js'
 import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { buildPng } from '../../../../tests/_helpers/image-fixture.js'
@@ -31,7 +30,10 @@ const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 const CANCELLED: ToolCallContext = { signal: AbortSignal.abort() }
 
 const workDirectory = useTemporaryDirectory('pecotv-test-cancel-')
-useInstalledChromiumCache()
+vi.mock('playwright', async () => {
+  const { launchablePlaywright } = await import('../../../../tests/_helpers/fake-playwright.js')
+  return launchablePlaywright()
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -76,7 +78,7 @@ const CASES: readonly CancelCase[] = [
       const output = workDirectory('flow.svg')
       return {
         output,
-        call: async () => await handleDrawioExport({ input_path: MINIMAL, out_path: output, pdf: false }, CANCELLED, {
+        call: async () => await handleDrawioExport({ input_path: MINIMAL, out_path: output, pdf: false }, CANCELLED, undefined, {
           chromium: chromiumDefaultDependencies(),
           export: {
             ...drawioExportDefaultDependencies(),

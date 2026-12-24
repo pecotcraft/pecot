@@ -12,7 +12,6 @@ import {
   areRuntimeDependenciesInstalled,
   dataDirectory,
   dependencyRoots,
-  existingDependencyNodeModules,
   isRuntimeLayerInstalled,
   pluginDependencyRoot,
   resolveDependency,
@@ -20,7 +19,6 @@ import {
   runtimeDependencyRoot,
   runtimeInstallStampPath,
   themeStoreRoot,
-  stateFileDirectory,
 } from '../../../src/infra/_shared/dependency-root.js'
 import type * as PluginRoot from '../../../src/infra/_shared/plugin-root.js'
 import { seedDependencyRoot } from '../../_helpers/dependency-probes.js'
@@ -248,73 +246,6 @@ describe('resolvePluginRoot', () => {
   })
 })
 
-describe('stateFileDirectory', () => {
-  it('プラグインルートの node_modules が実在すればそこを返す', async () => {
-    await explains('`stateFileDirectory` のテストです。プラグインルートの `node_modules` が存在する場合に、そのパスを返すことを確認します。')
-    const pluginRoot = givenStepSync('node_modules のあるプラグインルート', () => {
-      const pluginRoot = createRoot('plugin')
-      stubPluginRoot(pluginRoot)
-      vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
-      return pluginRoot
-    })
-
-    const directory = whenStepSync('状態ファイルの置き場を求める', () => stateFileDirectory())
-
-    thenStepSync('プラグインルートの node_modules を返す', () => {
-      expect(directory).toBe(path.join(pluginRoot, 'node_modules'))
-    })
-  })
-})
-
-describe('existingDependencyNodeModules', () => {
-  // ここだけは「実在するか」で選ぶ。取得ロック (flock) の置き場所を決めるためで、
-  // flock(1) は親ディレクトリが無いとロックファイルを作れない。
-
-  it('プラグイン側の node_modules が存在すれば、それを返す', async () => {
-    await explains('存在する依存の `node_modules` を返す `existingDependencyNodeModules` のテストです。プラグイン側と永続層の両方に依存があるときに、プラグイン側の `node_modules` を返すことを確認します。')
-    const pluginRoot = givenStepSync('プラグイン側と永続層の両方にある依存', () => {
-      const pluginRoot = createRoot('plugin')
-      stubPluginRoot(pluginRoot)
-      createRuntimeRoot()
-      return pluginRoot
-    })
-
-    const directory = whenStepSync('存在する依存の node_modules を求める', () => existingDependencyNodeModules())
-
-    thenStepSync('プラグイン側の node_modules を返す', () => {
-      expect(directory).toBe(path.join(pluginRoot, 'node_modules'))
-    })
-  })
-
-  it('プラグイン側に依存が存在しなければ、永続層の node_modules を返す', async () => {
-    await explains('`existingDependencyNodeModules` のテストです。プラグイン側にパッケージがなく、永続層だけにある場合は、永続層の `node_modules` を返すことを確認します。')
-    const runtime = givenStepSync('パッケージのないプラグイン側と、依存のある永続層', () => {
-      stubPluginRoot(temporaryRoot('absent'))
-      return createRuntimeRoot()
-    })
-
-    const directory = whenStepSync('存在する依存の node_modules を求める', () => existingDependencyNodeModules())
-
-    thenStepSync('永続層の node_modules を返す', () => {
-      expect(directory).toBe(path.join(runtime, 'node_modules'))
-    })
-  })
-
-  it('どちらにも依存が存在しなければ、undefined を返す', async () => {
-    await explains('`existingDependencyNodeModules` のテストです。プラグイン側と永続層のどちらにも依存が存在しない場合は、`undefined` を返すことを確認します。')
-    givenStepSync('プラグイン側と永続層の両方に依存が無い状態', () => {
-      stubPluginRoot(temporaryRoot('absent'))
-      vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
-    })
-
-    const directory = whenStepSync('存在する依存の node_modules を求める', () => existingDependencyNodeModules())
-
-    thenStepSync('undefined を返す', () => {
-      expect(directory).toBeUndefined()
-    })
-  })
-})
-
 describe('resolveTalkDirectoryNodeModules', () => {
   // talk-dir の symlink 先。create / sync が deps で受けた依存ルートと食い違わせないため、引数で受ける。
   // create / sync が deps 経由で受け取った値と食い違わせないため。
@@ -347,7 +278,7 @@ describe('resolveTalkDirectoryNodeModules', () => {
 
   it('node_modules が存在しても代表のパッケージを解決できなければ、次の候補のルートを使う', async () => {
     // npm が版衝突で `<配布パッケージ>/node_modules` を掘った場合。存在だけで選ぶと
-    // symlink が依存を含まないツリーを指し、runtime_setup が永続層へ install した実体と食い違う。
+    // symlink が依存を含まないツリーを指し、ツールが永続層へ install した実体と食い違う。
     await explains('`resolveTalkDirectoryNodeModules` のテストです。プラグインルートの `node_modules` が空で、永続層に依存がある場合に、存在だけで選ばず、永続層の `node_modules` を返すことを確認します。')
     const { pluginRoot, runtime } = givenStepSync('依存の引けない浅い node_modules と、依存のある永続層', () => {
       const pluginRoot = createEmptyRoot('plugin-shallow')
@@ -531,7 +462,7 @@ describe('resolveDependency', () => {
 
 describe('areRuntimeDependenciesInstalled', () => {
   it('同梱の依存が本体の位置から解決できるなら、true を返す', async () => {
-    // 「未取得」に倒れると、`runtime_setup` が 600MB の npm install を始める。
+    // 「未取得」に倒れると、ツールが 600MB の npm install を始める。
     await explains('依存がインストール済みかを返す `areRuntimeDependenciesInstalled` のテストです。環境変数を空にしても、同梱の依存を解決できるため `true` を返し、インストール済みの印が違っても `true` のままであることを確認します。')
     givenStepSync('空のデータ置き場', () => {
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
@@ -568,7 +499,7 @@ describe('isRuntimeLayerInstalled: 永続層の版判定', () => {
   })
 
   it('インストール済みの印が違えば、未インストールとして扱う', async () => {
-    // ここを通すと、依存が増えた新版でも runtime_setup が skip し、slidev build が実行時に失敗する。
+    // ここを通すと、依存が増えた新版でも インストールを飛ばし、slidev build が実行時に失敗する。
     await explains('`isRuntimeLayerInstalled` のテストです。前の版で置かれた印のように、期待する印と異なる場合に、`false` を返すことを確認します。')
     givenStepSync('前の版の印を置いた永続層', () => {
       createRuntimeRoot()
