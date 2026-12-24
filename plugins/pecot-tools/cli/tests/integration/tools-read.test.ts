@@ -155,7 +155,7 @@ const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
-ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp は空。
+ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp と、Rule に合意し直したツールは空。
 */
 const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_sts_get_caller_identity: ['PT-AWS-STS-GET-CALLER-IDENTITY-01'],
@@ -170,7 +170,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
   aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
   aws_athena_start_query_execution: ['PT-AWS-ATHENA-START-QUERY-EXECUTION-01'],
-  aws_athena_get_query_execution: ['PT-AWS-ATHENA-GET-QUERY-EXECUTION-01'],
+  aws_athena_get_query_execution: [],
   aws_athena_get_query_results: ['PT-AWS-ATHENA-GET-QUERY-RESULTS-01'],
   aws_s3_ls: [],
   aws_rds_describe_events: ['PT-AWS-RDS-DESCRIBE-EVENTS-01'],
