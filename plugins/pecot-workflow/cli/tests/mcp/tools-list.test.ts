@@ -30,7 +30,7 @@ const WithRepositorySchema = z.object({ properties: z.object({ repo: RepositoryS
 
 const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), additionalProperties: z.unknown() })
 // Issue #771 の、interface/authored.yaml の effects がすべて read のツール
-const READ_ONLY_TOOLS = ['board_check', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
+const READ_ONLY_TOOLS = ['board_check', 'branch_check', 'issue_check', 'issue_dependency_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
 // 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
 const ADDITIVE_TOOLS = ['app_create', 'pr_attachment_create', 'pr_attachment_render', 'session_start']
 const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'session_finish', 'session_start']
@@ -101,12 +101,12 @@ describe('tools/list', () => {
     return found
   }
 
-  it('TOOLS と同じ 21 個の名前を、同じ並びで返す', async () => {
-    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 21 個の名前が、同じ並びで返ることを確認します。')
+  it('TOOLS と同じ 20 個の名前を、同じ並びで返す', async () => {
+    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 20 個の名前が、同じ並びで返ることを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
     const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('TOOLS と同じ 21 個の名前を、同じ並びで返す', () => {
-      expect(tools).toHaveLength(21)
+    thenStepSync('TOOLS と同じ 20 個の名前を、同じ並びで返す', () => {
+      expect(tools).toHaveLength(20)
       expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(definition => definition.name))
     })
   })
@@ -267,7 +267,6 @@ describe('tools/list', () => {
   it.for([
     { name: 'issue_check', required: ['problems'] },
     { name: 'issue_dependency_check', required: ['problems'] },
-    { name: 'issue_comment_check', required: ['problems'] },
     { name: 'pr_check', required: ['problems'] },
     { name: 'project_activate', required: ['configPath', 'change', 'config_moved'] },
   ])('$name の outputSchema は、成功の結果の項目を anyOf で必須にする', async ({ name, required }) => {

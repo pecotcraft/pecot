@@ -18,11 +18,11 @@ export interface TemplateResource {
 }
 
 export const TEMPLATE_RESOURCES: readonly TemplateResource[] = [
-  { kind: 'comment', name: 'plan', title: 'Plan comment', description: 'Template of the plan comment posted on an Issue before implementation (issue_comment_check, then add_issue_comment or update_issue_comment)' },
-  { kind: 'comment', name: 'merge-diff', title: 'Merge diff comment', description: 'Template of the comment on how the merged result differs from the plan (issue_comment_check, then add_issue_comment or update_issue_comment)' },
-  { kind: 'comment', name: 'review-findings', title: 'Review findings comment', description: 'Template of the review findings comment posted on a PR (issue_comment_check, then add_issue_comment or update_issue_comment)' },
-  { kind: 'comment', name: 'review-resolution', title: 'Review resolution comment', description: 'Template of the comment on how the review findings were addressed (issue_comment_check, then add_issue_comment or update_issue_comment)' },
-  { kind: 'comment', name: 'precede-notify', title: 'Precede notice comment', description: 'Template of the comment telling a waiting Issue that its prerequisite was merged (issue_comment_check, then add_issue_comment or update_issue_comment)' },
+  { kind: 'comment', name: 'plan', title: 'Plan comment', description: 'Template of the plan comment posted on an Issue before implementation (add_issue_comment or update_issue_comment)' },
+  { kind: 'comment', name: 'merge-diff', title: 'Merge diff comment', description: 'Template of the comment on how the merged result differs from the plan (add_issue_comment or update_issue_comment)' },
+  { kind: 'comment', name: 'review-findings', title: 'Review findings comment', description: 'Template of the review findings comment posted on a PR (add_issue_comment or update_issue_comment)' },
+  { kind: 'comment', name: 'review-resolution', title: 'Review resolution comment', description: 'Template of the comment on how the review findings were addressed (add_issue_comment or update_issue_comment)' },
+  { kind: 'comment', name: 'precede-notify', title: 'Precede notice comment', description: 'Template of the comment telling a waiting Issue that its prerequisite was merged (add_issue_comment or update_issue_comment)' },
   { kind: 'issue', name: 'task', title: 'Task Issue', description: 'Template of a task Issue (issue_check, then issue_write)' },
   { kind: 'issue', name: 'bug', title: 'Bug Issue', description: 'Template of a bug Issue (issue_check, then issue_write)' },
   { kind: 'issue', name: 'epic', title: 'Epic Issue', description: 'Template of an Epic Issue (issue_check, then issue_write)' },

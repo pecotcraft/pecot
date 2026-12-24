@@ -340,73 +340,6 @@ entries:
       - id: PW-ISSUE-CHECK-16
         pattern: unwanted
         statement: 'もし `method` が `update` で、本文の `Waits for merge` の節の行が `- #N: 理由` の形でないなら、行の形を添えた項目を返します'
-  PW-ISSUE-COMMENT-CHECK:
-    summary: '公式の MCP の `add_issue_comment`・`update_issue_comment` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
-    arguments:
-      method: '`add` か `update` です。`add` は `add_issue_comment` の前に、`update` は `update_issue_comment` の前に通します。'
-      owner: 'コメントを書く Issue か PR のリポのオーナーです。'
-      repo: 'コメントを書く Issue か PR のリポの名前です。'
-      issue_number: 'コメントを書く Issue か PR の番号です。`update` では、書き換えるコメントが属するはずの Issue です。'
-      comment_id: '`update` のときだけ渡します。書き換えるコメントの ID です。'
-      body: '書くコメントの本文です。書き込みのツールに渡すものと同じです。'
-      reads: '`update` のときに要る、公式の MCP の読み取りの結果です。同じ Issue の `issue_read`（`get_comments`）の結果を渡します。'
-    constraints: []
-    details:
-      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '本文の見出しと書き方は照らしません。'
-      - '`update` では、`comment_id` のコメントが `issue_number` の Issue に属することを、読み取りの結果で確かめます。'
-      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: github-mcp-shape
-        when: '`reads.comments` に渡した値が、公式の GitHub MCP の `issue_read` の結果の形と違います。'
-      - kind: invalid-input
-        when: '引数の形が誤っています。`method` が `add`・`update` でないときを含みます。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects: []
-    prerequisites: []
-    idempotent: true
-    examples:
-      - arguments:
-          method: add
-          owner: acme
-          repo: demo
-          issue_number: 12
-          body: '## Merge — 実装は半分まで進んだ'
-        note: '値を確かめ、外れた所を `problems` に返します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-ISSUE-COMMENT-CHECK-01
-        pattern: event
-        statement: 'コメントを書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-ISSUE-COMMENT-CHECK-04
-        pattern: unwanted
-        statement: 'もし `add` に `comment_id` を渡すか、`update` に `comment_id` が無いなら、`comment_id` の項目を返します'
-      - id: PW-ISSUE-COMMENT-CHECK-05
-        pattern: unwanted
-        statement: 'もし `update` で `reads.comments` が無いなら、`issue_read` の `get_comments` で読むよう `read-required` の項目で案内します'
-      - id: PW-ISSUE-COMMENT-CHECK-06
-        pattern: event
-        statement: '`update` で読み取りの結果を受けると、`comment_id` のコメントが `issue_number` の Issue に属するかを確かめます'
-      - id: PW-ISSUE-COMMENT-CHECK-07
-        pattern: unwanted
-        statement: 'もし `reads.comments` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
-      - id: PW-ISSUE-COMMENT-CHECK-08
-        pattern: unwanted
-        statement: 'もし `method` が `add`・`update` のどちらでもないなら、`kind` が `invalid-input` の失敗を返します'
   PW-ISSUE-DEPENDENCY-CHECK:
     summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
     arguments:
@@ -2045,15 +1978,15 @@ common_mcp_output:
     warnings: '警告の文の配列です。先頭の `warning: ` は外してあります。文の続きの行は、空白 2 つで字下げしてあります。警告が無いときは入りません。'
 resources:
   pecot-template://comment/plan:
-    summary: '実装の前に投稿する、計画のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: '実装の前に投稿する、計画のコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/merge-diff:
-    summary: 'マージした結果と計画の違いを伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'マージした結果と計画の違いを伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/review-findings:
-    summary: 'PR に投稿する、レビューの指摘のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'PR に投稿する、レビューの指摘のコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/review-resolution:
-    summary: 'レビューの指摘への対応を伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'レビューの指摘への対応を伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/precede-notify:
-    summary: '前提がマージされたことを、待っている Issue に伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: '前提がマージされたことを、待っている Issue に伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://issue/task:
     summary: 'タスクの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
   pecot-template://issue/bug:

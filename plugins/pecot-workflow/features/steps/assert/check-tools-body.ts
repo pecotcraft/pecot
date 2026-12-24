@@ -12,7 +12,6 @@ import { z } from 'zod'
 
 import type { ToolDefinition } from '../../../cli/src/commands/registry.js'
 import { ISSUE_CHECK_TOOLS } from '../../../cli/src/commands/issue-check.js'
-import { ISSUE_COMMENT_CHECK_TOOLS } from '../../../cli/src/commands/issue-comment-check.js'
 import { PR_TOOLS } from '../../../cli/src/commands/pr.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
 
@@ -152,34 +151,6 @@ Given('issues の 1 件目に template {string} を含む issue_check の引数�
   state.body = '一覧の画面に状態の列を出す。\n'
 })
 
-Given('エージェントが pecot-template:\\/\\/comment\\/plan の雛形を写し、frontmatter の鍵を記入した', function (this: World) {
-  stateOf(this).arguments = copiedTemplate('pecot-template://comment/plan', { owner: OWNER, repo: REPO, issue_number: 12 })
-})
-
-Given('写しの本文に、## Plan と ### Context の見出しと、<details> の折りたたみがある', function (this: World) {
-  stateOf(this).body = [
-    '## Plan',
-    '',
-    'CSV を書き出せるようにする。',
-    '',
-    '### Context',
-    '',
-    'JSON しか書き出せない。',
-    '',
-    '<details>',
-    '<summary>調べたこと</summary>',
-    '',
-    '書き手は 1 つだけある。',
-    '',
-    '</details>',
-    '',
-  ].join('\n')
-})
-
-Given('計画のコメントの本文がある', function (this: World) {
-  stateOf(this).body = '## Story\n\n利用者は、一覧を表計算ソフトで開きたい。\n'
-})
-
 Given('エージェントが pecot-template:\\/\\/pr\\/create の雛形を写し、frontmatter の鍵を記入した', function (this: World) {
   stateOf(this).arguments = copiedTemplate('pecot-template://pr/create', { owner: OWNER, repo: REPO, title: 'feat(demo): #12 見本の変更', head: HEAD, base: 'main' })
 })
@@ -210,19 +181,10 @@ When(/^エージェントが、(?:写しの frontmatter の値のある鍵と本
   await callTool(this, ISSUE_CHECK_TOOLS, 'issue_check', { ...methodOf(documentString), issues: [{ ...state.arguments, body: state.body }] })
 })
 
-When('エージェントが、写しの frontmatter の値のある鍵と本文を引数にして、issue_comment_check を呼ぶ', async function (this: World, documentString: string) {
-  const state = stateOf(this)
-  await callTool(this, ISSUE_COMMENT_CHECK_TOOLS, 'issue_comment_check', { ...methodOf(documentString), ...state.arguments, body: state.body })
-})
-
 When(/^エージェントが、(?:写しの frontmatter の値のある鍵と本文を引数にして、|その本文で )pr_check を呼ぶ$/u, async function (this: World, documentString: string) {
   const state = stateOf(this)
   const reads = state.reads ?? { issue: TASK_READ }
   await callTool(this, PR_TOOLS, 'pr_check', { ...methodOf(documentString), ...state.arguments, body: state.body, reads })
-})
-
-When('エージェントが、次の引数と本文で issue_comment_check を呼ぶ', async function (this: World, documentString: string) {
-  await callTool(this, ISSUE_COMMENT_CHECK_TOOLS, 'issue_comment_check', { ...methodOf(documentString), body: stateOf(this).body })
 })
 
 When('エージェントが、次の引数と本文で pr_check を呼ぶ', async function (this: World, documentString: string) {

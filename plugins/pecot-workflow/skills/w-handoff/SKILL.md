@@ -18,9 +18,9 @@ when_to_use: "引き継ぎのワークフローが、マージされた PR の�
 このスキルは、Epic と後続の Issue へのコメントだけを書く。Issue のクローズとブランチの削除は、ボードの同期のワークフローと PR を出したセッションが行う。
 引数はマージされた PR の `owner/repo/N`。
 
-このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。
+このスキルはボードの設定を使わないので、引数の `project=<名前>` は読み飛ばす。
 
-Issue とコメントは GitHub の公式の MCP のツールで読み書きする。Issue とコメントを書く前に pecot-workflow のチェックのツールに通す。手順は [GitHub に公式の MCP で書く](references/github-write.md)。
+Issue とコメントは GitHub の公式の MCP のツールで読み書きする。手順は [GitHub に公式の MCP で書く](references/github-write.md)。
 
 ### Step 1: PR・閉じた Issue・親 Epic を読む
 
@@ -43,7 +43,7 @@ PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む
 2. Step 1 で読んだ Issue のコメントから、計画のコメントを探す。計画のコメントは `## Story` と `## Rules` の 2 つの見出しを持つ。複数あれば、新しい方を使う。見つからなければ、Issue の本文を計画として読む
 3. PR の変更と計画を比べる
 4. pecot-workflow の MCP サーバの resource `pecot-template://comment/merge-diff` を読み、そのガイドに従って本文を書く
-5. 本文を直接、Epic の `owner`・`repo`・`issue_number` と一緒に、pecot-workflow の MCP ツール `issue_comment_check` に渡す。通ったら、公式の MCP の `add_issue_comment` で投稿する。Epic の owner と repo は `parent` の `url` から抽出する
+5. 公式の MCP の `add_issue_comment` に、Epic の `owner`・`repo`・`issue_number` と本文を指定して投稿する。Epic の owner と repo は `parent` の `url` から抽出する
 
 計画どおりで違いが無いときも、その旨を投稿する。変更ファイルの一覧を除いて本文を書く。
 
@@ -55,6 +55,6 @@ PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む
    ボードの同期のワークフローが Issue を閉じている途中でも通知先がぶれないよう、Step 1 で求めた PR が閉じた Issue は、まだ OPEN でも候補から除く
 2. 候補のうち、Step 2 で読んだ変更の影響を受けるものを選ぶ。PR が閉じた Issue を前提に持つかと、本文が `specs/`・`.specify/` に触れているかは問わない。影響を受けるものが無ければ、ここで終える
 3. pecot-workflow の MCP サーバの resource `pecot-template://comment/precede-notify` を読む。そのガイドに従って、Issue ごとに本文を書く
-4. 本文を直接、その Issue の `owner`・`repo`・`issue_number` と一緒に `issue_comment_check` へ渡す。通ったら、`add_issue_comment` で投稿する
+4. `add_issue_comment` に、その Issue の `owner`・`repo`・`issue_number` と本文を指定して投稿する
 
 投稿したら終わる。

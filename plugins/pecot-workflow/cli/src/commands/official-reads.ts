@@ -37,26 +37,10 @@ function textOrStructured<T extends z.ZodType, S extends z.ZodType>(isText: (val
   })
 }
 
-// get_comments・get_sub_issues の text の形は配列か null（Go の nil の slice）
+// get_sub_issues の text の形は配列か null（Go の nil の slice）
 function isList(value: unknown): boolean {
   return value === null || Array.isArray(value)
 }
-
-// --- issue_read（get_comments）---
-
-const COMMENT = z.looseObject({
-  id: z.number().int(),
-  html_url: z.string(),
-  body: z.string().optional(),
-  user: z.looseObject({ login: z.string() }).nullable().optional(),
-})
-
-const COMMENTS = z.array(COMMENT).nullable()
-
-/**
-issue_read（method: get_comments）の structuredContent か、content の text の JSON
-*/
-export const ISSUE_READ_COMMENTS = textOrStructured(isList, COMMENTS, comments => ({ comments }), z.looseObject({ comments: COMMENTS.optional() }))
 
 // --- issue_read（get）---
 

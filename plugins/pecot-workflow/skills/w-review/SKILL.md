@@ -16,7 +16,7 @@ when_to_use: "自動レビューのワークフローが PR をレビューす�
 ## 手順
 
 このスキルは指摘の投稿までを行う。コードの修正と指摘への対応は、PR を作成した側が w-pr の Step 5 で実施する。
-このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。
+このスキルはボードの設定を使わないので、引数の `project=<名前>` は読み飛ばす。
 
 ### Step 1: PR 情報を取得
 
@@ -81,6 +81,6 @@ action に同梱の MCP ツール `create_inline_comment` で、1 件ずつ投�
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/review-findings` を読み、ガイドを読む
 2. このワークフローにはファイルを書く許可が無いので、本文を直接書く
-3. 本文をこの PR の `owner`・`repo`・`issue_number` と一緒に、pecot-workflow の MCP ツール `issue_comment_check` に渡す。通ったら、公式の MCP の `add_issue_comment` で投稿する
+3. 公式の MCP の `add_issue_comment` に、この PR の `owner`・`repo`・`issue_number` と本文を指定して投稿する
 
 投稿したら終わる。このスキルの仕事は指摘の投稿までとする。

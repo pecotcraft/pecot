@@ -73,11 +73,11 @@ function toolList(flag: string): string[] {
 
 describe('pecot-handoff.yml', () => {
   it('1 行目に、ワークフローの名前と版の目印がある', async () => {
-    await explains('配布する `pecot-handoff.yml` のテストです。1 行目が `# pecot-workflow-template: handoff 8` という、ワークフローの名前と版を示すコメントであることを確認します。')
+    await explains('配布する `pecot-handoff.yml` のテストです。1 行目が `# pecot-workflow-template: handoff 9` という、ワークフローの名前と版を示すコメントであることを確認します。')
     const text = givenStepSync('pecot-handoff.yml の本文がある', () => template)
     const first = whenStepSync('pecot-handoff.yml の 1 行目を読む', () => text.split('\n', 1)[0])
     thenStepSync('1 行目が、ワークフローの名前と版を示すコメントになっている', () => {
-      expect(first).toBe('# pecot-workflow-template: handoff 8')
+      expect(first).toBe('# pecot-workflow-template: handoff 9')
     })
   })
 
@@ -234,7 +234,6 @@ describe('pecot-handoff.yml', () => {
     thenStepSync('許可するツールが、PR と Issue を読むものとコメントの投稿だけになっている', () => {
       expect(tools).toEqual([
         'Read',
-        `${pecot}issue_comment_check`,
         official + 'issue_read',
         official + 'pull_request_read',
         official + 'add_issue_comment',
@@ -320,7 +319,7 @@ describe('pecot-handoff.yml', () => {
       { type: 'system', subtype: 'init', model: 'claude-opus-5-5' },
       { type: 'assistant', message: { content: [
         { type: 'text', text: '考えた文' },
-        { type: 'tool_use', name: `${pecot}issue_comment_check`, input: { issue_number: 7 } },
+        { type: 'tool_use', name: `${official}issue_read`, input: { issue_number: 7 } },
         { type: 'tool_use', name: `${pecot}issue_comment`, input: { issue_ref: 'o/r/1', template: 'merge-diff', message: '本文の中身' } },
       ] } },
       { type: 'result', subtype: 'success', num_turns: 3, permission_denials: [
@@ -336,7 +335,7 @@ describe('pecot-handoff.yml', () => {
     thenStepSync('要約の表が、モデル・effort・ツールの呼び出し・拒否を出し、コメントの本文や考えた文を出さない', () => {
       expect(summary).toContain('## Handoff run')
       expect(summary).toContain('| `claude-opus-5-5` | `medium` | `3` | `success` |')
-      expect(summary).toContain(`| 1 | \`${pecot}issue_comment_check\` | \`issue_number\` |`)
+      expect(summary).toContain(`| 1 | \`${official}issue_read\` | \`issue_number\` |`)
       expect(summary).toContain(`| 2 | \`${pecot}issue_comment\` | \`o/r/1\` |`)
       expect(summary).toContain('| `Bash` | `gh issue close 1` |')
       for (const hidden of ['考えた文', '本文の中身']) expect(summary).not.toContain(hidden)
