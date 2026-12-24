@@ -81,7 +81,7 @@ paths:
 ## テストレポート
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
-レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 35 本。
+レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 38 本。
 テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
 開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
 この job は、`ci.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
@@ -101,7 +101,7 @@ paths:
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
   - ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下の表に表示する。製品は `.feature` のパスで決まり、`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions になる
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
-  - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない
+  - 対象は `plugins/` と `libs/actions/` の Rule だけで、ほかの `libs/` の Rule は載らない
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。ページの名前でない Feature の `.feature` がどの製品にも無いときも同じ。`lint-defs` も同じ確かめを行う
   - 要件の無いページには、「機能要件」の見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない

@@ -189,13 +189,13 @@ def test_system_tests_create_and_delete_sandbox_repository() -> None:
         assert leftover["run"] == "libs/ci/bin/sandbox-repo.sh sweep"
         assert leftover["env"]["PECOT_RUN_TOKEN"] == "${{ github.token }}"
         assert leftover["continue-on-error"] is True
-        assert "libs/ci/bin/sandbox-repo.sh create 1" in create["run"]
+        assert 'libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))"' in create["run"]
         assert "PECOT_SANDBOX_REPOSITORY=" in create["run"]
         assert delete["if"] == "always() && steps.cleanup-token.outputs.token != ''"
         assert delete["continue-on-error"] is True
         for index in ("1", "2"):
             assert (
-                f'sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-{index}"'
+                f'sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + {index}))"'
                 in delete["run"]
             )
 
@@ -211,7 +211,7 @@ def test_system_tests_create_second_sandbox_repository() -> None:
     with then_step("1 つ目の後に作成し、失敗しても続ける"):
         assert create["if"] == "steps.sandbox-repo.outputs.repository != ''"
         assert create["continue-on-error"] is True
-        assert "libs/ci/bin/sandbox-repo.sh create 2" in create["run"]
+        assert 'libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))"' in create["run"]
         assert "PECOT_SANDBOX_SECOND_REPOSITORY=" in create["run"]
         assert "PECOT_SANDBOX_SECOND_PROJECT_NUMBER=" in create["run"]
         assert names.index("Create sandbox repository") + 1 == names.index(
@@ -248,6 +248,23 @@ def test_system_tests_skip_sandbox_when_previous_result_is_used() -> None:
         assert checks["if"] == "steps.previous.outputs.used != 'true'"
 
 
+@allure.title(
+    "system-tests の 2 つの job は、一時的なリポの連番を分け、ボードは pecot-actions の job だけが閉じる"
+)
+def test_system_tests_jobs_do_not_share_sandbox() -> None:
+    """同じ run で `pecot-workflow` と `pecot-actions` の `test-features-github` が同時に動くときのテストです。`pecot-actions` の job だけが連番を 2 つずらすことと、ほかの job が片付けに `--keep-boards` を渡すことを確認します。"""
+    with given_step("ci.yml の system-tests の job がある"):
+        pass
+    with when_step("job の env と片付けの step を読む"):
+        base = _job("system-tests")["env"]["SANDBOX_INDEX_BASE"]
+        sweep = _step("system-tests", "Clean up sandbox")["run"]
+    with then_step("連番の起点は lane で決まり、pecot-actions のほかは --keep-boards を渡す"):
+        assert base == "${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || 0 }}"
+        assert 'if [ "$CHECKS_LANE" != pecot-actions:test-features-github ]; then' in sweep
+        assert "args+=(--keep-boards)" in sweep
+        assert 'sandbox-sweep.sh "${args[@]}"' in sweep
+
+
 @allure.title("テスト環境の片付けは、片付けの直前に作り直したトークンで動かす")
 def test_clean_up_sandbox_uses_recreated_token() -> None:
     """`system-tests` の job の `Clean up sandbox` の step のテストです。直前の step が同じ App でトークンを作り直し、片付けがそのトークンを使うことを確認します。"""
@@ -268,22 +285,20 @@ def test_clean_up_sandbox_uses_recreated_token() -> None:
         assert "steps.cleanup-token.outputs.token != ''" in sweep["if"]
 
 
-@allure.title(
-    "テスト環境につなぐ pecot-workflow のテストには、Scenario ごとにトークンを作る App の鍵を渡す"
-)
+@allure.title("テスト環境のリポにつなぐテストには、Scenario ごとにトークンを作る App の鍵を渡す")
 def test_run_checks_passes_scenario_app_keys() -> None:
-    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、`pecot-workflow:test-features-github` のときだけ渡すことを確認します。"""
+    """`system-tests` の job の `Run checks` の step のテストです。App の 2 つの鍵を、target が `test-features-github` のテストスイートのときだけ渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("Run checks の step の env を読む"):
         env = _step("system-tests", "Run checks")["env"]
-    with then_step("App の鍵は pecot-workflow:test-features-github のときだけ渡る"):
+    with then_step("App の鍵は test-features-github のテストスイートのときだけ渡る"):
         assert env["PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID"] == (
-            "${{ matrix.lane == 'pecot-workflow:test-features-github'"
+            "${{ endsWith(matrix.lane, ':test-features-github')"
             " && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}"
         )
         assert env["PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY"] == (
-            "${{ matrix.lane == 'pecot-workflow:test-features-github'"
+            "${{ endsWith(matrix.lane, ':test-features-github')"
             " && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
         )
         assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
@@ -302,12 +317,14 @@ def _split(tmp_path: Path, lanes: list[dict[str, str]]) -> dict[str, str]:
 
 @allure.title("テスト環境と AWS の鍵を読むテストスイートだけを、system-tests の一覧に分ける")
 def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
-    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には `pecot-workflow:test-features-github` と `pecot-tools:test-features-aws` だけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
+    """`lanes` の job の `Split test lanes` の step のテストです。`system_lanes` には、target が `test-features-github` と `test-features-aws` のテストスイートだけが入ります。残りは `test_lanes` に元の順で残ることを確認します。"""
     with given_step("外の鍵を読むテストスイートとほかのテストスイートを含む一覧がある"):
         lanes = [
             {"lane": name, "slug": name.replace(":", "-")}
             for name in (
                 "ci:test-lib",
+                "pecot-actions:test-features",
+                "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
                 "pecot-visual:test-features",
                 "pecot-workflow:test-features-github",
@@ -315,11 +332,11 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
         ]
     with when_step("一覧を分ける step を実行する"):
         out = _split(tmp_path, lanes)
-    with then_step("外の鍵を読む 2 つだけが system の一覧に入る"):
-        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[3]]
-        assert out["system_count"] == "2"
-        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[2]]
-        assert out["test_count"] == "2"
+    with then_step("外の鍵を読む 3 つだけが system の一覧に入る"):
+        assert json.loads(out["system_lanes"]) == [lanes[2], lanes[3], lanes[5]]
+        assert out["system_count"] == "3"
+        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[1], lanes[4]]
+        assert out["test_count"] == "3"
 
 
 @allure.title(

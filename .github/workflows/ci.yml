@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           jq -rn --argjson lanes "$LANES" '
-            ["pecot-workflow:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "pecot-tools:test-features-aws"] as $outside
             | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
             | ($lanes - $system) as $tests
             | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
@@ -463,8 +463,7 @@ jobs:
       packages: read
       pull-requests: read
       id-token: write
-    # テスト環境のシナリオは 13 本を順に動かし、1 本 1〜6 分かかる。空いているテスト環境を待つ上限の 50 分を足す。
-    timeout-minutes: ${{ matrix.lane == 'pecot-workflow:test-features-github' && 170 || 45 }}
+    timeout-minutes: ${{ endsWith(matrix.lane, ':test-features-github') && 170 || 45 }}
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
@@ -475,6 +474,8 @@ jobs:
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
       # 変更した Scenario のキーの配列。空なら、すべての Scenario を実行する。
       PECOT_TEST_FEATURES_SCENARIOS: ${{ matrix.scenarios }}
+      # 同じ run の 2 つの job が、一時的なリポの連番を重ねないようにする。
+      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || 0 }}
       DEVCONTAINER_ENV: |
         CHECKS_LANE
         CHECKS_NAME
@@ -516,7 +517,7 @@ jobs:
       # 入力が変わっていると、test-features.mjs が Scenario を実行せずに終了コード 75 で終了し、次の step からテスト環境で実行する。
       - name: Use previous result
         id: previous
-        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.nxdl.outcome == 'success'
+        if: endsWith(matrix.lane, ':test-features-github') && steps.nxdl.outcome == 'success'
         env:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           PECOT_TEST_FEATURES_CACHE_ONLY: '1'
@@ -529,7 +530,7 @@ jobs:
       # テスト環境に作るものの名前に入れる番号。PR と Issue の番号は重ならないので、手での確かめと混ざらない。
       - name: Set sandbox number
         id: sandbox
-        if: matrix.lane == 'pecot-workflow:test-features-github'
+        if: endsWith(matrix.lane, ':test-features-github')
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.merge_group.head_ref }}
@@ -546,7 +547,7 @@ jobs:
       # リポを作成するので、トークンの対象をリポで絞らない。
       - name: Create sandbox token
         id: sandbox-token
-        if: matrix.lane == 'pecot-workflow:test-features-github' && steps.previous.outputs.used != 'true'
+        if: endsWith(matrix.lane, ':test-features-github') && steps.previous.outputs.used != 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
@@ -569,7 +570,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create 1 > "$RUNNER_TEMP/sandbox-repo"
+          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
           cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
 
@@ -582,7 +583,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create 2 > "$RUNNER_TEMP/sandbox-repo-second"
+          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
           cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
 
@@ -601,8 +602,8 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
-          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ matrix.lane == 'pecot-workflow:test-features-github' && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
-          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ matrix.lane == 'pecot-workflow:test-features-github' && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ endsWith(matrix.lane, ':test-features-github') && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ endsWith(matrix.lane, ':test-features-github') && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
           PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-aws' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
           PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
           PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
@@ -621,14 +622,21 @@ jobs:
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
 
-      # Scenario が作成したボードは、リポを削除しても残るので閉じる。片付けに失敗しても、テストの結果は変えない。
+      # Scenario が作成したボードは、リポを削除しても残るので閉じる。ボードを作成する Scenario は pecot-actions だけにあるので、ほかの job は閉じない。
+      # 片付けに失敗しても、テストの結果は変えない。
       - name: Clean up sandbox
         if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-repo.outputs.repository != '' && steps.sandbox.outputs.number != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
           SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
-        run: plugins/pecot-workflow/cli/bin/sandbox-sweep.sh --issue "$SANDBOX_NUMBER"
+        run: |
+          set -euo pipefail
+          args=(--issue "$SANDBOX_NUMBER")
+          if [ "$CHECKS_LANE" != pecot-actions:test-features-github ]; then
+            args+=(--keep-boards)
+          fi
+          plugins/pecot-workflow/cli/bin/sandbox-sweep.sh "${args[@]}"
 
       # 作成の途中で失敗したリポも削除できるよう、名前を run から求める。削除できなくても、次の run が削除する。
       - name: Delete sandbox repositories
@@ -638,8 +646,8 @@ jobs:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-2"
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
 
       - *restore-owner
       - *job-summary

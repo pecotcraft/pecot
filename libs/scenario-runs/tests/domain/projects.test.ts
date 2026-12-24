@@ -28,7 +28,7 @@ describe('scenarioProject', () => {
     thenStepSync('シナリオを持つ project は features を返し、ほかは例外にする', () => {
       expect(found.plugin).toBe('plugins/pecot-coordinator/features')
       expect(found.library).toBe('libs/scenario-runs/features')
-      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'scenario-runs'].join('・')
+      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'pecot-actions', 'scenario-runs'].join('・')
       expect(found.other).toBe(`シナリオを持つ project ではありません: workflow-core（${projects}）`)
     })
   })

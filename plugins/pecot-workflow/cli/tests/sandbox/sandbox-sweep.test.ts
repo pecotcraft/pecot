@@ -381,6 +381,20 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
+    it('--keep-boards を指定すると、題に接頭辞のある組織のボードを閉じない', async () => {
+      await explains('`--keep-boards` を指定した場合のテストです。題に `cuj 456-ab12` のある開いた組織のボードが存在しても、ボードの一覧を読まず、ボードを閉じる呼び出しが 1 件も存在しないことを確認します。')
+      givenStepSync('gh のテストダブルに、456 の使い捨てのボードを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.boards({ number: 41, title: '[cuj 456-ab12] 作ったボード' })
+      })
+      const result = whenStepSync('--keep-boards と --issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--keep-boards', '--issue', '456'))
+      thenStepSync('ボードの一覧を読まず、何も書き換えない', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['片付けるものは 0 件'])
+        expect(environment.calls().filter(call => call.startsWith('project '))).toStrictEqual([])
+      })
+    })
+
     it('すべての gh の呼び出しが、テスト環境のリポジトリとボードだけを指す', async () => {
       await explains('gh の呼び出しの宛先のテストです。すべての呼び出しがテスト環境リポジトリかボード（番号 3）だけを指し、一覧の取得に `--paginate` が付くことを確認します。')
       givenStepSync('gh のテストダブルに、456・457・4560 のものを置く', () => {

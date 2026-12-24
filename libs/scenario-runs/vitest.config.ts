@@ -19,7 +19,7 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       include: ['src/**/*.ts'],
       // step 定義は test-features と、プラグインの test-features-* の cucumber-js が動かす
-      exclude: ['src/**/tests/**', 'src/cucumber/**'],
+      exclude: ['src/**/tests/**', 'src/cucumber/**', 'src/cucumber-github/**'],
       thresholds: {
         lines: 90,
         branches: 90,

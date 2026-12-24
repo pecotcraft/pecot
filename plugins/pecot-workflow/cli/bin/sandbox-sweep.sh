@@ -3,6 +3,7 @@
 #
 #   --issue <番号>  その Issue の番号を持つものだけを片付ける。
 #   --dry-run       片付けるものを出すだけで、書き換えない。
+#   --keep-boards   組織のボードを閉じない。ボードの一覧はリポで限定できないので、ボードを作成しない job が指定する。
 #   --restore-main  main の .github/workflows を、Scenario が作っていない最新の commit の中身に戻す。
 #
 # 書き先は PECOT_SANDBOX_REPOSITORY と PECOT_SANDBOX_PROJECT_NUMBER で替えられる。既定は pecot-sandbox とボード 3。
@@ -17,6 +18,7 @@ PROJECT="${PECOT_SANDBOX_PROJECT_NUMBER:-3}"
 NUM='[0-9]+'
 DRY_RUN=false
 RESTORE_MAIN=false
+KEEP_BOARDS=false
 
 die() {
     echo "error: $*" >&2
@@ -35,11 +37,15 @@ while [ "$#" -gt 0 ]; do
             DRY_RUN=true
             shift
             ;;
+        --keep-boards)
+            KEEP_BOARDS=true
+            shift
+            ;;
         --restore-main)
             RESTORE_MAIN=true
             shift
             ;;
-        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run | --restore-main)" ;;
+        *) die "未対応の引数: $1 (使用可能: --issue <番号> | --dry-run | --keep-boards | --restore-main)" ;;
     esac
 done
 
@@ -67,7 +73,10 @@ issues_json=$(read_list "Issue・PR の一覧" api "repos/$REPO/issues?state=ope
 # スキルが作るブランチ（feat/<説明>/<番号> など）は接頭辞を持たないので、題に接頭辞のある Issue の番号で拾う。閉じた Issue も含める
 # 使い捨てのボードは、App の権限（organization-projects: write）で消せないので閉じる
 all_issues_json=$(read_list "閉じたものを含む Issue の一覧" api "repos/$REPO/issues?state=all&per_page=100" --paginate)
-projects_json=$(read_list "組織のボードの一覧" project list --owner "$OWNER" --format json --limit 1000)
+projects_json='{"projects":[]}'
+if [ "$KEEP_BOARDS" = false ]; then
+    projects_json=$(read_list "組織のボードの一覧" project list --owner "$OWNER" --format json --limit 1000)
+fi
 # shellcheck disable=SC2016 # $owner などは GraphQL の変数
 query='query($owner: String!, $number: Int!, $endCursor: String) { organization(login: $owner) { projectV2(number: $number) { items(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isArchived content { __typename ... on Issue { number title repository { nameWithOwner } } ... on PullRequest { number title repository { nameWithOwner } } } } } } } }'
 cards_json=$(read_list "ボードのカードの一覧" api graphql --paginate -f owner="$OWNER" -F number="$PROJECT" -f query="$query")
