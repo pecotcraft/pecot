@@ -65,28 +65,25 @@ Issue の無い作業を依頼されたときと、Issue の起票を依頼さ�
 
 #### テンプレートの記入
 
-pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。resource はタイプに応じて次から選ぶ。
+pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。機能追加・改善は `pecot-template://issue/task`、バグ修正は `pecot-template://issue/bug` を使う。
 
-- 機能追加・改善: `pecot-template://issue/task`
-- バグ修正: `pecot-template://issue/bug`
-
-利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、[利用者の Issue のテンプレート](references/user-templates.md) のとおりに本文を作成する。frontmatter の値は、上のテンプレートのファイルに設定する。
-
-できたファイルを編集する。GitHub のテンプレートを使わないときの本文は、テンプレート冒頭コメントの `読者:`・`書き方:` に従って埋める。
+本文は、テンプレート冒頭コメントの `読者:`・`書き方:` に従って書く。
 frontmatter には、`title`・`owner`・`repo`・`blocked_by` を設定する。親があれば、`parent_owner`・`parent_repo`・`parent_issue_number` も設定する。
-利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類（`pecot-lane`）の値を指定したときだけ、`project_fields` に書く。
+
+利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで指定したときだけ、次のとおりにする。
+
+- GitHub のテンプレートの使用: 本文を [利用者の Issue のテンプレート](references/user-templates.md) のとおりに作成する
+- 分類（`pecot-lane`）の値: `project_fields` に書く
 
 #### 確認と作成
 
-[GitHub に公式の MCP で書く](references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。公式の MCP のつなぎ方は、同じページの「公式の MCP をつなぐ」にある。
+[GitHub に公式の MCP で書く](references/github-write.md) の「Issue を作る」の手順で、pecot-workflow の MCP ツール `issue_check` に通す。続けて Issue を作り、前提とボードの欄を書く。
 
 - 作業の依頼では、通した内容でそのまま Issue を作る
 - 起票の依頼では、利用者が内容を確かめてから Issue を作る
   1. 通した題と本文の全文を、親と判断の理由・前提・Issue を置く列と一緒に返信へ書く
   2. この内容で起票してよいかを決定のカードで聞き、手番を終える
   3. 起票を選ばれたら、示した題と本文を `issue_check` に通し、通ればそのまま作る。題か本文を直したときは、直した全文で 1 からやり直す
-
-公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
 
 利用者がスレッドの一覧で作業を見分けられるよう、起票の直後に、スレッドの名前を `#<起票した Issue の番号> <スレッドの作業の目的>` に変更する。例: `#123 検索の絞り込みを追加する Issue を起票する`
 変更には、スレッドのツール `rename_thread` を使う。

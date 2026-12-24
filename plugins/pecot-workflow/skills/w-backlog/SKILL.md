@@ -20,22 +20,12 @@ argument-hint: "[Epic の内容]"
 
 ### Step 1: ボードを確認する
 
-pecot-workflow の MCP ツール `issue_judge` を使って、ボードの状態を確かめる。
-
-| ステータス | 意味 |
-|-----------|------|
-| Active | 別ワークツリーで作業中 |
-| Ready | 今、着手できるタスク |
-| Blocked | 前提を待っているタスク（pecot が置く。ボードに無ければ、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ボードのフィールドを追加・修正する」の手順で足す） |
-| Pending | 人が後回しにした（Epic／タスク） |
-| Backlog | Epic置き場 |
+pecot-workflow の MCP ツール `issue_judge` で、ボードの状態を読む。
+ボードに `Blocked` の列が無ければ、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ボードのフィールドを追加・修正する」の手順で足す。
 
 ### Step 2: 既存Epicを確認
 
-Backlog内に類似のEpicがないか確認する。
-
-- 類似Epicがある場合は、統合や調整を提案する
-- 重複する Epic を作らないよう、Backlog を確かめてから Step 3 へ進む
+Backlog の列に類似の Epic があれば、統合か調整を利用者に提案する。
 
 ### Step 3: Epic の範囲を確かめる
 
@@ -44,49 +34,33 @@ Backlog内に類似のEpicがないか確認する。
 - 依頼から目的を読み取れない
 - 名詞の指すものの候補が 2 つ以上ある（例: 「設定」が、製品の既定の値か、利用者が記入した値か）
 
-範囲はこの Step で決め、Step 6 では決めた範囲で書いた題と本文を確かめる。目的を果たす方法・対象の絞り込みなどの細部は、Epic の分解（`/pecot-w:w-breakdown`）で決める。
+目的を果たす方法・対象の絞り込みなどの細部は、Epic の分解（`/pecot-w:w-breakdown`）で決める。
 
 ### Step 4: 集約リポジトリの確認
 
-Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_get` を使って、集約リポジトリ（`aggregation_repo`）の設定を確かめる。
+pecot-workflow の MCP ツール `project_get`（`key: "aggregation_repo"`）で、集約リポジトリの設定を読む。設定があれば、Epic をそのリポに作る。利用者が実装するリポの名前を挙げたときも、まず集約リポジトリに作る案を示す。
 
-- **設定済み** → Step 5 へ進む
-- **未設定** → 決定のカードで次の 2 つから選んでもらい、答えで分岐する
+設定が無ければ、決定のカードで次の 2 つから選んでもらう。後から Epic を移さずに済むよう、「先に設定する」を推奨にする。
 
 | 選択肢の名前 | 動作 |
 |---|---|
 | 先に設定する | [設定ファイルへの設定の追加](references/config-edit.md) に従って集約リポジトリを聞き、設定ファイルに追加してから Step 5 へ進む |
-| 個別のリポジトリに作る | 分散運用で Step 5 へ進む。作成時は `owner`・`repo` が必須 |
-
-既存 Epic の移送を避けるため、「先に設定する」を推奨にする。
+| 個別のリポジトリに作る | 作るリポを `owner`・`repo` に書く |
 
 ### Step 5: Epic の題と本文を書く
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/epic` を読み、Epic のテンプレートのファイルを作る
-2. できたファイルを編集する
-   - YAMLフロントマターを設定する
-   - Issue本文を記述する（テンプレート冒頭コメントの `読者:`・`書き方:` に従う）
-   - 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、本文を [利用者の Issue のテンプレート](references/user-templates.md) のとおりに作成する
+2. テンプレート冒頭コメントの `読者:`・`書き方:` に従い、frontmatter と本文を書く。題とカードの列は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) のとおりにする
 3. pecot-workflow の MCP ツール `issue_check` に通す
 
-GitHub のテンプレートを使わないときは、ツールが出力したファイルのセクション構造を保って本文を埋める。テンプレート冒頭コメントの `読者:`（Epic を分解する人）の判断に使う情報だけを書く。
+利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで指定したときだけ、次のとおりにする。
 
-#### YAML フロントマターの設定
-
-`title`（必須）を、`[Epic]` で始めて設定する。
-
-利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類（`pecot-lane`）の値を指定したときだけ、`project_fields` に書く。どちらにも無ければ空のままにする。
-
-#### 作成先のリポジトリ
-
-- 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
-- 集約リポジトリ未設定（Step 4 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
-- ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
-- 題とカードの列は、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) のとおりにする
+- GitHub のテンプレートの使用: 本文を [利用者の Issue のテンプレート](references/user-templates.md) のとおりに作成する
+- 分類（`pecot-lane`）の値: `project_fields` に書く
 
 ### Step 6: 起票する内容を確かめる
 
-1. Step 5 で書いた題と本文の全文を、スレッドに投稿して利用者に示す。ファイルと `issue_check` に渡した文は、利用者には見えない
+1. Step 5 で書いた題と本文の全文を、スレッドに投稿して利用者に示す
 2. 投稿した題と本文で起票してよいかを、決定のカードで利用者に聞く
 
 | 選択肢の名前 | 動作 |
@@ -96,8 +70,7 @@ GitHub のテンプレートを使わないときは、ツールが出力した�
 
 ### Step 7: Epic Issueを作成
 
-公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」。
-公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある
+[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」の手順で、Epic を作り、ボードに足して欄を書く。
 
 利用者がスレッドの一覧で作業を見分けられるよう、起票の直後に、スレッドの名前を `#<起票した Epic の番号> <スレッドの作業の目的>` に変更する。例: `#123 検索の絞り込みの Epic を起票する`
 変更には、スレッドのツール `rename_thread` を使う。
@@ -106,8 +79,4 @@ GitHub のテンプレートを使わないときは、ツールが出力した�
 
 ### Step 8: 完了報告
 
-ユーザーに以下を報告する。
-
-- 作成したEpic Issue番号・タイトル
-- Epic概要（何を実現するか）
-- 次のステップの案内: このEpicからタスクを切り出すには `/pecot-w:w-ready` を使う
+作成した Epic の番号・題と、何を実現するかを利用者に伝える。タスクを切り出すには `/pecot-w:w-ready` を使うよう案内する。
