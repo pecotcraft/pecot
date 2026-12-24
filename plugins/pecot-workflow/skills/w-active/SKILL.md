@@ -30,7 +30,7 @@ Ready のタスクへの着手を利用者に頼まれたとき、このスキ�
 
 #### 着手できるタスクの一覧
 
-pecot-workflow の MCP ツール `board_show` を使って、いま着手できる Issue を調べる。`board_show` に渡すものは [ボードの現在の状態を読む](references/board-state.md) にある。
+pecot-workflow の MCP ツール `issue_judge` を使って、いま着手できる Issue を調べる。`issue_judge` に渡すものは [ボードの現在の状態を読む](references/board-state.md) にある。
 
 着手できる Issue だけを、次の表で利用者に示す。
 
@@ -40,7 +40,7 @@ pecot-workflow の MCP ツール `board_show` を使って、いま着手でき�
 
 別の Issue の上にスタックして着手するものは、タイトルの後ろに「（#N の上にスタックする）」と添える。
 
-`board_show` の `lanes` が空でなければ、表を `lanes` の値ごとの節に分け、各 Issue を `pecot-lane` の値の節に入れる。
+`issue_judge` の `lanes` が空でなければ、表を `lanes` の値ごとの節に分け、各 Issue を `pecot-lane` の値の節に入れる。
 値の無い Issue は「値なし」の節にまとめる。着手できる Issue の無い値も節を立て、表の代わりに「なし」と書く。
 `lanes` が空なら、1 つの表のままにする。
 

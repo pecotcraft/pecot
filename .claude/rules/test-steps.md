@@ -50,9 +50,9 @@ step の名前の先頭の目印（`Given:` など）は、このリポ独自の
 
 ```ts
 it('Ready の Issue が 2 件あると、番号の順に並べて返す', async () => {
-  await explains('board_show の一覧の並びのテストです。Ready の Issue が複数ある場合に、番号の小さい順に返すことを確認します。')
+  await explains('issue_judge の一覧の並びのテストです。Ready の Issue が複数ある場合に、番号の小さい順に返すことを確認します。')
   const board = await givenStep('ボードに Ready の Issue が 2 件ある', () => makeBoard([12, 7]))
-  const result = await whenStep('board_show を呼び出す', () => boardShow(board))
+  const result = await whenStep('issue_judge を呼び出す', () => issueJudge(board))
   await thenStep('2 件を番号の順に返す', () => {
     expect(result.items.map((item) => item.number)).toEqual([7, 12])
   })

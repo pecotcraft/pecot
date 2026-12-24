@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
-// board_show。公式の MCP で読んだボードのカードを表にし、前提を読んだ Ready・Blocked の Issue に着手の判定を付ける。GitHub を読まず書かない
+// issue_judge。前提を読んだ Ready・Blocked の Issue に着手できるかを判定し、公式の MCP で読んだボードのカードの表に付ける。GitHub を読まず書かない
 import { z } from 'zod'
 
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
-import { InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
 import { boardItemKey, formatBoardOutput } from '@pecot/workflow-core/domain/format.js'
 import type { BoardItem } from '@pecot/workflow-core/domain/format.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
@@ -11,8 +10,7 @@ import { LANE_FIELD_NAME, summarizeLanes } from '@pecot/workflow-core/domain/lan
 import type { LaneSummary } from '@pecot/workflow-core/domain/lanes.js'
 import { describeReadiness, describeUnknown } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
-import { parseOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { BOARD_SHOW_OUTPUT } from '@pecot/workflow-core/commands-shared/board-show-output.js'
+import { ISSUE_JUDGE_OUTPUT } from '@pecot/workflow-core/commands-shared/issue-judge-output.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { requireActiveConfig, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -32,21 +30,11 @@ import { dependencyReads, judgeFromReads } from './readiness-reads.js'
 const DISPLAY_STATUSES: ReadonlySet<string> = new Set(['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review'])
 const JUDGED_STATUSES: ReadonlySet<string> = new Set(['Ready', 'Blocked'])
 
-type BoardShowData = z.input<typeof BOARD_SHOW_OUTPUT>
+type IssueJudgeData = z.input<typeof ISSUE_JUDGE_OUTPUT>
 
 const READ_ITEM_PAGES = z.array(z.unknown()).min(1).describe('Results of projects_list with method list_project_items, every page: pass the field IDs of pecot-status, Status and pecot-lane in fields')
 
-const BOARD_SHOW_INPUT = z.strictObject({
-  json: z.boolean().default(false).describe('Output as JSON'),
-  repo: z.string().superRefine((value, context) => {
-    try {
-      parseOwnerRepository(value)
-    }
-    catch (error: unknown) {
-      if (!(error instanceof InvalidValueError)) throw error
-      context.addIssue({ code: 'custom', message: `must be in 'owner/repo' form: ${error.message}` })
-    }
-  }).optional().describe('Show only the items of this repository (owner/repo)'),
+const ISSUE_JUDGE_INPUT = z.strictObject({
   reads: z.object({
     items: READ_ITEM_PAGES,
     fields: z.unknown().describe('Result of projects_list with method list_project_fields'),
@@ -56,7 +44,7 @@ const BOARD_SHOW_INPUT = z.strictObject({
   }).describe('Results of the official GitHub MCP reads'),
 })
 
-type ShowInput = z.output<typeof BOARD_SHOW_INPUT>
+type JudgeInput = z.output<typeof ISSUE_JUDGE_INPUT>
 
 function mismatchNote(count: number): string {
   const subject = count === 1 ? '1 Ready or Blocked Issue may be' : `${String(count)} Ready or Blocked Issues may be`
@@ -154,7 +142,7 @@ function readPages(output: Readonly<Output>, pages: readonly unknown[]): readonl
   return parsed.flatMap(page => page.items.items ?? [])
 }
 
-function show(output: Readonly<Output<BoardShowData>>, input: Readonly<ShowInput>): void {
+function judge(output: Readonly<Output<IssueJudgeData>>, input: Readonly<JudgeInput>): void {
   const config = requireActiveConfig(output)
   const projectItems = readPages(output, input.reads.items)
   const parsed = parseReads(output, { issues: input.reads.issues, project_fields: input.reads.fields, pull_requests: input.reads.pull_requests }, config)
@@ -163,8 +151,7 @@ function show(output: Readonly<Output<BoardShowData>>, input: Readonly<ShowInput
   if (board === undefined) return stopWith(output, 'reads.fields is required: read the board fields with projects_list (method list_project_fields)', 'invalid-input', USAGE_EXIT_CODE)
   if (board.workflow === undefined) output.warning('the board has no pecot-status field: the items have no column')
   const all = projectItems.flatMap(item => boardItemOf(item, board) ?? [])
-  const open = all.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow))
-  const items = input.repo === undefined ? open : open.filter(item => item.content.repository === input.repo)
+  const items = all.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow))
   const dependencies = dependencyReads(output, input.reads.blocked_by ?? [])
   for (const problem of dependencies.problems) output.warning(`${problem.field}: ${problem.message}`)
   const judgments = judgeItems(items, { reads, blockedBy: dependencies.reads, board, config })
@@ -179,27 +166,26 @@ function show(output: Readonly<Output<BoardShowData>>, input: Readonly<ShowInput
     lane: item.lane ?? JSON_NULL,
     isStartable: item.workflow === 'Ready' && readinessOf(item)?.kind === 'startable',
   })))]
-  const data = {
+  output.result({
     board: { items: items.map(item => ({ ...item, content: { ...item.content, labels: [...item.content.labels ?? []] }, readiness: readinessOf(item) })) },
     lanes,
-  }
-  output.result({ ...data, mismatches: judgments.mismatches })
-  const heading = input.repo === undefined ? '## Board status' : `## Board status (filter: ${input.repo})`
-  output.data(input.json ? JSON.stringify(data, undefined, 2) : [heading, '', formatBoardOutput(items, judgments.texts), ...lanesSection(lanes)].join('\n'))
+    mismatches: judgments.mismatches,
+  })
+  output.data(['## Board status', '', formatBoardOutput(items, judgments.texts), ...lanesSection(lanes)].join('\n'))
 }
 
-const boardShowCommand = defineTool({
-  name: 'board_show',
-  title: 'Show board dashboard',
-  description: 'Show the open items of the project board by column, the readiness of the Ready and Blocked Issues whose prerequisites were read, and the Issues per pecot-lane value. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
-  input: BOARD_SHOW_INPUT,
-  hasOwnRepo: true,
+const issueJudgeCommand = defineTool({
+  name: 'issue_judge',
+  title: 'Judge Issue readiness',
+  description: 'Judge whether work can start on the Ready and Blocked Issues whose prerequisites were read, and list the open items of the project board by column with the Issues per pecot-lane value. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  input: ISSUE_JUDGE_INPUT,
+  rejectsRepo: true,
   openWorld: false,
-  output: BOARD_SHOW_OUTPUT,
+  output: ISSUE_JUDGE_OUTPUT,
   run: (input, io) => {
-    show(createOutput<BoardShowData>(false, io), input)
+    judge(createOutput<IssueJudgeData>(false, io), input)
     return Promise.resolve(0)
   },
 })
 
-export const BOARD_SHOW_TOOLS: readonly ToolDefinition[] = [boardShowCommand]
+export const ISSUE_JUDGE_TOOLS: readonly ToolDefinition[] = [issueJudgeCommand]

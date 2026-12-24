@@ -7,7 +7,7 @@ import { COMMAND_GROUPS, COMMAND_VERBS, toolNameViolations } from '../names.js'
 describe('toolNameViolations', () => {
   it('グループの一覧の語と語彙の動詞なら、違反を返さない', async () => {
     await explains('ツール名の規則の違反を求める関数（`toolNameViolations`）のテストです。`issue_check` や `issue_dependency_check` のように、グループと最後の動詞で構成されたツール名の場合に、違反が 1 件も返らないことを確認します。')
-    const names = givenStepSync('グループと動詞で構成された 5 つのツール名がある', () => ['issue_check', 'board_show', 'session_finish', 'issue_dependency_check', 'issue_comment_check'])
+    const names = givenStepSync('グループと動詞で構成された 5 つのツール名がある', () => ['issue_check', 'issue_judge', 'session_finish', 'issue_dependency_check', 'issue_comment_check'])
     const violations = whenStepSync('ツール名の規則の違反を求める', () => toolNameViolations(names))
     thenStepSync('違反を 1 件も返さない', () => {
       expect(violations).toEqual([])
@@ -54,12 +54,12 @@ describe('COMMAND_GROUPS と COMMAND_VERBS', () => {
     })
   })
 
-  it('グループは 12 個で、決めた順に並ぶ', async () => {
-    await explains('ツールのグループ（`COMMAND_GROUPS`）のテストです。`project`・`board`・`issue`・`issue_dependency` など 12 個のグループが、決めた順序で並ぶことを確認します。')
+  it('グループは 11 個で、決めた順に並ぶ', async () => {
+    await explains('ツールのグループ（`COMMAND_GROUPS`）のテストです。`project`・`issue`・`issue_dependency` など 11 個のグループが、決めた順序で並ぶことを確認します。')
     const groups = givenStepSync('ツールのグループの一覧がある', () => COMMAND_GROUPS)
     const groupNames = whenStepSync('グループの名前を順に取り出す', () => groups.map(group => group.name))
-    thenStepSync('12 個のグループが決めた順に並ぶ', () => {
-      expect(groupNames).toEqual(['project', 'board', 'issue', 'issue_dependency', 'issue_comment', 'session', 'pr', 'pr_attachment', 'release', 'branch', 'workflow', 'app'])
+    thenStepSync('11 個のグループが決めた順に並ぶ', () => {
+      expect(groupNames).toEqual(['project', 'issue', 'issue_dependency', 'issue_comment', 'session', 'pr', 'pr_attachment', 'release', 'branch', 'workflow', 'app'])
     })
   })
 })

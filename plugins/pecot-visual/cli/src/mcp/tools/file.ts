@@ -19,7 +19,7 @@ import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import type { DeckLintInput } from '../../domain/slidev-theme/deck-lint-input.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import { referencesDirectoriesOf } from '../../domain/slidev-theme/references.js'
-import { resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { findTalkThemeDependency, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
 import { DEPENDENCY_RECOVERY_HINT } from '../../infra/_shared/dependency-root.js'
 import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { spawnPromise } from '../../infra/_shared/process.js'
@@ -488,12 +488,47 @@ function validatorFailureReason(result: Readonly<SpawnResult>, output: string): 
 interface SharedReferenceModule {
   readonly extractFrontmatterText: (text: string) => string | null
   readonly parseFrontmatter: (text: string) => unknown
+  readonly findFrontmatterError: (text: string) => { readonly line: number, readonly reason: string } | null
 }
 
 function isSharedReferenceModule(value: unknown): value is SharedReferenceModule {
   return isRecord(value)
     && typeof value['extractFrontmatterText'] === 'function'
     && typeof value['parseFrontmatter'] === 'function'
+    && typeof value['findFrontmatterError'] === 'function'
+}
+
+/**
+規約を取得できない理由。message は、そのまま通知の本文になる。
+*/
+class ConventionsUnavailableError extends Error {
+  public override readonly name = 'ConventionsUnavailableError'
+}
+
+async function loadSharedReferenceModule(): Promise<SharedReferenceModule> {
+  const shared = path.join(assetsDirectory(), 'scripts', 'eslint', '_shared', 'dist', 'index.js')
+  if (!isFile(shared)) {
+    throw new ConventionsUnavailableError(`The page parser is missing (${shared}).\n${RECOVERY_LINE}`)
+  }
+  const module_: unknown = await import(pathToFileURL(physicalPath(shared)).href)
+  if (!isSharedReferenceModule(module_)) {
+    throw new ConventionsUnavailableError(`The page parser lacks the required functions (${shared}).\n${RECOVERY_LINE}`)
+  }
+  return module_
+}
+
+/**
+ページの layout。layout の指定が無いか、参照の YAML の名前にならなければ undefined。
+*/
+function layoutOf(shared: Readonly<SharedReferenceModule>, source: string): string | undefined {
+  const failure = shared.findFrontmatterError(source)
+  if (failure !== null) {
+    throw new ConventionsUnavailableError(`The page frontmatter could not be read at line ${String(failure.line)}: ${failure.reason}`)
+  }
+  const frontmatter = shared.parseFrontmatter(source)
+  const layout = isRecord(frontmatter) ? frontmatter['layout'] : undefined
+  // `../` と、`_template` などの内部ファイルを弾く。
+  return typeof layout === 'string' && /^[a-z0-9][\w.-]*$/i.test(layout) ? layout : undefined
 }
 
 /**
@@ -502,7 +537,13 @@ function isSharedReferenceModule(value: unknown): value is SharedReferenceModule
 */
 function sectionBlocks(source: string): readonly string[] {
   const { contents, errors } = parseDocument(source)
-  if (errors.length > 0 || !isMap(contents) || contents.flow === true) return []
+  const failure = errors.at(0)
+  if (failure !== undefined) throw failure
+  if (!isMap(contents)) return []
+  if (contents.flow === true) {
+    if (contents.items.every(({ key }) => !isScalar(key) || !LAYOUT_SECTION_KEYS.has(key.value))) return []
+    throw new Error('the top level is a flow mapping ({ ... }), so the sections cannot be quoted; write one key per line')
+  }
   const starts = contents.items.map(({ key }) => source.lastIndexOf('\n', key.range[0]) + 1)
   return contents.items.flatMap(({ key }, index) => {
     if (!isScalar(key) || !LAYOUT_SECTION_KEYS.has(key.value)) return []
@@ -511,37 +552,67 @@ function sectionBlocks(source: string): readonly string[] {
   })
 }
 
-async function briefFile(input: Readonly<FileInput>): Promise<CallToolResult> {
-  const file = locateFile(input)
-  // slides.md は束ねる側なので対象外。判定装置ではないので、出せないときは何も知らせない。
-  if (file?.talkRoot === undefined || !isPagesMarkdown(file.relative)) return hookResult()
+function readSections(yamlPath: string): readonly string[] {
   try {
-    const shared = path.join(assetsDirectory(), 'scripts', 'eslint', '_shared', 'dist', 'index.js')
-    if (!isFile(shared)) return hookResult()
-    const theme = await readThemeLint(file.talkRoot)
-    if (!theme.ok || theme.lint.referencesDirectories.length === 0) return hookResult()
-    const directories = theme.lint.referencesDirectories
-    const physicalDirectory = physicalPath(file.directory)
-    if (directories.some(directory => physicalPath(directory) === physicalDirectory)) return hookResult()
+    return sectionBlocks(readFileSync(yamlPath, 'utf8'))
+  }
+  catch (error: unknown) {
+    throw new ConventionsUnavailableError(`The reference yaml could not be read (${yamlPath}): ${formatError(error)}`, { cause: error })
+  }
+}
 
-    const module_: unknown = await import(pathToFileURL(physicalPath(shared)).href)
-    if (!isSharedReferenceModule(module_)) return hookResult()
-    const source = readFileSync(file.filePath, 'utf8')
-    if (module_.extractFrontmatterText(source) === null) return hookResult()
-    const frontmatter = module_.parseFrontmatter(source)
-    const layout = isRecord(frontmatter) ? frontmatter['layout'] : undefined
-    // `../` と、`_template` などの内部ファイルを弾く。
-    if (typeof layout !== 'string' || !/^[a-z0-9][\w.-]*$/i.test(layout)) return hookResult()
-    const yamlPath = directories.map(directory => path.join(directory, `${layout}.yaml`)).find(candidate => existsSync(candidate))
-    if (yamlPath === undefined) return hookResult()
-    const sections = sectionBlocks(readFileSync(yamlPath, 'utf8'))
-    if (sections.length === 0) return hookResult()
-
-    const capped = capContext(CONTEXT_MAX_LAYOUT, /./, 'lines', `${yamlPath}:\n\n${sections.join('\n\n')}`)
-    return hookResult(`${capped.body}${withNote(capped)}`)
+/**
+slides.md にテーマの指定が無いか。reason の theme-none は、パスで指定したテーマも含むので使わない。
+*/
+async function isThemeUnspecified(talkRoot: string): Promise<boolean> {
+  try {
+    return await findTalkThemeDependency(new NodeThemeFiles(), talkRoot) === undefined
   }
   catch {
-    return hookResult()
+    return false
+  }
+}
+
+/**
+編集したページの規約。対応する規約が無ければ undefined、取得できなければ例外にする。
+*/
+async function findConventions(file: Readonly<EditedFile>, talkRoot: string): Promise<string | undefined> {
+  const shared = await loadSharedReferenceModule()
+  // テーマより先に読む。layout の無いページでは、テーマの誤りを知らせない。
+  const layout = layoutOf(shared, readFileSync(file.filePath, 'utf8'))
+  if (layout === undefined) return undefined
+
+  const references = await locateReferences(talkRoot)
+  if (!references.ok) {
+    if (await isThemeUnspecified(talkRoot)) return undefined
+    throw new ConventionsUnavailableError(themeFailureLine(references, true))
+  }
+  const { directories } = references
+  const physicalDirectory = physicalPath(file.directory)
+  if (directories.some(directory => physicalPath(directory) === physicalDirectory)) return undefined
+
+  const yamlPath = directories.map(directory => path.join(directory, `${layout}.yaml`)).find(candidate => existsSync(candidate))
+  if (yamlPath === undefined) return undefined
+  const sections = readSections(yamlPath)
+  return sections.length === 0 ? undefined : `${yamlPath}:\n\n${sections.join('\n\n')}`
+}
+
+async function briefFile(input: Readonly<FileInput>): Promise<CallToolResult> {
+  const file = locateFile(input)
+  // slides.md は束ねる側なので対象外
+  if (file?.talkRoot === undefined || !isPagesMarkdown(file.relative)) return hookResult()
+  try {
+    const conventions = await findConventions(file, file.talkRoot)
+    if (conventions === undefined) return hookResult()
+    const capped = capContext(CONTEXT_MAX_LAYOUT, /./, 'lines', conventions)
+    return hookResult(`${capped.body}${withNote(capped)}`)
+  }
+  catch (error: unknown) {
+    const reason = error instanceof ConventionsUnavailableError
+      ? error.message
+      : `An unexpected error occurred: ${formatError(error)}`
+    return hookResult(hookMessage('warning', `layout conventions not provided: ${file.filePath}\n${reason}\n`
+      + 'The conventions for the layout of this page could not be obtained.'))
   }
 }
 
@@ -602,6 +673,6 @@ export const fileBriefTool: ToolDefinition = fileTool(
   'file_brief',
   'Brief layout conventions',
   'Returns the status, best_practices and anti_patterns sections, verbatim, of the reference yaml for the layout '
-  + 'of an edited page under pages/ in a talk-dir, with the yaml path. It does not judge the page. ' + HOOK_NOTE,
+  + 'of an edited page under pages/ in a talk-dir, with the yaml path. When the conventions cannot be obtained, it reports the reason instead. It does not judge the page. ' + HOOK_NOTE,
   async input => briefFile(input),
 )

@@ -222,6 +222,25 @@ describe('buildArguments', () => {
     })
   })
 
+  it('fixedArguments は、入力の引数の後、--output json の前に追加する', async () => {
+    await explains('awscli に渡す引数を組み立てる `buildArguments` のテストです。`fixedArguments` に `--page-size 1000` を宣言したエントリで、入力の有無に関係なく、入力の引数の後、`--output json` の前にその引数が並ぶことを確認します。')
+    const entry = givenStepSync('fixedArguments を宣言したエントリがある', () => entryOf({
+      inputs: [inputOf({ name: 'max_items', kind: 'integer', awsFlag: '--max-items' })],
+      fixedArguments: ['--page-size', '1000'],
+    }))
+
+    const withoutInput = whenStepSync('入力なしで引数を組み立てる', () => buildArguments(entry, {}))
+    const withInput = whenStepSync('max_items を指定して引数を組み立てる', () => buildArguments(entry, { max_items: 5 }))
+    thenStepSync('どちらも --output json の前に --page-size 1000 が並ぶ', () => {
+      expect(withoutInput).toEqual([
+        'logs', 'describe-log-groups', '--page-size', '1000', '--output', 'json', '--no-cli-pager',
+      ])
+      expect(withInput).toEqual([
+        'logs', 'describe-log-groups', '--max-items', '5', '--page-size', '1000', '--output', 'json', '--no-cli-pager',
+      ])
+    })
+  })
+
   it('awsFlag と positional のどちらも持たない入力は、引数に含めない', async () => {
     await explains('awscli に渡す引数を組み立てる `buildArguments` のテストです。検証専用の `overwrite` に `true` を渡した場合でも、引数にフラグが含まれないことを確認します。')
     // overwrite のような検証専用の入力。

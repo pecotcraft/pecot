@@ -630,3 +630,74 @@ def test_dropped_report_outputs_no_kind(
         assert code == 0
         assert output.read_text(encoding="utf-8") == "side=\nkind=\npr=\nhead_sha=\nopen_prs=[3]\n"
         assert "- 種類: -" in capsys.readouterr().out
+
+
+@allure.title(
+    "{label}の内容に誤りがあると、誤りをログと job summary に表示し、終了コード 1 で終了する"
+)
+@pytest.mark.parametrize(
+    ("label", "run", "artifact", "tar_name"),
+    [
+        ("定義書", _run(), "pages-side-dev", "site.tar"),
+        ("テストレポート", _report_run(), "test-report-dev", "report.tar"),
+    ],
+    ids=["site", "report"],
+)
+def test_broken_content_fails_the_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    label: str,
+    run: dict[str, object],
+    artifact: str,
+    tar_name: str,
+) -> None:
+    """存在しないページへのリンクを含む開発版の定義書かテストレポートの run を、`verify.main` で処理した場合のテストです。終了コードが 1 になり、リンクのあるページとリンク先がログ（標準エラー出力）と job summary（標準出力）に表示され、公開する内容が出力先に置かれないことを確認します。"""
+    with given_step("存在しないページへのリンクを含む tar の artifact と、出力先がある"):
+        api = FakeApi(
+            _responses(
+                run,
+                **{
+                    f"repos/{REPO}/actions/runs/7/artifacts?per_page=100": {
+                        "artifacts": [{"name": artifact}]
+                    },
+                },
+            )
+        )
+
+        def download(repo: str, run_id: str, artifact: str, dest: Path) -> None:
+            dest.mkdir(parents=True)
+            _tar(dest / tar_name, {"./index.html": '<a href="none.html">x</a>'})
+
+        monkeypatch.setattr(verify, "gh_api", api)
+        monkeypatch.setattr(verify, "download", download)
+        output = tmp_path / "output"
+        output.write_text("", encoding="utf-8")
+        monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+        out = tmp_path / "verified"
+    with when_step("verify.main で run を検証する"):
+        code = verify.main(["verify.py", "--run-id", "7", "--repo", REPO, "--out", str(out)])
+    with then_step("終了コード 1 で、誤りをログと job summary に表示し、公開する内容を渡さない"):
+        assert code == 1
+        problem = "`index.html`: `none.html` の先がありません"
+        printed = capsys.readouterr()
+        assert problem in printed.err
+        assert problem in printed.out
+        assert not out.exists()
+        assert output.read_text(encoding="utf-8") == "side=\nkind=\npr=\nhead_sha=\nopen_prs=[3]\n"
+
+
+@allure.title("内容の誤りの文は、GitHub Actions のコマンドとして実行されない形でログに表示する")
+def test_problems_in_the_log_are_not_workflow_commands(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """改行と `::error::` を含むリンクの誤りを `log_problems` に渡した場合のテストです。誤りが 1 行で表示され、コマンドの処理を止める `::stop-commands::` と、再開するコマンドの間に入ることを確認します。"""
+    with given_step("改行とコマンドの形の文を含む誤りがある"):
+        problems = ["`a.html`: `x\n::error::y` の先がありません"]
+    with when_step("誤りをログに表示する"):
+        verify.log_problems(problems)
+    with then_step("コマンドの処理を止める行と再開する行の間に、誤りを 1 行で表示する"):
+        lines = capsys.readouterr().err.splitlines()
+        token = lines[1].removeprefix("::stop-commands::")
+        assert token and token != lines[1]
+        assert lines[2:] == ["- `a.html`: `x ::error::y` の先がありません", f"::{token}::"]

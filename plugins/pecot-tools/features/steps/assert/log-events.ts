@@ -139,3 +139,39 @@ Then(/^結果の detail が、`(\w+)` と `(\w+)` の両方の名前を含む$/,
   const detail = String(structured['detail'])
   assert.deepEqual([first, second].filter(name => !detail.includes(name)), [], detail)
 })
+
+/**
+tools/list が返した aws_logs_get_log_events の説明。項目を指定すると、スキーマのその項目の説明を返す
+*/
+function listedDescription(world: AssertWorld, schema?: 'inputSchema' | 'outputSchema', field = ''): string {
+  const tool = sessionOf(world).listedTools.find(({ name }) => name === 'aws_logs_get_log_events')
+  assert.ok(tool, 'tools/list に aws_logs_get_log_events がありません')
+  if (schema === undefined) return tool.description ?? ''
+  // eslint-disable-next-line security/detect-object-injection -- schema は 2 つの固定の名前
+  const property: unknown = Object.entries(tool[schema]?.properties ?? {}).find(([name]) => name === field)?.[1]
+  return isRecord(property) ? String(property['description']) : ''
+}
+
+Then('`aws_logs_get_log_events` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this), /pass nextForwardToken from the response as next_token and set start_from_head to true\b/)
+})
+
+Then('入力の `next_token` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this, 'inputSchema', 'next_token'), /With nextForwardToken, set start_from_head to true\b/)
+})
+
+Then('入力の `start_from_head` の説明が、`nextForwardToken` には `true` が必要だと案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this, 'inputSchema', 'start_from_head'), /Must be true when next_token is a nextForwardToken\b/)
+})
+
+Then('出力の `nextForwardToken` の説明が、`start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this, 'outputSchema', 'nextForwardToken'), /as next_token and set start_from_head to true\b/)
+})
+
+Then('`aws_logs_get_log_events` の説明が、古いイベントの取得に `nextBackwardToken` を使用するよう案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this), /To get older events, pass nextBackwardToken as next_token\b/)
+})
+
+Then('出力の `nextBackwardToken` の説明が、古いイベントの取得に使用する値だと案内する', function (this: AssertWorld) {
+  assert.match(listedDescription(this, 'outputSchema', 'nextBackwardToken'), /To get older events, pass it as next_token\b/)
+})

@@ -1,5 +1,5 @@
 // MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo と directory を合成する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
 import { z } from 'zod'
 
 import { BaseError } from '../domain/errors.js'
@@ -159,6 +159,10 @@ export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject>
   */
   readonly hasOwnRepo?: boolean
   /**
+  `repo` を受け付けない印。真なら、共通の repo を入力に足さず、渡された `repo` を知らない入力として止める
+  */
+  readonly rejectsRepo?: boolean
+  /**
   自分の `directory` を持つ印。真なら input に `directory` を書ける（検証は directorySchema）
   */
   readonly hasOwnDirectory?: boolean
@@ -279,6 +283,7 @@ export function defineTool<Input extends z.ZodObject, Output extends z.ZodObject
     if (hasField && !owned.has(name)) throw new TypeError(`input の ${name} は全ツールに足す入力の予約名です`)
     if (!hasField && owned.has(name)) throw new TypeError(`${flag} のツールは input に ${name} が要ります`)
   }
+  if (spec.rejectsRepo === true && owned.has('repo')) throw new TypeError('hasOwnRepo のツールは rejectsRepo を持てません')
   // 定義書の data の成功の側を閉じた型（additionalProperties: false）にするため
   if (!(spec.output.def.catchall instanceof z.ZodNever)) throw new TypeError('output は z.strictObject で書きます')
   // 同じ名前だと outputSchema では共通の項目が、失敗の値では output が勝ち、結果が outputSchema に合わなくなる
@@ -287,7 +292,7 @@ export function defineTool<Input extends z.ZodObject, Output extends z.ZodObject
   const isReadOnly = COMMAND_VERBS.some(verb => verb.name === spec.name.slice(spec.name.lastIndexOf('_') + 1) && verb.readOnly === true)
   if (!isReadOnly && spec.writes === undefined) throw new TypeError('書き込む動詞のツールは writes が要ります')
   if (isReadOnly && spec.writes !== undefined) throw new TypeError('読むだけの動詞のツールは writes を持てません')
-  const isShared = (name: string): boolean => OWNABLE.some(item => item.name === name && !owned.has(item.name))
+  const isShared = (name: string): boolean => OWNABLE.some(item => item.name === name && !owned.has(item.name)) && !(name === 'repo' && spec.rejectsRepo === true)
   const input = spec.input.safeExtend(Object.fromEntries(Object.entries(GLOBAL_SHAPE).filter(([name]) => isShared(name))))
   const parse = (raw: Readonly<Record<string, unknown>>): PreparedCommand => {
     // 検証は spec.input で行う（全体の refine を保つ）。共通の項目は strictObject が拒むので外し、別に検証する

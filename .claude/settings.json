@@ -53,7 +53,7 @@
       "mcp__plugin_pecot-w_pecot-workflow__issue_check",
       "mcp__plugin_pecot-w_pecot-workflow__issue_dependency_check",
       "mcp__plugin_pecot-w_pecot-workflow__issue_comment_check",
-      "mcp__plugin_pecot-w_pecot-workflow__board_show",
+      "mcp__plugin_pecot-w_pecot-workflow__issue_judge",
       "mcp__plugin_pecot-w_pecot-workflow__branch_check",
       "mcp__plugin_pecot-w_pecot-workflow__pr_check",
       "mcp__plugin_pecot-w_pecot-workflow__session_show",

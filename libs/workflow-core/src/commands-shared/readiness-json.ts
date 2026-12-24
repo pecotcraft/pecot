@@ -1,4 +1,4 @@
-// 判定（Readiness）を JSON に出す形。GitHub を読まない値だけを置き、cli の board_show から辿れるようにする。
+// 判定（Readiness）を JSON に出す形。GitHub を読まない値だけを置き、cli の issue_judge から辿れるようにする。
 import { z } from 'zod'
 
 import { JSON_NULL } from '../domain/json-null.js'
@@ -22,7 +22,7 @@ export const READINESS_JSON = z.strictObject({
 export type ReadinessJson = z.input<typeof READINESS_JSON>
 
 /**
-board show の判定。前提を読めなかった Issue の kind は unknown
+issue_judge の判定。前提を読めなかった Issue の kind は unknown
 */
 export type BoardReadinessJson = Omit<ReadinessJson, 'kind'> & { readonly kind: ReadinessJson['kind'] | 'unknown' }
 

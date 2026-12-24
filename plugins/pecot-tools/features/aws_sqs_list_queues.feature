@@ -30,3 +30,21 @@ Feature: aws_sqs_list_queues
         """
       Then 結果に isError が無い
       Then 結果の structuredContent に `QueueUrls` が無く、`lines` が空の配列になる
+
+    @system-integration
+    Scenario: キューが 1,001 件あると、1,001 件の URL を返す
+      Given SQS に、キューが 1,001 件ある
+      When 利用者のエージェントが、MCP のクライアントから `aws_sqs_list_queues` を `{}` で呼び出す
+        """
+        {"name": "aws_sqs_list_queues", "arguments": {}}
+        """
+      Then 結果の structuredContent の `QueueUrls` が、1,001 件のキューの URL になる
+
+    @system
+    Scenario: 接頭辞の一致するキューが 1,001 件あると、1,001 件の URL を返す
+      Given SQS に、`orders-` で始まる名前のキュー 1,001 件と、キュー `payments-events` がある
+      When 利用者のエージェントが、MCP のクライアントから `aws_sqs_list_queues` を `{"queue_name_prefix": "orders-"}` で呼び出す
+        """
+        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "orders-"}}
+        """
+      Then 結果の structuredContent の `QueueUrls` が、名前が `orders-` で始まる 1,001 件のキューの URL になる

@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { LIMIT_BYTES } from './limits.js'
+import { awscliCalls, callLines, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { startSqsServer } from './sqs-server.js'
 
 interface Queue {
   readonly url: string
@@ -111,4 +113,96 @@ Then('結果の structuredContent に `QueueUrls` が無く、`lines` が空の�
   const structured = structuredOf(lastCallOf(sessionOf(this)))
   assert.deepEqual(structured, { lines: [] })
   assertPrefixReceived(this)
+})
+
+/**
+SQS の ListQueues が、1 回の応答で返すキューの上限
+*/
+const PAGE_SIZE = 1000
+const NEXT_TOKEN_PLACEHOLDER = '<nextToken の値>'
+
+/**
+Given で用意したキューの URL の全件
+*/
+const manyQueueUrls = new WeakMap<AssertWorld, readonly string[]>()
+
+function countOf(text: string): number {
+  return Number(text.replaceAll(',', ''))
+}
+
+function numberedQueueUrls(prefix: string, count: number): readonly string[] {
+  return Array.from({ length: count }, (_, index) =>
+    `https://sqs.ap-northeast-1.amazonaws.com/123456789012/${prefix}${String(index + 1).padStart(4, '0')}`)
+}
+
+/**
+awscli と同じ、インデントが 4 文字の JSON
+*/
+function queueUrlsOutput(queueUrls: readonly string[]): { readonly stdout: string } {
+  return { stdout: JSON.stringify({ QueueUrls: queueUrls }, undefined, 4) }
+}
+
+/**
+awscli と SQS の動作に合わせて、`--page-size` を受け取らないテストダブルは、先頭の 1,000 件だけを出力する
+*/
+function installPagedOutput(world: AssertWorld, urls: readonly string[]): void {
+  installFakeOutput(sessionOf(world), queueUrlsOutput(urls.slice(0, PAGE_SIZE)), {
+    option: '--page-size',
+    outputs: { [String(PAGE_SIZE)]: queueUrlsOutput(urls) },
+  })
+}
+
+Given(/^SQS に、キューが ([\d,]+) 件ある$/, async function (this: AssertWorld, count: string) {
+  const urls = numberedQueueUrls('queue-', countOf(count))
+  manyQueueUrls.set(this, urls)
+  const session = sessionOf(this)
+  if (session.level === '@system-integration') await startSqsServer(session, urls)
+  else installPagedOutput(this, urls)
+})
+
+Given(/^SQS に、`([\w-]+)` で始まる名前のキュー ([\d,]+) 件と、キュー `[\w-]+` がある$/, function (this: AssertWorld, prefix: string, count: string) {
+  const urls = numberedQueueUrls(prefix, countOf(count))
+  manyQueueUrls.set(this, urls)
+  installPagedOutput(this, urls)
+})
+
+Given(/^利用者のエージェントが、`aws_sqs_list_queues` を `\{"max_items": 1000\}` で呼び出した結果の `nextToken` を保存している$/, async function (this: AssertWorld) {
+  const call = await callTool(sessionOf(this), 'aws_sqs_list_queues', { max_items: PAGE_SIZE })
+  const { nextToken } = structuredOf(call)
+  assert.equal(typeof nextToken, 'string', '1 回目の結果に nextToken がありません')
+})
+
+When('利用者のエージェントが、その値を `starting_token` に、`1000` を `max_items` に指定して `aws_sqs_list_queues` を呼び出す', async function (this: AssertWorld, block: string) {
+  const session = sessionOf(this)
+  const { nextToken } = structuredOf(lastCallOf(session))
+  await callLines(session, block.replace(NEXT_TOKEN_PLACEHOLDER, () => String(nextToken)))
+})
+
+/**
+結果の URL を、Given で用意したキューの start 番目から count 件と比べる
+*/
+function assertManyQueueUrls(world: AssertWorld, start: number, count: number): void {
+  const expected = (manyQueueUrls.get(world) ?? []).slice(start, start + count)
+  assert.equal(expected.length, count)
+  const structured = structuredOf(lastCallOf(sessionOf(world)))
+  assert.deepEqual(structured['QueueUrls'], expected)
+}
+
+Then(/^結果の structuredContent の `QueueUrls` が、(?:先頭の )?([\d,]+) 件のキューの URL になる$/, function (this: AssertWorld, count: string) {
+  assertManyQueueUrls(this, 0, countOf(count))
+})
+
+Then(/^結果の structuredContent の `QueueUrls` が、残りの (\d+) 件のキューの URL になる$/, function (this: AssertWorld, count: string) {
+  assertManyQueueUrls(this, PAGE_SIZE, Number(count))
+})
+
+Then(/^結果の structuredContent の `QueueUrls` が、名前が `[\w-]+` で始まる ([\d,]+) 件のキューの URL になる$/, function (this: AssertWorld, count: string) {
+  assertManyQueueUrls(this, 0, countOf(count))
+  assertPrefixReceived(this)
+})
+
+Then('結果の structuredContent の `output` が、キューの URL の一覧の先頭の 256 KiB になる', function (this: AssertWorld) {
+  const { stdout } = queueUrlsOutput(manyQueueUrls.get(this) ?? [])
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.equal(structured['output'], stdout.slice(0, LIMIT_BYTES))
 })

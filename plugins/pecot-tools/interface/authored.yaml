@@ -842,15 +842,16 @@ entries:
       limit: 返すイベントの数の上限です（1〜10000）。
       log_group_name: 対象のロググループの名前です。
       log_stream_name: 対象のログストリームの名前です。
-      next_token: '前の応答の `nextForwardToken` か `nextBackwardToken` です。'
+      next_token: '前の応答の `nextForwardToken` か `nextBackwardToken` です。`nextForwardToken` を指定するときは、`start_from_head` を `true` にします。'
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
-      start_from_head: '`true` にすると、古いイベントから先に返します。'
+      start_from_head: '`true` にすると、古いイベントから先に返します。`next_token` に `nextForwardToken` を指定するときは、`true` にします。'
       start_time: 開始時刻です（UNIX エポックからのミリ秒）。
     constraints: []
     details:
       - 'ログストリーム 1 つのイベントを返します。API のページ送りのトークンは、結果の最上位に入ります。'
-      - '続きを取得するには、応答の `nextForwardToken` を `next_token` に渡します。'
+      - '新しいイベントを取得するには、応答の `nextForwardToken` を `next_token` に指定し、`start_from_head` を `true` にします。'
+      - '古いイベントを取得するには、応答の `nextBackwardToken` を `next_token` に指定します。'
     stdin: none
     output:
       format: none
@@ -858,8 +859,8 @@ entries:
       fields:
         events: 'ログイベントの配列です。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
-        nextBackwardToken: '古い向きに続きを取るトークンです。'
-        nextForwardToken: '新しい向きに続きを取るトークンです。続きを取るときは、この値を `next_token` に渡します。'
+        nextBackwardToken: '古い向きに続きを取るトークンです。古いイベントを取得するときは、この値を `next_token` に指定します。'
+        nextForwardToken: '新しい向きに続きを取るトークンです。新しいイベントを取得するときは、この値を `next_token` に指定し、`start_from_head` を `true` にします。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
         truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
     diagnostics: default

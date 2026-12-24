@@ -2,6 +2,7 @@
 
 判定は provenance.py、tar の確かめは store.py（定義書は side_check、レポートは report_check）が持つ。
 リリース版の材料の求め直しは release_sources.py が持つ。ここは API と git を呼んで、それらに渡すだけにする。
+受けた run の中身に問題があると 1 で終わる。公開の対象でない run は 0 で終わる。
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import argparse
 import base64
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -179,6 +181,21 @@ def check_side(
     return problems
 
 
+def log_problems(problems: list[str]) -> None:
+    """問題を job のログ（標準エラー出力）に出す。標準出力は、ワークフローが job summary に書く。
+
+    文には artifact の中のパスとリンクが入るので、ワークフローのコマンドとして実行されないようにする。
+    """
+    token = secrets.token_hex(16)
+    lines = [
+        "側の中身に問題があるので、公開しません:",
+        f"::stop-commands::{token}",
+        *(f"- {' '.join(problem.split())}" for problem in problems),
+        f"::{token}::",
+    ]
+    print("\n".join(lines), file=sys.stderr, flush=True)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", required=True)
@@ -189,6 +206,7 @@ def main(argv: list[str]) -> int:
 
     verdict, opened = judge(gh_api, args.repo, args.run_id)
     side, reason = verdict.side, verdict.reason
+    problems: list[str] = []
     if side is not None and verdict.artifact is not None:
         raw = args.out.parent / "pages-raw"
         shutil.rmtree(raw, ignore_errors=True)
@@ -197,6 +215,7 @@ def main(argv: list[str]) -> int:
         problems = check_side(verdict, raw, args.main_ref, record)
         if problems:
             side, reason = None, "側の中身を捨てた: " + " / ".join(problems)
+            log_problems(problems)
         else:
             args.out.mkdir(parents=True, exist_ok=True)
             for name in (name for names in _FILES.values() for name in names):
@@ -223,7 +242,7 @@ def main(argv: list[str]) -> int:
     print(f"- コミット: `{verdict.head_sha or '-'}`")
     print(f"- 理由: {reason}")
     print(f"- 開いている PR: {', '.join(f'#{n}' for n in opened) or 'なし'}")
-    return 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

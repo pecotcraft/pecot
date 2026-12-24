@@ -8,9 +8,12 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { assertNotWaited } from './concurrency.js'
-import { ensureTalk, talkOf, useInstalledHook } from './hook-notice.js'
+import { assertNoticed, ensureTalk, talkOf, useInstalledHook } from './hook-notice.js'
+import { inWork, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
+import { createTalkDirectory } from './visual.js'
 
+const PROJECT = '/work/talk'
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const CONTEXT_MAX_BYTES = 3500
 
@@ -28,6 +31,8 @@ const FLAT_ANTI_PATTERNS = 'anti_patterns:\n- \'見出しに文章を書く\''
 const FLAT_COMMENT = '# 避ける書き方'
 const MEMO_PRACTICES = 'best_practices:\n  - \'要点を 3 つまでにする\''
 const MEMO_ANTI_PATTERNS = 'anti_patterns:\n  - \'本文を貼り付ける\''
+const BROKEN_REFERENCE = 'best_practices:\n  - 項目\nanti_patterns\n'
+const NOT_PROVIDED = 'layout conventions not provided'
 const LONG_PRACTICES = ['best_practices:', ...Array.from({ length: 100 }, (_, index) => `  - '長い規約の項目 ${String(index + 1)} は、上限を超える量の確認に使う'`)]
 
 // file_brief を呼び出す直前の、ページと参照の YAML の内容
@@ -51,7 +56,18 @@ function writePage(talk: string, page: string, layout?: string): void {
 }
 
 async function runFileBrief(world: AssertWorld, block: string): Promise<void> {
-  await invokeTool(world, 'file_brief', parseInput(block.replaceAll('<talk-dir>', () => talkOf(world))))
+  await invokeTool(world, 'file_brief', parseInput(block.includes('<talk-dir>') ? block.replaceAll('<talk-dir>', () => talkOf(world)) : block))
+}
+
+// 入力が /work/talk を指す Scenario では、Given が Slidev のプロジェクトをそのディレクトリに作成する
+function projectOf(world: AssertWorld, block: string): string {
+  return block.includes('<talk-dir>') ? talkOf(world) : inWork(world, PROJECT)
+}
+
+async function createProject(world: AssertWorld): Promise<string> {
+  const directory = await createTalkDirectory(world, { name: 'talk', themeName: 'theme' })
+  useInProcess(world)
+  return directory
 }
 
 function contextOf(world: AssertWorld): string {
@@ -145,16 +161,41 @@ Given(/^talk-dir に `layout: ([\w-]+)` のページ `(pages\/[\w-]+\.md)` が�
   writePage(await ensureTalk(this), page, layout)
 })
 
+// ---- 規約を取得できない原因 ----
+
+Given(/^`\/work\/talk` に `layout: ([\w-]+)` のページ `(pages\/[\w-]+\.md)` がある$/, function (this: AssertWorld, layout: string, page: string) {
+  writePage(inWork(this, PROJECT), page, layout)
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の `references\/broken\.yaml` に、構文の誤りがある$/, async function (this: AssertWorld) {
+  writeText(talkReference(await createProject(this), 'broken'), BROKEN_REFERENCE)
+})
+
+Given('テーマの `plain` の参照の YAML に、規約の節が記述されている', function (this: AssertWorld) {
+  requireKeys(themeReference(inWork(this, PROJECT), 'plain'), ['best_practices', 'anti_patterns'])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` のテーマの `pecot-theme\.json` に、JSON の構文の誤りがある$/, async function (this: AssertWorld) {
+  const talk = await createProject(this)
+  writePage(talk, 'pages/cover.md', 'plain')
+  writeText(path.join(talk, 'node_modules', THEME_PACKAGE, 'pecot-theme.json'), '{ "layouts": ')
+})
+
 // ---- 編集とフックの実行 ----
 
-When(/^エージェントが (.*)`([\w/-]+\.md)` を(作成|編集|もう一度編集)し、フックが次の入力で `file_brief` を実行する$/, async function (this: AssertWorld, page: string, file: string, action: string, block: string) {
-  const talk = talkOf(this)
+When(/^エージェントが ?(.*)`([\w/-]+\.md)` を(作成|編集|もう一度編集)し、フックが次の入力で `file_brief` を実行する$/, async function (this: AssertWorld, page: string, file: string, action: string, block: string) {
+  const talk = projectOf(this, block)
   const layout = /layout: ([\w-]+)/.exec(page)?.[1]
   const edited = path.join(talk, file)
   if (action === '作成') writePage(talk, file, layout)
   else appendFileSync(edited, '\n追記した本文です。\n')
   const watched = [edited, ...(layout === undefined ? [] : [themeReference(talk, layout), talkReference(talk, layout)])].filter(candidate => existsSync(candidate))
   before.set(this, new Map(watched.map(candidate => [candidate, readFileSync(candidate, 'utf8')])))
+  await runFileBrief(this, block)
+})
+
+When(/^エージェントが `(pages\/sales\.md)` のフロントマターに `(heading: [^`]+)` と記述し、フックが次の入力で `file_brief` を実行する$/, async function (this: AssertWorld, page: string, heading: string, block: string) {
+  writeText(path.join(projectOf(this, block), page), `---\nlayout: plain\n${heading}\n---\n`)
   await runFileBrief(this, block)
 })
 
@@ -214,4 +255,27 @@ Then('実行中のツールが完了する前に、結果の `additionalContext`
   assertNotWaited(this)
   const yaml = themeReference(talkOf(this), 'plain')
   assert.equal(contextOf(this), brief(yaml, PLAIN_SECTIONS))
+})
+
+Then('結果の `additionalContext` に、`plain` の規約の節が記載される', function (this: AssertWorld) {
+  const yaml = themeReference(inWork(this, PROJECT), 'plain')
+  assert.equal(contextOf(this), brief(yaml, PLAIN_SECTIONS))
+})
+
+// ---- 規約を取得できない理由の通知 ----
+
+Then('結果の `additionalContext` に、規約を取得できないこと・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
+  assertNoticed(this, [NOT_PROVIDED, '(reason: theme-unlinked)', 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'])
+})
+
+Then(/^結果の `additionalContext` に、規約を取得できないこと・`references\/broken\.yaml` のパス・YAML の誤りの内容が記載される$/, function (this: AssertWorld) {
+  assertNoticed(this, [NOT_PROVIDED, talkReference(inWork(this, PROJECT), 'broken'), 'Implicit map keys need to be followed by map values at line 3'])
+})
+
+Then(/^結果の `additionalContext` に、規約を取得できないこと・`pages\/sales\.md` のパス・行番号と誤りの内容が記載される$/, function (this: AssertWorld) {
+  assertNoticed(this, [NOT_PROVIDED, path.join(inWork(this, PROJECT), 'pages', 'sales.md'), 'line 3: bad indentation of a mapping entry'])
+})
+
+Then('結果の `additionalContext` に、`pecot-theme.json` の誤りが記載される', function (this: AssertWorld) {
+  assertNoticed(this, [NOT_PROVIDED, 'pecot-theme.json', 'JSON'])
 })
