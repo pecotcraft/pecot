@@ -70,10 +70,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-ATHENA-GET-QUERY-EXECUTION-01
-        pattern: event
-        statement: '`query_execution_id` を渡して呼ぶと、awscli の `athena get-query-execution` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+    behaviors: []
   PT-AWS-ATHENA-GET-QUERY-RESULTS:
     summary: 終わった Athena のクエリの結果の行を返します。
     arguments:
