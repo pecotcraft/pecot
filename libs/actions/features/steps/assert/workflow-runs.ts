@@ -164,7 +164,7 @@ Given('ボードに、開いている Issue と、その Issue を待つ Blocked
   stateOf(this).hasWaitingIssue = true
 })
 
-Given('本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前の末尾が `\\/` と、開いている Issue の番号である', function (this: World) {
+Given('本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前が `\\/` と、開いている Issue の番号で終わる', function (this: World) {
   stateOf(this).responses.push(...mergedPullRequest())
 })
 
@@ -182,7 +182,7 @@ Given('その PR に、bot が投稿した `## Findings` で始まる指摘の�
 })
 
 // bot のコメントだけを選ぶのは gh に渡す jq のフィルタなので、gh のテストダブルは空の一覧を返す
-Given('その PR にあるコメントは、人が投稿した `## Findings` で始まるコメントだけである', function (this: World) {
+Given('その PR には、人が投稿した `## Findings` で始まるコメントだけがある', function (this: World) {
   stateOf(this).hasBotFindings = false
 })
 
@@ -435,7 +435,7 @@ Then('結果の `delete_branch_on_merge` と `default_branch` が、リポの設
   expectEqual('結果', { delete_branch_on_merge: result['delete_branch_on_merge'], default_branch: result['default_branch'] }, { delete_branch_on_merge, default_branch })
 })
 
-Then('リポの設定は、起動する前と同じである', function (this: World) {
+Then('リポの設定は、起動する前から変わらない', function (this: World) {
   const writes = githubOf(this).requests().filter(request => request.type === 'graphql' || request.method !== 'GET')
   expectEqual('書き込みの要求', writes, [])
 })

@@ -165,7 +165,7 @@ Given('{word}.yml がある', function (this: World, name: string) {
   stateOf(this).workflow = readTemplate(name)
 })
 
-Given('{word}.yml があり、変数 {word} の値が {word} である', function (this: World, name: string, variable: string, value: string) {
+Given('{word}.yml があり、変数 {word} に {word} を設定している', function (this: World, name: string, variable: string, value: string) {
   const state = stateOf(this)
   state.workflow = readTemplate(name)
   state.variables = { [variable]: value }

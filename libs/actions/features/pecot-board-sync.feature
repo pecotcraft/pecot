@@ -32,7 +32,7 @@ Feature: pecot-board-sync
     Scenario: 末尾が `/` と番号のブランチの PR をマージすると、PR の Issue が閉じ、その Issue を待っていた Issue が Ready になる
       Given 利用者のリポに、`pecot-board-sync.yml` がある
       And ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある
-      And 本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前の末尾が `/` と、開いている Issue の番号である
+      And 本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前が `/` と、開いている Issue の番号で終わる
       When 利用者が、その PR をマージする
         """
         {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "main"}}}}

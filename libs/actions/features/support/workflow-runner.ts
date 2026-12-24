@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは実行ごとの一時ディレクトリと、commit した actions/ の下だけ */
-// GitHub Actions の runner のテストダブル。ワークフローの job と step を、GitHub に接続せずに実行する。
+// GitHub Actions の runner のテストダブル。ワークフローの job と step を、GitHub へ接続せずに実行する。
 import { execFile } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

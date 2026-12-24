@@ -136,7 +136,7 @@ Feature: pecot-review
 
     @component
     Scenario: 変数で語句を変えると、変えた語句のコメントでレビューの job が実行される
-      Given pecot-review.yml があり、変数 PECOT_REVIEW_TRIGGER_PHRASE の値が @reviewbot である
+      Given pecot-review.yml があり、変数 PECOT_REVIEW_TRIGGER_PHRASE に @reviewbot を設定している
       When 書き込みの権限を持つ人が PR に `@reviewbot` とコメントし、issue_comment の契機で run が起こる
         """
         {"event_name": "issue_comment", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "created", "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@reviewbot", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
@@ -169,7 +169,7 @@ Feature: pecot-review
     @system
     Scenario: 人が投稿した `## Findings` のコメントだけがある PR に commit を push すると、PR がレビューされる
       Given 利用者のリポに、`pecot-review.yml` と、開いている PR がある
-      And その PR にあるコメントは、人が投稿した `## Findings` で始まるコメントだけである
+      And その PR には、人が投稿した `## Findings` で始まるコメントだけがある
       When 利用者が、その PR のブランチに commit を push する
         """
         {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "synchronize", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}

@@ -863,7 +863,7 @@ Then('渡した名前のブランチが、テスト環境のリポの Issue に�
   const issue = numberOf(this, 'issue')
   const branch = `${target.branchPrefix}/${String(issue)}`
   const linked = gh(['issue', 'develop', '--list', String(issue), '-R', target.repo])
-  if (linked.split('\n').every(line => line.split('\t', 1)[0] !== branch)) throw new Error(`Issue #${String(issue)} に紐づくブランチに ${branch} がありません: ${linked}`)
+  if (linked.split('\n').every(line => line.split('\t', 1)[0] !== branch)) throw new Error(`Issue #${String(issue)} に紐づくブランチの中に ${branch} がありません: ${linked}`)
 })
 
 Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT の設定が、テスト環境のリポの設定と同じになる', function (this: AssertWorld, index: number) {

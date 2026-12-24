@@ -167,4 +167,4 @@ Feature: pecot-github-ops
         {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}, "inputs": {"operation": "repo-settings", "request_id": "r1", "params": "{}"}}}
         """
       Then 結果の `delete_branch_on_merge` と `default_branch` が、リポの設定の値と同じになる
-      And リポの設定は、起動する前と同じである
+      And リポの設定は、起動する前から変わらない

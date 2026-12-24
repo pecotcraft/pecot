@@ -35,7 +35,7 @@ function evaluate(expression: string, contexts: Contexts, status: JobStatus): da
 }
 
 /**
-式の値を、runner が input と環境変数に渡す文字列にする
+式の値を、runner が input と環境変数へ渡す文字列に変換する
 */
 export function evaluateText(expression: string, contexts: Contexts, status: JobStatus): string {
   return evaluate(expression, contexts, status).coerceString()

@@ -48,7 +48,7 @@ export interface WorkflowFile {
   readonly jobs: readonly WorkflowJob[]
 }
 
-// runner のテストダブルが動作に反映しない設定が書かれたら、黙って無視せずに失敗にする
+// runner のテストダブルが動作に反映しない設定が書かれたら、無視せずに例外を投げる
 const SUPPORTED: Readonly<Record<'workflow' | 'trigger' | 'job' | 'step', readonly string[]>> = {
   workflow: ['name', 'run-name', 'on', 'permissions', 'jobs'],
   trigger: ['types', 'inputs'],
