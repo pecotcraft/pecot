@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # シナリオが公式の GitHub MCP サーバを stdio で起動するため、実行ファイルを写す。版は actions/workflows/pecot-review.yml と同じ。
-FROM ghcr.io/github/github-mcp-server:v2.4.1@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6 AS github-mcp-server
+FROM ghcr.io/github/github-mcp-server:v2.4.2@sha256:ee8e77d5aef64020a222d95900fc91064259dfd683b71db315c79a618d8eec97 AS github-mcp-server
 
 FROM mcr.microsoft.com/devcontainers/base:ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742
 
