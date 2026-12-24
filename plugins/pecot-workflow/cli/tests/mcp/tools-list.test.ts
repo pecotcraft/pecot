@@ -30,7 +30,7 @@ const WithRepositorySchema = z.object({ properties: z.object({ repo: RepositoryS
 
 const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), additionalProperties: z.unknown() })
 // Issue #771 の、interface/authored.yaml の effects がすべて read のツール
-const READ_ONLY_TOOLS = ['board_check', 'board_show', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
+const READ_ONLY_TOOLS = ['board_check', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
 // 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
 const ADDITIVE_TOOLS = ['app_create', 'pr_attachment_create', 'pr_attachment_render', 'session_start']
 const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'project_link', 'project_set', 'project_unset', 'session_finish', 'session_start']
@@ -307,13 +307,13 @@ describe('tools/list', () => {
     })
   })
 
-  it('全ツールが入力 repo（文字列）を持つ', async () => {
-    await explains('ツールの入力のテストです。全ツールが、文字列型の入力 `repo` を持つことを確認します。')
+  it('issue_judge のほかの全ツールが入力 repo（文字列）を持つ', async () => {
+    await explains('ツールの入力のテストです。`repo` を受け付けない `issue_judge` のほかの全ツールが、文字列型の入力 `repo` を持つことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
     const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('全ツールが入力 repo（文字列）を持つ', () => {
-      const shapes = tools.map(tool => WithRepositorySchema.safeParse(tool.inputSchema).success)
-      expect(shapes).toEqual(TOOLS.map(() => true))
+    thenStepSync('入力 repo（文字列）の無いツールが issue_judge だけになる', () => {
+      const withoutRepository = tools.filter(tool => !WithRepositorySchema.safeParse(tool.inputSchema).success)
+      expect(withoutRepository.map(tool => tool.name)).toEqual(['issue_judge'])
     })
   })
 })
@@ -340,13 +340,13 @@ describe('入力の検証の誤り', () => {
   })
 
   it('真偽値に文字列の "true" を渡すと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('真偽値の入力 `json` に文字列の `\'true\'` を指定して `board_show` を呼び出した場合のテストです。コマンドを呼ばずに、`json` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('真偽値の入力 `check` に文字列の `\'true\'` を指定して `pr_restack` を呼び出した場合のテストです。コマンドを呼ばずに、`check` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'board_show', arguments: { json: 'true' } }))
+    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'pr_restack', arguments: { check: 'true' } }))
     thenStepSync('入力の誤りが isError で返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
-      expect(outcomeOf(result).detail).toContain('json')
+      expect(outcomeOf(result).detail).toContain('check: ')
     })
   })
 

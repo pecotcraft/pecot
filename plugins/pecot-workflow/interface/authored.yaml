@@ -213,101 +213,6 @@ entries:
       - id: PW-BOARD-CHECK-07
         pattern: unwanted
         statement: 'もし `updated_field` に `id` と `name` の両方を渡すか、どちらも渡さないなら、項目を返します'
-  PW-BOARD-SHOW:
-    summary: 公式の MCP で読んだボードのカードを列ごとの表にし、前提を読んだ Ready と Blocked の Issue に着手の判定を付けます。GitHub を読み書きしません。
-    arguments:
-      json: 'JSON で出力するかどうかです。結果の項目は、この値によらず同じです。'
-      repo: '表に出す項目のリポジトリです。`owner/repo` の形で明示して渡します。'
-      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を渡します。判定する Ready と Blocked の Issue は、Issue・blocked-by・前提・前提を閉じる PR も渡します。'
-    constraints: []
-    details:
-      - 'アクティブなプロジェクトのボードの状態を返します。GitHub を読み書きしません。'
-      - 'ボードの状態は、Backlog・Pending・Blocked・Ready・Active・In Review にある open の項目が対象です。'
-      - '`reads.items` は、`projects_list` の `list_project_items` の結果です。`fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。最後のページに続きがあれば、`warnings` に入れます。'
-      - '`repo` を渡すと、ボードの項目を 1 つのリポジトリに絞ります。'
-      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `issue_dependency_check` と同じ規則です。'
-      - '判定は返すだけです。Issue の列と Status は、判定に合っていなくても変えません。'
-      - '判定に要る読み取りが足りない Issue は、判定を `unknown` にし、足りない読み取りを理由に入れます。'
-      - '判定と列か Status の食い違う Issue があると、件数を `mismatches` に入れ、`pecot-board-sync` のワークフローを手で動かすよう `warnings` で案内します。'
-      - 'リポジトリごとの Dependabot alert は出しません。公式の MCP の `list_dependabot_alerts` で読みます。'
-      - 'ボードに `pecot-status` の欄が無いときは、項目に列を付けず、`warnings` に入れます。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        board: 'ボードの状態です。`items` の配列を持ち、Backlog・Pending・Blocked・Ready・Active・In Review にある開いた項目が入ります。要素は `id`・`workflow`（列。無ければ `null`）・`lane`・`title`・`updatedAt`・`content`・`readiness` を持ちます。`content` は `number`・`state`・`url`・`labels`・`repository` を持ちます。`readiness` は、判定した Issue だけが `kind`・`stackOn`・`reason`・`text` を持ち、ほかの項目は `null` です。'
-        lanes: '`pecot-lane` の値ごとの Issue の数です。要素は `name`・`count`・`startable` を持ちます。選択肢の順に並び、値の無い組は `name` が `null` で末尾に来ます。ボードに `pecot-lane` が無ければ空の配列です。'
-        mismatches: '判定した Issue のうち、列と Status のどちらかが判定と食い違うものの件数です。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
-      - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
-      - kind: invalid-input
-        when: '`repo` が `owner/repo` の形でないか、ほかの引数の誤りがあります。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'アクティブな設定ファイルを読みます。'
-    prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
-    idempotent: true
-    examples:
-      - arguments:
-          reads:
-            fields: '<list_project_fields の結果>'
-            items: ['<list_project_items の結果>']
-        note: 'ボードの表を返します。`reads` には、公式の MCP で読んだカードと欄を渡します。'
-    default_notes:
-      repo: '省くと、ボードの項目を絞り込みません。'
-    behaviors:
-      - id: PW-BOARD-SHOW-01
-        pattern: event
-        statement: 'ボードのカードと欄の読み取りを受けると、GitHub を読み書きせずに、Backlog から In Review までの開いた項目を `board` に入れます'
-      - id: PW-BOARD-SHOW-02
-        pattern: event
-        statement: '`json` を付けて呼ぶと、同じ内容を JSON にします。結果の項目は、`json` を省いたときと同じです'
-      - id: PW-BOARD-SHOW-03
-        pattern: event
-        statement: '`repo` を付けて呼ぶと、ボードの項目を 1 つのリポジトリに絞り、そのリポの Item だけで `lanes` を数えます'
-      - id: PW-BOARD-SHOW-10
-        pattern: unwanted
-        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
-      - id: PW-BOARD-SHOW-14
-        pattern: event
-        statement: '`reads.blocked_by` を渡した Ready か Blocked の Issue があると、その項目の `readiness` に判定を入れます。判定とずれた列にあっても動かしません'
-      - id: PW-BOARD-SHOW-15
-        pattern: event
-        statement: '前提を読んでいない Issue と、Ready・Blocked の外の Issue は、`readiness` を `null` にします'
-      - id: PW-BOARD-SHOW-18
-        pattern: unwanted
-        statement: 'もし判定に要る読み取りが足りないなら、判定を `unknown` にし、足りない読み取りを理由に入れます'
-      - id: PW-BOARD-SHOW-33
-        pattern: event
-        statement: '判定と列か札の食い違う Issue があると、件数を `mismatches` に入れます。`warnings` にも、件数と `pecot-board-sync` のワークフローの案内を入れます'
-      - id: PW-BOARD-SHOW-38
-        pattern: state
-        statement: 'ボードに single select の `pecot-lane` がある間、各 Item の `lane` に値を入れます。`lanes` には、値ごとの開いた Issue の数と着手できる数を、選択肢の順で入れます。PR は数えません'
-      - id: PW-BOARD-SHOW-40
-        pattern: state
-        statement: 'ボードに single select の `pecot-lane` が無い間、各 Item の `lane` を null に、`lanes` を空にします'
-      - id: PW-BOARD-SHOW-43
-        pattern: unwanted
-        statement: 'もし `reads.items` の最後のページに続きがあるなら、読んだ分だけを返し、`warnings` に 1 つ入れます'
   PW-BRANCH-CHECK:
     summary: '`github-ops` の `link-branch` に渡す値を、ブランチを作る前に pecot の着手の決まりに照らします。GitHub を読み書きしません。'
     arguments:
@@ -637,6 +542,65 @@ entries:
       - id: PW-ISSUE-DEPENDENCY-CHECK-10
         pattern: unwanted
         statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-ISSUE-JUDGE:
+    summary: 公式の MCP の読み取りの結果から、Ready と Blocked の Issue に着手できるかを判定し、ボードのカードの一覧と一緒に返します。GitHub を読み書きしません。
+    arguments:
+      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を渡します。判定する Ready と Blocked の Issue は、Issue・blocked-by・前提・前提を閉じる PR も渡します。'
+    constraints: []
+    details:
+      - 'アクティブなプロジェクトのボードの状態を返します。GitHub を読み書きしません。'
+      - 'ボードの状態は、Backlog・Pending・Blocked・Ready・Active・In Review にある open の項目が対象です。'
+      - '`reads.items` は、`projects_list` の `list_project_items` の結果です。`fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。最後のページに続きがあれば、`warnings` に入れます。'
+      - '入力 `repo` は受け付けません。結果の `content` の `repository` に、Issue ごとのリポジトリが入ります。'
+      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `issue_dependency_check` と同じ規則です。'
+      - '判定は返すだけです。Issue の列と Status は、判定に合っていなくても変えません。'
+      - '判定に要る読み取りが足りない Issue は、判定を `unknown` にし、足りない読み取りを理由に入れます。'
+      - '判定と列か Status の食い違う Issue があると、件数を `mismatches` に入れ、`pecot-board-sync` のワークフローを手で動かすよう `warnings` で案内します。'
+      - 'リポジトリごとの Dependabot alert は出しません。公式の MCP の `list_dependabot_alerts` で読みます。'
+      - 'ボードに `pecot-status` の欄が無いときは、項目に列を付けず、`warnings` に入れます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        board: 'ボードの状態です。`items` の配列を持ち、Backlog・Pending・Blocked・Ready・Active・In Review にある開いた項目が入ります。要素は `id`・`workflow`（列。無ければ `null`）・`lane`・`title`・`updatedAt`・`content`・`readiness` を持ちます。`content` は `number`・`state`・`url`・`labels`・`repository` を持ちます。`readiness` は、判定した Issue だけが `kind`・`stackOn`・`reason`・`text` を持ち、ほかの項目は `null` です。'
+        lanes: '`pecot-lane` の値ごとの Issue の数です。要素は `name`・`count`・`startable` を持ちます。選択肢の順に並び、値の無い組は `name` が `null` で末尾に来ます。ボードに `pecot-lane` が無ければ空の配列です。'
+        mismatches: '判定した Issue のうち、列と Status のどちらかが判定と食い違うものの件数です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '引数に誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          reads:
+            fields: '<list_project_fields の結果>'
+            items: ['<list_project_items の結果>']
+        note: 'ボードの表を返します。`reads` には、公式の MCP で読んだカードと欄を渡します。'
+    default_notes: {}
+    behaviors: []
   PW-PR-ATTACHMENT-CREATE:
     summary: '画像を PR の本文に添付します。画像の push と `pecot-github-ops.yml` の `pr-attach` の起動から完了の待ちまでを、1 回の呼び出しで行います。'
     arguments:

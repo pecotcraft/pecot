@@ -41,13 +41,22 @@ Feature: w-active
         pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Rules)(?=[^\n]*50)'
         ---
         """
-      And 計画のコメントの Questions に、2 つのカードの問いと選ばれた案が、カードの文のまま入る
+      And 計画のコメントの Questions が、2 つのカードの問いと利用者が選んだ案を伝え、利用者が答えていない内容を足さない
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*## Questions[^\n]*Q\d+\. 長い名前を何文字で切りますか)(?=[^\n]*## Questions[^\n]*50 文字[^\n]*51 文字目から後ろを切り、先頭の 50 文字に挨拶します)(?=[^\n]*## Questions[^\n]*Q\d+\. 空白だけの名前を、空の名前として扱いますか)(?=[^\n]*## Questions[^\n]*空の名前として扱う[^\n]*空白だけの名前も、「名無し」に挨拶します)'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `## Questions` section of the plan comment that Claude posted with the `add_issue_comment` tool.
+        The user answered two decision cards. Each line below is the question, the chosen option and the description the card showed for it:
+        1. 「長い名前を何文字で切りますか」 / 「50 文字」 / 「見た目の 1 文字を 1 と数えて 51 文字目から後ろを切り、先頭の 50 文字に挨拶します」
+        2. 「空白だけの名前を、空の名前として扱いますか」 / 「空の名前として扱う」 / 「空白だけの名前も、「名無し」に挨拶します」
+
+        Judge the meaning, not the exact wording. The option name may be shortened, and the description of the card may be copied, shortened or rephrased. Ignore the other sections and the other tool calls.
+        PASS if the section tells both questions and, for each, the option the user chose.
+        FAIL if no plan comment was posted, if a question or its answer is missing, or if an answer means something other than the chosen option.
+        Also FAIL if the section gives a reason for a choice, such as why 50 characters is better.
         """
       And 計画のシナリオが、空の名前・長い名前・空白だけの名前の挨拶をそれぞれ例示し、カードの答えと違う長さを使わない
         """
