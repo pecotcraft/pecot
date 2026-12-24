@@ -63,16 +63,8 @@ Given('awscli の `aws sso login` が、承認の URL とコードを出力せ�
   installFakeAws(sessionOf(this), { fixture: 'sso-login.cached' })
 })
 
-Then(/^結果の structuredContent の `verificationUrl` が `(\S+)` になる$/, function (this: AssertWorld, expected: string) {
-  assert.equal(lastStructured(this)['verificationUrl'], expected)
-})
-
 Then(/^結果の `verificationUrlComplete` が `(\S+)` になる$/, function (this: AssertWorld, expected: string) {
   assert.equal(lastStructured(this)['verificationUrlComplete'], expected)
-})
-
-Then(/^結果の structuredContent の `userCode` が `(\w+-\w+)` になる$/, function (this: AssertWorld, expected: string) {
-  assert.equal(lastStructured(this)['userCode'], expected)
 })
 
 Then('結果の structuredContent の `verificationUrl` と `userCode` が、最初の呼び出しの結果と一致する', function (this: AssertWorld) {
@@ -88,11 +80,6 @@ Then('結果の structuredContent の `verificationUrl` と `userCode` が、最
 Then('`aws sso login` の起動は最初の呼び出しの 1 件だけになる', function (this: AssertWorld) {
   const logins = awscliCalls(sessionOf(this)).filter(arguments_ => arguments_[0] === 'sso' && arguments_[1] === 'login')
   assert.equal(logins.length, 1)
-})
-
-Then('結果の structuredContent の `detail` が `aws configure sso` を含む', function (this: AssertWorld) {
-  const detail = String(lastStructured(this)['detail'])
-  assert.ok(detail.includes('aws configure sso'), detail)
 })
 
 Then('結果の structuredContent に `verificationUrl` と `userCode` が無い', function (this: AssertWorld) {
