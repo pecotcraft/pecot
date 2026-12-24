@@ -278,8 +278,7 @@ describe('board_show', () => {
     })
   })
 
-  it('カードと欄の読み取りを content の text の形で渡すと、structuredContent の形と同じ board・lanes・mismatches を返す', async (context) => {
-    await verifies(context, 'PW-COMMON-32')
+  it('カードと欄の読み取りを content の text の形で渡すと、structuredContent の形と同じ board・lanes・mismatches を返す', async () => {
     await explains('`reads.items` の各ページと `reads.fields` を `content` の text の形で渡した場合のテストです。`board`・`lanes`・`mismatches` が `structuredContent` の形と同じになり、最後のページの続きも読むことを確認します。')
     givenStepSync('プロジェクトの設定がある', () => {
       useProject()
