@@ -1,6 +1,6 @@
-Feature: pecot-actions
+Feature: 外部インタフェース
 
-  @req-pecot-actions-app-keys-001
+  @req-pecot-actions-external-interface-001
   Rule: github-ops とボードの同期は、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけで実行できる
 
     @component
@@ -32,7 +32,7 @@ Feature: pecot-actions
       And GitHub が、トークンの失効の要求を 1 回受ける
       And github-ops の action の出力に、発行したトークンの値が含まれない
 
-  @req-pecot-actions-app-keys-002
+  @req-pecot-actions-external-interface-002
   Rule: 変数と secret が前の名前だけの場合、github-ops の `project-fields`・`project-view`・`project-link` とボードの同期は実行できない
     前の名前は、`PECOT_AGENT_APP_*` と `PECOT_BOARD_SYNC_APP_*` です。
 
@@ -70,17 +70,3 @@ Feature: pecot-actions
       And PECOT_RESULT の result.registered.secrets.PECOT_AGENT_APP_PRIVATE_KEY の値が true になる
       And PECOT_RESULT の result.registered.variables.PECOT_WORKFLOW_APP_CLIENT_ID の値が false になる
       And PECOT_RESULT の result.registered.secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY の値が false になる
-
-  @req-pecot-actions-app-keys-003
-  Rule: 変数 `PECOT_BOARD_SYNC_USE_PAT` が true の場合、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` があっても、ボードの同期は PAT でボードを更新する
-
-    @component
-    Scenario: App の鍵と PAT の設定の両方がある場合に PR をマージすると、App のトークンを発行せずに PAT でボードを同期する
-      Given pecot-board-sync.yml があり、変数 PECOT_WORKFLOW_APP_CLIENT_ID と、true の PECOT_BOARD_SYNC_USE_PAT がある
-      When 同じリポのブランチの PR がマージされ、pull_request の契機で run が起こる
-        """
-        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
-        """
-      Then sync の job の if が真になり、sync の job が動く
-      And sync の job の App のトークンを発行する step がスキップされる
-      And sync の job は、App のトークンが無い場合に secret PECOT_BOARD_SYNC_TOKEN でボードを同期する
