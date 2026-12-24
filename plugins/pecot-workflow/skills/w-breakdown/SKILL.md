@@ -58,7 +58,8 @@ pecot-workflow の MCP ツール `issue_check` に通し、公式の MCP の `is
 - `parent_owner`・`parent_repo`・`parent_issue_number`: Step 3 で読んだ Epic
 - `owner`・`repo`: Step 2 で決めたリポ
 - `body`: 1 行目を `speckit で分解する: <Epic の題>` にする。2 行目からは分解する範囲を 1〜2 行で書く
-- `title`: `[Task] #<Epic の番号>-<番号>:` の後ろに、本文の 1 行目を続ける。番号は `issue_check` が直した題で返す
+  - 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、[利用者の Issue のテンプレート](references/user-templates.md) のとおりに作成する
+- `title`: `[Task] #<Epic の番号>-<番号>:` の後ろに、`speckit で分解する: <Epic の題>` を続ける。番号は `issue_check` が直した題で返す
 
 作業は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。
 `branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。

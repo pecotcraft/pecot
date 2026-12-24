@@ -62,7 +62,9 @@ pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implem
 
 `owner`・`repo` には、実装コードを置くリポを書く（w-ready と同じルール）。親 Epic が `aggregation_repo` にあっても、サブタスクは実装コードを置くリポに作る（明示的な例外の指示があるときは、その指示のリポ）。詳細: [Issue/PR フロー基本ルール](references/issue-flow-rules.md)
 
-できた各ファイルを編集する。セクション構造（見出し）を保ち、テンプレート冒頭コメントの `読者:`・`書き方:` に従って埋める。spec/plan の本文は Artifacts のリンクで読者に届ける。
+利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、本文を [利用者の Issue のテンプレート](references/user-templates.md) のとおりに作成する。frontmatter の値は、できた各ファイルに設定する。
+
+できた各ファイルを編集する。GitHub のテンプレートを使わないときは、セクション構造（見出し）を保ち、テンプレート冒頭コメントの `読者:`・`書き方:` に従って埋める。spec/plan の本文は Artifacts のリンクで読者に届ける。
 `title`・`owner`・`repo`・`parent_owner`・`parent_repo`・`parent_issue_number` を設定し、Step 2 の前提を `blocked_by` に写す。題の番号は Epic の sub-issue の題で使っていない番号を、フェーズの順に振る。
 `project_fields` の `pecot-lane` は、利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類の値を指定したときだけ書く。どちらにも無ければ空のままにし、尋ねもしない。
 
@@ -72,7 +74,7 @@ Step 2 の前提は、[tasks.md の前提の読み方と写し方](references/ph
 
 投稿時の検証で一括投稿が止まらないよう、tasks.md にある絵文字（`🎯 MVP` 等）を除いて Issue ファイルに写す。
 
-読者が spec と plan の場所をたどれるよう、Artifacts セクションのプレースホルダ `<owner/repo>:specs/<NNN-feature>/` を実パスに置き換える。実パスは Step 1 で確定した `SPECKIT_DIR` を使う。
+本文に Artifacts セクションがあれば、プレースホルダ `<owner/repo>:specs/<NNN-feature>/` を実パスに置き換える。実パスは Step 1 で確定した `SPECKIT_DIR` を使う。
 置き換えの例は、[tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「Artifacts の置き換えの例」にある。
 
 全フェーズ分のファイルを Phase の順に並べる。前提が後ろのフェーズを指すときは、前提にされるフェーズのファイルを先にする。
