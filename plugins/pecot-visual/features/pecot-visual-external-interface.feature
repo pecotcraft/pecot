@@ -23,7 +23,7 @@ Feature: 外部インタフェース
       Then MCP サーバのプロセスが終了コード 0 で終了する
 
   @req-pecot-visual-external-interface-002
-  Rule: ツールは、結果を structuredContent と、同じ内容の JSON のテキストで返す。処理に失敗したときは、エラーの種類、失敗の理由、対処の方法を返す
+  Rule: ツールは、結果を structuredContent と、同じ内容の JSON のテキストで返す。処理に失敗したときは、エラーの種類、失敗の理由、対処の方法を返す。PostToolUse のフックが実行するツールは、エラーの代わりに、失敗の理由をエージェントに通知する
 
     @component-integration
     Scenario: ツールが成功すると、structuredContent と同じ内容の JSON のテキストを返す
@@ -44,6 +44,17 @@ Feature: 外部インタフェース
         """
       Then 結果の `isError` が `true`、`kind` が `theme-none` になる
       And 結果の `detail` に、失敗の理由と対処の方法が記載される
+      And 結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある
+
+    @component-integration
+    Scenario: file_brief が失敗すると、エラーの代わりに、失敗の理由を additionalContext で返す
+      Given Slidev のプロジェクト `/work/talk` のテーマの `pecot-theme.json` に、JSON の構文の誤りがある
+      When エージェントがページ `pages/cover.md` を編集し、フックが次の入力で `file_brief` を実行する
+        """
+        {"file_path": "/work/talk/pages/cover.md", "cwd": "/work/talk"}
+        """
+      Then 結果に `isError` が無い
+      And 結果の `additionalContext` に、`pecot-theme.json` の誤りが記載される
       And 結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある
 
     @component-integration
