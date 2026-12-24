@@ -267,7 +267,7 @@ function usageProblems(input: Readonly<CheckInput>, target: Readonly<Target>, fi
   if (input.method === 'update') {
     if (args.issue_number === undefined) findings.add(target, 'issue_number', 'required', 'update needs issue_number, the Issue to rewrite')
     if (target.parent !== undefined || args.parent_issue_number !== undefined) findings.add(target, 'parent_issue_number', 'unexpected', 'the parent is not changed with update; link it with sub_issue_write')
-    if ((args.blocked_by ?? []).length > 0) findings.add(target, 'blocked_by', 'unexpected', 'blocked_by is not changed with update; check each change with issue_dependency_check and write it with issue_dependency_write')
+    if ((args.blocked_by ?? []).length > 0) findings.add(target, 'blocked_by', 'unexpected', 'blocked_by is not changed with update; write each change with issue_dependency_write')
     return
   }
   if (args.issue_number !== undefined) findings.add(target, 'issue_number', 'unexpected', 'create takes no issue_number; use method update to rewrite an Issue')

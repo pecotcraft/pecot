@@ -39,7 +39,6 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'session_show',
   'session_finish',
   'issue_check',
-  'issue_dependency_check',
   'issue_comment_check',
   'issue_judge',
   'pr_check',

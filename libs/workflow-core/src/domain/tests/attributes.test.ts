@@ -273,7 +273,7 @@ describe('validateAttributes', () => {
 
   it.for([
     { name: 'parent', value: 'acme/demo/3', hint: 'set the parent with parent_owner, parent_repo and parent_issue_number, written by issue_write or sub_issue_write' },
-    { name: 'blocked_by', value: ['acme/demo/4'], hint: 'change blocked_by with issue_dependency_write after issue_dependency_check' },
+    { name: 'blocked_by', value: ['acme/demo/4'], hint: 'change blocked_by with issue_dependency_write' },
   ])('$name は、代わりのツールを案内して read_only_attribute にする', async ({ name, value, hint }) => {
     await explains(`親と前提を属性として指定した場合のテストです。${name}は書き込めないため、\`read_only_attribute\` のエラーを返し、代わりに使うツールを案内することを確認します。`)
     const inputs = givenStepSync(`書き込めない属性 ${name} を指定する入力がある`, () => [{ name, value }])

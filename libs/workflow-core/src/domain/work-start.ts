@@ -1,7 +1,7 @@
 // 着手の判定から、base の選び方・止める文・スタック先の表示を決める。I/O を持たない。
 
 import { commandHint, hinted, joinHinted } from './command-hint.js'
-import type { HintedText, HintValue } from './command-hint.js'
+import type { HintedText } from './command-hint.js'
 import { isAwaitingCloseAfterMerge, describePrerequisiteState, describeReadiness, displayReference, isDone } from './readiness.js'
 import type { Prerequisite, Readiness } from './readiness.js'
 import { issueReferenceToCliReference } from './reference-parser.js'
@@ -22,13 +22,14 @@ function blockedMessage(target: IssueReference, readiness: Readiness, prerequisi
     `${displayReference(target, home)} is ${describeReadiness(readiness, prerequisites, home)}`,
     ...unfinished.map(prerequisite => `- ${displayReference(prerequisite.issue.ref, home)}: ${describePrerequisiteState(prerequisite)}`),
     ...mergedOpen.map(issue => displayReference(issue, home)).map(shown => `${shown} has a merged PR: close ${shown}, or retry once it closes`),
-    ...unfinished.map(({ issue }) => hinted`to remove the prerequisite: ${commandHint(['issue', 'dependency', 'check'], removalArguments(target, issue.ref))}, then issue_dependency_write with the same arguments`),
+    ...unfinished.map(({ issue }) => hinted`to remove the prerequisite: ${removalText(target, issue.ref)}`),
     ...waitsMerge.map(({ issue }) => hinted`to stack on it instead of waiting for merge: remove ${displayReference(issue, home)} from the Waits for merge section of the body of ${subject}, then ${commandHint(['issue', 'check'], { method: 'update' })} and issue_write`),
   ])
 }
 
-function removalArguments(target: IssueReference, prerequisite: IssueReference): Readonly<Record<string, HintValue>> {
-  return {
+// 公式の MCP のツールは案内の定義（registerHintCommands）に無いので、commandHint と同じ形の文字列にする
+function removalText(target: IssueReference, prerequisite: IssueReference): string {
+  const input = {
     method: 'remove',
     owner: target.repository.owner,
     repo: target.repository.repository,
@@ -38,6 +39,7 @@ function removalArguments(target: IssueReference, prerequisite: IssueReference):
     related_repo: prerequisite.repository.repository,
     related_issue_number: prerequisite.number,
   }
+  return `issue_dependency_write with ${Object.entries(input).map(([name, value]) => `${name}: ${JSON.stringify(value)}`).join(', ')}`
 }
 
 /**

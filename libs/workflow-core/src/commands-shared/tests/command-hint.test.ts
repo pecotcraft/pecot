@@ -13,7 +13,7 @@ describe('formatHint のツール', () => {
     { name: '入力を持たない案内', hint: commandHint(['project', 'list']), expected: 'project_list' },
     { name: '利用者が値を入力するプレースホルダー', hint: commandHint(['project', 'activate'], { project: placeholder('PROJECT') }), expected: 'project_activate with project: <PROJECT>' },
     { name: '真偽の入力', hint: commandHint(['pr', 'restack'], { continue: true }), expected: 'pr_restack with continue: true' },
-    { name: '空白と引用符を含む値', hint: commandHint(['issue', 'dependency', 'check'], { owner: 'o', repo: 'r', issue_number: 1, wait: 'merge', reason: 'needs it\'s API' }), expected: 'issue_dependency_check with owner: "o", repo: "r", issue_number: 1, wait: "merge", reason: "needs it\'s API"' },
+    { name: '空白と引用符を含む値', hint: commandHint(['issue', 'comment', 'check'], { owner: 'o', repo: 'r', issue_number: 1, body: 'needs it\'s API' }), expected: 'issue_comment_check with owner: "o", repo: "r", issue_number: 1, body: "needs it\'s API"' },
     { name: '文字列の配列', hint: commandHint(['project', 'check'], { lanes: ['cli', 'docs'] }), expected: 'project_check with lanes: ["cli","docs"]' },
   ])('ツールの案内（$name）は、ツール名と入力の呼び方に整形される', async ({ name, hint, expected }) => {
     await explains(`ツールの案内を MCP のツールの呼び方に整形する処理のテストです。${name}の場合に、ツール名と入力が期待どおりの文字列になることを確認します。`)

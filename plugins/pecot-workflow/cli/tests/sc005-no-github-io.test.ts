@@ -15,7 +15,6 @@ const CORE_SRC = path.resolve(import.meta.dirname, '../../../../libs/workflow-co
 // チェックのツールの定義を置くファイル
 const CHECK_TOOL_FILES = [
   'commands/issue-check.ts',
-  'commands/issue-dependency-check.ts',
   'commands/issue-comment-check.ts',
   'commands/board-check.ts',
   'commands/branch-check.ts',

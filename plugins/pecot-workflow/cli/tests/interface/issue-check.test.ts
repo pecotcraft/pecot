@@ -535,17 +535,17 @@ describe('issue_check', () => {
       })
     })
 
-    it('update に blocked_by を渡すと、issue_dependency_check を案内して problem にする', async (context) => {
+    it('update に blocked_by を渡すと、issue_dependency_write を案内して problem にする', async (context) => {
       await verifies(context, 'PW-ISSUE-CHECK-13')
-      await explains('`method` が `update` で `blocked_by` を渡した場合のテストです。前提の変更は `issue_dependency_check` で確認するよう案内する `unexpected` の問題を返すことを確認します。')
+      await explains('`method` が `update` で `blocked_by` を渡した場合のテストです。前提の変更は `issue_dependency_write` で書き込むよう案内する `unexpected` の問題を返すことを確認します。')
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', ...DEMO, issue_number: 7, blocked_by: [{ issue: 'acme/demo/5' }] }] }))
-      await thenStep('issue_dependency_check を案内する problem が返る', () => {
+      await thenStep('issue_dependency_write を案内する problem が返る', () => {
         const problems = problemsOf(outcome)
         expect(problems).toEqual([expect.objectContaining({ field: 'blocked_by', code: 'unexpected' })])
-        expect(problems[0]?.['message']).toContain('issue_dependency_check')
+        expect(problems[0]?.['message']).toContain('issue_dependency_write')
       })
     })
 

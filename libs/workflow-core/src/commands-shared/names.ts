@@ -25,7 +25,6 @@ export const COMMAND_GROUPS: readonly CommandWord[] = [
   { name: 'project', meaning: 'プロジェクトとの接続と設定ファイル。ボードの上の Issue には触らない' },
   { name: 'board', meaning: 'ボードの上の Issue の置き場所。設定ファイルは書かない' },
   { name: 'issue', meaning: 'Issue そのもの' },
-  { name: 'issue_dependency', meaning: 'Issue の前提（blocked by）' },
   { name: 'issue_comment', meaning: 'Issue のコメント' },
   { name: 'session', meaning: '1 つの Issue の作業の始まりから終わりまで' },
   { name: 'pr', meaning: 'PR そのもの' },

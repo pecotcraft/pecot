@@ -6,7 +6,7 @@ import type { IssueCoverage } from '../issue-surface.js'
 import { checkIssueCoverage, diffIssueSurface, hasIssueSurfaceDifference, issueCoverageSchema, issueSurfaceSchema } from '../issue-surface.js'
 
 const HANDLERS = ['labels', 'milestone']
-const TOOLS = ['issue_check', 'issue_dependency_check']
+const TOOLS = ['issue_check', 'issue_comment_check']
 
 function coverageOf(items: readonly unknown[]): IssueCoverage {
   return issueCoverageSchema.parse({ items })
@@ -19,7 +19,7 @@ describe('checkIssueCoverage', () => {
     await explains('対応状況の一覧（`issue-coverage.yaml`）を検証する `checkIssueCoverage` のテストです。スナップショットのすべての項目が一覧にあり、`supported` と `excluded` の組み合わせが正しい場合に、問題を 1 件も返さないことを確認します。')
     const coverage = givenStepSync('すべての項目が登録され、組み合わせも正しい一覧がある', () => coverageOf([
       { id: 'graphql:A.a', status: 'supported', handler: 'labels' },
-      { id: 'graphql:A.b', status: 'supported', tool: 'issue_dependency_check' },
+      { id: 'graphql:A.b', status: 'supported', tool: 'issue_comment_check' },
       { id: 'graphql:A.c', status: 'excluded', reason: 'preview' },
     ]))
     const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(surface, coverage, HANDLERS, TOOLS))
