@@ -14,10 +14,13 @@ import { z } from 'zod'
 import { executeSlideTheme } from '../../commands/slidev-project/theme.js'
 import { isRecord } from '../../domain/_shared/json.js'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
+import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import type { DeckLintInput } from '../../domain/slidev-theme/deck-lint-input.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
+import { referencesDirectoriesOf } from '../../domain/slidev-theme/references.js'
+import { resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
 import { DEPENDENCY_RECOVERY_HINT } from '../../infra/_shared/dependency-root.js'
-import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
+import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { spawnPromise } from '../../infra/_shared/process.js'
 import { resolveEslintBin } from '../../infra/slidev-project/eslint-runner.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
@@ -371,6 +374,29 @@ async function lintFile(input: Readonly<FileInput>, call: Readonly<ToolCallConte
 
 // --- file_validate ---
 
+type ReferencesLocation = { readonly ok: true, readonly directories: readonly string[] }
+  | { readonly ok: false, readonly reason: string | undefined, readonly detail: string }
+
+/**
+参照の dir の一覧を、テーマの宣言だけから求める。参照の YAML は読まない（構文の誤りは validator が違反として報告する）。
+*/
+async function locateReferences(talkRoot: string): Promise<ReferencesLocation> {
+  try {
+    const files = new NodeThemeFiles()
+    const theme = await resolveTalkTheme(files, talkRoot)
+    const { declaration } = await readThemeDeclaration(files, theme.directory, themeGuidePath())
+    const directories = referencesDirectoriesOf({
+      themeRoot: theme.directory,
+      talkDirectory: talkRoot,
+      referencesDirectory: declaration.layouts.references,
+    })
+    return { ok: true, directories }
+  }
+  catch (error: unknown) {
+    return { ok: false, reason: themeErrorReason(error), detail: formatError(error) }
+  }
+}
+
 const VALIDATOR_FOOTER = /^\d+ files checked, \d+ error\(s\) found\.$/
 
 async function validateFile(input: Readonly<FileInput>, call: Readonly<ToolCallContext>): Promise<CallToolResult> {
@@ -380,27 +406,34 @@ async function validateFile(input: Readonly<FileInput>, call: Readonly<ToolCallC
   // validator が飛ばすファイル。検証されないのが正しい。
   if (baseName === '_template.yaml') return hookResult()
   const { talkRoot } = file
-  // 参照の dir の名前に "ref" を含む前提で、テーマを読む前に絞る（public/ などの yaml でテーマの知らせを出さない）。
-  if (talkRoot === undefined || !/[Rr]ef/.test(path.relative(talkRoot, file.directory))) return hookResult()
+  if (talkRoot === undefined) return hookResult()
 
   const notify = (reason: string): CallToolResult => hookResult(hookMessage('warning',
     `references validation not run: ${file.filePath}\n${reason}\nNo validation ran for this file, so violations have not been detected.`))
   return guarded(notify, async () => {
+    const references = await locateReferences(talkRoot)
+    if (!references.ok) {
+      // 参照の dir が分からないので、パスに "ref" を含むときだけ知らせる（public/ などの yaml でテーマの知らせを出さない）。
+      return /[Rr]ef/.test(path.relative(talkRoot, file.directory)) ? notify(themeFailureLine(references)) : hookResult()
+    }
+
+    const physicalDirectory = physicalPath(file.directory)
+    if (references.directories.every(directory => physicalPath(directory) !== physicalDirectory)) return hookResult()
+
     const assets = assetsDirectory()
     const validator = path.join(assets, 'scripts', 'eslint', 'validate-references', 'dist', 'index.js')
     if (!isFile(validator)) {
       return notify('The validation environment is incomplete (missing: assets/slidev/scripts/eslint/validate-references/dist/index.js '
         + `/ assets: ${assets}).\n${RECOVERY_LINE}`)
     }
-    const theme = await readThemeLint(talkRoot)
-    if (!theme.ok) return notify(themeFailureLine(theme))
-
-    const physicalDirectory = physicalPath(file.directory)
-    const referencesDirectory = theme.lint.referencesDirectories.find(directory => physicalPath(directory) === physicalDirectory)
-    if (referencesDirectory === undefined) return hookResult()
 
     // validator は argv[1] と import.meta.url を比べて自己実行を判定するので、物理パスで渡す。
-    const result = await spawnPromise(process.execPath, [physicalPath(validator), '--dir', physicalDirectory], {
+    const result = await spawnPromise(process.execPath, [
+      physicalPath(validator),
+      '--dir',
+      physicalDirectory,
+      ...references.directories.flatMap(directory => ['--include-dir', directory]),
+    ], {
       cwd: physicalPath(talkRoot),
       timeoutMs: VALIDATOR_TIMEOUT_MS,
       signal: call.signal,

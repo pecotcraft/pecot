@@ -386,22 +386,7 @@ entries:
           file_path: '/work/talk/node_modules/slidev-theme-example/references/cover.yaml'
         note: 'テーマの参照の dir を検証します。'
     default_notes: {}
-    behaviors:
-      - id: PV-FILE-VALIDATE-01
-        pattern: event
-        statement: 'テーマの参照の dir にある YAML を渡すと、その dir を参照のスキーマで検証し、違反を `additionalContext` に載せて返します'
-      - id: PV-FILE-VALIDATE-02
-        pattern: event
-        statement: '参照の dir の外の YAML、`_template.yaml`、YAML でないファイルを渡すと、検証せずに `{}` を返します'
-      - id: PV-FILE-VALIDATE-03
-        pattern: unwanted
-        statement: 'もし検証を完走できない（起動できない・時間切れ・異常終了）なら、違反と言わずに検証しなかったことと理由を `additionalContext` に載せます'
-      - id: PV-FILE-VALIDATE-04
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
-      - id: PV-FILE-VALIDATE-05
-        pattern: event
-        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+    behaviors: []
   PV-RUNTIME-SETUP:
     summary: スライドと図のツールが使う実行時依存と Chromium を入れます。
     constraints: []

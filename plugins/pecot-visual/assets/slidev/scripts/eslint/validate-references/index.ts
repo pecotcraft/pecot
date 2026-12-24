@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import { readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import * as yaml from 'js-yaml';
 import { validateSchema } from './lib/schema-validator.ts';
 import { validateSemantics } from './lib/semantic-validator.ts';
@@ -21,7 +22,11 @@ interface FileResult {
   errors: ValidationError[];
 }
 
-export function validateFile(filePath: string): FileResult {
+// includeDirs は、includes の参照先と _common.yaml を探すディレクトリ。先頭から順に探す。
+export function validateFile(
+  filePath: string,
+  includeDirs: readonly string[] = [dirname(filePath)],
+): FileResult {
   const errors: ValidationError[] = [];
 
   let data: unknown;
@@ -44,7 +49,7 @@ export function validateFile(filePath: string): FileResult {
     errors.push({ layer: 'schema', path: err.path, message: err.message });
   }
 
-  const semanticErrors = validateSemantics(data, filePath);
+  const semanticErrors = validateSemantics(data, filePath, includeDirs);
   for (const err of semanticErrors) {
     errors.push({ layer: 'semantic', rule: err.rule, message: err.message });
   }
@@ -57,32 +62,56 @@ interface ValidateAllResult {
   totalErrors: number;
 }
 
-export function validateAll(dir: string): ValidateAllResult {
+export function validateAll(
+  dir: string,
+  includeDirs: readonly string[] = [dir],
+): ValidateAllResult {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.yaml') && !SKIP_FILES.has(f))
     .sort();
 
-  const results = files.map((f) => validateFile(join(dir, f)));
+  const results = files.map((f) => validateFile(join(dir, f), includeDirs));
   const totalErrors = results.reduce((sum, r) => sum + r.errors.length, 0);
 
   return { results, totalErrors };
 }
 
-function main(): void {
-  const args = process.argv.slice(2);
+interface Arguments {
+  dir: string;
+  includeDirs: string[];
+}
 
-  const dirIndex = args.indexOf('--dir');
-  const dirArgument = dirIndex === -1 ? undefined : args[dirIndex + 1];
-  if (!dirArgument) {
-    console.error('Usage: validate-references --dir <references directory>');
+function readArguments(): Arguments | undefined {
+  try {
+    const { values } = parseArgs({
+      options: {
+        dir: { type: 'string' },
+        'include-dir': { type: 'string', multiple: true },
+      },
+    });
+    if (!values.dir) return undefined;
+    const dir = resolve(values.dir);
+    return { dir, includeDirs: values['include-dir']?.map((d) => resolve(d)) ?? [dir] };
+  } catch {
+    // 値の無い引数と未知の引数で、parseArgs は例外を投げる
+    return undefined;
+  }
+}
+
+function main(): void {
+  const args = readArguments();
+  if (args === undefined) {
+    console.error(
+      'Usage: validate-references --dir <references directory> [--include-dir <directory>]...',
+    );
     process.exitCode = 1;
     return;
   }
-  const dir = resolve(dirArgument);
+  const { dir, includeDirs } = args;
 
   console.log(`Validating: ${dir}\n`);
 
-  const { results, totalErrors } = validateAll(dir);
+  const { results, totalErrors } = validateAll(dir, includeDirs);
 
   for (const result of results) {
     const fileName = result.file.split('/').pop();

@@ -120,16 +120,38 @@ async function readLayoutNames(files: ThemeFiles, themeRoot: string): Promise<re
   }))
 }
 
+interface ReferencesLocation {
+  readonly talk: string
+  readonly theme: string
+}
+
+function locateReferences(options: ResolveLayoutReferencesOptions): ReferencesLocation {
+  return {
+    talk: path.join(options.talkDirectory, TALK_REFERENCES_DIRECTORY),
+    theme: path.join(options.themeRoot, options.referencesDirectory),
+  }
+}
+
+function uniqueDirectories(location: ReferencesLocation): readonly string[] {
+  return [...new Set([location.talk, location.theme])]
+}
+
+/**
+宣言を探すディレクトリの一覧。talk-dir 側が先。YAML は読まない。
+*/
+export function referencesDirectoriesOf(options: ResolveLayoutReferencesOptions): readonly string[] {
+  return uniqueDirectories(locateReferences(options))
+}
+
 export async function resolveLayoutReferences(
   files: ThemeFiles,
   options: ResolveLayoutReferencesOptions,
 ): Promise<LayoutReferences> {
-  const themeDirectory = path.join(options.themeRoot, options.referencesDirectory)
-  const talkReferences = path.join(options.talkDirectory, TALK_REFERENCES_DIRECTORY)
+  const location = locateReferences(options)
 
-  const themeDeclared = await readDirectory(files, themeDirectory)
+  const themeDeclared = await readDirectory(files, location.theme)
   const themeEntries = themeDeclared.entries.length > 0 ? themeDeclared.entries : await readLayoutNames(files, options.themeRoot)
-  const talkDeclared = await readDirectory(files, talkReferences)
+  const talkDeclared = await readDirectory(files, location.talk)
 
   const merged = new Map<string, LayoutReference>()
   for (const entry of themeEntries) merged.set(entry.name, entry)
@@ -137,7 +159,7 @@ export async function resolveLayoutReferences(
 
   return {
     entries: merged.values().toArray().toSorted((a, b) => a.name.localeCompare(b.name)),
-    directories: [...new Set([talkReferences, themeDirectory])],
+    directories: uniqueDirectories(location),
     warnings: [...themeDeclared.warnings, ...talkDeclared.warnings],
   }
 }
