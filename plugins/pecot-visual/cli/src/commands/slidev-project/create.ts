@@ -80,6 +80,10 @@ export interface SlideCreateDependencies {
   */
   readonly themeStoreRoot?: () => string | undefined
   /**
+  組み立て用の一時ディレクトリを作成する port。省略時は infra の実装。
+  */
+  readonly makeStagingDirectory?: (directory: string) => Promise<void>
+  /**
   実行時依存を使える状態にする。入力を確かめた後に呼ぶ。準備できなければ SoftwareUnavailableError を投げる。
   */
   readonly prepareRuntime?: () => Promise<void>
@@ -135,6 +139,10 @@ export async function runSlideCreate(
     for (const warning of warnings) createDiagnostics(dependencies.stderr).warning(warning)
     throw error
   }
+}
+
+async function makeDirectory(directory: string): Promise<void> {
+  await mkdir(directory, { recursive: true })
 }
 
 async function generateTalk(
@@ -198,7 +206,7 @@ async function generateTalk(
   const parent = path.dirname(projectAbsolute)
   const staging = path.join(parent, `.${path.basename(projectAbsolute)}.creating-${randomBytes(4).toString('hex')}`)
   try {
-    await mkdir(staging, { recursive: true })
+    await (dependencies.makeStagingDirectory ?? makeDirectory)(staging)
     await writeFile(
       path.join(staging, 'slides.md'),
       slidesMdSource({ title, theme: fetched.name, pages: pageNames }),

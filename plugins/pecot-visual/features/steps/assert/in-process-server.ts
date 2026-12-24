@@ -26,7 +26,7 @@ export function inWork(world: AssertWorld, featurePath: string): string {
 }
 
 export function localizeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key, typeof value === 'string' && value.startsWith('/work/') ? inWork(world, value) : value]))
+  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key, typeof value === 'string' ? value.replace(/^(file:)?(\/work\/.*)$/s, (_whole, prefix: string | undefined, featurePath: string) => `${prefix ?? ''}${inWork(world, featurePath)}`) : value]))
 }
 
 export function parseWorkInput(world: AssertWorld, block: string): Record<string, unknown> {
