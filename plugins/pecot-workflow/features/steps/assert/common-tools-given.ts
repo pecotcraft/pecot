@@ -307,28 +307,6 @@ Given('そのリポジトリに、開発ブランチの追跡参照 `origin\\/ma
 
 // reads
 
-const COMMENT_BODY = [
-  '## Merge — 実装は半分まで進んだ',
-  '',
-  '### Variance — 一覧の取得を検証した',
-  '',
-  '- 一覧を取得できる — テストで確認した',
-  '',
-  '### Impact — 画面の表示に着手する',
-  '',
-  '- 画面を作る — 判断は不要',
-].join('\n')
-
-Given('`get_comments` の結果の 2 件目のコメントの URL が、別の Issue（`acme\\/demo\\/8`）を指している', function (this: World) {
-  projectDirectory(this)
-  const { names } = stateOf(this)
-  names.set('<本文>', COMMENT_BODY)
-  names.set('<コメント>', [
-    { id: 1, html_url: 'https://ghes.example.com/acme/demo/issues/7#issuecomment-1', body: '古い本文', user: { login: 'octocat' } },
-    { id: 2, html_url: 'https://ghes.example.com/acme/demo/pull/8#issuecomment-2' },
-  ])
-})
-
 function field(id: number, nodeId: string, name: string, options?: readonly string[]): Record<string, unknown> {
   return {
     id,

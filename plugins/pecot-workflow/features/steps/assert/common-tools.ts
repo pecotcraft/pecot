@@ -11,7 +11,6 @@ import type { Result } from './common-tools-world.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
 const STRINGS = z.array(z.string())
-const PROBLEMS = z.array(z.looseObject({ field: z.string(), code: z.string() }))
 
 // 呼び出し
 
@@ -30,7 +29,7 @@ const CALLS = [
   'クライアントが次の入力でツールを 1 行ずつ呼び出す',
   'クライアントが `project_set` を `{"key": "aggregation_repo"}` で呼び出す',
   'クライアントが `project_list` を `{"repo": "invalid"}` で呼び出す',
-  'クライアントが `issue_comment_check` を、`method` に `delete` を指定して呼び出す',
+  'クライアントが `issue_dependency_check` を、`method` に `delete` を指定して呼び出す',
   'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "roadmap"}` で呼び出す',
   'クライアントが `app_create` を `{"repos": ["acme/a", "other/b"], "owner_type": "organization"}` で呼び出す',
   'MCP のクライアントが次の入力でツールを 1 行ずつ呼び出す',
@@ -42,7 +41,6 @@ const CALLS = [
   'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/roadmap"}` で呼び出す',
   'MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す',
   'MCP のクライアントが `project_activate` を、それぞれの形式の結果を `reads` に指定して呼び出す',
-  'MCP のクライアントが `issue_comment_check` を、`method` が `update`、`comment_id` が 2 の入力で 2 回呼び出す。`reads.comments` には、1 回目は `{"method": "get_comments", "comments": [...]}` を、2 回目はコメントの配列を指定する',
 ]
 
 for (const sentence of CALLS) {
@@ -262,12 +260,6 @@ Then('結果の change が `create` で、configPath が作成した設定ファ
 
 Then('2 回の structuredContent が一致する', function (this: World) {
   assert.deepEqual(resultAt(this, 1).structuredContent, resultAt(this, 0).structuredContent)
-})
-
-Then('どちらの problems も、field が `comment_id`、code が `other-issue` の 1 件になる', function (this: World) {
-  const problems = stateOf(this).results.map(result => PROBLEMS.parse(result.structuredContent['problems']).map(({ field, code }) => ({ field, code })))
-  const expected = [{ field: 'comment_id', code: 'other-issue' }]
-  assert.deepEqual(problems, [expected, expected])
 })
 
 Then('2 回の呼び出しが作成した設定ファイルの内容が一致する', function (this: World) {

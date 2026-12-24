@@ -13,17 +13,17 @@ import { TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-ca
 import { toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
 import { TOOLS } from '../registry.js'
 
-const TOOL_COUNT = 24
+const TOOL_COUNT = 23
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
 const EntrySchema = z.object({ id: z.string() })
 const GeneratedSchema = z.object({ entries: z.array(EntrySchema) })
 
 describe('ツールの一覧', () => {
-  it('24 個が登録され、名前は重複しない', async () => {
-    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 24 個あり、名前がすべて異なることを確認します。')
+  it('23 個が登録され、名前は重複しない', async () => {
+    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 23 個あり、名前がすべて異なることを確認します。')
     const tools = givenStepSync('ツールが登録されている', () => TOOLS)
     const names = whenStepSync('ツールの名前の集合を作る', () => new Set(tools.map(tool => tool.name)))
-    thenStepSync('ツールが 24 個で、名前がすべて異なる', () => {
+    thenStepSync('ツールが 23 個で、名前がすべて異なる', () => {
       expect(tools).toHaveLength(TOOL_COUNT)
       expect(names.size).toBe(TOOL_COUNT)
     })
@@ -57,7 +57,7 @@ describe('ツールの一覧', () => {
       expect(ordered).toEqual([
         'project_list', 'project_check', 'project_activate', 'project_link', 'project_get', 'project_set', 'project_unset',
         'board_check',
-        'issue_check', 'issue_dependency_check', 'issue_comment_check', 'issue_judge',
+        'issue_check', 'issue_dependency_check', 'issue_judge',
         'session_start', 'session_show', 'session_finish',
         'pr_check', 'pr_restack', 'pr_wait',
         'pr_attachment_render', 'pr_attachment_create',

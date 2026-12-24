@@ -256,11 +256,11 @@ Feature: 外部インタフェース
       And detail が `invalid input: repo: invalid owner/repo form: 'invalid' (expected: 'owner/repo')` になる
 
     @component-integration
-    Scenario: method が add と update のどちらでもないと、invalid-input になる
+    Scenario: method が add と remove のどちらでもないと、invalid-input になる
       Given MCP のクライアントが pecot-workflow のサーバに接続している
-      When クライアントが `issue_comment_check` を、`method` に `delete` を指定して呼び出す
+      When クライアントが `issue_dependency_check` を、`method` に `delete` を指定して呼び出す
         """
-        {"name": "issue_comment_check", "arguments": {"method": "delete", "owner": "acme", "repo": "demo", "issue_number": 7, "body": "本文"}}
+        {"name": "issue_dependency_check", "arguments": {"method": "delete", "owner": "acme", "repo": "demo", "issue_number": 7, "type": "blocked_by", "related_issue_number": 5}}
         """
       Then isError が true で、kind が invalid-input になる
       And detail が `invalid input: method: ` で始まる 1 行になる
@@ -452,15 +452,21 @@ Feature: 外部インタフェース
   Rule: ツールは、reads の公式の MCP の結果を、structuredContent と text のどちらの形式でも読み取る
 
     @component-integration
-    Scenario: issue_read の get_comments の結果を text の形式で指定しても、structuredContent の形式と同じ結果を返す
-      Given `get_comments` の結果の 2 件目のコメントの URL が、別の Issue（`acme/demo/8`）を指している
-      When MCP のクライアントが `issue_comment_check` を、`method` が `update`、`comment_id` が 2 の入力で 2 回呼び出す。`reads.comments` には、1 回目は `{"method": "get_comments", "comments": [...]}` を、2 回目はコメントの配列を指定する
+    Scenario: issue_read の get の結果を text の形式で指定しても、structuredContent の形式と同じ結果を返す
+      Given プロジェクトの設定で、`acme/demo` の開発ブランチが `main` になっている
+      And `acme/demo` の `#7` の前提の `#5` に、ブランチ `feat/5` から `main` への開いた PR `#11` がある
+      When エージェントが `branch_check` を、`reads.issues` に structuredContent の形式の結果と、text の形式の結果を 1 回ずつ指定して呼び出す
         """
-        {"name": "issue_comment_check", "arguments": {"method": "update", "owner": "acme", "repo": "demo", "issue_number": 7, "comment_id": 2, "body": "<本文>", "reads": {"comments": {"method": "get_comments", "comments": "<コメント>"}}}}
-        {"name": "issue_comment_check", "arguments": {"method": "update", "owner": "acme", "repo": "demo", "issue_number": 7, "comment_id": 2, "body": "<本文>", "reads": {"comments": "<コメント>"}}}
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "base": "main", "reads": {"issues": ["<#7 の読み取りの結果>", "<#5 の読み取りの結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"], "pull_requests": ["<PR #11 の読み取りの結果>"]}}}
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "base": "main", "reads": {"issues": ["<#7 の読み取りの text の形式の結果>", "<#5 の読み取りの text の形式の結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"], "pull_requests": ["<PR #11 の読み取りの結果>"]}}}
         """
       Then 2 回の structuredContent が一致する
-      And どちらの problems も、field が `comment_id`、code が `other-issue` の 1 件になる
+      And 結果の `isError` が `false` で、`problems` が、`field` が `base`、`code` が `base-mismatch`、`candidates` が `["feat/5"]` の 1 件になる
+      And その `message` が次の文になる
+        """
+        the branch stacks on #5: base must be feat/5, not main
+        """
+      And 結果の `stacked_on` が `acme/demo/5` になる
 
     @component-integration
     Scenario: projects_list の結果を text の形式で指定しても、同じ設定ファイルを作成する

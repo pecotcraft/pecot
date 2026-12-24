@@ -23,10 +23,6 @@
           "meaning": "Issue の前提（blocked by）"
         },
         {
-          "word": "issue_comment",
-          "meaning": "Issue のコメント"
-        },
-        {
           "word": "session",
           "meaning": "1 つの Issue の作業の始まりから終わりまで"
         },
@@ -1159,155 +1155,6 @@
                   "type": "string"
                 }
               }
-            },
-            "kind": {
-              "type": "string",
-              "description": "Failure kind (failure only)"
-            },
-            "detail": {
-              "type": "string",
-              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
-            },
-            "log": {
-              "type": "string",
-              "description": "Raw output of a child process (failure only; omitted when not captured)"
-            },
-            "warnings": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
-            }
-          },
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "problems"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ]
-        },
-        "annotations": {
-          "readOnlyHint": true,
-          "openWorldHint": false
-        }
-      }
-    },
-    {
-      "id": "PW-ISSUE-COMMENT-CHECK",
-      "name": "issue_comment_check",
-      "description": "Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: with add, that no comment_id is given; with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
-      "surfaces": {
-        "mcp": {
-          "tool": "issue_comment_check"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "body": {
-            "type": "string",
-            "description": "Comment body, as passed to the write tool"
-          },
-          "comment_id": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "With update only: id of the comment to rewrite (the id in the result of add_issue_comment)"
-          },
-          "issue_number": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Number of the Issue or PR the comment is on; with update, the Issue the comment must belong to"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ],
-            "description": "add before add_issue_comment, update before update_issue_comment"
-          },
-          "owner": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Owner of the repository of the Issue or PR the comment is on"
-          },
-          "reads": {
-            "type": "object",
-            "properties": {
-              "comments": {
-                "description": "With update: the result of issue_read with method get_comments for the same Issue"
-              }
-            },
-            "description": "Results of the official GitHub MCP reads the check needs"
-          },
-          "repo": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Name of the repository of the Issue or PR the comment is on"
-          }
-        },
-        "required": [
-          "body",
-          "issue_number",
-          "method",
-          "owner",
-          "repo"
-        ],
-        "additionalProperties": false
-      },
-      "mcp": {
-        "title": "Check issue comment",
-        "output": {
-          "type": "object",
-          "properties": {
-            "problems": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "issue": {
-                    "description": "Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)",
-                    "type": "string"
-                  },
-                  "field": {
-                    "type": "string",
-                    "description": "Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)"
-                  },
-                  "code": {
-                    "type": "string",
-                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
-                  },
-                  "message": {
-                    "type": "string",
-                    "description": "What is wrong and how to fix it, with the expected value when there is one"
-                  },
-                  "candidates": {
-                    "description": "Values that would be accepted (omitted when there is no fixed set)",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "required": [
-                  "field",
-                  "code",
-                  "message"
-                ],
-                "additionalProperties": false
-              },
-              "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
             },
             "kind": {
               "type": "string",
@@ -4293,35 +4140,35 @@
       "uri": "pecot-template://comment/plan",
       "name": "comment/plan",
       "title": "Plan comment",
-      "description": "Template of the plan comment posted on an Issue before implementation (issue_comment_check, then add_issue_comment or update_issue_comment)",
+      "description": "Template of the plan comment posted on an Issue before implementation (add_issue_comment or update_issue_comment)",
       "mimeType": "text/markdown"
     },
     {
       "uri": "pecot-template://comment/merge-diff",
       "name": "comment/merge-diff",
       "title": "Merge diff comment",
-      "description": "Template of the comment on how the merged result differs from the plan (issue_comment_check, then add_issue_comment or update_issue_comment)",
+      "description": "Template of the comment on how the merged result differs from the plan (add_issue_comment or update_issue_comment)",
       "mimeType": "text/markdown"
     },
     {
       "uri": "pecot-template://comment/review-findings",
       "name": "comment/review-findings",
       "title": "Review findings comment",
-      "description": "Template of the review findings comment posted on a PR (issue_comment_check, then add_issue_comment or update_issue_comment)",
+      "description": "Template of the review findings comment posted on a PR (add_issue_comment or update_issue_comment)",
       "mimeType": "text/markdown"
     },
     {
       "uri": "pecot-template://comment/review-resolution",
       "name": "comment/review-resolution",
       "title": "Review resolution comment",
-      "description": "Template of the comment on how the review findings were addressed (issue_comment_check, then add_issue_comment or update_issue_comment)",
+      "description": "Template of the comment on how the review findings were addressed (add_issue_comment or update_issue_comment)",
       "mimeType": "text/markdown"
     },
     {
       "uri": "pecot-template://comment/precede-notify",
       "name": "comment/precede-notify",
       "title": "Precede notice comment",
-      "description": "Template of the comment telling a waiting Issue that its prerequisite was merged (issue_comment_check, then add_issue_comment or update_issue_comment)",
+      "description": "Template of the comment telling a waiting Issue that its prerequisite was merged (add_issue_comment or update_issue_comment)",
       "mimeType": "text/markdown"
     },
     {
