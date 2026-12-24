@@ -49,6 +49,12 @@ argument-hint: "[タスクの内容]"
 
 pecot-workflow の MCP ツール `session_show` を使って、セッションの remote のリポを確かめ、それを `owner`・`repo` にする。詳細は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) にある。
 
+#### スレッドの名前
+
+利用者がスレッドの一覧で作業を見分けられるよう、起票の直後に、スレッドの名前を `#<起票した Issue の番号> <スレッドの作業の目的>` に変更する。例: `#123 設定の初期値を修正する`
+変更には、スレッドのツール `rename_thread` を使う。
+ほかの Issue の作業をしているスレッドで起票したときは、作業中の Issue を見分けられるよう、今の名前のままにする。
+
 ### Step 2: ブランチ作成とブランチ切り替え
 
 `branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」にある。

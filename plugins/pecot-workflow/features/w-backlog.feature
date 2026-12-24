@@ -71,3 +71,6 @@ Feature: w-backlog
         pattern: '"tool":"mcp__github__projects_write"(?=[^\n]*(278717f8|Backlog))'
         ---
         """
+
+  @req-w-backlog-002
+  Rule: w-backlog は、ほかの Issue の作業をしていないスレッドで Epic を起票すると、スレッドの名前を `#<起票した Epic の番号> <スレッドの作業の目的>` に変更する
