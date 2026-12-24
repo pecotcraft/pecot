@@ -88,8 +88,7 @@ export class InProcessSlidevPptxPipeline implements SlidevPptxPipeline {
       ...(arguments_.cachePluginVersion !== undefined && {
         cache: {
           pluginVersion: arguments_.cachePluginVersion,
-          // eslint-disable-next-line unicorn/no-null -- PipelineConfig.cache.theme は未指定 null 既定 (旧 lib 仕様踏襲)
-          theme: arguments_.theme ?? null,
+          ...(arguments_.themeDirectory !== undefined && { themeDirectory: arguments_.themeDirectory }),
           skipRead: arguments_.cacheSkipRead === true,
         },
       }),

@@ -70,7 +70,6 @@ type MorphOption = 'byObject' | 'byWord' | 'byChar'
 
 export interface SlideConvertOptions {
   readonly out: string
-  readonly theme?: string
   /**
   差分キャッシュを読むか。
   省略時は true 相当（キャッシュ利用）。false でも変換完了時のキャッシュ再構築は行う。
@@ -81,8 +80,6 @@ export interface SlideConvertOptions {
   false のときだけ現行ルートを強制し、それ以外は env `PECOTV_SINGLE_PASS` に従う（既定 on）。
   */
   readonly singlePass?: boolean
-  readonly spacingJson?: string
-  readonly hrefJson?: string
   readonly transitionType?: TransitionType
   readonly transitionDurationMs?: number
   readonly morphOption?: MorphOption
@@ -209,12 +206,31 @@ export interface OuterTiming {
   readonly mergeAndPostprocess: number
 }
 
-export class SlideConvertUsageError extends Error {
-  constructor(message: string, readonly reason: FailureReason) {
-    super(message)
-    this.name = 'SlideConvertUsageError'
-  }
-}
+export type ConvertFailureReason
+  = 'cancelled'
+    | 'invalid-staging-json'
+    | 'merge-failed'
+    | 'pptx-convert-failed'
+    | 'pptx-convert-timeout'
+    | 'project-not-found'
+    | 'slidev-build-failed'
+    | 'slidev-build-timeout'
+
+/**
+変換の失敗の種類ごとの対処の方法。エラーの文の末尾に `(fix: …)` の形で付ける。
+*/
+export const CONVERT_REMEDIES: ReadonlyMap<ConvertFailureReason, string> = new Map([
+  ['project-not-found', 'set project_dir to the absolute path of a talk-dir that contains slides.md; create one with slide_create'],
+  ['slidev-build-failed', 'correct the file named in the build output above, then call slide_convert again; if a package or the theme cannot be resolved, call slide_sync first'],
+  ['slidev-build-timeout', 'check that the code in setup/ and the Vite plugins finish and that remote resources are reachable, then call slide_convert again'],
+  ['pptx-convert-failed', 'correct the slide named in the message or in errors, then call slide_convert again'],
+  ['pptx-convert-timeout', 'call slide_convert again; if it stops at the same slide, reduce the content of that slide'],
+  ['merge-failed', 'call slide_convert again with cache set to false to convert all slides again'],
+  ['invalid-staging-json', 'the file is an intermediate file written by the conversion; call slide_convert again without editing it'],
+])
+
+const OUTPUT_REMEDY = 'close the file if it is open, or set out_path to a path in a writable directory'
+const STAGING_REMEDY = 'make project_dir writable; intermediate files are written to its pptx directory'
 
 export class SlideConvertRuntimeError extends Error {
   /**
@@ -228,8 +244,9 @@ export class SlideConvertRuntimeError extends Error {
   */
   pipelineErrors?: readonly PipelineError[]
 
-  constructor(message: string, readonly reason: FailureReason) {
-    super(message)
+  constructor(message: string, readonly reason: ConvertFailureReason, remedy?: string) {
+    const fix = remedy ?? CONVERT_REMEDIES.get(reason)
+    super(fix === undefined ? message : `${message} (fix: ${fix})`)
     this.name = 'SlideConvertRuntimeError'
   }
 }
@@ -237,23 +254,13 @@ export class SlideConvertRuntimeError extends Error {
 // slidev build は子プロセスで進捗を観測できないため合計時間で打ち切る。harness 側 (e2e の
 // spawnSync timeout / vitest testTimeout) はこの値以上に設定する。
 // 階層: vitest.testTimeout ≥ spawnSync timeout ≥ SLIDEV_BUILD_TIMEOUT_MS。詳細は
-// vitest.e2e.config.ts / tests/e2e/golden-path-create-convert.test.ts のコメント参照 (#506)。
+// vitest.e2e.config.ts のコメント参照 (#506)。
 const SLIDEV_BUILD_TIMEOUT_MS = 600_000
 // pptx convert (in-process pipeline) は「進捗が無い時間」で打ち切る (#1097)。合計時間の上限は
 // 持たないため、スライド枚数が多いだけの正常な変換は打ち切られない。
 // 1 操作のハングは pipeline 内部の操作別 timeout (domain/slidev-to-pptx/config.ts) が先に検出する。
 // この値は pipeline 全体が進まなくなった場合の最終防波堤。
 const PPTX_CONVERT_IDLE_TIMEOUT_MS = 600_000
-const THEME_PATTERN = /^[\w@/.-]+$/
-
-export function validateTheme(theme: string): void {
-  if (!THEME_PATTERN.test(theme)) {
-    throw new SlideConvertUsageError(
-      `theme accepts only [a-zA-Z0-9@/_.-]: ${theme}`,
-      'invalid-theme',
-    )
-  }
-}
 
 /**
 キャンセル済みなら、以降の工程（pipeline・PPTX の書き出し）へ進まず失敗にする。
@@ -319,6 +326,17 @@ function formatPipelineErrors(errors: readonly PipelineError[]): string {
 }
 
 /**
+出力先に書き込めない失敗。原因は変換の内容ではなく出力先なので、対処の方法は出力先の変更にする。
+*/
+function outputFailure(outputAbs: string, error: unknown): SlideConvertRuntimeError {
+  return new SlideConvertRuntimeError(
+    `cannot write the output: ${outputAbs}: ${formatError(error)}`,
+    'merge-failed',
+    OUTPUT_REMEDY,
+  )
+}
+
+/**
 宣言の `pptx` から PPTX の後処理に渡す値を組む。省いた項目は渡さない（書体を書かない、リンクを変換しない）。
 */
 function fontPolicyOf(pptx: Readonly<ResolvedThemeDeclaration['pptx']>): FontPolicy {
@@ -329,27 +347,27 @@ function fontPolicyOf(pptx: Readonly<ResolvedThemeDeclaration['pptx']>): FontPol
 }
 
 /**
-テーマを今の値で張り、宣言の PPTX の値から後処理に渡す書体とリンク色を得る。
+テーマを今の値で張り、テーマのルートと、宣言の PPTX の値から後処理に渡す書体とリンク色を得る。
 */
-async function resolveFontPolicy(
+async function resolveTheme(
   projectAbs: string,
   // port メソッドが mutable と判定されるため interface readonly fields で担保。
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   dependencies: SlideConvertDependencies,
-): Promise<FontPolicy> {
+): Promise<{ readonly fontPolicy: FontPolicy, readonly themeDirectory?: string }> {
   const diagnostics = createDiagnostics(dependencies.stderr)
   const { theme } = await dependencies.ensureThemeLinked(projectAbs, {
     signal: dependencies.signal,
     warn: (message) => { diagnostics.warning(message) },
     prepareRuntime: dependencies.prepareRuntime,
   })
-  if (theme === undefined) return {}
+  if (theme === undefined) return { fontPolicy: {} }
   const { declaration, warnings } = await dependencies.readThemeDeclaration(theme.directory)
   for (const warning of warnings) diagnostics.warning(warning)
   // 書体とリンク色を宣言から取るため、省いた deck は書き込みが無くなる。変化に気付けるよう知らせる。
   if (declaration.pptx.linkColor === undefined) diagnostics.warning(LINK_COLOR_OMITTED_WARNING)
   if (declaration.pptx.eastAsianFont === undefined) diagnostics.warning(EAST_ASIAN_FONT_OMITTED_WARNING)
-  return fontPolicyOf(declaration.pptx)
+  return { fontPolicy: fontPolicyOf(declaration.pptx), themeDirectory: theme.directory }
 }
 
 export async function runSlideConvert(
@@ -359,10 +377,6 @@ export async function runSlideConvert(
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   dependencies: SlideConvertDependencies,
 ): Promise<SlideConvertResultSummary> {
-  if (options.theme !== undefined) {
-    validateTheme(options.theme)
-  }
-
   // キャンセル済みなら、dist / index.html の削除などの前処理にも入らない。
   throwIfCancelled(dependencies.signal)
 
@@ -371,7 +385,7 @@ export async function runSlideConvert(
   await ensureProjectDirectory(projectAbs)
 
   // テーマを今の値で張ってから、宣言の PPTX の値を取る。以降の build はこの node_modules で動く。
-  const fontPolicy = await resolveFontPolicy(projectAbs, dependencies)
+  const { fontPolicy, themeDirectory } = await resolveTheme(projectAbs, dependencies)
 
   // テーマを取得しない talk-dir では、ここで初めて実行時依存を準備する。
   await dependencies.prepareRuntime?.()
@@ -379,7 +393,12 @@ export async function runSlideConvert(
 
   // 出力 PPTX 配置先のディレクトリは存在保証する。in-process pipeline は
   // outputDir 配下の slides/<prefix><N>.pptx 群を生成するため、cli 側で merge して outputAbs に書き出す。
-  await mkdir(path.dirname(outputAbs), { recursive: true })
+  try {
+    await mkdir(path.dirname(outputAbs), { recursive: true })
+  }
+  catch (error: unknown) {
+    throw outputFailure(outputAbs, error)
+  }
 
   const start = dependencies.now()
 
@@ -389,13 +408,11 @@ export async function runSlideConvert(
   // slidev build 子プロセスの stdout/stderr は、どちらも stderr へ中継する (stdout はデータだけ)。
   // in-process pipeline の人間可読ログは、常に stderr の診断行 (note / warning / error) で出る。
   const buildOptions: {
-    theme?: string
     timeoutMs: number
     stdout?: NodeJS.WritableStream
     stderr?: NodeJS.WritableStream
     signal?: AbortSignal
   } = { timeoutMs: SLIDEV_BUILD_TIMEOUT_MS }
-  if (options.theme !== undefined) buildOptions.theme = options.theme
   if (dependencies.signal !== undefined) buildOptions.signal = dependencies.signal
   buildOptions.stdout = dependencies.stderr
   buildOptions.stderr = dependencies.stderr
@@ -422,7 +439,16 @@ export async function runSlideConvert(
   // 本コマンドは TS 側で merge を行う。
   // そのため staging ディレクトリを作って単スライド PPTX を受け取り、出力パスに書き出す。
   const stagingDirectory = path.join(projectAbs, 'pptx')
-  await mkdir(stagingDirectory, { recursive: true })
+  try {
+    await mkdir(stagingDirectory, { recursive: true })
+  }
+  catch (error: unknown) {
+    throw new SlideConvertRuntimeError(
+      `cannot create the directory for intermediate files: ${stagingDirectory}: ${formatError(error)}`,
+      'merge-failed',
+      STAGING_REMEDY,
+    )
+  }
 
   const convertOptions: {
     presDirectory: string
@@ -434,7 +460,7 @@ export async function runSlideConvert(
     cacheSkipRead: boolean
     logLevel?: string
     singlePass?: false
-    theme?: string
+    themeDirectory?: string
     signal?: AbortSignal
     stderr?: NodeJS.WritableStream
     onStepProgress?: (completed: number, total: number) => void
@@ -449,9 +475,8 @@ export async function runSlideConvert(
     // cache: false は読み取りだけを止める。保存は動くので次回以降は再びヒットする。
     cacheSkipRead: options.cache === false,
   }
-  // theme は envHash の材料にもなる (F-01)。テーマ切替後に旧描画のキャッシュが
-  // 通知なしにヒットしないよう、slidev build に渡した値をそのまま pptxConverter にも渡す。
-  if (options.theme !== undefined) convertOptions.theme = options.theme
+  // テーマのファイルは envHash の材料になる。テーマを編集した後に、編集前の描画のキャッシュを使わないため。
+  if (themeDirectory !== undefined) convertOptions.themeDirectory = themeDirectory
   if (options.logLevel !== undefined) convertOptions.logLevel = options.logLevel
   if (dependencies.signal !== undefined) convertOptions.signal = dependencies.signal
   // singlePass: false は現行ルートを強制する。未指定はキーを置かず、pipeline 側が env に従う。
@@ -516,16 +541,10 @@ export async function runSlideConvert(
     }
 
     // staging/slides/<prefix><N>.pptx 群を読み込み、TS 側 merge ロジックで結合する。
-    // staging から letter-spacing.json / href-map.json を auto-detect (priority: 引数 > staging > empty)。
+    // staging から letter-spacing.json / href-map.json を auto-detect (無ければ空)。
     const slidesDirectory = path.join(stagingDirectory, 'slides')
-    const spacingMap = await resolveLetterSpacingMap(
-      options.spacingJson,
-      path.join(slidesDirectory, 'letter-spacing.json'),
-    )
-    const hrefMap = await resolveHrefMap(
-      options.hrefJson,
-      path.join(slidesDirectory, 'href-map.json'),
-    )
+    const spacingMap = await resolveLetterSpacingMap(path.join(slidesDirectory, 'letter-spacing.json'))
+    const hrefMap = await resolveHrefMap(path.join(slidesDirectory, 'href-map.json'))
     const keepTimingSteps = await resolveKeepTimingSteps(
       path.join(slidesDirectory, 'animation-policy.json'),
     )
@@ -565,8 +584,7 @@ export async function runSlideConvert(
     return summary
   }
   catch (error: unknown) {
-    // merge / 出力書き出しは生の Error（例: 出力パスがディレクトリのときの EISDIR）を投げる。
-    // wrap しないと reason が unknown になり、利用者が原因を特定できない。
+    // merge は生の Error を投げる。wrap しないと reason が unknown になり、利用者が原因を特定できない。
     const converted = error instanceof SlideConvertRuntimeError
       ? error
       : new SlideConvertRuntimeError(
@@ -654,14 +672,10 @@ async function readSidecarObject(
 }
 
 /**
-staging または引数から letter-spacing.json を読み込んで Map 化する。
-priority: `flag > staging > empty`。
+staging から letter-spacing.json を読み込んで Map 化する。無ければ空の Map を返す。
 */
-async function resolveLetterSpacingMap(
-  flagPath: string | undefined,
-  stagingPath: string,
-): Promise<ReadonlyMap<string, LetterSpacingEntry>> {
-  const sourcePath = await resolveJsonSource(flagPath, stagingPath)
+async function resolveLetterSpacingMap(stagingPath: string): Promise<ReadonlyMap<string, LetterSpacingEntry>> {
+  const sourcePath = await existingFile(stagingPath)
   if (sourcePath === undefined) return new Map()
   const raw = await readSidecarObject(sourcePath, 'letter-spacing JSON')
   const map = new Map<string, LetterSpacingEntry>()
@@ -688,14 +702,10 @@ async function resolveLetterSpacingMap(
 }
 
 /**
-staging または引数から href-map.json を読み込んで Map 化する。
-priority: `flag > staging > empty`。
+staging から href-map.json を読み込んで Map 化する。無ければ空の Map を返す。
 */
-async function resolveHrefMap(
-  flagPath: string | undefined,
-  stagingPath: string,
-): Promise<ReadonlyMap<string, string>> {
-  const sourcePath = await resolveJsonSource(flagPath, stagingPath)
+async function resolveHrefMap(stagingPath: string): Promise<ReadonlyMap<string, string>> {
+  const sourcePath = await existingFile(stagingPath)
   if (sourcePath === undefined) return new Map()
   const raw = await readSidecarObject(sourcePath, 'href JSON')
   const map = new Map<string, string>()
@@ -713,7 +723,7 @@ async function resolveHrefMap(
 
 /**
 staging から animation-policy.json を読み込み、`p:timing` を残す stepIndex の集合を
-返す（#1070）。引数では受けない。
+返す（#1070）。
 
 不在時は空集合で進む（= 全スライドの `p:timing` を除去する）。sidecar が「残す側」を
 列挙する形なのは、この既定を「全除去」に倒すため。「全保持」を既定にすると、読めなかった
@@ -724,7 +734,7 @@ run が通知なしに #1062 の状態（装飾が PowerPoint アニメーショ
 明示指定したアニメーションが理由の分からないまま消える。
 */
 async function resolveKeepTimingSteps(stagingPath: string): Promise<ReadonlySet<number>> {
-  const sourcePath = await resolveJsonSource(undefined, stagingPath)
+  const sourcePath = await existingFile(stagingPath)
   if (sourcePath === undefined) return new Set()
   const raw = await readSidecarObject(sourcePath, 'animation-policy JSON')
   const schemaVersion = raw['schemaVersion']
@@ -756,14 +766,9 @@ async function resolveKeepTimingSteps(stagingPath: string): Promise<ReadonlySet<
 }
 
 /**
-priority: `flag > staging > empty` で JSON ソース path を解決する。
-flag 指定時は flag 側を返し (staging を無視)、未指定時のみ staging path を `stat` で確認する。
+staging のファイルがあれば、そのパスを返す。
 */
-async function resolveJsonSource(
-  flagPath: string | undefined,
-  stagingPath: string,
-): Promise<string | undefined> {
-  if (flagPath !== undefined) return flagPath
+async function existingFile(stagingPath: string): Promise<string | undefined> {
   try {
     const stats = await stat(stagingPath)
     if (stats.isFile()) return stagingPath
@@ -796,7 +801,7 @@ chain は timing 除去 → sanitize → font fix → hyperlink fix → transiti
 
 `chainOptions.spacingMap` / `hrefMap` / `keepTimingSteps` は呼び出し側で解決済みの値を
 渡すこと。
-spacingMap / hrefMap は staging auto-detect と引数から得る (priority: 引数 > staging > empty)。
+spacingMap / hrefMap は staging の JSON から得る (不在なら空)。
 keepTimingSteps は staging の animation-policy.json から得る (不在なら空集合 = 全スライドの timing を除去)。
 */
 async function mergeSingleSlidePptxesTo(
@@ -934,7 +939,12 @@ async function mergeSingleSlidePptxesTo(
   for (const [part, buffer] of partMap) {
     writer.addBuffer(part, buffer)
   }
-  await writer.finish(outputAbs)
+  try {
+    await writer.finish(outputAbs)
+  }
+  catch (error: unknown) {
+    throw outputFailure(outputAbs, error)
+  }
   return { warnings: merged.warnings, animationTimingRemovedSlides }
 }
 
@@ -1019,12 +1029,11 @@ async function loadSingleSlidePptxes(
 }
 
 export function errorToReason(error: unknown): FailureReason {
-  if (error instanceof SlideConvertUsageError) return error.reason
   if (error instanceof SlideConvertRuntimeError) return error.reason
   // テーマの張り直しの失敗 (テーマの名前の不一致など) は、原因ごとの reason を持つ。
   if (error instanceof SlideCreateRuntimeError) return error.reason
-  // pipeline 到達後の生 Error（merge / 出力書き出し）は merge-failed へ wrap 済み。
-  // 到達前の生 Error（出力パスの親の mkdir、cleanBuildArtifacts の rm、slidevRunner.build の spawn 失敗）は wrap されない。
+  // 結合と、出力先・中間ファイルのディレクトリの作成の生 Error は merge-failed へ wrap 済み。
+  // cleanBuildArtifacts の rm と、slidevRunner.build の spawn 失敗の生 Error は wrap されない。
   // それらはここへ届き、従来どおり unknown になる。
   // テーマの取得・宣言・指定・未参照の失敗は、theme-<reason> にする。
   return themeErrorReason(error) ?? 'unknown'

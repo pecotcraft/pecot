@@ -39,7 +39,7 @@ function manifestJson(overrides: Readonly<Record<string, string | undefined>> = 
   const fields = Object.entries({ ...baseEntryFields, ...overrides })
     .filter(([, value]) => value !== undefined)
     .map(([key, value = '']) => `"${key}":${value}`)
-  return `{"schemaVersion":2,"envHash":"${ENV_HASH}","entries":{"100":{${fields.join(',')}}}}`
+  return `{"schemaVersion":3,"envHash":"${ENV_HASH}","entries":{"100":{${fields.join(',')}}}}`
 }
 
 function parsedManifest(text: string): CacheManifest {
@@ -94,13 +94,13 @@ describe('parseCacheManifest', () => {
     ['JSON オブジェクトでない（null）', 'null'],
     ['schemaVersion 不一致（旧 v1）', `{"schemaVersion":1,"envHash":"${ENV_HASH}","entries":{}}`],
     ['schemaVersion 欠落', `{"envHash":"${ENV_HASH}","entries":{}}`],
-    ['schemaVersion 型不一致', `{"schemaVersion":"2","envHash":"${ENV_HASH}","entries":{}}`],
-    ['envHash 欠落', '{"schemaVersion":2,"entries":{}}'],
-    ['envHash 型不一致', '{"schemaVersion":2,"envHash":1,"entries":{}}'],
-    ['envHash 空文字', '{"schemaVersion":2,"envHash":"","entries":{}}'],
-    ['entries 欠落', `{"schemaVersion":2,"envHash":"${ENV_HASH}"}`],
-    ['entries 型不一致', `{"schemaVersion":2,"envHash":"${ENV_HASH}","entries":[]}`],
-    ['エントリがオブジェクトでない', `{"schemaVersion":2,"envHash":"${ENV_HASH}","entries":{"100":"x"}}`],
+    ['schemaVersion 型不一致', `{"schemaVersion":"3","envHash":"${ENV_HASH}","entries":{}}`],
+    ['envHash 欠落', '{"schemaVersion":3,"entries":{}}'],
+    ['envHash 型不一致', '{"schemaVersion":3,"envHash":1,"entries":{}}'],
+    ['envHash 空文字', '{"schemaVersion":3,"envHash":"","entries":{}}'],
+    ['entries 欠落', `{"schemaVersion":3,"envHash":"${ENV_HASH}"}`],
+    ['entries 型不一致', `{"schemaVersion":3,"envHash":"${ENV_HASH}","entries":[]}`],
+    ['エントリがオブジェクトでない', `{"schemaVersion":3,"envHash":"${ENV_HASH}","entries":{"100":"x"}}`],
   ])('manifest が「%s」の場合は、undefined を返す', async (_name, text) => {
     await explains(`キャッシュの manifest を読み込む \`parseCacheManifest\` のテストです。内容が「${_name}」の場合に、破損した manifest として \`undefined\` を返すことを確認します。`)
     const broken = givenStepSync('破損した manifest の JSON がある', () => text)

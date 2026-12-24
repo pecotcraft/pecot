@@ -1,0 +1,144 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
+import assert from 'node:assert/strict'
+import path from 'node:path'
+
+import { Then } from '@cucumber/cucumber'
+
+import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { XmlDocument } from '../../../cli/src/domain/_shared/ports.js'
+import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
+import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
+import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
+import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
+import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
+import { inWork } from './in-process-server.js'
+import { callTool, structuredOf } from './tool-call.js'
+
+const NS = {
+  a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+  p: 'http://schemas.openxmlformats.org/presentationml/2006/main',
+  r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  p14: 'http://schemas.microsoft.com/office/powerpoint/2010/main',
+  p159: 'http://schemas.microsoft.com/office/powerpoint/2015/09/main',
+  rel: 'http://schemas.openxmlformats.org/package/2006/relationships',
+} satisfies Readonly<Record<string, string>>
+
+// PowerPoint の開始のアニメーションの番号（presetID）
+const ANIMATION_NAMES: ReadonlyMap<string, string> = new Map([['10', 'fade-in'], ['23', 'zoom-in'], ['2', 'fly-in']])
+
+type Entries = ReadonlyMap<string, Buffer>
+
+function outputOf(world: AssertWorld): string {
+  return String(structuredOf(world)['output'])
+}
+
+async function convertedEntries(world: AssertWorld): Promise<Entries> {
+  return await readZipEntries(outputOf(world))
+}
+
+function slidesOf(entries: Entries): readonly XmlDocument[] {
+  const count = entries.keys().filter(part => /^ppt\/slides\/slide\d+\.xml$/u.test(part)).toArray().length
+  return Array.from({ length: count }, (_value, index) => parsePart(entries, `ppt/slides/slide${String(index + 1)}.xml`))
+}
+
+function textOf(slide: XmlDocument): string {
+  return slide.selectNodes('//a:t', NS).map(node => node.text()).join('').replaceAll(/\s/gu, '')
+}
+
+// スライドの文字の中から、talk-dir の見出しと、クリックで表示する項目だけを取り出す
+function markersOf(text: string): readonly string[] {
+  return ['売上の概要', '売上の内訳', '今後の予定', 'クリックで表示する項目'].filter(marker => text.includes(marker))
+}
+
+Then('PPTX のスライドは 4 枚で、1 枚目、2 枚目のクリック前、2 枚目のクリック後、3 枚目の順に並ぶ', async function (this: AssertWorld) {
+  const visibility = slidesOf(await convertedEntries(this)).map(slide => textOf(slide).includes('クリックで表示する項目'))
+  assert.deepEqual(visibility, [false, false, true, false])
+})
+
+Then('各スライドの見出しは画像ではなく文字として PPTX に含まれる', async function (this: AssertWorld) {
+  const headings = slidesOf(await convertedEntries(this)).map(slide => markersOf(textOf(slide))[0])
+  assert.deepEqual(headings, ['売上の概要', '売上の内訳', '売上の内訳', '今後の予定'])
+})
+
+Then('PPTX のスライドは 3 枚で、見出しは `slides.md` と同じ順に並ぶ', async function (this: AssertWorld) {
+  const headings = slidesOf(await convertedEntries(this)).map(slide => markersOf(textOf(slide)))
+  assert.deepEqual(headings, [['売上の概要'], ['売上の内訳'], ['今後の予定']])
+})
+
+Then(/^PPTX の文字 `([^`]+)` に、`([^`]+)` へのリンクが設定される$/, async function (this: AssertWorld, text: string, url: string) {
+  const entries = await convertedEntries(this)
+  const targets = new Map(parsePart(entries, 'ppt/slides/_rels/slide1.xml.rels')
+    .selectNodes('//rel:Relationship', NS)
+    .map(node => [node.getAttr('Id'), node.getAttr('Target')]))
+  const links = parsePart(entries, 'ppt/slides/slide1.xml')
+    .selectNodes(`//a:r[normalize-space(a:t)='${text}']/a:rPr/a:hlinkClick`, NS)
+    .map(node => new URL(targets.get(node.getAttr('r:id')) ?? '').href)
+  assert.deepEqual(links, [new URL(url).href])
+})
+
+Then('PPTX に、本文と見出しの両方のフォントが埋め込まれる', async function (this: AssertWorld) {
+  const fonts = parsePart(await convertedEntries(this), 'ppt/presentation.xml')
+    .selectNodes('/p:presentation/p:embeddedFontLst/p:embeddedFont/p:font', NS)
+    .map(node => node.getAttr('typeface'))
+  assert.deepEqual(new Set(fonts), new Set(['Inter', 'Noto Sans JP']))
+})
+
+Then('PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される', async function (this: AssertWorld) {
+  const slide = parsePart(await convertedEntries(this), 'ppt/slides/slide1.xml')
+  const animations = slide.selectNodes('//p:timing//p:cTn[@presetID]', NS).map((effect) => {
+    const target = effect.selectNodes('.//p:spTgt', NS)[0]?.getAttr('spid') ?? ''
+    const text = slide.selectNodes(`//p:sp[p:nvSpPr/p:cNvPr/@id='${target}']//a:t`, NS).map(node => node.text()).join('')
+    return `${text}: ${ANIMATION_NAMES.get(effect.getAttr('presetID') ?? '') ?? ''}`
+  })
+  assert.deepEqual(animations, ['fade-in', 'zoom-in', 'fly-in'].map(type => `${type} の要素: ${type}`))
+})
+
+function transitionsOf(slide: XmlDocument): readonly unknown[] {
+  return slide.selectNodes('//p:transition[@p14:dur]', NS).map(transition => ({
+    duration: Number(transition.getAttr('p14:dur')),
+    fade: transition.selectNodes('./p:fade', NS).length,
+    morph: transition.selectNodes('./p159:morph', NS).map(morph => morph.getAttr('option')),
+  }))
+}
+
+Then(/^PPTX の 3 枚のスライドすべてに、(\d+) ミリ秒のフェードが設定される$/, async function (this: AssertWorld, duration: number) {
+  const expected = [{ duration, fade: 1, morph: [] }]
+  assert.deepEqual(slidesOf(await convertedEntries(this)).map(slide => transitionsOf(slide)), [expected, expected, expected])
+})
+
+Then(/^PPTX の 3 枚のスライドすべてに、文字の単位で (\d+) ミリ秒の変形が設定される$/, async function (this: AssertWorld, duration: number) {
+  const expected = [{ duration, fade: 0, morph: ['byChar'] }]
+  assert.deepEqual(slidesOf(await convertedEntries(this)).map(slide => transitionsOf(slide)), [expected, expected, expected])
+})
+
+Then('PPTX の内容は前回の結果を再利用せずに変換した PPTX と一致する', async function (this: AssertWorld) {
+  const full = await callTool(this, 'slide_convert', { project_dir: '/work/talk', out_path: '/work/full.pptx', cache: false })
+  this.attach(JSON.stringify(full, undefined, 2), { mediaType: 'application/json', fileName: '前回の結果を再利用しない slide_convert の結果' })
+  const reused = await snapshotPptx(outputOf(this))
+  const converted = await snapshotPptx(inWork(this, '/work/full.pptx'))
+  assert.deepEqual(diffPptxSnapshots(reused, converted), [])
+})
+
+// LibreOffice で描画し、赤と青の画素の有無を調べる
+Then('PPTX のそのスライドの画像は、青い画像になる', async function (this: AssertWorld) {
+  const directory = path.join(this.runDirectory, 'render')
+  const { pdfPath } = await new SofficePdfConverter().convertToPdf({ inputPath: outputOf(this), outputDirectory: directory, timeoutMs: CONVERT_TIMEOUT_MS })
+  const [file] = rasterize(pdfPath, directory)
+  if (file === undefined) throw new Error(`${pdfPath} を画像にできませんでした`)
+  const page = readPpm(file)
+  this.attach(ppmToPng(page), { mediaType: 'image/png', fileName: '変換したスライド' })
+  const hasColor = (rgb: readonly [number, number, number]): boolean => colorBounds(page, rgb, 24).pixels > 1000
+  assert.deepEqual({ blue: hasColor([20, 20, 220]), red: hasColor([220, 20, 20]) }, { blue: true, red: false })
+})
+
+Then('そのレイアウトを使用するスライドの見出しは、PPTX で変更後の色になる', async function (this: AssertWorld) {
+  const colors = parsePart(await convertedEntries(this), 'ppt/slides/slide1.xml')
+    .selectNodes('//a:r[contains(a:t, \'売上の概要\')]/a:rPr/a:solidFill/a:srgbClr', NS)
+    .map(node => node.getAttr('val')?.toUpperCase())
+  assert.deepEqual(colors, ['FF00FF'])
+})
+
+Then(/^PPTX の 1 枚目に表示される総数は (\d+) になる$/, async function (this: AssertWorld, total: number) {
+  const [first] = slidesOf(await convertedEntries(this))
+  assert.equal(first === undefined ? undefined : /総数は(\d+)枚/u.exec(textOf(first))?.[1], String(total))
+})

@@ -263,7 +263,6 @@ function fakeSlidevRunner(): SlidevRunner {
 MCP のパラメータが pipeline へどう写ったかを観測するための記録。
 */
 interface PipelineCall {
-  theme?: string
   cacheSkipRead: boolean
 }
 
@@ -280,7 +279,6 @@ function fakePipeline(): RecordingPipeline {
     calls,
     convert: (arguments_) => {
       const entry: PipelineCall = { cacheSkipRead: arguments_.cacheSkipRead === true }
-      if (arguments_.theme !== undefined) entry.theme = arguments_.theme
       calls.push(entry)
       arguments_.onStepProgress?.(0, 3)
       arguments_.onStepProgress?.(2, 3)
@@ -866,12 +864,9 @@ describe('slide_convert', () => {
     })
   })
 
-  it('変換に成功すると slide.convert.done を data に載せ、出力 PPTX を output に返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-01')
-
+  it('変換に成功すると slide.convert.done を data に載せ、出力 PPTX を output に返す', async () => {
     await explains('`slide_convert` ツールの成功時の結果のテストです。変換が成功した場合は、`slide.convert.done` と出力した PPTX のパスを返し、警告・所要時間・キャッシュの情報も含めることを確認します。')
 
-    await verifies(context, 'PV-SLIDE-CONVERT-02')
     const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-ok'))
     const out = temporaryRoot('out', 'deck.pptx')
 
@@ -930,25 +925,15 @@ describe('slide_convert', () => {
     })
   })
 
-  it('省略可能なパラメータを全て指定しても CLI の option へ写る', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-04')
+  it('省略可能なパラメータを全て指定しても CLI の option へ写る', async () => {
     await explains('`slide_convert` ツールの省略できる引数のテストです。省略できる引数をすべて指定した場合に、エラーにならず、`cache: false` が変換の処理の `cacheSkipRead` へ渡ることを確認します。')
     const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-full'))
     const out = temporaryRoot('out', 'full.pptx')
-    const spacingJson = temporaryRoot('letter-spacing.json')
-    const hrefJson = temporaryRoot('href-map.json')
-    whenStepSync('字間と href の JSON を書き出す', () => {
-      writeFileSync(spacingJson, JSON.stringify({ demo: { letterSpacing: '1px', fontSize: '20px' } }), 'utf8')
-      writeFileSync(hrefJson, JSON.stringify({ demo: 'https://example.test/' }), 'utf8')
-    })
     const pipeline = fakePipeline()
 
     const result = await whenStep('省略できる引数をすべて指定して slide_convert を呼ぶ', async () => call(createConvertTool(pipeline), {
       project_dir: project,
       out_path: out,
-      theme: '@slidev/theme-default',
-      spacing_json_path: spacingJson,
-      href_json_path: hrefJson,
       transition_type: 'morph',
       transition_duration_ms: 250,
       morph_option: 'byWord',
@@ -960,12 +945,11 @@ describe('slide_convert', () => {
     })
     thenStepSync('cache: false が cacheSkipRead として pipeline へ渡る', () => {
       // cache: false は「読み取りだけ止める」ので cacheSkipRead に写る。
-      expect(pipeline.calls).toEqual([{ theme: '@slidev/theme-default', cacheSkipRead: true }])
+      expect(pipeline.calls).toEqual([{ cacheSkipRead: true }])
     })
   })
 
-  it('out_path 省略時は slides.md の title から既定の出力先を決める', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-01')
+  it('out_path 省略時は slides.md の title から既定の出力先を決める', async () => {
     await explains('`slide_convert` ツールの出力先の既定値のテストです。`out_path` を省略した場合に、`slides.md` の `title` から `pptx/` 配下の出力先が決まることを確認します。')
     const project = givenStepSync('title が「デモ資料」の slides.md を持つ talk-dir を作ってある', () => makeTalkDirectory('convert-default-out', '---\ntitle: デモ資料\n---\n\n# hello\n'))
 
@@ -999,8 +983,7 @@ describe('slide_convert', () => {
     })
   })
 
-  it('クライアントのキャンセルで pipeline が止まり、PPTX を書かずに cancelled で返る (#1228)', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-10')
+  it('クライアントのキャンセルで pipeline が止まり、PPTX を書かずに cancelled で返る (#1228)', async () => {
     await explains('`slide_convert` ツールのキャンセルのテストです。クライアントがキャンセルした場合に、変換の処理を止め、PPTX を書き出さず、`cancelled` のエラーを返すことを確認します。')
     const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-cancel'))
     const out = temporaryRoot('out', 'cancel.pptx')
@@ -1035,22 +1018,7 @@ describe('slide_convert', () => {
     })
   })
 
-  it('theme に不正な値を渡すと、invalid-theme のエラーを返す', async () => {
-    await explains('`slide_convert` ツールのテーマの指定の検証のテストです。`theme` に空白を含む不正な値を指定した場合に、`invalid-theme` のエラーを返すことを確認します。')
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-theme'))
-
-    const result = await whenStep('空白を含む theme で slide_convert を呼ぶ', async () => call(createConvertTool(fakePipeline()), {
-      project_dir: project,
-      theme: 'bad theme',
-    }))
-
-    thenStepSync('invalid-theme のエラーが返る', () => {
-      expect(structuredOf(result)['kind']).toBe('invalid-theme')
-    })
-  })
-
-  it('project_dir が存在しないと、project-not-found のエラーを返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-08')
+  it('project_dir が存在しないと、project-not-found のエラーを返す', async () => {
     await explains('`slide_convert` ツールの入力ディレクトリの検証のテストです。存在しないディレクトリを `project_dir` で指定した場合に、`project-not-found` のエラーを返すことを確認します。')
     const toolArguments = givenStepSync('存在しない project_dir を指定した引数がある', () => ({ project_dir: temporaryRoot('no-such-project') }))
     const result = await whenStep('存在しない project_dir で slide_convert を呼ぶ', async () => call(createConvertTool(fakePipeline()), toolArguments))

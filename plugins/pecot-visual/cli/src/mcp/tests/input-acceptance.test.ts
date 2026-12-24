@@ -67,9 +67,6 @@ const TABLES: readonly ToolTable[] = [
     full: {
       project_dir: '/work/deck',
       out_path: '/work/out.pptx',
-      theme: '@scope/theme',
-      spacing_json_path: '/work/spacing.json',
-      href_json_path: '/work/href.json',
       transition_type: 'morph',
       transition_duration_ms: 800,
       morph_option: 'byWord',

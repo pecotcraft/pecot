@@ -19,7 +19,7 @@ import { drawioCreateTool, drawioExportTool, handleDrawioCreate, handleDrawioExp
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram } from './in-process-server.js'
-import { resultOf, structuredOf, useCaller } from './tool-call.js'
+import { noticesOf, resultOf, structuredOf, useCaller } from './tool-call.js'
 
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const THEME_URL = 'https://git.example.com/owner/theme.git'
@@ -29,7 +29,7 @@ const HOST_PACKAGE = 'libatk1.0-0t64'
 
 type Browser = BrowserChannel | typeof HEADLESS_SHELL
 
-interface Software {
+export interface Software {
   readonly browsers: Set<Browser>
   readonly blocked: Set<Browser>
   readonly downloads: string[]
@@ -41,7 +41,26 @@ interface Software {
   runtimeFailure: string | undefined
 }
 
+export const NPM_UNREACHABLE = 'npm error code ECONNREFUSED\nnpm error request to https://registry.npmjs.org/ failed'
+
 const softwares = new WeakMap<AssertWorld, Software>()
+
+/**
+変更を指定しなければ、実行時依存だけがインストールされている状態
+*/
+export function createSoftware(change: Partial<Software> = {}): Software {
+  return {
+    browsers: new Set<Browser>(),
+    blocked: new Set<Browser>(),
+    downloads: [],
+    commands: [],
+    runtime: true,
+    missingLibrary: undefined,
+    browserFailure: undefined,
+    runtimeFailure: undefined,
+    ...change,
+  }
+}
 
 function spawned(failure: string | undefined): SpawnResult {
   // eslint-disable-next-line unicorn/no-null -- シグナルで終了していないプロセスの signal は null
@@ -61,7 +80,7 @@ function launchFailure(software: Software, browser: Browser): string | undefined
     : `browserType.launch: Target page, context or browser has been closed\n[err] error while loading shared libraries: ${software.missingLibrary}: cannot open shared object file`
 }
 
-function chromiumDoubles(software: Software): ChromiumDependencies {
+export function chromiumDoubles(software: Software): ChromiumDependencies {
   return {
     launch: (channel) => {
       const failure = launchFailure(software, channel ?? HEADLESS_SHELL)
@@ -85,7 +104,7 @@ function chromiumDoubles(software: Software): ChromiumDependencies {
   }
 }
 
-function runtimeDoubles(software: Software): RuntimeDependencies {
+export function runtimeDoubles(software: Software): RuntimeDependencies {
   return {
     isInstalled: () => software.runtime,
     root: () => '/doubled/mcp-dist',
@@ -97,10 +116,17 @@ function runtimeDoubles(software: Software): RuntimeDependencies {
   }
 }
 
-// 描画のテストダブル。起動できるブラウザがあるときだけ、ファイルを作成する
-async function draw(software: Software, outputPath: string, content: string): Promise<void> {
+/**
+描画の前のブラウザの起動。起動できるブラウザが無いと失敗する
+*/
+export async function startBrowser(software: Software): Promise<void> {
   const browser = await launchChromium(chromiumDoubles(software).launch)
   await browser.close()
+}
+
+// 描画のテストダブル。起動できるブラウザがあるときだけ、ファイルを作成する
+async function draw(software: Software, outputPath: string, content: string): Promise<void> {
+  await startBrowser(software)
   await writeFile(outputPath, content)
 }
 
@@ -141,16 +167,7 @@ function toolsWith(world: AssertWorld, software: Software): readonly ToolDefinit
 ソフトウェアの状態を変更し、その状態のテストダブルを使うツールを呼び出せるようにする
 */
 function arrange(world: AssertWorld, change: (software: Software) => void): void {
-  const software = softwares.get(world) ?? {
-    browsers: new Set<Browser>(),
-    blocked: new Set<Browser>(),
-    downloads: [],
-    commands: [],
-    runtime: true,
-    missingLibrary: undefined,
-    browserFailure: undefined,
-    runtimeFailure: undefined,
-  }
+  const software = softwares.get(world) ?? createSoftware()
   softwares.set(world, software)
   change(software)
   mkdirSync(world.childCwd, { recursive: true })
@@ -179,7 +196,7 @@ Given('実行時依存がインストールされていない', function (this: 
 Given('実行時依存がインストールされておらず、npm のレジストリに接続できない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.runtime = false
-    software.runtimeFailure = 'npm error code ECONNREFUSED\nnpm error request to https://registry.npmjs.org/ failed'
+    software.runtimeFailure = NPM_UNREACHABLE
   })
 })
 
@@ -275,6 +292,15 @@ Then('OS に新しいパッケージはインストールされない', function
 
 Then('結果の `detail` に、`npm install` の失敗と、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
   assertDetail(this, /npm install/, /check network reachability/, /proxy settings/)
+})
+
+Then('結果の `detail` に、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
+  assertDetail(this, /check network reachability/, /proxy settings/)
+})
+
+Then('インストールしているソフトウェアの名前を記載した進捗の通知が届く', function (this: AssertWorld) {
+  const notices = noticesOf(this)
+  assert.deepEqual([/installing runtime dependencies \(@slidev\/cli/, /downloading Chromium/].filter(pattern => notices.every(notice => !pattern.test(notice))), [], notices.join('\n'))
 })
 
 Then('結果の `detail` に、`NODE_EXTRA_CA_CERTS` に認証局の証明書を指定する案内が記載される', function (this: AssertWorld) {

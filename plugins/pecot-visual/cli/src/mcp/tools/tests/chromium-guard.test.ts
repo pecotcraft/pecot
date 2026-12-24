@@ -13,7 +13,6 @@ import { explains } from '../../../../tests/_helpers/explains.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import type { ToolCallContext } from '../../server.js'
 import { ensureChromium, type ChromiumDependencies, type RuntimeDependencies } from '../_shared.js'
 import { slideConvertTool } from '../slide.js'
@@ -185,8 +184,7 @@ describe('ensureChromium', () => {
 })
 
 describe('slide_convert への接続', () => {
-  it('Chromium をダウンロードできない場合は、変換を始めずに理由を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-07')
+  it('Chromium をダウンロードできない場合は、変換を始めずに理由を返す', async () => {
     await explains('Chromium をダウンロードできない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true`、`kind` が `chromium-install-failed` になり、ダウンロードのコマンドの出力が `log` に入ることを確認します。')
     const tool = givenStepSync('ダウンロードに失敗する slide_convert がある', () => {
       const runtime: RuntimeDependencies = { isInstalled: () => true, root: () => '/fake', install: () => Promise.resolve(spawnResult()) }

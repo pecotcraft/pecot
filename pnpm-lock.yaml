@@ -1289,15 +1289,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  plugins/pecot-visual/cli/tests/fixtures/hash-slidev:
-    dependencies:
-      '@slidev/cli':
-        specifier: 53.1.0
-        version: 53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.156.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.0)(crossws@0.4.16(srvx@1.0.6))(srvx@1.0.6)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.44)(cac@7.1.0)(crossws@0.4.16(srvx@1.0.6))(esbuild@0.28.2)(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.3)(oxc-parser@0.156.0)(playwright-chromium@1.64.1)(postcss@8.5.32)(rolldown@1.2.18)(rollup@4.68.8)(srvx@1.0.6)(supports-color@7.2.0)(tsx@4.23.15)
-      '@slidev/theme-default':
-        specifier: '*'
-        version: 0.25.0
-
   plugins/pecot-visual/cli/tests/fixtures/minimal-slidev:
     dependencies:
       '@slidev/cli':
