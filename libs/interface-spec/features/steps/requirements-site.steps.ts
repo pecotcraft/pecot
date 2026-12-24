@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -17,6 +17,8 @@ const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
+const VISUAL_COMMON = `${TOOLS}/pecot-visual-common.html`
+const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-tools']
 const WORKFLOWS_INDEX = `${TOOLS}/pecot-actions-workflows.html`
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const REVIEW_RULE = 'PR をレビューする'
@@ -54,6 +56,15 @@ function config(world: RequirementsWorld): string {
 
 function repository(world: RequirementsWorld): string {
   return path.join(world.directory, 'repo')
+}
+
+// サイトの元に pecot-visual のページを追加する
+function addVisual(world: RequirementsWorld): void {
+  const root = repository(world)
+  copyInterface(root, 'pecot-visual', ['file_brief'])
+  trackAll(root)
+  for (const name of VISUAL_PAGES) copyFile(world.directory, `libs/interface-spec/docs/${TOOLS}/${name}.rst`, `src/${TOOLS}/${name}.rst`)
+  appendFileSync(path.join(world.sourceDirectory, 'index.rst'), `   ${TOOLS}/pecot-visual\n`)
 }
 
 // 一時のリポ（定義書と .feature）と、サイトの元（2 つの製品のページ）を作る。projects を渡すと、「開発ツール」の一覧も置く
@@ -257,11 +268,10 @@ Then(literal('どのページの「機能要件」の表にも `req-a-001` は�
   assert.deepEqual(shown, [])
 })
 
-// ページの「機能要件」の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
-function featureTables(world: RequirementsWorld, relative = TOOLS_COMMON): Readonly<Record<string, string>> {
-  const html = page(world, relative)
-  const start = html.search(/<h2[^>]*>機能要件/u)
-  const parts = start === -1 ? [] : html.slice(start).split(/<h3[^>]*>/u).slice(1)
+// ページの h2 の見出し kind の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
+function featureTables(world: RequirementsWorld, relative = TOOLS_COMMON, kind = '機能要件'): Readonly<Record<string, string>> {
+  const sections = page(world, relative).split(/<h2[^>]*>/u).slice(1)
+  const parts = sections.find(section => section.startsWith(`${kind}<`))?.split(/<h3[^>]*>/u).slice(1) ?? []
   return Object.fromEntries(parts.map(part => [/^[^<]*/u.exec(part)?.[0] ?? '', requirementsTable(part) ?? '']))
 }
 
@@ -360,4 +370,69 @@ Then(literal('リファレンスの「開発ツール」の一覧に、githooks 
 
 Then(literal('githooks のページの「機能要件」の表に、その Rule の文がある'), function (this: RequirementsWorld) {
   assert.ok(table(this, GITHOOKS_PAGE).includes(RULE))
+})
+
+Given(literal('pecot-tools に、Feature の名前が `外部インタフェース` の要件と、`信頼性` の要件がある'), function (this: RequirementsWorld) {
+  site(this, {
+    'plugins/pecot-tools/features/external-interface.feature': ['外部インタフェース', [{ tag: '@req-external-interface-001', rule: RULE }]],
+    'plugins/pecot-tools/features/reliability.feature': ['信頼性', [{ tag: '@req-reliability-001', rule: RULE }]],
+  })
+})
+
+Given(literal('text-rules に、Feature の名前が `.feature の文の規則` の要件と、`性能` の要件がある'), function (this: RequirementsWorld) {
+  site(this, {
+    'libs/text-rules/features/feature-text.feature': ['.feature の文の規則', [{ tag: '@req-feature-text-001', rule: RULE }]],
+    'libs/text-rules/features/performance.feature': ['性能', [{ tag: '@req-performance-001', rule: RULE }]],
+  }, ['libs/text-rules'])
+})
+
+Given(literal('pecot-visual の共通仕様のページに表示する要件が、Feature の名前が `性能` の要件だけになっている'), function (this: RequirementsWorld) {
+  site(this, { 'plugins/pecot-visual/features/performance.feature': ['性能', [{ tag: '@req-performance-001', rule: RULE }]] })
+  addVisual(this)
+})
+
+When(literal('利用者が、公開サイトの pecot-tools の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
+  build(this, documentString)
+  this.openedPage = TOOLS_COMMON
+})
+
+When(literal('利用者が、公開サイトの「開発ツール」にある text-rules のページを開く'), function (this: RequirementsWorld, documentString: string) {
+  build(this, documentString)
+  this.openedPage = TEXT_RULES_PAGE
+})
+
+When(literal('利用者が、公開サイトの pecot-visual の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
+  build(this, documentString)
+  this.openedPage = VISUAL_COMMON
+})
+
+// 見出し kind の下の Feature ごとの、表の行の識別子
+function openedRows(world: RequirementsWorld, kind: string): Readonly<Record<string, readonly string[]>> {
+  succeeded(world)
+  const tables = Object.entries(featureTables(world, world.openedPage, kind))
+  return Object.fromEntries(tables.map(([name, table]) => [name, rowIds(table)]))
+}
+
+Then(literal('「機能要件」の見出しの下に、`外部インタフェース` の見出しと要件の表がある'), function (this: RequirementsWorld) {
+  assert.deepEqual(openedRows(this, '機能要件')['外部インタフェース'], ['req-external-interface-001'])
+})
+
+Then(literal('「機能要件」の見出しの下に、`.feature の文の規則` の見出しと要件の表がある'), function (this: RequirementsWorld) {
+  assert.deepEqual(openedRows(this, '機能要件')['.feature の文の規則'], ['req-feature-text-001'])
+})
+
+Then(literal('「非機能要件」の見出しの下に、`信頼性` の見出しと要件の表がある'), function (this: RequirementsWorld) {
+  assert.deepEqual(openedRows(this, '非機能要件'), { 信頼性: ['req-reliability-001'] })
+})
+
+Then(literal('「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある'), function (this: RequirementsWorld) {
+  assert.deepEqual(openedRows(this, '非機能要件'), { 性能: ['req-performance-001'] })
+})
+
+Then(literal('「機能要件」の見出しの下に、`信頼性` の見出しは無い'), function (this: RequirementsWorld) {
+  assert.equal(openedRows(this, '機能要件')['信頼性'], undefined)
+})
+
+Then(literal('「機能要件」の見出しは無い'), function (this: RequirementsWorld) {
+  assert.doesNotMatch(page(this, this.openedPage), /<h2[^>]*>機能要件/u)
 })

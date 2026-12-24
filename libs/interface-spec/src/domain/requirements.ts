@@ -46,10 +46,19 @@ export interface Scenario {
   readonly eval: boolean
 }
 
+// 非機能要件の項目。.claude/rules/test-features.md の「非機能要件」の一覧と同じにする（tests/requirements.test.ts で比較する）
+export const NON_FUNCTIONAL_FEATURES: ReadonlySet<string> = new Set([
+  'ユーザビリティ及びアクセシビリティ', 'システム方式', '規模', '性能', '信頼性', '拡張性',
+  '上位互換性', '中立性', '継続性', '情報セキュリティ', '情報システム稼働環境', 'データマネジメント',
+  'テスト', '移行', '引継ぎ', '教育', '運用', '保守',
+])
+
 export interface Requirement {
   readonly id: string
   readonly rule: string
   readonly feature: string
+  // 要件の種類。Feature の名前が非機能要件の項目なら non-functional にする
+  readonly category: 'functional' | 'non-functional'
   readonly file: string
   // Rule のキーワードの行
   readonly line: number
@@ -142,6 +151,7 @@ export function buildRequirements(files: readonly FeatureFile[], subjects: reado
         id,
         rule: rule.name,
         feature,
+        category: NON_FUNCTIONAL_FEATURES.has(feature) ? 'non-functional' : 'functional',
         file: file.path,
         line: rule.location.line,
         subject: { kind: subject.kind, product: subject.product, name: subject.name },

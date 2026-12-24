@@ -100,8 +100,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
-- 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
-- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
+- 要件の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
+- 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
@@ -111,7 +111,10 @@ paths:
     - ほかの project の要件は、リファレンスの「開発ツール」にある project ごとのページに表示する。要件の無い project のページは作成しない
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
-  - 要件の無いページには、「機能要件」の見出しと表を出さない
+  - 共通仕様のページと、「開発ツール」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
+    - 非機能要件は、Feature の名前が `test-features.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
+    - 18 項目は `libs/interface-spec/src/domain/requirements.ts` にも記載する。`test-features.md` の項目を変更するときは、同じ変更で修正する
+  - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の行に「テストの結果がありません」と出す
