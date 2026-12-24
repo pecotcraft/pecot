@@ -1185,19 +1185,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `rds describe-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-02
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` と `duration` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-03
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-04
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-S3-LS:
     summary: S3 のバケットかプレフィックスの直下を一覧にします。
     arguments:
