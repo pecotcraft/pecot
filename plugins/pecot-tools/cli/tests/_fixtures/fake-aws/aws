@@ -4,6 +4,7 @@
 # 環境変数:
 #   FAKE_AWS_FIXTURE_DIR   fixture ディレクトリ
 #   FAKE_AWS_FIXTURE       fixture 名の明示。無ければ "$1-$2"
+#   FAKE_AWS_FIXTURE_OPTION  オプションの名前。値に対応する fixture（<name>@<値>）があれば使う
 #   FAKE_AWS_CALL_LOG      引数配列を JSON 1 行で追記する先
 #   FAKE_AWS_PID_FILE      起動直後に $$ を書き出す先
 #   FAKE_AWS_SLEEP_SECONDS 応答前に待つ秒数
@@ -60,6 +61,32 @@ fi
 name="${FAKE_AWS_FIXTURE:-}"
 if [ -z "$name" ]; then
     name="${1:-}-${2:-}"
+fi
+
+# 値の `/` などの文字は `_` に置き換えて探す。--flag=value の形の引数も読む。
+if [ -n "${FAKE_AWS_FIXTURE_OPTION:-}" ]; then
+    option_value=''
+    previous=''
+    for arg in "$@"; do
+        if [ "$previous" = "$FAKE_AWS_FIXTURE_OPTION" ]; then
+            option_value="$arg"
+            break
+        fi
+        case "$arg" in
+            "$FAKE_AWS_FIXTURE_OPTION"=*)
+                option_value="${arg#*=}"
+                break
+                ;;
+        esac
+        previous="$arg"
+    done
+    variant="${name}@$(printf '%s' "$option_value" | tr -c 'A-Za-z0-9._-' '_')"
+    for ext in stdout stderr exit; do
+        if [ -n "$option_value" ] && [ -f "${FAKE_AWS_FIXTURE_DIR:-}/$variant.$ext" ]; then
+            name="$variant"
+            break
+        fi
+    done
 fi
 
 # 同名呼び出しの連番。状態は call log と同じディレクトリに置く（fixture ディレクトリは汚さない）。

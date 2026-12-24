@@ -1,185 +1,43 @@
-// awscli のテストダブルを PATH の先頭に置き、MCP 越しに全ツールのポジティブなテストケース・ネガティブなテストケース・引数の組み立てを通す統合テスト。
-// PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
+// awscli のテストダブルを PATH の先頭に置き、MCP 越しに全ツールのポジティブなテストケース・ネガティブなテストケース・応答の中身を通す統合テスト。
+// ツールごとのデータは tool-cases/、1 つのツールだけの引数の組み立ては <ツール名>.test.ts に置く。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値と fixture パスだけ */
 
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { FailureKind } from '../../src/domain/allowlist.js'
 import { ALLOWLIST } from '../../src/domain/allowlist.js'
-import { resetAwscliProbe, OUTPUT_LIMIT_BYTES } from '../../src/infra/awscli.js'
-import { closeMcp, connectMcp, outputSchemaIssues, type ConnectedMcp } from '../../src/mcp/tests/_client.js'
+import { OUTPUT_LIMIT_BYTES } from '../../src/infra/awscli.js'
+import { outputSchemaIssues } from '../../src/mcp/tests/_client.js'
 import { allTools } from '../../src/mcp/tools/index.js'
-import { FAKE_AWS_FIXTURE_DIR, useFakeAws, type FakeAws } from '../_helpers/fake-aws.js'
+import { FAKE_AWS_FIXTURE_DIR } from '../_helpers/fake-aws.js'
 import { isRecord } from '../_helpers/records.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
+import { commandCalls, useToolSession } from '../_helpers/tool-session.js'
 import { explains } from '../../tests/_helpers/explains.js'
-import { givenStepSync, step, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { compareStrings } from '../_helpers/compare-strings.js'
+import { TOOL_CASES } from './tool-cases/index.js'
+import type { ToolCase } from './tool-cases/tool-case.js'
 
 /**
 awscli のテストダブルを打ち切るまでの待ち時間。hang させる 1 件だけがここに掛かる。
 */
 const SHORT_TIMEOUT_MS = 1000
 
-/**
-ツール 1 件を成功させるのに要る最小の引数。既定 fixture（<service>-<subcommand>）を読む。
-*/
-const MINIMAL_ARGUMENTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-  aws_sts_get_caller_identity: {},
-  aws_lambda_list_functions: {},
-  aws_lambda_get_function_configuration: { function_name: 'order-notifier' },
-  aws_lambda_list_event_source_mappings: {},
-  aws_logs_describe_log_groups: {},
-  aws_logs_describe_log_streams: { log_group_name: '/aws/lambda/order-notifier' },
-  aws_logs_get_log_events: {
-    log_group_name: '/aws/lambda/order-notifier',
-    log_stream_name: '2026/09/01/[$LATEST]0a1b',
-  },
-  aws_logs_filter_log_events: { log_group_name: '/aws/lambda/order-notifier' },
-  aws_cloudwatch_get_metric_statistics: {
-    namespace: 'AWS/SQS',
-    metric_name: 'NumberOfMessagesSent',
-    start_time: '2026-09-01T00:00:00Z',
-    end_time: '2026-09-01T01:00:00Z',
-    period: 300,
-    statistics: ['Sum'],
-  },
-  aws_sqs_list_queues: {},
-  aws_sqs_get_queue_attributes: {
-    queue_url: 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
-  },
-  aws_athena_start_query_execution: { query_string: 'SELECT order_id FROM orders LIMIT 10' },
-  aws_athena_get_query_execution: { query_execution_id: 'b1c2d3e4' },
-  aws_athena_get_query_results: { query_execution_id: 'b1c2d3e4' },
-  aws_s3_ls: {},
-  aws_rds_describe_events: {},
-  aws_rds_describe_db_clusters: {},
-  aws_rds_describe_db_instances: {},
-  aws_scheduler_list_schedules: {},
-  aws_scheduler_get_schedule: { name: 'order-digest' },
-  aws_ecr_describe_images: { repository_name: 'order-api' },
-  aws_ec2_describe_instances: {},
-}
+const MINIMAL_ARGUMENTS = tableOf(row => row.minimalArguments)
+const EXPECTED_ARGUMENTS = tableOf(row => row.expectedArguments)
+const HAPPY_PATH_IDS = tableOf(row => row.happyPathIds)
 
 /**
-MINIMAL_ARGUMENTS と対になる、awscli へ渡るはずの引数配列。
-
-service / subcommand だけを見ると、`function_name` と `qualifier` の写像逆転のような
-取り違えを見逃す。実 awscli でも構文としては受理されるので、252 にならない。
-各ツールが組み立てる awscli 引数をここへ写し、呼び出し 1 回ぶんを丸ごと比べる。
+ツールごとのデータの 1 項目を、ツール名で引ける表に変換する。
 */
-const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
-  aws_sts_get_caller_identity: ['sts', 'get-caller-identity', '--output', 'json', '--no-cli-pager'],
-  aws_lambda_list_functions: ['lambda', 'list-functions', '--output', 'json', '--no-cli-pager'],
-  aws_lambda_get_function_configuration: [
-    'lambda', 'get-function-configuration',
-    '--function-name', 'order-notifier',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_lambda_list_event_source_mappings: [
-    'lambda', 'list-event-source-mappings',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_logs_describe_log_groups: ['logs', 'describe-log-groups', '--output', 'json', '--no-cli-pager'],
-  aws_logs_describe_log_streams: [
-    'logs', 'describe-log-streams',
-    '--log-group-name', '/aws/lambda/order-notifier',
-    '--no-descending',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_logs_get_log_events: [
-    'logs', 'get-log-events',
-    '--log-group-name', '/aws/lambda/order-notifier',
-    '--log-stream-name', '2026/09/01/[$LATEST]0a1b',
-    '--no-start-from-head',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_logs_filter_log_events: [
-    'logs', 'filter-log-events',
-    '--log-group-name', '/aws/lambda/order-notifier',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_cloudwatch_get_metric_statistics: [
-    'cloudwatch', 'get-metric-statistics',
-    '--namespace', 'AWS/SQS',
-    '--metric-name', 'NumberOfMessagesSent',
-    '--start-time', '2026-09-01T00:00:00Z',
-    '--end-time', '2026-09-01T01:00:00Z',
-    '--period', '300',
-    '--statistics', 'Sum',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_sqs_list_queues: ['sqs', 'list-queues', '--output', 'json', '--no-cli-pager'],
-  aws_sqs_get_queue_attributes: [
-    'sqs', 'get-queue-attributes',
-    '--queue-url', 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
-    '--attribute-names', 'All',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_athena_start_query_execution: [
-    'athena', 'start-query-execution',
-    '--query-string', 'SELECT order_id FROM orders LIMIT 10',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_athena_get_query_execution: [
-    'athena', 'get-query-execution',
-    '--query-execution-id', 'b1c2d3e4',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_athena_get_query_results: [
-    'athena', 'get-query-results',
-    '--query-execution-id', 'b1c2d3e4',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_s3_ls: ['s3', 'ls', '--no-cli-pager'],
-  aws_rds_describe_events: ['rds', 'describe-events', '--output', 'json', '--no-cli-pager'],
-  aws_rds_describe_db_clusters: ['rds', 'describe-db-clusters', '--output', 'json', '--no-cli-pager'],
-  aws_rds_describe_db_instances: ['rds', 'describe-db-instances', '--output', 'json', '--no-cli-pager'],
-  aws_scheduler_list_schedules: ['scheduler', 'list-schedules', '--output', 'json', '--no-cli-pager'],
-  aws_scheduler_get_schedule: [
-    'scheduler', 'get-schedule',
-    '--name', 'order-digest',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_ecr_describe_images: [
-    'ecr', 'describe-images',
-    '--repository-name', 'order-api',
-    '--output', 'json', '--no-cli-pager',
-  ],
-  aws_ec2_describe_instances: ['ec2', 'describe-instances', '--output', 'json', '--no-cli-pager'],
-}
-
-/**
-ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp と、Rule に合意し直したツールは空。
-*/
-const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
-  aws_sts_get_caller_identity: [],
-  aws_lambda_list_functions: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-01'],
-  aws_lambda_get_function_configuration: ['PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01'],
-  aws_lambda_list_event_source_mappings: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01'],
-  aws_logs_describe_log_groups: ['PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-01'],
-  aws_logs_describe_log_streams: ['PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-01'],
-  aws_logs_get_log_events: ['PT-AWS-LOGS-GET-LOG-EVENTS-01'],
-  aws_logs_filter_log_events: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-01'],
-  aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
-  aws_sqs_list_queues: [],
-  aws_sqs_get_queue_attributes: [],
-  aws_athena_start_query_execution: [],
-  aws_athena_get_query_execution: [],
-  aws_athena_get_query_results: [],
-  aws_s3_ls: [],
-  aws_rds_describe_events: ['PT-AWS-RDS-DESCRIBE-EVENTS-01'],
-  aws_rds_describe_db_clusters: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01'],
-  aws_rds_describe_db_instances: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-01'],
-  aws_scheduler_list_schedules: [],
-  aws_scheduler_get_schedule: [],
-  aws_ecr_describe_images: ['PT-AWS-ECR-DESCRIBE-IMAGES-01'],
-  aws_ec2_describe_instances: ['PT-AWS-EC2-DESCRIBE-INSTANCES-01'],
+function tableOf<T>(pick: (row: ToolCase) => T): Readonly<Record<string, T>> {
+  return Object.fromEntries(TOOL_CASES.map(row => [row.name, pick(row)]))
 }
 
 /**
@@ -197,27 +55,10 @@ const TOOL_COMMANDS: readonly {
   jsonOutput: entry.jsonOutput,
 }))
 
-/**
-NextToken を nextToken へ転記するツール（許可リストで pagination が max-items のもの）と項目 ID。Rule に合意し直したツールは空。
-*/
-const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly string[], readonly fixture?: string }[] = [
-  { name: 'aws_athena_get_query_results', ids: [] },
-  { name: 'aws_ec2_describe_instances', ids: ['PT-AWS-EC2-DESCRIBE-INSTANCES-03'] },
-  { name: 'aws_ecr_describe_images', ids: ['PT-AWS-ECR-DESCRIBE-IMAGES-04'] },
-  { name: 'aws_lambda_list_event_source_mappings', ids: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02'] },
-  { name: 'aws_lambda_list_functions', ids: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-02'] },
-  { name: 'aws_logs_describe_log_groups', ids: ['PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-02'] },
-  { name: 'aws_logs_describe_log_streams', ids: ['PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-03'] },
-  { name: 'aws_logs_filter_log_events', ids: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-03'] },
-  { name: 'aws_rds_describe_db_clusters', ids: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02'] },
-  { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
-  { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
-  { name: 'aws_scheduler_list_schedules', ids: [], fixture: 'paginated-schedules' },
-  { name: 'aws_sqs_list_queues', ids: [] },
-]
+const PAGINATED_ROWS = TOOL_CASES.flatMap(({ name, pagination }) => (pagination === undefined ? [] : { name, ...pagination }))
 
-const fakeAws = useFakeAws()
-const mcp: { connected: ConnectedMcp | undefined } = { connected: undefined }
+const { call, client, installed } = useToolSession({ timeoutMs: SHORT_TIMEOUT_MS })
+
 /**
 応答上限を超える出力を返す fixture の置き場。
 */
@@ -248,51 +89,6 @@ async function outputIssuesOf(name: string, structured: Readonly<Record<string, 
   const tool = allTools().find(item => item.name === name)
   if (tool === undefined) throw new Error(`${name} が公開されていません`)
   return outputSchemaIssues(tool, structured)
-}
-
-beforeEach(async () => {
-  resetAwscliProbe()
-  mcp.connected = await connectMcp(allTools({ timeoutMs: SHORT_TIMEOUT_MS }))
-})
-
-afterEach(async () => {
-  if (mcp.connected !== undefined) await closeMcp(mcp.connected)
-  mcp.connected = undefined
-})
-
-function client(): ConnectedMcp['client'] {
-  if (mcp.connected === undefined) throw new Error('サーバへ接続できていません')
-  return mcp.connected.client
-}
-
-/**
-MCP のサーバへ接続済みであることを確かめたうえで、awscli のテストダブルを PATH の先頭に置く。
-*/
-function installed(options: Parameters<typeof fakeAws.install>[0] = {}): FakeAws {
-  client()
-  return fakeAws.install(options)
-}
-
-/**
-`--version` の確認呼び出しを除いた awscli 呼び出し。
-*/
-function commandCalls(instance: Readonly<FakeAws>): readonly (readonly string[])[] {
-  return instance.callLog().filter(call => call[0] !== '--version')
-}
-
-/**
-tools/call の structuredContent を Record として取り出す。
-*/
-async function call(
-  name: string,
-  arguments_: Readonly<Record<string, unknown>> = {},
-): Promise<{ readonly isError: unknown, readonly structured: Record<string, unknown> }> {
-  return step(`MCP で ${name} を呼ぶ`, async () => {
-    const result = await client().callTool({ name, arguments: { ...arguments_ } })
-    const structured = result.structuredContent
-    if (!isRecord(structured)) throw new Error(`${name} の structuredContent がありません`)
-    return { isError: result.isError, structured }
-  })
 }
 
 /**
@@ -413,256 +209,6 @@ describe('全 24 ツールのポジティブなテストケース', () => {
       for (const row of prefixed) {
         expect(row.id.startsWith(row.prefix), `${row.id} は ${row.prefix} で始まる`).toBe(true)
       }
-    })
-  })
-})
-
-describe('引数の組み立て', () => {
-  it('aws_logs_describe_log_streams にすべての引数を渡すと、対応する awscli の引数を決まった順に並べて実行する', async () => {
-    await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。ロググループ名やプレフィックス、`profile` と `region` などをすべて指定した場合に、awscli へ期待どおりの引数が決まった順に渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_logs_describe_log_streams を呼ぶ', async () => call('aws_logs_describe_log_streams', {
-      log_group_name: '/aws/lambda/order-notifier',
-      log_stream_name_prefix: '2026/09',
-      order_by: 'LastEventTime',
-      descending: true,
-      max_items: 5,
-      starting_token: 'token-1',
-      profile: 'dev',
-      region: 'ap-northeast-1',
-    }))
-
-    thenStepSync('ロググループ名などの指定が決まった順の引数で awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'logs', 'describe-log-streams',
-        '--log-group-name', '/aws/lambda/order-notifier',
-        '--log-stream-name-prefix', '2026/09',
-        '--order-by', 'LastEventTime',
-        '--descending',
-        '--max-items', '5',
-        '--starting-token', 'token-1',
-        '--output', 'json', '--no-cli-pager',
-        '--profile', 'dev',
-        '--region', 'ap-northeast-1',
-      ]])
-    })
-  })
-
-  it('descending を指定しない場合は、--no-descending を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-02')
-    await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。`descending` を指定しない場合に、awscli へ `--no-descending` が渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_logs_describe_log_streams を呼ぶ', async () => call('aws_logs_describe_log_streams', { log_group_name: 'g' }))
-
-    thenStepSync('--no-descending 付きの引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'logs', 'describe-log-streams',
-        '--log-group-name', 'g',
-        '--no-descending',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('start_from_head を指定しない場合は、--no-start-from-head を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-LOGS-GET-LOG-EVENTS-02')
-    await explains('`aws_logs_get_log_events` の引数の組み立てのテストです。真偽値の `start_from_head` を指定しない場合に、awscli へ `--no-start-from-head` が渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_logs_get_log_events を呼ぶ', async () => call('aws_logs_get_log_events', {
-      log_group_name: 'g',
-      log_stream_name: 's',
-      limit: 10,
-    }))
-
-    thenStepSync('--no-start-from-head 付きの引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'logs', 'get-log-events',
-        '--log-group-name', 'g',
-        '--log-stream-name', 's',
-        '--limit', '10',
-        '--no-start-from-head',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('function_name と qualifier を渡すと、--function-name と --qualifier を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02')
-    await explains('`aws_lambda_get_function_configuration` の引数の組み立てのテストです。`function_name` と `qualifier` を指定した場合に、awscli へ `--function-name` と `--qualifier` が渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_lambda_get_function_configuration を呼ぶ', async () => call('aws_lambda_get_function_configuration', {
-      function_name: 'order-notifier',
-      qualifier: 'live',
-    }))
-
-    thenStepSync('--function-name と --qualifier 付きの引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'lambda', 'get-function-configuration',
-        '--function-name', 'order-notifier',
-        '--qualifier', 'live',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('aws_logs_filter_log_events に文字列の一覧を渡すと、1 要素ごとに 1 つの引数として並べて実行する', async () => {
-    await explains('`aws_logs_filter_log_events` の引数の組み立てのテストです。`log_stream_names` に 2 つの値を指定した場合に、awscli の引数として 1 つの値ごとに別の要素で渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_logs_filter_log_events を呼ぶ', async () => call('aws_logs_filter_log_events', {
-      log_group_name: 'g',
-      log_stream_names: ['a', 'b'],
-      filter_pattern: 'ERROR',
-      start_time: 1_756_684_800_000,
-      end_time: 1_756_688_400_000,
-    }))
-
-    thenStepSync('文字列の一覧が 1 要素ごとの引数になって awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'logs', 'filter-log-events',
-        '--log-group-name', 'g',
-        '--log-stream-names', 'a', 'b',
-        '--filter-pattern', 'ERROR',
-        '--start-time', '1756684800000',
-        '--end-time', '1756688400000',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('Athena のクエリ開始で database・catalog・output_location を指定すると、shorthand 形式の 2 つのオプションにまとめて実行する', async () => {
-    await explains('`aws_athena_start_query_execution` の引数の組み立てのテストです。`database` などを指定した場合は、`--query-execution-context` と `--result-configuration` にまとめて渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_athena_start_query_execution を呼ぶ', async () => call('aws_athena_start_query_execution', {
-      query_string: 'SELECT 1',
-      work_group: 'primary',
-      database: 'analytics',
-      catalog: 'awsdatacatalog',
-      output_location: 's3://example-athena-results/',
-    }))
-
-    thenStepSync('--query-execution-context と --result-configuration にまとめた引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'athena', 'start-query-execution',
-        '--query-string', 'SELECT 1',
-        '--work-group', 'primary',
-        '--query-execution-context', 'Database=analytics,Catalog=awsdatacatalog',
-        '--result-configuration', 'OutputLocation=s3://example-athena-results/',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('Athena のクエリ開始で database などを指定しない場合は、shorthand 形式のオプションを付けずに実行する', async () => {
-    await explains('`aws_athena_start_query_execution` の引数の組み立てのテストです。`query_string` だけを指定した場合は、shorthand 形式のオプションが awscli の引数に含まれないことを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_athena_start_query_execution を呼ぶ', async () => call('aws_athena_start_query_execution', { query_string: 'SELECT 1' }))
-
-    thenStepSync('shorthand 形式のオプションを含まない引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'athena', 'start-query-execution',
-        '--query-string', 'SELECT 1',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('dimensions のような配列の入力は、配列全体を JSON の 1 つの引数にして実行する', async () => {
-    await explains('`aws_cloudwatch_get_metric_statistics` の引数の組み立てのテストです。`dimensions` に配列を指定した場合に、awscli へ配列全体が JSON 文字列の 1 つの引数として渡され、キー名が `Name` と `Value` に変換されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_cloudwatch_get_metric_statistics を呼ぶ', async () => call('aws_cloudwatch_get_metric_statistics', {
-      namespace: 'AWS/SQS',
-      metric_name: 'NumberOfMessagesSent',
-      dimensions: [{ name: 'QueueName', value: 'order-events' }],
-      start_time: '2026-09-01T00:00:00Z',
-      end_time: '2026-09-01T01:00:00Z',
-      period: 300,
-      statistics: ['Sum', 'Average'],
-      unit: 'Count',
-    }))
-
-    thenStepSync('配列全体が JSON の 1 つの引数になって awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'cloudwatch', 'get-metric-statistics',
-        '--namespace', 'AWS/SQS',
-        '--metric-name', 'NumberOfMessagesSent',
-        '--dimensions', '[{"Name":"QueueName","Value":"order-events"}]',
-        '--start-time', '2026-09-01T00:00:00Z',
-        '--end-time', '2026-09-01T01:00:00Z',
-        '--period', '300',
-        '--statistics', 'Sum', 'Average',
-        '--unit', 'Count',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('filters のような配列の入力に配列の値が含まれる場合は、JSON の配列として載せて実行する', async () => {
-    await explains('`aws_ec2_describe_instances` の引数の組み立てのテストです。`filters` の各項目が複数の値の配列を持つ場合に、awscli へ `Name` と `Values` を持つ JSON の配列として渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_ec2_describe_instances を呼ぶ', async () => call('aws_ec2_describe_instances', {
-      instance_ids: ['i-0a1b2c3d4e5f60718'],
-      filters: [
-        { name: 'instance-state-name', values: ['running', 'stopped'] },
-        { name: 'tag:Name', values: ['order-api-01'] },
-      ],
-      max_items: 5,
-    }))
-
-    thenStepSync('配列の値を持つ filters が JSON の配列になって awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'ec2', 'describe-instances',
-        '--instance-ids', 'i-0a1b2c3d4e5f60718',
-        '--filters',
-        '[{"Name":"instance-state-name","Values":["running","stopped"]},{"Name":"tag:Name","Values":["order-api-01"]}]',
-        '--max-items', '5',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('ECR のイメージ取得で tag_status を指定すると、shorthand 形式の --filter にまとめて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-ECR-DESCRIBE-IMAGES-02')
-    await explains('`aws_ecr_describe_images` の引数の組み立てのテストです。`tag_status` に `TAGGED` を指定した場合は、awscli へ `--filter tagStatus=TAGGED` が渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_ecr_describe_images を呼ぶ', async () => call('aws_ecr_describe_images', {
-      repository_name: 'order-api',
-      registry_id: '123456789012',
-      image_ids: [{ image_tag: '2026.09.01' }, { image_digest: 'sha256:0a1b' }],
-      tag_status: 'TAGGED',
-    }))
-
-    thenStepSync('--filter tagStatus=TAGGED を含む引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'ecr', 'describe-images',
-        '--repository-name', 'order-api',
-        '--registry-id', '123456789012',
-        '--image-ids', '[{"imageTag":"2026.09.01"},{"imageDigest":"sha256:0a1b"}]',
-        '--filter', 'tagStatus=TAGGED',
-        '--output', 'json', '--no-cli-pager',
-      ]])
-    })
-  })
-
-  it('S3 の一覧では、位置引数を先に置き、--output json を付けずに実行する', async () => {
-    await explains('`aws_s3_ls` の引数の組み立てのテストです。`s3_uri` を指定した場合に、awscli へ `s3 ls` の直後に S3 の URI を置いた引数が渡され、`--output json` が含まれないことを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_s3_ls を呼ぶ', async () => call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' }))
-
-    thenStepSync('位置引数を先に置き、--output json を含まない引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([
-        ['s3', 'ls', 's3://example-bucket/logs/', '--no-cli-pager'],
-      ])
     })
   })
 })

@@ -124,6 +124,14 @@ export default defineConfig(
       'import-x/no-restricted-paths': 'off',
     },
   },
+  {
+    // ツールごとのファイルの名前を、公開しているツールの名前（snake_case）と同じにするため。
+    files: ['tests/integration/tool-cases/*.ts', 'tests/integration/aws_*.test.ts'],
+    rules: {
+      'unicorn/filename-case': 'off',
+      'unicorn/name-replacements': 'off',
+    },
+  },
   // tests/interface/ のいちばん外の describe の題が、定義書の name にあるかを確かめる。
   // 規則は libs/interface-spec/src/eslint/describe-title.ts にある。
   describeTitleConfig([path.resolve(import.meta.dirname, '../interface/generated.json')]),

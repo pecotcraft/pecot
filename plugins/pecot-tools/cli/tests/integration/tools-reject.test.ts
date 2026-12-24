@@ -1,76 +1,23 @@
-// 拒否（`-` 始まりの値・排他など）が awscli を起動せずに失敗することを固定する。
+// 拒否（`-` 始まりの値・shorthand の項目値など）が awscli を起動せずに失敗することを固定する。
 // 応答が「-32602」「inputSchema 違反の text」「structuredContent の kind」のどの群に入るかも、ここで固定する。
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import { resetAwscliProbe } from '../../src/infra/awscli.js'
-import { closeMcp, connectMcp, type ConnectedMcp } from '../../src/mcp/tests/_client.js'
-import { allTools } from '../../src/mcp/tools/index.js'
-import { useFakeAws } from '../_helpers/fake-aws.js'
-import { isRecord } from '../_helpers/records.js'
 import { explains } from '../../tests/_helpers/explains.js'
-import { givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+import { useToolSession, type RawResult } from '../_helpers/tool-session.js'
 import { verifies } from '../_helpers/verifies.js'
+import { TOOL_CASES } from './tool-cases/index.js'
 
 /**
 SDK が inputSchema 違反の text に載せる接頭辞。
 */
 const INVALID_PARAMS_TEXT = 'Input validation error'
 
-const fakeAws = useFakeAws()
-const mcp: { connected: ConnectedMcp | undefined } = { connected: undefined }
-beforeEach(async () => {
-  resetAwscliProbe()
-  fakeAws.install()
-  mcp.connected = await connectMcp(allTools())
+const { assertIsError, callLog, callRaw, client, installed } = useToolSession()
+beforeEach(() => {
+  installed()
 })
-
-afterEach(async () => {
-  if (mcp.connected !== undefined) await closeMcp(mcp.connected)
-  mcp.connected = undefined
-})
-
-function client(): ConnectedMcp['client'] {
-  if (mcp.connected === undefined) throw new Error('サーバへ接続できていません')
-  return mcp.connected.client
-}
-
-function callLog(): readonly (readonly string[])[] {
-  return fakeAws.current().callLog()
-}
-
-/**
-tools/call を送り、応答をそのまま返す。
-*/
-async function callRaw(
-  name: string,
-  arguments_: Readonly<Record<string, unknown>>,
-): Promise<Awaited<ReturnType<ConnectedMcp['client']['callTool']>>> {
-  return step(`MCP で ${name} を呼ぶ`, async () => client().callTool({ name, arguments: { ...arguments_ } }))
-}
-
-type RawResult = Awaited<ReturnType<typeof callRaw>>
-
-/**
-isError の応答の形と、awscli が起動しないことを確かめ、structuredContent を返す。
-*/
-function assertIsError(
-  name: string,
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- SDK の応答は mutable な型
-  result: Readonly<RawResult>,
-): Record<string, unknown> {
-  const structured = result.structuredContent
-  expect(result.isError, `${name} が isError にならなかった`).toBe(true)
-  if (!isRecord(structured)) throw new Error(`${name} の structuredContent がありません`)
-  expect(['not-allowed', 'invalid-input'], `${name} の kind`).toContain(structured['kind'])
-  expect(typeof structured['detail']).toBe('string')
-  expect(structured).not.toHaveProperty('reason')
-  // awscli は起動しないので log は載らない。
-  expect(structured).not.toHaveProperty('stderr')
-  expect(structured).not.toHaveProperty('log')
-  expect(callLog(), `${name} で awscli が起動した`).toEqual([])
-  return structured
-}
 
 /**
 ハンドラに到達しない違反の応答の形と、awscli が起動しないことを確かめ、content の text をつないで返す。
@@ -225,60 +172,6 @@ describe('shorthand-list の項目値', () => {
   })
 })
 
-describe('排他指定', () => {
-  it('log_stream_names と log_stream_name_prefix を同時に指定した場合は、invalid-input として拒否する', async (context) => {
-    await verifies(context, 'PT-AWS-LOGS-FILTER-LOG-EVENTS-02')
-    await explains('`aws_logs_filter_log_events` の入力検証のテストです。排他の関係にある 2 つの入力を同時に指定した場合に、失敗の種類が `invalid-input` で、詳細に併用できない旨（`cannot be combined`）が含まれることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('log_stream_names と log_stream_name_prefix を同時に指定して aws_logs_filter_log_events を呼ぶ', async () => callRaw('aws_logs_filter_log_events', {
-      log_group_name: 'g',
-      log_stream_names: ['a'],
-      log_stream_name_prefix: 'p',
-    }))
-
-    thenStepSync('invalid-input と併用できない旨の詳細を返す', () => {
-      const structured = assertIsError('aws_logs_filter_log_events', result)
-      expect(structured['kind']).toBe('invalid-input')
-      expect(structured['detail']).toContain('cannot be combined')
-    })
-  })
-
-  it('image_ids と starting_token を同時に指定した場合は、invalid-input として拒否する', async (context) => {
-    await verifies(context, 'PT-AWS-ECR-DESCRIBE-IMAGES-03')
-    await explains('`aws_ecr_describe_images` の入力検証のテストです。ECR の API が受け付けない組み合わせを指定した場合に、失敗の種類が `invalid-input` で、詳細に併用できない旨（`cannot be combined`）が含まれることを確認します。')
-    // ECR の API は imageIds 指定時に nextToken を受け付けない。
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('image_ids と starting_token を同時に指定して aws_ecr_describe_images を呼ぶ', async () => callRaw('aws_ecr_describe_images', {
-      repository_name: 'order-api',
-      image_ids: [{ image_tag: 'latest' }],
-      starting_token: 'token-1',
-    }))
-
-    thenStepSync('invalid-input と併用できない旨の詳細を返す', () => {
-      const structured = assertIsError('aws_ecr_describe_images', result)
-      expect(structured['kind']).toBe('invalid-input')
-      expect(structured['detail']).toContain('cannot be combined')
-    })
-  })
-
-  it('start_time と duration を同時に指定した場合は、invalid-input として拒否する', async (context) => {
-    await verifies(context, 'PT-AWS-RDS-DESCRIBE-EVENTS-02')
-    await explains('`aws_rds_describe_events` の入力検証のテストです。意味が重なる 2 つの入力を同時に指定した場合に、失敗の種類が `invalid-input` で、詳細に併用できない旨（`cannot be combined`）が含まれることを確認します。')
-    // duration は現在から遡る分数で、start_time / end_time と意味が重なる。
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('start_time と duration を同時に指定して aws_rds_describe_events を呼ぶ', async () => callRaw('aws_rds_describe_events', {
-      start_time: '2026-09-01T00:00:00Z',
-      duration: 60,
-    }))
-
-    thenStepSync('invalid-input と併用できない旨の詳細を返す', () => {
-      const structured = assertIsError('aws_rds_describe_events', result)
-      expect(structured['kind']).toBe('invalid-input')
-      expect(structured['detail']).toContain('cannot be combined')
-    })
-  })
-})
-
 describe('inputSchema 段階で落ちる違反', () => {
   it('not-allowed を返すのは Athena のクエリの判定だけで、ほかの拒否は invalid-input になる', async () => {
     await explains('失敗の種類の使い分けのテストです。Athena の変更系のクエリは `not-allowed`、`aws_s3_ls` の誤った `s3_uri` は `invalid-input` になることを確認します。')
@@ -300,33 +193,7 @@ describe('inputSchema 段階で落ちる違反', () => {
 })
 
 describe('許可リストの書式の規則', () => {
-  it.for([
-    {
-      name: 'cloudwatch の start_time がタイムゾーンの無い日時のとき',
-      tool: 'aws_cloudwatch_get_metric_statistics',
-      args: {
-        namespace: 'AWS/SQS',
-        metric_name: 'NumberOfMessagesSent',
-        start_time: '2026-09-01T00:00:00',
-        end_time: '2026-09-01T01:00:00Z',
-        period: 300,
-        statistics: ['Sum'],
-      },
-      ids: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02'],
-    },
-    {
-      name: 'rds の start_time がタイムゾーンの無い日時のとき',
-      tool: 'aws_rds_describe_events',
-      args: { start_time: '2026-09-01T00:00:00' },
-      ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-03'],
-    },
-    {
-      name: 's3 ls の s3_uri が s3:// で始まらないとき',
-      tool: 'aws_s3_ls',
-      args: { s3_uri: 'example-bucket/logs/' },
-      ids: ['PT-AWS-S3-LS-03'],
-    },
-  ])('$name、invalid-input として拒否し、awscli を起動しない', async (row, context) => {
+  it.for(TOOL_CASES.flatMap(({ name: tool, invalidFormats = [] }) => invalidFormats.map(row => ({ ...row, tool }))))('$name、invalid-input として拒否し、awscli を起動しない', async (row, context) => {
     await explains(`許可リストが定める入力の書式のテストです。「${row.name}」の入力を指定した場合に、失敗の種類が \`invalid-input\` になり、awscli が起動されないことを確認します。`)
     for (const id of row.ids) await verifies(context, id)
     givenStepSync(GIVEN, () => client())
