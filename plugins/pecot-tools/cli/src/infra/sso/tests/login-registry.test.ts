@@ -17,7 +17,6 @@ import {
 import { useLoginRegistry } from '../../../../tests/_helpers/login-registry.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { useTemporaryDirectories } from '../../../../tests/_helpers/temporary-directory.js'
 
 /**
@@ -84,8 +83,7 @@ describe('createLoginRegistry', () => {
     })
   })
 
-  it('同じ profile の pending のログインがあるときの再度の開始は、新しく起動せず、既存の結果を返す', async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-02')
+  it('同じ profile の pending のログインがあるときの再度の開始は、新しく起動せず、既存の結果を返す', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。状態が `pending` の同じ profile で 2 回目に開始した場合は、1 回目と同じ結果を返し、awscli の起動回数が 1 回のままであることを確認します。')
     const { fake, registry } = givenStepSync('URL とコードを出力して待機する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
       fake: fakeAws.install({ exitWhenFile: true }),
@@ -143,8 +141,7 @@ describe('createLoginRegistry', () => {
     })
   })
 
-  it('URL を出力せずに終了コード 0 で終了したときは、completed の状態にする', async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-05')
+  it('URL を出力せずに終了コード 0 で終了したときは、completed の状態にする', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。認証済みで URL を出力せず終了コード 0 で終了した場合は、状態が `completed` で `verificationUrl` が未設定になり、`output` に成功の行が含まれることを確認します。')
     // `--use-device-code` は毎回デバイスフローに入るため未観測の場面。防御として completed にする。
     const { registry } = givenStepSync('認証済みで URL を出力せず終了する awscli のテストダブルと、SSO ログインのレジストリがある', () => ({
