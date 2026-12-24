@@ -53,6 +53,7 @@ import {
   toolOutputFields,
   WINDOWS_PATH_NOTE,
   withPresence,
+  type ChromiumDependencies,
   type RuntimeDependencies,
 } from './_shared.js'
 
@@ -304,14 +305,6 @@ const slideConvertInput = z.object({
   out_path: z.string().optional()
     .describe('Absolute path of the output .pptx. If omitted, <project_dir>/pptx/<title of slides.md | basename>.pptx. '
       + WINDOWS_PATH_NOTE),
-  theme: z.string().optional()
-    .describe('Name passed to slidev --theme (allowed characters: [a-zA-Z0-9@/_.-])'),
-  spacing_json_path: z.string().optional()
-    .describe('Absolute path of the letter-spacing JSON. If omitted, staging/slides/letter-spacing.json is auto-detected. '
-      + WINDOWS_PATH_NOTE),
-  href_json_path: z.string().optional()
-    .describe('Absolute path of the hyperlink JSON. If omitted, staging/slides/href-map.json is auto-detected. '
-      + WINDOWS_PATH_NOTE),
   transition_type: z.enum(['fade', 'morph']).optional()
     .describe('Slide transition type (default: fade)'),
   transition_duration_ms: z.number().int().positive().optional()
@@ -329,6 +322,7 @@ progress ハートビートは server.ts 側が一律で送り、文言は工程
 export function slideConvertTool(
   buildDependencies: () => SlideConvertDependencies = slideConvertDefaultDependencies,
   buildRuntimeDependencies: () => RuntimeDependencies = runtimeDefaultDependencies,
+  buildChromiumDependencies: () => ChromiumDependencies = chromiumDefaultDependencies,
 ): ToolDefinition {
   return {
     name: 'slide_convert',
@@ -346,11 +340,7 @@ export function slideConvertTool(
       call: ToolCallContext,
       context?: ToolContext,
     ): Promise<CallToolResult> => {
-      const validated = parsePathArguments(
-        slideConvertInput,
-        arguments_,
-        ['project_dir', 'out_path', 'spacing_json_path', 'href_json_path'],
-      )
+      const validated = parsePathArguments(slideConvertInput, arguments_, ['project_dir', 'out_path'])
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
 
@@ -361,7 +351,7 @@ export function slideConvertTool(
       if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
 
       // pipeline が chromium を起こすため、未取得なら実行前に返す。
-      const unavailable = await ensureChromium('slide_convert', chromiumDefaultDependencies(), call.signal)
+      const unavailable = await ensureChromium('slide_convert', buildChromiumDependencies(), call.signal)
       if (unavailable !== undefined) return toCallToolResult(unavailable)
 
       const output = captureCommandOutput()
@@ -381,9 +371,6 @@ export function slideConvertTool(
         const options: SlideConvertOptions = {
           out,
           cache: input.cache,
-          ...(input.theme !== undefined && { theme: input.theme }),
-          ...(input.spacing_json_path !== undefined && { spacingJson: input.spacing_json_path }),
-          ...(input.href_json_path !== undefined && { hrefJson: input.href_json_path }),
           ...(input.transition_type !== undefined && { transitionType: input.transition_type }),
           ...(input.transition_duration_ms !== undefined && { transitionDurationMs: input.transition_duration_ms }),
           ...(input.morph_option !== undefined && { morphOption: input.morph_option }),

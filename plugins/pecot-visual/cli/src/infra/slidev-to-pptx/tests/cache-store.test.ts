@@ -74,7 +74,6 @@ const deckFiles: readonly (readonly [string, string])[] = [
   ['pages/detail.md', detailMd],
   ['layouts/cover.vue', '<template><div class="cover" /></template>\n'],
   ['layouts/nested/section.vue', '<template><div class="section" /></template>\n'],
-  ['layouts/README.md', 'レイアウトの説明（vue ではないので材料に入らない）\n'],
   ['components/LCodeBlock.vue', '<script setup lang="ts"></script>\n'],
   ['composables/useDeck.ts', 'export const useDeck = () => 1\n'],
   ['utils/format.ts', 'export const format = (v: string) => v\n'],
@@ -115,7 +114,6 @@ function keyOptions(overrides: Partial<DeckCacheKeyOptions> = {}): DeckCacheKeyO
     domToPptxBundlePath: bundlePath,
     chromiumVersion: '141.0.7390.37',
     pluginVersion: '2.5.0',
-    buildOptions: { theme: null },
     exportOptions: defaultExportToPptxOptions,
     route: 'single-pass',
     ...overrides,
@@ -291,42 +289,13 @@ describe('computeDeckCacheKeys', () => {
     })
   })
 
-  it('デッキ内に symlink を作成しても、その先の内容は envHash に影響しない', async () => {
-    await explains('デッキ内に、デッキ外のディレクトリとファイルを指す symlink を作成するテストです。symlink の先は辿られず、環境ハッシュ `envHash` が作成前と同じ値になることを確認します。')
-    const before = await givenStep('symlink 作成前の envHash を算出する', async () => await envHashOf())
-    await givenStep('デッキ外を指す symlink がある', async () => {
-      const outside = path.join(root, 'outside')
-      await writeInto(outside, 'huge.vue', '<template><div /></template>\n')
-      await symlink(outside, path.join(deckDirectory, 'components', 'linked'), 'dir')
-      await symlink(path.join(outside, 'huge.vue'), path.join(deckDirectory, 'layouts', 'linked.vue'), 'file')
-    })
-    const after = await whenStep('symlink 作成後の envHash を算出する', async () => await envHashOf())
-    thenStepSync('envHash が作成の前後で変わっていない', () => {
-      expect(after).toBe(before)
-    })
-  })
-
-  it('layouts 配下は、拡張子が .vue のファイルだけを材料にする', async () => {
-    await explains('`layouts` 配下の扱いのテストです。`README.md` の変更では `envHash` が変わらず、`.vue` ファイルの変更では変わることを確認します。')
-    givenStepSync('3 枚のデッキと dom-to-pptx の bundle が作成されている', () => deckDirectory)
-    const before = await whenStep('変更前の envHash を算出する', async () => await envHashOf())
-    await whenStep('layouts の README.md を書き換える', async () => {
-      await writeInto(deckDirectory, 'layouts/README.md', '説明を書き換えても影響しない\n')
-    })
-    const afterReadme = await whenStep('README.md 変更後の envHash を算出する', async () => await envHashOf())
-    await whenStep('layouts の .vue ファイルを書き換える', async () => {
-      await writeInto(deckDirectory, 'layouts/nested/section.vue', '<template><div class="v2" /></template>\n')
-    })
-    const afterVue = await whenStep('.vue 変更後の envHash を算出する', async () => await envHashOf())
-    thenStepSync('envHash が README.md では変わらず、.vue では変わっている', () => {
-      expect(afterReadme).toBe(before)
-      expect(afterVue).not.toBe(before)
-    })
-  })
-
   it.each([
     ['components の変更', 'components/LCodeBlock.vue', '<script setup lang="ts">const a = 1</script>\n'],
     ['styles の変更', 'styles/index.css', 'body { margin: 8px }\n'],
+    ['public/ の画像の差し替え', 'public/images/chart.png', 'blue'],
+    ['画像の相対パスの参照先の変更', 'pages/chart.svg', '<svg><circle /></svg>\n'],
+    ['snippets/ の変更', 'snippets/sample.ts', 'export const sample = 2\n'],
+    ['global-top.vue の追加', 'global-top.vue', '<template><header /></template>\n'],
     ['patches の変更', 'patches/hy-vue-gantt.patch', 'diff --git c d\n'],
     ['package.json の変更', 'package.json', '{"name":"deck","version":"0.0.1"}\n'],
     ['vite.config.ts の変更', 'vite.config.ts', 'export default { base: "/" }\n'],
@@ -341,6 +310,82 @@ describe('computeDeckCacheKeys', () => {
     const after = await whenStep('変更後の envHash を算出する', async () => await envHashOf())
     thenStepSync('envHash が変更の前後で異なっている', () => {
       expect(after).not.toBe(before)
+    })
+  })
+
+  it('slidev build の生成物・変換した PPTX・名前が . で始まるファイルを追加しても、envHash は変わらない', async () => {
+    await explains('変換のたびに書き換わるファイルを追加するテストです。対象は、直下の `index.html`、`.pptx` のファイル、名前が `.` で始まるものです。追加した場合も、環境ハッシュ `envHash` が追加前と同じ値になることを確認します。')
+    const before = await givenStep('追加前の envHash を算出する', async () => await envHashOf())
+    await whenStep('変換のたびに書き換わるファイルを追加する', async () => {
+      await writeInto(deckDirectory, 'index.html', '<html></html>\n')
+      await writeInto(deckDirectory, 'output/talk.pptx', 'pptx')
+      await writeInto(deckDirectory, '.slidev/state.json', '{}\n')
+      await writeInto(deckDirectory, '.DS_Store', 'x')
+    })
+    const after = await whenStep('追加後の envHash を算出する', async () => await envHashOf())
+    thenStepSync('envHash が追加の前後で変わっていない', () => {
+      expect(after).toBe(before)
+    })
+  })
+
+  it('symlink は、ファイルを指すものだけを材料にする', async () => {
+    await explains('デッキ内の symlink のテストです。ディレクトリを指す symlink の先は辿らず、ファイルを指す symlink はリンク先の内容の変更で環境ハッシュ `envHash` が変わることを確認します。')
+    const outside = path.join(root, 'outside')
+    await givenStep('デッキ外のディレクトリとファイルを指す symlink がある', async () => {
+      await writeInto(outside, 'directory/huge.vue', '<template><div /></template>\n')
+      await writeInto(outside, 'linked.png', 'red')
+      await symlink(path.join(outside, 'directory'), path.join(deckDirectory, 'components', 'linked'), 'dir')
+      await mkdir(path.join(deckDirectory, 'public'), { recursive: true })
+      await symlink(path.join(outside, 'linked.png'), path.join(deckDirectory, 'public', 'linked.png'), 'file')
+    })
+    const before = await whenStep('変更前の envHash を算出する', async () => await envHashOf())
+    const afterDirectory = await whenStep('symlink が指すディレクトリの中を変更して envHash を算出する', async () => {
+      await writeInto(outside, 'directory/huge.vue', '<template><div class="v2" /></template>\n')
+      return await envHashOf()
+    })
+    const afterFile = await whenStep('symlink が指すファイルを変更して envHash を算出する', async () => {
+      await writeInto(outside, 'linked.png', 'blue')
+      return await envHashOf()
+    })
+    thenStepSync('ディレクトリの先の変更では変わらず、ファイルの変更では変わる', () => {
+      expect(afterDirectory).toBe(before)
+      expect(afterFile).not.toBe(before)
+    })
+  })
+
+  it('テーマのファイルは、node_modules と名前が . で始まるものを除いて材料にする', async () => {
+    await explains('テーマのファイルのテストです。テーマのレイアウトと `dist` の部品を変更した場合は環境ハッシュ `envHash` が変わり、`node_modules` と `.git` の中を変更した場合は変わらないことを確認します。')
+    const themeDirectory = path.join(root, 'theme')
+    await givenStep('レイアウトを持つテーマがある', async () => {
+      await writeInto(themeDirectory, 'layouts/cover.vue', '<template><h1 /></template>\n')
+    })
+    const hashes = await whenStep('テーマを順に変更し、変更ごとに envHash を算出する', async () => {
+      const before = await envHashOf({ themeDirectory })
+      await writeInto(themeDirectory, 'node_modules/pkg/index.js', 'x')
+      await writeInto(themeDirectory, '.git/HEAD', 'ref')
+      const ignored = await envHashOf({ themeDirectory })
+      await writeInto(themeDirectory, 'layouts/cover.vue', '<template><h1 class="v2" /></template>\n')
+      const layout = await envHashOf({ themeDirectory })
+      await writeInto(themeDirectory, 'dist/parts.js', 'x')
+      const dist = await envHashOf({ themeDirectory })
+      return { before, ignored, layout, dist }
+    })
+    thenStepSync('材料のファイルを変更したときだけ envHash が変わっている', () => {
+      expect(hashes.ignored).toBe(hashes.before)
+      expect(hashes.layout).not.toBe(hashes.before)
+      expect(hashes.dist).not.toBe(hashes.layout)
+    })
+  })
+
+  it('テーマの中に talk-dir を置いても、変換の成果物では envHash が変わらない', async () => {
+    await explains('テーマのリポジトリの中に見本の talk-dir を置いた場合のテストです。変換の成果物を `pptx/cache/` に書き出しても、環境ハッシュ `envHash` が変わらないことを確認します。')
+    const before = await givenStep('talk-dir の親をテーマとして envHash を算出する', async () => await envHashOf({ themeDirectory: root }))
+    const after = await whenStep('変換の成果物を書き出して envHash を算出する', async () => {
+      await writeInto(deckDirectory, 'pptx/cache/manifest.json', '{"schemaVersion":1}\n')
+      return await envHashOf({ themeDirectory: root })
+    })
+    thenStepSync('envHash が書き出しの前後で変わっていない', () => {
+      expect(after).toBe(before)
     })
   })
 
@@ -402,24 +447,6 @@ describe('computeDeckCacheKeys', () => {
       expect(hashes.withChromium).not.toBe(before)
       expect(hashes.withPlugin).not.toBe(before)
       expect(hashes.withBundle).not.toBe(before)
-    })
-  })
-
-  it('--theme を変更した場合は envHash が変わり、同じテーマなら一致する', async () => {
-    await explains('`--theme` の指定を変えたときの、環境ハッシュ `envHash` のテストです。`theme-a` を 2 回算出した値は一致することと、`theme-b` やテーマなしの値が異なることを確認します。')
-    givenStepSync('3 枚のデッキと dom-to-pptx の bundle が作成されている', () => deckDirectory)
-    // --theme は、slides.md の headmatter と共有クロージャのどちらにも現れない。
-    // buildOptions を材料に含めないと、テーマ切替後も旧描画のキャッシュがヒットしてしまう (F-01)。
-    const hashes = await whenStep('theme-a（2 回）・theme-b・テーマなしの envHash を算出する', async () => ({
-      withThemeA: await envHashOf({ buildOptions: { theme: 'theme-a' } }),
-      withThemeAAgain: await envHashOf({ buildOptions: { theme: 'theme-a' } }),
-      withThemeB: await envHashOf({ buildOptions: { theme: 'theme-b' } }),
-      withoutTheme: await envHashOf({ buildOptions: { theme: null } }),
-    }))
-    thenStepSync('同じテーマの envHash は一致し、別テーマとテーマなしは異なっている', () => {
-      expect(hashes.withThemeAAgain).toBe(hashes.withThemeA)
-      expect(hashes.withThemeB).not.toBe(hashes.withThemeA)
-      expect(hashes.withoutTheme).not.toBe(hashes.withThemeA)
     })
   })
 

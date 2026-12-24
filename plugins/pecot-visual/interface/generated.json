@@ -942,10 +942,6 @@
             "description": "Whether to read the diff cache. Even with false, the cache is rebuilt when the conversion completes",
             "type": "boolean"
           },
-          "href_json_path": {
-            "description": "Absolute path of the hyperlink JSON. If omitted, staging/slides/href-map.json is auto-detected. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
           "morph_option": {
             "description": "Granularity of the morph transition. Only meaningful when transition_type=morph",
             "enum": [
@@ -961,14 +957,6 @@
           },
           "project_dir": {
             "description": "Absolute path of the Slidev project directory. Relative paths are not accepted. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
-          "spacing_json_path": {
-            "description": "Absolute path of the letter-spacing JSON. If omitted, staging/slides/letter-spacing.json is auto-detected. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
-          "theme": {
-            "description": "Name passed to slidev --theme (allowed characters: [a-zA-Z0-9@/_.-])",
             "type": "string"
           },
           "transition_duration_ms": {

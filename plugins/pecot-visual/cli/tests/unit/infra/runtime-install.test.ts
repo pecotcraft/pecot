@@ -645,23 +645,18 @@ describe('本体の runtime manifest との整合', () => {
     })
   })
 
-  it('E2E の fixture の @slidev/cli の版は、manifest の @slidev/cli の版と一致する', async () => {
-    await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`hash-slidev` と `minimal-slidev` の fixture が宣言する `@slidev/cli` の版が、runtime の `package.json` と同じであることを確認します。')
+  it('fixture の @slidev/cli の版は、manifest の @slidev/cli の版と一致する', async () => {
+    await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`minimal-slidev` の fixture が宣言する `@slidev/cli` の版が、runtime の `package.json` と同じであることを確認します。')
     // fixture が `*` のままだと、無関係な lock 更新で配布物の slidev から静かに離れる。
-    const fixtures = givenStepSync('hash-slidev と minimal-slidev の fixture', () => ['hash-slidev', 'minimal-slidev'])
+    const manifestPath = givenStepSync('minimal-slidev の fixture', () => path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev', 'package.json'))
 
-    const declared = whenStepSync('fixture ごとに @slidev/cli の宣言を読む', () => fixtures.map((fixture) => {
+    const manifest = whenStepSync('fixture の @slidev/cli の宣言を読む', () => {
       // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const manifest = JSON.parse(
-        readFileSync(path.join(CLI_ROOT, 'tests', 'fixtures', fixture, 'package.json'), 'utf8'),
-      ) as { dependencies: Record<string, string> }
-      return { fixture, version: manifest.dependencies['@slidev/cli'] }
-    }))
+      return JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> }
+    })
 
-    thenStepSync('どの fixture も、runtime の @slidev/cli と同じ版で宣言している', () => {
-      for (const { fixture, version } of declared) {
-        expect(version, `${fixture} が manifest の版で宣言されていない`).toBe(CORE_VERSION)
-      }
+    thenStepSync('fixture が、runtime の @slidev/cli と同じ版で宣言している', () => {
+      expect(manifest.dependencies['@slidev/cli']).toBe(CORE_VERSION)
     })
   })
 

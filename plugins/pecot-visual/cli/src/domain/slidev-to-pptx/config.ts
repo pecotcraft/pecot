@@ -160,8 +160,8 @@ export interface PipelineConfig {
   readonly cache?: {
     // envHash の材料。空文字なら cache-store が invalid-environment で拒否する。
     readonly pluginVersion: string
-    // envHash の材料になるビルドオプション（`--theme` 等）。未指定は null。
-    readonly theme: string | null
+    // 参照中のテーマのルート。テーマのファイルも envHash の材料にする。テーマが無い deck では省く。
+    readonly themeDirectory?: string
     // true にすると hit 判定だけを行わず全ステップを変換する (`--no-cache`)。
     // 保存・prune・manifest 更新は通常どおり動くため、完了時にキャッシュは
     // 今回の変換結果で再構築される (未指定の「cache 無し」= 保存もしない、とは別物)。

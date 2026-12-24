@@ -5,10 +5,8 @@
 // timeout 階層の根拠は vitest.e2e.config.ts のコメントを基準とする。
 // 階層は it 引数 = testTimeout 660_000 > ここの spawnSync 600_000 = cli 内部の SLIDEV_BUILD_TIMEOUT_MS。
 
-/* eslint-disable security/detect-non-literal-fs-filename -- homedir 由来の Playwright cache を読むため */
 import { spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import path from 'node:path'
 
@@ -54,10 +52,7 @@ export function toolCommandOf(arguments_: readonly string[], cwd: string = proce
     toolArguments = {
       project_dir: positional,
       out_path: absolute(flagValue(rest, '--out')),
-      theme: flagValue(rest, '--theme'),
-      cache: !rest.includes('--no-cache'),
     }
-    if (rest.includes('--no-single-pass')) environment['PECOTV_SINGLE_PASS'] = '0'
   }
   else if (group === 'drawio' && action === 'url') {
     tool = 'drawio_create'
@@ -111,7 +106,7 @@ export function spawnToolSync(
 build できる fixture テーマの指定を返す re-export。`slide_create` の `theme` に渡す値。
 `git+file://` の bare リポジトリを `workDirectory` 配下に作る（theme-repository.ts）。
 */
-export { createFixtureThemeSpec, FIXTURE_THEME_NAME } from './theme-repository.js'
+export { createFixtureThemeSpec } from './theme-repository.js'
 
 const CLI_TS_DIST = path.join(CLI_TS_ROOT, 'dist', 'main.js')
 
@@ -124,21 +119,6 @@ export function assertCliBuilt(): void {
   }
 }
 
-/**
-Chromium cache 不在環境の skip 判定（cold ダウンロードの所要が読めず ceiling を引けない）。
-
-`chromium-*` ディレクトリの前方一致だけでは、DL 途中の半端な状態を取得済みと誤判定する。
-そのため Playwright が取得完了時に置く INSTALLATION_COMPLETE まで見る。
-cli/src/infra/playwright/chromium.ts の isChromiumInstalled に揃える。
-*/
-export function isChromiumCached(): boolean {
-  const cacheRoot = path.join(homedir(), '.cache', 'ms-playwright')
-  return existsSync(cacheRoot)
-    && readdirSync(cacheRoot)
-      .filter(entry => entry.startsWith('chromium-'))
-      .some(entry => existsSync(path.join(cacheRoot, entry, 'INSTALLATION_COMPLETE')))
-}
-
 export interface PecotvRun {
   readonly status: number | null
   readonly stdout: string
@@ -146,7 +126,7 @@ export interface PecotvRun {
 
 export interface PecotvRunnerOptions {
   /**
-  console 行の識別子（`[cache-warning/cleanup] warm: ...` の角括弧内）。ファイルごとに分ける。
+  console 行の識別子（`[golden-path/errors] create: ...` の角括弧内）。ファイルごとに分ける。
   */
   readonly logPrefix: string
   /**
@@ -234,77 +214,3 @@ export function createPecotvRunner(
     return { status: result.status, stdout }
   }
 }
-
-export interface ConvertEvent {
-  readonly event?: string
-  readonly kind?: string
-  readonly warnings?: readonly string[]
-  /**
-  warnings と同型（常時掲載・不在＝旧版）で slide.convert.error（#945）と
-  slide.convert.done（#949）の双方に載る。
-  */
-  readonly errors?: readonly {
-    readonly level: string
-    readonly slideNumber?: number
-    readonly selector?: string
-    readonly message: string
-  }[]
-  readonly cache?: {
-    readonly enabled: boolean
-    readonly hits: number
-    readonly misses: number
-    readonly invalidated: string
-  }
-  /**
-  done イベントの出力パス（`--out` 省略時の既定パス決定を見る CUJ が参照する）。
-  */
-  readonly output?: string
-  readonly timings?: {
-    readonly perSlide?: readonly { readonly key: string, readonly cache?: string }[]
-    /**
-    1 パスのルートを試みた run だけ載る（#1147。形は single-pass-route.ts で確認する）
-    */
-    readonly singlePass?: unknown
-  }
-}
-
-/**
-stdout の JSON 行から、指定 event 名の最後の 1 件を取り出す。
-*/
-export function lastEvent(stdout: string, eventName: string): ConvertEvent | undefined {
-  const lines = stdout.trim().split('\n').filter(line => line.length > 0)
-  for (let index = lines.length - 1; index >= 0; index--) {
-    // index は ranged for loop の counter で OOB なし。
-    // eslint-disable-next-line security/detect-object-injection
-    const line = lines[index] ?? ''
-    try {
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(line) as ConvertEvent
-      if (parsed.event === eventName) return parsed
-    }
-    catch {
-      // JSON でない行（人間向け log）は読み飛ばす
-    }
-  }
-  return undefined
-}
-
-/**
-done イベントから miss だったステップの key 一覧を取り出す。差分変換のルートモード
-（どのステップを実際に変換したか）を hits / misses の数だけでなく key で固定する。
-*/
-export function missKeysOf(done: Readonly<ConvertEvent> | undefined): readonly string[] {
-  return (done?.timings?.perSlide ?? []).filter(entry => entry.cache === 'miss').map(entry => entry.key)
-}
-
-/**
-接頭辞一致で警告を絞る（メッセージ末尾に errno 等の環境依存部が付くため）。
-*/
-export function warningsStartingWith(
-  warnings: readonly string[] | undefined,
-  prefix: string,
-): readonly string[] {
-  return (warnings ?? []).filter(warning => warning.startsWith(prefix))
-}
-
-/* eslint-enable security/detect-non-literal-fs-filename */

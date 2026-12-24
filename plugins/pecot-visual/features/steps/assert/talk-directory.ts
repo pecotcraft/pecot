@@ -1,0 +1,272 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { Given } from '@cucumber/cucumber'
+
+import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
+import { slideConvertDefaultDependencies } from '../../../cli/src/commands/slidev-to-pptx/convert.js'
+import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'
+import { syncGeneratedFiles } from '../../../cli/src/infra/slidev-project/fs.js'
+import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
+import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.js'
+import { slideConvertTool } from '../../../cli/src/mcp/tools/slide.js'
+import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
+import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
+import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
+import { CALL_TIMEOUT_MS, copyTheme, createTalkDirectory, withServer } from './visual.js'
+
+const TALK = '/work/talk'
+const RED: readonly [number, number, number] = [220, 20, 20]
+const BLUE: readonly [number, number, number] = [20, 20, 220]
+const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
+const TITLE = '売上の報告'
+const INSTALLED: Installed = { runtime: true, chromium: true }
+
+interface Slide {
+  readonly layout: string
+  readonly heading: string
+  readonly frontmatter?: readonly string[]
+  readonly body?: string
+}
+
+interface Talk {
+  readonly directory: string
+  /**
+  1 枚目のスライドの項目を除いた、slides.md の headmatter
+  */
+  readonly settings: readonly string[]
+}
+
+interface Installed {
+  readonly runtime: boolean
+  readonly chromium: boolean
+}
+
+const talks = new WeakMap<AssertWorld, Talk>()
+
+function talkOf(world: AssertWorld): Talk {
+  const talk = talks.get(world)
+  if (talk === undefined) throw new Error('先に talk-dir を作成する Given を実行してください')
+  return talk
+}
+
+// section のレイアウトは画像を含むので、PPTX の画像も比べられる
+function threeSlides(): readonly [Slide, Slide, Slide] {
+  return [
+    { layout: 'section', heading: HEADINGS[0] },
+    { layout: 'plain', heading: HEADINGS[1] },
+    { layout: 'section', heading: HEADINGS[2] },
+  ]
+}
+
+function writeSlides(talk: Talk, slides: readonly Slide[]): void {
+  const blocks = slides.map((slide, index) => [
+    '---',
+    ...(index === 0 ? talk.settings : []),
+    `layout: ${slide.layout}`,
+    `heading: ${slide.heading}`,
+    ...(slide.frontmatter ?? []),
+    '---',
+    '',
+    slide.body ?? '',
+    '',
+  ].join('\n'))
+  writeFileSync(path.join(talk.directory, 'slides.md'), blocks.join('\n'))
+}
+
+// build した MCP サーバを、呼び出しごとに起動する
+function useBuiltServer(world: AssertWorld): void {
+  useCaller(world, async (name, input) => await withServer(
+    world,
+    async client => await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS * 3 }),
+  ))
+}
+
+// slide_create で talk-dir を作成し、build した MCP サーバで変換できるようにする
+async function createTalk(world: AssertWorld, slides: readonly Slide[], options: { readonly settings?: readonly string[], readonly themeName?: string } = {}): Promise<void> {
+  const directory = await createTalkDirectory(world, { name: 'talk', ...(options.themeName !== undefined && { themeName: options.themeName }) })
+  const lines = readFileSync(path.join(directory, 'slides.md'), 'utf8').split('\n')
+  const settings = lines.slice(1, lines.indexOf('---', 1)).filter(line => !line.startsWith('src:'))
+  const talk = { directory, settings: [...settings, ...(options.settings ?? [])] }
+  talks.set(world, talk)
+  writeSlides(talk, slides)
+  useBuiltServer(world)
+}
+
+// slidev build と描画をテストダブルにした slide_convert
+function convertToolWithDoubles(world: AssertWorld, slideCount: number, installed: Installed): ToolDefinition {
+  const bundlePath = path.join(world.runDirectory, 'dom-to-pptx.bundle.js')
+  writeFileSync(bundlePath, '')
+  return slideConvertTool(
+    () => ({
+      ...slideConvertDefaultDependencies(),
+      slidevRunner: { build: () => Promise.resolve(spawnSuccess()) },
+      pptxConverter: createCachePipeline({ bundlePath }, slideCount),
+      ensureThemeLinked: async (directory, context) => await ensureTalkThemeLinked(
+        directory,
+        { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'themes') },
+        { requireTheme: true },
+      ),
+    }),
+    () => ({ isInstalled: () => installed.runtime, root: () => world.runDirectory, install: () => Promise.reject(new Error('シナリオの中ではインストールしない')) }),
+    () => ({ ...chromiumDefaultDependencies(), isInstalled: () => Promise.resolve(installed.chromium), isAutoInstallEnabled: () => false }),
+  )
+}
+
+function useDoubles(world: AssertWorld, installed: Installed = INSTALLED): void {
+  mkdirSync(world.childCwd, { recursive: true })
+  const tool = convertToolWithDoubles(world, HEADINGS.length, installed)
+  useCaller(world, async (name, input) => {
+    const client = await connectInProcess(world, [tool])
+    return await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS })
+  })
+}
+
+// slide_create を使用せずに、テーマを参照する 3 枚の talk-dir を作成する
+async function placeTalk(world: AssertWorld, title = TITLE, installed: Installed = INSTALLED): Promise<void> {
+  const theme = copyTheme(world, 'talk-theme')
+  const manifest: unknown = JSON.parse(readFileSync(path.join(theme, 'package.json'), 'utf8'))
+  const themeName = isRecord(manifest) ? String(manifest['name']) : ''
+  const directory = inWork(world, TALK)
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'talk', private: true, dependencies: { [themeName]: `file:${theme}` } }))
+  await syncGeneratedFiles(directory, { themeName })
+  const talk = { directory, settings: [`theme: ${themeName}`, `title: ${title}`] }
+  talks.set(world, talk)
+  writeSlides(talk, threeSlides())
+  useDoubles(world, installed)
+}
+
+async function convertOnce(world: AssertWorld): Promise<ToolCallResult> {
+  const result = await callTool(world, 'slide_convert', { project_dir: TALK, out_path: '/work/first.pptx' })
+  world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: '1 回目の slide_convert の結果' })
+  assert.notEqual(result['isError'], true)
+  return result
+}
+
+Given(/^talk-dir `\/work\/talk` に 3 枚のスライドがあり、2 枚目はクリックを 1 回すると項目を表示する$/, async function (this: AssertWorld) {
+  const [first, second, third] = threeSlides()
+  await createTalk(this, [first, { ...second, body: '<div v-click>クリックで表示する項目</div>' }, third])
+})
+
+Given(/^talk-dir `\/work\/talk` に、文字 `([^`]+)` から `([^`]+)` へのリンクを含むスライドがある$/, async function (this: AssertWorld, text: string, url: string) {
+  await createTalk(this, [{ layout: 'link', heading: '関連リソース', frontmatter: ['cards:', `  - title: ${text}`, `    url: ${url}`] }])
+})
+
+Given(/^talk-dir `\/work\/talk` に 3 枚のスライドがあり、`slides\.md` に `routerMode: hash` を指定している$/, async function (this: AssertWorld) {
+  await createTalk(this, threeSlides(), { settings: ['routerMode: hash'] })
+})
+
+// テーマの cover の見出しだけが、本文と異なるフォントを使用する
+Given(/^talk-dir `\/work\/talk` の 1 枚目は本文のフォントだけを使用し、2 枚目は見出しのフォントも使用している$/, async function (this: AssertWorld) {
+  await createTalk(this, [{ layout: 'end', heading: 'Summary' }, { layout: 'cover', heading: 'Report', frontmatter: ['subtitle: Sales'] }])
+})
+
+Given(/^talk-dir `\/work\/talk` に、3 つの要素へ `data-pptx-animation` の `([^`]+)`・`([^`]+)`・`([^`]+)` を 1 つずつ指定したスライドがある$/, async function (this: AssertWorld, first: string, second: string, third: string) {
+  const elements = [first, second, third].map(type => `<div data-pptx-animation="${type}">${type} の要素</div>`)
+  await createTalk(this, [{ layout: 'plain', heading: '段階的な表示', body: elements.join('\n\n') }])
+})
+
+Given(/^talk-dir `\/work\/talk` に 3 枚のスライドがある$/, async function (this: AssertWorld) {
+  await placeTalk(this)
+})
+
+Given(/^talk-dir `\/work\/talk` の `slides\.md` に、タイトルとして `([^`]+)` を記載している$/, async function (this: AssertWorld, title: string) {
+  await placeTalk(this, title)
+})
+
+Given(/^3 枚のスライドがある talk-dir `\/work\/talk` を、`slide_convert` で 1 回変換している$/, async function (this: AssertWorld) {
+  await createTalk(this, threeSlides())
+  await convertOnce(this)
+})
+
+Given('その後に、2 枚目の見出しを変更している', function (this: AssertWorld) {
+  const [first, second, third] = threeSlides()
+  writeSlides(talkOf(this), [first, { ...second, heading: '売上の内訳の改訂' }, third])
+})
+
+Given(/^talk-dir `\/work\/talk` に、`public\/photo\.png` の赤い画像を表示するスライドがある$/, async function (this: AssertWorld) {
+  await createTalk(this, [{ layout: 'plain', heading: '製品の写真', body: '<img src="/photo.png" width="400" height="200">' }])
+  mkdirSync(path.join(talkOf(this).directory, 'public'), { recursive: true })
+  writeFileSync(path.join(talkOf(this).directory, 'public', 'photo.png'), buildPng(400, 200, RED))
+})
+
+Given(/^`slide_convert` で 1 回変換した後に、`public\/photo\.png` を青い画像に差し替えている$/, async function (this: AssertWorld) {
+  await convertOnce(this)
+  writeFileSync(path.join(talkOf(this).directory, 'public', 'photo.png'), buildPng(400, 200, BLUE))
+})
+
+Given(/^talk-dir `\/work\/talk` は、ローカルのパス `file:\/work\/theme` でテーマを参照している$/, async function (this: AssertWorld) {
+  await createTalk(this, [{ layout: 'plain', heading: HEADINGS[0] }], { themeName: 'theme' })
+})
+
+Given('`slide_convert` で 1 回変換した後に、テーマのレイアウトの見出しの色を変更している', async function (this: AssertWorld) {
+  await convertOnce(this)
+  const layout = inWork(this, '/work/theme/layouts/plain.vue')
+  writeFileSync(layout, `${readFileSync(layout, 'utf8')}\n<style scoped>\nh1 { color: rgb(255, 0, 255) !important; }\n</style>\n`)
+})
+
+function slidesWithTotal(): readonly Slide[] {
+  const [first, second, third] = threeSlides()
+  return [{ ...first, body: '総数は{{ $slidev.nav.total }}枚' }, second, third]
+}
+
+Given(/^talk-dir `\/work\/talk` に 3 枚のスライドがあり、1 枚目はスライドの総数を表示している$/, async function (this: AssertWorld) {
+  await createTalk(this, slidesWithTotal())
+})
+
+Given('`slide_convert` で 1 回変換した後に、4 枚目のスライドを追加している', async function (this: AssertWorld) {
+  await convertOnce(this)
+  writeSlides(talkOf(this), [...slidesWithTotal(), { layout: 'plain', heading: '付録' }])
+})
+
+// 表示しない .point-number は、画像への変換で大きさを取得できずに失敗する
+Given(/^talk-dir `\/work\/talk` の 2 枚目に、画像への変換に失敗する要素が 1 つある$/, async function (this: AssertWorld) {
+  const [first, second, third] = threeSlides()
+  await createTalk(this, [first, { ...second, body: '<div class="point-number" style="display: none">2</div>' }, third])
+})
+
+Given(/^3 枚のスライドがある talk-dir `\/work\/talk` を、`slide_convert` で 1 回変換し、警告は返っていない$/, async function (this: AssertWorld) {
+  await placeTalk(this)
+  const result = await convertOnce(this)
+  const structured = result['structuredContent']
+  assert.deepEqual(isRecord(structured) ? structured['warnings'] : undefined, [])
+})
+
+// 同じ名前のファイルがあると、ディレクトリを作成できない
+Given(/^talk-dir `\/work\/talk` で、変換の結果を保存する `pptx\/cache` にディレクトリを作成できない$/, async function (this: AssertWorld) {
+  await placeTalk(this)
+  mkdirSync(path.join(talkOf(this).directory, 'pptx'))
+  writeFileSync(path.join(talkOf(this).directory, 'pptx', 'cache'), '')
+})
+
+Given(/^talk-dir `\/work\/talk` があり、実行時依存がインストールされていない$/, async function (this: AssertWorld) {
+  await placeTalk(this, TITLE, { runtime: false, chromium: true })
+})
+
+Given(/^talk-dir `\/work\/talk` と実行時依存があり、Chromium がインストールされておらず、Chromium の自動のダウンロードを有効にしていない$/, async function (this: AssertWorld) {
+  await placeTalk(this, TITLE, { runtime: true, chromium: false })
+})
+
+Given(/^ディレクトリ `\/work\/empty` に `slides\.md` が無い$/, function (this: AssertWorld) {
+  mkdirSync(inWork(this, '/work/empty'), { recursive: true })
+  useDoubles(this)
+})
+
+Given(/^talk-dir `\/work\/old` は、テーマを参照していない$/, function (this: AssertWorld) {
+  const directory = inWork(this, '/work/old')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'old', private: true }))
+  writeFileSync(path.join(directory, 'slides.md'), '---\ntheme: none\ntitle: 以前の資料\n---\n\n# 以前の資料\n')
+  useDoubles(this)
+})
+
+Given(/^talk-dir `\/work\/talk` があり、出力先の `\/work\/out\.pptx` という名前のディレクトリが存在する$/, async function (this: AssertWorld) {
+  await placeTalk(this)
+  mkdirSync(inWork(this, '/work/out.pptx'))
+})
