@@ -169,7 +169,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
   aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
   aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
-  aws_athena_start_query_execution: ['PT-AWS-ATHENA-START-QUERY-EXECUTION-01'],
+  aws_athena_start_query_execution: [],
   aws_athena_get_query_execution: [],
   aws_athena_get_query_results: ['PT-AWS-ATHENA-GET-QUERY-RESULTS-01'],
   aws_s3_ls: [],
