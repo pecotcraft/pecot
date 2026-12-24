@@ -360,7 +360,7 @@ const STRICT_ELEMENT_CASES: readonly { readonly tool: string, readonly args: Arg
   {
     tool: 'aws_ec2_describe_instances',
     args: { filters: [{ name: 'tag:Name', values: ['web'], extra: 1 }] },
-    ids: ['PT-AWS-EC2-DESCRIBE-INSTANCES-02'],
+    ids: [],
   },
   {
     tool: 'aws_cloudwatch_get_metric_statistics',
