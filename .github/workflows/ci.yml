@@ -14,7 +14,6 @@ permissions:
 
 env:
   PECOT_NX_CI: "1"
-  PECOTV_E2E_CEILING_SCALE: "3"
   PECOT_NX_PARALLEL: "2"
   PECOT_CI_SUMMARY: /workspaces/base/pecot/.pecot/tmp/ci/step-summary.md
   # tms のリンクを開発版に向ける。PR の run と merge queue の run で nx のキャッシュの hash をそろえるため、どちらにも渡す。

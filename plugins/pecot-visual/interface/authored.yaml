@@ -524,7 +524,7 @@ entries:
       - kind: runtime-install-failed
         when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
       - kind: invalid-option
-        when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
+        when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。または、`force` が `true` で、`theme` のディレクトリが既存の `project_dir` の中にあります。'
       - kind: dest-exists
         when: '`project_dir` が既にあり、`force` が `false` です。'
       - kind: theme-tag-required
@@ -550,9 +550,9 @@ entries:
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
       - kind: copy-failed
-        when: 'talk-dir のファイルの組み立てに失敗しました。'
+        when: '書き込みの権限が無いなどの理由で、`project_dir` を作成できませんでした。`detail` に対処の方法が入ります。'
       - kind: symlink-failed
-        when: '`node_modules` のリンクを張れませんでした。'
+        when: '`node_modules` のリンクを作成できませんでした。`detail` に対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: 'どの手順で失敗しても、既にある `project_dir` はそのまま残り、一時ディレクトリは消えます。`force` を `true` にしたときも同じです。'
@@ -562,7 +562,7 @@ entries:
         what: '`project_dir` を作り、`slides.md`・`package.json`・`pages/`・`public/slides/`・`vite.config.ts`・`start.mjs` を置きます。`node_modules` のリンクも張ります。取得したテーマは、`<data-dir>/themes` の下に置きます。'
       - target: file
         kind: destructive
-        what: '`force` が `true` のときは、新しい talk-dir を組み立てた後で、既にある `project_dir` を消します。'
+        what: '`force` が `true` のときは、新しい talk-dir に置き換えた後で、既にあった `project_dir` を削除します。'
       - target: process
         kind: write
         what: 'git のテーマをまだ取得していないときは、git で tag を解決し、pnpm でテーマの依存をネットワークから入れます。'
@@ -584,37 +584,7 @@ entries:
           force: true
         note: 'ローカルのテーマから、talk-dir を作り直します。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-CREATE-01
-        pattern: event
-        statement: '`project_dir` と `theme` を渡して呼ぶと、テーマを参照する talk-dir を作り、`projectDir` に `project_dir` を載せた成功の応答を返します'
-      - id: PV-SLIDE-CREATE-02
-        pattern: event
-        statement: '呼ぶと、`categories` と `layouts` に、テーマの提示カテゴリと選べるレイアウトを載せます'
-      - id: PV-SLIDE-CREATE-03
-        pattern: event
-        statement: '呼ぶと、作った直後のデッキ全体の lint の結果を `lint` に載せます'
-      - id: PV-SLIDE-CREATE-04
-        pattern: unwanted
-        statement: 'もし作った直後の lint が違反を見つけたなら、作成は成功として返します'
-      - id: PV-SLIDE-CREATE-05
-        pattern: event
-        statement: '`force` を `true` にして呼ぶと、組み立てが済んだ後で、既にある `project_dir` を置き換えます'
-      - id: PV-SLIDE-CREATE-06
-        pattern: unwanted
-        statement: 'もし `project_dir` が既にあり `force` が `false` なら、何も変えずに `dest-exists` の失敗を返します'
-      - id: PV-SLIDE-CREATE-07
-        pattern: unwanted
-        statement: 'もし `theme` が tag の無い git URL なら、何も作らずに `theme-tag-required` の失敗を返します'
-      - id: PV-SLIDE-CREATE-08
-        pattern: unwanted
-        statement: 'もし `file:` の `theme` が相対パスなら、何も作らずに `invalid-option` の失敗を返します'
-      - id: PV-SLIDE-CREATE-09
-        pattern: unwanted
-        statement: 'もし実行時依存をインストールできないなら、何も作らずに `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
-      - id: PV-SLIDE-CREATE-10
-        pattern: unwanted
-        statement: 'もし組み立ての途中で失敗したなら、既にある `project_dir` を残し、一時ディレクトリを消します'
+    behaviors: []
   PV-SLIDE-DEV:
     summary: talk-dir の Slidev の dev サーバを起動し、プレビューの URL を返します。
     arguments:

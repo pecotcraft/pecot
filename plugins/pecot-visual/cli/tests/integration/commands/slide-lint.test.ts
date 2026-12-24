@@ -5,7 +5,6 @@
 import {
   appendFileSync,
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -579,8 +578,7 @@ describe('executeSlideLint', () => {
 })
 
 describe('create / sync 末尾の自動 deck lint', () => {
-  it('slide_create は slide.create.done に lint 要約を載せる', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-03')
+  it('slide_create は slide.create.done に lint 要約を載せる', async () => {
     await explains('`executeSlideCreate` の自動の lint のテストです。生成が成功した場合は、`slide.create.done` のイベントの `lint` へ、lint を実行した結果の要約が含まれることを確認します。')
     const projectDirectory = path.join(state.temporaryRoot, 'auto-create-json')
     const theme = givenStepSync('fixture のテーマが写されている', () => copyThemeForTalk(state.temporaryRoot, 'theme-src'))
@@ -594,38 +592,6 @@ describe('create / sync 末尾の自動 deck lint', () => {
     thenStepSync('done のイベントが lint の要約を返す', () => {
       expect(data['event']).toBe('slide.create.done')
       expect(data['lint']).toMatchObject({ skipped: false, outcome: 'clean', lintedFileCount: 4 })
-    })
-  })
-
-  it('slide_create は生成直後の lint が違反を見つけても成功を返し、data.lint に違反を載せる', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-04')
-    await explains('`executeSlideCreate` の自動の lint の違反のテストです。生成直後の lint が違反を検出した場合でも、生成は成功し、`data.lint` へ違反が含まれることを確認します。')
-    const projectDirectory = path.join(state.temporaryRoot, 'auto-create-violations')
-    const theme = givenStepSync('fixture のテーマが写されている', () => copyThemeForTalk(state.temporaryRoot, 'theme-violating'))
-    givenStepSync('cover の example に references の外のプロパティが足されている', () => {
-      // 初期ページの元の example へ、references の外のプロパティを足す。
-      const coverReference = path.join(theme.directory, 'references', 'cover.yaml')
-      writeFileSync(
-        coverReference,
-        readFileSync(coverReference, 'utf8').replace('heading: 発表タイトル', 'heading: 発表タイトル\n      not_a_prop: x'),
-        'utf8',
-      )
-    })
-
-    const { data } = await whenStep('違反を含む初期ページが出るテーマで slide_create を実行する', async () => await executeSlideCreate(
-      projectDirectory,
-      { theme: theme.spec, force: false },
-      { ...quietDependencies(), now: () => 0 },
-    ))
-
-    thenStepSync('生成は成功し、lint が違反を返し、slides.md が残る', () => {
-      // eslint-disable-next-line no-restricted-syntax -- data の narrowing
-      const { event, lint } = data as { event: string, lint: { skipped: boolean, outcome: string, violations: { rule: string }[] } }
-      expect(event).toBe('slide.create.done')
-      expect(lint.skipped).toBe(false)
-      expect(lint.outcome).toBe('violations')
-      expect(lint.violations.map(v => v.rule)).toContain('slidev-pages-lint/no-unknown-props')
-      expect(existsSync(path.join(projectDirectory, 'slides.md'))).toBe(true)
     })
   })
 

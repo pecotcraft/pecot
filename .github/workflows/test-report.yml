@@ -23,7 +23,6 @@ concurrency:
 
 env:
   PECOT_NX_CI: "1"
-  PECOTV_E2E_CEILING_SCALE: "3"
   DEV_SITE_URL: https://pecotcraft.github.io/pecot/dev/
   RELEASE_SITE_URL: https://pecotcraft.github.io/pecot/
 

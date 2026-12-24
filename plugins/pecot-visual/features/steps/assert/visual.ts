@@ -14,7 +14,7 @@ const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
 export const CALL_TIMEOUT_MS = 180_000
-const PASSED_ENVIRONMENT: ReadonlySet<string> = new Set(['PLAYWRIGHT_BROWSERS_PATH', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
+const PASSED_ENVIRONMENT: ReadonlySet<string> = new Set(['NODE_EXTRA_CA_CERTS', 'PLAYWRIGHT_BROWSERS_PATH', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -41,13 +41,13 @@ export function hookInput(input: unknown, values: Readonly<Record<string, string
   return Object.fromEntries(entries.map(([key, value]) => [key, typeof value === 'string' ? value.replaceAll(/\$\{([^}]+)\}/gu, (whole, name: string) => new Map(Object.entries(values)).get(name) ?? whole) : value]))
 }
 
-// Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所とプロキシも渡す
+// Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所・プロキシ・認証局の証明書も渡す
 export function pluginEnvironment(world: AssertWorld, overrides: Readonly<Record<string, string>> = {}): Record<string, string> {
-  const environment: Record<string, string> = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data'), ...overrides }
+  const environment: Record<string, string> = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data') }
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && PASSED_ENVIRONMENT.has(name)) Object.assign(environment, { [name]: value })
   }
-  return environment
+  return { ...environment, ...overrides }
 }
 
 export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}): Promise<T> {

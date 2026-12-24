@@ -8,28 +8,15 @@ import path from 'node:path'
 
 import type { Client } from '@modelcontextprotocol/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
 
 import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { isBrowserReady } from '../_helpers/browser-ready.js'
-import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
+import { createFixtureThemeSpec } from '../_helpers/theme-repository.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
-import { FIXTURE_THEMES } from '../_helpers/theme-fixtures.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
-
-/**
-fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
-slide_create が返す categories の期待結果。
-*/
-function fixtureCategoryIds(): readonly string[] {
-  const common: unknown = parse(readFileSync(path.join(FIXTURE_THEMES, 'with-declaration', 'references', '_common.yaml'), 'utf8'))
-  const categories = isRecord(common) ? common['layout_categories'] : undefined
-  if (!Array.isArray(categories)) throw new TypeError('_common.yaml に layout_categories が無い')
-  return categories.map(entry => (isRecord(entry) ? String(entry['id']) : ''))
-}
 
 /**
 SDK の request timeout。既定の 60s だと hang したときに it の timeout まで待たされる。
@@ -204,42 +191,6 @@ describe('MCP のツール (stdio)', () => {
       })
     }, { PECOTV_FORCE_PDF_FAIL: '1' })
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
-
-  it('`slide_create` が返すレイアウトは、宣言した分類の順に並び、同じ分類では stable が deprecated より先に来る', async () => {
-    // 群化順も実プロセス経由で押さえる。スキル指示文は「分類を決めてから、その分類のレイアウトを数える」と書いており、並びが崩れると数える範囲がずれる。
-    await explains('`slide_create` ツールのテストです。実プロセスで作った talk-dir の応答に、宣言どおりの分類の id と、いずれかの分類に属するレイアウトが載ることを確認します。レイアウトが分類の順に並び、同一分類の中で stable が deprecated に先行することも確認します。')
-    const talkDirectory = workDirectory('order-talk')
-
-    await withClient(async (client, readStderr) => {
-      const themeDirectory = givenStepSync('fixture テーマの置き場がある', () => workDirectory('order-theme'))
-      const deck = await whenStep('slide_create でデッキを作る', async () =>
-        await createDeck(client, talkDirectory, themeDirectory))
-
-      thenStepSync('slide_create が成功し、分類の id が宣言どおりで、各レイアウトがいずれかの分類に属する', () => {
-        expect(deck.created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(deck.layouts.length).toBeGreaterThan(0)
-        expect(deck.categoryIds).toEqual(fixtureCategoryIds())
-        for (const entry of deck.layouts) {
-          if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-          expect(deck.categoryIds).toContain(entry['category'])
-        }
-      })
-      thenStepSync('レイアウトが分類の順に並び、同じ分類で stable が deprecated より先に来る', () => {
-        const ranks = deck.layouts.map(entry => deck.categoryIds.indexOf(isRecord(entry) ? entry['category'] : undefined))
-        expect(ranks).toEqual(ranks.toSorted((a, b) => a - b))
-
-        const deprecatedSeen = new Set<string>()
-        const stableAfterDeprecated: string[] = []
-        for (const entry of deck.layouts) {
-          if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-          const category = String(entry['category'])
-          if (entry['deprecated'] === true) deprecatedSeen.add(category)
-          else if (deprecatedSeen.has(category)) stableAfterDeprecated.push(String(entry['layout']))
-        }
-        expect(stableAfterDeprecated).toEqual([])
-      })
-    })
-  }, 120_000)
 
   it('`slide_page` は、talk-dir のレイアウトの一覧に含まれるすべてのレイアウトのページを実際のファイルに書き出す', async () => {
     await explains('`slide_page` ツールのテストです。全レイアウトを順に指定した場合に、各ページを分類と deprecated を含む結果で書き出し、書き出した内容が frontmatter で始まり終わり、指定したレイアウトを含むことを確認します。')

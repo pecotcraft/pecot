@@ -47,7 +47,6 @@
       { "env": "PECOTV_FORCE_SVG_FAIL" },
       { "env": "WSL_DISTRO_NAME" },
       { "env": "PECOTV_WSL_MOUNT_ROOT" },
-      { "env": "PECOTV_E2E_CEILING_SCALE" },
       { "env": "PECOTV_DECK_LINT" },
       { "env": "PECOTV_PLAYWRIGHT_AVAILABLE" },
       { "env": "PECOTV_HOOKS_CONFIG_PATH" },

@@ -137,8 +137,7 @@ function failingRuntime(): RuntimeDependencies {
 }
 
 describe('slide ツールへの接続: 実行時依存をインストールできない', () => {
-  it('slide_create は、talk-dir を作成せずに失敗を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-09')
+  it('slide_create は、talk-dir を作成せずに失敗を返す', async () => {
     await explains('`slide_create` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、talk-dir を作成しないことを確認します。')
     const tool = givenStepSync('npm install が失敗する slide_create がある', () => withOutputCheck(slideCreateTool(undefined, failingRuntime)))
     const talk = temporaryRoot('talk')

@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
@@ -9,6 +9,7 @@ import type { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { connectInProcess, inWork, localizeInput, useInProcess } from './in-process-server.js'
+import { recordProjectFiles } from './project-files.js'
 import { isRecord, resultOf, structuredOf, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, createTalkDirectory, setMaxCharsToWarn, withServer } from './visual.js'
 
@@ -25,21 +26,8 @@ interface Violation {
   readonly message: string
 }
 
-// ツールを呼び出す直前の、Slidev のプロジェクトのファイルの内容
-const before = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
-
 function talkFile(world: AssertWorld, ...names: readonly string[]): string {
   return path.join(inWork(world, TALK), ...names)
-}
-
-// シンボリックリンクの先は読まない。node_modules のリンクの先は、Slidev のプロジェクトの外にある
-function readFiles(root: string, relative = ''): ReadonlyMap<string, string> {
-  const entries = readdirSync(path.join(root, relative), { withFileTypes: true }).toSorted((a, b) => a.name.localeCompare(b.name))
-  return new Map(entries.flatMap((entry): readonly (readonly [string, string])[] => {
-    const name = path.join(relative, entry.name)
-    if (entry.isSymbolicLink()) return [[name, `-> ${readlinkSync(path.join(root, name))}`]]
-    return entry.isDirectory() ? [...readFiles(root, name)] : [[name, readFileSync(path.join(root, name), 'base64')]]
-  }))
 }
 
 function writePage(world: AssertWorld, name: string, heading: string): void {
@@ -70,7 +58,7 @@ function placeTitle(world: AssertWorld, title: string, position: 'before' | 'aft
 // 接続の種類にかかわらず、呼び出しの直前の内容を記録する
 function useRecordedCaller(world: AssertWorld, server: 'built' | 'in-process'): void {
   useCaller(world, async (name, input) => {
-    before.set(world, readFiles(inWork(world, TALK)))
+    recordProjectFiles(world)
     const request = { name, arguments: localizeInput(world, input) }
     const send = async (client: Client): Promise<ToolCallResult> => await client.callTool(request, { timeout: CALL_TIMEOUT_MS })
     return server === 'built' ? await withServer(world, send) : await send(await connectInProcess(world))
@@ -229,12 +217,6 @@ Then('結果の `outcome` が `violations` になる', function (this: AssertWor
 Then('結果の `errorCount` が {int}、`warningCount` が {int} になる', function (this: AssertWorld, errors: number, warnings: number) {
   const { errorCount, warningCount } = structuredOf(this)
   assert.deepEqual({ errorCount, warningCount }, { errorCount: errors, warningCount: warnings })
-})
-
-Then(/^`\/work\/talk` のファイルは、呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
-  const saved = before.get(this) ?? new Map<string, string>()
-  assert.notEqual(saved.size, 0)
-  assert.deepEqual(readFiles(inWork(this, TALK)), saved)
 })
 
 // ---- 対処の方法 ----

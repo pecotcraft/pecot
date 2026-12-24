@@ -68,7 +68,7 @@ describe('parseThemeSpec', () => {
       expect(thrown).toHaveLength(3)
       for (const error of thrown) {
         expect(error).toBeInstanceOf(Error)
-        expect(error instanceof Error ? error.message : '').toContain('invalid tag format')
+        expect(error instanceof Error ? error.message : '').toMatch(/invalid tag format.*\(fix: /u)
       }
     })
   })
