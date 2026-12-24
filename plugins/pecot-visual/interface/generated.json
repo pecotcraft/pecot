@@ -1552,7 +1552,7 @@
     },
     {
       "deprecated": false,
-      "description": "Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). The port can be set with port; if omitted, a free port from 3030 to 3034 is used. Calling again for the same talk-dir returns the running server as it is (reused: true). Set stop: true to stop it. The server runs only while the MCP server process is alive; the preview ends with the session.",
+      "description": "Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). The port can be set with port; if omitted, a free port from 3030 to 3034 is used. Calling again for the same talk-dir returns the running server as it is (reused: true). After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. Set stop: true to stop it. The server runs only while the MCP server process is alive; the preview ends with the session.",
       "hidden": false,
       "id": "PV-SLIDE-DEV",
       "input": {
@@ -1562,7 +1562,7 @@
             "type": "string"
           },
           "port": {
-            "description": "Port to start on. If it is in use, the call fails instead of moving to another port. If omitted, ports 3030 to 3034 are tried in ascending order and the first free one is used. Specifying a different port for a talk-dir that is already running reopens it on that port",
+            "description": "Port to start on. If it is in use, the call fails instead of moving to another port. If omitted, a running preview keeps its port; otherwise ports 3030 to 3034 are tried in ascending order and the first free one is used. Specifying a different port for a talk-dir that is already running reopens it on that port",
             "maximum": 65535,
             "minimum": 1,
             "type": "integer"

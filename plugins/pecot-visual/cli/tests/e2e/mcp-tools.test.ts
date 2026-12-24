@@ -1,28 +1,24 @@
 // CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
-// drawio_export（chromium 取得済みのみ）/ slide_dev / slide_page。slide_convert は数分かかるため含めない。
-// slide_dev の子プロセスの起動・ポートの占有と解放・孤児を残さないことは、deps 注入では観測できない。
+// drawio_export（chromium 取得済みのみ）/ slide_page。slide_convert は数分かかるため含めない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */
-import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { connect, createServer, type Server } from 'node:net'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { Client } from '@modelcontextprotocol/client'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 import { isChromiumInstalled } from '../../src/infra/playwright/chromium.js'
 import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
-import { CLI_DIST, CLI_ROOT, drainStderr, isReaped, makeTransport } from '../_helpers/mcp-stdio.js'
-import { ignoreRejection } from '../../src/domain/_shared/ignore-rejection.js'
+import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { FIXTURE_THEMES } from '../_helpers/theme-fixtures.js'
 import { explains } from '../_helpers/explains.js'
-import { givenStep, givenStepSync, step, thenStep, thenStepSync, whenStep } from '../_helpers/step.js'
+import { givenStep, givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
 
 /**
 fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
@@ -58,86 +54,9 @@ it の timeout はこれに 30s 足し、子プロセス stderr 付きで落ち�
 const DRAWIO_EXPORT_TIMEOUT_MS = 90_000
 
 /**
-slide_dev は talk-dir 生成と vite の初回起動を含むため、他のツールより長く待つ。
+slide_create は talk-dir の生成、slide_lint は eslint の起動を含むため、他のツールより長く待つ。
 */
-const DEV_SERVER_TIMEOUT_MS = 30_000
-
-/**
-ポートの解放を待つ上限 (計測では SIGTERM から約 100ms で解放される)。
-*/
-const PORT_RELEASE_TIMEOUT_MS = 15_000
-
-/**
-127.0.0.1 の該当ポートに TCP で繋がるか。dev サーバの生存・解放の観測に使う。
-*/
-async function isPortListening(port: number): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    const socket = connect({ port, host: '127.0.0.1' })
-    const settle = (isListening: boolean): void => {
-      socket.destroy()
-      resolve(isListening)
-    }
-    socket.setTimeout(1000)
-    socket.on('connect', () => {
-      settle(true)
-    })
-    socket.on('timeout', () => {
-      settle(false)
-    })
-    socket.on('error', () => {
-      settle(false)
-    })
-  })
-}
-
-/**
-slide_dev へ渡す空きポートを OS に選ばせる（既定の 3030〜3034 は、開発機の実プレビューと取り合うと合否が環境で変わるため使わない）。
-*/
-async function findFreePort(): Promise<number> {
-  const server: Server = createServer()
-  try {
-    await new Promise<void>((resolve, reject) => {
-      server.on('error', reject)
-      server.listen(0, '0.0.0.0', resolve)
-    })
-    const address = server.address()
-    if (address === null || typeof address === 'string') throw new Error('空きポートを特定できませんでした')
-    return address.port
-  }
-  finally {
-    // close のコールバックはエラーを無視する: ポート番号は listen の時点で既に得ており、
-    // close の失敗で結果は変わらない。
-    await new Promise<void>((resolve) => {
-      server.close(() => {
-        resolve()
-      })
-    })
-  }
-}
-
-/**
-ポートが LISTEN でなくなるまで待つ（kill は非同期）。解放直後に別 worker が同じ番号を掴むと偽陰性になり得る（確率は極めて低い。flake ならここを疑う）。
-*/
-/**
-ポートが解放されるまで待ち、解放されたかを返す。
-*/
-async function isPortReleasedAfterWait(port: number): Promise<boolean> {
-  try {
-    await vi.waitFor(async () => {
-      if (await isPortListening(port)) throw new Error(`ポート ${String(port)} が解放されていない`)
-    }, { timeout: PORT_RELEASE_TIMEOUT_MS, interval: 100 })
-    return true
-  }
-  catch {
-    return false
-  }
-}
-
-async function expectPortReleased(port: number): Promise<void> {
-  await vi.waitFor(async () => {
-    expect(await isPortListening(port), `ポート ${String(port)} が解放されていない`).toBe(false)
-  }, { timeout: PORT_RELEASE_TIMEOUT_MS, interval: 100 })
-}
+const SLIDE_TOOL_TIMEOUT_MS = 30_000
 
 // 警告 0 件で URL を返す既存 fixture。out_path を省略するので、PNG 生成とネットワークのどちらにも触れない。
 const MINIMAL_DRAWIO = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
@@ -150,7 +69,7 @@ const ICONS_DIR = path.join(CLI_ROOT, '..', 'assets', 'drawio-icons')
 async function createDeck(client: Client, talkDirectory: string, themeDirectory: string) {
   const created = await client.callTool(
     { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(themeDirectory) } },
-    { timeout: DEV_SERVER_TIMEOUT_MS },
+    { timeout: SLIDE_TOOL_TIMEOUT_MS },
   )
   const layoutList = dataOf(created)['layouts']
   if (!Array.isArray(layoutList)) throw new TypeError('slide_create が layouts を返していません')
@@ -452,7 +371,7 @@ describe('MCP のツール (stdio)', () => {
       const linted = await whenStep('登録したデッキを slide_lint にかける', async () =>
         await client.callTool(
           { name: 'slide_lint', arguments: { dir: talkDirectory } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
+          { timeout: SLIDE_TOOL_TIMEOUT_MS },
         ))
 
       thenStepSync('lint が完了し、違反が無い', () => {
@@ -462,269 +381,6 @@ describe('MCP のツール (stdio)', () => {
         expect(lintData['event']).toBe('slide.lint.done')
       })
     })
-  }, 120_000)
-
-  // ポートは OS に選ばせて `port` で渡す (e2e lane は最大 6 並列で動く)。
-  // 確保は使う slide_dev 呼び出しの直前で行う。間隔が空くと別 worker が同じ番号を掴み、dev-server-port-in-use になり得る。
-  it('`slide_dev` は空きポートを指定すると、実際の slidev の開発サーバーを起動し、デッキを配信する', async () => {
-    await explains('`slide_dev` ツールのテストです。空きポートを指定して呼んだ場合に、新規に起動して pid と URL を返し、その URL で Slidev が配信され、`?v=` 付きの配信にも `no-cache` が付くことを確認します。')
-    const talkDirectory = workDirectory('dev-start-talk')
-
-    await withClient(async (client, readStderr) => {
-      const port = await givenStep('デッキと空きポートがある', async () => {
-        await createDeck(client, talkDirectory, workDirectory('dev-start-theme'))
-        return await findFreePort()
-      })
-      const started = await whenStep('空きポートを指定して slide_dev を起動する', async () =>
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        ))
-
-      thenStepSync('新規に起動し、pid と指定したポートの URL を返す', () => {
-        expect(started.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        const data = dataOf(started)
-        expect(data['event']).toBe('slide.dev.started')
-        expect(data['reused']).toBe(false)
-        expect(typeof data['pid']).toBe('number')
-        expect(data['port']).toBe(port)
-        expect(data['url']).toBe(`http://localhost:${String(port)}`)
-      })
-      await thenStep('URL が Slidev を配信する', async () => {
-        // GET が返すのは vite のアプリシェルまで。スライド本体はクライアント側 JS が描くため、配信の確認までに留める。
-        const fetched = await step('開発サーバーの URL を取得する', () => fetch(String(dataOf(started)['url'])))
-        const html = await fetched.text()
-        expect(fetched.status).toBe(200)
-        expect(html).toContain('slidev:version')
-      })
-      await thenStep('v パラメータ付きの配信の Cache-Control は no-cache になる', async () => {
-        // 起動し直した後もブラウザが古い変換結果を使わないよう、`?v=` 付きの配信にも no-cache が付く。
-        const clientEntry = realpathSync(createRequire(path.join(talkDirectory, 'package.json')).resolve('@slidev/client/main.ts'))
-        const versioned = await step('v パラメータ付きでクライアントの実体を取得する', () =>
-          fetch(`${String(dataOf(started)['url'])}/@fs/${clientEntry}?v=e2e`))
-        const cacheControl = versioned.headers.get('cache-control')
-        expect(versioned.status).toBe(200)
-        expect(cacheControl).toBe('no-cache')
-        expect(cacheControl).not.toContain('immutable')
-      })
-    })
-  }, 120_000)
-
-  it('`slide_dev` は使用中のポートを指定すると、起動中のサーバーを止めずに `dev-server-port-in-use` で失敗する', async () => {
-    // 実物の空き判定を通すのはここだけ (unit test は判定を差し替えるため、実物が誤って「空き」を返すリグレッションを検出できない)。
-    await explains('`slide_dev` ツールのテストです。起動中のデッキがある状態で、別のサーバーが使用中のポートを指定した場合に、`dev-server-port-in-use` で失敗し、起動中のサーバーが生きていることを確認します。')
-    const talkDirectory = workDirectory('dev-busy-talk')
-
-    await withClient(async (client, readStderr) => {
-      const port = await givenStep('空きポートで起動したデッキがある', async () => {
-        await createDeck(client, talkDirectory, workDirectory('dev-busy-theme'))
-        const freePort = await findFreePort()
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: freePort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return freePort
-      })
-      const occupiedServer = createServer()
-      try {
-        const blocked = await whenStep('別のサーバーで塞いだポートを指定して slide_dev を呼ぶ', async () => {
-          await new Promise<void>((resolve, reject) => {
-            occupiedServer.on('error', reject)
-            occupiedServer.listen(0, '0.0.0.0', resolve)
-          })
-          const address = occupiedServer.address()
-          if (address === null || typeof address === 'string') {
-            throw new Error('使用中ポートを特定できませんでした')
-          }
-          return await client.callTool(
-            { name: 'slide_dev', arguments: { dir: talkDirectory, port: address.port } },
-            { timeout: DEV_SERVER_TIMEOUT_MS },
-          )
-        })
-
-        await thenStep('dev-server-port-in-use で失敗し、起動中のサーバーが生きている', async () => {
-          expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-          expect(dataOf(blocked)['kind']).toBe('dev-server-port-in-use')
-          expect(await isPortListening(port)).toBe(true)
-        })
-      }
-      finally {
-        await new Promise<void>((resolve) => {
-          occupiedServer.close(() => {
-            resolve()
-          })
-        })
-      }
-    })
-  }, 120_000)
-
-  it('`slide_dev` は起動中のデッキへ呼び直すと、新しく起こさず同じポートで再利用する', async () => {
-    await explains('`slide_dev` ツールのテストです。起動中の talk-dir へポートを指定せずに呼び直したとき、新しく起こさず、同じポートで再利用したことを返すことを確認します。')
-    const talkDirectory = workDirectory('dev-reuse-talk')
-
-    await withClient(async (client) => {
-      const port = await givenStep('空きポートで起動したデッキがある', async () => {
-        await createDeck(client, talkDirectory, workDirectory('dev-reuse-theme'))
-        const freePort = await findFreePort()
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: freePort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return freePort
-      })
-      const reused = await whenStep('起動中のデッキへ slide_dev を呼び直す', async () =>
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        ))
-
-      thenStepSync('同じポートで再利用したことを返す', () => {
-        expect(dataOf(reused)).toMatchObject({ event: 'slide.dev.reused', reused: true, port })
-      })
-    })
-  }, 120_000)
-
-  it('`slide_dev` は別のポートを指定すると、起動中のサーバーを止めてそのポートで開き直す', async () => {
-    await explains('`slide_dev` ツールのテストです。起動中の talk-dir へ別の空きポートを指定した場合に、新しいポートで開き直し、元のポートが解放されることを確認します。')
-    const talkDirectory = workDirectory('dev-reopen-talk')
-
-    await withClient(async (client, readStderr) => {
-      const port = await givenStep('空きポートで起動したデッキがある', async () => {
-        await createDeck(client, talkDirectory, workDirectory('dev-reopen-theme'))
-        const freePort = await findFreePort()
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: freePort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return freePort
-      })
-      const reopenedPort = await findFreePort()
-      const reopened = await whenStep('別のポートを指定して slide_dev を呼ぶ', async () =>
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: reopenedPort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        ))
-
-      await thenStep('別のポートで起動し直し、元のポートが解放される', async () => {
-        expect(reopened.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(dataOf(reopened)).toMatchObject({ event: 'slide.dev.started', reused: false, port: reopenedPort })
-        expect(await isPortListening(reopenedPort)).toBe(true)
-        await expectPortReleased(port)
-      })
-    })
-  }, 120_000)
-
-  it('`slide_dev` に `stop: true` を渡すと、起動中のサーバーを止めてポートを解放する', async () => {
-    await explains('`slide_dev` ツールのテストです。起動中の talk-dir へ `stop: true` を渡した場合に、停止したことを返し、使っていたポートが解放されることを確認します。')
-    const talkDirectory = workDirectory('dev-stop-talk')
-
-    await withClient(async (client) => {
-      const port = await givenStep('空きポートで起動したデッキがある', async () => {
-        await createDeck(client, talkDirectory, workDirectory('dev-stop-theme'))
-        const freePort = await findFreePort()
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: freePort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return freePort
-      })
-      const stopped = await whenStep('stop: true で slide_dev を呼ぶ', async () =>
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, stop: true } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        ))
-
-      await thenStep('停止したことを返し、使っていたポートが解放される', async () => {
-        expect(dataOf(stopped)).toMatchObject({ event: 'slide.dev.stopped', stopped: true, port })
-        await expectPortReleased(port)
-      })
-    })
-  }, 120_000)
-
-  it('止めずに残した開発サーバーは、クライアントを閉じる (サーバーの標準入力が終わる) とポートを解放する', async () => {
-    // 止め忘れたサーバが、MCP サーバの終了 (client.close() → stdin EOF) で回収される。detach しない設計の証明はここにしかない。
-    await explains('`slide_dev` ツールの後始末のテストです。開発サーバーを止めずに残したままクライアントを閉じた場合に、残したサーバーのポートが解放されることを確認します。')
-    const talkDirectory = workDirectory('dev-close-talk')
-    const transport = makeTransport()
-    drainStderr(transport.stderr)
-    const client = new AttachingClient({ name: 'pecotv-e2e-close', version: '0.0.0' })
-
-    try {
-      const port = await givenStep('止めずに残した開発サーバーがある', async () => {
-        await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-        await createDeck(client, talkDirectory, workDirectory('dev-close-theme'))
-        const freePort = await findFreePort()
-        await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: freePort } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return freePort
-      })
-      await whenStep('クライアントを閉じる', async () => {
-        await client.close()
-      })
-
-      await thenStep('残したサーバーのポートが解放される', async () => {
-        expect(await isPortReleasedAfterWait(port), `ポート ${String(port)} が解放されていない`).toBe(true)
-      })
-    }
-    finally {
-      await ignoreRejection(client.close())
-    }
-  }, 120_000)
-
-  it('親プロセスへ `SIGTERM` を送っても、開発サーバーを終了させる', async () => {
-    // 終了の契機は stdin EOF / SIGTERM / SIGINT / exit の 4 本。in-process の serve.test.ts は signals のテストダブルまでなので、実運用で主な SIGTERM をここで 1 本通す。
-    await explains('`slide_dev` ツールの後始末のテストです。開発サーバーを起動した状態で、MCP サーバーのプロセスへ `SIGTERM` を送った場合に、開発サーバーのポートが解放され、MCP サーバーも終了することを確認します。')
-    const talkDirectory = workDirectory('sigterm-talk')
-    const transport = makeTransport()
-    const readStderr = drainStderr(transport.stderr)
-    const client = new AttachingClient({ name: 'pecotv-e2e-sigterm', version: '0.0.0' })
-
-    try {
-      const started = await givenStep('SIGTERM を試すサーバに、開発サーバーが起動している', async () => {
-        await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-        const created = await client.callTool(
-          { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('sigterm-theme')) } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        // 確保は使う slide_dev 呼び出しの直前で行う (間隔が空くと別 worker に番号を取られ得る)。
-        const port = await findFreePort()
-        const result = await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        return { created, port, result, listening: await isPortListening(port) }
-      })
-
-      const outcome = await whenStep('MCP サーバのプロセスへ SIGTERM を送る', async () => {
-        const pid = transport.pid
-        if (typeof pid !== 'number') throw new TypeError('MCP サーバの pid を取得できませんでした')
-        process.kill(pid, 'SIGTERM')
-        const isReleased = await isPortReleasedAfterWait(started.port)
-        // 親も終わること。SIGTERM ハンドラを登録すると既定の即終了が無効になるため、明示 exit が欠けるとサーバが止まらないまま残る。
-        const wasReaped = await vi.waitFor(() => {
-          if (!isReaped(pid)) throw new Error(`MCP サーバ (pid ${String(pid)}) が終了していない`)
-          return true
-        }, { timeout: PORT_RELEASE_TIMEOUT_MS, interval: 100 })
-        return { released: isReleased, wasReaped }
-      })
-
-      thenStepSync('SIGTERM の前に、開発サーバーが指定のポートで起動している', () => {
-        expect(started.created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(started.result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(dataOf(started.result)['port']).toBe(started.port)
-        expect(started.listening).toBe(true)
-      })
-      thenStepSync('開発サーバーのポートが解放され、MCP サーバのプロセスが終了する', () => {
-        expect(outcome.released, `ポート ${String(started.port)} が解放されていない`).toBe(true)
-        expect(outcome.wasReaped).toBe(true)
-      })
-    }
-    finally {
-      // 既に SIGTERM で終わっているプロセスへの close。報告先が無いので握り潰す。
-      await ignoreRejection(client.close())
-    }
   }, 120_000)
 
   it.skipIf(!isChromiumReady)('`runtime_setup` は、Chromium が取得済みならダウンロードせずに成功を返す', async () => {

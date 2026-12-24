@@ -153,8 +153,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
     })
   })
 
-  it('slide_dev はレジストリに触れず同じ kind / event で返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-DEV-09')
+  it('slide_dev はレジストリに触れず同じ kind / event で返す', async () => {
     await explains('`slide_dev` ツールの実行時依存の確認のテストです。実行時依存が取得されていない場合に、レジストリに接続せず、`slide_create` と同じ `kind`・`event` のエラーを返すことを確認します。')
     // ガードが後ろにあると、@slidev/cli を解決できない環境で子プロセスの起動エラーに化ける。
     const tool = givenStepSync('未取得の依存のテストダブルを持つ slide_dev を組み立ててある', () => slideDevTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)))

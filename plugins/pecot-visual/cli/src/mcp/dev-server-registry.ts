@@ -179,6 +179,11 @@ export interface DevServerRegistry {
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     options?: DevServerStartOptions,
   ): Promise<DevServerStartResult>
+  /**
+  起動中のサーバを `port` で開き直せるかを、何も変更せずに確かめる。`port` が使用中なら失敗を返す。
+  サーバが動いていないか、同じポートで動いているときは確かめない。
+  */
+  checkReopenPort(directory: string, port: number): Promise<DevServerStartFailure | undefined>
   stop(directory: string): DevServerStopResult
   /**
   `stop` に加え、止めたサーバのプロセスが終わる (ポートを手放す) まで待つ。
@@ -354,7 +359,7 @@ export function createDevServerRegistry(
         failure: {
           ok: false,
           reason: 'dev-server-spawn-failed',
-          detail: `could not start the Slidev dev server: ${detail}`,
+          detail: `could not start the Slidev dev server: ${detail}; resolve this error, then call \`slide_dev\` again`,
           stdout: '',
           stderr: '',
         },
@@ -381,6 +386,12 @@ export function createDevServerRegistry(
     }
   }
 
+  const checkReopenPort = async (directory: string, port: number): Promise<DevServerStartFailure | undefined> => {
+    const existing = running.get(normalizeKey(directory))
+    if (existing?.isAlive() !== true || existing.port === port) return undefined
+    return await dependencies.isPortFree(port) ? undefined : portInUseFailure(port, dependencies.defaultPorts)
+  }
+
   const start = async (
     directory: string,
     options: DevServerStartOptions = {},
@@ -396,7 +407,8 @@ export function createDevServerRegistry(
       // 止めた後で起動が失敗すると、プレビューが無くなるため。
       // 中断済みなら、動いている既存へ触れずに打ち切る。
       if (signal?.aborted === true) return cancelledFailure()
-      if (!(await dependencies.isPortFree(port))) return portInUseFailure(port, dependencies.defaultPorts)
+      const portFailure = await checkReopenPort(directory, port)
+      if (portFailure !== undefined) return portFailure
       existing.kill()
     }
     // 死んだ子・開き直しで止めた子の記録は捨てる。
@@ -456,7 +468,7 @@ export function createDevServerRegistry(
     running.clear()
   }
 
-  return { start, stop, stopAndWait, shutdown }
+  return { start, checkReopenPort, stop, stopAndWait, shutdown }
 }
 
 /**
@@ -525,11 +537,12 @@ function failureReasonOf(outcome: Exclude<ReadyOutcome, 'ready'>): DevServerFail
 function failureDetailOf(outcome: Exclude<ReadyOutcome, 'ready'>, port: number, timeoutMs: number): string {
   switch (outcome) {
     case 'exited': {
-      return `Slidev dev server on port ${String(port)} exited right after starting (see log for the reason)`
+      return `Slidev dev server on port ${String(port)} exited right after starting; `
+        + 'fix the cause shown in log, then call `slide_dev` again'
     }
     case 'timeout': {
       return `Slidev dev server on port ${String(port)} did not become reachable within `
-        + `${String(timeoutMs)}ms`
+        + `${String(timeoutMs)}ms; check the settings in setup/ of the talk-dir, then call \`slide_dev\` again`
     }
     case 'cancelled': {
       return CANCELLED_DETAIL
@@ -545,7 +558,7 @@ MCP サーバプロセスで共有するレジストリ。
 */
 export const devServerRegistry: () => DevServerRegistry = memoize(() => createDevServerRegistry())
 
-/* c8 ignore start -- 実プロセス / 実ポート / 実 HTTP を使う既定実装。unit test は deps 差し替えで到達しない (ルートは tests/e2e/mcp-tools.test.ts が実プロセスで通す)。 */
+/* c8 ignore start -- 実プロセス / 実ポート / 実 HTTP を使う既定実装。unit test は deps 差し替えで到達しない (ルートは features/slide_dev.feature が実プロセスで通す)。 */
 export function devServerDefaultDependencies(): DevServerDependencies {
   return {
     spawn: (options: Readonly<DevServerSpawnOptions>) => {
