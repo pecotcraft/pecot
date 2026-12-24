@@ -28,18 +28,51 @@ Feature: pecot-board-sync
       Then pecot-board-sync.yml の実行が、issues の契機で動き、結論が success になる
       And 待っていた Issue の pecot-status が Blocked のまま、Status が Needs Attention になる
 
+    @system
+    Scenario: 末尾が `/` と番号のブランチの PR をマージすると、PR の Issue が閉じ、その Issue を待っていた Issue が Ready になる
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある
+      And 本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前の末尾が `/` と、開いている Issue の番号である
+      When 利用者が、その PR をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "main"}}}}
+        """
+      Then PR の Issue が閉じる
+      And ボードで、待っていた Issue の pecot-status が Ready になる
+
+    @system
+    Scenario: `develop` ブランチの PR を既定のブランチでないブランチにマージすると、session-finish の action は実行されず、board-sync の action だけが実行される
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And `develop` ブランチから既定のブランチでないブランチへの PR があり、本文に Issue を閉じるキーワードがある
+      When 利用者が、その PR をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "develop", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "release"}}}}
+        """
+      Then 本文のキーワードで指した Issue は、開いたままになる
+      And board-sync の action が実行され、成功する
+
+    @system
+    Scenario: 待たれている Issue を PR 無しで閉じると、待っていた Issue は Blocked のままで、Status が Needs Attention になる
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある
+      When 利用者が、開いている Issue を PR 無しで閉じる
+        """
+        {"event_name": "issues", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 12}}}
+        """
+      Then ボードで、待っていた Issue の pecot-status は Blocked のまま、Status が Needs Attention になる
+
   @req-pecot-board-sync-002
   Rule: 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が無く、`PECOT_BOARD_SYNC_USE_PAT` も `true` でないと、finish と sync の job を実行しない。この場合も、pecot-board-sync.yml の実行は失敗にならない
 
-    @system-integration @github
-    Scenario: 鍵の変数が無いリポで pecot-board-sync.yml を起動すると、sync の job を飛ばし、run は失敗しない
-      Given テスト環境のリポの新しいブランチに、変数 PECOT_WORKFLOW_APP_CLIENT_ID を値の無い名前に変えた pecot-board-sync.yml をコミットする
-      When 利用者が次のコマンドを実行する
+    @system
+    Scenario: 2 つの変数が無いリポで pecot-board-sync.yml を手動で起動すると、job を実行せず、失敗にならない
+      Given 利用者のリポに `pecot-board-sync.yml` があり、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_BOARD_SYNC_USE_PAT` が無い
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
         """
-        gh api -X POST "repos/$CUJ_REPO/actions/workflows/pecot-board-sync.yml/dispatches" -f ref="$CUJ_REF"
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
         """
-      Then pecot-board-sync.yml の実行が、workflow_dispatch の契機で失敗せずに終わる
-      And pecot-board-sync.yml の実行で、sync の job が skipped になる
+      Then finish と sync の job は skipped になり、pecot-board-sync.yml の実行は失敗にならない
+      And ボードは更新されない
 
   @req-pecot-board-sync-003
   Rule: pull_request のイベントでも、fork のリポジトリから作成された PR では、pecot-board-sync.yml は finish と sync の job を実行しない
