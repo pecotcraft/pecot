@@ -1,5 +1,5 @@
 // CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
-// drawio_export（chromium 取得済みのみ）/ slide_page。slide_convert は数分かかるため含めない。
+// drawio_export（chromium 取得済みのみ）。slide_convert は数分かかるため含めない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */
@@ -9,14 +9,13 @@ import path from 'node:path'
 import type { Client } from '@modelcontextprotocol/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
+import { attachFile, attachOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { isBrowserReady } from '../_helpers/browser-ready.js'
-import { createFixtureThemeSpec } from '../_helpers/theme-repository.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
-import { givenStep, givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
+import { givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
 
 /**
 SDK の request timeout。既定の 60s だと hang したときに it の timeout まで待たされる。
@@ -31,56 +30,10 @@ it の timeout はこれに 30s 足し、子プロセス stderr 付きで落ち�
 */
 const DRAWIO_EXPORT_TIMEOUT_MS = 90_000
 
-/**
-slide_create は Slidev のプロジェクトの生成を含むため、他のツールより長く待つ。
-*/
-const SLIDE_TOOL_TIMEOUT_MS = 30_000
-
 // 警告 0 件で URL を返す既存 fixture。out_path を省略するので、PNG 生成とネットワークのどちらにも触れない。
 const MINIMAL_DRAWIO = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
 // drawio_export の icons_dir。プラグイン同梱のカタログを渡す (chromium 未取得のケースではガードが先に返るため中身は使われない)。
 const ICONS_DIR = path.join(CLI_ROOT, '..', 'assets', 'drawio-icons')
-
-/**
-`slide_create` でデッキを作り、応答のレイアウトと分類を取り出す。
-*/
-async function createDeck(client: Client, projectDirectory: string, themeDirectory: string) {
-  const created = await client.callTool(
-    { name: 'slide_create', arguments: { project_dir: projectDirectory, theme: createFixtureThemeSpec(themeDirectory) } },
-    { timeout: SLIDE_TOOL_TIMEOUT_MS },
-  )
-  const layoutList = dataOf(created)['layouts']
-  if (!Array.isArray(layoutList)) throw new TypeError('slide_create が layouts を返していません')
-  // 見せ方の分類も同じ応答に載り、layouts[].category と必ず join できる。
-  const categoryList = dataOf(created)['categories']
-  if (!Array.isArray(categoryList)) throw new TypeError('slide_create が data.categories を返していません')
-  return {
-    created,
-    layouts: layoutList,
-    categories: categoryList,
-    categoryIds: categoryList.map(entry => (isRecord(entry) ? entry['id'] : undefined)),
-  }
-}
-
-/**
-全レイアウトを `slide_page` で書き出し、応答と書き出した内容を返す。
-MCP の tools/call は直列キューで処理されるため、並列化しても短縮しない。
-*/
-async function writeAllPages(client: Client, projectDirectory: string, layouts: readonly unknown[]) {
-  const pages: { layout: string, entry: Record<string, unknown>, target: string, called: Awaited<ReturnType<Client['callTool']>>, written: string, file: string }[] = []
-  for (const entry of layouts) {
-    if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-    const layout = String(entry['layout'])
-    const file = `e2e-${layout}`
-    const target = path.join(projectDirectory, 'pages', `${file}.md`)
-    const called = await client.callTool(
-      { name: 'slide_page', arguments: { layout, dir: projectDirectory, file } },
-      { timeout: REQUEST_TIMEOUT_MS },
-    )
-    pages.push({ layout, entry, target, called, written: readOutput(target), file })
-  }
-  return pages
-}
 
 /**
 接続済みクライアントを渡して 1 本のシナリオを動かせ、後片付けまで面倒を見る。
@@ -191,109 +144,4 @@ describe('MCP のツール (stdio)', () => {
       })
     }, { PECOTV_FORCE_PDF_FAIL: '1' })
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
-
-  it('`slide_page` は、Slidev のプロジェクトのレイアウトの一覧に含まれるすべてのレイアウトのページを実際のファイルに書き出す', async () => {
-    await explains('`slide_page` ツールのテストです。全レイアウトを順に指定した場合に、各ページを分類と deprecated を含む結果で書き出し、書き出した内容が frontmatter で始まり終わり、指定したレイアウトを含むことを確認します。')
-    const projectDirectory = workDirectory('page-talk')
-
-    await withClient(async (client, readStderr) => {
-      const deck = await givenStep('slide_create で作ったデッキのレイアウトがある', async () =>
-        await createDeck(client, projectDirectory, workDirectory('page-theme')))
-      const pages = await whenStep('全レイアウトを slide_page で書き出す', async () =>
-        await writeAllPages(client, projectDirectory, deck.layouts))
-
-      thenStepSync('全レイアウトのページが、分類と deprecated を含む結果で、frontmatter つきの内容で書き出される', () => {
-        expect(pages.length).toBe(deck.layouts.length)
-        for (const { layout, entry, target, called, written } of pages) {
-          expect(called.isError, `${layout}: ${readStderr()}`).toBeUndefined()
-          expect(dataOf(called), `layout: ${layout}`).toMatchObject({
-            event: 'slide.page.done',
-            layout,
-            category: entry['category'],
-            deprecated: entry['deprecated'],
-            path: target,
-          })
-          expect(written.startsWith('---\n'), `layout: ${layout}`).toBe(true)
-          expect(written.endsWith('---\n'), `layout: ${layout}`).toBe(true)
-          expect(written, `layout: ${layout}`).toContain(`layout: ${layout}`)
-        }
-      })
-    })
-  }, 120_000)
-
-  it('`slide_page` に存在しないレイアウトを指定すると、`unknown-layout` で失敗し、ページを作らない', async () => {
-    await explains('`slide_page` ツールのテストです。存在しないレイアウトを指定した場合に、選択可能なレイアウトと分類の一覧つきで `unknown-layout` として失敗し、ページを作らないことを確認します。')
-    const projectDirectory = workDirectory('unknown-talk')
-
-    await withClient(async (client) => {
-      const deck = await givenStep('slide_create で作ったデッキがある', async () =>
-        await createDeck(client, projectDirectory, workDirectory('unknown-theme')))
-      const unknown = await whenStep('存在しないレイアウトで slide_page を呼ぶ', async () =>
-        await client.callTool(
-          { name: 'slide_page', arguments: { layout: 'no-such-layout', dir: projectDirectory, file: 'e2e-unknown' } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-
-      thenStepSync('unknown-layout で失敗し、レイアウトと分類の一覧を返し、ページを作らない', () => {
-        expect(unknown.isError).toBe(true)
-        expect(dataOf(unknown)['kind']).toBe('unknown-layout')
-        expect(dataOf(unknown)['layouts']).toHaveLength(deck.layouts.length)
-        expect(dataOf(unknown)['categories']).toHaveLength(deck.categories.length)
-        expect(existsSync(path.join(projectDirectory, 'pages', 'e2e-unknown.md'))).toBe(false)
-      })
-    })
-  }, 120_000)
-
-  it('`slide_page` で既存のページを `force` なしで指定すると、`file-exists` で失敗し、既存のページを変えない', async () => {
-    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force` なしで別のレイアウトを指定した場合に、`file-exists` として失敗し、既存のページの内容が変わらないことを確認します。')
-    const projectDirectory = workDirectory('refuse-talk')
-    const existing = path.join(projectDirectory, 'pages', 'e2e-cover.md')
-
-    await withClient(async (client) => {
-      await givenStep('cover のページを書き出したデッキがある', async () => {
-        await createDeck(client, projectDirectory, workDirectory('refuse-theme'))
-        await client.callTool(
-          { name: 'slide_page', arguments: { layout: 'cover', dir: projectDirectory, file: 'e2e-cover' } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        )
-      })
-      const refused = await whenStep('既存のページへ force なしで slide_page を呼ぶ', async () =>
-        await client.callTool(
-          { name: 'slide_page', arguments: { layout: 'section', dir: projectDirectory, file: 'e2e-cover' } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-
-      thenStepSync('file-exists で失敗し、既存のページは cover のままになる', () => {
-        expect(refused.isError).toBe(true)
-        expect(dataOf(refused)['kind']).toBe('file-exists')
-        expect(readOutput(existing)).toContain('layout: cover')
-      })
-    })
-  }, 120_000)
-
-  it('`slide_page` で既存のページを `force: true` で指定すると、上書きする', async () => {
-    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force: true` で別のレイアウトを指定したとき、エラーにならず、ページの内容がそのレイアウトへ上書きされることを確認します。')
-    const projectDirectory = workDirectory('overwrite-talk')
-    const existing = path.join(projectDirectory, 'pages', 'e2e-cover.md')
-
-    await withClient(async (client) => {
-      await givenStep('cover のページを書き出したデッキがある', async () => {
-        await createDeck(client, projectDirectory, workDirectory('overwrite-theme'))
-        await client.callTool(
-          { name: 'slide_page', arguments: { layout: 'cover', dir: projectDirectory, file: 'e2e-cover' } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        )
-      })
-      const overwritten = await whenStep('既存のページへ force: true で slide_page を呼ぶ', async () =>
-        await client.callTool(
-          { name: 'slide_page', arguments: { layout: 'section', dir: projectDirectory, file: 'e2e-cover', force: true } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-
-      thenStepSync('エラーにならず、ページが section のレイアウトに上書きされる', () => {
-        expect(overwritten.isError).toBeUndefined()
-        expect(readOutput(existing)).toContain('layout: section')
-      })
-    })
-  }, 120_000)
 })

@@ -197,13 +197,13 @@ async function accountOf(world: AssertWorld): Promise<string> {
 /**
 入力の置き換え。<アカウント>・<リージョン>・<クエリの ID>・<1 時間前>・<今>・<存在しない名前> を実行時の値にする
 */
-interface Placeholders {
+export interface Placeholders {
   account?: string
   queryExecutionId?: string
   readonly now: Date
 }
 
-function fill(text: string, values: Readonly<Placeholders>): string {
+export function fill(text: string, values: Readonly<Placeholders>): string {
   const now = values.now
   const replacements: Record<string, string | undefined> = {
     '<アカウント>': values.account,

@@ -5,19 +5,24 @@
 /* eslint-disable security/detect-non-literal-fs-filename */
 
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
+import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 
+import { errorToReason as slideLintErrorToReason } from '../../commands/slidev-project/lint.js'
 import {
   errorToReason as slideThemeErrorToReason,
   executeSlideTheme,
 } from '../../commands/slidev-project/theme.js'
+import { hasSlidesMd, projectDirectoryExists } from '../../infra/slidev-project/fs.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { createDiagnostics } from '../../diagnostics.js'
 import { failureKindOf, type FailureKind, type FailureReason } from '../../domain/_shared/failure-kind.js'
+import { isRecord } from '../../domain/_shared/json.js'
+import { assertProjectDirectory } from '../../domain/slidev-project/project-directory.js'
 import { extractSkeleton, isFrontmatterBlock } from '../../domain/slidev-theme/skeleton.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { FailedToolResult, ToolResult } from '../result.js'
@@ -77,14 +82,10 @@ const PATH_SEPARATOR_REGEX = /[/\\]/
 const PAGE_STEM_REGEX = /^\w[\w.-]*$/
 
 /**
-共通仕様 yaml の宣言ブロック (`includes:` の直下に `- _common` が並ぶ)。
+書き込みの失敗と読み取りの失敗の、対処の方法。
 */
-const INCLUDES_REGEX = /^includes:[ \t]*$/m
-const INCLUDE_ITEM_REGEX = /^[ \t]*-[ \t]*([\w-]+)[ \t]*$/
-/**
-includes ブロック内の yaml コメント行。項目の間に挟まっても宣言は続く。
-*/
-const YAML_COMMENT_REGEX = /^[ \t]*#/
+const WRITE_FIX = 'check that pages/ is a directory that you can write to, the free disk space, and the length of the file name'
+const READ_FIX = 'check that you have permission to read the file'
 
 const slidePageInput = z.object({
   layout: z.string()
@@ -166,43 +167,74 @@ export function normalizePageFileName(file: string): PageFileName {
   return { ok: true, filename }
 }
 
+type ReferenceReader = (file: string) => Promise<string>
+
 type IncludedReferences
   = | { readonly ok: true, readonly includes: Record<string, string> }
-    | { readonly ok: false, readonly missing: string }
+    | { readonly ok: false, readonly reason: 'broken-reference' | 'reference-read-failed', readonly detail: string }
+
+/**
+参照 yaml の includes にある名前。文字列でない要素は、lint と同じく無視する。
+*/
+function includeNames(referenceText: string): readonly string[] {
+  const reference: unknown = parseYaml(referenceText)
+  const names: unknown = isRecord(reference) ? reference['includes'] : undefined
+  return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []
+}
+
+function isInside(directory: string, file: string): boolean {
+  return path.relative(directory, file).split(path.sep)[0] !== '..'
+}
 
 /**
 参照 yaml が `includes:` で宣言した共通仕様 yaml を全文で読む。
-
-件数は固定しない (`_header` を持たないレイアウトが cover / end の 2 件ある)。宣言されて
-いるのにファイルが無い Slidev のプロジェクトは参照が破損しているので、握り潰さず失敗に倒す。
 
 蓄積先を Map にするのは、参照 yaml 由来のキー (`__proto__` 等) がオブジェクトリテラルの
 特別扱いに吸われて取りこぼされないようにするため。
 */
 async function readIncludedReferences(
+  reference: { readonly filename: string, readonly text: string, readonly theme: string },
   referencesDirectories: readonly string[],
-  referenceText: string,
+  readReferenceText: ReferenceReader,
 ): Promise<IncludedReferences> {
   const includes = new Map<string, string>()
-  const declaration = INCLUDES_REGEX.exec(referenceText)
-  if (declaration === null) return { ok: true, includes: Object.fromEntries(includes) }
-
-  for (const line of referenceText.slice(declaration.index).split('\n').slice(1)) {
-    if (line.trim() === '') break
-    // 項目の間に挟まるコメント行では宣言は終わらない (後続の項目まで読み切る)。
-    if (YAML_COMMENT_REGEX.test(line)) continue
-    const item = INCLUDE_ITEM_REGEX.exec(line)
-    if (item === null) break
-    /* c8 ignore next -- regex の group 1 は必ずキャプチャされるため、空文字への代替の右辺は到達不能 */
-    const name = item[1] ?? ''
+  for (const name of includeNames(reference.text)) {
+    const filename = `${name}.yaml`
     // lint が読む順（Slidev のプロジェクトの references/ が先）で探す。
-    const included = referencesDirectories
-      .map(directory => path.join(directory, `${name}.yaml`))
-      .find(candidate => existsSync(candidate))
-    if (included === undefined) return { ok: false, missing: `${name}.yaml` }
-    includes.set(name, await readFile(included, 'utf8'))
+    const candidates = referencesDirectories.map(directory => ({ directory, file: path.join(directory, filename) }))
+    if (candidates.some(({ directory, file }) => !isInside(directory, file))) {
+      return {
+        ok: false,
+        reason: 'broken-reference',
+        detail: `includes in ${reference.filename} points outside references/: ${name}`
+          + `; specify the name of a yaml file in references/ of theme ${reference.theme}`,
+      }
+    }
+    const included = candidates.find(({ file }) => existsSync(file))
+    if (included === undefined) {
+      return {
+        ok: false,
+        reason: 'broken-reference',
+        detail: `${filename} included by ${reference.filename} not found in ${referencesDirectories.join(' , ')}`
+          + `; add ${filename} to references/ of theme ${reference.theme}`,
+      }
+    }
+    try {
+      includes.set(name, await readReferenceText(included.file))
+    }
+    catch (error: unknown) {
+      return { ok: false, reason: 'reference-read-failed', detail: readFailureDetail(included.file, error) }
+    }
   }
   return { ok: true, includes: Object.fromEntries(includes) }
+}
+
+function readFailureDetail(file: string, error: unknown): string {
+  return `could not read the reference yaml (${file}): ${formatError(error)} (fix: ${READ_FIX})`
+}
+
+function writeFailure(error: unknown): FailedToolResult {
+  return failure('write-failed', `${formatError(error)} (fix: ${WRITE_FIX})`)
 }
 
 /**
@@ -214,8 +246,6 @@ function isAlreadyExistsError(error: unknown): boolean {
   const { code } = error
   return typeof code === 'string' && code === 'EEXIST'
 }
-
-type ReferenceReader = (file: string) => Promise<string>
 
 /**
 テーマの解決・宣言の失敗を、slide_page の失敗応答にする。reason は slide_theme と同じ。
@@ -242,6 +272,13 @@ async function generatePage(
 ): Promise<ToolResult> {
   const file = normalizePageFileName(input.file)
   if (!file.ok) return failure(file.reason, file.detail)
+
+  try {
+    await assertProjectDirectory(input.dir, { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd })
+  }
+  catch (error: unknown) {
+    return failure(slideLintErrorToReason(error), formatError(error))
+  }
 
   // テーマの解決・宣言の読み取りに失敗したら、そのまま原因を返す。
   // 参照 yaml の置き場は executeSlideTheme が決めるので、ここで固定の場所を探さない。
@@ -282,10 +319,7 @@ async function generatePage(
     referenceText = await readReferenceText(reference.file)
   }
   catch (error: unknown) {
-    return failure(
-      'reference-read-failed',
-      `could not read the reference yaml (${reference.file}): ${formatError(error)}`,
-    )
+    return failure('reference-read-failed', readFailureDetail(reference.file, error))
   }
   const skeleton = extractSkeleton(referenceText)
   if (skeleton === undefined) {
@@ -303,28 +337,32 @@ async function generatePage(
     )
   }
 
-  const included = await readIncludedReferences(theme.lint.referencesDirectories, referenceText)
-  if (!included.ok) {
-    return failure(
-      'broken-reference',
-      `${included.missing} included by ${entry.filename} not found in ${theme.lint.referencesDirectories.join(' , ')}`
-      + `; add ${included.missing} to references/ of theme ${theme.theme.name}`,
-    )
-  }
+  const included = await readIncludedReferences(
+    { filename: entry.filename, text: referenceText, theme: theme.theme.name },
+    theme.lint.referencesDirectories,
+    readReferenceText,
+  )
+  if (!included.ok) return failure(included.reason, included.detail)
 
   // 既存ページの保護は open のフラグに任せる (事前の存在確認と書き込みの間に別プロセスが
   // 作ったページを上書きしないため)。force のときだけ `w` で上書きを許す。
-  const target = path.join(input.dir, 'pages', file.filename)
+  const pagesDirectory = path.join(input.dir, 'pages')
+  const target = path.join(pagesDirectory, file.filename)
   signal.throwIfAborted()
+  // pages という名前のファイルがあると mkdir も EEXIST を返す。file-exists と区別するため、別に捕捉する。
+  try {
+    await mkdir(pagesDirectory, { recursive: true })
+  }
+  catch (error: unknown) {
+    return writeFailure(error)
+  }
   try {
     await writeFile(target, skeleton, { encoding: 'utf8', flag: input.force ? 'w' : 'wx' })
   }
   catch (error: unknown) {
-    if (!isAlreadyExistsError(error)) throw error
-    return failure(
-      'file-exists',
-      `file already exists: ${target}; pass force: true to overwrite, or specify a different file`,
-    )
+    return isAlreadyExistsError(error)
+      ? failure('file-exists', `file already exists: ${target}; pass force: true to overwrite, or specify a different file`)
+      : writeFailure(error)
   }
 
   // 書いたページのパスは path の項目で返す。

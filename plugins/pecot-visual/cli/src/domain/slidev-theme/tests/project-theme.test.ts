@@ -452,7 +452,7 @@ describe('resolveProjectTheme: pecot-theme.json を持つ dir', () => {
     thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
-    thenStepSync('テーマの dir だと伝え、移行の案内を出さない', () => {
+    thenStepSync('テーマの dir だと伝え、指定の方法の案内を出さない', () => {
       expect(error.message, 'テーマの dir だと伝えていない').toContain('it is a theme dir')
       expect(error.message, 'テーマの指定の案内を出している').not.toContain('dependencies of package.json, set theme in slides.md')
     })
