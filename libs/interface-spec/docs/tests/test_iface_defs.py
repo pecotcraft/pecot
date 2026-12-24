@@ -1156,6 +1156,75 @@ def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
         assert all(head == ["ID", "要件"] for head in requirement_heads(page))
 
 
+def _project_requirement(rid: str, project: str, feature: str) -> dict[str, Any]:
+    subject = {"kind": "project", "product": project, "name": project}
+    file = f"libs/{project}/features/a.feature"
+    return {
+        "id": rid,
+        "rule": f"{feature} の Rule",
+        "feature": feature,
+        "file": file,
+        "line": 3,
+        "subject": subject,
+    }
+
+
+PROJECT_PAGES = {
+    "index.rst": "Sample\n======\n\n.. toctree::\n   :glob:\n\n   _generated/development-tools/*\n"
+}
+
+
+@allure.title(
+    "リリース版では、製品でない project のページに、Feature ごとの見出しとテストレポートへのリンクを表示する"
+)
+def test_release_project_page_has_headings_and_report_links(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """製品でない project の要件があるリリース版をビルドした場合のテストです。Feature の名前が project の名前と同じ要件にも見出しがあり、レポートに含むプラグインの一覧に project の名前が無くても、各行がテストレポートへリンクすることを確認します。"""
+    with given_step("Feature の名前が違う、tool-a の 2 つの要件がある"):
+        site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "sample"}
+        requirements = [
+            _project_requirement("req-b-001", "tool-a", "tool-a"),
+            _project_requirement("req-c-001", "tool-a", "文字の規則"),
+        ]
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path,
+            capfd,
+            files=PROJECT_PAGES,
+            pages=True,
+            site=site,
+            requirements=requirements,
+        )
+    with then_step("2 つの見出しがあり、2 つの要件の行がテストレポートへリンクする"):
+        assert built.code == 0, built.warnings
+        page = built.html("_generated/development-tools/tool-a.html")
+        assert re.findall(r"<h3[^>]*>([^<]*)", page) == ["tool-a", "文字の規則"]
+        assert report_links(page) == {
+            i: f"../../{REPORT}?tags=%40{i}" for i in ("req-b-001", "req-c-001")
+        }
+
+
+@allure.title("要件の無くなった project のページは、次のビルドで削除する")
+def test_pages_of_projects_without_requirements_are_removed(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """製品でない project の要件が無くなった場合のテストです。tool-b の要件だけを残すと tool-b のページだけが残り、すべての要件を無くすと、ページを置くディレクトリも無くなることを確認します。"""
+    pages = tmp_path / "src" / "_generated" / "development-tools"
+    with given_step("tool-a と tool-b の要件からページを作っている"):
+        tool_a = _project_requirement("req-b-001", "tool-a", "文字の規則")
+        tool_b = _project_requirement("req-c-001", "tool-b", "文字の規則")
+        build(tmp_path, capfd, pages=True, requirements=[tool_a, tool_b])
+        assert {p.stem for p in pages.glob("*.rst")} == {"tool-a", "tool-b"}
+    with when_step("tool-a の要件を無くした後と、すべての要件を無くした後にビルドする"):
+        build(tmp_path, capfd, pages=True, requirements=[tool_b])
+        remaining = {p.stem for p in pages.glob("*.rst")}
+        build(tmp_path, capfd, pages=True, requirements=[])
+    with then_step("tool-b のページだけが残り、最後はディレクトリが無くなる"):
+        assert remaining == {"tool-b"}
+        assert not pages.exists()
+
+
 @allure.title(
     "レポートのない側（{param_id}）では、フッターにも要件の行にも、テストレポートへのリンクを表示しない"
 )
