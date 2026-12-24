@@ -375,6 +375,23 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
     })
   })
 
+  it('slides.md の YAML の誤りで theme を読み取れない talk-dir は、既定値で続け、[info] で slides.md の修正を案内する', async () => {
+    await explains('`drawio url` のテーマを読み取れない talk-dir のテストです。`slides.md` の `title` の引用符が閉じていない場合に、既定の宣言で処理を続け、`slides.md` の修正を `[info]` で案内し、`slide_sync` を案内しないことを確認します。')
+    const input = givenStepSync('title の引用符が閉じていない slides.md を持つ talk-dir に図が置かれている', () => {
+      const diagramPath = placeLegacyDiagram()
+      writeFileSync(path.join(state.root, 'talk-legacy', 'slides.md'), '---\ntitle: "Sales\ntheme: acme\n---\n')
+      return diagramPath
+    })
+    const { theme, stderr, execution } = await whenStep('出力を書かずに図の URL を求める', async () => await run(input, {}, {}))
+    thenStepSync('theme が既定値を指し、slides.md の修正を案内する note が出て、警告が 0 件になる', () => {
+      expect(theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
+      expect(stderr).toContain('note:')
+      expect(stderr).toContain('fix the YAML frontmatter of')
+      expect(stderr).not.toContain('slide_sync')
+      expect(execution.warningCount).toBe(0)
+    })
+  })
+
   it('theme: none の talk-dir は、出力と PNG を書く場合でも止まらない', async () => {
     await explains('`drawio url` の移行前の talk-dir のテストです。`slides.md` の `theme` が `none` の talk-dir に、出力と PNG の書き出しを指定した場合に、止まらず出力と PNG を作り、警告が 0 件であることを確認します。')
     const input = givenStepSync('theme: none の slides.md を持つ talk-dir に図が置かれている', () => placeLegacyDiagram())

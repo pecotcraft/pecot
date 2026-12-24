@@ -357,14 +357,73 @@ describe('resolveTalkTheme の失敗', () => {
     })
   })
 
-  it('slides.md の frontmatter が不正な場合も、理由 theme-none のエラーで止める', async () => {
-    await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。`slides.md` の frontmatter が `theme: [unclosed` のように YAML として不正な場合に、理由 `theme-none` のエラーが発生することを確認します。')
-    givenStepSync('frontmatter が不正な slides.md がある', () => {
-      writeFileSync(path.join(state.talk, 'slides.md'), '---\ntheme: [unclosed\n---\n')
+  it.each([
+    { name: 'theme の配列が閉じていない', slides: '---\ntheme: [unclosed\n---\n', reason: 'must be sufficiently indented and end with a ]' },
+    { name: 'theme の前の行の引用符が閉じていない', slides: '---\ntitle: "Sales\ntheme: acme\n---\n', reason: 'Missing closing "quote at line' },
+    { name: '存在しないアンカーを参照している', slides: '---\ntitle: *none\ntheme: acme\n---\n', reason: 'Unresolved alias' },
+    { name: 'frontmatter が項目の一覧ではない', slides: '---\n売上の報告\n---\n', reason: 'the frontmatter is not a YAML mapping' },
+    { name: '閉じる --- が無い', slides: '---\ntheme: acme\n\n# 表紙\n', reason: 'the frontmatter has no closing ---' },
+  ])('slides.md の誤り（$name）では、理由 theme-unreadable のエラーで slides.md の修正を案内し、slide_sync を案内しない', async ({ name, slides, reason }) => {
+    await explains(`talk-dir のテーマを解決する \`resolveTalkTheme\` のテストです。\`slides.md\` で${name}場合に、理由 \`theme-unreadable\` のエラーが発生し、誤りの内容と \`slides.md\` の修正を案内することを確認します。`)
+    givenStepSync('frontmatter に誤りのある slides.md がある', () => {
+      writeTalk(undefined, { acme: 'file:../acme' })
+      writeFileSync(path.join(state.talk, 'slides.md'), slides)
     })
-    const error = await whenStep('不正な frontmatter のテーマの解決を試み、エラーを受け取る', () => rejection())
+    const error = await whenStep('テーマの解決を試み、エラーを受け取る', () => rejection())
+    thenStepSync('理由が theme-unreadable になり、誤りの内容と slides.md の修正を案内する', () => {
+      expect(error.reason).toBe('theme-unreadable')
+      expect(error.message).toContain(reason)
+      expect(error.message).toContain(`fix the YAML frontmatter of ${path.join(state.talk, 'slides.md')}`)
+      expect(error.message).not.toContain('slide_sync')
+    })
+  })
+
+  it('slides.md の誤りの行番号は、ファイルの先頭から数えた行番号になる', async () => {
+    await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。`slides.md` の 3 行目の `theme` に誤りがある場合に、エラーの文の行番号が 3 になることを確認します。')
+    givenStepSync('3 行目の theme に閉じる引用符が無い slides.md がある', () => {
+      writeTalk('title: Sales\ntheme: "acme', {})
+    })
+    const error = await whenStep('テーマの解決を試み、エラーを受け取る', () => rejection())
+    thenStepSync('エラーの文に、3 行目と記載される', () => {
+      expect(error.message).toContain('at line 3,')
+    })
+  })
+
+  it.each([
+    { name: 'frontmatter が空の', slides: '---\n# コメントだけ\n---\n' },
+    { name: '先頭の --- の次の行が空行で、本文が続く', slides: '---\n\n表紙の文\n\n---\n' },
+    { name: '先頭の --- の次の行が空行で、閉じる --- が無い', slides: '---\n\n# 表紙\n' },
+    { name: 'frontmatter の無い', slides: '# 表紙\n' },
+  ])('$name slides.md は、誤りにせず、理由 theme-none のエラーを返す', async ({ name, slides }) => {
+    await explains(`talk-dir のテーマを解決する \`resolveTalkTheme\` のテストです。${name} \`slides.md\` の場合に、YAML の誤りとは判断せず、理由 \`theme-none\` のエラーが発生することを確認します。`)
+    givenStepSync('theme を記述していない slides.md がある', () => {
+      writeFileSync(path.join(state.talk, 'slides.md'), slides)
+    })
+    const error = await whenStep('テーマの解決を試み、エラーを受け取る', () => rejection())
     thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
+    })
+  })
+})
+
+describe('resolveTalkTheme: Slidev と同じ slides.md の読み取り', () => {
+  it.each([
+    { name: 'theme の次の行に YAML の誤りがある', slides: '---\ntheme: acme\ntitle: 売上: 前年比\n---\n' },
+    { name: '先頭に BOM がある', slides: '\u{FEFF}---\ntheme: acme\n---\n' },
+    { name: '--- の行の末尾に空白がある', slides: '--- \ntheme: acme\n---  \n' },
+    { name: '改行が CRLF の', slides: '---\r\ntheme: acme\r\n---\r\n' },
+    { name: '先頭の yaml のコードブロックに theme がある', slides: '```yaml\ntheme: acme\n```\n\n# 表紙\n' },
+    { name: '先頭の --- の次の行が空行の', slides: '---\n\ntheme: acme\n---\n' },
+  ])('$name slides.md でも、theme を読み取る', async ({ name, slides }) => {
+    await explains(`talk-dir のテーマを解決する \`resolveTalkTheme\` のテストです。${name} \`slides.md\` の場合に、\`theme\` の \`acme\` を読み取ることを確認します。`)
+    givenStepSync('theme: acme を記述した slides.md と、テーマの root がある', () => {
+      writeTalk(undefined, { acme: 'file:../acme' })
+      writeFileSync(path.join(state.talk, 'slides.md'), slides)
+      linkRoot('acme')
+    })
+    const resolved = await whenStep('テーマを解決する', () => resolvedName())
+    thenStepSync('acme を読み取る', () => {
+      expect(resolved).toBe('acme')
     })
   })
 })
@@ -488,6 +547,17 @@ describe('classifyTalkTheme', () => {
     const kind = await whenStep('テーマ自身の dir の種類を判定する', () => classified())
     thenStepSync('theme-root になる', () => {
       expect(kind).toBe('theme-root')
+    })
+  })
+
+  it('slides.md の YAML の誤りで theme: を読み取れない場合は、legacy と判定せず、理由 theme-unreadable のエラーで止める', async () => {
+    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme` の前の行の引用符が閉じていない場合に、移行前と判定せず、理由 `theme-unreadable` のエラーが発生することを確認します。')
+    givenStepSync('theme の前の行の引用符が閉じていない talk-dir がある', () => {
+      writeTalk('title: "Sales\ntheme: sample', { 'slidev-theme-sample': 'file:../sample' })
+    })
+    const failure = await whenStep('talk-dir の種類の判定を試み、エラーを受け取る', () => rejectionOf(classified()))
+    thenStepSync('理由が theme-unreadable になる', () => {
+      expect(failure).toMatchObject({ reason: 'theme-unreadable' })
     })
   })
 

@@ -84,8 +84,9 @@ const LINK_COLOR_WARNING
 /**
 slide_theme の実処理。lint・page・convert もここを通る。
 
-失敗は例外で返す。`ThemeResolveError`（theme-unlinked / theme-none）と
-`ThemeDeclarationError`（invalid-shape / unknown-rule）。
+失敗は例外で返す。
+- `ThemeResolveError`: theme-unlinked / theme-none / theme-unreadable
+- `ThemeDeclarationError`: invalid-shape / unknown-rule
 */
 export async function executeSlideTheme(
   options: Readonly<SlideThemeOptions>,

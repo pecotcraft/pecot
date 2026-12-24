@@ -242,6 +242,23 @@ describe('file_lint', () => {
     })
   })
 
+  it('slides.md の YAML の誤りでテーマを読み取れないと、宣言を読めないとは言わずに slides.md の修正を案内する', async () => {
+    await explains('フックが呼ぶ `file_lint` の、`slides.md` からテーマを読み取れない場合のテストです。`title` の引用符が閉じていないときに、テーマの宣言の問題とは通知せず、`slides.md` の修正を案内することを確認します。')
+    const talk = await givenStep('talk-dir がある', () => createTalkDirectory(workDirectory('theme-unreadable'), 'talk'))
+    const page = givenStepSync('slides.md の title の引用符が閉じておらず、ページが書かれている', () => {
+      writeFile(path.join(talk, 'slides.md'), '---\ntitle: "Sales\ntheme: acme\n---\n')
+      return writePage(talk, 'cover.md', ['layout: plain', 'heading: 見出し'])
+    })
+
+    const notice = await whenStep('ページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
+
+    thenStepSync('通知が theme-unreadable の理由と slides.md の修正の案内を含む', () => {
+      expect(notice).toContain('The theme could not be resolved (reason: theme-unreadable).')
+      expect(notice).toContain('fix the YAML frontmatter of')
+      expect(notice).not.toContain('The theme declaration could not be read')
+    })
+  })
+
   it('eslint が base path の外と判定すると、lint を飛ばしたことを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、`eslint` が対象をlint しなかった場合のテストです。`eslint` が基準のパスの外と判定したときに、lint を省略したことを通知することを確認します。')
     const page = givenStepSync('eslint が base path の外と答える状態で、ページが書かれている', () => {
