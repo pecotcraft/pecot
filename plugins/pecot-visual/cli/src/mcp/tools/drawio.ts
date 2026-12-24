@@ -45,8 +45,8 @@ const drawioCreateInput = z.object({
   out_path: z.string().describe('Absolute path of the .html file to write the viewer HTML to (opening it redirects to draw.io). If omitted, only the URL is returned in url. ' + WINDOWS_PATH_NOTE).optional(),
   theme: z.string()
     .describe('Theme used to check the font and font size: `git+https://<host>/<owner>/<repo>.git#<tag>`, `file:<absolute path>`, '
-      + 'or the absolute path of a talk-dir or a theme root. If omitted, the theme of the talk-dir is used when the diagram is under its `public/`; '
-      + 'otherwise the built-in default (sans-serif) is used. When the diagram for a slide is placed outside the talk-dir, pass the absolute path of the talk-dir. '
+      + 'or the absolute path of a Slidev project or a theme root. If omitted, the theme of the Slidev project is used when the diagram is under its `public/`; '
+      + 'otherwise the built-in default (sans-serif) is used. When the diagram for a slide is placed outside the Slidev project, pass the absolute path of the Slidev project. '
       + WINDOWS_PATH_NOTE)
     .optional(),
   png: z.boolean().describe('Whether to also write a PNG as a sibling file (<out_path with the extension replaced by .png>) when out_path is given').default(true),
@@ -65,8 +65,8 @@ const drawioThemeFontsOutput = z.strictObject({
 })
 
 const drawioThemeOutput = z.strictObject({
-  source: z.enum(['talk-dir', 'option', 'default']).describe(
-    'Where the theme came from: talk-dir (ancestor talk-dir of the diagram), option (theme argument), default (built-in default)',
+  source: z.enum(['project', 'option', 'default']).describe(
+    'Where the theme came from: Slidev project (ancestor Slidev project of the diagram), option (theme argument), default (built-in default)',
   ),
   name: z.string().optional().describe('Package name of the theme (omitted for the built-in default)'),
   fonts: drawioThemeFontsOutput.describe('Fonts the labels are checked against'),
@@ -76,7 +76,7 @@ const drawioThemeOutput = z.strictObject({
     body: z.number(),
     bodySm: z.number(),
     label: z.number(),
-  }).optional().describe('Font sizes (px) the labels are checked against (only when the theme came from a talk-dir or the theme argument)'),
+  }).optional().describe('Font sizes (px) the labels are checked against (only when the theme came from a Slidev project or the theme argument)'),
 })
 
 const drawioCreateShape = {
@@ -275,7 +275,7 @@ export const drawioCreateTool: ToolDefinition = {
   name: 'drawio_create',
   config: {
     title: 'Create draw.io diagram',
-    description: 'Turns drawio XML into a deliverable that opens directly in a browser. Writes viewer HTML (.html; opening it redirects to draw.io) to out_path and, by default, also writes a rendered PNG (useful for checking the rendering). icon:// references are resolved to data URIs and embedded. Before generating, it checks the diagram labels against the text rules and generates nothing if there is a violation. The font and font size are checked against the theme declaration (theme, or the theme of the talk-dir that is an ancestor of the diagram), and the result is returned in theme.',
+    description: 'Turns drawio XML into a deliverable that opens directly in a browser. Writes viewer HTML (.html; opening it redirects to draw.io) to out_path and, by default, also writes a rendered PNG (useful for checking the rendering). icon:// references are resolved to data URIs and embedded. Before generating, it checks the diagram labels against the text rules and generates nothing if there is a violation. The font and font size are checked against the theme declaration (theme, or the theme of the Slidev project that is an ancestor of the diagram), and the result is returned in theme.',
     inputSchema: drawioCreateInput,
     outputSchema: drawioCreateOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },

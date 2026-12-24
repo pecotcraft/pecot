@@ -1,13 +1,13 @@
-// talk-dir に本体が生成する `vite.config.ts` と `start.mjs` の中身。
+// Slidev のプロジェクトに本体が生成する `vite.config.ts` と `start.mjs` の中身。
 //
 // テンプレートからはコピーしない。中身は本体の版とテーマの名前だけで決まる。
 // create が書き、移行前の sync がコピーの後に書く。
-// 移行済みの talk-dir では、dev・convert・sync の張り直しが、今の内容と違えば書き直す。
+// 移行済みの Slidev のプロジェクトでは、dev・convert・sync の張り直しが、今の内容と違えば書き直す。
 // テーマの peerDependencies は、生成した設定が読み込み時に求める。テーマの版を上げても内容は変わらない。
 
 export interface ViteConfigOptions {
   /**
-  talk-dir の `node_modules` に張るテーマのパッケージ名。
+  Slidev のプロジェクトの `node_modules` に張るテーマのパッケージ名。
   渡すと、そのテーマの `public/` を `/theme/` で配る設定を書く。
   省略すると書かない。
   */
@@ -25,17 +25,17 @@ function quoted(value: string): string {
 Slidev 53 は、テーマの `public/` の絶対パスと `*` を vite-plugin-static-copy へ渡す。
 そのままでは、出力先にテーマまでのパスが残り、`public/assets/` の下のファイルも拾われない。
 そこで `slidev.staticCopy.targets` で上書きする。
-パスは設定の読み込み時に talk-dir から求めるので、talk-dir を別の端末へ移しても動く。
+パスは設定の読み込み時に Slidev のプロジェクトから求めるので、Slidev のプロジェクトを別の端末へ移しても動く。
 
-`stripBase` は、talk-dir からテーマの `public/` までの区間の数。
-vite-plugin-static-copy は、talk-dir からの相対パスの先頭の `../` だけを外して出力先に残す。
+`stripBase` は、Slidev のプロジェクトからテーマの `public/` までの区間の数。
+vite-plugin-static-copy は、Slidev のプロジェクトからの相対パスの先頭の `../` だけを外して出力先に残す。
 その残りを、この数だけ削る。
 */
 function themePublicLines(themeName: string): string[] {
   return [
     '',
-    '// location of the talk-dir, next to this config file.',
-    'const talkDirectory = path.dirname(fileURLToPath(import.meta.url))',
+    '// location of the Slidev project, next to this config file.',
+    'const projectDirectory = path.dirname(fileURLToPath(import.meta.url))',
     '',
     '// resolve the real path; return undefined when it is missing and leave it to the Slidev default.',
     'function resolveRealPath(...segments: string[]): string | undefined {',
@@ -55,10 +55,10 @@ function themePublicLines(themeName: string): string[] {
     '}',
     '',
     '// real path of the theme and its public/.',
-    `const themeRoot = resolveRealPath(talkDirectory, 'node_modules', ${quoted(themeName)})`,
+    `const themeRoot = resolveRealPath(projectDirectory, 'node_modules', ${quoted(themeName)})`,
     'const themePublic = themeRoot === undefined ? undefined : resolveRealPath(themeRoot, \'public\')',
     '',
-    '// names in the theme peerDependencies that resolve from node_modules of the talk-dir.',
+    '// names in the theme peerDependencies that resolve from node_modules of the Slidev project.',
     '// optional ones are excluded; Vite resolves dedupe names from the root only and fails to start when one is not found.',
     '// return an empty list when the file is unreadable or not JSON, so loading the config does not stop.',
     'function readThemePeers(): string[] {',
@@ -70,7 +70,7 @@ function themePublicLines(themeName: string): string[] {
     '    }',
     '    const optional = manifest.peerDependenciesMeta ?? {}',
     '    return Object.keys(manifest.peerDependencies ?? {}).filter(name =>',
-    '      optional[name]?.optional !== true && resolveRealPath(talkDirectory, \'node_modules\', name) !== undefined)',
+    '      optional[name]?.optional !== true && resolveRealPath(projectDirectory, \'node_modules\', name) !== undefined)',
     '  }',
     '  catch {',
     '    return []',
@@ -79,10 +79,10 @@ function themePublicLines(themeName: string): string[] {
     '',
     'const themePeers = readThemePeers()',
     '',
-    '// number of segments from the talk-dir to the theme public/ (leading ../ are not counted).',
+    '// number of segments from the Slidev project to the theme public/ (leading ../ are not counted).',
     'const themePublicDepth = themePublic === undefined',
     '  ? 0',
-    '  : path.relative(talkDirectory, themePublic).split(/[\\\\/]/u).filter(segment => segment !== \'..\').length',
+    '  : path.relative(projectDirectory, themePublic).split(/[\\\\/]/u).filter(segment => segment !== \'..\').length',
     '',
     'const themeStaticCopy = themePublic === undefined',
     '  ? {}',
@@ -100,7 +100,7 @@ function themePublicLines(themeName: string): string[] {
     '',
     '// transform theme layouts, components and styles in the warmup at dev start.',
     '// Vite ignores globs under node_modules, so write them with the real path of the theme.',
-    '// files of the same name on the talk-dir side override the theme and belong to the user, so list them with relative globs.',
+    '// files of the same name on the Slidev project side override the theme and belong to the user, so list them with relative globs.',
     'const themeServer = themeRoot === undefined',
     '  ? {}',
     '  : {',
@@ -149,7 +149,7 @@ export function viteConfigSource(options: Readonly<ViteConfigOptions>): string {
     ...themeLines,
     '',
     'export default defineConfig({',
-    '  // keep the cache inside the talk-dir.',
+    '  // keep the cache inside the Slidev project.',
     '  // sharing node_modules/.vite causes conflicts.',
     '  cacheDir: \'./.vite\',',
     '  resolve: {',

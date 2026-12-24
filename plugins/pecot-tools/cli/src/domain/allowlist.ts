@@ -135,6 +135,10 @@ export interface AllowlistEntry {
   利用者の入力に関係なく、awscli に常に渡す引数。
   */
   readonly fixedArguments?: readonly string[]
+  /**
+  一致するものが無いとき、awscli が何も出力せずに返す 0 以外の終了コード。
+  */
+  readonly emptyResultExitCode?: number
 }
 
 /**
@@ -532,6 +536,8 @@ export const S3_LS: AllowlistEntry = {
   inputs: [
     { name: 's3_uri', kind: 's3-list-uri', required: false, positional: 0 },
   ],
+  // キーを指定して一致するものが無いときの終了コード（awscli の ListCommand の _check_no_objects）
+  emptyResultExitCode: 1,
 }
 
 const S3_ENTRIES: readonly AllowlistEntry[] = [S3_LS]

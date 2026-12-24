@@ -26,7 +26,7 @@ import { START_SCRIPT_SOURCE, viteConfigSource } from '../../domain/slidev-proje
 import type { ViteConfigOptions } from '../../domain/slidev-project/generated-files.js'
 import type { NodeModulesThemeLink } from '../../domain/slidev-project/sync.js'
 import { SlideCreateRuntimeError } from '../../domain/slidev-project/errors.js'
-import { DEPENDENCY_RECOVERY_HINT, resolveTalkDirectoryNodeModules } from '../_shared/dependency-root.js'
+import { DEPENDENCY_RECOVERY_HINT, resolveProjectDirectoryNodeModules } from '../_shared/dependency-root.js'
 
 /**
 destinationDirectory 直下に `public/slides/{images,diagrams,html}` を作る。
@@ -44,7 +44,7 @@ export async function setupPublicSlides(destinationDirectory: string): Promise<v
 項目の張り元になる node_modules。どの依存ルートにも無ければ、理由を付けて中止する。
 */
 function requireDependencyNodeModules(dependencyRoot: string): string {
-  const resolved = resolveTalkDirectoryNodeModules(dependencyRoot)
+  const resolved = resolveProjectDirectoryNodeModules(dependencyRoot)
   if (resolved === undefined) {
     throw new SlideCreateRuntimeError(
       `runtime dependencies node_modules not found (searched: ${dependencyRoot}); ${DEPENDENCY_RECOVERY_HINT}`,
@@ -75,7 +75,7 @@ async function physicalNodeModulesTarget(nodeModules: string): Promise<string> {
 }
 
 /**
-移行で消す、テンプレート由来の名前。talk-dir からの相対パスで、`/` 区切り。
+移行で消す、テンプレート由来の名前。Slidev のプロジェクトからの相対パスで、`/` 区切り。
 - root のディレクトリと設定ファイル、整形の設定と lock。
 - `pages/_references`（レイアウトの参照）と `public/assets`（テーマが配る assets の写し）。
 残すのは、作品（`slides.md`・`pages/*.md`・`public/slides/`）、生成物（`pptx/` など）、`.gitignore`、`node_modules`。
@@ -105,21 +105,21 @@ const TEMPLATE_ENTRIES: readonly string[] = [
 ]
 
 /**
-`TEMPLATE_ENTRIES` のうち talk-dir にあるものを消し、消した名前を返す。
-入れ子の名前は、親が talk-dir の中の実ディレクトリのときだけ消す。
-親が symlink だと、talk-dir の外のファイルを消しかねない。
+`TEMPLATE_ENTRIES` のうち Slidev のプロジェクトにあるものを消し、消した名前を返す。
+入れ子の名前は、親が Slidev のプロジェクトの中の実ディレクトリのときだけ消す。
+親が symlink だと、Slidev のプロジェクトの外のファイルを消しかねない。
 名前そのものが symlink なら、リンクだけを消す。向き先は消さない。
 */
-export async function removeTemplateEntries(talkDirectory: string): Promise<readonly string[]> {
+export async function removeTemplateEntries(projectDirectory: string): Promise<readonly string[]> {
   const removed: string[] = []
   for (const entry of TEMPLATE_ENTRIES) {
     const segments = entry.split('/')
-    const parent = path.join(talkDirectory, ...segments.slice(0, -1))
+    const parent = path.join(projectDirectory, ...segments.slice(0, -1))
     if (segments.length > 1) {
       const parentStat = await lstatIfExists(parent)
       if (!parentStat?.isDirectory()) continue
     }
-    const target = path.join(talkDirectory, ...segments)
+    const target = path.join(projectDirectory, ...segments)
     if (await lstatIfExists(target) === undefined) continue
     await rm(target, { recursive: true, force: true })
     removed.push(entry)
@@ -128,17 +128,17 @@ export async function removeTemplateEntries(talkDirectory: string): Promise<read
 }
 
 /**
-`talkDirectory/vite.config.ts` と `start.mjs` を本体の生成物で書く。
+`projectDirectory/vite.config.ts` と `start.mjs` を本体の生成物で書く。
 テンプレートからは複写しない（`GENERATED_FILES`）。create は組み立て中の dir に書く。
-移行済みの talk-dir は `syncGeneratedFiles` で、違うときだけ書き直す。
+移行済みの Slidev のプロジェクトは `syncGeneratedFiles` で、違うときだけ書き直す。
 `start.mjs` は、テンプレートのときと同じく実行権限を付ける。
 */
 export async function writeGeneratedFiles(
-  talkDirectory: string,
+  projectDirectory: string,
   options: Readonly<ViteConfigOptions>,
 ): Promise<void> {
-  await writeFile(path.join(talkDirectory, 'vite.config.ts'), viteConfigSource(options), 'utf8')
-  const startScript = path.join(talkDirectory, 'start.mjs')
+  await writeFile(path.join(projectDirectory, 'vite.config.ts'), viteConfigSource(options), 'utf8')
+  const startScript = path.join(projectDirectory, 'start.mjs')
   await writeFile(startScript, START_SCRIPT_SOURCE, 'utf8')
   await chmod(startScript, 0o755)
 }
@@ -150,7 +150,7 @@ export async function writeGeneratedFiles(
 `start.mjs` には、書くたびに実行権限を付ける。
 */
 export async function syncGeneratedFiles(
-  talkDirectory: string,
+  projectDirectory: string,
   options: Readonly<ViteConfigOptions>,
 ): Promise<readonly string[]> {
   const expected: readonly (readonly [string, string, number | undefined])[] = [
@@ -159,7 +159,7 @@ export async function syncGeneratedFiles(
   ]
   const written: string[] = []
   for (const [name, source, mode] of expected) {
-    const target = path.join(talkDirectory, name)
+    const target = path.join(projectDirectory, name)
     let current: string | undefined
     try {
       const text = await readFile(target, 'utf8')
@@ -187,7 +187,7 @@ export async function syncGeneratedFiles(
 // 張り直しの印。世代交代やテーマの変更を、後から比べるために書く。
 const LINK_MARK_FILE = '.pecotv-link.json'
 const NODE_MODULES_NAME = 'node_modules'
-// 組み立て中と入れ替え前の名前の接頭辞。talk-dir 直下に置く。
+// 組み立て中と入れ替え前の名前の接頭辞。Slidev のプロジェクト直下に置く。
 const TEMPORARY_INFIX = '.tmp-'
 const OLD_INFIX = '.old-'
 
@@ -202,17 +202,17 @@ export interface NodeModulesLinkResult {
   */
   readonly nodeModulesTarget: string
   /**
-  talk-dir の node_modules 直下に並んだ項目の数。印のファイルは数えない。
+  Slidev のプロジェクトの node_modules 直下に並んだ項目の数。印のファイルは数えない。
   */
   readonly entries: number
 }
 
 /**
-talkDirectory の node_modules を、項目ごとの相対 symlink で組み立ててから入れ替える。組み立てに失敗したら、既存を残す。
+projectDirectory の node_modules を、項目ごとの相対 symlink で組み立ててから入れ替える。組み立てに失敗したら、既存を残す。
 絶対パスは container と host で異なり、世代の名前は世代の削除で無くなるので、どちらもリンク先に含めない。
 */
 export async function linkNodeModules(
-  talkDirectory: string,
+  projectDirectory: string,
   dependencyRoot: string,
   themes: readonly NodeModulesThemeLink[],
 ): Promise<NodeModulesLinkResult> {
@@ -221,10 +221,10 @@ export async function linkNodeModules(
   const links = await plannedLinks(physicalNodeModules, themes)
   const runtime = await linkedRuntime(path.dirname(dependencyNodeModules), physicalNodeModules)
 
-  const physicalTalk = await realpath(talkDirectory)
-  const nodeModules = path.join(physicalTalk, NODE_MODULES_NAME)
-  await removeLeftovers(physicalTalk)
-  const assembling = await mkdtemp(path.join(physicalTalk, `${NODE_MODULES_NAME}${TEMPORARY_INFIX}`))
+  const physicalProject = await realpath(projectDirectory)
+  const nodeModules = path.join(physicalProject, NODE_MODULES_NAME)
+  await removeLeftovers(physicalProject)
+  const assembling = await mkdtemp(path.join(physicalProject, `${NODE_MODULES_NAME}${TEMPORARY_INFIX}`))
   try {
     await assembleNodeModules(assembling, nodeModules, links, runtime, themes)
   }
@@ -307,7 +307,7 @@ async function realpathOrSelf(target: string): Promise<string> {
 }
 
 /**
-talkDirectory の node_modules が、今の依存ルートとテーマで張られたままかを返す。
+projectDirectory の node_modules が、今の依存ルートとテーマで張られたままかを返す。
 
 印の `runtime`（依存ルートの世代、または物理パス）と `themes[].directory` を今の値と比べる。
 比較はどちらも realpath に正規化してから行う。
@@ -316,11 +316,11 @@ talkDirectory の node_modules が、今の依存ルートとテーマで張ら�
 読むだけで、何も書かない。
 */
 export async function isNodeModulesLinkCurrent(
-  talkDirectory: string,
+  projectDirectory: string,
   dependencyRoot: string,
   themes: readonly NodeModulesThemeLink[],
 ): Promise<boolean> {
-  const nodeModules = path.join(await realpath(talkDirectory), NODE_MODULES_NAME)
+  const nodeModules = path.join(await realpath(projectDirectory), NODE_MODULES_NAME)
   const mark = await readLinkMark(nodeModules)
   if (mark === undefined) return false
 
@@ -385,11 +385,11 @@ async function swapNodeModules(assembling: string, nodeModules: string): Promise
 /**
 前回の異常終了で残った、組み立て中と入れ替え前の node_modules を消す。
 */
-async function removeLeftovers(physicalTalk: string): Promise<void> {
-  const entries = await readdir(physicalTalk)
+async function removeLeftovers(physicalProject: string): Promise<void> {
+  const entries = await readdir(physicalProject)
   for (const entry of entries) {
     if (entry.startsWith(`${NODE_MODULES_NAME}${TEMPORARY_INFIX}`) || entry.startsWith(`${NODE_MODULES_NAME}${OLD_INFIX}`)) {
-      await removeNodeModules(path.join(physicalTalk, entry))
+      await removeNodeModules(path.join(physicalProject, entry))
     }
   }
 }
@@ -482,7 +482,7 @@ function isSameOrBelow(directory: string, target: string): boolean {
 既存の destination を、組み立てたディレクトリに置き換える。置けなければ既存を元に戻す。
 既存は置き終えてから削除し、削除できなければ、既存を残した場所を返す。
 */
-export async function replaceTalkDirectory(staging: string, destination: string): Promise<string | undefined> {
+export async function replaceProjectDirectory(staging: string, destination: string): Promise<string | undefined> {
   const previous = path.join(path.dirname(destination), `.${path.basename(destination)}.replaced-${randomSuffix()}`)
   await rename(destination, previous)
   try {
@@ -510,7 +510,7 @@ async function restorePrevious(previous: string, destination: string): Promise<v
   /* c8 ignore start -- 名前を変更した直後に戻せなくなる競合で、テストでは再現できない */
   catch (error: unknown) {
     throw new SlideCreateRuntimeError(
-      `replacing the talk-dir failed: ${formatError(error)} (fix: rename ${previous} back to ${destination})`,
+      `replacing the Slidev project failed: ${formatError(error)} (fix: rename ${previous} back to ${destination})`,
       'copy-failed',
     )
   }
@@ -518,20 +518,20 @@ async function restorePrevious(previous: string, destination: string): Promise<v
 }
 
 /**
-talk-dir 候補ディレクトリの存在 / type を返す。`assertTalkDirectory` 専用 helper。
+Slidev のプロジェクト候補ディレクトリの存在 / type を返す。`assertProjectDirectory` 専用 helper。
 */
-export async function talkDirectoryExists(
-  talkDirectory: string,
+export async function projectDirectoryExists(
+  projectDirectory: string,
 ): Promise<{ readonly exists: boolean, readonly isDirectory: boolean }> {
   try {
-    const info = await stat(talkDirectory)
+    const info = await stat(projectDirectory)
     return { exists: true, isDirectory: info.isDirectory() }
   }
   catch (error: unknown) {
     /* c8 ignore start -- ENOENT 以外で stat が失敗するのは EACCES 等の防御網 */
     if (!isNotFound(error)) {
       throw new SlideCreateRuntimeError(
-        `checking the talk-dir failed: ${formatError(error)} (fix: specify a path whose parent is a directory that you can access)`,
+        `checking the Slidev project failed: ${formatError(error)} (fix: specify a path whose parent is a directory that you can access)`,
         'copy-failed',
       )
     }
@@ -541,19 +541,19 @@ export async function talkDirectoryExists(
 }
 
 /**
-talk-dir マーカーである `slides.md` の存在判定。誤って ~/Documents 等に sync を撒かない
+Slidev のプロジェクトのマーカーである `slides.md` の存在判定。誤って ~/Documents 等に sync を撒かない
 よう、sync は slides.md の存在を必須とする。
 */
-export async function hasSlidesMd(talkDirectory: string): Promise<boolean> {
+export async function hasSlidesMd(projectDirectory: string): Promise<boolean> {
   try {
-    await stat(path.join(talkDirectory, 'slides.md'))
+    await stat(path.join(projectDirectory, 'slides.md'))
     return true
   }
   catch (error: unknown) {
     /* c8 ignore start -- ENOENT 以外で stat が失敗するのは EACCES 等の防御網 */
     if (!isNotFound(error)) {
       throw new SlideCreateRuntimeError(
-        `checking slides.md failed: ${formatError(error)} (fix: check the access permission of the talk-dir)`,
+        `checking slides.md failed: ${formatError(error)} (fix: check the access permission of the Slidev project)`,
         'copy-failed',
       )
     }
@@ -563,7 +563,7 @@ export async function hasSlidesMd(talkDirectory: string): Promise<boolean> {
 }
 
 /**
-`pages/` 配下で「symlink かつ解決先がディレクトリ」のエントリを talk-dir 相対パスで列挙する。
+`pages/` 配下で「symlink かつ解決先がディレクトリ」のエントリを Slidev のプロジェクトからの相対パスで列挙する。
 
 eslint の glob walk は、dirent の `isDirectory()` で再帰先を決める。
 そのため symlink の dir は、物理パスで `--dir` を指定しても辿られない。
@@ -576,7 +576,7 @@ eslint も辿らないため、警告は symlink dir 1 件につき 1 行で足�
 glob の起点そのものが symlink の場合は eslint が辿るので、取りこぼしにならない。
 配下に md があるかは辿らないため判定できない。
 そこで symlink dir は、無条件で報告する保守側の選択を採る。
-空 dir、`pages/_references` のような md 非対象、解決先が talk-dir 内の物理領域で別の道筋から lint 済みのもの、のいずれでも報告される。
+空 dir、`pages/_references` のような md 非対象、解決先が Slidev のプロジェクト内の物理領域で別の道筋から lint 済みのもの、のいずれでも報告される。
 
 symlink→ファイル（ページファイル自体が symlink）と dangling symlink は報告しない。
 前者は eslint が実際に lint する。これはリグレッションテストで固定している。
@@ -585,16 +585,16 @@ symlink→ファイル（ページファイル自体が symlink）と dangling s
 `pages/` 不在時は空配列を返す。
 */
 export async function listSkippedSymlinkPageDirectories(
-  talkDirectory: string,
+  projectDirectory: string,
 ): Promise<readonly string[]> {
   const found: string[] = []
-  await collectSymlinkedDirectories(path.join(talkDirectory, 'pages'), talkDirectory, found)
+  await collectSymlinkedDirectories(path.join(projectDirectory, 'pages'), projectDirectory, found)
   return found
 }
 
 async function collectSymlinkedDirectories(
   directory: string,
-  talkDirectory: string,
+  projectDirectory: string,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 再帰で積む accumulator
   found: string[],
 ): Promise<void> {
@@ -620,12 +620,12 @@ async function collectSymlinkedDirectories(
     const absolute = path.join(directory, entry.name)
     if (entry.isSymbolicLink()) {
       if (await isDirectoryTarget(absolute)) {
-        found.push(path.relative(talkDirectory, absolute))
+        found.push(path.relative(projectDirectory, absolute))
       }
       continue
     }
     if (entry.isDirectory()) {
-      await collectSymlinkedDirectories(absolute, talkDirectory, found)
+      await collectSymlinkedDirectories(absolute, projectDirectory, found)
     }
   }
 }

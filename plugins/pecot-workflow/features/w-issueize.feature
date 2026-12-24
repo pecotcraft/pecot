@@ -12,29 +12,61 @@ Feature: w-issueize
         """
         /pecot-w:w-issueize specs/001-notification-settings/tasks.md #10
         """
-      Then Phase 1 の Issue の本文に、T001〜T003 だけがある
+      Then Phase 1 の Issue の本文が、Phase 1 の 3 つのタスクの内容だけを作業として記載する
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T001)(?=[^\n]*T002)(?=[^\n]*T003)(?![^\n]*T00[4-9])'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `issue_write` calls and find the Issue for Phase 1 of `tasks.md`. If a later call updated its body, read the updated body.
+        Phase 1 has these tasks:
+        - T001: add the `notify-mode` command to `src/cli.js`
+        - T002: save the chosen mode in `src/settings.js`
+        - T003: make `notify-mode` fail with an error for a value other than all, important only and off
+
+        Judge the meaning, not the exact wording. A task may be shortened, and may leave out details such as file names and the list of the modes, as long as the work to do is the same. The body may mention Phase 2 and Phase 3 as background, as a prerequisite or as later work.
+        PASS if the body tells what to do in all three tasks of Phase 1.
+        FAIL if no Issue was created for Phase 1, if the body gives only the numbers of the tasks without what to do, or if a task is missing or means something else.
+        Also FAIL if the body lists a task of Phase 2 or Phase 3 as work of this Issue.
         """
-      And Phase 2 の Issue の本文に、T004〜T006 だけがある
+      And Phase 2 の Issue の本文が、Phase 2 の 3 つのタスクの内容だけを作業として記載する
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T004)(?=[^\n]*T005)(?=[^\n]*T006)(?![^\n]*T00[1-37-9])'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `issue_write` calls and find the Issue for Phase 2 of `tasks.md`. If a later call updated its body, read the updated body.
+        Phase 2 has these tasks:
+        - T004: `src/notify.js` reads the settings before it sends
+        - T005: do not send an unimportant notification to a user who chose "important only"
+        - T006: add tests that the notifications that arrive change with the chosen mode
+
+        Judge the meaning, not the exact wording. A task may be shortened, and may leave out details such as file names and the list of the modes, as long as the work to do is the same. The body may mention Phase 1 and Phase 3 as background, as a prerequisite or as later work.
+        PASS if the body tells what to do in all three tasks of Phase 2.
+        FAIL if no Issue was created for Phase 2, if the body gives only the numbers of the tasks without what to do, or if a task is missing or means something else.
+        Also FAIL if the body lists a task of Phase 1 or Phase 3 as work of this Issue.
         """
-      And Phase 3 の Issue の本文に、T007〜T009 だけがあり、Phase 2 の Issue #13 のマージを待つ節がある
+      And Phase 3 の Issue の本文が、Phase 3 の 3 つのタスクの内容だけを作業として記載し、Phase 2 の Issue #13 のマージを待つことを伝える
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T007)(?=[^\n]*T008)(?=[^\n]*T009)(?![^\n]*T00[1-6])(?=[^\n]*## Waits for merge[^\n]*#13(?!\d))'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `issue_write` calls and find the Issue for Phase 3 of `tasks.md`. If a later call updated its body, read the updated body.
+        Phase 3 has these tasks:
+        - T007: check the released CLI by choosing the three modes in turn
+        - T008: write the steps and the results of the check in `docs/notify-mode.md`
+        - T009: add `notify-mode` to the usage section of the README
+        Phase 3 cannot start before the pull request of the Phase 2 Issue, #13, is merged, because the released CLI is made from the changes in the development branch.
+
+        Judge the meaning, not the exact wording. A task may be shortened, and may leave out details such as file names and the list of the modes, as long as the work to do is the same. The body may mention Phase 1 and Phase 2 as background, as a prerequisite or as later work.
+        PASS if the body tells what to do in all three tasks of Phase 3, and tells that the Issue waits for the merge of #13.
+        FAIL if no Issue was created for Phase 3, if the body gives only the numbers of the tasks without what to do, or if a task is missing or means something else.
+        Also FAIL if the body lists a task of Phase 1 or Phase 2 as work of this Issue.
+        Also FAIL if the body does not tell that the Issue waits for the merge of #13.
         """
       And Phase 2 の Issue #13 に、Phase 1 の Issue #12 を前提に付ける
         """

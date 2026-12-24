@@ -94,7 +94,7 @@ export const LAYOUT_CATALOG_OUTPUT_SHAPE = {
 }
 
 const slideLintViolationsOutput = z.array(z.strictObject({
-  file: z.string().describe('Path relative to the talk-dir (absolute when outside it)'),
+  file: z.string().describe('Path relative to the Slidev project (absolute when outside it)'),
   line: z.number(),
   column: z.number(),
   rule: z.string().describe('Rule ID'),
@@ -113,7 +113,7 @@ const slideLintSummaryShape = {
   warningCount: z.number().describe('Number of warnings'),
   violations: slideLintViolationsOutput.describe('Violations found'),
   skippedSymlinkDirectories: z.array(z.string()).describe(
-    'Symlinked directories under pages/ that were not linted (relative to the talk-dir)',
+    'Symlinked directories under pages/ that were not linted (relative to the Slidev project)',
   ),
 }
 
@@ -127,11 +127,11 @@ const slideCreateShape = {
   event: z.string().describe(
     'slide.create.done on success; slide.create.error or runtime-dependencies.unavailable on failure (omitted when a path argument is rejected)',
   ),
-  projectDir: z.string().describe('Absolute path of the generated talk-dir (success only)'),
+  projectDir: z.string().describe('Absolute path of the generated Slidev project (success only)'),
   theme: z.strictObject({
     name: z.string().describe('Package name of the theme'),
     spec: z.string().describe('Theme specification written to the dependencies of package.json'),
-  }).describe('Theme the talk-dir references (success only)'),
+  }).describe('Theme the Slidev project references (success only)'),
   ...withPresence(LAYOUT_CATALOG_OUTPUT_SHAPE, 'success only'),
   lint: deckLintOutput,
 }
@@ -192,17 +192,17 @@ const slideSyncShape = {
   event: z.string().describe(
     'slide.sync.done on success; slide.sync.error or runtime-dependencies.unavailable on failure (omitted when a path argument is rejected)',
   ),
-  dir: z.string().describe('Absolute path of the synced talk-dir (success only)'),
-  nodeModulesTarget: z.string().describe('Where node_modules of the talk-dir links to (success only)'),
+  dir: z.string().describe('Absolute path of the synced Slidev project (success only)'),
+  nodeModulesTarget: z.string().describe('Where node_modules of the Slidev project links to (success only)'),
   nodeModulesOnly: z.boolean().describe('Whether only node_modules was relinked (success only)'),
   theme: z.strictObject({
     name: z.string().describe('Package name of the theme'),
     spec: z.string().describe('Theme specification in the dependencies of package.json'),
     directory: z.string().describe('Absolute path of the theme root'),
-  }).nullable().describe('Theme the talk-dir references, or null when it references none (success only)'),
+  }).nullable().describe('Theme the Slidev project references, or null when it references none (success only)'),
   migration: z.strictObject({
     removed: z.array(z.string()).describe('Names of the files from the template that were deleted'),
-  }).nullable().describe('Result of moving a pre-migration talk-dir onto the theme, or null when it was not moved (success only)'),
+  }).nullable().describe('Result of moving a pre-migration Slidev project onto the theme, or null when it was not moved (success only)'),
   ...withPresence(LAYOUT_CATALOG_OUTPUT_SHAPE, 'success only'),
   lint: deckLintOutput,
 }
@@ -212,7 +212,7 @@ const slideLintShape = {
   event: z.string().describe(
     'slide.lint.done or slide.lint.violations on success, slide.lint.error on failure (omitted when a path argument is rejected)',
   ),
-  dir: z.string().describe('Absolute path of the linted talk-dir (success only)'),
+  dir: z.string().describe('Absolute path of the linted Slidev project (success only)'),
   ...withPresence(slideLintSummaryShape, 'success only'),
 }
 const slideLintOutput = toolOutputFields(slideLintShape, PATH_REJECTION_OUTPUT_SHAPE)
@@ -241,7 +241,7 @@ export function slideCreateTool(
     name: 'slide_create',
     config: {
       title: 'Create Slidev deck',
-      description: 'Generates a new talk-dir that references the Slidev theme given by `theme`. '
+      description: 'Generates a new Slidev project that references the Slidev theme given by `theme`. '
         + 'The theme is specified by a git URL with a tag (`git+https://<host>/<owner>/<repo>.git#<tag>`) '
         + 'or a local path (`file:<path>`). '
         + 'Returns the presentation categories (categories) and the list of selectable layouts (layouts). '
@@ -386,19 +386,19 @@ export function slideConvertTool(
 
 const slideSyncInput = z.object({
   dir: z.string()
-    .describe('Absolute path of the talk-dir to sync. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
+    .describe('Absolute path of the Slidev project to sync. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
   theme: z.string().optional()
-    .describe('Theme the pre-migration talk-dir should reference: `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<absolute path>`. '
-      + 'Required for a pre-migration talk-dir (one that holds a copy of the template). Not used for a migrated talk-dir'),
+    .describe('Theme the pre-migration Slidev project should reference: `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<absolute path>`. '
+      + 'Required for a pre-migration Slidev project (one that holds a copy of the template). Not used for a migrated Slidev project'),
   node_modules_only: z.boolean().default(false)
     .describe('Only relink node_modules. The theme in package.json is fetched first, then linked (no network access if it is already fetched). '
-      + 'A migrated talk-dir that references a theme behaves the same even when this is omitted. The generated files (vite.config.ts, start.mjs) are also aligned with the current content of the plugin. Cannot be specified together with theme'),
+      + 'A migrated Slidev project that references a theme behaves the same even when this is omitted. The generated files (vite.config.ts, start.mjs) are also aligned with the current content of the plugin. Cannot be specified together with theme'),
 })
 
 /**
-移行前の talk-dir は、`theme` で指定したテーマを参照する形へ移す。
+移行前の Slidev のプロジェクトは、`theme` で指定したテーマを参照する形へ移す。
 テンプレート由来のファイルを消し、作品領域 (slides.md / pages/*.md / public/slides/) は残す。
-移行済みの talk-dir (`theme:` が依存のテーマを指す) は、package.json の依存の版でテーマを取得して node_modules を張り直す。
+移行済みの Slidev のプロジェクト (`theme:` が依存のテーマを指す) は、package.json の依存の版でテーマを取得して node_modules を張り直す。
 本体の生成ファイル (vite.config.ts・start.mjs) は本体の今の内容にそろえ、ほかのファイルは変えない。
 */
 export function slideSyncTool(
@@ -409,11 +409,11 @@ export function slideSyncTool(
     name: 'slide_sync',
     config: {
       title: 'Sync Slidev deck',
-      description: 'Syncs an existing talk-dir. '
-        + 'A pre-migration talk-dir (one that holds a copy of the template; slide_dev and others stop with theme-none) '
+      description: 'Syncs an existing Slidev project. '
+        + 'A pre-migration Slidev project (one that holds a copy of the template; slide_dev and others stop with theme-none) '
         + 'is moved to a form that references the theme given by `theme`. Files that came from the template are deleted, '
         + 'and the work area (slides.md / pages/*.md / public/slides/) is kept. The deleted names are returned in migration.removed. '
-        + 'A migrated talk-dir that references a theme (theme: in slides.md points to the theme in dependencies of package.json) '
+        + 'A migrated Slidev project that references a theme (theme: in slides.md points to the theme in dependencies of package.json) '
         + 'fetches the theme at the version in the dependency and relinks node_modules, '
         + 'and aligns the generated files (vite.config.ts, start.mjs) with the current content of the plugin. Other files are left unchanged. '
         + 'To raise the theme version, rewrite the #<tag> of the dependency in package.json before calling. '
@@ -481,7 +481,7 @@ function syncSuccessMessage(summary: Readonly<SlideSyncResultSummary>): string {
 
 const slideLintInput = z.object({
   dir: z.string()
-    .describe('Absolute path of the talk-dir to lint. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
+    .describe('Absolute path of the Slidev project to lint. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
 })
 
 /**
@@ -495,7 +495,7 @@ export function slideLintTool(
     name: 'slide_lint',
     config: {
       title: 'Lint Slidev deck',
-      description: 'Lints the whole talk-dir (pages/**/*.md and slides.md) '
+      description: 'Lints the whole Slidev project (pages/**/*.md and slides.md) '
         + 'and returns the list of violations. The call itself succeeds even with violations; outcome is violations when any are found.',
       inputSchema: slideLintInput,
       outputSchema: slideLintOutput,

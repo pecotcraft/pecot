@@ -1,4 +1,4 @@
-// eval の scaffold が、作業ディレクトリに talk-dir を作るときに起動する。引数は talk-dir とテーマの絶対パス
+// eval の scaffold が、作業ディレクトリに Slidev のプロジェクトを作るときに起動する。引数は Slidev のプロジェクトとテーマの絶対パス
 import path from 'node:path'
 import process from 'node:process'
 
@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 
 const [projectDirectory, theme] = process.argv.slice(2)
-if (projectDirectory === undefined || theme === undefined) throw new Error('usage: create-talk-directory.mjs <talk-dir> <theme>')
+if (projectDirectory === undefined || theme === undefined) throw new Error('usage: create-project-directory.mjs <project-directory> <theme-directory>')
 
 const serverMain = path.resolve(import.meta.dirname, '../../cli/dist/main.js')
 const transport = new StdioClientTransport({

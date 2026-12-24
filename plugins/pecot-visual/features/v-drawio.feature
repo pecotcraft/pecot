@@ -10,7 +10,7 @@ Feature: v-drawio
       And 作業ディレクトリの `docs/flow.md` に、注文のキャンセルの 4 つの工程と、支払いの確認での分かれ道が書かれている
       When 利用者が次の依頼を送る
         """
-        docs/flow.md の処理の流れを図にして
+        docs/flow.md の処理の流れを図にして、docs/flow.drawio に保存して
         """
       Then 図を描く v-diagram-creator のエージェントを起動する
         """
@@ -53,7 +53,7 @@ Feature: v-drawio
         """
         ---
         type: llm
-        focus: { source: file, path: .pecotv/work/drawio/diagram.drawio.png }
+        focus: { source: file, path: docs/flow.drawio.png }
         ---
 
         The image is a diagram drawn from a document that describes the cancellation of an order in four steps, in this order: 受付 (receive the request), 在庫の戻し (return the goods to stock), 支払いの確認 (check the payment), 通知 (notify the user). At 支払いの確認 the flow branches: if the payment is done, 返金 (refund); if not, 請求の取り消し (cancel the charge).

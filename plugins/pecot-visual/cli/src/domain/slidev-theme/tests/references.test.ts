@@ -19,31 +19,31 @@ const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests'
 const WITH_DECLARATION = path.join(THEMES, 'with-declaration')
 const WITHOUT_DECLARATION = path.join(THEMES, 'without-declaration')
 
-const state = { talk: '' }
+const state = { project: '' }
 
 beforeEach(() => {
-  state.talk = mkdtempSync(path.join(tmpdir(), 'pecotv-references-'))
+  state.project = mkdtempSync(path.join(tmpdir(), 'pecotv-references-'))
 })
 
 afterEach(() => {
-  rmSync(state.talk, { recursive: true, force: true })
+  rmSync(state.project, { recursive: true, force: true })
 })
 
-function writeTalkReference(fileName: string, text: string): void {
-  const directory = path.join(state.talk, 'references')
+function writeProjectReference(fileName: string, text: string): void {
+  const directory = path.join(state.project, 'references')
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, fileName), text)
 }
 
 describe('resolveLayoutReferences', () => {
-  it('talk-dir に references/ が存在しない場合は、テーマの宣言をそのまま一覧にする', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。talk-dir に `references/` が存在しない場合は、テーマの宣言（`cover` や `panel` など）の内容が、名前順にそのまま返ることを確認します。')
-    const options = givenStepSync('references/ が存在しない talk-dir と、宣言を持つテーマがある', () => ({
+  it('Slidev のプロジェクトに references/ が存在しない場合は、テーマの宣言をそのまま一覧にする', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。Slidev のプロジェクトに `references/` が存在しない場合は、テーマの宣言（`cover` や `panel` など）の内容が、名前順にそのまま返ることを確認します。')
+    const options = givenStepSync('references/ が存在しない Slidev のプロジェクトと、宣言を持つテーマがある', () => ({
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
-    const result = await whenStep('references/ の無い talk-dir でテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
+    const result = await whenStep('references/ の無い Slidev のプロジェクトでテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('一覧がテーマの宣言を名前順にそのまま並べている', () => {
       expect(result.entries).toEqual([
         {
@@ -116,9 +116,9 @@ describe('resolveLayoutReferences', () => {
 
   it('_ で始まるファイル（_common.yaml）は、一覧に含めない', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。テーマに `_common.yaml` がある場合に、一覧の名前とファイル名のどちらにも `_common` が含まれないことを確認します。')
-    const options = givenStepSync('_common.yaml を持つテーマと talk-dir がある', () => ({
+    const options = givenStepSync('_common.yaml を持つテーマと Slidev のプロジェクトがある', () => ({
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     const result = await whenStep('_common.yaml のあるテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
@@ -128,53 +128,53 @@ describe('resolveLayoutReferences', () => {
     })
   })
 
-  it('参照を探したディレクトリの一覧では、talk-dir 側を先に返す', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`directories` に、talk-dir の `references/` とテーマの `references/` が、この順で入ることを確認します。')
-    const options = givenStepSync('references/ を持つテーマと talk-dir がある', () => ({
+  it('参照を探したディレクトリの一覧では、Slidev のプロジェクト側を先に返す', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`directories` に、Slidev のプロジェクトの `references/` とテーマの `references/` が、この順で入ることを確認します。')
+    const options = givenStepSync('references/ を持つテーマと Slidev のプロジェクトがある', () => ({
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
-    const result = await whenStep('talk-dir とテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
-    thenStepSync('探したディレクトリが talk-dir、テーマの順になる', () => {
+    const result = await whenStep('Slidev のプロジェクトとテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
+    thenStepSync('探したディレクトリが Slidev のプロジェクト、テーマの順になる', () => {
       expect(result.directories).toEqual([
-        path.join(state.talk, 'references'),
+        path.join(state.project, 'references'),
         path.join(WITH_DECLARATION, 'references'),
       ])
     })
   })
 
-  it('themeRoot と talkDirectory が同じ場合は、directories を 1 つにまとめる', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`themeRoot` と `talkDirectory` に同じパスを渡した場合に、`directories` が 1 件だけになることを確認します。')
-    const options = givenStepSync('themeRoot と talkDirectory が同じパスを指す', () => ({
+  it('themeRoot と projectDirectory が同じ場合は、directories を 1 つにまとめる', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`themeRoot` と `projectDirectory` に同じパスを渡した場合に、`directories` が 1 件だけになることを確認します。')
+    const options = givenStepSync('themeRoot と projectDirectory が同じパスを指す', () => ({
       themeRoot: WITH_DECLARATION,
-      talkDirectory: WITH_DECLARATION,
+      projectDirectory: WITH_DECLARATION,
       referencesDirectory: 'references',
     }))
-    const result = await whenStep('themeRoot と talkDirectory を同じパスにして参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
+    const result = await whenStep('themeRoot と projectDirectory を同じパスにして参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('ディレクトリが 1 件にまとまる', () => {
       expect(result.directories).toEqual([path.join(WITH_DECLARATION, 'references')])
     })
   })
 
-  it('同じ名前のレイアウトは、talk-dir の宣言を優先する', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。talk-dir に `panel.yaml` がある場合に、`panel` はその宣言の内容になり、ほかの名前はテーマのものが残って重複しないことを確認します。')
-    givenStepSync('talk-dir に panel.yaml がある', () => {
-      writeTalkReference('panel.yaml', `layout: 'panel'\ndescription: 'talk-dir で上書きした説明'\ncategory: 'text'\n`)
+  it('同じ名前のレイアウトは、Slidev のプロジェクトの宣言を優先する', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。Slidev のプロジェクトに `panel.yaml` がある場合に、`panel` はその宣言の内容になり、ほかの名前はテーマのものが残って重複しないことを確認します。')
+    givenStepSync('Slidev のプロジェクトに panel.yaml がある', () => {
+      writeProjectReference('panel.yaml', `layout: 'panel'\ndescription: 'Slidev のプロジェクトで上書きした説明'\ncategory: 'text'\n`)
     })
-    const result = await whenStep('talk-dir に panel.yaml を置いた状態で参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
+    const result = await whenStep('Slidev のプロジェクトに panel.yaml を置いた状態で参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     const panel = whenStepSync('一覧から panel を取り出す', () => result.entries.find(entry => entry.name === 'panel'))
-    thenStepSync('panel が talk-dir の宣言の内容になる', () => {
+    thenStepSync('panel が Slidev のプロジェクトの宣言の内容になる', () => {
       expect(panel).toEqual({
         name: 'panel',
-        description: 'talk-dir で上書きした説明',
+        description: 'Slidev のプロジェクトで上書きした説明',
         category: 'text',
         status: 'stable',
-        file: path.join(state.talk, 'references', 'panel.yaml'),
+        file: path.join(state.project, 'references', 'panel.yaml'),
       })
     })
     thenStepSync('名前が重複せずテーマの分も残る', () => {
@@ -183,14 +183,14 @@ describe('resolveLayoutReferences', () => {
     })
   })
 
-  it('talk-dir だけに存在する宣言も、一覧に含める', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。テーマに存在しない `extra.yaml` を talk-dir へ置いた場合は、一覧にその名前が加わることを確認します。')
-    givenStepSync('テーマに存在しない extra.yaml が talk-dir にある', () => {
-      writeTalkReference('extra.yaml', `layout: 'extra'\ndescription: '追加'\ncategory: 'text'\n`)
+  it('Slidev のプロジェクトだけに存在する宣言も、一覧に含める', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。テーマに存在しない `extra.yaml` を Slidev のプロジェクトへ置いた場合は、一覧にその名前が加わることを確認します。')
+    givenStepSync('テーマに存在しない extra.yaml が Slidev のプロジェクトにある', () => {
+      writeProjectReference('extra.yaml', `layout: 'extra'\ndescription: '追加'\ncategory: 'text'\n`)
     })
     const result = await whenStep('extra.yaml を置いた状態で参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     thenStepSync('一覧に extra が加わる', () => {
@@ -201,11 +201,11 @@ describe('resolveLayoutReferences', () => {
   it('layout: が存在しない宣言は、ファイル名を名前にし、category が存在しなければ uncategorized にする', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`layout:` と `category:` が存在しない `nameless.yaml` の場合は、名前がファイル名の `nameless` になり、分類は `uncategorized` になることを確認します。')
     givenStepSync('layout: と category: の無い nameless.yaml がある', () => {
-      writeTalkReference('nameless.yaml', `description: '名前なし'\n`)
+      writeProjectReference('nameless.yaml', `description: '名前なし'\n`)
     })
     const result = await whenStep('nameless.yaml を置いた状態で参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     thenStepSync('nameless が未分類・未設定の印付きで、状態とファイル名とともに返る', () => {
@@ -215,16 +215,16 @@ describe('resolveLayoutReferences', () => {
         category: 'uncategorized',
         categoryMissing: true,
         status: 'stable',
-        file: path.join(state.talk, 'references', 'nameless.yaml'),
+        file: path.join(state.project, 'references', 'nameless.yaml'),
       })
     })
   })
 
   it('宣言が存在しないテーマは、layouts/ の vue ファイルの名前だけを一覧にする', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。宣言が存在しないテーマの場合に、`layouts/` の `.vue` ファイルが、説明が空で分類が `uncategorized` の項目として返ることを確認します。')
-    const options = givenStepSync('宣言を持たないテーマと talk-dir がある', () => ({
+    const options = givenStepSync('宣言を持たないテーマと Slidev のプロジェクトがある', () => ({
       themeRoot: WITHOUT_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     const result = await whenStep('宣言の無いテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
@@ -236,19 +236,19 @@ describe('resolveLayoutReferences', () => {
     })
   })
 
-  it('宣言が存在しないテーマでも、talk-dir の宣言で一覧の項目を上書きできる', async () => {
-    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。宣言が存在しないテーマの `one` に対して、talk-dir に `one.yaml` を置いた場合に、`one` だけがその宣言の内容になることを確認します。')
-    givenStepSync('one.yaml が talk-dir にある', () => {
-      writeTalkReference('one.yaml', `layout: 'one'\ndescription: 'talk-dir の説明'\ncategory: 'text'\n`)
+  it('宣言が存在しないテーマでも、Slidev のプロジェクトの宣言で一覧の項目を上書きできる', async () => {
+    await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。宣言が存在しないテーマの `one` に対して、Slidev のプロジェクトに `one.yaml` を置いた場合に、`one` だけがその宣言の内容になることを確認します。')
+    givenStepSync('one.yaml が Slidev のプロジェクトにある', () => {
+      writeProjectReference('one.yaml', `layout: 'one'\ndescription: 'Slidev のプロジェクトの説明'\ncategory: 'text'\n`)
     })
     const result = await whenStep('宣言の無いテーマに one.yaml を置いて参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITHOUT_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
-    thenStepSync('one だけが talk-dir の宣言になる', () => {
+    thenStepSync('one だけが Slidev のプロジェクトの宣言になる', () => {
       expect(result.entries).toEqual([
-        { name: 'one', description: 'talk-dir の説明', category: 'text', status: 'stable', file: path.join(state.talk, 'references', 'one.yaml') },
+        { name: 'one', description: 'Slidev のプロジェクトの説明', category: 'text', status: 'stable', file: path.join(state.project, 'references', 'one.yaml') },
         { name: 'two', description: '', category: 'uncategorized', categoryMissing: true, status: 'stable', file: path.join(WITHOUT_DECLARATION, 'layouts', 'two.vue') },
       ])
     })
@@ -258,13 +258,13 @@ describe('resolveLayoutReferences', () => {
 describe('resolveLayoutReferences の status', () => {
   it('status に deprecated と hidden を指定できる。指定しない場合は stable になる', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`status: deprecated` と `status: hidden` の宣言を置いた場合に、その状態が返り、指定のない宣言は `stable` で、警告が空であることを確認します。')
-    givenStepSync('deprecated と hidden の宣言が talk-dir にある', () => {
-      writeTalkReference('old.yaml', `layout: 'old'\ncategory: 'text'\nstatus: deprecated\n`)
-      writeTalkReference('secret.yaml', `layout: 'secret'\ncategory: 'text'\nstatus: hidden\n`)
+    givenStepSync('deprecated と hidden の宣言が Slidev のプロジェクトにある', () => {
+      writeProjectReference('old.yaml', `layout: 'old'\ncategory: 'text'\nstatus: deprecated\n`)
+      writeProjectReference('secret.yaml', `layout: 'secret'\ncategory: 'text'\nstatus: hidden\n`)
     })
     const result = await whenStep('状態の宣言を置いた状態で参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     const statuses = whenStepSync('名前ごとの状態を取り出す', () => Object.fromEntries(result.entries.map(entry => [entry.name, entry.status])))
@@ -290,12 +290,12 @@ describe('resolveLayoutReferences の status', () => {
 
   it('未対応の status は stable として扱い、警告を warnings に追加する', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`status: beta` のように未対応の値を指定した場合に、状態が `stable` になり、警告が 1 件 `warnings` に入ることを確認します。')
-    givenStepSync('status: beta の宣言が talk-dir にある', () => {
-      writeTalkReference('odd.yaml', `layout: 'odd'\ncategory: 'text'\nstatus: beta\n`)
+    givenStepSync('status: beta の宣言が Slidev のプロジェクトにある', () => {
+      writeProjectReference('odd.yaml', `layout: 'odd'\ncategory: 'text'\nstatus: beta\n`)
     })
     const result = await whenStep('未対応の状態の宣言を置いて参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), {
       themeRoot: WITH_DECLARATION,
-      talkDirectory: state.talk,
+      projectDirectory: state.project,
       referencesDirectory: 'references',
     }))
     thenStepSync('odd が stable になる', () => {
@@ -328,9 +328,9 @@ function writeCommon(directory: string, text: string): string {
 describe('readLayoutCategories', () => {
   it('directories の順に探し、最初に見つかった _common.yaml の layout_categories を返す', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。2 つのディレクトリの両方に `_common.yaml` がある場合に、先に指定したディレクトリの分類だけが返り、警告が空であることを確認します。')
-    const talk = givenStepSync('分類 x を持つ _common.yaml のあるディレクトリ a がある', () => writeCommon(path.join(state.talk, 'a'), `layout_categories:\n  - { id: x, label: X, question: 'x?' }\n`))
-    const theme = givenStepSync('分類 y を持つ _common.yaml のあるディレクトリ b がある', () => writeCommon(path.join(state.talk, 'b'), `layout_categories:\n  - { id: y, label: Y, question: 'y?' }\n`))
-    const result = await whenStep('2 つのディレクトリの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [talk, theme]))
+    const project = givenStepSync('分類 x を持つ _common.yaml のあるディレクトリ a がある', () => writeCommon(path.join(state.project, 'a'), `layout_categories:\n  - { id: x, label: X, question: 'x?' }\n`))
+    const theme = givenStepSync('分類 y を持つ _common.yaml のあるディレクトリ b がある', () => writeCommon(path.join(state.project, 'b'), `layout_categories:\n  - { id: y, label: Y, question: 'y?' }\n`))
+    const result = await whenStep('2 つのディレクトリの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [project, theme]))
     thenStepSync('先のディレクトリの分類だけが返る', () => {
       expect(result).toEqual({ categories: [{ id: 'x', label: 'X', question: 'x?' }], warnings: [] })
     })
@@ -338,7 +338,7 @@ describe('readLayoutCategories', () => {
 
   it('先のディレクトリに _common.yaml が存在しない場合は、後ろのディレクトリを読む', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。先のディレクトリに `_common.yaml` が存在しない場合は、後ろのテーマのディレクトリから `text` と `figure` の分類が返ることを確認します。')
-    const [empty, theme] = givenStepSync('_common.yaml の無いディレクトリと、分類を持つテーマの references/ がある', () => [path.join(state.talk, 'none'), path.join(WITH_DECLARATION, 'references')])
+    const [empty, theme] = givenStepSync('_common.yaml の無いディレクトリと、分類を持つテーマの references/ がある', () => [path.join(state.project, 'none'), path.join(WITH_DECLARATION, 'references')])
     const result = await whenStep('_common.yaml の無いディレクトリを先にして分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [empty, theme]))
     thenStepSync('後ろのテーマの text と figure の分類が返る', () => {
       expect(result).toEqual({ categories: [TEXT, FIGURE], warnings: [] })
@@ -347,7 +347,7 @@ describe('readLayoutCategories', () => {
 
   it('どのディレクトリにも _common.yaml が存在しない場合は、分類を空にして警告する', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`_common.yaml` が存在しない場合に、分類が空になり、読めない旨と対処のヒントを含む警告が 1 件返ることを確認します。')
-    const directory = givenStepSync('_common.yaml の無いディレクトリがある', () => path.join(state.talk, 'none'))
+    const directory = givenStepSync('_common.yaml の無いディレクトリがある', () => path.join(state.project, 'none'))
     const result = await whenStep('_common.yaml の無いディレクトリの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
     thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
@@ -362,7 +362,7 @@ describe('readLayoutCategories', () => {
 
   it('layout_categories が配列でない場合は、分類を空にして警告する', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`layout_categories` を持たない `_common.yaml` の場合に、分類が空になり、配列が見つからない旨の警告が返ることを確認します。')
-    const directory = givenStepSync('layout_categories の無い _common.yaml がある', () => writeCommon(path.join(state.talk, 'bad'), `description: 'x'\n`))
+    const directory = givenStepSync('layout_categories の無い _common.yaml がある', () => writeCommon(path.join(state.project, 'bad'), `description: 'x'\n`))
     const result = await whenStep('配列でない layout_categories の分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
     thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
@@ -374,7 +374,7 @@ describe('readLayoutCategories', () => {
 
   it('使える要素が 1 件も存在しない場合は、警告を 1 件にまとめて分類を空にする', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`layout_categories` の 2 要素がどちらも使えない場合に、分類が空になり、件数（0 of 2）を含む警告が 1 件だけ返ることを確認します。')
-    const directory = givenStepSync('使えない要素だけの _common.yaml がある', () => writeCommon(path.join(state.talk, 'zero'), `layout_categories:\n  - { id: x }\n  - 3\n`))
+    const directory = givenStepSync('使えない要素だけの _common.yaml がある', () => writeCommon(path.join(state.project, 'zero'), `layout_categories:\n  - { id: x }\n  - 3\n`))
     const result = await whenStep('使えない要素だけの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
     thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
@@ -389,7 +389,7 @@ describe('readLayoutCategories', () => {
   it('予約語 uncategorized の要素と、項目が不足している要素は除外し、それぞれの件数を警告する', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`uncategorized` の要素と `id` だけの要素が混じる場合に、有効な `text` だけが返り、除外した理由ごとに警告が 1 件ずつ返ることを確認します。')
     const directory = givenStepSync('予約語と項目不足の要素を含む _common.yaml がある', () => writeCommon(
-      path.join(state.talk, 'mixed'),
+      path.join(state.project, 'mixed'),
       `layout_categories:\n  - { id: text, label: 文章, question: 'q' }\n  - { id: uncategorized, label: u, question: q }\n  - { id: broken }\n`,
     ))
     const result = await whenStep('予約語と項目不足を含む分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
@@ -406,7 +406,7 @@ describe('readLayoutCategories', () => {
 
   it('YAML として不正な _common.yaml でも、分類を空にして警告する', async () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。閉じていない配列のように YAML として不正な場合に、分類が空になり、警告が 1 件返ることを確認します。')
-    const directory = givenStepSync('閉じていない配列の _common.yaml がある', () => writeCommon(path.join(state.talk, 'broken'), 'layout_categories: [unclosed\n'))
+    const directory = givenStepSync('閉じていない配列の _common.yaml がある', () => writeCommon(path.join(state.project, 'broken'), 'layout_categories: [unclosed\n'))
     const result = await whenStep('YAML として不正な _common.yaml の分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
     thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])

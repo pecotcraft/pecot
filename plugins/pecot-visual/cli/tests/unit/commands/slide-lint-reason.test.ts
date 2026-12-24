@@ -7,7 +7,7 @@ import { errorToReason } from '../../../src/commands/slidev-project/lint.js'
 import { SlideCreateRuntimeError } from '../../../src/domain/slidev-project/errors.js'
 import { SlideLintRuntimeError, SlideLintUsageError } from '../../../src/domain/slidev-project/lint.js'
 import { ThemeDeclarationError } from '../../../src/domain/slidev-theme/declaration.js'
-import { ThemeResolveError } from '../../../src/domain/slidev-theme/talk-theme.js'
+import { ThemeResolveError } from '../../../src/domain/slidev-theme/project-theme.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 

@@ -25,8 +25,8 @@ import type { CopiedTheme, FixtureTheme } from '../../_helpers/theme-fixtures.js
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { readOutput } from '../../_helpers/attach.js'
-import { makeStream } from '../../_helpers/talk-directory.js'
-import type { CapturedStream } from '../../_helpers/talk-directory.js'
+import { makeStream } from '../../_helpers/project-directory.js'
+import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
@@ -81,7 +81,7 @@ describe('executeSlideCreate (smoke)', () => {
     const theme = givenStepSync('宣言を持つ fixture のテーマが写されている', () => declaredTheme())
     const projectDirectory = temporaryRoot('sample')
     const stderr = makeStream('stderr')
-    const { summary, data } = await whenStep('宣言を持つテーマを file: で指して talk-dir を作る', async () => await executeSlideCreate(
+    const { summary, data } = await whenStep('宣言を持つテーマを file: で指して Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: theme.spec, force: false },
       buildDependencies({ stderr: asStream(stderr) }),
@@ -132,7 +132,7 @@ describe('executeSlideCreate (smoke)', () => {
     })
 
     thenStepSync('package.json の依存がテーマ 1 つだけになる', () => {
-      // package.json: 依存はテーマ 1 つ。file: は talk-dir からの相対で書く。
+      // package.json: 依存はテーマ 1 つ。file: は Slidev のプロジェクトからの相対で書く。
       expect(readJson(path.join(projectDirectory, 'package.json'))).toEqual({
         name: 'sample',
         version: '0.0.0',
@@ -202,7 +202,7 @@ describe('executeSlideCreate (smoke)', () => {
     const projectDirectory = temporaryRoot('declared-talk')
     const stderr = makeStream('stderr')
 
-    const { data } = await whenStep('宣言を持つテーマで talk-dir を作る', async () => await executeSlideCreate(
+    const { data } = await whenStep('宣言を持つテーマで Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: theme.spec, force: false },
       buildDependencies({ stderr: asStream(stderr) }),
@@ -249,7 +249,7 @@ describe('executeSlideCreate (smoke)', () => {
     const projectDirectory = temporaryRoot('bare-talk')
     const stderr = makeStream('stderr')
 
-    const { data } = await whenStep('宣言を持たないテーマで talk-dir を作る', async () => await executeSlideCreate(
+    const { data } = await whenStep('宣言を持たないテーマで Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: theme.spec, force: false },
       buildDependencies({ stderr: asStream(stderr) }),
@@ -284,7 +284,7 @@ describe('executeSlideCreate (smoke)', () => {
 
     const stderr = makeStream('stderr')
     const dependencies = buildDependencies({ fetchTheme, stderr: asStream(stderr) })
-    const { data } = await whenStep('取得中に警告を出すテーマで talk-dir を作る', async () => await executeSlideCreate(
+    const { data } = await whenStep('取得中に警告を出すテーマで Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: theme.spec, force: false },
       dependencies,
@@ -302,26 +302,26 @@ describe('executeSlideCreate (smoke)', () => {
     })
   })
 
-  it('相対パスの file: は現在のディレクトリを基準に絶対パスへ変換し、package.json には talk-dir からの相対パスで書く', async () => {
+  it('相対パスの file: は現在のディレクトリを基準に絶対パスへ変換し、package.json には Slidev のプロジェクトからの相対パスで書く', async () => {
     await explains('相対パスで指定したテーマの扱いのテストです。`file:./bare-theme` を指定した場合に、`package.json` へ相対パス `file:../../bare-theme` が書かれることを確認します。')
     const theme = givenStepSync('宣言を持たない fixture のテーマが写されている', () => copyFixtureTheme('without-declaration', 'bare-theme'))
     const projectDirectory = temporaryRoot('nested', 'talk')
     const currentDirectory = temporaryRoot()
 
-    const { summary } = await whenStep('相対パスの file: でテーマを指して talk-dir を作る', async () => await executeSlideCreate(
+    const { summary } = await whenStep('相対パスの file: でテーマを指して Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: 'file:./bare-theme', force: false },
       buildDependencies({ currentDirectory }),
     ))
 
-    thenStepSync('テーマの指定が talk-dir からの相対パスになり、node_modules が本体を指す', () => {
+    thenStepSync('テーマの指定が Slidev のプロジェクトからの相対パスになり、node_modules が本体を指す', () => {
       expect(summary.theme.spec).toBe('file:../../bare-theme')
       expect(readJson(path.join(projectDirectory, 'package.json'))['dependencies']).toEqual({ [BARE_THEME_NAME]: 'file:../../bare-theme' })
       expect(realpathSync(path.join(projectDirectory, 'node_modules', BARE_THEME_NAME))).toBe(realpathSync(theme.directory))
     })
   })
 
-  it('生成の途中で失敗すると、生成途中の talk-dir を削除する', async () => {
+  it('生成の途中で失敗すると、生成途中の Slidev のプロジェクトを削除する', async () => {
     await explains('生成が途中で失敗した場合の、`runSlideCreate` のテストです。依存のルートに `node_modules` が存在せず、`symlink-failed` で失敗した場合に、生成途中の出力先が残らないことを確認します。')
     const theme = givenStepSync('宣言を持たない fixture のテーマが写されている', () => copyFixtureTheme('without-declaration', 'bare-theme'))
     const projectDirectory = temporaryRoot('half-made')
@@ -422,7 +422,7 @@ describe('executeSlideCreate の結果と失敗', () => {
     const projectDirectory = temporaryRoot('sample-cmd')
     const theme = givenStepSync('宣言を持つ fixture のテーマが写されている', () => declaredTheme())
 
-    const { data } = await whenStep('宣言を持つテーマで talk-dir を作る', async () => await executeSlideCreate(
+    const { data } = await whenStep('宣言を持つテーマで Slidev のプロジェクトを作る', async () => await executeSlideCreate(
       projectDirectory,
       { theme: theme.spec, force: false },
       buildDependencies(),

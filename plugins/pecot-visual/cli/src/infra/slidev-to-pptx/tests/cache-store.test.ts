@@ -377,9 +377,9 @@ describe('computeDeckCacheKeys', () => {
     })
   })
 
-  it('テーマの中に talk-dir を置いても、変換の成果物では envHash が変わらない', async () => {
-    await explains('テーマのリポジトリの中に見本の talk-dir を置いた場合のテストです。変換の成果物を `pptx/cache/` に書き出しても、環境ハッシュ `envHash` が変わらないことを確認します。')
-    const before = await givenStep('talk-dir の親をテーマとして envHash を算出する', async () => await envHashOf({ themeDirectory: root }))
+  it('テーマの中に Slidev のプロジェクトを置いても、変換の成果物では envHash が変わらない', async () => {
+    await explains('テーマのリポジトリの中に見本の Slidev のプロジェクトを置いた場合のテストです。変換の成果物を `pptx/cache/` に書き出しても、環境ハッシュ `envHash` が変わらないことを確認します。')
+    const before = await givenStep('Slidev のプロジェクトの親をテーマとして envHash を算出する', async () => await envHashOf({ themeDirectory: root }))
     const after = await whenStep('変換の成果物を書き出して envHash を算出する', async () => {
       await writeInto(deckDirectory, 'pptx/cache/manifest.json', '{"schemaVersion":1}\n')
       return await envHashOf({ themeDirectory: root })

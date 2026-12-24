@@ -59,6 +59,7 @@ const LS_ENTRY: AllowlistEntry = {
   jsonOutput: false,
   pagination: 'none',
   inputs: [],
+  emptyResultExitCode: 1,
 }
 
 const CONTEXT = { signal: new AbortController().signal }
@@ -337,6 +338,39 @@ describe('executeAllowlisted', () => {
 
     thenStepSync('data が空の配列を持つ lines になる', () => {
       expect(result.data).toEqual({ lines: [] })
+    })
+  })
+
+  it('一致するものが無いことを示す終了コードで、出力が空のときは、空の行の配列を返す', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`emptyResultExitCode` を宣言したコマンドが、その終了コードで何も出力しないで終了した場合、`lines` が空の配列の成功を返すことを確認します。')
+    givenStepSync('何も出力せずに終了コード 1 で終了する awscli のテストダブルがある', () => fakeAws.install({ fixture: 's3-ls-no-objects' }))
+
+    const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LS_ENTRY, {}, CONTEXT))
+
+    thenStepSync('lines が空の配列の成功を返す', () => {
+      expect(result).toMatchObject({ ok: true, data: { lines: [] } })
+    })
+  })
+
+  it('一致するものが無いことを示す終了コードでも、標準エラー出力に内容があるときは、失敗を返す', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`emptyResultExitCode` を宣言したコマンドが、その終了コードで標準エラー出力にメッセージを出力した場合に、失敗を返すことを確認します。')
+    givenStepSync('資格情報の不足を出力して終了コード 1 で終了する awscli のテストダブルがある', () => fakeAws.install({ fixture: 's3-cp-no-credentials' }))
+
+    const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LS_ENTRY, {}, CONTEXT))
+
+    thenStepSync('種類が auth-missing の失敗を返す', () => {
+      expect(result).toMatchObject({ ok: false, kind: 'auth-missing' })
+    })
+  })
+
+  it('emptyResultExitCode を宣言しないコマンドが、何も出力せずに終了コード 1 で終了したときは、失敗を返す', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`emptyResultExitCode` を宣言しないコマンドが、終了コード `1` で何も出力しないで終了した場合、種類が `other` の失敗を返すことを確認します。')
+    givenStepSync('何も出力せずに終了コード 1 で終了する awscli のテストダブルがある', () => fakeAws.install({ fixture: 's3-ls-no-objects' }))
+
+    const result = await whenStep('許可リストのコマンドを実行する', async () => executeAllowlisted(LIST_ENTRY, {}, CONTEXT))
+
+    thenStepSync('種類が other の失敗を返す', () => {
+      expect(result).toMatchObject({ ok: false, kind: 'other' })
     })
   })
 

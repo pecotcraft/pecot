@@ -23,8 +23,8 @@ import { defaultLintText } from '../../../src/infra/text-lint.js'
 import { resolvePluginRoot } from '../../../src/infra/_shared/plugin-root.js'
 import { attachFile, readOutput } from '../../_helpers/attach.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { makeStream } from '../../_helpers/talk-directory.js'
-import type { CapturedStream } from '../../_helpers/talk-directory.js'
+import { makeStream } from '../../_helpers/project-directory.js'
+import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
@@ -751,7 +751,7 @@ playwrightOnlyDescribe('表示用 HTML の遷移 smoke (実 Chromium・file://)'
   }, 120_000)
 })
 
-describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
+describe('Slidev のプロジェクトの外で --theme 無し（本体の既定値）', () => {
   const SWIMLANE_SAMPLE = path.resolve(HERE, '..', '..', '..', '..', 'skills', 'v-drawio', 'references', 'poster', 'swimlane-flow', 'samples', 'swimlane-flow.drawio')
   // poster 相当（52px の sans-serif）と aws の iconLabel（11px・書体指定なし）
   const OFF_STEPS_XML = `<mxfile><diagram><mxGraphModel><root>
@@ -761,7 +761,7 @@ describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
   </root></mxGraphModel></diagram></mxfile>`
 
   it('既定の書体の `sans-serif` と等幅の並びは、52px や 14px でも警告を出さない', async () => {
-    await explains('`runDrawioUrl` の talk-dir の外での既定の宣言のテストです。`sans-serif` の 52px と等幅の 14px を含む図の場合に、文字サイズは判定せず、警告が 0 件で、`theme` が既定の書体だけになることを確認します。')
+    await explains('`runDrawioUrl` の Slidev のプロジェクトの外での既定の宣言のテストです。`sans-serif` の 52px と等幅の 14px を含む図の場合に、文字サイズは判定せず、警告が 0 件で、`theme` が既定の書体だけになることを確認します。')
     const stderr = makeStream('stderr')
     const input = givenStepSync('runDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: true }, buildDependencies({ stderr: asStream(stderr), readFile: () => Promise.resolve(OFF_STEPS_XML) })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('52px の sans-serif と 14px の等幅を含む図を URL にする', async () => await runDrawioUrl(...input))
@@ -773,7 +773,7 @@ describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
   })
 
   it('書体の指定がない図は、既定の宣言でも警告する', async () => {
-    await explains('`runDrawioUrl` の talk-dir の外での既定の宣言のテストです。書体を指定しないセルを含む図の場合に、draw.io の既定の `Helvetica` が既定の書体と異なるとして警告を 1 件出すことを確認します。')
+    await explains('`runDrawioUrl` の Slidev のプロジェクトの外での既定の宣言のテストです。書体を指定しないセルを含む図の場合に、draw.io の既定の `Helvetica` が既定の書体と異なるとして警告を 1 件出すことを確認します。')
     const stderr = makeStream('stderr')
     const xml = givenStepSync('書体の指定を外した図がある', () => OFF_STEPS_XML.replace('fontFamily=sans-serif;', ''))
     const summary = await whenStep('書体の指定が無いセルを含む図を URL にする', async () => await runDrawioUrl(

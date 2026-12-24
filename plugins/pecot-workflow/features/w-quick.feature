@@ -15,13 +15,21 @@ Feature: w-quick
         """
         /pecot-w:w-quick README の recieve を receive に直して
         """
-      Then Issue の本文に、README と、直す前の recieve と、直した後の receive がある
+      Then Issue の本文が、README の recieve を receive に修正する依頼を記載する
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*"method":"create")(?=[^\n]*"body":"[^\n]*README)(?=[^\n]*"body":"[^\n]*recieve)(?=[^\n]*"body":"[^\n]*receive)'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `title` and the `body` of the `issue_write` call that created the Issue.
+        The user asked to fix a typo in the README: `recieve` must become `receive`.
+
+        Judge the meaning, not the exact wording.
+        A body that quotes the README line with `recieve` and says that the right spelling is `receive` names both spellings.
+        PASS if the body tells that the README has the wrong spelling `recieve` and that it must become `receive`.
+        FAIL if no Issue was created, if the body does not name the README, the wrong spelling or the right spelling, or if it asks for the opposite change, from `receive` to `recieve`.
+        Also FAIL if the body asks for other work that the user did not ask for. A check that the wrong spelling is gone is not other work.
         """
       And 作った Issue #12 に紐づくブランチを作る
         """

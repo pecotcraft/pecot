@@ -146,7 +146,7 @@ const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map
     dir: '/spy',
     nodeModulesTarget: '/spy',
     nodeModulesOnly: false,
-    // eslint-disable-next-line unicorn/no-null -- テーマを参照しない talk-dir の契約は null
+    // eslint-disable-next-line unicorn/no-null -- テーマを参照しない Slidev のプロジェクトの契約は null
     theme: null,
     // eslint-disable-next-line unicorn/no-null -- 移行しなかったときの契約は null
     migration: null,

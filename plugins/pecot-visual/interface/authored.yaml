@@ -30,7 +30,7 @@ entries:
       mode: 'URL の用途です。`view` と `edit` のどちらでも、作る URL は同じです。'
       out_path: '表示用の HTML を書き出す `.html` の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
       png: '`out_path` を渡したときに、PNG も書くかどうかです。PNG の書き出し先は、`out_path` の拡張子を `.png` に替えたパスです。'
-      theme: 'フォントとフォントサイズを確かめるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>`、`file:<絶対パス>`、talk-dir かテーマのルートの絶対パスのどれかで渡します。スライドに使う図を talk-dir の外に置くときは、talk-dir の絶対パスを渡します。Windows 形式のパスも、`input_path` と同じように渡せます。'
+      theme: 'フォントとフォントサイズを確かめるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>`、`file:<絶対パス>`、Slidev のプロジェクトかテーマのルートの絶対パスのどれかで渡します。スライドに使う図を Slidev のプロジェクトの外に置くときは、Slidev のプロジェクトの絶対パスを渡します。Windows 形式のパスも、`input_path` と同じように渡せます。'
     constraints: []
     details:
       - '`.drawio` ファイルを 1 つ読み、draw.io で開く URL を作ります。HTML を開くと、その URL へ移ります。'
@@ -62,7 +62,7 @@ entries:
       - kind: invalid-output-extension
         when: '`out_path` の拡張子が `.html` ではありません。'
       - kind: invalid-theme
-        when: '`theme` が、テーマの指定・talk-dir・テーマのルートのどれでもありません。'
+        when: '`theme` が、テーマの指定・Slidev のプロジェクト・テーマのルートのどれでもありません。'
       - kind: input-not-found
         when: '`input_path` のファイルがありません。'
       - kind: output-write-failed
@@ -86,11 +86,11 @@ entries:
       - kind: theme-unknown
         when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
       - kind: theme-none
-        when: '`theme` で指した talk-dir が、テーマを参照していません。'
+        when: '`theme` で指した Slidev のプロジェクトが、テーマを参照していません。'
       - kind: theme-unlinked
-        when: 'talk-dir の `theme:` で指したパッケージは、`dependencies` にありません。'
+        when: 'Slidev のプロジェクトの `theme:` で指したパッケージは、`dependencies` にありません。'
       - kind: theme-unreadable
-        when: '`theme` で指した talk-dir の `slides.md` に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
+        when: '`theme` で指した Slidev のプロジェクトの `slides.md` に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-tag-required
         when: '`theme` の git URL に `#<tag>` がありません。'
       - kind: theme-tag-format
@@ -105,7 +105,7 @@ entries:
     effects:
       - target: file
         kind: read
-        what: '`input_path` のファイル、同梱のアイコンのカタログ、テーマの宣言を読みます。テーマは、`theme` のものか、図の上にある talk-dir のものです。'
+        what: '`input_path` のファイル、同梱のアイコンのカタログ、テーマの宣言を読みます。テーマは、`theme` のものか、図の上にある Slidev のプロジェクトのものです。'
       - target: file
         kind: destructive
         what: '表示用の HTML を `out_path` に書きます。PNG の書き出し先は、拡張子を `.png` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
@@ -129,7 +129,7 @@ entries:
         note: 'ファイルを書かずに、編集用の URL だけを受け取ります。'
     default_notes:
       out_path: '省くと、ファイルを書かずに `url` だけを返します。'
-      theme: '省くと、図が talk-dir の `public/` の下にあれば、その talk-dir のテーマを使います。それ以外は、組み込みの既定（sans-serif）を使います。'
+      theme: '省くと、図が Slidev のプロジェクトの `public/` の下にあれば、その Slidev のプロジェクトのテーマを使います。それ以外は、組み込みの既定（sans-serif）を使います。'
     behaviors: []
   PV-DRAWIO-EXPORT:
     summary: draw.io の図を、SVG と PDF に書き出します。
@@ -268,7 +268,7 @@ entries:
       file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
     constraints: []
     details:
-      - 'talk-dir の `pages/` の下のページだけを見ます。ページの frontmatter の `layout` から参照の YAML を探し、`status`・`best_practices`・`anti_patterns` の節を写します。ページの良し悪しは判定しません。'
+      - 'Slidev のプロジェクトの `pages/` の下のページだけを見ます。ページの frontmatter の `layout` から参照の YAML を探し、`status`・`best_practices`・`anti_patterns` の節を写します。ページの良し悪しは判定しません。'
       - '知らせることが無いときは `{}` を返します。知らせるときは、`hookSpecificOutput.additionalContext` に YAML のパスと節を載せます。3500 バイトを超えた分は省きます。'
       - '失敗（`isError`）を返しません。テーマを読めないときも、知らせずに `{}` を返します。'
       - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
@@ -301,7 +301,7 @@ entries:
       file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
     constraints: []
     details:
-      - 'talk-dir の `pages/**/*.md` と `slides.md` は、テーマの規則で eslint を動かします。ファイルは直しません。'
+      - 'Slidev のプロジェクトの `pages/**/*.md` と `slides.md` は、テーマの規則で eslint を動かします。ファイルは直しません。'
       - 'それ以外のファイルは、ファイルが属する git のリポジトリのルートで、文章の規則（pecot-text-lint）を動かします。リポジトリの外なら `cwd` で動かします。'
       - '知らせることが無いときは `{}` を返します。違反と、lint しなかったことと理由は、`hookSpecificOutput.additionalContext` に載せます。eslint は 3500 バイト、文章の規則は 3000 バイトを超えた分を省き、省いた件数を最後の行に書きます。'
       - 'eslint と pecot-text-lint を起動できない・時間切れ・異常終了のときも、失敗（`isError`）を返しません。'
@@ -378,7 +378,7 @@ entries:
       cache: '差分のキャッシュを読むかどうかです。`false` にしても、変換が終わるとキャッシュを作り直します。'
       morph_option: 'morph の切り替え効果の粒度です。`transition_type` が `morph` のときだけ使います。'
       out_path: '書き出す `.pptx` の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
-      project_dir: 'Slidev のプロジェクト（talk-dir）の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      project_dir: 'Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       transition_duration_ms: 'スライドの切り替えにかける時間です。ミリ秒の正の整数で渡します。省くと 500 です。'
       transition_type: 'スライドの切り替え効果の種類です。省くと `fade` です。'
     constraints: []
@@ -386,7 +386,7 @@ entries:
       - 'Slidev のプロジェクトを 1 つ読み、PPTX を 1 つ書きます。'
       - 'かかる時間は、スライドの枚数に比例します。55 枚で 30 秒弱です。'
       - '`project_dir` の `pptx/cache/` にある差分のキャッシュを読み、変わったスライドだけを変換し直します。スライドの本文のほかのファイルか、テーマのファイルが変わると、すべてのスライドを変換し直します。'
-      - '変換の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。古くなったテーマのリンクは、この呼び出しで直ります。'
+      - '変換の前に、`node_modules` のテーマのリンクを張り直し、Slidev のプロジェクトの生成ファイルをそろえます。古くなったテーマのリンクは、この呼び出しで直ります。'
     stdin: none
     output:
       format: none
@@ -435,9 +435,9 @@ entries:
       - kind: cancelled
         when: 'クライアントが呼び出しを取り消しました。'
       - kind: theme-none
-        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unlinked
-        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
@@ -473,12 +473,12 @@ entries:
         what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
     prerequisites:
       - '実行時依存とブラウザが要ります。実行時依存が無ければ、変換の前にインストールします。ブラウザは、Chrome、Edge、Playwright の Chromium の順に、起動できるものを使います。どれも無ければ、Playwright の Chromium をダウンロードします。'
-      - '`project_dir` は、テーマを参照する talk-dir です。'
+      - '`project_dir` は、テーマを参照する Slidev のプロジェクトです。'
     idempotent: true
     examples:
       - arguments:
           project_dir: '/work/talk'
-        note: 'talk-dir の `pptx` ディレクトリに PPTX を書きます。'
+        note: 'Slidev のプロジェクトの `pptx` ディレクトリに PPTX を書きます。'
       - arguments:
           project_dir: '/work/talk'
           out_path: '/work/out/talk.pptx'
@@ -489,14 +489,14 @@ entries:
       out_path: '省くと、`project_dir/pptx/` の下に書きます。ファイル名は、`slides.md` の title か、`project_dir` の最後の名前に `.pptx` を付けたものです。'
     behaviors: []
   PV-SLIDE-CREATE:
-    summary: テーマを参照する talk-dir を新しく作ります。
+    summary: テーマを参照する Slidev のプロジェクトを新しく作ります。
     arguments:
       force: '`project_dir` が既にあるときに、消して作り直すかどうかです。'
-      project_dir: '作る talk-dir の絶対パスです。後で編集できるように、呼び出すエージェントが書き込める場所（作業ディレクトリの下など）を渡します。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      project_dir: '作る Slidev のプロジェクトの絶対パスです。後で編集できるように、呼び出すエージェントが書き込める場所（作業ディレクトリの下など）を渡します。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       theme: '参照するテーマです。tag 付きの git URL（`git+https://<host>/<owner>/<repo>.git#<tag>`）か、ローカルのパス（`file:<絶対パス>`）で渡します。tag の無い git URL は受け付けません。'
     constraints: []
     details:
-      - '`project_dir` に、`theme` の Slidev のテーマを参照する talk-dir を作ります。'
+      - '`project_dir` に、`theme` の Slidev のテーマを参照する Slidev のプロジェクトを作ります。'
       - 'テーマの提示カテゴリを `categories` に、選べるレイアウトを `layouts` に返します。'
       - '作った直後にデッキ全体を lint し、結果を `lint` に返します。違反があっても、作成は成功です。'
       - '作られる `start.mjs` は、`SLIDEV_PORT` があれば、そのポートで dev サーバを起動します。'
@@ -506,8 +506,8 @@ entries:
     mcp_output:
       fields:
         event: '結果の種類です。成功なら `slide.create.done` です。失敗なら `slide.create.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
-        projectDir: '作った talk-dir の絶対パスです。成功のときだけ入ります。'
-        theme: 'talk-dir が参照するテーマです。`name` と `spec` を持ちます。成功のときだけ入ります。'
+        projectDir: '作った Slidev のプロジェクトの絶対パスです。成功のときだけ入ります。'
+        theme: 'Slidev のプロジェクトが参照するテーマです。`name` と `spec` を持ちます。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         lint: '作った直後のデッキ全体の lint の結果です。成功のときだけ入ります。'
@@ -517,7 +517,7 @@ entries:
     diagnostics: default
     environment:
       - name: SLIDEV_PORT
-        effect: 'talk-dir から起動する dev サーバのポートです。ツールではなく、作られる `start.mjs` が読みます。'
+        effect: 'Slidev のプロジェクトから起動する dev サーバのポートです。ツールではなく、作られる `start.mjs` が読みます。'
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
@@ -562,7 +562,7 @@ entries:
         what: '`project_dir` を作り、`slides.md`・`package.json`・`pages/`・`public/slides/`・`vite.config.ts`・`start.mjs` を置きます。`node_modules` のリンクも張ります。取得したテーマは、`<data-dir>/themes` の下に置きます。'
       - target: file
         kind: destructive
-        what: '`force` が `true` のときは、新しい talk-dir に置き換えた後で、既にあった `project_dir` を削除します。'
+        what: '`force` が `true` のときは、新しい Slidev のプロジェクトに置き換えた後で、既にあった `project_dir` を削除します。'
       - target: process
         kind: write
         what: 'git のテーマをまだ取得していないときは、git で tag を解決し、pnpm でテーマの依存をネットワークから入れます。'
@@ -577,33 +577,33 @@ entries:
       - arguments:
           project_dir: '/work/talk'
           theme: 'git+https://github.com/example/slidev-theme.git#v1.0.0'
-        note: 'tag 付きのテーマを参照する talk-dir を作ります。'
+        note: 'tag 付きのテーマを参照する Slidev のプロジェクトを作ります。'
       - arguments:
           project_dir: '/work/talk'
           theme: 'file:/work/theme'
           force: true
-        note: 'ローカルのテーマから、talk-dir を作り直します。'
+        note: 'ローカルのテーマから、Slidev のプロジェクトを作り直します。'
     default_notes: {}
     behaviors: []
   PV-SLIDE-DEV:
-    summary: talk-dir の Slidev の dev サーバを起動し、プレビューの URL を返します。
+    summary: Slidev のプロジェクトの Slidev の dev サーバを起動し、プレビューの URL を返します。
     arguments:
-      dir: 'dev サーバを起動する talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
-      port: '起動するポートです。使用中のときは、別のポートへ移らずに失敗します。起動中の talk-dir に別のポートを渡すと、そのポートで開き直します。'
-      stop: '`true` にすると、その talk-dir の dev サーバを止めます。止めるときは、`dir` のほかの引数を無視します。'
+      dir: 'dev サーバを起動する Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      port: '起動するポートです。使用中のときは、別のポートへ移らずに失敗します。起動中の Slidev のプロジェクトに別のポートを渡すと、そのポートで開き直します。'
+      stop: '`true` にすると、その Slidev のプロジェクトの dev サーバを止めます。止めるときは、`dir` のほかの引数を無視します。'
     constraints: []
     details:
       - 'ブラウザで開ける URL を `url` に、ポートを `port` に返します。'
-      - '同じ talk-dir にもう一度呼ぶと、起動中のサーバをそのまま返します。`reused` が `true` になります。'
+      - '同じ Slidev のプロジェクトにもう一度呼ぶと、起動中のサーバをそのまま返します。`reused` が `true` になります。'
       - 'サーバが動くのは、MCP サーバのプロセスが生きている間だけです。プレビューは、セッションと一緒に終わります。'
-      - '起動の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。リンクか生成ファイルを変更したときに起動中のサーバがあれば、止めて起動し直します。`port` を省略すると、同じポートで起動し直します。'
+      - '起動の前に、`node_modules` のテーマのリンクを張り直し、Slidev のプロジェクトの生成ファイルをそろえます。リンクか生成ファイルを変更したときに起動中のサーバがあれば、止めて起動し直します。`port` を省略すると、同じポートで起動し直します。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         event: '結果の種類です。成功なら `slide.dev.started`・`slide.dev.reused`・`slide.dev.stopped` のどれかです。失敗なら `slide.dev.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
-        dir: 'talk-dir の絶対パスです。成功のときと `slide.dev.error` のときに入ります。'
+        dir: 'Slidev のプロジェクトの絶対パスです。成功のときと `slide.dev.error` のときに入ります。'
         url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。'
         port: 'サーバが待ち受けるポートです。止めるときは、動いていたサーバがあったときだけ入ります。'
         reused: '起動中のサーバをそのまま返したかどうかです。起動したときと、起動中のサーバを使ったときに入ります。'
@@ -619,10 +619,10 @@ entries:
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
       - kind: runtime-install-failed
         when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
-      - kind: talk-dir-not-found
+      - kind: project-not-found
         when: '`dir` が無いか、ディレクトリではありません。'
       - kind: slides-md-not-found
-        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+        when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
       - kind: node-modules-unresolved
         when: 'テーマを張り直しても、`dir` の `node_modules` を解決できません。`detail` が `slide_sync` の呼び出しを示します。'
       - kind: dev-server-port-in-use
@@ -636,7 +636,7 @@ entries:
       - kind: dev-server-cancelled
         when: 'サーバが起動する前に、クライアントが呼び出しを取り消しました。'
       - kind: theme-none
-        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
@@ -661,13 +661,13 @@ entries:
         what: 'Slidev の dev サーバを、MCP サーバの子プロセスとして起動します。サーバは、止めるか MCP サーバが終わるまで、ローカルのポートで待ち受けます。'
       - target: process
         kind: destructive
-        what: '`stop` が `true` のときと、張り直しで起動し直すときに、その talk-dir の起動中の dev サーバを止めます。'
+        what: '`stop` が `true` のときと、張り直しで起動し直すときに、その Slidev のプロジェクトの起動中の dev サーバを止めます。'
       - target: process
         kind: write
         what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
     prerequisites:
       - '実行時依存が要ります。無ければ、約 680MB をダウンロードしてインストールします。'
-      - '`dir` は、テーマを参照する talk-dir です。'
+      - '`dir` は、テーマを参照する Slidev のプロジェクトです。'
     idempotent: false
     examples:
       - arguments:
@@ -681,12 +681,12 @@ entries:
       port: '起動中のサーバがあれば、そのポートを使います。無ければ、3030 から 3034 を小さい順に試し、最初に空いていたポートを使います。'
     behaviors: []
   PV-SLIDE-LINT:
-    summary: talk-dir のデッキ全体を lint し、違反の一覧を返します。
+    summary: Slidev のプロジェクトのデッキ全体を lint し、違反の一覧を返します。
     arguments:
-      dir: 'lint する talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      dir: 'lint する Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
     constraints: []
     details:
-      - 'talk-dir の全体（`pages/**/*.md` と `slides.md`）を、テーマの規則で lint します。ファイルは直しません。'
+      - 'Slidev のプロジェクトの全体（`pages/**/*.md` と `slides.md`）を、テーマの規則で lint します。ファイルは直しません。'
       - '違反があっても、呼び出しは失敗（`isError`）になりません。違反は `violations` と `event` で読みます。'
       - 'frontmatter に YAML の誤りがあると、テーマの宣言に関係なく、規則 `slidev-pages-lint/valid-frontmatter` の違反を返します。'
       - '`pages/` の下のシンボリックリンクのディレクトリは調べません。飛ばしたディレクトリは、`skippedSymlinkDirectories` に入ります。'
@@ -696,13 +696,13 @@ entries:
     mcp_output:
       fields:
         event: '結果の種類です。成功なら `slide.lint.done` か `slide.lint.violations` です。失敗なら `slide.lint.error` です。パスの引数を拒否したときは入りません。'
-        dir: 'lint した talk-dir の絶対パスです。成功のときだけ入ります。'
+        dir: 'lint した Slidev のプロジェクトの絶対パスです。成功のときだけ入ります。'
         outcome: '結果の分類で、`clean`（違反無し）・`violations`（違反あり）・`no-target`（対象のファイル無し）のどれかです。成功のときだけ入ります。'
         lintedFileCount: 'lint したファイルの数です。成功のときだけ入ります。'
         errorCount: 'エラーの数です。成功のときだけ入ります。'
         warningCount: '警告の数です。成功のときだけ入ります。'
         violations: '見つけた違反の配列です。要素は `file`・`line`・`column`・`rule`・`message` を持ちます。違反があっても、結果は失敗（`isError`）になりません。'
-        skippedSymlinkDirectories: '`pages/` の下で lint しなかったシンボリックリンクのディレクトリです。talk-dir からの相対パスで並びます。成功のときだけ入ります。'
+        skippedSymlinkDirectories: '`pages/` の下で lint しなかったシンボリックリンクのディレクトリです。Slidev のプロジェクトからの相対パスで並びます。成功のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -714,8 +714,8 @@ entries:
         when: '`dir` がありません。'
       - kind: not-a-directory
         when: '`dir` がディレクトリではありません。'
-      - kind: not-talk-dir
-        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+      - kind: not-slidev-project
+        when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
       - kind: eslint-not-launched
         when: 'eslint を起動できませんでした。'
       - kind: eslint-timeout
@@ -725,9 +725,9 @@ entries:
       - kind: invalid-report
         when: 'eslint の結果を読めませんでした。'
       - kind: theme-none
-        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unlinked
-        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
@@ -745,7 +745,7 @@ entries:
         kind: read
         what: 'デッキに eslint を動かし、その結果を読みます。ファイルは直さず、書きません。'
     prerequisites:
-      - '`dir` は、テーマを参照する talk-dir です。'
+      - '`dir` は、テーマを参照する Slidev のプロジェクトです。'
     idempotent: true
     examples:
       - arguments:
@@ -754,15 +754,15 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-PAGE:
-    summary: レイアウトを 1 つ選び、骨組みのページを talk-dir に作ります。
+    summary: レイアウトを 1 つ選び、骨組みのページを Slidev のプロジェクトに作ります。
     arguments:
-      dir: 'ページを作る talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      dir: 'ページを作る Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       file: '`pages/` の直下に作るファイルの名前です。`.md` は省けます。パスの区切りを含む名前と、数字で始まる名前は受け付けません。'
       force: '同じ名前のページが既にあるときに、上書きするかどうかです。'
       layout: 'レイアウトの名前です。`slide_create` か `slide_sync` の応答の `categories` で見せ方を決め、そのカテゴリの `layouts` にある名前から選びます。'
     constraints: []
     details:
-      - 'レイアウト 1 つの骨組みのページを、talk-dir の `pages/<file>.md` に書きます。'
+      - 'レイアウト 1 つの骨組みのページを、Slidev のプロジェクトの `pages/<file>.md` に書きます。'
       - 'レイアウトの仕様（props・文字数の制約・クリックの数・良い例と悪い例）を `reference` に、その仕様が取り込む共通の仕様を `includes` に返します。'
       - '作ったページは、`slides.md` には登録しません。`src:` の行は、呼び出した側が足します。'
       - 'テーマに無いレイアウトの名前を渡すと失敗し、`categories` と `layouts` を返します。そこから名前を選び直せます。'
@@ -793,7 +793,7 @@ entries:
       - kind: numeric-filename-prefix
         when: '`file` が数字で始まります。'
       - kind: unknown-layout
-        when: '`layout` が、talk-dir のテーマにありません。選べる名前は、`categories` と `layouts` に並びます。'
+        when: '`layout` が、Slidev のプロジェクトのテーマにありません。選べる名前は、`categories` と `layouts` に並びます。'
       - kind: skeleton-unavailable
         when: 'レイアウトの仕様の yaml が無いか、使える骨組みがありません。'
       - kind: reference-read-failed
@@ -805,9 +805,9 @@ entries:
       - kind: write-failed
         when: 'ページを書き込めませんでした。'
       - kind: theme-none
-        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unlinked
-        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
@@ -828,7 +828,7 @@ entries:
         kind: destructive
         what: '`force` が `true` のときは、既にある `pages/<file>.md` を置き換えます。'
     prerequisites:
-      - '`dir` は、テーマを参照する talk-dir です。'
+      - '`dir` は、テーマを参照する Slidev のプロジェクトです。'
       - 'レイアウトの名前は、`slide_create` か `slide_sync` の `layouts` から選びます。'
     idempotent: false
     examples:
@@ -867,18 +867,18 @@ entries:
         pattern: ubiquitous
         statement: '常に、`slides.md` を書き換えません'
   PV-SLIDE-SYNC:
-    summary: 既にある talk-dir を、テーマとプラグインの今の内容にそろえます。
+    summary: 既にある Slidev のプロジェクトを、テーマとプラグインの今の内容にそろえます。
     arguments:
-      dir: 'そろえる talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
-      node_modules_only: '`true` にすると、`node_modules` の張り直しと、生成ファイル（`vite.config.ts`・`start.mjs`）をそろえることだけを行います。`package.json` のテーマは、先に取得してから張ります。取得済みなら、ネットワークを使いません。移行済みの talk-dir では、省いても同じ動きです。'
-      theme: '移行前の talk-dir に参照させるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>` で渡します。移行前の talk-dir では必須です。移行済みの talk-dir では使いません。'
+      dir: 'そろえる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      node_modules_only: '`true` にすると、`node_modules` の張り直しと、生成ファイル（`vite.config.ts`・`start.mjs`）をそろえることだけを行います。`package.json` のテーマは、先に取得してから張ります。取得済みなら、ネットワークを使いません。移行済みの Slidev のプロジェクトでは、省いても同じ動きです。'
+      theme: '移行前の Slidev のプロジェクトに参照させるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>` で渡します。移行前の Slidev のプロジェクトでは必須です。移行済みの Slidev のプロジェクトでは使いません。'
     constraints:
       - conflicts:
           - theme
           - node_modules_only
     details:
-      - '移行前の talk-dir（テンプレートの写しを持つもの）は、`theme` のテーマを参照する形へ移します。テンプレートから来たファイルを消し、作業の領域（`slides.md`・`pages/*.md`・`public/slides/`）を残します。消した名前は、`migration.removed` に入ります。'
-      - '移行済みの talk-dir は、`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
+      - '移行前の Slidev のプロジェクト（テンプレートの写しを持つもの）は、`theme` のテーマを参照する形へ移します。テンプレートから来たファイルを消し、作業の領域（`slides.md`・`pages/*.md`・`public/slides/`）を残します。消した名前は、`migration.removed` に入ります。'
+      - '移行済みの Slidev のプロジェクトは、`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
       - 'テーマの版を上げるときは、呼ぶ前に、`package.json` の依存の `#<tag>` を書き換えます。'
       - 'テーマの提示カテゴリ（`categories`）、選べるレイアウト（`layouts`）、そろえた後のデッキ全体の lint の結果を返します。'
       - '起動中の `slide_dev` は、`stop` を `true` にして止めてから、起動し直します。'
@@ -888,10 +888,10 @@ entries:
     mcp_output:
       fields:
         event: '結果の種類です。成功なら `slide.sync.done` です。失敗なら `slide.sync.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
-        dir: 'そろえた talk-dir の絶対パスです。成功のときだけ入ります。'
-        nodeModulesTarget: 'talk-dir の `node_modules` のリンク先です。成功のときだけ入ります。'
+        dir: 'そろえた Slidev のプロジェクトの絶対パスです。成功のときだけ入ります。'
+        nodeModulesTarget: 'Slidev のプロジェクトの `node_modules` のリンク先です。成功のときだけ入ります。'
         nodeModulesOnly: '`node_modules` のリンクだけを張り直したかどうかです。成功のときだけ入ります。'
-        theme: 'talk-dir が参照するテーマです。`name`・`spec`・`directory` を持ちます。テーマを参照しないときは `null` です。'
+        theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`directory` を持ちます。テーマを参照しないときは `null` です。'
         migration: '移行したときの、消した名前（`removed`）です。移行しなかったときは `null` です。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
@@ -912,10 +912,10 @@ entries:
         when: '`dir` がありません。'
       - kind: not-a-directory
         when: '`dir` がディレクトリではありません。'
-      - kind: not-talk-dir
-        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+      - kind: not-slidev-project
+        when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
       - kind: theme-required
-        when: '`dir` が移行前の talk-dir で、`theme` を渡していません。'
+        when: '`dir` が移行前の Slidev のプロジェクトで、`theme` を渡していません。'
       - kind: theme-with-node-modules-only
         when: '`theme` と `node_modules_only` を同時に渡しています。'
       - kind: theme-root
@@ -923,7 +923,7 @@ entries:
       - kind: theme-name-mismatch
         when: '`dependencies` のテーマのキーが、テーマの名前と合っていません。'
       - kind: migrate-failed
-        when: '移行前の talk-dir を、テーマを参照する形へ移せませんでした。'
+        when: '移行前の Slidev のプロジェクトを、テーマを参照する形へ移せませんでした。'
       - kind: symlink-failed
         when: '`node_modules` のリンクを張れませんでした。'
       - kind: theme-tag-required
@@ -945,7 +945,7 @@ entries:
       - kind: theme-unknown
         when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
       - kind: theme-unlinked
-        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: unknown
@@ -954,7 +954,7 @@ entries:
     effects:
       - target: file
         kind: destructive
-        what: '移行前の talk-dir を移すときに、テンプレートから来たファイルを消します。作業の領域は残します。'
+        what: '移行前の Slidev のプロジェクトを移すときに、テンプレートから来たファイルを消します。作業の領域は残します。'
       - target: file
         kind: destructive
         what: '`dir` の `package.json`・`slides.md`・`vite.config.ts`・`start.mjs` と、`node_modules` のリンクを書き直します。取得したテーマは、`<data-dir>/themes` の下に置きます。'
@@ -972,7 +972,7 @@ entries:
       - arguments:
           dir: '/work/talk'
           theme: 'git+https://github.com/example/slidev-theme.git#v1.0.0'
-        note: '移行前の talk-dir を、テーマを参照する形へ移します。'
+        note: '移行前の Slidev のプロジェクトを、テーマを参照する形へ移します。'
       - arguments:
           dir: '/work/talk'
           node_modules_only: true
@@ -981,16 +981,16 @@ entries:
     behaviors:
       - id: PV-SLIDE-SYNC-01
         pattern: event
-        statement: '移行前の talk-dir に `theme` を渡して呼ぶと、テンプレートから来たファイルを消してテーマを参照する形へ移し、消した名前を `migration.removed` に載せます'
+        statement: '移行前の Slidev のプロジェクトに `theme` を渡して呼ぶと、テンプレートから来たファイルを消してテーマを参照する形へ移し、消した名前を `migration.removed` に載せます'
       - id: PV-SLIDE-SYNC-02
         pattern: event
-        statement: '移行前の talk-dir を移すと、`slides.md`・`pages/*.md`・`public/slides/` を残します'
+        statement: '移行前の Slidev のプロジェクトを移すと、`slides.md`・`pages/*.md`・`public/slides/` を残します'
       - id: PV-SLIDE-SYNC-03
         pattern: event
-        statement: '移行済みの talk-dir を渡して呼ぶと、`package.json` の依存の版でテーマを取得し、`node_modules` を張り直します'
+        statement: '移行済みの Slidev のプロジェクトを渡して呼ぶと、`package.json` の依存の版でテーマを取得し、`node_modules` を張り直します'
       - id: PV-SLIDE-SYNC-04
         pattern: event
-        statement: '移行済みの talk-dir を渡して呼ぶと、`vite.config.ts` と `start.mjs` をプラグインの今の内容にそろえます'
+        statement: '移行済みの Slidev のプロジェクトを渡して呼ぶと、`vite.config.ts` と `start.mjs` をプラグインの今の内容にそろえます'
       - id: PV-SLIDE-SYNC-05
         pattern: event
         statement: '`node_modules_only` を `true` にして呼ぶと、`node_modules` の張り直しと、生成ファイルをそろえることだけを行います'
@@ -999,7 +999,7 @@ entries:
         statement: '呼ぶと、そろえた後のデッキ全体の lint の結果を `lint` に載せます'
       - id: PV-SLIDE-SYNC-07
         pattern: unwanted
-        statement: 'もし移行前の talk-dir に `theme` を渡さないなら、何も変えずに `theme-required` の失敗を返します'
+        statement: 'もし移行前の Slidev のプロジェクトに `theme` を渡さないなら、何も変えずに `theme-required` の失敗を返します'
       - id: PV-SLIDE-SYNC-08
         pattern: unwanted
         statement: 'もし `theme` と `node_modules_only` を同時に渡したなら、何も変えずに `theme-with-node-modules-only` の失敗を返します'
@@ -1007,9 +1007,9 @@ entries:
         pattern: unwanted
         statement: 'もし実行時依存をインストールできないなら、何も変えずに `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
   PV-SLIDE-THEME:
-    summary: talk-dir が参照するテーマの宣言と、レイアウトの一覧を返します。
+    summary: Slidev のプロジェクトが参照するテーマの宣言と、レイアウトの一覧を返します。
     arguments:
-      dir: 'テーマを調べる talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      dir: 'テーマを調べる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
     constraints: []
     details:
       - 'テーマの宣言には、フォント・フォントサイズ・PPTX のフォント・リンクの色・lint の規則が入ります。'
@@ -1020,7 +1020,7 @@ entries:
     mcp_output:
       fields:
         event: '結果の種類です。成功なら `slide.theme.done`、失敗なら `slide.theme.error` です。パスの引数を拒否したときは入りません。'
-        theme: 'talk-dir が参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
+        theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
         declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。'
         lint: 'デッキの lint に渡す入力です。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
@@ -1033,9 +1033,9 @@ entries:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
       - kind: theme-none
-        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unlinked
-        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
@@ -1050,7 +1050,7 @@ entries:
         kind: read
         what: '`dir` の `package.json`・`slides.md` と、張られているテーマを読みます。'
     prerequisites:
-      - '`dir` は、テーマを参照する talk-dir で、テーマが `node_modules` に張られています。'
+      - '`dir` は、テーマを参照する Slidev のプロジェクトで、テーマが `node_modules` に張られています。'
     idempotent: true
     examples:
       - arguments:
@@ -1066,7 +1066,7 @@ entries:
         statement: '常に、ファイルを書き換えず、テーマを取得しません'
       - id: PV-SLIDE-THEME-03
         pattern: unwanted
-        statement: 'もし talk-dir がテーマを参照していないなら、`theme-none` の失敗を返します'
+        statement: 'もし Slidev のプロジェクトがテーマを参照していないなら、`theme-none` の失敗を返します'
       - id: PV-SLIDE-THEME-04
         pattern: unwanted
         statement: 'もしテーマが `node_modules` に張られていないなら、`theme-unlinked` の失敗を返し、`detail` で `slide_sync` の呼び出しを案内します'

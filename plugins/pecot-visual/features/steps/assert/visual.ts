@@ -65,9 +65,9 @@ export async function withServer<T>(world: AssertWorld, use: (client: Client) =>
 }
 
 /**
-talk-dir の名前と、それが参照するテーマの写しの名前（省略すると <name>-theme）。prepareTheme は写したテーマを書き換える
+Slidev のプロジェクトの名前と、それが参照するテーマの写しの名前（省略すると <name>-theme）。prepareTheme は写したテーマを書き換える
 */
-export interface TalkDirectoryOptions {
+export interface ProjectDirectoryOptions {
   readonly name: string
   readonly themeName?: string
   readonly prepareTheme?: (theme: string) => void
@@ -88,19 +88,19 @@ export function copyTheme(world: AssertWorld, name: string): string {
 }
 
 /**
-テーマの fixture を写し、それを参照する talk-dir を slide_create で作る。talk-dir のパスを返す
+テーマの fixture を写し、それを参照する Slidev のプロジェクトを slide_create で作る。Slidev のプロジェクトのパスを返す
 */
-export async function createTalkDirectory(world: AssertWorld, options?: TalkDirectoryOptions): Promise<string> {
+export async function createProjectDirectory(world: AssertWorld, options?: ProjectDirectoryOptions): Promise<string> {
   const name = options?.name ?? 'talk'
   const theme = copyTheme(world, options?.themeName ?? `${name}-theme`)
   options?.prepareTheme?.(theme)
-  const talkDirectory = path.join(world.childCwd, name)
-  const created = await withServer(world, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: talkDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))
+  const projectDirectory = path.join(world.childCwd, name)
+  const created = await withServer(world, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: projectDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))
   world.attach(JSON.stringify(created, undefined, 2), { mediaType: 'application/json', fileName: `${name} の slide_create の結果` })
   if (created.isError === true) {
-    throw new Error(`slide_create が talk-dir を作れませんでした: ${JSON.stringify(created.content)}`)
+    throw new Error(`slide_create が Slidev のプロジェクトを作れませんでした: ${JSON.stringify(created.content)}`)
   }
-  return talkDirectory
+  return projectDirectory
 }
 
 /**
