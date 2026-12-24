@@ -5,10 +5,8 @@
 // timeout 階層の根拠は vitest.e2e.config.ts のコメントを基準とする。
 // 階層は it 引数 = testTimeout 660_000 > ここの spawnSync 600_000 = cli 内部の SLIDEV_BUILD_TIMEOUT_MS。
 
-/* eslint-disable security/detect-non-literal-fs-filename -- homedir 由来の Playwright cache を読むため */
 import { spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import path from 'node:path'
 
@@ -122,21 +120,6 @@ export function assertCliBuilt(): void {
   if (!existsSync(CLI_TS_DIST)) {
     throw new Error(`cli dist が存在しません: ${CLI_TS_DIST}\n先に \`pnpm build\` を実行してください`)
   }
-}
-
-/**
-Chromium cache 不在環境の skip 判定（cold ダウンロードの所要が読めず ceiling を引けない）。
-
-`chromium-*` ディレクトリの前方一致だけでは、DL 途中の半端な状態を取得済みと誤判定する。
-そのため Playwright が取得完了時に置く INSTALLATION_COMPLETE まで見る。
-cli/src/infra/playwright/chromium.ts の isChromiumInstalled に揃える。
-*/
-export function isChromiumCached(): boolean {
-  const cacheRoot = path.join(homedir(), '.cache', 'ms-playwright')
-  return existsSync(cacheRoot)
-    && readdirSync(cacheRoot)
-      .filter(entry => entry.startsWith('chromium-'))
-      .some(entry => existsSync(path.join(cacheRoot, entry, 'INSTALLATION_COMPLETE')))
 }
 
 export interface PecotvRun {
@@ -306,5 +289,3 @@ export function warningsStartingWith(
 ): readonly string[] {
   return (warnings ?? []).filter(warning => warning.startsWith(prefix))
 }
-
-/* eslint-enable security/detect-non-literal-fs-filename */

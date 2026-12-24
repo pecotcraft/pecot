@@ -134,6 +134,14 @@ export interface SlideConvertDependencies {
   */
   readonly readThemeDeclaration: (themeDirectory: string) => Promise<ThemeDeclarationResult>
   /**
+  実行時依存を使える状態にする。入力を確かめた後に呼ぶ。準備できなければ SoftwareUnavailableError を投げる。
+  */
+  readonly prepareRuntime?: () => Promise<void>
+  /**
+  描画するブラウザを使える状態にする。準備できなければ SoftwareUnavailableError を投げる。
+  */
+  readonly prepareBrowser?: () => Promise<void>
+  /**
   工程と進み具合を利用者向けの一文で受け取る (省略可)。MCP の slide_convert が progress 通知の
   文言に流す。変換工程はステップ単位の件数と割合を載せる。
   */
@@ -333,6 +341,7 @@ async function resolveFontPolicy(
   const { theme } = await dependencies.ensureThemeLinked(projectAbs, {
     signal: dependencies.signal,
     warn: (message) => { diagnostics.warning(message) },
+    prepareRuntime: dependencies.prepareRuntime,
   })
   if (theme === undefined) return {}
   const { declaration, warnings } = await dependencies.readThemeDeclaration(theme.directory)
@@ -363,6 +372,10 @@ export async function runSlideConvert(
 
   // テーマを今の値で張ってから、宣言の PPTX の値を取る。以降の build はこの node_modules で動く。
   const fontPolicy = await resolveFontPolicy(projectAbs, dependencies)
+
+  // テーマを取得しない talk-dir では、ここで初めて実行時依存を準備する。
+  await dependencies.prepareRuntime?.()
+  await dependencies.prepareBrowser?.()
 
   // 出力 PPTX 配置先のディレクトリは存在保証する。in-process pipeline は
   // outputDir 配下の slides/<prefix><N>.pptx 群を生成するため、cli 側で merge して outputAbs に書き出す。

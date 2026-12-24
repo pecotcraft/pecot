@@ -1,4 +1,4 @@
-// 11 ツールが共有する outputSchema の項目・出力捕捉・エラー整形・実行時ガード。
+// 全ツールが共有する outputSchema の項目・出力捕捉・エラー整形・実行時ガード。
 // ハンドラは inputSchema と同じ z.object で引数を parse し直して型を得る (`as` を使わないため)。
 
 import path from 'node:path'
@@ -6,21 +6,18 @@ import type { Writable } from 'node:stream'
 
 import { z } from 'zod'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
-import {
-  areRuntimeDependenciesInstalled,
-  DEPENDENCY_RECOVERY_HINT,
-  runtimeDependencyRoot,
-} from '../../infra/_shared/dependency-root.js'
-import { LOCK_CONFLICT_EXIT_CODE, LOCK_WAIT_SECONDS } from '../../infra/_shared/flock.js'
+import { SoftwareUnavailableError } from '../../domain/_shared/software-unavailable.js'
+import { areRuntimeDependenciesInstalled, runtimeDependencyRoot } from '../../infra/_shared/dependency-root.js'
 import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
-import { installRuntimeDependencies, runtimeInstallStamp, RUNTIME_MANIFEST_DIRECTORY, type RuntimeInstallResult } from '../../infra/_shared/runtime-install.js'
+import { installRuntimeDependencies, runtimeInstallStamp, RUNTIME_MANIFEST_DIRECTORY } from '../../infra/_shared/runtime-install.js'
+import { browsersRoot, installChromium } from '../../infra/playwright/chromium.js'
 import {
-  AUTO_INSTALL_ENV,
-  browsersRoot,
-  installChromium,
-  isAutoInstallEnabled,
-  isChromiumInstalled,
-} from '../../infra/playwright/chromium.js'
+  hostDependenciesDefaultDependencies,
+  hostDependenciesGuide,
+  isMissingHostDependencies,
+  type HostDependencies,
+} from '../../infra/playwright/host-dependencies.js'
+import { launchChromium, launchHeadless, type BrowserChannel } from '../../infra/playwright/launch.js'
 import type { CallToolResult } from '@modelcontextprotocol/server'
 
 import { createOutputCapture, joinCapturedText, toCallToolResult, type FailedToolResult, type ToolResult } from '../result.js'
@@ -56,12 +53,12 @@ export const PATH_REJECTION_OUTPUT_SHAPE = {
 }
 
 /**
-実行時依存か Chromium が無くて止めたときの項目 (ensureRuntimeDependencies・ensureChromium が作る)。
+実行時依存かブラウザを準備できずに止めたときの項目 (softwareFailure が作る)。
 */
 export const MISSING_RUNTIME_OUTPUT_SHAPE = {
   expectedAt: z.string().optional().describe(
     'Where the missing runtime dependencies or Playwright Chromium are expected '
-    + '(failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)',
+    + '(failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)',
   ),
 }
 
@@ -126,7 +123,8 @@ function stringArrayOf(value: unknown): readonly string[] {
 export function withCapturedOutput<Result extends ToolResult>(result: Result, captured: Readonly<CapturedText>): Result {
   const existing = stringArrayOf(result.data['warnings'])
   const warnings = [...new Set([...existing, ...(captured.warnings ?? warningsOf(captured.stderr))])]
-  const log = result.ok ? '' : joinCapturedText([captured.stdout, captured.stderr])
+  const { log: installLog } = result.data
+  const log = result.ok ? '' : joinCapturedText([typeof installLog === 'string' ? installLog : '', captured.stdout, captured.stderr])
   return {
     ...result,
     data: {
@@ -207,48 +205,32 @@ export function violationCountOf(data: Readonly<Record<string, unknown>>): numbe
 }
 
 /**
-永続層の場所を特定できないときに利用者向けの応答へ載せる既定の表記。
+準備の処理が呼び出し元から受け取るもの。ツールの call と context をそのまま渡す。
 */
-export const RUNTIME_ROOT_PLACEHOLDER = '<data-dir>/mcp-dist'
-
-/**
-chromium の取得状態を扱う依存。既定は infra/playwright/chromium.ts の実装。
-
-実際の取得は 120MB 級のダウンロードを伴うため、テストからは差し替えられる形にする
-(ツール定義がファクトリ関数で deps を受ける slide 系と同じ扱い)。
-*/
-export interface ChromiumDependencies {
-  readonly isInstalled: () => Promise<boolean>
-  readonly isAutoInstallEnabled: () => boolean
-  readonly browsersRoot: () => string | undefined
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
-  readonly install: (signal?: AbortSignal) => Promise<SpawnResult>
+export interface PreparationContext {
+  readonly signal?: AbortSignal | undefined
+  /**
+  インストールしているソフトウェアを、進捗の通知で利用者に知らせる。
+  */
+  readonly reportProgress?: ((message: string) => void) | undefined
 }
 
-export function chromiumDefaultDependencies(): ChromiumDependencies {
-  return {
-    isInstalled: isChromiumInstalled,
-    isAutoInstallEnabled,
-    browsersRoot,
-    install: signal => installChromium({ signal }),
+/**
+SoftwareUnavailableError を失敗の ToolResult に写す。ほかの例外は undefined。
+*/
+export function softwareFailure(error: unknown): FailedToolResult | undefined {
+  if (!(error instanceof SoftwareUnavailableError)) return undefined
+  const result: FailedToolResult = {
+    ok: false,
+    kind: error.kind,
+    detail: error.message,
+    data: { event: error.event, expectedAt: error.expectedAt },
   }
+  return error.output === undefined ? result : withSpawnOutput(result, error.output)
 }
 
 /**
-取得先として期待している場所。特定できないときも、文言が崩れないようにする。
-*/
-function expectedLocation(dependencies: Readonly<ChromiumDependencies>): string {
-  return dependencies.browsersRoot() ?? 'the default Playwright browsers directory'
-}
-
-/**
-取得先とネットワークの設定を確認させる誘導。
-*/
-const NETWORK_HINT
-  = '; check network reachability, the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again'
-
-/**
-TLS の鎖の検証で失敗したと判断する stderr の目印。
+TLS の鎖の検証で失敗したと判断する出力の目印。
 
 前半は node が TLS エラーに付ける OpenSSL の検証コード (npm はこれを err.code として出す)。
 `UNABLE_TO_GET_ISSUER_CERT` は部分一致なので `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` も拾う。
@@ -266,6 +248,7 @@ const TLS_FAILURE_MARKERS: readonly string[] = [
   'unable to verify the first certificate',
   'unable to get local issuer certificate',
   'self signed certificate in certificate chain',
+  'self-signed certificate in certificate chain',
 ]
 
 /**
@@ -278,97 +261,124 @@ const TLS_CERT_HINT
     + 'set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy\'s CA. '
     + 'If it is already set, check that the PEM contains the proxy\'s CA'
 
-/**
-取得プロセスの stderr が TLS の証明書検証の失敗を示すなら足す 1 文。示さなければ空文字。
-
-実行時依存側 (setup.ts の runtimeInstallFailureDetail) と chromium 側で同じ判定・同じ文言を
-使うため、ここに 1 つだけ置く。
-*/
-export function tlsCertificateHint(result: Readonly<SpawnResult>): string {
-  const stderr = result.stderr.toLowerCase()
-  return TLS_FAILURE_MARKERS.some(marker => stderr.includes(marker)) ? TLS_CERT_HINT : ''
+function tlsCertificateHint(result: Readonly<SpawnResult>): string {
+  const output = `${result.stdout}\n${result.stderr}`.toLowerCase()
+  return TLS_FAILURE_MARKERS.some(marker => output.includes(marker)) ? TLS_CERT_HINT : ''
 }
 
 /**
-取得が失敗したときに載せる理由。stderr が TLS の証明書検証の失敗を示すなら誘導を足す。
+インストールのコマンドの種類ごとの、失敗の文に入れる語。
 */
-export function chromiumInstallFailureDetail(result: Readonly<SpawnResult>): string {
-  return `${chromiumFailureReason(result)}${tlsCertificateHint(result)}`
+interface InstallCommand {
+  readonly name: string
+  /**
+  通信の失敗のときに確認する設定。
+  */
+  readonly networkHint: string
+}
+
+const NETWORK_HINT = 'check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY)'
+const NPM_INSTALL: InstallCommand = { name: 'npm install', networkHint: `${NETWORK_HINT}, then run again` }
+const CHROMIUM_DOWNLOAD: InstallCommand = {
+  name: 'the Chromium download command (playwright install)',
+  networkHint: `${NETWORK_HINT} and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works`,
 }
 
 /**
-失敗の種類ごとの理由 (誘導を足す前の本文)。
+インストールの失敗の理由と対処の方法。
 
-SpawnResult.exitCode は、起動失敗 (ENOENT・playwright 未解決) とシグナル終了でも null になる。
+SpawnResult.exitCode は、起動失敗 (ENOENT) とシグナル終了でも null になる。
 `exit null` という無意味な文言を出さないよう、原因ごとに分岐する。
 */
-function chromiumFailureReason(result: Readonly<SpawnResult>): string {
-  if (result.exitCode === LOCK_CONFLICT_EXIT_CODE) {
-    return `another process is downloading chromium (lock wait exceeded ${String(LOCK_WAIT_SECONDS)} seconds)`
-      + '; wait for it to finish, then run again'
-  }
-  if (result.timedOut) return `download timed out${NETWORK_HINT}`
+function installFailureDetail(command: Readonly<InstallCommand>, result: Readonly<SpawnResult>): string {
+  if (result.timedOut) return `${command.name} timed out; ${command.networkHint}`
   if (result.exitCode === null) {
     return result.signal === null
-      ? 'could not start the download command (see log for the reason); rebuild node_modules (pnpm install), then run again'
-      : `download command was interrupted by ${result.signal}; the download was cut off externally`
+      ? `could not start ${command.name}: ${result.stderr.trim()}`
+      : `${command.name} was interrupted by ${result.signal}; run again`
   }
-  return `download command exited with ${String(result.exitCode)}${NETWORK_HINT}`
+  return `${command.name} exited with ${String(result.exitCode)} (see log for the output); ${command.networkHint}${tlsCertificateHint(result)}`
 }
 
 /**
-chromium を要するツールのハンドラ冒頭で使う実行時ガード (続行可否を ToolResult の有無で返す形)。
-続行してよければ undefined、諦めるなら失敗の ToolResult を返す。
+ブラウザの起動とダウンロードを扱う依存。
+ダウンロードは 100MB を超えるため、テストからは差し替えられる形にする。
+*/
+export interface ChromiumDependencies {
+  /**
+  channel を省くと、Playwright の headless shell を起動する。
+  */
+  readonly launch: (channel?: BrowserChannel) => Promise<{ close: () => Promise<void> }>
+  readonly browsersRoot: () => string | undefined
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
+  readonly install: (signal?: AbortSignal) => Promise<SpawnResult>
+  readonly host: HostDependencies
+}
 
-MCP サーバは接続タイムアウト (Claude Code の MCP_TIMEOUT は 30000ms が初期値) に収めるため、
-起動時に chromium を取得しない。モデルから呼ばれるツールが 120MB のダウンロードを無断で始めないよう、
-初期状態では取得せず、`runtime_setup` ツールの呼び出しを案内する。
-PECOTV_AUTO_INSTALL_BROWSER=1 のときだけ、その場で取得してから処理を続行する。
-これは CI・コンテナ・繰り返し使う開発者が、往復を省くための抜け道になる。
+export function chromiumDefaultDependencies(): ChromiumDependencies {
+  return { launch: launchHeadless, browsersRoot, install: installChromium, host: hostDependenciesDefaultDependencies() }
+}
 
-取得中も MCP の無音タイムアウトは進まない。progress ハートビートは createMcpServer が
-全ツール一律で送っており (src/mcp/server.ts)、ツール側で送出する必要はない。
+/**
+ブラウザを起動して閉じる。起動できなければ、その失敗のメッセージを返す。
+*/
+async function launchFailure(dependencies: Readonly<ChromiumDependencies>): Promise<string | undefined> {
+  try {
+    const browser = await launchChromium(dependencies.launch)
+    await browser.close()
+    return undefined
+  }
+  catch (error: unknown) {
+    return formatError(error)
+  }
+}
+
+function isExecutableMissing(message: string | undefined): boolean {
+  return message?.includes('Executable doesn\'t exist') === true
+}
+
+/**
+ブラウザで描画できる状態にする。準備できなければ SoftwareUnavailableError を投げる。
+
+Chrome・Edge・Playwright の headless shell のどれかを起動できれば、何もしない。
+どれも無ければ headless shell をダウンロードする。
+OS のライブラリの不足は、利用者の権限が要るため、実行するコマンドを案内する。
+ほかの起動の失敗は止めない。描画の処理が、同じ原因を自分の失敗として返す。
 */
 export async function ensureChromium(
   label: string,
-  dependencies: Readonly<ChromiumDependencies> = chromiumDefaultDependencies(),
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
-  signal?: AbortSignal,
-): Promise<FailedToolResult | undefined> {
-  if (await dependencies.isInstalled()) return undefined
+  dependencies: Readonly<ChromiumDependencies>,
+  context: Readonly<PreparationContext> = {},
+): Promise<void> {
+  const { signal } = context
+  let failure = await launchFailure(dependencies)
+  const expectedAt = dependencies.browsersRoot() ?? 'the default Playwright browsers directory'
 
-  if (!dependencies.isAutoInstallEnabled()) {
-    return {
-      ok: false,
-      kind: 'chromium-not-installed',
-      detail: `cannot run ${label}: Playwright Chromium is not installed in ${expectedLocation(dependencies)}`
-        + '; call the `runtime_setup` tool to download it (about 120MB)'
-        + `; to automate the download, set ${AUTO_INSTALL_ENV}=1`,
-      data: {
-        event: 'chromium.unavailable',
-        expectedAt: expectedLocation(dependencies),
-      },
+  if (isExecutableMissing(failure)) {
+    context.reportProgress?.('downloading Chromium')
+    const result = await dependencies.install(signal)
+    context.reportProgress?.('running')
+    if (result.exitCode === 0) failure = await launchFailure(dependencies)
+    if (isExecutableMissing(failure)) {
+      const reason = result.exitCode === 0 ? `the download command succeeded, but Chromium is not in ${expectedAt}` : installFailureDetail(CHROMIUM_DOWNLOAD, result)
+      throw new SoftwareUnavailableError(
+        `cannot run ${label}: downloading Chromium failed: ${reason}`,
+        'chromium-install-failed',
+        'chromium.unavailable',
+        expectedAt,
+        result,
+      )
     }
   }
 
-  const result = await dependencies.install(signal)
-  // 取得コマンドが成功を返しても、実体が置かれたかは改めて確認する
-  // (exit 0 でダウンロードを skip した場合を成功と取り違えないため)。
-  if (result.exitCode === 0 && await dependencies.isInstalled()) return undefined
-
-  const detail = result.exitCode === 0
-    ? `download command succeeded, but chromium is not in ${expectedLocation(dependencies)}`
-    : chromiumInstallFailureDetail(result)
-  // playwright install は失敗原因を stdout に書くこともあるため、両方を log に入れる。
-  return withSpawnOutput<FailedToolResult>({
-    ok: false,
-    kind: 'chromium-install-failed',
-    detail: `cannot run ${label}: downloading chromium with ${AUTO_INSTALL_ENV}=1 failed: ${detail}`,
-    data: {
-      event: 'chromium.unavailable',
-      expectedAt: expectedLocation(dependencies),
-    },
-  }, result)
+  if (failure !== undefined && isMissingHostDependencies(failure)) {
+    throw new SoftwareUnavailableError(
+      `cannot run ${label}: ${await hostDependenciesGuide(failure, dependencies.host, signal)}`,
+      'chromium-host-deps-missing',
+      'chromium.unavailable',
+      expectedAt,
+    )
+  }
 }
 
 /**
@@ -381,7 +391,7 @@ export interface RuntimeDependencies {
   */
   readonly root: () => string | undefined
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
-  readonly install: (signal?: AbortSignal) => Promise<RuntimeInstallResult>
+  readonly install: (signal?: AbortSignal) => Promise<SpawnResult>
 }
 
 export function runtimeDefaultDependencies(): RuntimeDependencies {
@@ -406,35 +416,35 @@ export function runtimeDefaultDependencies(): RuntimeDependencies {
 }
 
 /**
-実行時依存を要するツールのハンドラ冒頭で使う実行時ガード (ensureChromium と同型)。
-続行してよければ undefined、諦めるなら失敗の ToolResult を返す。
+実行時依存を使える状態にする。準備できなければ SoftwareUnavailableError を投げる。
 
-slide_create / slide_convert / slide_sync / slide_dev の 4 ツールが引数検証の直後に呼ぶ。
-4 つとも依存ルートの実体を要る。create / sync は node_modules の張り直し、convert は pipeline の
-実行時解決、dev は @slidev/cli の bin を使う。そこで未取得のときの失敗の型を、1 か所に置いて揃える。
-
-プラグインとして導入した場合、実行時依存は同梱されているため、このガードは常に通る。
-単体配布では起動層に重量依存を載せられないため、`runtime_setup` を呼ぶまで解決できない。
-ensureChromium と違い、自動取得の抜け道は持たない。npm install は 600MB 級で、
-モデルから呼ばれるツールが無断で始めてよい規模ではないため、必ず `runtime_setup` を経由させる。
+slide_create / slide_convert / slide_sync / slide_dev が、入力と talk-dir を確かめた後に呼ぶ。
+プラグインとして導入した場合、実行時依存は同梱されているため、何もしない。
 */
-export function ensureRuntimeDependencies(
+export async function ensureRuntimeDependencies(
   label: string,
-  dependencies: Readonly<RuntimeDependencies> = runtimeDefaultDependencies(),
-): FailedToolResult | undefined {
-  if (dependencies.isInstalled()) return undefined
+  dependencies: Readonly<RuntimeDependencies>,
+  context: Readonly<PreparationContext> = {},
+): Promise<void> {
+  if (dependencies.isInstalled()) return
 
-  const expectedAt = dependencies.root() ?? RUNTIME_ROOT_PLACEHOLDER
-  return {
-    ok: false,
-    kind: 'runtime-dependencies-not-installed',
-    detail: `cannot run ${label}: runtime dependencies are not installed`
-      + ` (@slidev/cli / dom-to-pptx / @slidev/parser cannot be resolved); ${DEPENDENCY_RECOVERY_HINT}`,
-    data: {
-      event: 'runtime-dependencies.unavailable',
-      expectedAt,
-    },
-  }
+  context.reportProgress?.('installing runtime dependencies (@slidev/cli, dom-to-pptx, etc.; about 680 MB)')
+  const result = await dependencies.install(context.signal)
+  context.reportProgress?.('running')
+  // 成功を返しても、必要なパッケージを解決できるかを改めて確かめる。
+  if (result.exitCode === 0 && dependencies.isInstalled()) return
+
+  const expectedAt = dependencies.root() ?? '<data-dir>/mcp-dist'
+  const reason = result.exitCode === 0
+    ? `npm install succeeded, but the packages cannot be resolved from ${expectedAt}; delete that directory, then run again`
+    : installFailureDetail(NPM_INSTALL, result)
+  throw new SoftwareUnavailableError(
+    `cannot run ${label}: installing the runtime dependencies failed: ${reason}`,
+    'runtime-install-failed',
+    'runtime-dependencies.unavailable',
+    expectedAt,
+    result,
+  )
 }
 
 /**

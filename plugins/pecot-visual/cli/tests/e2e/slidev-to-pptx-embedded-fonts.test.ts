@@ -8,7 +8,8 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { attachFile } from '../_helpers/attach.js'
-import { assertCliBuilt, createPecotvRunner, isChromiumCached, lastEvent, createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
+import { isBrowserReady } from '../_helpers/browser-ready.js'
+import { assertCliBuilt, createPecotvRunner, lastEvent, createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
 import { parsePart } from '../_helpers/ooxml-parts.js'
 import { expectConvertRouteFromEnvironment } from '../_helpers/single-pass-route.js'
 import { readZipEntries } from '../_helpers/zip-entries.js'
@@ -77,7 +78,7 @@ afterAll(() => {
 
 // Chromium cache 不在環境では skip する（cold ダウンロードの所要が読めない。
 // golden-path-create-convert.test.ts と同じ方針）。
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 /**
 deck を作って変換し、出力の埋め込み書体を確かめる（`routeArguments` と `expectRoute` は変換方式の引数と done payload の確認）。

@@ -8,10 +8,10 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   missKeysOf,
   createFixtureThemeSpec,
@@ -83,7 +83,7 @@ afterAll(() => {
 })
 
 // Chromium cache 不在なら skip する。golden-path と違い install は試みない（4 回の変換で既に重く、cold ダウンロードの時間が読めないため）。
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変換の出力 = 全変換の出力', () => {
   it('中央 1 枚を編集した差分変換の PPTX が、全変換の PPTX と XPath で抽出した値の水準で一致する', async () => {

@@ -8,10 +8,10 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   warningsStartingWith,
   createFixtureThemeSpec,
@@ -53,7 +53,7 @@ afterAll(() => {
 })
 
 // Chromium cache 不在環境では skip する（cache-identity 系と同じ方針）。
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json payload から観測できる', () => {
   it('キャッシュの保存先が作れない場合、保存と更新の失敗を done の結果に含め、`all:manifest` にする', async () => {

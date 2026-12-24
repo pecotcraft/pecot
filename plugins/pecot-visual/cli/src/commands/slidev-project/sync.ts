@@ -94,6 +94,10 @@ export interface SlideSyncDependencies {
   */
   readonly themeStoreRoot?: () => string | undefined
   /**
+  実行時依存を使える状態にする。入力を確かめた後に呼ぶ。準備できなければ SoftwareUnavailableError を投げる。
+  */
+  readonly prepareRuntime?: () => Promise<void>
+  /**
   `file:` の相対パスを絶対化する基準。省略時はカレント。
   */
   readonly currentDirectory?: string
@@ -205,6 +209,14 @@ async function runSyncCore(
 ): Promise<SlideSyncResultSummary> {
   const dependencyRoot = dependencies.dependencyRoot ?? dependencies.pluginRoot
   const files = dependencies.files ?? new NodeThemeFiles()
+  const ensureThemeLinked = dependencies.ensureThemeLinked ?? (directory => ensureTalkThemeLinked(
+    directory,
+    linkedThemeDefaultDependencies(
+      dependencyRoot,
+      /* c8 ignore next -- 実 git の取得中に出る警告の出力先。テストは実 git に出ない */
+      { warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) }, signal: dependencies.signal },
+    ),
+  ))
   return await runSlideSync(
     { directory: options.dir, nodeModulesOnly: options.nodeModulesOnly, theme: options.theme },
     {
@@ -217,17 +229,14 @@ async function runSyncCore(
         storeRoot: dependencies.themeStoreRoot ?? themeStoreRoot,
         currentDirectory: dependencies.currentDirectory ?? process.cwd(),
         dependencyRoot,
+        prepareRuntime: dependencies.prepareRuntime,
         warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) },
         signal: dependencies.signal,
       }),
-      ensureThemeLinked: dependencies.ensureThemeLinked ?? (directory => ensureTalkThemeLinked(
-        directory,
-        linkedThemeDefaultDependencies(
-          dependencyRoot,
-          /* c8 ignore next -- 実 git の取得中に出る警告の出力先。テストは実 git に出ない */
-          { warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) }, signal: dependencies.signal },
-        ),
-      )),
+      ensureThemeLinked: async (directory) => {
+        await dependencies.prepareRuntime?.()
+        return await ensureThemeLinked(directory)
+      },
     },
   )
 }
@@ -238,13 +247,14 @@ interface MigrationThemeContext {
   readonly storeRoot: () => string | undefined
   readonly currentDirectory: string
   readonly dependencyRoot: string
+  readonly prepareRuntime: (() => Promise<void>) | undefined
   readonly warn: (message: string) => void
   readonly signal: AbortSignal | undefined
 }
 
 /**
 移行先のテーマを用意する。書き換えの前に済ませる工程で、何も書き換えない。
-指定の解釈 → 依存ルートの実体の確認 → 取得 → 宣言の読み取り。
+指定の解釈 → 実行時依存の準備と、依存ルートの実体の確認 → 取得 → 宣言の読み取り。
 指定の誤りは ThemeSpecError（usage error）、取得と宣言の失敗は原因ごとの例外のまま返す。
 */
 async function prepareMigrationTheme(
@@ -256,6 +266,7 @@ async function prepareMigrationTheme(
   const { files, currentDirectory, dependencyRoot } = context
   const spec = absoluteSpec(parseThemeSpec(themeOption), currentDirectory)
 
+  await context.prepareRuntime?.()
   assertDependencyRootAvailable(dependencyRoot)
   const storeRoot = context.storeRoot()
   if (storeRoot === undefined) {

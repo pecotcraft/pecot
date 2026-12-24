@@ -10,10 +10,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 
 import { isRecord } from '../../../src/domain/_shared/json.js'
-import { hasFlockCommand } from '../../../src/infra/_shared/flock.js'
 import {
   installRuntimeDependencies,
-  runtimeInstallLockPath,
   runtimeInstallPlan,
   runtimeInstallSpecs,
   runtimeInstallStamp,
@@ -519,38 +517,6 @@ describe('isOverrideStillNeeded', () => {
   })
 })
 
-describe('runtimeInstallLockPath', () => {
-  // ロックは永続層の直下に置く (node_modules を作る側なので chromium 側とは場所が違う)。
-  it('永続層の直下にある、固定名のパスを返す', async () => {
-    await explains('インストールのロックファイルのパスを返す `runtimeInstallLockPath` のテストです。`CLAUDE_PLUGIN_DATA` を指定した場合に、`<データ置き場>/mcp-dist/.pecotv-runtime-install.lock` のパスを返すことを確認します。')
-    const data = givenStepSync('データ置き場の指定', () => {
-      const data = temporaryRoot('lock-data')
-      vi.stubEnv('CLAUDE_PLUGIN_DATA', data)
-      return data
-    })
-
-    const lockPath = whenStepSync('ロックのパスを求める', () => runtimeInstallLockPath())
-
-    thenStepSync('永続層の直下の .pecotv-runtime-install.lock のパスを返す', () => {
-      expect(lockPath).toBe(path.join(data, 'mcp-dist', '.pecotv-runtime-install.lock'))
-    })
-  })
-
-  it('データ置き場を決められない場合は、undefined を返す', async () => {
-    await explains('インストールのロックファイルのパスを返す `runtimeInstallLockPath` のテストです。データ置き場を特定できない場合に、存在しない親を指すパスを組み立てず、`undefined` を返すことを確認します。')
-    givenStepSync('データ置き場を決められない状態', () => {
-      // flock(1) は親ディレクトリが無いとロックファイルを作れず exit 66 で終わる。
-      stubNoDataDirectory()
-    })
-
-    const lockPath = whenStepSync('ロックのパスを求める', () => runtimeInstallLockPath())
-
-    thenStepSync('存在しない親を指すパスを組み立てず、undefined を返す', () => {
-      expect(lockPath).toBeUndefined()
-    })
-  })
-})
-
 describe('本体の runtime manifest との整合', () => {
   it('manifest の runtime 依存は、すべてインストール対象に含まれる', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`dependencies` に宣言された各パッケージ（`workspace:` 参照を除く）が、すべてインストール対象の指定に含まれることを確認します。')
@@ -1052,7 +1018,6 @@ describe('installRuntimeDependencies', () => {
       expect(result.stdout).toBe('')
       // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動失敗を exitCode: null で表す
       expect(result.exitCode).toBe(null)
-      expect(result.failedStage).toBe('npm')
       expect(result.stderr).toMatch(/catalog: entries that should be replaced at distribution remain in .*: vite$/)
       expect(result.stderr).not.toContain('vue')
       expect(existsSync(runtimePackageJson(data))).toBe(false)
@@ -1235,7 +1200,7 @@ describe('installRuntimeDependencies', () => {
   })
 
   it('manifest から計画を作成できない場合は、npm を起動せずに、起動の失敗として返す', async () => {
-    await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。`@slidev/cli` を宣言していない `package.json` を渡した場合に、終了コードが `null` で、失敗の段階が `npm` になることを確認します。')
+    await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。`@slidev/cli` を宣言していない `package.json` を渡した場合に、終了コードが `null` で、標準エラーに `@slidev/cli` が含まれることを確認します。')
     const data = givenStepSync('データ置き場がある', () => {
       const data = temporaryRoot('data-broken')
       mkdirSync(data, { recursive: true })
@@ -1252,7 +1217,6 @@ describe('installRuntimeDependencies', () => {
     thenStepSync('終了コード null と PLUGIN_DATA を含む標準エラーを返す', () => {
       // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動失敗を exitCode: null で表す
       expect(result.exitCode).toBe(null)
-      expect(result.failedStage).toBe('npm')
       expect(result.stderr).toContain('@slidev/cli')
       expect(existsSync(runtimePackageJson(data))).toBe(false)
     })
@@ -1290,12 +1254,11 @@ describe('installRuntimeDependencies', () => {
     })
   })
 
-  // flock(1) が無い環境 (macOS 等) はロックなしで動く契約なので、このセルは成立しない。
-  it.skipIf(!hasFlockCommand())('同じ永続層への同時のインストールは、flock で直列に実行される', async () => {
-    await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。`flock` コマンドを使える環境で、同じ永続層に 2 つのインストールを同時に始めた場合に、実行が重ならず、どちらも終了コードが `0` になることを確認します。')
+  it('同じ永続層への同時のインストールは、1 つずつ実行される', async () => {
+    await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。同じ永続層に 2 つのインストールを同時に始めた場合に、実行が重ならず、どちらも終了コードが `0` になることを確認します。')
     const { manifestPath, npmCommand } = givenStepSync('データ置き場と、重なりを検出する npm の代役がある', () => {
       // 単体配布は MCP クライアントごとに別プロセスが立つため、複数セッションからの
-      // `runtime_setup` が同じ node_modules へ 2 本並走し得る。
+      // インストールが同じ node_modules へ 2 本並走し得る。
       const data = temporaryRoot('data-concurrent')
       mkdirSync(data, { recursive: true })
       vi.stubEnv('CLAUDE_PLUGIN_DATA', data)

@@ -3,10 +3,9 @@
 // あわせて、print ルートの無い deck が現行の方式へ即時に退避することも見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
-/* eslint-disable vitest/no-disabled-tests -- context.skip() は Chromium 未 install 時の実行時 skip。
+/* eslint-disable vitest/no-disabled-tests -- context.skip() は ブラウザを起動できないときの実行時 skip。
    恒久的に無効化したテストではない */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs'
-import { homedir } from 'node:os'
 import path from 'node:path'
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -15,6 +14,7 @@ import { XmldomXmlEngine } from '../../src/infra/pptx-ooxml/xml-engine.js'
 import { YauzlYazlPptxArchive } from '../../src/infra/pptx-ooxml/archive.js'
 import { CONTAINER_APPEAR_TIMEOUT_MS } from '../../src/infra/slidev-to-pptx/single-pass-worker.js'
 import { attachFile } from '../_helpers/attach.js'
+import { BROWSER_SKIP_NOTE, isBrowserReady } from '../_helpers/browser-ready.js'
 import { spawnToolSync } from '../_helpers/pecotv-e2e-run.js'
 import {
   expectConvertRouteFromEnvironment,
@@ -55,15 +55,7 @@ const FIXTURE_STEP_COUNT = 1
 
 const temporaryRoot = useTemporaryDirectory('pecotv-491-smoke-', { hook: 'all' })
 
-function isChromiumCached(): boolean {
-  // Playwright は PLAYWRIGHT_BROWSERS_PATH が指す場所へ install する。未設定時のみ
-  // 既定の ~/.cache/ms-playwright を見る。
-  const cacheRoot = process.env['PLAYWRIGHT_BROWSERS_PATH'] ?? path.join(homedir(), '.cache', 'ms-playwright')
-  return existsSync(cacheRoot) && readdirSync(cacheRoot).some(entry => entry.startsWith('chromium-'))
-}
-
-const CHROMIUM_SKIP_NOTE
-  = 'Playwright Chromium 未 install（`pnpm --filter @pecot/pecotv-cli exec playwright install chromium`）'
+const isChromiumReady = await isBrowserReady()
 
 interface JsonEvent {
   readonly event?: string
@@ -160,7 +152,7 @@ describe('Issue #491 — slidev-to-pptx in-process pipeline smoke', () => {
 
   it('最小の Slidev のプロジェクトを `slide_convert` すると、PPTX を生成する (Chromium 必須)', { timeout: 240_000 }, async (context) => {
     await explains('`slide_convert` の実際の Chromium での変換のテストです。最小の Slidev のプロジェクトを変換した場合に、終了コード 0 で PPTX を書き出し、開始と完了のイベントと所要時間を出力し、1 枚目のスライドを含むことを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
 
     // fixture は元位置で実行する（tmp コピーは pnpm hoist された @slidev/theme-default を解決できない）。
     const projectDirectory = givenStepSync('元位置の最小の Slidev のプロジェクトがある', () => FIXTURE_DIR)
@@ -243,7 +235,7 @@ describe('Issue #491 — slidev-to-pptx in-process pipeline smoke', () => {
 
   it('`--no-single-pass` は環境変数にかかわらず、ステップごとの方式で全体を変換する', { timeout: 240_000 }, async (context) => {
     await explains('`--no-single-pass` のテストです。環境変数 `PECOTV_SINGLE_PASS` が 1 の場合でも、ステップごとの方式で全ステップを変換し、`timings` に `singlePass` が含まれず、警告が出ないことを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
 
     const outputPath = temporaryRoot('no-single-pass.pptx')
     const environment = givenStepSync('環境変数 PECOTV_SINGLE_PASS が 1 の環境がある', () => ({ ...process.env, PECOTV_SINGLE_PASS: '1' }))
@@ -278,7 +270,7 @@ describe('Issue #491 — slidev-to-pptx in-process pipeline smoke', () => {
 
   it('印刷用のルートがない deck では、1 パス方式をすぐにやめて警告を 1 件出し、ステップごとの方式で変換する', { timeout: 240_000 }, async (context) => {
     await explains('1 パス方式の退避のテストです。印刷用のルートを持たない deck を変換した場合に、1 パス方式をすぐにやめ、警告を 1 件出して、ステップごとの方式で全ステップを変換することを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
 
     // fixture を tmp へ複製し、print ルートを有効にする vite 設定を除く（未同期の旧 deck 相当）。
     // 依存は plugin-root の node_modules への絶対 symlink で引く（tmp からは解決できない）。

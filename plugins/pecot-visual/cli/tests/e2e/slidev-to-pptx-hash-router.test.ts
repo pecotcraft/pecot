@@ -4,11 +4,10 @@
 // CLI の full scan がビルドした dist を使い回して convertToPptx を直接呼び、onlySteps / onlySlide の URL 組み立ても確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
-/* eslint-disable vitest/no-disabled-tests -- context.skip() は Chromium 未 install 時の実行時 skip。
+/* eslint-disable vitest/no-disabled-tests -- context.skip() は ブラウザを起動できないときの実行時 skip。
    恒久的に無効化したテストではない */
 import type { SpawnSyncOptionsWithStringEncoding } from 'node:child_process'
-import { existsSync, readdirSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -18,6 +17,7 @@ import type { PipelineConfig } from '../../src/domain/slidev-to-pptx/config.js'
 import { convertToPptx } from '../../src/infra/slidev-to-pptx/pipeline.js'
 import { YauzlYazlPptxArchive } from '../../src/infra/pptx-ooxml/archive.js'
 import { attachFile } from '../_helpers/attach.js'
+import { BROWSER_SKIP_NOTE, isBrowserReady } from '../_helpers/browser-ready.js'
 import { formatOutputTails, spawnToolSync } from '../_helpers/pecotv-e2e-run.js'
 import { expectConvertRouteFromEnvironment } from '../_helpers/single-pass-route.js'
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
@@ -51,15 +51,7 @@ const SLIDE_MARKERS = { one: 'HashOne', two: 'HashTwo', three: 'HashThree' } sat
 
 const temporaryRoot = useTemporaryDirectory('pecotv-971-hash-', { hook: 'all' })
 
-function isChromiumCached(): boolean {
-  // Playwright は PLAYWRIGHT_BROWSERS_PATH が指す場所へ install する。未設定時のみ
-  // 既定の ~/.cache/ms-playwright を見る。
-  const cacheRoot = process.env['PLAYWRIGHT_BROWSERS_PATH'] ?? path.join(homedir(), '.cache', 'ms-playwright')
-  return existsSync(cacheRoot) && readdirSync(cacheRoot).some(entry => entry.startsWith('chromium-'))
-}
-
-const CHROMIUM_SKIP_NOTE
-  = 'Playwright Chromium 未 install（`pnpm --filter @pecot/pecotv-cli exec playwright install chromium`）'
+const isChromiumReady = await isBrowserReady()
 
 interface DoneEvent {
   readonly event?: string
@@ -193,7 +185,7 @@ afterAll(() => {
 describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
   it('全走査で変換すると、すべてのステップを個別のスライドとして出力する', { timeout: 240_000 }, async (context) => {
     await explains('`routerMode: hash` の deck の変換のテストです。全ステップを走査して変換した場合に、終了コード 0 でエラーがなく、すべてのステップが個別のスライドとして出力されることを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
 
     const outputPath = temporaryRoot('hash.pptx')
     const spawnOptions = givenStepSync('hash デッキの全走査変換の起動オプションがある', () => ({
@@ -241,7 +233,7 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
 
   it('`onlySteps` を指定すると、指定したスライドだけを hash の URL で変換する', { timeout: 240_000 }, async (context) => {
     await explains('`onlySteps` を指定した変換のテストです。2 番目と 3 番目のステップだけを指定した場合に、その 2 枚だけを変換し、各スライドの本文に対応する目印が含まれることを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
     requireFixtureDistribution()
 
     const { logger, infos } = givenStepSync('ログを集めるロガーがある', () => capturingLogger())
@@ -272,7 +264,7 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
 
   it('`onlySlide` を指定すると、クリックの段を走査して、そのスライドの全ステップを変換する', { timeout: 240_000 }, async (context) => {
     await explains('`onlySlide` を指定した変換のテストです。スライド 2 だけを指定し、クリックの位置を指定しない場合に、クリックの段を走査して、そのスライドの 2 つのステップを変換することを確認します。')
-    if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
+    if (!isChromiumReady) context.skip(BROWSER_SKIP_NOTE)
     requireFixtureDistribution()
 
     const { logger, infos } = givenStepSync('ログを集めるロガーがある', () => capturingLogger())

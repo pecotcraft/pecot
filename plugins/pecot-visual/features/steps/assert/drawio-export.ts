@@ -85,9 +85,8 @@ function diagramXml(labels: readonly string[]): string {
 function doubledDependencies(): DrawioExportToolDependencies {
   return {
     chromium: {
-      isInstalled: () => Promise.resolve(true),
-      isAutoInstallEnabled: () => false,
-      browsersRoot: () => '/doubled/ms-playwright',
+      ...chromiumDefaultDependencies(),
+      launch: () => Promise.resolve({ close: () => Promise.resolve() }),
       install: () => Promise.reject(new Error('Chromium をダウンロードしようとしました')),
     },
     export: {
@@ -136,28 +135,29 @@ Given('作業ディレクトリに、図 `diagram.drawio` と、以前に作成�
   writeFileSync(inWork(this, PDF_FILE), PREVIOUS_PDF)
 })
 
+const launchSlowly: Parameters<typeof exportViaEmbed>[2] = async () => {
+  const browser = await launchChromium()
+  const newPage = browser.newPage.bind(browser)
+  browser.newPage = async (...pageArguments) => {
+    const page = await newPage(...pageArguments)
+    await page.route('https://embed.diagrams.net/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: DOUBLED_EMBED }))
+    const setContent = page.setContent.bind(page)
+    page.setContent = async (...contentArguments) => {
+      await setContent(...contentArguments)
+      // tsx が関数に挿入する補助の関数 __name を、ページでも定義する
+      await page.evaluate('globalThis.__name = (value) => value')
+      await new Promise((resolve) => {
+        setTimeout(resolve, SLOW_START_MS)
+      })
+    }
+    return page
+  }
+  return browser
+}
+
 // Chromium と PDF の印刷は実物を使い、embed.diagrams.net だけをテストダブルに替える
 Given('実行環境の負荷が高く、`drawio_export` が draw.io の画面を開くまでの時間が、通常より 4 秒長い', function (this: AssertWorld) {
   const defaults = drawioExportDefaultDependencies()
-  const launchSlowly: typeof launchChromium = async () => {
-    const browser = await launchChromium()
-    const newPage = browser.newPage.bind(browser)
-    browser.newPage = async (...pageArguments) => {
-      const page = await newPage(...pageArguments)
-      await page.route('https://embed.diagrams.net/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: DOUBLED_EMBED }))
-      const setContent = page.setContent.bind(page)
-      page.setContent = async (...contentArguments) => {
-        await setContent(...contentArguments)
-        // tsx が関数に挿入する補助の関数 __name を、ページでも定義する
-        await page.evaluate('globalThis.__name = (value) => value')
-        await new Promise((resolve) => {
-          setTimeout(resolve, SLOW_START_MS)
-        })
-      }
-      return page
-    }
-    return browser
-  }
   stateOf(this).dependencies = {
     chromium: chromiumDefaultDependencies(),
     export: {
@@ -186,7 +186,7 @@ When('利用者のエージェントが次の入力で `drawio_export` を実行
   const started = performance.now()
   const result = dependencies === undefined
     ? await withServer(this, client => client.callTool({ name: 'drawio_export', arguments: input }, { timeout: CALL_TIMEOUT_MS }))
-    : await handleDrawioExport(input, { signal: new AbortController().signal }, dependencies)
+    : await handleDrawioExport(input, { signal: new AbortController().signal }, undefined, dependencies)
   state.elapsedMs = performance.now() - started
   recordResult(this, 'drawio_export', result)
 })

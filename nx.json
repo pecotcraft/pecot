@@ -42,7 +42,6 @@
       { "env": "PLAYWRIGHT_BROWSERS_PATH" },
       { "env": "PECOTV_SINGLE_PASS" },
       { "env": "PECOTV_SINGLE_PASS_CONCURRENCY" },
-      { "env": "PECOTV_AUTO_INSTALL_BROWSER" },
       { "env": "PECOTV_FORCE_PDF_FAIL" },
       { "env": "PECOTV_FORCE_PNG_FAIL" },
       { "env": "PECOTV_FORCE_SVG_FAIL" },

@@ -2,17 +2,16 @@
 // ほかの黄金パスの CUJ は別ファイルで並列に動く。timeout 階層と duration ceiling は #506 / #1097。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
-import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   createFixtureThemeSpec,
 } from '../_helpers/pecotv-e2e-run.js'
@@ -36,20 +35,13 @@ const runPecotv = createPecotvRunner({
 
 beforeAll(() => {
   assertCliBuilt()
-  // cold 環境の Chromium install は本ファイルだけが担う。install 失敗時に hang させないため、完了後も chromiumReady は解除しない。
-  if (!isChromiumCached()) {
-    spawnSync('npx', ['playwright', 'install', 'chromium'], {
-      stdio: 'inherit',
-      timeout: 300_000,
-    })
-  }
-}, 360_000)
+})
 
 afterAll(() => {
   if (temporaryRoot() !== '') rmSync(temporaryRoot(), { recursive: true, force: true })
 })
 
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(!isChromiumReady)('CUJ 1: 黄金パス (slide create → convert)', () => {
   it('クイックスタートの `slide create` が成功し、雛形の中間ファイルを作る', async () => {

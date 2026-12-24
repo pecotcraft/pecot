@@ -9,7 +9,6 @@ import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { decodeData } from '../../../cli/src/domain/drawio/url.js'
-import { isChromiumInstalled } from '../../../cli/src/infra/playwright/chromium.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram, useInProcess } from './in-process-server.js'
@@ -71,12 +70,14 @@ async function serveWithDoubles(world: AssertWorld, { installed }: ToolCondition
   const defaults = drawioCreateToolDefaultDependencies()
   await connectInProcess(world, [{
     ...drawioCreateTool,
-    handler: (input, call) => handleDrawioCreate(input, call, {
+    handler: (input, call, context) => handleDrawioCreate(input, call, context, {
       chromium: {
-        isInstalled: () => Promise.resolve(installed),
-        isAutoInstallEnabled: () => false,
+        launch: () => installed
+          ? Promise.resolve({ close: () => Promise.resolve() })
+          : Promise.reject(new Error('Executable doesn\'t exist at /doubled/ms-playwright')),
         browsersRoot: () => '/doubled/ms-playwright',
         install: () => Promise.reject(new Error('Chromium をダウンロードしようとしました')),
+        host: defaults.chromium.host,
       },
       url: { ...defaults.url, capturePng: () => Promise.reject(new Error(RENDER_FAILURE)) },
     }),
@@ -111,7 +112,8 @@ Given(/^`\/work\/missing\.drawio` が存在しない$/, function (this: AssertWo
 })
 
 Given('Chromium がインストールされている', async function () {
-  if (!await isChromiumInstalled()) throw new Error('この Scenario に必要な Chromium が、実行環境にインストールされていません')
+  const browser = await launchChromium()
+  await browser.close()
 })
 
 Given('Chromium がインストールされていない', async function (this: AssertWorld) {

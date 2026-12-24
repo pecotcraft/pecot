@@ -181,13 +181,6 @@ const TABLES: readonly ToolTable[] = [
     ],
   },
   {
-    tool: 'runtime_setup',
-    minimal: {},
-    delivered: {},
-    full: {},
-    rejects: [],
-  },
-  {
     tool: 'file_lint',
     minimal: { file_path: '/work/deck/pages/intro.md' },
     delivered: { file_path: '/work/deck/pages/intro.md' },

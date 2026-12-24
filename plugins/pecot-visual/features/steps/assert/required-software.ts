@@ -263,7 +263,9 @@ function assertDetail(world: AssertWorld, ...patterns: readonly RegExp[]): void 
 }
 
 Then('結果の `detail` に、`{word}` と、`apt-get install` を含むコマンドが記載される', function (this: AssertWorld, library: string) {
-  assertDetail(this, new RegExp(RegExp.escape(library)), new RegExp(`sudo apt-get install .*${RegExp.escape(HOST_PACKAGE)}`))
+  const detail = String(structuredOf(this)['detail'])
+  const [, command = ''] = detail.split('sudo apt-get install', 2)
+  assert.deepEqual([detail.includes(library), command.includes(HOST_PACKAGE)], [true, true], detail)
 })
 
 Then('OS に新しいパッケージはインストールされない', function (this: AssertWorld) {

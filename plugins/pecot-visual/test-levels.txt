@@ -21,8 +21,6 @@ component-integration cli/src/mcp/tests/server.test.ts
 component-integration cli/src/mcp/tests/text-violation.test.ts
 component-integration cli/src/mcp/tools/
 component cli/src/mcp/tools/tests/captured-output.test.ts
-component cli/src/mcp/tools/tests/runtime-guard.test.ts
-component cli/src/mcp/tools/tests/setup.test.ts
 component-integration cli/tests/interface-export.test.ts
 system cli/tests/e2e/
 component-integration cli/tests/e2e/runner-unexpected-exit-log.test.ts

@@ -8,10 +8,10 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   createFixtureThemeSpec,
 } from '../_helpers/pecotv-e2e-run.js'
@@ -40,7 +40,7 @@ afterAll(() => {
   if (temporaryRoot() !== '') rmSync(temporaryRoot(), { recursive: true, force: true })
 })
 
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(!isChromiumReady)('CUJ 1b: --out 省略時', () => {
   it('`--out` を省略すると、`slides.md` の `title` から決めた既定のパスへ PPTX を書き出す', async () => {

@@ -9,10 +9,10 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   createFixtureThemeSpec,
 } from '../_helpers/pecotv-e2e-run.js'
@@ -76,7 +76,7 @@ afterAll(() => {
   if (temporaryRoot() !== '') rmSync(temporaryRoot(), { recursive: true, force: true })
 })
 
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括', () => {
   it('リンクのレイアウトにハイパーリンクを加え、`--force` で再生成してから変換すると、PPTX にリンクが反映される', async () => {

@@ -8,10 +8,10 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import {
   assertCliBuilt,
   createPecotvRunner,
-  isChromiumCached,
   lastEvent,
   createFixtureThemeSpec,
   FIXTURE_THEME_NAME,
@@ -93,7 +93,7 @@ afterAll(() => {
 })
 
 // Chromium cache 不在環境では skip する（cache-identity 系と同じ方針）。
-const isChromiumReady = isChromiumCached()
+const isChromiumReady = await isBrowserReady()
 
 describe.skipIf(!isChromiumReady)('CUJ: element エラーが成功 run の done payload から観測できる', () => {
   it('不可視の要素を含むスライドを変換しても終了コード 0 で、done の結果に element の失敗を 1 件含める', async () => {

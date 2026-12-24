@@ -1,49 +1,61 @@
-// headless Chromium の起動と、起動できないときの取得手順の案内。
+// headless のブラウザの起動。利用者の環境の Chrome・Edge を先に試し、起動できなければ Playwright の headless shell を使う。
 //
-// 利用者を同じ文言で誘導するための共有点。
-// 使うのは draw.io の embed export (infra/drawio/screenshot.ts)。
-// SVG → PDF 変換 (infra/drawio/pdf.ts) と slidev-to-pptx の pipeline も使う。
+// draw.io の描画と PDF への変換 (infra/drawio)、slidev-to-pptx の pipeline が使う。ブラウザが無いときのダウンロードは、ツール (mcp/tools/_shared.ts) が先に済ませる。
 
 import { chromium, type Browser } from 'playwright'
 
-import { isMissingHostDependencies, missingSharedLibraries } from './host-dependencies.js'
+/**
+利用者の環境にあるブラウザ。Playwright の channel の名前。
+*/
+export type BrowserChannel = 'chrome' | 'msedge'
+
+const CHANNELS: readonly BrowserChannel[] = ['chrome', 'msedge']
 
 /**
-Chromium の起動失敗を、利用者が次に取る手順を添えたエラーへ包み直す。
-手順を示せない失敗 (Chromium と無関係な例外) は undefined を返し、呼び出し元がそのまま投げる。
-
-OS のライブラリ不足は実行ファイルの再取得では直らないため、取得の案内とは分ける (#1217)。
+Chrome・Edge の起動を待つ上限 (ms)。
+組織のポリシーで遠隔操作を禁止した Chrome は、終了せずに応答しない。Playwright の既定の 3 分は待たない。
 */
-export function chromiumLaunchError(message: string, cause: unknown): Error | undefined {
-  if (isMissingHostDependencies(message)) {
-    const libraries = missingSharedLibraries(message)
-    const libraryList = libraries.length > 0 ? ` (${libraries.join(', ')})` : ''
-    return new Error(
-      `Playwright Chromium cannot launch because OS libraries are missing${libraryList}: ${message}\n`
-      + '  run the pecotv setup (plugins/pecot-visual/setup.sh, or the runtime_setup tool in MCP); it installs them automatically where sudo is available;'
-      + ' where sudo is not available, ask an administrator to run the command that setup shows',
-      { cause },
-    )
+const CHANNEL_LAUNCH_TIMEOUT_MS = 30_000
+
+/**
+このプロセスで起動に失敗した Chrome・Edge。描画のたびに時間切れを待たないために覚える。
+*/
+const unusableChannels = new Map<BrowserChannel, unknown>()
+
+/**
+channel を指定するとそのブラウザを、省略すると Playwright の headless shell を起動する。
+*/
+export async function launchHeadless(channel?: BrowserChannel): Promise<Browser> {
+  if (channel === undefined) return await chromium.launch({ headless: true })
+  if (unusableChannels.has(channel)) throw unusableChannels.get(channel)
+  try {
+    return await chromium.launch({ headless: true, channel, timeout: CHANNEL_LAUNCH_TIMEOUT_MS })
   }
-  return /Executable doesn't exist|browserType\.launch|playwright\S*chromium/i.test(message)
-    ? new Error(
-        `Playwright Chromium cannot launch: ${message}\n`
-        + '  run: pnpm --filter @pecot/pecotv-cli exec playwright install chromium',
-        { cause },
-      )
-    : undefined
+  catch (error: unknown) {
+    // インストールされていないことの確認は一瞬で済む。後からインストールしたブラウザを使えるように、覚えない。
+    if (!isChannelMissing(error)) unusableChannels.set(channel, error)
+    throw error
+  }
+}
+
+function isChannelMissing(error: unknown): boolean {
+  return /Chromium distribution '[^']+' is not (?:found|supported)/.test(String(error))
 }
 
 /**
-headless Chromium を起動する。実行ファイルが無い・OS のライブラリが足りない等で
-起動できないときは、次の手順を添えたエラーへ包み直す。
+Chrome・Edge・headless shell の順に起動を試し、最初に起動したブラウザを返す。
+どれも起動できなければ、headless shell の失敗を投げる。
 */
-export async function launchChromium(): Promise<Browser> {
-  try {
-    return await chromium.launch({ headless: true })
+export async function launchChromium(): Promise<Browser>
+export async function launchChromium<Launched>(launch: (channel?: BrowserChannel) => Promise<Launched>): Promise<Launched>
+export async function launchChromium(launch: (channel?: BrowserChannel) => Promise<unknown> = launchHeadless): Promise<unknown> {
+  for (const channel of CHANNELS) {
+    try {
+      return await launch(channel)
+    }
+    catch {
+      // 次のブラウザを試す。
+    }
   }
-  catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    throw chromiumLaunchError(message, error) ?? error
-  }
+  return await launch()
 }
