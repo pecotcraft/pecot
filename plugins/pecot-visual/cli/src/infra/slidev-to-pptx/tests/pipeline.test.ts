@@ -398,8 +398,8 @@ describe('convertToPptx', () => {
           hrefMap: {},
           hasExplicitAnimation: false,
           prerenderResults: [
-            { selector: '.x', slideNumber: step.slideNumber, fileIndex: 0, success: false, error: 'pr-fail' },
-            { selector: '.y', slideNumber: step.slideNumber, fileIndex: 1, success: true },
+            { selector: '.x', slideNumber: 100, fileIndex: 0, success: false, error: 'pr-fail' },
+            { selector: '.y', slideNumber: 100, fileIndex: 1, success: true },
           ],
           elapsed: 1,
         }),
@@ -408,7 +408,8 @@ describe('convertToPptx', () => {
     })
     const result = await whenStep('プリレンダに失敗が含まれる結果を返す worker で変換する', async () => await convertToPptx(config, deps))
     thenStepSync('要素のエラーが追加され、success が true のままになっている', () => {
-      expect(result.errors.some(e => e.level === 'element' && e.message === 'pr-fail')).toBe(true)
+      // worker の結果の番号はステップの番号（1 枚目は 100）。エラーにはスライドの番号を載せる。
+      expect(result.errors).toContainEqual({ level: 'element', slideNumber: 1, selector: '.x', message: 'pr-fail' })
       // level=element のエラーは success を落とさない (#949 の前提)。
       expect(result.success).toBe(true)
     })
@@ -642,10 +643,6 @@ interface CacheRunOptions {
   readonly skipRead?: boolean
   readonly onlySteps?: readonly number[]
   /**
-  cache.theme に渡す値 (既定 null)
-  */
-  readonly theme?: string | null
-  /**
   cache-store 関数の差し替え (F-05: 決定論的な throw 注入用の DI 口)
   */
   readonly cacheStore?: PipelineDependencies['cacheStore']
@@ -798,7 +795,7 @@ async function runCached(deck: Readonly<CacheDeck>, options: CacheRunOptions = {
     ...baseConfig(deck.dir),
     ...(options.singlePassRunner !== undefined && { singlePass: true }),
     ...(options.onlySteps !== undefined && { onlySteps: options.onlySteps }),
-    ...(options.noCache !== true && { cache: { pluginVersion: 'test-1.0.0', theme: options.theme ?? null, skipRead: options.skipRead === true } }),
+    ...(options.noCache !== true && { cache: { pluginVersion: 'test-1.0.0', skipRead: options.skipRead === true } }),
   }
   const result = await convertToPptx(config, deps)
   return { result, calls, logger }
@@ -1049,7 +1046,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       // stderr へは末尾のサマリー集約でインデント付き 1 回だけ出す（即時出力との二重を作らない）
       expect(logger.warn).toHaveBeenCalledTimes(1)
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/^ {2}cannot compute the cache key, so converting everything: /),
+        expect.stringMatching(/^cannot compute the cache key, so converting everything: /),
       )
       expect(logger.info).toHaveBeenCalledWith('1 warnings')
       expect(logger.info).not.toHaveBeenCalledWith('no errors or warnings')
@@ -1082,7 +1079,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       ])
       expect(logger.warn).toHaveBeenCalledTimes(1)
       expect(logger.warn).toHaveBeenCalledWith(
-        '  cannot use the cache, so converting everything: boom-compute-keys',
+        'cannot use the cache, so converting everything: boom-compute-keys',
       )
     })
     await thenStep('invalidated が all:error で、manifest が書き込まれていない', async () => {
@@ -1145,7 +1142,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       }
       expect(logger.warn).toHaveBeenCalledTimes(2)
       expect(logger.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/^ {2}cache restore failed: #1: boom-materialize$/),
+        expect.stringMatching(/^cache restore failed: #1: boom-materialize$/),
       )
       expect(logger.info).toHaveBeenCalledWith('2 warnings')
     })
@@ -1227,7 +1224,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       // F-01 のリグレッションの検知（プレフィックス無し 1 回とインデント付き 1 回の二重出力）。
       expect(second.logger.warn).toHaveBeenCalledTimes(1)
       expect(second.logger.warn).toHaveBeenCalledWith(
-        '  cannot read the cache manifest; cleaning existing artifacts and rebuilding',
+        'cannot read the cache manifest; cleaning existing artifacts and rebuilding',
       )
     })
   })
@@ -1491,8 +1488,8 @@ describe('convertToPptx の差分キャッシュ', () => {
     })
     thenStepSync('警告が出力され、エラー無しの表示が出ていない', () => {
       expect(logger.warn).toHaveBeenCalledTimes(4)
-      expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^ {2}cache save failed/))
-      expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^ {2}cache update failed/))
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^cache save failed/))
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^cache update failed/))
       expect(logger.info).toHaveBeenCalledWith('4 warnings')
       expect(logger.info).not.toHaveBeenCalledWith('no errors or warnings')
     })
@@ -1525,7 +1522,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       expect(logger.info).toHaveBeenCalledWith('1 warnings')
       expect(logger.warn).toHaveBeenCalledTimes(1)
       expect(logger.warn).toHaveBeenCalledWith(
-        '  cannot use the cache, so converting everything: boom-compute-keys',
+        'cannot use the cache, so converting everything: boom-compute-keys',
       )
     })
   })

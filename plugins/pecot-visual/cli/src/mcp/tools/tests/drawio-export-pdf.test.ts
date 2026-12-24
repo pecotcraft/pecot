@@ -1,5 +1,4 @@
 // drawio_export の兄弟 PDF に関する応答形のコンポーネント統合テスト。drawio.test.ts は module を mock しない前提のため、embed export を差し替える本テストは分ける。
-// Chromium の取得済み判定は引数確認との順序を観測するため差し替え可能にしてある（標準は取得済み）。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリ配下のみ */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -21,28 +20,33 @@ const drawioExportTool = withOutputCheck(drawioExportDefinition)
 const EMBED_SVG = '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme: light dark;" width="201px" height="121px"><g/></svg>'
 const PDF_BYTES = Buffer.from('%PDF-1.4 stub')
 
-const chromiumState = vi.hoisted(() => ({ installed: true }))
+const browser = vi.hoisted(() => ({ isAvailable: true }))
 
 vi.mock('../../../infra/drawio/screenshot.js', () => ({
   exportViaEmbed: () => Promise.resolve(Buffer.from(EMBED_SVG, 'utf8')),
 }))
 
-// executablePath を持たない mock なので、chromium の実行時ガードは「判定できない = 取得済み」で通る。
 vi.mock('playwright', () => ({
   chromium: {
-    launch: () => Promise.resolve({
-      newPage: () => Promise.resolve({
-        setContent: () => Promise.resolve(),
-        pdf: () => Promise.resolve(PDF_BYTES),
-      }),
-      close: () => Promise.resolve(),
-    }),
+    launch: () => browser.isAvailable
+      ? Promise.resolve({
+          newPage: () => Promise.resolve({
+            setContent: () => Promise.resolve(),
+            pdf: () => Promise.resolve(PDF_BYTES),
+          }),
+          close: () => Promise.resolve(),
+        })
+      : Promise.reject(new Error('browserType.launch: Executable doesn\'t exist at /fake')),
   },
 }))
 
 vi.mock('../../../infra/playwright/chromium.js', async (importOriginal) => {
   const actual = await importOriginal<typeof ChromiumModule>()
-  return { ...actual, isChromiumInstalled: () => Promise.resolve(chromiumState.installed) }
+  return {
+    ...actual,
+    // eslint-disable-next-line unicorn/no-null -- SpawnResult の signal は null を取る契約
+    installChromium: () => Promise.resolve({ exitCode: 1, signal: null, stdout: '', stderr: 'download failed', timedOut: false }),
+  }
 })
 
 // src/mcp/tools/tests → cli/
@@ -74,13 +78,10 @@ function makeTemporaryDirectory(): string {
 }
 
 beforeEach(() => {
-  // 未取得ケースで実ダウンロードへ進まないよう、自動取得の opt-in を落としておく。
-  vi.stubEnv('PECOTV_AUTO_INSTALL_BROWSER', '')
-  chromiumState.installed = true
+  browser.isAvailable = true
 })
 
 afterEach(() => {
-  vi.unstubAllEnvs()
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -124,10 +125,10 @@ describe('drawio_export の兄弟 PDF', () => {
     })
   })
 
-  it('Chromium 未取得でも out_path の拡張子の確認が先に行われ invalid-output-extension を返す', async () => {
-    await explains('Chromium が未取得の環境での、検証の順序のテストです。`out_path` の拡張子が `.pdf` の場合は `invalid-output-extension` を返し、拡張子が正しい場合は `chromium-not-installed` を返すことを確認します。')
-    const directory = givenStepSync('Chromium を未取得にして出力先を用意してある', () => {
-      chromiumState.installed = false
+  it('ブラウザが無くても、out_path の拡張子の確認を先に行い、invalid-output-extension を返す', async () => {
+    await explains('ブラウザが無い環境での、検証の順序のテストです。`out_path` の拡張子が `.pdf` の場合は `invalid-output-extension` を返します。拡張子が正しい場合は `chromium-install-failed` を返します。')
+    const directory = givenStepSync('ブラウザが無く、ダウンロードも失敗する', () => {
+      browser.isAvailable = false
       return makeTemporaryDirectory()
     })
 
@@ -135,15 +136,15 @@ describe('drawio_export の兄弟 PDF', () => {
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(directory, 'diagram.pdf') },
       CALL,
     ))
-    // 対照: 拡張子が正しければ同じ環境で Chromium 未取得として返る（差し替えが働いている）。
+    // 対照: 拡張子が正しければ同じ環境でダウンロードの失敗として返る（差し替えが働いている）。
     const unavailable = await whenStep('拡張子が .svg の out_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(directory, 'diagram.svg') },
       CALL,
     ))
 
-    thenStepSync('.pdf は拡張子のエラー、.svg は未取得のエラーになる', () => {
+    thenStepSync('.pdf は拡張子のエラー、.svg はダウンロードの失敗になる', () => {
       expect(structuredOf(rejected)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
-      expect(structuredOf(unavailable)).toMatchObject({ kind: 'chromium-not-installed' })
+      expect(structuredOf(unavailable)).toMatchObject({ kind: 'chromium-install-failed' })
     })
   })
 })

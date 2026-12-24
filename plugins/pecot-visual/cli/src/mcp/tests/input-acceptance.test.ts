@@ -67,9 +67,6 @@ const TABLES: readonly ToolTable[] = [
     full: {
       project_dir: '/work/deck',
       out_path: '/work/out.pptx',
-      theme: '@scope/theme',
-      spacing_json_path: '/work/spacing.json',
-      href_json_path: '/work/href.json',
       transition_type: 'morph',
       transition_duration_ms: 800,
       morph_option: 'byWord',
@@ -179,13 +176,6 @@ const TABLES: readonly ToolTable[] = [
       ['input_path が数値', { input_path: 1 }],
       ['out_path が真偽値', { input_path: '/work/spec.json', out_path: true }],
     ],
-  },
-  {
-    tool: 'runtime_setup',
-    minimal: {},
-    delivered: {},
-    full: {},
-    rejects: [],
   },
   {
     tool: 'file_lint',

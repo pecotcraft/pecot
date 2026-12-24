@@ -1,10 +1,9 @@
 // `slidev build` を子プロセスで起動する SlidevRunner 実装。
 // `@slidev/cli` の bin を依存ルート (infra/_shared/dependency-root.ts) から解決し、
 // `node <slidev-bin>` で起動する。プラグイン形態では cli の direct dep として hoist された
-// 実体が、単体配布形態では `runtime_setup` が置いた永続層の実体が引かれる。利用者 project 側に
+// 実体が、単体配布形態では永続層の実体が引かれる。利用者 project 側に
 // slidev bin が無くても動作する。bin の解決そのものは dev サーバ起動 (mcp/dev-server-registry.ts)
 // と共有するため infra/_shared/slidev-bin.ts に置く。
-// `--theme` は command 側で許容文字 validate 済の前提で受け取る。
 
 import type { SlidevRunner } from '../../domain/_shared/ports.js'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
@@ -24,7 +23,6 @@ export class ChildProcessSlidevRunner implements SlidevRunner {
     projectDirectory: string,
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- stream は mutable 型
     options: Readonly<{
-      theme?: string
       timeoutMs: number
       stdout?: NodeJS.WritableStream
       stderr?: NodeJS.WritableStream
@@ -33,9 +31,6 @@ export class ChildProcessSlidevRunner implements SlidevRunner {
   ): Promise<SpawnResult> {
     const slidevBin = this.resolveBin()
     const arguments_: string[] = [slidevBin, 'build']
-    if (options.theme !== undefined) {
-      arguments_.push('--theme', options.theme)
-    }
     const spawnOptions: {
       cwd: string
       env: NodeJS.ProcessEnv

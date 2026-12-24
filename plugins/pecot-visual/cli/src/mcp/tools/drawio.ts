@@ -5,7 +5,6 @@ import { z } from 'zod'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import {
-  assertOutputExtension as assertDrawioExportOutputExtension,
   type DrawioExportDependencies,
   type DrawioExportExecution,
   drawioExportDefaultDependencies,
@@ -18,14 +17,12 @@ import {
   errorToReason as drawioUrlErrorToReason,
   type DrawioUrlDependencies,
   executeDrawioUrl,
-  type DrawioUrlExecution,
 } from '../../commands/drawio/url.js'
-import { createDiagnostics } from '../../diagnostics.js'
 import { failureKindOf } from '../../domain/_shared/failure-kind.js'
 import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
 import { defaultIconRoot } from '../../infra/drawio/icons.js'
-import { parsePathArguments, toCallToolResult, withoutCommonFailureFields, type FailedToolResult, type SucceededToolResult } from '../result.js'
-import type { ToolDefinition, ToolCallContext } from '../server.js'
+import { parsePathArguments, toCallToolResult, withoutCommonFailureFields, type FailedToolResult } from '../result.js'
+import type { ToolContext, ToolDefinition, ToolCallContext } from '../server.js'
 import {
   captureCommandOutput,
   chromiumDefaultDependencies,
@@ -36,6 +33,7 @@ import {
   MISSING_RUNTIME_OUTPUT_SHAPE,
   normalizeThemeArgument,
   PATH_REJECTION_OUTPUT_SHAPE,
+  softwareFailure,
   TEXT_VIOLATION_OUTPUT_SHAPE,
   toolOutputFields,
   WINDOWS_PATH_NOTE,
@@ -130,28 +128,6 @@ function drawioCreateMessage(outputFile: string | undefined, warningCount: numbe
 }
 
 /**
-chromium 不在で PNG を諦めたときの結果。PNG 生成の失敗は warning に格下げし、表示用 HTML は書く。
-
-degrade できる条件はこれだけ。drawio_export と slide_convert は、chromium が無いと成果物を 1 つも作れない。
-`png: null` / `pngFailed: true` / warning 1 件を返し、`runtime_setup` の誘導は message へ載せる。
-*/
-function degradeToPngSkipped(
-  execution: Readonly<DrawioUrlExecution>,
-  unavailable: Readonly<FailedToolResult>,
-  warningCount: number,
-): Pick<SucceededToolResult, 'data' | 'message'> {
-  return {
-    data: {
-      ...withoutWarningCount(execution.data),
-      // eslint-disable-next-line unicorn/no-null -- PNG 失敗時は png: null を返す契約
-      png: null,
-      pngFailed: true,
-    },
-    message: `${drawioCreateMessage(execution.outputFile, warningCount)}: ${unavailable.detail}`,
-  }
-}
-
-/**
 drawio_create が使う外部とのやり取り。シナリオのテストは、ここにテストダブルを渡す。
 */
 export interface DrawioCreateToolDependencies {
@@ -167,6 +143,7 @@ export const handleDrawioCreate = async (
   arguments_: Readonly<Record<string, unknown>>,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
   call: ToolCallContext,
+  context?: ToolContext,
   dependencies: DrawioCreateToolDependencies = drawioCreateToolDefaultDependencies(),
 ): Promise<CallToolResult> => {
   const validated = parsePathArguments(drawioCreateInput, arguments_, ['input_path', 'out_path'])
@@ -185,27 +162,28 @@ export const handleDrawioCreate = async (
     })
   }
 
-  // PNG を書くときだけ chromium が要る。out_path 省略時と png: false は URL 生成だけで完結する。
-  const unavailable = input.out_path !== undefined && input.png
-    ? await ensureChromium('drawio_create PNG output', dependencies.chromium, call.signal)
-    : undefined
-
   const output = captureCommandOutput()
-  // PNG の失敗は warning の行に書き、warnings に入れる。
-  if (unavailable !== undefined) createDiagnostics(output.stderr).warning(`PNG export failed: ${unavailable.detail}`)
   try {
     const execution = await executeDrawioUrl(
       input.input_path,
-      // chromium が無いときは PNG を要求せずに実行する (表示用 HTML の生成は成立する)。
-      { mode: input.mode, png: input.png && unavailable === undefined, theme: normalized?.theme, output: input.out_path },
-      { ...dependencies.url, stdout: output.stdout, stderr: output.stderr, signal: call.signal },
+      { mode: input.mode, png: input.png, theme: normalized?.theme, output: input.out_path },
+      {
+        ...dependencies.url,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        signal: call.signal,
+        // ブラウザを準備できないときも、PNG の失敗として警告にし、表示用 HTML は書く。
+        capturePng: async (...pngArguments) => {
+          await ensureChromium('drawio_create PNG output', dependencies.chromium, { signal: call.signal, reportProgress: context?.reportProgress })
+          await dependencies.url.capturePng(...pngArguments)
+        },
+      },
     )
     // 警告ありでも URL の生成そのものは完了しているので成功で返す。
     return output.finish({
       ok: true,
       data: withoutWarningCount(execution.data),
       message: drawioCreateMessage(execution.outputFile, output.warnings().length),
-      ...(unavailable !== undefined && degradeToPngSkipped(execution, unavailable, output.warnings().length)),
     })
   }
   catch (error: unknown) {
@@ -235,6 +213,7 @@ export const handleDrawioExport = async (
   arguments_: Readonly<Record<string, unknown>>,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
   call: ToolCallContext,
+  context?: ToolContext,
   dependencies: DrawioExportToolDependencies = drawioExportToolDefaultDependencies(),
 ): Promise<CallToolResult> => {
   const validated = parsePathArguments(
@@ -245,18 +224,6 @@ export const handleDrawioExport = async (
   if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
   const input = validated.input
 
-  // 不正な out_path は Chromium の有無に関係なく UsageError で返す。
-  // Chromium の確認を先にすると、未取得環境では引数の誤りより先に chromium-not-installed が返ってしまう。
-  try {
-    assertDrawioExportOutputExtension(input.out_path)
-  }
-  catch (error: unknown) {
-    return toCallToolResult(drawioExportFailure(error))
-  }
-
-  const unavailable = await ensureChromium('drawio_export', dependencies.chromium, call.signal)
-  if (unavailable !== undefined) return toCallToolResult(unavailable)
-
   // 既定は plugin-root 同梱のカタログ。単体配布では npx の展開先 hash が環境ごとに変わる。
   // 呼び出し側が絶対パスを組み立てられないため、既定を持たないと実質呼べない。
   const iconsRoot = input.icons_dir ?? defaultIconRoot(resolvePluginRoot())
@@ -266,7 +233,13 @@ export const handleDrawioExport = async (
     const execution = await executeDrawioExport(
       input.input_path,
       { icons: iconsRoot, output: input.out_path, pdf: input.pdf },
-      { ...dependencies.export, stdout: output.stdout, stderr: output.stderr, signal: call.signal },
+      {
+        ...dependencies.export,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        signal: call.signal,
+        prepareBrowser: () => ensureChromium('drawio_export', dependencies.chromium, { signal: call.signal, reportProgress: context?.reportProgress }),
+      },
     )
     // PDF 生成の失敗という警告ありでも SVG の書き出しは完了しているので成功で返す。
     return output.finish({
@@ -276,7 +249,7 @@ export const handleDrawioExport = async (
     })
   }
   catch (error: unknown) {
-    return output.finish(drawioExportFailure(error))
+    return output.finish(softwareFailure(error) ?? drawioExportFailure(error))
   }
 }
 
@@ -307,7 +280,7 @@ export const drawioCreateTool: ToolDefinition = {
     outputSchema: drawioCreateOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
-  handler: (arguments_, call) => handleDrawioCreate(arguments_, call),
+  handler: (arguments_, call, context) => handleDrawioCreate(arguments_, call, context),
 }
 
 export const drawioExportTool: ToolDefinition = {
@@ -319,6 +292,5 @@ export const drawioExportTool: ToolDefinition = {
     outputSchema: drawioExportOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
-  // サーバは第 3 引数に ToolContext を渡すので、依存の引数へ流れないように 2 つだけ渡す。
-  handler: (arguments_, call) => handleDrawioExport(arguments_, call),
+  handler: (arguments_, call, context) => handleDrawioExport(arguments_, call, context),
 }

@@ -342,7 +342,7 @@
               "type": "string"
             },
             "expectedAt": {
-              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)",
+              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)",
               "type": "string"
             },
             "file": {
@@ -766,172 +766,6 @@
     },
     {
       "deprecated": false,
-      "description": "Downloads the runtime dependencies pecotv uses (@slidev/cli / dom-to-pptx / @slidev/parser, etc.) and Playwright Chromium. Call it when slide_create / slide_convert / slide_sync fail with \"runtime dependencies are not installed\", or when drawio_export / slide_convert / drawio_create PNG output fails with \"Playwright Chromium is not installed\". The first run downloads about 600MB of runtime dependencies and about 120MB of Chromium, so it takes tens of seconds. If OS libraries needed to launch Chromium are missing, it installs them with apt-get where sudo is available, and otherwise returns the command to install them. It skips what is already installed, so it finishes quickly and is safe to call repeatedly.",
-      "hidden": false,
-      "id": "PV-RUNTIME-SETUP",
-      "input": {
-        "properties": {},
-        "type": "object"
-      },
-      "mcp": {
-        "annotations": {
-          "destructiveHint": true,
-          "idempotentHint": true,
-          "openWorldHint": true,
-          "readOnlyHint": false
-        },
-        "output": {
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "event",
-                "runtime",
-                "chromium",
-                "hostDeps"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ],
-          "properties": {
-            "chromium": {
-              "additionalProperties": false,
-              "description": "Result of the Playwright Chromium stage",
-              "properties": {
-                "detail": {
-                  "description": "Why the stage failed, or what it installed",
-                  "type": "string"
-                },
-                "downloaded": {
-                  "description": "Whether this run downloaded or installed Playwright Chromium files",
-                  "type": "boolean"
-                },
-                "durationMs": {
-                  "description": "Time spent on this stage in milliseconds (0 when skipped)",
-                  "type": "number"
-                },
-                "installed": {
-                  "description": "Whether Playwright Chromium files are in place after this run",
-                  "type": "boolean"
-                },
-                "location": {
-                  "description": "Where they are placed (omitted when it cannot be determined)",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "installed",
-                "downloaded",
-                "durationMs"
-              ],
-              "type": "object"
-            },
-            "detail": {
-              "description": "Full text of the failure and how to recover (failure only)",
-              "type": "string"
-            },
-            "event": {
-              "description": "setup.done when something was downloaded, setup.skipped when everything was already in place, setup.error on failure",
-              "type": "string"
-            },
-            "hostDeps": {
-              "additionalProperties": false,
-              "description": "Result of the OS libraries stage (omitted when Chromium could not be placed)",
-              "properties": {
-                "detail": {
-                  "description": "Why the stage failed, or what it installed",
-                  "type": "string"
-                },
-                "downloaded": {
-                  "description": "Whether this run downloaded or installed the OS libraries required to launch Chromium",
-                  "type": "boolean"
-                },
-                "durationMs": {
-                  "description": "Time spent on this stage in milliseconds (0 when skipped)",
-                  "type": "number"
-                },
-                "installed": {
-                  "description": "Whether the OS libraries required to launch Chromium are in place after this run",
-                  "type": "boolean"
-                },
-                "location": {
-                  "description": "Where they are placed (omitted when it cannot be determined)",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "installed",
-                "downloaded",
-                "durationMs"
-              ],
-              "type": "object"
-            },
-            "kind": {
-              "description": "Failure kind (failure only)",
-              "type": "string"
-            },
-            "log": {
-              "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",
-              "type": "string"
-            },
-            "runtime": {
-              "additionalProperties": false,
-              "description": "Result of the runtime dependencies stage",
-              "properties": {
-                "detail": {
-                  "description": "Why the stage failed, or what it installed",
-                  "type": "string"
-                },
-                "downloaded": {
-                  "description": "Whether this run downloaded or installed the runtime dependencies",
-                  "type": "boolean"
-                },
-                "durationMs": {
-                  "description": "Time spent on this stage in milliseconds (0 when skipped)",
-                  "type": "number"
-                },
-                "installed": {
-                  "description": "Whether the runtime dependencies are in place after this run",
-                  "type": "boolean"
-                },
-                "location": {
-                  "description": "Where they are placed (omitted when it cannot be determined)",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "installed",
-                "downloaded",
-                "durationMs"
-              ],
-              "type": "object"
-            },
-            "warnings": {
-              "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            }
-          },
-          "type": "object"
-        },
-        "title": "Set up runtime"
-      },
-      "name": "runtime_setup",
-      "surfaces": {
-        "mcp": {
-          "tool": "runtime_setup"
-        }
-      }
-    },
-    {
-      "deprecated": false,
       "description": "Converts a Slidev project to PPTX. The duration is proportional to the number of slides (just under 30 seconds for 55 slides).",
       "hidden": false,
       "id": "PV-SLIDE-CONVERT",
@@ -941,10 +775,6 @@
             "default": true,
             "description": "Whether to read the diff cache. Even with false, the cache is rebuilt when the conversion completes",
             "type": "boolean"
-          },
-          "href_json_path": {
-            "description": "Absolute path of the hyperlink JSON. If omitted, staging/slides/href-map.json is auto-detected. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
           },
           "morph_option": {
             "description": "Granularity of the morph transition. Only meaningful when transition_type=morph",
@@ -961,14 +791,6 @@
           },
           "project_dir": {
             "description": "Absolute path of the Slidev project directory. Relative paths are not accepted. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
-          "spacing_json_path": {
-            "description": "Absolute path of the letter-spacing JSON. If omitted, staging/slides/letter-spacing.json is auto-detected. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
-          "theme": {
-            "description": "Name passed to slidev --theme (allowed characters: [a-zA-Z0-9@/_.-])",
             "type": "string"
           },
           "transition_duration_ms": {
@@ -1123,7 +945,7 @@
               "type": "string"
             },
             "expectedAt": {
-              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)",
+              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)",
               "type": "string"
             },
             "input": {
@@ -1373,7 +1195,7 @@
               "type": "string"
             },
             "expectedAt": {
-              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)",
+              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)",
               "type": "string"
             },
             "invalidPaths": {
@@ -1639,7 +1461,7 @@
               "type": "string"
             },
             "expectedAt": {
-              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)",
+              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)",
               "type": "string"
             },
             "invalidPaths": {
@@ -2222,7 +2044,7 @@
               "type": "string"
             },
             "expectedAt": {
-              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)",
+              "description": "Where the missing runtime dependencies or Playwright Chromium are expected (failure only, kind runtime-install-failed / chromium-install-failed / chromium-host-deps-missing)",
               "type": "string"
             },
             "invalidPaths": {

@@ -229,7 +229,7 @@ function themeFailure(error: unknown): FailedToolResult {
 引数検証後の実処理。捕捉した出力は呼び出し側が output.finish で移す。
 
 実行時依存 (永続層) と Chromium は要らない。参照 yaml の読み取りと 1 ファイルの書き込み
-だけなので、`runtime_setup` 前の環境でも通る。
+だけなので、実行時依存の無い環境でも通る。
 */
 async function generatePage(
   input: Readonly<z.infer<typeof slidePageInput>>,

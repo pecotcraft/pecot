@@ -125,14 +125,13 @@ export interface PdfConvertResult {
 
 /**
 Slidev build (`npx slidev build`) を起動する port。
-Phase 2 では `npx slidev build [--theme <name>]` を `projectDirectory` を cwd で実行する。
+Phase 2 では `npx slidev build` を `projectDirectory` を cwd で実行する。
 */
 export interface SlidevRunner {
   build(
     projectDirectory: string,
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- stream は mutable 型
     options: Readonly<{
-      theme?: string
       timeoutMs: number
       stdout?: NodeJS.WritableStream
       stderr?: NodeJS.WritableStream
@@ -193,10 +192,10 @@ export interface SlidevPptxConvertArguments {
   */
   readonly cachePluginVersion?: string
   /**
-  `slidev build --theme` に渡した値。差分キャッシュ有効時は envHash の材料になる
-  （テーマ切替後も旧描画のキャッシュがヒットしないようにするため）。未指定は null 扱い。
+  参照中のテーマのルート。差分キャッシュが有効なとき、テーマのファイルも envHash の材料になる
+  （テーマの編集後に、編集前の描画のキャッシュがヒットしないようにするため）。
   */
-  readonly theme?: string
+  readonly themeDirectory?: string
   /**
   true にすると差分キャッシュの hit 判定をせず、全スライドを変換する（`--no-cache`）。
   保存側は通常どおり動くため、完了時にキャッシュは今回の変換結果で再構築される。

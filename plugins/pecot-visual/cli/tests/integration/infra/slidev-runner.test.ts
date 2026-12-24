@@ -52,21 +52,6 @@ describe('ChildProcessSlidevRunner', () => {
     })
   })
 
-  it('theme を指定すると、引数に --theme とテーマの名前を渡す', async () => {
-    await explains('`ChildProcessSlidevRunner` の引数のテストです。`theme` に `sample-theme` を指定した場合に、起動した slidev の引数が `build --theme sample-theme` になることを確認します。')
-    const projectDirectory = temporaryRoot('proj')
-    const binPath = givenStepSync('slidev のテストダブルとプロジェクトがある', () => {
-      mkdirSync(projectDirectory, { recursive: true })
-      return installFakeSlidevBin('OK', 0)
-    })
-
-    const result = await whenStep('theme を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { theme: 'sample-theme', timeoutMs: 10_000 }))
-
-    thenStepSync('渡した引数が子プロセスに届く', () => {
-      expect(result.stdout).toContain('args=build --theme sample-theme')
-    })
-  })
-
   it('失敗した場合は、そのときの終了コードを返す', async () => {
     await explains('`ChildProcessSlidevRunner` のビルドのテストです。終了コード 7 で終わる slidev のテストダブルを実行した場合に、結果の終了コードが 7 になることを確認します。')
     const projectDirectory = temporaryRoot('proj')

@@ -1,49 +1,31 @@
-// chromium 依存ツールの実行時ガード (src/mcp/tools/_shared.ts の ensureChromium) のコンポーネント統合テスト。
-// 実取得は 120MB 級なので deps を差し替える（実ダウンロードは bootstrap CUJ の CUJ 13）。ツール側の接続は、Playwright の解決先を一時ディレクトリへ向けた既定 deps で観測する。
+// ブラウザの準備の処理 (src/mcp/tools/_shared.ts の ensureChromium) と、ツールへの接続のコンポーネント統合テスト。
+// 起動とダウンロードはテストダブルに差し替える。
 
+import { cpSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CallToolResult } from '@modelcontextprotocol/server'
+import { describe, expect, it, vi } from 'vitest'
 
+import { SoftwareUnavailableError } from '../../../domain/_shared/software-unavailable.js'
 import type { SpawnResult } from '../../../domain/_shared/spawn-result.js'
-import {
-  createChromiumCacheDirectory,
-  removeChromiumCacheDirectory,
-} from '../../../../tests/_helpers/chromium-cache.js'
-import { LOCK_CONFLICT_EXIT_CODE } from '../../../infra/_shared/flock.js'
-import { isRecord } from '../../../../tests/_helpers/records.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
-import type { ToolCallContext } from '../../server.js'
-import { drawioCreateTool as drawioCreateDefinition } from '../drawio.js'
-import { withOutputCheck } from './_output.js'
-import { ensureChromium, type ChromiumDependencies } from '../_shared.js'
-import { slideConvertTool as slideConvertDefinition } from '../slide.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
-
-const drawioCreateTool = withOutputCheck(drawioCreateDefinition)
+import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
+import type { ToolCallContext } from '../../server.js'
+import { ensureChromium, type ChromiumDependencies, type RuntimeDependencies } from '../_shared.js'
+import { slideConvertTool } from '../slide.js'
+import { withOutputCheck } from './_output.js'
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
-const MINIMAL_DRAWIO = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
-
+const BROWSERS_ROOT = '/fake/ms-playwright'
+const EXECUTABLE_MISSING = 'browserType.launch: Executable doesn\'t exist at /fake/ms-playwright/chrome-headless-shell'
+const LIBRARY_MISSING = 'chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file'
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
-function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const structured = result['structuredContent']
-  if (!isRecord(structured)) throw new Error('structuredContent が返っていません')
-  return structured
-}
-
-function dataOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return structuredOf(result)
-}
-
-function sentenceOf(result: Readonly<Record<string, unknown>>): string {
-  const content = result['content']
-  const first: unknown = Array.isArray(content) ? content[0] : undefined
-  return isRecord(first) && typeof first['text'] === 'string' ? first['text'] : ''
-}
+const temporaryRoot = useTemporaryDirectory('pecotv-chromium-guard-')
 
 function spawnResult(overrides: Partial<SpawnResult> = {}): SpawnResult {
   return {
@@ -58,341 +40,176 @@ function spawnResult(overrides: Partial<SpawnResult> = {}): SpawnResult {
 }
 
 /**
-ensureChromium に渡す差し替え deps。
-installed は install() 呼び出しで書き換わる形にして「取得したから通った」を表現する。
+failure の間は起動が失敗する依存。ダウンロードが成功すると afterInstall の状態になる。
 */
 function fakeDependencies(options: Readonly<{
-  installed: boolean
-  autoInstall: boolean
-  install?: () => Promise<SpawnResult>
-}>): { deps: ChromiumDependencies, installCalls: () => number, installSignal: () => AbortSignal | undefined } {
-  let isInstalled = options.installed
-  let calls = 0
-  let signal: AbortSignal | undefined
-  const dependencies: ChromiumDependencies = {
-    isInstalled: () => Promise.resolve(isInstalled),
-    isAutoInstallEnabled: () => options.autoInstall,
-    browsersRoot: () => '/fake/ms-playwright',
-    // AbortSignal は EventTarget で addEventListener を呼ぶため readonly 化できない。
-    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
-    install: async (received?: AbortSignal) => {
-      calls += 1
-      signal = received
-      const result = await (options.install?.() ?? Promise.resolve(spawnResult()))
-      if (result.exitCode === 0) isInstalled = true
-      return result
+  failure?: string
+  afterInstall?: string
+  installResult?: SpawnResult
+}> = {}): { deps: ChromiumDependencies, installSignals: (AbortSignal | undefined)[] } {
+  let { failure } = options
+  const installSignals: (AbortSignal | undefined)[] = []
+  return {
+    installSignals,
+    deps: {
+      launch: () => failure === undefined
+        ? Promise.resolve({ close: () => Promise.resolve() })
+        : Promise.reject(new Error(failure)),
+      browsersRoot: () => BROWSERS_ROOT,
+      install: (signal) => {
+        installSignals.push(signal)
+        const result = options.installResult ?? spawnResult()
+        if (result.exitCode === 0) failure = options.afterInstall
+        return Promise.resolve(result)
+      },
+      host: {
+        isRoot: false,
+        nodePath: '/node',
+        playwrightCli: () => '/pw/cli.js',
+        run: () => Promise.resolve(spawnResult({ stdout: 'Missing system dependencies (1):\n  libatk1.0-0t64\n' })),
+      },
     },
   }
-  return { deps: dependencies, installCalls: () => calls, installSignal: () => signal }
 }
 
-const cacheDirectories: string[] = []
-
-/**
-既定 deps のまま「取得済み / 未取得」を作る。
-*/
-function stubChromium(): string {
-  const directory = createChromiumCacheDirectory(false)
-  cacheDirectories.push(directory)
-  return directory
+async function unavailableOf(dependencies: Readonly<ChromiumDependencies>): Promise<SoftwareUnavailableError> {
+  const error = await rejectionOf(ensureChromium('drawio_export', dependencies))
+  if (!(error instanceof SoftwareUnavailableError)) throw new Error('SoftwareUnavailableError になっていません', { cause: error })
+  return error
 }
 
-beforeEach(() => {
-  // ツール接続の観測に実ダウンロードを混ぜないよう、標準では opt-in を落としておく。
-  vi.stubEnv('PECOTV_AUTO_INSTALL_BROWSER', '')
-})
+describe('ensureChromium', () => {
+  it('ブラウザを起動できる場合は、ダウンロードしない', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。ブラウザを起動できる場合に、ダウンロードも進捗の通知も行わないことを確認します。')
+    const { deps, installSignals } = givenStepSync('ブラウザを起動できる', () => fakeDependencies())
+    const reportProgress = vi.fn()
 
-afterEach(() => {
-  vi.unstubAllEnvs()
-  for (const directory of cacheDirectories.splice(0)) removeChromiumCacheDirectory(directory)
-})
+    await whenStep('ブラウザを準備する', async () => {
+      await ensureChromium('drawio_export', deps, { reportProgress })
+    })
 
-describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内する', () => {
-  it('Chromium を取得済みの場合は、undefined を返し、実際の処理を止めない', async () => {
-    await explains('Chromium の実行時ガード `ensureChromium` の、既定の設定のテストです。Chromium を取得済みの場合に `undefined` を返し、取得の処理を呼び出さないことを確認します。')
-    const { deps, installCalls } = givenStepSync('取得済みで自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: true, autoInstall: false }))
-
-    const rejected = await whenStep('取得済みの状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('戻り値が undefined で、取得を呼んでいない', () => {
-      expect(rejected).toBeUndefined()
-      expect(installCalls()).toBe(0)
+    thenStepSync('ダウンロードと通知が無い', () => {
+      expect(installSignals).toEqual([])
+      expect(reportProgress).not.toHaveBeenCalled()
     })
   })
 
-  it('Chromium を取得していない場合は、取得を試みずに、失敗の結果を返す', async () => {
-    await explains('Chromium を取得しておらず、自動取得も有効にしていない場合の `ensureChromium` のテストです。取得の処理を呼び出さず、`chromium-not-installed` の失敗の結果を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+  it('ブラウザが無い場合は、進捗を通知してダウンロードし、処理を続ける', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。起動できるブラウザが無い場合に、Chromium のダウンロードを 1 回実行し、呼び出し元の `signal` を渡し、進捗を通知することを確認します。')
+    const { deps, installSignals } = givenStepSync('起動できるブラウザが無い', () => fakeDependencies({ failure: EXECUTABLE_MISSING }))
+    const reportProgress = vi.fn()
+    const { signal } = new AbortController()
 
-    const rejected = await whenStep('未取得の状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('取得を呼んでいない', () => {
-      expect(installCalls(), 'モデルから呼ばれたツールは通知なしに 120MB を取得してはいけない').toBe(0)
+    await whenStep('ブラウザを準備する', async () => {
+      await ensureChromium('drawio_export', deps, { signal, reportProgress })
     })
-    thenStepSync('失敗の結果が chromium-not-installed の種類で、取得先と未取得を知らせる項目を持つ', () => {
-      expect(rejected).toMatchObject({
-        ok: false,
-        kind: 'chromium-not-installed',
-        data: { event: 'chromium.unavailable', expectedAt: '/fake/ms-playwright' },
-      })
-      expect(rejected?.data).not.toHaveProperty('reason')
+
+    thenStepSync('ダウンロードを 1 回実行し、通知を 2 回送る', () => {
+      expect(installSignals).toEqual([signal])
+      expect(reportProgress.mock.calls).toEqual([['downloading Chromium'], ['running']])
     })
   })
 
-  it('案内文に、不足しているもの、期待していた場所、実行すべき操作が含まれる', async () => {
-    await explains('Chromium を取得していない場合の、案内文のテストです。Chromium が存在しないこと、期待していた場所、`runtime_setup` ツールの呼び出し、ダウンロードの量（`120MB`）、環境変数による自動取得の方法が含まれることを確認します。')
-    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+  it.each<{ name: string, result: Partial<SpawnResult>, expected: readonly string[] }>([
+    { name: '終了コード 1', result: { exitCode: 1, stdout: 'Downloading', stderr: 'download failed' }, expected: ['exited with 1', 'HTTPS_PROXY', 'PLAYWRIGHT_DOWNLOAD_HOST', 'Google Chrome or Microsoft Edge'] },
+    { name: 'TLS の証明書の検証の失敗', result: { exitCode: 1, stderr: 'Error: unable to get local issuer certificate' }, expected: ['TLS certificate verification failed', 'NODE_EXTRA_CA_CERTS'] },
+    { name: '時間切れ', result: { exitCode: 1, timedOut: true }, expected: ['timed out'] },
+    // eslint-disable-next-line unicorn/no-null -- シグナル終了は exitCode が null
+    { name: 'シグナルでの終了', result: { exitCode: null, signal: 'SIGTERM' }, expected: ['was interrupted by SIGTERM'] },
+    // eslint-disable-next-line unicorn/no-null -- 起動の失敗は exitCode が null
+    { name: 'コマンドの起動の失敗', result: { exitCode: null, stderr: 'ENOENT' }, expected: ['could not start', 'ENOENT'] },
+  ])('ダウンロードが失敗した場合は、理由と対処の方法を返す: $name', async ({ result, expected }) => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。ダウンロードが失敗した場合に、`chromium-install-failed` のエラーになり、失敗の種類ごとの理由と対処の方法がメッセージに含まれることを確認します。')
+    const { deps } = givenStepSync('ダウンロードが失敗する', () => fakeDependencies({ failure: EXECUTABLE_MISSING, installResult: spawnResult(result) }))
 
-    const outcome = await whenStep('未取得の状態でensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-    const detail = whenStepSync('結果から案内文を取り出す', () => String(outcome?.detail))
+    const error = await whenStep('ブラウザを準備する', async () => await unavailableOf(deps))
 
-    thenStepSync('案内文が Chromium・取得先・runtime_setup の呼び出し・ダウンロード量・自動取得の設定を含み、setup.sh は案内しない', () => {
-      expect(detail).toContain('Chromium')
-      expect(detail).toContain('/fake/ms-playwright')
-      expect(detail).toContain('call the `runtime_setup` tool')
-      // 単体配布では存在しないため、setup.sh のパスを案内しない。
-      expect(detail).not.toContain('setup.sh')
-      // 許可判断ができるようダウンロード量を明記する。
-      expect(detail).toContain('120MB')
-      expect(detail).toContain('PECOTV_AUTO_INSTALL_BROWSER=1')
+    thenStepSync('失敗の種類、ダウンロード先、コマンドの出力、理由を持つ', () => {
+      expect(error).toMatchObject({ kind: 'chromium-install-failed', event: 'chromium.unavailable', expectedAt: BROWSERS_ROOT, output: result })
+      for (const text of expected) expect(error.message).toContain(text)
+      expect(error.message).not.toContain('exit null')
     })
   })
 
-  it('取得先を特定できない場合も、案内文を作成できる', async () => {
-    await explains('Chromium の取得先を特定できない場合の `ensureChromium` のテストです。期待していた場所が既定の Playwright のディレクトリと案内され、案内文に `undefined` が含まれないことを確認します。')
-    // PLAYWRIGHT_BROWSERS_PATH=0 や HOME 無しでは場所が決まらない。undefined を
-    // そのまま文言へ埋めると「undefined に見つかりません」になり、誘導として読めない。
-    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+  it('ダウンロードのコマンドが成功しても Chromium が無い場合は、失敗にする', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。ダウンロードのコマンドが終了コード 0 で終わっても Chromium が無い場合に、`chromium-install-failed` のエラーになり、確認する場所を案内することを確認します。')
+    const { deps } = givenStepSync('コマンドが成功しても Chromium が配置されない', () => fakeDependencies({ failure: EXECUTABLE_MISSING, afterInstall: EXECUTABLE_MISSING }))
+
+    const error = await whenStep('ブラウザを準備する', async () => await unavailableOf(deps))
+
+    thenStepSync('失敗の種類と案内を持つ', () => {
+      expect(error.kind).toBe('chromium-install-failed')
+      expect(error.message).toContain(BROWSERS_ROOT)
+    })
+  })
+
+  it('ダウンロード先を特定できない場合も、undefined と書かない', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。ダウンロード先を特定できない場合に、期待する場所が既定のディレクトリという文になり、`undefined` が含まれないことを確認します。')
+    const { deps } = givenStepSync('ダウンロードが失敗する', () => fakeDependencies({ failure: EXECUTABLE_MISSING, installResult: spawnResult({ exitCode: 1 }) }))
 
     // eslint-disable-next-line unicorn/no-useless-undefined -- browsersRoot は場所を特定できないとき undefined を返す契約
-    const rejected = await whenStep('取得先が特定できない状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', { ...deps, browsersRoot: () => undefined }))
+    const error = await whenStep('ダウンロード先を特定できない状態で準備する', async () => await unavailableOf({ ...deps, browsersRoot: () => undefined }))
 
-    thenStepSync('期待する場所の案内に undefined が入らない', () => {
-      expect(rejected?.data['expectedAt']).toBe('the default Playwright browsers directory')
-      expect(String(rejected?.detail)).not.toContain('undefined')
+    thenStepSync('既定のディレクトリという文になる', () => {
+      expect(error.expectedAt).toBe('the default Playwright browsers directory')
+      expect(error.message).not.toContain('undefined')
     })
   })
 
-  it('detail には、runtime_setup ツールの名前を含める', async () => {
-    await explains('`slide_convert` のために `ensureChromium` を実行した場合のテストです。`detail` に、ツール名の `slide_convert` と、`runtime_setup` ツールの呼び出しの案内が含まれることを確認します。')
-    const { deps } = givenStepSync('未取得で自動取得の無い依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: false }))
+  it('ダウンロードの後に OS のライブラリの不足で起動できない場合は、インストールのコマンドを案内する', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。OS のライブラリの不足で起動できない場合の、エラーの種類と案内を確認します。案内には、不足するライブラリと `sudo` のコマンドが含まれます。')
+    const { deps } = givenStepSync('ダウンロードの後の起動が libatk の不足で失敗する', () => fakeDependencies({ failure: EXECUTABLE_MISSING, afterInstall: LIBRARY_MISSING }))
 
-    const outcome = await whenStep('slide_convert のために ensureChromium を呼ぶ', async () => ensureChromium('slide_convert', deps))
-    const detail = whenStepSync('結果から案内文を取り出す', () => outcome?.detail ?? '')
+    const error = await whenStep('ブラウザを準備する', async () => await unavailableOf(deps))
 
-    thenStepSync('案内文に slide_convert と runtime_setup ツールの呼び出しが含まれる', () => {
-      expect(detail).toContain('slide_convert')
-      expect(detail).toContain('call the `runtime_setup` tool')
-    })
-  })
-})
-
-describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', () => {
-  it('Chromium を取得していない場合は取得し、成功すれば処理を続ける', async () => {
-    await explains('自動取得を有効にして、Chromium を取得していない場合の `ensureChromium` のテストです。取得の処理を 1 回呼び出し、成功した場合に `undefined` を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('未取得で自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
-
-    const rejected = await whenStep('未取得の状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('取得を 1 回呼んで成功した', () => {
-      expect(rejected).toBeUndefined()
-      expect(installCalls()).toBe(1)
+    thenStepSync('ライブラリの名前とコマンドが入る', () => {
+      expect(error.kind).toBe('chromium-host-deps-missing')
+      expect(error.message).toContain('libatk-1.0.so.0')
+      expect(error.message).toContain('sudo apt-get install -y --no-install-recommends libatk1.0-0t64')
     })
   })
 
-  it('取得済みの場合は、自動取得を有効にしていても、取得しない', async () => {
-    await explains('自動取得を有効にして、Chromium を取得済みの場合の `ensureChromium` のテストです。取得の処理を呼び出さず、`undefined` を返すことを確認します。')
-    const { deps, installCalls } = givenStepSync('取得済みで自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: true, autoInstall: true }))
+  it('ほかの理由で起動できない場合は、エラーにせず、ダウンロードもしない', async () => {
+    await explains('ブラウザの準備の処理 `ensureChromium` のテストです。ブラウザはあるが別の理由で起動できない場合に、エラーにせず、描画の処理に進むことを確認します。')
+    const { deps, installSignals } = givenStepSync('起動が別の理由で失敗する', () => fakeDependencies({ failure: 'browserType.launch: Target page, context or browser has been closed' }))
 
-    const rejected = await whenStep('取得済みの状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('取得を呼んでいない', () => {
-      expect(rejected).toBeUndefined()
-      expect(installCalls()).toBe(0)
+    await whenStep('ブラウザを準備する', async () => {
+      await ensureChromium('drawio_export', deps)
     })
-  })
 
-  it('取得が失敗した場合は、理由と復旧の手順を返す', async () => {
-    await explains('自動取得が失敗する場合の `ensureChromium` のテストです。`chromium-install-failed` の失敗になり、プロキシの環境変数などの復旧手順が含まれ、`log` に標準出力と標準エラー出力が入ることを確認します。')
-    const { deps } = givenStepSync('取得が終了コード 1 で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      install: () => Promise.resolve(spawnResult({
-        exitCode: 1,
-        stdout: 'Downloading Chromium 140.0 (playwright build v1217)',
-        stderr: 'download failed',
-      })),
-    }))
-
-    const rejected = await whenStep('取得が失敗する状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('chromium-install-failed の失敗で、案内文に HTTPS_PROXY と PLAYWRIGHT_DOWNLOAD_HOST の復旧手順が含まれる', () => {
-      expect(rejected?.ok).toBe(false)
-      expect(rejected?.kind).toBe('chromium-install-failed')
-      const detail = String(rejected?.detail)
-      expect(detail).toContain('HTTPS_PROXY')
-      expect(detail).toContain('PLAYWRIGHT_DOWNLOAD_HOST')
-    })
-    thenStepSync('log に標準出力と標準エラー出力が入る', () => {
-      // playwright install は失敗原因を stdout に書くこともあるため、両方が log に入る。
-      expect(rejected?.data['log']).toBe('Downloading Chromium 140.0 (playwright build v1217)\ndownload failed')
-    })
-  })
-
-  it('TLS の証明書の検証で失敗した場合は、NODE_EXTRA_CA_CERTS の確認を案内する', async () => {
-    await explains('取得が TLS の証明書の検証で失敗した場合の `ensureChromium` のテストです。これまでの案内に加えて、`NODE_EXTRA_CA_CERTS` を確認する案内が含まれ、同梱の証明書には触れないことを確認します。')
-    // SSL を中継するプロキシの CA が無いと TLS で落ちる。
-    // pecot は証明書を同梱しないので、runtime_setup ツール側と同じ判定・同じ文言で NODE_EXTRA_CA_CERTS を案内する。
-    const { deps } = givenStepSync('証明書の検証で失敗する依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      install: () => Promise.resolve(spawnResult({
-        exitCode: 1,
-        stderr: 'Error: unable to get local issuer certificate',
-      })),
-    }))
-
-    const outcome = await whenStep('証明書の検証に失敗する状態でensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-    const detail = whenStepSync('結果から案内文を取り出す', () => String(outcome?.detail))
-
-    thenStepSync('案内文が TLS の検証失敗と NODE_EXTRA_CA_CERTS を示し、既存の誘導を残し、同梱の証明書には触れない', () => {
-      expect(detail, '既存の誘導は残す').toContain('PLAYWRIGHT_DOWNLOAD_HOST')
-      expect(detail).toContain('TLS certificate verification failed')
-      expect(detail).toContain('NODE_EXTRA_CA_CERTS')
-      expect(detail, '同梱の証明書は無い').not.toContain('bundled')
-    })
-  })
-
-  it('取得のコマンドを起動できなかった場合は、exit null と書かずに、起動できなかったことを返す', async () => {
-    await explains('取得のコマンドを起動できず、終了コードが `null` になる場合の `ensureChromium` のテストです。`exit null` とは書かず、`could not start the download command` と案内することを確認します。')
-    // playwright を解決できない / node を起動できないケース。SpawnResult は exitCode: null で表す。
-    const { deps } = givenStepSync('取得のコマンドを起動できない依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      // eslint-disable-next-line unicorn/no-null -- 起動失敗は exitCode / signal とも null
-      install: () => Promise.resolve(spawnResult({ exitCode: null, signal: null, stderr: 'ENOENT' })),
-    }))
-
-    const outcome = await whenStep('起動に失敗する状態でensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-    const detail = whenStepSync('結果から案内文を取り出す', () => String(outcome?.detail))
-
-    thenStepSync('案内文が exit null を含まず、取得のコマンドを起動できなかったことを示す', () => {
-      expect(detail).not.toContain('exit null')
-      expect(detail).toContain('could not start the download command')
-    })
-  })
-
-  it('シグナルで終了した場合は、中断として返す', async () => {
-    await explains('取得のコマンドが `SIGTERM` で終了した場合の `ensureChromium` のテストです。`exit null` とは書かず、`detail` にシグナルの名前が含まれることを確認します。')
-    const { deps } = givenStepSync('SIGTERM で終了する依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      // eslint-disable-next-line unicorn/no-null -- シグナル終了は exitCode が null
-      install: () => Promise.resolve(spawnResult({ exitCode: null, signal: 'SIGTERM' })),
-    }))
-
-    const outcome = await whenStep('シグナルで終了させて ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-    const detail = whenStepSync('結果から案内文を取り出す', () => String(outcome?.detail))
-
-    thenStepSync('案内文が exit null を含まず、SIGTERM を示す', () => {
-      expect(detail).not.toContain('exit null')
-      expect(detail).toContain('SIGTERM')
-    })
-  })
-
-  it('ロックの待ち時間が上限を超えた場合は、別のプロセスが取得中であることを返す', async () => {
-    await explains('取得のコマンドが、ロックの競合を示す終了コードで終了した場合の `ensureChromium` のテストです。別のプロセスがダウンロード中であることを示すメッセージが、`detail` に含まれることを確認します。')
-    // flock(1) の -E で指定した exit code。取得コマンド自身の失敗と区別する。
-    const { deps } = givenStepSync('ロックの競合の終了コードを返す依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      install: () => Promise.resolve(spawnResult({ exitCode: LOCK_CONFLICT_EXIT_CODE })),
-    }))
-
-    const rejected = await whenStep('ロックが競合する状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('案内文が、別のプロセスが取得中であることを示す', () => {
-      expect(String(rejected?.detail)).toContain('another process is downloading chromium')
-    })
-  })
-
-  it('呼び出し元の signal を、取得のコマンドへ渡す', async () => {
-    await explains('`ensureChromium` に `signal` を渡して呼び出した場合のテストです。取得の処理が、渡した `signal` と同じものを受け取ることを確認します。')
-    const { deps, installSignal } = givenStepSync('未取得で自動取得のある依存のテストダブルを用意してある', () => fakeDependencies({ installed: false, autoInstall: true }))
-    const controller = new AbortController()
-
-    await whenStep('signal を渡して ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps, controller.signal))
-
-    thenStepSync('取得のコマンドへ渡された signal が、呼び出し元の signal と同じになる', () => {
-      expect(installSignal()).toBe(controller.signal)
-    })
-  })
-
-  it('タイムアウトした場合は、タイムアウトしたことを理由として返す', async () => {
-    await explains('取得のコマンドがタイムアウトした場合の `ensureChromium` のテストです。`detail` に、ダウンロードがタイムアウトしたことを示すメッセージが含まれることを確認します。')
-    const { deps } = givenStepSync('取得がタイムアウトする依存のテストダブルを用意してある', () => fakeDependencies({
-      installed: false,
-      autoInstall: true,
-      install: () => Promise.resolve(spawnResult({ exitCode: 1, timedOut: true })),
-    }))
-
-    const rejected = await whenStep('取得がタイムアウトする状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps))
-
-    thenStepSync('案内文が、取得がタイムアウトしたことを示す', () => {
-      expect(String(rejected?.detail)).toContain('download timed out')
-    })
-  })
-
-  it('終了コードが 0 でも、Chromium が配置されていない場合は、失敗として扱う', async () => {
-    await explains('取得のコマンドは成功したが、Chromium が配置されていない場合の `ensureChromium` のテストです。`chromium-install-failed` の失敗になり、`detail` に期待していた場所が含まれることを確認します。')
-    // 「取得コマンドは成功したが skip されただけ」を成功と取り違えないための分岐。
-    const dependencies = givenStepSync('取得が成功しても配置されない依存のテストダブルを用意してある', (): ChromiumDependencies => ({
-      isInstalled: () => Promise.resolve(false),
-      isAutoInstallEnabled: () => true,
-      browsersRoot: () => '/fake/ms-playwright',
-      install: () => Promise.resolve(spawnResult()),
-    }))
-
-    const rejected = await whenStep('配置されない状態で ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', dependencies))
-
-    thenStepSync('失敗の種類が chromium-install-failed で、案内文に期待する場所が含まれる', () => {
-      expect(rejected?.kind).toBe('chromium-install-failed')
-      expect(String(rejected?.detail)).toContain('/fake/ms-playwright')
+    thenStepSync('ダウンロードしない', () => {
+      expect(installSignals).toEqual([])
     })
   })
 })
 
-describe('chromium 未取得時のツール応答', () => {
-  it('Chromium を取得していない場合は、slide_convert は実際の処理を呼び出さず、エラーを返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-07')
-    await explains('Chromium を取得していない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true` で、`kind` が `chromium-not-installed` になり、`runtime_setup` ツールの呼び出しを案内することを確認します。')
-    givenStepSync('Chromium の無い状態を用意してある', () => {
-      stubChromium()
+describe('slide_convert への接続', () => {
+  it('Chromium をダウンロードできない場合は、変換を始めずに理由を返す', async () => {
+    await explains('Chromium をダウンロードできない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true`、`kind` が `chromium-install-failed` になり、ダウンロードのコマンドの出力が `log` に入ることを確認します。')
+    const tool = givenStepSync('ダウンロードに失敗する slide_convert がある', () => {
+      const runtime: RuntimeDependencies = { isInstalled: () => true, root: () => '/fake', install: () => Promise.resolve(spawnResult()) }
+      const { deps } = fakeDependencies({ failure: EXECUTABLE_MISSING, installResult: spawnResult({ exitCode: 1, stdout: 'Downloading', stderr: 'download failed' }) })
+      return withOutputCheck(slideConvertTool(undefined, () => runtime, () => deps))
     })
 
-    const result = await whenStep('最小のデッキで slide_convert を呼ぶ', async () => withOutputCheck(slideConvertDefinition()).handler(
-      { project_dir: path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev') },
+    const talk = temporaryRoot('talk')
+    cpSync(path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev'), talk, { recursive: true })
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの中
+    symlinkSync(path.resolve(CLI_ROOT, '..', '..', '..', 'node_modules'), path.join(talk, 'node_modules'))
+
+    const result: CallToolResult = await whenStep('最小のデッキで slide_convert を呼ぶ', async () => await tool.handler(
+      { project_dir: talk, out_path: temporaryRoot('deck.pptx') },
       CALL,
     ))
 
-    thenStepSync('エラーの結果が chromium-not-installed の種類で、文に runtime_setup ツールの呼び出しが案内されている', () => {
+    thenStepSync('失敗の種類、期待する場所、コマンドの出力が返る', () => {
       expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('chromium-not-installed')
-      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
-    })
-  })
-
-  it('Chromium を取得していなくても、out_path を省略した drawio_create は URL を返す', async () => {
-    await explains('Chromium を取得していない状態で、`out_path` を省略して `drawio_create` を呼び出した場合のテストです。エラーにならず、`drawio.url.done` のイベントが返ることを確認します。')
-    givenStepSync('Chromium の無い状態を用意してある', () => {
-      stubChromium()
-    })
-
-    const result = await whenStep('out_path を省略して drawio_create を呼ぶ', async () => drawioCreateTool.handler({ input_path: MINIMAL_DRAWIO }, CALL))
-
-    thenStepSync('エラーが無く、URL のイベントが返る', () => {
-      expect(result.isError).toBeUndefined()
-      expect(dataOf(result)['event']).toBe('drawio.url.done')
+      expect(result.structuredContent).toMatchObject({
+        kind: 'chromium-install-failed',
+        event: 'chromium.unavailable',
+        expectedAt: BROWSERS_ROOT,
+      })
+      expect(result.structuredContent).toHaveProperty('log', expect.stringContaining('Downloading\ndownload failed'))
     })
   })
 })
