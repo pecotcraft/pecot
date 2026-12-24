@@ -1,0 +1,125 @@
+Feature: 外部インタフェース
+
+  @req-pecot-visual-external-interface-001
+  Rule: pecot-visual の MCP サーバは、MCP の 2025-11-25 と 2026-07-28 の両方のバージョンに対応し、標準入出力で接続する。接続を閉じると、プロセスを終了する
+
+    @system
+    Scenario: MCP のバージョンが異なるクライアントに、すべてのツールの一覧を返す
+      Given MCP のバージョン 2025-11-25 のクライアントと、2026-07-28 のクライアントがある
+      When それぞれのクライアントが pecot-visual の MCP サーバに接続し、`tools/list` を呼び出す
+        """
+        {"method": "tools/list"}
+        """
+      Then どちらのクライアントも自分のバージョンで接続できる
+      And どちらのクライアントにも pecot-visual のすべてのツールの同じ一覧が返る
+
+    @system
+    Scenario: クライアントが接続を閉じると、MCP サーバのプロセスが終了する
+      Given クライアントが pecot-visual の MCP サーバに接続している
+      When クライアントが接続を閉じる
+        """
+        標準入力を閉じる
+        """
+      Then MCP サーバのプロセスが終了コード 0 で終了する
+
+  @req-pecot-visual-external-interface-002
+  Rule: ツールは、結果を structuredContent と、同じ内容の JSON のテキストで返す。処理に失敗したときは、エラーの種類、失敗の理由、対処の方法を返す
+
+    @component-integration
+    Scenario: ツールが成功すると、structuredContent と同じ内容の JSON のテキストを返す
+      Given `/work/flow.drawio` に図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある
+      And 結果に `isError` が無い
+
+    @component-integration
+    Scenario: ツールが失敗すると、エラーの種類を kind、失敗の理由と対処の方法を detail で返す
+      Given テーマを参照していない talk-dir `/work/talk` がある
+      When エージェントが `slide_lint` を次の入力で呼び出す
+        """
+        {"dir": "/work/talk"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-none` になる
+      And 結果の `detail` に、失敗の理由と対処の方法が記載される
+      And 結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある
+
+  @req-pecot-visual-external-interface-003
+  Rule: ツールは、入力が定義に反するか、パスが絶対パスでないと、処理を実行せずにエラーを返す。PostToolUse のフックが実行するツールは、相対パスも受け付ける
+
+    @component-integration
+    Scenario: 必須の項目を省略すると、入力エラーを返す
+      Given エージェントが pecot-visual の MCP サーバに接続している
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {}
+        """
+      Then 結果の `isError` が `true` になり、`content` に、`input_path` が必要であることが記載される
+
+    @component-integration
+    Scenario: 相対パスを指定すると、ファイルを作成せずに invalid-path のエラーを返す
+      Given 作業ディレクトリに、図 `flow.drawio` が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "flow.drawio", "out_path": "/work/flow.drawio.html", "png": false}
+        """
+      Then 結果の `isError` が `true`、`kind` が `invalid-path` になり、`invalidPaths` に `input_path=flow.drawio` がある
+      And `/work/flow.drawio.html` は作成されない
+
+  @req-pecot-visual-external-interface-004
+  Rule: 複数の呼び出しを同時に受信すると、MCP サーバは、呼び出しの順番でツールを実行する
+
+    @component-integration
+    Scenario: 2 つのツールを順番に呼び出すと、呼び出しの順番に結果を返す
+      Given エージェントが pecot-visual の MCP サーバに接続している
+      When エージェントが、完了まで 5 秒を要するツールを呼び出し、その完了を待たずに、1 秒未満で完了するツールを呼び出す
+        """
+        {"name": "five_seconds_tool", "arguments": {}}
+        {"name": "quick_tool", "arguments": {}}
+        """
+      Then 1 件目の結果が、2 件目の結果より先に返る
+
+  @req-pecot-visual-external-interface-005
+  Rule: ツールは、進捗の通知を指定した呼び出しが完了するまで、実行の順番を待つ間も、進捗を 10 秒間隔で通知する
+
+    @component-integration
+    Scenario: 実行の順番を待つ間も、実行中も、進捗を 10 秒間隔で通知する
+      Given 同じ MCP サーバで、完了まで 20 秒以上を要するツールが実行されている
+      When エージェントが、`progressToken` を指定して、完了まで 20 秒以上を要する別のツールを呼び出す
+        """
+        {"name": "long_tool", "arguments": {}, "_meta": {"progressToken": 1}}
+        """
+      Then 実行の順番を待つ間、待機中であることを伝える通知が 10 秒間隔で届く
+      And ツールの実行中も、完了するまで、通知が 10 秒間隔で届く
+
+  @req-pecot-visual-external-interface-006
+  Rule: 呼び出しを取り消すと、ツールは処理を停止し、その呼び出しの進捗を通知しない
+
+    @component-integration
+    Scenario: 実行の順番を待っている呼び出しを取り消すと、そのツールを実行しない
+      Given `/work/flow.drawio` に図が保存されている
+      And 同じ MCP サーバで、ほかのツールが実行されている
+      And エージェントが次の入力で呼び出した `drawio_create` が、実行の順番を待っている
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html", "png": false}
+        """
+      When エージェントが `drawio_create` の呼び出しを取り消し、その後に実行中のツールが完了する
+        """
+        {"method": "notifications/cancelled"}
+        """
+      Then `/work/flow.drawio.html` は作成されない
+
+    @component-integration
+    Scenario: 実行中の呼び出しを取り消すと、処理を停止し、進捗を通知しない
+      Given エージェントが `progressToken` と次の入力を指定して呼び出した `slide_create` が、テーマを取得している
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      When エージェントがその呼び出しを取り消す
+        """
+        {"method": "notifications/cancelled"}
+        """
+      Then `/work/talk` は作成されない
+      And 取り消しの後、その呼び出しの進捗の通知は届かない

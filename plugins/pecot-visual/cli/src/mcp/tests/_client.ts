@@ -8,15 +8,15 @@
 // SDK の Client / StdioServerHandle はいずれも mutable なクラス型で、readonly 化すると引数に渡せない。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 
-import { InMemoryTransport } from '@modelcontextprotocol/client'
 import type { CallToolResult, Client } from '@modelcontextprotocol/client'
-import { serveStdio, type StdioServerHandle } from '@modelcontextprotocol/server/stdio'
+import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
+import { serveInProcess } from '../../../tests/_helpers/in-process-server.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { stepInTest } from '../../../tests/_helpers/step.js'
 import { toCallToolResult, type ToolResult } from '../result.js'
-import { createMcpServer, type ToolDefinition } from '../server.js'
+import type { ToolDefinition } from '../server.js'
 import { allTools } from '../tools/index.js'
 
 /**
@@ -60,11 +60,7 @@ export async function connectMcp(
   options: ConnectOptions = {},
 ): Promise<ConnectedMcp> {
   return await stepInTest('MCP のサーバにつなぐ', async () => {
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-    const handle = serveStdio(
-      () => createMcpServer(tools, options),
-      { transport: serverTransport },
-    )
+    const { handle, clientTransport } = serveInProcess(tools, options)
     const client = new AttachingClient(
       { name: 'test-client', version: '0.0.0' },
       options.era === 'modern' ? { versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } } } : {},
