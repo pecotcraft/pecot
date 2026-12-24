@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 
 import { errorToReason } from '../../../src/commands/slidev-project/lint.js'
 import { SlideCreateRuntimeError } from '../../../src/domain/slidev-project/errors.js'
-import { SlideLintRuntimeError, SlideLintUsageError } from '../../../src/domain/slidev-project/lint.js'
+import { SlideLintRuntimeError } from '../../../src/domain/slidev-project/lint.js'
+import { TalkDirectoryError } from '../../../src/domain/slidev-project/talk-directory.js'
 import { ThemeDeclarationError } from '../../../src/domain/slidev-theme/declaration.js'
 import { ThemeResolveError } from '../../../src/domain/slidev-theme/talk-theme.js'
 import { explains } from '../../_helpers/explains.js'
@@ -13,7 +14,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.j
 
 describe('errorToReason', () => {
   it.each([
-    [new SlideLintUsageError('x', 'relative-dir'), 'relative-dir'],
+    [new TalkDirectoryError('x', 'relative-dir'), 'relative-dir'],
     [new SlideLintRuntimeError('x', 'eslint-failed'), 'eslint-failed'],
     [new SlideCreateRuntimeError('x', 'copy-failed'), 'copy-failed'],
     [new ThemeResolveError('x', 'theme-unlinked'), 'theme-unlinked'],

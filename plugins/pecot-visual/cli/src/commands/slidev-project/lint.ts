@@ -13,10 +13,10 @@ import path from 'node:path'
 
 import {
   SlideLintRuntimeError,
-  SlideLintUsageError,
   runSlideLint,
 } from '../../domain/slidev-project/lint.js'
 import type { EslintRunner, SlideLintSummary } from '../../domain/slidev-project/lint.js'
+import { TalkDirectoryError } from '../../domain/slidev-project/talk-directory.js'
 import {
   SlideCreateRuntimeError,
   SlideCreateUsageError,
@@ -161,7 +161,7 @@ export function autoDeckLintJsonField(
 }
 
 export function errorToReason(error: unknown): FailureReason {
-  if (error instanceof SlideLintUsageError) return error.reason
+  if (error instanceof TalkDirectoryError) return error.reason
   // テーマの解決・宣言・取得の失敗は `theme-<reason>` の形で載せる（slide_theme と同じ）
   const themeReason = themeErrorReason(error)
   if (themeReason !== undefined) return themeReason
@@ -169,10 +169,10 @@ export function errorToReason(error: unknown): FailureReason {
   // infra/slidev-project/fs.ts は SlideCreate{Runtime,Usage}Error を投げる。
   // assertTalkDirectory のルートで、talkDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
   // SlideCreateRuntimeError を投げ、そのまま呼び出し元に届く。
-  // ENOENT のルートは SlideLintRuntimeError に変換される。
+  // ENOENT のルートは TalkDirectoryError に変換される。
   if (error instanceof SlideCreateRuntimeError) return error.reason
   /* c8 ignore start -- SlideCreateUsageError の到達ルートは resolveTemplate の DEFAULT 固定値の
-     範囲では発生しない。runActionLint の再ラップで SlideLintUsageError に置き換えている。 */
+     範囲では発生しない。 */
   if (error instanceof SlideCreateUsageError) return error.reason
   return 'unknown'
   /* c8 ignore stop */

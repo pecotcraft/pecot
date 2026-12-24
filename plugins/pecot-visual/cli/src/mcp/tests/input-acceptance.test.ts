@@ -86,13 +86,11 @@ const TABLES: readonly ToolTable[] = [
   {
     tool: 'slide_sync',
     minimal: { dir: '/work/deck' },
-    delivered: { dir: '/work/deck', node_modules_only: false },
-    full: { dir: '/work/deck', theme: 'file:/work/theme', node_modules_only: true },
+    delivered: { dir: '/work/deck' },
+    full: { dir: '/work/deck' },
     rejects: [
       ['必須の dir が無い', {}],
       ['dir が配列', { dir: ['/work/deck'] }],
-      ['theme が数値', { dir: '/work/deck', theme: 1 }],
-      ['node_modules_only が数値', { dir: '/work/deck', node_modules_only: 1 }],
     ],
   },
   {

@@ -169,14 +169,14 @@ describe('slide_theme の失敗', () => {
     const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
     const result = await whenStep('テーマの無い talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    thenStepSync('theme-unlinked のエラーが返り、detail に node_modules_only が、文に slide_sync の案内が含まれる', () => {
+    thenStepSync('theme-unlinked のエラーが返り、detail と文に slide_sync の案内が含まれる', () => {
       const structured = structuredOf(result)
       expect(structured).toHaveProperty('kind')
       expect(result.isError).toBe(true)
       const data = dataOf(result)
       expect(data['event']).toBe('slide.theme.error')
       expect(data['kind']).toBe('theme-unlinked')
-      expect(data['detail']).toEqual(expect.stringContaining('node_modules_only'))
+      expect(data['detail']).toEqual(expect.stringContaining('call slide_sync with dir: '))
       expect(sentenceOf(result)).toEqual(expect.stringContaining('slide_sync'))
     })
     thenStepSync('talk-dir の構成が変わらない', () => {
@@ -185,17 +185,17 @@ describe('slide_theme の失敗', () => {
     })
   })
 
-  it('theme: none で宣言も無ければ theme-none で、slide_sync の theme を案内する', async (context) => {
+  it('theme: none で宣言も無ければ theme-none で、テーマの指定の方法を案内する', async (context) => {
     await verifies(context, 'PV-SLIDE-THEME-03')
-    await explains('`slide_theme` ツールのテーマが指定されていない場合のテストです。`theme: none` で宣言もないときに、`theme-none` のエラーと `slide sync --theme` の案内を返すことを確認します。')
+    await explains('`slide_theme` ツールのテーマが指定されていない場合のテストです。`theme: none` で宣言もないときに、`theme-none` のエラーと テーマの指定の方法の案内を返すことを確認します。')
     const talk = givenStepSync('theme: none の talk-dir を作ってある', () => makeTalk({ theme: 'none' }))
     const result = await whenStep('theme: none の talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    thenStepSync('theme-none のエラーが返り、detail に theme を指定した slide_sync の案内が含まれる', () => {
+    thenStepSync('theme-none のエラーが返り、detail に テーマの指定の方法の案内が含まれる', () => {
       expect(structuredOf(result)).toHaveProperty('kind')
       const data = dataOf(result)
       expect(data['kind']).toBe('theme-none')
-      expect(data['detail']).toEqual(expect.stringContaining('slide_sync with theme: <theme-spec>'))
+      expect(data['detail']).toEqual(expect.stringContaining('dependencies of package.json, set theme in slides.md'))
     })
   })
 

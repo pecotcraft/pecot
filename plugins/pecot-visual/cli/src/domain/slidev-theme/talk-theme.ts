@@ -9,6 +9,7 @@ import { isMap, parseDocument } from 'yaml'
 import { isRecord } from '../_shared/json.js'
 import { THEME_DECLARATION_FILE_NAME } from './declaration.js'
 import type { ThemeFiles } from './ports.js'
+import { isFetchedThemeSpec } from './theme-spec.js'
 
 export type ThemeResolveErrorReason = 'theme-unlinked' | 'theme-none' | 'theme-unreadable'
 
@@ -35,13 +36,22 @@ const NO_THEME = 'none'
 
 // 失敗の文言に添える、復旧の案内。
 function relinkAdvice(talkDirectory: string): string {
-  return `call slide_sync with dir: ${talkDirectory}, node_modules_only: true to relink`
+  return `call slide_sync with dir: ${talkDirectory} to relink`
+}
+
+// slide_sync は git と file: のテーマだけを取得する。ほかの形式のテーマは、利用者がインストールする
+function unresolvedAdvice(talkDirectory: string, spec: string): string {
+  return isFetchedThemeSpec(spec)
+    ? relinkAdvice(talkDirectory)
+    : `install the dependencies of ${talkDirectory} with your package manager, or change ${spec} in package.json `
+      + `to git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> and ${relinkAdvice(talkDirectory)}`
 }
 
 /**
-移行前の talk-dir を止めるときの案内。
+テーマを参照していないときの、テーマの指定の方法の案内。
 */
-export const MIGRATE_ADVICE = 'to migrate to a theme reference, call slide_sync with theme: <theme-spec>'
+export const SPECIFY_THEME_ADVICE = 'to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> '
+  + 'in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync'
 
 interface Headmatter {
   // エラーの行番号が slides.md の行番号と同じになるように、前の行の数だけ改行を足した YAML
@@ -118,7 +128,7 @@ function parseHeadmatter(headmatter: Headmatter): { readonly theme: unknown } | 
 /**
 `<talk>/slides.md` の frontmatter `theme:` を読む。
 無い・`none` は undefined（テーマを指していない）。YAML の誤りで読めないときは `theme-unreadable` で止める。
-「テーマを指していない」と判定すると、slide_sync が移行として layouts などを消すため、読めないことを分けて伝える。
+対処の方法が異なるので、読めないことと、テーマを指していないことを分けて伝える。
 */
 async function readThemeField(files: ThemeFiles, talkDirectory: string): Promise<string | undefined> {
   const text = await files.readText(path.join(talkDirectory, 'slides.md'))
@@ -138,8 +148,7 @@ async function readDependencies(files: ThemeFiles, talkDirectory: string): Promi
   const text = await files.readText(file)
   if (text === undefined) {
     throw new ThemeResolveError(
-      `file not found: ${file}; the theme must be in dependencies of the talk-dir package.json; `
-      + relinkAdvice(talkDirectory),
+      `file not found: ${file} (fix: create ${file} with the theme in dependencies, then ${relinkAdvice(talkDirectory)})`,
       'theme-unlinked',
     )
   }
@@ -149,7 +158,7 @@ async function readDependencies(files: ThemeFiles, talkDirectory: string): Promi
   }
   catch (error: unknown) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new ThemeResolveError(`cannot read ${file} as JSON: ${reason}; ${relinkAdvice(talkDirectory)}`, 'theme-unlinked')
+    throw new ThemeResolveError(`cannot read ${file} as JSON: ${reason} (fix: correct the JSON of ${file})`, 'theme-unlinked')
   }
   const record = isRecord(raw) ? raw : {}
   const rawDependencies = isRecord(record['dependencies']) ? record['dependencies'] : {}
@@ -207,7 +216,7 @@ async function requireThemeDependency(
 ): Promise<{ readonly name: string, readonly spec: string }> {
   if (isPathTheme(theme)) {
     throw new ThemeResolveError(
-      `theme in slides.md is a path: ${theme}; path themes are not supported by pecotv; ${MIGRATE_ADVICE}`,
+      `theme in slides.md is a path: ${theme}; path themes are not supported by pecotv; ${SPECIFY_THEME_ADVICE}`,
       'theme-none',
     )
   }
@@ -261,14 +270,12 @@ export async function resolveTalkTheme(files: ThemeFiles, talkDirectory: string)
   if (directory === undefined) {
     throw new ThemeResolveError(
       `theme not found in ${path.join(talkDirectory, 'node_modules', name)} or in any parent node_modules: ${name}; `
-      + relinkAdvice(talkDirectory),
+      + unresolvedAdvice(talkDirectory, spec),
       'theme-unlinked',
     )
   }
   return { name, spec, directory, linked: directory === path.join(talkDirectory, 'node_modules', name) }
 }
-
-export type TalkThemeKind = 'migrated' | 'theme-root' | 'legacy'
 
 /**
 `pecot-theme.json` を持つ dir（テーマの dir）か。
@@ -279,40 +286,19 @@ async function hasThemeDeclaration(files: ThemeFiles, directory: string): Promis
 
 /**
 テーマを参照していない dir を `theme-none` で止める例外。
-テーマの dir（`pecot-theme.json` を持つ）なら、移行の案内ではなく、テーマの dir だと伝える文言にする。
+テーマの dir（`pecot-theme.json` を持つ）なら、テーマの指定の案内ではなく、テーマの dir だと伝える文言にする。
 */
 export async function themeNoneError(files: ThemeFiles, talkDirectory: string): Promise<ThemeResolveError> {
   const message = await hasThemeDeclaration(files, talkDirectory)
     ? themeRootMessage(talkDirectory)
-    : `${talkDirectory} does not reference a theme (theme in slides.md is none or unset); ${MIGRATE_ADVICE}`
+    : `${talkDirectory} does not reference a theme (theme in slides.md is none or unset); ${SPECIFY_THEME_ADVICE}`
   return new ThemeResolveError(message, 'theme-none')
 }
 
 /**
 テーマの dir を talk-dir として読んだときに止める文言。
-テーマの dir を移行前の talk-dir と取り違えると、sync が layouts・components を消しうるため、文言を分けて止める。
 */
-export function themeRootMessage(directory: string): string {
+function themeRootMessage(directory: string): string {
   return `not a talk-dir (it is a theme dir with ${THEME_DECLARATION_FILE_NAME}): ${directory}; `
     + 'create a separate talk-dir that references the theme and specify that dir'
-}
-
-/**
-talk-dir がテーマをどう持つかを 3 通りに分ける。node_modules には触れない。
-- `migrated`: `theme:` がパッケージ名で、`dependencies` がそれを指す。
-- `theme-root`: `theme:` が none か未指定で、その dir 自身が `pecot-theme.json` を持つ。テーマの dir であり、talk-dir ではない。
-  移行前に入れると、`slide_sync` の `theme` が layouts・components を消しうるため、別に分けて止める。
-- `legacy`: テンプレートのコピーを持つ移行前の形。`theme:` が none・未指定・パス形式で、`pecot-theme.json` が無い。
-  パス形式は、`resolveTalkTheme` が `theme-none` で止める形と同じなので、ここに入れる。
-`theme:` がパッケージ名なのに `dependencies` に無ければ、`theme-unlinked` で止める。
-slides.md の YAML の誤りで `theme:` を読めなければ、`legacy` と取り違えないよう `theme-unreadable` で止める。
-*/
-export async function classifyTalkTheme(files: ThemeFiles, talkDirectory: string): Promise<TalkThemeKind> {
-  const theme = await readThemeField(files, talkDirectory)
-  if (theme === undefined) {
-    return await hasThemeDeclaration(files, talkDirectory) ? 'theme-root' : 'legacy'
-  }
-  if (isPathTheme(theme)) return 'legacy'
-  await requireThemeDependency(files, talkDirectory, theme)
-  return 'migrated'
 }

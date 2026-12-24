@@ -792,7 +792,6 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
         ensureThemeLinked: (directory, context) => ensureTalkThemeLinked(
           directory,
           linkedThemeDefaultDependencies(temporaryRoot(), context),
-          { requireTheme: true },
         ),
       },
     )))
@@ -800,7 +799,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
       expect(errorToReason(rejected)).toBe('theme-none')
       expect(rejected).toBeInstanceOf(Error)
       const message = rejected instanceof Error ? rejected.message : ''
-      expect(message).toContain('slide_sync with theme: <theme-spec>')
+      expect(message).toContain('dependencies of package.json, set theme in slides.md')
       expect(message).toContain('slide_sync')
       expect(slidevRunner.calls).toHaveLength(0)
       expect(existsSync(out)).toBe(false)

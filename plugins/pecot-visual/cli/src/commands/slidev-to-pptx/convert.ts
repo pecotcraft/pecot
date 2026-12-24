@@ -1191,7 +1191,6 @@ export function slideConvertDefaultDependencies(): SlideConvertDependencies {
     ensureThemeLinked: (directory, context) => ensureTalkThemeLinked(
       directory,
       linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
-      { requireTheme: true },
     ),
     readThemeDeclaration: themeDirectory => readThemeDeclaration(new NodeThemeFiles(), themeDirectory, themeGuidePath()),
   }

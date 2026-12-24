@@ -111,7 +111,6 @@ function convertToolWithDoubles(world: AssertWorld, slideCount: number, software
       ensureThemeLinked: async (directory, context) => await ensureTalkThemeLinked(
         directory,
         { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'themes') },
-        { requireTheme: true },
       ),
     }),
     () => runtimeDoubles(software),

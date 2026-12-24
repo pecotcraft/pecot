@@ -10,9 +10,9 @@ import type {
   SlideLintDependencies,
   SlideLintFsAdapter,
 } from '../../../src/domain/slidev-project/lint.js'
+import { TalkDirectoryError } from '../../../src/domain/slidev-project/talk-directory.js'
 import {
   SlideLintRuntimeError,
-  SlideLintUsageError,
   runSlideLint,
   toRelativePath,
 } from '../../../src/domain/slidev-project/lint.js'
@@ -290,12 +290,12 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
 
 describe('runSlideLint の talk-dir 検証', () => {
   it('talk-dir に相対パスを指定すると、使い方の誤りの例外が発生する', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。`directory` に `relative/talk` のような相対パスを渡した場合に、`SlideLintUsageError` が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。`directory` に `relative/talk` のような相対パスを渡した場合に、`TalkDirectoryError` が発生することを確認します。')
     const dependencies_ = givenStepSync('相対パスの talk-dir が指定されている', () => dependencies(spawnResult({})))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: 'relative/talk' }, dependencies_)))
 
     thenStepSync('使い方の誤りの例外が発生する', () => {
-      expect(error).toBeInstanceOf(SlideLintUsageError)
+      expect(error).toBeInstanceOf(TalkDirectoryError)
     })
   })
 

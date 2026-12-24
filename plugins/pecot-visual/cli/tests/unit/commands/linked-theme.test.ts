@@ -175,30 +175,8 @@ describe('ensureTalkThemeLinked', () => {
     })
   })
 
-  it('theme が none の talk-dir（移行前の形）は、テーマを取得せず、張り直さない', async () => {
-    await explains('テーマを使わない `talk-dir` のテストです。`theme: none` の場合に、`undefined` のテーマと `relinked` が偽の結果が返り、取得・リンク・生成ファイルの同期が呼び出されないことを確認します。')
-    const files = givenStepSync('theme が none の talk-dir がある', () => {
-      const files = memoryFiles({
-        [`${TALK}/slides.md`]: '---\ntheme: none\ntitle: t\n---\n',
-        [`${TALK}/package.json`]: JSON.stringify({ name: 'talk', dependencies: {} }),
-      })
-      return files
-    })
-    const { dependencies, fetchTheme, linkNodeModules, syncGeneratedFiles } = givenStepSync('依存の probe がある', () => {
-      const { dependencies, fetchTheme, linkNodeModules, syncGeneratedFiles } = probes({ files })
-      return { dependencies, fetchTheme, linkNodeModules, syncGeneratedFiles }
-    })
-    const result = await whenStep('talk-dir を渡して ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies))
-    thenStepSync('テーマなしで張り直さない結果を返し、取得・リンク・生成の同期を呼ばない', () => {
-      expect(result).toStrictEqual({ relinked: false, regenerated: false, theme: undefined, nodeModulesTarget: undefined })
-      expect(fetchTheme).not.toHaveBeenCalled()
-      expect(linkNodeModules).not.toHaveBeenCalled()
-      expect(syncGeneratedFiles).not.toHaveBeenCalled()
-    })
-  })
-
-  it('requireTheme を指定した場合に theme が none の talk-dir は、theme-none の例外で終わる', async () => {
-    await explains('`requireTheme` を指定したときのテストです。`theme: none` の `talk-dir` を渡した場合に、`reason` が `theme-none` の例外が発生することを確認します。')
+  it('theme が none の talk-dir は、theme-none の例外で終わる', async () => {
+    await explains('テーマを参照しない `talk-dir` のテストです。`theme: none` の `talk-dir` を渡した場合に、`reason` が `theme-none` の例外が発生することを確認します。')
     const files = givenStepSync('theme が none の talk-dir がある', () => {
       const files = memoryFiles({
         [`${TALK}/slides.md`]: '---\ntheme: none\ntitle: t\n---\n',
@@ -210,13 +188,13 @@ describe('ensureTalkThemeLinked', () => {
       const { dependencies } = probes({ files })
       return dependencies
     })
-    const failure = await whenStep('requireTheme 付きで ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies, { requireTheme: true })))
+    const failure = await whenStep('ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies)))
     thenStepSync('reason が theme-none の例外で失敗する', () => {
       expect(failure).toMatchObject({ reason: 'theme-none' })
     })
   })
 
-  it('requireTheme を指定した場合に pecot-theme.json のある dir は、テーマの dir だと伝えて theme-none で終わる', async () => {
+  it('pecot-theme.json のある dir は、テーマの dir だと伝えて theme-none で終わる', async () => {
     await explains('テーマ自身の `dir` を渡した場合のテストです。`pecot-theme.json` を持つ `dir` を渡した場合に、`it is a theme dir` を含む `theme-none` の例外が発生し、取得とリンクが呼び出されないことを確認します。')
     const files = givenStepSync('pecot-theme.json のあるディレクトリがある', () => {
       const files = memoryFiles({
@@ -230,7 +208,7 @@ describe('ensureTalkThemeLinked', () => {
       const { dependencies, fetchTheme, linkNodeModules, syncGeneratedFiles } = probes({ files })
       return { dependencies, fetchTheme, linkNodeModules, syncGeneratedFiles }
     })
-    const failure = await whenStep('requireTheme 付きで呼んで失敗を受け取る', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies, { requireTheme: true })))
+    const failure = await whenStep('ensureTalkThemeLinked を呼んで失敗を受け取る', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies)))
     thenStepSync('テーマの dir だと伝える theme-none で失敗し、取得・リンク・生成の同期を呼ばない', () => {
       expect(failure).toMatchObject({ reason: 'theme-none' })
       expect(String(failure), 'テーマの dir だと伝えていない').toContain('it is a theme dir')
@@ -269,22 +247,6 @@ describe('ensureTalkThemeLinked', () => {
     })
   })
 
-  it('registry の版など git でも file: でもない指定は、テーマを取得せず、張り直さない（依存の管理は利用者に任せる）', async () => {
-    await explains('取得の対象外の指定のテストです。`^1.0.0` を指定した場合に、`undefined` のテーマと `relinked` が偽の結果が返り、取得・リンクの確認・張り直しが呼び出されないことを確認します。')
-    const { dependencies, fetchTheme, isLinkCurrent, linkNodeModules, syncGeneratedFiles } = givenStepSync('registry の版を指定した talk-dir の依存がある', () => {
-      const { dependencies, fetchTheme, isLinkCurrent, linkNodeModules, syncGeneratedFiles } = probes({ files: themedTalk('^1.0.0') })
-      return { dependencies, fetchTheme, isLinkCurrent, linkNodeModules, syncGeneratedFiles }
-    })
-    const result = await whenStep('talk-dir を渡して ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies))
-    thenStepSync('テーマなしで張り直さない結果を返し、取得・リンク確認・張り直し・生成の同期を呼ばない', () => {
-      expect(result).toStrictEqual({ relinked: false, regenerated: false, theme: undefined, nodeModulesTarget: undefined })
-      expect(fetchTheme).not.toHaveBeenCalled()
-      expect(isLinkCurrent).not.toHaveBeenCalled()
-      expect(linkNodeModules).not.toHaveBeenCalled()
-      expect(syncGeneratedFiles).not.toHaveBeenCalled()
-    })
-  })
-
   it('取得しない指定でも、talk-dir の node_modules にテーマが存在する場合は、その directory を返す', async () => {
     await explains('利用者が管理するテーマの解決のテストです。`^0.25.0` を指定し、`node_modules` にテーマが存在する場合に、そのパスを `directory` とするテーマが返り、`fetchTheme` が呼び出されないことを確認します。')
     const files = givenStepSync('node_modules にテーマのある talk-dir がある', () => {
@@ -299,7 +261,7 @@ describe('ensureTalkThemeLinked', () => {
       const { dependencies, fetchTheme } = probes({ files })
       return { dependencies, fetchTheme }
     })
-    const result = await whenStep('requireTheme 付きで ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies, { requireTheme: true }))
+    const result = await whenStep('ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies))
     thenStepSync('node_modules のテーマを directory にして返し、張り直さず、取得しない', () => {
       expect(result.theme).toStrictEqual({ name: THEME_NAME, spec: '^0.25.0', directory: `${TALK}/node_modules/${THEME_NAME}` })
       expect(result.relinked).toBe(false)
@@ -307,13 +269,13 @@ describe('ensureTalkThemeLinked', () => {
     })
   })
 
-  it('取得しない指定のテーマが node_modules に存在しない場合は、requireTheme で theme-unlinked の例外が発生する', async () => {
-    await explains('テーマが存在しない場合のテストです。`^1.0.0` を指定し、`node_modules` にテーマが存在しない状態で `requireTheme` を指定した場合に、`theme-unlinked` の例外が発生することを確認します。')
+  it('取得しない指定のテーマが node_modules に存在しない場合は、theme-unlinked の例外が発生する', async () => {
+    await explains('テーマが存在しない場合のテストです。`^1.0.0` を指定し、`node_modules` にテーマが存在しない場合に、`theme-unlinked` の例外が発生することを確認します。')
     const { dependencies, fetchTheme } = givenStepSync('registry の版を指定した talk-dir の依存がある', () => {
       const { dependencies, fetchTheme } = probes({ files: themedTalk('^1.0.0') })
       return { dependencies, fetchTheme }
     })
-    const failure = await whenStep('requireTheme 付きで ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies, { requireTheme: true })))
+    const failure = await whenStep('ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies)))
     thenStepSync('reason が theme-unlinked の例外で失敗し、テーマを取得しない', () => {
       expect(failure).toMatchObject({ reason: 'theme-unlinked' })
       expect(fetchTheme).not.toHaveBeenCalled()
@@ -340,6 +302,47 @@ describe('ensureTalkThemeLinked', () => {
     thenStepSync('EACCES を含む読み取りエラーをそのまま送出する', () => {
       expect(failure).toBeInstanceOf(Error)
       expect(failure).toHaveProperty('message', expect.stringContaining('EACCES'))
+    })
+  })
+
+  it('rejectsUnmanagedSpec を指定すると、取得しない形式のテーマは、node_modules に存在しても unsupported-spec の例外で終わる', async () => {
+    await explains('取得しない形式の指定を拒否するオプションのテストです。`^1.0.0` を指定したテーマが `node_modules` に存在する場合でも、`unsupported-spec` の例外が発生し、取得とリンクが呼び出されないことを確認します。')
+    const { dependencies, fetchTheme, linkNodeModules } = givenStepSync('npm の形式で指定したテーマが node_modules にある', () => probes({
+      files: memoryFiles({
+        [`${TALK}/slides.md`]: `---\ntheme: ${THEME_NAME}\n---\n`,
+        [`${TALK}/package.json`]: JSON.stringify({ name: 'talk', dependencies: { [THEME_NAME]: '^1.0.0' } }),
+        [`${TALK}/node_modules/${THEME_NAME}/package.json`]: '{}',
+      }),
+    }))
+    const failure = await whenStep('rejectsUnmanagedSpec を指定して ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies, { rejectsUnmanagedSpec: true })))
+    thenStepSync('unsupported-spec の例外で失敗し、取得とリンクの処理を呼び出さない', () => {
+      expect(failure).toMatchObject({ name: 'ThemeSpecError', reason: 'unsupported-spec' })
+      expect(fetchTheme).not.toHaveBeenCalled()
+      expect(linkNodeModules).not.toHaveBeenCalled()
+    })
+  })
+
+  it.for([
+    { reason: 'theme-none', slides: '---\ntheme: none\n---\n', spec: SPEC },
+    { reason: 'theme-unreadable', slides: `---\ntitle: "Sales\ntheme: ${THEME_NAME}\n---\n`, spec: SPEC },
+    { reason: 'theme-unlinked', slides: '---\ntheme: slidev-theme-other\n---\n', spec: SPEC },
+    { reason: 'unsupported-spec', slides: `---\ntheme: ${THEME_NAME}\n---\n`, spec: '^1.0.0' },
+  ])('テーマの指定に $reason の問題があると、実行時依存を準備せずに終わる', async ({ reason, slides, spec }) => {
+    await explains(`実行時依存の準備の順序のテストです。テーマの指定に \`${reason}\` の問題がある場合に、\`prepareRuntime\` を呼び出さずに例外が発生することを確認します。`)
+    const prepareRuntime = vi.fn(() => Promise.resolve())
+    const dependencies = givenStepSync('テーマの指定に問題がある talk-dir と、実行時依存の準備のテストダブルがある', () => ({
+      ...probes({
+        files: memoryFiles({
+          [`${TALK}/slides.md`]: slides,
+          [`${TALK}/package.json`]: JSON.stringify({ name: 'talk', dependencies: { [THEME_NAME]: spec } }),
+        }),
+      }).dependencies,
+      prepareRuntime,
+    }))
+    const failure = await whenStep('slide_sync と同じ指定で ensureTalkThemeLinked を呼ぶ', async () => await rejectionOf(ensureTalkThemeLinked(TALK, dependencies, { rejectsUnmanagedSpec: true })))
+    thenStepSync('問題に対応する reason で失敗し、実行時依存を準備しない', () => {
+      expect(failure).toMatchObject({ reason })
+      expect(prepareRuntime).not.toHaveBeenCalled()
     })
   })
 

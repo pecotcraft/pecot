@@ -9,7 +9,7 @@
 // SDK の CallToolResult / ToolDefinition と test stub はいずれも mutable メンバを持つ。
 // そのため prefer-readonly-parameter-types は本ファイル全体で外す (src/mcp/tests/_client.ts と同じ扱い)。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -33,9 +33,7 @@ import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import type { ToolCallContext, ToolDefinition } from '../../server.js'
 import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes.js'
 import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { expectDeclaredOutput, withOutputCheck } from './_output.js'
-import { snapshotTree } from './tree-snapshot.js'
 import {
   slideConvertTool,
   slideCreateTool,
@@ -149,7 +147,7 @@ function makeThemeSpec(): string {
 
 /**
 slides.md だけを持つ talk-dir。sync / convert の対象として最小構成。
-テーマを参照しない形 (theme 無し) で、sync の node_modules のみの張り直しは何も取得しない。
+テーマを参照しない形 (theme 無し)。
 */
 function makeTalkDirectory(name: string, slidesContent = '---\ntitle: デモ\n---\n\n# hello\n'): string {
   const directory = temporaryRoot(name)
@@ -194,7 +192,6 @@ function createSyncTool(pluginRoot: string): ToolDefinition {
     pluginRoot,
     stdout: asStream(makeStream()),
     stderr: asStream(makeStream()),
-    themeStoreRoot: () => temporaryRoot('store'),
   }
   return slideSyncTool(() => dependencies)
 }
@@ -430,27 +427,9 @@ describe('slide_sync', () => {
     })
   })
 
-  it('node_modules_only の同期に成功すると slide.sync.done を返し、テーマを参照しない talk-dir では theme と migration が null になる', async () => {
-    await explains('`slide_sync` ツールの `node_modules` だけを張り直す指定のテストです。テーマを参照しない talk-dir では、`slide.sync.done` を返し、`theme` と `migration` が `null` になることを確認します。')
-    const talk = givenStepSync('テーマを参照しない talk-dir を作ってある', () => makeTalkDirectory('talk-sync'))
-    const result = await whenStep('node_modules_only: true で slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, node_modules_only: true }))
-    const structured = structuredOf(result)
-
-    thenStepSync('エラーが無く、event が slide.sync.done で、theme と migration が null になる', () => {
-      expect(structured).not.toHaveProperty('kind')
-      expect(dataOf(result)).toMatchObject({
-        event: 'slide.sync.done',
-        dir: talk,
-        nodeModulesOnly: true,
-        theme: null,
-        migration: null,
-      })
-    })
-  })
-
-  it('移行済みの talk-dir は node_modules_only なしでも張り直し、message と data にテーマの name と spec を載せる', async () => {
-    await explains('`slide_sync` ツールの移行済みの talk-dir のテストです。`node_modules_only` を指定しなくてもテーマを張り直し、本文と結果にテーマの名前と取得元を含めることを確認します。')
-    const talk = givenStepSync('テーマを参照する移行済みの talk-dir を作ってある', () => makeThemedTalkDirectory('talk-migrated'))
+  it('テーマを張り直すと、message と data にテーマの name と spec を載せる', async () => {
+    await explains('`slide_sync` ツールの成功の結果のテストです。テーマを張り直した場合に、本文と結果にテーマの名前と取得元を含めることを確認します。')
+    const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-migrated'))
     const spec = 'git+https://example.com/org/theme.git#v1.0.1'
     const directory = '/store/abc/v1.0.1/package'
     const tool = givenStepSync('テーマを張り直したと返す依存のテストダブルで slide_sync を組み立ててある', () => slideSyncTool(() => ({
@@ -458,132 +437,23 @@ describe('slide_sync', () => {
       stdout: asStream(makeStream()),
       stderr: asStream(makeStream()),
       ensureThemeLinked: () => Promise.resolve({
-        relinked: true, regenerated: false,
         theme: { name: THEME_NAME, spec, directory },
         nodeModulesTarget: '/runtime/current/node_modules',
       }),
     })))
 
-    const result = await whenStep('node_modules_only を付けずに slide_sync を呼ぶ', async () => call(tool, { dir: talk }))
+    const result = await whenStep('slide_sync を呼ぶ', async () => call(tool, { dir: talk }))
     const structured = structuredOf(result)
 
     thenStepSync('エラーが無く、文に同期の成功とテーマの名前・取得元が含まれる', () => {
       expect(structured).not.toHaveProperty('kind')
       expect(textOf(sentenceOf(result))).toBe(`slide_sync: succeeded (${talk}); theme: ${THEME_NAME} (${spec})`)
     })
-    thenStepSync('結果の data に、テーマの名前・取得元・ディレクトリが載り、migration が null になる', () => {
+    thenStepSync('結果の data に、テーマの名前・取得元・ディレクトリが載る', () => {
       expect(dataOf(result)).toMatchObject({
         event: 'slide.sync.done',
-        nodeModulesOnly: false,
         theme: { name: THEME_NAME, spec, directory },
-        migration: null,
       })
-    })
-  })
-
-  it('移行前の talk-dir に theme を渡すと、テーマを参照する形へ移し、消した名前を migration.removed と message に返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-01')
-    await explains('`slide_sync` ツールの移行前の talk-dir のテストです。`theme` を指定した場合に、テーマを参照する形へ移し、削除した名前を `migration.removed` と本文に含め、`pages/` の内容を残すことを確認します。')
-    const talk = givenStepSync('layouts/ と pages/cover.md を持つ移行前の talk-dir を作ってある', () => {
-      const talk = makeTalkDirectory('talk-legacy')
-      mkdirSync(path.join(talk, 'layouts'))
-      mkdirSync(path.join(talk, 'pages'))
-      writeFileSync(path.join(talk, 'pages', 'cover.md'), 'COVER')
-      return talk
-    })
-    const theme = givenStepSync('fixture テーマの写しを作り、file: の指定を得てある', () => makeThemeSpec())
-
-    const result = await whenStep('theme を渡して slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, theme }))
-    const structured = structuredOf(result)
-
-    thenStepSync('エラー無しで消した名前とテーマを結果で比べる', () => {
-      expect(structured).not.toHaveProperty('kind')
-      expect(dataOf(result)).toMatchObject({
-        event: 'slide.sync.done',
-        nodeModulesOnly: false,
-        migration: { removed: ['layouts'] },
-        theme: { name: THEME_NAME },
-      })
-    })
-    thenStepSync('文にテーマの名前と、テンプレートから消した 1 ファイル (layouts) の案内が含まれる', () => {
-      expect(textOf(sentenceOf(result))).toContain(`theme: ${THEME_NAME}`)
-      expect(textOf(sentenceOf(result))).toContain('migration: removed 1 files from the template (layouts)')
-    })
-    thenStepSync('layouts/ が消え、pages/ の中身と slides.md のテーマの行が残る', () => {
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
-      expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
-      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toContain(`theme: ${THEME_NAME}`)
-    })
-  })
-
-  it('移行前の talk-dir に theme を渡さないと、何も変えずに theme-required のエラーを返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-07')
-    await explains('`slide_sync` ツールの移行前の talk-dir のテストです。`theme` を指定しない場合に、`theme-required` のエラーを返し、既存のファイルを変更しないことを確認します。')
-    const talk = givenStepSync('layouts/ を持つ移行前の talk-dir を作ってある', () => {
-      const talk = makeTalkDirectory('talk-legacy-no-theme')
-      mkdirSync(path.join(talk, 'layouts'))
-      return talk
-    })
-
-    const result = await whenStep('theme を渡さずに slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk }))
-
-    thenStepSync('theme-required のエラーが slide.sync.error の event で返り、文に theme の書き方が含まれる', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'theme-required' })
-      expect(textOf(sentenceOf(result))).toContain('theme: <theme-spec>')
-    })
-    thenStepSync('layouts/ が残っている', () => {
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-    })
-  })
-
-  it('theme と node_modules_only を同時に渡すと、何も変えずに theme-with-node-modules-only のエラーを返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-08')
-    await explains('`slide_sync` ツールの引数の組み合わせの検証のテストです。`theme` と `node_modules_only` を同時に指定した場合に、`theme-with-node-modules-only` のエラーを返し、talk-dir を変更しないことを確認します。')
-    const talk = givenStepSync('layouts/ を持つ talk-dir を作ってある', () => {
-      const talk = makeTalkDirectory('talk-theme-with-node-modules-only')
-      mkdirSync(path.join(talk, 'layouts'))
-      return talk
-    })
-    const before = whenStepSync('talk-dir の中身を控える', () => snapshotTree(talk))
-
-    const result = await whenStep('theme と node_modules_only: true を同時に渡して slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, theme: makeThemeSpec(), node_modules_only: true }))
-
-    thenStepSync('theme-with-node-modules-only のエラーが slide.sync.error の event で返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'theme-with-node-modules-only' })
-    })
-    thenStepSync('talk-dir が変わっていない', () => {
-      expect(snapshotTree(talk)).toEqual(before)
-    })
-  })
-
-  it('theme に file: つきの相対パスを渡すと、実処理を呼ばずに invalid-option のエラーを返す', async () => {
-    await explains('`slide_sync` ツールのテーマの指定の検証のテストです。`theme` に `file:` つきの相対パスを指定した場合に、`invalid-option` のエラーを返し、既存のファイルを変更しないことを確認します。')
-    const talk = givenStepSync('layouts/ を持つ talk-dir を作ってある', () => {
-      const talk = makeTalkDirectory('talk-relative-theme')
-      mkdirSync(path.join(talk, 'layouts'))
-      return talk
-    })
-
-    const result = await whenStep('相対パスの file: テーマで slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, theme: 'file:../my-theme' }))
-
-    thenStepSync('invalid-option のエラーが slide.sync.error の event で返る', () => {
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'invalid-option' })
-    })
-    thenStepSync('layouts/ が残っている', () => {
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-    })
-  })
-
-  it('theme にタグのない git URL を渡すと、theme-tag-required のエラーを返す', async () => {
-    await explains('`slide_sync` ツールのテーマの指定の検証のテストです。`theme` にタグのない git URL を指定した場合に、`theme-tag-required` のエラーを返すことを確認します。')
-    const talk = givenStepSync('テーマを参照しない talk-dir を作ってある', () => makeTalkDirectory('talk-no-tag'))
-
-    const result = await whenStep('タグの無い git URL で slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, theme: 'git+https://example.com/org/theme.git' }))
-
-    thenStepSync('theme-tag-required のエラーが slide.sync.error の event で返る', () => {
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'theme-tag-required' })
     })
   })
 

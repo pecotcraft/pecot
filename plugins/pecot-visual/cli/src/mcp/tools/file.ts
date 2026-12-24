@@ -42,7 +42,6 @@ const GIT_TIMEOUT_MS = 10_000
 const TIMEOUT_EXIT_CODE = 124
 const CRASH_BANNER = 'Oops! Something went wrong'
 const RECOVERY_LINE = `To restore it, ${DEPENDENCY_RECOVERY_HINT}.`
-const UNLINKED_RECOVERY_LINE = 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'
 const LAYOUT_SECTION_KEYS: ReadonlySet<unknown> = new Set(['status', 'best_practices', 'anti_patterns'])
 
 const fileInput = z.object({
@@ -213,11 +212,8 @@ async function readThemeLint(talkRoot: string): Promise<ThemeLint> {
 テーマを読めなかった理由の文。eslint は、theme-unlinked・theme-none・theme-unreadable 以外の理由を「宣言を読めない」と書く。
 */
 function themeFailureLine(theme: Readonly<{ reason: string | undefined, detail: string }>, isDeclarationWording = false): string {
-  if (theme.reason === 'theme-unlinked') {
-    return `The theme could not be resolved (reason: theme-unlinked). ${theme.detail}\n${UNLINKED_RECOVERY_LINE}`
-  }
   if (theme.reason === undefined) return `The theme declaration could not be fetched (${theme.detail}).`
-  if (isDeclarationWording && theme.reason !== 'theme-none' && theme.reason !== 'theme-unreadable') {
+  if (isDeclarationWording && theme.reason !== 'theme-unlinked' && theme.reason !== 'theme-none' && theme.reason !== 'theme-unreadable') {
     return `The theme declaration could not be read (reason: ${theme.reason}). ${theme.detail}`
   }
   return `The theme could not be resolved (reason: ${theme.reason}). ${theme.detail}`
@@ -462,7 +458,7 @@ async function validateFile(input: Readonly<FileInput>, call: Readonly<ToolCallC
         : `\n${baseName} itself is not among the validated files (the validator reads only *.yaml directly under the references dir).`
       const categoryHint = output.includes('required property \'category\'')
         ? '\nA layout yaml without `category` takes an id from `layout_categories` in `_common.yaml`. '
-        + 'Right after a theme update, relinking node_modules with slide_sync (node_modules_only: true) refreshes that vocabulary.'
+        + 'Right after a theme update, relinking node_modules with slide_sync refreshes that vocabulary.'
         : ''
       const capped = capContext(CONTEXT_MAX_REFERENCES, /^ {4}\[/, 'violations', output)
       return hookResult(hookMessage('warning', `references schema violations: ${footer}\n`

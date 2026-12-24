@@ -75,62 +75,9 @@ async function physicalNodeModulesTarget(nodeModules: string): Promise<string> {
 }
 
 /**
-移行で消す、テンプレート由来の名前。talk-dir からの相対パスで、`/` 区切り。
-- root のディレクトリと設定ファイル、整形の設定と lock。
-- `pages/_references`（レイアウトの参照）と `public/assets`（テーマが配る assets の写し）。
-残すのは、作品（`slides.md`・`pages/*.md`・`public/slides/`）、生成物（`pptx/` など）、`.gitignore`、`node_modules`。
-create は `.gitignore` を書かないので、消すと node_modules と pptx が利用者の git に出る。
-*/
-const TEMPLATE_ENTRIES: readonly string[] = [
-  'components',
-  'composables',
-  'layouts',
-  'setup',
-  'styles',
-  'utils',
-  'scripts',
-  'patches',
-  'html-base',
-  '.vite',
-  'global-bottom.vue',
-  'eslint.config.js',
-  'deck-lint.config.js',
-  '.npmrc',
-  '.prettierrc.json',
-  '.prettierignore',
-  'package-lock.json',
-  'pnpm-lock.yaml',
-  'pages/_references',
-  'public/assets',
-]
-
-/**
-`TEMPLATE_ENTRIES` のうち talk-dir にあるものを消し、消した名前を返す。
-入れ子の名前は、親が talk-dir の中の実ディレクトリのときだけ消す。
-親が symlink だと、talk-dir の外のファイルを消しかねない。
-名前そのものが symlink なら、リンクだけを消す。向き先は消さない。
-*/
-export async function removeTemplateEntries(talkDirectory: string): Promise<readonly string[]> {
-  const removed: string[] = []
-  for (const entry of TEMPLATE_ENTRIES) {
-    const segments = entry.split('/')
-    const parent = path.join(talkDirectory, ...segments.slice(0, -1))
-    if (segments.length > 1) {
-      const parentStat = await lstatIfExists(parent)
-      if (!parentStat?.isDirectory()) continue
-    }
-    const target = path.join(talkDirectory, ...segments)
-    if (await lstatIfExists(target) === undefined) continue
-    await rm(target, { recursive: true, force: true })
-    removed.push(entry)
-  }
-  return removed
-}
-
-/**
 `talkDirectory/vite.config.ts` と `start.mjs` を本体の生成物で書く。
 テンプレートからは複写しない（`GENERATED_FILES`）。create は組み立て中の dir に書く。
-移行済みの talk-dir は `syncGeneratedFiles` で、違うときだけ書き直す。
+既存の talk-dir は `syncGeneratedFiles` で、違うときだけ書き直す。
 `start.mjs` は、テンプレートのときと同じく実行権限を付ける。
 */
 export async function writeGeneratedFiles(

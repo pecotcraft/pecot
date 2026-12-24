@@ -1142,8 +1142,9 @@ for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-p
 STUB_NPM
     chmod +x "$T/bin/npm"
     mkdir -p "$T/talk"
-    printf -- '---\ntheme: none\n---\n\n# Fixture\n' > "$T/talk/slides.md"
-    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\",\"node_modules_only\":true}")"
+    printf -- '---\ntheme: "%s"\n---\n\n# Fixture\n' "$FIXTURE_THEME_NAME" > "$T/talk/slides.md"
+    printf '{"name":"talk","dependencies":{"%s":"file:%s"}}\n' "$FIXTURE_THEME_NAME" "$FIXTURE_THEME" > "$T/talk/package.json"
+    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\"}")"
 }
 
 # --- 8-3. 実行時依存を自動でインストールするとき、利用者の NODE_EXTRA_CA_CERTS をそのまま npm へ渡す ---

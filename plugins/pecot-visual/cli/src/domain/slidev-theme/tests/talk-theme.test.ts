@@ -6,7 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { NodeThemeFiles } from '../../../infra/slidev-theme/fs.js'
-import { ThemeResolveError, classifyTalkTheme, findTalkThemeDependency, resolveTalkTheme } from '../talk-theme.js'
+import { ThemeResolveError, findTalkThemeDependency, resolveTalkTheme } from '../talk-theme.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -242,7 +242,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
       })
       thenStepSync('パスと伝え、slide_sync の案内がある', () => {
         expect(error.message).toContain('is a path')
-        expect(error.message).toContain('slide_sync with theme: <theme-spec>')
+        expect(error.message).toContain('dependencies of package.json, set theme in slides.md')
         expect(error.message).not.toContain('add the theme to dependencies')
       })
     },
@@ -262,7 +262,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
 })
 
 describe('resolveTalkTheme の失敗', () => {
-  it('テーマの root が存在しない場合は、理由 theme-unlinked のエラーで、node-modules-only の同期を案内する', async () => {
+  it('テーマの root が存在しない場合は、理由 theme-unlinked のエラーで、slide_sync の呼び出しを案内する', async () => {
     await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。`node_modules` にテーマが存在しない場合に、理由 `theme-unlinked` のエラーが発生し、`slide sync` の案内が含まれることを確認します。')
     givenStepSync('依存はあるが node_modules に root の無い talk-dir を用意する', () => {
       writeTalk('theme: slidev-theme-acme', { 'slidev-theme-acme': 'file:../acme' })
@@ -272,8 +272,21 @@ describe('resolveTalkTheme の失敗', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('同期の案内と探した root のパスを含むエラーメッセージになる', () => {
-      expect(error.message).toContain(`slide_sync with dir: ${state.talk}, node_modules_only: true`)
+      expect(error.message).toContain(`slide_sync with dir: ${state.talk} to relink`)
       expect(error.message).toContain(path.join(state.talk, 'node_modules', 'slidev-theme-acme'))
+    })
+  })
+
+  it('取得しない形式で指定したテーマの root が存在しない場合は、インストールか指定の形式の変更を案内する', async () => {
+    await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。テーマの指定が `^1.0.0` で、`node_modules` に存在しない場合を扱います。パッケージマネージャーでのインストールか、`git+https` か `file:` への変更を案内することを確認します。')
+    givenStepSync('npm の形式の依存はあるが node_modules に root の無い talk-dir を用意する', () => {
+      writeTalk('theme: slidev-theme-acme', { 'slidev-theme-acme': '^1.0.0' })
+    })
+    const error = await whenStep('root の無いテーマの解決を試み、エラーを受け取る', () => rejection())
+    thenStepSync('理由が theme-unlinked で、インストールと指定の形式を案内する', () => {
+      expect(error.reason).toBe('theme-unlinked')
+      expect(error.message).toContain('with your package manager')
+      expect(error.message).toContain('change ^1.0.0 in package.json to git+https://')
     })
   })
 
@@ -321,8 +334,8 @@ describe('resolveTalkTheme の失敗', () => {
     })
   })
 
-  it('theme: none で pecot-theme.json も存在しない場合は、理由 theme-none のエラーで、slide_sync の theme を案内する', async () => {
-    await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。`theme: none` で `pecot-theme.json` も存在しない場合は、理由 `theme-none` のエラーが発生し、`slide_sync` の `theme` の案内が含まれることを確認します。')
+  it('theme: none で pecot-theme.json も存在しない場合は、理由 theme-none のエラーで、テーマの指定の方法を案内する', async () => {
+    await explains('talk-dir のテーマを解決する `resolveTalkTheme` のテストです。`theme: none` で `pecot-theme.json` も存在しない場合は、理由 `theme-none` のエラーが発生し、テーマの指定の方法の案内が含まれることを確認します。')
     givenStepSync('pecot-theme.json の無い theme: none の talk-dir を用意する', () => {
       writeTalk('theme: none', { 'slidev-theme-acme': 'file:../acme' })
     })
@@ -330,8 +343,8 @@ describe('resolveTalkTheme の失敗', () => {
     thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
-    thenStepSync('slide_sync で theme を指定する案内を含むエラーメッセージになる', () => {
-      expect(error.message).toContain('slide_sync with theme: <theme-spec>')
+    thenStepSync('テーマの指定の方法を含むエラーメッセージになる', () => {
+      expect(error.message).toContain('dependencies of package.json, set theme in slides.md')
     })
   })
 
@@ -441,7 +454,7 @@ describe('resolveTalkTheme: pecot-theme.json を持つ dir', () => {
     })
     thenStepSync('テーマの dir だと伝え、移行の案内を出さない', () => {
       expect(error.message, 'テーマの dir だと伝えていない').toContain('it is a theme dir')
-      expect(error.message, '移行の案内を出している').not.toContain('slide_sync with theme')
+      expect(error.message, 'テーマの指定の案内を出している').not.toContain('dependencies of package.json, set theme in slides.md')
     })
   })
 
@@ -491,82 +504,6 @@ describe('findTalkThemeDependency', () => {
       writeTalk('theme: sample', { other: '1.0.0' })
     })
     const failure = await whenStep('対応する依存の無いテーマを探し、エラーを受け取る', () => rejectionOf(findTalkThemeDependency(new NodeThemeFiles(), state.talk)))
-    thenStepSync('理由が theme-unlinked になる', () => {
-      expect(failure).toMatchObject({ reason: 'theme-unlinked' })
-    })
-  })
-})
-
-async function classified(): Promise<string> {
-  return await classifyTalkTheme(new NodeThemeFiles(), state.talk)
-}
-
-describe('classifyTalkTheme', () => {
-  it('theme: がパッケージ名で dependencies に存在する場合は、migrated と判定する', async () => {
-    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme: sample` で `dependencies` に `slidev-theme-sample` がある場合に、`migrated`（移行済み）を返すことを確認します。')
-    givenStepSync('theme: sample と slidev-theme-sample の依存を置く', () => {
-      writeTalk('theme: sample', { 'slidev-theme-sample': 'file:../sample' })
-    })
-    const kind = await whenStep('talk-dir の種類を判定する', () => classified())
-    thenStepSync('migrated になる', () => {
-      expect(kind).toBe('migrated')
-    })
-  })
-
-  it.each([['theme: none'], ['title: A'], ['theme: ./theme'], ['theme: ../theme'], ['theme: /abs/theme'], ['theme: local/theme']])(
-    'pecot-theme.json が存在せず、frontmatter が「%s」の場合は、legacy と判定する',
-    async (frontmatter) => {
-      await explains(`talk-dir の種類を判定する \`classifyTalkTheme\` のテストです。\`pecot-theme.json\` が存在せず、frontmatter が \`${frontmatter}\` の場合に、\`legacy\`（移行前）を返すことを確認します。`)
-      givenStepSync('pecot-theme.json の無い talk-dir に frontmatter を置く', () => {
-        writeTalk(frontmatter, {})
-      })
-      const kind = await whenStep('talk-dir の種類を判定する', () => classified())
-      thenStepSync('legacy になる', () => {
-        expect(kind).toBe('legacy')
-      })
-    },
-  )
-
-  it('package.json が存在しない移行前の talk-dir も、legacy と判定する', async () => {
-    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme: none` で `package.json` が存在しない場合に、`legacy`（移行前）を返すことを確認します。')
-    givenStepSync('package.json の無い theme: none の talk-dir を用意する', () => {
-      writeTalk('theme: none', undefined)
-    })
-    const kind = await whenStep('package.json の無い talk-dir の種類を判定する', () => classified())
-    thenStepSync('legacy になる', () => {
-      expect(kind).toBe('legacy')
-    })
-  })
-
-  it('theme: none で root に pecot-theme.json が存在する場合は、theme-root と判定する', async () => {
-    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme: none` の dir に `pecot-theme.json` がある場合に、テーマ自身の dir として `theme-root` を返すことを確認します。')
-    givenStepSync('theme: none の dir に pecot-theme.json がある', () => {
-      writeTalk('theme: none', {})
-      writeFileSync(path.join(state.talk, 'pecot-theme.json'), '{}')
-    })
-    const kind = await whenStep('テーマ自身の dir の種類を判定する', () => classified())
-    thenStepSync('theme-root になる', () => {
-      expect(kind).toBe('theme-root')
-    })
-  })
-
-  it('slides.md の YAML の誤りで theme: を読み取れない場合は、legacy と判定せず、理由 theme-unreadable のエラーで止める', async () => {
-    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme` の前の行の引用符が閉じていない場合に、移行前と判定せず、理由 `theme-unreadable` のエラーが発生することを確認します。')
-    givenStepSync('theme の前の行の引用符が閉じていない talk-dir がある', () => {
-      writeTalk('title: "Sales\ntheme: sample', { 'slidev-theme-sample': 'file:../sample' })
-    })
-    const failure = await whenStep('talk-dir の種類の判定を試み、エラーを受け取る', () => rejectionOf(classified()))
-    thenStepSync('理由が theme-unreadable になる', () => {
-      expect(failure).toMatchObject({ reason: 'theme-unreadable' })
-    })
-  })
-
-  it('theme: が依存に存在しない場合は、理由 theme-unlinked のエラーで止める', async () => {
-    await explains('talk-dir の種類を判定する `classifyTalkTheme` のテストです。`theme: sample` で `dependencies` に対応する名前が存在しない場合に、理由 `theme-unlinked` のエラーが発生することを確認します。')
-    givenStepSync('対応する依存の無い talk-dir を用意する', () => {
-      writeTalk('theme: sample', { other: '1.0.0' })
-    })
-    const failure = await whenStep('依存に無いテーマの種類の判定を試み、エラーを受け取る', () => rejectionOf(classified()))
     thenStepSync('理由が theme-unlinked になる', () => {
       expect(failure).toMatchObject({ reason: 'theme-unlinked' })
     })

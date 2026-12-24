@@ -116,17 +116,15 @@ const TOOL_CONTRACTS: readonly ToolContract[] = [
     name: 'slide_sync',
     parameters: {
       dir: 'string',
-      theme: 'string',
-      node_modules_only: 'boolean',
     },
     required: ['dir'],
     pathParameters: ['dir'],
     enums: {},
-    defaults: { node_modules_only: false },
+    defaults: {},
     readOnly: false,
     destructive: true,
     idempotent: true,
-    // theme と node_modules_only は、テーマを git で取得しうる。
+    // テーマを git で取得しうる。
     openWorld: true,
   },
   {

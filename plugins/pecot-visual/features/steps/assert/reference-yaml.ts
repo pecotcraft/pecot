@@ -174,7 +174,7 @@ Then('結果の `additionalContext` に、`references schema violations` と、`
 })
 
 Then('結果の `additionalContext` に、`references validation not run`・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
-  assertNoticed(this, ['references validation not run', '(reason: theme-unlinked)', 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'])
+  assertNoticed(this, ['references validation not run', '(reason: theme-unlinked)', 'call slide_sync with dir: '])
 })
 
 // 通知は、見出しと空行の後に検証の結果、空行の後に説明と省略した件数の行が続く

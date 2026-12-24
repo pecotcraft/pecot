@@ -139,11 +139,14 @@ describe('取り消し済みの呼び出し', () => {
   })
 
   it('slide_sync の呼び出しが取り消されていると、テーマの取得を中断する', async () => {
-    await explains('`slide_sync` の呼び出しの取り消しのテストです。取り消し済みの呼び出しで git のテーマを取得する場合に、取得を中断し、talk-dir に `package.json` を作成しないことを確認します。')
-    const { talk, tool } = givenStepSync('テーマを参照しない talk-dir がある', () => {
-      const talk = workDirectory('legacy')
+    await explains('`slide_sync` の呼び出しの取り消しのテストです。取り消し済みの呼び出しで git のテーマを取得する場合に、取得を中断し、talk-dir に `node_modules` を作成しないことを確認します。')
+    const { talk, tool } = givenStepSync('git のテーマを参照する talk-dir がある', () => {
+      const talk = workDirectory('talk')
       mkdirSync(talk, { recursive: true })
-      writeFileSync(path.join(talk, 'slides.md'), '---\ntitle: デモ\n---\n')
+      writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: slidev-theme-demo\n---\n')
+      writeFileSync(path.join(talk, 'package.json'), JSON.stringify({
+        dependencies: { 'slidev-theme-demo': 'git+https://127.0.0.1:1/x/y.git#v1.0.0' },
+      }))
       const tool = slideSyncTool(() => ({
         ...slideSyncDefaultDependencies(),
         pluginRoot: makePluginRoot(),
@@ -153,12 +156,12 @@ describe('取り消し済みの呼び出し', () => {
     })
 
     const result = await whenStep('取り消し済みの呼び出しとして slide_sync を実行する', async () =>
-      await tool.handler({ dir: talk, theme: 'git+https://127.0.0.1:1/x/y.git#v1.0.0' }, CANCELLED))
+      await tool.handler({ dir: talk }, CANCELLED))
 
-    thenStepSync('git を起動しないままエラーを返し、package.json が存在しない', () => {
+    thenStepSync('git を起動しないままエラーを返し、node_modules が存在しない', () => {
       expect(result.isError).toBe(true)
       expect(JSON.stringify(result.structuredContent)).toContain('cannot start git')
-      expect(existsSync(path.join(talk, 'package.json'))).toBe(false)
+      expect(existsSync(path.join(talk, 'node_modules'))).toBe(false)
     })
   })
 })

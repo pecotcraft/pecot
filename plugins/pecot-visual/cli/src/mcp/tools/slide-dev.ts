@@ -48,7 +48,6 @@ function ensureThemeLinkedWithDefaults(directory: string, context: ThemeLinkCont
   return ensureTalkThemeLinked(
     directory,
     linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
-    { requireTheme: true },
   )
 }
 

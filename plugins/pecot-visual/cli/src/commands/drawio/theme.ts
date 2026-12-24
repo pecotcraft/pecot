@@ -6,7 +6,8 @@
 // - `theme: <path>`: talk-dir かテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
 // - talk-dir: 祖先 D が slides.md を持ち、図が D/public/ の下にあるときだけ。
 // 書体は常に確かめる。5 段のサイズは、talk-dir の中か `theme` 指定のときだけ確かめる。
-// 移行前の talk-dir（theme-none）と、slides.md の YAML の誤りで theme を読めない talk-dir（theme-unreadable）は、既定値で続ける。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
+// theme-none（テーマを参照していない）と theme-unreadable（slides.md の YAML の誤り）は、既定値で続ける。
+// 解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
 // 宣言の欠落や schema の違いの警告は、図の作者には直せない。note で出し、警告の件数に数えない。
 
 import path from 'node:path'
@@ -17,7 +18,7 @@ import { THEME_DECLARATION_FILE_NAME, readThemeDeclaration } from '../../domain/
 import { DEFAULT_THEME_DECLARATION } from '../../domain/slidev-theme/defaults.js'
 import { findDiagramTalkDirectory } from '../../domain/slidev-theme/diagram-talk-directory.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
-import { MIGRATE_ADVICE, ThemeResolveError, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { SPECIFY_THEME_ADVICE, ThemeResolveError, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { themeStoreRoot } from '../../infra/_shared/dependency-root.js'
 import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
@@ -196,7 +197,7 @@ async function themeFromOption(
 /**
 図の確認に使うテーマを決める。
 `theme` の指定・図の祖先の talk-dir・既定値の順。解けないテーマは例外で止める（古い値で確かめ続けない）。
-info は取得や宣言の警告と、移行前の案内の出力先。
+info は取得や宣言の警告と、テーマの指定の案内の出力先。
 */
 export async function resolveDrawioTheme(
   diagramPath: string,
@@ -221,10 +222,10 @@ export async function resolveDrawioTheme(
     return await themeFromRoot(files, 'talk-dir', resolved.name, resolved.directory, info)
   }
   catch (error: unknown) {
-    // 移行前の talk-dir は、今は動いている図の作成を止めず、既定値で続ける。
+    // テーマを参照していない talk-dir は、図の作成を止めず、既定値で続ける。
     if (error instanceof ThemeResolveError && error.reason === 'theme-none') {
       info(
-        `${talk} does not reference a theme; checking with the plugin default fonts. ${MIGRATE_ADVICE}`,
+        `${talk} does not reference a theme; checking with the plugin default fonts. ${SPECIFY_THEME_ADVICE}`,
       )
       return FALLBACK_THEME
     }
