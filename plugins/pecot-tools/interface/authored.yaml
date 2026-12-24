@@ -964,13 +964,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LOGS-GET-LOG-EVENTS-01
-        pattern: event
-        statement: 'ロググループとストリームの名前を渡して呼ぶと、awscli の `logs get-log-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LOGS-GET-LOG-EVENTS-02
-        pattern: event
-        statement: '`start_from_head` を省いて呼ぶと、新しい側から返すことを表す `--no-start-from-head` を付けて実行します'
+    behaviors: []
   PT-AWS-RDS-DESCRIBE-DB-CLUSTERS:
     summary: RDS の DB クラスターを一覧にします。
     arguments:
