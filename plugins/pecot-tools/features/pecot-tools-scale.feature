@@ -1,0 +1,15 @@
+Feature: 規模
+
+  @req-pecot-tools-scale-001
+  Rule: pecot-tools は、256 KiB を超える出力を、先頭の 256 KiB だけ返す
+
+    @component-integration
+    Scenario: 出力が 256 KiB を超えると、先頭の 256 KiB までを返し、続きの取得を案内する
+      Given awscli の `lambda list-functions` が、256 KiB を超える出力を返す
+      When クライアントが、`aws_lambda_list_functions` を呼び出す
+        """
+        {"name": "aws_lambda_list_functions", "arguments": {}}
+        """
+      Then 結果の output が 256 KiB 以下で、awscli の出力の先頭と一致する
+      Then 結果の truncated が true になる
+      Then content の 1 つ目の text が、`max_items` と `starting_token` を指定して続きを取得する案内を含む

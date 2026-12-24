@@ -4,7 +4,6 @@ import type { AllowlistEntry, InputSpec } from '../allowlist.js'
 import { TIMESTAMP_PATTERN } from '../allowlist.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { buildArguments, validateInput } from '../arguments.js'
 
 /**
@@ -573,8 +572,7 @@ describe('validateInput', () => {
     })
   })
 
-  it('pattern を持つ string の入力は、書式に合わない値を拒否する', async (context) => {
-    await verifies(context, 'PT-COMMON-14')
+  it('pattern を持つ string の入力は、書式に合わない値を拒否する', async () => {
     await explains('ツールの入力を検証する `validateInput` のテストです。書式を指定した `queue_url` で、`https://` で始まる値は通し、`http://` で始まる値は `invalid format` を含むエラーで拒否することを確認します。')
     const entry = givenStepSync('書式を指定した queue_url の入力を宣言したエントリがある', () => entryOf({ inputs: [inputOf({ name: 'queue_url', pattern: /^https:\/\// })] }))
 

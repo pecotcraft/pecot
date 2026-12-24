@@ -22,7 +22,7 @@ paths:
 
 ```ts
 it.for([
-  { name: 'region が数値', input: { region: 1 }, id: 'PT-COMMON-02' },
+  { name: 's3:// で始まらない s3_uri', input: { s3_uri: 'example-bucket/logs/' }, id: 'PT-AWS-S3-LS-03' },
 ])('$name を拒否する', async (row, ctx) => {
   await verifies(ctx, row.id)
 })

@@ -139,7 +139,7 @@ describe('MCP ツール契約 (tools/list)', () => {
   })
 
   it('SSO の 2 件のツールは、許可リストに含めない', async () => {
-    // 載せると tests/integration/real-awscli.test.ts が実行のたびに本物のデバイス認証を発行する。
+    // 載せると features/ の実 awscli のシナリオが実行のたびに本物のデバイス認証を発行する。
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。SSO のツール 2 件のどちらも、`ALLOWLIST` のツール名に含まれないことを確認します。')
     const allowlisted = givenStepSync('許可リストがある', () => new Set(ALLOWLIST.map(entry => entry.toolName)))
     const ssoNames = whenStepSync('SSO のツール名を取り出す', () => [...SSO_TOOL_NAMES])

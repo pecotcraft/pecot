@@ -17,11 +17,6 @@ SDK が inputSchema 違反の text に載せる接頭辞。
 */
 const INVALID_PARAMS_TEXT = 'Input validation error'
 
-/**
-JSON-RPC の Invalid params。SDK が未登録ツール名の tools/call に返すエラーコード。
-*/
-const INVALID_PARAMS_CODE = -32_602
-
 const fakeAws = useFakeAws()
 const mcp: { connected: ConnectedMcp | undefined } = { connected: undefined }
 beforeEach(async () => {
@@ -81,14 +76,13 @@ function assertIsError(
 ハンドラに到達しない違反の応答の形と、awscli が起動しないことを確かめ、content の text をつないで返す。
 */
 function assertSchemaError(
-  name: string,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- SDK の応答は mutable な型
   result: Readonly<RawResult>,
 ): string {
-  expect(result.isError, `${name} が isError にならなかった`).toBe(true)
+  expect(result.isError).toBe(true)
   // ハンドラが実行されていない証拠。実行されていれば ExecutionResult の structuredContent が付く。
-  expect(result.structuredContent, `${name} でハンドラが実行された`).toBeUndefined()
-  expect(callLog(), `${name} で awscli が起動した`).toEqual([])
+  expect(result.structuredContent, 'ハンドラが実行された').toBeUndefined()
+  expect(callLog(), 'awscli が起動した').toEqual([])
 
   return result.content.map(part => (part.type === 'text' ? part.text : '')).join('\n')
 }
@@ -218,35 +212,6 @@ describe('Athena の変更系・複文', () => {
 })
 
 describe('`-` 始まりの値', () => {
-  it('位置引数の値が - で始まる場合は、invalid-input として拒否する', async (context) => {
-    await verifies(context, 'PT-COMMON-05')
-    await explains('`aws_s3_ls` の入力検証のテストです。位置引数の `s3_uri` に `--endpoint-url` のように `-` で始まる値を指定した場合に、失敗の種類が `invalid-input` で、詳細に `-` が含まれることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('- で始まる s3_uri で aws_s3_ls を呼ぶ', async () => callRaw('aws_s3_ls', { s3_uri: '--endpoint-url' }))
-
-    thenStepSync('invalid-input と - を示す詳細を返す', () => {
-      const structured = assertIsError('aws_s3_ls', result)
-      expect(structured['kind']).toBe('invalid-input')
-      expect(structured['detail']).toContain('\'-\'')
-    })
-  })
-
-  it('配列の要素の値が - で始まる場合も、invalid-input として拒否する', async (context) => {
-    await verifies(context, 'PT-COMMON-05')
-    await explains('`aws_logs_filter_log_events` の入力検証のテストです。`log_stream_names` の要素に `--debug` のように `-` で始まる値を含めた場合に、詳細に `-` が含まれる失敗として拒否されることを確認します。')
-    // string-list は nargs が貪欲で 1 トークン形へ畳めない。
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('- で始まる要素を含む log_stream_names で aws_logs_filter_log_events を呼ぶ', async () => callRaw('aws_logs_filter_log_events', {
-      log_group_name: 'g',
-      log_stream_names: ['ok', '--debug'],
-    }))
-
-    thenStepSync('- を示す詳細を返す', () => {
-      const structured = assertIsError('aws_logs_filter_log_events', result)
-      expect(structured['detail']).toContain('\'-\'')
-    })
-  })
-
   it('フラグで渡す文字列の値が - で始まる場合は、拒否せず --flag=value の 1 つの引数にして実行する', async () => {
     await explains('`aws_logs_filter_log_events` の引数の組み立てのテストです。`filter_pattern` に除外を表す `-INFO` を指定した場合に、エラーにならず、awscli へ `--filter-pattern=-INFO` の 1 つの引数で渡されることを確認します。')
     // CloudWatch Logs の除外パターン（-INFO）。実 awscli 2.36.40 が受理することを確認している。
@@ -348,7 +313,7 @@ describe('shorthand-list の項目値', () => {
     }))
 
     thenStepSync('ハンドラの前に入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_ec2_describe_instances', result)
+      const text = assertSchemaError(result)
       expect(text).toContain(INVALID_PARAMS_TEXT)
     })
   })
@@ -362,7 +327,7 @@ describe('shorthand-list の項目値', () => {
     }))
 
     thenStepSync('ハンドラの前に入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_ec2_describe_instances', result)
+      const text = assertSchemaError(result)
       expect(text).toContain(INVALID_PARAMS_TEXT)
     })
   })
@@ -436,96 +401,6 @@ describe('排他指定', () => {
 })
 
 describe('inputSchema 段階で落ちる違反', () => {
-  it.for(['ec2_terminate_instances', 'aws_sso_logout'])('許可リストに存在しないツール名 %s を指定した場合は、JSON-RPC のエラー -32602 になる', async (name, context) => {
-    await verifies(context, 'PT-COMMON-04')
-    await explains('許可リストに存在しないツール名の呼び出しのテストです。`ec2_terminate_instances` などを指定した場合は、`not-allowed` ではなく JSON-RPC のエラー `-32602` で失敗することを確認します。')
-    // 許可リスト外は not-allowed ではなく「そのツールが無い」。ハンドラに到達しない。
-    // 公開しているツールの近縁な名前 (aws_sso_logout) でも、載っていなければ同じ扱いになる。
-    // client と server は別バンドルなので、エラー型は instanceof ではなく code で見る。
-    givenStepSync(GIVEN, () => client())
-    const outcome = await whenStep('許可リストに存在しないツール名で tools/call を送る', async () => {
-      const [settled] = await Promise.allSettled([client().callTool({ name, arguments: {} })])
-      return settled
-    })
-
-    thenStepSync('-32602 で失敗し、awscli が起動しない', () => {
-      expect(outcome).toMatchObject({ status: 'rejected', reason: { code: INVALID_PARAMS_CODE } })
-      expect(callLog(), `${name} で awscli が起動した`).toEqual([])
-    })
-  })
-
-  it('profile の形式が誤っている場合は、入力検証エラーになる', async (context) => {
-    await verifies(context, 'PT-COMMON-01')
-    await explains('`aws_sts_get_caller_identity` の入力検証のテストです。`profile` に空白を含む `dev account` を指定した場合に、`Input validation error` で拒否され、メッセージに `profile` が含まれることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('空白を含む profile で aws_sts_get_caller_identity を呼ぶ', async () => callRaw('aws_sts_get_caller_identity', { profile: 'dev account' }))
-
-    thenStepSync('profile を示す入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_sts_get_caller_identity', result)
-      expect(text).toContain(INVALID_PARAMS_TEXT)
-      expect(text).toContain('profile')
-    })
-  })
-
-  it('region の形式が誤っている場合は、入力検証エラーになる', async (context) => {
-    await verifies(context, 'PT-COMMON-01')
-    await explains('`aws_sts_get_caller_identity` の入力検証のテストです。`region` に `tokyo` を指定した場合に、`Input validation error` で拒否され、メッセージに `region` が含まれることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('形式の誤った region で aws_sts_get_caller_identity を呼ぶ', async () => callRaw('aws_sts_get_caller_identity', { region: 'tokyo' }))
-
-    thenStepSync('region を示す入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_sts_get_caller_identity', result)
-      expect(text).toContain(INVALID_PARAMS_TEXT)
-      expect(text).toContain('region')
-    })
-  })
-
-  it('数値が許可する範囲の外にある場合は、入力検証エラーになる', async (context) => {
-    await verifies(context, 'PT-COMMON-01')
-    await explains('数値の入力検証のテストです。`max_items` に `0` を、`limit` に上限を超える値を指定した場合は、どちらも `Input validation error` で拒否されることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const { belowMinimum, aboveMaximum } = await whenStep('範囲の外の max_items と limit で、それぞれのツールを呼ぶ', async () => ({
-      belowMinimum: await callRaw('aws_lambda_list_functions', { max_items: 0 }),
-      aboveMaximum: await callRaw('aws_logs_get_log_events', {
-        log_group_name: 'g',
-        log_stream_name: 's',
-        limit: 10_001,
-      }),
-    }))
-
-    thenStepSync('どちらも入力検証エラーで拒否する', () => {
-      expect(assertSchemaError('aws_lambda_list_functions', belowMinimum)).toContain(INVALID_PARAMS_TEXT)
-      expect(assertSchemaError('aws_logs_get_log_events', aboveMaximum)).toContain(INVALID_PARAMS_TEXT)
-    })
-  })
-
-  it('必須の入力を指定しない場合は、入力検証エラーになる', async (context) => {
-    await verifies(context, 'PT-COMMON-01')
-    await explains('`aws_lambda_get_function_configuration` の入力検証のテストです。必須の `function_name` を指定しない場合は、`Input validation error` で拒否されることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('function_name を指定せずに aws_lambda_get_function_configuration を呼ぶ', async () => callRaw('aws_lambda_get_function_configuration', {}))
-
-    thenStepSync('入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_lambda_get_function_configuration', result)
-      expect(text).toContain(INVALID_PARAMS_TEXT)
-    })
-  })
-
-  it('選択肢にない値を指定した場合は、入力検証エラーになる', async (context) => {
-    await verifies(context, 'PT-COMMON-01')
-    await explains('`aws_logs_describe_log_streams` の入力検証のテストです。`order_by` へ選択肢にない `Other` を指定した場合は、`Input validation error` で拒否されることを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('選択肢にない order_by で aws_logs_describe_log_streams を呼ぶ', async () => callRaw('aws_logs_describe_log_streams', {
-      log_group_name: 'g',
-      order_by: 'Other',
-    }))
-
-    thenStepSync('入力検証エラーで拒否する', () => {
-      const text = assertSchemaError('aws_logs_describe_log_streams', result)
-      expect(text).toContain(INVALID_PARAMS_TEXT)
-    })
-  })
-
   it('not-allowed を返すのは Athena のクエリの判定だけで、ほかの拒否は invalid-input になる', async () => {
     await explains('失敗の種類の使い分けのテストです。Athena の変更系のクエリは `not-allowed`、`aws_s3_ls` の誤った `s3_uri` は `invalid-input` になることを確認します。')
     // 「許可リスト外 = not-allowed」ではない。許可リスト外はツールとして存在しないので
@@ -558,19 +433,19 @@ describe('許可リストの書式の規則', () => {
         period: 300,
         statistics: ['Sum'],
       },
-      ids: ['PT-COMMON-14', 'PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02'],
+      ids: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02'],
     },
     {
       name: 'rds の start_time がタイムゾーンの無い日時のとき',
       tool: 'aws_rds_describe_events',
       args: { start_time: '2026-09-01T00:00:00' },
-      ids: ['PT-COMMON-14', 'PT-AWS-RDS-DESCRIBE-EVENTS-03'],
+      ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-03'],
     },
     {
       name: 's3 ls の s3_uri が s3:// で始まらないとき',
       tool: 'aws_s3_ls',
       args: { s3_uri: 'example-bucket/logs/' },
-      ids: ['PT-COMMON-14', 'PT-AWS-S3-LS-03'],
+      ids: ['PT-AWS-S3-LS-03'],
     },
   ])('$name、invalid-input として拒否し、awscli を起動しない', async (row, context) => {
     await explains(`許可リストが定める入力の書式のテストです。「${row.name}」の入力を指定した場合に、失敗の種類が \`invalid-input\` になり、awscli が起動されないことを確認します。`)
@@ -580,18 +455,6 @@ describe('許可リストの書式の規則', () => {
 
     thenStepSync('invalid-input で拒否し、awscli を起動しない', () => {
       const structured = assertIsError(row.tool, result)
-      expect(structured['kind']).toBe('invalid-input')
-    })
-  })
-
-  it('値に制御文字を含む場合は、invalid-input として拒否し、awscli を起動しない', async (context) => {
-    await verifies(context, 'PT-COMMON-06')
-    await explains('`aws_lambda_get_function_configuration` の入力検証のテストです。`function_name` に制御文字 `U+0001` を含む値を指定した場合に、失敗の種類が `invalid-input` になり、awscli が起動されないことを確認します。')
-    givenStepSync(GIVEN, () => client())
-    const result = await whenStep('制御文字を含む function_name で aws_lambda_get_function_configuration を呼ぶ', async () => callRaw('aws_lambda_get_function_configuration', { function_name: 'a\u{1}b' }))
-
-    thenStepSync('invalid-input で拒否し、awscli を起動しない', () => {
-      const structured = assertIsError('aws_lambda_get_function_configuration', result)
       expect(structured['kind']).toBe('invalid-input')
     })
   })

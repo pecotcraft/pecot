@@ -15,7 +15,7 @@ export default defineConfig({
     outputFile: { junit: 'test-results/junit.xml' },
     setupFiles: [path.resolve(import.meta.dirname, '../../../libs/interface-spec/src/vitest/unique-titles.ts')],
     include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/integration/**/*.test.ts', 'tests/interface/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
+    exclude: ['node_modules/**', 'dist/**'],
     testTimeout: 60_000,
     coverage: {
       provider: 'v8',

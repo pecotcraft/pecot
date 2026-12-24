@@ -17,7 +17,7 @@ import { FAKE_AWS_FIXTURE_DIR, useFakeAws, type FakeAws } from '../_helpers/fake
 import { isRecord } from '../_helpers/records.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../../tests/_helpers/explains.js'
-import { givenStep, givenStepSync, step, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
+import { givenStepSync, step, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { compareStrings } from '../_helpers/compare-strings.js'
 
@@ -260,14 +260,6 @@ afterEach(async () => {
   mcp.connected = undefined
 })
 
-/**
-awscli のテストダブルの差し込み条件を張り替える。MCP の接続は保ったまま次の呼び出しへ進む。
-*/
-function reinstall(options: Parameters<typeof fakeAws.reinstall>[0] = {}): void {
-  resetAwscliProbe()
-  fakeAws.reinstall(options)
-}
-
 function client(): ConnectedMcp['client'] {
   if (mcp.connected === undefined) throw new Error('サーバへ接続できていません')
   return mcp.connected.client
@@ -279,14 +271,6 @@ MCP のサーバへ接続済みであることを確かめたうえで、awscli 
 function installed(options: Parameters<typeof fakeAws.install>[0] = {}): FakeAws {
   client()
   return fakeAws.install(options)
-}
-
-/**
-MCP のサーバへ接続済みであることを確かめたうえで、awscli が無い PATH にする。
-*/
-function withoutAwscli(): FakeAws {
-  client()
-  return fakeAws.withoutAws()
 }
 
 /**
@@ -784,8 +768,7 @@ describe('応答の中身', () => {
     })
   })
 
-  it('JSON に宣言されていない最上位のキーがある場合は、そのキーを除き、warnings にキー名を表示する', async (context) => {
-    await verifies(context, 'PT-COMMON-16')
+  it('JSON に宣言されていない最上位のキーがある場合は、そのキーを除き、warnings にキー名を表示する', async () => {
     await explains('`aws_sts_get_caller_identity` の応答のテストです。awscli の出力に `FutureField` のように宣言されていない最上位のキーが含まれる場合に、そのキーが応答から除かれ、`warnings` にキー名が含まれることを確認します。')
     givenStepSync('宣言にないキーを含む出力を返す awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed({ fixture: 'undeclared-key' }))
 
@@ -843,8 +826,7 @@ describe('失敗種別', () => {
     { fixture: 'invalid-input', kind: 'invalid-input' },
   ]
 
-  it.for(FAILURES)('fixture $fixture の失敗は、失敗の種類 $kind と判定する', async (failure, context) => {
-    await verifies(context, 'PT-COMMON-09')
+  it.for(FAILURES)('fixture $fixture の失敗は、失敗の種類 $kind と判定する', async (failure) => {
     await explains(`失敗の種類の判定のテストです。awscli のテストダブルが \`${failure.fixture}\` の失敗を返した場合は、\`${failure.kind}\` と判定してエラーを返し、定義書どおりの項目を含むことを確認します。`)
     givenStepSync('失敗を返す awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed({ fixture: failure.fixture }))
 
@@ -896,62 +878,4 @@ describe('失敗種別', () => {
       expect(result.structured).toMatchObject({ kind: 'auth-missing' })
     })
   })
-
-  it('awscli が導入されていない場合は、失敗の種類を awscli-missing と判定する', async (context) => {
-    await verifies(context, 'PT-COMMON-07')
-    await explains('失敗の種類の判定のテストです。PATH に awscli が存在しない状態でツールを呼び出した場合に、失敗の種類が `awscli-missing` になることを確認します。')
-    givenStepSync('awscli を含まない PATH で、MCP のサーバにつながっている', () => withoutAwscli())
-
-    const result = await whenStep('aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
-
-    thenStepSync('awscli-missing と判定する', () => {
-      expect(result.structured).toMatchObject({ kind: 'awscli-missing' })
-    })
-  })
-})
-
-describe('失敗の直後も同じ接続が次の呼び出しへ応答する', () => {
-  it('未導入、認証切れ、大量出力の失敗が続いた後でも、同じ接続が成功を返す', async (context) => {
-    await verifies(context, 'PT-COMMON-13')
-    await explains('失敗の後の接続のテストです。awscli が存在しない場合、認証が切れた場合、出力が上限を超えた場合の順に失敗させても、同じ接続で次の呼び出しが成功し、エラーにならないことを確認します。')
-    await givenStep('awscli の未導入、認証切れ、大量出力の失敗が続き、正常な awscli のテストダブルに差し替えてある', async () => {
-      withoutAwscli()
-      const missing = await call('aws_sts_get_caller_identity', {})
-      expect(missing.structured['kind']).toBe('awscli-missing')
-
-      reinstall({ fixture: 'sso-token-expired' })
-      const expired = await call('aws_sts_get_caller_identity', {})
-      expect(expired.structured['kind']).toBe('auth-expired')
-
-      reinstall({ fixture: 'large-output', fixtureDir: largeOutputDirectory() })
-      const truncated = await call('aws_lambda_list_functions', {})
-      expect(truncated.structured).toMatchObject({ truncated: true })
-
-      reinstall()
-    })
-
-    const recovered = await whenStep('同じ接続で aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
-    thenStepSync('成功を返す', () => {
-      expect(recovered.isError).toBeUndefined()
-    })
-  })
-
-  it('時間切れの失敗の後でも、同じ接続が成功を返す', async (context) => {
-    await verifies(context, 'PT-COMMON-13')
-    await explains('失敗の後の接続のテストです。応答しない awscli で時間切れ（`timeout`）になった後、awscli のテストダブルを差し替えて再度呼び出した場合は、同じ接続で成功することを確認します。')
-    await verifies(context, 'PT-COMMON-08')
-    // hang する awscli のテストダブルを使う it は 1 本に限る（SIGTERM 待ちの分だけ実行時間が伸びる）。
-    await givenStep('応答しない awscli のテストダブルで時間切れになり、正常な awscli のテストダブルに差し替えてある', async () => {
-      installed({ hang: true })
-      const timedOut = await call('aws_sts_get_caller_identity', {})
-      expect(timedOut.structured).toMatchObject({ kind: 'timeout' })
-
-      reinstall()
-    })
-
-    const recovered = await whenStep('同じ接続で aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
-    thenStepSync('成功を返す', () => {
-      expect(recovered.isError).toBeUndefined()
-    })
-  }, 30_000)
 })

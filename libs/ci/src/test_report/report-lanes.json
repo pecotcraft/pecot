@@ -110,6 +110,12 @@
   },
   {
     "project": "pecot-tools",
+    "target": "test-features",
+    "plugin": "pecot-tools",
+    "results": "plugins/pecot-tools/test-results/test-features/allure-results"
+  },
+  {
+    "project": "pecot-tools",
     "target": "test-features-aws",
     "plugin": "pecot-tools",
     "results": "plugins/pecot-tools/test-results/test-features-aws/allure-results"
