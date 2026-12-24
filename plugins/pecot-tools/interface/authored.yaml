@@ -1039,13 +1039,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `rds describe-db-clusters` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-RDS-DESCRIBE-DB-INSTANCES:
     summary: RDS の DB インスタンスを一覧にします。
     arguments:
