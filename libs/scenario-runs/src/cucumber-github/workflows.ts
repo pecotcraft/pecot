@@ -715,12 +715,13 @@ function writeStepScript(world: AssertWorld, step: string, file: string, environ
   writeFileSync(path.join(workDirectory(world), file), `${exports.join('')}${run}`)
 }
 
-// bot のコメントでは job が実行されないので、コメントした人の名前には、書き込みの権限を持つ人を使用する
+// bot のコメントでは job が実行されないので、コメントした人の名前には、書き込みの権限を持つ人を使用する。
+// CI の App のトークンでは collaborators の一覧に人が出ないので、このリポの contributor の権限を 1 人ずつ読む。
 function personWithWrite(repository: string): string {
-  const found = ghJson(['api', `repos/${repository}/collaborators?permission=push&per_page=100`, '--jq', '[.[] | select(.type == "User") | .login]'])
-  const login: unknown = Array.isArray(found) ? found[0] : undefined
-  if (typeof login !== 'string') throw new TypeError(`テスト環境のリポ ${repository} に、書き込みの権限を持つ人がいません`)
-  return login
+  const logins = gh(['api', 'repos/pecotcraft/pecot/contributors?per_page=100', '--jq', '.[] | select(.type == "User") | .login']).split('\n').filter(login => login !== '')
+  const found = logins.find(login => ['admin', 'write'].includes(gh(['api', `repos/${repository}/collaborators/${login}/permission`, '--jq', '.permission']).trim()))
+  if (found === undefined) throw new Error(`テスト環境のリポ ${repository} に、書き込みの権限を持つ人がいません`)
+  return found
 }
 
 async function commentOnPull(world: AssertWorld, pull: number, body: string): Promise<Comment> {
