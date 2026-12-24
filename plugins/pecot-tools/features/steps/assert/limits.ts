@@ -90,7 +90,7 @@ Then('結果の output が 256 KiB 以下で、awscli の出力の先頭と一�
   assert.equal(output, LARGE_OUTPUT.slice(0, LIMIT_BYTES))
 })
 
-Then('結果の truncated が true になる', function (this: AssertWorld) {
+Then(/^結果の (?:structuredContent の `truncated`|truncated) が true になる$/, function (this: AssertWorld) {
   assert.equal(lastStructured(this)['truncated'], true)
 })
 

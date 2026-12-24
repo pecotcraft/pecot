@@ -456,6 +456,11 @@ Then(/^どの結果も、structuredContent の `nextToken` が `([^`]+)` にな�
   for (const call of calls) assert.equal(structuredOf(call)['nextToken'], token, call.name)
 })
 
+Then('結果の structuredContent に `nextToken` がある', function (this: AssertWorld) {
+  const { nextToken } = structuredOf(lastCallOf(sessionOf(this)))
+  assert.ok(typeof nextToken === 'string' && nextToken !== '', String(nextToken))
+})
+
 Then('結果の structuredContent に `nextToken` が無い', function (this: AssertWorld) {
   const structured = structuredOf(lastCallOf(sessionOf(this)))
   assert.ok(!Object.hasOwn(structured, 'nextToken'), JSON.stringify(structured))

@@ -472,3 +472,24 @@ Feature: 外部インタフェース
         """
       Then 結果に isError が無い
       Then 結果の structuredContent に `nextToken` が無い
+
+    @system-integration
+    Scenario: キューが 1,001 件あるとき、max_items に 1000 を指定すると、nextToken を返す
+      Given SQS に、キューが 1,001 件ある
+      When 利用者のエージェントが、MCP のクライアントから `aws_sqs_list_queues` を `{"max_items": 1000}` で呼び出す
+        """
+        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1000}}
+        """
+      Then 結果の structuredContent の `QueueUrls` が、先頭の 1,000 件のキューの URL になる
+      Then 結果の structuredContent に `nextToken` がある
+
+    @system-integration
+    Scenario: nextToken を starting_token に指定すると、残りのキューの URL を返す
+      Given SQS に、キューが 1,001 件ある
+      Given 利用者のエージェントが、`aws_sqs_list_queues` を `{"max_items": 1000}` で呼び出した結果の `nextToken` を保存している
+      When 利用者のエージェントが、その値を `starting_token` に、`1000` を `max_items` に指定して `aws_sqs_list_queues` を呼び出す
+        """
+        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1000, "starting_token": "<nextToken の値>"}}
+        """
+      Then 結果の structuredContent の `QueueUrls` が、残りの 1 件のキューの URL になる
+      Then 結果の structuredContent に `nextToken` が無い
