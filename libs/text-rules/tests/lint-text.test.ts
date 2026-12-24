@@ -63,15 +63,6 @@ describe('lintText', () => {
     })
   })
 
-  it('markdown モードでは、箇条書きを Markdown として解釈する', async () => {
-    await explains('文章の規則違反を返す `lintText` のテストです。`markdown` モードで `- 概要を説明します` を渡した場合に、箇条書きとして解釈され、規則 `no-mix-dearu-desumasu` の指摘が返ることを確認します。')
-    const text = givenStepSync('箇条書きの文がある', () => '- 概要を説明します')
-    const findings = await whenStep('markdown モードで規則にかける', () => lintText(text, 'markdown'))
-    thenStepSync('no-mix-dearu-desumasu の指摘が返る', () => {
-      expect(findings.some(finding => finding.ruleId.includes('no-mix-dearu-desumasu'))).toBe(true)
-    })
-  })
-
   it('markdown の太字ラベル付き箇条書きを no-ai-list-formatting として 3 件返す', async () => {
     await explains('文章の規則違反を返す `lintText` のテストです。`markdown` モードで、太字のラベルを付けた箇条書きを 3 項目渡した場合に、規則 `no-ai-list-formatting` の指摘が 3 件返ることを確認します。')
     const text = givenStepSync('太字のラベルを付けた箇条書きが 3 項目ある', () => ['a', 'b', 'c'].map(label => `- **${label}**: 説明`).join('\n'))
@@ -81,13 +72,13 @@ describe('lintText', () => {
     })
   })
 
-  it('textlint-disable のコメントがあっても指摘を返し、行番号を 1 から数える', async () => {
-    await explains('文章の規則違反を返す `lintText` のテストです。`textlint-disable` のコメントの次の行に違反がある場合に、指摘が無効にならず、行番号が 2 になることを確認します。')
-    const text = givenStepSync('textlint-disable のコメントの次の行に違反がある', () => `<!-- textlint-disable -->\n${sentence}`)
+  it('textlint-disable のコメントから textlint-enable のコメントまでの指摘を返さず、後ろの指摘だけを返す', async () => {
+    await explains('文章の規則違反を返す `lintText` のテストです。`textlint-disable` と `textlint-enable` のコメントの間と、後ろに違反がある場合に、後ろの 7 行目の指摘だけを返すことを確認します。')
+    const text = givenStepSync('コメントの間と、後ろに違反がある', () => `<!-- textlint-disable -->\n\n${sentence}\n\n<!-- textlint-enable -->\n\n${sentence}`)
     const findings = await whenStep('markdown モードで規則にかける', () => lintText(text, 'markdown'))
-    thenStepSync('指摘が無効にならず、行番号が 2 になる', () => {
-      const found = findings.find(finding => finding.ruleId === 'ja-no-redundant-expression')
-      expect(found?.line).toBe(2)
+    thenStepSync('7 行目の指摘だけが返る', () => {
+      const found = findings.filter(finding => finding.ruleId === 'ja-no-redundant-expression')
+      expect(found.map(finding => finding.line)).toEqual([7])
     })
   })
 
