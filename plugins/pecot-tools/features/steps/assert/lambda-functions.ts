@@ -11,7 +11,7 @@ import { structuredValue } from './structured-content.js'
 const REGION_OPTION = '--region'
 
 /**
-Given のリージョン
+Given で指定したリージョン。Then で、awscli が受け取ったリージョンと比べる
 */
 const expectedRegions = new WeakMap<AssertWorld, string>()
 
