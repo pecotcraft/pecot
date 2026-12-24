@@ -143,7 +143,8 @@ assert_err_names_variable() {
 new_tree() {
     local dir="$TMP/$1"
     mkdir -p "$dir"
-    cp "$2/package.json" "$2/npm-shrinkwrap.json" "$dir/"
+    cp "$2/package.fixture.json" "$dir/package.json"
+    cp "$2/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
     echo "$dir"
 }
 

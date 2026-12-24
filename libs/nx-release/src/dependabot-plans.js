@@ -52,7 +52,6 @@ const MAX_BODY_CHARS = 200;
 const PLANS_DIR = ".nx/version-plans";
 const SHIPPED_SECTIONS = ["dependencies", "optionalDependencies"];
 const SECTIONS = [...SHIPPED_SECTIONS, "devDependencies"];
-const AUDIT_CANARY = "plugins/pecot-visual/cli/src/audit-canary/";
 const UV_DEV_EXTRAS = /^(dev|test|tests|lint|docs|typing)$/;
 
 /**
@@ -61,7 +60,7 @@ const UV_DEV_EXTRAS = /^(dev|test|tests|lint|docs|typing)$/;
  * @returns {string | null}
  */
 function groupOf(file) {
-  if (/(^|\/)tests\//.test(file) || file.startsWith(AUDIT_CANARY)) return null;
+  if (/(^|\/)tests\//.test(file)) return null;
   for (const [group, prefix] of Object.entries(GROUP_PATHS)) {
     if (file.startsWith(prefix)) return group;
   }
