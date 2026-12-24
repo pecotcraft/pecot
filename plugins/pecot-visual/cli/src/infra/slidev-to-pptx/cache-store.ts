@@ -10,9 +10,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename, unicorn/name-replacements */
 
 import { createHash, randomUUID } from 'node:crypto'
-import type { Dirent } from 'node:fs'
+import { createReadStream, type Dirent } from 'node:fs'
 import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 
 import type { load } from '@slidev/parser/fs'
@@ -217,10 +218,14 @@ export function cacheDirectoryOf(outputDirectory: string): string {
   return path.join(outputDirectory, 'cache')
 }
 
+/**
+ファイルの内容ハッシュ。動画などの大きなファイルも対象になるので、全体をメモリに読み込まない。
+*/
 async function sha256OfFile(filePath: string): Promise<string | undefined> {
   try {
-    const buffer = await readFile(filePath)
-    return createHash('sha256').update(buffer).digest('hex')
+    const hash = createHash('sha256')
+    await pipeline(createReadStream(filePath), hash)
+    return hash.digest('hex')
   }
   catch {
     return undefined
