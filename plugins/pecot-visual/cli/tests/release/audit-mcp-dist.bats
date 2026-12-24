@@ -104,7 +104,7 @@ MOCK_EOF
     REPO_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
     PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_PLUGIN_ROOT/.claude-plugin/plugin.json').version)")"
     # 判定に使う @test が read_fixture_fp で添付できるよう、指紋をファイルにも残す。
-    node "$FINGERPRINT" "$FIXTURE/npm-shrinkwrap.json" > "$BATS_FILE_TMPDIR/fixture-fingerprint.txt"
+    node "$FINGERPRINT" "$FIXTURE/npm-shrinkwrap.fixture.json" > "$BATS_FILE_TMPDIR/fixture-fingerprint.txt"
     FIXTURE_FP="$(cat "$BATS_FILE_TMPDIR/fixture-fingerprint.txt")"
     export REPO_HEAD PLUGIN_VERSION FIXTURE_FP
 }
@@ -232,17 +232,20 @@ STALE_EOF
 }
 
 # npm が対象ディレクトリへ書き込んでも fixture を汚さないよう、毎回コピーして使う。
+# fixture は、Dependabot が依存の定義として読まない .fixture.json の名前で追跡し、コピーするときに npm が読む名前にする。
 new_dist() {
     local dir="$T/dist-$1"
     mkdir -p "$dir"
-    cp "$FIXTURE/package.json" "$FIXTURE/npm-shrinkwrap.json" "$dir/"
+    cp "$FIXTURE/package.fixture.json" "$dir/package.json"
+    cp "$FIXTURE/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
     echo "$dir"
 }
 
 new_runtime_dist() {
     local dir="$T/runtime-$1"
     mkdir -p "$dir"
-    cp "$FIXTURE_RUNTIME/package.json" "$FIXTURE_RUNTIME/npm-shrinkwrap.json" "$dir/"
+    cp "$FIXTURE_RUNTIME/package.fixture.json" "$dir/package.json"
+    cp "$FIXTURE_RUNTIME/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
     echo "$dir"
 }
 
@@ -299,7 +302,7 @@ if (kind === "root-version") {
   sw.packages["node_modules/lodash"] = flip(sw.packages["node_modules/lodash"])
 }
 fs.writeFileSync(out, JSON.stringify(sw, null, 2) + "\n")
-' "$FIXTURE/npm-shrinkwrap.json" "$1" "$2"
+' "$FIXTURE/npm-shrinkwrap.fixture.json" "$1" "$2"
 }
 
 runtime_manifest_field() {
@@ -415,7 +418,7 @@ FAKE_NODE_EOF
     assert_equal "$(record_field registry)" "$registry"
     assert_equal "$(record_field dist.vulnerabilities.high)" "0"
     assert_equal "$(record_field dist.total)" "1"
-    run_attached --separate-stderr node "$FINGERPRINT" "$FIXTURE_RUNTIME/npm-shrinkwrap.json"
+    run_attached --separate-stderr node "$FINGERPRINT" "$FIXTURE_RUNTIME/npm-shrinkwrap.fixture.json"
     assert_success
     runtime_fp="$output"
     assert_equal "$(record_field runtime.fingerprint)" "$runtime_fp"
@@ -1080,7 +1083,7 @@ JSON_EOF
     given_step "npm-shrinkwrap.json の無い永続層と、監査先がある"
     local runtime="$T/runtime-case23-nolock"
     mkdir -p "$runtime"
-    cp "$FIXTURE_RUNTIME/package.json" "$runtime/"
+    cp "$FIXTURE_RUNTIME/package.fixture.json" "$runtime/package.json"
     start_mock "$RESPONSES/canary-only.json" case23
     when_step "lockfile の無い永続層を指定して監査する"
     run_audit --dist="$(new_dist case23)" --runtime-dist="$runtime" \
@@ -1292,7 +1295,7 @@ fi
 N=\$(( \$(cat "$count") + 1 ))
 echo "\$N" > "$count"
 if [ "\$N" -eq 1 ]; then
-    cp "$FIXTURE/npm-shrinkwrap.json" package-lock.json
+    cp "$FIXTURE/npm-shrinkwrap.fixture.json" package-lock.json
     exit 0
 fi
 echo "stub npm install: 依存解決に失敗（テスト注入）" >&2

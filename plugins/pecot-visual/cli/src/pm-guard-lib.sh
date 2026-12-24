@@ -96,7 +96,7 @@ check_plugin_scripts_pm_free() {
 # ---- package.json の宣言の確認 (#52) ----
 # pnpm-root: repo root と 3 プラグインのルート。onFail: download と packageManager を置く。
 # pnpm-member: それ以外のメンバー。onFail: error を置く。
-# exempt: audit の canary と fixture。
+# exempt: テーマの fixture。
 # engines は node だけにする。
 
 PM_GUARD_PNPM_PLUGINS=(pecot-visual pecot-tools pecot-workflow)
@@ -133,8 +133,6 @@ list_npmrc_files() {
 classify_package_json() {
     local root="$1" rel="$2" plugin sub member
     case "$rel" in
-        plugins/pecot-visual/cli/src/audit-canary/package.json | \
-        plugins/pecot-visual/cli/tests/release/fixtures/*/package.json | \
         plugins/pecot-visual/cli/tests/fixtures/themes/*/package.json)
             echo exempt; return ;;
         package.json)

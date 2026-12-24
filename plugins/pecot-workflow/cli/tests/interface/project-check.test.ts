@@ -235,8 +235,7 @@ describe('project_check', () => {
       })
     })
 
-    it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ problem と deletable を返す', async (context) => {
-      await verifies(context, 'PW-COMMON-32')
+    it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ problem と deletable を返す', async () => {
       await explains('`project_check` の読み取りの形のテストです。進行の欄が存在しない欄の一覧を `content` の text の形で渡した場合に、`structuredContent` の形と同じ問題と `deletable` を返すことを確認します。')
       const board = givenStepSync('進行の欄が存在しない欄の一覧がある', () => [field(1, 'Title'), status(), field(5, 'pecot-size', ['S'])])
       const structured = await whenStep('structuredContent の形の一覧で project_check の fields を呼ぶ', () => fields({}, fieldsRead(board)))
