@@ -112,6 +112,10 @@
         "{projectRoot}/features/**/*",
         "{projectRoot}/cli/tests/_helpers/**/*",
         "{projectRoot}/cli/package.json",
+        "{projectRoot}/hooks/hooks.json",
+        "{projectRoot}/assets/slidev/scripts/eslint/_shared/**/*",
+        "!{projectRoot}/assets/slidev/scripts/eslint/_shared/tests/**/*",
+        "!{projectRoot}/assets/slidev/scripts/eslint/_shared/dist/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "runtime",
@@ -119,9 +123,9 @@
         "pecotvPluginEnv"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
-      "dependsOn": ["install", "build-cli"],
+      "dependsOn": ["install", "build-cli", "build-slidev"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。file_brief の Scenario は、build した scripts/eslint/_shared を読むので、build-slidev の後に実行する。_shared のソースと、フックの入力を読む hooks.json は inputs に入れる。cli/tests/fixtures/themes/ は talk-dir を作る材料で、中身は test-mcp が確かめる。このため inputs に入れない。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",

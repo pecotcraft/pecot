@@ -9,6 +9,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
+import { isMap, isScalar, parseDocument } from 'yaml'
 import { z } from 'zod'
 
 import { executeSlideTheme } from '../../commands/slidev-project/theme.js'
@@ -39,7 +40,7 @@ const TIMEOUT_EXIT_CODE = 124
 const CRASH_BANNER = 'Oops! Something went wrong'
 const RECOVERY_LINE = `To restore it, ${DEPENDENCY_RECOVERY_HINT}.`
 const UNLINKED_RECOVERY_LINE = 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'
-const LAYOUT_SECTION_KEYS: readonly string[] = ['status', 'best_practices', 'anti_patterns']
+const LAYOUT_SECTION_KEYS: ReadonlySet<unknown> = new Set(['status', 'best_practices', 'anti_patterns'])
 
 const fileInput = z.object({
   file_path: z.string().describe('Absolute path of the file that was written or edited (the hook passes tool_input.file_path)'),
@@ -443,33 +444,27 @@ function validatorFailureReason(result: Readonly<SpawnResult>, output: string): 
 interface SharedReferenceModule {
   readonly extractFrontmatterText: (text: string) => string | null
   readonly parseFrontmatter: (text: string) => unknown
-  readonly loadLayoutReference: (directories: readonly string[], layout: string) => Record<string, unknown> | null
 }
 
 function isSharedReferenceModule(value: unknown): value is SharedReferenceModule {
   return isRecord(value)
     && typeof value['extractFrontmatterText'] === 'function'
     && typeof value['parseFrontmatter'] === 'function'
-    && typeof value['loadLayoutReference'] === 'function'
 }
 
 /**
-参照の YAML から、規約の項目の原文の行を抜き出す。トップレベルのキーの行から、次のトップレベルの要素の手前までを 1 ブロックにする。
+参照の YAML から、規約の項目の原文を抜き出す。範囲は、項目のキーの行から次のキーの行の手前まで。
+次のキーの直前にある空行と行頭からのコメントは、次の項目のものとして除く。
 */
-function sectionBlocks(source: string, reference: Readonly<Record<string, unknown>>): readonly string[] {
-  const lines = source.split('\n')
-  const blockAt = (start: number): string => {
-    const next = lines.slice(start + 1).findIndex(line => /^\S/.test(line))
-    const picked = lines.slice(start, next === -1 ? lines.length : start + 1 + next)
-    while (picked.at(-1)?.trim() === '') picked.pop()
-    return picked.join('\n')
-  }
-  const keys = new Set(Object.entries(reference).filter(([, value]) => value !== undefined).map(([key]) => key))
-  return LAYOUT_SECTION_KEYS.filter(key => keys.has(key))
-    .map(key => lines.findIndex(line => line.startsWith(`${key}:`)))
-    .filter(start => start !== -1)
-    .toSorted((a, b) => a - b)
-    .map(start => blockAt(start))
+function sectionBlocks(source: string): readonly string[] {
+  const { contents, errors } = parseDocument(source)
+  if (errors.length > 0 || !isMap(contents) || contents.flow === true) return []
+  const starts = contents.items.map(({ key }) => source.lastIndexOf('\n', key.range[0]) + 1)
+  return contents.items.flatMap(({ key }, index) => {
+    if (!isScalar(key) || !LAYOUT_SECTION_KEYS.has(key.value)) return []
+    const lines = source.slice(starts.at(index), starts.at(index + 1) ?? contents.range[1]).split('\n')
+    return lines.slice(0, lines.findLastIndex(line => line.trim() !== '' && !line.startsWith('#')) + 1).join('\n')
+  })
 }
 
 async function briefFile(input: Readonly<FileInput>): Promise<CallToolResult> {
@@ -495,9 +490,7 @@ async function briefFile(input: Readonly<FileInput>): Promise<CallToolResult> {
     if (typeof layout !== 'string' || !/^[a-z0-9][\w.-]*$/i.test(layout)) return hookResult()
     const yamlPath = directories.map(directory => path.join(directory, `${layout}.yaml`)).find(candidate => existsSync(candidate))
     if (yamlPath === undefined) return hookResult()
-    const reference = module_.loadLayoutReference(directories, layout)
-    if (reference === null) return hookResult()
-    const sections = sectionBlocks(readFileSync(yamlPath, 'utf8'), reference)
+    const sections = sectionBlocks(readFileSync(yamlPath, 'utf8'))
     if (sections.length === 0) return hookResult()
 
     const capped = capContext(CONTEXT_MAX_LAYOUT, /./, 'lines', `${yamlPath}:\n\n${sections.join('\n\n')}`)

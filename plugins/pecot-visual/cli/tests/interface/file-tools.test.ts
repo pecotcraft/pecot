@@ -682,111 +682,52 @@ describe('file_validate', () => {
   })
 })
 
+// 規約を返す振る舞いは、features/file_brief.feature のシナリオが確かめる。
 describe('file_brief', () => {
-  it('ページの layout の参照の yaml から、規約の節を原文のまま返す', async (context) => {
-    await verifies(context, 'PV-FILE-BRIEF-01')
-    await explains('フックが呼ぶ `file_brief` の、規約の通知のテストです。ページの `layout` に対応する参照の yaml がある場合に、`best_practices` と `anti_patterns` の節を原文のまま通知することを確認します。')
-    const page = givenStepSync('layout が plain のページが talk-dir に書かれている', () =>
-      writePage(shared.talk, 'brief.md', ['layout: plain', 'heading: 見出し']))
-    const yaml = path.join(shared.talk, 'node_modules', THEME_PACKAGE, 'references', 'plain.yaml')
+  it('パスを含む layout を渡すと、空のオブジェクトを返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。`layout` に `../plain` のようなパスを書いた場合に、通知を返さないことを確認します。')
+    const page = givenStepSync('layout がパスのページが talk-dir に書かれている', () =>
+      writePage(shared.talk, 'path-layout.md', ['layout: ../plain']))
 
-    const notice = await whenStep('plain のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+    const notice = await whenStep('layout がパスのページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
 
-    thenStepSync('参照の yaml の best_practices と anti_patterns が原文のまま返る', () => {
-      expect(notice).toBe([
-        `${yaml}:`,
-        '',
-        'best_practices:',
-        '  - \'1 枚で伝える内容を 1 つに絞る\'',
-        '',
-        'anti_patterns:',
-        '  - \'見出しに文章を書く\'',
-      ].join('\n'))
-    })
-  })
-
-  it.for([
-    { name: 'layout の無いページ', file: 'no-layout.md', frontmatter: ['heading: 見出し'] },
-    { name: '参照の yaml の無い layout', file: 'unknown-layout.md', frontmatter: ['layout: no-such-layout'] },
-    { name: 'パスを含む layout', file: 'path-layout.md', frontmatter: ['layout: ../plain'] },
-  ])('$name を渡すと、空のオブジェクトを返す', async ({ file, frontmatter }, context) => {
-    await verifies(context, 'PV-FILE-BRIEF-02')
-    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。`layout` がないページ、参照の yaml がない `layout`、パスを含む `layout` の場合に、通知を返さないことを確認します。')
-    const page = givenStepSync('規約を引けない layout のページが talk-dir に書かれている', () =>
-      writePage(shared.talk, file, frontmatter))
-
-    const notice = await whenStep('規約を引けないページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('規約を引けないページに通知が無い', () => {
+    thenStepSync('layout がパスのページに通知が無い', () => {
       expect(notice).toBeUndefined()
     })
   })
 
-  it('テーマが node_modules に張られていないと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-BRIEF-02')
-    await explains('フックが呼ぶ `file_brief` の、テーマが未リンクの場合のテストです。`node_modules` にテーマが存在しないときに、通知を返さないことを確認します。')
-    const unlinked = await givenStep('テーマのリンクを外す talk-dir がある', () => createTalkDirectory(workDirectory('brief-unlinked'), 'talk'))
-    const page = givenStepSync('テーマのリンクが外れ、ページが書かれている', () => {
-      rmSync(path.join(unlinked, 'node_modules', THEME_PACKAGE), { force: true })
-      return writePage(unlinked, 'cover.md', ['layout: plain'])
-    })
+  it('talk-dir の README を渡すと、空のオブジェクトを返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。talk-dir の `README.md` を渡した場合に、通知を返さないことを確認します。')
+    const input = givenStepSync('callHook に渡す入力がある', () => ['file_brief', { file_path: path.join(shared.talk, 'README.md') }] satisfies Parameters<typeof callHook>)
 
-    const notice = await whenStep('テーマが未リンクの talk-dir のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+    const notice = await whenStep('talk-dir の README を file_brief に渡す', async () => await callHook(...input))
 
-    thenStepSync('テーマが未リンクのとき通知が無い', () => {
+    thenStepSync('README に通知が無い', () => {
       expect(notice).toBeUndefined()
     })
   })
 
-  it.for([
-    { name: 'slides.md', file: 'slides.md' },
-    { name: 'talk-dir の README', file: 'README.md' },
-  ])('$name を渡すと、空のオブジェクトを返す', async ({ file }, context) => {
-    await verifies(context, 'PV-FILE-BRIEF-03')
-    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。`slides.md` と talk-dir の `README.md` を渡した場合に、通知を返さないことを確認します。')
-
-    const input = givenStepSync('callHook に渡す入力がある', () => ['file_brief', { file_path: path.join(shared.talk, file) }] satisfies Parameters<typeof callHook>)
-    const notice = await whenStep('規約の対象外の talk-dir のファイルを file_brief に渡す', async () => await callHook(...input))
-
-    thenStepSync('slides.md と README に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('規約を返しても、ページを書き換えない', async (context) => {
-    await verifies(context, 'PV-FILE-BRIEF-04')
-    await explains('フックが呼ぶ `file_brief` の、ファイルの保全のテストです。規約を通知した後も、ページの内容が呼び出しの前と変わらないことを確認します。')
-    const { page, before } = givenStepSync('plain のページが書かれ、呼ぶ前の内容が読まれている', () => {
-      const written = writePage(shared.talk, 'brief-untouched.md', ['layout: plain', 'heading: 見出し'])
-      return { page: written, before: readFileSync(written, 'utf8') }
-    })
-
-    await whenStep('plain のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('ページの内容が呼ぶ前と同じ', () => {
-      expect(readFileSync(page, 'utf8')).toBe(before)
-    })
-  })
-
-  it('ほかのツールの実行中に呼ぶと、キューで待たずに返る', async (context) => {
-    await verifies(context, 'PV-FILE-BRIEF-05')
-    await explains('フックが呼ぶ `file_brief` の、並行して実行する場合のテストです。ほかのツールの実行中に呼んだ場合は、キューで待たずに応答を返すことを確認します。')
-    const input = givenStepSync('callWhileAnotherToolRuns に渡す入力がある', () => [fileBriefTool.name] satisfies Parameters<typeof callWhileAnotherToolRuns>)
-    const structured = await whenStep('遅いツールの実行中に file_brief を呼ぶ', async () => await callWhileAnotherToolRuns(...input))
-
-    thenStepSync('空のオブジェクトが待たずに返る', () => {
-      expect(structured).toEqual({})
-    })
-  })
-
-  it('空の file_path を渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-BRIEF-03')
+  it('空の file_path を渡すと、空のオブジェクトを返す', async () => {
     await explains('フックが呼ぶ `file_brief` の、入力の検証のテストです。`file_path` に空の文字列を渡した場合に、通知を返さないことを確認します。')
-
     const input = givenStepSync('callHook に渡す入力がある', () => ['file_brief', { file_path: '' }] satisfies Parameters<typeof callHook>)
+
     const notice = await whenStep('空の file_path を file_brief に渡す', async () => await callHook(...input))
 
     thenStepSync('空の file_path の規約に通知が無い', () => {
+      expect(notice).toBeUndefined()
+    })
+  })
+
+  it('参照の yaml の構文が正しくないと、空のオブジェクトを返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。talk-dir の参照の yaml にコロンの無いキーがあるときに、通知を返さないことを確認します。')
+    const page = givenStepSync('talk-dir に、構文の正しくない参照の yaml と、その layout のページが書かれている', () => {
+      writeFile(path.join(shared.talk, 'references', 'broken.yaml'), 'best_practices:\n  - 項目\nanti_patterns\n')
+      return writePage(shared.talk, 'broken.md', ['layout: broken'])
+    })
+
+    const notice = await whenStep('構文の正しくない yaml の layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+
+    thenStepSync('構文の正しくない yaml の規約に通知が無い', () => {
       expect(notice).toBeUndefined()
     })
   })
