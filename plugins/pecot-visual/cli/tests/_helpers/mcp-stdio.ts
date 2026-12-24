@@ -8,9 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 // tests/_helpers → tests → cli
 const HERE = import.meta.dirname
 export const CLI_ROOT = path.resolve(HERE, '..', '..')
-export const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 export const CLI_DIST = path.join(CLI_ROOT, 'dist', 'main.js')
-const PLUGIN_MANIFEST = path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json')
 
 /**
 子プロセスへ渡す環境変数。

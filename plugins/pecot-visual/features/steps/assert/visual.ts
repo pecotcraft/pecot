@@ -8,7 +8,9 @@ import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { CLI_ROOT, drainStderr, makeTransport, PLUGIN_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
+
+const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
