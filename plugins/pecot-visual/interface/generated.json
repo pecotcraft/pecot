@@ -586,7 +586,7 @@
     },
     {
       "deprecated": false,
-      "description": "Returns the status, best_practices and anti_patterns sections, verbatim, of the reference yaml for the layout of an edited page under pages/ in a talk-dir, with the yaml path. It does not judge the page. Called by the PostToolUse hook after Write and Edit. Returns {} when there is nothing to report, otherwise hookSpecificOutput.additionalContext. Never fails.",
+      "description": "Returns the status, best_practices and anti_patterns sections, verbatim, of the reference yaml for the layout of an edited page under pages/ in a talk-dir, with the yaml path. When the conventions cannot be obtained, it reports the reason instead. It does not judge the page. Called by the PostToolUse hook after Write and Edit. Returns {} when there is nothing to report, otherwise hookSpecificOutput.additionalContext. Never fails.",
       "hidden": false,
       "id": "PV-FILE-BRIEF",
       "input": {

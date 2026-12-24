@@ -540,17 +540,68 @@ describe('file_brief', () => {
     })
   })
 
-  it('参照の yaml の構文が正しくないと、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。talk-dir の参照の yaml にコロンの無いキーがあるときに、通知を返さないことを確認します。')
-    const page = givenStepSync('talk-dir に、構文の正しくない参照の yaml と、その layout のページが書かれている', () => {
-      writeFile(path.join(shared.talk, 'references', 'broken.yaml'), 'best_practices:\n  - 項目\nanti_patterns\n')
-      return writePage(shared.talk, 'broken.md', ['layout: broken'])
+  it('参照の yaml を読み込めないと、yaml のパスと理由を返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。参照の yaml と同じ名前のディレクトリがあるときに、yaml のパスと読み込みに失敗した理由を通知することを確認します。')
+    const yaml = path.join(shared.talk, 'references', 'unreadable.yaml')
+    const page = givenStepSync('talk-dir に、参照の yaml と同じ名前のディレクトリと、その layout のページがある', () => {
+      mkdirSync(yaml, { recursive: true })
+      return writePage(shared.talk, 'unreadable.md', ['layout: unreadable'])
     })
 
-    const notice = await whenStep('構文の正しくない yaml の layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+    const notice = await whenStep('yaml を読み込めない layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
 
-    thenStepSync('構文の正しくない yaml の規約に通知が無い', () => {
-      expect(notice).toBeUndefined()
+    thenStepSync('通知が、見出しと yaml のパスと EISDIR を含む', () => {
+      expect(notice?.split('\n', 1)[0]).toBe(`warning: layout conventions not provided: ${page}`)
+      expect(notice).toContain(`The reference yaml could not be read (${yaml}): EISDIR`)
+    })
+  })
+
+  it('参照の yaml がフロー形式だと、書き方の案内を返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。参照の yaml の全体が `{ }` のフロー形式で書かれているときに、1 行に 1 つのキーを書く案内を通知することを確認します。')
+    const page = givenStepSync('talk-dir に、フロー形式の参照の yaml と、その layout のページが書かれている', () => {
+      writeFile(path.join(shared.talk, 'references', 'flow.yaml'), '{ layout: flow, best_practices: [項目] }\n')
+      return writePage(shared.talk, 'flow.md', ['layout: flow'])
+    })
+
+    const notice = await whenStep('フロー形式の yaml の layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+
+    thenStepSync('通知が、書き方の案内を含む', () => {
+      expect(notice).toContain('write one key per line')
+    })
+  })
+
+  it('同梱の _shared が無いと、復旧の案内を返す', async () => {
+    await explains('フックが呼ぶ `file_brief` の、実行環境が不完全な場合のテストです。ページを解析する同梱のモジュールが無いときに、規約を取得できないことと復旧の案内を通知することを確認します。')
+    const page = givenStepSync('_shared を持たない空のプラグインルートに差し替えられ、ページが書かれている', () => {
+      stubPluginRoot(workDirectory('empty-root'))
+      return writePage(shared.talk, 'cover.md', ['layout: plain'])
+    })
+
+    const notice = await whenStep('_shared が無い状態でページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+
+    thenStepSync('通知が、見出しと復旧の案内を含む', () => {
+      expect(notice?.split('\n', 1)[0]).toBe(`warning: layout conventions not provided: ${page}`)
+      expect(notice).toContain(RECOVERY_LINE)
+    })
+  })
+
+  it.for([
+    { name: 'テーマの指定が無いとき', theme: undefined, frontmatter: ['layout: plain'], isNoticed: false },
+    { name: 'テーマが none のとき', theme: 'none', frontmatter: ['layout: plain'], isNoticed: false },
+    { name: 'テーマをパスで指定したとき', theme: './theme', frontmatter: ['layout: plain'], isNoticed: true },
+    { name: 'テーマをパスで指定し、ページに layout が無いとき', theme: './theme', frontmatter: ['heading: 見出し'], isNoticed: false },
+  ])('$name、規約を取得できない通知の有無は $isNoticed になる', async ({ theme, frontmatter, isNoticed }) => {
+    await explains('フックが呼ぶ `file_brief` の、テーマを使用できない場合のテストです。テーマの指定が無いページと `layout` の無いページでは通知を返さず、使用できない指定のときだけ理由を通知することを確認します。')
+    const page = givenStepSync('slides.md のテーマの指定だけが異なる talk-dir に、ページが書かれている', () => {
+      const talk = workDirectory('theme-field', String(Math.random()).slice(2))
+      writeFile(path.join(talk, 'slides.md'), ['---', ...(theme === undefined ? [] : [`theme: ${theme}`]), 'title: 資料', '---', ''].join('\n'))
+      return writePage(talk, 'cover.md', frontmatter)
+    })
+
+    const notice = await whenStep('ページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
+
+    thenStepSync('通知の有無が、期待した値と一致する', () => {
+      expect({ isNoticed: notice !== undefined, hasReason: notice?.includes('(reason: theme-none)') ?? false }).toEqual({ isNoticed, hasReason: isNoticed })
     })
   })
 })

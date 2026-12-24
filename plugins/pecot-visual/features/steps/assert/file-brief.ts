@@ -258,7 +258,8 @@ Then('実行中のツールが完了する前に、結果の `additionalContext`
 })
 
 Then('結果の `additionalContext` に、`plain` の規約の節が記載される', function (this: AssertWorld) {
-  assert.equal(contextOf(this), brief(themeReference(inWork(this, PROJECT), 'plain'), PLAIN_SECTIONS))
+  const yaml = themeReference(inWork(this, PROJECT), 'plain')
+  assert.equal(contextOf(this), brief(yaml, PLAIN_SECTIONS))
 })
 
 // ---- 規約を取得できない理由の通知 ----
