@@ -249,6 +249,18 @@ Given(/^(?:プロジェクトの設定で、`acme\/demo` の開発ブランチ�
   useFakeGit(this)
 })
 
+Given('設定ファイルに `acme\\/demo` が登録されていて、`develop_branch` が無い', function (this: World) {
+  const directory = projectDirectory(this, configFiles(configJson({ repositories: [{ owner: 'acme', name: 'demo' }] })))
+  useFakeGit(this)
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, CONFIG_FILE))
+})
+
+Given('使用中の設定ファイルが `.pecot\\/config\\/projects\\/example-org-1.json` になっている', function (this: World) {
+  const file = `${PROJECTS}/example-org-1.json`
+  const directory = projectDirectory(this, { [file]: configJson(), [`${PROJECTS}/.active`]: 'example-org-1.json\n' })
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, file))
+})
+
 Given('作業ディレクトリの git の remote が `acme\\/other` を指している', function (this: World) {
   useFakeGit(this, 'acme/other')
 })

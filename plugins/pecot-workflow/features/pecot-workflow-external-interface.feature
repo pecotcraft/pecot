@@ -607,3 +607,59 @@ Feature: 外部インタフェース
         {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "base": "main", "reads": {"issues": ["<#7 の読み取りの結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"]}}}
         """
       Then 結果の `isError` が `false` で、`problems` が空になる
+
+  @req-pecot-workflow-external-interface-015
+  Rule: 設定ファイルを変更するツールは、project_activate だけにする
+
+    @component-integration
+    Scenario: ツールの一覧に、project_link・project_set・project_unset が含まれない
+      Given MCP のクライアントが pecot-workflow のサーバに接続している
+      When クライアントが `tools/list` を次の入力で呼び出す
+        """
+        {"method": "tools/list", "params": {}}
+        """
+      Then ツールの一覧に `project_link`・`project_set`・`project_unset` が含まれない
+
+  @req-pecot-workflow-external-interface-016
+  Rule: ツールは、開発ブランチが設定ファイルに設定されていないと、develop_branch を追加するように案内する
+
+    @component-integration
+    Scenario: branch_check で base を省略すると、設定ファイルのパスを案内する
+      Given 設定ファイルに `acme/demo` が登録されていて、`develop_branch` が無い
+      And `acme/demo` の `#7` が開いていて、前提の Issue が無い
+      When エージェントが `branch_check` を、`branch` が `feat/7` で、`base` を省略した次の入力で呼び出す
+        """
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "reads": {"issues": ["<#7 の読み取りの結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"]}}}
+        """
+      Then 結果の `isError` が `false` で、`problems` が、`field` が `base`、`code` が `required` の 1 件になる
+      And その `message` が次の文になる
+        """
+        develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of <設定ファイルの絶対パス>, or give base
+        """
+
+    @component-integration
+    Scenario: 前提の Issue の PR がオープンでも、branch_check は設定ファイルのパスを案内する
+      Given 設定ファイルに `acme/demo` が登録されていて、`develop_branch` が無い
+      And `acme/demo` の `#7` の前提の `#5` に、ブランチ `feat/5` から `main` への開いた PR `#11` がある
+      When エージェントが `branch_check` を、`branch` が `feat/7` で、`base` を省略した次の入力で呼び出す
+        """
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "reads": {"issues": ["<#7 の読み取りの結果>", "<#5 の読み取りの結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"], "pull_requests": ["<PR #11 の読み取りの結果>"]}}}
+        """
+      Then 結果の `isError` が `false` で、`problems` が、`field` が `base`、`code` が `required` の 1 件になる
+      And その `message` が次の文になる
+        """
+        whether the branch can stack on its prerequisites is not decided: develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of <設定ファイルの絶対パス>
+        """
+
+    @component-integration
+    Scenario: pr_check は、エラーの detail で設定ファイルのパスを案内する
+      Given 設定ファイルに `acme/demo` が登録されていて、`develop_branch` が無い
+      When エージェントが `pr_check` を、`method` が `create`、`head` が `feat/7`、`base` が `main` の次の入力で呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat: #7 一覧に状態を表示する", "head": "feat/7", "base": "main"}}
+        """
+      Then isError が true で、kind が repo-setting-missing になる
+      And detail が次の文になる
+        """
+        develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of <設定ファイルの絶対パス>
+        """

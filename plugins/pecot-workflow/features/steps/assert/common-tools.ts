@@ -40,6 +40,7 @@ const CALLS = [
   'MCP のクライアントが `project_list` を `{}` で、`session_show` を `{"directory": "."}` で呼び出す',
   'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/new", "yes": true}` で呼び出す',
   'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/roadmap"}` で呼び出す',
+  'エージェントが `project_get` を、`key` を省略した次の入力で呼び出す',
   'MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す',
   'MCP のクライアントが `project_activate` を、それぞれの形式の結果を `reads` に指定して呼び出す',
   'MCP のクライアントが `issue_comment_check` を、`method` が `update`、`comment_id` が 2 の入力で 2 回呼び出す。`reads.comments` には、1 回目は `{"method": "get_comments", "comments": [...]}` を、2 回目はコメントの配列を指定する',
@@ -58,7 +59,23 @@ When('MCP のクライアントがサーバに接続する', async function (thi
   await connect(this)
 })
 
+// tools/list が返したツールの名前
+const LISTED = new WeakMap<World, readonly string[]>()
+
+When('クライアントが `tools\\/list` を次の入力で呼び出す', async function (this: World, input: string) {
+  this.attach(input, 'application/json')
+  const client = await connect(this)
+  const { tools } = await client.listTools()
+  LISTED.set(this, tools.map(tool => tool.name))
+})
+
 // 確認
+
+Then('ツールの一覧に `project_link`・`project_set`・`project_unset` が含まれない', function (this: World) {
+  const names = LISTED.get(this) ?? []
+  assert.ok(names.includes('project_activate'), names.join(', '))
+  assert.deepEqual(names.filter(name => ['project_link', 'project_set', 'project_unset'].includes(name)), [])
+})
 
 function resultAt(world: World, index = -1): Result {
   const result = stateOf(world).results.at(index)
