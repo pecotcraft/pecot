@@ -69,7 +69,7 @@ Feature: w-quick
   Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
   @req-w-quick-008
-  Rule: 変更する機能の `.feature` が無いとき、w-active と w-quick は `.feature` を新しく作成することを計画に記載する
+  Rule: w-active と w-quick が作成する Feature は、個別の機能要件・共通の機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
 
   @req-w-quick-009
   Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
@@ -79,3 +79,6 @@ Feature: w-quick
 
   @req-w-quick-011
   Rule: w-active と w-quick は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
+
+  @req-w-quick-012
+  Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする

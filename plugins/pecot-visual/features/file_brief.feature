@@ -48,8 +48,18 @@ Feature: file_brief
       Then 結果の `additionalContext` に、参照の YAML のパスと、3500 バイトに収まる行までが、YAML の記述と同じ文字列で記載される
       And `additionalContext` の最後の行に、省略した行数が記載される
 
+    @component-integration
+    Scenario: ほかの layout の参照の YAML に構文の誤りがあっても、編集したページの規約を返す
+      Given Slidev のプロジェクト `/work/talk` の `references/broken.yaml` に、構文の誤りがある
+      And テーマの `plain` の参照の YAML に、規約の節が記述されている
+      When エージェントが `layout: plain` のページ `pages/cover.md` を作成し、フックが次の入力で `file_brief` を実行する
+        """
+        {"file_path": "/work/talk/pages/cover.md", "cwd": "/work/talk"}
+        """
+      Then 結果の `additionalContext` に、`plain` の規約の節が記載される
+
   @req-file_brief-002
-  Rule: file_brief は、編集したファイルに対応する規約が無いか規約を取得できないと、エラーにせず、空のオブジェクトを返す
+  Rule: file_brief は、編集したファイルに対応する規約が無いと、空のオブジェクトを返す
 
     @component-integration
     Scenario: slides.md を編集すると、空のオブジェクトを返す
@@ -79,12 +89,36 @@ Feature: file_brief
         """
       Then 結果の `isError` が `true` にならず、`structuredContent` が `{}` になる
 
+  @req-file_brief-003
+  Rule: file_brief は、規約を取得できないと、エラーにせず、規約を取得できないことと理由を返す
+
     @component-integration
-    Scenario: テーマが node_modules に無い Slidev のプロジェクトのページを編集すると、空のオブジェクトを返す
-      Given Slidev のプロジェクトの `node_modules` に、`slides.md` の `theme` に指定したテーマは無い
-      And Slidev のプロジェクトに `layout: plain` のページ `pages/cover.md` がある
+    Scenario: テーマが node_modules に無いと、規約を取得できないことと、slide_sync の実行の案内を返す
+      Given Slidev のプロジェクト `/work/talk` の `node_modules` に、`slides.md` の `theme` に指定したテーマは無い
+      And `/work/talk` に `layout: plain` のページ `pages/cover.md` がある
       When エージェントが `pages/cover.md` を編集し、フックが次の入力で `file_brief` を実行する
         """
-        {"file_path": "<Slidev のプロジェクト>/pages/cover.md", "cwd": "<Slidev のプロジェクト>"}
+        {"file_path": "/work/talk/pages/cover.md", "cwd": "/work/talk"}
         """
-      Then 結果の `isError` が `true` にならず、`structuredContent` が `{}` になる
+      Then 結果の `isError` が `true` にならない
+      And 結果の `additionalContext` に、規約を取得できないこと・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される
+
+    @component-integration
+    Scenario: layout の参照の YAML に構文の誤りがあると、YAML のパスと誤りの内容を返す
+      Given Slidev のプロジェクト `/work/talk` の `references/broken.yaml` に、構文の誤りがある
+      When エージェントが `layout: broken` のページ `pages/broken.md` を作成し、フックが次の入力で `file_brief` を実行する
+        """
+        {"file_path": "/work/talk/pages/broken.md", "cwd": "/work/talk"}
+        """
+      Then 結果の `isError` が `true` にならない
+      And 結果の `additionalContext` に、規約を取得できないこと・`references/broken.yaml` のパス・YAML の誤りの内容が記載される
+
+    @component-integration
+    Scenario: ページのフロントマターに構文の誤りがあると、行番号と誤りの内容を返す
+      Given Slidev のプロジェクト `/work/talk` に、ページ `pages/sales.md` がある
+      When エージェントが `pages/sales.md` のフロントマターに `heading: 売上: 前年比` と記述し、フックが次の入力で `file_brief` を実行する
+        """
+        {"file_path": "/work/talk/pages/sales.md", "cwd": "/work/talk"}
+        """
+      Then 結果の `isError` が `true` にならない
+      And 結果の `additionalContext` に、規約を取得できないこと・`pages/sales.md` のパス・行番号と誤りの内容が記載される

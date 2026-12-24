@@ -1,5 +1,6 @@
 # テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
 component cli/src/
+component-integration cli/src/commands/tests/branch-check.test.ts
 component-integration cli/src/commands/tests/directory-option.test.ts
 component-integration cli/src/commands/tests/flag-hint.test.ts
 component-integration cli/src/commands/tests/project-stop.test.ts
