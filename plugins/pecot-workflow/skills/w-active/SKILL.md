@@ -17,9 +17,6 @@ Ready のタスクへの着手を利用者に頼まれたとき、このスキ�
 
 ## 手順
 
-引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
-
 ### Step 1: 事前確認と、着手できるタスクの一覧
 
 [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」を満たしてから着手する。スキルの引数に Issue があるときは、一覧を飛ばして Step 2 へ進む。
@@ -31,7 +28,7 @@ pecot-workflow の MCP ツール `issue_judge` で、いま着手できる Issue
 - `issue_judge` の `lanes` が空でなければ、`pecot-lane` の値ごとの節に表を分ける。値の無い Issue は「値なし」の節に入れ、着手できる Issue の無い節には「なし」と書く
 
 表の後に、どれに着手するかを決定のカードで聞く。カードの出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
-利用者が選んだら、Skill ツールで `pecot-w:w-active` を、選んだ Issue を引数にして呼び直す。allowed-tools の許可は、スキルを呼んだターンの間だけ続くため。
+利用者が選んだら、その Issue で Step 2 へ進む。
 
 ### Step 2: 対象タスクを確認
 

@@ -16,9 +16,6 @@ Epic を speckit の工程（specify → clarify → plan → tasks）で分解�
 
 ## 手順
 
-引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
-カードの答えで始まるターンでは、[利用者に聞く](references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
-
 ### Step 1: ボード確認
 
 pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プロジェクトの設定（集約リポ・プロジェクトに登録したリポの開発ブランチ）を確かめる。
