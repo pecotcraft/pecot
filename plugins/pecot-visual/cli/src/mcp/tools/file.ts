@@ -281,7 +281,7 @@ async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, rela
     if (!theme.ok) return notify(themeFailureLine(theme, true))
 
     // 相対パスを物理の cwd で渡す。絶対パスだと symlink をまたいだときに base path の外と判定される。
-    const result = await spawnPromise(process.execPath, [eslintBin, '--no-fix', '--config', deckLintConfig, relative], {
+    const result = await spawnPromise(process.execPath, [eslintBin, '--no-fix', '--no-color', '--config', deckLintConfig, relative], {
       cwd: physicalPath(talkRoot),
       // interface-env: none
       env: { ...process.env, PECOTV_DECK_LINT: JSON.stringify(theme.lint) },

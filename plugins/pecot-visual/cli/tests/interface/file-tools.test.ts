@@ -67,6 +67,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.mocked(spawnPromise).mockImplementation(realSpawn)
+  vi.unstubAllEnvs()
   resetPluginRoot()
 })
 
@@ -271,6 +272,21 @@ describe('file_lint', () => {
 
     thenStepSync('検査の対象外の警告に通知が無い', () => {
       expect(notice).toBeUndefined()
+    })
+  })
+
+  it('色を付ける環境変数があっても、eslint の違反を色の制御文字を含めずに知らせる', async () => {
+    await explains('フックが呼ぶ `file_lint` の、環境変数 `FORCE_COLOR` がある場合のテストです。見出しが長すぎるページを渡した場合に、`eslint` の違反の通知に色の制御文字が含まれないことを確認します。')
+    const page = givenStepSync('環境変数 FORCE_COLOR が設定され、見出しの長すぎるページが書かれている', () => {
+      vi.stubEnv('FORCE_COLOR', '1')
+      return writePage(shared.talk, 'colored.md', ['layout: plain', `heading: ${LONG_HEADING}`])
+    })
+
+    const notice = await whenStep('見出しの長すぎるページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
+
+    thenStepSync('通知が違反の位置と重大度を含み、制御文字を含まない', () => {
+      expect(notice).toMatch(/^ +1:1 +error /m)
+      expect(notice).not.toContain('\u{1B}')
     })
   })
 
