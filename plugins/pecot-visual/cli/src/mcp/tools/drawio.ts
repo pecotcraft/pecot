@@ -16,6 +16,7 @@ import {
   drawioUrlDefaultDependencies,
   errorData as drawioUrlErrorData,
   errorToReason as drawioUrlErrorToReason,
+  type DrawioUrlDependencies,
   executeDrawioUrl,
   type DrawioUrlExecution,
 } from '../../commands/drawio/url.js'
@@ -150,10 +151,23 @@ function degradeToPngSkipped(
   }
 }
 
-const handleDrawioCreate = async (
+/**
+drawio_create が使う外部とのやり取り。シナリオのテストは、ここにテストダブルを渡す。
+*/
+export interface DrawioCreateToolDependencies {
+  readonly chromium: ChromiumDependencies
+  readonly url: DrawioUrlDependencies
+}
+
+export function drawioCreateToolDefaultDependencies(): DrawioCreateToolDependencies {
+  return { chromium: chromiumDefaultDependencies(), url: drawioUrlDefaultDependencies() }
+}
+
+export const handleDrawioCreate = async (
   arguments_: Readonly<Record<string, unknown>>,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
   call: ToolCallContext,
+  dependencies: DrawioCreateToolDependencies = drawioCreateToolDefaultDependencies(),
 ): Promise<CallToolResult> => {
   const validated = parsePathArguments(drawioCreateInput, arguments_, ['input_path', 'out_path'])
   if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
@@ -173,7 +187,7 @@ const handleDrawioCreate = async (
 
   // PNG を書くときだけ chromium が要る。out_path 省略時と png: false は URL 生成だけで完結する。
   const unavailable = input.out_path !== undefined && input.png
-    ? await ensureChromium('drawio_create PNG output', chromiumDefaultDependencies(), call.signal)
+    ? await ensureChromium('drawio_create PNG output', dependencies.chromium, call.signal)
     : undefined
 
   const output = captureCommandOutput()
@@ -184,7 +198,7 @@ const handleDrawioCreate = async (
       input.input_path,
       // chromium が無いときは PNG を要求せずに実行する (表示用 HTML の生成は成立する)。
       { mode: input.mode, png: input.png && unavailable === undefined, theme: normalized?.theme, output: input.out_path },
-      { ...drawioUrlDefaultDependencies(), stdout: output.stdout, stderr: output.stderr, signal: call.signal },
+      { ...dependencies.url, stdout: output.stdout, stderr: output.stderr, signal: call.signal },
     )
     // 警告ありでも URL の生成そのものは完了しているので成功で返す。
     return output.finish({
@@ -293,7 +307,7 @@ export const drawioCreateTool: ToolDefinition = {
     outputSchema: drawioCreateOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   },
-  handler: handleDrawioCreate,
+  handler: (arguments_, call) => handleDrawioCreate(arguments_, call),
 }
 
 export const drawioExportTool: ToolDefinition = {

@@ -1,6 +1,5 @@
 @component-integration
 Feature: issue_comment_check
-  エージェントは、Issue にコメントを書くときに、pecot の雛形との照合で止まりたくない
 
   @req-issue_comment_check-001
   Rule: issue_comment_check は、計画のコメントの見出しと書き方を確かめない

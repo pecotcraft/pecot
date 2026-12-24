@@ -1,7 +1,5 @@
 Feature: github ops
 
-  利用者は、App のインストールの権限と鍵の登録を、github-ops の workflow-doctor の 1 回の起動で知りたい
-
   @req-github-ops-001
   Rule: github-ops の workflow-doctor は、App のインストールの権限を返す
 

@@ -1,8 +1,6 @@
 // chromium 依存ツールの実行時ガード (src/mcp/tools/_shared.ts の ensureChromium) のコンポーネント統合テスト。
 // 実取得は 120MB 級なので deps を差し替える（実ダウンロードは bootstrap CUJ の CUJ 13）。ツール側の接続は、Playwright の解決先を一時ディレクトリへ向けた既定 deps で観測する。
 
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -99,17 +97,6 @@ function stubChromium(): string {
   return directory
 }
 
-const workDirectories: string[] = []
-
-/**
-ツールの出力先。chromium キャッシュとは無関係なので素の一時ディレクトリを使う。
-*/
-function createWorkDirectory(): string {
-  const directory = mkdtempSync(path.join(tmpdir(), 'pecotv-chromium-guard-'))
-  workDirectories.push(directory)
-  return directory
-}
-
 beforeEach(() => {
   // ツール接続の観測に実ダウンロードを混ぜないよう、標準では opt-in を落としておく。
   vi.stubEnv('PECOTV_AUTO_INSTALL_BROWSER', '')
@@ -118,7 +105,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs()
   for (const directory of cacheDirectories.splice(0)) removeChromiumCacheDirectory(directory)
-  for (const directory of workDirectories.splice(0)) rmSync(directory, { recursive: true, force: true })
 })
 
 describe('ensureChromium: 既定は取得せず runtime_setup ツールを案内する', () => {
@@ -396,36 +382,6 @@ describe('chromium 未取得時のツール応答', () => {
     })
   })
 
-  it('Chromium を取得していない場合は、drawio_create は PNG を生成せず、表示用の HTML だけを書き出す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-07')
-    await explains('Chromium を取得していない状態で、PNG を生成する設定の `drawio_create` を呼び出した場合のテストです。エラーにならず、HTML を書き出し、`png` が `null` で `pngFailed` が `true` になり、警告と復旧手段を返すことを確認します。')
-    // drawio_export / slide_convert と違い、chromium 無しでも表示用 HTML の生成は成立する。
-    // CLI は PNG 失敗を警告に落として exit 3 を返すので、MCP もそこへ揃える。
-    const outPath = givenStepSync('Chromium の無い状態と HTML の出力先を用意してある', () => {
-      stubChromium()
-      return path.join(createWorkDirectory(), 'out.drawio.html')
-    })
-
-    const degraded = await whenStep('png を指定して drawio_create を呼ぶ', async () => drawioCreateTool.handler(
-      { input_path: MINIMAL_DRAWIO, out_path: outPath, png: true },
-      CALL,
-    ))
-
-    thenStepSync('エラーが無く、HTML の出力先が返る', () => {
-      expect(degraded.isError).toBeUndefined()
-      expect(structuredOf(degraded)['file']).toBe(outPath)
-    })
-    thenStepSync('png が null で pngFailed が立ち、warnings に PNG の書き出しの失敗が入る', () => {
-      // eslint-disable-next-line unicorn/no-null -- PNG 失敗時に png: null を返すことが CLI との契約
-      expect(dataOf(degraded)).toMatchObject({ png: null, pngFailed: true })
-      expect(dataOf(degraded)['warnings']).toEqual([expect.stringContaining('PNG export failed')])
-    })
-    thenStepSync('文に runtime_setup ツールの呼び出しが案内されている', () => {
-      // 復旧手段は文に載せる (ツールの項目は CLI の PNG 失敗時と同形に保つ)。
-      expect(sentenceOf(degraded)).toContain('call the `runtime_setup` tool')
-    })
-  })
-
   it('Chromium を取得していなくても、out_path を省略した drawio_create は URL を返す', async () => {
     await explains('Chromium を取得していない状態で、`out_path` を省略して `drawio_create` を呼び出した場合のテストです。エラーにならず、`drawio.url.done` のイベントが返ることを確認します。')
     givenStepSync('Chromium の無い状態を用意してある', () => {
@@ -437,25 +393,6 @@ describe('chromium 未取得時のツール応答', () => {
     thenStepSync('エラーが無く、URL のイベントが返る', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)['event']).toBe('drawio.url.done')
-    })
-  })
-
-  it('Chromium を取得していなくても、png を false にした drawio_create は表示用の HTML を書き出す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-04')
-    await explains('Chromium を取得していない状態で、`png` を `false` にして `drawio_create` を呼び出した場合のテストです。エラーにならず、指定した出力先に HTML が書き出されることを確認します。')
-    const outPath = givenStepSync('Chromium の無い状態と HTML の出力先を用意してある', () => {
-      stubChromium()
-      return path.join(createWorkDirectory(), 'out.drawio.html')
-    })
-
-    const result = await whenStep('png を false にして drawio_create を呼ぶ', async () => drawioCreateTool.handler(
-      { input_path: MINIMAL_DRAWIO, out_path: outPath, png: false },
-      CALL,
-    ))
-
-    thenStepSync('エラーが無く、HTML の出力先が返る', () => {
-      expect(result.isError).toBeUndefined()
-      expect(structuredOf(result)['file']).toBe(outPath)
     })
   })
 })

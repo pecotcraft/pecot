@@ -1,5 +1,4 @@
 Feature: pecot-actions
-  利用者は GitHub App を 1 つ作成するだけで、github-ops とボードの同期を実行したい
 
   @req-pecot-actions-app-keys-001
   Rule: github-ops とボードの同期は、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけで実行できる

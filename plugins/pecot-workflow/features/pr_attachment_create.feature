@@ -1,5 +1,4 @@
 Feature: pr_attachment_create
-  エージェントは、PR の本文に、作業ツリーの画像を載せたい
 
   @req-pr_attachment_create-001
   Rule: pr_attachment_create は、画像を github-ops の pr-attach で PR に添付する

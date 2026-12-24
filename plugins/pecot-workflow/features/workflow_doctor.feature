@@ -1,5 +1,4 @@
 Feature: workflow_doctor
-  利用者は、github-ops とボードの同期に必要な App の鍵がリポから読めるかを、ワークフローの失敗より前に知りたい
 
   @req-workflow_doctor-001
   Rule: github-ops とボードの同期に必要な App の鍵を、`PECOT_WORKFLOW_APP_*` の名前で確認する

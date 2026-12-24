@@ -897,16 +897,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-01
-        pattern: event
-        statement: '`log_group_name` を渡して呼ぶと、awscli の `logs filter-log-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-02
-        pattern: unwanted
-        statement: 'もし `log_stream_names` と `log_stream_name_prefix` を共に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-03
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LOGS-GET-LOG-EVENTS:
     summary: ログストリーム 1 つのイベントを返します。
     arguments:

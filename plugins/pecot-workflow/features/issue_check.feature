@@ -1,6 +1,5 @@
 @component-integration
 Feature: issue_check
-  エージェントは、Issue を起票するときに、pecot の雛形との照合で止まりたくない
 
   @req-issue_check-001
   Rule: issue_check は、本文の見出しと書き方を確かめない

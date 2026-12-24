@@ -70,7 +70,7 @@ entries:
       - kind: output-write-failed
         when: '`out_path` のファイルを書けませんでした。'
       - kind: text-violation
-        when: 'ラベルの文面が文面の規則に反しているか、フォントがテーマの宣言に反しています。ファイルは書きません。違反は、全件が `violations` に並びます。'
+        when: 'ラベルの文面が文面の規則に反しています。ファイルは書きません。違反は、全件が `violations` に並びます。'
       - kind: text-lint-failed
         when: '文面の規則を確かめる処理が動きませんでした。'
       - kind: theme-invalid-shape
@@ -101,7 +101,7 @@ entries:
         when: '`theme` が、`git+https` の URL でも `file:` のパスでもありません。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
-    on_error: '文面の確認か入力の確認で失敗したときは、ファイルを 1 つも書きません。PNG を書けなかったときは、HTML を残し、失敗ではなく、`pngFailed` か `pdfFailed` を `true` にした成功の結果で返します。'
+    on_error: '文面の確認か入力の確認で失敗したときは、ファイルを 1 つも書きません。PNG を書けなかったときは、HTML を残し、失敗ではなく、`pngFailed` を `true` にした成功の結果で返します。'
     effects:
       - target: file
         kind: read
@@ -130,34 +130,7 @@ entries:
     default_notes:
       out_path: '省くと、ファイルを書かずに `url` だけを返します。'
       theme: '省くと、図が talk-dir の `public/` の下にあれば、その talk-dir のテーマを使います。それ以外は、組み込みの既定（sans-serif）を使います。'
-    behaviors:
-      - id: PV-DRAWIO-CREATE-01
-        pattern: event
-        statement: '`input_path` を渡して呼ぶと、データ URI に解決した図の URL を `url` に載せた成功の応答を返します'
-      - id: PV-DRAWIO-CREATE-02
-        pattern: event
-        statement: '`out_path` を渡して呼ぶと、その `.html` に表示用の HTML を書き、`file` に載せます'
-      - id: PV-DRAWIO-CREATE-03
-        pattern: event
-        statement: '`out_path` を渡して `png` を省くと、同じ名前で拡張子を `.png` にした PNG も書きます'
-      - id: PV-DRAWIO-CREATE-04
-        pattern: event
-        statement: '`png` を `false` にして呼ぶと、PNG を書かず、Chromium を起動しません'
-      - id: PV-DRAWIO-CREATE-05
-        pattern: unwanted
-        statement: 'もしラベルの文面が文面の規則に反するなら、何も書かずに `text-violation` の失敗を返し、違反の全件を `violations` に載せます'
-      - id: PV-DRAWIO-CREATE-06
-        pattern: unwanted
-        statement: 'もし PNG を書けなかったなら、HTML は残し、`pngFailed` が `true` の成功の応答を返します'
-      - id: PV-DRAWIO-CREATE-07
-        pattern: unwanted
-        statement: 'もし Chromium が入っていないなら、HTML だけを書き、`pngFailed` が `true` の成功の応答を返し、`warnings` で `runtime_setup` の呼び出しを案内します'
-      - id: PV-DRAWIO-CREATE-08
-        pattern: unwanted
-        statement: 'もし `out_path` の拡張子が `.html` でないなら、何も書かずに `invalid-output-extension` の失敗を返します'
-      - id: PV-DRAWIO-CREATE-09
-        pattern: unwanted
-        statement: 'もし `input_path` のファイルが無いなら、`input-not-found` の失敗を返します'
+    behaviors: []
   PV-DRAWIO-EXPORT:
     summary: draw.io の図を、SVG と PDF に書き出します。
     arguments:
@@ -320,22 +293,7 @@ entries:
           file_path: '/work/talk/pages/cover.md'
         note: 'cover.md の layout に当たる参照の YAML から、規約の節を受け取ります。'
     default_notes: {}
-    behaviors:
-      - id: PV-FILE-BRIEF-01
-        pattern: event
-        statement: 'talk-dir のページを渡すと、その `layout` の参照の YAML から規約の節を原文のまま写し、YAML のパスを添えて返します'
-      - id: PV-FILE-BRIEF-02
-        pattern: unwanted
-        statement: 'もしページに `layout` が無いか、参照の YAML が無いか、テーマを読めないなら、`{}` を返します'
-      - id: PV-FILE-BRIEF-03
-        pattern: event
-        statement: '`pages/` の下のページでないファイルを渡すと、`{}` を返します'
-      - id: PV-FILE-BRIEF-04
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
-      - id: PV-FILE-BRIEF-05
-        pattern: event
-        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+    behaviors: []
   PV-FILE-LINT:
     summary: 書いたか編集したファイルを lint し、違反か lint しなかったことを知らせます。PostToolUse のフックが呼びます。
     arguments:

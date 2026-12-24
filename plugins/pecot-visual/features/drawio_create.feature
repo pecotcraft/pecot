@@ -1,0 +1,121 @@
+Feature: drawio_create
+
+  @req-drawio_create-001
+  Rule: drawio_create は、出力先のパスを指定すると、.drawio ファイルを、ブラウザで開くと draw.io で表示される HTML と PNG の画像に変換する
+
+    @system-integration
+    Scenario: 日本語のラベルがある図と HTML の出力先を指定すると、HTML と、拡張子だけが異なる PNG を作成する
+      Given `/work/flow.drawio` に、日本語のラベルを含む図が保存されている
+      And Chromium がインストールされている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then `/work/flow.drawio.html` が作成され、ブラウザで開くと、図を表示する draw.io の URL へ移動する
+      And `/work/flow.drawio.png` が作成され、図が描画されている
+      And `/work/flow.drawio.png` に図の元データが埋め込まれている
+      And 結果の `file` が HTML のパス、`png` が PNG のパス、`pngFailed` が `false` になる
+
+  @req-drawio_create-002
+  Rule: drawio_create は、出力先のパスを省略すると、ファイルを作成せずに、図を表示する draw.io の URL を返す
+
+    @component-integration
+    Scenario: 入力のパスだけを指定すると、draw.io の URL を返し、ファイルを作成しない
+      Given `/work/flow.drawio` に図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果の `url` が、入力の図を表示する `https://app.diagrams.net/` の URL になる
+      And 結果に `file` と `png` が無く、`/work` に新しいファイルが作成されない
+
+  @req-drawio_create-003
+  Rule: drawio_create は、.drawio ファイルの icon:// の参照を、アイコンの画像のデータに変換する
+
+    @component-integration
+    Scenario: .drawio ファイルに icon:// の参照があると、アイコンの画像のデータを含む URL を返す
+      Given `/work/flow.drawio` に、pecot-visual に同梱のアイコンを `icon://` で参照する図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果の `url` に含まれる図では、`icon://` の参照がすべてアイコンの画像のデータに変換されている
+
+  @req-drawio_create-004
+  Rule: drawio_create は、PNG を作成しない指定があると、Chromium が無くても HTML だけを作成する
+
+    @component-integration
+    Scenario: Chromium がインストールされていなくても、png に false を指定すると、警告を返さずに HTML だけを作成する
+      Given `/work/flow.drawio` に、フォントと折り返しの警告の対象にならない図が保存されている
+      And Chromium がインストールされていない
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html", "png": false}
+        """
+      Then `/work/flow.drawio.html` が作成され、`/work/flow.drawio.png` は作成されない
+      And 結果の `file` が HTML のパスになり、結果に `png`・`pngFailed`・`warnings` が無い
+
+  @req-drawio_create-005
+  Rule: drawio_create は、PNG を作成できなくても HTML を作成し、成功の結果で PNG の失敗を知らせる
+
+    @component-integration
+    Scenario: Chromium が無いと、HTML だけを作成し、runtime_setup の呼び出しを案内する
+      Given `/work/flow.drawio` に図が保存されている
+      And Chromium がインストールされておらず、Chromium の自動のダウンロードも有効でない
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then `/work/flow.drawio.html` が作成され、`/work/flow.drawio.png` は作成されない
+      And 結果はエラーにならず、`png` が `null`、`pngFailed` が `true` になる
+      And 結果の `warnings` が、`runtime_setup` の呼び出しを案内する
+
+    @component-integration
+    Scenario: Chromium での PNG の描画に失敗すると、HTML だけを作成し、失敗を警告で返す
+      Given `/work/flow.drawio` に、フォントと折り返しの警告の対象にならない図が保存されている
+      And Chromium はインストールされているが、PNG の描画が失敗する
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then `/work/flow.drawio.html` が作成され、`/work/flow.drawio.png` は作成されない
+      And 結果はエラーにならず、`png` が `null`、`pngFailed` が `true` になる
+      And 結果の `warnings` が、PNG の作成に失敗した理由の 1 件だけになる
+
+  @req-drawio_create-006
+  Rule: drawio_create は、.drawio ファイルのラベルが文章規則に違反していると、ファイルを作成せずに、違反をすべて返す
+
+    @component-integration
+    Scenario: 4 つのラベルのうち 3 つが文章規則に違反していると、3 件の違反を返し、ファイルを作成しない
+      Given `/work/flow.drawio` の図に、文章規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `text-violation` になる
+      And 結果の `violations` が 3 件になり、それぞれに、違反するラベルの図形・規則の名前・違反の内容・ラベルの文がある
+      And 結果の `violations` に、違反しないラベルが含まれない
+      And `/work/flow.drawio.html` と `/work/flow.drawio.png` は作成されない
+
+  @req-drawio_create-007
+  Rule: drawio_create は、入力か出力先の指定が誤っていると、ファイルを作成せずにエラーを返す
+
+    @component-integration
+    Scenario: 出力先の拡張子が .html でないと、invalid-output-extension のエラーを返す
+      Given `/work/flow.drawio` に図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.url"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `invalid-output-extension` になる
+      And `/work/flow.drawio.url` と `/work/flow.drawio.png` は作成されない
+
+    @component-integration
+    Scenario: 入力のファイルが無いと、input-not-found のエラーを返す
+      Given `/work/missing.drawio` が存在しない
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/missing.drawio", "out_path": "/work/missing.drawio.html"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `input-not-found` になる
+      And `/work/missing.drawio.html` と `/work/missing.drawio.png` は作成されない

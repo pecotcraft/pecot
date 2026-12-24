@@ -1,5 +1,5 @@
 // CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
-// drawio_create / drawio_export（chromium 取得済みのみ）/ slide_dev / slide_page。slide_convert は数分かかるため含めない。
+// drawio_export（chromium 取得済みのみ）/ slide_dev / slide_page。slide_convert は数分かかるため含めない。
 // slide_dev の子プロセスの起動・ポートの占有と解放・孤児を残さないことは、deps 注入では観測できない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -18,12 +18,11 @@ import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, isReaped, makeTransport } from '../_helpers/mcp-stdio.js'
-import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 import { ignoreRejection } from '../../src/domain/_shared/ignore-rejection.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { FIXTURE_THEMES } from '../_helpers/theme-fixtures.js'
 import { explains } from '../_helpers/explains.js'
-import { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep } from '../_helpers/step.js'
+import { givenStep, givenStepSync, step, thenStep, thenStepSync, whenStep } from '../_helpers/step.js'
 
 /**
 fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
@@ -237,46 +236,6 @@ afterAll(() => {
 })
 
 describe('MCP のツール (stdio)', () => {
-  it('`drawio_create` を `out_path` なしで呼ぶと、URL を返す', async () => {
-    await explains('`drawio_create` ツールのテストです。`out_path` を省略した場合に、`drawio.url.done` として URL と既定のテーマ情報を返し、URL が `https://` で始まることを確認します。')
-    await withClient(async (client, readStderr) => {
-      const input = givenStepSync('out_path なしの入力がある', () => ({ input_path: MINIMAL_DRAWIO }))
-      const called = await whenStep('out_path なしで drawio_create を呼ぶ', async () =>
-        await client.callTool({ name: 'drawio_create', arguments: input }, { timeout: REQUEST_TIMEOUT_MS }))
-
-      thenStepSync('event・theme・url の 3 キーだけを返し、url が https:// で始まる', () => {
-        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        const data = dataOf(called)
-        // out_path を省略した分岐の data は、event / theme / url の 3 キーだけ。
-        expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'theme', 'url'])
-        expect(data['theme']).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
-        expect(data['event']).toBe('drawio.url.done')
-        expect(data['url']).toEqual(expect.stringContaining('https://'))
-      })
-    })
-  }, 60_000)
-
-  it('`drawio_create` を `out_path` つきで呼ぶと、表示用の HTML を実際のファイルに書き出す', async () => {
-    // 利用者が実際に踏む経路（v-drawio スキルが out_path を必須にしている）。dist 経由のサーバが HTML を残すかは、ここでしか見られない。png: false なので Chromium は使わない。
-    await explains('`drawio_create` ツールのテストです。`out_path` と `png: false` を指定した場合に、表示用の HTML を `out_path` へ書き出し、draw.io の URL へ移動する内容を含むことを確認します。')
-    const outPath = workDirectory('diagram.drawio.html')
-
-    await withClient(async (client, readStderr) => {
-      const input = givenStepSync('out_path と png: false の入力がある', () => ({ input_path: MINIMAL_DRAWIO, out_path: outPath, png: false }))
-      const called = await whenStep('out_path と png: false で drawio_create を呼ぶ', async () =>
-        await client.callTool({ name: 'drawio_create', arguments: input }, { timeout: REQUEST_TIMEOUT_MS }))
-
-      thenStepSync('HTML のパスとテーマ情報を返し、HTML は draw.io への移動先を含む', () => {
-        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(dataOf(called)).toEqual({ event: 'drawio.url.done', file: outPath, theme: { source: 'default', fonts: { body: ['sans-serif'] } } })
-        const written = stepSync('書き出された HTML を読む', () => readOutput(outPath))
-        expect(written.startsWith('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n')).toBe(true)
-        expect(written).toContain('<meta http-equiv="refresh" content="0;url=https://app.diagrams.net/')
-        expect(written).toContain('<a id="target" href="https://app.diagrams.net/')
-      })
-    })
-  }, 60_000)
-
   it.skipIf(!isChromiumReady)('`drawio_export` を `out_path` つきで呼ぶと、SVG と同じ名前の PDF のパスを返す', async () => {
     await explains('`drawio_export` ツールのテストです。実際の Chromium で `out_path` を指定して呼んだ場合に、SVG と兄弟の PDF を書き出し、結果に両方のパスと `pdfFailed: false` を含めることを確認します。')
     const outPath = workDirectory('export-ok', 'diagram.drawio.svg')

@@ -1,5 +1,4 @@
 Feature: pr_attachment_render
-  エージェントは、PR に載せる Markdown を、GitHub の描画のページにしたい
 
   @req-pr_attachment_render-001
   Rule: pr_attachment_render は、Markdown を github-ops で描画し、github-markdown-css 付きのページを保存して、パスを返す

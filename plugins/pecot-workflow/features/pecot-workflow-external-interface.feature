@@ -1,5 +1,4 @@
 Feature: 外部インタフェース
-  利用者は、どのツールにも共通する入力と結果の形を、同じように読み取りたい
 
   @req-pecot-workflow-external-interface-001
   Rule: ツールは、directory で指定された Git リポジトリを対象に実行する

@@ -1,5 +1,4 @@
 Feature: データ
-  利用者は、`.pecot` の下のファイルのうち、git で管理するファイルを知りたい
 
   @req-pecot-workflow-data-001
   Rule: SessionStart のフックは、.pecot/.gitignore を作成し、プロジェクトの設定ファイルだけを git の管理の対象にする
