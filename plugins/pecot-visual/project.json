@@ -111,6 +111,7 @@
         "!{projectRoot}/cli/src/audit-canary/**/*",
         "{projectRoot}/features/**/*",
         "{projectRoot}/cli/tests/_helpers/**/*",
+        "{projectRoot}/assets/drawio-icons/**/*",
         "{projectRoot}/cli/package.json",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -121,7 +122,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
