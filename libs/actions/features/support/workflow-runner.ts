@@ -1,0 +1,297 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは実行ごとの一時ディレクトリと、commit した actions/ の下だけ */
+// GitHub Actions の runner のテストダブル。ワークフローの job と step を、GitHub に接続せずに実行する。
+import { execFile } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { parse } from 'yaml'
+import { z } from 'zod'
+
+import { isConditionMet, evaluateText } from './expression.js'
+import type { Contexts, JobStatus } from './expression.js'
+import type { WorkflowFile, WorkflowJob, WorkflowStep, WorkflowValue } from './workflow-file.js'
+
+const ACTIONS = path.resolve(import.meta.dirname, '../../../../actions')
+const PECOT_ACTION = /^pecotcraft\/pecot\/actions\/([\w-]+)@/u
+const ACTION_INPUT = z.looseObject({ default: z.string().optional() })
+const ACTION_FILE = z.looseObject({
+  inputs: z.record(z.string(), ACTION_INPUT).default({}),
+  runs: z.looseObject({ main: z.string() }),
+})
+
+export const GITHUB_TOKEN = 'github-token-of-the-run'
+
+type Values = Readonly<Record<string, string>>
+
+/**
+pecot の action でない action のテストダブル。渡された with を受け、step の outputs を返す
+*/
+export type ActionDouble = (inputs: Values, directories: RunDirectories) => Values
+
+export interface RunDirectories {
+  readonly workspace: string
+  readonly temporary: string
+}
+
+export interface StepRun {
+  readonly name: string
+  /**
+  continue-on-error を適用する前の結果
+  */
+  readonly outcome: JobStatus
+  readonly conclusion: JobStatus
+  readonly outputs: Values
+  /**
+  uses の step に渡された with
+  */
+  readonly inputs: Values
+  readonly log: string
+}
+
+export interface JobRun {
+  readonly id: string
+  readonly result: JobStatus
+  readonly steps: readonly StepRun[]
+}
+
+export interface WorkflowRun {
+  readonly conclusion: JobStatus
+  readonly jobs: readonly JobRun[]
+}
+
+export interface RunRequest {
+  readonly workflow: WorkflowFile
+  readonly repository: string
+  readonly eventName: string
+  readonly actor: string
+  /**
+  イベントの payload
+  */
+  readonly event: Readonly<Record<string, unknown>>
+  readonly variables: Values
+  readonly secrets: Values
+  readonly actions: ReadonlyMap<string, ActionDouble>
+  /**
+  PATH の先頭に置く、gh・jq・git のテストダブルのディレクトリ
+  */
+  readonly bin: string
+  /**
+  GitHub サーバのテストダブルの URL
+  */
+  readonly githubUrl: string
+  /**
+  作業ディレクトリと RUNNER_TEMP を作成するディレクトリ
+  */
+  readonly root: string
+}
+
+interface Outcome {
+  readonly isSuccess: boolean
+  readonly outputs: Values
+  readonly inputs: Values
+  readonly log: string
+}
+
+interface JobScope {
+  readonly request: RunRequest
+  readonly contexts: Contexts
+  readonly status: JobStatus
+  readonly environment: Values
+  readonly directories: RunDirectories
+}
+
+function resolveValues(values: ReadonlyMap<string, WorkflowValue>, contexts: Contexts, status: JobStatus): Values {
+  const resolved = new Map<string, string>()
+  for (const [name, value] of values) resolved.set(name, 'expression' in value ? evaluateText(value.expression, contexts, status) : value.text)
+  return Object.fromEntries(resolved)
+}
+
+function isTriggered(request: RunRequest): boolean {
+  const { triggers } = request.workflow
+  if (!triggers.has(request.eventName)) return false
+  const types = triggers.get(request.eventName)
+  if (types === undefined) {
+    if (request.eventName !== 'workflow_dispatch') throw new Error(`runner のテストダブルは、types の無い ${request.eventName} の契機に対応していません`)
+    return true
+  }
+  return types.includes(String(request.event['action']))
+}
+
+function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
+  return {
+    actor: request.actor,
+    event: request.event,
+    event_name: request.eventName,
+    repository: request.repository,
+    repository_owner: request.repository.split('/', 1)[0],
+    run_attempt: '1',
+    run_id: '1',
+    server_url: 'https://github.com',
+    token: GITHUB_TOKEN,
+  }
+}
+
+function inputsContext(request: RunRequest): Values {
+  if (request.eventName !== 'workflow_dispatch') return {}
+  const given = z.record(z.string(), z.string()).parse(request.event['inputs'] ?? {})
+  const unknown = Object.keys(given).filter(name => !request.workflow.inputDefaults.has(name))
+  if (unknown.length > 0) throw new Error(`workflow_dispatch に無い input です: ${unknown.join(', ')}`)
+  return { ...Object.fromEntries(request.workflow.inputDefaults), ...given }
+}
+
+function runnerEnvironment(request: RunRequest, directories: RunDirectories): Values {
+  return {
+    CI: 'true',
+    GITHUB_ACTIONS: 'true',
+    GITHUB_ACTOR: request.actor,
+    GITHUB_EVENT_NAME: request.eventName,
+    GITHUB_REPOSITORY: request.repository,
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_RUN_ID: '1',
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_WORKSPACE: directories.workspace,
+    HOME: directories.temporary,
+    PATH: `${request.bin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+    PECOT_GITHUB_API_URL: request.githubUrl,
+    RUNNER_TEMP: directories.temporary,
+  }
+}
+
+// GITHUB_OUTPUT の行。1 行の `名前=値` と、複数行の `名前<<区切り` の 2 つの形がある
+function readOutputs(file: string): Values {
+  const lines = readFileSync(file, 'utf8').split('\n')
+  const outputs = new Map<string, string>()
+  while (lines.length > 0) {
+    const line = lines.shift() ?? ''
+    const multiline = /^([^=<]+)<<(.+)$/u.exec(line)
+    if (multiline !== null) {
+      const end = lines.indexOf(multiline[2] ?? '')
+      if (end === -1) throw new Error(`GITHUB_OUTPUT の ${multiline[1] ?? ''} の値が閉じていません`)
+      outputs.set(multiline[1] ?? '', lines.splice(0, end + 1).slice(0, -1).join('\n'))
+      continue
+    }
+    const at = line.indexOf('=')
+    if (at > 0) outputs.set(line.slice(0, at), line.slice(at + 1))
+  }
+  return Object.fromEntries(outputs)
+}
+
+async function runProcess(command: string, arguments_: readonly string[], scope: JobScope, environment: Values): Promise<Omit<Outcome, 'inputs'>> {
+  const directory = mkdtempSync(path.join(scope.directories.temporary, 'step-'))
+  const output = path.join(directory, 'output')
+  const summary = path.join(directory, 'summary')
+  writeFileSync(output, '')
+  writeFileSync(summary, '')
+  const childEnvironment = { ...scope.environment, ...environment, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary }
+  return await new Promise((resolve) => {
+    execFile(command, arguments_, { cwd: scope.directories.workspace, env: childEnvironment }, (error, stdout, stderr) => {
+      resolve({ isSuccess: error === null, outputs: readOutputs(output), log: `${stdout}${stderr}` })
+    })
+  })
+}
+
+async function runScript(script: string, scope: JobScope, environment: Values): Promise<Outcome> {
+  const file = path.join(mkdtempSync(path.join(scope.directories.temporary, 'script-')), 'run.sh')
+  writeFileSync(file, script)
+  // shell を指定しない run は、Linux の runner が `bash -e {0}` で実行する
+  return { ...await runProcess('bash', ['-e', file], scope, environment), inputs: {} }
+}
+
+async function runPecotAction(name: string, inputs: Values, scope: JobScope, environment: Values): Promise<Outcome> {
+  const directory = path.join(ACTIONS, name)
+  const source = readFileSync(path.join(directory, 'action.yml'), 'utf8')
+  const action = ACTION_FILE.parse(parse(source))
+  const unknown = Object.keys(inputs).filter(input => !Object.hasOwn(action.inputs, input))
+  if (unknown.length > 0) throw new Error(`${name} の action.yml に無い input です: ${unknown.join(', ')}`)
+  const given = new Map(Object.entries(inputs))
+  const variables = new Map<string, string>()
+  for (const [input, settings] of Object.entries(action.inputs)) {
+    const value = given.get(input) ?? settings.default
+    if (value !== undefined) variables.set(`INPUT_${input.replaceAll(' ', '_').toUpperCase()}`, value)
+  }
+  const run = await runProcess(process.execPath, [path.join(directory, action.runs.main)], scope, { ...environment, ...Object.fromEntries(variables) })
+  return { ...run, inputs }
+}
+
+async function runStep(step: WorkflowStep, scope: JobScope): Promise<Outcome> {
+  const environment = resolveValues(step.env, scope.contexts, scope.status)
+  if (step.run !== undefined) return await runScript(step.run, scope, environment)
+  const uses = step.uses ?? ''
+  const inputs = resolveValues(step.with, scope.contexts, scope.status)
+  const pecotAction = PECOT_ACTION.exec(uses)?.[1]
+  if (pecotAction !== undefined) return await runPecotAction(pecotAction, inputs, scope, environment)
+  const double = scope.request.actions.get(uses.split('@', 1)[0] ?? '')
+  if (double === undefined) throw new Error(`テストダブルの無い action です: ${uses}`)
+  return { isSuccess: true, outputs: double(inputs, scope.directories), inputs, log: '' }
+}
+
+function conclusionOf(step: WorkflowStep, outcome: JobStatus): JobStatus {
+  return outcome === 'failure' && step.continuesOnError ? 'success' : outcome
+}
+
+function stepsContext(steps: readonly WorkflowStep[], runs: readonly StepRun[]): Contexts {
+  const entries = new Map<string, unknown>()
+  for (const [index, { outcome, conclusion, outputs }] of runs.entries()) entries.set(steps.at(index)?.id ?? '', { outcome, conclusion, outputs })
+  return Object.fromEntries(entries)
+}
+
+function createDirectories(root: string, job: string): RunDirectories {
+  const directories = { workspace: path.join(root, job, 'workspace'), temporary: path.join(root, job, 'temporary') }
+  mkdirSync(directories.workspace, { recursive: true })
+  mkdirSync(directories.temporary, { recursive: true })
+  return directories
+}
+
+async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts): Promise<JobRun> {
+  const directories = createDirectories(request.root, job.id)
+  const environment = resolveValues(job.env, contexts, 'success')
+  const runs: StepRun[] = []
+  let status: JobStatus = 'success'
+  for (const step of job.steps) {
+    const scope: JobScope = {
+      request,
+      contexts: { ...contexts, env: environment, job: { status }, steps: stepsContext(job.steps, runs) },
+      status,
+      environment: { ...runnerEnvironment(request, directories), ...environment },
+      directories,
+    }
+    if (!isConditionMet(step.condition, scope.contexts, status)) {
+      runs.push({ name: step.name, outcome: 'skipped', conclusion: 'skipped', outputs: {}, inputs: {}, log: '' })
+      continue
+    }
+    const { isSuccess, outputs, inputs, log } = await runStep(step, scope)
+    const outcome = isSuccess ? 'success' : 'failure'
+    const conclusion = conclusionOf(step, outcome)
+    runs.push({ name: step.name, outcome, conclusion, outputs, inputs, log })
+    if (conclusion === 'failure') status = 'failure'
+  }
+  return { id: job.id, result: status, steps: runs }
+}
+
+function runConclusion(jobs: readonly JobRun[]): JobStatus {
+  if (jobs.some(job => job.result === 'failure')) return 'failure'
+  return jobs.every(job => job.result === 'skipped') ? 'skipped' : 'success'
+}
+
+/**
+イベントでワークフローを実行する。契機に当たらないイベントでは undefined を返す
+*/
+export async function runWorkflow(request: RunRequest): Promise<WorkflowRun | undefined> {
+  if (!isTriggered(request)) return undefined
+  const contexts = { github: githubContext(request), inputs: inputsContext(request), vars: request.variables, secrets: request.secrets }
+  const finished = new Map<string, JobRun>()
+  const pending = [...request.workflow.jobs]
+  while (pending.length > 0) {
+    const index = pending.findIndex(job => job.needs.every(need => finished.has(need)))
+    const [job] = index === -1 ? [] : pending.splice(index, 1)
+    if (job === undefined) throw new Error('needs が循環しているか、無い job を指しています')
+    const needs = Object.fromEntries(job.needs.map(need => [need, { result: finished.get(need)?.result, outputs: {} }]))
+    // job の success() は、needs の job がすべて成功したときだけ真になる。飛ばされた job があると偽になる
+    const results = job.needs.map(need => finished.get(need)?.result)
+    const status = results.every(result => result === 'success') ? 'success' : (results.includes('failure') ? 'failure' : 'skipped')
+    const isRunning = isConditionMet(job.condition, { ...contexts, needs }, status)
+    finished.set(job.id, isRunning ? await runJob(job, request, { ...contexts, needs }) : { id: job.id, result: 'skipped', steps: [] })
+  }
+  const jobs = [...finished].map(([, job]) => job)
+  return { conclusion: runConclusion(jobs), jobs }
+}

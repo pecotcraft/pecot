@@ -314,6 +314,9 @@ importers:
       '@actions/expressions':
         specifier: ^0.3.62
         version: 0.3.62
+      '@actions/workflow-parser':
+        specifier: ^0.3.62
+        version: 0.3.62
       '@cucumber/cucumber':
         specifier: 13.3.0
         version: 13.3.0
@@ -580,6 +583,9 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@allurereport/core-api':
         specifier: 3.33.0
@@ -647,9 +653,6 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
 
   libs/text-rules:
     dependencies:
@@ -1419,6 +1422,10 @@ packages:
 
   '@actions/io@3.0.2':
     resolution: {integrity: sha512-nRBchcMM+QK1pdjO7/idu86rbJI5YHUKCvKs0KxnSYbVe3F51UfGxuZX4Qy/fWlp6l7gWFwIkrOzN+oUK03kfw==}
+
+  '@actions/workflow-parser@0.3.62':
+    resolution: {integrity: sha512-Y+vzxXYDcx3KqoyA8WDxmwWC9kH2e6SLpdSNG7CxDh5qfPDrOIkuqhRdYPwm/aolmXts0/h5tIVQbBoC8vjPkA==}
+    engines: {node: '>= 20'}
 
   '@allurereport/aql@3.33.0':
     resolution: {integrity: sha512-eDrE1BCeq8KcYmLLLIHXGmFRjvI9rjwk3lP8wvdobb7gS5/IQ5MTUoAO2qmkaR9T73uxdbSKKIc4CfTAXZ/yLQ==}
@@ -4683,6 +4690,10 @@ packages:
   crc32-stream@7.0.1:
     resolution: {integrity: sha512-IBWsY8xznyQrcHn8h4bC8/4ErNke5elzgG8GcqF4RFPw6aHkWWRc7Tgw6upjaTX/CT/yQgqYENkxYsTYN+hW2g==}
     engines: {node: '>=18'}
+
+  cronstrue@2.59.0:
+    resolution: {integrity: sha512-YKGmAy84hKH+hHIIER07VCAHf9u0Ldelx1uU6EBxsRPDXIA1m5fsKmJfyC3xBhw6cVC/1i83VdbL4PvepTrt8A==}
+    hasBin: true
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -8682,6 +8693,12 @@ snapshots:
       undici: 6.29.1
 
   '@actions/io@3.0.2': {}
+
+  '@actions/workflow-parser@0.3.62':
+    dependencies:
+      '@actions/expressions': 0.3.62
+      cronstrue: 2.59.0
+      yaml: 2.9.1
 
   '@allurereport/aql@3.33.0': {}
 
@@ -12771,6 +12788,8 @@ snapshots:
     dependencies:
       crc-32: 1.2.2
       readable-stream: 4.8.0
+
+  cronstrue@2.59.0: {}
 
   cross-spawn@7.1.2:
     dependencies:

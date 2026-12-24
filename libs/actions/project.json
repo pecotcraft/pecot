@@ -148,6 +148,11 @@
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/actions/github-ops/dist/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/templates/app/manifest.json",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "sharedGlobals",
@@ -190,6 +195,11 @@
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/actions/features" },
         { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
@@ -199,7 +209,7 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system-integration の Scenario を、テスト環境のリポで Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
+        "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続せず、@system-integration はテスト環境のリポで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-actions"

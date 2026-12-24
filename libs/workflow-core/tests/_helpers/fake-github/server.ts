@@ -86,6 +86,10 @@ export interface FakeGithub {
   */
   readonly requests: () => readonly RecordedRequest[]
   /**
+  受けた要求の Authorization ヘッダのトークン。requests() と同じ順で、ヘッダの無い要求は空文字列
+  */
+  readonly tokens: () => readonly string[]
+  /**
   誤りの一覧: 表に無い operation、どの応答にも当たらない要求
   */
   readonly problems: () => readonly string[]
@@ -209,6 +213,7 @@ export async function startFakeGithub(rules: readonly ResponseRule[], options: S
 async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOptions): Promise<FakeGithub> {
   const states: RuleState[] = rules.map((rule, index) => ({ rule, number: index + 1, used: 0 }))
   const recorded: RecordedRequest[] = []
+  const tokens: string[] = []
   const problems: string[] = []
 
   let baseUrl = ''
@@ -255,7 +260,8 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       const text = await readBody(request)
       const method = (request.method ?? 'GET').toUpperCase()
       const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-      const auth = (request.headers.authorization ?? '').split(' ', 1)[0] ?? ''
+      const [auth = '', token = ''] = (request.headers.authorization ?? '').split(' ', 2)
+      tokens.push(token)
       const body = parseJson(text)
       const pairs = [...url.searchParams]
       const query = Object.fromEntries(pairs.toSorted(([a], [b]) => compareStrings(a, b)))
@@ -301,6 +307,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
   return {
     url: baseUrl,
     requests: () => recorded,
+    tokens: () => tokens,
     problems: () => problems,
     unused: () => states.filter(({ rule, used }) => used < rule.times).map(state => describeRule(state)),
     close: () => new Promise<void>((resolve) => {

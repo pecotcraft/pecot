@@ -1,0 +1,159 @@
+/* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
+// シナリオのリポ（acme/demo）とボードの状態を、GitHub サーバのテストダブルの応答にする。
+import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
+import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
+import type { IssueSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
+import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
+import { blob, commitAt, deleted, file, OPS_REPO, opsBranches, treeOf } from '../../tests/_helpers/ops-branch-rules.js'
+
+export const REPOSITORY = 'acme/demo'
+export const ISSUE = 12
+export const WAITING_ISSUE = 13
+export const PULL_REQUEST = 21
+export const PARENT_PULL_REQUEST = 20
+export const WAITING_ITEM = 'PVTI_13'
+export const READY_OPTION = 'o3'
+export const NEEDS_ATTENTION_OPTION = 'st4'
+export const TASK_BRANCH = 'feature/12'
+export const ATTACH_BRANCH = 'pecot-attach/k3v9q2xa'
+export const RENDER_BRANCH = 'pecot-render/k3v9q2xa'
+export const MARKDOWN = '# 見出し\n'
+export const HTML = '<h1>見出し</h1>\n'
+export const HEAD_SHA = 'c'.repeat(40)
+export const RENDERED_SHA = 'e'.repeat(40)
+export const REPOSITORY_SETTINGS = { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } }
+
+const BOARD_URL = 'https://github.com/orgs/acme/projects/1'
+const FIELDS = {
+  workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o1', blocked: 'ob', pending: 'o2', ready: READY_OPTION, active: 'o4', in_review: 'o5', archived: 'o6' } },
+  status: { id: 'PVTSSF_status', options: { todo: 'st1', in_progress: 'st2', done: 'st3', needs_attention: NEEDS_ATTENTION_OPTION } },
+}
+
+/**
+checkout のテストダブルが作業ディレクトリに書く、ボードの設定のファイル
+*/
+export const PROJECT_CONFIG = {
+  path: '.pecot/config/projects/github.com_acme_board_acme.json',
+  content: `${JSON.stringify({ host: 'github.com', owner: 'acme', project: { number: 1, id: 'PVT_1', board_url: BOARD_URL, fields: FIELDS }, repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }] }, undefined, 2)}\n`,
+}
+
+const MERGED_BY_PULL_REQUEST: IssueSpec = { number: ISSUE, state: 'CLOSED', branch: TASK_BRANCH, pullRequests: [{ number: PULL_REQUEST, head: TASK_BRANCH, state: 'MERGED' }] }
+const CLOSED_WITHOUT_PULL_REQUEST: IssueSpec = { number: ISSUE, state: 'CLOSED' }
+
+function rateLimit(): ResponseRule {
+  return restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used: 100, remaining: 4900, reset: 1_800_000_000 } } })
+}
+
+function boardItem(id: string, number: number, column: string, state: string): unknown {
+  return {
+    id,
+    updatedAt: '2026-01-02T03:04:05Z',
+    fieldValues: { nodes: [{ field: { id: FIELDS.workflow.id, name: 'pecot-status' }, name: column }] },
+    content: { id: `I_${String(number)}`, number, title: `課題${String(number)}`, state, url: `https://github.com/${REPOSITORY}/issues/${String(number)}`, labels: { nodes: [] }, repository: { owner: { login: 'acme' }, name: 'demo' } },
+  }
+}
+
+function boardRead(items: readonly unknown[]): ResponseRule {
+  return graphqlRule('ListProjectItems', { node: { items: { nodes: items, pageInfo: { hasNextPage: false, endCursor: null } } } })
+}
+
+function fieldWrite(optionId: string): ResponseRule {
+  return graphqlRule('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: { id: WAITING_ITEM } } }, { itemId: WAITING_ITEM, optionId })
+}
+
+/**
+Issue の無いボードを読む、board-sync の action への応答
+*/
+export function emptyBoard(): readonly ResponseRule[] {
+  return [rateLimit(), boardRead([]), rateLimit()]
+}
+
+/**
+閉じた Issue と、それを待つ Blocked の Issue があるボードへの、board-sync の action への応答
+*/
+export function boardWithWaitingIssue(closedBy: 'pull-request' | 'hand'): readonly ResponseRule[] {
+  const isMerged = closedBy === 'pull-request'
+  return [
+    rateLimit(),
+    boardRead([boardItem('PVTI_12', ISSUE, 'Archived', 'CLOSED'), boardItem(WAITING_ITEM, WAITING_ISSUE, 'Blocked', 'OPEN')]),
+    prerequisitesRule({ number: WAITING_ISSUE, blockedBy: [isMerged ? MERGED_BY_PULL_REQUEST : CLOSED_WITHOUT_PULL_REQUEST] }),
+    fieldWrite(isMerged ? READY_OPTION : NEEDS_ATTENTION_OPTION),
+    rateLimit(),
+  ]
+}
+
+/**
+本文に Issue を閉じるキーワードの無い PR がマージされたときの、session-finish の action への応答
+*/
+export function mergedPullRequest(): readonly ResponseRule[] {
+  const waiting = { id: 'I_13', number: WAITING_ISSUE, state: 'OPEN', repository: { owner: { login: 'acme' }, name: 'demo' } }
+  return [
+    graphqlRule('GetPullRequestForFinish', { repository: { pullRequest: {
+      number: PULL_REQUEST,
+      state: 'MERGED',
+      body: '変更の説明です。\n',
+      headRefName: TASK_BRANCH,
+      baseRefName: 'main',
+      isDraft: false,
+      closingIssuesReferences: { nodes: [] },
+      baseRepository: { defaultBranchRef: { name: 'main' } },
+    } } }),
+    graphqlRule('GetIssueKind', { repository: { issue: { number: ISSUE, state: 'OPEN', issueType: { name: 'Task' }, subIssues: { totalCount: 0 } } } }, { number: ISSUE }),
+    restRule('PATCH', `${OPS_REPO}/issues/${String(ISSUE)}`, 200, { number: ISSUE, state: 'closed' }),
+    graphqlRule('GetIssueBlockingReferences', { repository: { issue: { blocking: { totalCount: 1, nodes: [waiting] } } } }, { number: ISSUE }),
+    // 組織のボードは GITHUB_TOKEN で読めない
+    { match: { operation: 'GetIssueBoardItem' }, respond: { status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, times: 1 },
+  ]
+}
+
+export function issueWithoutBranch(): readonly ResponseRule[] {
+  return [
+    repositorySettings(),
+    restRule('GET', `${OPS_REPO}/git/ref/heads/main`, 200, { object: { sha: HEAD_SHA } }),
+    graphqlRule('GetIssueLinkedBranches', { repository: { issue: { id: 'I_12', linkedBranches: { nodes: [] } } } }, { number: ISSUE }),
+    graphqlRule('CreateLinkedBranch', { createLinkedBranch: { linkedBranch: { ref: { name: TASK_BRANCH, prefix: 'refs/heads/' } } } }),
+  ]
+}
+
+export function markdownBranch(): readonly ResponseRule[] {
+  return [
+    ...opsBranches([], [[RENDER_BRANCH, HEAD_SHA]]),
+    treeOf(HEAD_SHA, [file('notes.md', 'b1')]),
+    blob('b1', MARKDOWN),
+    { match: { method: 'POST', path: '/markdown', body: { text: MARKDOWN } }, respond: { status: 200, text: HTML, headers: { 'Content-Type': 'text/html;charset=utf-8' } }, times: 1 },
+    commitAt(HEAD_SHA, 0),
+    restRule('POST', `${OPS_REPO}/git/trees`, 201, { sha: 'f'.repeat(40), tree: [] }),
+    restRule('POST', `${OPS_REPO}/git/commits`, 201, { sha: RENDERED_SHA }),
+    restRule('PATCH', `${OPS_REPO}/git/refs/heads/${RENDER_BRANCH}`, 200, { ref: `refs/heads/${RENDER_BRANCH}`, object: { sha: RENDERED_SHA } }),
+  ]
+}
+
+export function pullRequestsWithoutStack(): readonly ResponseRule[] {
+  const pulls = [PARENT_PULL_REQUEST, PULL_REQUEST]
+  const stacks = `${OPS_REPO}/stacks`
+  return [
+    ...pulls.map((pull): ResponseRule => ({ match: { method: 'GET', path: stacks, query: { pull_request: String(pull) } }, respond: { status: 200, body: [] }, times: 1 })),
+    restRule('POST', stacks, 201, { number: 5, pull_requests: pulls.map(number => ({ number })) }),
+  ]
+}
+
+/**
+欄を 1 つ作成する前と後の、組織のボードへの応答
+*/
+export function boardForNewField(name: string, options: readonly string[]): readonly ResponseRule[] {
+  const field = { id: 'F_new', name, options: options.map((option, index) => ({ id: `n${String(index)}`, name: option })) }
+  const title = { id: 'F_title', name: 'Title' }
+  const read = (fields: readonly unknown[]): ResponseRule[] => [
+    graphqlRule('GetProjectFieldsUser', { user: null }),
+    graphqlRule('GetProjectFieldsOrg', { organization: { projectV2: { id: 'PVT_3', title: 'board', url: 'https://github.com/orgs/acme/projects/3', views: { nodes: [] }, fields: { nodes: fields } } } }),
+  ]
+  return [...read([title]), graphqlRule('CreateProjectField', { createProjectV2Field: { projectV2Field: field } }), ...read([title, field])]
+}
+
+export function imageBranch(): readonly ResponseRule[] {
+  return [...opsBranches([[ATTACH_BRANCH, HEAD_SHA]], []), treeOf(HEAD_SHA, [file('shot.png', 'b1')]), blob('b1', 'PNG'), deleted(ATTACH_BRANCH)]
+}
+
+export function repositorySettings(): ResponseRule {
+  return restRule('GET', OPS_REPO, 200, REPOSITORY_SETTINGS)
+}
