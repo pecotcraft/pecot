@@ -10,6 +10,7 @@ import noNumericAssetPrefix from './lib/rules/no-numeric-asset-prefix.ts';
 import requireMatchingLength from './lib/rules/require-matching-length.ts';
 import noMissingMarkerCell from './lib/rules/no-missing-marker-cell.ts';
 import noScaledDrawio from './lib/rules/no-scaled-drawio.ts';
+import validFrontmatter from './lib/rules/valid-frontmatter.ts';
 
 interface PluginConfig {
   plugins: Record<string, unknown>;
@@ -40,6 +41,7 @@ const plugin: Plugin = {
     'require-matching-length': requireMatchingLength,
     'no-missing-marker-cell': noMissingMarkerCell,
     'no-scaled-drawio': noScaledDrawio,
+    'valid-frontmatter': validFrontmatter,
   },
   configs: {},
 };
@@ -61,6 +63,7 @@ plugin.configs.recommended = {
     'slidev-pages-lint/require-matching-length': 'error',
     'slidev-pages-lint/no-missing-marker-cell': 'error',
     'slidev-pages-lint/no-scaled-drawio': 'error',
+    'slidev-pages-lint/valid-frontmatter': 'error',
   },
 };
 

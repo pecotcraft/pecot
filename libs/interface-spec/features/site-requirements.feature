@@ -1,16 +1,17 @@
 Feature: 公開サイトの要件
 
   @req-site-requirements-001
-  Rule: `interface-spec requirements` は、配布物の識別子のある Rule を、Feature の名前とともに返す
+  Rule: `interface-spec requirements` は、すべての project の識別子のある Rule を、Feature の名前とともに返す
 
     @component-integration
-    Scenario: 識別子の無い Rule・Rule の外の Scenario・libs/ の Rule を返さない
-      Given 一時のリポの plugins/・actions/・libs/ に、識別子のある Rule・無い Rule・Rule の外の Scenario がある
+    Scenario: プラグイン・libs・.githooks の識別子のある Rule を返す
+      Given 一時のリポに、`plugins/pecot-workflow`・`libs/actions`・`libs/text-rules`・`.githooks` の 4 つの project がある
+      And 各 project の `features/` に、識別子のある Rule と、識別子の無い Rule がある
       When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
         """
         pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
         """
-      Then plugins/ と actions/ の識別子のある Rule だけが、JSON の配列で出力される
+      Then 4 つの project の識別子のある Rule だけが、JSON の配列で出力される
       And 各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある
 
     @component-integration
@@ -34,11 +35,11 @@ Feature: 公開サイトの要件
       And 終了コードが 1 になる
 
   @req-site-requirements-002
-  Rule: Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下に表示する
-    製品の名前は、`targets.json` の名前にする。
+  Rule: Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下に表示する。project のページは、製品では共通仕様のページ、製品でない project では「開発ツール」にある project ごとのページにする
+    製品は、`targets.json` に名前のある project にする。
     MCP のツールと Action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
-    `.feature` を配置した製品は、`.feature` のパスで決める。`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions にする。
+    `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める。
 
     @component-integration
     Scenario: ファイル名を含む識別子の要件が、そのツールのページの表に出て、その識別子のテストのリンクが表示される
@@ -109,6 +110,28 @@ Feature: 公開サイトの要件
         """
       Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しがある
       And それぞれの見出しの下の表に、その Feature の Rule の行だけがある
+
+    @component-integration
+    Scenario: text-rules の要件を、「開発ツール」にある text-rules のページに表示する
+      Given 一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある
+      And `libs/workflow-core` に `.feature` が無い
+      When 開発者が、公開サイトの開発版を作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then リファレンスの「開発ツール」の一覧に、text-rules のページへのリンクがある
+      And text-rules のページの「機能要件」に `.feature の文の規則` の見出しがあり、その下の表に、その Rule の文と、テストレポートへのリンクがある
+      And 「開発ツール」の一覧に、要件の無い workflow-core は無い
+
+    @component-integration
+    Scenario: .githooks に要件を追加すると、「開発ツール」にある githooks のページに表示する
+      Given 一時のリポの `.githooks/features/` に、要件の識別子のある Rule の `.feature` がある
+      When 開発者が、公開サイトの開発版を作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then リファレンスの「開発ツール」の一覧に、githooks のページへのリンクがある
+      And githooks のページの「機能要件」の表に、その Rule の文がある
 
     @component-integration
     Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない

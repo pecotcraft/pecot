@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -14,6 +14,7 @@ import { ChildProcessSlidevRunner } from '../../../cli/src/infra/slidev-to-pptx/
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
 import { createThemeRepository, FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { recordProjectFiles } from './project-files.js'
 import { createSoftware, runtimeDoubles } from './required-software.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, withServer } from './visual.js'
@@ -29,31 +30,9 @@ const UNREACHABLE_URL = 'https://127.0.0.1:1/team/theme.git'
 const DIRECT_CONNECTION = { HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '' }
 
 const themeUrls = new WeakMap<AssertWorld, string>()
-const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
-
-/**
-ディレクトリの中のすべてのファイルとリンクの、相対パスと内容。リンクの先はたどらない
-*/
-function snapshot(directory: string, prefix = ''): ReadonlyMap<string, string> {
-  const found = new Map<string, string>()
-  if (!existsSync(directory)) return found
-  const entries = readdirSync(directory, { withFileTypes: true })
-  for (const entry of entries) {
-    const target = path.join(directory, entry.name)
-    const name = path.join(prefix, entry.name)
-    if (entry.isSymbolicLink()) found.set(name, `-> ${readlinkSync(target)}`)
-    else if (entry.isDirectory()) {
-      found.set(name, 'directory')
-      const children = snapshot(target, name)
-      for (const [child, content] of children) found.set(child, content)
-    }
-    else found.set(name, readFileSync(target, 'base64'))
-  }
-  return found
-}
 
 function themeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  snapshots.set(world, snapshot(inWork(world, TALK)))
+  recordProjectFiles(world)
   const localized = localizeInput(world, input)
   const theme = localized['theme']
   return typeof theme === 'string' ? { ...localized, theme: theme.replace('<リポジトリの URL>', () => themeUrls.get(world) ?? '') } : localized
@@ -329,12 +308,6 @@ Then(/^結果の `lint` に、違反したファイル `([^`]+)` と規則 `([^`
 Then('結果の `warnings` に、リンクが PPTX に変換されないことと、`pptx.linkColor` の設定の方法が記載される', function (this: AssertWorld) {
   const { warnings } = structuredOf(this)
   assert.match(JSON.stringify(warnings), /links are not converted in the PPTX[^"]*set pptx\.linkColor in pecot-theme\.json/)
-})
-
-Then(/^`\/work\/talk` のファイルは、(?:`\/work\/talk\/theme` のテーマも含めて、)?呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
-  const before = snapshots.get(this)
-  assert.ok(before !== undefined && before.size > 0)
-  assert.deepEqual(snapshot(inWork(this, TALK)), before)
 })
 
 Then(/^結果はエラーにならず、`\/work\/talk` にはテーマの見本から作成したページだけがある$/, function (this: AssertWorld) {

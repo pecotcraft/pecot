@@ -11,7 +11,9 @@
 //   referencesDirectories レイアウトの宣言（references/）を探す dir。先頭が優先（talk-dir 側が先）。
 //   panels                レイアウト名 -> 図の枠寸法。
 //   markerLayouts         印のセルを持つレイアウト名。
-//   rules                 宣言の lint.rules。固定の規則を持たず、受けた値をそのまま置く。
+//   rules                 宣言の lint.rules。受けた値をそのまま置く。
+// 固定の規則は valid-frontmatter だけにする。ほかの規則は frontmatter を読めないファイルを検査しないので、
+// 宣言に関係なく、読めないこと自体を違反にする。
 // 規則は共有 settings['slidev-theme'] から 3 項目を受ける。
 // cli と hook は deck-lint.env.config.js を `--config` で渡す。そちらが環境変数 PECOTV_DECK_LINT の JSON を読んで、ここへ渡す。
 // プラグインは dist を相対パスで import する。実行用ミラーと配布物のどちらも、同じ tree に dist を持つ。
@@ -21,6 +23,7 @@ import slidevPagesLintPlugin from './scripts/eslint/slidev-pages-lint/dist/index
 import textConstraintsPlugin from './scripts/eslint/text-constraints/dist/index.js'
 
 const NO_MISSING_PAGE = 'slidev-pages-lint/no-missing-page'
+const FIXED_RULES = { 'slidev-pages-lint/valid-frontmatter': 'error' }
 
 function isRecord(value) {
   return value != null && typeof value === 'object' && !Array.isArray(value)
@@ -65,14 +68,14 @@ export function defineDeckLintConfig({ referencesDirectories, panels, markerLayo
         'text-constraints': textConstraintsPlugin
       },
       language: 'markdown/commonmark',
-      rules: pageRules
+      rules: { ...pageRules, ...FIXED_RULES }
     },
     {
       settings,
       files: ['slides.md'],
       plugins: { markdown, 'slidev-pages-lint': slidevPagesLintPlugin },
       language: 'markdown/commonmark',
-      rules: noMissingPage === undefined ? {} : { [NO_MISSING_PAGE]: noMissingPage }
+      rules: { ...(noMissingPage !== undefined && { [NO_MISSING_PAGE]: noMissingPage }), ...FIXED_RULES }
     }
   )
 }

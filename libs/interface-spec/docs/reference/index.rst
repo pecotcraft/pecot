@@ -8,3 +8,4 @@
 
    tools/index
    file-formats/index
+   development-tools/index

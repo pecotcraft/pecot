@@ -161,6 +161,11 @@
     "results": "libs/workflow-core/test-results/test-lib/allure-results"
   },
   {
+    "project": "workflow-core",
+    "target": "test-features",
+    "results": "libs/workflow-core/test-results/test-features/allure-results"
+  },
+  {
     "project": "scenario-runs",
     "target": "test-lib",
     "results": "libs/scenario-runs/test-results/test-lib/allure-results"

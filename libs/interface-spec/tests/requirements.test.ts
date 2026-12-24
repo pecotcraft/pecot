@@ -8,6 +8,8 @@ const SUBJECTS: readonly Subject[] = [
   { kind: 'product', product: 'pecot-tools', name: 'pecot-tools', label: 'product', root: 'plugins/pecot-tools' },
   { kind: 'product', product: 'pecot-actions', name: 'pecot-actions', label: 'product', root: 'libs/actions' },
   { kind: 'item', product: 'pecot-tools', name: 'aws_s3_ls', label: 'MCP tool' },
+  { kind: 'project', product: 'libs-parent', name: 'libs-parent', label: 'project', root: 'libs' },
+  { kind: 'project', product: 'text-rules', name: 'text-rules', label: 'project', root: 'libs/text-rules' },
 ]
 
 function tag(name: string, line: number): { name: string, location: { line: number } } {
@@ -30,18 +32,15 @@ function file(filePath: string, ruleTags: readonly string[], feature = 'aws_s3_l
 }
 
 describe('buildRequirements', () => {
-  it('libs/ の Rule と識別子が重なると、その Rule は返さずに重複を報告する', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。plugins/ の Rule と libs/ の Rule に同じ識別子がある場合に、返す要件は plugins/ の 1 件だけで、重複は 2 つの場所を含む 1 件になることを確認します。')
-    const files = givenStepSync('plugins/ と libs/ の Rule に同じ識別子がある', () => [
-      file('plugins/a/features/a.feature', ['@req-a-009']),
-      file('libs/b/features/b.feature', ['@req-a-009']),
+  it('2 つの project の Rule の識別子が重なると、2 つの場所を含む重複を 1 件報告する', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。製品の Rule と、製品でない project の Rule に同じ識別子がある場合に、2 つの場所を含む重複を 1 件報告することを確認します。')
+    const files = givenStepSync('plugins/pecot-tools/ と libs/text-rules/ の Rule に同じ識別子がある', () => [
+      file('plugins/pecot-tools/features/a.feature', ['@req-a-009']),
+      file('libs/text-rules/features/b.feature', ['@req-a-009']),
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
-    thenStepSync('plugins/ の要件 1 件と、2 つの場所を含む重複 1 件を返す', () => {
-      expect({ files: result.requirements.map(item => item.file), problems: result.problems }).toEqual({
-        files: ['plugins/a/features/a.feature'],
-        problems: ['libs/b/features/b.feature:3: requirement id \'@req-a-009\' is also used at plugins/a/features/a.feature:3'],
-      })
+    thenStepSync('2 つの場所を含む重複を 1 件報告する', () => {
+      expect(result.problems).toEqual(['libs/text-rules/features/b.feature:3: requirement id \'@req-a-009\' is also used at plugins/pecot-tools/features/a.feature:3'])
     })
   })
 
@@ -57,14 +56,30 @@ describe('buildRequirements', () => {
     })
   })
 
-  it('libs/ の Rule は、Feature の名前がどの主題にも当たらなくても問題にしない', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。サイトに載らない libs/ の Rule では、Feature の名前が主題に当たらなくても、要件と問題のどちらも返さないことを確認します。')
-    const files = givenStepSync('Feature の名前が主題に当たらない libs/ の Rule がある', () => [
-      file('libs/b/features/b.feature', ['@req-a-010'], '文字の規則'),
+  it('製品でない project の要件は、その project の主題にし、Feature の名前を残す', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が project の名前と同じかどうかによらず、`.feature` に最も近い project が要件の主題になることを確認します。')
+    const files = givenStepSync('libs/text-rules/ に、Feature の名前が違う 2 つの Rule がある', () => [
+      file('libs/text-rules/features/a.feature', ['@req-a-010'], '文字の規則'),
+      file('libs/text-rules/features/b.feature', ['@req-b-010'], 'text-rules'),
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
-    thenStepSync('要件と問題のどちらも返さない', () => {
-      expect(result).toEqual({ requirements: [], problems: [] })
+    thenStepSync('2 件とも主題が text-rules の project になり、問題を返さない', () => {
+      const subject = { kind: 'project', product: 'text-rules', name: 'text-rules' }
+      expect({ found: result.requirements.map(item => ({ feature: item.feature, subject: item.subject })), problems: result.problems }).toEqual({
+        found: [{ feature: '文字の規則', subject }, { feature: 'text-rules', subject }],
+        problems: [],
+      })
+    })
+  })
+
+  it('project の名前と同じ Feature が別の製品にあると、`.feature` を配置した製品の主題にする', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。製品の `.feature` の Feature の名前が、製品でない project の名前と同じ場合に、要件の主題が `.feature` を配置した製品になることを確認します。')
+    const files = givenStepSync('plugins/pecot-tools/ に、Feature の名前が text-rules の Rule がある', () => [
+      file('plugins/pecot-tools/features/a.feature', ['@req-a-011'], 'text-rules'),
+    ])
+    const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('主題が pecot-tools の製品になる', () => {
+      expect(result.requirements.map(item => item.subject)).toEqual([{ kind: 'product', product: 'pecot-tools', name: 'pecot-tools' }])
     })
   })
 

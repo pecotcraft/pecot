@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { copyFile, copyInterface, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
+import { copyFile, copyInterface, copyProject, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
 import type { RuleSpec } from './fixture.js'
 import { literal, REPO_ROOT, runDocumentString, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
@@ -17,6 +17,9 @@ const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
+const DEVELOPMENT_TOOLS = 'reference/development-tools/index'
+const TEXT_RULES_PAGE = '_generated/development-tools/text-rules.html'
+const GITHOOKS_PAGE = '_generated/development-tools/githooks.html'
 const RULE = 'バケットの中身を一覧にする'
 const EXCEPTION_FILE = 'plugins/pecot-tools/features/exception-handling.feature'
 const CONNECTION_FILE = 'plugins/pecot-tools/features/connection.feature'
@@ -50,8 +53,8 @@ function repository(world: RequirementsWorld): string {
   return path.join(world.directory, 'repo')
 }
 
-// 一時のリポ（定義書と .feature）と、サイトの元（2 つの製品のページ）を作る
-function site(world: RequirementsWorld, features: Readonly<Record<string, readonly [string, readonly RuleSpec[]]>>): void {
+// 一時のリポ（定義書と .feature）と、サイトの元（2 つの製品のページ）を作る。projects を渡すと、「開発ツール」の一覧も置く
+function site(world: RequirementsWorld, features: Readonly<Record<string, readonly [string, readonly RuleSpec[]]>>, projects: readonly string[] = []): void {
   world.directory = temporaryDirectory()
   world.requirementsJson = path.join(world.directory, 'requirements.json')
   world.sourceDirectory = path.join(world.directory, 'src')
@@ -62,9 +65,12 @@ function site(world: RequirementsWorld, features: Readonly<Record<string, readon
   copyInterface(root, 'pecot-actions', ['github ops'])
   copySkill(root, 'pecot-workflow', 'w-quick')
   for (const [file, [feature, rules]] of Object.entries(features)) writeText(root, file, featureText(feature, rules))
+  for (const directory of projects) copyProject(root, directory)
   trackAll(root)
-  writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', `   ${TOOLS}/pecot-tools`, `   ${TOOLS}/pecot-actions`, ''].join('\n'))
+  const listed = projects.length === 0 ? [] : [DEVELOPMENT_TOOLS]
+  writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', `   ${TOOLS}/pecot-tools`, `   ${TOOLS}/pecot-actions`, ...listed.map(name => `   ${name}`), ''].join('\n'))
   for (const page of PAGES) copyFile(world.directory, `libs/interface-spec/docs/${TOOLS}/${page}.rst`, `src/${TOOLS}/${page}.rst`)
+  for (const name of listed) copyFile(world.directory, `libs/interface-spec/docs/${name}.rst`, `src/${name}.rst`)
   writeText(world.directory, 'src/conf.py', config(world))
 }
 
@@ -150,6 +156,19 @@ Given(literal('どちらの Feature の Rule にも、要件の識別子があ�
   tagged(this)
 })
 
+Given(literal('一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある'), function (this: RequirementsWorld) {
+  site(this, { 'libs/text-rules/features/feature-text.feature': ['.feature の文の規則', [{ tag: '@req-feature-text-001', rule: RULE }]] }, ['libs/text-rules', 'libs/workflow-core'])
+})
+
+Given(literal('`libs/workflow-core` に `.feature` が無い'), function (this: RequirementsWorld) {
+  const directory = path.join(repository(this), 'libs/workflow-core')
+  assert.deepEqual(readdirSync(directory), ['project.json'])
+})
+
+Given(literal('一時のリポの `.githooks/features/` に、要件の識別子のある Rule の `.feature` がある'), function (this: RequirementsWorld) {
+  site(this, { '.githooks/features/hooks.feature': ['hook の規則', [{ tag: '@req-hooks-001', rule: RULE }]] }, ['.githooks'])
+})
+
 function build(world: RequirementsWorld, documentString: string): void {
   world.command = runDocumentString(documentString, {
     FIXTURE: repository(world),
@@ -160,6 +179,10 @@ function build(world: RequirementsWorld, documentString: string): void {
 }
 
 When(literal('開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する'), function (this: RequirementsWorld, documentString: string) {
+  build(this, documentString)
+})
+
+When(literal('開発者が、公開サイトの開発版を作成する'), function (this: RequirementsWorld, documentString: string) {
   build(this, documentString)
 })
 
@@ -213,9 +236,9 @@ Then(literal('どのページの「機能要件」の表にも `req-a-001` は�
   assert.deepEqual(shown, [])
 })
 
-// pecot-tools の共通仕様のページの「機能要件」の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
-function featureTables(world: RequirementsWorld): Readonly<Record<string, string>> {
-  const html = page(world, TOOLS_COMMON)
+// ページの「機能要件」の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
+function featureTables(world: RequirementsWorld, relative = TOOLS_COMMON): Readonly<Record<string, string>> {
+  const html = page(world, relative)
   const start = html.search(/<h2[^>]*>機能要件/u)
   const parts = start === -1 ? [] : html.slice(start).split(/<h3[^>]*>/u).slice(1)
   return Object.fromEntries(parts.map(part => [/^[^<]*/u.exec(part)?.[0] ?? '', requirementsTable(part) ?? '']))
@@ -249,4 +272,35 @@ Then(literal('aws_s3_ls のページの「機能要件」の表に `req-a-001` �
     { id: found.includes('req-a-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
     { id: true, rule: true, column: false, marker: false },
   )
+})
+
+// 「開発ツール」の一覧（本文の toctree）にある、project のページの名前
+function listedProjects(world: RequirementsWorld): readonly string[] {
+  const html = page(world, `${DEVELOPMENT_TOOLS}.html`)
+  assert.match(html, /<h1[^>]*>開発ツール/u)
+  const list = /<div class="toctree-wrapper[\s\S]*?<\/div>/u.exec(html)?.[0] ?? ''
+  return list.matchAll(/href="\.\.\/\.\.\/_generated\/development-tools\/([^"#]+)\.html"/gu).map(match => match[1] ?? '').toArray()
+}
+
+Then(literal('リファレンスの「開発ツール」の一覧に、text-rules のページへのリンクがある'), function (this: RequirementsWorld) {
+  assert.ok(listedProjects(this).includes('text-rules'))
+})
+
+Then(literal('text-rules のページの「機能要件」に `.feature の文の規則` の見出しがあり、その下の表に、その Rule の文と、テストレポートへのリンクがある'), function (this: RequirementsWorld) {
+  const found = featureTables(this, TEXT_RULES_PAGE)['.feature の文の規則']
+  assert.ok(found !== undefined, '`.feature の文の規則` の見出しが無い')
+  const missing = [RULE, 'href="../../test-report/index.html?tags=%40req-feature-text-001"'].filter(word => !found.includes(word))
+  assert.deepEqual(missing, [])
+})
+
+Then(literal('「開発ツール」の一覧に、要件の無い workflow-core は無い'), function (this: RequirementsWorld) {
+  assert.deepEqual(listedProjects(this), ['text-rules'])
+})
+
+Then(literal('リファレンスの「開発ツール」の一覧に、githooks のページへのリンクがある'), function (this: RequirementsWorld) {
+  assert.deepEqual(listedProjects(this), ['githooks'])
+})
+
+Then(literal('githooks のページの「機能要件」の表に、その Rule の文がある'), function (this: RequirementsWorld) {
+  assert.ok(table(this, GITHOOKS_PAGE).includes(RULE))
 })

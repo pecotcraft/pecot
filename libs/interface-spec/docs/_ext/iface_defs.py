@@ -5,6 +5,7 @@
 - ``iface-index <plugin>``: コマンド・ツールの一覧を、各ページへのリンクの表にする
 - ``iface-common-output <plugin>``: すべての MCP ツールの実行結果に共通する項目の表を出す
 - ``iface-resources <plugin>``: MCP サーバが出す resource の表を出す
+- ``iface-project <project>``: 製品でない project の要件の表を、Feature ごとに出す
 
 定義書の形式は lint-defs が守る。ここでは欠けた欄を警告にして、その項目を飛ばす。
 """
@@ -110,6 +111,8 @@ def _get(data: dict[str, Any], dotted: str) -> object:
 
 COMMON = "common"
 PAGES_DIR = Path("_generated")
+# 製品でない project のページの置き場。reference/development-tools/index.rst の toctree が読む。
+PROJECTS_DIR = "development-tools"
 
 
 # 書くことが無いときの決まった値。この値の欄はページに出さない。
@@ -678,14 +681,16 @@ class IfaceDefs(_Base):
             for r in rows:
                 out += self._requirement(r, None, source)
             if rows:
-                out += self._product_tables(rows, plugin)
+                out += self._feature_tables(rows, plugin)
             elif only == COMMON:
                 # 要件が無ければ、共通仕様のページの「機能要件」の節ごと消す（_DropEmptyRequirements）。
                 out.append(_NoRequirements())
         return out
 
-    def _product_tables(self, rows: list[Requirement], plugin: str) -> list[nodes.Node]:
-        """製品の要件の表。製品の名前でない Feature の要件は、Feature の名前の見出しの下に分ける。"""
+    def _feature_tables(
+        self, rows: list[Requirement], plugin: str | None = None
+    ) -> list[nodes.Node]:
+        """要件の表。Feature の名前の見出しの下に分ける。製品の名前（plugin）の Feature だけは、見出しを付けない。"""
         groups: dict[str, list[Requirement]] = {}
         for r in rows:
             groups.setdefault(r.feature, []).append(r)
@@ -693,7 +698,7 @@ class IfaceDefs(_Base):
         # 製品の名前の Feature の表を先に置く。見出しの節を先に置くと、表がその節の続きに見える
         for feature in sorted(groups, key=lambda name: name != plugin):
             group = groups[feature]
-            parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(group, plugin)))
+            parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(group)))
             table = self._anchored_nodes(parsed, group)
             if feature == plugin:
                 out += table
@@ -746,21 +751,25 @@ class IfaceDefs(_Base):
                 "",
                 f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
                 "",
-                *self._requirement_table(rows, plugin),
+                *self._requirement_table(rows),
             ]
         parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
         anchor = nodes.raw("", f'<span id="{command.id}"></span>', format="html")
         return [anchor, *self._anchored_nodes(parsed, rows)]
 
-    def _report_url(self, plugin: str) -> str | None:
-        """そのプラグインの項目から、テストレポートへリンクするときの側のルートからの相対。しないときは None。"""
+    def _report_url(self, r: Requirement) -> str | None:
+        """要件から、テストレポートへリンクするときの側のルートからの相対。しないときは None。
+
+        製品でない project の結果は、どのレポートにも入る（release_sources.py の report_release）。
+        """
         report = cast("dict[str, Any]", self.config.iface_report)
         url = report.get("url")
         plugins = cast("list[str]", report.get("plugins") or [])
-        return url if isinstance(url, str) and url and plugin in plugins else None
+        included = r.kind == "project" or r.product in plugins
+        return url if isinstance(url, str) and url and included else None
 
-    def _requirement_table(self, rows: list[Requirement], plugin: str) -> list[str]:
-        report = self._report_url(plugin)
+    def _requirement_table(self, rows: list[Requirement]) -> list[str]:
+        report = self._report_url(rows[0])
         lines = [
             ".. list-table::",
             "   :header-rows: 1",
@@ -839,6 +848,20 @@ class IfaceDefs(_Base):
         return created
 
 
+class IfaceProject(IfaceDefs):
+    """``iface-project <project>``。製品でない project の要件を、Feature ごとに出す。"""
+
+    optional_arguments = 0
+
+    def run(self) -> list[nodes.Node]:
+        project = self.arguments[0]
+        add_doc(self.env, self.env.docname)
+        source = NeedItemSource.from_directive(self)
+        rows = [r for r in self._requirements() if (r.kind, r.product) == ("project", project)]
+        needs = [node for r in rows for node in self._requirement(r, None, source)]
+        return [*needs, *self._feature_tables(rows)]
+
+
 # 型の欄に出す名前と並び。MCP を先に、action の順にする。
 KINDS = {"mcp": "MCP", "action": "Action"}
 
@@ -899,16 +922,47 @@ class IfaceResources(_Base):
         return self.parse_text_to_nodes("\n".join(lines))
 
 
+def _write_directory(directory: Path, pages: dict[str, list[str]]) -> None:
+    """ページを書き、pages に無い rst を消す。中身の変わらないファイルは書かない。"""
+    directory.mkdir(parents=True, exist_ok=True)
+    for stale in directory.glob("*.rst"):
+        if stale.stem not in pages:
+            stale.unlink()
+    for slug, lines in pages.items():
+        target, text = directory / f"{slug}.rst", "\n".join(lines)
+        if not target.exists() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+
+
+def _project_page(project: str) -> list[str]:
+    return [
+        _esc(project),
+        "=" * (len(project) * 2),
+        "",
+        "機能要件",
+        "-" * 16,
+        "",
+        f".. iface-project:: {project}",
+        "",
+    ]
+
+
 def write_pages(app: Sphinx) -> None:
-    """コマンド・ツールごとの rst を ``_generated/<plugin>/`` に書く。定義書から消えた項目のページは消す。"""
+    """コマンド・ツールと、要件のある製品でない project ごとの rst を ``_generated/`` に書く。
+
+    定義書から消えた項目と、要件の無くなった project のページは消す。
+    """
     config = app.config
     if not config.iface_pages:
         return
     plugins = interface_plugins(Path(config.iface_root))
+    requirements = load_requirements(Path(config.iface_requirements))
+    projects = sorted({r.product for r in requirements if r.kind == "project"})
+    directories = {*plugins, *([PROJECTS_DIR] if projects else [])}
     root = Path(app.srcdir) / PAGES_DIR
     if root.is_dir():
         for stale_dir in root.iterdir():
-            if stale_dir.is_dir() and stale_dir.name not in plugins:
+            if stale_dir.is_dir() and stale_dir.name not in directories:
                 shutil.rmtree(stale_dir)
     for plugin in plugins:
         interface = interface_dir(Path(config.iface_root), plugin)
@@ -932,15 +986,9 @@ def write_pages(app: Sphinx) -> None:
                 f".. iface-defs:: {plugin} {c.id}",
                 "",
             ]
-        directory = Path(app.srcdir) / PAGES_DIR / plugin
-        directory.mkdir(parents=True, exist_ok=True)
-        for stale in directory.glob("*.rst"):
-            if stale.stem not in pages:
-                stale.unlink()
-        for slug, lines in pages.items():
-            target, text = directory / f"{slug}.rst", "\n".join(lines)
-            if not target.exists() or target.read_text(encoding="utf-8") != text:
-                target.write_text(text, encoding="utf-8")
+        _write_directory(root / plugin, pages)
+    if projects:
+        _write_directory(root / PROJECTS_DIR, {p: _project_page(p) for p in projects})
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
@@ -957,6 +1005,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-index", IfaceIndex)
     app.add_directive("iface-common-output", IfaceCommonOutput)
     app.add_directive("iface-resources", IfaceResources)
+    app.add_directive("iface-project", IfaceProject)
     app.add_node(_NoRequirements)
     app.add_transform(_DropEmptyRequirements)
     app.add_js_file("requirements.js", type="module")

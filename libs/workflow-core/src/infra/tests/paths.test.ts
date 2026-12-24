@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ProjectRootNotFoundError } from '../../domain/errors.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../tests/_helpers/environment.js'
-import { createGitRepository } from '../../../tests/_helpers/git-repository.js'
+import { installFakeExecutable, prependToPath } from '../../../tests/_helpers/fake-executables.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import {
   ACTIVE_PROJECT_FILENAME,
@@ -23,6 +23,15 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 useIsolatedEnvironment()
+
+/**
+git を、body を実行するテストダブルに替える
+*/
+function fakeGit(body: string): void {
+  const bin = makeTemporaryDirectory()
+  installFakeExecutable(bin, 'git', body)
+  prependToPath(bin)
+}
 
 describe('パス定数', () => {
   it('.pecot 配下の各定数は、決まった相対パスの値になる', async () => {
@@ -62,39 +71,20 @@ describe('projectRoot', () => {
     })
   })
 
-  it('CLAUDE_PROJECT_DIR は、git のルートより優先する', async () => {
-    await explains('`projectRoot` のテストです。`CLAUDE_PROJECT_DIR` と git のルートの両方が存在する場合に、`CLAUDE_PROJECT_DIR` の値を返すことを確認します。')
-    const directory = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    const repository = givenStepSync('git のリポジトリがある', () => createGitRepository())
-    givenStepSync('CLAUDE_PROJECT_DIR に一時ディレクトリを設定している', () => {
-      setEnvironment({ CLAUDE_PROJECT_DIR: directory })
-    })
-    const root = whenStepSync('git のリポジトリを cwd にしてプロジェクトルートを求める', () => projectRoot({ cwd: repository }))
-    thenStepSync('CLAUDE_PROJECT_DIR の値を返す', () => {
-      expect(root).toBe(directory)
-    })
-  })
-
-  it('環境変数が存在しない場合は、git のルートを返す', async () => {
-    await explains('`projectRoot` のテストです。`CLAUDE_PROJECT_DIR` を設定していない場合に、`cwd` を含む git リポジトリのルートを返すことを確認します。')
-    const repository = givenStepSync('git のリポジトリがある', () => createGitRepository())
-    const root = whenStepSync('git のリポジトリを cwd にしてプロジェクトルートを求める', () => projectRoot({ cwd: repository }))
-    thenStepSync('git のリポジトリのルートを返す', () => {
-      expect(root).toBe(repository)
-    })
-  })
-
   it('cwd を指定しない場合は、呼び出し元の作業ディレクトリを基準にする', async () => {
-    await explains('`projectRoot` のテストです。`cwd` を指定せず、git リポジトリの中で実行した場合は、そのリポジトリのルートを返すことを確認します。')
-    const repository = givenStepSync('git のリポジトリがある', () => createGitRepository())
+    await explains('`projectRoot` のテストです。`cwd` を指定しない場合は、呼び出し元の作業ディレクトリで git を実行し、git が返したパスを返すことを確認します。')
+    const directory = givenStepSync('一時ディレクトリと、作業ディレクトリのパスを返す git のテストダブルがある', () => {
+      fakeGit('pwd\n')
+      return makeTemporaryDirectory()
+    })
     const previous = process.cwd()
     try {
-      givenStepSync('作業ディレクトリがそのリポジトリの中にある', () => {
-        process.chdir(repository)
+      givenStepSync('作業ディレクトリがその一時ディレクトリになっている', () => {
+        process.chdir(directory)
       })
       const root = whenStepSync('cwd を指定せずにプロジェクトルートを求める', () => projectRoot())
-      thenStepSync('作業ディレクトリのリポジトリのルートを返す', () => {
-        expect(root).toBe(repository)
+      thenStepSync('作業ディレクトリで実行した git が返したパスを返す', () => {
+        expect(root).toBe(directory)
       })
     }
     finally {
@@ -102,19 +92,10 @@ describe('projectRoot', () => {
     }
   })
 
-  it('git の外で環境変数も存在しない場合は、ProjectRootNotFoundError を発生させる', async () => {
-    await explains('`projectRoot` のテストです。git リポジトリの外で `CLAUDE_PROJECT_DIR` も設定していない場合に、対処法を示すメッセージを持つ `ProjectRootNotFoundError` が発生することを確認します。')
-    const directory = givenStepSync('git の外の一時ディレクトリがある', () => makeTemporaryDirectory())
-    const outcome = whenStepSync('そのディレクトリを cwd にしてプロジェクトルートを求める', () => outcomeOf(() => projectRoot({ cwd: directory })))
-    thenStepSync('対処法を示すメッセージの ProjectRootNotFoundError を発生させる', () => {
-      expect(() => replay(outcome)).toThrow(ProjectRootNotFoundError)
-      expect(() => replay(outcome)).toThrow('project root not found: run inside a git repository or set the CLAUDE_PROJECT_DIR environment variable')
-    })
-  })
-
   it('作業ディレクトリが削除されている場合は、git のルートを得られず ProjectRootNotFoundError を発生させる', async () => {
     await explains('`projectRoot` のテストです。作業ディレクトリが削除された状態で呼び出した場合に、`ProjectRootNotFoundError` が発生することを確認します。')
-    const removed = givenStepSync('作業ディレクトリにするディレクトリがある', () => {
+    const removed = givenStepSync('作業ディレクトリにするディレクトリと、失敗する git のテストダブルがある', () => {
+      fakeGit('exit 128\n')
       const created = path.join(makeTemporaryDirectory(), 'removed')
       mkdirSync(created)
       return created
@@ -147,24 +128,15 @@ describe('projectRoot', () => {
       expect(root).toBe('/a/b/c')
     })
   })
-
-  it('環境変数 GIT_DIR が別の場所を指していても、cwd を基準に解決する', async () => {
-    await explains('`projectRoot` のテストです。`GIT_DIR` が存在しないパスを指していても、`cwd` を基準にした git のルートを返すことを確認します。')
-    const repository = givenStepSync('git のリポジトリがある', () => createGitRepository())
-    givenStepSync('GIT_DIR に存在しないパスを設定している', () => {
-      setEnvironment({ GIT_DIR: path.join(repository, 'nonexistent.git') })
-    })
-    const root = whenStepSync('git のリポジトリを cwd にしてプロジェクトルートを求める', () => projectRoot({ cwd: repository }))
-    thenStepSync('cwd を基準にした git のルートを返す', () => {
-      expect(root).toBe(repository)
-    })
-  })
 })
 
 describe('projectRoot（cwd が無くなっているとき）', () => {
   it('指定した cwd が存在しない場合は、ProjectRootNotFoundError を発生させる', async () => {
     await explains('`projectRoot` のテストです。存在しない `cwd` を指定し、git のルートも得られない場合に、`ProjectRootNotFoundError` が発生することを確認します。')
-    const removed = givenStepSync('存在しないディレクトリのパスがある', () => path.join(makeTemporaryDirectory(), 'removed'))
+    const removed = givenStepSync('存在しないディレクトリのパスと、作業ディレクトリのパスを返す git のテストダブルがある', () => {
+      fakeGit('pwd\n')
+      return path.join(makeTemporaryDirectory(), 'removed')
+    })
     const outcome = whenStepSync('存在しないディレクトリを cwd にしてプロジェクトルートを求める', () => outcomeOf(() => projectRoot({ cwd: removed })))
     thenStepSync('ProjectRootNotFoundError を発生させる', () => {
       expect(() => replay(outcome)).toThrow(ProjectRootNotFoundError)

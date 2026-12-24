@@ -31,6 +31,9 @@ const SIX_READERS: ReadonlySet<string> = new Set([
   'text-constraints/max-chars',
 ])
 
+// 宣言で指定できず、常に動く規則
+const FIXED_RULE = 'slidev-pages-lint/valid-frontmatter'
+
 function compare(a: string, b: string): number {
   return a.localeCompare(b)
 }
@@ -47,14 +50,14 @@ function isReadingSettings(id: string): boolean {
 }
 
 describe('DECK_LINT_RULE_IDS', () => {
-  it('テーマの宣言で指定できる規則の一覧が、本体の lint プラグインの 15 個の規則と一致する', async () => {
-    await explains('`DECK_LINT_RULE_IDS` のテストです。本体の `slidev-pages-lint` と `text-constraints` の推奨設定から読み取った 15 個の規則名と、一覧の内容が順序を除いて一致することを確認します。')
+  it('テーマの宣言で指定できる規則の一覧が、valid-frontmatter を除く本体の lint プラグインの 15 個の規則と一致する', async () => {
+    await explains('`DECK_LINT_RULE_IDS` のテストです。本体の 2 つのプラグインの推奨設定から `valid-frontmatter` を除いた 15 個の規則名と、一覧が順序を除いて一致することを確認します。')
     const plugins = givenStepSync('本体の lint プラグイン slidev-pages-lint と text-constraints がある', () => ['slidev-pages-lint', 'text-constraints'])
     const fromPlugins = whenStepSync('プラグインの推奨設定から規則名を読む', () => plugins.flatMap((plugin) => {
       const text = readFileSync(path.join(ESLINT_PLUGINS, plugin, 'index.ts'), 'utf8')
       const recommended = text.slice(text.indexOf('configs.recommended'))
       return recommended.matchAll(RULE_LINE).map(match => match[1] ?? '').toArray()
-    }))
+    }).filter(id => id !== FIXED_RULE))
     thenStepSync('規則名が 15 個あり、一覧の内容が順序を除いて一致する', () => {
       expect(fromPlugins).toHaveLength(15)
       expect(DECK_LINT_RULE_IDS).toHaveLength(15)
@@ -71,12 +74,12 @@ describe('DECK_LINT_RULE_IDS', () => {
     })
   })
 
-  it('deck-lint.config.js は固定の規則を持たず、受け取った rules を設定に使う', async () => {
-    await explains('`deck-lint.config.js` のソースを読んで検証するテストです。規則の指定が書かれておらず、`defineDeckLintConfig` だけを公開し、`pecot-theme.json` に依存しないことを確認します。')
+  it('deck-lint.config.js の固定の規則は valid-frontmatter だけで、ほかは受け取った rules を設定に使う', async () => {
+    await explains('`deck-lint.config.js` のソースを読んで検証するテストです。固定の規則が `valid-frontmatter` の `error` だけで、`defineDeckLintConfig` だけを公開し、`pecot-theme.json` に依存しないことを確認します。')
     const configPath = givenStepSync('deck-lint.config.js がある', () => CONFIG_PATH)
     const text = whenStepSync('deck-lint.config.js を読む', () => readFileSync(configPath, 'utf8'))
-    thenStepSync('規則の指定が無く、defineDeckLintConfig だけを公開し、pecot-theme.json に依存しない', () => {
-      expect(text.matchAll(RULE_LINE).toArray()).toEqual([])
+    thenStepSync('固定の規則が valid-frontmatter だけで、defineDeckLintConfig だけを公開し、pecot-theme.json に依存しない', () => {
+      expect(text.matchAll(RULE_LINE).map(match => match[0]).toArray()).toEqual([`'${FIXED_RULE}': 'error'`])
       expect(text).toContain('export function defineDeckLintConfig')
       expect(text).not.toContain('export default')
       expect(text).not.toContain('pecot-theme.json')

@@ -18,6 +18,7 @@ describe('errorToReason', () => {
     [new SlideCreateRuntimeError('x', 'copy-failed'), 'copy-failed'],
     [new ThemeResolveError('x', 'theme-unlinked'), 'theme-unlinked'],
     [new ThemeResolveError('x', 'theme-none'), 'theme-none'],
+    [new ThemeResolveError('x', 'theme-unreadable'), 'theme-unreadable'],
     [new ThemeDeclarationError('x', 'invalid-shape'), 'theme-invalid-shape'],
     [new ThemeDeclarationError('x', 'unknown-rule'), 'theme-unknown-rule'],
     [new Error('x'), 'unknown'],

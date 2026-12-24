@@ -3,13 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../_helpers/explains.js'
 import { commandCalls, useToolSession } from '../_helpers/tool-session.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
-import { verifies } from '../_helpers/verifies.js'
 
 const { call, installed } = useToolSession()
 
 describe('引数の組み立て', () => {
-  it('function_name と qualifier を渡すと、--function-name と --qualifier を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02')
+  it('function_name と qualifier を渡すと、--function-name と --qualifier を付けて実行する', async () => {
     await explains('`aws_lambda_get_function_configuration` の引数の組み立てのテストです。`function_name` と `qualifier` を指定した場合に、awscli へ `--function-name` と `--qualifier` が渡されることを確認します。')
     const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
 

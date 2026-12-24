@@ -14,9 +14,6 @@ component src/infra/github/tests/errors.test.ts
 component src/infra/github/tests/payload.test.ts
 component src/infra/github/tests/queries.test.ts
 component-integration src/infra/tests/
-system-integration src/infra/tests/git-restack.test.ts
-system-integration src/infra/tests/git.test.ts
-system-integration src/infra/tests/paths.test.ts
 component src/infra/tests/child-stdin.test.ts
 component src/infra/tests/os-error.test.ts
 component-integration tests/_helpers/
