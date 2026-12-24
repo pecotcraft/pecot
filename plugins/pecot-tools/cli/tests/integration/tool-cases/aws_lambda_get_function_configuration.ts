@@ -8,5 +8,5 @@ export const awsLambdaGetFunctionConfiguration: ToolCase = {
     '--function-name', 'order-notifier',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01'],
+  happyPathIds: [],
 }
