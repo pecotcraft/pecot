@@ -120,6 +120,16 @@ Feature: slide_dev
   Rule: slide_dev は、プレビューを起動できないと、起動の途中のプレビューを停止し、失敗の理由と対処の方法をエラーで返す
 
     @component-integration
+    Scenario: 存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する
+      Given ディレクトリ `/work/none` は存在しない
+      When エージェントが `slide_dev` を次の入力で呼び出す
+        """
+        {"dir": "/work/none"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `project-not-found` になる
+      And 結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される
+
+    @component-integration
     Scenario: slides.md が存在しないディレクトリを指定すると、talk-dir の指定を案内する
       Given ディレクトリ `/work/empty` に `slides.md` が無い
       When エージェントが `slide_dev` を次の入力で呼び出す

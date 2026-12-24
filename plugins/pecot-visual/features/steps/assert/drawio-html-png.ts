@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -13,8 +13,9 @@ import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram, useInProcess } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createTalkDirectory, withServer } from './visual.js'
 
+const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const DIAGRAM = '/work/flow.drawio'
 const HTML = '/work/flow.drawio.html'
 const PNG = '/work/flow.drawio.png'
@@ -102,6 +103,14 @@ Given(/^`\/work\/flow\.drawio` に、pecot-visual に同梱のアイコンを `i
 
 Given(/^`\/work\/flow\.drawio` の図に、文章規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある$/, function (this: AssertWorld) {
   saveDiagram(this, [...VIOLATING_LABELS, CLEAN_LABEL].map((label, index) => cell(`n${String(index + 1)}`, label, 40 + index * 100)))
+  useInProcess(this)
+})
+
+Given(/^テーマを参照する Slidev のプロジェクト `\/work\/talk` に、図 `public\/flow\.drawio` が保存されている$/, async function (this: AssertWorld) {
+  const project = await createTalkDirectory(this)
+  placeDiagram(this)
+  mkdirSync(path.join(project, 'public'), { recursive: true })
+  copyFileSync(inWork(this, DIAGRAM), path.join(project, 'public', 'flow.drawio'))
   useInProcess(this)
 })
 
@@ -239,4 +248,10 @@ Then('結果の `violations` に、違反しないラベルが含まれない', 
 
 Then(/^`(\/work\/[^`]+)` と `(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, first: string, second: string) {
   assert.deepEqual(presence(this, first, second), { [first]: false, [second]: false })
+})
+
+Then('結果の `theme` に、`source` の値 `project` と、プロジェクトの参照するテーマの名前が記載される', function (this: AssertWorld) {
+  const { theme } = structuredOf(this)
+  assert.ok(isRecord(theme), JSON.stringify(resultOf(this)))
+  assert.deepEqual({ source: theme['source'], name: theme['name'] }, { source: 'project', name: THEME_PACKAGE })
 })
