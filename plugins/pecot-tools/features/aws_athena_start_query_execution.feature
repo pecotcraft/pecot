@@ -86,10 +86,10 @@ Feature: aws_athena_start_query_execution
       Then awscli は起動されない
 
   @req-aws_athena_start_query_execution-005
-  Rule: aws_athena_start_query_execution は、awscli の引数の区切り文字を含む値を拒否する
+  Rule: aws_athena_start_query_execution は、使用できない文字を含む値を拒否する
 
     @component-integration
-    Scenario: database・catalog・output_location の値が , = { } のどれかを含むと、invalid-input になる
+    Scenario: database・catalog の値が , = { } のどれかを含むか、output_location の値が , { } のどれかを含むと、invalid-input になる
       Given MCP のクライアントが、pecot-tools のサーバに接続している
       When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
         """
@@ -103,3 +103,29 @@ Feature: aws_athena_start_query_execution
       Then どの結果も isError が true で、kind が invalid-input になる
       Then どの結果の detail も拒否した入力の名前を含む
       Then awscli は起動されない
+
+    @component-integration
+    Scenario: 出力先が = と , を含むと、使用できない文字として = を案内しない
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/,ExpectedBucketOwner=123456789012"}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then 結果の detail が、output_location に使用できない文字として `,`・`{`・`}` だけを示す
+      Then awscli は起動されない
+
+  @req-aws_athena_start_query_execution-006
+  Rule: aws_athena_start_query_execution は、= を含む S3 の出力先を受け付ける
+
+    @component-integration
+    Scenario: = を含む出力先を指定すると、クエリを開始し、クエリの ID を返す
+      Given Athena が、開始したクエリの ID として `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` を返す
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/"}}
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/year=2026/month=01/"}}
+        """
+      Then Athena が、指定した 2 つの出力先を行の順に受け取る
+      Then どの結果も isError が無い
+      Then どの結果も structuredContent の `QueryExecutionId` が `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` になる
