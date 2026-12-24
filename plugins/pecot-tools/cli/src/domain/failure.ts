@@ -4,6 +4,7 @@
 // 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
 // permission-denied・resource-not-found は、awscli の実採取でなく AWS のエラーのコードを転記した。
 // ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
+// Athena の存在しないクエリの ID の文言は、awscli 2.39.4（2026-12-24）で、CI のテスト用アカウントから採取した。
 // 実アカウントでの判定は、pecot-tools-external-interface.feature の Scenario が PR の CI で確かめる。
 
 import type { FailureKind } from './allowlist.js'
@@ -101,6 +102,10 @@ const STDERR_RULES: readonly StderrRule[] = [
       'InvalidInstanceID.NotFound',
       '(404)',
     ],
+    // Athena は、存在しないクエリの ID にも、入力の誤り全般のコード InvalidRequestException を返す。
+    // コードだけで比較すると、ほかの入力の誤りも「対象が無い」と案内するので、文言も比較する。
+    // コードと文言の順は、awscli のエラーの形式（cli_error_format）で変わる。
+    patterns: [/^(?=[\s\S]*InvalidRequestException)[\s\S]*QueryExecution \S+ was not found/],
   },
   {
     kind: 'invalid-input',

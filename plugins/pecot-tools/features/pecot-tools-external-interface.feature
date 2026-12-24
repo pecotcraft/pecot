@@ -427,6 +427,17 @@ Feature: 外部インタフェース
         """
       Then どのツールも isError が true になり、結果の kind が resource-not-found になる
 
+    @system-integration
+    Scenario: Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる
+      Given テスト用アカウントのロールに、Athena のクエリの実行情報と結果を取得する権限がある
+      Given Athena に、ID が `00000000-0000-4000-8000-000000000000` のクエリが無い
+      When 利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
+        """
+      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
+
   @req-pecot-tools-external-interface-016
   Rule: pecot-tools は、期限の切れた認証情報に AWS が返すエラーを、ログインし直す案内として返す
 
