@@ -75,7 +75,7 @@ git checkout feat/description/123
 
 変更対象のファイルと周辺の既存パターンを読む。
 
-変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」にある。
+変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」に、Rule を記載する Feature の決め方は [Feature の単位と名前](references/feature-unit.md) にある。
 
 ### Step 4: 計画ドラフト作成
 

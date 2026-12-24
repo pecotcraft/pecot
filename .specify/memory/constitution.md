@@ -6,7 +6,8 @@
   Modified principles:
     - III. の、計画にシナリオを書かない Issue の例外（人だけが読む文書だけの Issue から、
       「Rules が不要な変更」の一覧に替える。例外の範囲を広げるので MINOR にする）
-  Reason: 計画に Rules を書くかどうかを、どの計画でも同じ一覧で決める（#1567）
+    - III. の、`.feature` に記載する Rule（どの project の要件でもない Rule を対象から外す）
+  Reason: 計画に Rules を書くかどうかを、どの計画でも同じ一覧で決め、`.feature` の決まりを Feature の単位の決まりにそろえる（#1567）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -61,6 +62,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 
 - 合意したシナリオは、`.claude/rules/test-features.md` の「書き方」と `.claude/rules/test-steps.md` の「Given・When・Then」でテストケースに記述する（MUST）
 - 計画で利用者と合意した Rule は要件で、`.feature` に記載し、要件の識別子のタグを付与する（MUST）。
+  どの project の要件でもない Rule は、計画にだけ記載する。決め方は `.claude/rules/test-features.md` の「Feature の単位と名前」にある。
   公開面（コマンド・MCP ツール・Action・hook）の振る舞いは、この Rule として記載する（MUST）。公開サイトの要件のページは、この Rule だけから作成する
 - 変更するものの種類による例外: エージェントが指示として読む文書（SKILL.md とその references・エージェントの定義・CLAUDE.md・
   `.claude/rules/`）で変わる Rule のシナリオは、計画で利用者と合意するが、テストケースを作成せず、`.feature` にも記載しない。
