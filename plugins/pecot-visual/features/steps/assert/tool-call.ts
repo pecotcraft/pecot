@@ -45,10 +45,17 @@ export function parseInput(block: string): Readonly<Record<string, unknown>> {
   return input
 }
 
-When(/^エージェントが(?:同じ接続で)? ?`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
-  const call = callers.get(this)
+/**
+Given の step が決めた方法でツールを呼び出し、結果を記録する
+*/
+export async function invokeTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
+  const call = callers.get(world)
   if (call === undefined) throw new Error('MCP サーバに接続する Given がありません')
-  recordResult(this, name, await call(name, parseInput(block)))
+  recordResult(world, name, await call(name, input))
+}
+
+When(/^エージェントが(?:同じ接続で)? ?`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
+  await invokeTool(this, name, parseInput(block))
 })
 
 Then(/^結果の `isError` が `true`、`kind` が `([^`]+)` になる$/, function (this: AssertWorld, kind: string) {

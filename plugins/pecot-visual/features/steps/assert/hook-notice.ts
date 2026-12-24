@@ -1,0 +1,265 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+import { Given, Then, When } from '@cucumber/cucumber'
+
+import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { inWork, useInProcess } from './in-process-server.js'
+import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { CALL_TIMEOUT_MS, createTalkDirectory, hookInput, postWriteHooks, withServer } from './visual.js'
+
+const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
+const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
+// 違反の文を 1 つの文字列で書くと、このファイルが文章の規則に違反する
+const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
+const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ )/
+const OMITTED = /^\s*Truncated at \d+ bytes: (\d+) more violations not shown\.$/
+
+const talks = new WeakMap<AssertWorld, string>()
+const written = new WeakMap<AssertWorld, Map<string, string>>()
+
+function talkOf(world: AssertWorld): string {
+  const talk = talks.get(world)
+  if (talk === undefined) throw new Error('先に Given で talk-dir を作成してください')
+  return talk
+}
+
+async function placeTalk(world: AssertWorld, prepareTheme?: (theme: string) => void): Promise<void> {
+  talks.set(world, await createTalkDirectory(world, { name: 'talk', ...prepareTheme !== undefined && { prepareTheme } }))
+  useInProcess(world)
+}
+
+function write(world: AssertWorld, name: string, file: string, text: string): void {
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, text)
+  const files = written.get(world) ?? new Map<string, string>()
+  written.set(world, files.set(name, text))
+}
+
+function writePage(world: AssertWorld, name: string, frontmatter: readonly string[]): void {
+  write(world, name, path.join(talkOf(world), name), ['---', 'layout: plain', ...frontmatter, '---', ''].join('\n'))
+}
+
+/**
+Scenario の間だけ、git のリポジトリの外と答える git に差し替える
+*/
+function replaceGit(world: AssertWorld): void {
+  const bin = path.join(world.runDirectory, 'bin')
+  mkdirSync(bin, { recursive: true })
+  const git = path.join(bin, 'git')
+  writeFileSync(git, '#!/bin/sh\necho "fatal: not a git repository" >&2\nexit 128\n')
+  chmodSync(git, 0o755)
+  const saved = process.env['PATH'] ?? ''
+  process.env['PATH'] = `${bin}${path.delimiter}${saved}`
+  world.afterScenario.push(() => {
+    process.env['PATH'] = saved
+    return Promise.resolve()
+  })
+}
+
+function placeDocuments(world: AssertWorld): void {
+  mkdirSync(inWork(world, '/work/docs'), { recursive: true })
+  replaceGit(world)
+}
+
+async function runFileLint(world: AssertWorld, block: string): Promise<void> {
+  const talk = talks.get(world)
+  await invokeTool(world, 'file_lint', parseInput(talk === undefined ? block : block.replaceAll('<talk-dir>', () => talk)))
+}
+
+/**
+ファイルを書いてから、フックが実行するツールを呼び出す When を定義する
+*/
+function whenEdited(edit: string, apply: (world: AssertWorld) => void): void {
+  When(`${edit}、フックが次の入力で \`file_lint\` を実行する`, async function (this: AssertWorld, block: string) {
+    apply(this)
+    await runFileLint(this, block)
+  })
+}
+
+function noticeOf(world: AssertWorld): string {
+  const output = structuredOf(world)['hookSpecificOutput']
+  return isRecord(output) ? String(output['additionalContext']) : ''
+}
+
+export function assertNoticed(world: AssertWorld, expected: readonly string[]): void {
+  const notice = noticeOf(world)
+  assert.deepEqual(expected.filter(text => !notice.includes(text)), [], `通知に記載がありません: ${notice}`)
+}
+
+// ---- 事前条件 ----
+
+// build した MCP サーバを、hooks.json のフックに記述された入力で呼び出す
+Given('talk-dir のテーマは、見出しの文字数の上限を、規則 `text-constraints\\/max-chars` で定めている', async function (this: AssertWorld) {
+  await placeTalk(this)
+  useCaller(this, async (name, input) => {
+    const hook = postWriteHooks().find(candidate => candidate['tool'] === name)
+    if (hook === undefined) throw new Error(`hooks.json の PostToolUse に ${name} のフックがありません`)
+    const filled = hookInput(hook['input'], { 'tool_input.file_path': String(input['file_path']), 'cwd': String(input['cwd']) })
+    assert.deepEqual(filled, input)
+    return await withServer(this, async client => await client.callTool({ name, arguments: filled }, { timeout: CALL_TIMEOUT_MS }))
+  })
+})
+
+Given('talk-dir のテーマは、規則 `text-constraints\\/max-chars` の重大度を `warn` に指定している', async function (this: AssertWorld) {
+  await placeTalk(this, (theme) => {
+    const file = path.join(theme, 'pecot-theme.json')
+    const declaration: unknown = JSON.parse(readFileSync(file, 'utf8'))
+    if (!isRecord(declaration) || !isRecord(declaration['lint'])) throw new Error(`${file} に lint がありません`)
+    const lint = declaration['lint']
+    const rules = isRecord(lint['rules']) ? lint['rules'] : {}
+    writeFileSync(file, JSON.stringify({ ...declaration, lint: { ...lint, rules: { ...rules, 'text-constraints/max-chars': 'warn' } } }, undefined, 2))
+  })
+})
+
+Given('talk-dir に `pages\\/none.md` は無い', async function (this: AssertWorld) {
+  await placeTalk(this)
+})
+
+Given('talk-dir のページ `pages\\/clean.md` に、テーマの規則の違反は無い', async function (this: AssertWorld) {
+  await placeTalk(this)
+  writePage(this, 'pages/clean.md', ['heading: 短い見出し'])
+})
+
+Given('talk-dir の `node_modules` に、`slides.md` の `theme` に指定したテーマは無い', async function (this: AssertWorld) {
+  await placeTalk(this)
+  rmSync(path.join(talkOf(this), 'node_modules', THEME_PACKAGE))
+})
+
+Given('talk-dir のテーマの `plain` のレイアウトに、`unknown_0` から `unknown_79` までの項目は無い', async function (this: AssertWorld) {
+  await placeTalk(this)
+})
+
+Given('作業ディレクトリ `\\/work` は talk-dir ではない', function (this: AssertWorld) {
+  placeDocuments(this)
+  useInProcess(this)
+})
+
+// git は実物を使う
+Given('git のリポジトリ `\\/work\\/repo` のルートの `.textlintignore` に、`specs\\/**` が記載されている', function (this: AssertWorld) {
+  const repository = inWork(this, '/work/repo')
+  mkdirSync(repository, { recursive: true })
+  const initialized = spawnSync('git', ['init', '-q', repository], { encoding: 'utf8' })
+  if (initialized.status !== 0) throw new Error(`git init に失敗しました: ${initialized.stderr}`)
+  writeFileSync(path.join(repository, '.textlintignore'), 'specs/**\n')
+  useInProcess(this)
+})
+
+Given('文書 `\\/work\\/docs\\/clean.md` に、文章の規則の違反は無い', function (this: AssertWorld) {
+  placeDocuments(this)
+  write(this, '/work/docs/clean.md', inWork(this, '/work/docs/clean.md'), '# 見出し\n\n処理の流れを説明します。\n')
+  useInProcess(this)
+})
+
+Given('エージェントが編集した文書 `\\/work\\/docs\\/gone.md` は、すでに削除されている', function (this: AssertWorld) {
+  placeDocuments(this)
+  useInProcess(this)
+})
+
+// ---- 編集とフック ----
+
+whenEdited('エージェントが、見出しの文字数が上限を超えるページ `pages\\/long.md` を作成し', (world) => {
+  writePage(world, 'pages/long.md', [`heading: ${LONG_HEADING}`])
+})
+
+whenEdited('エージェントが `slides.md` に `src: .\\/pages\\/none.md` を記述し', (world) => {
+  const file = path.join(talkOf(world), 'slides.md')
+  write(world, 'slides.md', file, `${readFileSync(file, 'utf8')}\n---\nsrc: ./pages/none.md\n---\n`)
+})
+
+whenEdited('エージェントが、3 行目に誇張表現のある文書 `\\/work\\/docs\\/note.md` を作成し', (world) => {
+  write(world, '/work/docs/note.md', inWork(world, '/work/docs/note.md'), `# 見出し\n\n${HYPE}\n`)
+})
+
+whenEdited('エージェントが、誇張表現のある文書 `\\/work\\/docs\\/note.md` を作成し', (world) => {
+  placeDocuments(world)
+  write(world, '/work/docs/note.md', inWork(world, '/work/docs/note.md'), `# 見出し\n\n${HYPE}\n`)
+})
+
+whenEdited('エージェントが、誇張表現のある文書 `\\/work\\/repo\\/specs\\/spec.md` を作成し', (world) => {
+  write(world, '/work/repo/specs/spec.md', inWork(world, '/work/repo/specs/spec.md'), `# 見出し\n\n${HYPE}\n`)
+})
+
+whenEdited('エージェントが `pages\\/clean.md` を編集し', (world) => {
+  writePage(world, 'pages/clean.md', ['heading: 別の見出し'])
+})
+
+whenEdited('エージェントが `\\/work\\/docs\\/clean.md` を編集し', (world) => {
+  write(world, '/work/docs/clean.md', inWork(world, '/work/docs/clean.md'), '# 見出し\n\n処理の順番を説明します。\n')
+})
+
+whenEdited('エージェントがページ `pages\\/cover.md` を編集し', (world) => {
+  writePage(world, 'pages/cover.md', ['heading: 見出し'])
+})
+
+whenEdited('エージェントが、この 80 個の項目を記述した `layout: plain` のページ `pages\\/many.md` を作成し', (world) => {
+  writePage(world, 'pages/many.md', ['heading: 見出し', ...Array.from({ length: 80 }, (_, index) => `unknown_${String(index)}: x`)])
+})
+
+whenEdited('エージェントが、文章の規則の違反が 1 件ずつある段落を 60 個記述した文書 `\\/work\\/docs\\/many.md` を作成し', (world) => {
+  write(world, '/work/docs/many.md', inWork(world, '/work/docs/many.md'), `${Array.from({ length: 60 }, () => HYPE).join('\n\n')}\n`)
+})
+
+When('フックが次の入力で `file_lint` を実行する', async function (this: AssertWorld, block: string) {
+  await runFileLint(this, block)
+})
+
+// ---- 通知 ----
+
+Then('結果の `hookSpecificOutput.additionalContext` に、`pages\\/long.md` のパスと `text-constraints\\/max-chars` が記載される', function (this: AssertWorld) {
+  assertNoticed(this, [path.join(talkOf(this), 'pages', 'long.md'), 'text-constraints/max-chars'])
+})
+
+Then(/^結果の `additionalContext` に、`([^`]+)` が記載される$/, function (this: AssertWorld, text: string) {
+  assertNoticed(this, [text])
+})
+
+Then(/^結果の `additionalContext` に、`([^`]+)` と `([^`]+)` が記載される$/, function (this: AssertWorld, first: string, second: string) {
+  assertNoticed(this, [first, second].map(text => (text.startsWith('/work/') ? inWork(this, text) : text)))
+})
+
+Then('結果の `additionalContext` に、`eslint not run` と、理由 `theme-unlinked` と、`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['eslint not run', '(reason: theme-unlinked)', 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'])
+})
+
+Then('結果の `additionalContext` に、`text lint not run` と、文書の読み込みに失敗した理由が記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['text lint not run', 'ENOENT'])
+})
+
+Then(/^`(pages\/long\.md|\/work\/docs\/note\.md)` の内容は変わらない$/, function (this: AssertWorld, name: string) {
+  const file = name.startsWith('/work/') ? inWork(this, name) : path.join(talkOf(this), name)
+  assert.equal(readFileSync(file, 'utf8'), written.get(this)?.get(name))
+})
+
+Then('結果の `structuredContent` が `\\{}` になる', function (this: AssertWorld) {
+  assert.deepEqual(structuredOf(this), {})
+})
+
+Then('結果の `isError` が `true` にならない', function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true)
+})
+
+// 通知は、見出しと空行の後に違反、空行の後に説明と省略した件数の行が続く
+function violationBody(world: AssertWorld): readonly string[] {
+  const lines = noticeOf(world).split('\n').slice(2).map(line => line.replace(/^ {2}/, ''))
+  return lines.slice(0, lines.lastIndexOf(''))
+}
+
+Then(/^結果の `additionalContext` に、(\d+) バイトに収まる行までの違反が記載される$/, function (this: AssertWorld, limit: string) {
+  const body = violationBody(this)
+  const size = Buffer.byteLength(body.join('\n'))
+  // 違反の行はどれも同じ長さなので、もう 1 行を足すと上限を超える
+  const next = size + 1 + Buffer.byteLength(body.at(-1) ?? '')
+  assert.deepEqual({ within: size <= Number(limit), full: next > Number(limit) }, { within: true, full: true }, `${String(size)} バイト`)
+})
+
+Then(/^最後の行に、省略した違反の件数が記載され、記載された違反の件数との合計が (\d+) になる$/, function (this: AssertWorld, total: string) {
+  const omitted = OMITTED.exec(noticeOf(this).split('\n').at(-1) ?? '')?.[1]
+  const shown = violationBody(this).filter(line => VIOLATION_LINE.test(line)).length
+  assert.equal(shown + Number(omitted), Number(total))
+})
