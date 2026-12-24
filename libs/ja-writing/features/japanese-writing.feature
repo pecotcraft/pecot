@@ -1,5 +1,4 @@
 Feature: japanese-writing
-  開発者は、エージェントが作成する日本語の文書を、その分野の文書で使用されている語で読みたい
 
   @req-japanese-writing-001
   Rule: 要件を記述するときは、IPA の「機能要件の合意形成ガイド」にある用語を使用する

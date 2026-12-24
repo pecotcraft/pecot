@@ -1,5 +1,4 @@
 Feature: ユーザビリティ及びアクセシビリティ
-  エージェントは、止められた gh のコマンドの代わりに、どのスキルの手順で進めるかを知りたい
 
   @req-pecot-workflow-usability-accessibility-001
   Rule: フックの案内は、手順の場所として、無くなった w-help のファイルでなくスキルを示す

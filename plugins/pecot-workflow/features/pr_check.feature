@@ -1,5 +1,4 @@
 Feature: pr_check
-  エージェントは、PR を作るときに、pecot の雛形との照合で止まりたくない
 
   @req-pr_check-001
   Rule: pr_check は、本文の見出しと画像を確かめない

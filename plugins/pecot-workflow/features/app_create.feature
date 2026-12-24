@@ -1,5 +1,4 @@
 Feature: app_create
-  保守者と利用者は、app_create で作成した App の名前と鍵の名前から、pecot-workflow のものだと読み取りたい
 
   @req-app_create-001
   Rule: `name` を省くと、作成画面の App の名前を `pecot-workflow-<owner>` にする

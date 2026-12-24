@@ -1,5 +1,4 @@
 Feature: .feature の文の規則
-  開発者は、CUJ のテストの .feature の Scenario と step の文に、ほかのテストの題や説明と同じ文の規則をかけたい
 
   @req-feature-text-001
   Rule: .feature の題・説明・step の文・コメントを、ほかのテストの文字列と同じ文の規則で検査する
