@@ -40,7 +40,7 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 
 ### Step 3: 計画の承認を頼む
 
-`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画のコメントへのリンクを返信に書き、続けて計画の承認の決定のカードを出している。
+`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画のコメントへのリンクと計画の説明を返信に書き、続けて計画の承認の決定のカードを出している。
 
 `list_threads` を `state: blocked` で呼び、`next_cursor` が無くなるまで読む。
 各スレッドを `read_thread` で読み、`tool` が `ask_decision` の記録からカードを探す。
