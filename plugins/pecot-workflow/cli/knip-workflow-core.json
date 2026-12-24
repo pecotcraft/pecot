@@ -4,7 +4,7 @@
     "libs/workflow-core": {
       "entry": ["tests/_helpers/**/*.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"],
-      "ignoreDependencies": ["typescript7"],
+      "ignoreDependencies": ["typescript7", "allure-cucumberjs"],
       "includeEntryExports": true
     }
   },

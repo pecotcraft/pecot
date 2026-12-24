@@ -109,7 +109,6 @@ export async function connectSpied(era: ProtocolEra = 'legacy'): Promise<SpiedMc
   return { ...connected, calls }
 }
 
-const SPY_STAGE = { installed: true, downloaded: false, durationMs: 0 }
 const SPY_SKIPPED_LINT = { skipped: true, detail: 'spy' }
 
 /**
@@ -119,7 +118,6 @@ const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map
   drawio_create: { event: 'spy', theme: { source: 'default', fonts: { body: [] } } },
   drawio_export: { event: 'spy', file: '/spy.svg', icons: 0 },
   evidence_create: { event: 'spy', outPath: '/spy.xlsx', items: 0, annotations: 0, skipped: [] },
-  runtime_setup: { event: 'spy', runtime: SPY_STAGE, chromium: SPY_STAGE, hostDeps: SPY_STAGE },
   slide_convert: { event: 'spy', input: '/spy', output: '/spy.pptx', durationMs: 0, errors: [], animationTimingRemovedSlides: 0 },
   slide_create: { event: 'spy', projectDir: '/spy', theme: { name: 'spy', spec: 'spy' }, categories: [], layouts: [], lint: SPY_SKIPPED_LINT },
   slide_dev: { event: 'spy', dir: '/spy' },

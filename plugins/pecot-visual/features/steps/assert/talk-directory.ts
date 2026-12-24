@@ -12,11 +12,11 @@ import { slideConvertDefaultDependencies } from '../../../cli/src/commands/slide
 import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'
 import { syncGeneratedFiles } from '../../../cli/src/infra/slidev-project/fs.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
-import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.js'
 import { slideConvertTool } from '../../../cli/src/mcp/tools/slide.js'
 import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
 import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, createTalkDirectory, withServer } from './visual.js'
 
@@ -25,7 +25,6 @@ const RED: readonly [number, number, number] = [220, 20, 20]
 const BLUE: readonly [number, number, number] = [20, 20, 220]
 const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
 const TITLE = '売上の報告'
-const INSTALLED: Installed = { runtime: true, chromium: true }
 
 interface Slide {
   readonly layout: string
@@ -40,11 +39,6 @@ interface Talk {
   1 枚目のスライドの項目を除いた、slides.md の headmatter
   */
   readonly settings: readonly string[]
-}
-
-interface Installed {
-  readonly runtime: boolean
-  readonly chromium: boolean
 }
 
 const talks = new WeakMap<AssertWorld, Talk>()
@@ -98,37 +92,43 @@ async function createTalk(world: AssertWorld, slides: readonly Slide[], options:
   useBuiltServer(world)
 }
 
-// slidev build と描画をテストダブルにした slide_convert
-function convertToolWithDoubles(world: AssertWorld, slideCount: number, installed: Installed): ToolDefinition {
+// slidev build と描画をテストダブルにした slide_convert。必要なソフトウェアが無いと、どちらも失敗する
+function convertToolWithDoubles(world: AssertWorld, slideCount: number, software: Software): ToolDefinition {
   const bundlePath = path.join(world.runDirectory, 'dom-to-pptx.bundle.js')
   writeFileSync(bundlePath, '')
+  const pipeline = createCachePipeline({ bundlePath }, slideCount)
   return slideConvertTool(
     () => ({
       ...slideConvertDefaultDependencies(),
-      slidevRunner: { build: () => Promise.resolve(spawnSuccess()) },
-      pptxConverter: createCachePipeline({ bundlePath }, slideCount),
+      slidevRunner: { build: () => software.runtime ? Promise.resolve(spawnSuccess()) : Promise.reject(new Error('Cannot find package @slidev/cli')) },
+      pptxConverter: {
+        convert: async (config) => {
+          await startBrowser(software)
+          return await pipeline.convert(config)
+        },
+      },
       ensureThemeLinked: async (directory, context) => await ensureTalkThemeLinked(
         directory,
         { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'themes') },
         { requireTheme: true },
       ),
     }),
-    () => ({ isInstalled: () => installed.runtime, root: () => world.runDirectory, install: () => Promise.reject(new Error('シナリオの中ではインストールしない')) }),
-    () => ({ ...chromiumDefaultDependencies(), isInstalled: () => Promise.resolve(installed.chromium), isAutoInstallEnabled: () => false }),
+    () => runtimeDoubles(software),
+    () => chromiumDoubles(software),
   )
 }
 
-function useDoubles(world: AssertWorld, installed: Installed = INSTALLED): void {
+function useDoubles(world: AssertWorld, software: Software = createSoftware({ browsers: new Set(['chromium-headless-shell']) })): void {
   mkdirSync(world.childCwd, { recursive: true })
-  const tool = convertToolWithDoubles(world, HEADINGS.length, installed)
-  useCaller(world, async (name, input) => {
+  const tool = convertToolWithDoubles(world, HEADINGS.length, software)
+  useCaller(world, async (name, input, onProgress) => {
     const client = await connectInProcess(world, [tool])
-    return await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS })
+    return await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS, ...(onProgress !== undefined && { onprogress: onProgress }) })
   })
 }
 
 // slide_create を使用せずに、テーマを参照する 3 枚の talk-dir を作成する
-async function placeTalk(world: AssertWorld, title = TITLE, installed: Installed = INSTALLED): Promise<void> {
+async function placeTalk(world: AssertWorld, title = TITLE, software?: Software): Promise<void> {
   const theme = copyTheme(world, 'talk-theme')
   const manifest: unknown = JSON.parse(readFileSync(path.join(theme, 'package.json'), 'utf8'))
   const themeName = isRecord(manifest) ? String(manifest['name']) : ''
@@ -139,7 +139,7 @@ async function placeTalk(world: AssertWorld, title = TITLE, installed: Installed
   const talk = { directory, settings: [`theme: ${themeName}`, `title: ${title}`] }
   talks.set(world, talk)
   writeSlides(talk, threeSlides())
-  useDoubles(world, installed)
+  useDoubles(world, software)
 }
 
 async function convertOnce(world: AssertWorld): Promise<ToolCallResult> {
@@ -245,12 +245,12 @@ Given(/^talk-dir `\/work\/talk` で、変換の結果を保存する `pptx\/cach
   writeFileSync(path.join(talkOf(this).directory, 'pptx', 'cache'), '')
 })
 
-Given(/^talk-dir `\/work\/talk` があり、実行時依存がインストールされていない$/, async function (this: AssertWorld) {
-  await placeTalk(this, TITLE, { runtime: false, chromium: true })
+Given(/^talk-dir `\/work\/talk` があり、実行時依存とブラウザがインストールされていない$/, async function (this: AssertWorld) {
+  await placeTalk(this, TITLE, createSoftware({ runtime: false }))
 })
 
-Given(/^talk-dir `\/work\/talk` と実行時依存があり、Chromium がインストールされておらず、Chromium の自動のダウンロードを有効にしていない$/, async function (this: AssertWorld) {
-  await placeTalk(this, TITLE, { runtime: true, chromium: false })
+Given(/^talk-dir `\/work\/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない$/, async function (this: AssertWorld) {
+  await placeTalk(this, TITLE, createSoftware({ runtime: false, runtimeFailure: NPM_UNREACHABLE }))
 })
 
 Given(/^ディレクトリ `\/work\/empty` に `slides\.md` が無い$/, function (this: AssertWorld) {

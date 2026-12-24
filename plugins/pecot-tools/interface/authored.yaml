@@ -279,16 +279,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01
-        pattern: event
-        statement: '必須の引数を渡して呼ぶと、awscli の `cloudwatch get-metric-statistics` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03
-        pattern: unwanted
-        statement: 'もし `dimensions` の要素に宣言外のキーがあるなら、入力検証エラーを返し、awscli を起動しません'
+    behaviors: []
   PT-AWS-EC2-DESCRIBE-INSTANCES:
     summary: EC2 のインスタンスを一覧にします。
     arguments:
@@ -353,16 +344,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `ec2 describe-instances` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-02
-        pattern: unwanted
-        statement: 'もし `filters` の要素に宣言外のキーがあるなら、入力検証エラーを返し、awscli を起動しません'
-      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-03
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-ECR-DESCRIBE-IMAGES:
     summary: ECR のリポジトリ 1 つのイメージを返します。
     arguments:
@@ -432,19 +414,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
       registry_id: 省くと、呼び出すアカウントのレジストリです。
-    behaviors:
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-01
-        pattern: event
-        statement: '`repository_name` を渡して呼ぶと、awscli の `ecr describe-images` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-02
-        pattern: event
-        statement: '`tag_status` を渡して呼ぶと、そのタグ状態のイメージだけに絞って取得します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-03
-        pattern: unwanted
-        statement: 'もし `image_ids` と `starting_token` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-04
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION:
     summary: Lambda の関数 1 つの設定を返します。
     arguments:
@@ -543,13 +513,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       qualifier: '省くと、`$LATEST` です。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01
-        pattern: event
-        statement: '`function_name` を渡して呼ぶと、awscli の `lambda get-function-configuration` を実行し、JSON 出力の項目を最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02
-        pattern: event
-        statement: '`qualifier` を渡して呼ぶと、そのバージョンまたはエイリアスの設定を取得します'
+    behaviors: []
   PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS:
     summary: Lambda のイベントソースマッピングを一覧にします。
     arguments:
@@ -611,13 +575,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `lambda list-event-source-mappings` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LAMBDA-LIST-FUNCTIONS:
     summary: リージョンの Lambda の関数を一覧にします。
     arguments:
@@ -678,13 +636,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LAMBDA-LIST-FUNCTIONS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `lambda list-functions` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LAMBDA-LIST-FUNCTIONS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LOGS-DESCRIBE-LOG-GROUPS:
     summary: CloudWatch Logs のロググループを一覧にします。
     arguments:
@@ -744,13 +696,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `logs describe-log-groups` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LOGS-DESCRIBE-LOG-STREAMS:
     summary: ロググループ 1 つのログストリームを一覧にします。
     arguments:

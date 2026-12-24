@@ -206,7 +206,7 @@ describe('testFeatures の失敗', () => {
     { case: 'eval の実行に assert の Scenario', arguments_: ['--project', 'pecot-tools', '--eval', 'a.feature:4'], message: '@eval の Scenario ではありません。--eval を付けずに実行します' },
     { case: '廃止した --release', arguments_: ['--project', 'pecot-tools', '--release'], message: 'Unknown option' },
     { case: '--all と Scenario', arguments_: ['--project', 'pecot-tools', '--eval', '--all', 'a.feature:8'], message: '--all と <feature>:<line> は一緒に指定できません' },
-    { case: 'シナリオを持たない project', arguments_: ['--project', 'workflow-core'], message: 'シナリオを持つ project ではありません: workflow-core' },
+    { case: 'シナリオを持たない project', arguments_: ['--project', 'nx-release'], message: 'シナリオを持つ project ではありません: nx-release' },
     { case: '行の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature'], message: 'Scenario は <feature>:<line> で指定してください: a.feature' },
     { case: 'features の外', arguments_: ['--project', 'pecot-tools', '../../../../../README.feature:1'], message: 'pecot-tools の plugins/pecot-tools/features の下の .feature ではありません' },
     { case: 'Scenario の無い行', arguments_: ['--project', 'pecot-tools', 'a.feature:5'], message: 'その行に Scenario がありません: a.feature:5' },

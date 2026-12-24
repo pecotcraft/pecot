@@ -100,10 +100,11 @@ paths:
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
   - pecot-actions のワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前で、そのワークフローのページに表示する。ページは `docs/_ext/iface_defs.py` がファイルごとに作成する
-  - ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下の表に表示する。製品は `.feature` のパスで決まり、`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions になる
+  - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
+    - `targets.json` に名前のある project は製品で、共通仕様のページに表示する
+    - ほかの project の要件は、リファレンスの「開発ツール」にある project ごとのページに表示する。要件の無い project のページは作成しない
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
-  - 対象は `plugins/` と `libs/actions/` の Rule だけで、ほかの `libs/` の Rule は載らない
-  - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。ページの名前でない Feature の `.feature` がどの製品にも無いときも同じ。`lint-defs` も同じ確かめを行う
+  - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 要件の無いページには、「機能要件」の見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない

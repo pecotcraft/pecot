@@ -66,7 +66,6 @@ const PECOT_VISUAL_TOOLS: readonly string[] = [
   'slide_page',
   'slide_lint',
   'slide_sync',
-  'runtime_setup',
 ]
 
 const GIT_COMMANDS: readonly string[] = [

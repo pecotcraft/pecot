@@ -32,7 +32,6 @@ import { PipelineRuntimeError } from '../../../domain/slidev-to-pptx/errors.js'
 import { YauzlYazlPptxArchive } from '../../../infra/pptx-ooxml/archive.js'
 import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import type { ToolCallContext, ToolDefinition } from '../../server.js'
-import { useInstalledChromiumCache } from '../../../../tests/_helpers/chromium-cache.js'
 import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes.js'
 import { copyFixtureTheme, FIXTURE_THEMES } from '../../../../tests/_helpers/theme-fixtures.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
@@ -99,7 +98,10 @@ function textOf(value: unknown): string {
 const temporaryRoot = useTemporaryDirectory('pecotv-test-slide-')
 // slide_convert の実行時ガードは playwright の browsers root を見る。そのため取得済みの一時ディレクトリへ向ける。
 // ガード自体は chromium-guard.test.ts が見る。
-useInstalledChromiumCache()
+vi.mock('playwright', async () => {
+  const { launchablePlaywright } = await import('../../../../tests/_helpers/fake-playwright.js')
+  return launchablePlaywright()
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()

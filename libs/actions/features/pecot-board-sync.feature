@@ -75,3 +75,17 @@ Feature: pecot-board-sync
         {"event_name": "pull_request", "repository": "owner/repo", "actor": "dependabot[bot]", "event": {"action": "opened", "pull_request": {"merged": false, "user": {"type": "Bot"}, "head": {"ref": "dependabot/npm_and_yarn/x", "repo": {"full_name": "owner/repo"}}}}}
         """
       Then sync の job の if が偽になり、sync の job は動かない
+
+  @req-pecot-board-sync-005
+  Rule: 変数 `PECOT_BOARD_SYNC_USE_PAT` が true の場合、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` があっても、ボードの同期は PAT でボードを更新する
+
+    @component
+    Scenario: App の鍵と PAT の設定の両方がある場合に PR をマージすると、App のトークンを発行せずに PAT でボードを同期する
+      Given pecot-board-sync.yml があり、変数 PECOT_WORKFLOW_APP_CLIENT_ID と、true の PECOT_BOARD_SYNC_USE_PAT がある
+      When 同じリポのブランチの PR がマージされ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then sync の job の if が真になり、sync の job が動く
+      And sync の job の App のトークンを発行する step がスキップされる
+      And sync の job は、App のトークンが無い場合に secret PECOT_BOARD_SYNC_TOKEN でボードを同期する

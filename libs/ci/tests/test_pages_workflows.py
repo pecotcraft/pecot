@@ -33,11 +33,10 @@ _RULESETS = _REPO_ROOT / ".github/rulesets"
 _SITE_PATHS = [
     "libs/interface-spec/docs/**",
     "libs/interface-spec/targets.json",
-    "libs/interface-spec/project.json",
     "plugins/*/interface/**",
     "libs/actions/interface/**",
-    "plugins/**/features/**",
-    "libs/actions/**/features/**",
+    "**/features/*.feature",
+    "**/project.json",
     "plugins/*/skills/*/SKILL.md",
     "actions/workflows/*.yml",
     "libs/interface-spec/src/**",
@@ -148,17 +147,22 @@ def test_build_paths_cover_every_interface_directory() -> None:
 
 @allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。plugins/ と libs/actions/ の `.feature` と、スキルの `SKILL.md` を材料にします。`actions/workflows/` のワークフローと、`interface-spec requirements` のコードも材料にします。"""
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、すべての project の `.feature`・`project.json` と、スキルの `SKILL.md` です。`actions/workflows/` のワークフローと、`interface-spec requirements` のコードも材料にします。"""
     with given_step(
-        "pages-build.yml と、追跡している plugins/・libs/actions/ の .feature・SKILL.md・ワークフローがある"
+        "pages-build.yml と、すべての project の .feature・project.json と、SKILL.md とワークフローがある"
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "libs/actions")
+            for base in ("plugins", "libs", ".githooks")
             for p in (_REPO_ROOT / base).glob("**/features/*.feature")
             if "node_modules" not in p.parts
         )
         assert features
+        projects = [".githooks/project.json"] + sorted(
+            str(p.relative_to(_REPO_ROOT))
+            for base in ("plugins", "libs")
+            for p in (_REPO_ROOT / base).glob("*/project.json")
+        )
     with when_step("要件の材料のファイルを集める"):
         skills = sorted(
             str(p.relative_to(_REPO_ROOT))
@@ -171,6 +175,8 @@ def test_build_paths_cover_requirement_sources() -> None:
         assert workflows
         files = [
             *features,
+            *projects,
+            ".githooks/features/a.feature",
             *skills,
             *workflows,
             "libs/interface-spec/src/domain/requirements.ts",

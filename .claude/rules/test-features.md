@@ -116,7 +116,7 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
 
 ## 要件の識別子
 
-プラグインと Action の `.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
+`.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
 
 - 計画で合意した Rule を `.feature` に足すときは、`Rule:` の行の直前の行に、要件の識別子 `@req-<ファイル名>-<番号>` を 1 つ付ける
   - ファイル名は、Rule を足す `.feature` の名前から `.feature` を除いたもの。使える文字は英小文字・数字・`_`・`-` だけ
@@ -149,7 +149,7 @@ Feature は、nx の project ごとに 1 セット作成します。1 セット�
   - `.feature` は `inputs` に含めない。`libs/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
   - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。CI が、テスト環境を確保する前に、前の結果を使用できるかを確かめるために渡す
-- pecot-visual の `test-features` は、`@eval` の無い Scenario をすべて実行する
+- pecot-visual と workflow-core の `test-features` は、`@eval` の無い Scenario をすべて実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

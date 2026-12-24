@@ -134,25 +134,26 @@ describe('validate', () => {
 
 describe('requirements', () => {
   it('このリポの要件は、どれも載せるページの主題を 1 つ持ち、0 で終了する', async () => {
-    await explains('`interface-spec requirements` コマンドのテストです。このリポを指定した場合に、標準エラーに何も出力せず、出力する要件のすべてが製品・項目・スキル・ワークフローのいずれかの主題を持つことを確認します。')
+    await explains('`interface-spec requirements` コマンドのテストです。このリポを指定した場合に、標準エラーに何も出力せず、出力する要件のすべてが製品・項目・スキル・ワークフロー・project のいずれかの主題を持つことを確認します。')
     const root = givenStepSync('このリポがある', () => defaultRoot())
     const result = await whenStep('リポジトリを指定して requirements を実行する', () => call('requirements', '--root', root))
     thenStepSync('標準エラーが空で、すべての要件が主題を持ち、終了コード 0 で終了する', () => {
       const parsed: unknown = JSON.parse(result.stdout)
       const kinds = Array.isArray(parsed) ? parsed.map((item: { subject?: { kind?: unknown } }) => item.subject?.kind) : []
-      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill', 'workflow'].includes(String(kind))) })
+      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill', 'workflow', 'project'].includes(String(kind))) })
         .toEqual({ code: 0, stderr: '', unknown: [] })
     })
   })
 
   it('主題の名前でない Feature の `.feature` がどの製品にも無いと、場所を 1 行出力し、1 で終了する', async () => {
-    await explains('`interface-spec requirements` コマンドのテストです。Feature の名前が主題の名前でない `@req` の Rule を、製品でない `plugins/alpha/` が持つ場合を扱います。その場所を示す 1 行を標準エラーへ出力し、終了コード 1 で終了することを確認します。')
-    const root = await givenStep('主題の名前でない Feature の Rule を、製品でない plugins/alpha/ に持つ git のリポジトリがある', async () => {
+    await explains('`interface-spec requirements` コマンドのテストです。Feature の名前が主題の名前でない `@req` の Rule を、`targets.json` に無いプラグインの `plugins/alpha/` が持つ場合を扱います。その場所を示す 1 行を標準エラーへ出力し、終了コード 1 で終了することを確認します。')
+    const root = await givenStep('主題の名前でない Feature の Rule を、targets.json に無いプラグインの plugins/alpha/ に持つ git のリポジトリがある', async () => {
       const created = await mkdtemp(path.join(tmpdir(), 'interface-spec-requirements-'))
       await mkdir(path.join(created, 'libs/interface-spec'), { recursive: true })
       await mkdir(path.join(created, 'plugins/alpha/features'), { recursive: true })
       await cp(path.join(defaultRoot(), 'libs/interface-spec/targets.json'), path.join(created, 'libs/interface-spec/targets.json'))
       await writeFile(path.join(created, 'plugins/alpha/features/a.feature'), 'Feature: alpha\n\n  @req-a-001\n  Rule: 要件\n\n    @component\n    Scenario: S\n      Given 前\n      When 操作\n        """\n        x\n        """\n      Then 後\n')
+      await writeFile(path.join(created, 'plugins/alpha/project.json'), '{ "name": "alpha", "tags": ["type:plugin"] }\n')
       await exec('git', ['init', '-q'], { cwd: created })
       await exec('git', ['add', '-A'], { cwd: created })
       return created

@@ -179,24 +179,15 @@ Feature: slide_convert
   Rule: slide_convert は、必要なソフトウェア・talk-dir・出力先に問題があると、PPTX を作成せずに、問題ごとの対処の方法をエラーで返す
 
     @component-integration
-    Scenario: 実行時依存がインストールされていないと、runtime_setup の呼び出しを案内する
-      Given talk-dir `/work/talk` があり、実行時依存がインストールされていない
+    Scenario: 実行時依存をインストールできないと、PPTX を作成せずに、対処の方法を返す
+      Given talk-dir `/work/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
         """
-      Then 結果の `isError` が `true`、`kind` が `runtime-dependencies-not-installed` になる
-      And 結果の `detail` に、`runtime_setup` の呼び出しが案内され、`/work/talk.pptx` は作成されない
-
-    @component-integration
-    Scenario: Chromium がインストールされていないと、runtime_setup の呼び出しを案内する
-      Given talk-dir `/work/talk` と実行時依存があり、Chromium がインストールされておらず、Chromium の自動のダウンロードを有効にしていない
-      When エージェントが `slide_convert` を次の入力で呼び出す
-        """
-        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `chromium-not-installed` になる
-      And 結果の `detail` に、`runtime_setup` の呼び出しが案内され、`/work/talk.pptx` は作成されない
+      Then 結果の `isError` が `true`、`kind` が `runtime-install-failed` になる
+      And 結果の `detail` に、ネットワークとプロキシの設定の確認が記載される
+      And `/work/talk.pptx` は作成されない
 
     @component-integration
     Scenario: slides.md が存在しないディレクトリを指定すると、talk-dir の指定を案内する

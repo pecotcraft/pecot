@@ -1,5 +1,5 @@
 // 実行時依存を探すルート。同梱（プラグインルートの node_modules）→ 永続層（`${データ置き場}/mcp-dist`）の順。
-// 重い依存は npx の起動時に入れきれない（631MB・37 秒）ので、`runtime_setup` が永続層へ取得する。
+// 重い依存は npx の起動時に入れきれない（631MB・37 秒）ので、必要とするツールが永続層へ取得する。
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -114,43 +114,11 @@ export function pluginDependencyRoot(): string {
 }
 
 /**
-Chromium 取得のロックと OS ライブラリ確認の印を置くディレクトリ（実在する依存ルートの node_modules）。
-*/
-export function stateFileDirectory(): string | undefined {
-  return existingDependencyNodeModules()
-}
-
-/**
 依存を探すルート（`node_modules` を持つ側のディレクトリ）を、同梱 → 永続層の順に返す。
 */
 export function dependencyRoots(): readonly string[] {
   return [pluginDependencyRoot(), runtimeDependencyRoot()]
     .filter((root): root is string => root !== undefined)
-}
-
-/**
-与えられたルート列のうち、`node_modules` が実在する最初のものの `node_modules`。
-
-存在だけを見てよいのは、取得ロックの置き場所を決めるときだけ。
-flock(1) は、親ディレクトリが実在しないとロックファイルを作れない。
-「実行時依存が揃っているか」の判定には使わない。
-そちらは areProbesResolvableWithin で、代表パッケージの解決可否を見る。
-どこにも無ければ undefined。
-*/
-function firstExistingNodeModules(roots: readonly string[]): string | undefined {
-  for (const root of roots) {
-    const candidate = path.join(nodeModulesHolder(root), 'node_modules')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 参照先は node_modules のみ
-    if (existsSync(candidate)) return candidate
-  }
-  return undefined
-}
-
-/**
-実在する依存ルートの `node_modules`（プラグインルート → 永続層の順）。
-*/
-export function existingDependencyNodeModules(): string | undefined {
-  return firstExistingNodeModules(dependencyRoots())
 }
 
 /**
@@ -202,7 +170,7 @@ function resolveFrom(bases: readonly string[], specifier: string): string | unde
 /**
 実行時依存が引けないときに利用者へ示す回復手段。
 */
-export const DEPENDENCY_RECOVERY_HINT = 'call the `runtime_setup` tool (it fetches the runtime dependencies)'
+export const DEPENDENCY_RECOVERY_HINT = 'call `slide_create`, `slide_sync`, `slide_dev` or `slide_convert` again (they install the missing runtime dependencies)'
 
 /**
 実行時依存が揃っているかの判定に使う specifier。
@@ -282,7 +250,7 @@ function readRuntimeInstallStamp(): string | undefined {
 
 同梱依存（プラグイン配布）を先に見る。
 本モジュール自身の位置も基準に含めるのは、CLAUDE_PLUGIN_ROOT が立っていなくても、同梱の node_modules から引けるため。
-env の有無で「未取得」と誤判定して、`runtime_setup` が 600MB の npm install を始めるのを防ぐ。
+env の有無で「未取得」と誤判定して、600MB の npm install を始めるのを防ぐ。
 単体配布では、本モジュールは `_npx/<hash>/node_modules/<pkg>/cli/dist/infra/_shared/` にある。
 隣の node_modules には起動層しか無いので、この基準では解決できず永続層へ降りる。
 

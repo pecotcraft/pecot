@@ -32,6 +32,10 @@ import { fetchTheme } from '../../infra/slidev-theme/store.js'
 export interface ThemeLinkContext {
   readonly signal?: AbortSignal | undefined
   readonly warn?: ((message: string) => void) | undefined
+  /**
+  実行時依存を使える状態にする。talk-dir を確かめた後、テーマの取得の前に呼ぶ。
+  */
+  readonly prepareRuntime?: (() => Promise<void>) | undefined
 }
 
 export interface LinkedThemeDependencies {
@@ -56,6 +60,7 @@ export interface LinkedThemeDependencies {
   */
   readonly warn?: (message: string) => void
   readonly signal?: AbortSignal
+  readonly prepareRuntime?: () => Promise<void>
 }
 
 export interface EnsureThemeLinkedResult {
@@ -152,6 +157,7 @@ export async function ensureTalkThemeLinked(
       'unknown',
     )
   }
+  await dependencies.prepareRuntime?.()
   const fetched = await dependencies.fetchTheme(spec, {
     storeRoot,
     baseDirectory: talkDirectory,
@@ -205,5 +211,6 @@ export function linkedThemeDefaultDependencies(
     syncGeneratedFiles,
     ...(context.warn !== undefined && { warn: context.warn }),
     ...(context.signal !== undefined && { signal: context.signal }),
+    ...(context.prepareRuntime !== undefined && { prepareRuntime: context.prepareRuntime }),
   }
 }

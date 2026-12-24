@@ -81,7 +81,7 @@ draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になってい
 警告ありの成功は原因が分かれるので、`pngFailed` と `warnings`（警告の文の配列）で判別する。
 
 - `pngFailed` が `true`（`png` が `null`）: 表示用 HTML は生成済みだが、PNG を生成できていない。原因は `warnings` のうち `PNG export failed: ...` で始まる文から判別する。
-  Chromium 未取得なら `pecot-visual` サーバの `runtime_setup` を呼んで取得してから `drawio_create` を再実行する。それ以外（描画タイムアウト等）は `drawio_create` の再実行を 1 回だけ試し、それでも失敗するなら PNG 無しの旨を報告に含める
+  ブラウザを準備できなかった失敗なら、警告の文にある対処の方法を報告に含める。それ以外（描画タイムアウト等）は `drawio_create` の再実行を 1 回だけ試し、それでも失敗するなら PNG 無しの旨を報告に含める
 - `pngFailed` が `false`: 通常の警告で、表示用 HTML と PNG の生成は成功している。`warnings` の警告の文を確認したうえで処理を継続する（失敗扱いにしない）。
   警告の文が名指しした mxCell を、その文の指示どおりに直し、ステップ 2-3 を再実行する
 
@@ -114,7 +114,7 @@ PDF は `out_path` の拡張子を `.pdf` に置換した兄弟ファイル（`d
 
 `drawio_export` が失敗したときは、次のとおりに扱う。HTML と PNG はできているので、図の作成を失敗として返さない。
 
-- `chromium-not-installed` のエラー: `pecot-visual` サーバの `runtime_setup` を呼んで取得してから、`drawio_export` を再実行する
+- `chromium-install-failed` と `chromium-host-deps-missing` のエラー: エラーの `detail` にある対処の方法を、報告の `PDF File` に記載する
 - ほかのエラーと、`pdfFailed` が `true` の結果: `drawio_export` の再実行を 1 回だけ試す。それでも失敗したら、報告の `PDF File` に PDF が無いことと、エラーか警告の文を書く
 
 ## 出力形式

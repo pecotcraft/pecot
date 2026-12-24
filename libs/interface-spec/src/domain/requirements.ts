@@ -27,15 +27,16 @@ export interface FeatureFile {
   readonly document: DocumentLike
 }
 
-// サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキル、workflow は pecot-actions のワークフローのページ
+// サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキルのページ。
+// workflow は pecot-actions のワークフロー、project は「開発ツール」のページ
 export interface Subject {
-  readonly kind: 'product' | 'item' | 'skill' | 'workflow'
-  // 製品の名前（targets.json のキー）。スキルは plugins/ の下のディレクトリの名前
+  readonly kind: 'product' | 'item' | 'skill' | 'workflow' | 'project'
+  // 製品の名前（targets.json のキー）。スキルは plugins/ の下のディレクトリの名前、project は project.json の name
   readonly product: string
   readonly name: string
-  // エラーに出す主題の種類（product・MCP tool・Action・skill・workflow）
+  // エラーに出す主題の種類（product・MCP tool・Action・skill・workflow・project）
   readonly label: string
-  // 製品のディレクトリ（`plugins/<名前>`・`libs/actions`）。product だけが持つ
+  // 製品か project のディレクトリ。product と project だけが持つ
   readonly root?: string | undefined
 }
 
@@ -64,8 +65,6 @@ export interface Requirements {
 
 const REQUIREMENT = /^@(req-[\d_a-z-]+-\d{3,})$/u
 const LEVELS = new Set(['component', 'component-integration', 'system-integration', 'system'])
-// サイトに載せる配布物の置き場。libs/ の要件は、重複の検査にだけ使う
-const DISTRIBUTED = /^(?:plugins|libs\/actions)\//u
 
 interface Found {
   readonly id: string
@@ -109,13 +108,16 @@ function describe(subject: Subject): string {
   return subject.kind === 'product' ? `product '${subject.name}'` : `${subject.label} '${subject.name}' of ${subject.product}`
 }
 
-// 主題の名前でない Feature の要件は、`.feature` を配置した製品の共通仕様のページに載せる
-function productOf(filePath: string, subjects: readonly Subject[]): Subject | undefined {
-  return subjects.find(subject => subject.root !== undefined && filePath.startsWith(`${subject.root}/`))
+// `.feature` を配置した製品か project。入れ子なら、`.feature` に最も近いディレクトリのものにする
+function ownerOf(filePath: string, subjects: readonly Subject[]): Subject | undefined {
+  const depth = (subject: Subject): number => subject.root?.length ?? 0
+  const [nearest] = subjects
+    .filter(subject => subject.root !== undefined && filePath.startsWith(`${subject.root}/`))
+    .toSorted((a, b) => depth(b) - depth(a))
+  return nearest
 }
 
-// 識別子の付与された Rule を集め、Feature の名前と `.feature` の場所から、載せるページの主題を決める。
-// 重複は libs/ を含む全部で見るが、返す要件と主題の検査は plugins/・libs/actions/ だけにする
+// 識別子の付与された Rule を集め、Feature の名前と `.feature` の場所から、載せるページの主題を決める
 export function buildRequirements(files: readonly FeatureFile[], subjects: readonly Subject[]): Requirements {
   const seen = new Map<string, { readonly file: string, readonly line: number }>()
   const problems: string[] = []
@@ -125,10 +127,9 @@ export function buildRequirements(files: readonly FeatureFile[], subjects: reado
       const first = seen.get(id)
       if (first === undefined) seen.set(id, { file: file.path, line: tagLine })
       else problems.push(`${file.path}:${String(tagLine)}: requirement id '@${id}' is also used at ${first.file}:${String(first.line)}`)
-      if (!DISTRIBUTED.test(file.path)) continue
       const where = `${file.path}:${String(rule.location.line)}`
-      const matched = subjects.filter(subject => subject.name === feature)
-      const [subject = productOf(file.path, subjects)] = matched
+      const matched = subjects.filter(subject => subject.kind !== 'project' && subject.name === feature)
+      const [subject = ownerOf(file.path, subjects)] = matched
       if (subject === undefined) {
         problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action, skill or workflow, and the file is in no product`)
         continue

@@ -66,6 +66,7 @@ _INCLUDED = [
     "scenario-runs:test-lib",
     "text-rules:test-features",
     "text-rules:test-lib",
+    "workflow-core:test-features",
     "workflow-core:test-lib",
 ]
 
