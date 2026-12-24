@@ -211,22 +211,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
       work_group: 省くと、Athena のワークグループの決め方に従います。
-    behaviors:
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-01
-        pattern: event
-        statement: '参照専用のクエリを渡して呼ぶと、awscli の `athena start-query-execution` を実行し、クエリ実行 ID を含む JSON 出力の項目を結果の最上位に載せて返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-02
-        pattern: unwanted
-        statement: 'もし `query_string` が参照専用でないなら、awscli を起動せず `not-allowed` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-03
-        pattern: unwanted
-        statement: 'もし `query_string` が複数の文を含むなら、awscli を起動せず `not-allowed` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-04
-        pattern: unwanted
-        statement: 'もし `catalog` を `database` なしで渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-05
-        pattern: unwanted
-        statement: 'もし `database`・`catalog`・`output_location` に `,` `=` `{` `}` を含むなら、awscli を起動せず `invalid-input` の失敗を返します'
+    behaviors: []
   PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS:
     summary: CloudWatch のメトリクス 1 つのデータポイントを返します。
     arguments:

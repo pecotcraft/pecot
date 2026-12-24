@@ -1,3 +1,39 @@
+# 7.0.0 (2026-12-24)
+
+### 🚀 Features
+
+- v-evidence は、選択肢を表示せずに既定の値で xlsx を作成し、パスと件数を報告する。有効な画像が無いときだけ、画像の場所を 1 文で尋ねる。 ([#1437](https://github.com/pecotcraft/pecot/pull/1437), [#1435](https://github.com/pecotcraft/pecot/issues/1435))
+
+### 🩹 Fixes
+
+- 取り消したツールの呼び出しの処理を停止し、結果のファイルを作成しないように修正する。 ([#1496](https://github.com/pecotcraft/pecot/pull/1496), [#1315](https://github.com/pecotcraft/pecot/issues/1315))
+  ほかの呼び出しの完了を待つ間に取り消した呼び出しは、実行しない。
+
+- プラグインとライブラリの中の **スクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1449](https://github.com/pecotcraft/pecot/pull/1449), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- 使われていない **PPTX とページの比較のスクリプト**（`scripts/pptx-compare`・`scripts/page-compare`）を削除する。 ([#1449](https://github.com/pecotcraft/pecot/pull/1449), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- リポの中の **CI とリリースのスクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1446](https://github.com/pecotcraft/pecot/pull/1446), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- 開発用の設定で、**`.feature` と step 定義の置き場所** を、project の直下の `features/` に変更する。 ([#1473](https://github.com/pecotcraft/pecot/pull/1473), [#1453](https://github.com/pecotcraft/pecot/issues/1453))
+  pecot-workflow の PR のテンプレートの例は、`.feature` のパスを `features/` に変更する。
+  プラグインの動作は変わらない。
+
+- `postcss-selector-parser` を 7.1.7 から 7.2.1 に更新。 ([#1457](https://github.com/pecotcraft/pecot/pull/1457))
+- 開発用の設定で、**テストの target の名前** を `test-<分類>` の形にそろえる。 ([#1468](https://github.com/pecotcraft/pecot/pull/1468), [#1458](https://github.com/pecotcraft/pecot/issues/1458))
+  分類は `mcp`・`skills`・`hooks`・`release`・`features`・`assets`・`docs`・`lib` の 8 つにする。
+  プラグインの動作は変わらない。
+
+- スキルの SKILL.md と references の形をそろえる。手順は変更しない。 ([#1490](https://github.com/pecotcraft/pecot/pull/1490), [#1480](https://github.com/pecotcraft/pecot/issues/1480))
+  特定の場面でだけ使う手順を references に移し、100 行を超える references に目次を追加する。
+
+### ⚠️  Breaking Changes
+
+- `drawio_export` の `print_hash` と `sourceSha256`、SVG に埋め込むハッシュを削除する。 ([#1478](https://github.com/pecotcraft/pecot/pull/1478), [#1302](https://github.com/pecotcraft/pecot/issues/1302))
+  `print_hash` を指定しても無視し、SVG と PDF を書き出す。
+  `out_path` の拡張子が `.svg` 以外ならエラーにする。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.2.0 (2026-12-22)
 
 ### 🚀 Features
