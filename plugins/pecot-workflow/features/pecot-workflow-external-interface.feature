@@ -593,3 +593,17 @@ Feature: 外部インタフェース
         {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
         """
       Then ローカルの `main` の先頭のコミットが変化しない
+
+  @req-pecot-workflow-external-interface-014
+  Rule: 名前の末尾が _check のツールは、GitHub に接続せず、reads に指定された読み取りの結果だけで確認する
+
+    @component-integration
+    Scenario: GitHub に接続できない環境でも、branch_check は確認の結果を返す
+      Given GitHub に接続できない
+      And プロジェクトの設定で、`acme/demo` の開発ブランチが `main` になっている
+      And `acme/demo` の `#7` が開いていて、前提の Issue が無い
+      When エージェントが `branch_check` を、`branch` が `feat/7`、`base` が `main` の次の入力で呼び出す
+        """
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "base": "main", "reads": {"issues": ["<#7 の読み取りの結果>"], "blocked_by": ["<#7 の前提の読み取りの結果>"]}}}
+        """
+      Then 結果の `isError` が `false` で、`problems` が空になる

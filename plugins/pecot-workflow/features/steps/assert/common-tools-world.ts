@@ -187,15 +187,16 @@ export function sandboxOf(world: World, host: string, branches: Scenario['setup'
 /**
 git の実物を使わず、決まった出力を返すコマンドを PATH の先頭に置く
 */
-export function fakeGit(world: World, repository: string): string {
+export function fakeGit(world: World, repository: string, slug = 'acme/demo'): string {
   const bin = temporaryDirectory(world)
   const script = String.raw`#!/bin/sh
 case "$*" in
   "rev-parse --show-toplevel") printf '%s\n' '${repository}' ;;
+  "rev-parse --is-inside-work-tree") echo true ;;
   "rev-parse --abbrev-ref HEAD") echo main ;;
   "rev-parse --git-dir"|"rev-parse --git-common-dir") echo .git ;;
   "remote") echo origin ;;
-  "remote get-url origin") echo git@ghes.example.com:acme/demo.git ;;
+  "remote get-url origin") echo git@ghes.example.com:${slug}.git ;;
   "worktree list") printf '%s  0123456 [main]\n' '${repository}' ;;
   *) exit 1 ;;
 esac
@@ -203,6 +204,19 @@ esac
   writeFileSync(path.join(bin, 'git'), script)
   chmodSync(path.join(bin, 'git'), 0o755)
   return bin
+}
+
+/**
+同じプロセスのサーバの PATH を、git のテストダブルだけのディレクトリにする。実物の git と gh は起動できない
+*/
+export function useFakeGit(world: World, slug?: string): void {
+  const state = stateOf(world)
+  const previous = process.env['PATH']
+  process.env['PATH'] = fakeGit(world, state.project, slug)
+  state.closers.push(() => {
+    if (previous === undefined) delete process.env['PATH']
+    else process.env['PATH'] = previous
+  })
 }
 
 // サーバとのつなぎ
