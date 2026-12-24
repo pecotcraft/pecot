@@ -2,7 +2,7 @@
 Feature: w-ready
 
   @req-w-ready-001
-  Rule: w-ready は、Epic か Tracker の次のサブタスクを 1 件計画し、Issue に起票する
+  Rule: w-ready は、依頼された作業か、Epic か Tracker の次のサブタスクを 1 件計画し、Issue に起票する
 
     Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
@@ -100,7 +100,7 @@ Feature: w-ready
   Rule: w-ready は、前提のあるサブタスクを Blocked の列に配置し、前提の無いサブタスクを Ready の列に配置する
 
   @req-w-ready-003
-  Rule: 依頼から親の Epic か Tracker を特定できないとき、w-ready は Backlog の列にある Epic と Tracker の一覧を提示する。利用者には、どの Issue の下に作成するかを尋ねる
+  Rule: 依頼に親の指定が無いとき、w-ready は、依頼の作業を目的に含む Epic か Tracker を親にし、無ければ親の無い Issue を作成する。利用者には、判断の結果と理由を提示する
 
   @req-w-ready-004
   Rule: 依頼と同じ内容のサブタスクが、親の下の Pending・Blocked・Ready・Active・In Review のいずれかの列にあるとき、w-ready は起票の内容を作成せず利用者に確認する
@@ -112,7 +112,7 @@ Feature: w-ready
   Rule: w-ready は、サブタスクの題の番号を、親の sub-issue の題で使われている番号の最大値に 1 を足した 2 桁の数にする
 
   @req-w-ready-007
-  Rule: w-ready は、Issue を作成する前に、題・本文・前提・Issue を配置する列をすべて提示し、起票してよいかを利用者に確認する。利用者に提示した内容を修正したときは、もう一度確認する
+  Rule: 「起票して」と依頼されると、w-ready は起票の内容を提示し、利用者の確認の後に Issue を作成して終了する。提示した内容を修正したときは、もう一度確認する。「直して」「作って」と依頼されると、確認せずに Issue を作成し、w-active で計画の承認の依頼まで進む
 
   @req-w-ready-008
   Rule: w-ready は、利用者が pecot-lane の値を指定したときだけ、その値を Issue に設定する
