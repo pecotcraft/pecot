@@ -1,9 +1,9 @@
 // slide_sync の domain ロジック。
 //
 // 役割は次の 2 つ。
-// - `assertTalkDirectory`: 絶対パスチェック + dir 存在 + slides.md 存在を、usage / runtime error に振り分ける。
+// - `assertProjectDirectory`: 絶対パスチェック + dir 存在 + slides.md 存在を、usage / runtime error に振り分ける。
 //   infra fs helper を呼ぶが、infra → domain の逆依存は作らない。
-// - `runSlideSync`: talk-dir を 3 通りに分けて、sync の工程をオーケストレーションする。
+// - `runSlideSync`: Slidev のプロジェクトを 3 通りに分けて、sync の工程をオーケストレーションする。
 //   移行前（テンプレートのコピーを持つ形）に `theme` を渡すと、テーマを参照する形へ移す。
 //   移行済みと `node_modules_only` は、テーマの取得と node_modules の張り直しだけを行う。
 //   `pecot-theme.json` を持つテーマの dir は、移行前に入れず usage error で止める。
@@ -12,10 +12,10 @@ import path from 'node:path'
 
 import { SoftwareUnavailableError } from '../_shared/software-unavailable.js'
 import { isThemeError } from '../slidev-theme/error-reason.js'
-import { themeRootMessage, type TalkThemeKind } from '../slidev-theme/talk-theme.js'
+import { themeRootMessage, type ProjectThemeKind } from '../slidev-theme/project-theme.js'
 import { SlideCreateRuntimeError } from './errors.js'
 import type { ViteConfigOptions } from './generated-files.js'
-import { talkPackageJsonSource } from './package-json.js'
+import { projectPackageJsonSource } from './package-json.js'
 import { setSlidesTheme } from './slides-md.js'
 
 export type SlideSyncUsageReason
@@ -28,7 +28,7 @@ export type SlideSyncUsageReason
 export type SlideSyncRuntimeReason
   = 'dir-not-found'
     | 'not-a-directory'
-    | 'not-talk-dir'
+    | 'not-slidev-project'
     | 'migrate-failed'
     | 'symlink-failed'
     | 'unknown'
@@ -68,18 +68,18 @@ export interface NodeModulesLinkSummary {
 }
 
 export interface SlideSyncFsAdapter {
-  readonly talkDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
+  readonly projectDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
   readonly doesSlidesMdExist: (directory: string) => Promise<boolean>
-  readonly readSlidesMd: (talkDirectory: string) => Promise<string>
-  readonly writeSlidesMd: (talkDirectory: string, content: string) => Promise<void>
+  readonly readSlidesMd: (projectDirectory: string) => Promise<string>
+  readonly writeSlidesMd: (projectDirectory: string, content: string) => Promise<void>
   /**
-  テンプレート由来の名前を消し、消した名前（talk-dir からの相対パス）を返す。
+  テンプレート由来の名前を消し、消した名前（Slidev のプロジェクトからの相対パス）を返す。
   */
-  readonly removeTemplateEntries: (talkDirectory: string) => Promise<readonly string[]>
-  readonly writePackageJson: (talkDirectory: string, content: string) => Promise<void>
-  readonly syncGeneratedFiles: (talkDirectory: string, options: Readonly<ViteConfigOptions>) => Promise<readonly string[]>
+  readonly removeTemplateEntries: (projectDirectory: string) => Promise<readonly string[]>
+  readonly writePackageJson: (projectDirectory: string, content: string) => Promise<void>
+  readonly syncGeneratedFiles: (projectDirectory: string, options: Readonly<ViteConfigOptions>) => Promise<readonly string[]>
   readonly linkNodeModules: (
-    talkDirectory: string,
+    projectDirectory: string,
     dependencyRoot: string,
     themes: readonly NodeModulesThemeLink[],
   ) => Promise<NodeModulesLinkSummary>
@@ -89,13 +89,13 @@ export interface SlideSyncDomainOptions {
   readonly directory: string
   readonly nodeModulesOnly: boolean
   /**
-  移行先のテーマの指定（git の指定か `file:`）。移行前の talk-dir にだけ使う。
+  移行先のテーマの指定（git の指定か `file:`）。移行前の Slidev のプロジェクトにだけ使う。
   */
   readonly theme?: string | undefined
 }
 
 /**
-sync が行った処理。`migrate` は移行前の talk-dir をテーマを参照する形へ移したこと、
+sync が行った処理。`migrate` は移行前の Slidev のプロジェクトをテーマを参照する形へ移したこと、
 `relink` はテーマの取得と node_modules の張り直しだけ。
 */
 export type SlideSyncMode = 'migrate' | 'relink'
@@ -106,11 +106,11 @@ export interface SlideSyncSummary {
   readonly nodeModulesOnly: boolean
   readonly mode: SlideSyncMode
   /**
-  張ったテーマ。`spec` は package.json に書いた指定。テーマを参照しない talk-dir の張り直しでは undefined。
+  張ったテーマ。`spec` は package.json に書いた指定。テーマを参照しない Slidev のプロジェクトの張り直しでは undefined。
   */
   readonly theme: LinkedTheme | undefined
   /**
-  移行で消した名前（talk-dir からの相対パス）。移行以外は空。
+  移行で消した名前（Slidev のプロジェクトからの相対パス）。移行以外は空。
   */
   readonly removed: readonly string[]
   /**
@@ -120,16 +120,16 @@ export interface SlideSyncSummary {
 }
 
 /**
-talk-dir マーカー検証。
+Slidev のプロジェクトのマーカー検証。
 - 絶対パスでない: `relative-dir` (usage error)。
 - 存在しない: `dir-not-found` (runtime error)。
 - ディレクトリでない: `not-a-directory` (runtime error)。
-- `slides.md` を含まない: `not-talk-dir` (runtime error)。
+- `slides.md` を含まない: `not-slidev-project` (runtime error)。
   誤って ~/Documents に sync を撒かないための marker check。
 */
-export async function assertTalkDirectory(
+export async function assertProjectDirectory(
   directory: string,
-  fs: Readonly<Pick<SlideSyncFsAdapter, 'talkDirectoryExists' | 'doesSlidesMdExist'>>,
+  fs: Readonly<Pick<SlideSyncFsAdapter, 'projectDirectoryExists' | 'doesSlidesMdExist'>>,
 ): Promise<void> {
   if (!path.isAbsolute(directory)) {
     throw new SlideSyncUsageError(
@@ -138,7 +138,7 @@ export async function assertTalkDirectory(
     )
   }
 
-  const info = await fs.talkDirectoryExists(directory)
+  const info = await fs.projectDirectoryExists(directory)
   if (!info.exists) {
     throw new SlideSyncRuntimeError(
       `directory not found: ${directory}`,
@@ -155,20 +155,20 @@ export async function assertTalkDirectory(
   const hasSlidesMd = await fs.doesSlidesMdExist(directory)
   if (!hasSlidesMd) {
     throw new SlideSyncRuntimeError(
-      `not a talk-dir (no slides.md): ${directory}; `
-      + 'specify a talk-dir created by slide_create',
-      'not-talk-dir',
+      `not a Slidev project (no slides.md): ${directory}; `
+      + 'specify a Slidev project created by slide_create',
+      'not-slidev-project',
     )
   }
 }
 
 /**
-張り直しだけを行う sync（`node_modules_only` と移行済みの talk-dir）が、テーマの取得と張り直しを任せる港。
-`theme` は張る対象のテーマで、テーマを参照しない talk-dir（`theme: none`）は undefined。
+張り直しだけを行う sync（`node_modules_only` と移行済みの Slidev のプロジェクト）が、テーマの取得と張り直しを任せる港。
+`theme` は張る対象のテーマで、テーマを参照しない Slidev のプロジェクト（`theme: none`）は undefined。
 `relinked` が true なら、すでに張り直しを終えている（`nodeModulesTarget` を持つ）。
 `regenerated` が true なら、本体の生成ファイル（`vite.config.ts`・`start.mjs`）を書き直している。
 */
-export type EnsureThemeLinkedPort = (talkDirectory: string) => Promise<{
+export type EnsureThemeLinkedPort = (projectDirectory: string) => Promise<{
   readonly relinked: boolean
   readonly regenerated: boolean
   readonly theme: LinkedTheme | undefined
@@ -185,7 +185,7 @@ export interface PreparedTheme {
   */
   readonly directory: string
   /**
-  talk-dir の package.json の `dependencies` に書く指定。
+  Slidev のプロジェクトの package.json の `dependencies` に書く指定。
   */
   readonly spec: string
   /**
@@ -197,33 +197,33 @@ export interface PreparedTheme {
 /**
 `theme` の指定を解釈し、依存ルートを確かめ、テーマを取得し、宣言を読む。何も書き換えない。
 */
-export type PrepareThemePort = (themeSpec: string, talkDirectory: string) => Promise<PreparedTheme>
+export type PrepareThemePort = (themeSpec: string, projectDirectory: string) => Promise<PreparedTheme>
 
 export interface SlideSyncDependencies {
   readonly dependencyRoot: string
   readonly fs: SlideSyncFsAdapter
   readonly ensureThemeLinked: EnsureThemeLinkedPort
   /**
-  talk-dir を移行済み・テーマの dir・移行前に分ける。
+  Slidev のプロジェクトを移行済み・テーマの dir・移行前に分ける。
   判定の失敗（package.json が読めないなど）は、何も書き換えずそのまま呼び出し元へ返す。
   */
-  readonly classifyTalk: (talkDirectory: string) => Promise<TalkThemeKind>
+  readonly classifyProject: (projectDirectory: string) => Promise<ProjectThemeKind>
   readonly prepareTheme: PrepareThemePort
 }
 
 function themeRequiredMessage(directory: string): string {
-  return `${directory} is a talk-dir from before migration that does not reference a theme; specify the theme to migrate to: `
+  return `${directory} is a Slidev project from before migration that does not reference a theme; specify the theme to migrate to: `
     + `call slide_sync with dir: ${directory}, theme: <theme-spec>`
 }
 
-const IGNORED_THEME_WARNING = 'theme was not used because this talk-dir already references a theme; '
+const IGNORED_THEME_WARNING = 'theme was not used because this Slidev project already references a theme; '
   + 'to change the theme or its version, edit the dependency in package.json and call slide_sync'
 
 /**
-sync の工程。talk-dir を 3 通りに分けて進める。
+sync の工程。Slidev のプロジェクトを 3 通りに分けて進める。
 
 - `node_modules_only`: 分けずに、テーマの取得と node_modules の張り直しだけを行う。
-  移行前の talk-dir は、テーマ無しで張り直す。`theme` との同時指定は usage error。
+  移行前の Slidev のプロジェクトは、テーマ無しで張り直す。`theme` との同時指定は usage error。
 - 移行済み: 張り直しだけを行う。依存の版を書き換えてから打てば、その版のテーマで張り直す。
   `theme` を渡しても使わず、警告に出す。
 - テーマの dir（`pecot-theme.json` を持つ）: 何も書き換えず usage error で止める。
@@ -239,7 +239,7 @@ export async function runSlideSync(
   options: Readonly<SlideSyncDomainOptions>,
   dependencies: Readonly<SlideSyncDependencies>,
 ): Promise<SlideSyncSummary> {
-  await assertTalkDirectory(options.directory, dependencies.fs)
+  await assertProjectDirectory(options.directory, dependencies.fs)
 
   if (options.nodeModulesOnly) {
     if (options.theme !== undefined) {
@@ -253,7 +253,7 @@ export async function runSlideSync(
   }
 
   // 判定の失敗は握らない。握って進むと、利用者の依存の行が失われる。
-  const kind = await dependencies.classifyTalk(options.directory)
+  const kind = await dependencies.classifyProject(options.directory)
   if (kind === 'migrated') {
     return await relink(options, dependencies, options.theme === undefined ? [] : [IGNORED_THEME_WARNING])
   }
@@ -311,7 +311,7 @@ async function migrate(
 ): Promise<SlideSyncSummary> {
   // 取得まで済ませる。ここで失敗しても、何も書き換えていない。
   const prepared = await dependencies.prepareTheme(themeSpec, directory)
-  const packageJson = talkPackageJsonSource({
+  const packageJson = projectPackageJsonSource({
     name: path.basename(path.resolve(directory)),
     themeName: prepared.name,
     themeSpec: prepared.spec,

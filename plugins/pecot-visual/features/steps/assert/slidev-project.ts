@@ -19,7 +19,7 @@ import { createSoftware, runtimeDoubles } from './required-software.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, withServer } from './visual.js'
 
-const TALK = '/work/talk'
+const PROJECT = '/work/talk'
 const THEME = '/work/theme'
 const INITIAL_PAGES = ['cover', 'section', 'end']
 const PATCHED_MARK = 'pecot-patched-dependency'
@@ -134,7 +134,7 @@ function placeLocalTheme(world: AssertWorld): string {
 
 async function placeProject(world: AssertWorld): Promise<void> {
   placeLocalTheme(world)
-  await create(world, TALK, `file:${THEME}`)
+  await create(world, PROJECT, `file:${THEME}`)
 }
 
 // Slidev のビルドの結果の JavaScript をつないだもの
@@ -205,12 +205,12 @@ Given(/^`\/work\/theme` のテーマの `pecot-theme\.json` に、`pptx\.linkCol
 
 Given(/^`\/work\/talk` に、利用者が編集したページのある Slidev のプロジェクトがある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  writeFileSync(inWork(this, `${TALK}/pages/cover.md`), EDITED_PAGE)
+  writeFileSync(inWork(this, `${PROJECT}/pages/cover.md`), EDITED_PAGE)
 })
 
 Given(/^`\/work\/talk` に、利用者が追加したページ `pages\/old\.md` のある Slidev のプロジェクトがある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  writeFileSync(inWork(this, `${TALK}/pages/old.md`), EDITED_PAGE)
+  writeFileSync(inWork(this, `${PROJECT}/pages/old.md`), EDITED_PAGE)
 })
 
 Given('テーマのリポジトリに接続できない', function (this: AssertWorld) {
@@ -220,12 +220,12 @@ Given('テーマのリポジトリに接続できない', function (this: Assert
 
 Given(/^`\/work\/talk` に Slidev のプロジェクトがあり、その中の `\/work\/talk\/theme` にテーマがある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  cpSync(inWork(this, THEME), inWork(this, `${TALK}/theme`), { recursive: true })
+  cpSync(inWork(this, THEME), inWork(this, `${PROJECT}/theme`), { recursive: true })
 })
 
 Given(/^`\/work\/talk` が存在しない$/, function (this: AssertWorld) {
   useInProcessServer(this)
-  assert.equal(existsSync(inWork(this, TALK)), false)
+  assert.equal(existsSync(inWork(this, PROJECT)), false)
 })
 
 Given('テーマのリポジトリに、タグ `v9.9.9` が無い', function (this: AssertWorld) {
@@ -257,12 +257,12 @@ Then(/^結果はエラーにならず、`projectDir` が `(\/work\/[^`]+)` に�
 })
 
 Then(/^`\/work\/talk\/slides\.md` は、`cover`・`section`・`end` のページをこの順に参照する$/, function (this: AssertWorld) {
-  const slides = readFileSync(inWork(this, `${TALK}/slides.md`), 'utf8')
+  const slides = readFileSync(inWork(this, `${PROJECT}/slides.md`), 'utf8')
   assert.deepEqual(slides.matchAll(/^src: (.+)$/gm).map(match => match[1]).toArray(), INITIAL_PAGES.map(name => `./pages/${name}.md`))
 })
 
 Then(/^`\/work\/talk` を Slidev でビルドすると、テーマのレイアウトで 3 枚のページが出力される$/, async function (this: AssertWorld) {
-  const output = await buildSlides(this, TALK)
+  const output = await buildSlides(this, PROJECT)
   assert.deepEqual({
     pages: output.matchAll(/([a-z]+)\.md__slidev_(\d+)/g).map(([, page = '', number = '']) => `${number}: ${page}`).toArray().toSorted(compareStrings),
     missing: [versionMark('v1.0.0'), 'section-title', PATCHED_MARK].filter(mark => !output.includes(mark)),
@@ -270,7 +270,7 @@ Then(/^`\/work\/talk` を Slidev でビルドすると、テーマのレイア�
 })
 
 Then(/^`\/work\/talk` が参照するテーマは、`\/work\/theme` を複製したものではなく、`\/work\/theme` そのものになる$/, function (this: AssertWorld) {
-  assert.equal(realpathSync(inWork(this, `${TALK}/node_modules/${FIXTURE_THEME_NAME}`)), realpathSync(inWork(this, THEME)))
+  assert.equal(realpathSync(inWork(this, `${PROJECT}/node_modules/${FIXTURE_THEME_NAME}`)), realpathSync(inWork(this, THEME)))
 })
 
 Then(/^`(\/work\/[^`]+)` を Slidev でビルドすると、`(v[^`]+)` のレイアウトで出力される$/, async function (this: AssertWorld, directory: string, tag: string) {
@@ -312,7 +312,7 @@ Then('結果の `warnings` に、リンクが PPTX に変換されないこと�
 
 Then(/^結果はエラーにならず、`\/work\/talk` にはテーマの見本から作成したページだけがある$/, function (this: AssertWorld) {
   assertSucceeded(this)
-  assert.deepEqual(readdirSync(inWork(this, `${TALK}/pages`)).toSorted(compareStrings), INITIAL_PAGES.map(name => `${name}.md`).toSorted(compareStrings))
+  assert.deepEqual(readdirSync(inWork(this, `${PROJECT}/pages`)).toSorted(compareStrings), INITIAL_PAGES.map(name => `${name}.md`).toSorted(compareStrings))
 })
 
 function assertGuide(world: AssertWorld, pattern: RegExp): void {
@@ -321,7 +321,7 @@ function assertGuide(world: AssertWorld, pattern: RegExp): void {
 
 function assertGuideWithoutProject(world: AssertWorld, pattern: RegExp): void {
   assertGuide(world, pattern)
-  assert.equal(existsSync(inWork(world, TALK)), false)
+  assert.equal(existsSync(inWork(world, PROJECT)), false)
 }
 
 Then('結果の `detail` に、テーマを `project_dir` の外に移動するか、別の `project_dir` を指定することが記載される', function (this: AssertWorld) {

@@ -15,7 +15,7 @@ import { redundantExpression } from './redundant-expression.ts';
 const templateRoot = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 
 // 規則が `pages/_references` を実ファイルで探す。
-// そのため、fixture deck の references を写した talk-dir を同期で組む。
+// そのため、fixture deck の references を写した Slidev のプロジェクトを同期で組む。
 // （RuleTester の case は定義時に filename が要る）。
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'text-constraints-rt-'));
 afterAll(() => {

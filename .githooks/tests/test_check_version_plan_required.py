@@ -1654,10 +1654,10 @@ def test_real_07_pass_dev_only_files_without_plan(real_nx: _RealNx) -> None:
 
 
 @allure.title(
-    "実際の nx で、利用者の talk-dir に写す slidev の eslint 設定の変更は、数えて失敗する"
+    "実際の nx で、利用者の Slidev のプロジェクトに写す slidev の eslint 設定の変更は、数えて失敗する"
 )
 def test_real_08_block_slidev_eslint_config(real_nx: _RealNx) -> None:
-    """実際の nx を使い、`assets/slidev/eslint.config.js` を変更する場合のテストです。利用者の talk-dir に写すファイルのため、終了コード 1 で終わり、`release group [pecot-visual]` を出力することを確認します。"""
+    """実際の nx を使い、`assets/slidev/eslint.config.js` を変更する場合のテストです。利用者の Slidev のプロジェクトに写すファイルのため、終了コード 1 で終わり、`release group [pecot-visual]` を出力することを確認します。"""
     with given_step("slidev の eslint.config.js を変更して commit したリポがある"):
         real_nx.case("real-08")
         config = real_nx.probe / "plugins/pecot-visual/assets/slidev/eslint.config.js"

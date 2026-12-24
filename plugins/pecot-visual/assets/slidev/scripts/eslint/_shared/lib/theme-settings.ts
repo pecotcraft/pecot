@@ -5,7 +5,7 @@
 export const THEME_SETTINGS_KEY = 'slidev-theme';
 
 export interface ThemeLintSettings {
-  /** references/ を探すディレクトリ。先頭が優先（talk-dir 側が先） */
+  /** references/ を探すディレクトリ。先頭が優先（Slidev のプロジェクト側が先） */
   referencesDirectories: readonly string[];
   /** レイアウト名 -> 図の枠寸法 (px) */
   panels: Readonly<Record<string, { width: number; height: number }>>;

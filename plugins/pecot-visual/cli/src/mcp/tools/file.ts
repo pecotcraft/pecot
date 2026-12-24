@@ -19,7 +19,7 @@ import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import type { DeckLintInput } from '../../domain/slidev-theme/deck-lint-input.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import { referencesDirectoriesOf } from '../../domain/slidev-theme/references.js'
-import { findTalkThemeDependency, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { findProjectThemeDependency, resolveProjectTheme } from '../../domain/slidev-theme/project-theme.js'
 import { DEPENDENCY_RECOVERY_HINT } from '../../infra/_shared/dependency-root.js'
 import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { spawnPromise } from '../../infra/_shared/process.js'
@@ -128,8 +128,8 @@ function withNote(capped: Readonly<CappedContext>): string {
 interface EditedFile {
   readonly filePath: string
   readonly directory: string
-  readonly talkRoot: string | undefined
-  // talkRoot からの相対パス。talk-dir の外なら undefined
+  readonly projectRoot: string | undefined
+  // projectRoot からの相対パス。Slidev のプロジェクトの外なら undefined
   readonly relative: string | undefined
 }
 
@@ -152,9 +152,9 @@ function isFile(target: string): boolean {
 }
 
 /**
-`slides.md` と `pages/` を持つ最も近い上の dir。論理パスで遡る（pages/ が talk-dir の外への symlink でも見失わない）。
+`slides.md` と `pages/` を持つ最も近い上の dir。論理パスで遡る（pages/ が Slidev のプロジェクトの外への symlink でも見失わない）。
 */
-export function findTalkRoot(directory: string): string | undefined {
+export function findProjectRoot(directory: string): string | undefined {
   let current = directory
   while (current !== '' && current !== path.dirname(current)) {
     if (isFile(path.join(current, 'slides.md')) && isDirectory(path.join(current, 'pages'))) return current
@@ -167,11 +167,11 @@ function locateFile(input: Readonly<FileInput>): EditedFile | undefined {
   if (input.file_path === '') return undefined
   const filePath = path.resolve(input.cwd ?? process.cwd(), input.file_path)
   const directory = path.dirname(filePath)
-  const talkRoot = isDirectory(directory) ? findTalkRoot(directory) : undefined
-  const relative = talkRoot === undefined
+  const projectRoot = isDirectory(directory) ? findProjectRoot(directory) : undefined
+  const relative = projectRoot === undefined
     ? undefined
-    : [path.relative(talkRoot, directory), path.basename(filePath)].filter(part => part !== '').join('/')
-  return { filePath, directory, talkRoot, relative }
+    : [path.relative(projectRoot, directory), path.basename(filePath)].filter(part => part !== '').join('/')
+  return { filePath, directory, projectRoot, relative }
 }
 
 function isPagesMarkdown(relative: string | undefined): boolean {
@@ -199,9 +199,9 @@ function assetsDirectory(): string {
 type ThemeLint = { readonly ok: true, readonly lint: DeckLintInput, readonly directory: string }
   | { readonly ok: false, readonly reason: string | undefined, readonly detail: string }
 
-async function readThemeLint(talkRoot: string): Promise<ThemeLint> {
+async function readThemeLint(projectRoot: string): Promise<ThemeLint> {
   try {
-    const { data } = await executeSlideTheme({ dir: talkRoot }, { files: new NodeThemeFiles() })
+    const { data } = await executeSlideTheme({ dir: projectRoot }, { files: new NodeThemeFiles() })
     return { ok: true, lint: data.lint, directory: data.theme.directory }
   }
   catch (error: unknown) {
@@ -260,12 +260,12 @@ function eslintViolations(filePath: string, output: string): CallToolResult {
     + `The output above lists the eslint violations in this file.${withNote(capped)}`))
 }
 
-async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, relative: string, call: Readonly<ToolCallContext>): Promise<CallToolResult> {
+async function lintWithEslint(file: Readonly<EditedFile>, projectRoot: string, relative: string, call: Readonly<ToolCallContext>): Promise<CallToolResult> {
   const notify = (reason: string): CallToolResult => hookResult(hookMessage('warning',
     `eslint not run: ${file.filePath}\n${reason}\nNo eslint result exists for this file, so violations have not been detected.`))
   return guarded(notify, async () => {
     const assets = assetsDirectory()
-    const theme = await readThemeLint(talkRoot)
+    const theme = await readThemeLint(projectRoot)
     let eslintBin: string | undefined
     try {
       eslintBin = resolveEslintBin(assets)
@@ -286,7 +286,7 @@ async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, rela
 
     // 相対パスを物理の cwd で渡す。絶対パスだと symlink をまたいだときに base path の外と判定される。
     const result = await spawnPromise(process.execPath, [eslintBin, '--no-fix', '--no-color', '--config', deckLintConfig, relative], {
-      cwd: physicalPath(talkRoot),
+      cwd: physicalPath(projectRoot),
       // interface-env: none
       env: { ...process.env, PECOTV_DECK_LINT: JSON.stringify(theme.lint) },
       timeoutMs: ESLINT_TIMEOUT_MS,
@@ -297,11 +297,11 @@ async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, rela
     if (!result.timedOut && result.exitCode === 0) {
       if (output.includes('outside of base path')) {
         return hookResult(hookMessage('warning', `eslint skipped: ${file.filePath}\n\n`
-          + `eslint did not lint the file because it judged the file to be outside its base path (talk root: ${talkRoot} / eslint argument: ${relative}). `
+          + `eslint did not lint the file because it judged the file to be outside its base path (Slidev project root: ${projectRoot} / eslint argument: ${relative}). `
           + 'No lint ran, so violations in this file have not been detected.'))
       }
       if (output.includes('no matching configuration')) {
-        return notify(`eslint judged the file to be outside its configuration (eslint argument: ${relative} / talk root: ${talkRoot}). `
+        return notify(`eslint judged the file to be outside its configuration (eslint argument: ${relative} / Slidev project root: ${projectRoot}). `
           + 'The path is a lint target, so the eslint config may be inconsistent.')
       }
       // 重大度が warn の違反だけなら eslint は 0 で終わる。node の警告などの未知の出力は、違反として報告しない。
@@ -367,8 +367,8 @@ async function lintWithTextRules(file: Readonly<EditedFile>, cwd: string | undef
 async function lintFile(input: Readonly<FileInput>, call: Readonly<ToolCallContext>): Promise<CallToolResult> {
   const file = locateFile(input)
   if (file === undefined) return hookResult()
-  if (file.talkRoot !== undefined && file.relative !== undefined && isDeckLintTarget(file.relative)) {
-    return lintWithEslint(file, file.talkRoot, file.relative, call)
+  if (file.projectRoot !== undefined && file.relative !== undefined && isDeckLintTarget(file.relative)) {
+    return lintWithEslint(file, file.projectRoot, file.relative, call)
   }
   return lintWithTextRules(file, input.cwd, call)
 }
@@ -381,14 +381,14 @@ type ReferencesLocation = { readonly ok: true, readonly directories: readonly st
 /**
 参照の dir の一覧を、テーマの宣言だけから求める。参照の YAML は読まない（構文の誤りは validator が違反として報告する）。
 */
-async function locateReferences(talkRoot: string): Promise<ReferencesLocation> {
+async function locateReferences(projectRoot: string): Promise<ReferencesLocation> {
   try {
     const files = new NodeThemeFiles()
-    const theme = await resolveTalkTheme(files, talkRoot)
+    const theme = await resolveProjectTheme(files, projectRoot)
     const { declaration } = await readThemeDeclaration(files, theme.directory, themeGuidePath())
     const directories = referencesDirectoriesOf({
       themeRoot: theme.directory,
-      talkDirectory: talkRoot,
+      projectDirectory: projectRoot,
       referencesDirectory: declaration.layouts.references,
     })
     return { ok: true, directories }
@@ -406,16 +406,16 @@ async function validateFile(input: Readonly<FileInput>, call: Readonly<ToolCallC
   const baseName = path.basename(file.filePath)
   // validator が飛ばすファイル。検証されないのが正しい。
   if (baseName === '_template.yaml') return hookResult()
-  const { talkRoot } = file
-  if (talkRoot === undefined) return hookResult()
+  const { projectRoot } = file
+  if (projectRoot === undefined) return hookResult()
 
   const notify = (reason: string): CallToolResult => hookResult(hookMessage('warning',
     `references validation not run: ${file.filePath}\n${reason}\nNo validation ran for this file, so violations have not been detected.`))
   return guarded(notify, async () => {
-    const references = await locateReferences(talkRoot)
+    const references = await locateReferences(projectRoot)
     if (!references.ok) {
       // 参照の dir が分からないので、パスに "ref" を含むときだけ知らせる（public/ などの yaml でテーマの知らせを出さない）。
-      return /[Rr]ef/.test(path.relative(talkRoot, file.directory)) ? notify(themeFailureLine(references)) : hookResult()
+      return /[Rr]ef/.test(path.relative(projectRoot, file.directory)) ? notify(themeFailureLine(references)) : hookResult()
     }
 
     const physicalDirectory = physicalPath(file.directory)
@@ -435,7 +435,7 @@ async function validateFile(input: Readonly<FileInput>, call: Readonly<ToolCallC
       physicalDirectory,
       ...references.directories.flatMap(directory => ['--include-dir', directory]),
     ], {
-      cwd: physicalPath(talkRoot),
+      cwd: physicalPath(projectRoot),
       timeoutMs: VALIDATOR_TIMEOUT_MS,
       signal: call.signal,
     })
@@ -479,7 +479,7 @@ function validatorFailureReason(result: Readonly<SpawnResult>, output: string): 
   if (result.timedOut) return 'The validator timed out (over 30 seconds)'
   if (result.exitCode !== 1) return `The validator exited abnormally (exit ${exitLabel(result)})`
   return output === ''
-    ? 'The validator exited abnormally without output (exit 1 / failed cd to the talk root, etc.)'
+    ? 'The validator exited abnormally without output (exit 1 / failed cd to the Slidev project root, etc.)'
     : 'The validator crashed (exit 1 / no completion footer: broken dist, module resolution failure, missing target dir, etc.)'
 }
 
@@ -564,9 +564,9 @@ function readSections(yamlPath: string): readonly string[] {
 /**
 slides.md にテーマの指定が無いか。reason の theme-none は、パスで指定したテーマも含むので使わない。
 */
-async function isThemeUnspecified(talkRoot: string): Promise<boolean> {
+async function isThemeUnspecified(projectRoot: string): Promise<boolean> {
   try {
-    return await findTalkThemeDependency(new NodeThemeFiles(), talkRoot) === undefined
+    return await findProjectThemeDependency(new NodeThemeFiles(), projectRoot) === undefined
   }
   catch {
     return false
@@ -576,15 +576,15 @@ async function isThemeUnspecified(talkRoot: string): Promise<boolean> {
 /**
 編集したページの規約。対応する規約が無ければ undefined、取得できなければ例外にする。
 */
-async function findConventions(file: Readonly<EditedFile>, talkRoot: string): Promise<string | undefined> {
+async function findConventions(file: Readonly<EditedFile>, projectRoot: string): Promise<string | undefined> {
   const shared = await loadSharedReferenceModule()
   // テーマより先に読む。layout の無いページでは、テーマの誤りを知らせない。
   const layout = layoutOf(shared, readFileSync(file.filePath, 'utf8'))
   if (layout === undefined) return undefined
 
-  const references = await locateReferences(talkRoot)
+  const references = await locateReferences(projectRoot)
   if (!references.ok) {
-    if (await isThemeUnspecified(talkRoot)) return undefined
+    if (await isThemeUnspecified(projectRoot)) return undefined
     throw new ConventionsUnavailableError(themeFailureLine(references, true))
   }
   const { directories } = references
@@ -600,9 +600,9 @@ async function findConventions(file: Readonly<EditedFile>, talkRoot: string): Pr
 async function briefFile(input: Readonly<FileInput>): Promise<CallToolResult> {
   const file = locateFile(input)
   // slides.md は束ねる側なので対象外
-  if (file?.talkRoot === undefined || !isPagesMarkdown(file.relative)) return hookResult()
+  if (file?.projectRoot === undefined || !isPagesMarkdown(file.relative)) return hookResult()
   try {
-    const conventions = await findConventions(file, file.talkRoot)
+    const conventions = await findConventions(file, file.projectRoot)
     if (conventions === undefined) return hookResult()
     const capped = capContext(CONTEXT_MAX_LAYOUT, /./, 'lines', conventions)
     return hookResult(`${capped.body}${withNote(capped)}`)
@@ -645,12 +645,12 @@ const HOOK_NOTE = 'Called by the PostToolUse hook after Write and Edit. '
   + 'Returns {} when there is nothing to report, otherwise hookSpecificOutput.additionalContext. Never fails.'
 
 /**
-編集したファイルの lint。talk-dir の pages/**\/*.md と slides.md はテーマの規則の eslint、それ以外は文章規則。
+編集したファイルの lint。Slidev のプロジェクトの pages/**\/*.md と slides.md はテーマの規則の eslint、それ以外は文章規則。
 */
 export const fileLintTool: ToolDefinition = fileTool(
   'file_lint',
   'Lint edited file',
-  'Lints a file that was just written or edited. Slide pages and slides.md in a talk-dir are linted with the theme rules (eslint); '
+  'Lints a file that was just written or edited. Slide pages and slides.md in a Slidev project are linted with the theme rules (eslint); '
   + 'other files are checked with the writing rules (pecot-text-lint) from the root of their git repository. ' + HOOK_NOTE,
   lintFile,
 )
@@ -661,7 +661,7 @@ export const fileLintTool: ToolDefinition = fileTool(
 export const fileValidateTool: ToolDefinition = fileTool(
   'file_validate',
   'Validate reference yaml',
-  'Validates the reference yaml directory of a talk-dir when a yaml in it was edited, against the reference schema. '
+  'Validates the reference yaml directory of a Slidev project when a yaml in it was edited, against the reference schema. '
   + 'Only directories listed in the theme lint.referencesDirectories are validated; _template.yaml is skipped. ' + HOOK_NOTE,
   validateFile,
 )
@@ -673,6 +673,6 @@ export const fileBriefTool: ToolDefinition = fileTool(
   'file_brief',
   'Brief layout conventions',
   'Returns the status, best_practices and anti_patterns sections, verbatim, of the reference yaml for the layout '
-  + 'of an edited page under pages/ in a talk-dir, with the yaml path. When the conventions cannot be obtained, it reports the reason instead. It does not judge the page. ' + HOOK_NOTE,
+  + 'of an edited page under pages/ in a Slidev project, with the yaml path. When the conventions cannot be obtained, it reports the reason instead. It does not judge the page. ' + HOOK_NOTE,
   async input => briefFile(input),
 )

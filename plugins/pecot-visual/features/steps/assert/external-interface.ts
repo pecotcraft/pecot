@@ -182,10 +182,10 @@ function textBlocks(world: AssertWorld): readonly string[] {
   return blocks.map(block => (isRecord(block) ? String(block['text']) : ''))
 }
 
-Given(/^テーマを参照していない talk-dir `\/work\/talk` がある$/, function (this: AssertWorld) {
-  const talk = inWork(this, '/work/talk')
-  mkdirSync(path.join(talk, 'pages'), { recursive: true })
-  writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: none\n---\n\n# 見出し\n')
+Given(/^テーマを参照していない Slidev のプロジェクト `\/work\/talk` がある$/, function (this: AssertWorld) {
+  const project = inWork(this, '/work/talk')
+  mkdirSync(path.join(project, 'pages'), { recursive: true })
+  writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n\n# 見出し\n')
   useInProcess(this)
 })
 
@@ -449,7 +449,7 @@ function fetchingOf(world: AssertWorld): FetchingCreate {
 When('エージェントがその呼び出しを取り消す', async function (this: AssertWorld, _block: string) {
   const { finished, finishFetch } = fetchingOf(this)
   await cancel(this)
-  // 取り消しが伝わらなければ、ここで取得が完了し、talk-dir が作成される
+  // 取り消しが伝わらなければ、ここで取得が完了し、Slidev のプロジェクトが作成される
   await delay(SHORT_INTERVAL_MS)
   finishFetch()
   this.attach(JSON.stringify(await finished, undefined, 2), { mediaType: 'application/json', fileName: 'サーバの中の slide_create の結果' })

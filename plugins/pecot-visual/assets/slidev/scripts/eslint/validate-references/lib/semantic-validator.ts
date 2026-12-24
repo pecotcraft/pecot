@@ -143,7 +143,7 @@ function checkTextConstraintKeys(data: ReferenceData): SemanticError[] {
   return errors;
 }
 
-// テンプレート未同期の talk-dir で分類違反が出たときの復旧導線。分類まわりの
+// テンプレート未同期の Slidev のプロジェクトで分類違反が出たときの復旧導線。分類まわりの
 // 違反は「語彙を覚え違えた」より「テンプレートが古い」ほうが多いため必ず添える。
 const CATEGORY_SYNC_HINT = ' (fix: sync the templates with `slide_sync`)';
 

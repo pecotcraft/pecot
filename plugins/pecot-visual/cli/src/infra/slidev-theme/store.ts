@@ -45,7 +45,7 @@ export interface FetchThemeOptions {
   */
   readonly storeRoot: string
   /**
-  file kind の相対パスを解く基準（talk-dir）。
+  file kind の相対パスを解く基準（Slidev のプロジェクト）。
   */
   readonly baseDirectory: string
   /**
@@ -169,7 +169,7 @@ async function referenceLocalTheme(themePath: string, options: Readonly<FetchThe
     text = await readFile(path.join(directory, 'package.json'), 'utf8')
   }
   catch {
-    throw new ThemeFetchError(`theme directory has no package.json: ${directory} (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the talk-dir package.json)`, 'unknown')
+    throw new ThemeFetchError(`theme directory has no package.json: ${directory} (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the Slidev project package.json)`, 'unknown')
   }
   const manifest = parseManifest(text)
   if (manifest.dependencyNames.length > 0 && !existsSync(path.join(directory, 'node_modules'))) {

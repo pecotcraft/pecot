@@ -1,6 +1,6 @@
 // slide_sync ツールのファサード。
-// テンプレートのコピーを持つ移行前の talk-dir を、`theme` でテーマを参照する形へ移す。
-// 移行済みの talk-dir は、package.json の依存の版でテーマを取得して node_modules を張り直す。
+// テンプレートのコピーを持つ移行前の Slidev のプロジェクトを、`theme` でテーマを参照する形へ移す。
+// 移行済みの Slidev のプロジェクトは、package.json の依存の版でテーマを取得して node_modules を張り直す。
 //
 // DI と二段例外型は、slidev-project/create.ts を踏襲する。
 // 実体ロジックは domain/slidev-project/sync.ts、fs 操作は infra/slidev-project/fs.ts に分離している。
@@ -12,13 +12,13 @@ import path from 'node:path'
 
 import { createDiagnostics } from '../../diagnostics.js'
 import type { LayoutCatalog } from '../../domain/slidev-theme/references.js'
-import { classifyTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { classifyProjectTheme } from '../../domain/slidev-theme/project-theme.js'
 import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { fetchTheme } from '../../infra/slidev-theme/store.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from './linked-theme.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from './linked-theme.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import { executeSlideTheme } from './theme.js'
 import {
@@ -49,7 +49,7 @@ import {
   hasSlidesMd,
   linkNodeModules,
   removeTemplateEntries,
-  talkDirectoryExists,
+  projectDirectoryExists,
   syncGeneratedFiles,
 } from '../../infra/slidev-project/fs.js'
 
@@ -77,7 +77,7 @@ export interface SlideSyncDependencies {
   readonly stdout: NodeJS.WritableStream
   readonly stderr: NodeJS.WritableStream
   /**
-  `nodeModulesOnly` と、移行済みの talk-dir の通常の sync が、テーマの取得と張り直しを任せる port。
+  `nodeModulesOnly` と、移行済みの Slidev のプロジェクトの通常の sync が、テーマの取得と張り直しを任せる port。
   省略時は実装（git・pnpm・実ファイル）。
   */
   readonly ensureThemeLinked?: EnsureThemeLinkedPort
@@ -111,19 +111,19 @@ export type SlideSyncResultSummary = SlideSyncSummary
 
 function buildFsAdapter(): SlideSyncFsAdapter {
   return {
-    talkDirectoryExists,
+    projectDirectoryExists,
     doesSlidesMdExist: hasSlidesMd,
-    readSlidesMd: async (talkDirectory: string) => {
-      return await readFile(path.join(talkDirectory, 'slides.md'), 'utf8')
+    readSlidesMd: async (projectDirectory: string) => {
+      return await readFile(path.join(projectDirectory, 'slides.md'), 'utf8')
     },
-    writeSlidesMd: async (talkDirectory: string, content: string) => {
-      await writeFile(path.join(talkDirectory, 'slides.md'), content, 'utf8')
+    writeSlidesMd: async (projectDirectory: string, content: string) => {
+      await writeFile(path.join(projectDirectory, 'slides.md'), content, 'utf8')
     },
     removeTemplateEntries,
     syncGeneratedFiles,
     linkNodeModules,
-    writePackageJson: async (talkDirectory: string, content: string) => {
-      await writeFile(path.join(talkDirectory, 'package.json'), content, 'utf8')
+    writePackageJson: async (projectDirectory: string, content: string) => {
+      await writeFile(path.join(projectDirectory, 'package.json'), content, 'utf8')
     },
   }
 }
@@ -175,10 +175,10 @@ export async function executeSlideSync(
 }
 
 /**
-同期後の talk-dir から選択可能なレイアウトを集める。
+同期後の Slidev のプロジェクトから選択可能なレイアウトを集める。
 
 収集の失敗で sync 自体を失敗させない。`node_modules_only` は `pages/_references` を
-触らないため、参照が破損した talk-dir でも node_modules の張り直しは成立させる。
+触らないため、参照が破損した Slidev のプロジェクトでも node_modules の張り直しは成立させる。
 */
 async function layoutCatalogOrEmpty(
   directory: string,
@@ -209,7 +209,7 @@ async function runSyncCore(
 ): Promise<SlideSyncResultSummary> {
   const dependencyRoot = dependencies.dependencyRoot ?? dependencies.pluginRoot
   const files = dependencies.files ?? new NodeThemeFiles()
-  const ensureThemeLinked = dependencies.ensureThemeLinked ?? (directory => ensureTalkThemeLinked(
+  const ensureThemeLinked = dependencies.ensureThemeLinked ?? (directory => ensureProjectThemeLinked(
     directory,
     linkedThemeDefaultDependencies(
       dependencyRoot,
@@ -222,8 +222,8 @@ async function runSyncCore(
     {
       dependencyRoot,
       fs: buildFsAdapter(),
-      classifyTalk: directory => classifyTalkTheme(files, directory),
-      prepareTheme: (themeSpec, talkDirectory) => prepareMigrationTheme(themeSpec, talkDirectory, {
+      classifyProject: directory => classifyProjectTheme(files, directory),
+      prepareTheme: (themeSpec, projectDirectory) => prepareMigrationTheme(themeSpec, projectDirectory, {
         files,
         fetch: dependencies.fetchTheme ?? fetchTheme,
         storeRoot: dependencies.themeStoreRoot ?? themeStoreRoot,
@@ -259,7 +259,7 @@ interface MigrationThemeContext {
 */
 async function prepareMigrationTheme(
   themeOption: string,
-  talkDirectory: string,
+  projectDirectory: string,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal と関数を持つ
   context: Readonly<MigrationThemeContext>,
 ): Promise<PreparedTheme> {
@@ -287,7 +287,7 @@ async function prepareMigrationTheme(
   return {
     name: fetched.name,
     directory: fetched.directory,
-    spec: packageSpec(themeOption, spec, path.resolve(talkDirectory)),
+    spec: packageSpec(themeOption, spec, path.resolve(projectDirectory)),
     warnings,
   }
 }
@@ -296,7 +296,7 @@ export function errorToReason(error: unknown): FailureReason {
   if (error instanceof SlideSyncUsageError) return error.reason
   if (error instanceof SlideSyncRuntimeError) return error.reason
   // infra/slidev-project/fs.ts は SlideCreate{Runtime,Usage}Error を投げる。
-  // assertTalkDirectory のルートで、talkDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
+  // assertProjectDirectory のルートで、projectDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
   // SlideCreateRuntimeError を投げ、そのまま呼び出し元に届く。
   // ENOENT のルートは SlideSyncRuntimeError に変換される。ここで拾う。
   if (error instanceof SlideCreateRuntimeError) return error.reason

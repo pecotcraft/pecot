@@ -12,7 +12,7 @@ import { Before, Given, Then, When } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
 import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'
 import { createDevServerRegistry, devServerDefaultDependencies } from '../../../cli/src/mcp/dev-server-registry.js'
 import type { DevServerChild } from '../../../cli/src/mcp/dev-server-registry.js'
@@ -24,7 +24,7 @@ import { startRawServer } from './external-interface.js'
 import type { RawServer } from './external-interface.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, pluginEnvironment } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const RELEASE_TIMEOUT_MS = 15_000
@@ -152,7 +152,7 @@ function fakeChild(fake: FakeSlidev, port: number): DevServerChild {
 
 // テーマのリンクは実際に作成し、取得したテーマの保存先だけを実行のディレクトリにする
 function linkThemeFor(world: AssertWorld): EnsureThemeLinked {
-  return async (directory, context) => await ensureTalkThemeLinked(
+  return async (directory, context) => await ensureProjectThemeLinked(
     directory,
     { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'plugin-data', 'themes') },
     { requireTheme: true },
@@ -200,13 +200,13 @@ async function useSlideDev(world: AssertWorld): Promise<Client> {
   return client
 }
 
-async function placeTalk(world: AssertWorld): Promise<Client> {
-  await createTalkDirectory(world)
+async function placeProject(world: AssertWorld): Promise<Client> {
+  await createProjectDirectory(world)
   return await useSlideDev(world)
 }
 
 async function startPreview(world: AssertWorld, featurePort: number): Promise<void> {
-  const client = await placeTalk(world)
+  const client = await placeProject(world)
   const port = await localPort(world, featurePort)
   const started = await client.callTool({ name: 'slide_dev', arguments: { dir: inWork(world, '/work/talk'), port } }, { timeout: CALL_TIMEOUT_MS })
   if (started.isError === true) throw new Error(`プレビューを起動できませんでした: ${JSON.stringify(started)}`)
@@ -214,25 +214,25 @@ async function startPreview(world: AssertWorld, featurePort: number): Promise<vo
 
 // ---- 起動とポート ----
 
-Given(/^テーマを参照している talk-dir `\/work\/talk` があり、プレビューは起動していない$/, async function (this: AssertWorld) {
-  await placeTalk(this)
+Given(/^テーマを参照している Slidev のプロジェクト `\/work\/talk` があり、プレビューは起動していない$/, async function (this: AssertWorld) {
+  await placeProject(this)
 })
 
-Given(/^talk-dir `\/work\/talk` のプレビューは起動していない$/, async function (this: AssertWorld) {
-  await placeTalk(this)
+Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューは起動していない$/, async function (this: AssertWorld) {
+  await placeProject(this)
 })
 
-Given(/^talk-dir `\/work\/talk` があり、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string) {
+Given(/^Slidev のプロジェクト `\/work\/talk` があり、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string) {
   if (Number(port) <= DEFAULT_PORT_LIMIT) fakeOf(this).busyDefaultPorts.add(Number(port))
   else await occupyPort(this, Number(port))
-  await placeTalk(this)
+  await placeProject(this)
 })
 
-Given(/^talk-dir `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
+Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
   await startPreview(this, Number(port))
 })
 
-Given(/^talk-dir `\/work\/talk` のプレビューがポート (\d+) で起動し、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string, busyPort: string) {
+Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動し、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string, busyPort: string) {
   await occupyPort(this, Number(busyPort))
   await startPreview(this, Number(port))
 })
@@ -295,7 +295,7 @@ function rawServerOf(world: AssertWorld): RawServer {
 
 // SDK のクライアントは、接続を閉じるときに SIGTERM も送るので、標準入力だけを閉じられない
 Given(/^エージェントが `slide_dev` を呼び出し、ポート (\d+) でプレビューを起動している$/, async function (this: AssertWorld, featurePort: string) {
-  const directory = await createTalkDirectory(this)
+  const directory = await createProjectDirectory(this)
   const port = await localPort(this, Number(featurePort))
   const server = await startRawServer(this, pluginEnvironment(this))
   rawServers.set(this, server)
@@ -343,15 +343,15 @@ Then(/^ポート (\d+) に接続できなくなり、MCP サーバのプロセ�
 
 // ---- 起動の失敗 ----
 
-Given(/^talk-dir `\/work\/talk` の `setup\/vite-plugins\.ts` は、実行すると例外を送出する$/, async function (this: AssertWorld) {
-  await placeTalk(this)
+Given(/^Slidev のプロジェクト `\/work\/talk` の `setup\/vite-plugins\.ts` は、実行すると例外を送出する$/, async function (this: AssertWorld) {
+  await placeProject(this)
   mkdirSync(inWork(this, '/work/talk/setup'), { recursive: true })
   writeFileSync(inWork(this, '/work/talk/setup/vite-plugins.ts'), `export default () => {\n  throw new Error('${PLUGIN_ERROR}')\n}\n`)
 })
 
-Given(/^talk-dir `\/work\/talk` のプレビューは、起動してから 15 秒を経過しても応答しない$/, async function (this: AssertWorld) {
+Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューは、起動してから 15 秒を経過しても応答しない$/, async function (this: AssertWorld) {
   fakeOf(this).responds = false
-  await placeTalk(this)
+  await placeProject(this)
 })
 
 Then('結果の `detail` に、Slidev のプロジェクトのルートを指定することが記載される', function (this: AssertWorld) {

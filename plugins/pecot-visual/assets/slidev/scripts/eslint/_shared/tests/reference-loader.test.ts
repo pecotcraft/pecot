@@ -9,15 +9,15 @@ import { explains } from '../../../../../../../../libs/interface-spec/src/vitest
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
 let root: string;
-let talk: string;
+let project: string;
 let theme: string;
 
 beforeEach(() => {
   clearCache();
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'reference-loader-'));
-  talk = path.join(root, 'talk');
+  project = path.join(root, 'talk');
   theme = path.join(root, 'theme');
-  fs.mkdirSync(talk);
+  fs.mkdirSync(project);
   fs.mkdirSync(theme);
 });
 
@@ -33,15 +33,15 @@ describe('loadLayoutReference（ディレクトリの配列）', () => {
   it('同じ名前の reference が複数のディレクトリにあると、先頭のディレクトリのものを返す', async () => {
     await explains('reference を探す `loadLayoutReference` のテストです。同じ名前の reference が複数のディレクトリにある場合は、配列の先頭のものが返ることを確認します。');
     givenStepSync('同じ名前の reference が 2 つのディレクトリにある', () => {
-      write(talk, 'cover', 'layout: talk\n');
+      write(project, 'cover', 'layout: talk\n');
       write(theme, 'cover', 'layout: theme\n');
     });
-    const { talkFirst, themeFirst } = whenStepSync('ディレクトリの順を変えて reference を探す', () => ({
-      talkFirst: loadLayoutReference([talk, theme], 'cover'),
-      themeFirst: loadLayoutReference([theme, talk], 'cover'),
+    const { projectFirst, themeFirst } = whenStepSync('ディレクトリの順を変えて reference を探す', () => ({
+      projectFirst: loadLayoutReference([project, theme], 'cover'),
+      themeFirst: loadLayoutReference([theme, project], 'cover'),
     }));
     thenStepSync('先頭のディレクトリのものを返す', () => {
-      assert.equal(talkFirst?.layout, 'talk');
+      assert.equal(projectFirst?.layout, 'talk');
       assert.equal(themeFirst?.layout, 'theme');
     });
   });
@@ -51,7 +51,7 @@ describe('loadLayoutReference（ディレクトリの配列）', () => {
     givenStepSync('後のディレクトリだけに reference がある', () => {
       write(theme, 'cover', 'layout: theme\n');
     });
-    const reference = whenStepSync('2 つのディレクトリから reference を探す', () => loadLayoutReference([talk, theme], 'cover'));
+    const reference = whenStepSync('2 つのディレクトリから reference を探す', () => loadLayoutReference([project, theme], 'cover'));
     thenStepSync('後のディレクトリのものを返す', () => {
       assert.equal(reference?.layout, 'theme');
     });
@@ -59,7 +59,7 @@ describe('loadLayoutReference（ディレクトリの配列）', () => {
 
   it('どのディレクトリにも reference が無いか、ディレクトリの配列が空だと、null を返す', async () => {
     await explains('どのディレクトリにも reference が存在しない場合や、ディレクトリの配列が空の場合に、`null` が返ることを確認します。');
-    const { dirs } = givenStepSync('reference がどのディレクトリにも無い', () => ({ dirs: [talk, theme] }));
+    const { dirs } = givenStepSync('reference がどのディレクトリにも無い', () => ({ dirs: [project, theme] }));
     const { found, foundInEmpty } = whenStepSync('ディレクトリの配列と空の配列で reference を探す', () => ({
       found: loadLayoutReference(dirs, 'cover'),
       foundInEmpty: loadLayoutReference([], 'cover'),
@@ -75,17 +75,17 @@ describe('getLayoutProps（includes の解決も配列順）', () => {
   it('同じ名前の共有 YAML が複数のディレクトリにあると、配列の順で最初に見つかったものを includes に使う', async () => {
     await explains('`includes` を解決する `getLayoutProps` のテストです。同じ名前の共有 YAML が複数のディレクトリにある場合は、配列の順で最初のものが使われることを確認します。');
     const { reference } = givenStepSync('同じ名前の共有 YAML が 2 つのディレクトリにある', () => {
-      write(talk, '_common', 'props:\n  fromTalk: {}\n');
+      write(project, '_common', 'props:\n  fromProject: {}\n');
       write(theme, '_common', 'props:\n  fromTheme: {}\n');
       const reference = { includes: ['_common'], props: { own: {} } };
       return { reference };
     });
-    const { talkFirst, themeFirst } = whenStepSync('ディレクトリの順を変えて props を取る', () => ({
-      talkFirst: getLayoutProps(reference, [talk, theme]),
-      themeFirst: getLayoutProps(reference, [theme, talk]),
+    const { projectFirst, themeFirst } = whenStepSync('ディレクトリの順を変えて props を取る', () => ({
+      projectFirst: getLayoutProps(reference, [project, theme]),
+      themeFirst: getLayoutProps(reference, [theme, project]),
     }));
     thenStepSync('配列の順で最初に見つかった共有 YAML の props を使う', () => {
-      assert.deepEqual(talkFirst, ['fromTalk', 'own']);
+      assert.deepEqual(projectFirst, ['fromProject', 'own']);
       assert.deepEqual(themeFirst, ['fromTheme', 'own']);
     });
   });

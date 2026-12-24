@@ -1,4 +1,4 @@
-// talk-dir ごとの Slidev dev サーバを預かるレジストリ (`slide_dev` ツールの実体)。
+// Slidev のプロジェクトごとの Slidev dev サーバを預かるレジストリ (`slide_dev` ツールの実体)。
 //
 // 子プロセスの起動形態には計測で決めた制約が 3 つある。
 // - `npx slidev` は 3 段のプロセスツリーになり、直接の子への SIGTERM では孫 (実 vite) が
@@ -88,7 +88,7 @@ export interface DevServerChild {
 
 export interface DevServerSpawnOptions {
   /**
-  起動する talk-dir の絶対パス (子プロセスの cwd)。
+  起動する Slidev のプロジェクトの絶対パス (子プロセスの cwd)。
   */
   readonly directory: string
   /**
@@ -285,7 +285,7 @@ function ignoreStreamError(): void {
 }
 
 /**
-talk-dir をレジストリのキーへ正規化する。
+Slidev のプロジェクトをレジストリのキーへ正規化する。
 
 `parsePathArguments` が見るのは絶対パスかどうかだけ。
 そのため `/a/talk`、`/a/talk/`、`/a/./talk` は別キーになる。
@@ -542,7 +542,7 @@ function failureDetailOf(outcome: Exclude<ReadyOutcome, 'ready'>, port: number, 
     }
     case 'timeout': {
       return `Slidev dev server on port ${String(port)} did not become reachable within `
-        + `${String(timeoutMs)}ms; check the settings in setup/ of the talk-dir, then call \`slide_dev\` again`
+        + `${String(timeoutMs)}ms; check the settings in setup/ of the Slidev project, then call \`slide_dev\` again`
     }
     case 'cancelled': {
       return CANCELLED_DETAIL

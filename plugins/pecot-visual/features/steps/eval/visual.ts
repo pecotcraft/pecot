@@ -38,8 +38,8 @@ defineEvalContext(/^作業ディレクトリの `screenshots\/` に、操作の�
 })
 
 // scaffold の HOME は実行ごとの一時のディレクトリなので、slide_create が使う実行時の依存の置き場を、この環境の HOME で指す
-defineEvalContext(/^作業ディレクトリの `docs\/report\.md` に問い合わせの返信の遅れの調査の報告があり、`theme\/` のテーマを参照する talk-dir が `deck\/` にある$/, (setup) => {
+defineEvalContext(/^作業ディレクトリの `docs\/report\.md` に問い合わせの返信の遅れの調査の報告があり、`theme\/` のテーマを参照する Slidev のプロジェクトが `deck\/` にある$/, (setup) => {
   scaffold(setup, 'report')
   setup.addScaffold('theme', THEME_SCRIPT)
-  setup.addScaffold('deck', `HOME=${quoted(homedir())} node ${quoted(path.join(SUPPORT, 'create-talk-directory.mjs'))} "$PWD/deck" "$PWD/theme"\n`)
+  setup.addScaffold('deck', `HOME=${quoted(homedir())} node ${quoted(path.join(SUPPORT, 'create-project-directory.mjs'))} "$PWD/deck" "$PWD/theme"\n`)
 })

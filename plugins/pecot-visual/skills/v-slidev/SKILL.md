@@ -2,7 +2,7 @@
 name: v-slidev
 description: |
   Slidev でプレゼンテーションを新規作成・編集・PPTX 変換します。
-  Use when the user works on a Slidev deck — scaffolds a standalone talk-dir that references a Slidev theme (git URL with a tag, or a local path) in any repo, or moves an existing talk-dir onto a theme. Triggers: "Slidev", "スライド作成", "スライド編集", "talk-dir の同期", "PPTX 変換", "プレゼン出力".
+  Use when the user works on a Slidev deck — scaffolds a standalone Slidev project that references a Slidev theme (git URL with a tag, or a local path) in any repo, or moves an existing Slidev project onto a theme. Triggers: "Slidev", "スライド作成", "スライド編集", "Slidev のプロジェクトの同期", "PPTX 変換", "プレゼン出力".
   Do NOT use for standalone diagrams (use v-drawio) or screenshot evidence xlsx (use v-evidence).
 when_to_use: "スライドを作りたい、プレゼン資料を編集・PPTX にしたい、既存デッキをテーマ参照に移したい"
 argument-hint: "[スライドの内容 または 既存デッキのパス]"
@@ -20,11 +20,11 @@ Slidev プロジェクトの生成・アウトライン設計・`pages/*.md` と
 `pecot-visual` サーバのツールのパス引数（`project_dir` / `dir` / `input_path`）は、すべて絶対パスで渡す。
 ツールは、必要なソフトウェアが無ければ、インストールしてから処理を続ける。インストールに失敗したら、エラーの `detail` にある対処の方法を利用者に伝える。
 
-既存の talk-dir のテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[talk-dir の同期](references/talk-dir-sync.md) を読む。
+既存の Slidev のプロジェクトのテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[Slidev のプロジェクトの同期](references/project-sync.md) を読む。
 
 ### Step 1: プロジェクト生成
 
-`pecot-visual` サーバの `slide_create` を使って、talk-dir を作る。
+`pecot-visual` サーバの `slide_create` を使って、Slidev のプロジェクトを作る。
 `theme` には、参照するテーマを渡す。`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>` の形にする。
 利用者が指定していなければ、`slide_create` を使う前に、使うテーマを「利用者に聞く」の節のとおり決定のカードで聞く。
 選択肢は「言葉で答える」「作るのをやめる」の順にする。推奨の理由は、本体がテーマを同梱しないことにする。
@@ -32,7 +32,7 @@ Slidev プロジェクトの生成・アウトライン設計・`pages/*.md` と
 scaffold 直後の初期ページはテーマの参照（`references/`）の examples から作られ、lint を通る。
 
 使えるレイアウトはテーマごとに違う。Step 2 へ進む前に、結果のレイアウトの分類と一覧を読み切り、レイアウトはこの結果から選ぶ。
-既存の talk-dir を編集するときは、`pecot-visual` サーバの `slide_theme` を使って、同じ一覧とテーマの宣言（書体・文字サイズ・図の枠の寸法）を読む。
+既存の Slidev のプロジェクトを編集するときは、`pecot-visual` サーバの `slide_theme` を使って、同じ一覧とテーマの宣言（書体・文字サイズ・図の枠の寸法）を読む。
 
 - `warnings`: 宣言の欠け（`pptx.linkColor` を省いてリンクを変換しない、など）
 
@@ -62,8 +62,8 @@ scaffold 直後の初期ページはテーマの参照（`references/`）の exa
   同じ観点で属性を比べるなら、表のレイアウトが妥当になる。2 者の対比や 1 対 1 の因果なら、2 者を左右に対比するレイアウトが妥当になる。
   どのレイアウトがそれに該当するかは、`layouts[].description` で判断する
 - 品質が水準に達していない `deprecated: true` のレイアウトは、候補に数えず、選ばない
-- テーマの `references/<layout>.yaml` の `text_constraints`（`max_chars` / `bold_required`）も踏まえて設計する。talk-dir の `references/` に同名の yaml があれば、そちらが優先される。
-  全レイアウトの `text_constraints` は `references/*.yaml`（テーマの置き場、または talk-dir）で見比べられる
+- テーマの `references/<layout>.yaml` の `text_constraints`（`max_chars` / `bold_required`）も踏まえて設計する。Slidev のプロジェクトの `references/` に同名の yaml があれば、そちらが優先される。
+  全レイアウトの `text_constraints` は `references/*.yaml`（テーマの置き場、または Slidev のプロジェクト）で見比べられる
 
 利用者が実施した作業を手順として仕立てる手順書型のプレゼンでは、アウトライン設計を始める前に [手順書型のプレゼンテーションのアウトライン設計ガイド](references/procedure-outline-guide.md) を読む。
 画面操作手順と CLI 実行手順のどちらでも同じ。
@@ -98,7 +98,7 @@ HTML ブロックの中の文は確かめられない。タグの行の直後と
 規則・除外は変えない。
 指摘された文面はその場で書き直す。同じ違反が残ったまま次のページへ進まないよう、書き直してから進む。
 旧形式のデッキを `slide_sync` で移した直後は、旧文面の文面違反がまとめて出る。
-デッキ全体は `pecot-visual` サーバの `slide_lint`（`dir`: talk-dir の絶対パス）で一括 lint できる。
+デッキ全体は `pecot-visual` サーバの `slide_lint`（`dir`: Slidev のプロジェクトの絶対パス）で一括 lint できる。
 
 ### Step 4: プレビュー
 
@@ -117,7 +117,7 @@ HTML ブロックの中の文は確かめられない。タグの行の直後と
 
 書き出した PPTX のパスと警告を、利用者に伝える。
 
-出力先は `<talk-dir>/pptx/<slides.md の title>.pptx` になる。title のファイル名に使えない文字は、`_` に正規化される。title が無ければ `<talk-dir の basename>.pptx` になる。
+出力先は `<Slidev のプロジェクト>/pptx/<slides.md の title>.pptx` になる。title のファイル名に使えない文字は、`_` に正規化される。title が無ければ `<Slidev のプロジェクトの basename>.pptx` になる。
 変換の中で、フォント補正・hyperlink 化・transition 挿入が自動で適用される。
 
 要素に出現アニメーションを付けるときと、2 回目以降の変換で変更が反映されないときは、[PPTX 変換の出現アニメーションと差分キャッシュ](references/pptx-conversion.md) を開く。差分キャッシュは初期状態で有効になっていて、変更を検知できない場合がある。

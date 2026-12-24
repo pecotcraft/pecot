@@ -1,17 +1,17 @@
-# talk-dir の同期
+# Slidev のプロジェクトの同期
 
-既存の talk-dir のテーマの版上げ、テーマを参照する形への移行、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step 1〜5 は進めない。
+既存の Slidev のプロジェクトのテーマの版上げ、テーマを参照する形への移行、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step 1〜5 は進めない。
 
-`<talk-dir>/node_modules` は、`slide_create` のときに項目ごとの symlink を持つ実ディレクトリとして作られる。
+`<Slidev のプロジェクト>/node_modules` は、`slide_create` のときに項目ごとの symlink を持つ実ディレクトリとして作られる。
 
 ## 同期の手順
 
-`pecot-visual` サーバの `slide_sync` で talk-dir を同期する。talk-dir の形で動きが分かれる。
+`pecot-visual` サーバの `slide_sync` で Slidev のプロジェクトを同期する。Slidev のプロジェクトの形で動きが分かれる。
 `node_modules` の張り直しだけをしたいときは、`node_modules_only: true` を渡す。
 
-### テーマを参照する talk-dir
+### テーマを参照する Slidev のプロジェクト
 
-`slides.md` の `theme:` が `package.json` の dependencies のテーマを指す talk-dir。
+`slides.md` の `theme:` が `package.json` の dependencies のテーマを指す Slidev のプロジェクト。
 
 `package.json` の依存の版でテーマを取得し、`node_modules` を張り直す。あわせて、本体の生成ファイル（`vite.config.ts`・`start.mjs`）を本体の今の内容にそろえる。ほかのファイルは変えない。
 生成ファイルへの手での編集は残らないので、Vite の追加設定は `setup/vite-plugins.ts` に置く。
@@ -23,9 +23,9 @@
 2. `slide_sync` を使う（`node_modules_only` なし）
 3. 起動中の `slide_dev` のサーバは古い版のままなので、`stop: true` で止めて起動し直す
 
-### 旧バージョン生成の talk-dir
+### 旧バージョン生成の Slidev のプロジェクト
 
-テーマを参照しない（`theme: none`）talk-dir を、テーマを参照する形へ移す。
+テーマを参照しない（`theme: none`）Slidev のプロジェクトを、テーマを参照する形へ移す。
 `theme` に参照するテーマの指定（`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>`）を渡して、`slide_sync` を使う。
 利用者がテーマを指定していなければ、`slide_sync` を使う前に、使うテーマを SKILL.md の「利用者に聞く」の節のとおり決定のカードで聞く。
 選択肢は「言葉で答える」「移すのをやめる」の順にする。推奨の理由は、本体がテーマを同梱しないことにする。

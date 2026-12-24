@@ -76,14 +76,14 @@
 
 分類の語彙は `_common.yaml` の `layout_categories` に置く。
 
-## talk-dir のローカルの宣言
+## Slidev のプロジェクトのローカルの宣言
 
-talk-dir の `layouts/<name>.vue` がテーマの同名レイアウトを上書きするときは、talk-dir の `references/<name>.yaml` を置ける。lint・レイアウトの一覧・`slide_page` は、テーマより talk-dir の側を使う。
+Slidev のプロジェクトの `layouts/<name>.vue` は、テーマの同名レイアウトを上書きできる。そのレイアウトの宣言は、Slidev のプロジェクトの `references/<name>.yaml` に置ける。lint・レイアウトの一覧・`slide_page` は、テーマより Slidev のプロジェクトの側を使う。
 
 ## 宣言の読み方
 
-1. talk-dir の `package.json` の `dependencies` から、`theme:` の名前に当たるパッケージを探す
+1. Slidev のプロジェクトの `package.json` の `dependencies` から、`theme:` の名前に当たるパッケージを探す
 2. `node_modules/<name>/pecot-theme.json` を読む。無ければ警告し、既定値を使う
-3. `layouts.references` のディレクトリの yaml を読み、talk-dir の `references/` で上書きする
+3. `layouts.references` のディレクトリの yaml を読み、Slidev のプロジェクトの `references/` で上書きする
 
 読み取りは CLI の domain 層の 1 か所にまとめる。CLI・MCP・hooks・lint の規則は、この結果を受け取る。

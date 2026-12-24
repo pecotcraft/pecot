@@ -30,7 +30,7 @@ function loadReferenceFile(filePath: string): Record<string, unknown> | null {
 
 /**
  * directories を先頭から順に探し、`<name>.yaml` が最初に見つかったものを返す。
- * 先に置いたディレクトリが勝つ（talk-dir 側を先に渡すと、テーマ側を上書きできる）。
+ * 先に置いたディレクトリが勝つ（Slidev のプロジェクト側を先に渡すと、テーマ側を上書きできる）。
  */
 export function loadLayoutReference(
   directories: readonly string[],
