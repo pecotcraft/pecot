@@ -148,12 +148,12 @@ function listedDescription(world: AssertWorld, schema?: 'inputSchema' | 'outputS
   assert.ok(tool, 'tools/list に aws_logs_get_log_events がありません')
   if (schema === undefined) return tool.description ?? ''
   // eslint-disable-next-line security/detect-object-injection -- schema は 2 つの固定の名前
-  const property = Object.entries(tool[schema]?.properties ?? {}).find(([name]) => name === field)?.[1]
+  const property: unknown = Object.entries(tool[schema]?.properties ?? {}).find(([name]) => name === field)?.[1]
   return isRecord(property) ? String(property['description']) : ''
 }
 
 Then('`aws_logs_get_log_events` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this), /nextForwardToken[^.]*\bset start_from_head to true\b/)
+  assert.match(listedDescription(this), /pass nextForwardToken from the response as next_token and set start_from_head to true\b/)
 })
 
 Then('入力の `next_token` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
