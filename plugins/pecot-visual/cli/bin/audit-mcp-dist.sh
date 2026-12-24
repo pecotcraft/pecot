@@ -300,7 +300,12 @@ NPM_FLAGS=(--cache="$WORK/npm-cache" --offline=false --prefer-offline=false)
 CANARY_PKG="minimist"
 CANARY="$WORK/canary"
 # audit-canary/ は git 管理下の読み取り専用ソース。npm が書き込むため WORK へ複製して使う。
-cp -R "$SCRIPT_DIR/../src/audit-canary" "$CANARY"
+# package.json・npm-shrinkwrap.json の名前で追跡すると、Dependabot が alert と更新の PR を作成する。
+# そのため .fixture.json の名前で追跡し、複製するときに npm が読む名前にする。
+CANARY_SRC="$SCRIPT_DIR/../src/audit-canary"
+mkdir "$CANARY"
+cp "$CANARY_SRC/package.fixture.json" "$CANARY/package.json"
+cp "$CANARY_SRC/npm-shrinkwrap.fixture.json" "$CANARY/npm-shrinkwrap.json"
 
 echo "==> 監査先の advisory 応答を確認 (canary $CANARY_PKG)"
 CANARY_RC=0

@@ -1304,7 +1304,6 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
-            ("plugins/pecot-visual/cli/src/audit-canary/package.json", set()),
             ("plugins/pecot-visual/cli/bin/run-lint.sh", set()),
             ("README.md", set()),
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
