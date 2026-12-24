@@ -641,7 +641,7 @@ const MESSAGES: ReadonlyMap<string, readonly string[]> = new Map([
   ['組織の owner に `app_create` の呼び出しを依頼することが記載される', ['ask an owner of the organization to call app_create']],
   ['`gh auth refresh -s admin:org` の実行が記載される', ['gh auth refresh -s admin:org']],
   ['`kohei/x` の admin に `app_create` の呼び出しを依頼することが記載される', ['kohei/x', 'ask an admin of the repository to call app_create']],
-  ['使用していない `PECOT_WORKFLOW_APP_*` を組織から削除して、`app_create` をもう一度呼び出すことが記載される', ['not in use', `delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME}`, 'of the organization', 'call app_create again']],
+  ['使用していない `PECOT_WORKFLOW_APP_*` を組織から削除して、`app_create` をもう一度呼び出すことが記載される', ['not in use', `delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME}`, 'Actions of the organization', 'call app_create again']],
   ['リポの鍵が組織の鍵より優先されることと、リポの鍵の削除が記載される', ['take precedence over the keys of the organization', 'delete them']],
   ['`repos` からの `kohei/x` の除外と、`kohei/x` の鍵の削除が記載される', ['kohei/x', 'leave the repository out of repos', `delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME}`]],
   ['`app_create` をもう一度呼び出し、作成画面を開くことが記載される', ['app_create', 'again', 'open the page']],
