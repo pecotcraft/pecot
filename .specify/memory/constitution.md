@@ -2,11 +2,11 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 8.0.0 → 8.0.1
+  Version change: 8.0.1 → 8.1.0
   Modified principles:
-    - V. のチェックの置き場の表（nx project の lint を、pre-commit の行から CI の行に移す。
-      表を実際の置き場に合わせる訂正なので PATCH にする）
-  Reason: commit の hook は変更したファイルだけを確かめ、project ごとの lint は CI の lint の job だけが実行する（#1430）
+    - III. の、計画にシナリオを書かない Issue の例外（人だけが読む文書だけの Issue から、
+      「Rules が不要な変更」の一覧に替える。例外の範囲を広げるので MINOR にする）
+  Reason: 計画に Rules を書くかどうかを、どの計画でも同じ一覧で決める（#1567）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -67,8 +67,8 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   この Rule は、公開サイトの要件のページにも出ない。
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
-  人だけが読む文書（README・サイトの文章）だけを変える Issue は、シナリオを書かない。
-  区分の表は `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある
+  計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue だけとする。
+  一覧と、区分の表の「変更するものの種類ごとのシナリオとテスト」は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
@@ -183,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.0.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-22
+**Version**: 8.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-24

@@ -75,7 +75,7 @@ git checkout feat/description/123
 
 変更対象のファイルと周辺の既存パターンを読む。
 
-変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」にある。
+変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」に、Rule を記載する Feature の決め方は [Feature の単位と名前](references/feature-unit.md) にある。
 
 ### Step 4: 計画ドラフト作成
 
@@ -85,7 +85,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 質問の決定のカードは [利用者に聞く](references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
-Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。「シナリオを書かない Issue」にあたる Issue では、Rules に「なし」と、シナリオを書かない理由を書く。
+Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。Issue の変更がすべて同じ参照の「Rules が不要な変更」の一覧にあるときだけ、Rules に「なし」と、一覧のどの変更にあたるかを書く。
 
 変更対象は作業中の worktree の remote のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」にある。
 

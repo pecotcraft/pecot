@@ -99,7 +99,7 @@ Feature: w-active
   Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
   @req-w-active-004
-  Rule: 変更する機能の `.feature` が無いとき、w-active と w-quick は `.feature` を新しく作成することを計画に記載する
+  Rule: w-active と w-quick が作成する Feature は、個別の機能要件・共通の機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
 
   @req-w-active-005
   Rule: w-plan-reviewer は、計画の Rule と `.feature` の `Rule:` の文を比べて指摘する。指摘するのは、既存の Rule と食い違う「新規」の Rule と、`.feature` に無い文を記載した「変更」「廃止」と区分の無い Rule とする
@@ -118,3 +118,9 @@ Feature: w-active
 
   @req-w-active-010
   Rule: w-plan-reviewer は、実装方法のレビューで、計画の実装方法が標準・公式の方法と、その最新の版の方法に合っているかを最初に確認する。標準に合っていない点は不適合として、公式文書の出典と、標準に合う形を添えて指摘する
+
+  @req-w-active-011
+  Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
+
+  @req-w-active-012
+  Rule: w-plan-reviewer は、計画に Rules が必要かどうかを、w-active と同じ「Rules が不要な変更」の一覧で判定する
