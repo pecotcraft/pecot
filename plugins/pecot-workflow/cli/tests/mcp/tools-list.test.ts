@@ -101,12 +101,12 @@ describe('tools/list', () => {
     return found
   }
 
-  it('TOOLS と同じ 20 個の名前を、同じ並びで返す', async () => {
-    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 20 個の名前が、同じ並びで返ることを確認します。')
+  it('TOOLS と同じ 19 個の名前を、同じ並びで返す', async () => {
+    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 19 個の名前が、同じ並びで返ることを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
     const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('TOOLS と同じ 20 個の名前を、同じ並びで返す', () => {
-      expect(tools).toHaveLength(20)
+    thenStepSync('TOOLS と同じ 19 個の名前を、同じ並びで返す', () => {
+      expect(tools).toHaveLength(19)
       expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(definition => definition.name))
     })
   })
