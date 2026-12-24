@@ -9,7 +9,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { assertNotWaited } from './concurrency.js'
 import { assertNoticed, ensureTalk, noticeOf, talkOf, useInstalledHook } from './hook-notice.js'
-import { invokeTool, isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
+import { invokeTool, isRecord, parseInput } from './tool-call.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const CATEGORY_REQUIRED = 'must have required property \'category\''
@@ -171,10 +171,6 @@ Then('`file_validate` は、`references\\/` のどの YAML の内容も変更し
 Then('結果の `additionalContext` に、`references schema violations` と、`plain.yaml` と、`YAML parse error` が記載される', function (this: AssertWorld) {
   assertNoticed(this, ['references schema violations'])
   assert.ok(violationsOf(this, 'plain.yaml').includes('YAML parse error'), noticeOf(this))
-})
-
-Then(/^結果の `isError` が `true` にならず、`structuredContent` が `\{\}` になる$/, function (this: AssertWorld) {
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, structured: structuredOf(this) }, { failed: false, structured: {} })
 })
 
 Then('結果の `additionalContext` に、`references validation not run`・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {

@@ -293,22 +293,7 @@ entries:
           file_path: '/work/talk/pages/cover.md'
         note: 'cover.md の layout に当たる参照の YAML から、規約の節を受け取ります。'
     default_notes: {}
-    behaviors:
-      - id: PV-FILE-BRIEF-01
-        pattern: event
-        statement: 'talk-dir のページを渡すと、その `layout` の参照の YAML から規約の節を原文のまま写し、YAML のパスを添えて返します'
-      - id: PV-FILE-BRIEF-02
-        pattern: unwanted
-        statement: 'もしページに `layout` が無いか、参照の YAML が無いか、テーマを読めないなら、`{}` を返します'
-      - id: PV-FILE-BRIEF-03
-        pattern: event
-        statement: '`pages/` の下のページでないファイルを渡すと、`{}` を返します'
-      - id: PV-FILE-BRIEF-04
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
-      - id: PV-FILE-BRIEF-05
-        pattern: event
-        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+    behaviors: []
   PV-FILE-LINT:
     summary: 書いたか編集したファイルを lint し、違反か lint しなかったことを知らせます。PostToolUse のフックが呼びます。
     arguments:

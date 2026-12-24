@@ -20,3 +20,13 @@ Feature: 性能
         {"file_path": "<talk-dir>/node_modules/<テーマ>/references/plain.yaml", "cwd": "<talk-dir>"}
         """
       Then 実行中のツールが完了する前に、結果の `additionalContext` に `category` が必須であることが記載される
+
+    @component-integration
+    Scenario: ほかのツールの実行中にページを編集すると、file_brief は、そのツールの完了より先に規約を返す
+      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
+      And talk-dir に `layout: plain` のページ `pages/plain.md` がある
+      When エージェントが `pages/plain.md` を編集し、フックが次の入力で `file_brief` を実行する
+        """
+        {"file_path": "<talk-dir>/pages/plain.md", "cwd": "<talk-dir>"}
+        """
+      Then 実行中のツールが完了する前に、結果の `additionalContext` に `plain` の規約の節が記載される
