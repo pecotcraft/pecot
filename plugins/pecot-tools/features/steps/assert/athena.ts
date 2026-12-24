@@ -96,7 +96,7 @@ Then(/^結果の structuredContent の `([\w.]+)` に、値が `(\w+)` の行が
   assert.equal(receivedQueryId(this), completedQueryIds.get(this))
 })
 
-Then(/^結果の structuredContent の `([\w.]+)` が `(\w+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
+Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
   assert.equal(String(structuredValue(this, path)), expected)
 })
 
