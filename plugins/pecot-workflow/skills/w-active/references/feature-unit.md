@@ -20,11 +20,6 @@ Feature は、project ごとに 1 セット作成する。project は、ビル�
 - 1 つの Feature の Rule は、1 つの `.feature` に記載する
 - 共通の機能要件と非機能要件の Feature は、「項目の一覧」の項目だけにし、記載する Rule があるときに作成する
 
-## `.feature` に記載しない Rule
-
-どの project の要件でもない Rule は、`.feature` に記載せず、計画にだけ記載する。計画の区分は「新規」にする。
-例: リポのルートの `CLAUDE.md` の指示、リポの全体で使う CI のワークフロー。
-
 ## 配置場所とファイル名
 
 `.feature` は、Rule の対象の project の直下の `features/` に配置する。

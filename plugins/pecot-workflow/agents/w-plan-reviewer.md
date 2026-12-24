@@ -73,7 +73,7 @@ disallowedTools:
   - `.feature` に無い文を見出しにした、区分の無い Rule
 - 計画が作成する `.feature` を、w-active の参照 `skills/w-active/references/feature-unit.md` と比べる。次の計画を挙げ、パスか記載の直し方を記載する
   - Rule を記載する `.feature` が無いのに、`新しく作成する .feature:` の行が無い計画
-  - 3 種類の要件のどれにも当たらない `.feature` か、どの project の要件でもない Rule の `.feature` を作成する計画
+  - 3 種類の要件のどれにも当たらない `.feature` を作成する計画
 
 ### Given・When・Then
 
