@@ -1,16 +1,5 @@
-// テーマの置き場（ThemeStore）への取得。
-//
-// git kind は `${storeRoot}/<hash>/<tag>/` に、取得物（`package/`）と `stamp.json` を置く。
-// 手順は git でタグだけを解決し、pnpm で依存を入れ、patch を当て、stamp を書いて rename で置く。
-// 途中で失敗したものは一時ディレクトリごと消すので、半端な置き場は残らない。
-// file kind は置き場に取り込まず、作り手のディレクトリの実体を指す。
-//
-// 置き場の形・stamp・失敗の分類は domain/slidev-theme/store-layout.ts にある。
-// ここは外部 I/O（git・pnpm・patch-package の子プロセスとファイル）を担う。
-//
-// 子プロセスは runner（spawnPromise と同じ signature）で起こす。テストは呼び出しを数えるために差し替える。
-// 読み書きするのは呼び出し元が渡す storeRoot と baseDirectory の配下だけ。
-// そのため本ファイル全体で security/detect-non-literal-fs-filename を disable する。
+// テーマの置き場（ThemeStore）への取得。外部 I/O（git・pnpm・patch-package とファイル）を担い、置き場の形は domain/slidev-theme/store-layout.ts が決める。
+// 一時ディレクトリに作成してから rename で置くので、途中で失敗しても半端な置き場は残らない。
 /* eslint-disable security/detect-non-literal-fs-filename */
 
 import { existsSync } from 'node:fs'
@@ -111,6 +100,8 @@ const PNPM_INSTALL_ARGUMENTS: readonly string[] = [
   '--config.package-import-method=copy',
 ]
 
+const PATCHES_FIX = '(fix: check the files in patches/ of the theme and the versions of its dependencies)'
+
 const GIT_ENVIRONMENT_REMOVED: readonly string[] = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']
 
 /**
@@ -178,7 +169,7 @@ async function referenceLocalTheme(themePath: string, options: Readonly<FetchThe
     text = await readFile(path.join(directory, 'package.json'), 'utf8')
   }
   catch {
-    throw new ThemeFetchError(`theme directory has no package.json: ${directory} (fix: correct the file: path of the theme in the talk-dir package.json, or the theme argument)`, 'unknown')
+    throw new ThemeFetchError(`theme directory has no package.json: ${directory} (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the talk-dir package.json)`, 'unknown')
   }
   const manifest = parseManifest(text)
   if (manifest.dependencyNames.length > 0 && !existsSync(path.join(directory, 'node_modules'))) {
@@ -218,6 +209,18 @@ function gitEnvironment(): NodeJS.ProcessEnv {
   return environment
 }
 
+async function writeToStore<T>(storeRoot: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  }
+  catch (error) {
+    throw new ThemeFetchError(
+      `cannot write to the theme location: ${storeRoot} (fix: check the write permission and free space of the data directory CLAUDE_PLUGIN_DATA)\n${error instanceof Error ? error.message : String(error)}`,
+      'unknown',
+    )
+  }
+}
+
 /**
 git kind。
 */
@@ -229,7 +232,7 @@ async function fetchGitTheme(
   const storeSpec: ThemeStoreSpec = { url: spec.url, tag: spec.tag }
   const directory = themeStoreDirectory(options.storeRoot, storeSpec)
   const hashDirectory = path.dirname(directory)
-  await mkdir(hashDirectory, { recursive: true })
+  await writeToStore(options.storeRoot, async () => await mkdir(hashDirectory, { recursive: true }))
 
   const cached = await reusableName(directory, storeSpec)
   if (cached !== undefined) return reusedTheme(directory, cached)
@@ -237,7 +240,7 @@ async function fetchGitTheme(
   await removeStaleTemporaries(hashDirectory, spec.tag)
 
   // 使えない置き場（途中で止まった、書き換えられた）は、place が rename の行き先を空けて置き直す。
-  const temporary = await mkdtemp(path.join(hashDirectory, `.${spec.tag}.tmp-`))
+  const temporary = await writeToStore(options.storeRoot, async () => await mkdtemp(path.join(hashDirectory, `.${spec.tag}.tmp-`)))
   try {
     const populated = await populate({
       storeSpec,
@@ -334,11 +337,11 @@ async function populate(
     pnpm.cwd,
   )
   assertStarted(installed, 'pnpm', 'install')
-  if (installed.exitCode !== 0) throw installFailure('failed to fetch the theme dependencies with pnpm', installed)
+  if (installed.exitCode !== 0) throw installFailure('failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)', installed)
 
   const patchesDirectory = path.join(packageDirectory, 'patches')
   const scan = scanPatchDigests(patchesDirectory)
-  if (scan.error !== undefined) throw new ThemeFetchError(scan.error, 'install')
+  if (scan.error !== undefined) throw new ThemeFetchError(`${scan.error} ${PATCHES_FIX}`, 'install')
   const beforePatch = await placedElsewhere()
   if (beforePatch !== undefined) return beforePatch
   await applyThemePatches(packageDirectory, patchesDirectory, scan.digests, lockPath, options)
@@ -383,7 +386,7 @@ async function readManifestText(packageDirectory: string): Promise<string> {
     return await readFile(path.join(packageDirectory, 'package.json'), 'utf8')
   }
   catch {
-    throw new ThemeFetchError('theme repository has no package.json at its root', 'install')
+    throw new ThemeFetchError('theme repository has no package.json at its root (fix: specify a theme repository that has a package.json at its root)', 'install')
   }
 }
 
@@ -423,7 +426,7 @@ async function applyThemePatches(
   const manifestPath = resolveDependency('patch-package/package.json', import.meta.url)
   /* c8 ignore start -- 本体の依存に patch-package を同梱しているため、テストでは再現できない防御網 */
   if (manifestPath === undefined) {
-    throw new ThemeFetchError('cannot apply the theme patches because patch-package cannot be resolved from the core dependencies', 'install')
+    throw new ThemeFetchError('cannot apply the theme patches because patch-package cannot be resolved from the core dependencies (fix: reinstall the pecot-visual plugin)', 'install')
   }
   /* c8 ignore stop */
   const result = await applyPatches({
@@ -436,7 +439,7 @@ async function applyThemePatches(
     signal: options.signal,
   })
   if (result !== undefined) assertStarted(result, 'patch-package', 'install')
-  if (result !== undefined && result.exitCode !== 0) throw installFailure('failed to apply the theme patches', result)
+  if (result !== undefined && result.exitCode !== 0) throw installFailure(`failed to apply the theme patches ${PATCHES_FIX}`, result)
 }
 
 /**

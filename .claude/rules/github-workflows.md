@@ -14,7 +14,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
 - tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-workflow:test-mcp)`）。
   テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
-  - `report-lanes.json` の `shards` が n のテストスイートは、n 個の job に分かれる。名前の末尾に `(<i>/<n>)` が付く（例: `tests (pecot-visual:test-mcp (1/3))`）
+  - `report-lanes.json` の `shards` が n のテストスイートは、n 個の job に分かれる。名前の末尾に `(<i>/<n>)` が付く（例: `tests (pecot-visual:test-mcp (1/2))`）
 
 # checkout の履歴
 
@@ -28,10 +28,10 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `checks` の job は、次の 4 つ
     - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
-  - `pecot-visual:test-mcp` は 3 つの job に分ける。job は環境変数 `PECOT_TEST_SHARD` に `<i>/3` を渡し、`run-tests.sh` が実行するテストを選ぶ
-    - 1 つ目は、カバレッジを測定するテストを実行する。2 つ目と 3 つ目は、`cli/tests/e2e/` のテストを vitest の `--shard` で半分ずつ実行する
-    - `shard-results` の job が、3 つの job の Allure の結果を 1 つの `allure-results-<slug>` にまとめる
-      - 3 つの結果の artifact がそろっていないときは、まとめない。開発版のテストレポートが、そのテストスイートを main で実行し直す
+  - `pecot-visual:test-mcp` は 2 つの job に分ける。job は環境変数 `PECOT_TEST_SHARD` に `<i>/2` を渡し、`run-tests.sh` が実行するテストを選ぶ
+    - 1 つ目は、カバレッジを測定するテストを実行する。2 つ目は、`cli/tests/e2e/` のテストを実行する
+    - `shard-results` の job が、2 つの job の Allure の結果を 1 つの `allure-results-<slug>` にまとめる
+      - 2 つの結果の artifact がそろっていないときは、まとめない。開発版のテストレポートが、そのテストスイートを main で実行し直す
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
@@ -62,15 +62,17 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `publish-npm.yml`: MCP サーバの tgz を npm へ publish する。初回の公開は `.claude/rules/npm-publish.md`
   - 正式版は、tag を渡した dispatch で Release の tgz を出す
   - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。visual は監査を通してから作る。開発版の監査は high 以上を警告にとどめ、本番のリリースだけが止まる
-- `pages-build.yml`: 公開サイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの「機能要件」の表を載せる
+- `pages-build.yml`: 公開サイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの要件の表を載せる
   - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - 同じリポの PR では、開いたときと push のたびに PR 版を作る。fork の PR と `closed` では、何も作らずに終わる。`closed` は、pages-deploy に閉じた PR の掃除をさせるため
   - PR の起動は、サイトの材料（定義書・`libs/interface-spec/docs/**`・ビルドの環境）を変える PR だけ。`paths` で絞る
-- `pages-deploy.yml`: `pages-build.yml` と `test-report.yml` の完了で動き、run の出どころを API で確かめる。保管ブランチ `pages-store` のその側だけを差し替え、GitHub Pages に公開する
+- `pages-deploy.yml`: `pages-build.yml` と `test-report.yml` の完了で動き、run の出どころを API で確かめる。保管ブランチ `pages-store` のその側だけを差し替え、`pages-publish.yml` を呼び出して公開する
   - `test-report.yml` の run は、レポートを `<側>/test-report/` に置く。定義書を差し替えても、レポートは残る
-  - `pages-store` へは専用の App（秘密鍵は environment `pages-store`）でだけ書く。手での起動は `pages-store` の今の中身を公開し直す
-  - job は verify・store・deploy の 3 つ。store が保管して `github-pages` の artifact を上げ、deploy が公開する
-  - PR 版を公開したら、deploy の job が PR の head に commit status `pages / preview` を付ける。保管の変更が無ければ、store の job が付ける
+  - `pages-store` へは専用の App（秘密鍵は environment `pages-store`）でだけ書く。手での起動は `pages-store` の最新の内容を公開し直す
+  - job は verify・store・publish の 3 つ。store は待機中の run を残して 1 件ずつ保管する。publish は、待機中の run を新しい run に置き換える
+  - 待機中に置き換わった run は `cancelled` で終わる。中身は後の publish が公開するので、失敗ではない
+- `pages-publish.yml`: `pages-deploy.yml` の publish の job だけが呼び出す reusable workflow。`pages-store` の最新の内容を GitHub Pages に公開する
+  - job は upload と deploy の 2 つ。deploy は、公開したすべての PR 版のコミットに commit status `pages / preview` を付ける
 - `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る

@@ -28,7 +28,4 @@ MCP サーバは、MCP プロトコルリビジョン `2026-07-28 <https://model
 
 ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-workflow-tools>` の各ツールのページを参照してください。
 
-機能要件
---------
-
 .. iface-defs:: pecot-workflow common

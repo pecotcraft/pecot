@@ -13,6 +13,7 @@ component tests/test_dependabot_commit_workflow.py
 component tests/test_devcontainer_playwright_version.py
 component tests/test_pytest_lanes.py
 component tests/test_handoff_workflow_copy.py
+component tests/test_pages_previews.py
 component tests/test_pages_provenance.py
 component tests/test_pages_served.py
 component tests/test_pages_workflows.py

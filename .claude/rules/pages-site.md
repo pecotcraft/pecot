@@ -2,6 +2,7 @@
 paths:
   - ".github/workflows/pages-build.yml"
   - ".github/workflows/pages-deploy.yml"
+  - ".github/workflows/pages-publish.yml"
   - ".github/workflows/test-report.yml"
   - "libs/ci/src/pages_site/**"
   - "libs/ci/src/test_report/**"
@@ -33,7 +34,7 @@ paths:
 |---|---|
 | 開発版を作り直す | `gh workflow run pages-build.yml --ref main -f side=dev` |
 | リリース版を作り直す | `gh workflow run pages-build.yml --ref main -f side=release` |
-| `pages-store` の今の中身を公開し直す | `gh workflow run pages-deploy.yml --ref main` |
+| `pages-store` の最新の内容を公開し直す | `gh workflow run pages-deploy.yml --ref main` |
 | PR 版を作り直す | その PR へ push する |
 
 - 同じ側の `pages-build.yml` の run は、後に起動したものだけが残る。手で起こした開発版は、その後の main への push の run に取り消される
@@ -47,32 +48,37 @@ paths:
 
   - 受ける run なら、artifact を `--out` の親の `pages-raw` に落とし（前の中身は消す）、`--out` に写す。`--out` は、上のように `.pecot/work/<Issue番号>/` の 1 段下にする
 
-- `pages-deploy.yml` の deploy の job が `No artifacts named "github-pages"` で落ちたら、後の run の deploy が通っているかを見る
+- `pages-deploy.yml` の run が `cancelled` で終わるのは、公開の待機中に、後の run の公開に置き換わったとき。失敗ではなく、やり直さない
+  - 保管は済んでいて、後の run が同じ内容を公開する。PR 版の `pages / preview` も、後の run が付ける
+- `pages-deploy.yml` の publish の job（`publish / upload` か `publish / deploy`）が失敗したら、後の run の公開が成功しているかを確認する
 
   ```bash
   gh run list -R pecotcraft/pecot -w pages-deploy.yml -L 5
   ```
 
-  - 後の run の deploy が通っていれば、公開は追いついているので、やり直さない。落ちた run が PR 版で、`pages / preview` が付いていなければ、その PR へ push する
-  - 後に通った run が無ければ、失敗した job だけをやり直す。全 job をやり直すと store が上げ直し、`github-pages` が 2 つになって落ちる
+  - 後の run の公開が成功していれば、公開は追いついているので、何もしない
+  - 後に成功した run が無ければ、次のコマンドで `pages-store` の最新の内容を公開し直す
 
     ```bash
-    gh run rerun <run> -R pecotcraft/pecot --failed
+    gh workflow run pages-deploy.yml -R pecotcraft/pecot --ref main
     ```
 
-  - 落ちた run の artifact は、store の job が取った時点の `pages-store` なので、後の run の後にやり直すと古い中身を公開する
-  - `github-pages` の artifact は 1 日で消える。過ぎたら `gh workflow run pages-deploy.yml --ref main` を打つ
+  - 失敗した run の `--failed` でやり直さない。artifact はその run がアップロードした時点の `pages-store` なので、後の run の後にやり直すと古い中身を公開する
 
 - deploy の job は、公開の後に目印 `pages-version.txt` を読み戻し、出そろうまで待つ。出そろわなければ 60 秒待って 1 回 deploy し直す。決まりは `specs/028-pages-site/contracts/pages.md` の「公開の確かめ」
   - `Redeploy to GitHub Pages` が動いた run は、最初の deploy の作成が断られたか、成功を報告しても公開されなかった run。ログの `Check served` の行に、読んだ値と `x-cache` が出る
-  - `Check redeployed` で落ちたら、deploy し直しても公開されていない。後に通った run が無ければ、`gh workflow run pages-deploy.yml --ref main` で `pages-store` の今の中身を公開し直す
+  - `Check redeployed` で失敗したら、deploy し直しても公開されていない。上のコマンドで公開し直す
   - 公開中の目印は、次のコマンドで読む。CDN の写しを避けるため、ファイル名の文字を符号化する
 
     ```bash
     curl -s https://pecotcraft.github.io/pecot/pages-versio%6E.txt
     ```
 
-- store の job が、保管の push の後に上げる step で落ちたときも、上の `--failed` でやり直す。やり直しの store は、保管の変更が無くても `pages-store` の今の中身を上げる
+- store の job が失敗したら、失敗した job だけをやり直す。やり直しの store は、保管の変更が無くても公開まで進める
+
+  ```bash
+  gh run rerun <run> -R pecotcraft/pecot --failed
+  ```
 
 - 側を作る run は、テストの結果に左右されない。失敗するのは、`sphinx-build -W` が警告を出したときなど、サイトを作れなかったとき
 - artifact は、どの側のものも 7 日で消える。保管が終わっていれば、消えても公開は変わらない
@@ -94,8 +100,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
-- 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
-- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
+- 要件の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
+- 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
@@ -105,7 +111,10 @@ paths:
     - ほかの project の要件は、リファレンスの「開発ツール」にある project ごとのページに表示する。要件の無い project のページは作成しない
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
-  - 要件の無いページには、「機能要件」の見出しと表を出さない
+  - 共通仕様のページと、「開発ツール」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
+    - 非機能要件は、Feature の名前が `test-features.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
+    - 18 項目は `libs/interface-spec/src/domain/requirements.ts` にも記載する。`test-features.md` の項目を変更するときは、同じ変更で修正する
+  - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の行に「テストの結果がありません」と出す

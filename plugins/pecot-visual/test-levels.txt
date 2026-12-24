@@ -5,7 +5,6 @@ component-integration cli/src/domain/slidev-project/tests/generated-files.test.t
 component-integration cli/src/domain/slidev-theme/tests/references.test.ts
 component-integration cli/src/domain/slidev-theme/tests/talk-theme.test.ts
 component-integration cli/src/infra/
-system-integration cli/src/infra/slidev-theme/tests/store.test.ts
 component cli/src/infra/_shared/tests/plugin-root.test.ts
 component cli/src/infra/playwright/tests/launch.test.ts
 component cli/src/infra/slidev-to-pptx/tests/concurrency.test.ts
@@ -23,7 +22,6 @@ component-integration cli/src/mcp/tools/
 component cli/src/mcp/tools/tests/captured-output.test.ts
 component-integration cli/tests/interface-export.test.ts
 system cli/tests/e2e/
-component-integration cli/tests/e2e/runner-unexpected-exit-log.test.ts
 component-integration cli/tests/integration/
 component cli/tests/integration/infra/xml-engine.test.ts
 component-integration cli/tests/interface/

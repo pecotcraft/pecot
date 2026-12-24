@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
-import { buildRequirements } from '../src/domain/requirements.js'
+import { buildRequirements, NON_FUNCTIONAL_FEATURES } from '../src/domain/requirements.js'
 import type { DocumentLike, FeatureFile, Subject } from '../src/domain/requirements.js'
 import { explains } from '../src/vitest/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
@@ -174,6 +177,37 @@ describe('buildRequirements', () => {
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('テストレベルが空の文字列で、eval が偽になる', () => {
       expect(result.requirements.map(item => item.scenarios)).toEqual([[{ name: 'S', level: '', eval: false }]])
+    })
+  })
+
+  it('Feature の名前が非機能要件の項目の要件だけを、非機能要件にする', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が非機能要件の項目（性能）、共通の機能要件の項目（外部インタフェース）、ツールの名前の 3 つの場合に、性能の要件だけが非機能要件になることを確認します。')
+    const files = givenStepSync('Feature の名前が 性能・外部インタフェース・aws_s3_ls の Rule がある', () => [
+      file('plugins/pecot-tools/features/a.feature', ['@req-a-001'], '性能'),
+      file('plugins/pecot-tools/features/b.feature', ['@req-b-001'], '外部インタフェース'),
+      file('plugins/pecot-tools/features/c.feature', ['@req-c-001']),
+    ])
+    const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('性能の要件だけが non-functional になる', () => {
+      expect(result.requirements.map(item => [item.feature, item.category])).toEqual([
+        ['性能', 'non-functional'],
+        ['外部インタフェース', 'functional'],
+        ['aws_s3_ls', 'functional'],
+      ])
+    })
+  })
+})
+
+describe('NON_FUNCTIONAL_FEATURES', () => {
+  it('`.feature` の規約の非機能要件の一覧と同じ項目を持つ', async () => {
+    await explains('非機能要件の項目の一覧 `NON_FUNCTIONAL_FEATURES` のテストです。`.claude/rules/test-features.md` の「非機能要件」の節にある項目と、過不足なく一致することを確認します。')
+    const rules = givenStepSync('`.feature` の規約の文書がある', () => readFileSync(path.resolve(import.meta.dirname, '../../../.claude/rules/test-features.md'), 'utf8'))
+    const items = whenStepSync('「非機能要件」の節の項目を読む', () => {
+      const section = rules.split('\n### 非機能要件\n', 2)[1]?.split('\n### ', 1)[0] ?? ''
+      return section.split('\n').filter(line => line.startsWith('  - ')).flatMap(line => line.slice(4).split('・'))
+    })
+    thenStepSync('`NON_FUNCTIONAL_FEATURES` と同じ項目になる', () => {
+      expect(new Set(items)).toEqual(NON_FUNCTIONAL_FEATURES)
     })
   })
 })

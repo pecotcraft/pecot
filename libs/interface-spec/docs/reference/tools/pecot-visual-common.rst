@@ -21,7 +21,4 @@ pecot-visual は、スライド・図・作業エビデンスを作成するた�
 
 ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-visual-tools>` の各ツールのページを参照してください。
 
-機能要件
---------
-
 .. iface-defs:: pecot-visual common

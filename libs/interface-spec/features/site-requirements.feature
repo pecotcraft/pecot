@@ -187,3 +187,37 @@ Feature: 公開サイトの要件
       Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
       And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
       And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある
+
+  @req-site-requirements-004
+  Rule: 公開サイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
+
+    @component-integration
+    Scenario: 「非機能要件」の見出しの下に、信頼性の要件を表示する
+      Given pecot-tools に、Feature の名前が `外部インタフェース` の要件と、`信頼性` の要件がある
+      When 利用者が、公開サイトの pecot-tools の共通仕様のページを開く
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then 「機能要件」の見出しの下に、`外部インタフェース` の見出しと要件の表がある
+      And 「非機能要件」の見出しの下に、`信頼性` の見出しと要件の表がある
+      And 「機能要件」の見出しの下に、`信頼性` の見出しは無い
+
+    @component-integration
+    Scenario: 「非機能要件」の見出しを、「開発ツール」のページにも表示する
+      Given text-rules に、Feature の名前が `.feature の文の規則` の要件と、`性能` の要件がある
+      When 利用者が、公開サイトの「開発ツール」にある text-rules のページを開く
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then 「機能要件」の見出しの下に、`.feature の文の規則` の見出しと要件の表がある
+      And 「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある
+
+    @component-integration
+    Scenario: 非機能要件だけのページには、「機能要件」の見出しを表示しない
+      Given pecot-visual の共通仕様のページに表示する要件が、Feature の名前が `性能` の要件だけになっている
+      When 利用者が、公開サイトの pecot-visual の共通仕様のページを開く
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then 「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある
+      And 「機能要件」の見出しは無い

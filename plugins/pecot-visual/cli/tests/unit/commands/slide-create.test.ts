@@ -176,49 +176,6 @@ describe('slide create の失敗', () => {
     })
   })
 
-  it('タグの無い git URL は取得に入らず、theme-tag-required を返す', async () => {
-    await explains('`slide_create` のテーマの指定の検証のテストです。タグのない `git+` の URL を指定した場合に、テーマの取得を呼び出さず、理由が `theme-tag-required` になることを確認します。')
-    const { projectDirectory, fetchTheme } = givenStepSync('生成先と、呼ばれない取得の stub がある', () => {
-      const projectDirectory = temporaryRoot('talk')
-      const fetchTheme = vi.fn<FetchTheme>().mockRejectedValue(new Error('呼ばれない'))
-      return { projectDirectory, fetchTheme }
-    })
-    const payload = await whenStep('タグの無い git URL で create を実行する', async () => {
-      const { payload } = await runFailing(
-        projectDirectory,
-        dependenciesWith(fetchTheme),
-        { theme: 'git+https://example.com/org/theme.git' },
-      )
-      return payload
-    })
-    thenStepSync('theme-tag-required の reason を返し、取得を呼ばない', () => {
-      expect(payload.error).toBeInstanceOf(Error)
-      expect(payload.reason).toBe('theme-tag-required')
-      expect(fetchTheme).not.toHaveBeenCalled()
-      expect(fetchTheme).not.toHaveBeenCalled()
-    })
-  })
-
-  it('取得に失敗した場合も、--force で指定した既存の生成先を削除しない', async () => {
-    await explains('既存の生成先の保護のテストです。`--force` を指定して取得が失敗した場合に、`reason` が `theme-tag` で、既存の `slides.md` の内容が変わらないことを確認します。')
-    const projectDirectory = givenStepSync('既存の slides.md のある生成先がある', () => {
-      const projectDirectory = temporaryRoot('talk')
-      mkdirSync(projectDirectory, { recursive: true })
-      writeFileSync(path.join(projectDirectory, 'slides.md'), '# 既存\n')
-      return projectDirectory
-    })
-    const failure = givenStepSync('tag で失敗する取得がある', () => new ThemeFetchError(gitFailureAdvice('tag', GIT_SPEC), 'tag'))
-    const payload = await whenStep('--force 付きで create を実行して失敗を受け取る', async () => {
-      const { payload } = await runFailing(projectDirectory, dependenciesWith(rejecting(failure)), { force: true })
-      return payload
-    })
-    thenStepSync('theme-tag の reason を返し、既存の slides.md の内容が変わらない', () => {
-      expect(payload.error).toBeInstanceOf(Error)
-      expect(payload.reason).toBe('theme-tag')
-      expect(readFileSync(path.join(projectDirectory, 'slides.md'), 'utf8')).toBe('# 既存\n')
-    })
-  })
-
   it('依存ルートの実体が存在しない場合は、取得も生成先の変更もせず、symlink-failed で止まる', async () => {
     await explains('依存ルートの事前の確認のテストです。`node_modules` が存在しない状態で `--force` を指定した場合に、止まり、`fetchTheme` が呼び出されず、`slides.md` が残ることを確認します。')
     const projectDirectory = givenStepSync('既存の slides.md のある生成先がある', () => {

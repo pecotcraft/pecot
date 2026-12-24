@@ -1,9 +1,8 @@
-// infra/slidev-theme/store.ts の test。実 git と実 pnpm で、ローカルの bare リポジトリ（`git+file://`）からテーマの置き場へ取得する。
-// テーマの依存は fixture の theme-only-dep を絶対パスの `file:` で指す。認証の失敗はローカルで再現できないため、store-layout の unit test が stderr の分類を固定する。
+// infra/slidev-theme/store.ts の test。git と pnpm はテストダブルに替え、patch-package は本体の依存の実物を使う。
+// git と pnpm の実物とのやり取りは features/slide_create.feature のシナリオが確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp の一時ディレクトリ配下と追跡ファイルだけ */
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -23,6 +22,7 @@ import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../../te
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 const DEPENDENCY_FIXTURE = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'theme-only-dep')
 const THEME_NAME = 'pecotv-test-theme-store'
+const DEPENDENCY_NAME = 'pecotv-test-theme-dep'
 const PATCHED_MARK = '// patched by test'
 
 const temporaryRoot = useTemporaryDirectory('pecotv-theme-store-', { hook: 'all', resolveRealPath: true })
@@ -35,58 +35,77 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-function gitEnvironment(): NodeJS.ProcessEnv {
-  // interface-env: none
-  const environment = { ...process.env }
-  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) Reflect.deleteProperty(environment, name)
-  return environment
-}
+type GitSpec = ThemeSpec & { kind: 'git' }
 
-function git(cwd: string, ...arguments_: readonly string[]): void {
-  execFileSync(
-    'git',
-    ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...arguments_],
-    { cwd, env: gitEnvironment(), stdio: 'pipe' },
-  )
+/**
+テストダブルの git が返すリポジトリの中身。キーはリポの root からのパス。どのリポも、タグは v1.0.0 だけ。
+*/
+const repositories = new Map<string, Readonly<Record<string, string>>>()
+
+function registerRepository(name: string, files: Readonly<Record<string, string>>): GitSpec {
+  const url = `https://git.example.com/themes/${name}.git`
+  repositories.set(url, files)
+  return { kind: 'git', url, tag: 'v1.0.0' }
 }
 
 /**
-テーマのソースを作り、タグ付きの bare リポジトリにして `git+file://` の spec を返す。
-dependency は package.json の依存先（`file:` の値）。patches/ は theme-only-dep の 1 行を置換する。
+依存を 1 つ宣言し、その依存に当てる patch を持つテーマのリポジトリを登録する。
 */
-function createThemeRepository(name: string, dependency: string, themeName = THEME_NAME, dependencyName = 'pecotv-test-theme-dep'): ThemeSpec & { kind: 'git' } {
-  const source = temporaryRoot(`${name}-src`)
-  mkdirSync(path.join(source, 'patches'), { recursive: true })
-  writeFileSync(path.join(source, 'package.json'), JSON.stringify({
-    name: themeName,
-    version: '1.0.0',
-    private: true,
-    dependencies: { [dependencyName]: dependency },
-  }), 'utf8')
-  writeFileSync(path.join(source, 'patches', 'pecotv-test-theme-dep+0.0.0.patch'), [
-    'diff --git a/node_modules/pecotv-test-theme-dep/index.js b/node_modules/pecotv-test-theme-dep/index.js',
-    'index 1111111..2222222 100644',
-    '--- a/node_modules/pecotv-test-theme-dep/index.js',
-    '+++ b/node_modules/pecotv-test-theme-dep/index.js',
-    '@@ -1 +1 @@',
-    '-import { computed, ref } from \'vue\'',
-    `+import { computed, ref } from 'vue' ${PATCHED_MARK}`,
-    '',
-  ].join('\n'), 'utf8')
-  git(source, 'init', '-q')
-  git(source, 'add', '-A')
-  git(source, 'commit', '-q', '-m', 'theme')
-  git(source, 'tag', '-a', 'v1.0.0', '-m', 'v1.0.0')
-  const bare = temporaryRoot(`${name}.git`)
-  git(temporaryRoot(), 'clone', '-q', '--bare', source, bare)
-  return { kind: 'git', url: `file://${bare}`, tag: 'v1.0.0' }
+function createThemeRepository(name: string, themeName = THEME_NAME, dependencyName = DEPENDENCY_NAME): GitSpec {
+  return registerRepository(name, {
+    'package.json': JSON.stringify({ name: themeName, version: '1.0.0', private: true, dependencies: { [dependencyName]: '1.0.0' } }),
+    'patches/pecotv-test-theme-dep+0.0.0.patch': [
+      'diff --git a/node_modules/pecotv-test-theme-dep/index.js b/node_modules/pecotv-test-theme-dep/index.js',
+      'index 1111111..2222222 100644',
+      '--- a/node_modules/pecotv-test-theme-dep/index.js',
+      '+++ b/node_modules/pecotv-test-theme-dep/index.js',
+      '@@ -1 +1 @@',
+      '-import { computed, ref } from \'vue\'',
+      `+import { computed, ref } from 'vue' ${PATCHED_MARK}`,
+      '',
+    ].join('\n'),
+  })
+}
+
+// fetch した url を、作業ディレクトリごとに覚える。checkout が書き出すリポジトリを決める。
+const fetchedUrls = new Map<string, string>()
+
+function fakeGit(commandArguments: readonly string[], cwd: string): SpawnResult {
+  if (commandArguments.includes('fetch')) {
+    const [url = '', reference = ''] = commandArguments.slice(-2)
+    if (reference !== 'refs/tags/v1.0.0') return failed(`fatal: couldn't find remote ref ${reference}`)
+    fetchedUrls.set(cwd, url)
+  }
+  if (commandArguments.includes('checkout')) {
+    const files = repositories.get(fetchedUrls.get(cwd) ?? '') ?? {}
+    for (const [file, content] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true })
+      writeFileSync(path.join(cwd, file), content, 'utf8')
+    }
+  }
+  return SUCCEEDED
+}
+
+// 間接的な依存も直下に平坦化して置く hoisted の配置に合わせ、fixture の依存は常に入れる。
+function fakePnpmInstall(commandArguments: readonly string[], cwd: string): SpawnResult {
+  const directoryFlag = commandArguments.indexOf('--dir')
+  const nodeModules = path.join(directoryFlag === -1 ? cwd : commandArguments[directoryFlag + 1] ?? cwd, 'node_modules')
+  cpSync(DEPENDENCY_FIXTURE, path.join(nodeModules, DEPENDENCY_NAME), { recursive: true })
+  writeFileSync(path.join(nodeModules, '.modules.yaml'), 'layoutVersion: 5\n', 'utf8')
+  return SUCCEEDED
+}
+
+const fakeProcess: ThemeStoreRunner = async (command, commandArguments, options) => {
+  if (isPatchCommand(commandArguments)) return spawnPromise(command, commandArguments, options)
+  const cwd = String(options.cwd)
+  return isGitCommand(command, commandArguments) ? fakeGit(commandArguments, cwd) : fakePnpmInstall(commandArguments, cwd)
 }
 
 function countingRunner(): { readonly runner: ThemeStoreRunner, readonly calls: string[] } {
   const calls: string[] = []
   const runner: ThemeStoreRunner = async (command, commandArguments, options) => {
     calls.push([command, ...commandArguments].join(' '))
-    return spawnPromise(command, commandArguments, options)
+    return fakeProcess(command, commandArguments, options)
   }
   return { runner, calls }
 }
@@ -97,7 +116,7 @@ function environmentRecordingRunner(received: (string | undefined)[]): ThemeStor
     if (!isGitCommand(command, commandArguments) && !isPatchCommand(commandArguments) && commandArguments.includes('install')) {
       received.push(runnerOptions.env?.['NODE_EXTRA_CA_CERTS'])
     }
-    return spawnPromise(command, commandArguments, runnerOptions)
+    return fakeProcess(command, commandArguments, runnerOptions)
   }
 }
 
@@ -110,6 +129,7 @@ function optionsFor(name: string, extra: Readonly<{ runner?: ThemeStoreRunner, w
     storeRoot: storeRootFor(name),
     baseDirectory: temporaryRoot(),
     dependencyRoot: temporaryRoot('deps'),
+    runner: fakeProcess,
     ...extra,
   }
 }
@@ -143,21 +163,26 @@ function isPatchCommand(commandArguments: readonly string[]): boolean {
 
 // eslint-disable-next-line unicorn/no-null -- SpawnResult は終了シグナル無しを signal: null で表す
 const STOPPED: Omit<SpawnResult, 'exitCode' | 'timedOut'> = { signal: null, stdout: '', stderr: '' }
+const SUCCEEDED: SpawnResult = { ...STOPPED, exitCode: 0, timedOut: false }
 const LOCK_CONFLICT: SpawnResult = { ...STOPPED, exitCode: LOCK_CONFLICT_EXIT_CODE, timedOut: false }
 // eslint-disable-next-line unicorn/no-null -- SpawnResult は時間切れと起動失敗を exitCode: null で表す
 const TIMED_OUT: SpawnResult = { ...STOPPED, exitCode: null, timedOut: true }
 // eslint-disable-next-line unicorn/no-null -- 同上
 const NOT_STARTED: SpawnResult = { ...STOPPED, exitCode: null, timedOut: false }
 
+function failed(stderr: string): SpawnResult {
+  return { ...STOPPED, stderr, exitCode: 1, timedOut: false }
+}
+
 /**
-isTarget に当たる呼び出しだけ result に差し替え、他は実プロセスで動かす runner。
+isTarget に当たる呼び出しだけ result に差し替え、他は fakeProcess に渡す runner。
 */
 function replacingRunner(
   isTarget: (command: string, commandArguments: readonly string[]) => boolean,
   result: Readonly<SpawnResult>,
 ): ThemeStoreRunner {
   return async (command, commandArguments, options) =>
-    isTarget(command, commandArguments) ? result : spawnPromise(command, commandArguments, options)
+    isTarget(command, commandArguments) ? result : fakeProcess(command, commandArguments, options)
 }
 
 async function failureOf(promise: Promise<unknown>): Promise<unknown> {
@@ -170,27 +195,19 @@ async function failureOf(promise: Promise<unknown>): Promise<unknown> {
   return undefined
 }
 
-// 取得元の bare リポジトリはファイルで 1 回だけ作る（temporaryRoot は beforeAll で作られるため、その中で作る）。
-const created: (ThemeSpec & { kind: 'git' })[] = []
-
 beforeAll(() => {
   seedDependencyRoot(temporaryRoot('deps'))
-  created.push(createThemeRepository('ok', `file:${DEPENDENCY_FIXTURE}`))
 })
 
-function okSpec(): ThemeSpec & { kind: 'git' } {
-  const [first] = created
-  if (first === undefined) throw new Error('beforeAll で取得元を作ってから呼ぶこと')
-  return first
-}
+const OK_SPEC = createThemeRepository('ok')
 
 describe('fetchTheme（git）', () => {
   it('テーマをタグで取得した場合は、依存を導入して patch を適用し、stamp.json を書き込む', async () => {
-    await explains('`fetchTheme` が `git+file://` の取得元からテーマを取得するテストです。依存の導入と `patch` の適用が済み、`stamp.json` に取得元とハッシュを書き込み、一時ディレクトリを残さないことを確認します。')
+    await explains('`fetchTheme` が `git` の取得元からテーマを取得するテストです。依存の導入と `patch` の適用が済み、`stamp.json` に取得元とハッシュを書き込み、一時ディレクトリを残さないことを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('fetch'))
-    const result = await whenStep('git の取得元からテーマを取得する', async () => await fetchTheme(okSpec(), options))
+    const result = await whenStep('git の取得元からテーマを取得する', async () => await fetchTheme(OK_SPEC, options))
 
-    const storeDirectory = themeStoreDirectory(options.storeRoot, okSpec())
+    const storeDirectory = themeStoreDirectory(options.storeRoot, OK_SPEC)
     thenStepSync('取得結果が、テーマ名と置き場を返し、再利用ではない', () => {
       expect(result).toEqual({ name: THEME_NAME, directory: path.join(storeDirectory, 'package'), reused: false })
     })
@@ -205,35 +222,19 @@ describe('fetchTheme（git）', () => {
 
     thenStepSync('stamp.json に取得元とハッシュが記録され、一時ディレクトリが残っていない', () => {
       const stamp: unknown = JSON.parse(readFileSync(path.join(storeDirectory, 'stamp.json'), 'utf8'))
-      expect(stamp).toMatchObject({ spec: { url: okSpec().url, tag: 'v1.0.0' } })
+      expect(stamp).toMatchObject({ spec: { url: OK_SPEC.url, tag: 'v1.0.0' } })
       expect(JSON.stringify(stamp)).toMatch(/"inputsHash":"[0-9a-f]{64}"/u)
       expect(entries(path.dirname(storeDirectory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
     })
   })
 
-  it('patch を適用したテーマの置き場は、元のディレクトリや pnpm の store と hard link を共有しない', async () => {
-    await explains('`patch` を適用したファイルのテストです。リンク数が 1 であり、元のディレクトリや pnpm の store と実体を共有していないことを確認します。')
-    const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('links'))
-    const result = await whenStep('テーマを取得する', async () => await fetchTheme(okSpec(), options))
-    thenStepSync('patch を適用したファイルのリンク数が 1 になる', () => {
-      const linkCount = statSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js')).nlink
-      expect(linkCount).toBe(1)
-    })
-  })
-
-  it('2 回目の取得は stamp.json を使って再利用し、子プロセスを起動しない', async () => {
-    await explains('同じテーマを 2 回取得するテストです。2 回目は `reused` が `true` になり、`git` や `pnpm` などの子プロセスを一度も起動しないことを確認します。')
-    const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('reuse'))
-    await givenStep('1 回目のテーマを取得済みの状態がある', async () => {
-      await fetchTheme(okSpec(), options)
-    })
-
+  it('依存をインストールするときは、hard link ではなくコピーで置くように pnpm に指定する', async () => {
+    await explains('テーマの依存のインストールで、`pnpm` に渡す引数のテストです。`patch` が元のファイルを書き換えないように、`package-import-method` に `copy` を指定することを確認します。')
     const counting = countingRunner()
-    const second = await whenStep('子プロセスを数えながら 2 回目を取得する', async () => await fetchTheme(okSpec(), { ...options, runner: counting.runner }))
-    thenStepSync('再利用されたことと子プロセスが起きない', () => {
-      expect(second.reused).toBe(true)
-      expect(second.name).toBe(THEME_NAME)
-      expect(counting.calls).toEqual([])
+    const options = givenStepSync('子プロセスの引数を記録する runner がある', () => optionsFor('copy', { runner: counting.runner }))
+    await whenStep('テーマを取得する', async () => await fetchTheme(OK_SPEC, options))
+    thenStepSync('install の引数に、コピーの指定がある', () => {
+      expect(counting.calls.filter(call => call.includes(' install '))).toEqual([expect.stringContaining('--config.package-import-method=copy')])
     })
   })
 
@@ -241,12 +242,12 @@ describe('fetchTheme（git）', () => {
     await explains('取得済みの置き場の `node_modules` を削除した場合のテストです。再利用せずに取得し直し、`reused` は `false` になって、依存が再び導入されることを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('broken'))
     await givenStep('テーマを取得済みで、置き場の node_modules を削除してある', async () => {
-      const first = await fetchTheme(okSpec(), options)
+      const first = await fetchTheme(OK_SPEC, options)
       rmSync(path.join(first.directory, 'node_modules'), { recursive: true, force: true })
     })
 
     const counting = countingRunner()
-    const second = await whenStep('子プロセスを数えながら取得し直す', async () => await fetchTheme(okSpec(), { ...options, runner: counting.runner }))
+    const second = await whenStep('子プロセスを数えながら取得し直す', async () => await fetchTheme(OK_SPEC, { ...options, runner: counting.runner }))
     thenStepSync('取得し直して依存を導入した', () => {
       expect(second.reused).toBe(false)
       expect(counting.calls.length).toBeGreaterThan(0)
@@ -258,11 +259,11 @@ describe('fetchTheme（git）', () => {
     await explains('取得済みの置き場の `patch` ファイルを書き換えた場合のテストです。再利用せずに取得し直し、`patch` が適用された状態に戻ることを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('tampered'))
     await givenStep('テーマを取得済みで、置き場の patch ファイルを書き換えてある', async () => {
-      const first = await fetchTheme(okSpec(), options)
+      const first = await fetchTheme(OK_SPEC, options)
       writeFileSync(path.join(first.directory, 'patches', 'pecotv-test-theme-dep+0.0.0.patch'), 'changed\n', 'utf8')
     })
 
-    const second = await whenStep('書き換え後にもう一度取得する', async () => await fetchTheme(okSpec(), options))
+    const second = await whenStep('書き換え後にもう一度取得する', async () => await fetchTheme(OK_SPEC, options))
     thenStepSync('取得し直して patch が適用された状態に戻った', () => {
       expect(second.reused).toBe(false)
       expect(readFileSync(path.join(second.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js'), 'utf8')).toContain(PATCHED_MARK)
@@ -272,7 +273,7 @@ describe('fetchTheme（git）', () => {
   it('同じ置き場への取得が同時に行われた場合は、どちらも成功し、同じ置き場を返す', async () => {
     await explains('同じテーマを同時に 2 回取得するテストです。どちらも成功して同じ置き場を返し、一時ディレクトリが残らないことを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('concurrent'))
-    const [left, right] = await whenStep('同じテーマを同時に 2 回取得する', async () => await Promise.all([fetchTheme(okSpec(), options), fetchTheme(okSpec(), options)]))
+    const [left, right] = await whenStep('同じテーマを同時に 2 回取得する', async () => await Promise.all([fetchTheme(OK_SPEC, options), fetchTheme(OK_SPEC, options)]))
     thenStepSync('同じ置き場が返り、一時ディレクトリが残らない', () => {
       expect(left.directory).toBe(right.directory)
       expect(existsSync(path.join(left.directory, 'node_modules', '.modules.yaml'))).toBe(true)
@@ -288,11 +289,11 @@ describe('fetchTheme（git）', () => {
 
     await whenStep('証明書を設定して取得する', async () => {
       vi.stubEnv('NODE_EXTRA_CA_CERTS', '/etc/ssl/corp.pem')
-      await fetchTheme(okSpec(), optionsFor('ca-preset', { runner }))
+      await fetchTheme(OK_SPEC, optionsFor('ca-preset', { runner }))
     })
     await whenStep('証明書を未設定にして取得する', async () => {
       vi.stubEnv('NODE_EXTRA_CA_CERTS', undefined)
-      await fetchTheme(okSpec(), optionsFor('ca-unset', { runner }))
+      await fetchTheme(OK_SPEC, optionsFor('ca-unset', { runner }))
     })
 
     thenStepSync('pnpm install が、証明書の設定値を受け取っている', () => {
@@ -310,13 +311,13 @@ describe('fetchTheme（git）', () => {
         calls.push([command, ...commandArguments].join(' '))
         if (isRacing) {
           isRacing = false
-          await fetchTheme(okSpec(), options)
+          await fetchTheme(OK_SPEC, options)
         }
-        return spawnPromise(command, commandArguments, runnerOptions)
+        return fakeProcess(command, commandArguments, runnerOptions)
       }
     })
 
-    const result = await whenStep('最初の子プロセスの前に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner }))
+    const result = await whenStep('最初の子プロセスの前に別の取得が置き終える状況で取得する', async () => await fetchTheme(OK_SPEC, { ...options, runner }))
     thenStepSync('再利用され、install は起きず、一時ディレクトリは残らない', () => {
       expect(result).toMatchObject({ name: THEME_NAME, reused: true })
       expect(calls.filter(call => call.includes(' install '))).toEqual([])
@@ -334,13 +335,13 @@ describe('fetchTheme（git）', () => {
         calls.push([command, ...commandArguments].join(' '))
         if (isRacing && !isGitCommand(command, commandArguments)) {
           isRacing = false
-          await fetchTheme(okSpec(), options)
+          await fetchTheme(OK_SPEC, options)
         }
-        return spawnPromise(command, commandArguments, runnerOptions)
+        return fakeProcess(command, commandArguments, runnerOptions)
       }
     })
 
-    const result = await whenStep('git の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner }))
+    const result = await whenStep('git の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(OK_SPEC, { ...options, runner }))
     thenStepSync('再利用され、patch が適用されない', () => {
       expect(result.reused).toBe(true)
       expect(calls.filter(call => call.includes('--patch-dir'))).toEqual([])
@@ -350,7 +351,7 @@ describe('fetchTheme（git）', () => {
   it('異常終了で残った古い一時ディレクトリは削除し、新しいものは残す', async () => {
     await explains('置き場に古い一時ディレクトリと新しい一時ディレクトリが存在する場合のテストです。取得後は、24 時間前に更新した古いものだけを削除し、新しいものは残すことを確認します。')
     const options = optionsFor('stale')
-    const hashDirectory = path.dirname(themeStoreDirectory(options.storeRoot, okSpec()))
+    const hashDirectory = path.dirname(themeStoreDirectory(options.storeRoot, OK_SPEC))
     const stale = path.join(hashDirectory, '.v1.0.0.tmp-stale1')
     const fresh = path.join(hashDirectory, '.v1.0.0.tmp-fresh1')
     givenStepSync('古い一時ディレクトリと新しい一時ディレクトリがある', () => {
@@ -361,7 +362,7 @@ describe('fetchTheme（git）', () => {
     })
 
     await whenStep('テーマを取得する', async () => {
-      await fetchTheme(okSpec(), options)
+      await fetchTheme(OK_SPEC, options)
     })
     thenStepSync('古い方だけが削除された', () => {
       expect(existsSync(stale)).toBe(false)
@@ -377,7 +378,7 @@ describe('fetchTheme（git）', () => {
     })
     const warnings: string[] = []
     await whenStep('警告を集めながらテーマを取得する', async () => {
-      await fetchTheme(okSpec(), { ...optionsFor('overlap'), dependencyRoot, warn: collect(warnings) })
+      await fetchTheme(OK_SPEC, { ...optionsFor('overlap'), dependencyRoot, warn: collect(warnings) })
     })
 
     thenStepSync('peerDependencies への移動を促す警告が 1 件だけ出ている', () => {
@@ -393,16 +394,8 @@ describe('fetchTheme（git）', () => {
     await explains('テーマで宣言していない間接的な依存を、プラグイン本体の依存ルートと同名にした場合のテストです。`node_modules` 直下に平坦化されて存在しても、警告を表示しないことを確認します。')
     const dependencyRoot = temporaryRoot('deps-transitive')
     const spec = givenStepSync('間接的な依存を持つテーマの取得元と、同名のパッケージを持つ依存ルートがある', () => {
-      const wrapper = temporaryRoot('wrapper-dep')
-      mkdirSync(wrapper, { recursive: true })
-      writeFileSync(path.join(wrapper, 'package.json'), JSON.stringify({
-        name: 'pecotv-test-theme-wrapper',
-        version: '1.0.0',
-        dependencies: { 'pecotv-test-theme-dep': `file:${DEPENDENCY_FIXTURE}` },
-      }), 'utf8')
-      const repository = createThemeRepository('transitive', `file:${wrapper}`, THEME_NAME, 'pecotv-test-theme-wrapper')
-      seedDependencyRoot(dependencyRoot, ['pecotv-test-theme-dep'])
-      return repository
+      seedDependencyRoot(dependencyRoot, [DEPENDENCY_NAME])
+      return createThemeRepository('transitive', THEME_NAME, 'pecotv-test-theme-wrapper')
     })
     const warnings: string[] = []
     const result = await whenStep('警告を集めながらテーマを取得する', async () => await fetchTheme(spec, { ...optionsFor('transitive'), dependencyRoot, warn: collect(warnings) }))
@@ -419,7 +412,7 @@ describe('fetchTheme（git）', () => {
     const warnings: string[] = []
     const options = givenStepSync('同名のパッケージが無い依存ルートと、警告を集める受け口がある', () => ({ ...optionsFor('no-overlap'), warn: collect(warnings) }))
     await whenStep('同名のパッケージが無い依存ルートで取得する', async () => {
-      await fetchTheme(okSpec(), options)
+      await fetchTheme(OK_SPEC, options)
     })
     thenStepSync('警告が無い', () => {
       expect(warnings).toEqual([])
@@ -431,7 +424,7 @@ describe('fetchTheme（失敗）', () => {
   it('存在しないタグを指定した場合は、tag で失敗し、置き場に何も残さない', async () => {
     await explains('存在しないタグ `v9.9.9` を指定した場合のテストです。理由 `tag` の `ThemeFetchError` が発生し、置き場のディレクトリは作成されないことを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('no-tag'))
-    const error = await whenStep('存在しないタグ v9.9.9 で取得する', async () => await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options)))
+    const error = await whenStep('存在しないタグ v9.9.9 で取得する', async () => await failureOf(fetchTheme({ ...OK_SPEC, tag: 'v9.9.9' }, options)))
 
     thenStepSync('tag の理由の ThemeFetchError で失敗し、メッセージにタグ名が含まれている', () => {
       expect(error).toBeInstanceOf(ThemeFetchError)
@@ -439,7 +432,7 @@ describe('fetchTheme（失敗）', () => {
       expect(error instanceof Error && error.message).toContain('v9.9.9')
     })
     thenStepSync('置き場のディレクトリが無い', () => {
-      const hashDirectory = hashDirectoryFor(options.storeRoot, { ...okSpec(), tag: 'v9.9.9' })
+      const hashDirectory = hashDirectoryFor(options.storeRoot, { ...OK_SPEC, tag: 'v9.9.9' })
       expect(existsSync(hashDirectory)).toBe(false)
     })
   })
@@ -447,9 +440,9 @@ describe('fetchTheme（失敗）', () => {
   it('別のタグが取得済みの階層で取得に失敗した場合も、取得済みの置き場を残す', async () => {
     await explains('別のタグが取得済みの階層で、存在しないタグの取得に失敗した場合のテストです。取得済みの置き場は削除されず、一時ディレクトリも残らないことを確認します。')
     const options = optionsFor('failure-beside-ready')
-    const ready = await givenStep('テーマを取得して置き場がある', async () => await fetchTheme(okSpec(), options))
+    const ready = await givenStep('テーマを取得して置き場がある', async () => await fetchTheme(OK_SPEC, options))
     await whenStep('同じ階層で存在しないタグを取得する', async () => {
-      await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options))
+      await failureOf(fetchTheme({ ...OK_SPEC, tag: 'v9.9.9' }, options))
     })
 
     thenStepSync('取得済みの置き場が残り、一時ディレクトリが無い', () => {
@@ -458,34 +451,9 @@ describe('fetchTheme（失敗）', () => {
     })
   })
 
-  it('接続できない場合は、connection で失敗する', async () => {
-    await explains('接続できない取得元 `https://127.0.0.1:1/x/y.git` で、プロキシ設定を空にして取得する場合のテストです。理由 `connection` の `ThemeFetchError` が発生することを確認します。')
-    // プロキシ経由だと stderr がプロキシの応答になり、分類が変わる。
-    givenStepSync('プロキシ設定が空の状態がある', () => {
-      for (const name of ['https_proxy', 'HTTPS_PROXY', 'http_proxy', 'HTTP_PROXY']) vi.stubEnv(name, '')
-      vi.stubEnv('NO_PROXY', '127.0.0.1')
-    })
-    const error = await whenStep('接続できない取得元から取得する', async () => await failureOf(fetchTheme({ kind: 'git', url: 'https://127.0.0.1:1/x/y.git', tag: 'v1.0.0' }, optionsFor('no-connection'))))
-    thenStepSync('connection の理由の ThemeFetchError で失敗している', () => {
-      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'connection' })
-    })
-  })
-
-  it('依存の導入に失敗した場合は、install で失敗し、タグのディレクトリを残さない', async () => {
-    await explains('テーマの依存が存在しないパスを指している場合のテストです。理由 `install` の `ThemeFetchError` が発生し、タグのディレクトリを残さないことを確認します。')
-    const broken = givenStepSync('存在しない依存を指すテーマの取得元がある', () => createThemeRepository('broken-dependency', `file:${temporaryRoot('does-not-exist')}`))
-    const options = optionsFor('install-failure')
-    const error = await whenStep('依存を導入できないテーマを取得する', async () => await failureOf(fetchTheme(broken, options)))
-
-    thenStepSync('install の失敗とタグのディレクトリが無い', () => {
-      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-      expect(existsSync(hashDirectoryFor(options.storeRoot, broken))).toBe(false)
-    })
-  })
-
   it('name がパッケージ名として使えない場合は、pnpm の実行前に unknown で止める', async () => {
     await explains('テーマの `name` が `../escape` のようにパッケージ名として不正な場合のテストです。`pnpm install` を実行せず、理由 `unknown` の `ThemeFetchError` が発生することを確認します。')
-    const invalid = givenStepSync('name が ../escape のテーマの取得元がある', () => createThemeRepository('invalid-name', `file:${DEPENDENCY_FIXTURE}`, '../escape'))
+    const invalid = givenStepSync('name が ../escape のテーマの取得元がある', () => createThemeRepository('invalid-name', '../escape'))
     const counting = countingRunner()
     const error = await whenStep('不正な name のテーマを取得する', async () => await failureOf(fetchTheme(invalid, optionsFor('invalid-name', { runner: counting.runner }))))
 
@@ -508,7 +476,7 @@ describe.each(STAGES)('fetchTheme（%s の段の子プロセス失敗）', (stag
   it('ロックの待機が上限を超えた場合は、別のプロセスが取得中であることを案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスがロック待ちの超過で終了した場合のテストです。理由 \`install\` の例外が発生し、メッセージに \`another process is fetching the same theme\` を含むことを確認します。`)
     const options = givenStepSync('ロック待ちの超過で終わる子プロセスを挟む runner がある', () => optionsFor(`lock-${stage}`, { runner: replacingRunner(isTarget, LOCK_CONFLICT) }))
-    const error = await whenStep('ロック待ちの超過で終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    const error = await whenStep('ロック待ちの超過で終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(OK_SPEC, options)))
     thenStepSync('install の理由で失敗し、別のプロセスが取得中である旨を案内している', () => {
       expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
       expect(error instanceof Error && error.message).toContain('another process is fetching the same theme')
@@ -518,7 +486,7 @@ describe.each(STAGES)('fetchTheme（%s の段の子プロセス失敗）', (stag
   it('子プロセスが時間切れになった場合は、時間切れであることを案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスが、時間切れで終了した場合のテストです。理由 \`${timedOutReason}\` の \`ThemeFetchError\` が発生し、メッセージに \`timed out\` を含むことを確認します。`)
     const options = givenStepSync('時間切れで終わる子プロセスを挟む runner がある', () => optionsFor(`timeout-${stage}`, { runner: replacingRunner(isTarget, TIMED_OUT) }))
-    const error = await whenStep('時間切れで終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    const error = await whenStep('時間切れで終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(OK_SPEC, options)))
     thenStepSync('時間切れの理由で失敗し、時間切れである旨を案内している', () => {
       expect(error).toMatchObject({ name: 'ThemeFetchError', reason: timedOutReason })
       expect(error instanceof Error && error.message).toContain('timed out')
@@ -528,10 +496,69 @@ describe.each(STAGES)('fetchTheme（%s の段の子プロセス失敗）', (stag
   it('子プロセスを起動できない場合は、導入の確認を案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスを、起動できなかった場合のテストです。理由 \`install\` の \`ThemeFetchError\` が発生し、メッセージに \`check that it is installed\` を含むことを確認します。`)
     const options = givenStepSync('起動できない子プロセスを挟む runner がある', () => optionsFor(`start-${stage}`, { runner: replacingRunner(isTarget, NOT_STARTED) }))
-    const error = await whenStep('起動できない子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    const error = await whenStep('起動できない子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(OK_SPEC, options)))
     thenStepSync('install の理由で失敗し、導入の確認を促している', () => {
       expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
       expect(error instanceof Error && error.message).toContain('check that it is installed')
+    })
+  })
+})
+
+interface FixCase {
+  readonly name: string
+  readonly reason: string
+  readonly advice: string
+  readonly prepare: () => { readonly spec: GitSpec, readonly options: Parameters<typeof fetchTheme>[1] }
+}
+
+const FIX_CASES: readonly FixCase[] = [
+  {
+    name: '分類できない git の失敗',
+    reason: 'unknown',
+    advice: '(fix: check that the URL is a git repository that you can access)',
+    prepare: () => ({ spec: OK_SPEC, options: optionsFor('fix-git', { runner: replacingRunner(isGitCommand, failed('fatal: unexpected')) }) }),
+  },
+  {
+    name: 'pnpm の失敗',
+    reason: 'install',
+    advice: '(fix: check dependencies in the package.json of the theme',
+    prepare: () => ({ spec: OK_SPEC, options: optionsFor('fix-pnpm', { runner: replacingRunner((_command, commandArguments) => commandArguments.includes('install'), failed('ERR_PNPM')) }) }),
+  },
+  {
+    name: 'patch を適用できない失敗',
+    reason: 'install',
+    advice: '(fix: check the files in patches/ of the theme',
+    prepare: () => ({ spec: OK_SPEC, options: optionsFor('fix-patch', { runner: replacingRunner((_command, commandArguments) => isPatchCommand(commandArguments), failed('patch failed')) }) }),
+  },
+  {
+    name: 'patches がディレクトリではない失敗',
+    reason: 'install',
+    advice: '(fix: check the files in patches/ of the theme',
+    prepare: () => ({
+      spec: registerRepository('patches-file', { 'package.json': JSON.stringify({ name: THEME_NAME }), 'patches': 'x' }),
+      options: optionsFor('fix-patches-file'),
+    }),
+  },
+  {
+    name: 'テーマの置き場に書き込めない失敗',
+    reason: 'unknown',
+    advice: '(fix: check the write permission and free space of the data directory CLAUDE_PLUGIN_DATA)',
+    prepare: () => {
+      const blocked = temporaryRoot('blocked-store')
+      writeFileSync(blocked, 'x', 'utf8')
+      return { spec: OK_SPEC, options: { ...optionsFor('fix-store'), storeRoot: path.join(blocked, 'themes') } }
+    },
+  },
+]
+
+describe('fetchTheme（対処の案内）', () => {
+  it.for(FIX_CASES)('$name では、理由ごとの対処の方法を案内する', async ({ name, reason, advice, prepare }) => {
+    await explains(`${name}のテストです。理由 \`${reason}\` の \`ThemeFetchError\` が発生し、メッセージに対処の方法を含むことを確認します。`)
+    const { spec, options } = givenStepSync(`${name}が起きる取得元と置き場がある`, () => prepare())
+    const error = await whenStep('テーマを取得する', async () => await failureOf(fetchTheme(spec, options)))
+    thenStepSync('理由と対処の方法がある', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason })
+      expect(error instanceof Error && error.message).toContain(advice)
     })
   })
 })
@@ -546,40 +573,29 @@ function writeFileTheme(name: string, dependencies: Readonly<Record<string, stri
 describe('fetchTheme（git の例外）', () => {
   it('package.json が存在しないリポジトリを取得した場合は、install で失敗する', async () => {
     await explains('`package.json` が存在しないリポジトリを取得する場合のテストです。理由 `install` の `ThemeFetchError` が発生し、メッセージに `has no package.json` を含むことを確認します。')
-    const bare = temporaryRoot('no-manifest.git')
-    givenStepSync('package.json の無いリポジトリの取得元がある', () => {
-      const source = temporaryRoot('no-manifest-src')
-      mkdirSync(source, { recursive: true })
-      writeFileSync(path.join(source, 'README.md'), 'x', 'utf8')
-      git(source, 'init', '-q')
-      git(source, 'add', '-A')
-      git(source, 'commit', '-q', '-m', 'x')
-      git(source, 'tag', 'v1.0.0')
-      git(temporaryRoot(), 'clone', '-q', '--bare', source, bare)
-    })
-
-    const error = await whenStep('package.json の無いリポジトリを取得する', async () => await failureOf(fetchTheme({ kind: 'git', url: `file://${bare}`, tag: 'v1.0.0' }, optionsFor('no-manifest'))))
+    const spec = givenStepSync('package.json の無いリポジトリの取得元がある', () => registerRepository('no-manifest', { 'README.md': 'x' }))
+    const error = await whenStep('package.json の無いリポジトリを取得する', async () => await failureOf(fetchTheme(spec, optionsFor('no-manifest'))))
     thenStepSync('install の理由で失敗し、package.json が無い旨を案内している', () => {
       expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-      expect(error instanceof Error && error.message).toContain('has no package.json')
+      expect(error instanceof Error && error.message).toMatch(/has no package\.json at its root \(fix: /u)
     })
   })
 
   it('取得中に無効な置き場が先に作成されていた場合は、削除して置き直す', async () => {
     await explains('取得の途中で、`stamp.json` が存在しない置き場が先に作成された場合のテストです。その置き場を削除して作り直し、`reused` が `false` になることを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('rename-conflict'))
-    const target = themeStoreDirectory(options.storeRoot, okSpec())
+    const target = themeStoreDirectory(options.storeRoot, OK_SPEC)
     const racingRunner: ThemeStoreRunner = async (command, commandArguments, runnerOptions) => {
       if (commandArguments.includes('fetch')) {
         // 取得の途中で、stamp の無い置き場が先に置かれた状態を作る。
         mkdirSync(target, { recursive: true })
         writeFileSync(path.join(target, 'leftover'), 'x', 'utf8')
       }
-      return spawnPromise(command, commandArguments, runnerOptions)
+      return fakeProcess(command, commandArguments, runnerOptions)
     }
     const racing = givenStepSync('取得の途中で、stamp の無い置き場を先に作る runner がある', () => racingRunner)
 
-    const result = await whenStep('取得の途中で無効な置き場が置かれる状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner: racing }))
+    const result = await whenStep('取得の途中で無効な置き場が置かれる状況で取得する', async () => await fetchTheme(OK_SPEC, { ...options, runner: racing }))
     thenStepSync('無効な置き場が置き直され、一時ディレクトリが残らない', () => {
       expect(result).toMatchObject({ name: THEME_NAME, reused: false })
       expect(existsSync(path.join(target, 'leftover'))).toBe(false)
@@ -592,13 +608,13 @@ describe('fetchTheme（git の例外）', () => {
     await explains('`patch` の適用後に、別の取得が有効な置き場を作成し終えた場合のテストです。作成済みの置き場を再利用し、`reused` が `true` になることを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('rename-adopt'))
     const racingRunner: ThemeStoreRunner = async (command, commandArguments, runnerOptions) => {
-      const result = await spawnPromise(command, commandArguments, runnerOptions)
+      const result = await fakeProcess(command, commandArguments, runnerOptions)
       // patch の後（最後の子プロセスの後）に、別の取得が置き終える。
-      if (isPatchCommand(commandArguments)) await fetchTheme(okSpec(), options)
+      if (isPatchCommand(commandArguments)) await fetchTheme(OK_SPEC, options)
       return result
     }
     const racing = givenStepSync('patch の後に、別の取得が有効な置き場を作り終える runner がある', () => racingRunner)
-    const result = await whenStep('patch の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner: racing }))
+    const result = await whenStep('patch の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(OK_SPEC, { ...options, runner: racing }))
     thenStepSync('作成済みの置き場が再利用された', () => {
       expect(result.reused).toBe(true)
     })
@@ -612,7 +628,7 @@ describe('fetchTheme（git の例外）', () => {
       mkdirSync(noNodeModules, { recursive: true })
     })
     await whenStep('node_modules の無い依存ルートでテーマを取得する', async () => {
-      await fetchTheme(okSpec(), { ...optionsFor('base-missing'), dependencyRoot: noNodeModules, warn: collect(warnings) })
+      await fetchTheme(OK_SPEC, { ...optionsFor('base-missing'), dependencyRoot: noNodeModules, warn: collect(warnings) })
     })
     thenStepSync('警告が無い', () => {
       expect(warnings).toEqual([])
@@ -628,7 +644,7 @@ describe('fetchTheme（git の例外）', () => {
     })
     const warnings: string[] = []
     await whenStep('scope がファイルの依存ルートでテーマを取得する', async () => {
-      await fetchTheme(okSpec(), { ...optionsFor('scope-broken'), dependencyRoot, warn: collect(warnings) })
+      await fetchTheme(OK_SPEC, { ...optionsFor('scope-broken'), dependencyRoot, warn: collect(warnings) })
     })
     thenStepSync('警告が無い', () => {
       expect(warnings).toEqual([])
@@ -705,13 +721,14 @@ describe('fetchTheme（file）', () => {
   })
 
   it('package.json が存在しない場合は、失敗する', async () => {
-    await explains('テーマのディレクトリに `package.json` が存在しない場合のテストです。`ThemeFetchError` が発生することを確認します。')
+    await explains('テーマのディレクトリに `package.json` が存在しない場合のテストです。`ThemeFetchError` が発生し、対処の方法を案内することを確認します。')
     givenStepSync('package.json の無い空のテーマがある', () => {
       mkdirSync(temporaryRoot('base', 'empty'), { recursive: true })
     })
     const error = await whenStep('package.json の無いテーマを取得する', async () => await failureOf(fetchTheme({ kind: 'file', path: './empty' }, { ...optionsFor('file-empty'), baseDirectory: temporaryRoot('base') })))
-    thenStepSync('ThemeFetchError で失敗している', () => {
+    thenStepSync('ThemeFetchError で失敗し、テーマのディレクトリの指定を案内している', () => {
       expect(error).toMatchObject({ name: 'ThemeFetchError' })
+      expect(error instanceof Error && error.message).toContain('(fix: specify a theme directory that has a package.json')
     })
   })
 })

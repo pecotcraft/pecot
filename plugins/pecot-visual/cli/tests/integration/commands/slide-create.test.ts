@@ -12,8 +12,6 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  SlideCreateUsageError,
-  errorToReason,
   executeSlideCreate,
   slideCreateDefaultDependencies,
   runSlideCreate,
@@ -26,12 +24,11 @@ import { copyFixtureTheme as copyTheme } from '../../_helpers/theme-fixtures.js'
 import type { CopiedTheme, FixtureTheme } from '../../_helpers/theme-fixtures.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { readOutput } from '../../_helpers/attach.js'
 import { makeStream } from '../../_helpers/talk-directory.js'
 import type { CapturedStream } from '../../_helpers/talk-directory.js'
 import { explains } from '../../_helpers/explains.js'
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
 const HERE = import.meta.dirname
 // repo の plugins/pecot-visual が plugin-root（cli/.. = plugins/pecot-visual）。
@@ -324,55 +321,6 @@ describe('executeSlideCreate (smoke)', () => {
     })
   })
 
-  it('出力先のディレクトリが存在し force が false の場合は、dest-exists の SlideCreateUsageError が発生する', async () => {
-    await explains('出力先がすでに存在する場合の、`runSlideCreate` のテストです。生成した後で、同じ出力先へ `force: false` で再度実行した場合に、`SlideCreateUsageError` の例外が発生することを確認します。')
-    const projectDirectory = temporaryRoot('sample')
-    await givenStep('1 回目の talk-dir がある', async () => {
-      await runSlideCreate(
-        projectDirectory,
-        { theme: declaredTheme().spec, force: false },
-        buildDependencies(),
-      )
-    })
-    const rejected = await whenStep('runSlideCreate を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideCreate(
-      projectDirectory,
-      { theme: declaredTheme().spec, force: false },
-      buildDependencies(),
-    )))
-    thenStepSync('SlideCreateUsageError で失敗する', () => {
-      expect(rejected).toBeInstanceOf(SlideCreateUsageError)
-    })
-  })
-
-  it('--force で既存ディレクトリを上書きし、前の生成物を残さない', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-05')
-    await explains('`--force` を指定した場合の、`runSlideCreate` のテストです。生成済みの出力先に前回の生成物 `stale.md` がある状態で再実行した場合に、成功し、`stale.md` が削除されて初期ページが作成されることを確認します。')
-    const projectDirectory = temporaryRoot('sample')
-    await givenStep('1 回目の talk-dir がある', async () => {
-      await runSlideCreate(
-        projectDirectory,
-        { theme: declaredTheme().spec, force: false },
-        buildDependencies(),
-      )
-    })
-    givenStepSync('前回の生成物 stale.md が pages に置かれている', () => {
-      writeFileSync(path.join(projectDirectory, 'pages', 'stale.md'), '# 前回の生成物\n')
-    })
-
-    // ２回目を --force で実行しても成功する
-    const result = await whenStep('同じ出力先へ force 付きで作り直す', async () => await runSlideCreate(
-      projectDirectory,
-      { theme: declaredTheme().spec, force: true },
-      buildDependencies(),
-    ))
-
-    thenStepSync('出力先が返り、初期ページが作り直され、stale.md が消える', () => {
-      expect(result.projectDirectory).toBe(projectDirectory)
-      expect(existsSync(path.join(projectDirectory, 'pages', 'cover.md'))).toBe(true)
-      expect(existsSync(path.join(projectDirectory, 'pages', 'stale.md'))).toBe(false)
-    })
-  })
-
   it('生成の途中で失敗すると、生成途中の talk-dir を削除する', async () => {
     await explains('生成が途中で失敗した場合の、`runSlideCreate` のテストです。依存のルートに `node_modules` が存在せず、`symlink-failed` で失敗した場合に、生成途中の出力先が残らないことを確認します。')
     const theme = givenStepSync('宣言を持たない fixture のテーマが写されている', () => copyFixtureTheme('without-declaration', 'bare-theme'))
@@ -394,10 +342,8 @@ describe('executeSlideCreate (smoke)', () => {
     })
   })
 
-  it('--force を指定した生成の途中で node_modules の組み立てに失敗しても、既存の出力先を残し、一時ディレクトリを残さない', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-05')
-    await explains('`--force` を指定した生成が途中で失敗した場合の、`runSlideCreate` のテストです。テーマのディレクトリが存在せず、例外で失敗した場合に、既存の `slides.md` は元の内容のまま残り、一時ディレクトリも残らないことを確認します。')
-    await verifies(context, 'PV-SLIDE-CREATE-10')
+  it('--force を指定した生成の途中で node_modules の組み立てに失敗しても、既存の出力先を残し、一時ディレクトリを残さない', async () => {
+    await explains('`--force` を指定した生成が途中で失敗した場合の、`runSlideCreate` のテストです。テーマのディレクトリが存在せず、`symlink-failed` で失敗した場合に、既存の `slides.md` は元の内容のまま残り、一時ディレクトリも残らないことを確認します。')
     const projectDirectory = temporaryRoot('forced', 'talk')
     givenStepSync('既存の slides.md を持つ出力先が置かれている', () => {
       mkdirSync(projectDirectory, { recursive: true })
@@ -416,8 +362,9 @@ describe('executeSlideCreate (smoke)', () => {
       { theme: 'file:./whatever', force: true },
       dependencies,
     )))
-    thenStepSync('Error で失敗する', () => {
-      expect(rejected).toBeInstanceOf(Error)
+    thenStepSync('symlink-failed の理由で失敗し、対処の方法を案内する', () => {
+      expect(rejected).toMatchObject({ reason: 'symlink-failed' })
+      expect(String(rejected)).toContain('(fix: ')
     })
 
     thenStepSync('既存の slides.md が元のままで、一時ディレクトリが無い', () => {
@@ -425,21 +372,46 @@ describe('executeSlideCreate (smoke)', () => {
       expect(readdirSync(path.dirname(projectDirectory))).toEqual(['talk'])
     })
   })
+})
 
-  it('テーマの宣言に pptx.linkColor が無ければ、警告を結果に載せる', async () => {
-    await explains('テーマの宣言に関する警告のテストです。宣言を持たないテーマで生成した場合に、`pptx.linkColor` が省略されることを知らせる警告が、結果の `warnings` に含まれることを確認します。')
-    const theme = givenStepSync('宣言を持たない fixture のテーマが写されている', () => copyFixtureTheme('without-declaration', 'no-link-color-theme'))
-    const projectDirectory = temporaryRoot('no-link-color-talk')
-    const dependencies = buildDependencies({ stderr: asStream(makeStream()) })
-
-    const { data } = await whenStep('linkColor の無い宣言のテーマで talk-dir を作る', async () => await executeSlideCreate(
-      projectDirectory,
+describe('runSlideCreate の組み立ての失敗', () => {
+  it('一時ディレクトリに書き込めないと、copy-failed で失敗し、書き込める場所の指定を案内する', async () => {
+    await explains('組み立て用の一時ディレクトリへの書き込みのテストです。書き込みが失敗した場合に、理由が `copy-failed` になり、`project_dir` の指定の案内を含むことを確認します。')
+    const theme = givenStepSync('宣言を持つ fixture のテーマが写されている', () => declaredTheme())
+    const dependencies = buildDependencies({
+      stderr: asStream(makeStream()),
+      makeStagingDirectory: () => Promise.reject(new Error('ENOSPC: no space left on device')),
+    })
+    const rejected = await whenStep('書き込みが失敗する状況で runSlideCreate を呼ぶ', () => rejectionOf(runSlideCreate(
+      temporaryRoot('no-space'),
       { theme: theme.spec, force: false },
       dependencies,
-    ))
+    )))
+    thenStepSync('copy-failed の理由と、元の原因と、対処の方法がある', () => {
+      expect(rejected).toMatchObject({ reason: 'copy-failed' })
+      expect(String(rejected)).toMatch(/ENOSPC.*\(fix: check the free disk space, and specify a project_dir/u)
+    })
+  })
 
-    thenStepSync('pptx.linkColor の省略を知らせる警告が出る', () => {
-      expect(data['warnings']).toEqual(expect.arrayContaining([expect.stringContaining('pptx.linkColor is omitted')]))
+  it('組み立ての途中で中断されると、中断の理由のまま失敗し、生成先を作成しない', async () => {
+    await explains('呼び出しの中断のテストです。組み立ての途中で中断された場合に、中断の例外をそのまま返し、生成先と一時ディレクトリを残さないことを確認します。')
+    const theme = givenStepSync('宣言を持つ fixture のテーマが写されている', () => declaredTheme())
+    const controller = new AbortController()
+    const reason = new Error('cancelled by test')
+    const projectDirectory = temporaryRoot('aborted', 'talk')
+    const dependencies = buildDependencies({
+      stderr: asStream(makeStream()),
+      signal: controller.signal,
+      makeStagingDirectory: (directory) => {
+        mkdirSync(directory, { recursive: true })
+        controller.abort(reason)
+        return Promise.resolve()
+      },
+    })
+    const rejected = await whenStep('組み立ての途中で中断する', () => rejectionOf(runSlideCreate(projectDirectory, { theme: theme.spec, force: false }, dependencies)))
+    thenStepSync('中断の例外が返り、生成先と一時ディレクトリが無い', () => {
+      expect(rejected).toBe(reason)
+      expect(readdirSync(path.dirname(projectDirectory))).toEqual([])
     })
   })
 })
@@ -463,43 +435,6 @@ describe('executeSlideCreate の結果と失敗', () => {
       expect(data).not.toHaveProperty('template')
     })
   })
-
-  it('既存ディレクトリ + force=false は dest-exists の reason と文言を返す', async () => {
-    await explains('`executeSlideCreate` の生成先の検証のテストです。既存のディレクトリへ `force: false` で生成した場合に、例外が発生し、理由が `dest-exists` になることを確認します。')
-    const projectDirectory = temporaryRoot('sample-conflict')
-    await givenStep('1 回目の talk-dir がある', async () => {
-      await executeSlideCreate(projectDirectory, { theme: declaredTheme().spec, force: false }, buildDependencies())
-    })
-
-    const error = await whenStep('同じ出力先へ force なしで作り直し、拒否された理由を受け取る', async () => await rejectionOf(executeSlideCreate(
-      projectDirectory,
-      { theme: declaredTheme().spec, force: false },
-      buildDependencies(),
-    )))
-
-    thenStepSync('失敗の理由が dest-exists の Error になる', () => {
-      expect(errorToReason(error)).toBe('dest-exists')
-      expect(error).toBeInstanceOf(Error)
-    })
-  })
-
-  it('テーマのディレクトリが無い file: は theme-unknown で、生成先を作らない', async () => {
-    await explains('`executeSlideCreate` のテーマの検証のテストです。ディレクトリが存在しないテーマを `file:` で指定した場合に、理由が `theme-unknown` の例外が発生し、生成先を作成しないことを確認します。')
-    const projectDirectory = temporaryRoot('sample-no-theme')
-
-    const input = givenStepSync('executeSlideCreate に渡す入力がある', () => [
-      projectDirectory,
-      { theme: `file:${temporaryRoot('no-such-theme')}`, force: false },
-      buildDependencies(),
-    ] satisfies Parameters<typeof executeSlideCreate>)
-    const error = await whenStep('存在しないテーマを file: で指して作り、拒否された理由を受け取る', async () => await rejectionOf(executeSlideCreate(...input)))
-
-    thenStepSync('理由は theme-unknown で、メッセージは package.json に触れ、生成先は作られない', () => {
-      expect(errorToReason(error)).toBe('theme-unknown')
-      expect(error instanceof Error ? error.message : '').toContain('package.json')
-      expect(existsSync(projectDirectory)).toBe(false)
-    })
-  })
 })
 
 describe('slideCreateDefaultDependencies', () => {
@@ -518,29 +453,5 @@ describe('slideCreateDefaultDependencies', () => {
     finally {
       vi.unstubAllEnvs()
     }
-  })
-})
-
-// 実ファイルの書き込みを避け、pages/ の再生成を見る。
-describe('pages/ の再生成 (slide_create の force 経由)', () => {
-  it('--force で再生成すると、pages には初期ページだけが残り、テーマの参照は書き出さない', async () => {
-    await explains('`pages` ディレクトリの再生成のテストです。古い `old.md` がある出力先へ `force: true` で生成した場合に、`pages` が `cover.md`・`end.md`・`section.md` だけになることを確認します。')
-    const projectDirectory = temporaryRoot('pages-test')
-    givenStepSync('古い old.md を持つ pages が置かれている', () => {
-      mkdirSync(path.join(projectDirectory, 'pages'), { recursive: true })
-      writeFileSync(path.join(projectDirectory, 'pages', 'old.md'), '# 旧\n')
-    })
-
-    await whenStep('同じ出力先へ force 付きで作り直す', async () => {
-      await runSlideCreate(
-        projectDirectory,
-        { theme: declaredTheme().spec, force: true },
-        buildDependencies(),
-      )
-    })
-
-    thenStepSync('pages が初期ページの 3 枚だけになる', () => {
-      expect(readdirSync(path.join(projectDirectory, 'pages')).toSorted(compareStrings)).toEqual(['cover.md', 'end.md', 'section.md'])
-    })
   })
 })

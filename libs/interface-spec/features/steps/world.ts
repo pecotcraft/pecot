@@ -34,6 +34,8 @@ export class RequirementsWorld extends World {
   featureNames: Readonly<Record<string, string>> = {}
   // 一時のリポの actions/workflows/ に作成するワークフローの名前
   workflows: readonly string[] = ['pecot-review']
+  // 利用者が開くページ（サイトの中のパス）
+  openedPage = ''
 }
 
 export interface FakeSlot { textContent: string }
