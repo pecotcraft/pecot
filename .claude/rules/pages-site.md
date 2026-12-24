@@ -39,7 +39,8 @@ paths:
 
 - 同じ側の `pages-build.yml` の run は、後に起動したものだけが残る。手で起こした開発版は、その後の main への push の run に取り消される
 - リリース版は、リリース版の単位（定義書の対象）ごとの最新のタグ（プレリリースを除く）から作る
-- 公開されないときは、`pages-deploy.yml` の run の verify の job summary を読む。受けた run・側・採否と、捨てた理由が出る
+- 定義書かテストレポートの中身に誤りがあると、`pages-deploy.yml` の run の verify の job が失敗し、誤りの内容が job のログに出る
+- run が成功しても公開されないときは、verify の job summary を読む。受けた run・側・採否と、捨てた理由が出る
   - job summary は API で読めない。手元で読むときは、同じ判定を次のコマンドで出す
 
     ```bash
@@ -176,6 +177,7 @@ paths:
 | `test-report.yml` の report の job のログ | 結果の欠けたテストスイートと、結果のコミットが材料と違うテストスイートの名前（ResultsCheck） |
 | `test-report.yml` の history-get の job summary | S3 の履歴に入れなかったか、読めない行があったので、空の履歴で作り、書き戻さないこと |
 | `test-report.yml` の history-put の job summary | S3 の履歴が、その run が読んだ後に変わったので、書き戻さなかったこと |
+| `pages-deploy.yml` の verify の job のログ | レポートの中身の誤り。レポートの中身に誤りがあると、verify の job が失敗する |
 | `pages-deploy.yml` の verify の job summary | 受けた run の種類（定義書かレポート）・側・採否と、捨てた理由 |
 
 - job summary は API で読めず、ログインしないと画面にも出ない。手元で同じ判定を出すときは、次のコマンドを打つ。`release_sources.py` は読むだけで、`verify.py` は上の「起動とやり直し」の節のとおり `pages-raw` に落とす
