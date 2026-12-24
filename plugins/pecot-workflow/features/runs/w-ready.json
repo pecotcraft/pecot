@@ -5,14 +5,14 @@
     "起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "bd2157e4257b5dd7fe7f2fd3379371fe3f7073b8",
-      "executed_at": "2026-12-16T10:29:28.409Z",
+      "commit": "b02ae47140f3b78bd84c9c1f5cc2a3313c6f123c",
+      "executed_at": "2026-12-24T15:54:06.392Z",
       "read_files": {
         "known": true,
         "files": [
           {
             "path": ".devcontainer/Dockerfile",
-            "blob": "9ad2b7cd47a3305553d7f2f7bd3b3a4a2875a8be"
+            "blob": "2dc90031d8dcea44ac5f96aeb37ad6460ca5bc52"
           },
           {
             "path": ".devcontainer/devcontainer-lock.json",
@@ -20,7 +20,7 @@
           },
           {
             "path": ".devcontainer/devcontainer.json",
-            "blob": "e8ad7ac89e9278560e05a62d21069717b1cba4a1"
+            "blob": "df30d03e50fff44c03689a1ce6acff81f4cdbf3d"
           },
           {
             "path": ".devcontainer/features/actionlint/devcontainer-feature.json",
@@ -39,248 +39,188 @@
             "blob": "5524aed4fa129a3bb9856a7e4b91039a0091e0b3"
           },
           {
-            "path": ".devcontainer/scripts/on-create.sh",
+            "path": ".devcontainer/on-create.sh",
             "blob": "e0ca16588e85f49f208a0420e8ed5486af343d12"
           },
           {
-            "path": ".devcontainer/scripts/post-create.sh",
-            "blob": "4f31c9d5393b34d42aed1c0d3a620dc9b6ebd7b7"
+            "path": ".devcontainer/post-create.sh",
+            "blob": "9f9be59b639600ff5938a95eaf52ec4e323701a6"
           },
           {
-            "path": ".devcontainer/scripts/post-start.sh",
+            "path": ".devcontainer/post-start.sh",
             "blob": "9d65daea42b0fc2eca68d3397c8e97e411c7eb8f"
           },
           {
             "path": ".gitignore",
-            "blob": "b450e5995219481b36eef662375c21f3b3421b56"
+            "blob": "41d218eba6a0a76580f6a1f61ed8df0c73db0b89"
           },
           {
             "path": ".nxignore",
-            "blob": "f71adaa883056b75c4ac5abe45e5ce2fe62bc7bd"
+            "blob": "a5edb13b5464d6a3ed12ed31eddf07f230c2316e"
           },
           {
-            "path": "actions/.gitignore",
-            "blob": "9669fc681c862d04e057ecd6393cd411e571ad93"
+            "path": "libs/actions/.gitignore",
+            "blob": "87467b8232ad413f988b2bc3e6452877a7993b3e"
           },
           {
-            "path": "actions/board-sync/action.yml",
-            "blob": "411c6387562572cd8f1c5b455ab0f668f289bbb7"
+            "path": "libs/actions/bin/clean-distribution.ts",
+            "blob": "594497ee2d683e184a6d826ea4a0aa67d596684a"
           },
           {
-            "path": "actions/board-sync/dist/index.js",
-            "blob": "f6d103355daf243dcfc2c5c6f91b5b2966655a45"
+            "path": "libs/actions/bin/export-interface.ts",
+            "blob": "4c0b782c24f12ea33c5e1829aa4be4135b722085"
           },
           {
-            "path": "actions/eslint.config.js",
-            "blob": "d5bfdcd0e60a472551b8a41048ae96d1752cda9d"
+            "path": "libs/actions/bin/issue-surface-extract.ts",
+            "blob": "1d4e3da2a62f2da15ca69b14d39df8bb06d70043"
           },
           {
-            "path": "actions/github-ops/action.yml",
-            "blob": "a16fc14b7f3eb96d42343c7c54a1196924b3094e"
+            "path": "libs/actions/bin/sync-plugin-templates.ts",
+            "blob": "bf32cd57b545dac9c086a02cf831173cd2b5a87c"
           },
           {
-            "path": "actions/github-ops/dist/index.js",
-            "blob": "1ab25a868ef08d3f1f3b0f06366e25532a4d54ee"
+            "path": "libs/actions/bin/sync-template-pins.ts",
+            "blob": "6b5a7787efc39863fc21c21d9ab14727b41187ad"
           },
           {
-            "path": "actions/interface/authored.yaml",
-            "blob": "3b0bf164f52f2fbef019238dc781a0f28d3b9b45"
-          },
-          {
-            "path": "actions/interface/generated.json",
-            "blob": "b061244b8368005552d44f9f7044cdfd36fea3fc"
-          },
-          {
-            "path": "actions/package.json",
-            "blob": "2b3c3cca080928a867d741ee71ac3abec34afa33"
-          },
-          {
-            "path": "actions/project.json",
-            "blob": "a49336d7d15113cdbde37b828ff2229671d24e26"
-          },
-          {
-            "path": "actions/release-check/action.yml",
-            "blob": "dc8b14fdc24ce036072bbd1282e8afc69d450438"
-          },
-          {
-            "path": "actions/release-check/dist/index.js",
-            "blob": "ef5e421d0215e6a7d314cf3deca1412e718f9ab7"
-          },
-          {
-            "path": "actions/review-finish/action.yml",
-            "blob": "2e2093c3258d0523a83a0b3391fa5cd28e700c2e"
-          },
-          {
-            "path": "actions/review-finish/dist/index.js",
-            "blob": "fa34394b86dc9322417434e8d54d086ebf0bcc4c"
-          },
-          {
-            "path": "actions/rollup.config.mjs",
-            "blob": "07a7cc33f101c271b678bc983aac40e9f7d397bf"
-          },
-          {
-            "path": "actions/scripts/action-entry.mjs",
-            "blob": "6587a979dedce61eb6a7b3ce4c24f3f8dbce4a34"
-          },
-          {
-            "path": "actions/scripts/clean-distribution.ts",
-            "blob": "8dae0b6d3d1de30fbda66122b1307343fa3a7695"
-          },
-          {
-            "path": "actions/scripts/export-interface.ts",
-            "blob": "ed8155c3815bb4e016bce82fa274551e85e4cd67"
-          },
-          {
-            "path": "actions/scripts/issue-surface-extract.ts",
-            "blob": "e201e4b46ec047c6a9d7ef0e251291efc02ab889"
-          },
-          {
-            "path": "actions/scripts/raw-text.mjs",
-            "blob": "81f1de315a8b621b24e6b9266d9faf8b00ba69fa"
-          },
-          {
-            "path": "actions/scripts/sync-plugin-templates.ts",
-            "blob": "f0bba071b3a02483f3dc1d0066031a5237c6764b"
-          },
-          {
-            "path": "actions/scripts/sync-template-pins.ts",
-            "blob": "6c76e516cf07c494085685a058bb643c6c1008b9"
-          },
-          {
-            "path": "actions/scripts/tsc.mjs",
+            "path": "libs/actions/bin/tsc.mjs",
             "blob": "24dad6ab3e91bcb89f0f501c7eea308475c35f69"
           },
           {
-            "path": "actions/session-finish/action.yml",
-            "blob": "3c9df29be0f98904c3a00504957651379dabf644"
+            "path": "libs/actions/eslint.config.js",
+            "blob": "58b2a77e9ac5542eb54a05b7f7fb07648e32dcd5"
           },
           {
-            "path": "actions/session-finish/dist/index.js",
-            "blob": "cf6d8152b827bd6bafe431662e8f6db27c6091cc"
+            "path": "libs/actions/interface/authored.yaml",
+            "blob": "b9c06d330991f3e9f8e1c326db647e189c930556"
           },
           {
-            "path": "actions/src/board-sync.ts",
+            "path": "libs/actions/interface/generated.json",
+            "blob": "2ab29e45ea6fb7ad3d6d9754eaefc8dde08ff4f6"
+          },
+          {
+            "path": "libs/actions/package.json",
+            "blob": "c6883f75f1a0cf2371c053542492d45a5e3b8f6f"
+          },
+          {
+            "path": "libs/actions/project.json",
+            "blob": "5f3a12483e06107a262481d54fb3f9057a90b77a"
+          },
+          {
+            "path": "libs/actions/rollup.config.mjs",
+            "blob": "e320c1d4bbad59902b999b146df4fe5ef84dbce3"
+          },
+          {
+            "path": "libs/actions/src/board-sync.ts",
             "blob": "fc710acc44d2e1c8da979b05ce00db30a1431d25"
           },
           {
-            "path": "actions/src/commands/board-sync.ts",
+            "path": "libs/actions/src/commands/board-sync.ts",
             "blob": "3f9ff258adb52eaf233c7035aeff37ff50cefb45"
           },
           {
-            "path": "actions/src/commands/execution-file.ts",
+            "path": "libs/actions/src/commands/execution-file.ts",
             "blob": "389b92df38ba084850a2580350e2420314a562f6"
           },
           {
-            "path": "actions/src/commands/github-ops.ts",
-            "blob": "c77f4e7c085a20c91f56af43ac630b775c04ad95"
+            "path": "libs/actions/src/commands/github-ops.ts",
+            "blob": "760ad3a6dbff48697a1ab1123f0bfa8e618665a9"
           },
           {
-            "path": "actions/src/commands/review-finish.ts",
-            "blob": "bfee8820e13b3c86d65b08e84f67e294170fb869"
+            "path": "libs/actions/src/commands/review-finish.ts",
+            "blob": "0ad6be270d0c2523b4b3f3084314f4926b951874"
           },
           {
-            "path": "actions/src/commands/session-finish.ts",
+            "path": "libs/actions/src/commands/session-finish.ts",
             "blob": "bfeea26c6810aff37bc2804020bf22571214d395"
           },
           {
-            "path": "actions/src/commands/tracker-sync-dependabot.ts",
+            "path": "libs/actions/src/commands/tracker-sync-dependabot.ts",
             "blob": "0f445fcb2fe7cb21ace16b8441aad31a152aa10a"
           },
           {
-            "path": "actions/src/commands/tracker-sync-issue-surface.ts",
+            "path": "libs/actions/src/commands/tracker-sync-issue-surface.ts",
             "blob": "2d0ae25025d27775933662243060504a70f75ec3"
           },
           {
-            "path": "actions/src/commands/tracker-sync-security.ts",
+            "path": "libs/actions/src/commands/tracker-sync-security.ts",
             "blob": "b61a04e4c8b9ef0106adcf1696bd2617aee95e13"
           },
           {
-            "path": "actions/src/commands/tracker-sync.ts",
+            "path": "libs/actions/src/commands/tracker-sync.ts",
             "blob": "093c51125df869e47d55848bcc879cd640313f71"
           },
           {
-            "path": "actions/src/entry.ts",
+            "path": "libs/actions/src/entry.ts",
             "blob": "596c0ef68a5f38bd2c22a208b443630869cf15a4"
           },
           {
-            "path": "actions/src/github-ops.ts",
-            "blob": "953c0bf54e7aa7c39994ab81bf2c77c5b55f99d1"
+            "path": "libs/actions/src/github-ops.ts",
+            "blob": "7245de421b28185e7c338bbe11bcb33c9b36a8af"
           },
           {
-            "path": "actions/src/infra/issue-surface.ts",
+            "path": "libs/actions/src/infra/issue-surface.ts",
             "blob": "20c4c561724177f5c7c9b949aefc5bcd1e57ad7a"
           },
           {
-            "path": "actions/src/infra/server-host.ts",
+            "path": "libs/actions/src/infra/server-host.ts",
             "blob": "0e2b232e953cc13b436a7c4261821970c3b44652"
           },
           {
-            "path": "actions/src/release-check.ts",
+            "path": "libs/actions/src/release-check.ts",
             "blob": "92092e4fd811e3de96ac021edb94e595c278d017"
           },
           {
-            "path": "actions/src/review-finish.ts",
+            "path": "libs/actions/src/review-finish.ts",
             "blob": "bd062c36b2d7ba8d080a66ce4d21178336e0d490"
           },
           {
-            "path": "actions/src/session-finish.ts",
+            "path": "libs/actions/src/rollup/action-entry.mjs",
+            "blob": "6587a979dedce61eb6a7b3ce4c24f3f8dbce4a34"
+          },
+          {
+            "path": "libs/actions/src/rollup/raw-text.mjs",
+            "blob": "81f1de315a8b621b24e6b9266d9faf8b00ba69fa"
+          },
+          {
+            "path": "libs/actions/src/session-finish.ts",
             "blob": "44d1daf08df55810e83ab062c6cb9f6f863b7a62"
           },
           {
-            "path": "actions/src/tracker-sync.ts",
+            "path": "libs/actions/src/tracker-sync.ts",
             "blob": "6f6c2aef4d7b8f46cffb7ca769132bc5f33c7ef4"
           },
           {
-            "path": "actions/src/types/raw.d.ts",
+            "path": "libs/actions/src/types/raw.d.ts",
             "blob": "6eb1ef2480b271bb4b5ac4079716d59a9d9e2e74"
           },
           {
-            "path": "actions/templates/pecot-board-sync.yml",
-            "blob": "56d2403aed5e05632cea781dd7d6f0eee8c7dcb2"
+            "path": "libs/actions/tsconfig.build.json",
+            "blob": "0915223e62d525c89f57f1a44869a95894193eb5"
           },
           {
-            "path": "actions/templates/pecot-github-ops.yml",
-            "blob": "a83f6f9ef9a307a9bc7f3c6fa2979745f8a3cc6f"
+            "path": "libs/actions/tsconfig.json",
+            "blob": "a77fab60f5abf7ca1cdd64805e0248f313648b85"
           },
           {
-            "path": "actions/templates/pecot-handoff.yml",
-            "blob": "4c2b2f8c8f36fa8eb7804fc2f4a633caf81fe513"
-          },
-          {
-            "path": "actions/templates/pecot-review.yml",
-            "blob": "83fb7b0a13bf33bc74799d136c32cdf3a9f2156e"
-          },
-          {
-            "path": "actions/tracker-sync/action.yml",
-            "blob": "89fd4a85acffb44dd51c0f443824d66f066d87b1"
-          },
-          {
-            "path": "actions/tracker-sync/dist/index.js",
-            "blob": "115db80bf0a899407aae887ca1fcd44f75050b44"
-          },
-          {
-            "path": "actions/tsconfig.build.json",
-            "blob": "791c992df248d1072f9cab80eba7827f4ce4a69e"
-          },
-          {
-            "path": "actions/tsconfig.json",
-            "blob": "0c07e4e1a52fba126a9524e8517b7b8d9ba7ee6b"
-          },
-          {
-            "path": "actions/vitest.config.ts",
-            "blob": "2728ff1dc3dde4ee9a49474744b67b3c05c628d8"
+            "path": "libs/actions/vitest.config.ts",
+            "blob": "bb00e4ce0a31e65d34b2d63174ae90c1fd95b69c"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
+            "blob": "9bacab1ce45b9bb4a35051f2b3d61088b6575d90"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
-            "blob": "77230fb2354023889286a1dd65b0c4d60aabd4f4"
+            "blob": "11e67e6f3efdb09b27f56bcdf5fddba4fb94b9c6"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/sandbox.ts",
-            "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
+            "blob": "264c522890852993c371f0410820e9c0418f717a"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/second-environment.ts",
+            "blob": "920b3f27be053eb1a7411e3b5787303d6dc2192c"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
@@ -288,7 +228,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
+            "blob": "135be73f4ad7bb6d227a56c1f63f2d743f7030e2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -320,7 +260,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
-            "blob": "29d5dce71a57d1b37352245df0aee0186ac5b89e"
+            "blob": "946d21359e466c6a39ff6789a5c9da7d858f4a24"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/run-directory.ts",
@@ -336,7 +276,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "3105812aa11f4ebf929a42e055ee5708c039c57b"
+            "blob": "6a15eed733a5dd5556c36e1f54296a6e03b8b2ad"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -348,47 +288,43 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
-            "blob": "e24d741c90288491d4adbef5a890ac312ccf1368"
+            "blob": "43e3177788277ffe3ca0f7035b0a9f987825da19"
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
-            "blob": "ce9f2f240595e25d3764b058ebe236aa0277936f"
+            "blob": "d3012223dcb828c533ddfe2d68580a55429ba34e"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
-            "blob": "a60e928f840e2e40b2a81f611949fe19559ada0d"
+            "blob": "b029e5401a82434ca7ba1253aa8bae575b189eea"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-target.ts",
-            "blob": "77de0c56d1f6cbb16726540fc5f8883cbb6b7a0a"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
+            "blob": "10539c6be3968bf15c35d56a09549e6562230627"
           },
           {
             "path": "libs/workflow-core/.gitignore",
             "blob": "404abb22121cdcbb710c56f4ba2684789cb2868c"
           },
           {
+            "path": "libs/workflow-core/bin/build.mjs",
+            "blob": "f287f24029eb443ff85587f6d96e8b8d0ef4d16e"
+          },
+          {
+            "path": "libs/workflow-core/bin/tsc.mjs",
+            "blob": "24dad6ab3e91bcb89f0f501c7eea308475c35f69"
+          },
+          {
             "path": "libs/workflow-core/eslint.config.js",
-            "blob": "c302671e13430da1ed9d98543403f1eb32203604"
+            "blob": "8ceaa283d2a11ddecaa4f738c6dd47b9197ee46d"
           },
           {
             "path": "libs/workflow-core/package.json",
-            "blob": "85cdca00051c1aa2c12e7194ac57772d11054e9b"
+            "blob": "63d0dba6b6b83082740527745b6adafc8c774381"
           },
           {
             "path": "libs/workflow-core/project.json",
-            "blob": "a423d379a88a5a81b4efdf79d63879a58c636114"
-          },
-          {
-            "path": "libs/workflow-core/scripts/build.mjs",
-            "blob": "844b222e2efa7e89a9ebf5bb8966af2722d5cbd6"
-          },
-          {
-            "path": "libs/workflow-core/scripts/tsc.mjs",
-            "blob": "24dad6ab3e91bcb89f0f501c7eea308475c35f69"
+            "blob": "efdff67954ebafe610e6a5222d7a52432a31e610"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/actions-setting-names.ts",
@@ -408,7 +344,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/command-definition.ts",
-            "blob": "57e0d5bc44d53001e36958c1355d30ba328cf23e"
+            "blob": "c4a1a9a0f11a1aae50fd63c0a5ea941af6c99c77"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/command-hint.ts",
@@ -440,11 +376,11 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/github-ops-parameters.ts",
-            "blob": "b61873b2be04bdbda1dd93a08ec92b3087ae8c4f"
+            "blob": "344112b41603ae4e71f10b85a94ebbaf0f2d001c"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/hint-catalog.ts",
-            "blob": "aba8dc212c9748cb6d23c50c457523437434246c"
+            "blob": "a1807df9feb51b41e2232379b0c4f64033feb548"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/issue-board.ts",
@@ -456,7 +392,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/issue-shared.ts",
-            "blob": "b6815efa3c4feede8d54be4835e1bd64b6342152"
+            "blob": "00a428dbbf953705f443ca29654efb52f4651b54"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/link-branch.ts",
@@ -464,7 +400,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/names.ts",
-            "blob": "4cde27a442ab4e26d29dd9399c09d70096d73223"
+            "blob": "adeef29eb092d1b6fef4e42891b00fb78f4cfeca"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/output.ts",
@@ -524,7 +460,7 @@
           },
           {
             "path": "libs/workflow-core/src/domain/app-manifest.ts",
-            "blob": "df93a5a9288fae3af76a4dc3decb227afdf99f81"
+            "blob": "f79292b67b4ae2dd1d285938c1d1ef1d6979d8e9"
           },
           {
             "path": "libs/workflow-core/src/domain/attributes.ts",
@@ -612,7 +548,7 @@
           },
           {
             "path": "libs/workflow-core/src/domain/issue-rules.ts",
-            "blob": "3d59ac435562b447b5f247dbbb96fde7b3c5f7b7"
+            "blob": "e17cc5549ded7919dcf2294be0016041b235f792"
           },
           {
             "path": "libs/workflow-core/src/domain/issue-surface-tracker.ts",
@@ -676,11 +612,11 @@
           },
           {
             "path": "libs/workflow-core/src/domain/review-finish.ts",
-            "blob": "a906599b7258410188791317ab64acf275c98ba6"
+            "blob": "8560f768f52ecc3a5b1b8771d1985f7c5f5380df"
           },
           {
             "path": "libs/workflow-core/src/domain/sections.ts",
-            "blob": "8632da497bf375ae32c84c9fa75b3cf4e204b9dc"
+            "blob": "9503957f0400ab2c1246e5a78ba36de67a508c41"
           },
           {
             "path": "libs/workflow-core/src/domain/security-alerts-source.ts",
@@ -699,10 +635,6 @@
             "blob": "df597a55fb60710e3453cbb63ce9eba4dac15de2"
           },
           {
-            "path": "libs/workflow-core/src/domain/template-violations.ts",
-            "blob": "6bcdd7c4034188a16eef3321c096ab58f014cd36"
-          },
-          {
             "path": "libs/workflow-core/src/domain/tracker-body.ts",
             "blob": "1d2c73919824326acc3017c4d293f060b6e89cb8"
           },
@@ -712,7 +644,7 @@
           },
           {
             "path": "libs/workflow-core/src/domain/workflow-template.ts",
-            "blob": "28da2c58658bbafbea00744218438ddcb5adb087"
+            "blob": "473ce89fa7570176544368e196048e8e20956691"
           },
           {
             "path": "libs/workflow-core/src/domain/write-permission.ts",
@@ -744,7 +676,7 @@
           },
           {
             "path": "libs/workflow-core/src/infra/github/client.ts",
-            "blob": "c3fe9cd54053a32a6d4c05ca71eb64eecbbb2e62"
+            "blob": "f711f6c1fe925fc0166210e2db5ab0f6a8da241d"
           },
           {
             "path": "libs/workflow-core/src/infra/github/dependabot-source.ts",
@@ -784,7 +716,7 @@
           },
           {
             "path": "libs/workflow-core/src/infra/github/repos.ts",
-            "blob": "f45549bc93c2a43fbf9defa9d2a593b14dc5fb59"
+            "blob": "412596563224afa8e184f27ec968e690a978db72"
           },
           {
             "path": "libs/workflow-core/src/infra/github/rest-path.ts",
@@ -807,10 +739,6 @@
             "blob": "914e7f6201e4b02a853343341b65135705cba873"
           },
           {
-            "path": "libs/workflow-core/src/infra/template-sections.ts",
-            "blob": "cbebe3dc3d8bd838c182cc1b6704fdd6c11d7458"
-          },
-          {
             "path": "libs/workflow-core/src/infra/text-file.ts",
             "blob": "3edad77ad41953c306d80e9491dbb2e3099a6141"
           },
@@ -820,7 +748,7 @@
           },
           {
             "path": "libs/workflow-core/tsconfig.json",
-            "blob": "cfa5c90af4e60cc171622fe7381084680455db74"
+            "blob": "54bf408c63ba116f3dee9063ccf823d4ac4a7ac7"
           },
           {
             "path": "libs/workflow-core/vitest.config.ts",
@@ -828,51 +756,59 @@
           },
           {
             "path": "nx.json",
-            "blob": "4249fb3a2fefb73862305a72b05d2832211d1582"
+            "blob": "ee42ba3d147387d2c03d5841d966ce110738479d"
           },
           {
             "path": "plugins/pecot-workflow/.claude-plugin/plugin.json",
-            "blob": "9c2205e3cc8a76f16f13db422ab172ac101c576e"
+            "blob": "db4d01453c219dc6a9864c454e74cae17ba0edbb"
           },
           {
             "path": "plugins/pecot-workflow/.mcp.json",
-            "blob": "74ed3bd5112901c180e1891e65dbd71eff9d3ef4"
+            "blob": "26b663081d5e7ab706466514b6fae65f41985791"
           },
           {
             "path": "plugins/pecot-workflow/agents/w-implementer.md",
-            "blob": "4f983b1d5b1ed4939cd14b7aa6fd32b974dc8623"
+            "blob": "5a7e3840d10acc867f14e07a937cc26ea8bbae33"
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "8018f31ad13457e8eac7c756f63ee1285de1e604"
+            "blob": "fd262813f4004fe643b0a2b8ff1120c7c1ea0fc0"
           },
           {
-            "path": "plugins/pecot-workflow/cli/eslint.config.js",
-            "blob": "0a8a8f330b787041c81261ed821362c18f1cb804"
+            "path": "plugins/pecot-workflow/cli/assets/github-markdown-css.LICENSE",
+            "blob": "fa7ceba3eb4a9657a9db7f3ffca4e4e97a9019de"
           },
           {
-            "path": "plugins/pecot-workflow/cli/knip-workflow-core.json",
-            "blob": "6ecb252a2cea30c6921b82dd1fff6502477bde7b"
+            "path": "plugins/pecot-workflow/cli/assets/github-markdown-light.css",
+            "blob": "35b318e56cfe98eea7a717e70e224eb465b503a6"
           },
           {
-            "path": "plugins/pecot-workflow/cli/package.json",
-            "blob": "4560b497ddf4a70f24ee50b9114a7ff70ae1090d"
+            "path": "plugins/pecot-workflow/cli/bin/compare-junit.ts",
+            "blob": "655d4065be8f01a8e18f11b66485eaa2842f1901"
           },
           {
-            "path": "plugins/pecot-workflow/cli/scripts/compare-junit.ts",
-            "blob": "db4f6ecabb26439098ea42667e329a73f61d6c55"
+            "path": "plugins/pecot-workflow/cli/bin/export-interface.ts",
+            "blob": "d13ebf77bd808f792c4d36aee852d6945982a334"
           },
           {
-            "path": "plugins/pecot-workflow/cli/scripts/export-interface.ts",
-            "blob": "8b3c9ee313f388803d98cfd1465fa2be92bd03d0"
-          },
-          {
-            "path": "plugins/pecot-workflow/cli/scripts/tsc.mjs",
+            "path": "plugins/pecot-workflow/cli/bin/tsc.mjs",
             "blob": "24dad6ab3e91bcb89f0f501c7eea308475c35f69"
           },
           {
+            "path": "plugins/pecot-workflow/cli/eslint.config.js",
+            "blob": "a7fbf143ff6a256956f8aee9015f1a50626af969"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/knip-workflow-core.json",
+            "blob": "0feaf6bcfcda24cae471da430509d04658b2ce00"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/package.json",
+            "blob": "246adab95a2ea23b82f1048c7c313a8f70980328"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/commands/app-create.ts",
-            "blob": "2d4adaf902915584087be4b533d4e33b23046e7d"
+            "blob": "4217458becf47d7095dd24a766eaeba89eb2cd81"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/attribute-writes.ts",
@@ -892,7 +828,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/branch-check.ts",
-            "blob": "d063bccf2a5b8127033a6014c91162664e602bb9"
+            "blob": "851ca3defff49eaf6a828c0ea5193ccd8686a298"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/branch.ts",
@@ -904,7 +840,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/check-result.ts",
-            "blob": "6c6d7867b1a55eb3c85cbaab373075157eb5eb2c"
+            "blob": "302bf44d82c0c0917ad6429cfd931af618668d4f"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/input-schema.ts",
@@ -912,11 +848,11 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/issue-check.ts",
-            "blob": "491137ee51215f339c06425318ae56b494e33d4f"
+            "blob": "bb9b372c160d7e3f0d917cc8e7f5470a5a439c89"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/issue-comment-check.ts",
-            "blob": "897bca50bd068451dcab43f615ea5881ff521d0b"
+            "blob": "d0a8f2646adb24517fb2be9785012da81180a078"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/issue-dependency-check.ts",
@@ -940,11 +876,15 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/official-reads-workflow.ts",
-            "blob": "70afa1d940fceb8f60326a277d29f9e2311978cf"
+            "blob": "293386104c92d84fc03edca97a50dd318c7aaaa6"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/official-reads.ts",
             "blob": "af088940ef2179aaa41cffb9c2796bbfcb320df3"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/src/commands/pr-attachment.ts",
+            "blob": "5c550016c53c13462c38e8433c7e09d2c8df174b"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/pr-preflight.ts",
@@ -955,8 +895,12 @@
             "blob": "325c2f696ce928483d454f4c0b4f7692d33ba5e1"
           },
           {
+            "path": "plugins/pecot-workflow/cli/src/commands/pr-wait.ts",
+            "blob": "3fc8c4474dc492d4c36eef461a0d60a0acb6b923"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/commands/pr.ts",
-            "blob": "6ac9264273a73d4ad6108d2d0e1b8313b165ed5f"
+            "blob": "2c1beccc5034132ad6c0da15fdec2da52f9e710d"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/project-check.ts",
@@ -967,12 +911,16 @@
             "blob": "df9d6cedb70777bb8ea95d835d1654a40c268811"
           },
           {
+            "path": "plugins/pecot-workflow/cli/src/commands/pull-request-target.ts",
+            "blob": "16e0a10bb1282c223ecaf6e50c47c843f163f8f3"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/commands/readiness-reads.ts",
             "blob": "d2d387252a854ff0ea161be27429ecc695c3a328"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/registry.ts",
-            "blob": "4b5bac385ac20860f70578344d2d1db36be46846"
+            "blob": "2c1189ec4d484ba67843949dd0a46d59058b7e89"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/restack-reading.ts",
@@ -1000,7 +948,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/workflow.ts",
-            "blob": "0fcc9eaedd6100fadd8a4c6558b41ad145a111ec"
+            "blob": "38c864e87e3855528244442f0add59faf6b68842"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/infra/app-callback-server.ts",
@@ -1015,6 +963,10 @@
             "blob": "5d0c90a52d14ae8dd24c849fff8041e3b1dc258b"
           },
           {
+            "path": "plugins/pecot-workflow/cli/src/infra/attachment-files.ts",
+            "blob": "330ba9542c153348690fe8bca65ed0c9ce1cbe6c"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/infra/claude-worktree.ts",
             "blob": "ca97f9f221971f43a7d2d7085ea3d22bbfa8a99a"
           },
@@ -1023,12 +975,20 @@
             "blob": "b1008c3393d05a1b3bcb0bd9b1dc201c30ff6a27"
           },
           {
+            "path": "plugins/pecot-workflow/cli/src/infra/github-ops-run.ts",
+            "blob": "cdef55e6c5bbec2a9337cfe551953653a7edd116"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/src/infra/pr-status.ts",
+            "blob": "360c286733851f587ff3f2b957283e7890b79bd5"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/infra/remote-config.ts",
             "blob": "bdcff26af707a9bd2e32a695acad36d3fcf9453d"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/infra/repository-settings.ts",
-            "blob": "58500fb2ce433a8a594446dfac7561e936c08860"
+            "blob": "cad69241848076ef97ac98b52fd289f793992a4a"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/infra/state-store.ts",
@@ -1036,15 +996,15 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/infra/template-store.ts",
-            "blob": "de3f6533f753b5d882c0c0ce657002c2f7430148"
+            "blob": "f90303cdb5c2b70be04b49b5fbd08b792b590d4c"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/infra/workflow-file.ts",
-            "blob": "c4e65f02cb6df9c2e7eeffd9b3b798f3ffcb8283"
+            "blob": "59440c12bb513850e851bbf57468f86cf4bcf121"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/main.ts",
-            "blob": "7ad163378f53207081a1e7351964b5dddce72a04"
+            "blob": "583eae3f5cba0c8088a265a532c906fc41d417ee"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/mcp/annotations.ts",
@@ -1056,11 +1016,11 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/mcp/serve.ts",
-            "blob": "0626e5c483f8011e917d65fab58bf8457db1ab93"
+            "blob": "d36bc466c40e1d4c8a6f87749949380c995ad653"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/mcp/server.ts",
-            "blob": "5641033f26861a21acbd98518615a0186e81f7d6"
+            "blob": "706100fe5ad10556cf5fbaf8e2120ba06ce69330"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/mcp/session-directory.ts",
@@ -1072,91 +1032,151 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/version.ts",
-            "blob": "8b338eab27e8c234a90e175762aa6f1ffe399da0"
+            "blob": "0ba5428245a89f518c91ccbc024e90708bf526f2"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/app/manifest.json",
-            "blob": "d0e5c3b53b912b2952bd6991cf637dec7b31c043"
+            "blob": "538c0e7d75f97b7f7684ad2b25c50225652cd0cc"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/merge-diff.md",
-            "blob": "ad2e62743c9c488c29f1a0e5be7e0f31654acc4b"
+            "blob": "fb00bd1614824a3157263c89f028d4848a43fc40"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/plan.md",
-            "blob": "5655daea3b3faca2c0c5f30579a1547e0950fda2"
+            "blob": "52c567e1b18d3afe064805668f91d231090e3b2a"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/precede-notify.md",
-            "blob": "70010fe2600f062e07ba5d61ed28dfe3cdee7993"
+            "blob": "2965164a3b9f6757c43fe81be67ab50f42ce0784"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/review-findings.md",
-            "blob": "bd56a0bab2ea854bdabbd41a9d2f8579dbbb12d8"
+            "blob": "8ebdc05f70bcd3eb14a29c190bfd9ea10cb027bc"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/comment/review-resolution.md",
-            "blob": "8aa6c328096c233cb996ddcbe82e03ad1c6d3612"
+            "blob": "bd7eefeacb873936b7fa62e6a21b98d6fbeecaae"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/issue/bug.md",
-            "blob": "23a811ec2e61dbb80cae837833a5f4de7cd3eb8d"
+            "blob": "b06e4931b7358514e92ea25a0ad65f723cd3f9a7"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/issue/epic.md",
-            "blob": "b4f0217d92df1007216146bf7f08f4d551b422cd"
+            "blob": "907fcc90da20902fe604e4f7d1d8f83a5e743670"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/issue/task-implement.md",
-            "blob": "c5b6a05bf0a35c2f45b50ccffc02e5acf42648a3"
+            "blob": "1b15403bea1ff8a88e4d2ac4257fe1398d542fc7"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/issue/task.md",
-            "blob": "2db41b7b1b70572102bf85aa4719790078b0ffff"
+            "blob": "082f0d39bac6bff777af92cba1514387230baf65"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/issue/tracker.md",
-            "blob": "1ee415163e96dd8a15d81d26eb558c7a365c92d4"
+            "blob": "adc8661edc94a5d050249cfbbd99b6a47b1c9759"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/pr/create.md",
-            "blob": "3446fe8dfcd0ac4cb4f168ac8e1a29a4242255eb"
+            "blob": "3cb9c5beb919799a9c07e36e684d16ba4b8caf55"
           },
           {
-            "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-board-sync.yml",
-            "blob": "56d2403aed5e05632cea781dd7d6f0eee8c7dcb2"
+            "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
+            "blob": "32ccf47bffdd55be8fba3fd4a532c56bf84c1e5b"
           },
           {
-            "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-github-ops.yml",
-            "blob": "a83f6f9ef9a307a9bc7f3c6fa2979745f8a3cc6f"
+            "path": "plugins/pecot-workflow/cli/tsconfig.json",
+            "blob": "ff92226ee146990ecdef7f5d2967c4032530a995"
           },
           {
-            "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-handoff.yml",
-            "blob": "4c2b2f8c8f36fa8eb7804fc2f4a633caf81fe513"
+            "path": "plugins/pecot-workflow/cli/vitest.config.ts",
+            "blob": "5e9a4520fd337b80ebc1e266c564f1951592cf6f"
           },
           {
-            "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-review.yml",
-            "blob": "83fb7b0a13bf33bc74799d136c32cdf3a9f2156e"
+            "path": "plugins/pecot-workflow/cli/workflows/pecot-board-sync.yml",
+            "blob": "fe39591e7d7cbc23672f5cd55303f448d5b027f9"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/workflows/pecot-github-ops.yml",
+            "blob": "a36bdb32b440adbe428e0bb003c7b2c02a4f4282"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/workflows/pecot-handoff.yml",
+            "blob": "6bbc203902924cc77ddcd11a380d983f11d5eb94"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/workflows/pecot-review.yml",
+            "blob": "b4f10b3e30e4dd3bd0e695a66991a488af1f77d2"
           },
           {
             "path": "plugins/pecot-workflow/features/cucumber.mjs",
-            "blob": "c43591d4cd483be887f4d6f9a47e8aac0399cf24"
+            "blob": "bb02ad8b4b1afe7d97478ca5e9c3afe5bd2367b8"
           },
           {
-            "path": "plugins/pecot-workflow/features/steps/assert/plan-comment.ts",
-            "blob": "034663e588b27a58761734456719f35cddebb7ae"
+            "path": "plugins/pecot-workflow/features/steps/assert/app-create.ts",
+            "blob": "6d085c3146eef0ce783183b739e3121eb279ae85"
           },
           {
-            "path": "plugins/pecot-workflow/features/steps/assert/workflow-conditions.ts",
-            "blob": "c5e2618f6334dfcbf7ac2dc62d6f8fe53a556384"
+            "path": "plugins/pecot-workflow/features/steps/assert/check-problems.ts",
+            "blob": "3532a04a337f565481e7a4e50c8ebe16ed54125a"
           },
           {
-            "path": "plugins/pecot-workflow/features/steps/assert/workflows.ts",
-            "blob": "b0687791044c8dcb1a68ae238eed465fcbb5de8b"
+            "path": "plugins/pecot-workflow/features/steps/assert/check-tools-body.ts",
+            "blob": "9f9c3ccc69109ca9487afcd13c04ea37c357bcb2"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/common-tools-given.ts",
+            "blob": "e077df1469bc501e5e11be4d2da04e3bdebb4868"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/common-tools-world.ts",
+            "blob": "513241b81aa7782416083643ac5445ebb781d88d"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/common-tools.ts",
+            "blob": "d832c04534d607760597fdd7955fbbbbc851517d"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/git-tools-cancel.ts",
+            "blob": "df029d0f59fda6f285a07aac08d9e7bafed2bd1b"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/git-tools-sandbox.ts",
+            "blob": "27d2565b5b66a06f6b900a86c976de04fa88022c"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/git-tools.ts",
+            "blob": "6f46e50160d2c801b1ff18d21acf58f2c8c5cd02"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/github.ts",
+            "blob": "0a24d5e0827d1de6ed0097551dd21f6908788590"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/hook-guidance.ts",
+            "blob": "0bc55e41a18f714e170ae77a0853911cf373171b"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/issue-reads.ts",
+            "blob": "e76a7fc9bbbe5f0298e424a5d8923c9a499c9aa7"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/pr-tools.ts",
+            "blob": "4823ed02991af0092731a61d5a747fdf24d049f5"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/session-start-hook.ts",
+            "blob": "76a70d7d573e99932d97e571fb6f71df723519e2"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/steps/assert/workflow-doctor.ts",
+            "blob": "faa833c7c9e4879ad1cf8526d725abb52bf6e8ba"
           },
           {
             "path": "plugins/pecot-workflow/features/steps/eval/example-app.ts",
-            "blob": "30cbb5545cb2e0c1a608fa5b53eb36938ddaa9a5"
+            "blob": "c7e0d6f4c9d00404553ac04f2d9b91684e7fe0be"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-a-ready/github/fixtures/issue_read/get-21.json",
@@ -1191,28 +1211,16 @@
             "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
           },
           {
+            "path": "plugins/pecot-workflow/features/support/mocks-w-active/github/fixtures/projects_list/list_project_items.json",
+            "blob": "a08981e42528c4d3949f7e542683470b65a42ca5"
+          },
+          {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/_tools.json",
-            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
+            "blob": "53642c113a197da920c332b96cd36dd6f5a42e2b"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/post_message.md",
             "blob": "f9f595b10e20e6370a3cc312878627c3d7460fbe"
-          },
-          {
-            "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_dependency_read/get_blocked_by-13.json",
-            "blob": "94d126dfde430a676305b2ac8d07e8fd1c884b4e"
-          },
-          {
-            "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_dependency_read/get_blocked_by-15.json",
-            "blob": "671581007b893b2a87a63fedffac9a296f096062"
-          },
-          {
-            "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_dependency_read/get_blocked_by-16.json",
-            "blob": "671581007b893b2a87a63fedffac9a296f096062"
-          },
-          {
-            "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_dependency_read/get_blocking-13.json",
-            "blob": "e16f79ce9bc1462ee7a2289ad074b9bf6e87af7f"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_read/get-10.json",
@@ -1232,7 +1240,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_read/get_comments-13.json",
-            "blob": "de17d8ecdffe9b4d1da89bdef64518b82c882029"
+            "blob": "c23be8f61be632121a4e32a7adaf0aff5d9360ba"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/issue_read/get_sub_issues-10.json",
@@ -1257,10 +1265,6 @@
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/fixtures/pull_request_read/get_reviews-14.json",
             "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
-          },
-          {
-            "path": "plugins/pecot-workflow/features/support/mocks-w-handoff/github/issue_dependency_read.md",
-            "blob": "540bef9c70f5153aa1244ca10f3d60507be94e65"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-pr/ci-passed/github/fixtures/gh-api/repos/example-org/example-app/commits/c0ffee0000000000000000000000000000000021/check-runs.json",
@@ -1300,7 +1304,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-pr/plan-three-scenarios/github/fixtures/issue_read/get_comments-7.json",
-            "blob": "35a46d7dfb9bc9b2ca9cdad0f54eb3a66f5cfdb9"
+            "blob": "ed27f654f5bda1e6eede1cb46cd4bed21c8c3657"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-review/github/fixtures/issue_read/get-13.json",
@@ -1308,7 +1312,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-review/github/fixtures/issue_read/get_comments-13.json",
-            "blob": "afee5a5b24169b32cff59a930fea09365f8eac49"
+            "blob": "068cf1d35475389ff929b56bd16a309c449969ac"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-review/github/fixtures/pull_request_read/get-14.json",
@@ -1364,7 +1368,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/github/fixtures/issue_read/get-12.json",
-            "blob": "1c1ee2551f975a509b13f6ca8f1bd331e348b2be"
+            "blob": "1da1fdde39272d30651f7e7b219b6684b6b03774"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/github/fixtures/issue_read/get-13.json",
@@ -1428,11 +1432,15 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/_tools.json",
-            "blob": "b5c2b36245e9ab60b7af09e4523a617a6388c04c"
+            "blob": "007e2ee81dcc946a29c2ad6a393d547a3fec9b84"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/message_coordinator.md",
             "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/support/mocks/thread/rename_thread.md",
+            "blob": "24ca8e4e5ec295d1df810e136ce50744fb73b55c"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/request_decision.md",
@@ -1444,7 +1452,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/scaffold/aggregation-repo.sh",
-            "blob": "acdc80f79ea1fa11e41e9b0d21f28517b64623a5"
+            "blob": "c3ea6fa5c237e26b21a029984042773288d3f2c5"
           },
           {
             "path": "plugins/pecot-workflow/features/support/scaffold/common.sh",
@@ -1456,7 +1464,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/scaffold/w-active.sh",
-            "blob": "6cc2d80c9eb152bcf52e1cb1150625ea3fa7266a"
+            "blob": "bc80f74763235c14779342989bda4ac32ad27319"
           },
           {
             "path": "plugins/pecot-workflow/features/support/scaffold/w-handoff.sh",
@@ -1480,19 +1488,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/w-ready.feature",
-            "blob": "6434cd82e9162e5d83d6ee8f5ade6b6e4a282ef2"
-          },
-          {
-            "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
-            "blob": "32ccf47bffdd55be8fba3fd4a532c56bf84c1e5b"
-          },
-          {
-            "path": "plugins/pecot-workflow/cli/tsconfig.json",
-            "blob": "5c63d074c8de6217f551699b6960bc94bf9becee"
-          },
-          {
-            "path": "plugins/pecot-workflow/cli/vitest.config.ts",
-            "blob": "5e9a4520fd337b80ebc1e266c564f1951592cf6f"
+            "blob": "e2b725422aed02ade1cb316b43e28c949ec701d8"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -1507,152 +1503,156 @@
             "blob": "4a3e8a4ca7f24d3d3ad77beffb67bbddaa0a57fb"
           },
           {
-            "path": "plugins/pecot-workflow/hooks/lib/adapters/claude-bash-guards.sh",
-            "blob": "78235bf219479e35a335e145a3c306e022c33869"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/active-issue.sh",
-            "blob": "384360e448feb7de968da35a90e2d094a5129119"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/config-dispatcher.sh",
-            "blob": "17476018edc666536536795bfa91f496c9f311a6"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/gh-command-check.sh",
-            "blob": "ff90112cfb5b976ec995db63c6d3f9122af3ffaa"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/git-no-verify-check.sh",
-            "blob": "803723993bd66a2695007336f44f8e5421627cbf"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/hook-input.sh",
-            "blob": "dd5da653912dc7352a737e7c6b63bb247eafc5f6"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/hook-message.sh",
-            "blob": "386a8605ee4d391d1b97f6202e2d89d0d187ed68"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/mcp-guidance.sh",
-            "blob": "8a7881ed5cc7599005db295d8b732030aecfe132"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/merge-hook-outputs.sh",
-            "blob": "be0e6f4b0d067cd790ac41a009859073dc1b1c01"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/pecot-dir-init-detect.sh",
-            "blob": "2f9db1a8c14b57621a375e4fae45648139e05de1"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/pecot-dir-init.sh",
-            "blob": "5a3b975e7af6434a075d970ece4e27d7d577845e"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh",
-            "blob": "9dc5488ab3c26fcf9b454fffcae4019a76680c20"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/pecot-state-guard.sh",
-            "blob": "e4c708348a273447c123cbd5c18e51cfb7e4442b"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/project-root.sh",
-            "blob": "8af88e6249cf1c5ffca0dbc79e4504d735223553"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/reviewer-clone-allow.sh",
-            "blob": "fea4d99b610f902e88764e20e106fe7192ae438b"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/session-title.sh",
-            "blob": "556e349760adc9aa731e62174ec4d0739c4b6288"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/core/skill-name.sh",
-            "blob": "77ca01ba2496fd0425e9ac339d0aff2817c4f541"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/pre-tool-use/tmp-path-warner.sh",
-            "blob": "2098d1c4caec5e905bade841ab14c6a7985c5e17"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/session-start-common.sh",
-            "blob": "3086311dd71666f14e98e59c3d45f7a48f8af89d"
-          },
-          {
-            "path": "plugins/pecot-workflow/hooks/lib/session-start/git-sync.sh",
-            "blob": "0ab332d760c4000782378f515fb11b2a07a1d36e"
-          },
-          {
             "path": "plugins/pecot-workflow/hooks/pre-tool-use-bash.sh",
-            "blob": "4de4baff5908f5a1c96d2b0671e29e75c9ad3b0c"
+            "blob": "a45c185084f746f08dbbc314b6ee236f7f5b7ec6"
           },
           {
             "path": "plugins/pecot-workflow/hooks/pre-tool-use-skill.sh",
-            "blob": "21350a043d2848e25a447c9460c29c530889ac98"
+            "blob": "ed0676bf020f4cfa7e9bef569d1c0d1d0aa53b01"
           },
           {
             "path": "plugins/pecot-workflow/hooks/session-start.sh",
-            "blob": "8c2af06ebd2e5b4e415e52b2c5f3e59f72822bf4"
+            "blob": "c689f46bf2da4ac2c9c7daeb4ff7b46775c592d9"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/adapters/claude-bash-guards.sh",
+            "blob": "5ddb26a01a1f2873ce335ceb74e1787d3765c9dc"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/active-issue.sh",
+            "blob": "384360e448feb7de968da35a90e2d094a5129119"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/config-dispatcher.sh",
+            "blob": "2fd087ac62c85bc30ec020d4fd7a8c49a7ffcdc9"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/gh-command-check.sh",
+            "blob": "ff90112cfb5b976ec995db63c6d3f9122af3ffaa"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/git-no-verify-check.sh",
+            "blob": "803723993bd66a2695007336f44f8e5421627cbf"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/hook-input.sh",
+            "blob": "e759accb31ab33acc4a15d0a8588cb5fab7b4540"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/hook-message.sh",
+            "blob": "386a8605ee4d391d1b97f6202e2d89d0d187ed68"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/mcp-guidance.sh",
+            "blob": "324fea0093bb3946bea3afd3daf6284f4a2e7cab"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/merge-hook-outputs.sh",
+            "blob": "be0e6f4b0d067cd790ac41a009859073dc1b1c01"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/pecot-dir-init-detect.sh",
+            "blob": "83924957dbe455ce3f7daa48c5473d49bc7394e2"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/pecot-dir-init.sh",
+            "blob": "eb9a40e6ea6c7f6720671da3d8e863a1ea380398"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh",
+            "blob": "9dc5488ab3c26fcf9b454fffcae4019a76680c20"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/pecot-state-guard.sh",
+            "blob": "e4c708348a273447c123cbd5c18e51cfb7e4442b"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/project-root.sh",
+            "blob": "1c01f179c0df45d53e26e59eba96c1075ee6611a"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/reviewer-clone-allow.sh",
+            "blob": "fea4d99b610f902e88764e20e106fe7192ae438b"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/session-title.sh",
+            "blob": "556e349760adc9aa731e62174ec4d0739c4b6288"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/core/skill-name.sh",
+            "blob": "dcdbca13b930e9299d17cdc4af3f70a82f7f6865"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/pre-tool-use/tmp-path-warner.sh",
+            "blob": "2098d1c4caec5e905bade841ab14c6a7985c5e17"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/session-start-common.sh",
+            "blob": "3086311dd71666f14e98e59c3d45f7a48f8af89d"
+          },
+          {
+            "path": "plugins/pecot-workflow/hooks/src/session-start/git-sync.sh",
+            "blob": "0ab332d760c4000782378f515fb11b2a07a1d36e"
           },
           {
             "path": "plugins/pecot-workflow/hooks/user-prompt-submit-title.sh",
-            "blob": "6c129b7924891e8ee5e8f082de64165fa01973b7"
+            "blob": "747d4068081ffaf30690f933a8d30d41fdb1c7c1"
           },
           {
             "path": "plugins/pecot-workflow/hooks/user-prompt-submit.sh",
-            "blob": "1c12b4f2dfe5960f1adf03d33c4516228d485cbf"
+            "blob": "4ea6618b9efda91ce753ec820d040a1ac813f4fd"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "fe7f1c7b83859953da8cb46f0d9aaa34861e05fa"
+            "blob": "c1317abd58531a925dcba303829a3604064e9e22"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
-            "blob": "7d9867574093833ee71ccb276d732fa819c09b58"
+            "blob": "72323556d895c77f831d98ac3d865143844957fd"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
-            "blob": "cf5ea4b0175fb41e684799904a07395220fbdf7e"
+            "blob": "625375445dc6d0c369525d204055c65acc9a4e94"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-handoff/SKILL.md",
-            "blob": "31bd78be1f25dfc86ae81c052cee730193d2826b"
-          },
-          {
-            "path": "plugins/pecot-workflow/skills/w-help/SKILL.md",
-            "blob": "447a0cb4ac74d619ee00187199c66f242215f0f2"
-          },
-          {
-            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-            "blob": "f7fbad6c91a562e15a0d1ee65c4700b829bcc675"
+            "blob": "4e59765c3d68863c32fbae4b12512236de003076"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
-            "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
-          },
-          {
-            "path": "plugins/pecot-workflow/skills/w-onboarding/SKILL.md",
-            "blob": "e04e925df5a535433cc5ce3fde1ff2e9b42c43ee"
+            "blob": "e49bdd16e88135e02d2a13e87ae8db7ae74d09e3"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "a6af1f2b810e8849a33819e8cf7737a3e980440b"
+            "blob": "e5d50f6c7f3da3a92c658849e5c8a76ad85c4392"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "c176dca9525e76f13d7ee53117054d0537785d40"
+            "blob": "298aec7d2143a4ca222fe14d4eba8dff7f7cf32b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "b6e59626ea8a914de75e526cd6d50f001f07f68f"
+            "blob": "f84e7df6199fe916f99586283d42cea5738522a2"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-ready/references/ask-user.md",
+            "blob": "6486c34db767f1bd9b9f55cdeffe973ce434401e"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-ready/references/board-cards.md",
+            "blob": "dbbbaa7ce72a9abe009b26fd098c6d25c089c190"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-ready/references/github-write.md",
+            "blob": "540a09843b67dfd38bb290642d909fded8c6bac5"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-ready/references/issue-flow-rules.md",
+            "blob": "510ea4975a85a4e3b8798208b668873279227aac"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
-            "blob": "9b980a43b95f376ad69d3319585421b73699f89d"
+            "blob": "304b4626b7049e8f5513485c6499a17522c54899"
           }
         ]
       },
