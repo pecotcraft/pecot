@@ -4,8 +4,7 @@ import assert from 'node:assert/strict'
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { awscliCalls, installFakeOutput, sessionOf } from './session.js'
-import { structuredValue } from './structured-content.js'
+import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
 
 const MODIFIED_AT = '2026-09-01 10:00:00'
 /**
@@ -29,7 +28,7 @@ function installListing(world: AssertWorld, listing: Listing): void {
 }
 
 function linesOf(world: AssertWorld): readonly string[] {
-  const lines = structuredValue(world, 'lines')
+  const lines = structuredOf(lastCallOf(sessionOf(world)))['lines']
   assert.ok(Array.isArray(lines), '結果の structuredContent に lines の配列がありません')
   return lines.map(String)
 }
@@ -56,11 +55,21 @@ Then(/^結果の structuredContent の `lines` が (\d+) 要素になる$/, func
   )
 })
 
+const matchedLines = new WeakMap<AssertWorld, string>()
+
+/**
+name を含む唯一の要素
+*/
+function lineContaining(world: AssertWorld, name: string): string {
+  const [line, ...others] = linesOf(world).filter(candidate => candidate.includes(name))
+  if (line === undefined || others.length > 0) throw new Error(`lines に、${name} を含む要素が 1 つだけありません`)
+  return line
+}
+
 Then(/^`lines` の 1 つの要素が `([^`]+)` を含む$/, function (this: AssertWorld, name: string) {
-  assert.equal(linesOf(this).filter(line => line.includes(name)).length, 1)
+  matchedLines.set(this, lineContaining(this, name))
 })
 
 Then(/^`lines` の別の要素が `([^`]+)` を含む$/, function (this: AssertWorld, name: string) {
-  // どの要素も名前を 1 つだけ含むので、一致する要素が 1 つなら、前の step の要素とは別になる
-  assert.equal(linesOf(this).filter(line => line.includes(name)).length, 1)
+  assert.notEqual(lineContaining(this, name), matchedLines.get(this))
 })
