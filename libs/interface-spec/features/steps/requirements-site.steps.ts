@@ -300,9 +300,9 @@ Then(literal('各ページに、`pecot-review.yml` のようなワークフロ�
   assert.deepEqual(missing, [])
 })
 
-Then(literal('pecot-actions の「ワークフロー一覧」のページに、4 つのページへのリンクがある'), function (this: RequirementsWorld) {
+Then(literal('pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある'), function (this: RequirementsWorld) {
   const html = page(this, WORKFLOWS_INDEX)
-  assert.match(html, /<h1[^>]*>ワークフロー一覧/u)
+  assert.match(html, /<h1[^>]*>ワークフロー</u)
   const tables = html.match(/<table[\s\S]*?<\/table>/gu)?.join('') ?? ''
   const missing = WORKFLOWS.filter(name => !tables.includes(`href="../../${workflowPage(name)}"`))
   assert.deepEqual(missing, [])

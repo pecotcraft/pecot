@@ -163,4 +163,4 @@ Feature: 公開サイトの要件
         """
       Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
       And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
-      And pecot-actions の「ワークフロー一覧」のページに、4 つのページへのリンクがある
+      And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある
