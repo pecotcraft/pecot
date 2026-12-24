@@ -37,7 +37,6 @@ const TOOL_SOURCES: readonly { readonly id: string, readonly files: readonly str
   { id: 'PV-SLIDE-DEV', files: ['mcp/tools/slide-dev.ts', 'mcp/dev-server-registry.ts'], ignored: ['cancelled'] },
   { id: 'PV-SLIDE-PAGE', files: ['mcp/tools/slide-page.ts'], ignored: [] },
   { id: 'PV-SLIDE-THEME', files: ['commands/slidev-project/theme.ts'], ignored: ['invalid-option'] },
-  { id: 'PV-RUNTIME-SETUP', files: ['mcp/tools/setup.ts'], ignored: ['unknown'] },
 ]
 
 describe('定義書の exit_status と FAILURE_KINDS', () => {
@@ -59,10 +58,10 @@ describe('定義書の exit_status と FAILURE_KINDS', () => {
     })
   })
 
-  // parsePathArguments と failureKindOf は、setup 以外の全ツールの共有の処理にある。
-  it.for(TOOL_SOURCES.filter(tool => tool.id !== 'PV-RUNTIME-SETUP'))('`$id` の定義は、共有の処理が返す `invalid-path` と `unknown` を `exit_status` に持つ', async (tool) => {
-    await explains('インタフェース定義書の共有の失敗の名前のテストです。`runtime_setup` を除く各ツールの `exit_status` に、共有の処理が返す `invalid-path` と `unknown` が含まれることを確認します。')
-    const toolId = givenStepSync('runtime_setup を除くツールがある', () => tool.id)
+  // parsePathArguments と failureKindOf は、全ツールの共有の処理にある。
+  it.for(TOOL_SOURCES)('`$id` の定義は、共有の処理が返す `invalid-path` と `unknown` を `exit_status` に持つ', async (tool) => {
+    await explains('インタフェース定義書の共有の失敗の名前のテストです。各ツールの `exit_status` に、共有の処理が返す `invalid-path` と `unknown` が含まれることを確認します。')
+    const toolId = givenStepSync('ツールがある', () => tool.id)
     const kinds = whenStepSync('ツールの exit_status の kind を読む', () => kindsOf(toolId))
     thenStepSync('invalid-path と unknown を含む', () => {
       expect(kinds).toEqual(expect.arrayContaining(['invalid-path', 'unknown']))

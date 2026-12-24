@@ -9,7 +9,7 @@ import { writeFile, mkdir, rm } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 
-import { chromium, type Browser } from 'playwright'
+import type { Browser } from 'playwright'
 
 import {
   CACHE_SCHEMA_VERSION,
@@ -59,7 +59,7 @@ import { createLogger } from './console-logger.js'
 import { readSlidesTitle } from './dom-converter.js'
 import { buildOnlySteps, scanSlideSteps } from './scanner.js'
 import { DEPENDENCY_RECOVERY_HINT, resolveDependency } from '../_shared/dependency-root.js'
-import { chromiumLaunchError } from '../playwright/launch.js'
+import { launchChromium } from '../playwright/launch.js'
 import { LOOPBACK_HOST, resolveBoundPort, startServer } from './server.js'
 import { runWithConcurrency } from './concurrency.js'
 import { convertStepsSinglePass, removeStepArtifacts, type SinglePassRunner } from './single-pass-worker.js'
@@ -213,12 +213,13 @@ function cacheManifestOutdatedWarning(found: number): string {
 キャッシュ系の警告を stderr へ出す。
 convertToPptx が成功した場合と、途中で throw した場合の双方から呼ぶ。
 これにより、警告の出力を「run につき一度だけ」に保つ。
+文の前に空白を付けない。ツールの結果の `warnings` は、同じ文を 1 つにまとめるため。
 */
 function emitWarningSummary(logger: Logger, warnings: readonly string[]): void {
   if (warnings.length === 0) return
   logger.info(`${warnings.length.toString()} warnings`)
   for (const w of warnings) {
-    logger.warn(`  ${w}`)
+    logger.warn(w)
   }
 }
 
@@ -280,7 +281,7 @@ async function prepareCache(
     libPath: string
     chromiumVersion: string
     pluginVersion: string
-    theme: string | null
+    themeDirectory: string | undefined
     exportOptions: Readonly<ExportToPptxOptions>
     route: DeckCacheKeyOptions['route']
     skipRead: boolean
@@ -294,7 +295,7 @@ async function prepareCache(
     domToPptxBundlePath: options.libPath,
     chromiumVersion: options.chromiumVersion,
     pluginVersion: options.pluginVersion,
-    buildOptions: { theme: options.theme },
+    ...(options.themeDirectory !== undefined && { themeDirectory: options.themeDirectory }),
     exportOptions: options.exportOptions,
     route: options.route,
   })
@@ -513,9 +514,8 @@ async function runSinglePassOrFallback(request: Readonly<SinglePassAttemptReques
   const { config, deps, logger, warnings, missPlans, slidesDir, slidePrefix } = request
   if (config.singlePass !== true || missPlans.length === 0) return {}
   const reportFallback = (reason: string): void => {
-    const message = `${SINGLE_PASS_FALLBACK_PREFIX}: ${reason}`
-    logger.warn(message)
-    warnings.push(message)
+    // 出力は、run の終わりの emitWarningSummary がまとめて行う。
+    warnings.push(`${SINGLE_PASS_FALLBACK_PREFIX}: ${reason}`)
   }
   if (!request.usedFullScan) {
     reportFallback('not a full-scan run (e.g. --only)')
@@ -595,9 +595,7 @@ export async function convertToPptx(
 
   logger.info('=== Phase 1: DOM to PPTX conversion ===')
 
-  // chromium.launch が失敗すると server だけが残る。
-  // これを防ぐため、両者を 1 つの try-finally でくくる。
-  // chromium.launch の失敗時は、利用者誘導メッセージで wrap する。
+  // ブラウザの起動が失敗したとき、server だけが残らないように閉じる。
   throwIfAborted(deps.signal)
   const server = await (deps.createServer ?? startServer)(distDir, port, logger)
   // baseUrl は、要求ポートでなく実際に bind されたポートで組む。
@@ -607,11 +605,11 @@ export async function convertToPptx(
   logger.info(`HTTP server started: ${baseUrl}`)
   let browser: Browser
   try {
-    browser = await (deps.createBrowser ?? (() => chromium.launch({ headless: true })))()
+    browser = await (deps.createBrowser ?? launchChromium)()
   }
   catch (error: unknown) {
     server.close()
-    throw chromiumLaunchError(errorMessage(error), error) ?? error
+    throw error
   }
   let slideCount = 0
   let cacheSummary: PipelineCacheSummary | undefined
@@ -696,8 +694,7 @@ export async function convertToPptx(
       const libPath = deps.resolveDomToPptx
         ? deps.resolveDomToPptx()
         : (() => {
-            // 依存ルート越しに解決する。
-            // プラグイン配布では同梱の実体が、単体配布では `runtime_setup` が置いた永続層の実体が引かれる。
+            // 依存ルート越しに解決する。単体配布では、永続層の実体が引かれる。
             const entry = resolveDependency('dom-to-pptx', import.meta.url)
             if (entry === undefined) {
               throw new Error(
@@ -751,7 +748,7 @@ export async function convertToPptx(
             libPath,
             chromiumVersion: browser.version(),
             pluginVersion: config.cache.pluginVersion,
-            theme: config.cache.theme,
+            themeDirectory: config.cache.themeDirectory,
             exportOptions,
             // 1 パス変換と現行方式は、成果物が細部で異なり得る。そのため方式ごとに envHash を分ける。
             // 1 パス run 内で現行 worker に回したステップや、run 全体を退避した run も、1 パス側で保存される。
@@ -883,7 +880,7 @@ export async function convertToPptx(
 
           for (const pr of result.value.prerenderResults) {
             if (!pr.success) {
-              errors.push({ level: 'element', slideNumber: pr.slideNumber, selector: pr.selector, message: pr.error ?? 'unknown error' })
+              errors.push({ level: 'element', slideNumber: plan.step.slideNumber, selector: pr.selector, message: pr.error ?? 'unknown error' })
             }
           }
 

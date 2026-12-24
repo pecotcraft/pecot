@@ -18,13 +18,37 @@ const DEFAULT_STREAM_NAME = '2026/09/01/[$LATEST]0a1b2c3d4e5f60718293a4b5c6d7e8f
 const DEFAULT_TIMESTAMP = 1_756_684_801_000
 
 /**
-Given のログイベントを検索するときに、awscli が受け取るオプションと値
+Given のログイベントを取得するときに、awscli が受け取るオプションと値。値の無いオプションは undefined
 */
-const expectedOptions = new WeakMap<AssertWorld, Readonly<Record<string, string>>>()
+const expectedOptions = new WeakMap<AssertWorld, Readonly<Record<string, string | undefined>>>()
 
-function installLogEvents(world: AssertWorld, options: Readonly<Record<string, string>>, events: readonly LogEvent[]): void {
+function installLogEvents(world: AssertWorld, options: Readonly<Record<string, string | undefined>>, events: readonly LogEvent[]): void {
   expectedOptions.set(world, options)
   installFakeOutput(sessionOf(world), { stdout: JSON.stringify({ events, searchedLogStreams: [] }) })
+}
+
+/**
+AWS は、イベントが 0 件でもトークンを返す
+*/
+function streamOutput(messages: readonly string[]): { readonly stdout: string } {
+  return {
+    stdout: JSON.stringify({
+      events: messages.map((message, index) => ({ timestamp: DEFAULT_TIMESTAMP + index, message, ingestionTime: DEFAULT_TIMESTAMP + index })),
+      nextForwardToken: 'f/38716960461642906245081881309190041247272370774822748160/s',
+      nextBackwardToken: 'b/38716960461642906245081881309190041247272370774822748160/s',
+    }),
+  }
+}
+
+/**
+指定したログストリームのイベントを返すテストダブルにする。latest は、`--limit` の値ごとの、新しい側のイベント
+*/
+function installStreamEvents(world: AssertWorld, group: string, stream: string, messages: readonly string[], latest: Readonly<Record<string, readonly string[]>> = {}): void {
+  expectedOptions.set(world, { '--log-group-name': group, '--log-stream-name': stream, '--no-start-from-head': undefined })
+  installFakeOutput(sessionOf(world), streamOutput(messages), {
+    option: '--limit',
+    outputs: Object.fromEntries(Object.entries(latest).map(([limit, limited]) => [limit, streamOutput(limited)])),
+  })
 }
 
 /**
@@ -38,13 +62,14 @@ function receivedOptions(world: AssertWorld): Readonly<Record<string, string | u
 }
 
 /**
-Given は期間を決めないので、期間だけはツールの入力と同じ値を期待する
+Given は期間と件数の上限を決めないので、この 2 つはツールの入力と同じ値を期待する
 */
-function periodOptions(world: AssertWorld): Readonly<Record<string, string>> {
-  const { start_time: start, end_time: end } = lastCallOf(sessionOf(world)).arguments
+function inputOptions(world: AssertWorld): Readonly<Record<string, string>> {
+  const { start_time: start, end_time: end, limit } = lastCallOf(sessionOf(world)).arguments
   return {
     ...(typeof start === 'number' && { '--start-time': String(start) }),
     ...(typeof end === 'number' && { '--end-time': String(end) }),
+    ...(typeof limit === 'number' && { '--limit': String(limit) }),
   }
 }
 
@@ -58,7 +83,7 @@ function assertMessages(world: AssertWorld, messages: readonly string[]): void {
       messages: Array.isArray(events) ? events.map((event: unknown) => (isRecord(event) ? event['message'] : event)) : events,
       options: receivedOptions(world),
     },
-    { messages, options: { ...expectedOptions.get(world), ...periodOptions(world) } },
+    { messages, options: { ...expectedOptions.get(world), ...inputOptions(world) } },
   )
 }
 
@@ -78,6 +103,27 @@ Given(/^そのログストリームに、時刻が (\d+) のログイベント `
 
 Given(/^ロググループ `([^`]+)` に、フィルタパターン `([^`]+)` に合うログイベントが無い$/, function (this: AssertWorld, group: string, pattern: string) {
   installLogEvents(this, { '--log-group-name': group, '--filter-pattern': pattern }, [])
+})
+
+Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、メッセージが `([^`]+)` と `([^`]+)` のイベントがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string) {
+  installStreamEvents(this, group, stream, [first, second])
+})
+
+Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、指定する期間のイベントが無い$/, function (this: AssertWorld, group: string, stream: string) {
+  installStreamEvents(this, group, stream, [])
+})
+
+Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、メッセージが古い順に `([^`]+)`、`([^`]+)`、`([^`]+)` のイベントがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string, third: string) {
+  installStreamEvents(this, group, stream, [first, second, third], { 2: [second, third] })
+})
+
+Then(/^結果の structuredContent の `events` のメッセージが、`([^`]+)`(?:、`([^`]+)` の順に並ぶ| と `([^`]+)` の 2 件になる)$/, function (this: AssertWorld, first: string, next: string | null, last: string | null) {
+  assertMessages(this, [first, next ?? last ?? ''])
+})
+
+Then('結果の structuredContent に、`nextForwardToken` と `nextBackwardToken` がある', function (this: AssertWorld) {
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.deepEqual([typeof structured['nextForwardToken'], typeof structured['nextBackwardToken']], ['string', 'string'])
 })
 
 Then(/^結果の structuredContent の `events` が、メッセージが `([^`]+)` のログイベント 1 件になる$/, function (this: AssertWorld, message: string) {

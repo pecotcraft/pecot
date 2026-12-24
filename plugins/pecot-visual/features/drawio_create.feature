@@ -59,16 +59,16 @@ Feature: drawio_create
   Rule: drawio_create は、PNG を作成できなくても HTML を作成し、成功の結果で PNG の失敗を知らせる
 
     @component-integration
-    Scenario: Chromium が無いと、HTML だけを作成し、runtime_setup の呼び出しを案内する
+    Scenario: ブラウザをダウンロードできないと、HTML だけを作成し、対処の方法を警告で返す
       Given `/work/flow.drawio` に図が保存されている
-      And Chromium がインストールされておらず、Chromium の自動のダウンロードも有効でない
+      And ブラウザがインストールされておらず、Chromium のダウンロード元に接続できない
       When エージェントが `drawio_create` を次の入力で呼び出す
         """
         {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
         """
       Then `/work/flow.drawio.html` が作成され、`/work/flow.drawio.png` は作成されない
       And 結果はエラーにならず、`png` が `null`、`pngFailed` が `true` になる
-      And 結果の `warnings` が、`runtime_setup` の呼び出しを案内する
+      And 結果の `warnings` に、ダウンロードの失敗と、ネットワークとプロキシの設定の確認が記載される
 
     @component-integration
     Scenario: Chromium での PNG の描画に失敗すると、HTML だけを作成し、失敗を警告で返す

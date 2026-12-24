@@ -10,7 +10,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCallContext } from '../../server.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
-import { useInstalledChromiumCache } from '../../../../tests/_helpers/chromium-cache.js'
 import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
 import { chromiumDefaultDependencies } from '../_shared.js'
 import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioExportDefinition, handleDrawioExport } from '../drawio.js'
@@ -66,7 +65,7 @@ function makeTemporaryDirectory(): string {
 // SVG の書き出しをテストダブルに替えて drawio_export を呼び、書き出しに渡った図の内容を控える。
 async function exportWithDoubles(toolArguments: Readonly<Record<string, unknown>>): Promise<{ readonly result: Readonly<Record<string, unknown>>, readonly exportedXml: readonly string[] }> {
   const exportedXml: string[] = []
-  const result = await handleDrawioExport({ ...toolArguments, pdf: false }, CALL, {
+  const result = await handleDrawioExport({ ...toolArguments, pdf: false }, CALL, undefined, {
     chromium: chromiumDefaultDependencies(),
     export: {
       ...drawioExportDefaultDependencies(),
@@ -79,9 +78,11 @@ async function exportWithDoubles(toolArguments: Readonly<Record<string, unknown>
   return { result, exportedXml }
 }
 
-// chromium 依存ツールの実行時ガードは実行ホストの ~/.cache/ms-playwright を見るため、取得済みの一時ディレクトリへ向けて判定を固定する。
-// ガード自体の検証は chromium-guard.test.ts が持つ。
-useInstalledChromiumCache()
+// ブラウザの準備の処理の検証は chromium-guard.test.ts が持つ。
+vi.mock('playwright', async () => {
+  const { launchablePlaywright } = await import('../../../../tests/_helpers/fake-playwright.js')
+  return launchablePlaywright()
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()

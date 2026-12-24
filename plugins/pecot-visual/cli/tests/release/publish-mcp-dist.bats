@@ -385,26 +385,26 @@ smoke_must_start() {
     esac
 }
 
-# chromium ガードを実 DL 無しで通すため、Playwright に解かせた `chromium-<rev>` 配下へ INSTALLATION_COMPLETE だけを置く。
-place_fake_chromium_marker() {
-    node - "$1" "$2" << 'FAKE_CHROMIUM_JS'
-process.env.PLAYWRIGHT_BROWSERS_PATH = process.argv[2]
+# 起動するとすぐに終わる headless shell の代役を置く。実行ファイルがあるので、drawio_export は Chromium をダウンロードしない。
+place_fake_chromium() {
+    PLAYWRIGHT_BROWSERS_PATH="$1" node - "$2" << 'FAKE_CHROMIUM_JS'
 const fs = require('node:fs'), path = require('node:path')
-const { chromium } = require(require.resolve('playwright', { paths: [process.argv[3]] }))
-let dir = path.dirname(chromium.executablePath())
-while (!path.basename(dir).startsWith('chromium-')) {
-  const up = path.dirname(dir)
-  if (up === dir) throw new Error('chromium-<rev> ディレクトリを特定できません')
-  dir = up
-}
-fs.mkdirSync(dir, { recursive: true })
-fs.writeFileSync(path.join(dir, 'INSTALLATION_COMPLETE'), '')
+const { chromium } = require(require.resolve('playwright', { paths: [process.argv[2]] }))
+chromium.launch({ headless: true }).then(
+  () => { throw new Error('空の置き場から Chromium が起動しました') },
+  (error) => {
+    const executable = /Executable doesn't exist at (.+)/.exec(error.message)?.[1]
+    if (executable === undefined) throw error
+    fs.mkdirSync(path.dirname(executable), { recursive: true })
+    fs.writeFileSync(executable, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  },
+)
 FAKE_CHROMIUM_JS
 }
 
-# `runtime_setup` を 1 回起動する。HOME は毎回別にする（stamp が残ると 2 回目の runtime stage が skip される）。
-# $1 = ラベル、$2 = NODE_EXTRA_CA_CERTS（空なら unset）、$3 = PLUGIN_DATA（省略可）。結果は $T/setup-<label>.json。
-run_setup_smoke() {
+# 実行時依存の無い環境で slide_sync を 1 回呼び出す。HOME は毎回別にする（インストール済みの印が残ると 2 回目は npm を起動しない）。
+# $1 = ラベル、$2 = NODE_EXTRA_CA_CERTS（空なら unset）、$3 = PLUGIN_DATA（省略可）。結果は $T/sync-<label>.json。
+run_sync_smoke() {
     local label="$1" extra_ca="$2" plugin_data="${3:-}"
     mkdir -p "$T/home-$label"
     (
@@ -421,23 +421,8 @@ run_setup_smoke() {
         fi
         export PATH="$T/bin:$PATH"
         export PECOTV_TEST_NPM_ENV_OUT="$T/npm-env-$label"
-        # patch-package の代役（npm stub が置く）が起動のたびに 1 行追記する記録。runtime_setup では起動されない。
-        export PECOTV_TEST_PATCH_RECORD="$T/patch-record-$label.jsonl"
-        export PLAYWRIGHT_BROWSERS_PATH="$T/ms-playwright"
-        export PLAYWRIGHT_DOWNLOAD_HOST=http://127.0.0.1:1
-        node "$SMOKE_MJS" "$T/setup-requests.json" "$DIST/cli/dist/main.js"
-    ) > "$T/setup-$label.json" 2> "$T/setup-$label.err" || true
-}
-
-# patch-package の代役が残した記録の起動回数を返す。記録が無ければ 0。
-patch_launch_count() {
-    local records
-    if [ -f "$1" ]; then
-        records="$(read_output "$1")" || return 1
-        grep -c . <<< "$records" || true
-    else
-        echo 0
-    fi
+        node "$SMOKE_MJS" "$T/sync-requests.json" "$DIST/cli/dist/main.js"
+    ) > "$T/sync-$label.json" 2> "$T/sync-$label.err" || true
 }
 
 # 本実行の監査記録の確認で止まることを確かめる。$1 = 理由の文言、$2 = --out-dir。
@@ -631,7 +616,7 @@ const summarize = (message) => {
 process.stdout.write(JSON.stringify(Object.fromEntries(expected.map((id) => [id, summarize(seen.get(id))]))))
 SMOKE
     local rc=0
-    place_fake_chromium_marker "$FAKE_BROWSERS" "$PECOTV_ROOT/cli" 2> "$SF/fake-chromium.err" || rc=$?
+    place_fake_chromium "$FAKE_BROWSERS" "$PECOTV_ROOT/cli" 2> "$SF/fake-chromium.err" || rc=$?
     echo "$rc" > "$SF/fake-chromium.rc"
 }
 
@@ -1083,15 +1068,14 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     main_js="$(read_output "$DIST/cli/dist/main.js")"
     assert_equal "$(head -n 1 <<< "$main_js")" "#!/usr/bin/env node"
     chromium_err="$(tail -n 2 "$SF/fake-chromium.err" | tr '\n' ' ')"
-    [ "$(cat "$SF/fake-chromium.rc")" = 0 ] || fail "chromium キャッシュのテストダブルを用意できない: $chromium_err"
+    [ "$(cat "$SF/fake-chromium.rc")" = 0 ] || fail "Chromium の代役を用意できない: $chromium_err"
     # smoke.mjs は id を持つ全要求の応答が揃うまで待つので、起動できていれば全要求に応答が返っている。
     smoke_must_start "$json" "$SF/smoke.err"
     # 一部の系統が import 失敗で欠けたままの tools/list を拾うため、件数まで固定する（allTools() が公開する数の写し）。
     tools_error="$(smoke_value "$json" 2.error.message)"
     [ -z "$tools_error" ] || fail "tools/list がエラーを返した (error.message: $tools_error)"
-    assert_equal "$(smoke_value "$json" 2.toolCount)" 14
+    assert_equal "$(smoke_value "$json" 2.toolCount)" 13
     run smoke_value "$json" 2.tools
-    assert_output --partial '"runtime_setup"'
     assert_output --partial '"slide_theme"'
     detail="$(smoke_value "$json" 3)"
     [ "$(smoke_value "$json" 3.call.data.kind)" = "export-failed" ] || fail "icons_dir 省略の drawio_export がアイコンを解決できない: $detail"
@@ -1102,9 +1086,9 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "ok=$(smoke_value "$json" 6.call.ok) warnings=$(smoke_value "$json" 6.call.data.warnings)" "ok=true warnings="
     assert_equal "$(smoke_value "$json" 8.call.ok) $(smoke_value "$json" 8.call.data | grep -o 'text-constraints/textlint' | sort -u)" \
         "true text-constraints/textlint"
-    # 失敗理由が export-failed なら、icon の解決と chromium ガードを通過している。
+    # 失敗理由が export-failed なら、icon の解決とブラウザの準備を通過している。
     assert_equal "$(smoke_value "$json" 7.call.data.kind)" "export-failed"
-    # chromium のテストダブルにはバイナリが無く、注入が外れても export-failed になるので、detail で embed への到達を見る。
+    # Chromium の代役は起動しないので、注入が外れても export-failed になる。detail で embed への到達を見る。
     detail="$(smoke_value "$json" 7.call.data.detail)"
     [[ "$detail" == *PECOTV_FORCE_SVG_FAIL* ]] || fail "embed 到達前に失敗している (detail: $detail)"
     # 失敗した export は成果物を残さない。
@@ -1115,7 +1099,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "CLAUDE_PLUGIN_ROOT が別の場所を指しても、既定の icons root が配布ツリーを指す" {
     explains "\`CLAUDE_PLUGIN_ROOT\` を別の場所に向けて、配布ツリーの \`drawio_export\` を呼び出すテストです。既定の icons root が配布ツリーのカタログを指し、アイコンの解決を通過して SVG の書き出しへ進むことを確認します。"
-    given_step "アイコンを使う図と、chromium のテストダブルがある"
+    given_step "アイコンを使う図と、Chromium の代役がある"
     # npx の起動でも、Claude Code は導入済みのプラグインの置き場所を CLAUDE_PLUGIN_ROOT に渡す。サーバはそれを読まない。
     when_step "CLAUDE_PLUGIN_ROOT を別の場所に向けて、icons_dir を省略した drawio_export を呼び出す"
     mkdir -p "$T/other-plugin-root"
@@ -1131,10 +1115,9 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.kind)" "export-failed"
 }
 
-# runtime_setup の取得を試す前に、npm のテストダブルと chromium の完了マーカーと要求ファイルを用意する。
-prepare_runtime_setup_stub() {
-    local location entries=0 missing=0 detail
-    # 取得は単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
+# npm の代役と、テーマを参照しない talk-dir と、要求のファイルを用意する。
+prepare_sync_stub() {
+    # インストールは単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
     mkdir -p "$T/bin"
     cat > "$T/bin/npm" << 'STUB_NPM'
 #!/usr/bin/env node
@@ -1147,7 +1130,7 @@ fs.writeFileSync(process.env.PECOTV_TEST_NPM_ENV_OUT, process.env.NODE_EXTRA_CA_
 
 const prefix = argv[argv.indexOf('--prefix') + 1]
 // `dom-to-pptx` だけは `<pkg>/package.json` ではなく本体を解決するため main の実体も置く。
-for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-pptx', 'patch-package']) {
+for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-pptx']) {
   const directory = path.join(prefix, 'node_modules', name)
   fs.mkdirSync(directory, { recursive: true })
   fs.writeFileSync(
@@ -1156,84 +1139,58 @@ for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-p
   )
   fs.writeFileSync(path.join(directory, 'index.js'), '')
 }
-
-// runtime_setup は patch-package を起動しない（テーマの patch は slide sync が当てる）。起動されたら記録が残る。
-fs.writeFileSync(
-  path.join(prefix, 'node_modules', 'patch-package', 'index.js'),
-  [
-    "const fs = require('node:fs')",
-    "const record = process.env.PECOTV_TEST_PATCH_RECORD",
-    "if (record) {",
-    "  fs.appendFileSync(record, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n')",
-    "}",
-    '',
-  ].join('\n')
-)
 STUB_NPM
     chmod +x "$T/bin/npm"
-    # chromium stage は必ず install を起動するので、install --dry-run が挙げる全エントリへ完了マーカーを置く。
-    # 件数は playwright の版で動くので、各 location にマーカーが在ることだけを見る（到達できない DOWNLOAD_HOST は保険）。
-    cp -a "$FAKE_BROWSERS" "$T/ms-playwright"
-    PLAYWRIGHT_BROWSERS_PATH="$T/ms-playwright" node "$DIST/node_modules/playwright/cli.js" \
-        install --dry-run chromium > "$T/dry-run.out" 2> "$T/dry-run.err" || true
-    while read -r location; do
-        entries=$((entries + 1))
-        mkdir -p "$location" && : > "$location/INSTALLATION_COMPLETE"
-        [ -f "$location/INSTALLATION_COMPLETE" ] || missing=$((missing + 1))
-    done < <(sed -n 's/^ *Install location: *//p' "$T/dry-run.out")
-    detail="$(tail -n 2 "$T/dry-run.err" | tr '\n' ' ')"
-    [ "$entries" -gt 0 ] && [ "$missing" -eq 0 ] \
-        || fail "完了マーカーを用意できない (entries=$entries missing=$missing): $detail"
-    write_requests "$T/setup-requests.json" tools/call "$(call_params runtime_setup '{}')"
+    mkdir -p "$T/talk"
+    printf -- '---\ntheme: none\n---\n\n# Fixture\n' > "$T/talk/slides.md"
+    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\",\"node_modules_only\":true}")"
 }
 
-# --- 8-3. runtime_setup が利用者の NODE_EXTRA_CA_CERTS をそのまま取得プロセスへ渡す ---
+# --- 8-3. 実行時依存を自動でインストールするとき、利用者の NODE_EXTRA_CA_CERTS をそのまま npm へ渡す ---
 
-@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（未設定なら既定の置き場へ入れる）" {
-    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定せずに配布ツリーの \`runtime_setup\` を呼び出すテストです。未設定のまま渡し、既定の置き場へ実行時依存を入れることを確認します。"
-    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定していない"
+@test "slide_sync が、実行時依存を既定の置き場へインストールし、未設定の NODE_EXTRA_CA_CERTS を未設定のまま npm へ渡す" {
+    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定せずに配布ツリーの \`slide_sync\` を呼び出すテストです。未設定のまま渡し、既定の置き場へ実行時依存をインストールすることを確認します。"
+    given_step "npm のテストダブルがあり、実行時依存はインストールされておらず、利用者は NODE_EXTRA_CA_CERTS を設定していない"
     local json npm_env
-    prepare_runtime_setup_stub
-    when_step "runtime_setup を呼び出す"
-    run_setup_smoke unset ""
-    then_step "未設定のまま npm へ渡し、patch-package を起動せず、既定の置き場へ実行時依存を入れる"
-    json="$T/setup-unset.json"
-    smoke_must_start "$json" "$T/setup-unset.err"
-    assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=setup.done"
+    prepare_sync_stub
+    when_step "slide_sync を呼び出す"
+    run_sync_smoke unset ""
+    then_step "未設定のまま npm へ渡し、既定の置き場へ実行時依存をインストールして成功する"
+    json="$T/sync-unset.json"
+    smoke_must_start "$json" "$T/sync-unset.err"
+    assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=slide.sync.done"
     npm_env="$(read_output "$T/npm-env-unset")"
     assert_equal "$npm_env" "<unset>"
-    # runtime_setup に patch 段は無い。npm の後に patch-package が起動されないことを固定する。
-    assert_equal "$(patch_launch_count "$T/patch-record-unset.jsonl")" 0
     [ -f "$T/home-unset/.local/share/pecot/pecot-visual/mcp-dist/node_modules/@slidev/cli/package.json" ] \
-        || fail "永続層ルートに実行時依存が入っていない"
+        || fail "既定の置き場に実行時依存がインストールされていない"
 }
 
-@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（設定済みの値を書き換えずに渡す）" {
-    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定した状態で配布ツリーの \`runtime_setup\` を呼び出すテストです。設定済みの値を書き換えずに、取得プロセスへ渡すことを確認します。"
-    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定している"
+@test "slide_sync が、実行時依存をインストールするとき、設定済みの NODE_EXTRA_CA_CERTS を書き換えずに npm へ渡す" {
+    explains "\`npm\` のテストダブルを置いて、\`NODE_EXTRA_CA_CERTS\` を設定した状態で配布ツリーの \`slide_sync\` を呼び出すテストです。設定済みの値を書き換えずに、\`npm\` へ渡すことを確認します。"
+    given_step "npm のテストダブルがあり、実行時依存はインストールされておらず、利用者は NODE_EXTRA_CA_CERTS を設定している"
     local npm_env preset_ca="$T/preset-ca.pem"
-    prepare_runtime_setup_stub
+    prepare_sync_stub
     printf '%s\n' 'test-ca-bundle' > "$preset_ca"
-    when_step "runtime_setup を呼び出す"
-    run_setup_smoke preset "$preset_ca"
+    when_step "slide_sync を呼び出す"
+    run_sync_smoke preset "$preset_ca"
     then_step "設定済みの値を書き換えずに npm へ渡す"
-    smoke_must_start "$T/setup-preset.json" "$T/setup-preset.err"
+    smoke_must_start "$T/sync-preset.json" "$T/sync-preset.err"
     npm_env="$(read_output "$T/npm-env-preset")"
     assert_equal "$npm_env" "$preset_ca"
 }
 
-@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（PLUGIN_DATA の置き場へ入れる）" {
-    explains "\`npm\` のテストダブルを置いて、\`PLUGIN_DATA\` を設定して配布ツリーの \`runtime_setup\` を呼び出すテストです。指定した場所へ実行時依存を入れ、既定の場所を作らないことを確認します。"
-    given_step "npm のテストダブルと、完了マーカーを置いた chromium のキャッシュがあり、登録の env に PLUGIN_DATA がある"
+@test "slide_sync が、実行時依存を PLUGIN_DATA の置き場へインストールする" {
+    explains "\`npm\` のテストダブルを置いて、\`PLUGIN_DATA\` を設定して配布ツリーの \`slide_sync\` を呼び出すテストです。指定した場所へ実行時依存をインストールし、既定の場所を作らないことを確認します。"
+    given_step "npm のテストダブルがあり、実行時依存はインストールされておらず、登録の env に PLUGIN_DATA がある"
     local json
-    prepare_runtime_setup_stub
-    when_step "runtime_setup を呼び出す"
-    run_setup_smoke pdata "" "$T/sa-data"
-    then_step "PLUGIN_DATA の下へ実行時依存を入れ、既定の場所を作らない"
-    json="$T/setup-pdata.json"
-    smoke_must_start "$json" "$T/setup-pdata.err"
-    assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=setup.done"
-    [ -f "$T/sa-data/mcp-dist/node_modules/@slidev/cli/package.json" ] || fail "<PLUGIN_DATA>/mcp-dist に実行時依存が入っていない"
+    prepare_sync_stub
+    when_step "slide_sync を呼び出す"
+    run_sync_smoke pdata "" "$T/sa-data"
+    then_step "PLUGIN_DATA の下へ実行時依存をインストールし、既定の場所を作らない"
+    json="$T/sync-pdata.json"
+    smoke_must_start "$json" "$T/sync-pdata.err"
+    assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=slide.sync.done"
+    [ -f "$T/sa-data/mcp-dist/node_modules/@slidev/cli/package.json" ] || fail "<PLUGIN_DATA>/mcp-dist に実行時依存がインストールされていない"
     [ ! -e "$T/home-pdata/.local/share" ] || fail "既定の場所 \$HOME/.local/share が作られた"
 }
 

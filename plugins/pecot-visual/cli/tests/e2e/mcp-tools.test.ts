@@ -10,9 +10,9 @@ import type { Client } from '@modelcontextprotocol/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-import { isChromiumInstalled } from '../../src/infra/playwright/chromium.js'
 import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
+import { isBrowserReady } from '../_helpers/browser-ready.js'
 import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
@@ -36,16 +36,7 @@ SDK の request timeout。既定の 60s だと hang したときに it の timeo
 */
 const REQUEST_TIMEOUT_MS = 15_000
 
-/**
-runtime_setup は取得済みでも playwright install を 1 回起動するため、他のツールより長く待つ。
-*/
-const SETUP_TIMEOUT_MS = 90_000
-
-/**
-実行ホストが chromium を取得済みか。判定はサーバ本体と同じ実装を使う
-(テスト側で基準を書き写すと、本体を直したときに片側だけ古くなる)。
-*/
-const isChromiumReady = await isChromiumInstalled()
+const isChromiumReady = await isBrowserReady()
 
 /**
 drawio_export は embed.diagrams.net の往復と chromium 2 回の起動を含むため、他のツールより長く待つ。
@@ -379,25 +370,6 @@ describe('MCP のツール (stdio)', () => {
         const lintData = dataOf(linted)
         expect(lintData['violations'], `lint 違反: ${JSON.stringify(lintData['violations'])}`).toEqual([])
         expect(lintData['event']).toBe('slide.lint.done')
-      })
-    })
-  }, 120_000)
-
-  it.skipIf(!isChromiumReady)('`runtime_setup` は、Chromium が取得済みならダウンロードせずに成功を返す', async () => {
-    // runtime_setup が dist に含まれ、引数なしで通ることを見る。取得済みでも `playwright install chromium` を実行し、未取得ホストでは 120MB を実ダウンロードする。そのため skip する（bootstrap CUJ 13 が持つ）。
-    // browsers root は上書きしない（上書きすると必ず実ダウンロードになる）。
-    await explains('`runtime_setup` ツールのテストです。Chromium が取得済みの場合に、`setup.skipped` を返し、ランタイムと Chromium のどちらもダウンロードしないことを確認します。')
-    await withClient(async (client, readStderr) => {
-      const input = givenStepSync('callTool に渡す入力がある', () => [{ name: 'runtime_setup', arguments: {} }, { timeout: SETUP_TIMEOUT_MS }] satisfies Parameters<typeof client.callTool>)
-      const called = await whenStep('取得済みの環境で runtime_setup を呼ぶ', async () => await client.callTool(...input))
-
-      thenStepSync('ダウンロードせずに skipped を返した', () => {
-        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(dataOf(called)).toMatchObject({
-          event: 'setup.skipped',
-          runtime: { installed: true, downloaded: false },
-          chromium: { installed: true, downloaded: false },
-        })
       })
     })
   }, 120_000)

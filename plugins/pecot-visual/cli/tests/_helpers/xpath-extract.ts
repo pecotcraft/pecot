@@ -1,5 +1,4 @@
-// xpath-cases.yml ベースで PPTX から XPath 値を抽出するための共通ヘルパ。
-// `globToRegex` / `extractFromPptx` / `aggregateCount` をここへ集約する。
+// PPTX から XPath の値を抽出するための共通ヘルパ。
 //
 // 対応する extract method は、リポジトリ内の利用実態に合わせて
 // `count` / `attr:<name>` / `text` の 3 種類のみ。
@@ -78,17 +77,4 @@ export async function extractFromPptx(
     await reader.close()
   }
   return matched.toSorted((a, b) => a.part.localeCompare(b.part))
-}
-
-/**
-`count` 抽出の ExtractedValue 群を全 part 合計へ集約する。
-戻り型を number に固定することで、呼び出し側が union の narrowing 無しに
-`toBeGreaterThanOrEqual` 等の数値 matcher へ渡せるようにする。
-*/
-export function aggregateCount(values: readonly ExtractedValue[]): number {
-  let total = 0
-  for (const v of values) {
-    if (typeof v.value === 'number') total += v.value
-  }
-  return total
 }

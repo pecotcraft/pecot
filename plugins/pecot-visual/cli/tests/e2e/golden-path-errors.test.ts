@@ -1,9 +1,7 @@
-// 失敗の結果を確かめる CUJ。slidev build と Chromium を起動しない軽いものを 1 ファイルに集める。
+// slide create の失敗の結果を確かめる CUJ。
 
-/* eslint-disable security/detect-non-literal-fs-filename */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
-import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -64,47 +62,4 @@ describe('CUJ 3: エラーパス', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 240_000)
-
-  it('存在しないプロジェクトを `slide convert` に指定すると、終了コード 1 で `project-not-found` を返す', async () => {
-    await explains('`slide convert` の入力の検証のテストです。存在しないディレクトリを指定した場合に、終了コードが 1 で、失敗の理由が `project-not-found` になることを確認します。')
-    const itT0 = performance.now()
-    const input = givenStepSync('runPecotv に渡す入力がある', () => ['convert-missing', [
-      'slide', 'convert',
-      temporaryRoot('nonexistent'),
-      '--out', temporaryRoot('x.pptx'),
-      '--json',
-    ]] satisfies Parameters<typeof runPecotv>)
-    const result = whenStepSync('存在しないプロジェクトを slide convert に渡す', () => runPecotv(...input))
-    thenStepSync('終了コードは 1 で、最後のエラーの種別は project-not-found になる', () => {
-      expect(result.status).toBe(1)
-      expect(lastKind(result.stdout)).toBe('project-not-found')
-    })
-    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
-      expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
-    })
-  }, 60_000)
-
-  it('`--theme` に不正な値を指定すると、終了コード 1 で `invalid-theme` を返す', async () => {
-    await explains('`slide convert` のテーマの指定の検証のテストです。`--theme` にシェルの構文を含む不正な値を指定した場合に、終了コードが 1 で、失敗の理由が `invalid-theme` になることを確認します。')
-    const itT0 = performance.now()
-    const projectDirectory = temporaryRoot('sample-cuj3-theme')
-    givenStepSync('slides.md だけのプロジェクトがある', () => {
-      mkdirSync(projectDirectory, { recursive: true })
-      writeFileSync(path.join(projectDirectory, 'slides.md'), '# slides\n')
-    })
-    const result = whenStepSync('不正な --theme を付けて変換する', () =>
-      runPecotv('convert-bad-theme', [
-        'slide', 'convert', projectDirectory,
-        '--out', temporaryRoot('x.pptx'),
-        '--theme', '$(rm -rf /)',
-        '--json',
-      ]))
-    thenStepSync('終了コード 1 で、最後のエラーの種別が invalid-theme になる', () => {
-      expect(result.status).toBe(1)
-      expect(lastKind(result.stdout)).toBe('invalid-theme')
-    })
-    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
-      expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
-    })
-  }, 60_000)
 })

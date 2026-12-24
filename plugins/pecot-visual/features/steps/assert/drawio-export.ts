@@ -85,9 +85,8 @@ function diagramXml(labels: readonly string[]): string {
 function doubledDependencies(): DrawioExportToolDependencies {
   return {
     chromium: {
-      isInstalled: () => Promise.resolve(true),
-      isAutoInstallEnabled: () => false,
-      browsersRoot: () => '/doubled/ms-playwright',
+      ...chromiumDefaultDependencies(),
+      launch: () => Promise.resolve({ close: () => Promise.resolve() }),
       install: () => Promise.reject(new Error('Chromium をダウンロードしようとしました')),
     },
     export: {
@@ -104,13 +103,8 @@ function placeDiagram(world: AssertWorld, labels: readonly string[], dependencie
   states.set(world, { labels, dependencies, elapsedMs: 0 })
 }
 
-// Chromium の有無を決める step は、図を用意する step より先に実行されることがある
-const pendingChromium = new WeakMap<AssertWorld, DrawioExportToolDependencies['chromium']>()
-
 function placeDoubledDiagram(world: AssertWorld): void {
-  const dependencies = doubledDependencies()
-  const chromium = pendingChromium.get(world) ?? dependencies.chromium
-  placeDiagram(world, ['受付'], { ...dependencies, chromium })
+  placeDiagram(world, ['受付'], doubledDependencies())
 }
 
 function replaceExport(world: AssertWorld, overrides: Partial<DrawioExportToolDependencies['export']>): void {
@@ -141,28 +135,29 @@ Given('作業ディレクトリに、図 `diagram.drawio` と、以前に作成�
   writeFileSync(inWork(this, PDF_FILE), PREVIOUS_PDF)
 })
 
+const launchSlowly: Parameters<typeof exportViaEmbed>[2] = async () => {
+  const browser = await launchChromium()
+  const newPage = browser.newPage.bind(browser)
+  browser.newPage = async (...pageArguments) => {
+    const page = await newPage(...pageArguments)
+    await page.route('https://embed.diagrams.net/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: DOUBLED_EMBED }))
+    const setContent = page.setContent.bind(page)
+    page.setContent = async (...contentArguments) => {
+      await setContent(...contentArguments)
+      // tsx が関数に挿入する補助の関数 __name を、ページでも定義する
+      await page.evaluate('globalThis.__name = (value) => value')
+      await new Promise((resolve) => {
+        setTimeout(resolve, SLOW_START_MS)
+      })
+    }
+    return page
+  }
+  return browser
+}
+
 // Chromium と PDF の印刷は実物を使い、embed.diagrams.net だけをテストダブルに替える
 Given('実行環境の負荷が高く、`drawio_export` が draw.io の画面を開くまでの時間が、通常より 4 秒長い', function (this: AssertWorld) {
   const defaults = drawioExportDefaultDependencies()
-  const launchSlowly: typeof launchChromium = async () => {
-    const browser = await launchChromium()
-    const newPage = browser.newPage.bind(browser)
-    browser.newPage = async (...pageArguments) => {
-      const page = await newPage(...pageArguments)
-      await page.route('https://embed.diagrams.net/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: DOUBLED_EMBED }))
-      const setContent = page.setContent.bind(page)
-      page.setContent = async (...contentArguments) => {
-        await setContent(...contentArguments)
-        // tsx が関数に挿入する補助の関数 __name を、ページでも定義する
-        await page.evaluate('globalThis.__name = (value) => value')
-        await new Promise((resolve) => {
-          setTimeout(resolve, SLOW_START_MS)
-        })
-      }
-      return page
-    }
-    return browser
-  }
   stateOf(this).dependencies = {
     chromium: chromiumDefaultDependencies(),
     export: {
@@ -183,10 +178,6 @@ Given('draw.io での SVG の作成が失敗する', function (this: AssertWorld
   replaceExport(this, { exportSvg: () => Promise.reject(new Error('SVG の作成の失敗のテストダブル')) })
 })
 
-Given('Chromium がインストールされておらず、Chromium の自動のダウンロードを有効にしていない', function (this: AssertWorld) {
-  pendingChromium.set(this, { ...doubledDependencies().chromium, isInstalled: () => Promise.resolve(false) })
-})
-
 // doc string の <作業ディレクトリ> を実行のディレクトリに置き換えて、drawio_export を呼ぶ
 When('利用者のエージェントが次の入力で `drawio_export` を実行する', async function (this: AssertWorld, block: string) {
   const state = stateOf(this)
@@ -195,7 +186,7 @@ When('利用者のエージェントが次の入力で `drawio_export` を実行
   const started = performance.now()
   const result = dependencies === undefined
     ? await withServer(this, client => client.callTool({ name: 'drawio_export', arguments: input }, { timeout: CALL_TIMEOUT_MS }))
-    : await handleDrawioExport(input, { signal: new AbortController().signal }, dependencies)
+    : await handleDrawioExport(input, { signal: new AbortController().signal }, undefined, dependencies)
   state.elapsedMs = performance.now() - started
   recordResult(this, 'drawio_export', result)
 })
@@ -287,10 +278,6 @@ Then('結果の `warnings` に、PDF の作成の失敗を知らせる文が 1 �
 
 Then('`diagram.drawio.svg` が作成され、以前の `diagram.drawio.pdf` は削除される', function (this: AssertWorld) {
   assert.deepEqual(presence(this, SVG_FILE, PDF_FILE), { [SVG_FILE]: true, [PDF_FILE]: false })
-})
-
-Then('結果の `detail` に、`runtime_setup` の実行の案内がある', function (this: AssertWorld) {
-  assert.match(String(structuredOf(this)['detail']), /call the `runtime_setup` tool/)
 })
 
 Then('作業ディレクトリに、SVG と PDF のどちらも作成されない', function (this: AssertWorld) {

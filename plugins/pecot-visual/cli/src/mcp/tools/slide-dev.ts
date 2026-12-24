@@ -22,12 +22,13 @@ import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
 import { devServerRegistry, type DevServerRegistry, type DevServerStartFailure } from '../dev-server-registry.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolResult } from '../result.js'
-import type { ToolDefinition, ToolCallContext } from '../server.js'
+import type { ToolContext, ToolDefinition, ToolCallContext } from '../server.js'
 import {
   ensureRuntimeDependencies,
   MISSING_RUNTIME_OUTPUT_SHAPE,
   PATH_REJECTION_OUTPUT_SHAPE,
   runtimeDefaultDependencies,
+  softwareFailure,
   toolOutputFields,
   WINDOWS_PATH_NOTE,
   type RuntimeDependencies,
@@ -187,6 +188,7 @@ export function slideDevTool(
     // ToolCallContext.signal (AbortSignal は EventTarget で addEventListener を呼ぶため readonly 化できない)。
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     call: ToolCallContext,
+    toolContext?: ToolContext,
   ): Promise<CallToolResult> => {
     const validated = parsePathArguments(slideDevInput, arguments_, ['dir'])
     if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
@@ -211,13 +213,18 @@ export function slideDevTool(
       })
     }
 
-    // 起動には @slidev/cli の bin が要る。未取得のときの失敗の型は
-    // slide_create / slide_convert / slide_sync と揃える。
-    const missingRuntime = ensureRuntimeDependencies('slide_dev', buildRuntimeDependencies())
-    if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
-
     const defect = inspectTalkDirectory(input.dir)
     if (defect !== undefined) return toCallToolResult(guardFailure(defect, input.dir))
+
+    // 起動には @slidev/cli の bin が要る。
+    try {
+      await ensureRuntimeDependencies('slide_dev', buildRuntimeDependencies(), { signal: call.signal, reportProgress: toolContext?.reportProgress })
+    }
+    catch (error: unknown) {
+      const unavailable = softwareFailure(error)
+      if (unavailable === undefined) throw error
+      return toCallToolResult(unavailable)
+    }
 
     // ポートはテーマの張り直しの前に確かめる。後に確かめると、失敗の後の呼び出しがテーマの変更を検出できず、古いテーマのプレビューを返す。
     const portFailure = input.port === undefined ? undefined : await buildRegistry().checkReopenPort(input.dir, input.port)

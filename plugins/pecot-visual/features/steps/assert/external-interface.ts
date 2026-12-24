@@ -129,6 +129,29 @@ Given('クライアントが pecot-visual の MCP サーバに接続している
   rawServers.set(this, await startRawServer(this))
 })
 
+const toolNames = new WeakMap<AssertWorld, readonly string[]>()
+
+When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
+  const server = rawServers.get(this)
+  if (server === undefined) throw new Error('MCP サーバに接続する Given がありません')
+  const received = server.stdout().length
+  server.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, ...parseInput(block) })}\n`)
+  const deadline = performance.now() + EXIT_TIMEOUT_MS
+  while (!server.stdout().slice(received).includes('\n')) {
+    if (performance.now() > deadline) throw new Error(`tools/list の応答がありません: ${server.stderr()}`)
+    await delay(20)
+  }
+  const response = parseInput(server.stdout().slice(received))
+  const tools = isRecord(response['result']) ? response['result']['tools'] : undefined
+  if (!Array.isArray(tools) || tools.length === 0) throw new Error(`ツールの一覧がありません: ${JSON.stringify(response)}`)
+  toolNames.set(this, tools.map(tool => (isRecord(tool) ? String(tool['name']) : '')))
+})
+
+Then('ツールの一覧に `{word}` が含まれない', function (this: AssertWorld, name: string) {
+  const names = toolNames.get(this) ?? []
+  assert.deepEqual({ listed: names.length > 0, included: names.includes(name) }, { listed: true, included: false })
+})
+
 When('クライアントが接続を閉じる', async function (this: AssertWorld, _block: string) {
   const server = rawServers.get(this)
   if (server === undefined) throw new Error('MCP サーバに接続する Given がありません')

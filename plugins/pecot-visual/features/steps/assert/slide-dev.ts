@@ -343,17 +343,6 @@ Then(/^ポート (\d+) に接続できなくなり、MCP サーバのプロセ�
 
 // ---- 起動の失敗 ----
 
-Given(/^ディレクトリ `\/work\/empty` に `slides\.md` が無い$/, async function (this: AssertWorld) {
-  mkdirSync(inWork(this, '/work/empty'), { recursive: true })
-  await useSlideDev(this)
-})
-
-Given(/^talk-dir `\/work\/old` は、テーマを参照していない$/, async function (this: AssertWorld) {
-  mkdirSync(inWork(this, '/work/old'), { recursive: true })
-  writeFileSync(inWork(this, '/work/old/slides.md'), '# 見出し\n')
-  await useSlideDev(this)
-})
-
 Given(/^talk-dir `\/work\/talk` の `setup\/vite-plugins\.ts` は、実行すると例外を送出する$/, async function (this: AssertWorld) {
   await placeTalk(this)
   mkdirSync(inWork(this, '/work/talk/setup'), { recursive: true })
