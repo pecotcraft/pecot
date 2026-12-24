@@ -29,6 +29,7 @@ const EXIT_TIMEOUT_MS = 5000
 */
 export interface ToolCall {
   readonly name: string
+  readonly arguments: Readonly<Record<string, unknown>>
   readonly result?: CallToolResult
   readonly error?: Error
 }
@@ -267,11 +268,11 @@ export async function callTool(session: Session, name: string, arguments_: Reado
   const client = await clientOf(session)
   let call: ToolCall
   try {
-    call = { name, result: await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: AWSCLI_CALL_TIMEOUT_MS }) }
+    call = { name, arguments: arguments_, result: await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: AWSCLI_CALL_TIMEOUT_MS }) }
   }
   catch (error: unknown) {
     if (!(error instanceof Error)) throw error
-    call = { name, error }
+    call = { name, arguments: arguments_, error }
   }
   session.calls.push(call)
   session.world.attach(
