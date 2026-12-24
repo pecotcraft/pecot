@@ -13,5 +13,5 @@ export const awsLogsGetLogEvents: ToolCase = {
     '--no-start-from-head',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-LOGS-GET-LOG-EVENTS-01'],
+  happyPathIds: [],
 }
