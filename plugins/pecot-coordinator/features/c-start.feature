@@ -58,3 +58,6 @@ Feature: c-start
 
   @req-c-start-005
   Rule: c-start は、利用者が名前を挙げた Epic ごとに、w-breakdown で分解するスレッドを 1 つだけ開始する
+
+  @req-c-start-006
+  Rule: c-start は、Issue の無い作業を依頼されると、作業の大小に関係なく、w-ready を実行するスレッドを作成する
