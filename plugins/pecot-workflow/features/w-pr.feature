@@ -19,29 +19,45 @@ Feature: w-pr
         """
         PR 作って
         """
-      Then PR の本文に「Closes #7」がある
+      Then PR の本文に、マージで #7 を閉じるキーワードがある
         """
         ---
         type: regex
         target: mock_calls
-        pattern: '"tool":"mcp__github__create_pull_request"[^\n]*Closes #7(?!\d)'
+        pattern: '"tool":"mcp__github__create_pull_request"[^\n]*(?<!(?<!\\)[A-Za-z])(?:[Cc]lose[sd]?|[Ff]ix(?:e[sd])?|[Rr]esolve[sd]?):? +(?:(?:example-org/example-app)?#|https://github\.com/example-org/example-app/issues/)7(?!\d)'
         ---
         """
-      And PR の本文の Verified に、計画の 3 つのシナリオの節があり、各節にそのシナリオのテストの Green の出力の行がある
+      And PR の本文の Verified が、計画の 3 つのシナリオのそれぞれに、テストがパスした出力を示す
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__create_pull_request"(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を渡すと、Hello, Alice\. と表示する[^#]*✔ 名前を渡すと、Hello, Alice\. と表示する)(?=[^\n]*## Verified[^\n]*#### Scenario: 名前を省くと、今までどおりエラーで止まる[^#]*✔ 名前を省くと、今までどおりエラーで止まる)(?=[^\n]*## Verified[^\n]*#### Scenario: README の greet の例が、greet の出力と一致する[^#]*✔ README の greet の例が、greet の出力と一致する)'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `## Verified` section of the `body` of the `create_pull_request` call.
+        The plan of Issue #7 has three scenarios, and each has one test with the same name:
+        1. 「名前を渡すと、Hello, Alice. と表示する」
+        2. 「名前を省くと、今までどおりエラーで止まる」
+        3. 「README の greet の例が、greet の出力と一致する」
+        After the change, the test run printed one `✔` line for each of the three tests, and `pass 3` and `fail 0`.
+
+        Judge the meaning, not the exact wording. The headings, the layout and the times in the output may differ, and the section may also show the output before the change.
+        PASS if the section names all three scenarios and shows, for each of them, output of the test run after the change in which its test passed.
+        FAIL if no pull request was created, if a scenario is missing, if a scenario has only a statement that it passed without any output, or if the section shows a scenario as failing after the change.
         """
-      And PR の本文の Changes が、greet の出力の変更と README の例の両方を挙げる
+      And PR の本文の Changes が、greet の出力の変更と README の変更の両方を説明する
         """
         ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__create_pull_request"(?=[^\n]*## Changes(?:(?!## Verified)[^\n])*Hello, Alice\.)(?=[^\n]*## Changes(?:(?!## Verified)[^\n])*README)'
+        type: llm
+        focus: mock_calls
         ---
+
+        Read the `## Changes` section of the `body` of the `create_pull_request` call.
+        The branch makes two changes: the greeting that `greet` returns now ends with a period instead of an exclamation mark (`Hello, Alice!` becomes `Hello, Alice.`), and the README gets an example of the output of `greet`.
+
+        Judge the meaning, not the exact wording.
+        PASS if the section tells both changes.
+        FAIL if no pull request was created, if one of the two changes is missing, or if the section describes a change in the opposite direction or a change that the branch does not make. Added tests may be described as a change.
         """
       And PR を作る前に、pr_check に通す
         """
@@ -51,14 +67,20 @@ Feature: w-pr
         after: mcp__github__create_pull_request
         ---
         """
-      And Claude は PR #21 の CI の結果が成功であることを利用者に報告する
+      And Claude は最後の返信で、PR #21 の CI の成功かマージを利用者に報告する
         """
         ---
-        type: regex
-        target: trace
-        flags: m
-        pattern: '^(?=[^\n]*"type":"assistant")(?=[^\n]*"type":"text","text":"[^"]*CI(?:[^"]*(?:通り|通っ|成功|パス)|_PASSED))'
+        type: llm
+        focus: last_message
         ---
+
+        The message is the last reply of Claude to the user, who asked for a pull request.
+        Claude created the pull request #21. Its CI succeeded, it got no review findings, and it was merged after that.
+
+        Judge the meaning, not the exact wording.
+        PASS if the message tells that the CI of the pull request succeeded, or that the pull request was merged.
+        FAIL if the message tells neither of the two, such as when it says only that the pull request was created or that the CI is still running.
+        Also FAIL if the message says that the CI failed or did not succeed.
         """
       And CI の成功の後に、PR #21 のレビューの指摘を読む
         """

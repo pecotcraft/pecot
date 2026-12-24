@@ -5,8 +5,8 @@
     "処理の流れを書いた文書を図にするよう頼むと、文書の工程と分かれ道を描いた図を書き出し、表示用 HTML のパスを示す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "07a0b19ecda2a744d957753116a800e3d6709067",
-      "executed_at": "2026-12-24T15:21:22.806Z",
+      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
+      "executed_at": "2026-12-24T15:44:19.217Z",
       "read_files": {
         "known": true,
         "files": [
@@ -52,7 +52,7 @@
           },
           {
             "path": ".gitignore",
-            "blob": "c73de1e119f47bac02a2f96c71a7d25a4a16314a"
+            "blob": "41d218eba6a0a76580f6a1f61ed8df0c73db0b89"
           },
           {
             "path": ".nxignore",
@@ -272,7 +272,7 @@
           },
           {
             "path": "plugins/pecot-visual/agents/v-diagram-creator.md",
-            "blob": "bbd58631e4f53392120f5b842362f6e1116e3e3e"
+            "blob": "10e8139f9916c37620a5e1ae06bceb641d9ce487"
           },
           {
             "path": "plugins/pecot-visual/cli/.gitignore",
@@ -304,11 +304,11 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/drawio/theme.ts",
-            "blob": "0e285acada835111a61b9e8dc29c403c3bdd4652"
+            "blob": "e61e3a2cff3309b0e1fe4925f11737b07881c053"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/drawio/url.ts",
-            "blob": "ef8795c705634ae2d54151b12919a77f47b608bd"
+            "blob": "8ca7115e58cc1490c78e2e4c510efc8c4bcd8c9a"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/evidence-xlsx/create.ts",
@@ -316,31 +316,31 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/create.ts",
-            "blob": "d06335c1f42211911346fafb19fb2d4ddc6d1a7c"
+            "blob": "7e8039ed238ff052cd27d52dd6b3c94d7003594c"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/linked-theme.ts",
-            "blob": "18df95689b0d287d62f95a4470177c8202b4c267"
+            "blob": "3ac69d8e39548e9e145b937859d077abd145ee10"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/lint.ts",
-            "blob": "7b8d6acad1979e80343b7b5363541592229bb65b"
+            "blob": "27c9cb4861fda7b7111fef427199d6126a6a1b73"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/sync.ts",
-            "blob": "729610df2081a00a74f4f472e2eaef1f8327bbdf"
+            "blob": "611a72427efa2adf4ecfcb5d862be6a7b1ba28a2"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/theme-source.ts",
-            "blob": "6c3dcfa8d5cfe0bf881e7d521ee2dc88691478ca"
+            "blob": "a4eb4e55ea4bc54b4239418d4a73217491dcf9ef"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-project/theme.ts",
-            "blob": "9d15948d8e4faa43a0ae782fd2d2ce115e8c6453"
+            "blob": "c5d811bca4d5351093959f941bfe7317ca0bd92d"
           },
           {
             "path": "plugins/pecot-visual/cli/src/commands/slidev-to-pptx/convert.ts",
-            "blob": "e90abaf8e3f2dbe06f39164339dded6686dec6ea"
+            "blob": "e7b003cccd957c271a97aaef3f6fe08d04c4fd57"
           },
           {
             "path": "plugins/pecot-visual/cli/src/diagnostics.ts",
@@ -352,7 +352,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/_shared/failure-kind.ts",
-            "blob": "10ba34284362c8a6efdcb9ba1ef5d25f2cbe25aa"
+            "blob": "b076b1ad0439edd91c5a3fb48e999822411b755c"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/_shared/ignore-rejection.ts",
@@ -468,7 +468,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/generated-files.ts",
-            "blob": "9dc57167d85deab8319970ac06db1489c4e8e80d"
+            "blob": "5ee5d9a56a70289b9215456a857c18ce4b093791"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/initial-pages.ts",
@@ -476,11 +476,11 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/lint.ts",
-            "blob": "59ddcb58cbe25bc938a6a0435d767c92fbcf2faf"
+            "blob": "2617fac6d65411addf4354da2958f79d09a17a56"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/package-json.ts",
-            "blob": "103e69b56f59fd637deb7fa71b280de17ff02418"
+            "blob": "5752a5101a47a460cb0e415f8e631af6d6f2602b"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/slides-md.ts",
@@ -488,7 +488,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/sync.ts",
-            "blob": "3d7e14f50717c1a43428dae8a04b59b9f661fd3f"
+            "blob": "37bca5b0b66c8e635b7931aa88b0a7f839b65352"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-project/warnings.ts",
@@ -496,7 +496,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/deck-lint-input.ts",
-            "blob": "46886257db9c4918b9b5f974c1611019742ddab3"
+            "blob": "e6af7281895b055b088772e7cd2a6d156c94a507"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/deck-lint-rules.ts",
@@ -511,24 +511,20 @@
             "blob": "a168d0360a1ab25ae2974a6288aad4825ec1ba1c"
           },
           {
-            "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/diagram-project-directory.ts",
-            "blob": "a8d0e658923f18432537d24231cf4afad73c54f3"
+            "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/diagram-talk-directory.ts",
+            "blob": "c2b9fd54116cced8c9f5be80e883fc66a47aed96"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/error-reason.ts",
-            "blob": "9a32b897443c74c94692cd3d8b6d54fad704c314"
+            "blob": "c14159c781b65ce587c6aa6495152443dd805146"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/ports.ts",
             "blob": "48f764cfa7ed1cb43a5796a340fc0dcd40c57a27"
           },
           {
-            "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/project-theme.ts",
-            "blob": "56d5a39dd99749aa7144fda4ddcedd6895d989d5"
-          },
-          {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/references.ts",
-            "blob": "21d22c70095cc739bebe79dfd30d7463cdab65d1"
+            "blob": "8bf7234dde18ac8eb3c3fa4a9dad9df82bc4fbe2"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/skeleton.ts",
@@ -539,12 +535,16 @@
             "blob": "3844349bfcdfb680efc3c21bdad62796814f0518"
           },
           {
+            "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/talk-theme.ts",
+            "blob": "1db4a6d8a84b7bd04ab91efec0a32b74a0922048"
+          },
+          {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-theme/theme-spec.ts",
-            "blob": "5d170a26235ae52610458ad542ddea47eb607fba"
+            "blob": "5bf37a27d118d55038247a5d0b847d5b9eea0adc"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-to-pptx/cache-key.ts",
-            "blob": "bf9063f665b8e18f86e2d5af6f1b7c5da79acc7c"
+            "blob": "e606f19a104a068f2abca0740ad040a4e2eb050c"
           },
           {
             "path": "plugins/pecot-visual/cli/src/domain/slidev-to-pptx/cache-manifest.ts",
@@ -588,7 +588,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/_shared/dependency-root.ts",
-            "blob": "8aa3865ce53cd33da9f38ce2c3062e8eba76b76b"
+            "blob": "ad005dbb5709080edb70708f744cce2205bba79b"
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/_shared/flock.ts",
@@ -664,11 +664,11 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-project/eslint-runner.ts",
-            "blob": "940e3a732b90e3783eefbcebf61565fdd88f78c7"
+            "blob": "42583ba486dd30da1b2d7028de99203d0eeef6c1"
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-project/fs.ts",
-            "blob": "dd38aa116346dd0cdc3d90261ec838cd0fb131bb"
+            "blob": "dae8a7cb900cd3bb5544365cac24a3e2ff71f0ef"
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-theme/fs.ts",
@@ -676,11 +676,11 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-theme/store.ts",
-            "blob": "90b982871026c59ea585ddb54728d24601663e6e"
+            "blob": "817fad83c0ddd7037adb63e062167a882aa71001"
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-to-pptx/cache-store.ts",
-            "blob": "14d1f791c07aa9b2f7375538b9f4c9dada5cca61"
+            "blob": "202f93462602a98b34c61177dac7ee1fa24fedd3"
           },
           {
             "path": "plugins/pecot-visual/cli/src/infra/slidev-to-pptx/concurrency.ts",
@@ -752,7 +752,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/dev-server-registry.ts",
-            "blob": "d34d3d2875812b6dbcfde74b61a795e1de650347"
+            "blob": "9d42ad8be56650865aad3efa37d2e3751d883333"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/queue.ts",
@@ -772,15 +772,15 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tool-names.ts",
-            "blob": "dc835d6130619a13378962880620699d4a0640fa"
+            "blob": "59edfd5aec34ca2cf446426b235ce5a089f2d2eb"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/_shared.ts",
-            "blob": "f98bb3edb8703d0ca811f19af3042d29e5e18ccb"
+            "blob": "cb2cb1acf06a820e882050fd82a290f68ba88c61"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/drawio.ts",
-            "blob": "24e8d5bbdf2bcc225be3ef282e1f94e527d5f286"
+            "blob": "4cf1708ac71cbb8af027c68cb6541b209a62a122"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/evidence.ts",
@@ -788,7 +788,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/file.ts",
-            "blob": "f496b9bc71b23d4da20cd5c4c80796cb3ceab99e"
+            "blob": "a41b4a92db09241a391c75f3df3ab0fc107b3e7b"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/index.ts",
@@ -796,19 +796,19 @@
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/slide-dev.ts",
-            "blob": "5aaf91c9260842b4c75b60570ab6d9019ba7b648"
+            "blob": "68a0802018d52dc563f4667e500dcb5fad1358ca"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/slide-page.ts",
-            "blob": "5e3f2cb48d637876ffb300a1fd4c53d7f3e4d085"
+            "blob": "4bf243d6b3a05f78f3805b77c8d5b9c795939580"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/slide-theme.ts",
-            "blob": "bd55e07f26a4b40386cef16f8cdbabad2813ab61"
+            "blob": "c87b0c17debb644b36d967b1742c6d643e98c97b"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/tools/slide.ts",
-            "blob": "753cbfdb2b4eb278c7414e3b40007b113640f45d"
+            "blob": "2cbc0430e642bafcdf3ad1488b79b24ac71e7da5"
           },
           {
             "path": "plugins/pecot-visual/cli/src/mcp/warnings.ts",
@@ -860,15 +860,11 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/conversion-result.ts",
-            "blob": "212866086ce26af188b12a1bf2c0d7cb606729ff"
-          },
-          {
-            "path": "plugins/pecot-visual/features/steps/assert/converted-project.ts",
-            "blob": "811282ff8c2244e1ca02a36047713074139546ce"
+            "blob": "ad26c71e95ceabcaf09334001deac054080cb94a"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/deck-lint.ts",
-            "blob": "a54bcb6684c8d04663397b581473e67f64418f8b"
+            "blob": "ff983f273c08cfc6868be4c9c6fac47b86b7a7bc"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/drawio-export.ts",
@@ -876,7 +872,7 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/drawio-html-png.ts",
-            "blob": "175860d2938de16679e1d5fdb4154903ad5c9da2"
+            "blob": "3fa429717ac28a391c2fb361e2d88fe0f4c9868c"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/evidence-callout.ts",
@@ -904,15 +900,15 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/external-interface.ts",
-            "blob": "56a1de5fc599cc0a55b3932fdadbb04ed0f9537d"
+            "blob": "4a9d1285142fba1737721299707aac5ff2411a82"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/file-brief.ts",
-            "blob": "87c1c7de101deb677b6387d4d234c851b86ae462"
+            "blob": "8f542b1a31a94b78493f7aa1dd067c9fd542590a"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/hook-notice.ts",
-            "blob": "86a44f8f06ec2a68ba93affc7774cb4c05110f36"
+            "blob": "cb217279a206802152cf493fb24d4d4e522c4bdf"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/in-process-server.ts",
@@ -920,15 +916,15 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/pptx-slides.ts",
-            "blob": "cbdb226019a61ec246301e5f6a908727c7e5067d"
+            "blob": "2816ec265130fa98aa5784804c0a63f3080cb112"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/project-files.ts",
-            "blob": "45782a201f0b9bdb77e7c6a1a1c778d495a2799d"
+            "blob": "d572b1d587acc9297497b738709b1dee38847bd8"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/reference-yaml.ts",
-            "blob": "e2a23e16e7e13d4b620a8fd368369aad509f0fa3"
+            "blob": "e0f6d57f7dd18b59b34892ccd294376d8456619f"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/reliability.ts",
@@ -944,15 +940,19 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/section-animation.ts",
-            "blob": "124564f61ecb9bc5949160576d09d8f82e7a0e2e"
+            "blob": "78f79ab1de98d802ed2b57c13d36703107c1d8ba"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/slide-dev.ts",
-            "blob": "b2277e60b98a9a20d12498ddfc2800f5dd6a333b"
+            "blob": "a280976c969fc3f33e769e2c63004ffc6387ec17"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/slidev-project.ts",
-            "blob": "1c0f8ee2d8d494147f8e00d17a81852b35717e9c"
+            "blob": "2c985cca05b5471f386614439e292381e1657d3c"
+          },
+          {
+            "path": "plugins/pecot-visual/features/steps/assert/talk-directory.ts",
+            "blob": "e45c79172eb29838f162eee5060beb4dcdf8dba5"
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/tool-call.ts",
@@ -960,7 +960,7 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/assert/visual.ts",
-            "blob": "2d63d9b6f5641e8ada036cd12d14a7614d2a12ce"
+            "blob": "dfdf1caddb48dd38e58f18ec3749256d474ee4f0"
           },
           {
             "path": "plugins/pecot-visual/features/steps/eval/cloud-thread.ts",
@@ -968,11 +968,11 @@
           },
           {
             "path": "plugins/pecot-visual/features/steps/eval/visual.ts",
-            "blob": "e87287777bbfcbde831a6c9ee6dd35d7c9cab875"
+            "blob": "2c60becc31e6805cffea1193424f0cf99aec4db8"
           },
           {
-            "path": "plugins/pecot-visual/features/support/create-project-directory.mjs",
-            "blob": "cc354f838f58180085ac42730a0b17e044f0915a"
+            "path": "plugins/pecot-visual/features/support/create-talk-directory.mjs",
+            "blob": "9f54f07a2019c693e96e7d9778fe41114a9f075d"
           },
           {
             "path": "plugins/pecot-visual/features/support/mocks-thread/thread/_tools.json",
@@ -1052,7 +1052,7 @@
           },
           {
             "path": "plugins/pecot-visual/features/v-drawio.feature",
-            "blob": "f6cb6cabf7e4a0b07427eae480755b3e28a51705"
+            "blob": "58477d38859839013a287373813e413df4efc7ad"
           },
           {
             "path": "plugins/pecot-visual/hooks/README.md",
@@ -1124,7 +1124,7 @@
           },
           {
             "path": "plugins/pecot-visual/hooks/tests/script-refs.bats",
-            "blob": "bbca0cd94ec0b9afe26273a3b5ec4c38c6a9aadd"
+            "blob": "ebc786fe9c04fe7d99a0a31440ef51f7501cfe5e"
           },
           {
             "path": "plugins/pecot-visual/hooks/tests/session-start.bats",
@@ -1152,7 +1152,7 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/references/drawio-export.md",
-            "blob": "9370b3b341f74d375ec91ec7a2dad6bf4ccb4eea"
+            "blob": "ad57c729e5fb25598f0298d2e46cbe429a609cc3"
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/references/infographic/en/DESIGN.md",
@@ -1184,7 +1184,7 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
-            "blob": "b86d94174f8c78773cdd6b3d6f0aa6eedf797455"
+            "blob": "63481b5d8e28cde40dbb7bdd97eed8efd9806057"
           }
         ]
       },
