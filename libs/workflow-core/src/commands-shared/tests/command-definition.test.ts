@@ -174,6 +174,34 @@ describe('defineTool', () => {
     })
   })
 
+  it('rejectsRepo が true のツールは、共通の repo を追加せず、渡された repo を拒否する', async () => {
+    await explains('`repo` を受け付けないツール（`rejectsRepo` が `true`）のテストです。定義の入力に共通の `repo` が追加されず、`repo` を渡すと入力の検証で拒否されることを確認します。')
+    const tool = givenStepSync('repo を受け付けないツールを定義した', () => defineTool({
+      name: 'pr_show',
+      title: 'Test tool',
+      description: '',
+      rejectsRepo: true,
+      input: z.strictObject({ name: z.string() }),
+      output: z.strictObject({}),
+      run: async () => await exitWith(0),
+    }))
+    const keys = whenStepSync('入力のキーを取り出す', () => Object.keys(tool.input.shape))
+    const rejected = whenStepSync('repo を指定して入力を解析する', () => outcomeOf(() => tool.parse({ name: 'x', repo: 'a/b' })))
+    thenStepSync('共通の repo を追加せず、渡された repo を拒否する', () => {
+      expect(keys).toEqual(['name', 'directory'])
+      expect(() => replay(rejected)).toThrow(z.ZodError)
+    })
+  })
+
+  it('hasOwnRepo と rejectsRepo を同時に指定すると、TypeError が発生する', async () => {
+    await explains('ツールを定義する `defineTool` のテストです。自分の `repo` を持つ印と `repo` を受け付けない印を同時に指定した場合に、`TypeError` が発生することを確認します。')
+    const options = givenStepSync('2 つの印を持つツールの指定がある', () => ({ name: 'pr_show', title: 'Test tool', description: '', hasOwnRepo: true, rejectsRepo: true, input: z.object({ repo: z.string() }), output: z.strictObject({}), run: async () => await exitWith(0) }))
+    const outcome = whenStepSync('ツールを定義する', () => outcomeOf(() => defineTool(options)))
+    thenStepSync('TypeError が発生する', () => {
+      expect(() => replay(outcome)).toThrow(new TypeError('hasOwnRepo のツールは rejectsRepo を持てません'))
+    })
+  })
+
   it('hasOwnDirectory が true のツールは、共通の directory を追加せず、共通の repo だけを追加する', async () => {
     await explains('自分の `directory` 入力を持つツール（`hasOwnDirectory` が `true`）のテストです。定義の入力に共通の `directory` が追加されず、共通の `repo` だけが追加され、ツール自身の `directory` が本体へそのまま渡されることを確認します。')
     const received: unknown[] = []

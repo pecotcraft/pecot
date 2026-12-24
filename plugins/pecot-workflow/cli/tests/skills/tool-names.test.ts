@@ -245,7 +245,7 @@ describe('`pecot <サブコマンド>` の検出式', () => {
     'pecot issue check 1',
     '$PECOT pr check o/r#1',
     '${PECOT} pr restack',
-    '"$PECOT" board show',
+    '"$PECOT" issue judge',
     '"${CLAUDE_PLUGIN_ROOT}/bin/pecot" --repo o/r issue check',
     '/home/u/.claude/plugins/x/bin/pecot session show',
     'pecot --repo o/r session finish 3',

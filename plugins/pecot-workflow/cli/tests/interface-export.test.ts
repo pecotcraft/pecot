@@ -83,9 +83,9 @@ describe('exportNames', () => {
     })
   })
 
-  it('読むだけの動詞（list・show・get・check・doctor・wait）にだけ read_only を付ける', async () => {
-    await explains('`exportNames` のテストです。語彙を書き出した場合に、読むだけの動詞（`list`・`show`・`get`・`check`・`doctor`・`wait`）にだけ `read_only` を付けることを確認します。')
-    const expected = givenStepSync('読むだけの動詞は list・show・get・check・doctor・wait になっている', () => ['list', 'show', 'get', 'check', 'doctor', 'wait'])
+  it('読むだけの動詞（list・show・get・check・judge・doctor・wait）にだけ read_only を付ける', async () => {
+    await explains('`exportNames` のテストです。語彙を書き出した場合に、読むだけの動詞（`list`・`show`・`get`・`check`・`judge`・`doctor`・`wait`）にだけ `read_only` を付けることを確認します。')
+    const expected = givenStepSync('読むだけの動詞は list・show・get・check・judge・doctor・wait になっている', () => ['list', 'show', 'get', 'check', 'judge', 'doctor', 'wait'])
     const marked = whenStepSync('語彙を書き出し、読むだけの印を持つ語を集める', () => exportNames().positions.flat().filter(item => item.read_only === true).map(item => item.word))
     thenStepSync('印を持つ語は読むだけの動詞だけになっている', () => {
       expect(marked).toStrictEqual(expected)

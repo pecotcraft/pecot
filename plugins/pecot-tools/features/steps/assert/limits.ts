@@ -9,7 +9,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { awscliCalls, callLines, callsOf, fakeOf, installFakeAws, installFakeOutput, lastCallOf, removeAws, resultOf, sessionOf, structuredOf, textsOf } from './session.js'
 
-const LIMIT_BYTES = 256 * 1024
+export const LIMIT_BYTES = 256 * 1024
 const LARGE_OUTPUT = `{"Functions":["${'x'.repeat(LIMIT_BYTES)}"]}`
 const ACCESS_KEY_IDS = ['AKIAIOSFODNN7EXAMPLE', 'ASIAIOSFODNN7EXAMPLE']
 const REDACTED = '[redacted]'
@@ -90,7 +90,7 @@ Then('結果の output が 256 KiB 以下で、awscli の出力の先頭と一�
   assert.equal(output, LARGE_OUTPUT.slice(0, LIMIT_BYTES))
 })
 
-Then('結果の truncated が true になる', function (this: AssertWorld) {
+Then(/^結果の (?:structuredContent の `truncated`|truncated) が true になる$/, function (this: AssertWorld) {
   assert.equal(lastStructured(this)['truncated'], true)
 })
 
