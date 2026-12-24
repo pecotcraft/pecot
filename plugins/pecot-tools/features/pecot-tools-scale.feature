@@ -21,5 +21,6 @@ Feature: 規模
         """
         {"name": "aws_sqs_list_queues", "arguments": {}}
         """
+      Then 結果の structuredContent の `output` が、キューの URL の一覧の先頭の 256 KiB になる
       Then 結果の structuredContent の `truncated` が true になる
       Then content の 1 つ目の text が、`max_items` と `starting_token` を指定して続きを取得する案内を含む

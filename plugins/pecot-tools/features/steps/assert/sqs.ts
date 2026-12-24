@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { LIMIT_BYTES } from './limits.js'
 import { awscliCalls, callLines, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
 import { startSqsServer } from './sqs-server.js'
 
@@ -198,4 +199,10 @@ Then(/^結果の structuredContent の `QueueUrls` が、残りの (\d+) 件の�
 Then(/^結果の structuredContent の `QueueUrls` が、名前が `[\w-]+` で始まる ([\d,]+) 件のキューの URL になる$/, function (this: AssertWorld, count: string) {
   assertManyQueueUrls(this, 0, countOf(count))
   assertPrefixReceived(this)
+})
+
+Then('結果の structuredContent の `output` が、キューの URL の一覧の先頭の 256 KiB になる', function (this: AssertWorld) {
+  const { stdout } = queueUrlsOutput(manyQueueUrls.get(this) ?? [])
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.equal(structured['output'], stdout.slice(0, LIMIT_BYTES))
 })
