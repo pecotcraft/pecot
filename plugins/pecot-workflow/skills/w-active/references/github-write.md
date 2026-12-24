@@ -2,14 +2,19 @@
 
 Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
 
-値を書き込む前に、書き込みのツールに渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を、pecot-workflow のチェックのツールに渡す。`problems` が空なら、同じ値を書き込みのツールに渡す。
 公式のツールは、接続の名前が違っても、ツール名で指す。
 
 ## ステータスを変更する
 
-1. pecot-workflow の `project_list` で、ボードの owner と番号を読む。`projects_list` で、欄（`list_project_fields`）と Issue のカード（`list_project_items`）を読む
-2. `board_check` に、`update_project_item` に渡すのと同じ値と、読んだ結果を渡す
-3. `projects_write` の `update_project_item` で書き込む。カードが無ければ、先に `add_project_item` で足す
+1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる
+2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
+3. エラーが返ったら、次の表のとおりに進む
+
+   | エラー | 進め方 |
+   |---|---|
+   | Issue のカードがボードに無い（`item_not_in_project`） | 1 で選んだボードに `add_project_item` で追加し、2 と同じ値でもう一度書き込む |
+   | `Status` の選択肢がボードに無い（`option_not_found`） | 変更せずに、次の作業へ進む |
+   | ほかのエラー | エラーの内容を利用者に示して止まる |
 
 ## 作業を始める
 
@@ -35,7 +40,7 @@ commit と push は、Issue に紐づくブランチで行う。push は、Step 
 1. `issue_read`（`get`）で Issue を読み直す
 2. `closed_by_pull_requests` に `OPEN` の PR があれば `In Progress`、無ければ `Todo` にする。`closed_by_pull_requests` が無いときと、`total_count` が `references` の件数より多いときは、`list_pull_requests` で確かめる
    - `head` は `<owner>:<Issue に紐づくブランチ>`、`state` は `open` にする
-3. [ステータスを変更する](#ステータスを変更する) の手順で書き込む。ボードに値が無ければ、書かずに進む
+3. [ステータスを変更する](#ステータスを変更する) の手順で書き込む
 
 ## github-ops で書く
 

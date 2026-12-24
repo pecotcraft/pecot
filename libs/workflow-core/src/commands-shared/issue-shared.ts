@@ -10,8 +10,6 @@ import { stopWith } from './command-stop.js'
 import type { Output } from './output.js'
 import { USAGE_EXIT_CODE } from './usage-error.js'
 
-export { VALID_STATUSES } from '../domain/issue-rules.js'
-
 // --- 終了の表し方 ---
 
 /**

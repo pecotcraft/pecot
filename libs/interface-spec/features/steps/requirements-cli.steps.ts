@@ -66,12 +66,12 @@ Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-
   trackAll(this.directory)
 })
 
-Given(literal('一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポに、`issue_check` という MCP のツールとスキルがある。Feature が `issue_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
-  copyInterface(this.directory, 'pecot-workflow', ['board_check'])
-  copySkill(this.directory, 'pecot-workflow', 'board_check')
-  writeText(this.directory, 'plugins/pecot-workflow/features/a.feature', featureText('board_check', [{ tag: '@req-a-001', rule: 'ボードを確かめる' }]))
+  copyInterface(this.directory, 'pecot-workflow', ['issue_check'])
+  copySkill(this.directory, 'pecot-workflow', 'issue_check')
+  writeText(this.directory, 'plugins/pecot-workflow/features/a.feature', featureText('issue_check', [{ tag: '@req-a-001', rule: 'Issue を確かめる' }]))
   trackAll(this.directory)
 })
 
@@ -101,9 +101,9 @@ Then(literal('2 つの Rule の場所を示すエラーを出力する'), functi
   assert.deepEqual(reported, this.tagLocations, `標準エラーに 2 つの場所が無い: ${text}`)
 })
 
-Then(literal('`board_check` と 2 つの主題を示すエラーを出力する'), function (this: RequirementsWorld) {
+Then(literal('`issue_check` と 2 つの主題を示すエラーを出力する'), function (this: RequirementsWorld) {
   const text = stderr(this)
-  const line = text.split('\n').find(item => item.includes('board_check'))
+  const line = text.split('\n').find(item => item.includes('issue_check'))
   assert.ok(line !== undefined && line.includes('MCP tool') && line.includes('skill'), `名前と 2 つの主題を示す行が無い: ${text}`)
 })
 

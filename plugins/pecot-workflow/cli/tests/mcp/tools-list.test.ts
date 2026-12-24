@@ -30,7 +30,7 @@ const WithRepositorySchema = z.object({ properties: z.object({ repo: RepositoryS
 
 const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), additionalProperties: z.unknown() })
 // Issue #771 の、interface/authored.yaml の effects がすべて read のツール
-const READ_ONLY_TOOLS = ['board_check', 'branch_check', 'issue_check', 'issue_dependency_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
+const READ_ONLY_TOOLS = ['branch_check', 'issue_check', 'issue_dependency_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
 // 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
 const ADDITIVE_TOOLS = ['app_create', 'pr_attachment_create', 'pr_attachment_render', 'session_start']
 const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'session_finish', 'session_start']

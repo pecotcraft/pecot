@@ -42,7 +42,6 @@ const ROLE_EXCEPTIONS: Readonly<Record<string, string>> = {
 // 書く手（公式の MCP のツールか github-ops の operation）に渡す値を受けるチェックのツール。入力名は書く手の引数の名前にそろえる
 const OFFICIAL_ARGUMENT_ENTRIES: Readonly<Record<string, string>> = {
   'PW-ISSUE-DEPENDENCY-CHECK': 'issue_dependency_write',
-  'PW-BOARD-CHECK': 'projects_write（update_project_item）',
   'PW-BRANCH-CHECK': 'github-ops の link-branch',
 }
 

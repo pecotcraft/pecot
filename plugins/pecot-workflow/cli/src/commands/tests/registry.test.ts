@@ -56,7 +56,6 @@ describe('ツールの一覧', () => {
     thenStepSync('ツール名がグループごとに、決められた順に並んでいる', () => {
       expect(ordered).toEqual([
         'project_list', 'project_check', 'project_activate', 'project_get',
-        'board_check',
         'issue_check', 'issue_dependency_check', 'issue_judge',
         'session_start', 'session_show', 'session_finish',
         'pr_check', 'pr_restack', 'pr_wait',

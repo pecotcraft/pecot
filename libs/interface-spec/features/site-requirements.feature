@@ -26,12 +26,12 @@ Feature: 公開サイトの要件
 
     @component-integration
     Scenario: 同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる
-      Given 一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-a-001` がある
+      Given 一時のリポに、`issue_check` という MCP のツールとスキルがある。Feature が `issue_check` の Rule に `@req-a-001` がある
       When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
         """
         pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
         """
-      Then `board_check` と 2 つの主題を示すエラーを出力する
+      Then `issue_check` と 2 つの主題を示すエラーを出力する
       And 終了コードが 1 になる
 
   @req-site-requirements-002

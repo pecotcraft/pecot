@@ -17,7 +17,7 @@ const NARROW = 390
 // テーマのテンプレートが出すページで、:notoc: を付けられない。
 const NO_NOTOC = new Set(['search.html'])
 const TOOL_LIST = 'reference/tools/pecot-workflow-tools.html'
-const TOOL_PAGE = '_generated/pecot-workflow/board_check.html'
+const TOOL_PAGE = '_generated/pecot-workflow/issue_check.html'
 // 製品の要件（pecot-tools の .feature の @req の Rule）を「機能要件」の表に持つページ
 const REQUIREMENT_PAGE = 'reference/tools/pecot-tools-common.html'
 const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
