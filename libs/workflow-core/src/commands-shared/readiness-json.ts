@@ -22,7 +22,7 @@ export const READINESS_JSON = z.strictObject({
 export type ReadinessJson = z.input<typeof READINESS_JSON>
 
 /**
-board show の判定。前提を読めなかった Issue の kind は unknown
+issue_judge の判定。前提を読めなかった Issue の kind は unknown
 */
 export type BoardReadinessJson = Omit<ReadinessJson, 'kind'> & { readonly kind: ReadinessJson['kind'] | 'unknown' }
 

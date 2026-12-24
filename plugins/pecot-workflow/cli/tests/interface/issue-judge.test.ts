@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-null -- 結果の JSON の null と比べる */
 // issue_judge の振る舞いを、MCP のツールの結果で確かめる。GitHub は読まず、公式の MCP の読み取りを reads に渡す
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -120,6 +121,32 @@ describe('issue_judge', () => {
       expect(text.structured).toEqual(structured.structured)
       expect(itemsOf(text).map(item => item['id'])).toEqual([1001, 1007, 1008, 1009, 1020, 1003])
       expect(more.structured['warnings']).toEqual(['the last page in reads.items has more pages: the board shows only the items read so far'])
+    })
+  })
+
+  it('前提の Issue の読み取りが reads に無いと、判定できないことを返す', async () => {
+    await explains('`issue_judge` が、前提の Issue の読み取りが無いカードと、`reads.blocked_by` の `issue` の形が誤っている項目を処理した結果のテストです。判定は `unknown` になり、足りない読み取りが理由に入り、誤った項目は `warnings` に入ることを確認します。')
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('前提の Issue の読み取りを省き、形の誤った項目を足して issue_judge を呼ぶ', () => judge({ reads: { items: [page(CARDS)], fields: FIELDS, issues: [issueRead(8)], blocked_by: [blockedBy('acme/demo/8', [5]), blockedBy('demo', [])] } }))
+    await thenStep('判定が unknown になり、誤った項目が warnings に入る', () => {
+      const blocked = itemsOf(outcome).find(item => item['id'] === 1008)
+      expect(blocked?.['readiness']).toMatchObject({ kind: 'unknown', stackOn: null, reason: null })
+      expect(outcome.structured['warnings']).toEqual(['reads.blocked_by[1].issue: demo is not owner/repo/N'])
+    })
+  })
+
+  it('ボードに pecot-status の欄が無いと、空の一覧と warning を返す', async () => {
+    await explains('`issue_judge` に、欄が 1 つも無いボードの読み取りを渡した場合のテストです。カードの一覧とレーンが空になり、`pecot-status` の欄が無い旨の文を `warnings` に返すことを確認します。')
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('欄の無いボードの読み取りで issue_judge を呼ぶ', () => judge({ reads: { items: [page(CARDS)], fields: { fields: { fields: [] } } } }))
+    await thenStep('一覧とレーンが空で、warning が返る', () => {
+      expect(itemsOf(outcome)).toEqual([])
+      expect(outcome.structured['lanes']).toEqual([])
+      expect(outcome.structured['warnings']).toEqual(['the board has no pecot-status field: the items have no column'])
     })
   })
 })
