@@ -124,7 +124,7 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 - [x] T027 [US2] actions/scripts/sync-plugin-templates.ts で plugins/pecot-workflow/cli/templates/workflow/ の写しを作り直し、
   .github/workflows/ の写し（pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml）を雛形と同じ内容に更新する
 - [x] T028 [US2] pecot-actions と pecot-workflow の major の version plan を .nx/version-plans/ に作成する。前の形の鍵を読まなくなることと、移行の手順を記載する
-- [x] T029 [US2] sandbox-check スキルに従い、検証用のリポで変更後の雛形を実行し、github-ops の 4 つの操作とボードの同期が成功することを確かめる。App の作成からボードの同期の成功までの時間（SC-003）は、T046 で記録する。evidence は PR の Verified に記載する
+- [x] T029 [US2] sandbox-check スキルに従い、検証用のリポで変更後の雛形を実行し、github-ops の 4 つの操作とボードの同期が成功することを確かめる。App の作成からボードの同期の成功までの時間（SC-003）は、T046 と同じく対象外とした。evidence は PR の Verified に記載する
 
 **Checkpoint**: 2 つの機能が 1 組の鍵で成功する
 
@@ -151,7 +151,7 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
   App の JWT に使う鍵を、actions/templates/pecot-github-ops.yml の `workflow-doctor` の手順で action の入力に追加する
 - [x] T034 [US3] plugins/pecot-workflow/cli/src/commands/workflow.ts の `workflow_doctor` に、T005 の権限の比較、前の形の鍵の名前の報告、`PECOT_WORKFLOW_APP_*` が読めないときの手順の報告を追加する。前の形の名前と新しい名前の対応は data-model.md の「以前の名前」の表のとおりにする
 - [x] T035 [US3] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`workflow_doctor` を検証用のリポに対して呼んで、権限と鍵の項目が結果にあることを確かめる（constitution の原則 II）。結果を PR の Verified に記載する
-- [x] T036 [US3] 不足した権限の報告は、Rule のシナリオと T032 のテストで確かめる。使い捨てのリポで App の権限を外す確かめ（SC-005）は、T046 で行う
+- [x] T036 [US3] 不足した権限の報告は、Rule のシナリオと T032 のテストで確かめる。使い捨てのリポで App の権限を外す確かめ（SC-005）は、T046 と同じく対象外とした
 - [x] T037 [US3] pecot-actions と pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
 
 **Checkpoint**: 権限の不足と前の形の鍵が、`workflow_doctor` で報告される
@@ -187,20 +187,23 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 ## Phase 7: User Story 5 - 古い App の削除と確かめ (Priority: P3)
 
-**Goal**: 前の形の App と鍵を削除し、quickstart の CUJ で全体を確かめる
+**Goal**: 前の形の App と鍵が残っていないことを確かめ、作業の結果を記録する
 
-**Independent Test**: quickstart.md の手順がすべて期待どおりの結果になり、どのリポからも前の形の鍵を読めない
+**Independent Test**: `pecotcraft/pecot` と `pecotcraft/pecot-sandbox` の Actions から前の形の鍵を読めず、新しい App だけで github-ops とボードの同期が成功する
 
-- [ ] T043 [US5] .claude/rules/github-apps.md の「このリポ」と「テスト環境」の表から、前の形の App（agent・board-sync）の行を削除する
-- [ ] T044 [US5] 削除する App（`pecot-agent-sandbox`・`pecot-board-sync`）と鍵（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）の一覧を、決定のカードに記載し、利用者に承認を依頼する。
-  App の登録を削除する API は無いので、カードに App ごとの設定画面のリンクを記載し、App の削除は利用者に依頼する（research の R9）
-- [ ] T045 [US5] T044 の承認の後に、組織の前の形の鍵を `gh variable delete`・`gh secret delete` で削除する。利用者が App を削除した後に、組織のインストールの一覧に前の形の App が無いことを確かめる
-- [ ] T046 [US5] sandbox-check スキルに従い、specs/032-single-github-app/quickstart.md の手順 1〜7 を、使い捨てのリポ `pecotcraft/cuj-<Issue番号>-<乱数>` で実行する。
-  利用者が入力・コピーした値の数（SC-001）と、作成画面を開いてからボードの同期が成功するまでの時間（SC-003）を記録する。
-  作成した App の設定画面で権限を 1 つ外し、`workflow_doctor` が不足した権限を報告することも確かめる（SC-005）。`pecot-workflow-pecotcraft` の権限は外さない。evidence は PR の Verified とコメントに記載する
-- [ ] T047 [US5] plan の CUJ の 4（前の形の鍵を登録したリポでの `workflow_doctor`）と 5（秘密鍵の検索）を実行し、evidence を PR のコメントに記載する
+- [x] T043 [US5] .claude/rules/github-apps.md の「このリポ」と「テスト環境」の表から、前の形の App（agent・board-sync）の行を削除する。PR 1459 で完了した
+- [x] T044 [US5] 前の形の App（`pecot-agent-sandbox`・`pecot-board-sync`）の登録を、利用者が GitHub の設定画面で削除する。
+  2026-12-24 に、利用者から、削除済みという記憶であると回答があった。クラウドの環境からは組織の App の一覧を読めないので、この回答を記録にする
+- [x] T045 [US5] 前の形の鍵（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）が残っていないことを、`pecotcraft/pecot` と `pecotcraft/pecot-sandbox` の `workflow-doctor` で確かめる。
+  鍵の削除は PR 1459 の時点で完了していた。`pecotcraft/pecot-sandbox` では `project-fields` の成功を、`pecotcraft/pecot` ではボードの同期の成功を確かめる
+- [ ] T046 [US5] （対象外）quickstart.md の手順 1〜7 の、実物の App を作成する確認。
+  作成画面の操作には利用者のログインが必要で、2026-12-24 に利用者が #1108 の対象から外した。
+  `app_create` の鍵の登録と、無効な一時コードを送信したときのエラーは、#1560 のシステム統合テストで確かめる。
+  次の項目は、実物の App では確かめない: SC-001・SC-003・SC-004・SC-005、manifest から作成した App の `actions_variables` の権限、Webhook の Active、App の名前の長さ、作成画面のリダイレクト
+- [x] T047 [US5] plan の CUJ の 4 は、#1106 の evidence（PR 1447）で確かめる。新旧両方の鍵があるリポの結果は実物の GitHub、前の形の鍵だけのリポの結果は自動テストである。
+  CUJ の 5 は、リポのファイルと `workflow-doctor` の run のログを検索する。`app_create` の出力と会話の記録は対象外とする
 
-**Checkpoint**: 利用者が作成する App が 1 つになり、前の形の App と鍵が残っていない
+**Checkpoint**: 利用者が作成する App が 1 つになり、前の形の鍵が 2 つのリポの Actions に残っていない
 
 ---
 
