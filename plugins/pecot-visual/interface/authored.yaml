@@ -626,7 +626,7 @@ entries:
       - 'ブラウザで開ける URL を `url` に、ポートを `port` に返します。'
       - '同じ talk-dir にもう一度呼ぶと、起動中のサーバをそのまま返します。`reused` が `true` になります。'
       - 'サーバが動くのは、MCP サーバのプロセスが生きている間だけです。プレビューは、セッションと一緒に終わります。'
-      - '起動の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。そのとき起動中のサーバがあれば、止めて起動し直します。'
+      - '起動の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。リンクか生成ファイルを変更したときに起動中のサーバがあれば、止めて起動し直します。`port` を省略すると、同じポートで起動し直します。'
     stdin: none
     output:
       format: none
@@ -708,38 +708,8 @@ entries:
           stop: true
         note: 'プレビューを止めます。'
     default_notes:
-      port: '省くと、3030 から 3034 を小さい順に試し、最初に空いていたポートを使います。'
-    behaviors:
-      - id: PV-SLIDE-DEV-01
-        pattern: event
-        statement: '`dir` を渡して呼ぶと、dev サーバを起動し、URL とポートを `url` と `port` に載せた成功の応答を返します'
-      - id: PV-SLIDE-DEV-02
-        pattern: event
-        statement: '起動中の talk-dir に同じ呼び出しをすると、起動中のサーバをそのまま返し、`reused` を `true` にします'
-      - id: PV-SLIDE-DEV-03
-        pattern: event
-        statement: '`port` を渡して呼ぶと、そのポートで起動します'
-      - id: PV-SLIDE-DEV-04
-        pattern: event
-        statement: '`stop` を `true` にして呼ぶと、その talk-dir の dev サーバを止め、`stopped` を `true` にします'
-      - id: PV-SLIDE-DEV-05
-        pattern: event
-        statement: '起動していない talk-dir に `stop` を `true` にして呼ぶと、何も止めずに、`stopped` を `false` にした成功の応答を返します'
-      - id: PV-SLIDE-DEV-06
-        pattern: unwanted
-        statement: 'もし `port` を渡して、そのポートが使用中なら、別のポートへ移らずに `dev-server-port-in-use` の失敗を返します'
-      - id: PV-SLIDE-DEV-07
-        pattern: unwanted
-        statement: 'もし `dir` が talk-dir でないなら、サーバを起動せずに `talk-dir-not-found` または `slides-md-not-found` の失敗を返します'
-      - id: PV-SLIDE-DEV-08
-        pattern: unwanted
-        statement: 'もし talk-dir がテーマを参照していないなら、サーバを起動せずに `theme-none` の失敗を返します'
-      - id: PV-SLIDE-DEV-09
-        pattern: unwanted
-        statement: 'もし実行時依存をインストールできないなら、サーバを起動せず `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
-      - id: PV-SLIDE-DEV-10
-        pattern: unwanted
-        statement: 'もしサーバが 15 秒以内に応答しないなら、そのサーバを止め、`dev-server-timeout` の失敗を返します'
+      port: '起動中のサーバがあれば、そのポートを使います。無ければ、3030 から 3034 を小さい順に試し、最初に空いていたポートを使います。'
+    behaviors: []
   PV-SLIDE-LINT:
     summary: talk-dir のデッキ全体を lint し、違反の一覧を返します。
     arguments:

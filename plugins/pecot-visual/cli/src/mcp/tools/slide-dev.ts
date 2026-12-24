@@ -19,7 +19,7 @@ import {
 } from '../../commands/slidev-project/linked-theme.js'
 import { failureKindOf, type FailureReason } from '../../domain/_shared/failure-kind.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
-import { devServerRegistry, type DevServerRegistry } from '../dev-server-registry.js'
+import { devServerRegistry, type DevServerRegistry, type DevServerStartFailure } from '../dev-server-registry.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolResult } from '../result.js'
 import type { ToolContext, ToolDefinition, ToolCallContext } from '../server.js'
@@ -62,7 +62,7 @@ const slideDevInput = z.object({
       + WINDOWS_PATH_NOTE),
   port: z.number().int().min(1).max(65_535).optional()
     .describe('Port to start on. If it is in use, the call fails instead of moving to another port. '
-      + 'If omitted, ports 3030 to 3034 are tried in ascending order and the first free one is used. '
+      + 'If omitted, a running preview keeps its port; otherwise ports 3030 to 3034 are tried in ascending order and the first free one is used. '
       + 'Specifying a different port for a talk-dir that is already running reopens it on that port'),
   stop: z.boolean().default(false)
     .describe('Stop the dev server of the talk-dir when true (arguments other than dir have no effect when stopping)'),
@@ -156,6 +156,22 @@ function guardFailure(defect: Readonly<TalkDirectoryDefect>, directory: string, 
 }
 
 /**
+dev サーバを起動できなかったときの ToolResult。
+*/
+function startFailure(failure: Readonly<DevServerStartFailure>, directory: string, warnings: readonly string[] = []): ToolResult {
+  return withCapturedOutput({
+    ok: false,
+    kind: failure.reason,
+    detail: failure.detail,
+    data: {
+      event: 'slide.dev.error',
+      dir: directory,
+      ...(warnings.length > 0 && { warnings }),
+    },
+  }, failure)
+}
+
+/**
 `slide_dev` を公開する。
 
 起動は「ポートを決めて slidev を子プロセスで起こし、127.0.0.1 へ GET 200 が通ったら
@@ -210,6 +226,10 @@ export function slideDevTool(
       return toCallToolResult(unavailable)
     }
 
+    // ポートはテーマの張り直しの前に確かめる。後に確かめると、失敗の後の呼び出しがテーマの変更を検出できず、古いテーマのプレビューを返す。
+    const portFailure = input.port === undefined ? undefined : await buildRegistry().checkReopenPort(input.dir, input.port)
+    if (portFailure !== undefined) return toCallToolResult(startFailure(portFailure, input.dir))
+
     // テーマを今の値で張る。取得済みなら stamp を比べるだけで、ネットワークには出ない。
     // 取得中の警告は応答の warnings に載せ、MCP のキャンセルは取得 (git) まで届ける。
     const warnings: string[] = []
@@ -234,21 +254,11 @@ export function slideDevTool(
 
     // 起動済みのサーバは、稼働中の vite が旧い module graph のままになる。張り直すか、生成ファイルを書き直したら止めて起動し直す。
     // 旧プロセスがポートを手放すまで待つ。待たないと、port 明示の呼び出しが「使用中」で失敗しうる。
-    if (ensured.relinked || ensured.regenerated) await buildRegistry().stopAndWait(input.dir)
+    const stopped = ensured.relinked || ensured.regenerated ? await buildRegistry().stopAndWait(input.dir) : undefined
 
-    const started = await buildRegistry().start(input.dir, { port: input.port, signal: call.signal })
-    if (!started.ok) {
-      return toCallToolResult(withCapturedOutput({
-        ok: false,
-        kind: started.reason,
-        detail: started.detail,
-        data: {
-          event: 'slide.dev.error',
-          dir: input.dir,
-          ...(warnings.length > 0 && { warnings }),
-        },
-      }, started))
-    }
+    // 利用者がブラウザで開いている URL を変えないよう、止めたサーバのポートで起動し直す。
+    const started = await buildRegistry().start(input.dir, { port: input.port ?? stopped?.port, signal: call.signal })
+    if (!started.ok) return toCallToolResult(startFailure(started, input.dir, warnings))
 
     return toCallToolResult({
       ok: true,
@@ -273,8 +283,9 @@ export function slideDevTool(
     config: {
       title: 'Start Slidev preview',
       description: 'Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). '
-        + 'The port can be set with port; if omitted, a free port from 3030 to 3034 is used. '
+        + 'The port can be set with port; if omitted, a running preview keeps its port, otherwise a free port from 3030 to 3034 is used. '
         + 'Calling again for the same talk-dir returns the running server as it is (reused: true). '
+        + 'After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. '
         + 'Set stop: true to stop it. '
         + 'The server runs only while the MCP server process is alive; the preview ends with the session.',
       inputSchema: slideDevInput,

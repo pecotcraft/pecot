@@ -89,29 +89,29 @@ Then('どちらのクライアントにも pecot-visual のすべてのツール
   )
 })
 
-interface RawServer {
+export interface RawServer {
   readonly child: ChildProcessWithoutNullStreams
   readonly exited: Promise<number | null>
   readonly stdout: () => string
   readonly stderr: () => string
+  readonly send: (message: Readonly<Record<string, unknown>>) => void
 }
 
 const rawServers = new WeakMap<AssertWorld, RawServer>()
 const exits = new WeakMap<AssertWorld, { readonly code: number | null, readonly lines: readonly string[] }>()
 
 // SDK のクライアントでは終了コードを読めないので、プロセスを直に起動する
-Given('クライアントが pecot-visual の MCP サーバに接続している', async function (this: AssertWorld) {
-  const child = spawn(process.execPath, [CLI_DIST], { env: serverEnvironment(), cwd: CLI_ROOT, stdio: 'pipe' })
+export async function startRawServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): Promise<RawServer> {
+  const child = spawn(process.execPath, [CLI_DIST], { env: serverEnvironment(environment), cwd: CLI_ROOT, stdio: 'pipe' })
   const stdout = drainStderr(child.stdout)
   const stderr = drainStderr(child.stderr)
   const exited = new Promise<number | null>((resolve) => {
     child.once('close', resolve)
   })
-  this.afterScenario.push(async () => {
+  world.afterScenario.push(async () => {
     child.kill()
     await exited
   })
-  rawServers.set(this, { child, exited, stdout, stderr })
   const send = (message: Readonly<Record<string, unknown>>): void => {
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
   }
@@ -122,6 +122,11 @@ Given('クライアントが pecot-visual の MCP サーバに接続している
     await delay(20)
   }
   send({ method: 'notifications/initialized' })
+  return { child, exited, stdout, stderr, send }
+}
+
+Given('クライアントが pecot-visual の MCP サーバに接続している', async function (this: AssertWorld) {
+  rawServers.set(this, await startRawServer(this))
 })
 
 const toolNames = new WeakMap<AssertWorld, readonly string[]>()
