@@ -235,7 +235,7 @@ interface OccupiedServer {
 const occupied = new WeakMap<AssertWorld, OccupiedServer>()
 const notices = new WeakMap<AssertWorld, readonly Notice[]>()
 
-async function occupy(world: AssertWorld, extraTools: readonly ToolDefinition[]): Promise<void> {
+export async function occupy(world: AssertWorld, extraTools: readonly ToolDefinition[]): Promise<void> {
   const started = Promise.withResolvers<undefined>()
   const gate = Promise.withResolvers<undefined>()
   const occupier = toolRunning('running_tool', async () => {
@@ -251,7 +251,7 @@ async function occupy(world: AssertWorld, extraTools: readonly ToolDefinition[])
   occupied.set(world, { client, occupying, release })
 }
 
-function occupiedOf(world: AssertWorld): OccupiedServer {
+export function occupiedOf(world: AssertWorld): OccupiedServer {
   const server = occupied.get(world)
   if (server === undefined) throw new Error('先に Given でツールを実行してください')
   return server
