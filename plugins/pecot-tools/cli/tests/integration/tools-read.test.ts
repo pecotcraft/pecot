@@ -176,7 +176,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_rds_describe_events: ['PT-AWS-RDS-DESCRIBE-EVENTS-01'],
   aws_rds_describe_db_clusters: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01'],
   aws_rds_describe_db_instances: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-01'],
-  aws_scheduler_list_schedules: ['PT-AWS-SCHEDULER-LIST-SCHEDULES-01'],
+  aws_scheduler_list_schedules: [],
   aws_scheduler_get_schedule: ['PT-AWS-SCHEDULER-GET-SCHEDULE-01'],
   aws_ecr_describe_images: ['PT-AWS-ECR-DESCRIBE-IMAGES-01'],
   aws_ec2_describe_instances: ['PT-AWS-EC2-DESCRIBE-INSTANCES-01'],
@@ -212,7 +212,7 @@ const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly s
   { name: 'aws_rds_describe_db_clusters', ids: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02'] },
   { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
   { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
-  { name: 'aws_scheduler_list_schedules', ids: ['PT-AWS-SCHEDULER-LIST-SCHEDULES-02'], fixture: 'paginated-schedules' },
+  { name: 'aws_scheduler_list_schedules', ids: [], fixture: 'paginated-schedules' },
   { name: 'aws_sqs_list_queues', ids: [] },
 ]
 
