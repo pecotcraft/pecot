@@ -9,7 +9,7 @@ export async function main(): Promise<void> {
   if (executeMcpServe() !== 0) process.exitCode = 1
 }
 
-/* v8 ignore start -- 直接起動時にだけ通る。features/pecot-workflow-external-interface.feature のシナリオ がビルド済みのサーバで担保 */
+/* v8 ignore start -- 直接起動時にだけ通る。features/pecot-workflow-external-interface.feature のシナリオがビルド済みのサーバで担保 */
 if (process.argv[1] !== undefined) {
   // import.meta.url は実体パスなので argv[1] も realpath に揃える。npx は node_modules/.bin の symlink から起動するため。
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- 起動された自分自身のパス
