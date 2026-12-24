@@ -12,11 +12,14 @@ import type { RequirementsWorld } from './world.js'
 const DOCS = path.join(REPO_ROOT, 'libs/interface-spec/docs')
 const TOOLS = 'reference/tools'
 // サイトに載せる 2 つの製品のページ。定義書は、本物から 1 項目ずつ写す
-const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools']
+const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
 const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
+const WORKFLOWS_INDEX = `${TOOLS}/pecot-actions-workflows.html`
+const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
+const REVIEW_RULE = 'PR をレビューする'
 const DEVELOPMENT_TOOLS = 'reference/development-tools/index'
 const TEXT_RULES_PAGE = '_generated/development-tools/text-rules.html'
 const GITHOOKS_PAGE = '_generated/development-tools/githooks.html'
@@ -64,6 +67,7 @@ function site(world: RequirementsWorld, features: Readonly<Record<string, readon
   copyInterface(root, 'pecot-tools', ['aws_s3_ls'])
   copyInterface(root, 'pecot-actions', ['github ops'])
   copySkill(root, 'pecot-workflow', 'w-quick')
+  for (const name of world.workflows) writeText(root, `actions/workflows/${name}.yml`, `name: ${name}\n`)
   for (const [file, [feature, rules]] of Object.entries(features)) writeText(root, file, featureText(feature, rules))
   for (const directory of projects) copyProject(root, directory)
   trackAll(root)
@@ -138,6 +142,23 @@ Given(literal('一時のリポの `plugins/pecot-tools/features/exception-handli
 
 Given(literal('一時のリポの `plugins/pecot-tools/features/` に、Feature の名前が `例外処理` の `.feature` と、`接続方式` の `.feature` がある'), function (this: RequirementsWorld) {
   this.featureNames = { [EXCEPTION_FILE]: '例外処理', [CONNECTION_FILE]: '接続方式' }
+})
+
+Given(literal('一時のリポに `actions/workflows/pecot-review.yml` がある'), function (this: RequirementsWorld) {
+  this.workflows = ['pecot-review']
+})
+
+Given(literal('`libs/actions/features/pecot-review.feature` の Feature の名前が `pecot-review` で、その Rule に要件の識別子がある'), function (this: RequirementsWorld) {
+  site(this, { 'libs/actions/features/pecot-review.feature': ['pecot-review', [{ tag: '@req-pecot-review-001', rule: REVIEW_RULE }]] })
+})
+
+Given(literal('一時のリポの `actions/workflows/` に、`pecot-board-sync.yml` と `pecot-github-ops.yml` がある'), function (this: RequirementsWorld) {
+  this.workflows = ['pecot-board-sync', 'pecot-github-ops']
+})
+
+Given(literal('同じディレクトリに、`pecot-handoff.yml` と `pecot-review.yml` がある'), function (this: RequirementsWorld) {
+  this.workflows = [...this.workflows, 'pecot-handoff', 'pecot-review']
+  site(this, {})
 })
 
 // 識別子は `@req-<ファイル名>-001`、Rule の文は `<Feature の名前>の Rule` にする
@@ -272,6 +293,42 @@ Then(literal('aws_s3_ls のページの「機能要件」の表に `req-a-001` �
     { id: found.includes('req-a-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
     { id: true, rule: true, column: false, marker: false },
   )
+})
+
+function workflowPage(name: string): string {
+  return `_generated/pecot-actions-workflows/${name}.html`
+}
+
+Then(literal('pecot-review のページの「機能要件」の表に、その要件の行がある'), function (this: RequirementsWorld) {
+  const found = table(this, workflowPage('pecot-review'))
+  assert.deepEqual({ ids: rowIds(found), rule: found.includes(REVIEW_RULE) }, { ids: ['req-pecot-review-001'], rule: true })
+})
+
+Then(literal('pecot-actions の共通仕様のページに、`pecot-review` の見出しと、その要件の行が無い'), function (this: RequirementsWorld) {
+  const html = page(this, ACTIONS_COMMON)
+  assert.deepEqual(
+    { heading: /<h\d[^>]*>pecot-review/u.test(html), row: html.includes('req-pecot-review-001') },
+    { heading: false, row: false },
+  )
+})
+
+Then(literal('題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある'), function (this: RequirementsWorld) {
+  succeeded(this)
+  const titles = WORKFLOWS.map(name => /<h1[^>]*>([^<]*)/u.exec(page(this, workflowPage(name)))?.[1])
+  assert.deepEqual(titles, WORKFLOWS)
+})
+
+Then(literal('各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される'), function (this: RequirementsWorld) {
+  const missing = WORKFLOWS.filter(name => !page(this, workflowPage(name)).includes(`>${name}.yml<`))
+  assert.deepEqual(missing, [])
+})
+
+Then(literal('pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある'), function (this: RequirementsWorld) {
+  const html = page(this, WORKFLOWS_INDEX)
+  assert.match(html, /<h1[^>]*>ワークフロー</u)
+  const tables = html.match(/<table[\s\S]*?<\/table>/gu)?.join('') ?? ''
+  const missing = WORKFLOWS.filter(name => !tables.includes(`href="../../${workflowPage(name)}"`))
+  assert.deepEqual(missing, [])
 })
 
 // 「開発ツール」の一覧（本文の toctree）にある、project のページの名前

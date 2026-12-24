@@ -95,10 +95,11 @@ paths:
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
 - 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを出す
-- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページに表示する
+- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
+  - pecot-actions のワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前で、そのワークフローのページに表示する。ページは `docs/_ext/iface_defs.py` がファイルごとに作成する
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project は製品で、共通仕様のページに表示する
     - ほかの project の要件は、リファレンスの「開発ツール」にある project ごとのページに表示する。要件の無い project のページは作成しない

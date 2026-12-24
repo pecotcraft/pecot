@@ -32,6 +32,8 @@ export class RequirementsWorld extends World {
   elements: readonly FakeRequirement[] = []
   // 1 つ目の Given が決めた `.feature`（パスと Feature の名前）。2 つ目の Given が識別子を付けて書く
   featureNames: Readonly<Record<string, string>> = {}
+  // 一時のリポの actions/workflows/ に作成するワークフローの名前
+  workflows: readonly string[] = ['pecot-review']
 }
 
 export interface FakeSlot { textContent: string }

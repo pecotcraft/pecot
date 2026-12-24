@@ -1,7 +1,7 @@
 :notoc: true
 
-action 一覧
-===========
+action
+======
 
 .. iface-index:: pecot-actions
 

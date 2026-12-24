@@ -84,13 +84,14 @@
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/.githooks/project.json",
         "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
         "env"
       ],
       "dependsOn": [
         "install"
       ],
       "metadata": {
-        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件を表示するページが 1 つに決まるかを確かめる。そのため .feature・project.json・SKILL.md を inputs に置く。"
+        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件を表示するページが 1 つに決まるかを確かめる。そのため .feature・project.json・SKILL.md・ワークフローのファイルを inputs に置く。"
       },
       "options": {
         "command": "pnpm exec tsx src/cli.ts validate && pnpm exec tsx src/cli.ts links && pnpm exec tsx src/cli.ts requirements > /dev/null",
@@ -158,6 +159,7 @@
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/.githooks/project.json",
         "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
         "{workspaceRoot}/.github/assets/**/*",
         "{workspaceRoot}/libs/ci/src/test_report/generate.py",
         "{workspaceRoot}/libs/ci/src/test_report/lanes.py",
