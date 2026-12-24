@@ -1,7 +1,7 @@
 // 共通の振る舞いの Scenario の状態と、サーバへのつなぎ
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -49,7 +49,6 @@ export interface CommonState {
   */
   project: string
   client: Client | undefined
-  snapshot: ReadonlyMap<string, string> | undefined
   /**
   呼び出しを繰り返す回ごとの準備。空なら 1 回だけ呼ぶ
   */
@@ -64,7 +63,7 @@ const STATES = new WeakMap<World, CommonState>()
 export function stateOf(world: World): CommonState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', client: undefined, snapshot: undefined, variants: [], afterCall: undefined, saved: [] }
+  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', client: undefined, variants: [], afterCall: undefined, saved: [] }
   STATES.set(world, created)
   return created
 }
@@ -91,16 +90,6 @@ export function writeTree(directory: string, files: Readonly<Record<string, stri
     mkdirSync(path.dirname(target), { recursive: true })
     writeFileSync(target, content)
   }
-}
-
-// ディレクトリの下のファイルの内容。.git は見ない
-export function snapshotOf(directory: string): ReadonlyMap<string, string> {
-  const files = readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile())
-    .map(entry => path.relative(directory, path.join(entry.parentPath, entry.name)))
-    .filter(relative => !relative.startsWith('.git/'))
-    .toSorted((a, b) => a.localeCompare(b))
-  return new Map(files.map(relative => [relative, readFileSync(path.join(directory, relative), 'utf8')]))
 }
 
 export function readIfExists(file: string): string | undefined {
@@ -276,7 +265,6 @@ const CALL = z.strictObject({ name: z.string(), arguments: VALUES })
 export async function callLines(world: World, input: string): Promise<void> {
   const state = stateOf(world)
   const client = await connect(world)
-  if (state.project !== '') state.snapshot = snapshotOf(state.project)
   const rounds = state.variants.length === 0 ? [undefined] : state.variants
   const lines = input.split('\n').filter(text => text.trim() !== '')
   for (const prepare of rounds) {

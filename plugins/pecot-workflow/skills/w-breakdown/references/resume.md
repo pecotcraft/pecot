@@ -2,7 +2,7 @@
 
 Step 5 で、Step 4 で既存の分解のタスクを使ったときに読む。次の順に行い、済んだ工程の次から再開する。
 
-1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 1 で確かめた `develop_branch` を指す。`develop_branch` が null なら止め、pecot-workflow の MCP ツール `project_link` で `develop_branch` を設定するよう利用者に案内する
+1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 1 で確かめた `develop_branch` を指す。`develop_branch` が null なら、先に「設定ファイルへの設定の追加」のページに従って開発ブランチを設定する
 
    ```bash
    git diff --name-only origin/<開発ブランチ>...HEAD -- specs/

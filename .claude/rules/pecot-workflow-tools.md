@@ -57,7 +57,7 @@ MCP のツールの名前は、グループと動詞を `_` でつないだ `<�
 | 読む | `list`（複数を並べる）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`judge`（作業を始められるかを判定する）・`doctor`（導入に要る設定がそろっているかを確かめる）・`wait`（状態が変わるまで待ち、変わった後の状態を出す） |
 | 書き出す | `install`（ワークフローをリポに書き出す） |
 | 作成 | `create`（新しく作成する）・`render`（Markdown を GitHub の描画で HTML のページにする） |
-| 設定 | `set`・`unset`（キーの値）・`link`（リポをプロジェクトにつなぐ）・`activate`（使うプロジェクトを切り替える） |
+| 設定 | `activate`（使うプロジェクトを切り替える） |
 | 作業の流れ | `start`（作業を始める）・`finish`（作業を終えて片付ける）・`restack`（スタックしたブランチを、base の新しい位置へスタックし直す） |
 
 読む動詞のツールは、何も書き換えません。書き込むツールは、ほかの種類の動詞に置きます。
@@ -89,7 +89,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 |:---|:---|:---|
 | Issue | `issue_ref` | `session_start`・`session_finish` |
 | PR | `pr_ref` | `pr_restack` |
-| リポ | `repo` | `project_link`・`workflow_install` |
+| リポ | `repo` | `workflow_install` |
 | 操作するブランチ | `branch` | `session_start` |
 
 - PR の両端を表す `base`・`head` は対象外
@@ -100,7 +100,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 ### 次の操作の案内
 
 出力で次の操作を案内するときは、ツールの名前と入力の文字列を直接書きません。
-案内は、ツールと入力をデータで渡し、`libs/workflow-core/src/commands-shared/command-hint.ts` の関数で文にします。`project_link with repo: "o/r", develop_branch: "develop"` の形で出ます。
+案内は、ツールと入力をデータで渡し、`libs/workflow-core/src/commands-shared/command-hint.ts` の関数で文にします。`session_start with repo: "o/r", base: "main"` の形で出ます。
 
 ### 決まりを確かめる場所
 

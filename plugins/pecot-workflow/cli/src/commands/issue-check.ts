@@ -564,7 +564,7 @@ function expectedColumns(target: Readonly<Target>, prerequisites: readonly Resol
     developmentBranch: developmentBranchOf(context.config, target.home),
   })
   if (judged.stackUndecided !== undefined) {
-    findings.warn(target, `whether the Issue can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided)}; Ready and Blocked are both accepted`)
+    findings.warn(target, `whether the Issue can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided, context.config)}; Ready and Blocked are both accepted`)
     return [name('ready', 'Ready'), blocked]
   }
   return [judged.move?.column?.to === 'Ready' ? name('ready', 'Ready') : blocked]
