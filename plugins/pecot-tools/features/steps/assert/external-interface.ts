@@ -18,6 +18,7 @@ import { awsConfigPath } from './awscli-environment.js'
 import { awscliCalls, callLines, callsOf, callTool, clientOf, installFakeAws, installFakeOutput, lastCallOf, listToolNames, resultOf, scenarioDirectory, serverOf, sessionOf, structuredOf, textsOf, type Session, type ToolCall } from './session.js'
 
 const EXPECTED_TOOL_NAMES = [...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)]
+const PAGINATED_TOOL_NAMES = ALLOWLIST.filter(entry => entry.pagination === 'max-items').map(entry => entry.toolName)
 const INVALID_PARAMS_CODE = -32_602
 
 // 表の「awscli のエラー」の文と、そのエラーを出力する awscli のテストダブルの fixture
@@ -131,6 +132,15 @@ Given('AWS の設定ファイルと環境変数のどちらにも、資格情報
 Given('AWS の設定ファイルに、`nosuch` のプロファイルが無い', function (this: AssertWorld) {
   const directory = scenarioDirectory(sessionOf(this), 'aws')
   writeFileSync(awsConfigPath(directory), '[profile dev]\nregion = ap-northeast-1\n')
+})
+
+Given(/^awscli が、`NextToken` が `([^`]+)` の JSON を出力する$/, function (this: AssertWorld, token: string) {
+  // Schedules は、aws_scheduler_list_schedules の outputSchema の必須の項目
+  installFakeOutput(sessionOf(this), { stdout: JSON.stringify({ Schedules: [], NextToken: token }) })
+})
+
+Given('awscli が、`NextToken` の無い JSON を出力する', function (this: AssertWorld) {
+  installFakeOutput(sessionOf(this), { stdout: JSON.stringify({ ResultSet: { Rows: [] } }) })
 })
 
 When('MCP のクライアントが、標準入出力でサーバに接続する', async function (this: AssertWorld, block: string) {
@@ -437,4 +447,16 @@ Then('`no_such_tool` の呼び出しに、JSON-RPC のエラー -32602 を返す
 Then('標準エラーに、形式に違反する行の診断が 1 件だけ出力される', function (this: AssertWorld) {
   const errorLines = serverOf(sessionOf(this)).errorLines()
   assert.equal(errorLines.filter(line => line.startsWith('error: ')).length, 1, errorLines.join('\n'))
+})
+
+Then(/^どの結果も、structuredContent の `nextToken` が `([^`]+)` になる$/, function (this: AssertWorld, token: string) {
+  const calls = callsOf(sessionOf(this))
+  const names = calls.map(call => call.name)
+  assert.deepEqual(names.toSorted(compareStrings), PAGINATED_TOOL_NAMES.toSorted(compareStrings))
+  for (const call of calls) assert.equal(structuredOf(call)['nextToken'], token, call.name)
+})
+
+Then('結果の structuredContent に `nextToken` が無い', function (this: AssertWorld) {
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.ok(!Object.hasOwn(structured, 'nextToken'), JSON.stringify(structured))
 })

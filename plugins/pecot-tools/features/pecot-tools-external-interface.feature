@@ -429,3 +429,37 @@ Feature: 外部インタフェース
         {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "expired"}}
         """
       Then isError が true になり、結果の kind が auth-expired になる
+
+  @req-pecot-tools-external-interface-017
+  Rule: pecot-tools は、max_items で件数を制限した結果の続きのトークンを nextToken で返す
+
+    @component-integration
+    Scenario: 続きのページがあると、max_items を指定できる 13 個のツールは、nextToken を返す
+      Given awscli が、`NextToken` が `eyJuZXh0IjogMX0=` の JSON を出力する
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4", "max_items": 1}}
+        {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 1}}
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "max_items": 1}}
+        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"max_items": 1}}
+        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 1}}
+        {"name": "aws_logs_describe_log_groups", "arguments": {"max_items": 1}}
+        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "/aws/lambda/order-notifier", "max_items": 1}}
+        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "/aws/lambda/order-notifier", "max_items": 1}}
+        {"name": "aws_rds_describe_db_clusters", "arguments": {"max_items": 1}}
+        {"name": "aws_rds_describe_db_instances", "arguments": {"max_items": 1}}
+        {"name": "aws_rds_describe_events", "arguments": {"max_items": 1}}
+        {"name": "aws_scheduler_list_schedules", "arguments": {"max_items": 1}}
+        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1}}
+        """
+      Then どの結果も、structuredContent の `nextToken` が `eyJuZXh0IjogMX0=` になる
+
+    @component-integration
+    Scenario: 最後のページの結果には、nextToken を含めない
+      Given awscli が、`NextToken` の無い JSON を出力する
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4", "max_items": 1}}
+        """
+      Then 結果に isError が無い
+      Then 結果の structuredContent に `nextToken` が無い
