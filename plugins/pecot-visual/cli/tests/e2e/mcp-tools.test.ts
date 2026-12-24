@@ -1,10 +1,10 @@
 // CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
-// drawio_create / drawio_export（chromium 取得済みのみ）/ evidence_create / slide_dev / slide_page。slide_convert は数分かかるため含めない。
+// drawio_create / drawio_export（chromium 取得済みのみ）/ slide_dev / slide_page。slide_convert は数分かかるため含めない。
 // slide_dev の子プロセスの起動・ポートの占有と解放・孤児を残さないことは、deps 注入では観測できない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */
-import { existsSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { connect, createServer, type Server } from 'node:net'
 import path from 'node:path'
@@ -17,7 +17,6 @@ import { isChromiumInstalled } from '../../src/infra/playwright/chromium.js'
 import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
-import { buildPng } from '../_helpers/image-fixture.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, isReaped, makeTransport } from '../_helpers/mcp-stdio.js'
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 import { ignoreRejection } from '../../src/domain/_shared/ignore-rejection.js'
@@ -336,38 +335,6 @@ describe('MCP のツール (stdio)', () => {
       })
     }, { PECOTV_FORCE_PDF_FAIL: '1' })
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
-
-  it('`evidence_create` は、入力の仕様から xlsx を実際のファイルに書き出す', async () => {
-    // 成果物をファイルとして書くツールを実プロセスで 1 本通す（dist 経由のサーバが xlsx を残すかは、ここでしか見られない）。Chromium と LibreOffice は使わない。
-    await explains('`evidence_create` ツールのテストです。画像 1 枚を含む仕様を渡した場合に、エラーにならず、`out_path` へ空でない xlsx を書き出し、結果に項目数 1 と空の `skipped` を返すことを確認します。')
-    const imagePath = workDirectory('01-login.png')
-    const specPath = workDirectory('spec.json')
-    stepSync('画像 1 枚のエビデンスの仕様を書き出す', () => {
-      writeFileSync(imagePath, buildPng(80, 60))
-      writeFileSync(specPath, JSON.stringify({
-        title: 'MCP 経由のエビデンス',
-        createdDate: '2026-08-26',
-        items: [{ imagePath, caption: 'ログイン画面' }],
-      }), 'utf8')
-    })
-    const outPath = workDirectory('evidence.xlsx')
-
-    await withClient(async (client, readStderr) => {
-      const input = givenStepSync('callTool に渡す入力がある', () => [{ name: 'evidence_create', arguments: { input_path: specPath, out_path: outPath } }, { timeout: REQUEST_TIMEOUT_MS }] satisfies Parameters<typeof client.callTool>)
-      const called = await whenStep('仕様を指して evidence_create を呼ぶ', async () => await client.callTool(...input))
-      await attachFile('エビデンスの xlsx', outPath)
-
-      thenStepSync('エラーなく結果を返し、項目数が 1 で skipped が空になる', () => {
-        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        expect(structuredOf(called)).not.toHaveProperty('kind')
-        expect(dataOf(called)).toMatchObject({ event: 'result', outPath, items: 1, skipped: [] })
-      })
-      thenStepSync('書き出した xlsx が空でない', () => {
-        expect(existsSync(outPath)).toBe(true)
-        expect(statSync(outPath).size).toBeGreaterThan(0)
-      })
-    })
-  }, 60_000)
 
   it('`slide_create` が返すレイアウトは、宣言した分類の順に並び、同じ分類では stable が deprecated より先に来る', async () => {
     // 群化順も実プロセス経由で押さえる。スキル指示文は「分類を決めてから、その分類のレイアウトを数える」と書いており、並びが崩れると数える範囲がずれる。

@@ -1,12 +1,11 @@
-// pdftoppm で PDF を画素列にし、色ごとの位置を測る e2e 用の helper。
+// pdftoppm で PDF を画素列にし、色ごとの位置を測る helper。vitest を読まないので、Cucumber.js の step 定義からも使える。
 // 画素は RGB 各 1 バイトの P6 (binary) PPM で受ける。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
+import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-
-import { expect } from 'vitest'
 
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 
@@ -65,17 +64,16 @@ export function readPpm(filePath: string): PpmImage {
     while (offset < data.length && !isPpmSpace(data.at(offset))) offset += 1
     tokens.push(data.toString('ascii', start, offset))
   }
-  expect(tokens[0], `${filePath} が P6 形式ではない`).toBe('P6')
+  assert.equal(tokens[0], 'P6', `${filePath} が P6 形式ではない`)
   // 最大値の直後の空白 1 文字までがヘッダ。\r\n は 1 文字として飛ばす (1 バイトずれると RGB の位相が全滅する)。
-  expect(isPpmSpace(data.at(offset)), `${filePath} のヘッダ終端が空白ではない`).toBe(true)
+  assert.ok(isPpmSpace(data.at(offset)), `${filePath} のヘッダ終端が空白ではない`)
   let pixelStart = offset + 1
   if (data.at(offset) === 0x0D && data.at(pixelStart) === 0x0A) pixelStart += 1
   const width = Number(tokens[1])
   const height = Number(tokens[2])
   const pixels = data.subarray(pixelStart)
-  expect(tokens[3], `${filePath} の最大値が 255 ではない (1 チャネル 1 バイト前提)`).toBe('255')
-  expect(pixels.length, `${filePath} の画素列が ${String(width)}x${String(height)} の RGB に足りない`)
-    .toBeGreaterThanOrEqual(width * height * 3)
+  assert.equal(tokens[3], '255', `${filePath} の最大値が 255 ではない (1 チャネル 1 バイト前提)`)
+  assert.ok(pixels.length >= width * height * 3, `${filePath} の画素列が ${String(width)}x${String(height)} の RGB に足りない`)
   return { width, height, pixels }
 }
 
@@ -104,7 +102,7 @@ export function rasterize(pdfPath: string, outputDirectory: string): readonly st
     ['-r', String(RENDER_DPI), '-aa', 'no', '-aaVector', 'no', pdfPath, prefix],
     { encoding: 'utf8', timeout: CONVERT_TIMEOUT_MS },
   )
-  expect(result.status, `pdftoppm に失敗: ${result.stderr}`).toBe(0)
+  assert.equal(result.status, 0, `pdftoppm に失敗: ${result.stderr}`)
   return readdirSync(outputDirectory)
     .filter(name => name.endsWith('.ppm'))
     .toSorted(compareStrings)

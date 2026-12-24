@@ -513,6 +513,43 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
   })
 })
 
+// 矢尻の位置 (px)。枠は画像の右にあるので、矢印は左を向き、矢尻は図形の左端にある
+function arrowTipOf(shapes: readonly AnnotationShape[]): { readonly x: number, readonly y: number } | undefined {
+  const arrow = shapes.find(shape => shape.kind === 'arrow')
+  if (arrow === undefined) return undefined
+  const bottom = arrow.offsetYEmu + arrow.heightEmu
+  return { x: arrow.offsetXEmu / EMU_PER_PIXEL, y: (arrow.flipV ? arrow.offsetYEmu : bottom) / EMU_PER_PIXEL }
+}
+
+describe('buildEvidenceLayout — 吹き出しの矢印の指し先', () => {
+  const FIRST_BOX = { x: 0.3, y: 0.28, w: 0.22, h: 0.09 }
+
+  it('anchor が highlight の右辺の上にあると、矢印は highlight の右端の中央を指す', async () => {
+    await explains('吹き出しの矢印の指し先を求める `buildEvidenceLayout` のテストです。`anchor` が `highlight` の右辺の上にある場合も、矢尻が右端の縦の中央（499px, 176px）になることを確認します。')
+    const annotations = givenStepSync<readonly Annotation[]>('highlight と、その右辺の上を anchor とする吹き出しがある', () => [
+      { type: 'highlight', box: FIRST_BOX },
+      { type: 'callout', text: '検証用アカウントを入力する', anchor: { x: 0.52, y: 0.3 } },
+    ])
+    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
+    thenStepSync('矢尻が highlight の右端の縦の中央にある', () => {
+      expect(arrowTipOf(shapes)).toStrictEqual({ x: 499, y: 176 })
+    })
+  })
+
+  it('anchor を含む同じ面積の highlight が 2 つあると、矢印は先に記述した highlight の右端の中央を指す', async () => {
+    await explains('吹き出しの矢印の指し先を求める `buildEvidenceLayout` のテストです。同じ面積の 2 つの `highlight` が `anchor` を含む場合に、矢尻の位置が、先に記述した `highlight` の右端の縦の中央（499px, 176px）と一致することを確認します。')
+    const annotations = givenStepSync<readonly Annotation[]>('同じ面積の highlight が 2 つと、両方に含まれる anchor の吹き出しがある', () => [
+      { type: 'highlight', box: FIRST_BOX },
+      { type: 'highlight', box: { x: 0.4, y: 0.3, w: 0.22, h: 0.09 } },
+      { type: 'callout', text: '検証用アカウントを入力する', anchor: { x: 0.44, y: 0.33 } },
+    ])
+    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
+    thenStepSync('矢尻が先に記述した highlight の右端の縦の中央にある', () => {
+      expect(arrowTipOf(shapes)).toStrictEqual({ x: 499, y: 176 })
+    })
+  })
+})
+
 describe('buildEvidenceLayout — 吹き出しの枠と帯の幅', () => {
   it('行末をまたぐ英単語は、語の頭から次の行に送って枠の行数を数える', async () => {
     await explains('吹き出しの枠の高さを求める `buildEvidenceLayout` のテストです。行末をまたぐ英単語を含む文言を渡した場合に、英単語を分けずに次の行へ送った行数（3 行）で、枠の高さを決めることを確認します。')

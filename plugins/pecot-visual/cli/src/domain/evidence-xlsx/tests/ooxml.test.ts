@@ -20,12 +20,15 @@ import {
   buildSheetRelsXml,
   buildSheetXml,
   buildStylesXml,
+  buildWorkbookParts,
   buildWorkbookRelsXml,
   buildWorkbookXml,
   CELL_STYLE_ORDER,
   columnWidth,
   LABEL_COLUMN_WIDTH,
   mediaPartName,
+  PART_COMMAND_SHEET,
+  PART_STYLES,
   VALUE_COLUMN_WIDTH,
   XML_DECLARATION,
 } from '../ooxml.js'
@@ -1019,6 +1022,49 @@ describe('buildDrawingXml — 注記図形', () => {
           ['8', 'Callout 8'],
           ['9', 'Arrow 9'],
         ])
+    })
+  })
+})
+
+function commandParts(command: string): ReadonlyMap<string, string> {
+  const layout = buildEvidenceLayout({
+    title: 'T',
+    createdDate: '2026-08-17',
+    extraHeaders: [],
+    images: [{ item: { ...item('件数の確認'), command }, width: 800, height: 400 }],
+  })
+  return buildWorkbookParts(layout, ['png'])
+}
+
+describe('buildWorkbookParts — 実行コマンドのシート', () => {
+  it('「実行コマンド」シートのすべてのセルは、フォントが等幅の MS Gothic で、折り返しの指定を持たない', async () => {
+    await explains('「実行コマンド」シートの書式を作成する `buildWorkbookParts` のテストです。`command` に SQL を記述した場合に、シートのすべてのセルの書式が、等幅の MS Gothic のフォントを参照し、折り返しの指定を持たないことを確認します。')
+    const command = givenStepSync('3 行の SQL がある', () => 'SELECT status, count(*)\nFROM access_logs\nGROUP BY status')
+    const parts = whenStepSync('xlsx のパーツを作成する', () => commandParts(command))
+    thenStepSync('セルの書式が MS Gothic だけになり、折り返しの指定が無い', () => {
+      const styles = parts.get(PART_STYLES) ?? ''
+      const fonts = (/<fonts [^>]*>([\s\S]*?)<\/fonts>/.exec(styles)?.[1] ?? '').matchAll(/<name val="([^"]+)"\/>/g).map(match => match[1]).toArray()
+      const xfs = (/<cellXfs [^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '').matchAll(/<xf [^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g).map(match => match[0]).toArray()
+      const cellXfs = (parts.get(PART_COMMAND_SHEET) ?? '').matchAll(/<c r="[A-Z]+\d+" s="(\d+)"/g).map(match => xfs[Number(match[1])] ?? '').toArray()
+      expect(cellXfs).toHaveLength(5)
+      expect(new Set(cellXfs.map(xf => fonts[Number(/fontId="(\d+)"/.exec(xf)?.[1])]))).toStrictEqual(new Set(['MS Gothic']))
+      expect(cellXfs.filter(xf => xf.includes('wrapText'))).toStrictEqual([])
+    })
+  })
+
+  it('先頭が = や - の行は数式でない文字列のセルになり、行頭の空白はセルに残る', async () => {
+    await explains('「実行コマンド」シートのセルを作成する `buildWorkbookParts` のテストです。`=1`・`-- 集計`・行頭に空白 4 つがある行を記述した場合に、3 行とも記述どおりのインライン文字列になり、行頭に空白がある行に `xml:space="preserve"` が付くことを確認します。')
+    const command = givenStepSync('= で始まる行、- で始まる行、行頭に空白がある行の 3 行がある', () => '=1\n-- 集計\n    WHERE status = 200')
+    const parts = whenStepSync('xlsx のパーツを作成する', () => commandParts(command))
+    thenStepSync('3 行とも記述どおりのインライン文字列になり、数式が無い', () => {
+      const xml = parts.get(PART_COMMAND_SHEET) ?? ''
+      const cells = xml.matchAll(/<c r="(B[2-4])" s="\d+" t="(\w+)"><is>([\s\S]*?)<\/is><\/c>/g).map(match => match.slice(1)).toArray()
+      expect(cells).toStrictEqual([
+        ['B2', 'inlineStr', '<t>=1</t>'],
+        ['B3', 'inlineStr', '<t>-- 集計</t>'],
+        ['B4', 'inlineStr', '<t xml:space="preserve">    WHERE status = 200</t>'],
+      ])
+      expect(xml).not.toMatch(/<f[ >]/)
     })
   })
 })

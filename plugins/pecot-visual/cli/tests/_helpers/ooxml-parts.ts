@@ -1,12 +1,9 @@
 // 生成 xlsx を zip エントリから読み解くための共通観測ヘルパー。
-// integration (in-process) と e2e (実 CLI プロセス) の双方が同じ見方で
-// パーツを覗けるよう、名前空間表と解決手順だけをここに集約する。
+// vitest と features/ の step 定義が同じ見方でパーツを読めるよう、名前空間表と解決手順だけを持つ。
 // 「何が入っているべきか」の期待結果は各テストの主張なので持ち込まない。
 //
 // XPath は prefix 必須。sheet1.xml / workbook.xml は既定名前空間つき文書なので
 // prefix なしの `//c` はヒットしない。
-
-import { expect } from 'vitest'
 
 import type { XmlDocument } from '../../src/domain/_shared/ports.js'
 import { XmldomXmlEngine } from '../../src/infra/pptx-ooxml/xml-engine.js'
@@ -53,14 +50,4 @@ sheet1.xml の inline string を出現順に読む (行の昇順 → 列の昇�
 */
 export function inlineStringTexts(sheet: Readonly<XmlDocument>): readonly string[] {
   return sheet.selectNodes('//s:c/s:is/s:t', OOXML_NS).map(node => node.text())
-}
-
-/**
-stdout が単一行 JSON であることも含めて読む (--json の 1 イベント 1 行契約)。
-*/
-export function readSingleJsonEvent(stdout: string): Record<string, unknown> {
-  const lines = stdout.trim().split('\n').filter(line => line.length > 0)
-  expect(lines).toHaveLength(1)
-  // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りを narrowing
-  return JSON.parse(lines[0] ?? '') as Record<string, unknown>
 }

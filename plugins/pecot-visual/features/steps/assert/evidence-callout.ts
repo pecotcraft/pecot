@@ -1,18 +1,15 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import type { CalloutShape, EvidenceImageSource, EvidenceLayout, ImagePlacement } from '../../../cli/src/domain/evidence-xlsx/layout.js'
-import { buildEvidenceLayout, EMU_PER_PIXEL, ROW_HEIGHT_PX } from '../../../cli/src/domain/evidence-xlsx/layout.js'
-import { buildDrawingXml } from '../../../cli/src/domain/evidence-xlsx/ooxml.js'
-import { Writable } from 'node:stream'
-
-import { errorData, executeEvidenceCreate } from '../../../cli/src/commands/evidence-xlsx/create.js'
+import type { CalloutShape, EvidenceLayout, ImagePlacement } from '../../../cli/src/domain/evidence-xlsx/layout.js'
+import { EMU_PER_PIXEL, ROW_HEIGHT_PX } from '../../../cli/src/domain/evidence-xlsx/layout.js'
+import { PART_DRAWING } from '../../../cli/src/domain/evidence-xlsx/ooxml.js'
 import type { Annotation } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
-
-import { generateCommandWorkbook, hasCommandState } from './evidence-command.js'
+import type { DraftImage } from './evidence-create.js'
+import { draftPartOf, draftWorkbookOf, useDraftSpecs } from './evidence-create.js'
 
 const ANCHOR = { x: 0.44, y: 0.33 }
 const POINTS_TO_PX = 96 / 72
@@ -20,31 +17,15 @@ const POINTS_TO_PX = 96 / 72
 const MIN_LINE_HEIGHT_PX = 14
 const MIN_SHAPE_SIZE_PX = 1
 
-interface CalloutState {
-  images: readonly EvidenceImageSource[]
-  layout?: EvidenceLayout
-  drawingXml?: string
-  spec?: unknown
-  pending?: Annotation[]
-  failure?: Readonly<Record<string, unknown>>
-}
+// 同じ画像の highlight。anchor の Given が、吹き出しの注記と合わせて仕様 JSON にする
+const highlights = new WeakMap<AssertWorld, Annotation[]>()
 
-const states = new WeakMap<AssertWorld, CalloutState>()
-
-function stateOf(world: AssertWorld): CalloutState {
-  const state = states.get(world)
-  if (state === undefined) throw new Error('先に Given で画像と注記を用意してください')
-  return state
-}
-
-function imageWith(annotations: readonly Annotation[], height = 600): EvidenceImageSource {
+function imageWith(annotations: readonly Annotation[], height = 600): DraftImage {
   return { item: { imagePath: '/img/shot.png', caption: 'キャプション', annotations }, width: 960, height }
 }
 
-function layoutOf(world: AssertWorld): EvidenceLayout {
-  const { layout } = stateOf(world)
-  if (layout === undefined) throw new Error('先に When で配置を決めてください')
-  return layout
+function useImages(world: AssertWorld, ...images: readonly DraftImage[]): void {
+  useDraftSpecs(world, { spec: images })
 }
 
 function calloutsOf(placement: Readonly<ImagePlacement>): readonly CalloutShape[] {
@@ -52,7 +33,7 @@ function calloutsOf(placement: Readonly<ImagePlacement>): readonly CalloutShape[
 }
 
 function firstPlacement(world: AssertWorld): ImagePlacement {
-  const placement = layoutOf(world).placements[0]
+  const placement = draftWorkbookOf(world).layout.placements[0]
   if (placement === undefined) throw new Error('画像の配置がありません')
   return placement
 }
@@ -76,49 +57,31 @@ function callout(text: string, anchor: { readonly x: number, readonly y: number 
 }
 
 Given('表示幅 960px の画像に、指し先 \\(0.44, 0.33) の吹き出しの注記が 1 つある', function (this: AssertWorld) {
-  states.set(this, { images: [imageWith([callout('検証用アカウントを入力する')])] })
+  useImages(this, imageWith([callout('検証用アカウントを入力する')]))
 })
 
 Given('枠の幅に 1 行で収まらない文言の注記がある', function (this: AssertWorld) {
-  states.set(this, {
-    images: [imageWith([
-      callout('短い文言', { x: 0.5, y: 0.2 }),
-      callout('この欄に検証用のアカウントの名前を入力し、送信のボタンを押して画面の切り替わりを確認する', { x: 0.5, y: 0.7 }),
-    ])],
-  })
+  useImages(this, imageWith([
+    callout('短い文言', { x: 0.5, y: 0.2 }),
+    callout('この欄に検証用のアカウントの名前を入力し、送信のボタンを押して画面の切り替わりを確認する', { x: 0.5, y: 0.7 }),
+  ]))
 })
 
-Given('指し先 \\(0.44, 0.33) の吹き出しの注記がある', function (this: AssertWorld) {
-  states.set(this, { images: [imageWith([callout('検証用アカウントを入力する')])] })
+Given('指し先（`anchor`）が \\(0.44, 0.33) の吹き出しの注記がある', function (this: AssertWorld) {
+  useImages(this, imageWith([callout('検証用アカウントを入力する')]))
 })
 
 Given('1 枚の画像に、指し先の高さが近い吹き出しの注記が 3 つある', function (this: AssertWorld) {
-  states.set(this, {
-    images: [imageWith([
-      callout('上', { x: 0.2, y: 0.3 }),
-      callout('下', { x: 0.6, y: 0.32 }),
-      callout('中', { x: 0.4, y: 0.31 }),
-    ])],
-  })
+  useImages(this, imageWith([
+    callout('上', { x: 0.2, y: 0.3 }),
+    callout('下', { x: 0.6, y: 0.32 }),
+    callout('中', { x: 0.4, y: 0.31 }),
+  ]))
 })
 
 Given('画像の下端の近くを指す吹き出しの注記が並び、最後の枠の下端が画像の下端より下にある', function (this: AssertWorld) {
   const annotations = ['注記 A', '注記 B', '注記 C', '注記 D'].map((text, offset) => callout(text, { x: 0.5, y: 0.9 + offset * 0.02 }))
-  states.set(this, { images: [imageWith(annotations, 160), imageWith([], 300)] })
-})
-
-Given('吹き出しの注記に box を記述した仕様 JSON がある', function (this: AssertWorld) {
-  states.set(this, {
-    images: [],
-    spec: {
-      title: '注記の確認',
-      createdDate: '2026-12-15',
-      items: [{
-        imagePath: '/img/shot.png',
-        annotations: [{ type: 'callout', text: 'ここ', box: { x: 0.5, y: 0.1, w: 0.3, h: 0.1 }, anchor: ANCHOR }],
-      }],
-    },
-  })
+  useImages(this, imageWith(annotations, 160), imageWith([], 300))
 })
 
 function highlight(box: { readonly x: number, readonly y: number, readonly w: number, readonly h: number }): Annotation {
@@ -127,62 +90,20 @@ function highlight(box: { readonly x: number, readonly y: number, readonly w: nu
 
 const INNER_BOX = { x: 0.3, y: 0.28, w: 0.22, h: 0.09 }
 
-Given('表示の大きさが 960×540px の画像に、highlight の box \\{x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
-  states.set(this, { images: [], pending: [highlight(INNER_BOX)] })
+Given(/^表示の大きさが 960×540px の画像に、(?:赤枠（`highlight`）|highlight )の box `\{x: 0\.30, y: 0\.28, w: 0\.22, h: 0\.09\}` がある$/, function (this: AssertWorld) {
+  highlights.set(this, [highlight(INNER_BOX)])
 })
 
-Given('表示の大きさが 960×540px の画像に、外側の highlight の box \\{x: 0.10, y: 0.10, w: 0.60, h: 0.50} がある', function (this: AssertWorld) {
-  states.set(this, { images: [], pending: [highlight({ x: 0.1, y: 0.1, w: 0.6, h: 0.5 })] })
+Given('表示の大きさが 960×540px の画像に、外側の highlight の box `\\{x: 0.10, y: 0.10, w: 0.60, h: 0.50}` がある', function (this: AssertWorld) {
+  highlights.set(this, [highlight({ x: 0.1, y: 0.1, w: 0.6, h: 0.5 })])
 })
 
-Given('その内側に、highlight の box \\{x: 0.30, y: 0.28, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
-  stateOf(this).pending?.push(highlight(INNER_BOX))
-})
-
-Given('その後に、同じ面積の highlight の box \\{x: 0.40, y: 0.30, w: 0.22, h: 0.09} がある', function (this: AssertWorld) {
-  stateOf(this).pending?.push(highlight({ x: 0.4, y: 0.3, w: 0.22, h: 0.09 }))
+Given('その内側に、highlight の box `\\{x: 0.30, y: 0.28, w: 0.22, h: 0.09}` がある', function (this: AssertWorld) {
+  highlights.get(this)?.push(highlight(INNER_BOX))
 })
 
 Given('同じ画像に、anchor \\({float}, {float}) の注釈がある', function (this: AssertWorld, x: number, y: number) {
-  const state = stateOf(this)
-  state.images = [imageWith([...state.pending ?? [], callout('検証用アカウントを入力する', { x, y })], 540)]
-})
-
-When('xlsx の配置を決める', function (this: AssertWorld, _block: string) {
-  const state = stateOf(this)
-  state.layout = buildEvidenceLayout({ title: '注記の確認', createdDate: '2026-12-15', extraHeaders: [], images: state.images })
-})
-
-When('xlsx を生成する', function (this: AssertWorld, _block: string) {
-  // 「実行コマンド」シートのシナリオも同じ文の When を使う
-  if (hasCommandState(this)) {
-    generateCommandWorkbook(this)
-    return
-  }
-  const state = stateOf(this)
-  state.layout = buildEvidenceLayout({ title: '注記の確認', createdDate: '2026-12-15', extraHeaders: [], images: state.images })
-  state.drawingXml = buildDrawingXml(state.layout.placements)
-})
-
-When('evidence_create を実行する', async function (this: AssertWorld, _block: string) {
-  const state = stateOf(this)
-  const discard = new Writable({
-    write: (_chunk, _encoding, done) => {
-      done()
-    },
-  })
-  try {
-    await executeEvidenceCreate({ input: 'spec.json', out: 'out.xlsx' }, {
-      stdout: discard,
-      stderr: discard,
-      readFile: () => Promise.resolve(JSON.stringify(state.spec)),
-      lintText: () => Promise.resolve([]),
-      writeWorkbook: () => Promise.reject(new Error('writeWorkbook must not be called')),
-    })
-  }
-  catch (error: unknown) {
-    state.failure = errorData(error)
-  }
+  useImages(this, imageWith([...highlights.get(this) ?? [], callout('検証用アカウントを入力する', { x, y })], 540))
 })
 
 Then('注記の枠の左端は画像の右端より右にあり、枠の縦の中心は指し先の高さにそろう', function (this: AssertWorld) {
@@ -238,10 +159,8 @@ function drawnShapes(xml: string): readonly DrawnShape[] {
 }
 
 Then('枠の左辺の中点から指し先へ向かう矢尻付きの線が描画される', function (this: AssertWorld) {
-  const { drawingXml } = stateOf(this)
-  if (drawingXml === undefined) throw new Error('先に When で drawing を作ってください')
   const placement = firstPlacement(this)
-  const shapes = drawnShapes(drawingXml)
+  const shapes = drawnShapes(draftPartOf(this, PART_DRAWING))
   const box = shapes.find(shape => shape.name === 'Callout')
   const arrow = shapes.find(shape => shape.name === 'Arrow')
   if (box === undefined || arrow === undefined) throw new Error(`吹き出しと矢印の図形がそろいません: ${shapes.map(shape => shape.name).join(', ')}`)
@@ -256,9 +175,7 @@ Then('枠の左辺の中点から指し先へ向かう矢尻付きの線が描�
 })
 
 function arrowTipPx(world: AssertWorld): { readonly x: number, readonly y: number } {
-  const { drawingXml } = stateOf(world)
-  if (drawingXml === undefined) throw new Error('先に When で drawing を作ってください')
-  const arrow = drawnShapes(drawingXml).find(shape => shape.name === 'Arrow')
+  const arrow = drawnShapes(draftPartOf(world, PART_DRAWING)).find(shape => shape.name === 'Arrow')
   if (arrow === undefined) throw new Error('矢印の図形がありません')
   return { x: px(arrow.flipH ? arrow.x : arrow.x + arrow.cx), y: px(arrow.flipV ? arrow.y : arrow.y + arrow.cy) }
 }
@@ -287,7 +204,7 @@ Then('3 つの枠は互いに重ならず、指し先の高さの順に上から
 })
 
 Then('次の項目のキャプションの行は、最後の枠の下端より下にある', function (this: AssertWorld) {
-  const layout = layoutOf(this)
+  const layout = draftWorkbookOf(this).layout
   const [first, second] = layout.placements
   if (first === undefined || second === undefined) throw new Error('画像の配置が 2 つありません')
   const imageTop = rowTopPx(layout, first.anchor.row + 1)
@@ -296,14 +213,5 @@ Then('次の項目のキャプションの行は、最後の枠の下端より�
   assert.deepEqual(
     { belowImage: lastBottom > first.anchor.displayHeightPx, captionBelowCallouts: nextCaptionTop > imageTop + lastBottom },
     { belowImage: true, captionBelowCallouts: true },
-  )
-})
-
-Then('invalid-spec になり、items[0].annotations[0].box が未知のキーとして列挙される', function (this: AssertWorld) {
-  const { failure } = stateOf(this)
-  const detail = typeof failure?.['detail'] === 'string' ? failure['detail'] : ''
-  assert.deepEqual(
-    { reason: failure?.['reason'], errors: detail.split('\n').map(line => line.trim()).filter(line => line.startsWith('- ')) },
-    { reason: 'invalid-spec', errors: ['- items[0].annotations[0].box: unknown key'] },
   )
 })

@@ -287,22 +287,7 @@ entries:
         note: 'EvidenceSpec のファイルと同じディレクトリに `evidence.xlsx` を作ります。'
     default_notes:
       out_path: '省くと、`input_path` と同じディレクトリの `evidence.xlsx` に書きます。'
-    behaviors:
-      - id: PV-EVIDENCE-CREATE-01
-        pattern: event
-        statement: '`input_path` を渡して呼ぶと、EvidenceSpec の順に画像を貼った xlsx を書き、`outPath` にそのパスを載せた成功の応答を返します'
-      - id: PV-EVIDENCE-CREATE-02
-        pattern: event
-        statement: '貼れない画像が EvidenceSpec に含まれると、その画像を飛ばし、飛ばした画像と理由を `skipped` に載せます'
-      - id: PV-EVIDENCE-CREATE-03
-        pattern: unwanted
-        statement: 'もし題・見出し・注釈が文面の規則に反するなら、何も書かずに `text-violation` の失敗を返し、違反の全件を `violations` に載せます'
-      - id: PV-EVIDENCE-CREATE-04
-        pattern: unwanted
-        statement: 'もし `input_path` の中身を JSON として読めないなら、`invalid-json` の失敗を返します'
-      - id: PV-EVIDENCE-CREATE-05
-        pattern: unwanted
-        statement: 'もし `input_path` のファイルが無いなら、`input-not-found` の失敗を返します'
+    behaviors: []
   PV-FILE-BRIEF:
     summary: 編集したページの layout に当たる参照の YAML から、規約の節を原文のまま返します。PostToolUse のフックが呼びます。
     arguments:

@@ -24,7 +24,6 @@ import {
 } from '../../_helpers/ooxml-parts.js'
 import { readZipEntries } from '../../_helpers/zip-entries.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { attachAtTestEnd } from '../../_helpers/attach.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
@@ -426,8 +425,7 @@ describe('evidence_create — 注記の描画', () => {
 })
 
 describe('evidence_create — ヘッダー・キャプション・並び順の指定', () => {
-  it('items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-01')
+  it('items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない', async () => {
     // ファイル名の自然順ではなく spec の宣言順（03 → 01 → 02）が No. と縦並び順になる。
     // caption は 2 件目だけ明示する（全件省略だと、明示を無視して常に stem を使う実装も通ってしまう）。
     await explains('画像の並び順と見出しのテストです。`items` を宣言した順に `No.` の通し番号と画像が並び、`caption` を省略した画像にはファイル名が、明示した画像にはその文言が使われることを確認します。')
