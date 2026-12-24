@@ -513,13 +513,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       qualifier: '省くと、`$LATEST` です。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01
-        pattern: event
-        statement: '`function_name` を渡して呼ぶと、awscli の `lambda get-function-configuration` を実行し、JSON 出力の項目を最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02
-        pattern: event
-        statement: '`qualifier` を渡して呼ぶと、そのバージョンまたはエイリアスの設定を取得します'
+    behaviors: []
   PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS:
     summary: Lambda のイベントソースマッピングを一覧にします。
     arguments:
