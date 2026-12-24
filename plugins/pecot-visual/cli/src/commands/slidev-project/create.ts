@@ -258,7 +258,7 @@ async function generateTalk(
     await rm(staging, { recursive: true, force: true })
     if (dependencies.signal?.aborted === true || error instanceof SlideCreateRuntimeError) throw error
     throw new SlideCreateRuntimeError(
-      `creating the talk-dir failed: ${formatError(error)} (fix: specify a project_dir in a directory that you can write to)`,
+      `creating the talk-dir failed: ${formatError(error)} (fix: check the free disk space, and specify a project_dir in a directory that you can write to)`,
       'copy-failed',
     )
   }

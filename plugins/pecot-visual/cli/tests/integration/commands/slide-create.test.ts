@@ -389,7 +389,7 @@ describe('runSlideCreate の組み立ての失敗', () => {
     )))
     thenStepSync('copy-failed の理由と、元の原因と、対処の方法がある', () => {
       expect(rejected).toMatchObject({ reason: 'copy-failed' })
-      expect(String(rejected)).toMatch(/ENOSPC.*\(fix: specify a project_dir/u)
+      expect(String(rejected)).toMatch(/ENOSPC.*\(fix: check the free disk space, and specify a project_dir/u)
     })
   })
 

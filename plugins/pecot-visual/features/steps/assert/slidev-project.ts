@@ -372,5 +372,5 @@ Then(/^結果の `detail` に、`package\.json` のあるテーマのディレ�
 })
 
 Then('結果の `detail` に、書き込みの権限があるディレクトリの中の `project_dir` を指定することが記載される', function (this: AssertWorld) {
-  assertGuide(this, /\(fix: specify a project_dir in a directory that you can write to\)/)
+  assertGuide(this, /\(fix: check the free disk space, and specify a project_dir in a directory that you can write to\)/)
 })
