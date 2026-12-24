@@ -542,6 +542,9 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         ("libs/actions/src/board-sync.ts", {"pecot-actions:test-features-github"}),
         ("actions/board-sync/action.yml", {"pecot-actions:test-features-github"}),
         ("actions/board-sync/dist/index.mjs", {"pecot-actions:test-features-github"}),
+        # lint-dist のシナリオは、project.json の command と、build が dist を消す処理を実行する。
+        ("libs/actions/project.json", {"pecot-actions:test-features-github"}),
+        ("libs/actions/bin/clean-distribution.ts", {"pecot-actions:test-features-github"}),
         # pecot-workflow のシナリオは、PR に画像を添付するツールが起動する github-ops だけを読む。
         (
             "actions/workflows/pecot-github-ops.yml",
