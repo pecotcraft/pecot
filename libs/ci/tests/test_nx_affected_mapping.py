@@ -529,19 +529,29 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     [
-        # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-workflow のシナリオだけが読む。
-        ("actions/workflows/pecot-review.yml", {"pecot-workflow:test-features-github"}),
-        (".github/workflows/pecot-review.yml", {"pecot-workflow:test-features-github"}),
-        ("libs/actions/src/board-sync.ts", {"pecot-workflow:test-features-github"}),
-        ("actions/board-sync/action.yml", {"pecot-workflow:test-features-github"}),
-        ("actions/board-sync/dist/index.mjs", {"pecot-workflow:test-features-github"}),
+        # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-actions のシナリオが読む。
+        ("actions/workflows/pecot-review.yml", {"pecot-actions:test-features-github"}),
+        (".github/workflows/pecot-review.yml", {"pecot-actions:test-features-github"}),
+        ("libs/actions/src/board-sync.ts", {"pecot-actions:test-features-github"}),
+        ("actions/board-sync/action.yml", {"pecot-actions:test-features-github"}),
+        ("actions/board-sync/dist/index.mjs", {"pecot-actions:test-features-github"}),
+        # pecot-workflow のシナリオは、PR に画像を添付するツールが起動する github-ops だけを読む。
+        (
+            "actions/workflows/pecot-github-ops.yml",
+            {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
+        ),
+        (
+            "actions/github-ops/dist/index.mjs",
+            {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
+        ),
         ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
-        # シナリオの実行の仕組みは、テスト環境につなぐどちらのテストスイートも読む。
+        # シナリオの実行の仕組みは、テスト環境につなぐどのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
             {
+                "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
                 "pecot-workflow:test-features-github",
             },
@@ -913,29 +923,53 @@ _PECOTV_TEST_LANES = {
             # sandbox-sweep.sh は、CI の test-features-github の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (
                 "plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-                {"pecot-workflow:test-mcp", "pecot-workflow:test-features-github"},
+                {
+                    "pecot-workflow:test-mcp",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             # 写しを更新するスクリプトと sandbox-ops.yml の元は、CI の test-features-github の job が実行して読む (#1445)。
             (
                 "libs/ci/bin/sandbox-workflows-sync.sh",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
+                {
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             (
                 "libs/ci/src/sandbox-ops.yml",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
+                {
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             # リポを作成・削除するスクリプトと、リポの元のファイルは、CI の test-features-github の job が実行して読む (#1469)。
             (
                 "libs/ci/bin/sandbox-repo.sh",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
+                {
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             (
                 "libs/ci/src/sandbox-repo/README.md",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
+                {
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             (
                 "libs/ci/src/sandbox-repo-ruleset.json",
-                {"ci:test-lib", "pecot-workflow:test-features-github"},
+                {
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
             ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-mcp"}),
             # pnpm の解決のファイルは Globals が test・test-release に引く。

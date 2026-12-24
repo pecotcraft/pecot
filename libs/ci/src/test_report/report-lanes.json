@@ -171,6 +171,18 @@
     "results": "libs/actions/test-results/test-lib/allure-results"
   },
   {
+    "project": "pecot-actions",
+    "target": "test-features",
+    "plugin": "pecot-actions",
+    "results": "libs/actions/test-results/test-features/allure-results"
+  },
+  {
+    "project": "pecot-actions",
+    "target": "test-features-github",
+    "plugin": "pecot-actions",
+    "results": "libs/actions/test-results/test-features-github/allure-results"
+  },
+  {
     "project": "interface-spec",
     "target": "test-lib",
     "results": "libs/interface-spec/test-results/test-lib/allure-results"

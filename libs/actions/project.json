@@ -48,6 +48,8 @@
       "executor": "nx:run-commands",
       "inputs": [
         "default",
+        "!{projectRoot}/features/**/*.feature",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/actions/**/*",
         "^production",
         "runtime",
@@ -112,6 +114,7 @@
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/plugins/pecot-workflow/interface/github-issue-surface.json",
         "default",
+        "!{projectRoot}/features/**/*",
         "{workspaceRoot}/actions/**/*",
         "^production",
         "runtime",
@@ -134,6 +137,72 @@
       "options": {
         "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/actions"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/actions/workflows/**/*",
+        "!{workspaceRoot}/actions/workflows/**/*.md",
+        "{workspaceRoot}/actions/github-ops/dist/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/templates/app/manifest.json",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "sharedGlobals",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は actions/workflows/ のワークフローと、commit した actions/github-ops/dist を読み込む。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "libs/actions"
+      }
+    },
+    "test-features-github": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["install"],
+      "inputs": [
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/**/*.md",
+        "!{projectRoot}/features/**/*.feature",
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-diff.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/sandbox-diff-items.json",
+        "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
+        "{workspaceRoot}/libs/ci/bin/sandbox-repo.sh",
+        "{workspaceRoot}/libs/ci/src/sandbox-repo/**/*",
+        "{workspaceRoot}/libs/ci/src/sandbox-repo-settings.json",
+        "{workspaceRoot}/libs/ci/src/sandbox-repo-ruleset.json",
+        "{workspaceRoot}/libs/ci/src/sandbox-repo-config.json",
+        "{workspaceRoot}/libs/ci/src/sandbox-ops.yml",
+        "{workspaceRoot}/actions/workflows/**/*",
+        "!{workspaceRoot}/actions/workflows/**/*.md",
+        "{workspaceRoot}/actions/*/action.yml",
+        "{workspaceRoot}/actions/*/dist/**/*",
+        "{workspaceRoot}/.github/workflows/pecot-*.yml",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/actions/features" },
+        { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
+        "sharedGlobals",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
+      "metadata": {
+        "description": "features/ の @system-integration の Scenario を、テスト環境のリポで Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
+      },
+      "options": {
+        "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-actions"
       }
     },
     "nx-release-publish": {

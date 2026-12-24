@@ -14,8 +14,8 @@ import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
-const TEMPLATES = path.resolve(import.meta.dirname, '../../../cli/workflows')
-const MANIFEST = path.resolve(import.meta.dirname, '../../../cli/templates/app/manifest.json')
+const TEMPLATES = path.resolve(import.meta.dirname, '../../../../../actions/workflows')
+const MANIFEST = path.resolve(import.meta.dirname, '../../../../../plugins/pecot-workflow/cli/templates/app/manifest.json')
 // commit してある github-ops の action の本体。runner と同じに、node で起動する
 const GITHUB_OPS_ACTION = path.resolve(import.meta.dirname, '../../../../../actions/github-ops/dist/index.mjs')
 const GITHUB_OPS_USES = '/actions/github-ops@'
@@ -77,7 +77,7 @@ function stateOf(world: World): ConditionState {
 
 function readTemplate(name: string): Workflow {
   const file = path.join(TEMPLATES, `${name}.yml`)
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- cli/workflows/ の下のファイルだけを読む
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- actions/workflows/ の下のファイルだけを読む
   const text = readFileSync(file, 'utf8')
   return WORKFLOW.parse(parse(text))
 }

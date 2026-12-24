@@ -9,14 +9,14 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import type { CreatedItem } from '../../../../../libs/scenario-runs/src/domain/stream.js'
-import { closeCreated } from '../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
-import { requireSandboxGhCall } from '../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
-import type { SandboxTarget } from '../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
-import { retryOnServerErrorSync } from '../../../../../libs/scenario-runs/src/infra/server-error.js'
+import type { AssertWorld } from '../cucumber/assert/world.js'
+import type { CreatedItem } from '../domain/stream.js'
+import { closeCreated } from '../infra/sandbox-snapshot.js'
+import { requireSandboxGhCall } from '../infra/sandbox-target.js'
+import type { SandboxTarget } from '../infra/sandbox-target.js'
+import { retryOnServerErrorSync } from '../infra/server-error.js'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..')
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45

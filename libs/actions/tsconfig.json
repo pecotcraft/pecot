@@ -24,6 +24,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/**/*", "tests/**/*", "bin/**/*.ts", "vitest.config.ts"],
+  "include": ["src/**/*", "tests/**/*", "bin/**/*.ts", "features/**/*.ts", "vitest.config.ts"],
   "exclude": ["coverage", "node_modules"]
 }

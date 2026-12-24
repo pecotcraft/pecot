@@ -1,7 +1,7 @@
 import { setParallelCanAssign } from '@cucumber/cucumber'
 
-import { canAssign } from '../../../../../libs/scenario-runs/src/domain/parallel-assign.js'
-import { hasSecondEnvironment, setSecondEnvironmentScenarios } from '../../../../../libs/scenario-runs/src/cucumber/assert/second-environment.js'
+import { canAssign } from '../domain/parallel-assign.js'
+import { hasSecondEnvironment, setSecondEnvironmentScenarios } from '../cucumber/assert/second-environment.js'
 
 interface Pickle {
   readonly steps: readonly { readonly text: string }[]

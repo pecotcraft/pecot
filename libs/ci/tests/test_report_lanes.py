@@ -39,6 +39,8 @@ _INCLUDED = [
     "ja-writing:test-features",
     "ja-writing:test-lib",
     "nx-release:test-lib",
+    "pecot-actions:test-features",
+    "pecot-actions:test-features-github",
     "pecot-actions:test-lib",
     "pecot-coordinator:eval-records",
     "pecot-coordinator:test-skills",
