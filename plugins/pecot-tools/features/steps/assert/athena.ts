@@ -7,6 +7,7 @@ import { Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
 import { awscliCalls, callsOf, installFakeOutput, lastCallOf, resultOf, sessionOf, structuredOf } from './session.js'
+import { structuredValue } from './structured-content.js'
 
 const QUERY_ID_OPTION = '--query-execution-id'
 const QUERY_STRING_OPTION = '--query-string'
@@ -21,15 +22,6 @@ const completedQueryIds = new WeakMap<AssertWorld, string>()
 
 function installQueryExecution(world: AssertWorld, execution: Readonly<Record<string, unknown>>): void {
   installFakeOutput(sessionOf(world), { stdout: JSON.stringify({ QueryExecution: execution }) })
-}
-
-/**
-structuredContent の中の値。path は `QueryExecution.Status.State` のように、キーを `.` でつないだもの
-*/
-export function structuredValue(world: AssertWorld, path: string): unknown {
-  let value: unknown = structuredOf(lastCallOf(sessionOf(world)))
-  for (const key of path.split('.')) value = isRecord(value) ? Reflect.get(value, key) : undefined
-  return value
 }
 
 /**
@@ -94,14 +86,6 @@ Then(/^結果の structuredContent の `([\w.]+)` に、値が `(\w+)` の行が
   assert.ok(rows.some(row => isDeepStrictEqual(row, [{ VarCharValue: expected }])), `行: ${JSON.stringify(rows)}`)
   // 応答に ID が無く、テストダブルも ID を判定しないので、awscli に渡った ID を Given の ID と比べる
   assert.equal(receivedQueryId(this), completedQueryIds.get(this))
-})
-
-Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
-  assert.equal(String(structuredValue(this, path)), expected)
-})
-
-Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` を含む$/, function (this: AssertWorld, path: string, expected: string) {
-  assert.ok(String(structuredValue(this, path)).includes(expected))
 })
 
 Given(/^Athena が、開始したクエリの ID として `([\w-]+)` を返す$/, function (this: AssertWorld, id: string) {

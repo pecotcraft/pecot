@@ -166,15 +166,33 @@ export function removeAws(session: Session): void {
   applyEnvironment(session, { PATH: scenarioDirectory(session, 'empty-path') })
 }
 
+interface FakeOutput {
+  readonly stdout?: string
+  readonly stderr?: string
+  readonly exitCode?: number
+}
+
+function writeFakeOutput(directory: string, name: string, output: FakeOutput): void {
+  writeFileSync(path.join(directory, `${name}.stdout`), output.stdout ?? '')
+  writeFileSync(path.join(directory, `${name}.stderr`), output.stderr ?? '')
+  writeFileSync(path.join(directory, `${name}.exit`), String(output.exitCode ?? 0))
+}
+
 /**
-指定した出力を返す awscli のテストダブルにする
+指定した出力を返す awscli のテストダブルにする。byOption を渡すと、option の値が outputs のキーと同じ呼び出しにはその出力を返す
 */
-export function installFakeOutput(session: Session, output: { readonly stdout?: string, readonly stderr?: string, readonly exitCode?: number }): void {
+export function installFakeOutput(
+  session: Session,
+  output: FakeOutput,
+  byOption?: { readonly option: string, readonly outputs: Readonly<Record<string, FakeOutput>> },
+): void {
   const directory = scenarioDirectory(session, 'fixtures')
-  writeFileSync(path.join(directory, 'generated.stdout'), output.stdout ?? '')
-  writeFileSync(path.join(directory, 'generated.stderr'), output.stderr ?? '')
-  writeFileSync(path.join(directory, 'generated.exit'), String(output.exitCode ?? 0))
-  installFakeAws(session, { fixture: 'generated', fixtureDir: directory })
+  writeFakeOutput(directory, 'generated', output)
+  const outputs = Object.entries(byOption?.outputs ?? {})
+  for (const [value, valueOutput] of outputs) {
+    writeFakeOutput(directory, `generated@${value.replaceAll(/[^\w.-]/g, '_')}`, valueOutput)
+  }
+  installFakeAws(session, { fixture: 'generated', fixtureDir: directory, ...(byOption !== undefined && { fixtureOption: byOption.option }) })
 }
 
 export function fakeOf(session: Session): FakeAwsEnvironment {

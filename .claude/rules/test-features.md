@@ -25,6 +25,9 @@ plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあ�
 - When の step に doc string を付け、起点への入力を書く。起点がスキルなら子のセッションへの依頼の文、利用者が打つコマンドならその行を書く。ほかの step の文は起点に入力しない
 - 子のエージェントを起動する Scenario には `@eval` を付ける。`@eval` は `@system` と一緒にだけ付ける
 - step 定義は Cucumber.js の `Given`・`When`・`Then` で書き、包む層を作らない
+- step 定義のファイルは、確認する対象の種類（AWS のリソースなど）ごとに 1 つ作成する。Feature ごとには作成しない（[Step Organization](https://github.com/cucumber/docs/blob/main/content/docs/gherkin/step-organization.md)）
+  - 例: ログのイベントを確認する step は、ツールが 2 つあっても、`log-events.ts` だけに定義する
+  - 複数の種類に共通する step は、共通のファイルに定義する（例: `structured-content.ts`）
 - `@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
 
 ```gherkin

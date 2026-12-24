@@ -5,8 +5,8 @@ import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { structuredValue } from './athena.js'
 import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { structuredValue } from './structured-content.js'
 
 const LIST_SUBCOMMAND = 'list-schedules'
 const GET_SUBCOMMAND = 'get-schedule'

@@ -40,6 +40,10 @@ export interface FakeAwsOptions {
   */
   readonly fixtureDir?: string
   /**
+  fixture を値で選ぶオプションの名前（`--qualifier` など）。`<fixture>@<値>` が無ければ `<fixture>` を使う。
+  */
+  readonly fixtureOption?: string
+  /**
   SIGTERM を受けるまで応答しない。
 
   `exitWhenFile` と同時に true にしてはならない。
@@ -158,6 +162,7 @@ export function fakeAwsEnvironment(options: Readonly<FakeAwsOptions> = {}): Fake
       FAKE_AWS_CALL_LOG: callLogPath,
       FAKE_AWS_PID_FILE: pidFilePath,
       ...(options.fixture !== undefined && { FAKE_AWS_FIXTURE: options.fixture }),
+      ...(options.fixtureOption !== undefined && { FAKE_AWS_FIXTURE_OPTION: options.fixtureOption }),
       ...((options.hang === true) && { FAKE_AWS_HANG: '1' }),
       ...((options.exitWhenFile === true) && { FAKE_AWS_EXIT_WHEN_FILE: releasePath }),
       ...(options.sleepSeconds !== undefined && { FAKE_AWS_SLEEP_SECONDS: String(options.sleepSeconds) }),
