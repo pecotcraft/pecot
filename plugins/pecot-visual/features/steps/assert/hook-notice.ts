@@ -17,13 +17,13 @@ const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
 // 違反の文を 1 つの文字列で書くと、このファイルが文章の規則に違反する
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
-const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ )/
+const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ |\[[^\]]+\] )/
 const OMITTED = /^\s*Truncated at \d+ bytes: (\d+) more violations not shown\.$/
 
 const talks = new WeakMap<AssertWorld, string>()
 const written = new WeakMap<AssertWorld, Map<string, string>>()
 
-function talkOf(world: AssertWorld): string {
+export function talkOf(world: AssertWorld): string {
   const talk = talks.get(world)
   if (talk === undefined) throw new Error('先に Given で talk-dir を作成してください')
   return talk
@@ -32,6 +32,27 @@ function talkOf(world: AssertWorld): string {
 async function placeTalk(world: AssertWorld, prepareTheme?: (theme: string) => void): Promise<void> {
   talks.set(world, await createTalkDirectory(world, { name: 'talk', ...prepareTheme !== undefined && { prepareTheme } }))
   useInProcess(world)
+}
+
+/**
+talk-dir が無ければ作成する
+*/
+export async function ensureTalk(world: AssertWorld): Promise<string> {
+  if (!talks.has(world)) await placeTalk(world)
+  return talkOf(world)
+}
+
+/**
+build した MCP サーバを、hooks.json のフックに記述された入力で呼び出す
+*/
+export function useInstalledHook(world: AssertWorld): void {
+  useCaller(world, async (name, input) => {
+    const hook = postWriteHooks().find(candidate => candidate['tool'] === name)
+    if (hook === undefined) throw new Error(`hooks.json の PostToolUse に ${name} のフックがありません`)
+    const filled = hookInput(hook['input'], { 'tool_input.file_path': String(input['file_path']), 'cwd': String(input['cwd']) })
+    assert.deepEqual(filled, input)
+    return await withServer(world, async client => await client.callTool({ name, arguments: filled }, { timeout: CALL_TIMEOUT_MS }))
+  })
 }
 
 function write(world: AssertWorld, name: string, file: string, text: string): void {
@@ -82,7 +103,7 @@ function whenEdited(edit: string, apply: (world: AssertWorld) => void): void {
   })
 }
 
-function noticeOf(world: AssertWorld): string {
+export function noticeOf(world: AssertWorld): string {
   const output = structuredOf(world)['hookSpecificOutput']
   return isRecord(output) ? String(output['additionalContext']) : ''
 }
@@ -94,16 +115,9 @@ export function assertNoticed(world: AssertWorld, expected: readonly string[]): 
 
 // ---- 事前条件 ----
 
-// build した MCP サーバを、hooks.json のフックに記述された入力で呼び出す
 Given('talk-dir のテーマは、見出しの文字数の上限を、規則 `text-constraints\\/max-chars` で定めている', async function (this: AssertWorld) {
   await placeTalk(this)
-  useCaller(this, async (name, input) => {
-    const hook = postWriteHooks().find(candidate => candidate['tool'] === name)
-    if (hook === undefined) throw new Error(`hooks.json の PostToolUse に ${name} のフックがありません`)
-    const filled = hookInput(hook['input'], { 'tool_input.file_path': String(input['file_path']), 'cwd': String(input['cwd']) })
-    assert.deepEqual(filled, input)
-    return await withServer(this, async client => await client.callTool({ name, arguments: filled }, { timeout: CALL_TIMEOUT_MS }))
-  })
+  useInstalledHook(this)
 })
 
 Given('talk-dir のテーマは、規則 `text-constraints\\/max-chars` の重大度を `warn` に指定している', async function (this: AssertWorld) {

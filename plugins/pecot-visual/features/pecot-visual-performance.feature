@@ -11,3 +11,12 @@ Feature: 性能
         {"file_path": "/work/docs/note.md", "cwd": "/work"}
         """
       Then 実行中のツールが完了する前に、結果の `additionalContext` に `no-ai-hype-expressions` が記載される
+
+    @component-integration
+    Scenario: ほかのツールの実行中に参照の YAML を編集すると、file_validate は、ツールの完了を待たずに、違反を返す
+      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
+      When エージェントが、テーマの `references/plain.yaml` から必須の項目 `category` を削除し、フックが次の入力で `file_validate` を実行する
+        """
+        {"file_path": "<talk-dir>/node_modules/<テーマ>/references/plain.yaml", "cwd": "<talk-dir>"}
+        """
+      Then 実行中のツールが完了する前に、結果の `additionalContext` に `category` が必須であることが記載される
