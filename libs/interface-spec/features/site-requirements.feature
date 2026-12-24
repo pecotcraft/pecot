@@ -34,10 +34,11 @@ Feature: 公開サイトの要件
       And 終了コードが 1 になる
 
   @req-site-requirements-002
-  Rule: Feature の名前が製品・MCP のツール・Action・スキルの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下に表示する
+  Rule: Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した製品の共通仕様のページに、Feature の名前の見出しの下に表示する
     製品の名前は、`targets.json` の名前にする。
     MCP のツールと Action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
+    pecot-actions のワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
     `.feature` を配置した製品は、`.feature` のパスで決める。`plugins/<名前>/` の下は `<名前>` の製品、`libs/actions/` の下は pecot-actions にする。
 
     @component-integration
@@ -89,6 +90,17 @@ Feature: 公開サイトの要件
       And どのページの「機能要件」の表にも `req-a-001` は出ない
 
     @component-integration
+    Scenario: Feature の名前が `pecot-review` の要件を、pecot-review のページに表示する
+      Given 一時のリポに `actions/workflows/pecot-review.yml` がある
+      And `libs/actions/features/pecot-review.feature` の Feature の名前が `pecot-review` で、その Rule に要件の識別子がある
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then pecot-review のページの「機能要件」の表に、その要件の行がある
+      And pecot-actions の共通仕様のページに、`pecot-review` の見出しと、その要件の行が無い
+
+    @component-integration
     Scenario: Feature の名前が `例外処理` の要件を、pecot-tools の共通仕様のページに、`例外処理` の見出しの下に表示する
       Given 一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている
       And その Feature の Rule に、要件の識別子がある
@@ -137,3 +149,18 @@ Feature: 公開サイトの要件
         requirements.js が test-report/requirements.json を読む
         """
       Then どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される
+
+  @req-site-requirements-003
+  Rule: 公開サイトに、pecot-actions のワークフローごとのページと、ワークフローの一覧のページがある
+
+    @component-integration
+    Scenario: 4 つのワークフローのページを作成する
+      Given 一時のリポの `actions/workflows/` に、`pecot-board-sync.yml` と `pecot-github-ops.yml` がある
+      And 同じディレクトリに、`pecot-handoff.yml` と `pecot-review.yml` がある
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
+      And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
+      And pecot-actions の「ワークフロー一覧」のページに、4 つのページへのリンクがある
