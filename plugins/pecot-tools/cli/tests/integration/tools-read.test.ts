@@ -158,7 +158,7 @@ const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp と、Rule に合意し直したツールは空。
 */
 const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
-  aws_sts_get_caller_identity: ['PT-AWS-STS-GET-CALLER-IDENTITY-01'],
+  aws_sts_get_caller_identity: [],
   aws_lambda_list_functions: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-01'],
   aws_lambda_get_function_configuration: ['PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01'],
   aws_lambda_list_event_source_mappings: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01'],
