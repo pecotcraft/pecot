@@ -1684,22 +1684,7 @@ entries:
         note: '`dev` のプロファイルの認可が承認されたかどうかを確かめます。'
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
-    behaviors:
-      - id: PT-AWS-SSO-LOGIN-STATUS-01
-        pattern: event
-        statement: '承認が済んでから呼ぶと、`state` が `completed` の応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-02
-        pattern: state
-        statement: '承認を待っている間、`state` が `pending` で、承認前であることを示す応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-03
-        pattern: unwanted
-        statement: 'もし `aws_sso_login` で認可を開始していないなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-04
-        pattern: unwanted
-        statement: 'もし認可が失敗していたなら、失敗の種別と awscli の出力を含む応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-05
-        pattern: unwanted
-        statement: 'もし認可が 10 分以内に完了しなかったなら、`kind` `timeout` の失敗を返します'
+    behaviors: []
   PT-AWS-STS-GET-CALLER-IDENTITY:
     summary: プロファイルが指す ID のアカウント・ユーザー ID・ARN を返します。
     arguments:

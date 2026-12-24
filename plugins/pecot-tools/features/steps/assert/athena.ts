@@ -44,10 +44,10 @@ Then('結果の structuredContent の `QueryExecution.QueryExecutionId` が、�
   assert.equal(structuredValue(this, 'QueryExecution.QueryExecutionId'), received[received.indexOf(QUERY_ID_OPTION) + 1])
 })
 
-Then(/^結果の structuredContent の `([\w.]+)` が `(\w+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
+Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
   assert.equal(String(structuredValue(this, path)), expected)
 })
 
-Then(/^結果の structuredContent の `([\w.]+)` が `(\w+)` を含む$/, function (this: AssertWorld, path: string, expected: string) {
+Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` を含む$/, function (this: AssertWorld, path: string, expected: string) {
   assert.ok(String(structuredValue(this, path)).includes(expected))
 })
