@@ -8,6 +8,7 @@ import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
+import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
 import type { CreatedItem } from '../domain/stream.js'
@@ -290,6 +291,7 @@ interface BranchFile {
   readonly file: string
   readonly content: string
   readonly sha?: string | undefined
+  readonly message?: string
 }
 
 /**
@@ -298,7 +300,7 @@ interface BranchFile {
 async function branchWithFile(world: AssertWorld, input: BranchFile): Promise<string> {
   const target = sandboxOf(world)
   await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch: input.branch, from_branch: input.from })
-  const message = `cuj: ${input.file} を置く`
+  const message = input.message ?? `cuj: ${input.file} を置く`
   if (input.file.startsWith(`${WORKFLOW_DIRECTORY}/`)) {
     putWorkflowFile(target.repo, { file: input.file, content: input.content, message, branch: input.branch, sha: input.sha })
     return branchHead(target.repo, input.branch)
@@ -668,6 +670,13 @@ Given('Issue と、その番号で終わる紐づけの無いブランチがあ�
   exportValue(this, 'CUJ_BRANCH', branch)
 })
 
+Given('紐づくブランチの無い Issue がある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const issue = await createIssue(this, 'ブランチを作成する Issue', 'シナリオのテストの、ブランチを作成する Issue です。')
+  remember(this, 'issue', 'CUJ_ISSUE', issue)
+  exportValue(this, 'CUJ_BRANCH', `${target.branchPrefix}/${String(issue)}`)
+})
+
 async function reviewBranch(world: AssertWorld, name: string, file: string, content: string, sha?: string): Promise<void> {
   const target = sandboxOf(world)
   const state = stateOf(world)
@@ -694,6 +703,59 @@ Given('pecot-review.yml を変えるブランチがある', async function (this
   const installed = stateOf(this).installed.get('pecot-review')
   if (installed === undefined) throw new Error('先に「テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする」の Given を書いてください')
   await reviewBranch(this, 'review-template', `${WORKFLOW_DIRECTORY}/pecot-review.yml`, `${installed}# cuj: pecot-review.yml を変える\n`, blobSha(installed))
+})
+
+// pecot-review.yml の job の step の run を、runner と同じ環境変数で実行できるスクリプトにする
+function writeStepScript(world: AssertWorld, step: string, file: string, environment: Readonly<Record<string, string>>): void {
+  const workflow: unknown = parse(readFileSync(path.join(REPO_ROOT, 'actions', 'workflows', 'pecot-review.yml'), 'utf8'))
+  const found = arrayIn(valueAt(workflow, 'jobs.review.steps'), 'steps').find(entry => valueAt(entry, 'name') === step)
+  const run = valueAt(found, 'run')
+  if (typeof run !== 'string') throw new TypeError(`pecot-review.yml に、run のある ${step} の step がありません`)
+  const exports = Object.entries(environment).map(([name, value]) => `export ${name}='${value.replaceAll('\'', String.raw`'\''`)}'\n`)
+  writeFileSync(path.join(workDirectory(world), file), `${exports.join('')}${run}`)
+}
+
+// bot のコメントでは job が実行されないので、コメントした人の名前には、書き込みの権限を持つ人を使用する。
+// CI の App のトークンでは collaborators の一覧に人が出ないので、このリポの contributor の権限を 1 人ずつ読む。
+function personWithWrite(repository: string): string {
+  const logins = gh(['api', 'repos/pecotcraft/pecot/contributors?per_page=100', '--jq', '.[] | select(.type == "User") | .login']).split('\n').filter(login => login !== '')
+  const found = logins.find(login => ['admin', 'write'].includes(gh(['api', `repos/${repository}/collaborators/${login}/permission`, '--jq', '.permission']).trim()))
+  if (found === undefined) throw new Error(`テスト環境のリポ ${repository} に、書き込みの権限を持つ人がいません`)
+  return found
+}
+
+async function commentOnPull(world: AssertWorld, pull: number, body: string): Promise<Comment> {
+  const target = sandboxOf(world)
+  await callGithub(world, 'add_issue_comment', { owner: target.owner, repo: repositoryName(target), issue_number: pull, body })
+  const comment = issueComments(world, pull).find(entry => entry.body === body)
+  if (comment === undefined) throw new Error(`PR #${String(pull)} に、投稿したコメントがありません`)
+  return comment
+}
+
+Given('レビューの対象の PR と、その PR に投稿された `@pecotbot review` のコメントがある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const branch = `${target.branchPrefix}/review-request`
+  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-request.md', content: '# 依頼\n\nレビューを依頼する変更です。\n', message: 'cuj: レビューの対象のファイルを追加する [skip ci]' })
+  const pull = await createPull(this, 'レビューを依頼する', branch, 'main', 'シナリオのテストの、レビューの対象の PR です。')
+  const { id } = await commentOnPull(this, pull, '@pecotbot review')
+  const createdAt = gh(['api', `repos/${target.repo}/issues/comments/${String(id)}`, '--jq', '.created_at']).trim()
+  remember(this, 'pr', 'CUJ_PR', pull)
+  remember(this, 'comment', 'CUJ_COMMENT', id)
+  const common = { GITHUB_REPOSITORY: target.repo, GITHUB_OUTPUT: path.join(workDirectory(this), 'check-the-pr.output') }
+  writeStepScript(this, 'Check the PR', 'check-the-pr.sh', { ...common, PR: String(pull), COMMENTER: personWithWrite(target.repo), COMMENT_AT: createdAt })
+  writeStepScript(this, 'Acknowledge the request', 'acknowledge-the-request.sh', { ...common, COMMENT_ID: String(id) })
+})
+
+Given('レビューを起動せずに開いた PR があり、bot が投稿した指摘の一覧のコメントがある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const branch = `${target.branchPrefix}/review-push`
+  // 先頭の commit に [skip ci] があると、GitHub は PR を開いたときの run を作成しない
+  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-first.md', content: '# 最初の変更\n\nレビュー済みの変更です。\n', message: 'cuj: 最初の変更を追加する [skip ci]' })
+  const pull = await createPull(this, 'レビュー済みの PR に push する', branch, 'main', 'シナリオのテストの、指摘の一覧がある PR です。')
+  remember(this, 'pr', 'CUJ_PR', pull)
+  exportValue(this, 'CUJ_BRANCH', branch)
+  const comment = await commentOnPull(this, pull, '## Findings\n\n指摘はありません。')
+  if (!comment.isBot) throw new TypeError(`指摘の一覧のコメントを投稿したのが bot でなく ${comment.login} です。GH_TOKEN に GitHub App のトークンを設定してください`)
 })
 
 Given('親と子の draft の PR がある', async function (this: AssertWorld) {
@@ -795,6 +857,22 @@ Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word
 Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word} の値に {string} を含む', function (this: AssertWorld, index: number, key: string, expected: string) {
   const actual = textOf(valueAt(opsResult(this, index), key))
   if (!actual.includes(expected)) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行の PECOT_RESULT の ${key} に ${expected} がありません: ${actual}`)
+})
+
+Then('渡した名前のブランチが、テスト環境のリポの Issue に紐づく', function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const issue = numberOf(this, 'issue')
+  const branch = `${target.branchPrefix}/${String(issue)}`
+  const linked = gh(['issue', 'develop', '--list', String(issue), '-R', target.repo])
+  if (linked.split('\n').every(line => line.split('\t', 1)[0] !== branch)) throw new Error(`Issue #${String(issue)} に紐づくブランチの中に ${branch} がありません: ${linked}`)
+})
+
+Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT の設定が、テスト環境のリポの設定と同じになる', function (this: AssertWorld, index: number) {
+  const settings = ghJson(['api', `repos/${sandboxOf(this).repo}`])
+  const result = valueAt(opsResult(this, index), 'result')
+  const names = ['default_branch', 'delete_branch_on_merge']
+  const different = names.filter(name => valueAt(result, name) === undefined || valueAt(result, name) !== valueAt(settings, name))
+  if (different.length > 0) throw new Error(`PECOT_RESULT の ${different.join('・')} が、テスト環境のリポの設定と違います: ${JSON.stringify(result)}`)
 })
 
 Then('pecot-github-ops.yml の {int} 件目の実行のログに、秘密鍵の値が出力されない', function (this: AssertWorld, index: number) {
@@ -946,4 +1024,16 @@ Then('pecot-review.yml のレビューで、検証用の PR のレビューの�
   if (stopped.length !== 1 || missing.length > 0) {
     throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個で、欠けた語は ${missing.join(', ') || 'なし'} です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
   }
+})
+
+Then('pecot-review.yml の PR の確認の結果が、レビューする判定になる', function (this: AssertWorld) {
+  requireCommandSucceeded(this)
+  const output = readFileSync(path.join(workDirectory(this), 'check-the-pr.output'), 'utf8')
+  if (!output.split('\n').includes('ok=true')) throw new Error(`Check the PR の step の出力の ok が true でありません: ${output}`)
+})
+
+Then('テスト環境のリポのコメントに、eyes のリアクションが付く', function (this: AssertWorld) {
+  const endpoint = `repos/${sandboxOf(this).repo}/issues/comments/${String(numberOf(this, 'comment'))}/reactions`
+  const contents = ghJson(['api', endpoint, '--jq', '[.[].content]'])
+  if (!Array.isArray(contents) || !contents.includes('eyes')) throw new Error(`コメントに eyes のリアクションがありません: ${JSON.stringify(contents)}`)
 })

@@ -51,6 +51,7 @@
         "!{projectRoot}/features/**/*.feature",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/actions/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
         "^production",
         "runtime",
         "env",
@@ -148,6 +149,14 @@
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/actions/github-ops/dist/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/templates/app/manifest.json",
+        "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "sharedGlobals",
@@ -192,6 +201,14 @@
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/actions/features" },
         { "runtime": "git --version" },
@@ -202,7 +219,7 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system-integration の Scenario を、テスト環境のリポで Cucumber.js で実行する。@github の無い Scenario は、一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
+        "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-actions"

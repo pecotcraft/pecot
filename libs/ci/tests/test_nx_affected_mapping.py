@@ -415,6 +415,8 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
                     "pecot-actions:test-lib",
+                    "pecot-actions:test-features",
+                    "pecot-actions:test-features-github",
                     "pecot-coordinator:test-skills",
                     "interface-spec:test-lib",
                     "interface-spec:test-docs",

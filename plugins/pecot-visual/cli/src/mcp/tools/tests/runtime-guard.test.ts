@@ -151,11 +151,24 @@ describe('slide ツールへの接続: 実行時依存をインストールで�
     })
   })
 
-  it.for<{ name: string, id: string, build: () => ToolDefinition, toolArguments: Record<string, unknown> }>([
-    { name: 'slide_sync', id: 'PV-SLIDE-SYNC-09', build: () => slideSyncTool(undefined, failingRuntime), toolArguments: { dir: MINIMAL_TALK } },
-    { name: 'slide_dev', id: 'PV-SLIDE-DEV-09', build: () => slideDevTool(undefined, failingRuntime), toolArguments: { dir: MINIMAL_TALK } },
-  ])('$name は、talk-dir を変更せずに失敗を返す', async ({ name, id, build, toolArguments }, context) => {
-    await verifies(context, id)
+  it('slide_sync は、talk-dir を変更せずに失敗を返す', async (context) => {
+    await verifies(context, 'PV-SLIDE-SYNC-09')
+    await explains('`slide_sync` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、talk-dir を変更しないことを確認します。')
+    const tool = givenStepSync('npm install が失敗する slide_sync がある', () => withOutputCheck(slideSyncTool(undefined, failingRuntime)))
+    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(MINIMAL_TALK))
+
+    const result = await whenStep('最小のデッキで slide_sync を呼ぶ', async () => await tool.handler({ dir: MINIMAL_TALK }, CALL))
+
+    thenStepSync('失敗を返し、talk-dir が変わらない', () => {
+      expectInstallFailure(result, 'slide_sync')
+      expect(snapshotTree(MINIMAL_TALK)).toEqual(before)
+    })
+  })
+
+  it.for<{ name: string, build: () => ToolDefinition, toolArguments: Record<string, unknown> }>([
+    { name: 'slide_dev', build: () => slideDevTool(undefined, failingRuntime), toolArguments: { dir: MINIMAL_TALK } },
+    { name: 'slide_convert', build: () => slideConvertTool(undefined, failingRuntime), toolArguments: { project_dir: MINIMAL_TALK } },
+  ])('$name は、talk-dir を変更せずに失敗を返す', async ({ name, build, toolArguments }) => {
     await explains(`\`${name}\` のテストです。実行時依存をインストールできない場合に、\`runtime-install-failed\` の失敗を返し、talk-dir を変更しないことを確認します。`)
     const tool = givenStepSync(`npm install が失敗する ${name} がある`, () => withOutputCheck(build()))
     const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(MINIMAL_TALK))
@@ -164,19 +177,6 @@ describe('slide ツールへの接続: 実行時依存をインストールで�
 
     thenStepSync('失敗を返し、talk-dir が変わらない', () => {
       expectInstallFailure(result, name)
-      expect(snapshotTree(MINIMAL_TALK)).toEqual(before)
-    })
-  })
-
-  it('slide_convert は、talk-dir を変更せずに失敗を返す', async () => {
-    await explains('`slide_convert` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、talk-dir を変更しないことを確認します。')
-    const tool = givenStepSync('npm install が失敗する slide_convert がある', () => withOutputCheck(slideConvertTool(undefined, failingRuntime)))
-    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(MINIMAL_TALK))
-
-    const result = await whenStep('最小のデッキで slide_convert を呼ぶ', async () => await tool.handler({ project_dir: MINIMAL_TALK }, CALL))
-
-    thenStepSync('失敗を返し、talk-dir が変わらない', () => {
-      expectInstallFailure(result, 'slide_convert')
       expect(snapshotTree(MINIMAL_TALK)).toEqual(before)
     })
   })

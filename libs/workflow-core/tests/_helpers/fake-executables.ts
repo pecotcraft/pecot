@@ -9,7 +9,8 @@
 // - prependToPath(bin) は、process.env.PATH の先頭に bin を足す。
 // - 元へ戻すのは、useIsolatedEnvironment の afterEach。
 // - readFakeCalls(bin, name) は、呼ばれた引数の列を返す。1 呼び出しが 1 要素になる。
-// 呼び出しは bin/name.calls に、1 行ずつ JSON の配列で記録される。
+// - readFakeTokens(bin, name) は、呼ばれたときの GH_TOKEN を、readFakeCalls と同じ順で返す。
+// 呼び出しは bin/name.calls に、1 行ずつ JSON の配列で記録される。GH_TOKEN は bin/name.tokens に、1 行ずつ記録される。
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -20,14 +21,14 @@ function shellQuote(value: string): string {
 }
 
 /**
-bin/<name> に sh の実行ファイルを置く。呼び出しの引数は bin/<name>.calls に JSON 配列で 1 行ずつ追記する
+bin/<name> に sh の実行ファイルを置く。呼び出しの引数は bin/<name>.calls に JSON 配列で、GH_TOKEN は bin/<name>.tokens に、1 行ずつ追記する
 */
 export function installFakeExecutable(bin: string, name: string, body: string): string {
   // テストの共通の操作なので、関数の中に step を持つ。name は gh・nx などの固定の名前で、実行ごとに変わらない
   return stepSync(`${name} のテストダブルを置く`, () => {
     const callsFile = path.join(bin, `${name}.calls`)
     // 引数の JSON 化は sh だけで行い、node には依存しない。二重引用符とバックスラッシュはエスケープする
-    const record = `{ printf '['; first=1; for a in "$@"; do e=$(printf '%s' "$a" | sed -e 's/\\\\/\\\\\\\\/g' -e 's/"/\\\\"/g'); if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s"' "$e"; done; printf ']\\n'; } >> ${shellQuote(callsFile)}\n`
+    const record = `{ printf '['; first=1; for a in "$@"; do e=$(printf '%s' "$a" | sed -e 's/\\\\/\\\\\\\\/g' -e 's/"/\\\\"/g'); if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s"' "$e"; done; printf ']\\n'; } >> ${shellQuote(callsFile)}\nprintf '%s\\n' "$GH_TOKEN" >> ${shellQuote(path.join(bin, `${name}.tokens`))}\n`
     const target = path.join(bin, name)
     writeFileSync(target, `#!/bin/sh\n${record}${body}`)
     chmodSync(target, 0o755)
@@ -58,4 +59,9 @@ export function readFakeCalls(bin: string, name: string): readonly (readonly str
   const lines = existsSync(callsFile) ? readFileSync(callsFile, 'utf8').split('\n') : []
   // eslint-disable-next-line no-restricted-syntax -- 自分で書いた文字列配列の JSON。直後に使うだけ
   return lines.filter(line => line !== '').map(line => JSON.parse(line) as readonly string[])
+}
+
+export function readFakeTokens(bin: string, name: string): readonly string[] {
+  const tokensFile = path.join(bin, `${name}.tokens`)
+  return existsSync(tokensFile) ? readFileSync(tokensFile, 'utf8').split('\n').slice(0, -1) : []
 }

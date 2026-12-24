@@ -12,6 +12,7 @@ const run = promisify(execFile)
 const surfacesSchema = z.record(z.string(), z.unknown())
 const entrySchema = z.object({ name: z.string(), surfaces: surfacesSchema }).loose()
 const entriesSchema = z.object({ entries: z.array(entrySchema) }).loose()
+const WORKFLOW = /^actions\/workflows\/([^/]+)\.yml$/u
 const projectSchema = z.object({ name: z.string(), tags: z.array(z.string()).default([]) }).loose()
 const PLUGIN_TAG = 'type:plugin'
 const SKILL = /^plugins\/([^/]+)\/skills\/([^/]+)\/SKILL\.md$/u
@@ -36,7 +37,8 @@ async function loadProjects(root: string, products: ReadonlySet<string>): Promis
 }
 
 // サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name。
-// スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前、project は project.json の name
+// スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前、project は project.json の name。
+// pecot-actions のワークフローは actions/workflows/<名前>.yml のファイル名
 export async function loadSubjects(root: string): Promise<Subject[]> {
   const { targets, findings } = validateTargets(await loadJson(path.join(root, TARGETS_PATH)))
   if (targets === undefined) throw new LoadError(findings.map(finding => formatFinding(finding)).join('; '))
@@ -52,10 +54,12 @@ export async function loadSubjects(root: string): Promise<Subject[]> {
       subjects.push({ kind: 'item', product: name, name: entry.name, label })
     }
   }
-  const files = await tracked(root, 'plugins')
+  const files = [...await tracked(root, 'plugins'), ...await tracked(root, 'actions/workflows')]
   for (const file of files) {
     const match = SKILL.exec(file)
     if (match?.[1] !== undefined && match[2] !== undefined) subjects.push({ kind: 'skill', product: match[1], name: match[2], label: 'skill' })
+    const workflow = WORKFLOW.exec(file)?.[1]
+    if (workflow !== undefined) subjects.push({ kind: 'workflow', product: 'pecot-actions', name: workflow, label: 'workflow' })
   }
   const products = new Set(Object.keys(targets.plugins))
   const projects = await loadProjects(root, products)

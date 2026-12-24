@@ -54,22 +54,6 @@ export function makeTransport(
 }
 
 /**
-プロセスが消えているか (kill(pid, 0) が ESRCH を返すか)。
-
-終了ルートは、stdin EOF を features/ の外部インタフェース、SIGTERM を mcp-tools.test.ts が確かめる。
-そのため判定はここに 1 本だけ置く。
-*/
-export function isReaped(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return false
-  }
-  catch (error: unknown) {
-    return error instanceof Error && 'code' in error && error.code === 'ESRCH'
-  }
-}
-
-/**
 子プロセスの stderr を読み切り、溜めた内容を取り出す関数を返す。
 
 pipe した stderr を誰も読まないとパイプバッファが埋まった時点で子が write で block する。
