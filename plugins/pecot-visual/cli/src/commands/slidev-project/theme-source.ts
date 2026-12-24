@@ -12,7 +12,7 @@ export function absoluteSpec(spec: Readonly<ThemeSpec>, currentDirectory: string
 }
 
 /**
-talk-dir の package.json に書く spec。`file:` は talk-dir からの相対にする。
+Slidev のプロジェクトの package.json に書く spec。`file:` は Slidev のプロジェクトからの相対にする。
 */
 export function packageSpec(theme: string, spec: Readonly<ThemeSpec>, projectDirectory: string): string {
   if (spec.kind !== 'file') return theme

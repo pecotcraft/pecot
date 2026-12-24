@@ -21,7 +21,7 @@ const rule: Rule.RuleModule = {
     },
     schema: [],
     messages: {
-      missingDiagram: 'diagram file not found: {{xmlSrc}} ({{filePath}}) (fix: write xmlSrc as a path from public/ of the talk-dir)',
+      missingDiagram: 'diagram file not found: {{xmlSrc}} ({{filePath}}) (fix: write xmlSrc as a path from public/ of the Slidev project)',
       noDiagram: 'steps[{{index}}].marker.cell is set, but there is no diagram (diagramContent.xmlSrc or steps[].diagram.xmlSrc)',
       invalidDiagram: 'cannot parse diagram {{xmlSrc}}: {{reason}}',
       invalidCell: 'cannot resolve steps[{{index}}].marker.cell in diagram {{xmlSrc}}: {{cell}} ({{reason}})',
@@ -52,7 +52,7 @@ const rule: Rule.RuleModule = {
       ) {
         return;
       }
-      // talk-dir の外（slides.md が無い）では public/ を決められない
+      // Slidev のプロジェクトの外（slides.md が無い）では public/ を決められない
       const slidesFile = findSlidesFile(path.resolve(filePath));
       if (!slidesFile) {
         return;

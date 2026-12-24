@@ -122,11 +122,11 @@ export function dependencyRoots(): readonly string[] {
 }
 
 /**
-talk-dir から張る `node_modules` symlink の実体を解決する。
+Slidev のプロジェクトから張る `node_modules` symlink の実体を解決する。
 
 依存ルート（create / sync が deps で受けた値）→ 永続層の順に、代表パッケージがその配下から引けるかで選ぶ。
 */
-export function resolveTalkDirectoryNodeModules(dependencyRoot: string): string | undefined {
+export function resolveProjectDirectoryNodeModules(dependencyRoot: string): string | undefined {
   const runtimeRoot = runtimeDependencyRoot()
   const roots = runtimeRoot === undefined ? [dependencyRoot] : [dependencyRoot, runtimeRoot]
   for (const root of roots) {
@@ -178,8 +178,8 @@ export const DEPENDENCY_RECOVERY_HINT = 'call `slide_create`, `slide_sync`, `sli
 `package.json` を引くのは、exports を経由せずにパッケージの実在だけを見るため。
 `@slidev/cli` は bin を exports に載せていない。
 
-`@slidev/client` を含めるのは、talk-dir の symlink 先としての妥当性も同じ集合で見るため
-（resolveTalkDirectoryNodeModules）。
+`@slidev/client` を含めるのは、Slidev のプロジェクトの symlink 先としての妥当性も同じ集合で見るため。
+この確認は resolveProjectDirectoryNodeModules が行う。
 slidev build はこの `node_modules` から client を引くので、client を欠くツリーは依存ルートとして使えない。
 */
 export const RUNTIME_DEPENDENCY_PROBES: readonly string[] = [

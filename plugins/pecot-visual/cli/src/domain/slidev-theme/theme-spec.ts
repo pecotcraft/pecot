@@ -1,4 +1,4 @@
-// talk-dir の package.json が書くテーマの取得元（spec）を解釈する。
+// Slidev のプロジェクトの package.json が書くテーマの取得元（spec）を解釈する。
 // ブランチ名と SHA はタグの書式でないので拒む。タグと同じ名前のブランチは、取得側が `refs/tags/<tag>` を指定して区別する。
 
 export type ThemeSpec

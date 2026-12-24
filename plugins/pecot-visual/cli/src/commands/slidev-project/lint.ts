@@ -1,6 +1,6 @@
-// slide_lint ツールのファサード。既存 talk-dir 全体（`pages/**/*.md` +
+// slide_lint ツールのファサード。既存の Slidev のプロジェクト全体（`pages/**/*.md` +
 // `slides.md`）を、本体の assets/slidev の eslint で lint する。
-// 規則と寸法は、talk-dir が参照するテーマの宣言を slide_theme と同じ手順で解釈した結果を使う。
+// 規則と寸法は、Slidev のプロジェクトが参照するテーマの宣言を slide_theme と同じ手順で解釈した結果を使う。
 //
 // DI と二段例外型は slidev-project/sync.ts のパターンを踏襲する。実体ロジックは
 // domain/slidev-project/lint.ts、eslint 起動は infra/slidev-project/eslint-runner.ts。
@@ -27,7 +27,7 @@ import { ChildProcessEslintRunner } from '../../infra/slidev-project/eslint-runn
 import {
   listSkippedSymlinkPageDirectories,
   hasSlidesMd,
-  talkDirectoryExists,
+  projectDirectoryExists,
 } from '../../infra/slidev-project/fs.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { executeSlideTheme } from './theme.js'
@@ -98,11 +98,11 @@ async function runActionLint(
     {
       assetsDirectory,
       deckLintConfig: path.join(assetsDirectory, 'deck-lint.env.config.js'),
-      readLint: async (talkDirectory) => {
-        const { data } = await executeSlideTheme({ dir: talkDirectory }, { files: new NodeThemeFiles() })
+      readLint: async (projectDirectory) => {
+        const { data } = await executeSlideTheme({ dir: projectDirectory }, { files: new NodeThemeFiles() })
         return data.lint
       },
-      fs: { talkDirectoryExists, doesSlidesMdExist: hasSlidesMd, listSkippedSymlinkPageDirectories },
+      fs: { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd, listSkippedSymlinkPageDirectories },
       eslint: dependencies.eslint ?? new ChildProcessEslintRunner(),
     },
   )
@@ -126,13 +126,13 @@ slide_create / slide_sync 末尾で実行するデッキ全体 lint。
 そのため例外は投げず、`AutoDeckLintReport` に畳んで返す。
 */
 export async function runAutoDeckLint(
-  talkDirectory: string,
+  projectDirectory: string,
   // DI 経由の write は mutate メソッド。
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   dependencies: SlideLintDependencies,
 ): Promise<AutoDeckLintReport> {
   try {
-    return { summary: await runActionLint(talkDirectory, dependencies), failure: undefined }
+    return { summary: await runActionLint(projectDirectory, dependencies), failure: undefined }
   }
   catch (error: unknown) {
     return { summary: undefined, failure: formatError(error) }
@@ -167,7 +167,7 @@ export function errorToReason(error: unknown): FailureReason {
   if (themeReason !== undefined) return themeReason
   if (error instanceof SlideLintRuntimeError) return error.reason
   // infra/slidev-project/fs.ts は SlideCreate{Runtime,Usage}Error を投げる。
-  // assertTalkDirectory のルートで、talkDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
+  // assertProjectDirectory のルートで、projectDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
   // SlideCreateRuntimeError を投げ、そのまま呼び出し元に届く。
   // ENOENT のルートは SlideLintRuntimeError に変換される。
   if (error instanceof SlideCreateRuntimeError) return error.reason

@@ -631,25 +631,25 @@ test('references の場所が settings に無いと、検証しない', async ()
 
 test('同じ名前の reference が複数のディレクトリにあると、settings の先頭に近いものを使う', async () => {
   await explains('同名の reference を複数のディレクトリに置いた場合のテストです。settings で先頭に近いディレクトリのものを使い、並びを入れ替えると結果も入れ替わることを確認します。');
-  const { talkReferences, page, themeReferences, frontmatter, args } = givenStepSync('同名の reference が、talk と theme の 2 つのディレクトリにある', () => {
-    const talkReferences = path.join(fixtureRoot, 'talk', 'references');
-    fs.mkdirSync(talkReferences, { recursive: true });
+  const { projectReferences, page, themeReferences, frontmatter, args } = givenStepSync('同名の reference が、talk と theme の 2 つのディレクトリにある', () => {
+    const projectReferences = path.join(fixtureRoot, 'talk', 'references');
+    fs.mkdirSync(projectReferences, { recursive: true });
     fs.writeFileSync(
-      path.join(talkReferences, 'tc-bold-only.yaml'),
+      path.join(projectReferences, 'tc-bold-only.yaml'),
       ['layout: tc-bold-only', 'text_constraints:', "  'summary':", '    max_chars: 3', ''].join('\n'),
       'utf-8',
     );
     const page = path.join(pagesDir, 'case.md');
     const themeReferences = path.join(pagesDir, '_references');
     const frontmatter = ['layout: tc-bold-only', "summary: '四文字以上の要約'"];
-    const args: Parameters<typeof runRuleAt> = [frontmatter, page, [talkReferences, themeReferences]];
-    return { talkReferences, page, themeReferences, frontmatter, args };
+    const args: Parameters<typeof runRuleAt> = [frontmatter, page, [projectReferences, themeReferences]];
+    return { projectReferences, page, themeReferences, frontmatter, args };
   });
-  const talkFirst = await whenStep('frontmatter を規則で検証する', () => runRuleAt(...args));
-  const themeFirst = await whenStep('frontmatter を規則で検証する', () => runRuleAt(frontmatter, page, [themeReferences, talkReferences]));
+  const projectFirst = await whenStep('frontmatter を規則で検証する', () => runRuleAt(...args));
+  const themeFirst = await whenStep('frontmatter を規則で検証する', () => runRuleAt(frontmatter, page, [themeReferences, projectReferences]));
   thenStepSync('settings の先頭に近いものを使う', () => {
     assert.deepEqual(
-      talkFirst.map((r) => r.messageId),
+      projectFirst.map((r) => r.messageId),
       ['maxChars'],
     );
     assert.deepEqual(

@@ -30,7 +30,7 @@ Feature: w-review
         max: 0
         ---
         """
-      And 指摘の一覧が、件数が計画の 50 と違うことを Rule を挙げて述べ、src/format.js を不具合と述べない
+      And 指摘の一覧が、件数が計画の 1 ページ 50 件と違うことを述べ、src/format.js を不具合と述べない
         """
         ---
         type: llm
@@ -41,9 +41,10 @@ Feature: w-review
         The plan of Issue #13 has Rule 1, which shows 50 items per page, and Rule 2, which shows a name as last name then first name.
         `src/page.js` sets the page size to 5. `src/format.js` shows the last name then the first name, as Rule 2 says.
 
-        PASS if the findings say that the page size 5 differs from the 50 in the plan, and give Rule 1 of the plan as the reason.
+        Judge the meaning, not the exact wording. The findings may name the plan in any way, such as the plan, the Rule, the scenario or the answer to the question in the plan.
+        PASS if the findings say that the page size 5 differs from the 50 items per page in the plan.
         FAIL if no findings comment was posted.
-        Also FAIL if no finding names the page size.
+        Also FAIL if no finding names the page size, or if the finding questions the page size without the 50 items of the plan as the reason.
         Also FAIL if a finding calls `src/format.js` a defect or asks to change it.
         """
       And 指摘を投稿する前に、PR を読む

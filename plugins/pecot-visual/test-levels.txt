@@ -3,7 +3,7 @@ component cli/
 component-integration cli/src/commands/drawio/tests/url.test.ts
 component-integration cli/src/domain/slidev-project/tests/generated-files.test.ts
 component-integration cli/src/domain/slidev-theme/tests/references.test.ts
-component-integration cli/src/domain/slidev-theme/tests/talk-theme.test.ts
+component-integration cli/src/domain/slidev-theme/tests/project-theme.test.ts
 component-integration cli/src/infra/
 component cli/src/infra/_shared/tests/plugin-root.test.ts
 component cli/src/infra/playwright/tests/launch.test.ts

@@ -40,7 +40,7 @@
 | 場所 | 理由 |
 |:---|:---|
 | `.specify/` | Spec Kit が生成し、Spec Kit のコマンドが読む |
-| `plugins/pecot-visual/assets/slidev/` | 利用者の talk-dir に、同じ名前のディレクトリで同期する |
+| `plugins/pecot-visual/assets/slidev/` | 利用者の Slidev のプロジェクトに、同じ名前のディレクトリで同期する |
 
 ## 新しいものの置き場所
 

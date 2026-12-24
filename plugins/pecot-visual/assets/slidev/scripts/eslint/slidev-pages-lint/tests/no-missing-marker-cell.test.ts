@@ -7,7 +7,7 @@ import noMissingMarkerCellRule from '../lib/rules/no-missing-marker-cell.ts';
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
-// fixture deck を talk-dir として使う（slides.md と public/assets/diagrams/order-api.drawio がある）
+// fixture deck を Slidev のプロジェクトとして使う（slides.md と public/assets/diagrams/order-api.drawio がある）
 const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 const pageFile = path.join(templatesDir, 'pages', 'annotated-diagram.md');
 const XML_SRC = '/assets/diagrams/order-api.drawio';
@@ -147,7 +147,7 @@ test('図の指定が無い marker.cell を渡すと、noDiagram を報告する
 
 test('圧縮形式の図を指すと、invalidDiagram を報告する', async () => {
   await explains('`no-missing-marker-cell` ルールが圧縮形式の図を指定した場合のテストです。圧縮形式の `.drawio` を指す場合に、`invalidDiagram` が報告され、理由に圧縮形式であることが含まれることを確認します。');
-  const talkDir = givenStepSync('圧縮形式の図を置いたデッキがある', () => {
+  const projectDir = givenStepSync('圧縮形式の図を置いたデッキがある', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marker-cell-'));
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(path.join(dir, 'slides.md'), '---\nsrc: ./pages/p.md\n---\n');
@@ -160,7 +160,7 @@ test('圧縮形式の図を指すと、invalidDiagram を報告する', async ()
     return dir;
   });
   const reports = whenStepSync('規則で検証する', () =>
-    run(page(diagramPage(['a'], '/slides/diagrams/packed.drawio')), path.join(talkDir, 'pages', 'p.md')),
+    run(page(diagramPage(['a'], '/slides/diagrams/packed.drawio')), path.join(projectDir, 'pages', 'p.md')),
   );
   thenStepSync('invalidDiagram を報告する', () => {
     assert.strictEqual(reports.length, 1);

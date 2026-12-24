@@ -9,7 +9,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, withServer } from './visual.js'
 
 // v-click の無い deck の staging の単一スライドの pptx は <stepIndex>.pptx で、stepIndex は スライドの番号 * 100
 const SECTION_STAGING = path.join('pptx', 'slides', 'slide-200.pptx')
@@ -19,7 +19,7 @@ const RENDER_DPI = '96'
 const RENDER_TIMEOUT_MS = 300_000
 
 interface Deck {
-  readonly talkDirectory: string
+  readonly projectDirectory: string
   pptx: string
 }
 
@@ -55,11 +55,11 @@ function removeSectionAnimation(theme: string): void {
 }
 
 async function createDeck(world: AssertWorld, name: string, prepareTheme?: (theme: string) => void): Promise<Deck> {
-  const talkDirectory = await createTalkDirectory(world, prepareTheme === undefined ? { name } : { name, prepareTheme })
-  writeFileSync(path.join(talkDirectory, 'pages', 'section.md'), SECTION_PAGE)
-  const slides = path.join(talkDirectory, 'slides.md')
+  const projectDirectory = await createProjectDirectory(world, prepareTheme === undefined ? { name } : { name, prepareTheme })
+  writeFileSync(path.join(projectDirectory, 'pages', 'section.md'), SECTION_PAGE)
+  const slides = path.join(projectDirectory, 'slides.md')
   writeFileSync(slides, sectionDeck(readFileSync(slides, 'utf8')))
-  return { talkDirectory, pptx: '' }
+  return { projectDirectory, pptx: '' }
 }
 
 Given('アニメーションを持つ section スライドの deck と、テーマからアニメーションを外した同じ deck がある', async function (this: AssertWorld) {
@@ -68,17 +68,17 @@ Given('アニメーションを持つ section スライドの deck と、テー�
   states.set(this, { animated, still })
 })
 
-// doc string の引数の <deck> を talk-dir のパスに置き換えて、2 つの deck のそれぞれで slide_convert を呼ぶ
+// doc string の引数の <deck> を Slidev のプロジェクトのパスに置き換えて、2 つの deck のそれぞれで slide_convert を呼ぶ
 When('利用者が次の引数で slide_convert を呼び、2 つの deck を pptx に変換する', async function (this: AssertWorld, block: string) {
   const state = stateOf(this)
   for (const deck of [state.animated, state.still]) {
-    const parsed: unknown = JSON.parse(block.replaceAll('<deck>', () => deck.talkDirectory))
+    const parsed: unknown = JSON.parse(block.replaceAll('<deck>', () => deck.projectDirectory))
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new TypeError(`引数が JSON のオブジェクトではありません: ${block}`)
     const parameters = new Map<string, unknown>(Object.entries(parsed))
     const outPath = parameters.get('out_path')
     if (typeof outPath !== 'string') throw new TypeError(`out_path がありません: ${block}`)
     const result = await withServer(this, async client => await client.callTool({ name: 'slide_convert', arguments: Object.fromEntries(parameters) }, { timeout: CALL_TIMEOUT_MS * 3 }))
-    this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${path.basename(deck.talkDirectory)} の slide_convert の結果` })
+    this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${path.basename(deck.projectDirectory)} の slide_convert の結果` })
     if (result.isError === true) throw new Error(`slide_convert が失敗しました: ${JSON.stringify(result.content)}`)
     deck.pptx = outPath
   }
@@ -113,8 +113,8 @@ Then('アニメーションを除去した section スライドと、アニメ�
   if (animated.pptx === '' || still.pptx === '') throw new Error('変換が終わっていません')
   // 除去の前の単一スライドの pptx で、アニメーションの有無が 2 つの deck で分かれていることを確かめる
   const sectionPart = 'ppt/slides/slide1.xml'
-  if (!await hasTiming(path.join(animated.talkDirectory, SECTION_STAGING), sectionPart)) throw new Error('アニメーションを持つ deck の section スライドに、除去の前の p:timing がありません')
-  if (await hasTiming(path.join(still.talkDirectory, SECTION_STAGING), sectionPart)) throw new Error('アニメーションを外した deck の section スライドに p:timing があります')
+  if (!await hasTiming(path.join(animated.projectDirectory, SECTION_STAGING), sectionPart)) throw new Error('アニメーションを持つ deck の section スライドに、除去の前の p:timing がありません')
+  if (await hasTiming(path.join(still.projectDirectory, SECTION_STAGING), sectionPart)) throw new Error('アニメーションを外した deck の section スライドに p:timing があります')
   if (await hasTiming(animated.pptx, `ppt/slides/slide${String(SECTION_NUMBER)}.xml`)) throw new Error('変換後の section スライドに p:timing が残っています')
   const removed = await render(this, animated.pptx, SECTION_NUMBER, 'animated')
   const without = await render(this, still.pptx, SECTION_NUMBER, 'still')

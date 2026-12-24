@@ -45,7 +45,7 @@ function textOf(slide: XmlDocument): string {
   return slide.selectNodes('//a:t', NS).map(node => node.text()).join('').replaceAll(/\s/gu, '')
 }
 
-// スライドの文字の中から、talk-dir の見出しと、クリックで表示する項目だけを取り出す
+// スライドの文字の中から、Slidev のプロジェクトの見出しと、クリックで表示する項目だけを取り出す
 function markersOf(text: string): readonly string[] {
   return ['売上の概要', '売上の内訳', '今後の予定', 'クリックで表示する項目'].filter(marker => text.includes(marker))
 }
