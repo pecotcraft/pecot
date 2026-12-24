@@ -47,7 +47,7 @@ function stateOf(world: AssertWorld): PostWriteState {
 /**
 hooks.json の PostToolUse のうち、Write に合う mcp_tool のフック
 */
-function postWriteHooks(): readonly Readonly<Record<string, unknown>>[] {
+export function postWriteHooks(): readonly Readonly<Record<string, unknown>>[] {
   const parsed: unknown = JSON.parse(readFileSync(HOOKS_FILE, 'utf8'))
   const groups: readonly unknown[] = isRecord(parsed) && isRecord(parsed['hooks']) && Array.isArray(parsed['hooks']['PostToolUse']) ? parsed['hooks']['PostToolUse'] : []
   const hooks: Readonly<Record<string, unknown>>[] = []
@@ -60,7 +60,7 @@ function postWriteHooks(): readonly Readonly<Record<string, unknown>>[] {
 }
 
 // Claude Code がフックの input の ${...} を埋めるのと同じ値を入れる
-function hookInput(input: unknown, values: Readonly<Record<string, string>>): Record<string, unknown> {
+export function hookInput(input: unknown, values: Readonly<Record<string, string>>): Record<string, unknown> {
   const entries = isRecord(input) ? Object.entries(input) : []
   return Object.fromEntries(entries.map(([key, value]) => [key, typeof value === 'string' ? value.replaceAll(/\$\{([^}]+)\}/gu, (whole, name: string) => new Map(Object.entries(values)).get(name) ?? whole) : value]))
 }
