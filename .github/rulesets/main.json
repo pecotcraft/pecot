@@ -57,6 +57,12 @@
           { "tool": "CodeQL", "alerts_threshold": "all", "security_alerts_threshold": "all" }
         ]
       }
+    },
+    {
+      "type": "require_secret_scanning_alert_resolution",
+      "parameters": {
+        "secret_types": ["provider_patterns", "custom_patterns", "generic_patterns"]
+      }
     }
   ]
 }
