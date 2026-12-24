@@ -5,8 +5,8 @@
     "PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "f071d747330b027f17fb8c2feae90a3c16673103",
-      "executed_at": "2026-12-18T04:29:35.965Z",
+      "commit": "e7713218bfb8a0991e9bfebbdf15e19a7107c433",
+      "executed_at": "2026-12-24T15:44:32.163Z",
       "read_files": {
         "known": false,
         "files": []
