@@ -450,7 +450,7 @@ Given(/^組織 acme が GitHub Free のプランで、private のリポ `acme\/a
 })
 
 Given('組織 acme には、別の App の `PECOT_WORKFLOW_APP_CLIENT_ID` が登録されている', function (this: World) {
-  stateOf(this).rules.push(organizationVariable(200), organizationSecret(200))
+  stateOf(this).rules.push(organizationVariable(200))
 })
 
 Given('利用者の gh のログインが組織 acme の owner で、トークンに `admin:org` のスコープが無い', function (this: World) {
