@@ -158,6 +158,7 @@ Then('どの結果の detail も拒否した入力の名前を含む', function 
 
 Then(/^結果の detail が、output_location に使用できない文字として `,`・`\{`・`\}` だけを示す$/, function (this: AssertWorld) {
   // detail は、`=` を含む拒否した値も含むので、使用できない文字を示す文までを比べる
-  const detail = String(structuredOf(lastCallOf(sessionOf(this)))['detail'])
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  const detail = String(structured['detail'])
   assert.ok(detail.includes('output_location must not contain , { }:'), detail)
 })
