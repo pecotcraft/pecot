@@ -6,6 +6,65 @@ import { Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
 
+interface Queue {
+  readonly url: string
+  readonly attributes: Readonly<Record<string, string>>
+}
+
+const queues = new WeakMap<AssertWorld, Queue>()
+
+function installQueue(world: AssertWorld, name: string, attributes: Readonly<Record<string, string>>): void {
+  queues.set(world, { url: `https://sqs.ap-northeast-1.amazonaws.com/123456789012/${name}`, attributes })
+  installFakeOutput(sessionOf(world), { stdout: JSON.stringify({ Attributes: attributes }) })
+}
+
+function queueOf(world: AssertWorld): Queue {
+  const queue = queues.get(world)
+  if (queue === undefined) throw new Error('Given でキューを用意していません')
+  return queue
+}
+
+/**
+テストダブルは引数を判定しないので、結果の属性と一緒に、awscli が受け取った引数も比べる
+*/
+function assertAttributes(world: AssertWorld, attributeNames: string): void {
+  const { url, attributes } = queueOf(world)
+  const session = sessionOf(world)
+  assert.deepEqual(
+    {
+      attributes: structuredOf(lastCallOf(session))['Attributes'],
+      calls: awscliCalls(session).filter(arguments_ => arguments_[0] === 'sqs'),
+    },
+    {
+      attributes,
+      calls: [[
+        'sqs', 'get-queue-attributes',
+        '--queue-url', url,
+        '--attribute-names', attributeNames,
+        '--output', 'json', '--no-cli-pager',
+      ]],
+    },
+  )
+}
+
+Given(/^SQS のキュー `([\w-]+)` に、処理を待つメッセージが (\d+) 件ある$/, function (this: AssertWorld, name: string, count: number) {
+  // SQS は属性の値を文字列で返す
+  installQueue(this, name, { ApproximateNumberOfMessages: String(count) })
+})
+
+Given(/^SQS に、`(\w+)` が `(\w+)`、`(\w+)` が `(\w+)` のキュー `([\w-]+)` がある$/, function (this: AssertWorld, first: string, firstValue: string, second: string, secondValue: string, name: string) {
+  installQueue(this, name, { [first]: firstValue, [second]: secondValue })
+})
+
+Then(/^結果の structuredContent の `Attributes` の属性が、`(\w+)` だけになる$/, function (this: AssertWorld, attributeName: string) {
+  assert.deepEqual(Object.keys(queueOf(this).attributes), [attributeName])
+  assertAttributes(this, attributeName)
+})
+
+Then('結果の structuredContent の `Attributes` が、キューの 2 つの属性と一致する', function (this: AssertWorld) {
+  assertAttributes(this, 'All')
+})
+
 const PREFIX_OPTION = '--queue-name-prefix'
 
 function queueUrlsOf(names: string): readonly string[] {
