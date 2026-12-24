@@ -695,7 +695,7 @@ class IfaceDefs(_Base):
             page = page.parent
         if page is parent:
             return sections
-        # ほかの見出しの下に書かれたときも、ページの題のすぐ下の節にする
+        # ほかの見出しの下に書かれたときも、その見出しと同じ段に置く。後ろの見出しは、この後に解析されて続く
         page += sections
         return []
 

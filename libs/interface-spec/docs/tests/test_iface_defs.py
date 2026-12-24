@@ -789,10 +789,10 @@ def test_common_feature_heading_same_as_another_heading(
 def test_common_shows_non_functional_requirements_after_functional_ones(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """「概要」の見出しの後に `iface-defs:: sample common` を置いたページのテストです。非機能要件が JSON の先頭にあっても「機能要件」「非機能要件」の順に並び、どちらも「概要」と同じ段の見出しになることを確認します。"""
+    """「概要」と「補足」の見出しの間に `iface-defs:: sample common` を置いたページのテストです。非機能要件が JSON の先頭にあっても「機能要件」「非機能要件」の順に「補足」の前に並び、どちらも「概要」と同じ段の見出しになることを確認します。"""
     with given_step("非機能要件が 1 件目、機能要件が 2 件目の JSON がある"):
         index = "Sample\n======\n\n.. toctree::\n\n   page\n"
-        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n.. iface-defs:: sample common\n"
+        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n.. iface-defs:: sample common\n\n補足\n----\n\n本文\n"
         files = {"index.rst": index, "page.rst": page_text}
         requirements = [
             _requirement("req-a-001", "性能の Rule", "product", "sample", "性能", "non-functional"),
@@ -801,7 +801,7 @@ def test_common_shows_non_functional_requirements_after_functional_ones(
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, requirements=requirements)
     with then_step(
-        "「概要」「機能要件」「非機能要件」の順に並び、それぞれの下に Feature の見出しがある"
+        "「概要」「機能要件」「非機能要件」「補足」の順に並び、要件の見出しの下に Feature の見出しがある"
     ):
         assert built.code == 0, built.warnings
         headings = re.findall(r"<(h[23])>(.*?)<a ", built.html("page.html"), flags=re.S)
@@ -811,6 +811,7 @@ def test_common_shows_non_functional_requirements_after_functional_ones(
             ("h3", "例外処理"),
             ("h2", "非機能要件"),
             ("h3", "性能"),
+            ("h2", "補足"),
         ]
 
 
