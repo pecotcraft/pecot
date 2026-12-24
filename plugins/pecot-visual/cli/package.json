@@ -47,6 +47,7 @@
     "entry": [
       "tests/_helpers/in-process-server.ts",
       "tests/_helpers/raster.ts",
+      "tests/_helpers/theme-repository.ts",
       "src/infra/pptx-ooxml/soffice.ts"
     ],
     "project": [

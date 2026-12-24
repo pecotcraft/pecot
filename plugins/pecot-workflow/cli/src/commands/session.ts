@@ -20,6 +20,7 @@ import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { readBaseRecordAt } from '../infra/state-store.js'
 import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
+import { missingDevelopBranchHint } from './check-reads.js'
 import { SESSION_FINISH_TOOLS } from './session-finish.js'
 import { SESSION_START_TOOLS } from './session-start.js'
 
@@ -82,7 +83,7 @@ async function baseBranchOf(reading: BaseReading, location: Readonly<RemoteLocat
   if (config === undefined) return undefined
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
   if (developBranch === undefined || developBranch === '') {
-    out.warning(`baseBranch is not decided: develop_branch is not set for ${location.owner}/${location.repository}`)
+    out.warning(`baseBranch is not decided: ${missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository })}`)
     return undefined
   }
   const branchName = `${remote}/${developBranch}`

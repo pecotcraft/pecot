@@ -2,7 +2,7 @@
 Feature: w-issueize
 
   @req-w-issueize-001
-  Rule: w-issueize は、tasks.md に記載された実装計画のフェーズごとに、そのフェーズのタスクを本文に記載したサブタスクの Issue を親 Epic の下に作成する。各 Issue のボードの列は、tasks.md の前提に従って Ready か Blocked に設定する
+  Rule: w-issueize は、tasks.md に記載された実装計画のフェーズごとに、サブタスクの Issue を親 Epic の下に作成する。利用者が GitHub のテンプレートの使用を指定しないとき、各 Issue の本文にそのフェーズのタスクを記載する。各 Issue のボードの列は、tasks.md の前提に従って Ready か Blocked に設定する
 
     Scenario: tasks.md と Epic を指定して実行すると、フェーズごとにそのフェーズのタスクだけを記載した Issue を作成し、前提とボードの列を tasks.md のとおりに設定する
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる

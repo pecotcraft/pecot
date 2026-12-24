@@ -39,6 +39,7 @@ import { gitFailureText } from '@pecot/workflow-core/domain/git-output.js'
 import { PROJECT_INPUT, requireConfigFor, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
+import { missingDevelopBranchHint } from './check-reads.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
 import { LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { primaryRemote, stopOnMalformedRecord, validatePullRequestContext } from './pr-preflight.js'
@@ -286,7 +287,7 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   const reading = readBaseRecord()
   stopOnMalformedRecord(reading, out)
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
-  if (developBranch === undefined || developBranch === '') return stopWith(out, `develop_branch is not set for ${location.owner}/${location.repository}`, 'repo-setting-missing')
+  if (developBranch === undefined || developBranch === '') return stopWith(out, missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository }), 'repo-setting-missing')
 
   if (reading.kind !== 'stacked') {
     out.result({ branch, base: developBranch, outcome: 'up-to-date' })

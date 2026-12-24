@@ -83,4 +83,7 @@ Feature: w-backlog
         """
 
   @req-w-backlog-002
+  Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
+
+  @req-w-backlog-003
   Rule: w-backlog は、ほかの Issue の作業をしていないスレッドで Epic を起票すると、スレッドの名前を `#<起票した Epic の番号> <スレッドの作業の目的>` に変更する

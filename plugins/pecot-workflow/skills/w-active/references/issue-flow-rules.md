@@ -17,10 +17,11 @@ pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態�
 
 | 違反 | 検出箇所 | 結果（`problems` の `code` / github-ops の `error.kind`） | 対処 |
 |------|----------|----------|----------|
-| `base` を省略した場合 | `branch_check` | `required`（`field` は `base`） | 初めは省略して通すので、毎回この行になる。エージェントが `candidates` の値を `base` にして通し直す。`candidates` が無い（開発ブランチが設定に無い）ときは、利用者に示して止まる |
+| `base` を省略した場合 | `branch_check` | `required`（`field` は `base`） | 初めは省略して通すので、毎回この行になる。エージェントが `candidates` の値を `base` にして通し直す。`candidates` が無い（開発ブランチが設定に無い）ときは、開発ブランチを利用者に聞いて設定ファイルに追加する |
 | `base` がスタック先のブランチと違う | `branch_check` | `base-mismatch` | エージェントが `candidates` の値を `base` にして通し直す |
 | 作業ディレクトリの git の remote が、Issue のリポジトリと異なる | `branch_check` | `repository-mismatch` | 利用者に示して止まる。Issue のリポの clone で作業する。セッションのディレクトリが別のリポなら、以降のツールすべてに、その clone を `directory` で渡す |
-| Issue のリポジトリが、プロジェクトに登録されていない | `branch_check` | `not-in-project` | 利用者に示して止まる。`project_link` でリポをつなぐか、`project` で設定を選ぶかは利用者が決める |
+| Issue のリポジトリが、プロジェクトに登録されていない | `branch_check` | `not-in-project` | 設定ファイルに追加するかを利用者に聞き、答えを受けて追加する |
+| Issue のリポジトリが、2 つ以上のプロジェクトに登録されている | `branch_check` | `not-in-project`（`message` に設定の名前の候補がある） | 使う設定を利用者に聞き、答えの名前を `project` に渡して通し直す |
 | Issue が閉じている | `branch_check` | `issue-closed` | 利用者に示して止まる。開き直すかは利用者が決める |
 | 前提が残っていて、スタックもできない | `branch_check` | `prerequisite-open` | 利用者に示して止まる。前提は残す。見直すかは利用者が決める |
 | 判定に必要な読み取りが `reads` に無い | `branch_check` | `read-required` | 利用者に示して止まる。項目の `message` に、足りない公式の MCP の読み取りがある |

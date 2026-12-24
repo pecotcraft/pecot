@@ -96,7 +96,9 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 - 機能追加・改善: `pecot-template://issue/task`
 - バグ修正: `pecot-template://issue/bug`
 
-できたファイルを編集する。本文はテンプレート冒頭コメントの `読者:` に照らして載せる情報を選び、`書き方:` の規約に従う。
+利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、[利用者の Issue のテンプレート](references/user-templates.md) のとおりに本文を作成する。frontmatter の値は、上のテンプレートのファイルに設定する。
+
+できたファイルを編集する。GitHub のテンプレートを使わないときの本文はテンプレート冒頭コメントの `読者:` に照らして載せる情報を選び、`書き方:` の規約に従う。
 `title`（必須）・`owner`・`repo`（必須。上の実装するリポ）を設定する。`parent_owner`・`parent_repo`・`parent_issue_number`（必須。親 Epic）を設定し、Step 3 の前提を `blocked_by` に書く。詳細は [Issue/PR フロー基本ルール](references/issue-flow-rules.md)。
 
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類（`pecot-lane`）の値を指定したときだけ、`project_fields` に書く。どちらにも無ければ `project_fields` を空のままにする。
