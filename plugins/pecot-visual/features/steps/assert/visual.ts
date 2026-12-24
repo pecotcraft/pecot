@@ -8,7 +8,9 @@ import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { CLI_ROOT, drainStderr, makeTransport, PLUGIN_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
+
+const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
@@ -63,9 +65,9 @@ function hookInput(input: unknown, values: Readonly<Record<string, string>>): Re
   return Object.fromEntries(entries.map(([key, value]) => [key, typeof value === 'string' ? value.replaceAll(/\$\{([^}]+)\}/gu, (whole, name: string) => new Map(Object.entries(values)).get(name) ?? whole) : value]))
 }
 
-export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>): Promise<T> {
+export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}): Promise<T> {
   // Claude Code は MCP のサーバに利用者の環境変数を渡すので、Chromium の置き場所とプロキシも渡す
-  const environment: Record<string, string> = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data') }
+  const environment: Record<string, string> = { CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data'), ...overrides }
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && PASSED_ENVIRONMENT.has(name)) Object.assign(environment, { [name]: value })
   }

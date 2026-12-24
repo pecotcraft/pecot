@@ -359,8 +359,15 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "plugins/pecot-visual/cli/tests/ci/references-path-existence.bats",
                 {"pecot-visual:test-skills"},
             ),
-            # fake-aws を使うのは pecot-tools の cli のテストだけ (#1225)。
-            ("plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws", {"pecot-tools:test-mcp"}),
+            # fake-aws を使うのは、pecot-tools の cli のテストとシナリオだけ (#1225)。
+            (
+                "plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws",
+                {
+                    "pecot-tools:test-mcp",
+                    "pecot-tools:test-features",
+                    "pecot-tools:test-features-aws",
+                },
+            ),
             # manifest のテストは vitest で確かめる test だけに届く。
             ("plugins/pecot-visual/cli/tests/plugin-manifests.test.ts", {"pecot-visual:test-mcp"}),
             # hooks.json の形を確かめるのは hooks テストスイートだけ。
@@ -906,7 +913,11 @@ _PECOTV_TEST_LANES = {
             ),
             (
                 "plugins/pecot-tools/cli/src/version.ts",
-                {"pecot-tools:test-mcp", "pecot-tools:test-features-aws"},
+                {
+                    "pecot-tools:test-mcp",
+                    "pecot-tools:test-features",
+                    "pecot-tools:test-features-aws",
+                },
             ),
             # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。
             (
@@ -1039,6 +1050,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
+                    "pecot-tools:test-features",
                     "pecot-tools:test-features-aws",
                     "pecot-visual:test-mcp",
                     *_GITHOOKS_GRAPH,
@@ -1049,6 +1061,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {
                     "pecot-tools:test-mcp",
+                    "pecot-tools:test-features",
                     "pecot-tools:test-features-aws",
                     "pecot-visual:test-mcp",
                 },
@@ -1176,6 +1189,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-features",
+                    "pecot-workflow:test-features-github",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
                 },
@@ -1325,7 +1339,6 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
-            ("plugins/pecot-visual/cli/src/audit-canary/package.json", set()),
             ("plugins/pecot-visual/cli/bin/run-lint.sh", set()),
             ("README.md", set()),
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),

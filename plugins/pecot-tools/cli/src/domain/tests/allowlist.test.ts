@@ -24,7 +24,7 @@ const ENTRY: AllowlistEntry = {
 tools/list のツールのうち、awscli コマンドを包む 22 件を、期待する並びで並べたもの。
 
 tools/list の先頭にある SSO の 2 件は許可リストに入れない。
-awscli を 1 回起動して出力を返す形ではなく、tests/integration/real-awscli.test.ts が全件を実 awscli へ通すため。
+awscli を 1 回起動して出力を返す形ではなく、features/ のシナリオが許可リストの全件を実 awscli で実行するため。
 tools/list の並びは「SSO 2 件 + この 22 件」になる。
 */
 const EXPECTED_ORDER: readonly string[] = [

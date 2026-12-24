@@ -1,0 +1,83 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
+import assert from 'node:assert/strict'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import path from 'node:path'
+
+import { Given, Then } from '@cucumber/cucumber'
+import { Client } from '@modelcontextprotocol/client'
+
+import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
+import { allTools } from '../../../cli/src/mcp/tools/index.js'
+import { serveInProcess } from '../../../cli/tests/_helpers/in-process-server.js'
+import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { parseInput, resultOf, useCaller } from './tool-call.js'
+
+const FIXTURE_DIAGRAM = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
+
+const clients = new WeakMap<AssertWorld, Client>()
+
+/**
+.feature の /work を、Scenario の作業ディレクトリに置き換える
+*/
+export function inWork(world: AssertWorld, featurePath: string): string {
+  return path.join(world.childCwd, path.posix.relative('/work', featurePath))
+}
+
+export function localizeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key, typeof value === 'string' && value.startsWith('/work/') ? inWork(world, value) : value]))
+}
+
+export function parseWorkInput(world: AssertWorld, block: string): Record<string, unknown> {
+  return localizeInput(world, parseInput(block))
+}
+
+/**
+テストのプロセスの中で MCP サーバを起動して接続する。extraTools は同じ名前のツールを置き換える
+*/
+export async function connectInProcess(world: AssertWorld, extraTools: readonly ToolDefinition[] = [], options: { readonly progressIntervalMs?: number } = {}): Promise<Client> {
+  const existing = clients.get(world)
+  if (existing !== undefined) return existing
+  const names = new Set(extraTools.map(tool => tool.name))
+  const tools = [...allTools().filter(tool => !names.has(tool.name)), ...extraTools]
+  const { handle, clientTransport } = serveInProcess(tools, options)
+  const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
+  await client.connect(clientTransport)
+  clients.set(world, client)
+  world.afterScenario.push(async () => {
+    await client.close()
+    await handle.close()
+  })
+  return client
+}
+
+// 接続は最初の呼び出しまで遅らせる。後の Given が、テスト用のツールを足したサーバに接続できる
+export function useInProcess(world: AssertWorld): void {
+  useCaller(world, async (name, input) => {
+    const client = await connectInProcess(world)
+    return await client.callTool({ name, arguments: localizeInput(world, input) })
+  })
+}
+
+export function placeDiagram(world: AssertWorld): void {
+  mkdirSync(world.childCwd, { recursive: true })
+  copyFileSync(FIXTURE_DIAGRAM, inWork(world, '/work/flow.drawio'))
+}
+
+Given('エージェントが pecot-visual の MCP サーバに接続している', function (this: AssertWorld) {
+  useInProcess(this)
+})
+
+Given(/^`\/work\/flow\.drawio` に図が保存されている$/, function (this: AssertWorld) {
+  placeDiagram(this)
+  useInProcess(this)
+})
+
+Then(/^`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
+  assert.equal(existsSync(inWork(this, file)), false)
+})
+
+Then('結果に `isError` が無い', function (this: AssertWorld) {
+  assert.equal('isError' in resultOf(this), false)
+})

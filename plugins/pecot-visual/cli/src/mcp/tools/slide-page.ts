@@ -21,7 +21,7 @@ import { failureKindOf, type FailureKind, type FailureReason } from '../../domai
 import { extractSkeleton, isFrontmatterBlock } from '../../domain/slidev-theme/skeleton.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { FailedToolResult, ToolResult } from '../result.js'
-import type { ToolDefinition } from '../server.js'
+import type { ToolCallContext, ToolDefinition } from '../server.js'
 import {
   captureCommandOutput,
   formatError,
@@ -237,6 +237,8 @@ async function generatePage(
   // CommandOutput の stderr は WritableStream で write が mutate のため readonly 化できない。
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   output: Readonly<CommandOutput>,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
+  signal: AbortSignal,
 ): Promise<ToolResult> {
   const file = normalizePageFileName(input.file)
   if (!file.ok) return failure(file.reason, file.detail)
@@ -313,6 +315,7 @@ async function generatePage(
   // 既存ページの保護は open のフラグに任せる (事前の存在確認と書き込みの間に別プロセスが
   // 作ったページを上書きしないため)。force のときだけ `w` で上書きを許す。
   const target = path.join(input.dir, 'pages', file.filename)
+  signal.throwIfAborted()
   try {
     await writeFile(target, skeleton, { encoding: 'utf8', flag: input.force ? 'w' : 'wx' })
   }
@@ -352,6 +355,8 @@ async function generatePage(
 async function handleSlidePage(
   arguments_: Readonly<Record<string, unknown>>,
   readReferenceText: ReferenceReader,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
+  call: ToolCallContext,
 ): Promise<CallToolResult> {
   const validated = parsePathArguments(slidePageInput, arguments_, ['dir'])
   if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
@@ -359,7 +364,7 @@ async function handleSlidePage(
   // テーマの警告は捕捉先の stderr に書き、output.finish で warnings へ移す。
   const output = captureCommandOutput()
   try {
-    return output.finish(await generatePage(validated.input, readReferenceText, output))
+    return output.finish(await generatePage(validated.input, readReferenceText, output, call.signal))
   }
   catch (error: unknown) {
     return output.finish(failure('write-failed', formatError(error)))
@@ -389,6 +394,6 @@ export function slidePageTool(
       // talk-dir 配下の読み取りと 1 ファイルの書き込みだけで、ネットワークには到達しない。
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
-    handler: arguments_ => handleSlidePage(arguments_, readReferenceText),
+    handler: (arguments_, call) => handleSlidePage(arguments_, readReferenceText, call),
   }
 }

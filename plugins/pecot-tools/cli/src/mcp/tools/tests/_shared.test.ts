@@ -30,7 +30,6 @@ import {
 import { type FakeAws, useFakeAws } from '../../../../tests/_helpers/fake-aws.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 
 const IDENTITY_ENTRY: AllowlistEntry = {
   toolName: 'aws_sts_get_caller_identity',
@@ -172,8 +171,7 @@ describe('共通スキーマ', () => {
     })
   })
 
-  it('既定の制限時間は、120 秒になる', async (context) => {
-    await verifies(context, 'PT-COMMON-08')
+  it('既定の制限時間は、120 秒になる', async () => {
     await explains('全ツールに共通の入力と出力の定義のテストです。`TOOL_TIMEOUT_MS` が `120000` ミリ秒であることを確認します。')
     const defaultTimeout = givenStepSync('ツールの既定の制限時間の定義がある', () => TOOL_TIMEOUT_MS)
     const timeoutMs = whenStepSync('既定の制限時間をミリ秒で取り出す', () => defaultTimeout)
@@ -213,8 +211,7 @@ describe('executeAllowlisted', () => {
     })
   })
 
-  it('AccessDenied は permission-denied と判定し、log には資格情報を伏せ字にした出力を入れる', async (context) => {
-    await verifies(context, 'PT-COMMON-12')
+  it('AccessDenied は permission-denied と判定し、log には資格情報を伏せ字にした出力を入れる', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。`AccessDeniedException` を出力する awscli を実行した場合は、`permission-denied` の失敗になり、`log` が伏せられることを確認します。')
     givenStepSync('AccessDenied を返す awscli のテストダブルがある', () => fakeAws.install({ fixture: 'access-denied' }))
 
@@ -271,8 +268,7 @@ describe('executeAllowlisted', () => {
     })
   })
 
-  it('時間切れになったときは、timeout と判定する', async (context) => {
-    await verifies(context, 'PT-COMMON-08')
+  it('時間切れになったときは、timeout と判定する', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。終了しない awscli を 500 ミリ秒の制限時間で実行した場合に、種類が `timeout` の失敗を返し、`detail` に範囲を絞るよう促す文が含まれることを確認します。')
     givenStepSync('終了しない awscli のテストダブルがある', () => fakeAws.install({ hang: true }))
 
@@ -377,8 +373,7 @@ describe('executeAllowlisted', () => {
     })
   })
 
-  it('成功したときの標準出力に含まれる資格情報も、伏せ字にする', async (context) => {
-    await verifies(context, 'PT-COMMON-15')
+  it('成功したときの標準出力に含まれる資格情報も、伏せ字にする', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功の出力に `AKIA` で始まるアクセスキー ID が含まれる場合に、`data` の値が `[redacted]` に置き換わることを確認します。')
     // 秘匿化は応答全体が対象。log 側だけ固定すると、成功時の退行を見逃す。
     await withFixtureDirectory(async (directory) => {
@@ -558,8 +553,7 @@ describe('executeAllowlisted', () => {
     })
   })
 
-  it('出力が上限を超えたときは、先頭を残して切り詰め、truncated を真にする', async (context) => {
-    await verifies(context, 'PT-COMMON-11')
+  it('出力が上限を超えたときは、先頭を残して切り詰め、truncated を真にする', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。上限を超える JSON の出力を受け取った場合は、`truncated` が真になり、`output` が上限のバイト数以内になり、`max_items` の案内が含まれることを確認します。')
     await withFixtureDirectory(async (directory) => {
       const body = `{"Functions":["${'x'.repeat(OUTPUT_LIMIT_BYTES)}"]}`

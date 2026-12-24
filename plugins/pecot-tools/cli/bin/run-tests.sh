@@ -74,10 +74,6 @@ if [ "$RUN_CLI" = true ]; then
     echo "==> $PNPM --filter @pecot/pecot-tools-cli run test (cli: vitest run --coverage、閾値判定)"
     # shellcheck disable=SC2086
     ( cd "$PLUGIN_ROOT" && $PNPM --filter @pecot/pecot-tools-cli run test )
-
-    echo "==> $PNPM --filter @pecot/pecot-tools-cli run test:e2e (cli: vitest run --config vitest.e2e.config.ts)"
-    # shellcheck disable=SC2086
-    ( cd "$PLUGIN_ROOT" && $PNPM --filter @pecot/pecot-tools-cli run test:e2e )
 fi
 
 if [ "$RUN_RELEASE" = true ]; then

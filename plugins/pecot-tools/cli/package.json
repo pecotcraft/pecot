@@ -23,7 +23,6 @@
     "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . ../features && knip",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "dev": "tsx src/main.ts"
   },
   "dependencies": {
@@ -31,6 +30,10 @@
     "zod": "^4.6.7"
   },
   "knip": {
+    "entry": [
+      "src/{index,cli,main}.ts",
+      "tests/_helpers/mcp-stdio.ts"
+    ],
     "project": [
       "src/**/*.ts",
       "tests/**/*.ts",

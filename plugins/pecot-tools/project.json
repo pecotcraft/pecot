@@ -34,6 +34,31 @@
         "cwd": "plugins/pecot-tools"
       }
     },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["install"],
+      "inputs": [
+        "{projectRoot}/cli/src/**/*",
+        "!{projectRoot}/cli/src/pnpm-lib.sh",
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/runs/**/*",
+        "{projectRoot}/cli/package.json",
+        "{projectRoot}/cli/tests/_helpers/**/*",
+        "{projectRoot}/cli/tests/_fixtures/**/*",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "metadata": {
+        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、awscli の代わりに cli/tests の awscli のテストダブルを起動する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "plugins/pecot-tools"
+      }
+    },
     "test-features-aws": {
       "executor": "nx:run-commands",
       "dependsOn": ["install", "build-cli"],
@@ -44,6 +69,8 @@
         "!{projectRoot}/features/runs/**/*",
         "!{projectRoot}/features/**/*.md",
         "!{projectRoot}/features/**/*.feature",
+        "{projectRoot}/cli/tests/_helpers/**/*",
+        "{projectRoot}/cli/tests/_fixtures/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",

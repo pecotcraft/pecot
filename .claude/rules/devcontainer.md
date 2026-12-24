@@ -20,9 +20,9 @@ paths:
 
 ## awscli（2.39.4）
 
-- `plugins/pecot-tools` の実 awscli テスト（`cli/tests/integration/real-awscli.test.ts`）はこの版で動く
+- `plugins/pecot-tools` の実 awscli のシナリオ（`features/` の `@system-integration`）は、この版で動く
 - awscli のテストダブルの fixture は 2.36.40 から採った（`grep -rn 2.36.40 plugins/pecot-tools`）。auth-invalid の fixture（`invalid-token` を除く 3 つ）は 2.39.4 から採った（`grep -rn 2.39.4 plugins/pecot-tools`）
-- 版を上げるときは、この見出しの版と `devcontainer.json` の `aws-cli` feature の `version` を一緒に直す。直したら実 awscli テストを動かす
+- 版を上げるときは、この見出しの版と `devcontainer.json` の `aws-cli` feature の `version` を一緒に直す。直したら実 awscli のシナリオを動かす
 - 落ちたら `cli/src/domain`・`cli/src/infra` を直し、fixture を新しい版から採り直す
 
 ## Node.js

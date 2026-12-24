@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { toCallToolResult } from '../result.js'
 import { allTools } from '../tools/index.js'
@@ -294,8 +293,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
       })
     })
 
-    it('宣言していないキーは、拒否せずに受理し、ハンドラへは渡さない', async (context) => {
-      await verifies(context, 'PV-COMMON-02')
+    it('宣言していないキーは、拒否せずに受理し、ハンドラへは渡さない', async () => {
       await explains(`宣言していないキーを加えて、\`${table.tool}\` を呼び出した場合のテストです。入力が受理され、宣言していないキーが取り除かれた状態でハンドラに渡されることを確認します。`)
       const before = givenStepSync('MCP サーバへ接続していて、記録済みの呼び出しの件数を控えてある', () => mcp.calls.length)
       const outcome = await whenStep('宣言していないキーを加えて呼ぶ', async () => classifyCall(mcp.client, table.tool, { ...table.minimal, ...UNEXPECTED }))
@@ -317,8 +315,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
       })
     })
 
-    it.for(table.rejects)('スキーマ違反を拒否する: %s', async ([label, arguments_], context) => {
-      await verifies(context, 'PV-COMMON-01')
+    it.for(table.rejects)('スキーマ違反を拒否する: %s', async ([label, arguments_]) => {
       await explains(`スキーマに違反する入力（${label}）で、\`${table.tool}\` を呼び出した場合のテストです。入力がスキーマの検証で拒否され、ハンドラに届かないことを確認します。`)
       const before = givenStepSync('MCP サーバへ接続していて、記録済みの呼び出しの件数を控えてある', () => mcp.calls.length)
       const outcome = await whenStep('スキーマに違反する引数で呼ぶ', async () => classifyCall(mcp.client, table.tool, arguments_))
@@ -386,8 +383,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
   })
 
   describe('未知ツール', () => {
-    it('存在しないツールは、JSON-RPC エラー（-32602）で拒否し、ハンドラへ届かない', async (context) => {
-      await verifies(context, 'PV-COMMON-13')
+    it('存在しないツールは、JSON-RPC エラー（-32602）で拒否し、ハンドラへ届かない', async () => {
       await explains('存在しないツール名で呼び出した場合のテストです。JSON-RPC のエラーコード `-32602` で拒否され、ハンドラに届かないことを確認します。')
       const before = givenStepSync('MCP サーバへ接続していて、記録済みの呼び出しの件数を控えてある', () => mcp.calls.length)
       const error: unknown = await whenStep('存在しないツール名で呼ぶ', async () => rejectionOf(mcp.client.callTool({ name: 'no_such_tool', arguments: {} })))

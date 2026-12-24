@@ -4,7 +4,6 @@ import type { AllowlistEntry, InputSpec } from '../allowlist.js'
 import { TIMESTAMP_PATTERN } from '../allowlist.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { buildArguments, validateInput } from '../arguments.js'
 
 /**
@@ -573,8 +572,7 @@ describe('validateInput', () => {
     })
   })
 
-  it('pattern を持つ string の入力は、書式に合わない値を拒否する', async (context) => {
-    await verifies(context, 'PT-COMMON-14')
+  it('pattern を持つ string の入力は、書式に合わない値を拒否する', async () => {
     await explains('ツールの入力を検証する `validateInput` のテストです。書式を指定した `queue_url` で、`https://` で始まる値は通し、`http://` で始まる値は `invalid format` を含むエラーで拒否することを確認します。')
     const entry = givenStepSync('書式を指定した queue_url の入力を宣言したエントリがある', () => entryOf({ inputs: [inputOf({ name: 'queue_url', pattern: /^https:\/\// })] }))
 
@@ -630,6 +628,31 @@ describe('validateInput', () => {
       expect(comma?.message).toContain(', = { }')
       expect(equals?.kind).toBe('invalid-input')
       expect(brace?.kind).toBe('invalid-input')
+    })
+  })
+
+  it('shorthand の項目が = を許可するときは、= を受け付け、, { } を拒否する', async () => {
+    await explains('ツールの入力を検証する `validateInput` のテストです。`allowsEquals` を宣言した項目に `s3://b/dt=1/` を渡した場合は受け付け、`,`、`{`、`}` を含む値を渡した場合は、種類が `invalid-input` の失敗を返すことを確認します。')
+    const entry = givenStepSync('= を許可する shorthand の項目を宣言したエントリがある', () => entryOf({
+      inputs: [
+        bareInput({ name: 'output_location' }),
+        {
+          name: 'result_configuration',
+          kind: 'shorthand',
+          required: false,
+          awsFlag: '--result-configuration',
+          parts: [{ key: 'OutputLocation', from: 'output_location', allowsEquals: true }],
+        },
+      ],
+    }))
+
+    const equals = whenStepSync('= を含む値を検証する', () => validateInput(entry, { output_location: 's3://b/dt=1/' }))
+    const rejected = whenStepSync(', { } のどれかと = を含む値を検証する', () =>
+      ['s3://b/dt=1,Key=x', 's3://b/dt=1{', 's3://b/dt=1}'].map(value => validateInput(entry, { output_location: value })))
+    thenStepSync('= を含む値は通し、, { } を含む値には invalid-input の失敗を返す', () => {
+      expect(equals).toBeUndefined()
+      expect(rejected.map(failure => failure?.kind)).toEqual(['invalid-input', 'invalid-input', 'invalid-input'])
+      expect(rejected[0]?.message).toContain('must not contain , { }:')
     })
   })
 

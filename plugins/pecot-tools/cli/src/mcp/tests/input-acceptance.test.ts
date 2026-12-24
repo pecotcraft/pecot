@@ -360,7 +360,7 @@ const STRICT_ELEMENT_CASES: readonly { readonly tool: string, readonly args: Arg
   {
     tool: 'aws_ec2_describe_instances',
     args: { filters: [{ name: 'tag:Name', values: ['web'], extra: 1 }] },
-    ids: ['PT-COMMON-03', 'PT-AWS-EC2-DESCRIBE-INSTANCES-02'],
+    ids: ['PT-AWS-EC2-DESCRIBE-INSTANCES-02'],
   },
   {
     tool: 'aws_cloudwatch_get_metric_statistics',
@@ -373,12 +373,12 @@ const STRICT_ELEMENT_CASES: readonly { readonly tool: string, readonly args: Arg
       statistics: ['Sum'],
       dimensions: [{ name: 'QueueName', value: 'q', extra: 1 }],
     },
-    ids: ['PT-COMMON-03', 'PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03'],
+    ids: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03'],
   },
   {
     tool: 'aws_ecr_describe_images',
     args: { repository_name: 'repo', image_ids: [{ image_tag: 'latest', extra: 1 }] },
-    ids: ['PT-COMMON-03'],
+    ids: [],
   },
 ]
 
@@ -443,8 +443,7 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       })
     })
 
-    it('最上位に宣言していないプロパティを渡すと、受け付けたうえで取り除き、handler へ渡さない', async (context) => {
-      await verifies(context, 'PT-COMMON-02')
+    it('最上位に宣言していないプロパティを渡すと、受け付けたうえで取り除き、handler へ渡さない', async () => {
       await explains('MCP の入力検証（SDK の検証層）が、ツールの入力を受け付けるか拒否するかのテストです。最小の入力に `unexpected_key` を加えた場合に、入力を受け付け、そのキーを取り除いた引数だけが handler に渡されることを確認します。')
       const before = givenStepSync('MCP のサーバにつないであり、handler の呼び出しを記録している', () => mcp.calls.length)
       const outcome = await whenStep('宣言していないプロパティを加えてツールを呼び出す', async () => classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, unexpected_key: 'x' }))
@@ -535,8 +534,7 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
   })
 
   describe('未知ツール', () => {
-    it('存在しないツール名を呼び出すと、スキーマの拒否とは別の形で拒否し、handler へ渡さない', async (context) => {
-      await verifies(context, 'PT-COMMON-04')
+    it('存在しないツール名を呼び出すと、スキーマの拒否とは別の形で拒否し、handler へ渡さない', async () => {
       await explains('MCP の入力検証（SDK の検証層）が、ツールの入力を受け付けるか拒否するかのテストです。存在しない `aws_nothing_here` を呼び出した場合に、未知のツールとして拒否され、handler が呼ばれないことを確認します。')
       const before = givenStepSync('MCP のサーバにつないであり、handler の呼び出しを記録している', () => mcp.calls.length)
       const outcome = await whenStep('存在しないツール名を呼び出す', async () => classifyCall(mcp.client, 'aws_nothing_here', {}))

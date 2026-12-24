@@ -4,12 +4,10 @@ import { tmpdir } from 'node:os'
 import { describe, it, expect, vi } from 'vitest'
 import type { Progress } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { toCallToolResult } from '../result.js'
 import { createMcpServer, MCP_SERVER_NAME, type ToolCallContext, type ToolDefinition } from '../server.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { callToolWithoutStep } from '../../../tests/_helpers/attaching-client.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { resetPluginRoot, stubPluginRoot } from '../../../tests/_helpers/plugin-root-stub.js'
 import { closeMcp, connectMcp, PROTOCOL_ERAS } from './_client.js'
@@ -76,31 +74,6 @@ function hangingToolOf(started: PromiseWithResolvers<AbortSignal>): ToolDefiniti
       return { content: [] }
     },
   }
-}
-
-/**
-既定の周期（10 秒）のハートビートの確認用。タイマーをテストダブルに替えて gated につなぎ、最初の通知が届くまで進める。
-*/
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 可変な引数
-async function startDefaultIntervalCall(received: Progress[], gate: PromiseWithResolvers<void>): Promise<{ connected: Awaited<ReturnType<typeof connectMcp>>, pending: Promise<unknown> }> {
-  const gated: ToolDefinition = {
-    name: 'gated',
-    config: { title: 'Test tool', description: '既定の周期の検証', inputSchema: z.object({}) },
-    handler: async () => {
-      await gate.promise
-      return { content: [] }
-    },
-  }
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-  const connected = await connectMcp([gated])
-  const pending = callToolWithoutStep(connected.client, { name: 'gated', arguments: {} }, {
-    onprogress: (progress) => {
-      received.push(progress)
-    },
-  })
-  // vi.waitFor は setInterval のテストダブルで止まるので、実タイマーの delay で待つ。
-  while (received.length === 0) await delay(5)
-  return { connected, pending }
 }
 
 describe('createMcpServer', () => {
@@ -355,51 +328,6 @@ describe('createMcpServer', () => {
     })
   })
 
-  it('並行して届いた tools/call は、1 件ずつ実行する', async (context) => {
-    await verifies(context, 'PV-COMMON-08')
-    // 直列化は createMcpServer 側の enqueue 包装で構造的に保証する。
-    // ハンドラ側で enqueue しない (= ツール実装の善意に依存しない) ことがこのテストの主眼。
-    await explains('同じツールの `tools/call` を並行して 2 回呼び出した場合のテストです。同時に実行される数が最大 1 で、開始と終了が交互に記録されることを確認します。')
-    // 直列化は createMcpServer 側の enqueue 包装で構造的に保証する。
-    // ハンドラ側で enqueue しない (= ツール実装の善意に依存しない) ことがこのテストの主眼。
-    let running = 0
-    let peak = 0
-    // ハンドラの出入りを記録する。直列なら start/end が交互に並ぶ。
-    const events: string[] = []
-    const slow: ToolDefinition = {
-      name: 'slow',
-      config: { title: 'Test tool', description: '直列性の検証', inputSchema: z.object({}) },
-      handler: async () => {
-        events.push('start')
-        running += 1
-        peak = Math.max(peak, running)
-        await delay(20)
-        running -= 1
-        events.push('end')
-        return { content: [{ type: 'text', text: 'done' }] }
-      },
-    }
-
-    const connected = await givenStep('少し待つ slow ツールを登録してサーバーにつないである', async () => connectMcp([slow]))
-    try {
-      await whenStep('slow を並行して 2 回呼び出す', async () => Promise.all([
-        connected.client.callTool({ name: 'slow', arguments: {} }),
-        connected.client.callTool({ name: 'slow', arguments: {} }),
-      ]))
-
-      thenStepSync('同時に動いたのは 1 件までで、開始と終了が交互に並ぶ', () => {
-        expect(peak).toBe(1)
-        expect(running).toBe(0)
-        // 直列なら start/end が交互に並び、並行なら start が 2 つ続く。peak の観測が偶然 1 になっただけのケースと判別する。
-        // 経過時間は、タイマーの発火が数十 us 早いだけで落ちるフレークになるため使わない。
-        expect(events).toEqual(['start', 'end', 'start', 'end'])
-      })
-    }
-    finally {
-      await closeMcp(connected)
-    }
-  })
-
   it('フックが呼ぶツールは、ほかのツールの実行中でもキューで待たずに返る', async () => {
     await explains('ツールの直列実行のキューのテストです。ほかのツールが実行中でも、フックが呼ぶツール（`isForHook`）がキューで待たずに応答を返すことを確認します。')
     const gate = Promise.withResolvers<undefined>()
@@ -459,198 +387,15 @@ describe('createMcpServer', () => {
       await closeMcp(connected)
     }
   })
-
-  it('toCallToolResult で変換した結果が、クライアントの callTool まで同じ内容で届く', async (context) => {
-    await verifies(context, 'PV-COMMON-06')
-    await explains('失敗の結果を `toCallToolResult` で変換して返すツールのテストです。クライアントが受け取る `isError`、`structuredContent`、`content` が、変換した内容と一致することを確認します。')
-    const failing: ToolDefinition = {
-      name: 'failing',
-      config: { title: 'Test tool', description: 'ToolResult 変換の往復検証', inputSchema: z.object({}) },
-      handler: () => Promise.resolve(toCallToolResult({
-        ok: false,
-        kind: 'export-failed',
-        detail: 'export failed',
-        data: { file: '/tmp/out.png', log: 'error: export failed' },
-      })),
-    }
-
-    // toCallToolResult が組み立てるキー順と同じ順で書く (content の JSON テキストと比べるため)。
-    const expectedStructured = {
-      file: '/tmp/out.png',
-      log: 'error: export failed',
-      kind: 'export-failed',
-      detail: 'export failed',
-    }
-
-    const connected = await givenStep('失敗の結果を返す failing を登録してサーバーにつないである', async () => connectMcp([failing]))
-    try {
-      const called = await whenStep('failing を呼び出す', async () => connected.client.callTool({ name: 'failing', arguments: {} }))
-
-      thenStepSync('失敗の結果が、isError を立て、structuredContent と content に失敗の内容を持つ', () => {
-        expect(called.isError).toBe(true)
-        expect(called.structuredContent).toEqual(expectedStructured)
-        expect(called.content).toEqual([
-          { type: 'text', text: 'export failed' },
-          { type: 'text', text: JSON.stringify(expectedStructured) },
-        ])
-      })
-    }
-    finally {
-      await closeMcp(connected)
-    }
-  })
 })
 
 describe('createMcpServer の progress ハートビート', () => {
   const QUEUED = 'gated: waiting in queue'
-  const RUNNING = 'gated: running'
 
   /**
   周期は 5ms に縮め、進行条件を「経過時間」ではなく「受信数」に置いて決定論化する。
   */
   const INTERVAL_MS = 5
-
-  it('progressToken 付きの呼び出しには、キューへの追加直後と、一定の周期で進捗を通知する', async (context) => {
-    await verifies(context, 'PV-COMMON-09')
-    await explains('`progressToken` を付けてツールを呼び出した場合のテストです。1 回目はキュー待機中、2 回目以降は実行中のメッセージで、進捗の値が 1 から 1 ずつ増えて通知されることを確認します。')
-    const received: Progress[] = []
-    // ハンドラはここが解放するまで返らない。解放条件が「3 発受信」なので、
-    // 実時間の待ち合わせを入れずにハートビートの反復を観測できる。
-    const gate: PromiseWithResolvers<void> = Promise.withResolvers()
-    const gated: ToolDefinition = {
-      name: 'gated',
-      config: { title: 'Test tool', description: 'progress 通知の検証', inputSchema: z.object({}) },
-      handler: async () => {
-        await gate.promise
-        return { content: [] }
-      },
-    }
-
-    const connected = await givenStep('gated を登録し、周期 5ms でサーバーにつないである', async () => connectMcp([gated], { progressIntervalMs: INTERVAL_MS }))
-    try {
-      await whenStep('進捗を受け取りながら gated を呼び、3 発受信で解放する', async () => connected.client.callTool({ name: 'gated', arguments: {} }, {
-        onprogress: (progress) => {
-          received.push(progress)
-          if (received.length >= 3) gate.resolve()
-        },
-      }))
-
-      thenStepSync('最初の通知がキュー待機中、次が実行中で、進捗の値が 1 から 1 ずつ増える', () => {
-        // 1 発目は enqueue 前に送るため必ず「キュー待機中」、以降はデキュー済みで「実行中」。
-        expect(received[0]).toMatchObject({ progress: 1, message: QUEUED })
-        expect(received[1]).toMatchObject({ progress: 2, message: RUNNING })
-        expect(received.length).toBeGreaterThanOrEqual(3)
-        // progress は 1 から単調増加する (MCP は同一トークン内での増加を要求する)。
-        expect(received.map(item => item.progress)).toEqual(received.map((_item, index) => index + 1))
-      })
-    }
-    finally {
-      await closeMcp(connected)
-    }
-  })
-
-  it('キューで待機している間も、進捗の通知を送り続ける', async (context) => {
-    await verifies(context, 'PV-COMMON-09')
-    await explains('別のツールがキューを占有していて、待機している場合のテストです。待機中のメッセージの通知が、実行が始まる前に 2 回以上届くことを確認します。')
-    const received: Progress[] = []
-    const queuedCount = (): number => received.filter(item => item.message === 'waiter: waiting in queue').length
-    const occupied: PromiseWithResolvers<void> = Promise.withResolvers()
-
-    // occupier がキューを占有し、waiter はデキュー待ちに回る。待機中の通知が 2 発届いた
-    // 時点で占有を解くため、「デキュー前に 2 発以上」が実時間に依存せず決まる。
-    const occupier: ToolDefinition = {
-      name: 'occupier',
-      config: { title: 'Test tool', description: 'キュー占有側', inputSchema: z.object({}) },
-      handler: async () => {
-        await occupied.promise
-        return { content: [] }
-      },
-    }
-    // 万一 2 件の到着順が入れ替わっても占有が解けるようにしておく (ハングではなく assert で落とす)。
-    const waiter: ToolDefinition = {
-      name: 'waiter',
-      config: { title: 'Test tool', description: 'キュー待機側', inputSchema: z.object({}) },
-      handler: () => {
-        occupied.resolve()
-        return Promise.resolve({ content: [] })
-      },
-    }
-
-    const connected = await givenStep('occupier と waiter を登録し、周期 5ms でサーバーにつないである', async () => connectMcp([occupier, waiter], { progressIntervalMs: INTERVAL_MS }))
-    try {
-      await whenStep('occupier でキューを占有し、waiter の待機中の通知を受け取る', async () => {
-        const occupying = connected.client.callTool({ name: 'occupier', arguments: {} })
-        const waiting = connected.client.callTool({ name: 'waiter', arguments: {} }, {
-          onprogress: (progress) => {
-            received.push(progress)
-            if (queuedCount() >= 2) occupied.resolve()
-          },
-        })
-        await Promise.all([occupying, waiting])
-      })
-
-      thenStepSync('キュー待機中の通知が 2 件以上届いている', () => {
-        expect(queuedCount()).toBeGreaterThanOrEqual(2)
-      })
-    }
-    finally {
-      await closeMcp(connected)
-    }
-  })
-
-  it('周期を指定しない場合は、10 秒に達するまで 2 回目の進捗を通知しない', async (context) => {
-    await verifies(context, 'PV-COMMON-09')
-    await explains('進捗の周期を指定せずにツールを呼び出した場合のテストです。最初の通知の後、タイマーを 10 秒に達する直前まで進めても、2 回目が通知されないことを確認します。')
-    const received: Progress[] = []
-    const gate: PromiseWithResolvers<void> = Promise.withResolvers()
-    const { connected, pending } = await givenStep('gated を登録し、周期は指定しないでサーバーにつなぎ、最初の通知を受け取ってある', async () => await startDefaultIntervalCall(received, gate))
-    try {
-      await whenStep('タイマーを 9999ms 進める', async () => {
-        await vi.advanceTimersByTimeAsync(9999)
-        await delay(20)
-      })
-
-      thenStepSync('通知が 1 回だけ届く', () => {
-        expect(received).toHaveLength(1)
-      })
-    }
-    finally {
-      vi.useRealTimers()
-      gate.resolve()
-      await pending
-      await closeMcp(connected)
-    }
-  })
-
-  it('周期を指定しない場合は、既定の 10 秒ごとに進捗を通知する', async (context) => {
-    await verifies(context, 'PV-COMMON-09')
-    await explains('進捗の周期を指定せずにツールを呼び出した場合のテストです。タイマーを進め、10 秒に達するまでは 1 回だけで、10 秒に達すると 2 回目が通知されることを確認します。')
-    const received: Progress[] = []
-    const gate: PromiseWithResolvers<void> = Promise.withResolvers()
-    const { connected, pending } = await givenStep('gated を登録し、周期は指定しないでサーバーにつなぎ、最初の通知を受け取ってある', async () => await startDefaultIntervalCall(received, gate))
-    try {
-      await givenStep('タイマーを 9999ms 進めてある', async () => {
-        await vi.advanceTimersByTimeAsync(9999)
-        await delay(20)
-      })
-
-      await whenStep('タイマーをさらに 1ms 進め、2 回目の通知を待つ', async () => {
-        await vi.advanceTimersByTimeAsync(1)
-        while (received.length < 2) await delay(5)
-      })
-
-      thenStepSync('2 回目の通知が、進捗 2 と実行中のメッセージで届く', () => {
-        expect(received).toHaveLength(2)
-        expect(received[1]).toMatchObject({ progress: 2, message: 'gated: running' })
-      })
-    }
-    finally {
-      vi.useRealTimers()
-      gate.resolve()
-      await pending
-      await closeMcp(connected)
-    }
-  })
 
   it('reportProgress で報告したメッセージを即座に通知し、以降の定期的な通知でも同じメッセージを使う', async () => {
     await explains('ハンドラが `reportProgress` でメッセージを報告した場合のテストです。報告したメッセージが周期を待たずに通知され、その後の通知でも「実行中」に戻らず、同じメッセージが使われることを確認します。')
@@ -734,8 +479,7 @@ describe('createMcpServer の progress ハートビート', () => {
     }
   })
 
-  it.for(PROTOCOL_ERAS)('キャンセルした後は、定期的な通知と reportProgress のどちらでも、通知を送らない [%s]', async (era, context) => {
-    await verifies(context, 'PV-COMMON-10')
+  it.for(PROTOCOL_ERAS)('キャンセルした後は、定期的な通知と reportProgress のどちらでも、通知を送らない [%s]', async (era) => {
     await explains('ツールの呼び出しをキャンセルした後に、ハンドラが `reportProgress` を呼び出し、周期の時間が経過した場合のテストです。どちらの場合も進捗が通知されず、クライアントにエラーが届かないことを確認します。')
     const errors: Error[] = []
     const started: PromiseWithResolvers<void> = Promise.withResolvers()

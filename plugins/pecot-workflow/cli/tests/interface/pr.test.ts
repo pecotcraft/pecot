@@ -256,8 +256,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('本文が Issue を閉じず、Issue を content の text の形で渡すと、structuredContent の形と同じ missing-closes の problem を返す', async (context) => {
-      await verifies(context, 'PW-COMMON-42')
+    it('本文が Issue を閉じず、Issue を content の text の形で渡すと、structuredContent の形と同じ missing-closes の problem を返す', async () => {
       await explains('本文に `Closes` が無く、`reads.issue` に `issue_read` の `get` の `content` の text の形（Issue の object）を渡したテストです。`structuredContent` の形と同じ `missing-closes` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const structured = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: { method: 'get', ...readIssue(false) } } })))

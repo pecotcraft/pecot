@@ -59,6 +59,10 @@ export interface EvidenceCreateDependencies {
     spec: Readonly<NormalizedEvidenceSpec>,
     outPath: string,
   ) => Promise<EvidenceWriteResult>
+  /**
+  MCP のキャンセル。中断されたら、結果をファイルに出力しない。
+  */
+  readonly signal?: AbortSignal
 }
 
 /**
@@ -102,6 +106,7 @@ export async function runEvidenceCreate(
   }
   // 文面は、caption を補う前の spec から取る。xlsx を書く前に全件を確認する
   await assertTextsClean(parsed.written, dependencies.lintText)
+  dependencies.signal?.throwIfAborted()
   return dependencies.writeWorkbook(parsed.spec, outPath)
 }
 

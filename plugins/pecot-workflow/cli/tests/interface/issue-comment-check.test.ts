@@ -114,8 +114,7 @@ describe('issue_comment_check', () => {
     })
   })
 
-  it('update で読み取ったコメントを content の text の形で渡すと、structuredContent の形と同じ other-issue の problem を返す', async (context) => {
-    await verifies(context, 'PW-COMMON-42')
+  it('update で読み取ったコメントを content の text の形で渡すと、structuredContent の形と同じ other-issue の problem を返す', async () => {
     await explains('`reads.comments` に、`get_comments` の `content` の text の形（コメントの配列）を渡したテストです。別の Issue を指すコメントが、`structuredContent` の形と同じ `other-issue` の問題になることを確認します。')
     const comments = givenStepSync('コメントの読み取りの結果がある', () => [{ id: 1, html_url: COMMENT_URL, body: '古い本文', user: { login: 'octocat' } }, { id: 2, html_url: 'https://ghes.example.com/acme/demo/pull/8#issuecomment-2' }])
     const structured = await whenStep('issue_comment_check を呼ぶ', () => check({ method: 'update', comment_id: 2, reads: { comments: { method: 'get_comments', comments } } }))
@@ -128,7 +127,6 @@ describe('issue_comment_check', () => {
 
   it('method に add・update のほかの値を渡すと、誤りの文だけを detail に入れて invalid-input の失敗にする', async (context) => {
     await verifies(context, 'PW-ISSUE-COMMENT-CHECK-08')
-    await verifies(context, 'PW-COMMON-28')
     await explains('`method` に `delete` を渡した場合のテストです。種別 `invalid-input` のツールの失敗を返し、`detail` に使い方の表示を含めず、誤りの文だけを入れることを確認します。')
     const input = givenStepSync<Parameters<typeof check>[0]>('issue_comment_check に渡す入力がある', () => ({ method: 'delete' }))
     const outcome = await whenStep('issue_comment_check を呼ぶ', () => check(input))

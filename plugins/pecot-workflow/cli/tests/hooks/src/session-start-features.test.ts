@@ -8,8 +8,6 @@ import { describe, expect, it } from 'vitest'
 
 import { createHookCase, hooksConfig } from '../_helpers/environment.js'
 import type { EnvironmentOverrides, HookCase } from '../_helpers/environment.js'
-import { checkoutWorkBranch, gitRepository, installGitCallLog } from '../_helpers/git.js'
-import type { GitCallLog } from '../_helpers/git.js'
 import { mockBin } from '../_helpers/mock-bin.js'
 import { hooksDirectory } from '../_helpers/paths.js'
 import { run } from '../_helpers/run.js'
@@ -48,6 +46,36 @@ const GIT_SYNC_ENV_STUB = [
   '    "diff --quiet" | "diff --staged --quiet") exit 0 ;;',
   '    "branch --show-current") echo main ;;',
   '    pull) printf \'%s\\n\' "$GIT_SSH_COMMAND" > "$FAKE_PULL_ENV_LOG"; exit 0 ;;',
+  '    *) exit 0 ;;',
+  'esac',
+  '',
+].join('\n')
+
+const GIT_SYNC_FAILING_PULL_STUB = [
+  '#!/bin/bash',
+  'if [ "$1" = "-C" ]; then',
+  '    shift 2',
+  'fi',
+  'case "$*" in',
+  '    "branch --show-current") echo main ;;',
+  '    pull) echo pull >> "$FAKE_PULL_LOG"; echo "fatal: unable to access the remote" >&2; exit 1 ;;',
+  '    *) exit 0 ;;',
+  'esac',
+  '',
+].join('\n')
+
+// エントリが呼ぶ git の代わり。.gitignore は追跡していると答える。
+const SESSION_START_GIT_STUB = [
+  '#!/bin/bash',
+  'if [ "$1" = "-C" ]; then',
+  '    [ "$2" = "$FAKE_REPO_ROOT" ] || exit 99',
+  '    shift 2',
+  'fi',
+  'case "$*" in',
+  '    "rev-parse --show-toplevel") echo "$FAKE_REPO_ROOT" ;;',
+  '    "rev-parse --abbrev-ref HEAD" | "branch --show-current") echo "$FAKE_BRANCH" ;;',
+  '    remote) echo origin ;;',
+  '    "remote get-url origin") echo https://github.com/owner/repo.git ;;',
   '    *) exit 0 ;;',
   'esac',
   '',
@@ -103,12 +131,6 @@ function gitSyncEnvironment(hookCase: HookCase, overrides: Readonly<Record<strin
   }
 }
 
-function gitIn(hookCase: HookCase, repository: string, argv: readonly string[]): string {
-  const result = run(hookCase, 'git', argv, { cwd: repository })
-  if (result.exitCode !== 0) throw new Error(`git ${argv.join(' ')} が失敗しました: ${result.stderr}`)
-  return result.stdout
-}
-
 // JSON の値から keys をたどった先を返す。無ければ undefined。
 function valueAt(value: unknown, ...keys: readonly string[]): unknown {
   let current = value
@@ -119,33 +141,14 @@ function valueAt(value: unknown, ...keys: readonly string[]): unknown {
   return current
 }
 
-// 到達できない origin を持つリポを作る。pull は失敗する。
-function setUpUnreachableRepository(hookCase: HookCase, name: string): { repository: string, unreachable: string, gitCallLog: GitCallLog } {
-  const repository = gitRepository(hookCase, name)
-  const unreachable = path.join(path.dirname(repository), 'no-such-remote.git')
-  const gitCallLog = installGitCallLog(hookCase)
-  const branch = gitIn(hookCase, repository, ['branch', '--show-current']).trim()
-  gitIn(hookCase, repository, ['remote', 'add', 'origin', unreachable])
-  gitIn(hookCase, repository, ['config', `branch.${branch}.remote`, 'origin'])
-  gitIn(hookCase, repository, ['config', `branch.${branch}.merge`, `refs/heads/${branch}`])
-  hooksConfig(hookCase).write({ 'git-sync': true })
+// エントリ用のリポのディレクトリと、git の stub を用意する。
+function setUpEntryRepository(hookCase: HookCase, branch: string): string {
+  const repository = path.join(hookCase.temporaryPath, 'repo')
+  mkdirSync(path.join(repository, '.git'), { recursive: true })
+  mockBin(hookCase).install('git', SESSION_START_GIT_STUB)
   hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-  gitCallLog.reset()
-  return { repository, unreachable, gitCallLog }
-}
-
-// 同じリポを origin にした上流を設定し、pull が成功するようにする。
-function setUpReachableRepository(hookCase: HookCase, name: string): string {
-  const repository = gitRepository(hookCase, name)
-  hooksConfig(hookCase).write({ 'git-sync': true })
-  mockBin(hookCase).install('code', 'exit 1\n')
-  hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-  const branch = gitIn(hookCase, repository, ['branch', '--show-current']).trim()
-  const bare = path.join(path.dirname(repository), `${name}-remote.git`)
-  gitIn(hookCase, repository, ['clone', '-q', '--bare', repository, bare])
-  gitIn(hookCase, repository, ['remote', 'add', 'origin', bare])
-  gitIn(hookCase, repository, ['fetch', '-q', 'origin'])
-  gitIn(hookCase, repository, ['branch', '-q', `--set-upstream-to=origin/${branch}`, branch])
+  hookCase.setEnv('FAKE_REPO_ROOT', repository)
+  hookCase.setEnv('FAKE_BRANCH', branch)
   return repository
 }
 
@@ -174,25 +177,6 @@ function outdatedPluginRoot(hookCase: HookCase): string {
 
 describe('session-start のロジックスクリプト', () => {
   describe('git-sync.sh', () => {
-    it('作業ツリーが clean で pull に成功したとき、同期した旨とブランチ名を出す', async () => {
-      await explains('`git-sync.sh`（セッション開始時にブランチをリモートと同期するスクリプト）のテストです。作業ツリーが clean で `git pull` に成功した場合は、同期した旨とブランチ名を標準出力へ出力することを確認します。')
-      const { hookCase, stubDirectory, environment } = givenStepSync('git-sync を有効にした設定のファイルと git の stub がある', () => {
-        const hookCase = createHookCase()
-        const stubDirectory = makeStubDirectory(hookCase)
-        makeGitStub(stubDirectory, GIT_SYNC_STUB)
-        hooksConfig(hookCase).write({ 'git-sync': true })
-        const environment = gitSyncEnvironment(hookCase, { FAKE_BRANCH: 'feature/test' })
-        return { hookCase, stubDirectory, environment }
-      })
-      const result = whenStepSync('git-sync.sh を動かす', () => runWithPath(hookCase, stubDirectory, environment))
-      thenStepSync('同期した旨とブランチ名を出す', () => {
-        expect(result.exitCode).toBe(0)
-        expect(result.stdout).toContain('note: synced the branch with the remote')
-        expect(result.stdout).toContain('synced the branch with the remote')
-        expect(result.stdout).toContain('feature/test')
-      })
-    })
-
     it.for([
       { label: 'GIT_SSH_COMMAND が未設定', preset: undefined, expected: 'ssh -o BatchMode=yes' },
       { label: 'GIT_SSH_COMMAND が設定済み', preset: 'ssh -i /k/id', expected: 'ssh -i /k/id -o BatchMode=yes' },
@@ -216,54 +200,23 @@ describe('session-start のロジックスクリプト', () => {
       })
     })
 
-    it('未コミットの変更があるとき、何も出力しない', async () => {
-      await explains('`git-sync.sh` のテストです。未コミットの変更がある場合に、同期せず、標準出力に何も出力しないことを確認します。')
-      const { hookCase, stubDirectory, environment } = givenStepSync('git-sync を有効にした設定のファイルと、未コミットの変更を示す git の stub がある', () => {
+    it('pull に失敗するとき、pull は 1 回だけで、失敗の理由を stderr に出し、exit 0 を返す', async () => {
+      await explains('`git-sync.sh`（セッション開始時にブランチをリモートと同期するスクリプト）のテストです。`git pull` に失敗した場合は、1 回だけ実行し、理由を標準エラー出力へ出力して、終了コード 0 で終了することを確認します。')
+      const { hookCase, stubDirectory, log, environment } = givenStepSync('git-sync を有効にした設定のファイルと、pull に失敗する git の stub がある', () => {
         const hookCase = createHookCase()
         const stubDirectory = makeStubDirectory(hookCase)
-        makeGitStub(stubDirectory, GIT_SYNC_STUB)
+        makeGitStub(stubDirectory, GIT_SYNC_FAILING_PULL_STUB)
         hooksConfig(hookCase).write({ 'git-sync': true })
-        const environment = gitSyncEnvironment(hookCase, { FAKE_GIT_DIFF_EXIT: '1' })
-        return { hookCase, stubDirectory, environment }
+        const log = path.join(hookCase.temporaryPath, 'pull.log')
+        const environment = gitSyncEnvironment(hookCase, { FAKE_PULL_LOG: log })
+        return { hookCase, stubDirectory, log, environment }
       })
       const result = whenStepSync('git-sync.sh を動かす', () => runWithPath(hookCase, stubDirectory, environment))
-      thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
-        expect(result.exitCode).toBe(0)
-        expect(result.stdout).toBe('')
-      })
-    })
-
-    it('pull に失敗しても exit 0 で、同期した旨は出さない', async () => {
-      await explains('`git-sync.sh` のテストです。`git pull` に失敗した場合でも、終了コード 0 で終了し、同期した旨は出力しないことを確認します。')
-      const { hookCase, stubDirectory, environment } = givenStepSync('git-sync を有効にした設定のファイルと、pull に失敗する git の stub がある', () => {
-        const hookCase = createHookCase()
-        const stubDirectory = makeStubDirectory(hookCase)
-        makeGitStub(stubDirectory, GIT_SYNC_STUB)
-        hooksConfig(hookCase).write({ 'git-sync': true })
-        const environment = gitSyncEnvironment(hookCase, { FAKE_GIT_PULL_EXIT: '1' })
-        return { hookCase, stubDirectory, environment }
-      })
-      const result = whenStepSync('git-sync.sh を動かす', () => runWithPath(hookCase, stubDirectory, environment))
-      thenStepSync('終了コード 0 で、同期した旨を出さない', () => {
-        expect(result.exitCode).toBe(0)
-        expect(result.stdout).not.toContain('synced the branch with the remote')
-      })
-    })
-
-    it('remote に到達できないとき、pull は 1 回だけで、失敗の理由を stderr に出し、exit 0 を返す', async () => {
-      await explains('`git-sync.sh` のテストです。リモートへ到達できない場合は、`git pull` を 1 回だけ実行し、失敗の理由を標準エラー出力へ出力して、終了コード 0 で終了することを確認します。')
-      const { hookCase, unreachable, gitCallLog } = givenStepSync('到達できない remote を持つリポがある', () => {
-        const hookCase = createHookCase()
-        const { unreachable, gitCallLog } = setUpUnreachableRepository(hookCase, 'sync-repo')
-        return { hookCase, unreachable, gitCallLog }
-      })
-      const result = whenStepSync('git-sync.sh を動かす', () => run(hookCase, GIT_SYNC_SCRIPT))
       thenStepSync('pull が 1 回で、標準エラー出力に失敗の理由が出る', () => {
         expect(result.exitCode).toBe(0)
-        expect(gitCallLog.count('pull')).toBe(1)
-        expect(result.stdout).not.toContain('synced the branch with the remote')
-        expect(result.stderr).toContain('fatal:')
-        expect(result.stderr).toContain(unreachable)
+        expect(readOutput(log)).toBe('pull\n')
+        expect(result.stdout).toBe('')
+        expect(result.stderr).toContain('fatal: unable to access the remote')
       })
     })
 
@@ -293,40 +246,6 @@ describe('session-start のロジックスクリプト', () => {
       })
     })
 
-    it('設定が無いとき、pull せず何も出力しない', async () => {
-      await explains('`git-sync.sh` のテストです。設定ファイルが存在しない場合は、`git pull` を実行せず、標準出力と標準エラー出力のどちらにも何も出力しないことを確認します。')
-      const { hookCase, gitCallLog } = givenStepSync('到達できない remote を持つリポと、存在しない設定のパスがある', () => {
-        const hookCase = createHookCase()
-        const { gitCallLog } = setUpUnreachableRepository(hookCase, 'sync-default')
-        hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'no-such-config.json'))
-        return { hookCase, gitCallLog }
-      })
-      const result = whenStepSync('git-sync.sh を動かす', () => run(hookCase, GIT_SYNC_SCRIPT))
-      thenStepSync('pull されず、何も出力されない', () => {
-        expect(result.exitCode).toBe(0)
-        expect(gitCallLog.count('pull')).toBe(0)
-        expect(result.stdout).toBe('')
-        expect(result.stderr).toBe('')
-      })
-    })
-
-    it('有効にしていても、source が compact のときは pull しない', async () => {
-      await explains('`git-sync.sh` のテストです。有効にしていても、`source` が `compact` の場合は、`git pull` を実行せず、何も出力しないことを確認します。')
-      const { hookCase, gitCallLog } = givenStepSync('到達できない remote を持つリポと、source が compact の設定がある', () => {
-        const hookCase = createHookCase()
-        const { gitCallLog } = setUpUnreachableRepository(hookCase, 'sync-compact')
-        hookCase.setEnv('PECOT_HOOK_SOURCE', 'compact')
-        return { hookCase, gitCallLog }
-      })
-      const result = whenStepSync('git-sync.sh を動かす', () => run(hookCase, GIT_SYNC_SCRIPT))
-      thenStepSync('pull されず、何も出力されない', () => {
-        expect(result.exitCode).toBe(0)
-        expect(gitCallLog.count('pull')).toBe(0)
-        expect(result.stdout).toBe('')
-        expect(result.stderr).toBe('')
-      })
-    })
-
     it('CLAUDE_PROJECT_DIR が未設定のとき、何もせず、空パスの警告も出さない', async () => {
       // git の外で起動した場合
       await explains('`git-sync.sh` のテストです。git の外で起動し、`CLAUDE_PROJECT_DIR` が設定されていない場合に、何も実行せず、空のパスの警告も出力しないことを確認します。')
@@ -349,39 +268,14 @@ describe('session-start のロジックスクリプト', () => {
   })
 
   describe('session-start.sh（エントリ）', () => {
-    it('git-sync の結果が JSON になり、hookSpecificOutput の additionalContext に入る', async () => {
-      await explains('`session-start.sh`（エントリ）のテストです。git-sync の結果が JSON で出力され、`hookSpecificOutput` の `additionalContext` に含まれることを確認します。')
-      const { hookCase, repository } = givenStepSync('到達できる remote を持つリポがある', () => {
-        const hookCase = createHookCase()
-        const repository = setUpReachableRepository(hookCase, 'sync-json')
-        return { hookCase, repository }
-      })
-      const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'startup' }))
-      const { data, context } = whenStepSync('標準出力の JSON を読む', () => {
-        const data = parseJson(result.stdout)
-        const context = valueAt(data, 'hookSpecificOutput', 'additionalContext')
-        return { data, context }
-      })
-      thenStepSync('終了コードが 0 で、additionalContext に git-sync の結果が入っている', () => {
-        expect(result.exitCode).toBe(0)
-        expect(valueAt(data, 'hookSpecificOutput', 'hookEventName')).toBe('SessionStart')
-        expect(context).toEqual(containing('note: synced the branch with the remote'))
-        expect(context).toEqual(containing('synced the branch with the remote'))
-      })
-    })
-
     it('git-sync が素のテキストを出す状態でも、sessionTitle は additionalContext に入り込まない', async () => {
       // session-title.sh は session-start-common.sh とは別のスクリプトとして merge に渡す。
       // 同じスクリプトの出力に素のテキストと JSON が入り込むと、JSON が文脈の文字列になってしまう
       await explains('`session-start.sh`（エントリ）のテストです。git-sync が素のテキストを出力する場合でも、`sessionTitle` が `additionalContext` に混入しないことを確認します。')
-      const { hookCase, repository } = givenStepSync('到達できる remote を持つリポと、セッション名のファイルがある', () => {
+      const { hookCase, repository } = givenStepSync('git の stub と、git-sync を有効にした設定のファイルと、セッション名のファイルがある', () => {
         const hookCase = createHookCase()
-        const repository = setUpReachableRepository(hookCase, 'sync-title')
-        // 作業中の Issue は origin とブランチ名から求める。git pull は改名した remote の追跡ブランチから取る
-        const upstream = gitIn(hookCase, repository, ['branch', '--show-current']).trim()
-        gitIn(hookCase, repository, ['checkout', '-q', '-b', 'feat/x/1253', '--track', `origin/${upstream}`])
-        gitIn(hookCase, repository, ['remote', 'rename', 'origin', 'sync'])
-        gitIn(hookCase, repository, ['remote', 'add', 'origin', 'https://github.com/owner/repo.git'])
+        const repository = setUpEntryRepository(hookCase, 'feat/x/1253')
+        hooksConfig(hookCase).write({ 'git-sync': true })
         const state = path.join(repository, '.pecot', 'state')
         mkdirSync(state, { recursive: true })
         writeFileSync(path.join(repository, '.pecot', '.gitignore'), '*\n')
@@ -402,42 +296,13 @@ describe('session-start のロジックスクリプト', () => {
       })
     })
 
-    it('compact では、git-sync を有効にしても pull せず、.gitignore を補完し、sessionTitle を出さない', async () => {
-      await explains('`session-start.sh`（エントリ）のテストです。`source` が `compact` の場合に、`git pull` を実行せず、`.gitignore` を補完し、`sessionTitle` も出力しないことを確認します。')
-      const { hookCase, config, repository, gitCallLog } = givenStepSync('ブランチ feat/x/1253 と remote を持つリポと、git-sync を有効にした設定のファイルがある', () => {
-        const hookCase = createHookCase()
-        const config = hooksConfig(hookCase)
-        config.write({ 'git-sync': true })
-        const repository = gitRepository(hookCase, 'compact')
-        // セッション名が出る条件（末尾が Issue 番号のブランチと、URL の形に合う origin）をそろえる
-        checkoutWorkBranch(hookCase, repository, 'feat/x/1253')
-        mkdirSync(path.join(repository, '.pecot'))
-        const gitCallLog = installGitCallLog(hookCase)
-        return { hookCase, config, repository, gitCallLog }
-      })
-      const result = whenStepSync('compact で session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'compact', transcript_path: '/t/c.jsonl' }))
-      const startup = whenStepSync('git-sync を無効にして startup で session-start.sh のエントリを動かす', () => {
-        // 同じ条件の startup では sessionTitle が出る
-        config.write({ 'git-sync': false })
-        return runSessionStartEntry(hookCase, repository, { source: 'startup', transcript_path: '/t/c.jsonl' })
-      })
-      thenStepSync('compact では pull されず、.gitignore が補完され、sessionTitle が出ず、startup では sessionTitle が出る', () => {
-        expect(result.exitCode).toBe(0)
-        expect(gitCallLog.count('pull')).toBe(0)
-        expect(readOutput(path.join(repository, '.pecot', '.gitignore'))).toContain('!/config/')
-        expect(result.stdout).not.toContain('sessionTitle')
-        expect(startup.exitCode).toBe(0)
-        expect(valueAt(parseJson(startup.stdout), 'hookSpecificOutput', 'sessionTitle')).toBe('#1253')
-      })
-    })
-
     // 撤廃の前は、VS Code の情報・.gitignore の案内・更新の通知が出た条件をそろえる（spec 025 FR-012）。
     it('VS Code・未追跡の .gitignore・古い版の導入がそろっても、案内を出さない', async () => {
       await explains('`session-start.sh`（エントリ）のテストです。VS Code、未追跡の `.gitignore`、古い版のプラグインがそろっていても、案内を出力しないことを確認します。')
-      const { hookCase, repository } = givenStepSync('git のリポと、git-sync を無効にした設定のファイルがある', () => {
+      const { hookCase, repository } = givenStepSync('git の stub と、git-sync を無効にした設定のファイルがある', () => {
         const hookCase = createHookCase()
         hooksConfig(hookCase).write({ 'git-sync': false })
-        const repository = gitRepository(hookCase, 'notices')
+        const repository = setUpEntryRepository(hookCase, 'main')
         mkdirSync(path.join(repository, '.pecot'))
         mockBin(hookCase).install('code', CODE_WORKSPACE_STUB)
         hookCase.setEnv('CLAUDE_PLUGIN_ROOT', outdatedPluginRoot(hookCase))

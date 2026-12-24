@@ -249,7 +249,8 @@ export function slideCreateTool(
       // git でテーマを取得するため openWorldHint は SDK 既定 (true) のまま。
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     },
-    handler: async (arguments_: Readonly<Record<string, unknown>>): Promise<CallToolResult> => {
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変
+    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext): Promise<CallToolResult> => {
       const validated = parsePathArguments(slideCreateInput, arguments_, ['project_dir'])
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
@@ -271,6 +272,7 @@ export function slideCreateTool(
           ...buildDependencies(),
           stdout: output.stdout,
           stderr: output.stderr,
+          signal: call.signal,
         }
         const execution = await executeSlideCreate(
           input.project_dir,
@@ -446,7 +448,8 @@ export function slideSyncTool(
       // テーマを git で取得しうるため openWorldHint は SDK 既定 (true) のまま。
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
-    handler: async (arguments_: Readonly<Record<string, unknown>>): Promise<CallToolResult> => {
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変
+    handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext): Promise<CallToolResult> => {
       const validated = parsePathArguments(slideSyncInput, arguments_, ['dir'])
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
@@ -472,6 +475,7 @@ export function slideSyncTool(
           ...buildDependencies(),
           stdout: output.stdout,
           stderr: output.stderr,
+          signal: call.signal,
         }
         const execution = await executeSlideSync(
           { dir: input.dir, nodeModulesOnly: input.node_modules_only, theme },

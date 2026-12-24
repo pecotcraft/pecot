@@ -10,7 +10,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 |---|---|---|---|
 | `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-mcp` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-github` / `test-features-eval` / `eval-records` |
 | `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-mcp` / `test-assets` / `test-hooks` / `test-release` / `test-skills` / `test-features` / `test-features-eval` / `eval-records` |
-| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-mcp` / `test-release` / `test-features-aws` |
+| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-mcp` / `test-release` / `test-features` / `test-features-aws` |
 | `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-eval` / `eval-records` |
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-lib` / `test-features` |
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |

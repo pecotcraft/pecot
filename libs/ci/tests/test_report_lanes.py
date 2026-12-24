@@ -44,6 +44,7 @@ _INCLUDED = [
     "pecot-actions:test-lib",
     "pecot-coordinator:eval-records",
     "pecot-coordinator:test-skills",
+    "pecot-tools:test-features",
     "pecot-tools:test-features-aws",
     "pecot-tools:test-mcp",
     "pecot-tools:test-release",

@@ -1,5 +1,6 @@
 // serve.ts と同じく Node stream の write シグネチャを模したテストダブルを扱う。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+import { once } from 'node:events'
 import { PassThrough, Writable } from 'node:stream'
 
 import type { Client } from '@modelcontextprotocol/client'
@@ -18,6 +19,7 @@ import {
 } from '../serve.js'
 import { createMcpServer, MCP_SERVER_NAME, type ToolDefinition } from '../server.js'
 import { AttachingClient, callToolWithoutStep } from '../../../tests/_helpers/attaching-client.js'
+import { isRecord } from '../../../tests/_helpers/records.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
@@ -467,6 +469,19 @@ describe('runMcpServe', () => {
   })
 })
 
+/**
+標準出力に書いた 1 行 1 件の応答から、指定した id の結果を待って返す。
+*/
+async function resultOfRequest(stdout: PassThrough, written: string[], id: number): Promise<unknown> {
+  for (;;) {
+    const found = written.join('').split('\n').slice(0, -1)
+      .map((line): unknown => JSON.parse(line))
+      .find(message => isRecord(message) && message['id'] === id)
+    if (isRecord(found)) return found['result']
+    await once(stdout, 'data')
+  }
+}
+
 describe('runMcpServe (実 stdio transport)', () => {
   it('接続が確立した後に不正な行を受け取った場合は、標準エラー出力へ 1 件だけ出力する', async () => {
     await explains('接続の確立後に、JSON-RPC として不正な行を書き込んだ場合のテストです。同じエラーが重複して報告されず、標準エラー出力に `error:` で始まる行が 1 件だけ出力されることを確認します。')
@@ -509,6 +524,64 @@ describe('runMcpServe (実 stdio transport)', () => {
     }
     finally {
       await running.handle.close()
+    }
+  })
+
+  // Claude Code は server/discover の応答が待ち時間を超えると、同じ接続で initialize を送る。
+  it.for([
+    { name: '応答を待たない', waitForDiscover: false },
+    { name: '応答を待つ', waitForDiscover: true },
+  ])('`server/discover` の後に同じ接続で `initialize` を受け取っても、続くツールの呼び出しに応答する（$name 場合）', async ({ name, waitForDiscover }) => {
+    await explains(`クライアントが \`server/discover\` に続けて \`initialize\` を送信する接続のテストです。\`server/discover\` の${name}場合に、\`initialize\` と \`tools/call\` の両方に応答することを確認します。`)
+    const clientInfo = { name: 'test-client', version: '0.0.0' }
+    const { harness, handle, stdout, written } = givenStepSync('実際の標準入出力のトランスポートで起動したサーバーがある', () => {
+      const stdout = new PassThrough()
+      const written: string[] = []
+      stdout.on('data', (chunk: Buffer) => {
+        written.push(chunk.toString('utf8'))
+      })
+      const echo: ToolDefinition = {
+        name: 'echo',
+        config: { title: 'Test tool', description: '接続の手順の検証', inputSchema: z.object({}) },
+        handler: () => Promise.resolve({ content: [{ type: 'text', text: 'called' }] }),
+      }
+      const harness = makeHarness({
+        createServer: () => createMcpServer([echo]),
+        createTransport: stdin => new StdioServerTransport(stdin, stdout),
+      })
+      return { harness, handle: runMcpServe(harness.deps), stdout, written }
+    })
+    const send = (message: Readonly<Record<string, unknown>>): void => {
+      harness.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
+    }
+    try {
+      const results = await whenStep('server/discover、initialize、tools/call を順に送信する', async () => {
+        send({
+          id: 1,
+          method: 'server/discover',
+          params: {
+            _meta: {
+              'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+              'io.modelcontextprotocol/clientInfo': clientInfo,
+              'io.modelcontextprotocol/clientCapabilities': {},
+            },
+          },
+        })
+        if (waitForDiscover) await resultOfRequest(stdout, written, 1)
+        send({ id: 2, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo } })
+        const initialized = await resultOfRequest(stdout, written, 2)
+        send({ method: 'notifications/initialized' })
+        send({ id: 3, method: 'tools/call', params: { name: 'echo', arguments: {} } })
+        return { initialized, called: await resultOfRequest(stdout, written, 3) }
+      })
+
+      thenStepSync('initialize が 2025-11-25 の版とサーバー名を返し、tools/call がツールの結果を返す', () => {
+        expect(results.initialized).toMatchObject({ protocolVersion: '2025-11-25', serverInfo: { name: MCP_SERVER_NAME } })
+        expect(results.called).toMatchObject({ content: [{ type: 'text', text: 'called' }] })
+      })
+    }
+    finally {
+      await handle.close()
     }
   })
 })

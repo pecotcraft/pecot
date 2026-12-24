@@ -1,15 +1,8 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 読むのは scenarios/ と golden/ 配下のみ */
-// 前後比較のシナリオ（scenarios/<id>.yaml）と golden（golden/<id>.json。MCP の結果）の型、読み込み、正規化。
-// YAML と JSON は unknown として読み、型ガードで形を確かめる。形が崩れていれば読み込みの時点で落とす。
-import { readdirSync, readFileSync } from 'node:fs'
-import path from 'node:path'
-
+// テスト用のリポの作り方を書くシナリオ（YAML）の型と読み込み。
+// YAML は unknown として読み、型ガードで形を確かめる。形が崩れていれば読み込みの時点で落とす。
 import { parse } from 'yaml'
 
-import { compareStrings, isRecord } from './baseline.js'
-
-export const scenariosDirectory = path.join(import.meta.dirname, 'scenarios')
-export const goldenDirectory = path.join(import.meta.dirname, 'golden')
+import { isRecord } from './baseline.js'
 
 /**
 id の `<path>-<kind>` の kind
@@ -92,19 +85,8 @@ export interface Scenario {
   }>
 }
 
-/**
-ツールの結果。text は content の要約の文（無ければ省く）。stderr はサーバのプロセスの stderr
-*/
-export interface Golden {
-  readonly isError: boolean
-  readonly text?: string
-  readonly structuredContent: Readonly<Record<string, unknown>>
-  readonly stderr: string
-  readonly files: Readonly<Record<string, unknown>>
-}
-
 function fail(id: string, message: string): never {
-  throw new TypeError(`scenarios/${id}.yaml: ${message}`)
+  throw new TypeError(`scenario ${id}: ${message}`)
 }
 
 function optionalString(id: string, record: Readonly<Record<string, unknown>>, key: string, fallback: string): string {
@@ -247,62 +229,4 @@ export function parseScenario(id: string, text: string): Scenario {
     fail(id, `id は <tool の _ を - にしたもの>-<${KINDS.join('|')}>[-<詳細>] にしてください`)
   }
   return scenario
-}
-
-/**
-scenarios/ の id を昇順で返す
-*/
-export function scenarioIds(): string[] {
-  return readdirSync(scenariosDirectory)
-    .filter(name => name.endsWith('.yaml'))
-    .map(name => name.slice(0, -'.yaml'.length))
-    .toSorted(compareStrings)
-}
-
-export function readScenario(id: string): Scenario {
-  return parseScenario(id, readFileSync(path.join(scenariosDirectory, `${id}.yaml`), 'utf8'))
-}
-
-export function goldenPath(id: string): string {
-  return path.join(goldenDirectory, `${id}.json`)
-}
-
-export function readGolden(id: string): Golden {
-  const parsed: unknown = JSON.parse(readFileSync(goldenPath(id), 'utf8'))
-  if (!isRecord(parsed)) throw new TypeError(`golden/${id}.json: ルートがオブジェクトではありません`)
-  const { isError, text, structuredContent, stderr, files } = parsed
-  if (typeof isError !== 'boolean' || typeof stderr !== 'string' || (text !== undefined && typeof text !== 'string') || !isRecord(structuredContent)) {
-    throw new TypeError(`golden/${id}.json: isError・text・structuredContent・stderr の型が違います`)
-  }
-  if (!isRecord(files)) throw new TypeError(`golden/${id}.json: files がオブジェクトではありません`)
-  return { isError, ...text !== undefined && { text }, structuredContent, stderr, files }
-}
-
-export interface Substitution {
-  readonly from: string
-  readonly to: string
-}
-
-// 実行のたびに変わるのは YYYYMMDD-HHMMSS だけ。ISO 形式の日時は GIT_*_DATE で固定されており、
-// 置き換えると実装の日時の誤りを隠すため、置き換えない
-const TIMESTAMP_PATTERN = /\b\d{8}-\d{6}\b/gu
-
-export function normalizeText(text: string, substitutions: readonly Substitution[]): string {
-  let replaced = text
-  for (const { from, to } of substitutions) replaced = replaced.split(from).join(to)
-  return replaced.replaceAll(TIMESTAMP_PATTERN, '{{TIMESTAMP}}')
-}
-
-/**
-文字列・オブジェクトのキー・配列の中身すべてに normalizeText をかける
-*/
-export function normalizeDeep(value: unknown, substitutions: readonly Substitution[]): unknown {
-  if (typeof value === 'string') return normalizeText(value, substitutions)
-  if (Array.isArray(value)) return value.map((item: unknown) => normalizeDeep(item, substitutions))
-  if (isRecord(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [normalizeText(key, substitutions), normalizeDeep(item, substitutions)]),
-    )
-  }
-  return value
 }

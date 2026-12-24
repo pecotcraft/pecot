@@ -1,6 +1,0 @@
-# アクティブなプロジェクトが無い。exit 1。
-id: project-get-state
-tool: project_get
-arguments:
-  key: aggregation_repo
-setup: {}

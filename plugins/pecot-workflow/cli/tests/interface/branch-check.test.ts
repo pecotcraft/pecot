@@ -98,8 +98,7 @@ describe('branch_check', () => {
     })
   })
 
-  it('Issue の読み取りを content の text の形で渡すと、structuredContent の形と同じ base-mismatch の problem と stacked_on を返す', async (context) => {
-    await verifies(context, 'PW-COMMON-42')
+  it('Issue の読み取りを content の text の形で渡すと、structuredContent の形と同じ base-mismatch の problem と stacked_on を返す', async () => {
     await explains('`reads.issues` に、`issue_read` の `get` の `content` の text の形（Issue の object）を渡したテストです。前提の上にスタックできる Issue の判定が、`structuredContent` の形と同じ問題と `stacked_on` になることを確認します。')
     givenStepSync('プロジェクトの設定と git remote のある作業ディレクトリがある', () => {
       useProject()

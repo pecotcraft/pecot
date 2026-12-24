@@ -83,6 +83,10 @@ export interface SlideCreateDependencies {
   `file:` の相対パスを絶対化する基準。省略時はカレント。
   */
   readonly currentDirectory?: string
+  /**
+  MCP のキャンセル。中断されたら、結果をファイルに出力しない。
+  */
+  readonly signal?: AbortSignal
 }
 
 export interface SlideCreateResultSummary {
@@ -168,6 +172,7 @@ async function generateTalk(
     baseDirectory: currentDirectory,
     dependencyRoot,
     warn: (message) => { warnings.push(message) },
+    signal: dependencies.signal,
   })
 
   const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, fetched.directory, themeGuidePath())
@@ -208,6 +213,7 @@ async function generateTalk(
     await writeGeneratedFiles(staging, { themeName: fetched.name })
     // node_modules の相対 symlink は親ごと同じ位置に入れ替わるため、入れ替え後も同じ先を指す。
     await linkNodeModules(staging, dependencyRoot, [{ name: fetched.name, directory: fetched.directory }])
+    dependencies.signal?.throwIfAborted()
     // 組み立てが済んでから、既存の生成先 (force) を外して入れ替える。
     if (destination.exists) await rm(projectAbsolute, { recursive: true, force: true })
     await rename(staging, projectAbsolute)

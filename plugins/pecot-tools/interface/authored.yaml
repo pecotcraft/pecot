@@ -70,10 +70,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-ATHENA-GET-QUERY-EXECUTION-01
-        pattern: event
-        statement: '`query_execution_id` を渡して呼ぶと、awscli の `athena get-query-execution` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+    behaviors: []
   PT-AWS-ATHENA-GET-QUERY-RESULTS:
     summary: 終わった Athena のクエリの結果の行を返します。
     arguments:
@@ -135,13 +132,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-ATHENA-GET-QUERY-RESULTS-01
-        pattern: event
-        statement: '`query_execution_id` を渡して呼ぶと、awscli の `athena get-query-results` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-ATHENA-GET-QUERY-RESULTS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-ATHENA-START-QUERY-EXECUTION:
     summary: 参照専用の Athena のクエリを 1 つ始めます。
     arguments:
@@ -214,22 +205,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
       work_group: 省くと、Athena のワークグループの決め方に従います。
-    behaviors:
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-01
-        pattern: event
-        statement: '参照専用のクエリを渡して呼ぶと、awscli の `athena start-query-execution` を実行し、クエリ実行 ID を含む JSON 出力の項目を結果の最上位に載せて返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-02
-        pattern: unwanted
-        statement: 'もし `query_string` が参照専用でないなら、awscli を起動せず `not-allowed` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-03
-        pattern: unwanted
-        statement: 'もし `query_string` が複数の文を含むなら、awscli を起動せず `not-allowed` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-04
-        pattern: unwanted
-        statement: 'もし `catalog` を `database` なしで渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-05
-        pattern: unwanted
-        statement: 'もし `database`・`catalog`・`output_location` に `,` `=` `{` `}` を含むなら、awscli を起動せず `invalid-input` の失敗を返します'
+    behaviors: []
   PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS:
     summary: CloudWatch のメトリクス 1 つのデータポイントを返します。
     arguments:
@@ -1489,13 +1465,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01
-        pattern: event
-        statement: '`queue_url` を渡して呼ぶと、awscli の `sqs get-queue-attributes` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-02
-        pattern: event
-        statement: '`attribute_names` を省いて呼ぶと、`All` を指定して全属性を取得します'
+    behaviors: []
   PT-AWS-SQS-LIST-QUEUES:
     summary: リージョンの SQS のキューの URL を一覧にします。
     arguments:
@@ -1555,13 +1525,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-SQS-LIST-QUEUES-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `sqs list-queues` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-SQS-LIST-QUEUES-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-SSO-LOGIN:
     summary: AWS SSO のデバイス認可を始め、確認用の URL とユーザーコードを返します。
     arguments:
@@ -1687,22 +1651,7 @@ entries:
         note: '`dev` のプロファイルの認可が承認されたかどうかを確かめます。'
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
-    behaviors:
-      - id: PT-AWS-SSO-LOGIN-STATUS-01
-        pattern: event
-        statement: '承認が済んでから呼ぶと、`state` が `completed` の応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-02
-        pattern: state
-        statement: '承認を待っている間、`state` が `pending` で、承認前であることを示す応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-03
-        pattern: unwanted
-        statement: 'もし `aws_sso_login` で認可を開始していないなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-04
-        pattern: unwanted
-        statement: 'もし認可が失敗していたなら、失敗の種別と awscli の出力を含む応答を返します'
-      - id: PT-AWS-SSO-LOGIN-STATUS-05
-        pattern: unwanted
-        statement: 'もし認可が 10 分以内に完了しなかったなら、`kind` `timeout` の失敗を返します'
+    behaviors: []
   PT-AWS-STS-GET-CALLER-IDENTITY:
     summary: プロファイルが指す ID のアカウント・ユーザー ID・ARN を返します。
     arguments:
@@ -1759,62 +1708,11 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-STS-GET-CALLER-IDENTITY-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `sts get-caller-identity` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+    behaviors: []
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。`not-allowed` と `invalid-input` は、awscli を動かす前に拒んだ失敗です。ほかに `timeout`・`awscli-missing` と、awscli の失敗の種別があります。'
     detail: '失敗の文と案内の全文です。失敗のときだけ入ります。'
     log: '秘匿化した awscli の出力です。失敗のときだけ入ります。上限を超えると先頭だけ残り、切り詰めたときは `detail` の末尾で知らせます。'
     warnings: '実行中に出た警告の文の配列です。警告が無いときは入りません。awscli の JSON の出力に、ツールが宣言していない最上位のキーがあると、そのキーを落とします。落としたキーの名前は、警告の 1 行で知らせます。'
-common_behaviors:
-  - id: PT-COMMON-01
-    pattern: unwanted
-    statement: 'もし `inputSchema` が宣言した型・範囲・列挙・必須・書式に反する入力を渡したなら、awscli を起動せず入力検証エラーを返します'
-  - id: PT-COMMON-02
-    pattern: event
-    statement: '最上位に宣言外のキーを渡すと、そのキーを無視して通常どおり実行します'
-  - id: PT-COMMON-03
-    pattern: unwanted
-    statement: 'もし配列の要素に宣言外のキーがあるなら、awscli を起動せずに入力検証エラーを返します'
-  - id: PT-COMMON-04
-    pattern: unwanted
-    statement: 'もし公開していないツール名で呼ばれたなら、awscli を起動せずに JSON-RPC エラー -32602 を返します'
-  - id: PT-COMMON-05
-    pattern: unwanted
-    statement: 'もし位置引数または文字列の配列の要素の値が `-` で始まるなら、awscli を起動せず `invalid-input` の失敗を返します'
-  - id: PT-COMMON-06
-    pattern: unwanted
-    statement: 'もし値に制御文字が含まれるなら、awscli を起動せず `invalid-input` の失敗を返します'
-  - id: PT-COMMON-07
-    pattern: unwanted
-    statement: 'もし awscli が見つからないか 2.22 未満なら、`awscli-missing` の失敗を返します'
-  - id: PT-COMMON-08
-    pattern: unwanted
-    statement: 'もし awscli が 120 秒以内に終わらないなら、`kind` `timeout` の失敗を返します'
-  - id: PT-COMMON-09
-    pattern: unwanted
-    statement: 'もし awscli が 0 以外の終了コードで終わったなら、結果は失敗（`isError`）で、失敗の種別 `kind` と、秘匿化済みの出力 `log` を含む応答を `isError` を真にして返します'
-  - id: PT-COMMON-10
-    pattern: ubiquitous
-    statement: '常に、応答の `structuredContent` と同じ内容の JSON を `content` のテキストにも載せます'
-  - id: PT-COMMON-11
-    pattern: unwanted
-    statement: 'もし awscli の出力が 256 KiB を超えたなら、先頭の 256 KiB を `output` に載せ、`truncated` を `true` にします'
-  - id: PT-COMMON-12
-    pattern: ubiquitous
-    statement: '常に、出力中の `aws_secret_access_key=`・`aws_session_token=`・`x-amz-security-token:` の値を `[redacted]` にします'
-  - id: PT-COMMON-13
-    pattern: event
-    statement: 'ツールの呼び出しが失敗した後に次の呼び出しが来ると、同じ接続でその呼び出しに応えます'
-  - id: PT-COMMON-14
-    pattern: unwanted
-    statement: 'もし許可リストの書式の規則に反する入力を渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-  - id: PT-COMMON-15
-    pattern: ubiquitous
-    statement: '常に、出力中の `AKIA` または `ASIA` で始まるアクセスキー ID を `[redacted]` にします'
-  - id: PT-COMMON-16
-    pattern: unwanted
-    statement: 'もし awscli の JSON の出力に、ツールが宣言していない最上位のキーがあるなら、そのキーを外して成功を返し、外したキーの名前を `warnings` で知らせます'
+common_behaviors: []

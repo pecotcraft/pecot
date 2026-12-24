@@ -252,7 +252,7 @@ export const handleDrawioExport = async (
     const execution = await executeDrawioExport(
       input.input_path,
       { icons: iconsRoot, output: input.out_path, pdf: input.pdf },
-      { ...dependencies.export, stdout: output.stdout, stderr: output.stderr },
+      { ...dependencies.export, stdout: output.stdout, stderr: output.stderr, signal: call.signal },
     )
     // PDF 生成の失敗という警告ありでも SVG の書き出しは完了しているので成功で返す。
     return output.finish({

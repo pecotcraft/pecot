@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { redactSecrets } from '../redact.js'
 
 describe('redactSecrets', () => {
-  it('アクセスキー ID は、長期用と一時用のどちらも伏せ字にする', async (context) => {
-    await verifies(context, 'PT-COMMON-15')
+  it('アクセスキー ID は、長期用と一時用のどちらも伏せ字にする', async () => {
     await explains('出力から資格情報を伏せ字にする `redactSecrets` のテストです。`AKIA` で始まる長期用と `ASIA` で始まる一時用のアクセスキー ID を含む文字列を渡した場合に、どちらも `[redacted]` に置き換わることを確認します。')
     const inputs = givenStepSync('AKIA と ASIA で始まるアクセスキー ID を含む文字列がある', () => [
       'key=AKIAIOSFODNN7EXAMPLE',
@@ -19,8 +17,7 @@ describe('redactSecrets', () => {
     })
   })
 
-  it('aws_secret_access_key は、値の部分だけを伏せ字にする', async (context) => {
-    await verifies(context, 'PT-COMMON-12')
+  it('aws_secret_access_key は、値の部分だけを伏せ字にする', async () => {
     await explains('出力から資格情報を伏せ字にする `redactSecrets` のテストです。`aws_secret_access_key = …` の形の文字列を渡した場合に、キーと `=` は残り、値だけが `[redacted]` に置き換わることを確認します。')
     const input = givenStepSync('aws_secret_access_key の値を含む文字列がある', () =>
       'aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY')
@@ -30,8 +27,7 @@ describe('redactSecrets', () => {
     })
   })
 
-  it('aws_session_token は、値の部分だけを伏せ字にする', async (context) => {
-    await verifies(context, 'PT-COMMON-12')
+  it('aws_session_token は、値の部分だけを伏せ字にする', async () => {
     await explains('出力から資格情報を伏せ字にする `redactSecrets` のテストです。`aws_session_token=…` の形の文字列を渡した場合に、キーと `=` は残り、値だけが `[redacted]` に置き換わることを確認します。')
     const input = givenStepSync('aws_session_token の値を含む文字列がある', () =>
       'aws_session_token=IQoJb3JpZ2luX2VjEXAMPLE')
@@ -41,8 +37,7 @@ describe('redactSecrets', () => {
     })
   })
 
-  it('x-amz-security-token ヘッダは、値の部分だけを伏せ字にする', async (context) => {
-    await verifies(context, 'PT-COMMON-12')
+  it('x-amz-security-token ヘッダは、値の部分だけを伏せ字にする', async () => {
     await explains('出力から資格情報を伏せ字にする `redactSecrets` のテストです。`x-amz-security-token: …` の形の文字列を渡した場合に、ヘッダ名は残り、値だけが `[redacted]` に置き換わることを確認します。')
     const input = givenStepSync('x-amz-security-token ヘッダの値を含む文字列がある', () =>
       'x-amz-security-token: IQoJb3JpZ2luX2VjEXAMPLE')

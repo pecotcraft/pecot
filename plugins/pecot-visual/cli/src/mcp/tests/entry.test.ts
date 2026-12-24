@@ -1,4 +1,4 @@
-// サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は tests/e2e/mcp-stdio.test.ts が見る。
+// サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は features/pecot-visual-external-interface.feature が見る。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 

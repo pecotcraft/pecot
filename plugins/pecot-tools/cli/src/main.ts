@@ -18,7 +18,7 @@ export async function main(nodeVersion: string = process.versions.node): Promise
   executeMcpServe(mcpServeDefaultDependencies)
 }
 
-/* v8 ignore start -- 直接起動時にだけ通る。tests/e2e/mcp-stdio.test.ts で担保 */
+/* v8 ignore start -- 直接起動時にだけ通る。features/ の @system のシナリオで確かめる */
 if (process.argv[1] !== undefined) {
   // import.meta.url は実体パスなので argv[1] も realpath に揃える。npx は node_modules/.bin の symlink から起動するため。
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- 起動された自分自身のパス

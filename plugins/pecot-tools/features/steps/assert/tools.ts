@@ -11,6 +11,7 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { ALLOWLIST } from '../../../cli/src/domain/allowlist.js'
 import { drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { awsConfigPath, awsCredentialsPath, realAwscliEnvironment } from './awscli-environment.js'
 
 const CALL_TIMEOUT_MS = 120_000
 // テスト用アカウントの資源の名前（libs/ci/templates/ci-aws-reader/template.yaml）
@@ -79,14 +80,6 @@ function filesOf(world: AssertWorld): AwsFiles {
   return files
 }
 
-function configPath(files: AwsFiles): string {
-  return path.join(files.directory, 'config')
-}
-
-function credentialsPath(files: AwsFiles): string {
-  return path.join(files.directory, 'credentials')
-}
-
 function serialize(sections: ReadonlyMap<string, string>): string {
   return Array.from(sections, ([header, body]) => `[${header}]\n${body}`).join('\n')
 }
@@ -103,8 +96,8 @@ function writeProfile(
   const credentialSections = Object.entries(sections.credentials ?? {})
   for (const [header, body] of configSections) files.config.set(header, body)
   for (const [header, body] of credentialSections) files.credentials.set(header, body)
-  writeFileSync(configPath(files), serialize(files.config))
-  writeFileSync(credentialsPath(files), serialize(files.credentials))
+  writeFileSync(awsConfigPath(files.directory), serialize(files.config))
+  writeFileSync(awsCredentialsPath(files.directory), serialize(files.credentials))
   world.attach(
     `config: ${Array.from(files.config, ([header]) => header).join(', ')}\ncredentials: ${Array.from(files.credentials, ([header]) => header).join(', ')}`,
     { mediaType: 'text/plain', fileName: 'AWS の設定ファイルの節' },
@@ -130,26 +123,6 @@ function writePecotProfile(world: AssertWorld): void {
   })
 }
 
-// プロキシの内側の環境のため、プロキシの変数と CA を渡す
-const PASSED_VARIABLES = new Set(['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'AWS_CA_BUNDLE'])
-
-/**
-サーバに渡す環境変数。資格情報は Scenario の設定ファイルからだけ読ませ、環境変数の資格情報・既定のプロファイル・インスタンスのメタデータは渡さない
-*/
-function serverVariables(files: AwsFiles): Record<string, string> {
-  const passed = Object.entries(process.env).filter((entry): entry is [string, string] =>
-    PASSED_VARIABLES.has(entry[0]) && entry[1] !== undefined)
-  return {
-    ...Object.fromEntries(passed),
-    PATH: process.env['PATH'] ?? '',
-    // SSO のトークンのキャッシュ（~/.aws/sso/cache）を、開発者のものと分ける
-    HOME: files.directory,
-    AWS_CONFIG_FILE: configPath(files),
-    AWS_SHARED_CREDENTIALS_FILE: credentialsPath(files),
-    AWS_EC2_METADATA_DISABLED: 'true',
-  }
-}
-
 /**
 npx で起動するサーバと同じ dist/main.js を、Claude Code と同じ stdio でつなぐ。aws_sso_login の状態はサーバのプロセスが持つので、Scenario の中では 1 つの接続を使い続ける
 */
@@ -157,7 +130,7 @@ async function sessionOf(world: AssertWorld): Promise<McpSession> {
   const existing = sessions.get(world)
   if (existing !== undefined) return existing
   const created = (async () => {
-    const transport = makeTransport(serverVariables(filesOf(world)))
+    const transport = makeTransport(realAwscliEnvironment(filesOf(world).directory))
     const stderr = drainStderr(transport.stderr)
     const client = new Client({ name: 'pecot-ci-aws-reader', version: '0.0.0' })
     await client.connect(transport)
