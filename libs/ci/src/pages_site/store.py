@@ -32,6 +32,8 @@ SIDES = ("release", "dev", "pr", "none")
 KINDS = ("site", "report")
 REPORT_SIDES = ("release", "dev")
 REPORT_DIR = "test-report"
+# Allure がテストの添付ファイルを置く所。レポートの tar のルートからのパス。
+ATTACHMENTS_DIR = "data/attachments"
 HISTORY = "history.jsonl"
 SIZE_LIMIT = 900 * 1024**2
 MAX_ATTEMPTS = 5
@@ -103,10 +105,13 @@ def _in_report(path: str) -> bool:
     return path == REPORT_DIR or path.startswith(f"{REPORT_DIR}/")
 
 
-def side_check(tar_path: Path, *, report_links: bool = False) -> list[str]:
+def side_check(
+    tar_path: Path, *, report_links: bool = False, skip_links_in: str | None = None
+) -> list[str]:
     """側の tar を展開せずに確かめ、問題を 1 行ずつ返す。空なら合格。
 
     report_links は、保管が `test-report/` を置く側（開発版・リリース版）で True にする。
+    skip_links_in のディレクトリの HTML は、リンクだけを確かめない。
     """
     problems: list[str] = []
     files: set[str] = set()
@@ -129,7 +134,9 @@ def side_check(tar_path: Path, *, report_links: bool = False) -> list[str]:
                 dirs.add(name)
                 continue
             files.add(name)
-            if name.endswith(_HTML_SUFFIXES):
+            if name.endswith(_HTML_SUFFIXES) and not (
+                skip_links_in and name.startswith(f"{skip_links_in}/")
+            ):
                 stream = tar.extractfile(member)
                 if stream is not None:
                     pages[name] = stream.read().decode("utf-8", errors="replace")
@@ -167,10 +174,11 @@ def report_check(tar_path: Path, side: str) -> list[str]:
     """レポートの tar を確かめる。SideCheck に加え、index.html があり、直下に history.jsonl が無いこと。
 
     履歴はリリース版だけが S3 に置き、pages-store には置かない（spec 030 の FR-019）。
+    添付ファイルの HTML はテストの対象が出したもので、リンクの先はサイトに無くてよい。
     """
     if side not in REPORT_SIDES:
         raise ValueError(f"レポートの側が不正です: {side}")
-    problems = side_check(tar_path)
+    problems = side_check(tar_path, skip_links_in=ATTACHMENTS_DIR)
     has_index = has_history = False
     with tarfile.open(tar_path) as tar:
         for member in tar:
@@ -382,9 +390,15 @@ def _html_files(store: Path) -> list[Path]:
 
 
 def check_cross_links(store: Path) -> list[str]:
-    """store 全体の HTML の /pecot/... のリンクが、store の中の実在のファイルを指すかを確かめる。"""
+    """store 全体の HTML の /pecot/... のリンクが、store の中の実在のファイルを指すかを確かめる。
+
+    レポートの添付ファイルの HTML のリンクは、report_check と同じに確かめない。
+    """
     broken: dict[str, list[str]] = {}
+    attachments = [_report_dir(store, side) / ATTACHMENTS_DIR for side in REPORT_SIDES]
     for page in _html_files(store):
+        if any(page.is_relative_to(d) for d in attachments):
+            continue
         rel = page.relative_to(store).as_posix()
         for link in _links(page.read_text(encoding="utf-8", errors="replace")):
             parts = urlsplit(link)
