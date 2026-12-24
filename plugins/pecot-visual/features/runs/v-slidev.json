@@ -4,16 +4,16 @@
   "scenarios": {
     "アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "07a0b19ecda2a744d957753116a800e3d6709067",
-      "executed_at": "2026-12-24T15:23:25.820Z",
+      "result": "passed",
+      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
+      "executed_at": "2026-12-24T15:46:49.431Z",
       "read_files": {
         "known": false,
         "files": []
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.9166666666666666,
+        "pass_rate": 1,
         "threshold": 1,
         "previous_pass_rate": 0.7333333333333334
       }

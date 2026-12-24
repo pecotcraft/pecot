@@ -5,22 +5,26 @@
     "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない": {
       "kind": "eval",
       "result": "passed",
-      "commit": "df5df1a42a1ed759400b5f212df480228acfb573",
-      "executed_at": "2026-12-16T00:45:02.023Z",
+      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
+      "executed_at": "2026-12-24T15:43:41.961Z",
       "read_files": {
         "known": true,
         "files": [
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
+            "blob": "9bacab1ce45b9bb4a35051f2b3d61088b6575d90"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
-            "blob": "77230fb2354023889286a1dd65b0c4d60aabd4f4"
+            "blob": "11e67e6f3efdb09b27f56bcdf5fddba4fb94b9c6"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/sandbox.ts",
-            "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
+            "blob": "264c522890852993c371f0410820e9c0418f717a"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/second-environment.ts",
+            "blob": "920b3f27be053eb1a7411e3b5787303d6dc2192c"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
@@ -28,7 +32,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
+            "blob": "135be73f4ad7bb6d227a56c1f63f2d743f7030e2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -60,7 +64,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
-            "blob": "29d5dce71a57d1b37352245df0aee0186ac5b89e"
+            "blob": "946d21359e466c6a39ff6789a5c9da7d858f4a24"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/run-directory.ts",
@@ -76,7 +80,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "3105812aa11f4ebf929a42e055ee5708c039c57b"
+            "blob": "6a15eed733a5dd5556c36e1f54296a6e03b8b2ad"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -88,51 +92,35 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
-            "blob": "e24d741c90288491d4adbef5a890ac312ccf1368"
+            "blob": "43e3177788277ffe3ca0f7035b0a9f987825da19"
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
-            "blob": "ce9f2f240595e25d3764b058ebe236aa0277936f"
+            "blob": "d3012223dcb828c533ddfe2d68580a55429ba34e"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
-            "blob": "a60e928f840e2e40b2a81f611949fe19559ada0d"
+            "blob": "b029e5401a82434ca7ba1253aa8bae575b189eea"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-target.ts",
-            "blob": "77de0c56d1f6cbb16726540fc5f8883cbb6b7a0a"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
+            "blob": "10539c6be3968bf15c35d56a09549e6562230627"
           },
           {
             "path": "plugins/pecot-coordinator/.claude-plugin/plugin.json",
-            "blob": "866c927b51151667259075e143d35d21c7cd4bcd"
-          },
-          {
-            "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "a7ad315d4126049d8050f00b1a25a198efabca28"
-          },
-          {
-            "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "d49443d6f9161ae45789e2e29401db230e142ceb"
-          },
-          {
-            "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
-            "blob": "24c88cfb10ba8a8d86aca67e1ed7b1064f61929d"
+            "blob": "8b40f08b37725f6e6650e8b6998baa2e1986833c"
           },
           {
             "path": "plugins/pecot-coordinator/features/c-start.feature",
-            "blob": "508491e869142aeb45b8980dc6070e4d803cae34"
+            "blob": "d6d116ffb6347d6004f8e97128774e0a02331621"
           },
           {
             "path": "plugins/pecot-coordinator/features/cucumber.mjs",
-            "blob": "55a65741ad507a15d2a7c8f6ab4fb22c3b5ed4cd"
+            "blob": "2f84b611871872148f0570a5d6c7a4af67571731"
           },
           {
             "path": "plugins/pecot-coordinator/features/steps/eval/coordinator.ts",
-            "blob": "0c3328c1393b0fe4a0ebf45e84adf12a062a31e4"
+            "blob": "b4749d5ef81716210af05a4ea3d1f8dc1df371e9"
           },
           {
             "path": "plugins/pecot-coordinator/features/support/mocks-coordinator/thread/_tools.json",
@@ -229,6 +217,22 @@
           {
             "path": "plugins/pecot-coordinator/features/support/mocks-start-answer/thread/read_project_chat.md",
             "blob": "f026a143fc99ce8c63b8f58673700246361febbe"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
+            "blob": "85ea303d3beba08bde04b7b1bfb8261d9f53ec9d"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
+            "blob": "be1a1efe15c934bbdfcd587e8b2d29fd0bc4e9d3"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-start/references/epic-breakdown.md",
+            "blob": "9f0474b31f1765d7da132190f1df19d3101d0c7d"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
+            "blob": "fcdb867a7a73086708d0150ab99262078617bee4"
           }
         ]
       },
