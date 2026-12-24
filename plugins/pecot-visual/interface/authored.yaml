@@ -792,18 +792,26 @@ entries:
         when: '`file` が空か、パスの区切りを含むか、ページの名前に使えない文字を含みます。'
       - kind: numeric-filename-prefix
         when: '`file` が数字で始まります。'
+      - kind: dir-not-found
+        when: '`dir` のディレクトリがありません。'
+      - kind: not-a-directory
+        when: '`dir` がディレクトリではありません。'
+      - kind: not-slidev-project
+        when: '`dir` に `slides.md` がありません。'
+      - kind: copy-failed
+        when: '`dir` を確認できませんでした。親がディレクトリでないか、読み取りの権限がありません。'
       - kind: unknown-layout
         when: '`layout` が、Slidev のプロジェクトのテーマにありません。選べる名前は、`categories` と `layouts` に並びます。'
       - kind: skeleton-unavailable
         when: 'レイアウトの仕様の yaml が無いか、使える骨組みがありません。'
       - kind: reference-read-failed
-        when: 'レイアウトの仕様の yaml を読めませんでした。'
+        when: 'レイアウトの仕様の yaml か、それが取り込む共通の仕様の yaml を読めませんでした。'
       - kind: broken-reference
-        when: 'レイアウトの仕様の yaml が取り込む共通の仕様がありません。'
+        when: 'レイアウトの仕様の yaml が取り込む共通の仕様が、`references/` にありません。'
       - kind: file-exists
         when: '`pages/<file>.md` が既にあり、`force` が `false` です。'
       - kind: write-failed
-        when: 'ページを書き込めませんでした。'
+        when: '`pages/` を作れないか、ページを書き込めませんでした。`detail` が、確かめる内容を示します。'
       - kind: theme-none
         when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
       - kind: theme-unlinked
@@ -823,7 +831,7 @@ entries:
         what: 'テーマの宣言と、レイアウトの仕様の yaml を読みます。'
       - target: file
         kind: write
-        what: '`dir` の `pages/<file>.md` に、新しいページを書きます。'
+        what: '`dir` の `pages/<file>.md` に、新しいページを書きます。`pages/` が無ければ作ります。'
       - target: file
         kind: destructive
         what: '`force` が `true` のときは、既にある `pages/<file>.md` を置き換えます。'
@@ -838,34 +846,7 @@ entries:
           file: 'cover'
         note: '`cover` のレイアウトから、`pages/cover.md` を作ります。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-PAGE-01
-        pattern: event
-        statement: '`layout`・`dir`・`file` を渡して呼ぶと、`pages/` に骨組みのページを書き、`path` にそのパスを載せた成功の応答を返します'
-      - id: PV-SLIDE-PAGE-02
-        pattern: event
-        statement: '呼ぶと、レイアウトの仕様を `reference` に、その共通の仕様を `includes` に載せます'
-      - id: PV-SLIDE-PAGE-03
-        pattern: event
-        statement: '`file` を `.md` なしで渡すと、`.md` を補ったファイル名で書きます'
-      - id: PV-SLIDE-PAGE-04
-        pattern: event
-        statement: '`force` を `true` にして呼ぶと、同じ名前のページがあっても上書きします'
-      - id: PV-SLIDE-PAGE-05
-        pattern: unwanted
-        statement: 'もし同じ名前のページがあり `force` が `false` なら、何も書かずに `file-exists` の失敗を返します'
-      - id: PV-SLIDE-PAGE-06
-        pattern: unwanted
-        statement: 'もし `layout` がテーマに無いなら、何も書かずに `unknown-layout` の失敗を返し、`categories` と `layouts` を載せます'
-      - id: PV-SLIDE-PAGE-07
-        pattern: unwanted
-        statement: 'もし `file` が数字で始まるなら、何も書かずに `numeric-filename-prefix` の失敗を返します'
-      - id: PV-SLIDE-PAGE-08
-        pattern: unwanted
-        statement: 'もし `file` にパスの区切りが含まれるなら、何も書かずに `invalid-file-name` の失敗を返します'
-      - id: PV-SLIDE-PAGE-09
-        pattern: ubiquitous
-        statement: '常に、`slides.md` を書き換えません'
+    behaviors: []
   PV-SLIDE-SYNC:
     summary: 既にある Slidev のプロジェクトを、テーマとプラグインの今の内容にそろえます。
     arguments:

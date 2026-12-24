@@ -1319,6 +1319,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
+      libsodium-wrappers:
+        specifier: ^0.8.4
+        version: 0.8.4
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
