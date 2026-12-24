@@ -98,3 +98,15 @@ export async function createTalkDirectory(world: AssertWorld, options?: TalkDire
   }
   return talkDirectory
 }
+
+/**
+テーマの宣言で、規則 text-constraints/max-chars の重大度を warn にする
+*/
+export function setMaxCharsToWarn(theme: string): void {
+  const file = path.join(theme, 'pecot-theme.json')
+  const declaration: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  if (!isRecord(declaration) || !isRecord(declaration['lint'])) throw new Error(`${file} に lint がありません`)
+  const lint = declaration['lint']
+  const rules = isRecord(lint['rules']) ? lint['rules'] : {}
+  writeFileSync(file, JSON.stringify({ ...declaration, lint: { ...lint, rules: { ...rules, 'text-constraints/max-chars': 'warn' } } }, undefined, 2))
+}
