@@ -9,7 +9,7 @@ import { writeFile, mkdir, rm } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 
-import { chromium, type Browser } from 'playwright'
+import type { Browser } from 'playwright'
 
 import {
   CACHE_SCHEMA_VERSION,
@@ -59,7 +59,7 @@ import { createLogger } from './console-logger.js'
 import { readSlidesTitle } from './dom-converter.js'
 import { buildOnlySteps, scanSlideSteps } from './scanner.js'
 import { DEPENDENCY_RECOVERY_HINT, resolveDependency } from '../_shared/dependency-root.js'
-import { chromiumLaunchError } from '../playwright/launch.js'
+import { launchChromium } from '../playwright/launch.js'
 import { LOOPBACK_HOST, resolveBoundPort, startServer } from './server.js'
 import { runWithConcurrency } from './concurrency.js'
 import { convertStepsSinglePass, removeStepArtifacts, type SinglePassRunner } from './single-pass-worker.js'
@@ -595,9 +595,7 @@ export async function convertToPptx(
 
   logger.info('=== Phase 1: DOM to PPTX conversion ===')
 
-  // chromium.launch が失敗すると server だけが残る。
-  // これを防ぐため、両者を 1 つの try-finally でくくる。
-  // chromium.launch の失敗時は、利用者誘導メッセージで wrap する。
+  // ブラウザの起動が失敗したとき、server だけが残らないように閉じる。
   throwIfAborted(deps.signal)
   const server = await (deps.createServer ?? startServer)(distDir, port, logger)
   // baseUrl は、要求ポートでなく実際に bind されたポートで組む。
@@ -607,11 +605,11 @@ export async function convertToPptx(
   logger.info(`HTTP server started: ${baseUrl}`)
   let browser: Browser
   try {
-    browser = await (deps.createBrowser ?? (() => chromium.launch({ headless: true })))()
+    browser = await (deps.createBrowser ?? launchChromium)()
   }
   catch (error: unknown) {
     server.close()
-    throw chromiumLaunchError(errorMessage(error), error) ?? error
+    throw error
   }
   let slideCount = 0
   let cacheSummary: PipelineCacheSummary | undefined
@@ -696,8 +694,7 @@ export async function convertToPptx(
       const libPath = deps.resolveDomToPptx
         ? deps.resolveDomToPptx()
         : (() => {
-            // 依存ルート越しに解決する。
-            // プラグイン配布では同梱の実体が、単体配布では `runtime_setup` が置いた永続層の実体が引かれる。
+            // 依存ルート越しに解決する。単体配布では、永続層の実体が引かれる。
             const entry = resolveDependency('dom-to-pptx', import.meta.url)
             if (entry === undefined) {
               throw new Error(

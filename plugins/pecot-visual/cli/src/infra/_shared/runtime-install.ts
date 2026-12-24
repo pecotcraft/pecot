@@ -11,8 +11,8 @@ import path from 'node:path'
 
 import { isRecord } from '../../domain/_shared/json.js'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
-import { runtimeDependencyRoot, runtimeInstallStampPath } from './dependency-root.js'
-import { withFlock } from './flock.js'
+import { isRuntimeLayerInstalled, runtimeDependencyRoot, runtimeInstallStampPath } from './dependency-root.js'
+import { withInstallLock } from './install-lock.js'
 import { spawnPromise } from './process.js'
 
 /**
@@ -157,27 +157,6 @@ function stampOf(plan: Readonly<RuntimeInstallPlan>): string {
     .digest('hex')
 }
 
-/**
-永続層への取得を排他するロックのパス。場所を決められなければ undefined。
-`node_modules` を作る側なので、chromium 側と違い永続層の直下に置く。
-*/
-export function runtimeInstallLockPath(): string | undefined {
-  const root = runtimeDependencyRoot()
-  return root === undefined ? undefined : path.join(root, '.pecotv-runtime-install.lock')
-}
-
-/**
-失敗した段。取得は npm の 1 段だけで、失敗したときの回復手順は取得先とプロキシの確認になる。
-*/
-export type RuntimeInstallStage = 'npm'
-
-/**
-install の結果。失敗したときだけ failedStage が入る。
-*/
-export interface RuntimeInstallResult extends SpawnResult {
-  readonly failedStage?: RuntimeInstallStage | undefined
-}
-
 export interface InstallRuntimeDependenciesOptions {
   /**
   実行時依存の manifest（package.json）の場所。
@@ -194,28 +173,27 @@ export interface InstallRuntimeDependenciesOptions {
 }
 
 /**
+子プロセスを起動する前の失敗。SpawnResult は起動失敗を exitCode: null で表す。
+*/
+function startFailure(stderr: string): SpawnResult {
+  // eslint-disable-next-line unicorn/no-null -- 同上
+  return { exitCode: null, signal: null, stdout: '', stderr, timedOut: false }
+}
+
+/**
 永続層へ実行時依存を install する。取得先は無ければここで作る。
-`--prefix` を使うには install 先に package.json が要る（無いと npm は上位へ遡る）ので、毎回書き直す。
-複数セッションの `runtime_setup` が並走し得るため、flock(1) で直列化する（無い環境ではロックなし）。
-stamp は成功時だけ置き、先に消す。途中で失敗した残骸を取得済みと誤判定させないため。
-manifest から plan を組めないときは、起動失敗（exitCode: null, failedStage: 'npm'）として返す。
+複数のセッションが同時に呼ぶので、package.json の作成から完了の印までをロックの中で実行する。
+ロックを待つ間にほかのプロセスが install を終えていれば、実行せずに成功を返す。
+待つ時間は、install の上限時間に含めない。
+manifest から plan を組めないときは、起動失敗（exitCode: null）として返す。
 */
 export async function installRuntimeDependencies(
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal 用
   options: Readonly<InstallRuntimeDependenciesOptions>,
-): Promise<RuntimeInstallResult> {
+): Promise<SpawnResult> {
   const root = runtimeDependencyRoot()
   if (root === undefined) {
-    return {
-      // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動失敗を exitCode: null で表す
-      exitCode: null,
-      // eslint-disable-next-line unicorn/no-null -- 同上
-      signal: null,
-      stdout: '',
-      stderr: 'cannot decide where to fetch the runtime dependencies (mcp-dist/ in the data directory) because HOME and XDG_DATA_HOME are unset; set PLUGIN_DATA to an absolute path',
-      timedOut: false,
-      failedStage: 'npm',
-    }
+    return startFailure('cannot decide where to fetch the runtime dependencies (mcp-dist/ in the data directory) because HOME and XDG_DATA_HOME are unset; set PLUGIN_DATA to an absolute path')
   }
 
   let plan: RuntimeInstallPlan
@@ -223,34 +201,39 @@ export async function installRuntimeDependencies(
     plan = runtimeInstallPlan(options.manifestPath)
   }
   catch (error) {
-    return {
-      // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動失敗を exitCode: null で表す
-      exitCode: null,
-      // eslint-disable-next-line unicorn/no-null -- 同上
-      signal: null,
-      stdout: '',
-      stderr: error instanceof Error ? error.message : String(error),
-      timedOut: false,
-      failedStage: 'npm',
-    }
+    return startFailure(error instanceof Error ? error.message : String(error))
   }
 
   // 配布時に catalog: は範囲へ置き換わる。残っていれば npm は解決できないので、起動せずに返す。
   const unresolved = unresolvedCatalogNames(options.manifestPath)
   if (unresolved.length > 0) {
-    return {
-      // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動失敗を exitCode: null で表す
-      exitCode: null,
-      // eslint-disable-next-line unicorn/no-null -- 同上
-      signal: null,
-      stdout: '',
-      stderr: `catalog: entries that should be replaced at distribution remain in ${options.manifestPath}: ${unresolved.join(', ')}`,
-      timedOut: false,
-      failedStage: 'npm',
-    }
+    return startFailure(`catalog: entries that should be replaced at distribution remain in ${options.manifestPath}: ${unresolved.join(', ')}`)
   }
 
-  await mkdir(root, { recursive: true })
+  try {
+    await mkdir(root, { recursive: true })
+    return await withInstallLock(root, async () => await installLocked(root, plan, options), options.signal)
+  }
+  catch (error) {
+    return startFailure(`cannot prepare ${root}: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+/**
+ロックを保持した状態での install。
+`--prefix` を使うには install 先に package.json が要る（無いと npm は上位へ遡る）ので、毎回書き直す。
+stamp は成功時だけ置き、先に消す。途中で失敗した残骸を取得済みと誤判定させないため。
+*/
+async function installLocked(
+  root: string,
+  plan: Readonly<RuntimeInstallPlan>,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal 用
+  options: Readonly<InstallRuntimeDependenciesOptions>,
+): Promise<SpawnResult> {
+  const stamp = stampOf(plan)
+  // eslint-disable-next-line unicorn/no-null -- シグナルで終了していないので null
+  if (isRuntimeLayerInstalled(stamp)) return { exitCode: 0, signal: null, stdout: '', stderr: '', timedOut: false }
+
   await writeFile(path.join(root, 'package.json'), `${JSON.stringify({
     name: 'pecotv-runtime',
     version: '0.0.0',
@@ -261,17 +244,9 @@ export async function installRuntimeDependencies(
   const stampPath = runtimeInstallStampPath()
   if (stampPath !== undefined) await rm(stampPath, { force: true })
 
-  const locked = withFlock(runtimeInstallLockPath(), options.npmCommand ?? 'npm', [
-    'install',
-    '--prefix', root,
-    '--no-audit',
-    '--no-fund',
-    '--no-package-lock',
-    ...plan.specs,
-  ])
   const result = await spawnPromise(
-    locked.command,
-    locked.commandArguments,
+    options.npmCommand ?? 'npm',
+    ['install', '--prefix', root, '--no-audit', '--no-fund', '--no-package-lock', ...plan.specs],
     {
       // interface-env: none
       env: process.env,
@@ -279,12 +254,7 @@ export async function installRuntimeDependencies(
       signal: options.signal,
     },
   )
-
-  if (result.exitCode !== 0) return { ...result, failedStage: 'npm' }
-
-  if (stampPath !== undefined) {
-    // 判定側と同じ内容から導く。install した plan をそのまま印にする。
-    await writeFile(stampPath, `${stampOf(plan)}\n`, 'utf8')
-  }
+  // 判定側と同じ内容から導く。install した plan をそのまま印にする。
+  if (stampPath !== undefined && result.exitCode === 0) await writeFile(stampPath, `${stamp}\n`, 'utf8')
   return result
 }

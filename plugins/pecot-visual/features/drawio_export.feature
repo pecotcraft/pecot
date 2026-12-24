@@ -98,18 +98,3 @@ Feature: drawio_export
         {"input_path": "<作業ディレクトリ>/diagram.drawio", "out_path": "<作業ディレクトリ>/diagram.SVG"}
         """
       Then 結果の `isError` が `true` にならず、`diagram.SVG` が作成される
-
-  @req-drawio_export-006
-  Rule: drawio_export は、Chromium がインストールされておらず自動のダウンロードも有効でないと、ファイルを作成せずに、runtime_setup の実行を案内するエラーを返す
-
-    @component-integration
-    Scenario: Chromium がインストールされていない環境で実行すると、chromium-not-installed のエラーを返す
-      Given Chromium がインストールされておらず、Chromium の自動のダウンロードを有効にしていない
-      And 作業ディレクトリに、図 `diagram.drawio` がある
-      When 利用者のエージェントが次の入力で `drawio_export` を実行する
-        """
-        {"input_path": "<作業ディレクトリ>/diagram.drawio", "out_path": "<作業ディレクトリ>/diagram.drawio.svg"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `chromium-not-installed` になる
-      And 結果の `detail` に、`runtime_setup` の実行の案内がある
-      And 作業ディレクトリに、SVG と PDF のどちらも作成されない

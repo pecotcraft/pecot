@@ -6,10 +6,13 @@ import { Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 
 export type ToolCallResult = Readonly<Record<string, unknown>>
-type CallTool = (name: string, input: Readonly<Record<string, unknown>>) => Promise<ToolCallResult>
+export type OnProgress = (progress: { readonly message?: string | undefined }) => void
+// onProgress を渡すと、クライアントが progressToken を付けて呼び出す
+type CallTool = (name: string, input: Readonly<Record<string, unknown>>, onProgress?: OnProgress) => Promise<ToolCallResult>
 
 const callers = new WeakMap<AssertWorld, CallTool>()
 const results = new WeakMap<AssertWorld, ToolCallResult>()
+const notices = new WeakMap<AssertWorld, readonly string[]>()
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -39,6 +42,15 @@ export function structuredOf(world: AssertWorld): Readonly<Record<string, unknow
   return structured
 }
 
+/**
+呼び出しの間に届いた、進捗の通知の文
+*/
+export function noticesOf(world: AssertWorld): readonly string[] {
+  const received = notices.get(world)
+  if (received === undefined) throw new Error('先に When で progressToken を指定してツールを呼び出してください')
+  return received
+}
+
 export function parseInput(block: string): Readonly<Record<string, unknown>> {
   const input: unknown = JSON.parse(block)
   if (!isRecord(input)) throw new TypeError(`入力が JSON のオブジェクトではありません: ${block}`)
@@ -48,10 +60,10 @@ export function parseInput(block: string): Readonly<Record<string, unknown>> {
 /**
 Given の step が決めた方法でツールを呼び出す。結果は記録しない
 */
-export async function callTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<ToolCallResult> {
+export async function callTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>, onProgress?: OnProgress): Promise<ToolCallResult> {
   const call = callers.get(world)
   if (call === undefined) throw new Error('MCP サーバに接続する Given がありません')
-  return await call(name, input)
+  return await call(name, input, onProgress)
 }
 
 /**
@@ -63,6 +75,15 @@ export async function invokeTool(world: AssertWorld, name: string, input: Readon
 
 When(/^エージェントが(?:同じ接続で)? ?`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
   await invokeTool(this, name, parseInput(block))
+})
+
+When(/^エージェントが、`progressToken` を指定して、`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
+  const received: string[] = []
+  recordResult(this, name, await callTool(this, name, parseInput(block), ({ message = '' }) => {
+    received.push(message)
+  }))
+  notices.set(this, received)
+  this.attach(received.join('\n'), { mediaType: 'text/plain', fileName: '進捗の通知' })
 })
 
 Then(/^結果の `isError` が `true`、`kind` が `([^`]+)` になる$/, function (this: AssertWorld, kind: string) {

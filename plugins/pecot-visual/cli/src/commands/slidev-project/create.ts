@@ -80,6 +80,10 @@ export interface SlideCreateDependencies {
   */
   readonly themeStoreRoot?: () => string | undefined
   /**
+  実行時依存を使える状態にする。入力を確かめた後に呼ぶ。準備できなければ SoftwareUnavailableError を投げる。
+  */
+  readonly prepareRuntime?: () => Promise<void>
+  /**
   `file:` の相対パスを絶対化する基準。省略時はカレント。
   */
   readonly currentDirectory?: string
@@ -158,6 +162,7 @@ async function generateTalk(
       'dest-exists',
     )
   }
+  await dependencies.prepareRuntime?.()
   const dependencyRoot = dependencies.dependencyRoot ?? dependencies.pluginRoot
   assertDependencyRootAvailable(dependencyRoot)
   const storeRoot = (dependencies.themeStoreRoot ?? themeStoreRoot)()

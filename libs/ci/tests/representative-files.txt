@@ -124,4 +124,6 @@ libs/actions/src/board-sync.ts
 actions/README.md
 plugins/pecot-workflow/features/support/mocks/github/_server.md
 actions/board-sync/dist/index.mjs
+libs/actions/project.json
+libs/actions/bin/clean-distribution.ts
 actions/github-ops/dist/index.mjs

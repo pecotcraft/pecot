@@ -1,15 +1,40 @@
-// launchChromium (headless Chromium の起動と取得手順の案内) のコンポーネントテスト。
-// playwright を mock し、実 Chromium は起動しない。
+// ブラウザを起動する順番のコンポーネントテスト。
+// playwright を mock し、実物のブラウザは起動しない。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 
-function mockLaunch(implementation: () => Promise<unknown>) {
-  const launch = vi.fn(implementation)
+interface LaunchOptions {
+  readonly headless: boolean
+  readonly channel?: string
+  readonly timeout?: number
+}
+
+const SHELL = 'headless-shell'
+const BROWSER = { close: () => Promise.resolve() }
+
+function missing(channel: string): Error {
+  return new Error(`browserType.launch: Chromium distribution '${channel}' is not found at /opt/${channel}`)
+}
+
+/**
+failures にあるブラウザの起動だけが失敗する `playwright` に差し替える。
+*/
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Error は可変
+function mockLaunch(failures: Readonly<Record<string, Error>>) {
+  const launch = vi.fn((options: LaunchOptions) => {
+    const failure = failures[options.channel ?? SHELL]
+    return failure === undefined ? Promise.resolve(BROWSER) : Promise.reject(failure)
+  })
   vi.doMock('playwright', () => ({ chromium: { launch } }))
   return launch
+}
+
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- vi.fn の戻り値は可変
+function launched(launch: ReturnType<typeof mockLaunch>): readonly string[] {
+  return launch.mock.calls.map(([options]) => options.channel ?? SHELL)
 }
 
 describe('launchChromium', () => {
@@ -21,140 +46,72 @@ describe('launchChromium', () => {
     vi.doUnmock('playwright')
   })
 
-  it('headless で起動したブラウザをそのまま返す', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。起動が成功した場合に、`headless: true` で起動され、返ったブラウザがそのまま返されることを確認します。')
-    const browser = { close: vi.fn() }
-    const launch = givenStepSync('起動に成功する playwright がある', () => mockLaunch(() => Promise.resolve(browser)))
+  it('Chrome を起動できる場合は、Chrome を headless で起動する', async () => {
+    await explains('ブラウザを起動する `launchChromium` のテストです。Chrome を起動できる場合に、`channel` が `chrome`、`headless` が `true` の起動だけを行い、起動したブラウザを返すことを確認します。')
+    const launch = givenStepSync('どのブラウザも起動できる', () => mockLaunch({}))
     const { launchChromium } = await import('../launch.js')
 
-    const launched = await whenStep('Chromium を起動する', async () => await launchChromium())
+    const browser = await whenStep('ブラウザを起動する', async () => await launchChromium())
 
-    thenStepSync('起動したブラウザが返り、headless: true で起動されている', () => {
-      expect(launched).toBe(browser)
-      expect(launch).toHaveBeenCalledWith({ headless: true })
+    thenStepSync('Chrome だけを、時間の上限を付けて起動する', () => {
+      expect(browser).toBe(BROWSER)
+      expect(launch.mock.calls).toEqual([[{ headless: true, channel: 'chrome', timeout: 30_000 }]])
     })
   })
 
-  it('実行ファイルが存在しない場合は、取得のコマンドを添えたエラーに包み直す', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。`Executable doesn\'t exist` で失敗する場合に、メッセージに `playwright install chromium` が含まれ、元のエラーが `cause` に入ることを確認します。')
-    const original = new Error('browserType.launch: Executable doesn\'t exist at /x/chrome')
-    givenStepSync('実行ファイルが無い失敗を返す playwright がある', () => {
-      mockLaunch(() => Promise.reject(original))
-    })
+  it('Chrome と Edge を起動できない場合は、Playwright の headless shell を起動する', async () => {
+    await explains('ブラウザを起動する `launchChromium` のテストです。Chrome と Edge がインストールされていない場合に、Chrome、Edge、headless shell の順に起動を試すことを確認します。')
+    const launch = givenStepSync('Chrome と Edge がインストールされていない', () => mockLaunch({ chrome: missing('chrome'), msedge: missing('msedge') }))
     const { launchChromium } = await import('../launch.js')
 
-    const rejected = await whenStep('実行ファイルの無い環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
+    const browser = await whenStep('ブラウザを起動する', async () => await launchChromium())
 
-    thenStepSync('取得のコマンドを案内するエラーになり、cause に元のエラーが残っている', () => {
-      expect(rejected).toBeInstanceOf(Error)
-      if (!(rejected instanceof Error)) return
-      expect(rejected.message).toContain('Playwright Chromium cannot launch')
-      expect(rejected.message).toContain('playwright install chromium')
-      expect(rejected.cause).toBe(original)
+    thenStepSync('3 つを順に試し、headless shell を返す', () => {
+      expect(browser).toBe(BROWSER)
+      expect(launched(launch)).toEqual(['chrome', 'msedge', SHELL])
     })
   })
 
-  it('OS のライブラリが不足している場合は、取得ではなく runtime_setup を案内するエラーに包み直す', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。`libatk-1.0.so.0` を読み込めない失敗の場合に、メッセージに不足したライブラリと `setup` の案内が含まれ、取得のコマンドは含まれないことを確認します。')
-    // 実機 (ubuntu26.04 で libatk 等が無い環境) で Playwright が返した形
-    const original = new Error(
-      'browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n'
-      + '[pid=1][err] /x/chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory',
-    )
-    givenStepSync('ライブラリを読み込めない失敗を返す playwright がある', () => {
-      mockLaunch(() => Promise.reject(original))
-    })
+  it('どのブラウザも起動できない場合は、headless shell の失敗を投げる', async () => {
+    await explains('ブラウザを起動する `launchChromium` のテストです。すべてのブラウザの起動が失敗する場合に、headless shell の失敗のエラーがそのまま発生することを確認します。')
+    const failure = new Error('browserType.launch: Executable doesn\'t exist at /x')
+    givenStepSync('どのブラウザも起動できない', () => mockLaunch({ chrome: missing('chrome'), msedge: missing('msedge'), [SHELL]: failure }))
     const { launchChromium } = await import('../launch.js')
 
-    const rejected = await whenStep('ライブラリが不足した環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
+    const rejected = await whenStep('ブラウザを起動する', async () => await rejectionOf(launchChromium()))
 
-    thenStepSync('setup を案内するエラーになり、cause に元のエラーが残っている', () => {
-      expect(rejected).toBeInstanceOf(Error)
-      if (!(rejected instanceof Error)) return
-      expect(rejected.message).toContain('OS libraries are missing (libatk-1.0.so.0)')
-      expect(rejected.message).toContain('setup')
-      expect(rejected.message).not.toContain('playwright install chromium')
-      expect(rejected.cause).toBe(original)
+    thenStepSync('headless shell の失敗になる', () => {
+      expect(rejected).toBe(failure)
     })
   })
 
-  it('起動前の依存確認が枠付きで返すライブラリの不足も、runtime_setup を案内するエラーに包み直す', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。枠付きでライブラリの不足を返す失敗の場合に、メッセージに `libatk-1.0.so.0` が含まれ、取得のコマンドは含まれないことを確認します。')
-    // playwright-core 1.64 の validateDependenciesLinux が投げる形
-    const original = new Error([
-      '',
-      '╔══════════════════════════════════════════════════════╗',
-      '║ Host system is missing dependencies to run browsers. ║',
-      '║ Missing libraries:                                   ║',
-      '║     libatk-1.0.so.0                                  ║',
-      '╚══════════════════════════════════════════════════════╝',
-    ].join('\n'))
-    givenStepSync('枠付きの不足を返す playwright がある', () => {
-      mockLaunch(() => Promise.reject(original))
-    })
+  it('インストール済みの Chrome の起動が失敗した場合は、次の呼び出しで Chrome を試さない', async () => {
+    await explains('ブラウザを起動する `launchChromium` のテストです。組織のポリシーなどで Chrome の起動が時間切れになった場合は、2 回目の呼び出しで Chrome の起動を待たないことを確認します。')
+    const launch = givenStepSync('Chrome の起動が時間切れになる', () => mockLaunch({ chrome: new Error('browserType.launch: Timeout 30000ms exceeded.') }))
     const { launchChromium } = await import('../launch.js')
 
-    const rejected = await whenStep('枠付きの不足が出る環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
+    await whenStep('ブラウザを 2 回起動する', async () => {
+      await launchChromium()
+      await launchChromium()
+    })
 
-    thenStepSync('不足したライブラリを示し、取得のコマンドを案内しないエラーになっている', () => {
-      expect(rejected).toBeInstanceOf(Error)
-      if (!(rejected instanceof Error)) return
-      expect(rejected.message).toContain('OS libraries are missing (libatk-1.0.so.0)')
-      expect(rejected.message).not.toContain('playwright install chromium')
-      expect(rejected.cause).toBe(original)
+    thenStepSync('Chrome の起動は 1 回だけになる', () => {
+      expect(launched(launch)).toEqual(['chrome', 'msedge', 'msedge'])
     })
   })
 
-  it('ライブラリ名を含まない枠付きの失敗も、ライブラリ名なしで runtime_setup を案内する', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。インストールの案内だけの枠付きの失敗の場合に、メッセージに `OS libraries are missing:` と `setup` の案内が含まれることを確認します。')
-    const original = new Error('\n║ Host system is missing dependencies to run browsers. ║\n║ Please install them with the following command: ║')
-    givenStepSync('案内だけの枠付きの失敗を返す playwright がある', () => {
-      mockLaunch(() => Promise.reject(original))
-    })
+  it('インストールされていなかった Chrome は、次の呼び出しでもう一度試す', async () => {
+    await explains('ブラウザを起動する `launchChromium` のテストです。Chrome がインストールされていない場合に、後からインストールされた Chrome を使えるように、次の呼び出しでも Chrome を試すことを確認します。')
+    const launch = givenStepSync('Chrome がインストールされていない', () => mockLaunch({ chrome: missing('chrome') }))
     const { launchChromium } = await import('../launch.js')
 
-    const rejected = await whenStep('ライブラリ名の出ない環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
-
-    thenStepSync('ライブラリ名なしで不足を知らせ、setup を案内するエラーになっている', () => {
-      expect(rejected).toBeInstanceOf(Error)
-      if (!(rejected instanceof Error)) return
-      expect(rejected.message).toContain('OS libraries are missing:')
-      expect(rejected.message).toContain('setup')
+    await whenStep('ブラウザを 2 回起動する', async () => {
+      await launchChromium()
+      await launchChromium()
     })
-  })
 
-  it('起動と無関係のエラーは、包み直さずにそのまま投げる', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。`EMFILE: too many open files` のように起動と無関係な失敗の場合に、同じエラーがそのまま発生することを確認します。')
-    const original = new Error('EMFILE: too many open files')
-    givenStepSync('EMFILE で失敗する playwright がある', () => {
-      mockLaunch(() => Promise.reject(original))
-    })
-    const { launchChromium } = await import('../launch.js')
-
-    const rejected = await whenStep('無関係な失敗の環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
-
-    thenStepSync('同じエラーがそのまま出た', () => {
-      expect(rejected).toBe(original)
-    })
-  })
-
-  it('Error 以外の値が投げられた場合も、取得のコマンドを添えたエラーに包み直す', async () => {
-    await explains('Chromium を起動する `launchChromium` のテストです。起動が文字列で失敗する場合に、メッセージにその文字列と `playwright install chromium` が含まれ、元の値が `cause` に入ることを確認します。')
-    const original = 'playwright-chromium missing'
-    givenStepSync('文字列で失敗する playwright がある', () => {
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- 非 Error の reject を検証する
-      mockLaunch(() => Promise.reject(original))
-    })
-    const { launchChromium } = await import('../launch.js')
-
-    const rejected = await whenStep('文字列の失敗が出る環境で Chromium を起動する', async () => await rejectionOf(launchChromium()))
-
-    thenStepSync('投げられた文字列を含むエラーになり、cause に元の値が残っている', () => {
-      expect(rejected).toBeInstanceOf(Error)
-      if (!(rejected instanceof Error)) return
-      expect(rejected.message).toContain(`Playwright Chromium cannot launch: ${original}`)
-      expect(rejected.message).toContain('playwright install chromium')
-      expect(rejected.cause).toBe(original)
+    thenStepSync('Chrome を 2 回とも試す', () => {
+      expect(launched(launch)).toEqual(['chrome', 'msedge', 'chrome', 'msedge'])
     })
   })
 })
