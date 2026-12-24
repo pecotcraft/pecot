@@ -46,12 +46,19 @@ export function parseInput(block: string): Readonly<Record<string, unknown>> {
 }
 
 /**
+Given の step が決めた方法でツールを呼び出す。結果は記録しない
+*/
+export async function callTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<ToolCallResult> {
+  const call = callers.get(world)
+  if (call === undefined) throw new Error('MCP サーバに接続する Given がありません')
+  return await call(name, input)
+}
+
+/**
 Given の step が決めた方法でツールを呼び出し、結果を記録する
 */
 export async function invokeTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
-  const call = callers.get(world)
-  if (call === undefined) throw new Error('MCP サーバに接続する Given がありません')
-  recordResult(world, name, await call(name, input))
+  recordResult(world, name, await callTool(world, name, input))
 }
 
 When(/^エージェントが(?:同じ接続で)? ?`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {

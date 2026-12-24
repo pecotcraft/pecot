@@ -85,11 +85,26 @@ export async function withServer<T>(world: AssertWorld, use: (client: Client) =>
 }
 
 /**
-talk-dir と、それが参照するテーマの写しの名前。prepareTheme は写したテーマを書き換える
+talk-dir の名前と、それが参照するテーマの写しの名前（省略すると <name>-theme）。prepareTheme は写したテーマを書き換える
 */
 export interface TalkDirectoryOptions {
   readonly name: string
+  readonly themeName?: string
   readonly prepareTheme?: (theme: string) => void
+}
+
+/**
+テーマの fixture を、install の要る dependencies を外して作業ディレクトリに写す。写したテーマのパスを返す
+*/
+export function copyTheme(world: AssertWorld, name: string): string {
+  const theme = path.join(world.childCwd, name)
+  mkdirSync(world.childCwd, { recursive: true })
+  cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), theme, { recursive: true })
+  const manifestPath = path.join(theme, 'package.json')
+  const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  // file: の指定は install しないので、写しのテーマの dependencies を外す
+  writeFileSync(manifestPath, JSON.stringify(isRecord(manifest) ? { ...manifest, dependencies: undefined } : manifest, undefined, 2))
+  return theme
 }
 
 /**
@@ -97,13 +112,7 @@ export interface TalkDirectoryOptions {
 */
 export async function createTalkDirectory(world: AssertWorld, options?: TalkDirectoryOptions): Promise<string> {
   const name = options?.name ?? 'talk'
-  const theme = path.join(world.childCwd, `${name}-theme`)
-  mkdirSync(world.childCwd, { recursive: true })
-  cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), theme, { recursive: true })
-  const manifestPath = path.join(theme, 'package.json')
-  const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  // file: の指定は install しないので、写しのテーマの dependencies を外す
-  writeFileSync(manifestPath, JSON.stringify(isRecord(manifest) ? { ...manifest, dependencies: undefined } : manifest, undefined, 2))
+  const theme = copyTheme(world, options?.themeName ?? `${name}-theme`)
   options?.prepareTheme?.(theme)
   const talkDirectory = path.join(world.childCwd, name)
   const created = await withServer(world, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: talkDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))

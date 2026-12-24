@@ -53,6 +53,7 @@ import {
   toolOutputFields,
   WINDOWS_PATH_NOTE,
   withPresence,
+  type ChromiumDependencies,
   type RuntimeDependencies,
 } from './_shared.js'
 
@@ -329,6 +330,7 @@ progress ハートビートは server.ts 側が一律で送り、文言は工程
 export function slideConvertTool(
   buildDependencies: () => SlideConvertDependencies = slideConvertDefaultDependencies,
   buildRuntimeDependencies: () => RuntimeDependencies = runtimeDefaultDependencies,
+  buildChromiumDependencies: () => ChromiumDependencies = chromiumDefaultDependencies,
 ): ToolDefinition {
   return {
     name: 'slide_convert',
@@ -361,7 +363,7 @@ export function slideConvertTool(
       if (missingRuntime !== undefined) return toCallToolResult(missingRuntime)
 
       // pipeline が chromium を起こすため、未取得なら実行前に返す。
-      const unavailable = await ensureChromium('slide_convert', chromiumDefaultDependencies(), call.signal)
+      const unavailable = await ensureChromium('slide_convert', buildChromiumDependencies(), call.signal)
       if (unavailable !== undefined) return toCallToolResult(unavailable)
 
       const output = captureCommandOutput()
