@@ -55,7 +55,7 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 
 | 選択肢の名前 | 動作 |
 |---|---|
-| 先に設定する | pecot-workflow の MCP ツール `project_set`（`key: "aggregation_repo"`）で集約リポジトリを設定するよう案内して、このスキルを中断する |
+| 先に設定する | [設定ファイルへの設定の追加](references/config-edit.md) に従って集約リポジトリを聞き、設定ファイルに追加してから Step 5 へ進む |
 | 個別のリポジトリに作る | 分散運用で Step 5 へ進む。作成時は `owner`・`repo` が必須 |
 
 既存 Epic の移送を避けるため、「先に設定する」を推奨にする。

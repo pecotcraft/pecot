@@ -69,10 +69,10 @@ describe('parseScenario', () => {
 
 describe('kindOf', () => {
   it('id のツール名の次の語を kind として返し、該当する語が存在しない場合は undefined を返す', async () => {
-    await explains('シナリオの種別を求める `kindOf` のテストです。`project-get-state-x` では `state`、`project-link-ok` では `ok`、判定できない `pr-show-bad` では `undefined` を返すことを確認します。')
-    const scenarios = givenStepSync('id が project-get-state-x・project-link-ok・pr-show-bad の 3 つのシナリオがある', () => [
+    await explains('シナリオの種別を求める `kindOf` のテストです。`project-get-state-x` では `state`、`project-list-ok` では `ok`、判定できない `pr-show-bad` では `undefined` を返すことを確認します。')
+    const scenarios = givenStepSync('id が project-get-state-x・project-list-ok・pr-show-bad の 3 つのシナリオがある', () => [
       { id: 'project-get-state-x', tool: 'project_get' },
-      { id: 'project-link-ok', tool: 'project_link' },
+      { id: 'project-list-ok', tool: 'project_list' },
       { id: 'pr-show-bad', tool: 'pr_show' },
     ])
     const kinds = whenStepSync('3 つのシナリオの種別を求める', () => scenarios.map(scenario => kindOf(scenario)))
