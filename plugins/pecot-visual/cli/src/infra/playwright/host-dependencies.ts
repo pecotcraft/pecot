@@ -113,8 +113,9 @@ export function hostDependenciesDefaultDependencies(): HostDependencies {
 
 /**
 不足するパッケージの名前。割り出せなければ空。何もインストールしない。
+@public bin/chromium-preflight.mjs が dist から読む
 */
-async function missingHostPackages(
+export async function missingHostPackages(
   dependencies: Readonly<HostDependencies>,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- signal は mutable 型
   signal?: AbortSignal,
