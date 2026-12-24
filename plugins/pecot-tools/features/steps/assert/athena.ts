@@ -26,7 +26,7 @@ function installQueryExecution(world: AssertWorld, execution: Readonly<Record<st
 /**
 structuredContent の中の値。path は `QueryExecution.Status.State` のように、キーを `.` でつないだもの
 */
-function structuredValue(world: AssertWorld, path: string): unknown {
+export function structuredValue(world: AssertWorld, path: string): unknown {
   let value: unknown = structuredOf(lastCallOf(sessionOf(world)))
   for (const key of path.split('.')) value = isRecord(value) ? Reflect.get(value, key) : undefined
   return value
