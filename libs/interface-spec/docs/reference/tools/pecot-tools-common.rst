@@ -21,7 +21,4 @@ pecot-tools は、許可リストで限定した `AWS CLI <https://docs.aws.amaz
 
 ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-tools-tools>` の各ツールのページを参照してください。
 
-機能要件
---------
-
 .. iface-defs:: pecot-tools common

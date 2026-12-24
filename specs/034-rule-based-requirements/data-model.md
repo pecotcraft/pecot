@@ -9,6 +9,7 @@
 | `id` | 文字列 | 要件の識別子。タグから `@` を除いた値（例: `req-012`） |
 | `rule` | 文字列 | `Rule:` の後ろの文 |
 | `feature` | 文字列 | `Feature:` の名前。要件を載せるページの主題の名前 |
+| `category` | 文字列 | 要件の種類。`feature` が非機能要件の項目の名前なら `non-functional`、ほかは `functional` |
 | `file` | 文字列 | リポのルートからの `.feature` のパス |
 | `line` | 数 | `Rule:` の行 |
 | `subject` | 主題 | 要件を載せるページの主題。`feature` と同じ名前の主題が無ければ、`.feature` を配置した製品か project |

@@ -24,7 +24,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 import yaml
 from docutils import nodes
-from sphinx.transforms import SphinxTransform
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.api import InvalidNeedException, NeedItemSource, create_need
@@ -569,9 +568,13 @@ REQUIREMENTS_CLASS = "iface-requirements"
 _REQUIREMENT_ID = re.compile(r"req-[a-z0-9_-]+-\d{3,}")
 
 
+# 要件の種類（interface-spec requirements の category）と、その見出し。並びは表示の順
+CATEGORIES = {"functional": "機能要件", "non-functional": "非機能要件"}
+
+
 @dataclass(frozen=True)
 class Requirement:
-    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。feature は Feature の名前。"""
+    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。feature は Feature の名前、category は要件の種類。"""
 
     id: str
     rule: str
@@ -579,6 +582,7 @@ class Requirement:
     product: str
     name: str
     feature: str
+    category: str
 
 
 def load_requirements(path: Path) -> list[Requirement]:
@@ -594,6 +598,7 @@ def load_requirements(path: Path) -> list[Requirement]:
             product=str(item["subject"]["product"]),
             name=str(item["subject"]["name"]),
             feature=str(item["feature"]),
+            category=str(item["category"]),
         )
         for item in items
         if _REQUIREMENT_ID.fullmatch(str(item["id"]))
@@ -609,24 +614,6 @@ def requirement_cell(docname: str, url: str, requirement_id: str) -> str:
         f'<a href="{up}{url}?tags=%40{requirement_id}">テスト</a> '
         "<span data-requirement-result></span></span>"
     )
-
-
-class _NoRequirements(nodes.Element):
-    """共通仕様のページで要件が無いことの印。_DropEmptyRequirements が、印のある節を消す。"""
-
-
-class _DropEmptyRequirements(SphinxTransform):
-    """要件の無い「機能要件」の節を、見出しごと消す。目次を集める前に動かす。"""
-
-    default_priority = 200
-
-    def apply(self, **_kwargs: Any) -> None:
-        for marker in list(self.document.findall(_NoRequirements)):
-            section = marker.parent
-            if isinstance(section, nodes.section) and section.parent is not None:
-                section.parent.remove(section)
-            elif section is not None:
-                section.remove(marker)
 
 
 # ---------------------------------------------------------------- ディレクティブ
@@ -690,12 +677,35 @@ class IfaceDefs(_Base):
             rows = [r for r in requirements if r.kind == "product" and r.product == plugin]
             for r in rows:
                 out += self._requirement(r, None, source)
-            if rows:
-                out += self._feature_tables(rows, plugin)
-            elif only == COMMON:
-                # 要件が無ければ、共通仕様のページの「機能要件」の節ごと消す（_DropEmptyRequirements）。
-                out.append(_NoRequirements())
+            out += self._category_sections(rows, plugin)
         return out
+
+    def _category_sections(
+        self, rows: list[Requirement], plugin: str | None = None
+    ) -> list[nodes.Node]:
+        """「機能要件」と「非機能要件」の節。要件の無い種類の節は作らない。"""
+        sections: list[nodes.Node] = []
+        for category, title in CATEGORIES.items():
+            group = [r for r in rows if r.category == category]
+            if group:
+                sections.append(self._section(title, self._feature_tables(group, plugin)))
+        parent = cast("nodes.Element", self.state.parent)
+        page = parent
+        while isinstance(page.parent, nodes.section):
+            page = page.parent
+        if page is parent:
+            return sections
+        # ほかの見出しの下に書かれたときも、ページの題のすぐ下の節にする
+        page += sections
+        return []
+
+    def _section(self, title: str, children: list[nodes.Node]) -> nodes.section:
+        section = nodes.section()
+        section += nodes.title(text=title)
+        section += children
+        section["names"].append(nodes.fully_normalize_name(title))
+        self.state.document.note_implicit_target(section, section)
+        return section
 
     def _feature_tables(
         self, rows: list[Requirement], plugin: str | None = None
@@ -713,12 +723,7 @@ class IfaceDefs(_Base):
             if feature == plugin:
                 out += table
                 continue
-            section = nodes.section()
-            section += nodes.title(text=feature)
-            section += table
-            section["names"].append(nodes.fully_normalize_name(feature))
-            self.state.document.note_implicit_target(section, section)
-            out.append(section)
+            out.append(self._section(feature, table))
         return out
 
     def _requirements(self) -> list[Requirement]:
@@ -874,7 +879,7 @@ class IfaceProject(IfaceDefs):
         source = NeedItemSource.from_directive(self)
         rows = [r for r in self._requirements() if (r.kind, r.product) == ("project", project)]
         needs = [node for r in rows for node in self._requirement(r, None, source)]
-        return [*needs, *self._feature_tables(rows)]
+        return [*needs, *self._category_sections(rows)]
 
 
 # 型の欄に出す名前と並び。MCP を先に、action の順にする。
@@ -989,9 +994,6 @@ def _project_page(project: str) -> list[str]:
         _esc(project),
         "=" * (len(project) * 2),
         "",
-        "機能要件",
-        "-" * 16,
-        "",
         f".. iface-project:: {project}",
         "",
     ]
@@ -1071,7 +1073,5 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-workflow", IfaceWorkflow)
     app.add_directive("iface-workflow-index", IfaceWorkflowIndex)
     app.add_directive("iface-project", IfaceProject)
-    app.add_node(_NoRequirements)
-    app.add_transform(_DropEmptyRequirements)
     app.add_js_file("requirements.js", type="module")
     return {"parallel_read_safe": True, "parallel_write_safe": True}

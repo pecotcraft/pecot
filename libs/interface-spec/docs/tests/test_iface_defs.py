@@ -440,12 +440,22 @@ DEFS_ONLY = "Sample\n======\n\n.. iface-defs:: sample\n"
 
 
 def _requirement(
-    rid: str, rule: str, kind: str, name: str, feature: str | None = None
+    rid: str,
+    rule: str,
+    kind: str,
+    name: str,
+    feature: str | None = None,
+    category: str = "functional",
 ) -> dict[str, Any]:
-    subject = {"kind": kind, "product": "sample", "name": name}
-    file = "plugins/sample/features/a.feature"
-    named = feature or name
-    return {"id": rid, "rule": rule, "feature": named, "file": file, "line": 3, "subject": subject}
+    return {
+        "id": rid,
+        "rule": rule,
+        "feature": feature or name,
+        "category": category,
+        "file": "plugins/sample/features/a.feature",
+        "line": 3,
+        "subject": {"kind": kind, "product": "sample", "name": name},
+    }
 
 
 # interface-spec requirements の出力の形。項目・製品・スキルの主題の要件を 1 つ以上ずつ持つ。
@@ -696,23 +706,23 @@ def test_requirement_rows_carry_the_id(tmp_path: Path, capfd: pytest.CaptureFixt
 
 
 @allure.title(
-    "`common` を渡すと、製品の要件の表を表示し、要件が無ければ「機能要件」の節ごと表示しない"
+    "`common` を渡すと、製品の要件の表を表示し、要件が無ければ「機能要件」の節を表示しない"
 )
 @pytest.mark.parametrize(
     ("requirements", "expected"),
     [(REQUIREMENTS, ["req-a-004"]), ([], [])],
     ids=["with-product-requirements", "without-requirements"],
 )
-def test_common_shows_product_requirements_or_drops_the_section(
+def test_common_shows_product_requirements_or_no_section(
     tmp_path: Path,
     capfd: pytest.CaptureFixture[str],
     requirements: list[dict[str, Any]],
     expected: list[str],
 ) -> None:
-    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の要件があれば、その行だけの表が表示され、要件が無ければ見出しと表が表示されないことを確認します。"""
-    with given_step("「機能要件」の見出しの下で `common` を渡すページがある"):
+    """「概要」の見出しの後に `iface-defs:: sample common` を置いたページのテストです。製品の要件があれば「機能要件」の節にその行だけの表が表示され、要件が無ければ見出しと表が表示されないことを確認します。"""
+    with given_step("「概要」の見出しの後で `common` を渡すページがある"):
         index = "Sample\n======\n\n.. toctree::\n\n   page\n"
-        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n.. iface-defs:: sample common\n"
         files = {"index.rst": index, "page.rst": page_text}
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, requirements=requirements)
@@ -730,10 +740,10 @@ def test_common_shows_product_requirements_or_drops_the_section(
 def test_common_groups_requirements_under_feature_headings(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の名前の Feature の要件の表が先に表示され、ほかの Feature の要件が、Feature の名前の見出しの下の表に分かれて表示されることを確認します。"""
+    """ページの題の下に `iface-defs:: sample common` を置いたページのテストです。製品の名前の Feature の要件の表が先に表示され、ほかの Feature の要件が、Feature の名前の見出しの下の表に分かれて表示されることを確認します。"""
     with given_step("製品の要件に、製品の名前の Feature と、ほかの 2 つの Feature のものがある"):
         index = "Sample\n======\n\n.. toctree::\n\n   page\n"
-        page_text = "Page\n====\n\n機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        page_text = "Page\n====\n\n.. iface-defs:: sample common\n"
         files = {"index.rst": index, "page.rst": page_text}
         requirements = [
             _requirement("req-a-001", "例外の 1 つ目", "product", "sample", "例外処理"),
@@ -760,13 +770,10 @@ def test_common_groups_requirements_under_feature_headings(
 def test_common_feature_heading_same_as_another_heading(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """「機能要件」の前に `例外処理` の見出しがあるページのテストです。Feature の名前が `例外処理` の要件を表示しても、見出しの重複の警告が出力されず、2 つの節に別の id が付くことを確認します。"""
+    """`iface-defs:: sample common` の前に `例外処理` の見出しがあるページのテストです。Feature の名前が `例外処理` の要件を表示しても、見出しの重複の警告が出力されず、2 つの節に別の id が付くことを確認します。"""
     with given_step("ページの見出しと同じ `例外処理` という名前の Feature の要件がある"):
         index = "Sample\n======\n\n.. toctree::\n\n   page\n"
-        page_text = (
-            "Page\n====\n\n例外処理\n--------\n\n本文。\n\n"
-            "機能要件\n--------\n\n.. iface-defs:: sample common\n"
-        )
+        page_text = "Page\n====\n\n例外処理\n--------\n\n本文。\n\n.. iface-defs:: sample common\n"
         files = {"index.rst": index, "page.rst": page_text}
         requirements = [_requirement("req-a-001", "例外の要件", "product", "sample", "例外処理")]
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -776,6 +783,35 @@ def test_common_feature_heading_same_as_another_heading(
         assert "Duplicate" not in built.warnings
         ids = re.findall(r'<section id="([^"]+)">\s*<h[23]>例外処理', built.html("page.html"))
         assert len(ids) == 2 and len(set(ids)) == 2, ids
+
+
+@allure.title("`common` を渡すと、「機能要件」の節の後に「非機能要件」の節を表示する")
+def test_common_shows_non_functional_requirements_after_functional_ones(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """「概要」の見出しの後に `iface-defs:: sample common` を置いたページのテストです。非機能要件が JSON の先頭にあっても「機能要件」「非機能要件」の順に並び、どちらも「概要」と同じ段の見出しになることを確認します。"""
+    with given_step("非機能要件が 1 件目、機能要件が 2 件目の JSON がある"):
+        index = "Sample\n======\n\n.. toctree::\n\n   page\n"
+        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n.. iface-defs:: sample common\n"
+        files = {"index.rst": index, "page.rst": page_text}
+        requirements = [
+            _requirement("req-a-001", "性能の Rule", "product", "sample", "性能", "non-functional"),
+            _requirement("req-a-002", "例外の Rule", "product", "sample", "例外処理"),
+        ]
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, requirements=requirements)
+    with then_step(
+        "「概要」「機能要件」「非機能要件」の順に並び、それぞれの下に Feature の見出しがある"
+    ):
+        assert built.code == 0, built.warnings
+        headings = re.findall(r"<(h[23])>(.*?)<a ", built.html("page.html"), flags=re.S)
+        assert headings == [
+            ("h2", "概要"),
+            ("h2", "機能要件"),
+            ("h3", "例外処理"),
+            ("h2", "非機能要件"),
+            ("h3", "性能"),
+        ]
 
 
 # ---------------------------------------------------------------- site_stamp
@@ -1208,6 +1244,7 @@ def _project_requirement(rid: str, project: str, feature: str) -> dict[str, Any]
         "id": rid,
         "rule": f"{feature} の Rule",
         "feature": feature,
+        "category": "functional",
         "file": file,
         "line": 3,
         "subject": subject,

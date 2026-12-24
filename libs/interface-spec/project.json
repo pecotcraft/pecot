@@ -104,6 +104,7 @@
         "default",
         "runtime",
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/interface-export/node-sample.json",
+        "{workspaceRoot}/.claude/rules/test-features.md",
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
@@ -215,7 +216,7 @@
         "install"
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの「機能要件」の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。"
+        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの要件の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration'",
@@ -229,7 +230,7 @@
         "install"
       ],
       "metadata": {
-        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（各ページの「機能要件」の表の材料）。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
+        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（各ページの要件の表の材料）。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
       },
       "options": {
         "commands": [
