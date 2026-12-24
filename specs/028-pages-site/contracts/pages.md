@@ -108,7 +108,7 @@ job と権限:
 
 - `actions: write` は、どの job にも持たせない
 - verify の後の job は、verify が API から決めた値（側・PR の番号・head の SHA・開いている PR の番号の一覧）だけを使う
-- 受けた run が RunProvenance に合わないときは、verify が理由を summary に書き、store に側を渡さない。closed の PR の run と、合わない run でも、store は閉じた PR の掃除をする
+- 受けた run が RunProvenance に合わないときは、verify が理由を summary に書き、store に側を渡さない。closed の PR の run と、合わない run でも、store は閉じた PR の掃除をする。受けた run の中身が SideCheck に合わないときは verify が失敗し、store は実行されない（#1579）
 - store は、公開が要るかを出力 `publish` にする。真にするのは、`pages-store` を書き換えて push したときと、`run_attempt` が 2 以上のとき
   - push の後の step が失敗してやり直すと、store は push 済みの中身を読み、書き換えが無いと判定する。そのため、やり直しでは書き換えが無くても公開する
 - publish は、store の出力 `publish` が真のときと、`workflow_dispatch` のときに動く。`workflow_dispatch` では verify と store は動かない

@@ -103,6 +103,24 @@ const CAPTURED_FAILURES: readonly CapturedFailure[] = [
       + 'DescribeInstances operation: AWS was not able to validate the provided access credentials\n',
     expected: 'auth-invalid',
   },
+  // 次の 2 件は awscli 2.39.4（2026-12-24）で、テスト用アカウントの Athena から採取した。
+  // 採取した実行は、PR #1573 の CI の test-features-aws。
+  {
+    label: 'athena get-query-execution（実 Athena に存在しないクエリの ID）',
+    exitCode: 254,
+    stderr: '\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the '
+      + 'GetQueryExecution operation: QueryExecution 00000000-0000-4000-8000-000000000000 was not found\n'
+      + '\nAdditional error details:\nAthenaErrorCode: QUERY_EXECUTION_NOT_FOUND\n',
+    expected: 'resource-not-found',
+  },
+  {
+    label: 'athena get-query-results（実 Athena に存在しないクエリの ID）',
+    exitCode: 254,
+    stderr: '\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the '
+      + 'GetQueryResults operation: QueryExecution 00000000-0000-4000-8000-000000000000 was not found\n'
+      + '\nAdditional error details:\nAthenaErrorCode: QUERY_EXECUTION_NOT_FOUND\n',
+    expected: 'resource-not-found',
+  },
 ]
 
 function signals(overrides: Partial<FailureSignals> = {}): FailureSignals {
@@ -172,6 +190,23 @@ describe('classifyFailure', () => {
       'An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: '
       + 'The specified log group could not be found',
       'resource-not-found',
+    ],
+    // awscli のエラーの形式を json にした出力。Message が Code より先に出る
+    [
+      '{\n    "Message": "QueryExecution 00000000-0000-4000-8000-000000000000 was not found",\n'
+      + '    "Code": "InvalidRequestException",\n    "AthenaErrorCode": "QUERY_EXECUTION_NOT_FOUND"\n}',
+      'resource-not-found',
+    ],
+    // クエリの不在が原因でない InvalidRequestException。文言は例で、実採取ではない
+    [
+      'An error occurred (InvalidRequestException) when calling the GetQueryResults operation: '
+      + 'Query has not yet finished. Current state: RUNNING',
+      'other',
+    ],
+    [
+      'An error occurred (InvalidRequestException) when calling the StartQueryExecution operation: '
+      + 'WorkGroup no-such-workgroup is not found.',
+      'other',
     ],
     ['Unknown options: --recursive', 'invalid-input'],
     ['Invalid choice: \'list-function\', maybe you meant: list-functions', 'invalid-input'],

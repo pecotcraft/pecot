@@ -338,6 +338,77 @@ def test_report_check_also_runs_side_check(tmp_path: Path) -> None:
         assert problems == ["`./link`: シンボリックリンクです"]
 
 
+_ATTACHED_PAGE = '<html><script src="/@fs/x/main.ts"></script><a href="none.html">x</a></html>'
+
+
+@allure.title("{side} のレポートの確認では、テストの添付ファイルの HTML のリンクを検査しない")
+@pytest.mark.parametrize("side", ["release", "dev"])
+def test_report_check_skips_links_in_attachments(tmp_path: Path, side: str) -> None:
+    """サイトの外の絶対パスと、存在しないファイルへのリンクを含む HTML を `data/attachments/` に置いたレポートの tar を、`report_check` に渡した場合のテストです。開発版とリリース版のどちらでも、指摘が 1 件も返らないことを確認します。"""
+    with given_step("切れたリンクを含む HTML を添付したレポートの tar を用意する"):
+
+        def build(tar: tarfile.TarFile) -> None:
+            _report_tree(tar)
+            _add_file(tar, "./data/attachments/a.html", _ATTACHED_PAGE)
+
+        tar = _tar(tmp_path, build)
+    with when_step("レポートを確認する"):
+        problems = store.report_check(tar, side)
+    with then_step("指摘が 1 件も返らない"):
+        assert problems == []
+
+
+@allure.title("レポートの確認では、添付ファイルの外の HTML のリンクを検査する")
+def test_report_check_still_checks_links_outside_attachments(tmp_path: Path) -> None:
+    """`data/attachments/` と名前の先頭が同じ別のディレクトリの HTML に、切れたリンクがあるレポートの tar を `report_check` に渡した場合のテストです。その HTML のリンクが指摘されることを確認します。"""
+    with given_step("添付ファイルの外の HTML に切れたリンクがあるレポートの tar を用意する"):
+
+        def build(tar: tarfile.TarFile) -> None:
+            _report_tree(tar)
+            _add_file(tar, "./data/attachments-x/a.html", _ATTACHED_PAGE)
+
+        tar = _tar(tmp_path, build)
+    with when_step("レポートを確認する"):
+        problems = store.report_check(tar, "dev")
+    with then_step("HTML の 2 つのリンクを指摘する"):
+        assert problems == [
+            "`data/attachments-x/a.html`: `/@fs/x/main.ts` はサイトの外の絶対パスです",
+            "`data/attachments-x/a.html`: `none.html` の先がありません",
+        ]
+
+
+@allure.title("レポートの確認では、添付ファイルのディレクトリにある危険なメンバーを指摘する")
+def test_report_check_still_refuses_unsafe_attachments(tmp_path: Path) -> None:
+    """`data/attachments/` にシンボリックリンクを含むレポートの tar を `report_check` に渡した場合のテストです。シンボリックリンクである旨の指摘が返ることを確認します。"""
+    with given_step("添付ファイルのディレクトリにシンボリックリンクを含む tar を用意する"):
+
+        def build(tar: tarfile.TarFile) -> None:
+            _report_tree(tar)
+            _add(tar, "./data/attachments/a.html", tarfile.SYMTYPE, "/etc/passwd")
+
+        tar = _tar(tmp_path, build)
+    with when_step("レポートを確認する"):
+        problems = store.report_check(tar, "dev")
+    with then_step("シンボリックリンクである旨の指摘が返る"):
+        assert problems == ["`./data/attachments/a.html`: シンボリックリンクです"]
+
+
+@allure.title("定義書の確認では、`data/attachments/` にある HTML のリンクも検査する")
+def test_side_check_checks_links_in_a_data_attachments_dir(tmp_path: Path) -> None:
+    """`data/attachments/` に、切れたリンクを含む HTML を置いた定義書の tar を `side_check` に渡した場合のテストです。リンクを検査しないのはレポートだけなので、リンクが指摘されることを確認します。"""
+    with given_step("data/attachments/ の HTML に切れたリンクがある定義書の tar を用意する"):
+
+        def build(tar: tarfile.TarFile) -> None:
+            _sphinx_like(tar)
+            _add_file(tar, "./data/attachments/a.html", _page("none.html"))
+
+        tar = _tar(tmp_path, build)
+    with when_step("側を確認する"):
+        problems = store.side_check(tar, report_links=True)
+    with then_step("リンクの先がない旨の指摘が返る"):
+        assert problems == ["`data/attachments/a.html`: `none.html` の先がありません"]
+
+
 @allure.title(
     "`check` コマンドは、指摘を Markdown の箇条書きで標準出力に表示し、終了コード 1 で終了する"
 )
@@ -1043,6 +1114,29 @@ def test_check_cross_links_reports_missing_targets(tmp_path: Path) -> None:
         assert problems == [
             "`/pecot/pr/4/` の先がありません（1 ページ。例: `dev/index.html`）",
             "`/pecot/pr/4/#a` の先がありません（1 ページ。例: `dev/sub/x.html`）",
+        ]
+
+
+@allure.title("側の間のリンクの確認では、レポートの添付ファイルの HTML のリンクを検査しない")
+def test_check_cross_links_skips_report_attachments(tmp_path: Path) -> None:
+    """開発版とリリース版のレポートの添付ファイルと、レポートのほかのページに、`/pecot/` で始まる切れたリンクを含む HTML を置いた場合のテストです。添付ファイルのリンクは指摘されず、ほかのページのリンクだけが指摘されることを確認します。"""
+    with given_step("添付ファイルと、レポートのページに切れたリンクがある保管先を用意する"):
+        root = tmp_path / "store"
+        for path, link in (
+            ("test-report/data/attachments/a.html", "/pecot/none-1/"),
+            ("dev/test-report/data/attachments/a.html", "/pecot/none-2/"),
+            ("dev/test-report/index.html", "/pecot/none-3/"),
+            ("pr/7/test-report/data/attachments/a.html", "/pecot/none-4/"),
+        ):
+            page = root / path
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(_page(link), encoding="utf-8")
+    with when_step("側の間のリンクを確認する"):
+        problems = store.check_cross_links(root)
+    with then_step("開発版とリリース版のレポートの添付ファイルの外のリンクだけを指摘する"):
+        assert problems == [
+            "`/pecot/none-3/` の先がありません（1 ページ。例: `dev/test-report/index.html`）",
+            "`/pecot/none-4/` の先がありません（1 ページ。例: `pr/7/test-report/data/attachments/a.html`）",
         ]
 
 

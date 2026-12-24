@@ -20,7 +20,7 @@ argument-hint: "[Epic の内容]"
 
 ### Step 1: ボードを確認する
 
-pecot-workflow の MCP ツール `board_show` を使って、ボードの状態を確かめる。
+pecot-workflow の MCP ツール `issue_judge` を使って、ボードの状態を確かめる。
 
 | ステータス | 意味 |
 |-----------|------|

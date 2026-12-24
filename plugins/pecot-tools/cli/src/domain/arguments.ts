@@ -443,6 +443,7 @@ export function buildArguments(
     argv.push(...flagTokens(flag, value))
   }
 
+  if (entry.fixedArguments !== undefined) argv.push(...entry.fixedArguments)
   if (entry.jsonOutput) argv.push('--output', 'json')
   argv.push('--no-cli-pager')
 

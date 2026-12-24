@@ -1637,7 +1637,7 @@
     },
     {
       "deprecated": false,
-      "description": "Gets events of one log stream. To continue, pass nextForwardToken from the response as next_token",
+      "description": "Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token",
       "hidden": false,
       "id": "PT-AWS-LOGS-GET-LOG-EVENTS",
       "input": {
@@ -1663,7 +1663,7 @@
             "type": "string"
           },
           "next_token": {
-            "description": "nextForwardToken / nextBackwardToken from the previous response",
+            "description": "nextForwardToken / nextBackwardToken from the previous response. With nextForwardToken, set start_from_head to true",
             "type": "string"
           },
           "profile": {
@@ -1678,7 +1678,7 @@
           },
           "start_from_head": {
             "default": false,
-            "description": "If true, returns the oldest events first",
+            "description": "If true, returns the oldest events first. Must be true when next_token is a nextForwardToken",
             "type": "boolean"
           },
           "start_time": {
@@ -1731,11 +1731,11 @@
               "type": "string"
             },
             "nextBackwardToken": {
-              "description": "Token for the next events in the backward direction (CloudWatch Logs GetLogEvents response)",
+              "description": "Token for the next events in the backward direction. To get older events, pass it as next_token (CloudWatch Logs GetLogEvents response)",
               "type": "string"
             },
             "nextForwardToken": {
-              "description": "Token for the next events in the forward direction. Pass it as next_token to continue (CloudWatch Logs GetLogEvents response)",
+              "description": "Token for the next events in the forward direction. To get newer events, pass it as next_token and set start_from_head to true (CloudWatch Logs GetLogEvents response)",
               "type": "string"
             },
             "output": {

@@ -1,4 +1,4 @@
-// board show の出力の形。GitHub を読まない値だけを置き、cli の board_show から辿れるようにする。
+// issue_judge の出力の形。GitHub を読まない値だけを置き、cli の issue_judge から辿れるようにする。
 import { z } from 'zod'
 
 import { READINESS_JSON } from './readiness-json.js'
@@ -34,9 +34,9 @@ const LANE_SUMMARY_JSON = z.strictObject({
 })
 
 /**
-board_show の MCP の data
+issue_judge の MCP の data
 */
-export const BOARD_SHOW_OUTPUT = z.strictObject({
+export const ISSUE_JUDGE_OUTPUT = z.strictObject({
   board: z.strictObject({
     items: z.array(BOARD_ITEM_JSON).describe('Open items in Backlog, Pending, Blocked, Ready, Active and In Review'),
   }).describe('Board status'),
