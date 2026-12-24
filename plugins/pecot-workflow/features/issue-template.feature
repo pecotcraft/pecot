@@ -1,4 +1,3 @@
-@system @eval
 Feature: 利用者のテンプレート
 
   @req-issue-template-001
