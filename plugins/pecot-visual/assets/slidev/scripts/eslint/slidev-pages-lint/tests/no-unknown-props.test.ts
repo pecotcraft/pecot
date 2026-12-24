@@ -677,9 +677,9 @@ test('テーマが宣言した references の props と includes に沿うキー
   });
 });
 
-test('talk-dir 側の references が先にあると、テーマ側の同名のレイアウトより優先する', async () => {
-  await explains('`no-unknown-props` ルールが `references` の優先順位を扱うテストです。talk-dir 側の `references` を先頭へ並べた場合に、テーマ側の同名のレイアウトより優先されることを確認します。');
-  const { talkReferences, text } = givenStepSync('bogus を props に持つ panel を定義した talk-dir 側の references と、bogus を書いた panel の頁がある', () => {
+test('Slidev のプロジェクト側の references が先にあると、テーマ側の同名のレイアウトより優先する', async () => {
+  await explains('`no-unknown-props` ルールが `references` の優先順位を扱うテストです。Slidev のプロジェクト側の `references` を先頭へ並べた場合に、テーマ側の同名のレイアウトより優先されることを確認します。');
+  const { projectReferences, text } = givenStepSync('bogus を props に持つ panel を定義した Slidev のプロジェクト側の references と、bogus を書いた panel の頁がある', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'talk-references-'));
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(
@@ -687,19 +687,19 @@ test('talk-dir 側の references が先にあると、テーマ側の同名の�
       ['layout: panel', 'props:', '  heading:', "    type: 'String'", '  bogus:', "    type: 'Number'", ''].join('\n'),
     );
     return {
-      talkReferences: dir,
+      projectReferences: dir,
       text: ['---', 'layout: panel', 'heading: "見出し"', 'bogus: 1', '---', ''].join('\n'),
     };
   });
-  const { talkFirst, themeFirst } = whenStepSync('references の順を変えて規則にかける', () => {
+  const { projectFirst, themeFirst } = whenStepSync('references の順を変えて規則にかける', () => {
     clearCache();
     return {
-      talkFirst: runWithReferences(text, [talkReferences, fixtureReferences]),
-      themeFirst: runWithReferences(text, [fixtureReferences, talkReferences]),
+      projectFirst: runWithReferences(text, [projectReferences, fixtureReferences]),
+      themeFirst: runWithReferences(text, [fixtureReferences, projectReferences]),
     };
   });
-  thenStepSync('talk-dir 側が先なら何も報告せず、テーマ側が先なら 1 件報告する', () => {
-    assert.deepStrictEqual(talkFirst, []);
+  thenStepSync('Slidev のプロジェクト側が先なら何も報告せず、テーマ側が先なら 1 件報告する', () => {
+    assert.deepStrictEqual(projectFirst, []);
     assert.strictEqual(themeFirst.length, 1);
   });
 });

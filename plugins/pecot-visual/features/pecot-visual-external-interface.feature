@@ -37,7 +37,7 @@ Feature: 外部インタフェース
 
     @component-integration
     Scenario: ツールが失敗すると、エラーの種類を kind、失敗の理由と対処の方法を detail で返す
-      Given テーマを参照していない talk-dir `/work/talk` がある
+      Given テーマを参照していない Slidev のプロジェクト `/work/talk` がある
       When エージェントが `slide_lint` を次の入力で呼び出す
         """
         {"dir": "/work/talk"}

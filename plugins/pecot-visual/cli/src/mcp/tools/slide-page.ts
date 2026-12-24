@@ -1,7 +1,7 @@
 // slide_page ツール。レイアウトのスケルトンページを pages/ に書き、参照 yaml と includes を返す。
 // 参照 yaml とレイアウト名は executeSlideTheme で引く。除外規則を書き写すと片方だけ古くなるため。
 
-// 開くのは引数で受けた talk-dir の下の pages/ と、executeSlideTheme が返した参照 yaml の絶対パス、参照 yaml が宣言した include 名だけ。
+// 開くのは引数で受けた Slidev のプロジェクトの下の pages/ と、executeSlideTheme が返した参照 yaml の絶対パス、参照 yaml が宣言した include 名だけ。
 /* eslint-disable security/detect-non-literal-fs-filename */
 
 import { existsSync } from 'node:fs'
@@ -17,12 +17,12 @@ import {
   errorToReason as slideThemeErrorToReason,
   executeSlideTheme,
 } from '../../commands/slidev-project/theme.js'
-import { hasSlidesMd, talkDirectoryExists } from '../../infra/slidev-project/fs.js'
+import { hasSlidesMd, projectDirectoryExists } from '../../infra/slidev-project/fs.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { createDiagnostics } from '../../diagnostics.js'
 import { failureKindOf, type FailureKind, type FailureReason } from '../../domain/_shared/failure-kind.js'
 import { isRecord } from '../../domain/_shared/json.js'
-import { assertTalkDirectory } from '../../domain/slidev-project/lint.js'
+import { assertProjectDirectory } from '../../domain/slidev-project/lint.js'
 import { extractSkeleton, isFrontmatterBlock } from '../../domain/slidev-theme/skeleton.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { FailedToolResult, ToolResult } from '../result.js'
@@ -63,7 +63,7 @@ const PAGE_EXTENSION = '.md'
 ページファイル名の先頭が数字かの判定。
 
 slidev-pages-lint の `no-numeric-filename-prefix` と同一ロジック (拡張子を除いた stem に
-`/^\d/`) を生成時に適用する。eslint プラグインは talk-dir 側の dist を実行時に解決する
+`/^\d/`) を生成時に適用する。eslint プラグインは Slidev のプロジェクト側の dist を実行時に解決する
 別ルートなので import できず、regex をここに持つ。同値性は unit テストで pin する。
 */
 const LEADING_DIGIT_REGEX = /^\d/
@@ -92,7 +92,7 @@ const slidePageInput = z.object({
     .describe('Layout name. Decide the presentation style from the categories (categories) in the slide_create / slide_sync response, '
       + 'then choose from the names in layouts that belong to that category'),
   dir: z.string()
-    .describe('Absolute path of the talk-dir to generate the page in. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
+    .describe('Absolute path of the Slidev project to generate the page in. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
   file: z.string()
     .describe('File name to generate directly under pages/ (.md may be omitted). Names with path separators or starting with a digit are not accepted'),
   force: z.boolean().default(false)
@@ -133,7 +133,7 @@ export function normalizePageFileName(file: string): PageFileName {
     return {
       ok: false,
       reason: 'invalid-file-name',
-      detail: `file must not contain a path separator: ${file}; pages are generated only directly under pages/ of the talk-dir`,
+      detail: `file must not contain a path separator: ${file}; pages are generated only directly under pages/ of the Slidev project`,
     }
   }
 
@@ -200,7 +200,7 @@ async function readIncludedReferences(
   const includes = new Map<string, string>()
   for (const name of includeNames(reference.text)) {
     const filename = `${name}.yaml`
-    // lint が読む順（talk-dir の references/ が先）で探す。
+    // lint が読む順（Slidev のプロジェクトの references/ が先）で探す。
     const candidates = referencesDirectories.map(directory => ({ directory, file: path.join(directory, filename) }))
     if (candidates.some(({ directory, file }) => !isInside(directory, file))) {
       return {
@@ -274,7 +274,7 @@ async function generatePage(
   if (!file.ok) return failure(file.reason, file.detail)
 
   try {
-    await assertTalkDirectory(input.dir, { talkDirectoryExists, doesSlidesMdExist: hasSlidesMd })
+    await assertProjectDirectory(input.dir, { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd })
   }
   catch (error: unknown) {
     return failure(slideLintErrorToReason(error), formatError(error))
@@ -309,7 +309,7 @@ async function generatePage(
     return failure(
       'skeleton-unavailable',
       `cannot write a skeleton: theme ${theme.theme.name} has no reference yaml for ${entry.layout} (references/${entry.layout}.yaml)`
-      + '; add the reference yaml to the theme or place it in references/ of the talk-dir',
+      + '; add the reference yaml to the theme or place it in references/ of the Slidev project',
     )
   }
 
@@ -420,7 +420,7 @@ export function slidePageTool(
     name: 'slide_page',
     config: {
       title: 'Create Slidev page',
-      description: 'Generates a skeleton page for one layout under pages/ of the talk-dir, '
+      description: 'Generates a skeleton page for one layout under pages/ of the Slidev project, '
         + 'and returns the specification of that layout (props / text_constraints / clicks / best_practices / anti_patterns / examples). '
         + 'The specification is returned in reference and includes. '
         + 'Decide the presentation style from the categories (categories) in the slide_create / slide_sync response, '
@@ -429,7 +429,7 @@ export function slidePageTool(
         + 'The generated page must be registered separately as a src: entry in slides.md.',
       inputSchema: slidePageInput,
       outputSchema: slidePageOutput,
-      // talk-dir 配下の読み取りと 1 ファイルの書き込みだけで、ネットワークには到達しない。
+      // Slidev のプロジェクト配下の読み取りと 1 ファイルの書き込みだけで、ネットワークには到達しない。
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     handler: (arguments_, call) => handleSlidePage(arguments_, readReferenceText, call),

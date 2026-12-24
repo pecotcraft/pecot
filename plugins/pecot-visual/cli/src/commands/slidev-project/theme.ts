@@ -1,9 +1,9 @@
 // slide_theme ツールのファサード。
-// talk-dir が参照するテーマを引き、その宣言（pecot-theme.json）とレイアウトの一覧を返す。
+// Slidev のプロジェクトが参照するテーマを引き、その宣言（pecot-theme.json）とレイアウトの一覧を返す。
 // スキル・lint・hooks・slide_page はこの結果を受け取り、宣言を自分で解釈しない。
 //
 // ネットワークには出ない。呼ぶ順は次のとおり。
-// resolveTalkTheme
+// resolveProjectTheme
 // readThemeDeclaration
 // resolveLayoutReferences
 // readLayoutCategories
@@ -28,7 +28,7 @@ import {
   resolveLayoutReferences,
 } from '../../domain/slidev-theme/references.js'
 import type { LayoutCatalog, LayoutReferences } from '../../domain/slidev-theme/references.js'
-import { resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { resolveProjectTheme } from '../../domain/slidev-theme/project-theme.js'
 import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 
@@ -39,7 +39,7 @@ export interface SlideThemeOptions {
 export interface SlideThemeDependencies {
   // テーマと宣言を読む port。テストが差し替える。
   readonly files: ThemeFiles
-  // dir を省いたときの talk-dir
+  // dir を省いたときの Slidev のプロジェクト
   readonly currentDirectory: string
   readonly stdout: NodeJS.WritableStream
   readonly stderr: NodeJS.WritableStream
@@ -55,7 +55,7 @@ export interface SlideThemeInfo {
   readonly declared: boolean
   // テーマ root の絶対パス
   readonly directory: string
-  // talk-dir 直下の node_modules で見つかったか。上位の node_modules なら false
+  // Slidev のプロジェクト直下の node_modules で見つかったか。上位の node_modules なら false
   readonly linked: boolean
 }
 
@@ -93,12 +93,12 @@ export async function executeSlideTheme(
   dependencies: Readonly<Pick<SlideThemeDependencies, 'files'>>,
 ): Promise<SlideThemeExecution> {
   const { files } = dependencies
-  const talkDirectory = options.dir
-  const theme = await resolveTalkTheme(files, talkDirectory)
+  const projectDirectory = options.dir
+  const theme = await resolveProjectTheme(files, projectDirectory)
   const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, theme.directory, themeGuidePath())
   const references = await resolveLayoutReferences(files, {
     themeRoot: theme.directory,
-    talkDirectory,
+    projectDirectory,
     referencesDirectory: declaration.layouts.references,
   })
   const vocabulary = await readLayoutCategories(files, references.directories)

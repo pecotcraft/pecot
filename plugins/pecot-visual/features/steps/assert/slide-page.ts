@@ -7,7 +7,7 @@ import { Before, Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { compareStrings } from '../../../cli/src/domain/_shared/compare-strings.js'
-import { createTalk } from './deck-lint.js'
+import { createProject } from './deck-lint.js'
 import { inWork } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf } from './tool-call.js'
 
@@ -52,7 +52,7 @@ Before({ tags: '@system', name: 'slide_page を build した MCP サーバで呼
 // ---- 事前条件 ----
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、見本のあるレイアウト `plain` がある$/, async function (this: AssertWorld) {
-  await createTalk(this, builtServerWorlds.has(this) ? 'built' : 'in-process')
+  await createProject(this, builtServerWorlds.has(this) ? 'built' : 'in-process')
   slidesBefore.set(this, read(this, `${TALK}/slides.md`))
 })
 
@@ -61,17 +61,17 @@ Given(/^`\/work\/talk` に `pages\/` が無い$/, function (this: AssertWorld) {
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマで、レイアウト `plain` の見本を `frontmatter: \|-` で記述している$/, async function (this: AssertWorld) {
-  await createTalk(this)
+  await createProject(this)
   rewritePlain(this, 'frontmatter: |\n', 'frontmatter: |-\n')
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマで、レイアウト `plain` の仕様に `includes: \[_common\]` と記述している$/, async function (this: AssertWorld) {
-  await createTalk(this)
+  await createProject(this)
   rewritePlain(this, 'includes:\n  - _common\n', 'includes: [_common]\n')
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマで、レイアウト `plain` の仕様に `includes` で `_common` を指定している$/, async function (this: AssertWorld) {
-  await createTalk(this)
+  await createProject(this)
   assert.match(read(this, PLAIN), /^includes:\n {2}- _common$/m)
 })
 
@@ -84,7 +84,7 @@ Given(/^`\/work\/talk` に、利用者の編集した `pages\/sales\.md` があ�
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、レイアウト `none` が無い$/, async function (this: AssertWorld) {
-  await createTalk(this)
+  await createProject(this)
   assert.equal(existsSync(inWork(this, '/work/theme/layouts/none.vue')), false)
 })
 
@@ -135,5 +135,5 @@ Then(/^結果の `detail` に、`pages\/` の直下だけにページを作成�
 })
 
 Then(/^結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
-  assertGuideWithoutFile(this, /specify a (?:talk-dir|directory) created by slide_create/, file)
+  assertGuideWithoutFile(this, /specify a (?:Slidev project|directory) created by slide_create/, file)
 })

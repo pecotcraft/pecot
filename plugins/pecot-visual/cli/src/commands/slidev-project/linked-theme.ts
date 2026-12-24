@@ -1,12 +1,12 @@
-// talk-dir の node_modules にテーマが今の値で張られているかを確かめ、違えば張り直す。
+// Slidev のプロジェクトの node_modules にテーマが今の値で張られているかを確かめ、違えば張り直す。
 // あわせて、本体の生成ファイル（`vite.config.ts`・`start.mjs`）を本体の今の内容にそろえる。
-// dev・convert・`node_modules_only` の sync と、移行済みの talk-dir の通常の sync が呼ぶ。
+// dev・convert・`node_modules_only` の sync と、移行済みの Slidev のプロジェクトの通常の sync が呼ぶ。
 //
 // 順は次のとおり。
 // `package.json` の spec を読み、`fetchTheme` を通してから、生成ファイルをそろえる。
 // そのあと印と比べ、違えば `linkNodeModules` を呼ぶ。
 // 生成ファイルは、張り直しが要らない普段の起動でも、今の内容と違えば書き直す。
-// 書かないのは、テーマを参照しない talk-dir、pecotv が取得しない指定（registry の版など）。
+// 書かないのは、テーマを参照しない Slidev のプロジェクト、pecotv が取得しない指定（registry の版など）。
 // 取得済みの置き場は stamp を比べるだけで、ネットワークには出ない。
 // 比べるのは、印の依存ルート（実行用ミラーの世代）と、テーマの directory。
 // 実行用ミラーの世代交代や、テーマの置き場の変更に、手で sync を打たなくても追従できる。
@@ -17,7 +17,7 @@
 import { SlideCreateRuntimeError } from '../../domain/slidev-project/errors.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { ThemeFetchError } from '../../domain/slidev-theme/store-layout.js'
-import { ThemeResolveError, findTalkThemeDependency, resolveTalkTheme, themeNoneError } from '../../domain/slidev-theme/talk-theme.js'
+import { ThemeResolveError, findProjectThemeDependency, resolveProjectTheme, themeNoneError } from '../../domain/slidev-theme/project-theme.js'
 import { ThemeSpecError, parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import type { ThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import type { LinkedTheme, NodeModulesThemeLink } from '../../domain/slidev-project/sync.js'
@@ -33,7 +33,7 @@ export interface ThemeLinkContext {
   readonly signal?: AbortSignal | undefined
   readonly warn?: ((message: string) => void) | undefined
   /**
-  実行時依存を使える状態にする。talk-dir を確かめた後、テーマの取得の前に呼ぶ。
+  実行時依存を使える状態にする。Slidev のプロジェクトを確かめた後、テーマの取得の前に呼ぶ。
   */
   readonly prepareRuntime?: (() => Promise<void>) | undefined
 }
@@ -73,7 +73,7 @@ export interface EnsureThemeLinkedResult {
   */
   readonly regenerated: boolean
   /**
-  張る対象のテーマ。`theme:` が none か未指定（テーマを参照しない talk-dir）は undefined。
+  張る対象のテーマ。`theme:` が none か未指定（テーマを参照しない Slidev のプロジェクト）は undefined。
   */
   readonly theme: LinkedTheme | undefined
   /**
@@ -84,7 +84,7 @@ export interface EnsureThemeLinkedResult {
 
 export interface EnsureThemeLinkedOptions {
   /**
-  テーマを参照しない talk-dir を、`theme-none` で止めるか。
+  テーマを参照しない Slidev のプロジェクトを、`theme-none` で止めるか。
   dev・convert は止める（移行前の形は描画しない）。`node_modules_only` の sync は止めず、テーマ無しで張り直す。
   */
   readonly requireTheme?: boolean
@@ -109,12 +109,12 @@ function parseSpecIfManaged(text: string): ThemeSpec | undefined {
 解決できないときは、`requireTheme` なら `theme-unlinked` で止め、そうでなければ theme を持たない。
 */
 async function unmanagedTheme(
-  talkDirectory: string,
+  projectDirectory: string,
   files: ThemeFiles,
   options: Readonly<EnsureThemeLinkedOptions>,
 ): Promise<EnsureThemeLinkedResult> {
   try {
-    const resolved = await resolveTalkTheme(files, talkDirectory)
+    const resolved = await resolveProjectTheme(files, projectDirectory)
     return { relinked: false, regenerated: false, theme: { name: resolved.name, spec: resolved.spec, directory: resolved.directory }, nodeModulesTarget: undefined }
   }
   catch (error: unknown) {
@@ -129,26 +129,26 @@ async function unmanagedTheme(
 }
 
 /**
-talk-dir のテーマが node_modules に今の値で張られていることを保証する。
+Slidev のプロジェクトのテーマが node_modules に今の値で張られていることを保証する。
 */
-export async function ensureTalkThemeLinked(
-  talkDirectory: string,
+export async function ensureProjectThemeLinked(
+  projectDirectory: string,
   // port に AbortSignal と関数を持つため readonly にできない。
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   dependencies: Readonly<LinkedThemeDependencies>,
   options: Readonly<EnsureThemeLinkedOptions> = {},
 ): Promise<EnsureThemeLinkedResult> {
-  const reference = await findTalkThemeDependency(dependencies.files, talkDirectory)
+  const reference = await findProjectThemeDependency(dependencies.files, projectDirectory)
   if (reference === undefined) {
     if (options.requireTheme !== true) return { relinked: false, regenerated: false, theme: undefined, nodeModulesTarget: undefined }
-    // テーマを参照しない talk-dir は theme-none で止める。
-    throw await themeNoneError(dependencies.files, talkDirectory)
+    // テーマを参照しない Slidev のプロジェクトは theme-none で止める。
+    throw await themeNoneError(dependencies.files, projectDirectory)
   }
 
-  // git でも file: でもない指定 (registry の版など) は、pecotv が作った talk-dir ではない。
+  // git でも file: でもない指定 (registry の版など) は、pecotv が作った Slidev のプロジェクトではない。
   // 依存の管理は利用者に任せ、取得せず、張り直さない。宣言が無ければ既定値で進む。
   const spec = parseSpecIfManaged(reference.spec)
-  if (spec === undefined) return await unmanagedTheme(talkDirectory, dependencies.files, options)
+  if (spec === undefined) return await unmanagedTheme(projectDirectory, dependencies.files, options)
 
   const storeRoot = dependencies.storeRoot()
   if (storeRoot === undefined) {
@@ -160,7 +160,7 @@ export async function ensureTalkThemeLinked(
   await dependencies.prepareRuntime?.()
   const fetched = await dependencies.fetchTheme(spec, {
     storeRoot,
-    baseDirectory: talkDirectory,
+    baseDirectory: projectDirectory,
     dependencyRoot: dependencies.dependencyRoot,
     warn: dependencies.warn,
     signal: dependencies.signal,
@@ -174,7 +174,7 @@ export async function ensureTalkThemeLinked(
   }
 
   // 張り直しが要らない普段の起動でも、生成ファイルは本体の今の内容にそろえる。
-  const regeneratedFiles = await dependencies.syncGeneratedFiles(talkDirectory, { themeName: fetched.name })
+  const regeneratedFiles = await dependencies.syncGeneratedFiles(projectDirectory, { themeName: fetched.name })
   const isRegenerated = regeneratedFiles.length > 0
   if (isRegenerated) {
     dependencies.warn?.(
@@ -185,10 +185,10 @@ export async function ensureTalkThemeLinked(
 
   const link: NodeModulesThemeLink = { name: fetched.name, directory: fetched.directory }
   const theme: LinkedTheme = { ...link, spec: reference.spec }
-  if (await dependencies.isLinkCurrent(talkDirectory, dependencies.dependencyRoot, [link])) {
+  if (await dependencies.isLinkCurrent(projectDirectory, dependencies.dependencyRoot, [link])) {
     return { relinked: false, regenerated: isRegenerated, theme, nodeModulesTarget: undefined }
   }
-  const linked = await dependencies.linkNodeModules(talkDirectory, dependencies.dependencyRoot, [link])
+  const linked = await dependencies.linkNodeModules(projectDirectory, dependencies.dependencyRoot, [link])
   return { relinked: true, regenerated: isRegenerated, theme, nodeModulesTarget: linked.nodeModulesTarget }
 }
 

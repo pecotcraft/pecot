@@ -15,7 +15,7 @@ import { attachOutput } from '../../../tests/_helpers/attach.js'
 import { buildPng } from '../../../tests/_helpers/image-fixture.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { redundantExpression } from '../../../tests/_helpers/redundant-expression.js'
-import { assertTemplatePluginsBuilt, createTalkDirectory } from '../../../tests/_helpers/talk-directory.js'
+import { assertTemplatePluginsBuilt, createProjectDirectory } from '../../../tests/_helpers/project-directory.js'
 import { useTemporaryDirectory } from '../../../tests/_helpers/temporary-directory.js'
 import type { ToolCallContext } from '../server.js'
 import { drawioCreateTool } from '../tools/drawio.js'
@@ -302,24 +302,24 @@ function ruleIdsOf(violations: readonly Readonly<Record<string, unknown>>[]): Se
   return new Set(violations.map(v => String(v['ruleId'])))
 }
 
-// talk-dir に section ページを足す。frontmatter の表示項目と本文に同じ文を置く。
-async function placeParityTalk(): Promise<string> {
-  const talk = await createTalkDirectory(workDirectory(), 'parity', {
+// Slidev のプロジェクトに section ページを足す。frontmatter の表示項目と本文に同じ文を置く。
+async function placeParityProject(): Promise<string> {
+  const project = await createProjectDirectory(workDirectory(), 'parity', {
     'text-constraints/textlint': 'error',
     'text-constraints/textlint-body': 'error',
   })
-  mkdirSync(path.join(talk, 'pages'), { recursive: true })
+  mkdirSync(path.join(project, 'pages'), { recursive: true })
   writeFileSync(
-    path.join(talk, 'pages', 'parity.md'),
+    path.join(project, 'pages', 'parity.md'),
     ['---', 'layout: section', 'heading: 基盤', `description: ${PARITY_TEXT}`, '---', '', PARITY_TEXT, ''].join('\n'),
     'utf8',
   )
-  writeFileSync(path.join(talk, 'slides.md'), `${readFileSync(path.join(talk, 'slides.md'), 'utf8')}\n---\nsrc: ./pages/parity.md\n---\n`, 'utf8')
-  return talk
+  writeFileSync(path.join(project, 'slides.md'), `${readFileSync(path.join(project, 'slides.md'), 'utf8')}\n---\nsrc: ./pages/parity.md\n---\n`, 'utf8')
+  return project
 }
 
 async function slideLintRuleIds(rule: string): Promise<Set<string>> {
-  const result = await withOutputCheck(slideLintTool()).handler({ dir: await placeParityTalk() }, CALL)
+  const result = await withOutputCheck(slideLintTool()).handler({ dir: await placeParityProject() }, CALL)
   const violations = dataOf(result)['violations']
   if (!Array.isArray(violations)) throw new TypeError('violations が配列ではありません')
   return new Set(
@@ -399,8 +399,8 @@ describe('止める場所ごとの規則名の一致', () => {
 
   it('slide_lint の本文（text-constraints/textlint-body）に禁止文があると、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('スライドの本文に禁止された表現を含む場合の、`slide_lint` のテストです。`text-constraints/textlint-body` の違反として、ほかの確認の場所と同じ 3 つの規則名が返ることを確認します。')
-    givenStepSync('本文に禁止された表現を含む talk-dir を作れる', () => PARITY_TEXT)
-    const ruleIds = await whenStep('本文に禁止文のある talk-dir を slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint-body'))
+    givenStepSync('本文に禁止された表現を含む Slidev のプロジェクトを作れる', () => PARITY_TEXT)
+    const ruleIds = await whenStep('本文に禁止文のある Slidev のプロジェクトを slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint-body'))
     thenStepSync('textlint-body の違反の規則名の集合が 3 つの規則名と一致する', () => {
       expect(ruleIds).toStrictEqual(PARITY_RULES)
     })
@@ -408,8 +408,8 @@ describe('止める場所ごとの規則名の一致', () => {
 
   it('slide_lint の frontmatter の表示項目（text-constraints/textlint）に禁止文があると、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('スライドの frontmatter の表示項目に禁止された表現を含む場合の、`slide_lint` のテストです。`text-constraints/textlint` の違反として、ほかの確認の場所と同じ 3 つの規則名が返ることを確認します。')
-    givenStepSync('表示項目に禁止された表現を含む talk-dir を作れる', () => PARITY_TEXT)
-    const ruleIds = await whenStep('表示項目に禁止文のある talk-dir を slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint'))
+    givenStepSync('表示項目に禁止された表現を含む Slidev のプロジェクトを作れる', () => PARITY_TEXT)
+    const ruleIds = await whenStep('表示項目に禁止文のある Slidev のプロジェクトを slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint'))
     thenStepSync('textlint の違反の規則名の集合が 3 つの規則名と一致する', () => {
       expect(ruleIds).toStrictEqual(PARITY_RULES)
     })

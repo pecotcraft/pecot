@@ -4,7 +4,7 @@
 import type { LintSeverity } from './declaration.js'
 
 export interface DeckLintInput {
-  // レイアウトの宣言（references/）を探す dir。先頭が優先（talk-dir 側が先）
+  // レイアウトの宣言（references/）を探す dir。先頭が優先（Slidev のプロジェクト側が先）
   readonly referencesDirectories: readonly string[]
   // レイアウト名 -> 図の枠寸法
   readonly panels: Readonly<Record<string, { readonly width: number, readonly height: number }>>

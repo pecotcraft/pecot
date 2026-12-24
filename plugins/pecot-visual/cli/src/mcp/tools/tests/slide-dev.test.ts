@@ -121,11 +121,11 @@ function makeDependencies(overrides: Partial<DevServerDependencies> = {}): DevSe
   }
 }
 
-const TALK_DIRECTORY = '/talk/deck'
+const PROJECT_DIRECTORY = '/talk/deck'
 
 describe('createDevServerRegistry', () => {
   it('起動して URL とポートを返す', async () => {
-    await explains('dev サーバのレジストリ `createDevServerRegistry` の起動のテストです。talk-dir を指定して起動した場合に、既定の最初のポート 3030 で子を起動し、URL・ポート・pid を返すことを確認します。')
+    await explains('dev サーバのレジストリ `createDevServerRegistry` の起動のテストです。Slidev のプロジェクトを指定して起動した場合に、既定の最初のポート 3030 で子を起動し、URL・ポート・pid を返すことを確認します。')
     const spawned: DevServerSpawnOptions[] = []
     const registry = givenStepSync('子の spawn の引数を控える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: (options: Readonly<DevServerSpawnOptions>) => {
@@ -134,18 +134,18 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('talk-dir を指定してサーバを起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('Slidev のプロジェクトを指定してサーバを起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('起動結果が URL http://localhost:3030・ポート 3030・pid 4242 の新規起動になる', () => {
       expect(started).toEqual({ ok: true, url: 'http://localhost:3030', port: 3030, pid: 4242, reused: false })
     })
-    thenStepSync('spawn に talk-dir とポート 3030 が渡される', () => {
-      expect(spawned).toEqual([{ directory: TALK_DIRECTORY, port: 3030 }])
+    thenStepSync('spawn に Slidev のプロジェクトとポート 3030 が渡される', () => {
+      expect(spawned).toEqual([{ directory: PROJECT_DIRECTORY, port: 3030 }])
     })
   })
 
-  it('同じ talk-dir の再呼び出しでは起こし直さず既存を返す', async () => {
-    await explains('dev サーバのレジストリの再利用のテストです。同じ talk-dir で続けて起動を要求した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
+  it('同じ Slidev のプロジェクトの再呼び出しでは起こし直さず既存を返す', async () => {
+    await explains('dev サーバのレジストリの再利用のテストです。同じ Slidev のプロジェクトで続けて起動を要求した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
     let spawnCount = 0
     const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
@@ -154,8 +154,8 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const first = await whenStep('1 回目の起動を要求する', async () => registry.start(TALK_DIRECTORY))
-    const second = await whenStep('同じ talk-dir で 2 回目の起動を要求する', async () => registry.start(TALK_DIRECTORY))
+    const first = await whenStep('1 回目の起動を要求する', async () => registry.start(PROJECT_DIRECTORY))
+    const second = await whenStep('同じ Slidev のプロジェクトで 2 回目の起動を要求する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('spawn が 1 回だけだった', () => {
       expect(spawnCount).toBe(1)
@@ -168,10 +168,10 @@ describe('createDevServerRegistry', () => {
     })
   })
 
-  it('表記の違う同じ talk-dir は同じサーバとして扱う', async () => {
+  it('表記の違う同じ Slidev のプロジェクトは同じサーバとして扱う', async () => {
     // 引数を組み立てるのはエージェントで末尾スラッシュの有無は揺れる。正規化しないと
     // 同じデッキに dev サーバが二重に立ち、片方の表記では停止もできなくなる。
-    await explains('dev サーバのレジストリの talk-dir の表記のテストです。末尾のスラッシュや `.` を含む表記でも、同じサーバとして再利用され、停止も同じサーバに届くことを確認します。')
+    await explains('dev サーバのレジストリの Slidev のプロジェクトの表記のテストです。末尾のスラッシュや `.` を含む表記でも、同じサーバとして再利用され、停止も同じサーバに届くことを確認します。')
     let spawnCount = 0
     const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
@@ -180,9 +180,9 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await givenStep('末尾スラッシュ無しの talk-dir で起動してある', async () => registry.start(TALK_DIRECTORY))
-    const trailingSlash = await whenStep('末尾スラッシュ付きの talk-dir で起動を要求する', async () => registry.start(`${TALK_DIRECTORY}/`))
-    const dotSegment = await whenStep('. を挟んだ talk-dir で起動を要求する', async () => registry.start('/talk/./deck'))
+    const started = await givenStep('末尾スラッシュ無しの Slidev のプロジェクトで起動してある', async () => registry.start(PROJECT_DIRECTORY))
+    const trailingSlash = await whenStep('末尾スラッシュ付きの Slidev のプロジェクトで起動を要求する', async () => registry.start(`${PROJECT_DIRECTORY}/`))
+    const dotSegment = await whenStep('. を挟んだ Slidev のプロジェクトで起動を要求する', async () => registry.start('/talk/./deck'))
 
     thenStepSync('spawn が 1 回だけだった', () => {
       expect(spawnCount).toBe(1)
@@ -194,7 +194,7 @@ describe('createDevServerRegistry', () => {
     })
     thenStepSync('末尾スラッシュ付きの停止が同じサーバに届く', () => {
       // 停止も同じキーへ届く。
-      expect(registry.stop(`${TALK_DIRECTORY}/`)).toEqual({ stopped: true, port: 3030 })
+      expect(registry.stop(`${PROJECT_DIRECTORY}/`)).toEqual({ stopped: true, port: 3030 })
     })
   })
 
@@ -212,10 +212,10 @@ describe('createDevServerRegistry', () => {
     })))
 
     await whenStep('1 本目の子を起動し、終了させる', async () => {
-      await registry.start(TALK_DIRECTORY)
+      await registry.start(PROJECT_DIRECTORY)
       children[0]?.exit()
     })
-    const restarted = await whenStep('同じ talk-dir で起動し直す', async () => registry.start(TALK_DIRECTORY))
+    const restarted = await whenStep('同じ Slidev のプロジェクトで起動し直す', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('2 本目の子の pid で新しく起動した', () => {
       expect(restarted).toMatchObject({ ok: true, reused: false, pid: 2 })
@@ -244,8 +244,8 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await givenStep('talk-dir を起動してある', async () => registry.start(TALK_DIRECTORY))
-    const stopped = whenStepSync('起動した talk-dir を停止する', () => registry.stop(TALK_DIRECTORY))
+    const started = await givenStep('Slidev のプロジェクトを起動してある', async () => registry.start(PROJECT_DIRECTORY))
+    const stopped = whenStepSync('起動した Slidev のプロジェクトを停止する', () => registry.stop(PROJECT_DIRECTORY))
 
     thenStepSync('次の候補のポート 3031 と 2 本目の pid で起動した', () => {
       expect(started).toMatchObject({ ok: true, port: 3031, pid: 2 })
@@ -282,14 +282,14 @@ describe('createDevServerRegistry', () => {
       isPortFree: port => Promise.resolve(port !== 3030),
     })))
 
-    const started = await whenStep('ポートを指定せずに起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('ポートを指定せずに起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('最初の空きポート 3031 で起動した', () => {
       expect(started).toMatchObject({ ok: true, port: 3031, url: 'http://localhost:3031' })
     })
     thenStepSync('使用中のポートで子を起こしていない', () => {
       // 使用中と分かっているポートでは子を起こさない。
-      expect(spawned).toEqual([{ directory: TALK_DIRECTORY, port: 3031 }])
+      expect(spawned).toEqual([{ directory: PROJECT_DIRECTORY, port: 3031 }])
     })
   })
 
@@ -304,7 +304,7 @@ describe('createDevServerRegistry', () => {
       isPortFree: () => Promise.resolve(false),
     })))
 
-    const started = await whenStep('全候補が使用中の状態で起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('全候補が使用中の状態で起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('子を起動していない', () => {
       expect(spawnCount).toBe(0)
@@ -321,7 +321,7 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリのポートがすべて使用中の場合の案内のテストです。`detail` に、プレビューを止めてよいか利用者へ確認してから呼び直す案内が含まれることを確認します。')
     const registry = givenStepSync('全ポートが使用中の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ isPortFree: () => Promise.resolve(false) })))
 
-    const started = await whenStep('全候補が使用中の状態で起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('全候補が使用中の状態で起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('detail が利用者への確認を案内する', () => {
       expect(started.ok ? '' : started.detail).toContain('ask the user whether any preview may be stopped')
@@ -338,13 +338,13 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('ポート 5000 を指定して起動する', async () => registry.start(TALK_DIRECTORY, { port: 5000 }))
+    const started = await whenStep('ポート 5000 を指定して起動する', async () => registry.start(PROJECT_DIRECTORY, { port: 5000 }))
 
     thenStepSync('ポート 5000・URL が localhost:5000・reused: false の結果を返す', () => {
       expect(started).toMatchObject({ ok: true, port: 5000, url: 'http://localhost:5000', reused: false })
     })
     thenStepSync('spawn にポート 5000 が渡される', () => {
-      expect(spawned).toEqual([{ directory: TALK_DIRECTORY, port: 5000 }])
+      expect(spawned).toEqual([{ directory: PROJECT_DIRECTORY, port: 5000 }])
     })
   })
 
@@ -365,7 +365,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('ポート 5000 を指定して起動する', async () => registry.start(TALK_DIRECTORY, { port: 5000 }))
+    const started = await whenStep('ポート 5000 を指定して起動する', async () => registry.start(PROJECT_DIRECTORY, { port: 5000 }))
 
     thenStepSync('子を 1 回だけ起動した', () => {
       expect(spawnCount).toBe(1)
@@ -378,8 +378,8 @@ describe('createDevServerRegistry', () => {
     })
   })
 
-  it('起動済みの talk-dir へ同じポートを指定したら既存を返す', async () => {
-    await explains('dev サーバのレジストリの起動済みの talk-dir のテストです。起動済みの talk-dir に同じポートを指定した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
+  it('起動済みの Slidev のプロジェクトへ同じポートを指定したら既存を返す', async () => {
+    await explains('dev サーバのレジストリの起動済みの Slidev のプロジェクトのテストです。起動済みの Slidev のプロジェクトに同じポートを指定した場合に、子を起動し直さず、既存のサーバを `reused: true` で返すことを確認します。')
     let spawnCount = 0
     const registry = givenStepSync('spawn の回数を数える依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
       spawn: () => {
@@ -387,9 +387,9 @@ describe('createDevServerRegistry', () => {
         return makeFakeChild(26).child
       },
     })))
-    await whenStep('既定のポートで起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('既定のポートで起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
-    const again = await whenStep('同じポート 3030 を指定して起動を要求する', async () => registry.start(TALK_DIRECTORY, { port: 3030 }))
+    const again = await whenStep('同じポート 3030 を指定して起動を要求する', async () => registry.start(PROJECT_DIRECTORY, { port: 3030 }))
 
     thenStepSync('子を起動し直していない', () => {
       expect(spawnCount).toBe(1)
@@ -399,8 +399,8 @@ describe('createDevServerRegistry', () => {
     })
   })
 
-  it('起動済みの talk-dir へ別のポートを指定したら、既存を止めて指定のポートで開き直す', async () => {
-    await explains('dev サーバのレジストリの起動済みの talk-dir のテストです。別のポートを指定した場合に、既存のサーバを `SIGTERM` で止め、指定したポートで起動し直すことを確認します。')
+  it('起動済みの Slidev のプロジェクトへ別のポートを指定したら、既存を止めて指定のポートで開き直す', async () => {
+    await explains('dev サーバのレジストリの起動済みの Slidev のプロジェクトのテストです。別のポートを指定した場合に、既存のサーバを `SIGTERM` で止め、指定したポートで起動し直すことを確認します。')
     const children = [makeFakeChild(27), makeFakeChild(28)]
     let index = 0
     const registry = givenStepSync('子を 2 つ順に返す依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
@@ -411,10 +411,10 @@ describe('createDevServerRegistry', () => {
         return fake.child
       },
     })))
-    await whenStep('既定のポートで起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('既定のポートで起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
-    const reopened = await whenStep('別のポート 5000 を指定して起動し直す', async () => registry.start(TALK_DIRECTORY, { port: 5000 }))
-    const stopped = whenStepSync('開き直した talk-dir を停止する', () => registry.stop(TALK_DIRECTORY))
+    const reopened = await whenStep('別のポート 5000 を指定して起動し直す', async () => registry.start(PROJECT_DIRECTORY, { port: 5000 }))
+    const stopped = whenStepSync('開き直した Slidev のプロジェクトを停止する', () => registry.stop(PROJECT_DIRECTORY))
 
     thenStepSync('5000 番で 2 本目の子が起動した', () => {
       expect(reopened).toMatchObject({ ok: true, reused: false, port: 5000, pid: 28 })
@@ -440,10 +440,10 @@ describe('createDevServerRegistry', () => {
       },
       isPortFree: port => Promise.resolve(port !== 5000),
     })))
-    await whenStep('既定のポートで起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('既定のポートで起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
-    const reopened = await whenStep('使用中のポート 5000 を指定して起動し直す', async () => registry.start(TALK_DIRECTORY, { port: 5000 }))
-    const current = await whenStep('ポートを指定せずに起動を要求する', async () => registry.start(TALK_DIRECTORY))
+    const reopened = await whenStep('使用中のポート 5000 を指定して起動し直す', async () => registry.start(PROJECT_DIRECTORY, { port: 5000 }))
+    const current = await whenStep('ポートを指定せずに起動を要求する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('reason が dev-server-port-in-use の失敗を返す', () => {
       expect(reopened).toMatchObject({ ok: false, reason: 'dev-server-port-in-use' })
@@ -457,18 +457,18 @@ describe('createDevServerRegistry', () => {
     })
   })
 
-  it('起動済みの talk-dir へ別のポートを指定した呼び出しが中断済みなら、既存を止めずに cancelled を返す', async () => {
+  it('起動済みの Slidev のプロジェクトへ別のポートを指定した呼び出しが中断済みなら、既存を止めずに cancelled を返す', async () => {
     await explains('dev サーバのレジストリのキャンセルのテストです。別のポートを指定した呼び出しがすでに中断されている場合に、既存のサーバを止めず、`dev-server-cancelled` の失敗を返すことを確認します。')
     const fake = makeFakeChild(30)
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
-    await whenStep('既定のポートで起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('既定のポートで起動しておく', async () => registry.start(PROJECT_DIRECTORY))
     const controller = whenStepSync('中断済みの AbortController を用意する', () => {
       const controller = new AbortController()
       controller.abort()
       return controller
     })
 
-    const reopened = await whenStep('中断済みの signal で別のポート 5000 を指定して起動し直す', async () => registry.start(TALK_DIRECTORY, { port: 5000, signal: controller.signal }))
+    const reopened = await whenStep('中断済みの signal で別のポート 5000 を指定して起動し直す', async () => registry.start(PROJECT_DIRECTORY, { port: 5000, signal: controller.signal }))
 
     thenStepSync('reason が dev-server-cancelled の失敗を返す', () => {
       expect(reopened).toMatchObject({ ok: false, reason: 'dev-server-cancelled' })
@@ -478,7 +478,7 @@ describe('createDevServerRegistry', () => {
     })
     thenStepSync('既存が動き続けていて 3030 番を止める', () => {
       // 既存はそのまま動き続けている。
-      expect(registry.stop(TALK_DIRECTORY)).toEqual({ stopped: true, port: 3030 })
+      expect(registry.stop(PROJECT_DIRECTORY)).toEqual({ stopped: true, port: 3030 })
     })
   })
 
@@ -499,7 +499,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('talk-dir を起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('Slidev のプロジェクトを起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('再試行せず子を 1 回だけ起動した', () => {
       expect(spawnCount).toBe(1)
@@ -524,7 +524,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('talk-dir を起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('Slidev のプロジェクトを起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('ready とみなさず dev-server-exited の失敗になる', () => {
       expect(started).toMatchObject({ ok: false, reason: 'dev-server-exited' })
@@ -539,7 +539,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('spawn に失敗する talk-dir を起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('spawn に失敗する Slidev のプロジェクトを起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('reason が dev-server-spawn-failed で、stdout と stderr が空の失敗を返す', () => {
       expect(started).toMatchObject({ ok: false, reason: 'dev-server-spawn-failed', stdout: '', stderr: '' })
@@ -560,7 +560,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('error を発行する子の talk-dir を起動する', async () => registry.start(TALK_DIRECTORY))
+    const started = await whenStep('error を発行する子の Slidev のプロジェクトを起動する', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('reason が dev-server-exited の失敗を返す', () => {
       expect(started).toMatchObject({ ok: false, reason: 'dev-server-exited' })
@@ -582,7 +582,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('signal を渡して起動し、起動の途中で中断する', async () => registry.start(TALK_DIRECTORY, { signal: controller.signal }))
+    const started = await whenStep('signal を渡して起動し、起動の途中で中断する', async () => registry.start(PROJECT_DIRECTORY, { signal: controller.signal }))
 
     thenStepSync('reason が dev-server-cancelled の失敗を返す', () => {
       expect(started).toMatchObject({ ok: false, reason: 'dev-server-cancelled' })
@@ -607,7 +607,7 @@ describe('createDevServerRegistry', () => {
       },
     })))
 
-    const started = await whenStep('中断済みの signal で起動する', async () => registry.start(TALK_DIRECTORY, { signal: controller.signal }))
+    const started = await whenStep('中断済みの signal で起動する', async () => registry.start(PROJECT_DIRECTORY, { signal: controller.signal }))
 
     thenStepSync('子を起動していない', () => {
       expect(spawnCount).toBe(0)
@@ -635,7 +635,7 @@ describe('createDevServerRegistry', () => {
       isPortFree: () => Promise.resolve(false),
     })))
 
-    const started = await whenStep('全候補が使用中の状態で中断済みの signal で起動する', async () => registry.start(TALK_DIRECTORY, { signal: controller.signal }))
+    const started = await whenStep('全候補が使用中の状態で中断済みの signal で起動する', async () => registry.start(PROJECT_DIRECTORY, { signal: controller.signal }))
 
     thenStepSync('子を起動していない', () => {
       expect(spawnCount).toBe(0)
@@ -649,10 +649,10 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの停止のテストです。`stop` を呼んだ場合に、預かっているサーバを止めてポートを返し、2 回目は動いていないので `stopped: false` を返すことを確認します。')
     const fake = makeFakeChild(12)
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
-    await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('Slidev のプロジェクトを起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
-    const stopped = whenStepSync('talk-dir を停止する', () => registry.stop(TALK_DIRECTORY))
-    const again = whenStepSync('もう一度停止する', () => registry.stop(TALK_DIRECTORY))
+    const stopped = whenStepSync('Slidev のプロジェクトを停止する', () => registry.stop(PROJECT_DIRECTORY))
+    const again = whenStepSync('もう一度停止する', () => registry.stop(PROJECT_DIRECTORY))
 
     thenStepSync('1 回目の停止がポートを返す', () => {
       expect(stopped).toEqual({ stopped: true, port: 3030 })
@@ -670,12 +670,12 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの停止のテストです。自力で終了したサーバに `stop` を呼んだ場合に、ポートを含めず `stopped: false` を返し、終了した子へシグナルを送らないことを確認します。')
     const fake = makeFakeChild(17)
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
-    await whenStep('talk-dir を起動し、子を自力で終了させる', async () => {
-      await registry.start(TALK_DIRECTORY)
+    await whenStep('Slidev のプロジェクトを起動し、子を自力で終了させる', async () => {
+      await registry.start(PROJECT_DIRECTORY)
       fake.exit()
     })
 
-    const stopped = whenStepSync('終了済みのサーバを停止する', () => registry.stop(TALK_DIRECTORY))
+    const stopped = whenStepSync('終了済みのサーバを停止する', () => registry.stop(PROJECT_DIRECTORY))
 
     thenStepSync('stopped が false で、ポートを含まない結果を返す', () => {
       expect(stopped).toEqual({ stopped: false, port: undefined })
@@ -689,10 +689,10 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの停止のテストです。`SIGTERM` で終了しない子に対して、一定の時間の後に `SIGKILL` を送ることを確認します。')
     const fake = makeFakeChild(13)
     const registry = givenStepSync('SIGTERM に応じない子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
-    await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('Slidev のプロジェクトを起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
     await whenStep('停止を要求し、SIGKILL までの待ちを置く', async () => {
-      registry.stop(TALK_DIRECTORY)
+      registry.stop(PROJECT_DIRECTORY)
       await new Promise<void>((resolve) => {
         setTimeout(resolve, 20)
       })
@@ -707,15 +707,15 @@ describe('createDevServerRegistry', () => {
     await explains('dev サーバのレジストリの停止のテストです。子の `kill` が例外を発生させた場合でも、`stop` が例外を伝えず、`stopped: true` とポートを返すことを確認します。')
     const fake = makeFakeChild(14, { killThrows: true })
     const registry = givenStepSync('kill が例外を投げる子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child })))
-    await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('Slidev のプロジェクトを起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
     thenStepSync('kill の失敗を伝えずに stopped: true とポートを返す', () => {
-      expect(registry.stop(TALK_DIRECTORY)).toEqual({ stopped: true, port: 3030 })
+      expect(registry.stop(PROJECT_DIRECTORY)).toEqual({ stopped: true, port: 3030 })
     })
   })
 
   it('shutdown は預かっている全てのサーバを止める', async () => {
-    await explains('dev サーバのレジストリの `shutdown` のテストです。複数の talk-dir のサーバを預かっている場合に、すべての子へ `SIGTERM` を送り、以降の `stop` が `stopped: false` を返すことを確認します。')
+    await explains('dev サーバのレジストリの `shutdown` のテストです。複数の Slidev のプロジェクトのサーバを預かっている場合に、すべての子へ `SIGTERM` を送り、以降の `stop` が `stopped: false` を返すことを確認します。')
     const children = [makeFakeChild(15), makeFakeChild(16)]
     let index = 0
     const registry = givenStepSync('子を 2 つ順に返す依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies({
@@ -726,7 +726,7 @@ describe('createDevServerRegistry', () => {
         return fake.child
       },
     })))
-    await whenStep('2 つの talk-dir を起動しておく', async () => {
+    await whenStep('2 つの Slidev のプロジェクトを起動しておく', async () => {
       await registry.start('/talk/a')
       await registry.start('/talk/b')
     })
@@ -842,10 +842,10 @@ describe('createDevServerRegistry.stopAndWait', () => {
         return Promise.resolve()
       },
     })))
-    await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('Slidev のプロジェクトを起動しておく', async () => registry.start(PROJECT_DIRECTORY))
     const before = delays.length
 
-    const result = await whenStep('stopAndWait で停止する', async () => registry.stopAndWait(TALK_DIRECTORY))
+    const result = await whenStep('stopAndWait で停止する', async () => registry.stopAndWait(PROJECT_DIRECTORY))
 
     thenStepSync('停止の結果がポートを返す', () => {
       expect(result).toEqual({ stopped: true, port: 3030 })
@@ -862,7 +862,7 @@ describe('createDevServerRegistry.stopAndWait', () => {
     await explains('dev サーバのレジストリの `stopAndWait` のテストです。動いているサーバがない場合に、待たずに `stopped: false` を返すことを確認します。')
     const registry = givenStepSync('既定の依存のテストダブルでレジストリを作ってある', () => createDevServerRegistry(makeDependencies()))
 
-    const result = await whenStep('起動していない talk-dir を stopAndWait で停止する', async () => registry.stopAndWait(TALK_DIRECTORY))
+    const result = await whenStep('起動していない Slidev のプロジェクトを stopAndWait で停止する', async () => registry.stopAndWait(PROJECT_DIRECTORY))
 
     thenStepSync('stopped が false で、ポートを含まない結果を返す', () => {
       expect(result).toEqual({ stopped: false, port: undefined })
@@ -873,9 +873,9 @@ describe('createDevServerRegistry.stopAndWait', () => {
     await explains('dev サーバのレジストリの `stopAndWait` のテストです。子が `SIGTERM` を無視して生き続ける場合でも、待ちを打ち切り、`stopped: true` とポートを返すことを確認します。')
     const fake = makeFakeChild(11)
     const registry = givenStepSync('待ちを即座に返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => fake.child, delay: () => Promise.resolve() })))
-    await whenStep('talk-dir を起動しておく', async () => registry.start(TALK_DIRECTORY))
+    await whenStep('Slidev のプロジェクトを起動しておく', async () => registry.start(PROJECT_DIRECTORY))
 
-    const result = await whenStep('SIGTERM を無視する子を stopAndWait で停止する', async () => registry.stopAndWait(TALK_DIRECTORY))
+    const result = await whenStep('SIGTERM を無視する子を stopAndWait で停止する', async () => registry.stopAndWait(PROJECT_DIRECTORY))
 
     thenStepSync('待ちを打ち切って stopped: true とポートを返す', () => {
       expect(result).toEqual({ stopped: true, port: 3030 })
@@ -885,13 +885,13 @@ describe('createDevServerRegistry.stopAndWait', () => {
 
 describe('slideDevTool', () => {
   let workDirectory = ''
-  let talkDirectory = ''
+  let projectDirectory = ''
 
   beforeEach(() => {
     workDirectory = mkdtempSync(path.join(tmpdir(), 'pecotv-slide-dev-'))
-    talkDirectory = path.join(workDirectory, 'deck')
-    mkdirSync(path.join(talkDirectory, 'node_modules'), { recursive: true })
-    writeFileSync(path.join(talkDirectory, 'slides.md'), '# deck\n', 'utf8')
+    projectDirectory = path.join(workDirectory, 'deck')
+    mkdirSync(path.join(projectDirectory, 'node_modules'), { recursive: true })
+    writeFileSync(path.join(projectDirectory, 'slides.md'), '# deck\n', 'utf8')
   })
 
   afterEach(() => {
@@ -909,17 +909,17 @@ describe('slideDevTool', () => {
     })
   })
 
-  it('talk-dir が存在しないと、子を起動せずに talk-dir-not-found のエラーを返し、log を載せない', async () => {
-    await explains('`slide_dev` ツールの入力ディレクトリの検証のテストです。存在しないディレクトリを指定した場合に、子を起動せず `talk-dir-not-found` のエラーを返し、`log` を含めないことを確認します。')
-    const toolArguments = givenStepSync('存在しない talk-dir を指定した引数がある', () => ({ dir: path.join(workDirectory, 'no-such-deck'), stop: false }))
-    const result = await whenStep('存在しない talk-dir で slide_dev を呼ぶ', async () => toolWith(unusedRegistry()).handler(
+  it('Slidev のプロジェクトが存在しないと、子を起動せずに project-not-found のエラーを返し、log を載せない', async () => {
+    await explains('`slide_dev` ツールの入力ディレクトリの検証のテストです。存在しないディレクトリを指定した場合に、子を起動せず `project-not-found` のエラーを返し、`log` を含めないことを確認します。')
+    const toolArguments = givenStepSync('存在しない Slidev のプロジェクトを指定した引数がある', () => ({ dir: path.join(workDirectory, 'no-such-deck'), stop: false }))
+    const result = await whenStep('存在しない Slidev のプロジェクトで slide_dev を呼ぶ', async () => toolWith(unusedRegistry()).handler(
       toolArguments,
       CALL,
     ))
 
-    thenStepSync('talk-dir-not-found のエラーが返る', () => {
+    thenStepSync('project-not-found のエラーが返る', () => {
       expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('talk-dir-not-found')
+      expect(structuredOf(result)['kind']).toBe('project-not-found')
     })
     thenStepSync('log と stderr が結果に載らない', () => {
       expect(dataOf(result)).not.toHaveProperty('log')
@@ -928,14 +928,14 @@ describe('slideDevTool', () => {
   })
 
   it('node_modules を解決できなければ slide_sync を案内する', async () => {
-    // 実環境では talk-dir/node_modules は依存ルートへの symlink で、切れると vite が
+    // 実環境では Slidev のプロジェクト/node_modules は依存ルートへの symlink で、切れると vite が
     // 不明瞭な失敗をする。start.mjs と同じ案内を spawn 前に返す。
     await explains('`slide_dev` ツールの `node_modules` の検証のテストです。`node_modules` を解決できない場合に、`node-modules-unresolved` のエラーを返し、`slide_sync` を案内する `detail` を含めることを確認します。')
-    givenStepSync('talk-dir の node_modules を削除してある', () => {
-      rmSync(path.join(talkDirectory, 'node_modules'), { recursive: true })
+    givenStepSync('Slidev のプロジェクトの node_modules を削除してある', () => {
+      rmSync(path.join(projectDirectory, 'node_modules'), { recursive: true })
     })
 
-    const result = await whenStep('node_modules の無い talk-dir で slide_dev を呼ぶ', async () => toolWith(unusedRegistry()).handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('node_modules の無い Slidev のプロジェクトで slide_dev を呼ぶ', async () => toolWith(unusedRegistry()).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('node-modules-unresolved のエラーが返り、detail に slide_sync の案内が含まれる', () => {
       expect(structuredOf(result)['kind']).toBe('node-modules-unresolved')
@@ -948,7 +948,7 @@ describe('slideDevTool', () => {
     const failure = givenStepSync('タグが無いというテーマの取得の失敗を用意してある', () => new ThemeFetchError('テーマの取得元 https://example.com/x.git にタグ \'v9.9.9\' がありません。タグ名を確認してください。', 'tag'))
 
     const result = await whenStep('テーマの取得が失敗する状態で slide_dev を呼ぶ', async () => toolWith(unusedRegistry(), () => Promise.reject(failure)).handler(
-      { dir: talkDirectory, stop: false },
+      { dir: projectDirectory, stop: false },
       CALL,
     ))
 
@@ -964,8 +964,8 @@ describe('slideDevTool', () => {
 
   it('テーマの張り直しは node_modules の確認より前に行う (張り直しで復旧できる状態を拒まない)', async () => {
     await explains('`slide_dev` ツールの処理の順序のテストです。`node_modules` がなくても、テーマの張り直しで復旧できるため、張り直しを先に行い、起動に成功することを確認します。')
-    const modules = path.join(talkDirectory, 'node_modules')
-    givenStepSync('talk-dir の node_modules を削除してある', () => {
+    const modules = path.join(projectDirectory, 'node_modules')
+    givenStepSync('Slidev のプロジェクトの node_modules を削除してある', () => {
       rmSync(modules, { recursive: true })
     })
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(556).child })))
@@ -974,7 +974,7 @@ describe('slideDevTool', () => {
       return Promise.resolve({ ...NOT_RELINKED, relinked: true, regenerated: false, nodeModulesTarget: '/runtime/current/node_modules' })
     }
 
-    const result = await whenStep('node_modules の無い talk-dir で slide_dev を呼ぶ', async () => toolWith(registry, ensureThemeLinked).handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('node_modules の無い Slidev のプロジェクトで slide_dev を呼ぶ', async () => toolWith(registry, ensureThemeLinked).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('エラー無しで slide.dev.started を返す', () => {
       expect(result.isError).toBeUndefined()
@@ -988,7 +988,7 @@ describe('slideDevTool', () => {
     const registry = givenStepSync('呼ばれた操作を記録するレジストリを用意してある', () => recordingRegistry(calls, false))
 
     await whenStep('テーマを張り直した状態で slide_dev を呼ぶ', async () => toolWith(registry, () => Promise.resolve({ ...NOT_RELINKED, relinked: true })).handler(
-      { dir: talkDirectory, stop: false },
+      { dir: projectDirectory, stop: false },
       CALL,
     ))
 
@@ -1008,12 +1008,12 @@ describe('slideDevTool', () => {
     const registry = givenStepSync('5000 番だけ使用中の依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ isPortFree: port => Promise.resolve(port !== 5000) })))
     const tool = givenStepSync('レジストリを差し込んだ slide_dev を組み立ててある', () => toolWith(registry, ensureThemeLinked))
     await givenStep('4000 番で起動した後にテーマを変更し、使用中の 5000 番を指定して失敗している', async () => {
-      await tool.handler({ dir: talkDirectory, port: 4000, stop: false }, CALL)
+      await tool.handler({ dir: projectDirectory, port: 4000, stop: false }, CALL)
       isThemeChanged = true
-      await tool.handler({ dir: talkDirectory, port: 5000, stop: false }, CALL)
+      await tool.handler({ dir: projectDirectory, port: 5000, stop: false }, CALL)
     })
 
-    const result = await whenStep('port を省略して slide_dev を呼び直す', async () => tool.handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('port を省略して slide_dev を呼び直す', async () => tool.handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('4000 番で起動し直す', () => {
       expect(dataOf(result)).toMatchObject({ event: 'slide.dev.started', port: 4000 })
@@ -1026,7 +1026,7 @@ describe('slideDevTool', () => {
     const registry = givenStepSync('呼ばれた操作を記録するレジストリを用意してある', () => recordingRegistry(calls, false))
 
     await whenStep('生成ファイルを書き直した状態で slide_dev を呼ぶ', async () => toolWith(registry, () => Promise.resolve({ ...NOT_RELINKED, regenerated: true })).handler(
-      { dir: talkDirectory, stop: false },
+      { dir: projectDirectory, stop: false },
       CALL,
     ))
 
@@ -1040,7 +1040,7 @@ describe('slideDevTool', () => {
     const calls: string[] = []
     const registry = givenStepSync('呼ばれた操作を記録するレジストリを用意してある', () => recordingRegistry(calls, true))
 
-    await whenStep('張り直しと書き直しが無い状態で slide_dev を呼ぶ', async () => toolWith(registry, () => Promise.resolve(NOT_RELINKED)).handler({ dir: talkDirectory, stop: false }, CALL))
+    await whenStep('張り直しと書き直しが無い状態で slide_dev を呼ぶ', async () => toolWith(registry, () => Promise.resolve(NOT_RELINKED)).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('start だけを呼んだ', () => {
       expect(calls).toStrictEqual(['start'])
@@ -1059,7 +1059,7 @@ describe('slideDevTool', () => {
     }
 
     const result = await whenStep('MCP の signal を渡して slide_dev を呼ぶ', async () => toolWith(registry, ensureThemeLinked).handler(
-      { dir: talkDirectory, stop: false },
+      { dir: projectDirectory, stop: false },
       { signal: controller.signal },
     ))
 
@@ -1075,7 +1075,7 @@ describe('slideDevTool', () => {
     await explains('`slide_dev` ツールのテーマの取得に失敗した場合の警告のテストです。接続の失敗で終わる場合でも、取得中に出た警告が `warnings` に含まれることを確認します。')
     const tool = givenStepSync('警告の後に接続が失敗する取得を持つ slide_dev がある', () => toolWith(unusedRegistry(), failingAfterWarning))
 
-    const result = await whenStep('talk-dir で slide_dev を呼ぶ', async () => tool.handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('Slidev のプロジェクトで slide_dev を呼ぶ', async () => tool.handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('theme-connection のエラーが返る', () => {
       expect(structuredOf(result)['kind']).toBe('theme-connection')
@@ -1090,7 +1090,7 @@ describe('slideDevTool', () => {
     const calls: string[] = []
     const registry = givenStepSync('呼ばれた操作を記録するレジストリを用意してある', () => recordingRegistry(calls, true))
 
-    await whenStep('既定の張り直しなしの設定で slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
+    await whenStep('既定の張り直しなしの設定で slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('start だけを呼んだ', () => {
       expect(calls).toStrictEqual(['start'])
@@ -1101,13 +1101,13 @@ describe('slideDevTool', () => {
     await explains('`slide_dev` ツールの起動の成功のテストです。起動が成功した場合は、`slide.dev.started` と URL・ポート・pid を結果に含め、本文にも URL が含まれることを確認します。')
     const registry = givenStepSync('pid 555 の子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(555).child })))
 
-    const result = await whenStep('slide_dev で talk-dir を起動する', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('slide_dev で Slidev のプロジェクトを起動する', async () => toolWith(registry).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('エラーが無く、data が started の event・dir・URL・ポート・reused: false・pid の項目を持つ', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toEqual({
         event: 'slide.dev.started',
-        dir: talkDirectory,
+        dir: projectDirectory,
         url: 'http://localhost:3030',
         port: 3030,
         reused: false,
@@ -1123,7 +1123,7 @@ describe('slideDevTool', () => {
     // 投げられるのが schema.parse (parsePathArguments) の ZodError であること、拒否した先が
     // port であることまで見る。rejects.toThrow() だけでは、別の理由で reject しても通ってしまう。
     await explains('`slide_dev` ツールのポートの検証のテストです。`0`・`65536`・`3030.5` のようにポートとして成り立たない値を指定した場合に、`port` を指す `ZodError` が発生することを確認します。')
-    const toolArguments = givenStepSync('ポートとして成り立たない port を指定した引数がある', () => ({ dir: talkDirectory, port, stop: false }))
+    const toolArguments = givenStepSync('ポートとして成り立たない port を指定した引数がある', () => ({ dir: projectDirectory, port, stop: false }))
 
     const rejection = await whenStep('ポートとして成り立たない port で slide_dev を呼ぶ', async () => rejectionOf(toolWith(unusedRegistry()).handler(toolArguments, CALL)))
 
@@ -1149,7 +1149,7 @@ describe('slideDevTool', () => {
       },
     })))
 
-    const result = await whenStep('出力が上限を超えて失敗する talk-dir で slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
+    const result = await whenStep('出力が上限を超えて失敗する Slidev のプロジェクトで slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: projectDirectory, stop: false }, CALL))
 
     thenStepSync('先に出た警告が log に含まれない', () => {
       expect(String(dataOf(result)['log']).includes('early from vite')).toBe(false)
@@ -1164,10 +1164,10 @@ describe('slideDevTool', () => {
     // 環境で「動いているサーバを止められない」行き止まりになる。
     await explains('`slide_dev` ツールの停止のテストです。実行時依存が取得されていない状態でも、`stop` を指定した場合に停止でき、`slide.dev.stopped` と `stopped: true` を返すことを確認します。')
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(559).child })))
-    await whenStep('実行時依存のある slide_dev で talk-dir を起動しておく', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
+    await whenStep('実行時依存のある slide_dev で Slidev のプロジェクトを起動しておく', async () => toolWith(registry).handler({ dir: projectDirectory, stop: false }, CALL))
     const tool = whenStepSync('実行時依存が無い状態の slide_dev を組み立てる', () => withOutputCheck(slideDevTool(() => registry, () => runtimeDependencies(false))))
 
-    const result = await whenStep('stop: true で slide_dev を呼ぶ', async () => tool.handler({ dir: talkDirectory, stop: true }, CALL))
+    const result = await whenStep('stop: true で slide_dev を呼ぶ', async () => tool.handler({ dir: projectDirectory, stop: true }, CALL))
 
     thenStepSync('エラーが無く、event が slide.dev.stopped で stopped が true になる', () => {
       expect(result.isError).toBeUndefined()
@@ -1175,23 +1175,23 @@ describe('slideDevTool', () => {
     })
   })
 
-  it('stop は talk-dir の確認を通さずに停止する', async () => {
-    // 停止は talk-dir の体裁と無関係で、消えた talk-dir のサーバも止められる必要がある。
-    await explains('`slide_dev` ツールの停止のテストです。talk-dir が削除された後でも、`stop` を指定すると talk-dir を検証せず、サーバを止めて `slide.dev.stopped` を返すことを確認します。')
+  it('stop は Slidev のプロジェクトの確認を通さずに停止する', async () => {
+    // 停止は Slidev のプロジェクトの体裁と無関係で、消えた Slidev のプロジェクトのサーバも止められる必要がある。
+    await explains('`slide_dev` ツールの停止のテストです。Slidev のプロジェクトが削除された後でも、`stop` を指定すると Slidev のプロジェクトを検証せず、サーバを止めて `slide.dev.stopped` を返すことを確認します。')
     const registry = givenStepSync('子プロセスのテストダブルを返す依存でレジストリを作ってある', () => createDevServerRegistry(makeDependencies({ spawn: () => makeFakeChild(558).child })))
     const tool = givenStepSync('レジストリを差し込んだ slide_dev を組み立ててある', () => toolWith(registry))
-    await whenStep('slide_dev で talk-dir を起動し、talk-dir を削除する', async () => {
-      await tool.handler({ dir: talkDirectory, stop: false }, CALL)
-      rmSync(talkDirectory, { recursive: true })
+    await whenStep('slide_dev で Slidev のプロジェクトを起動し、Slidev のプロジェクトを削除する', async () => {
+      await tool.handler({ dir: projectDirectory, stop: false }, CALL)
+      rmSync(projectDirectory, { recursive: true })
     })
 
-    const result = await whenStep('削除済みの talk-dir で stop: true の slide_dev を呼ぶ', async () => tool.handler({ dir: talkDirectory, stop: true }, CALL))
+    const result = await whenStep('削除済みの Slidev のプロジェクトで stop: true の slide_dev を呼ぶ', async () => tool.handler({ dir: projectDirectory, stop: true }, CALL))
 
     thenStepSync('エラーが無く、結果が slide.dev.stopped の event・stopped が true・ポート 3030 の項目だけを持つ', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toEqual({
         event: 'slide.dev.stopped',
-        dir: talkDirectory,
+        dir: projectDirectory,
         stopped: true,
         port: 3030,
       })

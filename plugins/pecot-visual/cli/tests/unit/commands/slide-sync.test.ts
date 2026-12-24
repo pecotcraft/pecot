@@ -100,16 +100,16 @@ describe('executeSlideSync の入力エラー', () => {
     })
   })
 
-  it('slides.md 無しの dir は not-talk-dir になる', async () => {
-    await explains('`executeSlideSync` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、例外が発生し、理由が `not-talk-dir` になることを確認します。')
+  it('slides.md 無しの dir は not-slidev-project になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、例外が発生し、理由が `not-slidev-project` になることを確認します。')
     const empty = givenStepSync('slides.md の無い空の dir がある', () => {
       const empty = temporaryRoot('empty')
       mkdirSync(empty)
       return empty
     })
     const error = await whenStep('その dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: empty, nodeModulesOnly: false }, dependencies())))
-    thenStepSync('reason が not-talk-dir になる', () => {
-      expect(errorToReason(error)).toBe('not-talk-dir')
+    thenStepSync('reason が not-slidev-project になる', () => {
+      expect(errorToReason(error)).toBe('not-slidev-project')
     })
   })
 
@@ -127,11 +127,11 @@ describe('executeSlideSync の入力エラー', () => {
   })
 })
 
-function createLegacyTalk(): string {
-  const talk = temporaryRoot('legacy')
-  mkdirSync(talk)
-  writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: none\n---\n')
-  return talk
+function createLegacyProject(): string {
+  const project = temporaryRoot('legacy')
+  mkdirSync(project)
+  writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n')
+  return project
 }
 
 const withoutTheme: EnsureThemeLinkedPort = () => Promise.resolve({ relinked: false, regenerated: false, theme: undefined, nodeModulesTarget: undefined })
@@ -141,13 +141,13 @@ describe('executeSlideSync の結果とテーマ', () => {
   const THEME_SPEC = 'git+https://example.com/org/theme.git#v1.0.1'
   const THEME_DIRECTORY = '/store/abc/v1.0.1/package'
 
-  // 移行済みの talk-dir（theme: が package.json の依存のテーマを指す）。
-  function createMigratedTalk(): string {
-    const talk = temporaryRoot('migrated')
-    mkdirSync(talk)
-    writeFileSync(path.join(talk, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
-    writeFileSync(path.join(talk, 'package.json'), JSON.stringify({ name: 'migrated', dependencies: { [THEME_NAME]: THEME_SPEC } }))
-    return talk
+  // 移行済みの Slidev のプロジェクト（theme: が package.json の依存のテーマを指す）。
+  function createMigratedProject(): string {
+    const project = temporaryRoot('migrated')
+    mkdirSync(project)
+    writeFileSync(path.join(project, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
+    writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'migrated', dependencies: { [THEME_NAME]: THEME_SPEC } }))
+    return project
   }
 
   const relinkedTheme: EnsureThemeLinkedPort = () => Promise.resolve({
@@ -165,11 +165,11 @@ describe('executeSlideSync の結果とテーマ', () => {
     }
   }
 
-  it('移行済みの talk-dir の通常 sync は、data に theme を { name, spec, directory } で載せ、移行はしない', async () => {
-    await explains('`executeSlideSync` の通常の同期のテストです。移行済みの talk-dir を同期した場合に、結果の `theme` へ `name`・`spec`・`directory` が含まれ、移行は行わないことを確認します。')
-    const talk = givenStepSync('移行済みの talk-dir がある', () => createMigratedTalk())
+  it('移行済みの Slidev のプロジェクトの通常 sync は、data に theme を { name, spec, directory } で載せ、移行はしない', async () => {
+    await explains('`executeSlideSync` の通常の同期のテストです。移行済みの Slidev のプロジェクトを同期した場合に、結果の `theme` へ `name`・`spec`・`directory` が含まれ、移行は行わないことを確認します。')
+    const project = givenStepSync('移行済みの Slidev のプロジェクトがある', () => createMigratedProject())
     const data = await whenStep('通常の sync を呼ぶ', async () => {
-      const { data } = await executeSlideSync({ dir: talk, nodeModulesOnly: false }, buildDependencies(relinkedTheme))
+      const { data } = await executeSlideSync({ dir: project, nodeModulesOnly: false }, buildDependencies(relinkedTheme))
       return data
     })
     thenStepSync('event が slide.sync.done で、theme に name・spec・directory を載せ、nodeModulesTarget を返し、移行の情報が null になる', () => {
@@ -182,10 +182,10 @@ describe('executeSlideSync の結果とテーマ', () => {
   })
 
   it('nodeModulesOnly は、data に nodeModulesOnly と theme を載せる', async () => {
-    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。移行済みの talk-dir へ `nodeModulesOnly` を指定した場合に、結果へ `nodeModulesOnly` と `theme` が含まれることを確認します。')
-    const talk = givenStepSync('移行済みの talk-dir がある', () => createMigratedTalk())
+    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。移行済みの Slidev のプロジェクトへ `nodeModulesOnly` を指定した場合に、結果へ `nodeModulesOnly` と `theme` が含まれることを確認します。')
+    const project = givenStepSync('移行済みの Slidev のプロジェクトがある', () => createMigratedProject())
     const data = await whenStep('nodeModulesOnly で sync を呼ぶ', async () => {
-      const { data } = await executeSlideSync({ dir: talk, nodeModulesOnly: true }, buildDependencies(relinkedTheme))
+      const { data } = await executeSlideSync({ dir: project, nodeModulesOnly: true }, buildDependencies(relinkedTheme))
       return data
     })
     thenStepSync('data に nodeModulesOnly が真で、theme の name と spec を載せる', () => {
@@ -194,9 +194,9 @@ describe('executeSlideSync の結果とテーマ', () => {
     })
   })
 
-  it('nodeModulesOnly でテーマ無しの talk-dir は、theme を null にして依存ルートの node_modules を指す', async () => {
-    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。テーマのない talk-dir へ `nodeModulesOnly` を指定した場合に、`theme` が `null` になり、依存ルートの `node_modules` を指すことを確認します。')
-    const talk = givenStepSync('テーマ無しの talk-dir がある', () => createLegacyTalk())
+  it('nodeModulesOnly でテーマ無しの Slidev のプロジェクトは、theme を null にして依存ルートの node_modules を指す', async () => {
+    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。テーマのない Slidev のプロジェクトへ `nodeModulesOnly` を指定した場合に、`theme` が `null` になり、依存ルートの `node_modules` を指すことを確認します。')
+    const project = givenStepSync('テーマ無しの Slidev のプロジェクトがある', () => createLegacyProject())
     const pluginRoot = givenStepSync('依存ルートがある', () => {
       const pluginRoot = temporaryRoot('plugin')
       seedDependencyRoot(pluginRoot)
@@ -204,7 +204,7 @@ describe('executeSlideSync の結果とテーマ', () => {
     })
     const data = await whenStep('nodeModulesOnly で sync を呼ぶ', async () => {
       const { data } = await executeSlideSync(
-        { dir: talk, nodeModulesOnly: true },
+        { dir: project, nodeModulesOnly: true },
         { ...buildDependencies(withoutTheme), pluginRoot },
       )
       return data
@@ -215,17 +215,17 @@ describe('executeSlideSync の結果とテーマ', () => {
     })
   })
 
-  it('package.json を読み込めない移行済みの talk-dir は、コピーへ進まず、theme-unlinked で止まる', async () => {
+  it('package.json を読み込めない移行済みの Slidev のプロジェクトは、コピーへ進まず、theme-unlinked で止まる', async () => {
     await explains('`package.json` が不正な場合のテストです。JSON として不正な `package.json` を指定した場合に、`reason` が `theme-unlinked` で、テーマの処理が呼び出されず、ファイルが変更されないことを確認します。')
-    const talk = givenStepSync('不正な package.json を持つ移行済み talk-dir がある', () => {
-      const talk = createMigratedTalk()
-      writeFileSync(path.join(talk, 'package.json'), '{ "dependencies": { ')
-      return talk
+    const project = givenStepSync('不正な package.json を持つ移行済み Slidev のプロジェクトがある', () => {
+      const project = createMigratedProject()
+      writeFileSync(path.join(project, 'package.json'), '{ "dependencies": { ')
+      return project
     })
     const ensureThemeLinked = givenStepSync('ensureThemeLinked の stub がある', () => vi.fn<EnsureThemeLinkedPort>())
     const error = await whenStep('sync を呼んで失敗を受け取る', async () => {
       const error = await rejectionOf(executeSlideSync(
-        { dir: talk, nodeModulesOnly: false },
+        { dir: project, nodeModulesOnly: false },
         buildDependencies(ensureThemeLinked),
       ))
       return error
@@ -233,33 +233,33 @@ describe('executeSlideSync の結果とテーマ', () => {
     thenStepSync('reason が theme-unlinked で、テーマの処理を呼ばず、layouts をコピーせず、package.json を書き換えない', () => {
       expect(errorToReason(error)).toBe('theme-unlinked')
       expect(ensureThemeLinked).not.toHaveBeenCalled()
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
-      expect(readFileSync(path.join(talk, 'package.json'), 'utf8')).toBe('{ "dependencies": { ')
+      expect(existsSync(path.join(project, 'layouts'))).toBe(false)
+      expect(readFileSync(path.join(project, 'package.json'), 'utf8')).toBe('{ "dependencies": { ')
     })
   })
 })
 
 const NO_STORE_ROOT = (): string | undefined => undefined
 
-describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
+describe('slide_sync の theme 指定 (移行前の Slidev のプロジェクト)', () => {
   const THEME_FIXTURE = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'themes', 'with-declaration')
   const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 
-  // 移行前の talk-dir。テンプレートのコピーに当たる名前と、作品を持つ。
-  function createLegacyTalkWithWork(): string {
-    const talk = temporaryRoot('legacy-work')
-    mkdirSync(path.join(talk, 'layouts'), { recursive: true })
-    mkdirSync(path.join(talk, 'pages', '_references'), { recursive: true })
-    mkdirSync(path.join(talk, 'public', 'assets'), { recursive: true })
-    mkdirSync(path.join(talk, 'public', 'slides'), { recursive: true })
-    writeFileSync(path.join(talk, 'layouts', 'cover.vue'), '<template />')
-    writeFileSync(path.join(talk, 'pages', '_references', 'cover.yaml'), 'x: 1\n')
-    writeFileSync(path.join(talk, 'pages', 'cover.md'), 'COVER')
-    writeFileSync(path.join(talk, 'public', 'slides', 'a.txt'), 'A')
-    writeFileSync(path.join(talk, '.gitignore'), 'node_modules\n')
-    writeFileSync(path.join(talk, 'package.json'), JSON.stringify({ name: 'legacy-work', dependencies: { vue: '1' } }))
-    writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: none\ntitle: Legacy\n---\n# 表紙\n')
-    return talk
+  // 移行前の Slidev のプロジェクト。テンプレートのコピーに当たる名前と、作品を持つ。
+  function createLegacyProjectWithWork(): string {
+    const project = temporaryRoot('legacy-work')
+    mkdirSync(path.join(project, 'layouts'), { recursive: true })
+    mkdirSync(path.join(project, 'pages', '_references'), { recursive: true })
+    mkdirSync(path.join(project, 'public', 'assets'), { recursive: true })
+    mkdirSync(path.join(project, 'public', 'slides'), { recursive: true })
+    writeFileSync(path.join(project, 'layouts', 'cover.vue'), '<template />')
+    writeFileSync(path.join(project, 'pages', '_references', 'cover.yaml'), 'x: 1\n')
+    writeFileSync(path.join(project, 'pages', 'cover.md'), 'COVER')
+    writeFileSync(path.join(project, 'public', 'slides', 'a.txt'), 'A')
+    writeFileSync(path.join(project, '.gitignore'), 'node_modules\n')
+    writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'legacy-work', dependencies: { vue: '1' } }))
+    writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\ntitle: Legacy\n---\n# 表紙\n')
+    return project
   }
 
   function buildDependencies(pluginRoot: string): SlideSyncDependencies {
@@ -279,26 +279,26 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
   }
 
   it('theme が無ければ theme-required で、MCP の打ち方を示し、何も消さない', async () => {
-    await explains('`executeSlideSync` のテーマの必須の検証のテストです。移行前の talk-dir に `theme` を指定しなかった場合に、理由が `theme-required` で、`slide_sync` の使い方を示し、既存のファイルを削除しないことを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    await explains('`executeSlideSync` のテーマの必須の検証のテストです。移行前の Slidev のプロジェクトに `theme` を指定しなかった場合に、理由が `theme-required` で、`slide_sync` の使い方を示すことを確認します。既存のファイルを削除しないことも確認します。')
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const failure = await whenStep('theme 指定なしで失敗を受け取る', async () => {
-      const failure = await failureOf({ dir: talk, nodeModulesOnly: false })
+      const failure = await failureOf({ dir: project, nodeModulesOnly: false })
       return failure
     })
     thenStepSync('reason が theme-required で、slide_sync の使い方を示し、layouts が残る', () => {
       expect(failure.error).toBeInstanceOf(Error)
       expect(failure.reason).toBe('theme-required')
       expect(failure.detail).toContain('slide_sync')
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+      expect(existsSync(path.join(project, 'layouts'))).toBe(true)
     })
   })
 
   it('nodeModulesOnly との同時指定は theme-with-node-modules-only', async (context) => {
     await verifies(context, 'PV-SLIDE-SYNC-08')
     await explains('`executeSlideSync` の引数の組み合わせの検証のテストです。`nodeModulesOnly` と `theme` を同時に指定した場合に、理由が `theme-with-node-modules-only` になることを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const failure = await whenStep('theme と nodeModulesOnly を同時に指定して失敗を受け取る', async () => {
-      const failure = await failureOf({ dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: true })
+      const failure = await failureOf({ dir: project, theme: 'file:/abs/theme', nodeModulesOnly: true })
       return failure
     })
     thenStepSync('reason が theme-with-node-modules-only になる', () => {
@@ -309,22 +309,22 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
 
   it('解釈できない theme は usage error で、何も消さない', async () => {
     await explains('`executeSlideSync` の `theme` の指定の検証のテストです。タグのない `git+` の URL を指定した場合に、理由が `theme-tag-required` になり、既存のファイルを削除しないことを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const failure = await whenStep('タグの無い git の theme で失敗を受け取る', async () => {
-      const failure = await failureOf({ dir: talk, theme: 'git+https://example.com/org/theme.git', nodeModulesOnly: false })
+      const failure = await failureOf({ dir: project, theme: 'git+https://example.com/org/theme.git', nodeModulesOnly: false })
       return failure
     })
     thenStepSync('reason が theme-tag-required で、layouts が残り、slides.md が theme: none のままになる', () => {
       expect(failure.error).toBeInstanceOf(Error)
       expect(failure.reason).toBe('theme-tag-required')
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toContain('theme: none')
+      expect(existsSync(path.join(project, 'layouts'))).toBe(true)
+      expect(readFileSync(path.join(project, 'slides.md'), 'utf8')).toContain('theme: none')
     })
   })
 
   it('依存ルートの実体が存在しない場合は、取得の前に止まり、何も削除しない', async () => {
     await explains('依存ルートの事前の確認のテストです。`node_modules` が存在しない状態で移行する場合に、`reason` が `symlink-failed` で、`fetchTheme` が呼び出されず、`layouts` が残ることを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const { fetchTheme, noRuntimeRoot } = givenStepSync('呼ばれない取得と、実体の無い依存ルートがある', () => {
       const fetchTheme = vi.fn()
       const noRuntimeRoot = temporaryRoot('no-runtime')
@@ -332,7 +332,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
     })
     const error = await whenStep('実体の無い依存ルートで sync を呼んで失敗を受け取る', async () => {
       const error = await rejectionOf(executeSlideSync(
-        { dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: false },
+        { dir: project, theme: 'file:/abs/theme', nodeModulesOnly: false },
         { ...buildDependencies(noRuntimeRoot), fetchTheme },
       ))
       return error
@@ -340,13 +340,13 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
     thenStepSync('reason が symlink-failed で、取得を呼ばず、layouts が残る', () => {
       expect(errorToReason(error)).toBe('symlink-failed')
       expect(fetchTheme).not.toHaveBeenCalled()
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+      expect(existsSync(path.join(project, 'layouts'))).toBe(true)
     })
   })
 
   it('テーマの保管場所を決定できない場合は、theme-unknown で止まり、何も削除しない', async () => {
     await explains('テーマの保管場所の決定のテストです。`themeStoreRoot` が `undefined` を返す場合に、`reason` が `theme-unknown` で、終了コードが 1 になり、`layouts` が残ることを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const pluginRoot = givenStepSync('依存ルートがある', () => {
       const pluginRoot = temporaryRoot('plugin')
       seedDependencyRoot(pluginRoot)
@@ -354,20 +354,20 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
     })
     const error = await whenStep('保管場所を返さない依存で sync を呼んで失敗を受け取る', async () => {
       const error = await rejectionOf(executeSlideSync(
-        { dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: false },
+        { dir: project, theme: 'file:/abs/theme', nodeModulesOnly: false },
         { ...buildDependencies(pluginRoot), themeStoreRoot: NO_STORE_ROOT },
       ))
       return error
     })
     thenStepSync('reason が theme-unknown で、layouts が残る', () => {
       expect(errorToReason(error)).toBe('theme-unknown')
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+      expect(existsSync(path.join(project, 'layouts'))).toBe(true)
     })
   })
 
   it('移行すると、data に消した名前・テーマ・移行の情報を載せる', async () => {
-    await explains('`executeSlideSync` の移行のテストです。移行前の talk-dir を `theme` つきで同期した場合に、結果へ削除した名前の一覧と移行の情報が含まれることを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    await explains('`executeSlideSync` の移行のテストです。移行前の Slidev のプロジェクトを `theme` つきで同期した場合に、結果へ削除した名前の一覧と移行の情報が含まれることを確認します。')
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const pluginRoot = givenStepSync('依存ルートがある', () => {
       const pluginRoot = temporaryRoot('plugin')
       seedDependencyRoot(pluginRoot)
@@ -375,7 +375,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
     })
     const data = await whenStep('theme を指定して sync を呼ぶ', async () => {
       const { data } = await executeSlideSync(
-        { dir: talk, theme: `file:${THEME_FIXTURE}`, nodeModulesOnly: false },
+        { dir: project, theme: `file:${THEME_FIXTURE}`, nodeModulesOnly: false },
         buildDependencies(pluginRoot),
       )
       return data
@@ -385,7 +385,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       expect(data['migration']).toStrictEqual({ removed: ['layouts', 'pages/_references', 'public/assets'] })
       expect(data['theme']).toStrictEqual({
         name: THEME_NAME,
-        spec: `file:${path.relative(talk, THEME_FIXTURE)}`,
+        spec: `file:${path.relative(project, THEME_FIXTURE)}`,
         directory: THEME_FIXTURE,
       })
       expect(data['warnings']).toStrictEqual([])
@@ -393,15 +393,15 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
   })
 
   it('runSlideSyncDirectly で移行し、作品と .gitignore を残して、テーマ付きの生成物を書く', async () => {
-    await explains('`runSlideSyncDirectly` の移行のテストです。移行前の talk-dir を同期した場合に、作品と `.gitignore` を残し、テーマに基づく生成物を書き出すことを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    await explains('`runSlideSyncDirectly` の移行のテストです。移行前の Slidev のプロジェクトを同期した場合に、作品と `.gitignore` を残し、テーマに基づく生成物を書き出すことを確認します。')
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const pluginRoot = givenStepSync('依存ルートがある', () => {
       const pluginRoot = temporaryRoot('plugin')
       seedDependencyRoot(pluginRoot)
       return pluginRoot
     })
     const summary = await whenStep('runSlideSyncDirectly で移行する', async () => {
-      const summary = await runSlideSyncDirectly(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
+      const summary = await runSlideSyncDirectly(project, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
         pluginRoot,
         stdout: asStream(makeStream()),
         stderr: asStream(makeStream()),
@@ -411,7 +411,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       return summary
     })
     const migratedPackage = whenStepSync('移行後の package.json を読む', () => {
-      const migratedPackage: unknown = JSON.parse(readFileSync(path.join(talk, 'package.json'), 'utf8'))
+      const migratedPackage: unknown = JSON.parse(readFileSync(path.join(project, 'package.json'), 'utf8'))
       return migratedPackage
     })
     thenStepSync('要約の mode が migrate で、removed に消した名前を載せる', () => {
@@ -419,7 +419,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       expect(summary.removed).toStrictEqual(['layouts', 'pages/_references', 'public/assets'])
     })
     thenStepSync('slides.md の theme がテーマ名に書き換わり、ほかの内容は変わらない', () => {
-      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toBe(`---\ntheme: ${THEME_NAME}\ntitle: Legacy\n---\n# 表紙\n`)
+      expect(readFileSync(path.join(project, 'slides.md'), 'utf8')).toBe(`---\ntheme: ${THEME_NAME}\ntitle: Legacy\n---\n# 表紙\n`)
     })
     thenStepSync('package.json が、作品の名前を保ち、テーマへの依存だけを持つ形に書き換わる', () => {
       expect(migratedPackage).toStrictEqual({
@@ -427,22 +427,22 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
         version: '0.0.0',
         private: true,
         type: 'module',
-        dependencies: { [THEME_NAME]: `file:${path.relative(talk, THEME_FIXTURE)}` },
+        dependencies: { [THEME_NAME]: `file:${path.relative(project, THEME_FIXTURE)}` },
       })
     })
     thenStepSync('作品と .gitignore が残り、テンプレートのコピーは消え、vite.config.ts がテーマ付きで書かれ、テーマが node_modules にリンクされる', () => {
-      expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
-      expect(readFileSync(path.join(talk, 'public', 'slides', 'a.txt'), 'utf8')).toBe('A')
-      expect(readFileSync(path.join(talk, '.gitignore'), 'utf8')).toBe('node_modules\n')
-      expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
-      expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: THEME_NAME }))
-      expect(existsSync(path.join(talk, 'node_modules', THEME_NAME))).toBe(true)
+      expect(readFileSync(path.join(project, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
+      expect(readFileSync(path.join(project, 'public', 'slides', 'a.txt'), 'utf8')).toBe('A')
+      expect(readFileSync(path.join(project, '.gitignore'), 'utf8')).toBe('node_modules\n')
+      expect(existsSync(path.join(project, 'layouts'))).toBe(false)
+      expect(readFileSync(path.join(project, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: THEME_NAME }))
+      expect(existsSync(path.join(project, 'node_modules', THEME_NAME))).toBe(true)
     })
   })
 
   it('テーマの取得中の警告は、標準エラーに出力する', async () => {
     await explains('取得中の警告の出力のテストです。`fetchTheme` が警告を出した場合に、標準エラーに `warning: 取得の警告` が含まれることを確認します。')
-    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const project = givenStepSync('作品のある移行前の Slidev のプロジェクトがある', () => createLegacyProjectWithWork())
     const pluginRoot = givenStepSync('依存ルートがある', () => {
       const pluginRoot = temporaryRoot('plugin')
       seedDependencyRoot(pluginRoot)
@@ -450,7 +450,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
     })
     const stderr = givenStepSync('警告を受ける標準エラーがある', () => makeStream())
     await whenStep('取得中に警告を出すテーマで runSlideSyncDirectly を呼ぶ', async () => {
-      await runSlideSyncDirectly(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
+      await runSlideSyncDirectly(project, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
         pluginRoot,
         stdout: asStream(makeStream()),
         stderr: asStream(stderr),
@@ -468,7 +468,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
 })
 
 describe('runSlideSyncDirectly helper', () => {
-  it('相対パスを渡した場合は、assertTalkDirectory が SlideSyncUsageError を発生させる', async () => {
+  it('相対パスを渡した場合は、assertProjectDirectory が SlideSyncUsageError を発生させる', async () => {
     await explains('`runSlideSyncFromCli` の入力の検証のテストです。相対パスの `--dir` を渡した場合に、`SlideSyncUsageError` が発生することを確認します。')
     const { stdout, stderr } = givenStepSync('標準出力と標準エラーがある', () => {
       const stdout = asStream(makeStream())

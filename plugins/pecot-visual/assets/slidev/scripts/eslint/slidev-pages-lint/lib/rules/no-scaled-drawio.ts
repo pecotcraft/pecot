@@ -10,7 +10,7 @@ import { PUBLIC_DIR, collectXmlSrcs, findLine } from '../utils/diagram-ref.ts';
 
 // 図パネルを持つレイアウトの draw.io 図が、表示枠で縮小されずに収まるかを確かめる。
 // 縮小の判定は diagrams.net viewer のフィット規則（_shared の fitDiagram）、パネル寸法はテーマの宣言（settings の panels）を使う。
-// xmlSrc（/slides/diagrams/x.drawio）は talk-dir の public/ 配下に解決される。
+// xmlSrc（/slides/diagrams/x.drawio）は Slidev のプロジェクトの public/ 配下に解決される。
 // 図ファイルが無い・解析できないページは報告しない（slide_page の雛形が example.drawio を書くため。
 // 解析不能は no-missing-marker-cell が見る）。
 

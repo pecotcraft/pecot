@@ -1,4 +1,4 @@
-// デッキ（talk-dir）の pages/*.md と slides.md を lint する設定。
+// デッキ（Slidev のプロジェクト）の pages/*.md と slides.md を lint する設定。
 // ファイル名を `eslint.config.*` にしないのは、ESLint 10 の探索の仕様による。
 // ESLint 10 は対象ファイルに最も近い `eslint.config.*` を、上方探索で使う。
 // テーマの dir に `eslint.config.*` を置くと、開発 lint で templates/<テーマ>/** にこちらだけが当たる。
@@ -8,7 +8,7 @@
 //
 // テーマ固有の値は、CLI が解釈した結果を 4 項目で受ける。この config は宣言のファイルを読まない。
 // 宣言を解釈する場所は、CLI の `slide theme` の 1 か所だけにする。
-//   referencesDirectories レイアウトの宣言（references/）を探す dir。先頭が優先（talk-dir 側が先）。
+//   referencesDirectories レイアウトの宣言（references/）を探す dir。先頭が優先（Slidev のプロジェクト側が先）。
 //   panels                レイアウト名 -> 図の枠寸法。
 //   markerLayouts         印のセルを持つレイアウト名。
 //   rules                 宣言の lint.rules。受けた値をそのまま置く。

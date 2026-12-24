@@ -132,5 +132,5 @@ Feature: slide_page
         """
         {"dir": "/work/empty", "layout": "plain", "file": "sales"}
         """
-      Then 結果の `isError` が `true`、`kind` が `not-talk-dir` になる
+      Then 結果の `isError` が `true`、`kind` が `not-slidev-project` になる
       And 結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載され、`/work/empty/pages/sales.md` は作成されない

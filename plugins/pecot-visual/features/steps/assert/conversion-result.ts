@@ -69,7 +69,7 @@ Then(/^結果の `detail` に、`slide_sync` の呼び出しが案内され、`(
   assertGuidance(this, /slide_sync/u, file)
 })
 
-Then(/^結果の `detail` に、`slides\.md` がある talk-dir を指定することが記載され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
+Then(/^結果の `detail` に、`slides\.md` がある Slidev のプロジェクトを指定することが記載され、`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
   assertGuidance(this, /\(fix: .*project_dir.*slides\.md/u, file)
 })
 
