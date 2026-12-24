@@ -71,7 +71,7 @@ export function logsTools(options: Readonly<ToolOptions> = {}): readonly ToolDef
     allowlistedTool({
       entry: LOGS_GET_LOG_EVENTS,
       title: 'Get log events',
-      description: 'Gets events of one log stream. To continue, pass nextForwardToken from the response as next_token',
+      description: 'Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token',
       inputSchema: z.object({
         log_group_name: z.string().describe('Target log group name'),
         log_stream_name: z.string().describe('Target log stream name'),
@@ -81,8 +81,8 @@ export function logsTools(options: Readonly<ToolOptions> = {}): readonly ToolDef
       }),
       responseShape: {
         events: awsObjects('OutputLogEvent objects of the CloudWatch Logs GetLogEvents response'),
-        nextForwardToken: z.string().describe('Token for the next events in the forward direction. Pass it as next_token to continue (CloudWatch Logs GetLogEvents response)'),
-        nextBackwardToken: z.string().describe('Token for the next events in the backward direction (CloudWatch Logs GetLogEvents response)'),
+        nextForwardToken: z.string().describe('Token for the next events in the forward direction. To get newer events, pass it as next_token and set start_from_head to true (CloudWatch Logs GetLogEvents response)'),
+        nextBackwardToken: z.string().describe('Token for the next events in the backward direction. To get older events, pass it as next_token (CloudWatch Logs GetLogEvents response)'),
       },
     }, options),
     allowlistedTool({

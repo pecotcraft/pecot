@@ -212,7 +212,7 @@ verify（RunProvenance に足す決まり）:
 | head | main の祖先。開発版は、保管中のレポートのコミットより古くない |
 | 側 | `push` は開発版。`workflow_dispatch` は、上がっている `test-report-{dev,release}` の artifact が 1 つだけのとき、その側 |
 | リリース版の材料 | artifact の `report-sources.json` が、タグと main と ci の run（`--repo`）から決め直した値と同じ |
-| 中身 | SideCheck（`store.py` の確かめ。安全でないパスが無い・`index.html` がある）。どの側も、tar の直下に `history.jsonl` があれば捨てる（開発版は #821、リリース版は #822）。履歴の行の確かめは、`history-get` が S3 から取ったときに行う |
+| 中身 | SideCheck（`store.py` の確かめ。安全でないパスが無い・`index.html` がある・`data/attachments/` の外の HTML のリンクが切れていない）。レポートが SideCheck に合わないときは verify の job を失敗にする（#1579）。どの側も、tar の直下に `history.jsonl` があれば捨てる（開発版は #821、リリース版は #822）。履歴の行の確かめは、`history-get` が S3 から取ったときに行う |
 
 store:
 

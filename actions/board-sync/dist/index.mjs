@@ -11559,7 +11559,7 @@ const directorySchema = string().transform((value, context) => {
 }).describe(DIRECTORY_DESCRIPTION);
 
 // MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo と directory を合成する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
 /**
 ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
 `error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
@@ -41165,11 +41165,11 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
     { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
     { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
-    { name: 'board_show', inputs: ['json', 'repo', 'reads', 'directory'] },
     { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
     { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
     { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
     { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'reads', 'directory'] },
+    { name: 'issue_judge', inputs: ['reads', 'directory'] },
     { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },

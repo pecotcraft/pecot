@@ -56,7 +56,7 @@ describe('案内の誤り', () => {
     { name: '定義に存在しないツール', make: () => commandHint(['issue', 'quick']), message: '案内のツール \'issue_quick\' が定義に無い' },
     { name: '定義に存在しない入力', make: () => commandHint(['project', 'link'], { owner_repo: 'o/r' }), message: '案内の入力 \'owner_repo\' が \'project_link\' の定義に無い' },
     { name: '入力名だけの指定で、定義に存在しない入力名', make: () => inputNameHint(['issue', 'comment', 'check'], 'issue'), message: '案内の入力 \'issue\' が \'issue_comment_check\' の定義に無い' },
-    { name: 'ツールに無い dry_run', make: () => inputHint(['board', 'show'], 'dry_run'), message: '案内の入力 \'dry_run\' が \'board_show\' の定義に無い' },
+    { name: 'ツールに無い dry_run', make: () => inputHint(['issue', 'judge'], 'dry_run'), message: '案内の入力 \'dry_run\' が \'issue_judge\' の定義に無い' },
   ])('案内に $name を指定して整形すると、TypeError が発生する', async ({ name, make, message }) => {
     await explains(`案内の整形で、入力の誤りを検出する処理のテストです。${name}を指定した場合に、原因を示すメッセージの \`TypeError\` が発生することを確認します。`)
     const build = givenStepSync(`${name}を指定した案内を作る処理がある`, () => make)

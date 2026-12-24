@@ -131,6 +131,10 @@ export interface AllowlistEntry {
   同時指定を invalid-input にする入力名の組（例 log_stream_names と log_stream_name_prefix）。
   */
   readonly exclusive?: readonly (readonly string[])[]
+  /**
+  利用者の入力に関係なく、awscli に常に渡す引数。
+  */
+  readonly fixedArguments?: readonly string[]
 }
 
 /**
@@ -421,6 +425,8 @@ export const SQS_LIST_QUEUES: AllowlistEntry = {
     { name: 'queue_name_prefix', kind: 'string', required: false, awsFlag: '--queue-name-prefix' },
     ...MAX_ITEMS_INPUTS,
   ],
+  // SQS は MaxResults の無い要求に NextToken を返さず、awscli は --page-size があるときだけ MaxResults を送信する。1000 は MaxResults の上限
+  fixedArguments: ['--page-size', '1000'],
 }
 
 export const SQS_GET_QUEUE_ATTRIBUTES: AllowlistEntry = {

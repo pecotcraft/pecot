@@ -2,7 +2,7 @@
 
 Step 1 で、着手できる Issue を調べるときに読む。
 
-pecot-workflow の MCP ツール `board_show` に、公式の MCP で読んだものを `reads` で渡す。
+pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだものを `reads` で渡す。
 
 1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
 2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
