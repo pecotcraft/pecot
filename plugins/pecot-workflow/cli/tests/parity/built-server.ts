@@ -1,11 +1,18 @@
-// ビルド済みの MCP のサーバ（dist/main.js）の場所と、あるかの確認。前後比較と MCP のテストが共有する。
+// ビルド済みの MCP のサーバ（dist/main.js）の場所と、あるかの確認。MCP のテストが使う。
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
-import type { Launcher } from './run.js'
 import { pluginRoot } from './setup.js'
 
 export const serverEntry = path.join(pluginRoot, 'cli', 'dist', 'main.js')
+
+/**
+起動する MCP のサーバ
+*/
+export interface Launcher {
+  readonly command: string
+  readonly args: readonly string[]
+}
 
 export const builtServer: Launcher = { command: process.execPath, args: [serverEntry] }
 
