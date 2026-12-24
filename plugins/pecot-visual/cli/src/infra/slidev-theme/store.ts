@@ -159,10 +159,10 @@ function parseManifest(text: string): PackageManifest {
 
 function requireName(manifest: Readonly<PackageManifest>, directory: string): string {
   if (manifest.name === undefined) {
-    throw new ThemeFetchError(`theme package.json has no name: ${directory}`, 'unknown')
+    throw new ThemeFetchError(`theme package.json has no name: ${directory} (fix: add name to the package.json of the theme)`, 'unknown')
   }
   if (!isPackageName(manifest.name)) {
-    throw new ThemeFetchError(`theme package.json name is not a valid package name: ${manifest.name}`, 'unknown')
+    throw new ThemeFetchError(`theme package.json name is not a valid package name: ${manifest.name} (fix: correct name in the package.json of the theme)`, 'unknown')
   }
   return manifest.name
 }
@@ -178,7 +178,7 @@ async function referenceLocalTheme(themePath: string, options: Readonly<FetchThe
     text = await readFile(path.join(directory, 'package.json'), 'utf8')
   }
   catch {
-    throw new ThemeFetchError(`theme directory has no package.json: ${directory}`, 'unknown')
+    throw new ThemeFetchError(`theme directory has no package.json: ${directory} (fix: correct the file: path of the theme in the talk-dir package.json, or the theme argument)`, 'unknown')
   }
   const manifest = parseManifest(text)
   if (manifest.dependencyNames.length > 0 && !existsSync(path.join(directory, 'node_modules'))) {

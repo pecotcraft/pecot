@@ -31,7 +31,7 @@ export interface EnvHashInput {
   */
   readonly headmatter: Readonly<Record<string, unknown>>
   /**
-  layouts / components / styles 等、全スライドの描画に影響し得る共有入力の一覧
+  talk-dir とテーマのファイルのうち、全スライドの描画に影響し得る共有入力の一覧
   */
   readonly sharedFiles: readonly SharedFileDigest[]
   /**
@@ -46,14 +46,6 @@ export interface EnvHashInput {
   prerender 設定・timeout・ビューポート等、出力を変える変換定数一式
   */
   readonly conversionConstants: Readonly<Record<string, unknown>>
-  /**
-  `slidev build` / 変換に渡すビルドオプション（`--theme` 等）。
-  値が変わると出力が変わり得るが、slides.md や共有クロージャには現れない。
-  そのため別材料として明示的に持つ。
-  例えば `--theme` を変えても headmatter の `theme:` キーは書き換わらず、
-  テーマ切替後も旧描画のキャッシュが通知なしでヒットしてしまう。
-  */
-  readonly buildOptions: Readonly<Record<string, unknown>>
   readonly pluginVersion: string
   /**
   キャッシュ形式のバージョン。manifest の schemaVersion フィールドにも入り二重に働く。
@@ -142,7 +134,6 @@ export function computeEnvHash(input: Readonly<EnvHashInput>): string {
     frame('bundle', input.bundleHash),
     frame('chromium', input.chromiumVersion),
     frame('constants', canonicalJson(input.conversionConstants)),
-    frame('buildOptions', canonicalJson(input.buildOptions)),
   ].join('\n'))
 }
 

@@ -10,7 +10,7 @@ import { compareStrings } from '../_shared/compare-strings.js'
 /**
 manifest スキーマ版。形式を変えたらここを上げる（不一致の manifest は全無効化）。
 */
-export const CACHE_SCHEMA_VERSION = 2
+export const CACHE_SCHEMA_VERSION = 3
 
 /**
 letter-spacing マップ 1 エントリ。slide-worker の SlideConvertResult と同形。

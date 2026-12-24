@@ -19,7 +19,6 @@ packages:
   - plugins/pecot-workflow/cli
   - plugins/pecot-tools/cli
   - plugins/pecot-visual/cli
-  - plugins/pecot-visual/cli/tests/fixtures/hash-slidev
   - plugins/pecot-visual/cli/tests/fixtures/minimal-slidev
   - plugins/pecot-visual/assets/slidev
   - plugins/pecot-visual/assets/slidev/scripts/eslint/2layer

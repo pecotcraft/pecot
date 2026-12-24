@@ -48,34 +48,16 @@ import { memoizeAsync } from '../../domain/_shared/memoize.js'
 
 const MANIFEST_FILENAME = 'manifest.json'
 
-// 共有クロージャ。ここに挙げたパスの内容だけが envHash の材料になる。
-const SHARED_CLOSURE_DIRECTORIES: readonly string[] = [
-  'layouts',
-  'components',
-  'composables',
-  'utils',
-  'setup',
-  'styles',
-  'patches',
-]
-// package.json の依存は、キャレット範囲で宣言される。
-// そのため再インストールで依存のマイナーが上がっても、package.json 自体の内容は変わらない。
-// すると envHash が一致してしまい、旧描画がヒットし続ける。
-// ロックファイルは解決済み実バージョンを固定するため、依存バージョンドリフトを材料に取り込む。
-const SHARED_CLOSURE_FILES: readonly string[] = [
-  'vite.config.ts',
-  'package.json',
-  'pnpm-lock.yaml',
-  'package-lock.json',
-]
-const LAYOUTS_DIRECTORY = 'layouts'
-
-// 走査から外すディレクトリ名。走査の入り口は上記 7 ディレクトリに限られる。
-// そのため現状の構成では、`node_modules` / `dist` はその配下（例: `components/dist/`）に置かれた場合にだけ働く。
-// `pptx` は現状の入り口からは到達しない。
-// ただし走査対象を広げたとき、自分が書く `pptx/cache/` を材料に取り込むと、書き込みのたびに envHash が変わる。
-// その結果、永久に全変換となる。この不具合を防ぐ多層防御として残す。
-const EXCLUDED_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'pptx'])
+// talk-dir の走査から外すディレクトリの名前。
+// `pptx` は、自分が書く `pptx/cache/` を材料に取り込むと、書き込みのたびに envHash が変わるため外す。
+// 名前が `.` で始まるファイルとディレクトリも外す。
+const EXCLUDED_PROJECT_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'pptx'])
+// テーマは build 済みの部品を `dist` で配ることがあるため、`dist` を材料に含める。
+const EXCLUDED_THEME_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules'])
+// `slidev build` が talk-dir の直下に生成するファイル
+const GENERATED_ENTRY_FILE = 'index.html'
+// スライドの本文の Markdown を置くディレクトリ（slide_page の生成先）
+const PAGES_DIRECTORY = 'pages'
 
 /**
 envHash の headmatter 材料から落とす、Slidev のスライド単位 frontmatter キー。
@@ -136,9 +118,9 @@ export interface DeckCacheKeyOptions {
   readonly chromiumVersion: string
   readonly pluginVersion: string
   /**
-  envHash の材料に加えるビルドオプション（`--theme` 等）。cache-key.ts の EnvHashInput 参照。
+  参照中のテーマのルート。テーマのファイルも envHash の材料にする。テーマが無い deck では省く
   */
-  readonly buildOptions: Readonly<Record<string, unknown>>
+  readonly themeDirectory?: string
   /**
   exportToPptx へ渡す変換オプション。同じ slides.md・同じ bundle でも値が違えば出力が変わるため
   envHash の材料に入れる（入れないと疑似要素やフォント埋め込みの設定を変えても旧出力がヒットする）。
@@ -279,12 +261,22 @@ async function copyAtomic(
   }
 }
 
+interface ClosureScan {
+  readonly excludedDirectoryNames: ReadonlySet<string>
+  /**
+  材料に含めないファイルとディレクトリか。名前では決まらないものを絶対パスで判定する
+  */
+  readonly isExcluded: (absolutePath: string) => boolean
+}
+
 /**
-ディレクトリ配下のファイルを再帰列挙する。symlink は追わない（talk-dir の
-node_modules はプラグインルートへの symlink で、実体はデッキの共有入力ではない）。
+ディレクトリ配下のファイルを再帰列挙する。
+ディレクトリへの symlink は追わない（循環と、talk-dir の外の大きなディレクトリの走査を防ぐ）。
+ファイルへの symlink は列挙し、リンク先の内容を材料にする。
 */
 async function collectFilesInto(
   directory: string,
+  scan: ClosureScan,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 再帰で積む accumulator
   found: string[],
 ): Promise<void> {
@@ -293,15 +285,13 @@ async function collectFilesInto(
     entries = await readdir(directory, { withFileTypes: true })
   }
   catch {
-    // 最小構成のデッキには layouts/ 等が存在しない。無い入り口は材料 0 件として扱う。
     return
   }
   for (const entry of entries) {
-    if (entry.isSymbolicLink()) continue
     const absolutePath = path.join(directory, entry.name)
+    if (entry.name.startsWith('.') || scan.excludedDirectoryNames.has(entry.name) || scan.isExcluded(absolutePath)) continue
     if (entry.isDirectory()) {
-      if (EXCLUDED_DIRECTORY_NAMES.has(entry.name)) continue
-      await collectFilesInto(absolutePath, found)
+      await collectFilesInto(absolutePath, scan, found)
       continue
     }
     found.push(absolutePath)
@@ -309,34 +299,54 @@ async function collectFilesInto(
 }
 
 /**
-全スライドの描画に影響し得る共有入力を (相対パス, 内容ハッシュ) で列挙する。
-一覧は相対パスでソートして返す。
+ディレクトリ配下のファイルを (相対パス, 内容ハッシュ) で列挙する。読めないものと、ディレクトリへの symlink は含めない。
 */
-async function collectSharedClosure(projectDirectory: string): Promise<readonly SharedFileDigest[]> {
+async function digestsUnder(directory: string, prefix: string, scan: ClosureScan): Promise<readonly SharedFileDigest[]> {
   const absolutePaths: string[] = []
-  for (const name of SHARED_CLOSURE_DIRECTORIES) {
-    const collected: string[] = []
-    await collectFilesInto(path.join(projectDirectory, name), collected)
-    for (const filePath of collected) {
-      // layouts/ は *.vue のみを材料にする。
-      if (name === LAYOUTS_DIRECTORY && !filePath.endsWith('.vue')) continue
-      absolutePaths.push(filePath)
-    }
-  }
-  for (const name of SHARED_CLOSURE_FILES) {
-    absolutePaths.push(path.join(projectDirectory, name))
-  }
-
+  await collectFilesInto(directory, scan, absolutePaths)
   const digests: SharedFileDigest[] = []
   for (const absolutePath of absolutePaths) {
     const digest = await sha256OfFile(absolutePath)
     if (digest === undefined) continue
     digests.push({
-      path: path.relative(projectDirectory, absolutePath).split(path.sep).join('/'),
+      path: prefix + path.relative(directory, absolutePath).split(path.sep).join('/'),
       hash: digest,
     })
   }
-  return digests.toSorted((left, right) => compareStrings(left.path, right.path))
+  return digests
+}
+
+/**
+全スライドの描画に影響し得る共有入力を (パス, 内容ハッシュ) で列挙する。一覧はパスでソートして返す。
+
+talk-dir のファイルと、参照中のテーマのファイルを対象にする。
+スライドが参照する画像・部品・スニペットの一覧は、Slidev の外からは決められない。
+そのため、参照の有無を判定せず、すべてのファイルを対象にする。
+スライドとして読み込む Markdown は slideHash で判定するので、ここには含めない。
+`pages/` の Markdown は、読み込んでいないものも含めない。
+含めると、`src:` の参照先を 1 枚だけ差し替えたときに、全スライドの再変換になるため。
+*/
+async function collectSharedClosure(
+  projectDirectory: string,
+  themeDirectory: string | undefined,
+  slideMarkdownPaths: ReadonlySet<string>,
+): Promise<readonly SharedFileDigest[]> {
+  const root = path.resolve(projectDirectory)
+  const project = await digestsUnder(root, '', {
+    excludedDirectoryNames: EXCLUDED_PROJECT_DIRECTORY_NAMES,
+    isExcluded: absolutePath => slideMarkdownPaths.has(absolutePath)
+      || absolutePath === path.join(root, GENERATED_ENTRY_FILE)
+      || absolutePath.endsWith('.pptx')
+      || (absolutePath.endsWith('.md') && absolutePath.startsWith(path.join(root, PAGES_DIRECTORY, path.sep))),
+  })
+  const theme = themeDirectory === undefined
+    ? []
+    : await digestsUnder(path.resolve(themeDirectory), 'theme:', {
+        excludedDirectoryNames: EXCLUDED_THEME_DIRECTORY_NAMES,
+        // テーマの中に置いた talk-dir は、上の talk-dir の決まりで列挙する。
+        isExcluded: absolutePath => absolutePath === root || slideMarkdownPaths.has(absolutePath),
+      })
+  return [...project, ...theme].toSorted((left, right) => compareStrings(left.path, right.path))
 }
 
 /**
@@ -463,9 +473,14 @@ export async function computeDeckCacheKeys(
     }
   }
 
+  const slideMarkdownPaths = new Set(Object.values(deck.markdownFiles).map(markdown => path.resolve(markdown.filepath)))
   const envHash = computeEnvHash({
     headmatter: deckSettingsOf(deck.headmatter),
-    sharedFiles: await collectSharedClosure(options.projectDirectory),
+    sharedFiles: await collectSharedClosure(
+      options.projectDirectory,
+      options.themeDirectory,
+      slideMarkdownPaths,
+    ),
     bundleHash,
     chromiumVersion: options.chromiumVersion,
     conversionConstants: {
@@ -475,7 +490,6 @@ export async function computeDeckCacheKeys(
       exportOptions: options.exportOptions,
       route: options.route,
     },
-    buildOptions: options.buildOptions,
     pluginVersion: options.pluginVersion,
     schemaVersion: CACHE_SCHEMA_VERSION,
   })

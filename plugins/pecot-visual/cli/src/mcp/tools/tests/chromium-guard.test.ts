@@ -12,7 +12,6 @@ import {
 } from '../../../../tests/_helpers/chromium-cache.js'
 import { LOCK_CONFLICT_EXIT_CODE } from '../../../infra/_shared/flock.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import type { ToolCallContext } from '../../server.js'
 import { drawioCreateTool as drawioCreateDefinition } from '../drawio.js'
 import { withOutputCheck } from './_output.js'
@@ -363,8 +362,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 })
 
 describe('chromium 未取得時のツール応答', () => {
-  it('Chromium を取得していない場合は、slide_convert は実際の処理を呼び出さず、エラーを返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-07')
+  it('Chromium を取得していない場合は、slide_convert は実際の処理を呼び出さず、エラーを返す', async () => {
     await explains('Chromium を取得していない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true` で、`kind` が `chromium-not-installed` になり、`runtime_setup` ツールの呼び出しを案内することを確認します。')
     givenStepSync('Chromium の無い状態を用意してある', () => {
       stubChromium()

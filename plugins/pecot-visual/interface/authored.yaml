@@ -458,19 +458,16 @@ entries:
     summary: Slidev のスライドを PPTX に変換します。
     arguments:
       cache: '差分のキャッシュを読むかどうかです。`false` にしても、変換が終わるとキャッシュを作り直します。'
-      href_json_path: 'ハイパーリンクの JSON の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
       morph_option: 'morph の切り替え効果の粒度です。`transition_type` が `morph` のときだけ使います。'
       out_path: '書き出す `.pptx` の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
       project_dir: 'Slidev のプロジェクト（talk-dir）の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
-      spacing_json_path: '字間の JSON の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
-      theme: '`slidev --theme` に渡す名前です。使える文字は `[a-zA-Z0-9@/_.-]` です。'
       transition_duration_ms: 'スライドの切り替えにかける時間です。ミリ秒の正の整数で渡します。省くと 500 です。'
       transition_type: 'スライドの切り替え効果の種類です。省くと `fade` です。'
     constraints: []
     details:
       - 'Slidev のプロジェクトを 1 つ読み、PPTX を 1 つ書きます。'
       - 'かかる時間は、スライドの枚数に比例します。55 枚で 30 秒弱です。'
-      - '出力先のディレクトリにある差分のキャッシュを読み、変わった工程だけを変換し直します。'
+      - '`project_dir` の `pptx/cache/` にある差分のキャッシュを読み、変わったスライドだけを変換し直します。スライドの本文のほかのファイルか、テーマのファイルが変わると、すべてのスライドを変換し直します。'
       - '変換の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。古くなったテーマのリンクは、この呼び出しで直ります。'
     stdin: none
     output:
@@ -505,10 +502,8 @@ entries:
         when: '`PECOTV_AUTO_INSTALL_BROWSER` が `1` で、Chromium のダウンロードに失敗しました。'
       - kind: project-not-found
         when: '`project_dir` が無いか、Slidev のプロジェクトではありません。'
-      - kind: invalid-theme
-        when: '`theme` に、`[a-zA-Z0-9@/_.-]` の外の文字があります。'
       - kind: invalid-staging-json
-        when: '字間の JSON かハイパーリンクの JSON を読めないか、形が違います。'
+        when: '変換の途中で書き出す字間かハイパーリンクの JSON を読めないか、形が違います。'
       - kind: slidev-build-failed
         when: '`slidev build` がエラーで終わりました。診断は `warnings` と `errors` に、失敗の文は `detail` に、ビルドの出力は `log` に入ります。'
       - kind: slidev-build-timeout
@@ -518,7 +513,7 @@ entries:
       - kind: pptx-convert-timeout
         when: '変換が、制限時間の内に終わりませんでした。'
       - kind: merge-failed
-        when: '変換したスライドの結合か、出力の書き込みに失敗しました。'
+        when: '変換したスライドの結合か、出力先か中間ファイルへの書き込みに失敗しました。'
       - kind: cancelled
         when: 'クライアントが呼び出しを取り消しました。'
       - kind: theme-none
@@ -543,10 +538,10 @@ entries:
     effects:
       - target: file
         kind: read
-        what: '`project_dir` の `slides.md`・`pages/`・`public/`・テーマと、字間の JSON・ハイパーリンクの JSON を読みます。'
+        what: '`project_dir` のファイルと、参照中のテーマのファイルを読みます。'
       - target: file
         kind: destructive
-        what: 'PPTX を `out_path` に、差分のキャッシュを出力先のディレクトリに書きます。`project_dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がプラグインのものと違えば書き直します。'
+        what: 'PPTX を `out_path` に、差分のキャッシュを `project_dir` の `pptx/cache/` に書きます。`project_dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がプラグインのものと違えば書き直します。'
       - target: file
         kind: destructive
         what: 'ビルドの前に、`project_dir` の `dist` ディレクトリと `index.html` を消します。`out_path` に PPTX があれば、置き換えます。'
@@ -572,39 +567,7 @@ entries:
         note: '単語ごとの morph の切り替え効果を付けて変換します。'
     default_notes:
       out_path: '省くと、`project_dir/pptx/` の下に書きます。ファイル名は、`slides.md` の title か、`project_dir` の最後の名前に `.pptx` を付けたものです。'
-      spacing_json_path: '省くと、`project_dir` に `staging/slides/letter-spacing.json` があれば、それを使います。'
-      href_json_path: '省くと、`project_dir` に `staging/slides/href-map.json` があれば、それを使います。'
-    behaviors:
-      - id: PV-SLIDE-CONVERT-01
-        pattern: event
-        statement: '`project_dir` を渡して呼ぶと、PPTX を書き、`output` にそのパスを載せた成功の応答を返します'
-      - id: PV-SLIDE-CONVERT-02
-        pattern: event
-        statement: '`out_path` を渡して呼ぶと、その場所に PPTX を書きます'
-      - id: PV-SLIDE-CONVERT-03
-        pattern: event
-        statement: '`cache` を省いて再度呼ぶと、変わっていない工程の変換を省きます'
-      - id: PV-SLIDE-CONVERT-04
-        pattern: event
-        statement: '`cache` を `false` にして呼ぶと、キャッシュを読まずに全工程を変換し、キャッシュを作り直します'
-      - id: PV-SLIDE-CONVERT-05
-        pattern: event
-        statement: '`transition_type` を `morph` にして呼ぶと、`morph_option` の粒度で切り替え効果を付けます'
-      - id: PV-SLIDE-CONVERT-06
-        pattern: unwanted
-        statement: 'もし実行時依存が未導入なら、`runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
-      - id: PV-SLIDE-CONVERT-07
-        pattern: unwanted
-        statement: 'もし Chromium が入っていないなら、`chromium-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
-      - id: PV-SLIDE-CONVERT-08
-        pattern: unwanted
-        statement: 'もし `project_dir` が Slidev のプロジェクトでないなら、`project-not-found` の失敗を返します'
-      - id: PV-SLIDE-CONVERT-09
-        pattern: unwanted
-        statement: 'もし talk-dir がテーマを参照していないなら、`theme-none` の失敗を返します'
-      - id: PV-SLIDE-CONVERT-10
-        pattern: unwanted
-        statement: 'もしクライアントが呼び出しを取り消したなら、変換を打ち切り、`cancelled` の失敗を返します'
+    behaviors: []
   PV-SLIDE-CREATE:
     summary: テーマを参照する talk-dir を新しく作ります。
     arguments:

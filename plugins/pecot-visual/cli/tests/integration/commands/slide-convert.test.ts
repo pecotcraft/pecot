@@ -11,15 +11,14 @@ import type { Browser } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  CONVERT_REMEDIES,
   SlideConvertRuntimeError,
-  SlideConvertUsageError,
   convertErrorDiagnostics,
   executeSlideConvert,
   resolveDefaultOut,
   errorToReason,
   runSlideConvert,
   slideConvertDefaultDependencies,
-  validateTheme,
   type SlideConvertDependencies,
   type SlideConvertOptions,
   type SlideConvertResultSummary,
@@ -77,7 +76,6 @@ import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { readOutput } from '../../_helpers/attach.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../../../src/commands/slidev-project/linked-theme.js'
 import { makeStream } from '../../_helpers/talk-directory.js'
 import type { CapturedStream } from '../../_helpers/talk-directory.js'
@@ -109,7 +107,7 @@ function realInfra(): { archive: PptxArchive, engine: XmlEngine } {
 }
 
 interface FakeSlidevRunner extends SlidevRunner {
-  readonly calls: { projectDirectory: string, theme?: string }[]
+  readonly calls: { projectDirectory: string }[]
 }
 
 interface FakePptxConverter extends SlidevPptxPipeline {
@@ -318,13 +316,11 @@ function createConverterWithJapaneseSlide(): FakePptxConverter {
 }
 
 function createSuccessRunner(): FakeSlidevRunner {
-  const calls: { projectDirectory: string, theme?: string }[] = []
+  const calls: { projectDirectory: string }[] = []
   return {
     calls,
-    build(projectDirectory, options) {
-      const entry: { projectDirectory: string, theme?: string } = { projectDirectory }
-      if (options.theme !== undefined) entry.theme = options.theme
-      calls.push(entry)
+    build(projectDirectory) {
+      calls.push({ projectDirectory })
       // dist/ ディレクトリが必要な後段のために空 dir を作る
       mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
       return Promise.resolve(spawnSuccess())
@@ -415,48 +411,8 @@ afterEach(() => {
   rmSync(temporaryRoot(), { recursive: true, force: true })
 })
 
-function callValidateTheme(value: string): () => void {
-  return () => {
-    validateTheme(value)
-  }
-}
-
-describe('validateTheme', () => {
-  it('テーマ名に許容文字（英数字・@・/・_・.・-）だけを使った場合は、検証に成功する', async () => {
-    await explains('`validateTheme` の許容文字のテストです。`default`・`@my-org/theme_v2.0`・`a/b.c-d_e` を渡した場合に、いずれも例外が発生しないことを確認します。')
-    const names = givenStepSync('許容文字だけのテーマ名が 3 つある', () => ['default', '@my-org/theme_v2.0', 'a/b.c-d_e'])
-    const rejections = await whenStep('テーマ名ごとに検証し、失敗の理由を受け取る', async () => await Promise.all(names.map(async name => await rejectionOf(Promise.try(callValidateTheme(name))))))
-    thenStepSync('どのテーマ名も例外が発生しない', () => {
-      expect(rejections).toStrictEqual([undefined, undefined, undefined])
-    })
-  })
-
-  it('テーマ名に禁止文字を含む場合は、invalid-theme の SlideConvertUsageError が発生する', async () => {
-    await explains('`validateTheme` の禁止文字のテストです。`$(rm -rf /)`・空白を含む値・`;` を含む値・空文字を渡した場合に、いずれも `SlideConvertUsageError` が発生することを確認します。')
-    const names = givenStepSync('禁止文字を含むテーマ名が 4 つある', () => ['$(rm -rf /)', 'foo bar', 'foo;bar', ''])
-    const rejections = await whenStep('テーマ名ごとに検証し、失敗の理由を受け取る', async () => await Promise.all(names.map(async name => await rejectionOf(Promise.try(callValidateTheme(name))))))
-    thenStepSync('どのテーマ名も SlideConvertUsageError が発生する', () => {
-      for (const rejection of rejections) {
-        expect(rejection).toBeInstanceOf(SlideConvertUsageError)
-      }
-      expect(rejections).toHaveLength(4)
-    })
-  })
-
-  it('SlideConvertUsageError には、reason に invalid-theme が設定される', async () => {
-    await explains('`validateTheme` の例外の `reason` のテストです。空白だけの値を渡した場合に、`reason` が `invalid-theme` の例外が発生することを確認します。')
-    const name = givenStepSync('空白だけのテーマ名がある', () => ' ')
-    const rejection = await whenStep('テーマ名を検証し、失敗の理由を受け取る', async () => await rejectionOf(Promise.try(callValidateTheme(name))))
-    thenStepSync('reason が invalid-theme の例外が発生する', () => {
-      expect(rejection).toBeInstanceOf(SlideConvertUsageError)
-      expect(rejection).toMatchObject({ reason: 'invalid-theme' })
-    })
-  })
-})
-
 describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
-  it('成功した場合は、結合した PPTX を outputAbs に書き出し、runner と converter を 1 回ずつ呼び出す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-02')
+  it('成功した場合は、結合した PPTX を outputAbs に書き出し、runner と converter を 1 回ずつ呼び出す', async () => {
     await explains('`runSlideConvert` の成功時のテストです。2 枚のスライドを返す変換器のテストダブルを使った場合に、出力先と入力元が絶対パスになり、runner と converter が 1 回ずつ呼び出され、PPTX が作成されることを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('成功する runner のテストダブルと converter がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -809,8 +765,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('移行前の talk-dir（theme が none でテーマの宣言も存在しない）は、slidev build を始めず theme-none で止まり、移行を案内する', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-09')
+  it('移行前の talk-dir（theme が none でテーマの宣言も存在しない）は、slidev build を始めず theme-none で止まり、移行を案内する', async () => {
     await explains('移行前の `talk-dir` の変換のテストです。`theme: none` の `talk-dir` を指定した場合に、`reason` が `theme-none` になり、移行手順を示すメッセージが含まれ、build が呼ばれないことを確認します。')
     const { projectDirectory, out, slidevRunner, infra } = givenStepSync('theme が none の移行前の talk-dir がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -852,7 +807,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('staging の letter-spacing.json と href-map.json を自動で検出し、変換の後処理へ渡す（ケース A）', async () => {
+  it('staging の letter-spacing.json と href-map.json を自動で検出し、変換の後処理へ渡す', async () => {
     // staging に書かれた json を CLI flag 無しでも自動検出して spc / hlinkClick が出力される
     // ことを pin。priority: `flag > staging > empty` の staging ルート。
     await explains('staging の JSON の自動検出のテストです。フラグなしで両方の JSON がある場合に、`spc` が 150 になり、`a:hlinkClick` が 1 件以上で、`Target` が `https://example.com` になることを確認します。')
@@ -929,87 +884,6 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('フラグを指定した場合は、staging の JSON を使わず、フラグの指定を優先する（ケース B）', async () => {
-    // staging には spacing/href json を書きつつ、CLI flag で別 path の JSON を渡す。
-    // 出力 spc 値は flag 側 (5px → spc=375) と一致し、staging 値 (2px → 150) ではないことを assert。
-    await explains('フラグと staging の優先順位のテストです。両方に JSON がある場合に、`spc` が 375 で `Target` が `https://flag.example.com` になり、staging の値が含まれないことを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra, flagSpacingPath, flagHrefPath } = givenStepSync('staging とフラグの両方に spacing と href の JSON を置く', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('out', 'flag-priority.pptx')
-      const slidevRunner = createSuccessRunner()
-      const pptxConverter = createConverterWithSpacingAndAnchor({
-        letterSpacing: { テスト: { letterSpacing: '2px', fontSize: '32px' } },
-        href: { 公式サイト: 'https://staging.example.com' },
-      })
-      const infra = realInfra()
-
-      const flagSpacingPath = temporaryRoot('flag-spacing.json')
-      writeFileSync(
-        flagSpacingPath,
-        JSON.stringify({ テスト: { letterSpacing: '5px', fontSize: '32px' } }),
-      )
-      const flagHrefPath = temporaryRoot('flag-href.json')
-      writeFileSync(
-        flagHrefPath,
-        JSON.stringify({ 公式サイト: 'https://flag.example.com' }),
-      )
-      return { projectDirectory, out, slidevRunner, pptxConverter, infra, flagSpacingPath, flagHrefPath }
-    })
-    const { namespaces, slideParts } = await whenStep('フラグで JSON を指定して runSlideConvert で結合する', async () => {
-      await runSlideConvert(
-        projectDirectory,
-        {
-          out,
-          spacingJson: flagSpacingPath,
-          hrefJson: flagHrefPath,
-        },
-        {
-          slidevRunner,
-          pptxConverter,
-          archive: infra.archive,
-          engine: infra.engine,
-          stdout: process.stdout,
-          stderr: process.stderr,
-          now: () => 0,
-          pluginVersion: () => 'test-plugin',
-          ...THEME_PORTS,
-        },
-      )
-
-      const namespaces = { a: NS_DRAWINGML, p: NS_PRESENTATIONML }
-      const slideParts = ['ppt/slides/slide1.xml']
-      return { namespaces, slideParts }
-    })
-    await thenStep('rPr の spc がフラグの値になる', async () => {
-      const { spc } = await step('rPr の spc を取り出す', async () => {
-        // (a) spc 値が flag 側 (5px → 375) になっており、staging 値 (150) ではない
-        const spcValues = await extractFromPptx(
-          out, slideParts, '//a:rPr[@spc]', 'attr:spc', namespaces,
-        )
-        const spc = flattenAttributeValues(spcValues)
-        return { spc }
-      })
-      stepSync('spc がフラグの値になることを比べる', () => {
-        expect(spc).toContain('375')
-        expect(spc).not.toContain('150')
-      })
-    })
-    await thenStep('rels の目標がフラグの値になる', async () => {
-      const relsTargets = await step('slide1 の rels の目標を取り出す', () => extractFromPptx(
-        out,
-        ['ppt/slides/_rels/slide1.xml.rels'],
-        '//rel:Relationship[@Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"]',
-        'attr:Target',
-        { rel: 'http://schemas.openxmlformats.org/package/2006/relationships' },
-      ))
-      stepSync('rels の目標がフラグの値になることを比べる', () => {
-        const targets = flattenAttributeValues(relsTargets)
-        expect(targets).toContain('https://flag.example.com')
-        expect(targets).not.toContain('https://staging.example.com')
-      })
-    })
-  })
-
   it('staging に JSON が存在しない場合は、空の Map を使い、spc と hlinkClick を出力しない', async () => {
     // staging json を作らないルート。flag も無い。spc / hlinkClick は出力されない (= empty Map)。
     await explains('staging の JSON が存在しない場合のテストです。フラグも指定しなかった場合に、`a:rPr` の `spc` 属性が 0 件になることを確認します。')
@@ -1058,8 +932,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('--transition-type に morph、--morph-option に byChar、--transition-duration-ms に 800 を指定すると、PPTX に反映される', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-05')
+  it('--transition-type に morph、--morph-option に byChar、--transition-duration-ms に 800 を指定すると、PPTX に反映される', async () => {
     await explains('トランジションの指定のテストです。3 つのオプションを指定した場合に、`p159:morph` の `option` が `byChar` になり、`p14:dur` を持つ要素が 1 件以上になることを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('morph の変換結果を用意する', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -1403,66 +1276,6 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('フラグで指定した spacing の JSON のパスを読み込めない場合は、invalid-staging-json の例外が発生する', async () => {
-    await explains('フラグで指定した JSON の検証のテストです。存在しないパスを `spacingJson` へ指定した場合に、`reason` が `invalid-staging-json` の例外が発生することを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('存在しない spacing の JSON のパスがある', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('out.pptx')
-      const slidevRunner = createSuccessRunner()
-      const pptxConverter = createConverterWithSpacingAndAnchor({})
-      const infra = realInfra()
-      return { projectDirectory, out, slidevRunner, pptxConverter, infra }
-    })
-    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(
-      projectDirectory,
-      { out, spacingJson: temporaryRoot('no-such-spacing.json') },
-      {
-        slidevRunner,
-        pptxConverter,
-        archive: infra.archive,
-        engine: infra.engine,
-        stdout: process.stdout,
-        stderr: process.stderr,
-        now: () => 0,
-        pluginVersion: () => 'test-plugin',
-        ...THEME_PORTS,
-      },
-    )))
-    thenStepSync('invalid-staging-json で失敗する', () => {
-      expect(rejected).toMatchObject({ reason: 'invalid-staging-json' })
-    })
-  })
-
-  it('フラグで指定した href の JSON のパスを読み込めない場合は、invalid-staging-json の例外が発生する', async () => {
-    await explains('フラグで指定した JSON の検証のテストです。存在しないパスを `hrefJson` へ指定した場合に、`reason` が `invalid-staging-json` の例外が発生することを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('存在しない href の JSON のパスがある', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('out.pptx')
-      const slidevRunner = createSuccessRunner()
-      const pptxConverter = createConverterWithSpacingAndAnchor({})
-      const infra = realInfra()
-      return { projectDirectory, out, slidevRunner, pptxConverter, infra }
-    })
-    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(
-      projectDirectory,
-      { out, hrefJson: temporaryRoot('no-such-href.json') },
-      {
-        slidevRunner,
-        pptxConverter,
-        archive: infra.archive,
-        engine: infra.engine,
-        stdout: process.stdout,
-        stderr: process.stderr,
-        now: () => 0,
-        pluginVersion: () => 'test-plugin',
-        ...THEME_PORTS,
-      },
-    )))
-    thenStepSync('invalid-staging-json で失敗する', () => {
-      expect(rejected).toMatchObject({ reason: 'invalid-staging-json' })
-    })
-  })
-
   it('staging の JSON のパスがディレクトリの場合は、読み込まずに、空の Map で処理を続ける', async () => {
     // resolveJsonSource は stat で isFile() のみ true を返すため、ディレクトリは無視される
     await explains('staging の JSON がディレクトリの場合のテストです。`letter-spacing.json` という名前のディレクトリがある場合に、読み込みをせず、変換が例外なく完了することを確認します。')
@@ -1501,68 +1314,6 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     ))
     thenStepSync('変換が例外なく終わり、結果の summary がある', () => {
       expect(summary).toBeDefined()
-    })
-  })
-
-  it('--theme を指定した場合は、runner.build に theme の値を渡す', async () => {
-    await explains('`--theme` の伝達のテストです。`theme` に `sample-theme` を指定した場合に、`slidevRunner.build` の呼び出しの `theme` が `sample-theme` になることを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('--theme 付きの変換の入力がある', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('out2.pptx')
-      const slidevRunner = createSuccessRunner()
-      const pptxConverter = createSuccessConverter(1)
-      const infra = realInfra()
-      return { projectDirectory, out, slidevRunner, pptxConverter, infra }
-    })
-    await whenStep('--theme を指定して runSlideConvert で結合する', async () => {
-      await runSlideConvert(
-        projectDirectory,
-        { out, theme: 'sample-theme' },
-        {
-          slidevRunner,
-          pptxConverter,
-          archive: infra.archive,
-          engine: infra.engine,
-          stdout: process.stdout,
-          stderr: process.stderr,
-          now: () => 0,
-          pluginVersion: () => 'test-plugin',
-          ...THEME_PORTS,
-        },
-      )
-    })
-    thenStepSync('build に sample-theme が渡る', () => {
-      expect(slidevRunner.calls[0]?.theme).toBe('sample-theme')
-    })
-  })
-
-  it('--theme に不正な値を指定した場合は、invalid-theme の SlideConvertUsageError が発生する', async () => {
-    await explains('`--theme` の検証のテストです。`$(rm -rf /)` を指定した場合に、`SlideConvertUsageError` が発生することを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('不正な --theme の入力がある', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('out.pptx')
-      const slidevRunner = createSuccessRunner()
-      const pptxConverter = createSuccessConverter(1)
-      const infra = realInfra()
-      return { projectDirectory, out, slidevRunner, pptxConverter, infra }
-    })
-    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(
-      projectDirectory,
-      { out, theme: '$(rm -rf /)' },
-      {
-        slidevRunner,
-        pptxConverter,
-        archive: infra.archive,
-        engine: infra.engine,
-        stdout: process.stdout,
-        stderr: process.stderr,
-        now: () => 0,
-        pluginVersion: () => 'test-plugin',
-        ...THEME_PORTS,
-      },
-    )))
-    thenStepSync('SlideConvertUsageError で失敗する', () => {
-      expect(rejected).toBeInstanceOf(SlideConvertUsageError)
     })
   })
 
@@ -2051,9 +1802,6 @@ function createConvertRunner(
       }
       try {
         const out = valueOf('--out') ?? await resolveDefaultOut(path.resolve(projectDirectory), dependencies.stderr)
-        const theme = valueOf('--theme')
-        const spacingJson = valueOf('--spacing-json')
-        const hrefJson = valueOf('--href-json')
         const transitionType = valueOf('--transition-type')
         const transitionDurationMs = valueOf('--transition-duration-ms')
         const morphOption = valueOf('--morph-option')
@@ -2062,9 +1810,6 @@ function createConvertRunner(
           out,
           cache: !rest.includes('--no-cache'),
           ...(rest.includes('--no-single-pass') && { singlePass: false }),
-          ...(theme !== undefined && { theme }),
-          ...(spacingJson !== undefined && { spacingJson }),
-          ...(hrefJson !== undefined && { hrefJson }),
           // eslint-disable-next-line no-restricted-syntax -- argv の文字列を option の型へ渡すだけ
           ...(transitionType !== undefined && { transitionType: transitionType as TransitionType }),
           ...(transitionDurationMs !== undefined && { transitionDurationMs: Number(transitionDurationMs) }),
@@ -2320,39 +2065,6 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
     })
   })
 
-  it('--json を指定して theme が不正な場合は、slide.convert.error を出力し、終了コード 2 で終わる', async () => {
-    await explains('`--json` のエラーの出力のテストです。`$(rm -rf /)` を `--theme` へ指定した場合に、最後のイベントの `reason` が `invalid-theme` で、終了コードが 2 になることを確認します。')
-    const { projectDirectory, out, stdout, command } = givenStepSync('不正な --theme を渡すコマンドがある', () => {
-      const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const out = temporaryRoot('cmd-out.pptx')
-      const stdout = makeStream('stdout')
-      const stderr = makeStream('stderr')
-      const command = createConvertRunner(() => buildFakeDependencies(stdout, stderr))
-      return { projectDirectory, out, stdout, command }
-    })
-    const { lastEvent } = await whenStep('コマンドを --json 付きで動かし、event を集める', async () => {
-      await command.parseAsync([projectDirectory, '--out', out, '--theme', '$(rm -rf /)', '--json'])
-      // start → error の系列。最後の event を error として検証する
-      const events = stdout.chunks
-        .flatMap(chunk => chunk.split('\n'))
-        .filter(line => line.trim().length > 0)
-        .map((line): ConvertErrorEvent => {
-          // eslint-disable-next-line no-restricted-syntax -- JSON.parse narrowing
-          return JSON.parse(line) as ConvertErrorEvent
-        })
-      const lastEvent = events.at(-1)
-      return { lastEvent }
-    })
-    thenStepSync('最後のイベントが invalid-theme の理由の slide.convert.error になり、警告が空になる', () => {
-      expect(lastEvent?.event).toBe('slide.convert.error')
-      expect(lastEvent?.reason).toBe('invalid-theme')
-      // SlideConvertUsageError は SlideConvertRuntimeError と別の型。
-      // warningsOf / pipelineErrorsOf の非 SlideConvertRuntimeError 分岐を通り、空配列になる (#931/#945)。
-      expect(lastEvent?.warnings).toStrictEqual([])
-      expect(lastEvent?.errors).toStrictEqual([])
-    })
-  })
-
   it('--json を指定して project-dir が存在しない場合は、runtime error の reason を slide.convert.error へ引き継ぐ', async () => {
     await explains('`--json` のエラーの reason のテストです。存在しないディレクトリを指定した場合に、最後のイベントの `reason` が `project-not-found` で、終了コードが 1 になることを確認します。')
     const { out, stdout, command } = givenStepSync('存在しない project-dir を渡すコマンドがある', () => {
@@ -2386,28 +2098,21 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
     })
   })
 
-  it('spacing・href・transition・morph の各オプションをすべて指定した場合は、変換に成功する', async () => {
-    // commander で 5 flag が受理され、optional spread が全て分岐するポジティブなテストケースを pin。
-    await explains('オプションの組み合わせのテストです。`--spacing-json` や `--href-json` など 5 つを同時に指定した場合に、`slide convert` が出力され、PPTX が作成されることを確認します。')
-    const { projectDirectory, out, spacingPath, hrefPath, command } = givenStepSync('すべてのオプションを渡すコマンドと JSON のファイルがある', () => {
+  it('transition・morph の各オプションをすべて指定した場合は、変換に成功する', async () => {
+    await explains('オプションの組み合わせのテストです。切り替え効果の種類・時間・単位を同時に指定した場合に、PPTX が作成されることを確認します。')
+    const { projectDirectory, out, command } = givenStepSync('すべてのオプションを渡すコマンドがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('cmd-all-flags.pptx')
       const stdout = makeStream('stdout')
       const stderr = makeStream('stderr')
-      const spacingPath = temporaryRoot('spacing.json')
-      const hrefPath = temporaryRoot('href.json')
-      writeFileSync(spacingPath, JSON.stringify({}))
-      writeFileSync(hrefPath, JSON.stringify({}))
       const command = createConvertRunner(() => buildFakeDependencies(stdout, stderr))
-      return { projectDirectory, out, spacingPath, hrefPath, command }
+      return { projectDirectory, out, command }
     })
     await whenStep('すべてのオプションを指定してコマンドを動かす', async () => {
       await command.parseAsync(
         [
           projectDirectory,
           '--out', out,
-          '--spacing-json', spacingPath,
-          '--href-json', hrefPath,
           '--transition-type', 'fade',
           '--transition-duration-ms', '500',
           '--morph-option', 'byObject',
@@ -3378,8 +3083,7 @@ interface CacheDoneEvent {
 }
 
 describe('slide convert の差分キャッシュ', () => {
-  it('2 回続けて実行すると、2 回目はすべてキャッシュに一致し、変換が 1 件も動かない', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-03')
+  it('2 回続けて実行すると、2 回目はすべてキャッシュに一致し、変換が 1 件も動かない', async () => {
     await explains('差分キャッシュのテストです。同じデッキを 2 回続けて変換した場合に、1 回目は 2 件とも変換されて `misses` が 2、2 回目は変換が 0 件で `hits` が 2 になることを確認します。')
     const { project, out, firstCalls, secondCalls, stdout, stderr } = givenStepSync('キャッシュ付きの 2 回分の呼び出しの入れ物がある', () => {
       const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
@@ -3412,8 +3116,7 @@ describe('slide convert の差分キャッシュ', () => {
     })
   })
 
-  it('1 枚だけ変更して再実行すると、そのステップだけがキャッシュに一致しない', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-03')
+  it('1 枚だけ変更して再実行すると、そのステップだけがキャッシュに一致しない', async () => {
     await explains('差分キャッシュの部分的な無効化のテストです。2 枚目だけを変更して再実行した場合に、変換されるのが `200` だけで、`invalidated` が `partial`、`perStep` が `hit` と `miss` の順になることを確認します。')
     const { project, out, stdout, stderr } = givenStepSync('1 回目の変換でキャッシュを作る入力がある', () => {
       const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
@@ -3523,57 +3226,35 @@ describe('slide convert の差分キャッシュ', () => {
     })
   })
 
-  it('同じ --theme で再実行するとすべてキャッシュに一致する（F-01）', async () => {
-    // --theme は envHash の材料に含めないと、テーマ切替後に旧テーマの描画が通知なしにヒットする。
-    await explains('`--theme` とキャッシュのテストです。`seriph` で結合した後に同じ `seriph` で再実行した場合は、変換が 0 件ですべてキャッシュに一致することを確認します。')
-    const { project, out, stdout, stderr } = await givenStep('--theme seriph で 1 回結合した結果がある', async () => {
+  it('テーマのファイルを編集すると、すべてのキャッシュが無効になる', async () => {
+    await explains('テーマとキャッシュのテストです。テーマを編集せずに再実行した場合は 2 件ともキャッシュに一致し、テーマのレイアウトを編集した後は、`invalidated` が `all:env` で 2 件とも変換されることを確認します。')
+    const { layout, convert } = await givenStep('テーマを参照する talk-dir を 1 回結合した結果がある', async () => {
       const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
       const out = temporaryRoot('cache-theme.pptx')
-      const stdout = makeStream('stdout')
-      const stderr = makeStream('stderr')
-      await runSlideConvert(
-        project.directory,
-        { out, theme: 'seriph' },
-        cacheDependencies(project, [], stdout, stderr),
-      )
-      return { project, out, stdout, stderr }
+      const themeDirectory = temporaryRoot('theme')
+      const layout = path.join(themeDirectory, 'layouts', 'cover.vue')
+      mkdirSync(path.dirname(layout), { recursive: true })
+      writeFileSync(layout, '<template><h1 class="red" /></template>')
+      // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 変換したスライドの番号を書き込む
+      const convert = async (calls: number[]): Promise<SlideConvertResultSummary> => await runSlideConvert(project.directory, { out }, {
+        ...cacheDependencies(project, calls, makeStream('stdout'), makeStream('stderr')),
+        ensureThemeLinked: () => Promise.resolve({ theme: { directory: themeDirectory } }),
+      })
+      await convert([])
+      return { layout, convert }
     })
-    const sameThemeCalls: number[] = []
-    const sameTheme = await whenStep('同じ --theme seriph で runSlideConvert で結合する', () => runSlideConvert(
-      project.directory,
-      { out, theme: 'seriph' },
-      cacheDependencies(project, sameThemeCalls, stdout, stderr),
-    ))
-    thenStepSync('何も変換せず、2 件ともキャッシュに一致する', () => {
-      expect(sameThemeCalls).toStrictEqual([])
-      expect(sameTheme.cache).toMatchObject({ hits: 2, misses: 0, invalidated: 'none' })
+    const unchangedCalls: number[] = []
+    const unchanged = await whenStep('テーマを編集せずに結合する', async () => await convert(unchangedCalls))
+    const editedCalls: number[] = []
+    const edited = await whenStep('テーマのレイアウトを編集して結合する', async () => {
+      writeFileSync(layout, '<template><h1 class="blue" /></template>')
+      return await convert(editedCalls)
     })
-  })
-
-  it('--theme を変更するとすべてのキャッシュが無効になる（F-01）', async () => {
-    // --theme は envHash の材料に含めないと、テーマ切替後に旧テーマの描画が通知なしにヒットする。
-    await explains('`--theme` とキャッシュのテストです。`seriph` で結合した後、`sample-theme` に変更した場合は、`invalidated` が `all:env` で 2 件とも変換されることを確認します。')
-    const { project, out, stdout, stderr } = await givenStep('--theme seriph で 1 回結合した結果がある', async () => {
-      const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
-      const out = temporaryRoot('cache-theme.pptx')
-      const stdout = makeStream('stdout')
-      const stderr = makeStream('stderr')
-      await runSlideConvert(
-        project.directory,
-        { out, theme: 'seriph' },
-        cacheDependencies(project, [], stdout, stderr),
-      )
-      return { project, out, stdout, stderr }
-    })
-    const differentThemeCalls: number[] = []
-    const differentTheme = await whenStep('別の --theme sample-theme で runSlideConvert で結合する', () => runSlideConvert(
-      project.directory,
-      { out, theme: 'sample-theme' },
-      cacheDependencies(project, differentThemeCalls, stdout, stderr),
-    ))
-    thenStepSync('スライド 100 と 200 を変換し、キャッシュが all:env で無効になる', () => {
-      expect(differentThemeCalls).toStrictEqual([100, 200])
-      expect(differentTheme.cache).toMatchObject({ hits: 0, misses: 2, invalidated: 'all:env' })
+    thenStepSync('編集の前は変換せず、編集の後はスライド 100 と 200 を変換する', () => {
+      expect(unchangedCalls).toStrictEqual([])
+      expect(unchanged.cache).toMatchObject({ hits: 2, misses: 0, invalidated: 'none' })
+      expect(editedCalls).toStrictEqual([100, 200])
+      expect(edited.cache).toMatchObject({ hits: 0, misses: 2, invalidated: 'all:env' })
     })
   })
 
@@ -4055,6 +3736,81 @@ describe('slide.convert.error の warnings 掲載 (#931)', () => {
 
 const SLIDE_ERROR = { level: 'slide', slideNumber: 2, message: 'worker-failed' }
 const ELEMENT_ERROR = { level: 'element', slideNumber: 1, selector: '.chart', message: 'pr-fail' }
+
+describe('失敗の種類ごとの対処の方法', () => {
+  it.each([...CONVERT_REMEDIES])('%s の失敗の文の末尾に、対処の方法を付ける', async (reason, remedy) => {
+    await explains(`\`${reason}\` の失敗の文のテストです。文の末尾に、対処の方法が \`(fix: …)\` の形で付くことを確認します。`)
+    const kind = givenStepSync('失敗の種類がある', () => reason)
+    const error = whenStepSync('その種類の失敗を作成する', () => new SlideConvertRuntimeError('cause', kind))
+    thenStepSync('文が、原因と対処の方法になる', () => {
+      expect(error.message).toBe(`cause (fix: ${remedy})`)
+    })
+  })
+
+  it.each([
+    ['出力先がディレクトリ', () => {
+      mkdirSync(temporaryRoot('out.pptx'), { recursive: true })
+      return temporaryRoot('out.pptx')
+    }],
+    ['出力先の親がファイル', () => {
+      mkdirSync(temporaryRoot(), { recursive: true })
+      writeFileSync(temporaryRoot('file'), '')
+      return temporaryRoot('file', 'out.pptx')
+    }],
+  ])('%s の場合は、merge-failed の対処の方法に out_path の変更を示す', async (name, prepare) => {
+    await explains(`${name}の場合のテストです。\`reason\` が \`merge-failed\` で、対処の方法に、結合のやり直しではなく \`out_path\` の変更を示すことを確認します。`)
+    const { projectDirectory, out, dependencies } = givenStepSync(`${name}の変換の入力がある`, () => ({
+      projectDirectory: makeProjectDirectory(temporaryRoot()),
+      out: prepare(),
+      dependencies: buildFakeDependencies(makeStream('stdout'), makeStream('stderr')),
+    }))
+    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(projectDirectory, { out }, dependencies)))
+    thenStepSync('merge-failed で失敗し、対処の方法が out_path を示す', () => {
+      expect(rejected).toMatchObject({ reason: 'merge-failed' })
+      expect(String(rejected)).toMatch(/\(fix: .*out_path/u)
+    })
+  })
+
+  it('中間ファイルのディレクトリを作成できない場合は、merge-failed の対処の方法に project_dir の書き込みの許可を示す', async () => {
+    await explains('中間ファイルのディレクトリのテストです。talk-dir に `pptx` という名前のファイルを置いた場合に、`reason` が `merge-failed` で、対処の方法に `project_dir` を示すことを確認します。')
+    const { projectDirectory, out, dependencies } = givenStepSync('talk-dir に pptx という名前のファイルを置く', () => {
+      const projectDirectory = makeProjectDirectory(temporaryRoot())
+      writeFileSync(path.join(projectDirectory, 'pptx'), '')
+      return { projectDirectory, out: temporaryRoot('out.pptx'), dependencies: buildFakeDependencies(makeStream('stdout'), makeStream('stderr')) }
+    })
+    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(projectDirectory, { out }, dependencies)))
+    thenStepSync('merge-failed で失敗し、対処の方法が project_dir を示す', () => {
+      expect(rejected).toMatchObject({ reason: 'merge-failed' })
+      expect(String(rejected)).toMatch(/\(fix: .*project_dir/u)
+    })
+  })
+
+  it('保存した結果が壊れていて結合できない場合は、対処の方法に cache の false を示す', async () => {
+    await explains('スライドの結合の失敗のテストです。1 枚分の PPTX が壊れている場合に、`reason` が `merge-failed` で、対処の方法に `cache` を示すことを確認します。')
+    const { projectDirectory, out, dependencies } = givenStepSync('壊れた PPTX を書き出す変換がある', () => {
+      const dependencies = buildFakeDependencies(makeStream('stdout'), makeStream('stderr'))
+      return {
+        projectDirectory: makeProjectDirectory(temporaryRoot()),
+        out: temporaryRoot('out.pptx'),
+        dependencies: {
+          ...dependencies,
+          pptxConverter: {
+            convert: (arguments_: Readonly<{ outputDirectory: string }>) => {
+              mkdirSync(path.join(arguments_.outputDirectory, 'slides'), { recursive: true })
+              writeFileSync(path.join(arguments_.outputDirectory, 'slides', 'slide-1.pptx'), 'broken')
+              return Promise.resolve(pipelineSuccess())
+            },
+          },
+        },
+      }
+    })
+    const rejected = await whenStep('runSlideConvert を呼び、失敗の理由を受け取る', () => rejectionOf(runSlideConvert(projectDirectory, { out }, dependencies)))
+    thenStepSync('merge-failed で失敗し、対処の方法が cache を示す', () => {
+      expect(rejected).toMatchObject({ reason: 'merge-failed' })
+      expect(String(rejected)).toMatch(/\(fix: .*cache/u)
+    })
+  })
+})
 
 describe('slide.convert.error の errors 掲載 (#945)', () => {
   it('pipeline が success が偽の結果を返した実行では、その errors を error イベントに含める', async () => {
@@ -5609,8 +5365,7 @@ describe('slide convert のキャッシュ無効化とフォールバック', ()
 })
 
 describe('slide convert の --no-cache', () => {
-  it('キャッシュがある状態でも --no-cache ですべてを変換する', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-04')
+  it('キャッシュがある状態でも --no-cache ですべてを変換する', async () => {
     await explains('`--no-cache` のテストです。キャッシュがある状態で指定した場合に、`enabled` が偽で 2 件とも変換され、出力が元の順になることを確認します。')
     const { stderr, project, noCacheOut } = await givenStep('キャッシュのあるデッキがある', async () => {
       const stderr = makeStream('stderr')
@@ -5645,8 +5400,7 @@ describe('slide convert の --no-cache', () => {
     })
   })
 
-  it('--no-cache で変換した次の通常の実行は、完了時の再構築で、すべてキャッシュに一致する', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-04')
+  it('--no-cache で変換した次の通常の実行は、完了時の再構築で、すべてキャッシュに一致する', async () => {
     await explains('`--no-cache` の後の再構築のテストです。`--no-cache` で変換した次に通常の実行をした場合に、変換が 0 件で `hits` が 2 になることを確認します。')
     const { stderr, project, afterOut } = await givenStep('キャッシュのあるデッキを --no-cache で変換した結果がある', async () => {
       const stderr = makeStream('stderr')

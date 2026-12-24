@@ -34,7 +34,6 @@ const baseInput: EnvHashInput = {
     targets: ['.terminal-window', '.diagram-block'],
     route: 'single-pass',
   },
-  buildOptions: { theme: undefined },
   pluginVersion: '2.5.0',
   schemaVersion: 1,
 }
@@ -145,7 +144,6 @@ describe('computeEnvHash', () => {
     }],
     ['プラグインバージョン', { ...baseInput, pluginVersion: '2.6.0' }],
     ['スキーマバージョン', { ...baseInput, schemaVersion: 2 }],
-    ['ビルドオプション（--theme）', { ...baseInput, buildOptions: { theme: 'custom-theme' } }],
   ]
 
   it.each(variations)('変換環境の「%s」が変わった場合は、ハッシュも変わる', async (_name, changed) => {

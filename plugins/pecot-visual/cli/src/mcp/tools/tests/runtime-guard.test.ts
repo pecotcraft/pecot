@@ -213,8 +213,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
 describe('slide_convert への接続', () => {
   const projectDirectory = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
 
-  it('実行時依存が未取得なら変換を始めず ToolResult 契約で返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CONVERT-06')
+  it('実行時依存が未取得なら変換を始めず ToolResult 契約で返す', async () => {
     await explains('`slide_convert` ツールの実行時依存の確認のテストです。実行時依存が取得されていない場合に、変換を始めず、`runtime-dependencies-not-installed` のエラーと `runtime_setup` の案内を返すことを確認します。')
     // 静的 import のままだと、@slidev/parser が無い環境では本モジュールの読み込み時点で
     // 落ちる。動的 import 化 + ガードで「例外」ではなく「理由付きの応答」になる。
