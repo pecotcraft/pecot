@@ -27,7 +27,7 @@ Issue とコメントは GitHub の公式の MCP のツールで読み書きす�
 PR が閉じた Issue を、次の 2 つの和集合として求める。重なる Issue は 1 つに数える。
 
 - head ブランチ（`head.ref`）の名前の末尾が `/<番号>` なら、同じリポのその番号の Issue
-- PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #N` など）が指す、同じリポの Issue。公式の MCP は PR が閉じる Issue を返さないので、本文から読む
+- PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #N` など）が指す、同じリポの Issue
 
 PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む。本文は `get`、コメントは `get_comments` で読む。`get` の結果の `parent` がその Issue の親 Epic になる。ただし、`parent` の `title` が `[Tracker]` で始まるものは Tracker なので、親 Epic から除く。
 
@@ -49,8 +49,7 @@ PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む
 
 後続のタスクに影響する変更があるときだけ行う。
 
-1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読み、OPEN のものを候補にする。
-   ボードの同期のワークフローが Issue を閉じている途中でも通知先がぶれないよう、Step 1 で求めた PR が閉じた Issue は、まだ OPEN でも候補から除く
+1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読み、OPEN のものを候補にする。Step 1 で求めた PR が閉じた Issue は、OPEN でも候補から除く
 2. 候補のうち、Step 2 で読んだ変更の影響を受けるものを選ぶ。PR が閉じた Issue を前提に持つかと、本文が `specs/`・`.specify/` に触れているかは問わない。影響を受けるものが無ければ、ここで終える
 3. pecot-workflow の MCP サーバの resource `pecot-template://comment/precede-notify` を読む。そのガイドに従って、Issue ごとに本文を書く
 4. `add_issue_comment` に、その Issue の `owner`・`repo`・`issue_number` と本文を指定して投稿する

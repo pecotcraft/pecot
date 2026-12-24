@@ -41,21 +41,13 @@ tasks.md から、フェーズごとの題・目的・Tasks・Checkpoint・Indep
 - 対象のフェーズが、Issue の無い対象外のフェーズを前提にするときは、前提のフェーズも対象に加え、次の表と一緒に伝える
 - 済のフェーズを前提にするときは、既存のサブタスクを `owner/repo/N` で指す
 
-抽出したフェーズ一覧を、次の列の表にして返信に示す。表を示したら、決定のカードで聞かずに Step 3 へ進む。
-
-| 列 | 内容 |
-|---|---|
-| Phase | tasks.md のフェーズ番号 |
-| タイトル案 | Issue のタイトル。番号は書かない |
-| 済 | 既存サブタスクの Tasks に写っているフェーズに「済」と書く。未なら空 |
-| 前提条件 | 着手を止める前提のフェーズと、種類（スタック可・スタック不可） |
-| 一部だけの依存 | 一部のタスクだけが待つ依存 |
+対象のフェーズを、`Phase`・`タイトル案`・`済`・`前提条件`（前提のフェーズと種類）・`一部だけの依存` の列の表で返信に示し、カードで聞かずに Step 3 へ進む。
 
 ### Step 3: 各フェーズをIssueとして作成する
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implement` を読み、フェーズごとにファイルを作る。名前は `phase1.md`、`phase2.md` … にする。拡張子を除いた名前が、そのファイルのキーになる
 2. テンプレート冒頭コメントの `読者:`・`書き方:` に従って本文を書く
-   - 投稿時の検証で止まらないよう、tasks.md にある絵文字を除いて写す
+   - tasks.md にある絵文字は除いて写す
    - Artifacts の `<owner/repo>:specs/<NNN-feature>/` は、Step 1 で確かめたディレクトリに置き換える。例は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「Artifacts の置き換えの例」にある
 3. frontmatter を書く。作成先のリポ・題の番号・前提の種類は [Issue/PR フロー基本ルール](references/issue-flow-rules.md)、Step 2 の前提の写し方は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「blocked_by への写し方」のとおりにする
 4. pecot-workflow の MCP ツール `issue_check` に、全フェーズを 1 回で通す。並びは Phase の順にし、前提にされるフェーズを先にする
