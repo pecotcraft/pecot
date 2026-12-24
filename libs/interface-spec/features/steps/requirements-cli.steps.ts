@@ -3,14 +3,17 @@ import assert from 'node:assert/strict'
 import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { copyInterface, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
+import { copyInterface, copyProject, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
 import { literal, runDocumentString, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
-const WORKFLOW_FEATURE = 'plugins/pecot-workflow/features/a.feature'
-const ACTION_FEATURE = 'libs/actions/features/a.feature'
-const LIBS_FEATURE = 'libs/text-rules/features/a.feature'
-const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
+// project のディレクトリと、その .feature の Feature の名前
+const PROJECTS = [
+  { directory: 'plugins/pecot-workflow', feature: 'pecot-workflow' },
+  { directory: 'libs/actions', feature: 'pecot-actions' },
+  { directory: 'libs/text-rules', feature: '文字の規則' },
+  { directory: '.githooks', feature: 'hook の規則' },
+] as const
 
 const requirementsSchema = z.array(z.object({
   id: z.string(),
@@ -35,32 +38,19 @@ function stderr(world: RequirementsWorld): string {
   return command.stderr
 }
 
-Given(literal('一時のリポの plugins/・actions/・libs/ に、識別子のある Rule・無い Rule・Rule の外の Scenario がある'), function (this: RequirementsWorld) {
+Given(literal('一時のリポに、`plugins/pecot-workflow`・`libs/actions`・`libs/text-rules`・`.githooks` の 4 つの project がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
-  writeText(this.directory, WORKFLOW_FEATURE, [
-    'Feature: pecot-workflow',
-    '',
-    '  @component',
-    '  Scenario: Rule の外の Scenario',
-    STEPS,
-    '',
-    '  @req-a-001',
-    '  Rule: 識別子のある Rule',
-    '',
-    '    @component-integration',
-    '    Scenario: 識別子のあるシナリオ',
-    STEPS,
-    '',
-    '  Rule: 識別子の無い Rule',
-    '',
-    '    @component',
-    '    Scenario: 識別子の無いシナリオ',
-    STEPS,
-    '',
-  ].join('\n'))
-  writeText(this.directory, ACTION_FEATURE, featureText('pecot-actions', [{ tag: '@req-a-002', rule: 'Action の Rule' }]))
-  writeText(this.directory, LIBS_FEATURE, featureText('文字', [{ tag: '@req-a-003', rule: 'libs の Rule' }]))
+  for (const { directory } of PROJECTS) copyProject(this.directory, directory)
+})
+
+Given(literal('各 project の `features/` に、識別子のある Rule と、識別子の無い Rule がある'), function (this: RequirementsWorld) {
+  for (const [index, { directory, feature }] of PROJECTS.entries()) {
+    writeText(this.directory, `${directory}/features/a.feature`, featureText(feature, [
+      { tag: `@req-a-00${String(index + 1)}`, rule: `${feature} の Rule` },
+      { rule: '識別子の無い Rule' },
+    ]))
+  }
   trackAll(this.directory)
 })
 
@@ -89,20 +79,20 @@ When(literal('開発者が `interface-spec requirements --root <一時のリポ>
   this.command = runDocumentString(documentString, { FIXTURE: this.directory })
 })
 
-Then(literal('plugins/ と actions/ の識別子のある Rule だけが、JSON の配列で出力される'), function (this: RequirementsWorld) {
+Then(literal('4 つの project の識別子のある Rule だけが、JSON の配列で出力される'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, file }) => ({ id, file }))
-  assert.deepEqual(found, [
-    { id: 'req-a-001', file: WORKFLOW_FEATURE },
-    { id: 'req-a-002', file: ACTION_FEATURE },
-  ])
+  assert.deepEqual(found, PROJECTS.map(({ directory }, index) => ({ id: `req-a-00${String(index + 1)}`, file: `${directory}/features/a.feature` })))
 })
 
 Then(literal('各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, rule, feature, file, line }) => ({ id, rule, feature, file, line }))
-  assert.deepEqual(found, [
-    { id: 'req-a-001', rule: '識別子のある Rule', feature: 'pecot-workflow', file: WORKFLOW_FEATURE, line: 13 },
-    { id: 'req-a-002', rule: 'Action の Rule', feature: 'pecot-actions', file: ACTION_FEATURE, line: 4 },
-  ])
+  assert.deepEqual(found, PROJECTS.map(({ directory, feature }, index) => ({
+    id: `req-a-00${String(index + 1)}`,
+    rule: `${feature} の Rule`,
+    feature,
+    file: `${directory}/features/a.feature`,
+    line: 4,
+  })))
 })
 
 Then(literal('2 つの Rule の場所を示すエラーを出力する'), function (this: RequirementsWorld) {
