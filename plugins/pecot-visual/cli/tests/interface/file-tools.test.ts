@@ -16,7 +16,6 @@ import { assertTemplatePluginsBuilt, createTalkDirectory } from '../_helpers/tal
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, step, stepSync, thenStepSync, whenStep } from '../_helpers/step.js'
-import { verifies } from '../_helpers/verifies.js'
 import type { ToolDefinition } from '../../src/mcp/server.js'
 import { fileBriefTool, fileLintTool, fileValidateTool } from '../../src/mcp/tools/file.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from '../../src/mcp/tests/_client.js'
@@ -38,7 +37,6 @@ const LONG_HEADING = 'これはとても長い見出しで二十文字を超え�
 // 違反文は literal で持たず、語を分けて組み立てる（text-violation.test.ts と同じ）。
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
 const RUNTIME_SETUP_LINE = 'To restore it, call the `runtime_setup` tool (it fetches the runtime dependencies).'
-const SLIDE_SYNC_LINE = 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'
 
 const HookOutputSchema = z.strictObject({
   hookSpecificOutput: z.strictObject({
@@ -401,26 +399,7 @@ describe('file_lint', () => {
 })
 
 describe('file_validate', () => {
-  it('参照の yaml に違反があると、参照の dir 全体の検証の結果を知らせる', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-01')
-    await explains('フックが呼ぶ `file_validate` の、参照の yaml の検証のテストです。違反のある yaml を渡した場合に、参照のディレクトリ全体の検証の結果と、違反の内容を通知することを確認します。')
-    const violated = await givenStep('参照の yaml を違反させる talk-dir がある', () => createTalkDirectory(workDirectory('violated'), 'talk'))
-    const yaml = givenStepSync('参照の plain.yaml が未知のキー付きの内容に書き換えられている', () =>
-      writeFile(path.join(referencesDirectory(violated), 'plain.yaml'), '- title: x\n  bogus_key: 1\n'))
-
-    const notice = await whenStep('違反のある yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('スキーマ違反の通知が、見出しと参照の dir 全体の結果と違反の内容を含む', () => {
-      const lines = notice?.split('\n') ?? []
-      expect(lines[0]).toMatch(/^warning: references schema violations: \d+ files checked, \d+ error\(s\) found\.$/)
-      expect(notice).toContain(`validation result for the whole references directory (edited file: ${yaml})`)
-      expect(notice).toContain('must be object')
-      expect(notice).not.toContain('layout_categories')
-    })
-  })
-
-  it('category の無い yaml には、語彙の元と slide_sync の案内を添える', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-01')
+  it('category の無い yaml には、語彙の元と slide_sync の案内を添える', async () => {
     await explains('フックが呼ぶ `file_validate` の、`category` が存在しない yaml のテストです。必須の項目が不足している違反とともに、`layout_categories` の参照元と `slide_sync` の案内を通知することを確認します。')
     const noCategory = await givenStep('category を外す yaml を持つ talk-dir がある', () => createTalkDirectory(workDirectory('no-category'), 'talk'))
     const yaml = path.join(referencesDirectory(noCategory), 'plain.yaml')
@@ -437,26 +416,11 @@ describe('file_validate', () => {
     })
   })
 
-  it('正しい参照の yaml を渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-01')
-    await explains('フックが呼ぶ `file_validate` の、参照の yaml の検証のテストです。正しい yaml を渡した場合に、通知を返さないことを確認します。')
-    const yaml = path.join(referencesDirectory(shared.talk), 'plain.yaml')
-
-    const input = givenStepSync('callHook に渡す入力がある', () => ['file_validate', { file_path: yaml }] satisfies Parameters<typeof callHook>)
-    const notice = await whenStep('正しい参照の yaml を file_validate に渡す', async () => await callHook(...input))
-
-    thenStepSync('正しい yaml に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
   it.for([
     { name: '_template.yaml', file: 'node_modules/slidev-theme-pecotv-test-declared/references/_template.yaml' },
-    { name: '参照の dir の外の yaml', file: 'refs/plain.yaml' },
     { name: 'yaml でないファイル', file: 'node_modules/slidev-theme-pecotv-test-declared/references/notes.md' },
-  ])('$name を渡すと、検証せずに空のオブジェクトを返す', async ({ file }, context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-02')
-    await explains('フックが呼ぶ `file_validate` の、検証の対象外のファイルのテストです。`_template.yaml`、参照のディレクトリの外の yaml、yaml でないファイルを渡した場合に、検証せず、通知を返さないことを確認します。')
+  ])('$name を渡すと、検証せずに空のオブジェクトを返す', async ({ file }) => {
+    await explains('フックが呼ぶ `file_validate` の、検証の対象外のファイルのテストです。`_template.yaml` と、yaml でないファイルを渡した場合に、検証せず、通知を返さないことを確認します。')
     const target = givenStepSync('検証の対象外のファイルが talk-dir に書かれている', () =>
       writeFile(path.join(shared.talk, file), '- title: x\n'))
 
@@ -467,28 +431,22 @@ describe('file_validate', () => {
     })
   })
 
-  it('テーマが node_modules に張られていないと、検証しなかったことと slide_sync の案内を返す', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-03')
-    await explains('フックが呼ぶ `file_validate` の、テーマが未リンクの場合のテストです。`node_modules` にテーマが存在しないときに、検証しなかったことと `slide_sync` の案内を通知することを確認します。')
+  it('テーマが node_modules に張られていなくても、名前に ref を含まないディレクトリの yaml では、空のオブジェクトを返す', async () => {
+    await explains('フックが呼ぶ `file_validate` の、テーマが未リンクの場合のテストです。参照の yaml と無関係な `public/` の yaml を渡した場合に、通知を返さないことを確認します。')
     const unlinked = await givenStep('テーマのリンクを外す talk-dir がある', () => createTalkDirectory(workDirectory('validate-unlinked'), 'talk'))
-    const yaml = givenStepSync('テーマのリンクが外れ、参照の yaml が書かれている', () => {
+    const yaml = givenStepSync('テーマのリンクが外れ、public/ に yaml が書かれている', () => {
       rmSync(path.join(unlinked, 'node_modules', THEME_PACKAGE), { force: true })
-      return writeFile(path.join(unlinked, 'references', 'plain.yaml'), 'layout: plain\n')
+      return writeFile(path.join(unlinked, 'public', 'data.yaml'), '- title: x\n')
     })
 
-    const notice = await whenStep('テーマが未リンクの talk-dir の yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
+    const notice = await whenStep('public/ の yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
 
-    thenStepSync('検証しなかった通知が、見出し・理由・slide_sync の案内・末尾の文を含む', () => {
-      const lines = notice?.split('\n') ?? []
-      expect(lines[0]).toBe(`warning: references validation not run: ${yaml}`)
-      expect(notice).toContain('(reason: theme-unlinked)')
-      expect(notice).toContain(SLIDE_SYNC_LINE)
-      expect(lines.at(-1)).toBe('  No validation ran for this file, so violations have not been detected.')
+    thenStepSync('参照の yaml でないファイルに通知が無い', () => {
+      expect(notice).toBeUndefined()
     })
   })
 
-  it('validator が無いと、検証しなかったことと runtime_setup の案内を返す', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-03')
+  it('validator が無いと、検証しなかったことと runtime_setup の案内を返す', async () => {
     await explains('フックが呼ぶ `file_validate` の、実行環境が不完全な場合のテストです。検証用のスクリプトが存在しないときに、検証しなかったことと `runtime_setup` の案内を通知することを確認します。')
     const yaml = path.join(referencesDirectory(shared.talk), 'plain.yaml')
     givenStepSync('検証用のスクリプトを持たない空のプラグインルートに差し替えられている', () => {
@@ -503,8 +461,7 @@ describe('file_validate', () => {
     })
   })
 
-  it('validator が時間切れになると、30 秒を超えたことを返す', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-03')
+  it('validator が時間切れになると、30 秒を超えたことを返す', async () => {
     await explains('フックが呼ぶ `file_validate` の、時間切れのテストです。検証が時間切れとなった場合に、30 秒を超えたことを通知することを確認します。')
     const yaml = path.join(referencesDirectory(shared.talk), 'plain.yaml')
     givenStepSync('validator の起動が時間切れの結果に差し替えられている', () => {
@@ -518,33 +475,7 @@ describe('file_validate', () => {
     })
   })
 
-  it('検証しても、参照の yaml を書き換えない', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-04')
-    await explains('フックが呼ぶ `file_validate` の、ファイルの保全のテストです。違反のある yaml を検証した後も、yaml の内容が検証の前と変わらないことを確認します。')
-    const untouched = await givenStep('yaml を書き換えないか見る talk-dir がある', () => createTalkDirectory(workDirectory('validate-untouched'), 'talk'))
-    const yaml = givenStepSync('参照の plain.yaml が未知のキー付きの内容に書き換えられている', () =>
-      writeFile(path.join(referencesDirectory(untouched), 'plain.yaml'), '- title: x\n  bogus_key: 1\n'))
-
-    await whenStep('違反のある yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('yaml の内容が検証の前と同じ', () => {
-      expect(readFileSync(yaml, 'utf8')).toBe('- title: x\n  bogus_key: 1\n')
-    })
-  })
-
-  it('ほかのツールの実行中に呼ぶと、キューで待たずに返る', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-05')
-    await explains('フックが呼ぶ `file_validate` の、並行して実行する場合のテストです。ほかのツールの実行中に呼んだ場合は、キューで待たずに応答を返すことを確認します。')
-    const input = givenStepSync('callWhileAnotherToolRuns に渡す入力がある', () => [fileValidateTool.name] satisfies Parameters<typeof callWhileAnotherToolRuns>)
-    const structured = await whenStep('遅いツールの実行中に file_validate を呼ぶ', async () => await callWhileAnotherToolRuns(...input))
-
-    thenStepSync('空のオブジェクトが待たずに返る', () => {
-      expect(structured).toEqual({})
-    })
-  })
-
-  it('空の file_path を渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-VALIDATE-02')
+  it('空の file_path を渡すと、空のオブジェクトを返す', async () => {
     await explains('フックが呼ぶ `file_validate` の、入力の検証のテストです。`file_path` に空の文字列を渡した場合に、通知を返さないことを確認します。')
 
     const input = givenStepSync('callHook に渡す入力がある', () => ['file_validate', { file_path: '' }] satisfies Parameters<typeof callHook>)
@@ -606,30 +537,3 @@ describe('file_brief', () => {
     })
   })
 })
-
-async function callWhileAnotherToolRuns(name: string): Promise<unknown> {
-  const tool = FILE_TOOLS.find(candidate => candidate.name === name)
-  if (tool === undefined) throw new Error(`unknown tool: ${name}`)
-  const gate = Promise.withResolvers<undefined>()
-  const slow: ToolDefinition = {
-    name: 'slow',
-    config: { title: 'Test tool', inputSchema: z.object({}) },
-    handler: async () => {
-      await gate.promise
-      return { content: [{ type: 'text', text: 'slow' }] }
-    },
-  }
-  const parallel = await connectMcp([slow, tool])
-  try {
-    const slowCall = parallel.client.callTool({ name: 'slow', arguments: {} })
-    const hook = await step(`${tool.name} を遅いツールの実行中に呼ぶ`, () =>
-      parallel.client.callTool({ name: tool.name, arguments: { file_path: workDirectory('no-such-file.txt') } }))
-    gate.resolve(undefined)
-    await slowCall
-
-    return hook.structuredContent
-  }
-  finally {
-    await closeMcp(parallel)
-  }
-}

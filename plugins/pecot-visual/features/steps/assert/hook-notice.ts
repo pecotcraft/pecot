@@ -17,7 +17,7 @@ const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
 // 違反の文を 1 つの文字列で書くと、このファイルが文章の規則に違反する
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
-const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ )/
+const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ |\[[^\]]+\] )/
 const OMITTED = /^\s*Truncated at \d+ bytes: (\d+) more violations not shown\.$/
 
 const talks = new WeakMap<AssertWorld, string>()
@@ -103,7 +103,7 @@ function whenEdited(edit: string, apply: (world: AssertWorld) => void): void {
   })
 }
 
-function noticeOf(world: AssertWorld): string {
+export function noticeOf(world: AssertWorld): string {
   const output = structuredOf(world)['hookSpecificOutput']
   return isRecord(output) ? String(output['additionalContext']) : ''
 }

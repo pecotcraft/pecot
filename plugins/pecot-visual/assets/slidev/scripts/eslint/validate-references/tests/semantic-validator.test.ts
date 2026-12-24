@@ -253,6 +253,65 @@ describe('semantic-validator', () => {
     });
   });
 
+  describe('参照先を探すディレクトリの一覧', () => {
+    function twoDirectories(talkCommon?: string): string[] {
+      const root = mkdtempSync(join(tmpdir(), 'include-dirs-'));
+      tempDirs.push(root);
+      const [talk, theme] = [join(root, 'talk'), join(root, 'theme')];
+      mkdirSync(talk);
+      mkdirSync(theme);
+      writeFileSync(
+        join(theme, '_common.yaml'),
+        'layout_categories:\n  - id: text\nprops:\n  rows:\n    type: Array\n',
+      );
+      if (talkCommon !== undefined) writeFileSync(join(talk, '_common.yaml'), talkCommon);
+      return [talk, theme];
+    }
+
+    it('2 番目のディレクトリだけに _common.yaml があると、参照先として読む', async () => {
+      await explains('`validateSemantics` が参照先を探すディレクトリの一覧のテストです。`_common.yaml` が 2 番目のディレクトリだけにある場合に、その `_common.yaml` を読むことを確認します。対象は、`includes` の参照先・`same_length_as` の参照先・`category` の語彙です。');
+      const dirs = givenStepSync('2 番目のディレクトリだけに _common.yaml がある', () => twoDirectories());
+      const [valid, invalid] = whenStepSync('正しいデータと、誤りのあるデータを検証する', () => [
+        validateSemantics(
+          { layout: 'plain', category: 'text', includes: ['_common'], props: { notes: { type: 'Array', same_length_as: 'rows' } } },
+          join(dirs[0], 'plain.yaml'),
+          dirs,
+        ),
+        validateSemantics(
+          { layout: 'plain', category: 'unknown', includes: ['_common'], props: { rows: { type: 'Array' } } },
+          join(dirs[0], 'plain.yaml'),
+          dirs,
+        ),
+      ]);
+      thenStepSync('正しいデータはエラーが無く、誤りのあるデータは語彙と重複のエラーを返す', () => {
+        assert.deepEqual(valid, []);
+        assert.deepEqual(invalid.map((e) => e.rule), ['category/known', 'includes/props-collision']);
+      });
+    });
+
+    it('両方のディレクトリに _common.yaml があると、先頭のディレクトリを優先する', async () => {
+      await explains('`validateSemantics` が参照先を探す順番のテストです。両方のディレクトリに `_common.yaml` がある場合に、先頭のディレクトリの語彙で検証することを確認します。');
+      const dirs = givenStepSync('先頭のディレクトリの _common.yaml が、別の語彙を持つ', () =>
+        twoDirectories('layout_categories:\n  - id: talk-only\n'));
+      const errors = whenStepSync('それぞれの語彙の category を検証する', () =>
+        ['talk-only', 'text'].map((category) =>
+          validateSemantics({ layout: 'plain', category }, join(dirs[1], 'plain.yaml'), dirs).map((e) => e.rule)));
+      thenStepSync('先頭のディレクトリに無い語彙だけがエラーになる', () => {
+        assert.deepEqual(errors, [[], ['category/known']]);
+      });
+    });
+
+    it('ディレクトリの一覧を渡さないと、検証するファイルのディレクトリだけを探す', async () => {
+      await explains('`validateSemantics` の既定の探し方のテストです。一覧を渡さない場合に、別のディレクトリの `_common.yaml` を探さず、`includes/file-exists` のエラーを返すことを確認します。');
+      const dirs = givenStepSync('2 番目のディレクトリだけに _common.yaml がある', () => twoDirectories());
+      const errors = whenStepSync('一覧を渡さずに検証する', () =>
+        validateSemantics({ layout: 'plain', includes: ['_common'] }, join(dirs[0], 'plain.yaml')));
+      thenStepSync('参照先が無いエラーを返す', () => {
+        assert.deepEqual(errors.map((e) => e.rule), ['includes/file-exists']);
+      });
+    });
+  });
+
   describe('includes/file-exists', () => {
     it('includes のファイルがすべてあると、エラーを返さない', async () => {
       await explains('`includes` に指定した共有ファイルの存在を検証する、`includes/file-exists` 規則のテストです。指定したファイルがすべて存在する場合に、エラーが返らないことを確認します。');

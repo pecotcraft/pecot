@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import * as yaml from 'js-yaml';
 
 import {
@@ -30,7 +30,14 @@ interface ReferenceData {
   examples?: Array<{ name?: string; frontmatter?: string }>;
 }
 
-export function validateSemantics(data: ReferenceData, filePath: string): SemanticError[] {
+/**
+ * `directories` は、`includes` の参照先と `_common.yaml` を探すディレクトリ。先頭から順に探し、最初に見つけたものを使う。
+ */
+export function validateSemantics(
+  data: ReferenceData,
+  filePath: string,
+  directories: readonly string[] = [dirname(filePath)],
+): SemanticError[] {
   const errors: SemanticError[] = [];
 
   // 語彙（layout_categories）そのものの確認は、_common.yaml 1 ファイルの検証としてだけ実行する。
@@ -46,10 +53,10 @@ export function validateSemantics(data: ReferenceData, filePath: string): Semant
 
   errors.push(...checkTextConstraints(data));
   errors.push(...checkTextConstraintKeys(data));
-  errors.push(...checkCategoryKnown(data, filePath));
-  errors.push(...checkIncludesExist(data, filePath));
-  errors.push(...checkIncludesPropsCollision(data, filePath));
-  errors.push(...checkSameLengthAsTargets(data, filePath));
+  errors.push(...checkCategoryKnown(data, directories));
+  errors.push(...checkIncludesExist(data, directories));
+  errors.push(...checkIncludesPropsCollision(data, directories));
+  errors.push(...checkSameLengthAsTargets(data, directories));
   errors.push(...checkLayoutFilenameMatch(data, filePath));
   errors.push(...checkExamplesTextViolations(data));
   errors.push(...checkSlideFilesTextViolations(data, filePath));
@@ -57,6 +64,10 @@ export function validateSemantics(data: ReferenceData, filePath: string): Semant
   errors.push(...checkSlideFilesGanttchartMaxTasks(data, filePath));
 
   return errors;
+}
+
+function findReferenceFile(directories: readonly string[], name: string): string | undefined {
+  return directories.map((dir) => join(dir, `${name}.yaml`)).find((file) => existsSync(file));
 }
 
 function checkTextConstraints(data: ReferenceData): SemanticError[] {
@@ -170,7 +181,7 @@ function checkCategoryVocabulary(data: ReferenceData): SemanticError[] {
 }
 
 /**
- * layout の `category` が隣接 `_common.yaml` の `layout_categories[].id` に
+ * layout の `category` が `_common.yaml` の `layout_categories[].id` に
  * 含まれるかを確認する。語彙の定義は yaml 側にだけあるので、既知 id をコード側に持たない。
  *
  * 語彙そのものの異常（`_common.yaml` を読めない・`layout_categories` が無い）は
@@ -178,11 +189,15 @@ function checkCategoryVocabulary(data: ReferenceData): SemanticError[] {
  * 検証（`checkCategoryVocabulary`）と loader の parse 層が引き受ける。
  * `category` 自体の欠落は schema 層（required）が報告するのでここでは重ねない。
  */
-function checkCategoryKnown(data: ReferenceData, filePath: string): SemanticError[] {
+function checkCategoryKnown(
+  data: ReferenceData,
+  directories: readonly string[],
+): SemanticError[] {
   // hidden は catalog に載らず category を持たない。語彙も引かない。
   if (data.category === undefined) return [];
 
-  const ids = readCategoryIds(join(filePath, '..', '_common.yaml'));
+  const commonPath = findReferenceFile(directories, '_common');
+  const ids = commonPath === undefined ? undefined : readCategoryIds(commonPath);
   if (ids === undefined) return [];
 
   if (ids.includes(data.category)) return [];
@@ -198,7 +213,7 @@ function checkCategoryKnown(data: ReferenceData, filePath: string): SemanticErro
 }
 
 /**
- * 隣接 `_common.yaml` から分類 id を読む。読めない / 語彙が無い場合は `undefined` を返し、
+ * `_common.yaml` から分類 id を読む。読めない / 語彙が無い場合は `undefined` を返し、
  * 呼び出し側を沈黙させる（報告は `_common.yaml` 自身の検証が担う）。
  */
 function readCategoryIds(commonPath: string): string[] | undefined {
@@ -221,15 +236,15 @@ function collectCategoryIds(declared: unknown[]): string[] {
     .filter((id): id is string => typeof id === 'string');
 }
 
-function checkIncludesExist(data: ReferenceData, filePath: string): SemanticError[] {
+function checkIncludesExist(
+  data: ReferenceData,
+  directories: readonly string[],
+): SemanticError[] {
   const errors: SemanticError[] = [];
   if (!Array.isArray(data.includes)) return errors;
 
-  const dir = join(filePath, '..');
-
   for (const name of data.includes) {
-    const targetPath = join(dir, `${name}.yaml`);
-    if (!existsSync(targetPath)) {
+    if (findReferenceFile(directories, name) === undefined) {
       errors.push({
         rule: 'includes/file-exists',
         message: `includes target not found: ${name} (${name}.yaml)`,
@@ -240,16 +255,19 @@ function checkIncludesExist(data: ReferenceData, filePath: string): SemanticErro
   return errors;
 }
 
-function checkIncludesPropsCollision(data: ReferenceData, filePath: string): SemanticError[] {
+function checkIncludesPropsCollision(
+  data: ReferenceData,
+  directories: readonly string[],
+): SemanticError[] {
   const errors: SemanticError[] = [];
   if (!data.props || typeof data.props !== 'object') return errors;
   if (!Array.isArray(data.includes)) return errors;
 
-  const dir = join(filePath, '..');
   const layoutPropKeys = new Set(Object.keys(data.props));
 
   for (const name of data.includes) {
-    const targetPath = join(dir, `${name}.yaml`);
+    const targetPath = findReferenceFile(directories, name);
+    if (targetPath === undefined) continue;
     let shared: { props?: Record<string, unknown> } | undefined;
     try {
       const content = readFileSync(targetPath, 'utf-8');
@@ -276,12 +294,14 @@ function checkIncludesPropsCollision(data: ReferenceData, filePath: string): Sem
  * `same_length_as` の宣言値が、このレイアウト（includes 先を含む）の既知 prop の
  * ドット区切りパスを指しているかを確認する。存在しないパスを指した誤字を検出する。
  */
-function checkSameLengthAsTargets(data: ReferenceData, filePath: string): SemanticError[] {
+function checkSameLengthAsTargets(
+  data: ReferenceData,
+  directories: readonly string[],
+): SemanticError[] {
   const errors: SemanticError[] = [];
   if (!data.props || typeof data.props !== 'object') return errors;
 
-  const dir = join(filePath, '..');
-  const tree = getLayoutPropTree(data as unknown as Record<string, unknown>, [dir]);
+  const tree = getLayoutPropTree(data as unknown as Record<string, unknown>, directories);
   const declarations = collectMatchingLengthDeclarations(tree);
 
   for (const declaration of declarations) {

@@ -5,7 +5,6 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { Client } from '@modelcontextprotocol/client'
-import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
@@ -17,31 +16,8 @@ const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
 export const CALL_TIMEOUT_MS = 180_000
 const PASSED_ENVIRONMENT: ReadonlySet<string> = new Set(['PLAYWRIGHT_BROWSERS_PATH', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'])
 
-interface HookCall {
-  readonly tool: string
-  readonly isError: boolean
-  readonly result: unknown
-}
-
-interface PostWriteState {
-  readonly talkDirectory: string
-  readonly page: string
-  calls: readonly HookCall[]
-}
-
-// Scenario ごとの World に、talk-dir とフックの呼び出しの結果を結びつける
-const states = new WeakMap<AssertWorld, PostWriteState>()
-
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function stateOf(world: AssertWorld): PostWriteState {
-  const state = states.get(world)
-  if (state === undefined) {
-    throw new Error('先に「手元のディレクトリに、テーマを参照するスライドの talk-dir がある」を置いてください')
-  }
-  return state
 }
 
 /**
@@ -113,35 +89,3 @@ export async function createTalkDirectory(world: AssertWorld, options?: TalkDire
   }
   return talkDirectory
 }
-
-Given('手元のディレクトリに、テーマを参照するスライドの talk-dir がある', async function (this: AssertWorld) {
-  const talkDirectory = await createTalkDirectory(this)
-  states.set(this, { talkDirectory, page: path.join(talkDirectory, 'pages', 'cuj-page.md'), calls: [] })
-})
-
-When('talk-dir の pages に次のページを Write した入力で、pecot-visual の PostToolUse のフックを build したサーバに対して動かす', async function (this: AssertWorld, block: string) {
-  const state = stateOf(this)
-  // Write のツールが書くのと同じに、ページを書いてからフックを動かす
-  mkdirSync(path.dirname(state.page), { recursive: true })
-  writeFileSync(state.page, `${block}\n`)
-  const hooks = postWriteHooks()
-  const values = { 'tool_input.file_path': state.page, 'cwd': state.talkDirectory }
-  state.calls = await withServer(this, async (client) => {
-    const calls: HookCall[] = []
-    for (const hook of hooks) {
-      const tool = String(hook['tool'])
-      const result = await client.callTool({ name: tool, arguments: hookInput(hook['input'], values) }, { timeout: CALL_TIMEOUT_MS })
-      calls.push({ tool, isError: result.isError === true, result })
-    }
-    return calls
-  })
-  this.attach(JSON.stringify(state.calls, undefined, 2), { mediaType: 'application/json', fileName: 'フックの呼び出しの結果' })
-})
-
-Then('pages へ書いた後、PostToolUse のフックが pecot-visual のツールをエラー無く呼ぶ', function (this: AssertWorld) {
-  const { calls } = stateOf(this)
-  const failed = calls.filter(call => call.isError)
-  if (calls.length === 0 || failed.length > 0) {
-    throw new Error(`PostToolUse のフックの結果が、エラーの無い 1 件以上でありません（${String(calls.length)} 件、エラー ${String(failed.length)} 件）: ${JSON.stringify(calls)}`)
-  }
-})
