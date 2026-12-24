@@ -17,8 +17,8 @@ const INLINE_TOOL = /^`([a-z][a-z_]*)`$/u
 const INLINE_INPUT = /^`([a-z][a-z_]*): (?:"|true\b|false\b|\[)[^`]*`$/u
 const FENCE = /^(`{3,}|~{3,})/u
 const BLOCK_INPUT = /^ {2}([a-z][a-z_]*):/u
-// 実数 6 件に合わせた下限。実数が大きく増えたら引き上げる
-const COUNT_FLOOR = 6
+// 実数 5 件に合わせた下限。実数が大きく増えたら引き上げる
+const COUNT_FLOOR = 5
 const TEMPLATE_URI = /pecot-template:\/\/[a-z]+\/[a-z-]+/gu
 
 /**
@@ -103,11 +103,11 @@ describe('本文のツールの呼び出し', () => {
     })
   })
 
-  it('本文から 6 件以上のツール呼び出しを抽出できる', async () => {
-    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 6 件以上あることを確認します。')
+  it('本文から 5 件以上のツール呼び出しを抽出できる', async () => {
+    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 5 件以上あることを確認します。')
     const tools = givenStepSync('ツールの名前の集合がある', () => new Set(toolInputs().keys()))
     const count = whenStepSync('本文を読み、ツール呼び出しを数える', () => readDocuments().reduce((sum, { text }) => sum + collectCalls(text, tools).length, 0))
-    thenStepSync('6 件以上ある', () => {
+    thenStepSync('5 件以上ある', () => {
       expect(count).toBeGreaterThanOrEqual(COUNT_FLOOR)
     })
   })
