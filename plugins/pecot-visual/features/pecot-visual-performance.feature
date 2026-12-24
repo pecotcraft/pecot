@@ -1,0 +1,13 @@
+Feature: 性能
+
+  @req-pecot-visual-performance-001
+  Rule: PostToolUse のフックが実行するツールは、同じ MCP サーバで実行中のほかのツールの完了を待たずに、結果を返す
+
+    @component-integration
+    Scenario: ほかのツールの実行中に文書を編集すると、file_lint は、ツールの完了を待たずに、違反を返す
+      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
+      When エージェントが、誇張表現のある文書 `/work/docs/note.md` を作成し、フックが次の入力で `file_lint` を実行する
+        """
+        {"file_path": "/work/docs/note.md", "cwd": "/work"}
+        """
+      Then 実行中のツールが完了する前に、結果の `additionalContext` に `no-ai-hype-expressions` が記載される

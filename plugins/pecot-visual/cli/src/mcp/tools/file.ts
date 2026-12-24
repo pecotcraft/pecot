@@ -243,6 +243,19 @@ async function guarded(notify: (reason: string) => CallToolResult, run: () => Pr
 
 // --- file_lint ---
 
+const ESLINT_VIOLATION = /^\s+\d+:\d+\s/
+
+// eslint は、検査の対象外のファイルも位置 0:0 の warning の行で知らせる。
+function hasEslintViolation(output: string): boolean {
+  return output.split('\n').some(line => ESLINT_VIOLATION.test(line) && !/^\s+0:0\s.*File ignored/.test(line))
+}
+
+function eslintViolations(filePath: string, output: string): CallToolResult {
+  const capped = capContext(CONTEXT_MAX_ESLINT, ESLINT_VIOLATION, 'violations', output.replace(/^\s*\n/, ''))
+  return hookResult(hookMessage('warning', `eslint violations: ${filePath}\n\n${capped.body}\n\n`
+    + `The output above lists the eslint violations in this file.${withNote(capped)}`))
+}
+
 async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, relative: string, call: Readonly<ToolCallContext>): Promise<CallToolResult> {
   const notify = (reason: string): CallToolResult => hookResult(hookMessage('warning',
     `eslint not run: ${file.filePath}\n${reason}\nNo eslint result exists for this file, so violations have not been detected.`))
@@ -268,7 +281,7 @@ async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, rela
     if (!theme.ok) return notify(themeFailureLine(theme, true))
 
     // 相対パスを物理の cwd で渡す。絶対パスだと symlink をまたいだときに base path の外と判定される。
-    const result = await spawnPromise(process.execPath, [eslintBin, '--no-fix', '--config', deckLintConfig, relative], {
+    const result = await spawnPromise(process.execPath, [eslintBin, '--no-fix', '--no-color', '--config', deckLintConfig, relative], {
       cwd: physicalPath(talkRoot),
       // interface-env: none
       env: { ...process.env, PECOTV_DECK_LINT: JSON.stringify(theme.lint) },
@@ -287,15 +300,13 @@ async function lintWithEslint(file: Readonly<EditedFile>, talkRoot: string, rela
         return notify(`eslint judged the file to be outside its configuration (eslint argument: ${relative} / talk root: ${talkRoot}). `
           + 'The path is a lint target, so the eslint config may be inconsistent.')
       }
-      // node の警告などの未知の出力は、違反として報告しない。
-      return hookResult()
+      // 重大度が warn の違反だけなら eslint は 0 で終わる。node の警告などの未知の出力は、違反として報告しない。
+      return hasEslintViolation(output) ? eslintViolations(file.filePath, output) : hookResult()
     }
 
     const isCrashed = output.includes(CRASH_BANNER)
     if (!isCrashed && output !== '' && result.exitCode === 1 && !result.timedOut) {
-      const capped = capContext(CONTEXT_MAX_ESLINT, /^\s+\d+:\d+\s/, 'violations', output.replace(/^\s*\n/, ''))
-      return hookResult(hookMessage('warning', `eslint violations: ${file.filePath}\n\n${capped.body}\n\n`
-        + `The output above lists the eslint violations in this file.${withNote(capped)}`))
+      return eslintViolations(file.filePath, output)
     }
 
     const head = headLines(output)
