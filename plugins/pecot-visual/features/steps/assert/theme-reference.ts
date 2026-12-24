@@ -89,7 +89,7 @@ Given(/^利用者は npm で、`\/work\/talk\/node_modules` にテーマをイ�
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `package\.json` に、JSON の構文の誤りがある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  edit(projectFile(this, 'package.json'), text => text.replace('{', ''))
+  edit(projectFile(this, 'package.json'), text => text.trimStart().slice(1))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` にテーマの名前を指定していて、`package\.json` は存在しない$/, async function (this: AssertWorld) {
