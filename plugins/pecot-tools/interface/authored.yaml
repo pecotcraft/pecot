@@ -279,16 +279,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01
-        pattern: event
-        statement: '必須の引数を渡して呼ぶと、awscli の `cloudwatch get-metric-statistics` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03
-        pattern: unwanted
-        statement: 'もし `dimensions` の要素に宣言外のキーがあるなら、入力検証エラーを返し、awscli を起動しません'
+    behaviors: []
   PT-AWS-EC2-DESCRIBE-INSTANCES:
     summary: EC2 のインスタンスを一覧にします。
     arguments:

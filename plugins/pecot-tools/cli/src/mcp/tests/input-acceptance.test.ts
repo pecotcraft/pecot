@@ -373,7 +373,7 @@ const STRICT_ELEMENT_CASES: readonly { readonly tool: string, readonly args: Arg
       statistics: ['Sum'],
       dimensions: [{ name: 'QueueName', value: 'q', extra: 1 }],
     },
-    ids: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03'],
+    ids: [],
   },
   {
     tool: 'aws_ecr_describe_images',

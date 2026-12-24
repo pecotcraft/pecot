@@ -20,7 +20,7 @@ export const awsCloudwatchGetMetricStatistics: ToolCase = {
     '--statistics', 'Sum',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
+  happyPathIds: [],
   invalidFormats: [
     {
       name: 'cloudwatch の start_time がタイムゾーンの無い日時のとき',
@@ -32,7 +32,7 @@ export const awsCloudwatchGetMetricStatistics: ToolCase = {
         period: 300,
         statistics: ['Sum'],
       },
-      ids: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02'],
+      ids: [],
     },
   ],
 }
