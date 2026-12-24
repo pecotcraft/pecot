@@ -1,4 +1,5 @@
-import { commentSegments, isDirective as isLintDirective } from './directives.js'
+import { commentSegments } from './directives.js'
+import { isDirective as isLintDirective } from './inline-spans.js'
 import type { Scanner, Segment } from './scan.js'
 import { typescriptStrings } from './typescript.js'
 import type { Grammar } from './typescript.js'

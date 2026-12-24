@@ -1,25 +1,21 @@
+import { isDirective, splitString } from './inline-spans.js'
 import type { Segment } from './scan.js'
 
-// 検査を無効・有効にする HTML コメント（`<!-- textlint-disable -->`）を、コメントの本文から見つける。
+const ORIGIN = { line: 1, column: 0 }
 
-const HTML_COMMENT = /<!--[\s\S]*?-->/g
-const DIRECTIVE = /textlint-(?:disable|enable)/
-
-export function isDirective(html: string): boolean {
-  return html.startsWith('<!--') && DIRECTIVE.test(html)
-}
-
-// コメントの本文を、指示のコメントと、その前後の文章に分ける。
+// コメントの本文を、検査を無効・有効にする HTML コメントと、その前後の文章に分ける。
+// バッククォートの中に記載した HTML コメントは、ほかのコメントと同じく文字として扱う。
 export function commentSegments(text: string, comment: Segment): readonly Segment[] {
-  const body = text.slice(comment.start, comment.end)
+  const raw = text.slice(comment.start, comment.end)
+  const pieces = splitString({ type: 'Str', value: raw, raw, range: [comment.start, comment.end], loc: { start: ORIGIN, end: ORIGIN } })
   const segments: Segment[] = []
   let cursor = comment.start
-  for (const match of body.matchAll(HTML_COMMENT)) {
-    if (!isDirective(match[0])) {
+  for (const piece of pieces) {
+    if (!(piece.type === 'Html' && isDirective(piece.raw))) {
       continue
     }
-    const start = comment.start + match.index
-    const end = start + match[0].length
+
+    const [start, end] = piece.range
     segments.push({ ...comment, start: cursor, end: start }, { start, end, isDirective: true })
     cursor = end
   }

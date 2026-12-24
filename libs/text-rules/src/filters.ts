@@ -20,7 +20,26 @@ export function loadFilterRule(name: string): TextlintFilterRuleReporter {
   return rule
 }
 
-const FILTER_RULES: TextlintKernelFilterRule[] = [{ ruleId: 'comments', rule: loadFilterRule(FILTER_NAME), options: true }]
+const HTML_COMMENT = /<!--([\s\S]*?)-->/g
+
+// 公式のフィルターの Html の処理は、閉じていない `<!--` で正規表現の計算量が指数になる。
+// Html からコメントを取り出す処理だけをここで行い、本文は公式の Comment の処理に渡す。
+function withLinearHtml(rule: TextlintFilterRuleReporter): TextlintFilterRuleReporter {
+  return (context, options) => {
+    const { Html: _html, ...handlers } = rule(context, options)
+    return {
+      ...handlers,
+      Html(node) {
+        for (const match of context.getSource(node).matchAll(HTML_COMMENT)) {
+          const start = node.range[0] + match.index
+          void handlers.Comment?.({ ...node, type: 'Comment', value: match[1] ?? '', range: [start, start + match[0].length] })
+        }
+      },
+    }
+  }
+}
+
+const FILTER_RULES: TextlintKernelFilterRule[] = [{ ruleId: 'comments', rule: withLinearHtml(loadFilterRule(FILTER_NAME)), options: true }]
 
 export function buildFilterRules(): TextlintKernelFilterRule[] {
   return FILTER_RULES
