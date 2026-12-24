@@ -140,7 +140,7 @@ talk-dir マーカー検証。振り分けは domain/slidev-project/sync.ts の
 */
 export async function assertTalkDirectory(
   directory: string,
-  fs: Readonly<SlideLintFsAdapter>,
+  fs: Readonly<Pick<SlideLintFsAdapter, 'talkDirectoryExists' | 'doesSlidesMdExist'>>,
 ): Promise<void> {
   if (!path.isAbsolute(directory)) {
     throw new SlideLintUsageError(

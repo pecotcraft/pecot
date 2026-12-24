@@ -349,7 +349,7 @@ const SINGLE_PATH_IMMEDIATE_FAILURE: Readonly<Record<string, string>> = {
   slide_sync: 'not-talk-dir',
   slide_lint: 'not-talk-dir',
   slide_dev: 'slides-md-not-found',
-  slide_page: 'theme-none',
+  slide_page: 'not-talk-dir',
   slide_theme: 'theme-none',
 }
 

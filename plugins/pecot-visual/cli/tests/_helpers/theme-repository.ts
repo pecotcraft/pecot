@@ -20,11 +20,6 @@ with-declaration の package.json の name。slides.md の `theme:` に書く値
 */
 export const FIXTURE_THEME_NAME = 'slidev-theme-pecotv-test-declared'
 
-/**
-bare リポジトリに付ける既定のタグ。
-*/
-export const FIXTURE_THEME_TAG = 'v1.0.0'
-
 function git(cwd: string, ...arguments_: readonly string[]): void {
   const environment = { ...process.env }
   for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) Reflect.deleteProperty(environment, name)
@@ -79,18 +74,5 @@ function buildThemeRepository(options: Readonly<ThemeRepositoryOptions>): string
   }
   git(path.dirname(bareDirectory), 'clone', '-q', '--bare', sourceDirectory, bareDirectory)
   return `file://${bareDirectory}`
-}
-
-/**
-`slide_create` の `theme` に渡す、build できる fixture テーマの指定（`git+file://<bare>#v1.0.0`）を返す。
-作業ファイルは `workDirectory` 配下に作る（呼び出し側の一時ディレクトリ）。
-*/
-export function createFixtureThemeSpec(workDirectory: string): string {
-  const url = createThemeRepository({
-    sourceDirectory: path.join(workDirectory, 'theme-src'),
-    bareDirectory: path.join(workDirectory, 'theme.git'),
-    tags: [FIXTURE_THEME_TAG],
-  })
-  return `git+${url}#${FIXTURE_THEME_TAG}`
 }
 /* eslint-enable security/detect-non-literal-fs-filename */
