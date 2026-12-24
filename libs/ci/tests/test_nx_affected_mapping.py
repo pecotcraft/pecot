@@ -1100,6 +1100,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
+                    "workflow-core:test-features",
                     "workflow-core:test-lib",
                     "pecot-actions:test-lib",
                     "pecot-workflow:test-mcp",

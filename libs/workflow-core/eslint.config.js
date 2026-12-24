@@ -179,6 +179,15 @@ export default defineConfig(
       'import-x/no-restricted-paths': 'off',
     },
   },
+  {
+    // Cucumber.js のステップ定義は、this の World に状態を書く
+    files: ['features/steps/**/*.ts'],
+    rules: {
+      '@typescript-eslint/prefer-readonly-parameter-types': 'off',
+      // 読み書きするのは、Scenario ごとの一時ディレクトリだけ
+      'security/detect-non-literal-fs-filename': 'off',
+    },
+  },
   // text-rules と同じく定義書を持たないので、tests/interface/ に describe を足すと、どの題も止まる。
   describeTitleConfig([]),
   // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
