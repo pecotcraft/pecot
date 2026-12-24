@@ -139,24 +139,25 @@ async function checkOrganizationOwner(client: Client, org: string): Promise<Prob
 // 組織に鍵を登録するときだけ、admin:org のスコープと、組織に鍵が無いことを確かめる
 async function checkOrganizationKeys(client: Client, org: string, membership: Readonly<Response>): Promise<Problem | undefined> {
   if (!await hasAdminOrgScope(client, org, membership)) return missingAdminOrgScope(org)
-  const variable = await client.restRequest('GET', `/orgs/${encodePathSegment(org)}/actions/variables/${CLIENT_ID_NAME}`)
-  if (variable.isSuccess) {
-    return problem('already-registered', `nothing was created: the organization ${org} already has the variable ${CLIENT_ID_NAME}, and app_create does not overwrite the keys of the organization; `
-      + `to use the App with more repositories, install the App on them and add them to the repository access of ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the organization`)
-  }
-  if (variable.statusCode !== 404) client.handleHttpError(variable)
-  return undefined
+  if (!await hasKeys(client, `/orgs/${encodePathSegment(org)}`)) return undefined
+  return problem('already-registered', `nothing was created: the organization ${org} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and app_create does not overwrite the keys of the organization; `
+    + `to use the App with more repositories, install the App on them and add them to the repository access of ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the organization; `
+    + `if the keys are not in use, delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} there, then call app_create again`)
 }
 
-// リポの Actions に App の Client ID か秘密鍵の鍵があれば true
-async function hasRepositoryKeys(client: Client, fullName: string): Promise<boolean> {
-  const { owner, name } = splitRepository(fullName)
+// scope（組織かリポの API のパス）の Actions に、App の Client ID か秘密鍵の鍵があれば true
+async function hasKeys(client: Client, scope: string): Promise<boolean> {
   for (const keyPath of [`variables/${CLIENT_ID_NAME}`, `secrets/${PRIVATE_KEY_NAME}`]) {
-    const response = await client.restRequest('GET', `${repositoryPath(owner, name)}/actions/${keyPath}`)
+    const response = await client.restRequest('GET', `${scope}/actions/${keyPath}`)
     if (response.isSuccess) return true
     if (response.statusCode !== 404) client.handleHttpError(response)
   }
   return false
+}
+
+async function hasRepositoryKeys(client: Client, fullName: string): Promise<boolean> {
+  const { owner, name } = splitRepository(fullName)
+  return await hasKeys(client, repositoryPath(owner, name))
 }
 
 // 同じ名前のリポの鍵は組織の鍵より優先されるので、公開先のリポに鍵があれば止める
