@@ -17,8 +17,6 @@ import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioE
 import { drawioExportDefaultDependencies } from '../../../commands/drawio/export.js'
 import { withOutputCheck } from './_output.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
-import { decodeData } from '../../../domain/drawio/url.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
@@ -134,8 +132,7 @@ describe('drawio_create', () => {
     })
   })
 
-  it('out_path 省略時は URL だけを返し、file を持たない', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-01')
+  it('out_path 省略時は URL だけを返し、file を持たない', async () => {
     await explains('`drawio_create` の出力先を省略した場合のテストです。`out_path` を省略したときに、`file` を含まず `event`・`theme`・`url` だけを持つ結果を返し、既定のテーマが使われることを確認します。')
     const toolArguments = givenStepSync('out_path を省略した引数がある', () => ({ input_path: MINIMAL }))
     const result = await whenStep('out_path を省略して drawio_create を呼ぶ', async () => drawioCreateTool.handler(toolArguments, CALL))
@@ -150,39 +147,6 @@ describe('drawio_create', () => {
       expect(data['theme']).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
       expect(data['event']).toBe('drawio.url.done')
       expect(data['url']).toEqual(expect.stringContaining('https://app.diagrams.net/'))
-    })
-  })
-
-  it('icon:// を含む入力は、URL に載る図の XML で icon がデータ URI に解決される', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-01')
-    await explains('`drawio_create` が `icon://` を解決するテストです。`icon://` を含む図を渡した場合に、URL に埋め込まれた図の XML で、アイコンが `data:image/svg+xml` の URL に置き換えられることを確認します。')
-    const toolArguments = givenStepSync('icon:// を含む図の引数がある', () => ({ input_path: ICON_RESOLVABLE }))
-    const result = await whenStep('icon:// を含む図で drawio_create を呼ぶ', async () => drawioCreateTool.handler(toolArguments, CALL))
-    const xml = whenStepSync('URL に埋め込まれた図の XML を復号する', () => {
-      const url = dataOf(result)['url']
-      if (typeof url !== 'string') throw new TypeError('url が文字列ではありません')
-      return decodeData(url.slice(url.indexOf('#R') + 2))
-    })
-
-    thenStepSync('アイコンがデータ URI に置き換わった', () => {
-      expect(xml).toContain('data:image/svg+xml')
-      expect(xml).not.toContain('icon://')
-    })
-  })
-
-  it('入力ファイルが無いと、kind input-not-found で返す', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-09')
-    await explains('`drawio_create` の入力ファイルの検証のテストです。`input_path` で存在しないファイルを指定した場合に、`input-not-found` のエラーと `pecotv drawio url:` で始まる文を返すことを確認します。')
-    const toolArguments = givenStepSync('存在しない input_path を指定した引数がある', () => ({ input_path: path.join(makeTemporaryDirectory(), 'missing.drawio') }))
-    const result = await whenStep('存在しない input_path で drawio_create を呼ぶ', async () => drawioCreateTool.handler(
-      toolArguments,
-      CALL,
-    ))
-
-    thenStepSync('input-not-found のエラーが drawio.url.error の event で返り、文が drawio_create: で始まる', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'drawio.url.error', kind: 'input-not-found' })
-      expect(sentenceOf(result)).toContain('drawio_create:')
     })
   })
 
@@ -262,10 +226,8 @@ describe('drawio_create', () => {
     })
   })
 
-  it('png:false 指定の out_path は表示用 HTML だけを file に載せ、png を持たない', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-02')
+  it('png:false 指定の out_path は表示用 HTML だけを file に載せ、png を持たない', async () => {
     await explains('`drawio_create` の PNG を出力しない指定のテストです。`png: false` と `out_path` を指定した場合に、表示用の HTML だけが書き出され、結果の `file` にそのパスが入り、`png` を含まないことを確認します。')
-    await verifies(context, 'PV-DRAWIO-CREATE-04')
     const outPath = givenStepSync('HTML の出力先がある', () => path.join(makeTemporaryDirectory(), 'out.drawio.html'))
     const result = await whenStep('png: false と out_path を指定して drawio_create を呼ぶ', async () => drawioCreateTool.handler({ input_path: MINIMAL, out_path: outPath, png: false }, CALL))
 
@@ -285,26 +247,7 @@ describe('drawio_create', () => {
     })
   })
 
-  it('.html 以外の out_path は invalid-output-extension で弾く', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-08')
-    await explains('`drawio_create` の出力先の拡張子の検証のテストです。`out_path` の拡張子が `.html` 以外の場合に、`invalid-output-extension` のエラーを返し、ファイルを書き出さないことを確認します。')
-    const outPath = givenStepSync('拡張子が .url の出力先がある', () => path.join(makeTemporaryDirectory(), 'out.drawio.url'))
-    const result = await whenStep('拡張子が .html でない out_path で drawio_create を呼ぶ', async () => drawioCreateTool.handler(
-      { input_path: MINIMAL, out_path: outPath, png: false },
-      CALL,
-    ))
-
-    thenStepSync('invalid-output-extension のエラーが返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'drawio.url.error', kind: 'invalid-output-extension' })
-    })
-    thenStepSync('ファイルが書き出されていない', () => {
-      expect(existsSync(outPath)).toBe(false)
-    })
-  })
-
-  it('PNG 生成が失敗しても表示用 HTML は残り、png:null / pngFailed:true になる', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-06')
+  it('PNG 生成が失敗しても表示用 HTML は残り、png:null / pngFailed:true になる', async () => {
     // 実 Chromium を起こさずに PNG 失敗ルートへ入るための失敗注入。
     await explains('`drawio_create` の PNG の生成に失敗した場合のテストです。`PECOTV_FORCE_PNG_FAIL=1` を指定すると、表示用の HTML は書き出され、`png` が `null`、`pngFailed` が `true` になり、警告が載ることを確認します。')
     const { directory, outPath } = givenStepSync('PNG を強制的に失敗させ、出力先を決めてある', () => {

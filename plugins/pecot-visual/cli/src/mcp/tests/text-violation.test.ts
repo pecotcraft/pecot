@@ -17,7 +17,6 @@ import { isRecord } from '../../../tests/_helpers/records.js'
 import { redundantExpression } from '../../../tests/_helpers/redundant-expression.js'
 import { assertTemplatePluginsBuilt, createTalkDirectory } from '../../../tests/_helpers/talk-directory.js'
 import { useTemporaryDirectory } from '../../../tests/_helpers/temporary-directory.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import type { ToolCallContext } from '../server.js'
 import { drawioCreateTool } from '../tools/drawio.js'
 import { evidenceCreateTool } from '../tools/evidence.js'
@@ -101,8 +100,7 @@ function callEvidence(input: string, out: string): Promise<CallToolResult> {
 }
 
 describe('drawio_create の文面確認', () => {
-  it('違反のあるラベルが 1 件の場合は、text-violation で失敗し、ファイルを書き出さない', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-05')
+  it('違反のあるラベルが 1 件の場合は、text-violation で失敗し、ファイルを書き出さない', async () => {
     await explains('文章規則に違反するラベルが 1 件ある図を、`drawio_create` で変換する場合のテストです。`text-violation` の失敗になり、違反の項目、規則名、文が返され、出力のファイルが作成されないことを確認します。')
     const { input, out } = givenStepSync('違反のあるラベルを 1 件持つ図を置いてある', () => placeDiagram(`<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`))
 
@@ -127,8 +125,7 @@ describe('drawio_create の文面確認', () => {
     })
   })
 
-  it('違反のあるラベルが 3 件（value、object の label、html=1 の value）の場合は、すべてを返し、違反のないセルは含めない', async (context) => {
-    await verifies(context, 'PV-DRAWIO-CREATE-05')
+  it('違反のあるラベルが 3 件（value、object の label、html=1 の value）の場合は、すべてを返し、違反のないセルは含めない', async () => {
     await explains('3 種類の書き方で違反のあるラベルと、違反のないラベルを含む図を、`drawio_create` で変換する場合のテストです。違反のある 3 件だけが返され、違反のないセルは含まれず、出力のファイルが作成されないことを確認します。')
     const { input, out } = givenStepSync('3 種類の書き方の違反ラベルと違反の無いラベルを持つ図を置いてある', () => placeDiagram(
       `<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`

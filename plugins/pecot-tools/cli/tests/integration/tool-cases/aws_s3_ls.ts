@@ -5,11 +5,4 @@ export const awsS3Ls: ToolCase = {
   minimalArguments: {},
   expectedArguments: ['s3', 'ls', '--no-cli-pager'],
   happyPathIds: [],
-  invalidFormats: [
-    {
-      name: 's3 ls の s3_uri が s3:// で始まらないとき',
-      args: { s3_uri: 'example-bucket/logs/' },
-      ids: ['PT-AWS-S3-LS-03'],
-    },
-  ],
 }

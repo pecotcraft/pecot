@@ -8,6 +8,6 @@ export const awsLogsFilterLogEvents: ToolCase = {
     '--log-group-name', '/aws/lambda/order-notifier',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-01'],
-  pagination: { ids: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-03'] },
+  happyPathIds: [],
+  pagination: { ids: [] },
 }

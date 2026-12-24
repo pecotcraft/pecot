@@ -23,7 +23,6 @@ import { defaultLintText } from '../../../src/infra/text-lint.js'
 import { resolvePluginRoot } from '../../../src/infra/_shared/plugin-root.js'
 import { attachFile, readOutput } from '../../_helpers/attach.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { makeStream } from '../../_helpers/talk-directory.js'
 import type { CapturedStream } from '../../_helpers/talk-directory.js'
 import { explains } from '../../_helpers/explains.js'
@@ -483,8 +482,7 @@ describe('executeDrawioUrl', () => {
   })
 
   describe('png / PNG 出力', () => {
-    it('output + 既定 (png: true) で capturePng が <output 拡張子置換>.png 引数で呼ばれる', async (context) => {
-      await verifies(context, 'PV-DRAWIO-CREATE-03')
+    it('output + 既定 (png: true) で capturePng が <output 拡張子置換>.png 引数で呼ばれる', async () => {
       await explains('`drawio url` コマンドの PNG の撮影のテストです。`output` を指定して PNG を有効にした場合は、`capturePng` を 1 回呼び出し、拡張子を `.png` へ置き換えた出力先のパスを渡すことを確認します。')
       const { outPath, expectedPngPath, capturePng } = givenStepSync('出力先と PNG の撮影のテストダブルがある', () => {
         const outPath = path.join(temporaryWorkDirectory(), 'out.drawio.html')
@@ -552,8 +550,7 @@ describe('executeDrawioUrl', () => {
       })
     })
 
-    it('output + png: false で capturePng が呼ばれず、data に png / pngFailed キーが無い', async (context) => {
-      await verifies(context, 'PV-DRAWIO-CREATE-04')
+    it('output + png: false で capturePng が呼ばれず、data に png / pngFailed キーが無い', async () => {
       await explains('`drawio url` コマンドの PNG の無効化のテストです。`output` を指定して PNG を無効にした場合は、`capturePng` を呼び出さず、結果のイベントへ `png` と `pngFailed` を含めないことを確認します。')
       const outPath = path.join(temporaryWorkDirectory(), 'out.drawio.html')
       const capturePng = pngSpy()
@@ -603,8 +600,7 @@ describe('executeDrawioUrl', () => {
       })
     })
 
-    it('png 成功時は data に png:<拡張子置換後> + pngFailed:false を載せる', async (context) => {
-      await verifies(context, 'PV-DRAWIO-CREATE-03')
+    it('png 成功時は data に png:<拡張子置換後> + pngFailed:false を載せる', async () => {
       await explains('`drawio url` コマンドの PNG の撮影に成功した場合のテストです。`output` を指定して撮影が成功した場合は、結果のイベントへ拡張子を置き換えた PNG のパスと `pngFailed: false` が含まれることを確認します。')
       const outPath = path.join(temporaryWorkDirectory(), 'out.drawio.html')
       const expectedPngPath = path.join(workDirectory, 'out.drawio.png')

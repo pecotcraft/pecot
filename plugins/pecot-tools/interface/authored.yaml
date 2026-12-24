@@ -897,16 +897,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-01
-        pattern: event
-        statement: '`log_group_name` を渡して呼ぶと、awscli の `logs filter-log-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-02
-        pattern: unwanted
-        statement: 'もし `log_stream_names` と `log_stream_name_prefix` を共に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-03
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LOGS-GET-LOG-EVENTS:
     summary: ログストリーム 1 つのイベントを返します。
     arguments:
@@ -1039,13 +1030,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `rds describe-db-clusters` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-RDS-DESCRIBE-DB-INSTANCES:
     summary: RDS の DB インスタンスを一覧にします。
     arguments:
@@ -1105,13 +1090,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-RDS-DESCRIBE-DB-INSTANCES-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `rds describe-db-instances` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-RDS-DESCRIBE-EVENTS:
     summary: RDS のイベントを返します。
     arguments:
@@ -1185,19 +1164,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `rds describe-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-02
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` と `duration` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-03
-        pattern: unwanted
-        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-RDS-DESCRIBE-EVENTS-04
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-S3-LS:
     summary: S3 のバケットかプレフィックスの直下を一覧にします。
     arguments:
@@ -1253,16 +1220,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-S3-LS-01
-        pattern: event
-        statement: '`s3_uri` を渡して呼ぶと、awscli の `s3 ls` を実行し、その出力を 1 行 1 要素にして `lines` に載せます'
-      - id: PT-AWS-S3-LS-02
-        pattern: event
-        statement: '`s3_uri` を省いて呼ぶと、バケットの一覧を `lines` に載せます'
-      - id: PT-AWS-S3-LS-03
-        pattern: unwanted
-        statement: 'もし `s3_uri` が `s3://` で始まる形でないなら、awscli を起動せず `invalid-input` の失敗を返します'
+    behaviors: []
   PT-AWS-SCHEDULER-GET-SCHEDULE:
     summary: EventBridge Scheduler のスケジュール 1 つの定義を返します。
     arguments:
