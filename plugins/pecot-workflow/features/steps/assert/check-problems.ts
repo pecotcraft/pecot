@@ -1,5 +1,4 @@
 // `_check` のツールの呼び出しと、結果の problems・stacked_on の確認
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
 import assert from 'node:assert/strict'
 
 import { Then, When, type World } from '@cucumber/cucumber'
@@ -35,10 +34,18 @@ Then('結果の `isError` が `false` で、`problems` が空になる', functio
   assert.deepEqual(checkedOf(this).problems, [])
 })
 
-Then(/^結果の `isError` が `false` で、`problems` が、`field` が `([^`]+)`、`code` が `([^`]+)`(?:、`candidates` が `(\[[^`]+\])`)? の 1 件になる$/u, function (this: World, field: string, code: string, candidates: string | null) {
-  const { problems } = checkedOf(this)
-  assert.deepEqual(problems.map(problem => [problem.field, problem.code]), [[field, code]])
-  if (candidates !== null) assert.deepEqual(problems[0]?.candidates, JSON.parse(candidates))
+// 1 件だけの problems の field と code を比べる
+function assertSingleProblem(world: World, field: string, code: string): void {
+  assert.deepEqual(checkedOf(world).problems.map(problem => [problem.field, problem.code]), [[field, code]])
+}
+
+Then(/^結果の `isError` が `false` で、`problems` が、`field` が `([^`]+)`、`code` が `([^`]+)` の 1 件になる$/u, function (this: World, field: string, code: string) {
+  assertSingleProblem(this, field, code)
+})
+
+Then(/^結果の `isError` が `false` で、`problems` が、`field` が `([^`]+)`、`code` が `([^`]+)`、`candidates` が `([^`]+)` の 1 件になる$/u, function (this: World, field: string, code: string, candidates: string) {
+  assertSingleProblem(this, field, code)
+  assert.deepEqual(checkedOf(this).problems[0]?.candidates, JSON.parse(candidates))
 })
 
 Then(/^結果の `isError` が `false` で、`problems` の `code` が `([^`]+)` と `([^`]+)` の 2 件になる$/u, function (this: World, first: string, second: string) {

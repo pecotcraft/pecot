@@ -2,6 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { mock } from 'node:test'
 
 import { Given, type World } from '@cucumber/cucumber'
 
@@ -253,10 +254,9 @@ Given('作業ディレクトリの git の remote が `acme\\/other` を指し�
 })
 
 Given('GitHub に接続できない', function (this: World) {
-  const { fetch } = globalThis
-  globalThis.fetch = () => Promise.reject(new Error('GitHub に接続した'))
+  const blocked = mock.method(globalThis, 'fetch', () => Promise.reject(new Error('GitHub に接続した')))
   stateOf(this).closers.push(() => {
-    globalThis.fetch = fetch
+    blocked.mock.restore()
   })
 })
 

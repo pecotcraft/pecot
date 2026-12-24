@@ -369,31 +369,7 @@ entries:
           base: main
         note: 'Issue 7 のブランチを main から作ってよいかを確かめます。'
     default_notes: {}
-    behaviors:
-      - id: PW-BRANCH-CHECK-01
-        pattern: event
-        statement: '前提が済んだ Issue の値を受けると、GitHub を読み書きせずに、`base` が開発ブランチかを見て `problems` を返します'
-      - id: PW-BRANCH-CHECK-02
-        pattern: event
-        statement: '前提の上にスタックできる Issue の値を受けると、`stacked_on` にスタック先を入れ、`base` が前提のブランチでなければ `base-mismatch` の項目を返します'
-      - id: PW-BRANCH-CHECK-03
-        pattern: unwanted
-        statement: 'もし前提が着手を許さないか、Issue が閉じているなら、`prerequisite-open` か `issue-closed` の項目を返します'
-      - id: PW-BRANCH-CHECK-04
-        pattern: unwanted
-        statement: 'もしブランチ名が `/<Issue の番号>` で終わらないなら、`branch-name` の項目を返します'
-      - id: PW-BRANCH-CHECK-05
-        pattern: unwanted
-        statement: 'もし `directory`（省くとセッションのディレクトリ）の git remote が Issue のリポと違うなら、`repository-mismatch` の項目を返します'
-      - id: PW-BRANCH-CHECK-06
-        pattern: unwanted
-        statement: 'もし Issue のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
-      - id: PW-BRANCH-CHECK-07
-        pattern: unwanted
-        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、読むツールを `read-required` の項目で案内します'
-      - id: PW-BRANCH-CHECK-08
-        pattern: unwanted
-        statement: 'もし開発ブランチから作るのに `base` を省くなら、開発ブランチを `candidates` に入れた `required` の項目を返します'
+    behaviors: []
   PW-ISSUE-CHECK:
     summary: '公式の MCP の `issue_write` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:

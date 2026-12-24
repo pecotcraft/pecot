@@ -1,5 +1,4 @@
 // Issue と PR を公式の MCP で読み取った結果の前提。作業の Issue は `#7`、前提の Issue は `#5`、その PR は `#11`
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
 import { Given, type World } from '@cucumber/cucumber'
 
 import { stateOf } from './common-tools-world.js'
