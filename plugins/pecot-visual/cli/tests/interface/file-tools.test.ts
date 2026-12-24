@@ -446,7 +446,7 @@ describe('file_validate', () => {
     thenStepSync('通知が必須の項目の不足と語彙の参照元と slide_sync の案内を含む', () => {
       expect(notice).toContain('required property \'category\'')
       expect(notice).toContain('layout_categories')
-      expect(notice).toContain('relinking node_modules with slide_sync (node_modules_only: true)')
+      expect(notice).toContain('relinking node_modules with slide_sync refreshes')
     })
   })
 

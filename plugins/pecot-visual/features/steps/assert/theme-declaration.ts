@@ -165,5 +165,5 @@ Then(/^結果の `detail` に、誤りのある行番号と、`(\/work\/talk\/re
 })
 
 Then('結果の `detail` に、テーマを参照していないことと、テーマを指定する方法が記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /does not reference a theme[\s\S]*slide_sync with theme: /)
+  assert.match(detailOf(this), /does not reference a theme[\s\S]*dependencies of package\.json, set theme in slides\.md/)
 })

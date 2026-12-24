@@ -32,7 +32,6 @@ component cli/tests/hooks/src/hooks-definitions.test.ts
 component cli/tests/hooks/src/pecot-gitignore-ensure.test.ts
 component cli/tests/hooks/src/pecot-state-write-convention.test.ts
 component cli/tests/mcp/
-system cli/tests/mcp/app-create.test.ts
 component cli/tests/parity/
 component-integration cli/tests/parity/setup.test.ts
 component cli/tests/skills/

@@ -357,7 +357,7 @@ describe('slide_page の引数検証', () => {
 })
 
 describe('slide_page のテーマの失敗', () => {
-  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、slide_sync の node_modules_only を案内する', async () => {
+  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、slide_sync の呼び出しを案内する', async () => {
     await explains('`slide_page` ツールのテーマが張られていない場合のテストです。テーマを張っていない場合は、`theme-unlinked` のエラーと `slide_sync` の案内を返し、ファイルを作らないことを確認します。')
     const directory = givenStepSync('テーマを張っていない Slidev のプロジェクトを作ってある', () => makeProjectDirectory({ link: false }))
 
@@ -368,10 +368,9 @@ describe('slide_page のテーマの失敗', () => {
       expect(dataOf(result)['event']).toBe('slide.page.error')
       expect(structuredOf(result)['kind']).toBe('theme-unlinked')
     })
-    thenStepSync('detail に slide_sync と node_modules_only の案内が含まれ、結果の項目は detail・event・kind だけになる', () => {
+    thenStepSync('detail に slide_sync の案内が含まれ、結果の項目は detail・event・kind だけになる', () => {
       const detail = textOf(dataOf(result)['detail'])
-      expect(detail).toContain('slide_sync')
-      expect(detail).toContain('node_modules_only: true')
+      expect(detail).toContain('call slide_sync with dir: ')
       expect(Object.keys(structuredOf(result)).toSorted(compareStrings)).toEqual(['detail', 'event', 'kind'])
     })
     thenStepSync('pages/ にファイルが作られていない', () => {
@@ -398,8 +397,8 @@ describe('slide_page のテーマの失敗', () => {
     })
   })
 
-  it('theme: none で宣言も無い Slidev のプロジェクトは theme-none で、slide_sync の theme を案内する', async () => {
-    await explains('`slide_page` ツールのテーマの指定のテストです。`theme: none` で宣言も存在しない場合に、`theme-none` のエラーと `slide_sync` の `theme` の案内を返し、ファイルを作らないことを確認します。')
+  it('theme: none で宣言も無い Slidev のプロジェクトは theme-none で、テーマの指定の方法を案内する', async () => {
+    await explains('`slide_page` ツールのテーマの指定のテストです。`theme: none` で宣言も存在しない場合に、`theme-none` のエラーと テーマの指定の方法の案内を返し、ファイルを作らないことを確認します。')
     const directory = givenStepSync('slides.md を theme: none に書き換えた Slidev のプロジェクトを作ってある', () => {
       const directory = makeProjectDirectory()
       writeFileSync(path.join(directory, 'slides.md'), '---\ntheme: none\n---\n', 'utf8')
@@ -408,9 +407,9 @@ describe('slide_page のテーマの失敗', () => {
 
     const result = await whenStep('theme: none の状態で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
 
-    thenStepSync('theme-none のエラーが返り、detail に theme を指定した slide_sync の案内が含まれる', () => {
+    thenStepSync('theme-none のエラーが返り、detail に テーマの指定の方法の案内が含まれる', () => {
       expect(structuredOf(result)['kind']).toBe('theme-none')
-      expect(textOf(dataOf(result)['detail'])).toContain('slide_sync with theme: <theme-spec>')
+      expect(textOf(dataOf(result)['detail'])).toContain('dependencies of package.json, set theme in slides.md')
     })
     thenStepSync('pages/ にファイルが作られていない', () => {
       expect(pageFilesOf(directory)).toEqual([])

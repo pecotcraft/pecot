@@ -1925,22 +1925,13 @@
     },
     {
       "deprecated": false,
-      "description": "Syncs an existing Slidev project. A pre-migration Slidev project (one that holds a copy of the template; slide_dev and others stop with theme-none) is moved to a form that references the theme given by `theme`. Files that came from the template are deleted, and the work area (slides.md / pages/*.md / public/slides/) is kept. The deleted names are returned in migration.removed. A migrated Slidev project that references a theme (theme: in slides.md points to the theme in dependencies of package.json) fetches the theme at the version in the dependency and relinks node_modules, and aligns the generated files (vite.config.ts, start.mjs) with the current content of the plugin. Other files are left unchanged. To raise the theme version, rewrite the #<tag> of the dependency in package.json before calling. Returns the presentation categories (categories), the list of selectable layouts (layouts), and the lint result of the whole deck after the sync. A running slide_dev must be stopped with stop: true and started again.",
+      "description": "Fetches the theme at the version in dependencies of package.json and relinks node_modules of an existing Slidev project. Also aligns the generated files (vite.config.ts, start.mjs) with the current content of the plugin. Other files are left unchanged. The Slidev project must reference a theme: theme in slides.md names a package in dependencies of package.json, given as `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<path>`. To raise the theme version, rewrite the #<tag> of the dependency in package.json before calling. Returns the presentation categories (categories), the list of selectable layouts (layouts), and the lint result of the whole deck after the sync. A running slide_dev must be stopped with stop: true and started again.",
       "hidden": false,
       "id": "PV-SLIDE-SYNC",
       "input": {
         "properties": {
           "dir": {
             "description": "Absolute path of the Slidev project to sync. Relative paths are not accepted. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
-            "type": "string"
-          },
-          "node_modules_only": {
-            "default": false,
-            "description": "Only relink node_modules. The theme in package.json is fetched first, then linked (no network access if it is already fetched). A migrated Slidev project that references a theme behaves the same even when this is omitted. The generated files (vite.config.ts, start.mjs) are also aligned with the current content of the plugin. Cannot be specified together with theme",
-            "type": "boolean"
-          },
-          "theme": {
-            "description": "Theme the pre-migration Slidev project should reference: `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<absolute path>`. Required for a pre-migration Slidev project (one that holds a copy of the template). Not used for a migrated Slidev project",
             "type": "string"
           }
         },
@@ -1963,9 +1954,7 @@
                 "event",
                 "dir",
                 "nodeModulesTarget",
-                "nodeModulesOnly",
                 "theme",
-                "migration",
                 "categories",
                 "layouts",
                 "lint"
@@ -2179,68 +2168,33 @@
               "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",
               "type": "string"
             },
-            "migration": {
-              "anyOf": [
-                {
-                  "additionalProperties": false,
-                  "properties": {
-                    "removed": {
-                      "description": "Names of the files from the template that were deleted",
-                      "items": {
-                        "type": "string"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "removed"
-                  ],
-                  "type": "object"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Result of moving a pre-migration Slidev project onto the theme, or null when it was not moved (success only)"
-            },
-            "nodeModulesOnly": {
-              "description": "Whether only node_modules was relinked (success only)",
-              "type": "boolean"
-            },
             "nodeModulesTarget": {
               "description": "Where node_modules of the Slidev project links to (success only)",
               "type": "string"
             },
             "theme": {
-              "anyOf": [
-                {
-                  "additionalProperties": false,
-                  "properties": {
-                    "directory": {
-                      "description": "Absolute path of the theme root",
-                      "type": "string"
-                    },
-                    "name": {
-                      "description": "Package name of the theme",
-                      "type": "string"
-                    },
-                    "spec": {
-                      "description": "Theme specification in the dependencies of package.json",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "spec",
-                    "directory"
-                  ],
-                  "type": "object"
+              "additionalProperties": false,
+              "description": "Theme the Slidev project references (success only)",
+              "properties": {
+                "directory": {
+                  "description": "Absolute path of the theme root",
+                  "type": "string"
                 },
-                {
-                  "type": "null"
+                "name": {
+                  "description": "Package name of the theme",
+                  "type": "string"
+                },
+                "spec": {
+                  "description": "Theme specification in the dependencies of package.json",
+                  "type": "string"
                 }
+              },
+              "required": [
+                "name",
+                "spec",
+                "directory"
               ],
-              "description": "Theme the Slidev project references, or null when it references none (success only)"
+              "type": "object"
             },
             "warnings": {
               "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted",

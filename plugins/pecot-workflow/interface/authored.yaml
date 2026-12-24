@@ -17,7 +17,7 @@ entries:
     constraints: []
     details:
       - 'MCP の Multi Round-Trip Requests の形で、2 回の呼び出しに分けて動作します。1 回目の結果は `input_required` で、URL モードの elicitation の要求と `requestState` を含みます。クライアントは、利用者が URL を開いた後に、同じ引数と `requestState` でツールを呼び直します。'
-      - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限、登録先に variable `PECOT_WORKFLOW_APP_CLIENT_ID` が無いことを確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
+      - '1 回目の呼び出しでは、`repos` の形と持ち主、gh のログインの権限を確かめます。登録先と組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が無いことも確かめます。問題が無ければ、手元で HTTP サーバを起動し、ブラウザを App の作成画面に転送するページの URL を提示します。この時点では App を作成しません。'
       - '組織の作成画面は `https://github.com/organizations/<owner>/settings/apps/new` です。個人のアカウントの作成画面は `https://github.com/settings/apps/new` です。App の manifest は同梱の雛形から作成します。'
       - '利用者が作成画面で App を作成すると、GitHub は一時コードと `state` をクエリに含めて、手元の HTTP サーバへリダイレクトします。呼び直しでは、`state` の一致を確かめます。その後、`POST /app-manifests/{code}/conversions` で一時コードを client ID と秘密鍵に交換します。'
       - '`registration` が `organization` のときは、組織の Actions に鍵を 1 組登録します。鍵は variable `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` です。公開先には `repos` のリポを選びます。GitHub Free の組織では、private のリポのワークフローが組織の secret を読めません。そのため、private のリポにはリポの Actions に鍵を登録します。'
@@ -40,7 +40,7 @@ entries:
       - kind: invalid-input
         when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。`owner_type` が `user` で、`registration` に `organization` を渡したときと、ほかの引数の誤りも含みます。'
       - kind: preflight-failed
-        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りないか、登録先に `PECOT_WORKFLOW_APP_CLIENT_ID` が既にあります。'
+        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りません。登録先か組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が既にあるときも含みます。'
       - kind: github-auth
         when: 'gh のログインのトークンで、GitHub の認証に失敗しました。'
       - kind: github-not-found
@@ -67,7 +67,7 @@ entries:
         what: '手元で HTTP サーバを起動し、GitHub からのリダイレクトを受信します。呼び直しの後か、URL を提示してから 10 分が過ぎた後に停止します。'
       - target: github
         kind: read
-        what: '組織の membership とプラン、リポの権限と visibility、登録先の variable `PECOT_WORKFLOW_APP_CLIENT_ID` を読みます。'
+        what: '組織の membership とプラン、リポの権限と visibility を読みます。登録先と組織の鍵の公開先のリポでは、`PECOT_WORKFLOW_APP_*` の鍵の有無も読みます。'
       - target: github
         kind: write
         what: '一時コードを交換し、作成した App の鍵を受け取ります。REST API で、組織かリポの Actions の variable と secret を作成します。'
@@ -87,46 +87,7 @@ entries:
     default_notes:
       registration: '`owner_type` が `organization` のときは `organization`、`user` のときは `repository` です。'
       name: '`pecot-workflow-<repos の持ち主>` です。'
-    behaviors:
-      - id: PW-APP-CREATE-01
-        pattern: event
-        statement: '`owner_type` に `organization` を渡すと、App を作成し、組織の Actions に鍵を 1 組登録して `repos` を公開先にします'
-      - id: PW-APP-CREATE-02
-        pattern: ubiquitous
-        statement: '常に、秘密鍵を結果と失敗の文に含めず、登録先の公開鍵で暗号化して送ります'
-      - id: PW-APP-CREATE-03
-        pattern: event
-        statement: 'GitHub Free の組織の private のリポを `repos` に渡すと、そのリポを組織の鍵の公開先に含めず、リポの Actions に鍵を登録します'
-      - id: PW-APP-CREATE-04
-        pattern: event
-        statement: '`owner_type` に `user` を渡すと、ブラウザを個人のアカウントの App の作成画面に転送するページの URL を提示し、リポの Actions に鍵を登録します'
-      - id: PW-APP-CREATE-05
-        pattern: unwanted
-        statement: 'もしクライアントが URL モードを宣言していないなら、URL を提示せずに `elicitation-unsupported` の `preflight-failed` の失敗を返します'
-      - id: PW-APP-CREATE-06
-        pattern: unwanted
-        statement: 'もし `repos` が空か、形の誤りか持ち主の違うリポを含むなら、URL を提示せずに `invalid-repos` の `invalid-input` の失敗を返します'
-      - id: PW-APP-CREATE-07
-        pattern: unwanted
-        statement: 'もし gh のログインに組織の owner・組織の鍵に要る `admin:org`・リポの admin のどれかが欠けるなら、`permission-missing` の失敗を返します'
-      - id: PW-APP-CREATE-08
-        pattern: unwanted
-        statement: 'もし登録先か組織の鍵の公開先のリポに `PECOT_WORKFLOW_APP_*` が既にあるなら、URL を提示せずに `already-registered` の失敗を返します'
-      - id: PW-APP-CREATE-09
-        pattern: unwanted
-        statement: 'もし利用者が作成画面の URL を開くことを拒否したなら、鍵を登録せずに、`problems` に `declined` を含めて、`kind` が `aborted` の失敗を返します'
-      - id: PW-APP-CREATE-10
-        pattern: unwanted
-        statement: 'もし URL の提示から 10 分のうちにリダイレクトが届かないなら、鍵を登録せずに、App の削除の手順と `timeout` の `other` の失敗を返します'
-      - id: PW-APP-CREATE-11
-        pattern: unwanted
-        statement: 'もしリダイレクトの `state` が送った値と一致しないなら、一時コードを交換せずに `state-mismatch` の `other` の失敗を返します'
-      - id: PW-APP-CREATE-12
-        pattern: unwanted
-        statement: 'もし一時コードを交換できないなら、鍵を登録せずに、App の削除の手順と `conversion-failed` の `github-api` の失敗を返します'
-      - id: PW-APP-CREATE-13
-        pattern: unwanted
-        statement: 'もし鍵の登録が失敗したなら、登録済みの鍵と、秘密鍵の作り直しの手順を含む `register-failed` の `partial-failure` の失敗を返します'
+    behaviors: []
   PW-BOARD-CHECK:
     summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
@@ -1446,7 +1407,7 @@ entries:
     details:
       - 'アクティブな設定ファイルに保存してある、Epic を集めるリポジトリを `value` に入れて返します。未設定のときは、`value` を入れません。'
       - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
-      - '`key` を省くと、設定の名前・host・所有者・番号・`aggregation_repo` を `project` に、リポジトリごとのブランチを `repositories` に入れます。'
+      - '`key` を省くと、設定の名前・host・所有者・番号・`aggregation_repo` を `project` に、リポジトリごとのブランチを `repositories` に入れます。使用中の設定ファイルの絶対パスを `configPath` に入れます。'
       - '`key` を渡したときの成功の結果の文は、Epic を集めるリポジトリの `owner/repo` です。未設定のときは `none` です。'
     stdin: none
     output:
@@ -1457,6 +1418,7 @@ entries:
         value: 'キーの値です。未設定のときと、`key` を省いたときは入りません。'
         project: '`key` を省いたときだけ入ります。設定の名前（`name`）・`host`・`owner`・`number`・`aggregation_repo`（未設定は `null`）です。'
         repositories: '`key` を省いたときだけ入ります。登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch` を持ちます。ブランチの未設定は `null` です。'
+        configPath: '`key` を省いたときだけ入ります。使用中の設定ファイルの絶対パスです。'
     diagnostics: default
     environment: []
     exit_status:
@@ -1503,81 +1465,6 @@ entries:
       - id: PW-PROJECT-GET-05
         pattern: event
         statement: '`key` を省いて呼ぶと、アクティブなプロジェクトの要約を `project` に、登録したリポジトリのブランチを `repositories` に入れます'
-  PW-PROJECT-LINK:
-    summary: プロジェクトの設定ファイルに、リポジトリを足すか更新します。GitHub のボードにはつなぎません。
-    arguments:
-      develop_branch: '開発ブランチの名前です。'
-      repo: 'リポジトリの名前です。`owner/repo` の形で渡します。'
-      release_branch: 'リリースブランチの名前です。'
-    constraints: []
-    details:
-      - 'アクティブなプロジェクトの設定ファイルに、リポジトリを足します。GitHub を読み書きしません。'
-      - 'リポジトリを GitHub のボードにつなぐのは、github-ops の `project-link` の操作です。'
-      - '登録済みのリポジトリでは、渡した引数の設定だけを更新します。'
-      - 'リポジトリの所有者は、プロジェクトの所有者と一致していなければなりません。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        repository: '設定に足した（変えた）リポジトリです。`owner/repo` の形です。'
-        projectNumber: 'アクティブなプロジェクトの番号です。'
-        change: '設定がどうなったかです。`create`（リポジトリを足した）か `update`（項目を変えた）です。'
-        configPath: 'プロジェクトの設定ファイルのパスです。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
-      - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
-      - kind: invalid-input
-        when: 'リポジトリが `owner/repo` の形でないか、所有者がプロジェクトの所有者と違います。'
-      - kind: invalid-input
-        when: '`repo` が無いか、ほかの引数の誤りがあります。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'アクティブな設定ファイルを読みます。'
-      - target: file
-        kind: destructive
-        what: 'アクティブな設定ファイルに、リポジトリを足すか更新します。'
-    prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
-    idempotent: true
-    examples:
-      - arguments:
-          repo: example-org/my-repo
-        note: 'リポジトリを登録します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-LINK-01
-        pattern: event
-        statement: '未登録のリポジトリを渡すと、GitHub に要求を送らずに、設定ファイルだけに足します'
-      - id: PW-PROJECT-LINK-02
-        pattern: event
-        statement: '未登録のリポジトリを足すと、渡した引数の値を設定ファイルに書きます'
-      - id: PW-PROJECT-LINK-03
-        pattern: event
-        statement: '登録済みのリポジトリを渡すと、渡した引数の値だけを更新します'
-      - id: PW-PROJECT-LINK-13
-        pattern: unwanted
-        statement: 'もしリポジトリの所有者がプロジェクトの所有者と違うなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-14
-        pattern: unwanted
-        statement: 'もしリポジトリが `owner/repo` の形でないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-15
-        pattern: unwanted
-        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
   PW-PROJECT-LIST:
     summary: 使えるプロジェクトを一覧します。
     constraints: []
@@ -1624,159 +1511,6 @@ entries:
       - id: PW-PROJECT-LIST-03
         pattern: event
         statement: '設定ファイルが 1 つも無いと、`projects` を空の配列にして返します'
-  PW-PROJECT-SET:
-    summary: 設定のキーに値を入れます。キーは Epic を集めるリポジトリ（`aggregation_repo`）です。
-    arguments:
-      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。'
-      value: 'Epic を集めるリポジトリです。`owner/repo` の形で渡します。'
-      yes: '既にある値を、確認なしで上書きするかどうかです。上書きの知らせは、`warnings` に入ります。'
-    constraints: []
-    details:
-      - 'Epic を集めるリポジトリを、アクティブなプロジェクトの設定ファイルに保存します。'
-      - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
-      - '`issue_check` は、`kind` が `epic` の Issue の作り先を、保存したリポジトリと比べます。'
-      - '違う値を上書きするときは、必ず `warnings` に 1 つ入れます。'
-      - '`yes` は、その知らせから確認の案内を省くだけです。'
-      - '既に保存してある値と同じ値を渡すと、何も変えずに、`change` を `unchanged` にして成功を返します。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        key: '設定したキーです。今は `aggregation_repo` だけです。'
-        value: '実行後のキーの値です。'
-        previous: '実行前のキーの値です。未設定だったときは入りません。'
-        change: '設定がどうなったかです。`create`（未設定だった）・`update`（値を置き換えた）・`unchanged`（既に同じ値だった）のどれかです。'
-        configPath: 'アクティブなプロジェクトの設定ファイルの絶対パスです。`change` がどれでも入ります。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: invalid-input
-        when: '値が `owner/repo` の形ではありません。'
-      - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
-      - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
-      - kind: invalid-input
-        when: '`key` か `value` がありません。`key` が `aggregation_repo` でないときと、ほかの引数の誤りも含みます。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'アクティブな設定ファイルを読みます。'
-      - target: file
-        kind: destructive
-        what: 'アクティブな設定ファイルに `aggregation_repo` を書きます。'
-    prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
-    idempotent: true
-    examples:
-      - arguments:
-          key: aggregation_repo
-          value: example-org/roadmap
-        note: 'Epic を集めるリポジトリを設定します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-SET-01
-        pattern: event
-        statement: '未設定の状態で値を渡すと、設定ファイルに書きます'
-      - id: PW-PROJECT-SET-02
-        pattern: event
-        statement: '未設定の状態で値を渡すと、結果の `change` を `create` にします'
-      - id: PW-PROJECT-SET-03
-        pattern: event
-        statement: '既にある値と同じ値を渡すと、結果の `change` を `unchanged` にします'
-      - id: PW-PROJECT-SET-04
-        pattern: unwanted
-        statement: 'もし既にある値と違う値を渡したなら、上書きの知らせを `warnings` に入れます'
-      - id: PW-PROJECT-SET-05
-        pattern: event
-        statement: '`yes` を付けて上書きすると、上書きの知らせから確認の案内を省きます'
-      - id: PW-PROJECT-SET-06
-        pattern: unwanted
-        statement: 'もし値が `owner/repo` の形でないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-SET-07
-        pattern: unwanted
-        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
-      - id: PW-PROJECT-SET-08
-        pattern: unwanted
-        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
-  PW-PROJECT-UNSET:
-    summary: 設定のキーの値を消します。キーは Epic を集めるリポジトリ（`aggregation_repo`）で、消した後で Epic を作るには、引数 `repo` が要ります。
-    arguments:
-      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。'
-    constraints: []
-    details:
-      - 'アクティブなプロジェクトの設定ファイルから、Epic を集めるリポジトリを消します。'
-      - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
-      - '未設定の値を消しても、何も変えずに、`change` を `unchanged` にして成功を返します。'
-      - '消した後は、`issue_check` が Epic の作り先を比べません。作り先は `owner`・`repo` で決めます。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        key: '消したキーです。今は `aggregation_repo` だけです。'
-        previous: '実行前のキーの値です。未設定だったときは入りません。'
-        change: '設定がどうなったかです。`delete`（キーを消した）か `unchanged`（もともと未設定だった）です。'
-        configPath: 'アクティブなプロジェクトの設定ファイルの絶対パスです。`change` がどれでも入ります。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
-      - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
-      - kind: invalid-input
-        when: '`key` がありません。`key` が `aggregation_repo` でないときと、知らない引数などほかの引数の誤りも含みます。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'アクティブな設定ファイルを読みます。'
-      - target: file
-        kind: destructive
-        what: 'アクティブな設定ファイルから `aggregation_repo` を消します。'
-    prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
-    idempotent: true
-    examples:
-      - arguments:
-          key: aggregation_repo
-        note: 'Epic を集めるリポジトリの設定を消します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-UNSET-01
-        pattern: event
-        statement: '値を設定していると、設定ファイルから消します'
-      - id: PW-PROJECT-UNSET-02
-        pattern: event
-        statement: '値を設定していると、結果の `change` を `delete` にし、消した値を `previous` に入れます'
-      - id: PW-PROJECT-UNSET-03
-        pattern: event
-        statement: '未設定だと、結果の `change` を `unchanged` にします'
-      - id: PW-PROJECT-UNSET-04
-        pattern: unwanted
-        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
-      - id: PW-PROJECT-UNSET-05
-        pattern: unwanted
-        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
   PW-SESSION-FINISH:
     summary: マージ済みの PR の手元の後片付けをします。待っている Issue の判定の変化と、スタックし直す Issue を返します。GitHub を読み書きしません。
     arguments:

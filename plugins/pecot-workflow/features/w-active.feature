@@ -133,3 +133,6 @@ Feature: w-active
 
   @req-w-active-012
   Rule: w-plan-reviewer は、計画に Rules が必要かどうかを、w-active と同じ「Rules が不要な変更」の一覧で判定する
+
+  @req-w-active-013
+  Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける

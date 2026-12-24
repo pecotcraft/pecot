@@ -50,25 +50,3 @@ export function slidesMdSource(input: Readonly<SlidesMdInput>): string {
   const body = rest.map(name => `\n---\nsrc: ./pages/${name}.md\n---`).join('\n')
   return `${frontmatter}\n${body === '' ? '' : `${body}\n`}`
 }
-
-/**
-既存の slides.md の frontmatter の `theme:` の値だけを書き換える。
-行が無ければ frontmatter の先頭に足し、frontmatter が無ければ作る。改行は元の slides.md に合わせる。
-*/
-export function setSlidesTheme(source: string, theme: string): string {
-  const eol = source.includes('\r\n') ? '\r\n' : '\n'
-  const themeLine = `theme: ${yamlScalar(theme)}`
-  // 各行は、CRLF のとき末尾に `\r` を残したまま扱う。
-  const lines = source.split('\n')
-  const opening = lines.at(0) ?? ''
-  const closing = lines.findIndex((line, index) => index > 0 && line.trimEnd() === '---')
-  const hasFrontmatter = closing !== -1 && opening.trimEnd() === '---'
-  if (!hasFrontmatter) return `---${eol}${themeLine}${eol}---${eol}${source}`
-
-  const themeIndex = lines.findIndex((line, index) => index > 0 && index < closing && /^theme[ \t]*:/u.test(line))
-  const entry = `${themeLine}${opening.endsWith('\r') ? '\r' : ''}`
-  const updated = themeIndex === -1
-    ? [opening, entry, ...lines.slice(1)]
-    : lines.map((line, index) => (index === themeIndex ? entry : line))
-  return updated.join('\n')
-}

@@ -504,7 +504,6 @@ describe('START_SCRIPT_SOURCE', () => {
     const source = whenStepSync('start.mjs の中身を取り出す', () => definition)
     thenStepSync('sync の案内を標準エラー出力へ表示し、exit 1 で終了する内容が含まれる', () => {
       expect(source).toContain('slide_sync tool with dir:')
-      expect(source).toContain('node_modules_only: true')
       expect(source).toContain('console.error')
       expect(source).toContain('console.error(\'error: @slidev/cli not found')
       expect(source).toContain('console.error(\'  call the slide_sync tool with dir:')

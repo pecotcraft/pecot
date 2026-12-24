@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, stateOf } from './common-tools-world.js'
+import { callLines, expandText, stateOf } from './common-tools-world.js'
 
 const PROBLEM = z.looseObject({ field: z.string(), code: z.string(), message: z.string(), candidates: z.array(z.string()).optional() })
 const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional() })
@@ -53,7 +53,7 @@ Then(/^結果の `isError` が `false` で、`problems` の `code` が `([^`]+)`
 })
 
 Then('その `message` が次の文になる', function (this: World, expected: string) {
-  assert.equal(messageOf(this), expected)
+  assert.equal(messageOf(this), expandText(this, expected))
 })
 
 Then(/^その `message` の 1 行目が `([^`]+)` になる$/u, function (this: World, expected: string) {

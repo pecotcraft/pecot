@@ -10,7 +10,7 @@ import {
 } from '../../commands/slidev-project/theme.js'
 import type { SlideThemeDependencies } from '../../commands/slidev-project/theme.js'
 import { failureKindOf } from '../../domain/_shared/failure-kind.js'
-import { assertProjectDirectory } from '../../domain/slidev-project/lint.js'
+import { assertProjectDirectory } from '../../domain/slidev-project/project-directory.js'
 import { hasSlidesMd, projectDirectoryExists } from '../../infra/slidev-project/fs.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolDefinition } from '../server.js'

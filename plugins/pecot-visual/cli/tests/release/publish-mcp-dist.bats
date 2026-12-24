@@ -1115,7 +1115,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.kind)" "export-failed"
 }
 
-# npm の代役と、テーマを参照しない Slidev のプロジェクトと、要求のファイルを用意する。
+# npm の代役と、テーマを参照する Slidev のプロジェクトと、要求のファイルを用意する。
 prepare_sync_stub() {
     # インストールは単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
     mkdir -p "$T/bin"
@@ -1142,8 +1142,12 @@ for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-p
 STUB_NPM
     chmod +x "$T/bin/npm"
     mkdir -p "$T/talk"
-    printf -- '---\ntheme: none\n---\n\n# Fixture\n' > "$T/talk/slides.md"
-    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\",\"node_modules_only\":true}")"
+    printf -- '---\ntheme: "%s"\n---\n\n# Fixture\n' "$FIXTURE_THEME_NAME" > "$T/talk/slides.md"
+    # テーマの依存のインストールを省くため、依存の無いテーマを使用する。
+    cp -a "$FIXTURE_THEME_SOURCE" "$T/theme"
+    jq 'del(.dependencies)' "$FIXTURE_THEME_SOURCE/package.json" > "$T/theme/package.json"
+    printf '{"name":"talk","dependencies":{"%s":"file:%s"}}\n' "$FIXTURE_THEME_NAME" "$T/theme" > "$T/talk/package.json"
+    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\"}")"
 }
 
 # --- 8-3. 実行時依存を自動でインストールするとき、利用者の NODE_EXTRA_CA_CERTS をそのまま npm へ渡す ---

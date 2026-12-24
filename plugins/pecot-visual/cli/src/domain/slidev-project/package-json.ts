@@ -1,5 +1,5 @@
 // Slidev のプロジェクトの package.json を生成する。
-// テーマを 1 つ参照する package.json を作る（slide_create と、slide_sync のテーマへの移行）。
+// テーマを 1 つ参照する package.json を作る（slide_create）。
 
 export interface ProjectPackageJsonInput {
   /**
