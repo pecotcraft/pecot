@@ -75,10 +75,16 @@ def _uses(path: Path, job: str, action: str) -> list[dict[str, Any]]:
 
 
 def _path_filter_matches(file: str, pattern: str) -> bool:
-    """Actions の paths の `*`（/ を含まない）と `**`（/ を含む）だけを読む。"""
+    """Actions の paths の `*`（/ を含まない）と `**`（/ を含む）だけを読む。`/**/` は、間のディレクトリが無い場合にも当たる。"""
     regex = "".join(
-        ".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
-        for part in re.split(r"(\*\*|\*)", pattern)
+        "/(?:.*/)?"
+        if part == "/**/"
+        else ".*"
+        if part == "**"
+        else "[^/]*"
+        if part == "*"
+        else re.escape(part)
+        for part in re.split(r"(/\*\*/|\*\*|\*)", pattern)
     )
     return re.fullmatch(regex, file) is not None
 
