@@ -61,7 +61,7 @@ pecot-workflow の MCP ツール `pr_wait` を呼び出す。`pr_ref` は PR の
 
 | `outcome` | 次の手順 |
 |---|---|
-| `CI_PASSED` | Step 5 へ進む |
+| `CI_PASSED` | マージを待つ前に、Step 5 でレビューの指摘を読む |
 | `CI_FAILED` | 公式の MCP の `pull_request_read`（`get_check_runs`）で失敗した check を、`get_job_logs` でそのログを読む。PR の変更が原因のものだけ修正して push し、待ち直す。関係ない失敗は利用者に伝えて止まる |
 | `NO_CHECKS` | CI の無いリポとみなし、その旨を伝えて Step 5 へ進む |
 | `CONFLICTING` | 別のブランチの上にスタックしたブランチでは `pr_restack` でスタックし直し、ほかのブランチでは base の新しい先頭へ rebase して push し、待ち直す |
