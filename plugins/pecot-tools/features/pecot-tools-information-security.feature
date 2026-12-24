@@ -1,6 +1,6 @@
 Feature: 情報セキュリティ
 
-  @req-pecot-tools-security-001
+  @req-pecot-tools-information-security-001
   Rule: pecot-tools は、- で始まる値と、制御文字を含む値を拒否する
 
     @component-integration
@@ -24,7 +24,7 @@ Feature: 情報セキュリティ
       Then isError が true で、kind が invalid-input になる
       Then awscli は起動されない
 
-  @req-pecot-tools-security-002
+  @req-pecot-tools-information-security-002
   Rule: pecot-tools は、応答の資格情報を置き換える
 
     @component-integration
