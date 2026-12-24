@@ -158,7 +158,7 @@ const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp と、Rule に合意し直したツールは空。
 */
 const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
-  aws_sts_get_caller_identity: ['PT-AWS-STS-GET-CALLER-IDENTITY-01'],
+  aws_sts_get_caller_identity: [],
   aws_lambda_list_functions: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-01'],
   aws_lambda_get_function_configuration: ['PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01'],
   aws_lambda_list_event_source_mappings: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01'],
@@ -167,7 +167,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_logs_get_log_events: ['PT-AWS-LOGS-GET-LOG-EVENTS-01'],
   aws_logs_filter_log_events: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-01'],
   aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
-  aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
+  aws_sqs_list_queues: [],
   aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
   aws_athena_start_query_execution: [],
   aws_athena_get_query_execution: [],
@@ -213,7 +213,7 @@ const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly s
   { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
   { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
   { name: 'aws_scheduler_list_schedules', ids: [], fixture: 'paginated-schedules' },
-  { name: 'aws_sqs_list_queues', ids: ['PT-AWS-SQS-LIST-QUEUES-02'] },
+  { name: 'aws_sqs_list_queues', ids: [] },
 ]
 
 const fakeAws = useFakeAws()

@@ -1525,13 +1525,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-SQS-LIST-QUEUES-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `sqs list-queues` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-SQS-LIST-QUEUES-02
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-SSO-LOGIN:
     summary: AWS SSO のデバイス認可を始め、確認用の URL とユーザーコードを返します。
     arguments:
@@ -1729,10 +1723,7 @@ entries:
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
-    behaviors:
-      - id: PT-AWS-STS-GET-CALLER-IDENTITY-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `sts get-caller-identity` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+    behaviors: []
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。`not-allowed` と `invalid-input` は、awscli を動かす前に拒んだ失敗です。ほかに `timeout`・`awscli-missing` と、awscli の失敗の種別があります。'

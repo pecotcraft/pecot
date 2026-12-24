@@ -240,6 +240,15 @@ Feature: 外部インタフェース
         """
       Then どちらの結果も、kind が auth-missing になる
 
+    @system-integration
+    Scenario: = を含む出力先は、awscli の構文エラーにならない
+      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/", "region": "ap-northeast-1"}}
+        """
+      Then isError が true で、kind が auth-missing になる
+
     @component-integration
     Scenario: 入れ子の配列の入力は、awscli に 1 つの JSON の引数として渡る
       Given MCP のクライアントが、pecot-tools のサーバに接続している
