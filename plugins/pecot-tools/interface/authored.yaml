@@ -1423,9 +1423,6 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors:
-      - id: PT-AWS-SCHEDULER-LIST-SCHEDULES-01
-        pattern: event
-        statement: '引数なしで呼ぶと、awscli の `scheduler list-schedules` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
       - id: PT-AWS-SCHEDULER-LIST-SCHEDULES-02
         pattern: event
         statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
