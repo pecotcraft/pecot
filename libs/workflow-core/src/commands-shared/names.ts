@@ -44,6 +44,7 @@ export const COMMAND_VERBS: readonly CommandWord[] = [
   { name: 'show', meaning: '1 件を出す', readOnly: true },
   { name: 'get', meaning: '設定の値を出す', readOnly: true },
   { name: 'check', meaning: '次の操作の前に確かめる。公式の MCP で書く値が決まりに合うかを確かめるのにも使う', readOnly: true },
+  { name: 'judge', meaning: '作業を始められるかを判定する', readOnly: true },
   { name: 'doctor', meaning: '導入に要る設定がそろっているかを確かめる', readOnly: true },
   { name: 'wait', meaning: '状態が変わるまで待ち、変わった後の状態を出す', readOnly: true },
   { name: 'install', meaning: 'ワークフローをリポに書き出す' },

@@ -1,4 +1,4 @@
-// 判定（Readiness）を JSON に出す形。GitHub を読まない値だけを置き、cli の board_show から辿れるようにする。
+// 判定（Readiness）を JSON に出す形。GitHub を読まない値だけを置き、cli の issue_judge から辿れるようにする。
 import { z } from 'zod'
 
 import { JSON_NULL } from '../domain/json-null.js'

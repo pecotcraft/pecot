@@ -1,4 +1,4 @@
-// board_show が受ける、公式の GitHub MCP の list_project_items の 1 ページ。Draft Issue は番号とリポを持たないので、どの項目も省略できる形にする
+// issue_judge が受ける、公式の GitHub MCP の list_project_items の 1 ページ。Draft Issue は番号とリポを持たないので、どの項目も省略できる形にする
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
 

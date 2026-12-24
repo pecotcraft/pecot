@@ -228,7 +228,7 @@ describe('readFiles', () => {
   it('読み込まれたファイルを決められないときは、build の入力を問い合わせる project を空にする', async () => {
     await explains('build の入力を問い合わせる project の求め方のテストです。写しの中を `Bash` で読んだ場合に、問い合わせる project を空で返すことを確認します。')
     const input = givenStepSync('写しの中を Bash で読み、MCP のツールも呼んだ stream-json がある', () => base({
-      stream: [init([PECOT_W]), call('mcp__plugin_pecot-w_pecot-workflow__board_show', {}), call('Bash', { command: `cat ${COPY}/README.md` }), RESULT],
+      stream: [init([PECOT_W]), call('mcp__plugin_pecot-w_pecot-workflow__issue_judge', {}), call('Bash', { command: `cat ${COPY}/README.md` }), RESULT],
     }))
     const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
     thenStepSync('空を返す', () => {
