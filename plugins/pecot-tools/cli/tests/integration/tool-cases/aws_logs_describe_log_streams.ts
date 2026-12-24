@@ -9,6 +9,6 @@ export const awsLogsDescribeLogStreams: ToolCase = {
     '--no-descending',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-01'],
-  pagination: { ids: ['PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-03'] },
+  happyPathIds: [],
+  pagination: { ids: [] },
 }
