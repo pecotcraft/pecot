@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, connect, expandText, readIfExists, snapshotOf, stateOf } from './common-tools-world.js'
+import { callLines, connect, expandText, readIfExists, stateOf } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
@@ -27,19 +27,17 @@ const CALLS = [
   'MCP のクライアントが `session_show` を `{"directory": "."}` で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21` で、`reads` にその結果を指定した入力で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21`、`repo` が `acme/demo` で、`reads` にその結果を指定した入力で呼び出す',
-  'クライアントが次の入力でツールを 1 行ずつ呼び出す',
-  'クライアントが `project_set` を `{"key": "aggregation_repo"}` で呼び出す',
+  'クライアントが `project_get` を `{"key": "foo"}` で呼び出す',
+  'クライアントが `issue_comment_check` を、`body` を省略して呼び出す',
   'クライアントが `project_list` を `{"repo": "invalid"}` で呼び出す',
   'クライアントが `issue_comment_check` を、`method` に `delete` を指定して呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "roadmap"}` で呼び出す',
   'クライアントが `app_create` を `{"repos": ["acme/a", "other/b"], "owner_type": "organization"}` で呼び出す',
   'MCP のクライアントが次の入力でツールを 1 行ずつ呼び出す',
   'MCP のクライアントが `project_get` を `{"key": "aggregation_repo"}` で呼び出す',
   'MCP のクライアントが `feat/demo/12` で `pr_restack` を呼び出す',
   'MCP のクライアントが次の表の入力でツールを呼び出す',
   'MCP のクライアントが `project_list` を `{}` で、`session_show` を `{"directory": "."}` で呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/new", "yes": true}` で呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/roadmap"}` で呼び出す',
+  'MCP のクライアントが `project_activate` を、`host` に `github.com` を指定して呼び出す',
   'エージェントが `project_get` を、`key` を省略した次の入力で呼び出す',
   'MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す',
   'MCP のクライアントが `project_activate` を、それぞれの形式の結果を `reads` に指定して呼び出す',
@@ -150,11 +148,6 @@ Then('どちらの detail も `invalid input: directory: ` で始まる', functi
   assert.deepEqual(prefixes, ['invalid input: directory: ', 'invalid input: directory: '])
 })
 
-Then(/^どの detail も `(.+)` になる$/u, function (this: World, detail: string) {
-  const { results } = stateOf(this)
-  assert.deepEqual(results.map(result => result.structuredContent['detail']), results.map(() => detail))
-})
-
 Then(/^detail が `([^`]+)` になる$/u, function (this: World, detail: string) {
   assert.equal(detailOf(this), expandText(this, detail))
 })
@@ -186,16 +179,6 @@ Then(/^isError が無く、warnings が `(\[.+\])` になる$/u, function (this:
   assert.deepEqual(succeeded(this).structuredContent['warnings'], STRINGS.parse(JSON.parse(warnings)))
 })
 
-Then('リポジトリのファイルは変更されない', function (this: World) {
-  const { project, snapshot } = stateOf(this)
-  assert.deepEqual(snapshotOf(project), snapshot)
-})
-
-Then('設定ファイルは変更されない', function (this: World) {
-  const { project, snapshot } = stateOf(this)
-  assert.deepEqual(snapshotOf(project), snapshot)
-})
-
 Then('どちらの detail も次の 2 行になり、`error: ` で始まらない', function (this: World, detail: string) {
   const { results } = stateOf(this)
   assert.ok(!detail.startsWith('error: '))
@@ -223,7 +206,7 @@ Then('structuredContent の最上位の outcome が `conflict`、conflicts が `
 })
 
 Then(/^isError が無く、最初の text が `([^`]+)` になる$/u, function (this: World, text: string) {
-  assert.equal(firstText(succeeded(this)), text)
+  assert.equal(firstText(succeeded(this)), expandText(this, text))
 })
 
 Then(/^structuredContent が (\{.+\}) を含む$/u, function (this: World, expected: string) {
@@ -250,12 +233,6 @@ Then('isError が無く、最初の text が `=== Projects ===` で、projects �
 Then('content の最後の text を JSON として読んだ値が、structuredContent と一致する', function (this: World) {
   const result = resultAt(this)
   assert.deepEqual(lastJson(result), result.structuredContent)
-})
-
-Then(/^warnings が `(\[.+\])` になり、文が `warning: ` で始まらない$/u, function (this: World, warnings: string) {
-  const expected = STRINGS.parse(JSON.parse(warnings))
-  assert.ok(expected.every(warning => !warning.startsWith('warning: ')))
-  assert.deepEqual(resultAt(this).structuredContent['warnings'], expected)
 })
 
 Then('isError が無く、結果に baseBranch が無い', function (this: World) {

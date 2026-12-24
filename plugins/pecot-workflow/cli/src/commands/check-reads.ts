@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { decideBoardMove } from '@pecot/workflow-core/domain/board-move.js'
 import type { BoardMove } from '@pecot/workflow-core/domain/board-move.js'
-import { getDevelopBranch, getOptionId, WORKFLOW_FIELD_NAME, workflowFieldId } from '@pecot/workflow-core/domain/config.js'
+import { findRepository, getDevelopBranch, getOptionId, WORKFLOW_FIELD_NAME, workflowFieldId } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { hasStarted, isDone, judgeReadiness } from '@pecot/workflow-core/domain/readiness.js'
@@ -12,7 +12,7 @@ import { issueReferenceKey, issueReferenceToCliReference } from '@pecot/workflow
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { configLookupFailure, findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
+import { configLookupFailure, configSourcePath, findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import type { CheckProblem } from './check-result.js'
 import { cardsOf, ISSUE_READ_GET, issueFactsOf, parseOfficial, PROJECTS_LIST_FIELDS, PROJECTS_LIST_ITEMS, projectFieldsOf, PULL_REQUEST_READ_GET, readIssueOf, readPullRequestOf } from './official-reads.js'
@@ -231,9 +231,22 @@ function stackUndecidedOf(request: Readonly<MoveRequest>, byHead: ReadonlyMap<st
 }
 
 /**
+develop_branch を追加する設定ファイルの案内。config は findConfigFor で選んだ設定
+*/
+export function missingDevelopBranchHint(config: ProjectConfig | undefined, { owner, repository }: Readonly<RepositoryReference>): string {
+  const name = `${owner}/${repository}`
+  const source = config === undefined ? undefined : configSourcePath(config)
+  if (config === undefined || source === undefined) return `develop_branch is not set for ${name} in the project config`
+  const change = findRepository(config, owner, repository) === undefined
+    ? `an entry with "owner": "${owner}", "name": "${repository}" and "develop_branch" to repositories`
+    : `"develop_branch" to the entry of ${name} in repositories`
+  return `develop_branch is not set for ${name}: add ${change} of ${source}`
+}
+
+/**
 スタックできるかを決めるのに足りない読み取りの案内
 */
-export function stackUndecidedHint(undecided: StackUndecided): string {
+export function stackUndecidedHint(undecided: StackUndecided, config: ProjectConfig | undefined): string {
   switch (undecided.kind) {
     case 'unread-pull-requests': {
       const names = undecided.pullRequests.map(pullRequest => `${repositoryFullName(pullRequest.repository)}#${String(pullRequest.number)}`).join(', ')
@@ -243,7 +256,7 @@ export function stackUndecidedHint(undecided: StackUndecided): string {
       return `find the open pull request whose head is ${undecided.branches.join(', ')} (list_pull_requests with head) and pass its pull_request_read (method get) result in reads.pull_requests to decide it`
     }
     case 'no-develop-branch': {
-      return `develop_branch is not set for ${repositoryFullName(undecided.repository)} in the project config`
+      return missingDevelopBranchHint(config, undecided.repository)
     }
   }
 }

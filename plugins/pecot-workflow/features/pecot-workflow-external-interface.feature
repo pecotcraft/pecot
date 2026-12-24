@@ -223,27 +223,24 @@ Feature: 外部インタフェース
   Rule: ツールは、入力チェックに違反する呼び出しは、実行せず拒否する
 
     @component-integration
-    Scenario: key が aggregation_repo でないと、設定ファイルを変更せず invalid-input になる
+    Scenario: key が aggregation_repo でないと、invalid-input になる
       Given MCP のクライアントが pecot-workflow のサーバに接続している
-      When クライアントが次の入力でツールを 1 行ずつ呼び出す
+      When クライアントが `project_get` を `{"key": "foo"}` で呼び出す
         """
         {"name": "project_get", "arguments": {"key": "foo"}}
-        {"name": "project_set", "arguments": {"key": "foo", "value": "acme/roadmap"}}
-        {"name": "project_unset", "arguments": {"key": "foo"}}
-        """
-      Then どの結果も isError が true で、kind が invalid-input になる
-      And どの detail も `invalid input: key: Invalid input: expected "aggregation_repo"` になる
-      And リポジトリのファイルは変更されない
-
-    @component-integration
-    Scenario: 必須の入力 value が無いと、invalid-input になる
-      Given MCP のクライアントが pecot-workflow のサーバに接続している
-      When クライアントが `project_set` を `{"key": "aggregation_repo"}` で呼び出す
-        """
-        {"name": "project_set", "arguments": {"key": "aggregation_repo"}}
         """
       Then isError が true で、kind が invalid-input になる
-      And detail が `invalid input: value: Invalid input: expected string, received undefined` になる
+      And detail が `invalid input: key: Invalid input: expected "aggregation_repo"` になる
+
+    @component-integration
+    Scenario: 必須の入力 body が無いと、invalid-input になる
+      Given MCP のクライアントが pecot-workflow のサーバに接続している
+      When クライアントが `issue_comment_check` を、`body` を省略して呼び出す
+        """
+        {"name": "issue_comment_check", "arguments": {"method": "add", "owner": "acme", "repo": "demo", "issue_number": 7}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      And detail が `invalid input: body: Invalid input: expected string, received undefined` になる
 
     @component-integration
     Scenario: repo が owner/repo の形式でないと、ツールを実行せず invalid-input になる
@@ -264,17 +261,6 @@ Feature: 外部インタフェース
         """
       Then isError が true で、kind が invalid-input になる
       And detail が `invalid input: method: ` で始まる 1 行になる
-
-    @component-integration
-    Scenario: aggregation_repo の値が owner/repo の形式でないと、設定ファイルを変更せず invalid-input になる
-      Given アクティブなプロジェクトの設定ファイルがある
-      When MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "roadmap"}` で呼び出す
-        """
-        {"name": "project_set", "arguments": {"key": "aggregation_repo", "value": "roadmap"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      And detail が `give aggregation_repo as owner/repo: 'roadmap'` になる
-      And 設定ファイルは変更されない
 
     @component-integration
     Scenario: repos の owner が一致しないと、GitHub App を作成せず invalid-input になる
@@ -298,7 +284,7 @@ Feature: 外部インタフェース
       When MCP のクライアントが次の入力でツールを 1 行ずつ呼び出す
         """
         {"name": "project_get", "arguments": {"key": "aggregation_repo"}}
-        {"name": "project_unset", "arguments": {"key": "aggregation_repo"}}
+        {"name": "project_get", "arguments": {}}
         """
       Then どちらの結果も isError が true で、kind が no-active-project になる
       And どちらの detail も次の 2 行になり、`error: ` で始まらない
@@ -353,9 +339,6 @@ Feature: 外部インタフェース
         | 設定済みの aggregation_repo | ツール        | 入力                                                 | 最初の text                                  | 含む値                                            |
         | `acme/roadmap`              | project_get   | {"key": "aggregation_repo"}                          | acme/roadmap                                 | {"key": "aggregation_repo", "value": "acme/roadmap"} |
         | 無い                        | project_get   | {"key": "aggregation_repo"}                          | none                                         | {"key": "aggregation_repo"}                       |
-        | 無い                        | project_set   | {"key": "aggregation_repo", "value": "acme/roadmap"} | set: aggregation_repo to acme/roadmap        | {"value": "acme/roadmap", "change": "create"}     |
-        | `acme/roadmap`              | project_unset | {"key": "aggregation_repo"}                          | removed: aggregation_repo (was acme/roadmap) | {"previous": "acme/roadmap", "change": "delete"}  |
-        | 無い                        | project_unset | {"key": "aggregation_repo"}                          | unchanged: aggregation_repo (not set)        | {"change": "unchanged"}                           |
 
     @system
     Scenario: project_list と session_show は、出力の見出しを最初の text にする
@@ -403,14 +386,18 @@ Feature: 外部インタフェース
   Rule: ツールは、警告メッセージを warnings で返す
 
     @component-integration
-    Scenario: 設定済みの値を上書きすると、成功の結果に warnings を返す
-      Given アクティブなプロジェクトの `aggregation_repo` が `acme/roadmap` になっている
-      When MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/new", "yes": true}` で呼び出す
+    Scenario: host が設定ファイルの host と異なると、成功の結果に warnings を返す
+      Given アクティブなプロジェクトの設定ファイル `ghes.example.com_acme_1` の host が `ghes.example.com` になっている
+      When MCP のクライアントが `project_activate` を、`host` に `github.com` を指定して呼び出す
         """
-        {"name": "project_set", "arguments": {"key": "aggregation_repo", "value": "acme/new", "yes": true}}
+        {"name": "project_activate", "arguments": {"project": "ghes.example.com_acme_1", "host": "github.com", "reads": "<ボードの読み取りの結果>"}}
         """
-      Then isError が無く、最初の text が `set: aggregation_repo to acme/new` になる
-      And warnings が `["overwriting aggregation_repo: acme/roadmap -> acme/new"]` になり、文が `warning: ` で始まらない
+      Then isError が無く、最初の text が `updated: config file <設定ファイルの絶対パス>` になる
+      And 結果の warnings が次の 2 行の文 1 件になる
+        """
+        host: "github.com" differs from the config file host (ghes.example.com)
+          using the config file host
+        """
 
     @system-integration
     Scenario: 警告メッセージの 2 行目からは、空白 2 つで字下げする
@@ -429,15 +416,6 @@ Feature: 外部インタフェース
 
   @req-pecot-workflow-external-interface-010
   Rule: ツールは、作成・変更したファイルを絶対パスで返す
-
-    @component-integration
-    Scenario: project_set が設定ファイルを変更すると、configPath にその絶対パスを返す
-      Given アクティブなプロジェクトの設定ファイル `.pecot/config/projects/ghes.example.com_acme_board_acme.json` がある
-      When MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/roadmap"}` で呼び出す
-        """
-        {"name": "project_set", "arguments": {"key": "aggregation_repo", "value": "acme/roadmap"}}
-        """
-      Then 結果の configPath がその設定ファイルの絶対パスになる
 
     @component-integration
     Scenario: project_activate が設定ファイルを作成すると、configPath にその絶対パスを返す

@@ -226,13 +226,11 @@ Given(/^アクティブなプロジェクトの設定ファイルがあり、`ag
   projectDirectory(this, configFiles(config))
 })
 
-Given('アクティブなプロジェクトの `aggregation_repo` が `acme\\/roadmap` になっている', function (this: World) {
-  projectDirectory(this, configFiles(configJson({ aggregation_repo: 'acme/roadmap' })))
-})
-
-Given('アクティブなプロジェクトの設定ファイル `.pecot\\/config\\/projects\\/ghes.example.com_acme_board_acme.json` がある', function (this: World) {
-  const directory = projectDirectory(this, configFiles())
-  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, CONFIG_FILE))
+Given('アクティブなプロジェクトの設定ファイル `ghes.example.com_acme_1` の host が `ghes.example.com` になっている', function (this: World) {
+  const file = `${PROJECTS}/ghes.example.com_acme_1.json`
+  const directory = projectDirectory(this, { [file]: configJson(), [`${PROJECTS}/.active`]: 'ghes.example.com_acme_1.json\n' })
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, file))
+  stateOf(this).names.set('<ボードの読み取りの結果>', boardReads())
 })
 
 Given('リポジトリに、プロジェクトの設定ファイルが 2 つあり、1 つがアクティブになっている', function (this: World) {
