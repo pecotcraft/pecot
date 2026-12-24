@@ -19,7 +19,7 @@ items:
     tool: issue_check
   - id: "graphql:CreateIssueInput.issueTemplate"
     status: excluded
-    reason: pecot の流れの外。本文は pecot-template:// の雛形で作り、リポの Issue テンプレートは使わない
+    reason: pecot の流れの外。利用者がリポの Issue テンプレートの使用を指定したときは、スキルがファイルを読んで本文を作るので、API の引数は使わない
   - id: "graphql:CreateIssueInput.issueTypeId"
     status: supported
     handler: issue_type
