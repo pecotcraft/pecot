@@ -25,7 +25,7 @@
 | `compare` | 比べるなら `true`、比べないなら `false` |
 | `reason` | 比べない訳。`compare` が `false` のとき必須 |
 | `ignore` | 比べる項目の中で、読み飛ばすキーの一覧（`id`・`node_id`・日時など） |
-| `match` | 比べない項目が、読んだ値のどこに当たるか。`compare` が `false` の項目だけが持つ。`{"ruleset_rule_type": "code_scanning"}` はその種類の規則を外す。`{"ruleset_name": ["pages-store", "release-tags"]}` は、その名前の ruleset を外す |
+| `match` | 比べない項目が、読んだ値のどこに当たるか。`compare` が `false` の項目だけが持つ。`{"ruleset_rule_type": ["code_scanning", "require_secret_scanning_alert_resolution"]}` はその種類の規則を外す。`{"ruleset_name": ["pages-store", "release-tags"]}` は、その名前の ruleset を外す |
 
 比べる項目は FR-001〜003、比べない項目は FR-004・FR-006〜008 と同じにする。
 

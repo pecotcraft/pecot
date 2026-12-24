@@ -40,7 +40,7 @@
     "name": "ruleset",
     "compare": false,
     "reason": "確かめるのは pecot の動きで、検証用のコードの安全ではない",
-    "match": { "ruleset_rule_type": "code_scanning" }
+    "match": { "ruleset_rule_type": ["code_scanning", "require_secret_scanning_alert_resolution"] }
   },
   {
     "id": "FR-006",
