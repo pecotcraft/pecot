@@ -33,11 +33,10 @@ _RULESETS = _REPO_ROOT / ".github/rulesets"
 _SITE_PATHS = [
     "libs/interface-spec/docs/**",
     "libs/interface-spec/targets.json",
-    "libs/interface-spec/project.json",
     "plugins/*/interface/**",
     "libs/actions/interface/**",
-    "plugins/**/features/**",
-    "libs/actions/**/features/**",
+    "**/features/*.feature",
+    "**/project.json",
     "plugins/*/skills/*/SKILL.md",
     "libs/interface-spec/src/**",
     ".github/assets/**",
@@ -147,17 +146,22 @@ def test_build_paths_cover_every_interface_directory() -> None:
 
 @allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と libs/actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、すべての project の `.feature`・`project.json`、スキルの `SKILL.md`、`interface-spec requirements` のコードです。"""
     with given_step(
-        "pages-build.yml と、追跡している plugins/・libs/actions/ の .feature と SKILL.md がある"
+        "pages-build.yml と、すべての project の .feature・project.json と SKILL.md がある"
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "libs/actions")
+            for base in ("plugins", "libs", ".githooks")
             for p in (_REPO_ROOT / base).glob("**/features/*.feature")
             if "node_modules" not in p.parts
         )
         assert features
+        projects = [".githooks/project.json"] + sorted(
+            str(p.relative_to(_REPO_ROOT))
+            for base in ("plugins", "libs")
+            for p in (_REPO_ROOT / base).glob("*/project.json")
+        )
     with when_step("要件の材料のファイルを集める"):
         skills = sorted(
             str(p.relative_to(_REPO_ROOT))
@@ -166,6 +170,8 @@ def test_build_paths_cover_requirement_sources() -> None:
         assert skills
         files = [
             *features,
+            *projects,
+            ".githooks/features/a.feature",
             *skills,
             "libs/interface-spec/src/domain/requirements.ts",
             "libs/interface-spec/src/infra/features.ts",

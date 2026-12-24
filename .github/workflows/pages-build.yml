@@ -12,11 +12,10 @@ on:
     paths:
       - "libs/interface-spec/docs/**"
       - "libs/interface-spec/targets.json"
-      - "libs/interface-spec/project.json"
       - "plugins/*/interface/**"
       - "libs/actions/interface/**"
-      - "plugins/**/features/**"
-      - "libs/actions/**/features/**"
+      - "**/features/*.feature"
+      - "**/project.json"
       - "plugins/*/skills/*/SKILL.md"
       - "libs/interface-spec/src/**"
       - ".github/assets/**"

@@ -35,7 +35,8 @@ Read the Docs の版の知らせと同じく、リリース版でない側でだ
 
 - `pull_request` は、`paths` でサイトの材料に触る PR に絞る（2026-11-27、#847 で改めた）。材料は次のとおり
   - 定義書（`plugins/*/interface/**`・`actions/interface/**`）
-  - `libs/interface-spec/docs/**`・`libs/interface-spec/targets.json`・`libs/interface-spec/project.json`・`.github/assets/**`
+  - `libs/interface-spec/docs/**`・`libs/interface-spec/targets.json`・`.github/assets/**`
+  - 要件（すべての project の `.feature` と `project.json`・`plugins/*/skills/*/SKILL.md`）
   - ビルドの手順と環境（この workflow・`.githooks/ci/dev-container.sh`・`.devcontainer/**`・`nx.json`）
 - root の `package.json`・`pnpm-lock.yaml` は入れない。lock を変えてもサイトを作れるかは、ci の `interface-spec:test-site` が確かめる
 - `paths` は PR の diff の最初の 300 ファイルしか見ない。材料が 301 番目以降にある大きな PR では、PR 版が作られない

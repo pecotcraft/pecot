@@ -12,10 +12,31 @@ const run = promisify(execFile)
 const surfacesSchema = z.record(z.string(), z.unknown())
 const entrySchema = z.object({ name: z.string(), surfaces: surfacesSchema }).loose()
 const entriesSchema = z.object({ entries: z.array(entrySchema) }).loose()
+const projectSchema = z.object({ name: z.string(), tags: z.array(z.string()).default([]) }).loose()
+const PLUGIN_TAG = 'type:plugin'
 const SKILL = /^plugins\/([^/]+)\/skills\/([^/]+)\/SKILL\.md$/u
 
+async function tracked(root: string, pathspec: string): Promise<string[]> {
+  const { stdout } = await run('git', ['ls-files', '-z', '--', pathspec], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
+  return stdout.split('\0').filter(file => file !== '').toSorted((a, b) => a.localeCompare(b))
+}
+
+// 製品でない project。targets.json に無いプラグインは、「開発ツール」に載せないので除く
+async function loadProjects(root: string, products: ReadonlySet<string>): Promise<Subject[]> {
+  const files = await tracked(root, '**/project.json')
+  const projects = await Promise.all(files.map(async (file): Promise<Subject[]> => {
+    const loaded = await loadJson(path.join(root, file))
+    const parsed = loaded.kind === 'ok' ? projectSchema.safeParse(loaded.data) : undefined
+    if (parsed?.success !== true) throw new LoadError(`${file}: cannot read the project name and tags`)
+    const { name, tags } = parsed.data
+    const isExcluded = products.has(name) || tags.includes(PLUGIN_TAG)
+    return isExcluded ? [] : [{ kind: 'project', product: name, name, label: 'project', root: path.posix.dirname(file) }]
+  }))
+  return projects.flat()
+}
+
 // サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name。
-// スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前
+// スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前、project は project.json の name
 export async function loadSubjects(root: string): Promise<Subject[]> {
   const { targets, findings } = validateTargets(await loadJson(path.join(root, TARGETS_PATH)))
   if (targets === undefined) throw new LoadError(findings.map(finding => formatFinding(finding)).join('; '))
@@ -31,11 +52,12 @@ export async function loadSubjects(root: string): Promise<Subject[]> {
       subjects.push({ kind: 'item', product: name, name: entry.name, label })
     }
   }
-  const { stdout } = await run('git', ['ls-files', '-z', '--', 'plugins'], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
-  const files = stdout.split('\0').toSorted((a, b) => a.localeCompare(b))
+  const files = await tracked(root, 'plugins')
   for (const file of files) {
     const match = SKILL.exec(file)
     if (match?.[1] !== undefined && match[2] !== undefined) subjects.push({ kind: 'skill', product: match[1], name: match[2], label: 'skill' })
   }
-  return subjects
+  const products = new Set(Object.keys(targets.plugins))
+  const projects = await loadProjects(root, products)
+  return [...subjects, ...projects]
 }
