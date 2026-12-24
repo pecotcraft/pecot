@@ -45,7 +45,9 @@
   "knip": {
     "entry": [
       "tests/_helpers/in-process-server.ts",
-      "tests/_helpers/mcp-tool-call.ts"
+      "tests/_helpers/mcp-tool-call.ts",
+      "tests/_helpers/raster.ts",
+      "src/infra/pptx-ooxml/soffice.ts"
     ],
     "project": [
       "src/**/*.ts",
@@ -54,9 +56,6 @@
     ],
     "ignoreBinaries": [
       "flock",
-      "fc-list",
-      "pdftotext",
-      "pdffonts",
       "pdftoppm"
     ],
     "ignoreDependencies": [
