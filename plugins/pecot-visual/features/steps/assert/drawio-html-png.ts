@@ -118,10 +118,6 @@ Given('Chromium がインストールされていない', async function (this: 
   await serveWithDoubles(this, { installed: false })
 })
 
-Given('Chromium がインストールされておらず、Chromium の自動のダウンロードも有効でない', async function (this: AssertWorld) {
-  await serveWithDoubles(this, { installed: false })
-})
-
 Given('Chromium はインストールされているが、PNG の描画が失敗する', async function (this: AssertWorld) {
   await serveWithDoubles(this, { installed: true })
 })
@@ -217,11 +213,6 @@ function warningsOf(world: AssertWorld): readonly unknown[] {
   if (!Array.isArray(warnings)) throw new TypeError(`warnings がありません: ${JSON.stringify(structuredOf(world))}`)
   return warnings
 }
-
-Then('結果の `warnings` が、`runtime_setup` の呼び出しを案内する', function (this: AssertWorld) {
-  const guides = warningsOf(this).filter(warning => String(warning).includes('call the `runtime_setup` tool'))
-  assert.equal(guides.length, 1, JSON.stringify(warningsOf(this)))
-})
 
 Then('結果の `warnings` が、PNG の作成に失敗した理由の 1 件だけになる', function (this: AssertWorld) {
   assert.deepEqual(warningsOf(this).map(warning => String(warning).includes(RENDER_FAILURE)), [true], JSON.stringify(warningsOf(this)))

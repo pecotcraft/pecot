@@ -46,6 +46,28 @@ Feature: 外部インタフェース
       And 結果の `detail` に、失敗の理由と対処の方法が記載される
       And 結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある
 
+    @component-integration
+    Scenario: npm のレジストリに接続できないと、ネットワークとプロキシの設定の確認を案内する
+      Given 実行時依存がインストールされておらず、npm のレジストリに接続できない
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `runtime-install-failed` になる
+      And 結果の `detail` に、`npm install` の失敗と、ネットワークとプロキシの設定の確認が記載される
+      And `/work/talk` は作成されない
+
+    @component-integration
+    Scenario: プロキシの証明書を検証できないと、NODE_EXTRA_CA_CERTS の設定を案内する
+      Given `/work/flow.drawio` に図が保存されていて、ブラウザがインストールされていない
+      And プロキシが TLS の通信を復号し、プロキシの認証局の証明書は `NODE_EXTRA_CA_CERTS` に指定されていない
+      When エージェントが `drawio_export` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `chromium-install-failed` になる
+      And 結果の `detail` に、`NODE_EXTRA_CA_CERTS` に認証局の証明書を指定する案内が記載される
+
   @req-pecot-visual-external-interface-003
   Rule: ツールは、入力が定義に反するか、パスが絶対パスでないと、処理を実行せずにエラーを返す。PostToolUse のフックが実行するツールは、相対パスも受け付ける
 

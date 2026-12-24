@@ -23,3 +23,74 @@ Feature: 情報システム稼働環境
         """
       Then 結果の `isError` が `true`、`kind` が `invalid-path` になる
       And WSL の `/mnt/c/work/evidence.xlsx` は作成されない
+
+  @req-pecot-visual-runtime-environment-002
+  Rule: ツールは、必要な実行時依存かブラウザがインストールされていないと、別のツールの呼び出しを必要とせずに、インストールしてから処理を実行する
+
+    @system
+    Scenario: ツールの一覧に、runtime_setup が含まれない
+      Given クライアントが pecot-visual の MCP サーバに接続している
+      When クライアントが `tools/list` を呼び出す
+        """
+        {"method": "tools/list"}
+        """
+      Then ツールの一覧に `runtime_setup` が含まれない
+
+    @component-integration
+    Scenario: 実行時依存がインストールされていない環境で slide_create を呼び出すと、1 回の呼び出しで talk-dir を作成する
+      Given 実行時依存がインストールされていない
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      Then 結果はエラーにならず、`/work/talk` が作成される
+
+    @component-integration
+    Scenario: ブラウザがインストールされていない環境で drawio_export を呼び出すと、1 回の呼び出しで SVG と PDF を作成する
+      Given `/work/flow.drawio` に図が保存されていて、ブラウザがインストールされていない
+      When エージェントが `drawio_export` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果はエラーにならず、`/work/flow.drawio.svg` と `/work/flow.drawio.pdf` が作成される
+
+  @req-pecot-visual-runtime-environment-003
+  Rule: ツールは、利用者の環境に Chrome か Edge があると、ブラウザをダウンロードせずに、Chrome か Edge で描画する
+
+    @component-integration
+    Scenario: Edge だけがインストールされていると、Edge で PNG を作成する
+      Given `/work/flow.drawio` に図が保存されている
+      And Edge がインストールされていて、Chrome と Playwright の Chromium はインストールされていない
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then `/work/flow.drawio.html` と `/work/flow.drawio.png` が作成される
+      And Playwright の Chromium はダウンロードされない
+
+    @component-integration
+    Scenario: Chrome が組織のポリシーで起動できないと、Chromium をダウンロードして PNG を作成する
+      Given `/work/flow.drawio` に図が保存されている
+      And Chrome がインストールされているが、組織のポリシーのために、ツールから起動できない
+      And Edge と Playwright の Chromium はインストールされていない
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then Playwright の Chromium がダウンロードされ、`/work/flow.drawio.png` が作成される
+
+  @req-pecot-visual-runtime-environment-004
+  Rule: ツールは、ブラウザの起動に必要な OS のライブラリが不足していると、OS のライブラリをインストールせずに、利用者が実行するコマンドをエラーで案内する
+
+    @component-integration
+    Scenario: パスワード無しで sudo を使用できる環境でも、sudo を実行せずに、コマンドを案内する
+      Given 利用者は、apt でパッケージを管理する Linux を使用し、パスワード無しで `sudo` を使用できる
+      And `/work/flow.drawio` に図が保存されている
+      And Chrome と Edge がインストールされておらず、Chromium の起動に必要な OS のライブラリ `libatk-1.0.so.0` もインストールされていない
+      When エージェントが `drawio_export` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `chromium-host-deps-missing` になる
+      And 結果の `detail` に、`libatk-1.0.so.0` と、`apt-get install` を含むコマンドが記載される
+      And OS に新しいパッケージはインストールされない
