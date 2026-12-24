@@ -118,3 +118,9 @@ Feature: w-active
 
   @req-w-active-010
   Rule: w-plan-reviewer は、実装方法のレビューで、計画の実装方法が標準・公式の方法と、その最新の版の方法に合っているかを最初に確認する。標準に合っていない点は不適合として、公式文書の出典と、標準に合う形を添えて指摘する
+
+  @req-w-active-011
+  Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
+
+  @req-w-active-012
+  Rule: w-plan-reviewer は、計画に Rules が必要かどうかを、w-active と同じ「Rules が不要な変更」の一覧で判定する

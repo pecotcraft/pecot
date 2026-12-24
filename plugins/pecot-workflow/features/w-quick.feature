@@ -79,3 +79,6 @@ Feature: w-quick
 
   @req-w-quick-011
   Rule: w-active と w-quick は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
+
+  @req-w-quick-012
+  Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする

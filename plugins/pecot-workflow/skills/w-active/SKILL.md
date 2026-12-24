@@ -103,7 +103,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 質問の決定のカードは [利用者に聞く](references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
-Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。「シナリオを書かない Issue」にあたる Issue では、Rules に「なし」と、シナリオを書かない理由を書く。
+Rules には、同じ参照の「シナリオ」に従ってシナリオを書く。Issue の変更がすべて同じ参照の「Rules が不要な変更」の一覧にあるときだけ、Rules に「なし」と、一覧のどの変更にあたるかを書く。
 
 変更対象は active Issue のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」にある。
 
