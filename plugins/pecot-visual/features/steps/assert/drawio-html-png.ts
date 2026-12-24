@@ -23,6 +23,8 @@ const VIEWER_ORIGIN = 'https://app.diagrams.net/'
 const PNG_SIGNATURE = '89504e470d0a1a0a'
 // 単色の空の画像は、圧縮すると 1 KB に満たない
 const DRAWN_PNG_MIN_BYTES = 2000
+// 共有の図 minimal.drawio に含まれるコメント
+const DIAGRAM_COMMENT = '<!-- comment to be stripped -->'
 const RENDER_FAILURE = '描画の失敗のテストダブル'
 const RULE_ID = 'no-ai-hype-expressions'
 // 違反する文を完成形でソースに残さないように、語を分けて組み立てる
@@ -32,6 +34,10 @@ const CLEAN_LABEL = '処理の流れを説明します。'
 function cell(id: string, value: string, y: number): string {
   return `<mxCell id="${id}" value="${value}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#4f46e5;fontFamily=sans-serif;" vertex="1" parent="1">`
     + `<mxGeometry x="40" y="${String(y)}" width="240" height="80" as="geometry"/></mxCell>`
+}
+
+function iconCell(id: string, reference: string): string {
+  return `<mxCell id="${id}" value="" style="shape=image;image=${reference};" vertex="1" parent="1"><mxGeometry x="40" y="40" width="64" height="64" as="geometry"/></mxCell>`
 }
 
 function saveDiagram(world: AssertWorld, cells: readonly string[]): void {
@@ -89,10 +95,7 @@ Given(/^`\/work\/flow\.drawio` に、フォントと折り返しの警告の対�
 })
 
 Given(/^`\/work\/flow\.drawio` に、pecot-visual に同梱のアイコンを `icon:\/\/` で参照する図が保存されている$/, function (this: AssertWorld) {
-  const icon = (id: string, reference: string): string => (
-    `<mxCell id="${id}" value="" style="shape=image;image=${reference};" vertex="1" parent="1"><mxGeometry x="40" y="40" width="64" height="64" as="geometry"/></mxCell>`
-  )
-  saveDiagram(this, [icon('ai', 'icon://science/brain-circuit#4f46e5'), icon('cloud', 'icon://weather/cloud')])
+  saveDiagram(this, [iconCell('ai', 'icon://science/brain-circuit#4f46e5'), iconCell('cloud', 'icon://weather/cloud')])
   useInProcess(this)
 })
 
@@ -162,7 +165,8 @@ function embeddedSource(png: Buffer): string | undefined {
 }
 
 Then(/^`\/work\/flow\.drawio\.png` に図の元データが埋め込まれている$/, function (this: AssertWorld) {
-  assert.equal(embeddedSource(readFileSync(inWork(this, PNG))), savedDiagram(this))
+  const png = readFileSync(inWork(this, PNG))
+  assert.equal(embeddedSource(png), savedDiagram(this))
 })
 
 Then('結果の `file` が HTML のパス、`png` が PNG のパス、`pngFailed` が `false` になる', function (this: AssertWorld) {
@@ -172,7 +176,8 @@ Then('結果の `file` が HTML のパス、`png` が PNG のパス、`pngFailed
 
 Then(/^結果の `url` が、入力の図を表示する `https:\/\/app\.diagrams\.net\/` の URL になる$/, function (this: AssertWorld) {
   // サーバは、XML のコメントを削除して URL に含める
-  assert.equal(diagramInUrl(String(structuredOf(this)['url'])), savedDiagram(this).trim().replaceAll(/<!--.*?-->/gsu, ''))
+  const { url } = structuredOf(this)
+  assert.equal(diagramInUrl(String(url)), savedDiagram(this).trim().split(DIAGRAM_COMMENT).join(''))
 })
 
 Then(/^結果に `file` と `png` が無く、`\/work` に新しいファイルが作成されない$/, function (this: AssertWorld) {
@@ -195,7 +200,7 @@ Then(/^`\/work\/flow\.drawio\.html` が作成され、`\/work\/flow\.drawio\.png
 Then('結果の `file` が HTML のパスになり、結果に `png`・`pngFailed`・`warnings` が無い', function (this: AssertWorld) {
   const structured = structuredOf(this)
   assert.deepEqual(
-    { file: structured['file'], unexpected: ['png', 'pngFailed', 'warnings'].filter(key => key in structured) },
+    { file: structured['file'], unexpected: Object.keys(structured).filter(key => ['png', 'pngFailed', 'warnings'].includes(key)) },
     { file: inWork(this, HTML), unexpected: [] },
     JSON.stringify(structured),
   )
