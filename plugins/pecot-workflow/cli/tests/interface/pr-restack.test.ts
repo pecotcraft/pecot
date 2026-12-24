@@ -1307,7 +1307,6 @@ describe('pr_restack', () => {
 
       it.for([{ flag: 'continue' }, { flag: 'abort' }])('途中の記録が無いのに $flag を付けると、利用者が始めた rebase を動かさずに kind が invalid-input の失敗を返す', async (row, context) => {
         await verifies(context, 'PW-PR-RESTACK-14')
-        await verifies(context, 'PW-COMMON-27')
         await explains('途中の記録がない状態での、MCP の `pr_restack` の `continue` と `abort` のテストです。利用者が始めた rebase には手を付けず、種別 `invalid-input` の失敗を返すことを確認します。')
         const workspace = givenStepSync('親 PR の開いたスタックがある', () => openStacked())
         givenStepSync('スタックし直しが衝突する形になっている', () => {

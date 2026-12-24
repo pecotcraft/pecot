@@ -1,3 +1,29 @@
+## 5.1.2 (2026-12-24)
+
+### 🩹 Fixes
+
+- `aws_athena_get_query_execution` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1497](https://github.com/pecotcraft/pecot/pull/1497), [#1276](https://github.com/pecotcraft/pecot/issues/1276))
+- 全ツールに共通する振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1489](https://github.com/pecotcraft/pecot/pull/1489), [#1300](https://github.com/pecotcraft/pecot/issues/1300))
+- 結果を 1 件も出力しないテストスイート `test-features-records` を、開発用の設定から削除する。プラグインの動作は変わらない。 ([#1429](https://github.com/pecotcraft/pecot/pull/1429), [#1428](https://github.com/pecotcraft/pecot/issues/1428))
+- プラグインとライブラリの中の **スクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1449](https://github.com/pecotcraft/pecot/pull/1449), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- リポの中の **CI とリリースのスクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1446](https://github.com/pecotcraft/pecot/pull/1446), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- 開発用: テスト環境につなぐテストが、CI では PR が変更した Scenario だけを実行する（配布物の動作は変わらない） ([#1470](https://github.com/pecotcraft/pecot/pull/1470), [#1453](https://github.com/pecotcraft/pecot/issues/1453))
+- 開発用の設定で、**`.feature` と step 定義の置き場所** を、project の直下の `features/` に変更する。 ([#1473](https://github.com/pecotcraft/pecot/pull/1473), [#1453](https://github.com/pecotcraft/pecot/issues/1453))
+  pecot-workflow の PR のテンプレートの例は、`.feature` のパスを `features/` に変更する。
+  プラグインの動作は変わらない。
+
+- 開発用の設定で、**テスト環境につなぐテストの target** を変更する。 ([#1460](https://github.com/pecotcraft/pecot/pull/1460), [#1453](https://github.com/pecotcraft/pecot/issues/1453))
+  pecot-workflow の target の名前を `test-features-github` にし、入力が同じときは前の結果を使用する。
+  プラグインの動作は変わらない。
+
+- 開発用の設定で、**テストの target の名前** を `test-<分類>` の形にそろえる。 ([#1468](https://github.com/pecotcraft/pecot/pull/1468), [#1458](https://github.com/pecotcraft/pecot/issues/1458))
+  分類は `mcp`・`skills`・`hooks`・`release`・`features`・`assets`・`docs`・`lib` の 8 つにする。
+  プラグインの動作は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 5.1.1 (2026-12-22)
 
 ### 🩹 Fixes

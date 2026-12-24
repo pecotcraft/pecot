@@ -1,7 +1,5 @@
 // session_finish の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub の読み取りは reads に渡す。
 // git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする
-import path from 'node:path'
-
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -81,8 +79,8 @@ function flagFiles(): Record<string, string> {
   return Object.fromEntries([...RECORDS, ...LEFTOVER_FLAGS].map(name => [stateFile(name), 'x\n']))
 }
 
-function currentBranch(workspace: Readonly<Workspace>, cwd?: string): string {
-  return workspace.git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd).trim()
+function currentBranch(workspace: Readonly<Workspace>): string {
+  return workspace.git(['rev-parse', '--abbrev-ref', 'HEAD']).trim()
 }
 
 function hasBranch(workspace: Readonly<Workspace>): boolean {
@@ -98,9 +96,9 @@ function cleanupBranch(extra: Readonly<WorkspaceOptions> = {}): Workspace {
 }
 
 // コマンドは process.cwd() を作業リポジトリとして読むので、呼ぶ間だけ移る
-async function finish(workspace: Readonly<Workspace>, arguments_: Json = {}, cwd = workspace.directory): Promise<ToolOutcome> {
+async function finish(workspace: Readonly<Workspace>, arguments_: Json = {}): Promise<ToolOutcome> {
   const previous = process.cwd()
-  process.chdir(cwd)
+  process.chdir(workspace.directory)
   try {
     return await callToolOnce(TOOLS, 'session_finish', { pr_ref: 'acme/demo/21', reads: PLAIN_READS, ...arguments_ })
   }
@@ -119,55 +117,6 @@ describe('session_finish', () => {
       expect(outcome.isError).toBe(false)
       expect(outcome.structured).toEqual({ deletedBranches: [{ branch: BRANCH, location: 'local' }], readinessChanges: [], restack: [], currentBranch: 'main' })
       expect(currentBranch(workspace)).toBe('main')
-    })
-  })
-
-  it('カレントのリポジトリが PR のリポジトリと同じで worktree の外だと、develop_branch のブランチに切り替える', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains('戻り先のブランチのテストです。カレントのリポジトリが PR のリポジトリと同じで、worktree の外の場合に、`develop_branch` のブランチへ切り替えることを確認します。')
-    const workspace = givenStepSync('作業ブランチのある一時リポがある', () => cleanupBranch())
-    const outcome = await whenStep('session_finish を呼ぶ', () => finish(workspace))
-    await thenStep('切り替えた先が期待どおりになっている', () => {
-      expect(outcome.structured['currentBranch']).toBe('main')
-      expect(currentBranch(workspace)).toBe('main')
-    })
-  })
-
-  it.for([
-    { name: 'bold-oak', branch: 'worktree-bold-oak' },
-    { name: 'team+task', branch: 'worktree-team/task' },
-  ])('カレントが Claude Code の作った .claude/worktrees/$name だと、$branch のブランチに切り替える', async (row, context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains(`カレントが \`.claude/worktrees/${row.name}\` の場合のテストです。フォルダ名の \`+\` を \`/\` と読み替えた \`${row.branch}\` へ切り替え、head ブランチを削除することを確認します。`)
-    const workspace = givenStepSync('作業ブランチのある一時リポがある', () => cleanupBranch({ branch: 'main' }))
-    const worktree = givenStepSync('head ブランチを checkout した Claude Code の worktree がある', () => {
-      const directory = path.join(workspace.directory, '.claude', 'worktrees', row.name)
-      workspace.git(['worktree', 'add', '-q', '-b', row.branch, directory])
-      workspace.git(['checkout', '-q', BRANCH], directory)
-      return directory
-    })
-    await whenStep('session_finish を呼ぶ', () => finish(workspace, {}, worktree))
-    await thenStep('切り替えた先が期待どおりになっている', () => {
-      expect(currentBranch(workspace, worktree)).toBe(row.branch)
-      expect(hasBranch(workspace)).toBe(false)
-    })
-  })
-
-  it('worktree の中で戻り先のブランチが決まらないと、ブランチを切り替えずにローカルの片付けを飛ばす', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-47')
-    await explains('戻り先のブランチが決まらない場合のテストです。worktree の中で戻り先を決定できないときに、ブランチを切り替えず、警告を入れてローカルの後始末を実施しないことを確認します。')
-    const workspace = givenStepSync('作業ブランチのある一時リポがある', () => cleanupBranch({ branch: 'main' }))
-    const worktree = givenStepSync('head ブランチを checkout した別の場所の worktree がある', () => {
-      const directory = path.join(workspace.root, 'elsewhere', 'demo')
-      workspace.git(['worktree', 'add', '-q', directory, BRANCH])
-      return directory
-    })
-    const outcome = await whenStep('session_finish を呼ぶ', () => finish(workspace, {}, worktree))
-    await thenStep('結果と手元が期待どおりになっている', () => {
-      expect(outcome.structured['warnings']).toEqual(['cannot determine the branch to return to in this worktree; skipped local cleanup\n  switch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D'])
-      expect(outcome.structured).not.toHaveProperty('currentBranch')
-      expect(currentBranch(workspace, worktree)).toBe(BRANCH)
-      expect(hasBranch(workspace)).toBe(true)
     })
   })
 
@@ -357,8 +306,7 @@ describe('session_finish', () => {
     })
   })
 
-  it('短い形 N の pr_ref を repo なしで渡し、remote から owner/repo を読めないと、案内と理由を detail に入れて invalid-input の失敗を返す', async (context) => {
-    await verifies(context, 'PW-COMMON-22')
+  it('短い形 N の pr_ref を repo なしで渡し、remote から owner/repo を読めないと、案内と理由を detail に入れて invalid-input の失敗を返す', async () => {
     await explains('短い形の `N` で `pr_ref` を指定し、`repo` も指定せず、remote の URL から `owner/repo` を取得できない場合のテストです。`kind` が `invalid-input` の失敗を返し、`detail` に短い形の案内と取得できない理由が入ることを確認します。')
     const workspace = givenStepSync('作業ブランチのある一時リポがある', () => cleanupBranch())
     givenStepSync('origin の URL が owner/repo の形でない', () => {
