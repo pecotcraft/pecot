@@ -49,6 +49,10 @@ export type InputKind
 export interface ShorthandPart {
   readonly key: string
   readonly from: string
+  /**
+  値の `=` を許可するか。省くと拒否する。
+  */
+  readonly allowsEquals?: boolean
 }
 
 /**
@@ -473,7 +477,7 @@ export const ATHENA_START_QUERY_EXECUTION: AllowlistEntry = {
       kind: 'shorthand',
       required: false,
       awsFlag: '--result-configuration',
-      parts: [{ key: 'OutputLocation', from: 'output_location' }],
+      parts: [{ key: 'OutputLocation', from: 'output_location', allowsEquals: true }],
     },
   ],
 }
