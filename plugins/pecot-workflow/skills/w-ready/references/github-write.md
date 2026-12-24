@@ -2,7 +2,6 @@
 
 Step 4 の起票と、既存の Issue に前提を付けるときに読む。
 
-値を書き込む前に、書き込みのツールに渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を、pecot-workflow のチェックのツールに渡す。`problems` が空なら、同じ値を書き込みのツールに渡す。
 公式のツールは、接続の名前が違っても、ツール名で指す。
 
 ## Issue を作る
@@ -20,8 +19,8 @@ Step 4 の起票と、既存の Issue に前提を付けるときに読む。
    | ボードのフィールドと Issue type | `projects_list`（`list_project_fields`）・`list_issue_fields`・`list_issue_types` |
    | 担当者に指定できるユーザー | `list_repository_collaborators` |
 
-3. `issue_check` に、`method: create`、frontmatter の値と本文、読んだ結果を渡す。外れた項目は、直して通し直す
-4. 次の順に書き込む
+3. `issue_check` に、`method: create`、frontmatter の値と本文、読んだ結果（`reads`）を渡す。外れた項目は、直して通し直す
+4. 通した値を、次の順に書き込む
    1. `issue_write`（`create`）。親の `parent_*` も渡す。結果に `issue` が無ければ止まる
    2. `issue_fields` を渡すときは `parent_*` を渡せないので、作った後に `sub_issue_write`（`add`）で親に付ける。`sub_issue_id` は結果の `issue.id`
    3. 前提ごとに `issue_dependency_write`（`add`・`type: blocked_by`）

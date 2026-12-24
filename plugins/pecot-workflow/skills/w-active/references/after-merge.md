@@ -1,6 +1,6 @@
 # マージされた後の片付け
 
-Step 4 で、`session_start` の結果に `leftovers` があったときに読む。
+Step 2 で、`session_start` の結果に `leftovers` があったときに読む。
 
 ## 片付け
 

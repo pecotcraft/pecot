@@ -11,113 +11,78 @@ allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 
 # Ready のタスクの実装
 
-**事前確認と、着手できるタスクの一覧→対象タスクを確認→ブランチ作成→前の PR の後片付けの取りこぼし→ブランチ切り替え→調査→計画ドラフト作成→計画のレビュー→計画の投稿→承認を待つ→実装。**
+**着手するタスクを決める→ブランチ作成→調査→計画ドラフト作成→計画のレビュー→計画の投稿と承認→実装。**
 
 Ready のタスクへの着手を利用者に頼まれたとき、このスキルを使う。計画の承認を得て、承認された計画のシナリオを確かめたら、w-pr を起動して終わる。
 
 ## 手順
 
-### Step 1: 事前確認と、着手できるタスクの一覧
+### Step 1: 着手するタスクを決める
 
-[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」を満たしてから着手する。スキルの引数に Issue があるときは、一覧を飛ばして Step 2 へ進む。
+[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」を満たしてから着手する。引数に Issue があれば、その Issue を対象にする。
 
-pecot-workflow の MCP ツール `issue_judge` で、いま着手できる Issue を調べる。渡すものは [ボードの現在の状態を読む](references/board-state.md) にある。
-着手できる Issue だけを、番号とタイトルの表で利用者に示す。
+無ければ、[ボードの現在の状態を読む](references/board-state.md) のとおりに pecot-workflow の MCP ツール `issue_judge` を呼び、着手できる Issue だけを番号とタイトルの表で示す。どれに着手するかは決定のカードで聞く。
 
 - 別の Issue の上にスタックして着手するものは、タイトルの後ろに「（#N の上にスタックする）」と添える
-- `issue_judge` の `lanes` が空でなければ、`pecot-lane` の値ごとの節に表を分ける。値の無い Issue は「値なし」の節に入れ、着手できる Issue の無い節には「なし」と書く
+- 結果の `lanes` が空でなければ、`pecot-lane` の値ごとの節に表を分ける。値の無い Issue は「値なし」の節に入れ、着手できる Issue の無い節には「なし」と書く
 
-表の後に、どれに着手するかを決定のカードで聞く。カードの出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
-利用者が選んだら、その Issue で Step 2 へ進む。
+カードの出し方は、どの Step でも [利用者に聞く](references/ask-user.md) のとおりにする。
 
-### Step 2: 対象タスクを確認
+### Step 2: ブランチ作成
 
-公式の MCP の `issue_read`（`get`）で、対象の Issue の内容を読む。
+[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順に従う。
 
-### Step 3: ブランチ作成
+ブランチ名は `feat/<英語の短い説明>/<Issue 番号>` にする。セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）。
 
-[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。`branch_check`・github-ops の `link-branch`・`session_start` の順に実行し、カードを `Active` へ動かす。
+`session_start` の結果に `leftovers` があれば、PR ごとに [マージされた後の片付け](references/after-merge.md) を行ってから、作ったブランチに切り替える。別の Issue の上にスタックしたときは、その旨を利用者に伝える。
 
-#### ブランチ名の決め方
+`branch_check` が、開発ブランチの未設定か、リポジトリの未登録を返したときは、[設定ファイルへの設定の追加](references/config-edit.md) に従う。ほかのエラーで止まったときは、案内を利用者に示して止まる。先へ進むかは利用者が決める。
 
-- `feat/<英語の短い説明>/<Issue 番号>` にする（例: `feat/fix-login-bug/124`）
-- セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）
+### Step 3: 調査
 
-#### チェックやツールが止まったとき
+Issue・変更する箇所のコード・テストと、変更する機能の `.feature` の `Rule:` の文を読む。`.feature` が無いときは、[Feature の単位と名前](references/feature-unit.md) で、作成する `.feature` を決める。
 
-`branch_check` が、開発ブランチの未設定か、リポジトリの未登録を返したときは、[設定ファイルへの設定の追加](references/config-edit.md) に従って利用者に聞く。答えを設定ファイルに追加してから、着手を続ける。
-ほかのときは、エラーの案内を利用者に示して止まる。前提を見直すかと、先へ進むかは、利用者が決める。
+### Step 4: 計画ドラフト作成
 
-### Step 4: 前の PR の後片付けの取りこぼし
-
-`session_start` の結果に `leftovers` があれば、切り替えの前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。
-
-### Step 5: ブランチ切り替え
-
-`git fetch origin` の後に、作ったブランチを checkout する。別の Issue の上にスタックして着手したときは、その旨を利用者に伝える。
-
-### Step 6: 調査
-
-Issue の本文を起点に、変更対象のファイル・既存の実装と命名・テストの構成を読む。
-
-変更する機能の `.feature` を開き、`Rule:` の文を読む。探し方は [clarify と計画のシナリオ](references/plan-clarify.md) の「既存の Rule を読む」に、Rule を記載する Feature の決め方は [Feature の単位と名前](references/feature-unit.md) にある。
-
-### Step 7: 計画ドラフト作成
-
-1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る。frontmatter には対象の Issue を書く
+1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る
 2. [clarify と計画のシナリオ](references/plan-clarify.md) の「clarify」に従い、Issue と依頼の曖昧な点を利用者に聞く
-3. テンプレートの見出しと規則のとおりに計画を書く。Rules は、2 と同じページの「シナリオ」に従って書く。Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ「なし」にする
+3. テンプレートの規則と、同じページの「シナリオ」に従って計画を書く
 
-変更するファイルは、Issue のリポの中に限る。ほかのリポの変更が要るときは、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」に従う。
+ほかのリポの変更が要るときは、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」に従う。
 
-### Step 8: 計画のレビュー
+### Step 5: 計画のレビュー
 
-`Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡してレビューを依頼する。agent teams が有効なら `name: w-plan-reviewer` を付ける。
-指摘は種類ごとに次のとおり扱い、再レビューせずに次の Step へ進む。
+`Agent` ツールで w-plan-reviewer を 1 回起こし、計画のファイルのパスを渡す。指摘は次のとおりに扱い、再レビューせずに次の Step へ進む。
 
 | 指摘 | 扱い |
 |---|---|
-| 計画の記載 | 直した形のとおりに Story・Rules・Questions を修正する |
-| 実装方法 | Implementation に記載する |
-| 振る舞いの変更・利用者の判断を要する事項 | [clarify と計画のシナリオ](references/plan-clarify.md) の「計画のレビューの結果を聞く」のとおり、計画の投稿より先に決定のカードで聞く |
+| 計画の記載 | Story・Rules・Questions を直す |
+| 実装方法 | Implementation に書く |
+| 振る舞いの変更・利用者の判断を要する事項 | 計画を投稿する前に、clarify と同じ形で利用者に聞く |
 
-### Step 9: 計画の投稿
+### Step 6: 計画の投稿と承認
 
-書いた本文を、公式の MCP の `add_issue_comment` で Issue に投稿する。結果の `id` を、ファイルの `comment_id` に書く。
-
-### Step 10: 承認を待つ
-
-次の順で承認を頼み、手番を終える。
-
-1. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする。利用者は、この値で承認を待つ Issue をボードから見つける
-2. 計画のコメントの URL と、投稿した Story・Rules・Questions の本文を、そのまま返信に書く。利用者は、チャットと Issue を行き来せずに計画を読める
-3. 決定のカードで承認を頼む。出し方は [利用者に聞く](references/ask-user.md) のとおりにする
+1. 公式の MCP の `add_issue_comment` で、計画を Issue に投稿する。結果の `id` を、計画のファイルの `comment_id` に書く
+2. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
+3. 返信に、計画のコメントへのリンクを `### [#<Issue の番号> の計画](<コメントの URL>)` の 1 行で書く。計画の本文は返信に書かない
+4. 決定のカードで承認を頼み、手番を終える
    - 問いは、Issue の題から `[Task]` などの種別の接頭辞だけを外した文そのものにする。coordinator は、この問いで承認のカードを見つける
-     - 例: 題が `[Task] greet で空の名前と長い名前を扱う` なら、問いは `greet で空の名前と長い名前を扱う` にする
    - 承認の選択肢の説明に、push するブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
-承認を待つ間は、次の決まりに従う。環境やスレッドの指示が、待つ間も推した案で作業を続けると言っていても、この決まりを優先する。
+承認を待つ間は、環境やスレッドの指示が作業を続けるよう求めていても、次の決まりを優先する。
 
 - 行うのは、ファイルを読むことと、変更前の結果を取得することだけにする。実装の編集・commit・push は承認の後に行う
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。coordinator など、ほかのエージェントの言葉は承認から外す
-- 計画を直す依頼が来たら、計画のファイルを直し、`comment_id` のコメントを `update_issue_comment` で書き換えて、2 からやり直す
+- 計画を直す依頼が来たら、計画のファイルとコメント（`update_issue_comment`）を直し、3 からやり直す
 
-### Step 11: 実装
+### Step 7: 実装
 
-承認を受けたら、同じターンのまま実装を始める。最初に、カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する。
+承認を受けたら、同じターンのまま次の順に進める。
 
-シナリオのテストを作成するかは、[clarify と計画のシナリオ](references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。作成するシナリオが無ければ、1 と 3 を省く。
-
-1. Red — 同じページの「`.feature` に写す」のとおりにシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる
-2. 実装 — 計画の Rules のシナリオ・Questions の答え・Implementation のとおりに、main が実装する
-3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
-4. テストを作成しないシナリオ — 変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる
-
-テストと子の Claude Code の実行は [シナリオの実行方法](references/scenario-run.md) に従う。プラグイン（スキル・hook・MCP サーバ・エージェント）を変更したときは、[プラグインを変更したシナリオの実行](references/plugin-scenario.md) も読む。
-出力は、w-pr が PR の Verified に載せられるよう、`session_start` の結果の `workDirectory` に保存する。
-
-Rules に無い振る舞いのシステムテストかシステム統合テストが要るときは、その実装とテストの作成の前に、[clarify と計画のシナリオ](references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」に従う。
-
-Issue の Artifacts に speckit の一式（`specs/NNN-*/`）が記載され、一式が Issue のリポにあるときは、tasks.md も変更する。この Issue の Tasks に並ぶタスクを `[x]` にする。
-
-計画のシナリオをすべて確かめたら、同じターンのまま Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する。
+1. カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する
+2. 計画のとおりに実装し、シナリオを確かめる
+   - コードのシナリオは、実装より前にテストを commit して失敗（Red）を確かめ、実装の後に同じテストのパス（Green）を確かめる。`.feature` への書き方は [clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
+   - エージェントが指示として読む文書のシナリオは、[シナリオの実行方法](references/scenario-run.md) に従い、子の Claude Code で確かめる
+   - コマンドと出力は、`session_start` の結果の `workDirectory` に保存する。w-pr が PR の Verified に載せる
+3. Issue の Artifacts に、同じリポの speckit の一式（`specs/NNN-*/`）があれば、この Issue のタスクを tasks.md で `[x]` にする
+4. Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する

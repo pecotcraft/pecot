@@ -136,3 +136,6 @@ Feature: w-active
 
   @req-w-active-013
   Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
+
+  @req-w-active-014
+  Rule: w-active は、計画の承認を頼む返信に、計画のコメントへのリンクだけを書き、計画の本文を書かない

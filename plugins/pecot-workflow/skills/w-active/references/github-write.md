@@ -1,6 +1,6 @@
 # GitHub に公式の MCP と github-ops で書く
 
-Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
+Step 2 のブランチ作成と、Step 6・7 のカードの移動で読む。
 
 公式のツールは、接続の名前が違っても、ツール名で指す。
 
@@ -20,7 +20,7 @@ Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
 
 1. `issue_read`（`get`）で作業の Issue と前提の Issue を、`issue_dependency_read`（`get_blocked_by`）で作業の Issue の前提を読む
 2. `branch_check` に、`owner`・`repo`・`issue`・`branch` と、読んだ結果を渡す
-   - `branch` は、SKILL.md の「ブランチ名の決め方」で決める。前のセッションで作ったブランチがあれば、その名前にする
+   - `branch` は、SKILL.md の Step 2 で決める。前のセッションで作ったブランチがあれば、その名前にする
    - `base` は省いて通し、`problems` の `candidates` の値を `base` にして通し直す
    - ほかの `problems` が返ったら、利用者に示して止まる。`message` にある操作をするかは利用者が決める
 3. セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前のブランチを次の順に確かめる。確かめのコマンドが失敗したときも、利用者に示して止まる
@@ -33,7 +33,7 @@ Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
    - `reads.pull_requests` に、今のブランチの PR（`list_pull_requests` の `head: <owner>:<今のブランチ>`・`state: all`）を渡す
 6. [ステータスを変更する](#ステータスを変更する) の手順で、カードを `Active` へ動かす
 
-commit と push は、Issue に紐づくブランチで行う。push は、Step 10 の承認のカードに push するブランチを書き、その承認を得てから行う。
+commit と push は、Issue に紐づくブランチで行う。push は、Step 6 の承認のカードに push するブランチを書き、その承認を得てから行う。
 
 ## 計画の承認の後の Status
 
