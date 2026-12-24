@@ -10,7 +10,7 @@ import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
 import {
   CONFIG_FILE, configFiles, configJson, createRepository, fakeGit, git, isolatedEnvironment, projectDirectory, PROJECTS,
-  readIfExists, sandboxOf, stateOf, temporaryDirectory, writeTree,
+  readIfExists, sandboxOf, stateOf, temporaryDirectory, useFakeGit, writeTree,
 } from './common-tools-world.js'
 
 function namedConfigFiles(number: number, repository: string): Record<string, string> {
@@ -241,6 +241,23 @@ Given('リポジトリに、プロジェクトの設定ファイルが 2 つあ�
   serve(this, repository, { CLAUDE_PROJECT_DIR: repository })
   const { server } = stateOf(this)
   if (server !== undefined) server.environment['PATH'] = `${bin}:${server.environment['PATH'] ?? ''}`
+})
+
+Given(/^(?:プロジェクトの設定で、`acme\/demo` の開発ブランチが `main` になっている|プロジェクトの設定 `ghes\.example\.com_acme_board_acme` に、`acme\/demo` だけが登録されている)$/u, function (this: World) {
+  projectDirectory(this, configFiles())
+  useFakeGit(this)
+})
+
+Given('作業ディレクトリの git の remote が `acme\\/other` を指している', function (this: World) {
+  useFakeGit(this, 'acme/other')
+})
+
+Given('GitHub に接続できない', function (this: World) {
+  const { fetch } = globalThis
+  globalThis.fetch = () => Promise.reject(new Error('GitHub に接続した'))
+  stateOf(this).closers.push(() => {
+    globalThis.fetch = fetch
+  })
 })
 
 // pr_restack と session_show

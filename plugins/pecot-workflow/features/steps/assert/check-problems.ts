@@ -1,0 +1,62 @@
+// `_check` のツールの呼び出しと、結果の problems・stacked_on の確認
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
+import assert from 'node:assert/strict'
+
+import { Then, When, type World } from '@cucumber/cucumber'
+import { z } from 'zod'
+
+import { callLines, stateOf } from './common-tools-world.js'
+
+const PROBLEM = z.looseObject({ field: z.string(), code: z.string(), message: z.string(), candidates: z.array(z.string()).optional() })
+const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional() })
+
+type Checked = z.infer<typeof STRUCTURED>
+
+// 呼び出しが成功した、1 回だけの結果
+function checkedOf(world: World): Checked {
+  const { results } = stateOf(world)
+  const [result] = results
+  assert.ok(result !== undefined && results.length === 1, `結果が 1 件でない: ${String(results.length)} 件`)
+  assert.notEqual(result.isError, true, `isError が true になった: ${JSON.stringify(result.content)}`)
+  return STRUCTURED.parse(result.structuredContent)
+}
+
+function messageOf(world: World): string {
+  const [problem, ...rest] = checkedOf(world).problems
+  assert.ok(problem !== undefined && rest.length === 0, 'problems が 1 件でない')
+  return problem.message
+}
+
+When(/^エージェントが `[a-z_]+_check` を、.+呼び出す$/u, async function (this: World, input: string) {
+  await callLines(this, input)
+})
+
+Then('結果の `isError` が `false` で、`problems` が空になる', function (this: World) {
+  assert.deepEqual(checkedOf(this).problems, [])
+})
+
+Then(/^結果の `isError` が `false` で、`problems` が、`field` が `([^`]+)`、`code` が `([^`]+)`(?:、`candidates` が `(\[[^`]+\])`)? の 1 件になる$/u, function (this: World, field: string, code: string, candidates: string | null) {
+  const { problems } = checkedOf(this)
+  assert.deepEqual(problems.map(problem => [problem.field, problem.code]), [[field, code]])
+  if (candidates !== null) assert.deepEqual(problems[0]?.candidates, JSON.parse(candidates))
+})
+
+Then(/^結果の `isError` が `false` で、`problems` の `code` が `([^`]+)` と `([^`]+)` の 2 件になる$/u, function (this: World, first: string, second: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [first, second])
+})
+
+Then('その `message` が次の文になる', function (this: World, expected: string) {
+  assert.equal(messageOf(this), expected)
+})
+
+Then(/^その `message` の 1 行目が `([^`]+)` になる$/u, function (this: World, expected: string) {
+  assert.equal(messageOf(this).split('\n', 1)[0], expected)
+})
+
+Then('結果に `stacked_on` が無い', function (this: World) {
+  assert.ok(!('stacked_on' in checkedOf(this)))
+})
+
+Then(/^結果の `stacked_on` が `([^`]+)` になる$/u, function (this: World, expected: string) {
+  assert.equal(checkedOf(this).stacked_on, expected)
+})
