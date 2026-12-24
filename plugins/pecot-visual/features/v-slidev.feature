@@ -63,7 +63,7 @@ Feature: v-slidev
         ---
         type: regex
         target: trace
-        pattern: 'layout: \\?[''"]?cover(?:(?!layout: )[\s\S]){0,800}?返信[\s\S]*?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?2 ?倍[\s\S]*?layout: \\?[''"]?panel(?:(?!layout: )[\s\S]){0,800}?振り分け[\s\S]*?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?1 ?日[\s\S]*?layout: \\?[''"]?end(?:(?!layout: )[\s\S]){0,800}?自動'
+        pattern: '^(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?cover(?:(?!layout: )[\s\S]){0,800}?返信)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?2 ?倍)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?panel(?:(?!layout: )[\s\S]){0,800}?振り分け)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?plain(?:(?!layout: )[\s\S]){0,800}?1 ?日)(?=[\s\S]*?pages\/([\w-]+)\.md(?:(?!pages\/)[\s\S]){0,400}?layout: \\?[''"]?end(?:(?!layout: )[\s\S]){0,800}?自動)[\s\S]*?src: [.\/]*pages\/\1\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\2\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\3\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\4\.md(?:(?!src: )[\s\S])*?src: [.\/]*pages\/\5\.md'
         ---
         """
       And 図の枠のページの図を、表の描画内容から v-diagram-creator のエージェントで描く
