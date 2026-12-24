@@ -1,5 +1,4 @@
 Feature: 公開サイトの要件
-  利用者は、公開サイトの各コマンド・Action・製品のページの「機能要件」の表で、計画で合意した振る舞いと、その振る舞いを確かめたテストの結果をたどりたい
 
   @req-site-requirements-001
   Rule: `interface-spec requirements` は、配布物の識別子のある Rule を、Feature の名前とともに返す
