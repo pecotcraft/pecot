@@ -432,19 +432,7 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
       registry_id: 省くと、呼び出すアカウントのレジストリです。
-    behaviors:
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-01
-        pattern: event
-        statement: '`repository_name` を渡して呼ぶと、awscli の `ecr describe-images` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-02
-        pattern: event
-        statement: '`tag_status` を渡して呼ぶと、そのタグ状態のイメージだけに絞って取得します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-03
-        pattern: unwanted
-        statement: 'もし `image_ids` と `starting_token` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
-      - id: PT-AWS-ECR-DESCRIBE-IMAGES-04
-        pattern: event
-        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+    behaviors: []
   PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION:
     summary: Lambda の関数 1 つの設定を返します。
     arguments:
