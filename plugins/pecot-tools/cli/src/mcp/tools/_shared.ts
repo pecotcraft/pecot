@@ -57,8 +57,8 @@ API 固有ページング（`logs get-log-events`）を持つツールの入力�
 */
 export const LIMIT_NEXT_TOKEN_PAGINATION_SHAPE = {
   limit: z.number().int().min(1).max(10_000).optional().describe('Maximum number of events to return (1-10000)'),
-  next_token: z.string().optional().describe('nextForwardToken / nextBackwardToken from the previous response'),
-  start_from_head: z.boolean().default(false).describe('If true, returns the oldest events first'),
+  next_token: z.string().optional().describe('nextForwardToken / nextBackwardToken from the previous response. With nextForwardToken, set start_from_head to true'),
+  start_from_head: z.boolean().default(false).describe('If true, returns the oldest events first. Must be true when next_token is a nextForwardToken'),
 }
 
 /**

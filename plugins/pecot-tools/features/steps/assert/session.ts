@@ -6,7 +6,7 @@ import path from 'node:path'
 import { PassThrough } from 'node:stream'
 
 import { After, Before } from '@cucumber/cucumber'
-import { Client, InMemoryTransport, type CallToolResult, type Transport } from '@modelcontextprotocol/client'
+import { Client, InMemoryTransport, type CallToolResult, type Tool, type Transport } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { killRunningAwscli, resetAwscliProbe } from '../../../cli/src/infra/awscli.js'
@@ -69,6 +69,10 @@ export interface Session {
   server: ServerProcess | undefined
   running: RunningCall | undefined
   toolNames: readonly string[]
+  /**
+  tools/list が返したツールの定義
+  */
+  listedTools: readonly Tool[]
 }
 
 function noop(): void {
@@ -99,6 +103,7 @@ Before(function (this: AssertWorld, { pickle }) {
     server: undefined,
     running: undefined,
     toolNames: [],
+    listedTools: [],
   })
 })
 
@@ -321,6 +326,7 @@ export async function callLines(session: Session, block: string): Promise<void> 
 export async function listToolNames(session: Session): Promise<readonly string[]> {
   const client = await clientOf(session)
   const { tools } = await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS })
+  session.listedTools = tools
   session.toolNames = tools.map(tool => tool.name)
   return session.toolNames
 }
