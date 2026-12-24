@@ -51,6 +51,7 @@
         "!{projectRoot}/features/**/*.feature",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/actions/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
         "^production",
         "runtime",
         "env",
