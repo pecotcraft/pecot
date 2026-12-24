@@ -92,24 +92,29 @@ tests の job が残すもの:
 | 契機 | 条件 |
 |---|---|
 | `workflow_run`（`pages-build.yml` の completed） | 既定のブランチの文脈で動く。受けた run を RunProvenance（data-model.md）で確かめる |
-| `workflow_dispatch` | 入力なし。`pages-store` の今の中身を公開し直すだけ |
+| `workflow_dispatch` | 入力なし。`pages-store` の最新の内容を公開し直すだけ |
+
+公開は、reusable workflow の `pages-publish.yml` が行う。契機は `workflow_call` だけで、`pages-deploy.yml` の publish の job だけが呼び出す。
 
 job と権限:
 
 | job | 権限・environment | すること |
 |---|---|---|
 | verify | `contents: read`・`actions: read`・`pull-requests: read` | RunProvenance で側を決める。artifact を、確かめた run の ID と側から作った名前で取り、SideCheck（data-model.md）で確かめる。確かめた中身を、この run の artifact に上げる。中身は実行しない |
-| store | `contents: read`・`pages: read`・`statuses: write`。environment `pages-store` | pages-store の App のトークンで `pages-store` を取り、StoreLayout の決まりで差し替える。verify が出した開いている PR の一覧に無い `pr/<番号>/` を消し、側の間の行き来のリンクを確かめて push する。続けて `pages-store` を取り、`configure-pages` v6 → `upload-pages-artifact` v5 で artifact `github-pages` に上げる。上げずに済んだ PR 版には commit status を付ける |
-| deploy | `contents: read`・`pages: write`・`id-token: write`（starter workflow の値）と `statuses: write`。environment `github-pages` | store が上げた artifact を `deploy-pages` v5 で公開し、目印を読み戻して確かめる（「公開の確かめ」）。PR 版なら、確かめの後に commit status を付ける |
+| store | `contents: read`。environment `pages-store` | pages-store の App のトークンで `pages-store` を取り、StoreLayout の決まりで差し替える。verify が出した開いている PR の一覧に無い `pr/<番号>/` を消し、側の間の行き来のリンクを確かめて push する |
+| publish | `contents: read`・`pages: write`・`id-token: write`・`statuses: write` | `pages-publish.yml` を呼び出す。呼び出される job は、この権限を超えられない |
+| publish / upload（`pages-publish.yml`） | `contents: read`・`pages: read` | 始まった時点の `pages-store` の最新の内容を取り、目印を書く。`configure-pages` v6 → `upload-pages-artifact` v5 で artifact `github-pages` にアップロードする |
+| publish / deploy（`pages-publish.yml`） | `contents: read`・`pages: write`・`id-token: write`（starter workflow の値）と `statuses: write`。environment `github-pages` | upload がアップロードした artifact を `deploy-pages` v5 で公開し、目印を読み戻して確かめる（「公開の確かめ」）。確かめの後に、公開した PR 版に commit status を付ける |
 
 - `actions: write` は、どの job にも持たせない
 - verify の後の job は、verify が API から決めた値（側・PR の番号・head の SHA・開いている PR の番号の一覧）だけを使う
 - 受けた run が RunProvenance に合わないときは、verify が理由を summary に書き、store に側を渡さない。closed の PR の run と、合わない run でも、store は閉じた PR の掃除をする
-- store は、`pages-store` を書き換えて push したかを出力 `changed` にする。上げたかを出力 `uploaded` にする
-- store が上げるのは、`changed` が真のとき、`workflow_dispatch` のとき、`run_attempt` が 2 以上のとき。`workflow_dispatch` では verify と、store の保管の step は動かない
-  - push の後に上げる step が落ちてやり直すと、store は push 済みの中身を見て `changed` を偽にする。そのため、やり直しでは今の中身を上げる
-- deploy は、store が上げたときだけ動く。upload と deploy を 1 つの job にすると、上げた直後の artifact を `deploy-pages` の照会が見つけられないことがあるため、starter workflow と同じく分ける（2026-11-26、#804 で改めた。actions/deploy-pages#451）
-- upload の job と preview-status の job は、store と deploy に入れた（2026-11-27、#847。1 回の job の数を 5 から 3 にするため）。verify は、PR の artifact を確かめる job を App の鍵を持つ job と分けるため、残す
+- store は、公開が要るかを出力 `publish` にする。真にするのは、`pages-store` を書き換えて push したときと、`run_attempt` が 2 以上のとき
+  - push の後の step が失敗してやり直すと、store は push 済みの中身を読み、書き換えが無いと判定する。そのため、やり直しでは書き換えが無くても公開する
+- publish は、store の出力 `publish` が真のときと、`workflow_dispatch` のときに動く。`workflow_dispatch` では verify と store は動かない
+- upload と deploy を 1 つの job にすると、上げた直後の artifact を `deploy-pages` の照会が見つけられないことがあるため、starter workflow と同じく分ける（2026-11-26、#804 で改めた。actions/deploy-pages#451）
+- 保管と公開を別の job にし、公開を `pages-publish.yml` に分ける（2026-12-24、#1566）。1 つの concurrency の group で upload と deploy をまとめるには、2 つの job を 1 つの job から呼び出す形が要る
+- verify は、PR の artifact を確かめる job を App の鍵を持つ job と分けるため、残す
 
 公開の確かめ:
 
@@ -122,29 +127,33 @@ job と権限:
 
 | 項目 | 決まり |
 |---|---|
-| 目印 | `pages-version.txt`（サイトの根）。中身は `<pages-store の SHA> <run_id>-<run_attempt>` の 1 行。store が upload の前に書き、出力 `version` にする。`pages-store` には commit しない |
-| 読み方 | `.githooks/scripts/pages_site/served.py`。ファイル名の英数字を毎回違う組で百分率符号化した URL で読む |
+| 目印 | `pages-version.txt`（サイトの根）。中身は `<pages-store の SHA> <run_id>-<run_attempt>` の 1 行。upload の job が artifact をアップロードする前に書き、出力 `version` にする。`pages-store` には commit しない |
+| 読み方 | `libs/ci/src/pages_site/served.py`。ファイル名の英数字を毎回違う組で百分率符号化した URL で読む |
 | 出そろい | 目印が 30 秒続けて、すべての読み出しで合ったら出たとする。違う値・404・通信の失敗で数え直す。5 秒ごとに読み、180 秒まで待つ |
 | deploy し直し | 最初の deploy の作成が断られたか、出そろわなかったら、60 秒待って同じ job で 1 回 deploy し直す。それでも出そろわなければ job を落とす |
 | 時間 | 2 つの `deploy-pages` の `timeout` は 300000 ms。job の `timeout-minutes` は 25 |
 
-- 目印に run の番号を入れるのは、中身の変わらない deploy（手での起動・`--failed` のやり直し）でも、その deploy の目印にするため
+- 目印に run の番号を入れるのは、中身の変わらない deploy（手での起動・やり直し）でも、その deploy の目印にするため
 - 目印の名前を `.` で始めないのは、`upload-pages-artifact` の `include-hidden-files` を真にすると `.pecot-store.json` も公開されるため
 - Pages の CDN は、問い合わせの文字列を見ずに写しを返し、要求の `Cache-Control` も見ない。404 も写しになる。百分率符号化した URL は、CDN が別の URL として元へ取りに行く（2026-11-27 に `x-cache` と `x-github-request-id` で確かめた）。RFC 3986 §6.2.2.2 では、非予約文字の符号化の有無は同じ資源を指す
-- 公開の元は複数あり、出る時刻がずれる（12:37:48 に終わった deploy で、元ごとの `last-modified` が 12:37:56〜12:38:16）。出そろうまで group `pages` を持つので、次の deploy は前の中身が出そろってから作られる
+- 公開の元は複数あり、出る時刻がずれる（12:37:48 に終わった deploy で、元ごとの `last-modified` が 12:37:56〜12:38:16）。出そろうまで publish の job が終わらないので、次の公開は前の中身が出そろってから作られる
 - 60 秒は、断られた deploy が前の成功から 15 秒以内で、元への反映が 30 秒ほどで終わったことから、その倍を取った
 - 出そろわないことを公開し直しで直す #383 の回避（`workflow_dispatch` で起こし直す）は、`actions: write` が要るので採らない。job が落ちたら、手で公開し直す（`.claude/rules/pages-site.md`）
-- 確かめるのは、その run が上げた中身。`pages-store` の先頭ではないので、下の concurrency の順の入れ替わりは直らない
+- 確かめるのは、その run がアップロードした中身。公開の間に `pages-store` へ保管された内容は、次の公開が出す
 
 concurrency:
 
 | job | concurrency |
 |---|---|
-| store | `group: pages`・`cancel-in-progress: false`（starter workflow の値）・`queue: max`（待っている保管を消さない） |
-| deploy | `group: pages`・`cancel-in-progress: false`（starter workflow の値）・`queue: max` |
+| store | `group: pages-store`・`cancel-in-progress: false`・`queue: max` |
+| publish | `group: pages`・`cancel-in-progress: false`（starter workflow の値）。`queue` は既定の `single` |
 
-- deploy の `queue: max` は、PR への push のたびに deploy が起きるため。既定の `queue: single` では、待っている deploy が後から来た deploy に取り消され、その PR 版の status が付かない
-- starter workflow は、上げる job と deploy を `pages` の group に入れる。store も同じ group に入れ、保管も 1 つずつにする。deploy は自分の store が終わってから待ち始め、待ち始めた順（FIFO）に並ぶ。docs は実際に始まる順を保証しないので、順が入れ替われば、次の deploy まで古い中身が残る
+- store は、保管する中身が run ごとに違うので、待機中の run を取り消さない。`queue: max` で待てるのは 100 件まで
+- publish は、待機中の 1 件だけが残る。新しい publish が待機を始めると、待機中の publish は取り消され、その run の結論は `cancelled` になる
+  - 取り消された run の中身は、保管が済んでいる。後の publish が、始まった時点の `pages-store` の最新の内容を取るので、公開から漏れない
+  - どの publish も最新の内容を取るので、始まる順が入れ替わっても、古い内容は残らない
+- store と publish の group を分けるのは、保管が公開の終わりを待たないようにするため（#1566）。同じ group で 1 件ずつ公開していたときは、2026-12-24 に公開まで最大 74 分を要した
+- concurrency は、呼び出す publish の job に置く。`pages-publish.yml` に同じ group を置くと、呼び出す側と互いに待機して停止する
 - `queue` は actionlint 1.7.12 が知らない。`.github/actionlint.yaml` の除外は path ごとなので、`paths` に `.github/workflows/pages-deploy.yml` を足し、publish-npm.yml と同じ除外を付ける。#529（除外を消す Issue）の対象にも加える
 
 commit status:
@@ -154,11 +163,12 @@ commit status:
 | context | `pages / preview` |
 | state | `success` |
 | `target_url` | `https://pecotcraft.github.io/pecot/pr/<番号>/` |
-| 付け先 | PR の今の head のコミット |
+| 付け先 | 公開した `.pecot-store.json` の `pr` に記録されたコミットのうち、成功の `pages / preview` が付いていないもの |
 
 - `pages / preview` の context は、必須のチェックの名前と重ならない
-- `pages / preview` を付けるのは、main の定義で動く store と deploy の `Set preview status` の step だけ
-- `GITHUB_TOKEN` で付けた status は、GitHub Actions に固定した必須のチェックを満たす（research R12）。そのため、上の 2 つを `.githooks/tests/test_pages_workflows.py` で固定する
+- `pages / preview` を付けるのは、main の定義で動く `pages-publish.yml` の deploy の `Set preview statuses` の step だけ。処理は `libs/ci/src/pages_site/previews.py`
+- その run の PR だけでなく、公開したすべての PR 版に付ける。待機中に取り消された publish の PR にも付けるため
+- `GITHUB_TOKEN` で付けた status は、GitHub Actions に固定した必須のチェックを満たす（research R12）。そのため、context の名前と、付ける step の場所を `libs/ci/tests/test_pages_workflows.py` で固定する
 
 job summary:
 
