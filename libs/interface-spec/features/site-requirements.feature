@@ -82,7 +82,7 @@ Feature: 公開サイトの要件
 
     @component-integration
     Scenario: スキルの名前の Feature の要件では、サイトの作成が止まらない
-      Given Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quick/SKILL.md` があり、その Rule に `@req-a-001` がある
+      Given Feature が `w-ready` で、`plugins/pecot-workflow/skills/w-ready/SKILL.md` があり、その Rule に `@req-a-001` がある
       When 開発者が定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"

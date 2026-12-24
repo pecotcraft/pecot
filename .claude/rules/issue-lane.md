@@ -35,4 +35,4 @@ Epic のレーンは、Epic のゴールで動作を変更するプラグイン�
 Epic の子でも関連の Issue でもない Issue は、起票するエージェントが受け持つレーンにします。
 受け持つレーンは、claude.ai のプロジェクトの指示に記載されています。
 
-- 例: 指示に「pecot-lane が `repo` の Issue を受け持つ」とあるプロジェクトのスレッドが w-quick で起票する Issue は、`repo` にする
+- 例: 指示に「pecot-lane が `repo` の Issue を受け持つ」とあるプロジェクトのスレッドが w-ready で起票する Issue は、`repo` にする

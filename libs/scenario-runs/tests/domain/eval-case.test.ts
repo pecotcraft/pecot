@@ -135,7 +135,7 @@ describe('evalCaseFiles', () => {
     await explains('eval のケースの作り方のテストです。前のやりとりと scaffold がある場合、`history.jsonl` を作ることを確認します。`case.yaml` の `context` には、`scaffold_script` と `history_file` を並べます。')
     const input = givenStepSync('前のやりとりと scaffold を持つ Scenario がある', (): EvalCaseInput => ({
       ...INPUT,
-      outcomes: [{ text: 'w-quick スキルを呼び出す' }],
+      outcomes: [{ text: 'w-ready スキルを呼び出す' }],
       scaffolds: [{ name: 'common', script: 'git init\n' }],
       history: [{ role: 'user', text: '直してください' }, { role: 'assistant', text: '計画を投稿しました' }],
     }))

@@ -33,13 +33,13 @@ plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあ�
 
 ```gherkin
 @system @eval
-Feature: w-quick
+Feature: w-ready
 
   Scenario: 小さな修正を頼むと、Issue と計画のコメントがテスト環境のリポに作成される
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     When 利用者が次の依頼を送る
       """
-      README の誤字を直す Issue を作って、すぐに着手してください
+      README の誤字を直してください
       """
     Then テスト環境のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
     And Issue に計画のコメントが投稿される

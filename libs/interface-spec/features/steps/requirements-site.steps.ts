@@ -77,7 +77,7 @@ function site(world: RequirementsWorld, features: Readonly<Record<string, readon
   copyTargets(root)
   copyInterface(root, 'pecot-tools', ['aws_s3_ls'])
   copyInterface(root, 'pecot-actions', ['github ops'])
-  copySkill(root, 'pecot-workflow', 'w-quick')
+  copySkill(root, 'pecot-workflow', 'w-ready')
   for (const name of world.workflows) writeText(root, `actions/workflows/${name}.yml`, `name: ${name}\n`)
   for (const [file, [feature, rules]] of Object.entries(features)) writeText(root, file, featureText(feature, rules))
   for (const directory of projects) copyProject(root, directory)
@@ -143,8 +143,8 @@ Given(literal('定義書に振る舞いの項目のある MCP のツールと製
   site(this, { 'plugins/pecot-tools/features/a.feature': ['aws_s3_ls', [{ rule: '識別子の無い Rule' }]] })
 })
 
-Given(literal('Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quick/SKILL.md` があり、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-workflow/features/a.feature': ['w-quick', [{ tag: '@req-a-001', rule: RULE }]] })
+Given(literal('Feature が `w-ready` で、`plugins/pecot-workflow/skills/w-ready/SKILL.md` があり、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+  site(this, { 'plugins/pecot-workflow/features/a.feature': ['w-ready', [{ tag: '@req-a-001', rule: RULE }]] })
 })
 
 Given(literal('一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている'), function (this: RequirementsWorld) {

@@ -3,7 +3,7 @@ name: c-patrol
 description: |
   claude.ai のプロジェクトの coordinator として、巡回の通知が届いたときと PR のマージを知ったときに、Issue の作業をするスレッドのヘルスチェックを行い、停止したスレッドとコンフリクトした PR を担当のスレッドに直させます。マージした PR のスレッドの resolve と、マージの後に利用者が行う作業の案内も行います。巡回の設定・時刻の変更・停止も行います。
   Use each time the scheduled patrol notification arrives in the coordinator conversation of a claude.ai project that runs the pecot workflow, each time a thread reply or the user says that a pull request was merged, and when the user asks to start, change or stop the patrol — checking the health of the threads that work on Issues, having the owning thread resume or fix its PR, resolving the thread of the merged pull request and telling the user the work its Risks leave to them.
-  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick and w-pr).
+  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-ready and w-pr).
 when_to_use: "巡回の通知が届いた、PR がマージされた、停止したスレッドを再開させたい、巡回を設定・停止したい、巡回の時刻を変えたい"
 ---
 

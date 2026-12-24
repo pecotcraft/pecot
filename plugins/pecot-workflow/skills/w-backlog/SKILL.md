@@ -3,7 +3,7 @@ name: w-backlog
 description: |
   Epicを作成しBacklogに配置します。
   Use only when the user explicitly invokes /pecot-w:w-backlog or explicitly asks to register an Epic in the Backlog. Do not trigger autonomously from vague phrases like "plan a feature", "big initiative", or "add to roadmap".
-  Do NOT use for breakdown (use w-breakdown), single subtasks (use w-ready/w-quick), or batch Issue creation from a plan (use w-issueize).
+  Do NOT use for breakdown (use w-breakdown), single tasks or bugs (use w-ready), or batch Issue creation from a plan (use w-issueize).
 when_to_use: "Epic を Backlog に登録して、と明示的に頼まれたとき"
 argument-hint: "[Epic の内容]"
 ---
@@ -82,7 +82,7 @@ GitHub のテンプレートを使わないときは、ツールが出力した�
 - 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
 - 集約リポジトリ未設定（Step 4 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
 - ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
-- 詳細マトリクス: [Issue/PR フロー基本ルール](references/issue-flow-rules.md)
+- 題とカードの列は、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) のとおりにする
 
 ### Step 6: 起票する内容を確かめる
 

@@ -23,7 +23,7 @@ when_to_use: "tasks.md の各フェーズを Issue にまとめて登録した�
 
 このとき、次の変数を確定する。確定した値は後続 Step で Artifacts セクションに転記する。
 
-- `SPECKIT_DIR`: speckit 一式が置かれているディレクトリ（例: `specs/263-plan-mode-reminder/`）。一式が aist-roadmap など外部リポにある場合は `owner/repo:specs/NNN-*/` 形式で表す。
+- `SPECKIT_DIR`: speckit 一式が置かれているディレクトリ（例: `specs/263-plan-mode-reminder/`）。一式が別のリポにある場合は `owner/repo:specs/NNN-*/` 形式で表す。
 - `TASKS_PATH`: 受け取った tasks.md の実パス
 
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、親 Epic と sub-issue を読む。
