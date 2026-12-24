@@ -1,13 +1,17 @@
 ---
 name: skill-writing
-description: pecot のスキルを作成・修正する手順。配布するプラグインのスキル（plugins/*/skills/）と、このリポの開発で使うスキル（.claude/skills/）の SKILL.md と references を新しく作成するとき、書き直すとき、rule などの文書をスキルに移すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
+description: |
+  pecot のスキルの SKILL.md と references を、決まりの形で作成・修正します。
+  Use when creating, rewriting or fixing a pecot skill — a plugin skill under plugins/*/skills/ or a repo skill under .claude/skills/ — including moving a rule document into a skill, deciding the headings, wording, description and how to split references, and fixing a skill that does not behave as expected.
+  Do NOT use for other Japanese documents (use japanese-writing) or for only checking how a skill fires in a child CLI (use agent-cli-check).
+when_to_use: "スキルを作りたい、SKILL.md を書き直したい、rule の文書をスキルに移したい、スキルが期待どおりに動作しない"
 ---
 
 # pecot のスキルの作成
 
 **評価の作成→書き方の根拠と既存のスキルの確認→SKILL.md の作成→references の作成→文の推敲→子の Claude による評価と修正→テストの実行。**
 
-対象は、配布するプラグインのスキル（`plugins/*/skills/`）と、このリポの開発で使うスキル（`.claude/skills/`）の両方にする。どちらも Claude が同じ仕組みで読むので、同じ手順で作成する。上流の写し（`speckit-*`・`yomiyasu`）は対象から外す。
+配布するプラグインのスキル（`plugins/*/skills/`）と、このリポの開発で使うスキル（`.claude/skills/`）を作成・修正するときに使い、Step 7 のテストがパスしたら終わる。上流の写し（`speckit-*`・`yomiyasu`）は対象から外す。
 
 ## 手順
 
@@ -61,8 +65,8 @@ claude -p "<依頼文>" --plugin-dir "$PWD/plugins/<プラグインのディレ�
 
 このリポのスキルは、子が作業ディレクトリの `.claude/skills/` から読むので、`--plugin-dir` を外して同じコマンドを実行する。
 
-権限の渡し方と出力の読み方は、[agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
-GitHub やボードに書き込むスキルは、依頼文にテスト環境のリポジトリ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。テスト環境のリポジトリに作成された Issue・PR・ブランチは、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
+権限の渡し方と出力の読み方は、agent-cli-check スキルの [Claude Code の挙動の確認](../agent-cli-check/SKILL.md) のとおりにする。
+GitHub やボードに書き込むスキルは、依頼文にテスト環境のリポジトリ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。テスト環境のリポジトリに作成された Issue・PR・ブランチは、sandbox-check スキルの [テスト環境のリポでの確認](../sandbox-check/SKILL.md) のとおりに片付ける。
 
 出力の `tool_use` を順に読み、手順と違う動作があれば、次の表の右の列の箇所を修正する。修正したら、同じ依頼文をもう一度渡す。
 
@@ -75,7 +79,7 @@ GitHub やボードに書き込むスキルは、依頼文にテスト環境の�
 | 結果が決まりに合うか | 決まりの文と、添えた目的 |
 
 スキルは Step 1 の依頼文のほかの依頼でも使われる。そのため、子の Claude が手順と違う動作をした理由を、依頼文の語でなく、決まりの目的として書く。
-渡した依頼文と結果は、PR の Verified に CUJ として記載する。
+渡した依頼文と結果は、PR の Verified に記載する。
 
 ### Step 7: テストの実行
 

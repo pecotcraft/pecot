@@ -11,7 +11,7 @@ when_to_use: "tasks.md の各フェーズを Issue にまとめて登録した�
 
 **対象Epicと実装計画ファイルを特定する→フェーズ構造と前提を把握する→各フェーズをIssueとして作成する→完了報告。**
 
-このスキルは実装計画ファイル（tasks.md など）の各フェーズを、親Epic配下のサブタスクIssueとして一括登録するときに使う。Issue を作ったら終わる。実装は `/pecot-w:w-active` で1件ずつ行う。
+実装計画ファイル（tasks.md など）の各フェーズを、親Epic配下のサブタスクIssueとして一括登録するときに使い、Issue を作ったら終わる。実装は `/pecot-w:w-active` で1件ずつ行う。
 
 ## 手順
 
@@ -36,11 +36,7 @@ tasks.md を読み取り、Phase 1, Phase 2 ... の区切り・各フェーズ�
 見出しの行と区切りの行だけの表は、「前提が無い」と読む。
 前提にするのは、フェーズ全体の着手を止める依存だけ。tasks.md のタスクに付いた依存の注記は、タスクの行ごと Tasks に写る。
 
-4 列の表が無い tasks.md は、次のように扱う。
-
-1. `Phase Dependencies`・`User Story Dependencies`・`Parallel Opportunities` の文から、フェーズの前提を読む
-2. 種類はすべて「スタック可」とする
-3. 読んだ結果を 4 列の表にして返信に示し、表が無かった旨を伝える
+4 列の表が無い tasks.md は、[tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「4 列の表が無い tasks.md」のとおりに扱う。
 
 Issue 化済みのフェーズは同じ親Epicの既存サブタスクの本文の Tasks（T 番号）を tasks.md の各フェーズと比べて見分ける（参照は、Issue 化済みの見分けだけに使う）。フェーズの Tasks が既存サブタスクの Tasks に写っていれば、そのフェーズは済とする。済のフェーズは、ユーザーが対象に含めるよう求めない限り、対象から外す。全フェーズが済のときは、Issue 化せずにその旨を報告して終える。
 済のフェーズを前提にするときは、その既存サブタスクを `owner/repo/N` で指す。
@@ -70,48 +66,14 @@ pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implem
 `title`・`owner`・`repo`・`parent_owner`・`parent_repo`・`parent_issue_number` を設定し、Step 2 の前提を `blocked_by` に写す。題の番号は Epic の sub-issue の題で使っていない番号を、フェーズの順に振る。
 `project_fields` の `pecot-lane` は、利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで分類の値を指定したときだけ書く。どちらにも無ければ空のままにし、尋ねもしない。
 
-`blocked_by` の写し方は次のとおり。
-
-| tasks.md の列 | `blocked_by` |
-|---|---|
-| `前提` のフェーズ | `issue`。そのフェーズのファイルのキー。Issue 化済みのフェーズは `owner/repo/N` |
-| `種類` が「スタック可」 | `wait` を書かない |
-| `種類` が「スタック不可」 | `wait: merge` と、`理由` のセルの文をそのまま写した `reason` |
-
-前の版の w-breakdown が書いた tasks.md では、`種類` が「積める」「スタックできる」「マージを待つ」のことがある。「積める」と「スタックできる」は「スタック可」と、「マージを待つ」は「スタック不可」と同じに扱う。
-
-`reason` は、表の `理由` と同じ文にする。文が 2 つあれば、2 つのまま写す。
-文は変えず、`reason` を YAML の二重引用符の中に書くための置き換えだけをする。表の `\|` を `|` に戻してから、`\` を `\\`、`"` を `\"` にする。`reason` は 1 行で書く。
-
-前提の表の Phase 5 の行が次のとき、phase5 のファイルの `blocked_by` はその下のとおりになる。
-
-```markdown
-| 5 | 3 | スタック可 | スキルに、CI を直す種類を足す |
-| 5 | 4 | スタック不可 | action は、既定のブランチのプラグインを入れる。main に入るまで、確認ができない |
-```
-
-```yaml
-blocked_by:
-  - issue: phase3
-  - issue: phase4
-    wait: merge
-    reason: "action は、既定のブランチのプラグインを入れる。main に入るまで、確認ができない"
-```
+Step 2 の前提は、[tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「blocked_by への写し方」のとおりに `blocked_by` へ写す。
 
 - 前後関係は `blocked_by` に書き、本文にはスタック不可の前提だけを末尾の `## Waits for merge` の節に挙げる。行は `- #N: 理由` の形で、書く行は `issue_check` が候補で返す
 
 投稿時の検証で一括投稿が止まらないよう、tasks.md にある絵文字（`🎯 MVP` 等）を除いて Issue ファイルに写す。
 
 読者が spec と plan の場所をたどれるよう、Artifacts セクションのプレースホルダ `<owner/repo>:specs/<NNN-feature>/` を実パスに置き換える。実パスは Step 1 で確定した `SPECKIT_DIR` を使う。
-
-before / after の例を示す。
-
-```diff
- ## Artifacts
-
--`<owner/repo>:specs/<NNN-feature>/`
-+`acme-labs/aist-roadmap:specs/263-plan-mode-reminder/`
-```
+置き換えの例は、[tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「Artifacts の置き換えの例」にある。
 
 全フェーズ分のファイルを Phase の順に並べる。前提が後ろのフェーズを指すときは、前提にされるフェーズのファイルを先にする。
 

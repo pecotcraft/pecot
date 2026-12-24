@@ -1,6 +1,6 @@
 # XML の基本構造
 
-v-diagram-creator が `.drawio` の XML を書くとき、ステップ 2 で読むページ。
+Step 3 で読む。v-diagram-creator は、`.drawio` の XML を書くときに、エージェントの文書のステップ 2 で読む。
 
 すべてのダイアグラムは次の構造を共有する。
 

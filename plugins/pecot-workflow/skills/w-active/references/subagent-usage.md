@@ -2,6 +2,12 @@
 
 Step 8 で計画のレビューを、Step 11 で実装をサブエージェントへ引き渡すときに読む。
 
+- [分割の基準](#分割の基準)
+- [実装と修正を委譲する条件](#実装と修正を委譲する条件)
+- [w-implementer への引き渡し](#w-implementer-への引き渡し)
+- [スキルがサブエージェントを起動する箇所](#スキルがサブエージェントを起動する箇所)
+- [エージェントのモデル](#エージェントのモデル)
+
 スキルがサブエージェントを起動するかは、Anthropic の指針で決める。
 
 - [Building agents: When to fold subagents into your main agent loop](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)

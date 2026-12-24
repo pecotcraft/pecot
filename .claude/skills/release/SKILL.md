@@ -1,9 +1,10 @@
 ---
 name: release
 description: |
-  このリポ（pecotcraft/pecot）のプラグインを、release.yml の dry-run と本番でリリースする手順。利用者が /release を打ったときに動く。
+  このリポ（pecotcraft/pecot）のプラグインを、release.yml の dry-run と本番でリリースします。利用者が /release を打ったときに動きます。
   Use when the user types /release to release the plugins of this repository, to retry after a release.yml run failed, or to retry only the npm publish.
   Do NOT use for writing version plans or CHANGELOG entries (follow .claude/rules/nx-release.md).
+when_to_use: "/release、リリースしたい、release.yml の失敗をやり直したい、npm の publish だけをやり直したい"
 disable-model-invocation: true
 ---
 
@@ -11,39 +12,21 @@ disable-model-invocation: true
 
 **dry-run の起動→案の確認と利用者の OK→本番の起動→結果の報告。**
 
-本番の起動を利用者が始められるよう、利用者が `/release` を打ったときだけ動く。Step 4 で結果を報告したら終わる。run が失敗したときと、publish だけをやり直すときは、[リリースのやり直し](references/retry.md) に従う。
-
-このリポのリリースは、`release.yml` がランナーの上で `nx release` を動かして作る。
-手元で `nx release` を打たない。CHANGELOG と version plan の書き方は `.claude/rules/nx-release.md` にある。
-
-## 前提
-
-- `main` に、リリースする変更の version plan（`.nx/version-plans/*.md`）がマージされている
-- 前の `release.yml` の run が終わっている。同じ concurrency の group で待つ run は、後の起動に置き換えられて cancel される
-
-## run の読み書きに使うツール
-
-run の起動・待ち・結果は、公式の MCP の Actions のツールで読む。
-
-| 読み書きするもの | 公式のツール |
-|---|---|
-| 起動 | `actions_run_trigger`（`run_workflow`。`workflow_id: "release.yml"`・`ref: "main"`） |
-| 起動した run | `actions_list`（`list_workflow_runs`。`resource_id: "release.yml"`、`workflow_runs_filter` の `event: "workflow_dispatch"`） |
-| run の状態と結論・`head_sha` | `actions_get`（`get_workflow_run`） |
-| job の結論 | `actions_list`（`list_workflow_jobs`） |
-| artifact | `actions_list`（`list_workflow_run_artifacts`）で id を取り、`actions_get`（`download_workflow_run_artifact`）で一時の URL を取る |
-
-artifact は、一時の URL から `.pecot/work/<Issue番号>/` に落として展開する。URL はすぐ切れるので、取ったらすぐ落とす。
-
-```bash
-curl -sSL -o .pecot/work/<Issue番号>/<artifact名>.zip '<download_url>' && unzip -o -q .pecot/work/<Issue番号>/<artifact名>.zip -d .pecot/work/<Issue番号>/<artifact名>
-```
+本番の起動を利用者が始められるよう、利用者が `/release` を打ったときだけ動く。Step 4 で結果を報告したら終わる。
 
 ## 手順
 
+`release.yml` がランナーの上で `nx release` を実行してリリースを作成するので、手元では `nx release` を実行せず、Step 1 から進める。
+run の起動・完了の待ち・結果の読み取りは、[run の読み書きに使うツール](references/run-tools.md) の公式の MCP のツールで行う。artifact の取得の方法も同じページにある。
+run が失敗したときと、publish だけをやり直すときは、[リリースのやり直し](references/retry.md) に従う。
+CHANGELOG と version plan の書き方は `.claude/rules/nx-release.md` にある。
+
 ### Step 1: dry-run の起動
 
-dry-run で起動し、run の完了を待つ。
+dry-run で起動し、run の完了を待つ。起動の前に、次の 2 つを確かめる。
+
+- `main` に、リリースする変更の version plan（`.nx/version-plans/*.md`）がマージされている
+- 前の `release.yml` の run が終わっている。同じ concurrency の group で待つ run は、後の起動に置き換えられて cancel される
 
 1. dry-run で起動する。`inputs` は渡さない（`dry-run` の既定は `true`）
    - 起動の結果は run の id を返さないので、`list_workflow_runs` で引く

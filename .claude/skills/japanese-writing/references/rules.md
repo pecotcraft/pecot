@@ -2,7 +2,13 @@
 
 最終更新：2026-12-23
 
-この本文は、Claude Doc「[日本語スタイルガイド](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 55 の写しである。japanese-writing スキルの Step 1 で読む。
+この本文は、Claude Doc「[日本語スタイルガイド](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 56 の写しである。japanese-writing スキルの Step 1 で読む。
+
+- [1. 項目名の造語](#1-項目名の造語)
+- [2. 連体修飾節での項の省略の禁止](#2-連体修飾節での項の省略の禁止)
+- [3. 多義的な動詞の使用](#3-多義的な動詞の使用)
+- [4. テストの用語](#4-テストの用語)
+- [5. 要件の用語](#5-要件の用語)
 
 この文書は、Claude がファイルに残す文章（設計書、手順書、README、コミットメッセージなど）の書き方の規則を定める。会話での応答は対象としない。
 
