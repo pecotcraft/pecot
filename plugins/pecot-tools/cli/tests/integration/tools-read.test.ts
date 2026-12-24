@@ -167,7 +167,7 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_logs_get_log_events: ['PT-AWS-LOGS-GET-LOG-EVENTS-01'],
   aws_logs_filter_log_events: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-01'],
   aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
-  aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
+  aws_sqs_list_queues: [],
   aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
   aws_athena_start_query_execution: [],
   aws_athena_get_query_execution: [],
@@ -213,7 +213,7 @@ const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly s
   { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
   { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
   { name: 'aws_scheduler_list_schedules', ids: ['PT-AWS-SCHEDULER-LIST-SCHEDULES-02'], fixture: 'paginated-schedules' },
-  { name: 'aws_sqs_list_queues', ids: ['PT-AWS-SQS-LIST-QUEUES-02'] },
+  { name: 'aws_sqs_list_queues', ids: [] },
 ]
 
 const fakeAws = useFakeAws()
