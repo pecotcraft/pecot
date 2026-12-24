@@ -2,7 +2,6 @@
 // eslint・validator・pecot-text-lint は実物を動かす。時間切れ・異常終了・例外だけ spawnPromise で作る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てだけ */
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -68,6 +67,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.mocked(spawnPromise).mockImplementation(realSpawn)
+  vi.unstubAllEnvs()
   resetPluginRoot()
 })
 
@@ -107,11 +107,19 @@ function writeFile(file: string, text: string): string {
 }
 
 /**
-command の引数のどれかが suffix で終わる起動だけ answer に差し替える。ほかは実物を起動する。
+command の引数のどれかが suffix で終わる起動だけ answer に差し替える。ほかは前の差し替えか実物を使う。
 */
 function interceptSpawn(suffix: string, answer: () => Promise<SpawnResult>): void {
+  const previous = vi.mocked(spawnPromise).getMockImplementation() ?? realSpawn
   vi.mocked(spawnPromise).mockImplementation(async (command, arguments_, options) =>
-    arguments_.some(argument => argument.endsWith(suffix)) ? answer() : realSpawn(command, arguments_, options))
+    arguments_.some(argument => argument.endsWith(suffix)) ? answer() : previous(command, arguments_, options))
+}
+
+/**
+git を起動せず、git のリポジトリの外で実行したときの結果を返す。
+*/
+function outsideGit(): void {
+  interceptSpawn('--show-toplevel', () => Promise.resolve(spawnResult({ exitCode: 128, stderr: 'fatal: not a git repository' })))
 }
 
 function spawnResult(fields: Partial<SpawnResult>): SpawnResult {
@@ -156,50 +164,13 @@ function stubTextLintBin(script: string): void {
   stubPluginRoot(root)
 }
 
-function gitRepository(directory: string): string {
-  mkdirSync(directory, { recursive: true })
-  const result = spawnSync('git', ['init', '-q', directory], { encoding: 'utf8' })
-  if (result.status !== 0) throw new Error(`git init に失敗しました: ${result.stderr}`)
-  return directory
-}
-
 describe('file_lint', () => {
-  it('talk-dir のページに違反があると、eslint の違反を知らせる', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-01')
-    await explains('フックが呼ぶ `file_lint` の、talk-dir のページの lint のテストです。見出しが長すぎるページを渡した場合に、`eslint` の違反（`text-constraints/max-chars`）を通知することを確認します。')
-    const page = givenStepSync('talk-dir に、見出しの長すぎるページが書かれている', () =>
-      writePage(shared.talk, 'long.md', ['layout: plain', `heading: ${LONG_HEADING}`]))
-
-    const notice = await whenStep('長い見出しのページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
-
-    thenStepSync('eslint の違反の通知が、見出しと規則名と末尾の文を含む', () => {
-      const lines = notice?.split('\n') ?? []
-      expect(lines[0]).toBe(`warning: eslint violations: ${page}`)
-      expect(notice).toContain('text-constraints/max-chars')
-      expect(lines.at(-1)).toBe('  The output above lists the eslint violations in this file.')
-    })
-  })
-
-  it('違反の無いページを渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-03')
-    await explains('フックが呼ぶ `file_lint` の、talk-dir のページの lint のテストです。違反のないページを渡した場合に、通知を返さないことを確認します。')
-    const page = givenStepSync('見出しの短いページが talk-dir に書かれている', () =>
-      writePage(shared.talk, 'clean.md', ['layout: plain', 'heading: 短い見出し']))
-
-    const notice = await whenStep('違反の無いページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
-
-    thenStepSync('違反の無いページに通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
   it.for([
     { name: 'pages 自体が talk-dir の外へのリンク', kind: 'pages' },
     { name: 'pages の下のディレクトリがリンク', kind: 'sub' },
     { name: '祖先のディレクトリがリンク', kind: 'ancestor' },
     { name: '編集したファイル自体がリンク', kind: 'file' },
-  ])('$name のときも、違反を知らせる', async ({ kind }, context) => {
-    await verifies(context, 'PV-FILE-LINT-01')
+  ])('$name のときも、違反を知らせる', async ({ kind }) => {
     await explains('フックが呼ぶ `file_lint` の、シンボリックリンクを含む配置のテストです。`pages` や祖先のディレクトリ、ファイル自体がリンクの場合も、違反のあるページに対して `eslint` の違反を通知することを確認します。')
     const root = workDirectory('topology', kind)
     const real = await givenStep('リンクを張る先の talk-dir がある', () => createTalkDirectory(root, 'talk'))
@@ -243,27 +214,7 @@ describe('file_lint', () => {
     })
   })
 
-  it('テーマが node_modules に張られていないと、lint しなかったことと slide_sync の案内を返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
-    await explains('フックが呼ぶ `file_lint` の、テーマが未リンクの場合のテストです。`node_modules` にテーマが存在しないときに、`eslint` を実行しなかったことと `slide_sync` の案内を通知することを確認します。')
-    const unlinked = await givenStep('テーマのリンクを外す talk-dir がある', () => createTalkDirectory(workDirectory('unlinked'), 'talk'))
-    const page = givenStepSync('テーマのリンクが外れ、ページが書かれている', () => {
-      rmSync(path.join(unlinked, 'node_modules', THEME_PACKAGE), { force: true })
-      return writePage(unlinked, 'cover.md', ['layout: plain', 'heading: 見出し'])
-    })
-
-    const notice = await whenStep('テーマが未リンクの talk-dir のページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
-
-    thenStepSync('eslint を実行しなかった通知が、見出し・理由・slide_sync の案内・末尾の文を含む', () => {
-      expect(notice?.split('\n', 1)[0]).toBe(`warning: eslint not run: ${page}`)
-      expect(notice).toContain('(reason: theme-unlinked)')
-      expect(notice).toContain(SLIDE_SYNC_LINE)
-      expect(notice?.split('\n').at(-1)).toBe('  No eslint result exists for this file, so violations have not been detected.')
-    })
-  })
-
-  it('eslint と設定が無いと、lint しなかったことと runtime_setup の案内を返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  it('eslint と設定が無いと、lint しなかったことと runtime_setup の案内を返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、実行環境が不完全な場合のテストです。`eslint` と設定が存在しないときに、`eslint` を実行しなかったことと `runtime_setup` の案内を通知することを確認します。')
     const page = givenStepSync('eslint と設定を持たない空のプラグインルートに差し替えられ、ページが書かれている', () => {
       stubPluginRoot(workDirectory('empty-root'))
@@ -278,8 +229,7 @@ describe('file_lint', () => {
     })
   })
 
-  it.for(ESLINT_ENDINGS)('eslint の終わり方が $name なら、違反と言わずに lint しなかったことを返す', async ({ result, expected }, context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  it.for(ESLINT_ENDINGS)('eslint の終わり方が $name なら、違反と言わずに lint しなかったことを返す', async ({ result, expected }) => {
     await explains('フックが呼ぶ `file_lint` の、`eslint` が異常終了した場合のテストです。時間切れやクラッシュなどで終了したときに、違反とは通知せず、実行しなかったことと終わり方に応じた理由を通知することを確認します。')
     const page = givenStepSync('eslint の起動が異常終了の結果に差し替えられ、ページが書かれている', () => {
       interceptSpawn('eslint.js', () => Promise.resolve(spawnResult(result)))
@@ -294,8 +244,7 @@ describe('file_lint', () => {
     })
   })
 
-  it('eslint が base path の外と判定すると、lint を飛ばしたことを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  it('eslint が base path の外と判定すると、lint を飛ばしたことを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、`eslint` が対象をlint しなかった場合のテストです。`eslint` が基準のパスの外と判定したときに、lint を省略したことを通知することを確認します。')
     const page = givenStepSync('eslint が base path の外と答える状態で、ページが書かれている', () => {
       interceptSpawn('eslint.js', () => Promise.resolve(spawnResult({ stdout: 'File ignored because outside of base path.' })))
@@ -310,45 +259,43 @@ describe('file_lint', () => {
     })
   })
 
-  it('違反の文が上限を超えると、3500 バイトで切って残りの件数を書く', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-05')
-    await explains('フックが呼ぶ `file_lint` の、通知の長さの上限のテストです。`eslint` の違反が多数ある場合に、通知を 3500 バイトで切り、表示しなかった違反の件数を末尾に書くことを確認します。')
-    const page = givenStepSync('eslint が 120 件の違反を返す状態で、ページが書かれている', () => {
-      const violations = Array.from({ length: 120 }, (_, index) => `  ${String(index + 1)}:1  error  too long  text-constraints/max-chars`)
-      interceptSpawn('eslint.js', () => Promise.resolve(spawnResult({ exitCode: 1, stdout: ['', '/talk/pages/x.md', ...violations].join('\n') })))
+  it('eslint がファイルを検査の対象外にした警告だけを返すと、違反とせず空のオブジェクトを返す', async () => {
+    await explains('フックが呼ぶ `file_lint` の、`eslint` の警告の扱いのテストです。`eslint` が位置 `0:0` の `File ignored` の警告だけを返した場合に、違反として通知しないことを確認します。')
+    const page = givenStepSync('eslint が位置 0:0 の警告だけを返す状態で、ページが書かれている', () => {
+      interceptSpawn('eslint.js', () => Promise.resolve(spawnResult({
+        stdout: '\n/talk/pages/cover.md\n  0:0  warning  File ignored by default\n\n✖ 1 problem (0 errors, 1 warning)\n',
+      })))
       return writePage(shared.talk, 'cover.md', ['layout: plain', 'heading: 見出し'])
     })
 
-    const notice = await whenStep('違反が多数あるページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
+    const notice = await whenStep('eslint が検査の対象外にするページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
 
-    thenStepSync('通知の末尾が 3500 バイトの切り詰めと残りの件数になる', () => {
-      expect(notice?.split('\n').at(-1)).toMatch(/^ {2}Truncated at 3500 bytes: \d+ more violations not shown\.$/)
+    thenStepSync('検査の対象外の警告に通知が無い', () => {
+      expect(notice).toBeUndefined()
     })
   })
 
-  it('git のリポジトリの中のファイルに文章の違反があると、pecot-text-lint の違反を知らせる', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-02')
-    await explains('フックが呼ぶ `file_lint` の、git のリポジトリ内のファイルの lint のテストです。文章の規則に違反するファイルを渡した場合に、`pecot-text-lint` の違反（`no-ai-hype-expressions`）を通知することを確認します。')
-    const note = givenStepSync('git のリポジトリに、誇張表現を含む文書が書かれている', () => {
-      const repository = gitRepository(workDirectory('repository'))
-      return writeFile(path.join(repository, 'docs', 'note.md'), `# 見出し\n\n${HYPE}\n`)
+  it('色を付ける環境変数があっても、eslint の違反を色の制御文字を含めずに知らせる', async () => {
+    await explains('フックが呼ぶ `file_lint` の、環境変数 `FORCE_COLOR` がある場合のテストです。見出しが長すぎるページを渡した場合に、`eslint` の違反の通知に色の制御文字が含まれないことを確認します。')
+    const page = givenStepSync('環境変数 FORCE_COLOR が設定され、見出しの長すぎるページが書かれている', () => {
+      vi.stubEnv('FORCE_COLOR', '1')
+      return writePage(shared.talk, 'colored.md', ['layout: plain', `heading: ${LONG_HEADING}`])
     })
 
-    const notice = await whenStep('リポジトリ内の文書を file_lint に渡す', () => callHook('file_lint', { file_path: note }))
+    const notice = await whenStep('見出しの長すぎるページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
 
-    thenStepSync('文章の違反の通知が、見出しと規則名と末尾の文を含む', () => {
-      const lines = notice?.split('\n') ?? []
-      expect(lines[0]).toBe(`warning: text lint violations: ${note}`)
-      expect(notice).toContain('no-ai-hype-expressions')
-      expect(lines.at(-1)).toBe('  The text above does not satisfy the writing rules. The rules stay enabled.')
+    thenStepSync('通知が違反の位置と重大度を含み、制御文字を含まない', () => {
+      expect(notice).toMatch(/^ +1:1 +error /m)
+      expect(notice).not.toContain('\u{1B}')
     })
   })
 
-  it('talk-dir の README は、eslint でなく文章の規則で調べる', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-02')
+  it('talk-dir の README は、eslint でなく文章の規則で調べる', async () => {
     await explains('フックが呼ぶ `file_lint` の、talk-dir の `README.md` の lint のテストです。`eslint` ではなく文章の規則で lint し、違反を `pecot-text-lint` の違反として通知することを確認します。')
-    const readme = givenStepSync('talk-dir の README に誇張表現が書かれている', () =>
-      writeFile(path.join(shared.talk, 'README.md'), `# 見出し\n\n${HYPE}\n`))
+    const readme = givenStepSync('git のリポジトリの外の talk-dir の README に誇張表現が書かれている', () => {
+      outsideGit()
+      return writeFile(path.join(shared.talk, 'README.md'), `# 見出し\n\n${HYPE}\n`)
+    })
 
     const notice = await whenStep('talk-dir の README を file_lint に渡す', () => callHook('file_lint', { file_path: readme }))
 
@@ -357,27 +304,10 @@ describe('file_lint', () => {
     })
   })
 
-  it('リポのルートの .textlintignore で外したファイルは、cwd がサブディレクトリでも空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-02')
-    await explains('フックが呼ぶ `file_lint` の、`.textlintignore` の扱いのテストです。リポジトリのルートの `.textlintignore` で除外したファイルは、`cwd` がサブディレクトリでもlint せず、通知を返さないことを確認します。')
-    const { repository, spec } = givenStepSync('specs を .textlintignore で外したリポジトリに、誇張表現の spec が書かれている', () => {
-      const root = gitRepository(workDirectory('ignored-repository'))
-      writeFile(path.join(root, '.textlintignore'), 'specs/**\n')
-      return { repository: root, spec: writeFile(path.join(root, 'specs', '001', 'spec.md'), `# 見出し\n\n${HYPE}\n`) }
-    })
-
-    const notice = await whenStep('サブディレクトリを cwd にして、外した spec を file_lint に渡す', () =>
-      callHook('file_lint', { file_path: spec, cwd: path.join(repository, 'specs') }))
-
-    thenStepSync('除外した spec に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('git の外のファイルは、cwd の .textlintignore を読む', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-02')
+  it('git の外のファイルは、cwd の .textlintignore を読む', async () => {
     await explains('フックが呼ぶ `file_lint` の、`.textlintignore` の扱いのテストです。git のリポジトリの外のファイルを渡した場合に、`cwd` の `.textlintignore` で除外されたファイルをlint せず、通知を返さないことを確認します。')
     const { plain, spec } = givenStepSync('git の外に、.textlintignore と誇張表現の spec が書かれている', () => {
+      outsideGit()
       const directory = workDirectory('plain')
       writeFile(path.join(directory, '.textlintignore'), 'specs/**\n')
       return { plain: directory, spec: writeFile(path.join(directory, 'specs', 'spec.md'), `# 見出し\n\n${HYPE}\n`) }
@@ -390,21 +320,7 @@ describe('file_lint', () => {
     })
   })
 
-  it('文章の違反の無いファイルを渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-03')
-    await explains('フックが呼ぶ `file_lint` の、文章の規則の lint のテストです。違反のないファイルを渡した場合に、通知を返さないことを確認します。')
-    const note = givenStepSync('違反の無い文書が書かれている', () =>
-      writeFile(workDirectory('clean', 'note.md'), '# 見出し\n\n処理の流れを説明します。\n'))
-
-    const notice = await whenStep('違反の無い文書を file_lint に渡す', () => callHook('file_lint', { file_path: note }))
-
-    thenStepSync('違反の無い文書に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('pecot-text-lint が無いと、調べなかったことと runtime_setup の案内を返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  it('pecot-text-lint が無いと、調べなかったことと runtime_setup の案内を返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、`pecot-text-lint` が存在しない場合のテストです。実行ファイルが見つからないときに、lint を実行しなかったことと `runtime_setup` の案内を通知することを確認します。')
     const note = givenStepSync('pecot-text-lint を持たない空のプラグインルートに差し替えられ、文書が書かれている', () => {
       stubPluginRoot(workDirectory('empty-root'))
@@ -425,10 +341,10 @@ describe('file_lint', () => {
   it.for([
     { name: 'exit 2', script: 'process.stderr.write("boom: 設定を読めない\\n"); process.exit(2)\n', expected: ['  pecot-text-lint failed (exit 2):', '  boom: 設定を読めない'] },
     { name: '出力の無い exit 1', script: 'process.exit(1)\n', expected: ['  pecot-text-lint failed (exit 1):'] },
-  ])('pecot-text-lint が $name で終わると、違反と言わずに調べなかったことを返す', async ({ script, expected }, context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  ])('pecot-text-lint が $name で終わると、違反と言わずに調べなかったことを返す', async ({ script, expected }) => {
     await explains('フックが呼ぶ `file_lint` の、`pecot-text-lint` が異常終了した場合のテストです。終了コードが 2 の場合と、出力のない終了コード 1 の場合に、違反とは通知せず、実行しなかったことと終了コードを通知することを確認します。')
     const note = givenStepSync('異常終了する pecot-text-lint の代わりの bin が置かれ、文書が書かれている', () => {
+      outsideGit()
       stubTextLintBin(script)
       return writeFile(workDirectory('stub-exit', 'note.md'), '# 見出し\n')
     })
@@ -441,10 +357,10 @@ describe('file_lint', () => {
     })
   })
 
-  it('pecot-text-lint が時間切れになると、20 秒を超えたことを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-04')
+  it('pecot-text-lint が時間切れになると、20 秒を超えたことを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、`pecot-text-lint` の時間切れのテストです。実行が時間切れとなった場合に、20 秒を超えたことを通知することを確認します。')
     const note = givenStepSync('pecot-text-lint の起動が時間切れの結果に差し替えられ、文書が書かれている', () => {
+      outsideGit()
       interceptSpawn('pecot-text-lint.js', () => Promise.resolve(spawnResult(TIMED_OUT)))
       return writeFile(workDirectory('timeout', 'note.md'), '# 見出し\n')
     })
@@ -456,25 +372,10 @@ describe('file_lint', () => {
     })
   })
 
-  it('文章の違反が上限を超えると、3000 バイトで切って残りの件数を書く', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-05')
-    await explains('フックが呼ぶ `file_lint` の、通知の長さの上限のテストです。文章の違反が多数ある場合に、通知を 3000 バイトで切り、表示しなかった違反の件数を末尾に書くことを確認します。')
-    const note = givenStepSync('200 件の違反を出す pecot-text-lint の代わりの bin が置かれ、文書が書かれている', () => {
-      stubTextLintBin('for (let i = 1; i <= 200; i++) console.log(`  note.md:${i}:1 no-ai-words 違反の例です`)\nprocess.exit(1)\n')
-      return writeFile(workDirectory('many', 'note.md'), '# 見出し\n')
-    })
-
-    const notice = await whenStep('文章の違反が多数ある文書を file_lint に渡す', () => callHook('file_lint', { file_path: note }))
-
-    thenStepSync('通知の末尾が 3000 バイトの切り詰めと残りの件数になる', () => {
-      expect(notice?.split('\n').at(-1)).toMatch(/^ {2}Truncated at 3000 bytes: \d+ more violations not shown\.$/)
-    })
-  })
-
-  it('調べる途中で例外が起きても、失敗にせず調べなかったことを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-06')
+  it('調べる途中で例外が起きても、失敗にせず調べなかったことを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、lint の途中で例外が発生した場合のテストです。失敗として返さず、lint を実行しなかったことと例外の内容を通知することを確認します。')
     const note = givenStepSync('pecot-text-lint の起動が例外を出す状態で、文書が書かれている', () => {
+      outsideGit()
       interceptSpawn('pecot-text-lint.js', () => Promise.reject(new Error('spawn exploded')))
       return writeFile(workDirectory('exception', 'note.md'), '# 見出し\n')
     })
@@ -487,34 +388,7 @@ describe('file_lint', () => {
     })
   })
 
-  it('調べても、ファイルを書き換えない', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-06')
-    await explains('フックが呼ぶ `file_lint` の、ファイルの保全のテストです。違反のあるページをlint した後も、ページの内容がlint の前と変わらないことを確認します。')
-    const { page, before } = givenStepSync('違反のあるページが書かれ、lint の前の内容が読まれている', () => {
-      const written = writePage(shared.talk, 'untouched.md', ['layout: plain', `heading: ${LONG_HEADING}`])
-      return { page: written, before: readFileSync(written, 'utf8') }
-    })
-
-    await whenStep('違反のあるページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
-
-    thenStepSync('ページの内容が lint の前と同じ', () => {
-      expect(readFileSync(page, 'utf8')).toBe(before)
-    })
-  })
-
-  it('ほかのツールの実行中に呼ぶと、キューで待たずに返る', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-07')
-    await explains('フックが呼ぶ `file_lint` の、並行して実行する場合のテストです。ほかのツールの実行中に呼んだ場合は、キューで待たずに応答を返すことを確認します。')
-    const input = givenStepSync('callWhileAnotherToolRuns に渡す入力がある', () => [fileLintTool.name] satisfies Parameters<typeof callWhileAnotherToolRuns>)
-    const structured = await whenStep('遅いツールの実行中に file_lint を呼ぶ', async () => await callWhileAnotherToolRuns(...input))
-
-    thenStepSync('空のオブジェクトが待たずに返る', () => {
-      expect(structured).toEqual({})
-    })
-  })
-
-  it('空の file_path を渡すと、空のオブジェクトを返す', async (context) => {
-    await verifies(context, 'PV-FILE-LINT-03')
+  it('空の file_path を渡すと、空のオブジェクトを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、入力の検証のテストです。`file_path` に空の文字列を渡した場合に、通知を返さないことを確認します。')
 
     const input = givenStepSync('callHook に渡す入力がある', () => ['file_lint', { file_path: '' }] satisfies Parameters<typeof callHook>)

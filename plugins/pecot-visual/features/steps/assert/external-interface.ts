@@ -235,7 +235,7 @@ interface OccupiedServer {
 const occupied = new WeakMap<AssertWorld, OccupiedServer>()
 const notices = new WeakMap<AssertWorld, readonly Notice[]>()
 
-export async function occupy(world: AssertWorld, extraTools: readonly ToolDefinition[]): Promise<void> {
+export async function occupy(world: AssertWorld, extraTools: readonly ToolDefinition[] = []): Promise<void> {
   const started = Promise.withResolvers<undefined>()
   const gate = Promise.withResolvers<undefined>()
   const occupier = toolRunning('running_tool', async () => {

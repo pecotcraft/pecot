@@ -113,9 +113,12 @@
         "{projectRoot}/cli/tests/_helpers/**/*",
         "{projectRoot}/cli/package.json",
         "{projectRoot}/hooks/hooks.json",
-        "{projectRoot}/assets/slidev/scripts/eslint/_shared/**/*",
-        "!{projectRoot}/assets/slidev/scripts/eslint/_shared/tests/**/*",
-        "!{projectRoot}/assets/slidev/scripts/eslint/_shared/dist/**/*",
+        "{projectRoot}/assets/slidev/deck-lint.config.js",
+        "{projectRoot}/assets/slidev/deck-lint.env.config.js",
+        "{projectRoot}/assets/slidev/scripts/eslint/**/*",
+        "!{projectRoot}/assets/slidev/scripts/eslint/**/tests/**/*",
+        "!{projectRoot}/assets/slidev/scripts/eslint/**/dist/**/*",
+        "^production",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "runtime",
@@ -125,7 +128,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", "build-cli", "build-slidev"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。file_brief の Scenario は、build した scripts/eslint/_shared を読むので、build-slidev の後に実行する。_shared のソースと、フックの入力を読む hooks.json は inputs に入れる。cli/tests/fixtures/themes/ は talk-dir を作る材料で、中身は test-mcp が確かめる。このため inputs に入れない。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_export の Scenario の図はアイコンを使わないので、assets/drawio-icons/ は inputs に入れない。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。file_brief の Scenario も、build した scripts/eslint/_shared を読む。cli/tests/fixtures/themes/ のテーマは、talk-dir を作成する材料で、確認の対象ではないので、inputs に入れない。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",

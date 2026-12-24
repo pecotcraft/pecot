@@ -361,28 +361,7 @@ entries:
           cwd: '/work/repo'
         note: 'ドキュメントを文章の規則で調べます。'
     default_notes: {}
-    behaviors:
-      - id: PV-FILE-LINT-01
-        pattern: event
-        statement: 'talk-dir の `pages/**/*.md` か `slides.md` を渡すと、テーマの規則で eslint を動かし、違反を `additionalContext` に載せて返します'
-      - id: PV-FILE-LINT-02
-        pattern: event
-        statement: 'それ以外のファイルを渡すと、ファイルが属する git のリポジトリのルートで文章の規則を動かし、違反を `additionalContext` に載せて返します'
-      - id: PV-FILE-LINT-03
-        pattern: event
-        statement: '違反の無いファイルを渡すと、`{}` を返します'
-      - id: PV-FILE-LINT-04
-        pattern: unwanted
-        statement: 'もし lint を完走できない（起動できない・時間切れ・異常終了）なら、違反と言わずに lint しなかったことと理由を `additionalContext` に載せます'
-      - id: PV-FILE-LINT-05
-        pattern: unwanted
-        statement: 'もし違反の文が上限の大きさを超えたなら、上限までの行を残し、省いた件数を最後の行に書きます'
-      - id: PV-FILE-LINT-06
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
-      - id: PV-FILE-LINT-07
-        pattern: event
-        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+    behaviors: []
   PV-FILE-VALIDATE:
     summary: 編集した参照の YAML がある dir を、参照のスキーマで検証します。PostToolUse のフックが呼びます。
     arguments:
