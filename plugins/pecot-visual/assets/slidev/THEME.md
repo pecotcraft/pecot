@@ -54,7 +54,7 @@
 | `fonts.eastAsian` | 任意 | v-drawio | 日本語の書体 |
 | `fontSizes` | 任意 | v-drawio | 図の文字サイズの 5 段（px） |
 | `pptx.eastAsianFont` / `pptx.linkColor` | 任意 | PPTX 変換 | PPTX に書く東アジア書体とリンク色（6 桁の 16 進）。省いた項目は PPTX に書かない（下記） |
-| `lint.rules` | 任意 | deck lint | 有効にする規則と重さ。本体の `deck-lint.config.js` にある規則だけを書ける。知らない規則名は lint の設定の誤りとして止める |
+| `lint.rules` | 任意 | deck lint | 有効にする規則と重さ。本体の `deck-lint.config.js` にある規則だけを書ける。知らない規則名は lint の設定の誤りとして止める。frontmatter の YAML の誤りの検査（`slidev-pages-lint/valid-frontmatter`）は、宣言に関係なく常に有効なので、ここでは指定できない |
 | `layouts.references` | 任意 | lint、レイアウトの一覧、`slide_page` | レイアウトの宣言のディレクトリ。既定は `references` |
 | `drawio.panels` | 任意 | no-scaled-drawio、drawio-model | 図の枠を持つレイアウトと、その枠の寸法 |
 | `drawio.markerLayouts` | 任意 | no-missing-marker-cell | 図に印のセルを求めるレイアウト |

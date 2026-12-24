@@ -89,6 +89,8 @@ entries:
         when: '`theme` で指した talk-dir が、テーマを参照していません。'
       - kind: theme-unlinked
         when: 'talk-dir の `theme:` で指したパッケージは、`dependencies` にありません。'
+      - kind: theme-unreadable
+        when: '`theme` で指した talk-dir の `slides.md` に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-tag-required
         when: '`theme` の git URL に `#<tag>` がありません。'
       - kind: theme-tag-format
@@ -436,6 +438,8 @@ entries:
         when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
       - kind: theme-unlinked
         when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
         when: 'テーマのリポジトリに接続できません。'
       - kind: theme-auth
@@ -663,6 +667,8 @@ entries:
         when: 'サーバが起動する前に、クライアントが呼び出しを取り消しました。'
       - kind: theme-none
         when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
         when: 'テーマのリポジトリに接続できません。'
       - kind: theme-auth
@@ -712,6 +718,7 @@ entries:
     details:
       - 'talk-dir の全体（`pages/**/*.md` と `slides.md`）を、テーマの規則で lint します。ファイルは直しません。'
       - '違反があっても、呼び出しは失敗（`isError`）になりません。違反は `violations` と `event` で読みます。'
+      - 'frontmatter に YAML の誤りがあると、テーマの宣言に関係なく、規則 `slidev-pages-lint/valid-frontmatter` の違反を返します。'
       - '`pages/` の下のシンボリックリンクのディレクトリは調べません。飛ばしたディレクトリは、`skippedSymlinkDirectories` に入ります。'
     stdin: none
     output:
@@ -751,6 +758,8 @@ entries:
         when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
       - kind: theme-unlinked
         when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
@@ -773,25 +782,7 @@ entries:
           dir: '/work/talk'
         note: 'デッキ全体を lint します。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-LINT-01
-        pattern: event
-        statement: '`dir` を渡して呼ぶと、デッキ全体を lint し、違反の一覧を `violations` に載せて返します'
-      - id: PV-SLIDE-LINT-02
-        pattern: unwanted
-        statement: 'もし違反が 1 件以上あるなら、失敗にせず、`event` を `slide.lint.violations` にします'
-      - id: PV-SLIDE-LINT-03
-        pattern: event
-        statement: '違反が無いデッキを渡すと、`event` が `slide.lint.done` の成功の応答を返します'
-      - id: PV-SLIDE-LINT-04
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えません'
-      - id: PV-SLIDE-LINT-05
-        pattern: unwanted
-        statement: 'もし `dir` が talk-dir でないなら、lint を起動せずに `not-talk-dir` の失敗を返します'
-      - id: PV-SLIDE-LINT-06
-        pattern: unwanted
-        statement: 'もし talk-dir がテーマを参照していないなら、lint を起動せずに `theme-none` の失敗を返します'
+    behaviors: []
   PV-SLIDE-PAGE:
     summary: レイアウトを 1 つ選び、骨組みのページを talk-dir に作ります。
     arguments:
@@ -847,6 +838,8 @@ entries:
         when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
       - kind: theme-unlinked
         when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
@@ -983,6 +976,8 @@ entries:
         when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
       - kind: theme-unlinked
         when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1071,6 +1066,8 @@ entries:
         when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
       - kind: theme-unlinked
         when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-unreadable
+        when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule

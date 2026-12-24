@@ -12,8 +12,8 @@ export type {
   PropSchemaNode,
   MatchingLengthDeclaration,
 } from './lib/reference-loader.ts';
-export { parseFrontmatter, extractFrontmatterText } from './lib/frontmatter-parser.ts';
-export type { FrontmatterBase } from './lib/frontmatter-parser.ts';
+export { parseFrontmatter, extractFrontmatterText, findFrontmatterError } from './lib/frontmatter-parser.ts';
+export type { FrontmatterBase, FrontmatterError } from './lib/frontmatter-parser.ts';
 export { parseFieldPath, resolveFieldValues } from './lib/field-resolver.ts';
 export type { FieldSegment, ResolvedField } from './lib/field-resolver.ts';
 export {

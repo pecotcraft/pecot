@@ -10,18 +10,21 @@
 
 ## 要件を載せるページ
 
-要件は、要件の識別子を付与した Rule の、Feature の名前と同じ名前の主題のページに載せます。要件だけを並べたページは作りません。
+要件は、要件の識別子を付与した Rule の、Feature の名前と同じ名前の主題のページに載せます。
+ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下に載せます。
 
 | 主題 | 名前の出どころ | 載せるページ |
 |---|---|---|
 | 製品 | `libs/interface-spec/targets.json` のキー | 製品の共通仕様のページ |
 | MCP のツール・Action | 各製品の `generated.json` の `name` | そのツール・Action のページ |
 | スキル | `plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前 | スキルの紹介ページ |
+| 製品でない project | `project.json` の `name`。Feature の名前とは比較しない | 「開発ツール」にある project ごとのページ |
 
 - 「機能要件」の表の列は、要件の識別子・Rule の文・テストレポートへのリンクにする。リンクの列は、テストレポートのある側（開発版・リリース版）にだけ表示する。結果の無い要件には、結果が無いことを表示する
 - 要件の無いページには、「機能要件」の見出しも表も表示しない
-- 識別子を付与していない Rule、Rule の外の Scenario、開発の道具（`libs/` など）の要件は載せない
-- Feature の名前がどの主題にも当たらない要件と、2 つ以上の主題に当たる要件は、`interface-spec requirements` が `<ファイル>:<行>` と Feature の名前を示して止める
+- 識別子を付与していない Rule、Rule の外の Scenario は載せない
+- `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める
+- 製品でないプラグインに配置した、どの主題の名前でもない Feature の要件と、2 つ以上の主題に当たる要件は、`interface-spec requirements` が `<ファイル>:<行>` と Feature の名前を示して止める
 
 ## サイト用の文章
 

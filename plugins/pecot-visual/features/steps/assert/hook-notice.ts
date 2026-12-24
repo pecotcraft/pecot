@@ -11,7 +11,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, hookInput, postWriteHooks, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createTalkDirectory, hookInput, postWriteHooks, setMaxCharsToWarn, withServer } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
@@ -121,14 +121,7 @@ Given('talk-dir のテーマは、見出しの文字数の上限を、規則 `te
 })
 
 Given('talk-dir のテーマは、規則 `text-constraints\\/max-chars` の重大度を `warn` に指定している', async function (this: AssertWorld) {
-  await placeTalk(this, (theme) => {
-    const file = path.join(theme, 'pecot-theme.json')
-    const declaration: unknown = JSON.parse(readFileSync(file, 'utf8'))
-    if (!isRecord(declaration) || !isRecord(declaration['lint'])) throw new Error(`${file} に lint がありません`)
-    const lint = declaration['lint']
-    const rules = isRecord(lint['rules']) ? lint['rules'] : {}
-    writeFileSync(file, JSON.stringify({ ...declaration, lint: { ...lint, rules: { ...rules, 'text-constraints/max-chars': 'warn' } } }, undefined, 2))
-  })
+  await placeTalk(this, setMaxCharsToWarn)
 })
 
 Given('talk-dir に `pages\\/none.md` は無い', async function (this: AssertWorld) {
@@ -207,6 +200,10 @@ whenEdited('エージェントが `\\/work\\/docs\\/clean.md` を編集し', (wo
   write(world, '/work/docs/clean.md', inWork(world, '/work/docs/clean.md'), '# 見出し\n\n処理の順番を説明します。\n')
 })
 
+whenEdited('エージェントが `pages\\/sales.md` の frontmatter に `heading: 売上: 前年比` と記述し', (world) => {
+  writeFileSync(inWork(world, '/work/talk/pages/sales.md'), '---\nlayout: plain\nheading: 売上: 前年比\n---\n')
+})
+
 whenEdited('エージェントがページ `pages\\/cover.md` を編集し', (world) => {
   writePage(world, 'pages/cover.md', ['heading: 見出し'])
 })
@@ -235,6 +232,10 @@ Then(/^結果の `additionalContext` に、`([^`]+)` が記載される$/, funct
 
 Then(/^結果の `additionalContext` に、`([^`]+)` と `([^`]+)` が記載される$/, function (this: AssertWorld, first: string, second: string) {
   assertNoticed(this, [first, second].map(text => (text.startsWith('/work/') ? inWork(this, text) : text)))
+})
+
+Then('結果の `additionalContext` に、`slidev-pages-lint\\/valid-frontmatter` と、値を引用符で囲む案内が記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['slidev-pages-lint/valid-frontmatter', 'in quotes'])
 })
 
 Then('結果の `additionalContext` に、`eslint not run` と、理由 `theme-unlinked` と、`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {

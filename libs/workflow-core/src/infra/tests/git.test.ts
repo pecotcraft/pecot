@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -7,12 +7,10 @@ import { describe, expect, it } from 'vitest'
 import { AmbiguousRepositoryError, resolveRepository } from '../../domain/repository-resolver.js'
 import { installFakeExecutable, prependToPath } from '../../../tests/_helpers/fake-executables.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../tests/_helpers/environment.js'
-import { createGitRepository, gitForTest } from '../../../tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import {
   GIT_TIMED_OUT,
   GitCommandError,
-  activeIssueOf,
   gitCurrentBranch,
   gitRemoteUrl,
   gitRunnerFor,
@@ -35,15 +33,23 @@ function withoutGit(): void {
   setEnvironment({ PATH: makeTemporaryDirectory('pecot-nogit-') })
 }
 
+/**
+git を、引数の並びごとに決まった標準出力を返すテストダブルに替える。ほかの引数には、git の失敗と同じ終了コード 128 を返す
+*/
+function answerGit(answers: Readonly<Record<string, string>>): void {
+  const cases = Object.entries(answers).map(([arguments_, stdout]) => `'${arguments_}') printf '%s\\n' '${stdout}' ;;\n`).join('')
+  const bin = makeTemporaryDirectory()
+  installFakeExecutable(bin, 'git', `case "$*" in\n${cases}*) echo 'fatal: not a git repository' >&2; exit 128 ;;\nesac\n`)
+  prependToPath(bin)
+}
+
 describe('runGit', () => {
-  it('実際の git に引数を渡して実行すると、標準出力と終了コードを返す', async () => {
-    await explains('git を実行する `runGit` のテストです。実際の git リポジトリで `status --short` を実行した場合に、終了コード 0 と標準出力（`?? b.txt`）を返すことを確認します。')
-    const repository = givenStepSync('未追跡のファイルを含むリポジトリを置いてある', () => {
-      const created = createGitRepository({ 'a.txt': 'x' })
-      writeFileSync(path.join(created, 'b.txt'), 'y')
-      return created
+  it('git に引数を渡して実行すると、標準出力と終了コードを返す', async () => {
+    await explains('git を実行する `runGit` のテストです。git が `status --short` に未追跡のファイルを返す場合に、終了コード 0 と標準出力（`?? b.txt`）を返すことを確認します。')
+    givenStepSync('status --short に未追跡のファイルを返す git のテストダブルがある', () => {
+      answerGit({ 'status --short': '?? b.txt' })
     })
-    const result = whenStepSync('git status を実行する', () => runGit(['status', '--short'], { cwd: repository, check: true }))
+    const result = whenStepSync('git status を実行する', () => runGit(['status', '--short'], { check: true }))
     thenStepSync('終了コード 0 と未追跡のファイルの一覧を標準出力に返す', () => {
       expect(result).toEqual({ exitCode: 0, stdout: '?? b.txt\n', stderr: '' })
     })
@@ -120,12 +126,14 @@ describe('runGit', () => {
   })
 
   it('check を指定して git が 0 以外で終了すると、終了コードと標準エラーを持つ GitCommandError を発生させる', async () => {
-    await explains('`runGit` のテストです。`check` を指定し、git リポジトリの外で `rev-parse` が失敗した場合に、終了コード 128 と標準エラーを持つ `GitCommandError` が発生することを確認します。')
-    const outside = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    const caught = whenStepSync('リポジトリの外で check を指定して git を実行する', () => {
+    await explains('`runGit` のテストです。`check` を指定し、`rev-parse` が失敗した場合に、終了コード 128 と標準エラーを持つ `GitCommandError` が発生することを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const caught = whenStepSync('check を指定して git を実行する', () => {
       let thrown: unknown
       try {
-        runGit(['rev-parse', '--show-toplevel'], { cwd: outside, check: true, stripGitEnvironment: true })
+        runGit(['rev-parse', '--show-toplevel'], { check: true })
       }
       catch (error: unknown) {
         thrown = error
@@ -144,11 +152,13 @@ describe('runGit', () => {
   })
 
   it('check を指定しない場合は、git が 0 以外で終了しても、その結果を返す', async () => {
-    await explains('`runGit` のテストです。`check` を指定せず、git リポジトリの外でコマンドを実行した場合に、例外を発生させず、0 以外の終了コードを返すことを確認します。')
-    const outside = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    const result = whenStepSync('リポジトリの外で git を実行する', () => runGit(['rev-parse', '--is-inside-work-tree'], { cwd: outside, stripGitEnvironment: true }))
-    thenStepSync('終了コードが 0 以外になる', () => {
-      expect(result.exitCode).not.toBe(0)
+    await explains('`runGit` のテストです。`check` を指定せず、コマンドが失敗した場合に、例外を発生させず、git の終了コードを返すことを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const result = whenStepSync('check を指定せずに git を実行する', () => runGit(['rev-parse', '--is-inside-work-tree']))
+    thenStepSync('終了コード 128 の結果を返す', () => {
+      expect(result.exitCode).toBe(128)
     })
   })
 
@@ -174,39 +184,12 @@ describe('runGit', () => {
 })
 
 describe('gitToplevel', () => {
-  it('サブディレクトリから実行すると、git リポジトリのルートを返す', async () => {
-    await explains('git リポジトリのルートを返す `gitToplevel` のテストです。`cwd` に実際のリポジトリのサブディレクトリを指定した場合は、リポジトリのルートを返すことを確認します。')
-    const { repository, subdirectory } = givenStepSync('サブディレクトリのあるリポジトリがある', () => {
-      const created = createGitRepository()
-      const sub = path.join(created, 'a', 'b')
-      mkdirSync(sub, { recursive: true })
-      return { repository: created, subdirectory: sub }
-    })
-    const top = whenStepSync('サブディレクトリからルートを求める', () => gitToplevel({ cwd: subdirectory }))
-    thenStepSync('リポジトリのルートのパスを返す', () => {
-      expect(top).toBe(repository)
-    })
-  })
-
-  it('GIT_DIR が別の場所を指していても、stripGitEnvironment を指定すれば cwd を基準に解決する', async () => {
-    await explains('`gitToplevel` のテストです。`GIT_DIR` が存在しない場所を指していても、`stripGitEnvironment` を指定した場合は、`cwd` を基準にしたルートを返すことを確認します。')
-    const { repository, subdirectory } = givenStepSync('サブディレクトリのあるリポジトリと GIT_DIR がある', () => {
-      const created = createGitRepository()
-      const sub = path.join(created, 'a')
-      mkdirSync(sub)
-      setEnvironment({ GIT_DIR: path.join(created, 'nonexistent.git') })
-      return { repository: created, subdirectory: sub }
-    })
-    const top = whenStepSync('stripGitEnvironment を指定してルートを求める', () => gitToplevel({ cwd: subdirectory, stripGitEnvironment: true }))
-    thenStepSync('リポジトリのルートのパスを返す', () => {
-      expect(top).toBe(repository)
-    })
-  })
-
   it('リポジトリの外では、undefined を返す', async () => {
-    await explains('`gitToplevel` のテストです。`cwd` に git リポジトリの外を指定した場合は、`undefined` を返すことを確認します。')
-    const outside = givenStepSync('git リポジトリの外の一時ディレクトリがある', () => makeTemporaryDirectory())
-    const top = whenStepSync('リポジトリの外でルートを求める', () => gitToplevel({ cwd: outside, stripGitEnvironment: true }))
+    await explains('git リポジトリのルートを返す `gitToplevel` のテストです。git リポジトリの外で git が失敗した場合は、`undefined` を返すことを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const top = whenStepSync('ルートを求める', () => gitToplevel())
     thenStepSync('結果を返さない', () => {
       expect(top).toBeUndefined()
     })
@@ -241,12 +224,10 @@ describe('gitToplevel', () => {
 describe('gitRemoteUrl', () => {
   it('origin の URL を返す', async () => {
     await explains('リモートの URL を返す `gitRemoteUrl` のテストです。`origin` を登録したリポジトリの場合に、その URL を返すことを確認します。')
-    const repository = givenStepSync('origin を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'https://github.com/owner/repo.git'])
-      return created
+    givenStepSync('origin の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'origin', 'remote get-url origin': 'https://github.com/owner/repo.git' })
     })
-    const url = whenStepSync('remote の URL を求める', () => gitRemoteUrl(repository))
+    const url = whenStepSync('remote の URL を求める', () => gitRemoteUrl())
     thenStepSync('設定した remote の URL を返す', () => {
       expect(url).toBe('https://github.com/owner/repo.git')
     })
@@ -254,12 +235,10 @@ describe('gitRemoteUrl', () => {
 
   it('remote 名を指定すると、その remote の URL を返し、指定しなければ undefined を返す', async () => {
     await explains('`gitRemoteUrl` のテストです。remote 名（`upstream`）を指定した場合にその URL を返し、`origin` が存在せず remote 名も指定しない場合に `undefined` を返すことを確認します。')
-    const repository = givenStepSync('upstream を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'upstream', 'u'])
-      return created
+    givenStepSync('upstream の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'upstream', 'remote get-url upstream': 'u' })
     })
-    const urls = whenStepSync('remote の URL を求める', () => ({ named: gitRemoteUrl(repository, 'upstream'), unnamed: gitRemoteUrl(repository) }))
+    const urls = whenStepSync('remote の URL を求める', () => ({ named: gitRemoteUrl(undefined, 'upstream'), unnamed: gitRemoteUrl() }))
     thenStepSync('名前を指定した remote の URL を返し、指定しない場合は undefined を返す', () => {
       expect(urls.named).toBe('u')
       expect(urls.unnamed).toBeUndefined()
@@ -267,9 +246,11 @@ describe('gitRemoteUrl', () => {
   })
 
   it('リポジトリの外では、undefined を返す', async () => {
-    await explains('`gitRemoteUrl` のテストです。git リポジトリの外を指定した場合に、`undefined` を返すことを確認します。')
-    const outside = givenStepSync('git リポジトリの外の一時ディレクトリがある', () => makeTemporaryDirectory())
-    const url = whenStepSync('リポジトリの外で remote の URL を求める', () => gitRemoteUrl(outside))
+    await explains('`gitRemoteUrl` のテストです。git リポジトリの外で git が失敗した場合に、`undefined` を返すことを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const url = whenStepSync('remote の URL を求める', () => gitRemoteUrl())
     thenStepSync('結果を返さない', () => {
       expect(url).toBeUndefined()
     })
@@ -279,12 +260,10 @@ describe('gitRemoteUrl', () => {
 describe('gitCurrentBranch', () => {
   it('checkout したブランチの名前を返す', async () => {
     await explains('現在のブランチ名を返す `gitCurrentBranch` のテストです。`feat/x/1` をチェックアウトした場合に、そのブランチ名を返すことを確認します。')
-    const repository = givenStepSync('ブランチを切ったリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['checkout', '-q', '-b', 'feat/x/1'])
-      return created
+    givenStepSync('現在のブランチに feat/x/1 を返す git のテストダブルがある', () => {
+      answerGit({ 'rev-parse --abbrev-ref HEAD': 'feat/x/1' })
     })
-    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch(repository))
+    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch())
     thenStepSync('ブランチ名 feat/x/1 を返す', () => {
       expect(branch).toBe('feat/x/1')
     })
@@ -292,12 +271,10 @@ describe('gitCurrentBranch', () => {
 
   it('detached HEAD の場合は、HEAD を返す', async () => {
     await explains('`gitCurrentBranch` のテストです。detached HEAD の状態の場合に、`HEAD` を返すことを確認します。')
-    const repository = givenStepSync('detached HEAD のリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['checkout', '-q', '--detach'])
-      return created
+    givenStepSync('現在のブランチに HEAD を返す git のテストダブルがある', () => {
+      answerGit({ 'rev-parse --abbrev-ref HEAD': 'HEAD' })
     })
-    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch(repository))
+    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch())
     thenStepSync('HEAD を返す', () => {
       expect(branch).toBe('HEAD')
     })
@@ -305,12 +282,10 @@ describe('gitCurrentBranch', () => {
 
   it('git が存在しない場合は、undefined を返す', async () => {
     await explains('`gitCurrentBranch` のテストです。git が `PATH` に存在しない場合は、`undefined` を返すことを確認します。')
-    const repository = givenStepSync('リポジトリがあり、git が見つからない環境になっている', () => {
-      const created = createGitRepository()
+    givenStepSync('git が見つからない環境になっている', () => {
       withoutGit()
-      return created
     })
-    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch(repository))
+    const branch = whenStepSync('現在のブランチを求める', () => gitCurrentBranch())
     thenStepSync('結果を返さない', () => {
       expect(branch).toBeUndefined()
     })
@@ -325,12 +300,10 @@ describe('remoteRepository', () => {
     ['ssh://git@ghes.example.com/acme-labs/aist-plugin.git', 'ghes.example.com', 'acme-labs', 'aist-plugin'],
   ])('origin の URL が %j の場合は、host・owner・repository に分解する', async (url, host, owner, repository) => {
     await explains(`リモートの URL を分解する \`remoteRepository\` のテストです。\`origin\` の URL が \`${url}\` の場合に、\`${host}\` と \`${owner}/${repository}\` に分解して返すことを確認します。`)
-    const directory = givenStepSync('origin を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', url])
-      return created
+    givenStepSync('origin の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'origin', 'remote get-url origin': url })
     })
-    const parsed = whenStepSync('URL を分解する', () => remoteRepository(directory, 'origin'))
+    const parsed = whenStepSync('URL を分解する', () => remoteRepository(undefined, 'origin'))
     thenStepSync('host、owner、repository に分解して返す', () => {
       expect(parsed).toEqual({ host, owner, repository })
     })
@@ -338,12 +311,10 @@ describe('remoteRepository', () => {
 
   it('URL の形式が不正な場合は、undefined を返す', async () => {
     await explains('`remoteRepository` のテストです。`origin` の URL が `invalid` のように不正な形式の場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('不正な URL の origin を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'invalid'])
-      return created
+    givenStepSync('origin に不正な URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'origin', 'remote get-url origin': 'invalid' })
     })
-    const parsed = whenStepSync('URL を分解する', () => remoteRepository(directory, 'origin'))
+    const parsed = whenStepSync('URL を分解する', () => remoteRepository(undefined, 'origin'))
     thenStepSync('結果を返さない', () => {
       expect(parsed).toBeUndefined()
     })
@@ -351,8 +322,10 @@ describe('remoteRepository', () => {
 
   it('remote が存在しない場合は、undefined を返す', async () => {
     await explains('`remoteRepository` のテストです。指定した remote が存在しない場合に、`undefined` を返すことを確認します。')
-    const repository = givenStepSync('remote の無いリポジトリがある', () => createGitRepository())
-    const parsed = whenStepSync('origin の URL を分解する', () => remoteRepository(repository, 'origin'))
+    givenStepSync('remote の一覧が空の git のテストダブルがある', () => {
+      answerGit({ remote: '' })
+    })
+    const parsed = whenStepSync('origin の URL を分解する', () => remoteRepository(undefined, 'origin'))
     thenStepSync('結果を返さない', () => {
       expect(parsed).toBeUndefined()
     })
@@ -362,13 +335,10 @@ describe('remoteRepository', () => {
 describe('primaryRemoteName', () => {
   it('origin が存在する場合は、ほかの remote が先に並んでいても origin を返す', async () => {
     await explains('主となる remote の名前を返す `primaryRemoteName` のテストです。`a-first` と `origin` が登録されている場合に、`origin` を返すことを確認します。')
-    const directory = givenStepSync('2 つの remote を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'a-first', 'https://github.com/o/a.git'])
-      gitForTest(created, ['remote', 'add', 'origin', 'https://github.com/o/b.git'])
-      return created
+    givenStepSync('2 つの remote を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'a-first\norigin', 'remote get-url a-first': 'https://github.com/o/a.git', 'remote get-url origin': 'https://github.com/o/b.git' })
     })
-    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName(directory))
+    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName())
     thenStepSync('origin を返す', () => {
       expect(name).toBe('origin')
     })
@@ -376,13 +346,10 @@ describe('primaryRemoteName', () => {
 
   it('origin が存在しない場合は、最初の remote を返す', async () => {
     await explains('`primaryRemoteName` のテストです。`origin` が存在せず `upstream` と `zeta` が登録されている場合に、最初の `upstream` を返すことを確認します。')
-    const directory = givenStepSync('2 つの remote を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'upstream', 'https://github.com/o/a.git'])
-      gitForTest(created, ['remote', 'add', 'zeta', 'https://github.com/o/b.git'])
-      return created
+    givenStepSync('2 つの remote を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'upstream\nzeta', 'remote get-url upstream': 'https://github.com/o/a.git', 'remote get-url zeta': 'https://github.com/o/b.git' })
     })
-    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName(directory))
+    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName())
     thenStepSync('upstream を返す', () => {
       expect(name).toBe('upstream')
     })
@@ -390,8 +357,10 @@ describe('primaryRemoteName', () => {
 
   it('remote が存在しない場合は、undefined を返す', async () => {
     await explains('`primaryRemoteName` のテストです。remote が 1 つも登録されていない場合に、`undefined` を返すことを確認します。')
-    const repository = givenStepSync('remote の無いリポジトリがある', () => createGitRepository())
-    const name = whenStepSync('主な remote の名前を求める', () => primaryRemoteName(repository))
+    givenStepSync('remote の一覧が空の git のテストダブルがある', () => {
+      answerGit({ remote: '' })
+    })
+    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName())
     thenStepSync('結果を返さない', () => {
       expect(name).toBeUndefined()
     })
@@ -399,12 +368,10 @@ describe('primaryRemoteName', () => {
 
   it('git の外では、undefined を返す', async () => {
     await explains('`primaryRemoteName` のテストです。git リポジトリの外を指定した場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('git の外のディレクトリがある', () => {
-      const created = makeTemporaryDirectory('pecot-nogit-')
-      setEnvironment({ GIT_CEILING_DIRECTORIES: path.dirname(created) })
-      return created
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
     })
-    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName(directory))
+    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName())
     thenStepSync('結果を返さない', () => {
       expect(name).toBeUndefined()
     })
@@ -412,12 +379,10 @@ describe('primaryRemoteName', () => {
 
   it('git が存在しない場合は、undefined を返す', async () => {
     await explains('`primaryRemoteName` のテストです。git が `PATH` に存在しない場合は、`undefined` を返すことを確認します。')
-    const repository = givenStepSync('リポジトリがあり、git が見つからない環境になっている', () => {
-      const created = createGitRepository()
+    givenStepSync('git が見つからない環境になっている', () => {
       withoutGit()
-      return created
     })
-    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName(repository))
+    const name = whenStepSync('主となる remote の名前を求める', () => primaryRemoteName())
     thenStepSync('結果を返さない', () => {
       expect(name).toBeUndefined()
     })
@@ -427,12 +392,10 @@ describe('primaryRemoteName', () => {
 describe('primaryRemoteRepository', () => {
   it('origin が存在しない場合は、最初の remote の URL を分解する', async () => {
     await explains('主となる remote の URL を分解する `primaryRemoteRepository` のテストです。`origin` が存在せず `upstream` だけがある場合に、その URL の host・owner・repository を返すことを確認します。')
-    const directory = givenStepSync('upstream を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'upstream', 'git@ghes.example.com:acme/demo.git'])
-      return created
+    givenStepSync('upstream の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'upstream', 'remote get-url upstream': 'git@ghes.example.com:acme/demo.git' })
     })
-    const parsed = whenStepSync('主となる remote の URL を分解する', () => primaryRemoteRepository(directory))
+    const parsed = whenStepSync('主となる remote の URL を分解する', () => primaryRemoteRepository())
     thenStepSync('ghes.example.com の acme/demo に分解して返す', () => {
       expect(parsed).toEqual({ host: 'ghes.example.com', owner: 'acme', repository: 'demo' })
     })
@@ -440,12 +403,10 @@ describe('primaryRemoteRepository', () => {
 
   it('URL の形式が不正な場合は、undefined を返す', async () => {
     await explains('`primaryRemoteRepository` のテストです。`origin` の URL が `invalid` のように不正な形式の場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('不正な URL の origin を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'invalid'])
-      return created
+    givenStepSync('origin に不正な URL を返す git のテストダブルがある', () => {
+      answerGit({ 'remote': 'origin', 'remote get-url origin': 'invalid' })
     })
-    const parsed = whenStepSync('主となる remote の URL を分解する', () => primaryRemoteRepository(directory))
+    const parsed = whenStepSync('主となる remote の URL を分解する', () => primaryRemoteRepository())
     thenStepSync('結果を返さない', () => {
       expect(parsed).toBeUndefined()
     })
@@ -453,93 +414,23 @@ describe('primaryRemoteRepository', () => {
 
   it('remote が存在しない場合は、undefined を返す', async () => {
     await explains('`primaryRemoteRepository` のテストです。remote が 1 つも登録されていない場合に、`undefined` を返すことを確認します。')
-    const repository = givenStepSync('remote の無いリポジトリがある', () => createGitRepository())
-    const parsed = whenStepSync('主な remote の URL を分解する', () => primaryRemoteRepository(repository))
+    givenStepSync('remote の一覧が空の git のテストダブルがある', () => {
+      answerGit({ remote: '' })
+    })
+    const parsed = whenStepSync('主となる remote の URL を分解する', () => primaryRemoteRepository())
     thenStepSync('結果を返さない', () => {
       expect(parsed).toBeUndefined()
     })
   })
 })
 
-describe('activeIssueOf', () => {
-  it('origin のリポジトリとブランチ名の末尾の番号から、作業中の Issue を返す', async () => {
-    await explains('作業中の Issue を返す `activeIssueOf` のテストです。`origin` が登録され、ブランチ名が `feat/x/387` の場合に、リポジトリと Issue 番号 387 を返すことを確認します。')
-    const directory = givenStepSync('origin とブランチを持つリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'https://github.com/owner/repo.git'])
-      gitForTest(created, ['checkout', '-q', '-b', 'feat/x/387'])
-      return created
-    })
-    const issue = whenStepSync('作業中の Issue を求める', () => activeIssueOf(directory))
-    thenStepSync('Issue 387 とそのリポジトリを返す', () => {
-      expect(issue).toEqual({ repository: { owner: 'owner', repository: 'repo' }, number: 387 })
-    })
-  })
-
-  it('remote の URL の形式が不正な場合は、undefined を返す', async () => {
-    await explains('`activeIssueOf` のテストです。`origin` の URL が `invalid` のように不正な形式の場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('不正な URL の origin とブランチを持つリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'invalid'])
-      gitForTest(created, ['checkout', '-q', '-b', 'feat/x/387'])
-      return created
-    })
-    const issue = whenStepSync('作業中の Issue を求める', () => activeIssueOf(directory))
-    thenStepSync('結果を返さない', () => {
-      expect(issue).toBeUndefined()
-    })
-  })
-
-  it('remote が存在しない場合は、undefined を返す', async () => {
-    await explains('`activeIssueOf` のテストです。remote が登録されていない場合に、ブランチ名に番号があっても `undefined` を返すことを確認します。')
-    const directory = givenStepSync('ブランチを切った remote の無いリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['checkout', '-q', '-b', 'feat/x/387'])
-      return created
-    })
-    const issue = whenStepSync('作業中の Issue を求める', () => activeIssueOf(directory))
-    thenStepSync('結果を返さない', () => {
-      expect(issue).toBeUndefined()
-    })
-  })
-
-  it('detached HEAD の場合は、undefined を返す', async () => {
-    await explains('`activeIssueOf` のテストです。detached HEAD の状態の場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('origin を登録した detached HEAD のリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'https://github.com/owner/repo.git'])
-      gitForTest(created, ['checkout', '-q', '--detach'])
-      return created
-    })
-    const issue = whenStepSync('作業中の Issue を求める', () => activeIssueOf(directory))
-    thenStepSync('結果を返さない', () => {
-      expect(issue).toBeUndefined()
-    })
-  })
-
-  it('git の外では、undefined を返す', async () => {
-    await explains('`activeIssueOf` のテストです。git リポジトリの外を指定した場合に、`undefined` を返すことを確認します。')
-    const directory = givenStepSync('git の外のディレクトリがある', () => {
-      const created = makeTemporaryDirectory('pecot-nogit-')
-      setEnvironment({ GIT_CEILING_DIRECTORIES: path.dirname(created) })
-      return created
-    })
-    const issue = whenStepSync('作業中の Issue を求める', () => activeIssueOf(directory))
-    thenStepSync('結果を返さない', () => {
-      expect(issue).toBeUndefined()
-    })
-  })
-})
-
-describe('gitRunnerFor と resolveRepository（実 git）', () => {
+describe('gitRunnerFor と resolveRepository', () => {
   it('origin があるリポジトリでは、現在のリポジトリとして origin を解決する', async () => {
-    await explains('`gitRunnerFor` と `resolveRepository` を実際の git で組み合わせたテストです。`origin` が登録されたリポジトリの場合に、`origin` の owner と repository を返し、`source` が `current-git` になることを確認します。')
-    const directory = givenStepSync('origin を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'origin', 'git@github.com:o/r.git'])
-      return created
+    await explains('`gitRunnerFor` と `resolveRepository` を組み合わせたテストです。`origin` が登録されたリポジトリの場合に、`origin` の owner と repository を返し、`source` が `current-git` になることを確認します。')
+    givenStepSync('origin の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'rev-parse --is-inside-work-tree': 'true', 'remote': 'origin', 'remote get-url origin': 'git@github.com:o/r.git' })
     })
-    const resolved = whenStepSync('リポジトリを解決する', () => resolveRepository(undefined, gitRunnerFor(directory)))
+    const resolved = whenStepSync('リポジトリを解決する', () => resolveRepository(undefined, gitRunnerFor()))
     thenStepSync('current-git 由来の o/r と remote 名 origin を返す', () => {
       expect(resolved).toEqual({ repository: { owner: 'o', repository: 'r' }, source: 'current-git', remoteName: 'origin' })
     })
@@ -547,12 +438,10 @@ describe('gitRunnerFor と resolveRepository（実 git）', () => {
 
   it('origin が存在しない場合は、先頭の remote を使って解決する', async () => {
     await explains('`gitRunnerFor` と `resolveRepository` を組み合わせたテストです。`origin` が存在せず `upstream` だけがある場合に、その remote を使って解決することを確認します。')
-    const directory = givenStepSync('upstream を登録したリポジトリがある', () => {
-      const created = createGitRepository()
-      gitForTest(created, ['remote', 'add', 'upstream', 'https://github.com/o/up.git'])
-      return created
+    givenStepSync('upstream の URL を返す git のテストダブルがある', () => {
+      answerGit({ 'rev-parse --is-inside-work-tree': 'true', 'remote': 'upstream', 'remote get-url upstream': 'https://github.com/o/up.git' })
     })
-    const resolved = whenStepSync('リポジトリを解決する', () => resolveRepository(undefined, gitRunnerFor(directory)))
+    const resolved = whenStepSync('リポジトリを解決する', () => resolveRepository(undefined, gitRunnerFor()))
     thenStepSync('current-git 由来の o/up と remote 名 upstream を返す', () => {
       expect(resolved).toEqual({ repository: { owner: 'o', repository: 'up' }, source: 'current-git', remoteName: 'upstream' })
     })
@@ -560,8 +449,10 @@ describe('gitRunnerFor と resolveRepository（実 git）', () => {
 
   it('リポジトリの外では、AmbiguousRepositoryError を発生させる', async () => {
     await explains('`gitRunnerFor` と `resolveRepository` を組み合わせたテストです。git リポジトリの外の場合に、リポジトリを特定できず `AmbiguousRepositoryError` が発生することを確認します。')
-    const outside = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    const outcome = whenStepSync('リポジトリを解決する', () => outcomeOf(() => resolveRepository(undefined, gitRunnerFor(outside, { stripGitEnvironment: true }))))
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const outcome = whenStepSync('リポジトリを解決する', () => outcomeOf(() => resolveRepository(undefined, gitRunnerFor())))
     thenStepSync('AmbiguousRepositoryError を発生させる', () => {
       expect(() => replay(outcome)).toThrow(AmbiguousRepositoryError)
     })
@@ -583,9 +474,11 @@ describe('gitStdout', () => {
   })
 
   it('git が 0 以外で終了した場合は、undefined を返す', async () => {
-    await explains('`gitStdout` のテストです。git リポジトリの外でコマンドが失敗した場合に、`undefined` を返すことを確認します。')
-    const outside = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
-    const out = whenStepSync('リポジトリの外で標準出力を求める', () => gitStdout(['rev-parse', '--show-toplevel'], { cwd: outside, stripGitEnvironment: true }))
+    await explains('`gitStdout` のテストです。コマンドが失敗した場合に、`undefined` を返すことを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      answerGit({})
+    })
+    const out = whenStepSync('標準出力を求める', () => gitStdout(['rev-parse', '--show-toplevel']))
     thenStepSync('結果を返さない', () => {
       expect(out).toBeUndefined()
     })

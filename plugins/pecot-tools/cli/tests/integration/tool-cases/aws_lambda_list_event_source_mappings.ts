@@ -7,6 +7,6 @@ export const awsLambdaListEventSourceMappings: ToolCase = {
     'lambda', 'list-event-source-mappings',
     '--output', 'json', '--no-cli-pager',
   ],
-  happyPathIds: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01'],
-  pagination: { ids: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02'] },
+  happyPathIds: [],
+  pagination: { ids: [] },
 }

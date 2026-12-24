@@ -80,3 +80,8 @@ export function copyFile(root: string, from: string, to: string): void {
   mkdirSync(path.dirname(target), { recursive: true })
   copyFileSync(path.join(REPO_ROOT, from), target)
 }
+
+// リポの project.json を写す。project の名前と tags は、本物と同じになる
+export function copyProject(root: string, directory: string): void {
+  copyFile(root, `${directory}/project.json`, `${directory}/project.json`)
+}

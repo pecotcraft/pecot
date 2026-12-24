@@ -67,6 +67,7 @@ export const FAILURE_KINDS = [
   'theme-unknown',
   'theme-unknown-rule',
   'theme-unlinked',
+  'theme-unreadable',
   'theme-unsupported-spec',
   'theme-with-node-modules-only',
   'unknown',

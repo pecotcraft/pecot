@@ -61,12 +61,13 @@
 
 **決定**:
 
-- `libs/interface-spec` に `requirements` のコマンドを足す。`plugins/**/*.feature` と `actions/**/*.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す。`libs/` の `.feature` の要件はサイトに表示しないので返さず、識別子の重複の確かめにだけ読む（Q2）
+- `libs/interface-spec` に `requirements` のコマンドを足す。すべての project の `.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す（範囲は #1553 で変更した）
 - 要件を載せるページは、Feature の名前で決める。Feature の名前と同じ名前の主題のページに載せる。主題は次の 3 つにする
   - 製品: `targets.json` のキー。製品の共通仕様のページに載せる
   - MCP のツールと Action: 各製品の `generated.json` の `name`。そのツール・Action のページに載せる
   - スキル: `plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前。スキルの紹介ページ（User Story 3）に載せる
-- Feature の名前がどの主題にも当たらない要件と、2 つ以上の主題に当たる要件は、`requirements` のコマンドが場所を示して止める。lint-defs と、サイトを作る `docs` の target が実行する
+- どの主題の名前でもない Feature の要件は、`.feature` を配置した project のページに載せる。製品では共通仕様のページ、製品でない project では「開発ツール」にある project ごとのページにする
+- `.feature` を配置した製品も project も無い要件と、2 つ以上の主題に当たる要件は、`requirements` のコマンドが場所を示して止める。lint-defs と、サイトを作る `docs` の target が実行する
 - Sphinx の拡張（`iface_defs.py`）は、その JSON から、要件を sphinx-needs の need（型 `req`）にし、主題のページの「機能要件」の表に、要件の行を表示する。要件の無いページには、「機能要件」の見出しも表も表示しない
 - 要件ごとのリンクは `test-report/index.html?tags=%40req-<番号>` にする
 - 結果の有無（FR-003）は、テストレポートの作成のときに、Allure の結果から要件の識別子ごとの結果の数を `test-report/requirements.json` に記載し、「機能要件」の表の JavaScript が閲覧のときに読む。ファイルが無いときは、リンクだけを表示する（spec の Edge Cases）
@@ -130,7 +131,7 @@ eval の結果へのリンクは、要件のリンクと同じ `?tags=` で足�
 ## R9. Rule の外のシステムテストとシステム統合テスト（FR-019）
 
 **決定**: R1 のテストレベルを改めて付与した後に、Rule の下に無いシステムテストとシステム統合テスト（`.feature` の Scenario と、`test-levels.txt` の行）を数え、確かめる対象（スキル・MCP ツール・ワークフローの雛形・製品・開発の道具）ごとに #1214 の下へ Issue を起票する。
-開発の道具（`libs/` など）の分も数える。その計画で合意する Rule にも要件の識別子を付与し、サイトには表示しない。
+開発の道具（`libs/` など）の分も数える。その計画で合意する Rule にも要件の識別子を付与し、サイトでは「開発ツール」にある project ごとのページに表示する。
 各 Issue の計画で Rule として合意するまで、テストは削除せず、結果はテストレポートだけに載せる。
 
 **根拠**: clarify の回答と、PR #1216 のレビューの指摘（配布しない project のシステムテストとシステム統合テスト）。対象ごとに起票すると、1 つの計画で合意する Rule が 1 つの対象の振る舞いにまとまる。

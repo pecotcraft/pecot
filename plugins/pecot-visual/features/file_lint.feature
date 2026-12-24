@@ -31,6 +31,15 @@ Feature: file_lint
         """
       Then 結果の `additionalContext` に、`text-constraints/max-chars` が記載される
 
+    @component-integration
+    Scenario: ページの見出しにコロンと空白を引用符なしで記述すると、YAML の誤りを違反として返す
+      Given Slidev のプロジェクト `/work/talk` に、ページ `pages/sales.md` がある
+      When エージェントが `pages/sales.md` の frontmatter に `heading: 売上: 前年比` と記述し、フックが次の入力で `file_lint` を実行する
+        """
+        {"file_path": "/work/talk/pages/sales.md", "cwd": "/work/talk"}
+        """
+      Then 結果の `additionalContext` に、`slidev-pages-lint/valid-frontmatter` と、値を引用符で囲む案内が記載される
+
   @req-file_lint-002
   Rule: file_lint は、talk-dir のページと slides.md を除く、文章の規則に対応する形式のファイルを編集すると文章の規則で検査し、違反を返す。git のリポジトリのルートの .textlintignore に記載されたファイルは検査しない
 
