@@ -212,7 +212,7 @@ const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly s
   { name: 'aws_rds_describe_db_clusters', ids: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02'] },
   { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
   { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
-  { name: 'aws_scheduler_list_schedules', ids: ['PT-AWS-SCHEDULER-LIST-SCHEDULES-02'], fixture: 'paginated-schedules' },
+  { name: 'aws_scheduler_list_schedules', ids: [], fixture: 'paginated-schedules' },
   { name: 'aws_sqs_list_queues', ids: ['PT-AWS-SQS-LIST-QUEUES-02'] },
 ]
 
