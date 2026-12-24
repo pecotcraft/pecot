@@ -81,4 +81,34 @@ describe('claudeWorktreeBranch', () => {
       expect(branch).toBeUndefined()
     })
   })
+
+  it.for([
+    { name: 'bold-oak', existing: 'worktree-bold-oak', expected: 'worktree-bold-oak' },
+    { name: 'team+task', existing: 'worktree-team/task', expected: 'worktree-team/task' },
+    { name: 'no-branch', existing: 'worktree-other', expected: undefined },
+  ])('.claude/worktrees/$name の中で、ローカルのブランチが $existing だけだと、$expected を返す', async (row) => {
+    await explains('Claude Code の worktree のブランチを求める `claudeWorktreeBranch` のテストです。フォルダ名の `+` を `/` と読み替えた名前も候補にし、ローカルに存在する `worktree-<名前>` のブランチだけを返すことを確認します。')
+    const directory = givenStepSync('worktree のルートとローカルのブランチを答える git がある', () => {
+      const toplevel = path.join(makeTemporaryDirectory(), '.claude', 'worktrees', row.name)
+      installGit(`if [ "$1" = rev-parse ]; then echo '${toplevel}'; exit 0; fi\n[ "$4" = 'refs/heads/${row.existing}' ]\n`)
+      return makeTemporaryDirectory()
+    })
+    const branch = whenStepSync('戻り先のブランチを求める', () => claudeWorktreeBranch(directory))
+    thenStepSync('ブランチが期待どおりになっている', () => {
+      expect(branch).toBe(row.expected)
+    })
+  })
+
+  it('.claude/worktrees の外の worktree では、ブランチを探さずに undefined を返す', async () => {
+    await explains('Claude Code の worktree のブランチを求める `claudeWorktreeBranch` のテストです。worktree のルートが `.claude/worktrees` の直下でない場合は、`undefined` を返すことを確認します。')
+    const directory = givenStepSync('別の場所の worktree のルートを答える git がある', () => {
+      const toplevel = path.join(makeTemporaryDirectory(), 'elsewhere', 'worktrees', 'demo')
+      installGit(`if [ "$1" = rev-parse ]; then echo '${toplevel}'; exit 0; fi\nexit 0\n`)
+      return makeTemporaryDirectory()
+    })
+    const branch = whenStepSync('戻り先のブランチを求める', () => claudeWorktreeBranch(directory))
+    thenStepSync('undefined になっている', () => {
+      expect(branch).toBeUndefined()
+    })
+  })
 })

@@ -1142,6 +1142,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-features",
+                    "pecot-workflow:test-features-github",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-release",
                 },
