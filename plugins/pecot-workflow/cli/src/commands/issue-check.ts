@@ -1,18 +1,14 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
-// issue_check。issue_write に渡す前の引数が、pecot の起票の決まり（本文・題・置く列・前提・機能の値）に合うかを返す
+// issue_check。起票の前に、issue_write に渡す引数が pecot の起票の決まり（題・置く列・pecot-lane・前提）に合うかを返す
 import { z } from 'zod'
 
 import { resolveBatch } from '@pecot/workflow-core/domain/batch-plan.js'
 import type { BatchFile, PlanRow, ResolvedPrerequisite } from '@pecot/workflow-core/domain/batch-plan.js'
-import { validateAttributes } from '@pecot/workflow-core/domain/attributes.js'
-import type { AttributeDefinition, AttributeInput } from '@pecot/workflow-core/domain/attributes.js'
-import { workflowFieldId } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { findBatchDuplicate, planOrders, usedOrdersOf } from '@pecot/workflow-core/domain/issue-order.js'
 import type { OrderRequest } from '@pecot/workflow-core/domain/issue-order.js'
 import { buildIssueTitle, epicTargetRepository, splitIssueTitle, titlePrefixOf } from '@pecot/workflow-core/domain/issue-rules.js'
 import type { TitleParts } from '@pecot/workflow-core/domain/issue-rules.js'
-import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { LANE_FIELD_NAME } from '@pecot/workflow-core/domain/lanes.js'
 import { readWaitsForMerge, WAITS_FOR_MERGE_HEADING } from '@pecot/workflow-core/domain/prerequisites.js'
 import { pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
@@ -28,19 +24,17 @@ import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/comman
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { attributeErrorLine } from './attribute-writes.js'
 import { columnNames, configFor, developmentBranchOf, issueText, judgeMove, parseReads, prerequisiteFacts, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, unreadProblem } from './check-reads.js'
 import type { BoardShape, ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
-import { collaboratorLoginsOf, issueFactsOf, issueFieldDefinitionsOf, issueTypeNamesOf, ISSUE_READ_SUB_ISSUES, LIST_COLLABORATORS, LIST_ISSUE_FIELDS, LIST_ISSUE_TYPES, parseOfficial, projectDefinitionsOf, subIssueTitlesOf } from './official-reads.js'
+import { issueFactsOf, ISSUE_READ_SUB_ISSUES, parseOfficial, subIssueTitlesOf } from './official-reads.js'
 import type { ReadProjectField } from './official-reads.js'
 
 const CHECK_PATH = ['issue', 'check']
 const PLACEHOLDER_PATTERN = /\{\{issue:([^{}\s]+)\}\}/gu
-// GitHub が 1 つの Issue に付けられる blocked by の数と担当の数
+// GitHub が 1 つの Issue に付けられる blocked by の数
 const MAX_BLOCKED_BY = 50
-const MAX_ASSIGNEES = 10
 // 一括の key を、Waits for merge の節と判定で Issue の番号として読むための仮の番号
 const PLACEHOLDER_NUMBER_BASE = 900_000_000
 const STATUS_FIELD_NAME = 'Status'
@@ -54,7 +48,7 @@ const BLOCKED_BY_ENTRY = z.object({
 const ISSUE_FIELD_ENTRY = z.object({
   field_name: z.string().min(1).describe('Name of the Issue field'),
   // 枝ごとに describe を付けて、JSON Schema を型の配列でなく anyOf にする（定義書の書き出しが受ける形）
-  value: z.union([z.string().describe('Value of a text or date field'), z.number().describe('Value of a number field')]).optional().describe('Value of a text, number or date field'),
+  value: z.union([z.string().describe('Value of a text or date field'), z.number().describe('Value of a number field'), z.boolean().describe('Same as issue_write')]).optional().describe('Value of a text, number or date field'),
   field_option_name: z.string().optional().describe('Option name of a single select field'),
   delete: z.boolean().optional().describe('True to clear the field'),
 })
@@ -66,11 +60,10 @@ const PROJECT_FIELD_ENTRY = z.object({
 })
 
 const ISSUE_ARGS = z.strictObject({
-  key: z.string().optional().describe('With a batch create: the name blocked_by and {{issue:key}} of later Issues use for this one'),
+  key: z.string().optional().describe('In a batch: the name blocked_by and {{issue:key}} of later Issues use for this one'),
   kind: z.enum(['task', 'bug', 'epic', 'tracker']).describe('pecot kind of the Issue'),
   owner: z.string().optional().describe('Owner of the repository to write to'),
   repo: z.string().optional().describe('Name of the repository to write to'),
-  issue_number: z.number().int().min(1).optional().describe('With update only: the Issue to rewrite'),
   title: z.string().optional().describe('Same as issue_write'),
   body: z.string().optional().describe('Same as issue_write'),
   type: z.union([z.string().min(1).describe('Issue type name'), z.null().describe('Clears the type')]).optional().describe('Same as issue_write: a GitHub Issue type name'),
@@ -78,14 +71,11 @@ const ISSUE_ARGS = z.strictObject({
   assignees: z.array(z.string()).optional().describe('Same as issue_write'),
   milestone: z.number().int().optional().describe('Same as issue_write'),
   issue_fields: z.array(ISSUE_FIELD_ENTRY).optional().describe('Same as issue_write'),
-  parent_owner: z.string().optional().describe('Owner of the repository of the parent Epic'),
-  parent_repo: z.string().optional().describe('Name of the repository of the parent Epic'),
+  parent_owner: z.string().optional().describe('Owner of the repository of the parent Epic; omit with parent_repo when it is in owner/repo'),
+  parent_repo: z.string().optional().describe('Name of the repository of the parent Epic; omit with parent_owner when it is in owner/repo'),
   parent_issue_number: z.number().int().min(1).optional().describe('Number of the parent Epic'),
-  blocked_by: z.array(BLOCKED_BY_ENTRY).optional().describe('With create only: prerequisites to write with issue_dependency_write after the create'),
+  blocked_by: z.array(BLOCKED_BY_ENTRY).optional().describe('Prerequisites to write with issue_dependency_write after the create'),
   project_fields: z.array(PROJECT_FIELD_ENTRY).optional().describe('Board fields to write with projects_write (update_project_item), including the column (pecot-status)'),
-  state: z.string().optional().describe('With update only: same as issue_write'),
-  state_reason: z.string().optional().describe('With update only: same as issue_write'),
-  duplicate_of: z.number().int().optional().describe('With update only: same as issue_write'),
 })
 
 const SUB_ISSUES_READ = z.object({
@@ -94,7 +84,7 @@ const SUB_ISSUES_READ = z.object({
 })
 
 const ISSUE_CHECK_INPUT = z.object({
-  method: z.enum(['create', 'update']).describe('create before issue_write with method create (several Issues for a batch, in the order to write), update before issue_write with method update (one Issue)'),
+  method: z.enum(['create']).describe('create, before issue_write with method create (several Issues for a batch, in the order to write)'),
   project: PROJECT_INPUT,
   issues: z.array(ISSUE_ARGS).min(1).describe('Arguments of each Issue: the same values passed to the write tools'),
   reads: z.object({
@@ -103,9 +93,6 @@ const ISSUE_CHECK_INPUT = z.object({
     project_items: READ_PROJECT_ITEMS,
     project_fields: READ_PROJECT_FIELDS,
     pull_requests: READ_PULL_REQUESTS,
-    issue_fields: z.unknown().optional().describe('Result of list_issue_fields for the repository of the Issues'),
-    issue_types: z.unknown().optional().describe('Result of list_issue_types for the owner of the repository'),
-    collaborators: z.unknown().optional().describe('Result of list_repository_collaborators for the repository of the Issues'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
 
@@ -129,7 +116,7 @@ const STACK_CHAIN = z.array(z.string())
 
 const ISSUE_CHECK_OUTPUT = z.strictObject({
   ...CHECK_RESULT_SHAPE,
-  plan: z.array(PLAN_ROW_DATA).optional().describe('With create: how each Issue proceeds, in the order given'),
+  plan: z.array(PLAN_ROW_DATA).optional().describe('How each Issue proceeds, in the order given'),
   stackableChains: z.array(STACK_CHAIN).optional().describe('Stackable chains, each from the bottom; Issues of the batch by key, existing Issues as #N or owner/repo#N (omitted when none)'),
 })
 
@@ -153,7 +140,6 @@ interface Target {
   readonly parent: IssueReference | undefined
   readonly title: string | undefined
   readonly body: string | undefined
-  readonly type: string | undefined
 }
 
 class Findings {
@@ -183,19 +169,24 @@ function repositoryOf(owner: string | undefined, repository: string | undefined)
   return parts === undefined ? undefined : createRepositoryReference(parts.owner, parts.repository)
 }
 
+// parent_owner と parent_repo を省くと、issue_write と同じく起票先のリポの Epic にする
 function parentOf(issue: Readonly<IssueArguments>, target: Readonly<Target>, findings: Findings): IssueReference | undefined {
   const owner = given(issue.parent_owner)
   const repository = given(issue.parent_repo)
-  const number = issue.parent_issue_number ?? undefined
-  const count = [owner, repository, number].filter(value => value !== undefined).length
-  if (count === 0) return undefined
-  if (count < 3) {
-    findings.add(target, 'parent_issue_number', 'parent', 'give parent_owner, parent_repo and parent_issue_number together, or none of them')
+  const number = issue.parent_issue_number
+  const hasRepository = owner !== undefined || repository !== undefined
+  if (number === undefined) {
+    if (hasRepository) findings.add(target, 'parent_issue_number', 'parent', 'give parent_issue_number with parent_owner and parent_repo')
+    return undefined
+  }
+  if (!hasRepository) return target.home === undefined ? undefined : createIssueReference(target.home, number)
+  if (owner === undefined || repository === undefined) {
+    findings.add(target, 'parent_issue_number', 'parent', 'give parent_owner and parent_repo together, or omit both to use owner and repo')
     return undefined
   }
   const home = repositoryOf(owner, repository)
-  if (home === undefined || number === undefined) {
-    findings.add(target, 'parent_repo', 'value', `${String(owner)}/${String(repository)} is not a repository name`)
+  if (home === undefined) {
+    findings.add(target, 'parent_repo', 'value', `${owner}/${repository} is not a repository name`)
     return undefined
   }
   return createIssueReference(home, number)
@@ -206,7 +197,7 @@ function targetsOf(input: Readonly<CheckInput>, findings: Findings): readonly Ta
   return input.issues.map((issue, index) => {
     const key = given(issue.key)
     const name = key ?? `issues[${String(index)}]`
-    const partial: Target = { index, args: issue, label: isBatch ? name : undefined, name, home: repositoryOf(given(issue.owner), given(issue.repo)), parent: undefined, title: given(issue.title), body: issue.body, type: given(issue.type) }
+    const partial: Target = { index, args: issue, label: isBatch ? name : undefined, name, home: repositoryOf(given(issue.owner), given(issue.repo)), parent: undefined, title: given(issue.title), body: issue.body }
     return { ...partial, parent: parentOf(issue, partial, findings) }
   })
 }
@@ -242,7 +233,7 @@ function configOfTarget(target: Readonly<Target>, input: Readonly<CheckInput>, f
     findings.add(target, 'repo', 'not-in-project', chosen.message)
     return { config: undefined, source: undefined }
   }
-  if (args.kind === 'epic' && input.method === 'create') {
+  if (args.kind === 'epic') {
     const aggregation = chosen.config.aggregation_repo
     const epic = epicTargetRepository(`${home.owner}/${home.repository}`, aggregation)
     if (epic.kind === 'resolved' && epic.isException) findings.warn(target, `the Epic is written to ${home.owner}/${home.repository}, not to aggregation_repo ${String(aggregation)}; keep it only when the exception is intended`)
@@ -260,61 +251,17 @@ function chooseConfig(targets: readonly Target[], input: Readonly<CheckInput>, f
   return first?.config
 }
 
-// --- 用法 ---
-
-function usageProblems(input: Readonly<CheckInput>, target: Readonly<Target>, findings: Findings): void {
-  const { args } = target
-  if (input.method === 'update') {
-    if (args.issue_number === undefined) findings.add(target, 'issue_number', 'required', 'update needs issue_number, the Issue to rewrite')
-    if (target.parent !== undefined || args.parent_issue_number !== undefined) findings.add(target, 'parent_issue_number', 'unexpected', 'the parent is not changed with update; link it with sub_issue_write')
-    if ((args.blocked_by ?? []).length > 0) findings.add(target, 'blocked_by', 'unexpected', 'blocked_by is not changed with update; check each change with issue_dependency_check and write it with issue_dependency_write')
-    return
-  }
-  if (args.issue_number !== undefined) findings.add(target, 'issue_number', 'unexpected', 'create takes no issue_number; use method update to rewrite an Issue')
-  if (given(args.state) !== undefined) findings.add(target, 'state', 'unexpected', 'state is only for update')
-  if (given(args.state_reason) !== undefined) findings.add(target, 'state_reason', 'unexpected', 'state_reason is only for update')
-  if (args.duplicate_of !== undefined) findings.add(target, 'duplicate_of', 'unexpected', 'duplicate_of is only for update')
-  if (target.parent !== undefined && args.kind === 'epic') findings.warn(target, 'giving a parent Epic to an Epic is not recommended')
-  if (target.parent !== undefined && (args.issue_fields ?? []).length > 0) findings.warn(target, 'issue_write takes no parent_* together with issue_fields: leave the parent out of issue_write and link it with sub_issue_write after the create')
-}
-
-function builtinProblems(target: Readonly<Target>, reads: Readonly<RawReads>, output: Readonly<Output>, findings: Findings): void {
-  const { args } = target
-  const assignees = args.assignees ?? []
-  if (assignees.length > MAX_ASSIGNEES) findings.add(target, 'assignees', 'limit', `an Issue takes up to ${String(MAX_ASSIGNEES)} assignees (given ${String(assignees.length)})`)
-  if (assignees.length > 0 && reads.collaborators !== undefined) {
-    const logins = new Set(collaboratorLoginsOf(parseOfficial(output, 'list_repository_collaborators', LIST_COLLABORATORS, reads.collaborators, 'reads.collaborators')).map(login => login.toLowerCase()))
-    const unknown = assignees.filter(login => !logins.has(login.toLowerCase()))
-    if (unknown.length > 0) findings.warn(target, `not a collaborator of the repository, so GitHub may drop the assignment: ${unknown.join(', ')}`)
-  }
-  if (args.milestone !== undefined && args.milestone <= 0) findings.add(target, 'milestone', 'value', 'milestone is the number of the milestone, a positive integer')
-  typeProblems(target, reads, output, findings)
-}
-
-function typeProblems(target: Readonly<Target>, reads: Readonly<RawReads>, output: Readonly<Output>, findings: Findings): void {
-  const { type } = target
-  if (type === undefined) return
-  if (reads.issue_types === undefined) {
-    findings.push(unreadProblem('reads.issue_types', 'read the Issue types with list_issue_types to check type'), target)
-    return
-  }
-  const names = issueTypeNamesOf(parseOfficial(output, 'list_issue_types', LIST_ISSUE_TYPES, reads.issue_types, 'reads.issue_types'))
-  if (names.length === 0) findings.add(target, 'type', 'no-issue-types', 'the repository has no Issue types: omit type')
-  else if (names.every(name => name.toLowerCase() !== type.toLowerCase())) findings.add(target, 'type', 'value', `${type} is not an Issue type of the repository`, names)
-}
-
 // --- 本文 ---
 
-function bodyProblems(method: CheckInput['method'], target: Readonly<Target>, earlierKeys: ReadonlySet<string>, findings: Findings): void {
+function bodyProblems(target: Readonly<Target>, earlierKeys: ReadonlySet<string>, findings: Findings): void {
   const { body } = target
   if (body === undefined || pythonStrip(body) === '') {
-    if (method === 'create') findings.add(target, 'body', 'required', 'create needs body')
+    findings.add(target, 'body', 'required', 'create needs body')
     return
   }
   for (const [, key] of body.matchAll(PLACEHOLDER_PATTERN)) {
-    if (key !== undefined && method === 'create' && earlierKeys.has(key)) continue
-    const where = method === 'create' ? 'does not point to an earlier Issue of the batch (forward reference or unknown key); put the Issue it points to earlier' : 'is only for a batch create; write the Issue number'
-    findings.add(target, 'body', 'placeholder', `{{issue:${String(key)}}} ${where}`)
+    if (key !== undefined && earlierKeys.has(key)) continue
+    findings.add(target, 'body', 'placeholder', `{{issue:${String(key)}}} does not point to an earlier Issue of the batch (forward reference or unknown key); put the Issue it points to earlier`)
   }
 }
 
@@ -398,7 +345,7 @@ function expectedTitle(target: Readonly<Target>, rest: string, order: number | u
   return buildIssueTitle(target.args.kind, rest, { parentEpic: target.parent?.number, order: target.parent === undefined ? undefined : order })
 }
 
-function createTitleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>, findings: Findings): void {
+function titleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>, findings: Findings): void {
   const order = plan.orders.get(target.index)
   const parts = titleParts(target)
   if (parts === undefined) {
@@ -410,55 +357,28 @@ function createTitleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>
     findings.add(target, 'title', 'title-prefix', `the title of kind ${target.args.kind} starts with ${titlePrefixOf(target.args.kind)}`, [expected])
   }
   if (target.parent === undefined) {
-    if (parts.order !== undefined) findings.add(target, 'title', 'title-order', `${parts.orderText.trim()} needs a parent Epic: give parent_owner, parent_repo and parent_issue_number, or remove it from the title`)
+    if (parts.order !== undefined && target.args.parent_issue_number === undefined) findings.add(target, 'title', 'title-order', `${parts.orderText.trim()} needs a parent Epic: give parent_issue_number, or remove it from the title`)
   }
   else if (parts.parentEpic !== target.parent.number || parts.order === undefined) {
     findings.add(target, 'title', 'title-order', `the title of a sub-issue of ${issueText(target.parent)} starts with #${String(target.parent.number)}-<order>: after the prefix`, order === undefined ? [] : [expected])
   }
 }
 
-function updateTitleProblems(target: Readonly<Target>, reads: ParsedReads, findings: Findings): void {
-  const parts = titleParts(target)
-  if (parts === undefined || target.home === undefined || target.args.issue_number === undefined) return
-  const reference = createIssueReference(target.home, target.args.issue_number)
-  if (titlePrefixOf(target.args.kind) !== '' && !parts.hasPrefix) {
-    findings.add(target, 'title', 'title-prefix', `the title of kind ${target.args.kind} starts with ${titlePrefixOf(target.args.kind)}`, [buildIssueTitle(target.args.kind, `${parts.orderText}${parts.rest}`)])
-  }
-  const current = reads.issues.get(issueReferenceKey(reference))
-  if (current === undefined) {
-    findings.push(unreadProblem('reads.issues', `read ${issueText(reference)} with issue_read (method get): the order in the title must stay`), target)
-    return
-  }
-  const before = splitIssueTitle(target.args.kind, current.title)
-  if (before.orderText !== parts.orderText) {
-    findings.add(target, 'title', 'title-order', `keep the order of the title: ${before.orderText.trim() === '' ? '(none)' : before.orderText.trim()}`, [buildIssueTitle(target.args.kind, `${before.orderText}${parts.rest}`)])
-  }
-}
-
-// --- ボードの欄と機能の値 ---
+// --- ボードの欄 ---
 
 interface ProjectEntry {
   readonly field: ReadProjectField | undefined
-  readonly label: string
   readonly value: string | number | null
 }
 
-function projectEntries(target: Readonly<Target>, board: BoardShape | undefined, findings: Findings): readonly ProjectEntry[] {
-  return (target.args.project_fields ?? []).flatMap((entry, index): ProjectEntry[] => {
+function projectEntries(target: Readonly<Target>, board: BoardShape | undefined): readonly ProjectEntry[] {
+  return (target.args.project_fields ?? []).map((entry): ProjectEntry => {
     const name = given(entry.name)
     const byId = entry.id === undefined ? undefined : board?.fields.find(field => field.id === String(entry.id))
     const field = byId ?? (name === undefined ? undefined : board?.fields.find(field => field.name.toLowerCase() === name.toLowerCase()))
-    if (name === undefined && entry.id === undefined) {
-      findings.add(target, `project_fields[${String(index)}]`, 'required', 'give the name or id of the board field')
-      return []
-    }
-    if (board !== undefined && field === undefined && name === undefined) {
-      findings.add(target, `project_fields[${String(index)}]`, 'unknown-field', `the board has no field with id ${String(entry.id)}`, board.fields.map(candidate => candidate.name))
-      return []
-    }
     // 単一選択の値は、選択肢の ID でも名前でも書ける。照らすときは名前にそろえる
     const option = typeof entry.value === 'string' ? field?.options.find(candidate => candidate.id === entry.value) : undefined
-    return [{ field, label: field?.name ?? name ?? String(entry.id), value: option?.name ?? entry.value }]
+    return { field, value: option?.name ?? entry.value }
   })
 }
 
@@ -466,48 +386,14 @@ function isField(field: ReadProjectField | undefined, other: ReadProjectField | 
   return field !== undefined && field.id === other?.id
 }
 
-function attributeProblems(output: Readonly<Output>, target: Readonly<Target>, entries: readonly ProjectEntry[], context: Readonly<AttributeContext>, findings: Findings): void {
-  const { board, reads, config } = context
-  const inputs: AttributeInput[] = []
-  const definitions: AttributeDefinition[] = []
-  const issueFields = target.args.issue_fields ?? []
-  if (issueFields.length > 0) {
-    if (reads.issue_fields === undefined) {
-      findings.push(unreadProblem('reads.issue_fields', 'read the Issue fields with list_issue_fields to check issue_fields'), target)
-    }
-    else {
-      definitions.push(...issueFieldDefinitionsOf(parseOfficial(output, 'list_issue_fields', LIST_ISSUE_FIELDS, reads.issue_fields, 'reads.issue_fields')))
-      for (const field of issueFields) {
-        const value = field.delete === true ? JSON_NULL : field.value ?? field.field_option_name
-        if (value === undefined) findings.add(target, `issue_fields.${field.field_name}`, 'required', 'give value, field_option_name or delete')
-        else inputs.push({ name: field.field_name, value, source: 'issue_field' })
-      }
-    }
-  }
-  const attributes = entries.filter(entry => !isField(entry.field, board?.workflow) && !isField(entry.field, board?.status))
-  if (board !== undefined && attributes.length > 0) {
-    definitions.push(...projectDefinitionsOf(board.fields, config === undefined ? board.workflow?.nodeId ?? '' : workflowFieldId(config)))
-    for (const entry of attributes) inputs.push({ name: entry.label, value: entry.value, source: 'project' })
-  }
-  if (inputs.length === 0) return
-  const validation = validateAttributes(definitions, inputs, { unreadableSources: new Map(), unassignableLogins: new Set(), current: undefined, isOnBoard: true })
-  if (validation.ok) return
-  for (const error of validation.errors) {
-    const prefix = error.source === 'issue_field' ? 'issue_fields' : 'project_fields'
-    const options = error.code === 'invalid_value' ? definitions.find(definition => definition.name === error.name && definition.source === error.source)?.options : undefined
-    findings.add(target, `${prefix}.${error.name}`, error.code, attributeErrorLine(error), error.candidates ?? options?.map(option => option.name))
-  }
-}
-
-interface AttributeContext {
+interface CheckContext {
   readonly board: BoardShape | undefined
-  readonly reads: Readonly<RawReads>
   readonly parsed: ParsedReads
   readonly config: ProjectConfig | undefined
 }
 
 // pecot-lane を書いていない子は、親 Epic のカードの値にそろえる
-function laneProblems(target: Readonly<Target>, entries: readonly ProjectEntry[], context: Readonly<AttributeContext>, findings: Findings): void {
+function laneProblems(target: Readonly<Target>, entries: readonly ProjectEntry[], context: Readonly<CheckContext>, findings: Findings): void {
   const { board, parsed } = context
   const { parent } = target
   if (parent === undefined || board === undefined || target.args.kind === 'epic') return
@@ -533,7 +419,7 @@ function placeholderReference(home: RepositoryReference, index: number): IssueRe
 }
 
 // 起票の時に置く列の表示名。前提がすべて既存の Issue なら、済んだかで Ready にする
-function expectedColumns(target: Readonly<Target>, prerequisites: readonly ResolvedPrerequisite[], context: Readonly<AttributeContext>, board: BoardShape, findings: Findings): readonly string[] | undefined {
+function expectedColumns(target: Readonly<Target>, prerequisites: readonly ResolvedPrerequisite[], context: Readonly<CheckContext>, board: BoardShape, findings: Findings): readonly string[] | undefined {
   const name = (key: string, fallback: string): string => board.column(key) ?? fallback
   if (target.args.kind === 'epic' || target.args.kind === 'tracker') return [name('backlog', 'Backlog')]
   if (prerequisites.length === 0) return [name('ready', 'Ready')]
@@ -575,23 +461,16 @@ interface WrittenColumn {
   readonly entry: ProjectEntry | undefined
 }
 
-// Status と、update の列を書いていないかを見る。create で列を確かめられるなら、列の欄と書いた値を返す
-function writtenColumn(method: CheckInput['method'], target: Readonly<Target>, entries: readonly ProjectEntry[], board: BoardShape | undefined, findings: Findings): WrittenColumn | undefined {
+// Status を書いていないかを見る。列を確かめられるなら、列の欄と書いた値を返す
+function writtenColumn(target: Readonly<Target>, entries: readonly ProjectEntry[], board: BoardShape | undefined, findings: Findings): WrittenColumn | undefined {
   if (board === undefined) return undefined
-  for (const entry of entries) {
-    if (isField(entry.field, board.status)) findings.add(target, `project_fields.${entry.label}`, 'status-field', `${STATUS_FIELD_NAME} is written by the pecot automation; leave it out`)
-  }
+  if (entries.some(entry => isField(entry.field, board.status))) findings.add(target, `project_fields.${STATUS_FIELD_NAME}`, 'status-field', `${STATUS_FIELD_NAME} is written by the pecot automation; leave it out`)
   const { workflow } = board
-  const written = workflow === undefined ? [] : entries.filter(entry => isField(entry.field, workflow))
-  if (method === 'update') {
-    for (const entry of written) findings.add(target, `project_fields.${entry.label}`, 'column', 'the column is not changed with update; it moves by the pecot rules (the readiness of the prerequisites and the pull request)')
-    return undefined
-  }
   if (workflow === undefined) {
     findings.add(target, 'reads.project_fields', 'board', 'the board has no column field (pecot-status) of the project config; add it with project_check (method fields) and the project-fields operation of github-ops, then read the board again with project_activate')
     return undefined
   }
-  return { workflow, entry: written.at(0) }
+  return { workflow, entry: entries.find(entry => isField(entry.field, workflow)) }
 }
 
 function columnValueProblems(target: Readonly<Target>, column: Readonly<WrittenColumn>, names: readonly string[], findings: Findings): void {
@@ -634,7 +513,7 @@ function waitsForMergeProblems(target: Readonly<Target>, prerequisites: readonly
   })
   const section = readWaitsForMerge(localBody, home)
   if (section.kind === 'malformed') {
-    malformedSectionProblem(target, section.reason, findings)
+    findings.add(target, 'body', 'waits-for-merge', `the ${WAITS_FOR_MERGE_HEADING} section is malformed: ${section.reason}; write one line per prerequisite as "- #N: <reason>"`)
     return
   }
   const lines = section.kind === 'ok' ? section.lines : []
@@ -655,17 +534,6 @@ function waitsForMergeProblems(target: Readonly<Target>, prerequisites: readonly
     const shown = index >= 0 && isSameHome(line.ref, home) ? [...keyIndexes].find(([, value]) => value === index)?.[0] ?? displayReference(line.ref, home) : displayReference(line.ref, home)
     findings.add(target, 'body', 'waits-for-merge', `remove the line of ${shown} from the ${WAITS_FOR_MERGE_HEADING} section: it is not a wait merge prerequisite in blocked_by`)
   }
-}
-
-function malformedSectionProblem(target: Readonly<Target>, reason: string, findings: Findings): void {
-  findings.add(target, 'body', 'waits-for-merge', `the ${WAITS_FOR_MERGE_HEADING} section is malformed: ${reason}; write one line per prerequisite as "- #N: <reason>"`)
-}
-
-function updateWaitsForMergeProblems(target: Readonly<Target>, findings: Findings): void {
-  const { home, body } = target
-  if (home === undefined || body === undefined) return
-  const section = readWaitsForMerge(body, home)
-  if (section.kind === 'malformed') malformedSectionProblem(target, section.reason, findings)
 }
 
 function isSameHome(reference: IssueReference, home: RepositoryReference): boolean {
@@ -737,9 +605,6 @@ interface RawReads {
   readonly sub_issues?: readonly { readonly parent: string, readonly result: unknown }[] | undefined
   readonly project_items?: readonly unknown[] | undefined
   readonly project_fields?: unknown
-  readonly issue_fields?: unknown
-  readonly issue_types?: unknown
-  readonly collaborators?: unknown
 }
 
 interface Checked {
@@ -751,35 +616,21 @@ interface Checked {
 function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Checked {
   const findings = new Findings()
   const reads: RawReads = input.reads ?? {}
-  if (input.method === 'update' && input.issues.length !== 1) findings.add(undefined, 'issues', 'update-one', 'update checks one Issue at a time')
   const targets = targetsOf(input, findings)
   const config = chooseConfig(targets, input, findings)
   const parsed = parseReads(output, reads, config)
   const { board } = parsed
-  const context: AttributeContext = { board, reads, parsed, config }
-  if (board === undefined && (input.method === 'create' || targets.some(target => (target.args.project_fields ?? []).length > 0))) {
+  const context: CheckContext = { board, parsed, config }
+  if (board === undefined) {
     findings.push(unreadProblem('reads.project_fields', 'read the board fields with projects_list (method list_project_fields): the check needs the columns and fields of the board'))
   }
 
   const earlierKeys = new Set<string>()
   for (const target of targets) {
-    usageProblems(input, target, findings)
-    bodyProblems(input.method, target, earlierKeys, findings)
-    builtinProblems(target, reads, output, findings)
+    if (target.parent !== undefined && target.args.kind === 'epic') findings.warn(target, 'giving a parent Epic to an Epic is not recommended')
+    bodyProblems(target, earlierKeys, findings)
     const key = given(target.args.key)
     if (key !== undefined) earlierKeys.add(key)
-  }
-
-  if (input.method === 'update') {
-    const [target] = targets
-    if (target !== undefined) {
-      updateTitleProblems(target, parsed, findings)
-      updateWaitsForMergeProblems(target, findings)
-      const entries = projectEntries(target, board, findings)
-      writtenColumn('update', target, entries, board, findings)
-      attributeProblems(output, target, entries, context, findings)
-    }
-    return { findings }
   }
 
   const orders = planTitleOrders(targets, usedOrdersByParent(output, reads, findings), findings)
@@ -787,14 +638,13 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
   const batch = resolveTargets(targets, findings)
   const keyIndexes = new Map(targets.flatMap((target): [string, number][] => given(target.args.key) === undefined ? [] : [[target.name, target.index]]))
   for (const target of targets) {
-    createTitleProblems(target, orders, findings)
-    const entries = projectEntries(target, board, findings)
+    titleProblems(target, orders, findings)
+    const entries = projectEntries(target, board)
     const prerequisites = batch?.prerequisites.at(target.index)
     if (prerequisites !== undefined) waitsForMergeProblems(target, prerequisites, keyIndexes, findings)
-    const column = writtenColumn('create', target, entries, board, findings)
+    const column = writtenColumn(target, entries, board, findings)
     const names = column === undefined || board === undefined || prerequisites === undefined ? undefined : expectedColumns(target, prerequisites, context, board, findings)
     if (column !== undefined && names !== undefined) columnValueProblems(target, column, names, findings)
-    attributeProblems(output, target, entries, context, findings)
     laneProblems(target, entries, context, findings)
   }
   const home = targets.find(target => target.home !== undefined)?.home
@@ -812,7 +662,7 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
 const ISSUE_CHECK = defineTool({
   name: 'issue_check',
   title: 'Check Issue',
-  description: 'Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, pecot-lane, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   openWorld: false,
   input: ISSUE_CHECK_INPUT,
   output: ISSUE_CHECK_OUTPUT,

@@ -13,18 +13,13 @@ import { createRepositoryReference } from '@pecot/workflow-core/domain/repositor
 import {
   blockedByOf,
   cardsOf,
-  collaboratorLoginsOf,
   ISSUE_DEPENDENCY_READ,
   ISSUE_READ_GET,
   ISSUE_READ_SUB_ISSUES,
-  LIST_ISSUE_FIELDS,
   PROJECTS_LIST_FIELDS,
   PROJECTS_LIST_ITEMS,
   issueFactsOf,
-  issueFieldDefinitionsOf,
-  issueTypeNamesOf,
   parseOfficial,
-  projectDefinitionsOf,
   projectFieldsOf,
   PULL_REQUEST_READ_GET,
   readIssueOf,
@@ -394,25 +389,23 @@ describe('blockedByOf', () => {
   })
 })
 
-describe('projectFieldsOf と projectDefinitionsOf', () => {
+describe('projectFieldsOf', () => {
   const read = PROJECTS_LIST_FIELDS.parse({
     fields: {
       fields: [
         { id: 11, node_id: 'PVTSSF_w', name: 'Workflow', data_type: 'single_select', options: [{ id: 'o1', name: { raw: 'Ready' } }] },
-        { id: 12, name: 'Sprint', data_type: 'iteration', configuration: { iterations: [{ id: 'i1', title: { raw: 'S1' }, start_date: '2026-01-01' }, { id: 'i2', title: { raw: 'S2' } }] } },
         { id: 13, name: 'Labels', data_type: 'labels' },
       ],
     },
   })
 
-  it('欄の ID を文字にし、data_type を大文字にし、選択肢と反復を options にまとめる', async () => {
-    await explains('`projectFieldsOf` のテストです。選択肢を持つ欄と反復を持つ欄から、ID が文字で data_type が大文字の欄を作り、開始日のある反復だけ startDate を持つことを確認します。')
-    const input = givenStepSync('選択肢を持つ欄と反復を持つ欄の結果がある', () => read)
+  it('欄の ID を文字にし、data_type を大文字にし、選択肢を options にまとめる', async () => {
+    await explains('`projectFieldsOf` のテストです。選択肢を持つ欄と持たない欄から、ID が文字で data_type が大文字の欄を作ることを確認します。')
+    const input = givenStepSync('選択肢を持つ欄と持たない欄の結果がある', () => read)
     const fields = whenStepSync('欄を作る', () => projectFieldsOf(input))
-    thenStepSync('ID が文字で data_type が大文字の欄になり、選択肢と反復が options にまとまる', () => {
+    thenStepSync('ID が文字で data_type が大文字の欄になり、選択肢が options にまとまる', () => {
       expect(fields).toEqual([
         { id: '11', nodeId: 'PVTSSF_w', name: 'Workflow', dataType: 'SINGLE_SELECT', options: [{ id: 'o1', name: 'Ready' }] },
-        { id: '12', nodeId: undefined, name: 'Sprint', dataType: 'ITERATION', options: [{ id: 'i1', name: 'S1', startDate: '2026-01-01' }, { id: 'i2', name: 'S2' }] },
         { id: '13', nodeId: undefined, name: 'Labels', dataType: 'LABELS', options: [] },
       ])
     })
@@ -424,15 +417,6 @@ describe('projectFieldsOf と projectDefinitionsOf', () => {
     const fields = whenStepSync('欄を作る', () => projectFieldsOf(input))
     thenStepSync('欄が空の配列になっている', () => {
       expect(fields).toEqual([])
-    })
-  })
-
-  it('組み込みの欄を外し、ほかの欄の数の ID を書き込み用の ID へ直した定義を返す', async () => {
-    await explains('`projectDefinitionsOf` のテストです。Labels の欄は定義にせず、Workflow と Sprint の欄は定義にして、fieldId を数の ID にすることを確認します。')
-    const fields = givenStepSync('組み込みの欄を含む欄がある', () => projectFieldsOf(read))
-    const definitions = whenStepSync('欄から定義を作る', () => projectDefinitionsOf(fields, 'PVTSSF_w'))
-    thenStepSync('Labels が外れ、Workflow と Sprint の fieldId が数の ID になっている', () => {
-      expect(definitions.map(definition => [definition.name, definition.fieldId])).toEqual([['Workflow', '11'], ['Sprint', '12']])
     })
   })
 })
@@ -562,63 +546,6 @@ describe('ISSUE_READ_GET・ISSUE_READ_SUB_ISSUES', () => {
       expect(fromText.text).toContain('\n  html_url: not an Issue URL: https://example.com/x')
       expect(fromText.text).not.toContain('issue.html_url')
       expect(fromStructured.text).toContain('\n  issue.html_url: not an Issue URL: https://example.com/x')
-    })
-  })
-})
-
-describe('issueFieldDefinitionsOf', () => {
-  it('full_database_id があればそれを、無ければ id を、書くときの ID にする', async () => {
-    await explains('`issueFieldDefinitionsOf` のテストです。full_database_id が数の場合・無い場合に、書くときの ID を文字にした full_database_id か id にすることと、選択肢の id が無くても写すことを確認します。')
-    const read = givenStepSync('full_database_id がある欄と無い欄の結果がある', () => LIST_ISSUE_FIELDS.parse([
-      { id: 'IF_1', name: 'Priority', data_type: 'single_select', full_database_id: 99, options: [{ id: 'p1', name: 'High' }, { name: 'Low' }] },
-      { id: 'IF_2', name: 'Note', data_type: 'text' },
-    ]))
-    const definitions = whenStepSync('Issue の欄の定義を作る', () => issueFieldDefinitionsOf(read))
-    thenStepSync('fieldId は full_database_id か id から写り、選択肢は id が無くても写る', () => {
-      expect(definitions.map(definition => [definition.name, definition.fieldId])).toEqual([['Priority', '99'], ['Note', 'IF_2']])
-      expect(definitions[0]?.options).toEqual([{ id: 'p1', name: 'High' }, { name: 'Low' }])
-    })
-  })
-
-  it('結果が null なら、空の配列を返す', async () => {
-    await explains('`issueFieldDefinitionsOf` のテストです。結果が null の場合に、空の配列を返すことを確認します。')
-    const read = givenStepSync('null の結果がある', () => null)
-    const definitions = whenStepSync('Issue の欄の定義を作る', () => issueFieldDefinitionsOf(read))
-    thenStepSync('定義が空の配列になっている', () => {
-      expect(definitions).toEqual([])
-    })
-  })
-})
-
-describe('issueTypeNamesOf', () => {
-  it('名前の無い type と、使えない type は外す', async () => {
-    await explains('`issueTypeNamesOf` のテストです。名前が null か無い type と、is_enabled が false の type を外し、使える type の名前だけを返すことを確認します。')
-    const types = givenStepSync('名前の無い type と使えない type を含む type の結果がある', () => [{ name: 'Task', is_enabled: true }, { name: 'Bug' }, { name: null }, {}, { name: 'Old', is_enabled: false }])
-    const names = whenStepSync('type の名前を取り出す', () => issueTypeNamesOf(types))
-    thenStepSync('使える type の名前だけが残る', () => {
-      expect(names).toEqual(['Task', 'Bug'])
-    })
-  })
-
-  it('結果が null なら、空の配列を返す', async () => {
-    await explains('`issueTypeNamesOf` のテストです。結果が null の場合に、空の配列を返すことを確認します。')
-    const types = givenStepSync('null の結果がある', () => null)
-    const names = whenStepSync('type の名前を取り出す', () => issueTypeNamesOf(types))
-    thenStepSync('名前が空の配列になっている', () => {
-      expect(names).toEqual([])
-    })
-  })
-})
-
-describe('collaboratorLoginsOf', () => {
-  it('collaborator の login を並べ、items が無ければ空の配列を返す', async () => {
-    await explains('`collaboratorLoginsOf` のテストです。items がある結果からは login を並べ、items が無い結果からは空の配列を返すことを確認します。')
-    const reads = givenStepSync('items を持つ結果と持たない結果がある', () => ({ withItems: { items: [{ login: 'a' }, { login: 'b' }] }, withoutItems: {} }))
-    const withItems = whenStepSync('items がある結果から login を取り出す', () => collaboratorLoginsOf(reads.withItems))
-    const withoutItems = whenStepSync('items が無い結果から login を取り出す', () => collaboratorLoginsOf(reads.withoutItems))
-    thenStepSync('items がある結果は login が並び、無い結果は空の配列になっている', () => {
-      expect(withItems).toEqual(['a', 'b'])
-      expect(withoutItems).toEqual([])
     })
   })
 })
