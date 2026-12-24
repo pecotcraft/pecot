@@ -5,7 +5,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: クリックすると項目を表示するスライドを、クリックの回数に応じて複数のスライドに変換する
-      Given talk-dir `/work/talk` に 3 枚のスライドがあり、2 枚目はクリックを 1 回すると項目を表示する
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがあり、2 枚目はクリックを 1 回すると項目を表示する
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -16,7 +16,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: リンクをスライドに設定すると、PPTX の同じ文字からリンク先を開ける
-      Given talk-dir `/work/talk` に、文字 `Spec` から `https://example.com` へのリンクを含むスライドがある
+      Given Slidev のプロジェクト `/work/talk` に、文字 `Spec` から `https://example.com` へのリンクを含むスライドがある
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -25,7 +25,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: routerMode に hash を指定したスライドデッキも、すべてのスライドを変換する
-      Given talk-dir `/work/talk` に 3 枚のスライドがあり、`slides.md` に `routerMode: hash` を指定している
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがあり、`slides.md` に `routerMode: hash` を指定している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -34,7 +34,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: スライドによって使用するフォントが異なっていても、すべてのフォントを PPTX に埋め込む
-      Given talk-dir `/work/talk` の 1 枚目は本文のフォントだけを使用し、2 枚目は見出しのフォントも使用している
+      Given Slidev のプロジェクト `/work/talk` の 1 枚目は本文のフォントだけを使用し、2 枚目は見出しのフォントも使用している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -55,7 +55,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: data-pptx-animation を指定した要素があると、指定したアニメーションを PPTX に設定する
-      Given talk-dir `/work/talk` に、3 つの要素へ `data-pptx-animation` の `fade-in`・`zoom-in`・`fly-in` を 1 つずつ指定したスライドがある
+      Given Slidev のプロジェクト `/work/talk` に、3 つの要素へ `data-pptx-animation` の `fade-in`・`zoom-in`・`fly-in` を 1 つずつ指定したスライドがある
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -67,7 +67,7 @@ Feature: slide_convert
 
     @component-integration
     Scenario: 切り替え効果の指定を省略すると、すべてのスライドにフェードを設定する
-      Given talk-dir `/work/talk` に 3 枚のスライドがある
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがある
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -76,7 +76,7 @@ Feature: slide_convert
 
     @component-integration
     Scenario: 変形の効果を文字の単位で指定すると、指定した時間の変形を設定する
-      Given talk-dir `/work/talk` に 3 枚のスライドがある
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがある
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx", "transition_type": "morph", "morph_option": "byChar", "transition_duration_ms": 800}
@@ -84,11 +84,11 @@ Feature: slide_convert
       Then PPTX の 3 枚のスライドすべてに、文字の単位で 800 ミリ秒の変形が設定される
 
   @req-slide_convert-004
-  Rule: slide_convert は、出力先のパスを省略すると、talk-dir の pptx/ に、slides.md のタイトルを名前にした PPTX を作成する
+  Rule: slide_convert は、出力先のパスを省略すると、Slidev のプロジェクトの pptx/ に、slides.md のタイトルを名前にした PPTX を作成する
 
     @component-integration
     Scenario: タイトルがファイル名に使用できない文字を含むと、その文字を _ に変換した名前で作成する
-      Given talk-dir `/work/talk` の `slides.md` に、タイトルとして `四半期/報告` を記載している
+      Given Slidev のプロジェクト `/work/talk` の `slides.md` に、タイトルとして `四半期/報告` を記載している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk"}
@@ -100,7 +100,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: 1 枚の本文を変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する
-      Given 3 枚のスライドがある talk-dir `/work/talk` を、`slide_convert` で 1 回変換している
+      Given 3 枚のスライドがある Slidev のプロジェクト `/work/talk` を、`slide_convert` で 1 回変換している
       And その後に、2 枚目の見出しを変更している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
@@ -111,7 +111,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: public/ の画像ファイルを置き換えると、新しい画像を PPTX に含める
-      Given talk-dir `/work/talk` に、`public/photo.png` の赤い画像を表示するスライドがある
+      Given Slidev のプロジェクト `/work/talk` に、`public/photo.png` の赤い画像を表示するスライドがある
       And `slide_convert` で 1 回変換した後に、`public/photo.png` を青い画像に差し替えている
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
@@ -121,7 +121,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: ローカルのテーマのレイアウトを編集すると、編集した見た目で変換する
-      Given talk-dir `/work/talk` は、ローカルのパス `file:/work/theme` でテーマを参照している
+      Given Slidev のプロジェクト `/work/talk` は、ローカルのパス `file:/work/theme` でテーマを参照している
       And `slide_convert` で 1 回変換した後に、テーマのレイアウトの見出しの色を変更している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
@@ -134,7 +134,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: スライドを追加してから cache に false を指定すると、総数を表示するほかのスライドも変換し直す
-      Given talk-dir `/work/talk` に 3 枚のスライドがあり、1 枚目はスライドの総数を表示している
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがあり、1 枚目はスライドの総数を表示している
       And `slide_convert` で 1 回変換した後に、4 枚目のスライドを追加している
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
@@ -148,7 +148,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: 変換できない要素があると、PPTX を作成し、その要素と理由を返す
-      Given talk-dir `/work/talk` の 2 枚目に、画像への変換に失敗する要素が 1 つある
+      Given Slidev のプロジェクト `/work/talk` の 2 枚目に、画像への変換に失敗する要素が 1 つある
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -158,7 +158,7 @@ Feature: slide_convert
 
     @component-integration
     Scenario: 前回の結果を再利用すると、要素の確認を省略したことを警告で返す
-      Given 3 枚のスライドがある talk-dir `/work/talk` を、`slide_convert` で 1 回変換し、警告は返っていない
+      Given 3 枚のスライドがある Slidev のプロジェクト `/work/talk` を、`slide_convert` で 1 回変換し、警告は返っていない
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -167,7 +167,7 @@ Feature: slide_convert
 
     @component-integration
     Scenario: 変換の結果を保存できないと、PPTX を作成し、保存の失敗を警告で知らせる
-      Given talk-dir `/work/talk` で、変換の結果を保存する `pptx/cache` にディレクトリを作成できない
+      Given Slidev のプロジェクト `/work/talk` で、変換の結果を保存する `pptx/cache` にディレクトリを作成できない
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -176,11 +176,11 @@ Feature: slide_convert
       And 結果の `warnings` に、保存に失敗したことが記載される
 
   @req-slide_convert-008
-  Rule: slide_convert は、必要なソフトウェア・talk-dir・出力先に問題があると、PPTX を作成せずに、問題ごとの対処の方法をエラーで返す
+  Rule: slide_convert は、必要なソフトウェア・Slidev のプロジェクト・出力先に問題があると、PPTX を作成せずに、問題ごとの対処の方法をエラーで返す
 
     @component-integration
     Scenario: 実行時依存をインストールできないと、PPTX を作成せずに、対処の方法を返す
-      Given talk-dir `/work/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない
+      Given Slidev のプロジェクト `/work/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -190,18 +190,18 @@ Feature: slide_convert
       And `/work/talk.pptx` は作成されない
 
     @component-integration
-    Scenario: slides.md が存在しないディレクトリを指定すると、talk-dir の指定を案内する
+    Scenario: slides.md が存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する
       Given ディレクトリ `/work/empty` に `slides.md` が無い
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/empty", "out_path": "/work/talk.pptx"}
         """
       Then 結果の `isError` が `true`、`kind` が `project-not-found` になる
-      And 結果の `detail` に、`slides.md` がある talk-dir を指定することが記載され、`/work/talk.pptx` は作成されない
+      And 結果の `detail` に、`slides.md` がある Slidev のプロジェクトを指定することが記載され、`/work/talk.pptx` は作成されない
 
     @component-integration
-    Scenario: テーマを参照していない talk-dir を指定すると、slide_sync の呼び出しを案内する
-      Given talk-dir `/work/old` は、テーマを参照していない
+    Scenario: テーマを参照していない Slidev のプロジェクトを指定すると、slide_sync の呼び出しを案内する
+      Given Slidev のプロジェクト `/work/old` は、テーマを参照していない
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/old", "out_path": "/work/talk.pptx"}
@@ -211,7 +211,7 @@ Feature: slide_convert
 
     @component-integration
     Scenario: 出力先のパスに書き込めないと、出力先の変更を案内する
-      Given talk-dir `/work/talk` があり、出力先の `/work/out.pptx` という名前のディレクトリが存在する
+      Given Slidev のプロジェクト `/work/talk` があり、出力先の `/work/out.pptx` という名前のディレクトリが存在する
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/out.pptx"}

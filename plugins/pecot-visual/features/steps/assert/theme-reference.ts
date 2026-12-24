@@ -15,22 +15,22 @@ import { recordProjectFiles } from './project-files.js'
 import { createSoftware, runtimeDoubles } from './required-software.js'
 import { assertSucceeded, create, edit, placeRepository, useBuiltServer } from './slidev-project.js'
 import { isRecord, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory } from './visual.js'
 
-const TALK = '/work/talk'
+const PROJECT = '/work/talk'
 const USER_LAYOUT = '<template><slot /></template>\n'
 
 const generatedConfigs = new WeakMap<AssertWorld, string>()
 
-function talkFile(world: AssertWorld, ...names: readonly string[]): string {
-  return path.join(inWork(world, TALK), ...names)
+function projectFile(world: AssertWorld, ...names: readonly string[]): string {
+  return path.join(inWork(world, PROJECT), ...names)
 }
 
 /**
 テーマを参照する Slidev のプロジェクトを slide_create で作成し、slide_sync に接続する。実行時依存はテストダブルを使用する
 */
 async function placeProject(world: AssertWorld): Promise<void> {
-  await createTalkDirectory(world, { name: 'talk', themeName: 'theme' })
+  await createProjectDirectory(world, { name: 'talk', themeName: 'theme' })
   const tool = slideSyncTool(undefined, () => runtimeDoubles(createSoftware()))
   useCaller(world, async (name, input) => {
     recordProjectFiles(world)
@@ -46,30 +46,30 @@ function detailOf(world: AssertWorld): string {
 // ---- 事前条件 ----
 
 Given(/^`\/work\/talk` に、利用者の作成したページとレイアウトがある$/, function (this: AssertWorld) {
-  writeFileSync(talkFile(this, 'pages', 'sales.md'), '---\nlayout: plain\nheading: 売上の内訳\n---\n')
-  mkdirSync(talkFile(this, 'layouts'))
-  writeFileSync(talkFile(this, 'layouts', 'sales-summary.vue'), USER_LAYOUT)
+  writeFileSync(projectFile(this, 'pages', 'sales.md'), '---\nlayout: plain\nheading: 売上の内訳\n---\n')
+  mkdirSync(projectFile(this, 'layouts'))
+  writeFileSync(projectFile(this, 'layouts', 'sales-summary.vue'), USER_LAYOUT)
 })
 
 Given(/^その後に、`\/work\/talk\/package\.json` のテーマのタグを `(v[^`]+)` に変更している$/, function (this: AssertWorld, tag: string) {
-  edit(talkFile(this, 'package.json'), text => text.replace('#v1.0.0', () => `#${tag}`))
+  edit(projectFile(this, 'package.json'), text => text.replace('#v1.0.0', () => `#${tag}`))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` に `node_modules` が無い$/, async function (this: AssertWorld) {
   await placeProject(this)
-  rmSync(talkFile(this, 'node_modules'), { recursive: true })
+  rmSync(projectFile(this, 'node_modules'), { recursive: true })
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `vite\.config\.ts` を、利用者が編集している$/, async function (this: AssertWorld) {
   await placeProject(this)
-  const file = talkFile(this, 'vite.config.ts')
+  const file = projectFile(this, 'vite.config.ts')
   generatedConfigs.set(this, readFileSync(file, 'utf8'))
   edit(file, text => `${text}\n// 利用者の設定\n`)
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のページ `pages\/sales\.md` に、レイアウトに無いプロパティ `not_a_prop` がある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  writeFileSync(talkFile(this, 'pages', 'sales.md'), '---\nlayout: plain\nheading: 売上の内訳\nnot_a_prop: x\n---\n')
+  writeFileSync(projectFile(this, 'pages', 'sales.md'), '---\nlayout: plain\nheading: 売上の内訳\nnot_a_prop: x\n---\n')
 })
 
 Given(/^`\/work\/old` の `layouts\/` に、利用者の作成したレイアウトがある$/, function (this: AssertWorld) {
@@ -79,46 +79,46 @@ Given(/^`\/work\/old` の `layouts\/` に、利用者の作成したレイアウ
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `package\.json` で、テーマのバージョンを `([^`]+)` と指定している$/, async function (this: AssertWorld, version: string) {
   await placeProject(this)
-  edit(talkFile(this, 'package.json'), text => text.replace(/"file:[^"]+"/, () => JSON.stringify(version)))
+  edit(projectFile(this, 'package.json'), text => text.replace(/"file:[^"]+"/, () => JSON.stringify(version)))
 })
 
 Given(/^利用者は npm で、`\/work\/talk\/node_modules` にテーマをインストールしている$/, function (this: AssertWorld) {
-  rmSync(talkFile(this, 'node_modules'), { recursive: true })
-  cpSync(inWork(this, '/work/theme'), talkFile(this, 'node_modules', FIXTURE_THEME_NAME), { recursive: true })
+  rmSync(projectFile(this, 'node_modules'), { recursive: true })
+  cpSync(inWork(this, '/work/theme'), projectFile(this, 'node_modules', FIXTURE_THEME_NAME), { recursive: true })
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `package\.json` に、JSON の構文の誤りがある$/, async function (this: AssertWorld) {
   await placeProject(this)
-  edit(talkFile(this, 'package.json'), text => text.replace('{', ''))
+  edit(projectFile(this, 'package.json'), text => text.replace('{', ''))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` にテーマの名前を指定していて、`package\.json` は存在しない$/, async function (this: AssertWorld) {
   await placeProject(this)
-  rmSync(talkFile(this, 'package.json'))
+  rmSync(projectFile(this, 'package.json'))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `package\.json` で、テーマのリポジトリに無いタグ `(v[^`]+)` を指定している$/, async function (this: AssertWorld, tag: string) {
   placeRepository(this, ['v1.0.0'])
   useBuiltServer(this)
-  await create(this, TALK, 'git+<リポジトリの URL>#v1.0.0')
-  edit(talkFile(this, 'package.json'), text => text.replace('#v1.0.0', () => `#${tag}`))
+  await create(this, PROJECT, 'git+<リポジトリの URL>#v1.0.0')
+  edit(projectFile(this, 'package.json'), text => text.replace('#v1.0.0', () => `#${tag}`))
 })
 
 // ---- 成功の結果 ----
 
 Then('結果はエラーにならず、`theme` に、`package.json` に指定したテーマの名前とバージョンが記載される', function (this: AssertWorld) {
   const { theme } = assertSucceeded(this)
-  const manifest: unknown = JSON.parse(readFileSync(talkFile(this, 'package.json'), 'utf8'))
+  const manifest: unknown = JSON.parse(readFileSync(projectFile(this, 'package.json'), 'utf8'))
   assert.deepEqual(isRecord(theme) && isRecord(manifest) ? { [String(theme['name'])]: theme['spec'] } : theme, isRecord(manifest) ? manifest['dependencies'] : undefined)
 })
 
 Then(/^`\/work\/talk\/node_modules` から、そのテーマを読み取れる$/, function (this: AssertWorld) {
-  assert.equal(realpathSync(talkFile(this, 'node_modules', FIXTURE_THEME_NAME, 'package.json')), realpathSync(inWork(this, '/work/theme/package.json')))
+  assert.equal(realpathSync(projectFile(this, 'node_modules', FIXTURE_THEME_NAME, 'package.json')), realpathSync(inWork(this, '/work/theme/package.json')))
 })
 
 Then(/^結果はエラーにならず、`\/work\/talk\/vite\.config\.ts` は、`slide_create` が作成する内容と同じになる$/, function (this: AssertWorld) {
   assertSucceeded(this)
-  assert.equal(readFileSync(talkFile(this, 'vite.config.ts'), 'utf8'), generatedConfigs.get(this))
+  assert.equal(readFileSync(projectFile(this, 'vite.config.ts'), 'utf8'), generatedConfigs.get(this))
 })
 
 Then(/^警告に、`vite\.config\.ts` を更新したことと、追加の設定を `setup\/vite-plugins\.ts` に記述することが記載される$/, function (this: AssertWorld) {
@@ -151,7 +151,7 @@ Then('結果の `detail` に、`package.json` の誤りの内容と、`package.j
 
 Then('結果の `detail` に、`package.json` を作成し、`dependencies` にテーマを指定することが記載される', function (this: AssertWorld) {
   assert.match(detailOf(this), /\(fix: create .*package\.json with the theme in dependencies/)
-  assert.equal(existsSync(talkFile(this, 'package.json')), false)
+  assert.equal(existsSync(projectFile(this, 'package.json')), false)
 })
 
 Then('結果の `detail` に、タグの名前の確認が記載される', function (this: AssertWorld) {

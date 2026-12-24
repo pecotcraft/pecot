@@ -1,4 +1,4 @@
-// slide_page ツールのハンドラのコンポーネント統合テスト。fixture テーマ（with-declaration）の複製を node_modules/<name> に symlink した talk-dir に対し、ハンドラを直接呼ぶ。
+// slide_page ツールのハンドラのコンポーネント統合テスト。fixture テーマ（with-declaration）の複製を node_modules/<name> に symlink した Slidev のプロジェクトに対し、ハンドラを直接呼ぶ。
 // 複製にするのは、参照 yaml を足したり壊したりするケースがあるため。tools/list に載る形は src/mcp/tests/contract.test.ts が pin する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下の fixture のみ */
@@ -44,7 +44,7 @@ const tool = withOutputCheck(slidePageTool())
 
 const temporaryDirectories: string[] = []
 
-interface TalkOptions {
+interface ProjectOptions {
   readonly themeFixture?: string
   readonly themeName?: string
   // false でテーマを node_modules に張らない
@@ -52,9 +52,9 @@ interface TalkOptions {
 }
 
 /**
-テーマの複製を node_modules/<name> に symlink した talk-dir。`theme` は複製の root（参照 yaml をいじるための場所）。
+テーマの複製を node_modules/<name> に symlink した Slidev のプロジェクト。`theme` は複製の root（参照 yaml をいじるための場所）。
 */
-function makeTalkDirectory(options: Readonly<TalkOptions> = {}): string {
+function makeProjectDirectory(options: Readonly<ProjectOptions> = {}): string {
   const { themeFixture = THEME_FIXTURE, themeName = THEME_NAME, link = true } = options
   const root = mkdtempSync(path.join(tmpdir(), 'pecotv-test-slide-page-'))
   temporaryDirectories.push(root)
@@ -76,7 +76,7 @@ function makeTalkDirectory(options: Readonly<TalkOptions> = {}): string {
 }
 
 /**
-複製したテーマの references/ のディレクトリ。talk-dir から node_modules 経由で辿る。
+複製したテーマの references/ のディレクトリ。Slidev のプロジェクトから node_modules 経由で辿る。
 */
 function themeReferences(directory: string): string {
   return path.join(directory, 'node_modules', THEME_NAME, 'references')
@@ -91,7 +91,7 @@ afterEach(() => {
 /**
 レイアウト全件のテーブル駆動に使う catalog。fixture テーマから `slide theme` と同じ手順で取る。
 */
-const catalogExecution = await executeSlideTheme({ dir: makeTalkDirectory() }, { files: new NodeThemeFiles() })
+const catalogExecution = await executeSlideTheme({ dir: makeProjectDirectory() }, { files: new NodeThemeFiles() })
 const CATALOG = catalogExecution.data.layouts
 
 function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
@@ -128,7 +128,7 @@ describe('slide_page の成功ルート', () => {
     await verifies(context, 'PV-SLIDE-PAGE-01')
     await explains('`slide_page` ツールがページの雛形を書き出すテストです。`plain` レイアウトを指定した場合に、`pages/` に雛形が書き出され、参照 yaml の全文と共通仕様の yaml が結果に含まれることを確認します。')
     await verifies(context, 'PV-SLIDE-PAGE-02')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('plain レイアウトと file: strategy で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'strategy' }, CALL))
     const structured = structuredOf(result)
@@ -169,8 +169,8 @@ describe('slide_page の成功ルート', () => {
   it('ページを書いても slides.md は書き換えない', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-09')
     await explains('`slide_page` ツールが `slides.md` を変更しないことのテストです。ページを書き出した場合に、`slides.md` の内容が書き出しの前後で変わらないことを確認します。')
-    const { directory, slides, before } = givenStepSync('talk-dir を作り、slides.md の内容を控えてある', () => {
-      const directory = makeTalkDirectory()
+    const { directory, slides, before } = givenStepSync('Slidev のプロジェクトを作り、slides.md の内容を控えてある', () => {
+      const directory = makeProjectDirectory()
       const slides = path.join(directory, 'slides.md')
       return { directory, slides, before: readFileSync(slides, 'utf8') }
     })
@@ -189,7 +189,7 @@ describe('slide_page の成功ルート', () => {
   it('file の .md は省略できる (明示指定と同じ結果になる)', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-03')
     await explains('`slide_page` ツールの `file` の拡張子のテストです。`file` の `.md` を省略した場合と明示した場合で、`pages/` 配下のパスが決まり、同じ雛形が書き出されることを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const omitted = await whenStep('.md を省略した file で slide_page を呼ぶ', async () => tool.handler({ layout: 'cover', dir: directory, file: 'chapter' }, CALL))
     const explicit = await whenStep('.md を明示した file で slide_page を呼ぶ', async () => tool.handler({ layout: 'cover', dir: directory, file: 'chapter-2.md' }, CALL))
@@ -207,8 +207,8 @@ describe('slide_page の成功ルート', () => {
     // 分類語彙を引けないだけでページ生成は止めない
     // (`slide_page` を丸ごと失敗させると、分類を宣言していないテーマのデッキが編集不能になる)。
     await explains('`slide_page` ツールのレイアウトの分類のテストです。テーマがレイアウトの分類を宣言していない場合でも、ページを書き出し、`category` が `uncategorized` になることを確認します。')
-    const directory = givenStepSync('layout_categories を持たない共通仕様のテーマの talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('layout_categories を持たない共通仕様のテーマの Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), '_common.yaml'),
         'description: 全レイアウトで使用可能な共通プロパティ。\n',
@@ -227,8 +227,8 @@ describe('slide_page の成功ルート', () => {
 
   it('deprecated レイアウトも生成できる (deprecated: true で返る)', async () => {
     await explains('`slide_page` ツールの非推奨のレイアウトのテストです。参照 yaml が `status: deprecated` のレイアウトでも、ページを書き出し、結果の `deprecated` が `true` になることを確認します。')
-    const directory = givenStepSync('cover の参照 yaml に status: deprecated を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('cover の参照 yaml に status: deprecated を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       const reference = path.join(themeReferences(directory), 'cover.yaml')
       writeFileSync(reference, `${readFileSync(reference, 'utf8')}\nstatus: deprecated\n`, 'utf8')
       return directory
@@ -242,40 +242,40 @@ describe('slide_page の成功ルート', () => {
     })
   })
 
-  it('talk-dir の references/ の宣言がテーマの宣言に勝ち、includes も talk-dir 側を先に探す', async () => {
-    await explains('`slide_page` ツールの参照 yaml の優先順位のテストです。talk-dir の `references/` にある宣言がテーマの宣言より優先され、共通仕様の yaml も talk-dir 側から先に探すことを確認します。')
-    const directory = givenStepSync('talk-dir の references/ に plain と共通仕様の yaml を置いてある', () => {
-      const directory = makeTalkDirectory()
-      const talkReferences = path.join(directory, 'references')
-      mkdirSync(talkReferences)
+  it('Slidev のプロジェクトの references/ の宣言がテーマの宣言に勝ち、includes も Slidev のプロジェクト側を先に探す', async () => {
+    await explains('`slide_page` ツールの参照 yaml の優先順位のテストです。Slidev のプロジェクトの `references/` にある宣言がテーマの宣言より優先され、共通仕様の yaml も Slidev のプロジェクト側から先に探すことを確認します。')
+    const directory = givenStepSync('Slidev のプロジェクトの references/ に plain と共通仕様の yaml を置いてある', () => {
+      const directory = makeProjectDirectory()
+      const projectReferences = path.join(directory, 'references')
+      mkdirSync(projectReferences)
       writeFileSync(
-        path.join(talkReferences, 'plain.yaml'),
-        'layout: plain\ndescription: talk-dir の上書き\ncategory: text\nincludes:\n  - _common\nexamples:\n  - name: 基本\n'
-        + '    frontmatter: |\n      ---\n      layout: plain\n      heading: talk-dir の雛形\n      ---\n',
+        path.join(projectReferences, 'plain.yaml'),
+        'layout: plain\ndescription: Slidev のプロジェクトの上書き\ncategory: text\nincludes:\n  - _common\nexamples:\n  - name: 基本\n'
+        + '    frontmatter: |\n      ---\n      layout: plain\n      heading: Slidev のプロジェクトの雛形\n      ---\n',
         'utf8',
       )
-      writeFileSync(path.join(talkReferences, '_common.yaml'), 'description: talk-dir の共通仕様\n', 'utf8')
+      writeFileSync(path.join(projectReferences, '_common.yaml'), 'description: Slidev のプロジェクトの共通仕様\n', 'utf8')
       return directory
     })
 
     const result = await whenStep('plain レイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'override' }, CALL))
     const data = dataOf(result)
 
-    thenStepSync('雛形が talk-dir 側のものになる', () => {
+    thenStepSync('雛形が Slidev のプロジェクト側のものになる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
-      expect(data['skeleton']).toBe('---\nlayout: plain\nheading: talk-dir の雛形\n---\n')
+      expect(data['skeleton']).toBe('---\nlayout: plain\nheading: Slidev のプロジェクトの雛形\n---\n')
     })
-    thenStepSync('includes の共通仕様が talk-dir 側のものになる', () => {
+    thenStepSync('includes の共通仕様が Slidev のプロジェクト側のものになる', () => {
       const includes = data['includes']
       if (!isRecord(includes)) throw new Error('includes が返っていません')
-      expect(includes['_common']).toBe('description: talk-dir の共通仕様\n')
+      expect(includes['_common']).toBe('description: Slidev のプロジェクトの共通仕様\n')
     })
   })
 
   it.each(CATALOG)('$layout のスケルトンが有効なフロントマターとして書き出される', async (entry) => {
     // Acceptance「layouts に載る任意のレイアウト名」を代表値でなく全件で満たす。
     await explains('`slide_page` ツールが、テーマのすべてのレイアウトで雛形を書き出すテストです。各レイアウトで、雛形が `---` で囲まれた有効な YAML で、`includes` が宣言と一致し、結果のサイズが上限以内であることを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('一覧のレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: entry.layout, dir: directory, file: 'page' }, CALL))
     const data = dataOf(result)
@@ -335,7 +335,7 @@ describe('slide_page の引数検証', () => {
     async ({ file }, context) => {
       await verifies(context, 'PV-SLIDE-PAGE-08')
       await explains('`slide_page` ツールの `file` の検証のテストです。`sub/page.md` や `../escape.md` のようにパスの区切りを含む場合に、`invalid-file-name` のエラーを返し、ファイルを作らないことを確認します。')
-      const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+      const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
       const result = await whenStep('パス区切りを含む file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file }, CALL))
 
@@ -350,7 +350,7 @@ describe('slide_page の引数検証', () => {
 
   it('空の file は拒否する', async () => {
     await explains('`slide_page` ツールの `file` の検証のテストです。`file` が空文字の場合に、`invalid-file-name` のエラーを返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('空文字の file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: '' }, CALL))
 
@@ -368,7 +368,7 @@ describe('slide_page の引数検証', () => {
     'ファイル名として成立しない file (%s) はファイルを作らずに拒否する',
     async (file) => {
       await explains('`slide_page` ツールの `file` の検証のテストです。`..md` や `カバー.md` のようにファイル名として成立しない場合に、`invalid-file-name` のエラーを返し、ファイルを作らないことを確認します。')
-      const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+      const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
       const result = await whenStep('ファイル名として成立しない file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file }, CALL))
 
@@ -410,7 +410,7 @@ describe('slide_page の引数検証', () => {
   it('数字始まりの file はファイルを作らずに拒否する', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-07')
     await explains('`slide_page` ツールの `file` の検証のテストです。`01-cover` のように数字で始まる場合に、`numeric-filename-prefix` のエラーを返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('数字始まりの file で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: '01-cover' }, CALL))
 
@@ -425,9 +425,9 @@ describe('slide_page の引数検証', () => {
 })
 
 describe('slide_page のテーマの失敗', () => {
-  it('テーマを張っていない talk-dir は theme-unlinked で、slide_sync の呼び出しを案内する', async () => {
+  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、slide_sync の呼び出しを案内する', async () => {
     await explains('`slide_page` ツールのテーマが張られていない場合のテストです。テーマを張っていない場合は、`theme-unlinked` のエラーと `slide_sync` の案内を返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張っていない talk-dir を作ってある', () => makeTalkDirectory({ link: false }))
+    const directory = givenStepSync('テーマを張っていない Slidev のプロジェクトを作ってある', () => makeProjectDirectory({ link: false }))
 
     const result = await whenStep('テーマの無い状態で slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
 
@@ -446,10 +446,10 @@ describe('slide_page のテーマの失敗', () => {
     })
   })
 
-  it('theme: none で宣言も無い talk-dir は theme-none で、テーマの指定の方法を案内する', async () => {
+  it('theme: none で宣言も無い Slidev のプロジェクトは theme-none で、テーマの指定の方法を案内する', async () => {
     await explains('`slide_page` ツールのテーマの指定のテストです。`theme: none` で宣言も存在しない場合に、`theme-none` のエラーと テーマの指定の方法の案内を返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('slides.md を theme: none に書き換えた talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('slides.md を theme: none に書き換えた Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(path.join(directory, 'slides.md'), '---\ntheme: none\n---\n', 'utf8')
       return directory
     })
@@ -467,8 +467,8 @@ describe('slide_page のテーマの失敗', () => {
 
   it('宣言に未知の lint ルールがあると、theme-unknown-rule のエラーを返す', async () => {
     await explains('`slide_page` ツールのテーマの宣言の検証のテストです。宣言の `lint.rules` に存在しないルールが含まれる場合に、`theme-unknown-rule` のエラーを返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('宣言に未知の lint ルールを書いたテーマの talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('宣言に未知の lint ルールを書いたテーマの Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(directory, 'node_modules', THEME_NAME, 'pecot-theme.json'),
         JSON.stringify({ schema: 1, lint: { rules: { 'no-such/rule': 'error' } } }),
@@ -489,7 +489,7 @@ describe('slide_page のテーマの失敗', () => {
 
   it('参照 yaml を持たないテーマ（layouts/*.vue だけ）は skeleton-unavailable で失敗する', async () => {
     await explains('`slide_page` ツールの参照 yaml がないテーマのテストです。`layouts/*.vue` だけを持つテーマの場合に、`skeleton-unavailable` のエラーを返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('参照 yaml を持たないテーマの talk-dir を作ってある', () => makeTalkDirectory({ themeFixture: BARE_FIXTURE, themeName: BARE_NAME }))
+    const directory = givenStepSync('参照 yaml を持たないテーマの Slidev のプロジェクトを作ってある', () => makeProjectDirectory({ themeFixture: BARE_FIXTURE, themeName: BARE_NAME }))
 
     const result = await whenStep('参照 yaml の無いテーマで slide_page を呼ぶ', async () => tool.handler({ layout: 'one', dir: directory, file: 'page' }, CALL))
 
@@ -504,7 +504,7 @@ describe('slide_page のテーマの失敗', () => {
 
   it('テーマの警告は warnings に載せる', async () => {
     await explains('`slide_page` ツールのテーマの警告のテストです。参照 yaml を持たないテーマの場合に、テーマの警告が `warnings` に含まれることを確認します。')
-    const directory = givenStepSync('参照 yaml を持たないテーマの talk-dir を作ってある', () => makeTalkDirectory({ themeFixture: BARE_FIXTURE, themeName: BARE_NAME }))
+    const directory = givenStepSync('参照 yaml を持たないテーマの Slidev のプロジェクトを作ってある', () => makeProjectDirectory({ themeFixture: BARE_FIXTURE, themeName: BARE_NAME }))
 
     const result = await whenStep('参照 yaml の無いテーマで slide_page を呼ぶ', async () => tool.handler({ layout: 'one', dir: directory, file: 'page' }, CALL))
 
@@ -519,7 +519,7 @@ describe('slide_page の失敗ルート', () => {
   it('未知の layout は選択可能な一覧つきで失敗する', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-06')
     await explains('`slide_page` ツールの未知のレイアウトのテストです。存在しないレイアウトを指定した場合に、`unknown-layout` のエラーと、選択できるレイアウトと分類の一覧を返し、ファイルを作らないことを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('存在しないレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'no-such-layout', dir: directory, file: 'page' }, CALL))
     const data = dataOf(result)
@@ -555,8 +555,8 @@ describe('slide_page の失敗ルート', () => {
     'secret',
   ])('一覧にない layout (%s) を指定すると、ファイルを読まずに unknown-layout のエラーを返す', async (layout) => {
     await explains('`slide_page` ツールのレイアウト名の検証のテストです。`../../../etc/passwd` や `_common` など一覧にない名前を指定した場合に、ファイルを読まず `unknown-layout` のエラーを返すことを確認します。')
-    const directory = givenStepSync('hidden の参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('hidden の参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), 'secret.yaml'),
         'layout: secret\ncategory: text\nstatus: hidden\nexamples:\n  - name: 基本\n'
@@ -579,8 +579,8 @@ describe('slide_page の失敗ルート', () => {
   it('既存ページは force なしなら上書きしない', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-04')
     await explains('`slide_page` ツールの既存のページの扱いのテストです。同じ名前のページがある場合に、`force` なしでは `file-exists` のエラーを返して上書きしないことを確認します。')
-    const { directory, target } = givenStepSync('cover のページを置いた talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const { directory, target } = givenStepSync('cover のページを置いた Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       const target = path.join(directory, 'pages', 'page.md')
       writeFileSync(target, '---\nlayout: cover\n---\n', 'utf8')
       return { directory, target }
@@ -600,8 +600,8 @@ describe('slide_page の失敗ルート', () => {
   it('既存ページは force: true なら上書きする', async (context) => {
     await verifies(context, 'PV-SLIDE-PAGE-05')
     await explains('`slide_page` ツールの既存のページの扱いのテストです。同じ名前のページがある場合に、`force: true` では上書きすることを確認します。')
-    const { directory, target } = givenStepSync('cover のページを置いた talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const { directory, target } = givenStepSync('cover のページを置いた Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       const target = path.join(directory, 'pages', 'page.md')
       writeFileSync(target, '---\nlayout: cover\n---\n', 'utf8')
       return { directory, target }
@@ -620,8 +620,8 @@ describe('slide_page の失敗ルート', () => {
 
   it('examples を持たない参照 yaml はページを作らずに失敗する', async () => {
     await explains('`slide_page` ツールの参照 yaml の検証のテストです。`examples` を持たない参照 yaml の場合に、`skeleton-unavailable` のエラーを返し、ページを作らないことを確認します。')
-    const directory = givenStepSync('examples を持たない参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('examples を持たない参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), 'no-examples.yaml'),
         'layout: no-examples\ndescription: examples を持たない参照\ncategory: text\n\nincludes:\n  - _common\n',
@@ -643,8 +643,8 @@ describe('slide_page の失敗ルート', () => {
   it('includes 宣言に挟まったコメント行は読み飛ばし、後続の項目も読む', async () => {
     // コメントは宣言の終端ではない。ここで打ち切ると、後ろに並ぶ共通仕様が通知なしに欠ける。
     await explains('`slide_page` ツールの `includes` の読み取りのテストです。`includes` の宣言の途中にコメント行がある場合に、コメントを読み飛ばし、後ろの項目まですべて読み取ることを確認します。')
-    const directory = givenStepSync('includes の途中にコメントを挟んだ参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('includes の途中にコメントを挟んだ参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(path.join(themeReferences(directory), '_footer.yaml'), 'description: フッター\n', 'utf8')
       writeFileSync(
         path.join(themeReferences(directory), 'commented.yaml'),
@@ -668,8 +668,8 @@ describe('slide_page の失敗ルート', () => {
 
   it('includes 宣言はリスト項目とコメントのどちらでもない行で読み終える', async () => {
     await explains('`slide_page` ツールの `includes` の読み取りのテストです。`includes` の次に別のキーが現れた場合に、そこで `includes` の読み取りを終えることを確認します。')
-    const directory = givenStepSync('includes の直後に別のキーが続く参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('includes の直後に別のキーが続く参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), 'terminated.yaml'),
         'layout: terminated\ndescription: 別キーで終わる includes\ncategory: text\nincludes:\n'
@@ -692,8 +692,8 @@ describe('slide_page の失敗ルート', () => {
 
   it('includes 宣言を持たない参照でも生成でき、includes は空になる', async () => {
     await explains('`slide_page` ツールの `includes` の読み取りのテストです。参照 yaml に `includes` の宣言がない場合でも、ページを書き出し、結果の `includes` が空になることを確認します。')
-    const directory = givenStepSync('includes を持たない参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('includes を持たない参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), 'standalone.yaml'),
         'layout: standalone\ndescription: includes を持たない参照\ncategory: text\nexamples:\n  - name: 基本\n'
@@ -715,8 +715,8 @@ describe('slide_page の失敗ルート', () => {
     // 囲みが無い雛形をそのまま書くと「フロントマター無しの Markdown 本文」になり、
     // レイアウトの当たらないページが通知なしに出来る。書き込む前に弾く。
     await explains('`slide_page` ツールの雛形の検証のテストです。`examples` の雛形が `---` で囲まれていない場合に、`skeleton-unavailable` のエラーを返し、ページを作らないことを確認します。')
-    const directory = givenStepSync('--- で囲まれていない examples の参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('--- で囲まれていない examples の参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       writeFileSync(
         path.join(themeReferences(directory), 'unwrapped.yaml'),
         'layout: unwrapped\ndescription: 囲みの無い examples\ncategory: text\nexamples:\n  - name: 基本\n'
@@ -741,7 +741,7 @@ describe('slide_page の失敗ルート', () => {
     // catalog の確認の後に参照 yaml が消える競合を、読み取りの差し替えで再現する。
     await explains('`slide_page` ツールの参照 yaml の読み取りに失敗した場合のテストです。一覧の確認の後でファイルが消えた場合に、`reference-read-failed` のエラーを返し、ファイルを作らないことを確認します。')
     const { directory, racing } = givenStepSync('読み取りが ENOENT で失敗する slide_page を組み立ててある', () => ({
-      directory: makeTalkDirectory(),
+      directory: makeProjectDirectory(),
       racing: withOutputCheck(slidePageTool(() => Promise.reject(new Error('ENOENT: no such file (race)')))),
     }))
 
@@ -761,7 +761,7 @@ describe('slide_page の失敗ルート', () => {
     // ハンドラから例外が抜けると SDK が structuredContent 無しの応答を作り、
     // outputSchema を宣言したツールの契約が破れる。ENAMETOOLONG でルートを踏む。
     await explains('`slide_page` ツールの書き込みに失敗した場合のテストです。ファイル名が長すぎて書き込めない場合に、例外を発生させず、`write-failed` のエラーを `structuredContent` つきで返すことを確認します。')
-    const directory = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalkDirectory())
+    const directory = givenStepSync('テーマを張った Slidev のプロジェクトを作ってある', () => makeProjectDirectory())
 
     const result = await whenStep('300 文字の file で slide_page を呼ぶ', async () => tool.handler(
       { layout: 'plain', dir: directory, file: 'a'.repeat(300) },
@@ -779,8 +779,8 @@ describe('slide_page の失敗ルート', () => {
 
   it('__proto__ を include する参照でもキーを取りこぼさない', async () => {
     await explains('`slide_page` ツールの `includes` のキーのテストです。`__proto__` を include する参照 yaml の場合に、そのキーを取りこぼさず、内容が `includes` に含まれることを確認します。')
-    const directory = givenStepSync('__proto__ を include する参照 yaml を足した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('__proto__ を include する参照 yaml を足した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       const references = themeReferences(directory)
       writeFileSync(path.join(references, '__proto__.yaml'), 'name: 危険なキー\n', 'utf8')
       writeFileSync(
@@ -806,8 +806,8 @@ describe('slide_page の失敗ルート', () => {
 
   it('include 先の共通 yaml が無いテーマはページを作らずに失敗する', async () => {
     await explains('`slide_page` ツールの共通仕様の yaml がない場合のテストです。参照 yaml が include する `_common.yaml` が存在しないときに、`broken-reference` のエラーを返し、ページを作らないことを確認します。')
-    const directory = givenStepSync('_common.yaml を削除した talk-dir を作ってある', () => {
-      const directory = makeTalkDirectory()
+    const directory = givenStepSync('_common.yaml を削除した Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
       rmSync(path.join(themeReferences(directory), '_common.yaml'))
       return directory
     })

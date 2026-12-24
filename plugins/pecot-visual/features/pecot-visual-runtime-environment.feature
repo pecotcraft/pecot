@@ -38,7 +38,7 @@ Feature: 情報システム稼働環境
 
     @component-integration
     Scenario: 実行時依存とブラウザがインストールされていない環境で slide_convert を呼び出すと、1 回の呼び出しで PPTX を作成する
-      Given talk-dir `/work/talk` があり、実行時依存とブラウザがインストールされていない
+      Given Slidev のプロジェクト `/work/talk` があり、実行時依存とブラウザがインストールされていない
       When エージェントが、`progressToken` を指定して、`slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
@@ -47,7 +47,7 @@ Feature: 情報システム稼働環境
       And 結果はエラーにならず、`/work/talk.pptx` が作成される
 
     @component-integration
-    Scenario: 実行時依存がインストールされていない環境で slide_create を呼び出すと、1 回の呼び出しで talk-dir を作成する
+    Scenario: 実行時依存がインストールされていない環境で slide_create を呼び出すと、1 回の呼び出しで Slidev のプロジェクトを作成する
       Given 実行時依存がインストールされていない
       When エージェントが `slide_create` を次の入力で呼び出す
         """

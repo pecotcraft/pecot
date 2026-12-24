@@ -49,13 +49,13 @@ import { memoizeAsync } from '../../domain/_shared/memoize.js'
 
 const MANIFEST_FILENAME = 'manifest.json'
 
-// talk-dir の走査から外すディレクトリの名前。
+// Slidev のプロジェクトの走査から外すディレクトリの名前。
 // `pptx` は、自分が書く `pptx/cache/` を材料に取り込むと、書き込みのたびに envHash が変わるため外す。
 // 名前が `.` で始まるファイルとディレクトリも外す。
 const EXCLUDED_PROJECT_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'pptx'])
 // テーマは build 済みの部品を `dist` で配ることがあるため、`dist` を材料に含める。
 const EXCLUDED_THEME_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules'])
-// `slidev build` が talk-dir の直下に生成するファイル
+// `slidev build` が Slidev のプロジェクトの直下に生成するファイル
 const GENERATED_ENTRY_FILE = 'index.html'
 // スライドの本文の Markdown を置くディレクトリ（slide_page の生成先）
 const PAGES_DIRECTORY = 'pages'
@@ -105,7 +105,7 @@ export interface CacheStoreDeps {
 */
 export interface DeckCacheKeyOptions {
   /**
-  slides.md を含むプレゼンプロジェクトのルート（talk-dir）
+  slides.md を含むSlidev のプロジェクトのルート
   */
   readonly projectDirectory: string
   /**
@@ -276,7 +276,7 @@ interface ClosureScan {
 
 /**
 ディレクトリ配下のファイルを再帰列挙する。
-ディレクトリへの symlink は追わない（循環と、talk-dir の外の大きなディレクトリの走査を防ぐ）。
+ディレクトリへの symlink は追わない（循環と、Slidev のプロジェクトの外の大きなディレクトリの走査を防ぐ）。
 ファイルへの symlink は列挙し、リンク先の内容を材料にする。
 */
 async function collectFilesInto(
@@ -324,7 +324,7 @@ async function digestsUnder(directory: string, prefix: string, scan: ClosureScan
 /**
 全スライドの描画に影響し得る共有入力を (パス, 内容ハッシュ) で列挙する。一覧はパスでソートして返す。
 
-talk-dir のファイルと、参照中のテーマのファイルを対象にする。
+Slidev のプロジェクトのファイルと、参照中のテーマのファイルを対象にする。
 スライドが参照する画像・部品・スニペットの一覧は、Slidev の外からは決められない。
 そのため、参照の有無を判定せず、すべてのファイルを対象にする。
 スライドとして読み込む Markdown は slideHash で判定するので、ここには含めない。
@@ -348,7 +348,7 @@ async function collectSharedClosure(
     ? []
     : await digestsUnder(path.resolve(themeDirectory), 'theme:', {
         excludedDirectoryNames: EXCLUDED_THEME_DIRECTORY_NAMES,
-        // テーマの中に置いた talk-dir は、上の talk-dir の決まりで列挙する。
+        // テーマの中に置いた Slidev のプロジェクトは、上の Slidev のプロジェクトの決まりで列挙する。
         isExcluded: absolutePath => absolutePath === root || slideMarkdownPaths.has(absolutePath),
       })
   return [...project, ...theme].toSorted((left, right) => compareStrings(left.path, right.path))

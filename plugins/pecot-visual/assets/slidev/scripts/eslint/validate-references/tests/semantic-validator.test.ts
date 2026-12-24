@@ -254,18 +254,18 @@ describe('semantic-validator', () => {
   });
 
   describe('参照先を探すディレクトリの一覧', () => {
-    function twoDirectories(talkCommon?: string): string[] {
+    function twoDirectories(projectCommon?: string): string[] {
       const root = mkdtempSync(join(tmpdir(), 'include-dirs-'));
       tempDirs.push(root);
-      const [talk, theme] = [join(root, 'talk'), join(root, 'theme')];
-      mkdirSync(talk);
+      const [project, theme] = [join(root, 'talk'), join(root, 'theme')];
+      mkdirSync(project);
       mkdirSync(theme);
       writeFileSync(
         join(theme, '_common.yaml'),
         'layout_categories:\n  - id: text\nprops:\n  rows:\n    type: Array\n',
       );
-      if (talkCommon !== undefined) writeFileSync(join(talk, '_common.yaml'), talkCommon);
-      return [talk, theme];
+      if (projectCommon !== undefined) writeFileSync(join(project, '_common.yaml'), projectCommon);
+      return [project, theme];
     }
 
     it('2 番目のディレクトリだけに _common.yaml があると、参照先として読む', async () => {
@@ -1446,10 +1446,10 @@ describe('semantic-validator', () => {
       await explains('`_presentations` 配下の `pages` の Markdown に対する、ガントチャートのタスク数の検証のテストです。上限を超える場合に、`_presentations` からの相対パス付きのエラーが 1 件返ることを確認します。');
       const args = givenStepSync('行数の上限を超える pages の md が _presentations にある ganttchart がある', () => {
         const t = makeTree();
-        const talk = join(t.root, '_presentations', 'talk');
-        mkdirSync(join(talk, 'pages'), { recursive: true });
-        writeFileSync(join(talk, 'slides.md'), '# s\n');
-        writeFileSync(join(talk, 'pages', 'g.md'), ganttMd(12));
+        const project = join(t.root, '_presentations', 'talk');
+        mkdirSync(join(project, 'pages'), { recursive: true });
+        writeFileSync(join(project, 'slides.md'), '# s\n');
+        writeFileSync(join(project, 'pages', 'g.md'), ganttMd(12));
         const args: Parameters<typeof validateSemantics> = [{ layout: 'ganttchart' }, t.refPath('ganttchart')];
         return args;
       });

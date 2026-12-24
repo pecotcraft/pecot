@@ -15,7 +15,7 @@ import {
 import type { SlideSyncDependencies } from '../../../src/commands/slidev-project/sync.js'
 import { SlideSyncRuntimeError } from '../../../src/domain/slidev-project/sync.js'
 import type { EnsureThemeLinkedPort } from '../../../src/domain/slidev-project/sync.js'
-import { TalkDirectoryError } from '../../../src/domain/slidev-project/talk-directory.js'
+import { ProjectDirectoryError } from '../../../src/domain/slidev-project/project-directory.js'
 import { ThemeSpecError } from '../../../src/domain/slidev-theme/theme-spec.js'
 import { resolvePluginRoot } from '../../../src/infra/_shared/plugin-root.js'
 import {
@@ -82,16 +82,16 @@ describe('executeSlideSync の入力エラー', () => {
     })
   })
 
-  it('slides.md 無しの dir は not-talk-dir になる', async () => {
-    await explains('`executeSlideSync` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、例外が発生し、理由が `not-talk-dir` になることを確認します。')
+  it('slides.md 無しの dir は not-slidev-project になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、例外が発生し、理由が `not-slidev-project` になることを確認します。')
     const empty = givenStepSync('slides.md の無い空の dir がある', () => {
       const empty = temporaryRoot('empty')
       mkdirSync(empty)
       return empty
     })
     const error = await whenStep('その dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync(empty, dependencies())))
-    thenStepSync('reason が not-talk-dir になる', () => {
-      expect(errorToReason(error)).toBe('not-talk-dir')
+    thenStepSync('reason が not-slidev-project になる', () => {
+      expect(errorToReason(error)).toBe('not-slidev-project')
     })
   })
 
@@ -114,13 +114,13 @@ describe('executeSlideSync の結果とテーマ', () => {
   const THEME_SPEC = 'git+https://example.com/org/theme.git#v1.0.1'
   const THEME_DIRECTORY = '/store/abc/v1.0.1/package'
 
-  // talk-dir（theme: が package.json の依存のテーマを指す）。
-  function createThemedTalk(): string {
-    const talk = temporaryRoot('themed')
-    mkdirSync(talk)
-    writeFileSync(path.join(talk, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
-    writeFileSync(path.join(talk, 'package.json'), JSON.stringify({ name: 'themed', dependencies: { [THEME_NAME]: THEME_SPEC } }))
-    return talk
+  // Slidev のプロジェクト（theme: が package.json の依存のテーマを指す）。
+  function createThemedProject(): string {
+    const project = temporaryRoot('themed')
+    mkdirSync(project)
+    writeFileSync(path.join(project, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
+    writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'themed', dependencies: { [THEME_NAME]: THEME_SPEC } }))
+    return project
   }
 
   const relinkedTheme: EnsureThemeLinkedPort = () => Promise.resolve({
@@ -139,9 +139,9 @@ describe('executeSlideSync の結果とテーマ', () => {
 
   it('同期に成功すると、data に theme を { name, spec, directory } で載せる', async () => {
     await explains('`executeSlideSync` の成功の結果のテストです。同期した場合に、結果の `theme` へ `name`・`spec`・`directory` が含まれることを確認します。')
-    const talk = givenStepSync('テーマを参照する talk-dir がある', () => createThemedTalk())
+    const project = givenStepSync('テーマを参照する Slidev のプロジェクトがある', () => createThemedProject())
     const data = await whenStep('sync を呼ぶ', async () => {
-      const { data } = await executeSlideSync(talk, buildDependencies(relinkedTheme))
+      const { data } = await executeSlideSync(project, buildDependencies(relinkedTheme))
       return data
     })
     thenStepSync('event が slide.sync.done で、theme に name・spec・directory を載せ、nodeModulesTarget を返す', () => {
@@ -153,9 +153,9 @@ describe('executeSlideSync の結果とテーマ', () => {
 })
 
 describe('errorToReason', () => {
-  it('errorToReason は、TalkDirectoryError の reason をそのまま返す', async () => {
-    await explains('`errorToReason` のテストです。`relative-dir` の `TalkDirectoryError` を渡した場合に、`relative-dir` が返ることを確認します。')
-    const error = givenStepSync('errorToReason に渡す例外がある', () => new TalkDirectoryError('m', 'relative-dir'))
+  it('errorToReason は、ProjectDirectoryError の reason をそのまま返す', async () => {
+    await explains('`errorToReason` のテストです。`relative-dir` の `ProjectDirectoryError` を渡した場合に、`relative-dir` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new ProjectDirectoryError('m', 'relative-dir'))
     const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
     thenStepSync('渡した reason の relative-dir を返す', () => {
       expect(reason).toBe('relative-dir')

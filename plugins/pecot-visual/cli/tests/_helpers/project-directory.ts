@@ -1,4 +1,4 @@
-// fixture テーマ (tests/fixtures/themes/with-declaration) を参照する talk-dir を作る helper。
+// fixture テーマ (tests/fixtures/themes/with-declaration) を参照する Slidev のプロジェクトを作る helper。
 // slide lint / sync 系のテストへ渡す。
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは呼び出し側が渡した一時ディレクトリ配下だけ */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -60,26 +60,26 @@ export function assertTemplatePluginsBuilt(): void {
 /**
 fixture テーマを `<root>/<name>` へ写し、`file:` の指定を返す。
 */
-export function copyThemeForTalk(root: string, name = 'theme'): CopiedTheme {
+export function copyThemeForProject(root: string, name = 'theme'): CopiedTheme {
   return copyFixtureTheme('with-declaration', path.join(root, name))
 }
 
 /**
-`slide_create` に `theme: file:<fixture の写し>` を渡して `<root>/<name>` に talk-dir を作って、そのパスを返す。
+`slide_create` に `theme: file:<fixture の写し>` を渡して `<root>/<name>` に Slidev のプロジェクトを作って、そのパスを返す。
 テーマの写しは `<root>/<name>-theme` に置く。
 `extraLintRules` を渡すと、写しの pecot-theme.json の `lint.rules` に足す（fixture 自体は変えない）。
 */
-export async function createTalkDirectory(
+export async function createProjectDirectory(
   root: string,
   name = 'demo',
   extraLintRules: Readonly<Record<string, string>> = {},
 ): Promise<string> {
-  return await stepInTest('talk-dir を作る', async () => await buildTalkDirectory(root, name, extraLintRules))
+  return await stepInTest('Slidev のプロジェクトを作る', async () => await buildProjectDirectory(root, name, extraLintRules))
 }
 
-async function buildTalkDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
+async function buildProjectDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
   const projectDirectory = path.join(root, name)
-  const theme = copyThemeForTalk(root, `${name}-theme`)
+  const theme = copyThemeForProject(root, `${name}-theme`)
   if (Object.keys(extraLintRules).length > 0) {
     const declarationPath = path.join(theme.directory, 'pecot-theme.json')
     // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing

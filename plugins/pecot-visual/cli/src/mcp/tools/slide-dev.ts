@@ -1,7 +1,7 @@
-// slide_dev ツール。talk-dir の Slidev dev サーバを起動し、ブラウザで開ける URL を返す。
+// slide_dev ツール。Slidev のプロジェクトの dev サーバを起動し、ブラウザで開ける URL を返す。
 // dev サーバの寿命が MCP サーバに紐づく。実処理は src/mcp/dev-server-registry.ts。
 
-// 参照するのは引数で受けた talk-dir と、その直下の固定名 (slides.md / node_modules) のみ。
+// 参照するのは引数で受けた Slidev のプロジェクトと、その直下の固定名 (slides.md / node_modules) のみ。
 /* eslint-disable security/detect-non-literal-fs-filename */
 
 import { existsSync, statSync } from 'node:fs'
@@ -12,7 +12,7 @@ import { z } from 'zod'
 
 import { errorToReason as slideCreateErrorToReason } from '../../commands/slidev-project/create.js'
 import {
-  ensureTalkThemeLinked,
+  ensureProjectThemeLinked,
   linkedThemeDefaultDependencies,
   type EnsureThemeLinkedResult,
   type ThemeLinkContext,
@@ -36,16 +36,16 @@ import {
 } from './_shared.js'
 
 /**
-テーマを今の値で張る port。dev は、テーマを参照しない talk-dir を `theme-none` で止める。
+テーマを今の値で張る port。dev は、テーマを参照しない Slidev のプロジェクトを `theme-none` で止める。
 */
 // context に AbortSignal を持つため readonly にできない。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
-export type EnsureThemeLinked = (talkDirectory: string, context: ThemeLinkContext) => Promise<EnsureThemeLinkedResult>
+export type EnsureThemeLinked = (projectDirectory: string, context: ThemeLinkContext) => Promise<EnsureThemeLinkedResult>
 
 // context に AbortSignal を持つため readonly にできない。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
 function ensureThemeLinkedWithDefaults(directory: string, context: ThemeLinkContext): Promise<EnsureThemeLinkedResult> {
-  return ensureTalkThemeLinked(
+  return ensureProjectThemeLinked(
     directory,
     linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
   )
@@ -57,14 +57,14 @@ function defaultEnsureThemeLinked(): EnsureThemeLinked {
 
 const slideDevInput = z.object({
   dir: z.string()
-    .describe('Absolute path of the talk-dir to start the Slidev dev server for. Relative paths are not accepted. '
+    .describe('Absolute path of the Slidev project to start the Slidev dev server for. Relative paths are not accepted. '
       + WINDOWS_PATH_NOTE),
   port: z.number().int().min(1).max(65_535).optional()
     .describe('Port to start on. If it is in use, the call fails instead of moving to another port. '
       + 'If omitted, a running preview keeps its port; otherwise ports 3030 to 3034 are tried in ascending order and the first free one is used. '
-      + 'Specifying a different port for a talk-dir that is already running reopens it on that port'),
+      + 'Specifying a different port for a Slidev project that is already running reopens it on that port'),
   stop: z.boolean().default(false)
-    .describe('Stop the dev server of the talk-dir when true (arguments other than dir have no effect when stopping)'),
+    .describe('Stop the dev server of the Slidev project when true (arguments other than dir have no effect when stopping)'),
 })
 
 const slideDevShape = {
@@ -72,7 +72,7 @@ const slideDevShape = {
     'slide.dev.started, slide.dev.reused or slide.dev.stopped on success; '
     + 'slide.dev.error or runtime-dependencies.unavailable on failure (omitted when a path argument is rejected)',
   ),
-  dir: z.string().describe('Absolute path of the talk-dir (on success, and on failure with slide.dev.error)'),
+  dir: z.string().describe('Absolute path of the Slidev project (on success, and on failure with slide.dev.error)'),
   url: z.string().optional().describe('URL that opens the preview in a browser (success only, when started or reused)'),
   port: z.number().optional().describe('Port the server listens on (success only; when stopping, only if a server was running)'),
   reused: z.boolean().optional().describe('Whether the running server was returned as it is (success only, when started or reused)'),
@@ -82,20 +82,20 @@ const slideDevShape = {
 const slideDevOutput = toolOutputFields(slideDevShape, MISSING_RUNTIME_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
 /**
-talk-dir の不備 1 件。spawn 前に返すため、reason は起動の失敗の reason と混ざらない名前にする。
+Slidev のプロジェクトの不備 1 件。spawn 前に返すため、reason は起動の失敗の reason と混ざらない名前にする。
 */
-interface TalkDirectoryDefect {
+interface ProjectDirectoryDefect {
   readonly reason: FailureReason
   readonly detail: string
 }
 
 /**
-spawn する前に talk-dir の体裁を確認する。続行してよければ undefined。
+spawn する前に Slidev のプロジェクトの体裁を確認する。続行してよければ undefined。
 
 実在しない cwd への spawn は 'error' イベントになり、これを spawn 後に扱うと失敗の理由が
 プロセス起動エラーに化ける。node_modules の確認は、テーマの張り直しの後に行う (inspectNodeModules)。
 */
-function inspectTalkDirectory(directory: string): TalkDirectoryDefect | undefined {
+function inspectProjectDirectory(directory: string): ProjectDirectoryDefect | undefined {
   let isDirectory = false
   try {
     isDirectory = statSync(directory).isDirectory()
@@ -105,7 +105,7 @@ function inspectTalkDirectory(directory: string): TalkDirectoryDefect | undefine
   }
   if (!isDirectory) {
     return {
-      reason: 'talk-dir-not-found',
+      reason: 'project-not-found',
       detail: `directory not found: ${directory}`
         + '; specify the absolute path of a directory generated by `slide_create`',
     }
@@ -114,7 +114,7 @@ function inspectTalkDirectory(directory: string): TalkDirectoryDefect | undefine
   if (!existsSync(path.join(directory, 'slides.md'))) {
     return {
       reason: 'slides-md-not-found',
-      detail: `not a talk-dir (no slides.md): ${directory}; specify the root of a Slidev project`,
+      detail: `not a Slidev project (no slides.md): ${directory}; specify the root of a Slidev project`,
     }
   }
 
@@ -125,7 +125,7 @@ function inspectTalkDirectory(directory: string): TalkDirectoryDefect | undefine
 テーマを張った後の node_modules を確認する。続行してよければ undefined。
 テーマの張り直しで復旧できる状態を、復旧の前に拒まないよう、張り直しの後に呼ぶ。
 */
-function inspectNodeModules(directory: string): TalkDirectoryDefect | undefined {
+function inspectNodeModules(directory: string): ProjectDirectoryDefect | undefined {
   // existsSync は symlink を辿るため、dangling symlink もここで false になる。
   if (!existsSync(path.join(directory, 'node_modules'))) {
     return {
@@ -141,7 +141,7 @@ function inspectNodeModules(directory: string): TalkDirectoryDefect | undefined 
 /**
 実行前ガードで諦めたときの ToolResult。
 */
-function guardFailure(defect: Readonly<TalkDirectoryDefect>, directory: string, warnings: readonly string[] = []): ToolResult {
+function guardFailure(defect: Readonly<ProjectDirectoryDefect>, directory: string, warnings: readonly string[] = []): ToolResult {
   return {
     ok: false,
     kind: failureKindOf(defect.reason),
@@ -212,7 +212,7 @@ export function slideDevTool(
       })
     }
 
-    const defect = inspectTalkDirectory(input.dir)
+    const defect = inspectProjectDirectory(input.dir)
     if (defect !== undefined) return toCallToolResult(guardFailure(defect, input.dir))
 
     // 起動には @slidev/cli の bin が要る。
@@ -281,9 +281,9 @@ export function slideDevTool(
     name: 'slide_dev',
     config: {
       title: 'Start Slidev preview',
-      description: 'Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). '
+      description: 'Starts the Slidev dev server of a Slidev project and returns a URL that opens in a browser (url). '
         + 'The port can be set with port; if omitted, a running preview keeps its port, otherwise a free port from 3030 to 3034 is used. '
-        + 'Calling again for the same talk-dir returns the running server as it is (reused: true). '
+        + 'Calling again for the same Slidev project returns the running server as it is (reused: true). '
         + 'After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. '
         + 'Set stop: true to stop it. '
         + 'The server runs only while the MCP server process is alive; the preview ends with the session.',

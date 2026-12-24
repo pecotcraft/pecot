@@ -1,5 +1,5 @@
 // linkNodeModules の張り方を固定する。
-// talk-dir の node_modules は実ディレクトリで、項目ごとに依存ルートかテーマの置き場へ相対 symlink を張る。
+// Slidev のプロジェクトの node_modules は実ディレクトリで、項目ごとに依存ルートかテーマの置き場へ相対 symlink を張る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -46,10 +46,10 @@ function seedFullDependencyRoot(root: string): string {
   return nodeModules
 }
 
-function makeTalk(name: string): string {
-  const talk = temporaryRoot(name)
-  mkdirSync(talk, { recursive: true })
-  return talk
+function makeProject(name: string): string {
+  const project = temporaryRoot(name)
+  mkdirSync(project, { recursive: true })
+  return project
 }
 
 function makeThemeDirectory(name: string): string {
@@ -59,8 +59,8 @@ function makeThemeDirectory(name: string): string {
   return directory
 }
 
-function readLinkMark(talk: string): unknown {
-  return JSON.parse(readFileSync(path.join(talk, 'node_modules', '.pecotv-link.json'), 'utf8'))
+function readLinkMark(project: string): unknown {
+  return JSON.parse(readFileSync(path.join(project, 'node_modules', '.pecotv-link.json'), 'utf8'))
 }
 
 function listNames(directory: string): readonly string[] {
@@ -72,11 +72,11 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     await explains('`linkNodeModules` が作成する `node_modules` のテストです。実ディレクトリになり、`plain-pkg` や `@slidev` などの各項目が、依存ルートの物理パスへ解決する相対 symlink になることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('plain-pkg・@slidev・dom-to-pptx を持つ依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('空の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('空の Slidev のプロジェクトがある', () => makeProject('talk'))
 
-    const result = await whenStep('依存ルートから node_modules を張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    const result = await whenStep('依存ルートから node_modules を張る', async () => await linkNodeModules(project, pluginRoot, []))
 
-    const nodeModules = path.join(talk, 'node_modules')
+    const nodeModules = path.join(project, 'node_modules')
     thenStepSync('node_modules が symlink でなく実ディレクトリになる', () => {
       const info = lstatSync(nodeModules)
       expect(info.isDirectory()).toBe(true)
@@ -100,12 +100,12 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     await explains('`.bin` と `@scope` の張り方のテストです。どちらも配下を個別に張らず、依存ルートの同名の項目を指す 1 本の symlink になることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('.bin と @scope を持つ依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('空の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('空の Slidev のプロジェクトがある', () => makeProject('talk'))
 
-    await whenStep('.bin と @scope を含めて張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    await whenStep('.bin と @scope を含めて張る', async () => await linkNodeModules(project, pluginRoot, []))
 
-    const bin = path.join(talk, 'node_modules', '.bin')
-    const scope = path.join(talk, 'node_modules', '@scope')
+    const bin = path.join(project, 'node_modules', '.bin')
+    const scope = path.join(project, 'node_modules', '@scope')
     thenStepSync('.bin と @scope が 1 本の symlink になる', () => {
       expect(lstatSync(bin).isSymbolicLink()).toBe(true)
       expect(lstatSync(scope).isSymbolicLink()).toBe(true)
@@ -118,11 +118,11 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     await explains('`.pnpm`、`.modules.yaml`、`.vite` が依存ルートに存在する場合のテストです。`node_modules` には `.bin` と印のファイルだけが残り、張った項目の数に印のファイルを含めないことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('.pnpm・.modules.yaml・.vite を含む依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('空の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('空の Slidev のプロジェクトがある', () => makeProject('talk'))
 
-    const result = await whenStep('ドットで始まる項目を含む依存ルートから張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    const result = await whenStep('ドットで始まる項目を含む依存ルートから張る', async () => await linkNodeModules(project, pluginRoot, []))
 
-    const names = whenStepSync('node_modules の項目名を求める', () => listNames(path.join(talk, 'node_modules')))
+    const names = whenStepSync('node_modules の項目名を求める', () => listNames(path.join(project, 'node_modules')))
     thenStepSync('除外した項目は張られず、張った項目だけが残っている', () => {
       expect(names).not.toContain('.pnpm')
       expect(names).not.toContain('.modules.yaml')
@@ -152,11 +152,11 @@ describe('linkNodeModules (依存ルートの項目)', () => {
       seedFullDependencyRoot(generation)
       symlinkSync('deps0-src0', currentLink, 'dir')
     })
-    const talk = givenStepSync('current 用の talk-dir がある', () => makeTalk('talk-current'))
+    const project = givenStepSync('current 用の Slidev のプロジェクトがある', () => makeProject('talk-current'))
 
-    const result = await whenStep('current を依存ルートにして node_modules を張る', async () => await linkNodeModules(talk, currentLink, []))
+    const result = await whenStep('current を依存ルートにして node_modules を張る', async () => await linkNodeModules(project, currentLink, []))
 
-    const link = path.join(talk, 'node_modules', '@slidev')
+    const link = path.join(project, 'node_modules', '@slidev')
     thenStepSync('張り先と symlink が current を経由する', () => {
       expect(result.nodeModulesTarget).toBe(path.join(runtimeDirectory, 'current', 'node_modules'))
       const target = readlinkSync(link)
@@ -174,12 +174,12 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     const generation = path.join(runtimeDirectory, 'deps0-src0')
     const currentLink = path.join(runtimeDirectory, 'current')
     const nextGeneration = path.join(runtimeDirectory, 'deps0-src1')
-    const link = await givenStep('current を経由して node_modules を張った talk-dir がある', async () => {
+    const link = await givenStep('current を経由して node_modules を張った Slidev のプロジェクトがある', async () => {
       seedFullDependencyRoot(generation)
       symlinkSync('deps0-src0', currentLink, 'dir')
-      const talk = makeTalk('talk-current')
-      await linkNodeModules(talk, currentLink, [])
-      return path.join(talk, 'node_modules', '@slidev')
+      const project = makeProject('talk-current')
+      await linkNodeModules(project, currentLink, [])
+      return path.join(project, 'node_modules', '@slidev')
     })
 
     // current が別世代へ向き直り、旧世代が消えても、同じ symlink のまま新世代を指す。
@@ -194,24 +194,24 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     })
   })
 
-  it('talkDirectory が symlink 経由のパスの場合も、物理パスを基準に相対パスを作成する', async () => {
-    await explains('`talkDirectory` が symlink 経由のパスで渡された場合のテストです。張った symlink の相対パスが物理パスを基準に作られ、依存ルートの項目へ解決することを確認します。')
+  it('projectDirectory が symlink 経由のパスの場合も、物理パスを基準に相対パスを作成する', async () => {
+    await explains('`projectDirectory` が symlink 経由のパスで渡された場合のテストです。張った symlink の相対パスが物理パスを基準に作られ、依存ルートの項目へ解決することを確認します。')
     const physicalRoot = temporaryRoot('physical')
     const pluginRoot = path.join(physicalRoot, 'plugin')
-    const physicalTalk = path.join(physicalRoot, 'deep', 'talk')
-    const aliasTalk = temporaryRoot('alias-talk')
-    const dependencyNodeModules = givenStepSync('依存ルートと、symlink 経由の talk-dir がある', () => {
+    const physicalProject = path.join(physicalRoot, 'deep', 'talk')
+    const aliasProject = temporaryRoot('alias-talk')
+    const dependencyNodeModules = givenStepSync('依存ルートと、symlink 経由の Slidev のプロジェクトがある', () => {
       const nodeModules = seedFullDependencyRoot(pluginRoot)
-      mkdirSync(physicalTalk, { recursive: true })
-      symlinkSync(physicalTalk, aliasTalk, 'dir')
+      mkdirSync(physicalProject, { recursive: true })
+      symlinkSync(physicalProject, aliasProject, 'dir')
       return nodeModules
     })
 
     await whenStep('symlink 経由のパスで node_modules を張る', async () => {
-      await linkNodeModules(aliasTalk, pluginRoot, [])
+      await linkNodeModules(aliasProject, pluginRoot, [])
     })
 
-    const link = path.join(physicalTalk, 'node_modules', 'plain-pkg')
+    const link = path.join(physicalProject, 'node_modules', 'plain-pkg')
     thenStepSync('相対パスが依存ルートの項目へ解決する', () => {
       expect(path.resolve(path.dirname(link), readlinkSync(link))).toBe(path.join(dependencyNodeModules, 'plain-pkg'))
     })
@@ -229,11 +229,11 @@ describe('linkNodeModules (依存ルートの解決)', () => {
       vi.stubEnv('CLAUDE_PLUGIN_DATA', data)
       return nodeModules
     })
-    const talk = givenStepSync('単体配布用の talk-dir がある', () => makeTalk('talk-dist'))
+    const project = givenStepSync('単体配布用の Slidev のプロジェクトがある', () => makeProject('talk-dist'))
 
-    const result = await whenStep('永続層の依存ルートへ張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    const result = await whenStep('永続層の依存ルートへ張る', async () => await linkNodeModules(project, pluginRoot, []))
 
-    const link = path.join(talk, 'node_modules', 'plain-pkg')
+    const link = path.join(project, 'node_modules', 'plain-pkg')
     thenStepSync('永続層の依存ルートへ張った', () => {
       expect(result.nodeModulesTarget).toBe(runtimeNodeModules)
       expect(path.isAbsolute(readlinkSync(link))).toBe(false)
@@ -251,33 +251,33 @@ describe('linkNodeModules (依存ルートの解決)', () => {
       vi.stubEnv('CLAUDE_PLUGIN_DATA', data)
       return nodeModules
     })
-    const talk = givenStepSync('依存が浅い場合用の talk-dir がある', () => makeTalk('talk-shallow'))
+    const project = givenStepSync('依存が浅い場合用の Slidev のプロジェクトがある', () => makeProject('talk-shallow'))
 
-    const result = await whenStep('空の node_modules を持つ plugin-root から張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    const result = await whenStep('空の node_modules を持つ plugin-root から張る', async () => await linkNodeModules(project, pluginRoot, []))
 
     thenStepSync('永続層の依存ルートへ張った', () => {
       expect(result.nodeModulesTarget).toBe(runtimeNodeModules)
-      expect(realpathSync(path.join(talk, 'node_modules', 'plain-pkg'))).toBe(path.join(runtimeNodeModules, 'plain-pkg'))
+      expect(realpathSync(path.join(project, 'node_modules', 'plain-pkg'))).toBe(path.join(runtimeNodeModules, 'plain-pkg'))
     })
   })
 
-  it('どの依存ルートにも node_modules が存在しない場合は、symlink-failed で中止し、talk-dir を変更しない', async () => {
+  it('どの依存ルートにも node_modules が存在しない場合は、symlink-failed で中止し、Slidev のプロジェクトを変更しない', async () => {
     await explains('依存ルートがどこにも存在しない場合のテストです。理由 `symlink-failed` の `SlideCreateRuntimeError` が発生し、既存の `node_modules` の内容が変更されないことを確認します。')
     const pluginRoot = temporaryRoot('no-deps')
-    const talk = givenStepSync('依存ルートの無い環境と、既存の node_modules を持つ talk-dir がある', () => {
+    const project = givenStepSync('依存ルートの無い環境と、既存の node_modules を持つ Slidev のプロジェクトがある', () => {
       mkdirSync(pluginRoot, { recursive: true })
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
-      const directory = makeTalk('talk-nodeps')
+      const directory = makeProject('talk-nodeps')
       mkdirSync(path.join(directory, 'node_modules', 'keep'), { recursive: true })
       return directory
     })
 
-    const rejected = await whenStep('依存ルートの無い環境で node_modules を張る', async () => await rejectionOf(linkNodeModules(talk, pluginRoot, [])))
+    const rejected = await whenStep('依存ルートの無い環境で node_modules を張る', async () => await rejectionOf(linkNodeModules(project, pluginRoot, [])))
 
     thenStepSync('symlink-failed で中止し、node_modules の中身が変わらない', () => {
       expect(rejected).toBeInstanceOf(SlideCreateRuntimeError)
       expect(rejected).toMatchObject({ reason: 'symlink-failed' })
-      expect(listNames(path.join(talk, 'node_modules'))).toStrictEqual(['keep'])
+      expect(listNames(path.join(project, 'node_modules'))).toStrictEqual(['keep'])
     })
   })
 })
@@ -288,17 +288,17 @@ describe('linkNodeModules (張り直し)', () => {
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('@scope/pkg を含む依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
     const before = whenStepSync('依存ルートの項目名を控える', () => listNames(dependencyNodeModules))
-    const talk = whenStepSync('node_modules が依存ルートへの symlink 1 本の talk-dir を用意する', () => {
-      const directory = makeTalk('talk')
+    const project = whenStepSync('node_modules が依存ルートへの symlink 1 本の Slidev のプロジェクトを用意する', () => {
+      const directory = makeProject('talk')
       symlinkSync(path.relative(directory, dependencyNodeModules), path.join(directory, 'node_modules'), 'dir')
       return directory
     })
 
-    await whenStep('旧形の node_modules を張り直す', async () => await linkNodeModules(talk, pluginRoot, []))
+    await whenStep('旧形の node_modules を張り直す', async () => await linkNodeModules(project, pluginRoot, []))
 
     thenStepSync('node_modules が実ディレクトリになった', () => {
-      expect(lstatSync(path.join(talk, 'node_modules')).isSymbolicLink()).toBe(false)
-      expect(lstatSync(path.join(talk, 'node_modules')).isDirectory()).toBe(true)
+      expect(lstatSync(path.join(project, 'node_modules')).isSymbolicLink()).toBe(false)
+      expect(lstatSync(path.join(project, 'node_modules')).isDirectory()).toBe(true)
     })
     thenStepSync('依存ルートの中身が変わらない', () => {
       expect(listNames(dependencyNodeModules)).toStrictEqual(before)
@@ -310,17 +310,17 @@ describe('linkNodeModules (張り直し)', () => {
     await explains('`node_modules` が存在しない場所を指す絶対パスの symlink である場合のテストです。実ディレクトリに置き換わり、各項目が相対 symlink で張られることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('張り直し用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('存在しない場所を指す絶対パスの symlink を node_modules に持つ talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('存在しない場所を指す絶対パスの symlink を node_modules に持つ Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       symlinkSync('/abs/wrong', path.join(directory, 'node_modules'), 'dir')
       return directory
     })
 
-    await whenStep('指す先の無い symlink の上から張り直す', async () => await linkNodeModules(talk, pluginRoot, []))
+    await whenStep('指す先の無い symlink の上から張り直す', async () => await linkNodeModules(project, pluginRoot, []))
 
     thenStepSync('実ディレクトリと相対 symlink になった', () => {
-      expect(lstatSync(path.join(talk, 'node_modules')).isDirectory()).toBe(true)
-      expect(readlinkSync(path.join(talk, 'node_modules', 'plain-pkg')).startsWith('/')).toBe(false)
+      expect(lstatSync(path.join(project, 'node_modules')).isDirectory()).toBe(true)
+      expect(readlinkSync(path.join(project, 'node_modules', 'plain-pkg')).startsWith('/')).toBe(false)
     })
   })
 
@@ -328,18 +328,18 @@ describe('linkNodeModules (張り直し)', () => {
     await explains('`node_modules` が古い項目を含む実ディレクトリになる場合のテストです。古い項目が残らず、2 回続けて実行しても一覧が一致し、依存ルートの項目が残ることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('plain-pkg を含む依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('古い項目を持つ node_modules の talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('古い項目を持つ node_modules の Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       mkdirSync(path.join(directory, 'node_modules', 'stale'), { recursive: true })
       writeFileSync(path.join(directory, 'node_modules', 'stale', 'index.js'), '')
       return directory
     })
 
     const lists = await whenStep('node_modules を 2 回続けて張り、その都度項目名を求める', async () => {
-      await linkNodeModules(talk, pluginRoot, [])
-      const first = listNames(path.join(talk, 'node_modules'))
-      await linkNodeModules(talk, pluginRoot, [])
-      const second = listNames(path.join(talk, 'node_modules'))
+      await linkNodeModules(project, pluginRoot, [])
+      const first = listNames(path.join(project, 'node_modules'))
+      await linkNodeModules(project, pluginRoot, [])
+      const second = listNames(path.join(project, 'node_modules'))
       return { first, second }
     })
 
@@ -354,11 +354,11 @@ describe('linkNodeModules (張り直し)', () => {
     await explains('張り直しを 2 回続けて実行する場合のテストです。symlink の先にある依存ルートのファイルとディレクトリが、削除されずに残ることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('ファイルを含む依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('張り直し用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('張り直し用の Slidev のプロジェクトがある', () => makeProject('talk'))
 
     await whenStep('node_modules を 2 回続けて張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [])
-      await linkNodeModules(talk, pluginRoot, [])
+      await linkNodeModules(project, pluginRoot, [])
+      await linkNodeModules(project, pluginRoot, [])
     })
 
     thenStepSync('依存ルートのファイルとディレクトリが残る', () => {
@@ -373,39 +373,39 @@ describe('linkNodeModules (入れ替え)', () => {
     await explains('テーマの `directory` が存在せず、張る処理が例外で中断する場合のテストです。既存の `node_modules` の内容が変わらず、`talk` に組み立て中のディレクトリが残らないことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('中断の確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('既存の node_modules を持つ talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('既存の node_modules を持つ Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       mkdirSync(path.join(directory, 'node_modules', 'keep'), { recursive: true })
       return directory
     })
 
-    const rejected = await whenStep('存在しない directory のテーマを指定して node_modules を張る', async () => await rejectionOf(linkNodeModules(talk, pluginRoot, [{ name: 'theme-x', directory: temporaryRoot('missing-theme') }])))
+    const rejected = await whenStep('存在しない directory のテーマを指定して node_modules を張る', async () => await rejectionOf(linkNodeModules(project, pluginRoot, [{ name: 'theme-x', directory: temporaryRoot('missing-theme') }])))
 
     thenStepSync('例外が発生し、既存の node_modules が変わらない', () => {
       expect(rejected).toBeInstanceOf(Error)
-      expect(listNames(path.join(talk, 'node_modules'))).toStrictEqual(['keep'])
-      expect(listNames(talk)).toStrictEqual(['node_modules'])
+      expect(listNames(path.join(project, 'node_modules'))).toStrictEqual(['keep'])
+      expect(listNames(project)).toStrictEqual(['node_modules'])
     })
   })
 
   it('組み立ての途中で symlink の作成が失敗した場合は、組み立て中のものを削除し、既存を残す', async () => {
     await explains('テーマ名がファイルの項目の配下になり、組み立て中の作成が失敗する場合のテストです。組み立て中のディレクトリが削除され、既存の `node_modules` が変わらないことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
-    const { talk, directory } = givenStepSync('ファイルの項目を持つ依存ルートと、既存の node_modules を持つ talk-dir がある', () => {
+    const { project, directory } = givenStepSync('ファイルの項目を持つ依存ルートと、既存の node_modules を持つ Slidev のプロジェクトがある', () => {
       const dependencyNodeModules = seedFullDependencyRoot(pluginRoot)
       writeFileSync(path.join(dependencyNodeModules, 'single-file'), '')
-      const talkDirectory = makeTalk('talk')
-      mkdirSync(path.join(talkDirectory, 'node_modules', 'keep'), { recursive: true })
+      const projectDirectory = makeProject('talk')
+      mkdirSync(path.join(projectDirectory, 'node_modules', 'keep'), { recursive: true })
       // テーマ名がファイルの項目の配下になると、組み立て中の mkdir が失敗する。
-      return { talk: talkDirectory, directory: makeThemeDirectory('theme-a') }
+      return { project: projectDirectory, directory: makeThemeDirectory('theme-a') }
     })
 
-    const rejected = await whenStep('ファイルの項目の配下になるテーマ名で node_modules を張る', async () => await rejectionOf(linkNodeModules(talk, pluginRoot, [{ name: 'single-file/inner', directory }])))
+    const rejected = await whenStep('ファイルの項目の配下になるテーマ名で node_modules を張る', async () => await rejectionOf(linkNodeModules(project, pluginRoot, [{ name: 'single-file/inner', directory }])))
 
     thenStepSync('例外が発生し、組み立て中のものは残らず、既存は変わらない', () => {
       expect(rejected).toBeInstanceOf(Error)
-      expect(listNames(path.join(talk, 'node_modules'))).toStrictEqual(['keep'])
-      expect(listNames(talk)).toStrictEqual(['node_modules'])
+      expect(listNames(path.join(project, 'node_modules'))).toStrictEqual(['keep'])
+      expect(listNames(project)).toStrictEqual(['node_modules'])
     })
   })
 
@@ -413,18 +413,18 @@ describe('linkNodeModules (入れ替え)', () => {
     await explains('`node_modules.tmp-` と `node_modules.old-` で始まる名前が前回の異常終了で残っている場合のテストです。次の張り直しで削除され、`talk` に `node_modules` だけが残ることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('残り物の確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('前回の異常終了で残ったディレクトリを持つ talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('前回の異常終了で残ったディレクトリを持つ Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       mkdirSync(path.join(directory, 'node_modules.tmp-abc123', 'half'), { recursive: true })
       mkdirSync(path.join(directory, 'node_modules.old-def456', 'stale'), { recursive: true })
       symlinkSync(pluginRoot, path.join(directory, 'node_modules.old-ghi789'), 'dir')
       return directory
     })
 
-    await whenStep('残り物のある talk-dir に張り直す', async () => await linkNodeModules(talk, pluginRoot, []))
+    await whenStep('残り物のある Slidev のプロジェクトに張り直す', async () => await linkNodeModules(project, pluginRoot, []))
 
     thenStepSync('残りが削除され、依存ルートが残る', () => {
-      expect(listNames(talk)).toStrictEqual(['node_modules'])
+      expect(listNames(project)).toStrictEqual(['node_modules'])
       expect(listNames(pluginRoot)).toContain('node_modules')
     })
   })
@@ -433,14 +433,14 @@ describe('linkNodeModules (入れ替え)', () => {
     await explains('組み立て用の一時ディレクトリから入れ替えた後の、symlink のテストです。相対パスに `node_modules.tmp-` が含まれず、最終の位置を基準に依存ルートの項目へ解決することを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('@scope/pkg を持つ依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('入れ替え後の確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('入れ替え後の確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('@scope/theme の置き場がある', () => makeThemeDirectory('theme-s'))
 
     await whenStep('入れ替えまで含めて node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: '@scope/theme', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: '@scope/theme', directory }])
     })
 
-    const link = path.join(talk, 'node_modules', '@scope', 'pkg')
+    const link = path.join(project, 'node_modules', '@scope', 'pkg')
     thenStepSync('相対 symlink が最終の位置を基準に解決する', () => {
       expect(readlinkSync(link)).not.toContain('node_modules.tmp-')
       expect(path.resolve(path.dirname(link), readlinkSync(link))).toBe(path.join(dependencyNodeModules, '@scope', 'pkg'))
@@ -453,14 +453,14 @@ describe('linkNodeModules (テーマ)', () => {
     await explains('テーマを 1 つ指定した場合のテストです。テーマ名の項目が置き場への相対 symlink になり、その中の `package.json` を読み出せることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('テーマ確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('テーマを張る talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('テーマを張る Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('theme-a の置き場がある', () => makeThemeDirectory('theme-a'))
 
     await whenStep('theme-a を指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'theme-a', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'theme-a', directory }])
     })
 
-    const link = path.join(talk, 'node_modules', 'theme-a')
+    const link = path.join(project, 'node_modules', 'theme-a')
     thenStepSync('テーマの項目が置き場への相対 symlink になる', () => {
       expect(lstatSync(link).isSymbolicLink()).toBe(true)
       expect(path.isAbsolute(readlinkSync(link))).toBe(false)
@@ -476,15 +476,15 @@ describe('linkNodeModules (テーマ)', () => {
     await explains('依存ルートの `plain-pkg` と同じ名前のテーマを指定した場合のテストです。`node_modules` の項目はテーマの置き場へ解決し、依存ルートの `package.json` は変更されないことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('plain-pkg を持つ依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('同名テーマ用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('同名テーマ用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('依存ルートと同名のテーマの置き場がある', () => makeThemeDirectory('plain-pkg'))
 
     await whenStep('同名のテーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'plain-pkg', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'plain-pkg', directory }])
     })
 
     thenStepSync('項目がテーマの置き場へ解決し、依存ルートの package.json が変わらない', () => {
-      expect(realpathSync(path.join(talk, 'node_modules', 'plain-pkg'))).toBe(directory)
+      expect(realpathSync(path.join(project, 'node_modules', 'plain-pkg'))).toBe(directory)
       const original: unknown = JSON.parse(readFileSync(path.join(dependencyNodeModules, 'plain-pkg', 'package.json'), 'utf8'))
       expect(original).toMatchObject({ name: 'plain-pkg', version: '1.0.0' })
     })
@@ -498,14 +498,14 @@ describe('linkNodeModules (テーマ)', () => {
       writeFakePackage(pluginRoot, '@scope/other')
       return nodeModules
     })
-    const talk = givenStepSync('scope 付きテーマ用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('scope 付きテーマ用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('@scope/theme の置き場がある', () => makeThemeDirectory('theme-scoped'))
 
     await whenStep('scope 付きのテーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: '@scope/theme', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: '@scope/theme', directory }])
     })
 
-    const scope = path.join(talk, 'node_modules', '@scope')
+    const scope = path.join(project, 'node_modules', '@scope')
     thenStepSync('scope が実ディレクトリで、配下を 1 本ずつ張った', () => {
       expect(lstatSync(scope).isDirectory()).toBe(true)
       expect(lstatSync(scope).isSymbolicLink()).toBe(false)
@@ -525,14 +525,14 @@ describe('linkNodeModules (テーマ)', () => {
     await explains('依存ルートに存在しない `@fresh` の scope でテーマ名を指定した場合のテストです。`@fresh` が実ディレクトリとして作成され、配下にテーマだけが張られることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('@fresh を持たない依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('新しい scope 用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('新しい scope 用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('@fresh/theme の置き場がある', () => makeThemeDirectory('theme-fresh'))
 
     await whenStep('依存ルートに無い scope のテーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: '@fresh/theme', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: '@fresh/theme', directory }])
     })
 
-    const scope = path.join(talk, 'node_modules', '@fresh')
+    const scope = path.join(project, 'node_modules', '@fresh')
     thenStepSync('scope が作成され、配下にテーマだけが張られた', () => {
       expect(lstatSync(scope).isDirectory()).toBe(true)
       expect(listNames(scope)).toStrictEqual(['theme'])
@@ -544,17 +544,17 @@ describe('linkNodeModules (テーマ)', () => {
     await explains('`@scope/one` と `@scope/two` の 2 つのテーマを指定した場合のテストです。依存ルートの `pkg` を含めて 3 項目が並び、各テーマがそれぞれの置き場へ解決することを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('@scope/pkg を持つ依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('2 つのテーマを張る talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('2 つのテーマを張る Slidev のプロジェクトがある', () => makeProject('talk'))
     const { first, second } = givenStepSync('2 つのテーマの置き場がある', () => ({ first: makeThemeDirectory('theme-one'), second: makeThemeDirectory('theme-two') }))
 
     await whenStep('同じ scope の 2 つのテーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [
+      await linkNodeModules(project, pluginRoot, [
         { name: '@scope/one', directory: first },
         { name: '@scope/two', directory: second },
       ])
     })
 
-    const scope = path.join(talk, 'node_modules', '@scope')
+    const scope = path.join(project, 'node_modules', '@scope')
     thenStepSync('3 項目が並び、各テーマが置き場へ解決する', () => {
       expect(listNames(scope)).toStrictEqual(['one', 'pkg', 'two'])
       expect(realpathSync(path.join(scope, 'one'))).toBe(first)
@@ -566,7 +566,7 @@ describe('linkNodeModules (テーマ)', () => {
     await explains('テーマの `directory` が symlink 経由のパスで渡された場合のテストです。張った symlink の相対パスが、テーマの物理パスへ解決することを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('別名テーマ用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('別名テーマ用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('別名テーマ用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('テーマの置き場と、その symlink がある', () => {
       const themeDirectory = makeThemeDirectory('theme-real')
       symlinkSync(themeDirectory, temporaryRoot('alias-theme'), 'dir')
@@ -575,10 +575,10 @@ describe('linkNodeModules (テーマ)', () => {
     const alias = temporaryRoot('alias-theme')
 
     await whenStep('symlink 経由の置き場でテーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'theme-real', directory: alias }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'theme-real', directory: alias }])
     })
 
-    const link = path.join(talk, 'node_modules', 'theme-real')
+    const link = path.join(project, 'node_modules', 'theme-real')
     thenStepSync('相対パスがテーマの物理パスへ解決する', () => {
       expect(path.resolve(path.dirname(link), readlinkSync(link))).toBe(directory)
     })
@@ -590,14 +590,14 @@ describe('linkNodeModules (.pecotv-link.json)', () => {
     await explains('`.pecotv-link.json` の内容のテストです。`current` ではない依存ルートは種別 `path` の物理パスで、テーマは `name` と `directory` の組で記録されることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('印の確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('印の確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('印の確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('theme-a の置き場がある', () => makeThemeDirectory('theme-a'))
 
     await whenStep('theme-a を指定して印を書かせる', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'theme-a', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'theme-a', directory }])
     })
 
-    const mark: unknown = whenStepSync('印のファイルを読む', () => readLinkMark(talk))
+    const mark: unknown = whenStepSync('印のファイルを読む', () => readLinkMark(project))
     thenStepSync('印に、依存ルートとテーマの名前・ディレクトリが記録されている', () => {
       expect(mark).toStrictEqual({
         runtime: { kind: 'path', value: dependencyNodeModules },
@@ -614,13 +614,13 @@ describe('linkNodeModules (.pecotv-link.json)', () => {
       seedFullDependencyRoot(path.join(runtimeDirectory, 'deps0-src0'))
       symlinkSync('deps0-src0', currentLink, 'dir')
     })
-    const talk = givenStepSync('世代の印を書く talk-dir がある', () => makeTalk('talk-current'))
+    const project = givenStepSync('世代の印を書く Slidev のプロジェクトがある', () => makeProject('talk-current'))
 
     await whenStep('current から印を書かせる', async () => {
-      await linkNodeModules(talk, currentLink, [])
+      await linkNodeModules(project, currentLink, [])
     })
 
-    const mark = whenStepSync('印のファイルを読む', () => readLinkMark(talk))
+    const mark = whenStepSync('印のファイルを読む', () => readLinkMark(project))
     thenStepSync('印に世代名が書かれた', () => {
       expect(mark).toStrictEqual({ runtime: { kind: 'generation', value: 'deps0-src0' }, themes: [] })
     })
@@ -632,14 +632,14 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('`isNodeModulesLinkCurrent` のテストです。張った直後に同じ依存ルートとテーマで呼び出した場合に、`true` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('一致確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('一致確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('一致確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('theme-a の置き場がある', () => makeThemeDirectory('theme-a'))
     const themes = [{ name: 'theme-a', directory }]
     await whenStep('theme-a を張って印を書く', async () => {
-      await linkNodeModules(talk, pluginRoot, themes)
+      await linkNodeModules(project, pluginRoot, themes)
     })
 
-    const isCurrent = await whenStep('印が現在の値と一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, themes))
+    const isCurrent = await whenStep('印が現在の値と一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, themes))
 
     thenStepSync('印が一致と判定される', () => {
       expect(isCurrent).toBe(true)
@@ -650,17 +650,17 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('テーマの `directory` を symlink 経由の別名で渡した場合のテストです。物理パスが印と一致するため、`true` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('別名の一致確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('別名の一致確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('別名の一致確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const directory = givenStepSync('theme-a の置き場がある', () => makeThemeDirectory('theme-a'))
     const alias = temporaryRoot('alias')
     givenStepSync('置き場への symlink がある', () => {
       symlinkSync(directory, alias, 'dir')
     })
     await whenStep('実体のパスで theme-a を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'theme-a', directory }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'theme-a', directory }])
     })
 
-    const isCurrent = await whenStep('別名の directory で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, [{ name: 'theme-a', directory: alias }]))
+    const isCurrent = await whenStep('別名の directory で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, [{ name: 'theme-a', directory: alias }]))
 
     thenStepSync('別名でも一致と判定される', () => {
       expect(isCurrent).toBe(true)
@@ -671,16 +671,16 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('張った後にテーマの `directory` を別の場所へ変えて呼び出した場合のテストです。印と一致しないため、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('置き場の変更確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('置き場の変更確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('置き場の変更確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     await whenStep('元の置き場で theme-a を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, [{ name: 'theme-a', directory: makeThemeDirectory('theme-a') }])
+      await linkNodeModules(project, pluginRoot, [{ name: 'theme-a', directory: makeThemeDirectory('theme-a') }])
     })
     const other = temporaryRoot('store', 'other', 'package')
     whenStepSync('別の置き場を用意する', () => {
       mkdirSync(other, { recursive: true })
     })
 
-    const isCurrent = await whenStep('別の directory で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, [{ name: 'theme-a', directory: other }]))
+    const isCurrent = await whenStep('別の directory で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, [{ name: 'theme-a', directory: other }]))
 
     thenStepSync('置き場の変更が検出される', () => {
       expect(isCurrent).toBe(false)
@@ -691,10 +691,10 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('テーマなしで張った後に、テーマを 1 つ指定して呼び出した場合のテストです。印のテーマの数と異なるため、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('テーマ数の確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('テーマ数の確認用の talk-dir がある', () => makeTalk('talk'))
-    await whenStep('テーマ無しで node_modules を張る', async () => await linkNodeModules(talk, pluginRoot, []))
+    const project = givenStepSync('テーマ数の確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
+    await whenStep('テーマ無しで node_modules を張る', async () => await linkNodeModules(project, pluginRoot, []))
 
-    const isCurrent = await whenStep('テーマを 1 つ指定して印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, [{ name: 'theme-a', directory: makeThemeDirectory('theme-a') }]))
+    const isCurrent = await whenStep('テーマを 1 つ指定して印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, [{ name: 'theme-a', directory: makeThemeDirectory('theme-a') }]))
 
     thenStepSync('テーマ数の違いが検出される', () => {
       expect(isCurrent).toBe(false)
@@ -709,12 +709,12 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
       seedFullDependencyRoot(path.join(runtimeDirectory, 'deps0-src0'))
       symlinkSync('deps0-src0', currentLink, 'dir')
     })
-    const talk = await givenStep('current を依存ルートにして node_modules を張った talk-dir がある', async () => {
-      const directory = makeTalk('talk')
+    const project = await givenStep('current を依存ルートにして node_modules を張った Slidev のプロジェクトがある', async () => {
+      const directory = makeProject('talk')
       await linkNodeModules(directory, currentLink, [])
       return directory
     })
-    const isSame = await whenStep('同じ依存ルートで印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, currentLink, []))
+    const isSame = await whenStep('同じ依存ルートで印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, currentLink, []))
     thenStepSync('同じ世代では一致と判定される', () => {
       expect(isSame).toBe(true)
     })
@@ -733,13 +733,13 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
       seedFullDependencyRoot(path.join(nextRuntimeDirectory, 'deps0-src1'))
       symlinkSync('deps0-src1', nextCurrentLink, 'dir')
     })
-    const talk = await givenStep('current を依存ルートにして node_modules を張った talk-dir がある', async () => {
-      const directory = makeTalk('talk')
+    const project = await givenStep('current を依存ルートにして node_modules を張った Slidev のプロジェクトがある', async () => {
+      const directory = makeProject('talk')
       await linkNodeModules(directory, currentLink, [])
       return directory
     })
 
-    const isChanged = await whenStep('別の世代の依存ルートで印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, nextCurrentLink, []))
+    const isChanged = await whenStep('別の世代の依存ルートで印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, nextCurrentLink, []))
 
     thenStepSync('別の世代では不一致と判定される', () => {
       expect(isChanged).toBe(false)
@@ -750,13 +750,13 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('`node_modules` が依存ルートへの symlink 1 本で、印のファイルが存在しない旧形のテストです。`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('旧形確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('node_modules が依存ルートへの symlink 1 本の talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('node_modules が依存ルートへの symlink 1 本の Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       symlinkSync(dependencyNodeModules, path.join(directory, 'node_modules'), 'dir')
       return directory
     })
 
-    const isCurrent = await whenStep('印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, []))
+    const isCurrent = await whenStep('印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, []))
 
     thenStepSync('旧形が不一致と判定される', () => {
       expect(isCurrent).toBe(false)
@@ -767,8 +767,8 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('`node_modules` が存在しない場合のテストです。印が一致するかを調べた場合に、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('欠けの確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('node_modules の無い talk-dir がある', () => makeTalk('talk'))
-    const isMissing = await whenStep('node_modules が無い状態で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, []))
+    const project = givenStepSync('node_modules の無い Slidev のプロジェクトがある', () => makeProject('talk'))
+    const isMissing = await whenStep('node_modules が無い状態で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, []))
     thenStepSync('node_modules が無いと不一致になる', () => {
       expect(isMissing).toBe(false)
     })
@@ -778,12 +778,12 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('`node_modules` が存在しない場所を指す symlink である場合のテストです。印が一致するかを調べた場合に、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('欠けの確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('存在しない場所を指す symlink を node_modules に持つ talk-dir がある', () => {
-      const directory = makeTalk('talk')
+    const project = givenStepSync('存在しない場所を指す symlink を node_modules に持つ Slidev のプロジェクトがある', () => {
+      const directory = makeProject('talk')
       symlinkSync(temporaryRoot('missing'), path.join(directory, 'node_modules'), 'dir')
       return directory
     })
-    const isDangling = await whenStep('張り先が無い symlink の状態で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, []))
+    const isDangling = await whenStep('張り先が無い symlink の状態で印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, []))
     thenStepSync('指す先の無い symlink でも不一致になる', () => {
       expect(isDangling).toBe(false)
     })
@@ -793,13 +793,13 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('印のファイルを不正な JSON にした場合のテストです。印が一致するかを調べた場合に、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('印の破損確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = await givenStep('印を不正な JSON にした talk-dir がある', async () => {
-      const directory = makeTalk('talk')
+    const project = await givenStep('印を不正な JSON にした Slidev のプロジェクトがある', async () => {
+      const directory = makeProject('talk')
       await linkNodeModules(directory, pluginRoot, [])
       writeFileSync(path.join(directory, 'node_modules', '.pecotv-link.json'), '{not json')
       return directory
     })
-    const isBroken = await whenStep('不正な JSON の印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, []))
+    const isBroken = await whenStep('不正な JSON の印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, []))
     thenStepSync('不正な JSON が不一致と判定される', () => {
       expect(isBroken).toBe(false)
     })
@@ -809,13 +809,13 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('印の `runtime` が数値になっている場合のテストです。印が一致するかを調べた場合に、`false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('印の破損確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = await givenStep('印の runtime を数値にした talk-dir がある', async () => {
-      const directory = makeTalk('talk')
+    const project = await givenStep('印の runtime を数値にした Slidev のプロジェクトがある', async () => {
+      const directory = makeProject('talk')
       await linkNodeModules(directory, pluginRoot, [])
       writeFileSync(path.join(directory, 'node_modules', '.pecotv-link.json'), JSON.stringify({ runtime: 1, themes: [] }))
       return directory
     })
-    const isWrongShape = await whenStep('形式の異なる印は一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, []))
+    const isWrongShape = await whenStep('形式の異なる印は一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, []))
     thenStepSync('形式違いが不一致と判定される', () => {
       expect(isWrongShape).toBe(false)
     })
@@ -825,16 +825,16 @@ describe('isNodeModulesLinkCurrent (印との比較)', () => {
     await explains('張った後にテーマの symlink を削除してから呼び出した場合のテストです。印は一致していても、項目が存在しないため `false` を返すことを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     givenStepSync('項目削除の確認用の依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
-    const talk = givenStepSync('項目削除の確認用の talk-dir がある', () => makeTalk('talk'))
+    const project = givenStepSync('項目削除の確認用の Slidev のプロジェクトがある', () => makeProject('talk'))
     const themes = [{ name: 'theme-a', directory: makeThemeDirectory('theme-a') }]
     await whenStep('テーマを指定して node_modules を張る', async () => {
-      await linkNodeModules(talk, pluginRoot, themes)
+      await linkNodeModules(project, pluginRoot, themes)
     })
     whenStepSync('テーマの symlink を削除する', () => {
-      rmSync(path.join(talk, 'node_modules', 'theme-a'))
+      rmSync(path.join(project, 'node_modules', 'theme-a'))
     })
 
-    const isCurrent = await whenStep('印が一致するか調べる', async () => await isNodeModulesLinkCurrent(talk, pluginRoot, themes))
+    const isCurrent = await whenStep('印が一致するか調べる', async () => await isNodeModulesLinkCurrent(project, pluginRoot, themes))
 
     thenStepSync('項目が無いと不一致になる', () => {
       expect(isCurrent).toBe(false)

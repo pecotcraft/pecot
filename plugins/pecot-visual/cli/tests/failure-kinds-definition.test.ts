@@ -27,13 +27,13 @@ function kindsOf(id: string): readonly string[] {
 // 失敗の名前をリテラルで書いているファイルを、ツールごとに挙げる。テーマの名前は `theme-${reason}` で組むので、リテラルが無い分は読めない。
 // `ignored` は、そのファイルに書かれていても、そのツールからは返らない名前。
 const TOOL_SOURCES: readonly { readonly id: string, readonly files: readonly string[], readonly ignored: readonly string[] }[] = [
-  { id: 'PV-DRAWIO-CREATE', files: ['commands/drawio/url.ts', 'commands/drawio/theme.ts', 'domain/slidev-theme/talk-theme.ts'], ignored: [] },
+  { id: 'PV-DRAWIO-CREATE', files: ['commands/drawio/url.ts', 'commands/drawio/theme.ts', 'domain/slidev-theme/project-theme.ts'], ignored: [] },
   { id: 'PV-DRAWIO-EXPORT', files: ['commands/drawio/export.ts'], ignored: ['invalid-option'] },
   { id: 'PV-EVIDENCE-CREATE', files: ['commands/evidence-xlsx/create.ts', 'infra/evidence-xlsx/workbook-writer.ts'], ignored: ['invalid-option'] },
   { id: 'PV-SLIDE-CREATE', files: ['commands/slidev-project/create.ts', 'infra/slidev-project/fs.ts'], ignored: [] },
   { id: 'PV-SLIDE-CONVERT', files: ['commands/slidev-to-pptx/convert.ts', 'commands/slidev-project/linked-theme.ts'], ignored: ['invalid-option'] },
-  { id: 'PV-SLIDE-SYNC', files: ['commands/slidev-project/sync.ts', 'domain/slidev-project/sync.ts', 'domain/slidev-project/talk-directory.ts'], ignored: [] },
-  { id: 'PV-SLIDE-LINT', files: ['commands/slidev-project/lint.ts', 'domain/slidev-project/lint.ts', 'domain/slidev-project/talk-directory.ts', 'infra/slidev-project/eslint-runner.ts'], ignored: ['invalid-option'] },
+  { id: 'PV-SLIDE-SYNC', files: ['commands/slidev-project/sync.ts', 'domain/slidev-project/sync.ts', 'domain/slidev-project/project-directory.ts'], ignored: [] },
+  { id: 'PV-SLIDE-LINT', files: ['commands/slidev-project/lint.ts', 'domain/slidev-project/lint.ts', 'domain/slidev-project/project-directory.ts', 'infra/slidev-project/eslint-runner.ts'], ignored: ['invalid-option'] },
   { id: 'PV-SLIDE-DEV', files: ['mcp/tools/slide-dev.ts', 'mcp/dev-server-registry.ts'], ignored: ['cancelled'] },
   { id: 'PV-SLIDE-PAGE', files: ['mcp/tools/slide-page.ts'], ignored: [] },
   { id: 'PV-SLIDE-THEME', files: ['commands/slidev-project/theme.ts'], ignored: ['invalid-option'] },

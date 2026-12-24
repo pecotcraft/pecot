@@ -76,9 +76,9 @@ import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { readOutput } from '../../_helpers/attach.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../../../src/commands/slidev-project/linked-theme.js'
-import { makeStream } from '../../_helpers/talk-directory.js'
-import type { CapturedStream } from '../../_helpers/talk-directory.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../src/commands/slidev-project/linked-theme.js'
+import { makeStream } from '../../_helpers/project-directory.js'
+import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
@@ -765,9 +765,9 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('移行前の talk-dir（theme が none でテーマの宣言も存在しない）は、slidev build を始めず theme-none で止まり、移行を案内する', async () => {
-    await explains('移行前の `talk-dir` の変換のテストです。`theme: none` の `talk-dir` を指定した場合に、`reason` が `theme-none` になり、移行手順を示すメッセージが含まれ、build が呼ばれないことを確認します。')
-    const { projectDirectory, out, slidevRunner, infra } = givenStepSync('theme が none の移行前の talk-dir がある', () => {
+  it('移行前の Slidev のプロジェクト（theme が none でテーマの宣言も存在しない）は、slidev build を始めず theme-none で止まり、移行を案内する', async () => {
+    await explains('移行前の Slidev のプロジェクトの変換のテストです。`theme: none` の Slidev のプロジェクトを指定した場合に、`reason` が `theme-none` になり、移行手順を示すメッセージが含まれ、build が呼ばれないことを確認します。')
+    const { projectDirectory, out, slidevRunner, infra } = givenStepSync('theme が none の移行前の Slidev のプロジェクトがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       writeFileSync(path.join(projectDirectory, 'slides.md'), '---\ntheme: none\ntitle: Legacy\n---\n# 表紙\n')
       const out = temporaryRoot('out', 'legacy.pptx')
@@ -788,8 +788,8 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
         now: () => 0,
         pluginVersion: () => 'test-plugin',
         ...THEME_PORTS,
-        // 本番の既定と同じく、テーマを参照しない talk-dir を止める。
-        ensureThemeLinked: (directory, context) => ensureTalkThemeLinked(
+        // 本番の既定と同じく、テーマを参照しない Slidev のプロジェクトを止める。
+        ensureThemeLinked: (directory, context) => ensureProjectThemeLinked(
           directory,
           linkedThemeDefaultDependencies(temporaryRoot(), context),
         ),
@@ -3227,7 +3227,7 @@ describe('slide convert の差分キャッシュ', () => {
 
   it('テーマのファイルを編集すると、すべてのキャッシュが無効になる', async () => {
     await explains('テーマとキャッシュのテストです。テーマを編集せずに再実行した場合は 2 件ともキャッシュに一致し、テーマのレイアウトを編集した後は、`invalidated` が `all:env` で 2 件とも変換されることを確認します。')
-    const { layout, convert } = await givenStep('テーマを参照する talk-dir を 1 回結合した結果がある', async () => {
+    const { layout, convert } = await givenStep('テーマを参照する Slidev のプロジェクトを 1 回結合した結果がある', async () => {
       const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
       const out = temporaryRoot('cache-theme.pptx')
       const themeDirectory = temporaryRoot('theme')
@@ -3771,8 +3771,8 @@ describe('失敗の種類ごとの対処の方法', () => {
   })
 
   it('中間ファイルのディレクトリを作成できない場合は、merge-failed の対処の方法に project_dir の書き込みの許可を示す', async () => {
-    await explains('中間ファイルのディレクトリのテストです。talk-dir に `pptx` という名前のファイルを置いた場合に、`reason` が `merge-failed` で、対処の方法に `project_dir` を示すことを確認します。')
-    const { projectDirectory, out, dependencies } = givenStepSync('talk-dir に pptx という名前のファイルを置く', () => {
+    await explains('中間ファイルのディレクトリのテストです。Slidev のプロジェクトに `pptx` という名前のファイルを置いた場合に、`reason` が `merge-failed` で、対処の方法に `project_dir` を示すことを確認します。')
+    const { projectDirectory, out, dependencies } = givenStepSync('Slidev のプロジェクトに pptx という名前のファイルを置く', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       writeFileSync(path.join(projectDirectory, 'pptx'), '')
       return { projectDirectory, out: temporaryRoot('out.pptx'), dependencies: buildFakeDependencies(makeStream('stdout'), makeStream('stderr')) }
@@ -4484,7 +4484,7 @@ function contentCacheDependencies(
 
 /**
 `src: ./pages/<name>.md` でスライド本文を外部ファイルへ分けたデッキを作る
-（テーマを参照する talk-dir と同じ構成）。slideHash の bodyRaw 側を動かす検証に使う。
+（テーマを参照する Slidev のプロジェクトと同じ構成）。slideHash の bodyRaw 側を動かす検証に使う。
 */
 function makeSourceSeparatedCacheProject(
   root: string,

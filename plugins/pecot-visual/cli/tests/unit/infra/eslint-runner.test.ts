@@ -1,5 +1,5 @@
 // infra/slidev-project/eslint-runner.ts の unit test。eslint bin を argv / cwd を出力する stub に差し替え、
-// 子プロセスへ渡す引数と cwd=talk-dir を実 spawn で検証する。
+// 子プロセスへ渡す引数と cwd=Slidev のプロジェクトを実 spawn で検証する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -68,23 +68,23 @@ function writeStubBin(): string {
 }
 
 describe('ChildProcessEslintRunner', () => {
-  it('talk-dir を作業ディレクトリにして、本体の deck lint 設定と JSON 形式の出力で eslint を起動する', async () => {
+  it('Slidev のプロジェクトを作業ディレクトリにして、本体の deck lint 設定と JSON 形式の出力で eslint を起動する', async () => {
     await explains('eslint を子プロセスとして起動する `ChildProcessEslintRunner` のテストです。引数と作業ディレクトリを表示する代役を起動した場合に、deck lint の設定と対象の `pages/**/*.md`・`slides.md` が引数に渡されることを確認します。')
-    const { talkDirectory, stub } = givenStepSync('talk-dir と、引数と cwd を出力する eslint の代役', () => {
-      const talkDirectory = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(talkDirectory, { recursive: true })
+    const { projectDirectory, stub } = givenStepSync('Slidev のプロジェクトと、引数と cwd を出力する eslint の代役', () => {
+      const projectDirectory = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(projectDirectory, { recursive: true })
       const stub = writeStubBin()
-      return { talkDirectory, stub }
+      return { projectDirectory, stub }
     })
 
     const result = await whenStep('代役の eslint を ChildProcessEslintRunner で起動する', () => new ChildProcessEslintRunner(() => stub).run({
-      talkDirectory,
+      projectDirectory,
       assetsDirectory: ASSETS_DIR,
       deckLintConfig: DECK_LINT_CONFIG,
       lint: LINT,
     }))
 
-    thenStepSync('終了コード 0 で、deck lint の設定と対象を引数に、talk-dir を cwd に、lint を環境変数の JSON に渡して起動する', () => {
+    thenStepSync('終了コード 0 で、deck lint の設定と対象を引数に、Slidev のプロジェクトを cwd に、lint を環境変数の JSON に渡して起動する', () => {
       expect(result.exitCode).toBe(0)
       // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
       const observed = JSON.parse(result.stdout) as { argv: string[], cwd: string, deckLint: string }
@@ -98,8 +98,8 @@ describe('ChildProcessEslintRunner', () => {
         'pages/**/*.md',
         'slides.md',
       ])
-      // flat config の files / ignores は cwd 基準で解決されるため、cwd=talk-dir が成立条件。
-      expect(observed.cwd).toBe(talkDirectory)
+      // flat config の files / ignores は cwd 基準で解決されるため、cwd=Slidev のプロジェクトが成立条件。
+      expect(observed.cwd).toBe(projectDirectory)
       // 本体の設定は宣言を読まず、解釈済みの lint の 4 項目を環境変数の JSON で受ける。
       expect(JSON.parse(observed.deckLint)).toStrictEqual(LINT)
     })
@@ -107,18 +107,18 @@ describe('ChildProcessEslintRunner', () => {
 
   it('glob は、シェルで展開せず、文字列のまま eslint に渡す', async () => {
     await explains('eslint を子プロセスとして起動する `ChildProcessEslintRunner` のテストです。`pages/` の下に複数の Markdown がある場合に、`pages/**/*.md` を展開せず、そのままの文字列で eslint の引数に渡すことを確認します。')
-    const { talkDirectory, stub } = givenStepSync('pages の下の 2 つの md と、eslint の代役', () => {
-      const talkDirectory = path.join(state.temporaryRoot, 'talk-glob')
-      mkdirSync(path.join(talkDirectory, 'pages'), { recursive: true })
-      writeFileSync(path.join(talkDirectory, 'pages', 'a.md'), '# a\n', 'utf8')
-      writeFileSync(path.join(talkDirectory, 'pages', 'b.md'), '# b\n', 'utf8')
+    const { projectDirectory, stub } = givenStepSync('pages の下の 2 つの md と、eslint の代役', () => {
+      const projectDirectory = path.join(state.temporaryRoot, 'talk-glob')
+      mkdirSync(path.join(projectDirectory, 'pages'), { recursive: true })
+      writeFileSync(path.join(projectDirectory, 'pages', 'a.md'), '# a\n', 'utf8')
+      writeFileSync(path.join(projectDirectory, 'pages', 'b.md'), '# b\n', 'utf8')
       const stub = writeStubBin()
-      return { talkDirectory, stub }
+      return { projectDirectory, stub }
     })
 
     const observed = await whenStep('代役の eslint を起動して出力を読む', async () => {
       const result = await new ChildProcessEslintRunner(() => stub).run({
-        talkDirectory,
+        projectDirectory,
         assetsDirectory: ASSETS_DIR,
         deckLintConfig: DECK_LINT_CONFIG,
         lint: LINT,

@@ -1,8 +1,8 @@
-// slide_lint の domain ロジック。talk-dir 全体 (`pages/**/*.md` + `slides.md`) を
+// slide_lint の domain ロジック。Slidev のプロジェクト全体 (`pages/**/*.md` + `slides.md`) を
 // 本体の assets/slidev の eslint で lint し、結果を集計する。
 //
 // PostToolUse hook (`hooks/src/post-tool-use/eslint-check.sh`) は、編集された 1 ファイルしか見ない。
-// そのため、既存 talk-dir に蓄積した違反は検出できない。
+// そのため、既存の Slidev のプロジェクトに蓄積した違反は検出できない。
 // 本 domain は、その抜けを埋めるデッキ全体 lint を担う。
 //
 // 役割は次の 2 つ。
@@ -13,7 +13,7 @@ import path from 'node:path'
 
 import type { SpawnResult } from '../_shared/spawn-result.js'
 import type { DeckLintInput } from '../slidev-theme/deck-lint-input.js'
-import { assertTalkDirectory, type TalkDirectoryFs } from './talk-directory.js'
+import { assertProjectDirectory, type ProjectDirectoryFs } from './project-directory.js'
 
 export type SlideLintRuntimeReason
   = 'eslint-not-launched'
@@ -36,12 +36,12 @@ export const ESLINT_REINSTALL_FIX = 'call slide_lint again; if it still fails, r
 const TIMEOUT_FIX = 'close other heavy processes and call slide_lint again; if it still fails, move pages that are not in slides.md out of pages/'
 const FAILED_FIX = 'correct the file named in the message, then call slide_lint again; if no file is named, reinstall the pecot-visual plugin'
 
-export interface SlideLintFsAdapter extends TalkDirectoryFs {
+export interface SlideLintFsAdapter extends ProjectDirectoryFs {
   readonly listSkippedSymlinkPageDirectories: (directory: string) => Promise<readonly string[]>
 }
 
 export interface EslintRunArguments {
-  readonly talkDirectory: string
+  readonly projectDirectory: string
   /**
   eslint 本体を持つ `assets/slidev` の絶対パス。
   */
@@ -69,7 +69,7 @@ export interface EslintRunner {
 
 export interface SlideLintViolation {
   /**
-  talk-dir 相対パス（talk-dir 外を指す場合のみ絶対パス）。
+  Slidev のプロジェクトからの相対パス（Slidev のプロジェクト外を指す場合のみ絶対パス）。
   */
   readonly file: string
   readonly line: number
@@ -93,7 +93,7 @@ export interface SlideLintSummary {
   readonly violations: readonly SlideLintViolation[]
   readonly outcome: SlideLintOutcome
   /**
-  eslint の走査から漏れた `pages/` 配下の symlink ディレクトリ（talk-dir 相対）。
+  eslint の走査から漏れた `pages/` 配下の symlink ディレクトリ（Slidev のプロジェクトからの相対パス）。
   「lint されていない領域がある」ことの通知専用で、outcome / exit code には影響しない。
   */
   readonly skippedSymlinkDirectories: readonly string[]
@@ -107,8 +107,8 @@ export interface SlideLintDependencies {
   readonly assetsDirectory: string
   readonly deckLintConfig: string
   /**
-  talk-dir が参照するテーマの宣言を解釈して、lint の入力にする port。
-  talk-dir の検証の後に呼ぶ。失敗（theme-unlinked など）は例外のまま伝える。
+  Slidev のプロジェクトが参照するテーマの宣言を解釈して、lint の入力にする port。
+  Slidev のプロジェクトの検証の後に呼ぶ。失敗（theme-unlinked など）は例外のまま伝える。
   */
   readonly readLint: (directory: string) => Promise<DeckLintInput>
   readonly fs: SlideLintFsAdapter
@@ -116,7 +116,7 @@ export interface SlideLintDependencies {
 }
 
 /**
-talk-dir 全体を lint し、集計結果を返す。
+Slidev のプロジェクト全体を lint し、集計結果を返す。
 
 eslint の exit code は 0=違反なし / 1=違反あり / 2=設定エラー・内部エラー。
 2 は usage error と区別するため `SlideLintRuntimeError` に変換する。
@@ -127,11 +127,11 @@ export async function runSlideLint(
   options: Readonly<SlideLintDomainOptions>,
   dependencies: Readonly<SlideLintDependencies>,
 ): Promise<SlideLintSummary> {
-  await assertTalkDirectory(options.directory, dependencies.fs)
+  await assertProjectDirectory(options.directory, dependencies.fs)
 
   const lint = await dependencies.readLint(options.directory)
   const result = await dependencies.eslint.run({
-    talkDirectory: options.directory,
+    projectDirectory: options.directory,
     assetsDirectory: dependencies.assetsDirectory,
     deckLintConfig: dependencies.deckLintConfig,
     lint,
@@ -246,7 +246,7 @@ function resolveOutcome(lintedFileCount: number, violationCount: number): SlideL
 
 /**
 eslint が返す `filePath` は realpath 解決済みのため、bind mount / symlink 経由では
-talk-dir の論理パスからの相対化が `../` に化ける。talk-dir 外を指す結果になった場合は
+Slidev のプロジェクトの論理パスからの相対化が `../` に化ける。Slidev のプロジェクト外を指す結果になった場合は
 絶対パスのまま返し、誤解を招く相対パスを出さない。
 */
 export function toRelativePath(directory: string, filePath: string): string {

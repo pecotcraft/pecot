@@ -9,14 +9,14 @@ import type { FailureReason } from '../../domain/_shared/failure-kind.js'
 import { SlideCreateRuntimeError, SlideCreateUsageError } from '../../domain/slidev-project/errors.js'
 import { SlideSyncRuntimeError, runSlideSync } from '../../domain/slidev-project/sync.js'
 import type { EnsureThemeLinkedPort, SlideSyncSummary } from '../../domain/slidev-project/sync.js'
-import { TalkDirectoryError } from '../../domain/slidev-project/talk-directory.js'
+import { ProjectDirectoryError } from '../../domain/slidev-project/project-directory.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import type { LayoutCatalog } from '../../domain/slidev-theme/references.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
 import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
-import { hasSlidesMd, linkNodeModules, talkDirectoryExists } from '../../infra/slidev-project/fs.js'
+import { hasSlidesMd, linkNodeModules, projectDirectoryExists } from '../../infra/slidev-project/fs.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from './linked-theme.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from './linked-theme.js'
 import { autoDeckLintJsonField, runAutoDeckLint } from './lint.js'
 import type { AutoDeckLintReport } from './lint.js'
 import { executeSlideTheme } from './theme.js'
@@ -86,10 +86,10 @@ export async function executeSlideSync(
 }
 
 /**
-同期後の talk-dir から選択可能なレイアウトを集める。
+同期後の Slidev のプロジェクトから選択可能なレイアウトを集める。
 
 収集の失敗で sync 自体を失敗させない。
-参照が破損した talk-dir でも、node_modules の張り直しは成立させる。
+参照が破損した Slidev のプロジェクトでも、node_modules の張り直しは成立させる。
 */
 async function layoutCatalogOrEmpty(
   directory: string,
@@ -120,7 +120,7 @@ async function runSyncCore(
 ): Promise<SlideSyncResultSummary> {
   const dependencyRoot = dependencies.dependencyRoot ?? dependencies.pluginRoot
   // 実行時依存は、テーマの指定を確認した後に準備する。
-  const linkTheme: EnsureThemeLinkedPort = async target => await ensureTalkThemeLinked(
+  const linkTheme: EnsureThemeLinkedPort = async target => await ensureProjectThemeLinked(
     target,
     linkedThemeDefaultDependencies(dependencyRoot, {
       warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) },
@@ -131,18 +131,18 @@ async function runSyncCore(
   )
   return await runSlideSync(directory, {
     dependencyRoot,
-    fs: { talkDirectoryExists, doesSlidesMdExist: hasSlidesMd, linkNodeModules },
+    fs: { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd, linkNodeModules },
     ensureThemeLinked: dependencies.ensureThemeLinked ?? linkTheme,
   })
 }
 
 export function errorToReason(error: unknown): FailureReason {
-  if (error instanceof TalkDirectoryError) return error.reason
+  if (error instanceof ProjectDirectoryError) return error.reason
   if (error instanceof SlideSyncRuntimeError) return error.reason
   // infra/slidev-project/fs.ts は SlideCreate{Runtime,Usage}Error を投げる。
-  // assertTalkDirectory のルートで、talkDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
+  // assertProjectDirectory のルートで、projectDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
   // SlideCreateRuntimeError を投げ、そのまま呼び出し元に届く。
-  // ENOENT のルートは TalkDirectoryError に変換される。ここで拾う。
+  // ENOENT のルートは ProjectDirectoryError に変換される。ここで拾う。
   if (error instanceof SlideCreateRuntimeError) return error.reason
   // テーマの取得・宣言・指定・未参照の失敗は theme-<reason>。
   const themeReason = themeErrorReason(error)

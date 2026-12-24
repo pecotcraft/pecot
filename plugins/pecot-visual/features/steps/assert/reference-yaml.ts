@@ -8,7 +8,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { assertNotWaited } from './concurrency.js'
-import { assertNoticed, ensureTalk, noticeOf, talkOf, useInstalledHook } from './hook-notice.js'
+import { assertNoticed, ensureProject, noticeOf, projectOf, useInstalledHook } from './hook-notice.js'
 import { invokeTool, isRecord, parseInput } from './tool-call.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
@@ -20,7 +20,7 @@ const NOTICE_MAX_BYTES = 3000
 const before = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
 
 function inTheme(world: AssertWorld, ...names: readonly string[]): string {
-  return path.join(talkOf(world), 'node_modules', THEME_PACKAGE, ...names)
+  return path.join(projectOf(world), 'node_modules', THEME_PACKAGE, ...names)
 }
 
 function writeText(file: string, text: string): void {
@@ -61,10 +61,10 @@ YAML を編集してから、フックが file_validate を実行する When を
 */
 function whenEdited(edit: string, apply: (world: AssertWorld) => void): void {
   When(`${edit}、フックが次の入力で \`file_validate\` を実行する`, async function (this: AssertWorld, block: string) {
-    const talk = await ensureTalk(this)
+    const project = await ensureProject(this)
     apply(this)
     before.set(this, readReferences(this))
-    await invokeTool(this, 'file_validate', parseInput(block.replaceAll('<talk-dir>', () => talk).replaceAll('<テーマ>', () => THEME_PACKAGE)))
+    await invokeTool(this, 'file_validate', parseInput(block.replaceAll('<Slidev のプロジェクト>', () => project).replaceAll('<テーマ>', () => THEME_PACKAGE)))
   })
 }
 
@@ -81,17 +81,17 @@ function violationsOf(world: AssertWorld, file: string): string {
 // ---- 事前条件 ----
 
 Given('テーマの `references\\/cover.yaml` に、スキーマの違反がある', async function (this: AssertWorld) {
-  await ensureTalk(this)
+  await ensureProject(this)
   useInstalledHook(this)
   rewrite(inTheme(this, 'references', 'cover.yaml'), breakCategory)
 })
 
 Given('テーマの `references\\/` の YAML に、スキーマの違反は無い', async function (this: AssertWorld) {
-  await ensureTalk(this)
+  await ensureProject(this)
 })
 
 Given('テーマの `pecot-theme.json` は、`layouts.references` に `specs` を指定している', async function (this: AssertWorld) {
-  await ensureTalk(this)
+  await ensureProject(this)
   rewrite(inTheme(this, 'pecot-theme.json'), (text) => {
     const declaration: unknown = JSON.parse(text)
     return JSON.stringify({ ...isRecord(declaration) && declaration, layouts: { references: 'specs' } }, undefined, 2)
@@ -99,20 +99,20 @@ Given('テーマの `pecot-theme.json` は、`layouts.references` に `specs` �
   renameSync(inTheme(this, 'references'), inTheme(this, 'specs'))
 })
 
-Given('テーマの `references\\/` に `_common.yaml` があり、talk-dir の `references\\/` には無い', async function (this: AssertWorld) {
-  const talk = await ensureTalk(this)
-  const found = [inTheme(this, 'references', '_common.yaml'), path.join(talk, 'references', '_common.yaml')].map(file => existsSync(file))
+Given('テーマの `references\\/` に `_common.yaml` があり、Slidev のプロジェクトの `references\\/` には無い', async function (this: AssertWorld) {
+  const project = await ensureProject(this)
+  const found = [inTheme(this, 'references', '_common.yaml'), path.join(project, 'references', '_common.yaml')].map(file => existsSync(file))
   assert.deepEqual(found, [true, false])
 })
 
 Given('テーマの `layouts.references` に、`data` は指定されていない', async function (this: AssertWorld) {
-  await ensureTalk(this)
+  await ensureProject(this)
   const declaration: unknown = JSON.parse(readFileSync(inTheme(this, 'pecot-theme.json'), 'utf8'))
   assert.deepEqual(isRecord(declaration) && declaration['layouts'], { references: 'references' })
 })
 
 Given('テーマの `references\\/` に、違反が 1 件ずつある YAML が 99 個ある', async function (this: AssertWorld) {
-  await ensureTalk(this)
+  await ensureProject(this)
   for (let index = 0; index < 99; index += 1) writeMany(this, index)
 })
 
@@ -134,18 +134,18 @@ whenEdited('エージェントが、テーマの `references\\/plain.yaml` の `
   rewrite(inTheme(world, 'references', 'plain.yaml'), text => text.replace(/^description:.*$/m, 'description: \'文章だけを配置するレイアウト。\''))
 })
 
-whenEdited('エージェントが、talk-dir に、`_common` を参照する正しい `references\\/plain.yaml` を作成し', (world) => {
+whenEdited('エージェントが、Slidev のプロジェクトに、`_common` を参照する正しい `references\\/plain.yaml` を作成し', (world) => {
   const plain = readFileSync(inTheme(world, 'references', 'plain.yaml'), 'utf8')
   assert.match(plain, /^includes:\n {2}- _common$/m)
-  writeText(path.join(talkOf(world), 'references', 'plain.yaml'), plain)
+  writeText(path.join(projectOf(world), 'references', 'plain.yaml'), plain)
 })
 
-whenEdited('エージェントが、参照の YAML のスキーマに違反する `data\\/sales.yaml` を talk-dir に作成し', (world) => {
-  writeText(path.join(talkOf(world), 'data', 'sales.yaml'), '- month: 1\n  sales: 100\n')
+whenEdited('エージェントが、参照の YAML のスキーマに違反する `data\\/sales.yaml` を Slidev のプロジェクトに作成し', (world) => {
+  writeText(path.join(projectOf(world), 'data', 'sales.yaml'), '- month: 1\n  sales: 100\n')
 })
 
-whenEdited('エージェントが talk-dir の `references\\/plain.yaml` を編集し', (world) => {
-  writeText(path.join(talkOf(world), 'references', 'plain.yaml'), 'layout: \'plain\'\n')
+whenEdited('エージェントが Slidev のプロジェクトの `references\\/plain.yaml` を編集し', (world) => {
+  writeText(path.join(projectOf(world), 'references', 'plain.yaml'), 'layout: \'plain\'\n')
 })
 
 whenEdited('エージェントが、違反が 1 件ある 100 個目の YAML `references\\/many-99.yaml` をテーマに作成し', (world) => {

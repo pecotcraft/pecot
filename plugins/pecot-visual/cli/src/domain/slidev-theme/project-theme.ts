@@ -1,6 +1,6 @@
-// talk-dir が参照するテーマを探す。
-// `<talk>/slides.md` の frontmatter `theme:` と、`<talk>/package.json` の `dependencies` から名前を決める。
-// テーマ root（`<talk>/node_modules/<name>`）を返す。取得はしない（読み取りだけ）。
+// Slidev のプロジェクトが参照するテーマを探す。
+// `<project>/slides.md` の frontmatter `theme:` と、`<project>/package.json` の `dependencies` から名前を決める。
+// テーマ root（`<project>/node_modules/<name>`）を返す。取得はしない（読み取りだけ）。
 
 import path from 'node:path'
 
@@ -20,14 +20,14 @@ export class ThemeResolveError extends Error {
   }
 }
 
-export interface TalkTheme {
+export interface ProjectTheme {
   // パッケージ名
   readonly name: string
   // dependencies の値（`<theme-spec>`）
   readonly spec: string
   // テーマ root の絶対パス
   readonly directory: string
-  // talk-dir 直下の node_modules で見つかったか。
+  // Slidev のプロジェクト直下の node_modules で見つかったか。
   // 上位の node_modules（pnpm workspace の hoist など）で見つかったときは false
   readonly linked: boolean
 }
@@ -35,16 +35,16 @@ export interface TalkTheme {
 const NO_THEME = 'none'
 
 // 失敗の文言に添える、復旧の案内。
-function relinkAdvice(talkDirectory: string): string {
-  return `call slide_sync with dir: ${talkDirectory} to relink`
+function relinkAdvice(projectDirectory: string): string {
+  return `call slide_sync with dir: ${projectDirectory} to relink`
 }
 
 // slide_sync は git と file: のテーマだけを取得する。ほかの形式のテーマは、利用者がインストールする
-function unresolvedAdvice(talkDirectory: string, spec: string): string {
+function unresolvedAdvice(projectDirectory: string, spec: string): string {
   return isFetchedThemeSpec(spec)
-    ? relinkAdvice(talkDirectory)
-    : `install the dependencies of ${talkDirectory} with your package manager, or change ${spec} in package.json `
-      + `to git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> and ${relinkAdvice(talkDirectory)}`
+    ? relinkAdvice(projectDirectory)
+    : `install the dependencies of ${projectDirectory} with your package manager, or change ${spec} in package.json `
+      + `to git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> and ${relinkAdvice(projectDirectory)}`
 }
 
 /**
@@ -83,8 +83,8 @@ function extractHeadmatter(source: string): Headmatter | undefined {
   return { yaml: before + (block[2] ?? ''), strict: true, closed: true }
 }
 
-function unreadableError(talkDirectory: string, reason: string): ThemeResolveError {
-  const file = path.join(talkDirectory, 'slides.md')
+function unreadableError(projectDirectory: string, reason: string): ThemeResolveError {
+  const file = path.join(projectDirectory, 'slides.md')
   return new ThemeResolveError(
     `cannot read theme from ${file}: ${reason}; fix the YAML frontmatter of ${file} `
     + '(close the frontmatter with ---, close every quote, and enclose a value that contains ": " in quotes)',
@@ -126,29 +126,29 @@ function parseHeadmatter(headmatter: Headmatter): { readonly theme: unknown } | 
 }
 
 /**
-`<talk>/slides.md` の frontmatter `theme:` を読む。
+`<project>/slides.md` の frontmatter `theme:` を読む。
 無い・`none` は undefined（テーマを指していない）。YAML の誤りで読めないときは `theme-unreadable` で止める。
 対処の方法が異なるので、読めないことと、テーマを指していないことを分けて伝える。
 */
-async function readThemeField(files: ThemeFiles, talkDirectory: string): Promise<string | undefined> {
-  const text = await files.readText(path.join(talkDirectory, 'slides.md'))
+async function readThemeField(files: ThemeFiles, projectDirectory: string): Promise<string | undefined> {
+  const text = await files.readText(path.join(projectDirectory, 'slides.md'))
   const headmatter = text === undefined ? undefined : extractHeadmatter(text)
   if (headmatter === undefined) return undefined
   const parsed = parseHeadmatter(headmatter)
   if ('reason' in parsed) {
     if (!headmatter.strict) return undefined
-    throw unreadableError(talkDirectory, parsed.reason)
+    throw unreadableError(projectDirectory, parsed.reason)
   }
   const { theme } = parsed
   return typeof theme === 'string' && theme !== '' && theme !== NO_THEME ? theme : undefined
 }
 
-async function readDependencies(files: ThemeFiles, talkDirectory: string): Promise<ReadonlyMap<string, string>> {
-  const file = path.join(talkDirectory, 'package.json')
+async function readDependencies(files: ThemeFiles, projectDirectory: string): Promise<ReadonlyMap<string, string>> {
+  const file = path.join(projectDirectory, 'package.json')
   const text = await files.readText(file)
   if (text === undefined) {
     throw new ThemeResolveError(
-      `file not found: ${file} (fix: create ${file} with the theme in dependencies, then ${relinkAdvice(talkDirectory)})`,
+      `file not found: ${file} (fix: create ${file} with the theme in dependencies, then ${relinkAdvice(projectDirectory)})`,
       'theme-unlinked',
     )
   }
@@ -195,11 +195,11 @@ async function isThemeRoot(files: ThemeFiles, directory: string): Promise<boolea
 }
 
 /**
-Node の解決と同じく、talk-dir から上位へ `node_modules/<name>` を順に探す。
+Node の解決と同じく、Slidev のプロジェクトから上位へ `node_modules/<name>` を順に探す。
 最初に `package.json` が読めた dir を返す。ルートまで無ければ undefined。
 */
-async function findThemeRoot(files: ThemeFiles, talkDirectory: string, name: string): Promise<string | undefined> {
-  let current = talkDirectory
+async function findThemeRoot(files: ThemeFiles, projectDirectory: string, name: string): Promise<string | undefined> {
+  let current = projectDirectory
   for (;;) {
     const candidate = path.join(current, 'node_modules', name)
     if (await isThemeRoot(files, candidate)) return candidate
@@ -211,7 +211,7 @@ async function findThemeRoot(files: ThemeFiles, talkDirectory: string, name: str
 
 async function requireThemeDependency(
   files: ThemeFiles,
-  talkDirectory: string,
+  projectDirectory: string,
   theme: string,
 ): Promise<{ readonly name: string, readonly spec: string }> {
   if (isPathTheme(theme)) {
@@ -220,14 +220,14 @@ async function requireThemeDependency(
       'theme-none',
     )
   }
-  const dependencies = await readDependencies(files, talkDirectory)
+  const dependencies = await readDependencies(files, projectDirectory)
   const name = candidateNames(theme).find(candidate => dependencies.has(candidate))
   const spec = name === undefined ? undefined : dependencies.get(name)
   if (name === undefined || spec === undefined) {
     throw new ThemeResolveError(
       `no package for the theme in slides.md is in dependencies of package.json: ${theme} `
       + `(searched names: ${candidateNames(theme).join(', ')}); add the theme to dependencies, then `
-      + relinkAdvice(talkDirectory),
+      + relinkAdvice(projectDirectory),
       'theme-unlinked',
     )
   }
@@ -235,46 +235,46 @@ async function requireThemeDependency(
 }
 
 /**
-talk-dir が `dependencies` で参照するテーマの名前と指定（spec）を返す。node_modules には触れない。
-`theme:` が none か未指定（テーマを参照しない talk-dir）は undefined。
+Slidev のプロジェクトが `dependencies` で参照するテーマの名前と指定（spec）を返す。node_modules には触れない。
+`theme:` が none か未指定（テーマを参照しない Slidev のプロジェクト）は undefined。
 `theme:` に当たるパッケージが `dependencies` に無ければ `theme-unlinked`。
 張り直しが、張られていないテーマの取得元を知るために使う。
 */
-export async function findTalkThemeDependency(
+export async function findProjectThemeDependency(
   files: ThemeFiles,
-  talkDirectory: string,
+  projectDirectory: string,
 ): Promise<{ readonly name: string, readonly spec: string } | undefined> {
-  const theme = await readThemeField(files, talkDirectory)
-  return theme === undefined ? undefined : await requireThemeDependency(files, talkDirectory, theme)
+  const theme = await readThemeField(files, projectDirectory)
+  return theme === undefined ? undefined : await requireThemeDependency(files, projectDirectory, theme)
 }
 
 /**
-talk-dir が参照するテーマの名前・指定・root を返す。
-- 通常: `theme:` の名前を Slidev の解決順で `dependencies` で探し、`<talk>/node_modules/<name>` を root にする。
+Slidev のプロジェクトが参照するテーマの名前・指定・root を返す。
+- 通常: `theme:` の名前を Slidev の解決順で `dependencies` で探し、`<project>/node_modules/<name>` を root にする。
   無ければ上位の `node_modules/<name>` を順に探す（pnpm workspace の hoist）。
-- 止める場合: root が無ければ `theme-unlinked`、テーマを指していない talk-dir は `theme-none` にする。
+- 止める場合: root が無ければ `theme-unlinked`、テーマを指していない Slidev のプロジェクトは `theme-none` にする。
   slides.md の YAML の誤りで `theme:` を読めなければ、`theme-unreadable` にする。
-  テーマを指していない dir が `pecot-theme.json` を持つなら、テーマの dir を talk-dir として読んだ誤りなので、
+  テーマを指していない dir が `pecot-theme.json` を持つなら、テーマの dir を Slidev のプロジェクトとして読んだ誤りなので、
   文言を分けて `theme-none` で止める。
 */
-export async function resolveTalkTheme(files: ThemeFiles, talkDirectory: string): Promise<TalkTheme> {
-  const theme = await readThemeField(files, talkDirectory)
+export async function resolveProjectTheme(files: ThemeFiles, projectDirectory: string): Promise<ProjectTheme> {
+  const theme = await readThemeField(files, projectDirectory)
 
   if (theme === undefined) {
-    throw await themeNoneError(files, talkDirectory)
+    throw await themeNoneError(files, projectDirectory)
   }
 
-  const { name, spec } = await requireThemeDependency(files, talkDirectory, theme)
+  const { name, spec } = await requireThemeDependency(files, projectDirectory, theme)
 
-  const directory = await findThemeRoot(files, talkDirectory, name)
+  const directory = await findThemeRoot(files, projectDirectory, name)
   if (directory === undefined) {
     throw new ThemeResolveError(
-      `theme not found in ${path.join(talkDirectory, 'node_modules', name)} or in any parent node_modules: ${name}; `
-      + unresolvedAdvice(talkDirectory, spec),
+      `theme not found in ${path.join(projectDirectory, 'node_modules', name)} or in any parent node_modules: ${name}; `
+      + unresolvedAdvice(projectDirectory, spec),
       'theme-unlinked',
     )
   }
-  return { name, spec, directory, linked: directory === path.join(talkDirectory, 'node_modules', name) }
+  return { name, spec, directory, linked: directory === path.join(projectDirectory, 'node_modules', name) }
 }
 
 /**
@@ -288,17 +288,17 @@ async function hasThemeDeclaration(files: ThemeFiles, directory: string): Promis
 テーマを参照していない dir を `theme-none` で止める例外。
 テーマの dir（`pecot-theme.json` を持つ）なら、テーマの指定の案内ではなく、テーマの dir だと伝える文言にする。
 */
-export async function themeNoneError(files: ThemeFiles, talkDirectory: string): Promise<ThemeResolveError> {
-  const message = await hasThemeDeclaration(files, talkDirectory)
-    ? themeRootMessage(talkDirectory)
-    : `${talkDirectory} does not reference a theme (theme in slides.md is none or unset); ${SPECIFY_THEME_ADVICE}`
+export async function themeNoneError(files: ThemeFiles, projectDirectory: string): Promise<ThemeResolveError> {
+  const message = await hasThemeDeclaration(files, projectDirectory)
+    ? themeRootMessage(projectDirectory)
+    : `${projectDirectory} does not reference a theme (theme in slides.md is none or unset); ${SPECIFY_THEME_ADVICE}`
   return new ThemeResolveError(message, 'theme-none')
 }
 
 /**
-テーマの dir を talk-dir として読んだときに止める文言。
+テーマの dir を Slidev のプロジェクトとして読んだときに止める文言。
 */
 function themeRootMessage(directory: string): string {
-  return `not a talk-dir (it is a theme dir with ${THEME_DECLARATION_FILE_NAME}): ${directory}; `
-    + 'create a separate talk-dir that references the theme and specify that dir'
+  return `not a Slidev project (it is a theme dir with ${THEME_DECLARATION_FILE_NAME}): ${directory}; `
+    + 'create a separate Slidev project that references the theme and specify that dir'
 }

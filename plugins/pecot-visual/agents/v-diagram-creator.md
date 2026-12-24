@@ -60,7 +60,7 @@ ls "${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/{Category}/"
 
 - `input_path`: ステップ 2 で保存した `.drawio` の絶対パス
 - `out_path`: ステップ 2 で保存した `.drawio` ファイルのフルネームに `.html` を足した絶対パス（例: `diagram.drawio` → `diagram.drawio.html`）
-- `theme`: 図を talk-dir の `public/` の下に置くときは、渡さない。図の位置からテーマが決まる。talk-dir の外に置くスライド用の図（v-slidev から頼まれた「表示サイズ」のある図）だけ、talk-dir のパスを渡す
+- `theme`: 図を Slidev のプロジェクトの `public/` の下に置くときは、渡さない。図の位置からテーマが決まる。Slidev のプロジェクトの外に置くスライド用の図（v-slidev から頼まれた「表示サイズ」のある図）だけ、Slidev のプロジェクトのパスを渡す
 
 図のセルの `fontFamily` は宣言の `fonts.body`、`eastAsian`（`body` に無ければ）、末尾の `sans-serif` の順に書く。
 書式は `fontFamily=<body の書体>, <eastAsian>, sans-serif` です。

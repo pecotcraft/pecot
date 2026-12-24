@@ -4,7 +4,7 @@
 import { SoftwareUnavailableError } from '../_shared/software-unavailable.js'
 import { isThemeError } from '../slidev-theme/error-reason.js'
 import { SlideCreateRuntimeError } from './errors.js'
-import { assertTalkDirectory, type TalkDirectoryFs } from './talk-directory.js'
+import { assertProjectDirectory, type ProjectDirectoryFs } from './project-directory.js'
 
 /**
 node_modules の作成の失敗。
@@ -38,9 +38,9 @@ export interface NodeModulesLinkSummary {
   readonly entries: number
 }
 
-export interface SlideSyncFsAdapter extends TalkDirectoryFs {
+export interface SlideSyncFsAdapter extends ProjectDirectoryFs {
   readonly linkNodeModules: (
-    talkDirectory: string,
+    projectDirectory: string,
     dependencyRoot: string,
     themes: readonly NodeModulesThemeLink[],
   ) => Promise<NodeModulesLinkSummary>
@@ -56,7 +56,7 @@ export interface SlideSyncSummary {
 テーマの取得と、node_modules・生成ファイルの更新を任せる port。
 `nodeModulesTarget` は、node_modules を作成し直したときだけ値がある。
 */
-export type EnsureThemeLinkedPort = (talkDirectory: string) => Promise<{
+export type EnsureThemeLinkedPort = (projectDirectory: string) => Promise<{
   readonly theme: LinkedTheme
   readonly nodeModulesTarget: string | undefined
 }>
@@ -71,7 +71,7 @@ export async function runSlideSync(
   directory: string,
   dependencies: Readonly<SlideSyncDependencies>,
 ): Promise<SlideSyncSummary> {
-  await assertTalkDirectory(directory, dependencies.fs)
+  await assertProjectDirectory(directory, dependencies.fs)
   try {
     const { theme, nodeModulesTarget } = await dependencies.ensureThemeLinked(directory)
     if (nodeModulesTarget !== undefined) return { directory, nodeModulesTarget, theme }

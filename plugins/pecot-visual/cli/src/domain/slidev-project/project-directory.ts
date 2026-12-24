@@ -3,17 +3,17 @@
 
 import path from 'node:path'
 
-export type TalkDirectoryReason = 'relative-dir' | 'dir-not-found' | 'not-a-directory' | 'not-talk-dir'
+export type ProjectDirectoryReason = 'relative-dir' | 'dir-not-found' | 'not-a-directory' | 'not-slidev-project'
 
-export class TalkDirectoryError extends Error {
-  constructor(message: string, readonly reason: TalkDirectoryReason) {
+export class ProjectDirectoryError extends Error {
+  constructor(message: string, readonly reason: ProjectDirectoryReason) {
     super(message)
-    this.name = 'TalkDirectoryError'
+    this.name = 'ProjectDirectoryError'
   }
 }
 
-export interface TalkDirectoryFs {
-  readonly talkDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
+export interface ProjectDirectoryFs {
+  readonly projectDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
   readonly doesSlidesMdExist: (directory: string) => Promise<boolean>
 }
 
@@ -21,29 +21,29 @@ export interface TalkDirectoryFs {
 絶対パスで、存在するディレクトリで、`slides.md` があることを確かめる。
 関係のないディレクトリ（~/Documents など）に、ファイルを作成しないための確認でもある。
 */
-export async function assertTalkDirectory(directory: string, fs: Readonly<TalkDirectoryFs>): Promise<void> {
+export async function assertProjectDirectory(directory: string, fs: Readonly<ProjectDirectoryFs>): Promise<void> {
   if (!path.isAbsolute(directory)) {
-    throw new TalkDirectoryError(`dir must be an absolute path: ${directory}`, 'relative-dir')
+    throw new ProjectDirectoryError(`dir must be an absolute path: ${directory}`, 'relative-dir')
   }
 
-  const info = await fs.talkDirectoryExists(directory)
+  const info = await fs.projectDirectoryExists(directory)
   if (!info.exists) {
-    throw new TalkDirectoryError(
+    throw new ProjectDirectoryError(
       `directory not found: ${directory} (fix: specify a directory created by slide_create)`,
       'dir-not-found',
     )
   }
   if (!info.isDirectory) {
-    throw new TalkDirectoryError(
+    throw new ProjectDirectoryError(
       `not a directory: ${directory} (fix: specify a directory created by slide_create, not a file in it)`,
       'not-a-directory',
     )
   }
 
   if (!await fs.doesSlidesMdExist(directory)) {
-    throw new TalkDirectoryError(
-      `not a talk-dir (no slides.md): ${directory}; specify a talk-dir created by slide_create`,
-      'not-talk-dir',
+    throw new ProjectDirectoryError(
+      `not a Slidev project (no slides.md): ${directory}; specify a Slidev project created by slide_create`,
+      'not-slidev-project',
     )
   }
 }

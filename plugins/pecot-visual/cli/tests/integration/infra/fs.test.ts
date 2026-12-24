@@ -99,22 +99,22 @@ describe('setupPublicSlides', () => {
   })
 })
 
-function makeTalk(name: string): string {
-  const talk = temporaryRoot(name)
-  mkdirSync(path.join(talk, 'pages'), { recursive: true })
-  return talk
+function makeProject(name: string): string {
+  const project = temporaryRoot(name)
+  mkdirSync(path.join(project, 'pages'), { recursive: true })
+  return project
 }
 
 describe('listSkippedSymlinkPageDirectories', () => {
   // 本番トリガーは、worktree の `.pecot/work` が base への symlink になっている構成など。
-  // talk-dir の `pages/` 配下に symlink dir を置くと、eslint が配下を 1 件も lint しない。
-  it('pages が存在しない talk-dir では、空の配列を返す', async () => {
-    await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` ディレクトリがない talk-dir を渡した場合に、空の配列が返ることを確認します。')
-    const talk = temporaryRoot('no-pages')
-    givenStepSync('pages の無い talk-dir がある', () => {
-      mkdirSync(talk)
+  // Slidev のプロジェクトの `pages/` 配下に symlink dir を置くと、eslint が配下を 1 件も lint しない。
+  it('pages が存在しない Slidev のプロジェクトでは、空の配列を返す', async () => {
+    await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` ディレクトリがない Slidev のプロジェクトを渡した場合に、空の配列が返ることを確認します。')
+    const project = temporaryRoot('no-pages')
+    givenStepSync('pages の無い Slidev のプロジェクトがある', () => {
+      mkdirSync(project)
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
     thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
@@ -122,42 +122,42 @@ describe('listSkippedSymlinkPageDirectories', () => {
 
   it('symlink を含まない pages では、空の配列を返す', async () => {
     await explains('`listSkippedSymlinkPageDirectories` のテストです。実際のサブディレクトリだけがある `pages` を渡した場合に、空の配列が返ることを確認します。')
-    const talk = makeTalk('plain')
+    const project = makeProject('plain')
     givenStepSync('実際のサブディレクトリだけの pages がある', () => {
-      mkdirSync(path.join(talk, 'pages', 'sub'))
-      writeFileSync(path.join(talk, 'pages', 'sub', 'a.md'), 'x')
+      mkdirSync(path.join(project, 'pages', 'sub'))
+      writeFileSync(path.join(project, 'pages', 'sub', 'a.md'), 'x')
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
     thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
   })
 
-  it('リンク先がディレクトリの symlink は、talk-dir からの相対パスで返す', async () => {
-    await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` の下に、外部のディレクトリを指す symlink がある場合に、`pages/sub` のような talk-dir からの相対パスが返ることを確認します。')
-    const talk = makeTalk('symlinked')
+  it('リンク先がディレクトリの symlink は、Slidev のプロジェクトからの相対パスで返す', async () => {
+    await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` の下に、外部のディレクトリを指す symlink がある場合に、`pages/sub` のような Slidev のプロジェクトからの相対パスが返ることを確認します。')
+    const project = makeProject('symlinked')
     const external = temporaryRoot('external')
     givenStepSync('外部のディレクトリを指す symlink が置かれている', () => {
       mkdirSync(external)
-      symlinkSync(external, path.join(talk, 'pages', 'sub'), 'dir')
+      symlinkSync(external, path.join(project, 'pages', 'sub'), 'dir')
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('talk-dir からの相対パスになる', () => {
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
+    thenStepSync('Slidev のプロジェクトからの相対パスになる', () => {
       expect(skipped).toStrictEqual([path.join('pages', 'sub')])
     })
   })
 
   it('実際のサブディレクトリは再帰して探索し、その中の symlink のディレクトリも検出する', async () => {
     await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages/deep` の中に symlink のディレクトリがある場合に、`pages/deep/sub` が返ることを確認します。')
-    const talk = makeTalk('nested')
+    const project = makeProject('nested')
     const external = temporaryRoot('external-nested')
     givenStepSync('サブディレクトリの中に symlink が置かれている', () => {
       mkdirSync(external)
-      mkdirSync(path.join(talk, 'pages', 'deep'))
-      symlinkSync(external, path.join(talk, 'pages', 'deep', 'sub'), 'dir')
+      mkdirSync(path.join(project, 'pages', 'deep'))
+      symlinkSync(external, path.join(project, 'pages', 'deep', 'sub'), 'dir')
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('talk-dir からの相対パスになる', () => {
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
+    thenStepSync('Slidev のプロジェクトからの相対パスになる', () => {
       expect(skipped).toStrictEqual([path.join('pages', 'deep', 'sub')])
     })
   })
@@ -166,13 +166,13 @@ describe('listSkippedSymlinkPageDirectories', () => {
   // lint される側は integration/commands/slide-lint.test.ts のトポロジ D が固定する。
   it('リンク先がファイルの symlink は、報告しない', async () => {
     await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` の下に、ファイルを指す symlink だけがある場合に、eslint はそのファイルを lint するため、空の配列が返ることを確認します。')
-    const talk = makeTalk('linked-file')
+    const project = makeProject('linked-file')
     const externalFile = temporaryRoot('external.md')
     givenStepSync('ファイルを指す symlink が置かれている', () => {
       writeFileSync(externalFile, 'x')
-      symlinkSync(externalFile, path.join(talk, 'pages', 'linked.md'), 'file')
+      symlinkSync(externalFile, path.join(project, 'pages', 'linked.md'), 'file')
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
     thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
@@ -180,11 +180,11 @@ describe('listSkippedSymlinkPageDirectories', () => {
 
   it('リンク先が存在しない symlink は、報告しない', async () => {
     await explains('`listSkippedSymlinkPageDirectories` のテストです。`pages` の下に、存在しないパスを指す symlink がある場合に、空の配列が返ることを確認します。')
-    const talk = makeTalk('dangling-link')
+    const project = makeProject('dangling-link')
     givenStepSync('リンク先の無い symlink が置かれている', () => {
-      symlinkSync(temporaryRoot('gone'), path.join(talk, 'pages', 'dangling'), 'dir')
+      symlinkSync(temporaryRoot('gone'), path.join(project, 'pages', 'dangling'), 'dir')
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
     thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
@@ -192,15 +192,15 @@ describe('listSkippedSymlinkPageDirectories', () => {
 
   it('symlink のディレクトリが複数ある場合は、名前順に並べて返す', async () => {
     await explains('`listSkippedSymlinkPageDirectories` のテストです。`zeta`・`alpha`・`mid` の順に作成した symlink のディレクトリが、`alpha`・`mid`・`zeta` の順に返ることを確認します。')
-    const talk = makeTalk('sorted')
+    const project = makeProject('sorted')
     const external = temporaryRoot('external-sorted')
     givenStepSync('zeta・alpha・mid の順に symlink が置かれている', () => {
       mkdirSync(external)
       for (const name of ['zeta', 'alpha', 'mid']) {
-        symlinkSync(external, path.join(talk, 'pages', name), 'dir')
+        symlinkSync(external, path.join(project, 'pages', name), 'dir')
       }
     })
-    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
+    const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(project))
     thenStepSync('名前順に並ぶ', () => {
       expect(skipped).toStrictEqual([
         path.join('pages', 'alpha'),

@@ -15,7 +15,7 @@ import {
   isRuntimeLayerInstalled,
   pluginDependencyRoot,
   resolveDependency,
-  resolveTalkDirectoryNodeModules,
+  resolveProjectDirectoryNodeModules,
   runtimeDependencyRoot,
   runtimeInstallStampPath,
   themeStoreRoot,
@@ -246,11 +246,11 @@ describe('resolvePluginRoot', () => {
   })
 })
 
-describe('resolveTalkDirectoryNodeModules', () => {
-  // talk-dir の symlink 先。create / sync が deps で受けた依存ルートと食い違わせないため、引数で受ける。
+describe('resolveProjectDirectoryNodeModules', () => {
+  // Slidev のプロジェクトの symlink 先。create / sync が deps で受けた依存ルートと食い違わせないため、引数で受ける。
   // create / sync が deps 経由で受け取った値と食い違わせないため。
   it('引数の依存ルートを優先し、プラグインルートは見ない', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。依存ルートを引数で渡した場合に、プラグインルートは参照せず、引数の依存ルートの `node_modules` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。依存ルートを引数で渡した場合に、プラグインルートは参照せず、引数の依存ルートの `node_modules` を返すことを確認します。')
     const pluginRoot = givenStepSync('引数にする依存ルートと、別のプラグインルートと永続層', () => {
       const pluginRoot = createRoot('plugin')
       stubPluginRoot(temporaryRoot('other'))
@@ -258,7 +258,7 @@ describe('resolveTalkDirectoryNodeModules', () => {
       return pluginRoot
     })
 
-    const directory = whenStepSync('その依存ルートを引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(pluginRoot))
+    const directory = whenStepSync('その依存ルートを引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(pluginRoot))
 
     thenStepSync('引数の依存ルートの node_modules を返す', () => {
       expect(directory).toBe(path.join(pluginRoot, 'node_modules'))
@@ -266,10 +266,10 @@ describe('resolveTalkDirectoryNodeModules', () => {
   })
 
   it('プラグインルートに node_modules が存在しなければ、永続層の node_modules を返す', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。単体配布のようにプラグインルートに依存がなく、永続層だけにある場合は、永続層の `node_modules` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。単体配布のようにプラグインルートに依存がなく、永続層だけにある場合は、永続層の `node_modules` を返すことを確認します。')
     const runtime = givenStepSync('依存のある永続層だけ', () => createRuntimeRoot())
 
-    const directory = whenStepSync('プラグインルートに依存のない配布先を引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(temporaryRoot('dist-pkg')))
+    const directory = whenStepSync('プラグインルートに依存のない配布先を引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(temporaryRoot('dist-pkg')))
 
     thenStepSync('永続層の node_modules を返す', () => {
       expect(directory).toBe(path.join(runtime, 'node_modules'))
@@ -279,14 +279,14 @@ describe('resolveTalkDirectoryNodeModules', () => {
   it('node_modules が存在しても代表のパッケージを解決できなければ、次の候補のルートを使う', async () => {
     // npm が版衝突で `<配布パッケージ>/node_modules` を掘った場合。存在だけで選ぶと
     // symlink が依存を含まないツリーを指し、ツールが永続層へ install した実体と食い違う。
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。プラグインルートの `node_modules` が空で、永続層に依存がある場合に、存在だけで選ばず、永続層の `node_modules` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。プラグインルートの `node_modules` が空で、永続層に依存がある場合に、存在だけで選ばず、永続層の `node_modules` を返すことを確認します。')
     const { pluginRoot, runtime } = givenStepSync('依存の引けない浅い node_modules と、依存のある永続層', () => {
       const pluginRoot = createEmptyRoot('plugin-shallow')
       const runtime = createRuntimeRoot()
       return { pluginRoot, runtime }
     })
 
-    const directory = whenStepSync('浅い node_modules を引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(pluginRoot))
+    const directory = whenStepSync('浅い node_modules を引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(pluginRoot))
 
     thenStepSync('存在だけで選ばず、次の候補の永続層の node_modules を返す', () => {
       expect(directory).toBe(path.join(runtime, 'node_modules'))
@@ -294,13 +294,13 @@ describe('resolveTalkDirectoryNodeModules', () => {
   })
 
   it('どの候補でも代表のパッケージを解決できなければ、undefined を返す', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。プラグインルートの `node_modules` が空で、永続層も存在しない場合に、`undefined` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。プラグインルートの `node_modules` が空で、永続層も存在しない場合に、`undefined` を返すことを確認します。')
     const pluginRoot = givenStepSync('依存の引けない空の node_modules と、空のデータ置き場', () => {
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
       return createEmptyRoot('plugin-empty')
     })
 
-    const directory = whenStepSync('talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(pluginRoot))
+    const directory = whenStepSync('Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(pluginRoot))
 
     thenStepSync('undefined を返す', () => {
       expect(directory).toBeUndefined()
@@ -309,7 +309,7 @@ describe('resolveTalkDirectoryNodeModules', () => {
 
   it('データ置き場を決められなければ、永続層を候補に入れず、プラグインルートだけを使う', async () => {
     // 場所を決められない永続層を候補に混ぜると undefined を join して不正なパスを掘る。
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。データ置き場を決められない場合に、プラグインルートに依存があればその `node_modules` を返し、なければ `undefined` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。データ置き場を決められない場合に、プラグインルートに依存があればその `node_modules` を返し、なければ `undefined` を返すことを確認します。')
     const { pluginRoot, emptyRoot } = givenStepSync('依存のあるプラグインルートと、依存の引けない空のルートがあり、データ置き場を決められない状態', () => {
       const pluginRoot = createRoot('plugin-only')
       const emptyRoot = createEmptyRoot('plugin-empty-no-home')
@@ -317,9 +317,9 @@ describe('resolveTalkDirectoryNodeModules', () => {
       return { pluginRoot, emptyRoot }
     })
 
-    const directories = whenStepSync('それぞれのルートを引数に、talk-dir の node_modules を求める', () => ({
-      withPackages: resolveTalkDirectoryNodeModules(pluginRoot),
-      empty: resolveTalkDirectoryNodeModules(emptyRoot),
+    const directories = whenStepSync('それぞれのルートを引数に、Slidev のプロジェクトの node_modules を求める', () => ({
+      withPackages: resolveProjectDirectoryNodeModules(pluginRoot),
+      empty: resolveProjectDirectoryNodeModules(emptyRoot),
     }))
 
     thenStepSync('依存のあるルートだけが使われ、空のルートは undefined になる', () => {
@@ -342,14 +342,14 @@ function createWorkspace(packages: readonly string[]): { repository: string, plu
 
 describe('開発ツリーの workspace root', () => {
   it('上位の workspace が対象のルートを packages に含む場合は、その workspace の node_modules を返す', async () => {
-    await explains('開発ツリーの workspace root を使う場合の `resolveTalkDirectoryNodeModules` のテストです。上位の `packages` が `plugins/pecot-visual` を含むと、その上位の `node_modules` を返すことを確認します。')
+    await explains('開発ツリーの workspace root を使う場合の `resolveProjectDirectoryNodeModules` のテストです。上位の `packages` が `plugins/pecot-visual` を含むと、その上位の `node_modules` を返すことを確認します。')
     const { repository, plugin } = givenStepSync('plugins/pecot-visual を packages に含む上位の workspace', () => {
       const { repository, plugin } = createWorkspace(['libs/*', 'plugins/pecot-visual'])
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('no-data'))
       return { repository, plugin }
     })
 
-    const directory = whenStepSync('対象のルートを引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(plugin))
+    const directory = whenStepSync('対象のルートを引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(plugin))
 
     thenStepSync('上位の workspace の node_modules を返す', () => {
       expect(directory).toBe(path.join(repository, 'node_modules'))
@@ -357,10 +357,10 @@ describe('開発ツリーの workspace root', () => {
   })
 
   it('packages に glob を指定した場合も、対象のルートに一致すれば、その workspace を使う', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。上位の `packages` が `plugins/*` のような glob で、対象のルートと一致すると、その上位の `node_modules` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。上位の `packages` が `plugins/*` のような glob で、対象のルートと一致すると、その上位の `node_modules` を返すことを確認します。')
     const { repository, plugin } = givenStepSync('packages が plugins/* の glob の上位の workspace', () => createWorkspace(['plugins/*']))
 
-    const directory = whenStepSync('対象のルートを引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(plugin))
+    const directory = whenStepSync('対象のルートを引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(plugin))
 
     thenStepSync('上位の workspace の node_modules を返す', () => {
       expect(directory).toBe(path.join(repository, 'node_modules'))
@@ -368,14 +368,14 @@ describe('開発ツリーの workspace root', () => {
   })
 
   it('対象のルートを含まない上位の workspace は使わず、undefined を返す', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。上位の `packages` が `other/*` で対象のルートを含まない場合は、その `node_modules` を使わず `undefined` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。上位の `packages` が `other/*` で対象のルートを含まない場合は、その `node_modules` を使わず `undefined` を返すことを確認します。')
     const plugin = givenStepSync('packages が other/* で、対象のルートを含まない上位の workspace', () => {
       const { plugin } = createWorkspace(['other/*'])
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('no-data'))
       return plugin
     })
 
-    const directory = whenStepSync('対象のルートを引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(plugin))
+    const directory = whenStepSync('対象のルートを引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(plugin))
 
     thenStepSync('undefined を返す', () => {
       expect(directory).toBeUndefined()
@@ -383,14 +383,14 @@ describe('開発ツリーの workspace root', () => {
   })
 
   it('packages から除外されたルートは、その workspace を使わず、undefined を返す', async () => {
-    await explains('`resolveTalkDirectoryNodeModules` のテストです。上位の `packages` に `!plugins/pecot-visual` のような除外の指定がある場合に、その `node_modules` を使わず `undefined` を返すことを確認します。')
+    await explains('`resolveProjectDirectoryNodeModules` のテストです。上位の `packages` に `!plugins/pecot-visual` のような除外の指定がある場合に、その `node_modules` を使わず `undefined` を返すことを確認します。')
     const plugin = givenStepSync('対象のルートを否定の指定（plugins/pecot-visual）で除外した上位の workspace', () => {
       const { plugin } = createWorkspace(['plugins/*', '!plugins/pecot-visual'])
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('no-data'))
       return plugin
     })
 
-    const directory = whenStepSync('対象のルートを引数に、talk-dir の node_modules を求める', () => resolveTalkDirectoryNodeModules(plugin))
+    const directory = whenStepSync('対象のルートを引数に、Slidev のプロジェクトの node_modules を求める', () => resolveProjectDirectoryNodeModules(plugin))
 
     thenStepSync('undefined を返す', () => {
       expect(directory).toBeUndefined()

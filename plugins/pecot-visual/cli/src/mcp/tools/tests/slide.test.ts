@@ -146,10 +146,10 @@ function makeThemeSpec(): string {
 }
 
 /**
-slides.md だけを持つ talk-dir。sync / convert の対象として最小構成。
+slides.md だけを持つ Slidev のプロジェクト。sync / convert の対象として最小構成。
 テーマを参照しない形 (theme 無し)。
 */
-function makeTalkDirectory(name: string, slidesContent = '---\ntitle: デモ\n---\n\n# hello\n'): string {
+function makeProjectDirectory(name: string, slidesContent = '---\ntitle: デモ\n---\n\n# hello\n'): string {
   const directory = temporaryRoot(name)
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, 'slides.md'), slidesContent, 'utf8')
@@ -157,10 +157,10 @@ function makeTalkDirectory(name: string, slidesContent = '---\ntitle: デモ\n--
 }
 
 /**
-テーマを参照する talk-dir。lint が宣言を読むため、node_modules にテーマ (fixture) を張る。
+テーマを参照する Slidev のプロジェクト。lint が宣言を読むため、node_modules にテーマ (fixture) を張る。
 */
-function makeThemedTalkDirectory(name: string): string {
-  const directory = makeTalkDirectory(name, `---\ntheme: ${THEME_NAME}\ntitle: デモ\n---\n\n# hello\n`)
+function makeThemedProjectDirectory(name: string): string {
+  const directory = makeProjectDirectory(name, `---\ntheme: ${THEME_NAME}\ntitle: デモ\n---\n\n# hello\n`)
   writeFileSync(
     path.join(directory, 'package.json'),
     JSON.stringify({ name, dependencies: { [THEME_NAME]: 'file:../theme' } }),
@@ -429,7 +429,7 @@ describe('slide_sync', () => {
 
   it('テーマを張り直すと、message と data にテーマの name と spec を載せる', async () => {
     await explains('`slide_sync` ツールの成功の結果のテストです。テーマを張り直した場合に、本文と結果にテーマの名前と取得元を含めることを確認します。')
-    const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-migrated'))
+    const project = givenStepSync('テーマを参照する Slidev のプロジェクトを作ってある', () => makeThemedProjectDirectory('talk-migrated'))
     const spec = 'git+https://example.com/org/theme.git#v1.0.1'
     const directory = '/store/abc/v1.0.1/package'
     const tool = givenStepSync('テーマを張り直したと返す依存のテストダブルで slide_sync を組み立ててある', () => slideSyncTool(() => ({
@@ -442,12 +442,12 @@ describe('slide_sync', () => {
       }),
     })))
 
-    const result = await whenStep('slide_sync を呼ぶ', async () => call(tool, { dir: talk }))
+    const result = await whenStep('slide_sync を呼ぶ', async () => call(tool, { dir: project }))
     const structured = structuredOf(result)
 
     thenStepSync('エラーが無く、文に同期の成功とテーマの名前・取得元が含まれる', () => {
       expect(structured).not.toHaveProperty('kind')
-      expect(textOf(sentenceOf(result))).toBe(`slide_sync: succeeded (${talk}); theme: ${THEME_NAME} (${spec})`)
+      expect(textOf(sentenceOf(result))).toBe(`slide_sync: succeeded (${project}); theme: ${THEME_NAME} (${spec})`)
     })
     thenStepSync('結果の data に、テーマの名前・取得元・ディレクトリが載る', () => {
       expect(dataOf(result)).toMatchObject({
@@ -457,19 +457,19 @@ describe('slide_sync', () => {
     })
   })
 
-  it('slides.md がないディレクトリを渡すと、not-talk-dir のエラーを返す', async () => {
-    await explains('`slide_sync` ツールの対象のディレクトリの検証のテストです。`slides.md` を持たないディレクトリを指定した場合に、`not-talk-dir` のエラーを返すことを確認します。')
-    const notTalk = givenStepSync('slides.md の無いディレクトリを作ってある', () => {
-      const notTalk = temporaryRoot('not-talk')
-      mkdirSync(notTalk, { recursive: true })
-      return notTalk
+  it('slides.md がないディレクトリを渡すと、not-slidev-project のエラーを返す', async () => {
+    await explains('`slide_sync` ツールの対象のディレクトリの検証のテストです。`slides.md` を持たないディレクトリを指定した場合に、`not-slidev-project` のエラーを返すことを確認します。')
+    const notProject = givenStepSync('slides.md の無いディレクトリを作ってある', () => {
+      const notProject = temporaryRoot('not-talk')
+      mkdirSync(notProject, { recursive: true })
+      return notProject
     })
 
-    const result = await whenStep('slides.md の無いディレクトリで slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: notTalk }))
+    const result = await whenStep('slides.md の無いディレクトリで slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: notProject }))
 
-    thenStepSync('not-talk-dir のエラーが slide.sync.error の event で返る', () => {
+    thenStepSync('not-slidev-project のエラーが slide.sync.error の event で返る', () => {
       expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'not-talk-dir' })
+      expect(structuredOf(result)).toMatchObject({ event: 'slide.sync.error', kind: 'not-slidev-project' })
     })
   })
 })
@@ -488,12 +488,12 @@ describe('slide_lint', () => {
 
   it('違反がなければ、outcome が clean の slide.lint.done を返す', async () => {
     await explains('`slide_lint` ツールの lint に違反がない場合のテストです。eslint の結果が違反なしの場合に、エラーにはせず、`event` が `slide.lint.done`、`outcome` が `clean` の結果を返すことを確認します。')
-    const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-clean'))
+    const slidevProject = givenStepSync('テーマを参照する Slidev のプロジェクトを作ってある', () => makeThemedProjectDirectory('talk-clean'))
     const eslint = givenStepSync('違反ゼロを返す eslint のテストダブルを用意してある', () => fakeEslint(0, [
-      { filePath: path.join(talk, 'slides.md'), errorCount: 0, warningCount: 0, messages: [] },
+      { filePath: path.join(slidevProject, 'slides.md'), errorCount: 0, warningCount: 0, messages: [] },
     ]))
 
-    const result = await whenStep('違反の無い talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(eslint), { dir: talk }))
+    const result = await whenStep('違反の無い Slidev のプロジェクトで slide_lint を呼ぶ', async () => call(createLintTool(eslint), { dir: slidevProject }))
     const structured = structuredOf(result)
 
     thenStepSync('エラーが無く、event が slide.lint.done で outcome が clean になる', () => {
@@ -504,17 +504,17 @@ describe('slide_lint', () => {
 
   it('違反があっても、エラーにせず outcome が violations の結果を返す', async () => {
     await explains('`slide_lint` ツールの lint に違反がある場合のテストです。eslint が違反を報告した場合に、違反の検出自体は成功として扱い、`slide.lint.violations` と `errorCount` を返すことを確認します。')
-    const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-violations'))
+    const slidevProject = givenStepSync('テーマを参照する Slidev のプロジェクトを作ってある', () => makeThemedProjectDirectory('talk-violations'))
     const eslint = givenStepSync('no-missing-page の違反を 1 件返す eslint のテストダブルを用意してある', () => fakeEslint(1, [
       {
-        filePath: path.join(talk, 'slides.md'),
+        filePath: path.join(slidevProject, 'slides.md'),
         errorCount: 1,
         warningCount: 0,
         messages: [{ ruleId: 'slidev-pages-lint/no-missing-page', message: '幽霊 src', line: 3, column: 1 }],
       },
     ]))
 
-    const result = await whenStep('違反のある talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(eslint), { dir: talk }))
+    const result = await whenStep('違反のある Slidev のプロジェクトで slide_lint を呼ぶ', async () => call(createLintTool(eslint), { dir: slidevProject }))
     const structured = structuredOf(result)
 
     thenStepSync('違反の検出がエラーにならない', () => {
@@ -532,32 +532,32 @@ describe('slide_lint', () => {
     })
   })
 
-  it('slides.md の無いディレクトリは、eslint を起動せず not-talk-dir の失敗を返す', async () => {
-    await explains('`slide_lint` ツールの対象のディレクトリの検証のテストです。`slides.md` を持たないディレクトリを指定した場合に、eslint を起動せず、`not-talk-dir` のエラーを返すことを確認します。')
-    const notTalk = givenStepSync('slides.md の無いディレクトリを作ってある', () => {
-      const notTalk = temporaryRoot('lint-not-talk')
-      mkdirSync(notTalk, { recursive: true })
-      return notTalk
+  it('slides.md の無いディレクトリは、eslint を起動せず not-slidev-project の失敗を返す', async () => {
+    await explains('`slide_lint` ツールの対象のディレクトリの検証のテストです。`slides.md` を持たないディレクトリを指定した場合に、eslint を起動せず、`not-slidev-project` のエラーを返すことを確認します。')
+    const notProject = givenStepSync('slides.md の無いディレクトリを作ってある', () => {
+      const notProject = temporaryRoot('lint-not-talk')
+      mkdirSync(notProject, { recursive: true })
+      return notProject
     })
     const eslint = givenStepSync('呼ばれた回数を数える eslint のテストダブルを用意してある', () => countingEslint())
 
-    const result = await whenStep('slides.md の無いディレクトリで slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: notTalk }))
+    const result = await whenStep('slides.md の無いディレクトリで slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: notProject }))
 
-    thenStepSync('not-talk-dir のエラーが slide.lint.error の event で返る', () => {
+    thenStepSync('not-slidev-project のエラーが slide.lint.error の event で返る', () => {
       expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.lint.error', kind: 'not-talk-dir' })
+      expect(structuredOf(result)).toMatchObject({ event: 'slide.lint.error', kind: 'not-slidev-project' })
     })
     thenStepSync('eslint を起動していない', () => {
       expect(eslint.calls()).toBe(0)
     })
   })
 
-  it('テーマを参照しない talk-dir は、eslint を起動せず theme-none の失敗を返す', async () => {
-    await explains('`slide_lint` ツールのテーマの検証のテストです。テーマを参照しない talk-dir の場合に、eslint を起動せず、`theme-none` のエラーを返すことを確認します。')
-    const talk = givenStepSync('theme: none の slides.md を持つ talk-dir を作ってある', () => makeTalkDirectory('lint-theme-none', '---\ntheme: none\ntitle: デモ\n---\n\n# hello\n'))
+  it('テーマを参照しない Slidev のプロジェクトは、eslint を起動せず theme-none の失敗を返す', async () => {
+    await explains('`slide_lint` ツールのテーマの検証のテストです。テーマを参照しない Slidev のプロジェクトの場合に、eslint を起動せず、`theme-none` のエラーを返すことを確認します。')
+    const slidevProject = givenStepSync('theme: none の slides.md を持つ Slidev のプロジェクトを作ってある', () => makeProjectDirectory('lint-theme-none', '---\ntheme: none\ntitle: デモ\n---\n\n# hello\n'))
     const eslint = givenStepSync('呼ばれた回数を数える eslint のテストダブルを用意してある', () => countingEslint())
 
-    const result = await whenStep('theme: none の talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: talk }))
+    const result = await whenStep('theme: none の Slidev のプロジェクトで slide_lint を呼ぶ', async () => call(createLintTool(eslint.runner), { dir: slidevProject }))
 
     thenStepSync('theme-none のエラーが slide.lint.error の event で返る', () => {
       expect(result.isError).toBe(true)
@@ -570,7 +570,7 @@ describe('slide_lint', () => {
 
   it('eslint が異常終了すると実行失敗として返り、stderr 抜粋が message に載る', async () => {
     await explains('`slide_lint` ツールの eslint の異常終了のテストです。eslint が終了コード 2 で終了した場合に、`eslint-failed` のエラーを返し、本文に標準エラー出力の抜粋が含まれることを確認します。')
-    const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-eslint-broken'))
+    const slidevProject = givenStepSync('テーマを参照する Slidev のプロジェクトを作ってある', () => makeThemedProjectDirectory('talk-eslint-broken'))
     const broken = givenStepSync('終了コード 2 と config error を返す eslint のテストダブルを用意してある', (): EslintRunner => ({
       run: () => Promise.resolve({
         exitCode: 2,
@@ -581,7 +581,7 @@ describe('slide_lint', () => {
       }),
     }))
 
-    const result = await whenStep('eslint が異常終了する状態で slide_lint を呼ぶ', async () => call(createLintTool(broken), { dir: talk }))
+    const result = await whenStep('eslint が異常終了する状態で slide_lint を呼ぶ', async () => call(createLintTool(broken), { dir: slidevProject }))
     const structured = structuredOf(result)
 
     thenStepSync('eslint-failed のエラーが返り、文に eslint の設定エラーの抜粋が含まれる', () => {
@@ -610,7 +610,7 @@ describe('slide_convert', () => {
   it('変換に成功すると slide.convert.done を data に載せ、出力 PPTX を output に返す', async () => {
     await explains('`slide_convert` ツールの成功時の結果のテストです。変換が成功した場合は、`slide.convert.done` と出力した PPTX のパスを返し、警告・所要時間・キャッシュの情報も含めることを確認します。')
 
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-ok'))
+    const project = givenStepSync('slides.md だけの Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-ok'))
     const out = temporaryRoot('out', 'deck.pptx')
 
     const result = await whenStep('出力先を指定して slide_convert を呼ぶ', async () => call(createConvertTool(fakePipeline()), { project_dir: project, out_path: out }))
@@ -642,7 +642,7 @@ describe('slide_convert', () => {
 
   it('工程と変換の件数・割合を reportProgress へ順に流す (#1160)', async () => {
     await explains('`slide_convert` ツールの進捗の通知のテストです。変換の工程と、スライドの変換の件数・割合が、`reportProgress` へ順に渡されることを確認します。')
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-progress'))
+    const project = givenStepSync('slides.md だけの Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-progress'))
     const out = temporaryRoot('out', 'progress.pptx')
     const messages: string[] = []
 
@@ -670,7 +670,7 @@ describe('slide_convert', () => {
 
   it('省略可能なパラメータを全て指定しても CLI の option へ写る', async () => {
     await explains('`slide_convert` ツールの省略できる引数のテストです。省略できる引数をすべて指定した場合に、エラーにならず、`cache: false` が変換の処理の `cacheSkipRead` へ渡ることを確認します。')
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-full'))
+    const project = givenStepSync('slides.md だけの Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-full'))
     const out = temporaryRoot('out', 'full.pptx')
     const pipeline = fakePipeline()
 
@@ -694,7 +694,7 @@ describe('slide_convert', () => {
 
   it('out_path 省略時は slides.md の title から既定の出力先を決める', async () => {
     await explains('`slide_convert` ツールの出力先の既定値のテストです。`out_path` を省略した場合に、`slides.md` の `title` から `pptx/` 配下の出力先が決まることを確認します。')
-    const project = givenStepSync('title が「デモ資料」の slides.md を持つ talk-dir を作ってある', () => makeTalkDirectory('convert-default-out', '---\ntitle: デモ資料\n---\n\n# hello\n'))
+    const project = givenStepSync('title が「デモ資料」の slides.md を持つ Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-default-out', '---\ntitle: デモ資料\n---\n\n# hello\n'))
 
     const result = await whenStep('out_path を省略して slide_convert を呼ぶ', async () => call(createConvertTool(fakePipeline()), { project_dir: project }))
     const expected = path.join(project, 'pptx', 'デモ資料.pptx')
@@ -706,7 +706,7 @@ describe('slide_convert', () => {
 
   it('変換の処理が失敗すると、pptx-convert-failed のエラーと診断を返す', async () => {
     await explains('`slide_convert` ツールの変換に失敗した場合のテストです。変換の処理が失敗を返した場合に、`pptx-convert-failed` のエラーと、失敗した内容の一覧を返すことを確認します。')
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-fail'))
+    const project = givenStepSync('slides.md だけの Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-fail'))
 
     const result = await whenStep('失敗する変換の処理で slide_convert を呼ぶ', async () => call(createConvertTool(failingPipeline()), {
       project_dir: project,
@@ -728,7 +728,7 @@ describe('slide_convert', () => {
 
   it('クライアントのキャンセルで pipeline が止まり、PPTX を書かずに cancelled で返る (#1228)', async () => {
     await explains('`slide_convert` ツールのキャンセルのテストです。クライアントがキャンセルした場合に、変換の処理を止め、PPTX を書き出さず、`cancelled` のエラーを返すことを確認します。')
-    const project = givenStepSync('slides.md だけの talk-dir を作ってある', () => makeTalkDirectory('convert-cancel'))
+    const project = givenStepSync('slides.md だけの Slidev のプロジェクトを作ってある', () => makeProjectDirectory('convert-cancel'))
     const out = temporaryRoot('out', 'cancel.pptx')
     const controller = new AbortController()
     let received: AbortSignal | undefined

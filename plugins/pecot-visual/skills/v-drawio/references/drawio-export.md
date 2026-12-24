@@ -7,16 +7,16 @@ Step 3 で、v-diagram-creator に渡すテーマを決めるときと、v-diagr
 - `input_path`: 入力 `.drawio` ファイルの絶対パス
 - `out_path`: 表示用 HTML（`.html`）の絶対パス（例: `<file.drawio>.html`）。ダブルクリックすると既定ブラウザで開き、draw.io へリダイレクトする。
   省略すると応答の `url` に URL 本体が載ってコンテキストに入るので、必ず指定する
-- `theme`: 任意。テーマの指定で、talk-dir のパス・`git+https://...#<tag>`・`file:<path>` のどれか。
+- `theme`: 任意。テーマの指定で、Slidev のプロジェクトのパス・`git+https://...#<tag>`・`file:<path>` のどれか。
   図の書体と文字サイズ（5 段）の確認に使う宣言を、次の優先順で決める。
   1. `theme`
-  2. 図の祖先の talk-dir（図がその `public/` の下にあるとき）
+  2. 図の祖先の Slidev のプロジェクト（図がその `public/` の下にあるとき）
   3. 既定値（書体 `sans-serif`）
 
   書体は常に確かめ、5 段のサイズはテーマが決まったときだけ確かめる。総称 `monospace` を含む書体の並びは書体の確認の対象外にする。
-  talk-dir の中の図は `pecot-visual` サーバの `slide_theme` の `declaration.fonts`（`body`・`eastAsian`）と `fontSizes` の値で描く。
-  図を talk-dir の `public/` の下に置くときは、図の位置からテーマが決まるので、`theme` を渡さない。
-  既定の出力先（`.pecotv/work/drawio/`）は talk-dir の外にある。外に置くスライド用の図だけ、`theme` に talk-dir を渡す
+  Slidev のプロジェクトの中の図は、`pecot-visual` サーバの `slide_theme` の結果の値で描く。使う値は `declaration.fonts`（`body`・`eastAsian`）と `fontSizes`。
+  図を Slidev のプロジェクトの `public/` の下に置くときは、図の位置からテーマが決まるので、`theme` を渡さない。
+  既定の出力先（`.pecotv/work/drawio/`）は Slidev のプロジェクトの外にある。外に置くスライド用の図だけ、`theme` に Slidev のプロジェクトを渡す
 - `png`: 既定は `true`。`out_path` の拡張子を `.png` に置換した兄弟ファイルへ、実描画 PNG を同時に出力する。PNG が不要なときだけ `false` にする
 
 `out_path` の親ディレクトリは自動で作成される。

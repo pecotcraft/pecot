@@ -31,12 +31,12 @@ import {
 } from '../../../src/commands/slidev-project/sync.js'
 import type { SlideSyncDependencies } from '../../../src/commands/slidev-project/sync.js'
 import { runSlideCreate } from '../../../src/commands/slidev-project/create.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../../../src/commands/slidev-project/linked-theme.js'
-import { makeStream } from '../../_helpers/talk-directory.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../src/commands/slidev-project/linked-theme.js'
+import { makeStream } from '../../_helpers/project-directory.js'
 import { copyFixtureTheme } from '../../_helpers/theme-fixtures.js'
 import { FIXTURE_THEME_NAME } from '../../_helpers/theme-repository.js'
 import { readOutput } from '../../_helpers/attach.js'
-import type { CapturedStream } from '../../_helpers/talk-directory.js'
+import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 
@@ -75,10 +75,10 @@ function withoutGeneratedFiles(snapshot: ReadonlyMap<string, string>): Map<strin
   return new Map([...snapshot].filter(([name]) => name !== 'vite.config.ts' && name !== 'start.mjs'))
 }
 
-async function createThemedTalk(): Promise<string> {
-  const talk = path.join(state.temporaryRoot, 'themed')
+async function createThemedProject(): Promise<string> {
+  const project = path.join(state.temporaryRoot, 'themed')
   await runSlideCreate(
-    talk,
+    project,
     { theme: themeSpec(), force: false },
     {
       pluginRoot: PLUGIN_ROOT,
@@ -88,26 +88,26 @@ async function createThemedTalk(): Promise<string> {
       themeStoreRoot: () => path.join(state.temporaryRoot, 'store'),
     },
   )
-  return talk
+  return project
 }
 
 describe('executeSlideSync の node_modules', () => {
   it('旧形式の node_modules（symlink 1 本）は、実ディレクトリに置き換え、依存ルートの項目は削除しない', async () => {
     await explains('依存ルートへの symlink 1 本だった `node_modules` を同期する、テストです。2 回同期した場合に、`node_modules` が実ディレクトリになり、依存ルートの項目の数が変わらず、依存ルートの項目ごとのリンクが並ぶことを確認します。')
-    const talk = await givenStep('テーマを参照する talk-dir が slide_create で作られている', async () => await createThemedTalk())
+    const project = await givenStep('テーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createThemedProject())
     const dependencyNodeModules = DEPENDENCY_NODE_MODULES
     const itemsBefore = givenStepSync('依存ルートの項目の数が控えられている', () => readdirSync(dependencyNodeModules).length)
     const wasSymlink = givenStepSync('node_modules が依存ルートへの symlink 1 本に置き換えられている', () => {
-      rmSync(path.join(talk, 'node_modules'), { recursive: true, force: true })
-      symlinkSync(path.relative(talk, realpathSync(dependencyNodeModules)), path.join(talk, 'node_modules'), 'dir')
-      return lstatSync(path.join(talk, 'node_modules')).isSymbolicLink()
+      rmSync(path.join(project, 'node_modules'), { recursive: true, force: true })
+      symlinkSync(path.relative(project, realpathSync(dependencyNodeModules)), path.join(project, 'node_modules'), 'dir')
+      return lstatSync(path.join(project, 'node_modules')).isSymbolicLink()
     })
 
     const shapes = await whenStep('同期を 2 回続け、各回の node_modules の形を控える', async () => {
       const collected: { isDirectory: boolean, isSymbolicLink: boolean }[] = []
       for (let run = 0; run < 2; run += 1) {
-        await executeSlideSync(talk, plainDependencies())
-        const stat = lstatSync(path.join(talk, 'node_modules'))
+        await executeSlideSync(project, plainDependencies())
+        const stat = lstatSync(path.join(project, 'node_modules'))
         collected.push({ isDirectory: stat.isDirectory(), isSymbolicLink: stat.isSymbolicLink() })
       }
       return collected
@@ -122,7 +122,7 @@ describe('executeSlideSync の node_modules', () => {
     })
     thenStepSync('依存ルートの項目の数が変わらず、項目ごとのリンクが並ぶ', () => {
       expect(readdirSync(dependencyNodeModules).length).toBe(itemsBefore)
-      const linked = readdirSync(path.join(talk, 'node_modules')).filter(name => name !== '.pecotv-link.json')
+      const linked = readdirSync(path.join(project, 'node_modules')).filter(name => name !== '.pecotv-link.json')
       const expected = [...readdirSync(dependencyNodeModules).filter(name => !name.startsWith('.')), '.bin', FIXTURE_THEME_NAME]
       expect(linked.toSorted(compareStrings)).toStrictEqual(expected.toSorted(compareStrings))
     })
@@ -130,37 +130,37 @@ describe('executeSlideSync の node_modules', () => {
 
   it('同期を 2 回続けて実行しても、同じ項目が同じ向きにリンクされる', async () => {
     await explains('同期を繰り返した場合の、`node_modules` のテストです。同期を 2 回実行した場合に、`vue` のリンク先と `node_modules` の項目の一覧が、1 回目と変わらないことを確認します。')
-    const talk = await givenStep('テーマを参照する talk-dir が slide_create で作られている', async () => await createThemedTalk())
+    const project = await givenStep('テーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createThemedProject())
     await givenStep('1 回目の 同期が実行されている', async () => {
-      await executeSlideSync(talk, plainDependencies())
+      await executeSlideSync(project, plainDependencies())
     })
     const first = givenStepSync('1 回目の vue のリンク先と項目の一覧が控えられている', () => ({
-      target: readlinkSync(path.join(talk, 'node_modules', 'vue')),
-      items: readdirSync(path.join(talk, 'node_modules')).toSorted(compareStrings),
+      target: readlinkSync(path.join(project, 'node_modules', 'vue')),
+      items: readdirSync(path.join(project, 'node_modules')).toSorted(compareStrings),
     }))
     await whenStep('2 回目の 同期を実行する', async () => {
-      await executeSlideSync(talk, plainDependencies())
+      await executeSlideSync(project, plainDependencies())
     })
     thenStepSync('2 回目の vue のリンク先と項目の一覧が 1 回目と一致する', () => {
-      const target2 = readlinkSync(path.join(talk, 'node_modules', 'vue'))
+      const target2 = readlinkSync(path.join(project, 'node_modules', 'vue'))
       expect(first.target).toBe(target2)
-      expect(readdirSync(path.join(talk, 'node_modules')).toSorted(compareStrings)).toStrictEqual(first.items)
+      expect(readdirSync(path.join(project, 'node_modules')).toSorted(compareStrings)).toStrictEqual(first.items)
     })
   })
 
   it('node_modules が不正な絶対パスの symlink でも、実ディレクトリとして作り直す', async () => {
     await explains('不正な `node_modules` の同期のテストです。存在しない絶対パス `/abs/wrong` を指す symlink があった場合に、同期で実ディレクトリに作り直され、項目が相対パスのリンクになることを確認します。')
-    const talk = await givenStep('テーマを参照する talk-dir が slide_create で作られている', async () => await createThemedTalk())
+    const project = await givenStep('テーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createThemedProject())
     givenStepSync('node_modules が /abs/wrong への symlink に置き換わっている', () => {
-      rmSync(path.join(talk, 'node_modules'), { recursive: true, force: true })
-      symlinkSync('/abs/wrong', path.join(talk, 'node_modules'), 'dir')
+      rmSync(path.join(project, 'node_modules'), { recursive: true, force: true })
+      symlinkSync('/abs/wrong', path.join(project, 'node_modules'), 'dir')
     })
-    await whenStep('不正な symlink の talk-dir を同期する', async () => {
-      await executeSlideSync(talk, plainDependencies())
+    await whenStep('不正な symlink の Slidev のプロジェクトを同期する', async () => {
+      await executeSlideSync(project, plainDependencies())
     })
     thenStepSync('node_modules が実ディレクトリで、項目が相対パスのリンクになる', () => {
-      expect(lstatSync(path.join(talk, 'node_modules')).isDirectory()).toBe(true)
-      expect(readlinkSync(path.join(talk, 'node_modules', 'vue')).startsWith('/')).toBe(false)
+      expect(lstatSync(path.join(project, 'node_modules')).isDirectory()).toBe(true)
+      expect(readlinkSync(path.join(project, 'node_modules', 'vue')).startsWith('/')).toBe(false)
     })
   })
 })
@@ -211,10 +211,10 @@ describe('executeSlideSync の生成ファイル', () => {
 
   const storeRoot = (): string => path.join(state.temporaryRoot, 'store')
 
-  async function createTalk(url: string): Promise<string> {
-    const talk = path.join(state.temporaryRoot, 'versioned')
+  async function createProject(url: string): Promise<string> {
+    const project = path.join(state.temporaryRoot, 'versioned')
     await runSlideCreate(
-      talk,
+      project,
       { theme: `git+${url}#v1.0.0`, force: false },
       {
         pluginRoot: PLUGIN_ROOT,
@@ -224,7 +224,7 @@ describe('executeSlideSync の生成ファイル', () => {
         themeStoreRoot: storeRoot,
       },
     )
-    return talk
+    return project
   }
 
   function buildDependencies(): SlideSyncDependencies {
@@ -233,7 +233,7 @@ describe('executeSlideSync の生成ファイル', () => {
       stdout: asStream(makeStream()),
       stderr: asStream(makeStream()),
       // 取得の置き場を create と揃える。
-      ensureThemeLinked: directory => ensureTalkThemeLinked(directory, { ...linkedThemeDefaultDependencies(PLUGIN_ROOT), storeRoot }),
+      ensureThemeLinked: directory => ensureProjectThemeLinked(directory, { ...linkedThemeDefaultDependencies(PLUGIN_ROOT), storeRoot }),
     }
   }
 
@@ -264,8 +264,8 @@ describe('executeSlideSync の生成ファイル', () => {
   生成した設定を vite が設定を読むときと同じ関数で評価し、`resolve.dedupe` を取り出す。
   設定の読み込みは一時ファイルを作るため、スナップショットの比較の後に呼ぶ。
   */
-  async function loadDedupe(talk: string): Promise<unknown> {
-    const loaded = await loadConfigFromFile({ command: 'serve', mode: 'development' }, path.join(talk, 'vite.config.ts'), talk)
+  async function loadDedupe(project: string): Promise<unknown> {
+    const loaded = await loadConfigFromFile({ command: 'serve', mode: 'development' }, path.join(project, 'vite.config.ts'), project)
     const resolve: unknown = loaded === null ? undefined : Reflect.get(loaded.config, 'resolve')
     return isRecord(resolve) ? resolve['dedupe'] : undefined
   }
@@ -273,23 +273,23 @@ describe('executeSlideSync の生成ファイル', () => {
   it('テーマの版を上げて同期すると、vite.config.ts は変わらず、テーマが追加した peer が次の読み込みで dedupe に入る', async () => {
     await explains('テーマの版を `v1.0.0` から `v1.0.1` へ上げた場合の、`slide sync` のテストです。`vite.config.ts` と `node_modules` 以外のファイルが変わらず、`v1.0.1` が追加した `@vueuse/core` が `resolve.dedupe` に加わることを確認します。')
     const url = givenStepSync('v1.0.0 と v1.0.1 のタグを持つテーマのリポジトリがある', () => createThemeRepository())
-    const talk = await givenStep('v1.0.0 のテーマを参照する talk-dir が slide_create で作られている', async () => await createTalk(url))
-    const dedupeBefore = await givenStep('同期前の vite.config.ts の resolve.dedupe が読まれている', async () => await loadDedupe(talk))
-    const configPath = path.join(talk, 'vite.config.ts')
+    const project = await givenStep('v1.0.0 のテーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createProject(url))
+    const dedupeBefore = await givenStep('同期前の vite.config.ts の resolve.dedupe が読まれている', async () => await loadDedupe(project))
+    const configPath = path.join(project, 'vite.config.ts')
     const before = givenStepSync('package.json の版が v1.0.1 へ書き換えられ、同期前のファイルが控えられている', () => {
-      const packagePath = path.join(talk, 'package.json')
+      const packagePath = path.join(project, 'package.json')
       writeFileSync(packagePath, readFileSync(packagePath, 'utf8').replace('#v1.0.0', '#v1.0.1'), 'utf8')
-      return { config: readFileSync(configPath), files: snapshotOutsideNodeModules(talk) }
+      return { config: readFileSync(configPath), files: snapshotOutsideNodeModules(project) }
     })
 
-    await whenStep('版を上げた talk-dir を同期する', async () => {
-      await executeSlideSync(talk, buildDependencies())
+    await whenStep('版を上げた Slidev のプロジェクトを同期する', async () => {
+      await executeSlideSync(project, buildDependencies())
     })
-    const dedupeAfter = await whenStep('同期後の vite.config.ts の resolve.dedupe を読む', async () => await loadDedupe(talk))
+    const dedupeAfter = await whenStep('同期後の vite.config.ts の resolve.dedupe を読む', async () => await loadDedupe(project))
 
     thenStepSync('vite.config.ts と node_modules 以外のファイルが変わっていない', () => {
       expect(readFileSync(configPath).equals(before.config)).toBe(true)
-      expect(snapshotOutsideNodeModules(talk)).toStrictEqual(before.files)
+      expect(snapshotOutsideNodeModules(project)).toStrictEqual(before.files)
     })
     thenStepSync('同期前の dedupe は @slidev/client と vue だけで、同期後は v1.0.1 が追加した @vueuse/core が加わる', () => {
       expect(dedupeBefore).toStrictEqual(['@slidev/client', 'vue'])
@@ -297,21 +297,21 @@ describe('executeSlideSync の生成ファイル', () => {
     })
   }, 120_000)
 
-  it('生成ファイルが旧い内容の talk-dir を同期すると、本体の今の内容に書き直す', { timeout: 120_000 }, async () => {
-    await explains('生成ファイルが旧い内容の talk-dir に対する、`slide_sync` のテストです。`vite.config.ts` と `start.mjs` が本体の現在の内容に書き直され、`start.mjs` に実行権限が付き、ほかのファイルは変更されないことを確認します。')
+  it('生成ファイルが旧い内容の Slidev のプロジェクトを同期すると、本体の今の内容に書き直す', { timeout: 120_000 }, async () => {
+    await explains('生成ファイルが旧い内容の Slidev のプロジェクトに対する、`slide_sync` のテストです。`vite.config.ts` と `start.mjs` が本体の現在の内容に書き直され、`start.mjs` に実行権限が付き、ほかのファイルは変更されないことを確認します。')
     const url = givenStepSync('v1.0.0 と v1.0.1 のタグを持つテーマのリポジトリがある', () => createThemeRepository())
-    const talk = await givenStep('v1.0.0 のテーマを参照する talk-dir が slide_create で作られている', async () => await createTalk(url))
-    const configPath = path.join(talk, 'vite.config.ts')
-    const startPath = path.join(talk, 'start.mjs')
+    const project = await givenStep('v1.0.0 のテーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createProject(url))
+    const configPath = path.join(project, 'vite.config.ts')
+    const startPath = path.join(project, 'start.mjs')
     const fixture = givenStepSync('生成ファイルが旧い内容に書き換えられ、同期前のファイルが控えられている', () => {
       const expectedConfig = readOutput(configPath)
       writeFileSync(configPath, 'export default {} // OLD', 'utf8')
       writeFileSync(startPath, 'OLD-START', { mode: 0o644 })
-      return { expectedConfig, before: snapshotOutsideNodeModules(talk) }
+      return { expectedConfig, before: snapshotOutsideNodeModules(project) }
     })
 
-    await whenStep('旧内容の生成ファイルを持つ talk-dir を同期する', async () => {
-      await executeSlideSync(talk, buildDependencies())
+    await whenStep('旧内容の生成ファイルを持つ Slidev のプロジェクトを同期する', async () => {
+      await executeSlideSync(project, buildDependencies())
     })
 
     thenStepSync('vite.config.ts と start.mjs が本体の今の内容に戻り、start.mjs が実行可能になる', () => {
@@ -320,7 +320,7 @@ describe('executeSlideSync の生成ファイル', () => {
       expect(statSync(startPath).mode & 0o777).toBe(0o755)
     })
     thenStepSync('生成ファイル以外が変わっていない', () => {
-      expect(withoutGeneratedFiles(snapshotOutsideNodeModules(talk))).toStrictEqual(withoutGeneratedFiles(fixture.before))
+      expect(withoutGeneratedFiles(snapshotOutsideNodeModules(project))).toStrictEqual(withoutGeneratedFiles(fixture.before))
     })
   })
 })

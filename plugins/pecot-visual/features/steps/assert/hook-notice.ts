@@ -11,7 +11,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, hookInput, postWriteHooks, setMaxCharsToWarn, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, hookInput, postWriteHooks, setMaxCharsToWarn, withServer } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
@@ -20,26 +20,26 @@ const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].joi
 const VIOLATION_LINE = /^\s*(?:\d+:\d+ {2}|\S+\.md:\d+:\d+ |\[[^\]]+\] )/
 const OMITTED = /^\s*Truncated at \d+ bytes: (\d+) more violations not shown\.$/
 
-const talks = new WeakMap<AssertWorld, string>()
+const projects = new WeakMap<AssertWorld, string>()
 const written = new WeakMap<AssertWorld, Map<string, string>>()
 
-export function talkOf(world: AssertWorld): string {
-  const talk = talks.get(world)
-  if (talk === undefined) throw new Error('先に Given で talk-dir を作成してください')
-  return talk
+export function projectOf(world: AssertWorld): string {
+  const project = projects.get(world)
+  if (project === undefined) throw new Error('先に Given で Slidev のプロジェクトを作成してください')
+  return project
 }
 
-async function placeTalk(world: AssertWorld, prepareTheme?: (theme: string) => void): Promise<void> {
-  talks.set(world, await createTalkDirectory(world, { name: 'talk', ...prepareTheme !== undefined && { prepareTheme } }))
+async function placeProject(world: AssertWorld, prepareTheme?: (theme: string) => void): Promise<void> {
+  projects.set(world, await createProjectDirectory(world, { name: 'talk', ...prepareTheme !== undefined && { prepareTheme } }))
   useInProcess(world)
 }
 
 /**
-talk-dir が無ければ作成する
+Slidev のプロジェクトが無ければ作成する
 */
-export async function ensureTalk(world: AssertWorld): Promise<string> {
-  if (!talks.has(world)) await placeTalk(world)
-  return talkOf(world)
+export async function ensureProject(world: AssertWorld): Promise<string> {
+  if (!projects.has(world)) await placeProject(world)
+  return projectOf(world)
 }
 
 /**
@@ -63,7 +63,7 @@ function write(world: AssertWorld, name: string, file: string, text: string): vo
 }
 
 function writePage(world: AssertWorld, name: string, frontmatter: readonly string[]): void {
-  write(world, name, path.join(talkOf(world), name), ['---', 'layout: plain', ...frontmatter, '---', ''].join('\n'))
+  write(world, name, path.join(projectOf(world), name), ['---', 'layout: plain', ...frontmatter, '---', ''].join('\n'))
 }
 
 /**
@@ -89,8 +89,8 @@ function placeDocuments(world: AssertWorld): void {
 }
 
 async function runFileLint(world: AssertWorld, block: string): Promise<void> {
-  const talk = talks.get(world)
-  await invokeTool(world, 'file_lint', parseInput(talk === undefined ? block : block.replaceAll('<talk-dir>', () => talk)))
+  const project = projects.get(world)
+  await invokeTool(world, 'file_lint', parseInput(project === undefined ? block : block.replaceAll('<Slidev のプロジェクト>', () => project)))
 }
 
 /**
@@ -115,34 +115,34 @@ export function assertNoticed(world: AssertWorld, expected: readonly string[]): 
 
 // ---- 事前条件 ----
 
-Given('talk-dir のテーマは、見出しの文字数の上限を、規則 `text-constraints\\/max-chars` で定めている', async function (this: AssertWorld) {
-  await placeTalk(this)
+Given('Slidev のプロジェクトのテーマは、見出しの文字数の上限を、規則 `text-constraints\\/max-chars` で定めている', async function (this: AssertWorld) {
+  await placeProject(this)
   useInstalledHook(this)
 })
 
-Given('talk-dir のテーマは、規則 `text-constraints\\/max-chars` の重大度を `warn` に指定している', async function (this: AssertWorld) {
-  await placeTalk(this, setMaxCharsToWarn)
+Given('Slidev のプロジェクトのテーマは、規則 `text-constraints\\/max-chars` の重大度を `warn` に指定している', async function (this: AssertWorld) {
+  await placeProject(this, setMaxCharsToWarn)
 })
 
-Given('talk-dir に `pages\\/none.md` は無い', async function (this: AssertWorld) {
-  await placeTalk(this)
+Given('Slidev のプロジェクトに `pages\\/none.md` は無い', async function (this: AssertWorld) {
+  await placeProject(this)
 })
 
-Given('talk-dir のページ `pages\\/clean.md` に、テーマの規則の違反は無い', async function (this: AssertWorld) {
-  await placeTalk(this)
+Given('Slidev のプロジェクトのページ `pages\\/clean.md` に、テーマの規則の違反は無い', async function (this: AssertWorld) {
+  await placeProject(this)
   writePage(this, 'pages/clean.md', ['heading: 短い見出し'])
 })
 
-Given('talk-dir の `node_modules` に、`slides.md` の `theme` に指定したテーマは無い', async function (this: AssertWorld) {
-  await placeTalk(this)
-  rmSync(path.join(talkOf(this), 'node_modules', THEME_PACKAGE))
+Given('Slidev のプロジェクトの `node_modules` に、`slides.md` の `theme` に指定したテーマは無い', async function (this: AssertWorld) {
+  await placeProject(this)
+  rmSync(path.join(projectOf(this), 'node_modules', THEME_PACKAGE))
 })
 
-Given('talk-dir のテーマの `plain` のレイアウトに、`unknown_0` から `unknown_79` までの項目は無い', async function (this: AssertWorld) {
-  await placeTalk(this)
+Given('Slidev のプロジェクトのテーマの `plain` のレイアウトに、`unknown_0` から `unknown_79` までの項目は無い', async function (this: AssertWorld) {
+  await placeProject(this)
 })
 
-Given('作業ディレクトリ `\\/work` は talk-dir ではない', function (this: AssertWorld) {
+Given('作業ディレクトリ `\\/work` は Slidev のプロジェクトではない', function (this: AssertWorld) {
   placeDocuments(this)
   useInProcess(this)
 })
@@ -175,7 +175,7 @@ whenEdited('エージェントが、見出しの文字数が上限を超える�
 })
 
 whenEdited('エージェントが `slides.md` に `src: .\\/pages\\/none.md` を記述し', (world) => {
-  const file = path.join(talkOf(world), 'slides.md')
+  const file = path.join(projectOf(world), 'slides.md')
   write(world, 'slides.md', file, `${readFileSync(file, 'utf8')}\n---\nsrc: ./pages/none.md\n---\n`)
 })
 
@@ -223,7 +223,7 @@ When('フックが次の入力で `file_lint` を実行する', async function (
 // ---- 通知 ----
 
 Then('結果の `hookSpecificOutput.additionalContext` に、`pages\\/long.md` のパスと `text-constraints\\/max-chars` が記載される', function (this: AssertWorld) {
-  assertNoticed(this, [path.join(talkOf(this), 'pages', 'long.md'), 'text-constraints/max-chars'])
+  assertNoticed(this, [path.join(projectOf(this), 'pages', 'long.md'), 'text-constraints/max-chars'])
 })
 
 Then(/^結果の `additionalContext` に、`([^`]+)` が記載される$/, function (this: AssertWorld, text: string) {
@@ -247,7 +247,7 @@ Then('結果の `additionalContext` に、`text lint not run` と、文書の読
 })
 
 Then(/^`(pages\/long\.md|\/work\/docs\/note\.md)` の内容は変わらない$/, function (this: AssertWorld, name: string) {
-  const file = name.startsWith('/work/') ? inWork(this, name) : path.join(talkOf(this), name)
+  const file = name.startsWith('/work/') ? inWork(this, name) : path.join(projectOf(this), name)
   assert.equal(readFileSync(file, 'utf8'), written.get(this)?.get(name))
 })
 

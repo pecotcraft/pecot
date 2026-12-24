@@ -119,3 +119,15 @@ Feature: drawio_create
         """
       Then 結果の `isError` が `true`、`kind` が `input-not-found` になる
       And `/work/missing.drawio.html` と `/work/missing.drawio.png` は作成されない
+
+  @req-drawio_create-008
+  Rule: drawio_create は、図のフォントの確認に使用したテーマと、テーマの取得元を、結果の theme で返す
+
+    @component-integration
+    Scenario: Slidev のプロジェクトにある図を指定すると、取得元に project を返す
+      Given テーマを参照する Slidev のプロジェクト `/work/talk` に、図 `public/flow.drawio` が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/talk/public/flow.drawio"}
+        """
+      Then 結果の `theme` に、`source` の値 `project` と、プロジェクトの参照するテーマの名前が記載される

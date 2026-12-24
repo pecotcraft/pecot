@@ -3,7 +3,7 @@
 
 import { ThemeDeclarationError, type ThemeDeclarationErrorReason } from './declaration.js'
 import { ThemeFetchError, type ThemeFetchErrorReason } from './store-layout.js'
-import { ThemeResolveError, type ThemeResolveErrorReason } from './talk-theme.js'
+import { ThemeResolveError, type ThemeResolveErrorReason } from './project-theme.js'
 import { ThemeSpecError, type ThemeSpecErrorReason } from './theme-spec.js'
 
 /**

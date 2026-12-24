@@ -58,7 +58,7 @@ import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
 import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { readVersion } from '../../version.js'
-import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../slidev-project/linked-theme.js'
+import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../slidev-project/linked-theme.js'
 import type { ThemeLinkContext } from '../slidev-project/linked-theme.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import { SlideCreateRuntimeError } from '../../domain/slidev-project/errors.js'
@@ -121,7 +121,7 @@ export interface SlideConvertDependencies {
   失敗（取得・宣言・指定・未参照）はそのまま投げる。古い node_modules で変換を続けない。
   */
   readonly ensureThemeLinked: (
-    talkDirectory: string,
+    projectDirectory: string,
     // context に AbortSignal を持つため readonly にできない。
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     context: ThemeLinkContext,
@@ -220,7 +220,7 @@ export type ConvertFailureReason
 変換の失敗の種類ごとの対処の方法。エラーの文の末尾に `(fix: …)` の形で付ける。
 */
 export const CONVERT_REMEDIES: ReadonlyMap<ConvertFailureReason, string> = new Map([
-  ['project-not-found', 'set project_dir to the absolute path of a talk-dir that contains slides.md; create one with slide_create'],
+  ['project-not-found', 'set project_dir to the absolute path of a Slidev project that contains slides.md; create one with slide_create'],
   ['slidev-build-failed', 'correct the file named in the build output above, then call slide_convert again; if a package or the theme cannot be resolved, call slide_sync first'],
   ['slidev-build-timeout', 'check that the code in setup/ and the Vite plugins finish and that remote resources are reachable, then call slide_convert again'],
   ['pptx-convert-failed', 'correct the slide named in the message or in errors, then call slide_convert again'],
@@ -387,7 +387,7 @@ export async function runSlideConvert(
   // テーマを今の値で張ってから、宣言の PPTX の値を取る。以降の build はこの node_modules で動く。
   const { fontPolicy, themeDirectory } = await resolveTheme(projectAbs, dependencies)
 
-  // テーマを取得しない talk-dir では、ここで初めて実行時依存を準備する。
+  // テーマを取得しない Slidev のプロジェクトでは、ここで初めて実行時依存を準備する。
   await dependencies.prepareRuntime?.()
   await dependencies.prepareBrowser?.()
 
@@ -1188,7 +1188,7 @@ export function slideConvertDefaultDependencies(): SlideConvertDependencies {
     stderr: process.stderr,
     now: () => performance.now(),
     pluginVersion: readVersion,
-    ensureThemeLinked: (directory, context) => ensureTalkThemeLinked(
+    ensureThemeLinked: (directory, context) => ensureProjectThemeLinked(
       directory,
       linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
     ),

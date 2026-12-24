@@ -8,7 +8,7 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 PECOTV_ROOT="$REPO_ROOT/plugins/pecot-visual"
 RUNTIME_SOURCE="$PECOTV_ROOT/assets/slidev/runtime"
-# lint の同値性（セクション 6）で talk-dir が参照するテーマ。宣言つきの固定のテーマを複製し、lint の rule だけ差し替える。
+# lint の同値性（セクション 6）で Slidev のプロジェクトが参照するテーマ。宣言つきの固定のテーマを複製し、lint の rule だけ差し替える。
 FIXTURE_THEME_SOURCE="$PECOTV_ROOT/cli/tests/fixtures/themes/with-declaration"
 FIXTURE_THEME_NAME="slidev-theme-pecotv-test-declared"
 ESLINT_SOURCE="$PECOTV_ROOT/assets/slidev/scripts/eslint"
@@ -304,7 +304,7 @@ process.stdout.write(missing.join(','))
 " "$DIST" "$RUNTIME_SOURCE" "$PECOTV_ROOT/cli"
 }
 
-# talk-dir（$1）をテーマ参照の形にし、固定のテーマを node_modules へ symlink する（配布ツリーはテーマを持たない）。
+# Slidev のプロジェクト（$1）をテーマ参照の形にし、固定のテーマを node_modules へ symlink する（配布ツリーはテーマを持たない）。
 link_dist_theme() {
     mkdir -p "$1/node_modules"
     ln -s "$FIXTURE_THEME" "$1/node_modules/$FIXTURE_THEME_NAME"
@@ -312,7 +312,7 @@ link_dist_theme() {
     printf -- '---\ntheme: "%s"\n---\n\nsrc: ./pages/fixture.md\n' "$FIXTURE_THEME_NAME" > "$1/slides.md"
 }
 
-# $1 = deck-lint.env.config.js、$2 = JSON レポート、$3 = talk-dir（省略時 $LINT_DIR）。rc は見ず、レポートの rule ID を返す。
+# $1 = deck-lint.env.config.js、$2 = JSON レポート、$3 = Slidev のプロジェクト（省略時 $LINT_DIR）。rc は見ず、レポートの rule ID を返す。
 # 解釈済みの lint（PECOTV_DECK_LINT）は、設定と同じ配布ルートの cli/dist の executeSlideTheme に作らせる。
 rule_ids() {
     local talk="${3:-$LINT_DIR}" lint_json root
@@ -510,7 +510,7 @@ make_test_repo() {
     fi
 }
 
-# lint と smoke が使う talk-dir・テーマ・drawio の入力と、smoke の要求を流す smoke.mjs を置く。
+# lint と smoke が使う Slidev のプロジェクト・テーマ・drawio の入力と、smoke の要求を流す smoke.mjs を置く。
 make_fixtures() {
     mkdir -p "$SF/lint-theme" "$LINT_DIR/pages" "$TEXT_DIR/pages" "$EMPTY_ICONS" "$FAKE_BROWSERS" "$SF/home-smoke"
     cp -a "$FIXTURE_THEME_SOURCE" "$FIXTURE_THEME"
@@ -1027,8 +1027,8 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 # --- 6. lint 結果がプラグイン側の実行と一致する ---
 
 @test "書き換え後の配布ツリーの lint が、プラグイン側と同じ既知違反と文面違反を検出する" {
-    explains "既知の違反を含む talk-dir を、プラグイン側と配布ツリー側の lint で調べるテストです。frontmatter の違反と文面違反を、両方が同じ rule ID で検出することを確認します。"
-    given_step "既知の違反を含む talk-dir と、プラグイン側と配布ツリー側の lint の設定がある"
+    explains "既知の違反を含む Slidev のプロジェクトを、プラグイン側と配布ツリー側の lint で調べるテストです。frontmatter の違反と文面違反を、両方が同じ rule ID で検出することを確認します。"
+    given_step "既知の違反を含む Slidev のプロジェクトと、プラグイン側と配布ツリー側の lint の設定がある"
     when_step "プラグイン側と配布ツリー側の lint を実行する"
     local plugin_rules dist_rules err_tail
     plugin_rules="$(rule_ids "$DECK_LINT_SOURCE" "$T/lint-plugin.json")"
@@ -1115,7 +1115,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.kind)" "export-failed"
 }
 
-# npm の代役と、テーマを参照しない talk-dir と、要求のファイルを用意する。
+# npm の代役と、テーマを参照する Slidev のプロジェクトと、要求のファイルを用意する。
 prepare_sync_stub() {
     # インストールは単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
     mkdir -p "$T/bin"
@@ -1143,7 +1143,10 @@ STUB_NPM
     chmod +x "$T/bin/npm"
     mkdir -p "$T/talk"
     printf -- '---\ntheme: "%s"\n---\n\n# Fixture\n' "$FIXTURE_THEME_NAME" > "$T/talk/slides.md"
-    printf '{"name":"talk","dependencies":{"%s":"file:%s"}}\n' "$FIXTURE_THEME_NAME" "$FIXTURE_THEME" > "$T/talk/package.json"
+    # テーマの依存のインストールを省くため、依存の無いテーマを使用する。
+    cp -a "$FIXTURE_THEME_SOURCE" "$T/theme"
+    jq 'del(.dependencies)' "$FIXTURE_THEME_SOURCE/package.json" > "$T/theme/package.json"
+    printf '{"name":"talk","dependencies":{"%s":"file:%s"}}\n' "$FIXTURE_THEME_NAME" "$T/theme" > "$T/talk/package.json"
     write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\"}")"
 }
 

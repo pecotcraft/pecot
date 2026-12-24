@@ -24,7 +24,7 @@ import { snapshotTree } from './tree-snapshot.js'
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
-const MINIMAL_TALK = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
+const MINIMAL_PROJECT = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
 const THEME_SPEC = `file:${path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')}`
 const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 const RUNTIME_ROOT = '/fake/pecotv-runtime'
@@ -138,52 +138,52 @@ function failingRuntime(): RuntimeDependencies {
 }
 
 describe('slide ツールへの接続: 実行時依存をインストールできない', () => {
-  it('slide_create は、talk-dir を作成せずに失敗を返す', async () => {
-    await explains('`slide_create` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、talk-dir を作成しないことを確認します。')
+  it('slide_create は、Slidev のプロジェクトを作成せずに失敗を返す', async () => {
+    await explains('`slide_create` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、Slidev のプロジェクトを作成しないことを確認します。')
     const tool = givenStepSync('npm install が失敗する slide_create がある', () => withOutputCheck(slideCreateTool(undefined, failingRuntime)))
-    const talk = temporaryRoot('talk')
+    const project = temporaryRoot('talk')
 
-    const result = await whenStep('まだ無い talk-dir を指定して slide_create を呼ぶ', async () => await tool.handler({ project_dir: talk, theme: THEME_SPEC }, CALL))
+    const result = await whenStep('まだ無い Slidev のプロジェクトを指定して slide_create を呼ぶ', async () => await tool.handler({ project_dir: project, theme: THEME_SPEC }, CALL))
 
-    thenStepSync('失敗を返し、talk-dir が無い', () => {
+    thenStepSync('失敗を返し、Slidev のプロジェクトが無い', () => {
       expectInstallFailure(result, 'slide_create')
-      expect(existsSync(talk)).toBe(false)
+      expect(existsSync(project)).toBe(false)
     })
   })
 
-  it('slide_sync は、talk-dir を変更せずに失敗を返す', async () => {
-    await explains('`slide_sync` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、talk-dir を変更しないことを確認します。')
+  it('slide_sync は、Slidev のプロジェクトを変更せずに失敗を返す', async () => {
+    await explains('`slide_sync` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、Slidev のプロジェクトを変更しないことを確認します。')
     const tool = givenStepSync('npm install が失敗する slide_sync がある', () => withOutputCheck(slideSyncTool(undefined, failingRuntime)))
-    const talk = givenStepSync('テーマを参照する talk-dir がある', () => {
+    const project = givenStepSync('テーマを参照する Slidev のプロジェクトがある', () => {
       const directory = temporaryRoot('talk')
       mkdirSync(directory, { recursive: true })
       writeFileSync(path.join(directory, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
       writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ dependencies: { [THEME_NAME]: THEME_SPEC } }))
       return directory
     })
-    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
+    const before = whenStepSync('呼ぶ前の Slidev のプロジェクトの構成を取る', () => snapshotTree(project))
 
-    const result = await whenStep('talk-dir を指定して slide_sync を呼ぶ', async () => await tool.handler({ dir: talk }, CALL))
+    const result = await whenStep('Slidev のプロジェクトを指定して slide_sync を呼ぶ', async () => await tool.handler({ dir: project }, CALL))
 
-    thenStepSync('失敗を返し、talk-dir が変わらない', () => {
+    thenStepSync('失敗を返し、Slidev のプロジェクトが変わらない', () => {
       expectInstallFailure(result, 'slide_sync')
-      expect(snapshotTree(talk)).toEqual(before)
+      expect(snapshotTree(project)).toEqual(before)
     })
   })
 
   it.for<{ name: string, build: () => ToolDefinition, toolArguments: Record<string, unknown> }>([
-    { name: 'slide_dev', build: () => slideDevTool(undefined, failingRuntime), toolArguments: { dir: MINIMAL_TALK } },
-    { name: 'slide_convert', build: () => slideConvertTool(undefined, failingRuntime), toolArguments: { project_dir: MINIMAL_TALK } },
-  ])('$name は、talk-dir を変更せずに失敗を返す', async ({ name, build, toolArguments }) => {
-    await explains(`\`${name}\` のテストです。実行時依存をインストールできない場合に、\`runtime-install-failed\` の失敗を返し、talk-dir を変更しないことを確認します。`)
+    { name: 'slide_dev', build: () => slideDevTool(undefined, failingRuntime), toolArguments: { dir: MINIMAL_PROJECT } },
+    { name: 'slide_convert', build: () => slideConvertTool(undefined, failingRuntime), toolArguments: { project_dir: MINIMAL_PROJECT } },
+  ])('$name は、Slidev のプロジェクトを変更せずに失敗を返す', async ({ name, build, toolArguments }) => {
+    await explains(`\`${name}\` のテストです。実行時依存をインストールできない場合に、\`runtime-install-failed\` の失敗を返し、Slidev のプロジェクトを変更しないことを確認します。`)
     const tool = givenStepSync(`npm install が失敗する ${name} がある`, () => withOutputCheck(build()))
-    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(MINIMAL_TALK))
+    const before = whenStepSync('呼ぶ前の Slidev のプロジェクトの構成を取る', () => snapshotTree(MINIMAL_PROJECT))
 
     const result = await whenStep(`最小のデッキで ${name} を呼ぶ`, async () => await tool.handler(toolArguments, CALL))
 
-    thenStepSync('失敗を返し、talk-dir が変わらない', () => {
+    thenStepSync('失敗を返し、Slidev のプロジェクトが変わらない', () => {
       expectInstallFailure(result, name)
-      expect(snapshotTree(MINIMAL_TALK)).toEqual(before)
+      expect(snapshotTree(MINIMAL_PROJECT)).toEqual(before)
     })
   })
 
