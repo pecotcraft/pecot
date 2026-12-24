@@ -276,7 +276,7 @@ export function slideDevTool(
     config: {
       title: 'Start Slidev preview',
       description: 'Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). '
-        + 'The port can be set with port; if omitted, a free port from 3030 to 3034 is used. '
+        + 'The port can be set with port; if omitted, a running preview keeps its port, otherwise a free port from 3030 to 3034 is used. '
         + 'Calling again for the same talk-dir returns the running server as it is (reused: true). '
         + 'After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. '
         + 'Set stop: true to stop it. '
