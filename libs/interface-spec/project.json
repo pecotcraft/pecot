@@ -81,13 +81,14 @@
         "{workspaceRoot}/libs/actions/**/features/*.feature",
         "{workspaceRoot}/libs/**/features/*.feature",
         "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
         "env"
       ],
       "dependsOn": [
         "install"
       ],
       "metadata": {
-        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件の Feature の名前が載せるページの主題（製品・MCP のツール・Action・スキル）に 1 つだけ当たるかを確かめる。そのため .feature と SKILL.md を inputs に置く。"
+        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件の Feature の名前が載せるページの主題に 1 つだけ当たるかを確かめる。主題は、製品・MCP のツール・Action・スキル・pecot-actions のワークフロー。そのため .feature と SKILL.md とワークフローのファイルを inputs に置く。"
       },
       "options": {
         "command": "pnpm exec tsx src/cli.ts validate && pnpm exec tsx src/cli.ts links && pnpm exec tsx src/cli.ts requirements > /dev/null",
@@ -152,6 +153,7 @@
         "{workspaceRoot}/libs/actions/**/features/*.feature",
         "{workspaceRoot}/libs/**/features/*.feature",
         "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
         "{workspaceRoot}/.github/assets/**/*",
         "{workspaceRoot}/libs/ci/src/test_report/generate.py",
         "{workspaceRoot}/libs/ci/src/test_report/lanes.py",

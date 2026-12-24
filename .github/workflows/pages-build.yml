@@ -18,6 +18,7 @@ on:
       - "plugins/**/features/**"
       - "libs/actions/**/features/**"
       - "plugins/*/skills/*/SKILL.md"
+      - "actions/workflows/*.yml"
       - "libs/interface-spec/src/**"
       - ".github/assets/**"
       - ".github/workflows/pages-build.yml"

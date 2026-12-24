@@ -524,6 +524,51 @@ def test_stale_pages_are_removed(tmp_path: Path, capfd: pytest.CaptureFixture[st
         assert not (generated / "gone").exists()
 
 
+WORKFLOWS_INDEX = """
+Sample
+======
+
+.. iface-workflow-index::
+
+.. toctree::
+   :glob:
+
+   _generated/sample/*
+   _generated/pecot-actions-workflows/*
+"""
+
+
+@allure.title("ワークフローのページは、要件があるときだけ「機能要件」の表を表示する")
+def test_workflow_pages_show_requirements_only_when_present(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """`actions/workflows/` に 2 つのワークフローがあり、1 つだけに要件がある状態でビルドした場合のテストです。要件のあるページにだけ「機能要件」の見出しと表が表示され、ファイルの無くなったワークフローのページが削除されることを確認します。"""
+    with given_step("要件のあるワークフローと無いワークフローと、古いワークフローのページがある"):
+        root = tmp_path / "repo"
+        shutil.copytree(FIXTURES / "repo", root)
+        (root / "actions" / "workflows").mkdir(parents=True)
+        for name in ("with-rule", "without-rule"):
+            (root / "actions" / "workflows" / f"{name}.yml").write_text("", encoding="utf-8")
+        pages = tmp_path / "src" / "_generated" / "pecot-actions-workflows"
+        pages.mkdir(parents=True)
+        (pages / "gone.rst").write_text("Gone\n====\n", encoding="utf-8")
+        requirements = [_requirement("req-a-001", "ワークフローの要件", "workflow", "with-rule")]
+        files = {"index.rst": WORKFLOWS_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path, capfd, files=files, pages=True, root=root, requirements=requirements
+        )
+    with then_step("要件のあるページにだけ表があり、古いページが削除される"):
+        assert built.code == 0, built.warnings
+        assert {p.stem for p in pages.glob("*.rst")} == {"with-rule", "without-rule"}
+        shown = {
+            name: ("機能要件" in html, "iface-requirements" in html, f"{name}.yml" in html)
+            for name in ("with-rule", "without-rule")
+            for html in [built.html(f"_generated/pecot-actions-workflows/{name}.html")]
+        }
+        assert shown == {"with-rule": (True, True, True), "without-rule": (False, False, True)}
+
+
 @allure.title("ページは、生成した JSON があるプラグインについてだけ書き出す")
 def test_pages_are_written_only_for_plugins_with_generated_json(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]

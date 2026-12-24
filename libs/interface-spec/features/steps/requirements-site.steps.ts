@@ -12,7 +12,7 @@ import type { RequirementsWorld } from './world.js'
 const DOCS = path.join(REPO_ROOT, 'libs/interface-spec/docs')
 const TOOLS = 'reference/tools'
 // サイトに載せる 2 つの製品のページ。定義書は、本物から 1 項目ずつ写す
-const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools']
+const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
 const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`

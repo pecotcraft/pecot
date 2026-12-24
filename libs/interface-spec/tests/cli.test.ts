@@ -134,13 +134,13 @@ describe('validate', () => {
 
 describe('requirements', () => {
   it('このリポの要件は、どれも載せるページの主題を 1 つ持ち、0 で終了する', async () => {
-    await explains('`interface-spec requirements` コマンドのテストです。このリポを指定した場合に、標準エラーに何も出力せず、出力する要件のすべてが製品・項目・スキルのいずれかの主題を持つことを確認します。')
+    await explains('`interface-spec requirements` コマンドのテストです。このリポを指定した場合に、標準エラーに何も出力せず、出力する要件のすべてが製品・項目・スキル・ワークフローのいずれかの主題を持つことを確認します。')
     const root = givenStepSync('このリポがある', () => defaultRoot())
     const result = await whenStep('リポジトリを指定して requirements を実行する', () => call('requirements', '--root', root))
     thenStepSync('標準エラーが空で、すべての要件が主題を持ち、終了コード 0 で終了する', () => {
       const parsed: unknown = JSON.parse(result.stdout)
       const kinds = Array.isArray(parsed) ? parsed.map((item: { subject?: { kind?: unknown } }) => item.subject?.kind) : []
-      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill'].includes(String(kind))) })
+      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill', 'workflow'].includes(String(kind))) })
         .toEqual({ code: 0, stderr: '', unknown: [] })
     })
   })
@@ -163,7 +163,7 @@ describe('requirements', () => {
         expect(result).toEqual({
           code: 1,
           stdout: '',
-          stderr: 'plugins/alpha/features/a.feature:4: Feature \'alpha\' of requirement \'@req-a-001\' names no product, MCP tool, Action or skill, and the file is in no product\n',
+          stderr: 'plugins/alpha/features/a.feature:4: Feature \'alpha\' of requirement \'@req-a-001\' names no product, MCP tool, Action, skill or workflow, and the file is in no product\n',
         })
       })
     }

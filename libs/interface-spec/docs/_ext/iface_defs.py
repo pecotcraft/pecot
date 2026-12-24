@@ -5,6 +5,8 @@
 - ``iface-index <plugin>``: コマンド・ツールの一覧を、各ページへのリンクの表にする
 - ``iface-common-output <plugin>``: すべての MCP ツールの実行結果に共通する項目の表を出す
 - ``iface-resources <plugin>``: MCP サーバが出す resource の表を出す
+- ``iface-workflow <名前>``: pecot-actions のワークフローの、ファイル名と「機能要件」の表を出す
+- ``iface-workflow-index``: pecot-actions のワークフローの一覧を、各ページへのリンクの表にする
 
 定義書の形式は lint-defs が守る。ここでは欠けた欄を警告にして、その項目を飛ばす。
 """
@@ -110,6 +112,10 @@ def _get(data: dict[str, Any], dotted: str) -> object:
 
 COMMON = "common"
 PAGES_DIR = Path("_generated")
+# pecot-actions のワークフローのファイルの置き場所と、ページを書く PAGES_DIR の下のディレクトリ
+WORKFLOWS_DIR = Path("actions/workflows")
+WORKFLOW_PAGES = "pecot-actions-workflows"
+WORKFLOW_PRODUCT = "pecot-actions"
 
 
 # 書くことが無いときの決まった値。この値の欄はページに出さない。
@@ -550,6 +556,11 @@ def interface_plugins(root: Path) -> list[str]:
     return sorted(names)
 
 
+def workflow_names(root: Path) -> list[str]:
+    """pecot-actions のワークフローの名前（``.yml`` を除いたファイル名）を、名前の順に返す。"""
+    return sorted(p.stem for p in (root / WORKFLOWS_DIR).glob("*.yml"))
+
+
 # ---------------------------------------------------------------- 要件
 
 REQUIREMENTS_CLASS = "iface-requirements"
@@ -739,15 +750,7 @@ class IfaceDefs(_Base):
             lines += [".. warning::", "", "   このツールは非推奨です。", ""]
         for title, body in command.sections:
             lines += [title, sub * (len(title) * 2 + 4), "", *body] if title else body
-        if rows:
-            lines += [
-                "機能要件",
-                sub * 16,
-                "",
-                f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
-                "",
-                *self._requirement_table(rows, plugin),
-            ]
+        lines += self._requirement_section(rows, plugin, sub)
         parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
         anchor = nodes.raw("", f'<span id="{command.id}"></span>', format="html")
         return [anchor, *self._anchored_nodes(parsed, rows)]
@@ -758,6 +761,19 @@ class IfaceDefs(_Base):
         url = report.get("url")
         plugins = cast("list[str]", report.get("plugins") or [])
         return url if isinstance(url, str) and url and plugin in plugins else None
+
+    def _requirement_section(self, rows: list[Requirement], plugin: str, mark: str) -> list[str]:
+        """「機能要件」の見出しと表。要件が無ければ空にする。"""
+        if not rows:
+            return []
+        return [
+            "機能要件",
+            mark * 16,
+            "",
+            f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
+            "",
+            *self._requirement_table(rows, plugin),
+        ]
 
     def _requirement_table(self, rows: list[Requirement], plugin: str) -> list[str]:
         report = self._report_url(plugin)
@@ -899,16 +915,68 @@ class IfaceResources(_Base):
         return self.parse_text_to_nodes("\n".join(lines))
 
 
+class IfaceWorkflow(IfaceDefs):
+    """``iface-workflow <名前>``。pecot-actions のワークフローの、ファイル名と「機能要件」の表を出す。"""
+
+    required_arguments = 1
+    optional_arguments = 0
+
+    def run(self) -> list[nodes.Node]:
+        name = self.arguments[0]
+        add_doc(self.env, self.env.docname)
+        source = NeedItemSource.from_directive(self)
+        rows = [r for r in self._requirements() if (r.kind, r.name) == ("workflow", name)]
+        lines = [".. rst-class:: iface-tool-name", "", _lit(f"{name}.yml"), ""]
+        lines += self._requirement_section(rows, WORKFLOW_PRODUCT, "-")
+        parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
+        needs = [node for r in rows for node in self._requirement(r, None, source)]
+        return [*needs, *self._anchored_nodes(parsed, rows)]
+
+
+class IfaceWorkflowIndex(SphinxDirective):
+    """``iface-workflow-index``。pecot-actions のワークフローの一覧を、各ページへのリンクの表にする。"""
+
+    def run(self) -> list[nodes.Node]:
+        lines = [
+            ".. list-table::",
+            "   :header-rows: 1",
+            "",
+            "   * - ワークフロー",
+            "     - ファイル名",
+        ]
+        for name in workflow_names(Path(self.config.iface_root)):
+            target = f"/{PAGES_DIR.as_posix()}/{WORKFLOW_PAGES}/{name}"
+            lines += [f"   * - :doc:`{name} <{target}>`", f"     - {_lit(f'{name}.yml')}"]
+        return self.parse_text_to_nodes("\n".join(lines))
+
+
+def _write_directory(directory: Path, pages: dict[str, list[str]]) -> None:
+    """ページの rst を書く。pages に無い古いページは消し、中身の同じページは書き直さない。"""
+    directory.mkdir(parents=True, exist_ok=True)
+    for stale in directory.glob("*.rst"):
+        if stale.stem not in pages:
+            stale.unlink()
+    for slug, lines in pages.items():
+        target, text = directory / f"{slug}.rst", "\n".join(lines)
+        if not target.exists() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+
+
 def write_pages(app: Sphinx) -> None:
-    """コマンド・ツールごとの rst を ``_generated/<plugin>/`` に書く。定義書から消えた項目のページは消す。"""
+    """コマンド・ツールごとの rst を ``_generated/<plugin>/`` に、ワークフローごとの rst を WORKFLOW_PAGES に書く。
+
+    定義書から消えた項目と、ファイルの無くなったワークフローのページは消す。
+    """
     config = app.config
     if not config.iface_pages:
         return
     plugins = interface_plugins(Path(config.iface_root))
+    workflows = workflow_names(Path(config.iface_root))
+    kept = {*plugins, *([WORKFLOW_PAGES] if workflows else [])}
     root = Path(app.srcdir) / PAGES_DIR
     if root.is_dir():
         for stale_dir in root.iterdir():
-            if stale_dir.is_dir() and stale_dir.name not in plugins:
+            if stale_dir.is_dir() and stale_dir.name not in kept:
                 shutil.rmtree(stale_dir)
     for plugin in plugins:
         interface = interface_dir(Path(config.iface_root), plugin)
@@ -932,15 +1000,15 @@ def write_pages(app: Sphinx) -> None:
                 f".. iface-defs:: {plugin} {c.id}",
                 "",
             ]
-        directory = Path(app.srcdir) / PAGES_DIR / plugin
-        directory.mkdir(parents=True, exist_ok=True)
-        for stale in directory.glob("*.rst"):
-            if stale.stem not in pages:
-                stale.unlink()
-        for slug, lines in pages.items():
-            target, text = directory / f"{slug}.rst", "\n".join(lines)
-            if not target.exists() or target.read_text(encoding="utf-8") != text:
-                target.write_text(text, encoding="utf-8")
+        _write_directory(root / plugin, pages)
+    if workflows:
+        _write_directory(
+            root / WORKFLOW_PAGES,
+            {
+                name: [name, "=" * len(name), "", f".. iface-workflow:: {name}", ""]
+                for name in workflows
+            },
+        )
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
@@ -957,6 +1025,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-index", IfaceIndex)
     app.add_directive("iface-common-output", IfaceCommonOutput)
     app.add_directive("iface-resources", IfaceResources)
+    app.add_directive("iface-workflow", IfaceWorkflow)
+    app.add_directive("iface-workflow-index", IfaceWorkflowIndex)
     app.add_node(_NoRequirements)
     app.add_transform(_DropEmptyRequirements)
     app.add_js_file("requirements.js", type="module")

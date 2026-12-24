@@ -27,13 +27,13 @@ export interface FeatureFile {
   readonly document: DocumentLike
 }
 
-// サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキルのページ
+// サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキル、workflow は pecot-actions のワークフローのページ
 export interface Subject {
-  readonly kind: 'product' | 'item' | 'skill'
+  readonly kind: 'product' | 'item' | 'skill' | 'workflow'
   // 製品の名前（targets.json のキー）。スキルは plugins/ の下のディレクトリの名前
   readonly product: string
   readonly name: string
-  // エラーに出す主題の種類（product・MCP tool・Action・skill）
+  // エラーに出す主題の種類（product・MCP tool・Action・skill・workflow）
   readonly label: string
   // 製品のディレクトリ（`plugins/<名前>`・`libs/actions`）。product だけが持つ
   readonly root?: string | undefined
@@ -130,7 +130,7 @@ export function buildRequirements(files: readonly FeatureFile[], subjects: reado
       const matched = subjects.filter(subject => subject.name === feature)
       const [subject = productOf(file.path, subjects)] = matched
       if (subject === undefined) {
-        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action or skill, and the file is in no product`)
+        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action, skill or workflow, and the file is in no product`)
         continue
       }
       if (matched.length > 1) {

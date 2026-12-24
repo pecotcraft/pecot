@@ -39,6 +39,7 @@ _SITE_PATHS = [
     "plugins/**/features/**",
     "libs/actions/**/features/**",
     "plugins/*/skills/*/SKILL.md",
+    "actions/workflows/*.yml",
     "libs/interface-spec/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
@@ -147,9 +148,9 @@ def test_build_paths_cover_every_interface_directory() -> None:
 
 @allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と libs/actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。plugins/ と libs/actions/ の `.feature` と、スキルの `SKILL.md` を材料にします。`actions/workflows/` のワークフローと、`interface-spec requirements` のコードも材料にします。"""
     with given_step(
-        "pages-build.yml と、追跡している plugins/・libs/actions/ の .feature と SKILL.md がある"
+        "pages-build.yml と、追跡している plugins/・libs/actions/ の .feature・SKILL.md・ワークフローがある"
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
@@ -164,9 +165,14 @@ def test_build_paths_cover_requirement_sources() -> None:
             for p in (_REPO_ROOT / "plugins").glob("*/skills/*/SKILL.md")
         )
         assert skills
+        workflows = sorted(
+            str(p.relative_to(_REPO_ROOT)) for p in (_REPO_ROOT / "actions/workflows").glob("*.yml")
+        )
+        assert workflows
         files = [
             *features,
             *skills,
+            *workflows,
             "libs/interface-spec/src/domain/requirements.ts",
             "libs/interface-spec/src/infra/features.ts",
             "libs/interface-spec/src/infra/subjects.ts",
