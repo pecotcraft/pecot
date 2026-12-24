@@ -447,6 +447,25 @@ describe('slide_page のテーマの失敗', () => {
     })
   })
 
+  it('テーマの別のレイアウトの仕様に yaml の誤りがあると、invalid-reference のエラーを返し、ファイルを作らない', async () => {
+    await explains('`slide_page` ツールのレイアウトの仕様の検証のテストです。指定していないレイアウトの yaml に構文の誤りがある場合に、`invalid-reference` のエラーとファイル名を返し、ファイルを作らないことを確認します。')
+    const directory = givenStepSync('テーマの references/ に構文の誤った sales.yaml がある Slidev のプロジェクトを作ってある', () => {
+      const directory = makeProjectDirectory()
+      writeFileSync(path.join(themeReferences(directory), 'sales.yaml'), 'layout: sales\ndescription: "sales\n', 'utf8')
+      return directory
+    })
+
+    const result = await whenStep('plain を指定して slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'page' }, CALL))
+
+    thenStepSync('invalid-reference のエラーが返り、detail にファイル名が含まれる', () => {
+      expect(structuredOf(result)['kind']).toBe('invalid-reference')
+      expect(textOf(dataOf(result)['detail'])).toContain(path.join('references', 'sales.yaml'))
+    })
+    thenStepSync('pages/ にファイルが作られていない', () => {
+      expect(pageFilesOf(directory)).toEqual([])
+    })
+  })
+
   it('theme: none で宣言も無い Slidev のプロジェクトは theme-none で、slide_sync の theme を案内する', async () => {
     await explains('`slide_page` ツールのテーマの指定のテストです。`theme: none` で宣言も存在しない場合に、`theme-none` のエラーと `slide_sync` の `theme` の案内を返し、ファイルを作らないことを確認します。')
     const directory = givenStepSync('slides.md を theme: none に書き換えた Slidev のプロジェクトを作ってある', () => {

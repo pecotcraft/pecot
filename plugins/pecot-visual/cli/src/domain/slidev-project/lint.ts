@@ -66,7 +66,7 @@ export interface EslintRunArguments {
   */
   readonly deckLintConfig: string
   /**
-  テーマの宣言の解釈結果（slide_theme の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
+  テーマの宣言の解釈結果（executeSlideTheme の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
   */
   readonly lint: DeckLintInput
 }
@@ -140,7 +140,7 @@ Slidev のプロジェクトのマーカー検証。振り分けは domain/slide
 */
 export async function assertProjectDirectory(
   directory: string,
-  fs: Readonly<SlideLintFsAdapter>,
+  fs: Readonly<Pick<SlideLintFsAdapter, 'projectDirectoryExists' | 'doesSlidesMdExist'>>,
 ): Promise<void> {
   if (!path.isAbsolute(directory)) {
     throw new SlideLintUsageError(

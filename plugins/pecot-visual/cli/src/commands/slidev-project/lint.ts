@@ -99,8 +99,8 @@ async function runActionLint(
       assetsDirectory,
       deckLintConfig: path.join(assetsDirectory, 'deck-lint.env.config.js'),
       readLint: async (projectDirectory) => {
-        const { data } = await executeSlideTheme({ dir: projectDirectory }, { files: new NodeThemeFiles() })
-        return data.lint
+        const { lint } = await executeSlideTheme({ dir: projectDirectory }, { files: new NodeThemeFiles() })
+        return lint
       },
       fs: { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd, listSkippedSymlinkPageDirectories },
       eslint: dependencies.eslint ?? new ChildProcessEslintRunner(),

@@ -27,6 +27,7 @@ export const FAILURE_KINDS = [
   'invalid-option',
   'invalid-output-extension',
   'invalid-path',
+  'invalid-reference',
   'invalid-report',
   'invalid-spec',
   'invalid-staging-json',

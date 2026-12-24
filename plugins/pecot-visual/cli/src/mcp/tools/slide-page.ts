@@ -303,11 +303,11 @@ async function generatePage(
     )
   }
 
-  const included = await readIncludedReferences(theme.lint.referencesDirectories, referenceText)
+  const included = await readIncludedReferences(references.directories, referenceText)
   if (!included.ok) {
     return failure(
       'broken-reference',
-      `${included.missing} included by ${entry.filename} not found in ${theme.lint.referencesDirectories.join(' , ')}`
+      `${included.missing} included by ${entry.filename} not found in ${references.directories.join(' , ')}`
       + `; add ${included.missing} to references/ of theme ${theme.theme.name}`,
     )
   }

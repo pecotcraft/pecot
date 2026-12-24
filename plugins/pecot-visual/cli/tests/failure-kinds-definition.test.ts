@@ -30,13 +30,13 @@ const TOOL_SOURCES: readonly { readonly id: string, readonly files: readonly str
   { id: 'PV-DRAWIO-CREATE', files: ['commands/drawio/url.ts', 'commands/drawio/theme.ts', 'domain/slidev-theme/project-theme.ts'], ignored: ['theme-root'] },
   { id: 'PV-DRAWIO-EXPORT', files: ['commands/drawio/export.ts'], ignored: ['invalid-option'] },
   { id: 'PV-EVIDENCE-CREATE', files: ['commands/evidence-xlsx/create.ts', 'infra/evidence-xlsx/workbook-writer.ts'], ignored: ['invalid-option'] },
-  { id: 'PV-SLIDE-CREATE', files: ['commands/slidev-project/create.ts', 'infra/slidev-project/fs.ts'], ignored: [] },
+  { id: 'PV-SLIDE-CREATE', files: ['commands/slidev-project/create.ts', 'infra/slidev-project/fs.ts', 'domain/slidev-theme/references.ts'], ignored: [] },
   { id: 'PV-SLIDE-CONVERT', files: ['commands/slidev-to-pptx/convert.ts', 'commands/slidev-project/linked-theme.ts'], ignored: ['invalid-option'] },
   { id: 'PV-SLIDE-SYNC', files: ['commands/slidev-project/sync.ts', 'domain/slidev-project/sync.ts'], ignored: [] },
-  { id: 'PV-SLIDE-LINT', files: ['commands/slidev-project/lint.ts', 'domain/slidev-project/lint.ts', 'infra/slidev-project/eslint-runner.ts'], ignored: ['invalid-option'] },
+  { id: 'PV-SLIDE-LINT', files: ['commands/slidev-project/lint.ts', 'domain/slidev-project/lint.ts', 'infra/slidev-project/eslint-runner.ts', 'domain/slidev-theme/references.ts'], ignored: ['invalid-option'] },
   { id: 'PV-SLIDE-DEV', files: ['mcp/tools/slide-dev.ts', 'mcp/dev-server-registry.ts'], ignored: ['cancelled'] },
-  { id: 'PV-SLIDE-PAGE', files: ['mcp/tools/slide-page.ts'], ignored: [] },
-  { id: 'PV-SLIDE-THEME', files: ['commands/slidev-project/theme.ts'], ignored: ['invalid-option'] },
+  { id: 'PV-SLIDE-PAGE', files: ['mcp/tools/slide-page.ts', 'domain/slidev-theme/references.ts'], ignored: [] },
+  { id: 'PV-SLIDE-THEME', files: ['commands/slidev-project/theme.ts', 'domain/slidev-project/lint.ts', 'domain/slidev-theme/references.ts'], ignored: ['invalid-option', 'invalid-report', 'eslint-failed', 'eslint-not-launched', 'eslint-timeout'] },
 ]
 
 describe('定義書の exit_status と FAILURE_KINDS', () => {

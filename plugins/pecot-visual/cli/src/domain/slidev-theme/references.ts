@@ -8,6 +8,7 @@ import path from 'node:path'
 import { parse } from 'yaml'
 
 import { isRecord } from '../_shared/json.js'
+import { yamlErrorSummary } from '../_shared/yaml-message.js'
 import type { ThemeFiles } from './ports.js'
 
 export const UNCATEGORIZED = 'uncategorized'
@@ -18,6 +19,18 @@ const COMMON_FILE_NAME = '_common.yaml'
 分類を読めなかったときの復旧導線。テーマ側の宣言を直す案内を、分類まわりの警告に必ず添える。
 */
 const CATEGORY_SYNC_HINT = 'check layout_categories in references/_common.yaml of the theme'
+
+export type LayoutReferenceErrorReason = 'invalid-reference'
+
+/**
+レイアウトの仕様の yaml を解釈できない。
+*/
+export class LayoutReferenceError extends Error {
+  constructor(message: string, readonly reason: LayoutReferenceErrorReason, options?: Readonly<ErrorOptions>) {
+    super(message, options)
+    this.name = 'LayoutReferenceError'
+  }
+}
 
 export type LayoutStatus = 'stable' | 'deprecated' | 'hidden'
 
@@ -42,10 +55,15 @@ export interface LayoutReferences {
   readonly warnings: readonly string[]
 }
 
-export interface ResolveLayoutReferencesOptions {
+export interface ReferencesLocationOptions {
   readonly themeRoot: string
   readonly projectDirectory: string
   readonly referencesDirectory: string
+}
+
+export interface ResolveLayoutReferencesOptions extends ReferencesLocationOptions {
+  // yaml の誤りの案内に記載する、テーマのパッケージ名
+  readonly themeName: string
 }
 
 function isDeclarationFile(fileName: string, extension: string): boolean {
@@ -79,7 +97,24 @@ function toStatus(
   }
 }
 
-async function readDirectory(files: ThemeFiles, directory: string): Promise<DirectoryReferences> {
+/**
+yaml を解釈する。correctionOf は、誤りのあるファイルをどこで修正するかを返す。
+*/
+function parseReference(text: string, file: string, correctionOf: (file: string) => string): unknown {
+  try {
+    return parse(text)
+  }
+  catch (error: unknown) {
+    throw new LayoutReferenceError(
+      `cannot read the layout reference yaml ${file}: ${yamlErrorSummary(error)} `
+      + `(fix: correct ${correctionOf(file)}; close every quote, and enclose a value that contains ": " in quotes)`,
+      'invalid-reference',
+      { cause: error },
+    )
+  }
+}
+
+async function readDirectory(files: ThemeFiles, directory: string, correctionOf: (file: string) => string): Promise<DirectoryReferences> {
   const warnings: string[] = []
   const listed = await files.listFiles(directory)
   const names = listed.filter(name => isDeclarationFile(name, '.yaml'))
@@ -88,7 +123,7 @@ async function readDirectory(files: ThemeFiles, directory: string): Promise<Dire
     const file = path.join(directory, fileName)
     const text = await files.readText(file)
     if (text === undefined) continue
-    const document: unknown = parse(text)
+    const document = parseReference(text, file, correctionOf)
     const record = isRecord(document) ? document : {}
     entries.push({
       name: stringOr(record['layout'], path.basename(fileName, '.yaml')),
@@ -125,7 +160,7 @@ interface ReferencesLocation {
   readonly theme: string
 }
 
-function locateReferences(options: ResolveLayoutReferencesOptions): ReferencesLocation {
+function locateReferences(options: ReferencesLocationOptions): ReferencesLocation {
   return {
     project: path.join(options.projectDirectory, PROJECT_REFERENCES_DIRECTORY),
     theme: path.join(options.themeRoot, options.referencesDirectory),
@@ -139,7 +174,7 @@ function uniqueDirectories(location: ReferencesLocation): readonly string[] {
 /**
 宣言を探すディレクトリの一覧。Slidev のプロジェクト側が先。YAML は読まない。
 */
-export function referencesDirectoriesOf(options: ResolveLayoutReferencesOptions): readonly string[] {
+export function referencesDirectoriesOf(options: ReferencesLocationOptions): readonly string[] {
   return uniqueDirectories(locateReferences(options))
 }
 
@@ -149,9 +184,11 @@ export async function resolveLayoutReferences(
 ): Promise<LayoutReferences> {
   const location = locateReferences(options)
 
-  const themeDeclared = await readDirectory(files, location.theme)
+  // node_modules のテーマは取得した写しなので、修正する場所はテーマの元のファイルにする
+  const themeDeclared = await readDirectory(files, location.theme, file =>
+    `${path.relative(options.themeRoot, file)} in the source of theme ${options.themeName}, not in node_modules`)
   const themeEntries = themeDeclared.entries.length > 0 ? themeDeclared.entries : await readLayoutNames(files, options.themeRoot)
-  const projectDeclared = await readDirectory(files, location.project)
+  const projectDeclared = await readDirectory(files, location.project, file => file)
 
   const merged = new Map<string, LayoutReference>()
   for (const entry of themeEntries) merged.set(entry.name, entry)

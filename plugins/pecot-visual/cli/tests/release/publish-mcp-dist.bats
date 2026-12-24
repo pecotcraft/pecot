@@ -321,8 +321,8 @@ rule_ids() {
 const [root, dir] = process.argv.slice(1)
 const { executeSlideTheme } = await import(root + '/cli/dist/commands/slidev-project/theme.js')
 const { NodeThemeFiles } = await import(root + '/cli/dist/infra/slidev-theme/fs.js')
-const { data } = await executeSlideTheme({ dir }, { files: new NodeThemeFiles() })
-process.stdout.write(JSON.stringify(data.lint))
+const { lint } = await executeSlideTheme({ dir }, { files: new NodeThemeFiles() })
+process.stdout.write(JSON.stringify(lint))
 " "$root" "$talk")"
     (cd "$talk" && PECOTV_DECK_LINT="$lint_json" node "$ESLINT_BIN" --no-config-lookup --config "$1" -f json 'pages/**/*.md' 'slides.md' > "$2" 2> "$2.err") || true
     attach_file "$2"

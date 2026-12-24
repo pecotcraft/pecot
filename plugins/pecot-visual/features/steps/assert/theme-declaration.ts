@@ -30,13 +30,13 @@ function readDeclaration(world: AssertWorld): JsonObject {
 }
 
 function objectIn(parent: JsonObject, key: string): JsonObject {
-  const value = parent[key]
+  const value = new Map(Object.entries(parent)).get(key)
   if (!isRecord(value)) throw new Error(`${key} がありません: ${JSON.stringify(parent)}`)
   return value
 }
 
 function entriesIn(world: AssertWorld, key: string): readonly JsonObject[] {
-  const value = structuredOf(world)[key]
+  const value = new Map(Object.entries(structuredOf(world))).get(key)
   const entries: readonly unknown[] = Array.isArray(value) ? value : []
   return entries.filter(entry => isRecord(entry))
 }
@@ -67,7 +67,7 @@ Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、書体・�
 Given('テーマに、選択できるレイアウトが {int} 個と、`status` が `hidden` のレイアウト `scratch` がある', function (this: AssertWorld, count: number) {
   const names = readdirSync(inTheme(this, 'references')).filter(name => !name.startsWith('_')).map(name => path.basename(name, '.yaml'))
   assert.equal(SELECTABLE_LAYOUTS.length, count)
-  assert.deepEqual(names.toSorted(), [...SELECTABLE_LAYOUTS, 'scratch'].toSorted())
+  assert.deepEqual(new Set(names), new Set([...SELECTABLE_LAYOUTS, 'scratch']))
   assert.match(readFileSync(inTheme(this, 'references', 'scratch.yaml'), 'utf8'), /^status: '?hidden'?$/m)
 })
 
@@ -109,7 +109,8 @@ Then('結果の `declaration` の `fonts`・`fontSizes`・`drawio.panels` が、
     fontSizes: declaration['fontSizes'],
     panels: objectIn(declaration, 'drawio')['panels'],
   })
-  assert.deepEqual(valuesOf(objectIn(structuredOf(this), 'declaration')), valuesOf(readDeclaration(this)))
+  const returned = objectIn(structuredOf(this), 'declaration')
+  assert.deepEqual(valuesOf(returned), valuesOf(readDeclaration(this)))
 })
 
 Then('結果の `theme` にテーマの名前が、`categories` にテーマの提示カテゴリが記載され、結果に `lint` は無い', function (this: AssertWorld) {
@@ -141,7 +142,7 @@ Then('結果の `layouts` に、選択できる {int} 個のレイアウトの�
   const categories = new Set(entriesIn(this, 'categories').map(category => category['id']))
   const complete = layouts.filter(({ description, category }) => description !== '' && categories.has(category))
   assert.equal(complete.length, count, JSON.stringify(layouts))
-  assert.deepEqual(layouts.map(({ layout }) => String(layout)).toSorted(), SELECTABLE_LAYOUTS)
+  assert.deepEqual(new Set(layouts.map(({ layout }) => layout)), new Set(SELECTABLE_LAYOUTS))
 })
 
 Then('結果の `layouts` に `plain` が 1 個だけあり、その説明は利用者が記述した説明になる', function (this: AssertWorld) {

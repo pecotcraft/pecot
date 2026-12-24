@@ -201,8 +201,8 @@ type ThemeLint = { readonly ok: true, readonly lint: DeckLintInput, readonly dir
 
 async function readThemeLint(projectRoot: string): Promise<ThemeLint> {
   try {
-    const { data } = await executeSlideTheme({ dir: projectRoot }, { files: new NodeThemeFiles() })
-    return { ok: true, lint: data.lint, directory: data.theme.directory }
+    const { data, lint } = await executeSlideTheme({ dir: projectRoot }, { files: new NodeThemeFiles() })
+    return { ok: true, lint, directory: data.theme.directory }
   }
   catch (error: unknown) {
     return { ok: false, reason: themeErrorReason(error), detail: formatError(error) }
@@ -210,13 +210,14 @@ async function readThemeLint(projectRoot: string): Promise<ThemeLint> {
 }
 
 /**
-テーマを読めなかった理由の文。eslint は、theme-unlinked・theme-none・theme-unreadable 以外の理由を「宣言を読めない」と書く。
+テーマを読めなかった理由の文。eslint は、theme-unlinked・theme-none・theme-unreadable・invalid-reference 以外の理由を「宣言を読めない」と書く。
 */
 function themeFailureLine(theme: Readonly<{ reason: string | undefined, detail: string }>, isDeclarationWording = false): string {
   if (theme.reason === 'theme-unlinked') {
     return `The theme could not be resolved (reason: theme-unlinked). ${theme.detail}\n${UNLINKED_RECOVERY_LINE}`
   }
   if (theme.reason === undefined) return `The theme declaration could not be fetched (${theme.detail}).`
+  if (theme.reason === 'invalid-reference') return `The layout references could not be read (reason: invalid-reference). ${theme.detail}`
   if (isDeclarationWording && theme.reason !== 'theme-none' && theme.reason !== 'theme-unreadable') {
     return `The theme declaration could not be read (reason: ${theme.reason}). ${theme.detail}`
   }
