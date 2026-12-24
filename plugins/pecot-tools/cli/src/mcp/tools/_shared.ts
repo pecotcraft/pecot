@@ -16,7 +16,7 @@ import {
 import { buildArguments, validateInput, type CommonOptions } from '../../domain/arguments.js'
 import { classifyFailure } from '../../domain/failure.js'
 import { redactSecrets } from '../../domain/redact.js'
-import { ensureAwscli, OUTPUT_LIMIT_BYTES, runAwscli } from '../../infra/awscli.js'
+import { ensureAwscli, OUTPUT_LIMIT_BYTES, runAwscli, type SpawnResult } from '../../infra/awscli.js'
 import type { LoginRegistry } from '../../infra/sso/login-registry.js'
 import { standardOutputSchema, toolOutputSchema, type SuccessRequired } from '../output-schema.js'
 import { limitOutput, toCallToolResult, type ExecutionResult } from '../result.js'
@@ -271,6 +271,16 @@ function successData(
 }
 
 /**
+一致するものが無いことを示す終了か。同じ終了コードの失敗と区別するため、標準出力と標準エラー出力が空であることも確かめる。
+*/
+function isEmptyResult(entry: Readonly<AllowlistEntry>, result: Readonly<SpawnResult>): boolean {
+  return entry.emptyResultExitCode !== undefined
+    && result.exitCode === entry.emptyResultExitCode
+    && result.stdout === ''
+    && result.stderr === ''
+}
+
+/**
 許可リストのエントリ 1 件を実行し、ExecutionResult を返す。検証で弾けば awscli を起動せず、出力は秘匿化と上限を通す。
 */
 export async function executeAllowlisted(
@@ -314,7 +324,7 @@ export async function executeAllowlisted(
     signal: call.signal,
   })
 
-  if (result.timedOut || result.exitCode !== 0) {
+  if (result.timedOut || (result.exitCode !== 0 && !isEmptyResult(entry, result))) {
     const kind = classifyFailure({
       exitCode: result.exitCode,
       stderr: result.stderr,
