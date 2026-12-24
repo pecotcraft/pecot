@@ -65,7 +65,7 @@ function useRecordedCaller(world: AssertWorld, server: 'built' | 'in-process'): 
   })
 }
 
-async function createProject(world: AssertWorld, server: 'built' | 'in-process' = 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
+export async function createProject(world: AssertWorld, server: 'built' | 'in-process' = 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
   await createProjectDirectory(world, { name: 'talk', themeName: 'theme', ...prepareTheme !== undefined && { prepareTheme } })
   useRecordedCaller(world, server)
 }
