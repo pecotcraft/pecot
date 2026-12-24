@@ -9,6 +9,7 @@ import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } f
 import { structuredValue } from './structured-content.js'
 
 const REPOSITORY_OPTION = '--repository-name'
+const FILTER_OPTION = '--filter'
 
 /**
 Given のリポジトリの名前
@@ -16,9 +17,9 @@ Given のリポジトリの名前
 const expectedRepositories = new WeakMap<AssertWorld, string>()
 
 /**
-テストダブルはリポジトリを判定しないので、結果の imageDigest と一緒に、awscli が受け取ったリポジトリも比べる
+テストダブルが判定する引数は `--filter tagStatus=TAGGED` だけなので、結果の imageDigest と一緒に、awscli が受け取った引数も比べる
 */
-function assertDigests(world: AssertWorld, digests: readonly string[]): void {
+function assertDigests(world: AssertWorld, digests: readonly string[], filters: readonly string[]): void {
   const images = structuredValue(world, 'imageDetails')
   const received = awscliCalls(sessionOf(world)).find(arguments_ => arguments_[1] === 'describe-images')
   if (received === undefined) throw new Error('awscli の ecr describe-images が実行されていません')
@@ -26,8 +27,9 @@ function assertDigests(world: AssertWorld, digests: readonly string[]): void {
     {
       digests: Array.isArray(images) ? images.map((image: unknown) => (isRecord(image) ? image['imageDigest'] : image)) : images,
       repository: received[received.indexOf(REPOSITORY_OPTION) + 1],
+      filters: received.filter((_, index) => received[index - 1] === FILTER_OPTION),
     },
-    { digests, repository: expectedRepositories.get(world) },
+    { digests, repository: expectedRepositories.get(world), filters },
   )
 }
 
@@ -37,17 +39,17 @@ Given(/^ECR のリポジトリ `([^`]+)` に、タグ `([^`]+)` のあるイメ�
   const untaggedImage = { repositoryName: repository, imageDigest: untagged }
   // タグの状態が awscli に渡らないと、全件の出力が返る
   installFakeOutput(sessionOf(this), { stdout: JSON.stringify({ imageDetails: [taggedImage, untaggedImage] }) }, {
-    option: '--filter',
+    option: FILTER_OPTION,
     outputs: { 'tagStatus=TAGGED': { stdout: JSON.stringify({ imageDetails: [taggedImage] }) } },
   })
 })
 
 Then(/^結果の imageDetails の imageDigest が、`([^`]+)` と `([^`]+)` の 2 件になる$/, function (this: AssertWorld, first: string, second: string) {
-  assertDigests(this, [first, second])
+  assertDigests(this, [first, second], [])
 })
 
 Then(/^結果の imageDetails の imageDigest が、`([^`]+)` の 1 件だけになる$/, function (this: AssertWorld, digest: string) {
-  assertDigests(this, [digest])
+  assertDigests(this, [digest], ['tagStatus=TAGGED'])
 })
 
 Then('結果の detail が、image_ids と starting_token を同時に指定できないことを示す', function (this: AssertWorld) {
