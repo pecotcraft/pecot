@@ -1,6 +1,5 @@
 export {
   attachAtTestEnd,
-  attachContent,
   attachFile,
   attachJson,
   attachJsonInTest,

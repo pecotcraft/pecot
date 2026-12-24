@@ -10,7 +10,6 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { buildPng } from '../../../../tests/_helpers/image-fixture.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import type { ToolCallContext } from '../../server.js'
@@ -78,8 +77,7 @@ function validSpec(): Record<string, unknown> {
 }
 
 describe('evidence_create ツール', () => {
-  it('spec から xlsx を生成し、CLI の --json と同形の項目を返す', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-01')
+  it('spec から xlsx を生成し、CLI の --json と同形の項目を返す', async () => {
     await explains('`evidence_create` ツールが、仕様の JSON から xlsx を生成するテストです。有効な仕様と画像を渡した場合に、CLI の `--json` と同じ形の結果を返し、`out_path` に xlsx が書き出されることを確認します。')
     const { specPath, outPath } = givenStepSync('画像 1 件の spec と出力先を用意してある', () => ({ specPath: placeSpec(validSpec()), outPath: workDirectory('login-evidence.xlsx') }))
 
@@ -115,8 +113,7 @@ describe('evidence_create ツール', () => {
     })
   })
 
-  it('除外された画像は skipped に載せたうえで成功扱いにする', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-02')
+  it('除外された画像は skipped に載せたうえで成功扱いにする', async () => {
     await explains('`evidence_create` ツールが、除外した画像を扱うテストです。仕様に存在しない画像のパスが含まれる場合に、エラーにはせず成功のまま、その画像を `skipped` に載せることを確認します。')
     const { missing, specPath } = givenStepSync('存在しない画像を含む spec を用意してある', () => {
       const missing = workDirectory('missing.png')
@@ -167,8 +164,7 @@ describe('evidence_create ツール', () => {
     })
   })
 
-  it('spec が存在しないときは input-not-found で返す', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-05')
+  it('spec が存在しないときは input-not-found で返す', async () => {
     await explains('`evidence_create` ツールの仕様ファイルの検証のテストです。`input_path` で存在しないファイルを指定した場合に、`input-not-found` のエラーを返し、本文が結果の `detail` と一致することを確認します。')
     const missing = givenStepSync('存在しない spec のパスがある', () => workDirectory('no-such.json'))
     const result = await whenStep('存在しない spec で evidence_create を呼ぶ', async () => callEvidenceCreate({ input_path: missing }))
@@ -188,8 +184,7 @@ describe('evidence_create ツール', () => {
     })
   })
 
-  it('spec が JSON として破損しているときは invalid-json', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-04')
+  it('spec が JSON として破損しているときは invalid-json', async () => {
     await explains('`evidence_create` ツールの仕様ファイルの検証のテストです。JSON として不正なファイルを指定した場合に、`invalid-json` のエラーを返すことを確認します。')
     const specPath = givenStepSync('JSON として不正な spec を置いてある', () => {
       const specPath = workDirectory('broken.json')

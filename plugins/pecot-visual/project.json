@@ -110,6 +110,7 @@
         "!{projectRoot}/cli/src/audit-exceptions.json",
         "!{projectRoot}/cli/src/audit-canary/**/*",
         "{projectRoot}/features/**/*",
+        "{projectRoot}/cli/tests/_helpers/**/*",
         "{projectRoot}/cli/package.json",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",

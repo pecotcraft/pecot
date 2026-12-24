@@ -187,8 +187,7 @@ describe('drawio_create の文面確認', () => {
 })
 
 describe('evidence_create の文面確認', () => {
-  it('title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-03')
+  it('title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない', async () => {
     await explains('`title` が文章規則に違反する入力を、`evidence_create` に渡した場合のテストです。`text-violation` の失敗になり、違反の項目として `title` が返され、xlsx が作成されないことを確認します。')
     const { input, out } = givenStepSync('title が違反する入力を置いてある', () => placeEvidence({
       title: HYPE,
@@ -216,8 +215,7 @@ describe('evidence_create の文面確認', () => {
     })
   })
 
-  it('title、caption、callout の 3 項目の違反を、すべて返す', async (context) => {
-    await verifies(context, 'PV-EVIDENCE-CREATE-03')
+  it('title、caption、callout の 3 項目の違反を、すべて返す', async () => {
     await explains('`title`、`caption`、注釈の `callout` のすべてが違反する入力を、`evidence_create` に渡した場合のテストです。3 項目の違反がすべて返され、xlsx が作成されないことを確認します。')
     const { input, out } = givenStepSync('title・caption・callout が違反する入力を置いてある', () => placeEvidence({
       title: HYPE,
