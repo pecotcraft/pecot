@@ -1,0 +1,120 @@
+name: pages-publish
+
+# pages-store の最新の内容を GitHub Pages に公開する。pages-deploy.yml の publish の job だけが呼ぶ。
+# 同時に 1 つだけ動かす concurrency（group pages）は、呼び出す job に置く。
+# 決まりは specs/028-pages-site/contracts/pages.md。形は libs/ci/tests/test_pages_workflows.py が固定する。
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # configure-pages は enablement が偽なら GET /repos/{owner}/{repo}/pages だけを呼ぶ。
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      version: ${{ steps.marker.outputs.version }}
+      previews: ${{ steps.previews.outputs.previews }}
+    steps:
+      # 公開の順番が来てから取るので、待っている間に保管された中身も入る。
+      - name: Checkout pages-store
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: pages-store
+          path: pages-site
+          persist-credentials: false
+
+      # deploy の job が公開の後に読み戻す目印。pages-store には commit しない。run の番号で、中身の変わらない deploy も見分ける。
+      - name: Write version marker
+        id: marker
+        run: |
+          set -euo pipefail
+          version="$(git -C pages-site rev-parse HEAD) ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s\n' "$version" > pages-site/pages-version.txt
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # 公開する PR 版の番号とコミット。deploy の job が commit status を付ける相手。
+      - name: Read previews
+        id: previews
+        run: |
+          set -euo pipefail
+          previews=$(jq -c '(.pr // {}) | map_values(.sha)' pages-site/.pecot-store.json)
+          echo "previews=$previews" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: pages-site
+
+  # 上げた直後の artifact は deploy-pages の照会に出ないことがある。starter workflow と同じく job を分ける（actions/deploy-pages#451）。
+  deploy:
+    needs: upload
+    runs-on: ubuntu-latest
+    # deploy 5 分・確かめ 3 分・待ち 1 分・deploy し直し 5 分・確かめ 3 分に余裕を足す。
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      statuses: write
+    environment:
+      name: github-pages
+      url: ${{ steps.redeploy.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: libs/ci/src/pages_site
+          persist-credentials: false
+
+      # 直前の deploy の処理中は作成を断られる。断られても、待って deploy し直す。
+      - name: Deploy to GitHub Pages
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 300000
+
+      # 成功を報告しても公開されないことがある（actions/deploy-pages#383）。出そろうまで job を終えず、次の公開を待たせる。
+      - name: Check served
+        id: served
+        if: steps.deployment.outcome == 'success'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          VERSION: ${{ needs.upload.outputs.version }}
+        run: python3 libs/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"
+
+      - name: Wait before redeploy
+        if: steps.served.outputs.served != 'true'
+        run: sleep 60
+
+      - name: Redeploy to GitHub Pages
+        id: redeploy
+        if: steps.served.outputs.served != 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 300000
+
+      - name: Check redeployed
+        if: steps.redeploy.outcome == 'success'
+        env:
+          PAGE_URL: ${{ steps.redeploy.outputs.page_url }}
+          VERSION: ${{ needs.upload.outputs.version }}
+        run: python3 libs/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
+
+      # 開いたときに中身があるように、公開の確かめの後に付ける。取り消された公開の run の PR にも、ここで付く。
+      - name: Set preview statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PREVIEWS: ${{ needs.upload.outputs.previews }}
+        run: python3 libs/ci/src/pages_site/previews.py --repo "$REPO" --previews "$PREVIEWS"

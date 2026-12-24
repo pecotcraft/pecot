@@ -1,4 +1,4 @@
-"""pages-deploy.yml の deploy の job。store の job が書いた目印を読み戻し、公開の元のすべてで出そろうまで待つ。
+"""pages-publish.yml の deploy の job。upload の job が書いた目印を読み戻し、公開の元のすべてで出そろうまで待つ。
 
 決まりは specs/028-pages-site/contracts/pages.md の「公開の確かめ」。
 """

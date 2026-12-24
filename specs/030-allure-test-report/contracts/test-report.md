@@ -223,7 +223,7 @@ store:
 - 開発版のレポートは、run のコミットが保管中のレポートのコミット（`reports.dev.sha`）と同じか、その子孫のときだけ保管する。古い run は保管しない
 - 大きさの知らせ（900 MB）は、レポートも数える
 
-deploy と preview-status は変えない。
+公開と commit status は変えない。
 
 ## `ci.yml`（変える所）
 

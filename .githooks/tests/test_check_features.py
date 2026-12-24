@@ -82,6 +82,11 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "      Then 答えが届く",
         ),
         (
+            "Feature: w-help",
+            "  @req-sample-001",
+            "  Rule: 着手の方法を尋ねると、w-help が答える",
+        ),
+        (
             "@system",
             "Feature: w-help",
             "  Scenario: 依頼の後にコマンドを実行する",
@@ -151,6 +156,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "Given・When・Then がそろい、And で続けた文書",
         "Given を Background に書いた文書",
         "Rule の中に Scenario が 2 つある文書",
+        "Scenario の無い Rule だけの文書",
         "When の後の And・But にも doc string がある文書",
         "Examples が 2 行の Scenario Outline の文書",
         "Scenario ごとにテストレベルのタグを付けた文書",
@@ -160,7 +166,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
     ],
 )
 def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """書式に合う `.feature` を hook に渡すテストです。Background・Rule・複数の Scenario・Scenario Outline・`@eval` の Scenario を含む形でも、終了コード 0 で終わり、何も出力しないことを確認します。"""
+    """書式に合う `.feature` を hook に渡すテストです。終了コード 0 で終わり、何も出力しないことを確認します。渡すのは、Background・Rule・複数の Scenario・Scenario Outline・`@eval` の Scenario を含む形と、Scenario の無い Rule だけの形です。"""
     with given_step("書式に合う .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):

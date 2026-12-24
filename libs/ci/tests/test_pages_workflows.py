@@ -1,4 +1,6 @@
-"""公開サイトの workflow（pages-build.yml・pages-deploy.yml）・ci.yml がサイトを作らないこと・ruleset の静的な確かめ。
+"""公開サイトの workflow（pages-build.yml・pages-deploy.yml・pages-publish.yml）の静的な確かめ。
+
+ci.yml がサイトを作らないことと、ruleset も確かめる。
 
 契機・権限・concurrency・artifact の決まりは specs/028-pages-site/contracts/pages.md にある。
 pages-deploy.yml は workflow_run で main の定義だけが動き、マージの後でないと確かめられないため、形をここで固定する。
@@ -18,11 +20,13 @@ from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pages_site"))
 
+import previews  # noqa: E402
 import served  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _BUILD = _REPO_ROOT / ".github/workflows/pages-build.yml"
 _DEPLOY = _REPO_ROOT / ".github/workflows/pages-deploy.yml"
+_PUBLISH = _REPO_ROOT / ".github/workflows/pages-publish.yml"
 _REPORT = _REPO_ROOT / ".github/workflows/test-report.yml"
 _CI = _REPO_ROOT / ".github/workflows/ci.yml"
 _WORKFLOWS = _REPO_ROOT / ".github/workflows"
@@ -46,7 +50,6 @@ _SITE_PATHS = [
     ".devcontainer/**",
     "nx.json",
 ]
-_PAGES_CONCURRENCY = {"group": "pages", "cancel-in-progress": False, "queue": "max"}
 _PAGES_ACTIONS = {
     "actions/configure-pages": "v6.0.0",
     "actions/upload-pages-artifact": "v5.0.0",
@@ -90,7 +93,7 @@ def _path_filter_matches(file: str, pattern: str) -> bool:
 
 
 def _all_steps(path: Path) -> list[dict[str, Any]]:
-    return [step for job in _load(path)["jobs"].values() for step in job["steps"]]
+    return [step for job in _load(path)["jobs"].values() for step in job.get("steps", [])]
 
 
 # ---------------------------------------------------------------- pages-build.yml
@@ -414,7 +417,7 @@ def test_deploy_triggers() -> None:
 
 @allure.title("pages-deploy の job は、最小の権限と決まった environment を持つ")
 def test_deploy_jobs_permissions_and_environments() -> None:
-    """`pages-deploy.yml` の job の並びと権限のテストです。verify・store・deploy の 3 つが必要な権限だけを持ち、決まった environment を使うことを確認します。`store` は `pages-store`、`deploy` は `github-pages` を使います。"""
+    """`pages-deploy.yml` の job の並びと権限のテストです。verify・store・publish の 3 つが必要な権限だけを持ち、`store` だけが environment `pages-store` を使うことを確認します。"""
     with given_step("pages-deploy.yml がある"):
         assert _DEPLOY.is_file()
     with when_step("pages-deploy.yml の job を読む"):
@@ -422,20 +425,34 @@ def test_deploy_jobs_permissions_and_environments() -> None:
     with then_step("job ごとの権限と environment が決まった形になる"):
         assert workflow["permissions"] == {}
         jobs = workflow["jobs"]
-        assert list(jobs) == ["verify", "store", "deploy"]
+        assert list(jobs) == ["verify", "store", "publish"]
         assert jobs["verify"]["permissions"] == {
             "contents": "read",
             "actions": "read",
             "pull-requests": "read",
         }
         assert "environment" not in jobs["verify"]
-        # configure-pages は enablement が偽なら GET /repos/{owner}/{repo}/pages だけを呼ぶ。
-        assert jobs["store"]["permissions"] == {
-            "contents": "read",
-            "pages": "read",
-            "statuses": "write",
-        }
+        assert jobs["store"]["permissions"] == {"contents": "read"}
         assert jobs["store"]["environment"] == "pages-store"
+
+
+@allure.title("pages-publish の job は、呼び出す job が渡した範囲の、最小の権限を持つ")
+def test_publish_jobs_permissions_and_environments() -> None:
+    """`pages-publish.yml` の job の並びと権限のテストです。upload と deploy が必要な権限だけを持ち、`pages-deploy.yml` の `publish` の権限がそれを満たすことを確認します。`deploy` だけが environment `github-pages` を使います。"""
+    with given_step("pages-deploy.yml と pages-publish.yml がある"):
+        assert _DEPLOY.is_file()
+        assert _PUBLISH.is_file()
+    with when_step("pages-publish.yml の job と、呼び出す job を読む"):
+        workflow = _load(_PUBLISH)
+        caller = _job(_DEPLOY, "publish")
+    with then_step("呼び出しだけで動き、権限と environment が決まった形になる"):
+        assert set(workflow[True]) == {"workflow_call"}
+        assert workflow["permissions"] == {}
+        jobs = workflow["jobs"]
+        assert list(jobs) == ["upload", "deploy"]
+        # configure-pages は enablement が偽なら GET /repos/{owner}/{repo}/pages だけを呼ぶ。
+        assert jobs["upload"]["permissions"] == {"contents": "read", "pages": "read"}
+        assert "environment" not in jobs["upload"]
         assert jobs["deploy"]["permissions"] == {
             "contents": "read",
             "pages": "write",
@@ -443,179 +460,150 @@ def test_deploy_jobs_permissions_and_environments() -> None:
             "statuses": "write",
         }
         assert jobs["deploy"]["environment"]["name"] == "github-pages"
+        # 呼ばれる側は、呼び出す job の権限を超えられない。
+        assert caller["uses"] == "./.github/workflows/pages-publish.yml"
+        assert caller["permissions"] == jobs["deploy"]["permissions"]
+        assert "secrets" not in caller
 
 
 @allure.title("サイトに関する workflow は、actions の書き込み権限を持たない")
 def test_no_workflow_has_actions_write() -> None:
-    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` のテストです。いずれも `actions: write` を含まないことを確認します。"""
-    with given_step("pages-build.yml・pages-deploy.yml・ci.yml がある"):
-        for path in (_BUILD, _DEPLOY, _CI):
+    """`pages-build.yml`・`pages-deploy.yml`・`pages-publish.yml`・`ci.yml` のテストです。いずれも `actions: write` を含まないことを確認します。"""
+    with given_step("pages-build.yml・pages-deploy.yml・pages-publish.yml・ci.yml がある"):
+        for path in (_BUILD, _DEPLOY, _PUBLISH, _CI):
             assert path.is_file()
-    with when_step("3 つの workflow の本文を読む"):
-        texts = {path.name: path.read_text(encoding="utf-8") for path in (_BUILD, _DEPLOY, _CI)}
+    with when_step("4 つの workflow の本文を読む"):
+        texts = {
+            path.name: path.read_text(encoding="utf-8") for path in (_BUILD, _DEPLOY, _PUBLISH, _CI)
+        }
     with then_step("どの workflow も actions の書き込み権限を含まない"):
         for name, text in texts.items():
             assert not re.search(r"actions:\s*write", text), name
 
 
-@allure.title("pages-deploy の `concurrency` は、実行中の run を取り消さず、順番に実行する")
-def test_deploy_concurrency() -> None:
-    """`pages-deploy.yml` の `concurrency` のテストです。`store` と `deploy` が、どちらも `queue: max` で `cancel-in-progress` が `false` の `pages` のグループを使うことを確認します。"""
-    with given_step("pages-deploy.yml がある"):
+@allure.title(
+    "保管は待っている run を残して順番に実行し、公開は待っている run を新しい run に置き換える"
+)
+def test_store_keeps_waiting_runs_and_publish_replaces_them() -> None:
+    """`pages-deploy.yml` の `concurrency` のテストです。`store` は `queue: max` の `pages-store` のグループを使うことを確認します。`publish` は `queue` を指定しない `pages` のグループを使い、どちらも実行中の run を取り消しません。呼び出される `pages-publish.yml` は `concurrency` を持ちません。"""
+    with given_step("pages-deploy.yml と pages-publish.yml がある"):
         assert _DEPLOY.is_file()
-    with when_step("store と deploy の concurrency を読む"):
-        concurrencies = {job: _job(_DEPLOY, job)["concurrency"] for job in ("store", "deploy")}
-    with then_step(
-        "どちらも queue が max で、cancel-in-progress が false の pages のグループを使う"
-    ):
-        # PR への push のたびに deploy が起きる。既定の queue: single では待っている deploy が取り消される。
-        # starter workflow と同じく、上げる job と deploy を同じ group に並べる。
-        for job, concurrency in concurrencies.items():
-            assert concurrency == _PAGES_CONCURRENCY, job
+        assert _PUBLISH.is_file()
+    with when_step("store と publish の concurrency を読む"):
+        store = _job(_DEPLOY, "store")["concurrency"]
+        publish = _job(_DEPLOY, "publish")["concurrency"]
+        called = _load(_PUBLISH)
+    with then_step("保管と公開が別のグループになり、公開だけが既定の queue を使う"):
+        # 保管する中身は run ごとに違う。既定の queue: single では、待っている保管が取り消されて中身が欠ける。
+        assert store == {"group": "pages-store", "cancel-in-progress": False, "queue": "max"}
+        # 公開は始まった時点の pages-store の最新を出すので、待っている公開は最新の 1 つだけでよい。
+        assert publish == {"group": "pages", "cancel-in-progress": False}
+        # 呼び出す側と同じ group を呼ばれる側にも置くと、互いに待って止まる。
+        assert "concurrency" not in called
+        assert all("concurrency" not in job for job in called["jobs"].values())
 
 
 @allure.title("pages-deploy の job は、前の job の結果に応じた条件で動く")
 def test_deploy_job_conditions() -> None:
-    """`pages-deploy.yml` の job の `needs` と `if` のテストです。手動の起動では `verify` を飛ばして `store` が公開し直す中身を上げ、`deploy` は `store` が上げたときだけ動くことを確認します。"""
+    """`pages-deploy.yml` の job の `needs` と `if` のテストです。手動の起動では `verify` と `store` を飛ばして `publish` だけが動き、それ以外では `store` が公開すると決めたときだけ `publish` が動くことを確認します。"""
     with given_step("pages-deploy.yml がある"):
         assert _DEPLOY.is_file()
-    with when_step("verify・store・deploy の job を読む"):
+    with when_step("verify・store・publish の job を読む"):
         verify = _job(_DEPLOY, "verify")
         store = _job(_DEPLOY, "store")
-        deploy = _job(_DEPLOY, "deploy")
-    with then_step(
-        "手動の起動では verify を飛ばして store が上げ、deploy は store が上げたときだけ動く"
-    ):
+        publish = _job(_DEPLOY, "publish")
+    with then_step("手動の起動では publish だけが動き、ほかでは store の出力で動く"):
         assert verify["if"] == "${{ github.event_name == 'workflow_run' }}"
+        # 既定の success() なので、verify が飛ぶと store も飛ぶ。
         assert store["needs"] == "verify"
-        # 手での起動では verify が飛ぶので、既定の success() に任せない。
-        assert store["if"] == (
+        assert "if" not in store
+        assert store["outputs"] == {"publish": "${{ steps.decide.outputs.publish }}"}
+        assert publish["needs"] == "store"
+        # 手での起動では verify と store が飛ぶので、既定の success() に任せない。
+        assert publish["if"] == (
             "${{ !cancelled() && (github.event_name == 'workflow_dispatch'"
-            " || needs.verify.result == 'success') }}"
-        )
-        assert store["outputs"]["uploaded"] == "${{ steps.decide.outputs.uploaded }}"
-        assert deploy["needs"] == ["verify", "store"]
-        assert deploy["if"] == (
-            "${{ !cancelled() && needs.store.result == 'success'"
-            " && needs.store.outputs.uploaded == 'true' }}"
+            " || needs.store.outputs.publish == 'true') }}"
         )
 
 
-@allure.title("保管の job は、保管の step を workflow_run だけで動かし、上げるかを決めてから上げる")
-def test_store_stores_only_for_workflow_run_and_uploads_when_decided() -> None:
-    """`store` の job の step の並びのテストです。保管の step は `workflow_run` のときだけ動き、上げる step は `Decide upload` の `uploaded` が真のときだけ動くことを確認します。"""
+@allure.title("保管の job は、保管してから公開するかを決め、Pages の artifact を上げない")
+def test_store_stores_and_decides_to_publish() -> None:
+    """`store` の job の step の並びのテストです。保管の後に `Decide publish` で終わり、受けた側が無いときだけ `Download verified side` を飛ばすことを確認します。"""
     with given_step("pages-deploy.yml がある"):
         assert _DEPLOY.is_file()
     with when_step("store の job の step を読む"):
         steps = _steps(_DEPLOY, "store")
-        names = [s["name"] for s in steps]
     with then_step("step の並びと条件が決まった形になる"):
-        assert names == [
+        assert [s["name"] for s in steps] == [
             "Checkout",
             "Download verified side",
             "Generate GitHub App token",
             "Store side",
-            "Decide upload",
-            "Checkout pages-store",
-            "Write version marker",
-            "Setup Pages",
-            "Upload artifact",
-            "Set preview status",
+            "Decide publish",
         ]
-        for name in ("Checkout", "Generate GitHub App token", "Store side"):
-            assert _step(_DEPLOY, "store", name)["if"] == "github.event_name == 'workflow_run'", (
-                name
-            )
-        assert _step(_DEPLOY, "store", "Download verified side")["if"] == (
-            "github.event_name == 'workflow_run' && env.SIDE != ''"
-        )
-        for name in (
-            "Checkout pages-store",
-            "Write version marker",
-            "Setup Pages",
-            "Upload artifact",
-        ):
-            assert (
-                _step(_DEPLOY, "store", name)["if"] == "steps.decide.outputs.uploaded == 'true'"
-            ), name
+        assert {s["name"]: s["if"] for s in steps if "if" in s} == {
+            "Download verified side": "env.SIDE != ''"
+        }
 
 
-@allure.title("手での起動・store のやり直し・保管の変更のどれかで、pages-store を上げる")
-def test_store_decides_to_upload_for_dispatch_rerun_or_change() -> None:
-    """`Decide upload` の step のテストです。手での起動、`run_attempt` が 2 以上のやり直し、`changed` が真のどれかの場合に、`uploaded` を真にすることを確認します。"""
+@allure.title("store のやり直しか保管の変更のとき、公開する")
+def test_store_decides_to_publish_for_rerun_or_change() -> None:
+    """`Decide publish` の step のテストです。`run_attempt` が 2 以上のやり直しか、`changed` が真の場合に、`publish` を真にすることを確認します。"""
     with given_step("pages-deploy.yml がある"):
         assert _DEPLOY.is_file()
-    with when_step("上げるかを決める step を読む"):
-        step = _step(_DEPLOY, "store", "Decide upload")
-    with then_step("3 つの場合に、uploaded を真にする"):
+    with when_step("公開するかを決める step を読む"):
+        step = _step(_DEPLOY, "store", "Decide publish")
+    with then_step("2 つの場合に、publish を真にする"):
         assert step["env"] == {
-            "EVENT_NAME": "${{ github.event_name }}",
             "RUN_ATTEMPT": "${{ github.run_attempt }}",
             "CHANGED": "${{ steps.publish.outputs.changed }}",
         }
         run = step["run"]
         # push の後で落ちた store をやり直すと、store.py は push 済みの中身に changed=false を返す。
-        assert (
-            'if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$RUN_ATTEMPT" != "1" ]'
-            ' || [ "$CHANGED" = "true" ]; then'
-        ) in run
-        assert 'echo "uploaded=$uploaded" >> "$GITHUB_OUTPUT"' in run
+        assert 'if [ "$RUN_ATTEMPT" != "1" ] || [ "$CHANGED" = "true" ]; then' in run
+        assert 'echo "publish=$publish" >> "$GITHUB_OUTPUT"' in run
 
 
-@allure.title("プレビューのステータスは、deploy の後か、上げずに済んだ store の最後に付ける")
-def test_preview_status_runs_after_deploy_or_in_store_without_upload() -> None:
-    """`Set preview status` の step の置き場所のテストです。PR 版のとき、`deploy` では公開の後に、`store` では上げなかったときだけ、最後の step として動くことを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
-    with when_step("store と deploy の最後の step を読む"):
-        store = _steps(_DEPLOY, "store")[-1]
-        deploy = _steps(_DEPLOY, "deploy")
-    with then_step("PR 版のときだけ、公開の後か上げなかったときに付ける"):
-        assert store["name"] == "Set preview status"
-        # 変更が無く deploy を飛ばしたときも、保管済みの PR 版を指して付ける。
-        assert store["if"] == "env.SIDE == 'pr' && steps.decide.outputs.uploaded != 'true'"
-        assert deploy[-1]["name"] == "Set preview status"
-        # 開いたときに中身があるように、公開の確かめの後に付ける。確かめが落ちれば、既定の success() で飛ぶ。
-        assert deploy[-1]["if"] == "needs.verify.outputs.side == 'pr'"
+@allure.title("プレビューのステータスは、公開の確かめの後に、公開したすべての PR 版を渡して付ける")
+def test_preview_statuses_run_after_the_deploy_with_all_published_previews() -> None:
+    """`Set preview statuses` の step のテストです。`deploy` の job の最後の step として、確かめに通ったときだけ動き、`upload` が公開する中身から読んだすべての PR 版を `previews.py` に渡すことを確認します。"""
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
+    with when_step("PR 版の一覧を読む step と、ステータスを付ける step を読む"):
+        read = _step(_PUBLISH, "upload", "Read previews")
+        outputs = _job(_PUBLISH, "upload")["outputs"]
+        step = _steps(_PUBLISH, "deploy")[-1]
+    with then_step("公開する中身の記録から一覧を作り、公開の後に渡す"):
+        # 待っている間に取り消された公開の run の PR にも付けるため、この run の PR だけに限らない。
+        assert "'(.pr // {}) | map_values(.sha)' pages-site/.pecot-store.json" in read["run"]
+        assert outputs["previews"] == "${{ steps.previews.outputs.previews }}"
+        assert step["name"] == "Set preview statuses"
+        # 確かめが落ちれば、既定の success() で飛ぶ。
+        assert "if" not in step
+        assert step["env"] == {
+            "GH_TOKEN": "${{ github.token }}",
+            "REPO": "${{ github.repository }}",
+            "PREVIEWS": "${{ needs.upload.outputs.previews }}",
+        }
+        assert step["run"] == (
+            'python3 libs/ci/src/pages_site/previews.py --repo "$REPO" --previews "$PREVIEWS"'
+        )
 
 
-@allure.title("検証した head のコミットに、pages / preview のステータスを付ける")
-def test_preview_status_sets_pages_preview_on_the_verified_head() -> None:
-    """`store` と `deploy` の `Set preview status` の step のテストです。どちらも同じ形で、`pages / preview` の context と PR のプレビューの URL を送信することを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
-    with when_step("store と deploy のプレビューのステータスの step を読む"):
-        steps = [_step(_DEPLOY, job, "Set preview status") for job in ("store", "deploy")]
-    with then_step("確かめた head の commit に pages / preview のステータスを付ける"):
-        for step in steps:
-            assert step["env"] == {
-                "GH_TOKEN": "${{ github.token }}",
-                "REPO": "${{ github.repository }}",
-                "PR": "${{ needs.verify.outputs.pr }}",
-                "HEAD_SHA": "${{ needs.verify.outputs.head_sha }}",
-            }
-            run = step["run"]
-            assert 'gh api --method POST "repos/$REPO/statuses/$HEAD_SHA"' in run
-            assert "-f state=success" in run
-            assert '-f context="pages / preview"' in run
-            assert '-f target_url="https://pecotcraft.github.io/pecot/pr/$PR/"' in run
-        assert steps[0]["run"] == steps[1]["run"]
-
-
-@allure.title("pages / preview のステータスは、pages-deploy だけが書き込む")
-def test_pages_preview_context_is_written_only_by_pages_deploy() -> None:
-    """ステータスの context `pages / preview` のテストです。この文字列を含む workflow が `pages-deploy.yml` だけで、main の必須チェックの名前と重ならないことを確認します。"""
+@allure.title("pages / preview のステータスは、pages-publish だけが書き込む")
+def test_pages_preview_context_is_written_only_by_pages_publish() -> None:
+    """ステータスの context `pages / preview` のテストです。書き込む `previews.py` を呼ぶ workflow が `pages-publish.yml` だけであることを確認します。ほかの workflow はこの文字列を含まず、main の必須チェックの名前とも重なりません。"""
     with given_step("workflow のディレクトリと main の ruleset がある"):
         assert _WORKFLOWS.is_dir()
         assert (_RULESETS / "main.json").is_file()
     with when_step("pages / preview を書く workflow を集める"):
-        writers = [
-            p.name
-            for p in sorted(_WORKFLOWS.glob("*.y*ml"))
-            if "pages / preview" in p.read_text(encoding="utf-8")
-        ]
-    with then_step("pages-deploy.yml だけが書き、必須のチェックの名前とは重ならない"):
-        assert writers == ["pages-deploy.yml"]
+        texts = {p.name: p.read_text(encoding="utf-8") for p in _WORKFLOWS.glob("*.y*ml")}
+        callers = [name for name, text in texts.items() if "previews.py" in text]
+        direct = [name for name, text in texts.items() if previews.CONTEXT in text]
+    with then_step("pages-publish.yml だけが書き、必須のチェックの名前とは重ならない"):
+        assert previews.CONTEXT == "pages / preview"
+        assert callers == ["pages-publish.yml"]
+        assert direct == []
         # 必須チェックの名前と重ねない。
         contexts = {
             check["context"]
@@ -624,7 +612,7 @@ def test_pages_preview_context_is_written_only_by_pages_deploy() -> None:
             for check in rule["parameters"]["required_status_checks"]
         }
         assert "ci-result" in contexts
-        assert "pages / preview" not in contexts
+        assert previews.CONTEXT not in contexts
 
 
 @allure.title("検証の job は、main を checkout して run を読み、artifact をツリーの外に置く")
@@ -733,14 +721,14 @@ def test_store_passes_the_report_tar_and_sources_for_a_report() -> None:
         assert "--kind" not in rest
 
 
-@allure.title("保管の job は、上げる中身に pages-store のコミットと run の番号の目印を書く")
-def test_store_writes_version_marker() -> None:
-    """`store` の `Write version marker` の step のテストです。上げる `pages-site` の根に `served.py` が読む名前の目印を書き、同じ値を job の出力 `version` にすることを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
-    with when_step("目印を書く step と store の出力を読む"):
-        step = _step(_DEPLOY, "store", "Write version marker")
-        outputs = _job(_DEPLOY, "store")["outputs"]
+@allure.title("上げる中身に、pages-store のコミットと run の番号の目印を書く")
+def test_upload_writes_version_marker() -> None:
+    """`upload` の `Write version marker` の step のテストです。上げる `pages-site` の根に `served.py` が読む名前の目印を書き、同じ値を job の出力 `version` にすることを確認します。"""
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
+    with when_step("目印を書く step と upload の出力を読む"):
+        step = _step(_PUBLISH, "upload", "Write version marker")
+        outputs = _job(_PUBLISH, "upload")["outputs"]
     with then_step("目印の中身と置き場所と出力が決まった形になる"):
         assert step["id"] == "marker"
         run = step["run"]
@@ -756,11 +744,11 @@ def test_store_writes_version_marker() -> None:
 @allure.title("公開の job は、目印を読み戻し、出なければ待って 1 回だけ deploy し直す")
 def test_deploy_checks_served_and_redeploys_once() -> None:
     """`deploy` の job の step のテストです。最初の deploy の失敗で job を止めずに目印を確かめ、出なかったときだけ 60 秒待って deploy し直し、もう一度の確かめで出なければ失敗することを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
     with when_step("deploy の job の step を読む"):
-        job = _job(_DEPLOY, "deploy")
-        steps = _steps(_DEPLOY, "deploy")
+        job = _job(_PUBLISH, "deploy")
+        steps = _steps(_PUBLISH, "deploy")
         by_name = {s["name"]: s for s in steps}
     with then_step("step が決まった順に並ぶ"):
         assert [s["name"] for s in steps] == [
@@ -770,7 +758,7 @@ def test_deploy_checks_served_and_redeploys_once() -> None:
             "Wait before redeploy",
             "Redeploy to GitHub Pages",
             "Check redeployed",
-            "Set preview status",
+            "Set preview statuses",
         ]
     with then_step("served.py だけを取る checkout になる"):
         assert by_name["Checkout"]["with"] == {
@@ -794,12 +782,12 @@ def test_deploy_checks_served_and_redeploys_once() -> None:
         assert again["id"] == "redeploy"
         assert again["if"] == "steps.served.outputs.served != 'true'"
         assert by_name["Check redeployed"]["if"] == "steps.redeploy.outcome == 'success'"
-    with then_step("2 つの確かめは、その deploy の page_url と store の目印で served.py を呼ぶ"):
+    with then_step("2 つの確かめは、その deploy の page_url と upload の目印で served.py を呼ぶ"):
         for name, step_id in (("Check served", "deployment"), ("Check redeployed", "redeploy")):
             check = by_name[name]
             assert check["env"] == {
                 "PAGE_URL": f"${{{{ steps.{step_id}.outputs.page_url }}}}",
-                "VERSION": "${{ needs.store.outputs.version }}",
+                "VERSION": "${{ needs.upload.outputs.version }}",
             }
             assert check["run"].startswith(
                 'python3 libs/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"'
@@ -813,35 +801,42 @@ def test_deploy_checks_served_and_redeploys_once() -> None:
         assert job["timeout-minutes"] == 25
 
 
-@allure.title("公開の job は、pages-store を checkout して Pages に公開する")
-def test_deploy_publishes_pages_store() -> None:
-    """`pages-deploy.yml` の公開のテストです。`store` の job が保管の後に `pages-store` を checkout して上げ、`store` と `deploy` が Pages の 3 つの action を順に使うことを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
-    with when_step("store の pages-store の checkout と上げる step を読む"):
-        checkout = _step(_DEPLOY, "store", "Checkout pages-store")
-        upload = _step(_DEPLOY, "store", "Upload artifact")
-    with then_step("pages-store を公開する step の並びになる"):
-        assert checkout["with"] == {
+@allure.title("公開は、始まってから pages-store の最新を checkout して Pages に出す")
+def test_publish_takes_the_latest_pages_store() -> None:
+    """`pages-publish.yml` の公開のテストです。`upload` の job が最初に `pages-store` を checkout して上げ、`upload` と `deploy` が Pages の 3 つの action を順に使うことを確認します。"""
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
+    with when_step("upload の step を読む"):
+        steps = _steps(_PUBLISH, "upload")
+        upload = _step(_PUBLISH, "upload", "Upload artifact")
+    with then_step("ブランチの先頭を取り、pages-store を公開する step の並びになる"):
+        assert [s["name"] for s in steps] == [
+            "Checkout pages-store",
+            "Write version marker",
+            "Read previews",
+            "Setup Pages",
+            "Upload artifact",
+        ]
+        assert steps[0]["with"] == {
             "ref": "pages-store",
             "path": "pages-site",
             "persist-credentials": False,
         }
         assert upload["with"] == {"path": "pages-site"}
-        store = [s.get("uses", "").split("@")[0] for s in _steps(_DEPLOY, "store")]
-        deploy = [s.get("uses", "").split("@")[0] for s in _steps(_DEPLOY, "deploy")]
-        pages = [u for u in store + deploy if u in _PAGES_ACTIONS]
+        assert _job(_PUBLISH, "deploy")["needs"] == "upload"
+        used = [s.get("uses", "").split("@")[0] for s in _all_steps(_PUBLISH)]
+        pages = [u for u in used if u in _PAGES_ACTIONS]
         # deploy-pages は、公開されなかったときに deploy し直すので 2 回ある。
         assert pages == [*_PAGES_ACTIONS, "actions/deploy-pages"]
 
 
 @allure.title("Pages の artifact は、deploy より前の job でアップロードする")
 def test_pages_artifact_is_uploaded_in_an_earlier_job_than_deploy() -> None:
-    """`pages-deploy.yml` のテストです。`upload-pages-artifact` と `deploy-pages` を同じ job で使う job が存在しないことを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
+    """`pages-publish.yml` のテストです。`upload-pages-artifact` と `deploy-pages` を同じ job で使う job が存在しないことを確認します。"""
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
     with when_step("job ごとに使う action を集める"):
-        jobs = _load(_DEPLOY)["jobs"]
+        jobs = _load(_PUBLISH)["jobs"]
         used = {
             name: {s.get("uses", "").split("@")[0] for s in job["steps"]}
             for name, job in jobs.items()
@@ -854,12 +849,12 @@ def test_pages_artifact_is_uploaded_in_an_earlier_job_than_deploy() -> None:
 
 @allure.title("Pages の action は、定めた版に固定する")
 def test_pages_actions_are_pinned_to_the_contract_versions() -> None:
-    """`pages-deploy.yml` の 3 つの Pages の action のテストです。同じ action はどれも同じ SHA で、その後ろのコメントに定めた版が書かれていることを確認します。"""
-    with given_step("pages-deploy.yml がある"):
-        assert _DEPLOY.is_file()
-    with when_step("pages-deploy.yml の行を読む"):
+    """`pages-publish.yml` の 3 つの Pages の action のテストです。同じ action はどれも同じ SHA で、その後ろのコメントに定めた版が書かれていることを確認します。"""
+    with given_step("pages-publish.yml がある"):
+        assert _PUBLISH.is_file()
+    with when_step("pages-publish.yml の行を読む"):
         # 版は SHA の後ろのコメントにだけある。YAML の読み込みではコメントが消えるので、行で見る。
-        lines = _DEPLOY.read_text(encoding="utf-8").splitlines()
+        lines = _PUBLISH.read_text(encoding="utf-8").splitlines()
     with then_step("Pages の action が決めた版で固定されている"):
         for action, version in _PAGES_ACTIONS.items():
             found = [line.strip() for line in lines if f"uses: {action}@" in line]
@@ -903,14 +898,14 @@ def test_ci_does_not_build_the_site() -> None:
 
 @allure.title("すべての checkout は、認証情報を残さない")
 def test_checkouts_do_not_persist_credentials() -> None:
-    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` の `actions/checkout` のテストです。すべてで `persist-credentials` が `false` であることを確認します。"""
-    with given_step("pages-build.yml・pages-deploy.yml・ci.yml がある"):
-        for path in (_BUILD, _DEPLOY, _CI):
+    """`pages-build.yml`・`pages-deploy.yml`・`pages-publish.yml`・`ci.yml` の `actions/checkout` のテストです。すべてで `persist-credentials` が `false` であることを確認します。"""
+    with given_step("pages-build.yml・pages-deploy.yml・pages-publish.yml・ci.yml がある"):
+        for path in (_BUILD, _DEPLOY, _PUBLISH, _CI):
             assert path.is_file()
-    with when_step("3 つの workflow の checkout の step を集める"):
+    with when_step("4 つの workflow の checkout の step を集める"):
         checkouts = [
             (path.name, step)
-            for path in (_BUILD, _DEPLOY, _CI)
+            for path in (_BUILD, _DEPLOY, _PUBLISH, _CI)
             for step in _all_steps(path)
             if step.get("uses", "").startswith("actions/checkout@")
         ]
@@ -921,14 +916,14 @@ def test_checkouts_do_not_persist_credentials() -> None:
 
 @allure.title("すべての action は、40 桁の SHA で固定する")
 def test_actions_are_pinned_by_sha() -> None:
-    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` の `uses` のテストです。すべての参照が `owner/repo@<40 桁の 16 進数>` か `owner/repo/<パス>@<40 桁の 16 進数>` の形であることを確認します。"""
-    with given_step("pages-build.yml・pages-deploy.yml・ci.yml がある"):
-        for path in (_BUILD, _DEPLOY, _CI):
+    """`pages-build.yml`・`pages-deploy.yml`・`pages-publish.yml`・`ci.yml` の `uses` のテストです。すべての参照が `owner/repo@<40 桁の 16 進数>` か `owner/repo/<パス>@<40 桁の 16 進数>` の形であることを確認します。"""
+    with given_step("pages-build.yml・pages-deploy.yml・pages-publish.yml・ci.yml がある"):
+        for path in (_BUILD, _DEPLOY, _PUBLISH, _CI):
             assert path.is_file()
-    with when_step("3 つの workflow の uses の参照を集める"):
+    with when_step("4 つの workflow の uses の参照を集める"):
         references = [
             step["uses"]
-            for path in (_BUILD, _DEPLOY, _CI)
+            for path in (_BUILD, _DEPLOY, _PUBLISH, _CI)
             for step in _all_steps(path)
             if "uses" in step
         ]
@@ -941,12 +936,12 @@ def test_actions_are_pinned_by_sha() -> None:
 
 @allure.title("run の中に、式と日本語を書かない")
 def test_run_has_no_expressions_and_no_japanese() -> None:
-    """`pages-build.yml`・`pages-deploy.yml`・`ci.yml` の `run` のテストです。すべての step で `${{` が含まれず、ASCII 以外の文字も含まれないことを確認します。"""
-    with given_step("pages-build.yml・pages-deploy.yml・ci.yml がある"):
-        for path in (_BUILD, _DEPLOY, _CI):
+    """`pages-build.yml`・`pages-deploy.yml`・`pages-publish.yml`・`ci.yml` の `run` のテストです。すべての step で `${{` が含まれず、ASCII 以外の文字も含まれないことを確認します。"""
+    with given_step("pages-build.yml・pages-deploy.yml・pages-publish.yml・ci.yml がある"):
+        for path in (_BUILD, _DEPLOY, _PUBLISH, _CI):
             assert path.is_file()
-    with when_step("3 つの workflow の run の step を集める"):
-        steps = [step for path in (_BUILD, _DEPLOY, _CI) for step in _all_steps(path)]
+    with when_step("4 つの workflow の run の step を集める"):
+        steps = [step for path in (_BUILD, _DEPLOY, _PUBLISH, _CI) for step in _all_steps(path)]
     with then_step("どの run も式を含まず、ASCII 以外の文字も含まない"):
         for step in steps:
             run = step.get("run", "")

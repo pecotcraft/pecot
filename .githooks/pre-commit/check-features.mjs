@@ -177,7 +177,10 @@ const check = (path) => {
   }
   const { feature } = parsed.document;
   if (!feature) return [[1, "no Feature"]];
-  if (parsed.pickles.length === 0) return [[feature.location.line, "found 0 scenarios; write a Scenario"]];
+  // シナリオのテストを作成しない Rule は、`Rule:` の行だけを書く（plan-clarify.md の「.feature に写す」）。
+  if (parsed.pickles.length === 0 && !feature.children.some((child) => child.rule)) {
+    return [[feature.location.line, "found 0 scenarios; write a Scenario"]];
+  }
   const steps = astSteps(feature);
   const problems = [];
   const names = new Map();

@@ -2,6 +2,7 @@
 paths:
   - ".github/workflows/pages-build.yml"
   - ".github/workflows/pages-deploy.yml"
+  - ".github/workflows/pages-publish.yml"
   - ".github/workflows/test-report.yml"
   - "libs/ci/src/pages_site/**"
   - "libs/ci/src/test_report/**"
@@ -33,7 +34,7 @@ paths:
 |---|---|
 | 開発版を作り直す | `gh workflow run pages-build.yml --ref main -f side=dev` |
 | リリース版を作り直す | `gh workflow run pages-build.yml --ref main -f side=release` |
-| `pages-store` の今の中身を公開し直す | `gh workflow run pages-deploy.yml --ref main` |
+| `pages-store` の最新の内容を公開し直す | `gh workflow run pages-deploy.yml --ref main` |
 | PR 版を作り直す | その PR へ push する |
 
 - 同じ側の `pages-build.yml` の run は、後に起動したものだけが残る。手で起こした開発版は、その後の main への push の run に取り消される
@@ -47,32 +48,37 @@ paths:
 
   - 受ける run なら、artifact を `--out` の親の `pages-raw` に落とし（前の中身は消す）、`--out` に写す。`--out` は、上のように `.pecot/work/<Issue番号>/` の 1 段下にする
 
-- `pages-deploy.yml` の deploy の job が `No artifacts named "github-pages"` で落ちたら、後の run の deploy が通っているかを見る
+- `pages-deploy.yml` の run が `cancelled` で終わるのは、公開の待機中に、後の run の公開に置き換わったとき。失敗ではなく、やり直さない
+  - 保管は済んでいて、後の run が同じ内容を公開する。PR 版の `pages / preview` も、後の run が付ける
+- `pages-deploy.yml` の publish の job（`publish / upload` か `publish / deploy`）が失敗したら、後の run の公開が成功しているかを確認する
 
   ```bash
   gh run list -R pecotcraft/pecot -w pages-deploy.yml -L 5
   ```
 
-  - 後の run の deploy が通っていれば、公開は追いついているので、やり直さない。落ちた run が PR 版で、`pages / preview` が付いていなければ、その PR へ push する
-  - 後に通った run が無ければ、失敗した job だけをやり直す。全 job をやり直すと store が上げ直し、`github-pages` が 2 つになって落ちる
+  - 後の run の公開が成功していれば、公開は追いついているので、何もしない
+  - 後に成功した run が無ければ、次のコマンドで `pages-store` の最新の内容を公開し直す
 
     ```bash
-    gh run rerun <run> -R pecotcraft/pecot --failed
+    gh workflow run pages-deploy.yml -R pecotcraft/pecot --ref main
     ```
 
-  - 落ちた run の artifact は、store の job が取った時点の `pages-store` なので、後の run の後にやり直すと古い中身を公開する
-  - `github-pages` の artifact は 1 日で消える。過ぎたら `gh workflow run pages-deploy.yml --ref main` を打つ
+  - 失敗した run の `--failed` でやり直さない。artifact はその run がアップロードした時点の `pages-store` なので、後の run の後にやり直すと古い中身を公開する
 
 - deploy の job は、公開の後に目印 `pages-version.txt` を読み戻し、出そろうまで待つ。出そろわなければ 60 秒待って 1 回 deploy し直す。決まりは `specs/028-pages-site/contracts/pages.md` の「公開の確かめ」
   - `Redeploy to GitHub Pages` が動いた run は、最初の deploy の作成が断られたか、成功を報告しても公開されなかった run。ログの `Check served` の行に、読んだ値と `x-cache` が出る
-  - `Check redeployed` で落ちたら、deploy し直しても公開されていない。後に通った run が無ければ、`gh workflow run pages-deploy.yml --ref main` で `pages-store` の今の中身を公開し直す
+  - `Check redeployed` で失敗したら、deploy し直しても公開されていない。上のコマンドで公開し直す
   - 公開中の目印は、次のコマンドで読む。CDN の写しを避けるため、ファイル名の文字を符号化する
 
     ```bash
     curl -s https://pecotcraft.github.io/pecot/pages-versio%6E.txt
     ```
 
-- store の job が、保管の push の後に上げる step で落ちたときも、上の `--failed` でやり直す。やり直しの store は、保管の変更が無くても `pages-store` の今の中身を上げる
+- store の job が失敗したら、失敗した job だけをやり直す。やり直しの store は、保管の変更が無くても公開まで進める
+
+  ```bash
+  gh run rerun <run> -R pecotcraft/pecot --failed
+  ```
 
 - 側を作る run は、テストの結果に左右されない。失敗するのは、`sphinx-build -W` が警告を出したときなど、サイトを作れなかったとき
 - artifact は、どの側のものも 7 日で消える。保管が終わっていれば、消えても公開は変わらない
