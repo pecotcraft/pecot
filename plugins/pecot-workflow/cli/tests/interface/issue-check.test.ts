@@ -199,8 +199,7 @@ describe('issue_check', () => {
       })
     })
 
-    it('親 Epic の子の一覧を content の text の形で渡すと、structuredContent の形と同じ番号の重なりの problem を返す', async (context) => {
-      await verifies(context, 'PW-COMMON-42')
+    it('親 Epic の子の一覧を content の text の形で渡すと、structuredContent の形と同じ番号の重なりの problem を返す', async () => {
       await explains('`reads.sub_issues[].result` に、`get_sub_issues` の `content` の text の形（sub-issue の配列）を渡した起票のテストです。既存の子と同じ番号の題が、`structuredContent` の形と同じ `order-conflict` の問題になることを確認します。')
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
@@ -356,8 +355,7 @@ describe('issue_check', () => {
       })
     })
 
-    it('欄とカードの読み取りを content の text の形で渡すと、structuredContent の形と同じ列と lane の problem を返す', async (context) => {
-      await verifies(context, 'PW-COMMON-32')
+    it('欄とカードの読み取りを content の text の形で渡すと、structuredContent の形と同じ列と lane の problem を返す', async () => {
       await explains('`reads.project_fields` と `reads.project_items` を `content` の text の形で渡した起票のテストです。置く列の判定と親 Epic の `pecot-lane` の候補が、`structuredContent` の形と同じ問題になることを確認します。')
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()

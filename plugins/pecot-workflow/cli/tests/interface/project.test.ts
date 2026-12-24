@@ -223,8 +223,7 @@ describe('project_activate', () => {
     })
   })
 
-  it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ設定ファイルを作り、続きのページも読み分ける', async (context) => {
-    await verifies(context, 'PW-COMMON-32')
+  it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ設定ファイルを作り、続きのページも読み分ける', async () => {
     await explains('`project_activate` の読み取りの形のテストです。欄の一覧を `content` の text の形で渡した場合に、`structuredContent` の形と同じ設定ファイルを作り、続きのページの有無も読むことを確認します。')
     const request = givenStepSync('欄の一覧を content の text の形で渡す場合の入力がある', () => boardReads())
     const structured = await whenStep('project_activate をプロジェクトの番号で呼ぶ', () => activateByNumber({}, request))
@@ -503,8 +502,7 @@ describe('project_activate', () => {
   })
 
   describe('MCP の data', () => {
-    it('設定ファイルを作ると、その絶対パスを configPath に入れ、設定の名前と change も返す', async (context) => {
-      await verifies(context, 'PW-COMMON-20')
+    it('設定ファイルを作ると、その絶対パスを configPath に入れ、設定の名前と change も返す', async () => {
       await explains('`project_activate` の結果のテストです。設定ファイルを作成した場合に、その絶対パスを `configPath` に含め、設定の名前と `change` も返すことを確認します。')
       const request = givenStepSync('設定ファイルを作る場合の入力がある', () => reference('1'))
       const result = await whenStep('project_activate を呼ぶ', () => tool('project_activate', request, { config: false }))

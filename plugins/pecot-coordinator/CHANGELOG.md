@@ -1,3 +1,28 @@
+## 0.5.1 (2026-12-24)
+
+### 🩹 Fixes
+
+- プラグインとライブラリの中の **スクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1449](https://github.com/pecotcraft/pecot/pull/1449), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- リポの中の **CI とリリースのスクリプトの場所** の変更に合わせて、build とリリースの設定を修正する。動作は変わらない。 ([#1446](https://github.com/pecotcraft/pecot/pull/1446), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- 計画のコメントに見出し `Implementation` を追加し、実装方法の内容をその下にだけ記載する。 ([#1439](https://github.com/pecotcraft/pecot/pull/1439), [#1436](https://github.com/pecotcraft/pecot/issues/1436))
+  決定のカードは振る舞いの判断だけを聞く。
+  w-plan-reviewer は、シナリオを BDD の定義と、実装方法を標準と最新の方法と比べる。
+
+- 開発用の設定で、**`.feature` と step 定義の置き場所** を、project の直下の `features/` に変更する。 ([#1473](https://github.com/pecotcraft/pecot/pull/1473), [#1453](https://github.com/pecotcraft/pecot/issues/1453))
+  pecot-workflow の PR のテンプレートの例は、`.feature` のパスを `features/` に変更する。
+  プラグインの動作は変わらない。
+
+- 開発用の設定で、**テストの target の名前** を `test-<分類>` の形にそろえる。 ([#1468](https://github.com/pecotcraft/pecot/pull/1468), [#1458](https://github.com/pecotcraft/pecot/issues/1458))
+  分類は `mcp`・`skills`・`hooks`・`release`・`features`・`assets`・`docs`・`lib` の 8 つにする。
+  プラグインの動作は変わらない。
+
+- スキルの SKILL.md と references の形をそろえる。手順は変更しない。 ([#1490](https://github.com/pecotcraft/pecot/pull/1490), [#1480](https://github.com/pecotcraft/pecot/issues/1480))
+  特定の場面でだけ使う手順を references に移し、100 行を超える references に目次を追加する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.5.0 (2026-12-22)
 
 ### 🚀 Features

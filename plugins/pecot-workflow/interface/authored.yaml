@@ -1917,9 +1917,6 @@ entries:
       - id: PW-SESSION-FINISH-01
         pattern: event
         statement: 'マージ済みの PR の読み取りを受けると、手元を片付けます。GitHub を読み書きせず、Issue を閉じず、ボードの列も動かしません'
-      - id: PW-SESSION-FINISH-06
-        pattern: event
-        statement: 'セッションのリポジトリが PR のリポジトリと同じだと、worktree の外なら `develop_branch` のブランチに切り替えます。Claude Code が作った `.claude/worktrees/<name>` の worktree では、手元の `worktree-<name>` のブランチへ切り替えます'
       - id: PW-SESSION-FINISH-07
         pattern: event
         statement: 'ブランチを切り替えると、`origin` の remote（無ければ最初の remote）から `develop_branch` を pull します'
@@ -1956,9 +1953,6 @@ entries:
       - id: PW-SESSION-FINISH-46
         pattern: unwanted
         statement: 'もし `.pecot-session-title` の番号が PR の閉じる Issue でないなら、`.pecot-base` と `.pecot-session-title` を消さずに残します'
-      - id: PW-SESSION-FINISH-47
-        pattern: unwanted
-        statement: 'もし Claude Code の作った worktree でないか、ブランチ `worktree-<name>` が手元に無いなら、ブランチを切り替えません。`warnings` で伝え、ローカルの片付けを飛ばします'
       - id: PW-SESSION-FINISH-48
         pattern: unwanted
         statement: 'もし判定に要る読み取りが `reads` に無いなら、その Issue を判定せず、足りない読み取りを `warnings` で案内します'
@@ -2368,103 +2362,7 @@ entries:
       - id: PW-WORKFLOW-INSTALL-18
         pattern: unwanted
         statement: 'もし `reads.commit` の値が公式の MCP の結果の形でないなら、何も書かずに、`kind` が `github-mcp-shape` の失敗を返します'
-common_behaviors:
-  - id: PW-COMMON-06
-    pattern: event
-    statement: '対象を決める入力を持たないツールに `repo` を渡すと、渡したリポジトリを対象にします'
-  - id: PW-COMMON-07
-    pattern: event
-    statement: '対象を決める入力を持たないツールで `repo` を省くと、カレントの git の `origin` remote のリポジトリを対象にします'
-  - id: PW-COMMON-08
-    pattern: event
-    statement: '対象を決める入力を持たないツールで `repo` を省いて `origin` remote が無いと、最初の remote のリポジトリを対象にします'
-  - id: PW-COMMON-10
-    pattern: unwanted
-    statement: 'もし `repo` が `owner/repo` の形でないなら、`owner/repo` の形を求める文を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-  - id: PW-COMMON-14
-    pattern: unwanted
-    statement: 'もしツールがプロジェクトのルートを決められないなら、その理由を `detail` に入れて失敗を返します。ルートは、`directory` の Git リポジトリのルートか、省いたときはセッションのディレクトリから探します'
-  - id: PW-COMMON-15
-    pattern: unwanted
-    statement: 'もし読み込む設定ファイルの形式が不正なら、その理由を `detail` に入れて失敗を返します'
-  - id: PW-COMMON-16
-    pattern: unwanted
-    statement: 'もしツールが捕まえなかった pecot の独自の例外が起きたなら、その文を `detail` に入れて失敗を返します。文の続きの行は、空白 2 つで字下げします'
-  - id: PW-COMMON-17
-    pattern: unwanted
-    statement: 'もしツールが捕まえなかった pecot の独自の例外が起きたなら、リポジトリが曖昧なときも、`kind` が `other` の失敗を返します'
-  - id: PW-COMMON-18
-    pattern: unwanted
-    statement: 'もし MCP のツールが失敗したなら、`isError` を `true` にし、`kind`・`detail` と、止まる前に進んだ項目を最上位に入れて返します'
-  - id: PW-COMMON-19
-    pattern: event
-    statement: 'MCP のツールが warning を出すと、`warning: ` の前置きを除いた文を `warnings` に入れて返します。文の続きの行は、空白 2 つで字下げします'
-  - id: PW-COMMON-20
-    pattern: event
-    statement: 'MCP のツールがファイルやディレクトリを作ると、その絶対パスを、ツールごとの項目（`file`・`path`・`configPath` など）に入れて返します'
-  - id: PW-COMMON-21
-    pattern: unwanted
-    statement: 'もし `repo` を省き、git remote の URL から `owner/repo` を読めないなら、その理由を `detail` に入れて失敗を返します'
-  - id: PW-COMMON-22
-    pattern: unwanted
-    statement: 'もし `repo` の無い短い形 `N` で `owner/repo` を remote の URL から読めないなら、`kind` が `invalid-input` の失敗を返します。`detail` には、短い形の案内と読めない理由を入れます'
-  - id: PW-COMMON-23
-    pattern: ubiquitous
-    statement: '常に、git remote の URL から、次の 2 つの形で `owner/repo` を読みます。1 つはスキーム付きの `<scheme>://[user@]host[:port]/owner/repo[.git][/]` です。`<scheme>` は `http`・`https`・`ssh`・`git`・`ftp`・`ftps` のどれかです。もう 1 つは scp 形式の `[user@]host:[/]owner/repo[.git][/]` です'
-  - id: PW-COMMON-24
-    pattern: state
-    statement: 'MCP のツールが子プロセス（fetch・ls-remote・push・`git pull`・`gh auth token`）を待つ間、ping へすぐ答えます'
-  - id: PW-COMMON-25
-    pattern: event
-    statement: '子プロセスを待つ MCP のツールが取り消されると、子プロセスをその子ごと止め、ツールの続きを動かしません'
-  - id: PW-COMMON-26
-    pattern: unwanted
-    statement: 'もし MCP のツールの失敗の文が 2 つ以上あるなら、どの文にも `error: ` の前置きを付けずに、改行でつないで `detail` に入れます'
-  - id: PW-COMMON-27
-    pattern: unwanted
-    statement: 'もし MCP のツールが失敗の `detail` で次に呼ぶツールを案内するなら、ツール名と入力名で `call <ツール>` と書きます'
-  - id: PW-COMMON-28
-    pattern: unwanted
-    statement: 'もし MCP のツールが使い方の誤りで失敗したなら、誤りの文だけを `detail` に入れます'
-  - id: PW-COMMON-29
-    pattern: event
-    statement: 'MCP のツールが成功して結果の行を出すと、片付けの行を除いた最初の結果の行（dry-run の行を含む）を、`content` の最初の text にします'
-  - id: PW-COMMON-30
-    pattern: event
-    statement: 'MCP のツールが結果の行を出さずに成功すると、標準出力の最初の空でない行を、`content` の最初の text にします'
-  - id: PW-COMMON-31
-    pattern: ubiquitous
-    statement: '常に、応答の `structuredContent` と同じ内容の JSON を、`content` の text にも載せます'
-  - id: PW-COMMON-32
-    pattern: event
-    statement: '`projects_list` の欄とアイテムの結果を `reads` に渡すと、`structuredContent` と `content` の text のどちらの形も受けます'
-  - id: PW-COMMON-33
-    pattern: event
-    statement: 'MCP のツールに `directory` を渡すと、呼び出しの間だけ、その Git リポジトリのルートを作業ディレクトリと `CLAUDE_PROJECT_DIR` にして動きます。相対パスは、セッションのディレクトリを起点にします'
-  - id: PW-COMMON-34
-    pattern: event
-    statement: 'MCP のツールで `directory` を省くと、セッションのディレクトリで動きます'
-  - id: PW-COMMON-35
-    pattern: unwanted
-    statement: 'もし `directory` が無いパス・ファイル・読めないディレクトリなら、ツールを動かさずに、`kind` が `invalid-input` の失敗を返します'
-  - id: PW-COMMON-36
-    pattern: unwanted
-    statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
-  - id: PW-COMMON-37
-    pattern: unwanted
-    statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、セッションのディレクトリの直下の Git リポジトリの候補と、`call <ツール> with directory` の案内を入れます'
-  - id: PW-COMMON-40
-    pattern: state
-    statement: 'セッションのディレクトリが Git リポジトリの外にある間、サーバの instructions に、そのことと、直下の Git リポジトリのパスと remote の owner/name を並べます'
-  - id: PW-COMMON-38
-    pattern: ubiquitous
-    statement: '常に、MCP のツールの呼び出しの後で、作業ディレクトリと環境変数を呼び出しの前の値に戻します'
-  - id: PW-COMMON-39
-    pattern: event
-    statement: 'サーバが起動時にセッションのディレクトリを決められなくても、`directory` に絶対パスを渡すと、そのリポで動きます'
-  - id: PW-COMMON-42
-    pattern: event
-    statement: '`issue_read` の `get`・`get_comments`・`get_sub_issues` の結果を `reads` に渡すと、2 つの形を受けます。`structuredContent` と `content` の text の形です'
+common_behaviors: []
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。'

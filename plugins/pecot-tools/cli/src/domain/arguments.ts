@@ -5,9 +5,11 @@ import { PROFILE_INPUT, REGION_INPUT, type AllowlistEntry, type InputSpec } from
 import { validateS3ListUri } from './s3-input.js'
 
 /**
-shorthand の値に混入すると構文になる文字。`,` や `=` で宣言外のキーを足せるため、組み立て前に弾く。
+shorthand の値で拒否する文字。`,` を含む値は宣言外のキーを足せる。
+`=` だけでは足せないが、allowsEquals を宣言した構成要素のほかでは拒否する。
 */
 const SHORTHAND_SYNTAX = /[,={}]/
+const SHORTHAND_SYNTAX_EXCEPT_EQUALS = /[,{}]/
 
 /**
 制御文字（U+0000〜U+001F と U+007F）を含むか。NUL は spawn が同期 throw するため、検証で弾く。
@@ -154,8 +156,11 @@ function validateShorthandParts(
   const declaredParts = spec.parts ?? []
   for (const part of declaredParts) {
     const value = readInput(input, part.from)
-    if (typeof value === 'string' && SHORTHAND_SYNTAX.test(value)) {
-      return invalid(`${part.from} must not contain , = { }: ${value}`)
+    const [syntax, characters] = part.allowsEquals === true
+      ? [SHORTHAND_SYNTAX_EXCEPT_EQUALS, ', { }']
+      : [SHORTHAND_SYNTAX, ', = { }']
+    if (typeof value === 'string' && syntax.test(value)) {
+      return invalid(`${part.from} must not contain ${characters}: ${value}`)
     }
   }
   return undefined

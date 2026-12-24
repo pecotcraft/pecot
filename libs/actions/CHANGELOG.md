@@ -1,3 +1,35 @@
+# 3.0.0 (2026-12-24)
+
+### 🚀 Features
+
+- github-ops の `workflow-doctor` は、名前の一覧を読むトークンを自分で発行し、実行に入力の警告が表示されなくなる。 ([#1472](https://github.com/pecotcraft/pecot/pull/1472), [#1462](https://github.com/pecotcraft/pecot/issues/1462))
+  `pecot-github-ops.yml` の雛形の版は 9 になるので、`workflow_install` で更新する。
+
+- `workflow_doctor` は、GitHub App の権限の不足と、前の名前の鍵の登録を、対処の手順と合わせて報告する。 ([#1447](https://github.com/pecotcraft/pecot/pull/1447), [#1106](https://github.com/pecotcraft/pecot/issues/1106))
+  github-ops の `workflow-doctor` は、App のインストールの権限と、鍵の登録の有無を返す。
+  `pecot-github-ops.yml` の雛形の版は 8 になるので、`workflow_install` で更新する。
+
+
+### 🩹 Fixes
+
+- action の入口のファイルを `dist/index.js` から `dist/index.mjs` に変更する。`uses:` のパスと action の動作は変わらない。 ([#1446](https://github.com/pecotcraft/pecot/pull/1446), [#1430](https://github.com/pecotcraft/pecot/issues/1430))
+- w-pr のスクリプト 4 つを、MCP のツール `pr_wait`・`pr_attachment_render`・`pr_attachment_create` に置き換える。 ([#1441](https://github.com/pecotcraft/pecot/pull/1441), [#1434](https://github.com/pecotcraft/pecot/issues/1434))
+  `app_create` は gh を実行せず、REST API で鍵を登録する。Playwright MCP は `file://` の URL を開ける。
+
+- 開発用の設定で、**テスト環境のワークフローの写し** を自動で更新する。プラグインと action の動作は変わらない。 ([#1466](https://github.com/pecotcraft/pecot/pull/1466), [#1445](https://github.com/pecotcraft/pecot/issues/1445))
+- 開発用の設定で、**テストの target の名前** を `test-<分類>` の形にそろえる。 ([#1468](https://github.com/pecotcraft/pecot/pull/1468), [#1458](https://github.com/pecotcraft/pecot/issues/1458))
+  分類は `mcp`・`skills`・`hooks`・`release`・`features`・`assets`・`docs`・`lib` の 8 つにする。
+  プラグインの動作は変わらない。
+
+### ⚠️  Breaking Changes
+
+- github-ops とボードの同期は、GitHub App の鍵を `PECOT_WORKFLOW_APP_*` の 1 組から読む。 ([#1438](https://github.com/pecotcraft/pecot/pull/1438), [#1105](https://github.com/pecotcraft/pecot/issues/1105))
+  `PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*` は読まないので、ワークフローの更新の前に新しい名前で登録する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 2.2.0 (2026-12-22)
 
 ### 🚀 Features

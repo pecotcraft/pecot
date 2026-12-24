@@ -158,7 +158,7 @@ const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 ツールごとの、既定 fixture でのポジティブなテストケースが確かめる項目の ID。JSON 出力を持つツールは data を fixture と比べるので ID を持つ。data の項目を見ない s3 ls / s3 cp と、Rule に合意し直したツールは空。
 */
 const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
-  aws_sts_get_caller_identity: ['PT-AWS-STS-GET-CALLER-IDENTITY-01'],
+  aws_sts_get_caller_identity: [],
   aws_lambda_list_functions: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-01'],
   aws_lambda_get_function_configuration: ['PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01'],
   aws_lambda_list_event_source_mappings: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01'],
@@ -169,9 +169,9 @@ const HAPPY_PATH_IDS: Readonly<Record<string, readonly string[]>> = {
   aws_cloudwatch_get_metric_statistics: ['PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01'],
   aws_sqs_list_queues: ['PT-AWS-SQS-LIST-QUEUES-01'],
   aws_sqs_get_queue_attributes: ['PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01'],
-  aws_athena_start_query_execution: ['PT-AWS-ATHENA-START-QUERY-EXECUTION-01'],
+  aws_athena_start_query_execution: [],
   aws_athena_get_query_execution: [],
-  aws_athena_get_query_results: ['PT-AWS-ATHENA-GET-QUERY-RESULTS-01'],
+  aws_athena_get_query_results: [],
   aws_s3_ls: [],
   aws_rds_describe_events: ['PT-AWS-RDS-DESCRIBE-EVENTS-01'],
   aws_rds_describe_db_clusters: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01'],
@@ -198,22 +198,22 @@ const TOOL_COMMANDS: readonly {
 }))
 
 /**
-NextToken を nextToken へ転記するツール（許可リストで pagination が max-items のもの）と項目 ID。
+NextToken を nextToken へ転記するツール（許可リストで pagination が max-items のもの）と項目 ID。Rule に合意し直したツールは空。
 */
-const PAGINATED_ROWS: readonly { readonly name: string, readonly id: string, readonly fixture?: string }[] = [
-  { name: 'aws_athena_get_query_results', id: 'PT-AWS-ATHENA-GET-QUERY-RESULTS-02' },
-  { name: 'aws_ec2_describe_instances', id: 'PT-AWS-EC2-DESCRIBE-INSTANCES-03' },
-  { name: 'aws_ecr_describe_images', id: 'PT-AWS-ECR-DESCRIBE-IMAGES-04' },
-  { name: 'aws_lambda_list_event_source_mappings', id: 'PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02' },
-  { name: 'aws_lambda_list_functions', id: 'PT-AWS-LAMBDA-LIST-FUNCTIONS-02' },
-  { name: 'aws_logs_describe_log_groups', id: 'PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-02' },
-  { name: 'aws_logs_describe_log_streams', id: 'PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-03' },
-  { name: 'aws_logs_filter_log_events', id: 'PT-AWS-LOGS-FILTER-LOG-EVENTS-03' },
-  { name: 'aws_rds_describe_db_clusters', id: 'PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02' },
-  { name: 'aws_rds_describe_db_instances', id: 'PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02' },
-  { name: 'aws_rds_describe_events', id: 'PT-AWS-RDS-DESCRIBE-EVENTS-04' },
-  { name: 'aws_scheduler_list_schedules', id: 'PT-AWS-SCHEDULER-LIST-SCHEDULES-02', fixture: 'paginated-schedules' },
-  { name: 'aws_sqs_list_queues', id: 'PT-AWS-SQS-LIST-QUEUES-02' },
+const PAGINATED_ROWS: readonly { readonly name: string, readonly ids: readonly string[], readonly fixture?: string }[] = [
+  { name: 'aws_athena_get_query_results', ids: [] },
+  { name: 'aws_ec2_describe_instances', ids: ['PT-AWS-EC2-DESCRIBE-INSTANCES-03'] },
+  { name: 'aws_ecr_describe_images', ids: ['PT-AWS-ECR-DESCRIBE-IMAGES-04'] },
+  { name: 'aws_lambda_list_event_source_mappings', ids: ['PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02'] },
+  { name: 'aws_lambda_list_functions', ids: ['PT-AWS-LAMBDA-LIST-FUNCTIONS-02'] },
+  { name: 'aws_logs_describe_log_groups', ids: ['PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-02'] },
+  { name: 'aws_logs_describe_log_streams', ids: ['PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-03'] },
+  { name: 'aws_logs_filter_log_events', ids: ['PT-AWS-LOGS-FILTER-LOG-EVENTS-03'] },
+  { name: 'aws_rds_describe_db_clusters', ids: ['PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02'] },
+  { name: 'aws_rds_describe_db_instances', ids: ['PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02'] },
+  { name: 'aws_rds_describe_events', ids: ['PT-AWS-RDS-DESCRIBE-EVENTS-04'] },
+  { name: 'aws_scheduler_list_schedules', ids: ['PT-AWS-SCHEDULER-LIST-SCHEDULES-02'], fixture: 'paginated-schedules' },
+  { name: 'aws_sqs_list_queues', ids: ['PT-AWS-SQS-LIST-QUEUES-02'] },
 ]
 
 const fakeAws = useFakeAws()
@@ -403,7 +403,7 @@ describe('全 24 ツールのポジティブなテストケース', () => {
     await explains('項目 ID の表のテストです。ポジティブなテストケースとページングの表に含まれるすべての項目 ID が、ツール名を大文字にして `_` を `-` に置き換えた接頭辞で始まることを確認します。')
     const rows = givenStepSync('ポジティブなテストケースとページングの項目 ID の表がある', () => [
       ...Object.entries(HAPPY_PATH_IDS).flatMap(([name, ids]) => ids.map(id => ({ name, id }))),
-      ...PAGINATED_ROWS,
+      ...PAGINATED_ROWS.flatMap(({ name, ids }) => ids.map(id => ({ name, id }))),
     ])
     const prefixed = whenStepSync('項目 ID とツール名から作る接頭辞を組にする', () => rows.map(row => ({
       id: row.id,
@@ -730,8 +730,8 @@ describe('応答の中身', () => {
   })
 
   it.for(PAGINATED_ROWS)('$name の NextToken を nextToken へ転記する', async (row, context) => {
-    await verifies(context, row.id)
     await explains(`ページングを持つツールの応答のテストです。awscli の出力が \`NextToken\` を含む場合は、\`${row.name}\` の \`nextToken\` が同じ値になり、\`outputSchema\` に適合することを確認します。`)
+    for (const id of row.ids) await verifies(context, id)
     givenStepSync('NextToken を含む出力を返す awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed({ fixture: row.fixture ?? 'paginated' }))
 
     const structured = await whenStep('最小の引数でツールを呼ぶ', async () => callMinimal(row.name))
