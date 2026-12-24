@@ -17,6 +17,7 @@ const CALL_TIMEOUT_MS = 120_000
 // テスト用アカウントの資源の名前（libs/ci/templates/ci-aws-reader/template.yaml）
 const RESOURCE_PREFIX = 'pecot-ci-aws-reader-'
 const MISSING_NAME = `${RESOURCE_PREFIX}missing`
+const MISSING_QUERY_ID = '00000000-0000-4000-8000-000000000000'
 // Athena のクエリの終わりを待つ上限と間隔
 const QUERY_WAIT_MS = 60_000
 const QUERY_POLL_MS = 2000
@@ -255,6 +256,15 @@ Given('テスト用アカウントに、ロールが操作を許された名前�
   writePecotProfile(this)
 })
 
+Given('テスト用アカウントのロールに、Athena のクエリの実行情報と結果を取得する権限がある', function (this: AssertWorld) {
+  writePecotProfile(this)
+})
+
+Given('Athena に、ID が `{word}` のクエリが無い', function (this: AssertWorld, id: string) {
+  // クエリの ID は Athena が無作為に発行するので、ほとんどの桁が 0 の ID のクエリは無い。準備は要らない
+  if (id !== MISSING_QUERY_ID) throw new Error(`存在しないクエリの ID は ${MISSING_QUERY_ID} にしてください: ${id}`)
+})
+
 Given('sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある', function (this: AssertWorld) {
   writeProfile(this, {
     config: {
@@ -326,6 +336,13 @@ When('利用者のエージェントが、MCP のクライアントから、名�
   toolResults.set(this, [])
   for (const line of requestLines(block)) {
     const { tool, arguments_ } = parseRequest(fill(line, values))
+    await callTool(this, tool, { ...arguments_, profile: 'pecot' })
+  }
+})
+
+When('利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
+  for (const line of requestLines(block)) {
+    const { tool, arguments_ } = parseRequest(line)
     await callTool(this, tool, { ...arguments_, profile: 'pecot' })
   }
 })
