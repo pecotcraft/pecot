@@ -891,7 +891,7 @@ _SLIDEV = "plugins/pecot-visual/assets/slidev/"
 
 
 @allure.title("{project_target} は、eslint plugin の dist を作る build-slidev を先に実行する")
-@pytest.mark.parametrize("project_target", ["pecot-visual:test-mcp"])
+@pytest.mark.parametrize("project_target", ["pecot-visual:test-mcp", "pecot-visual:test-features"])
 def test_lane_that_runs_template_eslint_plugins_builds_them_first(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
