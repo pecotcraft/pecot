@@ -4,10 +4,9 @@
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { connect, createServer, type Server } from 'node:net'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import type { Client } from '@modelcontextprotocol/client'
@@ -17,7 +16,6 @@ import { parse } from 'yaml'
 import { isChromiumInstalled } from '../../src/infra/playwright/chromium.js'
 import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
-import { allTools } from '../../src/mcp/tools/index.js'
 import { createFixtureThemeSpec } from '../_helpers/pecotv-e2e-run.js'
 import { buildPng } from '../_helpers/image-fixture.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, isReaped, makeTransport } from '../_helpers/mcp-stdio.js'
@@ -70,11 +68,6 @@ const DEV_SERVER_TIMEOUT_MS = 30_000
 ポートの解放を待つ上限 (計測では SIGTERM から約 100ms で解放される)。
 */
 const PORT_RELEASE_TIMEOUT_MS = 15_000
-
-/**
-登録したツール数 (内訳の検証は src/mcp/tests/contract.test.ts が持つ)。
-*/
-const EXPECTED_TOOL_COUNT = allTools().length
 
 /**
 127.0.0.1 の該当ポートに TCP で繋がるか。dev サーバの生存・解放の観測に使う。
@@ -245,28 +238,6 @@ afterAll(() => {
 })
 
 describe('MCP のツール (stdio)', () => {
-  it('`tools/list` が登録した件数のツールを、説明と入力のスキーマつきで返す', async () => {
-    await explains('`pecotv mcp` のツールの一覧のテストです。`tools/list` を呼んだ場合に、登録した件数のツールを返し、各ツールが空でない説明と、型が `object` の入力のスキーマを持つことを確認します。')
-    await withClient(async (client, readStderr) => {
-      const input = givenStepSync('listTools に渡す入力がある', () => [undefined, { timeout: REQUEST_TIMEOUT_MS }] satisfies Parameters<typeof client.listTools>)
-      const listed = await whenStep('登録されたツールを一覧する', async () => await client.listTools(...input))
-
-      thenStepSync('ツールの件数が期待する数で、slide_page と slide_theme が含まれる', () => {
-        expect(listed.tools, `子プロセス stderr: ${readStderr()}`).toHaveLength(EXPECTED_TOOL_COUNT)
-        // 件数だけだと「別のツールと入れ替わった」を見逃すため、dist に載ったことを名前でも見る。
-        expect(listed.tools.map(tool => tool.name)).toContain('slide_page')
-        expect(listed.tools.map(tool => tool.name)).toContain('slide_theme')
-      })
-      thenStepSync('どのツールも、空でない説明と object 型の入力スキーマを持つ', () => {
-        for (const tool of listed.tools) {
-          expect(tool.description, `${tool.name} の description`).toEqual(expect.any(String))
-          expect(tool.description).not.toBe('')
-          expect(tool.inputSchema.type).toBe('object')
-        }
-      })
-    })
-  }, 60_000)
-
   it('`drawio_create` を `out_path` なしで呼ぶと、URL を返す', async () => {
     await explains('`drawio_create` ツールのテストです。`out_path` を省略した場合に、`drawio.url.done` として URL と既定のテーマ情報を返し、URL が `https://` で始まることを確認します。')
     await withClient(async (client, readStderr) => {
@@ -830,60 +801,6 @@ describe('MCP のツール (stdio)', () => {
     }
   }, 120_000)
 
-  it('Chromium が取得されていない環境で `drawio_export` を呼ぶと、`runtime_setup` を案内する', async () => {
-    // 空の browsers root を向けて未取得を作る。実ダウンロードを誘発しないよう opt-in の env は立てない。
-    await explains('Chromium が未取得の場合のテストです。ブラウザなしの場合に、`drawio_export` は `chromium-not-installed` で `runtime_setup` を案内することを確認します。')
-    const emptyBrowsersRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-test-e2e-nochromium-'))
-    try {
-      await withClient(async (client, readStderr) => {
-        const input = givenStepSync('Chromium が無い環境の入力がある', () => ({ input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR }))
-        const blocked = await whenStep('Chromium が無い環境で drawio_export を呼ぶ', async () =>
-          await client.callTool({ name: 'drawio_export', arguments: input }, { timeout: REQUEST_TIMEOUT_MS }))
-
-        thenStepSync('chromium-not-installed の失敗を返し、期待する置き場と runtime_setup の案内を含める', () => {
-          expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-          expect(dataOf(blocked)).toMatchObject({
-            event: 'chromium.unavailable',
-            kind: 'chromium-not-installed',
-            expectedAt: emptyBrowsersRoot,
-          })
-          expect(String(dataOf(blocked)['detail'])).toContain('`runtime_setup` tool')
-        })
-      }, { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsersRoot })
-    }
-    finally {
-      rmSync(emptyBrowsersRoot, { recursive: true, force: true })
-    }
-  }, 60_000)
-
-  it('Chromium が取得されていない環境で `drawio_export` が失敗した後も、同じプロセスで `drawio_create` は URL を返す', async () => {
-    await explains('Chromium が未取得の場合のテストです。`drawio_export` が失敗した後に、同じプロセスで Chromium を要さない `drawio_create` を呼んだ場合に、エラーにならず URL を返すことを確認します。')
-    const emptyBrowsersRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-test-e2e-nochromium-'))
-    try {
-      await withClient(async (client, readStderr) => {
-        await givenStep('Chromium が無い環境で drawio_export が失敗した後のサーバにつながっている', async () => {
-          await client.callTool(
-            { name: 'drawio_export', arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR } },
-            { timeout: REQUEST_TIMEOUT_MS },
-          )
-        })
-        const succeeded = await whenStep('同じプロセスで drawio_create を呼ぶ', async () =>
-          await client.callTool(
-            { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
-            { timeout: REQUEST_TIMEOUT_MS },
-          ))
-
-        thenStepSync('エラーにならず、https:// で始まる URL を返す', () => {
-          expect(succeeded.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-          expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
-        })
-      }, { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsersRoot })
-    }
-    finally {
-      rmSync(emptyBrowsersRoot, { recursive: true, force: true })
-    }
-  }, 60_000)
-
   it.skipIf(!isChromiumReady)('`runtime_setup` は、Chromium が取得済みならダウンロードせずに成功を返す', async () => {
     // runtime_setup が dist に含まれ、引数なしで通ることを見る。取得済みでも `playwright install chromium` を実行し、未取得ホストでは 120MB を実ダウンロードする。そのため skip する（bootstrap CUJ 13 が持つ）。
     // browsers root は上書きしない（上書きすると必ず実ダウンロードになる）。
@@ -902,27 +819,4 @@ describe('MCP のツール (stdio)', () => {
       })
     })
   }, 120_000)
-
-  it('エラーを返した呼び出しの後も、同じプロセスが次の呼び出しに応答する', async () => {
-    await explains('`pecotv mcp` のエラーからの回復のテストです。存在しない入力で `drawio_create` が失敗した後に、同じプロセスへ正しい入力で呼んだ場合に、エラーにならず URL を返すことを確認します。')
-    await withClient(async (client, readStderr) => {
-      const failed = await givenStep('drawio_create が存在しない入力で呼ばれている', () =>
-        client.callTool(
-          { name: 'drawio_create', arguments: { input_path: path.join(CLI_ROOT, 'no-such-dir-980', 'missing.drawio') } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-      const succeeded = await whenStep('続けて正しい入力で drawio_create を呼ぶ', () =>
-        client.callTool(
-          { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-
-      thenStepSync('1 件目の呼び出しがエラーで終わり、2 件目の呼び出しが URL を返して成功する', () => {
-        expect(failed.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-        // 2 件目の応答が返れば、1 件目の失敗でプロセスは落ちていない。
-        expect(succeeded.isError).toBeUndefined()
-        expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
-      })
-    })
-  }, 60_000)
 })

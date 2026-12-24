@@ -97,6 +97,10 @@ export interface SlideSyncDependencies {
   `file:` の相対パスを絶対化する基準。省略時はカレント。
   */
   readonly currentDirectory?: string
+  /**
+  テーマの取得を中断する signal（MCP のキャンセル）。
+  */
+  readonly signal?: AbortSignal
 }
 
 export type SlideSyncResultSummary = SlideSyncSummary
@@ -214,13 +218,14 @@ async function runSyncCore(
         currentDirectory: dependencies.currentDirectory ?? process.cwd(),
         dependencyRoot,
         warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) },
+        signal: dependencies.signal,
       }),
       ensureThemeLinked: dependencies.ensureThemeLinked ?? (directory => ensureTalkThemeLinked(
         directory,
         linkedThemeDefaultDependencies(
           dependencyRoot,
           /* c8 ignore next -- 実 git の取得中に出る警告の出力先。テストは実 git に出ない */
-          { warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) } },
+          { warn: (message) => { createDiagnostics(dependencies.stderr).warning(message) }, signal: dependencies.signal },
         ),
       )),
     },
@@ -234,6 +239,7 @@ interface MigrationThemeContext {
   readonly currentDirectory: string
   readonly dependencyRoot: string
   readonly warn: (message: string) => void
+  readonly signal: AbortSignal | undefined
 }
 
 /**
@@ -244,6 +250,7 @@ interface MigrationThemeContext {
 async function prepareMigrationTheme(
   themeOption: string,
   talkDirectory: string,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal と関数を持つ
   context: Readonly<MigrationThemeContext>,
 ): Promise<PreparedTheme> {
   const { files, currentDirectory, dependencyRoot } = context
@@ -262,6 +269,7 @@ async function prepareMigrationTheme(
     baseDirectory: currentDirectory,
     dependencyRoot,
     warn: context.warn,
+    signal: context.signal,
   })
 
   const { warnings } = await readThemeDeclaration(files, fetched.directory, themeGuidePath())

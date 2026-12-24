@@ -62,6 +62,10 @@ export interface DrawioExportDependencies {
   存在しないファイルの削除は成功扱いにする。
   */
   readonly removeFile: (filePath: string) => Promise<void>
+  /**
+  MCP のキャンセル。中断されたら、結果をファイルに出力しない。
+  */
+  readonly signal?: AbortSignal
 }
 
 export interface DrawioExportResultSummary {
@@ -148,6 +152,7 @@ export async function runDrawioExport(
 
   const baked = forceLightColorScheme(svg)
 
+  dependencies.signal?.throwIfAborted()
   try {
     await dependencies.writeFile(absoluteOutput, baked)
   }
@@ -158,6 +163,7 @@ export async function runDrawioExport(
     )
   }
 
+  dependencies.signal?.throwIfAborted()
   const pdfResult = options.pdf
     ? await writeSiblingPdf(baked, pdfPath, dependencies)
     : { pdfFile: undefined, pdfFailed: false }

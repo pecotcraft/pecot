@@ -224,6 +224,8 @@ export function createMcpServer(tools: readonly ToolDefinition[] = [], options: 
           reportProgress: (message) => { heartbeat?.report(message) },
         }
         const run = (): Promise<CallToolResult> => {
+          // 順番を待つ間に取り消された呼び出しは実行しない。
+          serverContext.mcpReq.signal.throwIfAborted()
           heartbeat?.markRunning()
           return tool.handler(arguments_, { signal: serverContext.mcpReq.signal }, context)
         }

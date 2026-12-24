@@ -8,9 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 // tests/_helpers → tests → cli
 const HERE = import.meta.dirname
 export const CLI_ROOT = path.resolve(HERE, '..', '..')
-export const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 export const CLI_DIST = path.join(CLI_ROOT, 'dist', 'main.js')
-export const PLUGIN_MANIFEST = path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json')
 
 /**
 子プロセスへ渡す環境変数。
@@ -58,7 +56,7 @@ export function makeTransport(
 /**
 プロセスが消えているか (kill(pid, 0) が ESRCH を返すか)。
 
-終了ルートを見る e2e は複数ファイルに分かれる (stdin EOF = mcp-stdio.test.ts、SIGTERM = mcp-tools.test.ts)。
+終了ルートは、stdin EOF を features/ の外部インタフェース、SIGTERM を mcp-tools.test.ts が確かめる。
 そのため判定はここに 1 本だけ置く。
 */
 export function isReaped(pid: number): boolean {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { ReentrantEnqueueError, createExecutionQueue } from '../queue.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
@@ -16,8 +15,7 @@ async function delay(ms: number): Promise<void> {
 }
 
 describe('createExecutionQueue', () => {
-  it('到着順に実行する', async (context) => {
-    await verifies(context, 'PV-COMMON-08')
+  it('到着順に実行する', async () => {
     await explains('実行キュー `createExecutionQueue` に複数のタスクを追加した場合のテストです。先に追加したタスクの処理に時間がかかっても、追加した順に実行され、結果も追加した順に返ることを確認します。')
     const queue = givenStepSync('空の実行キューがある', () => createExecutionQueue())
     const order: string[] = []

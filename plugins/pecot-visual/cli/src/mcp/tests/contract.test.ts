@@ -13,7 +13,6 @@ import { createChromiumCacheDirectory, removeChromiumCacheDirectory } from '../.
 import { allTools } from '../tools/index.js'
 import { attachJson } from '../../../tests/_helpers/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
-import { verifies } from '../../../tests/_helpers/verifies.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../domain/_shared/compare-strings.js'
@@ -536,8 +535,7 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it.for(TOOL_CONTRACTS)('$name のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する', async (contract, context) => {
-    await verifies(context, 'PV-COMMON-03')
+  it.for(TOOL_CONTRACTS)('$name のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する', async (contract) => {
     // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
     // 実処理まで進めば結果は「入力不在」の失敗なので、invalid-path を返すこと自体が実行前の拒否の証拠になる。
     await explains('パスを指定するパラメーターに相対パスを渡した場合のテストです。実際の処理へ進む前に、`invalid-path` の失敗となり、対象のパラメーター名と絶対パスの必要性を示すメッセージが返ることを確認します。')
@@ -586,8 +584,7 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it.for(SINGLE_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して下流へ渡す', async (contract, context) => {
-    await verifies(context, 'PV-COMMON-04')
+  it.for(SINGLE_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して下流へ渡す', async (contract) => {
     // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
     await explains('パスを 1 つだけ指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが変換されて処理に渡され、応答に変換後のパスが含まれることと、`invalid-path` にならないことを確認します。')
     // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
@@ -625,8 +622,7 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it.for(MULTI_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して受理する', async (contract, context) => {
-    await verifies(context, 'PV-COMMON-04')
+  it.for(MULTI_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して受理する', async (contract) => {
     // パス引数が 2 件以上のツールは、下流が out_path 等を応答に載せない場合があるため、引数ごとに 2 点で変換を観測する。
     // 1 点目は受理されること (invalidPaths が無い)、2 点目は別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
     await explains('パスを複数指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが受理されることと、別のパスを相対パスにして拒否させたときに、変換前後のパスが応答に含まれることを確認します。')

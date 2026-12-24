@@ -265,6 +265,29 @@ describe('evidence_create — 混在入力', () => {
         .selectNodes('//xdr:oneCellAnchor//xdr:pic', OOXML_NS)).toHaveLength(1)
     })
   })
+
+  it('仕様の中の `imagePath` が Windows 形式の場合は、変換せずに `not-found` として除外する', async () => {
+    await explains('`evidence create` コマンドの、仕様の中の画像のパスのテストです。Windows 形式のパスを変換せず、存在する画像だけで xlsx を作成することを確認します。')
+    const windowsPath = String.raw`C:\shots\02-missing.png`
+    const specPath = givenStepSync('存在する画像と、Windows 形式のパスの画像を並べた spec がある', () => writeSpec({
+      title: 'Windows 形式の画像のパス',
+      createdDate: '2026-09-08',
+      items: [
+        { imagePath: place('01-login.png', buildPng(80, 60)), caption: 'ログイン画面' },
+        { imagePath: windowsPath, caption: '変換しない画像' },
+      ],
+    }))
+    const out = workDirectory('evidence.xlsx')
+
+    await whenStep('その spec からエビデンスの xlsx を作成する', async () => {
+      await runCreate(specPath, out)
+    })
+
+    thenStepSync('Windows 形式の画像だけが skipped に入り、xlsx が作成される', () => {
+      expect(readJsonEvent()).toMatchObject({ items: 1, skipped: [{ path: windowsPath, reason: 'not-found' }] })
+      expect(existsSync(out)).toBe(true)
+    })
+  })
 })
 
 /**

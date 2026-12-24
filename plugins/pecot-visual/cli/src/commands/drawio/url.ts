@@ -79,7 +79,7 @@ export interface DrawioUrlDependencies {
   */
   readonly currentDirectory?: string
   /**
-  テーマの取得を中断する signal（MCP のキャンセル）。
+  テーマの取得と、ファイルへの出力を中断する signal（MCP のキャンセル）。
   */
   readonly signal?: AbortSignal
 }
@@ -270,6 +270,7 @@ export async function executeDrawioUrl(
     payload = { url: summary.url }
   }
   else {
+    dependencies.signal?.throwIfAborted()
     try {
       // 開くと draw.io URL へリダイレクトする表示用 HTML。OS を問わずダブルクリックで図が開く。
       await dependencies.writeFile(outputFile, renderRedirectHtml(summary.url))
@@ -283,6 +284,7 @@ export async function executeDrawioUrl(
     artifacts.push(outputFile)
 
     if (options.png) {
+      dependencies.signal?.throwIfAborted()
       // PNG は表示用 HTML の拡張子を `.png` に置換した兄弟ファイルとして配置する。
       const pngPath = siblingPath(outputFile, '.png')
       let isPngFailed = false

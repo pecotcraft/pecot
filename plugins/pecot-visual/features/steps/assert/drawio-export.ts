@@ -15,6 +15,7 @@ import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.js'
 import { handleDrawioExport } from '../../../cli/src/mcp/tools/drawio.js'
 import type { DrawioExportToolDependencies } from '../../../cli/src/mcp/tools/drawio.js'
+import { parseInput, recordResult, resultOf, structuredOf } from './tool-call.js'
 import { CALL_TIMEOUT_MS, withServer } from './visual.js'
 
 const WORK_DIRECTORY = '<作業ディレクトリ>'
@@ -48,32 +49,15 @@ interface ExportState {
   readonly labels: readonly string[]
   // undefined なら、build したサーバに接続して呼び出す
   dependencies: DrawioExportToolDependencies | undefined
-  result: Readonly<Record<string, unknown>> | undefined
   elapsedMs: number
 }
 
 const states = new WeakMap<AssertWorld, ExportState>()
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function stateOf(world: AssertWorld): ExportState {
   const state = states.get(world)
   if (state === undefined) throw new Error('先に Given で図を用意してください')
   return state
-}
-
-function resultOf(world: AssertWorld): Readonly<Record<string, unknown>> {
-  const { result } = stateOf(world)
-  if (result === undefined) throw new Error('先に When で drawio_export を実行してください')
-  return result
-}
-
-function structuredOf(world: AssertWorld): Readonly<Record<string, unknown>> {
-  const structured = resultOf(world)['structuredContent']
-  if (!isRecord(structured)) throw new Error('structuredContent がありません')
-  return structured
 }
 
 function inWork(world: AssertWorld, name: string): string {
@@ -117,7 +101,7 @@ function doubledDependencies(): DrawioExportToolDependencies {
 function placeDiagram(world: AssertWorld, labels: readonly string[], dependencies: DrawioExportToolDependencies | undefined): void {
   mkdirSync(world.childCwd, { recursive: true })
   writeFileSync(inWork(world, DIAGRAM), diagramXml(labels))
-  states.set(world, { labels, dependencies, result: undefined, elapsedMs: 0 })
+  states.set(world, { labels, dependencies, elapsedMs: 0 })
 }
 
 // Chromium の有無を決める step は、図を用意する step より先に実行されることがある
@@ -206,15 +190,14 @@ Given('Chromium がインストールされておらず、Chromium の自動の�
 // doc string の <作業ディレクトリ> を実行のディレクトリに置き換えて、drawio_export を呼ぶ
 When('利用者のエージェントが次の入力で `drawio_export` を実行する', async function (this: AssertWorld, block: string) {
   const state = stateOf(this)
-  const input: unknown = JSON.parse(block.replaceAll(WORK_DIRECTORY, () => this.childCwd))
-  if (!isRecord(input)) throw new TypeError(`入力が JSON のオブジェクトではありません: ${block}`)
+  const input = parseInput(block.replaceAll(WORK_DIRECTORY, () => this.childCwd))
   const { dependencies } = state
   const started = performance.now()
-  state.result = dependencies === undefined
+  const result = dependencies === undefined
     ? await withServer(this, client => client.callTool({ name: 'drawio_export', arguments: input }, { timeout: CALL_TIMEOUT_MS }))
     : await handleDrawioExport(input, { signal: new AbortController().signal }, dependencies)
   state.elapsedMs = performance.now() - started
-  this.attach(JSON.stringify(state.result, undefined, 2), { mediaType: 'application/json', fileName: 'drawio_export の結果' })
+  recordResult(this, 'drawio_export', result)
 })
 
 Then('結果の `file` が `diagram.drawio.svg` のパス、`pdf` が `diagram.drawio.pdf` のパスになり、2 つのファイルが作成される', function (this: AssertWorld) {
@@ -304,10 +287,6 @@ Then('結果の `warnings` に、PDF の作成の失敗を知らせる文が 1 �
 
 Then('`diagram.drawio.svg` が作成され、以前の `diagram.drawio.pdf` は削除される', function (this: AssertWorld) {
   assert.deepEqual(presence(this, SVG_FILE, PDF_FILE), { [SVG_FILE]: true, [PDF_FILE]: false })
-})
-
-Then(/^結果の `isError` が `true`、`kind` が `([^`]+)` になる$/, function (this: AssertWorld, kind: string) {
-  assert.deepEqual({ isError: resultOf(this)['isError'], kind: structuredOf(this)['kind'] }, { isError: true, kind })
 })
 
 Then('結果の `detail` に、`runtime_setup` の実行の案内がある', function (this: AssertWorld) {
