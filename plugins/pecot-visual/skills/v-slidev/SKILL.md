@@ -18,7 +18,7 @@ Slidev プロジェクトの生成・アウトライン設計・`pages/*.md` と
 ## 手順
 
 `pecot-visual` サーバのツールのパス引数（`project_dir` / `dir` / `input_path`）は、すべて絶対パスで渡す。
-ツールが `runtime_setup` の実行を案内したら、`pecot-visual` サーバの `runtime_setup` を呼んでから、同じツールを呼び直す。`slide_convert` の Playwright Chromium の取得では、約 120MB をダウンロードする。
+ツールは、必要なソフトウェアが無ければ、インストールしてから処理を続ける。インストールに失敗したら、エラーの `detail` にある対処の方法を利用者に伝える。
 
 既存の talk-dir のテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[talk-dir の同期](references/talk-dir-sync.md) を読む。
 

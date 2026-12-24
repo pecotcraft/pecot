@@ -6,7 +6,8 @@
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
         "@pecot/visual-mcp@7.0.0"
-      ]
+      ],
+      "timeout": 1800000
     },
     "pecot-visual-playwright": {
       "command": "npx",

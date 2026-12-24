@@ -15,11 +15,9 @@ environment:
   - name: PATH
     effect: 'サーバが pnpm の実行ファイルを探す場所です。同じ値を子プロセスにも渡します。'
   - name: PLAYWRIGHT_BROWSERS_PATH
-    effect: 'Playwright の Chromium を入れて探すディレクトリを変えます。`0` にすると、パッケージの中に置きます。'
+    effect: 'Playwright の Chromium をダウンロードして探すディレクトリを変えます。Chrome か Edge を起動できる環境では、Playwright の Chromium を使いません。`0` にすると、パッケージの中に置きます。'
   - name: NODE_EXTRA_CA_CERTS
     effect: 'SSL を中継するプロキシの CA を書いた PEM ファイルです。子プロセス（pnpm・npm・Chromium のダウンロード）に渡します。'
-  - name: PECOTV_AUTO_INSTALL_BROWSER
-    effect: '`1` にすると、Chromium を使うツールが、その場で Chromium をダウンロードします。それ以外では、Chromium が無いときに `runtime_setup` の呼び出しを案内します。'
   - name: WSL_DISTRO_NAME
     effect: '今の WSL のディストリビューションの名前です。このディストリビューションの `\\wsl.localhost\<distro>\` のパスを、WSL の中のパスに変換します。'
   - name: PECOTV_WSL_MOUNT_ROOT
@@ -118,7 +116,7 @@ entries:
         kind: write
         what: '`theme` が、まだ取得していない git URL のときは、git と pnpm を動かしてテーマを取得します。'
     prerequisites:
-      - '`out_path` を渡して PNG も書くときは、Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。入っていないときは、HTML だけを書き、`pngFailed` を `true` にして返します。'
+      - '`out_path` を渡して PNG も書くときは、ブラウザが要ります。Chrome、Edge、Playwright の Chromium の順に、起動できるものを使います。どれも無ければ、Playwright の Chromium をダウンロードします。準備できないときは、HTML だけを書き、`pngFailed` を `true` にして返します。'
     idempotent: true
     examples:
       - arguments:
@@ -153,7 +151,7 @@ entries:
         icons: '解決した `icon://` の参照の数です。成功のときだけ入ります。'
         pdf: '書いた PDF の絶対パスです。`pdf` が `false` のときと、PDF を書けなかったときは `null` です。成功のときだけ入ります。'
         pdfFailed: 'PDF を書けなかったかどうかです。成功のときだけ入ります。'
-        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -175,10 +173,10 @@ entries:
         when: 'draw.io での SVG の書き出しに失敗しました。'
       - kind: output-write-failed
         when: '`out_path` のファイルを書けませんでした。'
-      - kind: chromium-not-installed
-        when: 'Playwright の Chromium が入っておらず、`PECOTV_AUTO_INSTALL_BROWSER` が `1` ではありません。`detail` が `runtime_setup` の呼び出しを案内します。'
       - kind: chromium-install-failed
-        when: '`PECOTV_AUTO_INSTALL_BROWSER` が `1` で、Chromium のダウンロードに失敗しました。'
+        when: 'Chrome と Edge を起動できず、Playwright の Chromium のダウンロードにも失敗しました。`detail` に、理由と対処の方法が入ります。'
+      - kind: chromium-host-deps-missing
+        when: 'Chromium の起動に要る OS のライブラリが足りません。`detail` に、足りないライブラリと、入れるためのコマンドが入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: '入力の確認か SVG の書き出しで失敗したときは、ファイルを 1 つも書きません。PDF を書けなかったときは、SVG を残し、失敗ではなく、`pngFailed` か `pdfFailed` を `true` にした成功の結果で返します。'
@@ -193,7 +191,7 @@ entries:
         kind: write
         what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net と Web フォントを読みます。'
     prerequisites:
-      - 'Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - 'ブラウザが要ります。Chrome、Edge、Playwright の Chromium の順に、起動できるものを使います。どれも無ければ、Playwright の Chromium をダウンロードします。'
       - '図は、先に `drawio_create` を通しておきます。このツールは、図の文面を確かめません。'
     idempotent: true
     examples:
@@ -374,73 +372,6 @@ entries:
         note: 'テーマの参照の dir を検証します。'
     default_notes: {}
     behaviors: []
-  PV-RUNTIME-SETUP:
-    summary: スライドと図のツールが使う実行時依存と Chromium を入れます。
-    constraints: []
-    details:
-      - '実行時依存（`@slidev/cli`・`dom-to-pptx`・`@slidev/parser` など）と Playwright の Chromium をダウンロードします。Chromium の起動に要る OS のライブラリも確かめます。'
-      - 'ほかのツールが `runtime-dependencies-not-installed` で失敗したときに呼びます。Chromium が入っていないと知らされたときにも呼びます。'
-      - '初回は、実行時依存を約 600MB、Chromium を約 120MB ダウンロードします。数十秒かかります。'
-      - '入っているものは飛ばします。繰り返し呼んでも、すぐに終わります。'
-      - 'OS のライブラリが足りないときは、sudo を使えれば apt-get で入れます。使えなければ、入れるためのコマンドを返します。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        event: '結果の種類です。何かを取得したときは `setup.done` です。すべて揃っていたときは `setup.skipped` です。失敗のときは `setup.error` です。'
-        runtime: '実行時依存の段階の結果です。`installed`・`downloaded`・`durationMs` を必ず持ちます。置き場所の `location` と、失敗の理由の `detail` も持つことがあります。'
-        chromium: 'Playwright の Chromium の段階の結果です。`runtime` と同じ項目を持ちます。'
-        hostDeps: 'OS のライブラリの段階の結果です。`runtime` と同じ項目を持ち、入れるためのコマンドは `detail` に入ります。Chromium を置けなかったときは入りません。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: runtime-install-failed
-        when: '実行時依存のインストールに失敗しました。原因は `runtime.detail` に入ります。TLS の証明書の検証で失敗したときは、`NODE_EXTRA_CA_CERTS` の案内が加わります。'
-      - kind: chromium-install-failed
-        when: 'Chromium のダウンロードに失敗しました。'
-      - kind: chromium-host-deps-missing
-        when: 'Chromium の起動に要る OS のライブラリが足りず、入れられませんでした。入れるためのコマンドは `hostDeps.detail` に入ります。'
-    on_error: '失敗した手順より前にダウンロードしたものは、入ったまま残ります。原因を直してから呼ぶと、続きから進みます。実行時依存で失敗しても、Chromium と OS のライブラリの手順は続けます。'
-    effects:
-      - target: file
-        kind: destructive
-        what: '実行時依存を `<data-dir>/mcp-dist` の下に書き、その `package.json` とインストールの記録を置き換えます。Chromium は、Playwright のブラウザのディレクトリに書きます。'
-      - target: process
-        kind: write
-        what: 'npm を動かして実行時依存を入れ、Playwright を動かして Chromium をネットワークからダウンロードします。'
-      - target: process
-        kind: destructive
-        what: 'Chromium の起動に要る OS のライブラリが足りず、パスワードなしで sudo を使えるときは、`sudo apt-get` で入れます。'
-    prerequisites:
-      - 'npm のレジストリと、Playwright のダウンロード元にネットワークで届くことが要ります。SSL を中継するプロキシの内側では、`NODE_EXTRA_CA_CERTS` にプロキシの CA を渡します。'
-    idempotent: true
-    examples:
-      - arguments: {}
-        note: '最初の `slide_create` や `drawio_export` の前に、実行時依存と Chromium を入れます。'
-    default_notes: {}
-    behaviors:
-      - id: PV-RUNTIME-SETUP-01
-        pattern: event
-        statement: '実行時依存が未導入の状態で呼ぶと、実行時依存を取得し、`runtime.downloaded` を `true` にします'
-      - id: PV-RUNTIME-SETUP-02
-        pattern: event
-        statement: '実行時依存が導入済みの状態で呼ぶと、取得を飛ばし、`runtime.downloaded` を `false` にします'
-      - id: PV-RUNTIME-SETUP-03
-        pattern: event
-        statement: 'Chromium が未導入の状態で呼ぶと、Chromium を取得し、`chromium.downloaded` を `true` にします'
-      - id: PV-RUNTIME-SETUP-04
-        pattern: event
-        statement: 'すべて導入済みの状態で呼ぶと、`event` を `setup.skipped` にした成功の応答を返します'
-      - id: PV-RUNTIME-SETUP-05
-        pattern: unwanted
-        statement: 'もし実行時依存の取得に失敗したなら、Chromium の取得は続けて行います'
-      - id: PV-RUNTIME-SETUP-06
-        pattern: unwanted
-        statement: 'もし Chromium の起動に要る OS のライブラリが無くて入れられないなら、`chromium-host-deps-missing` の失敗を返し、入れるためのコマンドを `detail` に載せます'
-      - id: PV-RUNTIME-SETUP-07
-        pattern: unwanted
-        statement: 'もし取得の失敗が TLS の証明書の検証によるなら、`NODE_EXTRA_CA_CERTS` で証明書を渡す案内を `detail` に加えます'
   PV-SLIDE-CONVERT:
     summary: Slidev のスライドを PPTX に変換します。
     arguments:
@@ -469,7 +400,7 @@ entries:
         animationTimingRemovedSlides: '飾りの CSS アニメーションから作った `p:timing` を消したスライドの数です。成功のときだけ入ります。'
         timings: '段階ごとにかかった時間です。単位はミリ秒です。測ったときだけ入ります。'
         cache: '差分のキャッシュの結果です。`enabled`・`hits`・`misses`・`invalidated` を持ちます。キャッシュを扱ったときだけ入ります。'
-        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -481,12 +412,12 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
-      - kind: runtime-dependencies-not-installed
-        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
-      - kind: chromium-not-installed
-        when: 'Playwright の Chromium が入っておらず、`PECOTV_AUTO_INSTALL_BROWSER` が `1` ではありません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: runtime-install-failed
+        when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
       - kind: chromium-install-failed
-        when: '`PECOTV_AUTO_INSTALL_BROWSER` が `1` で、Chromium のダウンロードに失敗しました。'
+        when: 'Chrome と Edge を起動できず、Playwright の Chromium のダウンロードにも失敗しました。`detail` に、理由と対処の方法が入ります。'
+      - kind: chromium-host-deps-missing
+        when: 'Chromium の起動に要る OS のライブラリが足りません。`detail` に、足りないライブラリと、入れるためのコマンドが入ります。'
       - kind: project-not-found
         when: '`project_dir` が無いか、Slidev のプロジェクトではありません。'
       - kind: invalid-staging-json
@@ -541,7 +472,7 @@ entries:
         kind: write
         what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
     prerequisites:
-      - '実行時依存と Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '実行時依存とブラウザが要ります。実行時依存が無ければ、変換の前にインストールします。ブラウザは、Chrome、Edge、Playwright の Chromium の順に、起動できるものを使います。どれも無ければ、Playwright の Chromium をダウンロードします。'
       - '`project_dir` は、テーマを参照する talk-dir です。'
     idempotent: true
     examples:
@@ -580,7 +511,7 @@ entries:
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         lint: '作った直後のデッキ全体の lint の結果です。成功のときだけ入ります。'
-        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -590,8 +521,8 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
-      - kind: runtime-dependencies-not-installed
-        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: runtime-install-failed
+        when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
       - kind: invalid-option
         when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
       - kind: dest-exists
@@ -639,7 +570,7 @@ entries:
         kind: read
         what: '`lint` のために、作ったデッキに eslint を動かします。'
     prerequisites:
-      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '実行時依存が要ります。無ければ、約 680MB をダウンロードしてインストールします。'
       - '`project_dir` とその親に、書き込めることが要ります。'
     idempotent: false
     examples:
@@ -680,7 +611,7 @@ entries:
         statement: 'もし `file:` の `theme` が相対パスなら、何も作らずに `invalid-option` の失敗を返します'
       - id: PV-SLIDE-CREATE-09
         pattern: unwanted
-        statement: 'もし実行時依存が未導入なら、何も作らずに `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+        statement: 'もし実行時依存をインストールできないなら、何も作らずに `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
       - id: PV-SLIDE-CREATE-10
         pattern: unwanted
         statement: 'もし組み立ての途中で失敗したなら、既にある `project_dir` を残し、一時ディレクトリを消します'
@@ -708,7 +639,7 @@ entries:
         reused: '起動中のサーバをそのまま返したかどうかです。起動したときと、起動中のサーバを使ったときに入ります。'
         pid: 'dev サーバのプロセス ID です。手で止めるときに使います。分かったときだけ入ります。'
         stopped: '動いていたサーバを止めたかどうかです。`stop` を `true` にしたときだけ入ります。'
-        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -716,8 +647,8 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
-      - kind: runtime-dependencies-not-installed
-        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: runtime-install-failed
+        when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
       - kind: talk-dir-not-found
         when: '`dir` が無いか、ディレクトリではありません。'
       - kind: slides-md-not-found
@@ -765,7 +696,7 @@ entries:
         kind: write
         what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
     prerequisites:
-      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '実行時依存が要ります。無ければ、約 680MB をダウンロードしてインストールします。'
       - '`dir` は、テーマを参照する talk-dir です。'
     idempotent: false
     examples:
@@ -805,7 +736,7 @@ entries:
         statement: 'もし talk-dir がテーマを参照していないなら、サーバを起動せずに `theme-none` の失敗を返します'
       - id: PV-SLIDE-DEV-09
         pattern: unwanted
-        statement: 'もし実行時依存が未導入なら、サーバを起動せず `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` を案内します'
+        statement: 'もし実行時依存をインストールできないなら、サーバを起動せず `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
       - id: PV-SLIDE-DEV-10
         pattern: unwanted
         statement: 'もしサーバが 15 秒以内に応答しないなら、そのサーバを止め、`dev-server-timeout` の失敗を返します'
@@ -1025,7 +956,7 @@ entries:
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         lint: 'そろえた後のデッキ全体の lint の結果です。成功のときだけ入ります。'
-        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
     diagnostics: default
@@ -1033,8 +964,8 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
-      - kind: runtime-dependencies-not-installed
-        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: runtime-install-failed
+        when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
       - kind: invalid-option
         when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
       - kind: dir-not-found
@@ -1094,7 +1025,7 @@ entries:
         kind: read
         what: '`lint` のために、デッキに eslint を動かします。'
     prerequisites:
-      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '実行時依存が要ります。無ければ、約 680MB をダウンロードしてインストールします。'
       - '`dir` の `slide_dev` が起動中なら、先に止めます。'
     idempotent: true
     examples:
@@ -1134,7 +1065,7 @@ entries:
         statement: 'もし `theme` と `node_modules_only` を同時に渡したなら、何も変えずに `theme-with-node-modules-only` の失敗を返します'
       - id: PV-SLIDE-SYNC-09
         pattern: unwanted
-        statement: 'もし実行時依存が未導入なら、何も変えずに `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+        statement: 'もし実行時依存をインストールできないなら、何も変えずに `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
   PV-SLIDE-THEME:
     summary: talk-dir が参照するテーマの宣言と、レイアウトの一覧を返します。
     arguments:

@@ -1,4 +1,4 @@
-// tools/list に載る 11 ツールのテスト。フックが呼ぶツールは、公開することだけを見る（応答は file-tools.test.ts）。
+// tools/list に載る ツールのテスト。フックが呼ぶツールは、公開することだけを見る（応答は file-tools.test.ts）。
 // annotations の期待結果は、定義書 (interface/authored.yaml) の effects と idempotent の転記。
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -9,7 +9,6 @@ import { describe, it, expect, afterAll, afterEach, beforeAll, beforeEach, vi } 
 import { z } from 'zod'
 
 import type { Tool } from '@modelcontextprotocol/server'
-import { createChromiumCacheDirectory, removeChromiumCacheDirectory } from '../../../tests/_helpers/chromium-cache.js'
 import { allTools } from '../tools/index.js'
 import { attachJson } from '../../../tests/_helpers/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
@@ -243,19 +242,6 @@ const TOOL_CONTRACTS: readonly ToolContract[] = [
     idempotent: true,
     openWorld: false,
   },
-  {
-    // 引数を取らない唯一のツール。Chromium を取得するので openWorld。
-    name: 'runtime_setup',
-    parameters: {},
-    required: [],
-    pathParameters: [],
-    enums: {},
-    defaults: {},
-    readOnly: false,
-    destructive: true,
-    idempotent: true,
-    openWorld: true,
-  },
 ]
 
 /**
@@ -293,9 +279,9 @@ const TAGGED_THEME = 'git+https://example.invalid/org/theme.git#v1.0.0'
 const ABSOLUTE_PATH = path.join(MISSING_DIRECTORY, 'probe')
 
 /**
-即失敗テーブルの対象外にするツール。`runtime_setup` は入力起因の即失敗を作れず（応答は src/mcp/tools/tests/setup.test.ts が見る）、`slide_theme` は出力を捕捉しない。
+即失敗テーブルの対象外にするツール。`slide_theme` は出力を捕捉しない。
 */
-const NO_FAST_FAILURE = new Set(['runtime_setup', 'slide_theme'])
+const NO_FAST_FAILURE = new Set(['slide_theme'])
 
 /**
 実処理に入って即座に失敗する引数。失敗の結果の形を一律で見るために使う。
@@ -347,7 +333,6 @@ const WINDOWS_BASE_ARGUMENTS: Readonly<Record<string, Readonly<Record<string, un
   drawio_create: { input_path: path.join(MISSING_DIRECTORY, 'diagram.drawio') },
   drawio_export: { input_path: path.join(MISSING_DIRECTORY, 'diagram.drawio') },
   evidence_create: { input_path: path.join(MISSING_DIRECTORY, 'spec.json') },
-  runtime_setup: {},
 }
 
 /**
@@ -410,13 +395,11 @@ describe('MCP ツール (tools/list)', () => {
   // 即失敗テーブルは chromium 依存ツールも実処理へ入れ、出力捕捉を観測する。
   // そのため、取得済みに固定する
   // （未取得だと実行時ガードが捕捉前に返す。ガード自体は tools/tests/chromium-guard.test.ts が見る）。
-  let chromiumCacheDirectory = ''
   // Windows 形式の変換先。実行ホストが WSL でも `C:\` 実体へ書かないよう mount root を差し替える。
   let mountRoot = ''
   let convertedPath = ''
 
   beforeAll(async () => {
-    chromiumCacheDirectory = createChromiumCacheDirectory(true)
     mountRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-1094-mount-'))
     convertedPath = path.join(mountRoot, 'c', 'pecotv-1094', 'missing')
     // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / talk-dir でない) まで進ませるため。
@@ -429,7 +412,6 @@ describe('MCP ツール (tools/list)', () => {
   })
 
   beforeEach(() => {
-    vi.stubEnv('PLAYWRIGHT_BROWSERS_PATH', chromiumCacheDirectory)
     vi.stubEnv('PECOTV_WSL_MOUNT_ROOT', mountRoot)
   })
 
@@ -439,7 +421,6 @@ describe('MCP ツール (tools/list)', () => {
 
   afterAll(async () => {
     if (connected !== undefined) await closeMcp(connected)
-    removeChromiumCacheDirectory(chromiumCacheDirectory)
     rmSync(mountRoot, { recursive: true, force: true })
   })
 
@@ -776,10 +757,10 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it('すぐに失敗するケースの表は、runtime_setup 以外のすべてのツールを対象にしている', async () => {
-    await explains('すぐに失敗するケースの表のテストです。表の対象が、`runtime_setup` を除くすべてのツールと一致することを確認します。')
+  it('すぐに失敗するケースの表は、slide_theme 以外のすべてのツールを対象にしている', async () => {
+    await explains('すぐに失敗するケースの表のテストです。表の対象が、`slide_theme` を除くすべてのツールと一致することを確認します。')
     givenStepSync('すぐに失敗するケースの表と、ツールの期待結果の表がある', () => FAST_FAILURES)
-    const [covered, expected] = whenStepSync('表のツール名と、runtime_setup 以外のツール名を並べる', () => [
+    const [covered, expected] = whenStepSync('表のツール名と、slide_theme 以外のツール名を並べる', () => [
       sorted(FAST_FAILURES.map(entry => entry.name)),
       sorted(TOOL_CONTRACTS
         .map(contract => contract.name)
@@ -788,29 +769,6 @@ describe('MCP ツール (tools/list)', () => {
 
     thenStepSync('ツール名の並びが一致する', () => {
       expect(covered).toEqual(expected)
-    })
-  })
-
-  it('runtime_setup が引数を取らず、破壊的かつ外部到達として宣言されている', async () => {
-    // Claude Code は annotations から自動承認の可否を組み立てるため、Chromium を
-    // ダウンロードする本ツールが読み取り専用や非破壊に見えてはいけない。
-    await explains('`runtime_setup` ツールの宣言のテストです。引数を持たず、`destructiveHint` と `openWorldHint` が `true` で、説明文にダウンロードの量（`120MB` と `600MB`）が書かれていることを確認します。')
-    // Claude Code は annotations から自動承認の可否を組み立てるため、Chromium を
-    // ダウンロードする本ツールが読み取り専用や非破壊に見えてはいけない。
-    givenStepSync('MCP サーバが接続済みで、tools/list の結果がある', () => listed)
-    const tool = whenStepSync('tools/list から runtime_setup の項目を取り出す', () => toolOf('runtime_setup'))
-
-    thenStepSync('引数が無く、annotations が破壊的かつ外部到達で、説明文にダウンロード量がある', () => {
-      expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([])
-      expect(tool.annotations?.readOnlyHint).toBe(false)
-      expect(tool.annotations?.destructiveHint).toBe(true)
-      expect(tool.annotations?.openWorldHint).toBe(true)
-      // 何度呼んでも状態は変わらない (取得済みなら Playwright 側が skip する)。
-      expect(tool.annotations?.idempotentHint).toBe(true)
-      // 利用者が許可判断できるよう、いつ呼ぶかとダウンロード量を description に書く。
-      // 取得対象は 2 系統 (実行時依存の永続層 / Chromium) なので両方の量を出す。
-      expect(tool.description).toContain('120MB')
-      expect(tool.description).toContain('600MB')
     })
   })
 

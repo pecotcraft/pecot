@@ -36,7 +36,7 @@ const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
 // 違反文は literal で持たず、語を分けて組み立てる（text-violation.test.ts と同じ）。
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
-const RUNTIME_SETUP_LINE = 'To restore it, call the `runtime_setup` tool (it fetches the runtime dependencies).'
+const RECOVERY_LINE = 'To restore it, call `slide_create`, `slide_sync`, `slide_dev` or `slide_convert` again (they install the missing runtime dependencies).'
 
 const HookOutputSchema = z.strictObject({
   hookSpecificOutput: z.strictObject({
@@ -212,8 +212,8 @@ describe('file_lint', () => {
     })
   })
 
-  it('eslint と設定が無いと、lint しなかったことと runtime_setup の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_lint` の、実行環境が不完全な場合のテストです。`eslint` と設定が存在しないときに、`eslint` を実行しなかったことと `runtime_setup` の案内を通知することを確認します。')
+  it('eslint と設定が無いと、lint しなかったことと 復旧の案内を返す', async () => {
+    await explains('フックが呼ぶ `file_lint` の、実行環境が不完全な場合のテストです。`eslint` と設定が存在しないときに、`eslint` を実行しなかったことと 復旧の案内を通知することを確認します。')
     const page = givenStepSync('eslint と設定を持たない空のプラグインルートに差し替えられ、ページが書かれている', () => {
       stubPluginRoot(workDirectory('empty-root'))
       return writePage(shared.talk, 'cover.md', ['layout: plain', 'heading: 見出し'])
@@ -221,9 +221,9 @@ describe('file_lint', () => {
 
     const notice = await whenStep('実行環境が不完全なまま file_lint にページを渡す', () => callHook('file_lint', { file_path: page }))
 
-    thenStepSync('通知が不足の一覧と runtime_setup の案内を含む', () => {
+    thenStepSync('通知が不足の一覧と 復旧の案内を含む', () => {
       expect(notice).toContain('The lint environment is incomplete (missing: node_modules/eslint, deck-lint.env.config.js / theme: ')
-      expect(notice).toContain(RUNTIME_SETUP_LINE)
+      expect(notice).toContain(RECOVERY_LINE)
     })
   })
 
@@ -335,8 +335,8 @@ describe('file_lint', () => {
     })
   })
 
-  it('pecot-text-lint が無いと、調べなかったことと runtime_setup の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_lint` の、`pecot-text-lint` が存在しない場合のテストです。実行ファイルが見つからないときに、lint を実行しなかったことと `runtime_setup` の案内を通知することを確認します。')
+  it('pecot-text-lint が無いと、調べなかったことと 復旧の案内を返す', async () => {
+    await explains('フックが呼ぶ `file_lint` の、`pecot-text-lint` が存在しない場合のテストです。実行ファイルが見つからないときに、lint を実行しなかったことと 復旧の案内を通知することを確認します。')
     const note = givenStepSync('pecot-text-lint を持たない空のプラグインルートに差し替えられ、文書が書かれている', () => {
       stubPluginRoot(workDirectory('empty-root'))
       return writeFile(workDirectory('missing-bin', 'note.md'), '# 見出し\n')
@@ -344,11 +344,11 @@ describe('file_lint', () => {
 
     const notice = await whenStep('pecot-text-lint が無い状態で文書を file_lint に渡す', () => callHook('file_lint', { file_path: note }))
 
-    thenStepSync('文章の確認をしなかった通知が、見出しと不足と runtime_setup の案内と末尾の文を含む', () => {
+    thenStepSync('文章の確認をしなかった通知が、見出しと不足と 復旧の案内と末尾の文を含む', () => {
       const lines = notice?.split('\n') ?? []
       expect(lines[0]).toBe(`warning: text lint not run: ${note}`)
       expect(notice).toContain('pecot-text-lint is missing (')
-      expect(notice).toContain(RUNTIME_SETUP_LINE)
+      expect(notice).toContain(RECOVERY_LINE)
       expect(lines.at(-1)).toBe('  The writing rules were not applied to this file, so no violations were detected.')
     })
   })
@@ -463,8 +463,8 @@ describe('file_validate', () => {
     })
   })
 
-  it('validator が無いと、検証しなかったことと runtime_setup の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_validate` の、実行環境が不完全な場合のテストです。検証用のスクリプトが存在しないときに、検証しなかったことと `runtime_setup` の案内を通知することを確認します。')
+  it('validator が無いと、検証しなかったことと 復旧の案内を返す', async () => {
+    await explains('フックが呼ぶ `file_validate` の、実行環境が不完全な場合のテストです。検証用のスクリプトが存在しないときに、検証しなかったことと 復旧の案内を通知することを確認します。')
     const yaml = path.join(referencesDirectory(shared.talk), 'plain.yaml')
     givenStepSync('検証用のスクリプトを持たない空のプラグインルートに差し替えられている', () => {
       stubPluginRoot(workDirectory('empty-root'))
@@ -472,9 +472,9 @@ describe('file_validate', () => {
 
     const notice = await whenStep('検証環境が不完全なまま yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
 
-    thenStepSync('通知が不足の一覧と runtime_setup の案内を含む', () => {
+    thenStepSync('通知が不足の一覧と 復旧の案内を含む', () => {
       expect(notice).toContain('The validation environment is incomplete (missing: assets/slidev/scripts/eslint/validate-references/dist/index.js')
-      expect(notice).toContain(RUNTIME_SETUP_LINE)
+      expect(notice).toContain(RECOVERY_LINE)
     })
   })
 

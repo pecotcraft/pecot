@@ -59,6 +59,10 @@ export interface DrawioExportDependencies {
   readonly exportSvg: (xmlString: string) => Promise<string>
   readonly exportPdf: (svg: string, outputPath: string) => Promise<void>
   /**
+  描画するブラウザを使える状態にする。入力を確かめた後に呼ぶ。準備できなければ SoftwareUnavailableError を投げる。
+  */
+  readonly prepareBrowser?: () => Promise<void>
+  /**
   存在しないファイルの削除は成功扱いにする。
   */
   readonly removeFile: (filePath: string) => Promise<void>
@@ -86,9 +90,6 @@ export interface DrawioExportResultSummary {
 /**
 出力パスの拡張子を確認する。書き出す中身は SVG なので、`.svg` 以外を拒否する。大文字と小文字は区別しない。
 `.svg` だけのファイル名は `path.extname` が空を返すので、ファイル名の末尾で判定する。
-
-入力の読み込みや Chromium の確認より先に呼べるよう、IO を伴わない純粋関数にしてある
-（MCP の drawio_export も Chromium 確認の前にこれを呼ぶ）。
 */
 export function assertOutputExtension(output: string | undefined): void {
   if (output === undefined || output === '' || path.basename(output).toLowerCase().endsWith(OUTPUT_SUFFIX)) return
@@ -139,6 +140,7 @@ export async function runDrawioExport(
       'icon-unresolved',
     )
   }
+  await dependencies.prepareBrowser?.()
   let svg: string
   try {
     svg = await dependencies.exportSvg(resolved.xml)
