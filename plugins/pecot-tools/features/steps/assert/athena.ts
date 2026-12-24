@@ -10,6 +10,7 @@ import { awscliCalls, callsOf, installFakeOutput, lastCallOf, resultOf, sessionO
 
 const QUERY_ID_OPTION = '--query-execution-id'
 const QUERY_STRING_OPTION = '--query-string'
+const RESULT_CONFIGURATION_OPTION = '--result-configuration'
 // Rule で拒否する、awscli の引数の区切り文字
 const DELIMITERS = /[,={}]/
 
@@ -116,6 +117,15 @@ Then('Athena が指定した {int} つのクエリを行の順に受け取る', 
   assert.deepEqual(received, callsOf(session).map(call => call.arguments['query_string']))
 })
 
+Then('Athena が、指定した {int} つの出力先を行の順に受け取る', function (this: AssertWorld, count: number) {
+  const session = sessionOf(this)
+  const received = awscliCalls(session)
+    .filter(arguments_ => arguments_.includes(RESULT_CONFIGURATION_OPTION))
+    .map(arguments_ => arguments_[arguments_.indexOf(RESULT_CONFIGURATION_OPTION) + 1])
+  assert.equal(received.length, count)
+  assert.deepEqual(received, callsOf(session).map(call => `OutputLocation=${String(call.arguments['output_location'])}`))
+})
+
 Then('どの結果も isError が無い', function (this: AssertWorld) {
   const calls = callsOf(sessionOf(this))
   for (const call of calls) assert.equal(resultOf(call).isError, undefined, JSON.stringify(call.result))
@@ -144,4 +154,11 @@ Then('どの結果の detail も拒否した入力の名前を含む', function 
     // detail は拒否した値も含むので、入力の名前だけでなく、続く文も比べる
     assert.ok(String(structuredOf(call)['detail']).includes(`${rejected[0]} must not contain`), JSON.stringify(call.result))
   }
+})
+
+Then(/^結果の detail が、output_location に使用できない文字として `,`・`\{`・`\}` だけを示す$/, function (this: AssertWorld) {
+  // detail は、`=` を含む拒否した値も含むので、使用できない文字を示す文までを比べる
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  const detail = String(structured['detail'])
+  assert.ok(detail.includes('output_location must not contain , { }:'), detail)
 })
