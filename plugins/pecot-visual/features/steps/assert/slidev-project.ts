@@ -39,7 +39,7 @@ function themeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>
 }
 
 // 実物の git と pnpm を使用する、build した MCP サーバ
-function useBuiltServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): void {
+export function useBuiltServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): void {
   mkdirSync(world.childCwd, { recursive: true })
   useCaller(world, async (name, input) => await withServer(
     world,
@@ -65,7 +65,7 @@ function useInProcessServer(world: AssertWorld, readOnly?: string): void {
   })
 }
 
-function edit(file: string, change: (text: string) => string): void {
+export function edit(file: string, change: (text: string) => string): void {
   const before = readFileSync(file, 'utf8')
   const after = change(before)
   assert.notEqual(after, before, `${path.basename(file)} を変更できませんでした`)
@@ -79,7 +79,7 @@ function versionMark(tag: string): string {
 /**
 タグごとに表紙の印が異なり、patch を適用した依存を表紙で使用する、テーマの git のリポジトリ
 */
-function placeRepository(world: AssertWorld, tags: readonly string[], beforeCommit?: (source: string) => void): void {
+export function placeRepository(world: AssertWorld, tags: readonly string[], beforeCommit?: (source: string) => void): void {
   mkdirSync(world.childCwd, { recursive: true })
   const sourceDirectory = path.join(world.runDirectory, 'theme-src')
   themeUrls.set(world, createThemeRepository({
@@ -121,7 +121,7 @@ function placeRepository(world: AssertWorld, tags: readonly string[], beforeComm
   }))
 }
 
-async function create(world: AssertWorld, projectDirectory: string, theme: string): Promise<void> {
+export async function create(world: AssertWorld, projectDirectory: string, theme: string): Promise<void> {
   const result = await callTool(world, 'slide_create', { project_dir: projectDirectory, theme })
   world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${projectDirectory} の slide_create の結果` })
   assert.notEqual(result['isError'], true, JSON.stringify(result['content']))
@@ -149,7 +149,7 @@ async function buildSlides(world: AssertWorld, projectDirectory: string): Promis
     .join('\n')
 }
 
-function assertSucceeded(world: AssertWorld): Readonly<Record<string, unknown>> {
+export function assertSucceeded(world: AssertWorld): Readonly<Record<string, unknown>> {
   assert.notEqual(resultOf(world)['isError'], true, JSON.stringify(resultOf(world)['content']))
   return structuredOf(world)
 }
@@ -168,10 +168,10 @@ Given(/^`\/work\/theme` に、見本のあるテーマがある$/, function (thi
   placeLocalTheme(this)
 })
 
-Given(/^テーマのリポジトリにタグ `v1\.0\.0` と `v1\.0\.1` があり、`\/work\/first` は `v1\.0\.0` のテーマで作成されている$/, async function (this: AssertWorld) {
+Given(/^テーマのリポジトリにタグ `v1\.0\.0` と `v1\.0\.1` があり、`(\/work\/[^`]+)` は `v1\.0\.0` のテーマで作成されている$/, async function (this: AssertWorld, directory: string) {
   placeRepository(this, ['v1.0.0', 'v1.0.1'])
   useBuiltServer(this)
-  await create(this, '/work/first', 'git+<リポジトリの URL>#v1.0.0')
+  await create(this, directory, 'git+<リポジトリの URL>#v1.0.0')
 })
 
 Given(/^`\/work\/first` が `v1\.0\.0` のテーマで作成されていて、その後、テーマのリポジトリに接続できなくなっている$/, async function (this: AssertWorld) {
@@ -273,7 +273,8 @@ Then(/^`\/work\/talk` が参照するテーマは、`\/work\/theme` を複製し
   assert.equal(realpathSync(inWork(this, `${TALK}/node_modules/${FIXTURE_THEME_NAME}`)), realpathSync(inWork(this, THEME)))
 })
 
-Then(/^`(\/work\/[^`]+)` を Slidev でビルドすると、`(v[^`]+)` のレイアウトで出力される$/, async function (this: AssertWorld, directory: string, tag: string) {
+Then(/^(?:結果はエラーにならず、)?`(\/work\/[^`]+)` を Slidev でビルドすると、`(v[^`]+)` のレイアウトで出力される$/, async function (this: AssertWorld, directory: string, tag: string) {
+  assertSucceeded(this)
   const output = await buildSlides(this, directory)
   assert.deepEqual(['v1.0.0', 'v1.0.1'].filter(version => output.includes(versionMark(version))), [tag])
 })
@@ -294,8 +295,8 @@ Then('`legacy-panel` は「図」の最後にあり、`deprecated` が `true` �
   assert.deepEqual(figures.map(layout => [layout['layout'], layout['deprecated']]), [['marked', false], ['panel', false], ['legacy-panel', true]])
 })
 
-Then('結果の `lint` の `outcome` が `violations` になる', function (this: AssertWorld) {
-  const { lint } = structuredOf(this)
+Then(/^結果(?:はエラーにならず、|の )`lint` の `outcome` が `violations` になる$/, function (this: AssertWorld) {
+  const { lint } = assertSucceeded(this)
   assert.equal(isRecord(lint) ? lint['outcome'] : undefined, 'violations', JSON.stringify(lint))
 })
 

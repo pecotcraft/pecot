@@ -237,6 +237,7 @@ Then('結果の `detail` に、`slide_sync` の呼び出しは記載されない
   assert.doesNotMatch(detailOf(this), /slide_sync/)
 })
 
-Then('結果の `detail` に、`node_modules_only` を指定した `slide_sync` の呼び出しが案内される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /call slide_sync .*node_modules_only: true/)
+Then('結果の `detail` に、`dir` だけを指定した `slide_sync` の呼び出しが案内される', function (this: AssertWorld) {
+  assert.match(detailOf(this), /call slide_sync with dir: \S+ to relink/)
+  assert.doesNotMatch(detailOf(this), /node_modules_only/)
 })

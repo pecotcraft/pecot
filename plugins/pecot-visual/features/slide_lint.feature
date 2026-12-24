@@ -105,4 +105,4 @@ Feature: slide_lint
         {"dir": "/work/talk"}
         """
       Then 結果の `isError` が `true`、`kind` が `theme-unlinked` になる
-      And 結果の `detail` に、`node_modules_only` を指定した `slide_sync` の呼び出しが案内される
+      And 結果の `detail` に、`dir` だけを指定した `slide_sync` の呼び出しが案内される

@@ -16,6 +16,7 @@ import { slideConvertTool } from '../../../cli/src/mcp/tools/slide.js'
 import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { recordProjectFiles } from './project-files.js'
 import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
 import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, createTalkDirectory, withServer } from './visual.js'
@@ -122,6 +123,7 @@ function useDoubles(world: AssertWorld, software: Software = createSoftware({ br
   mkdirSync(world.childCwd, { recursive: true })
   const tool = convertToolWithDoubles(world, HEADINGS.length, software)
   useCaller(world, async (name, input, onProgress) => {
+    recordProjectFiles(world)
     const client = await connectInProcess(world, [tool])
     return await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS, ...(onProgress !== undefined && { onprogress: onProgress }) })
   })
@@ -258,7 +260,7 @@ Given(/^ディレクトリ `\/work\/empty` に `slides\.md` が無い$/, functio
   useDoubles(this)
 })
 
-Given(/^talk-dir `\/work\/old` は、テーマを参照していない$/, function (this: AssertWorld) {
+Given(/^(?:talk-dir|Slidev のプロジェクト) `\/work\/old` は、テーマを参照していない$/, function (this: AssertWorld) {
   const directory = inWork(this, '/work/old')
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'old', private: true }))

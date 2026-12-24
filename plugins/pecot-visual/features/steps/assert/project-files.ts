@@ -9,9 +9,9 @@ import { Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork } from './in-process-server.js'
 
-const TALK = '/work/talk'
+const DIRECTORIES = ['/work/talk', '/work/old']
 
-const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
+const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, ReadonlyMap<string, string>>>()
 
 /**
 ディレクトリの中のすべてのファイルとリンクの、相対パスと内容。リンクの先はたどらない
@@ -38,11 +38,28 @@ function snapshot(directory: string, prefix = ''): ReadonlyMap<string, string> {
 ツールを呼び出す直前の、Slidev のプロジェクトのファイルの内容を記録する
 */
 export function recordProjectFiles(world: AssertWorld): void {
-  snapshots.set(world, snapshot(inWork(world, TALK)))
+  snapshots.set(world, new Map(DIRECTORIES.map(directory => [directory, snapshot(inWork(world, directory))])))
 }
 
-Then(/^`\/work\/talk` のファイルは、(?:`\/work\/talk\/theme` のテーマも含めて、)?呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
-  const before = snapshots.get(this)
+/**
+利用者が作成・編集するファイルだけの記録
+*/
+function userFiles(files: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
+  const entries = [...files].filter(([name]) => /^(?:slides\.md|package\.json|pages|layouts)(?:\/|$)/.test(name))
+  return new Map(entries)
+}
+
+function snapshotBeforeCall(world: AssertWorld, directory: string): ReadonlyMap<string, string> {
+  const before = snapshots.get(world)?.get(directory)
   assert.ok(before !== undefined && before.size > 0)
-  assert.deepEqual(snapshot(inWork(this, TALK)), before)
+  return before
+}
+
+Then(/^`(\/work\/[^`]+)` のファイルは、(?:`\/work\/talk\/theme` のテーマも含めて、|`node_modules` も含めて、)?呼び出しの前と同じ内容になる$/, function (this: AssertWorld, directory: string) {
+  assert.deepEqual(snapshot(inWork(this, directory)), snapshotBeforeCall(this, directory))
+})
+
+Then(/^`\/work\/talk` の `slides\.md`・`package\.json`・`pages\/`・`layouts\/` は、呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
+  const after = snapshot(inWork(this, '/work/talk'))
+  assert.deepEqual(userFiles(after), userFiles(snapshotBeforeCall(this, '/work/talk')))
 })
