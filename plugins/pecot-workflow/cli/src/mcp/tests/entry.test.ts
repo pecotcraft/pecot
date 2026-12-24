@@ -1,4 +1,4 @@
-// サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は tests/mcp/session-directory.test.ts が見る。
+// サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は features/pecot-workflow-external-interface.feature のシナリオ が見る。
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは cli の固定のファイルと一時ディレクトリ配下のみ */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

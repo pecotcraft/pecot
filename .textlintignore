@@ -3,6 +3,7 @@
 # ja-writing のテストの fixtures は、規則が検出する語の例と解析の結果を写したもの。
 # シナリオの mocks は API の応答の写し、scenario-runs の eval の fixtures は claude plugin eval の出力の写し。
 **/CHANGELOG.md
+plugins/pecot-workflow/cli/tests/parity/golden/**
 actions/*/dist/**
 libs/workflow-core/tests/python-output/**
 libs/nx-release/tests/_fixtures/**
