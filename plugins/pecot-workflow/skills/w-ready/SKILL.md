@@ -88,6 +88,11 @@ frontmatter には、`title`・`owner`・`repo`・`blocked_by` を設定する�
 
 公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
 
+利用者がスレッドの一覧で作業を見分けられるよう、起票の直後に、スレッドの名前を `#<起票した Issue の番号> <スレッドの作業の目的>` に変更する。例: `#123 検索の絞り込みを追加する Issue を起票する`
+変更には、スレッドのツール `rename_thread` を使う。
+スレッドからは変更できないというエラーが返ったら、変更後の名前を `message_coordinator` で coordinator に送り、変更を依頼する。
+ほかの Issue の作業をしているスレッドで起票したときは、作業中の Issue を見分けられるよう、今の名前のままにする。
+
 ### Step 5: 完了報告か作業の開始
 
 作成した Issue の番号・題・置いた列と、作業で何を実現するかを 1 段落で伝える。親を Claude が判断したときは、判断の結果と理由も添える。
