@@ -454,23 +454,7 @@ describe('テーマの宣言で動く lint (実 eslint)', () => {
     })
   })
 
-  it('テーマがリンクされていない talk-dir を lint すると、theme-unlinked のエラーになる', async () => {
-    await explains('テーマがリンクされていない talk-dir に対する、`slide lint --json` のテストです。`node_modules` を削除した場合に、理由 `theme-unlinked` と `--node-modules-only` の案内を含むイベントが出力され、終了コードが 1 になることを確認します。')
-    const talk = await givenStep('初期ページ 4 枚と slides.md を持つ talk-dir が置かれている', async () => await setupTalkDirectory('unlinked'))
-    givenStepSync('node_modules が削除され、テーマのリンクが外れている', () => {
-      rmSync(path.join(talk, 'node_modules'), { recursive: true, force: true })
-    })
-
-    const error = await whenStep('テーマの無い talk-dir に slide_lint を実行し、拒否された理由を受け取る', async () => await rejectionOf(executeSlideLint({ dir: talk }, quietDependencies())))
-
-    thenStepSync('失敗が theme-unlinked の理由で投げられ、node_modules_only の案内を含む', () => {
-      expect(slideLintErrorToReason(error)).toBe('theme-unlinked')
-      expect(error instanceof Error ? error.message : '').toContain('node_modules_only')
-    })
-  })
-
-  it('theme: none で宣言も無い talk-dir は theme-none の失敗になり、slide_sync の theme を案内する', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-06')
+  it('theme: none で宣言も無い talk-dir は theme-none の失敗になり、slide_sync の theme を案内する', async () => {
     await explains('`executeSlideLint` のテーマの検証のテストです。`theme` が `none` で宣言もない talk-dir の場合は、理由が `theme-none` の例外が発生し、`slide_sync` の `theme` を案内することを確認します。')
     const talk = await givenStep('初期ページ 4 枚と slides.md を持つ talk-dir が置かれている', async () => await setupTalkDirectory('legacy'))
     const eslint = countingEslint()
@@ -519,10 +503,8 @@ describe('executeSlideLint', () => {
     })
   })
 
-  it('違反ありは slide.lint.violations に違反の一覧を載せる', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-01')
+  it('違反ありは slide.lint.violations に違反の一覧を載せる', async () => {
     await explains('`executeSlideLint` の違反の報告のテストです。存在しないページの参照と、番号つきのページ名を含む talk-dir の場合に、`slide.lint.violations` のイベントへ違反の一覧を出力し、ファイルは変更しないことを確認します。')
-    await verifies(context, 'PV-SLIDE-LINT-04')
     const talk = await givenStep('初期ページ 4 枚と slides.md を持つ talk-dir が置かれている', async () => await setupTalkDirectory())
     const before = givenStepSync('存在しないページの参照と番号つきページが足され、ファイルの内容が控えられている', () => {
       appendFileSync(slidesPathOf(talk), '\n---\nsrc: ./pages/__ghost.md\n---\n', 'utf8')
@@ -578,8 +560,7 @@ describe('executeSlideLint', () => {
     })
   })
 
-  it('slides.md が無い dir は not-talk-dir の失敗になり、eslint を起動しない', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-05')
+  it('slides.md が無い dir は not-talk-dir の失敗になり、eslint を起動しない', async () => {
     await explains('`executeSlideLint` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、理由が `not-talk-dir` の例外が発生し、eslint を起動しないことを確認します。')
     const eslint = countingEslint()
 

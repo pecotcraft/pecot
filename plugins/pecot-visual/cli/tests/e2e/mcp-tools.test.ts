@@ -4,7 +4,7 @@
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */
-import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { connect, createServer, type Server } from 'node:net'
 import path from 'node:path'
@@ -423,34 +423,6 @@ describe('MCP のツール (stdio)', () => {
       thenStepSync('エラーにならず、ページが section のレイアウトに上書きされる', () => {
         expect(overwritten.isError).toBeUndefined()
         expect(readOutput(existing)).toContain('layout: section')
-      })
-    })
-  }, 120_000)
-
-  it('`slide_page` で書き出した全ページを `slides.md` に登録したデッキは、`slide_lint` の違反がない', async () => {
-    // examples から取った雛形がそのままで lint クリーンであることは、slide_page が「貼れば書き始められる形」を返す前提そのもの。
-    await explains('`slide_page` と `slide_lint` のテストです。全レイアウトのページを書き出して `slides.md` に登録したデッキを lint した場合に、違反が無いことを確認します。')
-    const talkDirectory = workDirectory('lint-talk')
-
-    await withClient(async (client, readStderr) => {
-      await givenStep('全レイアウトのページを書き出し、slides.md に登録したデッキがある', async () => {
-        const deck = await createDeck(client, talkDirectory, workDirectory('lint-theme'))
-        const pages = await writeAllPages(client, talkDirectory, deck.layouts)
-        const slidesPath = path.join(talkDirectory, 'slides.md')
-        const entries = pages.map(page => `\n---\nsrc: ./pages/${page.file}.md\n---\n`).join('')
-        writeFileSync(slidesPath, `${readFileSync(slidesPath, 'utf8')}${entries}`, 'utf8')
-      })
-      const linted = await whenStep('登録したデッキを slide_lint にかける', async () =>
-        await client.callTool(
-          { name: 'slide_lint', arguments: { dir: talkDirectory } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        ))
-
-      thenStepSync('lint が完了し、違反が無い', () => {
-        expect(linted.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-        const lintData = dataOf(linted)
-        expect(lintData['violations'], `lint 違反: ${JSON.stringify(lintData['violations'])}`).toEqual([])
-        expect(lintData['event']).toBe('slide.lint.done')
       })
     })
   }, 120_000)

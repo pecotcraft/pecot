@@ -4,13 +4,13 @@
 
 import path from 'node:path'
 
-import { parse } from 'yaml'
+import { isMap, parseDocument } from 'yaml'
 
 import { isRecord } from '../_shared/json.js'
 import { THEME_DECLARATION_FILE_NAME } from './declaration.js'
 import type { ThemeFiles } from './ports.js'
 
-export type ThemeResolveErrorReason = 'theme-unlinked' | 'theme-none'
+export type ThemeResolveErrorReason = 'theme-unlinked' | 'theme-none' | 'theme-unreadable'
 
 export class ThemeResolveError extends Error {
   constructor(message: string, readonly reason: ThemeResolveErrorReason) {
@@ -43,24 +43,93 @@ function relinkAdvice(talkDirectory: string): string {
 */
 export const MIGRATE_ADVICE = 'to migrate to a theme reference, call slide_sync with theme: <theme-spec>'
 
+interface Headmatter {
+  // エラーの行番号が slides.md の行番号と同じになるように、前の行の数だけ改行を足した YAML
+  readonly yaml: string
+  // Slidev が frontmatter として読む形か。`---` の次の行が空行だと、Slidev は frontmatter として読まない
+  readonly strict: boolean
+  readonly closed: boolean
+}
+
+const OPENING_LINE = /^---(?!-)/u
+const YAML_CODE_BLOCK = /^(\s*```ya?ml)([\s\S]*?)```/u
+
+/**
+slides.md の先頭の frontmatter を、`@slidev/parser` と同じ形で取り出す。
+先頭の BOM・`---` の行の末尾の空白・先頭の yaml のコードブロックも、同じように扱う。
+単体の配布物では `@slidev/parser` を解決できないため、import せずに合わせている。
+*/
+function extractHeadmatter(source: string): Headmatter | undefined {
+  const text = source.replace(/^\u{FEFF}/u, '')
+  const lines = text.split(/\r?\n/u)
+  if (OPENING_LINE.test(lines[0] ?? '')) {
+    const end = lines.findIndex((line, index) => index > 0 && line.trimEnd() === '---')
+    const body = end === -1 ? lines.slice(1) : lines.slice(1, end)
+    return { yaml: ['', ...body].join('\n'), strict: (lines[1] ?? '').trim() !== '', closed: end !== -1 }
+  }
+  const block = YAML_CODE_BLOCK.exec(text)
+  if (block === null) return undefined
+  const before = (block[1] ?? '').replaceAll(/[^\n]/gu, '')
+  return { yaml: before + (block[2] ?? ''), strict: true, closed: true }
+}
+
+function unreadableError(talkDirectory: string, reason: string): ThemeResolveError {
+  const file = path.join(talkDirectory, 'slides.md')
+  return new ThemeResolveError(
+    `cannot read theme from ${file}: ${reason}; fix the YAML frontmatter of ${file} `
+    + '(close the frontmatter with ---, close every quote, and enclose a value that contains ": " in quotes)',
+    'theme-unreadable',
+  )
+}
+
+// yaml の message は、1 行目に理由と位置、2 行目から該当の行の抜粋を持つ
+function firstLine(message: string): string {
+  return (message.split('\n', 1)[0] ?? '').replace(/:$/u, '')
+}
+
+// 閉じない引用符のように誤りが theme の値の中にあると、値の一部が欠けるか、次の行までつながる
+function isErrorInTheme(contents: unknown, errorOffsets: readonly number[]): boolean {
+  const node = isMap(contents) ? contents.get('theme', true) : undefined
+  const [start, end] = node?.range ?? [Infinity, -1]
+  return errorOffsets.some(offset => offset >= start && offset <= end)
+}
+
+/**
+frontmatter の値を読む。Slidev と同じく、YAML に誤りがあっても読めた項目を使う。
+theme を読めなかったことを、テーマの指定が無いことと区別するため、読めない理由を reason で返す。
+*/
+function parseHeadmatter(headmatter: Headmatter): { readonly theme: unknown } | { readonly reason: string } {
+  if (!headmatter.closed) return { reason: 'the frontmatter has no closing ---' }
+  const document = parseDocument(headmatter.yaml)
+  const syntaxError = document.errors[0]
+  let value: unknown
+  try {
+    value = document.toJS()
+  }
+  catch (error: unknown) {
+    return { reason: firstLine(error instanceof Error ? error.message : String(error)) }
+  }
+  const theme = isRecord(value) ? value['theme'] : undefined
+  if (syntaxError !== undefined && (typeof theme !== 'string' || isErrorInTheme(document.contents, document.errors.map(error => error.pos[0])))) return { reason: firstLine(syntaxError.message) }
+  if (value !== null && value !== undefined && !isRecord(value)) return { reason: 'the frontmatter is not a YAML mapping' }
+  return { theme }
+}
+
 /**
 `<talk>/slides.md` の frontmatter `theme:` を読む。
-無い・読めない・`none` は undefined（テーマを指していない）。
+無い・`none` は undefined（テーマを指していない）。YAML の誤りで読めないときは `theme-unreadable` で止める。
+「テーマを指していない」と判定すると、slide_sync が移行として layouts などを消すため、読めないことを分けて伝える。
 */
 async function readThemeField(files: ThemeFiles, talkDirectory: string): Promise<string | undefined> {
   const text = await files.readText(path.join(talkDirectory, 'slides.md'))
-  if (text === undefined) return undefined
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(text)
-  if (match === null) return undefined
-  let frontmatter: unknown
-  try {
-    frontmatter = parse(match[1] ?? '')
+  const headmatter = text === undefined ? undefined : extractHeadmatter(text)
+  if (headmatter === undefined) return undefined
+  const parsed = parseHeadmatter(headmatter)
+  if ('reason' in parsed) {
+    if (!headmatter.strict) return undefined
+    throw unreadableError(talkDirectory, parsed.reason)
   }
-  catch {
-    return undefined
-  }
-  if (!isRecord(frontmatter)) return undefined
-  const { theme } = frontmatter
+  const { theme } = parsed
   return typeof theme === 'string' && theme !== '' && theme !== NO_THEME ? theme : undefined
 }
 
@@ -174,7 +243,8 @@ export async function findTalkThemeDependency(
 talk-dir が参照するテーマの名前・指定・root を返す。
 - 通常: `theme:` の名前を Slidev の解決順で `dependencies` で探し、`<talk>/node_modules/<name>` を root にする。
   無ければ上位の `node_modules/<name>` を順に探す（pnpm workspace の hoist）。
-- 止める場合: root が無ければ `theme-unlinked`、テーマを指していない talk-dir は `theme-none`。
+- 止める場合: root が無ければ `theme-unlinked`、テーマを指していない talk-dir は `theme-none` にする。
+  slides.md の YAML の誤りで `theme:` を読めなければ、`theme-unreadable` にする。
   テーマを指していない dir が `pecot-theme.json` を持つなら、テーマの dir を talk-dir として読んだ誤りなので、
   文言を分けて `theme-none` で止める。
 */
@@ -235,6 +305,7 @@ talk-dir がテーマをどう持つかを 3 通りに分ける。node_modules �
 - `legacy`: テンプレートのコピーを持つ移行前の形。`theme:` が none・未指定・パス形式で、`pecot-theme.json` が無い。
   パス形式は、`resolveTalkTheme` が `theme-none` で止める形と同じなので、ここに入れる。
 `theme:` がパッケージ名なのに `dependencies` に無ければ、`theme-unlinked` で止める。
+slides.md の YAML の誤りで `theme:` を読めなければ、`legacy` と取り違えないよう `theme-unreadable` で止める。
 */
 export async function classifyTalkTheme(files: ThemeFiles, talkDirectory: string): Promise<TalkThemeKind> {
   const theme = await readThemeField(files, talkDirectory)

@@ -15,7 +15,7 @@ import { isRecord } from '../../domain/_shared/json.js'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
 import { doesRangeAllowMajor } from '../../domain/_shared/version-range.js'
 import type { EslintRunArguments, EslintRunner } from '../../domain/slidev-project/lint.js'
-import { SlideLintRuntimeError } from '../../domain/slidev-project/lint.js'
+import { ESLINT_REINSTALL_FIX, SlideLintRuntimeError } from '../../domain/slidev-project/lint.js'
 import { spawnPromise } from '../_shared/process.js'
 
 const ESLINT_TIMEOUT_MS = 60_000
@@ -58,7 +58,7 @@ export function resolveEslintBin(assetsDirectory: string): string {
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
       `cannot resolve eslint from ${assetsRoot}`
-      + ` (the core dependencies may not be installed): ${formatError(error)}`,
+      + ` (the core dependencies may not be installed): ${formatError(error)} (fix: ${ESLINT_REINSTALL_FIX})`,
       'eslint-not-launched',
     )
   }
@@ -102,7 +102,7 @@ function assetsEslintRange(
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
       `cannot read package.json in ${assetsRoot}`
-      + ` (aborting because the eslint to lint with cannot be decided): ${formatError(error)}`,
+      + ` (aborting because the eslint to lint with cannot be decided): ${formatError(error)} (fix: ${ESLINT_REINSTALL_FIX})`,
       'eslint-not-launched',
     )
   }
@@ -123,7 +123,7 @@ function assertEslintMatchesAssets(
   if (context.wantRange === '') {
     throw new SlideLintRuntimeError(
       `package.json in ${context.assetsRoot} does not declare devDependencies.eslint;`
-      + ' aborting because the eslint to lint with cannot be decided',
+      + ` aborting because the eslint to lint with cannot be decided (fix: ${ESLINT_REINSTALL_FIX})`,
       'eslint-not-launched',
     )
   }
@@ -135,7 +135,7 @@ function assertEslintMatchesAssets(
     throw new SlideLintRuntimeError(
       `eslint bin ${context.binPath} is version ${context.resolvedVersion},`
       + ` a different major from ${context.wantRange} required by assets/slidev;`
-      + ' aborting because lint results are not guaranteed with an eslint other than the one the core expects',
+      + ` aborting because lint results are not guaranteed with an eslint other than the one the core expects (fix: ${ESLINT_REINSTALL_FIX})`,
       'eslint-not-launched',
     )
   }

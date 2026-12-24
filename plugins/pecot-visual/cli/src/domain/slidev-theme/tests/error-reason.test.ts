@@ -12,6 +12,7 @@ describe('themeErrorReason', () => {
   it.each([
     [new ThemeResolveError('x', 'theme-unlinked'), 'theme-unlinked'],
     [new ThemeResolveError('x', 'theme-none'), 'theme-none'],
+    [new ThemeResolveError('x', 'theme-unreadable'), 'theme-unreadable'],
     [new ThemeDeclarationError('x', 'invalid-shape'), 'theme-invalid-shape'],
     [new ThemeDeclarationError('x', 'unknown-rule'), 'theme-unknown-rule'],
     [new ThemeFetchError('x', 'tag'), 'theme-tag'],

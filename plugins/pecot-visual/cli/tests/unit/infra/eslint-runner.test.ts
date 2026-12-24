@@ -11,12 +11,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { isRecord } from '../../../src/domain/_shared/json.js'
 import { doesRangeAllowMajor } from '../../../src/domain/_shared/version-range.js'
 import type { DeckLintInput } from '../../../src/domain/slidev-theme/deck-lint-input.js'
-import { SlideLintRuntimeError } from '../../../src/domain/slidev-project/lint.js'
+import { ESLINT_REINSTALL_FIX, SlideLintRuntimeError } from '../../../src/domain/slidev-project/lint.js'
 import {
   ChildProcessEslintRunner,
   resolveEslintBin,
 } from '../../../src/infra/slidev-project/eslint-runner.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
@@ -69,8 +68,7 @@ function writeStubBin(): string {
 }
 
 describe('ChildProcessEslintRunner', () => {
-  it('talk-dir を作業ディレクトリにして、本体の deck lint 設定と JSON 形式の出力で eslint を起動する', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-04')
+  it('talk-dir を作業ディレクトリにして、本体の deck lint 設定と JSON 形式の出力で eslint を起動する', async () => {
     await explains('eslint を子プロセスとして起動する `ChildProcessEslintRunner` のテストです。引数と作業ディレクトリを表示する代役を起動した場合に、deck lint の設定と対象の `pages/**/*.md`・`slides.md` が引数に渡されることを確認します。')
     const { talkDirectory, stub } = givenStepSync('talk-dir と、引数と cwd を出力する eslint の代役', () => {
       const talkDirectory = path.join(state.temporaryRoot, 'talk')
@@ -222,6 +220,7 @@ describe('resolveEslintBin', () => {
 
     thenStepSync('cannot resolve eslint from を含む例外が発生する', () => {
       expect(error).toHaveProperty('message', expect.stringMatching(/cannot resolve eslint from/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 
@@ -254,6 +253,7 @@ describe('resolveEslintBin', () => {
 
     thenStepSync('a different major from を含む例外が発生する', () => {
       expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 
@@ -269,6 +269,7 @@ describe('resolveEslintBin', () => {
 
     thenStepSync('does not declare devDependencies.eslint を含む例外が発生する', () => {
       expect(error).toHaveProperty('message', expect.stringMatching(/does not declare devDependencies\.eslint/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 
@@ -284,6 +285,7 @@ describe('resolveEslintBin', () => {
 
     thenStepSync('a different major from を含む例外が発生する', () => {
       expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 
@@ -298,6 +300,7 @@ describe('resolveEslintBin', () => {
 
     thenStepSync('a different major from を含む例外が発生する', () => {
       expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 
@@ -314,6 +317,7 @@ describe('resolveEslintBin', () => {
     thenStepSync('SlideLintRuntimeError が cannot read package.json in を含むメッセージで発生する', () => {
       expect(error).toBeInstanceOf(SlideLintRuntimeError)
       expect(error).toHaveProperty('message', expect.stringMatching(/cannot read package\.json in/))
+      expect(error).toHaveProperty('message', expect.stringContaining(`(fix: ${ESLINT_REINSTALL_FIX})`))
     })
   })
 

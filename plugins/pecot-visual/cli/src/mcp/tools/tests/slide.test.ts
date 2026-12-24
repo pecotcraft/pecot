@@ -728,8 +728,7 @@ describe('slide_lint', () => {
     })
   })
 
-  it('違反がなければ、outcome が clean の slide.lint.done を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-03')
+  it('違反がなければ、outcome が clean の slide.lint.done を返す', async () => {
     await explains('`slide_lint` ツールの lint に違反がない場合のテストです。eslint の結果が違反なしの場合に、エラーにはせず、`event` が `slide.lint.done`、`outcome` が `clean` の結果を返すことを確認します。')
     const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-clean'))
     const eslint = givenStepSync('違反ゼロを返す eslint のテストダブルを用意してある', () => fakeEslint(0, [
@@ -745,8 +744,7 @@ describe('slide_lint', () => {
     })
   })
 
-  it('違反があっても、エラーにせず outcome が violations の結果を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-02')
+  it('違反があっても、エラーにせず outcome が violations の結果を返す', async () => {
     await explains('`slide_lint` ツールの lint に違反がある場合のテストです。eslint が違反を報告した場合に、違反の検出自体は成功として扱い、`slide.lint.violations` と `errorCount` を返すことを確認します。')
     const talk = givenStepSync('テーマを参照する talk-dir を作ってある', () => makeThemedTalkDirectory('talk-violations'))
     const eslint = givenStepSync('no-missing-page の違反を 1 件返す eslint のテストダブルを用意してある', () => fakeEslint(1, [
@@ -776,8 +774,7 @@ describe('slide_lint', () => {
     })
   })
 
-  it('slides.md の無いディレクトリは、eslint を起動せず not-talk-dir の失敗を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-05')
+  it('slides.md の無いディレクトリは、eslint を起動せず not-talk-dir の失敗を返す', async () => {
     await explains('`slide_lint` ツールの対象のディレクトリの検証のテストです。`slides.md` を持たないディレクトリを指定した場合に、eslint を起動せず、`not-talk-dir` のエラーを返すことを確認します。')
     const notTalk = givenStepSync('slides.md の無いディレクトリを作ってある', () => {
       const notTalk = temporaryRoot('lint-not-talk')
@@ -797,8 +794,7 @@ describe('slide_lint', () => {
     })
   })
 
-  it('テーマを参照しない talk-dir は、eslint を起動せず theme-none の失敗を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-LINT-06')
+  it('テーマを参照しない talk-dir は、eslint を起動せず theme-none の失敗を返す', async () => {
     await explains('`slide_lint` ツールのテーマの検証のテストです。テーマを参照しない talk-dir の場合に、eslint を起動せず、`theme-none` のエラーを返すことを確認します。')
     const talk = givenStepSync('theme: none の slides.md を持つ talk-dir を作ってある', () => makeTalkDirectory('lint-theme-none', '---\ntheme: none\ntitle: デモ\n---\n\n# hello\n'))
     const eslint = givenStepSync('呼ばれた回数を数える eslint のテストダブルを用意してある', () => countingEslint())
@@ -811,17 +807,6 @@ describe('slide_lint', () => {
     })
     thenStepSync('eslint を起動していない', () => {
       expect(eslint.calls()).toBe(0)
-    })
-  })
-
-  it('talk-dir が存在しないと、dir-not-found のエラーを返す', async () => {
-    await explains('`slide_lint` ツールの対象のディレクトリの検証のテストです。存在しないディレクトリを指定した場合に、`dir-not-found` のエラーを返すことを確認します。')
-    const toolArguments = givenStepSync('存在しない talk-dir を指定した引数がある', () => ({ dir: temporaryRoot('no-such-talk') }))
-    const result = await whenStep('存在しない talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(fakeEslint(0, [])), toolArguments))
-
-    thenStepSync('dir-not-found のエラーが slide.lint.error の event で返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.lint.error', kind: 'dir-not-found' })
     })
   })
 

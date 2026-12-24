@@ -42,6 +42,13 @@ export class SlideLintRuntimeError extends Error {
   }
 }
 
+/**
+eslint を起動できない場合と、結果を読めない場合の対処の方法。どちらも、プラグインに同梱した依存が原因になる。
+*/
+export const ESLINT_REINSTALL_FIX = 'call slide_lint again; if it still fails, reinstall the pecot-visual plugin'
+const TIMEOUT_FIX = 'close other heavy processes and call slide_lint again; if it still fails, move pages that are not in slides.md out of pages/'
+const FAILED_FIX = 'correct the file named in the message, then call slide_lint again; if no file is named, reinstall the pecot-visual plugin'
+
 export interface SlideLintFsAdapter {
   readonly talkDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
   readonly doesSlidesMdExist: (directory: string) => Promise<boolean>
@@ -145,13 +152,13 @@ export async function assertTalkDirectory(
   const info = await fs.talkDirectoryExists(directory)
   if (!info.exists) {
     throw new SlideLintRuntimeError(
-      `directory not found: ${directory}`,
+      `directory not found: ${directory} (fix: specify a directory created by slide_create)`,
       'dir-not-found',
     )
   }
   if (!info.isDirectory) {
     throw new SlideLintRuntimeError(
-      `not a directory: ${directory}`,
+      `not a directory: ${directory} (fix: specify a directory created by slide_create, not a file in it)`,
       'not-a-directory',
     )
   }
@@ -191,19 +198,19 @@ export async function runSlideLint(
   // timedOut 時も SIGTERM で exitCode は null になるため、起動失敗より先に判定する。
   if (result.timedOut) {
     throw new SlideLintRuntimeError(
-      `eslint did not finish in time: ${summarizeStderr(result.stderr)}`,
+      `eslint did not finish in time: ${summarizeStderr(result.stderr)} (fix: ${TIMEOUT_FIX})`,
       'eslint-timeout',
     )
   }
   if (result.exitCode === null) {
     throw new SlideLintRuntimeError(
-      `eslint failed to start: ${summarizeStderr(result.stderr)}`,
+      `eslint failed to start: ${summarizeStderr(result.stderr)} (fix: ${ESLINT_REINSTALL_FIX})`,
       'eslint-not-launched',
     )
   }
   if (result.exitCode !== 0 && result.exitCode !== 1) {
     throw new SlideLintRuntimeError(
-      `eslint exited abnormally (exit ${String(result.exitCode)}): ${summarizeStderr(result.stderr)}`,
+      `eslint exited abnormally (exit ${String(result.exitCode)}): ${summarizeStderr(result.stderr)} (fix: ${FAILED_FIX})`,
       'eslint-failed',
     )
   }
@@ -240,13 +247,13 @@ function parseEslintReport(stdout: string): readonly EslintJsonFileReport[] {
   }
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
-      `cannot parse the eslint JSON output: ${formatError(error)}`,
+      `cannot parse the eslint JSON output: ${formatError(error)} (fix: ${ESLINT_REINSTALL_FIX})`,
       'invalid-report',
     )
   }
   if (!Array.isArray(parsed)) {
     throw new SlideLintRuntimeError(
-      'eslint JSON output is not an array',
+      `eslint JSON output is not an array (fix: ${ESLINT_REINSTALL_FIX})`,
       'invalid-report',
     )
   }

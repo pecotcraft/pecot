@@ -6,7 +6,7 @@
 // - `theme: <path>`: talk-dir かテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
 // - talk-dir: 祖先 D が slides.md を持ち、図が D/public/ の下にあるときだけ。
 // 書体は常に確かめる。5 段のサイズは、talk-dir の中か `theme` 指定のときだけ確かめる。
-// 移行前の talk-dir（theme-none）は既定値で続ける。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
+// 移行前の talk-dir（theme-none）と、slides.md の YAML の誤りで theme を読めない talk-dir（theme-unreadable）は、既定値で続ける。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
 // 宣言の欠落や schema の違いの警告は、図の作者には直せない。note で出し、警告の件数に数えない。
 
 import path from 'node:path'
@@ -226,6 +226,10 @@ export async function resolveDrawioTheme(
       info(
         `${talk} does not reference a theme; checking with the plugin default fonts. ${MIGRATE_ADVICE}`,
       )
+      return FALLBACK_THEME
+    }
+    if (error instanceof ThemeResolveError && error.reason === 'theme-unreadable') {
+      info(`${error.message}; checking with the plugin default fonts`)
       return FALLBACK_THEME
     }
     throw error

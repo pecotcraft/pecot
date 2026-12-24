@@ -213,39 +213,42 @@ describe('runSlideLint 集計', () => {
 
 describe('runSlideLint の eslint 実行失敗の分岐', () => {
   it('eslint が時間切れになった場合は、終了コードが null でも、時間切れの例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。`timedOut` が `true` で終了コードが `null` の場合に、`SlideLintRuntimeError` が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。`timedOut` が `true` で終了コードが `null` の場合に、`SlideLintRuntimeError` が発生し、対処の方法を案内することを確認します。')
     const result = givenStepSync('eslint が時間切れになり、終了コードが null、標準エラーが空の結果がある', () => {
       // eslint-disable-next-line unicorn/no-null -- SIGTERM 終了時の SpawnResult 契約
       return spawnResult({ exitCode: null, timedOut: true, stderr: '' })
     })
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('時間切れの例外が発生し、メッセージは stderr の無い旨を含む', () => {
+    thenStepSync('時間切れの例外が発生し、メッセージは stderr の無い旨と対処の方法を含む', () => {
       expect(error).toBeInstanceOf(SlideLintRuntimeError)
       expect(error).toHaveProperty('message', expect.stringContaining('(no stderr)'))
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: close other heavy processes and call slide_lint again'))
     })
   })
 
   it('eslint を起動できなかった場合は、理由が eslint-not-launched の例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。終了コードが `null` で、標準エラーに `spawn ENOENT` がある場合に、理由が `eslint-not-launched` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。終了コードが `null` で、標準エラーに `spawn ENOENT` がある場合に、理由が `eslint-not-launched` の例外が発生し、対処の方法を案内することを確認します。')
     const result = givenStepSync('eslint を起動できず、終了コードが null で、標準エラーに spawn ENOENT がある', () => {
       // eslint-disable-next-line unicorn/no-null -- 起動失敗時の SpawnResult 契約
       return spawnResult({ exitCode: null, stderr: 'spawn ENOENT' })
     })
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('理由が eslint-not-launched の例外が発生する', () => {
+    thenStepSync('理由が eslint-not-launched の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'eslint-not-launched' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: call slide_lint again; if it still fails, reinstall the pecot-visual plugin'))
     })
   })
 
   it('eslint が終了コード 2 で終了した場合は、使い方の誤りと区別して、理由が eslint-failed の例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。eslint の終了コードが 2 で、標準出力が空の場合に、理由が `eslint-failed` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。eslint の終了コードが 2 で、標準出力が空の場合に、理由が `eslint-failed` の例外が発生し、対処の方法を案内することを確認します。')
     const result = givenStepSync('eslint が終了コード 2 を返し、標準出力が空の結果がある', () => spawnResult({ exitCode: 2, stdout: '', stderr: 'Oops! Something went wrong!' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('理由が eslint-failed の例外が発生する', () => {
+    thenStepSync('理由が eslint-failed の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'eslint-failed' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: correct the file named in the message'))
     })
   })
 
@@ -263,22 +266,24 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
   })
 
   it('標準出力が JSON として読み取れない場合は、理由が invalid-report の例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `not json` の場合に、理由が `invalid-report` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `not json` の場合に、理由が `invalid-report` の例外が発生し、対処の方法を案内することを確認します。')
     const result = givenStepSync('eslint の標準出力が JSON ではない not json になっている', () => spawnResult({ stdout: 'not json' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('理由が invalid-report の例外が発生する', () => {
+    thenStepSync('理由が invalid-report の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'invalid-report' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: call slide_lint again; if it still fails, reinstall the pecot-visual plugin'))
     })
   })
 
   it('標準出力が配列ではない JSON の場合も、理由が invalid-report の例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `{"a":1}` のように配列ではない JSON の場合に、理由が `invalid-report` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `{"a":1}` のように配列ではない JSON の場合に、理由が `invalid-report` の例外が発生し、対処の方法を案内することを確認します。')
     const result = givenStepSync('eslint の標準出力が配列ではない JSON になっている', () => spawnResult({ stdout: '{"a":1}' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('理由が invalid-report の例外が発生する', () => {
+    thenStepSync('理由が invalid-report の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'invalid-report' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: call slide_lint again; if it still fails, reinstall the pecot-visual plugin'))
     })
   })
 })
@@ -295,7 +300,7 @@ describe('runSlideLint の talk-dir 検証', () => {
   })
 
   it('talk-dir が存在しない場合は、理由が dir-not-found の例外を発生させる', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。指定したディレクトリが存在しない場合に、理由が `dir-not-found` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。指定したディレクトリが存在しない場合に、理由が `dir-not-found` の例外が発生し、対処の方法を案内することを確認します。')
     const dependencies_ = givenStepSync('指定したディレクトリが存在しない', () => {
       // eslint-disable-next-line @typescript-eslint/require-await -- fake adapter は同期実装で十分
       const fs = fakeFs({ talkDirectoryExists: async () => ({ exists: false, isDirectory: false }) })
@@ -303,13 +308,14 @@ describe('runSlideLint の talk-dir 検証', () => {
     })
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies_)))
 
-    thenStepSync('理由が dir-not-found の例外が発生する', () => {
+    thenStepSync('理由が dir-not-found の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'dir-not-found' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: specify a directory created by slide_create'))
     })
   })
 
   it('talk-dir にディレクトリではないパスを指定すると、理由が not-a-directory の例外が発生する', async () => {
-    await explains('スライドを lint する `runSlideLint` のテストです。指定したパスが存在するがディレクトリではない場合に、理由が `not-a-directory` の例外が発生することを確認します。')
+    await explains('スライドを lint する `runSlideLint` のテストです。指定したパスが存在するがディレクトリではない場合に、理由が `not-a-directory` の例外が発生し、対処の方法を案内することを確認します。')
     const dependencies_ = givenStepSync('指定したパスが存在するがディレクトリではない', () => {
       // eslint-disable-next-line @typescript-eslint/require-await -- 同上
       const fs = fakeFs({ talkDirectoryExists: async () => ({ exists: true, isDirectory: false }) })
@@ -317,8 +323,9 @@ describe('runSlideLint の talk-dir 検証', () => {
     })
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies_)))
 
-    thenStepSync('理由が not-a-directory の例外が発生する', () => {
+    thenStepSync('理由が not-a-directory の例外が発生し、メッセージに対処の方法が含まれる', () => {
       expect(error).toMatchObject({ reason: 'not-a-directory' })
+      expect(error).toHaveProperty('message', expect.stringContaining('(fix: specify a directory created by slide_create'))
     })
   })
 
