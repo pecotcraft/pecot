@@ -15,7 +15,6 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
   { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
   { name: 'board_show', inputs: ['json', 'repo', 'reads', 'directory'] },
-  { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
   { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
   { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
   { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'reads', 'directory'] },

@@ -45,7 +45,6 @@ const ROLE_EXCEPTIONS: Readonly<Record<string, string>> = {
 const OFFICIAL_ARGUMENT_ENTRIES: Readonly<Record<string, string>> = {
   'PW-ISSUE-DEPENDENCY-CHECK': 'issue_dependency_write',
   'PW-ISSUE-COMMENT-CHECK': 'add_issue_comment・update_issue_comment',
-  'PW-BOARD-CHECK': 'projects_write（update_project_item）',
   'PW-BRANCH-CHECK': 'github-ops の link-branch',
 }
 

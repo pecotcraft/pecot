@@ -183,12 +183,12 @@ describe('本文のツール名', () => {
     })
   })
 
-  it('w-pr の allowed-tools は、PR・ボード・コメントのチェックと、セッションのツールを許す', async () => {
-    await explains('`w-pr` の `allowed-tools` のテストです。`pr_check`・`pr_restack`・`board_check`・`project_list` を許すことを確認します。`issue_comment_check`・`session_show`・`session_finish` も確認します。')
+  it('w-pr の allowed-tools は、PR・コメントのチェックと、プロジェクトとセッションのツールを許す', async () => {
+    await explains('`w-pr` の `allowed-tools` のテストです。`pr_check`・`pr_restack`・`project_list` を許すことを確認します。`issue_comment_check`・`session_show`・`session_finish` も確認します。')
     const file = givenStepSync('確かめる文書が w-pr の SKILL.md になっている', () => 'skills/w-pr/SKILL.md')
     const skill = whenStepSync('w-pr の SKILL.md を探す', () => documents.find(entry => entry.file === file))
-    thenStepSync('7 つのツールを許している', () => {
-      for (const tool of ['pr_check', 'pr_restack', 'board_check', 'project_list', 'issue_comment_check', 'session_show', 'session_finish']) expect(skill?.text).toContain(`mcp__plugin_pecot-w_pecot-workflow__${tool}`)
+    thenStepSync('6 つのツールを許している', () => {
+      for (const tool of ['pr_check', 'pr_restack', 'project_list', 'issue_comment_check', 'session_show', 'session_finish']) expect(skill?.text).toContain(`mcp__plugin_pecot-w_pecot-workflow__${tool}`)
     })
   })
 

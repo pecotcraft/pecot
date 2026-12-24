@@ -100,7 +100,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 投稿した計画で、利用者の承認を得る。
 
 1. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」を開き、その手順でカードの `Status` を `Needs Attention` にする。利用者はこの値で、承認を待つ Issue をボードから見つけるので、承認のカードより前に変更する
-   - `list_project_fields` で読んだ `Status` の欄に `Needs Attention` の選択肢が無ければ、変更せずに進む
+   - `Status` に `Needs Attention` の選択肢が無いというエラーが返ったら、変更せずに進む
 2. 次の順で承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    1. 計画のコメントの URL と、投稿した計画の Story・Rules・Questions を返信に書く
    2. 返信を書き終えてから、決定のカードで承認を頼む。カードを出したところで手番を終える

@@ -17,7 +17,6 @@ const CHECK_TOOL_FILES = [
   'commands/issue-check.ts',
   'commands/issue-dependency-check.ts',
   'commands/issue-comment-check.ts',
-  'commands/board-check.ts',
   'commands/branch-check.ts',
   'commands/pr.ts',
   'commands/project-check.ts',
