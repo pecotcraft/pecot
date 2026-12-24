@@ -1596,22 +1596,7 @@ entries:
         note: '`dev` のプロファイルのデバイス認可を始めます。'
     default_notes:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
-    behaviors:
-      - id: PT-AWS-SSO-LOGIN-01
-        pattern: event
-        statement: 'デバイス認可を開始できると、確認用の URL とユーザーコードを結果の最上位に載せ、`state` が `pending` の応答を承認の完了を待たずに返します'
-      - id: PT-AWS-SSO-LOGIN-02
-        pattern: state
-        statement: '同じ `profile` の認可が `pending` の間、新しい認可を始めず、既存の URL とコードを返します'
-      - id: PT-AWS-SSO-LOGIN-03
-        pattern: unwanted
-        statement: 'もし awscli が 2.22 未満なら、認可を始めずに `kind` `awscli-missing` の失敗を返します'
-      - id: PT-AWS-SSO-LOGIN-04
-        pattern: unwanted
-        statement: 'もし `profile` に SSO 設定が無いなら、`kind` `auth-missing` の失敗を返します'
-      - id: PT-AWS-SSO-LOGIN-05
-        pattern: unwanted
-        statement: 'もし awscli が URL とコードを出す前に終了コード 0 で終わったなら、`state` が `completed` の応答を返します'
+    behaviors: []
   PT-AWS-SSO-LOGIN-STATUS:
     summary: '`aws_sso_login` で始めた認可の状態を返します。'
     arguments:

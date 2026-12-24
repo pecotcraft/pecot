@@ -86,7 +86,6 @@ describe('SSO の 2 段構成', () => {
   const EXPLAINS_BASE = 'awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。'
 
   it(`${TITLE_BASE}（開始の応答が URL とコードを返す）`, async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-01')
     await explains(`${EXPLAINS_BASE}\`aws_sso_login\` で開始した場合に、\`pending\` の応答が確認用の URL とユーザーコードを含むことを確認します。`)
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-01')
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-02')
@@ -112,7 +111,6 @@ describe('SSO の 2 段構成', () => {
   })
 
   it(`${TITLE_BASE}（承認前の状態確認が pending を返す）`, async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-01')
     await explains(`${EXPLAINS_BASE}ログインを開始して承認が済む前に \`aws_sso_login_status\` を呼び出した場合は、\`pending\` で承認前であることを示し、awscli を起動しないことを確認します。`)
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-01')
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-02')
@@ -134,7 +132,6 @@ describe('SSO の 2 段構成', () => {
   })
 
   it(`${TITLE_BASE}（承認後の状態確認が completed を返す）`, async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-01')
     await explains(`${EXPLAINS_BASE}ログインを開始して承認が済んだ後に \`aws_sso_login_status\` を呼び出した場合は、\`completed\` の応答を返し、awscli を起動しないことを確認します。`)
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-01')
     await verifies(context, 'PT-AWS-SSO-LOGIN-STATUS-02')
@@ -176,8 +173,7 @@ describe('SSO の 2 段構成', () => {
     })
   })
 
-  it('awscli が 2.22 未満のときは、ログインを開始せず awscli-missing を返す', async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-03')
+  it('awscli が 2.22 未満のときは、ログインを開始せず awscli-missing を返す', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。版が `2.15.0` の awscli でログインを開始した場合は、種類が `awscli-missing` になり、awscli のコマンドが呼ばれないことを確認します。')
     // `--use-device-code` は 2.22 以降にしか無い。そのまま起動すると invalid-input に化けて
     // 打ち手（awscli の更新）が伝わらない。
@@ -196,8 +192,7 @@ describe('SSO の 2 段構成', () => {
     })
   })
 
-  it('SSO の設定がない profile でログインを開始すると、auth-missing を返す', async (context) => {
-    await verifies(context, 'PT-AWS-SSO-LOGIN-04')
+  it('SSO の設定がない profile でログインを開始すると、auth-missing を返す', async () => {
     await explains('awscli のテストダブルを PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。SSO の設定がない profile を指定した場合は、種類が `auth-missing` になり、`detail` に `aws configure sso` が含まれることを確認します。')
     await givenStep('SSO の設定が無い awscli のテストダブルがあり、MCP のサーバにつながっている', async () => {
       fakeAws.install({ fixture: 'sso-login.no-config' })
