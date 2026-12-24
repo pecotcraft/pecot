@@ -24,6 +24,15 @@ Feature: pecot-handoff
         """
       Then handoff の job の if が真になり、handoff の job が動く
 
+    @system
+    Scenario: PR をマージすると、w-handoff スキルが、マージされた PR を指定して実行される
+      Given 利用者のリポに、`pecot-handoff.yml` と、同じリポのブランチの PR がある
+      When 利用者が、その PR をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "main"}}}}
+        """
+      Then w-handoff スキルが、マージされた PR のリポの名前と番号を指定して実行される
+
   @req-pecot-handoff-002
   Rule: bot が作成した PR がマージされたときは、pecot-handoff.yml は w-handoff スキルを実行しない。ただし、変数 `PECOT_HANDOFF_ALLOWED_BOTS` に名前を記載した bot の PR では実行する
 

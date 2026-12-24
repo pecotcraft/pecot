@@ -21,7 +21,7 @@ function sandboxToken(): string | undefined {
   return source()
 }
 
-Before({ name: '検証用のリポのトークンを更新する' }, function () {
+Before({ tags: '@github', name: '検証用のリポのトークンを更新する' }, function () {
   const fresh = sandboxToken()
   if (fresh !== undefined) process.env['GH_TOKEN'] = fresh
 })

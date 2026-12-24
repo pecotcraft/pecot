@@ -62,6 +62,21 @@ describe('REST', () => {
     })
   })
 
+  it('要求の Authorization ヘッダのトークンを要求の順に返し、ヘッダの無い要求は空文字列にする', async () => {
+    await explains('GitHub サーバのテストダブルが受けたトークンの記録のテストです。`Authorization` ヘッダのある要求と無い要求を受けた場合に、`tokens` が要求の順にトークンと空文字列を返すことを確認します。')
+    const server = await givenStep('2 つの要求に応じるサーバのテストダブルがある', async () => await start([
+      rule({ method: 'POST', path: '/repos/a/b/issues' }, 201, {}),
+      rule({ method: 'GET', path: '/repos/a/b' }, 200, {}),
+    ]))
+    await whenStep('Authorization ヘッダのある要求と無い要求を順に送る', async () => {
+      await post(server, '/repos/a/b/issues', {})
+      await get(server, '/repos/a/b')
+    })
+    thenStepSync('1 件目がトークンの値、2 件目が空文字列になる', () => {
+      expect(server.tokens()).toEqual(['secret', ''])
+    })
+  })
+
   it('REST の要求を受けると、メソッド・パス・キー順のクエリ・本文・Authorization の種別を記録する', async () => {
     await explains('GitHub サーバのテストダブルの要求の記録のテストです。クエリ付きの POST を受けた場合に、メソッド・パス・クエリ（キー順）・本文と、`Authorization` ヘッダの種別（`token`）だけを記録することを確認します。')
     const server = await givenStep('Issue 作成のルールを持つサーバのテストダブルがある', async () => await start([rule({ method: 'POST', path: '/repos/a/b/issues' }, 201, { number: 3 })]))

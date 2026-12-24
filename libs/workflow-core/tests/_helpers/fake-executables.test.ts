@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { attachOutput } from '../../../interface-spec/src/vitest/attach.js'
 import { setEnvironment, useIsolatedEnvironment } from './environment.js'
-import { installFakeExecutable, installFakeGh, installFakeNx, prependToPath, readFakeCalls } from './fake-executables.js'
+import { installFakeExecutable, installFakeGh, installFakeNx, prependToPath, readFakeCalls, readFakeTokens } from './fake-executables.js'
 import { makeTemporaryDirectory } from './temporary.js'
 import { explains } from './explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './step.js'
@@ -113,6 +113,25 @@ describe('実行ファイルのテストダブル', () => {
     const calls = whenStepSync('呼び出しの記録を読む', () => readFakeCalls(bin, 'tool'))
     thenStepSync('引数がそのまま記録されている', () => {
       expect(calls).toEqual([['a b', 'say "hi"', String.raw`back\slash`], []])
+    })
+  })
+
+  it('呼び出しごとの GH_TOKEN を呼び出しの順に記録し、環境変数が無い呼び出しは空文字列にする', async () => {
+    await explains('実行ファイルのテストダブルが受け取ったトークンの記録のテストです。`GH_TOKEN` がある呼び出しと無い呼び出しが、`readFakeTokens` で呼び出しの順に読み取れることを確認します。')
+    const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
+    givenStepSync('何もしない gh のテストダブルを置いて、PATH の先頭に足している', () => {
+      installFakeExecutable(bin, 'gh', 'exit 0\n')
+      prependToPath(bin)
+    })
+    whenStepSync('GH_TOKEN のある環境と無い環境で、1 回ずつ動かす', () => {
+      setEnvironment({ GH_TOKEN: 'ghp_x' })
+      run('gh', ['pr', 'view'])
+      setEnvironment({ GH_TOKEN: undefined })
+      run('gh', ['pr', 'list'])
+    })
+    const tokens = whenStepSync('トークンの記録を読む', () => readFakeTokens(bin, 'gh'))
+    thenStepSync('1 件目がトークンの値、2 件目が空文字列になる', () => {
+      expect(tokens).toEqual(['ghp_x', ''])
     })
   })
 
