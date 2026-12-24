@@ -2,7 +2,8 @@
 // npm install はテストダブルに差し替える。
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は可変 */
-import { existsSync } from 'node:fs'
+/* eslint-disable security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの中 */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
@@ -14,7 +15,6 @@ import { explains } from '../../../../tests/_helpers/explains.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
-import { verifies } from '../../../../tests/_helpers/verifies.js'
 import type { ToolCallContext, ToolDefinition } from '../../server.js'
 import { ensureRuntimeDependencies, type RuntimeDependencies } from '../_shared.js'
 import { slideDevTool } from '../slide-dev.js'
@@ -26,6 +26,7 @@ import { snapshotTree } from './tree-snapshot.js'
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 const MINIMAL_PROJECT = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
 const THEME_SPEC = `file:${path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')}`
+const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 const RUNTIME_ROOT = '/fake/pecotv-runtime'
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
@@ -146,22 +147,27 @@ describe('slide ツールへの接続: 実行時依存をインストールで�
 
     thenStepSync('失敗を返し、Slidev のプロジェクトが無い', () => {
       expectInstallFailure(result, 'slide_create')
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの中
       expect(existsSync(project)).toBe(false)
     })
   })
 
-  it('slide_sync は、Slidev のプロジェクトを変更せずに失敗を返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-09')
+  it('slide_sync は、Slidev のプロジェクトを変更せずに失敗を返す', async () => {
     await explains('`slide_sync` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、Slidev のプロジェクトを変更しないことを確認します。')
     const tool = givenStepSync('npm install が失敗する slide_sync がある', () => withOutputCheck(slideSyncTool(undefined, failingRuntime)))
-    const before = whenStepSync('呼ぶ前の Slidev のプロジェクトの構成を取る', () => snapshotTree(MINIMAL_PROJECT))
+    const project = givenStepSync('テーマを参照する Slidev のプロジェクトがある', () => {
+      const directory = temporaryRoot('talk')
+      mkdirSync(directory, { recursive: true })
+      writeFileSync(path.join(directory, 'slides.md'), `---\ntheme: ${THEME_NAME}\n---\n`)
+      writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ dependencies: { [THEME_NAME]: THEME_SPEC } }))
+      return directory
+    })
+    const before = whenStepSync('呼ぶ前の Slidev のプロジェクトの構成を取る', () => snapshotTree(project))
 
-    const result = await whenStep('最小のデッキで slide_sync を呼ぶ', async () => await tool.handler({ dir: MINIMAL_PROJECT }, CALL))
+    const result = await whenStep('Slidev のプロジェクトを指定して slide_sync を呼ぶ', async () => await tool.handler({ dir: project }, CALL))
 
     thenStepSync('失敗を返し、Slidev のプロジェクトが変わらない', () => {
       expectInstallFailure(result, 'slide_sync')
-      expect(snapshotTree(MINIMAL_PROJECT)).toEqual(before)
+      expect(snapshotTree(project)).toEqual(before)
     })
   })
 

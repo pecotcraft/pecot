@@ -1,10 +1,8 @@
 // infra/slidev-project/fs.ts の sync helper を一時 dir で単独検証する。
-// 対象は `removeTemplateEntries`・`writeGeneratedFiles`・`projectDirectoryExists`・`hasSlidesMd`。
+// 対象は `writeGeneratedFiles`・`projectDirectoryExists`・`hasSlidesMd`。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
-  existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -12,7 +10,6 @@ import {
   rmSync,
   statSync,
   utimesSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,7 +21,6 @@ import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 
 import {
   hasSlidesMd,
-  removeTemplateEntries,
   projectDirectoryExists,
   syncGeneratedFiles,
   writeGeneratedFiles,
@@ -42,165 +38,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs()
   rmSync(state.temporaryRoot, { recursive: true, force: true })
-})
-
-// 移行で消す名前。実装の一覧とは別に、期待結果としてここに書く。
-const ROOT_DIRECTORIES = ['components', 'composables', 'layouts', 'setup', 'styles', 'utils', 'scripts', 'patches', 'html-base', '.vite']
-const ROOT_FILES = [
-  'global-bottom.vue', 'eslint.config.js', 'deck-lint.config.js', '.npmrc',
-  '.prettierrc.json', '.prettierignore', 'package-lock.json', 'pnpm-lock.yaml',
-]
-const NESTED = ['pages/_references', 'public/assets']
-
-function seedTemplateCopy(project: string): void {
-  for (const name of ROOT_DIRECTORIES) {
-    mkdirSync(path.join(project, name, 'inner'), { recursive: true })
-    writeFileSync(path.join(project, name, 'inner', 'file.txt'), 'x')
-  }
-  for (const name of ROOT_FILES) writeFileSync(path.join(project, name), 'x')
-  for (const name of NESTED) {
-    mkdirSync(path.join(project, name), { recursive: true })
-    writeFileSync(path.join(project, name, 'file.txt'), 'x')
-  }
-}
-
-function seedWork(project: string): void {
-  writeFileSync(path.join(project, 'slides.md'), 'SLIDES')
-  writeFileSync(path.join(project, 'package.json'), 'PACKAGE')
-  writeFileSync(path.join(project, '.gitignore'), 'node_modules\n')
-  writeFileSync(path.join(project, 'pages', 'cover.md'), 'COVER')
-  mkdirSync(path.join(project, 'pages', '_custom'), { recursive: true })
-  writeFileSync(path.join(project, 'pages', '_custom', 'mine.md'), 'MINE')
-  mkdirSync(path.join(project, 'public', 'slides', 'images'), { recursive: true })
-  writeFileSync(path.join(project, 'public', 'slides', 'images', 'a.png'), 'PNG')
-  mkdirSync(path.join(project, 'pptx', 'cache'), { recursive: true })
-  writeFileSync(path.join(project, 'pptx', 'cache', 'manifest.json'), '{}')
-  mkdirSync(path.join(project, 'node_modules', 'vue'), { recursive: true })
-}
-
-describe('removeTemplateEntries', () => {
-  it('テンプレート由来のファイルとディレクトリをすべて削除し、削除した名前を返す', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。移行で消す対象の名前をすべて置いた Slidev のプロジェクトを渡した場合に、それらがすべて存在しなくなり、削除した名前の一覧を返すことを確認します。')
-    const project = givenStepSync('テンプレート由来の名前をすべて置いた Slidev のプロジェクトと、作品・生成物がある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(path.join(project, 'pages'), { recursive: true })
-      seedTemplateCopy(project)
-      seedWork(project)
-      return project
-    })
-    const removed = await whenStep('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('削除した名前の一覧を返し、それらの名前が残っていない', () => {
-      expect([...removed].toSorted(compareStrings)).toStrictEqual([...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED].toSorted(compareStrings))
-      for (const name of [...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED]) {
-        expect(existsSync(path.join(project, name)), `${name} が残っている`).toBe(false)
-      }
-    })
-  })
-
-  it('作品・生成物・.gitignore・node_modules・親ディレクトリは、削除せずに残す', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`slides.md`・`package.json`・`.gitignore`・`pages/` と `public/` の中の作品・`node_modules` を置いた場合に、どれも内容を変えずに残ることを確認します。')
-    const project = givenStepSync('テンプレート由来の名前をすべて置いた Slidev のプロジェクトと、作品・生成物がある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(path.join(project, 'pages'), { recursive: true })
-      seedTemplateCopy(project)
-      seedWork(project)
-      return project
-    })
-    await whenStep('テンプレート由来の名前を削除する', async () => {
-      await removeTemplateEntries(project)
-    })
-    thenStepSync('作品と生成物が、内容を変えずに残る', () => {
-      expect(readFileSync(path.join(project, 'slides.md'), 'utf8')).toBe('SLIDES')
-      expect(readFileSync(path.join(project, 'package.json'), 'utf8')).toBe('PACKAGE')
-      expect(readFileSync(path.join(project, '.gitignore'), 'utf8')).toBe('node_modules\n')
-      expect(readFileSync(path.join(project, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
-      expect(readFileSync(path.join(project, 'pages', '_custom', 'mine.md'), 'utf8')).toBe('MINE')
-      expect(readFileSync(path.join(project, 'public', 'slides', 'images', 'a.png'), 'utf8')).toBe('PNG')
-      expect(readFileSync(path.join(project, 'pptx', 'cache', 'manifest.json'), 'utf8')).toBe('{}')
-      expect(statSync(path.join(project, 'node_modules', 'vue')).isDirectory()).toBe(true)
-    })
-  })
-
-  it('存在しない名前は飛ばして、一覧に含めない', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` と `.npmrc` だけがある場合に、その 2 つだけを削除した名前として返すことを確認します。')
-    const project = givenStepSync('layouts と .npmrc だけがある Slidev のプロジェクトがある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(path.join(project, 'pages'), { recursive: true })
-      mkdirSync(path.join(project, 'layouts'))
-      writeFileSync(path.join(project, '.npmrc'), 'x')
-      return project
-    })
-    const removed = await whenStep('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('存在する layouts と .npmrc だけを返す', () => {
-      expect(removed).toStrictEqual(['layouts', '.npmrc'])
-    })
-  })
-
-  it('すでに削除した後の 2 回目の実行では、何も削除しない', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` と `.npmrc` を 1 回削除した後でもう一度実行した場合に、何も削除せず空の配列を返すことを確認します。')
-    const project = await givenStep('layouts と .npmrc だけがある Slidev のプロジェクトから、テンプレート由来の名前を 1 回削除してある', async () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(path.join(project, 'pages'), { recursive: true })
-      mkdirSync(path.join(project, 'layouts'))
-      writeFileSync(path.join(project, '.npmrc'), 'x')
-      await removeTemplateEntries(project)
-      return project
-    })
-    const removed = await whenStep('テンプレート由来の名前をもう一度削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('空の配列を返す', () => {
-      expect(removed).toStrictEqual([])
-    })
-  })
-
-  it('親の pages や public が存在しなくても、エラーにならない', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` と `public` が存在しない Slidev のプロジェクトを渡した場合に、例外が発生せず、空の配列を返すことを確認します。')
-    const project = givenStepSync('pages と public を持たない Slidev のプロジェクトがある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      mkdirSync(project, { recursive: true })
-      return project
-    })
-    const removed = await whenStep('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('例外が発生せず、空の配列を返す', () => {
-      expect(removed).toStrictEqual([])
-    })
-  })
-
-  it('入れ子の名前の親がシンボリックリンクなら、リンク先の中は削除しない', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` が外部のディレクトリへのシンボリックリンクで、その先に `_references` がある場合に、何も削除せず、リンク先のファイルが残ることを確認します。')
-    const { project, outside } = givenStepSync('pages が外のディレクトリへのリンクで、その先に _references を持つ Slidev のプロジェクトがある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      const outside = path.join(state.temporaryRoot, 'outside')
-      mkdirSync(path.join(outside, '_references'), { recursive: true })
-      writeFileSync(path.join(outside, '_references', 'keep.yaml'), 'KEEP')
-      mkdirSync(project, { recursive: true })
-      symlinkSync(outside, path.join(project, 'pages'), 'dir')
-      return { project, outside }
-    })
-    const removed = await whenStep('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('何も削除されず、リンク先のファイルが残る', () => {
-      expect(removed).toStrictEqual([])
-      expect(readFileSync(path.join(outside, '_references', 'keep.yaml'), 'utf8')).toBe('KEEP')
-    })
-  })
-
-  it('名前そのものがシンボリックリンクなら、リンクだけを削除し、リンク先は削除しない', async () => {
-    await explains('Slidev のプロジェクトからテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` が外部のディレクトリへのシンボリックリンクの場合に、リンクだけを削除して `layouts` を返し、リンク先のファイルが残ることを確認します。')
-    const { project, outside } = givenStepSync('layouts が外のディレクトリへのリンクの Slidev のプロジェクトがある', () => {
-      const project = path.join(state.temporaryRoot, 'talk')
-      const outside = path.join(state.temporaryRoot, 'outside-layouts')
-      mkdirSync(outside, { recursive: true })
-      writeFileSync(path.join(outside, 'keep.vue'), 'KEEP')
-      mkdirSync(project, { recursive: true })
-      symlinkSync(outside, path.join(project, 'layouts'), 'dir')
-      return { project, outside }
-    })
-    const removed = await whenStep('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(project))
-    thenStepSync('リンクだけを削除して layouts を返し、リンク先のファイルが残る', () => {
-      expect(removed).toStrictEqual(['layouts'])
-      expect(() => lstatSync(path.join(project, 'layouts'))).toThrow()
-      expect(readFileSync(path.join(outside, 'keep.vue'), 'utf8')).toBe('KEEP')
-    })
-  })
 })
 
 describe('writeGeneratedFiles', () => {

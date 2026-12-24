@@ -5,9 +5,7 @@
 // そのため、既存の Slidev のプロジェクトに蓄積した違反は検出できない。
 // 本 domain は、その抜けを埋めるデッキ全体 lint を担う。
 //
-// 役割は次の 3 つ。
-// - `assertProjectDirectory`: 絶対パスチェック + dir 存在 + slides.md 存在を、usage / runtime error に振り分ける。
-//   振り分け方針は domain/slidev-project/sync.ts と同じ。
+// 役割は次の 2 つ。
 // - `EslintRunner` port が返す SpawnResult を、「違反」と「実行失敗」に分岐する。
 // - eslint の `--format json` 出力を `SlideLintSummary` へ整形する。
 
@@ -15,25 +13,14 @@ import path from 'node:path'
 
 import type { SpawnResult } from '../_shared/spawn-result.js'
 import type { DeckLintInput } from '../slidev-theme/deck-lint-input.js'
-
-export type SlideLintUsageReason = 'missing-option' | 'relative-dir'
+import { assertProjectDirectory, type ProjectDirectoryFs } from './project-directory.js'
 
 export type SlideLintRuntimeReason
-  = 'dir-not-found'
-    | 'not-a-directory'
-    | 'not-slidev-project'
-    | 'eslint-not-launched'
+  = 'eslint-not-launched'
     | 'eslint-timeout'
     | 'eslint-failed'
     | 'invalid-report'
     | 'unknown'
-
-export class SlideLintUsageError extends Error {
-  constructor(message: string, readonly reason: SlideLintUsageReason) {
-    super(message)
-    this.name = 'SlideLintUsageError'
-  }
-}
 
 export class SlideLintRuntimeError extends Error {
   constructor(message: string, readonly reason: SlideLintRuntimeReason) {
@@ -49,9 +36,7 @@ export const ESLINT_REINSTALL_FIX = 'call slide_lint again; if it still fails, r
 const TIMEOUT_FIX = 'close other heavy processes and call slide_lint again; if it still fails, move pages that are not in slides.md out of pages/'
 const FAILED_FIX = 'correct the file named in the message, then call slide_lint again; if no file is named, reinstall the pecot-visual plugin'
 
-export interface SlideLintFsAdapter {
-  readonly projectDirectoryExists: (directory: string) => Promise<{ readonly exists: boolean, readonly isDirectory: boolean }>
-  readonly doesSlidesMdExist: (directory: string) => Promise<boolean>
+export interface SlideLintFsAdapter extends ProjectDirectoryFs {
   readonly listSkippedSymlinkPageDirectories: (directory: string) => Promise<readonly string[]>
 }
 
@@ -128,49 +113,6 @@ export interface SlideLintDependencies {
   readonly readLint: (directory: string) => Promise<DeckLintInput>
   readonly fs: SlideLintFsAdapter
   readonly eslint: EslintRunner
-}
-
-/**
-Slidev のプロジェクトのマーカー検証。振り分けは domain/slidev-project/sync.ts の
-`assertProjectDirectory` と同一方針（例外型のみ Lint 系）。
-- 絶対パスでない: `relative-dir` (usage error)。
-- 存在しない: `dir-not-found` (runtime error)。
-- ディレクトリでない: `not-a-directory` (runtime error)。
-- `slides.md` を含まない: `not-slidev-project` (runtime error)。
-*/
-export async function assertProjectDirectory(
-  directory: string,
-  fs: Readonly<Pick<SlideLintFsAdapter, 'projectDirectoryExists' | 'doesSlidesMdExist'>>,
-): Promise<void> {
-  if (!path.isAbsolute(directory)) {
-    throw new SlideLintUsageError(
-      `dir must be an absolute path: ${directory}`,
-      'relative-dir',
-    )
-  }
-
-  const info = await fs.projectDirectoryExists(directory)
-  if (!info.exists) {
-    throw new SlideLintRuntimeError(
-      `directory not found: ${directory} (fix: specify a directory created by slide_create)`,
-      'dir-not-found',
-    )
-  }
-  if (!info.isDirectory) {
-    throw new SlideLintRuntimeError(
-      `not a directory: ${directory} (fix: specify a directory created by slide_create, not a file in it)`,
-      'not-a-directory',
-    )
-  }
-
-  const hasSlidesMd = await fs.doesSlidesMdExist(directory)
-  if (!hasSlidesMd) {
-    throw new SlideLintRuntimeError(
-      `not a Slidev project (no slides.md): ${directory}; `
-      + 'specify a Slidev project created by slide_create',
-      'not-slidev-project',
-    )
-  }
 }
 
 /**
