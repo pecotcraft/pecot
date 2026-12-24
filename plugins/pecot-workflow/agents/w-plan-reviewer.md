@@ -1,7 +1,6 @@
 ---
 name: w-plan-reviewer
 description: 実装の計画を、BDD の定義に照らしたシナリオのレビューと、標準・公式の方法と最新の方法への適合の 2 つの視点でレビューするエージェント。w-active の計画のレビューに使う。
-model: opus
 autoCompactWindow: 400000
 disallowedTools:
   - Edit

@@ -3,7 +3,7 @@ name: w-active
 description: |
   Readyタスクを選択しブランチ作成・実装開始します。
   Use when the user wants to start an existing Ready task — picks the Issue, creates a feature branch, posts the plan and waits for the user's approval. Triggers: "next task", "pick a task", "start implementing".
-  Do NOT use for new tasks from scratch (use w-quick) or for Issue-only creation (use w-ready).
+  Do NOT use for work that has no Issue yet, or for filing an Issue (use w-ready for both).
 when_to_use: "Ready のタスクに着手したい、次のタスクを始めたい、Issue の実装を開始したい"
 argument-hint: "[Issue]"
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
@@ -26,7 +26,7 @@ Ready のタスクへの着手を利用者に頼まれたとき、このスキ�
 
 未コミットの差分が残っていたら、commit / stash / 破棄で clean にしてから着手する。前の Issue の差分なら、先にその Issue の作業を完了する。
 
-根拠は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」にある。作業中の Issue を特定できないときの扱いは [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「フラグ一覧」にある。
+セッションのディレクトリが Issue のリポでないときの扱いは、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」にある。
 
 #### 着手できるタスクの一覧
 
@@ -141,7 +141,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 承認を待つ間は次の決まりに従う。
 
-- 承認が実装の開始の合図なので、実装の編集・w-implementer の起動・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
+- 承認が実装の開始の合図なので、実装の編集・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
 - この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、ファイルを読むことと変更前の結果を取得することを行う
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
 - 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換える。直した計画の Story・Rules・Questions を返信に書いてから、もう一度承認を頼み、カードを出したところで手番を終える
@@ -152,7 +152,7 @@ Rules には、同じ参照の「シナリオ」に従ってシナリオを書�
 
 1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる
    - 計画の Rule の区分ごとの `.feature` の変更は、[clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
-2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えと Implementation の内容に沿うように実装する。main が実装するか、Rules を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えと Implementation の内容に沿うように main が実装する
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
@@ -160,11 +160,10 @@ Red と Green の出力は、`session_start` の結果の `workDirectory` に保
 シナリオのテストを作成するかは、[clarify と計画のシナリオ](references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
 Rules に無い振る舞いのシステムテストかシステム統合テストが要るときは、その振る舞いの実装とテストの作成の前に利用者の合意を得る。手順は [clarify と計画のシナリオ](references/plan-clarify.md) の「計画の承認の後に Rule とシナリオを足す」にある。
 シナリオのテストを作成しないシナリオは、実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめる。手順は [シナリオの実行方法](references/scenario-run.md) の「エージェントの指示を変更したシナリオの実行」にある。
+Claude Code のプラグイン（スキル・hook・MCP サーバ・エージェント）を変更したシナリオでは、[プラグインを変更したシナリオの実行](references/plugin-scenario.md) も読む。
 シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
 
 利用者が PR の作成を依頼しなくても CI とレビューへ進めるよう、計画のシナリオをすべて確かめたら、同じターンのまま Skill ツールで `pecot-w:w-pr` を起動して PR を作成する。
 シナリオの確かめには、シナリオのテストのパスと、子の Claude Code での確かめの両方を含む。
 
 w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更も実装に含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
-
-w-implementer に任せるときの起こし方とモデルの基準は、[サブエージェントの使い方](references/subagent-usage.md) の「w-implementer への引き渡し」と「エージェントのモデル」にある。

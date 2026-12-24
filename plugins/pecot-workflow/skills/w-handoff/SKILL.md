@@ -21,7 +21,6 @@ when_to_use: "引き継ぎのワークフローが、マージされた PR の�
 このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。
 
 Issue とコメントは GitHub の公式の MCP のツールで読み書きする。Issue とコメントを書く前に pecot-workflow のチェックのツールに通す。手順は [GitHub に公式の MCP で書く](references/github-write.md)。
-公式の MCP のつなぎ方は [GitHub に公式の MCP で書く](references/github-write.md) の「公式の MCP をつなぐ」にある。
 
 ### Step 1: PR・閉じた Issue・親 Epic を読む
 

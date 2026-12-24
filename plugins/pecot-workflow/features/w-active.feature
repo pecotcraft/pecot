@@ -105,22 +105,22 @@ Feature: w-active
   Rule: 計画の承認の後に Rule とシナリオを足すときは、「合意する」と「修正を依頼する」の決定のカードで合意を聞く
 
   @req-w-active-003
-  Rule: w-active と w-quick は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
+  Rule: w-active は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
   @req-w-active-004
-  Rule: w-active と w-quick が作成する Feature は、個別の機能要件・共通の機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
+  Rule: w-active が作成する Feature は、個別の機能要件・共通の機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
 
   @req-w-active-005
   Rule: w-plan-reviewer は、計画の Rule と `.feature` の `Rule:` の文を比べて指摘する。指摘するのは、既存の Rule と食い違う「新規」の Rule と、`.feature` に無い文を記載した「変更」「廃止」と区分の無い Rule とする
 
   @req-w-active-006
-  Rule: w-active と w-quick は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
+  Rule: w-active は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
 
   @req-w-active-007
-  Rule: w-active と w-quick は、実装方法の内容と、実装方法についての計画のレビューの指摘を、計画の Implementation の下にだけ記載する
+  Rule: w-active は、実装方法の内容と、実装方法についての計画のレビューの指摘を、計画の Implementation の下にだけ記載する
 
   @req-w-active-008
-  Rule: w-active と w-quick は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
+  Rule: w-active は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
 
   @req-w-active-009
   Rule: w-plan-reviewer は、シナリオのレビューで、計画を Cucumber の公式文書の BDD の定義と比べる。実装方法を記述した Rule・シナリオ・質問と、変更の前と後で結果が同じシナリオは、削除するよう指摘する
@@ -129,7 +129,7 @@ Feature: w-active
   Rule: w-plan-reviewer は、実装方法のレビューで、計画の実装方法が標準・公式の方法と、その最新の版の方法に合っているかを最初に確認する。標準に合っていない点は不適合として、公式文書の出典と、標準に合う形を添えて指摘する
 
   @req-w-active-011
-  Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
+  Rule: w-active は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
 
   @req-w-active-012
   Rule: w-plan-reviewer は、計画に Rules が必要かどうかを、w-active と同じ「Rules が不要な変更」の一覧で判定する

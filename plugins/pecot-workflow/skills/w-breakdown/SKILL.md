@@ -31,7 +31,7 @@ speckit の成果物（`specs/` 配下のファイル）は、w-breakdown を実
 ### Step 3: Epic の特定
 
 利用者の指示から対象 Epic を特定する。Epic 番号かタイトルの指定があれば、それを使う。不明なときは、Backlog 内の Epic を決定のカードで選んでもらう。
-候補が 4 つを超えうるので、[利用者に聞く](references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。
+候補が 4 つを超えうるので、[利用者に聞く](references/ask-user.md) の「カードを出す」のとおりにする。
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、その Epic と sub-issue を読む。
 
 `owner/repo` は Epic Issue が置かれているリポを指す。speckit の成果物の作成先は Step 2 で決めたリポにする。
@@ -64,8 +64,7 @@ pecot-workflow の MCP ツール `issue_check` に通し、公式の MCP の `is
 作業は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。
 `branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。
 github-ops の起動と結果の読み方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」にある。
-セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前 + `/<タスクの番号>` にする。push 先の名前そのもののブランチの扱いは同じ「作業を始める」に従う。
-この場合は、最初の工程の承認のカードに push するブランチを書き、その承認をタスクのブランチへの push の許可にする。
+セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前 + `/<タスクの番号>` にする。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、タスクのカードを `Active` へ動かす。
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 
@@ -80,9 +79,17 @@ git checkout <ブランチ名>
 
 ### Step 5: 工程の準備
 
-#### 工程の承認の後の commit
+#### 工程の承認
 
-工程の承認の後の commit は利用者のリポの commit の規約に従い、メッセージに工程の名前（specify・clarify・plan・tasks）を含める。
+specify・clarify・plan・tasks の工程ごとに、終わったら決定のカードで承認を取る。出し方は [利用者に聞く](references/ask-user.md) のとおりにし、推奨は「次に進む」にする。
+
+| 選択肢の名前 | 動作 |
+|------|------|
+| 次に進む | `specs/<NNN-名前>/` を commit し、タスクのブランチへ push してから、次の工程へ進む |
+| 修正を指示する | 直す点をスレッドに書いてもらい、その文を受けてから、工程を再実行する |
+| やり直す | 工程を最初からやり直す |
+
+commit は利用者のリポの commit の規約に従い、メッセージに工程の名前（specify・clarify・plan・tasks）を含める。
 規約が無ければ、`docs: #<タスクの番号> <工程の名前> の成果物` にする。再開ではこのメッセージで済んだ工程を見分ける。
 
 #### 再開
@@ -112,24 +119,11 @@ speckit の git 拡張は `before_specify` の hook でブランチを作る。�
 次の指示は hook の動かし方で、機能の説明ではない。spec には書かない。before_specify の hook（speckit.git.feature）では、新しいブランチを作らない。GIT_BRANCH_NAME に <ブランチ名> を渡し、--allow-existing-branch を付けて create-new-feature-branch.sh --json を打つ。bash の例: GIT_BRANCH_NAME="<ブランチ名>" .specify/extensions/git/scripts/bash/create-new-feature-branch.sh --json --allow-existing-branch --short-name "<短い名前>" "<機能の説明>"。PowerShell では $env:GIT_BRANCH_NAME と -AllowExistingBranch を使う。
 ```
 
-実行後、決定のカードで承認を取る。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。選択肢の名前は「次に進む」「修正を指示する」「やり直す」で、推奨は「次に進む」にする。
-承認を得たら、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。別の clone でも、Step 5 の再開で続けられるようにする。
+実行後、Step 5 の「工程の承認」のとおりに承認を取る。
 
 ### Step 7: clarify と plan の実行
 
-main が各工程を順に実行する。各工程完了後に、決定のカードで以下の承認 3 択を出し、承認を得たら次工程へ進む。
-承認を得るたびに、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。
-推奨は「次に進む」と書く。
-
-| 選択肢の名前 | 動作 |
-|------|------|
-| 次に進む | 次工程へ進む |
-| 修正を指示する | 選択肢を選んだ後に、直す点をスレッドに書いてもらう。その文を受けてから、工程を再実行する |
-| やり直す | 工程を最初からやり直す |
-
-工程の順序: `/speckit.clarify` → `/speckit.plan`
-
-plan の承認を得たら、Step 8 へ進む。
+main が `/speckit.clarify` → `/speckit.plan` の順に実行する。工程が終わるたびに、Step 5 の「工程の承認」のとおりに承認を取る。
 
 ### Step 8: tasks 実行
 
@@ -196,9 +190,8 @@ tasks の工程をやり直すときは、Step 8 のコードブロックをも�
 理由には、利用者が答えた文を、main がその行の `理由` のセルにそのまま書く。
 この問いは tasks の工程の再実行に当たらないので、やり直しの回数に数えない。tasks の工程をやり直したときは、工程をやり直した後の表でこの確認をする。
 
-確認が通ったら、決定のカードで Step 7 と同じ承認 3 択（次に進む・修正を指示する・やり直す）を出す。推奨は「次に進む」と書く。
+確認が通ったら、Step 5 の「工程の承認」のとおりに承認を取る。
 「修正を指示する」「やり直す」で tasks の工程をもう一度実行するときも、Step 8 のコードブロックをもう一度そのまま貼る。「修正を指示する」なら、その後ろに直す点を足す。工程を実行した後はこの Step の確認からやり直す。
-承認を得たら、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。
 
 成果物の確認・検証が要るときは、読み取り専用工程の analyze（`/speckit.analyze`）を実行する。
 

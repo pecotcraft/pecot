@@ -31,11 +31,10 @@ const PLAN = ['EnterPlanMode', 'ExitPlanMode']
 // label の昇順に並べる。
 const AGENT_ROWS: readonly AgentRow[] = [
   { label: 'pecot-visual/v-diagram-creator', plugin: 'pecot-visual', agent: 'v-diagram-creator', tools: ['Agent', 'WebSearch', 'WebFetch', ...PLAN, ASK], window: 200_000 },
-  { label: 'pecot-workflow/w-implementer', plugin: 'pecot-workflow', agent: 'w-implementer', tools: ['Agent', ...PLAN, ASK, 'Monitor'], window: 300_000 },
   { label: 'pecot-workflow/w-plan-reviewer', plugin: 'pecot-workflow', agent: 'w-plan-reviewer', tools: ['Edit', 'Write', 'NotebookEdit', 'Agent', ...PLAN, ASK, 'Monitor'], window: 400_000 },
 ]
 
-const WORKFLOW_SKILLS = 'w-active w-backlog w-breakdown w-handoff w-issueize w-pr w-quick w-ready w-review'.split(' ')
+const WORKFLOW_SKILLS = 'w-active w-backlog w-breakdown w-handoff w-issueize w-pr w-ready w-review'.split(' ')
 const EXPECTED_SKILLS = [
   ...WORKFLOW_SKILLS.map(name => `pecot-workflow/${name}`),
   ...['v-drawio', 'v-evidence', 'v-slidev'].map(name => `pecot-visual/${name}`),
@@ -43,7 +42,6 @@ const EXPECTED_SKILLS = [
 const EXPECTED_ARGUMENT_HINTS = {
   'w-active': '[Issue]',
   'w-backlog': '[Epic の内容]',
-  'w-quick': '[タスクの内容]',
   'v-drawio': '[図の内容]',
   'v-evidence': '[画像のパス]',
   'v-slidev': '[スライドの内容 または 既存デッキのパス]',
@@ -90,12 +88,12 @@ function fileOf(files: Map<string, string>, key: string): string {
 }
 
 describe('エージェントファイルの存在', () => {
-  it('w-implementer.md が実在する', async () => {
-    await explains('エージェント定義ファイルの存在のテストです。`agents` ディレクトリに `w-implementer.md` がファイルとして存在することを確認します。')
+  it('w-implementer.md は削除済みになっている', async () => {
+    await explains('エージェント定義ファイルの削除のテストです。廃止した `w-implementer.md` が `agents` ディレクトリに存在しないことを確認します。')
     const target = givenStepSync('w-implementer の定義のパスが agents/w-implementer.md になっている', () => path.join(agentsDirectory, 'w-implementer.md'))
-    const isFile = whenStepSync('そのパスの種類を読む', () => statSync(target).isFile())
-    thenStepSync('通常のファイルになっている', () => {
-      expect(isFile).toBe(true)
+    const isPresent = whenStepSync('そのパスの有無を読む', () => existsSync(target))
+    thenStepSync('ファイルが存在しない', () => {
+      expect(isPresent).toBe(false)
     })
   })
 
@@ -146,62 +144,12 @@ describe('エージェントファイルの存在', () => {
 })
 
 describe('model フィールド', () => {
-  it.for(['w-implementer', 'w-plan-reviewer'])('%s は、空でない model を持つ', async (agent) => {
-    await explains(`エージェント定義の \`model\` フィールドのテストです。\`${agent}\` の定義が、空でない \`model\` を持つことを確認します。`)
-    const target = givenStepSync(`${agent} の定義のパスがある`, () => path.join(agentsDirectory, `${agent}.md`))
+  it('w-plan-reviewer は model を持たず、呼び出し元と同じモデルで実行される', async () => {
+    await explains('エージェント定義の `model` フィールドのテストです。`w-plan-reviewer` の定義に `model` が存在しないことを確認します。')
+    const target = givenStepSync('w-plan-reviewer の定義のパスがある', () => path.join(agentsDirectory, 'w-plan-reviewer.md'))
     const model = whenStepSync('定義の model を読む', () => modelOf(target))
-    thenStepSync('model が空でない', () => {
-      expect(model).toBeDefined()
-      expect(model).not.toBe('')
-    })
-  })
-
-  it.for([
-    { label: 'w-implementer', agent: 'w-implementer', expected: 'sonnet' },
-    { label: 'w-plan-reviewer', agent: 'w-plan-reviewer', expected: 'opus' },
-  ])('$label の model は $expected になっている', async (row) => {
-    await explains(`エージェント定義の \`model\` フィールドのテストです。\`${row.label}\` の定義の \`model\` が、期待する値（\`${row.expected}\`）と一致することを確認します。`)
-    const target = givenStepSync(`${row.agent} の定義のパスがある`, () => path.join(agentsDirectory, `${row.agent}.md`))
-    const model = whenStepSync('定義の model を読む', () => modelOf(target))
-    thenStepSync('model が期待の値になっている', () => {
-      expect(model).toBe(row.expected)
-    })
-  })
-
-  it.for(['w-plan-reviewer'])('%s の model は、w-active の subagent-usage.md の「役割ごとのモデル」の表と一致する', async (agent) => {
-    await explains(`エージェント定義の \`model\` と、w-active の \`subagent-usage.md\` の「役割ごとのモデル」の表のテストです。\`${agent}\` の定義の \`model\` が、表に記載された値と一致することを確認します。`)
-    const targets = givenStepSync(`${agent} の定義と subagent-usage.md のパスがある`, () => ({
-      definition: path.join(agentsDirectory, `${agent}.md`),
-      table: path.join(agentsDirectory, '..', 'skills', 'w-active', 'references', 'subagent-usage.md'),
-    }))
-    const lines = whenStepSync('subagent-usage.md を読む', () => splitLines(readFileSync(targets.table, 'utf8')))
-    const model = whenStepSync('定義の model を読む', () => modelOf(targets.definition))
-    thenStepSync('表の model が定義の model と同じになっている', () => {
-      const start = lines.indexOf('### 役割ごとのモデル')
-      expect(start, '「### 役割ごとのモデル」の節が無い').toBeGreaterThanOrEqual(0)
-      const next = lines.findIndex((line, index) => index > start && /^#{2,3} /u.test(line))
-      const section = lines.slice(start, next === -1 ? lines.length : next)
-      const cells = section
-        .filter(line => line.startsWith('|'))
-        .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
-        .find(row => row[1] === agent)
-      expect(cells, `${agent} の行が表に無い`).toBeDefined()
-      expect(cells?.[2]).toBe(`\`${model ?? ''}\``)
-    })
-  })
-})
-
-describe('本文の規則', () => {
-  it('w-implementer の本文に、越境ガードの判定手段とパッチの退避先が残る', async () => {
-    await explains('`w-implementer.md` の本文のテストです。越境ガードの判定手段とパッチの退避先が、本文に含まれていることを確認します。')
-    const target = givenStepSync('w-implementer の定義のパスが agents/w-implementer.md になっている', () => path.join(agentsDirectory, 'w-implementer.md'))
-    const body = whenStepSync('定義の本文を読む', () => readFileSync(target, 'utf8'))
-    thenStepSync('本文に越境ガードの記述が含まれている', () => {
-      expect(body).toContain('作業中の worktree の remote のリポジトリ')
-      expect(body).toContain('越境')
-      expect(body).toContain('.pecot/work/<Issue番号>/<slug>.patch')
-      expect(body).toContain('git の remote')
-      expect(body).toContain('`session_show`')
+    thenStepSync('model が無い', () => {
+      expect(model).toBeUndefined()
     })
   })
 })

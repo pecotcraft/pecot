@@ -31,23 +31,16 @@ CHANGELOG・README・SKILL.md の文の変更は対象外とする。
 
 ### Markdown を描く
 
-Markdown は github-ops の `markdown-render` に GitHub の描画（`POST /markdown`）で HTML にさせる。端末でもクラウドのスレッドでも、この手順だけで描画する。
-クラウドのスレッドでは、セッションのプロキシが `POST /markdown` を遮断する。描画結果を GitHub での見え方に一致させるため、手元のライブラリでなく `markdown-render` で描画する。
-リポに `pecot-github-ops.yml` の版 4 以上が要る。
+GitHub での見え方に一致させるため、手元のライブラリでなく、次の手順で GitHub に描画させる。
 
 1. 描画する Markdown を `.pecot/work/<Issue番号>/<名前>.md` に保存する。名前は英数字・`_`・`.`・`-` だけにする
 2. pecot-workflow の MCP ツール `pr_attachment_render` を呼び出す。`files` に Markdown のパス、`destination` に `.pecot/work/<Issue番号>` を渡す
-   - ツールは、Markdown を一時ブランチへ push して `markdown-render` を起動し、完了を待つ
    - 結果の `pages` に、github-markdown-css で包んだページ（`<名前>.html`）の絶対パスが返る
 3. ツールが失敗したら、失敗の文を利用者に報告する
-   - 文に `workflow_install` の案内があるときは、テンプレートが無いか古い。案内のとおり `github-ops` をリポに置き直すよう、利用者に伝える
-
-一時ブランチ `pecot-render/<ID>` は描画の後も残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを削除する。
 
 ### 画像を載せる
 
 画像は本文から `![説明](./画像のファイル名)` で参照し、PR を作成した後に gh で載せる。
-gh v2.99.0 以上が要る。GHES のリポでは `--attach` が使えないので、Web の画面で画像を貼る。
 
 ```bash
 gh pr view <PR番号> --json body -q .body > .playwright-mcp/body.md
@@ -58,10 +51,8 @@ gh pr edit <PR番号> --body-file .playwright-mcp/body.md --attach .playwright-m
 gh は本文の `./<名前>.png` を body.md のディレクトリを起点に解くので、body.md は画像と同じ `.playwright-mcp/` に保存する。
 別の場所に保存すると参照が書き換わらず、画像は本文の末尾に足される。
 
-`gh pr edit` が PR を引けずに止まったときだけ、pecot-workflow の MCP ツール `pr_attachment_create` で、Actions に画像を載せさせる。クラウドのスレッドでは、セッションのプロキシが GraphQL を 403 で遮断する。
-リポに `pecot-github-ops.yml` と secret `PECOT_ATTACH_TOKEN` が要る。無いことは、ツールを呼び出して初めて分かる。
+`gh pr edit` が PR を引けずに止まったときだけ、pecot-workflow の MCP ツール `pr_attachment_create` で、Actions に画像を載せさせる。
 
 1. 本文の `./<名前>.png` の参照を PR の本文に残したまま、`pr_attachment_create` を呼び出す。`pr_ref` に PR の URL、`files` に画像のパスを渡す
-   - ツールは、画像を一時ブランチへ push して `pr-attach` を起動し、完了を待つ
    - クラウドで PR に保存した本文では、参照の先頭の `!` が欠落してリンクになる。`pr-attach` が画像の記法に戻すので、本文はそのままにする
 2. ツールが失敗したら、失敗の文を利用者に報告する。本文から `./<名前>.png` の参照を外す。そのうえで、「PR の作成と更新」に従って PR の本文を書き換える
