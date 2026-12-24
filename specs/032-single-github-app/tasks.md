@@ -191,11 +191,11 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Independent Test**: `pecotcraft/pecot` と `pecotcraft/pecot-sandbox` の Actions から前の形の鍵を読めず、新しい App だけで github-ops とボードの同期が成功する
 
-- [x] T043 [US5] .claude/rules/github-apps.md の「このリポ」と「テスト環境」の表から、前の形の App（agent・board-sync）の行を削除する。#1455 で完了した
+- [x] T043 [US5] .claude/rules/github-apps.md の「このリポ」と「テスト環境」の表から、前の形の App（agent・board-sync）の行を削除する。PR 1459 で完了した
 - [x] T044 [US5] 前の形の App（`pecot-agent-sandbox`・`pecot-board-sync`）の登録を、利用者が GitHub の設定画面で削除する。
   2026-12-24 に、利用者から、削除済みという記憶であると回答があった。クラウドの環境からは組織の App の一覧を読めないので、この回答を記録にする
 - [x] T045 [US5] 前の形の鍵（`PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*`）が残っていないことを、`pecotcraft/pecot` と `pecotcraft/pecot-sandbox` の `workflow-doctor` で確かめる。
-  鍵の削除は #1455 の時点で完了していた。`pecotcraft/pecot-sandbox` では `project-fields` の成功を、`pecotcraft/pecot` ではボードの同期の成功を確かめる
+  鍵の削除は PR 1459 の時点で完了していた。`pecotcraft/pecot-sandbox` では `project-fields` の成功を、`pecotcraft/pecot` ではボードの同期の成功を確かめる
 - [ ] T046 [US5] （対象外）quickstart.md の手順 1〜7 の、実物の App を作成する確認。
   作成画面の操作には利用者のログインが必要で、2026-12-24 に利用者が #1108 の対象から外した。
   `app_create` の鍵の登録と、無効な一時コードを送信したときのエラーは、#1560 のシステム統合テストで確かめる。
