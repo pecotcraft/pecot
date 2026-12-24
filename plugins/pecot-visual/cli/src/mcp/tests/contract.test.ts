@@ -299,9 +299,9 @@ const FAST_FAILURES: readonly { readonly name: string, readonly arguments: Reado
   },
   { name: 'slide_sync', arguments: { dir: path.join(MISSING_DIRECTORY, 'talk') } },
   { name: 'slide_lint', arguments: { dir: path.join(MISSING_DIRECTORY, 'talk') } },
-  // 実在しない talk-dir は spawn する前に弾かれる (dev サーバの ready 待ちには入らない)。
+  // 実在しない Slidev のプロジェクトは spawn する前に弾かれる (dev サーバの ready 待ちには入らない)。
   { name: 'slide_dev', arguments: { dir: path.join(MISSING_DIRECTORY, 'talk') } },
-  // 実在しない talk-dir はテーマを引く前に弾かれる (参照 yaml も開かない)。
+  // 実在しない Slidev のプロジェクトはテーマを引く前に弾かれる (参照 yaml も開かない)。
   {
     name: 'slide_page',
     arguments: { layout: 'two-column', dir: path.join(MISSING_DIRECTORY, 'talk'), file: 'probe' },
@@ -346,8 +346,8 @@ SINGLE_PATH_CONTRACTS の各ツールが、変換後のパス (実在する空�
 */
 const SINGLE_PATH_IMMEDIATE_FAILURE: Readonly<Record<string, string>> = {
   slide_create: 'dest-exists',
-  slide_sync: 'not-talk-dir',
-  slide_lint: 'not-talk-dir',
+  slide_sync: 'not-slidev-project',
+  slide_lint: 'not-slidev-project',
   slide_dev: 'slides-md-not-found',
   slide_page: 'theme-none',
   slide_theme: 'theme-none',
@@ -402,7 +402,7 @@ describe('MCP ツール (tools/list)', () => {
   beforeAll(async () => {
     mountRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-1094-mount-'))
     convertedPath = path.join(mountRoot, 'c', 'pecotv-1094', 'missing')
-    // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / talk-dir でない) まで進ませるため。
+    // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / Slidev のプロジェクトでない) まで進ませるため。
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った tmp 配下の固定名
     mkdirSync(convertedPath, { recursive: true })
     connected = await connectMcp(allTools())

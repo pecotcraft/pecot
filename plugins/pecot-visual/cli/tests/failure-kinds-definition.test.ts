@@ -27,7 +27,7 @@ function kindsOf(id: string): readonly string[] {
 // 失敗の名前をリテラルで書いているファイルを、ツールごとに挙げる。テーマの名前は `theme-${reason}` で組むので、リテラルが無い分は読めない。
 // `ignored` は、そのファイルに書かれていても、そのツールからは返らない名前。
 const TOOL_SOURCES: readonly { readonly id: string, readonly files: readonly string[], readonly ignored: readonly string[] }[] = [
-  { id: 'PV-DRAWIO-CREATE', files: ['commands/drawio/url.ts', 'commands/drawio/theme.ts', 'domain/slidev-theme/talk-theme.ts'], ignored: ['theme-root'] },
+  { id: 'PV-DRAWIO-CREATE', files: ['commands/drawio/url.ts', 'commands/drawio/theme.ts', 'domain/slidev-theme/project-theme.ts'], ignored: ['theme-root'] },
   { id: 'PV-DRAWIO-EXPORT', files: ['commands/drawio/export.ts'], ignored: ['invalid-option'] },
   { id: 'PV-EVIDENCE-CREATE', files: ['commands/evidence-xlsx/create.ts', 'infra/evidence-xlsx/workbook-writer.ts'], ignored: ['invalid-option'] },
   { id: 'PV-SLIDE-CREATE', files: ['commands/slidev-project/create.ts', 'infra/slidev-project/fs.ts'], ignored: [] },

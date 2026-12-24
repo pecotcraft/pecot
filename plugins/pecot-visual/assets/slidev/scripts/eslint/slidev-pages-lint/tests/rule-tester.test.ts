@@ -23,11 +23,12 @@ import requireMatchingLength from '../lib/rules/require-matching-length.ts';
 import requireSlidesEntry from '../lib/rules/require-slides-entry.ts';
 import validateClicks from '../lib/rules/validate-clicks.ts';
 
-// 規則テスト用の汎用の talk-dir（_shared/tests/fixtures/deck）
+// 規則テスト用の汎用の Slidev のプロジェクト（_shared/tests/fixtures/deck）
 const templateRoot = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 
-// 規則が `pages/_references`・`slides.md`・`public/` を実ファイルで探すため、
-// fixture deck の references を写した talk-dir を組む。RuleTester の case は定義時に
+// 規則は `pages/_references`・`slides.md`・`public/` を実ファイルで探す。
+// そのため、fixture deck の references を写した Slidev のプロジェクトを組む。
+// RuleTester の case は定義時に
 // filename が要るので、同期で組んでから run を呼ぶ。
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-pages-lint-rt-'));
 afterAll(() => {
@@ -67,7 +68,7 @@ const page = (name: string): string => path.join(root, 'pages', name);
 const slides = path.join(root, 'slides.md');
 const doc = (...lines: string[]): string => `${lines.join('\n')}\n`;
 
-// 規則が受ける値（settings['slidev-theme']）。fixture deck の宣言と、上で組んだ talk-dir の references を使う。
+// 規則が受ける値（settings['slidev-theme']）。fixture deck の宣言と、上で組んだ Slidev のプロジェクトの references を使う。
 const declaration = JSON.parse(fs.readFileSync(path.join(templateRoot, 'pecot-theme.json'), 'utf-8')) as {
   drawio: { panels: Record<string, { width: number; height: number }>; markerLayouts: string[] };
 };

@@ -1,6 +1,6 @@
 // レイアウトの宣言（references/*.yaml）を集める。
-// テーマの `<themeRoot>/<referencesDirectory>/` と talk-dir の `<talkDirectory>/references/` を合わせる。
-// 同名のレイアウトは talk-dir が勝つ。
+// テーマの `<themeRoot>/<referencesDirectory>/` と Slidev のプロジェクトの `<projectDirectory>/references/` を合わせる。
+// 同名のレイアウトは Slidev のプロジェクトが勝つ。
 // 宣言の無いテーマ（references/ が無い）は、`<themeRoot>/layouts/*.vue` の名前だけを一覧にする。
 
 import path from 'node:path'
@@ -11,7 +11,7 @@ import { isRecord } from '../_shared/json.js'
 import type { ThemeFiles } from './ports.js'
 
 export const UNCATEGORIZED = 'uncategorized'
-const TALK_REFERENCES_DIRECTORY = 'references'
+const PROJECT_REFERENCES_DIRECTORY = 'references'
 const COMMON_FILE_NAME = '_common.yaml'
 
 /**
@@ -34,9 +34,9 @@ export interface LayoutReference {
 }
 
 export interface LayoutReferences {
-  // 名前順。同名は talk-dir 側
+  // 名前順。同名は Slidev のプロジェクト側
   readonly entries: readonly LayoutReference[]
-  // 宣言を探したディレクトリ。talk-dir 側が先
+  // 宣言を探したディレクトリ。Slidev のプロジェクト側が先
   readonly directories: readonly string[]
   // 宣言を読んで気付いた警告（未知の status など）
   readonly warnings: readonly string[]
@@ -44,7 +44,7 @@ export interface LayoutReferences {
 
 export interface ResolveLayoutReferencesOptions {
   readonly themeRoot: string
-  readonly talkDirectory: string
+  readonly projectDirectory: string
   readonly referencesDirectory: string
 }
 
@@ -121,23 +121,23 @@ async function readLayoutNames(files: ThemeFiles, themeRoot: string): Promise<re
 }
 
 interface ReferencesLocation {
-  readonly talk: string
+  readonly project: string
   readonly theme: string
 }
 
 function locateReferences(options: ResolveLayoutReferencesOptions): ReferencesLocation {
   return {
-    talk: path.join(options.talkDirectory, TALK_REFERENCES_DIRECTORY),
+    project: path.join(options.projectDirectory, PROJECT_REFERENCES_DIRECTORY),
     theme: path.join(options.themeRoot, options.referencesDirectory),
   }
 }
 
 function uniqueDirectories(location: ReferencesLocation): readonly string[] {
-  return [...new Set([location.talk, location.theme])]
+  return [...new Set([location.project, location.theme])]
 }
 
 /**
-宣言を探すディレクトリの一覧。talk-dir 側が先。YAML は読まない。
+宣言を探すディレクトリの一覧。Slidev のプロジェクト側が先。YAML は読まない。
 */
 export function referencesDirectoriesOf(options: ResolveLayoutReferencesOptions): readonly string[] {
   return uniqueDirectories(locateReferences(options))
@@ -151,16 +151,16 @@ export async function resolveLayoutReferences(
 
   const themeDeclared = await readDirectory(files, location.theme)
   const themeEntries = themeDeclared.entries.length > 0 ? themeDeclared.entries : await readLayoutNames(files, options.themeRoot)
-  const talkDeclared = await readDirectory(files, location.talk)
+  const projectDeclared = await readDirectory(files, location.project)
 
   const merged = new Map<string, LayoutReference>()
   for (const entry of themeEntries) merged.set(entry.name, entry)
-  for (const entry of talkDeclared.entries) merged.set(entry.name, entry)
+  for (const entry of projectDeclared.entries) merged.set(entry.name, entry)
 
   return {
     entries: merged.values().toArray().toSorted((a, b) => a.name.localeCompare(b.name)),
     directories: uniqueDirectories(location),
-    warnings: [...themeDeclared.warnings, ...talkDeclared.warnings],
+    warnings: [...themeDeclared.warnings, ...projectDeclared.warnings],
   }
 }
 

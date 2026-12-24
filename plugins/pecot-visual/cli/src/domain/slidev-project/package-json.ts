@@ -1,9 +1,9 @@
-// talk-dir の package.json を生成する。
+// Slidev のプロジェクトの package.json を生成する。
 // テーマを 1 つ参照する package.json を作る（slide_create と、slide_sync のテーマへの移行）。
 
-export interface TalkPackageJsonInput {
+export interface ProjectPackageJsonInput {
   /**
-  talk-dir の名前。
+  Slidev のプロジェクトの名前。
   */
   readonly name: string
   /**
@@ -20,7 +20,7 @@ export interface TalkPackageJsonInput {
 slide_create が生成する package.json の全文を返す。
 依存はテーマ 1 つだけで、そのほかの依存は実行用ミラーの node_modules から張る。
 */
-export function talkPackageJsonSource(input: Readonly<TalkPackageJsonInput>): string {
+export function projectPackageJsonSource(input: Readonly<ProjectPackageJsonInput>): string {
   const data = {
     name: input.name,
     version: '0.0.0',

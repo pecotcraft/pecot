@@ -16,8 +16,8 @@ import { ThemeFetchError, gitFailureAdvice } from '../../../src/domain/slidev-th
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { seedDependencyRoot } from '../../_helpers/dependency-probes.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
-import { asStream, makeStream } from '../../_helpers/talk-directory.js'
-import type { CapturedStream } from '../../_helpers/talk-directory.js'
+import { asStream, makeStream } from '../../_helpers/project-directory.js'
+import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 

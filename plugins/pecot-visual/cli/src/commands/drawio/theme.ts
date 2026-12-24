@@ -1,12 +1,12 @@
 // drawio_create が書体と文字サイズを確かめるときの、テーマの宣言の決め方。
 //
-// 優先順は、`theme` の指定、図の祖先の talk-dir、本体の既定値。
+// 優先順は、`theme` の指定、図の祖先の Slidev のプロジェクト、本体の既定値。
 // - `theme: git+...#tag`: 置き場から取得する（fetchTheme）。
 // - `theme: file:<path>`: pecot-theme.json を直接読む。install は要らない。
-// - `theme: <path>`: talk-dir かテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
-// - talk-dir: 祖先 D が slides.md を持ち、図が D/public/ の下にあるときだけ。
-// 書体は常に確かめる。5 段のサイズは、talk-dir の中か `theme` 指定のときだけ確かめる。
-// 移行前の talk-dir（theme-none）と、slides.md の YAML の誤りで theme を読めない talk-dir（theme-unreadable）は、既定値で続ける。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
+// - `theme: <path>`: Slidev のプロジェクトかテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
+// - Slidev のプロジェクト: 祖先 D が slides.md を持ち、図が D/public/ の下にあるときだけ。
+// 書体は常に確かめる。5 段のサイズは、Slidev のプロジェクトの中か `theme` 指定のときだけ確かめる。
+// 次の Slidev のプロジェクトは、既定値で続ける。移行前のもの（theme-none）と、slides.md の YAML の誤りで theme を読めないもの（theme-unreadable）。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
 // 宣言の欠落や schema の違いの警告は、図の作者には直せない。note で出し、警告の件数に数えない。
 
 import path from 'node:path'
@@ -15,9 +15,9 @@ import { isRecord } from '../../domain/_shared/json.js'
 import type { ThemeFontSizes, ThemeFonts } from '../../domain/drawio/url.js'
 import { THEME_DECLARATION_FILE_NAME, readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import { DEFAULT_THEME_DECLARATION } from '../../domain/slidev-theme/defaults.js'
-import { findDiagramTalkDirectory } from '../../domain/slidev-theme/diagram-talk-directory.js'
+import { findDiagramProjectDirectory } from '../../domain/slidev-theme/diagram-project-directory.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
-import { MIGRATE_ADVICE, ThemeResolveError, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { MIGRATE_ADVICE, ThemeResolveError, resolveProjectTheme } from '../../domain/slidev-theme/project-theme.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { themeStoreRoot } from '../../infra/_shared/dependency-root.js'
 import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
@@ -25,7 +25,7 @@ import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { fetchTheme } from '../../infra/slidev-theme/store.js'
 import { DrawioUrlRuntimeError, DrawioUrlUsageError } from './errors.js'
 
-export type DrawioThemeSource = 'talk-dir' | 'option' | 'default'
+export type DrawioThemeSource = 'project' | 'option' | 'default'
 
 /**
 図の確認に使うテーマ。`fontSizes` はサイズを確かめるときだけ持つ。
@@ -94,7 +94,7 @@ export function themeFontNames(theme: Readonly<DrawioTheme>): readonly string[] 
 */
 async function themeFromRoot(
   files: ThemeFiles,
-  source: 'talk-dir' | 'option',
+  source: 'project' | 'option',
   name: string,
   directory: string,
   info: (message: string) => void,
@@ -179,23 +179,23 @@ async function themeFromOption(
 
   const directory = path.resolve(currentDirectory, option)
   if (!(await hasTheme(files, directory, [SLIDES_FILE_NAME]))) {
-    // slides.md が無い dir は、テーマ root として宣言を直接読む（talk-dir を経由しない）。
+    // slides.md が無い dir は、テーマ root として宣言を直接読む（Slidev のプロジェクトを経由しない）。
     if (await hasTheme(files, directory, [THEME_DECLARATION_FILE_NAME])) {
       return await themeFromRoot(files, 'option', await packageNameOf(files, directory), directory, info)
     }
     throw invalidTheme(
       option,
-      `neither a talk-dir nor a theme root: ${directory} has no ${SLIDES_FILE_NAME} or ${THEME_DECLARATION_FILE_NAME}; `
-      + '(fix: pass git+https://<host>/<owner>/<repo>.git#<tag>, file:<path>, or a talk-dir path)',
+      `neither a Slidev project nor a theme root: ${directory} has no ${SLIDES_FILE_NAME} or ${THEME_DECLARATION_FILE_NAME}; `
+      + '(fix: pass git+https://<host>/<owner>/<repo>.git#<tag>, file:<path>, or a Slidev project path)',
     )
   }
-  const resolved = await resolveTalkTheme(files, directory)
+  const resolved = await resolveProjectTheme(files, directory)
   return await themeFromRoot(files, 'option', resolved.name, resolved.directory, info)
 }
 
 /**
 図の確認に使うテーマを決める。
-`theme` の指定・図の祖先の talk-dir・既定値の順。解けないテーマは例外で止める（古い値で確かめ続けない）。
+`theme` の指定・図の祖先の Slidev のプロジェクト・既定値の順。解けないテーマは例外で止める（古い値で確かめ続けない）。
 info は取得や宣言の警告と、移行前の案内の出力先。
 */
 export async function resolveDrawioTheme(
@@ -213,18 +213,18 @@ export async function resolveDrawioTheme(
     return await themeFromOption(themeOption, dependencies, files, currentDirectory, info)
   }
 
-  const talk = await findDiagramTalkDirectory(files, diagramPath)
-  if (talk === undefined) return FALLBACK_THEME
+  const project = await findDiagramProjectDirectory(files, diagramPath)
+  if (project === undefined) return FALLBACK_THEME
 
   try {
-    const resolved = await resolveTalkTheme(files, talk)
-    return await themeFromRoot(files, 'talk-dir', resolved.name, resolved.directory, info)
+    const resolved = await resolveProjectTheme(files, project)
+    return await themeFromRoot(files, 'project', resolved.name, resolved.directory, info)
   }
   catch (error: unknown) {
-    // 移行前の talk-dir は、今は動いている図の作成を止めず、既定値で続ける。
+    // 移行前の Slidev のプロジェクトは、今は動いている図の作成を止めず、既定値で続ける。
     if (error instanceof ThemeResolveError && error.reason === 'theme-none') {
       info(
-        `${talk} does not reference a theme; checking with the plugin default fonts. ${MIGRATE_ADVICE}`,
+        `${project} does not reference a theme; checking with the plugin default fonts. ${MIGRATE_ADVICE}`,
       )
       return FALLBACK_THEME
     }

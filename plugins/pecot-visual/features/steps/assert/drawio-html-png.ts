@@ -13,7 +13,7 @@ import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram, useInProcess } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, withServer } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const DIAGRAM = '/work/flow.drawio'
@@ -107,7 +107,7 @@ Given(/^`\/work\/flow\.drawio` の図に、文章規則の 1 つだけに違反�
 })
 
 Given(/^テーマを参照する Slidev のプロジェクト `\/work\/talk` に、図 `public\/flow\.drawio` が保存されている$/, async function (this: AssertWorld) {
-  const project = await createTalkDirectory(this)
+  const project = await createProjectDirectory(this)
   placeDiagram(this)
   mkdirSync(path.join(project, 'public'), { recursive: true })
   copyFileSync(inWork(this, DIAGRAM), path.join(project, 'public', 'flow.drawio'))

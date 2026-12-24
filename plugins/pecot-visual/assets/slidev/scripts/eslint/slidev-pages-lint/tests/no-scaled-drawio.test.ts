@@ -31,13 +31,13 @@ interface Report {
   loc?: { line: number; column: number };
 }
 
-// 一時の talk-dir（slides.md・pages/・public/slides/diagrams/）に図を置いて確認する
-const talkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scaled-drawio-'));
-fs.writeFileSync(path.join(talkDir, 'slides.md'), '---\nsrc: ./pages/p.md\n---\n');
-fs.mkdirSync(path.join(talkDir, 'pages'));
-fs.mkdirSync(path.join(talkDir, 'public', 'slides', 'diagrams'), { recursive: true });
-const pageFile = path.join(talkDir, 'pages', 'p.md');
-afterAll(() => fs.rmSync(talkDir, { recursive: true, force: true }));
+// 一時の Slidev のプロジェクト（slides.md・pages/・public/slides/diagrams/）に図を置いて確認する
+const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scaled-drawio-'));
+fs.writeFileSync(path.join(projectDir, 'slides.md'), '---\nsrc: ./pages/p.md\n---\n');
+fs.mkdirSync(path.join(projectDir, 'pages'));
+fs.mkdirSync(path.join(projectDir, 'public', 'slides', 'diagrams'), { recursive: true });
+const pageFile = path.join(projectDir, 'pages', 'p.md');
+afterAll(() => fs.rmSync(projectDir, { recursive: true, force: true }));
 
 /** 枠線なし（strokeColor=none）の矩形 1 つだけの図。外接矩形は width×height ちょうど */
 function writeDiagram(name: string, width: number, height: number, style = 'rounded=0;strokeColor=none;', x = 0): string {
@@ -46,7 +46,7 @@ function writeDiagram(name: string, width: number, height: number, style = 'roun
     '<mxCell id="0"/><mxCell id="1" parent="0"/>' +
     `<mxCell id="a" value="a" style="${style}" vertex="1" parent="1"><mxGeometry x="${x}" y="0" width="${width}" height="${height}" as="geometry"/></mxCell>` +
     '</root></mxGraphModel></diagram></mxfile>';
-  fs.writeFileSync(path.join(talkDir, 'public', 'slides', 'diagrams', name), xml);
+  fs.writeFileSync(path.join(projectDir, 'public', 'slides', 'diagrams', name), xml);
   return `/slides/diagrams/${name}`;
 }
 
@@ -171,7 +171,7 @@ test('図形の無い図だと、報告しない', async () => {
   const lines = givenStepSync('図形を持たない図を使う topic-intro の頁がある', () => {
     const xml =
       '<mxfile><diagram name="p"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
-    fs.writeFileSync(path.join(talkDir, 'public', 'slides', 'diagrams', 'empty.drawio'), xml);
+    fs.writeFileSync(path.join(projectDir, 'public', 'slides', 'diagrams', 'empty.drawio'), xml);
     return topicIntro('/slides/diagrams/empty.drawio');
   });
   const reports = whenStepSync('規則にかける', () => run(lines));
@@ -183,7 +183,7 @@ test('図形の無い図だと、報告しない', async () => {
 test('不正な XML だと、報告しない', async () => {
   await explains('不正な XML の図ファイルの場合に、例外が発生せず、指摘されないことを確認します。');
   const lines = givenStepSync('不正な XML の図を使う topic-intro の頁がある', () => {
-    fs.writeFileSync(path.join(talkDir, 'public', 'slides', 'diagrams', 'broken.drawio'), '<mxfile><diagram>');
+    fs.writeFileSync(path.join(projectDir, 'public', 'slides', 'diagrams', 'broken.drawio'), '<mxfile><diagram>');
     return topicIntro('/slides/diagrams/broken.drawio');
   });
   const reports = whenStepSync('規則にかける', () => run(lines));

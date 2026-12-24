@@ -1,7 +1,7 @@
 {
   "name": "@pecot/slidev-runtime",
   "version": "0.0.0",
-  "description": "pecot-visual 本体の実行時依存。talk-dir が張る依存ルートと単体配布の install の根拠になる。",
+  "description": "pecot-visual 本体の実行時依存。Slidev のプロジェクトが張る依存ルートと単体配布の install の根拠になる。",
   "type": "module",
   "private": true,
   "license": "MIT",

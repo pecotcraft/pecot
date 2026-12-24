@@ -139,7 +139,7 @@ function main(): void {
 // 揃えないと symlink を含むパスでの起動で一致せず、何も出力せず exit 0 で終わる。
 // validateAll をライブラリとして import する場合、argv[1] が実ファイルでないことがある。
 // そのため realpathSync の例外は、自己実行ではないものとして false を返す。
-// プラグイン側の cli/src/self-exec.mjs と同じ判定だが、このファイルは talk-dir へ配布される。
+// プラグイン側の cli/src/self-exec.mjs と同じ判定だが、このファイルは Slidev のプロジェクトへ配布される。
 // 配布されるテンプレートの一部で、プラグイン側の共有モジュールを import できないため、直書きしている。
 function isSelfExecuted(): boolean {
   if (process.argv[1] === undefined) return false;

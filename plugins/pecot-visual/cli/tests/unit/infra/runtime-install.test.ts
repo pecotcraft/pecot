@@ -520,7 +520,7 @@ describe('isOverrideStillNeeded', () => {
 describe('本体の runtime manifest との整合', () => {
   it('manifest の runtime 依存は、すべてインストール対象に含まれる', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`dependencies` に宣言された各パッケージ（`workspace:` 参照を除く）が、すべてインストール対象の指定に含まれることを確認します。')
-    // talk-dir は依存ルートの node_modules へ symlink を張って slidev build を回す。
+    // Slidev のプロジェクトは依存ルートの node_modules へ symlink を張って slidev build を回す。
     // そのため manifest が宣言している runtime 依存はすべて永続層に要る。
     const manifestPath = givenStepSync('本体の runtime の package.json', () => RUNTIME_MANIFEST)
 
@@ -704,7 +704,7 @@ describe('本体の runtime manifest との整合', () => {
       const manifest = readRuntimeManifest(files.runtime)
       const declared = manifest.overrides['puppeteer'] ?? ''
       const overridden = declared.replace(/^npm:puppeteer-core@/, '')
-      // 置き場所が 2 つ (workspace の pnpm 解決用と、talk-dir / 永続層の npm install 用) あるため、
+      // 置き場所が 2 つ (workspace の pnpm 解決用と、Slidev のプロジェクト / 永続層の npm install 用) あるため、
       // 片方だけ更新した状態を弾く。
       const workspaceConfig: unknown = parseYaml(readFileSync(files.workspace, 'utf8'))
       const workspaceOverrides = isRecord(workspaceConfig) && isRecord(workspaceConfig['overrides'])
@@ -746,7 +746,7 @@ describe('本体の runtime manifest との整合', () => {
 
   it('image-size の override は、workspace と manifest で一致する', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`pnpm-workspace.yaml` の `image-size` の override が `^1.2.3` の形で、runtime の `package.json` の値と同じであることを確認します。')
-    // 置き場所は workspace の pnpm 解決用と、talk-dir / 永続層の npm install 用の manifest の 2 つ。一部だけ更新した状態を弾く。
+    // 置き場所は workspace の pnpm 解決用と、Slidev のプロジェクト / 永続層の npm install 用の manifest の 2 つ。一部だけ更新した状態を弾く。
     const files = givenStepSync('pnpm-workspace.yaml と runtime の package.json', () => ({ workspace: WORKSPACE_YAML, runtime: RUNTIME_MANIFEST }))
 
     const { overridden, manifestValue } = whenStepSync('image-size の override を、それぞれから読む', () => {
@@ -798,7 +798,7 @@ describe('本体の runtime manifest との整合', () => {
 
   it('dompurify の override は、workspace と manifest で一致する', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`pnpm-workspace.yaml` の `dompurify` の override が `^1.2.3` の形で、runtime の `package.json` の値と同じであることを確認します。')
-    // 置き場所は workspace の pnpm 解決用と、talk-dir / 永続層の npm install 用の manifest の 2 つ。一部だけ更新した状態を弾く。
+    // 置き場所は workspace の pnpm 解決用と、Slidev のプロジェクト / 永続層の npm install 用の manifest の 2 つ。一部だけ更新した状態を弾く。
     const files = givenStepSync('pnpm-workspace.yaml と runtime の package.json', () => ({ workspace: WORKSPACE_YAML, runtime: RUNTIME_MANIFEST }))
 
     const { overridden, manifestValue } = whenStepSync('dompurify の override を、それぞれから読む', () => {

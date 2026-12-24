@@ -1,4 +1,4 @@
-// fixture テーマ (tests/fixtures/themes/with-declaration) を参照する talk-dir を作る helper。
+// fixture テーマ (tests/fixtures/themes/with-declaration) を参照する Slidev のプロジェクトを作る helper。
 // slide lint / sync 系のテストへ渡す。
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは呼び出し側が渡した一時ディレクトリ配下だけ */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -61,26 +61,26 @@ export function assertTemplatePluginsBuilt(): void {
 /**
 fixture テーマを `<root>/<name>` へ写し、`file:` の指定を返す。
 */
-export function copyThemeForTalk(root: string, name = 'theme'): CopiedTheme {
+export function copyThemeForProject(root: string, name = 'theme'): CopiedTheme {
   return copyFixtureTheme('with-declaration', path.join(root, name))
 }
 
 /**
-`slide_create` に `theme: file:<fixture の写し>` を渡して `<root>/<name>` に talk-dir を作って、そのパスを返す。
+`slide_create` に `theme: file:<fixture の写し>` を渡して `<root>/<name>` に Slidev のプロジェクトを作って、そのパスを返す。
 テーマの写しは `<root>/<name>-theme` に置く。
 `extraLintRules` を渡すと、写しの pecot-theme.json の `lint.rules` に足す（fixture 自体は変えない）。
 */
-export async function createTalkDirectory(
+export async function createProjectDirectory(
   root: string,
   name = 'demo',
   extraLintRules: Readonly<Record<string, string>> = {},
 ): Promise<string> {
-  return await stepInTest('talk-dir を作る', async () => await buildTalkDirectory(root, name, extraLintRules))
+  return await stepInTest('Slidev のプロジェクトを作る', async () => await buildProjectDirectory(root, name, extraLintRules))
 }
 
-async function buildTalkDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
+async function buildProjectDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
   const projectDirectory = path.join(root, name)
-  const theme = copyThemeForTalk(root, `${name}-theme`)
+  const theme = copyThemeForProject(root, `${name}-theme`)
   if (Object.keys(extraLintRules).length > 0) {
     const declarationPath = path.join(theme.directory, 'pecot-theme.json')
     // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
@@ -101,7 +101,7 @@ async function buildTalkDirectory(root: string, name: string, extraLintRules: Re
   return projectDirectory
 }
 
-// 移行前の talk-dir が持っていた、テンプレート由来のディレクトリ。`removeTemplateEntries` の対象名と揃える。
+// 移行前の Slidev のプロジェクトが持っていた、テンプレート由来のディレクトリ。`removeTemplateEntries` の対象名と揃える。
 const LEGACY_DIRECTORIES: readonly string[] = [
   'components', 'composables', 'layouts', 'setup', 'styles', 'utils', 'scripts', 'patches', 'html-base',
   'pages/_references', 'public/assets',
@@ -113,15 +113,15 @@ const LEGACY_FILES: readonly string[] = [
 ]
 
 /**
-移行前の talk-dir の中身を、`removeTemplateEntries` の対象名で小さく作る。
+移行前の Slidev のプロジェクトの中身を、`removeTemplateEntries` の対象名で小さく作る。
 `slide create` はテンプレートをコピーしない。`slide sync` が消す対象は、ここで用意する。
 `slides.md` は `theme: none`、`pages/` は初期の 3 ページ、`public/slides` は作品領域とする。
 */
-export async function createLegacyTalkDirectory(root: string, name = 'demo'): Promise<string> {
-  return await stepInTest('移行前の talk-dir を作る', async () => await buildLegacyTalkDirectory(root, name))
+export async function createLegacyProjectDirectory(root: string, name = 'demo'): Promise<string> {
+  return await stepInTest('移行前の Slidev のプロジェクトを作る', async () => await buildLegacyProjectDirectory(root, name))
 }
 
-async function buildLegacyTalkDirectory(root: string, name: string): Promise<string> {
+async function buildLegacyProjectDirectory(root: string, name: string): Promise<string> {
   const projectDirectory = path.join(root, name)
   for (const directory of LEGACY_DIRECTORIES) {
     mkdirSync(path.join(projectDirectory, directory), { recursive: true })

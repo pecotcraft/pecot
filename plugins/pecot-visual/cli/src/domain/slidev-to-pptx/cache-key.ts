@@ -31,7 +31,7 @@ export interface EnvHashInput {
   */
   readonly headmatter: Readonly<Record<string, unknown>>
   /**
-  talk-dir とテーマのファイルのうち、全スライドの描画に影響し得る共有入力の一覧
+  Slidev のプロジェクトとテーマのファイルのうち、全スライドの描画に影響し得る共有入力の一覧
   */
   readonly sharedFiles: readonly SharedFileDigest[]
   /**

@@ -11,9 +11,9 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { connectInProcess, inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { isRecord, resultOf, structuredOf, useCaller, type ToolCallResult } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createTalkDirectory, setMaxCharsToWarn, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, setMaxCharsToWarn, withServer } from './visual.js'
 
-const TALK = '/work/talk'
+const PROJECT = '/work/talk'
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
 const THEME_LINE = /^theme:.*$/m
@@ -26,18 +26,18 @@ interface Violation {
   readonly message: string
 }
 
-function talkFile(world: AssertWorld, ...names: readonly string[]): string {
-  return path.join(inWork(world, TALK), ...names)
+function projectFile(world: AssertWorld, ...names: readonly string[]): string {
+  return path.join(inWork(world, PROJECT), ...names)
 }
 
 function writePage(world: AssertWorld, name: string, heading: string): void {
-  const file = talkFile(world, 'pages', name)
+  const file = projectFile(world, 'pages', name)
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, `---\nlayout: plain\nheading: ${heading}\n---\n`)
 }
 
 function rewriteSlides(world: AssertWorld, change: (text: string) => string): void {
-  const file = talkFile(world, 'slides.md')
+  const file = projectFile(world, 'slides.md')
   const text = readFileSync(file, 'utf8')
   const changed = change(text)
   if (changed === text) throw new Error('slides.md の内容が変わりません')
@@ -65,8 +65,8 @@ function useRecordedCaller(world: AssertWorld, server: 'built' | 'in-process'): 
   })
 }
 
-async function createTalk(world: AssertWorld, server: 'built' | 'in-process' = 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
-  await createTalkDirectory(world, { name: 'talk', themeName: 'theme', ...prepareTheme !== undefined && { prepareTheme } })
+async function createProject(world: AssertWorld, server: 'built' | 'in-process' = 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
+  await createProjectDirectory(world, { name: 'talk', themeName: 'theme', ...prepareTheme !== undefined && { prepareTheme } })
   useRecordedCaller(world, server)
 }
 
@@ -88,7 +88,7 @@ function violationOf(world: AssertWorld, file: string, rule: string): Violation 
 }
 
 function lineOf(world: AssertWorld, file: string, text: string): number {
-  return readFileSync(talkFile(world, file), 'utf8').split('\n').findIndex(line => line.includes(text)) + 1
+  return readFileSync(projectFile(world, file), 'utf8').split('\n').findIndex(line => line.includes(text)) + 1
 }
 
 function detailOf(world: AssertWorld): string {
@@ -102,7 +102,7 @@ function isSuccess(world: AssertWorld): boolean {
 // ---- 事前条件 ----
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、見出しの文字数の上限を、規則 `text-constraints\/max-chars` で定めている$/, async function (this: AssertWorld) {
-  await createTalk(this, 'built')
+  await createProject(this, 'built')
 })
 
 Given(/^`pages\/sales\/long\.md` の見出しは上限を超え、`slides\.md` は存在しないページ `\.\/pages\/none\.md` を参照している$/, function (this: AssertWorld) {
@@ -111,8 +111,8 @@ Given(/^`pages\/sales\/long\.md` の見出しは上限を超え、`slides\.md` �
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、テーマのすべてのレイアウトのページを `slide_page` で作成して登録している$/, async function (this: AssertWorld) {
-  await createTalk(this, 'built')
-  const directory = inWork(this, TALK)
+  await createProject(this, 'built')
+  const directory = inWork(this, PROJECT)
   const files = await withServer(this, async (client) => {
     const theme = await client.callTool({ name: 'slide_theme', arguments: { dir: directory } }, { timeout: CALL_TIMEOUT_MS })
     const layouts: unknown = isRecord(theme.structuredContent) ? theme.structuredContent['layouts'] : undefined
@@ -128,7 +128,7 @@ Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、テ�
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、規則 `text-constraints\/max-chars` の重大度を `warn` に指定している$/, async function (this: AssertWorld) {
-  await createTalk(this, 'in-process', setMaxCharsToWarn)
+  await createProject(this, 'in-process', setMaxCharsToWarn)
 })
 
 Given(/^`slides\.md` に登録した `pages\/long\.md` の見出しは、文字数の上限を超えている。ほかの違反は無い$/, function (this: AssertWorld) {
@@ -141,17 +141,17 @@ Given(/^`pages\/long\.md` の見出しは、文字数の上限を超えている
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のページ `pages\/sales\.md` の frontmatter に、`heading: (売上: 前年比)` と記述している$/, async function (this: AssertWorld, heading: string) {
-  await createTalk(this)
+  await createProject(this)
   writePage(this, 'sales.md', heading)
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` で、`theme` の次の行に `(title: [^`]+)` と記述している$/, async function (this: AssertWorld, title: string) {
-  await createTalk(this)
+  await createProject(this)
   placeTitle(this, title, 'after')
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` で、`theme` の前の行に、引用符を閉じずに `(title: [^`]+)` と記述している$/, async function (this: AssertWorld, title: string) {
-  await createTalk(this)
+  await createProject(this)
   placeTitle(this, title, 'before')
 })
 
@@ -160,18 +160,18 @@ Given(/^`slides\.md` で、`theme` の前の行に、引用符を閉じずに `(
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `layouts\/` に、利用者の作成したレイアウトがある$/, async function (this: AssertWorld) {
-  await createTalk(this)
-  mkdirSync(talkFile(this, 'layouts'), { recursive: true })
-  writeFileSync(talkFile(this, 'layouts', 'sales-summary.vue'), '<template><slot /></template>\n')
+  await createProject(this)
+  mkdirSync(projectFile(this, 'layouts'), { recursive: true })
+  writeFileSync(projectFile(this, 'layouts', 'sales-summary.vue'), '<template><slot /></template>\n')
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の `node_modules` に、`slides\.md` の `theme` に指定したテーマは無い$/, async function (this: AssertWorld) {
-  await createTalk(this)
-  rmSync(talkFile(this, 'node_modules', THEME_PACKAGE))
+  await createProject(this)
+  rmSync(projectFile(this, 'node_modules', THEME_PACKAGE))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` に、ページ `pages\/sales\.md` がある$/, async function (this: AssertWorld) {
-  await createTalk(this)
+  await createProject(this)
   writePage(this, 'sales.md', '売上の内訳')
 })
 
@@ -222,7 +222,7 @@ Then('結果の `errorCount` が {int}、`warningCount` が {int} になる', fu
 // ---- 対処の方法 ----
 
 Then('結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /specify (?:a (?:talk-dir|Slidev project|directory) created by slide_create|the absolute path of a directory generated by `slide_create`)/)
+  assert.match(detailOf(this), /specify (?:a (?:Slidev project|directory) created by slide_create|the absolute path of a directory generated by `slide_create`)/)
 })
 
 Then('結果の `detail` に、YAML の誤りの内容と、`slides.md` の修正が記載される', function (this: AssertWorld) {
