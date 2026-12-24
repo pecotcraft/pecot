@@ -1,22 +1,22 @@
 # Slidev のプロジェクトの同期
 
-既存の Slidev のプロジェクトのテーマの指定、テーマの版の変更、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step 1〜5 は進めない。
+既存の Slidev のプロジェクトのテーマの指定、テーマのバージョンの変更、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step 1〜5 は進めない。
 
 `<Slidev のプロジェクト>/node_modules` は、`slide_create` のときに項目ごとの symlink を持つ実ディレクトリとして作られる。
 
 ## 同期の手順
 
 `pecot-visual` サーバの `slide_sync` に `dir` を渡して、Slidev のプロジェクトを同期する。
-`slide_sync` は、`package.json` の依存の版でテーマを取得し、`node_modules` を張り直す。あわせて、本体の生成ファイル（`vite.config.ts`・`start.mjs`）を本体の今の内容にそろえる。ほかのファイルは変えない。
+`slide_sync` は、`package.json` の依存のバージョンでテーマを取得し、`node_modules` を張り直す。あわせて、本体の生成ファイル（`vite.config.ts`・`start.mjs`）を本体の今の内容にそろえる。ほかのファイルは変えない。
 生成ファイルへの手での編集は残らないので、Vite の追加設定は `setup/vite-plugins.ts` に置く。
 
-`node_modules` の張り直しだけをするときは、`slide_sync` を使って終わる。テーマかその版を変えるときは、先に次の節のとおりに `package.json` と `slides.md` を書き換える。
+`node_modules` の張り直しだけをするときは、`slide_sync` を使って終わる。テーマかそのバージョンを変えるときは、先に次の節のとおりに `package.json` と `slides.md` を書き換える。
 
-### テーマの版の変更
+### テーマのバージョンの変更
 
-1. `package.json` の依存の `#<tag>` を、利用者が指定した版のタグに書き換える
+1. `package.json` の依存の `#<tag>` を、利用者が指定したバージョンのタグに書き換える
 2. `slide_sync` を使う
-3. 起動中の `slide_dev` のサーバは古い版のままなので、`stop: true` で止めて起動し直す
+3. 起動中の `slide_dev` のサーバは古いバージョンのままなので、`stop: true` で止めて起動し直す
 
 ### テーマの指定
 
@@ -34,4 +34,4 @@
 4. 起動中の `slide_dev` のサーバは、`stop: true` で止めて起動し直す
 
 `slides.md` の本文・`pages/`・`public/`・`layouts/`・`components/` は、利用者のファイルとして残す。
-`layouts/` にテーマと同じ名前のレイアウトがあれば、Slidev のプロジェクトのレイアウトが優先される。該当するレイアウトの名前を利用者に伝える。
+`layouts/` にテーマと同じ名前のレイアウトがあれば、Slidev のプロジェクトのレイアウトが優先される。そのレイアウトの名前を利用者に伝える。
