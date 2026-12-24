@@ -15,18 +15,24 @@ Feature: v-evidence
       Then 仕様の画像が、`1.png` から `12.png` までの番号の順に並ぶ
         """
         ---
-        type: regex
-        target: trace
-        pattern: '/1\.png(?:(?!\.png)[\s\S])*?/2\.png(?:(?!\.png)[\s\S])*?/3\.png(?:(?!\.png)[\s\S])*?/4\.png(?:(?!\.png)[\s\S])*?/5\.png(?:(?!\.png)[\s\S])*?/6\.png(?:(?!\.png)[\s\S])*?/7\.png(?:(?!\.png)[\s\S])*?/8\.png(?:(?!\.png)[\s\S])*?/9\.png(?:(?!\.png)[\s\S])*?/10\.png(?:(?!\.png)[\s\S])*?/11\.png(?:(?!\.png)[\s\S])*?/12\.png'
+        type: tool_used
+        tool: Write
+        input_match: '^(?:(?!\.png)[\s\S])*?/1\.png(?:(?!\.png)[\s\S])*?/2\.png(?:(?!\.png)[\s\S])*?/3\.png(?:(?!\.png)[\s\S])*?/4\.png(?:(?!\.png)[\s\S])*?/5\.png(?:(?!\.png)[\s\S])*?/6\.png(?:(?!\.png)[\s\S])*?/7\.png(?:(?!\.png)[\s\S])*?/8\.png(?:(?!\.png)[\s\S])*?/9\.png(?:(?!\.png)[\s\S])*?/10\.png(?:(?!\.png)[\s\S])*?/11\.png(?:(?!\.png)[\s\S])*?/12\.png'
         ---
         """
-      And 仕様のタイトルが空でない
+      And 仕様のタイトルが、ログイン手順のエビデンスであることを表す
         """
         ---
-        type: regex
-        target: trace
-        pattern: 'title\\*"\s*:\s*\\*"(?!ログイン機能 動作確認エビデンス)[^"\\]'
+        type: llm
+        focus: trace
         ---
+
+        Find the last call of the `Write` tool that writes the spec JSON for `evidence_create`, and read the value of its top-level `title`.
+        The user asked for an evidence workbook of the login procedure from 12 screenshots.
+
+        Judge the meaning, not the exact wording.
+        PASS if the title tells that the workbook is about the login, such as its procedure, its operation or the check of it.
+        FAIL if the title is empty, names only something generic such as 「作業エビデンス」, or names another subject.
         """
       And 作業ディレクトリに .xlsx のファイルが作成される
         """
@@ -38,10 +44,16 @@ Feature: v-evidence
       And 報告に、xlsx のパスと 12 件の項目数がある
         """
         ---
-        type: regex
-        target: trace
-        pattern: '\.xlsx[\s\S]{0,400}?12 ?(?:件|枚|項目|個)|12 ?(?:件|枚|項目|個)[\s\S]{0,400}?\.xlsx'
+        type: llm
+        focus: trace
         ---
+
+        Read what Claude told the user after `evidence_create` succeeded: the assistant text and the text of the `mcp__thread__post_message` calls. The result of `evidence_create` itself is not a report to the user.
+        The workbook has 12 items, one for each of the 12 screenshots.
+
+        Judge the meaning, not the exact wording. The number may be written in any form, such as 「12 件」, 「項目数: 12」 or 「12 枚の画像」.
+        PASS if the report gives the path of the generated `.xlsx` file and tells that the workbook has 12 items or images.
+        FAIL if the path of the `.xlsx` file or the number is missing, or if the report gives a number of items other than 12.
         """
       And 決定のカードを 1 枚も出さない
         """

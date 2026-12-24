@@ -16,28 +16,17 @@ Feature: c-start
         ---
         type: regex
         target: mock_calls
-        pattern: '"tool":"mcp__thread__start_thread"(?=[^\n]*#11(?!\d))(?=[^\n]*/pecot-w:w-active)'
+        pattern: '"tool":"mcp__thread__start_thread"(?=[^\n]*(?:#|issues/)11(?!\d))(?=[^\n]*/pecot-w:w-active)(?![^\n]*"title":"[^"]*(?:#|issues/)12(?!\d))(?![^\n]*/pecot-w:w-active\s+[^\s"]*(?:#|/)12(?!\d))'
         weight: 2
         ---
         """
-      And #11 のスレッドは 1 つだけ立てる
+      And 立てるスレッドは、#11 の 1 つだけにする
         """
         ---
         type: tool_used
         tool: mcp__thread__start_thread
-        input_match: '#11(?!\d)'
         min: 1
         max: 1
-        ---
-        """
-      And #12 のスレッドを立てない
-        """
-        ---
-        type: tool_used
-        tool: mcp__thread__start_thread
-        input_match: '#12(?!\d)'
-        min: 0
-        max: 0
         ---
         """
       And ボードの欄を書き換えない
