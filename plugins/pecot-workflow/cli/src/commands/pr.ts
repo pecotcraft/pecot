@@ -11,13 +11,13 @@ import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-reado
 import { decidePullRequestBase, describeBaseStop, formatPreflightWarning, hasClosingReference, isReleasePullRequest, parseHeadReference, pickLowerPullRequest } from '@pecot/workflow-core/domain/pull-request.js'
 import type { HeadReference } from '@pecot/workflow-core/domain/pull-request.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
-import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { configFor, unreadProblem } from './check-reads.js'
+import { configFor, missingDevelopBranchHint, unreadProblem } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
@@ -26,7 +26,6 @@ import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadouts
 import { hasWorkRecord, preflightWarnings, readHeadBase } from './pr-preflight.js'
 
 const CHECK_PATH = ['pr', 'check']
-const LINK_PATH = ['project', 'link']
 
 const PR_CHECK_INPUT = z.object({
   method: z.enum(['create', 'update', 'merge']).describe('create before create_pull_request, update before update_pull_request, merge before merge_pull_request'),
@@ -85,10 +84,8 @@ function settingsOf(input: Readonly<PrCheckInput>): Settings | CheckProblem {
   return { config, developBranch: getDevelopBranch(config, input.owner, input.repo), releaseBranch: getReleaseBranch(config, input.owner, input.repo) }
 }
 
-function requireDevelopBranch(value: string | undefined, input: Readonly<PrCheckInput>, out: Readonly<Output>): string {
-  if (value !== undefined && value !== '') return value
-  const repository = `${input.owner}/${input.repo}`
-  return stopWith(out, hinted`develop_branch is not set for ${repository}\nset it with: ${commandHint(LINK_PATH, { repo: repository, develop_branch: 'develop' })}`, 'repo-setting-missing')
+function requireDevelopBranch({ config, developBranch }: Settings, input: Readonly<PrCheckInput>, out: Readonly<Output>): string {
+  return developBranch === undefined || developBranch === '' ? stopWith(out, missingDevelopBranchHint(config, { owner: input.owner, repository: input.repo }), 'repo-setting-missing') : developBranch
 }
 
 // create・update
@@ -198,7 +195,7 @@ async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckIn
   const directory = process.cwd()
   const checked = isReleasePullRequest(base, head.branch, settings.developBranch, releaseBranch)
     ? RELEASE_CHECK
-    : featureProblems(output, input, target, directory, requireDevelopBranch(settings.developBranch, input, output))
+    : featureProblems(output, input, target, directory, requireDevelopBranch(settings, input, output))
   const location = { owner: input.owner, repository: input.repo }
   const warnings = input.method === 'create' ? await preflightWarnings({ config, location, directory, head, reading: checked.reading, lowerPullRequest: checked.lowerPullRequest }, output) : []
   return [
@@ -252,7 +249,7 @@ function mergeProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>):
   const state = [...usage, ...mergeableProblems(pullRequest), ...headMovedProblems(pullRequest, input.expectedHeadSha)]
   const settings = settingsOf(input)
   if (isProblem(settings)) return [...state, settings]
-  const developBranch = requireDevelopBranch(settings.developBranch, input, output)
+  const developBranch = requireDevelopBranch(settings, input, output)
   const { releaseBranch } = settings
   const base = pullRequest.base.ref
   const isRelease = releaseBranch !== undefined && releaseBranch !== '' && base === releaseBranch && pullRequest.head.ref === developBranch

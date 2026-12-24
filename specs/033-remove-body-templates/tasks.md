@@ -86,35 +86,20 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 
 **Goal**: 利用者のリポに GitHub の Issue・PR のテンプレートがあれば、エージェントがそれを読み込んで本文を作成する。無ければ今までどおりに作成する
 
-**Independent Test**: テンプレートを置いた clone と置かない clone で、w-pr・w-quick の `@eval` の Scenario を実行する（quickstart の 2）
+**Independent Test**: テンプレートを置いた clone で、変更した文書を読み込んだ子の Claude Code を起動し、w-pr・w-ready の本文を確かめる
 
 ### Tests for User Story 2・3
 
-- [ ] T018 [US2] plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts に、clone に `.github/pull_request_template.md`・`.github/ISSUE_TEMPLATE/` の Markdown のテンプレート・Issue フォームを置く step を追加する。
-  テンプレートの中身は Scenario の DocString で渡す
-- [ ] T019 [P] [US2] plugins/pecot-workflow/cli/tests/features/w-pr.feature に、`pull_request_template.md` がある clone で PR を頼むと、`create_pull_request` の本文がテンプレートの見出しをすべて含む Scenario を追加する。
-  clone にテンプレートが無く、`get_file_contents` が `example-org/.github` の `pull_request_template.md` を返すとき、PR の本文がそのテンプレートの見出しをすべて含む Scenario も追加する
-- [ ] T020 [P] [US2] plugins/pecot-workflow/cli/tests/features/w-quick.feature に、次の 4 つの Scenario を追加する。
-  `type: Bug` のテンプレートと `type` の無いテンプレートがある clone で不具合の修正を頼むと、Issue の本文が `type: Bug` のテンプレートの見出しを含む。
-  `type` の無いテンプレートだけが複数ある clone で不具合の修正を頼むと、Issue の本文が名前と説明が不具合の報告に合うテンプレートの見出しを含む。
-  Issue フォームがある clone で頼むと、Issue の本文がフォームの項目のラベルを `###` の見出しにした形になる。
-  テンプレートの無い clone で小さな修正を頼むと、Issue の本文が `pecot-template://issue/task` の見出しを含まない短い本文になる（research の R4）
-- [ ] T021 [P] [US3] plugins/pecot-workflow/cli/tests/features/w-pr.feature に、テンプレートの無い clone で PR を頼むと、本文が `pecot-template://pr/create` の見出しを含む Scenario を追加する。
-  plugins/pecot-workflow/cli/tests/features/w-ready.feature に、PR のテンプレートだけがある clone で Task の Issue を頼むと、本文が `pecot-template://issue/task` の見出しを含む Scenario を追加する
-- [ ] T022 [US2] T019〜T021 の Scenario を実行し、T019 と T020 の初めの 3 つが失敗すること（Red）を記録する。T020 の 4 つ目と T021 は今の振る舞いで通ることを記録する
+T018〜T022 の `@eval` の Scenario と step は、実装の計画（#1173）で作成しないと決めたため、一覧から削除した。確かめは T028 で行う。
 
 ### Implementation for User Story 2・3
 
-- [ ] T023 [US2] plugins/pecot-workflow/skills/w-help/references/user-templates.md を作成し、利用者のテンプレートの探し方と選び方を記載する。
-  場所（research の R1。リポに無ければ `<owner>/.github` のリポの既定のテンプレート）、Issue の選び方（`type` が種類と合うものを使い、`type` が無ければ `name` と `about`・`description` から選び、合うものが無ければ今までの形。data-model の表）、
-  Markdown のテンプレートと Issue フォームへの記入の仕方（research の R3）、題はテンプレートの `title` を使わず pecot の題の決まりに従うこと
-- [ ] T024 [US2] plugins/pecot-workflow/skills/w-help/references/github-write.md の「Issue を作る」と「PR の作成と更新」の最初の手順に、user-templates.md で利用者のテンプレートを探し、あればそれに記入し、無ければ今までどおり `pecot-template://` の雛形を写す手順を追加する
-- [ ] T025 [US2] Issue・PR の本文を作成するスキル（w-pr・w-quick・w-ready・w-backlog・w-issueize・w-breakdown）の SKILL.md で、雛形を写す手順を書いている箇所を、github-write.md の手順へのリンクに合わせる。
-  w-quick・w-breakdown は、テンプレートが無ければ雛形を使わない短い本文のままにする（research の R4）
-- [ ] T026 [P] [US3] plugins/pecot-workflow/cli/tests/skills/document-references.test.ts が user-templates.md へのリンクを辿れることを確かめ、必要なら一覧に追加する
-- [ ] T027 [P] [US2] .claude/rules/github-feature-overlaps.md の `pecot-template://` の雛形の行の「残す理由」を、利用者のリポのテンプレートが無いときの既定と、GitHub にコメントのテンプレートが無いことに書き換える。
-  plugins/pecot-workflow/interface/issue-coverage.yaml の `graphql:CreateIssueInput.issueTemplate` の除外の理由を、利用者の Issue テンプレートは作業ツリーのファイルを読んで本文の作成に使うことに直す
-- [ ] T028 [US2] T019〜T021 の Scenario を実行し、通ることと score を記録する。quickstart の 3 の `git grep` で照合の前提の文が残っていないことを確かめる
+- [x] T023 [US2] w-pr・w-ready・w-quick・w-backlog・w-issueize・w-breakdown の `references/user-templates.md` を作成し、利用者のテンプレートの探し方・選び方・記入の仕方を記載する（research の R1・R3、data-model の表）
+- [x] T024 [US2] 同じ 6 つのスキルの SKILL.md で、雛形を写す手順から user-templates.md へリンクする。利用者が GitHub のテンプレートの使用を指定したときだけ読む形にする
+- [x] T025 [US2] w-quick と w-breakdown の題を、本文の 1 行目でなく、依頼の要点と Epic の題から作成する形にする
+- [x] T026 [P] [US3] `plugins/pecot-workflow/cli/tests/skills/document-references.test.ts` で、user-templates.md へのリンクを辿れることを確かめる
+- [x] T027 [P] [US2] `.claude/rules/github-feature-overlaps.md` と `plugins/pecot-workflow/interface/issue-coverage.yaml` の、利用者のテンプレートを使わないとする理由を書き換える
+- [x] T028 [US2] 変更した文書を読み込んだ子の Claude Code を起動し、w-pr と w-ready の本文がテンプレートの見出しだけになることを確かめる
 
 **Checkpoint**: 利用者のテンプレートがあるリポでも無いリポでも、エージェントが本文を作成でき、チェックのツールが止めない
 
@@ -138,7 +123,6 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 
 - Phase 1 の T002・T003・T004 は、別のファイルのテストなので並行して作成できる
 - Phase 1 の T007・T008 は別のファイルなので並行して実装できる。T011・T012・T013 も並行して変更できる
-- Phase 2 の T019・T020・T021 は、T018 の step を使う別の Scenario なので、T018 の後に並行して作成できる
 
 ---
 

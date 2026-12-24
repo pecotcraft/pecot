@@ -9,7 +9,7 @@ import '../../../tests/_helpers/hint-commands.js'
 
 describe('formatHint のツール', () => {
   it.for([
-    { name: '複数の入力', hint: commandHint(['project', 'link'], { repo: 'o/r', develop_branch: 'develop' }), expected: 'project_link with repo: "o/r", develop_branch: "develop"' },
+    { name: '複数の入力', hint: commandHint(['session', 'start'], { repo: 'o/r', base: 'main' }), expected: 'session_start with repo: "o/r", base: "main"' },
     { name: '入力を持たない案内', hint: commandHint(['project', 'list']), expected: 'project_list' },
     { name: '利用者が値を入力するプレースホルダー', hint: commandHint(['project', 'activate'], { project: placeholder('PROJECT') }), expected: 'project_activate with project: <PROJECT>' },
     { name: '真偽の入力', hint: commandHint(['pr', 'restack'], { continue: true }), expected: 'pr_restack with continue: true' },
@@ -54,7 +54,7 @@ describe('formatHint の入力', () => {
 describe('案内の誤り', () => {
   it.for([
     { name: '定義に存在しないツール', make: () => commandHint(['issue', 'quick']), message: '案内のツール \'issue_quick\' が定義に無い' },
-    { name: '定義に存在しない入力', make: () => commandHint(['project', 'link'], { owner_repo: 'o/r' }), message: '案内の入力 \'owner_repo\' が \'project_link\' の定義に無い' },
+    { name: '定義に存在しない入力', make: () => commandHint(['project', 'get'], { owner_repo: 'o/r' }), message: '案内の入力 \'owner_repo\' が \'project_get\' の定義に無い' },
     { name: '入力名だけの指定で、定義に存在しない入力名', make: () => inputNameHint(['issue', 'comment', 'check'], 'issue'), message: '案内の入力 \'issue\' が \'issue_comment_check\' の定義に無い' },
     { name: 'ツールに無い dry_run', make: () => inputHint(['issue', 'judge'], 'dry_run'), message: '案内の入力 \'dry_run\' が \'issue_judge\' の定義に無い' },
   ])('案内に $name を指定して整形すると、TypeError が発生する', async ({ name, make, message }) => {

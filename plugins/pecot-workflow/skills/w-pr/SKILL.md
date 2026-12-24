@@ -54,6 +54,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、PR を作成する前に、同じ節の手順で結果の画像を撮る
 3. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
+   - 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、本文を [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。次の Verified の 3 項目は飛ばす
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
    - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [シナリオの実行方法](references/scenario-run.md) の「evidence の残し方」に従う

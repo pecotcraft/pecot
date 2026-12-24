@@ -228,28 +228,3 @@ export function homeRepositoryOf(config: ProjectConfig, repository = ''): Reposi
   const [first] = config.repositories
   return first === undefined ? undefined : { owner: first.owner, repository: first.name }
 }
-
-// 更新（コピーを作る）
-
-/**
-aggregation_repo を差し替えたコピー。undefined なら外す。値の形式は検証しない（呼び出し側が先に検証する）
-*/
-export function withAggregationRepository(config: ProjectConfig, value: string | undefined): ProjectConfig {
-  return Object.freeze({ ...config, aggregation_repo: value })
-}
-
-/**
-リポジトリを末尾に足したコピー
-*/
-export function withRepositoryAppended(config: ProjectConfig, repository: Repository): ProjectConfig {
-  return Object.freeze({ ...config, repositories: Object.freeze([...config.repositories, repository]) })
-}
-
-/**
-同じ owner と name のリポジトリのうち、最初の 1 件を差し替えたコピー（find_repository と同じ）。無ければ元のまま
-*/
-export function withRepositoryReplaced(config: ProjectConfig, repository: Repository): ProjectConfig {
-  const index = config.repositories.findIndex(item => item.owner === repository.owner && item.name === repository.name)
-  const replaced = config.repositories.map((item, position) => position === index ? repository : item)
-  return Object.freeze({ ...config, repositories: Object.freeze(replaced) })
-}
