@@ -1,9 +1,4 @@
-// slide-create / slide-sync コマンドで使う filesystem 操作。
-// create が使うのは、public/slides の初期化、node_modules の組み立て、vite.config.ts と start.mjs の生成。
-// sync が使うのは、移行で消すテンプレート由来の名前 (removeTemplateEntries) と、同じ node_modules の組み立てと生成ファイル。
-//
-// CLI 引数由来の path を扱うため、本ファイル全体で security/detect-non-literal-fs-filename を disable する。
-// 同コマンドが出力ディレクトリを生成する責務を持つ。
+// slide_create と slide_sync が使用するファイルの操作。path は CLI の引数に由来するので、security/detect-non-literal-fs-filename を無効にする。
 /* eslint-disable security/detect-non-literal-fs-filename */
 
 import {
@@ -46,10 +41,7 @@ export async function setupPublicSlides(destinationDirectory: string): Promise<v
 }
 
 /**
-項目の張り元になる node_modules。どの依存ルートにも無ければ理由付きで中止する。
-
-以前は `pluginRoot/node_modules` を直に `realpath` していた。
-そのため実体が無い単体配布では、ENOENT がそのまま伝播して、「何を取得すればよいか」が分からなかった。
+項目の張り元になる node_modules。どの依存ルートにも無ければ、理由を付けて中止する。
 */
 function requireDependencyNodeModules(dependencyRoot: string): string {
   const resolved = resolveTalkDirectoryNodeModules(dependencyRoot)
@@ -72,12 +64,7 @@ export function assertDependencyRootAvailable(dependencyRoot: string): void {
 
 /**
 symlink の張り先にする node_modules の物理パス。
-
-通常は `realpath` で解決する。
-依存ルートが symlink（`${データ置き場}/runtime/current`）のときは、その親（`runtime`）までを解決する。
-`current/node_modules` は、そのまま残す。
-`current` はハッシュ別ディレクトリへ向き直る。
-ハッシュ名まで解決して埋め込むと、世代削除（直近 2 世代だけを残す）でデッキの node_modules が切れる。
+依存ルートの symlink（`runtime/current`）は解決しない。世代の名前まで解決すると、世代の削除でリンクが切れる。
 */
 async function physicalNodeModulesTarget(nodeModules: string): Promise<string> {
   const dependencyRoot = path.dirname(nodeModules)
@@ -221,27 +208,8 @@ export interface NodeModulesLinkResult {
 }
 
 /**
-talkDirectory の node_modules を、実ディレクトリと項目ごとの相対 symlink で組み立てる。
-
-依存ルートの `node_modules` の各項目を、そのまま 1 本ずつ張る。
-`@scope` と `.bin` も 1 本で張る。
-`.` 始まりの項目は `.bin` だけ張る（`.pnpm`、`.modules.yaml`、`.vite` は張らない）。
-テーマは `name` の項目を `directory` へ張り、依存ルートの同名の項目より優先する。
-scope 付きの名前は、その scope だけ実ディレクトリにして、配下を 1 本ずつ張る。
-
-張り先は物理パス基準にする。
-依存ルートが `runtime/current` のときだけ、`current` を解決せずに残す（`physicalNodeModulesTarget`）。
-ハッシュ名まで解決すると、世代削除でリンクが切れる。
-絶対パスを埋め込むと、container 内パスが host 側では dangling になる。必ず相対パスで張る。
-
-既存の node_modules は、組み立てを終えてから入れ替える。
-組み立ては talk-dir 直下の `node_modules.tmp-<乱数>` で行い、印まで書く。
-入れ替えは、既存を `node_modules.old-<乱数>` へ移し、組み立てたものを `node_modules` へ移す順で行う。
-そのため、実行中の dev サーバから見て node_modules が無い時間は、移す 2 回の間だけになる。
-組み立てに失敗したら、組み立て中のものだけを消し、既存の node_modules を残す。
-入れ替えで外した旧い node_modules は、symlink なら張り先を消さずに外し、実ディレクトリなら中身ごと消す。
-前回の異常終了で残った `node_modules.tmp-*` と `node_modules.old-*` は、次の張り直しの最初に消す。
-旧形（symlink 1 本）からの移行にも、繰り返しの実行にも使える。
+talkDirectory の node_modules を、項目ごとの相対 symlink で組み立ててから入れ替える。組み立てに失敗したら、既存を残す。
+絶対パスは container と host で異なり、世代の名前は世代の削除で無くなるので、どちらもリンク先に含めない。
 */
 export async function linkNodeModules(
   talkDirectory: string,
@@ -499,6 +467,57 @@ async function lstatIfExists(target: string): Promise<Awaited<ReturnType<typeof 
 }
 
 /**
+target が directory と同じか、その中にあるか。指定されたパスと、リンクを解決したパスの両方で判定する。
+*/
+export async function isInsideDirectory(directory: string, target: string): Promise<boolean> {
+  return isSameOrBelow(directory, target) || isSameOrBelow(await realpathOrSelf(directory), await realpathOrSelf(target))
+}
+
+function isSameOrBelow(directory: string, target: string): boolean {
+  const relative = path.relative(directory, target)
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)
+}
+
+/**
+既存の destination を、組み立てたディレクトリに置き換える。置けなければ既存を元に戻す。
+既存は置き終えてから削除し、削除できなければ、既存を残した場所を返す。
+*/
+export async function replaceTalkDirectory(staging: string, destination: string): Promise<string | undefined> {
+  const previous = path.join(path.dirname(destination), `.${path.basename(destination)}.replaced-${randomSuffix()}`)
+  await rename(destination, previous)
+  try {
+    await rename(staging, destination)
+  }
+  catch (error: unknown) {
+    await restorePrevious(previous, destination)
+    throw error
+  }
+  try {
+    await rm(previous, { recursive: true, force: true })
+    return undefined
+  }
+  /* c8 ignore start -- 権限で削除できない状態は、root で実行するテストで再現できない */
+  catch {
+    return previous
+  }
+  /* c8 ignore stop */
+}
+
+async function restorePrevious(previous: string, destination: string): Promise<void> {
+  try {
+    await rename(previous, destination)
+  }
+  /* c8 ignore start -- 名前を変更した直後に戻せなくなる競合で、テストでは再現できない */
+  catch (error: unknown) {
+    throw new SlideCreateRuntimeError(
+      `replacing the talk-dir failed: ${formatError(error)} (fix: rename ${previous} back to ${destination})`,
+      'copy-failed',
+    )
+  }
+  /* c8 ignore stop */
+}
+
+/**
 talk-dir 候補ディレクトリの存在 / type を返す。`assertTalkDirectory` 専用 helper。
 */
 export async function talkDirectoryExists(
@@ -512,7 +531,7 @@ export async function talkDirectoryExists(
     /* c8 ignore start -- ENOENT 以外で stat が失敗するのは EACCES 等の防御網 */
     if (!isNotFound(error)) {
       throw new SlideCreateRuntimeError(
-        `checking the talk-dir failed: ${formatError(error)}`,
+        `checking the talk-dir failed: ${formatError(error)} (fix: specify a path whose parent is a directory that you can access)`,
         'copy-failed',
       )
     }
@@ -534,7 +553,7 @@ export async function hasSlidesMd(talkDirectory: string): Promise<boolean> {
     /* c8 ignore start -- ENOENT 以外で stat が失敗するのは EACCES 等の防御網 */
     if (!isNotFound(error)) {
       throw new SlideCreateRuntimeError(
-        `checking slides.md failed: ${formatError(error)}`,
+        `checking slides.md failed: ${formatError(error)} (fix: check the access permission of the talk-dir)`,
         'copy-failed',
       )
     }

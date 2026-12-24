@@ -1,12 +1,5 @@
 // talk-dir の package.json が書くテーマの取得元（spec）を解釈する。
-//
-// 受けるのは次の 2 形式。
-// - `git+https://<host>/<owner>/<repo>.git#<tag>`（`git+ssh://` も可。テストはローカルの bare リポジトリを `git+file://` で指す）
-// - `file:<path>`
-//
-// タグは semver.org 公式の正規表現に合うものだけを通す（先頭の `v` を許す）。
-// 同名のブランチは書式で区別できない。取得側（#1343）が `refs/tags/<tag>` を明示して解決する。
-// ブランチ名・短縮 SHA・40 桁 SHA は、いずれもタグの書式でないため拒む。
+// ブランチ名と SHA はタグの書式でないので拒む。タグと同じ名前のブランチは、取得側が `refs/tags/<tag>` を指定して区別する。
 
 export type ThemeSpec
   = | { readonly kind: 'git', readonly url: string, readonly tag: string }
@@ -38,7 +31,7 @@ export function parseThemeSpec(text: string): ThemeSpec {
   if (text.startsWith(FILE_PREFIX)) {
     const filePath = text.slice(FILE_PREFIX.length)
     if (filePath === '') {
-      throw new ThemeSpecError(`theme spec has no path: ${text}`, 'unsupported-spec')
+      throw new ThemeSpecError(`theme spec has no path: ${text} (fix: write file:<path>)`, 'unsupported-spec')
     }
     return { kind: 'file', path: filePath }
   }
@@ -60,7 +53,7 @@ export function parseThemeSpec(text: string): ThemeSpec {
     throw new ThemeSpecError(`semver ranges (#semver:) are not allowed in the theme spec: ${text} (fix: write a single tag)`, 'semver-range')
   }
   if (!isSemverTag(tag)) {
-    throw new ThemeSpecError(`invalid tag format in the theme spec: ${tag} in ${text} (e.g. 1.2.3 or v1.2.3)`, 'tag-format')
+    throw new ThemeSpecError(`invalid tag format in the theme spec: ${tag} in ${text} (fix: write a version tag such as 1.2.3 or v1.2.3)`, 'tag-format')
   }
 
   const url = text.slice('git+'.length, hashIndex)

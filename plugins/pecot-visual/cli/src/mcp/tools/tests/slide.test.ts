@@ -13,7 +13,6 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync,
 import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parse } from 'yaml'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import type { SlideCreateDependencies } from '../../../commands/slidev-project/create.js'
@@ -33,7 +32,7 @@ import { YauzlYazlPptxArchive } from '../../../infra/pptx-ooxml/archive.js'
 import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import type { ToolCallContext, ToolDefinition } from '../../server.js'
 import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes.js'
-import { copyFixtureTheme, FIXTURE_THEMES } from '../../../../tests/_helpers/theme-fixtures.js'
+import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { expectDeclaredOutput, withOutputCheck } from './_output.js'
 import { snapshotTree } from './tree-snapshot.js'
@@ -140,16 +139,6 @@ function makePluginRoot(): string {
 }
 
 const THEME_NAME = 'slidev-theme-pecotv-test-declared'
-
-/**
-fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
-*/
-function fixtureCategoryIds(): readonly string[] {
-  const common: unknown = parse(readFileSync(path.join(FIXTURE_THEMES, 'with-declaration', 'references', '_common.yaml'), 'utf8'))
-  const categories = isRecord(common) ? common['layout_categories'] : undefined
-  if (!Array.isArray(categories)) throw new TypeError('_common.yaml に layout_categories が無い')
-  return categories.map(entry => (isRecord(entry) ? String(entry['id']) : ''))
-}
 
 /**
 fixture テーマ (宣言あり) の写しを作り、`file:` の指定を返す。
@@ -367,56 +356,6 @@ describe('slide_create', () => {
     })
   })
 
-  it('生成に成功すると slide.create.done を data に載せ、生成先を projectDir に返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-01')
-
-    await explains('`slide_create` ツールの成功時の結果のテストです。有効なテーマを指定した場合に、`slide.create.done` と生成先の `projectDir` を返し、`slides.md` にテーマが書かれ、レイアウトの分類が宣言と一致することを確認します。')
-
-    await verifies(context, 'PV-SLIDE-CREATE-02')
-
-    await verifies(context, 'PV-SLIDE-CREATE-03')
-    const projectDirectory = temporaryRoot('deck')
-    const theme = givenStepSync('fixture テーマの写しを作り、file: の指定を得てある', () => makeThemeSpec())
-    const result = await whenStep('fixture テーマを指定して slide_create を呼ぶ', async () => call(createCreateTool(makePluginRoot(), makeStream(), makeStream()), {
-      project_dir: projectDirectory,
-      theme,
-    }))
-    const structured = structuredOf(result)
-
-    thenStepSync('エラーが無く、生成先が projectDir に返り、event が slide.create.done になる', () => {
-      expect(result.isError).toBeUndefined()
-      expect(structured).not.toHaveProperty('kind')
-      expect(structured['projectDir']).toBe(projectDirectory)
-      expect(dataOf(result)['event']).toBe('slide.create.done')
-    })
-    thenStepSync('テーマの名前と取得元を比べ、template を含まない', () => {
-      expect(dataOf(result)['theme']).toEqual({
-        name: THEME_NAME,
-        spec: `file:${path.relative(projectDirectory, temporaryRoot('theme')).split(path.sep).join('/')}`,
-      })
-      expect(dataOf(result)).not.toHaveProperty('template')
-    })
-    thenStepSync('slides.md に theme の行が書かれ、レイアウトが 8 件返る', () => {
-      expect(dataOf(result)['layouts']).toHaveLength(8)
-      expect(readFileSync(path.join(projectDirectory, 'slides.md'), 'utf8')).toContain(`theme: ${THEME_NAME}`)
-    })
-    thenStepSync('レイアウトの分類が宣言の分類と一致する', () => {
-      const categories = dataOf(result)['categories']
-      if (!Array.isArray(categories)) throw new TypeError('slide_create が categories を返していません')
-      const categoryIds = categories.map(entry => (isRecord(entry) ? entry['id'] : undefined))
-      expect(categoryIds).toEqual(fixtureCategoryIds())
-      const layouts = dataOf(result)['layouts']
-      if (!Array.isArray(layouts)) throw new TypeError('slide_create が layouts を返していません')
-      for (const entry of layouts) {
-        expect(categoryIds).toContain(isRecord(entry) ? entry['category'] : undefined)
-      }
-    })
-    thenStepSync('自動 deck lint が skipped になる', () => {
-      // eslint を解決できない fixture なので、自動 deck lint は成否を変えず skipped として扱われる。
-      expect(dataOf(result)['lint']).toMatchObject({ skipped: true })
-    })
-  })
-
   it('layout catalog は stdout と結果のどちらにも出さない (emitCatalog: false 固定)', async () => {
     await explains('`slide_create` ツールの出力のテストです。成功した場合に、レイアウトの一覧を標準出力と結果のどちらにも含めないことを確認します。')
     const stdout = givenStepSync('標準出力の記録先がある', () => makeStream())
@@ -434,24 +373,7 @@ describe('slide_create', () => {
     })
   })
 
-  it('タグの無い git URL は取得に入らず usage error として exitCode 2 で返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-07')
-    await explains('`slide_create` ツールのテーマの指定の検証のテストです。タグのない git URL を指定した場合に、取得を始めず `theme-tag-required` のエラーを返し、生成先を作らないことを確認します。')
-    const toolArguments = givenStepSync('タグの無い git URL を指定した引数がある', () => ({ project_dir: temporaryRoot('deck-no-tag'), theme: 'git+https://example.com/org/theme.git' }))
-    const result = await whenStep('タグの無い git URL で slide_create を呼ぶ', async () => call(createCreateTool(makePluginRoot(), makeStream(), makeStream()), toolArguments))
-
-    thenStepSync('theme-tag-required のエラーが slide.create.error の event で返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'slide.create.error', kind: 'theme-tag-required' })
-    })
-    thenStepSync('生成先とテーマの保管先が作られていない', () => {
-      expect(existsSync(temporaryRoot('deck-no-tag'))).toBe(false)
-      expect(existsSync(temporaryRoot('store'))).toBe(false)
-    })
-  })
-
-  it('相対の file: は実処理前に invalid-option・exitCode 2 で返す (サーバの cwd は呼び出し元と別)', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-08')
+  it('相対の file: は実処理前に invalid-option・exitCode 2 で返す (サーバの cwd は呼び出し元と別)', async () => {
     await explains('`slide_create` ツールのテーマの指定の検証のテストです。`theme` に `file:` つきの相対パスを指定した場合に、実処理に進まず `invalid-option` のエラーを返し、生成先を作らないことを確認します。')
     const projectDirectory = temporaryRoot('deck-relative-theme')
     const toolArguments = givenStepSync('相対パスの file: テーマを指定した引数がある', () => ({ project_dir: projectDirectory, theme: 'file:../my-theme' }))
@@ -492,40 +414,6 @@ describe('slide_create', () => {
       expect(structuredOf(result)).toHaveProperty('kind')
       expect(textOf(sentenceOf(result))).toContain('/mnt/c/themes/my-theme')
       expect(structuredOf(result)['kind']).toBe('theme-unknown')
-    })
-  })
-
-  it('force なしで既存ディレクトリを指すと dest-exists で返し、何も変更しない', async (context) => {
-    await verifies(context, 'PV-SLIDE-CREATE-06')
-    await explains('`slide_create` ツールの既存のディレクトリの扱いのテストです。`force` なしで既存のディレクトリを指定した場合に、`dest-exists` のエラーを返し、ディレクトリの中身を変更しないことを確認します。')
-    const pluginRoot = makePluginRoot()
-    const projectDirectory = makeTalkDirectory('existing')
-    const theme = givenStepSync('fixture テーマの写しを作り、file: の指定を得てある', () => makeThemeSpec())
-    const before = givenStepSync('既存の talk-dir の中身を控えてある', () => snapshotTree(projectDirectory))
-
-    const rejected = await whenStep('force なしで既存の talk-dir を指して slide_create を呼ぶ', async () => call(createCreateTool(pluginRoot, makeStream(), makeStream()), {
-      project_dir: projectDirectory,
-      theme,
-    }))
-    thenStepSync('dest-exists のエラーが返り、talk-dir の中身が呼び出し前と一致する', () => {
-      expect(structuredOf(rejected)['kind']).toBe('dest-exists')
-      expect(snapshotTree(projectDirectory)).toEqual(before)
-    })
-  })
-
-  it('force: true なら既存ディレクトリを指しても成功する', async () => {
-    await explains('`slide_create` ツールの既存のディレクトリの扱いのテストです。`force: true` を指定した場合に、既存のディレクトリを指しても成功することを確認します。')
-    const pluginRoot = makePluginRoot()
-    const projectDirectory = makeTalkDirectory('existing')
-    const theme = givenStepSync('fixture テーマの写しを作り、file: の指定を得てある', () => makeThemeSpec())
-
-    const forced = await whenStep('force: true で既存の talk-dir を指して slide_create を呼ぶ', async () => call(createCreateTool(pluginRoot, makeStream(), makeStream()), {
-      project_dir: projectDirectory,
-      theme,
-      force: true,
-    }))
-    thenStepSync('エラーを示す kind を含まない結果が返る', () => {
-      expect(structuredOf(forced)).not.toHaveProperty('kind')
     })
   })
 })

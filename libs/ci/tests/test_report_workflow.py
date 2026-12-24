@@ -185,14 +185,13 @@ def test_concurrency_waits_per_side_without_cancelling() -> None:
 
 @allure.title("環境変数は ci.yml と同じ値にし、側ごとの URL は 1 か所だけに書く")
 def test_env_matches_ci_and_holds_side_urls_once() -> None:
-    """`test-report.yml` の環境変数のテストです。`PECOT_NX_CI` と `PECOTV_E2E_CEILING_SCALE` が `ci.yml` の値と一致することを確認します。開発版とリリース版のサイトの URL は、1 つずつだけ書かれています。"""
+    """`test-report.yml` の環境変数のテストです。`PECOT_NX_CI` が `ci.yml` の値と一致することを確認します。開発版とリリース版のサイトの URL は、1 つずつだけ書かれています。"""
     with given_step("test-report.yml と ci.yml がある"):
         pass
     with when_step("test-report.yml と ci.yml の env を読む"):
         env, ci_env = _load(_REPORT)["env"], _load(_CI)["env"]
     with then_step("env は ci.yml と同じ値になり、側ごとの URL は 1 回ずつだけ書かれる"):
-        for key in ("PECOT_NX_CI", "PECOTV_E2E_CEILING_SCALE"):
-            assert env[key] == ci_env[key], key
+        assert env["PECOT_NX_CI"] == ci_env["PECOT_NX_CI"]
         assert env["DEV_SITE_URL"] == _DEV_URL
         assert env["RELEASE_SITE_URL"] == _RELEASE_URL
         assert _REPORT.read_text(encoding="utf-8").count("pecotcraft.github.io") == 2

@@ -1,8 +1,4 @@
-// テーマの置き場（ThemeStore）の純粋な計算。
-//
-// 置き場は `${storeRoot}/<sha256(url) の先頭 16 桁>/<タグ>/` で、中に `package/`（取得物）と `stamp.json` を置く。
-// 取得そのもの（git・pnpm・patch の子プロセス）は infra/slidev-theme/store.ts が行う。
-// ここには、パスの決め方、stamp の形、再利用の判定に使う inputsHash、git の失敗の分け方を置く。
+// テーマの置き場（ThemeStore）のパス・stamp・git の失敗の分類の計算。取得は infra/slidev-theme/store.ts が行う。
 
 import { createHash } from 'node:crypto'
 import path from 'node:path'
@@ -129,7 +125,7 @@ export function gitFailureAdvice(kind: GitFailureKind, spec: Readonly<ThemeStore
       return `tag not found in the theme source ${spec.url}: ${spec.tag} (fix: check the tag name; branch names are not accepted)`
     }
     case 'unknown': {
-      return `git could not fetch the theme source: ${spec.url}`
+      return `git could not fetch the theme source: ${spec.url} (fix: check that the URL is a git repository that you can access)`
     }
   }
 }

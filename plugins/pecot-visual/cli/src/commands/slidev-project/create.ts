@@ -1,9 +1,5 @@
-// slide_create ツールの実装。テンプレートはコピーしない。
-// 次の順に実行する。
-// テーマの指定の解釈 → テーマの取得 → 宣言の読み取り → レイアウトの参照と分類の読み取り。
-// 続けて、生成先の確認 → slides.md と package.json の生成 → 初期ページ → public/slides。
-// その後、vite.config.ts と start.mjs の生成 → node_modules の組み立て（実ディレクトリと項目ごとの相対 symlink）。
-// 組み立ては同じ親の下の一時 dir で行い、最後に入れ替える。失敗したら一時 dir を消す。
+// slide_create ツールの実装。
+// 同じ親ディレクトリの一時ディレクトリで組み立て、最後に入れ替える。どこで失敗しても、既存の生成先を変更しない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import type { FailureReason } from '../../domain/_shared/failure-kind.js'
@@ -17,6 +13,7 @@ import { SlideCreateRuntimeError, SlideCreateUsageError } from '../../domain/sli
 import { buildInitialPages, nameToTitle } from '../../domain/slidev-project/initial-pages.js'
 import { talkPackageJsonSource } from '../../domain/slidev-project/package-json.js'
 import { slidesMdSource } from '../../domain/slidev-project/slides-md.js'
+import type { NodeModulesThemeLink } from '../../domain/slidev-project/sync.js'
 import { LINK_COLOR_OMITTED_WARNING } from '../../domain/slidev-project/warnings.js'
 import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
@@ -32,7 +29,9 @@ import { pluginDependencyRoot, themeStoreRoot } from '../../infra/_shared/depend
 import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import {
   assertDependencyRootAvailable,
+  isInsideDirectory,
   linkNodeModules,
+  replaceTalkDirectory,
   setupPublicSlides,
   talkDirectoryExists,
   writeGeneratedFiles,
@@ -114,14 +113,10 @@ export interface SlideCreateRun extends SlideCreateResultSummary {
   readonly warnings: readonly string[]
 }
 
-export { SlideCreateUsageError } from '../../domain/slidev-project/errors.js'
-
 /**
 テーマを取得し、talk-dir を生成する。
 
-生成は生成先と同じ親の下の一時 dir で組み立て、最後に入れ替える。
-`force` で既存の生成先があっても、取得・生成のどこで失敗しても、既存は消えない。
-失敗したら一時 dir を消す。取得中の警告は、失敗の前に出たものも stderr へ流す。
+取得中の警告は、失敗の前に出たものも stderr へ流す。
 */
 export async function runSlideCreate(
   projectDirectory: string,
@@ -143,6 +138,29 @@ export async function runSlideCreate(
 
 async function makeDirectory(directory: string): Promise<void> {
   await mkdir(directory, { recursive: true })
+}
+
+// 既存の生成先を置き換えると、その中にあるテーマも失われる。
+async function assertThemeOutside(projectDirectory: string, themeDirectory: string): Promise<void> {
+  if (!await isInsideDirectory(projectDirectory, themeDirectory)) return
+  throw new SlideCreateUsageError(
+    `the theme is inside project_dir, and overwriting project_dir would delete it: ${themeDirectory}`
+    + ' (fix: move the theme out of project_dir, or specify another project_dir)',
+    'invalid-option',
+  )
+}
+
+async function linkTheme(talkDirectory: string, dependencyRoot: string, theme: NodeModulesThemeLink): Promise<void> {
+  try {
+    await linkNodeModules(talkDirectory, dependencyRoot, [theme])
+  }
+  catch (error: unknown) {
+    if (error instanceof SlideCreateRuntimeError) throw error
+    throw new SlideCreateRuntimeError(
+      `linking node_modules failed: ${formatError(error)} (fix: specify a project_dir on a writable file system that supports symbolic links)`,
+      'symlink-failed',
+    )
+  }
 }
 
 async function generateTalk(
@@ -170,6 +188,7 @@ async function generateTalk(
       'dest-exists',
     )
   }
+  if (destination.exists && spec.kind === 'file') await assertThemeOutside(projectAbsolute, spec.path)
   await dependencies.prepareRuntime?.()
   const dependencyRoot = dependencies.dependencyRoot ?? dependencies.pluginRoot
   assertDependencyRootAvailable(dependencyRoot)
@@ -225,15 +244,23 @@ async function generateTalk(
     await setupPublicSlides(staging)
     await writeGeneratedFiles(staging, { themeName: fetched.name })
     // node_modules の相対 symlink は親ごと同じ位置に入れ替わるため、入れ替え後も同じ先を指す。
-    await linkNodeModules(staging, dependencyRoot, [{ name: fetched.name, directory: fetched.directory }])
+    await linkTheme(staging, dependencyRoot, { name: fetched.name, directory: fetched.directory })
     dependencies.signal?.throwIfAborted()
-    // 組み立てが済んでから、既存の生成先 (force) を外して入れ替える。
-    if (destination.exists) await rm(projectAbsolute, { recursive: true, force: true })
-    await rename(staging, projectAbsolute)
+    if (destination.exists) {
+      const leftover = await replaceTalkDirectory(staging, projectAbsolute)
+      if (leftover !== undefined) warnings.push(`the previous talk-dir could not be deleted: ${leftover} (fix: delete it)`)
+    }
+    else {
+      await rename(staging, projectAbsolute)
+    }
   }
   catch (error: unknown) {
     await rm(staging, { recursive: true, force: true })
-    throw error
+    if (dependencies.signal?.aborted === true || error instanceof SlideCreateRuntimeError) throw error
+    throw new SlideCreateRuntimeError(
+      `creating the talk-dir failed: ${formatError(error)} (fix: specify a project_dir in a directory that you can write to)`,
+      'copy-failed',
+    )
   }
 
   return {
@@ -290,6 +317,10 @@ export function errorToReason(error: unknown): FailureReason {
   if (error instanceof SlideCreateUsageError) return error.reason
   if (error instanceof SlideCreateRuntimeError) return error.reason
   return themeErrorReason(error) ?? 'unknown'
+}
+
+function formatError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 export function slideCreateDefaultDependencies(): SlideCreateDependencies {
