@@ -16,8 +16,8 @@ describe('toolNameViolations', () => {
 
   it.for([
     { label: 'ハイフンを含む 1 語', name: 'create-branch', reason: 'has 1 word; a tool name is \'<group>_<verb>\'; \'create-branch\' is not a verb in COMMAND_VERBS' },
-    { label: 'ハイフンを含む 2 語目の動詞', name: 'project_set-repo', reason: '\'set-repo\' is not a verb in COMMAND_VERBS' },
-    { label: '一覧に無い 2 語のグループ', name: 'project_set_repo', reason: '\'project_set\' is not a group in COMMAND_GROUPS; \'repo\' is not a verb in COMMAND_VERBS' },
+    { label: 'ハイフンを含む 2 語目の動詞', name: 'project_get-repo', reason: '\'get-repo\' is not a verb in COMMAND_VERBS' },
+    { label: '一覧に無い 2 語のグループ', name: 'project_get_repo', reason: '\'project_get\' is not a group in COMMAND_GROUPS; \'repo\' is not a verb in COMMAND_VERBS' },
     { label: '一覧に無いグループ', name: 'dependabot_show', reason: '\'dependabot\' is not a group in COMMAND_GROUPS' },
     { label: '語彙に無い動詞', name: 'issue_read', reason: '\'read\' is not a verb in COMMAND_VERBS' },
     { label: 'グループと動詞の取り違え', name: 'create_issue', reason: '\'create\' is not a group in COMMAND_GROUPS; \'issue\' is not a verb in COMMAND_VERBS' },

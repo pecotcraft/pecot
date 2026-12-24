@@ -100,18 +100,6 @@
           "meaning": "Markdown を GitHub の描画で HTML のページにする"
         },
         {
-          "word": "set",
-          "meaning": "設定のキーに値を入れる"
-        },
-        {
-          "word": "unset",
-          "meaning": "設定のキーの値を消す"
-        },
-        {
-          "word": "link",
-          "meaning": "リポジトリをプロジェクトにつなぐ"
-        },
-        {
           "word": "activate",
           "meaning": "使うプロジェクトを切り替える"
         },
@@ -2367,7 +2355,7 @@
     {
       "id": "PW-PROJECT-ACTIVATE",
       "name": "project_activate",
-      "description": "Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config",
+      "description": "Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config. To change repositories or aggregation_repo, edit the config file directly",
       "surfaces": {
         "mcp": {
           "tool": "project_activate"
@@ -2827,7 +2815,7 @@
     {
       "id": "PW-PROJECT-GET",
       "name": "project_get",
-      "description": "Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches",
+      "description": "Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project, its registered repositories with their branches, and the path of the config file",
       "surfaces": {
         "mcp": {
           "tool": "project_get"
@@ -2937,6 +2925,10 @@
                 "additionalProperties": false
               }
             },
+            "configPath": {
+              "description": "Absolute path of the project config file (only when key was not given)",
+              "type": "string"
+            },
             "kind": {
               "type": "string",
               "description": "Failure kind (failure only)"
@@ -2961,110 +2953,6 @@
         },
         "annotations": {
           "readOnlyHint": true
-        }
-      }
-    },
-    {
-      "id": "PW-PROJECT-LINK",
-      "name": "project_link",
-      "description": "Add or update a repository in the project config. It does not link the repository to the board on GitHub; do that with the project-link operation of github-ops",
-      "surfaces": {
-        "mcp": {
-          "tool": "project_link"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "develop_branch": {
-            "type": "string",
-            "description": "Development branch name"
-          },
-          "release_branch": {
-            "type": "string",
-            "description": "Release branch name"
-          },
-          "repo": {
-            "type": "string",
-            "description": "Repository name in owner/repo form"
-          }
-        },
-        "required": [
-          "repo"
-        ],
-        "additionalProperties": false
-      },
-      "mcp": {
-        "title": "Link repository to project",
-        "output": {
-          "type": "object",
-          "properties": {
-            "repository": {
-              "type": "string",
-              "description": "Repository in owner/repo form"
-            },
-            "projectNumber": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991,
-              "description": "Number of the active project"
-            },
-            "change": {
-              "type": "string",
-              "enum": [
-                "create",
-                "update"
-              ],
-              "description": "create: the repository was added to the config; update: its entry was changed"
-            },
-            "configPath": {
-              "type": "string",
-              "description": "Path of the project config file"
-            },
-            "kind": {
-              "type": "string",
-              "description": "Failure kind (failure only)"
-            },
-            "detail": {
-              "type": "string",
-              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
-            },
-            "log": {
-              "type": "string",
-              "description": "Raw output of a child process (failure only; omitted when not captured)"
-            },
-            "warnings": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
-            }
-          },
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "repository",
-                "projectNumber",
-                "change",
-                "configPath"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ]
-        },
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": true,
-          "idempotentHint": true
         }
       }
     },
@@ -3159,220 +3047,6 @@
         },
         "annotations": {
           "readOnlyHint": true
-        }
-      }
-    },
-    {
-      "id": "PW-PROJECT-SET",
-      "name": "project_set",
-      "description": "Set a key of the project config (aggregation_repo: the Epic aggregation repository)",
-      "surfaces": {
-        "mcp": {
-          "tool": "project_set"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "aggregation_repo"
-            ],
-            "description": "Key of the project config (aggregation_repo: the Epic aggregation repository)"
-          },
-          "value": {
-            "type": "string",
-            "description": "Aggregation repository (owner/repo form)"
-          },
-          "yes": {
-            "type": "boolean",
-            "default": false,
-            "description": "Overwrite an existing value without confirmation (a warning goes to stderr)"
-          }
-        },
-        "required": [
-          "key",
-          "value"
-        ],
-        "additionalProperties": false
-      },
-      "mcp": {
-        "title": "Set project config",
-        "output": {
-          "type": "object",
-          "properties": {
-            "key": {
-              "type": "string",
-              "enum": [
-                "aggregation_repo"
-              ],
-              "description": "Key of the project config"
-            },
-            "value": {
-              "type": "string",
-              "description": "Value of the key after the command"
-            },
-            "previous": {
-              "description": "Value before the command (omitted when the key was not set)",
-              "type": "string"
-            },
-            "change": {
-              "type": "string",
-              "enum": [
-                "create",
-                "update",
-                "unchanged"
-              ],
-              "description": "create: the key was not set; update: its value was replaced; unchanged: it already had the value"
-            },
-            "configPath": {
-              "type": "string",
-              "description": "Path of the project config file"
-            },
-            "kind": {
-              "type": "string",
-              "description": "Failure kind (failure only)"
-            },
-            "detail": {
-              "type": "string",
-              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
-            },
-            "log": {
-              "type": "string",
-              "description": "Raw output of a child process (failure only; omitted when not captured)"
-            },
-            "warnings": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
-            }
-          },
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "key",
-                "value",
-                "change",
-                "configPath"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ]
-        },
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": true,
-          "idempotentHint": true
-        }
-      }
-    },
-    {
-      "id": "PW-PROJECT-UNSET",
-      "name": "project_unset",
-      "description": "Clear a key of the project config; without aggregation_repo, creating an Epic needs the target repository given explicitly",
-      "surfaces": {
-        "mcp": {
-          "tool": "project_unset"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "aggregation_repo"
-            ],
-            "description": "Key of the project config (aggregation_repo: the Epic aggregation repository)"
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "additionalProperties": false
-      },
-      "mcp": {
-        "title": "Clear project config",
-        "output": {
-          "type": "object",
-          "properties": {
-            "key": {
-              "type": "string",
-              "enum": [
-                "aggregation_repo"
-              ],
-              "description": "Key of the project config"
-            },
-            "previous": {
-              "description": "Value before the command (omitted when the key was not set)",
-              "type": "string"
-            },
-            "change": {
-              "type": "string",
-              "enum": [
-                "delete",
-                "unchanged"
-              ],
-              "description": "delete: the key was cleared; unchanged: it was not set"
-            },
-            "configPath": {
-              "type": "string",
-              "description": "Path of the project config file"
-            },
-            "kind": {
-              "type": "string",
-              "description": "Failure kind (failure only)"
-            },
-            "detail": {
-              "type": "string",
-              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
-            },
-            "log": {
-              "type": "string",
-              "description": "Raw output of a child process (failure only; omitted when not captured)"
-            },
-            "warnings": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
-            }
-          },
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "key",
-                "change",
-                "configPath"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ]
-        },
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": true,
-          "idempotentHint": true
         }
       }
     },

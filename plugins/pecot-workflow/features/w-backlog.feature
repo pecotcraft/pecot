@@ -81,3 +81,6 @@ Feature: w-backlog
         pattern: '"tool":"mcp__github__projects_write"(?=[^\n]*(278717f8|Backlog))'
         ---
         """
+
+  @req-w-backlog-002
+  Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける

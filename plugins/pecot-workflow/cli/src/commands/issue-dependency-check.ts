@@ -130,7 +130,7 @@ interface ExpectedColumn {
 }
 
 // 付け外しの後の前提で判定し、待つ側の列の行き先を返す。前提の事実が足りなければ、読み取りを求める
-function expectedColumn(after: Readonly<After>, reads: ParsedReads, developmentBranch: string | undefined): ExpectedColumn {
+function expectedColumn(after: Readonly<After>, reads: ParsedReads, config: ProjectConfig | undefined): ExpectedColumn {
   const { board, cards } = reads
   const problems: CheckProblem[] = []
   if (cards === undefined) problems.push(unreadProblem('reads.project_items', 'read the cards with projects_list (method list_project_items) to decide the column of the waiting Issue'))
@@ -153,15 +153,15 @@ function expectedColumn(after: Readonly<After>, reads: ParsedReads, developmentB
   }
   if (problems.length > 0) return { problems, warnings: [] }
   const target = issueFactsOf(after.issue, cards.get(issueReferenceKey(after.target)), columnNames(board), workKindOf(after.issue.title))
-  const judged = judgeMove({ target, prerequisites, hasPrerequisites: after.hasPrerequisites, board, pullRequests: reads.pullRequests, developmentBranch })
-  return describeMove(judged, board, displayReference(after.target, after.target.repository))
+  const judged = judgeMove({ target, prerequisites, hasPrerequisites: after.hasPrerequisites, board, pullRequests: reads.pullRequests, developmentBranch: developmentBranchOf(config, after.target.repository) })
+  return describeMove(judged, board, displayReference(after.target, after.target.repository), config)
 }
 
-function describeMove(judged: ReturnType<typeof judgeMove>, board: BoardShape, name: string): ExpectedColumn {
+function describeMove(judged: ReturnType<typeof judgeMove>, board: BoardShape, name: string, config: ProjectConfig | undefined): ExpectedColumn {
   const { move } = judged
   const warnings: string[] = []
   if (judged.stackUndecided !== undefined) {
-    warnings.push(`whether ${name} can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided)}; keep its column, or move it by the pecot rules`)
+    warnings.push(`whether ${name} can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided, config)}; keep its column, or move it by the pecot rules`)
     return { problems: [], warnings }
   }
   if (move === undefined) return { problems: [], warnings }
@@ -242,7 +242,7 @@ function checkChange(output: Readonly<Output>, input: Readonly<CheckInput>, conf
       added: undefined,
     }
   }
-  const expected = expectedColumn(after, reads, developmentBranchOf(config, target.repository))
+  const expected = expectedColumn(after, reads, config)
   return { problems: [...problems, ...expected.problems], warnings: [...warnings, ...expected.warnings], expectedStatus: expected.status, body: changed }
 }
 

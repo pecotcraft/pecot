@@ -108,7 +108,7 @@ describe('branch_check の設定と入力の誤り', () => {
     })
     const text = await whenStep('branch_check を呼ぶ', () => textOf({ reads: READY }))
     thenStepSync('develop_branch の設定か base の指定を求める文が返る', () => {
-      expect(text).toBe('base: develop_branch is not set for acme/demo in the project config: set it with project_link, or give base')
+      expect(text).toMatch(/^base: develop_branch is not set for acme\/demo: add "develop_branch" to the entry of acme\/demo in repositories of \/.+\.json, or give base$/u)
     })
   })
 

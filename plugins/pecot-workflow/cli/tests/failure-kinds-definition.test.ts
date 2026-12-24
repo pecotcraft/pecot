@@ -13,7 +13,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { TOOLS } from '../src/commands/registry.js'
 import { interfaceIdOf } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { compareStrings } from '@pecot/workflow-core/domain/python-format.js'
-import { collectReturnedKinds, type ReturnedKind } from './_helpers/returned-kinds.js'
+import { collectReturnedKinds } from './_helpers/returned-kinds.js'
 
 const AUTHORED = path.resolve(import.meta.dirname, '../../interface/authored.yaml')
 // FAILURE_KINDS を共有する actions の定義書
@@ -33,16 +33,6 @@ const FROM_SERVER: ReadonlySet<string> = new Set(['session-directory-unresolved'
 
 // MCP のサーバがどのツールでも返す名前。想定外の例外・入力の検証の誤りと、サーバがツールの外で返す名前
 const UNIVERSAL: readonly string[] = ['other', 'invalid-input', ...FROM_SERVER]
-
-// 型からは返りうるが、引数の値や呼ぶ順で実際には返らない所（ファイル・名前・項目）
-const UNREACHABLE: readonly { readonly file: string, readonly kinds: readonly string[], readonly ids: readonly string[] }[] = [
-  // キーごとの操作の表のうち、値を確かめるのは set だけ
-  { file: 'project.ts', kinds: ['invalid-input'], ids: ['PW-PROJECT-GET', 'PW-PROJECT-UNSET'] },
-]
-
-function isUnreachable(id: string, { kind, at }: ReturnedKind): boolean {
-  return UNREACHABLE.some(row => at.startsWith(`${row.file}:`) && row.kinds.includes(kind) && row.ids.includes(id))
-}
 
 // 例外のクラスから決まる名前。どのツールが投げうるかは、ソースからたどれない
 const KINDS_FROM_EXCEPTIONS: ReadonlySet<string> = new Set([...KIND_BY_CLASS.map(([, kind]) => kind), 'other'])
@@ -97,22 +87,11 @@ describe('項目ごとの exit_status', () => {
   it('ツールが stopWith・CommandExit に渡す名前を、その項目が持つ', async () => {
     await explains('定義書の項目ごとの `exit_status` のテストです。ツールが `stopWith` や `CommandExit` に渡す失敗の名前が、対応する項目の `exit_status` に含まれることを確認します。')
     const sourceReturned = givenStepSync('ツールが stopWith・CommandExit に渡す名前がある', () => returned)
-    const missing = whenStepSync('項目が持たない失敗の名前を集める', () => [...sourceReturned].flatMap(([id, kinds]) => [...new Set(kinds.filter(returnedKind => !isUnreachable(id, returnedKind)).map(({ kind }) => kind))]
+    const missing = whenStepSync('項目が持たない失敗の名前を集める', () => [...sourceReturned].flatMap(([id, kinds]) => [...new Set(kinds.map(({ kind }) => kind))]
       .filter(kind => !kindsOf(id).has(kind))
       .map(kind => `${id} ${kind}`)))
     thenStepSync('持たない名前が無い', () => {
       expect(missing.toSorted(compareStrings)).toEqual([])
-    })
-  })
-
-  it('返らないとみなす箇所は、どれもソースに残っている', async () => {
-    await explains('定義書の項目ごとの `exit_status` のテストです。実際には返らないものとして除外している箇所が、いずれもソースに実在し、古くなっていないことを確認します。')
-    const unreachable = givenStepSync('実際には返らないものとして除外している箇所がある', () => UNREACHABLE)
-    const stale = whenStepSync('ソースに残っていない除外の箇所を集める', () => unreachable.flatMap(row => row.ids.flatMap(id => row.kinds
-      .filter(kind => (returned.get(id) ?? []).every(returnedKind => returnedKind.kind !== kind || !isUnreachable(id, returnedKind)))
-      .map(kind => `${row.file} ${id} ${kind}`))))
-    thenStepSync('古い箇所が無い', () => {
-      expect(stale).toEqual([])
     })
   })
 

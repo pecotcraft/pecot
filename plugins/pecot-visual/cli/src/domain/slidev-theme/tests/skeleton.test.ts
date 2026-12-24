@@ -47,32 +47,6 @@ describe('extractSkeleton', () => {
     })
   })
 
-  it('examples より前にある frontmatter のブロックは、雛形として取り出さない', async () => {
-    await explains('参照から雛形を取り出す `extractSkeleton` のテストです。`props` の説明の中に `frontmatter` の例がある場合に、`examples` の中の雛形だけを取り出すことを確認します。')
-    // props の説明などに書かれた例を雛形として書き出すと、examples の内容と食い違う。
-    const reference = [
-      'props:',
-      '  title:',
-      '    note: |',
-      '      frontmatter: |',
-      '      ---',
-      '      layout: 説明の中の例',
-      '      ---',
-      'examples:',
-      '  - name: 基本',
-      '    frontmatter: |',
-      '      ---',
-      '      layout: sample',
-      '      ---',
-    ].join('\n')
-
-    const input = givenStepSync('props の説明の中に frontmatter の例を含む参照がある', () => reference)
-    const actual = whenStepSync('参照から雛形を取り出す', () => extractSkeleton(input))
-    thenStepSync('examples の中の雛形だけが返る', () => {
-      expect(actual).toBe('---\nlayout: sample\n---\n')
-    })
-  })
-
   it('examples を持たない参照は undefined を返す', async () => {
     await explains('参照から雛形を取り出す `extractSkeleton` のテストです。`examples` が存在せず、ほかの場所に `frontmatter` のブロックがある場合に、`undefined` を返すことを確認します。')
     const reference = givenStepSync('examples を持たず、ほかの場所に frontmatter のブロックを含む参照がある', () => 'props:\n  title:\n    frontmatter: |\n      ---\n      layout: sample\n      ---\n')
@@ -83,23 +57,25 @@ describe('extractSkeleton', () => {
     })
   })
 
-  it('値の途中にある frontmatter の文字列には反応せず、行頭の frontmatter だけを雛形にする', async () => {
-    await explains('参照から雛形を取り出す `extractSkeleton` のテストです。`codeSrc` の値に `sample-frontmatter.yaml` のように `frontmatter` を含む場合に、行頭の `frontmatter:` のブロックだけを取り出すことを確認します。')
-    // media-right-code.yaml の codeSrc: .../sample-frontmatter.yaml と同じ形。
-    const reference = [
-      'examples:',
-      '  - name: コード',
-      '    codeSrc: /slides/code/sample-frontmatter.yaml',
-      '    frontmatter: |',
-      '      ---',
-      '      layout: media-right-code',
-      '      ---',
-    ].join('\n')
-
-    const input = givenStepSync('値の途中の行に frontmatter を含む参照がある', () => reference)
+  it.each([
+    { form: 'frontmatter: |- で記述した', reference: 'examples:\n  - name: 基本\n    frontmatter: |-\n      ---\n      layout: sample\n      ---\n' },
+    { form: '改行が CRLF の', reference: 'examples:\r\n  - name: 基本\r\n    frontmatter: |\r\n      ---\r\n      layout: sample\r\n      ---\r\n' },
+    { form: '1 件目の例に frontmatter が無い', reference: 'examples:\n  - name: 説明だけ\n  - name: 基本\n    frontmatter: |\n      ---\n      layout: sample\n      ---\n' },
+  ])('$form 参照からも、雛形を取り出す', async ({ reference }) => {
+    await explains('参照から雛形を取り出す `extractSkeleton` のテストです。`examples` の YAML の書き方が異なる場合にも、同じ雛形を取り出すことを確認します。')
+    const input = givenStepSync('書き方の異なる examples を持つ参照がある', () => reference)
     const actual = whenStepSync('参照から雛形を取り出す', () => extractSkeleton(input))
-    thenStepSync('行頭の frontmatter のブロックだけが雛形になる', () => {
-      expect(actual).toBe('---\nlayout: media-right-code\n---\n')
+    thenStepSync('改行を LF にそろえた雛形が返る', () => {
+      expect(actual).toBe('---\nlayout: sample\n---\n')
+    })
+  })
+
+  it('雛形のコメントと引用符を、変更せずに残す', async () => {
+    await explains('参照から雛形を取り出す `extractSkeleton` のテストです。雛形の中のコメントと引用符が、変わらずに残ることを確認します。')
+    const input = givenStepSync('コメントと引用符を含む雛形を持つ参照がある', () => 'examples:\n  - name: 基本\n    frontmatter: |\n      ---\n      layout: \'sample\' # 表紙\n      ---\n')
+    const actual = whenStepSync('参照から雛形を取り出す', () => extractSkeleton(input))
+    thenStepSync('コメントと引用符がそのまま残る', () => {
+      expect(actual).toBe('---\nlayout: \'sample\' # 表紙\n---\n')
     })
   })
 })

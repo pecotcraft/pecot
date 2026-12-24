@@ -117,7 +117,7 @@ function judgeItems(items: readonly BoardItem[], context: Readonly<JudgeContext>
     const { readiness, move, stackUndecided } = judgment.judged
     if (readiness === undefined) continue
     if (stackUndecided !== undefined) {
-      const text = describeUnknown(stackUndecidedHint(stackUndecided))
+      const text = describeUnknown(stackUndecidedHint(stackUndecided, context.config))
       texts.set(key, text)
       json.set(key, unknownJson(text))
       continue

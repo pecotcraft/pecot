@@ -127,7 +127,7 @@ function judgedProblems(output: Readonly<Output>, input: Readonly<CheckInput>, q
   const judgment = judgeFromReads({ ref: target, reads, blockedBy: dependencies.reads, board, developmentBranch: developmentBranchOf(query.config, target.repository), column })
   if (judgment.kind === 'unread') return { problems: [...dependencies.problems, ...judgment.problems], warnings: [] }
   const { judged } = judgment
-  if (judged.stackUndecided !== undefined) return { problems: dependencies.problems, warnings: [`whether ${name} can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided)}`] }
+  if (judged.stackUndecided !== undefined) return { problems: dependencies.problems, warnings: [`whether ${name} can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided, query.config)}`] }
   const { move } = judged
   const warnings: string[] = []
   const problems: CheckProblem[] = [...dependencies.problems]

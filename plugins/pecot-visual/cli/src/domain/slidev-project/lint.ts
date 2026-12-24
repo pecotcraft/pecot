@@ -140,7 +140,7 @@ Slidev のプロジェクトのマーカー検証。振り分けは domain/slide
 */
 export async function assertProjectDirectory(
   directory: string,
-  fs: Readonly<SlideLintFsAdapter>,
+  fs: Readonly<Pick<SlideLintFsAdapter, 'projectDirectoryExists' | 'doesSlidesMdExist'>>,
 ): Promise<void> {
   if (!path.isAbsolute(directory)) {
     throw new SlideLintUsageError(
