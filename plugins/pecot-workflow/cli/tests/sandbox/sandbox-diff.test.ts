@@ -192,6 +192,7 @@ function makeRuleset(id: number, repository: string): Ruleset {
       },
       { type: 'merge_queue', parameters: { merge_method: 'SQUASH', max_entries_to_build: 1, grouping_strategy: 'ALLGREEN' } },
       { type: 'code_scanning', parameters: { code_scanning_tools: [{ tool: 'CodeQL', alerts_threshold: 'all' }] } },
+      { type: 'require_secret_scanning_alert_resolution', parameters: { secret_types: ['provider_patterns'] } },
     ],
     node_id: `RRS_${String(id)}`,
     created_at: '2026-11-04T14:35:37.581Z',
@@ -432,11 +433,11 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('code_scanning の規則がテスト環境に存在しなくても、比較の対象にしない', async () => {
-    await explains('ruleset の `code_scanning` の規則の扱いのテストです。テスト環境にこの規則が存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。')
+  it.for(['code_scanning', 'require_secret_scanning_alert_resolution'])('%s の規則がテスト環境に存在しなくても、比較の対象にしない', async (type) => {
+    await explains(`ruleset の \`${type}\` の規則の扱いのテストです。テスト環境にこの規則が存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。`)
     givenStepSync('GitHub のテストダブルの状態を整える', () => {
       scene = setUpScene()
-      scene.sandbox.withoutRule('code_scanning')
+      scene.sandbox.withoutRule(type)
     })
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
     thenStepSync('比較の対象にしない', () => {

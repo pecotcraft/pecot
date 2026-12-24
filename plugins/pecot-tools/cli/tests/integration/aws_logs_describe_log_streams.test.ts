@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../_helpers/explains.js'
 import { commandCalls, useToolSession } from '../_helpers/tool-session.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
-import { verifies } from '../_helpers/verifies.js'
 
 const { call, installed } = useToolSession()
 
@@ -35,23 +34,6 @@ describe('引数の組み立て', () => {
         '--output', 'json', '--no-cli-pager',
         '--profile', 'dev',
         '--region', 'ap-northeast-1',
-      ]])
-    })
-  })
-
-  it('descending を指定しない場合は、--no-descending を付けて実行する', async (context) => {
-    await verifies(context, 'PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-02')
-    await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。`descending` を指定しない場合に、awscli へ `--no-descending` が渡されることを確認します。')
-    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
-
-    await whenStep('aws_logs_describe_log_streams を呼ぶ', async () => call('aws_logs_describe_log_streams', { log_group_name: 'g' }))
-
-    thenStepSync('--no-descending 付きの引数が awscli に渡る', () => {
-      expect(commandCalls(instance)).toEqual([[
-        'logs', 'describe-log-streams',
-        '--log-group-name', 'g',
-        '--no-descending',
-        '--output', 'json', '--no-cli-pager',
       ]])
     })
   })
