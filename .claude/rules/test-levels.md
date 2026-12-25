@@ -19,8 +19,8 @@ paths:
 | 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
 | テストレベル | コンポーネントテスト・コンポーネント統合テスト・システムテスト・システム統合テスト | ISTQB（JSTQB）の Foundation Level シラバス v4.0.1 の「2.2.1 テストレベル」（28 ページ） |
 
-- シナリオごとのテストの選び方と、テストレベルごとの決まりは、plan-clarify.md の同じ名前の節に従う
-  - ファイルは `plugins/pecot-workflow/skills/w-active/references/plan-clarify.md`
+- シナリオごとのテストの選び方と、テストレベルごとの決まりは、feature-files.md の同じ名前の節に従う
+  - ファイルは `plugins/pecot-workflow/skills/w-active/references/feature-files.md`
 - エージェントが指示として読む文書（SKILL.md・CLAUDE.md・`.claude/rules/` など）を読むテストは、文書の外で決まる値との照合だけを作成する
   - 値は、リンク先のファイル・ツール名・frontmatter のキーなど
   - 文書の語や見出しの順を照合するテストは作成しない
@@ -53,7 +53,7 @@ paths:
 - 外部のシステムをテストダブルに替えたテストは、システム統合テストにしない。製品全体の振る舞いを確かめるならシステムテスト、部品のつながりを確かめるならコンポーネント統合テストにする
 - テストダブルそのものをテストするファイルは、コンポーネント統合テストにする
 - 1 つのファイルにテストレベルの違うケースがあるときは、ピラミッドのいちばん上の段のテストレベルにする。段は下から `component`・`component-integration`・`system`・`system-integration` の順
-  - 段の根拠は、plan-clarify.md の「シナリオごとのテストの選び方」にある
+  - 段の根拠は、feature-files.md の「シナリオごとのテストの選び方」にある
 - ディレクトリの名前（`tests/e2e` など）は、テストレベルの根拠にしない
 
 ### システム統合テストを作る基準

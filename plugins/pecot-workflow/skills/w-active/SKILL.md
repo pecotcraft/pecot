@@ -43,7 +43,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る
 2. [clarify と計画のシナリオ](references/plan-clarify.md) の「clarify」に従い、Issue と依頼の曖昧な点を利用者に聞く
-3. テンプレートの規則と、同じページの「シナリオ」、[`.feature` の書き方](references/feature-files.md) の「Rule とシナリオ」に従って計画を書く
+3. テンプレートの規則と、同じページの「シナリオ」に従って計画を書く。Rule を記載する `.feature` は、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」で決める
 
 変更するのは、Issue のリポのファイルだけにする。ほかのリポの変更が要るときは、そのリポへの起票を利用者に提案する。
 
@@ -83,7 +83,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 2. 計画のとおりに実装し、シナリオを確かめる
    - コードのシナリオは、実装より前にテストを commit して失敗（Red）を確かめ、実装の後に同じテストのパス（Green）を確かめる
      - `.feature` には、[`.feature` の書き方](references/feature-files.md) の「計画の Rule を写す」のとおりに書く
-     - テストレベルは、[clarify と計画のシナリオ](references/plan-clarify.md) の「シナリオごとのテストの選び方」で決める
+     - テストレベルは、同じページの「シナリオごとのテストの選び方」で決める
    - エージェントが指示として読む文書のシナリオは、変更した文書を読み込んだ子の Claude Code に、When の依頼を渡して確かめる
    - GitHub など外から見えるものに書き込むシナリオは、プロジェクトの指示にあるテスト環境で実行する。指示に無ければ作業中のリポで実行し、作成したものの URL も保存する
    - コマンドと出力は、`session_start` の結果の `workDirectory` に保存する。w-pr が PR の Verified に載せる

@@ -164,7 +164,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 - 実際の結果は、具体的な期待結果と比べる（MUST）。値があること・型が合うこと・空でないことだけを確かめない
 - テストデータは、実際の使い方を反映させる。有効な値だけを通る作為的な例にしない
 - 実装の前に、インタフェースの入力と出力の形を確かめるテストケースを作成する（MUST）
-- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
+- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`plugins/pecot-workflow/skills/w-active/references/feature-files.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
 - 外へ書き込むシナリオは、テスト環境のリポ `pecotcraft/pecot-sandbox` で実行する
 
 ## ガバナンス

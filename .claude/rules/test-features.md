@@ -7,9 +7,8 @@ paths:
 # .feature のシナリオ
 
 計画で合意した Rule とそのシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。
-どのシナリオのテストを作成するかは、plan-clarify.md の 2 つの節で決まります。
-「変更するものの種類ごとのシナリオとテスト」と「テストレベルごとの決まり」です。
-plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあります。
+どのシナリオのテストを作成するかは、`plugins/pecot-workflow/skills/w-active/references/` の 2 つの節で決まります。
+plan-clarify.md の「変更するものの種類ごとのシナリオとテスト」と、feature-files.md の「テストレベルごとの決まり」です。
 
 ## 書き方
 
@@ -49,7 +48,7 @@ Feature: w-ready
 
 Feature の単位・ファイル名・Rule を記載する Feature の決め方は、pecot-workflow の w-active のスキルの決まりに従います。決まりは、`plugins/pecot-workflow/skills/w-active/references/` の次の 2 つのページにあります。
 
-- `feature-files.md`: Feature の単位と置き場所、Rule を記載する要件の種類の決め方
+- `feature-files.md`: Feature の単位と置き場所、Rule を記載する要件の種類の決め方、テストレベルの選び方
 - `requirement-items.md`: 共通機能要件と非機能要件の項目、項目ごとの定義、ファイル名に使う英語の名前
 
 このリポでは、次のとおりにします。
