@@ -145,3 +145,6 @@ Feature: w-active
 
   @req-w-active-016
   Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める
+
+  @req-w-active-017
+  Rule: w-active は、計画の Rules で、Rule を、要件の種類ごとの見出しの下に記載する。要件の種類は、機能要件、共通機能要件、非機能要件の 3 つとする。要件の種類に Rule が無ければ、その見出しは記載しない

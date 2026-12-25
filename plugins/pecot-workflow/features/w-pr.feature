@@ -96,7 +96,7 @@ Feature: w-pr
   Rule: w-active で計画のシナリオのテストがパスすると、w-pr は利用者の依頼を待たずに起動し、PR を作成する
 
   @req-w-pr-003
-  Rule: w-pr は、利用者が GitHub のテンプレートの使用を指定しないとき、PR の本文の Verified に、計画のシナリオごとの見出しと、テストの Red と Green の出力を記載する
+  Rule: w-pr は、利用者が GitHub のテンプレートの使用を指定しないとき、PR の本文の Verified に、計画の要件の種類・Rule・シナリオの見出しと Red・Green の出力を記載する
 
   @req-w-pr-004
   Rule: w-pr は、作業の Issue が Epic のとき、PR の本文に `Closes #<番号>` の行を記載しない
@@ -112,3 +112,6 @@ Feature: w-pr
 
   @req-w-pr-008
   Rule: w-pr は PR をマージせず、利用者が PR をマージした後に、手元の作業ブランチと作業の記録を削除する
+
+  @req-w-pr-009
+  Rule: w-pr は、PR の本文を、Summary、Changes、Risks、Verified の順に記載する
