@@ -28,6 +28,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
      - GitHub Free の組織の private のリポが読む鍵。private のリポは、組織の secret・variable を読めない
      - 使い捨てのリポの App の鍵（4 番）。組織には同じ名前の鍵を 1 つしか置けない
    - 組織に置いた鍵の公開先のリポには、同じ名前の鍵を置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
+   - `app_create` のシステム統合テストは、CI の一時的なリポに、テスト用の値の `PECOT_WORKFLOW_APP_*` を登録し、Scenario の終了時に削除する。このテストの鍵だけは、公開先のリポに同じ名前の鍵を登録してよい
    - 使い捨てのリポを組織の鍵の公開先に選んだら、確かめの後に公開先から外す
 6. main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。値が同じでも、リポごとの Environment に置く
    - job の `if` で読む variable は、Environment に置かない。`if` は Environment の値を読めない
@@ -70,7 +71,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App の対象は「All repositories」にする。CI の一時的なリポを作成・削除するので、Administration の書き込みを持つ。一時的なリポと `pecotcraft/pecot-sandbox` の ruleset `main` の bypass に入れる | `ci.yml` と `test-report.yml` の `pecot-workflow:test-features-github`・`pecot-actions:test-features-github` が、一時的なリポを作成・削除し、テストで書き込む。`sandbox-workflows-sync.yml` が `pecotcraft/pecot-sandbox` の main のワークフローの写しを更新する |
+| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App の対象は「All repositories」にする。CI の一時的なリポを作成・削除するので、Administration の書き込みを持つ。`app_create` のテストが一時的なリポに鍵を登録するので、Secrets と Variables の書き込みも持つ。一時的なリポと `pecotcraft/pecot-sandbox` の ruleset `main` の bypass に入れる | `ci.yml` と `test-report.yml` の `pecot-workflow:test-features-github`・`pecot-actions:test-features-github` が、一時的なリポを作成・削除し、テストで書き込む。`sandbox-workflows-sync.yml` が `pecotcraft/pecot-sandbox` の main のワークフローの写しを更新する |
 | ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME`・`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` | `PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS` は組織の secret、ほかは組織の variable に登録する。どれも組織の Dependabot の secret にも登録する。main の run では、Environment `ci-aws-reader` の job だけがロールを引き受けられる。この Environment に鍵は置かない | `ci.yml` と `test-report.yml` の `pecot-tools:test-features-aws` が OIDC でロールを引き受ける |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
