@@ -17,6 +17,10 @@ export const FAILURE_KINDS = [
   'auth-invalid',
   'permission-denied',
   'resource-not-found',
+  'region-missing',
+  'throttled',
+  'connection-failed',
+  'query-not-finished',
   'timeout',
   'other',
 ] as const
@@ -114,6 +118,17 @@ export interface InputSpec {
 }
 
 /**
+出力が上限を超えたときに、出力の量を制限する方法の案内。
+*/
+export interface TruncationAdvice {
+  /**
+  案内する入力の名前。どれも同じエントリの `inputs` にある。無ければ空にする。
+  */
+  readonly inputs: readonly string[]
+  readonly message: string
+}
+
+/**
 公開を許可する awscli コマンド 1 件の静的定義。
 */
 export interface AllowlistEntry {
@@ -139,6 +154,10 @@ export interface AllowlistEntry {
   一致するものが無いとき、awscli が何も出力せずに返す 0 以外の終了コード。
   */
   readonly emptyResultExitCode?: number
+  /**
+  出力が上限を超えたときの案内。`pagination` が `max-items` のエントリは、共通の案内を使うので宣言しない。
+  */
+  readonly truncationAdvice?: TruncationAdvice
 }
 
 /**
@@ -197,6 +216,14 @@ const MAX_ITEMS_INPUTS: readonly InputSpec[] = [
   { name: 'starting_token', kind: 'string', required: false, awsFlag: '--starting-token' },
 ]
 
+/**
+出力の量を制限する入力の無いエントリの案内。
+*/
+const NO_NARROWING_INPUT: TruncationAdvice = {
+  inputs: [],
+  message: 'This tool has no input that limits the output.',
+}
+
 export const STS_GET_CALLER_IDENTITY: AllowlistEntry = {
   toolName: 'aws_sts_get_caller_identity',
   service: 'sts',
@@ -205,6 +232,7 @@ export const STS_GET_CALLER_IDENTITY: AllowlistEntry = {
   jsonOutput: true,
   pagination: 'none',
   inputs: [],
+  truncationAdvice: NO_NARROWING_INPUT,
 }
 
 const STS_ENTRIES: readonly AllowlistEntry[] = [STS_GET_CALLER_IDENTITY]
@@ -230,6 +258,7 @@ export const LAMBDA_GET_FUNCTION_CONFIGURATION: AllowlistEntry = {
     { name: 'function_name', kind: 'string', required: true, awsFlag: '--function-name' },
     { name: 'qualifier', kind: 'string', required: false, awsFlag: '--qualifier' },
   ],
+  truncationAdvice: NO_NARROWING_INPUT,
 }
 
 /**
@@ -315,6 +344,13 @@ export const LOGS_GET_LOG_EVENTS: AllowlistEntry = {
     { name: 'next_token', kind: 'string', required: false, awsFlag: '--next-token' },
     { name: 'start_from_head', kind: 'boolean', required: false, awsFlag: '--start-from-head', default: false },
   ],
+  // 切り詰めた出力のトークンは残らないことがあるので、上限を超えなかった応答のトークンを案内する
+  truncationAdvice: {
+    inputs: ['limit', 'start_time', 'end_time', 'next_token', 'start_from_head'],
+    message: 'Reduce limit, or narrow the range with start_time and end_time. '
+      + 'To continue, pass nextForwardToken or nextBackwardToken from a response within the limit as next_token '
+      + '(with nextForwardToken, set start_from_head to true).',
+  },
 }
 
 export const LOGS_FILTER_LOG_EVENTS: AllowlistEntry = {
@@ -414,6 +450,10 @@ export const CLOUDWATCH_GET_METRIC_STATISTICS: AllowlistEntry = {
       values: CLOUDWATCH_UNIT_VALUES,
     },
   ],
+  truncationAdvice: {
+    inputs: ['start_time', 'end_time', 'period'],
+    message: 'Narrow the range with start_time and end_time, or increase period.',
+  },
 }
 
 const CLOUDWATCH_ENTRIES: readonly AllowlistEntry[] = [CLOUDWATCH_GET_METRIC_STATISTICS]
@@ -450,6 +490,10 @@ export const SQS_GET_QUEUE_ATTRIBUTES: AllowlistEntry = {
       default: ['All'],
     },
   ],
+  truncationAdvice: {
+    inputs: ['attribute_names'],
+    message: 'Specify only the attributes you need in attribute_names.',
+  },
 }
 
 const SQS_ENTRIES: readonly AllowlistEntry[] = [SQS_LIST_QUEUES, SQS_GET_QUEUE_ATTRIBUTES]
@@ -490,6 +534,7 @@ export const ATHENA_START_QUERY_EXECUTION: AllowlistEntry = {
       parts: [{ key: 'OutputLocation', from: 'output_location', allowsEquals: true }],
     },
   ],
+  truncationAdvice: NO_NARROWING_INPUT,
 }
 
 export const ATHENA_GET_QUERY_EXECUTION: AllowlistEntry = {
@@ -502,6 +547,7 @@ export const ATHENA_GET_QUERY_EXECUTION: AllowlistEntry = {
   inputs: [
     { name: 'query_execution_id', kind: 'string', required: true, awsFlag: '--query-execution-id' },
   ],
+  truncationAdvice: NO_NARROWING_INPUT,
 }
 
 export const ATHENA_GET_QUERY_RESULTS: AllowlistEntry = {
@@ -538,6 +584,10 @@ export const S3_LS: AllowlistEntry = {
   ],
   // キーを指定して一致するものが無いときの終了コード（awscli の ListCommand の _check_no_objects）
   emptyResultExitCode: 1,
+  truncationAdvice: {
+    inputs: ['s3_uri'],
+    message: 'Specify a longer prefix in s3_uri.',
+  },
 }
 
 const S3_ENTRIES: readonly AllowlistEntry[] = [S3_LS]
@@ -678,6 +728,7 @@ export const SCHEDULER_GET_SCHEDULE: AllowlistEntry = {
     { name: 'name', kind: 'string', required: true, awsFlag: '--name' },
     { name: 'group_name', kind: 'string', required: false, awsFlag: '--group-name' },
   ],
+  truncationAdvice: NO_NARROWING_INPUT,
 }
 
 const SCHEDULER_ENTRIES: readonly AllowlistEntry[] = [

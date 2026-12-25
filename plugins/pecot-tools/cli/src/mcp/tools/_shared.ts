@@ -136,16 +136,28 @@ const FAILURE_HINTS: Record<FailureKind, string> = {
   'auth-invalid': 'AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile',
   'permission-denied': 'Permission denied. Check the profile / role',
   'resource-not-found': 'Resource not found. Check the name and region',
-  'timeout': 'Timed out. Narrow the range and run again',
+  'region-missing': 'No region is set. Specify region, or set a region in the profile',
+  'throttled': 'AWS is throttling requests. Wait a while and run again',
+  'connection-failed': 'Could not connect to AWS. Check the network, the proxy and the region. '
+    + 'For a certificate error, set the CA certificate with AWS_CA_BUNDLE',
+  'query-not-finished': 'The query has not finished. Check its state with aws_athena_get_query_execution, '
+    + 'and get the results after it succeeds',
+  'timeout': 'Timed out. Narrow the range and run again. If it times out again, check the network connection to AWS',
   'other': 'awscli failed. Check log',
 }
 
 /**
+max_items のあるツールで、出力の量を制限する方法の案内。
+*/
+const MAX_ITEMS_ADVICE = 'Reduce max_items or split the request with starting_token.'
+
+/**
 出力が上限を超えたときの案内。
 */
-const TRUNCATION_MESSAGE
-  = `Output exceeded the limit of ${String(OUTPUT_LIMIT_BYTES)} bytes, so only the beginning is returned. `
-    + 'Reduce max_items or split the request with starting_token.'
+function truncationMessage(entry: Readonly<AllowlistEntry>): string {
+  return `Output exceeded the limit of ${String(OUTPUT_LIMIT_BYTES)} bytes, so only the beginning is returned. `
+    + (entry.truncationAdvice?.message ?? MAX_ITEMS_ADVICE)
+}
 
 /**
 log が上限で切り詰められたときに detail へ足す注記。
@@ -348,7 +360,7 @@ export async function executeAllowlisted(
     return {
       ok: true,
       data: { output: limited.text, truncated: true },
-      message: TRUNCATION_MESSAGE,
+      message: truncationMessage(entry),
     }
   }
 

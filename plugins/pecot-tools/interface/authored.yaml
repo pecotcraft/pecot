@@ -50,8 +50,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -113,8 +119,16 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
+      - kind: query-not-finished
+        when: 結果を取得するクエリが、まだ完了していません。
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -181,8 +195,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -252,8 +272,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -323,8 +349,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -393,8 +425,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -493,8 +531,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -557,8 +601,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -618,8 +668,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -679,8 +735,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -743,8 +805,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -815,8 +883,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -883,8 +957,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -945,8 +1025,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1005,8 +1091,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1077,8 +1169,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1135,8 +1233,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 'バケットがありません（`NoSuchBucket`）。'
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1206,8 +1310,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1270,8 +1380,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1329,8 +1445,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1389,8 +1511,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1446,6 +1574,12 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
         when: 確認用の URL とユーザーコードが 15 秒以内に出ません。または、ユーザーが 10 分以内に承認しません。
       - kind: other
@@ -1502,6 +1636,12 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
         when: '`aws_sso_login` で始めた認可が、10 分以内に終わりません。'
       - kind: other
@@ -1557,8 +1697,14 @@ entries:
         when: プロファイルに、その操作の権限がありません。
       - kind: resource-not-found
         when: awscli が、対象のリソースが無いと返しました。
+      - kind: region-missing
+        when: リージョンが設定されていません。
+      - kind: throttled
+        when: AWS が、呼び出し回数の制限を超えたエラーを返しました。
+      - kind: connection-failed
+        when: 'ネットワーク・プロキシ・証明書・リージョンのどれかが原因で、AWS に接続できません。'
       - kind: timeout
-        when: awscli が 120 秒以内に終わりません。
+        when: 'awscli が 120 秒以内に終わらないか、AWS からの応答が時間内に届きません。'
       - kind: other
         when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
     on_error: default
