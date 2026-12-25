@@ -93,7 +93,7 @@ Feature: w-pr
         """
 
   @req-w-pr-002
-  Rule: w-active か w-quick で計画のシナリオのテストがパスすると、w-pr は利用者の依頼を待たずに起動し、PR を作成する
+  Rule: w-active で計画のシナリオのテストがパスすると、w-pr は利用者の依頼を待たずに起動し、PR を作成する
 
   @req-w-pr-003
   Rule: w-pr は、利用者が GitHub のテンプレートの使用を指定しないとき、PR の本文の Verified に、計画のシナリオごとの見出しと、テストの Red と Green の出力を記載する

@@ -10,7 +10,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 ```
 
 - `--plugin-dir` には、直した作業ツリーの絶対パスを渡す。base など別の checkout を渡すと、直していない版が動く
-- 読み込んだプラグインでも、MCP サーバは MCP の設定（`.mcp.json`）の npm の版が動く。直したツールをスキルから呼ばせるときは、scenario-run.md の「MCP サーバを変えたシナリオ」の形にする。`.mcp.json` を差し替えたプラグインの写しを読ませる
+- 読み込んだプラグインでも、MCP サーバは MCP の設定（`.mcp.json`）の npm の版が動く。直したツールをスキルから呼ばせるときは、`.mcp.json` を差し替えたプラグインの写しを読ませる
 
   ```bash
   cd <作業ツリー>

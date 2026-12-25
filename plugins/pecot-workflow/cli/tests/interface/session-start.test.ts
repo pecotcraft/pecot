@@ -10,7 +10,7 @@ import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runTool } from '../_helpers/command-harness.js'
-import type { ToolResult, ToolRun } from '../_helpers/command-harness.js'
+import type { ToolResult } from '../_helpers/command-harness.js'
 
 useIsolatedEnvironment()
 
@@ -18,27 +18,10 @@ const SHA = '0123456789abcdef0123456789abcdef01234567'
 const TITLE = '.pecot/state/.pecot-session-title'
 const BASE = '.pecot/state/.pecot-base'
 
-const START = { issue_ref: 'acme/demo/7', base: 'main', sha: SHA, title: '[Task] 見本の Issue', reads: { pull_requests: [] } }
+const START = { issue_ref: 'acme/demo/7', base: 'main', sha: SHA, title: '[Task] 見本の Issue' }
 
-// 前の PR（#21、ブランチ feat/old/5）を list_pull_requests で読んだ結果
-const OLD_BRANCH = 'feat/old/5'
-
-type ListedState = 'open' | 'closed' | 'merged'
-
-function listed(...states: readonly ListedState[]): readonly Readonly<Record<string, unknown>>[] {
-  const branch = (reference: string): Readonly<Record<string, unknown>> => ({ ref: reference, repo: { full_name: 'acme/demo' } })
-  return states.map((state, index) => ({
-    number: 21 + index,
-    state: state === 'merged' ? 'closed' : state,
-    merged: state === 'merged',
-    html_url: `https://ghes.example.com/acme/demo/pull/${String(21 + index)}`,
-    head: branch(OLD_BRANCH),
-    base: branch('main'),
-  }))
-}
-
-async function start(arguments_: Readonly<Record<string, unknown>> = {}, run: Readonly<Partial<ToolRun>> = {}): Promise<ToolResult> {
-  return await runTool({ tool: 'session_start', arguments: { ...START, ...arguments_ }, ...run })
+async function start(arguments_: Readonly<Record<string, unknown>> = {}): Promise<ToolResult> {
+  return await runTool({ tool: 'session_start', arguments: { ...START, ...arguments_ } })
 }
 
 describe('session_start', () => {
@@ -64,43 +47,6 @@ describe('session_start', () => {
     await thenStep('.pecot-base にスタック先の Issue を書き、stackedOn にその番号が入る', () => {
       expect(result.structured).toMatchObject({ base: 'feat/3', stackedOn: 3 })
       expect(result.read(BASE)).toBe(`feat/3 ${SHA} acme/demo#3`)
-    })
-  })
-
-  it('今のブランチの PR がマージ済みで開いた PR が無いと、leftovers と warnings に入れ、session_finish を案内する', async (context) => {
-    await verifies(context, 'PW-SESSION-START-03')
-    await explains('今のブランチ（`feat/old/5`）の PR がマージ済みで、開いた PR が存在しない場合のテストです。その PR を `leftovers` に入れ、`session_finish` の呼び方を警告に含めることを確認します。')
-    const inputs = givenStepSync<Parameters<typeof start>>('session_start に渡す入力がある', () => [{ reads: { pull_requests: listed('merged') } }, { branch: OLD_BRANCH }])
-    const result = await whenStep('session_start を呼ぶ', () => start(...inputs))
-    await thenStep('leftovers と warnings に入れ、session_finish が案内される', () => {
-      expect(result.structured['leftovers']).toEqual([{ pullRequest: 'acme/demo/21' }])
-      expect(result.structured['warnings']).toEqual([expect.stringContaining('PR acme/demo#21 of the current branch feat/old/5 is merged but not cleaned up; call session_finish with pr_ref: "acme/demo/21"')])
-    })
-  })
-
-  it.for<{ name: string, states: readonly ListedState[] }>([
-    { name: '開いた PR がある', states: ['merged', 'open'] },
-    { name: '閉じただけの PR しか無い', states: ['closed'] },
-  ])('今のブランチに $name と、leftovers と warnings を入れない', async ({ name, states }, context) => {
-    await verifies(context, 'PW-SESSION-START-03')
-    await explains(`今のブランチに${name}場合のテストです。取りこぼしとして扱わず、\`leftovers\` と \`warnings\` を含めないことを確認します。`)
-    const inputs = givenStepSync<Parameters<typeof start>>('session_start に渡す入力がある', () => [{ reads: { pull_requests: listed(...states) } }, { branch: OLD_BRANCH }])
-    const result = await whenStep('session_start を呼ぶ', () => start(...inputs))
-    await thenStep('leftovers と warnings が入らない', () => {
-      expect(result.structured).not.toHaveProperty('leftovers')
-      expect(result.structured).not.toHaveProperty('warnings')
-    })
-  })
-
-  it('reads.pull_requests が無いと、取りこぼしを確かめず、list_pull_requests を warning で案内する', async (context) => {
-    await verifies(context, 'PW-SESSION-START-04')
-    await explains('今のブランチの PR の読み取りを渡さない場合のテストです。取りこぼしを確認せずに記録を書き込み、`list_pull_requests` の読み取りを警告で案内することを確認します。')
-    const inputs = givenStepSync<Parameters<typeof start>>('session_start に渡す入力がある', () => [{ reads: undefined }, { branch: OLD_BRANCH }])
-    const result = await whenStep('session_start を呼ぶ', () => start(...inputs))
-    await thenStep('取りこぼしが確かめられず、list_pull_requests が warning で案内される', () => {
-      expect(result.structured).not.toHaveProperty('leftovers')
-      expect(result.structured['warnings']).toEqual(['leftovers are not checked: pass the result of list_pull_requests (head acme:feat/old/5, state all) in reads.pull_requests'])
-      expect(result.read(BASE)).toBe(`main ${SHA}`)
     })
   })
 

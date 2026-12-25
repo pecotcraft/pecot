@@ -1561,15 +1561,11 @@ entries:
       sha: '`link-branch` の結果の `sha` です。ブランチを作った元のコミットの SHA を、省かずに渡します。'
       stacked_on: '`branch_check` の結果の `stacked_on` です。スタックしたときだけ渡します。'
       title: '作業の Issue の題です。セッション名に使います。'
-      reads: '公式の MCP の読み取りの結果です。`pull_requests` に、今のブランチの `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state` に `all`）の結果を渡します。'
     constraints: []
     details:
       - '`.pecot/state/.pecot-base` に、`base`・`sha`、スタックしたときはスタック先の Issue を書きます。'
       - '作業ディレクトリ `.pecot/work/<N>/` を作り、セッション名を `.pecot/state/.pecot-session-title` に書きます。'
       - 'ブランチを作らず、チェックアウトもせず、ボードの列も動かしません。ブランチは、`branch_check` で確かめた引数で `github-ops` の `link-branch` が作ります。'
-      - '前にマージされた PR の手元の後片付けの取りこぼしを確かめます。見るのは、今のディレクトリのリポが Issue のリポで、今のブランチ名が `/<N>` で終わるときです。'
-      - '`reads.pull_requests` のそのブランチの PR がマージ済みで、開いた PR が無ければ、取りこぼしです。`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます。取りこぼしがあっても止めません。'
-      - '`reads.pull_requests` が無いときは、取りこぼしを確かめず、読むツールを `warnings` で案内します。'
     stdin: none
     output:
       format: none
@@ -1580,14 +1576,11 @@ entries:
         stackedOn: 'スタック先の Issue の番号です。スタックしていなければ入りません。'
         issue: '作業の Issue（`owner/repo/N`）です。'
         workDirectory: '作業ディレクトリの絶対パスです。作れなかったときは入りません。'
-        leftovers: '手元の後片付けが残った、前にマージされた PR の配列です。要素は `pullRequest`（`owner/repo/N`）を持ちます。無ければ入りません。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: invalid-input
         when: '`issue_ref` か `stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないか、ほかの引数の誤りがあります。'
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -1603,7 +1596,7 @@ entries:
         what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` を書き、`.pecot/work/<N>/` を作ります。'
       - target: git
         kind: read
-        what: '今のブランチと remote を読みます。'
+        what: 'プロジェクトのルートを読みます。'
     prerequisites:
       - 'ブランチを `github-ops` の `link-branch` で作り、チェックアウトしておきます。'
     idempotent: true
@@ -1616,7 +1609,6 @@ entries:
         note: '`link-branch` で作ったブランチの着手を記録します。'
     default_notes:
       stacked_on: '省くと、スタックしていないものとして記録します。'
-      reads: '省くと、後片付けの取りこぼしを確かめません。'
     behaviors:
       - id: PW-SESSION-START-01
         pattern: event
@@ -1624,12 +1616,6 @@ entries:
       - id: PW-SESSION-START-02
         pattern: event
         statement: '`stacked_on` を受けると、`.pecot-base` にスタック先の Issue を書き、`stackedOn` にその番号を入れます'
-      - id: PW-SESSION-START-03
-        pattern: event
-        statement: '今のブランチの PR がマージ済みで開いた PR が無いと、`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます'
-      - id: PW-SESSION-START-04
-        pattern: unwanted
-        statement: 'もし `reads.pull_requests` が無いなら、取りこぼしを確かめず、読むツールを `warnings` で案内します'
       - id: PW-SESSION-START-05
         pattern: unwanted
         statement: 'もし `issue_ref`・`stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないなら、何も書かずに `kind` が `invalid-input` の失敗を返します'

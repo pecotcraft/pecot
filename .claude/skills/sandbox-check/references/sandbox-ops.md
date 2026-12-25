@@ -46,7 +46,7 @@ diff のログの項目の名前で、直し方が決まる。直したら、も
 |:---|:---|
 | `merge-settings / <鍵>` | 利用者がテスト環境の [Settings の General](https://github.com/pecotcraft/pecot-sandbox/settings) の Pull Requests で、このリポと同じ値にする |
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者がテスト環境の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
-| `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-backlog/references/github-write.md` の「github-ops で書く」 |
+| `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、テスト環境の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `plugins/pecot-workflow/skills/w-backlog/references/github-operations.md` の「Actions でボードの欄を変更する」 |
 | `config-file`・`config-options / <欄>` | テスト環境の `.pecot/config/` の設定ファイルを直す PR を、SKILL.md の Step 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 | `workflows / <ファイル>` | 「ワークフローの写しの更新」の手順で、テスト環境の写しをこのリポの `main` の中身に更新する |
 

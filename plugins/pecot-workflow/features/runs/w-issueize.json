@@ -5,8 +5,8 @@
     "tasks.md と Epic を指定して実行すると、フェーズごとにそのフェーズのタスクだけを記載した Issue を作成し、前提とボードの列を tasks.md のとおりに設定する": {
       "kind": "eval",
       "result": "passed",
-      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
-      "executed_at": "2026-12-24T15:44:48.603Z",
+      "commit": "20f2a6ae6f7e6a8158f6f325dcb7b1689573cb27",
+      "executed_at": "2026-12-24T17:12:47.436Z",
       "read_files": {
         "known": false,
         "files": []

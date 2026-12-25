@@ -51,10 +51,13 @@ Feature: c-start
   Rule: c-start は、ブランチ・開いた PR・作業中のスレッド・投稿済みの着手のカードのどれも無い Ready の Issue にだけ、着手のカードを投稿する
 
   @req-c-start-003
-  Rule: c-start は、スレッドが計画の承認を待っている Issue について、そのスレッドへのリンクを持つ「プランが届いています」の見出しと承認のカードを、チャットに表示する
+  Rule: c-start は、スレッドが計画の承認を待っている Issue について、計画のコメントへのリンクを持つ「プランが届いています」の見出しと承認のカードを、チャットに表示する
 
   @req-c-start-004
   Rule: c-start は、利用者が Issue の起票を依頼すると、起票するスレッドを開始する
 
   @req-c-start-005
   Rule: c-start は、利用者が名前を挙げた Epic ごとに、w-breakdown で分解するスレッドを 1 つだけ開始する
+
+  @req-c-start-006
+  Rule: c-start は、Issue の無い作業を依頼されると、作業の大小に関係なく、w-ready を実行するスレッドを作成する
