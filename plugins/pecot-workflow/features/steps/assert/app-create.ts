@@ -28,6 +28,8 @@ const CLIENT_ID_NAME = 'PECOT_WORKFLOW_APP_CLIENT_ID'
 const PRIVATE_KEY_NAME = 'PECOT_WORKFLOW_APP_PRIVATE_KEY'
 // Claude Code の中でテストを実行すると、サーバはこの変数のディレクトリに移動する。渡さずに、cwd を対象のリポにする
 const SESSION_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['CLAUDE_PLUGIN_ROOT', 'CLAUDE_PROJECT_DIR'])
+// 本番の App の名前が CI の失敗のログに出ないよう、実物の GitHub に登録する Scenario では別の名前にする
+const TEST_APP = 'pecot-workflow-ci-test'
 const KEY_NAMES = { variable: CLIENT_ID_NAME, secret: PRIVATE_KEY_NAME }
 const CODE = 'temporary-code'
 const CLIENT_ID = 'Iv23liClientId'
@@ -717,7 +719,7 @@ Given('テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登�
 })
 
 Given('GitHub の作成画面で App を作成すると、GitHub がテスト用の App の鍵を返す', function (this: World) {
-  stateOf(this).relay?.convertTo(convertedApp('pecotcraft'))
+  stateOf(this).relay?.convertTo({ ...convertedApp('pecotcraft'), slug: TEST_APP, html_url: `https://github.com/apps/${TEST_APP}` })
 })
 
 When('エージェントが次の入力で `app_create` を呼び出し、無効な一時コードのリダイレクトが、ブラウザから届く', async function (this: World, input: string) {
