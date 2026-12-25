@@ -1,4 +1,4 @@
-// pr_check。create_pull_request・update_pull_request・merge_pull_request に渡す前の引数が、pecot の決まりに合うかを返す
+// pr_check。create_pull_request・update_pull_request に渡す前の引数が、pecot の決まりに合うかを返す
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
 import { z } from 'zod'
 
@@ -28,7 +28,7 @@ import { hasWorkRecord, preflightWarnings, readHeadBase } from './pr-preflight.j
 const CHECK_PATH = ['pr', 'check']
 
 const PR_CHECK_INPUT = z.object({
-  method: z.enum(['create', 'update', 'merge']).describe('create before create_pull_request, update before update_pull_request, merge before merge_pull_request'),
+  method: z.enum(['create', 'update']).describe('create before create_pull_request, update before update_pull_request'),
   owner: z.string().min(1).describe('Owner of the repository of the PR'),
   repo: z.string().min(1).describe('Name of the repository of the PR'),
   title: z.string().optional().describe('With create and update: title of the PR, as passed to the write tool'),
@@ -36,13 +36,11 @@ const PR_CHECK_INPUT = z.object({
   base: z.string().optional().describe('With create and update: base branch of the PR'),
   draft: z.boolean().optional().describe('With create: whether the PR is a draft'),
   body: z.string().optional().describe('With create and update: body of the PR, as passed to the write tool'),
-  pullNumber: z.number().int().min(1).optional().describe('With update and merge: number of the PR'),
-  merge_method: z.enum(['merge', 'squash', 'rebase']).optional().describe('With merge: merge method, as passed to merge_pull_request'),
-  expectedHeadSha: z.string().optional().describe('With merge: head commit of the PR the merge is for, as passed to merge_pull_request'),
+  pullNumber: z.number().int().min(1).optional().describe('With update: number of the PR'),
   project: PROJECT_INPUT,
   reads: z.object({
-    pull_request: z.unknown().optional().describe('With update and merge: the result of pull_request_read with method get for the PR'),
-    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on: with create and update, the base recorded for the head (state all); with merge, the base of the PR (state open)'),
+    pull_request: z.unknown().optional().describe('With update: the result of pull_request_read with method get for the PR'),
+    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all)'),
     issue: z.unknown().optional().describe('With create and update: the result of issue_read with method get for the Issue in the head branch name'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
@@ -207,68 +205,12 @@ async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckIn
 const PREFLIGHT_CODES: Readonly<Partial<Record<string, string>>> = {
   'Push Status': 'unpushed-commits',
   'Git Status': 'uncommitted-changes',
-  'Stash List': 'stash-left',
-}
-
-// merge
-
-function mergeableProblems(pullRequest: PullRequestReadGet): readonly CheckProblem[] {
-  const name = `PR #${String(pullRequest.number)}`
-  const reasons: readonly (readonly [boolean, string])[] = [
-    [pullRequest.merged, 'is already merged'],
-    [pullRequest.state === 'closed', 'is closed'],
-    [pullRequest.draft, 'is a draft: mark it ready for review first'],
-    [pullRequest.mergeable_state === 'dirty', 'conflicts with its base: resolve the conflicts and push first'],
-  ]
-  const reason = reasons.find(([applies]) => applies)?.[1]
-  return reason === undefined ? [] : [{ field: 'pullNumber', code: 'not-mergeable', message: `${name} ${reason}` }]
-}
-
-function headMovedProblems(pullRequest: PullRequestReadGet, expected: string | undefined): readonly CheckProblem[] {
-  const actual = pullRequest.head.sha
-  return expected === undefined || actual === undefined || expected === actual ? [] : [{ field: 'expectedHeadSha', code: 'head-moved', message: `the head of PR #${String(pullRequest.number)} is ${actual}, not ${expected}: new commits were pushed; check them before merging`, candidates: [actual] }]
-}
-
-// スタックした PR は、base を head に持つ PR が開いている間はマージしない
-function stackBottomProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, base: string): readonly CheckProblem[] {
-  const read = input.reads?.pull_requests
-  if (read === undefined) {
-    return [unreadProblem('reads.pull_requests', `the base ${base} is not the develop branch: read the PRs of ${base} with list_pull_requests (owner ${input.owner}, repo ${input.repo}, head ${input.owner}:${base}, state open) and pass its result as reads.pull_requests`)]
-  }
-  const lower = pullRequestsWithHead(output, read, base).find(pullRequest => pullRequest.state === 'OPEN' && !pullRequest.isCrossRepository)
-  return lower === undefined ? [] : [{ field: 'pullNumber', code: 'not-stack-bottom', message: `the PR is stacked on PR #${String(lower.number)} (head ${base}), which is open: merge PR #${String(lower.number)} first` }]
-}
-
-function mergeProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>): readonly CheckProblem[] {
-  const usage: CheckProblem[] = []
-  if (input.pullNumber === undefined) usage.push({ field: 'pullNumber', code: 'required', message: 'merge needs pullNumber, the number of the PR to merge' })
-  if (input.expectedHeadSha === undefined || input.expectedHeadSha === '') usage.push({ field: 'expectedHeadSha', code: 'required', message: 'merge needs expectedHeadSha, the head.sha of the PR in reads.pull_request, so that commits pushed after the check are not merged' })
-  if (input.pullNumber === undefined) return usage
-  const pullRequest = pullRequestOf(output, input, input.pullNumber)
-  if (isProblem(pullRequest)) return [...usage, pullRequest]
-  const state = [...usage, ...mergeableProblems(pullRequest), ...headMovedProblems(pullRequest, input.expectedHeadSha)]
-  const settings = settingsOf(input)
-  if (isProblem(settings)) return [...state, settings]
-  const developBranch = requireDevelopBranch(settings, input, output)
-  const { releaseBranch } = settings
-  const base = pullRequest.base.ref
-  const isRelease = releaseBranch !== undefined && releaseBranch !== '' && base === releaseBranch && pullRequest.head.ref === developBranch
-  const isStacked = base !== developBranch && base !== releaseBranch
-  const expected = isRelease ? 'merge' : 'squash'
-  // merge_method を省くと、GitHub は merge commit でマージする
-  const given = input.merge_method ?? 'merge'
-  const why = isRelease ? 'a release PR keeps the history of the develop branch' : 'a PR to the develop branch is squashed into one commit'
-  return [
-    ...state,
-    ...isStacked ? stackBottomProblems(output, input, base) : [],
-    ...given === expected ? [] : [{ field: 'merge_method', code: 'merge-method', message: `merge_method must be ${expected} (given: ${input.merge_method ?? 'none, which merges with a merge commit'}): ${why}`, candidates: [expected] }],
-  ]
 }
 
 const PR_CHECK = defineTool({
   name: 'pr_check',
   title: 'Check pull request',
-  description: 'Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,
@@ -276,7 +218,7 @@ const PR_CHECK = defineTool({
   output: PR_CHECK_OUTPUT,
   run: async (input, io) => {
     const output = createOutput<z.input<typeof PR_CHECK_OUTPUT>>(false, io)
-    const problems = input.method === 'merge' ? mergeProblems(output, input) : await writeProblems(output, input)
+    const problems = await writeProblems(output, input)
     output.result({ problems: [...problems] })
     output.data(problems.length === 0 ? 'ok' : problems.map(problem => `${problem.field}: ${problem.message}`).join('\n'))
     return 0

@@ -105,10 +105,19 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/cli/src/**/*",
-        "!{projectRoot}/cli/src/*.sh",
-        "!{projectRoot}/cli/src/self-exec.mjs",
-        "!{projectRoot}/cli/src/audit-exceptions.json",
-        "!{projectRoot}/cli/src/audit-canary/**/*",
+        "{projectRoot}/cli/bin/**/*",
+        "{projectRoot}/cli/docs/mcp-dist-README.md",
+        "{projectRoot}/cli/tests/release/fixtures/audit/**/*",
+        "{projectRoot}/cli/tests/release/fixtures/audit-runtime/**/*",
+        "{projectRoot}/.claude-plugin/plugin.json",
+        "{projectRoot}/assets/slidev/runtime/**/*",
+        "{projectRoot}/assets/slidev/package.json",
+        "{projectRoot}/assets/slidev/THEME.md",
+        "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+        "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+        "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/pnpm-workspace.yaml",
         "{projectRoot}/features/**/*",
         "{projectRoot}/cli/tests/_helpers/**/*",
         "{projectRoot}/assets/drawio-icons/**/*",
@@ -129,7 +138,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", "build-cli", "build-slidev"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。情報セキュリティの Scenario は、cli/bin の audit-mcp-dist.sh と publish-mcp-dist.sh を実行する。そのため、リリースの処理のファイルも inputs に入れる。脆弱性の情報は、Scenario が起動するレジストリから取得する。publish-mcp-dist.sh は npm の実物で依存を解決するので、npm のレジストリに接続する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",

@@ -1,45 +1,50 @@
 Feature: pr_check
 
-  @req-pr_check-001
-  Rule: pr_check は、本文の見出しと画像を確かめない
-
-    @component-integration
-    Scenario: PR の雛形の写しで書いた、見出しと画像の無い本文でも、本文と画像の項目は返らない
-      Given エージェントが pecot-template://pr/create の雛形を写し、frontmatter の鍵を記入した
-      And 写しの本文が見出しと画像の無い 1 行の文で、末尾に "Closes #12" がある
-      When エージェントが、写しの frontmatter の値のある鍵と本文を引数にして、pr_check を呼ぶ
-        """
-        {"method": "create"}
-        """
-      Then 結果の problems に、code が missing-section の項目が無い
-      And 結果の problems に、field が screenshot の項目が無い
-
   @req-pr_check-002
-  Rule: pr_check は、PR が閉じる Issue を今までどおり確かめる
+  Rule: PR をマージしたら Issue が閉じるように、本文に Closes を書き忘れていないかを確認する
 
     @component-integration
-    Scenario: 閉じる Issue の無い本文は、閉じる Issue の項目が返る
-      Given Closes # の行の無い PR の本文と、head のブランチの Issue が Task である読み取りの結果がある
-      When エージェントが、その本文で pr_check を呼ぶ
+    Scenario: 本文に Closes が無いと、追加する Closes の行を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `acme/demo` の `#12` が Task で、ブランチ `feat/demo/12` を push してある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、本文に `Closes` が無い次の PR を指定して、`pr_check` を呼び出す
         """
-        {"method": "create"}
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n", "reads": {"issue": "<#12 の読み取りの結果>"}}}
         """
-      Then 結果の problems に、code が missing-closes の項目がある
-
-  @req-pr_check-003
-  Rule: pr_check は、照合の引数を受け付けない
-
-    @component-integration
-    Scenario: pr_check に screenshot を渡すと、入力のエラーになる
-      Given 末尾に "Closes #12" のある PR の本文がある
-      When エージェントが、次の引数と本文で pr_check を呼ぶ
-        """
-        {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "screenshot": "画面の変更なし"}
-        """
-      Then 結果の isError が true で、content に "screenshot" が知らない引数だという入力の誤りが返る
+      Then 結果の `problems` が、`code` が `missing-closes`、`candidates` が `["Closes #12"]` の 1 件になる
 
   @req-pr_check-004
-  Rule: pr_check は、head の owner と一致する remote のブランチで、push の状態を判定する
+  Rule: PR に含める変更の commit と push を忘れていないかを確認する
+
+    @system-integration
+    Scenario: push していない commit が残っていると、push するように案内する
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And ブランチ `feat/demo/12` に、push していない commit が 1 件ある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、本文に `Closes #12` がある次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が、`code` が `unpushed-commits` の 1 件になる
+
+    @system-integration
+    Scenario: commit していないファイルが残っていると、commit するように案内する
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And ブランチ `feat/demo/12` を push してあり、作業ツリーに commit していないファイルがある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、本文に `Closes #12` がある次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が、`code` が `uncommitted-changes` の 1 件になる
+
+    @system-integration
+    Scenario: stash が残っていても、commit と push が済んでいると、空の problems を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And ブランチ `feat/demo/12` を push してあり、着手の前の変更が stash に 1 件ある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、本文に `Closes #12` がある次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が空になる
 
     @system-integration
     Scenario: head の owner が fork の owner だと、fork の remote のブランチで判定する
@@ -94,3 +99,43 @@ Feature: pr_check
         """
         Push Status: no git remote points to a repository of octocat on github.com (fix: git remote add fork https://github.com/octocat/demo.git)
         """
+
+  @req-pr_check-005
+  Rule: 別の PR の上にスタックした PR で、マージ先のブランチを間違えていないかを確認する
+
+    @component-integration
+    Scenario: 親の PR をマージする前に main を指定すると、親の PR のブランチを返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `#12` の作業を、`feat/demo/10` の上にスタックして `session_start` で記録してある
+      And ブランチ `feat/demo/12` をチェックアウトして push してある
+      And `feat/demo/10` の PR `#11` が開いている
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、`#11` の読み取りの結果を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n", "reads": {"pull_requests": "<#11 の読み取りの結果>"}}}
+        """
+      Then 結果の `problems` が、`code` が `base-mismatch`、`candidates` が `["feat/demo/10"]` の 1 件になる
+
+    @component-integration
+    Scenario: 親の PR をマージした後に親の PR のブランチを指定すると、main を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `#12` の作業を、`feat/demo/10` の上にスタックして `session_start` で記録してある
+      And ブランチ `feat/demo/12` をチェックアウトして push してある
+      And `feat/demo/10` の PR `#11` がマージ済みになっている
+      When エージェントが、`head` が `feat/demo/12`、`base` が `feat/demo/10` で、`#11` の読み取りの結果を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "feat/demo/10", "body": "見本の変更です。\n\nCloses #12\n", "reads": {"pull_requests": "<#11 の読み取りの結果>"}}}
+        """
+      Then 結果の `problems` が、`code` が `base-mismatch`、`candidates` が `["main"]` の 1 件になる
+
+  @req-pr_check-006
+  Rule: Issue に紐づくブランチから PR を作成しているかを確認する
+
+    @component-integration
+    Scenario: Issue の番号が無いブランチを指定すると、Issue に紐づくブランチを使用するように案内する
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And Issue の作業を `session_start` で記録してあり、ブランチ `claude/project-thread-abc123` を push してある
+      When エージェントが、`head` が `claude/project-thread-abc123`、`base` が `main` の次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "claude/project-thread-abc123", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が、`code` が `head-issue` の 1 件になる

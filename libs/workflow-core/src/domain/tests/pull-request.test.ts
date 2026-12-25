@@ -13,7 +13,6 @@ import {
   parseHeadReference,
   pickLowerPullRequest,
   pushFixHintOf,
-  hasStashEntries,
   hasStatusChanges,
 } from '../pull-request.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -136,7 +135,7 @@ describe('isReleasePullRequest', () => {
   })
 })
 
-describe('hasStatusChanges と hasStashEntries', () => {
+describe('hasStatusChanges', () => {
   it.each([
     ['', false],
     ['  \n', false],
@@ -145,24 +144,11 @@ describe('hasStatusChanges と hasStashEntries', () => {
     ['On branch x\nnothing to commit', true],
     ['On branch x\nChanges not staged', true],
   ])('git status の出力が %j の場合は、変更の有無を %s で返す', async (status, expected) => {
-    await explains(`手元の git の状態を判定する、\`hasStatusChanges\` と \`hasStashEntries\` のテストです。\`git status\` の出力が \`${JSON.stringify(status)}\` の場合に、変更の有無として \`${String(expected)}\` を返すことを確認します。`)
+    await explains(`手元の git の状態を判定する、\`hasStatusChanges\` のテストです。\`git status\` の出力が \`${JSON.stringify(status)}\` の場合に、変更の有無として \`${String(expected)}\` を返すことを確認します。`)
     const output = givenStepSync(`git status の出力 ${JSON.stringify(status)} がある`, () => status)
     const hasChanges = whenStepSync('変更の有無を判定する', () => hasStatusChanges(output))
     thenStepSync(`変更の有無を ${String(expected)} で返す`, () => {
       expect(hasChanges).toBe(expected)
-    })
-  })
-
-  it.each([
-    ['(no stash)', false],
-    ['(git stash list failed)', false],
-    ['stash@{0}: WIP', true],
-  ])('git stash list の出力が %j の場合は、stash の有無を %s で返す', async (list, expected) => {
-    await explains(`手元の git の状態を判定する、\`hasStatusChanges\` と \`hasStashEntries\` のテストです。\`git stash list\` の出力が \`${JSON.stringify(list)}\` の場合に、stash の有無として \`${String(expected)}\` を返すことを確認します。`)
-    const output = givenStepSync(`git stash list の出力 ${JSON.stringify(list)} がある`, () => list)
-    const hasEntries = whenStepSync('stash の有無を判定する', () => hasStashEntries(output))
-    thenStepSync(`stash の有無を ${String(expected)} で返す`, () => {
-      expect(hasEntries).toBe(expected)
     })
   })
 })
@@ -241,26 +227,25 @@ describe('pushFixHintOf', () => {
 })
 
 describe('collectPreflightWarnings', () => {
-  const clean = { gitStatus: 'nothing to commit, working tree clean', stashList: '(no stash)', isPushed: true, pushMessage: 'in sync' }
+  const clean = { gitStatus: 'nothing to commit, working tree clean', isPushed: true, pushMessage: 'in sync' }
 
   it('問題がない場合は、空の配列を返す', async () => {
-    await explains('PR を作成する前の警告を集める、`collectPreflightWarnings` のテストです。push 済みで、変更と stash のどちらもない場合に、空の配列を返すことを確認します。')
-    const state = givenStepSync('push 済みで、変更と stash を持たない', () => clean)
+    await explains('PR を作成する前の警告を集める、`collectPreflightWarnings` のテストです。push 済みで、変更がない場合に、空の配列を返すことを確認します。')
+    const state = givenStepSync('push 済みで、変更を持たない', () => clean)
     const warnings = whenStepSync('PR を作成する前の警告を集める', () => collectPreflightWarnings(state))
     thenStepSync('空の配列を返す', () => {
       expect(warnings).toEqual([])
     })
   })
 
-  it('警告は push・status・stash の順に返し、stash の件数に空行を含めない', async () => {
-    await explains('PR を作成する前の警告を集める、`collectPreflightWarnings` のテストです。push 前・未コミットの変更・stash のすべてがある場合に、その順の警告を返し、stash の件数から空行を除くことを確認します。')
-    const state = givenStepSync('push 前の commit と、未コミットの変更と、空行を含む 3 件の stash がある', () => ({ gitStatus: ' M a.ts', stashList: 'stash@{0}: a\n\nstash@{1}: b\r\nstash@{2}: c', isPushed: false, pushMessage: '2 unpushed commits' }))
+  it('警告は push・status の順に返す', async () => {
+    await explains('PR を作成する前の警告を集める、`collectPreflightWarnings` のテストです。push 前の commit と未コミットの変更の両方がある場合に、その順の警告を返すことを確認します。')
+    const state = givenStepSync('push 前の commit と、未コミットの変更がある', () => ({ gitStatus: ' M a.ts', isPushed: false, pushMessage: '2 unpushed commits' }))
     const warnings = whenStepSync('PR を作成する前の警告を集める', () => collectPreflightWarnings(state))
-    thenStepSync('push・status・stash の順の警告を返し、stash の件数に空行を含めない', () => {
+    thenStepSync('push・status の順の警告を返す', () => {
       expect(warnings.map(warning => ({ ...warning, fixHint: formatHinted(warning.fixHint) }))).toEqual([
         { label: 'Push Status', message: '2 unpushed commits', fixHint: 'git push' },
         { label: 'Git Status', message: 'modified or untracked files', fixHint: 'commit' },
-        { label: 'Stash List', message: '3 stash entries', fixHint: 'check them' },
       ])
     })
   })

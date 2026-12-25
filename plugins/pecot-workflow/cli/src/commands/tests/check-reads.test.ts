@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-null -- 公式の結果の JSON にある null を再現する */
-// issue_check・issue_dependency_check が共有する、読み取りの結果の受け方とボードの形の振る舞い。
+// 書く前のチェックのツールと issue_judge が共有する、読み取りの結果の受け方とボードの形の振る舞い。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'

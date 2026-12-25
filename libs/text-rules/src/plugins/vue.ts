@@ -1,3 +1,5 @@
+import { commentSegments } from './directives.js'
+import { isDirective as isLintDirective } from './inline-spans.js'
 import type { Scanner, Segment } from './scan.js'
 import { typescriptStrings } from './typescript.js'
 import type { Grammar } from './typescript.js'
@@ -151,6 +153,13 @@ function rawElementEnd(text: string, tag: Readonly<Tag>): number {
   return close === -1 ? text.length : (readTag(text, close)?.end ?? text.length)
 }
 
+// open の `<!--` から close の `-->` までのコメント。検査を無効・有効にするコメントは全体を、ほかは本文を返す。
+function htmlComment(text: string, open: number, close: number): Segment {
+  return close !== -1 && isLintDirective(text.slice(open, close + 3))
+    ? { start: open, end: close + 3, isDirective: true }
+    : { start: open + 4, end: close === -1 ? text.length : close }
+}
+
 // from（`<template>` の直後）から対応する `</template>` までを読む。入れ子の `<template>` は深さを数える。
 function scanTemplate(text: string, from: number): Template {
   const texts: Segment[] = []
@@ -167,7 +176,7 @@ function scanTemplate(text: string, from: number): Template {
     if (text.startsWith('<!--', open)) {
       addText(textStart, open)
       const close = text.indexOf('-->', open + 4)
-      texts.push({ start: open + 4, end: close === -1 ? text.length : close })
+      texts.push(htmlComment(text, open, close))
       cursor = close === -1 ? text.length : close + 3
       textStart = cursor
       continue
@@ -204,7 +213,7 @@ function styleComments(text: string, content: Readonly<Segment>): readonly Segme
   while (open !== -1 && open < content.end) {
     const close = text.indexOf('*/', open + 2)
     const end = close === -1 || close > content.end ? content.end : close
-    comments.push({ start: open + 2, end, blockComment: true })
+    comments.push(...commentSegments(text, { start: open + 2, end, blockComment: true }))
     open = text.indexOf('/*', end)
   }
   return comments
@@ -240,6 +249,10 @@ function sfcOf(text: string): Sfc {
     }
     if (text.startsWith('<!--', open)) {
       const close = text.indexOf('-->', open + 4)
+      const comment = htmlComment(text, open, close)
+      if (comment.isDirective === true) {
+        templateTexts.push(comment)
+      }
       cursor = close === -1 ? text.length : close + 3
       continue
     }

@@ -101,7 +101,7 @@ entries:
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - 'Issue が開いているか、前提が着手を許すかを、`issue_dependency_check` と同じ規則で判定します。'
+      - 'Issue が開いているか、前提が着手を許すかを、`issue_judge` と同じ規則で判定します。'
       - '前提の上にスタックするときは、`base` は前提のブランチでなければなりません。スタックしないときは、`base` を省くと、リポの既定のブランチから作られるため、開発ブランチを明示するよう求めます。'
       - 'スタックするときは、スタック先の Issue を `stacked_on` に返します。`session_start` に渡します。'
       - 'ブランチ名が `/<Issue の番号>` で終わるか、リポが設定の `repositories` にあるかを見ます。'
@@ -216,102 +216,6 @@ entries:
         note: '値を確かめ、外れた所を `problems` に、進め方を `plan` に返します。何も作りません。'
     default_notes: {}
     behaviors: []
-  PW-ISSUE-DEPENDENCY-CHECK:
-    summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
-    arguments:
-      method: '`add` か `remove` です。公式の `issue_dependency_write` の `method` と同じです。'
-      owner: '待つ側の Issue のリポのオーナーです。'
-      repo: '待つ側の Issue のリポの名前です。'
-      issue_number: '待つ側の Issue の番号です。'
-      related_owner: '前提の Issue のリポのオーナーです。省くと `owner` と同じです。'
-      related_repo: '前提の Issue のリポの名前です。省くと `repo` と同じです。'
-      related_issue_number: '前提の Issue の番号です。'
-      type: '公式の `issue_dependency_write` の `type` と同じです。pecot は `blocked_by` だけを書きます。'
-      wait: '`add` のときだけ渡します。`stack`（前提のブランチの上に作る。既定）か `merge`（マージを待つ）です。'
-      reason: '`add` で `wait` が `merge` のときだけ渡します。マージを待つ理由の 1 行です。'
-      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、待つ側のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
-      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。待つ側と前提の Issue・blocked-by・前提を閉じる PR・ボードの欄とカードを、結果のまま渡します。'
-    constraints: []
-    details:
-      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '向き・待ち方・理由・自分自身や輪になる前提・すでにある前提・前提の数の上限を見ます。'
-      - '書いた後に待つ側の Issue を置く列を `expected_status` に、`Waits for merge` の節を直した待つ側の本文を `body` に返します。'
-      - '前提の PR を読んでいないときは、スタックできるかを決めず、`expected_status` を返しません。読む PR を `warnings` で案内します。'
-      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-        expected_status: '書いた後に待つ側の Issue を動かす列（`pecot-status`）の、ボードの選択肢の名前です。列が変わらないときと、決められないときは入りません。'
-        body: '待つ側の Issue の本文に、`Waits for merge` の節の前提の行を足すか消したものです。公式の `issue_write`（`update`）の `body` に渡して書きます。本文を直す必要が無いときは入りません。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
-      - kind: invalid-input
-        when: '引数の形が誤っています。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'プロジェクトの設定ファイルを読みます。'
-    prerequisites:
-      - '待つ側のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
-    idempotent: true
-    examples:
-      - arguments:
-          method: add
-          owner: acme
-          repo: demo
-          issue_number: 7
-          related_issue_number: 5
-          type: blocked_by
-          wait: merge
-          reason: 'API の形が決まるまで待つ'
-        note: '前提を付けてよいかを確かめ、書いた後に動かす列と、直した本文を返します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-ISSUE-DEPENDENCY-CHECK-01
-        pattern: event
-        statement: '`method` が `add` の値を受けると、GitHub を読み書きせずに、`problems` と書いた後に動かす列と直した本文を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-02
-        pattern: state
-        statement: '前提の PR を読んでいないか、PR の base を辿れない間、`expected_status` を返さず、読む PR を `warnings` で案内します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-03
-        pattern: event
-        statement: '前提の PR を `reads` で受けると、スタックできるなら `Ready`、できないなら `Blocked` を `expected_status` に返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-04
-        pattern: unwanted
-        statement: 'もし前提がすでにあるか、自分自身か輪になるか、前提の数が上限を超えるなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-05
-        pattern: unwanted
-        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いか、続きのページがあるなら、読むツールを項目で案内します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-06
-        pattern: event
-        statement: '`method` が `remove` の値を受けると、`problems` と、書いた後に動かす列と、直した本文を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-07
-        pattern: unwanted
-        statement: 'もし `remove` で前提に無い Issue を指すか、`wait`・`reason` を渡すなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-08
-        pattern: unwanted
-        statement: 'もし `type` が `blocking` か、`reason` が待ち方に合わないなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-09
-        pattern: unwanted
-        statement: 'もし待つ側のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-10
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
   PW-ISSUE-JUDGE:
     summary: 公式の MCP の読み取りの結果から、Ready と Blocked の Issue に着手できるかを判定し、ボードのカードの一覧と一緒に返します。GitHub を読み書きしません。
     arguments:
@@ -322,7 +226,7 @@ entries:
       - 'ボードの状態は、Backlog・Pending・Blocked・Ready・Active・In Review にある open の項目が対象です。'
       - '`reads.items` は、`projects_list` の `list_project_items` の結果です。`fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。最後のページに続きがあれば、`warnings` に入れます。'
       - '入力 `repo` は受け付けません。結果の `content` の `repository` に、Issue ごとのリポジトリが入ります。'
-      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `issue_dependency_check` と同じ規則です。'
+      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `branch_check` と同じ規則です。'
       - '判定は返すだけです。Issue の列と Status は、判定に合っていなくても変えません。'
       - '判定に要る読み取りが足りない Issue は、判定を `unknown` にし、足りない読み取りを理由に入れます。'
       - '判定と列か Status の食い違う Issue があると、件数を `mismatches` に入れ、`pecot-board-sync` のワークフローを手で動かすよう `warnings` で案内します。'
@@ -516,9 +420,9 @@ entries:
         pattern: unwanted
         statement: 'もしリポの既定のブランチに `pecot-github-ops.yml` が無いなら、`workflow_install` の案内を含む `repo-setting-missing` の失敗を返します。作業ツリー・index・HEAD は変更しません'
   PW-PR-CHECK:
-    summary: '公式の MCP の `create_pull_request`・`update_pull_request`・`merge_pull_request` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    summary: '公式の MCP の `create_pull_request`・`update_pull_request` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
-      method: '`create`・`update`・`merge` のどれかです。それぞれ `create_pull_request`・`update_pull_request`・`merge_pull_request` の前に通します。'
+      method: '`create`・`update` のどちらかです。それぞれ `create_pull_request`・`update_pull_request` の前に通します。'
       owner: 'PR のリポのオーナーです。'
       repo: 'PR のリポの名前です。'
       title: '`create`・`update` で、PR の題です。書き込みのツールに渡すものと同じです。'
@@ -526,9 +430,7 @@ entries:
       base: '`create`・`update` で、PR の base のブランチです。'
       draft: '`create` で、PR を下書きにするかどうかです。'
       body: '`create`・`update` で、PR の本文です。書き込みのツールに渡すものと同じです。'
-      pullNumber: '`update`・`merge` で、PR の番号です。'
-      merge_method: '`merge` で、`merge_pull_request` に渡すマージの方法です。'
-      expectedHeadSha: '`merge` で、`merge_pull_request` に渡す、マージする PR の先頭のコミットです。'
+      pullNumber: '`update` で、PR の番号です。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
       reads: '公式の MCP の読み取りの結果です。`pull_request` には PR の `pull_request_read`（`get`）を渡します。`pull_requests` には親ブランチの `list_pull_requests` を、`issue` にはブランチの Issue の `issue_read`（`get`）を渡します。'
     constraints: []
@@ -541,10 +443,7 @@ entries:
       - 'head が今のブランチなら、作業ディレクトリの `.pecot/state/.pecot-base` を読みます。スタックの記録があれば、`reads.pull_requests` の親 PR から base を決めます。親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチです。'
       - 'スタックの記録が無ければ、base は開発ブランチです。head が今のブランチでなく、記録を読めないときは、base を照らしません。'
       - 'リリース PR とは、開発ブランチから `release_branch` への PR です。Issue の決まりを当てません。'
-      - '`create` では、push していないか remote とずれたブランチ、変更したファイル、stash の項目を返します。スタックして remote とずれたブランチの直し方は、親 PR と remote の先頭から決めます。'
-      - '`merge` では、`reads.pull_request` の PR が開いていて、下書きでなく、衝突していないことを照らします。`expectedHeadSha` が PR の先頭と違えば、`head-moved` を返します。'
-      - '`merge` で base が開発ブランチでも `release_branch` でもなければ、`reads.pull_requests` を見ます。base を head に持つ開いた PR が無いことを照らします。'
-      - '`merge` の方法は、リリース PR が `merge`、ほかが `squash` です。`merge_method` を省くと、GitHub は `merge` でマージします。'
+      - '`create` では、push していないか remote とずれたブランチ、変更したファイルを返します。スタックして remote とずれたブランチの直し方は、親 PR と remote の先頭から決めます。'
       - '`project` で、使うプロジェクトの設定の名前を渡します。省くと、対象のリポを含む設定を使い、2 つ以上あるときは、そのうちアクティブな設定を使います。'
       - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
     stdin: none
@@ -565,7 +464,7 @@ entries:
       - kind: repo-setting-missing
         when: '`develop_branch` が未設定です。'
       - kind: invalid-input
-        when: '引数の形が誤っています。`method` が `create`・`update`・`merge` でないときを含みます。'
+        when: '引数の形が誤っています。`method` が `create`・`update` でないときを含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: other
@@ -579,7 +478,7 @@ entries:
         what: 'プロジェクトの設定ファイルと `.pecot/state/.pecot-base` を読みます。'
       - target: git
         kind: read
-        what: '`git status`・`git stash list`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
+        what: '`git status`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
     prerequisites: []
     idempotent: true
     examples:
@@ -592,95 +491,9 @@ entries:
           base: main
           body: '## Summary'
         note: '本文と base を照らし、外れた所を `problems` に返します。'
-      - arguments:
-          method: merge
-          owner: acme
-          repo: demo
-          pullNumber: 21
-          merge_method: squash
-          expectedHeadSha: 0123456789abcdef0123456789abcdef01234567
-        note: '`reads.pull_request` の PR をマージしてよいかを照らします。'
     default_notes:
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PW-PR-CHECK-01
-        pattern: event
-        statement: 'PR を書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-PR-CHECK-04
-        pattern: unwanted
-        statement: 'もし `create` に `title`・`head`・`base` が無いか、`update`・`merge` に `pullNumber` が無いなら、その引数の `required` の項目を返します'
-      - id: PW-PR-CHECK-05
-        pattern: unwanted
-        statement: 'もし `update`・`merge` で `reads.pull_request` が無いなら、`read-required` の項目を返します。別の PR を読んだときは、`not-found` の項目を返します'
-      - id: PW-PR-CHECK-06
-        pattern: unwanted
-        statement: 'もし本文が Issue を閉じず、ブランチの Issue が Epic でないなら、`Closes #N` を候補に `missing-closes` の項目を返します'
-      - id: PW-PR-CHECK-07
-        pattern: unwanted
-        statement: 'もし本文が Issue を閉じず、`reads.issue` が無いなら、`issue_read` で読むよう `read-required` の項目で案内します'
-      - id: PW-PR-CHECK-08
-        pattern: state
-        statement: 'ブランチの Issue が Epic の間、本文に `Closes` を求めません'
-      - id: PW-PR-CHECK-10
-        pattern: event
-        statement: 'スタックの記録のある head の値を受けると、親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチを base とし、違えば `base-mismatch` を返します'
-      - id: PW-PR-CHECK-11
-        pattern: unwanted
-        statement: 'もし親ブランチに開いた PR もマージ済みの PR も無いなら、PR を開く案内を添えて `base-mismatch` を返します'
-      - id: PW-PR-CHECK-12
-        pattern: unwanted
-        statement: 'もしスタックの記録のある head で `reads.pull_requests` が無いなら、`list_pull_requests` で読むよう `read-required` の項目で案内します'
-      - id: PW-PR-CHECK-13
-        pattern: state
-        statement: 'スタックの記録が無い間、base を開発ブランチに照らします'
-      - id: PW-PR-CHECK-14
-        pattern: event
-        statement: '開発ブランチから `release_branch` への PR の値を受けると、Issue の決まりを当てません'
-      - id: PW-PR-CHECK-16
-        pattern: event
-        statement: '`create` で、push していないブランチ、変更したファイル、stash があると、それぞれの項目を直し方を添えて返します'
-      - id: PW-PR-CHECK-17
-        pattern: state
-        statement: 'スタックしたブランチが remote とずれ、親ブランチが動いた間、Push Status の直し方を `pr_restack` にします'
-      - id: PW-PR-CHECK-18
-        pattern: unwanted
-        statement: 'もし base の記録の位置が head の履歴に無いなら、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-PR-CHECK-19
-        pattern: unwanted
-        statement: 'もし `merge` の PR がマージ済み・閉じている・下書き・衝突している、のどれかなら、`not-mergeable` の項目を返します'
-      - id: PW-PR-CHECK-20
-        pattern: unwanted
-        statement: 'もし `merge` で `expectedHeadSha` が無いか、PR の先頭と違うなら、`required` か `head-moved` の項目を返します'
-      - id: PW-PR-CHECK-21
-        pattern: unwanted
-        statement: 'もし `merge` で、PR の base を head に持つ開いた PR があるなら、`not-stack-bottom` の項目を返します'
-      - id: PW-PR-CHECK-22
-        pattern: event
-        statement: '`merge` の値を受けると、リリース PR では `merge`、ほかでは `squash` を `merge_method` に求め、違えば `merge-method` を返します'
-      - id: PW-PR-CHECK-23
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が無いなら、`repo` の `not-in-project` の項目を返します'
-      - id: PW-PR-CHECK-24
-        pattern: unwanted
-        statement: 'もし `develop_branch` が未設定なら、`kind` が `repo-setting-missing` の失敗を返します'
-      - id: PW-PR-CHECK-25
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
-      - id: PW-PR-CHECK-26
-        pattern: unwanted
-        statement: 'もし `method` が `create`・`update`・`merge` のどれでもないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PR-CHECK-27
-        pattern: unwanted
-        statement: 'もし作業の記録があり、`create` の head の末尾に Issue の番号が無いなら、`head` の `head-issue` の項目を返します'
-      - id: PW-PR-CHECK-28
-        pattern: unwanted
-        statement: 'もし `create` に `pullNumber` を渡したなら、`pullNumber` の `unexpected` の項目を返します'
-      - id: PW-PR-CHECK-29
-        pattern: unwanted
-        statement: 'もし `create` の `head` が `branch` か `owner:branch` の形でないなら、`head` の `value` の項目を返します'
-      - id: PW-PR-CHECK-30
-        pattern: unwanted
-        statement: 'もし本文が Issue を閉じず、`reads.issue` がブランチの Issue と別の Issue なら、`reads.issue` の `not-found` の項目を返します'
+    behaviors: []
   PW-PR-RESTACK:
     summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
     arguments:

@@ -75,14 +75,14 @@ items:
     status: excluded
     reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.body"
-    status: supported
-    tool: issue_dependency_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.clientMutationId"
     status: excluded
     reason: GraphQL の仕組みの項目で、Issue の機能でない
   - id: "graphql:UpdateIssueInput.id"
-    status: supported
-    tool: issue_dependency_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.issueFieldUpdates"
     status: excluded
     reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
@@ -214,7 +214,7 @@ items:
     reason: GitHub が計算する
   - id: "graphql:mutation:addBlockedBy"
     status: supported
-    tool: issue_dependency_check
+    tool: issue_check
   - id: "graphql:mutation:addCloseIssueReferences"
     status: excluded
     reason: pecot の流れの外。Pull Request は本文の closing keyword で Issue につなぐ
@@ -252,8 +252,8 @@ items:
     status: excluded
     reason: pecot の流れの外。Issue の提案の適用・却下は扱わない
   - id: "graphql:mutation:removeBlockedBy"
-    status: supported
-    tool: issue_dependency_check
+    status: excluded
+    reason: 公式の MCP の issue_dependency_write で直接書き込む。書く前に通すチェックのツールは無い
   - id: "graphql:mutation:removeCloseIssueReferences"
     status: excluded
     reason: pecot の流れの外。Pull Request は本文の closing keyword で Issue につなぐ
@@ -282,8 +282,8 @@ items:
     status: excluded
     reason: pecot の流れの外。リポでの Issue の固定は扱わない
   - id: "graphql:mutation:updateIssue"
-    status: supported
-    tool: issue_dependency_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:mutation:updateIssueFieldValue"
     status: excluded
     reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える

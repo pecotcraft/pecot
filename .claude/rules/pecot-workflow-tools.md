@@ -30,7 +30,7 @@ find plugins/pecot-workflow/skills -type f \( -name "*.json" -o -name "*.yaml" -
 MCP のツールの名前は、グループと動詞を `_` でつないだ `<グループ>_<動詞>` にします。名前の最後の `_` の前がグループ、後ろが動詞です。
 
 - グループは次のグループの表、動詞は次の動詞の語彙の表から選ぶ。どちらも英小文字と `_` だけで構成し、ハイフンと数字は使わない
-- グループには `issue_dependency` のように `_` を含むものがある。公式の MCP のツールの対象（`issue_dependency_write` の `issue_dependency`）と一致させるため
+- グループには `pr_attachment` のように `_` を含むものがある
 - 同じ対象を扱うツールは同じグループを使う
 
 ### グループ
@@ -39,7 +39,6 @@ MCP のツールの名前は、グループと動詞を `_` でつないだ `<�
 |:---|:---|
 | `project` | プロジェクトへの接続と設定ファイル。ボードの上の Issue には触りません |
 | `issue` | Issue そのもの |
-| `issue_dependency` | Issue の前提（blocked by） |
 | `session` | 1 つの Issue の作業の始まりから終わりまで（`start`・`show`・`finish`） |
 | `pr` | PR そのもの |
 | `pr_attachment` | PR に添付する画像と、画像にする Markdown |
@@ -65,8 +64,9 @@ Issue の作成と作業の開始を 1 つのツールで行う動詞（以前�
 GitHub に読み書きするツールは置きません。読み書きは GitHub の公式の MCP のツールが担い、pecot は書く前に通すチェックのツールだけを置きます。
 公式の MCP に書く手が無い操作は、導入先のリポの `pecot-github-ops.yml` の operation が書きます。読み取りは、公式の MCP で読みます。
 チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。Issue と PR のコメントには置きません。
-たとえば、`issue_dependency_write` には `issue_dependency_check`、`create_pull_request` には `pr_check` を置きます。
-同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`・`merge`）。
+たとえば、`issue_write` には `issue_check`、`create_pull_request` には `pr_check` を置きます。
+作成済みの Issue の前提の変更には、チェックのツールを置きません。`issue_dependency_write` を直接呼び出します。
+同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`）。
 チェックの入力は、書く手に渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）です。手元の git だけを読み、GitHub には読み書きしません。
 手元を変えるツールと、手元だけを読むツールは残します。GitHub を読むだけのツールは、pecot の判定を持つもの（`issue_judge` など）だけを置き、読んだ結果を `reads` で受けます。
 

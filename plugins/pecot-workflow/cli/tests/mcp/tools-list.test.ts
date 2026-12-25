@@ -227,7 +227,6 @@ describe('tools/list', () => {
 
   it.for([
     { name: 'issue_check', required: ['problems'] },
-    { name: 'issue_dependency_check', required: ['problems'] },
     { name: 'pr_check', required: ['problems'] },
     { name: 'project_activate', required: ['configPath', 'change', 'config_moved'] },
   ])('$name の outputSchema は、成功の結果の項目を anyOf で必須にする', async ({ name, required }) => {

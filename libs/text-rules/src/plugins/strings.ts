@@ -1,7 +1,7 @@
 import type { TextlintPluginProcessor } from '@textlint/types'
 import { BYTE_ORDER_MARK } from '../byte-order-mark.js'
 import { gherkinStrings } from './gherkin.js'
-import { documentOf, listMarkerLength, splitString } from './inline-spans.js'
+import { documentOf, isDirective, listMarkerLength, splitString } from './inline-spans.js'
 import type { CodeNode, InlineNode, Position, StringNode } from './inline-spans.js'
 import { loadCommentsPlugin } from './load.js'
 import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from './scan.js'
@@ -280,6 +280,7 @@ function trimmedParagraphs(text: string, segment: Segment): readonly (readonly S
 
 // 行の中の ${} は 1 文字の X として読む（lintText の断片と同じ）。
 // code span・インライン HTML・URL は ${} を X に置き換えた本文で見つけるので、${} をまたいでも 1 つにまとまる。
+// 文章の中の textlint-disable のコメントは、検査を無効にしないように Code にする。
 // Str に含まれる ${} は value が X の Code にして切り出し、Code・Html・Link に含まれる ${} は、その中に残す。
 function lineNodes(text: string, view: string, lineStarts: readonly number[], line: Segment, holes: readonly Segment[]): readonly (StringNode | InlineNode | CodeNode)[] {
   const inside = holes.filter(candidate => candidate.start >= line.start && candidate.end <= line.end)
@@ -293,7 +294,7 @@ function lineNodes(text: string, view: string, lineStarts: readonly number[], li
   }
   return pieces.flatMap((piece): (StringNode | InlineNode | CodeNode)[] => {
     if (piece.type !== 'Str') {
-      return [originalOf(piece)]
+      return [piece.type === 'Html' && isDirective(piece.raw) ? { type: 'Code', value: piece.raw, ...spanOf(text, lineStarts, ...piece.range) } : originalOf(piece)]
     }
     const nodes: (StringNode | CodeNode)[] = []
     let cursor = piece.range[0]
@@ -363,13 +364,21 @@ function paragraphsOf(text: string, lineStarts: readonly number[], segment: Segm
     : paragraphs.flatMap(lines => paragraphOf(text, view, lineStarts, lines, segment.holes ?? []) ?? [])
 }
 
+// 検査を無効・有効にするコメント。フィルターが読む Html の 1 つだけを持つ段落にする。
+function directiveParagraph(text: string, lineStarts: readonly number[], segment: Segment): ParagraphNode {
+  const span = spanOf(text, lineStarts, segment.start, segment.end)
+  return { type: 'Paragraph', children: [{ type: 'Html', value: span.raw, ...span }], ...span }
+}
+
 export async function stringParagraphs(text: string, extension: string, lineStarts: readonly number[] = lineStartsOf(text)): Promise<readonly ParagraphNode[]> {
   const scanner = SCANNERS.get(extension)
   if (scanner === undefined) {
     throw new RangeError(`${extension} は strings plugin の対象外の拡張子です`)
   }
   const segments = await scanner(text)
-  return segments.flatMap(segment => bodiesOf(text, segment)).flatMap(body => paragraphsOf(text, lineStarts, body))
+  return segments.flatMap(segment => segment.isDirective === true
+    ? [directiveParagraph(text, lineStarts, segment)]
+    : bodiesOf(text, segment).flatMap(body => paragraphsOf(text, lineStarts, body)))
 }
 
 export { documentOf } from './inline-spans.js'

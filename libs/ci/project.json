@@ -198,6 +198,18 @@
         "{workspaceRoot}/.github/workflows/pages-deploy.yml",
         "{workspaceRoot}/.devcontainer/exclude-pages-store.sh",
         "{workspaceRoot}/.githooks/src/**/*",
+        "{projectRoot}/src/mcp-publish-common.sh",
+        "{projectRoot}/bin/attach-mcp-tgz.sh",
+        "{projectRoot}/bin/origin-slug.mjs",
+        "{workspaceRoot}/plugins/pecot-tools/cli/bin/**/*",
+        "{workspaceRoot}/plugins/pecot-tools/cli/src/**/*",
+        "!{workspaceRoot}/plugins/pecot-tools/cli/src/**/tests/**/*",
+        "{workspaceRoot}/plugins/pecot-tools/cli/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/cli/docs/mcp-dist-README.md",
+        "{workspaceRoot}/plugins/pecot-tools/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-tools/interface/generated.json",
+        "{workspaceRoot}/LICENSE",
         "sharedGlobals",
         "runtime",
         "env",
@@ -209,6 +221,9 @@
         },
         {
           "runtime": "node -p \"require('nx/package.json').version\""
+        },
+        {
+          "runtime": "npm --version"
         }
       ],
       "outputs": [
@@ -220,10 +235,16 @@
             "pecot"
           ],
           "target": "install"
+        },
+        {
+          "projects": [
+            "pecot-tools"
+          ],
+          "target": "build-cli"
         }
       ],
       "metadata": {
-        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。"
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、pecot-tools の publish-mcp-dist.sh を実行する。gh はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した pecot-tools の cli/dist を npm パッケージに入れるので、build-cli の後に実行する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",

@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
-// pr_check の振る舞い（PW-PR-CHECK-*）を、MCP のツールの結果で確かめる。git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする。
+// pr_check の振る舞いを、MCP のツールの結果で確かめる。git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,7 +10,6 @@ import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { PR_TOOLS } from '../../src/commands/pr.js'
 import { explains } from '../_helpers/explains.js'
-import { verifies } from '../_helpers/verifies.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { stateFile } from '../_helpers/workspace-inspect.js'
@@ -147,16 +146,11 @@ function readPullRequest(extra: Readonly<Record<string, unknown>> = {}): Record<
     state: 'open',
     draft: false,
     merged: false,
-    mergeable_state: 'clean',
     html_url: `https://${HOST}/acme/demo/pull/21`,
     head: { ref: BRANCH, sha: HEAD_SHA },
     base: { ref: 'main' },
     ...extra,
   }
-}
-
-function mergeArguments(extra: Readonly<Record<string, unknown>> = {}, pullRequest: Readonly<Record<string, unknown>> = readPullRequest()): Record<string, unknown> {
-  return { method: 'merge', owner: 'acme', repo: 'demo', pullNumber: 21, merge_method: 'squash', expectedHeadSha: HEAD_SHA, reads: { pull_request: pullRequest }, ...extra }
 }
 
 // issue_read（method get）の結果。Epic なら Issue の種別を Epic にする
@@ -166,8 +160,7 @@ function readIssue(isEpic: boolean): Record<string, unknown> {
 
 describe('pr_check', () => {
   describe('create・update の値', () => {
-    it('push 済みのブランチで決まりに合う create の値を渡すと、GitHub を読み書きせずに problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-01')
+    it('push 済みのブランチで決まりに合う create の値を渡すと、GitHub を読み書きせずに problem の無い結果を返す', async () => {
       await explains('push 済みのブランチで、同梱の `create` のテンプレートに合う値を渡すテストです。問題の無い結果と `ok` を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments()))
@@ -176,8 +169,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('create に title・head・base が無いと、それぞれの required の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-04')
+    it('create に title・head・base が無いと、それぞれの required の problem を返す', async () => {
       await explains('`method` が `create` で、`title`・`head`・`base` を渡さないテストです。不足している引数ごとに `required` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ title: undefined, head: undefined, base: '' })))
@@ -186,8 +178,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('create に pullNumber を渡すと、pullNumber の unexpected の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-28')
+    it('create に pullNumber を渡すと、pullNumber の unexpected の problem を返す', async () => {
       await explains('`method` が `create` で `pullNumber` を渡すテストです。新しい PR を作る `create` には不要な `pullNumber` を、`unexpected` の問題として返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ pullNumber: 21 })))
@@ -196,8 +187,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('create の head が owner:branch の形でないと、head の value の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-29')
+    it('create の head が owner:branch の形でないと、head の value の problem を返す', async () => {
       await explains('`method` が `create` で、owner の無い `:branch` を `head` に渡すテストです。`head` の `value` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `:${BRANCH}` })))
@@ -206,8 +196,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('update に pullNumber が無いと、pullNumber の required の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-04')
+    it('update に pullNumber が無いと、pullNumber の required の problem を返す', async () => {
       await explains('`method` が `update` で `pullNumber` を渡さないテストです。書き換える PR を示す `pullNumber` が不足している問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', body: VALID_BODY }))
@@ -216,8 +205,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('update に reads.pull_request が無いと、pull_request_read で読むよう read-required の problem で案内する', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-05')
+    it('update に reads.pull_request が無いと、pull_request_read で読むよう read-required の problem で案内する', async () => {
       await explains('`method` が `update` で、PR の読み取りの結果を渡さないテストです。`pull_request_read` で読んで `reads.pull_request` に渡すよう案内する問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY }))
@@ -226,8 +214,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('update の reads.pull_request が別の番号の PR だと、pullNumber の not-found の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-05')
+    it('update の reads.pull_request が別の番号の PR だと、pullNumber の not-found の problem を返す', async () => {
       await explains('`method` が `update` で、`pullNumber` と異なる番号の PR の読み取りの結果を渡すテストです。`pullNumber` の `not-found` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest({ number: 22 }) } }))
@@ -236,23 +223,12 @@ describe('pr_check', () => {
       })
     })
 
-    it('update で base と title を省くと、読み取った PR の base と題で照らし、problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-01')
+    it('update で base と title を省くと、読み取った PR の base と題で照らし、problem の無い結果を返す', async () => {
       await explains('`method` が `update` で本文だけを渡すテストです。`reads.pull_request` の PR の `base` と題を使って照らし、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest() } }))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
-      })
-    })
-
-    it('本文が Issue を閉じず、ブランチの Issue が Epic でないと、Closes #12 を候補に missing-closes の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-06')
-      await explains('本文に `Closes` が無く、`reads.issue` の Issue #12 が Epic でない場合のテストです。`Closes #12` を候補に含む `missing-closes` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: readIssue(false) } })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'body', code: 'missing-closes', candidates: ['Closes #12'] })])
       })
     })
 
@@ -267,8 +243,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('本文が Issue を閉じず、reads.issue が無いと、issue_read で読むよう read-required の problem で案内する', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-07')
+    it('本文が Issue を閉じず、reads.issue が無いと、issue_read で読むよう read-required の problem で案内する', async () => {
       await explains('本文に `Closes` が無く、ブランチの Issue の読み取りの結果を渡さない場合のテストです。`issue_read` で読んで `reads.issue` に渡すよう案内する問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES })))
@@ -278,8 +253,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('本文が Issue を閉じず、reads.issue が別の番号の Issue だと、reads.issue の not-found の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-30')
+    it('本文が Issue を閉じず、reads.issue が別の番号の Issue だと、reads.issue の not-found の problem を返す', async () => {
       await explains('本文に `Closes` が無く、ブランチの Issue #12 と異なる番号の Issue の読み取りの結果を渡すテストです。`reads.issue` の `not-found` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const read = { issue: { number: 13, html_url: `https://${HOST}/acme/demo/issues/13`, issue_type: 'Task' } }
@@ -289,8 +263,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('ブランチの Issue が Epic だと、本文に Closes が無くても problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-08')
+    it('ブランチの Issue が Epic だと、本文に Closes が無くても problem の無い結果を返す', async () => {
       await explains('本文に `Closes` が無く、`reads.issue` の Issue #12 の種別が Epic の場合のテストです。`Closes` を求めず、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: readIssue(true) } })))
@@ -299,8 +272,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('開発ブランチから release_branch への PR の値を渡すと、Issue の決まりを当てない', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-14')
+    it('開発ブランチから release_branch への PR の値を渡すと、Issue の決まりを当てない', async () => {
       await explains('開発ブランチの `main` から `release_branch` の `release` への PR の値を渡すテストです。本文に `Closes` が無い場合に、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('一時リポがある', () => openWorkspace({ config: { releaseBranch: 'release' } }))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ title: 'chore: v0.5.0 を公開する', head: 'main', base: 'release', body: BODY_BEFORE_CLOSES })))
@@ -314,8 +286,7 @@ describe('pr_check', () => {
     it.for([
       { name: '親 PR が開いていて base が親ブランチ', base: LOWER, isOpen: true },
       { name: '親 PR がマージ済みで base が開発ブランチ', base: 'main', isOpen: false },
-    ])('$name だと、problem の無い結果を返す', async ({ name, base, isOpen }, context) => {
-      await verifies(context, 'PW-PR-CHECK-10')
+    ])('$name だと、problem の無い結果を返す', async ({ name, base, isOpen }) => {
       await explains(`スタックの記録のある head で、${name}の場合のテストです。記録と親 PR の状態から決まる base に合うため、問題の無い結果を返すことを確認します。`)
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
       const lower = isOpen ? listedLower('open') : listedLower('closed', true)
@@ -325,18 +296,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('親 PR が開いているのに base に開発ブランチを渡すと、親ブランチを候補に base-mismatch の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-10')
-      await explains('スタックの記録のある head で、親 PR が開いているのに `base` に `main` を渡すテストです。親ブランチを候補に含む `base-mismatch` の問題を返すことを確認します。')
-      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ reads: { pull_requests: [listedLower('open')] } })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([{ field: 'base', code: 'base-mismatch', message: `base branch must be ${LOWER} while its PR #11 is open (given: main)`, candidates: [LOWER] }])
-      })
-    })
-
-    it('親ブランチに開いた PR もマージ済みの PR も無いと、PR を開く案内を添えて base-mismatch の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-11')
+    it('親ブランチに開いた PR もマージ済みの PR も無いと、PR を開く案内を添えて base-mismatch の problem を返す', async () => {
       await explains('スタックの記録のある head で、親ブランチの PR が閉じたものだけの場合のテストです。親ブランチの PR を開き直す案内を含む `base-mismatch` の問題を返すことを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER, reads: { pull_requests: [listedLower('closed')] } })))
@@ -349,8 +309,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('スタックの記録のある head で reads.pull_requests が無いと、list_pull_requests で読むよう read-required の problem で案内する', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-12')
+    it('スタックの記録のある head で reads.pull_requests が無いと、list_pull_requests で読むよう read-required の problem で案内する', async () => {
       await explains('スタックの記録のある head で、親ブランチの PR の読み取りの結果を渡さないテストです。`list_pull_requests` で読んで `reads.pull_requests` に渡すよう案内する問題を返すことを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER })))
@@ -363,8 +322,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('スタックの記録が無い head で base に開発ブランチと違うブランチを渡すと、開発ブランチを候補に base-mismatch の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-13')
+    it('スタックの記録が無い head で base に開発ブランチと違うブランチを渡すと、開発ブランチを候補に base-mismatch の problem を返す', async () => {
       await explains('開発ブランチから着手した記録を持つ head で、`base` に別のブランチを渡すテストです。開発ブランチの `main` を候補に含む `base-mismatch` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER })))
@@ -373,8 +331,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('スタックしたブランチが remote とずれ、親ブランチが動いていると、Push Status の直し方を pr_restack にする', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-17')
+    it('スタックしたブランチが remote とずれ、親ブランチが動いていると、Push Status の直し方を pr_restack にする', async () => {
       await explains('親ブランチが動き、remote の子ブランチだけがその上にスタックし直された場合のテストです。`unpushed-commits` の問題の直し方が `pr_restack` になることを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
       givenStepSync('親ブランチが動き、remote の子ブランチだけがスタックし直されている', () => {
@@ -389,8 +346,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('base の記録のコミットが head の履歴に無いと、git-unresolved の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-18')
+    it('base の記録のコミットが head の履歴に無いと、git-unresolved の失敗を返す', async () => {
       await explains('`.pecot-base` の記録のコミットが head の履歴に含まれない場合のテストです。種別 `git-unresolved` の失敗を返し、記録の位置と書き直し方を示すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const foreign = givenStepSync('base の記録が head の履歴に無いコミットを指している', () => {
@@ -410,13 +366,10 @@ describe('pr_check', () => {
   })
 
   describe('create の事前の確認', () => {
-    it('push していないブランチ、変更したファイル、stash があると、それぞれの problem を直し方を添えて返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-16')
-      await explains('push していないブランチに、未追跡のファイルと stash がある場合のテストです。`unpushed-commits`・`uncommitted-changes`・`stash-left` の問題を直し方を添えて返すことを確認します。')
+    it('push していないブランチと、commit していないファイルがあると、それぞれの problem を直し方を添えて返す', async () => {
+      await explains('push していないブランチに、未追跡のファイルがある場合のテストです。`unpushed-commits` と `uncommitted-changes` の問題を直し方を添えて返すことを確認します。')
       const workspace = givenStepSync('push していないブランチのある一時リポがある', () => openWorkspace({ branch: BRANCH }))
-      givenStepSync('stash と未追跡のファイルがある', () => {
-        writeFileSync(path.join(workspace.directory, 'stashed.txt'), 'stashed\n')
-        workspace.git(['stash', 'push', '-q', '-u', '-m', 'pr-check-test'])
+      givenStepSync('未追跡のファイルがある', () => {
         writeFileSync(path.join(workspace.directory, 'untracked.txt'), 'untracked\n')
       })
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments()))
@@ -424,13 +377,11 @@ describe('pr_check', () => {
         expect(problemsOf(outcome)).toStrictEqual([
           { field: 'head', code: 'unpushed-commits', message: `Push Status: origin/${BRANCH} does not exist (not pushed) (fix: git push)` },
           { field: 'head', code: 'uncommitted-changes', message: 'Git Status: modified or untracked files (fix: commit)' },
-          { field: 'head', code: 'stash-left', message: 'Stash List: 1 stash entries (fix: check them)' },
         ])
       })
     })
 
-    it('update では事前の確認をせず、push していないブランチでも problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-16')
+    it('update では事前の確認をせず、push していないブランチでも problem の無い結果を返す', async () => {
       await explains('`method` が `update` で、push していないブランチから呼ぶテストです。事前の確認は `create` のときだけ行うため、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push していないブランチのある一時リポがある', () => openWorkspace({ branch: BRANCH }))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest() } }))
@@ -441,12 +392,9 @@ describe('pr_check', () => {
   })
 
   describe('head の Issue の番号', () => {
-    it.for([
-      { name: '末尾に番号の無い head', head: THREAD_BRANCH },
-      { name: '末尾の番号が 0 の head', head: 'feat/x/0' },
-    ])('作業の記録があり $name で create すると、head の head-issue の problem を返す', async ({ name, head }, context) => {
-      await verifies(context, 'PW-PR-CHECK-27')
-      await explains(`作業の記録がある作業ディレクトリで、${name}から PR を作る値を渡すテストです。Issue に紐づくブランチを使うよう案内する \`head-issue\` の問題を返すことを確認します。`)
+    it('作業の記録があり、末尾の番号が 0 の head で create すると、head の head-issue の problem を返す', async () => {
+      await explains('作業の記録がある作業ディレクトリで、末尾の番号が 0 の `feat/x/0` から PR を作る値を渡すテストです。Issue に紐づくブランチを使うよう案内する `head-issue` の問題を返すことを確認します。')
+      const head = 'feat/x/0'
       const workspace = givenStepSync('head を push した一時リポがある', () => pushedHead(head))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head })))
       await thenStep('結果が期待どおりになっている', () => {
@@ -454,8 +402,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('作業の記録があり、今のブランチと違う番号の無い head で create すると、head の head-issue の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-27')
+    it('作業の記録があり、今のブランチと違う番号の無い head で create すると、head の head-issue の problem を返す', async () => {
       await explains(`作業の記録がある作業ディレクトリで、今のブランチの \`${BRANCH}\` とは別の、push 済みの \`${THREAD_BRANCH}\` から PR を作る値を渡すテストです。今のブランチでない head でも \`head-issue\` の問題を返すことを確認します。`)
       const workspace = givenStepSync('一時リポがある', () => openWorkspace({ branch: BRANCH, branches: [{ name: BRANCH }, { name: THREAD_BRANCH }] }))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: THREAD_BRANCH })))
@@ -464,8 +411,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-27')
+    it('作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない', async () => {
       await explains('作業の記録が存在しない作業ディレクトリで、CHANGELOG の更新に使う `docs/changelog-v1.2.3` から PR を作る値を渡すテストです。問題の無い結果を返すことを確認します。')
       const head = 'docs/changelog-v1.2.3'
       const workspace = givenStepSync('head を push した一時リポがある', () => pushedHead(head, { baseRecord: false }))
@@ -475,8 +421,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('作業の記録があっても、末尾に番号の無い head の PR の update では head-issue を返さない', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-27')
+    it('作業の記録があっても、末尾に番号の無い head の PR の update では head-issue を返さない', async () => {
       await explains('作業の記録がある作業ディレクトリで、末尾に番号の無い head を持つ既存の PR を書き換える値を渡すテストです。`head-issue` の問題を返さないことを確認します。')
       const workspace = givenStepSync('head を push した一時リポがある', () => pushedHead(THREAD_BRANCH))
       const pullRequest = readPullRequest({ head: { ref: THREAD_BRANCH, sha: HEAD_SHA } })
@@ -486,8 +431,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('作業の記録があっても、fork の head の create では head-issue を返さない', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-27')
+    it('作業の記録があっても、fork の head の create では head-issue を返さない', async () => {
       await explains('作業の記録がある作業ディレクトリで、fork の `someone:claude/project-thread-abc123` から PR を作る値を渡すテストです。fork の remote が存在しない問題だけを返し、`head-issue` を返さないことを確認します。')
       const workspace = givenStepSync('head を push した一時リポがある', () => pushedHead(THREAD_BRANCH))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `someone:${THREAD_BRANCH}` })))
@@ -497,114 +441,8 @@ describe('pr_check', () => {
     })
   })
 
-  describe('merge の値', () => {
-    it('開いた PR を squash で先頭のコミットを添えてマージする値を渡すと、problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-22')
-      await explains('開発ブランチへの開いた PR を、`squash` と PR の先頭のコミットを添えてマージする値のテストです。問題の無い結果を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments()))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(outcome).toMatchObject({ isError: false, structured: { problems: [] }, text: 'ok' })
-      })
-    })
-
-    it.for([
-      { name: 'マージ済み', extra: { state: 'closed', merged: true }, reason: 'is already merged' },
-      { name: '閉じている', extra: { state: 'closed' }, reason: 'is closed' },
-      { name: '下書き', extra: { draft: true }, reason: 'is a draft: mark it ready for review first' },
-      { name: '衝突している', extra: { mergeable_state: 'dirty' }, reason: 'conflicts with its base: resolve the conflicts and push first' },
-    ])('PR が $name だと、not-mergeable の problem を返す', async ({ name, extra, reason }, context) => {
-      await verifies(context, 'PW-PR-CHECK-19')
-      await explains(`\`merge\` で、\`reads.pull_request\` の PR が${name}の場合のテストです。理由を添えた \`not-mergeable\` の問題を返すことを確認します。`)
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({}, readPullRequest(extra))))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([{ field: 'pullNumber', code: 'not-mergeable', message: `PR #21 ${reason}` }])
-      })
-    })
-
-    it('merge に pullNumber と expectedHeadSha が無いと、それぞれの required の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-04')
-      await verifies(context, 'PW-PR-CHECK-20')
-      await explains('`method` が `merge` で、`pullNumber` と `expectedHeadSha` を渡さないテストです。不足している引数ごとに `required` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'merge', owner: 'acme', repo: 'demo', merge_method: 'squash' }))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['pullNumber', 'required'], ['expectedHeadSha', 'required']])
-      })
-    })
-
-    it('merge の expectedHeadSha が PR の先頭と違うと、今の先頭を候補に head-moved の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-20')
-      await explains('`method` が `merge` で、`expectedHeadSha` が `reads.pull_request` の先頭のコミットと異なるテストです。今の先頭を候補に含む `head-moved` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({ expectedHeadSha: '0'.repeat(40) })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'expectedHeadSha', code: 'head-moved', candidates: [HEAD_SHA] })])
-      })
-    })
-
-    it('merge に reads.pull_request が無いと、pull_request_read で読むよう read-required の problem で案内する', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-05')
-      await explains('`method` が `merge` で、PR の読み取りの結果を渡さないテストです。`reads.pull_request` の `read-required` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({ reads: undefined })))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['reads.pull_request', 'read-required']])
-      })
-    })
-
-    it('PR の base を head に持つ開いた PR があると、not-stack-bottom の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-21')
-      await explains('`merge` で、PR の `base` の親ブランチを head に持つ PR #11 が開いている場合のテストです。先に PR #11 をマージするよう案内する `not-stack-bottom` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const pullRequest = readPullRequest({ base: { ref: LOWER } })
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({ reads: { pull_request: pullRequest, pull_requests: [listedLower('open')] } }, pullRequest)))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([{ field: 'pullNumber', code: 'not-stack-bottom', message: `the PR is stacked on PR #11 (head ${LOWER}), which is open: merge PR #11 first` }])
-      })
-    })
-
-    it('PR の base が開発ブランチでなく reads.pull_requests が無いと、list_pull_requests で読むよう read-required の problem で案内する', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-21')
-      await explains('`merge` で、PR の `base` が開発ブランチでなく、その親ブランチの PR の読み取りの結果を渡さないテストです。`reads.pull_requests` の `read-required` の問題を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const pullRequest = readPullRequest({ base: { ref: LOWER } })
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({}, pullRequest)))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(codesOf(outcome)).toStrictEqual([['reads.pull_requests', 'read-required']])
-      })
-    })
-
-    it.for([
-      { name: '開発ブランチへの PR で merge_method を省く', release: false, method: undefined, expected: 'squash' },
-      { name: 'リリース PR に squash を渡す', release: true, method: 'squash', expected: 'merge' },
-    ])('$name と、$expected を候補に merge-method の problem を返す', async ({ name, release, method, expected }, context) => {
-      await verifies(context, 'PW-PR-CHECK-22')
-      await explains(`\`merge\` で、${name}場合のテストです。PR の種類から決まる \`${expected}\` を候補に含む \`merge-method\` の問題を返すことを確認します。`)
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch({ config: { releaseBranch: 'release' } }))
-      const pullRequest = release ? readPullRequest({ head: { ref: 'main', sha: HEAD_SHA }, base: { ref: 'release' } }) : readPullRequest()
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({ merge_method: method }, pullRequest)))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'merge_method', code: 'merge-method', candidates: [expected] })])
-      })
-    })
-
-    it('リリース PR を merge でマージする値を渡すと、problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-22')
-      await explains('開発ブランチから `release_branch` へのリリース PR を、`merge` でマージする値のテストです。開発ブランチの履歴を残すマージ方法に合うため、問題の無い結果を返すことを確認します。')
-      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch({ config: { releaseBranch: 'release' } }))
-      const pullRequest = readPullRequest({ head: { ref: 'main', sha: HEAD_SHA }, base: { ref: 'release' } })
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({ merge_method: 'merge' }, pullRequest)))
-      await thenStep('結果が期待どおりになっている', () => {
-        expect(outcome.structured).toStrictEqual({ problems: [] })
-      })
-    })
-  })
-
   describe('設定と入力の誤り', () => {
-    it('対象のリポを含む設定が無いと、repo の not-in-project の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-23')
+    it('対象のリポを含む設定が無いと、repo の not-in-project の problem を返す', async () => {
       await explains('設定に含まれないリポ（`acme/other`）を `owner`・`repo` に渡すテストです。`repo` の `not-in-project` の問題を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ repo: 'other' })))
@@ -613,8 +451,7 @@ describe('pr_check', () => {
       })
     })
 
-    it('develop_branch が設定に無いと、設定ファイルに追加する案内を添えて repo-setting-missing の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-24')
+    it('develop_branch が設定に無いと、設定ファイルに追加する案内を添えて repo-setting-missing の失敗を返す', async () => {
       await explains('設定のリポに `develop_branch` が無い場合のテストです。種別 `repo-setting-missing` の失敗を返し、設定ファイルの `repositories` に追加する案内を含めることを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch({ config: { developBranch: false } }))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments()))
@@ -626,11 +463,10 @@ describe('pr_check', () => {
       })
     })
 
-    it('reads.pull_request が公式の MCP の結果の形でないと、github-mcp-shape の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-25')
+    it('reads.pull_request が公式の MCP の結果の形でないと、github-mcp-shape の失敗を返す', async () => {
       await explains('`reads.pull_request` に必須の `head` と `base` を持たない値を渡すテストです。公式の GitHub MCP の結果の形と異なるため、種別 `github-mcp-shape` の失敗を返すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, mergeArguments({}, { number: 21, state: 'open', draft: false, merged: false, html_url: `https://${HOST}/acme/demo/pull/21` })))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: { number: 21, state: 'open', html_url: `https://${HOST}/acme/demo/pull/21` } } }))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.isError).toBe(true)
         expect(outcome.structured['kind']).toBe('github-mcp-shape')
@@ -638,11 +474,10 @@ describe('pr_check', () => {
       })
     })
 
-    it('method に create・update・merge のほかの値を渡すと、invalid-input の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-26')
-      await explains('`method` に `close` を渡すテストです。種別 `invalid-input` のツールの失敗を返し、`detail` に `method` の誤りを示すことを確認します。')
+    it.for([{ method: 'merge' }, { method: 'close' }])('method に create・update のほかの $method を渡すと、invalid-input の失敗を返す', async ({ method }) => {
+      await explains(`\`method\` に \`${method}\` を渡すテストです。種別 \`invalid-input\` のツールの失敗を返し、\`detail\` に \`method\` の誤りを示すことを確認します。`)
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ method: 'close' })))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ method })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.isError).toBe(true)
         expect(outcome.structured['kind']).toBe('invalid-input')

@@ -95,10 +95,10 @@
         "install"
       ],
       "metadata": {
-        "description": "features/ の Scenario を Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりのファイルから作成する。"
+        "description": "features/ の Scenario を、システム統合テストも含めて Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりの、一時ディレクトリのファイルと Git リポジトリから作成する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
         "cwd": "libs/ja-writing"
       }
     }

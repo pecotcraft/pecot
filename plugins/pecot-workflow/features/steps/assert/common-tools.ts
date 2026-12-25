@@ -29,7 +29,7 @@ const CALLS = [
   'クライアントが `project_get` を `{"key": "foo"}` で呼び出す',
   'クライアントが `branch_check` を、`branch` を省略して呼び出す',
   'クライアントが `project_list` を `{"repo": "invalid"}` で呼び出す',
-  'クライアントが `issue_dependency_check` を、`method` に `delete` を指定して呼び出す',
+  'クライアントが `pr_check` を、`method` に `delete` を指定して呼び出す',
   'クライアントが `app_create` を `{"repos": ["acme/a", "other/b"], "owner_type": "organization"}` で呼び出す',
   'MCP のクライアントが次の入力でツールを 1 行ずつ呼び出す',
   'MCP のクライアントが `project_get` を `{"key": "aggregation_repo"}` で呼び出す',

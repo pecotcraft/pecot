@@ -7812,31 +7812,16 @@ function boardItemKey(item) {
     return repository === '' || number === undefined || number === null ? undefined : `${repository}#${displayText(number)}`.toLowerCase();
 }
 
-// Issue の本文の `## Waits for merge` の節の読み書き（contracts/prerequisite-table.md の 3）。純関数だけを置く。
+// Issue の本文の `## Waits for merge` の節の読み取り（contracts/prerequisite-table.md の 3）。純関数だけを置く。
 const WAITS_FOR_MERGE_HEADING = '## Waits for merge';
-const LINE_PATTERN = /([^\n]*)(\n|$)/gu;
 const SAME_REPOSITORY_REFERENCE = /^#(\d+)$/u;
 const QUALIFIED_REFERENCE = /^([\w.-]+)\/([\w.-]+)#(\d+)$/u;
-function splitLines(body) {
-    const lines = [];
-    for (const match of body.matchAll(LINE_PATTERN)) {
-        const [whole, content = '', newline = ''] = match;
-        if (whole === '')
-            break;
-        const hasCarriageReturn = newline !== '' && content.endsWith('\r');
-        lines.push({
-            text: hasCarriageReturn ? content.slice(0, -1) : content,
-            eol: hasCarriageReturn ? '\r\n' : newline,
-        });
-    }
-    return lines;
-}
 function locateSections(lines) {
     const sections = [];
     for (const [index, line] of lines.entries()) {
-        if (line.text !== WAITS_FOR_MERGE_HEADING)
+        if (line !== WAITS_FOR_MERGE_HEADING)
             continue;
-        const next = lines.findIndex((candidate, position) => position > index && candidate.text.startsWith('## '));
+        const next = lines.findIndex((candidate, position) => position > index && candidate.startsWith('## '));
         sections.push({ start: index, end: next === -1 ? lines.length : next });
     }
     return sections;
@@ -7883,7 +7868,7 @@ function readSection(lines, section, repository) {
     const seen = new Set();
     const sectionLines = lines.slice(section.start + 1, section.end);
     for (const line of sectionLines) {
-        const parsed = parseLine(line.text, repository);
+        const parsed = parseLine(line, repository);
         if (parsed.kind === 'blank')
             continue;
         if (parsed.kind === 'invalid')
@@ -7896,20 +7881,18 @@ function readSection(lines, section, repository) {
     }
     return { kind: 'ok', lines: entries };
 }
-function readBody(lines, repository) {
-    const sections = locateSections(lines);
-    const [section] = sections;
-    if (section === undefined)
-        return { readout: { kind: 'absent' }, section: undefined };
-    if (sections.length > 1)
-        return { readout: { kind: 'malformed', reason: `${WAITS_FOR_MERGE_HEADING} appears ${String(sections.length)} times` }, section };
-    return { readout: readSection(lines, section, repository), section };
-}
 /**
 本文から `## Waits for merge` の節を読む。repository は `#N` の参照が指すリポ（本文のある Issue のリポ）
 */
 function readWaitsForMerge(body, repository) {
-    return readBody(splitLines(body), repository).readout;
+    const lines = body.split(/\r?\n/u);
+    const sections = locateSections(lines);
+    const [section] = sections;
+    if (section === undefined)
+        return { kind: 'absent' };
+    if (sections.length > 1)
+        return { kind: 'malformed', reason: `${WAITS_FOR_MERGE_HEADING} appears ${String(sections.length)} times` };
+    return readSection(lines, section, repository);
 }
 
 // GitHub の応答（REST の JSON と GraphQL の data）を読む補助。
@@ -41163,12 +41146,11 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
     { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
-    { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
     { name: 'issue_judge', inputs: ['reads', 'directory'] },
     { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'project', 'reads', 'directory'] },
+    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'project', 'reads', 'directory'] },
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_wait', inputs: ['pr_ref', 'mode', 'interval_seconds', 'limit_seconds', 'repo', 'directory'] },
     { name: 'pr_attachment_render', inputs: ['files', 'destination', 'repo', 'directory'] },

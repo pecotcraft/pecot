@@ -920,6 +920,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/version.ts",
                 {
+                    "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
                     "pecot-tools:test-features-aws",
@@ -992,11 +993,11 @@ _PECOTV_TEST_LANES = {
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (
                 "plugins/pecot-tools/cli/src/pnpm-lib.sh",
-                {"pecot-tools:test-mcp", "pecot-tools:test-release"},
+                {"ci:test-features", "pecot-tools:test-mcp", "pecot-tools:test-release"},
             ),
             (
                 "plugins/pecot-visual/cli/src/pnpm-lib.sh",
-                _PECOTV_TEST_LANES,
+                _PECOTV_TEST_LANES | {"pecot-visual:test-features"},
             ),
             # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
             # bats の版を持つので、bats を動かす pecot-tools・pecot-workflow の test-release も読む。
@@ -1056,6 +1057,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/package.json",
                 {
+                    "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
                     "pecot-tools:test-features",
@@ -1068,6 +1070,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {
+                    "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
                     "pecot-tools:test-features-aws",
@@ -1178,6 +1181,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/interface/generated.json",
                 {
+                    "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
                     "interface-spec:test-lib",
@@ -1212,6 +1216,8 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/attach-mcp-tgz.sh",
                 {
+                    "ci:test-features",
+                    "pecot-visual:test-features",
                     "pecot-tools:test-release",
                     "pecot-visual:test-release",
                     "pecot-workflow:test-release",
@@ -1221,6 +1227,8 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/mcp-publish-common.sh",
                 {
+                    "ci:test-features",
+                    "pecot-visual:test-features",
                     "pecot-tools:test-release",
                     "pecot-visual:test-release",
                     "pecot-workflow:test-release",
@@ -1356,7 +1364,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
             ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", set()),
-            ("plugins/pecot-tools/cli/src/main.ts", set()),
+            ("plugins/pecot-tools/cli/src/main.ts", {"ci:test-features"}),
             ("libs/workflow-core/src/commands-shared/output.ts", set()),
         ]
     ),
