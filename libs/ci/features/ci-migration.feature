@@ -75,3 +75,16 @@ Feature: 移行
         """
       Then 終了コードが 0 になり、Release の `pecot-tools-mcp-1.2.3.tgz` が置き換えられる
       And タグ `pecot-tools-v1.2.3` を指定して、`publish-npm.yml` が起動される
+
+  @req-ci-migration-004
+  Rule: 配布物を変更する PR は、version plan が無ければ、main に追加しない
+
+    @system-integration
+    Scenario: version plan の無い PR は、必須のチェックが失敗する
+      Given PR が、`plugins/pecot-tools/cli/src/` のファイルを変更している
+      And PR に、version plan のファイルが無い
+      When `ci.yml` が、PR の version plan を確認する
+        """
+        bash libs/ci/bin/check-version-plan.sh
+        """
+      Then 必須のチェック `version-plan` が失敗する

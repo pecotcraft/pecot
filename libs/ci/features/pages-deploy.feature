@@ -80,3 +80,17 @@ Feature: pages-deploy
         {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "pull_request", "head_sha": "$C1", "pull_request": 4}}
         """
       Then 保管用のブランチから `pr/4/` が削除される
+
+  @req-pages-deploy-007
+  Rule: 公開サイトの公開は、公開した内容が配信されたことを確認してから、成功で終了する
+
+    @system
+    Scenario: 配信される内容が古いままだと、公開し直し、それでも古いと失敗する
+      Given GitHub Pages が公開の成功を返している
+      And 公開サイトの URL が、前の公開の内容を返し続ける
+      When `pages-publish.yml` が、公開した内容の配信を確認する
+        """
+        {"page_url": "$PAGE_URL", "version": "new-version"}
+        """
+      Then 公開が 1 回やり直される
+      And やり直した後も古い内容のままなので、公開の job が失敗する
