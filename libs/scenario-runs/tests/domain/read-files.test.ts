@@ -22,7 +22,7 @@ const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [
   `${ROOT}/.claude-plugin/plugin.json`,
   `${ROOT}/.mcp.json`,
-  `${ROOT}/agents/w-implementer.md`,
+  `${ROOT}/agents/w-plan-reviewer.md`,
   `${ROOT}/hooks/hooks.json`,
   `${ROOT}/skills/w-help/SKILL.md`,
   `${ROOT}/skills/w-pr/SKILL.md`,

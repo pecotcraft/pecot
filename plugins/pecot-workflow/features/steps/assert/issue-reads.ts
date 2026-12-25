@@ -15,6 +15,8 @@ function urlOf(repository: string, kind: 'issues' | 'pull', number: number): str
 function setIssue(world: World, repository: string, number: number, extra: Fields = {}): void {
   const issue = { number, title: `[Task] Issue ${String(number)}`, state: 'open', body: TASK_BODY, html_url: urlOf(repository, 'issues', number), ...extra }
   stateOf(world).names.set(`<#${String(number)} の読み取りの結果>`, { issue })
+  // content の text の形式は、Issue の object だけになる
+  stateOf(world).names.set(`<#${String(number)} の読み取りの text の形式の結果>`, issue)
 }
 
 // `#7` の blocked-by の読み取り

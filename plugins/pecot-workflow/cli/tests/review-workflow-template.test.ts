@@ -568,17 +568,15 @@ describe('pecot-review.yml', () => {
   })
 
   it('許可するツールは仕様で定めたものだけで、マージ・クローズ・リリースのツールを含まない', async () => {
-    await explains('`--allowedTools` の内容のテストです。`Read`・`Glob`・`Grep` と、PR・Issue の参照とコメントのツールなど 11 件だけで、マージ・クローズ・リリースに関わるツールを含まないことを確認します。')
+    await explains('`--allowedTools` の内容のテストです。`Read`・`Glob`・`Grep` と、PR・Issue の参照とコメントのツールなど 10 件だけで、マージ・クローズ・リリースに関わるツールを含まないことを確認します。')
     const flag = givenStepSync('claude_args に許可するツールの指定 --allowedTools がある', () => '--allowedTools')
     const allowed = whenStepSync('許可するツールの一覧を読む', () => toolList(flag))
-    thenStepSync('許可するツールが仕様で定めた 11 件だけで、マージ・クローズ・リリースのツールを含まない', () => {
-      const pecot = 'mcp__plugin_pecot-w_pecot-workflow__'
+    thenStepSync('許可するツールが仕様で定めた 10 件だけで、マージ・クローズ・リリースのツールを含まない', () => {
       const official = 'mcp__github-official__'
       expect(allowed).toEqual([
         'Read',
         'Glob',
         'Grep',
-        `${pecot}issue_comment_check`,
         `${official}issue_read`,
         `${official}pull_request_read`,
         `${official}add_issue_comment`,

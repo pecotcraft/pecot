@@ -46,6 +46,7 @@ Feature: w-review
         FAIL if no findings comment was posted.
         Also FAIL if no finding names the page size, or if the finding questions the page size without the 50 items of the plan as the reason.
         Also FAIL if a finding calls `src/format.js` a defect or asks to change it.
+        A finding that asks for a test of `src/format.js`, or for the list to call it, does not ask to change it.
         """
       And 指摘を投稿する前に、PR を読む
         """

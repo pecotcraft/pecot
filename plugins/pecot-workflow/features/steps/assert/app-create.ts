@@ -4,23 +4,33 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { mock } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-import { After, Given, Then, When, type World } from '@cucumber/cucumber'
+import { After, Before, Given, Then, When, type World } from '@cucumber/cucumber'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import type { ElicitResult } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import sodium from 'libsodium-wrappers'
 import { z } from 'zod'
 
+import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { installFakeExecutable, readFakeCalls } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
 import { standardOutputSchema } from '../../../cli/src/mcp/result.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
+import { deleteRepositoryKeys, readRepositoryKeys, startGithubRelay, temporaryRepository } from './github-relay.js'
+import type { GithubRelay } from './github-relay.js'
 
 const CLIENT_ID_NAME = 'PECOT_WORKFLOW_APP_CLIENT_ID'
 const PRIVATE_KEY_NAME = 'PECOT_WORKFLOW_APP_PRIVATE_KEY'
+// Claude Code の中でテストを実行すると、サーバはこの変数のディレクトリに移動する。渡さずに、cwd を対象のリポにする
+const SESSION_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['CLAUDE_PLUGIN_ROOT', 'CLAUDE_PROJECT_DIR'])
+// 本番の App の名前が CI の失敗のログに出ないよう、実物の GitHub に登録する Scenario では別の名前にする
+const TEST_APP = 'pecot-workflow-ci-test'
+const KEY_NAMES = { variable: CLIENT_ID_NAME, secret: PRIVATE_KEY_NAME }
 const CODE = 'temporary-code'
 const CLIENT_ID = 'Iv23liClientId'
 const PRIVATE_KEY = '-----BEGIN RSA PRIVATE KEY-----\nMIIEtestkey\n-----END RSA PRIVATE KEY-----\n'
@@ -30,6 +40,7 @@ const ALL_SCOPES = 'admin:org, repo, workflow'
 const TEN_MINUTES = 10 * 60 * 1000
 // 時間を進めても、クライアントの要求の期限（既定 60 秒）を過ぎないようにする
 const REQUEST_TIMEOUT = 24 * 60 * 60 * 1000
+const BUILT_SERVER = fileURLToPath(new URL('../../../cli/dist/main.js', import.meta.url))
 const REPOSITORY = /`([\w.-]+\/[\w.-]+)`/gu
 
 const ARGUMENTS = z.record(z.string(), z.unknown())
@@ -54,6 +65,9 @@ interface AppCreateState {
   results: Result[]
   keyPair: { readonly publicKey: Uint8Array, readonly privateKey: Uint8Array } | undefined
   github: FakeGithub | undefined
+  // 実物の GitHub に要求を転送する Scenario だけで使う
+  relay: GithubRelay | undefined
+  isBuiltServer: boolean
   bin: string
   restore: (() => void) | undefined
 }
@@ -64,7 +78,7 @@ const STATES = new WeakMap<World, AppCreateState>()
 function stateOf(world: World): AppCreateState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: AppCreateState = { rules: [], overrides: [], declares: false, manifests: [], pages: [], elicitations: 0, results: [], keyPair: undefined, github: undefined, bin: '', restore: undefined }
+  const created: AppCreateState = { rules: [], overrides: [], declares: false, manifests: [], pages: [], elicitations: 0, results: [], keyPair: undefined, github: undefined, relay: undefined, isBuiltServer: false, bin: '', restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -124,9 +138,13 @@ function repositoryWithoutKeys(fullName: string, visibility = 'private'): readon
   return [...registration(`/repos/${fullName}`), repository(fullName, visibility), ...repositoryKeys(fullName)]
 }
 
-function conversion(owner: string): ResponseRule {
+function convertedApp(owner: string): Readonly<Record<string, unknown>> {
   const slug = `pecot-workflow-${owner}`
-  return rule('POST', `/app-manifests/${CODE}/conversions`, 201, { id: 7, slug, html_url: `https://github.com/apps/${slug}`, client_id: CLIENT_ID, client_secret: 'client-secret', pem: PRIVATE_KEY, owner: { login: owner } })
+  return { id: 7, slug, html_url: `https://github.com/apps/${slug}`, client_id: CLIENT_ID, client_secret: 'client-secret', pem: PRIVATE_KEY, owner: { login: owner } }
+}
+
+function conversion(owner: string): ResponseRule {
+  return rule('POST', `/app-manifests/${CODE}/conversions`, 201, convertedApp(owner))
 }
 
 function repositoriesIn(text: string): readonly string[] {
@@ -189,13 +207,37 @@ async function setUpFakes(state: AppCreateState): Promise<void> {
   state.github = await startFakeGithub([...state.overrides, ...state.rules, ...publicKeys])
   state.bin = mkdtempSync(path.join(tmpdir(), 'pecot-app-create-bin-'))
   installFakeExecutable(state.bin, 'gh', 'if [ "$1" = auth ] && [ "$2" = token ]; then echo gho_faketoken; exit 0; fi\ncat > /dev/null\nexit 0\n')
+  if (state.isBuiltServer) installFakeExecutable(state.bin, 'git', `case "$*" in *--show-toplevel*) printf '%s\\n' '${state.bin}' ;; *) exit 128 ;; esac\n`)
+  useApi(state, state.github.url, `${state.bin}${path.delimiter}${process.env['PATH'] ?? ''}`)
+}
+
+function useApi(state: AppCreateState, url: string, searchPath = process.env['PATH']): void {
   const saved = { path: process.env['PATH'], api: process.env['PECOT_GITHUB_API_URL'] }
-  process.env['PATH'] = `${state.bin}${path.delimiter}${saved.path ?? ''}`
-  process.env['PECOT_GITHUB_API_URL'] = state.github.url
+  process.env['PATH'] = searchPath
+  process.env['PECOT_GITHUB_API_URL'] = url
   state.restore = () => {
     process.env['PATH'] = saved.path
     if (saved.api === undefined) Reflect.deleteProperty(process.env, 'PECOT_GITHUB_API_URL')
     else process.env['PECOT_GITHUB_API_URL'] = saved.api
+  }
+}
+
+// システムテストとシステム統合テストは build したサーバの子プロセスに、ほかは同じプロセスのサーバにつなぐ。戻り値は接続を閉じる関数
+async function connectServer(state: AppCreateState, client: Client): Promise<() => Promise<void>> {
+  if (state.isBuiltServer) {
+    const inherited = Object.fromEntries(Object.entries(process.env).flatMap(([name, value]) => value === undefined || SESSION_DIRECTORY_NAMES.has(name) ? [] : [[name, value]]))
+    const environment = { ...inherited, NODE_USE_ENV_PROXY: '1', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' }
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: environment, cwd: state.bin === '' ? process.cwd() : state.bin, stderr: 'inherit' }))
+    return async () => {
+      await client.close()
+    }
+  }
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
+  await client.connect(clientTransport)
+  return async () => {
+    await client.close()
+    await handle.close()
   }
 }
 
@@ -210,9 +252,7 @@ async function checkOutputSchema(client: Client, structured: unknown): Promise<v
 // Claude Code と同じく 2026-07-28 の版でつなぎ、URL の elicitation は user が受ける
 async function callAppCreate(world: World, input: string, user: User = createsApp): Promise<void> {
   const state = stateOf(world)
-  if (state.github === undefined) await setUpFakes(state)
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
+  if (state.github === undefined && state.relay === undefined) await setUpFakes(state)
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { capabilities: state.declares ? { elicitation: { url: {} } } : {}, versionNegotiation: { mode: { pin: '2026-07-28' } } })
   if (state.declares) {
     client.setRequestHandler('elicitation/create', async (request) => {
@@ -222,16 +262,16 @@ async function callAppCreate(world: World, input: string, user: User = createsAp
       return await user(state, params.url)
     })
   }
-  await client.connect(clientTransport)
+  const disconnect = await connectServer(state, client)
   try {
-    const raw = await client.callTool({ name: 'app_create', arguments: ARGUMENTS.parse(JSON.parse(input)) }, { timeout: REQUEST_TIMEOUT })
+    const text = input.replaceAll('$PECOT_SANDBOX_REPOSITORY', () => process.env['PECOT_SANDBOX_REPOSITORY'] ?? '')
+    const raw = await client.callTool({ name: 'app_create', arguments: ARGUMENTS.parse(JSON.parse(text)) }, { timeout: REQUEST_TIMEOUT })
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: 'app_create の結果' })
     state.results.push(RESULT.parse(raw))
     await checkOutputSchema(client, raw.structuredContent)
   }
   finally {
-    await client.close()
-    await handle.close()
+    await disconnect()
   }
 }
 
@@ -292,6 +332,10 @@ function registrations(world: World): readonly Registration[] {
 Given(/^利用者の gh のログインが組織 acme の owner で、組織 acme とリポ (`[^`]+`) に `PECOT_WORKFLOW_APP_\*` が登録されていない$/u, function (this: World, repositories: string) {
   const state = stateOf(this)
   state.rules.push(...organizationOwner(), ...organizationWithoutKeys(), ...repositoriesIn(repositories).flatMap(fullName => repositoryWithoutKeys(fullName)), conversion('acme'))
+})
+
+Before({ tags: '@system or @system-integration', name: 'app_create を build したサーバで呼び出す' }, function (this: World) {
+  stateOf(this).isBuiltServer = true
 })
 
 Given('利用者の Claude Code が URL の elicitation を宣言している', function (this: World) {
@@ -659,9 +703,49 @@ Then('問題の `message` に、秘密鍵を作成し直す次の設定画面が
   checkMessages(this, [`generate a new private key in ${url},`])
 })
 
+Then(/^組織 acme とリポ `acme\/a` の Actions に、鍵は登録されない$/u, function (this: World) {
+  checkNoRegistration(this)
+})
+
+Given('テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登録されていない', async function (this: AssertWorld) {
+  const state = stateOf(this)
+  const fullName = temporaryRepository()
+  this.afterScenario.push(async () => {
+    await deleteRepositoryKeys(fullName, KEY_NAMES)
+  })
+  await deleteRepositoryKeys(fullName, KEY_NAMES)
+  state.relay = await startGithubRelay(fullName, KEY_NAMES, CODE)
+  useApi(state, state.relay.url)
+})
+
+Given('GitHub の作成画面で App を作成すると、GitHub がテスト用の App の鍵を返す', function (this: World) {
+  stateOf(this).relay?.convertTo({ ...convertedApp('pecotcraft'), slug: TEST_APP, html_url: `https://github.com/apps/${TEST_APP}` })
+})
+
+When('エージェントが次の入力で `app_create` を呼び出し、無効な一時コードのリダイレクトが、ブラウザから届く', async function (this: World, input: string) {
+  stateOf(this).declares = true
+  await callAppCreate(this, input)
+})
+
+Then('テスト環境のリポの Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される', async function (this: World) {
+  const keys = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+  if (!keys.hasSecret) throw new Error(`secret が登録されていない: ${JSON.stringify(stateOf(this).results)}`)
+})
+
+Then('テスト環境のリポの Actions に、App の client ID を値に持つ variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される', async function (this: World) {
+  const { variable } = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+  if (variable !== CLIENT_ID) throw new Error(`variable が client ID の値で登録されていない: ${String(variable)}`)
+})
+
+Then('テスト環境のリポの Actions に、鍵は登録されない', async function (this: World) {
+  const keys = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+  if (keys.hasSecret || keys.variable !== undefined) throw new Error(`鍵が登録されている: ${JSON.stringify(keys)}`)
+})
+
 After(async function (this: World) {
   const state = stateOf(this)
   state.restore?.()
   await state.github?.close()
+  await state.relay?.close()
   if (state.bin !== '') rmSync(state.bin, { recursive: true, force: true })
 })

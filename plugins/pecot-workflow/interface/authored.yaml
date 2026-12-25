@@ -88,92 +88,6 @@ entries:
       registration: '`owner_type` が `organization` のときは `organization`、`user` のときは `repository` です。'
       name: '`pecot-workflow-<repos の持ち主>` です。'
     behaviors: []
-  PW-BOARD-CHECK:
-    summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
-    arguments:
-      method: '`update_project_item` です。公式の `projects_write` の `method` と同じです。'
-      owner: 'ボードのオーナーです。公式の `projects_write` と同じです。'
-      project_number: 'ボードの番号です。公式の `projects_write` と同じです。'
-      issue_number: 'カードの Issue の番号です。'
-      item_owner: 'カードの Issue のリポのオーナーです。'
-      item_repo: 'カードの Issue のリポの名前です。'
-      updated_field: '書く欄と値です。公式の `projects_write` の `updated_field` と同じで、`id` か `name` のどちらか 1 つと `value` を持ちます。'
-      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、Issue のリポを含む設定を使います。'
-      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。ボードの欄とカード、Ready か Blocked に書くときは Issue・blocked-by・前提・前提を閉じる PR を、結果のまま渡します。'
-    constraints: []
-    details:
-      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '`owner` と `project_number` が、Issue のリポを含む設定のボードかを見ます。'
-      - '欄がボードにあるか、single select の欄なら値が選択肢にあるかを見ます。`name` の形は選択肢の名前か ID を、`id` の形は選択肢の ID だけを受けます。公式の `projects_write` と同じです。'
-      - '進行の欄（`pecot-status`）に書けるのは、pecot の列に当たる選択肢だけです。空にはできません。'
-      - 'カードがボードに無いときは、`projects_write` の `add_project_item` で先に足すよう `not-found` の項目で案内します。'
-      - '`Ready` か `Blocked` に書くときは、その列に置いたとして、`issue_dependency_check` と同じ規則で前提を判定します。判定が別の列を示せば、`status-mismatch` の項目を返します。'
-      - '判定が Status の札も動かすときは、`warnings` で案内します。前提の PR を読んでおらず、スタックできるかを決められないときは、読む PR を `warnings` で案内します。'
-      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
-      - kind: invalid-input
-        when: '引数の形が誤っています。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'プロジェクトの設定ファイルを読みます。'
-    prerequisites:
-      - 'Issue のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
-    idempotent: true
-    examples:
-      - arguments:
-          method: update_project_item
-          owner: acme
-          project_number: 1
-          issue_number: 7
-          item_owner: acme
-          item_repo: demo
-          updated_field:
-            name: pecot-status
-            value: Ready
-        note: 'Issue 7 を Ready に書いてよいかを確かめます。'
-    default_notes: {}
-    behaviors:
-      - id: PW-BOARD-CHECK-01
-        pattern: event
-        statement: '書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します。外れた所が無ければ空の配列です'
-      - id: PW-BOARD-CHECK-02
-        pattern: unwanted
-        statement: 'もし欄がボードに無いか、値が欄の選択肢に無いなら、`unknown-field` か `unknown-option` の項目を返し、候補を `candidates` に入れます'
-      - id: PW-BOARD-CHECK-03
-        pattern: event
-        statement: '`Ready` か `Blocked` に書く値を受けると、前提を判定し、判定が別の列を示せば `status-mismatch` の項目を返し、その列を `candidates` に入れます'
-      - id: PW-BOARD-CHECK-04
-        pattern: unwanted
-        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、読むツールを `read-required` の項目で案内します'
-      - id: PW-BOARD-CHECK-05
-        pattern: unwanted
-        statement: 'もしカードがボードに無いなら、`not-found` の項目を返します'
-      - id: PW-BOARD-CHECK-06
-        pattern: unwanted
-        statement: 'もし Issue のリポがプロジェクトに無いなら、`not-in-project` の項目を返します。`owner` か `project_number` が設定のボードと違うときは、`value` の項目を返します'
-      - id: PW-BOARD-CHECK-07
-        pattern: unwanted
-        statement: 'もし `updated_field` に `id` と `name` の両方を渡すか、どちらも渡さないなら、項目を返します'
   PW-BRANCH-CHECK:
     summary: '`github-ops` の `link-branch` に渡す値を、ブランチを作る前に pecot の着手の決まりに照らします。GitHub を読み書きしません。'
     arguments:
@@ -340,73 +254,6 @@ entries:
       - id: PW-ISSUE-CHECK-16
         pattern: unwanted
         statement: 'もし `method` が `update` で、本文の `Waits for merge` の節の行が `- #N: 理由` の形でないなら、行の形を添えた項目を返します'
-  PW-ISSUE-COMMENT-CHECK:
-    summary: '公式の MCP の `add_issue_comment`・`update_issue_comment` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
-    arguments:
-      method: '`add` か `update` です。`add` は `add_issue_comment` の前に、`update` は `update_issue_comment` の前に通します。'
-      owner: 'コメントを書く Issue か PR のリポのオーナーです。'
-      repo: 'コメントを書く Issue か PR のリポの名前です。'
-      issue_number: 'コメントを書く Issue か PR の番号です。`update` では、書き換えるコメントが属するはずの Issue です。'
-      comment_id: '`update` のときだけ渡します。書き換えるコメントの ID です。'
-      body: '書くコメントの本文です。書き込みのツールに渡すものと同じです。'
-      reads: '`update` のときに要る、公式の MCP の読み取りの結果です。同じ Issue の `issue_read`（`get_comments`）の結果を渡します。'
-    constraints: []
-    details:
-      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '本文の見出しと書き方は照らしません。'
-      - '`update` では、`comment_id` のコメントが `issue_number` の Issue に属することを、読み取りの結果で確かめます。'
-      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: github-mcp-shape
-        when: '`reads.comments` に渡した値が、公式の GitHub MCP の `issue_read` の結果の形と違います。'
-      - kind: invalid-input
-        when: '引数の形が誤っています。`method` が `add`・`update` でないときを含みます。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects: []
-    prerequisites: []
-    idempotent: true
-    examples:
-      - arguments:
-          method: add
-          owner: acme
-          repo: demo
-          issue_number: 12
-          body: '## Merge — 実装は半分まで進んだ'
-        note: '値を確かめ、外れた所を `problems` に返します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-ISSUE-COMMENT-CHECK-01
-        pattern: event
-        statement: 'コメントを書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-ISSUE-COMMENT-CHECK-04
-        pattern: unwanted
-        statement: 'もし `add` に `comment_id` を渡すか、`update` に `comment_id` が無いなら、`comment_id` の項目を返します'
-      - id: PW-ISSUE-COMMENT-CHECK-05
-        pattern: unwanted
-        statement: 'もし `update` で `reads.comments` が無いなら、`issue_read` の `get_comments` で読むよう `read-required` の項目で案内します'
-      - id: PW-ISSUE-COMMENT-CHECK-06
-        pattern: event
-        statement: '`update` で読み取りの結果を受けると、`comment_id` のコメントが `issue_number` の Issue に属するかを確かめます'
-      - id: PW-ISSUE-COMMENT-CHECK-07
-        pattern: unwanted
-        statement: 'もし `reads.comments` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
-      - id: PW-ISSUE-COMMENT-CHECK-08
-        pattern: unwanted
-        statement: 'もし `method` が `add`・`update` のどちらでもないなら、`kind` が `invalid-input` の失敗を返します'
   PW-ISSUE-DEPENDENCY-CHECK:
     summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
     arguments:
@@ -1714,15 +1561,11 @@ entries:
       sha: '`link-branch` の結果の `sha` です。ブランチを作った元のコミットの SHA を、省かずに渡します。'
       stacked_on: '`branch_check` の結果の `stacked_on` です。スタックしたときだけ渡します。'
       title: '作業の Issue の題です。セッション名に使います。'
-      reads: '公式の MCP の読み取りの結果です。`pull_requests` に、今のブランチの `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state` に `all`）の結果を渡します。'
     constraints: []
     details:
       - '`.pecot/state/.pecot-base` に、`base`・`sha`、スタックしたときはスタック先の Issue を書きます。'
       - '作業ディレクトリ `.pecot/work/<N>/` を作り、セッション名を `.pecot/state/.pecot-session-title` に書きます。'
       - 'ブランチを作らず、チェックアウトもせず、ボードの列も動かしません。ブランチは、`branch_check` で確かめた引数で `github-ops` の `link-branch` が作ります。'
-      - '前にマージされた PR の手元の後片付けの取りこぼしを確かめます。見るのは、今のディレクトリのリポが Issue のリポで、今のブランチ名が `/<N>` で終わるときです。'
-      - '`reads.pull_requests` のそのブランチの PR がマージ済みで、開いた PR が無ければ、取りこぼしです。`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます。取りこぼしがあっても止めません。'
-      - '`reads.pull_requests` が無いときは、取りこぼしを確かめず、読むツールを `warnings` で案内します。'
     stdin: none
     output:
       format: none
@@ -1733,14 +1576,11 @@ entries:
         stackedOn: 'スタック先の Issue の番号です。スタックしていなければ入りません。'
         issue: '作業の Issue（`owner/repo/N`）です。'
         workDirectory: '作業ディレクトリの絶対パスです。作れなかったときは入りません。'
-        leftovers: '手元の後片付けが残った、前にマージされた PR の配列です。要素は `pullRequest`（`owner/repo/N`）を持ちます。無ければ入りません。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: invalid-input
         when: '`issue_ref` か `stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないか、ほかの引数の誤りがあります。'
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -1756,7 +1596,7 @@ entries:
         what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` を書き、`.pecot/work/<N>/` を作ります。'
       - target: git
         kind: read
-        what: '今のブランチと remote を読みます。'
+        what: 'プロジェクトのルートを読みます。'
     prerequisites:
       - 'ブランチを `github-ops` の `link-branch` で作り、チェックアウトしておきます。'
     idempotent: true
@@ -1769,7 +1609,6 @@ entries:
         note: '`link-branch` で作ったブランチの着手を記録します。'
     default_notes:
       stacked_on: '省くと、スタックしていないものとして記録します。'
-      reads: '省くと、後片付けの取りこぼしを確かめません。'
     behaviors:
       - id: PW-SESSION-START-01
         pattern: event
@@ -1777,12 +1616,6 @@ entries:
       - id: PW-SESSION-START-02
         pattern: event
         statement: '`stacked_on` を受けると、`.pecot-base` にスタック先の Issue を書き、`stackedOn` にその番号を入れます'
-      - id: PW-SESSION-START-03
-        pattern: event
-        statement: '今のブランチの PR がマージ済みで開いた PR が無いと、`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます'
-      - id: PW-SESSION-START-04
-        pattern: unwanted
-        statement: 'もし `reads.pull_requests` が無いなら、取りこぼしを確かめず、読むツールを `warnings` で案内します'
       - id: PW-SESSION-START-05
         pattern: unwanted
         statement: 'もし `issue_ref`・`stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないなら、何も書かずに `kind` が `invalid-input` の失敗を返します'
@@ -2045,15 +1878,15 @@ common_mcp_output:
     warnings: '警告の文の配列です。先頭の `warning: ` は外してあります。文の続きの行は、空白 2 つで字下げしてあります。警告が無いときは入りません。'
 resources:
   pecot-template://comment/plan:
-    summary: '実装の前に投稿する、計画のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: '実装の前に投稿する、計画のコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/merge-diff:
-    summary: 'マージした結果と計画の違いを伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'マージした結果と計画の違いを伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/review-findings:
-    summary: 'PR に投稿する、レビューの指摘のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'PR に投稿する、レビューの指摘のコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/review-resolution:
-    summary: 'レビューの指摘への対応を伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: 'レビューの指摘への対応を伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://comment/precede-notify:
-    summary: '前提がマージされたことを、待っている Issue に伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+    summary: '前提がマージされたことを、待っている Issue に伝えるコメントのテンプレートです。`add_issue_comment`・`update_issue_comment` で書きます。'
   pecot-template://issue/task:
     summary: 'タスクの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
   pecot-template://issue/bug:

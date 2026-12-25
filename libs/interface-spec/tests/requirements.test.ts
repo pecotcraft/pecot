@@ -138,14 +138,14 @@ describe('buildRequirements', () => {
   it('Feature の名前が 2 つの主題に当たると、要件にせず、2 つの主題を示す問題を返す', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が MCP のツールとスキルの両方に当たる場合に、2 つの主題を並べた問題を 1 件返すことを確認します。')
     const subjects = givenStepSync('同じ名前の MCP のツールとスキルがある', (): Subject[] => [
-      { kind: 'item', product: 'pecot-workflow', name: 'board_check', label: 'MCP tool' },
-      { kind: 'skill', product: 'pecot-workflow', name: 'board_check', label: 'skill' },
+      { kind: 'item', product: 'pecot-workflow', name: 'issue_check', label: 'MCP tool' },
+      { kind: 'skill', product: 'pecot-workflow', name: 'issue_check', label: 'skill' },
     ])
-    const result = whenStepSync('要件を集める', () => buildRequirements([file('plugins/pecot-workflow/features/b.feature', ['@req-a-001'], 'board_check')], subjects))
+    const result = whenStepSync('要件を集める', () => buildRequirements([file('plugins/pecot-workflow/features/b.feature', ['@req-a-001'], 'issue_check')], subjects))
     thenStepSync('要件を返さず、2 つの主題を並べた問題を返す', () => {
       expect(result).toEqual({
         requirements: [],
-        problems: ['plugins/pecot-workflow/features/b.feature:4: Feature \'board_check\' of requirement \'@req-a-001\' names 2 subjects: MCP tool \'board_check\' of pecot-workflow, skill \'board_check\' of pecot-workflow'],
+        problems: ['plugins/pecot-workflow/features/b.feature:4: Feature \'issue_check\' of requirement \'@req-a-001\' names 2 subjects: MCP tool \'issue_check\' of pecot-workflow, skill \'issue_check\' of pecot-workflow'],
       })
     })
   })
@@ -181,7 +181,7 @@ describe('buildRequirements', () => {
   })
 
   it('Feature の名前が非機能要件の項目の要件だけを、非機能要件にする', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が非機能要件の項目（性能）、共通の機能要件の項目（外部インタフェース）、ツールの名前の 3 つの場合に、性能の要件だけが非機能要件になることを確認します。')
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が非機能要件の項目（性能）、共通機能要件の項目（外部インタフェース）、ツールの名前の 3 つの場合に、性能の要件だけが非機能要件になることを確認します。')
     const files = givenStepSync('Feature の名前が 性能・外部インタフェース・aws_s3_ls の Rule がある', () => [
       file('plugins/pecot-tools/features/a.feature', ['@req-a-001'], '性能'),
       file('plugins/pecot-tools/features/b.feature', ['@req-b-001'], '外部インタフェース'),
@@ -199,12 +199,12 @@ describe('buildRequirements', () => {
 })
 
 describe('NON_FUNCTIONAL_FEATURES', () => {
-  it('`.feature` の規約の非機能要件の一覧と同じ項目を持つ', async () => {
-    await explains('非機能要件の項目の一覧 `NON_FUNCTIONAL_FEATURES` のテストです。`.claude/rules/test-features.md` の「非機能要件」の節にある項目と、過不足なく一致することを確認します。')
-    const rules = givenStepSync('`.feature` の規約の文書がある', () => readFileSync(path.resolve(import.meta.dirname, '../../../.claude/rules/test-features.md'), 'utf8'))
-    const items = whenStepSync('「非機能要件」の節の項目を読む', () => {
-      const section = rules.split('\n### 非機能要件\n', 2)[1]?.split('\n### ', 1)[0] ?? ''
-      return section.split('\n').filter(line => line.startsWith('  - ')).flatMap(line => line.slice(4).split('・'))
+  it('要件の項目の定義の非機能要件の一覧と同じ項目を持つ', async () => {
+    await explains('非機能要件の項目の一覧 `NON_FUNCTIONAL_FEATURES` のテストです。w-active のスキルの `requirement-items.md` の「非機能要件」の表にある事項と、過不足なく一致することを確認します。')
+    const definitions = givenStepSync('要件の項目の定義の文書がある', () => readFileSync(path.resolve(import.meta.dirname, '../../../plugins/pecot-workflow/skills/w-active/references/requirement-items.md'), 'utf8'))
+    const items = whenStepSync('「非機能要件」の表の事項を読む', () => {
+      const section = definitions.split('\n## 非機能要件\n', 2)[1]?.split('\n## ', 1)[0] ?? ''
+      return section.split('\n').filter(line => line.startsWith('| `')).map(line => line.split('|', 3)[2]?.trim() ?? '')
     })
     thenStepSync('`NON_FUNCTIONAL_FEATURES` と同じ項目になる', () => {
       expect(new Set(items)).toEqual(NON_FUNCTIONAL_FEATURES)

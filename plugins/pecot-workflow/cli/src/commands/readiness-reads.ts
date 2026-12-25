@@ -1,4 +1,4 @@
-// 公式の MCP の読み取りの結果から、Issue 1 件の前提をそろえて判定する。issue_dependency_check・board_check・branch_check・issue_judge・session_finish が使う
+// 公式の MCP の読み取りの結果から、Issue 1 件の前提をそろえて判定する。issue_dependency_check・branch_check・issue_judge・session_finish が使う
 import { readWaitsForMerge } from '@pecot/workflow-core/domain/prerequisites.js'
 import { TRACKER_TITLE_PREFIX } from '@pecot/workflow-core/domain/readiness.js'
 import type { IssueFacts, IssueWorkKind, Prerequisite, Wait } from '@pecot/workflow-core/domain/readiness.js'
@@ -61,10 +61,6 @@ export interface JudgeQuery {
   readonly board: BoardShape
   readonly developmentBranch: string | undefined
   /**
-  判定で今の列の代わりとする列（board_check の書く先）
-  */
-  readonly column?: string | undefined
-  /**
   issue_read が無く前提も無いときに、代わりに使う Issue（issue_judge のカードの中身）
   */
   readonly fallback?: ReadIssue | undefined
@@ -106,8 +102,7 @@ export function judgeFromReads(query: Readonly<JudgeQuery>): ReadJudgment {
     prerequisites.push({ issue: issueFactsOf(read, card, names), wait, reason: line?.reason })
   }
   if (issue === undefined || problems.length > 0) return { kind: 'unread', problems }
-  const facts = issueFactsOf(issue, reads.cards?.get(issueReferenceKey(ref)), names, workKindOf(issue.title))
-  const target = query.column === undefined ? facts : { ...facts, column: query.column }
+  const target = issueFactsOf(issue, reads.cards?.get(issueReferenceKey(ref)), names, workKindOf(issue.title))
   const assumed = query.assume === undefined ? prerequisites : query.assume(prerequisites)
   const judged = judgeMove({ target, prerequisites: assumed, hasPrerequisites: listed.length > 0, board, pullRequests: reads.pullRequests, developmentBranch: query.developmentBranch })
   return { kind: 'judged', target, prerequisites: assumed, judged }

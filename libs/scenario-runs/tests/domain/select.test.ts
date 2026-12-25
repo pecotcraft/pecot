@@ -23,7 +23,7 @@ const KNOWN = assertRecord({ known: true, files: [{ path: FEATURE, blob: 'aaa' }
 
 function input(scenarios: readonly ScenarioEntry[], records: Readonly<Record<string, ScenarioRecord>>, blobs: ReadonlyMap<string, string>): SelectInput {
   const byName = new Map(Object.entries(records))
-  return { scenarios, recordOf: (_feature, name) => byName.get(name), currentBlobs: blobs }
+  return { scenarios, recordsOf: (_feature, name) => [byName.get(name)].filter(record => record !== undefined), currentBlobs: blobs }
 }
 
 describe('location', () => {
@@ -38,6 +38,19 @@ describe('location', () => {
 })
 
 describe('selectScenarios', () => {
+  it.each([
+    { case: '古い記録の 1 つがすべて一致する', records: [KNOWN, { ...KNOWN, executed_at: '2026-12-09T00:00:00.000Z', read_files: { known: true, files: [{ path: SKILL, blob: 'old' }] } }], reason: [] },
+    { case: 'どれも一致せず、最新が不明', records: [KNOWN, { ...KNOWN, executed_at: '2026-12-09T00:00:00.000Z', read_files: { known: false, files: [] } }], reason: ['unknown-files'] },
+    { case: 'どれも一致せず、最新が変わっている', records: [{ ...KNOWN, executed_at: '2026-12-07T00:00:00.000Z', read_files: { known: false, files: [] } }, KNOWN], reason: ['changed'] },
+  ])('記録が複数あり、$case ときの理由を決める', async ({ records, reason }) => {
+    await explains('再実行の対象の選択のテストです。1 つの Scenario に記録が複数ある場合に、今のファイルと一致する記録が 1 つでもあれば選ばず、無ければ最新の記録から理由を決めることを確認します。')
+    const blobs = givenStepSync('今のファイルの blob がある', () => new Map([[FEATURE, 'aaa'], [SKILL, reason.length === 0 ? 'bbb' : 'new']]))
+    const selected = whenStepSync('再実行の対象を選ぶ', () => selectScenarios({ scenarios: [entry('a', 3)], recordsOf: () => records, currentBlobs: blobs }))
+    thenStepSync('期待の理由になる', () => {
+      expect(selected.map(item => item.reason)).toEqual(reason)
+    })
+  })
+
   it('記録の無い Scenario を no-record で選ぶ', async () => {
     await explains('再実行の対象の選択のテストです。記録の無い Scenario の場合に、理由を `no-record` として選ぶことを確認します。')
     const given = givenStepSync('記録の無い Scenario が 1 つある', () => input([entry('a', 3)], {}, new Map()))
@@ -107,28 +120,24 @@ function evalEntry(feature: string): ScenarioEntry {
   return { feature, name: 'Scenario', line: 4, kind: 'eval' }
 }
 
-function evalRecord(commit: string, executedAt: string): ScenarioRecord {
-  return { kind: 'eval', result: 'passed', commit, executed_at: executedAt, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
+const ON_MAIN = 'runs/w-pr/main.json'
+const ON_BRANCH = 'runs/w-pr/branch.json'
+
+function evalInput(current: readonly string[], base: readonly string[], isRerun = false): SelectEvalInput {
+  return {
+    scenarios: [evalEntry(W_PR), evalEntry(W_ACTIVE), { feature: W_PR, name: 'assert', line: 9, kind: 'assert' }],
+    project: scenarioProject('pecot-workflow'),
+    changedFiles: ['plugins/pecot-workflow/skills/w-pr/SKILL.md'],
+    recordFilesOf: feature => (feature === W_PR ? current : []),
+    baseRecordFiles: new Set(base),
+    rerun: isRerun,
+  }
 }
 
 describe('selectEvalScenarios', () => {
-  const ON_MAIN = evalRecord('a'.repeat(40), '2026-12-01T00:00:00.000Z')
-  const ON_BRANCH = evalRecord('b'.repeat(40), '2026-12-14T00:00:00.000Z')
-
-  function evalInput(current: ScenarioRecord | undefined, base: ScenarioRecord | undefined, isRerun = false): SelectEvalInput {
-    return {
-      scenarios: [evalEntry(W_PR), evalEntry(W_ACTIVE), { feature: W_PR, name: 'assert', line: 9, kind: 'assert' }],
-      project: scenarioProject('pecot-workflow'),
-      changedFiles: ['plugins/pecot-workflow/skills/w-pr/SKILL.md'],
-      recordOf: feature => (feature === W_PR ? current : undefined),
-      baseRecordOf: feature => (feature === W_PR ? base : undefined),
-      rerun: isRerun,
-    }
-  }
-
   it.each([
-    { case: '記録が無い', current: undefined, base: undefined },
-    { case: '記録が main との分岐点のものと同じ', current: ON_MAIN, base: ON_MAIN },
+    { case: '記録が無い', current: [], base: [] },
+    { case: '記録が main との分岐点のものだけ', current: [ON_MAIN], base: [ON_MAIN] },
   ])('スキルのディレクトリが変わった @eval を、$case ときに選ぶ', async ({ current, base }) => {
     await explains('eval の対象の選択のテストです。スキルのディレクトリの下が main から変わり、このブランチで記録を書いていない場合に、そのスキルの `@eval` だけを選ぶことを確認します。ディレクトリの変わっていないスキルと、`@eval` の無い Scenario は選びません。')
     const given = givenStepSync('w-pr の SKILL.md だけを変えたブランチがある', () => evalInput(current, base))
@@ -139,12 +148,11 @@ describe('selectEvalScenarios', () => {
   })
 
   it.each([
-    { case: '分岐点に記録が無い', base: undefined },
-    { case: '分岐点の記録と実行の時刻が違う', base: ON_MAIN },
-    { case: '載せ直して分岐点の記録の commit だけが違う', base: { ...ON_BRANCH, commit: 'c'.repeat(40) } },
-  ])('このブランチで記録を書いた @eval は、$case ときに選ばない', async ({ base }) => {
-    await explains('eval の対象の選択のテストです。今の記録が main との分岐点の記録と違う場合に、このブランチで実行済みとして選ばないことを確認します。main に載せ直して記録の commit が辿れなくなっても、記録の中身で判定します。')
-    const given = givenStepSync('w-pr の @eval の記録を、このブランチで書いた', () => evalInput(ON_BRANCH, base))
+    { case: '分岐点に記録が無い', current: [ON_BRANCH], base: [] },
+    { case: '分岐点の記録も残っている', current: [ON_BRANCH, ON_MAIN], base: [ON_MAIN] },
+  ])('このブランチで記録を書いた @eval は、$case ときに選ばない', async ({ current, base }) => {
+    await explains('eval の対象の選択のテストです。main との分岐点の commit に無い記録のファイルがある場合に、このブランチで実行済みとして選ばないことを確認します。main に載せ直して記録の commit が辿れなくなっても、ファイルのパスで判定します。')
+    const given = givenStepSync('w-pr の @eval の記録を、このブランチで書いた', () => evalInput(current, base))
     const selected = whenStepSync('eval の対象を選ぶ', () => selectEvalScenarios(given))
     thenStepSync('どの @eval も選ばない', () => {
       expect(selected).toEqual([])
@@ -153,7 +161,7 @@ describe('selectEvalScenarios', () => {
 
   it('再実行を指定すると、このブランチで記録を書いた @eval も選ぶ', async () => {
     await explains('eval の対象の選択のテストです。再実行を指定した場合に、このブランチで記録を書いた `@eval` も選ぶことを確認します。')
-    const given = givenStepSync('w-pr の @eval の記録を、このブランチで書いた', () => evalInput(ON_BRANCH, ON_MAIN, true))
+    const given = givenStepSync('w-pr の @eval の記録を、このブランチで書いた', () => evalInput([ON_BRANCH], [ON_MAIN], true))
     const selected = whenStepSync('再実行を指定して eval の対象を選ぶ', () => selectEvalScenarios(given))
     thenStepSync('w-pr の @eval を選ぶ', () => {
       expect(selected).toEqual([{ ...evalEntry(W_PR), reason: 'changed' }])

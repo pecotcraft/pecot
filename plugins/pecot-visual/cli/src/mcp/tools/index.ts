@@ -1,8 +1,5 @@
-// 公開する 13 ツールの集約。系統別 7 ファイルの定義をここで 1 本の配列にまとめ、
-// serve.ts が createMcpServer() へ渡す。
-//
+// 公開するツールの集約。serve.ts が createMcpServer() へ渡す。
 // 呼び出しごとに配列を組み直すのは、slide 系がツール定義をファクトリ関数で公開しているため。
-// 既定 deps ファクトリの評価は各ハンドラ内に閉じている (module top-level では何も評価しない)。
 
 import type { ToolDefinition } from '../server.js'
 import { drawioCreateTool, drawioExportTool } from './drawio.js'
@@ -14,7 +11,7 @@ import { slidePageTool } from './slide-page.js'
 import { slideThemeTool } from './slide-theme.js'
 
 /**
-tools/list に公開する 13 ツール。並びはそのまま tools/list の並びになる。
+tools/list に公開するツール。並びはそのまま tools/list の並びになる。
 */
 export function allTools(): readonly ToolDefinition[] {
   return [

@@ -22,7 +22,7 @@ function isMcpConfig(value: unknown): value is McpConfig {
 }
 
 function shouldCopy(source: string): boolean {
-  // プラグインの外を指すリンクを CLI は読まずに拒否するので、リンクはすべて写さない（scenario-run.md の手順）
+  // プラグインの外を指すリンクを CLI は読まずに拒否するので、リンクはすべて写さない
   return !SKIPPED_DIRECTORIES.has(path.basename(source)) && !lstatSync(source).isSymbolicLink()
 }
 

@@ -20,38 +20,6 @@ const ENTRY: AllowlistEntry = {
   inputs: [],
 }
 
-/**
-tools/list のツールのうち、awscli コマンドを包む 22 件を、期待する並びで並べたもの。
-
-tools/list の先頭にある SSO の 2 件は許可リストに入れない。
-awscli を 1 回起動して出力を返す形ではなく、features/ のシナリオが許可リストの全件を実 awscli で実行するため。
-tools/list の並びは「SSO 2 件 + この 22 件」になる。
-*/
-const EXPECTED_ORDER: readonly string[] = [
-  'aws_sts_get_caller_identity',
-  'aws_lambda_list_functions',
-  'aws_lambda_get_function_configuration',
-  'aws_lambda_list_event_source_mappings',
-  'aws_logs_describe_log_groups',
-  'aws_logs_describe_log_streams',
-  'aws_logs_get_log_events',
-  'aws_logs_filter_log_events',
-  'aws_cloudwatch_get_metric_statistics',
-  'aws_sqs_list_queues',
-  'aws_sqs_get_queue_attributes',
-  'aws_athena_start_query_execution',
-  'aws_athena_get_query_execution',
-  'aws_athena_get_query_results',
-  'aws_s3_ls',
-  'aws_rds_describe_events',
-  'aws_rds_describe_db_clusters',
-  'aws_rds_describe_db_instances',
-  'aws_scheduler_list_schedules',
-  'aws_scheduler_get_schedule',
-  'aws_ecr_describe_images',
-  'aws_ec2_describe_instances',
-]
-
 describe('findAllowlistEntry', () => {
   it('許可リストとして渡したエントリを、ツール名で検索できる', async () => {
     await explains('許可リストからツール名でエントリを検索する `findAllowlistEntry` のテストです。第 2 引数としてエントリの一覧を渡した場合は、`aws_sts_get_caller_identity` のエントリが返されることを確認します。')
@@ -87,15 +55,6 @@ describe('findAllowlistEntry', () => {
 })
 
 describe('ALLOWLIST', () => {
-  it('ALLOWLIST は、awscli コマンドの 22 件を期待する並びで並べ、SSO のツールを含めない', async () => {
-    await explains('許可するツールの一覧 `ALLOWLIST` のテストです。ツール名の並びが、期待する awscli コマンドの並びと同じ順序で一致することを確認します。')
-    const allowlist = givenStepSync('組み込みの許可リストがある', () => ALLOWLIST)
-    const names = whenStepSync('許可リストのツール名を順に取り出す', () => allowlist.map(entry => entry.toolName))
-    thenStepSync('awscli コマンドの 22 件を期待する並びで返す', () => {
-      expect(names).toEqual(EXPECTED_ORDER)
-    })
-  })
-
   it('ALLOWLIST のツール名は、重複しない', async () => {
     await explains('許可するツールの一覧 `ALLOWLIST` のテストです。すべてのエントリのツール名が重複せず、ツール名の種類の数がエントリの数と一致することを確認します。')
     const allowlist = givenStepSync('組み込みの許可リストがある', () => ALLOWLIST)

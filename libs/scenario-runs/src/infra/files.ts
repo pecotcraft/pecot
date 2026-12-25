@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポのルートの下の、シナリオと実行の記録 */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
@@ -7,11 +7,12 @@ import { IdGenerator } from '@cucumber/messages'
 import type { Pickle } from '@cucumber/messages'
 
 import type { ScenarioDefinition, ScenarioStep } from '../domain/allure.js'
-import { featuresDirectory, recordPath } from '../domain/projects.js'
+import { featuresDirectory, recordDirectory, recordPath } from '../domain/projects.js'
 import type { ScenarioProject } from '../domain/projects.js'
-import { byCodePoint, parseRecord, withScenario } from '../domain/record.js'
-import type { FeatureRecord, ScenarioRecord } from '../domain/record.js'
+import { byCodePoint, parseRunRecord } from '../domain/record.js'
+import type { RunRecord, ScenarioRecord } from '../domain/record.js'
 import type { ScenarioEntry } from '../domain/select.js'
+import { filesAtMainBase } from './git.js'
 
 interface Tagged {
   readonly tags: readonly { readonly name: string }[]
@@ -107,22 +108,91 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
   })
 }
 
-export function readRecord(repositoryRoot: string, feature: string): FeatureRecord | undefined {
-  const file = recordPath(feature)
-  const absolute = path.join(repositoryRoot, file)
-  return existsSync(absolute) ? parseRecord(JSON.parse(readFileSync(absolute, 'utf8')), file) : undefined
+export interface RunRecordFile {
+  /**
+  リポのルートからのパス
+  */
+  readonly file: string
+  readonly record: RunRecord
+}
+
+// ディレクトリの直下の .json の名前を、コードポイントの順に返す
+function jsonNames(directory: string): string[] {
+  return existsSync(directory)
+    ? readdirSync(directory, { withFileTypes: true })
+        .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+        .map(entry => entry.name)
+        .toSorted(byCodePoint)
+    : []
+}
+
+// runs/ の直下の .json は、1 つのファイルにまとめていた形の記録。読み飛ばすと記録を見失うので失敗にする
+function rejectFlatRecords(repositoryRoot: string, runs: string): void {
+  const [flat] = jsonNames(path.join(repositoryRoot, runs))
+  if (flat !== undefined) throw new Error(`実行の記録を runs/ の直下に置けません。runs/<.feature の名前>/ の下の形にしてください: ${path.posix.join(runs, flat)}`)
+}
+
+function readRunRecord(repositoryRoot: string, file: string): RunRecordFile {
+  return { file, record: parseRunRecord(readJsonFile(path.join(repositoryRoot, file)), file) }
 }
 
 /**
-.feature の記録のファイルに、1 つの Scenario の記録を書き込む。ほかの Scenario の記録は残す
+.feature の記録のファイルを、パスの順に読む
+*/
+export function readRunRecords(repositoryRoot: string, feature: string): RunRecordFile[] {
+  const directory = recordDirectory(feature)
+  rejectFlatRecords(repositoryRoot, path.posix.dirname(directory))
+  return jsonNames(path.join(repositoryRoot, directory)).map(name => readRunRecord(repositoryRoot, path.posix.join(directory, name)))
+}
+
+/**
+project の features/ の下のすべての記録のファイルを、パスの順に読む。feature は記録のディレクトリから決める
+*/
+export function readProjectRunRecords(repositoryRoot: string, project: ScenarioProject): (RunRecordFile & { readonly feature: string })[] {
+  const features = featuresDirectory(project)
+  const absolute = path.join(repositoryRoot, features)
+  const names = existsSync(absolute) ? readdirSync(absolute, { recursive: true, encoding: 'utf8' }) : []
+  const runs = names
+    .map(name => path.posix.join(features, name.split(path.sep).join('/')))
+    .filter(name => path.posix.basename(name) === 'runs' && !name.split('/').includes('node_modules'))
+    .toSorted(byCodePoint)
+  return runs.flatMap((directory) => {
+    rejectFlatRecords(repositoryRoot, directory)
+    return readdirSync(path.join(repositoryRoot, directory), { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .toSorted(byCodePoint)
+      .flatMap((name) => {
+        const feature = path.posix.join(path.posix.dirname(directory), `${name}.feature`)
+        return readRunRecords(repositoryRoot, feature).map(found => ({ ...found, feature }))
+      })
+  })
+}
+
+/**
+1 回の実行の記録のファイルを書き込み、同じ Scenario の記録のうち main との分岐点に無いものを削除する。
+分岐点の記録を削除すると、ほかのブランチの記録とのマージが rename/rename のコンフリクトになる
 */
 export function writeScenarioRecord(repositoryRoot: string, feature: string, name: string, record: ScenarioRecord): string {
-  const file = recordPath(feature)
+  const file = recordPath(feature, name, record.executed_at, record.commit)
+  const others = readRunRecords(repositoryRoot, feature).filter(found => found.record.scenario === name && found.file !== file)
+  const base = others.length === 0 ? new Set<string>() : filesAtMainBase(repositoryRoot, [recordDirectory(feature)])
   const absolute = path.join(repositoryRoot, file)
   mkdirSync(path.dirname(absolute), { recursive: true })
-  const updated = withScenario(readRecord(repositoryRoot, feature), feature, name, record)
-  writeFileSync(absolute, `${JSON.stringify(updated, undefined, 2)}\n`)
+  const content: RunRecord = { schema: 3, feature, scenario: name, ...record }
+  writeFileSync(absolute, `${JSON.stringify(content, undefined, 2)}\n`)
+  for (const other of others) {
+    if (!base.has(other.file)) removeFile(repositoryRoot, other.file)
+  }
   return file
+}
+
+export function isExistingFile(repositoryRoot: string, file: string): boolean {
+  return existsSync(path.join(repositoryRoot, file))
+}
+
+export function removeFile(repositoryRoot: string, file: string): void {
+  rmSync(path.join(repositoryRoot, file))
 }
 
 export function readJsonFile(file: string): unknown {

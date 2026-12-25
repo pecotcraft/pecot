@@ -12,16 +12,10 @@ import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 const CLI_SRC = path.resolve(import.meta.dirname, '../src')
 const CORE_SRC = path.resolve(import.meta.dirname, '../../../../libs/workflow-core/src')
 
-// チェックのツールの定義を置くファイル
-const CHECK_TOOL_FILES = [
-  'commands/issue-check.ts',
-  'commands/issue-dependency-check.ts',
-  'commands/issue-comment-check.ts',
-  'commands/board-check.ts',
-  'commands/branch-check.ts',
-  'commands/pr.ts',
-  'commands/project-check.ts',
-].map(file => path.join(CLI_SRC, file))
+// 名前の末尾が _check のツールを定義するファイル
+const CHECK_TOOL_FILES = readdirSync(path.join(CLI_SRC, 'commands'))
+  .filter(name => name.endsWith('.ts') && /name: '[a-z_]+_check'/u.test(readFileSync(path.join(CLI_SRC, 'commands', name), 'utf8')))
+  .map(name => path.join(CLI_SRC, 'commands', name))
 
 // GitHub に読み書きしてよいツール。.claude/rules/pecot-workflow-tools.md の例外の 4 つ。起点にも、辿る先にもしない
 const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set(['commands/app-create.ts', 'commands/pr-wait.ts', 'commands/pr-attachment.ts'].map(file => path.join(CLI_SRC, file)))

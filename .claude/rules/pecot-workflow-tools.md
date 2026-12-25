@@ -17,7 +17,7 @@ MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource �
 | 置き場所 | 置くもの |
 |:---|:---|
 | `plugins/pecot-workflow/cli/templates/` | Issue・PR・コメントの本文の雛形。複数のスキルが使うテンプレート |
-| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-active/references/github-write.md` など）、説明用の例、再利用しない素材 |
+| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-active/references/github-operations.md` など）、説明用の例、再利用しない素材 |
 
 スキルの下に雛形が紛れていないかは、次のコマンドで候補を一覧にして確かめます。
 
@@ -38,10 +38,8 @@ MCP のツールの名前は、グループと動詞を `_` でつないだ `<�
 | グループ | 扱うもの |
 |:---|:---|
 | `project` | プロジェクトへの接続と設定ファイル。ボードの上の Issue には触りません |
-| `board` | ボードの上の Issue の置き場所。設定ファイルは書きません |
 | `issue` | Issue そのもの |
 | `issue_dependency` | Issue の前提（blocked by） |
-| `issue_comment` | Issue のコメント |
 | `session` | 1 つの Issue の作業の始まりから終わりまで（`start`・`show`・`finish`） |
 | `pr` | PR そのもの |
 | `pr_attachment` | PR に添付する画像と、画像にする Markdown |
@@ -66,7 +64,7 @@ Issue の作成と作業の開始を 1 つのツールで行う動詞（以前�
 
 GitHub に読み書きするツールは置きません。読み書きは GitHub の公式の MCP のツールが担い、pecot は書く前に通すチェックのツールだけを置きます。
 公式の MCP に書く手が無い操作は、導入先のリポの `pecot-github-ops.yml` の operation が書きます。読み取りは、公式の MCP で読みます。
-チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。
+チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。Issue と PR のコメントには置きません。
 たとえば、`issue_dependency_write` には `issue_dependency_check`、`create_pull_request` には `pr_check` を置きます。
 同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`・`merge`）。
 チェックの入力は、書く手に渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）です。手元の git だけを読み、GitHub には読み書きしません。
@@ -95,7 +93,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 - PR の両端を表す `base`・`head` は対象外
 - チェックのツールは、書く公式のツールの引数の名前（`owner`・`repo`・`issue_number` など）で受け、この表に従わない。公式のツールに渡すのと同じ値を、そのまま通せるようにするためだ
 - 名前を変えても、古い名前の別名は作らない。古い名前は、知らない名前として止まる。利用者向けの変更点は version plan に書く
-- 書き込むツールは予行の入力を持たない。書き込む前の確かめは、ホストのツールの承認が担う。公式の MCP で書くものは、書く前に check のツールに通す（`issue_write` の前の `issue_check`）
+- 書き込むツールは予行の入力を持たない。書き込む前の確かめは、ホストのツールの承認が担う。公式の MCP で書くものは、書く前に check のツールに通す（`issue_write` の前の `issue_check`）。Issue と PR のコメントは対象外。カードの列と `Status` の変更も対象外で、公式の MCP の `projects_write` が返すエラーで誤りを確認する
 
 ### 次の操作の案内
 

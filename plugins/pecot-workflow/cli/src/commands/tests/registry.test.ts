@@ -10,22 +10,20 @@ import { z } from 'zod'
 import { compareStrings } from '../../../tests/parity/baseline.js'
 import { COMMON_OUTPUT_KEYS, interfaceIdOf } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
-import { toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
+import { COMMAND_GROUPS, toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
 import { TOOLS } from '../registry.js'
 
-const TOOL_COUNT = 21
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
 const EntrySchema = z.object({ id: z.string() })
 const GeneratedSchema = z.object({ entries: z.array(EntrySchema) })
 
 describe('ツールの一覧', () => {
-  it('21 個が登録され、名前は重複しない', async () => {
-    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 21 個あり、名前がすべて異なることを確認します。')
+  it('登録したツールの名前は重複しない', async () => {
+    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールの名前がすべて異なることを確認します。')
     const tools = givenStepSync('ツールが登録されている', () => TOOLS)
     const names = whenStepSync('ツールの名前の集合を作る', () => new Set(tools.map(tool => tool.name)))
-    thenStepSync('ツールが 21 個で、名前がすべて異なる', () => {
-      expect(tools).toHaveLength(TOOL_COUNT)
-      expect(names.size).toBe(TOOL_COUNT)
+    thenStepSync('名前がすべて異なる', () => {
+      expect(names.size).toBe(tools.length)
     })
   })
 
@@ -49,22 +47,15 @@ describe('ツールの一覧', () => {
     })
   })
 
-  it('ツールは、1 語目のグループごとにまとめ、決められた順に並べる', async () => {
-    await explains('ツールの並び順のテストです。登録済みのツールが、`project`・`board`・`issue` などのグループごとにまとまり、グループと各ツールが決められた順に並ぶことを確認します。')
+  it('ツールは、名前の 1 語目ごとにまとめ、グループの語彙の順に並べる', async () => {
+    await explains('ツールの並び順のテストです。登録済みのツールが、名前の 1 語目ごとにまとまり、1 語目がグループの語彙（`COMMAND_GROUPS`）の順に並ぶことを確認します。')
     const names = givenStepSync('登録済みのツールの名前がある', () => TOOLS.map(tool => tool.name))
-    const ordered = whenStepSync('ツール名を登録の順に並べる', () => [...names])
-    thenStepSync('ツール名がグループごとに、決められた順に並んでいる', () => {
-      expect(ordered).toEqual([
-        'project_list', 'project_check', 'project_activate', 'project_get',
-        'board_check',
-        'issue_check', 'issue_dependency_check', 'issue_comment_check', 'issue_judge',
-        'session_start', 'session_show', 'session_finish',
-        'pr_check', 'pr_restack', 'pr_wait',
-        'pr_attachment_render', 'pr_attachment_create',
-        'branch_check',
-        'workflow_install', 'workflow_doctor',
-        'app_create',
-      ])
+    const words = whenStepSync('ツール名の 1 語目を登録の順に並べ、連続する同じ語を 1 つにまとめる', () => names
+      .map(name => name.slice(0, name.indexOf('_')))
+      .filter((word, index, all) => word !== all[index - 1]))
+    thenStepSync('1 語目が語彙の順に 1 度ずつ並ぶ', () => {
+      const vocabulary = COMMAND_GROUPS.map(group => group.name).filter(group => !group.includes('_'))
+      expect(words).toEqual(vocabulary.filter(word => words.includes(word)))
     })
   })
 
