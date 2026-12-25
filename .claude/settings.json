@@ -51,7 +51,6 @@
       "Bash(*/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh *)",
       "Bash(unzip -l *)",
       "mcp__plugin_pecot-w_pecot-workflow__issue_check",
-      "mcp__plugin_pecot-w_pecot-workflow__issue_dependency_check",
       "mcp__plugin_pecot-w_pecot-workflow__issue_judge",
       "mcp__plugin_pecot-w_pecot-workflow__branch_check",
       "mcp__plugin_pecot-w_pecot-workflow__pr_check",

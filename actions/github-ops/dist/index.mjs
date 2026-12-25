@@ -43254,7 +43254,6 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
     { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
-    { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
     { name: 'issue_judge', inputs: ['reads', 'directory'] },
     { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },

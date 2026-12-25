@@ -137,7 +137,7 @@ export type GlobalInput = z.output<typeof GLOBAL_SCHEMA>
 
 export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject> {
   /**
-  `issue_check`、`issue_dependency_check`。決まりは `<対象>_<動詞>` で、最後の語が動詞（names.ts の toolNameViolations）
+  `issue_check`、`pr_attachment_create`。決まりは `<対象>_<動詞>` で、最後の語が動詞（names.ts の toolNameViolations）
   */
   readonly name: string
   /**
@@ -247,7 +247,7 @@ export interface ToolDefinition {
 }
 
 /**
-ツール名から定義書（interface/）の項目の ID を作る。`session_start` は PW-SESSION-START、`issue_dependency_check` は PW-ISSUE-DEPENDENCY-CHECK
+ツール名から定義書（interface/）の項目の ID を作る。`session_start` は PW-SESSION-START、`pr_attachment_create` は PW-PR-ATTACHMENT-CREATE
 */
 export function interfaceIdOf(name: string): string {
   return `PW-${name.toUpperCase().replaceAll('_', '-')}`
