@@ -2,3 +2,12 @@ Feature: w-breakdown
 
   @req-w-breakdown-001
   Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
+
+  @req-w-breakdown-002
+  Rule: w-breakdown は、リポジトリの Spec Kit の git 拡張を無効にし、pecot の preset を追加して、その設定の変更を分解のタスクのブランチに commit する
+
+  @req-w-breakdown-003
+  Rule: w-breakdown は、リポジトリの Spec Kit が 1.4.8 より古いと、spec を作成せずに、Spec Kit の更新の手順を案内して停止する
+
+  @req-w-breakdown-004
+  Rule: w-breakdown は、tasks の後に `/speckit.analyze` を実行し、報告を tasks の承認の依頼の返信に記載する
