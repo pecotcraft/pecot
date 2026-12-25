@@ -727,7 +727,7 @@ When('エージェントが次の入力で `app_create` を呼び出し、無効
 
 Then('テスト環境のリポの Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される', async function (this: World) {
   const keys = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
-  if (!keys.hasSecret) throw new Error(`secret が登録されていない: ${JSON.stringify(keys)}`)
+  if (!keys.hasSecret) throw new Error(`secret が登録されていない: ${JSON.stringify(stateOf(this).results)}`)
 })
 
 Then('テスト環境のリポの Actions に、App の client ID を値に持つ variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される', async function (this: World) {
