@@ -47,7 +47,7 @@ OPEN の sub-issue から、分解のタスクを次の順で探す。
 
 #### 起票
 
-[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」の 2 から後の手順で作る。テンプレートは写さず、値を次のとおりにする。
+[GitHub の操作](references/github-operations.md) の「Issue を作る」の 2 から後の手順で作る。テンプレートは写さず、値を次のとおりにする。
 
 - 種類: `kind: task`
 - `parent_owner`・`parent_repo`・`parent_issue_number`: Step 3 で読んだ Epic
@@ -58,7 +58,7 @@ OPEN の sub-issue から、分解のタスクを次の順で探す。
 
 #### 作業の開始
 
-[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<タスクの番号>` にする。
+[GitHub の操作](references/github-operations.md) の「作業を始める」の手順で始める。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<タスクの番号>` にする。
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 
 `git status --porcelain` が空でなければ、commit・stash・破棄のどれにするかを決定のカードで聞く。

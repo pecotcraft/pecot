@@ -1,4 +1,4 @@
-# GitHub に公式の MCP と github-ops で書く
+# GitHub の操作
 
 Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票するときに読む。
 
@@ -26,15 +26,16 @@ Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票す
 1. `projects_list`（`list_project_fields`）で、ボードの欄を読む
 2. pecot-workflow の `project_check` に、`method: "fields"`・`owner`・`project`（ボードの番号）・`reads.fields` を渡す。`pecot-lane` を使うボードでは `lanes` も渡す
 3. `problems` の欄と選択肢を `project-fields` の `changes` の形にして、`problems` が空になるまで通し直す
-4. [github-ops](#github-ops-で書く) の `project-fields` を、`params` に `project` と `changes` を指定して起動する
+4. [Actions でボードの欄を変更する](#actions-でボードの欄を変更する) の手順で、`params` に `project` と `changes` を指定して起動する
 5. 欄を読み直して `project_activate` に渡す
 
-## github-ops で書く
+## Actions でボードの欄を変更する
 
-公式の MCP に書き込みのツールが無い操作は、リポの `pecot-github-ops.yml` で行う。このスキルが使う operation は `project-fields`。params と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
+公式の MCP にこの操作のツールが無いので、リポにある GitHub Actions のワークフロー `pecot-github-ops.yml` を起動して行う。
+`operation` は `project-fields` にする。`params` と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
 1. `actions_run_trigger`（`run_workflow`）で、`workflow_id` に `pecot-github-ops.yml`、`ref` に既定のブランチを指定して起動する。`inputs` は `operation`・`request_id`（起動ごとに一意の短い値）・`params`（JSON の文字列）
-2. `actions_list`（`list_workflow_runs`）で、名前が `pecot github-ops <operation> <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、終わるまで読み直す
+2. `actions_list`（`list_workflow_runs`）で、名前が `pecot github-ops project-fields <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、終わるまで読み直す
 3. `get_job_logs` で、`PECOT_RESULT` で始まる行の JSON を読む。`"ok": true` なら `result` を次の手順に渡す
 
 次のときは、実行の URL と `error` を利用者に示して止まる。
@@ -47,13 +48,10 @@ Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票す
 
 ## 公式の MCP をつなぐ
 
-公式のツールが無い、または読み取りだけのときは、書かずに止まり、利用者に次の形でつなぐよう伝える。
+公式のツールが無い、または読み取りだけのときは、書かずに止まる。次の URL のサーバを、insiders ではない通常のモードでつなぐよう、利用者に伝える。
 
-- リモートのサーバは、次の URL にする
+```text
+https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+```
 
-  ```text
-  https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
-  ```
-
-- 手元のサーバは、`--toolsets all` と、URL と同じ値の `--features` を指定する
-- 通常のモードでつなぐ。insiders のモードでは `list_*` の結果が CSV になり、チェックのツールに渡せない
+手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

@@ -1,6 +1,6 @@
-# GitHub に公式の MCP と github-ops で書く
+# GitHub の操作
 
-Step 3 の PR の作成と、画像の添付・Markdown の描画で読む。
+Step 3 の PR の作成と、PR の書き換えで読む。
 
 PR を書き込む前に、書き込みのツールに渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を、pecot-workflow のチェックのツールに渡す。`problems` が空なら、同じ値を書き込みのツールに渡す。
 公式のツールは、接続の名前が違っても、ツール名で指す。
@@ -13,7 +13,7 @@ PR を書き込む前に、書き込みのツールに渡すのと同じ値と�
    - `base-mismatch` は `candidates` のブランチに直す
    - 親の PR が開いていないときと `head-issue` は、利用者に示して止まる
 4. 通した値を `create_pull_request` に渡す
-5. スタックしたブランチでは、[github-ops](#github-ops-で書く) の `stack-register` で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに登録する
+5. スタックしたブランチでは、[Actions でスタックに登録する](#actions-でスタックに登録する) の手順で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに登録する
 6. [ステータスを変更する](#ステータスを変更する) の手順で、カードを `In Review` へ動かす
 
 書き換えは、`pull_request_read`（`get`）で PR を読み、`pr_check`（`method: update`）に通してから `update_pull_request` で行う。
@@ -30,12 +30,13 @@ PR を書き込む前に、書き込みのツールに渡すのと同じ値と�
    | `Status` の選択肢がボードに無い（`option_not_found`） | 変更せずに、次の作業へ進む |
    | ほかのエラー | エラーの内容を利用者に示して止まる |
 
-## github-ops で書く
+## Actions でスタックに登録する
 
-公式の MCP に書き込みのツールが無い操作は、リポの `pecot-github-ops.yml` で行う。このスキルが使う operation は `stack-register`。params と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
+公式の MCP にこの操作のツールが無いので、リポにある GitHub Actions のワークフロー `pecot-github-ops.yml` を起動して行う。
+`operation` は `stack-register` にする。`params` と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
 1. `actions_run_trigger`（`run_workflow`）で、`workflow_id` に `pecot-github-ops.yml`、`ref` に既定のブランチを指定して起動する。`inputs` は `operation`・`request_id`（起動ごとに一意の短い値）・`params`（JSON の文字列）
-2. `actions_list`（`list_workflow_runs`）で、名前が `pecot github-ops <operation> <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、終わるまで読み直す
+2. `actions_list`（`list_workflow_runs`）で、名前が `pecot github-ops stack-register <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、終わるまで読み直す
 3. `get_job_logs` で、`PECOT_RESULT` で始まる行の JSON を読む。`"ok": true` なら `result` を次の手順に渡す
 
 次のときは、実行の URL と `error` を利用者に示して止まる。
@@ -48,13 +49,10 @@ PR を書き込む前に、書き込みのツールに渡すのと同じ値と�
 
 ## 公式の MCP をつなぐ
 
-公式のツールが無い、または読み取りだけのときは、書かずに止まり、利用者に次の形でつなぐよう伝える。
+公式のツールが無い、または読み取りだけのときは、書かずに止まる。次の URL のサーバを、insiders ではない通常のモードでつなぐよう、利用者に伝える。
 
-- リモートのサーバは、次の URL にする
+```text
+https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+```
 
-  ```text
-  https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
-  ```
-
-- 手元のサーバは、`--toolsets all` と、URL と同じ値の `--features` を指定する
-- 通常のモードでつなぐ。insiders のモードでは `list_*` の結果が CSV になり、チェックのツールに渡せない
+手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

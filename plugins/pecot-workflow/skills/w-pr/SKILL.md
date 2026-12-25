@@ -46,7 +46,7 @@ w-active で計画のシナリオのテストがパスしたときと、利用�
 3. テンプレートのガイドコメントに従って、frontmatter と本文を書く。Verified は、次の項の材料から書く
    - 計画: 公式の MCP の `issue_read`（`get_comments`）で、作業中の Issue のコメントを読む。`## Story` と `## Rules` の見出しがある最も新しいコメントを使う。無ければ、出力を保存したテストごとに `###` の節を立てる
    - 出力: w-active が `.pecot/work/<Issue番号>/` に保存したファイルを Read ツールで読む。載せ方は [シナリオの実行方法](references/scenario-run.md) の「evidence の残し方」に従う
-4. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「PR の作成と更新」の手順で、`pr_check` に通してから PR を作成する
+4. [GitHub の操作](references/github-operations.md) の「PR の作成と更新」の手順で、`pr_check` に通してから PR を作成する
 5. 本文に収まらないログと 2 の画像を、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
 
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、3 の書き方を使わない。本文は [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。

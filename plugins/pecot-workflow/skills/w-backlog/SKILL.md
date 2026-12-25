@@ -21,7 +21,7 @@ argument-hint: "[Epic の内容]"
 ### Step 1: ボードを確認する
 
 pecot-workflow の MCP ツール `issue_judge` で、ボードの状態を読む。
-ボードに `Blocked` の列が無ければ、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ボードのフィールドを追加・修正する」の手順で足す。
+ボードに `Blocked` の列が無ければ、[GitHub の操作](references/github-operations.md) の「ボードのフィールドを追加・修正する」の手順で足す。
 
 ### Step 2: 既存Epicを確認
 
@@ -67,7 +67,7 @@ pecot-workflow の MCP ツール `project_get`（`key: "aggregation_repo"`）で
 
 ### Step 7: Epic Issueを作成
 
-[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「Issue を作る」の手順で、Epic を作り、ボードに足して欄を書く。
+[GitHub の操作](references/github-operations.md) の「Issue を作る」の手順で、Epic を作り、ボードに足して欄を書く。
 
 起票の直後に、スレッドのツール `rename_thread` で、スレッドの名前を `#<起票した Epic の番号> <スレッドの作業の目的>` に変更する。例: `#123 検索の絞り込みの Epic を起票する`
 

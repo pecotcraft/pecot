@@ -30,7 +30,7 @@ Ready のタスクへの着手を利用者に頼まれたとき、このスキ�
 
 ### Step 2: ブランチ作成
 
-[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順に従う。
+[GitHub の操作](references/github-operations.md) の「作業を始める」の手順に従う。
 
 ブランチ名は `feat/<英語の短い説明>/<Issue 番号>` にする。セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）。
 
@@ -63,7 +63,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 ### Step 6: 計画の投稿と承認
 
 1. 公式の MCP の `add_issue_comment` で、計画を Issue に投稿する。結果の `id` を、計画のファイルの `comment_id` に書く
-2. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
+2. [GitHub の操作](references/github-operations.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
 3. 次の形で返信する。計画の本文は書かない。`#` と番号の間の見えない文字（U+2060）も、そのまま写す
 
    ```markdown
@@ -87,7 +87,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 
 承認を受けたら、同じターンのまま次の順に進める。
 
-1. カードの `Status` を、[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「計画の承認の後の Status」のとおりに変更する
+1. カードの `Status` を、[GitHub の操作](references/github-operations.md) の「計画の承認の後の Status」のとおりに変更する
 2. 計画のとおりに実装し、シナリオを確かめる
    - コードのシナリオは、実装より前にテストを commit して失敗（Red）を確かめ、実装の後に同じテストのパス（Green）を確かめる。`.feature` への書き方は [clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
    - エージェントが指示として読む文書のシナリオは、[シナリオの実行方法](references/scenario-run.md) に従い、子の Claude Code で確かめる

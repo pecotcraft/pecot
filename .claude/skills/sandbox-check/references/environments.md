@@ -15,7 +15,7 @@ Step 2 で clone を作成する前と、Step 6 で片付け方を決めると�
 
 ## GitHub に書き込む処理の一覧
 
-スキルが GitHub に書く手と、配る workflow が書くものを、次の表に示す。書く手と先に通すチェックの組は、各スキルの references の `github-write.md` の表にある。
+スキルが GitHub に書く手と、配る workflow が書くものを、次の表に示す。書く手と先に通すチェックの組は、各スキルの references の `github-operations.md` の表にある。
 pecot-workflow の MCP ツールのうち、次の 3 つだけが GitHub に書く。`pr_restack` は remote へ push する。`pr_attachment_render` と `pr_attachment_create` は、一時ブランチを push して github-ops を起動する。「sweep」は sandbox-ops の sweep で片付くことを表す。
 テスト環境で作った Issue は、sweep が閉じる（コメントと値は残る）。
 

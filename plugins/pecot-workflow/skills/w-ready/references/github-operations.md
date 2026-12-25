@@ -1,4 +1,4 @@
-# GitHub に公式の MCP で書く
+# GitHub の操作
 
 Step 4 の起票と、既存の Issue に前提を付けるときに読む。
 
@@ -36,13 +36,10 @@ Step 4 の起票と、既存の Issue に前提を付けるときに読む。
 
 ## 公式の MCP をつなぐ
 
-公式のツールが無い、または読み取りだけのときは、書かずに止まり、利用者に次の形でつなぐよう伝える。
+公式のツールが無い、または読み取りだけのときは、書かずに止まる。次の URL のサーバを、insiders ではない通常のモードでつなぐよう、利用者に伝える。
 
-- リモートのサーバは、次の URL にする
+```text
+https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+```
 
-  ```text
-  https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
-  ```
-
-- 手元のサーバは、`--toolsets all` と、URL と同じ値の `--features` を指定する
-- 通常のモードでつなぐ。insiders のモードでは `list_*` の結果が CSV になり、チェックのツールに渡せない
+手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

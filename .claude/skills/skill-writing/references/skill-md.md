@@ -55,14 +55,14 @@ Step 3 と Step 4 で読む。プラグインのスキルとこのリポのス�
 - 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に配置する。このリポのスキルは `.claude/skills/<スキル>/references/<名前>.md` に配置する
   - 名前は英小文字とハイフンで、中身を表す語にする。Claude はファイル名から、開くかどうかを決める。例: `after-merge.md`・`review-viewpoints.md`
 - 複数のスキルが使う決まりは、使うスキルごとに、そのスキルの references に、そのスキルが使う節だけを写す。決まりを直すときは、写したスキルをすべて直す
-  - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
+  - 例: pecot-w の `ask-user.md`（利用者に聞く）・`github-operations.md`（GitHub の操作）
   - 写した節がほかの節を読ませているときは、読ませている節も同じファイルに写す
 - Issue・PR・コメントの本文のテンプレートは、`plugins/pecot-workflow/cli/templates/` に配置する。スキルは resource（`pecot-template://...`）で読む
 - スキルのディレクトリに `scripts/` は作成しない。配布するプラグインのスキルが実行する処理は、プラグインの MCP サーバのツールとして実装する。このリポのスキルが実行するスクリプトは、nx の project の `bin/` に配置する。置き場所の決まりは `.claude/rules/repo-root-layout.md` にある
 
 ページの形は次のとおりにする。
 
-- H1 は、ページの中身の名前にする。例: `# 利用者に聞く`・`# GitHub に公式の MCP と github-ops で書く`
+- H1 は、ページの中身の名前にする。例: `# 利用者に聞く`・`# GitHub の操作`
 - H1 の下の 1〜2 文で、どの Step で読むページかを書く
 - 節は `## <中身の名前>` にする。手順は番号付きのリスト、条件と値の組は表にする
 
@@ -71,8 +71,8 @@ v-drawio の `DESIGN.md` の 6 ファイルは、[Google DESIGN.md 仕様](https
 ## リンク
 
 - リンクの文字は、リンク先のページの H1 と同じにする
-  - 例: `[GitHub に公式の MCP と github-ops で書く](references/github-write.md)`
+  - 例: `[GitHub の操作](references/github-operations.md)`
 - 節を指すときは、リンクの後に「の「<節の見出し>」」を添える
-  - 例: `[GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」`
+  - 例: `[GitHub の操作](references/github-operations.md) の「作業を始める」`
 - パスは、SKILL.md か references のファイルからの相対パスにする
 - リンクの先は、同じプラグインの中のファイルにする。導入した環境には、プラグインのディレクトリの中だけが写る（[Find plugins on disk](https://code.claude.com/docs/en/plugins/loading)）

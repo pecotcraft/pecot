@@ -55,7 +55,7 @@ Issue の無い作業を依頼されたときと、Issue の起票を依頼さ�
 - 依頼と親から、作業の内容を読み取れない
 - 前提か種類を決められない。候補の Issue と、迷う理由を返信に書く
 
-新しい Issue を既存の Issue の前提にしたいときは、Issue を作った後で、[GitHub に公式の MCP で書く](references/github-write.md) の「前提を付け外しする」の手順で付ける。
+新しい Issue を既存の Issue の前提にしたいときは、Issue を作った後で、[GitHub の操作](references/github-operations.md) の「前提を付け外しする」の手順で付ける。
 
 ### Step 4: Issue を1件作成
 
@@ -77,7 +77,7 @@ frontmatter には、`title`・`owner`・`repo`・`blocked_by` を設定する�
 
 #### 確認と作成
 
-[GitHub に公式の MCP で書く](references/github-write.md) の「Issue を作る」の手順で、pecot-workflow の MCP ツール `issue_check` に通す。続けて Issue を作り、前提とボードの欄を書く。
+[GitHub の操作](references/github-operations.md) の「Issue を作る」の手順で、pecot-workflow の MCP ツール `issue_check` に通す。続けて Issue を作り、前提とボードの欄を書く。
 
 - 作業の依頼では、通した内容でそのまま Issue を作る
 - 起票の依頼では、利用者が内容を確かめてから Issue を作る

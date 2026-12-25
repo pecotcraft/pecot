@@ -18,7 +18,7 @@ when_to_use: "引き継ぎのワークフローが、マージされた PR の�
 このスキルは、Epic と後続の Issue へのコメントだけを書く。Issue のクローズとブランチの削除は、ボードの同期のワークフローと PR を出したセッションが行う。
 引数はマージされた PR の `owner/repo/N`。このスキルはボードの設定を使わないので、引数の `project=<名前>` は読み飛ばす。
 
-Issue とコメントは GitHub の公式の MCP のツールで読み書きする。手順は [GitHub に公式の MCP で書く](references/github-write.md)。
+Issue とコメントは GitHub の公式の MCP のツールで読み書きする。手順は [GitHub の操作](references/github-operations.md)。
 
 ### Step 1: PR・閉じた Issue・親 Epic を読む
 

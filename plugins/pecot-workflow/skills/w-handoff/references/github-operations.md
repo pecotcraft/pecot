@@ -1,4 +1,4 @@
-# GitHub に公式の MCP で書く
+# GitHub の操作
 
 Step 2 と Step 3 で、Epic と後続の Issue にコメントを投稿するときに読む。
 
