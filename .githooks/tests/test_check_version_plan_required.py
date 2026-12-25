@@ -231,6 +231,25 @@ def _plan(group: str) -> str:
     return f"---\n{group}: patch\n---\n\nplan body\n"
 
 
+@allure.title(
+    "プラグインのファイルを変更して version plan が存在しないと、その release group を示して失敗する"
+)
+def test_01_block_no_plan(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
+    """`check-version-plan-required.sh` のテストです。`pecot-workflow` を変更して version plan を同梱しないと、`release group [pecot-workflow]` を示して終了コード 1 で終わることを確認します。"""
+    with given_step(
+        "pecot-workflow のファイルだけを変更し、version plan が無い feature ブランチを用意する"
+    ):
+        vpr_repo.build_feature()
+        vpr_repo.stub_nx()
+    with when_step("check-version-plan-required.sh を実行する"):
+        result = _run(script_dir, vpr_repo, run_script, to_ref=vpr_repo.feature_sha)
+    with then_step("終了コード 1 で終わり、release group [pecot-workflow] の ERROR を出力する"):
+        assert result.returncode == 1
+        out = result.stdout + result.stderr
+        assert "ERROR:" in out
+        assert "release group [pecot-workflow]" in out
+
+
 @allure.title("変更した group の version plan を同梱すると、成功する")
 def test_02_pass_feature_adds_own_plan(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
     """`pecot-workflow` のファイルの変更に加えて、`pecot-workflow` を宣言する version plan を追加する場合のテストです。終了コード 0 で終わることを確認します。"""

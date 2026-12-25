@@ -12,7 +12,9 @@ import { REPOSITORY } from './world.ts'
 
 // 呼び出し元のリポと利用者の git の設定を読まない環境
 function environment(): NodeJS.ProcessEnv {
-  const kept = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && !name.startsWith('PRE_COMMIT_'))
+  // pre-commit と CI が渡す push の範囲の変数も、hook に渡さない
+  const dropped = ['GIT_', 'PRE_COMMIT_', 'PECOT_VERSION_PLAN_']
+  const kept = Object.entries(process.env).filter(([name]) => dropped.every(prefix => !name.startsWith(prefix)))
   return {
     ...Object.fromEntries(kept),
     GIT_CONFIG_GLOBAL: '/dev/null',
