@@ -11,7 +11,6 @@ import argparse
 import base64
 import json
 import os
-import secrets
 import shutil
 import subprocess
 import sys
@@ -21,7 +20,7 @@ from pathlib import Path
 from typing import cast
 
 from provenance import Verdict, decide, open_prs, pr_candidates, run_kind
-from store import REPORT_SIDES, report_check, side_check
+from store import REPORT_SIDES, log_problems, report_check, side_check
 
 _HERE = Path(__file__).resolve().parent
 STORE_BRANCH = "pages-store"
@@ -181,21 +180,6 @@ def check_side(
     return problems
 
 
-def log_problems(problems: list[str]) -> None:
-    """問題を job のログ（標準エラー出力）に出す。標準出力は、ワークフローが job summary に書く。
-
-    文には artifact の中のパスとリンクが入るので、ワークフローのコマンドとして実行されないようにする。
-    """
-    token = secrets.token_hex(16)
-    lines = [
-        "側の中身に問題があるので、公開しません:",
-        f"::stop-commands::{token}",
-        *(f"- {' '.join(problem.split())}" for problem in problems),
-        f"::{token}::",
-    ]
-    print("\n".join(lines), file=sys.stderr, flush=True)
-
-
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", required=True)
@@ -215,7 +199,7 @@ def main(argv: list[str]) -> int:
         problems = check_side(verdict, raw, args.main_ref, record)
         if problems:
             side, reason = None, "側の中身を捨てた: " + " / ".join(problems)
-            log_problems(problems)
+            log_problems("側の中身に問題があるので、公開しません:", problems)
         else:
             args.out.mkdir(parents=True, exist_ok=True)
             for name in (name for names in _FILES.values() for name in names):

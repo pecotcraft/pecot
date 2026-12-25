@@ -593,14 +593,14 @@ def _failed(opts: PublishOptions, *details: str) -> PublishResult:
     return PublishResult(1, "\n".join(lines) + "\n", False)
 
 
-def log_link_problems(problems: list[str]) -> None:
-    """切れているリンクを job のログ（標準エラー出力）に出す。概要（標準出力）にも同じ内容を出す。
+def log_problems(heading: str, problems: list[str]) -> None:
+    """問題を job のログ（標準エラー出力）に出す。標準出力は、ワークフローが job summary に書く。
 
-    文には保管した側のパスとリンクが入るので、ワークフローのコマンドとして実行されないようにする。
+    文にはパスとリンクが入るので、ワークフローのコマンドとして実行されないようにする。
     """
     token = secrets.token_hex(16)
     lines = [
-        "側の間のリンクが切れているので、保管しません:",
+        heading,
         f"::stop-commands::{token}",
         *(f"- {' '.join(problem.split())}" for problem in problems),
         f"::{token}::",
@@ -674,9 +674,9 @@ def publish(opts: PublishOptions, before_push: Callable[[], None] | None = None)
         ]
         problems = check_cross_links(store)
         if problems:
-            lines.append("- 側の間のリンクが切れているので push しません")
+            lines.append("- 公開サイトの中のリンクが切れているので、保管しません")
             lines.extend(f"  - {p}" for p in problems)
-            log_link_problems(problems)
+            log_problems("公開サイトの中のリンクが切れているので、保管しません:", problems)
             return PublishResult(1, "\n".join(lines) + "\n", False)
         warning = size_warning(store)
 
