@@ -3,8 +3,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { selectEvalCommand } from '../../src/commands.js'
-import { featuresDirectory, scenarioProject } from '../../src/domain/projects.js'
-import type { ScenarioRecord } from '../../src/domain/record.js'
+import { featuresDirectory, recordPath, scenarioProject } from '../../src/domain/projects.js'
 import { selectEvalScenarios } from '../../src/domain/select.js'
 import type { ScenarioEntry } from '../../src/domain/select.js'
 import type { ProfileRun } from '../../src/infra/cucumber.js'
@@ -18,9 +17,10 @@ const MAIN_COMMIT = 'a'.repeat(40)
 
 interface SelectState {
   readonly scenarios: ScenarioEntry[]
-  readonly records: Map<string, ScenarioRecord>
-  // main との分岐点の記録
-  readonly baseRecords: Map<string, ScenarioRecord>
+  // .feature のパスから、作業ツリーの記録のファイルのパス
+  readonly records: Map<string, string[]>
+  // main との分岐点の記録のファイルのパス
+  readonly baseRecordFiles: Set<string>
   changedFiles: readonly string[]
   // 実物の git で記録を読むシナリオの、一時のリポ
   repository?: string
@@ -34,12 +34,12 @@ const states = new WeakMap<FeatureRunWorld, SelectState>()
 function stateOf(world: FeatureRunWorld): SelectState {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: SelectState = { scenarios: [], records: new Map(), baseRecords: new Map(), changedFiles: [], chosen: [], runs: [] }
+  const created: SelectState = { scenarios: [], records: new Map(), baseRecordFiles: new Set(), changedFiles: [], chosen: [], runs: [] }
   states.set(world, created)
   return created
 }
 
-function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioRecord['kind']): ScenarioEntry {
+function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioEntry['kind']): ScenarioEntry {
   const state = stateOf(world)
   const entry: ScenarioEntry = { feature: `${FEATURES}/${skill}.feature`, name: `${skill} の Scenario`, line: 4, kind }
   state.scenarios.push(entry)
@@ -51,16 +51,10 @@ function addSkillScenarios(world: FeatureRunWorld): void {
   for (const skill of ['w-active', 'w-pr', 'w-review']) addScenario(world, skill, 'eval')
 }
 
-function evalRecord(commit: string, executedAt: string): ScenarioRecord {
-  return {
-    kind: 'eval',
-    result: 'passed',
-    commit,
-    executed_at: executedAt,
-    read_files: { known: true, files: [] },
-    // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-    eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null },
-  }
+const W_PR_FEATURE = `${FEATURES}/w-pr.feature`
+
+function recordFile(commit: string, executedAt: string): string {
+  return recordPath(W_PR_FEATURE, 'w-pr の Scenario', executedAt, commit)
 }
 
 function words(block: string): string[] {
@@ -86,23 +80,26 @@ Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval
   addSkillScenarios(this)
   const state = stateOf(this)
   state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
-  state.baseRecords.set(`${FEATURES}/w-pr.feature`, evalRecord(MAIN_COMMIT, '2026-12-01T00:00:00.000Z'))
-  state.records.set(`${FEATURES}/w-pr.feature`, evalRecord(BRANCH_COMMIT, '2026-12-14T00:00:00.000Z'))
+  const onMain = recordFile(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
+  state.baseRecordFiles.add(onMain)
+  state.records.set(W_PR_FEATURE, [onMain, recordFile(BRANCH_COMMIT, '2026-12-14T00:00:00.000Z')])
 })
 
-// 載せ直すと commit の SHA が変わり、記録の commit はどのブランチからも辿れなくなる。記録のファイルの中身は変わらない
+// 載せ直すと記録の commit はどのブランチからも辿れなくなるが、記録のファイルは変わらない
 Given('ブランチを main の先頭に載せ直し、記録の commit がブランチの上から無くなった', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  state.baseRecords.set(`${FEATURES}/w-pr.feature`, evalRecord('c'.repeat(40), '2026-12-10T00:00:00.000Z'))
+  const merged = recordFile('c'.repeat(40), '2026-12-10T00:00:00.000Z')
+  state.baseRecordFiles.add(merged)
+  state.records.get(W_PR_FEATURE)?.push(merged)
 })
 
 Given('w-pr のディレクトリを変更したブランチに、main で書いた w-pr の @eval の記録がある', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
   const state = stateOf(this)
   state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
-  const record = evalRecord(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
-  state.baseRecords.set(`${FEATURES}/w-pr.feature`, record)
-  state.records.set(`${FEATURES}/w-pr.feature`, record)
+  const record = recordFile(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
+  state.baseRecordFiles.add(record)
+  state.records.set(W_PR_FEATURE, [record])
 })
 
 Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval の記録を commit している', function (this: FeatureRunWorld) {
@@ -149,8 +146,8 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
           scenarios: state.scenarios,
           project,
           changedFiles: state.changedFiles,
-          recordOf: feature => state.records.get(feature),
-          baseRecordOf: feature => state.baseRecords.get(feature),
+          recordFilesOf: feature => state.records.get(feature) ?? [],
+          baseRecordFiles: state.baseRecordFiles,
           rerun: arguments_.includes('--rerun'),
         })
       : selectEvalCommand(state.repository, project, arguments_.includes('--rerun')),

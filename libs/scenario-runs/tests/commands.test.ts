@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- 記録の JSON の null */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { recordEval } from '../src/commands.js'
 import { evalOutcome } from '../src/domain/eval-output.js'
 import type { EvalOutcome } from '../src/domain/eval-output.js'
-import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, readJson, setScore, W_READY, W_READY_RECORD, W_READY_SCENARIO, writeTrace } from './_helpers/eval-run.js'
+import { readRunRecords, writeScenarioRecord } from '../src/infra/files.js'
+import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO, writeTrace } from './_helpers/eval-run.js'
 import { explains } from './_helpers/explains.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { thrownMessage } from './_helpers/thrown.js'
@@ -30,26 +31,23 @@ function evalRecord(repository: TemporaryRepository, outcome: EvalOutcome): Retu
 
 // 通過率 0.33 の前の記録。読み込まれたファイルは不明として書く
 function previousRecord(repository: TemporaryRepository): void {
-  const record = {
-    schema: 2,
-    feature: W_READY,
-    scenarios: {
-      [W_READY_SCENARIO]: {
-        kind: 'eval',
-        result: 'failed',
-        commit: repository.git('rev-parse', 'HEAD').trim(),
-        executed_at: '2026-12-01T00:00:00.000Z',
-        read_files: { known: false, files: [] },
-        eval: { runs: 3, pass_rate: 0.33, threshold: 1, previous_pass_rate: null },
-      },
-    },
-  }
-  repository.write(W_READY_RECORD, `${JSON.stringify(record, undefined, 2)}\n`)
+  writeScenarioRecord(repository.root, W_READY, W_READY_SCENARIO, {
+    kind: 'eval',
+    result: 'failed',
+    commit: repository.git('rev-parse', 'HEAD').trim(),
+    executed_at: '2026-12-01T00:00:00.000Z',
+    read_files: { known: false, files: [] },
+    eval: { runs: 3, pass_rate: 0.33, threshold: 1, previous_pass_rate: null },
+  })
+}
+
+function records(repository: TemporaryRepository): unknown[] {
+  return readRunRecords(repository.root, W_READY).map(found => found.record)
 }
 
 describe('recordEval', () => {
-  it('記録の無い Scenario の結果を、通過率と閾値で .feature の記録に書く', async () => {
-    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、前の通過率を `null` にすることを確認します。出力の `score` と閾値 1 を、.feature の `runs/` の記録の Scenario の名前の下に書くことも確認します。')
+  it('記録の無い Scenario の結果を、通過率と閾値で実行の記録に書く', async () => {
+    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、前の通過率を `null` にすることを確認します。出力の `score` と閾値 1 を、.feature の `runs/` の下の 1 回の実行の記録として書くことも確認します。')
     const repository = givenStepSync('claude plugin eval --json の実際の出力の fixture があり、Scenario の記録は無い', () => evalRepository())
     const outcome = givenStepSync('出力からケースの結果を読む', () => outcomeOf([writeTrace(repository)]))
     const record = whenStepSync('記録する', () => evalRecord(repository, outcome))
@@ -62,7 +60,7 @@ describe('recordEval', () => {
         executed_at: EXECUTED_AT,
         eval: { runs: 1, pass_rate: 1, threshold: 1, previous_pass_rate: null },
       })
-      expect(readJson(repository, W_READY_RECORD)).toEqual({ schema: 2, feature: W_READY, scenarios: { [W_READY_SCENARIO]: record } })
+      expect(records(repository)).toEqual([{ schema: 3, feature: W_READY, scenario: W_READY_SCENARIO, ...record }])
     })
   })
 
@@ -156,19 +154,19 @@ describe('recordEval の記録の書き込み', () => {
     const message = whenStepSync('記録する', () => thrownMessage(() => evalRecord(repository, outcomeOf([writeTrace(repository)]))))
     thenStepSync('違うファイルを含むエラーを投げ、記録を書かない', () => {
       expect(message).toBe(`作業ツリーで HEAD と違うファイルがあるので記録しません。commit してから実行し直してください: ${FEATURES}/steps/eval/example-app.ts`)
-      expect(existsSync(path.join(repository.root, W_READY_RECORD))).toBe(false)
+      expect(existsSync(path.join(repository.root, W_READY_RECORDS))).toBe(false)
     })
   })
 
   it('記録を commit せずに、続けて記録できる', async () => {
-    await explains('@eval の Scenario の記録のテストです。1 回目の記録のファイルを commit せずに 2 回目を記録する場合に、記録のファイルを HEAD との比較から除き、2 回目の結果で上書きすることを確認します。')
+    await explains('@eval の Scenario の記録のテストです。1 回目の記録のファイルを commit せずに 2 回目を記録する場合に、記録のファイルを HEAD との比較から除き、1 回目の記録を 2 回目の記録に置き換えることを確認します。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
     givenStepSync('1 回目の failed の記録を commit せずに残している', () => evalRecord(repository, outcomeOf([writeTrace(repository)], (output) => {
       setScore(output, 0.33)
     })))
     whenStepSync('2 回目の記録を書く', () => evalRecord(repository, outcomeOf([writeTrace(repository)])))
-    thenStepSync('2 回目の結果で上書きする', () => {
-      expect(readFileSync(path.join(repository.root, W_READY_RECORD), 'utf8')).toContain('"result": "passed"')
+    thenStepSync('2 回目の記録だけが残る', () => {
+      expect(records(repository)).toEqual([expect.objectContaining({ result: 'passed' })])
     })
   })
 })

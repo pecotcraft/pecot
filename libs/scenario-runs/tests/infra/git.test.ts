@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { byCodePoint } from '../../src/domain/record.js'
-import { fileAtMainBase, filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
+import { filesAtMainBase, filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import type { TemporaryRepository } from '../_helpers/repository.js'
@@ -115,11 +115,10 @@ describe('git', () => {
     })
     const read = whenStepSync('変わったファイルと分岐点のファイルの中身を求める', () => ({
       changed: filesChangedFromMain(given.repository.root).toSorted(byCodePoint),
-      changedAtBase: fileAtMainBase(given.repository.root, 'changed.md'),
-      newAtBase: fileAtMainBase(given.repository.root, 'new.md'),
+      atBase: [...filesAtMainBase(given.repository.root, ['changed.md', 'new.md'])],
     }))
     thenStepSync('ブランチの変更だけを返し、分岐点の中身を返す', () => {
-      expect(read).toEqual({ changed: ['changed.md', 'new.md'], changedAtBase: 'before\n', newAtBase: undefined })
+      expect(read).toEqual({ changed: ['changed.md', 'new.md'], atBase: ['changed.md'] })
     })
   })
 })

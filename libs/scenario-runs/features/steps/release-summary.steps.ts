@@ -8,6 +8,8 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
+import type { ScenarioRecord } from '../../src/domain/record.js'
+import { writeScenarioRecord } from '../../src/infra/files.js'
 import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
@@ -51,7 +53,7 @@ function repositoryOf(world: FeatureRunWorld): DryRun {
   return created
 }
 
-function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): unknown {
+function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): ScenarioRecord {
   return {
     kind,
     result: 'passed',
@@ -63,8 +65,8 @@ function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): unkn
   }
 }
 
-function writeRecord(repository: string, features: string, scenarios: Readonly<Record<string, unknown>>): void {
-  write(path.join(repository, features, 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: `${features}/sample.feature`, scenarios }, undefined, 2)}\n`)
+function writeRecord(repository: string, features: string, name: string, record: ScenarioRecord): void {
+  writeScenarioRecord(repository, `${features}/sample.feature`, name, record)
 }
 
 const WORKFLOW_FEATURE = [
@@ -84,20 +86,20 @@ Given('pecot-workflow に、記録の無い @system の Scenario（@eval でな�
   const { repository } = repositoryOf(this)
   write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), WORKFLOW_FEATURE)
   write(path.join(repository, SKILL), '書き換えたスキル\n')
-  writeRecord(repository, WORKFLOW_FEATURES, { スキルを読むシナリオ: assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval') })
+  writeRecord(repository, WORKFLOW_FEATURES, 'スキルを読むシナリオ', assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval'))
 })
 
 Given('pecot-tools では、@system のシナリオがすべて記録を持ち、読み込んだファイルも変わっていない', function (this: FeatureRunWorld) {
   const { repository } = repositoryOf(this)
   write(path.join(repository, TOOLS_FEATURES, 'sample.feature'), ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録のあるシナリオ', '    Given 前提がある', ''].join('\n'))
   write(path.join(repository, TOOLS_SKILL), '変わっていない\n')
-  writeRecord(repository, TOOLS_FEATURES, { 記録のあるシナリオ: assertRecord(TOOLS_SKILL, blobOf(repository, '変わっていない\n'), 'assert') })
+  writeRecord(repository, TOOLS_FEATURES, '記録のあるシナリオ', assertRecord(TOOLS_SKILL, blobOf(repository, '変わっていない\n'), 'assert'))
 })
 
 Given('pecot-workflow の記録のファイルが、JSON として読めない', function (this: FeatureRunWorld) {
   const { repository } = repositoryOf(this)
   write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), WORKFLOW_FEATURE)
-  write(path.join(repository, WORKFLOW_FEATURES, 'runs', 'sample.json'), 'not json\n')
+  write(path.join(repository, WORKFLOW_FEATURES, 'runs', 'sample', 'broken.json'), 'not json\n')
 })
 
 function stepNamed(name: string): Step {

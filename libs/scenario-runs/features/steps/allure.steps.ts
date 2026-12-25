@@ -10,6 +10,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { main } from '../../src/cli.js'
 import type { AllureResult } from '../../src/domain/allure.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
+import { writeScenarioRecord } from '../../src/infra/files.js'
 import { AT_10, AT_11, createSkillRepository, evalRunRecord, mergeRecordsOfTwoPulls, PR_SCENARIO } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
@@ -76,16 +77,14 @@ function evalRecord(passRate: number, previous: number | null): ScenarioRecord {
   }
 }
 
-function writeRecord(repository: string, record: ScenarioRecord): void {
-  write(path.join(repository, path.dirname(FEATURE), 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: FEATURE, scenarios: { [EVAL_SCENARIO]: record } }, undefined, 2)}\n`)
-}
-
 // 一時の git のリポに .feature を書き、@eval の Scenario の記録があれば記録のファイルも書く
 function placeScenario(world: FeatureRunWorld, record: ScenarioRecord | undefined): void {
   const repository = path.join(world.runDirectory, 'allure-repository')
   write(path.join(repository, FEATURE), FEATURE_TEXT)
-  git(repository, 'init', '--quiet')
-  if (record !== undefined) writeRecord(repository, record)
+  git(repository, 'init', '--quiet', '--initial-branch=main')
+  git(repository, 'add', '--all')
+  git(repository, 'commit', '--quiet', '--message', 'feature')
+  if (record !== undefined) writeScenarioRecord(repository, FEATURE, EVAL_SCENARIO, record)
   states.set(world, { repository, scenario: EVAL_SCENARIO, results: [] })
 }
 
@@ -164,7 +163,7 @@ Then('2 回目の実行で通過率が変わっても、Allure が同じテス�
   const state = stateOf(this)
   const first = scenarioResult(this)
   if (historyKey(first) === null) throw new Error('Allure の履歴の鍵を求められません')
-  writeRecord(state.repository, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
+  writeScenarioRecord(state.repository, FEATURE, EVAL_SCENARIO, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
   const second = runAllure(state.repository, ['allure', '--project', PROJECT, '--out', 'allure-results-2'], 'allure-results-2').find(entry => entry.name === state.scenario)
   if (second === undefined) throw new Error('2 回目の Allure の結果がありません')
   expectEqual(parameter(second, '通過率'), '0.33', '2 回目の通過率 ')
@@ -238,7 +237,7 @@ Given('pecot-workflow のタグのコミットに、@eval のシナリオの記�
     '',
   ].join('\n'))
   const record = evalRecord(1, 1)
-  write(path.join(repository, FEATURES, 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: `${FEATURES}/sample.feature`, scenarios: { [RECORDED_SCENARIO]: record } }, undefined, 2)}\n`)
+  writeScenarioRecord(repository, `${FEATURES}/sample.feature`, RECORDED_SCENARIO, record)
   git(repository, 'add', '--all')
   git(repository, 'commit', '--quiet', '--message', 'release')
   git(repository, 'tag', TAG)

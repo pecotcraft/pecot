@@ -5,6 +5,8 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
+import type { ScenarioRecord } from '../../src/domain/record.js'
+import { writeScenarioRecord } from '../../src/infra/files.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -252,12 +254,10 @@ Given('`@req-sample-001` の Rule の配下の `@eval` のシナリオに、実�
     '      Then 結果が出る',
   ])
   // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-  const record = { kind: 'eval', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
+  const record: ScenarioRecord = { kind: 'eval', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
   // scenario-runs は git のリポの中で動く
   execFileSync('git', ['init', '--quiet'], { cwd: this.fixture })
-  const runs = path.join(this.fixture, path.dirname(RECORDED_FEATURE), 'runs')
-  mkdirSync(runs, { recursive: true })
-  writeFileSync(path.join(runs, 'sample.json'), `${JSON.stringify({ schema: 2, feature: RECORDED_FEATURE, scenarios: { [RECORDED_SCENARIO]: record } }, undefined, 2)}\n`)
+  writeScenarioRecord(this.fixture, RECORDED_FEATURE, RECORDED_SCENARIO, record)
 })
 
 function requirements(world: FeatureRunWorld): unknown {

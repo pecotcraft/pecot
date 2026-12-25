@@ -6,12 +6,15 @@ import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 describe('recordPath', () => {
-  it('.feature の記録は、同じディレクトリの runs の下の、.feature を除いた名前の JSON にする', async () => {
-    await explains('記録のファイルのパスのテストです。`.feature` の拡張子を除いた名前で、同じディレクトリの `runs/` の下の JSON のパスを返すことを確認します。')
+  it('1 回の実行の記録は、runs の下の .feature の名前のディレクトリの、実行の日時・commit・Scenario の名前から決まる名前にする', async () => {
+    await explains('記録のファイルのパスのテストです。`runs/<.feature の名前>/` の下に、実行の日時・commit の先頭 7 桁・Scenario の名前の sha1 の先頭 8 桁を `-` でつないだ JSON を返すことを確認します。')
     const features = givenStepSync('features の直下と下のディレクトリに .feature がある', () => ['p/features/w-help.feature', 'p/features/sub/plan.feature'])
-    const paths = whenStepSync('記録のパスを求める', () => features.map(feature => recordPath(feature)))
-    thenStepSync('runs の下の名前の JSON になる', () => {
-      expect(paths).toEqual(['p/features/runs/w-help.json', 'p/features/sub/runs/plan.json'])
+    const paths = whenStepSync('記録のパスを求める', () => features.map(feature => recordPath(feature, 'abc', '2026-12-08T09:12:08.000Z', '0123456789')))
+    thenStepSync('runs の下の実行ごとの名前になる', () => {
+      expect(paths).toEqual([
+        'p/features/runs/w-help/20261208T091208000Z-0123456-a9993e36.json',
+        'p/features/sub/runs/plan/20261208T091208000Z-0123456-a9993e36.json',
+      ])
     })
   })
 })
@@ -61,7 +64,7 @@ describe('featureProject', () => {
 describe('isRunRecord', () => {
   it('features の下の runs の下のファイルだけを記録のファイルとする', async () => {
     await explains('記録のファイルの判定のテストです。`features/` の下の `runs/` の下のファイルの場合に記録のファイルとし、ほかの `runs/` の下のファイルの場合に記録のファイルとしないことを確認します。')
-    const files = givenStepSync('runs の下のファイルがいくつかある', () => ['p/features/runs/a.json', 'p/features/sub/runs/b.json', 'p/tests/runs/c.json', 'p/features/a.feature'])
+    const files = givenStepSync('runs の下のファイルがいくつかある', () => ['p/features/runs/a/x.json', 'p/features/sub/runs/b/x.json', 'p/tests/runs/c/x.json', 'p/features/runs/a.json'])
     const judged = whenStepSync('記録のファイルかを判定する', () => files.map(file => isRunRecord(file)))
     thenStepSync('features の下の runs の下だけが記録のファイルになる', () => {
       expect(judged).toEqual([true, true, false, false])
