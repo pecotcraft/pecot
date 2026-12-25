@@ -115,14 +115,10 @@ export function filesChangedFromMain(repositoryRoot: string): string[] {
 }
 
 /**
-main との分岐点の commit にあるファイルの中身。分岐点に無いファイルは undefined
+main との分岐点の commit にあるファイルのうち、directories の下のもの
 */
-export function fileAtMainBase(repositoryRoot: string, file: string): string | undefined {
+export function filesAtMainBase(repositoryRoot: string, directories: readonly string[]): Set<string> {
   const base = mainBase(repositoryRoot)
-  try {
-    return git(repositoryRoot, ['show', `${base}:${file}`])
-  }
-  catch {
-    return undefined
-  }
+  const listed = git(repositoryRoot, ['ls-tree', '-r', '-z', '--name-only', base, '--', ...directories])
+  return new Set(splitNul(listed))
 }

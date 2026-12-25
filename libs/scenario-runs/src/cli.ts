@@ -2,7 +2,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-import { allureCommand, listCommand, selectCommand } from './commands.js'
+import { allureCommand, listCommand, pruneCommand, selectCommand } from './commands.js'
 import { SCENARIO_PROJECTS, scenarioProject } from './domain/projects.js'
 import type { ScenarioProject } from './domain/projects.js'
 import { findRepositoryRoot } from './infra/git.js'
@@ -16,6 +16,7 @@ export interface CliIo {
 const USAGE = `scenario-runs ${[
   'list|select [--project <nx project>]...',
   'allure --project <nx project> --out <dir>',
+  'prune',
 ].join(' | ')}`
 
 function projectsOf(values: readonly string[] | undefined): ScenarioProject[] {
@@ -39,10 +40,17 @@ function run(arguments_: readonly string[], repositoryRoot: () => string, cwd: s
   if (rest.length > 0) throw new Error(`余分な引数があります: ${rest.join(' ')}`)
   if (command === 'allure') return allure(values.project, values.out, repositoryRoot, cwd)
   if (values.out !== undefined) throw new Error('--out は allure のときだけ使えます')
+  if (command === 'prune') return prune(values.project, repositoryRoot)
   const projects = projectsOf(values.project)
   if (command === 'list') return json(listCommand(repositoryRoot(), projects))
   if (command === 'select') return json(selectCommand(repositoryRoot(), projects))
   throw new Error(`コマンドが違います。使い方: ${USAGE}`)
+}
+
+// どの project のリリースでも、リポのすべての記録を整理する
+function prune(projects: readonly string[] | undefined, repositoryRoot: () => string): string {
+  if (projects !== undefined) throw new Error('prune は --project を受け取りません')
+  return json({ deleted: pruneCommand(repositoryRoot()) })
 }
 
 function allure(projects: readonly string[] | undefined, out: string | undefined, repositoryRoot: () => string, cwd: string): string {
