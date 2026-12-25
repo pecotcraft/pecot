@@ -18,6 +18,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import git_double  # noqa: E402
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
@@ -1203,44 +1204,23 @@ def test_dev_is_newer() -> None:
 _BOT = "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
 
 
-def _run_git(cwd: Path, *args: str) -> str:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(
-        GIT_AUTHOR_NAME="someone",
-        GIT_AUTHOR_EMAIL="someone@example.com",
-        GIT_COMMITTER_NAME="someone",
-        GIT_COMMITTER_EMAIL="someone@example.com",
-        GIT_CONFIG_GLOBAL=os.devnull,
-        GIT_CONFIG_NOSYSTEM="1",
-    )
-    return run_attached(
-        ["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True
-    ).stdout.strip()
-
-
 @pytest.fixture()
 def scene(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path | str]:
-    # 作者が env に左右されないことも確かめるため、別人の GIT_AUTHOR_* を置いておく。
-    monkeypatch.setenv("GIT_AUTHOR_NAME", "someone")
-    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "someone@example.com")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    """git をテストダブルに替え、空のリモートと、main に commit が 3 つある履歴を用意する。"""
+    monkeypatch.setenv("PATH", git_double.install(tmp_path)["PATH"])
     remote = tmp_path / "remote.git"
-    remote.mkdir()
-    _run_git(remote, "init", "-q", "--bare")
+    git_double.init_remote(remote)
     history = tmp_path / "history"
-    history.mkdir()
-    _run_git(history, "init", "-q", "-b", "main")
-    shas: list[str] = []
-    for i in range(3):
-        _run_git(history, "commit", "-q", "--allow-empty", "-m", f"c{i}")
-        shas.append(_run_git(history, "rev-parse", "HEAD"))
+    shas = ["a" * 40, "b" * 40, "c" * 40]
+    topic = "f" * 40
+    git_double.init_history(history, main=shas, outside=[topic])
     return {
         "remote": remote,
         "history": history,
         "c0": shas[0],
         "c1": shas[1],
         "c2": shas[2],
+        "topic": topic,
         "tmp": tmp_path,
     }
 
@@ -1267,14 +1247,17 @@ def _opts(scene: dict[str, Path | str], **over: object) -> object:
 
 
 def _remote_files(scene: dict[str, Path | str]) -> dict[str, str]:
-    out = Path(scene["tmp"]) / f"check-{len(list(Path(scene['tmp']).glob('check-*')))}"
-    _run_git(Path(scene["tmp"]), "clone", "-q", "-b", "pages-store", str(scene["remote"]), str(out))
-    return _files(out)
+    files = git_double.remote_files(Path(scene["remote"]))
+    assert files is not None
+    return files
 
 
 def _remote_log(scene: dict[str, Path | str]) -> list[str]:
-    log = _run_git(Path(scene["remote"]), "log", "--format=%an <%ae>|%cn <%ce>", "pages-store")
-    return log.splitlines()
+    return git_double.remote_log(Path(scene["remote"]))
+
+
+def _has_no_branch(scene: dict[str, Path | str]) -> bool:
+    return git_double.remote_files(Path(scene["remote"])) is None
 
 
 @allure.title("初めての保管では、親のない commit を作って push し、結果の概要を返す")
@@ -1298,7 +1281,7 @@ def test_publish_first_time_creates_orphan_commit(scene: dict[str, Path | str]) 
         meta = json.loads(files[".pecot-store.json"])
         assert meta["dev"]["sha"] == scene["c1"] and meta["dev"]["run_id"] == "100"
         assert meta["release"] is None and meta["pr"] == {}
-        assert _remote_log(scene) == [f"{_BOT}|{_BOT}"]
+        assert _remote_log(scene) == [_BOT]
         assert "- 側: 開発版" in summary
         assert "- 採否: 保管した" in summary
         assert "- 消した PR の側: なし" in summary
@@ -1334,92 +1317,6 @@ def test_publish_replaces_and_stays_single_commit(scene: dict[str, Path | str]) 
         assert meta["dev"]["sha"] == scene["c2"] and meta["pr"] == {}
         assert len(_remote_log(scene)) == 1
         assert "- 消した PR の側: #12" in summary
-
-
-@allure.title("push の前に別の保管が書き込まれた場合は、取り込み直して再び push する")
-def test_publish_retries_when_lease_is_stale(scene: dict[str, Path | str]) -> None:
-    """push の直前に、別のクローンが `pr/9/` を追加して push した場合のテストです。2 回目の push で成功し、概要に回数が表示され、追加された `pr/9/` と新しい開発版の両方が残り、commit は 1 つのままであることを確認します。"""
-    with given_step("別のクローンから書き込める状態の保管先を用意する"):
-        assert store.publish(_opts(scene, sha=scene["c0"])).code == 0
-        intruder = Path(scene["tmp"]) / "intruder"
-        _run_git(
-            Path(scene["tmp"]),
-            "clone",
-            "-q",
-            "-b",
-            "pages-store",
-            str(scene["remote"]),
-            str(intruder),
-        )
-        pushes: list[int] = []
-
-        def push_first() -> None:
-            if pushes:
-                return
-            pushes.append(1)
-            (intruder / "pr").mkdir()
-            (intruder / "pr" / "9").mkdir()
-            (intruder / "pr" / "9" / "index.html").write_text("pr9", encoding="utf-8")
-            _run_git(intruder, "add", "-A")
-            _run_git(intruder, "commit", "-q", "-m", "other store")
-            _run_git(intruder, "push", "-q", "origin", "HEAD:pages-store")
-
-    with when_step("push の直前に別の書き込みを起こして公開する"):
-        code, summary, changed = store.publish(
-            _opts(scene, sha=scene["c1"], open_prs=[9]), before_push=push_first
-        )
-    with then_step("再試行で push が通り、別の書き込みと新しい開発版が残る"):
-        assert code == 0
-        assert "（2 回目の push）" in summary
-        files = _remote_files(scene)
-        assert files["pr/9/index.html"] == "pr9"
-        assert json.loads(files[".pecot-store.json"])["dev"]["sha"] == scene["c1"]
-        assert len(_remote_log(scene)) == 1
-
-
-@allure.title("保管済みより古い開発版は、保管せずに終了コード 0 で終了する")
-def test_publish_skips_older_dev(scene: dict[str, Path | str]) -> None:
-    """新しい開発版を保管した後で、古い SHA の開発版を `publish` に渡した場合のテストです。終了コードは 0 で、変更はなく、概要に保管しない理由と push しない旨が表示され、リモートの中身が変わらないことを確認します。"""
-    with given_step("新しい開発版を公開した保管先を用意する"):
-        assert store.publish(_opts(scene, sha=scene["c2"])).code == 0
-        before = _remote_files(scene)
-    with when_step("古い開発版を公開する"):
-        code, summary, changed = store.publish(_opts(scene, sha=scene["c1"]))
-    with then_step("保管されず、リモートの中身が変わらない"):
-        assert (code, changed) == (0, False)
-        assert "- 採否: 保管しない（新しい開発版が先に保管されています）" in summary
-        assert "- pages-store: 書き換えが無いので push しません" in summary
-        assert _remote_files(scene) == before
-
-
-@allure.title("開発版の SHA が `main` の祖先でない場合は、終了コード 1 で終了し、push しない")
-def test_publish_refuses_dev_outside_main(scene: dict[str, Path | str]) -> None:
-    """`main` から分かれたブランチの commit を開発版として `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ祖先ではない旨を表示し、リモートにブランチを作成しないことを確認します。"""
-    with given_step("main の外の commit を用意する"):
-        history = Path(scene["history"])
-        _run_git(history, "checkout", "-q", "-b", "topic")
-        _run_git(history, "commit", "-q", "--allow-empty", "-m", "topic")
-        topic = _run_git(history, "rev-parse", "HEAD")
-    with when_step("その commit を開発版として公開する"):
-        code, summary, changed = store.publish(_opts(scene, sha=topic))
-    with then_step("公開が断られ、何も push されない"):
-        assert (code, changed) == (1, False)
-        assert "が `main` の祖先ではありません" in summary
-        assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
-
-
-@allure.title("側の間のリンクの先が存在しない場合は、終了コード 1 で終了し、push しない")
-def test_publish_refuses_broken_cross_links(scene: dict[str, Path | str]) -> None:
-    """まだ保管していない PR 版へのリンクを含む開発版を `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ切れたリンクの指摘を表示し、リモートにブランチを作成しないことを確認します。"""
-    with given_step("側の間のリンクが切れた木を用意する"):
-        tree = _tree(Path(scene["tmp"]), "broken", ("/pecot/pr/77/",))
-    with when_step("その木を公開する"):
-        code, summary, changed = store.publish(_opts(scene, tree=tree))
-    with then_step("公開が断られ、何も push されない"):
-        assert (code, changed) == (1, False)
-        assert "- 側の間のリンクが切れているので push しません" in summary
-        assert "`/pecot/pr/77/` の先がありません" in summary
-        assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
 
 
 @allure.title(
@@ -1469,29 +1366,6 @@ def test_publish_cli_release_with_sources(scene: dict[str, Path | str]) -> None:
         assert meta["release"]["sources"] == {"skeleton": scene["c2"]}
         assert meta["release"]["run_id"] == "55"
         assert "<h1>開発版はまだありません</h1>" in files["dev/index.html"]
-
-
-@allure.title(
-    "側を受けない `publish` は、変更がなければ push せず、閉じた PR があれば消して push する"
-)
-def test_publish_none_without_changes_does_not_push(scene: dict[str, Path | str]) -> None:
-    """PR 版を保管した後で、側を指定せずに `publish` を 2 回実行した場合のテストです。1 回目は変更がなく push されず、2 回目は PR が閉じたので `pr/4/` が消え、変更ありになることを確認します。"""
-    with given_step("PR 版を公開した保管先を用意する"):
-        assert store.publish(_opts(scene, side="pr", pr=4, open_prs=[4])).code == 0
-        head = _run_git(Path(scene["remote"]), "rev-parse", "pages-store")
-    with when_step("側を指定せずに、PR が開いている場合と閉じた場合の公開を順に実行する"):
-        kept = store.publish(_opts(scene, side="none", tree=None, open_prs=[4]))
-        head_after_kept = _run_git(Path(scene["remote"]), "rev-parse", "pages-store")
-        dropped = store.publish(_opts(scene, side="none", tree=None, open_prs=[]))
-        files = _remote_files(scene)
-    with then_step("変更が無ければ push されず、PR が閉じていれば消して push される"):
-        assert (kept.code, kept.changed) == (0, False)
-        assert "- 採否: 掃除だけ（側は受けていません）" in kept.summary
-        assert "- pages-store: 書き換えが無いので push しません" in kept.summary
-        assert head_after_kept == head
-        assert (dropped.code, dropped.changed) == (0, True)
-        assert "- 消した PR の側: #4" in dropped.summary
-        assert "pr/4/index.html" not in files
 
 
 def _cli(scene: dict[str, Path | str], *args: str) -> tuple[subprocess.CompletedProcess[str], str]:
@@ -1552,65 +1426,6 @@ def test_publish_cli_takes_tar_and_writes_changed(scene: dict[str, Path | str]) 
         assert older.returncode == 0, older.stderr
         assert older_output == "changed=false\n"
         assert "新しい開発版が先に保管されています" in older.stdout
-
-
-@allure.title("`publish` コマンドは、危険なメンバーを含む tar を拒否し、push しない")
-def test_publish_cli_refuses_unsafe_tar(scene: dict[str, Path | str]) -> None:
-    """シンボリックリンクを含む tar を `--tar` に指定して `store.py publish` を実行した場合のテストです。終了コードが 1 になり、`changed=false` が書かれ、標準出力に指摘が表示されて、リモートにブランチが作られないことを確認します。"""
-    with given_step("危険なメンバーを含む tar を用意する"):
-        tar = Path(scene["tmp"]) / "bad.tar"
-        with tarfile.open(tar, "w") as t:
-            _add_file(t, "./index.html", _page())
-            _add(t, "./link", tarfile.SYMTYPE, "/etc/passwd")
-    with when_step("`publish` コマンドを実行する"):
-        result, output = _cli(scene, "--side", "dev", "--tar", str(tar), "--sha", str(scene["c1"]))
-    with then_step("終了コード 1 と changed=false が得られ、何も push されない"):
-        assert result.returncode == 1
-        assert output == "changed=false\n"
-        assert "  - `./link`: シンボリックリンクです" in result.stdout
-        assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
-
-
-@allure.title(
-    "PR 版の保管は、その PR のディレクトリと記録だけを変え、開いていない PR のディレクトリを消す"
-)
-def test_publish_pr_changes_only_its_dir_and_record_and_drops_closed_prs(
-    scene: dict[str, Path | str],
-) -> None:
-    """開発版と PR #5 を保管した後で、PR #12 を保管し、開いている PR を 12 だけにした場合のテストです。`pr/` の外が変わらず、`pr/12/` だけが残り、記録の `pr` に 12 だけが入り、概要に消した PR が表示されることを確認します。"""
-    with given_step("開発版と PR #5 を公開した保管先を用意する"):
-        # T037: PR 版の保管は pr/N/ と記録だけを変え、開いていない PR の pr/N/ を消す。
-        assert store.publish(_opts(scene, side="dev", sha=scene["c1"], open_prs=[5, 12])).code == 0
-        assert (
-            store.publish(_opts(scene, side="pr", pr=5, sha=scene["c0"], open_prs=[5, 12])).code
-            == 0
-        )
-        before = _remote_files(scene)
-        meta_before = json.loads(before[".pecot-store.json"])
-        assert "pr/5/index.html" in before
-    with when_step("PR #12 を、開いている PR をそれだけにして公開する"):
-        code, summary, changed = store.publish(
-            _opts(scene, side="pr", pr=12, sha=scene["c2"], run_id="300", open_prs=[12])
-        )
-    with then_step("`pr/` の外が変わらず、PR #12 だけが残る"):
-        assert (code, changed) == (0, True)
-        after = _remote_files(scene)
-        outside_pr = {
-            k: v for k, v in after.items() if not k.startswith("pr/") and k != ".pecot-store.json"
-        }
-        assert outside_pr == {
-            k: v for k, v in before.items() if not k.startswith("pr/") and k != ".pecot-store.json"
-        }
-        assert sorted(k for k in after if k.startswith("pr/")) == [
-            "pr/12/index.html",
-            "pr/12/sub/page.html",
-        ]
-        meta = json.loads(after[".pecot-store.json"])
-        assert (meta["release"], meta["dev"]) == (meta_before["release"], meta_before["dev"])
-        assert list(meta["pr"]) == ["12"]
-        assert (meta["pr"]["12"]["sha"], meta["pr"]["12"]["run_id"]) == (scene["c2"], "300")
-        assert "- 側: PR #12" in summary
-        assert "- 消した PR の側: #5" in summary
 
 
 # --- publish（レポート） ----------------------------------------------------
@@ -1747,41 +1562,18 @@ def test_publish_skips_older_dev_report(scene: dict[str, Path | str]) -> None:
 
 
 @allure.title(
-    "開発版のレポートの新旧は、保管済みのレポートとだけ比べ、定義書の新旧とは関係なく扱う"
-)
-def test_publish_dev_report_is_compared_with_the_stored_report_only(
-    scene: dict[str, Path | str],
-) -> None:
-    """定義書の開発版が新しい状態で、古い SHA のレポートを保管し、さらに古いレポートを保管した場合のテストです。最初のレポートは保管され、さらに古いレポートは保管されず、定義書とレポートの SHA がそれぞれ記録に残ることを確認します。"""
-    with given_step("新しい開発版の定義書を公開した保管先を用意する"):
-        # 定義書の開発版が新しくても、レポートの開発版が無ければ受ける。逆も同じ。
-        assert store.publish(_opts(scene, sha=scene["c2"])).code == 0
-    with when_step("古い SHA のレポートと、さらに古い SHA のレポートを順に公開する"):
-        first = store.publish(_report_opts(scene, "rep1", sha=scene["c1"]))
-        older = store.publish(_report_opts(scene, "rep0", sha=scene["c0"]))
-        meta = json.loads(_remote_files(scene)[".pecot-store.json"])
-    with then_step("最初のレポートは保管され、さらに古いレポートは保管されない"):
-        assert (first.code, first.changed) == (0, True), first.summary
-        assert older.changed is False
-        assert (meta["dev"]["sha"], meta["reports"]["dev"]["sha"]) == (scene["c2"], scene["c1"])
-
-
-@allure.title(
     "開発版のレポートの SHA が `main` の祖先でない場合は、終了コード 1 で終了し、push しない"
 )
 def test_publish_refuses_dev_report_outside_main(scene: dict[str, Path | str]) -> None:
     """`main` から分かれたブランチの commit を、開発版のレポートとして `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ祖先ではない旨を表示し、リモートにブランチを作成しないことを確認します。"""
     with given_step("main の外の commit を用意する"):
-        history = Path(scene["history"])
-        _run_git(history, "checkout", "-q", "-b", "topic")
-        _run_git(history, "commit", "-q", "--allow-empty", "-m", "topic")
-        topic = _run_git(history, "rev-parse", "HEAD")
+        topic = scene["topic"]
     with when_step("その commit を開発版のレポートとして公開する"):
         code, summary, changed = store.publish(_report_opts(scene, "rep", sha=topic))
     with then_step("公開が断られ、何も push されない"):
         assert (code, changed) == (1, False)
         assert "が `main` の祖先ではありません" in summary
-        assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
+        assert _has_no_branch(scene)
 
 
 @allure.title(
@@ -1804,7 +1596,7 @@ def test_publish_refuses_a_report_that_fails_report_check(
         assert (code, changed) == (1, False)
         assert "  - `history.jsonl` は保管に置きません" in summary
         assert "- 種類: レポート" in summary
-        assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
+        assert _has_no_branch(scene)
 
 
 @allure.title("PR 版は、テストレポートへのリンクを含む tar を拒否する")

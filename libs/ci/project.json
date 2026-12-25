@@ -121,6 +121,7 @@
         "{projectRoot}/tests/test_dev_container.py",
         "{projectRoot}/tests/test_check_ci_result.py",
         "{projectRoot}/tests/test_check_shard_results.py",
+        "{projectRoot}/tests/git_double.py",
         "{projectRoot}/tests/test_pages_provenance.py",
         "{projectRoot}/tests/test_pages_release.py",
         "{projectRoot}/tests/test_pages_store.py",
@@ -298,7 +299,7 @@
         "description": "ワークフロー・開発環境・ルートの設定の整合のテスト。"
       },
       "options": {
-        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_board_sync.py libs/ci/tests/test_board_sync_workflow_copy.py libs/ci/tests/test_review_workflow_copy.py libs/ci/tests/test_handoff_workflow_copy.py libs/ci/tests/test_github_ops_workflow_copy.py libs/ci/tests/test_devcontainer_playwright_version.py libs/ci/tests/test_devcontainer_actionlint_feature.py libs/ci/tests/test_tsc_mjs_consistency.py libs/ci/tests/test_pytest_lanes.py libs/ci/tests/test_root_package_manifest.py libs/ci/tests/test_ruleset_main.py libs/ci/tests/test_run_pnpm.py libs/ci/tests/test_cli_output_lines_match.py libs/ci/tests/test_sync_playwright_deps.py libs/ci/tests/test_sync_runtime_overrides.py libs/ci/tests/test_dependabot_commit_workflow.py libs/ci/tests/test_release_workflow.py libs/ci/tests/test_publish_npm_workflow.py libs/ci/tests/test_pages_workflows.py libs/ci/tests/test_report_workflow.py libs/ci/tests/test_report_system_tests_copy.py libs/ci/tests/test_issue_surface_workflow.py libs/ci/tests/test_pecot_rc.py libs/ci/tests/test_pecot_open_rc.py libs/ci/tests/test_workflow_checkouts.py libs/ci/tests/test_ci_report_results.py libs/ci/tests/test_exclude_pages_store.py libs/ci/tests/test_cloud_setup.py libs/ci/tests/test_claude_worktree_setup.py",
+        "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_board_sync.py libs/ci/tests/test_board_sync_workflow_copy.py libs/ci/tests/test_review_workflow_copy.py libs/ci/tests/test_handoff_workflow_copy.py libs/ci/tests/test_github_ops_workflow_copy.py libs/ci/tests/test_devcontainer_playwright_version.py libs/ci/tests/test_devcontainer_actionlint_feature.py libs/ci/tests/test_tsc_mjs_consistency.py libs/ci/tests/test_pytest_lanes.py libs/ci/tests/test_root_package_manifest.py libs/ci/tests/test_ruleset_main.py libs/ci/tests/test_run_pnpm.py libs/ci/tests/test_cli_output_lines_match.py libs/ci/tests/test_sync_playwright_deps.py libs/ci/tests/test_sync_runtime_overrides.py libs/ci/tests/test_dependabot_commit_workflow.py libs/ci/tests/test_release_workflow.py libs/ci/tests/test_publish_npm_workflow.py libs/ci/tests/test_pages_workflows.py libs/ci/tests/test_report_workflow.py libs/ci/tests/test_report_system_tests_copy.py libs/ci/tests/test_issue_surface_workflow.py libs/ci/tests/test_pecot_rc.py libs/ci/tests/test_pecot_open_rc.py libs/ci/tests/test_workflow_checkouts.py libs/ci/tests/test_ci_report_results.py libs/ci/tests/test_cloud_setup.py libs/ci/tests/test_claude_worktree_setup.py",
         "cwd": "."
       }
     }

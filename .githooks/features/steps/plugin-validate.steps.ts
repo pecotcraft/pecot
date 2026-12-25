@@ -129,9 +129,8 @@ Then('plugin-validate が 0 以外の終了コードで終了する', function (
 })
 
 Then('`plugins\\/pecot-visual` の検証の結果が表示され、`plugins\\/pecot-workflow` の検証の結果は表示されない', function (this: HookWorld) {
-  assert.match(this.output, /plugins\/pecot-visual/u)
-  assert.match(this.output, /frontmatter/u)
-  assert.doesNotMatch(this.output, /plugins\/pecot-workflow/u)
+  const shown = ['plugins/pecot-visual', 'frontmatter', 'plugins/pecot-workflow'].map(text => this.output.includes(text))
+  assert.deepEqual(shown, [true, true, false], this.output)
 })
 
 Then('`claude` コマンドの無いことが表示される', function (this: HookWorld) {

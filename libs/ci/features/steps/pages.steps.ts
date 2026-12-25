@@ -340,8 +340,8 @@ Then('保管用のブランチに、PR #9 のプレビューと新しい開発�
 })
 
 Then('終了コード 0 で終了し、開発版を保管しない理由が概要に表示される', function (this: CiWorld) {
-  assert.equal(this.last.status, 0, this.last.stderr)
-  assert.ok(this.last.stdout.includes(`- 理由: 開発版: 保管中の ${this.value('C2').slice(0, 7)} より古い run です`), this.last.stdout)
+  const reason = `- 理由: 開発版: 保管中の ${this.value('C2').slice(0, 7)} より古い run です`
+  assert.deepEqual({ status: this.last.status, shown: this.last.stdout.includes(reason) }, { status: 0, shown: true }, this.last.stdout + this.last.stderr)
 })
 
 Then('保管用のブランチの内容が変わらない', function (this: CiWorld) {
@@ -357,8 +357,8 @@ Then('テストレポートが保管される', function (this: CiWorld) {
 })
 
 Then(literal('保管用のブランチに `pr/12/` があり、`pr/5/` が無い'), function (this: CiWorld) {
-  assert.equal(this.last.status, 0, this.last.stderr)
-  assert.deepEqual(storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray(), ['pr/12/index.html', 'pr/12/sub/page.html'])
+  const previews = storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray()
+  assert.deepEqual({ status: this.last.status, previews }, { status: 0, previews: ['pr/12/index.html', 'pr/12/sub/page.html'] }, this.last.stderr)
 })
 
 Then('開発版の内容が変わらない', function (this: CiWorld) {
@@ -366,18 +366,18 @@ Then('開発版の内容が変わらない', function (this: CiWorld) {
 })
 
 Then(literal('保管用のブランチから `pr/4/` が削除される'), function (this: CiWorld) {
-  assert.equal(this.last.status, 0, this.last.stderr)
-  assert.deepEqual(storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray(), [])
+  const previews = storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray()
+  assert.deepEqual({ status: this.last.status, previews }, { status: 0, previews: [] }, this.last.stderr)
 })
 
 Then('終了コード 1 で終了し、リンク先の無いリンクがログに表示される', function (this: CiWorld) {
-  assert.equal(this.last.status, 1)
-  assert.match(this.last.stderr, /`\/pecot\/pr\/77\/` の先がありません/u)
+  const isShown = this.last.stderr.includes('`/pecot/pr/77/` の先がありません')
+  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
 })
 
 Then('終了コード 1 で終了し、誤りの内容がログに表示される', function (this: CiWorld) {
-  assert.equal(this.last.status, 1)
-  assert.match(this.last.stderr, /`\.\/link`: シンボリックリンクです/u)
+  const isShown = this.last.stderr.includes('`./link`: シンボリックリンクです')
+  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
 })
 
 // --- release_sources.py ---
@@ -468,8 +468,8 @@ for (const step of ['`pages-build.yml` が、リリース版の定義書の内�
 }
 
 Then('終了コード 1 で終了し、タグの名前と commit が表示される', function (this: CiWorld) {
-  assert.equal(this.last.status, 1)
-  assert.ok(this.last.stderr.includes(`ERROR: a-v1.0.0（${this.value('SIDE')}）が main の祖先ではありません`), this.last.stderr)
+  const isShown = this.last.stderr.includes(`ERROR: a-v1.0.0（${this.value('SIDE')}）が main の祖先ではありません`)
+  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
 })
 
 Then(literal('`a` は `a-v1.9.0`、`b` は `b-v0.2.0` の commit の内容になる'), function (this: CiWorld) {

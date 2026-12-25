@@ -896,6 +896,8 @@ _HOOK_CHECKS = {"githooks:test-hooks"}
 _CI_CHECKS = {"ci:test-repo"}
 _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
+# sharedGlobals のファイルは、Cucumber.js で実行する 2 つの test-features にも届く。
+_FEATURES = {"ci:test-features", "githooks:test-features"}
 
 _PECOTV_TEST_LANES = {
     "pecot-visual:test-mcp",
@@ -1307,16 +1309,16 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("pyproject.toml", _GITHOOKS_CHECKS),
             ("uv.lock", _GITHOOKS_CHECKS),
             # nx 24.0.7 から、差分の無い --files の pnpm-workspace.yaml は overrides を読めず、全 project を選ぶ。
-            ("pnpm-workspace.yaml", _GITHOOKS_GRAPH | {"ci:test-lib"}),
-            ("nx.json", _GITHOOKS_GRAPH | {"ci:test-lib"}),
-            (".nxignore", _GITHOOKS_GRAPH | {"ci:test-lib"}),
+            ("pnpm-workspace.yaml", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
+            ("nx.json", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
+            (".nxignore", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             # test の test_report_lanes.py は、全部の project.json の target と outputs を読む。
             ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-lib"}),
             # test-repo が読む設定。外れると、整合の確認が古い成功を返す。
-            (".pre-commit-config.yaml", _HOOK_CHECKS),
+            (".pre-commit-config.yaml", _HOOK_CHECKS | {"githooks:test-features"}),
             (".textlintignore", _HOOK_CHECKS),
             (".github/workflows/ci.yml", _CI_CHECKS),
-            (".devcontainer/exclude-pages-store.sh", _CI_CHECKS),
+            (".devcontainer/exclude-pages-store.sh", _CI_CHECKS | {"ci:test-features"}),
             (".github/rulesets/main.json", _CI_CHECKS),
             (".gitlint", _HOOK_CHECKS),
             (".claude-plugin/marketplace.json", _HOOK_CHECKS),
@@ -1324,7 +1326,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/text-rules/index.ts", _HOOK_CHECKS),
             (
                 "libs/ci/bin/run-affected-tests.sh",
-                {"ci:test-lib", "ci:test-nx-cache"},
+                {"ci:test-lib", "ci:test-nx-cache", "ci:test-features"},
             ),
             ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
             # 新しいテストのファイルは tests/test_*.py の glob で test-repo に届く。自分のテストスイートの入力にも載る。
@@ -1334,7 +1336,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 _CI_CHECKS | {"ci:test-nx-cache"},
             ),
             # graph を作るファイル。nx は .gitignore に従ってファイルの一覧を作る。
-            (".gitignore", _GITHOOKS_GRAPH | {"ci:test-lib"}),
+            (".gitignore", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             ("plugins/pecot-visual/.gitignore", _GITHOOKS_GRAPH),
             # pnpm-workspace.yaml の packages にある package.json だけが graph を作る。
             (

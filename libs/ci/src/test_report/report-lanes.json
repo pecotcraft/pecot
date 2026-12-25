@@ -224,9 +224,19 @@
     "results": "libs/ci/test-results/test-lib/allure-results"
   },
   {
+    "project": "ci",
+    "target": "test-features",
+    "results": "libs/ci/test-results/test-features/allure-results"
+  },
+  {
     "project": "githooks",
     "target": "test-hooks",
     "results": ".githooks/test-results/test-hooks/allure-results"
+  },
+  {
+    "project": "githooks",
+    "target": "test-features",
+    "results": ".githooks/test-results/test-features/allure-results"
   },
   {
     "project": "ci",
