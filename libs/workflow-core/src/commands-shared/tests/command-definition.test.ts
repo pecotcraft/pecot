@@ -14,11 +14,11 @@ import { defineTool, interfaceIdOf } from '../command-definition.js'
 describe('interfaceIdOf', () => {
   it('ツール名を大文字にし、_ を - にした定義書の ID を返す', async () => {
     await explains('ツール名から定義書の ID を作成する `interfaceIdOf` のテストです。`session_start` は `PW-SESSION-START` のように、大文字にして `_` を `-` にした ID を返すことを確認します。')
-    const names = givenStepSync('ツール名 session_start と issue_comment_check がある', () => ({ start: 'session_start', commentCheck: 'issue_comment_check' }))
-    const ids = whenStepSync('それぞれのツール名から定義書の ID を求める', () => ({ start: interfaceIdOf(names.start), commentCheck: interfaceIdOf(names.commentCheck) }))
+    const names = givenStepSync('ツール名 session_start と issue_dependency_check がある', () => ({ start: 'session_start', dependencyCheck: 'issue_dependency_check' }))
+    const ids = whenStepSync('それぞれのツール名から定義書の ID を求める', () => ({ start: interfaceIdOf(names.start), dependencyCheck: interfaceIdOf(names.dependencyCheck) }))
     thenStepSync('大文字にして _ を - にした ID を返す', () => {
       expect(ids.start).toBe('PW-SESSION-START')
-      expect(ids.commentCheck).toBe('PW-ISSUE-COMMENT-CHECK')
+      expect(ids.dependencyCheck).toBe('PW-ISSUE-DEPENDENCY-CHECK')
     })
   })
 })
@@ -137,8 +137,8 @@ describe('defineTool', () => {
   })
 
   it('グループが 2 語のツールは、最後の語の動詞から読むだけかを決める', async () => {
-    await explains('グループが `issue_comment` のように 2 語のツールのテストです。最後の語が `check` の `issue_comment_check` の場合に、定義の `readOnly` が `true` になることを確認します。')
-    const checking = givenStepSync('グループが 2 語で動詞が check のツール issue_comment_check を定義した', () => defineTool({ name: 'issue_comment_check', title: 'Test tool', description: '', input: z.object({}), output: z.strictObject({}), run: async () => await exitWith(0) }))
+    await explains('グループが `issue_dependency` のように 2 語のツールのテストです。最後の語が `check` の `issue_dependency_check` の場合に、定義の `readOnly` が `true` になることを確認します。')
+    const checking = givenStepSync('グループが 2 語で動詞が check のツール issue_dependency_check を定義した', () => defineTool({ name: 'issue_dependency_check', title: 'Test tool', description: '', input: z.object({}), output: z.strictObject({}), run: async () => await exitWith(0) }))
     const isReadOnly = whenStepSync('定義の readOnly を取り出す', () => checking.readOnly)
     thenStepSync('readOnly が true になる', () => {
       expect(isReadOnly).toBe(true)

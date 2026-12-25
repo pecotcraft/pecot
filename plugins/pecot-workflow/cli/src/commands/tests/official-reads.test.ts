@@ -15,7 +15,6 @@ import {
   cardsOf,
   collaboratorLoginsOf,
   ISSUE_DEPENDENCY_READ,
-  ISSUE_READ_COMMENTS,
   ISSUE_READ_GET,
   ISSUE_READ_SUB_ISSUES,
   LIST_ISSUE_FIELDS,
@@ -493,9 +492,8 @@ describe('PROJECTS_LIST_FIELDS と PROJECTS_LIST_ITEMS', () => {
   })
 })
 
-describe('ISSUE_READ_GET・ISSUE_READ_COMMENTS・ISSUE_READ_SUB_ISSUES', () => {
+describe('ISSUE_READ_GET・ISSUE_READ_SUB_ISSUES', () => {
   const ISSUE = { number: 5, title: 'T', state: 'OPEN', body: 'b', html_url: ISSUE_URL, closed_by_pull_requests: { references: [{ number: 7, state: 'MERGED', url: 'https://github.com/acme/app/pull/7' }] } }
-  const COMMENTS = [{ id: 1, html_url: `${ISSUE_URL}#issuecomment-1`, body: 'c', user: { login: 'octo' } }]
   const SUB_ISSUES = [{ number: 6, title: 'Six', state: 'open' }, { number: 7, title: 'Seven', state: 'closed' }]
 
   it('get の content の text の形の Issue を、structuredContent の形と同じ Issue にする', async () => {
@@ -507,17 +505,6 @@ describe('ISSUE_READ_GET・ISSUE_READ_COMMENTS・ISSUE_READ_SUB_ISSUES', () => {
       expect(fromText).toEqual({ issue: ISSUE })
       const output = createOutput(false, capture())
       expect(readIssueOf(output, fromText, 'w')).toEqual(readIssueOf(output, fromStructured, 'w'))
-    })
-  })
-
-  it('get_comments の content の text の形の配列を、structuredContent の形と同じコメントにする', async () => {
-    await explains('`ISSUE_READ_COMMENTS` のテストです。`content` の text の形のコメントの配列を渡した場合に、`structuredContent` の形と同じコメントになることを確認します。')
-    const shapes = givenStepSync('text の形と structuredContent の形のコメントの結果がある', () => ({ text: COMMENTS, structured: { method: 'get_comments', comments: COMMENTS } }))
-    const fromText = whenStepSync('text の形を読む', () => ISSUE_READ_COMMENTS.parse(shapes.text))
-    const fromStructured = whenStepSync('structuredContent の形を読む', () => ISSUE_READ_COMMENTS.parse(shapes.structured))
-    thenStepSync('2 つの形のコメントが同じになっている', () => {
-      expect(fromText).toEqual({ comments: COMMENTS })
-      expect(fromText.comments).toEqual(fromStructured.comments)
     })
   })
 
@@ -543,21 +530,21 @@ describe('ISSUE_READ_GET・ISSUE_READ_COMMENTS・ISSUE_READ_SUB_ISSUES', () => {
   })
 
   it('content の text の形の誤りは、渡した値の path を添えて github-mcp-shape で止める', async () => {
-    await explains('`ISSUE_READ_GET` と `ISSUE_READ_COMMENTS` のテストです。text の形で `html_url` が不足している場合に、包み直す前の `html_url` や `[0].html_url` を表示して止めることを確認します。')
-    const values = givenStepSync('html_url の無い get と get_comments の text の形と、issue の無い get の structuredContent の形の結果がある', () => ({
+    await explains('`ISSUE_READ_GET` と `ISSUE_READ_SUB_ISSUES` のテストです。text の形で `html_url` が不足している場合と `number` が数でない場合に、包み直す前の `html_url` や `[0].number` を表示して止めることを確認します。')
+    const values = givenStepSync('html_url の無い get と、number が文字の get_sub_issues の text の形と、issue の無い get の structuredContent の形の結果がある', () => ({
       issue: { number: 5, title: 'T', state: 'OPEN' },
-      comments: [{ id: 1 }],
+      subIssues: [{ number: 'x' }],
       method: { method: 'get' },
     }))
     const issue = whenStepSync('get の text の形の結果を照合する', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, values.issue, 'reads.issues[0]')))
-    const comments = whenStepSync('get_comments の text の形の結果を照合する', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_COMMENTS, values.comments, 'reads.comments')))
+    const subIssues = whenStepSync('get_sub_issues の text の形の結果を照合する', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_SUB_ISSUES, values.subIssues, 'reads.sub_issues[0].result')))
     const method = whenStepSync('get の structuredContent の形の結果を照合する', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, values.method, 'reads.issues[0]')))
     thenStepSync('どれも github-mcp-shape で止まり、渡した値の path が表示される', () => {
-      expect([issue.stop.kind, comments.stop.kind, method.stop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape', 'github-mcp-shape'])
+      expect([issue.stop.kind, subIssues.stop.kind, method.stop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape', 'github-mcp-shape'])
       expect(issue.text).toContain('\n  html_url: ')
       expect(issue.text).not.toContain('issue.html_url')
-      expect(comments.text).toContain('\n  [0].html_url: ')
-      expect(comments.text).not.toContain('comments[0]')
+      expect(subIssues.text).toContain('\n  [0].number: ')
+      expect(subIssues.text).not.toContain('\n  sub_issues[0]')
       expect(method.text).toContain('\n  issue: ')
     })
   })

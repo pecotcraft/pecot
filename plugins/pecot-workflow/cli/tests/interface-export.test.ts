@@ -116,7 +116,7 @@ describe('exportResources', () => {
         uri: 'pecot-template://comment/plan',
         name: 'comment/plan',
         title: 'Plan comment',
-        description: 'Template of the plan comment posted on an Issue before implementation (issue_comment_check, then add_issue_comment or update_issue_comment)',
+        description: 'Template of the plan comment posted on an Issue before implementation (add_issue_comment or update_issue_comment)',
         mimeType: 'text/markdown',
       })
       expect(resources.map(resource => resource.uri).at(-1)).toBe('pecot-template://pr/create')

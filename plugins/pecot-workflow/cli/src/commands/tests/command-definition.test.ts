@@ -200,10 +200,10 @@ describe('hasOwnRepo', () => {
 describe('interfaceIdOf', () => {
   it('ツール名を大文字にし、_ を - に置き換えて、先頭に PW- を付けたインタフェース ID を作成する', async () => {
     await explains('ツール名からインタフェース ID を作成する `interfaceIdOf` のテストです。`session_start` の場合に、`PW-SESSION-START` のように、大文字にして `_` を `-` にした ID を返すことを確認します。')
-    const names = givenStepSync('2 つのツール名がある', () => ['session_start', 'issue_comment_check'])
+    const names = givenStepSync('2 つのツール名がある', () => ['session_start', 'issue_dependency_check'])
     const ids = whenStepSync('インタフェース ID を作る', () => names.map(name => interfaceIdOf(name)))
     thenStepSync('ID が大文字で _ を - にし PW- を付けた形となっている', () => {
-      expect(ids).toEqual(['PW-SESSION-START', 'PW-ISSUE-COMMENT-CHECK'])
+      expect(ids).toEqual(['PW-SESSION-START', 'PW-ISSUE-DEPENDENCY-CHECK'])
     })
   })
 })
