@@ -5,7 +5,7 @@
 
 ## スキルのディレクトリの中のファイル
 
-`skill_read` と Skills Extension の両方が、次のファイルをすべて返す。どれも UTF-8 のテキストで、画像などのバイナリのファイルは無い。
+MCP の Resources が、次のファイルをすべて提供する。`skill_read` も、同じ URI で同じ内容を返す。どれも UTF-8 のテキストで、画像などのバイナリのファイルは無い。
 
 | スキル | ファイル | 現在の手順の問題 | 変更 |
 |---|---|---|---|
@@ -23,7 +23,7 @@
 | `agents/v-diagram-creator.md` の作成の手順 | エージェント | パッケージに含まれない。スキルからも読み出せない | `skills/v-drawio/references/diagram-creation.md` に移動する |
 | `assets/drawio-icons/` の SVG | `drawio_create` | パッケージに含まれ、サーバーが SVG を図に埋め込む | 無い |
 | `assets/drawio-icons/` のファイル名 | エージェント | エージェントが `ls` で読む。パッケージの場所を読めないクライアントでは選べない | 名前の一覧 `skills/v-drawio/references/icons.md` を追加する |
-| `assets/slidev/THEME.md` | エージェントと、テーマの作者 | テーマの宣言に誤りがあると、エラーがパッケージの中の絶対パスを案内する | `skills/v-slidev/references/theme-declaration.md` に移動し、エラーはスキルの名前と相対パスも案内する |
+| `assets/slidev/THEME.md` | エージェントと、テーマの作者 | テーマの宣言に誤りがあると、エラーがパッケージの中の絶対パスを案内する | `skills/v-slidev/references/theme-declaration.md` に移動し、エラーは URI `skill://v-slidev/references/theme-declaration.md` も案内する |
 | `assets/slidev/` の実行環境と検査の設定、`vendor/text-rules` | `slide_*`・`file_*`・`drawio_create` | パッケージに含まれ、サーバーだけが読む | 無い |
 | テーマのレイアウトの仕様 | エージェント | `slide_page` が `reference` と `includes` で全文を返す | 無い |
 

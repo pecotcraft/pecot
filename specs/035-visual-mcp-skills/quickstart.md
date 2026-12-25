@@ -2,18 +2,18 @@
 
 実装の後に、次の順で確認する。
 
-## 1. `skill_read` でスキルを読み出す
+## 1. Resources を読み出す
 
-build したサーバーを MCP Inspector の `--cli` で起動し、`skill_read` を呼び出す。形は [contracts/skill-read.md](contracts/skill-read.md) にある。
+build したサーバーを MCP Inspector の `--cli` で起動する。形は [contracts/skills-extension.md](contracts/skills-extension.md) と [contracts/skill-read.md](contracts/skill-read.md) にある。
 
-| 入力 | 期待結果 |
+| 呼び出し | 期待結果 |
 |---|---|
-| `name` が `v-evidence` | `text` が `skills/v-evidence/SKILL.md` の内容と一致する |
-| `name` が `v-drawio`、`path` が `references/xml-structure.md` | `text` がファイルの内容と一致する |
-| `name` が `v-unknown` | `kind` が `skill-not-found` になり、`detail` に 3 つのスキルの名前がある |
-| `name` が `v-drawio`、`path` が `../v-slidev/SKILL.md` | `kind` が `skill-file-not-found` になる |
+| `resources/list` | 3 つのスキルの `SKILL.md` の URI が返る |
+| `resources/read` で `skill://v-drawio/references/xml-structure.md` を読む | `skills/v-drawio/references/xml-structure.md` の内容と一致する |
+| `skill_read` で同じ URI を読む | `contents` が `resources/read` の結果と一致する |
+| `skill_read` で `skill://v-unknown/SKILL.md` を読む | `kind` が `skill-resource-not-found` になり、`detail` に 3 つのスキルの URI がある |
 
-環境変数 `PECOTV_SKILLS=off` を設定して起動すると、ツールの一覧に `skill_read` が無い。
+環境変数 `PECOTV_SKILLS=off` を設定して起動すると、スキルの Resources と `skill_read` が無い。
 
 ## 2. パッケージにスキルがある
 

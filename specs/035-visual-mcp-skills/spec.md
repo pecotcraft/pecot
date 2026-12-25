@@ -53,6 +53,7 @@
 ### Session 2026-12-25
 
 - Q: スキルの手順を返すツールを、AWS Quick の実機の確認を待たずに作りますか → A: 待たずに作る（最初のフェーズでツールを作り、AWS Quick で使えるようにします。標準の形での配信は、その後のフェーズにします。）
+- 2026-12-25 の plan のレビューで、利用者がリソースを MCP の標準の方法で提供するよう指摘した → スキルの手順とファイルを MCP の Resources で提供する。公式の SDK は Resources と Skills Extension を同時に提供するので、標準の形での配信も最初のフェーズに変更する。ツールを AWS Quick の実機の確認を待たずに作ることは変更しない
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -125,8 +126,8 @@ AWS Quick のデスクトップ版の利用者が、pecot-visual の MCP サー�
 
 ### Functional Requirements
 
-- **FR-001**: pecot-visual の MCP サーバーは、スキルの手順を返すツールを提供しなければならない。このツールは最初のフェーズで作成し、AWS Quick のデスクトップ版が対応する MCP の機能の確認を、作成の前提にしてはならない
-- **FR-002**: pecot-visual の MCP サーバーは Skills Extension の仕様に従って、v-slidev・v-drawio・v-evidence を配信しなければならない。この配信は、FR-001 のツールの後のフェーズで作成する
+- **FR-001**: pecot-visual の MCP サーバーは、Resources を読めないクライアントのために、Resources と同じ内容を返すツールを提供しなければならない。このツールは最初のフェーズで作成し、AWS Quick のデスクトップ版が対応する MCP の機能の確認を、作成の前提にしてはならない
+- **FR-002**: pecot-visual の MCP サーバーは、v-slidev・v-drawio・v-evidence の手順と、手順が参照するすべてのファイルを、MCP の標準の Resources と Skills Extension の仕様に従って配信しなければならない。この配信は、FR-001 のツールと同じ最初のフェーズで作成する
 - **FR-003**: 未対応クライアントのエージェントは、FR-001 のツールだけで、利用者の依頼に合うスキルを選び、そのスキルの手順と、手順が参照するファイルを読み出せなければならない
 - **FR-004**: 公開する MCP サーバーのパッケージは、同じバージョンのスキルの手順をすべて含まなければならない。MCP サーバーは、ほかの場所からスキルを取得してはならない
 - **FR-005**: v-drawio と v-slidev の手順は、v-diagram-creator を起動できないクライアントで、エージェント自身が図を作成する方法を記載しなければならない

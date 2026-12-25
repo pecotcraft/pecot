@@ -1,9 +1,13 @@
-# Contract: Skills Extension での配信
+# Contract: Resources と Skills Extension での配信
 
-[Skills Extension の仕様](https://github.com/modelcontextprotocol/ext-skills)に従い、応答は公式の SDK が作成する。この文書には、pecot-visual が決める値だけを記載する。
+MCP の [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) と [Skills Extension](https://github.com/modelcontextprotocol/ext-skills) の仕様に従い、応答は公式の SDK が作成する。
+この文書には、pecot-visual が決める値だけを記載する。
 
 | 項目 | 値 |
 |---|---|
+| `resources/list` | 3 つのスキルの `SKILL.md` |
+| `resources/templates/list` | `skill://{+path}` |
+| `resources/read` | スキルのすべてのファイル |
 | 拡張の識別子 | `io.modelcontextprotocol/skills` |
 | 配信するスキル | `v-drawio`・`v-evidence`・`v-slidev` |
 | URI | `skill://<スキルの名前>/<相対パス>`。組織名の接頭辞は使用しない |

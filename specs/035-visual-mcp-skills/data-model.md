@@ -11,14 +11,14 @@ SDK の `SkillCatalog` をそのまま使用し、同じ役割の型を定義し
 | ディレクトリ | `plugins/pecot-visual/skills/`。パッケージでは `skills/` |
 | 読み込み | サーバーの起動時に 1 回。読み込みに失敗したときは、理由を標準エラー出力に記載し、終了コード 1 で終了する |
 | スキルの名前 | `SKILL.md` の frontmatter の `name`。ディレクトリの名前と一致する |
-| スキルの URI | `skill://<スキルの名前>/SKILL.md` |
+| ファイルの URI | `skill://<スキルの名前>/<相対パス>` |
 | スキルのファイル | スキルのディレクトリの中のすべてのファイル。どれも UTF-8 のテキスト |
 
 ## 配信の設定
 
-| `PECOTV_SKILLS` | `skill_read` | Skills Extension |
-|---|---|---|
-| 設定なし | 提供する | 提供する |
-| `off` | 提供しない | 提供しない |
+| `PECOTV_SKILLS` | スキルの Resources | Skills Extension | `skill_read` |
+|---|---|---|---|
+| 設定なし | 提供する | 提供する | 提供する |
+| `off` | 提供しない | 提供しない | 提供しない |
 
 `off` 以外の値は、設定なしと同じ扱いにする。

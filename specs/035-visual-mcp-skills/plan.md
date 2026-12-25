@@ -6,17 +6,17 @@
 
 ## Summary
 
-pecot-visual の MCP サーバーに、スキルの手順を返すツール `skill_read` を追加し、公開するパッケージにスキルを含める。
+pecot-visual の MCP サーバーが、スキルの手順と、手順が参照するすべてのファイルを、MCP の標準の Resources と Skills Extension で配信する。公開するパッケージにもスキルを含める。
+Resources を読めないクライアントのために、同じ URI で同じ内容を返すツール `skill_read` も追加する。
 AWS Quick のデスクトップ版の利用者は、MCP サーバーを追加するだけでスキルを使用でき、サーバーを更新するとスキルも更新される。
 
 フェーズは次の順に進める。
 
 | Phase | 内容 | 要件 |
 |---|---|---|
-| 1 | `skill_read` の追加、パッケージへのスキルの追加、プラグインとの重複の防止、v-evidence の出力先の変更 | FR-001・FR-003・FR-004・FR-008 |
+| 1 | Resources と Skills Extension での配信、`skill_read` の追加、パッケージへのスキルの追加、プラグインとの重複の防止、v-evidence の出力先の変更 | FR-001・FR-002・FR-003・FR-004・FR-008 |
 | 2 | サブエージェント・フック・決定のカードが無くても実行できる手順への変更と、スキルの外のファイルの提供 | FR-005・FR-006・FR-007・FR-009 |
-| 3 | Skills Extension での配信 | FR-002・FR-008 |
-| 4 | 利用者向けの文書の作成と、AWS Quick のデスクトップ版での確認 | FR-010 |
+| 3 | 利用者向けの文書の作成と、AWS Quick のデスクトップ版での確認 | FR-010 |
 
 Phase 1 だけで、サブエージェントとフックに依存しない v-evidence を、AWS Quick で使用できる。図とスライドは Phase 2 で使用できるようになる。
 スキルが使用するファイルごとの扱いは [contracts/skill-resources.md](contracts/skill-resources.md) にある。
@@ -52,7 +52,7 @@ Phase 1 だけで、サブエージェントとフックに依存しない v-evi
 | I. ライブラリ優先 | 合格 | 処理は `cli/src/` のモジュールに実装する |
 | II. テキストのインタフェース | 合格 | MCP のツールで公開し、結果を JSON で返す |
 | III. テストファーストのアプローチ | 合格 | Rule とシナリオは、各 Issue の計画で利用者と合意する。スキルの文書の変更は、子の Claude Code で確認する |
-| IV. 標準準拠 | 合格 | Skills Extension は公式の SDK で応答する。`skill_read` は、拡張に対応していないクライアントのための通常の MCP のツールで、拡張の代わりの形式を定義しない |
+| IV. 標準準拠 | 合格 | ファイルは標準の Resources と Skills Extension で提供し、公式の SDK が応答する。`skill_read` は Resources と同じ URI と応答の形を使用し、独自の形式を定義しない |
 | V. 品質の自動チェック | 合格 | 既存の lint とテストの対象に含まれる。`skills/` を読むテストの nx の入力に、`skills/` を追加する |
 | VI. 層の分離 | 合格 | ファイルの読み込みは infra、ツールの入力と出力は mcp に実装する |
 | VII. シンプルさ | 合格 | 新しい nx project は無い |
@@ -107,13 +107,13 @@ plugins/pecot-visual/
 │   │       ├── tools/skill.ts                # 新規。skill_read
 │   │       ├── tools/index.ts                # 設定に応じて skill_read を追加する
 │   │       ├── tool-names.ts                 # skill と read を追加する
-│   │       ├── server.ts                     # カタログを attach する（Phase 3）
+│   │       ├── server.ts                     # カタログを attach する
 │   │       └── serve.ts                      # 起動時にカタログを読み込む
 │   └── bin/publish-mcp-dist.sh               # skills/ をパッケージに含める
-├── features/                                 # skill_read と Skills Extension のシナリオ
+├── features/                                 # Resources・Skills Extension・skill_read のシナリオ
 ├── interface/                                # ツールの定義書
 └── project.json                              # nx の入力に skills/ を追加する
-libs/interface-spec/docs/installation.rst     # AWS Quick への追加の手順（Phase 4）
+libs/interface-spec/docs/installation.rst     # AWS Quick への追加の手順（Phase 3）
 ```
 
 **Structure Decision**: 既存の `plugins/pecot-visual` に追加する。スキルの原本は `skills/` の 1 か所のままにし、プラグインと MCP サーバーの両方がここから配信する。

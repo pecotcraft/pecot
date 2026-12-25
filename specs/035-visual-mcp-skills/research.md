@@ -2,14 +2,26 @@
 
 2026-12-25 に、公式の仕様・公式の SDK の型定義・このリポジトリのコードを読み、SDK は実際に実行して確認した。
 
-## R1. スキルの手順を返すツールの形
+## R1. スキルのファイルの提供
 
-- **Decision**: 読み取り専用のツール `skill_read` を 1 つ追加する。引数は、スキルの名前 `name` と、スキルのディレクトリからの相対パス `path`（省略すると `SKILL.md`）の 2 つにする。3 つのスキルの名前と `description` は、ツールの説明に記載する
-- **Rationale**: 未対応クライアントのエージェントが最初から読めるのは、ツールの一覧だけである。ツールの説明にスキルの `description` があれば、エージェントは一覧を取得するツールを呼び出さなくても、依頼に合うスキルを選べる（FR-003）。名前は、既存のツールの `<対象>_<操作>` の規則に従う
+- **Decision**: スキルのすべてのファイルを、MCP の標準の Resources で提供する。URI は Skills Extension の仕様の `skill://<スキルの名前>/<相対パス>` にする。
+  サーバーは `resources` の capability を宣言し、`resources/list`・`resources/templates/list`・`resources/read` に応答する
+- **Rationale**: [MCP の仕様](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)は、サーバーがファイルをクライアントに提供する方法として Resources を定めている。Skills Extension も、スキルのファイルを Resources で提供する。
+  独自の形式を作らない（憲章 IV）
+- **Alternatives considered**: スキルの名前と相対パスを引数にする独自のツールだけで提供する案。この計画の最初の案だったが、標準にある Resources と同じ役割の形式を独自に作ることになるため採らない
+
+## R1-2. `skill_read`
+
+- **Decision**: 読み取り専用のツール `skill_read` を 1 つ追加する。引数は Resources の `uri` だけにし、結果は `resources/read` と同じ `contents`（`uri`・`mimeType`・`text`）にする。
+  `SKILL.md` を読み出したときは、そのスキルのほかのファイルを `resource_link` でも返す。ツールの説明に、3 つのスキルの `SKILL.md` の URI と `description` を記載する
+- **Rationale**: 仕様は、Resources をクライアントのアプリケーションが扱う機能と定めていて、エージェントが読めることは保証していない。
+  AWS Quick の公式文書
+  （[MCP integration](https://docs.aws.amazon.com/quick/latest/userguide/mcp-integration.html)・[Local connectors](https://docs.aws.amazon.com/quick/latest/userguide/local-connectors.html)）に記載があるのはツールだけで、
+  Resources への対応は確認できない。利用者は、実機の確認を待たずにツールを作ることを選んだ。同じ URI と同じ応答の形にすると、ツールは Resources を読む別の入口になり、独自の形式を定義しない
 - **Alternatives considered**:
-  - スキルの一覧を返すツールと、手順を返すツールの 2 つを追加する案（FastMCP Skill Drop の `list_skills` と `read_skill`）。スキルは 3 つだけで説明に収まり、エージェントが一覧のツールを呼び出さないと、スキルの存在を認識できないため採らない
-  - スキルごとに 1 つのツールを追加する案。スキルが参照するファイルを読むツールが別に必要になるため採らない
-  - MCP の prompts でスキルを配信する案。AWS Quick のデスクトップ版が対応しているかを、公式文書で確認できないため採らない
+  - Resources だけを提供する案。AWS Quick が対応していないと、スキルを使用できないため採らない
+  - 結果の `content` に、埋め込みリソース（`type: resource`）でファイルを返す案。ツールの結果を `structuredContent` と同じ内容の JSON のテキストで返す共通の Rule に合わず、テキスト以外の `content` を AWS Quick がエージェントに渡すかも確認できないため採らない
+  - スキルの一覧を返すツールを追加する案。スキルは 3 つだけで、ツールの説明に収まるため採らない
 
 ## R2. スキルのファイルの読み込み
 
@@ -25,7 +37,7 @@
 
 ## R4. プラグインを導入した環境での重複の防止
 
-- **Decision**: 環境変数 `PECOTV_SKILLS` が `off` のとき、MCP サーバーは `skill_read` も Skills Extension も提供しない。プラグインの `.mcp.json` の `env` に `PECOTV_SKILLS=off` を設定する。環境変数が無ければ配信する
+- **Decision**: 環境変数 `PECOTV_SKILLS` が `off` のとき、MCP サーバーはスキルの Resources・Skills Extension・`skill_read` のどれも提供しない。プラグインの `.mcp.json` の `env` に `PECOTV_SKILLS=off` を設定する。環境変数が無ければ配信する
 - **Rationale**:
   - 既定で配信すると、AWS Quick の利用者は設定を追加せずに済む
   - `.mcp.json` は公開済みのバージョンを固定で起動する。環境変数を知らない古いバージョンは無視するだけなので、リリースの前後のどちらでも、サーバーを起動できる
@@ -35,7 +47,8 @@
 
 ## R5. 図を作成する手順の置き場所
 
-- **Decision**: `agents/v-diagram-creator.md` にある作成の手順を、`skills/v-drawio/references/diagram-creation.md` に移動する。エージェントの定義には、役割と報告の形式と、このファイルを読む指示だけを記載する。v-drawio と v-slidev は、v-diagram-creator を起動できないときに、エージェント自身がこのファイルの手順で図を作成するよう記載する
+- **Decision**: `agents/v-diagram-creator.md` にある作成の手順を、`skills/v-drawio/references/diagram-creation.md` に移動する。エージェントの定義には、役割と報告の形式と、このファイルを読む指示だけを記載する。
+  v-drawio と v-slidev は、v-diagram-creator を起動できないときに、エージェント自身がこのファイルの手順で図を作成するよう記載する
 - **Rationale**: Skills Extension と `skill_read` が配信するのはスキルのディレクトリの中だけで、エージェントの定義は届かない。手順を 1 か所に記載すると、サブエージェントの有無にかかわらず同じ手順になる（FR-005）
 - **Alternatives considered**: 同じ手順をスキルにも記載する案。2 か所の内容が一致しなくなるおそれがあるため採らない
 
@@ -63,8 +76,12 @@
 
 ## R9. Skills Extension での配信
 
-- **Decision**: SDK のカタログの `attach(server)` を、接続の前に呼び出す。`skills/list`・`skills/get`・`resources/read` は SDK が応答する
-- **Rationale**: 標準の実装をそのまま使用する（憲章 IV・VIII）。標準入出力で接続し、`skills/list` と `resources/read` が 3 つのスキルとファイルの内容を返すことを確認した
+- **Decision**: SDK のカタログの `attach(server)` を、接続の前に呼び出す。R1 の Resources と、`skills/list`・`skills/get` に、SDK が応答する。どちらも Phase 1 で追加する
+- **Rationale**: `attach` は Resources と Skills Extension を同時に登録するので、フェーズを分けると、SDK の処理の一部だけを自作することになる（憲章 VIII）。標準入出力で接続し、次のことを確認した
+  - `resources/list` が、3 つのスキルの `SKILL.md` を返す
+  - `resources/templates/list` が、`skill://{+path}` を返す
+  - `resources/read` が、`references/` の下の Markdown と `.drawio` の内容をテキストで返す
+  - 存在しない URI には、仕様のとおりエラーコード `-32602` を返す
 - **注意点**: `attach` は `@experimental` で、SDK のマイナーバージョンで変わることがある。SDK の更新の PR では、システムテストで検出する
 
 ## R10. 確認の方法
@@ -73,7 +90,7 @@
 
   | 対象 | 方法 |
   |---|---|
-  | `skill_read`・Skills Extension・重複の防止 | `.feature` の Rule のシナリオ。build したサーバーを標準入出力で起動する |
+  | Resources・Skills Extension・`skill_read`・重複の防止 | `.feature` の Rule のシナリオ。build したサーバーを標準入出力で起動する |
   | スキルの文書 | プラグインを導入せず、MCP サーバーだけを設定した子の Claude Code（`claude -p`）で、図とスライドを作成する |
   | AWS Quick のデスクトップ版 | パッケージを公開した後に、利用者が自分の端末で確認する |
 
@@ -81,8 +98,9 @@
 
 ## 未確認の点
 
-次の 3 つは公式文書で確認できない。パッケージを公開した後に、実機で確認する。設計はどれにも依存しない。
+次の 4 つは公式文書で確認できない。パッケージを公開した後に、実機で確認する。設計はどれにも依存しない。
 
+- AWS Quick のデスクトップ版が、MCP の Resources に対応しているか
 - AWS Quick のデスクトップ版のエージェントが、作成した PNG を画像として読めるか。読めないときは、図の崩れをエージェントが確認できないので、利用者が確認する
 - AWS Quick のデスクトップ版の MCP サーバーが、エージェントに許可されたフォルダーにファイルを書き出せるか
 - AWS Quick のデスクトップ版の、ツールの説明と結果の長さの上限
