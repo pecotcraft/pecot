@@ -19,6 +19,8 @@ build したサーバーを MCP Inspector の `--cli` で起動し、`skill_read
 
 `publish-mcp-dist.sh` が作成した配布ツリーの `skills/` が、同じ commit の `plugins/pecot-visual/skills/` と一致する。
 
+プラグインの無いクライアントで読めないファイルが残っていないことは、[contracts/skill-resources.md](contracts/skill-resources.md) の「検査」のテストで確認する。
+
 ## 3. 成果物を作成する
 
 プラグインを導入せず、MCP サーバーだけを設定した子の Claude Code を、リポジトリの外のディレクトリで起動し、成果物の作成を依頼する。手順は `agent-cli-check` スキルに従う。

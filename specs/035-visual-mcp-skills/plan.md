@@ -13,12 +13,13 @@ AWS Quick のデスクトップ版の利用者は、MCP サーバーを追加す
 
 | Phase | 内容 | 要件 |
 |---|---|---|
-| 1 | `skill_read` の追加、パッケージへのスキルの追加、プラグインとの重複の防止 | FR-001・FR-003・FR-004・FR-008 |
-| 2 | サブエージェント・フック・決定のカードが無くても実行できる手順への変更 | FR-005・FR-006・FR-007・FR-009 |
+| 1 | `skill_read` の追加、パッケージへのスキルの追加、プラグインとの重複の防止、v-evidence の出力先の変更 | FR-001・FR-003・FR-004・FR-008 |
+| 2 | サブエージェント・フック・決定のカードが無くても実行できる手順への変更と、スキルの外のファイルの提供 | FR-005・FR-006・FR-007・FR-009 |
 | 3 | Skills Extension での配信 | FR-002・FR-008 |
 | 4 | 利用者向けの文書の作成と、AWS Quick のデスクトップ版での確認 | FR-010 |
 
 Phase 1 だけで、サブエージェントとフックに依存しない v-evidence を、AWS Quick で使用できる。図とスライドは Phase 2 で使用できるようになる。
+スキルが使用するファイルごとの扱いは [contracts/skill-resources.md](contracts/skill-resources.md) にある。
 
 技術の決定と根拠は [research.md](research.md) にある。
 
@@ -73,6 +74,7 @@ specs/035-visual-mcp-skills/
 ├── quickstart.md
 ├── contracts/
 │   ├── skill-read.md
+│   ├── skill-resources.md
 │   └── skills-extension.md
 └── tasks.md            # /speckit-tasks で作成する
 ```
@@ -89,12 +91,17 @@ plugins/pecot-visual/
 │   │   └── references/
 │   │       ├── diagram-creation.md           # 新規。図を作成する手順
 │   │       ├── icons.md                      # 新規。アイコンの名前の一覧
-│   │       └── drawio-export.md              # アイコンの一覧の参照先を変更する
+│   │       ├── drawio-export.md              # アイコンの一覧の参照先を変更する
+│   │       └── poster/swimlane-flow/DESIGN.md  # サンプルのパスを記載する
+│   ├── v-evidence/SKILL.md                   # 出力先の決め方（Phase 1）
 │   └── v-slidev/
 │       ├── SKILL.md                          # サブエージェント・フック・カードが無いときの手順
-│       └── references/implementation-guide.md
+│       └── references/
+│           ├── implementation-guide.md       # v-drawio の参照の形を変更する
+│           └── theme-declaration.md          # assets/slidev/THEME.md から移動する
 ├── cli/
 │   ├── src/
+│   │   ├── infra/_shared/plugin-root.ts      # THEME.md の新しい場所を返す
 │   │   ├── infra/skills/catalog.ts           # 新規。スキルのカタログを読み込む
 │   │   └── mcp/
 │   │       ├── tools/skill.ts                # 新規。skill_read
