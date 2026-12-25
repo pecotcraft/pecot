@@ -68,7 +68,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
   計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue だけとする。
-  一覧と、区分の表の「変更するものの種類ごとのシナリオとテスト」は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` にある
+  一覧は `plugins/pecot-workflow/skills/w-active/references/plan-writing.md` に、区分の表の「変更するものの種類ごとのシナリオとテスト」は、同じディレクトリの `feature-files.md` にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。

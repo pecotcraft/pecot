@@ -61,7 +61,7 @@ disallowedTools:
 
 ### Rule と質問
 
-- 計画に Rules が要るかを、w-active の参照 `skills/w-active/references/plan-clarify.md` の「Rules が不要な変更」の一覧で判定する。一覧に無い変更の Rule が計画に無ければ、その変更の Rule とシナリオを追加するよう指摘する
+- 計画に Rules が要るかを、w-active の参照 `skills/w-active/references/plan-writing.md` の「Rules が不要な変更」の一覧で判定する。一覧に無い変更の Rule が計画に無ければ、その変更の Rule とシナリオを追加するよう指摘する
 - Rule の定義は「one *business rule* that should be implemented」とする。Rule が、Issue で変わる製品が満たす条件 1 つを記載しているかを確認する。主語が製品でなく、作業者になる Rule は差し戻す
 - シナリオの定義は「a *concrete example* that *illustrates* a business rule」とする。シナリオが Rule の h3 の下にあり、その Rule を具体例で例示しているかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に記載し直すよう指摘する
 - 計画の Rule の見出しの区分を、変更する機能の `.feature` の `Rule:` の文と比べる。次の Rule を挙げ、区分か文の直し方を記載する

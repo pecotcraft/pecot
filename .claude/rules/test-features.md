@@ -8,7 +8,7 @@ paths:
 
 計画で合意した Rule とそのシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。
 どのシナリオのテストを作成するかは、`plugins/pecot-workflow/skills/w-active/references/` の 2 つの節で決まります。
-plan-clarify.md の「変更するものの種類ごとのシナリオとテスト」と、feature-files.md の「テストレベルごとの決まり」です。
+feature-files.md の「変更するものの種類ごとのシナリオとテスト」と「テストレベルごとの決まり」です。
 
 ## 書き方
 

@@ -42,8 +42,8 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 ### Step 4: 計画ドラフト作成
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る
-2. [clarify と計画のシナリオ](references/plan-clarify.md) の「clarify」に従い、Issue と依頼の曖昧な点を利用者に聞く
-3. テンプレートの規則と、同じページの「シナリオ」に従って計画を書く。Rule を記載する `.feature` は、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」で決める
+2. [計画の書き方](references/plan-writing.md) の「利用者に聞く点」に従い、Issue と依頼の曖昧な点を利用者に聞く
+3. テンプレートの規則と、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」「Rule とシナリオの書き方」に従って計画を書く
 
 変更するのは、Issue のリポのファイルだけにする。ほかのリポの変更が要るときは、そのリポへの起票を利用者に提案する。
 
@@ -55,7 +55,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 |---|---|
 | 計画の記載 | Story・Rules・Questions を直す |
 | 実装方法 | Implementation に書く |
-| 振る舞いの変更・利用者の判断を要する事項 | 計画を投稿する前に、clarify と同じ形で利用者に聞く |
+| 振る舞いの変更・利用者の判断を要する事項 | 計画を投稿する前に、Step 4 の 2 と同じ形で利用者に聞く |
 
 ### Step 6: 計画の投稿と承認
 
