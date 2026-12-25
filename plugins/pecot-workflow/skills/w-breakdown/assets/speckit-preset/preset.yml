@@ -1,0 +1,22 @@
+schema_version: "1.0"
+
+preset:
+  id: "pecot-workflow"
+  name: "pecot workflow"
+  version: "1.0.0"
+  description: "Writes the phase dependencies of tasks.md as the table that pecot reads to file Issues"
+  author: "pecotcraft"
+  repository: "https://github.com/pecotcraft/pecot"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=1.4.8"
+
+provides:
+  templates:
+    - type: "template"
+      name: "tasks-template"
+      file: "templates/phase-dependencies.md"
+      description: "Phase dependencies as a four-column table"
+      strategy: "replace-section"
+      selector: "phase-dependencies"

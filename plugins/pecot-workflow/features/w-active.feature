@@ -142,3 +142,6 @@ Feature: w-active
 
   @req-w-active-015
   Rule: w-active は、画面・帳票・データ・外部インタフェースの事項を決めるビジネスルールを、共通機能要件の Feature に記載する。非機能要件の項目の水準を決める Rule は、非機能要件の Feature に記載する。機能要件の Feature には、1 つの機能のビジネスルールだけを記載する
+
+  @req-w-active-016
+  Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める

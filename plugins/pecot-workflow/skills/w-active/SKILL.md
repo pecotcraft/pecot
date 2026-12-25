@@ -87,5 +87,6 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
    - エージェントが指示として読む文書のシナリオは、変更した文書を読み込んだ子の Claude Code に、When の依頼を渡して確かめる
    - GitHub など外から見えるものに書き込むシナリオは、プロジェクトの指示にあるテスト環境で実行する。指示に無ければ作業中のリポで実行し、作成したものの URL も保存する
    - コマンドと出力は、`session_start` の結果の `workDirectory` に保存する。w-pr が PR の Verified に載せる
-3. Issue の Artifacts に、同じリポの speckit の一式（`specs/NNN-*/`）があれば、この Issue のタスクを tasks.md で `[x]` にする
+3. Issue の Artifacts に、同じリポの speckit の一式（`specs/<ディレクトリ>/`）があれば、この Issue のタスクを tasks.md で `[x]` にする
+   - tasks.md に未完了のタスク（`- [ ]`）が残っていなければ、[実装と spec の比較](references/speckit-converge.md) の手順で `/speckit.converge` を実行する
 4. Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する
