@@ -13,7 +13,6 @@ import { requireSandboxGhCall } from '../../../../../libs/scenario-runs/src/infr
 
 const API = 'https://api.github.com'
 const TEMPORARY_REPOSITORY = /^pecotcraft\/pecot-ci-tmp-[\w-]+$/u
-const CONVERSION = /^\/app-manifests\/[\w-]+\/conversions$/u
 const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'user-agent', 'x-github-api-version']
 // fetch が本文を展開するので、元の本文の長さと圧縮の形式は返さない
 const DROPPED_HEADERS: ReadonlySet<string> = new Set(['connection', 'content-encoding', 'content-length', 'transfer-encoding'])
@@ -55,44 +54,60 @@ function send(response: ServerResponse, status: number, body: string, headers?: 
   response.end(body)
 }
 
-// 読み取りと一時コードの交換のほかは、fullName の 2 つの鍵の登録だけを転送する
-function isAllowed(method: string, path: string, fullName: string, names: KeyNames): boolean {
-  if (method === 'GET') return true
-  const actions = `/repos/${fullName}/actions`
-  return (method === 'POST' && (CONVERSION.test(path) || path === `${actions}/variables`))
-    || (method === 'PUT' && path === `${actions}/secrets/${names.secret}`)
-    || (method === 'PATCH' && path === `${actions}/variables/${names.variable}`)
+interface Upstream {
+  readonly kind: 'conversion' | 'keys' | 'repository'
+  readonly method: string
+  readonly url: string
 }
 
-async function forward(request: IncomingMessage, body: string): Promise<{ readonly status: number, readonly text: string, readonly headers: Readonly<Record<string, string>> }> {
+// app_create がリポへの登録で使う要求の一覧。トークンをほかの宛先に送らないよう、宛先は要求の URL でなく、この一覧の値から決める
+function upstreamsOf(fullName: string, names: KeyNames, code: string): ReadonlyMap<string, Upstream> {
+  const repository = `/repos/${fullName}`
+  const secret = `${repository}/actions/secrets/${names.secret}`
+  const variable = `${repository}/actions/variables/${names.variable}`
+  const requests: readonly (readonly [Upstream['kind'], string, string])[] = [
+    ['conversion', 'POST', `/app-manifests/${code}/conversions`],
+    ['repository', 'GET', repository],
+    ['keys', 'GET', `${repository}/actions/secrets/public-key`],
+    ['keys', 'GET', secret],
+    ['keys', 'PUT', secret],
+    ['keys', 'GET', variable],
+    ['keys', 'PATCH', variable],
+    ['keys', 'POST', `${repository}/actions/variables`],
+  ]
+  return new Map(requests.map(([kind, method, path]) => [`${method} ${path}`, { kind, method, url: `${API}${path}` }]))
+}
+
+async function forward(upstream: Upstream, request: IncomingMessage, body: string): Promise<{ readonly status: number, readonly text: string, readonly headers: Readonly<Record<string, string>> }> {
   const headers = Object.fromEntries(REQUEST_HEADERS.flatMap((name) => {
     const value = Object.entries(request.headers).find(([key]) => key === name)?.[1]
     return typeof value === 'string' ? [[name, value]] : []
   }))
-  const answer = await fetch(`${API}${request.url ?? '/'}`, { method: request.method ?? 'GET', headers, redirect: 'manual', ...body !== '' && { body } })
+  const answer = await fetch(upstream.url, { method: upstream.method, headers, redirect: 'manual', ...body !== '' && { body } })
   return { status: answer.status, text: await answer.text(), headers: Object.fromEntries([...answer.headers].filter(([name]) => !DROPPED_HEADERS.has(name))) }
 }
 
 /**
-fullName への鍵の登録を GitHub に転送する中継サーバを起動する
+fullName への鍵の登録と、code の交換を GitHub に転送する中継サーバを起動する
 */
-export async function startGithubRelay(fullName: string, names: KeyNames): Promise<GithubRelay> {
+export async function startGithubRelay(fullName: string, names: KeyNames, code: string): Promise<GithubRelay> {
+  const upstreams = upstreamsOf(fullName, names, code)
   let converted: Readonly<Record<string, unknown>> | undefined
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const method = request.method ?? 'GET'
-    const path = new URL(request.url ?? '/', API).pathname
+    const target = `${request.method ?? ''} ${request.url ?? ''}`
+    const upstream = upstreams.get(target)
     const body = await text(request)
-    if (!isAllowed(method, path, fullName, names)) {
-      send(response, 500, JSON.stringify({ message: `the relay does not forward ${method} ${path}` }))
+    if (upstream === undefined) {
+      send(response, 500, JSON.stringify({ message: `the relay does not forward ${target}` }))
       return
     }
-    if (converted !== undefined && CONVERSION.test(path)) {
+    if (converted !== undefined && upstream.kind === 'conversion') {
       send(response, 201, JSON.stringify(converted))
       return
     }
-    const answer = await forward(request, body)
-    if (method === 'GET' && path === `/repos/${fullName}` && answer.status === 200) {
+    const answer = await forward(upstream, request, body)
+    if (upstream.kind === 'repository' && answer.status === 200) {
       const repository = REPOSITORY.parse(JSON.parse(answer.text))
       send(response, 200, JSON.stringify({ ...repository, permissions: { ...repository.permissions, admin: true } }), answer.headers)
       return

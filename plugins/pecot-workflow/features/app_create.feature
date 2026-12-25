@@ -156,7 +156,7 @@ Feature: app_create
         """
         {"repos": ["$PECOT_SANDBOX_REPOSITORY"], "owner_type": "organization", "registration": "repository"}
         """
-      Then テスト環境のリポの Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY`  が登録される
+      Then テスト環境のリポの Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される
       And テスト環境のリポの Actions に、App の client ID を値に持つ variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される
       And 結果の `structuredContent` の `registered` が 1 件になる
 

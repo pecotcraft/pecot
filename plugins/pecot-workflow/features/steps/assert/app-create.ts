@@ -712,7 +712,7 @@ Given('テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登�
     await deleteRepositoryKeys(fullName, KEY_NAMES)
   })
   await deleteRepositoryKeys(fullName, KEY_NAMES)
-  state.relay = await startGithubRelay(fullName, KEY_NAMES)
+  state.relay = await startGithubRelay(fullName, KEY_NAMES, CODE)
   useApi(state, state.relay.url)
 })
 
