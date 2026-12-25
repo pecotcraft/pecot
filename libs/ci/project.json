@@ -14,15 +14,30 @@
         "{projectRoot}/src/test_report/**/*.py",
         "{projectRoot}/src/test_report/**/*.json",
         "{projectRoot}/bin/run-lint.sh",
+        "{projectRoot}/features/**/*.ts",
+        "{projectRoot}/features/**/*.mjs",
+        "{projectRoot}/features/**/*.sh",
+        "{projectRoot}/package.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/eslint.config.js",
+        "{workspaceRoot}/libs/scenario-runs/bin/tsc.mjs",
         "runtime",
         "env"
       ],
       "metadata": {
-        "description": "libs/ci/src/ の pages_site・test_report の Python の型の確認（pyright --strict）。"
+        "description": "pages_site・test_report の Python の型を確認する（pyright --strict）。features/ の step 定義は、型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）で確認する。"
       },
       "options": {
-        "command": "bash libs/ci/bin/run-lint.sh"
-      }
+        "command": "bash libs/ci/bin/run-lint.sh && pnpm --dir libs/ci run lint"
+      },
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ]
     },
     "test-nx-cache": {
       "executor": "nx:run-commands",
@@ -166,6 +181,54 @@
       "options": {
         "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_run_pr_checks.py libs/ci/tests/test_run_affected_tests.py libs/ci/tests/test_run_affected_lint.py libs/ci/tests/test_list_test_lanes.py libs/ci/tests/test_fetch_pr_nx_cache.py libs/ci/tests/test_find_pr_ci_base.py libs/ci/tests/test_sandbox_workflows_sync.py libs/ci/tests/test_sandbox_repo.py libs/ci/tests/test_pr_run.py libs/ci/tests/test_nx_cache_server.py libs/ci/tests/test_dev_container.py libs/ci/tests/test_check_ci_result.py libs/ci/tests/test_check_shard_results.py libs/ci/tests/test_pages_provenance.py libs/ci/tests/test_pages_release.py libs/ci/tests/test_pages_store.py libs/ci/tests/test_pages_verify.py libs/ci/tests/test_pages_served.py libs/ci/tests/test_pages_previews.py libs/ci/tests/test_report_lanes.py libs/ci/tests/test_report_generate.py libs/ci/tests/test_report_dev_sources.py libs/ci/tests/test_allure_report_labels.py libs/ci/tests/test_attach.py libs/ci/tests/test_step_gate.py libs/ci/tests/test_bats_report.py libs/ci/tests/test_report_pytest_scenario.py",
         "cwd": "."
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{projectRoot}/bin/release-land.sh",
+        "{projectRoot}/bin/run-affected-tests.sh",
+        "{projectRoot}/bin/run-affected-lint.sh",
+        "{projectRoot}/src/pages_site/**/*",
+        "{projectRoot}/src/test_report/lanes.py",
+        "{workspaceRoot}/.github/workflows/release.yml",
+        "{workspaceRoot}/.github/workflows/pages-deploy.yml",
+        "{workspaceRoot}/.devcontainer/exclude-pages-store.sh",
+        "{workspaceRoot}/.githooks/src/**/*",
+        "sharedGlobals",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        },
+        {
+          "runtime": "python3 --version"
+        },
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "cwd": "libs/ci"
       }
     },
     "test-repo": {

@@ -58,6 +58,73 @@
         "command": "libs/ci/bin/run-pytest.sh .githooks/tests/test_check_direct_commit.py .githooks/tests/test_check_engines_node_drift.py .githooks/tests/test_check_misplaced_pecot.py .githooks/tests/test_check_release_group_changelog.py .githooks/tests/test_check_root_entries.py .githooks/tests/test_check_project_layout.py .githooks/tests/test_check_skill_doc_direct_call.py .githooks/tests/test_check_pytest_titles.py .githooks/tests/test_check_pytest_scenarios.py .githooks/tests/test_check_bats_explains.py .githooks/tests/test_check_bats_scenarios.py .githooks/tests/test_check_features.py .githooks/tests/test_check_test_levels.py .githooks/tests/test_check_text.py .githooks/tests/test_check_version_plan_format.py .githooks/tests/test_entry_point_linter.py .githooks/tests/test_gitlint_japanese_rule.py .githooks/tests/test_nx_env_inputs.py .githooks/tests/test_plugin_validate.py .githooks/tests/test_pre_commit_config_wiring.py .githooks/tests/test_check_version_plan_required.py .githooks/tests/test_with_timing.py .githooks/tests/test_push_range_env_isolation.py",
         "cwd": "."
       }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{projectRoot}/pre-commit/plugin-validate.sh",
+        "{workspaceRoot}/.pre-commit-config.yaml",
+        "sharedGlobals",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        },
+        {
+          "runtime": "claude --version"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。claude の実物は一時ディレクトリの marketplace の検証だけに使用するので、@system-integration の Scenario も実行する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "cwd": ".githooks"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*.ts",
+        "{projectRoot}/features/**/*.mjs",
+        "{projectRoot}/features/**/*.sh",
+        "{projectRoot}/package.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/eslint.config.js",
+        "{workspaceRoot}/libs/scenario-runs/bin/tsc.mjs",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の step 定義の型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": ".githooks"
+      }
     }
   }
 }
