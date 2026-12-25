@@ -5,8 +5,8 @@
     "起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
-      "executed_at": "2026-12-24T15:49:59.751Z",
+      "commit": "b02ae47140f3b78bd84c9c1f5cc2a3313c6f123c",
+      "executed_at": "2026-12-24T15:54:06.392Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1216,7 +1216,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/_tools.json",
-            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
+            "blob": "53642c113a197da920c332b96cd36dd6f5a42e2b"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/post_message.md",
@@ -1432,11 +1432,15 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/_tools.json",
-            "blob": "b5c2b36245e9ab60b7af09e4523a617a6388c04c"
+            "blob": "007e2ee81dcc946a29c2ad6a393d547a3fec9b84"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/message_coordinator.md",
             "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/support/mocks/thread/rename_thread.md",
+            "blob": "24ca8e4e5ec295d1df810e136ce50744fb73b55c"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/request_decision.md",
@@ -1484,7 +1488,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/w-ready.feature",
-            "blob": "03c7e1d0ab59513d1893c53f4a73856b0df94c58"
+            "blob": "e2b725422aed02ade1cb316b43e28c949ec701d8"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -1604,7 +1608,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
-            "blob": "18d36be6709afedbcd9c013bff524375dfce78dc"
+            "blob": "72323556d895c77f831d98ac3d865143844957fd"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
@@ -1624,11 +1628,11 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "f3cf9a739f4e1747c49f4b63fd5f3885fa6c7aaf"
+            "blob": "298aec7d2143a4ca222fe14d4eba8dff7f7cf32b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "0bcfb3e2e036a76b4e75f0273f947d0c5b902848"
+            "blob": "f84e7df6199fe916f99586283d42cea5738522a2"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/references/ask-user.md",

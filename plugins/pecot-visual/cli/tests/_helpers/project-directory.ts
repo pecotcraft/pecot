@@ -1,13 +1,12 @@
 // fixture テーマ (tests/fixtures/themes/with-declaration) を参照する Slidev のプロジェクトを作る helper。
 // slide lint / sync 系のテストへ渡す。
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは呼び出し側が渡した一時ディレクトリ配下だけ */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { attachAtTestEnd } from './attach.js'
 
 import { runSlideCreate } from '../../src/commands/slidev-project/create.js'
-import { writeGeneratedFiles, linkNodeModules } from '../../src/infra/slidev-project/fs.js'
 import { stepInTest } from './step.js'
 import { copyFixtureTheme, type CopiedTheme } from './theme-fixtures.js'
 
@@ -98,47 +97,5 @@ async function buildProjectDirectory(root: string, name: string, extraLintRules:
       now: () => 0,
     },
   )
-  return projectDirectory
-}
-
-// 移行前の Slidev のプロジェクトが持っていた、テンプレート由来のディレクトリ。`removeTemplateEntries` の対象名と揃える。
-const LEGACY_DIRECTORIES: readonly string[] = [
-  'components', 'composables', 'layouts', 'setup', 'styles', 'utils', 'scripts', 'patches', 'html-base',
-  'pages/_references', 'public/assets',
-]
-// 同じく、テンプレート由来のファイル。
-const LEGACY_FILES: readonly string[] = [
-  'global-bottom.vue', 'eslint.config.js', 'deck-lint.config.js', '.npmrc',
-  '.prettierrc.json', '.prettierignore', 'package-lock.json', 'pnpm-lock.yaml',
-]
-
-/**
-移行前の Slidev のプロジェクトの中身を、`removeTemplateEntries` の対象名で小さく作る。
-`slide create` はテンプレートをコピーしない。`slide sync` が消す対象は、ここで用意する。
-`slides.md` は `theme: none`、`pages/` は初期の 3 ページ、`public/slides` は作品領域とする。
-*/
-export async function createLegacyProjectDirectory(root: string, name = 'demo'): Promise<string> {
-  return await stepInTest('移行前の Slidev のプロジェクトを作る', async () => await buildLegacyProjectDirectory(root, name))
-}
-
-async function buildLegacyProjectDirectory(root: string, name: string): Promise<string> {
-  const projectDirectory = path.join(root, name)
-  for (const directory of LEGACY_DIRECTORIES) {
-    mkdirSync(path.join(projectDirectory, directory), { recursive: true })
-    writeFileSync(path.join(projectDirectory, directory, '.legacy'), 'legacy\n')
-  }
-  for (const file of LEGACY_FILES) writeFileSync(path.join(projectDirectory, file), '// legacy\n')
-  mkdirSync(path.join(projectDirectory, '.vite'), { recursive: true })
-  writeFileSync(path.join(projectDirectory, '.vite', 'cache'), 'legacy\n')
-  writeFileSync(path.join(projectDirectory, '.gitignore'), 'node_modules\ndist\npptx\n')
-  writeFileSync(path.join(projectDirectory, 'slides.md'), '---\ntheme: none\ntitle: Sample\nsrc: ./pages/cover.md\n---\n')
-  for (const page of ['cover', 'section', 'end']) {
-    writeFileSync(path.join(projectDirectory, 'pages', `${page}.md`), `---\nlayout: ${page}\n---\n`)
-  }
-  for (const directory of ['images', 'diagrams', 'html']) {
-    mkdirSync(path.join(projectDirectory, 'public', 'slides', directory), { recursive: true })
-  }
-  await writeGeneratedFiles(projectDirectory, {})
-  await linkNodeModules(projectDirectory, PLUGIN_ROOT, [])
   return projectDirectory
 }

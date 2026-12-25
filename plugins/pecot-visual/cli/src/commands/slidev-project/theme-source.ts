@@ -1,4 +1,4 @@
-// テーマの取得元に関わる関数。create と sync（移行）が使う。
+// テーマの取得元に関わる関数。create が使う。
 
 import path from 'node:path'
 

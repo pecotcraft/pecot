@@ -48,7 +48,6 @@ function ensureThemeLinkedWithDefaults(directory: string, context: ThemeLinkCont
   return ensureProjectThemeLinked(
     directory,
     linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
-    { requireTheme: true },
   )
 }
 

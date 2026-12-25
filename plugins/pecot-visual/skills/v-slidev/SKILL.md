@@ -2,9 +2,9 @@
 name: v-slidev
 description: |
   Slidev でプレゼンテーションを新規作成・編集・PPTX 変換します。
-  Use when the user works on a Slidev deck — scaffolds a standalone Slidev project that references a Slidev theme (git URL with a tag, or a local path) in any repo, or moves an existing Slidev project onto a theme. Triggers: "Slidev", "スライド作成", "スライド編集", "Slidev のプロジェクトの同期", "PPTX 変換", "プレゼン出力".
+  Use when the user works on a Slidev deck — scaffolds a standalone Slidev project that references a Slidev theme (git URL with a tag, or a local path) in any repo, or changes the theme or theme version of an existing Slidev project. Triggers: "Slidev", "スライド作成", "スライド編集", "Slidev のプロジェクトの同期", "PPTX 変換", "プレゼン出力".
   Do NOT use for standalone diagrams (use v-drawio) or screenshot evidence xlsx (use v-evidence).
-when_to_use: "スライドを作りたい、プレゼン資料を編集・PPTX にしたい、既存デッキをテーマ参照に移したい"
+when_to_use: "スライドを作りたい、プレゼン資料を編集・PPTX にしたい、既存のデッキのテーマやバージョンを変えたい"
 argument-hint: "[スライドの内容 または 既存デッキのパス]"
 ---
 
@@ -20,7 +20,7 @@ Slidev プロジェクトの生成・アウトライン設計・`pages/*.md` と
 `pecot-visual` サーバのツールのパス引数（`project_dir` / `dir` / `input_path`）は、すべて絶対パスで渡す。
 ツールは、必要なソフトウェアが無ければ、インストールしてから処理を続ける。インストールに失敗したら、エラーの `detail` にある対処の方法を利用者に伝える。
 
-既存の Slidev のプロジェクトのテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[Slidev のプロジェクトの同期](references/project-sync.md) を読む。
+既存の Slidev のプロジェクトのテーマの指定・テーマのバージョンの変更・`node_modules` の張り直しをするときは、Step 1 に進まず、[Slidev のプロジェクトの同期](references/project-sync.md) を読む。
 
 ### Step 1: プロジェクト生成
 
@@ -97,7 +97,6 @@ HTML ブロックの中の文は確かめられない。タグの行の直後と
 空行を入れて Markdown にできない生 HTML の文だけは、ブロックの外に出す。
 規則・除外は変えない。
 指摘された文面はその場で書き直す。同じ違反が残ったまま次のページへ進まないよう、書き直してから進む。
-旧形式のデッキを `slide_sync` で移した直後は、旧文面の文面違反がまとめて出る。
 デッキ全体は `pecot-visual` サーバの `slide_lint`（`dir`: Slidev のプロジェクトの絶対パス）で一括 lint できる。
 
 ### Step 4: プレビュー

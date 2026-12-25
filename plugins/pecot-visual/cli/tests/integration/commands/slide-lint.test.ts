@@ -34,7 +34,6 @@ import { executeSlideSync } from '../../../src/commands/slidev-project/sync.js'
 import { resolvePluginRoot } from '../../../src/infra/_shared/plugin-root.js'
 import { seedDependencyRoot } from '../../_helpers/dependency-probes.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
-import { verifies } from '../../_helpers/verifies.js'
 import {
   asStream,
   assertTemplatePluginsBuilt,
@@ -453,8 +452,8 @@ describe('テーマの宣言で動く lint (実 eslint)', () => {
     })
   })
 
-  it('theme: none で宣言も無い Slidev のプロジェクトは theme-none の失敗になり、slide_sync の theme を案内する', async () => {
-    await explains('`executeSlideLint` のテーマの検証のテストです。`theme` が `none` で宣言もない Slidev のプロジェクトの場合は、理由が `theme-none` の例外が発生し、`slide_sync` の `theme` を案内することを確認します。')
+  it('theme: none で宣言も無い Slidev のプロジェクトは theme-none の失敗になり、テーマの指定の方法を案内する', async () => {
+    await explains('`executeSlideLint` のテーマの検証のテストです。`theme` が `none` で宣言もない Slidev のプロジェクトの場合は、理由が `theme-none` の例外が発生し、テーマの指定の方法を案内することを確認します。')
     const project = await givenStep('初期ページ 4 枚と slides.md を持つ Slidev のプロジェクトが置かれている', async () => await setupProjectDirectory('legacy'))
     const eslint = countingEslint()
     givenStepSync('slides.md が theme: none に書き換えられている', () => {
@@ -466,9 +465,9 @@ describe('テーマの宣言で動く lint (実 eslint)', () => {
       { ...quietDependencies(), eslint: eslint.runner },
     )))
 
-    thenStepSync('失敗が theme-none の理由で投げられ、slide_sync の案内を含み、eslint が起動されない', () => {
+    thenStepSync('失敗が theme-none の理由で投げられ、テーマの指定の方法を含み、eslint が起動されない', () => {
       expect(slideLintErrorToReason(error)).toBe('theme-none')
-      expect(error instanceof Error ? error.message : '').toContain('slide_sync with theme: <theme-spec>')
+      expect(error instanceof Error ? error.message : '').toContain('to specify a theme, write its package name')
       expect(eslint.calls()).toBe(0)
     })
   })
@@ -595,43 +594,6 @@ describe('create / sync 末尾の自動 deck lint', () => {
     })
   })
 
-  it('slide_sync は同期の後の deck lint の結果を data.lint に載せ、違反があっても成功する', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-06')
-    await explains('`executeSlideSync` の自動の lint のテストです。同期の後の lint が違反を検出した場合でも、同期は成功し、`data.lint` へ違反を含む結果が出力されることを確認します。')
-    const project = await givenStep('初期ページ 4 枚と slides.md を持つ Slidev のプロジェクトが置かれている', async () => await setupProjectDirectory('auto-sync-json'))
-    givenStepSync('存在しない __ghost.md が slides.md から参照されている', () => {
-      appendFileSync(slidesPathOf(project), '\n---\nsrc: ./pages/__ghost.md\n---\n', 'utf8')
-    })
-
-    // ensureThemeLinked を差し替えているため、張り直しだけの nodeModulesOnly で自動 lint を確かめる。
-    const { data } = await whenStep('存在しないページを参照する Slidev のプロジェクトを nodeModulesOnly で同期する', async () => await executeSlideSync({ dir: project, nodeModulesOnly: true }, syncDependencies(project, makeStream(), makeStream())))
-
-    thenStepSync('sync は成功し、lint が違反と対象の件数を返す', () => {
-      // eslint-disable-next-line no-restricted-syntax -- data の narrowing
-      const { event, lint } = data as {
-        event: string
-        lint: { skipped: boolean, outcome: string, lintedFileCount: number, violations: { rule: string }[] }
-      }
-      expect(event).toBe('slide.sync.done')
-      expect(lint.skipped).toBe(false)
-      expect(lint.outcome).toBe('violations')
-      expect(lint.lintedFileCount).toBe(5)
-      expect(lint.violations.map(v => v.rule)).toContain('slidev-pages-lint/no-missing-page')
-    })
-  })
-
-  it('slide_sync の nodeModulesOnly でも deck lint の要約を載せる', async (context) => {
-    await verifies(context, 'PV-SLIDE-SYNC-06')
-    await explains('`executeSlideSync` の自動の lint のテストです。`nodeModulesOnly` を指定した場合でも、`data.lint` へ lint の要約が含まれることを確認します。')
-    const project = await givenStep('初期ページ 4 枚と slides.md を持つ Slidev のプロジェクトが置かれている', async () => await setupProjectDirectory('auto-sync-nm'))
-
-    const { data } = await whenStep('違反のない Slidev のプロジェクトを nodeModulesOnly で同期する', async () => await executeSlideSync({ dir: project, nodeModulesOnly: true }, syncDependencies(project, makeStream(), makeStream())))
-
-    thenStepSync('lint の要約が clean になる', () => {
-      expect(data['lint']).toMatchObject({ skipped: false, outcome: 'clean' })
-    })
-  })
-
   it('deck lint が実行できなくても sync は成功し、data.lint は skipped になる', async () => {
     await explains('`executeSlideSync` の自動の lint の失敗のテストです。lint を実行できない場合でも、同期は成功し、`data.lint` が `skipped` になることを確認します。')
     const project = await givenStep('初期ページ 4 枚と slides.md を持つ Slidev のプロジェクトが置かれている', async () => await setupProjectDirectory('auto-sync-lint-broken'))
@@ -643,7 +605,7 @@ describe('create / sync 末尾の自動 deck lint', () => {
     })
 
     const { data } = await whenStep('lint を実行できない plugin root で Slidev のプロジェクトを同期する', async () => await executeSlideSync(
-      { dir: project, nodeModulesOnly: true },
+      project,
       syncDependencies(project, makeStream(), makeStream(), brokenRoot),
     ))
 

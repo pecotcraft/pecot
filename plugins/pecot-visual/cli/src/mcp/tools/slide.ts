@@ -194,15 +194,11 @@ const slideSyncShape = {
   ),
   dir: z.string().describe('Absolute path of the synced Slidev project (success only)'),
   nodeModulesTarget: z.string().describe('Where node_modules of the Slidev project links to (success only)'),
-  nodeModulesOnly: z.boolean().describe('Whether only node_modules was relinked (success only)'),
   theme: z.strictObject({
     name: z.string().describe('Package name of the theme'),
     spec: z.string().describe('Theme specification in the dependencies of package.json'),
     directory: z.string().describe('Absolute path of the theme root'),
-  }).nullable().describe('Theme the Slidev project references, or null when it references none (success only)'),
-  migration: z.strictObject({
-    removed: z.array(z.string()).describe('Names of the files from the template that were deleted'),
-  }).nullable().describe('Result of moving a pre-migration Slidev project onto the theme, or null when it was not moved (success only)'),
+  }).describe('Theme the Slidev project references (success only)'),
   ...withPresence(LAYOUT_CATALOG_OUTPUT_SHAPE, 'success only'),
   lint: deckLintOutput,
 }
@@ -387,18 +383,10 @@ export function slideConvertTool(
 const slideSyncInput = z.object({
   dir: z.string()
     .describe('Absolute path of the Slidev project to sync. Relative paths are not accepted. ' + WINDOWS_PATH_NOTE),
-  theme: z.string().optional()
-    .describe('Theme the pre-migration Slidev project should reference: `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<absolute path>`. '
-      + 'Required for a pre-migration Slidev project (one that holds a copy of the template). Not used for a migrated Slidev project'),
-  node_modules_only: z.boolean().default(false)
-    .describe('Only relink node_modules. The theme in package.json is fetched first, then linked (no network access if it is already fetched). '
-      + 'A migrated Slidev project that references a theme behaves the same even when this is omitted. The generated files (vite.config.ts, start.mjs) are also aligned with the current content of the plugin. Cannot be specified together with theme'),
 })
 
 /**
-移行前の Slidev のプロジェクトは、`theme` で指定したテーマを参照する形へ移す。
-テンプレート由来のファイルを消し、作品領域 (slides.md / pages/*.md / public/slides/) は残す。
-移行済みの Slidev のプロジェクト (`theme:` が依存のテーマを指す) は、package.json の依存の版でテーマを取得して node_modules を張り直す。
+package.json に指定した版のテーマを取得し、node_modules を張り直す。
 本体の生成ファイル (vite.config.ts・start.mjs) は本体の今の内容にそろえ、ほかのファイルは変えない。
 */
 export function slideSyncTool(
@@ -409,13 +397,10 @@ export function slideSyncTool(
     name: 'slide_sync',
     config: {
       title: 'Sync Slidev deck',
-      description: 'Syncs an existing Slidev project. '
-        + 'A pre-migration Slidev project (one that holds a copy of the template; slide_dev and others stop with theme-none) '
-        + 'is moved to a form that references the theme given by `theme`. Files that came from the template are deleted, '
-        + 'and the work area (slides.md / pages/*.md / public/slides/) is kept. The deleted names are returned in migration.removed. '
-        + 'A migrated Slidev project that references a theme (theme: in slides.md points to the theme in dependencies of package.json) '
-        + 'fetches the theme at the version in the dependency and relinks node_modules, '
-        + 'and aligns the generated files (vite.config.ts, start.mjs) with the current content of the plugin. Other files are left unchanged. '
+      description: 'Fetches the theme at the version in dependencies of package.json and relinks node_modules of an existing Slidev project. '
+        + 'Also aligns the generated files (vite.config.ts, start.mjs) with the current content of the plugin. Other files are left unchanged. '
+        + 'The Slidev project must reference a theme: theme in slides.md names a package in dependencies of package.json, '
+        + 'given as `git+https://<host>/<owner>/<repo>.git#<tag>` or `file:<path>`. '
         + 'To raise the theme version, rewrite the #<tag> of the dependency in package.json before calling. '
         + 'Returns the presentation categories (categories), the list of selectable layouts (layouts), '
         + 'and the lint result of the whole deck after the sync. A running slide_dev must be stopped with stop: true and started again.',
@@ -430,16 +415,6 @@ export function slideSyncTool(
       if (validated.rejected !== undefined) return toCallToolResult(validated.rejected)
       const input = validated.input
 
-      // theme の file: の相対パスは、MCP プロセスのカレントを基準にしてしまうため、受け付けず絶対パスにそろえる。
-      let theme: string | undefined
-      if (input.theme !== undefined) {
-        const normalized = normalizeThemeArgument(input.theme)
-        if (!normalized.ok) {
-          return toCallToolResult(failureResult('slide.sync.error', 'invalid-option', new Error(normalized.detail)))
-        }
-        theme = normalized.theme
-      }
-
       const output = captureCommandOutput()
       try {
         const dependencies: SlideSyncDependencies = {
@@ -449,10 +424,7 @@ export function slideSyncTool(
           signal: call.signal,
           prepareRuntime: () => ensureRuntimeDependencies('slide_sync', buildRuntimeDependencies(), { signal: call.signal, reportProgress: context?.reportProgress }),
         }
-        const execution = await executeSlideSync(
-          { dir: input.dir, nodeModulesOnly: input.node_modules_only, theme },
-          dependencies,
-        )
+        const execution = await executeSlideSync(input.dir, dependencies)
         return output.finish({
           ok: true,
           data: execution.data,
@@ -471,12 +443,7 @@ export function slideSyncTool(
 }
 
 function syncSuccessMessage(summary: Readonly<SlideSyncResultSummary>): string {
-  const base = `slide_sync: succeeded (${summary.directory})`
-  if (summary.theme === undefined) return base
-  const themeText = `${base}; theme: ${summary.theme.name} (${summary.theme.spec})`
-  return summary.mode === 'migrate'
-    ? `${themeText}; migration: removed ${String(summary.removed.length)} files from the template (${summary.removed.join(', ')})`
-    : themeText
+  return `slide_sync: succeeded (${summary.directory}); theme: ${summary.theme.name} (${summary.theme.spec})`
 }
 
 const slideLintInput = z.object({

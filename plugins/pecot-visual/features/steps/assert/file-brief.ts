@@ -265,7 +265,7 @@ Then('結果の `additionalContext` に、`plain` の規約の節が記載され
 // ---- 規約を取得できない理由の通知 ----
 
 Then('結果の `additionalContext` に、規約を取得できないこと・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
-  assertNoticed(this, [NOT_PROVIDED, '(reason: theme-unlinked)', 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'])
+  assertNoticed(this, [NOT_PROVIDED, '(reason: theme-unlinked)', 'call slide_sync with dir: '])
 })
 
 Then(/^結果の `additionalContext` に、規約を取得できないこと・`references\/broken\.yaml` のパス・YAML の誤りの内容が記載される$/, function (this: AssertWorld) {
