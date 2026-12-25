@@ -10,7 +10,7 @@ Step 5 で、工程を実行する前に読む。
 uvx --from git+https://github.com/github/spec-kit.git@v<speckit_version> specify <引数>
 ```
 
-`uvx` コマンドも無いときは、`specify` コマンドの導入が必要なことと、[導入の手順](https://github.com/github/spec-kit/blob/main/docs/install/uv.md) を返信に記載して止まる。
+`uvx` コマンドも無いときは、設定のファイルを直接読まずに、`specify` コマンドの導入が必要なことと、[導入の手順](https://github.com/github/spec-kit/blob/main/docs/install/uv.md) を返信に記載して止まる。
 
 ## 版の確認
 
