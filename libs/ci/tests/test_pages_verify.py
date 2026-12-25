@@ -695,7 +695,7 @@ def test_problems_in_the_log_are_not_workflow_commands(
     with given_step("改行とコマンドの形の文を含む誤りがある"):
         problems = ["`a.html`: `x\n::error::y` の先がありません"]
     with when_step("誤りをログに表示する"):
-        verify.log_problems(problems)
+        verify.log_problems("内容に誤りがあります:", problems)
     with then_step("コマンドの処理を止める行と再開する行の間に、誤りを 1 行で表示する"):
         lines = capsys.readouterr().err.splitlines()
         token = lines[1].removeprefix("::stop-commands::")
