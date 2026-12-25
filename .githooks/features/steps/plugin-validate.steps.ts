@@ -1,39 +1,21 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-import { After, Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
-// claude plugin validate を 5 つの対象に実行するので、既定の 5 秒では足りない
-setDefaultTimeout(120 * 1000)
+import type { HookWorld } from './world.ts'
+import { REPOSITORY } from './world.ts'
 
-const REPOSITORY = path.resolve(import.meta.dirname, '../../..')
 const PLUGINS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pecot-tools', 'plugins/pecot-coordinator']
 
-class HookWorld extends World {
-  directory = ''
-  // 最小構成のリポジトリ
-  repository = ''
-  // hook に渡す PATH。空なら、呼び出し元の PATH に、引数を記録する claude を重ねる
-  path = ''
-  status = -1
-  output = ''
-
-  get calls(): readonly string[] {
-    const log = path.join(this.directory, 'claude-calls.log')
-    return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(line => line !== '') : []
-  }
+function calls(world: HookWorld): readonly string[] {
+  const log = path.join(world.directory, 'claude-calls.log')
+  return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(line => line !== '') : []
 }
-
-setWorldConstructor(HookWorld)
-
-After(function (this: HookWorld) {
-  if (this.directory !== '') rmSync(this.directory, { recursive: true, force: true })
-})
 
 function which(command: string): string {
   return execFileSync('bash', ['-c', `command -v ${command}`], { encoding: 'utf8' }).trim()
@@ -46,8 +28,6 @@ function skillFile(repository: string, plugin: string): string {
 
 // 4 つのプラグインと marketplace.json だけの、最小構成のリポジトリを作成する
 function createMarketplace(world: HookWorld): void {
-  const created = mkdtempSync(path.join(tmpdir(), 'githooks-features-'))
-  world.directory = realpathSync(created)
   world.repository = path.join(world.directory, 'repository')
   mkdirSync(path.join(world.repository, '.claude-plugin'), { recursive: true })
   execFileSync('git', ['init', '-q'], { cwd: world.repository })
@@ -117,7 +97,7 @@ When('開発者が、その `SKILL.md` を commit する', function (this: HookW
 })
 
 Then('plugin-validate が、すべてのプラグインとマーケットプレイスの定義を `claude plugin validate --strict` で検証する', function (this: HookWorld) {
-  assert.deepEqual(this.calls, [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
+  assert.deepEqual(calls(this), [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
 })
 
 Then('plugin-validate が終了コード 0 で終了する', function (this: HookWorld) {

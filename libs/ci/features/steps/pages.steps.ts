@@ -1,10 +1,12 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld, Run } from './world.ts'
 import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, record, REPOSITORY, text, workflowStep, writeFile } from './world.ts'
@@ -28,12 +30,17 @@ interface State {
   artifact: ((directory: string) => void) | undefined
   storeBefore: ReadonlyMap<string, string>
   deploys: number
+  // Given が決める、When の run の出どころ（workflow_run の項目）
+  origin: Record<string, unknown>
+  // 公開サイトのテストダブルのプロセス
+  server: ChildProcess | undefined
+  redeploys: number
 }
 
 const states = new WeakMap<CiWorld, State>()
 
 function state(world: CiWorld): State {
-  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0 }
+  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0, origin: {}, server: undefined, redeploys: 0 }
   states.set(world, found)
   return found
 }
@@ -127,11 +134,12 @@ function writeResponses(world: CiWorld, run: Record<string, unknown>, artifact: 
   const responses: Record<string, unknown> = {
     [`repos/${REPO}/actions/runs/${RUN_ID}`]: {
       id: Number(RUN_ID),
+      name: run['name'],
       path: run['path'],
       event: run['event'],
       head_sha: head,
       head_branch: 'main',
-      head_repository: repository,
+      head_repository: { full_name: run['head_repository'] ?? REPO },
       conclusion: 'success',
       pull_requests: pull === undefined ? [] : [{ number: pull, head: { sha: head }, base: { repo: { url: `https://api.github.com/repos/${REPO}`, name: 'repo' } } }],
     },
@@ -166,7 +174,7 @@ function deploy(world: CiWorld, input: string, artifact: ((directory: string) =>
   const { history, gh } = createScene(world)
   const current = state(world)
   const event: unknown = JSON.parse(world.fill(input))
-  const run = record(record(event)['workflow_run'])
+  const run = { ...record(record(event)['workflow_run']), ...current.origin }
   const kind = run['path'] === BUILD ? 'site' : 'report'
   const name = run['event'] === 'pull_request' ? `pages-side-pr-${String(run['pull_request'])}` : (kind === 'site' ? 'pages-side-dev' : 'test-report-dev')
   const build = artifact ?? (kind === 'site' ? siteTar(`site-${String(current.deploys)}`) : reportTar(`report-${String(current.deploys)}`))
@@ -218,6 +226,28 @@ function remember(world: CiWorld): void {
 function developmentFiles(files: ReadonlyMap<string, string>): [string, string][] {
   return [...files].filter(([file]) => file.startsWith('dev/'))
 }
+
+// 開発版を保管した状態で、When の run の出どころを決める
+function setOrigin(world: CiWorld, origin: Readonly<Record<string, unknown>>): void {
+  if (!existsSync(scene(world).remote)) {
+    createScene(world)
+    seed(world, { path: BUILD, event: 'push', head_sha: world.value('C1') })
+    remember(world)
+  }
+  Object.assign(state(world).origin, origin)
+}
+
+Given(literal('`pages-build.yml` の実行の `head_repository` が、fork のリポジトリになっている'), function (this: CiWorld) {
+  setOrigin(this, { head_repository: 'fork/repo' })
+})
+
+Given(literal('実行のワークフローの名前が、`pages-build` になっている'), function (this: CiWorld) {
+  setOrigin(this, { name: 'pages-build' })
+})
+
+Given(literal('そのワークフローのファイルが、`pages-build.yml` と `test-report.yml` のどちらでもない'), function (this: CiWorld) {
+  setOrigin(this, { path: '.github/workflows/other.yml' })
+})
 
 Given('別の開発版の commit が、main から分岐したブランチにだけある', function (this: CiWorld) {
   const { history } = createScene(this)
@@ -317,6 +347,7 @@ for (const step of [
   '`pages-deploy.yml` が、定義書より古い commit の開発版のテストレポートを保管する',
   '`pages-deploy.yml` が、PR #12 のプレビューを保管する',
   'PR #4 のクローズで起動した `pages-build.yml` が完了し、`pages-deploy.yml` が起動する',
+  '`pages-deploy.yml` が、その実行の完了を受け取る',
 ]) {
   When(literal(step), function (this: CiWorld, input: string) {
     deploy(this, input, state(this).artifact)
@@ -325,6 +356,14 @@ for (const step of [
 
 Then('開発版の commit が main の祖先でないことが、概要に表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes(`- 理由: head_sha ${this.value('TOPIC').slice(0, 7)} が main の祖先ではありません`), this.last.stdout)
+})
+
+Then('「head_repository がこのリポではありません」と概要に表示される', function (this: CiWorld) {
+  assert.ok(this.last.stdout.includes('- 理由: head_repository がこのリポではありません'), this.last.stdout + this.last.stderr)
+})
+
+Then('「workflow の path が」で始まる理由が、概要に表示される', function (this: CiWorld) {
+  assert.ok(this.last.stdout.includes('- 理由: workflow の path が '), this.last.stdout + this.last.stderr)
 })
 
 Then('保管用のブランチが作成されない', function (this: CiWorld) {
@@ -378,6 +417,76 @@ Then('終了コード 1 で終了し、リンク先の無いリンクがログ�
 Then('終了コード 1 で終了し、誤りの内容がログに表示される', function (this: CiWorld) {
   const isShown = this.last.stderr.includes('`./link`: シンボリックリンクです')
   assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
+})
+
+// --- pages-publish.yml の deploy の job ---
+
+After(function (this: CiWorld) {
+  states.get(this)?.server?.kill()
+})
+
+Given('GitHub Pages が公開の成功を返している', function (this: CiWorld) {
+  state(this).redeploys = 0
+})
+
+Given('公開サイトの URL が、前の公開の内容を返し続ける', async function (this: CiWorld) {
+  const server = spawn('node', [path.join(DOUBLES, 'pages-server.mjs'), 'old-version'], { stdio: ['ignore', 'pipe', 'inherit'] })
+  state(this).server = server
+  const received: unknown[] = await once(server.stdout, 'data')
+  this.values.set('PAGE_URL', `http://127.0.0.1:${String(received.at(0)).trim()}/`)
+})
+
+// `steps.<id>.outcome == '値'` と `steps.<id>.outputs.<名前> != '値'` の形の if を判定する
+function isMet(expression: unknown, steps: ReadonlyMap<string, ReadonlyMap<string, string>>): boolean {
+  if (expression === undefined) return true
+  const matched = /^steps\.([\w-]+)\.(?:outputs\.)?([\w-]+) (==|!=) '([^']*)'$/.exec(text(expression))
+  if (matched === null) throw new Error(`判定できない if: ${text(expression)}`)
+  const [, id = '', name = '', operator, expected] = matched
+  const actual = steps.get(id)?.get(name) ?? ''
+  return operator === '==' ? actual === expected : actual !== expected
+}
+
+// deploy の job の、公開の後の step を、ワークフローと同じ順に実行する。公開し直す action は、成功として数える
+When(literal('`pages-publish.yml` が、公開した内容の配信を確認する'), function (this: CiWorld, input: string) {
+  const event = record(JSON.parse(this.fill(input)))
+  const current = state(this)
+  const steps = new Map<string, Map<string, string>>([['deployment', new Map([['outcome', 'success'], ['page_url', text(event['page_url'])]])]])
+  const { names, index } = workflowStep('pages-publish.yml', 'deploy', 'Check served')
+  const last = workflowStep('pages-publish.yml', 'deploy', 'Check redeployed')['index']
+  if (typeof index !== 'number' || typeof last !== 'number' || !Array.isArray(names)) throw new TypeError('step の一覧が無い')
+  const following: unknown[] = names.slice(index, last + 1)
+  for (const name of following) {
+    const step = workflowStep('pages-publish.yml', 'deploy', text(name))
+    if (!isMet(step['if'], steps)) continue
+    const result = new Map([['outcome', 'success']])
+    if (typeof step['id'] === 'string') steps.set(step['id'], result)
+    if (typeof step['uses'] === 'string') {
+      current.redeploys += 1
+      result.set('page_url', text(event['page_url']))
+      continue
+    }
+    const script = text(step['run'])
+    if (!script.startsWith('python3 libs/ci/src/pages_site/served.py ')) continue
+    const output = path.join(this.directory, `output-${String(this.runs.length)}.txt`)
+    writeFile(output, '')
+    // 待ち時間だけを 0 秒にして、1 回の読み出しで判定させる
+    const done = this.run('bash', ['-c', `${script} --timeout 0 --interval 0 --settle 0`], REPOSITORY, {
+      PAGE_URL: steps.get(text(step['name']) === 'Check served' ? 'deployment' : 'redeploy')?.get('page_url') ?? '',
+      VERSION: text(event['version']),
+      GITHUB_OUTPUT: output,
+    })
+    for (const [key, value] of outputs(output)) result.set(key, value)
+    if (done.status !== 0) break
+  }
+})
+
+Then('公開が 1 回やり直される', function (this: CiWorld) {
+  assert.equal(state(this).redeploys, 1, this.runs.map(run => run.stdout + run.stderr).join('\n'))
+})
+
+Then('やり直した後も古い内容のままなので、公開の job が失敗する', function (this: CiWorld) {
+  const shown = this.runs.map(run => run.stdout.includes('出そろわなかった（期待した値 new-version）'))
+  assert.deepEqual({ statuses: this.runs.map(run => run.status), shown }, { statuses: [0, 1], shown: [true, true] })
 })
 
 // --- release_sources.py ---

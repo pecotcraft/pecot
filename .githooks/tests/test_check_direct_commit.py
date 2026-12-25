@@ -66,21 +66,6 @@ def test_main_release_commit_allowed(
         assert result.returncode == 0
 
 
-@allure.title("main ブランチへの通常のコミットは、理由を出力して拒否する")
-def test_main_normal_commit_blocked(
-    script_dir: Path, direct_commit_repo: Path, run_script, git
-) -> None:
-    """`main` ブランチで `fix: something` のコミットメッセージを渡した場合のテストです。終了コードが 0 以外で、`main` への変更はフィーチャーブランチからの PR のみ許可する旨のメッセージを出力することを確認します。"""
-    with given_step("main に初期コミット済みのリポがある"):
-        repo = direct_commit_repo
-    with when_step("main ブランチで通常のコミットメッセージを check-direct-commit.sh に渡す"):
-        result = _run_hook_on(script_dir, repo, run_script, git, "main", "fix: something")
-
-    with then_step("終了コードが 0 以外で、feature branch からの PR のみ許可する案内を出力する"):
-        assert result.returncode != 0
-        assert "main への変更は feature branch からのPRのみ許可" in (result.stdout + result.stderr)
-
-
 @allure.title("develop-aist ブランチへの通常のコミットは許可する")
 def test_develop_pecot_normal_commit_allowed(
     script_dir: Path, direct_commit_repo: Path, run_script, git

@@ -20,8 +20,7 @@ Feature: 情報セキュリティ
       Given `pages-build.yml` の実行の `head_repository` が、fork のリポジトリになっている
       When `pages-deploy.yml` が、その実行の完了を受け取る
         """
-        {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$C2",
-         "head_repository": "fork/repo"}}
+        {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$C2"}}
         """
       Then 「head_repository がこのリポではありません」と概要に表示される
       And 保管用のブランチの内容が変わらない
@@ -32,8 +31,7 @@ Feature: 情報セキュリティ
       And そのワークフローのファイルが、`pages-build.yml` と `test-report.yml` のどちらでもない
       When `pages-deploy.yml` が、その実行の完了を受け取る
         """
-        {"workflow_run": {"name": "pages-build", "path": ".github/workflows/other.yml", "event": "push",
-         "head_sha": "$C2"}}
+        {"workflow_run": {"event": "push", "head_sha": "$C2"}}
         """
       Then 「workflow の path が」で始まる理由が、概要に表示される
       And 保管用のブランチの内容が変わらない

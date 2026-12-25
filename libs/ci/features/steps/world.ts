@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -114,6 +114,24 @@ export function writeFile(file: string, content: string): void {
 export function writeExecutable(file: string, content: string): void {
   writeFile(file, content)
   chmodSync(file, 0o755)
+}
+
+// gh のテストダブルを PATH の先頭に置き、応答を読むディレクトリを返す
+export function installGh(world: CiWorld, responses: Readonly<Record<string, unknown>>): string {
+  const directory = world.subdirectory('gh')
+  const bin = world.subdirectory('gh-bin')
+  symlinkSync(path.join(DOUBLES, 'gh.mjs'), path.join(bin, 'gh'))
+  world.prependPath(bin)
+  world.environment['GH_DOUBLE'] = directory
+  world.environment['GH_TOKEN'] = 'token'
+  writeFile(path.join(directory, 'api.json'), JSON.stringify(responses))
+  return directory
+}
+
+// doc string のコマンドを、このリポのスクリプトのパスに直して実行する
+export function runScript(world: CiWorld, command: string, cwd: string, environment: Readonly<Record<string, string>> = {}): Run {
+  const [program = '', script = '', ...arguments_] = world.fill(command).trim().split(' ')
+  return world.run(program, [path.join(REPOSITORY, script), ...arguments_], cwd, environment)
 }
 
 export function commandPath(command: string): string {
