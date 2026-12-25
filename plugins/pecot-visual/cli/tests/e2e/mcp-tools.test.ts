@@ -82,7 +82,7 @@ beforeAll(() => {
 })
 
 afterAll(() => {
-  if (workDirectory() !== '') rmSync(workDirectory(), { recursive: true, force: true })
+  rmSync(workDirectory(), { recursive: true, force: true })
 })
 
 describe('MCP のツール (stdio)', () => {
