@@ -155,7 +155,7 @@ Given('awscli の `sso login` が、{int} 秒以内に承認の URL を出力せ
   const session = sessionOf(this)
   session.promptTimeoutMs = SHORT_PROMPT_TIMEOUT_MS
   this.log(`制限時間を ${String(seconds)} 秒から ${String(SHORT_PROMPT_TIMEOUT_MS)} ミリ秒に短縮して呼び出します`)
-  installFakeAws(session, { fixture: 'no-output', hang: true })
+  installFakeAws(session, { fixture: 'sso-login.no-url', hang: true })
 })
 
 Given('awscli が、256 KiB を超える出力を返す', function (this: AssertWorld) {

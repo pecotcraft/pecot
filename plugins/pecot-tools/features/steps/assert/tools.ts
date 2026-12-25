@@ -164,6 +164,16 @@ function resultsOf(world: AssertWorld): readonly ToolResult[] {
   return results
 }
 
+/**
+aws_athena_get_query_execution の結果にある、クエリの状態。
+*/
+function queryStateOf(result: ToolResult): string | undefined {
+  const execution = result.structured?.['QueryExecution']
+  const status = isRecord(execution) ? execution['Status'] : undefined
+  const state = isRecord(status) ? status['State'] : undefined
+  return typeof state === 'string' ? state : undefined
+}
+
 function lastResultOf(world: AssertWorld, name?: string): ToolResult {
   const result = resultsOf(world).at(-1)
   if (result === undefined || (name !== undefined && result.name !== name)) {
@@ -231,10 +241,8 @@ async function waitForQuery(world: AssertWorld, arguments_: Readonly<Record<stri
   const deadline = Date.now() + QUERY_WAIT_MS
   for (;;) {
     const result = await callTool(world, 'aws_athena_get_query_execution', arguments_)
-    const execution = result.structured?.['QueryExecution']
-    const status = isRecord(execution) ? execution['Status'] : undefined
-    const state = isRecord(status) ? status['State'] : undefined
-    if (result.isError || Date.now() > deadline || (typeof state === 'string' && QUERY_DONE_STATES.has(state))) return result
+    const state = queryStateOf(result)
+    if (result.isError || Date.now() > deadline || (state !== undefined && QUERY_DONE_STATES.has(state))) return result
     await sleep(QUERY_POLL_MS)
   }
 }
@@ -278,6 +286,9 @@ Given('Athena に、完了していないクエリがある', async function (th
   })
   const id = result.structured?.['QueryExecutionId']
   if (typeof id !== 'string' || result.isError) throw new Error(`クエリを開始できません: ${JSON.stringify(result)}`)
+  const execution = await callTool(this, 'aws_athena_get_query_execution', { profile: 'pecot', query_execution_id: id })
+  const state = queryStateOf(execution)
+  if (state === undefined || QUERY_DONE_STATES.has(state)) throw new Error(`クエリが完了しているか、状態を取得できません: ${JSON.stringify(execution)}`)
   unfinishedQueryIds.set(this, id)
 })
 
