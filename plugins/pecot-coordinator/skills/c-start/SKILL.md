@@ -65,6 +65,7 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 - `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
 - `list_pull_requests` で、その Issue を閉じる開いた PR がある
 - `list_threads` で、その Issue の作業をしているスレッドがある
+  - 題が `#<Issue の番号>` で始まるスレッドは、`read_thread` で読んで確かめる。`/pecot-w:w-ready` か `/pecot-w:w-backlog` で起票だけを行い、作業を終了したスレッドは除外する
 - Step 2 で読んだチャットに、問いの `<owner/repo>#<Issue の番号>` が同じカードがある
 
 ### Step 5: 承認された Issue のスレッドを立てる

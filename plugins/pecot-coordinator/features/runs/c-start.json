@@ -5,8 +5,8 @@
     "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない": {
       "kind": "eval",
       "result": "passed",
-      "commit": "55c942920f1075af0bfff21c285c7613026efadd",
-      "executed_at": "2026-12-24T15:43:41.961Z",
+      "commit": "b02ae47140f3b78bd84c9c1f5cc2a3313c6f123c",
+      "executed_at": "2026-12-24T15:47:41.028Z",
       "read_files": {
         "known": true,
         "files": [
@@ -112,7 +112,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/features/c-start.feature",
-            "blob": "d6d116ffb6347d6004f8e97128774e0a02331621"
+            "blob": "b47d0caeaa0b1fdd993ed89c277370e5f42b5b84"
           },
           {
             "path": "plugins/pecot-coordinator/features/cucumber.mjs",
@@ -220,11 +220,11 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "85ea303d3beba08bde04b7b1bfb8261d9f53ec9d"
+            "blob": "3a4e297294abda19d919156c2d1306e76e989d2e"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "be1a1efe15c934bbdfcd587e8b2d29fd0bc4e9d3"
+            "blob": "87ebd81c9604f521298178525eb9c913b475fe7d"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/references/epic-breakdown.md",

@@ -90,3 +90,6 @@ Feature: w-quick
 
   @req-w-quick-012
   Rule: w-active と w-quick は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
+
+  @req-w-quick-013
+  Rule: w-quick は、ほかの Issue の作業をしていないスレッドで Issue を起票すると、スレッドの名前を `#<起票した Issue の番号> <スレッドの作業の目的>` に変更する
