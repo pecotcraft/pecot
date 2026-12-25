@@ -58,6 +58,9 @@ Claude Code の挙動を確かめたいときに使い、Step 4 で結果を伝�
 | ツール・スキルの呼び出し | `tool_use` |
 | フック | `--include-hook-events` で出るフックのイベント |
 
+- フックは自然文の依頼で確かめる。スラッシュコマンドでは `PostToolUse:Skill` が発火しない
+- `-p` で動かないツール（AskUserQuestion など）を含む確認は、[試験のスレッド](references/test-thread.md) で行う
+
 ### Step 4: 結果の報告
 
 結果を利用者に伝える。読んだ公式の文書の URL と、子の CLI の版を添える。

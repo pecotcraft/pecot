@@ -13,7 +13,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 const skillsDirectory = path.join(pluginRoot, 'skills')
 const SKILL_PREFIX = 'w-'
 // 列挙が空振りしたまま全件通るのを防ぐ下限。
-const MIN_SKILLS = 9
+const MIN_SKILLS = 8
 
 // skills/ 直下のスキルディレクトリ。テスト資材の tests は除く。
 function skillNames(directory: string): string[] {

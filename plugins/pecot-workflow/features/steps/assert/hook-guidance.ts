@@ -9,6 +9,7 @@ import { z } from 'zod'
 const BASH_HOOK = path.resolve(import.meta.dirname, '../../../hooks/pre-tool-use-bash.sh')
 const HOOK_OUTPUT = z.looseObject({ hookSpecificOutput: z.looseObject({ permissionDecision: z.string(), permissionDecisionReason: z.string() }) })
 const STEPS_PLACE = /\(steps: ([^)]*)\)/u
+const SKILL_NAME = /\/pecot-w:w-[a-z-]+/gu
 const SKILL = /`(\/pecot-w:w-[a-z-]+)`/gu
 
 interface HookGuidanceState {
@@ -46,7 +47,7 @@ When('エージェントが次のコマンドを実行しようとする', funct
   state.reason = output.hookSpecificOutput.permissionDecisionReason
 })
 
-Then(/^止めた案内が、(?:スタックした PR を作る)?手順の場所として (.+) を示す$/u, function (this: World, places: string) {
+Then(/^止めた案内が、(?:スタックした PR を作る)?手順の場所として (.+?) (だけ)?を示す$/u, function (this: World, places: string, only: string | null) {
   const { decision, reason } = stateOf(this)
   if (decision !== 'deny') throw new Error(`コマンドが止められていない: ${decision}`)
   const expected = Array.from(places.matchAll(SKILL), match => match[1])
@@ -54,6 +55,8 @@ Then(/^止めた案内が、(?:スタックした PR を作る)?手順の場所�
   if (stepsPlace === undefined) throw new Error(`案内に手順の場所（steps: ...）が無い:\n${reason}`)
   const missing = expected.filter(skill => skill !== undefined && !stepsPlace.includes(skill))
   if (missing.length > 0) throw new Error(`手順の場所に ${missing.join('・')} が無い: (steps: ${stepsPlace})`)
+  const extra = Array.from(stepsPlace.matchAll(SKILL_NAME), match => match[0]).filter(skill => !expected.includes(skill))
+  if (only !== null && extra.length > 0) throw new Error(`手順の場所に ${extra.join('・')} もある: (steps: ${stepsPlace})`)
 })
 
 After(function (this: World) {

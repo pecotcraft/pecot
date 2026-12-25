@@ -295,7 +295,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
                 "    Examples:",
                 "      | スキル |",
                 "      | w-help |",
-                "      | w-quick |",
+                "      | w-ready |",
             ),
             ["13: scenario name '尋ねる' is already used at line 12"],
         ),

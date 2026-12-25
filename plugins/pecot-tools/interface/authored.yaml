@@ -81,7 +81,9 @@ entries:
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
     details:
-      - 終わったクエリの結果の行を、1 回の呼び出しで 1 ページずつ返します。
+      - '終わったクエリの結果の行を返します。`max_items` を省略すると、すべての行を返します。'
+      - '`max_items` を指定し、返していない行が残っているときだけ、`nextToken` を返します。'
+      - '出力が 256 KiB を超えると、出力の先頭だけを `output` で返します。このときは、`max_items` で件数を制限します。'
     stdin: none
     output:
       format: none
@@ -585,8 +587,9 @@ entries:
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
     details:
-      - リージョンの Lambda の関数を、1 回の呼び出しで 1 ページずつ一覧にします。
-      - '続きのページが残っているときは、`nextToken` を返します。'
+      - 'リージョンの Lambda の関数を一覧にします。`max_items` を省略すると、すべての関数を返します。'
+      - '`max_items` を指定し、返していない関数が残っているときだけ、`nextToken` を返します。'
+      - '出力が 256 KiB を超えると、出力の先頭だけを `output` で返します。このときは、`max_items` で件数を制限します。'
     stdin: none
     output:
       format: none

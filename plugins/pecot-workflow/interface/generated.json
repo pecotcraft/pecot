@@ -3198,7 +3198,7 @@
     {
       "id": "PW-SESSION-START",
       "name": "session_start",
-      "description": "Record the start of work on a branch created with the link-branch operation: the base (.pecot-base), the work directory and the session name. Also reports a merged PR of the current branch whose local cleanup is left",
+      "description": "Record the start of work on a branch created with the link-branch operation: the base (.pecot-base), the work directory and the session name",
       "surfaces": {
         "mcp": {
           "tool": "session_start"
@@ -3217,15 +3217,6 @@
           "issue_ref": {
             "type": "string",
             "description": "Work Issue (owner/repo/123)"
-          },
-          "reads": {
-            "type": "object",
-            "properties": {
-              "pull_requests": {
-                "description": "Result of list_pull_requests with head <owner>:<current branch> and state all, to find a merged PR whose local cleanup is left"
-              }
-            },
-            "description": "Results of the official GitHub MCP reads"
           },
           "sha": {
             "type": "string",
@@ -3274,23 +3265,6 @@
             "workDirectory": {
               "description": "Absolute path of the work directory (omitted when it could not be created)",
               "type": "string"
-            },
-            "leftovers": {
-              "description": "Earlier merged PRs whose local cleanup is left undone (omitted when there is none)",
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "pullRequest": {
-                    "type": "string",
-                    "description": "Merged PR of the current branch whose local cleanup with session_finish is left (owner/repo/N)"
-                  }
-                },
-                "required": [
-                  "pullRequest"
-                ],
-                "additionalProperties": false
-              }
             },
             "kind": {
               "type": "string",

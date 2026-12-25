@@ -68,7 +68,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
   計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue だけとする。
-  一覧と、区分の表の「変更するものの種類ごとのシナリオとテスト」は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` にある
+  一覧は `plugins/pecot-workflow/skills/w-active/references/plan-writing.md` に、区分の表の「変更するものの種類ごとのシナリオとテスト」は、同じディレクトリの `feature-files.md` にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
@@ -164,7 +164,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 - 実際の結果は、具体的な期待結果と比べる（MUST）。値があること・型が合うこと・空でないことだけを確かめない
 - テストデータは、実際の使い方を反映させる。有効な値だけを通る作為的な例にしない
 - 実装の前に、インタフェースの入力と出力の形を確かめるテストケースを作成する（MUST）
-- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`plugins/pecot-workflow/skills/w-active/references/plan-clarify.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
+- コンポーネントテストの合格は、正しさの十分な根拠にならない。変更は、`plugins/pecot-workflow/skills/w-active/references/feature-files.md` の「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）
 - 外へ書き込むシナリオは、テスト環境のリポ `pecotcraft/pecot-sandbox` で実行する
 
 ## ガバナンス

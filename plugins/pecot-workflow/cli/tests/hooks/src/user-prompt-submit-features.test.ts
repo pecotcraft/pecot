@@ -33,7 +33,7 @@ function runEntry(hookCase: HookCase, repository: string, prompt: string): RunRe
 
 describe('user-prompt-submit.sh', () => {
   it.for([
-    { label: '/pecot-w:w-quick', prompt: '/pecot-w:w-quick README の誤字を直す' },
+    { label: '/pecot-w:w-ready', prompt: '/pecot-w:w-ready README の誤字を直す' },
     { label: '/w-ready', prompt: '/w-ready' },
     { label: '/pecot-w:w-active', prompt: '/pecot-w:w-active' },
     { label: '通常の文', prompt: 'hello world' },

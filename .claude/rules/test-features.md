@@ -7,9 +7,8 @@ paths:
 # .feature のシナリオ
 
 計画で合意した Rule とそのシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。
-どのシナリオのテストを作成するかは、plan-clarify.md の 2 つの節で決まります。
-「変更するものの種類ごとのシナリオとテスト」と「テストレベルごとの決まり」です。
-plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあります。
+どのシナリオのテストを作成するかは、`plugins/pecot-workflow/skills/w-active/references/` の 2 つの節で決まります。
+feature-files.md の「変更するものの種類ごとのシナリオとテスト」と「テストレベルごとの決まり」です。
 
 ## 書き方
 
@@ -33,13 +32,13 @@ plan-clarify.md は `plugins/pecot-workflow/skills/w-active/references/` にあ�
 
 ```gherkin
 @system @eval
-Feature: w-quick
+Feature: w-ready
 
   Scenario: 小さな修正を頼むと、Issue と計画のコメントがテスト環境のリポに作成される
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     When 利用者が次の依頼を送る
       """
-      README の誤字を直す Issue を作って、すぐに着手してください
+      README の誤字を直してください
       """
     Then テスト環境のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
     And Issue に計画のコメントが投稿される
@@ -47,72 +46,20 @@ Feature: w-quick
 
 ## Feature の単位と名前
 
-Feature は、nx の project ごとに 1 セット作成します。1 セットは、次の 3 種類の要件の Feature です。この 3 種類のほかに、Feature は作成しません。
+Feature の単位・ファイル名・Rule を記載する Feature の決め方は、pecot-workflow の w-active のスキルの決まりに従います。決まりは、`plugins/pecot-workflow/skills/w-active/references/` の次の 2 つのページにあります。
 
-| 要件の種類 | Feature に記載する Rule | Feature の数 | Feature の名前 |
-|:---|:---|:---|:---|
-| 個別の機能要件 | 1 つの機能だけの機能要件 | 機能 1 つにつき 1 つ | 機能の名前 |
-| 共通の機能要件 | 複数の機能に共通する機能要件 | 項目 1 つにつき 1 つ | 項目の名前 |
-| 非機能要件 | 非機能要件 | 項目 1 つにつき 1 つ | 項目の名前 |
+- `feature-files.md`: Feature の単位と置き場所、Rule を記載する要件の種類の決め方、テストレベルの選び方
+- `requirement-items.md`: 共通機能要件と非機能要件の項目、項目ごとの定義、ファイル名に使う英語の名前
 
-`.feature` は、Rule の対象の project の `features/` に配置します。1 つの Feature の Rule は、1 つの `.feature` に記載します。
+このリポでは、次のとおりにします。
 
-共通の機能要件と非機能要件の項目は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章にある項目です。Rule をどの項目の Feature に記載するかは、DS-100 の項目の定義を読んで決定します。
-
-### 個別の機能要件
-
-- 利用者が使う機能 1 つにつき、Feature を 1 つ作成する
-  - 例: スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンド
-- 1 つの機能の一部だけの Feature は作成しない
-- 製品の名前の Feature は作成しない
-
-### 共通の機能要件
-
-- 項目は、次の 4 個にする。4 個のほかに、共通の機能要件の Feature は作成しない
-  - 画面・帳票・データ・外部インタフェース
+- 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
+- 共通機能要件と非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
+- 機能は、スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンドにする
+  - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白は、`-` に置き換える
+  - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 - project に Rule が 1 つも無い項目の Feature は作成しない
-
-### 非機能要件
-
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
-- 項目は、次の 18 個にする。18 個のほかに、非機能要件の Feature は作成しない
-  - ユーザビリティ及びアクセシビリティ・システム方式・規模・性能・信頼性・拡張性
-  - 上位互換性・中立性・継続性・情報セキュリティ・情報システム稼働環境・データマネジメント
-  - テスト・移行・引継ぎ・教育・運用・保守
-- project に Rule が 1 つも無い項目の Feature は作成しない
-
-### `.feature` のファイル名
-
-- 個別の機能要件の `.feature` は、`<機能の名前>.feature` にする
-  - 機能の名前の空白は、`-` に置き換える
-- 共通の機能要件と非機能要件の `.feature` は、`<project の名前>-<項目の英語の名前>.feature` にする
-  - project の名前は、nx の project の名前にする
-  - 項目の英語の名前は、次の表の 22 個にする。表に無い名前は使用しない
-
-| 項目の英語の名前 | 項目 |
-|:---|:---|
-| `screen` | 画面 |
-| `form` | 帳票 |
-| `data` | データ |
-| `external-interface` | 外部インタフェース |
-| `usability-accessibility` | ユーザビリティ及びアクセシビリティ |
-| `system-architecture` | システム方式 |
-| `scale` | 規模 |
-| `performance` | 性能 |
-| `reliability` | 信頼性 |
-| `scalability` | 拡張性 |
-| `upward-compatibility` | 上位互換性 |
-| `neutrality` | 中立性 |
-| `continuity` | 継続性 |
-| `information-security` | 情報セキュリティ |
-| `runtime-environment` | 情報システム稼働環境 |
-| `data-management` | データマネジメント |
-| `test` | テスト |
-| `migration` | 移行 |
-| `handover` | 引継ぎ |
-| `training` | 教育 |
-| `operation` | 運用 |
-| `maintenance` | 保守 |
 
 ## 要件の識別子
 

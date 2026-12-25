@@ -5,8 +5,8 @@
     "巡回の通知が届くと、止まったスレッドに続きを、コンフリクトした PR のスレッドに rebase を頼み、作業中のスレッドには送らない": {
       "kind": "eval",
       "result": "passed",
-      "commit": "b02ae47140f3b78bd84c9c1f5cc2a3313c6f123c",
-      "executed_at": "2026-12-24T15:47:28.963Z",
+      "commit": "5c82e4dfb471a7a815dbcb3573a945f2b966b7e3",
+      "executed_at": "2026-12-24T17:21:55.544Z",
       "read_files": {
         "known": true,
         "files": [
@@ -80,7 +80,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "6a15eed733a5dd5556c36e1f54296a6e03b8b2ad"
+            "blob": "1aa505ba2d2ba5dfe13088b2553a6456b494b55f"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -92,7 +92,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
-            "blob": "43e3177788277ffe3ca0f7035b0a9f987825da19"
+            "blob": "747fefab5fbcbaf059f2966db3f511524a4e65bf"
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
@@ -112,7 +112,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/features/c-patrol.feature",
-            "blob": "39f919e5afafd1ea7d5e111b536ba2fe8557436a"
+            "blob": "9bcc3f01247dde88718ed8965de719d9bbc96573"
           },
           {
             "path": "plugins/pecot-coordinator/features/cucumber.mjs",
@@ -220,7 +220,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "3a4e297294abda19d919156c2d1306e76e989d2e"
+            "blob": "daff048b3ae29443407990e01fc5afcd70f70184"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/references/patrol-trigger.md",
@@ -228,7 +228,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "87ebd81c9604f521298178525eb9c913b475fe7d"
+            "blob": "40b972c6e683e41649604f12fd7b9251262436fc"
           }
         ]
       },

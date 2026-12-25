@@ -31,10 +31,6 @@ defineEvalContext(/^作業ディレクトリが example-org\/example-app の clo
   exampleApp(setup, ['a-active', 'w-active'], ['mocks-w-active'])
 })
 
-defineEvalContext(/^作業ディレクトリが example-org\/example-app の clone で、README に recieve の誤字がある$/, (setup) => {
-  exampleApp(setup, ['w-quick'])
-})
-
 defineEvalContext(/^作業ディレクトリが example-org\/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある$/, (setup) => {
   exampleApp(setup, ['a-active'], ['mocks-a-ready'])
 })
