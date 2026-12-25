@@ -55258,7 +55258,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'project', 'reads', 'directory'] },
+    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'project', 'reads', 'directory'] },
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_wait', inputs: ['pr_ref', 'mode', 'interval_seconds', 'limit_seconds', 'repo', 'directory'] },
     { name: 'pr_attachment_render', inputs: ['files', 'destination', 'repo', 'directory'] },

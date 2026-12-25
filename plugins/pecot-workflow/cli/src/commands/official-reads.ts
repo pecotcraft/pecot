@@ -97,7 +97,6 @@ export const PULL_REQUEST_READ_GET = z.looseObject({
   state: z.enum(['open', 'closed']),
   draft: z.boolean(),
   merged: z.boolean(),
-  mergeable_state: z.string().optional(),
   html_url: z.string(),
   head: BRANCH,
   base: BRANCH,

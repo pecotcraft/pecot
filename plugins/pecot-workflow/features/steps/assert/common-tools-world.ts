@@ -48,6 +48,10 @@ export interface CommonState {
   同じプロセスのサーバが対象にするディレクトリ
   */
   project: string
+  /**
+  同じプロセスのサーバを呼び出す間だけ移るディレクトリ。git を読むツールが使う
+  */
+  callDirectory: string | undefined
   client: Client | undefined
   /**
   呼び出しを繰り返す回ごとの準備。空なら 1 回だけ呼ぶ
@@ -63,7 +67,7 @@ const STATES = new WeakMap<World, CommonState>()
 export function stateOf(world: World): CommonState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', client: undefined, variants: [], afterCall: undefined, saved: [] }
+  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [] }
   STATES.set(world, created)
   return created
 }
@@ -259,6 +263,19 @@ export function expandText(world: World, text: string): string {
   return String(expand(world, text))
 }
 
+// Allure の添付は相対パスに書かれるので、呼び出しの後にすぐ元のディレクトリへ戻る
+async function callIn<T>(directory: string | undefined, call: () => Promise<T>): Promise<T> {
+  if (directory === undefined) return await call()
+  const previous = process.cwd()
+  process.chdir(directory)
+  try {
+    return await call()
+  }
+  finally {
+    process.chdir(previous)
+  }
+}
+
 const CALL = z.strictObject({ name: z.string(), arguments: VALUES })
 
 // doc string の 1 行を 1 回の呼び出しにする
@@ -272,7 +289,7 @@ export async function callLines(world: World, input: string): Promise<void> {
     for (const line of lines) {
       const call = CALL.parse(JSON.parse(line))
       const expanded = VALUES.parse(expand(world, call.arguments))
-      const raw = await client.callTool({ name: call.name, arguments: expanded })
+      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: expanded }))
       world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${call.name} の結果` })
       state.results.push(RESULT.parse(raw))
       state.afterCall?.()

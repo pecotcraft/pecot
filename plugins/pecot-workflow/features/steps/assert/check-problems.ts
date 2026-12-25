@@ -34,8 +34,16 @@ When(/^エージェントが、.+を指定して、`[a-z_]+_check` を呼び出�
   await callLines(this, input)
 })
 
-Then('結果の `isError` が `false` で、`problems` が空になる', function (this: World) {
+Then(/^結果の (?:`isError` が `false` で、)?`problems` が空になる$/u, function (this: World) {
   assert.deepEqual(checkedOf(this).problems, [])
+})
+
+Then(/^結果の `problems` が、`code` が `([^`]+)` の 1 件になる$/u, function (this: World, code: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [code])
+})
+
+Then(/^結果の `problems` が、`code` が `([^`]+)`、`candidates` が `([^`]+)` の 1 件になる$/u, function (this: World, code: string, candidates: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => [problem.code, problem.candidates]), [[code, JSON.parse(candidates)]])
 })
 
 // 1 件だけの problems の field と code を比べる
