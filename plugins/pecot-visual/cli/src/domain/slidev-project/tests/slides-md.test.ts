@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { setSlidesTheme, slidesMdSource } from '../slides-md.js'
+import { slidesMdSource } from '../slides-md.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
@@ -95,87 +95,6 @@ describe('slidesMdSource', () => {
     const result = whenStepSync('slides.md の中身を作る', () => slidesMdSource(options))
     thenStepSync('title の値が引用符なしで出力される', () => {
       expect(result).toContain('title: Talk 2024\n')
-    })
-  })
-})
-
-describe('setSlidesTheme', () => {
-  it('frontmatter の theme: の値だけを書き換え、ほかの行と本文を変えない', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。frontmatter に `theme: none` がある場合に、その値だけが指定したテーマ名に変わり、ほかの行と本文が変更されないことを確認します。')
-    const source = givenStepSync('theme: none の frontmatter と本文を持つ slides.md がある', () => '---\ntheme: none\ntitle: Demo\nsrc: ./pages/cover.md\n---\n<!-- markdownlint-disable -->\n\n---\nsrc: ./pages/end.md\n---\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, 'slidev-theme-sample'))
-    thenStepSync('theme: の値だけが新しいテーマ名に変わる', () => {
-      expect(result).toBe(
-        '---\ntheme: slidev-theme-sample\ntitle: Demo\nsrc: ./pages/cover.md\n---\n<!-- markdownlint-disable -->\n\n---\nsrc: ./pages/end.md\n---\n',
-      )
-    })
-  })
-
-  it('パス形式の値と行末のコメントも、値ごと置き換える', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。`theme: ./theme # old` のようにパス形式の値と行末のコメントがある場合に、コメントを含めて新しいテーマ名に置き換わることを確認します。')
-    const source = givenStepSync('パス形式の値と行末のコメントを持つ theme: の行がある', () => '---\ntheme: ./theme # old\ntitle: A\n---\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, '@org/theme-x'))
-    thenStepSync('コメントを含めて新しいテーマ名に置き換わる', () => {
-      expect(result).toBe('---\ntheme: "@org/theme-x"\ntitle: A\n---\n')
-    })
-  })
-
-  it('theme: の行が存在しない場合は、frontmatter の先頭に追加する', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。frontmatter に `theme:` の行が存在しない場合に、先頭に `theme:` の行が追加され、ほかの行と本文が変更されないことを確認します。')
-    const source = givenStepSync('theme: の行が無い frontmatter を持つ slides.md がある', () => '---\ntitle: A\n---\n# 表紙\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, 'slidev-theme-sample'))
-    thenStepSync('frontmatter の先頭に theme: の行が加わる', () => {
-      expect(result).toBe('---\ntheme: slidev-theme-sample\ntitle: A\n---\n# 表紙\n')
-    })
-  })
-
-  it('空の frontmatter にも、theme: の行を追加する', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。frontmatter が空の場合に、`theme:` の行だけが追加されることを確認します。')
-    const source = givenStepSync('空の frontmatter を持つ slides.md がある', () => '---\n---\n# 表紙\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, 'slidev-theme-sample'))
-    thenStepSync('theme: の行だけの frontmatter になる', () => {
-      expect(result).toBe('---\ntheme: slidev-theme-sample\n---\n# 表紙\n')
-    })
-  })
-
-  it('frontmatter が存在しない場合は、新しく作成する', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。ファイルの先頭に frontmatter が存在しない場合は、`theme:` だけの frontmatter が作成され、本文が変更されないことを確認します。')
-    const source = givenStepSync('frontmatter の無い slides.md がある', () => '# 表紙\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, 'slidev-theme-sample'))
-    thenStepSync('theme: だけの frontmatter が新しく作られる', () => {
-      expect(result).toBe('---\ntheme: slidev-theme-sample\n---\n# 表紙\n')
-    })
-  })
-
-  it('改行が CRLF の場合は、追加する行も含めて CRLF を維持する', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。改行が CRLF のファイルで、frontmatter がある場合と存在しない場合のどちらでも、出力の改行がすべて CRLF のままであることを確認します。')
-    const sources = givenStepSync('改行が CRLF で、frontmatter がある slides.md と無い slides.md がある', () => ({
-      withFrontmatter: '---\r\ntheme: none\r\ntitle: A\r\n---\r\n# 表紙\r\n',
-      withoutFrontmatter: '# 表紙\r\n',
-    }))
-    const withFrontmatter = whenStepSync('frontmatter がある slides.md の theme: の値を書き換える', () => setSlidesTheme(sources.withFrontmatter, 'slidev-theme-sample'))
-    const withoutFrontmatter = whenStepSync('frontmatter が存在しない slides.md の theme: の値を書き換える', () => setSlidesTheme(sources.withoutFrontmatter, 'slidev-theme-sample'))
-    thenStepSync('どちらの出力も改行がすべて CRLF のままになる', () => {
-      expect(withFrontmatter).toBe('---\r\ntheme: slidev-theme-sample\r\ntitle: A\r\n---\r\n# 表紙\r\n')
-      expect(withoutFrontmatter).toBe('---\r\ntheme: slidev-theme-sample\r\n---\r\n# 表紙\r\n')
-    })
-  })
-
-  it('字下げされた theme: の行と、本文中の theme: の行は、書き換えない', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。字下げされた `theme:` と本文中の `theme:` の行がある場合に、どちらも変更されず、frontmatter の先頭に新しい `theme:` の行が追加されることを確認します。')
-    const source = givenStepSync('字下げされた theme: の行と本文中の theme: の行を持つ slides.md がある', () => '---\ntitle: A\nbox:\n  theme: keep\n---\ntheme: body\n')
-    const result = whenStepSync('theme: の値を書き換える', () => setSlidesTheme(source, 'slidev-theme-x'))
-    thenStepSync('字下げと本文中の行は変わらず、frontmatter の先頭に theme: の行が加わる', () => {
-      expect(result).toBe('---\ntheme: slidev-theme-x\ntitle: A\nbox:\n  theme: keep\n---\ntheme: body\n')
-    })
-  })
-
-  it('YAML が文字列として読まないテーマ名は、引用符で囲んで書き込む', async () => {
-    await explains('既存の `slides.md` のテーマを書き換える `setSlidesTheme` のテストです。`2024` のように数値として読まれるテーマ名を渡した場合に、値が二重引用符で囲まれることを確認します。')
-    const source = givenStepSync('theme: none の frontmatter を持つ slides.md がある', () => '---\ntheme: none\n---\n')
-    const result = whenStepSync('数字だけのテーマ名に書き換える', () => setSlidesTheme(source, '2024'))
-    thenStepSync('テーマ名が二重引用符で囲まれる', () => {
-      expect(result).toBe('---\ntheme: "2024"\n---\n')
     })
   })
 })

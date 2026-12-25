@@ -24,6 +24,13 @@ const FILE_PREFIX = 'file:'
 const SEMVER_RANGE_PREFIX = 'semver:'
 
 /**
+pecotv が取得する形式（git の URL か `file:` のパス）か。タグの誤りなどは確かめない。
+*/
+export function isFetchedThemeSpec(text: string): boolean {
+  return GIT_PREFIX.test(text) || (text.startsWith(FILE_PREFIX) && text !== FILE_PREFIX)
+}
+
+/**
 テーマの取得元の文字列を ThemeSpec にする。
 解釈できないものは ThemeSpecError で拒む。
 */
