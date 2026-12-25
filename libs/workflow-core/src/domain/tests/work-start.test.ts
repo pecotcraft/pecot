@@ -66,4 +66,13 @@ describe('decideStart', () => {
       ].join('\n'))
     })
   })
+
+  it('マージを待つ前提の PR が open の場合は、本文の行を issue_write で削除してスタックするよう案内する', async () => {
+    await explains('着手の可否を決める関数のテストです。マージを待つ前提の PR が open の場合に、本文の「## Waits for merge」の行を `issue_write` で削除してスタックするよう案内することを確認します。')
+    const prerequisite = givenStepSync('PR が open で、マージを待つ前提がある', (): Prerequisite => ({ issue: { ...mergedOpen.issue, pullRequests: [{ ...mergedPullRequest, state: 'open' }] }, wait: 'merge', reason: '理由' }))
+    const text = whenStepSync('着手の可否を決める', () => blockedText(prerequisite))
+    thenStepSync('本文の行を issue_write で削除してスタックするよう案内する', () => {
+      expect(text.split('\n').at(-1)).toBe('to stack on it instead of waiting for merge: remove #3 from the Waits for merge section of the body of acme/demo/7 with issue_write')
+    })
+  })
 })

@@ -1,6 +1,6 @@
 // 着手の判定から、base の選び方・止める文・スタック先の表示を決める。I/O を持たない。
 
-import { commandHint, hinted, joinHinted } from './command-hint.js'
+import { hinted, joinHinted } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
 import { isAwaitingCloseAfterMerge, describePrerequisiteState, describeReadiness, displayReference, isDone } from './readiness.js'
 import type { Prerequisite, Readiness } from './readiness.js'
@@ -23,7 +23,7 @@ function blockedMessage(target: IssueReference, readiness: Readiness, prerequisi
     ...unfinished.map(prerequisite => `- ${displayReference(prerequisite.issue.ref, home)}: ${describePrerequisiteState(prerequisite)}`),
     ...mergedOpen.map(issue => displayReference(issue, home)).map(shown => `${shown} has a merged PR: close ${shown}, or retry once it closes`),
     ...unfinished.map(({ issue }) => hinted`to remove the prerequisite: ${removalText(target, issue.ref)}`),
-    ...waitsMerge.map(({ issue }) => hinted`to stack on it instead of waiting for merge: remove ${displayReference(issue, home)} from the Waits for merge section of the body of ${subject}, then ${commandHint(['issue', 'check'], { method: 'update' })} and issue_write`),
+    ...waitsMerge.map(({ issue }) => hinted`to stack on it instead of waiting for merge: remove ${displayReference(issue, home)} from the Waits for merge section of the body of ${subject} with issue_write`),
   ])
 }
 
