@@ -1,0 +1,19 @@
+{
+  "schema": 3,
+  "feature": "plugins/pecot-workflow/features/w-issueize.feature",
+  "scenario": "tasks.md と Epic を指定して実行すると、フェーズごとにそのフェーズのタスクだけを記載した Issue を作成し、前提とボードの列を tasks.md のとおりに設定する",
+  "kind": "eval",
+  "result": "passed",
+  "commit": "20f2a6ae6f7e6a8158f6f325dcb7b1689573cb27",
+  "executed_at": "2026-12-24T17:12:47.436Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": {
+    "runs": 3,
+    "pass_rate": 1,
+    "threshold": 1,
+    "previous_pass_rate": 1
+  }
+}
