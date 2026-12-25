@@ -1,4 +1,4 @@
-# pecot-workflow-template: handoff 8
+# pecot-workflow-template: handoff 9
 #
 # Place this file at .github/workflows/pecot-handoff.yml in your repository.
 #
@@ -128,7 +128,7 @@ jobs:
             --effort ${{ vars.PECOT_HANDOFF_EFFORT || 'medium' }}
             --max-turns ${{ vars.PECOT_HANDOFF_MAX_TURNS || '30' }}
             --mcp-config '${{ env.PECOT_HANDOFF_GITHUB_MCP }}'
-            --allowedTools "Read,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "Read,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
             --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,Agent,WebFetch,WebSearch,Bash(git clone:*),Read(//proc/**)"
 
       # Tool inputs carry text that Claude wrote from the diff, so each one goes in a code span.

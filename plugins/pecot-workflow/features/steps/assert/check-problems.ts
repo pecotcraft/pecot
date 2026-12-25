@@ -11,11 +11,11 @@ const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.str
 
 type Checked = z.infer<typeof STRUCTURED>
 
-// 呼び出しが成功した、1 回だけの結果
+// 呼び出しが成功した結果。2 回以上呼び出したときは、どの回の結果も同じであることを確かめる
 function checkedOf(world: World): Checked {
-  const { results } = stateOf(world)
-  const [result] = results
-  assert.ok(result !== undefined && results.length === 1, `結果が 1 件でない: ${String(results.length)} 件`)
+  const [result, ...rest] = stateOf(world).results
+  assert.ok(result !== undefined, '結果が無い')
+  for (const other of rest) assert.deepEqual(other, result)
   assert.notEqual(result.isError, true, `isError が true になった: ${JSON.stringify(result.content)}`)
   return STRUCTURED.parse(result.structuredContent)
 }
