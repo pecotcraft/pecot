@@ -13,7 +13,11 @@ import { git, REPOSITORY, writeExecutable, writeFile } from './world.ts'
 // nx が前回の結果を使用したときの status。outputs の無い task は local-cache-kept-existing になる
 const REUSED = new Set(['local-cache', 'local-cache-kept-existing'])
 // 呼び出し元の設定で、キャッシュの有無と置き場所が変わらないようにする
-const NX_VARIABLES = ['NX_SKIP_NX_CACHE', 'NX_CACHE_DIRECTORY', 'NX_WORKSPACE_DATA_DIRECTORY', 'NX_PROFILE', 'NX_BASE', 'NX_HEAD']
+// CI の job の PECOT_NX_* は、このリポのテストスイートと lint を指定するので、除く
+const NX_VARIABLES = [
+  'NX_SKIP_NX_CACHE', 'NX_CACHE_DIRECTORY', 'NX_WORKSPACE_DATA_DIRECTORY', 'NX_PROFILE', 'NX_BASE', 'NX_HEAD',
+  'PECOT_NX_LANE', 'PECOT_NX_LINT_GROUP', 'PECOT_NX_CI', 'PECOT_NX_PARALLEL',
+]
 // テストスイートの名前と、test-<名前> の target の inputs。undefined は targetDefaults の inputs を使用する
 const LANES: Readonly<Record<string, readonly string[] | undefined>> = {
   'lane-defaults': undefined,
