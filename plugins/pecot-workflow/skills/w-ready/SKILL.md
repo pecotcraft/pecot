@@ -47,8 +47,8 @@ Issue の無い作業を依頼されたときと、Issue の起票を依頼さ�
 1. 起票する作業を 1 件決める
    - 依頼に作業の内容があれば、その作業にする
    - 次のサブタスクの依頼なら、Epic の GAP（AS-IS と TO-BE の状態差）のうち、Step 2 で確かめたサブタスクがまだ扱っていない項目から選ぶ。親が Tracker なら、本文の一覧の行から 1 件を選び、その alert を直す作業にする
-2. 題・概要・ゴールを決める。題の形は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「タイトルの番号」にある
-3. 前提を決める。開いたサブタスクとほかの Issue から、この作業より先に終える Issue を選び、`blocked_by` に書く。種類と書き方は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」にある
+2. 題・概要・ゴールを決める。題の形は [起票の決まり](references/filing-rules.md) の「タイトルの番号」にある
+3. 前提を決める。開いたサブタスクとほかの Issue から、この作業より先に終える Issue を選び、`blocked_by` に書く。種類と書き方は [起票の決まり](references/filing-rules.md) の「前提（`blocked_by`）と種類」にある
 
 次のときは、題と本文を書く前に、決定のカードで聞く。
 

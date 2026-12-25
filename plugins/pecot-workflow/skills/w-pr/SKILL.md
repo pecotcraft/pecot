@@ -31,7 +31,7 @@ w-active で計画のシナリオのテストがパスしたときと、利用�
 
 ### Step 2: 変更内容の確認とコミット
 
-次のコマンドを 1 つずつ実行し、変更内容を読む。`cd`・`;`・`&&` でつなぐと、許可の確認で止まる。
+次のコマンドで、変更内容を読む。
 
 - `git status --short`
 - `git log --oneline <baseBranch>..HEAD`
@@ -45,7 +45,7 @@ w-active で計画のシナリオのテストがパスしたときと、利用�
 2. 変更が画像の対象かを、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」で判定する。対象なら、結果の画像を撮り、Summary から参照する
 3. テンプレートのガイドコメントに従って、frontmatter と本文を書く。Verified は、次の項の材料から書く
    - 計画: 公式の MCP の `issue_read`（`get_comments`）で、作業中の Issue のコメントを読む。`## Story` と `## Rules` の見出しがある最も新しいコメントを使う。無ければ、出力を保存したテストごとに `###` の節を立てる
-   - 出力: w-active が `.pecot/work/<Issue番号>/` に保存したファイルを Read ツールで読む。載せ方は [シナリオの実行方法](references/scenario-run.md) の「evidence の残し方」に従う
+   - 出力: w-active が `.pecot/work/<Issue番号>/` に保存したファイルを Read ツールで読む。PR を読む人が開けるよう、ファイルのパスでなく、コマンドと出力の中身を載せる。長い出力は `<details>` で包む
 4. [GitHub の操作](references/github-operations.md) の「PR の作成と更新」の手順で、`pr_check` に通してから PR を作成する
 5. 本文に収まらないログと 2 の画像を、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
 
@@ -81,9 +81,9 @@ CI の失敗を修正するのは 3 回までにする。超えたら状況を�
 最新の `review-findings` の `### 前回の指摘` の節で「修正済み」とされた F-NN は、採否を決めない。スレッドを resolve し、`review-resolution` の Applied に書く。
 
 ほかの指摘は、[レビューの指摘への対応](references/review-response.md) の順に対応する。採否を決めて修正し、スレッドを resolve して `review-resolution` を投稿する。
-修正がシナリオの対象に触れるときは、[シナリオの実行方法](references/scenario-run.md) も開く。Verified のログを載せ直すときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) も開く。
+Verified のログを載せ直すときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) も開く。
 
-修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、その作業ディレクトリで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。push する修正が無ければ、Step 6 へ進む。
+修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、そのブランチで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。push する修正が無ければ、Step 6 へ進む。
 
 ### Step 6: マージを待ち受けて片付ける
 

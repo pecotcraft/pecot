@@ -53,5 +53,3 @@ Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票す
 ```text
 https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
 ```
-
-手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

@@ -294,8 +294,6 @@
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
         "{workspaceRoot}/plugins/pecot-visual/.mcp.json",
-        "{projectRoot}/skills/w-active/references/issue-flow-rules.md",
-        "{projectRoot}/skills/w-active/references/scenario-run.md",
         "{projectRoot}/cli/bin/run-lint.sh",
         "{projectRoot}/project.json",
         "{workspaceRoot}/plugins/pecot-visual/cli/bin/run-lint.sh",

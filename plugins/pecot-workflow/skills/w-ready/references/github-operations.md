@@ -41,5 +41,3 @@ Step 4 の起票と、既存の Issue に前提を付けるときに読む。
 ```text
 https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
 ```
-
-手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

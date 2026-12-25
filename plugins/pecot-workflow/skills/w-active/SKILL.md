@@ -19,7 +19,7 @@ Ready のタスクへの着手を利用者に頼まれたとき、このスキ�
 
 ### Step 1: 着手するタスクを決める
 
-[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「セッションスコープ（着手前の条件）」を満たしてから着手する。引数に Issue があれば、その Issue を対象にする。
+引数に Issue があれば、その Issue を対象にする。
 
 無ければ、[ボードの現在の状態を読む](references/board-state.md) のとおりに pecot-workflow の MCP ツール `issue_judge` を呼び、着手できる Issue だけを番号とタイトルの表で示す。どれに着手するかは決定のカードで聞く。
 
@@ -48,7 +48,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 2. [clarify と計画のシナリオ](references/plan-clarify.md) の「clarify」に従い、Issue と依頼の曖昧な点を利用者に聞く
 3. テンプレートの規則と、同じページの「シナリオ」に従って計画を書く
 
-ほかのリポの変更が要るときは、[Issue/PR フロー基本ルール](references/issue-flow-rules.md) の「変更対象のリポジトリ限定（越境ガード）」に従う。
+変更するのは、Issue のリポのファイルだけにする。ほかのリポの変更が要るときは、そのリポへの起票を利用者に提案する。
 
 ### Step 5: 計画のレビュー
 
@@ -90,7 +90,8 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 1. カードの `Status` を、[GitHub の操作](references/github-operations.md) の「計画の承認の後の Status」のとおりに変更する
 2. 計画のとおりに実装し、シナリオを確かめる
    - コードのシナリオは、実装より前にテストを commit して失敗（Red）を確かめ、実装の後に同じテストのパス（Green）を確かめる。`.feature` への書き方は [clarify と計画のシナリオ](references/plan-clarify.md) の「`.feature` に写す」にある
-   - エージェントが指示として読む文書のシナリオは、[シナリオの実行方法](references/scenario-run.md) に従い、子の Claude Code で確かめる
+   - エージェントが指示として読む文書のシナリオは、変更した文書を読み込んだ子の Claude Code に、When の依頼を渡して確かめる
+   - GitHub など外から見えるものに書き込むシナリオは、プロジェクトの指示にあるテスト環境で実行する。指示に無ければ作業中のリポで実行し、作成したものの URL も保存する
    - コマンドと出力は、`session_start` の結果の `workDirectory` に保存する。w-pr が PR の Verified に載せる
 3. Issue の Artifacts に、同じリポの speckit の一式（`specs/NNN-*/`）があれば、この Issue のタスクを tasks.md で `[x]` にする
 4. Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する

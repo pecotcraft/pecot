@@ -50,7 +50,7 @@ pecot-workflow の MCP ツール `project_get`（`key: "aggregation_repo"`）で
 ### Step 5: Epic の題と本文を書く
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/epic` を読み、Epic のテンプレートのファイルを作る
-2. テンプレート冒頭コメントの `読者:`・`書き方:` に従い、frontmatter と本文を書く。題とカードの列は [Issue/PR フロー基本ルール](references/issue-flow-rules.md) のとおりにする
+2. テンプレート冒頭コメントの `読者:`・`書き方:` に従い、frontmatter と本文を書く。題は `[Epic]` で始め、カードの列は `Backlog` にする
 3. pecot-workflow の MCP ツール `issue_check` に通す
 
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで指定したときだけ、次のとおりにする。

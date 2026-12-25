@@ -49,7 +49,7 @@ tasks.md から、フェーズごとの題・目的・Tasks・Checkpoint・Indep
 2. テンプレート冒頭コメントの `読者:`・`書き方:` に従って本文を書く
    - tasks.md にある絵文字は除いて写す
    - Artifacts の `<owner/repo>:specs/<NNN-feature>/` は、Step 1 で確かめたディレクトリに置き換える。例は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「Artifacts の置き換えの例」にある
-3. frontmatter を書く。作成先のリポ・題の番号・前提の種類は [Issue/PR フロー基本ルール](references/issue-flow-rules.md)、Step 2 の前提の写し方は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「blocked_by への写し方」のとおりにする
+3. frontmatter を書く。作成先のリポ・題の番号・前提の種類は [起票の決まり](references/filing-rules.md)、Step 2 の前提の写し方は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「blocked_by への写し方」のとおりにする
 4. pecot-workflow の MCP ツール `issue_check` に、全フェーズを 1 回で通す。並びは Phase の順にし、前提にされるフェーズを先にする
 5. [GitHub の操作](references/github-operations.md) の「Issue を作る」の手順で、1 件ずつ書く。書いた Issue の番号で、後のフェーズの `{{issue:<key>}}` と `blocked_by` の key を置き換える
 

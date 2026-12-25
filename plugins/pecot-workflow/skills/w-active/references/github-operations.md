@@ -65,5 +65,3 @@ commit と push は、Issue に紐づくブランチで行う。push は、Step 
 ```text
 https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
 ```
-
-手元で動かすサーバには、`--toolsets all` と、URL と同じ値の `--features` を指定する。

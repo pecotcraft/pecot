@@ -17,13 +17,6 @@ Step 3 で、PR の本文に収まらないログと、結果のスクリーン�
 
 ### 画像を載せる
 
-PR を作成した後に、gh で載せる。本文の画像のパスは、アップロード後の URL に書き換わる。body.md は、画像と同じディレクトリに保存する。
-
-```bash
-gh pr view <PR番号> --json body -q .body > .playwright-mcp/body.md
-gh pr edit <PR番号> --body-file .playwright-mcp/body.md --attach .playwright-mcp/<名前>.png
-```
-
-`gh pr edit` が PR を引けずに止まったときは、pecot-workflow の MCP ツール `pr_attachment_create` を呼ぶ。`pr_ref` は PR の URL、`files` は画像のパスにする。本文の参照はそのまま残す。
+PR を作成した後に、pecot-workflow の MCP ツール `pr_attachment_create` を呼ぶ。`pr_ref` は PR の URL、`files` は画像のパスにする。本文の画像のパスは、アップロード後の URL に書き換わる。
 
 ツールが失敗したら、失敗の文を利用者に伝え、本文から画像の参照を外す。
