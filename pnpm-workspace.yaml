@@ -12,6 +12,8 @@ packages:
   - libs/workflow-core
   - libs/scenario-runs
   - libs/actions
+  - libs/ci
+  - .githooks
   - plugins/pecot-workflow
   - plugins/pecot-tools
   - plugins/pecot-visual
