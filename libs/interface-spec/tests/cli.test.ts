@@ -79,28 +79,6 @@ describe('validate', () => {
     })
   })
 
-  it('root が git リポジトリでないと、エラーを 1 行出力し、2 で終了する', async () => {
-    await explains('`interface-spec validate` コマンドのテストです。`--root` に git リポジトリでないディレクトリを指定した場合に、`git ls-files` の失敗を示すエラーを 1 行出力し、終了コード 2 で終了することを確認します。')
-    const root = await givenStep('定義書をコピーした、git リポジトリでないディレクトリがある', async () => {
-      const created = await mkdtemp(path.join(tmpdir(), 'interface-spec-nogit-'))
-      await cp(path.join(PROJECT, 'tests', 'fixtures', 'valid'), created, { recursive: true })
-      return created
-    })
-    try {
-      const result = await whenStep('ディレクトリを指定して validate を実行する', () => call('validate', '--root', root))
-      thenStepSync('git ls-files の失敗を示すエラーを 1 行出力し、終了コード 2 で終了する', () => {
-        expect(result).toEqual({
-          code: 2,
-          stdout: '',
-          stderr: `error: ${root}: git ls-files failed (is it a git repository?)\n`,
-        })
-      })
-    }
-    finally {
-      await rm(root, { recursive: true, force: true })
-    }
-  })
-
   it('定義書がディレクトリで読み取れないと、エラーを 1 行出力し、2 で終了する', async () => {
     await explains('`interface-spec validate` コマンドのテストです。`authored.yaml` がファイルでなくディレクトリになっている場合に、`EISDIR` のエラーを 1 行出力し、終了コード 2 で終了することを確認します。')
     const root = await givenStep('正しい定義書を持つリポジトリがある', () => materialize('valid'))

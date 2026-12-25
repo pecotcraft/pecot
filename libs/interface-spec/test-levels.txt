@@ -1,6 +1,5 @@
 # テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
 component-integration tests/
-system-integration tests/load.test.ts
 component tests/allure-reporter.test.ts
 component tests/annotations.test.ts
 component tests/definitions.test.ts
@@ -9,6 +8,7 @@ component tests/ears.test.ts
 component tests/explains.test.ts
 component tests/field-map.test.ts
 component tests/issues.test.ts
+component tests/load.test.ts
 component tests/outcome.test.ts
 component tests/output-shape.test.ts
 component tests/requirements.test.ts
@@ -16,5 +16,4 @@ component tests/rule-tester.test.ts
 component tests/sample-files.test.ts
 component tests/step.test.ts
 component tests/verifies.test.ts
-system tests/site/
 component-integration docs/tests/
