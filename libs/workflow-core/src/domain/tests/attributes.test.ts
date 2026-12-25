@@ -260,8 +260,8 @@ describe('validateAttributes', () => {
   })
 
   it.for([
-    { name: 'pecot-status', hint: 'move the issue with projects_write (method update_project_item) after board_check' },
-    { name: 'Status', hint: 'move the issue with projects_write (method update_project_item) after board_check' },
+    { name: 'pecot-status', hint: 'move the issue with projects_write (method update_project_item)' },
+    { name: 'Status', hint: 'move the issue with projects_write (method update_project_item)' },
   ])('ボードの列 $name は、projects_write を案内して read_only_attribute にする', async ({ name, hint }) => {
     await explains(`ボードの列を属性として指定した場合のテストです。${name}は書き込めないため、\`read_only_attribute\` のエラーを返し、\`projects_write\` で移動するよう案内することを確認します。`)
     const inputs = givenStepSync(`ボードの列 ${name} に値 Ready を指定する入力がある`, () => [{ name, value: 'Ready' }])

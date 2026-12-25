@@ -203,7 +203,7 @@ function unsupportedDefinition(name: string, source: AttributeSource, githubType
 
 /**
 ボードのフィールドの定義。Issue の機能を写すフィールドと Issue field を写したフィールドは、別の source で出すので undefined。
-pecot の進行の欄（設定の id で見分ける）と組み込みの Status は、board_check の後の projects_write で動かすので書けない
+pecot の進行の欄（設定の id で見分ける）と組み込みの Status は、projects_write で変更するので書けない
 */
 export function projectFieldDefinition(field: Readonly<ProjectFieldShape>, workflowFieldId: string): AttributeDefinition | undefined {
   if (field.isIssueField || BUILTIN_PROJECT_FIELD_TYPES.has(field.dataType)) return undefined
@@ -433,7 +433,7 @@ function resolveDefinition(definitions: readonly AttributeDefinition[], input: R
 function readOnlyHint(definition: Readonly<AttributeDefinition>): string {
   if (definition.kind === 'issue_ref') return 'set the parent with parent_owner, parent_repo and parent_issue_number, written by issue_write or sub_issue_write'
   if (definition.kind === 'issue_refs') return 'change blocked_by with issue_dependency_write after issue_dependency_check'
-  return 'move the issue with projects_write (method update_project_item) after board_check'
+  return 'move the issue with projects_write (method update_project_item)'
 }
 
 // 書けない理由のうち、値を見ずに分かるもの

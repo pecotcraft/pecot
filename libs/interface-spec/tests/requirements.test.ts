@@ -138,14 +138,14 @@ describe('buildRequirements', () => {
   it('Feature の名前が 2 つの主題に当たると、要件にせず、2 つの主題を示す問題を返す', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が MCP のツールとスキルの両方に当たる場合に、2 つの主題を並べた問題を 1 件返すことを確認します。')
     const subjects = givenStepSync('同じ名前の MCP のツールとスキルがある', (): Subject[] => [
-      { kind: 'item', product: 'pecot-workflow', name: 'board_check', label: 'MCP tool' },
-      { kind: 'skill', product: 'pecot-workflow', name: 'board_check', label: 'skill' },
+      { kind: 'item', product: 'pecot-workflow', name: 'issue_check', label: 'MCP tool' },
+      { kind: 'skill', product: 'pecot-workflow', name: 'issue_check', label: 'skill' },
     ])
-    const result = whenStepSync('要件を集める', () => buildRequirements([file('plugins/pecot-workflow/features/b.feature', ['@req-a-001'], 'board_check')], subjects))
+    const result = whenStepSync('要件を集める', () => buildRequirements([file('plugins/pecot-workflow/features/b.feature', ['@req-a-001'], 'issue_check')], subjects))
     thenStepSync('要件を返さず、2 つの主題を並べた問題を返す', () => {
       expect(result).toEqual({
         requirements: [],
-        problems: ['plugins/pecot-workflow/features/b.feature:4: Feature \'board_check\' of requirement \'@req-a-001\' names 2 subjects: MCP tool \'board_check\' of pecot-workflow, skill \'board_check\' of pecot-workflow'],
+        problems: ['plugins/pecot-workflow/features/b.feature:4: Feature \'issue_check\' of requirement \'@req-a-001\' names 2 subjects: MCP tool \'issue_check\' of pecot-workflow, skill \'issue_check\' of pecot-workflow'],
       })
     })
   })

@@ -30,7 +30,6 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'project_get',
   'project_check',
   'project_activate',
-  'board_check',
   'branch_check',
   'session_start',
   'session_show',

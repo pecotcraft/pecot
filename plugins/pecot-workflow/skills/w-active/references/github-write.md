@@ -8,13 +8,13 @@ Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
 - [github-ops で書く](#github-ops-で書く)
 - [公式の MCP をつなぐ](#公式の-mcp-をつなぐ)
 
-スキルは GitHub の公式の MCP のツールで読み書きする。値を書き込む前に、pecot-workflow のチェックのツールに通す。
+スキルは GitHub の公式の MCP のツールで読み書きする。次の表の「事前のチェック」にツールがある値は、書き込む前に、そのツールに通す。
 チェックのツールは書き込みのツールに渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を受け取り、pecot の決まりに合うかを返す。`problems` が空なら、同じ値をそのまま書き込みのツールに渡す。
 公式の MCP に書き込みのツールが無い操作は、`pecot-github-ops.yml` の operation で書き込む。起動と結果の読み方は [github-ops で書く](#github-ops-で書く) にある。
 
 | 書くもの | 事前のチェック | 書き込み手段 |
 |---|---|---|
-| 着手・PR の作成など、その他の列の移動 | `board_check` | `projects_write`（`update_project_item`） |
+| 着手・PR の作成など、その他の列と `Status` の変更 | — | `projects_write`（`update_project_item`） |
 | Issue にリンクしたブランチ（作業を開始する） | `branch_check` | github-ops の `link-branch` |
 
 公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・pecot-actions のワークフローのサーバ）で接続の名前が違っても、ツール名で指す。
@@ -22,9 +22,15 @@ Step 3 のブランチ作成と、Step 10・11 のカードの移動で読む。
 
 ## ステータスを変更する
 
-1. ボードの owner と番号を pecot-workflow の `project_list` で読む。`projects_list` で、ボードの欄（`list_project_fields`）と、動かす Issue のカード（`list_project_items`）を読む。`Ready`・`Blocked` へカードを動かすときは、Issue と前提も読む（`issue_read`・`issue_dependency_read`）
-2. `board_check` に、`update_project_item` に渡すのと同じ値と、読んだ結果を渡す
-3. `projects_write` の `update_project_item` で書き込む。カードがボードに無いときは、先に `add_project_item` で足す
+1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる
+2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
+3. エラーが返ったら、次の表のとおりに進む
+
+   | エラー | 進め方 |
+   |---|---|
+   | Issue のカードがボードに無い（`item_not_in_project`） | 1 で選んだボードに `add_project_item` で追加し、2 と同じ値でもう一度書き込む |
+   | `Status` の選択肢がボードに無い（`option_not_found`） | 変更せずに、次の作業へ進む |
+   | ほかのエラー | エラーの内容を利用者に示して止まる |
 
 ## 作業を始める
 
@@ -66,7 +72,7 @@ push は承認を取ってから行う。Step 10 の計画の承認の決定の�
    - `closed_by_pull_requests` が無いときは、`list_pull_requests` で、Issue に紐づくブランチの開いた PR を読んで決める
    - `references` に `OPEN` の PR が無く、`total_count` が `references` の件数より多いときも、`list_pull_requests` で読んで決める
    - `list_pull_requests` には、`head` に `<owner>:<Issue に紐づくブランチ>`、`state` に `open` を渡す
-3. [ステータスを変更する](#ステータスを変更する) の手順で書き込む。ボードに値が無ければ、書かずに進む
+3. [ステータスを変更する](#ステータスを変更する) の手順で書き込む
 
 ## github-ops で書く
 
