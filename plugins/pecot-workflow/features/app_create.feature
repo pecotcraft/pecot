@@ -50,6 +50,30 @@ Feature: app_create
       Then `kohei/x` の Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される
       And `kohei/x` の Actions に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される
 
+    @system
+    Scenario: 組織の 2 つのリポを指定すると、組織の secret と variable に鍵が登録される
+      Given 組織 acme が有料のプランで、利用者の gh のログインが acme の owner になっている
+      And 組織 acme とリポ `acme/a`・`acme/b` に `PECOT_WORKFLOW_APP_*` が登録されていない
+      When エージェントが次の入力で `app_create` を呼び出し、利用者が作成画面で App を作成する
+        """
+        {"repos": ["acme/a", "acme/b"], "owner_type": "organization"}
+        """
+      Then 組織 acme の Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
+      And 組織 acme の Actions に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
+      And 組織の鍵の公開先が `acme/a`・`acme/b` になる
+      And secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` に登録される値を、登録先の鍵で復号すると、App の秘密鍵と一致する
+
+    @system
+    Scenario: 個人のアカウントのリポを指定すると、リポの secret と variable に鍵が登録される
+      Given 利用者の gh のログインがリポ `kohei/x` の admin で、`kohei/x` に `PECOT_WORKFLOW_APP_*` が登録されていない
+      When エージェントが次の入力で `app_create` を呼び出し、利用者が作成画面で App を作成する
+        """
+        {"repos": ["kohei/x"], "owner_type": "user"}
+        """
+      Then `kohei/x` の Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される
+      And `kohei/x` の Actions に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される
+      And secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` に登録される値を、登録先の鍵で復号すると、App の秘密鍵と一致する
+
   @req-app_create-003
   Rule: app_create は、gh を実行せずに、GitHub の REST API で variable と secret を登録する
 
@@ -123,6 +147,18 @@ Feature: app_create
         """
       Then `acme/a` と `acme/b` の Actions に、鍵が 1 組ずつ登録される
       And 組織 acme の Actions に、鍵は登録されない
+
+    @system-integration @github
+    Scenario: registration に repository を指定すると、GitHub のリポの secret と variable に鍵が登録される
+      Given テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      And GitHub の作成画面で App を作成すると、GitHub がテスト用の App の鍵を返す
+      When エージェントが次の入力で `app_create` を呼び出し、利用者が作成画面で App を作成する
+        """
+        {"repos": ["$PECOT_SANDBOX_REPOSITORY"], "owner_type": "organization", "registration": "repository"}
+        """
+      Then テスト環境のリポの Actions に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY`  が登録される
+      And テスト環境のリポの Actions に、App の client ID を値に持つ variable `PECOT_WORKFLOW_APP_CLIENT_ID` が登録される
+      And 結果の `structuredContent` の `registered` が 1 件になる
 
   @req-app_create-006
   Rule: `app_create` は、App の秘密鍵を結果に出力せず、暗号化した値だけを GitHub に送信する
@@ -300,6 +336,27 @@ Feature: app_create
         """
       Then 鍵は登録されず、結果の `kind` が `github-api`、問題の `code` が `conversion-failed` になる
       And 問題の `message` に、App を削除する設定画面 `https://github.com/organizations/acme/settings/apps` が記載される
+
+    @system
+    Scenario: GitHub が一時コードを 404 で拒否すると、鍵を登録せずに conversion-failed を返す
+      Given 利用者の gh のログインが組織 acme の owner で、組織 acme とリポ `acme/a` に `PECOT_WORKFLOW_APP_*` が登録されていない
+      And GitHub が、一時コードの交換に 404 を返す
+      When エージェントが次の入力で `app_create` を呼び出し、利用者が作成画面で App を作成する
+        """
+        {"repos": ["acme/a"], "owner_type": "organization"}
+        """
+      Then 結果の `isError` が true で、`kind` が `github-api`、問題の `code` が `conversion-failed` になる
+      And 組織 acme とリポ `acme/a` の Actions に、鍵は登録されない
+
+    @system-integration @github
+    Scenario: 無効な一時コードを GitHub に送信すると、鍵を登録せずに conversion-failed を返す
+      Given テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When エージェントが次の入力で `app_create` を呼び出し、無効な一時コードのリダイレクトが、ブラウザから届く
+        """
+        {"repos": ["$PECOT_SANDBOX_REPOSITORY"], "owner_type": "organization", "registration": "repository"}
+        """
+      Then 結果の `isError` が true で、`kind` が `github-api`、問題の `code` が `conversion-failed` になる
+      And テスト環境のリポの Actions に、鍵は登録されない
 
   @req-app_create-012
   Rule: `app_create` は、App の作成の後に鍵の登録に失敗すると、鍵の登録が完了した登録先と、残りの登録先に鍵を登録する方法をエラーで返す
