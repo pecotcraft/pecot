@@ -1326,7 +1326,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/text-rules/index.ts", _HOOK_CHECKS),
             (
                 "libs/ci/bin/run-affected-tests.sh",
-                {"ci:test-lib", "ci:test-nx-cache", "ci:test-features"},
+                {"ci:test-lib", "ci:test-features"},
             ),
             ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
             # 新しいテストのファイルは tests/test_*.py の glob で test-repo に届く。自分のテストスイートの入力にも載る。

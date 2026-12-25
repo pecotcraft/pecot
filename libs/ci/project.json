@@ -47,9 +47,7 @@
         "{projectRoot}/tests/test_nx_task_cache.py",
         {
           "runtime": "git ls-files -- plugins/pecot-visual/assets/slidev/deck-lint.config.js plugins/pecot-visual/assets/slidev/deck-lint.env.config.js plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/index.ts plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/lib/schema-validator.ts plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/references/plain.yaml | git hash-object --stdin"
-        },
-        "{projectRoot}/bin/run-affected-tests.sh",
-        "{projectRoot}/bin/run-affected-lint.sh"
+        }
       ],
       "outputs": [
         "{projectRoot}/test-results/test-nx-cache/allure-results"
@@ -63,7 +61,7 @@
         }
       ],
       "metadata": {
-        "description": "実 nx の graph と、フィクスチャでのキャッシュの再利用を確かめる。実リポの特定のファイルの実在は runtime 入力で見る。それ以外の実リポのファイルを読む確認は入力に無い。"
+        "description": "実 nx の graph で、各 target の入力の宣言を確かめる。実リポの特定のファイルの実在は runtime 入力で見る。それ以外の実リポのファイルを読む確認は入力に無い。"
       },
       "options": {
         "command": "libs/ci/bin/run-pytest.sh libs/ci/tests/test_nx_task_cache.py",
