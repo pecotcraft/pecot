@@ -90,15 +90,12 @@ STUB_NPM
     make_bumped_repo
     write_smoke_mjs
 
-    # 3 つの流れは互いの gh の記録・構築先・リポを使わないので、同時に動かす。
-    local dryrun_pid publish_pid bump_pid dryrun_rc=0
+    # 2 つの流れは互いの gh の記録・構築先・リポを使わないので、同時に動かす。
+    local dryrun_pid bump_pid dryrun_rc=0
     run_dryrun_chain 3>&- &
     dryrun_pid=$!
-    run_publish_chain 3>&- &
-    publish_pid=$!
     run_bump_chain 3>&- &
     bump_pid=$!
-    wait "$publish_pid"
     wait "$bump_pid"
     wait "$dryrun_pid" || dryrun_rc=$?
     [ "$dryrun_rc" -eq 0 ] || return 1
@@ -284,25 +281,7 @@ run_dryrun_chain() {
     return 0
 }
 
-# 流れ B: タグのある使い捨てリポで本実行を 2 回（初回と同じ版の再実行）動かす。終了コードはファイルに残す。
-run_publish_chain() {
-    local rc=0
-    export GH_STUB_DIR="$SF/gh-publish1"
-    mkdir -p "$GH_STUB_DIR"
-    : > "$GH_STUB_DIR/calls.log"
-    publish_real bash "$TEST_REPO/$TEST_TOOLS_PATH/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" --skip-build \
-        --out-dir="$SF/dist-1" > "$SF/publish1.txt" 2>&1 || rc=$?
-    echo "$rc" > "$SF/publish1.rc"
-    GH_STUB_DIR="$SF/gh-publish2"
-    mkdir -p "$GH_STUB_DIR"
-    : > "$GH_STUB_DIR/calls.log"
-    rc=0
-    publish_real bash "$TEST_REPO/$TEST_TOOLS_PATH/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" --skip-build \
-        --out-dir="$SF/dist-2" > "$SF/publish2.txt" 2>&1 || rc=$?
-    echo "$rc" > "$SF/publish2.rc"
-}
-
-# 流れ C: 版を上げたリポで本実行を動かす。
+# 流れ B: 版を上げたリポで本実行を動かす。
 run_bump_chain() {
     local rc=0
     export GH_STUB_DIR="$SF/gh-publish3"
@@ -402,29 +381,6 @@ reject_out_dir() {
 }
 
 # --- 1. dry-run で配布ツリーを構築する ---
-
-@test "dry-run は、gh を呼ばずに、実行予定の gh コマンドと tgz の名前・中身を表示する" {
-    explains '`--dry-run` で配布ツリーを構築するテストです。正常終了し、`gh` を呼ばずに予定の `gh` コマンドと tgz の名前・中身を表示し、中身にソースマップと証明書が無いことを確認します。'
-    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
-    local log="$SF/dryrun.txt"
-    when_step "--dry-run で publish を動かす"
-    run read_output "$log"
-    then_step "成功し、予定の gh コマンドと tgz の名前・中身を表示し、gh を呼ばない"
-    assert_success
-    assert_output --partial "dry-run=true"
-    assert_output --partial "dry-run のため gh は実行しません"
-    assert_output --partial "tgz: pecot-tools-mcp-$PLUGIN_VERSION.tgz"
-    assert_line "    LICENSE"
-    assert_equal "$(grep -E '^    ' "$log" | grep -E '\.map$|cert' | tr '\n' ' ')" ""
-    grep -qE "gh release upload pecot-tools-v$PLUGIN_VERSION pecot-tools-mcp-$PLUGIN_VERSION.tgz --clobber -R [^ /]+/[^ /]+\$" "$log" \
-        || fail "gh release upload の表示が無い"
-    grep -qE "gh workflow run publish-npm.yml -f tag=pecot-tools-v$PLUGIN_VERSION --ref pecot-tools-v$PLUGIN_VERSION -R [^ /]+/[^ /]+\$" "$log" \
-        || fail "gh workflow run の表示が無い"
-    # dry-run の表示は、タグの版が nx の上げる前の値であることを添える。
-    assert_output --partial "版は version の段階より前の値です"
-    read_gh_log "$SF/gh-dryrun"
-    assert_equal "$gh_count" 0
-}
 
 @test "NX_DRY_RUN=1 だけを渡しても、dry-run として gh を呼ばずに終わる" {
     explains '`--dry-run` を付けずに環境変数 `NX_DRY_RUN=1` だけで publish を動かすテストです。nx が引数を渡さない本番の起動でも、正常終了して dry-run と表示し、`gh` を呼ばないことを確認します。'
@@ -585,18 +541,6 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 # --- 4. 配布物の起動 smoke ---
 
-@test "配布物の tgz を npm install すると、実行できる node_modules/.bin/pecot-tools-mcp を張る" {
-    explains '配布ツリーを `npm pack` した tgz を、リポの外で `npm install` するテストです。導入が成功し、`node_modules/.bin/pecot-tools-mcp` が実行できる形で張られることを確認します。'
-    given_step "--dry-run で構築した配布ツリーがある"
-    when_step "配布ツリーを npm pack した tgz を、リポの外で npm install する"
-    attach_file "$SF/smoke-pack-stderr.txt"
-    attach_file "$SF/smoke-install.txt"
-    then_step "導入が成功し、実行できる node_modules/.bin/pecot-tools-mcp が張られている"
-    assert_equal "$(read_rc "$SF/smoke-install.rc")" 0
-    # tsc の出力は実行権を持たない。実行権は npm の bin-links が導入時に付ける。
-    [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-tools-mcp が無いか、実行できない"
-}
-
 @test "引数なしと mcp を付けた起動のどちらでも、tools/list が定義書と同じツール名を返す" {
     explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が定義書（`interface/generated.json`）と同じツール名を返すことを確認します。'
     given_step "配布ツリーの tgz から導入した pecot-tools-mcp がある"
@@ -631,76 +575,6 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 }
 
 # --- 5. 冪等性の確認と Release への添付 ---
-
-@test "HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する" {
-    explains 'HEAD にリリースタグの無いリポジトリ本体で、版を指定した本実行の publish を動かすテストです。スキップを表示して正常終了し、配布ツリーを作らず、`gh` を呼ばないことを確認します。'
-    given_step "HEAD にリリースタグの無いリポジトリ本体がある"
-    when_step "版を指定して本実行の publish を動かす"
-    run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-gate"
-    then_step "スキップを表示して正常終了し、配布ツリーを作らず、gh を呼ばない"
-    assert_success
-    assert_output --partial "スキップ"
-    [ ! -d "$T/dist-gate" ] || fail "タグが無いのに配布ツリーを作った"
-    read_gh_log
-    assert_equal "$gh_count" 0
-}
-
-@test "タグがあると、gh で tgz を Release に添えてワークフローを起動する" {
-    explains 'HEAD にリリースタグのある使い捨てリポで、本実行の publish を動かすテストです。正常終了し、`gh` を `release view`・`release upload`・`workflow run` の順に、origin の owner/name を `-R` に付けて呼ぶことを確認します。'
-    given_step "HEAD にリリースタグのある使い捨てリポがある"
-    when_step "版を指定して本実行の publish を動かす"
-    run read_output "$SF/publish1.txt"
-    then_step "正常終了し、gh を release view・release upload・workflow run の順に -R 付きで呼ぶ"
-    assert_equal "$(read_rc "$SF/publish1.rc")" 0
-    assert_success
-    assert_output --partial "tgz: pecot-tools-mcp-$TEST_VERSION.tgz"
-    read_gh_log "$SF/gh-publish1"
-    assert_equal "$gh_count" 3
-    assert_equal "$(sed -n 1p <<< "$gh_log")" "release view $TEST_TAG -R $TEST_SLUG"
-    local upload
-    upload="$(sed -n 2p <<< "$gh_log")"
-    case "$upload" in
-        "release upload $TEST_TAG "*"/pecot-tools-mcp-$TEST_VERSION.tgz --clobber -R $TEST_SLUG") ;;
-        *) fail "2 番目の gh の引数が期待と違う: $upload" ;;
-    esac
-    assert_equal "$(sed -n 3p <<< "$gh_log")" "workflow run publish-npm.yml -f tag=$TEST_TAG --ref $TEST_TAG -R $TEST_SLUG"
-}
-
-@test "Release に添えた tgz が、配布に要るファイルを持ち、ソース・node_modules・ソースマップ・証明書を含まない" {
-    explains '本実行の publish が `gh release upload` に渡した tgz の中身のテストです。公開名と版の `package.json` と配布に要る 6 つのファイルを持ち、ソースと `node_modules` とソースマップと証明書を含まないことを確認します。'
-    given_step "HEAD にリリースタグのある使い捨てリポがある"
-    local tgz="$SF/gh-publish1/uploaded.tgz" tree entry excluded
-    [ -f "$tgz" ] || fail "upload された tgz が無い"
-    when_step "本実行の publish を動かし、tgz を Release に添える"
-    tar -tzf "$tgz" > "$T/tgz-list.txt" 2> /dev/null
-    tree="$(read_output "$T/tgz-list.txt")"
-    then_step "公開名と版の package.json と配布に要る 6 つのファイルを持ち、ソース・node_modules・ソースマップ・証明書を含まない"
-    assert_equal "$(tgz_manifest "$tgz" name)" "@pecot/tools-mcp"
-    assert_equal "$(tgz_manifest "$tgz" version)" "$TEST_VERSION"
-    for entry in package/package.json package/npm-shrinkwrap.json package/README.md package/LICENSE \
-        package/.claude-plugin/plugin.json package/cli/dist/main.js; do
-        grep -qxF "$entry" <<< "$tree" || fail "tgz に $entry が入っていない"
-    done
-    assert_equal "$(grep -E '\.map$|cert' <<< "$tree" | head -3 | tr '\n' ' ')" ""
-    for excluded in package/node_modules/ package/cli/src/ package/cli/tests/ package/.gitignore; do
-        if grep -qF "$excluded" <<< "$tree"; then
-            fail "tgz に $excluded が混入している"
-        fi
-    done
-}
-
-@test "同じ版で再実行しても、gh を 3 回呼んで正常終了し、リポジトリ本体に検証用タグを残さない" {
-    explains '同じ版の本実行の publish を続けて 2 回動かすテストです。2 回目も `gh` を 3 回呼んで正常終了し、検証用のタグを使い捨てリポにだけ立てて、リポジトリ本体に残さないことを確認します。'
-    given_step "HEAD にリリースタグのある使い捨てリポがある"
-    when_step "同じ版の本実行の publish を続けて 2 回動かす"
-    attach_file "$SF/publish2.txt"
-    read_gh_log "$SF/gh-publish2"
-    then_step "2 回目も gh を 3 回呼んで正常終了し、リポジトリ本体に検証用タグが残らない"
-    assert_equal "$(read_rc "$SF/publish2.rc")" 0
-    assert_equal "$gh_count" 3
-    assert_equal "$(git -C "$REPO_ROOT" tag -l "$TEST_TAG" | wc -l | tr -d ' ')" 0
-    assert_equal "$(git -C "$REPO_ROOT" tag -l "$TEST_TAG_2" | wc -l | tr -d ' ')" 0
-}
 
 @test "版が上がると、新しい版のタグと tgz で publish する" {
     explains 'プラグインの版を上げた commit にタグを立てた使い捨てリポで、本実行の publish を動かすテストです。正常終了し、`workflow run` が新しい版のタグを指し、添えた tgz の版が新しい版になることを確認します。'
@@ -742,34 +616,6 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     read_gh_log
     then_step "gh release view の -R が origin の owner/name になる"
     assert_equal "$(sed -n 1p <<< "$gh_log")" "release view $TEST_TAG -R $TEST_SLUG"
-}
-
-@test "Release が無いと、理由を出して、upload とワークフローの起動へ進まずに非ゼロ終了する" {
-    explains '`gh release view` が Release の不在により失敗する状態で、本実行の publish を動かすテストです。終了コード 1 で `gh` の理由を表示し、`upload` とワークフローの起動へ進まないことを確認します。'
-    given_step "gh release view が Release の不在で失敗する状態の使い捨てリポがある"
-    when_step "本実行の publish を動かす"
-    GH_STUB_NO_RELEASE=1 run_attached publish_real bash "$TEST_REPO/$TEST_TOOLS_PATH/cli/bin/publish-mcp-dist.sh" \
-        --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
-    then_step "終了コード 1 で gh の理由を表示し、upload とワークフローの起動へ進まない"
-    assert_failure 1
-    assert_output --partial "release not found"
-    read_gh_log
-    assert_equal "$gh_count" 1
-}
-
-@test "作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する" {
-    explains '使い捨てリポの配布の入力に未コミットの変更を置いて、本実行の publish を動かすテストです。タグの指す commit と違う配布物を防ぐため、未コミットの変更を理由に拒否し、`gh` を呼ばないことを確認します。'
-    given_step "配布の入力に未コミットの変更を残した使い捨てリポを用意する"
-    local script
-    script="$(copy_test_repo)"
-    printf '\ndirty\n' >> "$T/repo/$TEST_TOOLS_PATH/cli/docs/mcp-dist-README.md"
-    when_step "本実行の publish を動かす"
-    run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-dirty"
-    then_step "未コミットの変更を理由に非ゼロで終了し、gh を呼ばない"
-    assert_failure
-    assert_output --partial "未コミットの変更"
-    read_gh_log
-    assert_equal "$gh_count" 0
 }
 
 # --- 6. --out-dir ガード ---

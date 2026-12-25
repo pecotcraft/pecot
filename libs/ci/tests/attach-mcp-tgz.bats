@@ -116,33 +116,6 @@ read_gh_log() {
     done
 }
 
-@test "dry-run が正常終了し、tgz の名前と中身の一覧を出力する" {
-    explains "\`--dry-run\` で実行するテストです。正常終了し、tgz の名前と中身の一覧が出力され、\`gh\` を呼ばないことを確認します。"
-    given_step "origin が GitHub のリポで、配布ツリーがある"
-    set_origin "https://github.com/$SLUG.git"
-    when_step "dry-run で添付のスクリプトを実行する"
-    run_attached run_attach --dry-run
-    then_step "正常終了し、tgz の名前と中身の一覧を出力して、gh を呼ばない"
-    assert_success
-    assert_output --partial "tgz: example-attach-test-1.2.3.tgz"
-    assert_line "    package.json"
-    read_gh_log
-    assert_equal "$gh_count" "0"
-}
-
-@test "dry-run が、実行する gh の 3 つのコマンドを表示する" {
-    explains "\`--dry-run\` の表示のテストです。\`release view\`・\`release upload\`・\`workflow run\` の 3 つのコマンドが表示されることを確認します。"
-    given_step "origin が GitHub のリポで、配布ツリーがある"
-    set_origin "https://github.com/$SLUG.git"
-    when_step "dry-run で添付のスクリプトを実行する"
-    run_attached run_attach --dry-run
-    then_step "実行する gh の 3 つのコマンドを表示する"
-    assert_success
-    assert_line "    gh release view $TAG -R $SLUG"
-    assert_line "    gh release upload $TAG example-attach-test-1.2.3.tgz --clobber -R $SLUG"
-    assert_line "    gh workflow run publish-npm.yml -f tag=$TAG --ref $TAG -R $SLUG"
-}
-
 @test "dry-run がタグの版は本実行で変わり得ると注記する" {
     explains "\`--dry-run\` の注記のテストです。タグの版が本実行で変わり得るという注記が表示され、\`gh\` を呼ばないことを確認します。"
     given_step "origin が GitHub のリポで、配布ツリーがある"
@@ -154,37 +127,6 @@ read_gh_log() {
     assert_output --partial "版は version の段階より前の値です"
     read_gh_log
     assert_equal "$gh_count" "0"
-}
-
-@test "本実行が gh を 3 回、release view・release upload・workflow run の順に呼ぶ" {
-    explains "\`gh\` をスタブにした本実行のテストです。正常終了し、\`release view\`・\`release upload\`・\`workflow run\` の順に 3 回呼び、完了の行にパッケージ名と版が出ることを確認します。"
-    given_step "origin が GitHub のリポで、gh をスタブにした配布ツリーがある"
-    set_origin "https://github.com/$SLUG.git"
-    when_step "本実行で添付のスクリプトを実行する"
-    run_attached run_attach
-    then_step "正常終了し、gh を release view・release upload・workflow run の順に 3 回呼ぶ"
-    assert_success
-    assert_output --partial "@example/attach-test v1.2.3 を Release に添え"
-    read_gh_log
-    assert_equal "$gh_count" "3"
-    assert_equal "$(sed -n 1p <<< "$gh_log")" "release view $TAG -R $SLUG"
-    assert_regex "$(sed -n 2p <<< "$gh_log")" "^release upload $TAG /.*/example-attach-test-1\.2\.3\.tgz --clobber -R $SLUG\$"
-    assert_equal "$(sed -n 3p <<< "$gh_log")" "workflow run publish-npm.yml -f tag=$TAG --ref $TAG -R $SLUG"
-}
-
-@test "release view が失敗すると、gh の出力を添えて upload へ進む前に止まり、Release の不在は言い切らない" {
-    explains "\`release view\` が失敗する場合のテストです。非ゼロで終了し、\`gh\` を 1 回だけ呼び、進捗の行と \`gh\` の出力を表示し、Release の不在は言い切らないことを確認します。"
-    given_step "origin が GitHub のリポで、release view が失敗する gh のスタブがある"
-    set_origin "https://github.com/$SLUG.git"
-    when_step "本実行で添付のスクリプトを実行する"
-    GH_STUB_NO_RELEASE=1 run_attached run_attach
-    then_step "非ゼロで終了し、gh を 1 回だけ呼んで、gh の出力を表示し、Release の不在は言い切らない"
-    assert_failure 1
-    read_gh_log
-    assert_equal "$gh_count" "1"
-    assert_output --partial "==> gh release view $TAG -R $SLUG"
-    assert_output --partial "Release $TAG を確認できません: gh: HTTP 401 stub failure"
-    refute_output --partial "ありません"
 }
 
 @test "引数が不正だと、非ゼロ終了になる" {

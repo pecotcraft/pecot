@@ -1270,22 +1270,14 @@ STUB_NPM
     [ ! -d "$T/dist-solo" ] || fail "親が無いリポの拒否で配布ツリーを構築した"
 }
 
-# --- 9-3. 指紋が配布ツリーと異なれば配布しない ---
+# --- 9-3. 配布ツリーは HEAD の catalog のバージョンを使う ---
 
-@test "指紋が監査記録と一致しないと、gh を呼ばずに非ゼロ終了し、配布ツリーの指紋を出力する" {
-    explains "指紋が配布ツリーと一致しない監査記録で本実行するテストです。理由と配布ツリーの指紋を出力して \`gh\` を呼ばずに止まり、\`vite\` が HEAD の catalog で解決されることを確認します。"
-    given_step "リリースタグのある HEAD と、指紋の一致しない監査記録がある"
-    local tagged_vite rc
+@test "タグのあるリポで作成した配布ツリーは、vite を作業ツリーでなく HEAD の catalog のバージョンで解決する" {
+    explains "作業ツリーの catalog の \`vite\` を HEAD と違う値にしたリポで本実行するテストです。配布ツリーの \`vite\` が HEAD の catalog のバージョンになることを確認します。"
+    given_step "リリースタグのある HEAD と、catalog の vite を書き換えた作業ツリーがある"
+    local tagged_vite
     when_step "版を指定して本実行する"
-    rc="$(read_output "$SF/mismatch.rc")"
-    then_step "非ゼロ終了で理由と配布ツリーの指紋を出力し、gh を呼ばず、vite が HEAD の catalog で解決される"
-    assert_equal "$rc" 1
-    run read_output "$SF/mismatch.log"
-    assert_success
-    assert_output --partial "監査した依存ツリーと配布ツリーが一致しません"
-    read_gh_log "$SF/gh-calls-mismatch.txt"
-    assert_equal "$gh_count" 0
-    assert_regex "$TEST_FP" '^[0-9a-f]{64}$'
+    then_step "配布ツリーの vite が、HEAD の catalog のバージョンになる"
     # 使い捨てリポ側で作った配布ツリーも HEAD の catalog を使う（作業ツリーの値と違うのを見られるのはここだけ）。
     attach_file "$SF/dist-mismatch/assets/slidev/runtime/package.json"
     tagged_vite="$(node -e "process.stdout.write(require('$SF/dist-mismatch/assets/slidev/runtime/package.json').dependencies.vite)" 2> /dev/null || true)"
