@@ -17,8 +17,11 @@ const TRACKED_SOURCE = 'plugins/pecot-workflow/cli/core/session.py'
 const UNTRACKED_SOURCE = 'plugins/pecot-workflow/cli/core/unlisted.py'
 const LIBRARY_SOURCE = 'libs/core/src/auth.ts'
 const UNLISTED = 'UNLISTED'
+const UNTRACKED_TEST = 'plugins/pecot-workflow/cli/tests/test_unlisted.py'
+const TEST_GLOB = 'cli/tests/*.py'
+const UNDEFINED_ID = 'PW-UNLISTED-99'
 
-const pluginSchema = z.object({ sources: z.array(z.string()) }).loose()
+const pluginSchema = z.object({ sources: z.array(z.string()), tests: z.array(z.string()) }).loose()
 const targetsSchema = z.object({ plugins: z.record(z.string(), pluginSchema) }).loose()
 
 function git(root: string, arguments_: readonly string[]): void {
@@ -44,6 +47,17 @@ function addSourceGlob(world: RequirementsWorld, glob: string): void {
   plugin.sources.push(glob)
   writeText(world.directory, TARGETS, `${JSON.stringify(targets, undefined, 2)}\n`)
   git(world.directory, ['add', '--all'])
+}
+
+// targets.json のプラグインのテストに、glob を追加する。isTracked が true なら、変更を git に追跡させる
+function addTestGlob(world: RequirementsWorld, isTracked: boolean): void {
+  const text = readFileSync(path.join(world.directory, TARGETS), 'utf8')
+  const targets = targetsSchema.parse(JSON.parse(text))
+  const plugin = targets.plugins[PLUGIN]
+  assert.ok(plugin, `targets.json に ${PLUGIN} が無い`)
+  plugin.tests.push(TEST_GLOB)
+  writeText(world.directory, TARGETS, `${JSON.stringify(targets, undefined, 2)}\n`)
+  if (isTracked) git(world.directory, ['add', '--all'])
 }
 
 function stderr(world: RequirementsWorld): string {
@@ -83,6 +97,29 @@ Given(literal('`targets.json` のプラグインのソースに、`../../../outs
 
 Given(literal('git のリポジトリでないディレクトリに、`targets.json` でソースを指定したプラグインと定義書がある'), function (this: RequirementsWorld) {
   copyValid(this, false)
+})
+
+Given(literal('`targets.json` のテストの指定に一致する、git に追加していないファイルがある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  addTestGlob(this, true)
+  writeText(this.directory, UNTRACKED_TEST, '')
+})
+
+Given(literal('そのファイルに、定義書に記載の無い ID がある'), function (this: RequirementsWorld) {
+  writeText(this.directory, UNTRACKED_TEST, `# ${UNDEFINED_ID}\n`)
+})
+
+Given(literal('git のリポジトリでないディレクトリに、`targets.json` でテストを指定したプラグインと定義書がある'), function (this: RequirementsWorld) {
+  copyValid(this, false)
+  addTestGlob(this, false)
+})
+
+When(literal('開発者が `interface-spec links --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+})
+
+When(literal('開発者が `interface-spec links --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
 })
 
 When(literal('開発者が `interface-spec validate --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {

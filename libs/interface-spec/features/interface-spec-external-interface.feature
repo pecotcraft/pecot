@@ -33,6 +33,16 @@ Feature: 外部インタフェース
       Then `libs/core/src/auth.ts` とその環境変数の名前を含むエラーを出力する
       And 終了コードが 1 になる
 
+    @system-integration
+    Scenario: git に追加していないテストのファイルの ID は、定義書の ID と比較しない
+      Given `targets.json` のテストの指定に一致する、git に追加していないファイルがある
+      And そのファイルに、定義書に記載の無い ID がある
+      When 開発者が `interface-spec links --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/interface-spec/src/cli.ts links --root "$FIXTURE"
+        """
+      Then 何も出力せず、終了コードが 0 になる
+
   @req-interface-spec-external-interface-002
   Rule: 検査できない場合は、成功と指摘のどちらにもせず、エラーとして終了する
 
@@ -52,6 +62,16 @@ Feature: 外部インタフェース
       When 開発者が `interface-spec validate --root <ディレクトリ>` を実行する
         """
         pnpm exec tsx libs/interface-spec/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then git からファイルの一覧を取得できないというエラーを出力する
+      And 終了コードが 2 になる
+
+    @system-integration
+    Scenario: git のリポジトリでないディレクトリで `interface-spec links` を実行すると、終了コード 2 で終了する
+      Given git のリポジトリでないディレクトリに、`targets.json` でテストを指定したプラグインと定義書がある
+      When 開発者が `interface-spec links --root <ディレクトリ>` を実行する
+        """
+        pnpm exec tsx libs/interface-spec/src/cli.ts links --root "$FIXTURE"
         """
       Then git からファイルの一覧を取得できないというエラーを出力する
       And 終了コードが 2 になる
