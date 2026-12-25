@@ -474,6 +474,21 @@ describe('pr_restack', () => {
         })
       })
 
+      it('親 PR のマージ先のブランチの名前に Issue の番号が無いと、base の記録に Issue を書かない', async () => {
+        await explains('親 PR が、名前の末尾に番号を持たないブランチへマージされた場合の、MCP の `pr_restack` のテストです。マージ先のブランチへスタックし直し、base の記録から古い親の Issue を削除することを確認します。')
+        const workspace = givenStepSync('親 PR がマージ済みのスタックがある', () => openStacked({ lower: 'MERGED' }))
+        const merged = givenStepSync('親ブランチが release へ squash でマージされ、削除されている', () => {
+          pushTo(workspace, 'origin/main', 'release', 'lower.txt', '1\n')
+          workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+          return [{ ...lowerPullRequests('MERGED')[0], base: { ref: 'release', repo: { full_name: 'acme/demo' } } }]
+        })
+        const outcome = await whenStep('マージ先が release の親 PR を渡して pr_restack を呼ぶ', () => callTool(workspace, { reads: { pull_requests: merged } }))
+        thenStepSync('structuredContent と base の記録が期待どおりになっている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'release', outcome: 'restacked', pushed: true })
+          expect(workspace.read(BASE_FILE)).toBe(`release ${head(workspace, 'origin/release')}`)
+        })
+      })
+
       it('親 PR が開発ブランチ以外のブランチへマージされていると、そのブランチへスタックし直し、記録をそのブランチへのスタックに書き直す', async () => {
         await explains('親 PR が開発ブランチ以外のブランチへマージされた場合の、MCP の `pr_restack` のテストです。マージ先のブランチへスタックし直し、base の記録を、マージ先のブランチとその名前の末尾の Issue の番号に書き直すことを確認します。')
         const workspace = givenStepSync('親 PR がマージ済みのスタックがある', () => openStacked({ lower: 'MERGED' }))

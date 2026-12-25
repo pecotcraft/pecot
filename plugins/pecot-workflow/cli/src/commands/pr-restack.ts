@@ -257,13 +257,13 @@ async function decideFor(out: RestackOutput, cwd: string, target: Readonly<Stack
   return read.kind === 'decided' ? read.decision : stopWith(out, `cannot reach ${remote} to read the base branch ${branch}`, 'git-unresolved')
 }
 
-// スタックし直した後のスタック先の Issue。開発ブランチなら無く、親のブランチなら記録のまま、親の PR のマージ先のブランチならその名前の末尾の番号
+// スタックし直した後のスタック先の Issue。開発ブランチなら無く、親のブランチなら記録のまま、親の PR のマージ先のブランチならその名前の末尾の番号（番号が無ければ無い）
 function stackedOnOf(target: Readonly<StackedTarget>, base: string): IssueReference | undefined {
   const { record } = target.reading
   if (base === target.developBranch) return undefined
   if (base === record.branch) return record.stackedOn
   const number = extractIssueNumberFromBranch(base)
-  return number !== undefined && number > 0 ? createIssueReference(target.location, number) : record.stackedOn
+  return number !== undefined && number > 0 ? createIssueReference(target.location, number) : undefined
 }
 
 // スタックし直す先の ref と SHA
