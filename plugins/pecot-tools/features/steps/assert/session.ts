@@ -62,6 +62,10 @@ export interface Session {
   ログインの承認を待つ制限時間。無ければ製品の既定値
   */
   loginTimeoutMs: number | undefined
+  /**
+  承認の URL を待つ制限時間。無ければ製品の既定値
+  */
+  promptTimeoutMs: number | undefined
   launch: ServerLaunch
   fake: FakeAwsEnvironment | undefined
   awscliPid: number | undefined
@@ -96,6 +100,7 @@ Before(function (this: AssertWorld, { pickle }) {
     protocolVersion: undefined,
     timeoutMs: undefined,
     loginTimeoutMs: undefined,
+    promptTimeoutMs: undefined,
     launch: {},
     fake: undefined,
     awscliPid: undefined,
@@ -232,7 +237,10 @@ function inMemoryTransport(session: Session): Transport {
   // Given が awscli の状態を決めていなければ、正常に応答するテストダブルにする
   if (session.originalEnvironment.size === 0) installFakeAws(session)
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const loginRegistry = createLoginRegistry(session.loginTimeoutMs === undefined ? {} : { timeoutMs: session.loginTimeoutMs })
+  const loginRegistry = createLoginRegistry({
+    ...(session.loginTimeoutMs !== undefined && { timeoutMs: session.loginTimeoutMs }),
+    ...(session.promptTimeoutMs !== undefined && { promptTimeoutMs: session.promptTimeoutMs }),
+  })
   const stdin = new PassThrough()
   const handle = runMcpServe({
     createServer: () => createMcpServer(allTools({

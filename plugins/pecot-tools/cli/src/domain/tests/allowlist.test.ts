@@ -190,3 +190,21 @@ describe('共通入力', () => {
     })
   })
 })
+
+describe('出力が上限を超えたときの案内', () => {
+  it('max_items の無いツールは、どれも案内を宣言し、案内する入力がそのツールの inputs にある', async () => {
+    await explains('許可リスト `ALLOWLIST` のテストです。`pagination` が `max-items` でないツールが、案内 `truncationAdvice` を宣言していることを確認します。案内する入力の名前は、そのツールの `inputs` と案内の文にあるものだけです。')
+    const entries = givenStepSync('max_items の無いツールのエントリがある', () => ALLOWLIST.filter(entry => entry.pagination !== 'max-items'))
+    const problems = whenStepSync('案内の宣言を確認する', () => entries.flatMap((entry) => {
+      const advice = entry.truncationAdvice
+      if (advice === undefined) return [`${entry.toolName}: 案内の宣言が無い`]
+      return advice.inputs
+        .filter(name => !advice.message.includes(name) || entry.inputs.every(input => input.name !== name))
+        .map(name => `${entry.toolName}: ${name} が inputs か案内の文に無い`)
+    }))
+    thenStepSync('宣言の無いツールと、存在しない入力の案内が無い', () => {
+      expect(entries).not.toHaveLength(0)
+      expect(problems).toEqual([])
+    })
+  })
+})

@@ -21,6 +21,8 @@ const MISSING_QUERY_ID = '00000000-0000-4000-8000-000000000000'
 // Athena のクエリの終わりを待つ上限と間隔
 const QUERY_WAIT_MS = 60_000
 const QUERY_POLL_MS = 2000
+// テーブルを読まずに、結果を取得するまで完了しない大きさのクエリ
+const UNFINISHED_QUERY = 'SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)'
 const QUERY_DONE_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 
 interface ToolResult {
@@ -265,6 +267,20 @@ Given('Athena に、ID が `{word}` のクエリが無い', function (this: Asse
   if (id !== MISSING_QUERY_ID) throw new Error(`存在しないクエリの ID は ${MISSING_QUERY_ID} にしてください: ${id}`)
 })
 
+const unfinishedQueryIds = new WeakMap<AssertWorld, string>()
+
+Given('Athena に、完了していないクエリがある', async function (this: AssertWorld) {
+  writePecotProfile(this)
+  const result = await callTool(this, 'aws_athena_start_query_execution', {
+    profile: 'pecot',
+    query_string: UNFINISHED_QUERY,
+    work_group: `${RESOURCE_PREFIX}workgroup`,
+  })
+  const id = result.structured?.['QueryExecutionId']
+  if (typeof id !== 'string' || result.isError) throw new Error(`クエリを開始できません: ${JSON.stringify(result)}`)
+  unfinishedQueryIds.set(this, id)
+})
+
 Given('sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある', function (this: AssertWorld) {
   writeProfile(this, {
     config: {
@@ -344,6 +360,19 @@ When('利用者のエージェントが、MCP のクライアントから、Athe
   for (const line of requestLines(block)) {
     const { tool, arguments_ } = parseRequest(line)
     await callTool(this, tool, { ...arguments_, profile: 'pecot' })
+  }
+})
+
+When('利用者のエージェントが、MCP のクライアントから `aws_athena_get_query_results` を、そのクエリの ID で呼び出す', async function (this: AssertWorld, block: string) {
+  const queryExecutionId = unfinishedQueryIds.get(this)
+  const { tool, arguments_ } = parseRequest(fill(block, { now: new Date(), ...(queryExecutionId !== undefined && { queryExecutionId }) }))
+  await callTool(this, tool, { ...arguments_, profile: 'pecot' })
+})
+
+Then('`aws_athena_get_query_execution` でクエリの完了を確認してから、結果をもう一度取得するよう案内する', function (this: AssertWorld) {
+  const { name, sentence } = lastResultOf(this, 'aws_athena_get_query_results')
+  if (!sentence.includes('aws_athena_get_query_execution') || !sentence.includes('get the results')) {
+    throw new Error(`${name} がクエリの完了を確認するよう案内していません: ${sentence}`)
   }
 })
 
