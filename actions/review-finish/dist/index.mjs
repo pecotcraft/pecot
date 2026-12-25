@@ -6936,15 +6936,6 @@ function parseJsonText(text) {
     }
 }
 
-// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
-// `unicorn/no-null` を外すのはここ 1 か所だけにする。
-// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
-const JSON_NULL = null;
-
-// Issue の機能（ボードのフィールド・Issue fields・Issue の組み込み）の定義と値の形と、GitHub の種類から kind への対応。
-// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
-const ATTRIBUTE_SOURCES = ['project', 'issue_field', 'issue'];
-
 // 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
 // ツールの形（入力名）は commands/registry.ts と hint-catalog.ts が registerHintCommands で登録する。
 const catalog = new Map();
@@ -15967,6 +15958,11 @@ function requireDist () {
 
 requireDist();
 
+// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
+// `unicorn/no-null` を外すのはここ 1 か所だけにする。
+// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
+const JSON_NULL = null;
+
 // YAML フロントマター付き Markdown のパーサー。文字列を受けて、検証済みのフロントマターと本文を返す。
 // ファイルを読む関数は infra/frontmatter-file.ts が持つ。
 //
@@ -16066,7 +16062,7 @@ const AttributeValueSchema = union([string$1(), number(), AttributeListSchema, _
 const AttributeEntrySchema = object({
     name: preprocess(stripString, string$1({ error: stringMessage }).min(1, { error: NOT_EMPTY_MESSAGE })),
     value: preprocess(dateToText, AttributeValueSchema),
-    source: _enum(ATTRIBUTE_SOURCES, { error: choiceMessage }).nullish().transform(value => value ?? undefined),
+    source: _enum(['project', 'issue_field', 'issue'], { error: choiceMessage }).nullish().transform(value => value ?? undefined),
 }).readonly();
 object({
     title: string$1({ error: stringMessage }),
