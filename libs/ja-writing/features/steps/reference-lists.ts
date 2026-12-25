@@ -14,22 +14,30 @@ import type { JaWritingWorld } from './world.ts'
 
 const PROJECT = path.resolve(import.meta.dirname, '../..')
 
-const MARKDOWN = [
+// 題・見出し・HTML の見出し・箇条書きの先頭の太字
+const MARKDOWN_ITEM_NAMES = [
   '---',
   'title: "クラスターの管理"',
   '---',
   '## 1.2 ノードの追加 {#add-node}',
   '',
+  '- **ポッド**: 説明',
+  '',
+  '<h3>イベント<code>の</code>一覧</h3>',
+  '',
+].join('\n')
+
+// 表のセル・コードブロックの行・本文の行
+const MARKDOWN_TEXT = [
+  '',
   '| 項目 | 説明 |',
   '|:---|:---|',
   '| `kubectl` の設定 | 長い説明の文です。 |',
   '',
-  '- **ポッド**: 説明',
-  '',
   '```',
   '# コードの中のコメント',
   '```',
-  '<h3>イベント<code>の</code>一覧</h3>',
+  '',
   'クラスターを 復元する。',
   '',
 ].join('\n')
@@ -103,11 +111,12 @@ Given('定義に、テキストのファイルの URL と、ファイルの内�
 })
 
 Given('Git リポジトリの Markdown の文書に、題「クラスターの管理」、見出し「1.2 ノードの追加」、HTML の見出し「イベントの一覧」、箇条書きの先頭の太字「ポッド」がある', function (this: JaWritingWorld) {
-  createRepository(this, { 'docs/ja/a.md': MARKDOWN })
+  createRepository(this, { 'docs/ja/a.md': MARKDOWN_ITEM_NAMES })
 })
 
 Given('同じ文書に、表のセル「`kubectl` の設定」と「長い説明の文です。」、本文の行「クラスターを 復元する。」、コードブロックの行「# コードの中のコメント」がある', function (this: JaWritingWorld) {
-  assert.ok(['`kubectl` の設定', '長い説明の文です。', 'クラスターを 復元する。', '# コードの中のコメント'].every(text => MARKDOWN.includes(text)))
+  writeIn(this.repository, 'docs/ja/a.md', `${MARKDOWN_ITEM_NAMES}${MARKDOWN_TEXT}`)
+  this.commit = commitAll(this.repository, 'table, code block and text')
 })
 
 Given('PO の文書に訳文「状態」と「失敗したすべてのテストを表示する。」が、JSON の文書に文字列「保存」と「ファイルを開きます。」がある', function (this: JaWritingWorld) {
@@ -165,9 +174,9 @@ Then('導入先に一覧が作成されない', function (this: JaWritingWorld) 
 
 Then('導入先の項目名の一覧に、「クラスターの管理」「ノードの追加」「イベントの一覧」「ポッド」「kubectlの設定」「状態」「保存」がある', function (this: JaWritingWorld) {
   assert.equal(this.run?.status, 0, this.run?.stderr)
-  const labels = linesOf(this, 'labels.txt')
-  const expected = ['クラスターの管理', 'ノードの追加', 'イベントの一覧', 'ポッド', 'kubectlの設定', '状態', '保存']
-  assert.deepEqual(expected.filter(label => !labels.includes(label)), [])
+  // 一覧の全体を比べる。step の 7 つのほかは、表の見出しの「項目」「説明」と、JSON の文字列の「開く」
+  const expected = ['kubectlの設定', 'イベントの一覧', 'クラスターの管理', 'ノードの追加', 'ポッド', '保存', '状態', '説明', '開く', '項目']
+  assert.deepEqual(linesOf(this, 'labels.txt'), expected)
 })
 
 Then('項目名の一覧に、「長い説明の文です。」「失敗したすべてのテストを表示する。」「ファイルを開きます。」が無い', function (this: JaWritingWorld) {
