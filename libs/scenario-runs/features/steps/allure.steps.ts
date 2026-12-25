@@ -10,6 +10,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { main } from '../../src/cli.js'
 import type { AllureResult } from '../../src/domain/allure.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
+import { AT_10, AT_11, createSkillRepository, evalRunRecord, mergeRecordsOfTwoPulls, PR_SCENARIO } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -316,4 +317,37 @@ Then('レポートの epic「pecot-workflow」の下に、自動テストと並�
   for (const expected of [AUTOMATED_TEST, RECORDED_SCENARIO]) {
     if (!names.includes(expected)) throw new Error(`epic「${PROJECT}」の下に「${expected}」がありません: ${JSON.stringify(names)}`)
   }
+})
+
+function mergedRepository(world: FeatureRunWorld): string {
+  return path.join(world.runDirectory, 'merged-repository')
+}
+
+// 11 時の記録を先にマージする。実行した順と、マージした順は別
+Given('main に w-pr の @eval の記録が 2 つあり、10 時に実行した記録の通過率は 1、11 時に実行した記録の通過率は 0.67 になっている', function (this: FeatureRunWorld) {
+  const repository = mergedRepository(this)
+  createSkillRepository(repository)
+  mergeRecordsOfTwoPulls(repository, [
+    evalRunRecord({ commit: '2'.repeat(40), executedAt: AT_11, passRate: 0.67 }),
+    evalRunRecord({ commit: '1'.repeat(40), executedAt: AT_10, passRate: 1 }),
+  ])
+})
+
+When('開発者が次のコマンドで eval-records を実行する', function (this: FeatureRunWorld, block: string) {
+  const match = /^pnpm exec nx run ([\w-]+):(eval-records)$/u.exec(block.trim())
+  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`pnpm exec nx run <p>:eval-records ではありません: ${block}`)
+  const [, project, target] = match
+  const repository = mergedRepository(this)
+  const run = spawnSync('bash', ['-c', laneCommand(project, target)], { cwd: repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
+  this.output = `${run.stdout}${run.stderr}`
+  this.exitCode = run.status ?? 1
+  this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+})
+
+Then('w-pr の @eval の結果は失敗になり、通過率は 0.67 になる', function (this: FeatureRunWorld) {
+  if (this.exitCode !== 0) throw new Error(`eval-records が失敗しました:\n${this.output}`)
+  const directory = path.join(mergedRepository(this), lane(PROJECT, 'eval-records').results ?? '')
+  // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
+  const results = readdirSync(directory).filter(name => name.endsWith('-result.json')).map(name => JSON.parse(readFileSync(path.join(directory, name), 'utf8')) as AllureResult)
+  expectEqual(results.map(result => [result.name, result.status, parameter(result, '通過率')]), [[PR_SCENARIO, 'failed', '0.67']], '結果の名前・status・通過率 ')
 })

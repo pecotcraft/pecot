@@ -1,11 +1,15 @@
+import path from 'node:path'
+
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { selectEvalCommand } from '../../src/commands.js'
 import { featuresDirectory, scenarioProject } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { selectEvalScenarios } from '../../src/domain/select.js'
 import type { ScenarioEntry } from '../../src/domain/select.js'
 import type { ProfileRun } from '../../src/infra/cucumber.js'
 import { chooseScenarios, profileRuns } from '../../src/test-features.js'
+import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, mergeTakingTheirs, PR_SKILL, write } from './run-records.js'
 import type { FeatureRunWorld } from './world.js'
 
 const FEATURES = 'plugins/pecot-workflow/features'
@@ -18,6 +22,8 @@ interface SelectState {
   // main との分岐点の記録
   readonly baseRecords: Map<string, ScenarioRecord>
   changedFiles: readonly string[]
+  // 実物の git で記録を読むシナリオの、一時のリポ
+  repository?: string
   chosen: readonly ScenarioEntry[]
   runs: readonly ProfileRun[]
 }
@@ -99,6 +105,29 @@ Given('w-pr のディレクトリを変更したブランチに、main で書い
   state.records.set(`${FEATURES}/w-pr.feature`, record)
 })
 
+Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval の記録を commit している', function (this: FeatureRunWorld) {
+  const repository = path.join(this.runDirectory, 'select-repository')
+  createSkillRepository(repository)
+  git(repository, 'switch', '--quiet', '--create', 'feature')
+  write(path.join(repository, PR_SKILL), 'このブランチのスキル\n')
+  commitAll(repository, 'skill')
+  commitRecord(repository, evalRunRecord({ commit: git(repository, 'rev-parse', 'HEAD').trim(), executedAt: AT_10 }))
+  stateOf(this).repository = repository
+})
+
+Given('別の PR がこのブランチの記録より後に実行した w-pr の @eval の記録が main にマージされ、ブランチがその main を取り込んでいる', function (this: FeatureRunWorld) {
+  const { repository } = stateOf(this)
+  if (repository === undefined) throw new Error('先にブランチの記録を置いてください')
+  git(repository, 'switch', '--quiet', '--create', 'other', 'main')
+  write(path.join(repository, path.dirname(PR_SKILL), 'references', 'other.md'), '別の PR\n')
+  commitAll(repository, 'other skill')
+  commitRecord(repository, evalRunRecord({ commit: git(repository, 'rev-parse', 'HEAD').trim(), executedAt: AT_11 }))
+  git(repository, 'switch', '--quiet', 'main')
+  git(repository, 'merge', '--quiet', '--no-ff', '--no-edit', 'other')
+  git(repository, 'switch', '--quiet', 'feature')
+  mergeTakingTheirs(repository, 'main')
+})
+
 Given('記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
   addScenario(this, 'w-pr', 'eval')
   addScenario(this, 'w-help', 'assert')
@@ -115,14 +144,16 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
   state.chosen = chooseScenarios({ mode: 'eval', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    selectEval: () => selectEvalScenarios({
-      scenarios: state.scenarios,
-      project,
-      changedFiles: state.changedFiles,
-      recordOf: feature => state.records.get(feature),
-      baseRecordOf: feature => state.baseRecords.get(feature),
-      rerun: arguments_.includes('--rerun'),
-    }),
+    selectEval: () => state.repository === undefined
+      ? selectEvalScenarios({
+          scenarios: state.scenarios,
+          project,
+          changedFiles: state.changedFiles,
+          recordOf: feature => state.records.get(feature),
+          baseRecordOf: feature => state.baseRecords.get(feature),
+          rerun: arguments_.includes('--rerun'),
+        })
+      : selectEvalCommand(state.repository, project, arguments_.includes('--rerun')),
   })
   state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
 })

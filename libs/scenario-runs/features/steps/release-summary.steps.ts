@@ -1,19 +1,20 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import process from 'node:process'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
+import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const WORKFLOW = path.join(REPO_ROOT, '.github/workflows/release.yml')
 const SCRIPT = 'libs/ci/bin/release-scenarios.sh'
 const SECTION = '### 再実行の残ったシナリオ'
-const WORKFLOW_FEATURES = 'plugins/pecot-workflow/features'
 const TOOLS_FEATURES = 'plugins/pecot-tools/features'
 const SKILL = 'plugins/pecot-workflow/skills/w-pr/SKILL.md'
 const TOOLS_SKILL = 'plugins/pecot-tools/README.md'
@@ -34,15 +35,6 @@ interface DryRun {
 
 const dryRuns = new WeakMap<FeatureRunWorld, DryRun>()
 
-function git(repository: string, ...arguments_: readonly string[]): string {
-  return execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...arguments_], { cwd: repository, encoding: 'utf8' })
-}
-
-function write(file: string, content: string): void {
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, content)
-}
-
 // release.yml の dry-run の作業ツリーにあたる一時のリポ。Scenario の Given が .feature と記録を足す
 function repositoryOf(world: FeatureRunWorld): DryRun {
   const found = dryRuns.get(world)
@@ -50,14 +42,13 @@ function repositoryOf(world: FeatureRunWorld): DryRun {
   const repository = path.join(world.runDirectory, 'repository')
   mkdirSync(repository, { recursive: true })
   git(repository, 'init', '--quiet', '--initial-branch=main')
+  git(repository, 'config', 'user.name', 'test')
+  git(repository, 'config', 'user.email', 'test@example.com')
+  git(repository, 'config', 'commit.gpgsign', 'false')
   write(path.join(repository, 'README.md'), 'x\n')
   const created: DryRun = { repository, runExitCode: -1, summaryExitCode: -1, output: '' }
   dryRuns.set(world, created)
   return created
-}
-
-function blobOf(repository: string, content: string): string {
-  return execFileSync('git', ['hash-object', '--stdin'], { cwd: repository, input: content, encoding: 'utf8' }).trim()
 }
 
 function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): unknown {
@@ -120,6 +111,45 @@ function stepNamed(name: string): Step {
 // nx release の代わり。dry-run の案の代わりの 1 行を出して成功する
 const FAKE_PNPM = '#!/usr/bin/env bash\necho "NX  dry-run: $*"\n'
 
+const NX_RELEASE_PROJECT = 'pecot-workflow'
+
+// nx release が読む設定。このリポの nx.json と project.json から、pecot-workflow の分だけを写す。GitHub の Release は作らない
+function writeReleaseWorkspace(repository: string): void {
+  // eslint-disable-next-line no-restricted-syntax -- このリポの nx.json の形を読む
+  const nx = JSON.parse(readFileSync(path.join(REPO_ROOT, 'nx.json'), 'utf8')) as { readonly release: { readonly groups: Readonly<Record<string, { readonly changelog: object }>> } }
+  // eslint-disable-next-line no-restricted-syntax -- このリポの project.json の形を読む
+  const project = JSON.parse(readFileSync(path.join(REPO_ROOT, 'plugins', NX_RELEASE_PROJECT, 'project.json'), 'utf8')) as { readonly release: object }
+  const group = new Map(Object.entries(nx.release.groups)).get(NX_RELEASE_PROJECT)
+  if (group === undefined) throw new Error(`nx.json の release.groups に ${NX_RELEASE_PROJECT} がありません`)
+  const release = { ...nx.release, groups: { [NX_RELEASE_PROJECT]: { ...group, changelog: { ...group.changelog, createRelease: false } } } }
+  write(path.join(repository, 'nx.json'), JSON.stringify({ release }))
+  write(path.join(repository, 'package.json'), JSON.stringify({ name: 'release-fixture', version: '0.0.0', private: true }))
+  // 公開する対象が 1 つも無いと nx release が失敗するので、何もしない target を持たせる
+  write(path.join(repository, 'plugins', NX_RELEASE_PROJECT, 'project.json'), JSON.stringify({ name: NX_RELEASE_PROJECT, release: project.release, targets: { 'nx-release-publish': { executor: 'nx:noop' } } }))
+  write(path.join(repository, 'plugins', NX_RELEASE_PROJECT, '.claude-plugin', 'plugin.json'), `${JSON.stringify({ name: NX_RELEASE_PROJECT, version: '1.0.0' })}\n`)
+  write(path.join(repository, '.nx/version-plans/fix.md'), `---\n${NX_RELEASE_PROJECT}: patch\n---\n\n不具合を直す。\n`)
+  write(path.join(repository, '.gitignore'), ['node_modules', '.pecot/', '.nx/cache', '.nx/workspace-data', 'libs/nx-release', 'libs/scenario-runs', ''].join('\n'))
+  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(repository, 'node_modules'))
+  mkdirSync(path.join(repository, 'libs/scenario-runs'), { recursive: true })
+  const links = ['libs/nx-release', 'libs/scenario-runs/bin', 'libs/scenario-runs/src', 'libs/scenario-runs/package.json', 'libs/scenario-runs/node_modules']
+  for (const link of links) symlinkSync(path.join(REPO_ROOT, link), path.join(repository, link))
+}
+
+// 本番の Run release は origin を読む。release の一時ブランチが無いと答える、空の bare のリポを置く
+function addOrigin(world: FeatureRunWorld, repository: string): void {
+  const origin = path.join(world.runDirectory, 'origin.git')
+  git(world.runDirectory, 'init', '--quiet', '--bare', origin)
+  git(repository, 'remote', 'add', 'origin', origin)
+}
+
+// 本番の nx release は、実物の nx を実行する
+const FAKE_PNPM_RELEASE = '#!/usr/bin/env bash\n[ "$1 $2 $3" = "exec nx release" ] || exit 64\nshift 2\nexec node node_modules/nx/dist/bin/nx.js "$@"\n'
+const FAKE_GH = '#!/usr/bin/env bash\n[ "$1 $2" = "auth setup-git" ]\n'
+
+function withoutNxVariables(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !name.startsWith('NX_')))
+}
+
 // release.yml の Run release の runCmd と Write job summary の run を、dry-run の入力で実行する
 When('利用者が release.yml を次の入力で起動する', function (this: FeatureRunWorld, block: string) {
   const match = /^dry-run=(true|false)$/u.exec(block.trim())
@@ -128,14 +158,23 @@ When('利用者が release.yml を次の入力で起動する', function (this: 
   const dryRun = repositoryOf(this)
   const { repository } = dryRun
   cpSync(path.join(REPO_ROOT, SCRIPT), path.join(repository, SCRIPT))
-  git(repository, 'add', '--all')
-  git(repository, 'commit', '--quiet', '--message', 'dry-run')
+  const isDryRun = dryRunInput === 'true'
+  if (!isDryRun) writeReleaseWorkspace(repository)
+  commitAll(repository, 'release input')
+  if (!isDryRun) addOrigin(this, repository)
   mkdirSync(path.join(repository, '.pecot/tmp/release'), { recursive: true })
   mkdirSync(this.fakeBin, { recursive: true })
-  write(path.join(this.fakeBin, 'pnpm'), FAKE_PNPM)
+  write(path.join(this.fakeBin, 'pnpm'), isDryRun ? FAKE_PNPM : FAKE_PNPM_RELEASE)
   chmodSync(path.join(this.fakeBin, 'pnpm'), 0o755)
+  write(path.join(this.fakeBin, 'gh'), FAKE_GH)
+  chmodSync(path.join(this.fakeBin, 'gh'), 0o755)
   const environment = {
-    ...process.env,
+    ...withoutNxVariables(process.env),
+    NX_DAEMON: 'false',
+    BOT_NAME: 'test',
+    BOT_EMAIL: 'test@example.com',
+    RUN_ID: '1',
+    RUN_ATTEMPT: '1',
     PATH: `${this.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
     SCENARIO_RUNS_BIN: path.join(REPO_ROOT, 'libs/scenario-runs/bin/scenario-runs.mjs'),
     DRY_RUN: dryRunInput,
@@ -221,4 +260,73 @@ Then('「再実行の残ったシナリオ」の節に、求められなかっ�
   if (failed === undefined || lines[0] !== failed) throw new Error(`求められなかったことの行がありません: ${JSON.stringify(lines)}`)
   const errors = lines.filter(line => line.startsWith('scenario-runs: '))
   if (errors.length !== 1) throw new Error(`エラーの 1 行がありません: ${JSON.stringify(lines)}`)
+})
+
+// main に w-pr の @eval の Scenario がある dry-run のリポ
+function skillRepository(world: FeatureRunWorld): string {
+  const repository = path.join(world.runDirectory, 'repository')
+  createSkillRepository(repository)
+  dryRuns.set(world, { repository, runExitCode: -1, summaryExitCode: -1, output: '' })
+  return repository
+}
+
+// 今の SKILL.md と一致する blob か、違う blob を読んだ記録
+function skillRecord(repository: string, executedAt: string, commit: string, isMatching: boolean): ReturnType<typeof evalRunRecord> {
+  const content = isMatching ? readFileSync(path.join(repository, PR_SKILL), 'utf8') : `前のスキル ${executedAt}\n`
+  return evalRunRecord({ commit: commit.repeat(40), executedAt, files: [{ path: PR_SKILL, blob: blobOf(repository, content) }] })
+}
+
+const tenOclockMatches = new WeakMap<FeatureRunWorld, boolean>()
+
+Given('main に w-pr の @eval の記録が 2 つある', function (this: FeatureRunWorld) {
+  skillRepository(this)
+})
+
+Given('10 時に実行した記録の blob は、すべて今のファイルと一致する', function (this: FeatureRunWorld) {
+  tenOclockMatches.set(this, true)
+})
+
+Given('11 時に実行した記録の blob は、今の w-pr の SKILL.md と違う', function (this: FeatureRunWorld) {
+  if (tenOclockMatches.get(this) !== true) throw new Error('先に 10 時の記録を指定してください')
+  const { repository } = repositoryOf(this)
+  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_10, '1', true), skillRecord(repository, AT_11, '2', false)])
+})
+
+Given('main に w-pr の @eval の記録が 2 つあり、10 時に実行した記録の blob だけが、すべて今のファイルと一致する', function (this: FeatureRunWorld) {
+  const repository = skillRepository(this)
+  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_10, '1', true), skillRecord(repository, AT_11, '2', false)])
+})
+
+Given('main に w-pr の @eval の記録が 2 つあり、どちらの記録の blob も、今の w-pr の SKILL.md と違う', function (this: FeatureRunWorld) {
+  const repository = skillRepository(this)
+  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_11, '2', false), skillRecord(repository, AT_10, '1', false)])
+})
+
+Then('job summary の pecot-workflow の見出しの下に、w-pr の @eval が並ばない', function (this: FeatureRunWorld) {
+  const dryRun = repositoryOf(this)
+  if (dryRun.runExitCode !== 0 || dryRun.summaryExitCode !== 0) throw new Error(`dry-run が失敗しました:\n${dryRun.output}`)
+  const lines = unitLines(stepSummary(this), 'pecot-workflow')
+  if (JSON.stringify(lines) !== JSON.stringify(['なし'])) throw new Error(`pecot-workflow の下の行が「なし」ではありません: ${JSON.stringify(lines)}`)
+})
+
+// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json
+function recordFile(executedAt: string, commit: string): string {
+  const scenario = createHash('sha1').update(PR_SCENARIO).digest('hex').slice(0, 8)
+  return `${WORKFLOW_FEATURES}/runs/w-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-${scenario}.json`
+}
+
+// リリースの commit（版の tag）に残った記録のファイル
+function expectOnlyRecord(world: FeatureRunWorld, expected: string): void {
+  const dryRun = repositoryOf(world)
+  if (dryRun.runExitCode !== 0) throw new Error(`リリースが失敗しました:\n${dryRun.output}`)
+  const files = git(dryRun.repository, 'ls-tree', '-r', '--name-only', 'pecot-workflow-v1.0.1', '--', `${WORKFLOW_FEATURES}/runs`).split('\n').filter(file => file !== '')
+  if (JSON.stringify(files) !== JSON.stringify([expected])) throw new Error(`残った記録が違います: ${JSON.stringify(files)}（期待: ${JSON.stringify([expected])}）`)
+}
+
+Then('リリースの commit の後、w-pr の @eval の記録は、10 時に実行した記録の 1 つだけになる', function (this: FeatureRunWorld) {
+  expectOnlyRecord(this, recordFile(AT_10, '1'))
+})
+
+Then('リリースの commit の後、w-pr の @eval の記録は、後から実行した記録の 1 つだけになる', function (this: FeatureRunWorld) {
+  expectOnlyRecord(this, recordFile(AT_11, '2'))
 })
