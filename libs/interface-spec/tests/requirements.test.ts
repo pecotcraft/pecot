@@ -204,7 +204,7 @@ describe('NON_FUNCTIONAL_FEATURES', () => {
     const definitions = givenStepSync('要件の項目の定義の文書がある', () => readFileSync(path.resolve(import.meta.dirname, '../../../plugins/pecot-workflow/skills/w-active/references/requirement-items.md'), 'utf8'))
     const items = whenStepSync('「非機能要件」の表の事項を読む', () => {
       const section = definitions.split('\n## 非機能要件\n', 2)[1]?.split('\n## ', 1)[0] ?? ''
-      return section.split('\n').filter(line => line.startsWith('| `')).map(line => line.split('|')[2]?.trim() ?? '')
+      return section.split('\n').filter(line => line.startsWith('| `')).map(line => line.split('|', 3)[2]?.trim() ?? '')
     })
     thenStepSync('`NON_FUNCTIONAL_FEATURES` と同じ項目になる', () => {
       expect(new Set(items)).toEqual(NON_FUNCTIONAL_FEATURES)
