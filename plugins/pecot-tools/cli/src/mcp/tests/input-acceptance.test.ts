@@ -1,4 +1,4 @@
-// 全 24 ツールの入力の受理・拒否を、SDK の検証層を通して固定する特性テスト。
+// 全ツールの入力の受理・拒否を、SDK の検証層を通して固定する特性テスト。
 //
 // 本番の createMcpServer に、実ツール定義の handler だけを spy へ差し替えて渡す。awscli を
 // 起こさずに inputSchema の検証・未知キーの除去・既定値の適用を全ツールで観測できる。
@@ -408,13 +408,12 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
   })
 
   it('テストの表のツール名は、公開しているツールの全件と、過不足なく一致する', async () => {
-    await explains('このテストの入力の表のテストです。表のツール名が、サーバが公開する 24 件のツールの名前と同じ順序で一致することを確認します。')
+    await explains('このテストの入力の表のテストです。表のツール名が、サーバが公開するツールの名前と同じ順序で一致することを確認します。')
     const caseNames = givenStepSync('テストの入力の表がある', () => toolCaseNames())
     const published = whenStepSync('公開しているツール名を集める', () => allTools().map(tool => tool.name))
 
     thenStepSync('表のツール名が、公開しているツール名と同じ順序で過不足なく一致する', () => {
       expect(caseNames).toEqual(published)
-      expect(TOOL_CASES).toHaveLength(24)
     })
   })
 

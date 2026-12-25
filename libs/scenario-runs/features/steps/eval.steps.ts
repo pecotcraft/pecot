@@ -1,9 +1,13 @@
+import path from 'node:path'
+
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { evalResult, evalSummary } from '../../src/domain/eval-case.js'
 import type { EvalOutcome } from '../../src/domain/eval-output.js'
 import type { EvalSummary, Result } from '../../src/domain/record.js'
 import { pluginEvalArguments } from '../../src/infra/plugin-eval.js'
+import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, WORKFLOW_FEATURES, write } from './run-records.js'
+import { runCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 interface EvalState {
@@ -84,4 +88,62 @@ Then('記録に `without_plugin_pass_rate` の欄が無い', function (this: Fea
   const { summary } = stateOf(this)
   if (summary === undefined) throw new Error('記録の eval の欄がありません')
   if (Object.hasOwn(summary, 'without_plugin_pass_rate')) throw new Error(`記録に without_plugin_pass_rate があります: ${JSON.stringify(summary)}`)
+})
+
+// 実物の記録と同じ規模。小さな記録では git が rename と判定せず、削除と追加のコンフリクトを検出できない
+const READ_FILE_COUNT = 413
+const BRANCHES: readonly [string, string] = ['pr-1', 'pr-2']
+
+function mergeRepository(world: FeatureRunWorld): string {
+  return path.join(world.runDirectory, 'merge-repository')
+}
+
+// 読み込んだファイルは、ほとんどが共通で、changed のファイルだけ blob が違う
+function readFilesOf(changed: string): { path: string, blob: string }[] {
+  return Array.from({ length: READ_FILE_COUNT }, (_, index) => {
+    const file = `plugins/pecot-workflow/cli/src/file-${String(index).padStart(3, '0')}.ts`
+    return { path: file, blob: (index < 3 ? changed : 'a').repeat(40) }
+  })
+}
+
+Given('main から作成した 2 つのブランチが、どちらも w-pr のスキルを変更し、w-pr の @eval の記録を commit している', function (this: FeatureRunWorld) {
+  const repository = mergeRepository(this)
+  createSkillRepository(repository)
+  commitRecord(repository, evalRunRecord({ commit: '1'.repeat(40), executedAt: '2026-12-01T00:00:00.000Z', files: readFilesOf('a') }))
+  git(repository, 'update-ref', 'refs/remotes/origin/main', 'main')
+  const records = [
+    evalRunRecord({ commit: '2'.repeat(40), executedAt: AT_10, files: readFilesOf('b') }),
+    evalRunRecord({ commit: '3'.repeat(40), executedAt: AT_11, files: readFilesOf('c') }),
+  ]
+  for (const [index, branch] of BRANCHES.entries()) {
+    const record = records.at(index)
+    if (record === undefined) throw new Error(`${branch} の記録がありません`)
+    git(repository, 'switch', '--quiet', '--create', branch, 'main')
+    write(path.join(repository, 'plugins/pecot-workflow/skills/w-pr/references', `${branch}.md`), `${branch}\n`)
+    commitAll(repository, `${branch} skill`)
+    commitRecord(repository, record)
+  }
+})
+
+Given('1 つ目のブランチが main にマージされている', function (this: FeatureRunWorld) {
+  const repository = mergeRepository(this)
+  git(repository, 'switch', '--quiet', 'main')
+  git(repository, 'merge', '--quiet', '--no-ff', '--no-edit', BRANCHES[0])
+  git(repository, 'update-ref', 'refs/remotes/origin/main', 'main')
+})
+
+When('開発者が 2 つ目のブランチで次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
+  const repository = mergeRepository(this)
+  git(repository, 'switch', '--quiet', BRANCHES[1])
+  const run = runCommand(this, command, repository)
+  this.output = run.output
+  this.exitCode = run.exitCode
+  this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+})
+
+Then('`features\\/runs\\/` の下のファイルはコンフリクトしない', function (this: FeatureRunWorld) {
+  const unmerged = git(mergeRepository(this), 'diff', '--name-only', '--diff-filter=U', '--', `${WORKFLOW_FEATURES}/runs`)
+  if (unmerged !== '' || this.exitCode !== 0) {
+    throw new Error(`コンフリクトしました（終了コード ${String(this.exitCode)}）:\n${unmerged}${this.output}`)
+  }
 })

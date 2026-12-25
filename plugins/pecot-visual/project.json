@@ -141,7 +141,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定する。記録は 1 回の実行ごとに、features の runs/<名前>/ の下へ書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点の commit に無い記録を持たないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-visual --eval"
@@ -152,7 +152,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/features/**/*.feature",
-        "{projectRoot}/features/runs/*.json",
+        "{projectRoot}/features/runs/**/*.json",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -176,7 +176,6 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
@@ -310,6 +309,7 @@
         "{projectRoot}/cli/src/audit-canary/**/*",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
+        "{projectRoot}/interface/generated.json",
         "{projectRoot}/assets/slidev/THEME.md",
         "{projectRoot}/cli/src/pnpm-lib.sh",
         "{workspaceRoot}/LICENSE",
@@ -405,7 +405,6 @@
         "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",

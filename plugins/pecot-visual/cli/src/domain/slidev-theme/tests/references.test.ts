@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NodeThemeFiles } from '../../../infra/slidev-theme/fs.js'
 import {
   buildLayoutCatalog,
+  LayoutReferenceError,
   readLayoutCategories,
   resolveLayoutReferences,
 } from '../references.js'
 import type { LayoutCategory, LayoutReference } from '../references.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'themes')
@@ -42,6 +44,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const result = await whenStep('references/ の無い Slidev のプロジェクトでテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('一覧がテーマの宣言を名前順にそのまま並べている', () => {
@@ -120,6 +123,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const result = await whenStep('_common.yaml のあるテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('一覧の名前とファイル名に _common が無い', () => {
@@ -134,6 +138,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const result = await whenStep('Slidev のプロジェクトとテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('探したディレクトリが Slidev のプロジェクト、テーマの順になる', () => {
@@ -150,6 +155,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: WITH_DECLARATION,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const result = await whenStep('themeRoot と projectDirectory を同じパスにして参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('ディレクトリが 1 件にまとまる', () => {
@@ -166,6 +172,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const panel = whenStepSync('一覧から panel を取り出す', () => result.entries.find(entry => entry.name === 'panel'))
     thenStepSync('panel が Slidev のプロジェクトの宣言の内容になる', () => {
@@ -192,6 +199,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     thenStepSync('一覧に extra が加わる', () => {
       expect(result.entries.map(entry => entry.name)).toEqual(['cover', 'end', 'extra', 'legacy-panel', 'link', 'marked', 'panel', 'plain', 'scratch', 'section'])
@@ -207,6 +215,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     thenStepSync('nameless が未分類・未設定の印付きで、状態とファイル名とともに返る', () => {
       expect(result.entries.find(entry => entry.name === 'nameless')).toEqual({
@@ -226,6 +235,7 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITHOUT_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const result = await whenStep('宣言の無いテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
     thenStepSync('vue ファイルの名前だけが一覧になる', () => {
@@ -245,12 +255,40 @@ describe('resolveLayoutReferences', () => {
       themeRoot: WITHOUT_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     thenStepSync('one だけが Slidev のプロジェクトの宣言になる', () => {
       expect(result.entries).toEqual([
         { name: 'one', description: 'Slidev のプロジェクトの説明', category: 'text', status: 'stable', file: path.join(state.project, 'references', 'one.yaml') },
         { name: 'two', description: '', category: 'uncategorized', categoryMissing: true, status: 'stable', file: path.join(WITHOUT_DECLARATION, 'layouts', 'two.vue') },
       ])
+    })
+  })
+})
+
+describe('resolveLayoutReferences の yaml の誤り', () => {
+  it.for([
+    { name: '閉じていない引用符', text: 'layout: sales\ndescription: "sales\n' },
+    { name: '引用符の無いコロン', text: 'layout: sales\ndescription: a: b\n' },
+  ])('プロジェクトのレイアウトの仕様に「$name」があると、ファイルのパスと対処の方法を示す invalid-reference の例外になる', async ({ name, text }) => {
+    await explains(`レイアウトの仕様を集める \`resolveLayoutReferences\` のテストです。${name}がある yaml を置いた場合に、ファイルのパスと対処の方法を含む 1 行の文の例外が発生することを確認します。`)
+    givenStepSync('Slidev のプロジェクトの references/ に、構文の誤った yaml がある', () => {
+      writeProjectReference('sales.yaml', text)
+    })
+    const error = await whenStep('レイアウトの仕様を集める', () => rejectionOf(resolveLayoutReferences(new NodeThemeFiles(), {
+      themeRoot: WITH_DECLARATION,
+      projectDirectory: state.project,
+      referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
+    })))
+    thenStepSync('invalid-reference の例外が、ファイルのパスと対処の方法を示す', () => {
+      const file = path.join(state.project, 'references', 'sales.yaml')
+      expect(error).toBeInstanceOf(LayoutReferenceError)
+      expect(error).toHaveProperty('reason', 'invalid-reference')
+      const message = error instanceof Error ? error.message : ''
+      expect(message).toContain(`cannot read the layout reference yaml ${file}: `)
+      expect(message).toContain(`(fix: correct ${file}; close every quote`)
+      expect(message).not.toContain('\n')
     })
   })
 })
@@ -266,6 +304,7 @@ describe('resolveLayoutReferences の status', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     const statuses = whenStepSync('名前ごとの状態を取り出す', () => Object.fromEntries(result.entries.map(entry => [entry.name, entry.status])))
     thenStepSync('名前ごとに stable か deprecated の状態が返る', () => {
@@ -297,6 +336,7 @@ describe('resolveLayoutReferences の status', () => {
       themeRoot: WITH_DECLARATION,
       projectDirectory: state.project,
       referencesDirectory: 'references',
+      themeName: 'slidev-theme-test',
     }))
     thenStepSync('odd が stable になる', () => {
       expect(result.entries.find(entry => entry.name === 'odd')?.status).toBe('stable')

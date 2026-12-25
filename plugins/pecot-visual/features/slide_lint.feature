@@ -106,3 +106,13 @@ Feature: slide_lint
         """
       Then 結果の `isError` が `true`、`kind` が `theme-unlinked` になる
       And 結果の `detail` に、`dir` だけを指定した `slide_sync` の呼び出しが案内される
+
+    @component-integration
+    Scenario: テーマのレイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと修正の方法を返す
+      Given Slidev のプロジェクト `/work/talk` のテーマの `references/sales.yaml` に、`description: 売上: 前年比` と記述している
+      When エージェントが `slide_lint` を次の入力で呼び出す
+        """
+        {"dir": "/work/talk"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `invalid-reference` になる
+      And 結果の `detail` に、誤りのある行番号と、テーマの名前と、テーマの `references/sales.yaml` を修正する案内が記載される

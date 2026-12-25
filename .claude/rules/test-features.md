@@ -96,12 +96,15 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - `.feature` は `inputs` に含めない。`libs/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
   - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。CI が、テスト環境を確保する前に、前の結果を使用できるかを確かめるために渡す
-- pecot-visual・workflow-core・ci・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
+- pecot-visual・workflow-core・scenario-runs・ci・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
-  - 記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない
+  - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
   - エージェントの定義や CLAUDE.md だけを変えた PR では、eval を実行しない
 - 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では `--` の後に置く（`pnpm exec nx run pecot-workflow:test-features-github -- <ファイル>:<行>`）。`--` の前に置くと nx が受け取り、シナリオの実行に渡らない
 - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする。シナリオは実行せず、記録の無い Scenario は skipped になる
   - `@eval` の Scenario が 1 つも無い project では失敗する。その project には、この target と `report-lanes.json` の項目を追加しない
-- 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に書く
+- 実行の記録は、1 回の実行ごとに 1 つのファイルに書く
+  - パスは `features/runs/<名前>/<実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json` にする
+  - 同じ Scenario の記録のうち、main との分岐点の commit に無いファイルは、次の記録を書くときに削除する
+  - リリースの版上げは `scenario-runs prune` を実行し、Scenario ごとに 1 つを残して記録を削除する

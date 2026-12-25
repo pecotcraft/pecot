@@ -7,7 +7,6 @@
 
 import { z } from 'zod'
 
-import { ATTRIBUTE_SOURCES } from './attributes.js'
 import { convertToInteger, WORKFLOW_STATUSES } from './config.js'
 import { PecotError } from './errors.js'
 import { normalizeNewlines, parsePythonInteger, pythonStrip, pythonStringRepr } from './python-format.js'
@@ -140,7 +139,7 @@ const AttributeValueSchema = z.union([z.string(), z.number(), AttributeListSchem
 const AttributeEntrySchema = z.object({
   name: z.preprocess(stripString, z.string({ error: stringMessage }).min(1, { error: NOT_EMPTY_MESSAGE })),
   value: z.preprocess(dateToText, AttributeValueSchema),
-  source: z.enum(ATTRIBUTE_SOURCES, { error: choiceMessage }).nullish().transform(value => value ?? undefined),
+  source: z.enum(['project', 'issue_field', 'issue'], { error: choiceMessage }).nullish().transform(value => value ?? undefined),
 }).readonly()
 
 const IssueFrontmatterSchema = z.object({

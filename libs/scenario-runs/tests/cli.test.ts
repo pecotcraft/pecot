@@ -7,6 +7,7 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { main } from '../src/cli.js'
+import { byCodePoint } from '../src/domain/record.js'
 import { headBlobs } from '../src/infra/git.js'
 import { writeScenarioRecord } from '../src/infra/files.js'
 import { explains } from './_helpers/explains.js'
@@ -195,8 +196,41 @@ describe('scenario-runs allure', () => {
   })
 })
 
+describe('scenario-runs prune', () => {
+  it('Scenario ごとに、今の HEAD と一致する記録を 1 つ残し、Scenario の無くなった記録を削除する', async () => {
+    await explains('`scenario-runs prune` のテストです。一致する記録より後に一致しない記録がある場合に、一致する記録を残すことを確認します。作業ツリーで変えたファイルは無視して HEAD と比べます。Scenario の無い記録はすべて削除し、削除したパスを返します。')
+    const given = givenStepSync('一致する記録、後の一致しない記録、無くなった Scenario の記録を commit したリポがある', () => {
+      const repository = committedRepository()
+      const blobs = headBlobs(repository.root)
+      const write = (name: string, executedAt: string, blob: string): string => writeScenarioRecord(repository.root, FEATURE, name, {
+        kind: 'eval',
+        result: 'passed',
+        commit: repository.git('rev-parse', 'HEAD').trim(),
+        executed_at: executedAt,
+        read_files: { known: true, files: [{ path: FEATURE, blob }] },
+        eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null },
+      })
+      const matching = write(EVAL, '2026-12-08T09:00:00.000Z', blobs.get(FEATURE) ?? '')
+      repository.commit('matching')
+      const later = write(EVAL, '2026-12-09T09:00:00.000Z', 'old')
+      const orphan = write('削除した Scenario', '2026-12-09T09:00:00.000Z', blobs.get(FEATURE) ?? '')
+      repository.commit('records')
+      repository.write(FEATURE, `${GHERKIN}\n# 版の書き換え\n`)
+      return { root: repository.root, matching, later, orphan }
+    })
+    const run = whenStepSync('prune を実行する', () => runCli(given.root, ['prune']))
+    thenStepSync('一致する記録だけが残る', () => {
+      expect(run.code).toBe(0)
+      expect(parsed(run.stdout)).toEqual({ deleted: [given.later, given.orphan].toSorted(byCodePoint) })
+      expect(existsSync(path.join(given.root, given.matching))).toBe(true)
+      expect(existsSync(path.join(given.root, given.later))).toBe(false)
+    })
+  })
+})
+
 describe('scenario-runs の失敗', () => {
   it.each([
+    { case: 'prune に --project がある', arguments_: ['prune', '--project', 'pecot-workflow'], message: 'prune は --project を受け取りません' },
     { case: 'コマンドが無い', arguments_: [], message: 'コマンドが違います。使い方: scenario-runs list|select' },
     { case: 'コマンドが違う', arguments_: ['record'], message: 'コマンドが違います。使い方: scenario-runs list|select' },
     { case: '余分な引数', arguments_: ['list', 'extra'], message: '余分な引数があります: extra' },

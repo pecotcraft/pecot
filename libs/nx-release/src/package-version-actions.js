@@ -12,7 +12,7 @@
  * リグレッションテスト: `libs/nx-release/tests/version-actions.test.mjs`。
  */
 
-const { PecotVersionActions } = require("./version-actions");
+const { PecotVersionActions, afterAllProjectsVersioned } = require("./version-actions");
 
 class PecotPackageVersionActions extends PecotVersionActions {
   /** @param {ConstructorParameters<typeof PecotVersionActions>} args */
@@ -22,4 +22,4 @@ class PecotPackageVersionActions extends PecotVersionActions {
   }
 }
 
-module.exports = { PecotPackageVersionActions, default: PecotPackageVersionActions };
+module.exports = { PecotPackageVersionActions, afterAllProjectsVersioned, default: PecotPackageVersionActions };

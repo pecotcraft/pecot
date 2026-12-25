@@ -39,7 +39,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `test-features-github`（`pecot-workflow`・`pecot-actions`）と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。
     `lanes` の job がこの 3 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
     `test-features-github` の 2 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
-    - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールの Scenario を実行する
+    - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する
     - `test-features-github` の書き先は、job が `libs/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
       リポの main には、`libs/ci/src/sandbox-repo/` と、PR のブランチのワークフローの写し 4 つを書き込む。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す

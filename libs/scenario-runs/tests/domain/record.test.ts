@@ -1,8 +1,8 @@
 /* eslint-disable unicorn/no-null -- 記録の JSON の eval と前回の通過率の null */
 import { describe, expect, it } from 'vitest'
 
-import { buildRecord, parseRecord, withScenario } from '../../src/domain/record.js'
-import type { BuildRecordInput, ScenarioRecord } from '../../src/domain/record.js'
+import { buildRecord, latestRecord, parseRunRecord } from '../../src/domain/record.js'
+import type { BuildRecordInput, RunRecord, ScenarioRecord } from '../../src/domain/record.js'
 import { explains } from '../_helpers/explains.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -74,53 +74,70 @@ describe('buildRecord', () => {
   })
 })
 
-describe('withScenario', () => {
-  it('同じ名前の記録を置き換え、ほかの Scenario の記録を残して名前の順に並べる', async () => {
-    await explains('.feature の記録の更新のテストです。前の記録に同じ名前の Scenario がある場合にその記録を置き換え、ほかの Scenario の記録を残し、名前のコードポイントの順に並べた schema 2 の記録を返すことを確認します。')
-    const previous = givenStepSync('2 つの Scenario の記録がある', () => withScenario(withScenario(undefined, FEATURE, 'b', SCENARIO), FEATURE, 'c', SCENARIO))
-    const failed = givenStepSync('名前 b の失敗の記録がある', (): ScenarioRecord => ({ ...SCENARIO, result: 'failed' }))
-    const record = whenStepSync('b と a の記録を足す', () => withScenario(withScenario(previous, FEATURE, 'b', failed), FEATURE, 'a', SCENARIO))
-    thenStepSync('a から c の順に、b を置き換えた記録になる', () => {
-      expect(record).toEqual({ schema: 2, feature: FEATURE, scenarios: { a: SCENARIO, b: failed, c: SCENARIO } })
-      expect(Object.keys(record.scenarios)).toEqual(['a', 'b', 'c'])
+function at(executedAt: string, commit: string): ScenarioRecord {
+  return { ...SCENARIO, executed_at: executedAt, commit }
+}
+
+describe('latestRecord', () => {
+  it.each([
+    { case: '実行の日時が違う', records: [at('2026-12-02', 'b'), at('2026-12-01', 'a')], commit: 'b' },
+    { case: '実行の日時が同じ', records: [at('2026-12-01', 'a'), at('2026-12-01', 'b')], commit: 'b' },
+  ])('$case とき、最後に実行した記録を返し、同じ日時なら後の記録を返す', async ({ records, commit }) => {
+    await explains('最新の記録の選び方のテストです。実行の日時がいちばん後の記録を返し、同じ日時の場合はパスの順で後の記録を返すことを確認します。')
+    const given = givenStepSync('2 つの記録がある', () => records)
+    const latest = whenStepSync('最新の記録を求める', () => latestRecord(given))
+    thenStepSync('期待の記録を返す', () => {
+      expect(latest?.commit).toBe(commit)
+    })
+  })
+
+  it('記録が無ければ undefined を返す', async () => {
+    await explains('最新の記録の選び方のテストです。記録が無い場合に `undefined` を返すことを確認します。')
+    const given = givenStepSync('記録が無い', (): ScenarioRecord[] => [])
+    const latest = whenStepSync('最新の記録を求める', () => latestRecord(given))
+    thenStepSync('undefined になる', () => {
+      expect(latest).toBeUndefined()
     })
   })
 })
 
-describe('parseRecord', () => {
+describe('parseRunRecord', () => {
   it('組み立てた記録の JSON を読み戻すと、同じ値になる', async () => {
     await explains('記録のファイルの読み込みのテストです。組み立てた記録を JSON に書いてから読み込んだ場合に、元の記録と同じ値を返すことを確認します。')
-    const built = givenStepSync('assert と eval の Scenario の記録がある', () => {
-      const evalRecord = buildRecord(input({
+    const built = givenStepSync('eval の実行の記録がある', (): RunRecord => ({
+      schema: 3,
+      feature: FEATURE,
+      scenario: 'eval',
+      ...buildRecord(input({
         kind: 'eval',
         readFiles: { known: true, files: ['a.md'] },
         blobs: new Map([['a.md', '111']]),
         eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: 0.5 },
-      }))
-      return withScenario(withScenario(undefined, FEATURE, 'assert', SCENARIO), FEATURE, 'eval', evalRecord)
-    })
+      })),
+    }))
     const text = givenStepSync('記録を JSON の文字列に書く', () => JSON.stringify(built))
-    const record = whenStepSync('記録の JSON を読み込む', () => parseRecord(JSON.parse(text), 'runs/a.json'))
+    const record = whenStepSync('記録の JSON を読み込む', () => parseRunRecord(JSON.parse(text), 'runs/a/x.json'))
     thenStepSync('元の記録と同じ値になる', () => {
       expect(record).toEqual(built)
     })
   })
 
-  const scenario = { kind: 'assert', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }
+  const valid = { schema: 3, feature: 'f', scenario: 's', kind: 'assert', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }
+  const evalSummaryOf = { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null }
   it.each([
     { case: 'オブジェクトでない', value: [] },
-    { case: 'schema が 1', value: { schema: 1, feature: 'f', scenarios: {} } },
-    { case: 'scenarios が無い', value: { schema: 2, feature: 'f' } },
-    { case: 'kind が cuj', value: { schema: 2, feature: 'f', scenarios: { s: { ...scenario, kind: 'cuj' } } } },
-    { case: 'ファイルの blob が無い', value: { schema: 2, feature: 'f', scenarios: { s: { ...scenario, read_files: { known: true, files: [{ path: 'a' }] } } } } },
-    { case: 'eval の runs が文字列', value: { schema: 2, feature: 'f', scenarios: { s: { ...scenario, kind: 'eval', eval: { runs: '3', pass_rate: 1, threshold: 1, previous_pass_rate: null } } } } },
-    { case: 'eval の前回の通過率が文字列', value: { schema: 2, feature: 'f', scenarios: { s: { ...scenario, kind: 'eval', eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: '0.5' } } } } },
+    { case: 'schema が 2', value: { schema: 2, feature: 'f', scenarios: {} } },
+    { case: 'scenario が無い', value: { ...valid, scenario: undefined } },
+    { case: 'kind が cuj', value: { ...valid, kind: 'cuj' } },
+    { case: 'ファイルの blob が無い', value: { ...valid, read_files: { known: true, files: [{ path: 'a' }] } } },
+    { case: 'eval の runs が文字列', value: { ...valid, kind: 'eval', eval: { ...evalSummaryOf, runs: '3' } } },
+    { case: 'eval の前回の通過率が文字列', value: { ...valid, kind: 'eval', eval: { ...evalSummaryOf, previous_pass_rate: '0.5' } } },
   ])('記録の形でない JSON（$case）は、ファイルのパスを添えて例外にする', async ({ value }) => {
-    await explains('記録のファイルの読み込みのテストです。schema 2 の記録の形でない JSON の場合に、記録のファイルのパスを含むエラーを投げることを確認します。')
+    await explains('記録のファイルの読み込みのテストです。schema 3 の記録の形でない JSON の場合に、記録のファイルのパスを含むエラーを投げることを確認します。')
     const json = givenStepSync('記録の形でない JSON がある', () => value)
-    const message = whenStepSync('記録を読み込む', () => thrownMessage(() => parseRecord(json, 'runs/broken.json')))
+    const message = whenStepSync('記録を読み込む', () => thrownMessage(() => parseRunRecord(json, 'runs/a/broken.json')))
     thenStepSync('記録のファイルのパスを含むエラーを投げる', () => {
-      expect(message).toBe('実行の記録の形ではありません: runs/broken.json')
+      expect(message).toBe('実行の記録の形ではありません: runs/a/broken.json')
     })
   })
 })

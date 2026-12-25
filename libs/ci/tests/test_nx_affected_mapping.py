@@ -433,13 +433,12 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-lib",
                 },
             ),
-            # verifies の本体。3 つのプラグインの _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
+            # verifies の本体。pecot-tools と pecot-workflow の _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
             (
                 "libs/interface-spec/src/vitest/verifies.ts",
                 {
                     "interface-spec:test-lib",
                     "pecot-tools:test-mcp",
-                    "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
                 },
             ),
@@ -1164,12 +1163,13 @@ _PECOTV_TEST_LANES = {
                     *_GITHOOKS_GRAPH,
                 },
             ),
-            # 定義書の書き出し結果は、一致のテストの pecot-visual:test-mcp に届く。
+            # 定義書の書き出し結果は、一致のテストの test-mcp と、配布物のツール名を比べる test-release に届く。
             # 3 つのプラグインの generated.json は、interface-spec の出力の形のテストも読む。
             (
                 "plugins/pecot-visual/interface/generated.json",
                 {
                     "pecot-visual:test-mcp",
+                    "pecot-visual:test-release",
                     "interface-spec:test-lib",
                     "interface-spec:test-docs",
                     "interface-spec:test-features",
@@ -1179,6 +1179,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-tools/interface/generated.json",
                 {
                     "pecot-tools:test-mcp",
+                    "pecot-tools:test-release",
                     "interface-spec:test-lib",
                     "interface-spec:test-docs",
                     "interface-spec:test-features",
@@ -1237,6 +1238,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/interface/generated.json",
                 {
                     "pecot-workflow:test-mcp",
+                    "pecot-workflow:test-release",
                     "interface-spec:test-lib",
                     "interface-spec:test-docs",
                     "interface-spec:test-features",

@@ -39,3 +39,15 @@ Feature: scenario-runs allure
         pnpm exec nx run pecot-workflow:eval-records
         """
       Then レポートの epic「pecot-workflow」の下に、自動テストと並んで、@eval のシナリオのテストが出る
+
+  @req-allure-002
+  Rule: scenario-runs allure は、1 つの Scenario に記録が複数あるとき、最後に実行した記録を Allure の結果にする
+
+    @component-integration
+    Scenario: 2 つの PR の記録がマージされた main では、後から実行した記録がテストレポートに出力される
+      Given main に w-pr の @eval の記録が 2 つあり、10 時に実行した記録の通過率は 1、11 時に実行した記録の通過率は 0.67 になっている
+      When 開発者が次のコマンドで eval-records を実行する
+        """
+        pnpm exec nx run pecot-workflow:eval-records
+        """
+      Then w-pr の @eval の結果は失敗になり、通過率は 0.67 になる

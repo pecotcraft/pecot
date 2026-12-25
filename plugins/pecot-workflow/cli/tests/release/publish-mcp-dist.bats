@@ -10,9 +10,14 @@ WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 # gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
 TEST_SLUG="acme-labs/example-repo"
-# tools/list の期待結果。TOOLS（cli/src/commands/registry.ts）の並びを写している。
-EXPECTED_TOOL_COUNT=19
-EXPECTED_FIRST_TOOL="project_list"
+# 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
+generated_tool_names() {
+    node -e "
+const fs = require('node:fs')
+const names = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).entries.map((entry) => entry.surfaces.mcp.tool).sort()
+process.stdout.write(process.argv[2] === 'json' ? JSON.stringify(names) : names.join(','))
+" "$WORKFLOW_ROOT/interface/generated.json" "$1"
+}
 
 # setup_file が作り、@test が読むもの。@test はここへ書き込まない。
 SF="$BATS_FILE_TMPDIR"
@@ -281,19 +286,18 @@ smoke_must_start() {
     esac
 }
 
-# smoke を $1 に出し、tools/list が期待の件数と先頭を返すことを確かめる。$2 以降は起動するコマンド。
+# smoke を $1 に出し、tools/list が定義書と同じツール名を返すことを確かめる。$2 以降は起動するコマンド。
 smoke_tools_list() {
     given_step "配布物を導入し、起動するコマンドを決めている"
     local out="$1" error
     shift
     when_step "導入した配布物を MCP サーバとして起動し、tools/list を要求する"
     smoke_node "$@" > "$out" 2> "$out.err" || true
-    then_step "サーバが起動し、tools/list が全ツールを期待の件数と先頭で返す"
+    then_step "サーバが起動し、tools/list が定義書と同じツール名を返す"
     smoke_must_start "$out" "$out.err"
     error="$(smoke_value "$out" error)"
     [ -z "$error" ] || fail "tools/list がエラーを返した (error.message: $error)"
-    assert_equal "$(smoke_value "$out" toolCount)" "$EXPECTED_TOOL_COUNT"
-    assert_equal "$(smoke_value "$out" firstTool)" "$EXPECTED_FIRST_TOOL"
+    assert_equal "$(smoke_value "$out" sortedToolNames)" "$(generated_tool_names csv)"
 }
 
 write_smoke_mjs() {
@@ -379,8 +383,7 @@ const reads = READS.map((_, index) => {
 })
 const initialized = seen.get(1)
 process.stdout.write(JSON.stringify({
-  toolCount: tools.length,
-  firstTool: tools[0]?.name ?? '',
+  sortedToolNames: tools.map((tool) => tool.name).sort().join(','),
   toolNames: tools.map((tool) => tool.name),
   serverName: initialized?.result?.serverInfo?.name ?? '',
   calls,
@@ -617,14 +620,14 @@ SCAN_JS
 }
 
 @test "導入した配布物を引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
-    explains "導入した \`pecot-workflow-mcp\` を、引数なしで起動するテストです。\`tools/list\` が期待の件数と先頭で返り、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
+    explains "導入した \`pecot-workflow-mcp\` を、引数なしで起動するテストです。\`tools/list\` が定義書と同じツール名を返し、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
     local out="$T/smoke-default.json"
     smoke_tools_list "$out" "$SMOKE_BIN"
     assert_equal "$(smoke_value "$out" serverName)" "pecot-workflow"
 }
 
 @test "導入した配布物を mcp を付けて起動しても、引数を読まずに tools/list が全ツールを返す" {
-    explains "導入した \`pecot-workflow-mcp\` を、\`mcp\` を付けて起動するテストです。サーバが引数を読まず、\`tools/list\` が引数なしの起動と同じ件数と先頭を返すことを確認します。"
+    explains "導入した \`pecot-workflow-mcp\` を、\`mcp\` を付けて起動するテストです。サーバが引数を読まず、\`tools/list\` が引数なしの起動と同じツール名を返すことを確認します。"
     smoke_tools_list "$T/smoke-mcp.json" "$SMOKE_BIN" mcp
 }
 

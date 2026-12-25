@@ -59,6 +59,9 @@
         "{projectRoot}/cli/tests/parity/setup.ts",
         "{projectRoot}/cli/tests/parity/scenario.ts",
         "{projectRoot}/cli/bin/sandbox-sweep.sh",
+        "{projectRoot}/cli/templates/app/manifest.json",
+        "{workspaceRoot}/libs/workflow-core/src/domain/app-manifest.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/**/*",
         "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-repo.sh",
         "{workspaceRoot}/libs/ci/src/sandbox-repo/**/*",
@@ -81,7 +84,7 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。MCP サーバのソース（cli/src）は、Scenario がツールを呼び出すので inputs に入れる。スキルは、テストの材料として借りるだけで、test-skills・test-features-eval が確かめるので inputs に入れない。"
+        "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。MCP サーバのソース（cli/src）は、Scenario がツールを呼び出すので inputs に入れる。app_create の manifest のひな形と、workflow-core の GitHub のクライアントも、GitHub への要求を決めるので inputs に入れる。GitHub と gh のテストダブルは test-features が確かめるので inputs に入れない。スキルは、テストの材料として借りるだけで、test-skills・test-features-eval が確かめるので inputs に入れない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
@@ -92,7 +95,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定する。記録は 1 回の実行ごとに、features の runs/<名前>/ の下へ書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点の commit に無い記録を持たないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow --eval"
@@ -103,7 +106,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/features/**/*.feature",
-        "{projectRoot}/features/runs/*.json",
+        "{projectRoot}/features/runs/**/*.json",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -329,6 +332,7 @@
         "{projectRoot}/cli/bin/finalize-dist.mjs",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
+        "{projectRoot}/interface/generated.json",
         "{projectRoot}/cli/templates/**/*",
         "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
