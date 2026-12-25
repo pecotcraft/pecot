@@ -310,6 +310,7 @@
         "{projectRoot}/cli/src/audit-canary/**/*",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
+        "{projectRoot}/interface/generated.json",
         "{projectRoot}/assets/slidev/THEME.md",
         "{projectRoot}/cli/src/pnpm-lib.sh",
         "{workspaceRoot}/LICENSE",
