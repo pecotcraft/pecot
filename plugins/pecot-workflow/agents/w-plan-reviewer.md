@@ -72,6 +72,7 @@ disallowedTools:
 - 計画が作成する `.feature` を、w-active の参照 `skills/w-active/references/feature-files.md` の「新しく作成する」と比べる。次の計画を挙げ、パスか記載の直し方を記載する
   - Rule を記載する `.feature` が無いのに、`新しく作成する .feature:` の行が無い計画
   - 3 種類の要件のどれにも当たらない `.feature` を作成する計画
+- 機能要件の Rule に、複数の機能に当てはまる条件か、性能・運用などの条件があれば、共通機能要件か非機能要件の `.feature` に移すよう指摘する
 
 ### Given・When・Then
 
