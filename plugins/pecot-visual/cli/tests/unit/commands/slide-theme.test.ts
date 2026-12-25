@@ -334,22 +334,22 @@ describe('executeSlideTheme の失敗', () => {
 })
 
 describe('executeSlideTheme の失敗の reason', () => {
-  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、node_modules_only の syncを示す', async () => {
-    await explains('`executeSlideTheme` のテーマの検証のテストです。テーマを張っていない Slidev のプロジェクトの場合に、理由が `theme-unlinked` の例外が発生し、メッセージで `node_modules_only` の同期を案内することを確認します。')
+  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、slide_sync の呼び出しを案内する', async () => {
+    await explains('`executeSlideTheme` のテーマの検証のテストです。テーマを張っていない Slidev のプロジェクトの場合に、理由が `theme-unlinked` の例外が発生し、メッセージで `slide_sync` の呼び出しを案内することを確認します。')
     const project = givenStepSync('リンクの無い Slidev のプロジェクトがある', () => makeProject({ link: false }))
     const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
       const { dependencies } = makeDependencies()
       return dependencies
     })
     const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が theme-unlinked で、メッセージが node_modules_only の同期を案内する', () => {
+    thenStepSync('reason が theme-unlinked で、メッセージが slide_sync の呼び出しを案内する', () => {
       expect(errorToReason(error)).toBe('theme-unlinked')
-      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('node_modules_only'))
+      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('call slide_sync with dir: '))
     })
   })
 
-  it('theme: none の Slidev のプロジェクトは theme-none で、slide_sync の theme を案内する', async () => {
-    await explains('`executeSlideTheme` のテーマの検証のテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトの場合に、理由が `theme-none` の例外が発生することを確認します。`slide_sync` の `theme` の指定を案内することも確認します。')
+  it('theme: none の Slidev のプロジェクトは theme-none で、テーマの指定の方法を案内する', async () => {
+    await explains('`executeSlideTheme` のテーマの検証のテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトの場合に、理由が `theme-none` の例外が発生し、テーマの指定の方法を案内することを確認します。')
     const project = givenStepSync('theme: none の Slidev のプロジェクトがある', () => {
       const project = temporaryRoot('legacy')
       mkdirSync(project, { recursive: true })
@@ -361,9 +361,9 @@ describe('executeSlideTheme の失敗の reason', () => {
       return dependencies
     })
     const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が theme-none で、メッセージが slide_sync の theme の指定を案内する', () => {
+    thenStepSync('reason が theme-none で、メッセージが テーマの指定の方法を案内する', () => {
       expect(errorToReason(error)).toBe('theme-none')
-      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('slide_sync with theme: <theme-spec>'))
+      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('dependencies of package.json, set theme in slides.md'))
     })
   })
 

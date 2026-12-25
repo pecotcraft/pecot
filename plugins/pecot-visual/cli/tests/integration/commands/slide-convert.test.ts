@@ -765,9 +765,9 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('移行前の Slidev のプロジェクト（theme が none でテーマの宣言も存在しない）は、slidev build を始めず theme-none で止まり、移行を案内する', async () => {
-    await explains('移行前の Slidev のプロジェクトの変換のテストです。`theme: none` の Slidev のプロジェクトを指定した場合に、`reason` が `theme-none` になり、移行手順を示すメッセージが含まれ、build が呼ばれないことを確認します。')
-    const { projectDirectory, out, slidevRunner, infra } = givenStepSync('theme が none の移行前の Slidev のプロジェクトがある', () => {
+  it('テーマを参照していない Slidev のプロジェクトは、slidev build を始めず theme-none で止まり、テーマの指定の方法を案内する', async () => {
+    await explains('テーマを参照していない Slidev のプロジェクトの変換のテストです。`theme: none` を指定している場合に、`reason` が `theme-none` になることを確認します。テーマの指定の方法がメッセージに含まれ、build が呼ばれないことも確認します。')
+    const { projectDirectory, out, slidevRunner, infra } = givenStepSync('theme が none の Slidev のプロジェクトがある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       writeFileSync(path.join(projectDirectory, 'slides.md'), '---\ntheme: none\ntitle: Legacy\n---\n# 表紙\n')
       const out = temporaryRoot('out', 'legacy.pptx')
@@ -792,7 +792,6 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
         ensureThemeLinked: (directory, context) => ensureProjectThemeLinked(
           directory,
           linkedThemeDefaultDependencies(temporaryRoot(), context),
-          { requireTheme: true },
         ),
       },
     )))
@@ -800,7 +799,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
       expect(errorToReason(rejected)).toBe('theme-none')
       expect(rejected).toBeInstanceOf(Error)
       const message = rejected instanceof Error ? rejected.message : ''
-      expect(message).toContain('slide_sync with theme: <theme-spec>')
+      expect(message).toContain('dependencies of package.json, set theme in slides.md')
       expect(message).toContain('slide_sync')
       expect(slidevRunner.calls).toHaveLength(0)
       expect(existsSync(out)).toBe(false)

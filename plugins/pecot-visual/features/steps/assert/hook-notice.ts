@@ -239,7 +239,7 @@ Then('結果の `additionalContext` に、`slidev-pages-lint\\/valid-frontmatter
 })
 
 Then('結果の `additionalContext` に、`eslint not run` と、理由 `theme-unlinked` と、`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
-  assertNoticed(this, ['eslint not run', '(reason: theme-unlinked)', 'Relinking node_modules with slide_sync (node_modules_only: true) restores it.'])
+  assertNoticed(this, ['eslint not run', '(reason: theme-unlinked)', 'call slide_sync with dir: '])
 })
 
 Then('結果の `additionalContext` に、`text lint not run` と、文書の読み込みに失敗した理由が記載される', function (this: AssertWorld) {

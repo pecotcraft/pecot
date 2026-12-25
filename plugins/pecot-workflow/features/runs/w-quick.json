@@ -5,8 +5,8 @@
     "README の誤字の修正を頼むと、依頼の中身を書いた Issue と、その Issue のブランチを作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "e7713218bfb8a0991e9bfebbdf15e19a7107c433",
-      "executed_at": "2026-12-24T15:45:46.369Z",
+      "commit": "b02ae47140f3b78bd84c9c1f5cc2a3313c6f123c",
+      "executed_at": "2026-12-24T15:52:17.434Z",
       "read_files": {
         "known": true,
         "files": [
@@ -276,7 +276,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "28d886676329863a25e5f915aed5ab4ee82c0360"
+            "blob": "6a15eed733a5dd5556c36e1f54296a6e03b8b2ad"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -344,7 +344,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/command-definition.ts",
-            "blob": "497644373cf6044c07270d4a8540be58dcafea79"
+            "blob": "c4a1a9a0f11a1aae50fd63c0a5ea941af6c99c77"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/command-hint.ts",
@@ -380,7 +380,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/hint-catalog.ts",
-            "blob": "d75d4898ae7e60439cf551ad3e8676e5212e3980"
+            "blob": "a1807df9feb51b41e2232379b0c4f64033feb548"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/issue-board.ts",
@@ -392,7 +392,7 @@
           },
           {
             "path": "libs/workflow-core/src/commands-shared/issue-shared.ts",
-            "blob": "43a2160e63b5065435c327c12c24c6242776e50c"
+            "blob": "00a428dbbf953705f443ca29654efb52f4651b54"
           },
           {
             "path": "libs/workflow-core/src/commands-shared/link-branch.ts",
@@ -464,7 +464,7 @@
           },
           {
             "path": "libs/workflow-core/src/domain/attributes.ts",
-            "blob": "00a0b5647b0644cbffd7224bf1cf7229d7608f31"
+            "blob": "2defba7799b01b3efa84defb7d4dd9674c5a42e5"
           },
           {
             "path": "libs/workflow-core/src/domain/batch-plan.ts",
@@ -548,7 +548,7 @@
           },
           {
             "path": "libs/workflow-core/src/domain/issue-rules.ts",
-            "blob": "5c31cfbcf3a036f710d23ed0b654a344a3e27ac7"
+            "blob": "e17cc5549ded7919dcf2294be0016041b235f792"
           },
           {
             "path": "libs/workflow-core/src/domain/issue-surface-tracker.ts",
@@ -815,12 +815,16 @@
             "blob": "cb994e69b8021a4894dd1c472ecbee3a41524706"
           },
           {
+            "path": "plugins/pecot-workflow/cli/src/commands/board-check.ts",
+            "blob": "d9037efce75b79312e7ab6634b3f27ec0fff6d1d"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/src/commands/board-show.ts",
             "blob": "044ea2e6a123610ac1727ce52837b1de86af5fc1"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/board.ts",
-            "blob": "35d18daa786b2a374d958d963942695d68ed9f07"
+            "blob": "e8e2b3fa0e863ae2dcdf0dbceb6e8c1bba4e82a2"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/branch-check.ts",
@@ -912,7 +916,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/readiness-reads.ts",
-            "blob": "cffc11e9354182ad2feff6d726d2d167b6325f65"
+            "blob": "d2d387252a854ff0ea161be27429ecc695c3a328"
           },
           {
             "path": "plugins/pecot-workflow/cli/src/commands/registry.ts",
@@ -1212,7 +1216,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/_tools.json",
-            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
+            "blob": "53642c113a197da920c332b96cd36dd6f5a42e2b"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks-w-backlog/thread/post_message.md",
@@ -1428,11 +1432,15 @@
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/_tools.json",
-            "blob": "b5c2b36245e9ab60b7af09e4523a617a6388c04c"
+            "blob": "007e2ee81dcc946a29c2ad6a393d547a3fec9b84"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/message_coordinator.md",
             "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
+          },
+          {
+            "path": "plugins/pecot-workflow/features/support/mocks/thread/rename_thread.md",
+            "blob": "24ca8e4e5ec295d1df810e136ce50744fb73b55c"
           },
           {
             "path": "plugins/pecot-workflow/features/support/mocks/thread/request_decision.md",
@@ -1480,7 +1488,7 @@
           },
           {
             "path": "plugins/pecot-workflow/features/w-quick.feature",
-            "blob": "ce6d6080acd04e91e6430d4a9113d346e69930f8"
+            "blob": "8ad5c3d689ec14871faf19d349011f94abfc40be"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -1596,11 +1604,11 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "a806c5f682a33a8478a791e83a4373251e8d3a79"
+            "blob": "c1317abd58531a925dcba303829a3604064e9e22"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
-            "blob": "18d36be6709afedbcd9c013bff524375dfce78dc"
+            "blob": "72323556d895c77f831d98ac3d865143844957fd"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
@@ -1616,15 +1624,19 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "93576e063c07369c094be714d60c66549b1e529b"
+            "blob": "e5d50f6c7f3da3a92c658849e5c8a76ad85c4392"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "5590671b23856a70460e1937b74132e59cbcac28"
+            "blob": "298aec7d2143a4ca222fe14d4eba8dff7f7cf32b"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-quick/references/ask-user.md",
+            "blob": "c780b193d471db84a7b7e3ee6f63e36124a6d2bf"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/references/github-write.md",
-            "blob": "e5bb72f24134cb8d5eb38753b97d6d425b1dd9c7"
+            "blob": "991c493dc0b7bdcf02e55d14420db66db5215178"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/references/issue-flow-rules.md",
@@ -1636,7 +1648,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "0bcfb3e2e036a76b4e75f0273f947d0c5b902848"
+            "blob": "f84e7df6199fe916f99586283d42cea5738522a2"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
