@@ -28,6 +28,7 @@ _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
 _TARGETS = _REPO / "libs/interface-spec/targets.json"
 
 _INCLUDED = [
+    "ci:test-features",
     "ci:test-lib",
     "ci:test-nx-affected",
     "ci:test-nx-cache",

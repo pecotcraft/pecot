@@ -168,6 +168,56 @@
         "cwd": "."
       }
     },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/test-levels.txt",
+        "{projectRoot}/src/mcp-publish-common.sh",
+        "{projectRoot}/bin/attach-mcp-tgz.sh",
+        "{projectRoot}/bin/origin-slug.mjs",
+        "{workspaceRoot}/plugins/pecot-tools/cli/bin/**/*",
+        "{workspaceRoot}/plugins/pecot-tools/cli/src/**/*",
+        "!{workspaceRoot}/plugins/pecot-tools/cli/src/**/tests/**/*",
+        "{workspaceRoot}/plugins/pecot-tools/cli/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/cli/docs/mcp-dist-README.md",
+        "{workspaceRoot}/plugins/pecot-tools/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-tools/interface/generated.json",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "sharedGlobals",
+        "runtime",
+        "env",
+        { "runtime": "git --version" },
+        { "runtime": "npm --version" }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        },
+        {
+          "projects": [
+            "pecot-tools"
+          ],
+          "target": "build-cli"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリの git のリポジトリで pecot-tools の publish-mcp-dist.sh を実行する。gh はテストダブルに置き換える。npm の実物で依存を解決するので、npm のレジストリに接続する。GitHub には接続しないので、@system-integration の Scenario も実行する。build した pecot-tools の cli/dist を npm パッケージに入れるので、build-cli の後に実行する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "cwd": "libs/ci"
+      }
+    },
     "test-repo": {
       "executor": "nx:run-commands",
       "inputs": [

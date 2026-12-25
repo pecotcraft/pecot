@@ -234,6 +234,11 @@
     "results": "libs/ci/test-results/test-repo/allure-results"
   },
   {
+    "project": "ci",
+    "target": "test-features",
+    "results": "libs/ci/test-results/test-features/allure-results"
+  },
+  {
     "project": "nx-release",
     "target": "test-lib",
     "results": "libs/nx-release/test-results/test-lib/allure-results"
