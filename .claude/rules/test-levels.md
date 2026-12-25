@@ -77,7 +77,7 @@ paths:
 
 - テスト環境を使う Scenario は、外部のシステムごとの target（`test-features-github`・`test-features-aws`）で実行する
 - この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する。その project の `test-features` は、どちらも実行しない
-- pecot-visual は、テスト環境につなぐ target を持たない。システムテストの Scenario は `test-features` が実行する
+- pecot-visual と text-rules は、テスト環境につなぐ target を持たない。システムテストの Scenario は `test-features` が実行する
 - workflow-core・scenario-runs・ci・githooks も、テスト環境につなぐ target を持たない。システム統合テストの Scenario は、一時ディレクトリのリポジトリで git か `claude` コマンドを使用するだけなので、`test-features` が実行する
 
 ## test-levels.txt

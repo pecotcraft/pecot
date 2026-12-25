@@ -3,6 +3,7 @@ import { parseAllDocuments, visit } from 'yaml'
 // 文字列リテラルの本文。引用符は含めず、start は先頭、end は直後の位置を指す。
 // holes は本文の中で文章として読まない区間（テンプレート文字列の `${}`）。
 // blockComment は `/* */` の本文で、行頭の `*` を文章に含めない。
+// isDirective は検査を無効・有効にする HTML コメントで、文章として読まない。
 // hasEscapes はバックスラッシュのエスケープを解かずに含む本文で、`\n` を行の区切りとして読む。
 export interface Segment {
   readonly start: number
@@ -10,6 +11,7 @@ export interface Segment {
   readonly holes?: readonly Segment[]
   readonly blockComment?: boolean
   readonly hasEscapes?: boolean
+  readonly isDirective?: boolean
 }
 
 // TypeScript の構文解析は非同期の初期化を要するので、scanner は Promise も返せる。

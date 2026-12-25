@@ -1,4 +1,5 @@
 import { TextlintKernel } from '@textlint/kernel'
+import { buildFilterRules } from '../../src/filters.js'
 import { SUMMARY_PREFIX } from '../../src/findings.js'
 import strings from '../../src/plugins/strings.js'
 import { buildRules } from '../../src/rules.js'
@@ -22,6 +23,7 @@ export async function lintAll(text: string, extension: string): Promise<Hit[]> {
     filePath: `sample${extension}`,
     plugins: [{ pluginId: 'strings', plugin: strings }],
     rules: buildRules(),
+    filterRules: buildFilterRules(),
   })
   const failure = result.messages.find(message => message.ruleId === 'plugin-error')
   if (failure !== undefined) {

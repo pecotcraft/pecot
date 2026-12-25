@@ -119,10 +119,10 @@
         "build"
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。.feature の文に規則をかける strings plugin と、その .feature を pre-commit・pre-push のフックが止めることを確かめる。"
+        "description": "features/ の Scenario を Cucumber.js で実行する。コマンド（ビルドした dist）と lintText の要件と、違反のある .feature を pre-commit・pre-push のフックが止めることを確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
         "cwd": "libs/text-rules"
       }
     },

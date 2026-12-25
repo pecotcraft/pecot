@@ -1,5 +1,6 @@
 import { AstBuilder, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
 import { IdGenerator } from '@cucumber/messages'
+import { commentSegments } from './directives.js'
 import type { Segment } from './scan.js'
 
 // .feature の文を Gherkin の公式のパーサで読み、名前・説明・step の文・コメントを Segment にする。
@@ -61,15 +62,38 @@ function nameOf(lines: readonly Line[], node: Titled): readonly Segment[] {
   return colon === -1 ? [] : segmentIn(line, node.name, colon + 1)
 }
 
-// パーサは説明の行を、字下げを残したまま改行でつなぐ。キーワードの行より後ろで、同じ行の並びを探す。
+function isComment(line: Line): boolean {
+  return line.text.trimStart().startsWith('#')
+}
+
+// パーサは説明の行を、字下げを残したまま改行でつなぎ、間のコメントの行を除く。
+// キーワードの行より後ろで同じ行の並びを探し、コメントの行で分けた Segment を返す。
 function descriptionOf(lines: readonly Line[], node: Titled): readonly Segment[] {
   if (node.description === '') {
     return []
   }
   const wanted = node.description.split('\n')
-  const first = lines.findIndex((_, index) => index >= node.location.line && wanted.every((text, offset) => lines[index + offset]?.text === text))
-  const last = lines[first + wanted.length - 1]
-  return first === -1 || last === undefined ? [] : [{ start: lines.at(first)?.start ?? 0, end: last.start + last.text.length }]
+  const candidates = lines.slice(node.location.line).filter(line => !isComment(line))
+  const first = candidates.findIndex((_, index) => wanted.every((text, offset) => candidates[index + offset]?.text === text))
+  const from = candidates.at(first)
+  const to = candidates[first + wanted.length - 1]
+  if (first === -1 || from === undefined || to === undefined) {
+    return []
+  }
+  const runs: Line[][] = [[]]
+  const block = lines.slice(lines.indexOf(from), lines.indexOf(to) + 1)
+  for (const line of block) {
+    if (isComment(line)) {
+      runs.push([])
+    }
+    else {
+      runs.at(-1)?.push(line)
+    }
+  }
+  return runs.flatMap((run) => {
+    const last = run.at(-1)
+    return last === undefined ? [] : { start: run[0]?.start ?? 0, end: last.start + last.text.length }
+  })
 }
 
 function stepOf(lines: readonly Line[], step: StepNode): readonly Segment[] {
@@ -98,14 +122,14 @@ function childrenOf(lines: readonly Line[], node: RuleNode): readonly Segment[] 
 }
 
 // コメントは行の頭の `#` から始まる行だけ。`#` と直後の空白を除いた本文を 1 行ずつ Segment にする。
-function commentOf(lines: readonly Line[], line: number): readonly Segment[] {
+function commentOf(text: string, lines: readonly Line[], line: number): readonly Segment[] {
   const target = lines[line - 1]
   const marker = target?.text.indexOf('#') ?? -1
   if (target === undefined || marker === -1) {
     return []
   }
   const body = target.text.slice(marker + 1).trim()
-  return segmentIn(target, body, marker + 1)
+  return segmentIn(target, body, marker + 1).flatMap(segment => commentSegments(text, segment))
 }
 
 export function gherkinStrings(text: string): readonly Segment[] {
@@ -113,5 +137,5 @@ export function gherkinStrings(text: string): readonly Segment[] {
   const lines = linesOf(text)
   const feature = document.feature
   const body = feature === undefined ? [] : [...titledOf(lines, feature), ...childrenOf(lines, feature)]
-  return [...body, ...document.comments.flatMap(comment => commentOf(lines, comment.location.line))].toSorted((a, b) => a.start - b.start)
+  return [...body, ...document.comments.flatMap(comment => commentOf(text, lines, comment.location.line))].toSorted((a, b) => a.start - b.start)
 }

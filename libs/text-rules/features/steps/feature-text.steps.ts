@@ -1,44 +1,19 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { copyFileSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-import { After, Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import { lintAll, sentence } from '../../tests/helpers/strings.js'
-import type { Hit } from '../../tests/helpers/strings.js'
+import { DOUBLED_PHRASE, LONG } from './sentences.js'
+import type { TextRulesWorld } from './world.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
-const LONG_SENTENCE = `${'あ'.repeat(101)}。`
-// 違反の文をリテラルで書くと、このファイル自身が文の規則に止められるので、助詞を補間で組み立てる
-const MO = 'も'
-const DOUBLED_JOSHI = `Feature: 名前\n\n  Scenario: これ${MO}あれ${MO}同じ\n    Given 前提がある\n`
+const DOUBLED_JOSHI = `Feature: 名前\n\n  Scenario: ${DOUBLED_PHRASE}\n    Given 前提がある\n`
 const FEATURE_PATH = 'plugins/pecot-workflow/features/sample.feature'
-
-// フックは textlint を起動するので、既定の 5 秒では足りない
-setDefaultTimeout(2 * 60 * 1000)
-
-class FeatureTextWorld extends World {
-  featureText = ''
-  hits: readonly Hit[] = []
-  error: unknown = undefined
-  repository = ''
-  remote = ''
-  output = ''
-  exitCode = 0
-}
-
-setWorldConstructor(FeatureTextWorld)
-
-// rmSync はシンボリックリンクをたどらないので、リンク先のこのリポの libs/text-rules と node_modules は残る
-After(function (this: FeatureTextWorld) {
-  for (const directory of [this.repository, this.remote]) {
-    if (directory !== '') rmSync(directory, { recursive: true, force: true })
-  }
-})
 
 function git(cwd: string, ...arguments_: readonly string[]): string {
   const run = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'core.hooksPath=/dev/null', ...arguments_], { cwd, encoding: 'utf8' })
@@ -47,8 +22,8 @@ function git(cwd: string, ...arguments_: readonly string[]): string {
 }
 
 // libs/text-rules と node_modules をこのリポへのリンクにした、main と feature のブランチを持つ一時のリポ
-function pushRepository(): string {
-  const repository = mkdtempSync(path.join(tmpdir(), 'text-rules-feature-'))
+function pushRepository(world: TextRulesWorld): string {
+  const repository = world.temporaryDirectory()
   git(repository, 'init', '-q', '-b', 'main')
   mkdirSync(path.join(repository, 'libs'))
   symlinkSync(path.join(REPO_ROOT, 'libs/text-rules'), path.join(repository, 'libs/text-rules'))
@@ -71,50 +46,46 @@ function writeDoubledJoshi(repository: string): void {
 }
 
 // doc string の 1 行目を、このリポのスクリプトと、一時のリポの中の引数に分けて bash で動かす
-function runHook(world: FeatureTextWorld, command: string): void {
+function runHook(world: TextRulesWorld, command: string): void {
   const [script = '', ...arguments_] = command.trim().split(/\s+/)
   const run = spawnSync('bash', [path.join(REPO_ROOT, script), ...arguments_], { cwd: world.repository, encoding: 'utf8' })
-  world.output = `${run.stdout}${run.stderr}`
-  world.exitCode = run.status ?? -1
+  world.hookOutput = `${run.stdout}${run.stderr}`
+  world.hookExitCode = run.status ?? -1
 }
 
-Given('.feature の 3 行目の Scenario の名前に、助詞「も」を 2 回含む文がある', function (this: FeatureTextWorld) {
+Given('.feature の 3 行目の Scenario の名前に、助詞「も」を 2 回含む文がある', function (this: TextRulesWorld) {
   this.featureText = DOUBLED_JOSHI
 })
 
-Given('.feature の Given の step に、101 字の文がある', function (this: FeatureTextWorld) {
-  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    Given ${LONG_SENTENCE}\n`
+Given('.feature の Given の step に、101 字の文がある', function (this: TextRulesWorld) {
+  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    Given ${LONG}\n`
 })
 
-Given('Feature の説明の行と、# で始まるコメントの行に、それぞれ違反がある', function (this: FeatureTextWorld) {
+Given('Feature の説明の行と、# で始まるコメントの行に、それぞれ違反がある', function (this: TextRulesWorld) {
   this.featureText = `Feature: 名前\n  ${sentence}\n\n  # ${sentence}\n  Scenario: 短い名前\n    Given 前提がある\n`
 })
 
-Given('step の doc string に、101 字の文がある', function (this: FeatureTextWorld) {
-  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    When 利用者が次の依頼を送る\n      """\n      ${LONG_SENTENCE}\n      """\n`
+Given('step の doc string に、101 字の文がある', function (this: TextRulesWorld) {
+  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    When 利用者が次の依頼を送る\n      """\n      ${LONG}\n      """\n`
 })
 
-Given('step の表のセルに、101 字の文がある', function (this: FeatureTextWorld) {
-  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    Given 次の値がある\n      | 値 |\n      | ${LONG_SENTENCE} |\n`
+Given('step の表のセルに、101 字の文がある', function (this: TextRulesWorld) {
+  this.featureText = `Feature: 名前\n\n  Scenario: 短い名前\n    Given 次の値がある\n      | 値 |\n      | ${LONG} |\n`
 })
 
-Given('Feature の行が無く、Scenario の行から始まる .feature がある', function (this: FeatureTextWorld) {
-  this.featureText = 'Scenario: 短い名前\n  Given 前提がある\n'
-})
-
-Given('plugins\\/pecot-workflow\\/features\\/ の .feature の Scenario の名前に、助詞「も」を 2 回含む文がある', function (this: FeatureTextWorld) {
-  this.repository = pushRepository()
+Given('plugins\\/pecot-workflow\\/features\\/ の .feature の Scenario の名前に、助詞「も」を 2 回含む文がある', function (this: TextRulesWorld) {
+  this.repository = pushRepository(this)
   writeDoubledJoshi(this.repository)
 })
 
-Given('ブランチの commit に、違反のある .feature が含まれる', function (this: FeatureTextWorld) {
-  this.repository = pushRepository()
+Given('ブランチの commit に、違反のある .feature が含まれる', function (this: TextRulesWorld) {
+  this.repository = pushRepository(this)
   writeDoubledJoshi(this.repository)
   git(this.repository, 'add', '-A')
   git(this.repository, 'commit', '-q', '-m', 'test: add a feature')
 })
 
-When('その .feature を文の規則にかける', async function (this: FeatureTextWorld, file: string) {
+When('その .feature を文の規則にかける', async function (this: TextRulesWorld, file: string) {
   try {
     this.hits = await lintAll(this.featureText, path.extname(file.trim()))
   }
@@ -123,15 +94,15 @@ When('その .feature を文の規則にかける', async function (this: Featur
   }
 })
 
-When('開発者が .githooks\\/pre-commit\\/check-text.sh にその .feature を渡して実行する', function (this: FeatureTextWorld, command: string) {
+When('開発者が .githooks\\/pre-commit\\/check-text.sh にその .feature を渡して実行する', function (this: TextRulesWorld, command: string) {
   runHook(this, command)
 })
 
 // 一時のリポの pre-push のフックから check-text-push.sh を起動し、push の範囲を git が stdin で渡す
-When('開発者がそのブランチを push する', function (this: FeatureTextWorld, command: string) {
-  this.remote = mkdtempSync(path.join(tmpdir(), 'text-rules-feature-remote-'))
-  git(this.remote, 'init', '-q', '--bare')
-  git(this.repository, 'remote', 'add', 'origin', this.remote)
+When('開発者がそのブランチを push する', function (this: TextRulesWorld, command: string) {
+  const remote = this.temporaryDirectory()
+  git(remote, 'init', '-q', '--bare')
+  git(this.repository, 'remote', 'add', 'origin', remote)
   git(this.repository, 'push', '-q', 'origin', 'main')
   const hook = path.join(this.repository, '.git/hooks/pre-push')
   writeFileSync(hook, `#!/usr/bin/env bash\nexec bash '${path.join(REPO_ROOT, '.githooks/pre-push/check-text-push.sh')}' "$@"\n`, { mode: 0o755 })
@@ -139,43 +110,38 @@ When('開発者がそのブランチを push する', function (this: FeatureTex
   const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'PECOT_VERSION_PLAN_BASE' && !name.startsWith('PRE_COMMIT_')))
   const [program = '', ...arguments_] = command.trim().split(/\s+/)
   const run = spawnSync(program, arguments_, { cwd: this.repository, encoding: 'utf8', env: environment })
-  this.output = `${run.stdout}${run.stderr}`
-  this.exitCode = run.status ?? -1
+  this.hookOutput = `${run.stdout}${run.stderr}`
+  this.hookExitCode = run.status ?? -1
 })
 
-Then('3 行目の、2 つ目の「も」の桁で no-doubled-joshi の違反が報告される', function (this: FeatureTextWorld) {
+Then('3 行目の、2 つ目の「も」の桁で no-doubled-joshi の違反が報告される', function (this: TextRulesWorld) {
   assert.equal(this.error, undefined)
   assert.deepEqual(this.hits.filter(hit => hit.ruleId === 'no-doubled-joshi'), [{ ruleId: 'no-doubled-joshi', line: 3, column: 18 }])
 })
 
-Then('その step の行で sentence-length の違反が報告される', function (this: FeatureTextWorld) {
+Then('その step の行で sentence-length の違反が報告される', function (this: TextRulesWorld) {
   assert.equal(this.error, undefined)
   assert.deepEqual(this.hits.filter(hit => hit.ruleId === 'sentence-length').map(hit => hit.line), [4])
 })
 
-Then('2 つの行のそれぞれで違反が報告される', function (this: FeatureTextWorld) {
+Then('2 つの行のそれぞれで違反が報告される', function (this: TextRulesWorld) {
   assert.equal(this.error, undefined)
   assert.deepEqual(this.hits.filter(hit => hit.ruleId === 'ja-no-redundant-expression').map(hit => [hit.line, hit.column]), [[2, 3], [4, 5]])
 })
 
-Then('違反は報告されない', function (this: FeatureTextWorld) {
+Then('違反は報告されない', function (this: TextRulesWorld) {
   assert.equal(this.error, undefined)
   assert.deepEqual(this.hits, [])
 })
 
-Then('読めない行の番号と、パーサが示す理由を含むエラーが報告される', function (this: FeatureTextWorld) {
-  assert.ok(this.error instanceof Error, 'the lint did not fail')
-  assert.match(this.error.message, /\(1:1\): expected: .*got 'Scenario: 短い名前'/)
+Then('終了コード {int} で終わる', function (this: TextRulesWorld, code: number) {
+  assert.equal(this.hookExitCode, code, this.hookOutput)
 })
 
-Then('終了コード {int} で終わる', function (this: FeatureTextWorld, code: number) {
-  assert.equal(this.exitCode, code, this.output)
+Then('違反した行が、no-doubled-joshi の規則名とともに出力される', function (this: TextRulesWorld) {
+  assert.ok(this.hookOutput.split('\n').some(line => line.startsWith(`${FEATURE_PATH}:3:`) && line.includes('no-doubled-joshi')), this.hookOutput)
 })
 
-Then('違反した行が、no-doubled-joshi の規則名とともに出力される', function (this: FeatureTextWorld) {
-  assert.ok(this.output.split('\n').some(line => line.startsWith(`${FEATURE_PATH}:3:`) && line.includes('no-doubled-joshi')), this.output)
-})
-
-Then('違反した行が出力される', function (this: FeatureTextWorld) {
-  assert.ok(this.output.split('\n').some(line => line.startsWith(`${FEATURE_PATH}:3:`)), this.output)
+Then('違反した行が出力される', function (this: TextRulesWorld) {
+  assert.ok(this.hookOutput.split('\n').some(line => line.startsWith(`${FEATURE_PATH}:3:`)), this.hookOutput)
 })
