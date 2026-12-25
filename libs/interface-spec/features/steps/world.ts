@@ -36,6 +36,31 @@ export class RequirementsWorld extends World {
   workflows: readonly string[] = ['pecot-review']
   // 利用者が開くページ（サイトの中のパス）
   openedPage = ''
+  // 利用者がブラウザで開いたページごとの、表示の測定の結果
+  measurements: readonly PageMeasurement[] = []
+  // テストレポートの一覧に表示されたテストの名前
+  reportTitles: readonly string[] = []
+}
+
+// 1 つの幅の画面で開いた 1 つのページの、表示の測定の結果
+export interface PageMeasurement {
+  readonly width: number
+  readonly page: string
+  // ページ全体の横の幅（px）
+  readonly scrollWidth: number
+  // 目次を表示しないページは、本文の右端から外枠の内側の右端までの空白（px）。目次を表示するページは、目次の幅を負の値にする
+  readonly rightGap: number
+  // 本文の表の外にある段落とリストの、最大の幅（px）
+  readonly widestText: number
+  // アイコンが無いか、`¶` を含む見出しのリンクの数
+  readonly brokenHeadingLinks: number
+  // タイトルのリンクのアイコンの visibility。アイコンが無ければ missing
+  readonly titleIcon: string
+  // ヘッダーのロゴとメニューの、画面の左端と右端からの距離（px）
+  readonly headerEdges: readonly [number, number]
+  // フッターの内容の、左の余白と右の余白（px）
+  readonly footerEdges: readonly [number, number]
+  readonly footerLinks: readonly string[]
 }
 
 export interface FakeSlot { textContent: string }
