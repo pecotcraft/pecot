@@ -5,6 +5,7 @@
 import {
   cpSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -125,6 +126,28 @@ describe('executeSlideSync の node_modules', () => {
       const linked = readdirSync(path.join(project, 'node_modules')).filter(name => name !== '.pecotv-link.json')
       const expected = [...readdirSync(dependencyNodeModules).filter(name => !name.startsWith('.')), '.bin', FIXTURE_THEME_NAME]
       expect(linked.toSorted(compareStrings)).toStrictEqual(expected.toSorted(compareStrings))
+    })
+  })
+
+  it('レイアウトの仕様に yaml の誤りがあっても同期は成功し、一覧は空で、stderr に誤りのあるファイルを出す', async () => {
+    await explains('`executeSlideSync` のレイアウトの仕様の誤りのテストです。`references/sales.yaml` に構文の誤りがある場合に、同期は成功し、レイアウトの一覧が空になり、標準エラー出力へファイルのパスを表示することを確認します。')
+    const project = await givenStep('テーマを参照する Slidev のプロジェクトが slide_create で作られている', async () => await createThemedProject())
+    const file = givenStepSync('references/sales.yaml の引用符が閉じていない', () => {
+      const file = path.join(project, 'references', 'sales.yaml')
+      mkdirSync(path.dirname(file), { recursive: true })
+      writeFileSync(file, 'layout: sales\ndescription: "sales\n')
+      return file
+    })
+    const stderr = makeStream('stderr')
+
+    const { data } = await whenStep('Slidev のプロジェクトを同期する', async () => await executeSlideSync(
+      project,
+      { ...plainDependencies(), stderr: asStream(stderr) },
+    ))
+
+    thenStepSync('done のイベントと空の一覧を返し、標準エラーに誤りのあるファイルのパスを出力する', () => {
+      expect(data).toMatchObject({ event: 'slide.sync.done', layouts: [] })
+      expect(stderr.chunks.join('')).toContain(`cannot read the layout reference yaml ${file}`)
     })
   })
 

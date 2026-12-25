@@ -51,7 +51,7 @@ export interface EslintRunArguments {
   */
   readonly deckLintConfig: string
   /**
-  テーマの宣言の解釈結果（slide_theme の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
+  テーマの宣言の解釈結果（executeSlideTheme の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
   */
   readonly lint: DeckLintInput
 }

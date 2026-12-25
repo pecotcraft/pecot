@@ -1,5 +1,5 @@
 // デッキ lint（deck-lint.config.js）が受ける、テーマの宣言の解釈結果。
-// `slide_theme` の lint と同じ形で、環境変数 PECOTV_DECK_LINT に JSON で渡す。
+// `executeSlideTheme` の lint と同じ形で、環境変数 PECOTV_DECK_LINT に JSON で渡す。
 
 import type { LintSeverity } from './declaration.js'
 

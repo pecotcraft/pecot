@@ -433,13 +433,12 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-lib",
                 },
             ),
-            # verifies の本体。3 つのプラグインの _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
+            # verifies の本体。pecot-tools と pecot-workflow の _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
             (
                 "libs/interface-spec/src/vitest/verifies.ts",
                 {
                     "interface-spec:test-lib",
                     "pecot-tools:test-mcp",
-                    "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
                 },
             ),

@@ -348,7 +348,7 @@ const SINGLE_PATH_IMMEDIATE_FAILURE: Readonly<Record<string, string>> = {
   slide_lint: 'not-slidev-project',
   slide_dev: 'slides-md-not-found',
   slide_page: 'not-slidev-project',
-  slide_theme: 'theme-none',
+  slide_theme: 'not-slidev-project',
 }
 
 /**

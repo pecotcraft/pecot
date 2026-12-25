@@ -65,13 +65,13 @@ export interface SlideThemeData {
   readonly declaration: ResolvedThemeDeclaration
   readonly layouts: LayoutCatalog['layouts']
   readonly categories: LayoutCatalog['categories']
-  // deck-lint.config.js・hooks はこれをそのまま使う
-  readonly lint: DeckLintInput
   readonly warnings: readonly string[]
 }
 
 export interface SlideThemeExecution {
   readonly data: SlideThemeData
+  // デッキの lint に渡す内部用の結果。deck-lint.config.js・hooks はこれをそのまま使う
+  readonly lint: DeckLintInput
   // 参照 yaml の絶対パスを持つ内部用の結果。MCP の data には載せない。
   // slide_page がレイアウトの参照 yaml を開くのに使う。
   readonly references: LayoutReferences
@@ -87,6 +87,7 @@ slide_theme の実処理。lint・page・convert もここを通る。
 失敗は例外で返す。
 - `ThemeResolveError`: theme-unlinked / theme-none / theme-unreadable
 - `ThemeDeclarationError`: invalid-shape / unknown-rule
+- `LayoutReferenceError`: invalid-reference
 */
 export async function executeSlideTheme(
   options: Readonly<SlideThemeOptions>,
@@ -100,6 +101,7 @@ export async function executeSlideTheme(
     themeRoot: theme.directory,
     projectDirectory,
     referencesDirectory: declaration.layouts.references,
+    themeName: theme.name,
   })
   const vocabulary = await readLayoutCategories(files, references.directories)
   const catalog = buildLayoutCatalog(references, vocabulary.categories)
@@ -113,25 +115,25 @@ export async function executeSlideTheme(
   ]
   return {
     references,
+    lint: {
+      referencesDirectories: references.directories,
+      panels: declaration.drawio.panels,
+      markerLayouts: declaration.drawio.markerLayouts,
+      rules: declaration.lint.rules,
+    },
     data: {
       event: 'slide.theme.done',
       theme: { name: theme.name, spec: theme.spec, declared: isDeclared, directory: theme.directory, linked: theme.linked },
       declaration,
       layouts: catalog.layouts,
       categories: catalog.categories,
-      lint: {
-        referencesDirectories: references.directories,
-        panels: declaration.drawio.panels,
-        markerLayouts: declaration.drawio.markerLayouts,
-        rules: declaration.lint.rules,
-      },
       warnings,
     },
   }
 }
 
 /**
-失敗の reason。テーマに関わる例外は `theme-<reason>` で、それ以外は `unknown`。
+失敗の reason。テーマに関わる例外は `themeErrorReason` の値で、それ以外は `unknown`。
 変換は domain の `themeErrorReason` が 1 か所で持つ。
 */
 export function errorToReason(error: unknown): FailureReason {
