@@ -3,7 +3,7 @@
 import { commandHint, hinted, joinHinted } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
 import type { PullRequestReadout } from './issue-readout.js'
-import { PYTHON_LINE_BREAK, parsePythonInteger, pythonStrip } from './python-format.js'
+import { parsePythonInteger, pythonStrip } from './python-format.js'
 import { maskCodeAndComments } from './sections.js'
 import { isSameRepository } from './repository-resolver.js'
 import type { RepositoryReference } from './repository-resolver.js'
@@ -141,13 +141,6 @@ export function hasStatusChanges(gitStatus: string): boolean {
   return stripped !== '' && stripped !== '(git status failed)' && !(gitStatus.includes('nothing to commit') && gitStatus.includes('working tree clean'))
 }
 
-/**
-stash の一覧の文字列に、stash の項目があるか（「(no stash)」と取得失敗の印は無し）
-*/
-export function hasStashEntries(stashList: string): boolean {
-  return stashList !== '(no stash)' && !stashList.startsWith('(git stash')
-}
-
 export interface PushStatus {
   readonly isPushed: boolean
   readonly message: string
@@ -219,7 +212,6 @@ export function pushFixHintOf(decision: Readonly<RestackDecision> | undefined): 
 
 export interface PreflightFacts {
   readonly gitStatus: string
-  readonly stashList: string
   readonly isPushed: boolean
   readonly pushMessage: string
   /**
@@ -229,16 +221,12 @@ export interface PreflightFacts {
 }
 
 /**
-警告を、未 push・変更あり・stash ありの順で返す
+警告を、未 push・変更ありの順で返す
 */
 export function collectPreflightWarnings(facts: Readonly<PreflightFacts>): readonly PreflightWarning[] {
   const warnings: PreflightWarning[] = []
   if (!facts.isPushed) warnings.push({ label: 'Push Status', message: facts.pushMessage, fixHint: facts.pushFixHint ?? hinted`git push` })
   if (hasStatusChanges(facts.gitStatus)) warnings.push({ label: 'Git Status', message: 'modified or untracked files', fixHint: hinted`commit` })
-  if (hasStashEntries(facts.stashList)) {
-    const count = facts.stashList.split(PYTHON_LINE_BREAK).filter(line => pythonStrip(line) !== '').length
-    warnings.push({ label: 'Stash List', message: `${String(count)} stash entries`, fixHint: hinted`check them` })
-  }
   return warnings
 }
 

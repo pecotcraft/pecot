@@ -41,6 +41,11 @@ function pushNewBranch(world: World, branch: string): void {
   run(world, 'push', '-q', '-u', 'origin', branch)
 }
 
+// list_pull_requests の結果の head と base
+function branchEnd(reference: string): Record<string, unknown> {
+  return { ref: reference, repo: { full_name: 'acme/demo' } }
+}
+
 Given('プロジェクトの設定に `acme\\/demo` があり、開発ブランチが `main` になっている', function (this: World) {
   const sandbox = sandboxOf(this, 'ghes.example.com')
   SANDBOXES.set(this, sandbox)
@@ -89,9 +94,8 @@ Given(/^ブランチ `([\w/-]+)` をチェックアウトして push してあ�
 })
 
 Given(/^`([\w/-]+)` の PR `#(\d+)` が(開いている|マージ済みになっている)$/u, function (this: World, branch: string, number: string, status: string) {
-  const end = (reference: string): Record<string, unknown> => ({ ref: reference, repo: { full_name: 'acme/demo' } })
   const state = status === '開いている' ? { state: 'open' } : { state: 'closed', merged_at: '2026-11-01T00:00:00Z' }
-  const pullRequest = { number: Number(number), ...state, html_url: `https://ghes.example.com/acme/demo/pull/${number}`, head: end(branch), base: end('main') }
+  const pullRequest = { number: Number(number), ...state, html_url: `https://ghes.example.com/acme/demo/pull/${number}`, head: branchEnd(branch), base: branchEnd('main') }
   stateOf(this).names.set(`<#${number} の読み取りの結果>`, [pullRequest])
 })
 

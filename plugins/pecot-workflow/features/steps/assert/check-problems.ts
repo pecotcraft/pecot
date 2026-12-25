@@ -38,9 +38,12 @@ Then(/^結果の (?:`isError` が `false` で、)?`problems` が空になる$/u,
   assert.deepEqual(checkedOf(this).problems, [])
 })
 
-Then(/^結果の `problems` が、`code` が `([^`]+)`(?:、`candidates` が `([^`]+)`)? の 1 件になる$/u, function (this: World, code: string, candidates: string | null) {
-  const expected = candidates === null ? [code] : [code, JSON.parse(candidates)]
-  assert.deepEqual(checkedOf(this).problems.map(problem => candidates === null ? [problem.code] : [problem.code, problem.candidates]), [expected])
+Then(/^結果の `problems` が、`code` が `([^`]+)` の 1 件になる$/u, function (this: World, code: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [code])
+})
+
+Then(/^結果の `problems` が、`code` が `([^`]+)`、`candidates` が `([^`]+)` の 1 件になる$/u, function (this: World, code: string, candidates: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => [problem.code, problem.candidates]), [[code, JSON.parse(candidates)]])
 })
 
 // 1 件だけの problems の field と code を比べる

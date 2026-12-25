@@ -1423,7 +1423,7 @@
     {
       "id": "PW-PR-CHECK",
       "name": "pr_check",
-      "description": "Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "pr_check"
@@ -1446,31 +1446,17 @@
             "type": "boolean",
             "description": "With create: whether the PR is a draft"
           },
-          "expectedHeadSha": {
-            "type": "string",
-            "description": "With merge: head commit of the PR the merge is for, as passed to merge_pull_request"
-          },
           "head": {
             "type": "string",
             "description": "With create: branch of the PR (owner:branch for a branch of a fork)"
-          },
-          "merge_method": {
-            "type": "string",
-            "enum": [
-              "merge",
-              "squash",
-              "rebase"
-            ],
-            "description": "With merge: merge method, as passed to merge_pull_request"
           },
           "method": {
             "type": "string",
             "enum": [
               "create",
-              "update",
-              "merge"
+              "update"
             ],
-            "description": "create before create_pull_request, update before update_pull_request, merge before merge_pull_request"
+            "description": "create before create_pull_request, update before update_pull_request"
           },
           "owner": {
             "type": "string",
@@ -1484,7 +1470,7 @@
           "pullNumber": {
             "type": "integer",
             "minimum": 1,
-            "description": "With update and merge: number of the PR"
+            "description": "With update: number of the PR"
           },
           "reads": {
             "type": "object",
@@ -1493,10 +1479,10 @@
                 "description": "With create and update: the result of issue_read with method get for the Issue in the head branch name"
               },
               "pull_request": {
-                "description": "With update and merge: the result of pull_request_read with method get for the PR"
+                "description": "With update: the result of pull_request_read with method get for the PR"
               },
               "pull_requests": {
-                "description": "The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on: with create and update, the base recorded for the head (state all); with merge, the base of the PR (state open)"
+                "description": "The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all)"
               }
             },
             "description": "Results of the official GitHub MCP reads the check needs"

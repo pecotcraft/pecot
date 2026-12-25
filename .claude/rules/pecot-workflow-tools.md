@@ -66,7 +66,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。Issue と PR のコメントには置きません。
 たとえば、`issue_write` には `issue_check`、`create_pull_request` には `pr_check` を置きます。
 作成済みの Issue の前提の変更には、チェックのツールを置きません。`issue_dependency_write` を直接呼び出します。
-同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`・`merge`）。
+同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`）。
 チェックの入力は、書く手に渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）です。手元の git だけを読み、GitHub には読み書きしません。
 手元を変えるツールと、手元だけを読むツールは残します。GitHub を読むだけのツールは、pecot の判定を持つもの（`issue_judge` など）だけを置き、読んだ結果を `reads` で受けます。
 

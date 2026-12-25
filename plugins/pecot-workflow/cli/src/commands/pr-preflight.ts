@@ -108,11 +108,6 @@ function getGitStatus(cwd: string): string {
   return gitStdout(['status'], { cwd }) ?? '(git status failed)'
 }
 
-function getStashList(cwd: string): string {
-  const stdout = gitStdout(['stash', 'list'], { cwd })
-  return stdout === undefined ? '(git stash list failed)' : pythonStrip(stdout) || '(no stash)'
-}
-
 function getPushStatus(branch: string, cwd: string, remote: string): PushStatus {
   const failed: PushStatus = { isPushed: false, message: '(git rev-list failed)', isDiverged: false }
   try {
@@ -196,10 +191,10 @@ async function checkHeadPush(query: Readonly<PreflightQuery>, primary: string, o
 }
 
 /**
-PR を作る前の手元の引っかかり。push していないか remote とずれたブランチ・変更したファイル・stash の項目の順
+PR を作る前の手元の引っかかり。push していないか remote とずれたブランチ・変更したファイルの順
 */
 export async function preflightWarnings(query: Readonly<PreflightQuery>, out: Readonly<Output>): Promise<readonly PreflightWarning[]> {
   const context = validatePullRequestContext(query.directory, out)
   const { push, fixHint } = await checkHeadPush(query, context.remoteName, out)
-  return collectPreflightWarnings({ gitStatus: getGitStatus(query.directory), stashList: getStashList(query.directory), isPushed: push.isPushed, pushMessage: push.message, pushFixHint: fixHint })
+  return collectPreflightWarnings({ gitStatus: getGitStatus(query.directory), isPushed: push.isPushed, pushMessage: push.message, pushFixHint: fixHint })
 }
