@@ -141,4 +141,4 @@ Feature: w-active
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
 
   @req-w-active-015
-  Rule: w-active は、2 つ以上の機能の入力か出力を決める Rule を共通機能要件の Feature に、非機能要件の項目の水準を決める Rule を非機能要件の Feature に記載する。機能要件の Feature には、1 つの機能の入力と出力を決める Rule だけを記載する
+  Rule: w-active は、2 つ以上の機能に共通するビジネスルール を共通機能要件の Feature に、非機能要件の項目の水準を決める Rule を非機能要件の Feature に記載する。機能要件の Feature には、1 つの機能のビジネスルールだけを記載する
