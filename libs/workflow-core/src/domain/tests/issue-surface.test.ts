@@ -5,8 +5,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import type { IssueCoverage } from '../issue-surface.js'
 import { checkIssueCoverage, diffIssueSurface, hasIssueSurfaceDifference, issueCoverageSchema, issueSurfaceSchema } from '../issue-surface.js'
 
-const HANDLERS = ['labels', 'milestone']
-const TOOLS = ['issue_check', 'issue_comment_check']
+const TOOLS = ['issue_check', 'pr_check']
 
 function coverageOf(items: readonly unknown[]): IssueCoverage {
   return issueCoverageSchema.parse({ items })
@@ -18,46 +17,45 @@ describe('checkIssueCoverage', () => {
   it('スナップショットのすべての項目が一覧に存在し、組み合わせも正しい場合は、問題を返さない', async () => {
     await explains('対応状況の一覧（`issue-coverage.yaml`）を検証する `checkIssueCoverage` のテストです。スナップショットのすべての項目が一覧にあり、`supported` と `excluded` の組み合わせが正しい場合に、問題を 1 件も返さないことを確認します。')
     const coverage = givenStepSync('すべての項目が登録され、組み合わせも正しい一覧がある', () => coverageOf([
-      { id: 'graphql:A.a', status: 'supported', handler: 'labels' },
-      { id: 'graphql:A.b', status: 'supported', tool: 'issue_comment_check' },
+      { id: 'graphql:A.a', status: 'supported', tool: 'issue_check' },
+      { id: 'graphql:A.b', status: 'supported', tool: 'pr_check' },
       { id: 'graphql:A.c', status: 'excluded', reason: 'preview' },
     ]))
-    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(surface, coverage, HANDLERS, TOOLS))
+    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(surface, coverage, TOOLS))
     thenStepSync('問題を返さない', () => {
       expect(problems).toEqual([])
     })
   })
 
   it('問題ごとに id を示し、id の順に返す', async () => {
-    await explains('`checkIssueCoverage` が返す問題のテストです。一覧への未登録・`handler` と `tool` の指定の誤り・重複・スナップショットに存在しない項目を、それぞれ id を示した文にして、id の順に返すことを確認します。')
+    await explains('`checkIssueCoverage` が返す問題のテストです。一覧への未登録・`tool` の不足と指定の誤り・重複・スナップショットに存在しない項目を、それぞれ id を示した文にして、id の順に返すことを確認します。')
     const coverage = givenStepSync('未登録・指定の誤り・重複・存在しない項目を含む一覧がある', () => coverageOf([
       { id: 'graphql:A.c', status: 'supported' },
       { id: 'graphql:A.c', status: 'excluded', reason: 'preview' },
-      { id: 'graphql:Z.z', status: 'supported', handler: 'labels' },
-      { id: 'graphql:A.b', status: 'supported', handler: 'labels', tool: 'issue_check' },
+      { id: 'graphql:Z.z', status: 'supported', tool: 'issue_check' },
+      { id: 'graphql:A.b', status: 'supported', tool: 'issue_link' },
     ]))
-    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(surface, coverage, HANDLERS, TOOLS))
+    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(surface, coverage, TOOLS))
     thenStepSync('問題ごとに id を示し、id の順に返す', () => {
       expect(problems).toEqual([
         'graphql:A.a: not in issue-coverage.yaml',
-        'graphql:A.b: supported needs exactly one of handler or tool',
+        'graphql:A.b: tool issue_link is not an MCP tool of TOOLS',
         'graphql:A.c: listed more than once',
-        'graphql:A.c: supported needs exactly one of handler or tool',
+        'graphql:A.c: supported needs a tool',
         'graphql:Z.z: not in github-issue-surface.json',
       ])
     })
   })
 
   it.for([
-    { name: 'handler が ATTRIBUTE_HANDLERS に存在しない', entry: { handler: 'parent' }, expected: 'handler parent is not in ATTRIBUTE_HANDLERS' },
+    { name: 'supported に tool がない', entry: {}, expected: 'supported needs a tool' },
     { name: 'tool が TOOLS に存在しない', entry: { tool: 'issue_link' }, expected: 'tool issue_link is not an MCP tool of TOOLS' },
-    { name: 'supported に reason がある', entry: { handler: 'labels', reason: 'x' }, expected: 'supported must not have a reason' },
-    { name: 'excluded に handler がある', entry: { status: 'excluded', handler: 'labels', reason: 'x' }, expected: 'excluded must not have handler or tool' },
-    { name: 'excluded に tool がある', entry: { status: 'excluded', tool: 'issue_check', reason: 'x' }, expected: 'excluded must not have handler or tool' },
+    { name: 'supported に reason がある', entry: { tool: 'issue_check', reason: 'x' }, expected: 'supported must not have a reason' },
+    { name: 'excluded に tool がある', entry: { status: 'excluded', tool: 'issue_check', reason: 'x' }, expected: 'excluded must not have a tool' },
   ])('$name 場合は、id を示した問題を返す', async ({ entry, expected }) => {
-    await explains('`supported` と `excluded` の項目の指定を検証する `checkIssueCoverage` のテストです。存在しない `handler` や `tool`、`supported` の `reason`、`excluded` の `handler` や `tool` を指定した場合に、id を示した問題を 1 件返すことを確認します。')
+    await explains('`supported` と `excluded` の項目の指定を検証する `checkIssueCoverage` のテストです。`tool` が不足する場合や、存在しない `tool`、`supported` の `reason`、`excluded` の `tool` を指定した場合に、id を示した問題を 1 件返すことを確認します。')
     const coverage = givenStepSync('指定に誤りがある項目 1 件の一覧がある', () => coverageOf([{ id: 'graphql:A.a', status: 'supported', ...entry }]))
-    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(['graphql:A.a'], coverage, HANDLERS, TOOLS))
+    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(['graphql:A.a'], coverage, TOOLS))
     thenStepSync('id を示した問題を 1 件返す', () => {
       expect(problems).toEqual([`graphql:A.a: ${expected}`])
     })
@@ -69,7 +67,7 @@ describe('checkIssueCoverage', () => {
   ])('excluded の $name 場合は、スキーマの検証で止めず、id を示した問題を返す', async ({ entry }) => {
     await explains('`excluded` の項目に `reason` がない場合の `checkIssueCoverage` のテストです。`reason` が存在しない場合も空白だけの場合も、スキーマの検証では拒否せず、`excluded needs a reason` の問題を id とともに返すことを確認します。')
     const coverage = givenStepSync('除外の理由が無い項目 1 件の一覧がある', () => coverageOf([{ id: 'graphql:A.a', status: 'excluded', ...entry }]))
-    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(['graphql:A.a'], coverage, HANDLERS, TOOLS))
+    const problems = whenStepSync('一覧を検証する', () => checkIssueCoverage(['graphql:A.a'], coverage, TOOLS))
     thenStepSync('理由が必要であることを、id を示した問題として返す', () => {
       expect(problems).toEqual(['graphql:A.a: excluded needs a reason'])
     })

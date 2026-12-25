@@ -4,7 +4,7 @@ import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '..
 
 import { parseJson } from '../../../tests/_helpers/json.js'
 import { validationErrorOutput } from '../../../tests/_helpers/python-output.js'
-import { aggregationRepositoryReference, ConfigError, findRepository, getDevelopBranch, getFieldId, getOptionId, getReleaseBranch, parseProjectConfig, serializeProjectConfig, WORKFLOW_STATUSES, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, projectConfigFileName, workflowFieldId } from '../config.js'
+import { aggregationRepositoryReference, ConfigError, findRepository, getDevelopBranch, getFieldId, getOptionId, getReleaseBranch, parseProjectConfig, serializeProjectConfig, WORKFLOW_STATUSES, projectConfigFileName, workflowFieldId } from '../config.js'
 import type { ProjectConfig } from '../config.js'
 import { InvalidValueError } from '../errors.js'
 import type { JsonValue } from '../python-format.js'
@@ -590,104 +590,13 @@ describe('aggregationRepositoryReference', () => {
   })
 })
 
-describe('更新（コピーを作る）', () => {
-  it('withAggregationRepository は、値を差し替えたコピーを返し、元の設定は変えない', async () => {
-    await explains('集約先のリポジトリを差し替える関数（`withAggregationRepository`）のテストです。差し替えた値を持つ凍結したコピーを返し、元の設定は変更しないことを確認します。')
-    const config = givenStepSync('集約先を設定していない設定がある', () => sampleConfig())
-    const updated = whenStepSync('集約先を a/b に差し替える', () => withAggregationRepository(config, 'a/b'))
-    thenStepSync('差し替えた凍結のコピーを返し、元の設定の集約先は未設定のまま', () => {
-      expect(updated.aggregation_repo).toBe('a/b')
-      expect(config.aggregation_repo).toBeUndefined()
-      expect(Object.isFrozen(updated)).toBe(true)
-    })
-  })
-
-  it('withAggregationRepository に undefined を渡した場合は、設定が外れ、保存する内容にも出力しない', async () => {
-    await explains('集約先のリポジトリを設定済みの設定に、`undefined` を渡した場合のテストです。集約先の設定が外れ、保存する内容にも `aggregation_repo` が出力されないことを確認します。')
-    const config = givenStepSync('集約先に a/b を設定した設定がある', () => parseProjectConfig({ ...sampleConfigData(), aggregation_repo: 'a/b' }))
-    const updated = whenStepSync('集約先を外す', () => withAggregationRepository(config, undefined))
-    const saved = whenStepSync('設定を保存する内容に変換する', () => serializeProjectConfig(updated))
-    thenStepSync('集約先が外れ、保存する内容に aggregation_repo が含まれない', () => {
-      expect(updated.aggregation_repo).toBeUndefined()
-      expect(saved).not.toContain('aggregation_repo')
-    })
-  })
-
+describe('aggregation_repo の保存', () => {
   it('保存する内容では、aggregation_repo をキーの末尾に置く（モデルの定義順）', async () => {
     await explains('集約先のリポジトリを設定した設定のテストです。保存する内容の最後のキーが、モデルの定義順どおり `aggregation_repo` になることを確認します。')
-    const config = givenStepSync('集約先に a/b を設定した設定がある', () => withAggregationRepository(sampleConfig(), 'a/b'))
+    const config = givenStepSync('集約先に a/b を設定した設定がある', () => parseProjectConfig({ ...sampleConfigData(), aggregation_repo: 'a/b' }))
     const text = whenStepSync('設定を保存する内容に変換する', () => serializeProjectConfig(config))
     thenStepSync('最後のキーが aggregation_repo になる', () => {
       expect(Object.keys(parseJsonObject(text)).at(-1)).toBe('aggregation_repo')
-    })
-  })
-
-  it('withRepositoryAppended は、末尾に追加したコピーを返し、元の設定は変えない', async () => {
-    await explains('リポジトリを追加する関数（`withRepositoryAppended`）のテストです。末尾にリポジトリを追加した凍結のコピーを返し、元の設定のリポジトリの数は変わらないことを確認します。')
-    const config = givenStepSync('リポジトリ test-repo と another-repo を持つ設定がある', () => sampleConfig())
-    const extra = givenStepSync('追加するリポジトリ new がある', () => {
-      const repository = withRepositories([{ owner: 'o', name: 'new' }]).repositories[0]
-      expect(repository).toBeDefined()
-      return repository
-    })
-    if (extra === undefined) return
-    const updated = whenStepSync('設定にリポジトリ new を追加する', () => withRepositoryAppended(config, extra))
-    thenStepSync('末尾に new を追加した凍結のコピーを返し、元の設定のリポジトリは 2 件のまま', () => {
-      expect(updated.repositories.map(repository => repository.name)).toEqual(['test-repo', 'another-repo', 'new'])
-      expect(config.repositories).toHaveLength(2)
-      expect(Object.isFrozen(updated.repositories)).toBe(true)
-    })
-  })
-
-  it('withRepositoryReplaced は、同じ owner と name の 1 件を差し替えたコピーを返し、元の設定は変えない', async () => {
-    await explains('リポジトリを差し替える関数（`withRepositoryReplaced`）のテストです。同じ owner と name を持つ 1 件を差し替えた凍結のコピーを返し、元の設定は変更しないことを確認します。')
-    const config = givenStepSync('リポジトリ test-repo と another-repo を持つ設定がある', () => sampleConfig())
-    const edited = givenStepSync('develop_branch を edited に変えた test-repo がある', () => {
-      const repository = withRepositories([{ owner: 'test-owner', name: 'test-repo', develop_branch: 'edited' }]).repositories[0]
-      expect(repository).toBeDefined()
-      return repository
-    })
-    if (edited === undefined) return
-    const updated = whenStepSync('同じ owner と name のリポジトリを差し替える', () => withRepositoryReplaced(config, edited))
-    thenStepSync('1 件目だけを差し替えた凍結のコピーを返し、元の設定は変わらない', () => {
-      expect(updated.repositories.map(repository => repository.name)).toEqual(['test-repo', 'another-repo'])
-      expect(updated.repositories[0]?.develop_branch).toBe('edited')
-      expect(config.repositories[0]?.develop_branch).not.toBe('edited')
-      expect(Object.isFrozen(updated.repositories)).toBe(true)
-    })
-  })
-
-  it('withRepositoryReplaced は、同じリポジトリが存在しない場合は、元と同じ並びを返す', async () => {
-    await explains('設定に存在しないリポジトリを渡した場合のテストです。差し替えと追加はせず、元と同じリポジトリの並びを返すことを確認します。')
-    const config = givenStepSync('リポジトリ test-repo と another-repo を持つ設定がある', () => sampleConfig())
-    const other = givenStepSync('設定に存在しないリポジトリ absent がある', () => {
-      const repository = withRepositories([{ owner: 'o', name: 'absent' }]).repositories[0]
-      expect(repository).toBeDefined()
-      return repository
-    })
-    if (other === undefined) return
-    const updated = whenStepSync('存在しないリポジトリで差し替える', () => withRepositoryReplaced(config, other))
-    thenStepSync('元と同じ test-repo と another-repo の並びを返す', () => {
-      expect(updated.repositories.map(repository => repository.name)).toEqual(['test-repo', 'another-repo'])
-    })
-  })
-
-  it('withRepositoryReplaced は、同じ owner と name が重複していても、最初の 1 件だけを差し替える', async () => {
-    await explains('同じ owner と name のリポジトリが 2 件ある設定のテストです。最初の 1 件だけを差し替え、2 件目はそのまま残すことを確認します。')
-    const config = givenStepSync('同じ owner と name の dup を 2 件持つ設定がある', () => withRepositories([
-      { owner: 'o', name: 'dup', develop_branch: 'first' },
-      { owner: 'o', name: 'other' },
-      { owner: 'o', name: 'dup', develop_branch: 'second' },
-    ]))
-    const edited = givenStepSync('develop_branch を edited に変えた dup がある', () => {
-      const repository = withRepositories([{ owner: 'o', name: 'dup', develop_branch: 'edited' }]).repositories[0]
-      expect(repository).toBeDefined()
-      return repository
-    })
-    if (edited === undefined) return
-    const updated = whenStepSync('dup のリポジトリを差し替える', () => withRepositoryReplaced(config, edited))
-    thenStepSync('最初の dup だけを差し替え、2 件目の dup は残す', () => {
-      expect(updated.repositories.map(repository => repository.develop_branch)).toEqual(['edited', undefined, 'second'])
     })
   })
 })

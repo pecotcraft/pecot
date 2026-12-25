@@ -17,6 +17,14 @@ DECK_LINT_SOURCE="$PECOTV_ROOT/assets/slidev/deck-lint.env.config.js"
 TEXT_RULES_DIST="$REPO_ROOT/libs/text-rules/dist"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 FINGERPRINT="$RELEASE_DIR/dist-fingerprint.mjs"
+# 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
+generated_tool_names() {
+    node -e "
+const fs = require('node:fs')
+const names = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).entries.map((entry) => entry.surfaces.mcp.tool).sort()
+process.stdout.write(process.argv[2] === 'json' ? JSON.stringify(names) : names.join(','))
+" "$PECOTV_ROOT/interface/generated.json" "$1"
+}
 
 # PECOTV_AUDIT_RECORD の渡し忘れで本体の記録に触れていないことを、teardown_file で由来の印だけを見て確かめる。
 REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecotv-audit.json"
@@ -321,8 +329,8 @@ rule_ids() {
 const [root, dir] = process.argv.slice(1)
 const { executeSlideTheme } = await import(root + '/cli/dist/commands/slidev-project/theme.js')
 const { NodeThemeFiles } = await import(root + '/cli/dist/infra/slidev-theme/fs.js')
-const { data } = await executeSlideTheme({ dir }, { files: new NodeThemeFiles() })
-process.stdout.write(JSON.stringify(data.lint))
+const { lint } = await executeSlideTheme({ dir }, { files: new NodeThemeFiles() })
+process.stdout.write(JSON.stringify(lint))
 " "$root" "$talk")"
     (cd "$talk" && PECOTV_DECK_LINT="$lint_json" node "$ESLINT_BIN" --no-config-lookup --config "$1" -f json 'pages/**/*.md' 'slides.md' > "$2" 2> "$2.err") || true
     attach_file "$2"
@@ -602,7 +610,6 @@ const summarize = (message) => {
   const summary = { ok: true }
   if (Array.isArray(payload.tools)) {
     summary.tools = payload.tools.map((tool) => tool.name).sort()
-    summary.toolCount = payload.tools.length
   }
   if (payload.isError !== undefined) summary.isError = payload.isError
   if (payload.structuredContent !== undefined) {
@@ -1071,12 +1078,10 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     [ "$(cat "$SF/fake-chromium.rc")" = 0 ] || fail "Chromium の代役を用意できない: $chromium_err"
     # smoke.mjs は id を持つ全要求の応答が揃うまで待つので、起動できていれば全要求に応答が返っている。
     smoke_must_start "$json" "$SF/smoke.err"
-    # 一部の系統が import 失敗で欠けたままの tools/list を拾うため、件数まで固定する（allTools() が公開する数の写し）。
+    # 一部の系統が import 失敗で欠けたままの tools/list を拾うため、定義書のツール名と比べる。
     tools_error="$(smoke_value "$json" 2.error.message)"
     [ -z "$tools_error" ] || fail "tools/list がエラーを返した (error.message: $tools_error)"
-    assert_equal "$(smoke_value "$json" 2.toolCount)" 13
-    run smoke_value "$json" 2.tools
-    assert_output --partial '"slide_theme"'
+    assert_equal "$(smoke_value "$json" 2.tools)" "$(generated_tool_names json)"
     detail="$(smoke_value "$json" 3)"
     [ "$(smoke_value "$json" 3.call.data.kind)" = "export-failed" ] || fail "icons_dir 省略の drawio_export がアイコンを解決できない: $detail"
     assert_equal "$(smoke_value "$json" 4.call.data.kind)" "export-failed"
@@ -1115,7 +1120,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.kind)" "export-failed"
 }
 
-# npm の代役と、テーマを参照しない Slidev のプロジェクトと、要求のファイルを用意する。
+# npm の代役と、テーマを参照する Slidev のプロジェクトと、要求のファイルを用意する。
 prepare_sync_stub() {
     # インストールは単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
     mkdir -p "$T/bin"
@@ -1142,8 +1147,12 @@ for (const name of ['@slidev/cli', '@slidev/client', '@slidev/parser', 'dom-to-p
 STUB_NPM
     chmod +x "$T/bin/npm"
     mkdir -p "$T/talk"
-    printf -- '---\ntheme: none\n---\n\n# Fixture\n' > "$T/talk/slides.md"
-    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\",\"node_modules_only\":true}")"
+    printf -- '---\ntheme: "%s"\n---\n\n# Fixture\n' "$FIXTURE_THEME_NAME" > "$T/talk/slides.md"
+    # テーマの依存のインストールを省くため、依存の無いテーマを使用する。
+    cp -a "$FIXTURE_THEME_SOURCE" "$T/theme"
+    jq 'del(.dependencies)' "$FIXTURE_THEME_SOURCE/package.json" > "$T/theme/package.json"
+    printf '{"name":"talk","dependencies":{"%s":"file:%s"}}\n' "$FIXTURE_THEME_NAME" "$T/theme" > "$T/talk/package.json"
+    write_requests "$T/sync-requests.json" tools/call "$(call_params slide_sync "{\"dir\":\"$T/talk\"}")"
 }
 
 # --- 8-3. 実行時依存を自動でインストールするとき、利用者の NODE_EXTRA_CA_CERTS をそのまま npm へ渡す ---

@@ -62,7 +62,7 @@ clone の中で、作業ツリーのチェックのツールに通してから�
 | 3 | `<呼ぶ> session_start '{"issue_ref":"<Issue>","base":"<base>","sha":"<sha>","title":"<題>"}'`（`link-branch` の結果を渡す。checkout はしない） | `git fetch origin && git checkout <作ったブランチ>` の後、変更を commit して push する |
 | 4 | `<呼ぶ> pr_check '{"method":"create","owner":"pecotcraft","repo":"pecot-sandbox","title":"<題>","head":"<ブランチ>","base":"<base>","body":"<本文>","reads":{...}}'` | 公式の MCP の `create_pull_request` |
 
-書く手順と `reads` に渡すものは、書くスキルの references の `github-write.md` にある。
+書く手順と `reads` に渡すものは、書くスキルの references の `github-operations.md` にある。
 確かめる変更の種類に合わせて、次のページを読む。
 
 | 確かめる変更 | 読むページ |

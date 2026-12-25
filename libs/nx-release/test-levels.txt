@@ -2,3 +2,4 @@
 component tests/
 component-integration tests/dependabot-plans.test.mjs
 component-integration tests/release-graph.test.mjs
+system-integration tests/prune-run-records.test.mjs

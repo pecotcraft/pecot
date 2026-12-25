@@ -23,9 +23,7 @@ export interface CommandWord {
 */
 export const COMMAND_GROUPS: readonly CommandWord[] = [
   { name: 'project', meaning: 'プロジェクトとの接続と設定ファイル。ボードの上の Issue には触らない' },
-  { name: 'board', meaning: 'ボードの上の Issue の置き場所。設定ファイルは書かない' },
   { name: 'issue', meaning: 'Issue そのもの' },
-  { name: 'issue_comment', meaning: 'Issue のコメント' },
   { name: 'session', meaning: '1 つの Issue の作業の始まりから終わりまで' },
   { name: 'pr', meaning: 'PR そのもの' },
   { name: 'pr_attachment', meaning: 'PR に添付する画像と、画像にする Markdown' },
@@ -49,9 +47,6 @@ export const COMMAND_VERBS: readonly CommandWord[] = [
   { name: 'install', meaning: 'ワークフローをリポに書き出す' },
   { name: 'create', meaning: '新しく作成する' },
   { name: 'render', meaning: 'Markdown を GitHub の描画で HTML のページにする' },
-  { name: 'set', meaning: '設定のキーに値を入れる' },
-  { name: 'unset', meaning: '設定のキーの値を消す' },
-  { name: 'link', meaning: 'リポジトリをプロジェクトにつなぐ' },
   { name: 'activate', meaning: '使うプロジェクトを切り替える' },
   { name: 'start', meaning: '作業を始める' },
   { name: 'finish', meaning: '作業を終えて片付ける' },

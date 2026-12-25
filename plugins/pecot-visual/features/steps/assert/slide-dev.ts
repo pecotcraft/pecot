@@ -155,7 +155,6 @@ function linkThemeFor(world: AssertWorld): EnsureThemeLinked {
   return async (directory, context) => await ensureProjectThemeLinked(
     directory,
     { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'plugin-data', 'themes') },
-    { requireTheme: true },
   )
 }
 

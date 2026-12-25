@@ -3,7 +3,7 @@ name: c-start
 description: |
   claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。Issue の起票と、利用者が名指しした Epic の分解のスレッドも立てます。
   Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that files an Issue or breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
-  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick, w-breakdown and w-pr).
+  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-ready, w-breakdown and w-pr).
 when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Issue の起票・Epic の分解をスレッドに始めさせたい"
 ---
 
@@ -40,20 +40,20 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 
 ### Step 3: 計画の承認を頼む
 
-`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画の Story・Rules・Questions を返信に書き、続けて計画の承認の決定のカードを出している。
+`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。スレッドは、計画の説明と計画のコメントへのリンクを返信に書き、続けて計画の承認の決定のカードを出している。
 
 `list_threads` を `state: blocked` で呼び、`next_cursor` が無くなるまで読む。
 各スレッドを `read_thread` で読み、`tool` が `ask_decision` の記録からカードを探す。
 探すのは、問いが、承認を待つ Issue の題から `[Task]` などの種別の接頭辞を外した文と一致するカードにする。
 `tool` が `decide` の記録は、カードへの選択か取り下げを表す。`decision_id` がそのカードの id の記録が後に無いカードを集める。
 
-チャットに同じスレッドへのリンクを持つ「プランが届いています」の投稿が無いか、あってもカードの作成時刻より前なら、投稿する。投稿は 1 件の Issue ごとに次の 1 行だけとし、その行の下で、そのカードを `decision_ids` で出す。
+チャットに同じ Issue の「プランが届いています」の投稿が無いか、あってもカードの作成時刻より前なら、投稿する。投稿は 1 件の Issue ごとに次の 1 行だけとし、その行の下で、そのカードを `decision_ids` で出す。
 
 ```markdown
-### プランが届いています [#⁠<Issue の番号>](#<スレッドの id>)
+### プランが届いています [#⁠<Issue の番号>](<計画のコメントの URL>)
 ```
 
-利用者がチャットと Issue を行き来せずに計画を読めるよう、リンク先は、計画の Story・Rules・Questions を返信で示したスレッドとする。`<スレッドの id>` には `read_thread` の結果の `thread_id` を書く。
+計画のコメントの URL は、カードの前のスレッドの返信から取得する。
 リンクの文字は `#` と番号の間に U+2060（word joiner）を入れた `#⁠<Issue の番号>` にする。
 
 ### Step 4: 着手のカードを出す
@@ -65,6 +65,7 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 - `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
 - `list_pull_requests` で、その Issue を閉じる開いた PR がある
 - `list_threads` で、その Issue の作業をしているスレッドがある
+  - 題が `#<Issue の番号>` で始まるスレッドは、`read_thread` で読んで確かめる。`/pecot-w:w-ready` か `/pecot-w:w-backlog` で起票だけを行い、作業を終了したスレッドは除外する
 - Step 2 で読んだチャットに、問いの `<owner/repo>#<Issue の番号>` が同じカードがある
 
 ### Step 5: 承認された Issue のスレッドを立てる
@@ -75,12 +76,10 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 - 1 つのスレッドには 1 つの Issue と 1 つのリポを割り振る
 - 利用者がスレッドの一覧で作業を見分けられるよう、`issue_read`（`get`）で Issue の題を読んでから、スレッドの題を `#<Issue の番号> <作業の目的を表す文>` の形にする。例: `#<Issue の番号> README の誤字を直す`
 - 指示には PR を出すリポをスレッドのセッションへつなぐことも添える
-- Issue の無い小さな作業は新しいスレッドで `/pecot-w:w-quick` を実行させる
-- 利用者が Issue の起票を頼んだら、新しいスレッドで起票させる。Epic なら `/pecot-w:w-backlog` を、ほかの Issue なら `/pecot-w:w-ready` を実行させる
-  - 親の Epic か Tracker は、w-ready のスレッドが利用者に確かめる
-  - 指示に記載するのは、利用者の発言の引用と起票のスキルと、スレッドのセッションへつなぐリポだけにする。依頼に無い範囲が Issue に入るのを防ぐために、こうする。範囲は、起票するスレッドが利用者に確かめる
+- 利用者が Issue の無い作業か Issue の起票を頼んだら、作業の大小に関係なく、新しいスレッドで `/pecot-w:w-ready` を実行させる。Epic の起票なら `/pecot-w:w-backlog` を実行させる
+  - 指示に記載するのは、利用者の発言の引用と実行するスキルと、スレッドのセッションへつなぐリポだけにする。依頼に無い範囲が Issue に入るのを防ぐために、こうする。範囲は、起票するスレッドが利用者に確かめる
   - w-backlog のときにつなぐリポは `aggregation_repo` のリポにする。`aggregation_repo` が null なら、利用者が挙げたリポにする
-  - w-ready のときにつなぐリポは、親の Epic か Tracker のリポと、サブタスクを実装するリポにする。実装するリポは、利用者が挙げたリポか、親の Epic の本文にある対象のリポにする
+  - w-ready のときにつなぐリポは、実装するリポと、`aggregation_repo` のリポにする。実装するリポは、利用者が挙げたリポか、依頼の作業の対象のリポにする
 - 利用者が名指しした Issue が Epic なら、`/pecot-w:w-active` の代わりに [Epic の分解のスレッド](references/epic-breakdown.md) のとおりにスレッドを立てる。`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする
 - 開発を伴わない運用の作業（ボードの移行など）は、きっかけになった PR をマージしたスレッドに行わせる
 

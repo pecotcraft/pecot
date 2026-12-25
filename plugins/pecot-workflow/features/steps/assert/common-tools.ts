@@ -6,12 +6,11 @@ import path from 'node:path'
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, connect, expandText, readIfExists, snapshotOf, stateOf } from './common-tools-world.js'
+import { callLines, connect, expandText, readIfExists, stateOf } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
 const STRINGS = z.array(z.string())
-const PROBLEMS = z.array(z.looseObject({ field: z.string(), code: z.string() }))
 
 // 呼び出し
 
@@ -27,22 +26,20 @@ const CALLS = [
   'MCP のクライアントが `session_show` を `{"directory": "."}` で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21` で、`reads` にその結果を指定した入力で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21`、`repo` が `acme/demo` で、`reads` にその結果を指定した入力で呼び出す',
-  'クライアントが次の入力でツールを 1 行ずつ呼び出す',
-  'クライアントが `project_set` を `{"key": "aggregation_repo"}` で呼び出す',
+  'クライアントが `project_get` を `{"key": "foo"}` で呼び出す',
+  'クライアントが `branch_check` を、`branch` を省略して呼び出す',
   'クライアントが `project_list` を `{"repo": "invalid"}` で呼び出す',
-  'クライアントが `issue_comment_check` を、`method` に `delete` を指定して呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "roadmap"}` で呼び出す',
+  'クライアントが `pr_check` を、`method` に `delete` を指定して呼び出す',
   'クライアントが `app_create` を `{"repos": ["acme/a", "other/b"], "owner_type": "organization"}` で呼び出す',
   'MCP のクライアントが次の入力でツールを 1 行ずつ呼び出す',
   'MCP のクライアントが `project_get` を `{"key": "aggregation_repo"}` で呼び出す',
   'MCP のクライアントが `feat/demo/12` で `pr_restack` を呼び出す',
   'MCP のクライアントが次の表の入力でツールを呼び出す',
   'MCP のクライアントが `project_list` を `{}` で、`session_show` を `{"directory": "."}` で呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/new", "yes": true}` で呼び出す',
-  'MCP のクライアントが `project_set` を `{"key": "aggregation_repo", "value": "acme/roadmap"}` で呼び出す',
+  'MCP のクライアントが `project_activate` を、`host` に `github.com` を指定して呼び出す',
+  'エージェントが `project_get` を、`key` を省略した次の入力で呼び出す',
   'MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す',
   'MCP のクライアントが `project_activate` を、それぞれの形式の結果を `reads` に指定して呼び出す',
-  'MCP のクライアントが `issue_comment_check` を、`method` が `update`、`comment_id` が 2 の入力で 2 回呼び出す。`reads.comments` には、1 回目は `{"method": "get_comments", "comments": [...]}` を、2 回目はコメントの配列を指定する',
 ]
 
 for (const sentence of CALLS) {
@@ -58,7 +55,23 @@ When('MCP のクライアントがサーバに接続する', async function (thi
   await connect(this)
 })
 
+// tools/list が返したツールの名前
+const LISTED = new WeakMap<World, readonly string[]>()
+
+When('クライアントが `tools\\/list` を次の入力で呼び出す', async function (this: World, input: string) {
+  this.attach(input, 'application/json')
+  const client = await connect(this)
+  const { tools } = await client.listTools()
+  LISTED.set(this, tools.map(tool => tool.name))
+})
+
 // 確認
+
+Then('ツールの一覧に `project_link`・`project_set`・`project_unset` が含まれない', function (this: World) {
+  const names = LISTED.get(this) ?? []
+  assert.ok(names.includes('project_activate'), names.join(', '))
+  assert.deepEqual(names.filter(name => ['project_link', 'project_set', 'project_unset'].includes(name)), [])
+})
 
 function resultAt(world: World, index = -1): Result {
   const result = stateOf(world).results.at(index)
@@ -133,11 +146,6 @@ Then('どちらの detail も `invalid input: directory: ` で始まる', functi
   assert.deepEqual(prefixes, ['invalid input: directory: ', 'invalid input: directory: '])
 })
 
-Then(/^どの detail も `(.+)` になる$/u, function (this: World, detail: string) {
-  const { results } = stateOf(this)
-  assert.deepEqual(results.map(result => result.structuredContent['detail']), results.map(() => detail))
-})
-
 Then(/^detail が `([^`]+)` になる$/u, function (this: World, detail: string) {
   assert.equal(detailOf(this), expandText(this, detail))
 })
@@ -169,16 +177,6 @@ Then(/^isError が無く、warnings が `(\[.+\])` になる$/u, function (this:
   assert.deepEqual(succeeded(this).structuredContent['warnings'], STRINGS.parse(JSON.parse(warnings)))
 })
 
-Then('リポジトリのファイルは変更されない', function (this: World) {
-  const { project, snapshot } = stateOf(this)
-  assert.deepEqual(snapshotOf(project), snapshot)
-})
-
-Then('設定ファイルは変更されない', function (this: World) {
-  const { project, snapshot } = stateOf(this)
-  assert.deepEqual(snapshotOf(project), snapshot)
-})
-
 Then('どちらの detail も次の 2 行になり、`error: ` で始まらない', function (this: World, detail: string) {
   const { results } = stateOf(this)
   assert.ok(!detail.startsWith('error: '))
@@ -206,7 +204,7 @@ Then('structuredContent の最上位の outcome が `conflict`、conflicts が `
 })
 
 Then(/^isError が無く、最初の text が `([^`]+)` になる$/u, function (this: World, text: string) {
-  assert.equal(firstText(succeeded(this)), text)
+  assert.equal(firstText(succeeded(this)), expandText(this, text))
 })
 
 Then(/^structuredContent が (\{.+\}) を含む$/u, function (this: World, expected: string) {
@@ -235,12 +233,6 @@ Then('content の最後の text を JSON として読んだ値が、structuredCo
   assert.deepEqual(lastJson(result), result.structuredContent)
 })
 
-Then(/^warnings が `(\[.+\])` になり、文が `warning: ` で始まらない$/u, function (this: World, warnings: string) {
-  const expected = STRINGS.parse(JSON.parse(warnings))
-  assert.ok(expected.every(warning => !warning.startsWith('warning: ')))
-  assert.deepEqual(resultAt(this).structuredContent['warnings'], expected)
-})
-
 Then('isError が無く、結果に baseBranch が無い', function (this: World) {
   assert.equal(Object.hasOwn(succeeded(this).structuredContent, 'baseBranch'), false)
 })
@@ -262,12 +254,6 @@ Then('結果の change が `create` で、configPath が作成した設定ファ
 
 Then('2 回の structuredContent が一致する', function (this: World) {
   assert.deepEqual(resultAt(this, 1).structuredContent, resultAt(this, 0).structuredContent)
-})
-
-Then('どちらの problems も、field が `comment_id`、code が `other-issue` の 1 件になる', function (this: World) {
-  const problems = stateOf(this).results.map(result => PROBLEMS.parse(result.structuredContent['problems']).map(({ field, code }) => ({ field, code })))
-  const expected = [{ field: 'comment_id', code: 'other-issue' }]
-  assert.deepEqual(problems, [expected, expected])
 })
 
 Then('2 回の呼び出しが作成した設定ファイルの内容が一致する', function (this: World) {

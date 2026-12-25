@@ -98,7 +98,7 @@ describe('UserPromptSubmit', () => {
   it.for([
     { label: '名前空間付き', prompt: '/pecot-w:w-pr' },
     { label: '名前空間なしの短縮形', prompt: '/w-pr' },
-    { label: '引数つきの短縮形', prompt: '/w-quick READMEのtypo修正' },
+    { label: '引数つきの短縮形', prompt: '/w-ready READMEのtypo修正' },
   ])('pecot のコマンド（$label）のとき、init が発火する', async (row) => {
     await explains(`UserPromptSubmit の検知スクリプトのテストです。pecot のコマンド（${row.label}）を入力した場合に、\`.pecot\` ディレクトリが作成される（初期化が起動する）ことを確認します。`)
     const { hookCase, detection } = givenStepSync('CLAUDE_PROJECT_DIR を空のプロジェクトに向けた環境がある', () => {

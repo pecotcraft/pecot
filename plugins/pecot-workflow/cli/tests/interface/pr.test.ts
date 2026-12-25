@@ -613,16 +613,16 @@ describe('pr_check', () => {
       })
     })
 
-    it('develop_branch が設定に無いと、project_link の案内を添えて repo-setting-missing の失敗を返す', async (context) => {
+    it('develop_branch が設定に無いと、設定ファイルに追加する案内を添えて repo-setting-missing の失敗を返す', async (context) => {
       await verifies(context, 'PW-PR-CHECK-24')
-      await explains('設定のリポに `develop_branch` が無い場合のテストです。種別 `repo-setting-missing` の失敗を返し、`project_link` で設定する案内を含めることを確認します。')
+      await explains('設定のリポに `develop_branch` が無い場合のテストです。種別 `repo-setting-missing` の失敗を返し、設定ファイルの `repositories` に追加する案内を含めることを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch({ config: { developBranch: false } }))
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments()))
       await thenStep('結果が期待どおりになっている', () => {
         expect(outcome.isError).toBe(true)
         expect(outcome.structured['kind']).toBe('repo-setting-missing')
         expect(outcome.structured['detail']).toContain('develop_branch is not set for acme/demo')
-        expect(outcome.structured['detail']).toContain('project_link')
+        expect(outcome.structured['detail']).toContain('add "develop_branch" to the entry of acme/demo in repositories of ')
       })
     })
 

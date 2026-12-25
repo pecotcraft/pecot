@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { type DataTable, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, stateOf } from './common-tools-world.js'
+import { callLines, configFiles, projectDirectory, stateOf } from './common-tools-world.js'
 
 interface Card {
   readonly number: number
@@ -134,6 +134,20 @@ function numbersIn(text: string): number[] {
 }
 
 // ボードの前提
+
+Given('プロジェクトの設定に `acme\\/demo` があり、ボードの `pecot-status` に `Backlog`・`Ready`・`Blocked` の選択肢がある', function (this: World) {
+  projectDirectory(this, configFiles())
+  publish(this)
+})
+
+Given('ボードには `pecot-lane` のフィールドもある', function (this: World) {
+  boardOf(this).laneOptions = ['web']
+  publish(this)
+})
+
+Given(/^親 Epic の `acme\/demo#(\d+)` のカードの `pecot-lane` が `(\w+)` になっている$/u, function (this: World, number: string, lane: string) {
+  put(this, { number: Number(number), column: 'Backlog', title: '[Epic] 一覧', lane })
+})
 
 Given(/^ボードの (\S+) の列に、開いた Issue (\S+) が 1 件ずつある$/u, function (this: World, columns: string, issues: string) {
   const numbers = numbersIn(issues)

@@ -241,7 +241,7 @@ describe('stackUndecidedHint', () => {
   ])('$name のとき、足りない読み取りの案内を返す', async (row) => {
     await explains(`\`stackUndecidedHint\` のテストです。${row.name}でスタックを決められない場合に、次の案内を返すことを確認します。\`${row.expected}\``)
     const undecided = givenStepSync(`スタックを決められない理由が${row.name}になっている`, () => row.undecided)
-    const hint = whenStepSync('理由から案内を求める', () => stackUndecidedHint(undecided))
+    const hint = whenStepSync('理由から案内を求める', () => stackUndecidedHint(undecided, undefined))
     thenStepSync('案内が足りない読み取りを示す文になっている', () => {
       expect(hint).toBe(row.expected)
     })

@@ -31,12 +31,12 @@ export interface ScenarioRecord {
 }
 
 /**
-1 つの .feature の記録のファイル。Scenario の名前ごとに、最後の実行の記録を持つ
+記録のファイル。1 つの Scenario の 1 回の実行を持つ
 */
-export interface FeatureRecord {
-  readonly schema: 2
+export interface RunRecord extends ScenarioRecord {
+  readonly schema: 3
   readonly feature: string
-  readonly scenarios: Readonly<Record<string, ScenarioRecord>>
+  readonly scenario: string
 }
 
 export interface BuildRecordInput {
@@ -74,11 +74,14 @@ export function buildRecord(input: BuildRecordInput): ScenarioRecord {
 }
 
 /**
-.feature の記録に、1 つの Scenario の記録を足す。同じ名前の記録は置き換え、Scenario の名前の順に並べる
+記録をパスの順に並べて渡すと、最後に実行した記録を返す。実行の日時が同じなら、後のパスの記録を返す
 */
-export function withScenario(record: FeatureRecord | undefined, feature: string, name: string, scenario: ScenarioRecord): FeatureRecord {
-  const entries = Object.entries({ ...record?.scenarios, [name]: scenario }).toSorted(([left], [right]) => byCodePoint(left, right))
-  return { schema: 2, feature, scenarios: Object.fromEntries(entries) }
+export function latestRecord<T extends ScenarioRecord>(records: readonly T[]): T | undefined {
+  let latest: T | undefined
+  for (const record of records) {
+    if (latest === undefined || record.executed_at >= latest.executed_at) latest = record
+  }
+  return latest
 }
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -126,20 +129,10 @@ function parseScenario(value: unknown): ScenarioRecord | undefined {
 /**
 記録のファイルの JSON を読む。data-model の「実行の記録」の形でなければ、source を添えて例外にする
 */
-export function parseRecord(value: unknown, source: string): FeatureRecord {
+export function parseRunRecord(value: unknown, source: string): RunRecord {
   const invalid = new Error(`実行の記録の形ではありません: ${source}`)
-  if (!isObject(value) || value['schema'] !== 2 || typeof value['feature'] !== 'string' || !isObject(value['scenarios'])) throw invalid
-  const entries = Object.entries(value['scenarios']).map(([name, entry]): [string, ScenarioRecord] => {
-    const parsed = parseScenario(entry)
-    if (parsed === undefined) throw invalid
-    return [name, parsed]
-  })
-  return { schema: 2, feature: value['feature'], scenarios: Object.fromEntries(entries) }
-}
-
-/**
-.feature の記録から、名前の Scenario の記録を求める
-*/
-export function scenarioRecord(record: FeatureRecord | undefined, name: string): ScenarioRecord | undefined {
-  return record === undefined ? undefined : new Map(Object.entries(record.scenarios)).get(name)
+  if (!isObject(value) || value['schema'] !== 3 || typeof value['feature'] !== 'string' || typeof value['scenario'] !== 'string') throw invalid
+  const parsed = parseScenario(value)
+  if (parsed === undefined) throw invalid
+  return { schema: 3, feature: value['feature'], scenario: value['scenario'], ...parsed }
 }

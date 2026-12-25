@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import type { Kind, ScenarioProject } from './projects.js'
+import { latestRecord } from './record.js'
 import type { ScenarioRecord } from './record.js'
 
 export type Reason = 'no-record' | 'unknown-files' | 'changed'
@@ -22,9 +23,9 @@ export interface Selection extends ScenarioEntry {
 export interface SelectInput {
   readonly scenarios: readonly ScenarioEntry[]
   /**
-  .feature のパスと Scenario の名前から、その記録を求める
+  .feature のパスと Scenario の名前から、その記録をパスの順に求める
   */
-  readonly recordOf: (feature: string, name: string) => ScenarioRecord | undefined
+  readonly recordsOf: (feature: string, name: string) => readonly ScenarioRecord[]
   /**
   作業ツリーのファイルの blob の SHA。無いパスは、ファイルが無い
   */
@@ -35,11 +36,18 @@ export function location(entry: ScenarioEntry): string {
   return `${entry.feature}:${String(entry.line)}`
 }
 
-function reasonOf(record: ScenarioRecord | undefined, currentBlobs: ReadonlyMap<string, string>): Reason | undefined {
-  if (record === undefined) return 'no-record'
-  if (!record.read_files.known) return 'unknown-files'
-  const isChanged = record.read_files.files.some(file => currentBlobs.get(file.path) !== file.blob)
-  return isChanged ? 'changed' : undefined
+/**
+記録の読み込まれたファイルが分かり、すべての blob の SHA が blobs と同じか
+*/
+export function isMatchingBlobs(record: ScenarioRecord, blobs: ReadonlyMap<string, string>): boolean {
+  return record.read_files.known && record.read_files.files.every(file => blobs.get(file.path) === file.blob)
+}
+
+function reasonOf(records: readonly ScenarioRecord[], currentBlobs: ReadonlyMap<string, string>): Reason | undefined {
+  const latest = latestRecord(records)
+  if (latest === undefined) return 'no-record'
+  if (records.some(record => isMatchingBlobs(record, currentBlobs))) return undefined
+  return latest.read_files.known ? 'changed' : 'unknown-files'
 }
 
 /**
@@ -48,7 +56,7 @@ function reasonOf(record: ScenarioRecord | undefined, currentBlobs: ReadonlyMap<
 export function selectScenarios(input: SelectInput): Selection[] {
   const selected: Selection[] = []
   for (const entry of input.scenarios) {
-    const reason = reasonOf(input.recordOf(entry.feature, entry.name), input.currentBlobs)
+    const reason = reasonOf(input.recordsOf(entry.feature, entry.name), input.currentBlobs)
     if (reason !== undefined) selected.push({ ...entry, reason })
   }
   return selected
@@ -61,11 +69,14 @@ export interface SelectEvalInput {
   main との分岐点から作業ツリーまでに変わったファイル（リポのルートからのパス）
   */
   readonly changedFiles: readonly string[]
-  readonly recordOf: (feature: string, name: string) => ScenarioRecord | undefined
   /**
-  main との分岐点の記録
+  作業ツリーの、Scenario の記録のファイルのパス
   */
-  readonly baseRecordOf: (feature: string, name: string) => ScenarioRecord | undefined
+  readonly recordFilesOf: (feature: string, name: string) => readonly string[]
+  /**
+  main との分岐点の commit にある記録のファイルのパス
+  */
+  readonly baseRecordFiles: ReadonlySet<string>
   readonly rerun: boolean
 }
 
@@ -76,12 +87,9 @@ export function evalSkillDirectory(entry: ScenarioEntry, project: ScenarioProjec
   return path.posix.join(project.root, 'skills', path.posix.basename(entry.feature, '.feature'))
 }
 
-/**
-今の記録が main との分岐点の記録と違えば、このブランチで書いた記録とする。
-記録の commit で決めると、main に載せ直して commit の SHA が変わったときに、書いた記録を見失う
-*/
-function isRecordedOnBranch(record: ScenarioRecord | undefined, base: ScenarioRecord | undefined): boolean {
-  return record !== undefined && (record.executed_at !== base?.executed_at || record.commit !== base.commit)
+// 記録のファイルのパスで決める。記録の commit で決めると、main へ載せ直したときに書いた記録を見失う
+function isRecordedOnBranch(files: readonly string[], baseFiles: ReadonlySet<string>): boolean {
+  return files.some(file => !baseFiles.has(file))
 }
 
 /**
@@ -94,6 +102,6 @@ export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
       const directory = `${evalSkillDirectory(entry, input.project)}/`
       return input.changedFiles.some(file => file.startsWith(directory))
     })
-    .filter(entry => input.rerun || !isRecordedOnBranch(input.recordOf(entry.feature, entry.name), input.baseRecordOf(entry.feature, entry.name)))
+    .filter(entry => input.rerun || !isRecordedOnBranch(input.recordFilesOf(entry.feature, entry.name), input.baseRecordFiles))
     .map((entry): Selection => ({ ...entry, reason: 'changed' }))
 }

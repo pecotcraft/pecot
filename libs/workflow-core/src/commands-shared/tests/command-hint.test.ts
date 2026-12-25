@@ -9,11 +9,11 @@ import '../../../tests/_helpers/hint-commands.js'
 
 describe('formatHint のツール', () => {
   it.for([
-    { name: '複数の入力', hint: commandHint(['project', 'link'], { repo: 'o/r', develop_branch: 'develop' }), expected: 'project_link with repo: "o/r", develop_branch: "develop"' },
+    { name: '複数の入力', hint: commandHint(['session', 'start'], { repo: 'o/r', base: 'main' }), expected: 'session_start with repo: "o/r", base: "main"' },
     { name: '入力を持たない案内', hint: commandHint(['project', 'list']), expected: 'project_list' },
     { name: '利用者が値を入力するプレースホルダー', hint: commandHint(['project', 'activate'], { project: placeholder('PROJECT') }), expected: 'project_activate with project: <PROJECT>' },
     { name: '真偽の入力', hint: commandHint(['pr', 'restack'], { continue: true }), expected: 'pr_restack with continue: true' },
-    { name: '空白と引用符を含む値', hint: commandHint(['issue', 'comment', 'check'], { owner: 'o', repo: 'r', issue_number: 1, body: 'needs it\'s API' }), expected: 'issue_comment_check with owner: "o", repo: "r", issue_number: 1, body: "needs it\'s API"' },
+    { name: '空白と引用符を含む値', hint: commandHint(['pr', 'check'], { owner: 'o', repo: 'r', pullNumber: 1, body: 'needs it\'s API' }), expected: 'pr_check with owner: "o", repo: "r", pullNumber: 1, body: "needs it\'s API"' },
     { name: '文字列の配列', hint: commandHint(['project', 'check'], { lanes: ['cli', 'docs'] }), expected: 'project_check with lanes: ["cli","docs"]' },
   ])('ツールの案内（$name）は、ツール名と入力の呼び方に整形される', async ({ name, hint, expected }) => {
     await explains(`ツールの案内を MCP のツールの呼び方に整形する処理のテストです。${name}の場合に、ツール名と入力が期待どおりの文字列になることを確認します。`)
@@ -38,7 +38,7 @@ describe('formatHint の入力', () => {
   it.for([
     { name: '値を持つ入力', hint: inputHint(['session', 'start'], 'base', 'main'), expected: 'base: "main"' },
     { name: '真偽の入力', hint: inputHint(['pr', 'restack'], 'continue'), expected: 'continue: true' },
-    { name: '名前だけの入力', hint: inputNameHint(['issue', 'comment', 'check'], 'comment_id'), expected: 'comment_id' },
+    { name: '名前だけの入力', hint: inputNameHint(['pr', 'check'], 'pullNumber'), expected: 'pullNumber' },
     { name: '共通の repo の名前', hint: globalRepositoryHint(), expected: 'repo' },
     { name: '共通の repo と値', hint: globalRepositoryHint(placeholder('owner/repo')), expected: 'repo: <owner/repo>' },
   ])('入力の案内（$name）は、入力のキーに整形される', async ({ name, hint, expected }) => {
@@ -54,8 +54,8 @@ describe('formatHint の入力', () => {
 describe('案内の誤り', () => {
   it.for([
     { name: '定義に存在しないツール', make: () => commandHint(['issue', 'quick']), message: '案内のツール \'issue_quick\' が定義に無い' },
-    { name: '定義に存在しない入力', make: () => commandHint(['project', 'link'], { owner_repo: 'o/r' }), message: '案内の入力 \'owner_repo\' が \'project_link\' の定義に無い' },
-    { name: '入力名だけの指定で、定義に存在しない入力名', make: () => inputNameHint(['issue', 'comment', 'check'], 'issue'), message: '案内の入力 \'issue\' が \'issue_comment_check\' の定義に無い' },
+    { name: '定義に存在しない入力', make: () => commandHint(['project', 'get'], { owner_repo: 'o/r' }), message: '案内の入力 \'owner_repo\' が \'project_get\' の定義に無い' },
+    { name: '入力名だけの指定で、定義に存在しない入力名', make: () => inputNameHint(['issue', 'check'], 'issue'), message: '案内の入力 \'issue\' が \'issue_check\' の定義に無い' },
     { name: 'ツールに無い dry_run', make: () => inputHint(['issue', 'judge'], 'dry_run'), message: '案内の入力 \'dry_run\' が \'issue_judge\' の定義に無い' },
   ])('案内に $name を指定して整形すると、TypeError が発生する', async ({ name, make, message }) => {
     await explains(`案内の整形で、入力の誤りを検出する処理のテストです。${name}を指定した場合に、原因を示すメッセージの \`TypeError\` が発生することを確認します。`)

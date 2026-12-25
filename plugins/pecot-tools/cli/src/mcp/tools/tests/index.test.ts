@@ -7,18 +7,16 @@ import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 describe('allTools', () => {
-  it('SSO の 2 件に続けて、許可リストの 22 件を同じ並びで公開する', async () => {
-    await explains('公開するツールの一覧を返す `allTools` のテストです。ツールが 24 件で、ツール名が SSO の 2 件、許可リストのツール名の順に並ぶことを確認します。')
-    const expectedNames = givenStepSync('SSO の 2 件のツール名と許可リストのツール名がある', () => [
+  it('SSO のツールに続けて、許可リストのツールを同じ並びで公開する', async () => {
+    await explains('公開するツールの一覧を返す `allTools` のテストです。ツール名が、SSO のツール、許可リストのツールの順に並ぶことを確認します。')
+    const expectedNames = givenStepSync('SSO のツール名と許可リストのツール名がある', () => [
       ...SSO_TOOL_NAMES,
       ...ALLOWLIST.map(entry => entry.toolName),
     ])
     const tools = whenStepSync('allTools を呼び出す', () => allTools())
 
-    thenStepSync('ツールが 24 件で、ツール名が SSO の 2 件、許可リストのツール名の順に並ぶ', () => {
-      // 並びの元は「SSO 2 件 + 許可リスト」。定義書との突き合わせは
-      // src/mcp/tests/contract.test.ts が持つ。
-      expect(tools).toHaveLength(24)
+    thenStepSync('ツール名が、SSO のツール、許可リストのツールの順に並ぶ', () => {
+      // 定義書との突き合わせは src/mcp/tests/contract.test.ts が持つ。
       expect(tools.map(tool => tool.name)).toEqual(expectedNames)
     })
   })

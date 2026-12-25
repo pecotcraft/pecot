@@ -16,6 +16,7 @@ import { slideConvertTool } from '../../../cli/src/mcp/tools/slide.js'
 import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { recordProjectFiles } from './project-files.js'
 import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
 import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, withServer } from './visual.js'
@@ -110,7 +111,6 @@ function convertToolWithDoubles(world: AssertWorld, slideCount: number, software
       ensureThemeLinked: async (directory, context) => await ensureProjectThemeLinked(
         directory,
         { ...linkedThemeDefaultDependencies(pluginDependencyRoot(), context), storeRoot: () => path.join(world.runDirectory, 'themes') },
-        { requireTheme: true },
       ),
     }),
     () => runtimeDoubles(software),
@@ -122,6 +122,7 @@ function useDoubles(world: AssertWorld, software: Software = createSoftware({ br
   mkdirSync(world.childCwd, { recursive: true })
   const tool = convertToolWithDoubles(world, HEADINGS.length, software)
   useCaller(world, async (name, input, onProgress) => {
+    recordProjectFiles(world)
     const client = await connectInProcess(world, [tool])
     return await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS, ...(onProgress !== undefined && { onprogress: onProgress }) })
   })

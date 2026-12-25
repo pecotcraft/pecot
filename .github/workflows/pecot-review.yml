@@ -1,4 +1,4 @@
-# pecot-workflow-template: review 12
+# pecot-workflow-template: review 13
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
@@ -241,7 +241,7 @@ jobs:
             --max-turns ${{ vars.PECOT_REVIEW_MAX_TURNS || '60' }}
             --mcp-config '${{ env.PECOT_REVIEW_GITHUB_MCP }}'
             ${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && format('--mcp-config ''{0}''', secrets.CONTEXT7_API_KEY != '' && env.PECOT_REVIEW_CONTEXT7_WITH_KEY || env.PECOT_REVIEW_CONTEXT7) || '' }}
-            --allowedTools "Read,Glob,Grep,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && ',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs' || '' }}${{ env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS) || '' }}"
+            --allowedTools "Read,Glob,Grep,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && ',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs' || '' }}${{ env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS) || '' }}"
             --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,Agent${{ vars.PECOT_REVIEW_WEB_ACCESS == 'false' && ',WebFetch,WebSearch' || '' }},Bash(git clone:*),Read(//proc/**)"
 
       # Tool inputs carry text that Claude wrote from the diff, so each one goes in a code span.

@@ -11,9 +11,14 @@ PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 FAKE_AWS_DIR="$TOOLS_ROOT/cli/tests/_fixtures/fake-aws"
 # gh の -R は origin の URL から求める。合成した owner/name の URL を置く。
 TEST_SLUG="acme-labs/example-repo"
-# tools/list の期待結果（24 件・先頭 aws_sso_login）。配布ツリーから TS ソースを引けないので写している。
-EXPECTED_TOOL_COUNT=24
-EXPECTED_FIRST_TOOL="aws_sso_login"
+# 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
+generated_tool_names() {
+    node -e "
+const fs = require('node:fs')
+const names = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).entries.map((entry) => entry.surfaces.mcp.tool).sort()
+process.stdout.write(process.argv[2] === 'json' ? JSON.stringify(names) : names.join(','))
+" "$TOOLS_ROOT/interface/generated.json" "$1"
+}
 
 # setup_file が作り、@test が読むもの。@test はここへ書き込まない。
 SF="$BATS_FILE_TMPDIR"
@@ -224,8 +229,7 @@ const calls = CALLS.map((_, index) => {
 })
 const initialized = seen.get(1)
 process.stdout.write(JSON.stringify({
-  toolCount: tools.length,
-  firstTool: tools[0]?.name ?? '',
+  sortedToolNames: tools.map((tool) => tool.name).sort().join(','),
   toolNames: tools.map((tool) => tool.name),
   serverName: initialized?.result?.serverInfo?.name ?? '',
   calls
@@ -593,16 +597,15 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-tools-mcp が無いか、実行できない"
 }
 
-@test "引数なしと mcp を付けた起動のどちらでも、tools/list が 24 件を期待する並びで返す" {
-    explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が 24 件を期待する並びで、先頭を `aws_sso_login` にして返すことを確認します。'
+@test "引数なしと mcp を付けた起動のどちらでも、tools/list が定義書と同じツール名を返す" {
+    explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が定義書（`interface/generated.json`）と同じツール名を返すことを確認します。'
     given_step "配布ツリーの tgz から導入した pecot-tools-mcp がある"
     local out
     when_step "引数なしと mcp 付きの 2 通りで pecot-tools-mcp を起動する"
     for out in "$SF/smoke-default.json" "$SF/smoke-mcp.json"; do
         smoke_must_answer "$out"
-        then_step "どちらも MCP サーバとして応答し、tools/list が 24 件で先頭が aws_sso_login になる"
-        assert_equal "$(smoke_value "$out" toolCount)" "$EXPECTED_TOOL_COUNT"
-        assert_equal "$(smoke_value "$out" firstTool)" "$EXPECTED_FIRST_TOOL"
+        then_step "どちらも MCP サーバとして応答し、tools/list が定義書と同じツール名を返す"
+        assert_equal "$(smoke_value "$out" sortedToolNames)" "$(generated_tool_names csv)"
     done
 }
 

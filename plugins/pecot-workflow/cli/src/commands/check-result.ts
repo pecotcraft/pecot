@@ -1,4 +1,4 @@
-// 書く前のチェックのツール（issue_check・issue_comment_check）が共通で返す結果の形
+// 書く前のチェックのツール（issue_check・pr_check など）が共通で返す結果の形
 import { z } from 'zod'
 
 export const CHECK_PROBLEM = z.strictObject({

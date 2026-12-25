@@ -7,7 +7,7 @@ import { COMMAND_GROUPS, COMMAND_VERBS, toolNameViolations } from '../names.js'
 describe('toolNameViolations', () => {
   it('グループの一覧の語と語彙の動詞なら、違反を返さない', async () => {
     await explains('ツール名の規則の違反を求める関数（`toolNameViolations`）のテストです。`issue_check` や `pr_attachment_create` のように、グループと最後の動詞で構成されたツール名の場合に、違反が 1 件も返らないことを確認します。')
-    const names = givenStepSync('グループと動詞で構成された 5 つのツール名がある', () => ['issue_check', 'issue_judge', 'session_finish', 'pr_attachment_create', 'issue_comment_check'])
+    const names = givenStepSync('グループと動詞で構成された 4 つのツール名がある', () => ['issue_check', 'issue_judge', 'session_finish', 'pr_attachment_create'])
     const violations = whenStepSync('ツール名の規則の違反を求める', () => toolNameViolations(names))
     thenStepSync('違反を 1 件も返さない', () => {
       expect(violations).toEqual([])
@@ -16,8 +16,8 @@ describe('toolNameViolations', () => {
 
   it.for([
     { label: 'ハイフンを含む 1 語', name: 'create-branch', reason: 'has 1 word; a tool name is \'<group>_<verb>\'; \'create-branch\' is not a verb in COMMAND_VERBS' },
-    { label: 'ハイフンを含む 2 語目の動詞', name: 'project_set-repo', reason: '\'set-repo\' is not a verb in COMMAND_VERBS' },
-    { label: '一覧に無い 2 語のグループ', name: 'project_set_repo', reason: '\'project_set\' is not a group in COMMAND_GROUPS; \'repo\' is not a verb in COMMAND_VERBS' },
+    { label: 'ハイフンを含む 2 語目の動詞', name: 'project_get-repo', reason: '\'get-repo\' is not a verb in COMMAND_VERBS' },
+    { label: '一覧に無い 2 語のグループ', name: 'project_get_repo', reason: '\'project_get\' is not a group in COMMAND_GROUPS; \'repo\' is not a verb in COMMAND_VERBS' },
     { label: '一覧に無いグループ', name: 'dependabot_show', reason: '\'dependabot\' is not a group in COMMAND_GROUPS' },
     { label: '語彙に無い動詞', name: 'issue_read', reason: '\'read\' is not a verb in COMMAND_VERBS' },
     { label: 'グループと動詞の取り違え', name: 'create_issue', reason: '\'create\' is not a group in COMMAND_GROUPS; \'issue\' is not a verb in COMMAND_VERBS' },
@@ -51,15 +51,6 @@ describe('COMMAND_GROUPS と COMMAND_VERBS', () => {
         expect(new Set(names).size).toBe(names.length)
         expect(words.every(word => word.meaning !== '')).toBe(true)
       }
-    })
-  })
-
-  it('グループは 11 個で、決めた順に並ぶ', async () => {
-    await explains('ツールのグループ（`COMMAND_GROUPS`）のテストです。`project`・`board`・`issue`・`issue_comment` など 11 個のグループが、決めた順序で並ぶことを確認します。')
-    const groups = givenStepSync('ツールのグループの一覧がある', () => COMMAND_GROUPS)
-    const groupNames = whenStepSync('グループの名前を順に取り出す', () => groups.map(group => group.name))
-    thenStepSync('11 個のグループが決めた順に並ぶ', () => {
-      expect(groupNames).toEqual(['project', 'board', 'issue', 'issue_comment', 'session', 'pr', 'pr_attachment', 'release', 'branch', 'workflow', 'app'])
     })
   })
 })

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 
 export interface ScenarioProject {
@@ -34,10 +35,19 @@ export function featuresDirectory(project: ScenarioProject): string {
 }
 
 /**
-.feature の記録のファイルのパス。同じディレクトリの runs/<名前>.json
+.feature の記録のディレクトリ。同じディレクトリの runs/<名前>
 */
-export function recordPath(feature: string): string {
-  return path.posix.join(path.posix.dirname(feature), 'runs', `${path.posix.basename(feature, '.feature')}.json`)
+export function recordDirectory(feature: string): string {
+  return path.posix.join(path.posix.dirname(feature), 'runs', path.posix.basename(feature, '.feature'))
+}
+
+/**
+1 回の実行の記録のファイルのパス。名前は <実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json
+*/
+export function recordPath(feature: string, scenario: string, executedAt: string, commit: string): string {
+  const executed = executedAt.replaceAll(/[-:.]/gu, '')
+  const hash = createHash('sha1').update(scenario).digest('hex').slice(0, 8)
+  return path.posix.join(recordDirectory(feature), `${executed}-${commit.slice(0, 7)}-${hash}.json`)
 }
 
 /**
@@ -53,5 +63,5 @@ export function featureProject(feature: string): ScenarioProject | undefined {
 export function isRunRecord(file: string): boolean {
   const parts = file.split('/')
   const name = parts.at(-1) ?? ''
-  return parts.at(-2) === 'runs' && name.length > '.json'.length && name.endsWith('.json') && parts.slice(0, -2).includes('features')
+  return parts.at(-3) === 'runs' && name.length > '.json'.length && name.endsWith('.json') && parts.slice(0, -3).includes('features')
 }

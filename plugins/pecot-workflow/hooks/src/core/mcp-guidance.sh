@@ -30,7 +30,7 @@ and traceability of the workflow.
 Use this instead:
   check the arguments with the MCP tool issue_check of the workflow server,
   then create the Issue with issue_write of the official GitHub MCP server
-  (steps: the /pecot-w:w-ready and /pecot-w:w-quick skills)
+  (steps: the /pecot-w:w-ready skill)
 EOF
 }
 

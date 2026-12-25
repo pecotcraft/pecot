@@ -362,9 +362,9 @@ describe('Slidev のプロジェクトの外', () => {
   })
 })
 
-describe('移行前の Slidev のプロジェクトと、解けないテーマ', () => {
-  it('theme: none の Slidev のプロジェクトは、出力を書かない場合に既定値で続け、[info] で slide_sync の theme を案内する', async () => {
-    await explains('`drawio url` の移行前の Slidev のプロジェクトのテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトの場合に、既定の宣言で処理を続けることを確認します。`slide_sync` の `theme` を案内する `[info]` を表示することも確認します。')
+describe('テーマを参照していない Slidev のプロジェクトと、解けないテーマ', () => {
+  it('theme: none の Slidev のプロジェクトは、出力を書かない場合に既定値で続け、[info] でテーマの指定の方法を案内する', async () => {
+    await explains('`drawio url` の、テーマを参照していない Slidev のプロジェクトのテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトの場合に、既定の宣言で処理を続けることを確認します。テーマの指定の方法を案内する `[info]` を表示することも確認します。')
     const input = givenStepSync('theme: none の slides.md を持つ Slidev のプロジェクトに図が置かれている', () => placeLegacyDiagram())
     const { theme, stderr, execution } = await whenStep('出力を書かずに図の URL を求める', async () => await run(input, {}, {}))
     thenStepSync('theme が既定値を指し、slide_sync を案内する note が出て、警告が 0 件になる', () => {
@@ -393,7 +393,7 @@ describe('移行前の Slidev のプロジェクトと、解けないテーマ',
   })
 
   it('theme: none の Slidev のプロジェクトは、出力と PNG を書く場合でも止まらない', async () => {
-    await explains('`drawio url` の移行前の Slidev のプロジェクトのテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトに、出力と PNG の書き出しを指定した場合に、止まらず出力と PNG を作り、警告が 0 件であることを確認します。')
+    await explains('`drawio url` の、テーマを参照していない Slidev のプロジェクトのテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトに、出力と PNG の書き出しを指定した場合に、止まらず出力と PNG を作り、警告が 0 件であることを確認します。')
     const input = givenStepSync('theme: none の slides.md を持つ Slidev のプロジェクトに図が置かれている', () => placeLegacyDiagram())
     const output = path.join(path.dirname(input), 'check.html')
     const pngs: string[] = []

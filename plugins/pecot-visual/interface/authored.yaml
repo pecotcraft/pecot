@@ -435,9 +435,9 @@ entries:
       - kind: cancelled
         when: 'クライアントが呼び出しを取り消しました。'
       - kind: theme-none
-        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
-        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、`slide_sync` の呼び出しか、`package.json` の直し方を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
@@ -553,6 +553,8 @@ entries:
         when: '書き込みの権限が無いなどの理由で、`project_dir` を作成できませんでした。`detail` に対処の方法が入ります。'
       - kind: symlink-failed
         when: '`node_modules` のリンクを作成できませんでした。`detail` に対処の方法が入ります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: 'どの手順で失敗しても、既にある `project_dir` はそのまま残り、一時ディレクトリは消えます。`force` を `true` にしたときも同じです。'
@@ -636,7 +638,7 @@ entries:
       - kind: dev-server-cancelled
         when: 'サーバが起動する前に、クライアントが呼び出しを取り消しました。'
       - kind: theme-none
-        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-connection
@@ -725,15 +727,17 @@ entries:
       - kind: invalid-report
         when: 'eslint の結果を読めませんでした。'
       - kind: theme-none
-        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
-        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、`slide_sync` の呼び出しか、`package.json` の直し方を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -813,15 +817,17 @@ entries:
       - kind: write-failed
         when: '`pages/` を作れないか、ページを書き込めませんでした。`detail` が、確かめる内容を示します。'
       - kind: theme-none
-        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
-        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、`slide_sync` の呼び出しか、`package.json` の直し方を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -848,18 +854,14 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-SYNC:
-    summary: 既にある Slidev のプロジェクトを、テーマとプラグインの今の内容にそろえます。
+    summary: 既にある Slidev のプロジェクトのテーマを取得し直し、`node_modules` と生成ファイルをプラグインの今の内容にそろえます。
     arguments:
       dir: 'そろえる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
-      node_modules_only: '`true` にすると、`node_modules` の張り直しと、生成ファイル（`vite.config.ts`・`start.mjs`）をそろえることだけを行います。`package.json` のテーマは、先に取得してから張ります。取得済みなら、ネットワークを使いません。移行済みの Slidev のプロジェクトでは、省いても同じ動きです。'
-      theme: '移行前の Slidev のプロジェクトに参照させるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>` で渡します。移行前の Slidev のプロジェクトでは必須です。移行済みの Slidev のプロジェクトでは使いません。'
-    constraints:
-      - conflicts:
-          - theme
-          - node_modules_only
+    constraints: []
     details:
-      - '移行前の Slidev のプロジェクト（テンプレートの写しを持つもの）は、`theme` のテーマを参照する形へ移します。テンプレートから来たファイルを消し、作業の領域（`slides.md`・`pages/*.md`・`public/slides/`）を残します。消した名前は、`migration.removed` に入ります。'
-      - '移行済みの Slidev のプロジェクトは、`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
+      - 'Slidev のプロジェクトは、テーマを参照している必要があります。`package.json` の `dependencies` と、`slides.md` の `theme` に、同じテーマの名前を書きます。'
+      - 'テーマの指定は、`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<パス>` にします。'
+      - '`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
       - 'テーマの版を上げるときは、呼ぶ前に、`package.json` の依存の `#<tag>` を書き換えます。'
       - 'テーマの提示カテゴリ（`categories`）、選べるレイアウト（`layouts`）、そろえた後のデッキ全体の lint の結果を返します。'
       - '起動中の `slide_dev` は、`stop` を `true` にして止めてから、起動し直します。'
@@ -871,9 +873,7 @@ entries:
         event: '結果の種類です。成功なら `slide.sync.done` です。失敗なら `slide.sync.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
         dir: 'そろえた Slidev のプロジェクトの絶対パスです。成功のときだけ入ります。'
         nodeModulesTarget: 'Slidev のプロジェクトの `node_modules` のリンク先です。成功のときだけ入ります。'
-        nodeModulesOnly: '`node_modules` のリンクだけを張り直したかどうかです。成功のときだけ入ります。'
-        theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`directory` を持ちます。テーマを参照しないときは `null` です。'
-        migration: '移行したときの、消した名前（`removed`）です。移行しなかったときは `null` です。'
+        theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`directory` を持ちます。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         lint: 'そろえた後のデッキ全体の lint の結果です。成功のときだけ入ります。'
@@ -887,34 +887,24 @@ entries:
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
       - kind: runtime-install-failed
         when: '実行時依存のインストールに失敗しました。`detail` に、理由と対処の方法が入ります。'
-      - kind: invalid-option
-        when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
       - kind: dir-not-found
         when: '`dir` がありません。'
       - kind: not-a-directory
         when: '`dir` がディレクトリではありません。'
       - kind: not-slidev-project
         when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
-      - kind: theme-required
-        when: '`dir` が移行前の Slidev のプロジェクトで、`theme` を渡していません。'
-      - kind: theme-with-node-modules-only
-        when: '`theme` と `node_modules_only` を同時に渡しています。'
-      - kind: theme-root
-        when: '`file:` のテーマのディレクトリが、テーマのルートではありません。'
       - kind: theme-name-mismatch
         when: '`dependencies` のテーマのキーが、テーマの名前と合っていません。'
-      - kind: migrate-failed
-        when: '移行前の Slidev のプロジェクトを、テーマを参照する形へ移せませんでした。'
       - kind: symlink-failed
         when: '`node_modules` のリンクを張れませんでした。'
       - kind: theme-tag-required
-        when: '`theme` の git URL に `#<tag>` がありません。'
+        when: '`package.json` に書いたテーマの git URL に `#<tag>` がありません。'
       - kind: theme-tag-format
-        when: '`theme` の tag が、受け付ける形式ではありません。'
+        when: '`package.json` に書いたテーマの tag が、受け付ける形式ではありません。'
       - kind: theme-semver-range
-        when: '`theme` の tag が、版の範囲になっています。'
+        when: '`package.json` に書いたテーマの tag が、版の範囲になっています。'
       - kind: theme-unsupported-spec
-        when: '`theme` が、`git+https` の URL でも `file:` のパスでもありません。'
+        when: '`package.json` に書いたテーマの指定が、git の URL でも `file:` のパスでもありません。npm のレジストリの版の指定は、これにあたります。`node_modules` は変えません。'
       - kind: theme-connection
         when: 'テーマのリポジトリに接続できません。'
       - kind: theme-auth
@@ -925,8 +915,10 @@ entries:
         when: 'pnpm でのテーマの依存のインストールに失敗しました。'
       - kind: theme-unknown
         when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: theme-none
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
-        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: '`package.json` を読めないか、`theme` に書いたテーマが `dependencies` にありません。`detail` が、直す内容を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: unknown
@@ -935,10 +927,7 @@ entries:
     effects:
       - target: file
         kind: destructive
-        what: '移行前の Slidev のプロジェクトを移すときに、テンプレートから来たファイルを消します。作業の領域は残します。'
-      - target: file
-        kind: destructive
-        what: '`dir` の `package.json`・`slides.md`・`vite.config.ts`・`start.mjs` と、`node_modules` のリンクを書き直します。取得したテーマは、`<data-dir>/themes` の下に置きます。'
+        what: '`dir` の `node_modules` を作り直し、`vite.config.ts` と `start.mjs` を書き直します。取得したテーマは、`<data-dir>/themes` の下に置きます。'
       - target: process
         kind: write
         what: 'テーマをまだ取得していないときは、git と pnpm を動かして、ネットワークから取得します。'
@@ -952,41 +941,9 @@ entries:
     examples:
       - arguments:
           dir: '/work/talk'
-          theme: 'git+https://github.com/example/slidev-theme.git#v1.0.0'
-        note: '移行前の Slidev のプロジェクトを、テーマを参照する形へ移します。'
-      - arguments:
-          dir: '/work/talk'
-          node_modules_only: true
-        note: '`node_modules` だけを張り直します。'
+        note: '`package.json` に書いた版のテーマを取得し、`node_modules` を張り直します。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-SYNC-01
-        pattern: event
-        statement: '移行前の Slidev のプロジェクトに `theme` を渡して呼ぶと、テンプレートから来たファイルを消してテーマを参照する形へ移し、消した名前を `migration.removed` に載せます'
-      - id: PV-SLIDE-SYNC-02
-        pattern: event
-        statement: '移行前の Slidev のプロジェクトを移すと、`slides.md`・`pages/*.md`・`public/slides/` を残します'
-      - id: PV-SLIDE-SYNC-03
-        pattern: event
-        statement: '移行済みの Slidev のプロジェクトを渡して呼ぶと、`package.json` の依存の版でテーマを取得し、`node_modules` を張り直します'
-      - id: PV-SLIDE-SYNC-04
-        pattern: event
-        statement: '移行済みの Slidev のプロジェクトを渡して呼ぶと、`vite.config.ts` と `start.mjs` をプラグインの今の内容にそろえます'
-      - id: PV-SLIDE-SYNC-05
-        pattern: event
-        statement: '`node_modules_only` を `true` にして呼ぶと、`node_modules` の張り直しと、生成ファイルをそろえることだけを行います'
-      - id: PV-SLIDE-SYNC-06
-        pattern: event
-        statement: '呼ぶと、そろえた後のデッキ全体の lint の結果を `lint` に載せます'
-      - id: PV-SLIDE-SYNC-07
-        pattern: unwanted
-        statement: 'もし移行前の Slidev のプロジェクトに `theme` を渡さないなら、何も変えずに `theme-required` の失敗を返します'
-      - id: PV-SLIDE-SYNC-08
-        pattern: unwanted
-        statement: 'もし `theme` と `node_modules_only` を同時に渡したなら、何も変えずに `theme-with-node-modules-only` の失敗を返します'
-      - id: PV-SLIDE-SYNC-09
-        pattern: unwanted
-        statement: 'もし実行時依存をインストールできないなら、何も変えずに `runtime-install-failed` の失敗を返し、`detail` に対処の方法を載せます'
+    behaviors: []
   PV-SLIDE-THEME:
     summary: Slidev のプロジェクトが参照するテーマの宣言と、レイアウトの一覧を返します。
     arguments:
@@ -1003,7 +960,6 @@ entries:
         event: '結果の種類です。成功なら `slide.theme.done`、失敗なら `slide.theme.error` です。パスの引数を拒否したときは入りません。'
         theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
         declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。'
-        lint: 'デッキの lint に渡す入力です。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
@@ -1013,16 +969,26 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: dir-not-found
+        when: '`dir` がありません。'
+      - kind: not-a-directory
+        when: '`dir` がディレクトリではありません。'
+      - kind: not-slidev-project
+        when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
+      - kind: copy-failed
+        when: '`dir` を確認できませんでした。親がディレクトリでないか、読み取りの権限がありません。'
       - kind: theme-none
-        when: 'Slidev のプロジェクトがテーマを参照していません。移行前の Slidev のプロジェクトです。'
+        when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
-        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+        when: 'Slidev のプロジェクトのテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、`slide_sync` の呼び出しか、`package.json` の直し方を示します。'
       - kind: theme-unreadable
         when: '`slides.md` の frontmatter に YAML の誤りがあり、テーマを読み取れません。`detail` が、直す内容を示します。'
       - kind: theme-invalid-shape
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -1038,22 +1004,7 @@ entries:
           dir: '/work/talk'
         note: 'テーマのフォント・フォントサイズ・レイアウトを受け取ります。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-THEME-01
-        pattern: event
-        statement: '`dir` を渡して呼ぶと、参照するテーマの名前・宣言・レイアウト・カテゴリを結果の最上位に載せた成功の応答を返します'
-      - id: PV-SLIDE-THEME-02
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、テーマを取得しません'
-      - id: PV-SLIDE-THEME-03
-        pattern: unwanted
-        statement: 'もし Slidev のプロジェクトがテーマを参照していないなら、`theme-none` の失敗を返します'
-      - id: PV-SLIDE-THEME-04
-        pattern: unwanted
-        statement: 'もしテーマが `node_modules` に張られていないなら、`theme-unlinked` の失敗を返し、`detail` で `slide_sync` の呼び出しを案内します'
-      - id: PV-SLIDE-THEME-05
-        pattern: unwanted
-        statement: 'もしテーマの宣言が決まった形でないなら、`theme-invalid-shape` の失敗を返します'
+    behaviors: []
 common_behaviors: []
 common_mcp_output:
   fields:

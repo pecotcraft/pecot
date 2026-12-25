@@ -3,14 +3,11 @@ import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 
-import { findRepository, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, parseProjectConfig, serializeProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig, Repository } from '@pecot/workflow-core/domain/config.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
-import { parseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
-import { compareStrings, pythonStringRepr } from '@pecot/workflow-core/domain/python-format.js'
-import { splitOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { getActiveConfigPath, loadConfig, projectsDirectory, saveConfig } from '@pecot/workflow-core/infra/config-store.js'
+import { compareStrings } from '@pecot/workflow-core/domain/python-format.js'
+import { getActiveConfigPath, loadConfig, projectsDirectory } from '@pecot/workflow-core/infra/config-store.js'
 import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 import { hasErrorCode } from '@pecot/workflow-core/infra/os-error.js'
 import { CommandExit, defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -18,24 +15,15 @@ import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/comman
 import { commandHint, hinted, inputHint, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { requireActiveConfig, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
+import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import type { BoardSnapshot, ConfigPlacement, SyncedProjectConfig } from '@pecot/workflow-core/commands-shared/project-sync.js'
-import { buildRepository, syncProjectConfig } from '@pecot/workflow-core/commands-shared/project-sync.js'
+import { syncProjectConfig } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { parseOfficial, PROJECTS_LIST_FIELDS, projectFieldsOf } from './official-reads.js'
 import type { ReadProjectField } from './official-reads.js'
 import { GET_PROJECT, LIST_PROJECT_VIEWS, LIST_PROJECTS, PROJECT_FIELDS_PAGE, projectOf, projectsPageOf, viewNumbersOf } from './official-reads-project.js'
 import type { ReadProject } from './official-reads-project.js'
 import { PROJECT_CHECK } from './project-check.js'
 
-function linkChange(existing: Repository | undefined): 'create' | 'update' {
-  return existing === undefined ? 'create' : 'update'
-}
-
-function setChange(hasPrevious: boolean): 'create' | 'update' {
-  return hasPrevious ? 'update' : 'create'
-}
-
-const AGGREGATION_REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/u
 const MISSING_PATH_CODES: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR', 'ELOOP'])
 
 // パスが無い・辿れない（ENOENT・ENOTDIR・ELOOP）。Python の Path.exists() が False を返す場合と同じ
@@ -70,11 +58,6 @@ function requireActiveWithPath(out: Readonly<Output>): { readonly config: Projec
   const config = requireActiveConfig(out)
   const configPath = getActiveConfigPath() ?? stopWith(out, 'cannot determine the config file path', 'config-invalid')
   return { config, configPath }
-}
-
-// 保存の前に、設定として読み直せる形かを確かめる（読めなければ ValidationFailure）
-function validated(config: ProjectConfig): ProjectConfig {
-  return parseProjectConfig(parseJsonText(serializeProjectConfig(config)))
 }
 
 // project list
@@ -256,7 +239,7 @@ function fieldNodeOf(out: Readonly<Output>, field: Readonly<ReadProjectField>): 
     id: field.nodeId ?? field.id,
     name: field.name,
     databaseId: Number(field.id),
-    ...field.dataType === 'SINGLE_SELECT' && { options: field.options.map(option => ({ id: option.id ?? stopWith(out, `the result of projects_list in reads.fields has no id for option ${option.name} of field ${field.name}`, 'github-mcp-shape'), name: option.name })) },
+    ...field.dataType === 'SINGLE_SELECT' && { options: field.options.map(option => ({ id: option.id, name: option.name })) },
   }
 }
 
@@ -287,7 +270,7 @@ const activateCommand = defineTool({
   name: 'project_activate',
   title: 'Activate project',
   writes: { destructive: true, idempotent: true },
-  description: 'Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config',
+  description: 'Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config. To change repositories or aggregation_repo, edit the config file directly',
   input: ACTIVATE_INPUT,
   output: ACTIVATE_OUTPUT,
   run: (input, io) => {
@@ -300,74 +283,6 @@ const activateCommand = defineTool({
   },
 })
 
-// project link
-
-const LINK_PATH = ['project', 'link']
-interface RepositoryEdit {
-  readonly develop_branch?: string | undefined
-  readonly release_branch?: string | undefined
-}
-
-// 登録済みのエントリを、指定されたオプションの分だけ更新する
-function updatedRepository(existing: Repository, edit: Readonly<RepositoryEdit>): Repository {
-  return buildRepository({
-    ...existing,
-    develop_branch: edit.develop_branch ?? existing.develop_branch,
-    release_branch: edit.release_branch ?? existing.release_branch,
-  })
-}
-
-const LINK_OUTPUT = z.strictObject({
-  repository: z.string().describe('Repository in owner/repo form'),
-  projectNumber: z.int().describe('Number of the active project'),
-  change: z.enum(['create', 'update']).describe('create: the repository was added to the config; update: its entry was changed'),
-  configPath: z.string().describe('Path of the project config file'),
-})
-
-const projectLinkCommand = defineTool({
-  name: 'project_link',
-  title: 'Link repository to project',
-  writes: { destructive: true, idempotent: true },
-  hasOwnRepo: true,
-  ignoresGlobalRepo: true,
-  description: 'Add or update a repository in the project config. It does not link the repository to the board on GitHub; do that with the project-link operation of github-ops',
-  input: z.strictObject({
-    repo: z.string().describe('Repository name in owner/repo form'),
-    develop_branch: z.string().optional().describe('Development branch name'),
-    release_branch: z.string().optional().describe('Release branch name'),
-  }),
-  output: LINK_OUTPUT,
-  run: (input, io) => {
-    const out = createOutput<z.input<typeof LINK_OUTPUT>>(false, io)
-    const { config, configPath } = requireActiveWithPath(out)
-
-    const parts = splitOwnerRepository(input.repo)
-    if (parts === undefined) stopWith(out, hinted`give the repository as owner/repo\nexample: ${commandHint(LINK_PATH, { repo: 'example-org/my-repo' })}`, 'invalid-input')
-    const { owner, repository: name } = parts
-    if (owner !== config.owner) {
-      stopWith(out, `repository owner ${owner} differs from project owner ${config.owner}\nGitHub Projects V2 links only repositories of the project owner`, 'invalid-input')
-    }
-
-    const existing = findRepository(config, owner, name)
-    const next = existing === undefined
-      ? withRepositoryAppended(config, buildRepository({
-          owner,
-          name,
-          develop_branch: input.develop_branch,
-          release_branch: input.release_branch,
-        }))
-      : withRepositoryReplaced(config, updatedRepository(existing, input))
-    const saved: Operation = existing === undefined ? { verb: 'add', target: `${owner}/${name} to ${configPath}` } : { verb: 'update', target: `${owner}/${name} in ${configPath}` }
-    const checked = validated(next)
-    out.planned(saved)
-    const reported = { repository: `${owner}/${name}`, projectNumber: config.project.number, change: linkChange(existing), configPath }
-    saveConfig(checked, configPath)
-    out.done(saved)
-    out.result(reported)
-    return Promise.resolve(0)
-  },
-})
-
 // 設定のキーの管理。今のキーは aggregation_repo だけ
 
 const CONFIG_KEY = z.enum(['aggregation_repo']).describe('Key of the project config (aggregation_repo: the Epic aggregation repository)')
@@ -375,12 +290,10 @@ const CONFIG_KEY = z.enum(['aggregation_repo']).describe('Key of the project con
 type ConfigKey = z.infer<typeof CONFIG_KEY>
 
 /**
-設定の 1 つのキーへの get・set・unset。どれも stdout・stderr に結果を出し、失敗なら止まる
+設定の 1 つのキーへの get。stdout・stderr に結果を出し、失敗なら止まる
 */
 interface ConfigKeyOperations {
   readonly get: (out: Readonly<Output<GetData>>) => void
-  readonly set: (out: Readonly<Output<SetData>>, value: string, options: Readonly<{ isConfirmed: boolean }>) => void
-  readonly unset: (out: Readonly<Output<UnsetData>>) => void
 }
 
 const CONFIG_KEY_FIELD = z.enum(['aggregation_repo']).describe('Key of the project config')
@@ -402,65 +315,10 @@ const GET_OUTPUT = z.strictObject({
     aggregation_repo: z.string().nullable().describe('Epic aggregation repository (null when not set)'),
   }).optional().describe('Overview of the active project (only when key was not given)'),
   repositories: z.array(SUMMARY_REPOSITORY).optional().describe('Registered repositories, in registration order (only when key was not given)'),
-})
-
-const SET_OUTPUT = z.strictObject({
-  key: CONFIG_KEY_FIELD,
-  value: z.string().describe('Value of the key after the command'),
-  previous: z.string().optional().describe('Value before the command (omitted when the key was not set)'),
-  change: z.enum(['create', 'update', 'unchanged']).describe('create: the key was not set; update: its value was replaced; unchanged: it already had the value'),
-  configPath: z.string().describe('Path of the project config file'),
-})
-
-const UNSET_OUTPUT = z.strictObject({
-  key: CONFIG_KEY_FIELD,
-  previous: z.string().optional().describe('Value before the command (omitted when the key was not set)'),
-  change: z.enum(['delete', 'unchanged']).describe('delete: the key was cleared; unchanged: it was not set'),
-  configPath: z.string().describe('Path of the project config file'),
+  configPath: z.string().optional().describe('Absolute path of the project config file (only when key was not given)'),
 })
 
 type GetData = z.input<typeof GET_OUTPUT>
-type SetData = z.input<typeof SET_OUTPUT>
-type UnsetData = z.input<typeof UNSET_OUTPUT>
-
-function setAggregationRepository(out: Readonly<Output<SetData>>, value: string, options: Readonly<{ isConfirmed: boolean }>): void {
-  if (!AGGREGATION_REPOSITORY_PATTERN.test(value)) stopWith(out, `give aggregation_repo as owner/repo: ${pythonStringRepr(value)}`, 'invalid-input')
-  const { config, configPath } = requireActiveWithPath(out)
-  const current = config.aggregation_repo
-  if (current === value) {
-    const unchanged: Operation = { verb: 'unchanged', target: `aggregation_repo ${value}` }
-    out.planned(unchanged)
-    out.done(unchanged)
-    out.result({ key: 'aggregation_repo', value, previous: value, change: 'unchanged', configPath })
-    return
-  }
-  const operation: Operation = { verb: 'set', target: `aggregation_repo to ${value}` }
-  const hasPrevious = current !== undefined && current !== ''
-  const reported = { key: 'aggregation_repo', value, ...hasPrevious && { previous: current }, change: setChange(hasPrevious), configPath } satisfies SetData
-  if (current !== undefined && current !== '') {
-    out.warning(options.isConfirmed ? `overwriting aggregation_repo: ${current} -> ${value}` : hinted`overwriting aggregation_repo: ${current} -> ${value}\npass ${inputHint(['project', 'set'], 'yes')} to omit this hint`)
-  }
-  saveConfig(withAggregationRepository(config, value), configPath)
-  out.done(operation)
-  out.result(reported)
-}
-
-function unsetAggregationRepository(out: Readonly<Output<UnsetData>>): void {
-  const { config, configPath } = requireActiveWithPath(out)
-  const previous = config.aggregation_repo
-  if (previous === undefined) {
-    const unchanged: Operation = { verb: 'unchanged', target: 'aggregation_repo (not set)' }
-    out.planned(unchanged)
-    out.done(unchanged)
-    out.result({ key: 'aggregation_repo', change: 'unchanged', configPath })
-    return
-  }
-  const operation: Operation = { verb: 'remove', target: `aggregation_repo (was ${previous})` }
-  out.planned(operation)
-  saveConfig(withAggregationRepository(config, undefined), configPath)
-  out.done(operation)
-  out.result({ key: 'aggregation_repo', previous, change: 'delete', configPath })
-}
 
 // キーを足したら、ここに操作を足さないと型の確認で止まる
 const CONFIG_KEY_OPERATIONS: Readonly<Record<ConfigKey, ConfigKeyOperations>> = {
@@ -470,8 +328,6 @@ const CONFIG_KEY_OPERATIONS: Readonly<Record<ConfigKey, ConfigKeyOperations>> = 
       out.data(value ?? 'none')
       out.result({ key: 'aggregation_repo', ...value !== undefined && { value } })
     },
-    set: setAggregationRepository,
-    unset: unsetAggregationRepository,
   },
 }
 
@@ -500,47 +356,19 @@ function showSummary(out: Readonly<Output<GetData>>): void {
     `aggregation_repo: ${config.aggregation_repo ?? 'none'}`,
     'repositories:',
     ...config.repositories.length === 0 ? ['- none'] : config.repositories.map(entry => repositoryLine(entry)),
+    `config: ${configPath}`,
   ].join('\n'))
   out.result({
     project: { name, host: config.host, owner: config.owner, number: config.project.number, aggregation_repo: config.aggregation_repo ?? JSON_NULL },
     repositories: config.repositories.map(entry => summaryRepository(entry)),
+    configPath,
   })
 }
-
-const projectSetCommand = defineTool({
-  name: 'project_set',
-  title: 'Set project config',
-  writes: { destructive: true, idempotent: true },
-  description: 'Set a key of the project config (aggregation_repo: the Epic aggregation repository)',
-  input: z.strictObject({
-    key: CONFIG_KEY,
-    value: z.string().describe('Aggregation repository (owner/repo form)'),
-    yes: z.boolean().default(false).describe('Overwrite an existing value without confirmation (a warning goes to stderr)'),
-  }),
-  output: SET_OUTPUT,
-  run: (input, io) => {
-    CONFIG_KEY_OPERATIONS[input.key].set(createOutput<SetData>(false, io), input.value, { isConfirmed: input.yes })
-    return Promise.resolve(0)
-  },
-})
-
-const projectUnsetCommand = defineTool({
-  name: 'project_unset',
-  title: 'Clear project config',
-  writes: { destructive: true, idempotent: true },
-  description: 'Clear a key of the project config; without aggregation_repo, creating an Epic needs the target repository given explicitly',
-  input: z.strictObject({ key: CONFIG_KEY }),
-  output: UNSET_OUTPUT,
-  run: (input, io) => {
-    CONFIG_KEY_OPERATIONS[input.key].unset(createOutput<UnsetData>(false, io))
-    return Promise.resolve(0)
-  },
-})
 
 const projectGetCommand = defineTool({
   name: 'project_get',
   title: 'Get project config',
-  description: 'Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches',
+  description: 'Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project, its registered repositories with their branches, and the path of the config file',
   input: z.strictObject({ key: CONFIG_KEY.optional() }),
   output: GET_OUTPUT,
   run: (input, io) => {
@@ -558,8 +386,5 @@ export const PROJECT_TOOLS: readonly ToolDefinition[] = [
   listCommand,
   PROJECT_CHECK,
   activateCommand,
-  projectLinkCommand,
   projectGetCommand,
-  projectSetCommand,
-  projectUnsetCommand,
 ]

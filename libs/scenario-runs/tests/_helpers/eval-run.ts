@@ -11,7 +11,7 @@ import type { TemporaryRepository } from './repository.js'
 export const PLUGIN = 'plugins/pecot-workflow'
 export const FEATURES = `${PLUGIN}/features`
 export const W_READY = `${FEATURES}/w-ready.feature`
-export const W_READY_RECORD = `${FEATURES}/runs/w-ready.json`
+export const W_READY_RECORDS = `${FEATURES}/runs/w-ready`
 export const W_READY_SCENARIO = '次のサブタスクを計画する'
 // fixtures/eval の出力のケースの名前。claude plugin eval の実際の出力なので、移す前の名前のまま
 export const FIXTURE_CASE = 'w-ready-plans-next-subtask'
@@ -114,10 +114,6 @@ export function outputWithTraces(name: string, traces: readonly string[]): unkno
   if (!Array.isArray(runs)) throw new TypeError('fixture に arms.with がありません')
   for (const [index, trace] of traces.entries()) objectOf(runs.at(index), `arms.with[${String(index)}]`)['tracePath'] = trace
   return output
-}
-
-export function readJson(repository: TemporaryRepository, file: string): unknown {
-  return JSON.parse(readFileSync(path.join(repository.root, file), 'utf8'))
 }
 
 export function headBlob(repository: TemporaryRepository, file: string): string {

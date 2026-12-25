@@ -226,13 +226,11 @@ Given(/^アクティブなプロジェクトの設定ファイルがあり、`ag
   projectDirectory(this, configFiles(config))
 })
 
-Given('アクティブなプロジェクトの `aggregation_repo` が `acme\\/roadmap` になっている', function (this: World) {
-  projectDirectory(this, configFiles(configJson({ aggregation_repo: 'acme/roadmap' })))
-})
-
-Given('アクティブなプロジェクトの設定ファイル `.pecot\\/config\\/projects\\/ghes.example.com_acme_board_acme.json` がある', function (this: World) {
-  const directory = projectDirectory(this, configFiles())
-  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, CONFIG_FILE))
+Given('アクティブなプロジェクトの設定ファイル `ghes.example.com_acme_1` の host が `ghes.example.com` になっている', function (this: World) {
+  const file = `${PROJECTS}/ghes.example.com_acme_1.json`
+  const directory = projectDirectory(this, { [file]: configJson(), [`${PROJECTS}/.active`]: 'ghes.example.com_acme_1.json\n' })
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, file))
+  stateOf(this).names.set('<ボードの読み取りの結果>', boardReads())
 })
 
 Given('リポジトリに、プロジェクトの設定ファイルが 2 つあり、1 つがアクティブになっている', function (this: World) {
@@ -247,6 +245,18 @@ Given('リポジトリに、プロジェクトの設定ファイルが 2 つあ�
 Given(/^(?:プロジェクトの設定で、`acme\/demo` の開発ブランチが `main` になっている|プロジェクトの設定 `ghes\.example\.com_acme_board_acme` に、`acme\/demo` だけが登録されている)$/u, function (this: World) {
   projectDirectory(this, configFiles())
   useFakeGit(this)
+})
+
+Given('設定ファイルに `acme\\/demo` が登録されていて、`develop_branch` が無い', function (this: World) {
+  const directory = projectDirectory(this, configFiles(configJson({ repositories: [{ owner: 'acme', name: 'demo' }] })))
+  useFakeGit(this)
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, CONFIG_FILE))
+})
+
+Given('使用中の設定ファイルが `.pecot\\/config\\/projects\\/example-org-1.json` になっている', function (this: World) {
+  const file = `${PROJECTS}/example-org-1.json`
+  const directory = projectDirectory(this, { [file]: configJson(), [`${PROJECTS}/.active`]: 'example-org-1.json\n' })
+  stateOf(this).names.set('<設定ファイルの絶対パス>', path.join(directory, file))
 })
 
 Given('作業ディレクトリの git の remote が `acme\\/other` を指している', function (this: World) {
@@ -306,28 +316,6 @@ Given('そのリポジトリに、開発ブランチの追跡参照 `origin\\/ma
 })
 
 // reads
-
-const COMMENT_BODY = [
-  '## Merge — 実装は半分まで進んだ',
-  '',
-  '### Variance — 一覧の取得を検証した',
-  '',
-  '- 一覧を取得できる — テストで確認した',
-  '',
-  '### Impact — 画面の表示に着手する',
-  '',
-  '- 画面を作る — 判断は不要',
-].join('\n')
-
-Given('`get_comments` の結果の 2 件目のコメントの URL が、別の Issue（`acme\\/demo\\/8`）を指している', function (this: World) {
-  projectDirectory(this)
-  const { names } = stateOf(this)
-  names.set('<本文>', COMMENT_BODY)
-  names.set('<コメント>', [
-    { id: 1, html_url: 'https://ghes.example.com/acme/demo/issues/7#issuecomment-1', body: '古い本文', user: { login: 'octocat' } },
-    { id: 2, html_url: 'https://ghes.example.com/acme/demo/pull/8#issuecomment-2' },
-  ])
-})
 
 function field(id: number, nodeId: string, name: string, options?: readonly string[]): Record<string, unknown> {
   return {

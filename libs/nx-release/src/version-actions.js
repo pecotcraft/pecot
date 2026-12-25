@@ -5,6 +5,7 @@
 // package.json の version は bump しない。Node の CLI は配布物の plugin.json から版を読むため。
 
 const path = require("node:path");
+const { afterAllProjectsVersioned } = require("./prune-run-records");
 const { VersionActions } = require("nx/src/command-line/release/version/version-actions");
 
 /** @typedef {import("nx/src/generators/tree").Tree} Tree */
@@ -127,4 +128,4 @@ class PecotVersionActions extends VersionActions {
   }
 }
 
-module.exports = { PecotVersionActions, default: PecotVersionActions };
+module.exports = { PecotVersionActions, afterAllProjectsVersioned, default: PecotVersionActions };

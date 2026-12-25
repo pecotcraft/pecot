@@ -8,7 +8,7 @@
  * リグレッションテスト: `libs/nx-release/tests/actions-version-actions.test.mjs`。
  */
 
-const { PecotPackageVersionActions } = require("./package-version-actions");
+const { PecotPackageVersionActions, afterAllProjectsVersioned } = require("./package-version-actions");
 
 /** @typedef {import("nx/src/generators/tree").Tree} Tree */
 
@@ -58,4 +58,4 @@ class PecotActionsVersionActions extends PecotPackageVersionActions {
   }
 }
 
-module.exports = { PecotActionsVersionActions, rewriteTemplates, default: PecotActionsVersionActions };
+module.exports = { PecotActionsVersionActions, rewriteTemplates, afterAllProjectsVersioned, default: PecotActionsVersionActions };

@@ -16,7 +16,7 @@ import { pluginRoot, readDocuments, toolInputs } from './_helpers/documents.js'
 const TERMINAL_COMMANDS: readonly string[] = []
 
 // ツール名に似るが、入力の値や概念を指す語。TOOL_LIKE に合う語だけを置く
-const NOT_TOOLS: ReadonlySet<string> = new Set(['session_id'])
+const NOT_TOOLS: ReadonlySet<string> = new Set()
 
 // GitHub の公式の MCP のツール・引数・feature の名前と、それに合わせたテンプレートの鍵
 const OFFICIAL_MCP_NAMES: ReadonlySet<string> = new Set([
@@ -183,21 +183,12 @@ describe('本文のツール名', () => {
     })
   })
 
-  it('w-pr の allowed-tools は、PR・ボード・コメントのチェックと、セッションのツールを許す', async () => {
-    await explains('`w-pr` の `allowed-tools` のテストです。`pr_check`・`pr_restack`・`board_check`・`project_list` を許すことを確認します。`issue_comment_check`・`session_show`・`session_finish` も確認します。')
+  it('w-pr の allowed-tools は、PR のチェックと、プロジェクトとセッションのツールを許す', async () => {
+    await explains('`w-pr` の `allowed-tools` のテストです。`pr_check`・`pr_restack`・`project_list` を許すことを確認します。`session_show`・`session_finish` も確認します。')
     const file = givenStepSync('確かめる文書が w-pr の SKILL.md になっている', () => 'skills/w-pr/SKILL.md')
     const skill = whenStepSync('w-pr の SKILL.md を探す', () => documents.find(entry => entry.file === file))
-    thenStepSync('7 つのツールを許している', () => {
-      for (const tool of ['pr_check', 'pr_restack', 'board_check', 'project_list', 'issue_comment_check', 'session_show', 'session_finish']) expect(skill?.text).toContain(`mcp__plugin_pecot-w_pecot-workflow__${tool}`)
-    })
-  })
-
-  it.for(['w-active', 'w-quick', 'w-breakdown'])('%s の allowed-tools は、取りこぼしの片付けに使う session_finish だけを許す', async (skillName) => {
-    await explains(`\`${skillName}\` の \`allowed-tools\` のテストです。許可するツールが、取りこぼしの片付けに使う \`session_finish\` だけであることを確認します。`)
-    const file = givenStepSync('確かめる文書がスキルの SKILL.md になっている', () => `skills/${skillName}/SKILL.md`)
-    const line = whenStepSync('SKILL.md を探し、allowed-tools の行を読む', () => documents.find(entry => entry.file === file)?.text.split('\n').find(candidate => candidate.startsWith('allowed-tools: ')))
-    thenStepSync('session_finish だけを許している', () => {
-      expect(line).toBe('allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish')
+    thenStepSync('5 つのツールを許している', () => {
+      for (const tool of ['pr_check', 'pr_restack', 'project_list', 'session_show', 'session_finish']) expect(skill?.text).toContain(`mcp__plugin_pecot-w_pecot-workflow__${tool}`)
     })
   })
 
@@ -205,8 +196,8 @@ describe('本文のツール名', () => {
     await explains('スキルの `allowed-tools` の書式のテストです。pecot の決まりとして、1 行で書いた値にカンマが存在しないことを確認します。')
     const suffix = givenStepSync('確かめる文書の名前が SKILL.md になっている', () => '/SKILL.md')
     const fields = whenStepSync('各 SKILL.md から、allowed-tools の値を集める', () => documents.filter(({ file }) => file.endsWith(suffix)).flatMap(({ file, text }) => text.split('\n').filter(line => line.startsWith('allowed-tools: ')).map(line => ({ file, value: line.slice('allowed-tools: '.length) }))))
-    thenStepSync('4 件以上あり、カンマを含む値が無い', () => {
-      expect(fields.length).toBeGreaterThanOrEqual(4)
+    thenStepSync('1 件以上あり、カンマを含む値が無い', () => {
+      expect(fields.length).toBeGreaterThanOrEqual(1)
       expect(fields.filter(({ value }) => value.includes(',')).map(({ file }) => file)).toEqual([])
     })
   })

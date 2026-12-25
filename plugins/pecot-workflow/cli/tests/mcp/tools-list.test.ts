@@ -6,7 +6,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { normalizeInput } from '../../src/commands/input-schema.js'
-import { byName } from '@pecot/workflow-core/commands-shared/names.js'
 import { TOOLS } from '../../src/commands/registry.js'
 import { createMcpServer } from '../../src/mcp/server.js'
 import type { Tool } from '@modelcontextprotocol/client'
@@ -29,11 +28,6 @@ const RepositorySchema = z.looseObject({ type: z.literal('string') })
 const WithRepositorySchema = z.object({ properties: z.object({ repo: RepositorySchema }) })
 
 const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), additionalProperties: z.unknown() })
-// Issue #771 の、interface/authored.yaml の effects がすべて read のツール
-const READ_ONLY_TOOLS = ['board_check', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_judge', 'pr_check', 'pr_wait', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
-// 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
-const ADDITIVE_TOOLS = ['app_create', 'pr_attachment_create', 'pr_attachment_render', 'session_start']
-const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'project_link', 'project_set', 'project_unset', 'session_finish', 'session_start']
 const ENVELOPE_NAMES: ReadonlySet<string> = new Set(['ok', 'exitCode', 'data', 'artifacts', 'message', 'reason'])
 
 // CLI のフラグ（--name・-m）。前は行頭・空白・括弧・バッククォート
@@ -101,12 +95,11 @@ describe('tools/list', () => {
     return found
   }
 
-  it('TOOLS と同じ 23 個の名前を、同じ並びで返す', async () => {
-    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 23 個の名前が、同じ並びで返ることを確認します。')
+  it('TOOLS と同じ名前を、同じ並びで返す', async () => {
+    await explains('MCP サーバのツール一覧（`tools/list`）の並びのテストです。ツールの定義（`TOOLS`）と同じ名前が、同じ並びで返ることを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
     const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('TOOLS と同じ 23 個の名前を、同じ並びで返す', () => {
-      expect(tools).toHaveLength(23)
+    thenStepSync('TOOLS と同じ名前を、同じ並びで返す', () => {
       expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(definition => definition.name))
     })
   })
@@ -189,38 +182,6 @@ describe('tools/list', () => {
     })
   })
 
-  it('readOnlyHint: true を返すのは読むだけの 13 個だけで、ほかのツールは false を返す', async () => {
-    await explains('ツールの `readOnlyHint` のテストです。`true` を返すのは読み取り専用の 13 個のツールだけで、ほかのツールは `false` を返すことを確認します。')
-    const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('readOnlyHint: true を返すのは読むだけの 13 個だけで、ほかのツールは false を返す', () => {
-      expect(tools.filter(tool => tool.annotations?.readOnlyHint === true).map(tool => tool.name).toSorted(byName)).toEqual(READ_ONLY_TOOLS)
-      expect(tools.filter(tool => tool.annotations?.readOnlyHint !== true).every(tool => tool.annotations?.readOnlyHint === false)).toBe(true)
-    })
-  })
-
-  it('destructiveHint: false を返すのは足すだけの 4 個だけで、ほかの書き込むツールは true を返す', async () => {
-    await explains('書き込むツールの `destructiveHint` のテストです。足すだけの 4 個のツールだけが `false` を返すことを確認します。4 個は `app_create`・`pr_attachment_create`・`pr_attachment_render`・`session_start` です。ほかの書き込むツールは `true` を返します。')
-    const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('destructiveHint: false を返すのは足すだけの 4 個だけで、ほかの書き込むツールは true を返す', () => {
-      const writing = tools.filter(tool => tool.annotations?.readOnlyHint === false)
-      expect(writing.filter(tool => tool.annotations?.destructiveHint === false).map(tool => tool.name).toSorted(byName)).toEqual(ADDITIVE_TOOLS)
-      expect(writing.filter(tool => tool.annotations?.destructiveHint !== false).every(tool => tool.annotations?.destructiveHint === true)).toBe(true)
-    })
-  })
-
-  it('idempotentHint: true を返すのは呼び直しても作用が増えない書き込むツールの 7 個だけで、ほかの書き込むツールは false を返す', async () => {
-    await explains('書き込むツールの `idempotentHint` のテストです。`true` を返すのは定義書の `idempotent` が `true` の 7 個だけで、ほかの書き込むツールは `false` を返すことを確認します。')
-    const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const { tools } = await whenStep('ツールの一覧を取得する', async () => await client.listTools())
-    thenStepSync('idempotentHint: true を返すのは呼び直しても作用が増えない書き込むツールの 7 個だけで、ほかの書き込むツールは false を返す', () => {
-      const writing = tools.filter(tool => tool.annotations?.readOnlyHint === false)
-      expect(writing.filter(tool => tool.annotations?.idempotentHint === true).map(tool => tool.name).toSorted(byName)).toEqual(IDEMPOTENT_WRITE_TOOLS)
-      expect(writing.filter(tool => tool.annotations?.idempotentHint !== true).every(tool => tool.annotations?.idempotentHint === false)).toBe(true)
-    })
-  })
-
   it('読むだけのツールは、destructiveHint と idempotentHint を返さない', async () => {
     await explains('読み取り専用のツールの `annotations` のテストです。`readOnlyHint` が `true` のツールが、`destructiveHint` と `idempotentHint` のどちらも持たないことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
@@ -266,7 +227,6 @@ describe('tools/list', () => {
 
   it.for([
     { name: 'issue_check', required: ['problems'] },
-    { name: 'issue_comment_check', required: ['problems'] },
     { name: 'pr_check', required: ['problems'] },
     { name: 'project_activate', required: ['configPath', 'change', 'config_moved'] },
   ])('$name の outputSchema は、成功の結果の項目を anyOf で必須にする', async ({ name, required }) => {

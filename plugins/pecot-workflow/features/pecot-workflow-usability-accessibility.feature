@@ -19,7 +19,7 @@ Feature: ユーザビリティ及びアクセシビリティ
         """
         gh issue create
         """
-      Then 止めた案内が、手順の場所として `/pecot-w:w-ready` と `/pecot-w:w-quick` を示す
+      Then 止めた案内が、手順の場所として `/pecot-w:w-ready` だけを示す
 
     @component-integration
     Scenario: gh stack を止めたときの案内が、スタックした PR を作る手順の場所として w-pr スキルを示す

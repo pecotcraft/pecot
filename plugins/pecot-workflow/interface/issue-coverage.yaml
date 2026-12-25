@@ -7,7 +7,7 @@ items:
     reason: pecot の流れの外。Copilot のエージェントへの割り当ては扱わない
   - id: "graphql:CreateIssueInput.assigneeIds"
     status: supported
-    handler: users
+    tool: issue_check
   - id: "graphql:CreateIssueInput.body"
     status: supported
     tool: issue_check
@@ -19,16 +19,16 @@ items:
     tool: issue_check
   - id: "graphql:CreateIssueInput.issueTemplate"
     status: excluded
-    reason: pecot の流れの外。本文は pecot-template:// の雛形で作り、リポの Issue テンプレートは使わない
+    reason: pecot の流れの外。利用者がリポの Issue テンプレートの使用を指定したときは、スキルがファイルを読んで本文を作るので、API の引数は使わない
   - id: "graphql:CreateIssueInput.issueTypeId"
     status: supported
-    handler: issue_type
+    tool: issue_check
   - id: "graphql:CreateIssueInput.labelIds"
     status: supported
-    handler: labels
+    tool: issue_check
   - id: "graphql:CreateIssueInput.milestoneId"
     status: supported
-    handler: milestone
+    tool: issue_check
   - id: "graphql:CreateIssueInput.parentIssueId"
     status: supported
     tool: issue_check
@@ -49,58 +49,58 @@ items:
     tool: issue_check
   - id: "graphql:ProjectV2FieldValue.date"
     status: supported
-    handler: date
+    tool: issue_check
   - id: "graphql:ProjectV2FieldValue.iterationId"
     status: supported
-    handler: iteration
+    tool: issue_check
   - id: "graphql:ProjectV2FieldValue.multiSelectOptionIds"
     status: supported
-    handler: multi_select
+    tool: issue_check
   - id: "graphql:ProjectV2FieldValue.number"
     status: supported
-    handler: number
+    tool: issue_check
   - id: "graphql:ProjectV2FieldValue.singleSelectOptionId"
     status: supported
-    handler: single_select
+    tool: issue_check
   - id: "graphql:ProjectV2FieldValue.text"
     status: supported
-    handler: text
+    tool: issue_check
   - id: "graphql:UpdateIssueInput.agentAssignment"
     status: excluded
     reason: pecot の流れの外。Copilot のエージェントへの割り当ては扱わない
   - id: "graphql:UpdateIssueInput.assigneeIds"
-    status: supported
-    handler: users
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.assignees"
-    status: supported
-    handler: users
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.body"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.clientMutationId"
     status: excluded
     reason: GraphQL の仕組みの項目で、Issue の機能でない
   - id: "graphql:UpdateIssueInput.id"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.issueFieldUpdates"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.issueType"
-    status: supported
-    handler: issue_type
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.issueTypeId"
-    status: supported
-    handler: issue_type
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.labelIds"
-    status: supported
-    handler: labels
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.labels"
-    status: supported
-    handler: labels
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.milestoneId"
-    status: supported
-    handler: milestone
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:UpdateIssueInput.projectIds"
     status: excluded
     reason: Projects (classic) の項目。pecot は Projects だけを扱う
@@ -118,40 +118,40 @@ items:
     reason: pecot の流れの外。起票の後に題を書き換えない
   - id: "graphql:enum:IssueFieldDataType.DATE"
     status: supported
-    handler: date
+    tool: issue_check
   - id: "graphql:enum:IssueFieldDataType.MULTI_SELECT"
     status: supported
-    handler: multi_select
+    tool: issue_check
   - id: "graphql:enum:IssueFieldDataType.NUMBER"
     status: supported
-    handler: number
+    tool: issue_check
   - id: "graphql:enum:IssueFieldDataType.SINGLE_SELECT"
     status: supported
-    handler: single_select
+    tool: issue_check
   - id: "graphql:enum:IssueFieldDataType.TEXT"
     status: supported
-    handler: text
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.DATE"
     status: supported
-    handler: date
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.ITERATION"
     status: supported
-    handler: iteration
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.MULTI_SELECT"
     status: supported
-    handler: multi_select
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.NUMBER"
     status: supported
-    handler: number
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.SINGLE_SELECT"
     status: supported
-    handler: single_select
+    tool: issue_check
   - id: "graphql:enum:ProjectV2CustomFieldType.TEXT"
     status: supported
-    handler: text
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.ASSIGNEES"
     status: supported
-    handler: users
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.CLOSED"
     status: excluded
     reason: GitHub が計算する
@@ -160,28 +160,28 @@ items:
     reason: GitHub が計算する
   - id: "graphql:enum:ProjectV2FieldType.DATE"
     status: supported
-    handler: date
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.ISSUE_TYPE"
     status: supported
-    handler: issue_type
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.ITERATION"
     status: supported
-    handler: iteration
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.LABELS"
     status: supported
-    handler: labels
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.LINKED_PULL_REQUESTS"
     status: excluded
     reason: GitHub が計算する（Pull Request の本文の closing keyword から）
   - id: "graphql:enum:ProjectV2FieldType.MILESTONE"
     status: supported
-    handler: milestone
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.MULTI_SELECT"
     status: supported
-    handler: multi_select
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.NUMBER"
     status: supported
-    handler: number
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.PARENT_ISSUE"
     status: supported
     tool: issue_check
@@ -193,13 +193,13 @@ items:
     reason: Pull Request の機能で、Issue の値でない
   - id: "graphql:enum:ProjectV2FieldType.SINGLE_SELECT"
     status: supported
-    handler: single_select
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.SUB_ISSUES_PROGRESS"
     status: excluded
     reason: GitHub が計算する
   - id: "graphql:enum:ProjectV2FieldType.TEXT"
     status: supported
-    handler: text
+    tool: issue_check
   - id: "graphql:enum:ProjectV2FieldType.TITLE"
     status: supported
     tool: issue_check
@@ -243,8 +243,8 @@ items:
     status: excluded
     reason: pecot の流れの外。Issue は閉じて残し、消さない
   - id: "graphql:mutation:deleteIssueFieldValue"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:mutation:pinIssue"
     status: excluded
     reason: pecot の流れの外。リポでの Issue の固定は扱わない
@@ -264,8 +264,8 @@ items:
     status: excluded
     reason: pecot の流れの外。親は起票のときに付けるだけで、外さない
   - id: "graphql:mutation:reopenIssue"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。閉じた Issue を開き直さない
   - id: "graphql:mutation:reprioritizeSubIssue"
     status: excluded
     reason: pecot の流れの外。sub-issue の並びは題の番号で決め、GitHub の並びを変えない
@@ -282,20 +282,20 @@ items:
     status: excluded
     reason: pecot の流れの外。リポでの Issue の固定は扱わない
   - id: "graphql:mutation:updateIssue"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:mutation:updateIssueFieldValue"
-    status: supported
-    tool: issue_check
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "graphql:mutation:updateIssueIssueType"
-    status: supported
-    handler: issue_type
+    status: excluded
+    reason: pecot の流れの外。既存の Issue の値は、公式の MCP の issue_write で直接書き換える
   - id: "rest:POST /repos/{owner}/{repo}/issues#assignee"
     status: excluded
     reason: GitHub が非推奨にした項目（2026-03-10 の版で消えた）。担当者は assignees で送る
   - id: "rest:POST /repos/{owner}/{repo}/issues#assignees"
     status: supported
-    handler: users
+    tool: issue_check
   - id: "rest:POST /repos/{owner}/{repo}/issues#body"
     status: supported
     tool: issue_check
@@ -304,10 +304,10 @@ items:
     tool: issue_check
   - id: "rest:POST /repos/{owner}/{repo}/issues#labels"
     status: supported
-    handler: labels
+    tool: issue_check
   - id: "rest:POST /repos/{owner}/{repo}/issues#milestone"
     status: supported
-    handler: milestone
+    tool: issue_check
   - id: "rest:POST /repos/{owner}/{repo}/issues#parent_issue_id"
     status: supported
     tool: issue_check
@@ -319,4 +319,4 @@ items:
     tool: issue_check
   - id: "rest:POST /repos/{owner}/{repo}/issues#type"
     status: supported
-    handler: issue_type
+    tool: issue_check

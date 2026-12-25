@@ -4,18 +4,18 @@ import assert from 'node:assert/strict'
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, stateOf } from './common-tools-world.js'
+import { callLines, expandText, stateOf } from './common-tools-world.js'
 
 const PROBLEM = z.looseObject({ field: z.string(), code: z.string(), message: z.string(), candidates: z.array(z.string()).optional() })
 const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional() })
 
 type Checked = z.infer<typeof STRUCTURED>
 
-// 呼び出しが成功した、1 回だけの結果
+// 呼び出しが成功した結果。2 回以上呼び出したときは、どの回の結果も同じであることを確かめる
 function checkedOf(world: World): Checked {
-  const { results } = stateOf(world)
-  const [result] = results
-  assert.ok(result !== undefined && results.length === 1, `結果が 1 件でない: ${String(results.length)} 件`)
+  const [result, ...rest] = stateOf(world).results
+  assert.ok(result !== undefined, '結果が無い')
+  for (const other of rest) assert.deepEqual(other, result)
   assert.notEqual(result.isError, true, `isError が true になった: ${JSON.stringify(result.content)}`)
   return STRUCTURED.parse(result.structuredContent)
 }
@@ -27,6 +27,10 @@ function messageOf(world: World): string {
 }
 
 When(/^エージェントが `[a-z_]+_check` を、.+呼び出す$/u, async function (this: World, input: string) {
+  await callLines(this, input)
+})
+
+When(/^エージェントが、.+を指定して、`[a-z_]+_check` を呼び出す$/u, async function (this: World, input: string) {
   await callLines(this, input)
 })
 
@@ -52,8 +56,12 @@ Then(/^結果の `isError` が `false` で、`problems` の `code` が `([^`]+)`
   assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [first, second])
 })
 
+Then(/^結果の `problems` の `candidates` が `([^`]+)` になる$/u, function (this: World, candidates: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.candidates), [JSON.parse(candidates)])
+})
+
 Then('その `message` が次の文になる', function (this: World, expected: string) {
-  assert.equal(messageOf(this), expected)
+  assert.equal(messageOf(this), expandText(this, expected))
 })
 
 Then(/^その `message` の 1 行目が `([^`]+)` になる$/u, function (this: World, expected: string) {

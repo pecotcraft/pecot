@@ -13,10 +13,10 @@ import path from 'node:path'
 
 import {
   SlideLintRuntimeError,
-  SlideLintUsageError,
   runSlideLint,
 } from '../../domain/slidev-project/lint.js'
 import type { EslintRunner, SlideLintSummary } from '../../domain/slidev-project/lint.js'
+import { ProjectDirectoryError } from '../../domain/slidev-project/project-directory.js'
 import {
   SlideCreateRuntimeError,
   SlideCreateUsageError,
@@ -99,8 +99,8 @@ async function runActionLint(
       assetsDirectory,
       deckLintConfig: path.join(assetsDirectory, 'deck-lint.env.config.js'),
       readLint: async (projectDirectory) => {
-        const { data } = await executeSlideTheme({ dir: projectDirectory }, { files: new NodeThemeFiles() })
-        return data.lint
+        const { lint } = await executeSlideTheme({ dir: projectDirectory }, { files: new NodeThemeFiles() })
+        return lint
       },
       fs: { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd, listSkippedSymlinkPageDirectories },
       eslint: dependencies.eslint ?? new ChildProcessEslintRunner(),
@@ -161,7 +161,7 @@ export function autoDeckLintJsonField(
 }
 
 export function errorToReason(error: unknown): FailureReason {
-  if (error instanceof SlideLintUsageError) return error.reason
+  if (error instanceof ProjectDirectoryError) return error.reason
   // テーマの解決・宣言・取得の失敗は `theme-<reason>` の形で載せる（slide_theme と同じ）
   const themeReason = themeErrorReason(error)
   if (themeReason !== undefined) return themeReason
@@ -169,10 +169,10 @@ export function errorToReason(error: unknown): FailureReason {
   // infra/slidev-project/fs.ts は SlideCreate{Runtime,Usage}Error を投げる。
   // assertProjectDirectory のルートで、projectDirectoryExists / doesSlidesMdExist が EACCES 等を受けた場合。
   // SlideCreateRuntimeError を投げ、そのまま呼び出し元に届く。
-  // ENOENT のルートは SlideLintRuntimeError に変換される。
+  // ENOENT のルートは ProjectDirectoryError に変換される。
   if (error instanceof SlideCreateRuntimeError) return error.reason
   /* c8 ignore start -- SlideCreateUsageError の到達ルートは resolveTemplate の DEFAULT 固定値の
-     範囲では発生しない。runActionLint の再ラップで SlideLintUsageError に置き換えている。 */
+     範囲では発生しない。 */
   if (error instanceof SlideCreateUsageError) return error.reason
   return 'unknown'
   /* c8 ignore stop */

@@ -16,7 +16,7 @@ import { LINK_BRANCH_PARAMS } from '@pecot/workflow-core/commands-shared/github-
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { resolveCurrentRepository } from '@pecot/workflow-core/commands-shared/repository-match.js'
-import { configFor, developmentBranchOf, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, boardShapeOf } from './check-reads.js'
+import { configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, boardShapeOf } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
 import { referenceOf } from './official-reads.js'
@@ -67,7 +67,15 @@ function branchNameProblem(branch: string, issue: number): CheckProblem | undefi
     : { field: 'branch', code: 'branch-name', message: `the branch name must end with ${suffix} after a prefix, such as feat${suffix}` }
 }
 
-function baseProblem(base: string | undefined, expected: string | undefined, stackedOn: IssueReference | undefined, target: IssueReference): CheckProblem | undefined {
+interface BaseQuery {
+  readonly base: string | undefined
+  readonly expected: string | undefined
+  readonly stackedOn: IssueReference | undefined
+  readonly target: IssueReference
+  readonly config: ProjectConfig | undefined
+}
+
+function baseProblem({ base, expected, stackedOn, target, config }: Readonly<BaseQuery>): CheckProblem | undefined {
   if (stackedOn !== undefined && expected !== undefined) {
     const via = `the branch stacks on ${displayReference(stackedOn, target.repository)}`
     if (base === undefined) return { field: 'base', code: 'required', message: `${via}: give base ${expected}`, candidates: [expected] }
@@ -75,7 +83,7 @@ function baseProblem(base: string | undefined, expected: string | undefined, sta
   }
   if (base !== undefined) return undefined
   // base を省くと link-branch はリポの既定のブランチから作るので、開発ブランチを明示させる
-  if (expected === undefined) return { field: 'base', code: 'required', message: `develop_branch is not set for ${repositoryFullName(target.repository)} in the project config: set it with project_link, or give base` }
+  if (expected === undefined) return { field: 'base', code: 'required', message: `${missingDevelopBranchHint(config, target.repository)}, or give base` }
   return { field: 'base', code: 'required', message: `give base ${expected} (the develop branch); without it, link-branch starts from the default branch of the repository`, candidates: [expected] }
 }
 
@@ -98,13 +106,13 @@ function judgeStart(output: Readonly<Output>, input: Readonly<CheckInput>, targe
   const { stackUndecided } = judged
   if (stackUndecided !== undefined) {
     const code = stackUndecided.kind === 'no-develop-branch' ? 'required' : 'read-required'
-    return { problems: [...problems, { field: 'base', code, message: `whether the branch can stack on its prerequisites is not decided: ${stackUndecidedHint(stackUndecided)}` }], stackedOn: undefined }
+    return { problems: [...problems, { field: 'base', code, message: `whether the branch can stack on its prerequisites is not decided: ${stackUndecidedHint(stackUndecided, config)}` }], stackedOn: undefined }
   }
   const decision = decideStart(judged.readiness, prerequisites, target)
   if (decision.kind === 'blocked') return { problems: [...problems, { field: 'issue', code: 'prerequisite-open', message: formatHinted(decision.message) }], stackedOn: undefined }
   const stackedOn = decision.kind === 'stack' ? decision.issue : undefined
   const expected = decision.kind === 'stack' ? decision.branch : developmentBranch
-  const base = baseProblem(input.base, expected === '' ? undefined : expected, stackedOn, target)
+  const base = baseProblem({ base: input.base, expected: expected === '' ? undefined : expected, stackedOn, target, config })
   return { problems: base === undefined ? problems : [...problems, base], stackedOn }
 }
 

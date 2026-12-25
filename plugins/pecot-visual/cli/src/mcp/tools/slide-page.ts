@@ -22,7 +22,7 @@ import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { createDiagnostics } from '../../diagnostics.js'
 import { failureKindOf, type FailureKind, type FailureReason } from '../../domain/_shared/failure-kind.js'
 import { isRecord } from '../../domain/_shared/json.js'
-import { assertProjectDirectory } from '../../domain/slidev-project/lint.js'
+import { assertProjectDirectory } from '../../domain/slidev-project/project-directory.js'
 import { extractSkeleton, isFrontmatterBlock } from '../../domain/slidev-theme/skeleton.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { FailedToolResult, ToolResult } from '../result.js'
@@ -339,7 +339,7 @@ async function generatePage(
 
   const included = await readIncludedReferences(
     { filename: entry.filename, text: referenceText, theme: theme.theme.name },
-    theme.lint.referencesDirectories,
+    references.directories,
     readReferenceText,
   )
   if (!included.ok) return failure(included.reason, included.detail)

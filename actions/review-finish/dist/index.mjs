@@ -6936,15 +6936,6 @@ function parseJsonText(text) {
     }
 }
 
-// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
-// `unicorn/no-null` を外すのはここ 1 か所だけにする。
-// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
-const JSON_NULL = null;
-
-// Issue の機能（ボードのフィールド・Issue fields・Issue の組み込み）の定義と値の形と、GitHub の種類から kind への対応。
-// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
-const ATTRIBUTE_SOURCES = ['project', 'issue_field', 'issue'];
-
 // 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
 // ツールの形（入力名）は commands/registry.ts と hint-catalog.ts が registerHintCommands で登録する。
 const catalog = new Map();
@@ -15967,6 +15958,11 @@ function requireDist () {
 
 requireDist();
 
+// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
+// `unicorn/no-null` を外すのはここ 1 か所だけにする。
+// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
+const JSON_NULL = null;
+
 // YAML フロントマター付き Markdown のパーサー。文字列を受けて、検証済みのフロントマターと本文を返す。
 // ファイルを読む関数は infra/frontmatter-file.ts が持つ。
 //
@@ -16066,7 +16062,7 @@ const AttributeValueSchema = union([string$1(), number(), AttributeListSchema, _
 const AttributeEntrySchema = object({
     name: preprocess(stripString, string$1({ error: stringMessage }).min(1, { error: NOT_EMPTY_MESSAGE })),
     value: preprocess(dateToText, AttributeValueSchema),
-    source: _enum(ATTRIBUTE_SOURCES, { error: choiceMessage }).nullish().transform(value => value ?? undefined),
+    source: _enum(['project', 'issue_field', 'issue'], { error: choiceMessage }).nullish().transform(value => value ?? undefined),
 }).readonly();
 object({
     title: string$1({ error: stringMessage }),
@@ -49116,15 +49112,10 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_list', inputs: ['repo', 'directory'] },
     { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
-    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
-    { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
-    { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
     { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
-    { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'reads', 'directory'] },
     { name: 'issue_judge', inputs: ['reads', 'directory'] },
-    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo', 'directory'] },
+    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'project', 'reads', 'directory'] },

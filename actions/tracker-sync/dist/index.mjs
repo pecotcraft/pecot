@@ -20772,12 +20772,7 @@ async function runDependabotSync(input, io) {
     return 0;
 }
 
-// 近い語の候補。Python の difflib.get_close_matches（n=3、cutoff=0.6）を写す。
-// click の `Possible options` と `Did you mean` の元になる。
-/**
-word に近い候補を、近い順に最大 3 件返す。近さが同じなら、文字列の大きい方が先。
-Python の heapq.nlargest が (近さ, 候補) の組で比べるため
-*/
+// 文字列の並び順。ロケールに依存しない
 function compareCodePoints(left, right) {
     if (left === right)
         return 0;
@@ -20790,7 +20785,6 @@ function compareCodePoints(left, right) {
 const coverageEntrySchema = strictObject({
     id: string$1(),
     status: _enum(['supported', 'excluded']),
-    handler: string$1().optional(),
     tool: string$1().optional(),
     reason: string$1().optional(),
 });
@@ -52514,15 +52508,10 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_list', inputs: ['repo', 'directory'] },
     { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
-    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
-    { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
-    { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
     { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
-    { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'reads', 'directory'] },
     { name: 'issue_judge', inputs: ['reads', 'directory'] },
-    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo', 'directory'] },
+    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'project', 'reads', 'directory'] },

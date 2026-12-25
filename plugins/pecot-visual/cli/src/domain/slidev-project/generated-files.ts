@@ -1,8 +1,7 @@
 // Slidev のプロジェクトに本体が生成する `vite.config.ts` と `start.mjs` の中身。
 //
 // テンプレートからはコピーしない。中身は本体の版とテーマの名前だけで決まる。
-// create が書き、移行前の sync がコピーの後に書く。
-// 移行済みの Slidev のプロジェクトでは、dev・convert・sync の張り直しが、今の内容と違えば書き直す。
+// create が書き、dev・convert・sync が、今の内容と違えば書き直す。
 // テーマの peerDependencies は、生成した設定が読み込み時に求める。テーマの版を上げても内容は変わらない。
 
 export interface ViteConfigOptions {
@@ -208,7 +207,7 @@ export const START_SCRIPT_SOURCE: string = [
   '',
   'if (!existsSync(slidevBin)) {',
   '  console.error(\'error: @slidev/cli not found at \' + slidevBin + \'.\')',
-  '  console.error(\'  call the slide_sync tool with dir: \' + __dirname + \' and node_modules_only: true\')',
+  '  console.error(\'  call the slide_sync tool with dir: \' + __dirname)',
   '  process.exit(1)',
   '}',
   '',

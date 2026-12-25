@@ -3,7 +3,7 @@
 import type { ConstDirectiveNode, DefinitionNode, InputObjectTypeDefinitionNode, TypeNode } from 'graphql'
 import { Kind, parse } from 'graphql'
 
-import { compareCodePoints } from '@pecot/workflow-core/domain/fuzzy.js'
+import { compareCodePoints } from '@pecot/workflow-core/domain/code-points.js'
 import type { IssueSurface } from '@pecot/workflow-core/domain/issue-surface.js'
 import { isJsonObject, jsonField, parseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'

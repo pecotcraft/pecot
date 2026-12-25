@@ -34,8 +34,6 @@ const TARGET_MATCHERS: readonly TargetMatcher[] = [
 
 // 役割が対象そのものではない入力。名前か説明が対象に似るが、別の役割を持つので、明示の例外にする
 const ROLE_EXCEPTIONS: Readonly<Record<string, string>> = {
-  develop_branch: '設定値としての開発ブランチ名。操作するブランチではない',
-  release_branch: '設定値としてのリリースブランチ名。操作するブランチではない',
   base: 'PR の base。操作するブランチ（branch）とは別の役割',
   head: 'PR の head。操作するブランチ（branch）とは別の役割',
   stacked_on: 'スタック先の前提の Issue。作業の Issue（issue_ref）とは別の役割',
@@ -43,9 +41,6 @@ const ROLE_EXCEPTIONS: Readonly<Record<string, string>> = {
 
 // 書く手（公式の MCP のツールか github-ops の operation）に渡す値を受けるチェックのツール。入力名は書く手の引数の名前にそろえる
 const OFFICIAL_ARGUMENT_ENTRIES: Readonly<Record<string, string>> = {
-  'PW-ISSUE-DEPENDENCY-CHECK': 'issue_dependency_write',
-  'PW-ISSUE-COMMENT-CHECK': 'add_issue_comment・update_issue_comment',
-  'PW-BOARD-CHECK': 'projects_write（update_project_item）',
   'PW-BRANCH-CHECK': 'github-ops の link-branch',
 }
 

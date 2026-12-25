@@ -46,7 +46,7 @@ export interface Scenario {
   readonly eval: boolean
 }
 
-// 非機能要件の項目。.claude/rules/test-features.md の「非機能要件」の一覧と同じにする（tests/requirements.test.ts で比較する）
+// 非機能要件の項目。w-active のスキルの requirement-items.md の「非機能要件」の表と同じにする（tests/requirements.test.ts で比較する）
 export const NON_FUNCTIONAL_FEATURES: ReadonlySet<string> = new Set([
   'ユーザビリティ及びアクセシビリティ', 'システム方式', '規模', '性能', '信頼性', '拡張性',
   '上位互換性', '中立性', '継続性', '情報セキュリティ', '情報システム稼働環境', 'データマネジメント',

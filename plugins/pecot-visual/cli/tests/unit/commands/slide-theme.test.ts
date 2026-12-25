@@ -15,7 +15,6 @@ import type { SlideThemeDependencies } from '../../../src/commands/slidev-projec
 import { NodeThemeFiles } from '../../../src/infra/slidev-theme/fs.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
-import { verifies } from '../../_helpers/verifies.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
@@ -85,8 +84,7 @@ function makeProject(options: Readonly<ProjectOptions> = {}): string {
 }
 
 describe('executeSlideTheme（宣言のあるテーマ）', () => {
-  it('宣言ファイルを持つテーマを指定すると、テーマの情報と宣言の内容をすべて返す', async (context) => {
-    await verifies(context, 'PV-SLIDE-THEME-01')
+  it('宣言ファイルを持つテーマを指定すると、テーマの情報と宣言の内容をすべて返す', async () => {
     await explains('`slide theme` が、`pecot-theme.json` を持つテーマを読んだときの結果のテストです。テーマ名・宣言・レイアウトの一覧・カテゴリ・lint の設定が宣言どおりに返り、警告が空であることを確認します。')
     const { project, themeRoot } = givenStepSync('宣言のあるテーマを張った Slidev のプロジェクトがある', () => {
       const project = makeProject()
@@ -97,10 +95,7 @@ describe('executeSlideTheme（宣言のあるテーマ）', () => {
       const { dependencies } = makeDependencies()
       return dependencies
     })
-    const data = await whenStep('executeSlideTheme を呼ぶ', async () => {
-      const { data } = await executeSlideTheme({ dir: project }, dependencies)
-      return data
-    })
+    const { data, lint } = await whenStep('executeSlideTheme を呼ぶ', async () => await executeSlideTheme({ dir: project }, dependencies))
     thenStepSync('event が slide.theme.done で、テーマの名前・spec・declared・directory・linked を返す', () => {
       expect(data.event).toBe('slide.theme.done')
       expect(data.theme).toEqual({
@@ -135,7 +130,7 @@ describe('executeSlideTheme（宣言のあるテーマ）', () => {
       ])
     })
     thenStepSync('lint の references の置き場・枠・印のレイアウト・規則を返し、警告は空になる', () => {
-      expect(data.lint).toEqual({
+      expect(lint).toEqual({
         referencesDirectories: [path.join(project, 'references'), path.join(themeRoot, 'references')],
         panels: { panel: { width: 400, height: 300 } },
         markerLayouts: ['marked'],
@@ -162,36 +157,6 @@ describe('executeSlideTheme（宣言のあるテーマ）', () => {
     })
     thenStepSync('slidev-theme- から始まる完全なテーマ名に解決して返す', () => {
       expect(data.theme).toMatchObject({ name: WITH_DECLARATION_NAME })
-    })
-  })
-
-  it('Slidev のプロジェクトの references に同名のレイアウト宣言があると、テーマ側の宣言より優先する', async () => {
-    await explains('Slidev のプロジェクトの `references/` に、テーマと同じ名前のレイアウト宣言がある場合のテストです。レイアウトの説明と非推奨の指定が Slidev のプロジェクト側の内容になることを確認します。')
-    const project = givenStepSync('テーマと同名のレイアウト宣言を Slidev のプロジェクトの references に置いた Slidev のプロジェクトがある', () => {
-      const project = makeProject()
-      mkdirSync(path.join(project, 'references'))
-      writeFileSync(
-        path.join(project, 'references', 'plain.yaml'),
-        `layout: 'plain'\ndescription: 'Slidev のプロジェクトの説明'\ncategory: 'text'\nstatus: deprecated\n`,
-      )
-      return project
-    })
-    const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
-      const { dependencies } = makeDependencies()
-      return dependencies
-    })
-    const data = await whenStep('executeSlideTheme を呼ぶ', async () => {
-      const { data } = await executeSlideTheme({ dir: project }, dependencies)
-      return data
-    })
-    thenStepSync('plain のレイアウトが Slidev のプロジェクト側の説明と非推奨の指定で一覧に載る', () => {
-      expect(data.layouts).toContainEqual({
-        layout: 'plain',
-        description: 'Slidev のプロジェクトの説明',
-        category: 'text',
-        deprecated: true,
-        filename: 'plain.yaml',
-      })
     })
   })
 
@@ -298,75 +263,7 @@ describe('executeSlideTheme（pecot-theme.json を持つ dir）', () => {
   })
 })
 
-describe('executeSlideTheme の失敗', () => {
-  it('テーマが node_modules にリンクされていないと、theme-unlinked の例外が発生する', async () => {
-    await explains('`node_modules` にテーマのリンクが存在しない Slidev のプロジェクトを指定した場合のテストです。理由が `theme-unlinked` の例外が発生することを確認します。')
-    const project = givenStepSync('リンクの無い Slidev のプロジェクトがある', () => makeProject({ link: false }))
-    const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
-      const { dependencies } = makeDependencies()
-      return dependencies
-    })
-    const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が theme-unlinked の例外で失敗する', () => {
-      expect(error).toMatchObject({ reason: 'theme-unlinked' })
-    })
-  })
-
-  it('宣言の形式が誤っていると、invalid-shape の例外が発生する', async (context) => {
-    await verifies(context, 'PV-SLIDE-THEME-05')
-    await explains('`pecot-theme.json` の `slide.width` に負の値を指定した場合のテストです。理由が `invalid-shape` の例外が発生することを確認します。')
-    const themeRoot = givenStepSync('形式の誤った宣言のテーマがある', () => {
-      const themeRoot = temporaryRoot('theme-broken')
-      cpSync(WITH_DECLARATION, themeRoot, { recursive: true })
-      writeFileSync(path.join(themeRoot, 'pecot-theme.json'), JSON.stringify({ schema: 1, slide: { width: -1, height: 1 } }))
-      return themeRoot
-    })
-    const project = givenStepSync('そのテーマを張った Slidev のプロジェクトがある', () => makeProject({ themeRoot }))
-    const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
-      const { dependencies } = makeDependencies()
-      return dependencies
-    })
-    const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が invalid-shape の例外で失敗する', () => {
-      expect(error).toMatchObject({ reason: 'invalid-shape' })
-    })
-  })
-})
-
 describe('executeSlideTheme の失敗の reason', () => {
-  it('テーマを張っていない Slidev のプロジェクトは theme-unlinked で、node_modules_only の syncを示す', async () => {
-    await explains('`executeSlideTheme` のテーマの検証のテストです。テーマを張っていない Slidev のプロジェクトの場合に、理由が `theme-unlinked` の例外が発生し、メッセージで `node_modules_only` の同期を案内することを確認します。')
-    const project = givenStepSync('リンクの無い Slidev のプロジェクトがある', () => makeProject({ link: false }))
-    const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
-      const { dependencies } = makeDependencies()
-      return dependencies
-    })
-    const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が theme-unlinked で、メッセージが node_modules_only の同期を案内する', () => {
-      expect(errorToReason(error)).toBe('theme-unlinked')
-      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('node_modules_only'))
-    })
-  })
-
-  it('theme: none の Slidev のプロジェクトは theme-none で、slide_sync の theme を案内する', async () => {
-    await explains('`executeSlideTheme` のテーマの検証のテストです。`slides.md` の `theme` が `none` の Slidev のプロジェクトの場合に、理由が `theme-none` の例外が発生することを確認します。`slide_sync` の `theme` の指定を案内することも確認します。')
-    const project = givenStepSync('theme: none の Slidev のプロジェクトがある', () => {
-      const project = temporaryRoot('legacy')
-      mkdirSync(project, { recursive: true })
-      writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n')
-      return project
-    })
-    const dependencies = givenStepSync('実ファイルを読む theme 用の依存がある', () => {
-      const { dependencies } = makeDependencies()
-      return dependencies
-    })
-    const error = await whenStep('executeSlideTheme を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideTheme({ dir: project }, dependencies)))
-    thenStepSync('reason が theme-none で、メッセージが slide_sync の theme の指定を案内する', () => {
-      expect(errorToReason(error)).toBe('theme-none')
-      expect(error instanceof Error ? error.message : '').toEqual(expect.stringContaining('slide_sync with theme: <theme-spec>'))
-    })
-  })
-
   it('宣言に誤りがあると、reason を theme- で始まる値にして表示する', async () => {
     await explains('`pecot-theme.json` が存在しない lint の規則を指定している場合のテストです。終了コードが 1 になり、`reason` が `theme-unknown-rule` になることと、`detail` に規則名 `no-such/rule` が含まれることを確認します。')
     const themeRoot = givenStepSync('未知の規則名を持つ宣言のテーマがある', () => {

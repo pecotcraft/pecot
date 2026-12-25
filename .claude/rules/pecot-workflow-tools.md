@@ -17,7 +17,7 @@ MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource �
 | 置き場所 | 置くもの |
 |:---|:---|
 | `plugins/pecot-workflow/cli/templates/` | Issue・PR・コメントの本文の雛形。複数のスキルが使うテンプレート |
-| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-active/references/github-write.md` など）、説明用の例、再利用しない素材 |
+| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-active/references/github-operations.md` など）、説明用の例、再利用しない素材 |
 
 スキルの下に雛形が紛れていないかは、次のコマンドで候補を一覧にして確かめます。
 
@@ -38,9 +38,7 @@ MCP のツールの名前は、グループと動詞を `_` でつないだ `<�
 | グループ | 扱うもの |
 |:---|:---|
 | `project` | プロジェクトへの接続と設定ファイル。ボードの上の Issue には触りません |
-| `board` | ボードの上の Issue の置き場所。設定ファイルは書きません |
 | `issue` | Issue そのもの |
-| `issue_comment` | Issue のコメント |
 | `session` | 1 つの Issue の作業の始まりから終わりまで（`start`・`show`・`finish`） |
 | `pr` | PR そのもの |
 | `pr_attachment` | PR に添付する画像と、画像にする Markdown |
@@ -56,7 +54,7 @@ MCP のツールの名前は、グループと動詞を `_` でつないだ `<�
 | 読む | `list`（複数を並べる）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`judge`（作業を始められるかを判定する）・`doctor`（導入に要る設定がそろっているかを確かめる）・`wait`（状態が変わるまで待ち、変わった後の状態を出す） |
 | 書き出す | `install`（ワークフローをリポに書き出す） |
 | 作成 | `create`（新しく作成する）・`render`（Markdown を GitHub の描画で HTML のページにする） |
-| 設定 | `set`・`unset`（キーの値）・`link`（リポをプロジェクトにつなぐ）・`activate`（使うプロジェクトを切り替える） |
+| 設定 | `activate`（使うプロジェクトを切り替える） |
 | 作業の流れ | `start`（作業を始める）・`finish`（作業を終えて片付ける）・`restack`（スタックしたブランチを、base の新しい位置へスタックし直す） |
 
 読む動詞のツールは、何も書き換えません。書き込むツールは、ほかの種類の動詞に置きます。
@@ -65,7 +63,7 @@ Issue の作成と作業の開始を 1 つのツールで行う動詞（以前�
 
 GitHub に読み書きするツールは置きません。読み書きは GitHub の公式の MCP のツールが担い、pecot は書く前に通すチェックのツールだけを置きます。
 公式の MCP に書く手が無い操作は、導入先のリポの `pecot-github-ops.yml` の operation が書きます。読み取りは、公式の MCP で読みます。
-チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。
+チェックのツールは、1 つの操作でまとめて書くものごとに 1 つ置きます。名前は `<書くものの対象>_check` です。Issue と PR のコメントには置きません。
 たとえば、`issue_write` には `issue_check`、`create_pull_request` には `pr_check` を置きます。
 作成済みの Issue の前提の変更には、チェックのツールを置きません。`issue_dependency_write` を直接呼び出します。
 同じ対象を書く手が複数あるときは、1 つのチェックに `method` で分けます（`pr_check` の `create`・`update`・`merge`）。
@@ -89,18 +87,21 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 |:---|:---|:---|
 | Issue | `issue_ref` | `session_start`・`session_finish` |
 | PR | `pr_ref` | `pr_restack` |
-| リポ | `repo` | `project_link`・`workflow_install` |
+| リポ | `repo` | `workflow_install` |
 | 操作するブランチ | `branch` | `session_start` |
 
 - PR の両端を表す `base`・`head` は対象外
 - チェックのツールは、書く公式のツールの引数の名前（`owner`・`repo`・`issue_number` など）で受け、この表に従わない。公式のツールに渡すのと同じ値を、そのまま通せるようにするためだ
 - 名前を変えても、古い名前の別名は作らない。古い名前は、知らない名前として止まる。利用者向けの変更点は version plan に書く
-- 書き込むツールは予行の入力を持たない。書き込む前の確かめは、ホストのツールの承認が担う。公式の MCP で書くものは、書く前に check のツールに通す（`issue_write` の前の `issue_check`）
+- 書き込むツールは予行の入力を持たない。書き込む前の確かめは、ホストのツールの承認が担う
+- 公式の MCP で書くものは、書く前に check のツールに通す（Issue を作成する `issue_write` の前の `issue_check`）。次のものは対象外
+  - 既存の Issue の書き換えと、Issue と PR のコメント
+  - カードの列と `Status` の変更。公式の MCP の `projects_write` が返すエラーで誤りを確認する
 
 ### 次の操作の案内
 
 出力で次の操作を案内するときは、ツールの名前と入力の文字列を直接書きません。
-案内は、ツールと入力をデータで渡し、`libs/workflow-core/src/commands-shared/command-hint.ts` の関数で文にします。`project_link with repo: "o/r", develop_branch: "develop"` の形で出ます。
+案内は、ツールと入力をデータで渡し、`libs/workflow-core/src/commands-shared/command-hint.ts` の関数で文にします。`session_start with repo: "o/r", base: "main"` の形で出ます。
 
 ### 決まりを確かめる場所
 

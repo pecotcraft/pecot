@@ -3,8 +3,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
 
-import type { AttributeDefinition, AttributeOption } from '@pecot/workflow-core/domain/attributes.js'
-import { issueFieldDefinition, projectFieldDefinition } from '@pecot/workflow-core/domain/attributes.js'
 import { ValidationFailure } from '@pecot/workflow-core/domain/python-format.js'
 import type { IssueFacts, IssuePullRequest, IssueWorkKind } from '@pecot/workflow-core/domain/readiness.js'
 import { createIssueReference, issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
@@ -37,26 +35,10 @@ function textOrStructured<T extends z.ZodType, S extends z.ZodType>(isText: (val
   })
 }
 
-// get_comments・get_sub_issues の text の形は配列か null（Go の nil の slice）
+// get_sub_issues の text の形は配列か null（Go の nil の slice）
 function isList(value: unknown): boolean {
   return value === null || Array.isArray(value)
 }
-
-// --- issue_read（get_comments）---
-
-const COMMENT = z.looseObject({
-  id: z.number().int(),
-  html_url: z.string(),
-  body: z.string().optional(),
-  user: z.looseObject({ login: z.string() }).nullable().optional(),
-})
-
-const COMMENTS = z.array(COMMENT).nullable()
-
-/**
-issue_read（method: get_comments）の structuredContent か、content の text の JSON
-*/
-export const ISSUE_READ_COMMENTS = textOrStructured(isList, COMMENTS, comments => ({ comments }), z.looseObject({ comments: COMMENTS.optional() }))
 
 // --- issue_read（get）---
 
@@ -232,23 +214,12 @@ const PROJECT_FIELD_OPTION = z.looseObject({
   name: RAW_TEXT,
 })
 
-const ITERATION = z.looseObject({
-  id: z.string(),
-  title: RAW_TEXT,
-  start_date: z.string().optional(),
-})
-
-const ITERATION_CONFIGURATION = z.looseObject({
-  iterations: z.array(ITERATION).nullable().optional(),
-})
-
 const PROJECT_FIELD = z.looseObject({
   id: z.number().int(),
   node_id: z.string().optional(),
   name: z.string(),
   data_type: z.string(),
   options: z.array(PROJECT_FIELD_OPTION).nullable().optional(),
-  configuration: ITERATION_CONFIGURATION.nullable().optional(),
 })
 
 const NESTED_FIELDS = z.looseObject({ fields: z.array(PROJECT_FIELD).nullable().optional() })
@@ -259,46 +230,6 @@ projects_list（method: list_project_fields）の structuredContent か、conten
 export const PROJECTS_LIST_FIELDS = pageResult('fields', z.looseObject({ fields: NESTED_FIELDS }), z.looseObject({ fields: z.array(PROJECT_FIELD).nullable() }))
 
 export type ProjectsListFields = z.infer<typeof PROJECTS_LIST_FIELDS>
-
-// --- list_issue_fields・list_issue_types・list_repository_collaborators ---
-
-const ISSUE_FIELD_OPTION = z.looseObject({ id: z.string().optional(), name: z.string() })
-
-const ISSUE_FIELD = z.looseObject({
-  id: z.string(),
-  name: z.string(),
-  data_type: z.string(),
-  full_database_id: z.union([z.string(), z.number()]).optional(),
-  options: z.array(ISSUE_FIELD_OPTION).nullable().optional(),
-})
-
-/**
-list_issue_fields の structuredContent。公式のサーバは配列（か null）を返す
-*/
-export const LIST_ISSUE_FIELDS = z.array(ISSUE_FIELD).nullable()
-
-export type ListIssueFields = z.infer<typeof LIST_ISSUE_FIELDS>
-
-/**
-list_issue_types の structuredContent。公式のサーバは配列（か null）を返す
-*/
-export const LIST_ISSUE_TYPES = z.array(z.looseObject({
-  name: z.string().nullable().optional(),
-  is_enabled: z.boolean().nullable().optional(),
-})).nullable()
-
-export type ListIssueTypes = z.infer<typeof LIST_ISSUE_TYPES>
-
-/**
-list_repository_collaborators の structuredContent
-*/
-const COLLABORATOR = z.looseObject({ login: z.string() })
-
-export const LIST_COLLABORATORS = z.looseObject({
-  items: z.array(COLLABORATOR).nullable().optional(),
-})
-
-export type ListCollaborators = z.infer<typeof LIST_COLLABORATORS>
 
 // --- 形の確かめ ---
 
@@ -525,6 +456,14 @@ export function blockedByOf(read: IssueDependencyRead): readonly { readonly ref:
 }
 
 /**
+単一選択の欄の選択肢 1 つ
+*/
+export interface ReadFieldOption {
+  readonly id: string
+  readonly name: string
+}
+
+/**
 読んだボードの欄 1 つ。id は数の ID、nodeId は設定の ID と比べる GraphQL の ID
 */
 export interface ReadProjectField {
@@ -532,7 +471,7 @@ export interface ReadProjectField {
   readonly nodeId: string | undefined
   readonly name: string
   readonly dataType: string
-  readonly options: readonly AttributeOption[]
+  readonly options: readonly ReadFieldOption[]
 }
 
 /**
@@ -544,43 +483,6 @@ export function projectFieldsOf(read: ProjectsListFields): readonly ReadProjectF
     nodeId: field.node_id,
     name: field.name,
     dataType: field.data_type.toUpperCase(),
-    options: [
-      ...(field.options ?? []).map(option => ({ id: option.id, name: option.name.raw })),
-      ...(field.configuration?.iterations ?? []).map(iteration => ({ id: iteration.id, name: iteration.title.raw, ...iteration.start_date !== undefined && { startDate: iteration.start_date } })),
-    ],
+    options: (field.options ?? []).map(option => ({ id: option.id, name: option.name.raw })),
   }))
-}
-
-/**
-ボードの欄の定義。書くときの ID は数の ID（projects_write の updated_field.id）
-*/
-export function projectDefinitionsOf(fields: readonly ReadProjectField[], workflowFieldId: string): readonly AttributeDefinition[] {
-  return fields.flatMap((field) => {
-    const definition = projectFieldDefinition({ id: field.nodeId ?? field.id, name: field.name, dataType: field.dataType, isIssueField: false, options: field.options }, workflowFieldId)
-    return definition === undefined ? [] : { ...definition, fieldId: field.id }
-  })
-}
-
-/**
-list_issue_fields の結果を Issue field の定義にする
-*/
-export function issueFieldDefinitionsOf(read: ListIssueFields): readonly AttributeDefinition[] {
-  return (read ?? []).map((field) => {
-    const definition = issueFieldDefinition({ name: field.name, dataType: field.data_type.toUpperCase(), options: (field.options ?? []).map(option => ({ name: option.name, ...option.id !== undefined && { id: option.id } })) })
-    return { ...definition, fieldId: field.full_database_id === undefined ? field.id : String(field.full_database_id) }
-  })
-}
-
-/**
-list_issue_types の結果の、使える Issue type の名前
-*/
-export function issueTypeNamesOf(read: ListIssueTypes): readonly string[] {
-  return (read ?? []).flatMap(type => type.name === null || type.name === undefined || type.is_enabled === false ? [] : type.name)
-}
-
-/**
-list_repository_collaborators の結果の login
-*/
-export function collaboratorLoginsOf(read: ListCollaborators): readonly string[] {
-  return (read.items ?? []).map(item => item.login)
 }

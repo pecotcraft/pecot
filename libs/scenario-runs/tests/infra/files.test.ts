@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { scenarioProject } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
-import { featureScenarios, listScenarios, readJsonFile, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from '../../src/infra/files.js'
+import { featureScenarios, listScenarios, readJsonFile, readRunRecords, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from '../../src/infra/files.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import { thrownMessage } from '../_helpers/thrown.js'
@@ -239,22 +239,62 @@ describe('writeAllureResult', () => {
   })
 })
 
-describe('readRecord・writeScenarioRecord', () => {
-  it('Scenario ごとに書いた記録を、runs の下の 1 つのファイルから読み戻す', async () => {
-    await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を続けて書いた場合に、`runs/` の下の 1 つのファイルへ Scenario の名前の順に整形して書くことを確認します。読み戻すと両方を返し、記録の無い .feature では何も返しません。')
+const RECORD_FEATURE = `${FEATURES}/a.feature`
+
+function at(executedAt: string): ScenarioRecord {
+  return { ...RECORD, executed_at: executedAt }
+}
+
+describe('readRunRecords・writeScenarioRecord', () => {
+  it('実行ごとに 1 つのファイルを書き、パスの順に読み戻す', async () => {
+    await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を書いた場合に、`runs/<名前>/` の下に 1 回の実行ごとのファイルを整形して書くことを確認します。読み戻すと両方を返し、記録の無い .feature では空を返します。')
     const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
     const result = whenStepSync('2 つの Scenario の記録を書いて読み戻す', () => {
-      const feature = `${FEATURES}/a.feature`
-      writeScenarioRecord(root, feature, '後の場面', RECORD)
-      const file = writeScenarioRecord(root, feature, '前の場面', { ...RECORD, result: 'failed' })
-      return { file, text: readFileSync(path.join(root, file), 'utf8'), read: readRecord(root, feature), missing: readRecord(root, `${FEATURES}/b.feature`) }
+      const later = writeScenarioRecord(root, RECORD_FEATURE, '後の場面', at('2026-12-09T00:00:00.000Z'))
+      const earlier = writeScenarioRecord(root, RECORD_FEATURE, '前の場面', RECORD)
+      return { earlier, later, text: readFileSync(path.join(root, earlier), 'utf8'), read: readRunRecords(root, RECORD_FEATURE), missing: readRunRecords(root, `${FEATURES}/b.feature`) }
     })
-    thenStepSync('両方の記録を読み戻し、記録の無いものは何も返さない', () => {
-      const expected = { schema: 2, feature: `${FEATURES}/a.feature`, scenarios: { 前の場面: { ...RECORD, result: 'failed' }, 後の場面: RECORD } }
-      expect(result.file).toBe(`${FEATURES}/runs/a.json`)
-      expect(result.text).toBe(`${JSON.stringify(expected, undefined, 2)}\n`)
-      expect(result.read).toEqual(expected)
-      expect(result.missing).toBeUndefined()
+    thenStepSync('両方の記録をパスの順に読み戻し、記録の無いものは空になる', () => {
+      const earlier = { schema: 3, feature: RECORD_FEATURE, scenario: '前の場面', ...RECORD }
+      expect(result.text).toBe(`${JSON.stringify(earlier, undefined, 2)}\n`)
+      expect(result.read).toEqual([
+        { file: result.earlier, record: earlier },
+        { file: result.later, record: { schema: 3, feature: RECORD_FEATURE, scenario: '後の場面', ...at('2026-12-09T00:00:00.000Z') } },
+      ])
+      expect(result.missing).toEqual([])
+    })
+  })
+
+  it('同じ Scenario の記録は、main との分岐点に無いものだけを削除する', async () => {
+    await explains('実行の記録の書き込みのテストです。同じ Scenario の記録が main との分岐点とこのブランチの両方にあるとき、新しい記録を足し、ブランチで書いた古い記録だけを削除することを確認します。ほかの Scenario の記録は残します。')
+    const given = givenStepSync('main に 1 つ、ブランチに 1 つの記録と、別の Scenario の記録がある', () => {
+      const repository = temporaryRepository()
+      onTestFinished(() => {
+        repository.remove()
+      })
+      const onMain = writeScenarioRecord(repository.root, RECORD_FEATURE, 's', at('2026-12-01T00:00:00.000Z'))
+      repository.commit('main')
+      repository.git('switch', '--quiet', '--create', 'feature')
+      const other = writeScenarioRecord(repository.root, RECORD_FEATURE, 'other', at('2026-12-02T00:00:00.000Z'))
+      writeScenarioRecord(repository.root, RECORD_FEATURE, 's', at('2026-12-03T00:00:00.000Z'))
+      return { root: repository.root, onMain, other }
+    })
+    const written = whenStepSync('同じ Scenario の記録をもう一度書く', () => writeScenarioRecord(given.root, RECORD_FEATURE, 's', at('2026-12-04T00:00:00.000Z')))
+    thenStepSync('分岐点の記録と別の Scenario の記録と新しい記録が残る', () => {
+      expect(readRunRecords(given.root, RECORD_FEATURE).map(found => found.file)).toEqual([given.onMain, given.other, written])
+    })
+  })
+
+  it.each([
+    { case: 'JSON として読めない記録', file: `${FEATURES}/runs/a/broken.json`, content: 'x\n', message: 'JSON のファイルを読めません: ' },
+    { case: '記録の形でない JSON', file: `${FEATURES}/runs/a/broken.json`, content: '{}\n', message: `実行の記録の形ではありません: ${FEATURES}/runs/a/broken.json` },
+    { case: 'runs の直下の記録', file: `${FEATURES}/runs/b.json`, content: '{}\n', message: `実行の記録を runs/ の直下に置けません。runs/<.feature の名前>/ の下の形にしてください: ${FEATURES}/runs/b.json` },
+  ])('$case があると、例外にする', async ({ file, content, message }) => {
+    await explains('実行の記録の読み込みのテストです。読めないファイル、形の違う JSON、`runs/` の直下の JSON がある場合に、読み飛ばさずに理由を含むエラーを投げることを確認します。')
+    const root = givenStepSync('読めない記録を持つリポがある', () => repositoryRoot({ [file]: content }))
+    const thrown = whenStepSync('記録を読む', () => thrownMessage(() => readRunRecords(root, RECORD_FEATURE)))
+    thenStepSync('理由を含むエラーを投げる', () => {
+      expect(thrown).toContain(message)
     })
   })
 })

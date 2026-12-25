@@ -152,7 +152,7 @@ describe('統合: エントリ', () => {
         const state = path.join(project, '.pecot', 'state')
         mkdirSync(state, { recursive: true })
         for (const flag of ['pr-create-slash-pending', 'issue-create-slash-pending', 'merge-slash-pending']) {
-          writeFileSync(path.join(state, flag), 'w-quick\n')
+          writeFileSync(path.join(state, flag), 'w-ready\n')
         }
         return { hookCase }
       })
@@ -201,15 +201,15 @@ interface HookInput {
 }
 
 const HOOK_INPUTS: readonly HookInput[] = [
-  { label: 'UserPromptSubmit（/pecot-w:w-quick）', event: 'UserPromptSubmit', key: '', payload: { prompt: '/pecot-w:w-quick README の誤字を直す' }, hasEntries: true },
+  { label: 'UserPromptSubmit（/pecot-w:w-ready）', event: 'UserPromptSubmit', key: '', payload: { prompt: '/pecot-w:w-ready README の誤字を直す' }, hasEntries: true },
   { label: 'SessionStart', event: 'SessionStart', key: 'startup', payload: { source: 'startup' }, hasEntries: true },
   { label: 'SessionStart（compact）', event: 'SessionStart', key: 'compact', payload: { source: 'compact' }, hasEntries: true },
   { label: 'Stop', event: 'Stop', key: '', payload: { stop_hook_active: false }, hasEntries: false },
   { label: 'Notification', event: 'Notification', key: 'permission_prompt', payload: { notification_type: 'permission_prompt', message: 'm' }, hasEntries: false },
-  { label: 'Pre の Skill', event: 'PreToolUse', key: 'Skill', payload: { tool_name: 'Skill', tool_input: { skill: 'pecot-w:w-quick' } }, hasEntries: true },
+  { label: 'Pre の Skill', event: 'PreToolUse', key: 'Skill', payload: { tool_name: 'Skill', tool_input: { skill: 'pecot-w:w-ready' } }, hasEntries: true },
   { label: 'Pre の Edit', event: 'PreToolUse', key: 'Edit', payload: { tool_name: 'Edit', tool_input: { file_path: 'README.md', old_string: 'a', new_string: 'b' } }, hasEntries: false },
   { label: 'Pre の Bash（git checkout）', event: 'PreToolUse', key: 'Bash', payload: { tool_name: 'Bash', tool_input: { command: 'git checkout -b feat/x' } }, hasEntries: true },
-  { label: 'Post の Skill', event: 'PostToolUse', key: 'Skill', payload: { tool_name: 'Skill', tool_input: { skill: 'pecot-w:w-quick' }, tool_response: { success: true } }, hasEntries: false },
+  { label: 'Post の Skill', event: 'PostToolUse', key: 'Skill', payload: { tool_name: 'Skill', tool_input: { skill: 'pecot-w:w-ready' }, tool_response: { success: true } }, hasEntries: false },
   {
     label: 'Post の Bash（commit）',
     event: 'PostToolUse',
@@ -224,7 +224,7 @@ function setUpLegacyRepository(hookCase: HookCase): string {
   const repository = gitRepository(hookCase, 'legacy')
   const state = path.join(repository, '.pecot', 'state')
   mkdirSync(state, { recursive: true })
-  for (const file of [...LEGACY_STATE_FILES, SYNC_MARKER]) writeFileSync(path.join(state, file), 'w-quick\n')
+  for (const file of [...LEGACY_STATE_FILES, SYNC_MARKER]) writeFileSync(path.join(state, file), 'w-ready\n')
   writeFileSync(path.join(repository, 'untracked.txt'), 'x\n')
   hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
   hookCase.setEnv('CLAUDE_PLUGIN_ROOT', pluginRoot)
