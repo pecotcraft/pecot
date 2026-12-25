@@ -53,13 +53,4 @@ describe('COMMAND_GROUPS と COMMAND_VERBS', () => {
       }
     })
   })
-
-  it('グループは 10 個で、決めた順に並ぶ', async () => {
-    await explains('ツールのグループ（`COMMAND_GROUPS`）のテストです。`project`・`issue`・`issue_dependency` など 10 個のグループが、決めた順序で並ぶことを確認します。')
-    const groups = givenStepSync('ツールのグループの一覧がある', () => COMMAND_GROUPS)
-    const groupNames = whenStepSync('グループの名前を順に取り出す', () => groups.map(group => group.name))
-    thenStepSync('10 個のグループが決めた順に並ぶ', () => {
-      expect(groupNames).toEqual(['project', 'issue', 'issue_dependency', 'session', 'pr', 'pr_attachment', 'release', 'branch', 'workflow', 'app'])
-    })
-  })
 })

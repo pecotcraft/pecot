@@ -139,6 +139,7 @@
         "{projectRoot}/cli/bin/finalize-dist.mjs",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
+        "{projectRoot}/interface/generated.json",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
         "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",

@@ -329,6 +329,7 @@
         "{projectRoot}/cli/bin/finalize-dist.mjs",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
+        "{projectRoot}/interface/generated.json",
         "{projectRoot}/cli/templates/**/*",
         "{projectRoot}/cli/assets/**/*",
         "{projectRoot}/cli/workflows/**/*",
