@@ -100,6 +100,16 @@ Feature: pr_check
         Push Status: no git remote points to a repository of octocat on github.com (fix: git remote add fork https://github.com/octocat/demo.git)
         """
 
+    @system-integration
+    Scenario: スタックしたブランチが remote と異なっていると、check を指定しない pr_restack を案内する
+      Given `acme/demo` で、ブランチ `feat/demo/12` を、`session_start` で `feat/demo/11` の上にスタックしてある
+      And 手元と remote の `feat/demo/12` に、互いに無い commit があり、remote の `feat/demo/11` が削除されている
+      When エージェントが、`head` が `feat/demo/12` の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "feat/demo/11", "body": "見本の変更です。\n\nCloses #12\n", "reads": {"pull_requests": "<#20 の読み取りの結果>"}}}
+        """
+      Then `code` が `unpushed-commits` の問題の `message` が、入力を指定しない `pr_restack` の呼び出しを案内する
+
   @req-pr_check-005
   Rule: 別の PR の上にスタックした PR で、マージ先のブランチを間違えていないかを確認する
 
