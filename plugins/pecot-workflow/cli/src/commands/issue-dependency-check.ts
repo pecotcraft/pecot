@@ -56,7 +56,7 @@ type CheckInput = z.output<typeof ISSUE_DEPENDENCY_CHECK_INPUT>
 const ISSUE_DEPENDENCY_CHECK_OUTPUT = z.strictObject({
   ...CHECK_RESULT_SHAPE,
   expected_status: z.string().optional().describe('Column (pecot-status) the waiting Issue should be moved to after the change, by its option name on the board (omitted when it stays)'),
-  body: z.string().optional().describe('Body of the waiting Issue with the line of the prerequisite added to or removed from the Waits for merge section; write it with issue_check (method update) and issue_write (method update). Omitted when the body stays'),
+  body: z.string().optional().describe('Body of the waiting Issue with the line of the prerequisite added to or removed from the Waits for merge section; write it with issue_write (method update). Omitted when the body stays'),
 })
 
 type CheckOutput = z.input<typeof ISSUE_DEPENDENCY_CHECK_OUTPUT>
@@ -211,7 +211,7 @@ function checkChange(output: Readonly<Output>, input: Readonly<CheckInput>, conf
       if (cycle !== undefined) problems.push(cycle)
     }
     const decision = decideBlock({ body: issue.body, home: target.repository, by: related, wait, reason: wait === 'merge' ? placeholderReason(reason) : undefined, isLinked: linked !== undefined })
-    if (decision.kind === 'malformed') problems.push({ field: 'body', code: 'waits-for-merge', message: `the Waits for merge section of ${name} is malformed: ${decision.reason}; fix the body with issue_check (method update) and issue_write first` })
+    if (decision.kind === 'malformed') problems.push({ field: 'body', code: 'waits-for-merge', message: `the Waits for merge section of ${name} is malformed: ${decision.reason}; fix the body with issue_write (method update) first` })
     if (linked !== undefined) {
       const fix = decision.kind === 'update' ? '; to change the wait kind, change only the Waits for merge section of the body' : ''
       problems.push({ field: 'related_issue_number', code: 'already-linked', message: `${name} is already blocked by ${relatedName}: do not call issue_dependency_write${fix}` })
@@ -272,7 +272,7 @@ function runCheck(output: Readonly<Output<CheckOutput>>, input: Readonly<CheckIn
   })
   const lines = all.length === 0 ? ['ok'] : all.map(problem => `${problem.field}: ${problem.message}`)
   if (checked?.expectedStatus !== undefined) lines.push(`expected pecot-status: ${checked.expectedStatus}`)
-  if (checked?.body !== undefined) lines.push(`the Waits for merge section of the body changes; write the body below with issue_check (method update) and issue_write\n\n${checked.body}`)
+  if (checked?.body !== undefined) lines.push(`the Waits for merge section of the body changes; write the body below with issue_write (method update)\n\n${checked.body}`)
   output.data(lines.join('\n'))
 }
 

@@ -67,6 +67,15 @@ Given('`acme\\/demo` の `#7` の前提の `#5` に、ブランチ `feat\\/5` �
   stateOf(this).names.set('<PR #11 の読み取りの結果>', pullRequest)
 })
 
+Given('`acme\\/demo` の `#5` が開いていて、PR が無い', function (this: World) {
+  setIssue(this, DEMO, 5)
+})
+
+Given(/^親 Epic の `acme\/demo#(\d+)` に、タイトルが `([^`]+)` の sub-issue がある$/u, function (this: World, epic: string, title: string) {
+  const result = { sub_issues: [{ number: 9, state: 'open', title }] }
+  stateOf(this).names.set(`<#${epic} の sub-issue の読み取りの結果>`, { parent: `${DEMO}/${epic}`, result })
+})
+
 Given('`#7` の本文の `## Waits for merge` の節に、`#5` が記載されている', function (this: World) {
   setIssue(this, DEMO, 7, { body: `${TASK_BODY}\n## Waits for merge\n\n- ${DEMO}#5 — 移行が要る\n` })
 })

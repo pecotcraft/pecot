@@ -1,22 +1,7 @@
 """通過済みテストスイートを nx の task cache で省く設定のリグレッションテスト（#1225）。
 
-test_nx_affected_mapping.py と同じく、リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動する。
-スタブでは、キャッシュの不変条件を捕捉できないため。
-捕捉できないのは、「同じ入力なら再実行されない」と「入力が変われば再実行される」の 2 つ。
-テストは次の 2 群から成る。
-
-  1. 振る舞い。一時 git リポにリポの nx.json を写し、制御用のフィクスチャ project を置く。
-     そのうえで run-affected-tests.sh（pre-push の test）と run-affected-lint.sh（CI の lint）を、
-     実際に再実行する。
-     test の結果は、hook が書く `.pecot/tmp/githooks-timing.tsv` の task 行の status で判定する。
-     lint の結果は、target の command が追記する実行回数で判定する（run-affected-lint.sh は所要を記録しない）。
-  2. 設定。リポ実体の各 test / lint target が runtime / env の入力を持つことを、nx の解決結果で見る。
-     あわせて、キャッシュしない target が cache: false を明示していることも見る。
-
-実 nx に依存するため、node_modules/.bin/nx が無ければ skip する（npm ci 前は正当な未整備）。
-フィクスチャを書き換えるたびに、mtime の秒を変える。
-nx が mtime の秒単位でファイルハッシュを使い回すため。
-同じ秒内の書き換えは、入力の変化として見えない。
+リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動し、各 test / lint target の入力の宣言を、nx の解決結果で確認する。
+前回の結果を使用する振る舞いの確認は、libs/ci/features/ci-performance.feature にある。
 """
 
 from __future__ import annotations
@@ -24,12 +9,9 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import allure
@@ -38,7 +20,7 @@ from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from attach import attach_json, attach_output, read_output, run_attached  # noqa: E402
+from attach import attach_json, attach_output, run_attached  # noqa: E402
 from lane_targets import (  # noqa: E402
     excluded_lane_targets,
     extra_test_targets,
@@ -46,19 +28,6 @@ from lane_targets import (  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _NX_JSON = _REPO_ROOT / "nx.json"
-
-# nx がキャッシュを再利用したときの status。outputs の無い task のヒットは
-# local-cache-kept-existing になる（nx 22 以降の task-orchestrator）。
-_REUSED = {"local-cache", "local-cache-kept-existing"}
-
-# env の入力が変わったときの再実行を見るための変数と、再実行されるべきテストスイート。nx.json に宣言済みで、
-# 値を変えても nx 自身や他ツールの動作を変えないものを選ぶ。env は全テストスイート共通、
-# プラグイン別の env はそのプラグインの Globals を使うテストスイートだけを再実行する。
-_COMMON_ENV_PROBE = "HOME"
-_PLUGIN_ENV_PROBES: dict[str, tuple[str, ...]] = {
-    "PECOT_HOOKS_CONFIG_PATH": ("lane-pecot",),
-    "PECOTV_SINGLE_PASS": ("lane-pecotv",),
-}
 
 _ANY_VERSION = re.compile(r"\d+\.\d+")
 
@@ -77,7 +46,6 @@ def _nx_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     # 呼び出し元の nx 設定がキャッシュの有無を変えないようにする。
     # NX_WORKSPACE_DATA_DIRECTORY は索引 db の場所。outputs の無い test は索引だけで再利用されるため、
     # 設定されていると xdist で並ぶテスト同士が同じ索引を共有して「初回は success」が揺れる。
-    # 振る舞いのテスト（_Workspace）は、テストごとの一時ディレクトリを extra で渡して隔離する。
     for key in (
         "NX_SKIP_NX_CACHE",
         "NX_CACHE_DIRECTORY",
@@ -120,535 +88,42 @@ def _nx_output(nx_bin: Path, *args: str, attach: bool = True) -> str:
 
 
 # ====
-# 振る舞い: フィクスチャ workspace で run-affected-tests.sh を再実行する
+# 入力の宣言のコマンド
 # ====
 
 
-_mtime_counter = 0
-
-
-def _write(path: Path, text: str) -> None:
-    """ファイルを書き、mtime の秒を毎回変える。"""
-    global _mtime_counter
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    _mtime_counter += 2
-    stamp = int(path.stat().st_mtime) + _mtime_counter
-    os.utime(path, (stamp, stamp))
-
-
-@dataclass
-class _Workspace:
-    repo: Path
-    script: Path
-    base_sha: str
-    git: Callable[..., subprocess.CompletedProcess]
-    git_rev_parse: Callable[..., str]
-    flag: Path
-    lint_script: Path
-    lint_flag: Path
-    lint_counter: Path
-    nx_state: Path
-    tsv_cursor: int = 0
-    extra_env: dict[str, str] = field(default_factory=dict)
-
-    @property
-    def nx_dirs_env(self) -> dict[str, str]:
-        """このテストだけの nx のキャッシュと索引 db の置き場。
-
-        nx 24 はキャッシュを `~/.nx/<remote から決めた id>/` へ置き、一時リポを作るたびにそこが増える。
-        remote の無い一時リポは全テストで同じ id になり、索引が混在する。
-        そのため `.nx/` の削除では「キャッシュを消した状態」にならない。
-        """
-        return {
-            "NX_CACHE_DIRECTORY": str(self.nx_state / "cache"),
-            "NX_WORKSPACE_DATA_DIRECTORY": str(self.nx_state / "workspace-data"),
-        }
-
-    def commit_empty(self) -> None:
-        self.git(self.repo, "commit", "-q", "--allow-empty", "-m", "chore: empty")
-
-    def run_gate(
-        self, extra_env: dict[str, str] | None = None
-    ) -> tuple[subprocess.CompletedProcess, dict[str, str]]:
-        """pre-push と同じ流れで run-affected-tests.sh を実行し、今回の test task の status を返す。"""
-        env = _nx_env(
-            {
-                "PRE_COMMIT_TO_REF": self.git_rev_parse(self.repo, "HEAD"),
-                "PECOT_VERSION_PLAN_BASE": self.base_sha,
-                **self.nx_dirs_env,
-                **self.extra_env,
-                **(extra_env or {}),
-            }
+@allure.title("aws のバージョンの入力のコマンドは、カーネルのバージョンが違っても同じ値を出力する")
+def test_aws_runtime_ignores_the_kernel_version_in_its_output(tmp_path: Path) -> None:
+    """`nx.json` の `pecotToolsPluginTestGlobals` が宣言する、aws のバージョンのコマンドのテストです。`aws --version` の出力のカーネルのバージョンだけが違う場合に、どちらも `aws-cli/2.0.0` を出力することを確認します。"""
+    with given_step("カーネルのバージョンを環境変数で指定できる aws のテストダブルがある"):
+        named = json.loads(_NX_JSON.read_text(encoding="utf-8"))["namedInputs"]
+        commands = [
+            entry["runtime"]
+            for entry in named["pecotToolsPluginTestGlobals"]
+            if isinstance(entry, dict) and entry.get("runtime", "").startswith("aws --version")
+        ]
+        script = tmp_path / "runtime.sh"
+        script.write_text("\n".join(commands) + "\n", encoding="utf-8")
+        aws = tmp_path / "bin" / "aws"
+        aws.parent.mkdir()
+        aws.write_text(
+            '#!/bin/sh\necho "aws-cli/2.0.0 Python/3.13.0 Linux/$KERNEL exe/x86_64.debian.12"\n',
+            encoding="utf-8",
         )
-        result = run_attached(
-            ["bash", str(self.script)],
-            cwd=self.repo,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            env=env,
-        )
-        return result, self._new_test_statuses()
-
-    def run_lint(self) -> subprocess.CompletedProcess:
-        """CI の lint と同じ流れで run-affected-lint.sh を実行する（lane-lint の変更ファイルを渡す）。"""
-        return run_attached(
-            ["bash", str(self.lint_script), "lane-lint/src.txt"],
-            cwd=self.repo,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            env=_nx_env({**self.nx_dirs_env, **self.extra_env}),
-        )
-
-    @property
-    def lint_runs(self) -> int:
-        """lint target の command が実際に実行された回数（再利用されたときは増えない）。"""
-        if not self.lint_counter.exists():
-            return 0
-        return len(read_output(self.lint_counter).splitlines())
-
-    def _new_test_statuses(self) -> dict[str, str]:
-        tsv = self.repo / ".pecot" / "tmp" / "githooks-timing.tsv"
-        rows = read_output(tsv).splitlines() if tsv.exists() else []
-        fresh, self.tsv_cursor = rows[self.tsv_cursor :], len(rows)
-        statuses: dict[str, str] = {}
-        for row in fresh:
-            cols = row.split("\t")
-            if len(cols) != 5 or cols[1] != "task":
-                continue
-            target = cols[2].split(":")[1]
-            if target.startswith("test-"):
-                statuses[target.removeprefix("test-")] = cols[4].removeprefix("status=")
-        return statuses
-
-    def reset_nx(self) -> None:
-        """`nx reset` 相当。キャッシュ本体と、索引 db（sqlite）の両方を消す。
-
-        キャッシュだけを消しても索引は残る（outputs の無い task は索引だけで再利用される）。
-        """
-        shutil.rmtree(self.nx_state, ignore_errors=True)
-        shutil.rmtree(self.repo / ".nx", ignore_errors=True)
-
-
-# lane 名 → test-<lane> target の inputs。1 project（fx）の target として並べ、
-# テストが 1 度に起動できるよう、`test`（nx:noop）が dependsOn で束ねる。None は targetDefaults（test-*）の inputs を使う
-# テストスイートで、projectRoot 全体が入力になるため別 project（lane-defaults）に置く。
-# 実リポの 3 つの Globals を通る流れ（namedInput の入れ子）と、targetDefaults 経由の流れがある。
-# 両方で runtime / env が有効になることを見る。
-_LANES: dict[str, list[str] | None] = {
-    "lane-defaults": None,
-    "lane-pecotv": ["{projectRoot}/lane-pecotv/**/*", "sharedGlobals", "pecotvPluginTestGlobals"],
-    "lane-pecot": ["{projectRoot}/lane-pecot/**/*", "sharedGlobals", "pecotPluginTestGlobals"],
-    "lane-tools": ["{projectRoot}/lane-tools/**/*", "sharedGlobals", "pecotToolsPluginTestGlobals"],
-    "lane-flaky": ["{projectRoot}/lane-flaky/**/*", "sharedGlobals", "runtime", "env"],
-}
-
-
-def _lane_target(inputs: list[str] | None, command: str) -> dict:
-    target: dict = {
-        "executor": "nx:run-commands",
-        "dependsOn": [{"projects": ["fx-shared"], "target": "install"}, "build"],
-        "options": {"command": command},
-    }
-    if inputs is not None:
-        target["inputs"] = inputs
-    return target
-
-
-def _lanes_project(name: str, lanes: dict[str, dict]) -> str:
-    """lanes（lane 名 → target）を test-<lane> として持ち、test が束ねる project。"""
-    targets: dict = {
-        "build": {"executor": "nx:run-commands", "options": {"command": "echo build"}},
-        "test": {"executor": "nx:noop", "dependsOn": [f"test-{lane}" for lane in lanes]},
-    }
-    targets.update({f"test-{lane}": target for lane, target in lanes.items()})
-    return json.dumps({"name": name, "targets": targets})
-
-
-def _lane_src(repo: Path, name: str) -> Path:
-    """lane の入力ファイル。fx のテストスイートは fx/<lane>/ にあり、lane-defaults は自分の project 直下にある。"""
-    return repo / (name if _LANES[name] is None else f"fx/{name}") / "src.txt"
-
-
-@pytest.fixture
-def ws(
-    git_repo: Callable[..., Path], git, git_rev_parse, tmp_path: Path, nx_bin: Path
-) -> _Workspace:
-    repo = git_repo("ws", initial_branch="main")
-    shutil.copyfile(_NX_JSON, repo / "nx.json")
-    shutil.copyfile(_REPO_ROOT / ".nxignore", repo / ".nxignore")
-    (repo / "package.json").write_text('{"name": "cache-fixture", "private": true}\n')
-    (repo / ".gitignore").write_text("node_modules/\n.nx/\n.pecot/\n")
-    (repo / "node_modules").symlink_to(_REPO_ROOT / "node_modules")
-    flag = tmp_path / "flaky.flag"
-    lint_flag = tmp_path / "lint-fail.flag"
-    lint_counter = tmp_path / "lint-runs.log"
-
-    # install は実リポと同じく cache: false。毎回実行されても test が再利用されることを見る。
-    (repo / "shared").mkdir()
-    (repo / "shared" / "project.json").write_text(
-        json.dumps(
-            {
-                "name": "fx-shared",
-                "targets": {
-                    "install": {
-                        "executor": "nx:run-commands",
-                        "cache": False,
-                        "options": {"command": "echo install"},
-                    }
-                },
-            }
-        )
-    )
-    # commit 時の lint 用。実リポと同じく lint（nx:noop）が lint-* を束ねる。command は実行の
-    # たびに 1 行追記するので、再利用（追記なし）と再実行（追記あり）を数えて見分けられる。
-    # flag があると失敗する。
-    (repo / "lane-lint").mkdir()
-    (repo / "lane-lint" / "project.json").write_text(
-        json.dumps(
-            {
-                "name": "lane-lint",
-                "targets": {
-                    "lint": {"executor": "nx:noop", "dependsOn": ["lint-src"]},
-                    "lint-src": {
-                        "executor": "nx:run-commands",
-                        "options": {
-                            "command": f"echo ran >> {lint_counter} && test ! -e {lint_flag}"
-                        },
-                    },
-                },
-            }
-        )
-    )
-    (repo / "lane-lint" / "src.txt").write_text("v0\n")
-    fx_lanes: dict[str, dict] = {}
-    for name, inputs in _LANES.items():
-        command = f"test ! -e {flag}" if name == "lane-flaky" else f"echo ran {name}"
-        target = _lane_target(inputs, command)
-        if inputs is None:
-            (repo / name).mkdir()
-            (repo / name / "project.json").write_text(_lanes_project(name, {name: target}))
-            (repo / name / "src.txt").write_text("v0\n")
-        else:
-            fx_lanes[name] = target
-            (repo / "fx" / name).mkdir(parents=True)
-            (repo / "fx" / name / "src.txt").write_text("v0\n")
-    (repo / "fx" / "project.json").write_text(_lanes_project("fx", fx_lanes))
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "chore: init")
-    base_sha = git_rev_parse(repo, "HEAD")
-
-    # 全 lane の src を変える feature commit を 1 つ置く（全 lane が affected になる）。
-    git(repo, "checkout", "-q", "-b", "feature")
-    for name in _LANES:
-        _write(_lane_src(repo, name), "v1\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "feat: touch every lane")
-
-    script = _REPO_ROOT / "libs" / "ci" / "bin" / "run-affected-tests.sh"
-    lint_script = _REPO_ROOT / "libs" / "ci" / "bin" / "run-affected-lint.sh"
-    return _Workspace(
-        repo,
-        script,
-        base_sha,
-        git,
-        git_rev_parse,
-        flag,
-        lint_script,
-        lint_flag,
-        lint_counter,
-        tmp_path / "nx-state",
-    )
-
-
-def _lane_status(statuses: dict[str, str]) -> dict[str, str]:
-    return {name: statuses.get(name, "missing") for name in _LANES}
-
-
-def _wrapper_bin(tmp_path: Path, tool: str, version_output: str | None = None) -> Path:
-    """`<tool> --version` にだけ別の出力を返し、他の引数は実体へ素通しするラッパーの置き場。"""
-    real = shutil.which(tool)
-    if real is None:
-        pytest.skip(f"{tool} が PATH に無い")
-    output = version_output if version_output is not None else f"{tool} 0.0.0-wrapper"
-    bin_dir = tmp_path / f"wrapper-{tool}-{abs(hash(output))}"
-    bin_dir.mkdir()
-    script = bin_dir / tool
-    script.write_text(
-        f'#!/bin/sh\nif [ "$1" = "--version" ]; then echo "{output}"; exit 0; fi\n'
-        f'exec "{real}" "$@"\n'
-    )
-    script.chmod(0o755)
-    return bin_dir
-
-
-@allure.title("空のコミットを push し直すと、すべてのテストスイートがキャッシュを再利用する")
-def test_empty_commit_repush_reuses_every_lane(ws: _Workspace) -> None:
-    """実際の nx を使った、pre-push のテストの task cache のテストです。1 回目のテストスイートがすべて `success` になり、空のコミットを挟んだ 2 回目は、すべてのテストスイートが再利用されることを確認します。"""
-    with given_step(
-        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
-    ):
-        workspace = ws
-    with when_step("push 前のチェックを動かし、空のコミットを足して、もう一度動かす"):
-        first, first_statuses = workspace.run_gate()
-        workspace.commit_empty()
-        second, second_statuses = workspace.run_gate()
-    with then_step(
-        "1 回目はすべてのテストスイートが success で、2 回目はすべてのテストスイートが再利用される"
-    ):
-        assert first.returncode == 0, first.stderr
-        assert _lane_status(first_statuses) == dict.fromkeys(_LANES, "success")
-        assert second.returncode == 0, second.stderr
-        reused = _lane_status(second_statuses)
-        assert all(status in _REUSED for status in reused.values()), reused
-
-
-@allure.title("あるテストスイートの入力を変更すると、そのテストスイートだけが再実行される")
-def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
-    """`lane-tools` のソースを変更してコミットした場合のテストです。`lane-tools` だけが `success` で再実行され、ほかのテストスイートはキャッシュを再利用することを確認します。"""
-    with given_step(
-        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
-    ):
-        workspace = ws
-    with when_step(
-        "push 前のチェックを動かし、lane-tools の入力を変更してコミットして、もう一度動かす"
-    ):
-        first = workspace.run_gate()[0]
-        _write(_lane_src(workspace.repo, "lane-tools"), "v2\n")
-        workspace.git(workspace.repo, "add", "-A")
-        workspace.git(workspace.repo, "commit", "-q", "-m", "fix: lane-tools")
-        result, statuses = workspace.run_gate()
-    with then_step("lane-tools だけが再実行され、ほかのテストスイートはキャッシュを再利用する"):
-        assert first.returncode == 0
-        assert result.returncode == 0, result.stderr
-        lanes = _lane_status(statuses)
-        assert lanes.pop("lane-tools") == "success"
-        assert all(status in _REUSED for status in lanes.values()), lanes
-
-
-@allure.title("失敗したテストスイートは、入力が同じでも再利用せずに再実行する")
-def test_failed_lane_is_rerun_not_reused(ws: _Workspace) -> None:
-    """`lane-flaky` を失敗させて、空のコミットで push し直す場合のテストです。2 回目も失敗が再利用されずに終了コードが 0 以外になり、原因を取り除いた 3 回目は成功することを確認します。"""
-    with given_step("lane-flaky が失敗するようにした nx のリポジトリがある"):
-        ws.flag.write_text("fail\n")
-    with when_step(
-        "push 前のチェックを動かし、空のコミットを足してもう一度動かし、失敗の原因を取り除いてさらに動かす"
-    ):
-        first, first_statuses = ws.run_gate()
-        ws.commit_empty()
-        second, second_statuses = ws.run_gate()
-        # 入力は変えずに失敗の原因だけ取り除くと、再実行されて成功する。
-        ws.flag.unlink()
-        ws.commit_empty()
-        third, third_statuses = ws.run_gate()
-    with then_step("1 回目と 2 回目は失敗が再利用されずに失敗し、3 回目は成功する"):
-        assert first.returncode != 0
-        assert first_statuses["lane-flaky"] == "failure"
-        assert second.returncode != 0, "失敗が再利用されて push が通ってしまった"
-        assert second_statuses["lane-flaky"] == "failure"
-        assert third.returncode == 0, third.stderr
-        assert third_statuses["lane-flaky"] == "success"
-
-
-@allure.title("入力が同じなら、commit 時の lint は前回の成功を再利用する")
-def test_lint_with_unchanged_input_is_reused(ws: _Workspace) -> None:
-    """pre-commit の lint を、入力を変えずに 2 回実行する場合のテストです。2 回目は lint が再実行されず、実行回数が 1 回のままであることを確認します。"""
-    with given_step("lane-lint の lint を持つ nx のリポジトリがある"):
-        workspace = ws
-    with when_step("入力を変えずに、lint を 2 回動かす"):
-        first = workspace.run_lint()
-        runs_after_first = workspace.lint_runs
-        second = workspace.run_lint()
-    with then_step("1 回目は成功して実行され、2 回目は再利用されて実行は 1 回のままになる"):
-        assert first.returncode == 0, first.stderr
-        assert runs_after_first == 1
-        assert second.returncode == 0, second.stderr
-        assert workspace.lint_runs == 1, "同じ入力なのに lint が再実行された"
-
-
-@allure.title("入力を変更すると、commit 時の lint を再実行する")
-def test_lint_input_change_reruns(ws: _Workspace) -> None:
-    """pre-commit の lint を実行したあとに、`lane-lint` の入力を変更して再び実行する場合のテストです。lint の実行回数が 2 回になることを確認します。"""
-    with given_step("lane-lint の lint を持つ nx のリポジトリがある"):
-        workspace = ws
-    with when_step("lint を動かし、lane-lint の入力を変えて、もう一度動かす"):
-        first = workspace.run_lint()
-        _write(workspace.repo / "lane-lint" / "src.txt", "v1\n")
-        second = workspace.run_lint()
-    with then_step("どちらも成功し、lint の実行が 2 回になる"):
-        assert first.returncode == 0
-        assert second.returncode == 0
-        assert workspace.lint_runs == 2
-
-
-@allure.title("失敗した lint は、直るまで再利用せずに再実行する")
-def test_failed_lint_is_rerun_until_fixed(ws: _Workspace) -> None:
-    """lint を失敗させたあと、入力を変えずに再び実行する場合のテストです。2 回目も失敗が再利用されずに再実行され、原因を取り除いた 3 回目に成功することを確認します。"""
-    with given_step("lint が失敗するようにした nx のリポジトリがある"):
-        ws.lint_flag.write_text("fail\n")
-    with when_step("入力を変えずに lint を 2 回動かし、失敗の原因を取り除いて 3 回目を動かす"):
-        first = ws.run_lint()
-        runs_after_first = ws.lint_runs
-        second = ws.run_lint()
-        runs_after_second = ws.lint_runs
-        ws.lint_flag.unlink()
-        third = ws.run_lint()
-    with then_step("1 回目と 2 回目は失敗が再利用されずに実行され、3 回目は成功する"):
-        assert first.returncode != 0
-        assert runs_after_first == 1
-        assert second.returncode != 0, "失敗した lint が再利用されて commit が通ってしまった"
-        assert runs_after_second == 2
-        assert third.returncode == 0, third.stderr
-        assert ws.lint_runs == 3
-
-
-@allure.title("共通の環境変数を変更すると、すべてのテストスイートが再実行される")
-def test_common_env_change_reruns_every_lane(ws: _Workspace, tmp_path: Path) -> None:
-    """`nx.json` の `env` に宣言した、共通の環境変数 `HOME` を変更する場合のテストです。同じ値ならすべてのテストスイートが再利用され、値を変えるとすべてのテストスイートが再実行されることを確認します。"""
-    with given_step(
-        "共通の環境変数 HOME を nx.json の env に宣言した nx のリポジトリと、2 つの置き場がある"
-    ):
-        declared = _declared_env(json.loads(_NX_JSON.read_text(encoding="utf-8")))
-        home_a, home_b = tmp_path / "home-a", tmp_path / "home-b"
-        home_a.mkdir()
-        home_b.mkdir()
-    with when_step(
-        "HOME を a にして動かし、空のコミットを足して同じ値で動かし、空のコミットを足して b にして動かす"
-    ):
-        first = ws.run_gate({_COMMON_ENV_PROBE: str(home_a)})[0]
-        ws.commit_empty()
-        same, same_statuses = ws.run_gate({_COMMON_ENV_PROBE: str(home_a)})
-        ws.commit_empty()
-        changed, changed_statuses = ws.run_gate({_COMMON_ENV_PROBE: str(home_b)})
-    with then_step(
-        "同じ値のときはすべてのテストスイートが再利用され、別の値のときはすべてのテストスイートが再実行される"
-    ):
-        assert _COMMON_ENV_PROBE in declared, (
-            f"{_COMMON_ENV_PROBE} が nx.json の env に宣言されていない"
-        )
-        assert first.returncode == 0
-        assert same.returncode == 0, same.stderr
-        assert all(s in _REUSED for s in _lane_status(same_statuses).values()), same_statuses
-        assert changed.returncode == 0, changed.stderr
-        assert _lane_status(changed_statuses) == dict.fromkeys(_LANES, "success")
-
-
-@allure.title(
-    "プラグイン別の環境変数 {variable} を変更すると、そのプラグインのテストスイートだけが再実行される"
-)
-@pytest.mark.parametrize(("variable", "rerun_lanes"), sorted(_PLUGIN_ENV_PROBES.items()))
-def test_plugin_env_change_reruns_only_that_plugins_lanes(
-    ws: _Workspace, variable: str, rerun_lanes: tuple[str, ...]
-) -> None:
-    """プラグインごとに宣言した環境変数を変更する場合のテストです。その環境変数を使うテストスイートだけが再実行され、無関係なテストスイートはキャッシュを再利用することを確認します。"""
-    with given_step(f"プラグイン別の環境変数 {variable} を宣言した nx のリポジトリがある"):
-        workspace = ws
-    with when_step(f"{variable} を a にして動かし、空のコミットを足して、b にして動かす"):
-        first = workspace.run_gate({variable: "a"})[0]
-        workspace.commit_empty()
-        result, statuses = workspace.run_gate({variable: "b"})
-    with then_step(
-        "そのプラグインのテストスイートだけが再実行され、ほかのテストスイートは再利用される"
-    ):
-        assert first.returncode == 0
-        assert result.returncode == 0, result.stderr
-        for name, status in _lane_status(statuses).items():
-            if name in rerun_lanes:
-                assert status == "success", (
-                    f"{name}: {variable} が変わったのに再実行されない ({status})"
-                )
-            else:
-                assert status in _REUSED, (
-                    f"{name}: {variable} と無関係なのに再実行された ({status})"
-                )
-
-
-@allure.title("{tool} の版が変わると、その版を入力に持つテストスイートだけが再実行される")
-@pytest.mark.parametrize(
-    ("tool", "rerun_lanes"),
-    [
-        # 全テストスイート共通の runtime。
-        ("node", tuple(_LANES)),
-        # テストスイート固有の runtime は、その Globals を使うテストスイートだけを再実行する。
-        ("aws", ("lane-tools",)),
-    ],
-)
-def test_runtime_change_reruns_only_lanes_that_use_the_tool(
-    ws: _Workspace, tmp_path: Path, tool: str, rerun_lanes: tuple[str, ...]
-) -> None:
-    """`--version` の出力を差し替えたラッパーを、`PATH` の先頭に置いて実行する場合のテストです。`node` では全テストスイート、`aws` では `lane-tools` だけが再実行され、ほかのテストスイートは再利用されることを確認します。"""
-    with given_step(f"{tool} の版を別の値で答えるラッパーと、nx のリポジトリがある"):
-        bin_dir = _wrapper_bin(tmp_path, tool)
-        path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
-    with when_step(
-        f"push 前のチェックを動かし、空のコミットを足して、{tool} の版を変えてもう一度動かす"
-    ):
-        first = ws.run_gate()[0]
-        ws.commit_empty()
-        result, statuses = ws.run_gate({"PATH": path})
-    with then_step(
-        f"{tool} を入力に持つテストスイートだけが再実行され、ほかのテストスイートは再利用される"
-    ):
-        assert first.returncode == 0
-        assert result.returncode == 0, result.stderr
-        lanes = _lane_status(statuses)
-        for name, status in lanes.items():
-            if name in rerun_lanes:
-                assert status == "success", (
-                    f"{name}: {tool} の版が変わったのに再実行されない ({status})"
-                )
-            else:
-                assert status in _REUSED, (
-                    f"{name}: {tool} の版と無関係なのに再実行された ({status})"
-                )
-
-
-@allure.title("aws の版の出力に含まれるカーネルの版が変わっても、キャッシュを再利用する")
-def test_aws_runtime_ignores_the_kernel_version_in_its_output(
-    ws: _Workspace, tmp_path: Path
-) -> None:
-    """`aws --version` の出力に、ホストのカーネルの版が含まれる場合のテストです。カーネルの版だけを変えて実行しても、`lane-tools` が再利用されることを確認します。"""
-    with given_step("カーネルの版を差し替えられる aws の出力と、nx のリポジトリがある"):
-        version = "aws-cli/2.0.0 Python/3.13.0 Linux/{kernel} exe/x86_64.debian.12"
-
-        def gate_with_kernel(kernel: str) -> dict[str, str]:
-            bin_dir = _wrapper_bin(tmp_path, "aws", version.format(kernel=kernel))
-            path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
-            result, statuses = ws.run_gate({"PATH": path})
-            assert result.returncode == 0, result.stderr
-            return _lane_status(statuses)
-
-    with when_step(
-        "push 前のチェックを動かし、空のコミットを足して、カーネルの版を変えてもう一度動かす"
-    ):
-        first_status = gate_with_kernel("7.0.0-38-generic")["lane-tools"]
-        ws.commit_empty()
-        second_status = gate_with_kernel("7.0.0-41-generic")["lane-tools"]
-    with then_step("1 回目は lane-tools が success で、2 回目は再利用される"):
-        assert first_status == "success"
-        assert second_status in _REUSED
-
-
-@allure.title("nx のキャッシュをリセットすると、すべてのテストスイートを実行し直す")
-def test_nx_reset_falls_back_to_execution(ws: _Workspace) -> None:
-    """`nx reset` でキャッシュを消した場合のテストです。再利用できる結果が残っていなくても、すべてのテストスイートが実行されて `success` になることを確認します。"""
-    with given_step(
-        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
-    ):
-        workspace = ws
-    with when_step(
-        "push 前のチェックを動かし、空のコミットを足して、nx のキャッシュをリセットしてもう一度動かす"
-    ):
-        first = workspace.run_gate()[0]
-        workspace.commit_empty()
-        workspace.reset_nx()
-        result, statuses = workspace.run_gate()
-    with then_step("すべてのテストスイートが実行されて success になる"):
-        assert first.returncode == 0
-        assert result.returncode == 0, result.stderr
-        assert _lane_status(statuses) == dict.fromkeys(_LANES, "success")
+        aws.chmod(0o755)
+        path = f"{aws.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+    with when_step("カーネルのバージョンを変えて、入力のコマンドを 2 回実行する"):
+        outputs = [
+            run_attached(
+                ["bash", str(script)],
+                env={**os.environ, "PATH": path, "KERNEL": kernel},
+                text=True,
+                capture_output=True,
+            ).stdout
+            for kernel in ("7.0.0-38-generic", "7.0.0-41-generic")
+        ]
+    with then_step("コマンドは 1 つで、2 回とも aws のバージョンだけを出力する"):
+        assert (len(commands), outputs) == (1, ["aws-cli/2.0.0\n", "aws-cli/2.0.0\n"])
 
 
 # ====

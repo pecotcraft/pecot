@@ -11,15 +11,15 @@ Step 4 の分解タスクの作成と、作業の開始で読む。
    |---|---|
    | ボードの owner と番号 | pecot-workflow の `project_list` |
    | 親 Epic と sub-issue の題 | `issue_read`（`get`・`get_sub_issues`） |
-   | ボードのフィールドと Issue type | `projects_list`（`list_project_fields`）・`list_issue_fields`・`list_issue_types` |
-   | 担当者に指定できるユーザー | `list_repository_collaborators` |
+   | ボードのフィールド | `projects_list`（`list_project_fields`） |
 
 3. `issue_check` に、`method: create`、frontmatter の値と本文、読んだ結果（`reads`）を渡す。外れた項目は、直して通し直す
 4. 通した値を、次の順に書き込む
-   1. `issue_write`（`create`）。親の `parent_*` も渡す。結果に `issue` が無ければ止まる
+   1. `issue_write`（`create`）。親の `parent_*` も渡す。エラーでないのに結果に `issue` が無ければ止まる
    2. `issue_fields` を渡すときは `parent_*` を渡せないので、作った後に `sub_issue_write`（`add`）で親に付ける。`sub_issue_id` は結果の `issue.id`
    3. `projects_write` の `add_project_item` でボードに足し、`project_fields` を 1 つずつ `update_project_item` で書く
-5. 担当を設定したときは `issue_read`（`get`）で読み直し、残らなかった人を利用者に伝える
+5. 書き込みで値の誤りのエラーが返ったら、値を直して、その書き込みからやり直す。正しい値を決められなければ、エラーを利用者に示して止まる
+6. 担当を設定したときは `issue_read`（`get`）で読み直し、残らなかった人を利用者に伝える
 
 ## ステータスを変更する
 

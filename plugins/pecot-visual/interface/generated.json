@@ -2246,8 +2246,7 @@
                 "theme",
                 "declaration",
                 "categories",
-                "layouts",
-                "lint"
+                "layouts"
               ]
             },
             {
@@ -2541,71 +2540,6 @@
                 "type": "object"
               },
               "type": "array"
-            },
-            "lint": {
-              "additionalProperties": false,
-              "description": "Input passed to the deck lint (success only)",
-              "properties": {
-                "markerLayouts": {
-                  "description": "Layout names that have marker cells",
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "panels": {
-                  "additionalProperties": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "height": {
-                        "type": "number"
-                      },
-                      "width": {
-                        "type": "number"
-                      }
-                    },
-                    "required": [
-                      "width",
-                      "height"
-                    ],
-                    "type": "object"
-                  },
-                  "description": "Panel size of the diagram per layout name",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "type": "object"
-                },
-                "referencesDirectories": {
-                  "description": "Directories searched for reference yaml, in priority order",
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "rules": {
-                  "additionalProperties": {
-                    "enum": [
-                      "error",
-                      "warn",
-                      "off"
-                    ],
-                    "type": "string"
-                  },
-                  "description": "Severity per lint rule ID",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "type": "object"
-                }
-              },
-              "required": [
-                "referencesDirectories",
-                "panels",
-                "markerLayouts",
-                "rules"
-              ],
-              "type": "object"
             },
             "log": {
               "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",

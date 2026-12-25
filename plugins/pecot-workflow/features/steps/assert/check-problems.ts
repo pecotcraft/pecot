@@ -30,6 +30,10 @@ When(/^エージェントが `[a-z_]+_check` を、.+呼び出す$/u, async func
   await callLines(this, input)
 })
 
+When(/^エージェントが、.+を指定して、`[a-z_]+_check` を呼び出す$/u, async function (this: World, input: string) {
+  await callLines(this, input)
+})
+
 Then('結果の `isError` が `false` で、`problems` が空になる', function (this: World) {
   assert.deepEqual(checkedOf(this).problems, [])
 })
@@ -50,6 +54,10 @@ Then(/^結果の `isError` が `false` で、`problems` が、`field` が `([^`]
 
 Then(/^結果の `isError` が `false` で、`problems` の `code` が `([^`]+)` と `([^`]+)` の 2 件になる$/u, function (this: World, first: string, second: string) {
   assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [first, second])
+})
+
+Then(/^結果の `problems` の `candidates` が `([^`]+)` になる$/u, function (this: World, candidates: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.candidates), [JSON.parse(candidates)])
 })
 
 Then('その `message` が次の文になる', function (this: World, expected: string) {

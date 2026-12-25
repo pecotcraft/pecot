@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isMap, parseDocument } from 'yaml'
 
 import { isRecord } from '../_shared/json.js'
+import { yamlErrorSummary } from '../_shared/yaml-message.js'
 import { THEME_DECLARATION_FILE_NAME } from './declaration.js'
 import type { ThemeFiles } from './ports.js'
 import { isFetchedThemeSpec } from './theme-spec.js'
@@ -92,11 +93,6 @@ function unreadableError(projectDirectory: string, reason: string): ThemeResolve
   )
 }
 
-// yaml の message は、1 行目に理由と位置、2 行目から該当の行の抜粋を持つ
-function firstLine(message: string): string {
-  return (message.split('\n', 1)[0] ?? '').replace(/:$/u, '')
-}
-
 // 閉じない引用符のように誤りが theme の値の中にあると、値の一部が欠けるか、次の行までつながる
 function isErrorInTheme(contents: unknown, errorOffsets: readonly number[]): boolean {
   const node = isMap(contents) ? contents.get('theme', true) : undefined
@@ -117,10 +113,10 @@ function parseHeadmatter(headmatter: Headmatter): { readonly theme: unknown } | 
     value = document.toJS()
   }
   catch (error: unknown) {
-    return { reason: firstLine(error instanceof Error ? error.message : String(error)) }
+    return { reason: yamlErrorSummary(error) }
   }
   const theme = isRecord(value) ? value['theme'] : undefined
-  if (syntaxError !== undefined && (typeof theme !== 'string' || isErrorInTheme(document.contents, document.errors.map(error => error.pos[0])))) return { reason: firstLine(syntaxError.message) }
+  if (syntaxError !== undefined && (typeof theme !== 'string' || isErrorInTheme(document.contents, document.errors.map(error => error.pos[0])))) return { reason: yamlErrorSummary(syntaxError) }
   if (value !== null && value !== undefined && !isRecord(value)) return { reason: 'the frontmatter is not a YAML mapping' }
   return { theme }
 }

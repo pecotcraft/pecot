@@ -165,7 +165,6 @@ const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map
     },
     categories: [],
     layouts: [],
-    lint: { referencesDirectories: [], panels: {}, markerLayouts: [], rules: {} },
   },
 }))
 

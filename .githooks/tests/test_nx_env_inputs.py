@@ -32,6 +32,14 @@ _EXEMPT: dict[str, str] = {
         "libs/ci/tests/test_sandbox_repo.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
         "外の値は結果を左右しない"
     ),
+    "GH_DOUBLE": (
+        "libs/ci/features/ の gh のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "GIT_DOUBLE_RESPONSES": (
+        "libs/ci/tests/git_double.py の git のテストダブルが読む。テストが必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
     "AWS_SESSION_TOKEN": (
         "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"

@@ -1,11 +1,5 @@
 # テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
 component-integration tests/
-system-integration tests/test_exclude_pages_store.py
-system-integration tests/test_nx_task_cache.py
-system-integration tests/test_pages_release.py
-system-integration tests/test_pages_store.py
-system-integration tests/test_release_workflow.py
-system-integration tests/test_report_generate.py
 system-integration tests/attach-mcp-tgz.bats
 component tests/test_board_sync_workflow_copy.py
 component tests/test_cli_output_lines_match.py

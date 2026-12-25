@@ -339,7 +339,7 @@ async function generatePage(
 
   const included = await readIncludedReferences(
     { filename: entry.filename, text: referenceText, theme: theme.theme.name },
-    theme.lint.referencesDirectories,
+    references.directories,
     readReferenceText,
   )
   if (!included.ok) return failure(included.reason, included.detail)

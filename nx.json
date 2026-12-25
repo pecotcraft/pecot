@@ -95,6 +95,7 @@
       "{workspaceRoot}/libs/**/project.json",
       "{workspaceRoot}/libs/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
+      "{workspaceRoot}/.githooks/package.json",
       "{workspaceRoot}/plugins/*/package.json",
       "{workspaceRoot}/plugins/pecot-workflow/cli/package.json",
       "{workspaceRoot}/plugins/pecot-tools/cli/package.json",

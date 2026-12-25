@@ -239,7 +239,7 @@ function fieldNodeOf(out: Readonly<Output>, field: Readonly<ReadProjectField>): 
     id: field.nodeId ?? field.id,
     name: field.name,
     databaseId: Number(field.id),
-    ...field.dataType === 'SINGLE_SELECT' && { options: field.options.map(option => ({ id: option.id ?? stopWith(out, `the result of projects_list in reads.fields has no id for option ${option.name} of field ${field.name}`, 'github-mcp-shape'), name: option.name })) },
+    ...field.dataType === 'SINGLE_SELECT' && { options: field.options.map(option => ({ id: option.id, name: option.name })) },
   }
 }
 

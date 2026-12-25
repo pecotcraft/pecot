@@ -553,6 +553,8 @@ entries:
         when: '書き込みの権限が無いなどの理由で、`project_dir` を作成できませんでした。`detail` に対処の方法が入ります。'
       - kind: symlink-failed
         when: '`node_modules` のリンクを作成できませんでした。`detail` に対処の方法が入ります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: 'どの手順で失敗しても、既にある `project_dir` はそのまま残り、一時ディレクトリは消えます。`force` を `true` にしたときも同じです。'
@@ -734,6 +736,8 @@ entries:
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -822,6 +826,8 @@ entries:
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -954,7 +960,6 @@ entries:
         event: '結果の種類です。成功なら `slide.theme.done`、失敗なら `slide.theme.error` です。パスの引数を拒否したときは入りません。'
         theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
         declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。'
-        lint: 'デッキの lint に渡す入力です。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
@@ -964,6 +969,14 @@ entries:
     exit_status:
       - kind: invalid-path
         when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: dir-not-found
+        when: '`dir` がありません。'
+      - kind: not-a-directory
+        when: '`dir` がディレクトリではありません。'
+      - kind: not-slidev-project
+        when: '`dir` に `slides.md` がありません。Slidev のプロジェクトではありません。'
+      - kind: copy-failed
+        when: '`dir` を確認できませんでした。親がディレクトリでないか、読み取りの権限がありません。'
       - kind: theme-none
         when: 'Slidev のプロジェクトがテーマを参照していません。`detail` が、テーマの指定の方法を示します。'
       - kind: theme-unlinked
@@ -974,6 +987,8 @@ entries:
         when: 'テーマの宣言が、決まった形ではありません。'
       - kind: theme-unknown-rule
         when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: invalid-reference
+        when: 'テーマか Slidev のプロジェクトの `references/` に、YAML の誤りがあるレイアウトの仕様があります。`detail` に、誤りのあるファイルと対処の方法が入ります。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: default
@@ -989,22 +1004,7 @@ entries:
           dir: '/work/talk'
         note: 'テーマのフォント・フォントサイズ・レイアウトを受け取ります。'
     default_notes: {}
-    behaviors:
-      - id: PV-SLIDE-THEME-01
-        pattern: event
-        statement: '`dir` を渡して呼ぶと、参照するテーマの名前・宣言・レイアウト・カテゴリを結果の最上位に載せた成功の応答を返します'
-      - id: PV-SLIDE-THEME-02
-        pattern: ubiquitous
-        statement: '常に、ファイルを書き換えず、テーマを取得しません'
-      - id: PV-SLIDE-THEME-03
-        pattern: unwanted
-        statement: 'もし Slidev のプロジェクトがテーマを参照していないなら、`theme-none` の失敗を返します'
-      - id: PV-SLIDE-THEME-04
-        pattern: unwanted
-        statement: 'もしテーマが `node_modules` に張られていないなら、`theme-unlinked` の失敗を返し、`detail` で `slide_sync` の呼び出しを案内します'
-      - id: PV-SLIDE-THEME-05
-        pattern: unwanted
-        statement: 'もしテーマの宣言が決まった形でないなら、`theme-invalid-shape` の失敗を返します'
+    behaviors: []
 common_behaviors: []
 common_mcp_output:
   fields:

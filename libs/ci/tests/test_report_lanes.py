@@ -28,10 +28,12 @@ _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
 _TARGETS = _REPO / "libs/interface-spec/targets.json"
 
 _INCLUDED = [
+    "ci:test-features",
     "ci:test-lib",
     "ci:test-nx-affected",
     "ci:test-nx-cache",
     "ci:test-repo",
+    "githooks:test-features",
     "githooks:test-hooks",
     "interface-spec:test-docs",
     "interface-spec:test-features",
@@ -342,9 +344,9 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         matrix = json.loads(result.stdout)
         assert [job["lane"] for job in matrix] == _INCLUDED
         assert matrix[0] == {
-            "lane": "ci:test-lib",
-            "slug": "ci-test-lib",
-            "results": "libs/ci/test-results/test-lib/allure-results",
+            "lane": "ci:test-features",
+            "slug": "ci-test-features",
+            "results": "libs/ci/test-results/test-features/allure-results",
         }
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
 

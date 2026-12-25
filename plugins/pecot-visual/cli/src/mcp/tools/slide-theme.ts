@@ -3,13 +3,15 @@
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
+import { errorToReason } from '../../commands/slidev-project/lint.js'
 import {
-  errorToReason,
   executeSlideTheme,
   slideThemeDefaultDependencies,
 } from '../../commands/slidev-project/theme.js'
 import type { SlideThemeDependencies } from '../../commands/slidev-project/theme.js'
 import { failureKindOf } from '../../domain/_shared/failure-kind.js'
+import { assertProjectDirectory } from '../../domain/slidev-project/project-directory.js'
+import { hasSlidesMd, projectDirectoryExists } from '../../infra/slidev-project/fs.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolDefinition } from '../server.js'
 import { formatError, PATH_REJECTION_OUTPUT_SHAPE, toolOutputFields, WINDOWS_PATH_NOTE, withPresence } from './_shared.js'
@@ -58,17 +60,11 @@ const slideThemeShape = {
     drawio: z.strictObject({ panels: panelsOutput, markerLayouts: markerLayoutsOutput }),
   }).describe('Theme declaration with omitted items filled with defaults (success only)'),
   ...withPresence(LAYOUT_CATALOG_OUTPUT_SHAPE, 'success only'),
-  lint: z.strictObject({
-    referencesDirectories: z.array(z.string()).describe('Directories searched for reference yaml, in priority order'),
-    panels: panelsOutput,
-    markerLayouts: markerLayoutsOutput.describe('Layout names that have marker cells'),
-    rules: rulesOutput,
-  }).describe('Input passed to the deck lint (success only)'),
 }
 const slideThemeOutput = toolOutputFields(slideThemeShape, PATH_REJECTION_OUTPUT_SHAPE)
 
 /**
-`theme`（名前・指定・宣言の有無・root）、`declaration`、`layouts`、`categories`、`lint`、`warnings` を返す。
+`theme`（名前・指定・宣言の有無・root）、`declaration`、`layouts`、`categories`、`warnings` を返す。
 */
 export function slideThemeTool(
   buildDependencies: () => SlideThemeDependencies = slideThemeDefaultDependencies,
@@ -91,6 +87,7 @@ export function slideThemeTool(
       const { dir } = validated.input
 
       try {
+        await assertProjectDirectory(dir, { projectDirectoryExists, doesSlidesMdExist: hasSlidesMd })
         const { data } = await executeSlideTheme({ dir }, buildDependencies())
         return toCallToolResult({
           ok: true,
