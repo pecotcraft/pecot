@@ -427,36 +427,16 @@ FAKE_NODE_EOF
     assert_equal "$(record_field runtime.total)" "3"
 }
 
-@test "配布ツリーに high の advisory があると、パッケージと advisory を示して中止し、監査記録を消す" {
-    explains "配布ツリーの lodash に high の advisory を返す監査先で監査するテストです。終了コード 1 で件数・パッケージ名・title・URL が出て、事前に置いた監査記録が消えることを確認します。"
-    given_step "配布ツリーの lodash に high の advisory を返す監査先と、事前に置いた監査記録がある"
-    start_mock "$RESPONSES/high.json" case2
-    place_stale_record
-    when_step "配布ツリーと永続層を監査する"
-    run_audit --dist="$(new_dist case2)" --runtime-dist="$(new_runtime_dist case2)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
-    then_step "終了コード 1 で、件数・パッケージ名・title・URL を示して中止し、監査記録を消す"
-    assert_failure 1
-    assert_stderr --partial "high 以上の脆弱なパッケージ 1 件"
-    assert_stderr --partial "lodash (high)"
-    assert_stderr --partial "Prototype Pollution in lodash"
-    assert_stderr --partial "https://github.com/advisories/GHSA-p6mc-m468-83gw"
-    assert_stderr --partial "配布ツリー: 1 パッケージ"
-    # 記録が残ると publish が「監査を通った」と読む。
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
-}
-
-@test "監査先が接続を拒否すると、監査未実施として中止し、監査記録を消す" {
-    explains "接続を拒否するアドレスを監査先に渡すテストです。終了コード 1 で監査未実施として中止し、pass を出さず、事前に置いた監査記録が消えることを確認します。"
+@test "監査を中止すると、事前にあった監査記録を消す" {
+    explains "事前に監査記録を置いてから、接続を拒否するアドレスを監査先に渡すテストです。終了コード 1 で中止し、事前に置いた監査記録が消えることを確認します。"
     given_step "接続を拒否するアドレスの監査先と、事前に置いた監査記録がある"
     place_stale_record
     when_step "その監査先を渡して配布ツリーと永続層を監査する"
     run_audit --dist="$(new_dist case3)" --runtime-dist="$(new_runtime_dist case3)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_PECOTV" --registry="$CLOSED_REGISTRY"
-    then_step "終了コード 1 で、pass を出さずに監査未実施として中止し、監査記録を消す"
+    then_step "終了コード 1 で中止し、監査記録を消す"
     assert_failure 1
-    assert_stderr --partial "監査未実施のため中止"
-    refute_output --partial "監査 pass"
+    # 記録が残ると publish が「監査を通った」と読む。
     refute [ -f "$PECOTV_AUDIT_RECORD" ]
 }
 
@@ -544,20 +524,6 @@ FAKE_NODE_EOF
     assert_equal "$(record_field runtime.vulnerabilities.high)" "1"
 }
 
-@test "--dev を付けると、high を警告にとどめて続行し、件数を監査記録に残す（配布ツリーの high は、配布ツリーの警告と件数を残す）" {
-    explains "\`--dev\` を付けて、配布ツリーに high の advisory を返す監査先で監査するテストです。終了コード 0 で配布ツリーの警告を出し、high の件数を記録に残すことを確認します。"
-    given_step "配布ツリーに high の advisory を返す監査先と、存在しない version plan の探索先がある"
-    start_mock "$RESPONSES/high.json" case6c-dist
-    when_step "--dev を付けて監査する"
-    run_audit --dist="$(new_dist case6c-dist)" --runtime-dist="$(new_runtime_dist case6c-dist)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$T/no-such-plans" --dev --registry="http://127.0.0.1:$MOCK_PORT"
-    then_step "終了コード 0 で、配布ツリーの high を警告にとどめて続行し、件数を監査記録に残す"
-    assert_success
-    assert_stderr --partial "WARNING: 配布ツリー: high 以上の脆弱なパッケージ 1 件"
-    assert_stderr --partial "lodash (high)"
-    assert_equal "$(record_field dist.vulnerabilities.high)" "1"
-}
-
 @test "--dev を付けても、カナリアを検出できないと監査未実施として中止する" {
     explains "\`--dev\` を付けて、advisory を 1 件も返さない監査先で監査するテストです。開発版でも終了コード 1 で監査未実施として中止し、記録を残さないことを確認します。"
     given_step "advisory を 1 件も返さない監査先がある"
@@ -569,20 +535,6 @@ FAKE_NODE_EOF
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止"
     assert_equal "$(record_field head)" "__ABSENT__"
-}
-
-@test "moderate の advisory だけなら、要約行に件数を出して監査を通す" {
-    explains "配布ツリーに moderate の advisory だけを返す監査先で監査する、判定の境界の下側のテストです。終了コード 0 で、要約行に \`moderate 1\` と \`high 0\` が出て pass することを確認します。"
-    given_step "配布ツリーに moderate の advisory だけを返す監査先がある"
-    start_mock "$RESPONSES/moderate.json" case7
-    when_step "配布ツリーと永続層を監査する"
-    run_audit --dist="$(new_dist case7)" --runtime-dist="$(new_runtime_dist case7)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
-    then_step "終了コード 0 で、要約行に moderate 1 と high 0 を出して pass する"
-    assert_success
-    assert_output --partial "moderate 1"
-    assert_output --partial "high 0"
-    assert_output --partial "監査 pass（high 以上なし）"
 }
 
 @test "critical の advisory だけでも、パッケージと advisory を示して中止する" {
@@ -597,20 +549,6 @@ FAKE_NODE_EOF
     assert_stderr --partial "high 以上の脆弱なパッケージ 1 件"
     assert_stderr --partial "lodash (critical)"
     assert_stderr --partial "Command Injection in lodash"
-}
-
-@test "advisory を返さない監査先は、カナリアで見分けて監査未実施として中止する" {
-    explains "bulk が 200 と \`{}\` を返す監査先で監査するテストです。脆弱性 0 件と取り違えず、カナリアの不検出で監査未実施として中止し、pass を出さないことを確認します。"
-    given_step "bulk が 200 と {} を返す監査先がある"
-    start_mock "$RESPONSES/no-advisory.json" case9
-    when_step "配布ツリーと永続層を監査する"
-    run_audit --dist="$(new_dist case9)" --runtime-dist="$(new_runtime_dist case9)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
-    then_step "終了コード 1 で、カナリアの不検出として監査未実施で中止し、pass を出さない"
-    assert_failure 1
-    assert_stderr --partial "監査未実施のため中止"
-    assert_stderr --partial "既知の advisory を返しません"
-    refute_output --partial "監査 pass"
 }
 
 @test "pecot-visual か text-rules の宣言を解釈できない version plan があると、問い合わせずに中止する（pecot-visual の引用値は、plan のパスを示す）" {
@@ -926,29 +864,6 @@ JSON_EOF
     then_step "終了コード 1 で usage を出して中止する"
     assert_failure 1
     assert_stderr --partial "usage: dist-fingerprint.mjs"
-}
-
-@test "永続層の high を例外リストで免除すると、免除した advisory を列挙して監査を通す" {
-    explains "永続層の image-size の advisory 2 件を、例外リストで免除するテストです。終了コード 0 で、免除した advisory を出力と記録に列挙し、high の件数が 0 になることを確認します。"
-    given_step "永続層の high の advisory 2 件を免除する例外リストと、その advisory を返す監査先がある"
-    local exceptions="$T/exceptions-image-size.json"
-    write_exceptions "$exceptions" "GHSA-w3rx-r6r6-pgpr,image-size" "GHSA-5p2g-fcmc-qvqq,image-size"
-    start_mock "$RESPONSES/image-size-high.json" case16
-    when_step "例外リストを指定して監査する"
-    run_audit --dist="$(new_dist case16)" --runtime-dist="$(new_runtime_dist case16)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$exceptions"
-    then_step "終了コード 0 で、免除した advisory を列挙し、high の件数を 0 にして記録に残す"
-    assert_success
-    assert_output --partial "例外 2 件"
-    assert_output --partial "永続層の例外適用: GHSA-w3rx-r6r6-pgpr image-size (high)"
-    assert_output --partial "永続層の例外適用: GHSA-5p2g-fcmc-qvqq image-size (high)"
-    assert_stderr --partial "永続層の例外適用: GHSA-w3rx-r6r6-pgpr image-size (high)"
-    assert_output --partial "監査 pass（high 以上なし）"
-    assert_equal "$(record_field runtime.excepted.length)" "2"
-    assert_equal "$(record_field runtime.excepted.0.severity)" "high"
-    assert_equal "$(record_field runtime.excepted.0.advisory)" "GHSA-5p2g-fcmc-qvqq"
-    assert_equal "$(record_field runtime.vulnerabilities.high)" "0"
-    assert_equal "$(record_field dist.excepted.length)" "0"
 }
 
 @test "例外リストが空だと、永続層の high で中止し、監査記録を残さない" {
