@@ -92,7 +92,7 @@ User Story 1・2・4 は、同じカタログと同じパッケージで実現�
   - プレビューの前に `slide_lint` を実行し、違反が無くなるまで修正する。`references/*.yaml` を編集したときは `file_validate` を実行する
   - 決定のカードを表示するツールが無いときは、同じ質問と選択肢をメッセージに記載して、答えを待つ
 - [ ] T026 [US3] `assets/slidev/THEME.md` を `skills/v-slidev/references/theme-declaration.md` に移動し、`cli/src/infra/_shared/plugin-root.ts` の `themeGuidePath` を変更する。
-  テーマの宣言のエラーに、URI `skill://v-slidev/references/theme-declaration.md` も記載する。
+  `cli/src/domain/slidev-theme/declaration.ts` が返すテーマの宣言のエラーに、URI `skill://v-slidev/references/theme-declaration.md` も記載し、`THEME.md` と書いたコメントも変更する。
   `THEME.md` を参照する `project.json`・`cli/bin/publish-mcp-dist.sh`・`cli/bin/finalize-dist.mjs`・テスト・`libs/ci/tests/test_nx_task_cache.py`（リポジトリのルートからのパス）も変更する
 - [ ] T027 [US3] `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `minor` の version plan を追加する
 - [ ] T028 [US3] T018 のテストを実行し、合格することを確認する。quickstart の 3 の v-drawio と v-slidev を実行し、コマンドと出力、作成した図とスライドの画像を PR に記載する。
