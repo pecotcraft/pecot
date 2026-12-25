@@ -20,14 +20,7 @@ Feature は、製品ごとに 1 セット作成する。製品は、ほかと独
 - 製品が複数あれば、項目のファイル名を `<製品の名前>-<項目の英語の名前>.feature` にする
 - 製品が 1 つか複数かをリポから決められないときは、clarify で利用者に聞く
 
-項目は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章のものを使う。
-
-- 共通機能要件: `screen`（画面）・`form`（帳票）・`data`（データ）・`external-interface`（外部インタフェース）
-- 非機能要件（利用と構成）
-  - `usability-accessibility`・`system-architecture`・`scale`・`performance`・`reliability`・`scalability`
-  - `upward-compatibility`・`neutrality`・`continuity`・`information-security`・`runtime-environment`
-- 非機能要件（移行と運用）
-  - `data-management`・`test`・`migration`・`handover`・`training`・`operation`・`maintenance`
+項目と、項目ごとの定義は、[要件の項目の定義](requirement-items.md) にある。Rule を記載する項目は、名前の印象ではなく、この定義で決める。
 
 ### ファイルの形
 

@@ -58,7 +58,7 @@ Rule は、表の上の行から順に当てはめ、最初に当てはまった
 
 `.feature` は、Rule の対象の project の `features/` に配置します。1 つの Feature の Rule は、1 つの `.feature` に記載します。
 
-共通機能要件と非機能要件の項目は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章にある項目です。Rule をどの項目の Feature に記載するかは、DS-100 の項目の定義を読んで決定します。
+共通機能要件と非機能要件の項目は、デジタル庁の標準ガイドライン（DS-100）の第 3 編第 5 章にある項目です。Rule をどの項目の Feature に記載するかは、DS-100 の項目の定義を読んで決定します。定義は、`plugins/pecot-workflow/skills/w-active/references/requirement-items.md` にあります。
 
 ### 機能要件
 
