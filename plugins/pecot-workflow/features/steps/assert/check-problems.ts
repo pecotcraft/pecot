@@ -34,8 +34,13 @@ When(/^エージェントが、.+を指定して、`[a-z_]+_check` を呼び出�
   await callLines(this, input)
 })
 
-Then('結果の `isError` が `false` で、`problems` が空になる', function (this: World) {
+Then(/^結果の (?:`isError` が `false` で、)?`problems` が空になる$/u, function (this: World) {
   assert.deepEqual(checkedOf(this).problems, [])
+})
+
+Then(/^結果の `problems` が、`code` が `([^`]+)`(?:、`candidates` が `([^`]+)`)? の 1 件になる$/u, function (this: World, code: string, candidates: string | null) {
+  const expected = candidates === null ? [code] : [code, JSON.parse(candidates)]
+  assert.deepEqual(checkedOf(this).problems.map(problem => candidates === null ? [problem.code] : [problem.code, problem.candidates]), [expected])
 })
 
 // 1 件だけの problems の field と code を比べる
