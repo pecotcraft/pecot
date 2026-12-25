@@ -57,11 +57,15 @@ function rejecting(error: Readonly<Error>): FetchTheme {
 /**
 取得に成功したテーマの代わりに、宣言（pecot-theme.json）を指定の文字列で置いたディレクトリを返す port。
 */
-function themeWithDeclaration(declaration: string): FetchTheme {
+function themeWithDeclaration(declaration: string, references: Readonly<Record<string, string>> = {}): FetchTheme {
   const directory = temporaryRoot('fetched-theme')
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'slidev-theme-unit' }))
   writeFileSync(path.join(directory, 'pecot-theme.json'), declaration)
+  for (const [name, text] of Object.entries(references)) {
+    mkdirSync(path.join(directory, 'references'), { recursive: true })
+    writeFileSync(path.join(directory, 'references', name), text)
+  }
   return vi.fn<FetchTheme>().mockResolvedValue({ name: 'slidev-theme-unit', directory, reused: false })
 }
 
@@ -172,6 +176,23 @@ describe('slide create の失敗', () => {
       expect(payload.reason).toBe('theme-unknown-rule')
       expect(payload.detail).toContain('lint.rules')
       expect(payload.detail).toContain('no-such-plugin/no-such-rule')
+      expect(existsSync(projectDirectory)).toBe(false)
+    })
+  })
+
+  it('テーマのレイアウトの仕様に yaml の誤りがある場合は、invalid-reference として、テーマの元のファイルの修正を案内する', async () => {
+    await explains('テーマのレイアウトの仕様の誤りのテストです。`references/sales.yaml` に構文の誤りがある場合に、`reason` が `invalid-reference` で、テーマの元のファイルの修正を案内し、生成先を作成しないことを確認します。')
+    const { projectDirectory, fetchTheme } = givenStepSync('生成先と、構文の誤った references/sales.yaml を持つテーマがある', () => ({
+      projectDirectory: temporaryRoot('talk'),
+      fetchTheme: themeWithDeclaration(JSON.stringify({ schema: 1 }), { 'sales.yaml': 'layout: sales\ndescription: "sales\n' }),
+    }))
+    const payload = await whenStep('create を実行して失敗の reason と文言を受け取る', async () => {
+      const { payload } = await runFailing(projectDirectory, dependenciesWith(fetchTheme))
+      return payload
+    })
+    thenStepSync('invalid-reference の reason と、テーマの元のファイルの修正の案内を返し、生成先を作成しない', () => {
+      expect(payload.reason).toBe('invalid-reference')
+      expect(payload.detail).toContain('correct references/sales.yaml in the source of theme slidev-theme-unit, not in node_modules')
       expect(existsSync(projectDirectory)).toBe(false)
     })
   })

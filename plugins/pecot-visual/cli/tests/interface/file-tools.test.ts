@@ -259,6 +259,23 @@ describe('file_lint', () => {
     })
   })
 
+  it('レイアウトの仕様に yaml の誤りがあると、テーマの宣言の問題とは言わずに、誤りのあるファイルを通知する', async () => {
+    await explains('フックが呼ぶ `file_lint` の、レイアウトの仕様を読み取れない場合のテストです。`references/sales.yaml` に構文の誤りがあるときに、`invalid-reference` の理由とファイルのパスを通知することを確認します。')
+    const project = await givenStep('Slidev のプロジェクトがある', () => createProjectDirectory(workDirectory('invalid-reference'), 'talk'))
+    const page = givenStepSync('references/sales.yaml の引用符が閉じておらず、ページが書かれている', () => {
+      writeFile(path.join(project, 'references', 'sales.yaml'), 'layout: sales\ndescription: "sales\n')
+      return writePage(project, 'cover.md', ['layout: plain', 'heading: 見出し'])
+    })
+
+    const notice = await whenStep('ページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
+
+    thenStepSync('通知が invalid-reference の理由とファイルのパスを含む', () => {
+      expect(notice).toContain('The layout references could not be read (reason: invalid-reference).')
+      expect(notice).toContain(path.join('references', 'sales.yaml'))
+      expect(notice).not.toContain('The theme declaration could not be read')
+    })
+  })
+
   it('eslint が base path の外と判定すると、lint を飛ばしたことを返す', async () => {
     await explains('フックが呼ぶ `file_lint` の、`eslint` が対象をlint しなかった場合のテストです。`eslint` が基準のパスの外と判定したときに、lint を省略したことを通知することを確認します。')
     const page = givenStepSync('eslint が base path の外と答える状態で、ページが書かれている', () => {

@@ -503,7 +503,7 @@
     {
       "id": "PW-ISSUE-CHECK",
       "name": "issue_check",
-      "description": "Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, pecot-lane, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "issue_check"
@@ -554,15 +554,11 @@
                       "issue"
                     ]
                   },
-                  "description": "With create only: prerequisites to write with issue_dependency_write after the create"
+                  "description": "Prerequisites to write with issue_dependency_write after the create"
                 },
                 "body": {
                   "type": "string",
                   "description": "Same as issue_write"
-                },
-                "duplicate_of": {
-                  "type": "integer",
-                  "description": "With update only: same as issue_write"
                 },
                 "issue_fields": {
                   "type": "array",
@@ -591,6 +587,10 @@
                           {
                             "type": "number",
                             "description": "Value of a number field"
+                          },
+                          {
+                            "type": "boolean",
+                            "description": "Same as issue_write"
                           }
                         ],
                         "description": "Value of a text, number or date field"
@@ -602,14 +602,9 @@
                   },
                   "description": "Same as issue_write"
                 },
-                "issue_number": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "description": "With update only: the Issue to rewrite"
-                },
                 "key": {
                   "type": "string",
-                  "description": "With a batch create: the name blocked_by and {{issue:key}} of later Issues use for this one"
+                  "description": "In a batch: the name blocked_by and {{issue:key}} of later Issues use for this one"
                 },
                 "kind": {
                   "type": "string",
@@ -643,11 +638,11 @@
                 },
                 "parent_owner": {
                   "type": "string",
-                  "description": "Owner of the repository of the parent Epic"
+                  "description": "Owner of the repository of the parent Epic; omit with parent_repo when it is in owner/repo"
                 },
                 "parent_repo": {
                   "type": "string",
-                  "description": "Name of the repository of the parent Epic"
+                  "description": "Name of the repository of the parent Epic; omit with parent_owner when it is in owner/repo"
                 },
                 "project_fields": {
                   "type": "array",
@@ -690,14 +685,6 @@
                   "type": "string",
                   "description": "Name of the repository to write to"
                 },
-                "state": {
-                  "type": "string",
-                  "description": "With update only: same as issue_write"
-                },
-                "state_reason": {
-                  "type": "string",
-                  "description": "With update only: same as issue_write"
-                },
                 "title": {
                   "type": "string",
                   "description": "Same as issue_write"
@@ -728,10 +715,9 @@
           "method": {
             "type": "string",
             "enum": [
-              "create",
-              "update"
+              "create"
             ],
-            "description": "create before issue_write with method create (several Issues for a batch, in the order to write), update before issue_write with method update (one Issue)"
+            "description": "create, before issue_write with method create (several Issues for a batch, in the order to write)"
           },
           "project": {
             "type": "string",
@@ -740,15 +726,6 @@
           "reads": {
             "type": "object",
             "properties": {
-              "collaborators": {
-                "description": "Result of list_repository_collaborators for the repository of the Issues"
-              },
-              "issue_fields": {
-                "description": "Result of list_issue_fields for the repository of the Issues"
-              },
-              "issue_types": {
-                "description": "Result of list_issue_types for the owner of the repository"
-              },
               "issues": {
                 "type": "array",
                 "items": {},
@@ -841,7 +818,7 @@
               "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
             },
             "plan": {
-              "description": "With create: how each Issue proceeds, in the order given",
+              "description": "How each Issue proceeds, in the order given",
               "type": "array",
               "items": {
                 "type": "object",
@@ -1135,7 +1112,7 @@
               "type": "string"
             },
             "body": {
-              "description": "Body of the waiting Issue with the line of the prerequisite added to or removed from the Waits for merge section; write it with issue_check (method update) and issue_write (method update). Omitted when the body stays",
+              "description": "Body of the waiting Issue with the line of the prerequisite added to or removed from the Waits for merge section; write it with issue_write (method update). Omitted when the body stays",
               "type": "string"
             },
             "kind": {

@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import posixpath
+import secrets
 import shutil
 import subprocess
 import sys
@@ -592,6 +593,21 @@ def _failed(opts: PublishOptions, *details: str) -> PublishResult:
     return PublishResult(1, "\n".join(lines) + "\n", False)
 
 
+def log_link_problems(problems: list[str]) -> None:
+    """切れているリンクを job のログ（標準エラー出力）に出す。概要（標準出力）にも同じ内容を出す。
+
+    文には保管した側のパスとリンクが入るので、ワークフローのコマンドとして実行されないようにする。
+    """
+    token = secrets.token_hex(16)
+    lines = [
+        "側の間のリンクが切れているので、保管しません:",
+        f"::stop-commands::{token}",
+        *(f"- {' '.join(problem.split())}" for problem in problems),
+        f"::{token}::",
+    ]
+    print("\n".join(lines), file=sys.stderr, flush=True)
+
+
 def publish(opts: PublishOptions, before_push: Callable[[], None] | None = None) -> PublishResult:
     """pages-store を差し替え、変わったときだけ push する。"""
     if opts.side not in SIDES:
@@ -660,6 +676,7 @@ def publish(opts: PublishOptions, before_push: Callable[[], None] | None = None)
         if problems:
             lines.append("- 側の間のリンクが切れているので push しません")
             lines.extend(f"  - {p}" for p in problems)
+            log_link_problems(problems)
             return PublishResult(1, "\n".join(lines) + "\n", False)
         warning = size_warning(store)
 

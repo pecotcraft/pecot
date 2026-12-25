@@ -10,6 +10,7 @@ import type { World } from '@cucumber/cucumber'
 
 import { assetPath, createRepository, ghCalls, git, ORIGIN_SLUG, pluginVersion, resultOf, runCommandLine, stateOf, TOOLS_PATH } from './mcp-release-repository.ts'
 
+const INDENT = ' '.repeat(4)
 const CHANGED_FILE = `${TOOLS_PATH}/cli/docs/mcp-dist-README.md`
 
 function packageName(world: World): string {
@@ -22,8 +23,9 @@ function listedFiles(world: World): readonly string[] {
   const start = lines.findIndex(line => line.startsWith('==> tgz の中身'))
   assert.notEqual(start, -1, resultOf(world).output)
   const files: string[] = []
-  for (const line of lines.slice(start + 1)) {
-    if (!line.startsWith('    ')) break
+  const listed = lines.slice(start + 1)
+  for (const line of listed) {
+    if (!line.startsWith(INDENT)) break
     files.push(line.trim())
   }
   return files
@@ -80,7 +82,10 @@ When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/pecot-tools\/cli\/bin\/
 Then(/^Release に `([^`]+)` が添付される$/, function (this: World, name: string) {
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
   const upload = ghCalls(this).find(call => call.startsWith('release upload'))
-  assert.match(upload ?? '', new RegExp(`^release upload \\S+ /\\S*/${name.replaceAll('.', String.raw`\.`)} --clobber -R ${ORIGIN_SLUG}$`))
+  const [tag, file, ...options] = (upload ?? '').split(' ').slice(2)
+  assert.equal(tag, `pecot-tools-v${pluginVersion(this)}`)
+  assert.ok(file !== undefined && path.isAbsolute(file) && path.basename(file) === name, upload)
+  assert.deepEqual(options, ['--clobber', '-R', ORIGIN_SLUG])
   const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8' }).split('\n')
   assert.ok(files.includes('package/package.json'), files.join('\n'))
 })

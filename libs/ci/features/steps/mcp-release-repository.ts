@@ -37,8 +37,9 @@ const states = new WeakMap<World, ReleaseState>()
 export function stateOf(world: World): ReleaseState {
   const existing = states.get(world)
   if (existing !== undefined) return existing
+  const temporary = mkdtempSync(path.join(tmpdir(), 'ci-features-mcp-release-'))
   const created: ReleaseState = {
-    root: realpathSync(mkdtempSync(path.join(tmpdir(), 'ci-features-mcp-release-'))),
+    root: realpathSync(temporary),
     repository: '',
     ghDirectory: '',
     isReleaseMissing: false,
@@ -176,7 +177,8 @@ export function createRepository(world: World, version: string | undefined): voi
 }
 
 export function pluginVersion(world: World): string {
-  return String(readJson(path.join(stateOf(world).repository, TOOLS_PATH, '.claude-plugin/plugin.json'))['version'])
+  const manifest = readJson(path.join(stateOf(world).repository, TOOLS_PATH, '.claude-plugin/plugin.json'))
+  return String(manifest['version'])
 }
 
 // Scenario の間で共有する npm のキャッシュ。同じ依存の tarball の情報を、Scenario ごとに取得し直さない
@@ -200,7 +202,7 @@ export function runCommandLine(world: World, commandLine: string): CommandResult
       REAL_NPM: findCommand('npm'),
       NPM_SHARED_CACHE: sharedNpmCache(),
       GH_TEST_DOUBLE_DIR: state.ghDirectory,
-      ...(state.isReleaseMissing ? { GH_TEST_DOUBLE_NO_RELEASE: '1' } : {}),
+      GH_TEST_DOUBLE_NO_RELEASE: state.isReleaseMissing ? '1' : '',
     },
   })
   if (result.error !== undefined) throw result.error

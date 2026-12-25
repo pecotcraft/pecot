@@ -1,0 +1,97 @@
+Feature: 外部インタフェース
+
+  @req-ci-external-interface-001
+  Rule: main に無い commit を、リリースと、公開サイトのリリース版・開発版の対象にしない
+
+    @system-integration
+    Scenario: 本番のリリースで main に無い commit の SHA を指定すると、リリースせずに失敗する
+      Given 開発者が、`sha` に、origin の main に無い commit の完全な SHA を指定している
+      When 開発者が、`release.yml` を本番で実行する
+        """
+        {"dry-run": false, "sha": "$SHA"}
+        """
+      Then `sha` の確認が失敗し、リリースが実行されない
+
+    @system-integration
+    Scenario: main に無い commit の開発版は、保管しない
+      Given 保管用のブランチに、main の commit の開発版が保管されている
+      And 別の開発版の commit が、main から分岐したブランチにだけある
+      When `pages-deploy.yml` が、その開発版を受け取る
+        """
+        {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$TOPIC"}}
+        """
+      Then 開発版の commit が main の祖先でないことが、概要に表示される
+      And 保管用のブランチの内容が変わらない
+
+    @system-integration
+    Scenario: リリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する
+      Given プラグイン `a` の最新のタグが、main から分岐したブランチの commit を指している
+      When `pages-build.yml` が、リリース版の定義書の内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
+        """
+      Then 終了コード 1 で終了し、タグの名前と commit が表示される
+
+  @req-ci-external-interface-002
+  Rule: リリースのコミットの main への反映と公開サイトの更新は、同時に追加されたほかの変更を上書きしない
+
+    @system-integration
+    Scenario: リリースの実行中に main へ commit が追加されていると、main とリリースのコミットをマージして反映する
+      Given リリースのコミットの作成の後に、origin の main に commit が 1 件追加されている
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then origin の main の先頭がマージのコミットになり、その親が、追加された commit とリリースのコミットになる
+
+    @system-integration
+    Scenario: push の直前に main へ commit が追加されると、リリースのコミットの反映をやり直す
+      Given `release.yml` が main を取得した後、push する前に、origin の main に commit が 1 件追加される
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then origin の main の先頭がマージのコミットになり、その親に、追加された commit が含まれる
+
+    @system-integration
+    Scenario: push の直前に PR のプレビューが追加されても、開発版と PR のプレビューを両方とも保管する
+      Given `pages-deploy.yml` が保管用のブランチを取得した後、push する前に、別の保管が PR #9 のプレビューを保管する
+      When `pages-deploy.yml` が、開発版の定義書を保管する
+        """
+        {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$C1"}}
+        """
+      Then 保管用のブランチに、PR #9 のプレビューと新しい開発版の両方がある
+
+  @req-ci-external-interface-003
+  Rule: リリース版の定義書とテストレポートは、プラグインと pecot-actions ごとに、正式版の最新のバージョンのタグの commit から作成する
+
+    @system-integration
+    Scenario: 正式版とプレリリースのタグがあると、正式版の最新のバージョンのタグを選択する
+      Given プラグイン `a` に、タグ `a-v1.9.0` と `a-v2.0.0-rc.1` がある
+      And プラグイン `b` に、タグ `b-v0.1.0` と `b-v0.2.0` がある
+      When `pages-build.yml` が、リリース版の定義書の内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
+        """
+      Then `a` は `a-v1.9.0`、`b` は `b-v0.2.0` の commit の内容になる
+
+    @system-integration
+    Scenario: タグの形式が <名前>/v<バージョン> のものは、その形式のタグだけから選択する
+      Given `acts` のタグの形式が、`acts/v<バージョン>` に設定されている
+      And タグ `acts/v1.0.0` と `acts-v9.0.0` がある
+      When `pages-build.yml` が、リリース版の定義書の内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
+        """
+      Then `acts` は `acts/v1.0.0` の commit の内容になる
+
+    @system-integration
+    Scenario: リリース版のテストレポートのテストスイートは、タグの commit の report-lanes.json で決定する
+      Given プラグイン `a` の最新のタグの commit に、`report-lanes.json` がある
+      And プラグイン `b` の最新のタグの commit には、`report-lanes.json` が無い
+      When `test-report.yml` が、リリース版のテストレポートのテストスイートを決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main --report release
+        """
+      Then `a` のテストスイートが、タグの commit の `report-lanes.json` のとおりになる
+      And `b` が、テストレポートに含めないプラグインとして出力される

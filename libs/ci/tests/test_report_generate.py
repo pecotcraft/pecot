@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/test_report"))
 
 import generate  # noqa: E402
+import git_double  # noqa: E402
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
@@ -1013,30 +1014,42 @@ def test_dev_sources_use_the_current_lanes(root: Path, tmp_path: Path) -> None:
         assert lanes_at.calls == []
 
 
+def _git_responds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, responses: dict[str, dict[str, object]]
+) -> None:
+    """git のテストダブルを PATH の先頭に配置し、引数の行ごとの応答を設定する。"""
+    for name, value in git_double.install(tmp_path, responses).items():
+        monkeypatch.setenv(name, value)
+
+
 @allure.title("git から、コミットの report-lanes.json を読み、無いコミットは読めないと伝える")
 def test_git_lanes_at_reads_the_file_of_a_commit(
-    git_repo: Callable[..., Path], git: Callable[..., subprocess.CompletedProcess]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`git_lanes_at` のテストです。`report-lanes.json` を置いたコミットからはその中身を読み、置く前のコミットでは、7 桁のコミットを含む `InputError` が発生することを確認します。"""
-    with given_step("report-lanes.json の無いコミットと、あるコミットがある"):
-        repo = git_repo()
-        git(repo, "commit", "-q", "--allow-empty", "-m", "空")
-        before = git(repo, "rev-parse", "HEAD").stdout.strip()
-        path = repo / generate.LANES_IN_REPO
-        path.parent.mkdir(parents=True)
-        path.write_text(json.dumps(_LANES), encoding="utf-8")
-        git(repo, "add", ".")
-        git(repo, "commit", "-q", "-m", "表")
-        after = git(repo, "rev-parse", "HEAD").stdout.strip()
+    """`git_lanes_at` のテストです。`git show` が中身を返すコミットからは `report-lanes.json` を読みます。`git show` が失敗するコミットでは、7 桁のコミットを含む `InputError` が発生することを確認します。"""
+    with given_step("コミットごとに `git show` の結果を応答する git のテストダブルがある"):
+        _git_responds(
+            tmp_path,
+            monkeypatch,
+            {
+                f"show {SHA_A}:{generate.LANES_IN_REPO}": {"stdout": json.dumps(_LANES)},
+                f"show {SHA_B}:{generate.LANES_IN_REPO}": {
+                    "code": 128,
+                    "stderr": "fatal: path does not exist\n",
+                },
+            },
+        )
 
     with when_step("それぞれのコミットから report-lanes.json を読む"):
-        lanes = generate.git_lanes_at(repo, after)
+        lanes = generate.git_lanes_at(tmp_path, SHA_A)
         with pytest.raises(generate.InputError) as raised:
-            generate.git_lanes_at(repo, before)
+            generate.git_lanes_at(tmp_path, SHA_B)
 
     with then_step("あるコミットは中身を返し、無いコミットは読めないと伝える"):
-        assert lanes == _LANES
-        assert re.search(f"{before[:7]} の report-lanes.json を読めません", str(raised.value))
+        assert (lanes, str(raised.value)) == (
+            _LANES,
+            f"{SHA_B[:7]} の report-lanes.json を読めません: fatal: path does not exist",
+        )
 
 
 @allure.title(
@@ -1143,34 +1156,26 @@ def test_dev_sources_refuse_history(
         assert "開発版の材料には --history を渡せません" in capsys.readouterr().err
 
 
-@allure.title("`git_is_ancestor` は、HEAD の祖先のコミットだけを祖先とする")
-def test_git_is_ancestor_follows_head(
-    git_repo: Callable[..., Path],
-    git: Callable[..., Any],
-    git_rev_parse: Callable[..., str],
-) -> None:
-    """main の 2 つのコミットと、ほかのブランチのコミットを持つ git のリポで、`git_is_ancestor` を呼んだテストです。HEAD とその親は祖先で、ほかのブランチのコミットと存在しないコミットは祖先でないことを確認します。"""
-    with given_step("main の 2 つのコミットと、ほかのブランチのコミットがある"):
-        repo = git_repo(initial_branch="main")
-        git(repo, "commit", "-q", "--allow-empty", "-m", "c1")
-        first = git_rev_parse(repo)
-        git(repo, "checkout", "-q", "-b", "topic")
-        git(repo, "commit", "-q", "--allow-empty", "-m", "topic")
-        topic = git_rev_parse(repo)
-        git(repo, "checkout", "-q", "main")
-        git(repo, "commit", "-q", "--allow-empty", "-m", "c2")
-        head = git_rev_parse(repo)
+@allure.title("`git_is_ancestor` は、git が終了コード 0 で終了したコミットだけを祖先とする")
+def test_git_is_ancestor_follows_head(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`git merge-base --is-ancestor` の終了コードが 0・1・128 のコミットで、`git_is_ancestor` を呼んだテストです。終了コード 0 のコミットだけを祖先とし、祖先でないコミットと存在しないコミットは祖先としないことを確認します。"""
+    with given_step("コミットごとに終了コード 0・1・128 を応答する git のテストダブルがある"):
+        topic, unknown = "d" * 40, "c" * 40
+        _git_responds(
+            tmp_path,
+            monkeypatch,
+            {
+                f"merge-base --is-ancestor {SHA_A} HEAD": {"code": 0},
+                f"merge-base --is-ancestor {topic} HEAD": {"code": 1},
+                f"merge-base --is-ancestor {unknown} HEAD": {"code": 128},
+            },
+        )
 
     with when_step("それぞれのコミットが HEAD の祖先かを判定する"):
-        results = [
-            generate.git_is_ancestor(repo, head),
-            generate.git_is_ancestor(repo, first),
-            generate.git_is_ancestor(repo, topic),
-            generate.git_is_ancestor(repo, "c" * 40),
-        ]
+        results = [generate.git_is_ancestor(tmp_path, sha) for sha in (SHA_A, topic, unknown)]
 
-    with then_step("HEAD とその親は祖先で、ほかのブランチと存在しないコミットは祖先でない"):
-        assert results == [True, True, False, False]
+    with then_step("終了コード 0 のコミットだけを祖先とする"):
+        assert results == [True, False, False]
 
 
 # --- レポートの変数 ---

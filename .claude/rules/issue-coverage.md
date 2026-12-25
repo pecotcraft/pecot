@@ -28,8 +28,7 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 
 | `status` | 鍵 | 書くもの |
 |:---|:---|:---|
-| `supported` | `handler` | 値を書く `libs/workflow-core/src/domain/attributes.ts` の `ATTRIBUTE_HANDLERS` の鍵 |
-| `supported` | `tool` | 属性でなく、ツールが書く項目（題・本文・状態・parent・blocked_by など）の MCP のツール名 |
+| `supported` | `tool` | 項目を書く前に通すチェックのツールか、項目を書くツールの、MCP のツール名 |
 | `excluded` | `reason` | 外す理由。preview・GitHub が計算する・pecot の流れの外 など |
 
 ## 写しを作り直す
@@ -69,11 +68,11 @@ Tracker ができたら、「写しを作り直す」の手順で写しを作り
 
 | メッセージ | 直し方 |
 |:---|:---|
-| `not in issue-coverage.yaml` | 担保の一覧に足します。扱うなら `handler` か `tool` を、外すなら `reason` を書きます。扱うのに受け持つ処理が無ければ、`ATTRIBUTE_HANDLERS` の kind かツールを作ってから足します |
+| `not in issue-coverage.yaml` | 担保の一覧に足します。扱うなら `tool` を、外すなら `reason` を書きます。扱うのに受け持つツールが無ければ、ツールを作ってから足します |
 | `not in github-issue-surface.json` | GitHub が項目を消しています。担保の一覧から外し、その項目を扱う処理が残っていれば直します |
-| `supported needs exactly one of handler or tool` | `handler` と `tool` のどちらか 1 つだけを書きます |
-| `handler ... is not in ATTRIBUTE_HANDLERS`・`tool ... is not an MCP tool of TOOLS` | 名前を直すか、消えた処理の代わりを書きます |
+| `supported needs a tool` | 扱う項目に `tool` を書きます |
+| `tool ... is not an MCP tool of TOOLS` | 名前を直すか、消えた処理の代わりを書きます |
 | `excluded needs a reason` | 外す理由を書きます |
-| `excluded must not have handler or tool` | 外す項目から `handler`・`tool` を消します。扱うなら `status` を `supported` にします |
+| `excluded must not have a tool` | 外す項目から `tool` を消します。扱うなら `status` を `supported` にします |
 | `supported must not have a reason` | 扱う項目から `reason` を消します。外すなら `status` を `excluded` にします |
 | `listed more than once` | 重なった項目を 1 つにします |

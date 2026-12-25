@@ -212,6 +212,7 @@ async function generateProject(
     themeRoot: fetched.directory,
     projectDirectory: projectAbsolute,
     referencesDirectory: declaration.layouts.references,
+    themeName: fetched.name,
   })
   const vocabulary = await readLayoutCategories(files, references.directories)
   const catalog = buildLayoutCatalog(references, vocabulary.categories)

@@ -1,4 +1,4 @@
-"""pytest で動かす project（githooks・ci）のテストスイートの振り分けを確かめる。
+"""pytest で動かす project（githooks・ci）のテストスイートの振り分けを確かめる。Cucumber.js で実行する `test-features` は対象外。
 
 tests/ の全テストが、ちょうど 1 本のテストスイートの command に載っていることを見る。
 載っていないテストは CI で動かず、2 本に載るテストは二重に動く。
@@ -26,7 +26,7 @@ _LANES = {
     f"{directory}:{name}": target
     for directory, project in _PROJECTS.items()
     for name, target in project["targets"].items()
-    if name == "test" or name.startswith("test-")
+    if name.startswith("test-") and name != "test-features"
 }
 
 

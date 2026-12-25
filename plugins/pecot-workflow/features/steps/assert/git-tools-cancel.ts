@@ -69,16 +69,31 @@ function snapshotOf(sandbox: Sandbox): string {
   return JSON.stringify({ branches: git(sandbox, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads']), files })
 }
 
+// プロセスは、存在を確かめた直後にも終了する。/proc のファイルを開く前の終了は ENOENT、開いた後の終了と kill は ESRCH になる
+function ifRunning<T>(operation: () => T): T | undefined {
+  try {
+    return operation()
+  }
+  catch (error: unknown) {
+    if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ESRCH')) return undefined
+    throw error
+  }
+}
+
 function processStat(pid: number): { readonly state: string, readonly parent: number } | undefined {
-  const file = `/proc/${String(pid)}/stat`
-  if (!existsSync(file)) return undefined
-  const [state = '', parent = ''] = readFileSync(file, 'utf8').replace(/^.*\) /su, '').split(' ', 2)
+  const stat = ifRunning(() => readFileSync(`/proc/${String(pid)}/stat`, 'utf8'))
+  if (stat === undefined) return undefined
+  const [state = '', parent = ''] = stat.replace(/^.*\) /su, '').split(' ', 2)
   return { state, parent: Number(parent) }
 }
 
 function isAlive(pid: number): boolean {
   const stat = processStat(pid)
   return stat !== undefined && stat.state !== 'Z'
+}
+
+function killIfAlive(pid: number): void {
+  if (isAlive(pid)) ifRunning(() => process.kill(pid, 'SIGKILL'))
 }
 
 async function didBecome(isDone: () => boolean, milliseconds: number): Promise<boolean> {
@@ -155,9 +170,7 @@ async function startCall(world: World, tool: string): Promise<void> {
   if (!isWaiting || transport.pid === null) throw new Error(`${tool} が remote に接続していない`)
   const pids = chainOf(Number(readFileSync(pidFile, 'utf8')), transport.pid)
   cleanupOf(world).closers.push(() => {
-    for (const pid of pids) {
-      if (isAlive(pid)) process.kill(pid, 'SIGKILL')
-    }
+    for (const pid of pids) killIfAlive(pid)
   })
   const [id] = sent
   if (id === undefined) throw new Error('tools/call を送っていない')

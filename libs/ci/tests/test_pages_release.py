@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -15,6 +14,7 @@ from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import git_double  # noqa: E402
 from attach import read_output, run_attached  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -374,35 +374,22 @@ def test_from_json_accepts_sources_without_lanes() -> None:
         )
 
 
-# --- CLI（一時の git リポ） ---
-
-
-def _git(repo: Path, *args: str) -> str:
-    return run_attached(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
-    ).stdout.strip()
-
-
-def _commit(repo: Path, files: dict[str, str], message: str) -> str:
-    for name, text in files.items():
-        path = repo / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", message)
-    return _git(repo, "rev-parse", "HEAD")
+# --- CLI と git のリーダー（git はテストダブル） ---
 
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
-    _git(repo, "init", "-q", "-b", "main")
-    _git(repo, "config", "user.email", "t@example.com")
-    _git(repo, "config", "user.name", "t")
-    _git(repo, "config", "commit.gpgsign", "false")
-    _git(repo, "config", "tag.gpgsign", "false")
     return repo
+
+
+def _git_responds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, responses: dict[str, dict[str, object]]
+) -> None:
+    """git のテストダブルを PATH の先頭に配置し、引数の行ごとの応答を設定する。"""
+    for name, value in git_double.install(tmp_path, responses).items():
+        monkeypatch.setenv(name, value)
 
 
 def _run_cli(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -414,85 +401,19 @@ def _run_cli(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@allure.title("CLI は、git のタグから各単位の最新の版と骨組みを決めて出力する")
-def test_cli_resolves_from_git_tags(repo: Path, tmp_path: Path) -> None:
-    """一時の git リポジトリに、2 つの単位のタグを付けて `release_sources.py` を実行する場合のテストです。標準出力が `tags`、`commits`、`skeleton` だけの 1 行の JSON で、`--record` のファイルも同じ内容になることを確認します。"""
-    with given_step("2 つの単位のタグを打った git のリポジトリがある"):
-        first = _commit(repo, _plain_units("a", "b"), "first")
-        _git(repo, "tag", "a-v1.9.0")
-        _git(repo, "tag", "b-v0.1.0")
-        second = _commit(repo, {"plugins/b/x.txt": "x"}, "second")
-        _git(repo, "tag", "-a", "-m", "b", "b-v0.2.0")
-        _git(repo, "tag", "a-v2.0.0-rc.1")
-        record = tmp_path / "out/release-sources.json"
-    with when_step("--record を付けて release_sources.py を実行する"):
-        result = _run_cli(repo, "--record", str(record))
-    with then_step(
-        "tags・commits・skeleton だけの 1 行の JSON を出力し、記録のファイルも同じ内容になる"
-    ):
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.count("\n") == 1
-        expected = {
-            "tags": {"a": "a-v1.9.0", "b": "b-v0.2.0"},
-            "commits": {"a": first, "b": second},
-            "skeleton": second,
-        }
-        # 標準出力は tags・commits・skeleton だけで、テストスイートの一覧を持たない。
-        assert json.loads(result.stdout) == expected
-        assert json.loads(read_output(record)) == expected
-
-
-@allure.title("CLI は、nx.json のグループのタグの形が /v の単位を、その形のタグから決める")
-def test_cli_resolves_slash_v_tags_of_a_unit(repo: Path) -> None:
-    """`root` が `actions` で、タグの形が `{releaseGroupName}/v{version}` の単位を持つ一時の git リポジトリのテストです。`/v` のタグから最新を選び、同じ名前の `-v` のタグは選ばないことを確認します。"""
-    with given_step("タグの形が /v の単位と、-v の単位を持つ git のリポジトリがある"):
-        files = _unit_files(
-            {"acts": {"root": "actions"}, "b": {}},
-            {"acts": _group("acts", "{releaseGroupName}/v{version}"), "b": _group("b")},
-        )
-        first = _commit(repo, files, "first")
-        _git(repo, "tag", "acts/v1.0.0")
-        _git(repo, "tag", "b-v1.0.0")
-        _commit(repo, {"actions/x.txt": "x"}, "second")
-        _git(repo, "tag", "acts-v9.0.0")
-        _git(repo, "tag", "acts/v1.1.0-rc.1")
-    with when_step("release_sources.py を実行する"):
-        result = _run_cli(repo)
-    with then_step("/v のタグから最新を選び、同じ名前の -v のタグは選ばない"):
-        assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {
-            "tags": {"acts": "acts/v1.0.0", "b": "b-v1.0.0"},
-            "commits": {"acts": first, "b": first},
-            "skeleton": first,
-        }
-
-
 @allure.title("CLI は、単位のリリースのグループが nx.json に存在しないと、終了コード 1 で終わる")
-def test_cli_fails_when_unit_has_no_release_group(repo: Path) -> None:
-    """`targets.json` の単位 `b` と同じ名前のグループが、`nx.json` に存在しない一時の git リポジトリのテストです。終了コード 1 で終わり、グループが存在しない旨を標準エラーに出力することを確認します。"""
-    with given_step("単位 b のリリースのグループが nx.json に無い git のリポジトリがある"):
-        _commit(repo, _unit_files({"a": {}, "b": {}}, {"a": _group("a")}), "first")
-        _git(repo, "tag", "a-v1.0.0")
+def test_cli_fails_when_unit_has_no_release_group(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`targets.json` の単位 `b` と同じ名前のグループが、`nx.json` に存在しないリポジトリのテストです。終了コード 1 で終わり、グループが存在しない旨を標準エラーに出力することを確認します。"""
+    with given_step("単位 b のリリースのグループが nx.json に無いリポジトリがある"):
+        _write(repo, _unit_files({"a": {}, "b": {}}, {"a": _group("a")}))
+        _git_responds(tmp_path, monkeypatch, {"tag -l": {"stdout": "a-v1.0.0\n"}})
     with when_step("release_sources.py を実行する"):
         result = _run_cli(repo)
     with then_step("終了コード 1 で終わり、グループが無い旨を標準エラーに出力する"):
         assert result.returncode == 1
         assert "の b と同じ名前のリリースのグループがありません" in result.stderr
-
-
-@allure.title("CLI は、タグが main の祖先でないと、終了コード 1 で終わる")
-def test_cli_fails_when_tag_is_off_main(repo: Path) -> None:
-    """`main` から分岐したブランチの commit に、タグを付ける場合のテストです。終了コード 1 で終わり、タグ名と commit を含むエラーを標準エラーに出力することを確認します。"""
-    with given_step("main から分岐したブランチの commit にタグを打った git のリポジトリがある"):
-        _commit(repo, _plain_units("a"), "first")
-        _git(repo, "checkout", "-q", "-b", "side")
-        side = _commit(repo, {"x.txt": "x"}, "side")
-        _git(repo, "tag", "a-v1.0.0")
-    with when_step("release_sources.py を実行する"):
-        result = _run_cli(repo)
-    with then_step("終了コード 1 で終わり、タグ名と commit を含むエラーを標準エラーに出力する"):
-        assert result.returncode == 1
-        assert f"ERROR: a-v1.0.0（{side}）が main の祖先ではありません" in result.stderr
 
 
 # --- ReportSources（report_release） ---
@@ -735,50 +656,28 @@ def test_report_release_fails_naming_tag_of_malformed_report_lanes() -> None:
         assert isinstance(stopped.value, ReleaseSourcesError)
 
 
-@allure.title("CLI は、--report release で、git のタグからレポートの材料とジョブの一覧を決める")
-def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
-    """一時の git リポジトリで、`release_sources.py --report release` を実行する場合のテストです。単位ごとの最新のタグから `runs` と `matrix` を作り、テストスイートの一覧を持たない単位は `missing` に入ることを確認します。単位 `b` のタグは `/v` の形です。"""
-    with given_step("/v の形の単位を含むタグを打った git のリポジトリがある"):
-        files = _unit_files(
-            {"a": {}, "b": {"root": "acts"}},
-            {"a": _group("a"), "b": _group("b", "{releaseGroupName}/v{version}")},
-        )
-        _commit(repo, files, "first")
-        _git(repo, "tag", "a-v1.0.0")
-        b_cli, ci = _rlane("b", "test", "b"), _rlane("githooks", "test-hooks")
-        second = _commit(
-            repo, {_REPORT_LANES: json.dumps([_rlane("a", "test", "a"), b_cli, ci])}, "second"
-        )
-        _git(repo, "tag", "-a", "-m", "b", "b/v1.0.0")
-        _git(repo, "tag", "a-v2.0.0-rc.1")
-    with when_step("--report release を付けて release_sources.py を実行する"):
-        result = _run_cli(repo, "--report", "release")
-    with then_step(
-        "単位ごとの最新のタグから runs と matrix を作り、テストスイートの一覧を持たない単位は missing に入る"
-    ):
-        assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {
-            "sources": {
-                "side": "release",
-                "runs": [
-                    {"commit": second, "lanes": ["b:test"]},
-                    {"commit": second, "lanes": ["githooks:test-hooks"]},
-                ],
-                "missing": ["a"],
-                "latest": [],
-            },
-            "matrix": [_job(b_cli, second), _job(ci, second)],
-        }
-
-
 @allure.title(
     "report-lanes.json が存在しないと、CLI の --report release は空のジョブの一覧を出力する"
 )
-def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) -> None:
-    """テストスイートの一覧が存在しない一時の git リポジトリで、`--report release` を実行する場合のテストです。終了コード 0 で終わり、`runs` と `matrix` が空で、プラグインが `missing` に入ることを確認します。"""
-    with given_step("テストスイートの一覧が無い git のリポジトリがある"):
-        _commit(repo, _plain_units("a"), "first")
-        _git(repo, "tag", "a-v1.0.0")
+def test_cli_report_release_without_report_lanes_has_empty_matrix(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """タグの commit にテストスイートの一覧が存在しないリポジトリで、`--report release` を実行する場合のテストです。終了コード 0 で終わり、`runs` と `matrix` が空で、プラグインが `missing` に入ることを確認します。"""
+    with given_step(
+        "タグの commit にテストスイートの一覧が無いと応答する git のテストダブルがある"
+    ):
+        _write(repo, _plain_units("a"))
+        _git_responds(
+            tmp_path,
+            monkeypatch,
+            {
+                "tag -l": {"stdout": "a-v1.0.0\n"},
+                "rev-parse a-v1.0.0^{commit}": {"stdout": f"{A}\n"},
+                f"merge-base --is-ancestor {A} main": {},
+                f"merge-base --is-ancestor {A} {A}": {},
+                f"rev-parse --verify --quiet {A}:{_REPORT_LANES}": {"code": 1},
+            },
+        )
     with when_step("--report release を付けて release_sources.py を実行する"):
         result = _run_cli(repo, "--report", "release")
     with then_step("終了コード 0 で、runs と matrix が空になり、プラグインが missing に入る"):
@@ -790,46 +689,50 @@ def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) ->
 
 
 @allure.title("git のリーダーは、指定のパスが存在しない commit に対して、None を返す")
-def test_git_reader_returns_none_without_the_path(repo: Path) -> None:
-    """`_git_reader` に、存在しないパスを持つ commit を渡す場合のテストです。例外を発生させず、`None` を返すことを確認します。"""
-    with given_step("指定のパスを持たない commit がある"):
-        head = _commit(repo, {"x.txt": "x"}, "first")
+def test_git_reader_returns_none_without_the_path(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`_git_reader` に、指定のパスが存在しない commit を渡す場合のテストです。例外を発生させず、`None` を返すことを確認します。"""
+    with given_step("commit に指定のパスが無いと応答する git のテストダブルがある"):
+        _git_responds(
+            tmp_path, monkeypatch, {f"rev-parse --verify --quiet {A}:{_REPORT_LANES}": {"code": 1}}
+        )
     with when_step("その commit からパスを読む"):
-        read = release_sources._git_reader(repo, _REPORT_LANES)(head)
+        read = release_sources._git_reader(repo, _REPORT_LANES)(A)
     with then_step("例外を発生させず、None を返す"):
         assert read is None
 
 
-def _blobless_clone(repo: Path, tmp_path: Path) -> Path:
-    """repo を blob:none で clone し、取得元を消したリポ。blob を読むと取りに行って失敗する。"""
-    bare, clone = tmp_path / "bare.git", tmp_path / "clone"
-    _git(tmp_path, "clone", "-q", "--bare", str(repo), str(bare))
-    _git(bare, "config", "uploadpack.allowFilter", "true")
-    _git(
-        tmp_path, "clone", "-q", "--no-checkout", "--filter=blob:none", f"file://{bare}", str(clone)
-    )
-    shutil.rmtree(bare)
-    return clone
-
-
 @allure.title("git のリーダーは、パスが存在しない場合と、blob を読めない場合を区別する")
-def test_git_reader_tells_unreadable_blob_from_missing_path(repo: Path, tmp_path: Path) -> None:
-    """`blob:none` で clone して、取得元を消したリポジトリのテストです。存在しないパスには `None` を返し、blob を読めないときは `git show` が失敗した旨と `promisor remote` を含む例外が発生することを確認します。"""
-    with given_step("取得元を消した、blob を持たない clone がある"):
-        head = _commit(repo, {_REPORT_LANES: "[]"}, "first")
-        clone = _blobless_clone(repo, tmp_path)
-        read = release_sources._git_reader(clone, _REPORT_LANES)
+def test_git_reader_tells_unreadable_blob_from_missing_path(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """パスは存在するが、`git show` が blob を取得できずに失敗するリポジトリのテストです。存在しないパスには `None` を返し、blob を読めないときは `git show` が失敗した旨と git のエラーを含む例外が発生することを確認します。"""
+    with given_step("パスの有無には応答し、`git show` は失敗する git のテストダブルがある"):
+        _git_responds(
+            tmp_path,
+            monkeypatch,
+            {
+                f"rev-parse --verify --quiet {A}:none.json": {"code": 1},
+                f"rev-parse --verify --quiet {A}:{_REPORT_LANES}": {},
+                f"show {A}:{_REPORT_LANES}": {
+                    "code": 128,
+                    "stderr": "fatal: could not fetch blob from promisor remote\n",
+                },
+            },
+        )
+        read = release_sources._git_reader(repo, _REPORT_LANES)
     with when_step("存在しないパスと、読めない blob のパスを読む"):
-        missing = release_sources._git_reader(clone, "none.json")(head)
+        missing = release_sources._git_reader(repo, "none.json")(A)
         with pytest.raises(ReleaseSourcesError) as caught:
-            read(head)
+            read(A)
     with then_step(
-        "存在しないパスには None を返し、読めない blob には git show の失敗と promisor remote を含む例外が発生する"
+        "存在しないパスには None を返し、読めない blob には git show の失敗と git のエラーを含む例外が発生する"
     ):
-        assert missing is None
-        message = str(caught.value)
-        assert message.startswith(f"git show {head}:{_REPORT_LANES} が失敗しました: ")
-        assert "promisor remote" in message
+        assert (missing, str(caught.value)) == (
+            None,
+            f"git show {A}:{_REPORT_LANES} が失敗しました: fatal: could not fetch blob from promisor remote",
+        )
 
 
 @allure.title("CLI は、引数が {args} だと、終了コード 2 で終わり、{message} を出力する")
