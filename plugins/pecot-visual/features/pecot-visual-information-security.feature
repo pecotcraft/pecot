@@ -82,4 +82,5 @@ Feature: 情報セキュリティ
         bash plugins/pecot-visual/cli/bin/publish-mcp-dist.sh --skip-build
         """
       Then 終了コードが 1 になり、「監査した依存ツリーと配布ツリーが一致しません」と表示される
+      And 比較した配布ツリーの指紋が、確認の時点の指紋と一致する
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない

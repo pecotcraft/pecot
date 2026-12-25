@@ -80,7 +80,14 @@ const BUILT_DIRECTORIES = [
   'libs/text-rules/dist',
 ]
 
+interface CommandResult {
+  status: number
+  output: string
+}
+
 interface ReleaseState {
+  // 脆弱性の確認の時点で解決した依存の指紋
+  auditedFingerprint: string
   // 脆弱性の情報を取得するレジストリの応答
   advisories: Readonly<Record<string, unknown>>
   registry: string | undefined
@@ -123,6 +130,7 @@ function stateOf(world: AssertWorld): ReleaseState {
     runtime: copyFixture(world, 'audit-runtime', 'runtime'),
     plansDirectory: path.join(world.runDirectory, 'no-version-plans'),
     repository: '',
+    auditedFingerprint: '',
     ghDirectory: path.join(world.runDirectory, 'gh'),
     status: -1,
     output: '',
@@ -197,11 +205,9 @@ async function startRegistry(world: AssertWorld, advisories: Readonly<Record<str
 }
 
 // When の doc string のコマンドの行を、指定したディレクトリで実行する。レジストリがこのプロセスで応答するので、終了を待つ間もイベントループを止めない
-async function runCommandLine(world: AssertWorld, commandLine: string, cwd: string, environment: NodeJS.ProcessEnv): Promise<void> {
-  const state = stateOf(world)
+async function runScript(world: AssertWorld, commandLine: string, cwd: string, environment: NodeJS.ProcessEnv): Promise<CommandResult> {
   const script = path.join(world.runDirectory, 'command.sh')
   writeFileSync(script, `${commandLine.trim()}\n`)
-  world.commands.push(commandLine.trim())
   const child = spawn('bash', [script], { cwd, env: { ...baseEnvironment(), ...environment }, stdio: ['ignore', 'pipe', 'pipe'] })
   const chunks: string[] = []
   const collect = (chunk: string): void => {
@@ -209,14 +215,41 @@ async function runCommandLine(world: AssertWorld, commandLine: string, cwd: stri
   }
   child.stdout.setEncoding('utf8').on('data', collect)
   child.stderr.setEncoding('utf8').on('data', collect)
-  state.status = await new Promise<number>((resolve, reject) => {
+  const status = await new Promise<number>((resolve, reject) => {
     child.on('error', reject)
     child.on('close', (code) => {
       resolve(code ?? -1)
     })
   })
-  state.output = chunks.join('')
+  return { status, output: chunks.join('') }
+}
+
+async function runCommandLine(world: AssertWorld, commandLine: string, cwd: string, environment: NodeJS.ProcessEnv): Promise<void> {
+  const state = stateOf(world)
+  world.commands.push(commandLine.trim())
+  const result = await runScript(world, commandLine, cwd, environment)
+  state.status = result.status
+  state.output = result.output
   world.attach(state.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+}
+
+// gh をテストダブルに置き換え、npm の実物で依存を解決して、リリースの処理を実行する
+async function runPublish(world: AssertWorld, commandLine: string): Promise<CommandResult> {
+  const state = stateOf(world)
+  const binDirectory = path.join(world.runDirectory, 'bin')
+  mkdirSync(binDirectory, { recursive: true })
+  const commands = new Map([['gh', GH_TEST_DOUBLE], ['npm', NPM_WRAPPER]])
+  for (const [name, script] of commands) {
+    writeFileSync(path.join(binDirectory, name), script)
+    chmodSync(path.join(binDirectory, name), 0o755)
+  }
+  return await runScript(world, commandLine, state.repository, {
+    PATH: `${binDirectory}${path.delimiter}${process.env['PATH'] ?? ''}`,
+    REAL_NPM: findCommand('npm'),
+    NPM_SHARED_CACHE: path.join(tmpdir(), 'pecot-visual-features-npm-cache'),
+    GH_TEST_DOUBLE_DIR: state.ghDirectory,
+    PECOTV_AUDIT_RECORD: path.join(world.runDirectory, 'audit-record.json'),
+  })
 }
 
 function assertExit(world: AssertWorld, status: string): void {
@@ -357,19 +390,27 @@ Given(/^HEAD に、タグ `([^`]+)` と、そのタグの Release がある$/, f
   git(stateOf(this).repository, 'tag', tag, 'HEAD')
 })
 
-Given(/^HEAD の親のコミットで、リリースの前の脆弱性の確認（`audit-mcp-dist\.sh`）が正常終了している$/, function (this: AssertWorld) {
+// 確認の時点の依存の指紋は、同じリポジトリで依存を解決して求める。確認を省略した記録を渡すと、dry-run が指紋を表示する
+Given(/^HEAD の親のコミットで、リリースの前の脆弱性の確認（`audit-mcp-dist\.sh`）が正常終了している$/, async function (this: AssertWorld) {
   const state = stateOf(this)
+  const recordPath = path.join(this.runDirectory, 'audit-record.json')
+  const parent = git(state.repository, 'rev-parse', 'HEAD^').trim()
+  execFileSync('node', [path.join(REPO_ROOT, PLUGIN_PATH, 'cli/bin/audit-record.mjs'), 'write', recordPath, 'skipped', parent], { env: baseEnvironment() })
+  const resolved = await runPublish(this, `bash ${PLUGIN_PATH}/cli/bin/publish-mcp-dist.sh --dry-run --skip-build`)
+  const fingerprint = /^==> 配布ツリーの指紋: ([0-9a-f]{64})$/m.exec(resolved.output)?.[1]
+  assert.ok(fingerprint !== undefined, resolved.output)
+  state.auditedFingerprint = fingerprint
   const record = {
-    head: git(state.repository, 'rev-parse', 'HEAD^').trim(),
+    head: parent,
     registry: 'https://registry.npmjs.org/',
     createdAt: new Date().toISOString(),
-    dist: auditedTree('0'.repeat(64)),
+    dist: auditedTree(state.auditedFingerprint),
     runtime: auditedTree('1'.repeat(64)),
   }
-  writeFileSync(path.join(this.runDirectory, 'audit-record.json'), `${JSON.stringify(record, undefined, 2)}\n`)
+  writeFileSync(recordPath, `${JSON.stringify(record, undefined, 2)}\n`)
 })
 
-// 確認の時点の依存の指紋を、今の npm のレジストリで解決した依存と一致しない値にする
+// npm に公開せず、確認の時点の記録の指紋を、今の npm のレジストリで解決した依存の指紋と異なる値に書き換える
 Given('確認の後に、一緒にインストールされるパッケージの新しいバージョンが npm に公開され、インストールされるバージョンが変わった', function (this: AssertWorld) {
   const recordPath = path.join(this.runDirectory, 'audit-record.json')
   const record = readJson(recordPath)
@@ -379,20 +420,17 @@ Given('確認の後に、一緒にインストールされるパッケージの�
 
 When(/^`release\.yml` が `bash plugins\/pecot-visual\/cli\/bin\/publish-mcp-dist\.sh` を実行する$/, async function (this: AssertWorld, commandLine: string) {
   const state = stateOf(this)
-  const binDirectory = path.join(this.runDirectory, 'bin')
-  mkdirSync(binDirectory, { recursive: true })
-  const commands = new Map([['gh', GH_TEST_DOUBLE], ['npm', NPM_WRAPPER]])
-  for (const [name, script] of commands) {
-    writeFileSync(path.join(binDirectory, name), script)
-    chmodSync(path.join(binDirectory, name), 0o755)
-  }
-  await runCommandLine(this, commandLine, state.repository, {
-    PATH: `${binDirectory}${path.delimiter}${process.env['PATH'] ?? ''}`,
-    REAL_NPM: findCommand('npm'),
-    NPM_SHARED_CACHE: path.join(tmpdir(), 'pecot-visual-features-npm-cache'),
-    GH_TEST_DOUBLE_DIR: state.ghDirectory,
-    PECOTV_AUDIT_RECORD: path.join(this.runDirectory, 'audit-record.json'),
-  })
+  this.commands.push(commandLine.trim())
+  const result = await runPublish(this, commandLine)
+  state.status = result.status
+  state.output = result.output
+  this.attach(state.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+})
+
+// 記録の指紋だけが異なることを、配布ツリーの指紋が確認の時点の指紋と同じことで確認する
+Then('比較した配布ツリーの指紋が、確認の時点の指紋と一致する', function (this: AssertWorld) {
+  const state = stateOf(this)
+  assertOutputIncludes(this, `監査 ${MISMATCHED_FINGERPRINT} / 配布 ${state.auditedFingerprint}`)
 })
 
 Then(/^Release に npm パッケージが添付されず、`publish-npm\.yml` も起動されない$/, function (this: AssertWorld) {
