@@ -61,11 +61,7 @@ OPEN の sub-issue から、分解のタスクを次の順で探す。
 [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「作業を始める」の手順で始める。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<タスクの番号>` にする。
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 
-checkout の前に、次の 2 つを行う。
-
-- `session_start` の結果に `leftovers` があれば、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う
-- `git status --porcelain` が空でなければ、commit・stash・破棄のどれにするかを決定のカードで聞く
-
+`git status --porcelain` が空でなければ、commit・stash・破棄のどれにするかを決定のカードで聞く。
 `git fetch origin` の後に、作ったブランチを checkout する。
 
 ### Step 5: 工程の準備
