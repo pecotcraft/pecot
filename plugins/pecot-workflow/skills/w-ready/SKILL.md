@@ -56,7 +56,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 - 依頼と親から、作業の内容を読み取れない
 - 前提か種類を決められない。候補の Issue と、迷う理由を返信に書く
 
-新しい Issue を既存の Issue の前提にしたいときは、Issue を作った後で、[GitHub の操作](references/github-operations.md) の「前提を付け外しする」の手順で付ける。
+新しい Issue を既存の Issue の前提にしたいときは、Issue を作った後で、[GitHub の操作](references/github-operations.md) の「既存の Issue に前提を追加する」の手順で追加する。
 
 ### Step 4: Issue を1件作成
 
