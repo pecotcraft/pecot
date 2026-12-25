@@ -1,5 +1,4 @@
 # テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
 component tests/
-system-integration tests/heading-terms-build.test.ts
 component-integration tests/wordnet-index.test.ts
 component-integration tests/knp.test.ts
