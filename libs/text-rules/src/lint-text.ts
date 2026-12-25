@@ -1,4 +1,5 @@
 import { TextlintKernel } from '@textlint/kernel'
+import { buildFilterRules } from './filters.js'
 import { withoutSummary, oneLine } from './findings.js'
 import { loadMarkdownPlugin } from './plugins/load.js'
 import { buildRules } from './rules.js'
@@ -14,6 +15,7 @@ export interface TextFinding {
 const kernel = new TextlintKernel()
 const plugin = loadMarkdownPlugin()
 const rules = buildRules()
+const filterRules = buildFilterRules()
 
 // 項目文字列を Markdown として渡すため、行頭の記法がブロック要素にならないようエスケープする
 function escapeBlockSyntax(text: string): string {
@@ -28,6 +30,7 @@ export async function lintText(text: string, mode: TextMode): Promise<readonly T
     ext: '.md',
     plugins: [{ pluginId: 'markdown', plugin }],
     rules,
+    filterRules,
   })
   return withoutSummary(result.messages)
     .map(message => ({

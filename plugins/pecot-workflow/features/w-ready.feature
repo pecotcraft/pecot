@@ -119,3 +119,9 @@ Feature: w-ready
 
   @req-w-ready-009
   Rule: w-ready は、ほかの Issue の作業をしていないスレッドで Issue を起票すると、スレッドの名前を `#<起票した Issue の番号> <スレッドの作業の目的>` に変更する
+
+  @req-w-ready-010
+  Rule: w-ready は、作成したサブタスクを Ready の Issue の前提に追加すると、その Issue を Blocked の列に移動する
+
+  @req-w-ready-011
+  Rule: w-ready は、既存の Issue がサブタスクのマージを待つ必要があるとき、サブタスクの番号とマージを待つ理由を、その Issue の本文の「## Waits for merge」に追加する

@@ -253,11 +253,11 @@ Feature: 外部インタフェース
       And detail が `invalid input: repo: invalid owner/repo form: 'invalid' (expected: 'owner/repo')` になる
 
     @component-integration
-    Scenario: method が add と remove のどちらでもないと、invalid-input になる
+    Scenario: method が create・update・merge のどれでもないと、invalid-input になる
       Given MCP のクライアントが pecot-workflow のサーバに接続している
-      When クライアントが `issue_dependency_check` を、`method` に `delete` を指定して呼び出す
+      When クライアントが `pr_check` を、`method` に `delete` を指定して呼び出す
         """
-        {"name": "issue_dependency_check", "arguments": {"method": "delete", "owner": "acme", "repo": "demo", "issue_number": 7, "type": "blocked_by", "related_issue_number": 5}}
+        {"name": "pr_check", "arguments": {"method": "delete", "owner": "acme", "repo": "demo", "pullNumber": 21}}
         """
       Then isError が true で、kind が invalid-input になる
       And detail が `invalid input: method: ` で始まる 1 行になる

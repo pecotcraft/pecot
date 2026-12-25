@@ -1,4 +1,4 @@
-// issue_check・issue_dependency_check が共有する、読み取りの結果の受け方とボードの形
+// 書く前のチェックのツールと issue_judge が共有する、読み取りの結果の受け方とボードの形
 import { z } from 'zod'
 
 import { decideBoardMove } from '@pecot/workflow-core/domain/board-move.js'

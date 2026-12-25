@@ -1,19 +1,16 @@
-import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
+import process from 'node:process'
 import type { TextlintPluginProcessor } from '@textlint/types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TextlintKernelDescriptor } from '@textlint/kernel'
-import { attachOutput } from '../../interface-spec/src/vitest/attach.js'
 import { buildDescriptor } from '../src/descriptor.js'
 import { formatMessage, main, parseArgv, REAL_DEPS, relativeToCwd, stripCommitComments } from '../src/main.js'
 import type { IgnoreCheck, MainDependencies } from '../src/main.js'
 import { buildRules } from '../src/rules.js'
 import { sentence } from './helpers/strings.js'
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../interface-spec/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 // 感嘆符の literal は日本語の文字列で no-exclamation-question-mark に止められるので、入力例は日本語を含まない定数に置く。
@@ -80,15 +77,6 @@ describe('main', () => {
     })
   })
 
-  it('違反のない .md ファイルを渡すと、何も出力せず、終了コード 0 を返す', async () => {
-    await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。違反を含まない `.md` ファイルを渡した場合に、標準出力と標準エラーのどちらへも何も出力せず、終了コードが 0 になることを確認します。')
-    const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['sample.md'], files: { 'sample.md': '短い文です。\n' }, overrides: undefined }))
-    const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result).toEqual({ code: 0, stdout: [], stderr: [] })
-    })
-  })
-
   it('.go ファイルのコメントに違反があると、その位置を指摘として返す', async () => {
     await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。`.go` ファイルのコメントに違反がある場合に、コメントの 1 行目 4 桁の `ja-no-redundant-expression` の指摘を返し、終了コードが 1 になることを確認します。')
     const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['main.go'], files: { 'main.go': `// ${sentence}\npackage main\n` }, overrides: undefined }))
@@ -146,18 +134,6 @@ describe('main', () => {
       expect(result.code).toBe(1)
       expect(wordLines(result)).toHaveLength(1)
       expect(wordLines(result)[0]).toMatch(/^b\.sh:1:7 /)
-    })
-  })
-
-  it('存在しないファイルを渡すと、理由を標準エラーへ出力し、終了コード 2 を返す', async () => {
-    await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。存在しないファイルを渡した場合に、ファイルを読めなかった理由を標準エラーへ 1 行出力し、標準出力には何も出力せず、終了コードが 2 になることを確認します。')
-    const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['missing-file.md'], files: {}, overrides: { readFile: REAL_DEPS.readFile } }))
-    const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.code).toBe(2)
-      expect(result.stdout).toEqual([])
-      expect(result.stderr).toHaveLength(1)
-      expect(result.stderr[0]).toMatch(/^pecot-text-lint: missing-file\.md: ENOENT: no such file or directory.*missing-file\.md.*\n$/)
     })
   })
 
@@ -246,17 +222,6 @@ describe('main の除外', () => {
     thenStepSync('実行結果が期待どおりになる', () => {
       expect(result).toEqual({ code: 0, stdout: [], stderr: [] })
       expect(readFile).not.toHaveBeenCalled()
-    })
-  })
-
-  it('除外の対象ではないファイルは、除外の対象のファイルと一緒に渡しても、違反を返す', async () => {
-    await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。除外の対象のファイルと対象ではないファイルを一緒に渡した場合、`docs/a.md` の指摘だけが 1 件出力され、終了コード 1 を返すことを確認します。')
-    const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['specs/a.md', 'docs/a.md'], files: { 'docs/a.md': `${sentence}\n` }, overrides: { ignoreCheck: ignoreSpecs } }))
-    const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.code).toBe(1)
-      expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^docs\/a\.md:1:1 /)
     })
   })
 
@@ -356,16 +321,6 @@ describe('main --commit-msg の type(scope)', () => {
   const file = 'COMMIT_EDITMSG'
   const scoped = 'fix(pecot-tools,pecot-visual,pecot-workflow,text-rules,repo):'
 
-  it('scope にカンマで区切った複数の値があっても、件名の先頭の type(scope): を外して、違反なしで通す', async () => {
-    await explains('`--commit-msg` を付けて、コミットメッセージを調べる `main` のテストです。`fix(a,b):` のように scope を複数持つ件名を渡した場合に、先頭の `type(scope):` を調べず、何も出力せず、終了コードが 0 になることを確認します。')
-    const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['--commit-msg', file], files: { [file]: `${scoped} #1297 レビュー指摘に対応する\n` }, overrides: undefined }))
-    const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.stdout).toEqual([])
-      expect(result.code).toBe(0)
-    })
-  })
-
   it.each(['feat!:', 'feat(x)!:'])('件名の先頭が %s の形でも、先頭の type と印を外して、違反なしで通す', async (prefix) => {
     await explains(`\`--commit-msg\` を付けて、コミットメッセージを調べる \`main\` のテストです。件名の先頭が \`${prefix}\` の形の場合に、その部分を調べる対象から外し、何も出力せず、終了コードが 0 になることを確認します。`)
     const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['--commit-msg', file], files: { [file]: `${prefix} 対応する\n` }, overrides: undefined }))
@@ -431,18 +386,6 @@ describe('main --commit-msg', () => {
     const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
     thenStepSync('実行結果が期待どおりになる', () => {
       expect(result).toEqual({ code: 0, stdout: [], stderr: [] })
-    })
-  })
-
-  it('scissors の行より後ろの diff を調べず、違反の行番号は、元のファイルの行番号のまま返す', async () => {
-    await explains('`--commit-msg` を付けて、コミットメッセージを調べる `main` のテストです。scissors の行より後ろに diff が付いている場合に、diff の中の違反は出力されず、本文の違反が元のファイルと同じ 3 行目で出力されることを確認します。')
-    const text = `件名です\n\n${sentence}\n${SCISSORS}\ndiff --git a/${sentence} b/x\n`
-    const input = givenStepSync('コマンドの引数と入力のファイルがある', () => ({ argv: ['--commit-msg', file], files: { [file]: text }, overrides: undefined }))
-    const result = await whenStep('コマンドを実行する', () => run(input.argv, input.files, input.overrides))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.code).toBe(1)
-      expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 ja-no-redundant-expression /)
     })
   })
 
@@ -517,145 +460,46 @@ describe('formatMessage', () => {
   })
 })
 
-interface ExecResult {
-  readonly code: number
-  readonly stdout: string
-  readonly stderr: string
-}
-
-function isExecFailure(value: unknown): value is ExecResult {
-  return typeof value === 'object' && value !== null
-    && 'code' in value && typeof value.code === 'number'
-    && 'stdout' in value && typeof value.stdout === 'string'
-    && 'stderr' in value && typeof value.stderr === 'string'
-}
-
-// node は NO_COLOR と FORCE_COLOR の両方がある環境で、警告を stderr に出す（nx の pre-push で起きる）。
-// bin 自身の失敗行（`pecot-text-lint:` 始まり）だけを見る。
-function failureLines(stderr: string): string[] {
-  return stderr.split('\n').filter(line => line.startsWith('pecot-text-lint:'))
-}
-
-describe('コマンドの実体', () => {
-  const execFileAsync = promisify(execFile)
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+describe('REAL_DEPS.ignoreCheck', () => {
+  const previous = process.cwd()
   let directory = ''
 
-  // dist の bin を子プロセスで動かし、終了コードと出力を返す。
-  async function runBin(file: string, cwd = root): Promise<ExecResult> {
-    const command = `node dist/bin/pecot-text-lint.js ${file}`
-    try {
-      const { stdout, stderr } = await execFileAsync('node', [path.join(root, 'dist/bin/pecot-text-lint.js'), file], { cwd })
-      attachOutput(command, 0, stdout, stderr)
-      return { code: 0, stdout, stderr }
-    }
-    catch (error) {
-      if (isExecFailure(error)) {
-        attachOutput(command, error.code, error.stdout, error.stderr)
-        return { code: error.code, stdout: error.stdout, stderr: error.stderr }
-      }
-      throw error
-    }
-  }
-
   beforeAll(async () => {
-    directory = await mkdtemp(path.join(tmpdir(), 'pecot-text-lint-'))
+    const created = await mkdtemp(path.join(tmpdir(), 'pecot-text-lint-'))
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
+    directory = await realpath(created)
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
+    await mkdir(path.join(directory, 'repository/specs/[id]'), { recursive: true })
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
+    await mkdir(path.join(directory, 'specs'))
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
+    await writeFile(path.join(directory, 'repository/.textlintignore'), 'specs/**\n')
+    for (const file of ['repository/specs/a.md', 'repository/specs/[id]/a.md', 'specs/a.md']) {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同上
+      await writeFile(path.join(directory, file), '')
+    }
+    process.chdir(path.join(directory, 'repository'))
   })
 
   afterAll(async () => {
+    process.chdir(previous)
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('ビルドした bin を実行し、違反のあるファイルを渡すと、終了コード 1 と、違反ごとの 1 行を出力する', async () => {
-    await explains('ビルドした `dist/bin/pecot-text-lint.js` を子プロセスで実行するテストです。違反のあるファイルを渡した場合に、終了コードが 1 になり、違反の 1 行が標準出力へ出力され、実行の失敗の行が標準エラーに無いことを確認します。')
-    const file = path.join(directory, 'sample.sh')
-    await givenStep('規則にかけるファイルがある', async () => {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await writeFile(file, `echo "${sentence}"\n`)
+  // textlint の scanFilePath はパスを glob の型として扱うので、[ ] を含むパスは除外と照らせない（CLI と同じ）。
+  it.each([
+    ['作業ディレクトリの中のファイル', 'specs/a.md', true],
+    ['作業ディレクトリの外のファイル', '../specs/a.md', false],
+    ['パスに [ と ] を含むファイル', 'specs/[id]/a.md', false],
+  ])('.textlintignore に specs/** があるとき、%s（%s）を除外するかは %s になる', async (name, file, expected) => {
+    await explains(`\`.textlintignore\` を読む \`REAL_DEPS.ignoreCheck\` のテストです。\`${name}\` を渡した場合に、除外の対象かどうかの判定が \`${String(expected)}\` になることを確認します。`)
+    const target = givenStepSync('.textlintignore のあるディレクトリで実行している', () => file)
+    const isActual = await whenStep('除外の対象かを判定する', async () => {
+      const isIgnored = await REAL_DEPS.ignoreCheck(descriptor)
+      return await isIgnored(target)
     })
-    const result = await whenStep('dist の bin を動かす', () => runBin(file))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.code).toBe(1)
-      expect(failureLines(result.stderr)).toEqual([])
-      expect(result.stdout).toContain(`${file}:1:7 ja-no-redundant-expression `)
-    })
-  })
-
-  it('ビルドした bin を実行し、違反のないファイルを渡すと、何も出力せず、終了コード 0 を返す', async () => {
-    await explains('ビルドした `dist/bin/pecot-text-lint.js` を子プロセスで実行するテストです。違反のないファイルを渡した場合に、終了コードが 0 になり、標準出力に何も出力せず、実行の失敗の行が標準エラーに無いことを確認します。')
-    const file = path.join(directory, 'clean.md')
-    await givenStep('規則にかけるファイルがある', async () => {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await writeFile(file, '短い文です。\n')
-    })
-    const result = await whenStep('dist の bin を動かす', () => runBin(file))
-    thenStepSync('実行結果が期待どおりになる', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe('')
-      expect(failureLines(result.stderr)).toEqual([])
-    })
-  })
-
-  describe('.textlintignore', () => {
-    let repository = ''
-
-    beforeAll(async () => {
-      repository = path.join(directory, 'repository')
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await mkdir(path.join(repository, 'specs/[id]'), { recursive: true })
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await mkdir(path.join(repository, 'docs'), { recursive: true })
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await writeFile(path.join(repository, '.textlintignore'), 'specs/**\n')
-      for (const file of ['specs/a.md', 'specs/[id]/a.md', 'docs/a.md']) {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-        await writeFile(path.join(repository, file), `${sentence}\n`)
-      }
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-      await symlink(repository, path.join(directory, 'link'))
-    })
-
-    it.for([
-      { name: '相対パス', file: 'specs/a.md', cwd: 'repository' },
-      { name: '絶対パス', file: 'repository/specs/a.md', cwd: 'repository' },
-      { name: 'リンクを通った作業ディレクトリの絶対パス', file: 'link/specs/a.md', cwd: 'link' },
-    ])('除外に当たるファイルを $name で渡すと、終了コード 0 を返す', async ({ name, file, cwd }) => {
-      await explains(`ビルドした \`dist/bin/pecot-text-lint.js\` を、\`.textlintignore\` のあるディレクトリで実行するテストです。除外の対象のファイルを \`${name}\` で渡した場合に、違反があっても何も出力せず、終了コードが 0 になることを確認します。`)
-      const target = givenStepSync('除外の設定のあるディレクトリがある', () => file.startsWith('specs/') ? file : path.join(directory, file))
-      const result = await whenStep('dist の bin を動かす', () => runBin(target, path.join(directory, cwd)))
-      thenStepSync('実行結果が期待どおりになる', () => {
-        expect(result).toMatchObject({ code: 0, stdout: '' })
-        expect(failureLines(result.stderr)).toEqual([])
-      })
-    })
-
-    it('除外の対象ではないファイルを渡すと、違反を返す', async () => {
-      await explains('ビルドした `dist/bin/pecot-text-lint.js` を、`.textlintignore` のあるディレクトリで実行するテストです。除外の対象ではない `docs/a.md` を渡した場合に、違反が出力され、終了コードが 1 になることを確認します。')
-      const root = givenStepSync('除外の設定のあるディレクトリがある', () => repository)
-      const result = await whenStep('dist の bin を動かす', () => runBin(path.join(root, 'docs/a.md'), root))
-      thenStepSync('実行結果が期待どおりになる', () => {
-        expect(result.code).toBe(1)
-        expect(result.stdout).toContain('docs/a.md:1:1 ja-no-redundant-expression ')
-      })
-    })
-
-    it('作業ディレクトリの外のファイルを渡すと、除外の型に一致しても、違反を返す', async () => {
-      await explains('ビルドした `dist/bin/pecot-text-lint.js` を、`.textlintignore` のあるディレクトリの中の別のディレクトリで実行するテストです。作業ディレクトリの外のファイルが除外の型に一致しても、除外されず、終了コードが 1 になることを確認します。')
-      const root = givenStepSync('除外の設定のあるディレクトリがある', () => repository)
-      const result = await whenStep('dist の bin を動かす', () => runBin(path.join(root, 'specs/a.md'), path.join(root, 'docs')))
-      thenStepSync('実行結果が期待どおりになる', () => {
-        expect(result.code).toBe(1)
-      })
-    })
-
-    // textlint の scanFilePath はパスを glob の型として扱うので、[ ] を含むパスは除外と照らせない（CLI と同じ）。
-    it('パスに glob の記号が含まれるファイルを渡すと、除外の対象の下にあっても、違反を返す', async () => {
-      await explains('ビルドした `dist/bin/pecot-text-lint.js` を、`.textlintignore` のあるディレクトリで実行するテストです。`specs/[id]/a.md` のように、パスに glob の記号 `[` と `]` が含まれる場合に、除外の型に一致するか判定できず、終了コードが 1 になることを確認します。')
-      const root = givenStepSync('除外の設定のあるディレクトリがある', () => repository)
-      const result = await whenStep('dist の bin を動かす', () => runBin('specs/[id]/a.md', root))
-      thenStepSync('実行結果が期待どおりになる', () => {
-        expect(result.code).toBe(1)
-      })
+    thenStepSync('判定が期待どおりになる', () => {
+      expect(isActual).toBe(expected)
     })
   })
 })

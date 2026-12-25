@@ -6,8 +6,8 @@ import { COMMAND_GROUPS, COMMAND_VERBS, toolNameViolations } from '../names.js'
 
 describe('toolNameViolations', () => {
   it('グループの一覧の語と語彙の動詞なら、違反を返さない', async () => {
-    await explains('ツール名の規則の違反を求める関数（`toolNameViolations`）のテストです。`issue_check` や `issue_dependency_check` のように、グループと最後の動詞で構成されたツール名の場合に、違反が 1 件も返らないことを確認します。')
-    const names = givenStepSync('グループと動詞で構成された 4 つのツール名がある', () => ['issue_check', 'issue_judge', 'session_finish', 'issue_dependency_check'])
+    await explains('ツール名の規則の違反を求める関数（`toolNameViolations`）のテストです。`issue_check` や `pr_attachment_create` のように、グループと最後の動詞で構成されたツール名の場合に、違反が 1 件も返らないことを確認します。')
+    const names = givenStepSync('グループと動詞で構成された 4 つのツール名がある', () => ['issue_check', 'issue_judge', 'session_finish', 'pr_attachment_create'])
     const violations = whenStepSync('ツール名の規則の違反を求める', () => toolNameViolations(names))
     thenStepSync('違反を 1 件も返さない', () => {
       expect(violations).toEqual([])

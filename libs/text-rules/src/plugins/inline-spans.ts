@@ -225,12 +225,43 @@ function splitLists(paragraph: Paragraph): readonly Paragraph[] {
   return isChanged ? groups.filter(group => group.length > 0).map(group => paragraphOf(paragraph, group)) : [paragraph]
 }
 
+const DIRECTIVE = /textlint-(?:disable|enable)/
+
+// 検査を無効・有効にする HTML コメント（`<!-- textlint-disable -->`）。
+export function isDirective(html: string): boolean {
+  return html.startsWith('<!--') && DIRECTIVE.test(html)
+}
+
+function isBlank(node: Phrasing): boolean {
+  return node.type === 'Break' || (node.type === 'Str' && node.raw.trim() === '')
+}
+
+function trimmedNodes(nodes: readonly Phrasing[]): readonly Phrasing[] {
+  return nodes.slice(nodes.findIndex(node => !isBlank(node)), nodes.findLastIndex(node => !isBlank(node)) + 1)
+}
+
+// 指示のコメントの前後で Paragraph を分ける。つながったままだと、範囲の外から始まる文の指摘が無効にならない。
+function splitDirectives(paragraph: Paragraph): readonly Paragraph[] {
+  const groups: Phrasing[][] = [[]]
+  for (const child of paragraph.children) {
+    if (child.type === 'Html' && isDirective(child.raw)) {
+      groups.push([child], [])
+    }
+    else {
+      groups.at(-1)?.push(child)
+    }
+  }
+  return groups.length === 1
+    ? [paragraph]
+    : groups.filter(group => group.some(node => !isBlank(node))).map(group => paragraphOf(paragraph, trimmedNodes(group)))
+}
+
 function splitParagraph(paragraph: Paragraph): Paragraph {
   return { ...paragraph, children: paragraph.children.flatMap((child): Phrasing[] => (child.type === 'Str' ? [...splitString(child)] : [child])) }
 }
 
 function withInlineSpans(document: DocumentResult): DocumentResult {
-  return { ...document, children: document.children.flatMap((child): DocumentResult['children'][number][] => (child.type === 'Paragraph' ? splitLists(child).map(paragraph => splitParagraph(paragraph)) : [child])) }
+  return { ...document, children: document.children.flatMap((child): DocumentResult['children'][number][] => (child.type === 'Paragraph' ? splitLists(child).flatMap(paragraph => splitDirectives(splitParagraph(paragraph))) : [child])) }
 }
 
 // plugin の Document の Paragraph に、Code への分割を後処理として掛ける。
