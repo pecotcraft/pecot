@@ -9,7 +9,7 @@ when_to_use: "Epic をサブタスクに分解したい、speckit で計画を�
 
 # Epic の分解（spec の一式）
 
-**ボード確認→作成先の決定→Epic の特定→分解タスクの作成→工程の準備→specify 実行→clarify と plan の実行→tasks 実行→前提条件の確認→PR と Issue 化。**
+**ボード確認→作成先の決定→Epic の特定→分解タスクの作成→工程の準備→specify 実行→clarify と plan の実行→tasks 実行→analyze 実行→PR と Issue 化。**
 
 Epic を speckit の工程（specify → clarify → plan → tasks）で分解するときに使い、分解の PR と Issue 化を利用者に案内したら終わる。分解の作業は Epic の下のタスクとして起票し、そのタスクに紐づいたブランチで main が逐次実行する。
 
@@ -67,13 +67,18 @@ OPEN の sub-issue から、分解のタスクを次の順で探す。
 
 ### Step 5: 工程の準備
 
+#### Spec Kit の設定
+
+[Spec Kit の設定](references/speckit-setup.md) の手順で、リポの Spec Kit の版を確かめ、git 拡張を無効にし、preset `pecot-workflow` を追加する。preset のディレクトリは `${CLAUDE_SKILL_DIR}/assets/speckit-preset` にある。
+git 拡張を無効にすると、`/speckit.specify` は今のブランチのまま spec を作成する。preset は、tasks.md のフェーズの前提を、w-issueize が読む 4 列の表に決める。
+
 #### 工程の承認
 
 specify・clarify・plan・tasks の工程ごとに、終わったら決定のカードで承認を取る。推奨は「次に進む」にする。
 
 | 選択肢の名前 | 動作 |
 |------|------|
-| 次に進む | `specs/<NNN-名前>/` を commit し、タスクのブランチへ push してから、次の工程へ進む |
+| 次に進む | `specs/<ディレクトリ>/` を commit し、タスクのブランチへ push してから、次の工程へ進む |
 | 修正を指示する | 直す点をスレッドに書いてもらい、その文を受けてから、工程を再実行する |
 | やり直す | 工程を最初からやり直す |
 
@@ -89,61 +94,26 @@ Step 4 で既存のタスクを使ったときだけ、[分解の作業の再開
 
 main が `/speckit.specify` を実行する。引数には、Epic の番号（`#NNN`）・目的・スコープ・要件と、親 Epic や関連の Issue から読んだ背景を整理して渡す。
 
-speckit の git 拡張は `before_specify` の hook でブランチを作る。今のブランチのまま作業を進めるため、次の指示を足す。
-
-- 足す条件: `.specify/extensions.yml` の `hooks.before_specify` に `speckit.git.feature` の項目がある。その `enabled` は `false` でない
-- 足す場所: `/speckit.specify` の引数の末尾
-- `<ブランチ名>` は、`git branch --show-current` の値に置き換える
-
-```text
-次の指示は hook の動かし方で、機能の説明ではない。spec には書かない。before_specify の hook（speckit.git.feature）では、新しいブランチを作らない。GIT_BRANCH_NAME に <ブランチ名> を渡し、--allow-existing-branch を付けて create-new-feature-branch.sh --json を打つ。bash の例: GIT_BRANCH_NAME="<ブランチ名>" .specify/extensions/git/scripts/bash/create-new-feature-branch.sh --json --allow-existing-branch --short-name "<短い名前>" "<機能の説明>"。PowerShell では $env:GIT_BRANCH_NAME と -AllowExistingBranch を使う。
-```
-
 ### Step 7: clarify と plan の実行
 
 main が `/speckit.clarify` → `/speckit.plan` の順に実行する。
 
 ### Step 8: tasks 実行
 
-main が `/speckit.tasks` を実行する。引数には次のコードブロックの中身をそのまま貼る。
+main が `/speckit.tasks` を実行する。
 
-```text
-tasks.md の `## Dependencies & Execution Order` の下にある `### Phase Dependencies` の箇条書きを、フェーズの前提の 4 列の表に置き換える。見出しが無ければ作る。
+### Step 9: analyze 実行
 
-| Phase | 前提 | 種類 | 理由 |
-|---|---|---|---|
-| 2 | 1 | スタック可 | Phase 2 の処理が、Phase 1 で足す設定のキーを読む |
-| 3 | 2 | スタック不可 | Phase 3 の確認に、既定のブランチから配られる action を使う |
+利用者が tasks の承認の前に spec・plan・tasks の矛盾を確認できるよう、main が `/speckit.analyze` を実行する。
 
-- 上の 2 行は書き方の例なので、写さない
-- 1 行に、フェーズと直接の前提の 1 組を、番号だけで書く。最後のフェーズにも番号を振る
-- 前提にするのは、フェーズ全体の着手を止める依存だけにする。一部のタスクだけが待つ依存は、タスクの行に注記で書く
-- 前提を持つフェーズが無ければ、見出しの行と区切りの行だけの表にする
-- 種類は、前提の変更を作業するブランチか共有のテスト環境で動かして実装と確認ができれば「スタック可」にする
-- 前提の変更が開発ブランチ（フェーズの PR のマージ先）に入っていないとできなければ「スタック不可」にする。例は、公開したパッケージを使うときと、リリースの後の実物で確かめるとき
-- 共有のテスト環境は、プロジェクトの文書に、そこで動かす手順があるときだけ使う
-- 理由はすべての行に書く。「スタック不可」の行には、開発ブランチに入っていないと進められない訳を書く
-```
+報告の `Specification Analysis Report` の表を返信に記載し、Step 5 の「工程の承認」のとおりに tasks の承認を依頼する。報告から返信に記載するのは、この表だけにする。指摘の修正は、利用者が「修正を指示する」で依頼する。
+表に Severity が CRITICAL の行があれば、決定のカードの推奨を「修正を指示する」にする。
 
-### Step 9: 前提条件の確認
-
-tasks.md の `### Phase Dependencies` を読み、次の 4 つを確かめる。
-
-1. `| Phase | 前提 | 種類 | 理由 |` の 4 列の表がある
-2. `Phase` と `前提` が数字だけで、どれも tasks.md のフェーズの見出し（`## Phase <番号>:`）にある
-3. `種類` の値がどの行も「スタック可」か「スタック不可」
-4. すべての行に `理由` がある
-
-| 外れた確かめ | 扱い |
-|---|---|
-| 1〜3、「スタック可」の行の理由が空 | Step 8 のコードブロックの後ろに、外れた確かめと箇所を 1 行足し、`/speckit.tasks` を 1 回だけやり直す。それでも外れたら、外れた箇所を返信に書き、進め方を決定のカードで聞く。選択肢は「言葉で答える」と「止める」にする |
-| 「スタック不可」の行の理由が空 | 開発ブランチに入っていないと進められない訳を決定のカードで聞く。選択肢は「言葉で答える」と「スタック可にする」にする。利用者が答えた文を、その行の `理由` のセルにそのまま書く。やり直しの回数には数えない |
-
-確認が通ったら、Step 5 の「工程の承認」のとおりに承認を取る。「修正を指示する」「やり直す」で `/speckit.tasks` をもう一度実行するときも、Step 8 のコードブロックをそのまま貼る。直す点はその後ろに足す。実行した後は、この Step の確認からやり直す。
+「修正を指示する」「やり直す」で `/speckit.tasks` をもう一度実行した後は、この Step からやり直す。
 
 ### Step 10: PR と Issue 化
 
 利用者に、次の 2 つを順に案内する。
 
-1. `/pecot-w:w-pr` で、分解のタスクを閉じる PR を出す。PR が `specs/<NNN-名前>/` を開発ブランチに追加する
+1. `/pecot-w:w-pr` で、分解のタスクを閉じる PR を出す。PR が `specs/<ディレクトリ>/` を開発ブランチに追加する
 2. PR のマージの後に、`/pecot-w:w-issueize` で各フェーズを Issue として一括登録する

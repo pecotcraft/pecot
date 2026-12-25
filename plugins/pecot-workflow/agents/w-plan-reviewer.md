@@ -63,7 +63,7 @@ disallowedTools:
 
 - 計画に Rules が要るかを、w-active の参照 `skills/w-active/references/plan-writing.md` の「Rules が不要な変更」の一覧で判定する。一覧に無い変更の Rule が計画に無ければ、その変更の Rule とシナリオを追加するよう指摘する
 - Rule の定義は「one *business rule* that should be implemented」とする。Rule が、Issue で変わる製品が満たす条件 1 つを記載しているかを確認する。主語が製品でなく、作業者になる Rule は差し戻す
-- シナリオの定義は「a *concrete example* that *illustrates* a business rule」とする。シナリオが Rule の h3 の下にあり、その Rule を具体例で例示しているかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に記載し直すよう指摘する
+- シナリオの定義は「a *concrete example* that *illustrates* a business rule」とする。シナリオが Rule の見出しの下にあり、その Rule を具体例で例示しているかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に記載し直すよう指摘する
 - 計画の Rule の見出しの区分を、変更する機能の `.feature` の `Rule:` の文と比べる。次の Rule を挙げ、区分か文の直し方を記載する
   - 区分と見出しの形は plan テンプレ（`cli/templates/comment/plan.md`）にある
   - 既存の `Rule:` の文と食い違う「新規」の Rule
@@ -72,7 +72,9 @@ disallowedTools:
 - 計画が作成する `.feature` を、w-active の参照 `skills/w-active/references/feature-files.md` の「新しく作成する」と比べる。次の計画を挙げ、パスか記載の直し方を記載する
   - Rule を記載する `.feature` が無いのに、`新しく作成する .feature:` の行が無い計画
   - 3 種類の要件のどれにも当たらない `.feature` を作成する計画
-- 機能要件の `.feature` に記載する Rule が、非機能要件の項目の水準を決めていれば非機能要件へ、画面・帳票・データ・外部インタフェースの事項を決めていれば共通機能要件へ移すよう指摘する
+- 計画の要件の種類の見出しと、その下の Rule の内容を比べる。次の Rule を挙げ、記載し直す先の見出しを記載する
+  - `### 機能要件` の下にあり、非機能要件の項目の水準を決めている Rule は、`### 非機能要件` の下へ
+  - `### 機能要件` の下にあり、画面・帳票・データ・外部インタフェースの事項を決めている Rule は、`### 共通機能要件` の下へ
 
 ### Given・When・Then
 
