@@ -1607,11 +1607,6 @@
             "default": false,
             "description": "Abort a restack that stopped on conflicts and go back to the position before it"
           },
-          "check": {
-            "type": "boolean",
-            "default": false,
-            "description": "Only report whether a restack is needed"
-          },
           "continue": {
             "type": "boolean",
             "default": false,
@@ -1648,33 +1643,18 @@
             },
             "base": {
               "type": "string",
-              "description": "Base branch after the restack (the develop branch when the lower PR is merged)"
+              "description": "Base branch after the restack (the branch the lower PR was merged into, when it is merged)"
             },
             "outcome": {
               "type": "string",
               "enum": [
                 "up-to-date",
-                "needs-restack",
                 "restacked",
                 "synced",
                 "conflict",
                 "aborted"
               ],
-              "description": "What happened, or with check, what a restack would do"
-            },
-            "cause": {
-              "description": "Why a restack is needed (only with check, when one is needed)",
-              "type": "string",
-              "enum": [
-                "base-moved",
-                "base-merged"
-              ]
-            },
-            "pullRequest": {
-              "description": "Merged PR of the lower branch (only when the cause is base-merged)",
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "description": "What happened"
             },
             "pushed": {
               "description": "Whether the branch was pushed (only when restacked)",

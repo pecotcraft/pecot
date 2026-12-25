@@ -202,12 +202,10 @@ export function forkPushFixHint(remote: string, branch: string, isDiverged: bool
 }
 
 /**
-スタックしたブランチが diverged のときの直し方。スタックし直しが要るか、スタックし直し済みで push と記録の書き直しが残れば pr restack、
-要らなければ diverged の直し方、決められなければ pr restack --check
+スタックしたブランチが diverged のときの直し方。スタックし直しが要らなければ diverged の直し方、ほかは pr restack
 */
 export function pushFixHintOf(decision: Readonly<RestackDecision> | undefined): HintedText {
-  if (decision === undefined || decision.kind === 'gone') return hinted`${commandHint(RESTACK_PATH, { check: true })}`
-  return decision.kind === 'moved' || decision.kind === 'merged' || decision.kind === 'rebased' ? hinted`${commandHint(RESTACK_PATH)}` : DIVERGED_FIX_HINT
+  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' ? DIVERGED_FIX_HINT : hinted`${commandHint(RESTACK_PATH)}`
 }
 
 export interface PreflightFacts {

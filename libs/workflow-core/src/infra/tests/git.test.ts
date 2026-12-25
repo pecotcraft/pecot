@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-import { chmodSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -18,6 +18,7 @@ import {
   gitToplevel,
   primaryRemoteName,
   primaryRemoteRepository,
+  rebaseInProgress,
   remoteRepository,
   runGit,
 } from '../git.js'
@@ -179,6 +180,55 @@ describe('runGit', () => {
     const outcome = whenStepSync('そのディレクトリを cwd にして git を実行する', () => outcomeOf(() => runGit(['status'], { cwd })))
     thenStepSync('No such file or directory を含む例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(/No such file or directory/u)
+    })
+  })
+})
+
+/**
+git ディレクトリの中の rebase のディレクトリの場所を返す git のテストダブルを用意し、git ディレクトリのパスを返す
+*/
+function answerRebasePaths(): string {
+  const gitDirectory = makeTemporaryDirectory('pecot-gitdir-')
+  answerGit({ 'rev-parse --git-path rebase-merge --git-path rebase-apply': `${path.join(gitDirectory, 'rebase-merge')}\n${path.join(gitDirectory, 'rebase-apply')}` })
+  return gitDirectory
+}
+
+describe('rebaseInProgress', () => {
+  it('rebase のディレクトリが無い場合は、undefined を返す', async () => {
+    await explains('途中の rebase を読む `rebaseInProgress` のテストです。git ディレクトリに rebase のディレクトリが存在しない場合に、`undefined` を返すことを確認します。')
+    givenStepSync('rebase のディレクトリを持たない git ディレクトリがある', () => {
+      answerRebasePaths()
+    })
+    const result = whenStepSync('途中の rebase を読む', () => rebaseInProgress('.'))
+    thenStepSync('undefined を返す', () => {
+      expect(result).toBeUndefined()
+    })
+  })
+
+  it('ブランチの rebase の途中では、対象のブランチの名前と移動先の commit を返す', async () => {
+    await explains('途中の rebase を読む `rebaseInProgress` のテストです。`head-name` と `onto` のファイルがある場合に、`refs/heads/` を除いたブランチの名前と、移動先の commit を返すことを確認します。')
+    givenStepSync('ブランチ feat/demo/12 の rebase の途中の git ディレクトリがある', () => {
+      const directory = path.join(answerRebasePaths(), 'rebase-merge')
+      mkdirSync(directory)
+      writeFileSync(path.join(directory, 'head-name'), 'refs/heads/feat/demo/12\n')
+      writeFileSync(path.join(directory, 'onto'), `${'a'.repeat(40)}\n`)
+    })
+    const result = whenStepSync('途中の rebase を読む', () => rebaseInProgress('.'))
+    thenStepSync('ブランチの名前と移動先の commit を返す', () => {
+      expect(result).toEqual({ branch: 'feat/demo/12', onto: 'a'.repeat(40) })
+    })
+  })
+
+  it('detached HEAD の rebase の途中では、ブランチを undefined にして返す', async () => {
+    await explains('途中の rebase を読む `rebaseInProgress` のテストです。`head-name` がブランチの ref でなく、`onto` のファイルが無い場合に、どちらも `undefined` で返すことを確認します。')
+    givenStepSync('detached HEAD の rebase の途中の git ディレクトリがある', () => {
+      const directory = path.join(answerRebasePaths(), 'rebase-apply')
+      mkdirSync(directory)
+      writeFileSync(path.join(directory, 'head-name'), 'detached HEAD\n')
+    })
+    const result = whenStepSync('途中の rebase を読む', () => rebaseInProgress('.'))
+    thenStepSync('ブランチと移動先を undefined で返す', () => {
+      expect(result).toEqual({ branch: undefined, onto: undefined })
     })
   })
 })

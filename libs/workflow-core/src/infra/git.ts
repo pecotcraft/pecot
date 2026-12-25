@@ -2,7 +2,7 @@
 // 値を返す helper（gitToplevel 等）は、失敗時に undefined を返す。
 
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { activeIssueFromBranch } from '../domain/branch-name.js'
@@ -312,6 +312,34 @@ export function isRebaseInProgress(cwd: string): boolean {
   const output = runGit(['rev-parse', '--git-path', 'rebase-merge', '--git-path', 'rebase-apply'], { cwd, check: true }).stdout
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- git が返した git ディレクトリの中のパス
   return output.split('\n').filter(line => line !== '').some(line => existsSync(path.resolve(cwd, line)))
+}
+
+export interface RebaseInProgress {
+  /**
+  rebase しているブランチ。detached HEAD の rebase では undefined
+  */
+  readonly branch: string | undefined
+  readonly onto: string | undefined
+}
+
+// git が rebase の途中に書くファイル。git 付属の git-prompt.sh も、同じファイルから rebase 中のブランチを読む
+function rebaseFile(directory: string, name: string): string | undefined {
+  const file = path.join(directory, name)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- git が返した git ディレクトリの中のパス
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : undefined
+}
+
+/**
+途中の rebase の、対象のブランチと移動先の commit。rebase の途中でなければ undefined
+*/
+export function rebaseInProgress(cwd: string): RebaseInProgress | undefined {
+  const output = runGit(['rev-parse', '--git-path', 'rebase-merge', '--git-path', 'rebase-apply'], { cwd, check: true }).stdout
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- git が返した git ディレクトリの中のパス
+  const directory = output.split('\n').filter(line => line !== '').map(line => path.resolve(cwd, line)).find(line => existsSync(line))
+  if (directory === undefined) return undefined
+  const headName = rebaseFile(directory, 'head-name')
+  const prefix = 'refs/heads/'
+  return { branch: headName?.startsWith(prefix) === true ? headName.slice(prefix.length) : undefined, onto: rebaseFile(directory, 'onto') }
 }
 
 /**

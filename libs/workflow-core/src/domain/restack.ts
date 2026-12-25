@@ -36,34 +36,15 @@ export type RestackDecision
     | { readonly kind: 'rebased', readonly base: string }
 
 /**
-スタックし直す先を決める。base は、スタックし直した後の base のブランチ（merged なら開発ブランチ）
+スタックし直す先を決める。base は、スタックし直した後の base のブランチ（merged なら親の PR のマージ先）
 */
 export function decideRestack(input: Readonly<RestackInput>): RestackDecision {
   const { reading, developBranch, lowerPullRequest, lowerHead } = input
   if (reading.kind === 'development') return { kind: 'not-stacked', base: developBranch }
   const { branch, sha } = reading.record
-  if (lowerPullRequest?.state === 'MERGED') return { kind: 'merged', base: developBranch, pullRequest: lowerPullRequest.number }
+  if (lowerPullRequest?.state === 'MERGED') return { kind: 'merged', base: lowerPullRequest.baseRefName, pullRequest: lowerPullRequest.number }
   if (lowerHead === undefined) return { kind: 'gone', base: branch, pullRequest: lowerPullRequest?.number }
   return { kind: lowerHead === sha ? 'up-to-date' : 'moved', base: branch }
-}
-
-/**
-`pr restack --check` の行
-*/
-export function describeRestackCheck(branch: string, decision: Exclude<RestackDecision, { kind: 'gone' }>): string {
-  switch (decision.kind) {
-    case 'not-stacked':
-    case 'up-to-date':
-    case 'rebased': {
-      return `up to date: ${branch} on ${decision.base}`
-    }
-    case 'moved': {
-      return `needs restack: ${branch} on ${decision.base} (base moved)`
-    }
-    case 'merged': {
-      return `needs restack: ${branch} onto ${decision.base} (base #${String(decision.pullRequest)} merged)`
-    }
-  }
 }
 
 /**

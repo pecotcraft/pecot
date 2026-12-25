@@ -3,10 +3,13 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
 import { z } from 'zod'
 
+import { extractIssueNumberFromBranch } from '@pecot/workflow-core/domain/branch-name.js'
 import { getDevelopBranch } from '@pecot/workflow-core/domain/config.js'
 import { extractClosingIssueNumbers, FORCE_PUSH_COMMAND, pickLowerPullRequest } from '@pecot/workflow-core/domain/pull-request.js'
+import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
+import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { describeGone, describeRestackCheck, RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
+import { describeGone, RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
 import type { RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import { FLAG_PECOT_RESTACK, formatRestackProgress, interpretRestackProgress } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading, BaseRecord, RestackProgress } from '@pecot/workflow-core/domain/state.js'
@@ -19,16 +22,16 @@ import {
   gitStdout,
   hasSameTree,
   isAncestor,
-  isRebaseInProgress,
   mergeBase,
   PUSH_TIMEOUT_MILLISECONDS,
   pushWithLease,
+  rebaseInProgress,
   rebaseOnto,
   remoteOnlyChanges,
   resetHardTo,
   resolveCommit,
 } from '@pecot/workflow-core/infra/git.js'
-import type { PushResult } from '@pecot/workflow-core/infra/git.js'
+import type { PushResult, RebaseInProgress } from '@pecot/workflow-core/infra/git.js'
 import { findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import { readBaseRecord, readFlag, removeFlag, writeBaseRecord, writeFlag } from '../infra/state-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -51,13 +54,13 @@ const UNCOMMITTED_EXIT_CODE = 2
 const MILLISECONDS_PER_SECOND = 1000
 // 文の中にロングオプションを書けない（lint）ので、git の引数から組む
 const SKIP_COMMAND = ['git', 'rebase', '--skip'].join(' ')
+const CONTINUE_COMMAND = ['git', 'rebase', '--continue'].join(' ')
+const ABORT_COMMAND = ['git', 'rebase', '--abort'].join(' ')
 
 const PR_RESTACK_OUTPUT = z.strictObject({
   branch: z.string().describe('Branch that is restacked'),
-  base: z.string().describe('Base branch after the restack (the develop branch when the lower PR is merged)'),
-  outcome: z.enum(['up-to-date', 'needs-restack', 'restacked', 'synced', 'conflict', 'aborted']).describe('What happened, or with check, what a restack would do'),
-  cause: z.enum(['base-moved', 'base-merged']).optional().describe('Why a restack is needed (only with check, when one is needed)'),
-  pullRequest: z.int().optional().describe('Merged PR of the lower branch (only when the cause is base-merged)'),
+  base: z.string().describe('Base branch after the restack (the branch the lower PR was merged into, when it is merged)'),
+  outcome: z.enum(['up-to-date', 'restacked', 'synced', 'conflict', 'aborted']).describe('What happened'),
   pushed: z.boolean().optional().describe('Whether the branch was pushed (only when restacked)'),
   conflicts: z.array(z.string()).optional().describe('Files with conflicts (only on conflict)'),
   relink: z.strictObject({
@@ -70,7 +73,6 @@ type PrRestackData = z.input<typeof PR_RESTACK_OUTPUT>
 type RestackOutput = Readonly<Output<PrRestackData>>
 
 const RestackInputSchema = z.strictObject({
-  check: z.boolean().default(false).describe('Only report whether a restack is needed'),
   continue: z.boolean().default(false).describe('Continue a restack that stopped on conflicts, after resolving them'),
   abort: z.boolean().default(false).describe('Abort a restack that stopped on conflicts and go back to the position before it'),
   project: PROJECT_INPUT,
@@ -81,11 +83,6 @@ const RestackInputSchema = z.strictObject({
 })
 
 type RestackInput = z.output<typeof RestackInputSchema>
-
-function causeOf(decision: Readonly<RestackDecision>): Pick<PrRestackData, 'cause' | 'pullRequest'> {
-  if (decision.kind === 'moved') return { cause: 'base-moved' }
-  return decision.kind === 'merged' ? { cause: 'base-merged', pullRequest: decision.pullRequest } : {}
-}
 
 // 衝突したファイルと、続行・取りやめの案内を出して、終了コード 3 で止まる。途中の記録は残す
 function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>): never {
@@ -193,11 +190,25 @@ function relinkTargetOf(cwd: string, project: string | undefined): RelinkTarget 
   return developBranch === undefined || developBranch === '' ? undefined : { location, developBranch }
 }
 
-// continue と abort。途中の記録だけを読む。記録が無ければ、利用者が始めた rebase を動かさずに止まる
+// 途中の rebase が、記録の pr_restack の rebase か。利用者が開始した rebase は、ブランチか移動先が記録と異なる
+function isOwnRebase(rebasing: Readonly<RebaseInProgress>, progress: Readonly<RestackProgress>): boolean {
+  return rebasing.branch === progress.branch && rebasing.onto === progress.ontoSha
+}
+
+function stopOnForeignRebase(out: RestackOutput): never {
+  return stopWith(out, hinted`a rebase that pr_restack did not start is in progress\nfinish it with: ${CONTINUE_COMMAND}\nor go back to the position before it: ${ABORT_COMMAND}\nthen ${RUN_COLON}${commandHint(RESTACK_PATH)}`, 'invalid-input', USAGE_EXIT_CODE)
+}
+
+// continue と abort。途中の記録の rebase だけを続行・中止する。利用者が開始した rebase は変更せずに停止する
 async function resumeRestack(out: RestackOutput, cwd: string, mode: 'continue' | 'abort', signal: Readonly<AbortSignal> | undefined): Promise<RestackProgress | undefined> {
   const reading = interpretRestackProgress(readFlag(FLAG_PECOT_RESTACK))
   if (reading.kind === 'malformed') stopWith(out, `.pecot-restack is malformed: ${reading.content}`, 'content-invalid')
-  const isRebasing = isRebaseInProgress(cwd)
+  const rebasing = rebaseInProgress(cwd)
+  const isRebasing = rebasing !== undefined
+  if (isRebasing && (reading.kind !== 'progress' || !isOwnRebase(rebasing, reading.progress))) {
+    removeFlag(FLAG_PECOT_RESTACK)
+    return stopOnForeignRebase(out)
+  }
   // 利用者が自分で rebase を終えていれば、続行は残りの手順（push と記録の書き直し）だけを行う
   const isRebased = reading.kind === 'progress' && !isRebasing && mode === 'continue'
     && currentBranch(cwd) === reading.progress.branch && mergeBase(cwd, 'HEAD', reading.progress.ontoSha) === reading.progress.ontoSha
@@ -246,16 +257,22 @@ async function decideFor(out: RestackOutput, cwd: string, target: Readonly<Stack
   return read.kind === 'decided' ? read.decision : stopWith(out, `cannot reach ${remote} to read the base branch ${branch}`, 'git-unresolved')
 }
 
-// スタックし直す先の ref と SHA。開発ブランチへスタックし直すときは、スタック先を記録から外す
+// スタックし直した後のスタック先の Issue。開発ブランチなら無く、親のブランチなら記録のまま、親の PR のマージ先のブランチならその名前の末尾の番号
+function stackedOnOf(target: Readonly<StackedTarget>, base: string): IssueReference | undefined {
+  const { record } = target.reading
+  if (base === target.developBranch) return undefined
+  if (base === record.branch) return record.stackedOn
+  const number = extractIssueNumberFromBranch(base)
+  return number !== undefined && number > 0 ? createIssueReference(target.location, number) : record.stackedOn
+}
+
+// スタックし直す先の ref と SHA
 function progressOf(out: RestackOutput, cwd: string, branch: string, target: Readonly<StackedTarget>, decision: Extract<RestackDecision, { kind: 'moved' | 'merged' | 'rebased' }>): RestackProgress {
   const { remote } = target
   const { record } = target.reading
   const ontoSha = resolveCommit(cwd, `${remote}/${decision.base}`)
   const originalSha = resolveCommit(cwd, 'HEAD')
-  if (ontoSha === undefined || originalSha === undefined) return stopWith(out, `branch ${remote}/${decision.base} does not exist\ncheck the remote branches with: git branch -r`, 'git-unresolved')
-  // 親ブランチの上に残るならスタック先を残す。rebased の base は、親ブランチ（moved から）か開発ブランチ（merged から）
-  const isStillStacked = decision.kind === 'moved' || (decision.kind === 'rebased' && decision.base === record.branch)
-  return { remote, branch, originalSha, ontoBranch: decision.base, ontoSha, leaseSha: resolveCommit(cwd, `${remote}/${branch}`), stackedOn: isStillStacked ? record.stackedOn : undefined, recordSha: record.sha }
+  return ontoSha === undefined || originalSha === undefined ? stopWith(out, `branch ${remote}/${decision.base} does not exist\ncheck the remote branches with: git branch -r`, 'git-unresolved') : { remote, branch, originalSha, ontoBranch: decision.base, ontoSha, leaseSha: resolveCommit(cwd, `${remote}/${branch}`), stackedOn: stackedOnOf(target, decision.base), recordSha: record.sha }
 }
 
 // rebase の起点。記録の位置が HEAD に無いとき（push が拒まれた後に base が進んだときなど）は、別の点から求める。
@@ -269,8 +286,7 @@ function rebaseStartOf(out: RestackOutput, cwd: string, target: Readonly<Stacked
 
 async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>): Promise<void> {
   const out = createOutput<PrRestackData>(false, io)
-  const modes = [input.check, input.continue, input.abort].filter(Boolean).length
-  if (modes > 1) stopWith(out, 'give only one of check, continue and abort', 'invalid-input', USAGE_EXIT_CODE)
+  if (input.continue && input.abort) stopWith(out, 'give only one of continue and abort', 'invalid-input', USAGE_EXIT_CODE)
   const cwd = '.'
   if (input.continue || input.abort) {
     const finished = await resumeRestack(out, cwd, input.abort ? 'abort' : 'continue', io.signal)
@@ -280,7 +296,10 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   }
 
   const { currentBranch: branch, remoteName: remote, location } = validatePullRequestContext(cwd, out)
-  if (isRebaseInProgress(cwd)) {
+  const rebasing = rebaseInProgress(cwd)
+  if (rebasing !== undefined) {
+    const stopped = interpretRestackProgress(readFlag(FLAG_PECOT_RESTACK))
+    if (stopped.kind !== 'progress' || !isOwnRebase(rebasing, stopped.progress)) stopOnForeignRebase(out)
     stopWith(out, hinted`a rebase is in progress\ncontinue the restack: ${commandHint(RESTACK_PATH, { continue: true })}\nor abort it: ${commandHint(RESTACK_PATH, { abort: true })}`, 'invalid-input', USAGE_EXIT_CODE)
   }
   const config = requireConfigFor(out, location, input.project, RESTACK_PATH).config
@@ -291,11 +310,10 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
 
   if (reading.kind !== 'stacked') {
     out.result({ branch, base: developBranch, outcome: 'up-to-date' })
-    if (input.check) out.data(describeRestackCheck(branch, { kind: 'not-stacked', base: developBranch }))
-    else out.done({ verb: 'unchanged', target: `${branch} is up to date` })
+    out.done({ verb: 'unchanged', target: `${branch} is up to date` })
     return
   }
-  if (!input.check && hasUncommittedChanges(cwd)) stopWith(out, 'working tree has uncommitted changes', 'preflight-failed', UNCOMMITTED_EXIT_CODE)
+  if (hasUncommittedChanges(cwd)) stopWith(out, 'working tree has uncommitted changes', 'preflight-failed', UNCOMMITTED_EXIT_CODE)
   const fetchResult = await fetchRemote(cwd, remote, out.signal)
   if (!fetchResult.succeeded) {
     out.log(fetchResult.stderr)
@@ -306,12 +324,6 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   const relinkTarget: RelinkTarget = { location, developBranch }
   const decision = await decideFor(out, cwd, target, input.reads)
   if (decision.kind === 'gone') return stopWith(out, describeGone(decision), 'pr-state')
-  if (input.check) {
-    const isNeeded = decision.kind === 'moved' || decision.kind === 'merged'
-    out.result({ branch, base: decision.base, outcome: isNeeded ? 'needs-restack' : 'up-to-date', ...causeOf(decision) })
-    out.data(describeRestackCheck(branch, decision))
-    return
-  }
   if (decision.kind === 'rebased') {
     // スタックし直し済みなので rebase をせず、push と記録の書き直しだけを行う
     const progress = progressOf(out, cwd, branch, target, decision)

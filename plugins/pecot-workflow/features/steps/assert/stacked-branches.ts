@@ -19,7 +19,7 @@ const BOTTOM = 'feat/demo/10'
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
 const RECORD = '.pecot/state/.pecot-base'
-const SHORT_PUSH_TIMEOUT = path.resolve(import.meta.dirname, '../../support/preload/short-push-timeout.mjs')
+const SHORT_PUSH_TIMEOUT = path.resolve(import.meta.dirname, '../../preload/short-push-timeout.mjs')
 
 interface Snapshot {
   readonly local: string | undefined

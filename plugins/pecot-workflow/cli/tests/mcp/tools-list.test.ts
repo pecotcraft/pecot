@@ -299,13 +299,13 @@ describe('入力の検証の誤り', () => {
   })
 
   it('真偽値に文字列の "true" を渡すと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('真偽値の入力 `check` に文字列の `\'true\'` を指定して `pr_restack` を呼び出した場合のテストです。コマンドを呼ばずに、`check` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('真偽値の入力 `continue` に文字列の `\'true\'` を指定して `pr_restack` を呼び出した場合のテストです。コマンドを呼ばずに、`continue` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'pr_restack', arguments: { check: 'true' } }))
+    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'pr_restack', arguments: { continue: 'true' } }))
     thenStepSync('入力の誤りが isError で返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
-      expect(outcomeOf(result).detail).toContain('check: ')
+      expect(outcomeOf(result).detail).toContain('continue: ')
     })
   })
 

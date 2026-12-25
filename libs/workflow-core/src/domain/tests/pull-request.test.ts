@@ -212,8 +212,8 @@ describe('pushFixHintOf', () => {
     { name: '親 PR がマージ済み', decision: { kind: 'merged', base: 'main', pullRequest: 1 }, expected: 'pr_restack' },
     { name: 'スタックし直し済みで記録だけが古い', decision: { kind: 'rebased', base: 'main' }, expected: 'pr_restack' },
     { name: '親ブランチが動いていない', decision: { kind: 'up-to-date', base: 'feat/1' }, expected: `git pull --rebase, or ${['git', 'push', '--force-with-lease'].join(' ')} if you rewrote pushed commits` },
-    { name: '親ブランチが消えた', decision: { kind: 'gone', base: 'feat/1', pullRequest: undefined }, expected: 'pr_restack with check: true' },
-    { name: '判断を読めない', decision: undefined, expected: 'pr_restack with check: true' },
+    { name: '親ブランチが消えた', decision: { kind: 'gone', base: 'feat/1', pullRequest: undefined }, expected: 'pr_restack' },
+    { name: '判断を読めない', decision: undefined, expected: 'pr_restack' },
   ]
 
   it.for(rows)('$name の場合は、$expected を案内する', async (row) => {
