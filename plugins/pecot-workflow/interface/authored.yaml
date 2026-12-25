@@ -101,7 +101,7 @@ entries:
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - 'Issue が開いているか、前提が着手を許すかを、`issue_dependency_check` と同じ規則で判定します。'
+      - 'Issue が開いているか、前提が着手を許すかを、`issue_judge` と同じ規則で判定します。'
       - '前提の上にスタックするときは、`base` は前提のブランチでなければなりません。スタックしないときは、`base` を省くと、リポの既定のブランチから作られるため、開発ブランチを明示するよう求めます。'
       - 'スタックするときは、スタック先の Issue を `stacked_on` に返します。`session_start` に渡します。'
       - 'ブランチ名が `/<Issue の番号>` で終わるか、リポが設定の `repositories` にあるかを見ます。'
@@ -216,102 +216,6 @@ entries:
         note: '値を確かめ、外れた所を `problems` に、進め方を `plan` に返します。何も作りません。'
     default_notes: {}
     behaviors: []
-  PW-ISSUE-DEPENDENCY-CHECK:
-    summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
-    arguments:
-      method: '`add` か `remove` です。公式の `issue_dependency_write` の `method` と同じです。'
-      owner: '待つ側の Issue のリポのオーナーです。'
-      repo: '待つ側の Issue のリポの名前です。'
-      issue_number: '待つ側の Issue の番号です。'
-      related_owner: '前提の Issue のリポのオーナーです。省くと `owner` と同じです。'
-      related_repo: '前提の Issue のリポの名前です。省くと `repo` と同じです。'
-      related_issue_number: '前提の Issue の番号です。'
-      type: '公式の `issue_dependency_write` の `type` と同じです。pecot は `blocked_by` だけを書きます。'
-      wait: '`add` のときだけ渡します。`stack`（前提のブランチの上に作る。既定）か `merge`（マージを待つ）です。'
-      reason: '`add` で `wait` が `merge` のときだけ渡します。マージを待つ理由の 1 行です。'
-      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、待つ側のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
-      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。待つ側と前提の Issue・blocked-by・前提を閉じる PR・ボードの欄とカードを、結果のまま渡します。'
-    constraints: []
-    details:
-      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '向き・待ち方・理由・自分自身や輪になる前提・すでにある前提・前提の数の上限を見ます。'
-      - '書いた後に待つ側の Issue を置く列を `expected_status` に、`Waits for merge` の節を直した待つ側の本文を `body` に返します。'
-      - '前提の PR を読んでいないときは、スタックできるかを決めず、`expected_status` を返しません。読む PR を `warnings` で案内します。'
-      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
-    stdin: none
-    output:
-      format: none
-    mcp_output:
-      fields:
-        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-        expected_status: '書いた後に待つ側の Issue を動かす列（`pecot-status`）の、ボードの選択肢の名前です。列が変わらないときと、決められないときは入りません。'
-        body: '待つ側の Issue の本文に、`Waits for merge` の節の前提の行を足すか消したものです。公式の `issue_write`（`update`）の `body` に渡して書きます。本文を直す必要が無いときは入りません。'
-    diagnostics: default
-    environment: []
-    exit_status:
-      - kind: github-mcp-shape
-        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
-      - kind: invalid-input
-        when: '引数の形が誤っています。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。'
-      - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
-      - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
-      - kind: session-directory-unresolved
-        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: 'プロジェクトの設定ファイルを読みます。'
-    prerequisites:
-      - '待つ側のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
-    idempotent: true
-    examples:
-      - arguments:
-          method: add
-          owner: acme
-          repo: demo
-          issue_number: 7
-          related_issue_number: 5
-          type: blocked_by
-          wait: merge
-          reason: 'API の形が決まるまで待つ'
-        note: '前提を付けてよいかを確かめ、書いた後に動かす列と、直した本文を返します。'
-    default_notes: {}
-    behaviors:
-      - id: PW-ISSUE-DEPENDENCY-CHECK-01
-        pattern: event
-        statement: '`method` が `add` の値を受けると、GitHub を読み書きせずに、`problems` と書いた後に動かす列と直した本文を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-02
-        pattern: state
-        statement: '前提の PR を読んでいないか、PR の base を辿れない間、`expected_status` を返さず、読む PR を `warnings` で案内します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-03
-        pattern: event
-        statement: '前提の PR を `reads` で受けると、スタックできるなら `Ready`、できないなら `Blocked` を `expected_status` に返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-04
-        pattern: unwanted
-        statement: 'もし前提がすでにあるか、自分自身か輪になるか、前提の数が上限を超えるなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-05
-        pattern: unwanted
-        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いか、続きのページがあるなら、読むツールを項目で案内します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-06
-        pattern: event
-        statement: '`method` が `remove` の値を受けると、`problems` と、書いた後に動かす列と、直した本文を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-07
-        pattern: unwanted
-        statement: 'もし `remove` で前提に無い Issue を指すか、`wait`・`reason` を渡すなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-08
-        pattern: unwanted
-        statement: 'もし `type` が `blocking` か、`reason` が待ち方に合わないなら、項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-09
-        pattern: unwanted
-        statement: 'もし待つ側のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
-      - id: PW-ISSUE-DEPENDENCY-CHECK-10
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
   PW-ISSUE-JUDGE:
     summary: 公式の MCP の読み取りの結果から、Ready と Blocked の Issue に着手できるかを判定し、ボードのカードの一覧と一緒に返します。GitHub を読み書きしません。
     arguments:
@@ -322,7 +226,7 @@ entries:
       - 'ボードの状態は、Backlog・Pending・Blocked・Ready・Active・In Review にある open の項目が対象です。'
       - '`reads.items` は、`projects_list` の `list_project_items` の結果です。`fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。最後のページに続きがあれば、`warnings` に入れます。'
       - '入力 `repo` は受け付けません。結果の `content` の `repository` に、Issue ごとのリポジトリが入ります。'
-      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `issue_dependency_check` と同じ規則です。'
+      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `branch_check` と同じ規則です。'
       - '判定は返すだけです。Issue の列と Status は、判定に合っていなくても変えません。'
       - '判定に要る読み取りが足りない Issue は、判定を `unknown` にし、足りない読み取りを理由に入れます。'
       - '判定と列か Status の食い違う Issue があると、件数を `mismatches` に入れ、`pecot-board-sync` のワークフローを手で動かすよう `warnings` で案内します。'

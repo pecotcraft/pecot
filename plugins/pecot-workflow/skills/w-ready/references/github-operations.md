@@ -1,6 +1,6 @@
 # GitHub の操作
 
-Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存の Issue に前提を付けるときに読む。
+Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存の Issue に前提を追加するときに読む。
 
 ## ボードのカードを読む
 
@@ -31,12 +31,16 @@ Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存�
 5. 書き込みで値の誤りのエラーが返ったら、値を直して、その書き込みからやり直す。正しい値を決められなければ、エラーを利用者に示して止まる
 6. 担当を設定したときは `issue_read`（`get`）で読み直し、残らなかった人を利用者に伝える
 
-## 前提を付け外しする
+## 既存の Issue に前提を追加する
 
-1. `issue_dependency_check` に、`issue_dependency_write` に渡すのと同じ値と、前提の種類（`wait`）を渡す
-2. `issue_dependency_write` で追加・削除する
-3. 結果に `body` があれば、`issue_write`（`update`）の `body` に渡して書く
-4. 結果に `expected_status` があれば、`projects_write` でカードの列に書く
+作成した Issue を、既存の Issue の前提にする。
+
+1. `issue_dependency_write`（`add`・`type: blocked_by`）で、既存の Issue に前提を追加する。エラーが返ったら、本文と列を変更せず、エラーを利用者に提示して停止する
+2. 前提の種類がスタック不可なら、既存の Issue の本文を `issue_read`（`get`）で読み直し、`## Waits for merge` の節に前提の行を 1 行追加する。ほかの部分は変更せず、本文の全文を `issue_write`（`update`）の `body` に指定して書き込む
+   - 行は `- #N: 理由` の形にする。前提が別のリポにあれば `- owner/repo#N: 理由` にする
+   - 節が無ければ、本文の末尾に見出しと行を追加する
+   - 節に、この形と異なる行があれば、本文を変更せず、その行を利用者に提示する
+3. 既存の Issue のカードの `pecot-status` が `Ready` なら、`projects_write`（`update_project_item`）で `Blocked` に変更する。ほかの列なら変更しない
 
 ## 公式の MCP をつなぐ
 

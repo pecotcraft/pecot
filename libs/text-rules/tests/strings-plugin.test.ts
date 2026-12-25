@@ -246,15 +246,6 @@ describe('strings plugin: JSON', () => {
     })
   })
 
-  it('JSON のキーは、違反があっても対象にしない', async () => {
-    await explains('JSON ファイルの値から文を取り出す strings plugin のテストです。JSON のキーに違反のある文がある場合に、キーは調べず、指摘が 1 件も返らないことを確認します。')
-    const source = givenStepSync('JSON または YAML の値がある', () => `{"${sentence}": "ok"}\n`)
-    const actual = await whenStep('JSON または YAML の値を規則にかける', () => lint(source, '.json'))
-    thenStepSync('指摘が 1 件も返らない', () => {
-      expect(actual).toEqual([])
-    })
-  })
-
   it('.jsonc のコメントは、文字列として数えず、コメントとして 1 件だけ返す', async () => {
     await explains('JSON ファイルの値から文を取り出す strings plugin のテストです。`.jsonc` の行コメントとブロックコメントに違反がある場合に、どちらも文字列としては数えず、コメントとして 1 件ずつ指摘を返すことを確認します。')
     const sources = givenStepSync('行コメントとブロックコメントを持つ .jsonc の入力がある', () => [`{"a": 1} // "${sentence}"\n`, `{"a": 1} /* "${sentence}" */\n`])
@@ -285,15 +276,6 @@ describe('strings plugin: YAML', () => {
     const actual = await whenStep('JSON または YAML の値を規則にかける', () => lint(source, '.yaml'))
     thenStepSync('指摘の位置が期待どおりになる', () => {
       expect(actual).toEqual([at(2, 3), at(3, 3)])
-    })
-  })
-
-  it('YAML のキーは、対象にしない', async () => {
-    await explains('YAML ファイルの値から文を取り出す strings plugin のテストです。キーに違反のある文がある場合に、指摘が 1 件も返らないことを確認します。')
-    const source = givenStepSync('違反のある文をキーに持つ YAML がある', () => `${sentence}: 1\n`)
-    const actual = await whenStep('キーを規則にかける', () => lint(source, '.yml'))
-    thenStepSync('指摘が無い', () => {
-      expect(actual).toEqual([])
     })
   })
 

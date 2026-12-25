@@ -1,4 +1,4 @@
-// 公式の MCP の読み取りの結果から、Issue 1 件の前提をそろえて判定する。issue_dependency_check・branch_check・issue_judge・session_finish が使う
+// 公式の MCP の読み取りの結果から、Issue 1 件の前提をそろえて判定する。branch_check・issue_judge・session_finish が使う
 import { readWaitsForMerge } from '@pecot/workflow-core/domain/prerequisites.js'
 import { TRACKER_TITLE_PREFIX } from '@pecot/workflow-core/domain/readiness.js'
 import type { IssueFacts, IssueWorkKind, Prerequisite, Wait } from '@pecot/workflow-core/domain/readiness.js'
@@ -41,7 +41,7 @@ export function dependencyReads(output: Readonly<Output>, entries: readonly { re
 /**
 Issue の get_blocked_by の結果。読んでいないか、ページが残っていれば、読み取りを求める problem
 */
-export function readBlockedByOf(reference: IssueReference, reads: ReadonlyMap<string, IssueDependencyRead>): { readonly read: IssueDependencyRead } | { readonly problem: CheckProblem } {
+function readBlockedByOf(reference: IssueReference, reads: ReadonlyMap<string, IssueDependencyRead>): { readonly read: IssueDependencyRead } | { readonly problem: CheckProblem } {
   const read = reads.get(issueReferenceKey(reference))
   const name = issueText(reference)
   if (read === undefined) return { problem: unreadProblem('reads.blocked_by', `read the blocked-by of ${name} with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by`) }
@@ -49,7 +49,7 @@ export function readBlockedByOf(reference: IssueReference, reads: ReadonlyMap<st
   return { read }
 }
 
-export function workKindOf(title: string): IssueWorkKind {
+function workKindOf(title: string): IssueWorkKind {
   if (title.startsWith('[Epic]')) return 'epic'
   return title.startsWith(TRACKER_TITLE_PREFIX) ? 'tracker' : 'task'
 }
