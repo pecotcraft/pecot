@@ -97,7 +97,9 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
     environment[key] = value.join('=')
   }
   const [command = '', ...arguments_] = replaced
-  const run = spawnSync(command, arguments_, { cwd: REPO_ROOT, env: { ...process.env, ...environment }, encoding: 'utf8' })
+  // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR'))
+  const run = spawnSync(command, arguments_, { cwd: REPO_ROOT, env: { ...inherited, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
 }
 
