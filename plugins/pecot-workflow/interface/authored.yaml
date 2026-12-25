@@ -151,19 +151,20 @@ entries:
     default_notes: {}
     behaviors: []
   PW-ISSUE-CHECK:
-    summary: '公式の MCP の `issue_write` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    summary: '公式の MCP の `issue_write` に渡す、新しい Issue の値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
-      method: '`create` か `update` です。公式の `issue_write` の `method` と同じです。`create` では、一括で作る Issue を書く順に渡せます。`update` では、Issue を 1 つ渡します。'
-      issues: 'Issue ごとの値の配列です。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。'
+      method: '`create` です。公式の `issue_write` の `method` と同じです。既存の Issue の書き換えは受け付けません。'
+      issues: 'Issue ごとの値の配列です。一括で作る Issue は、書く順に渡します。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。'
       project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
       reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。親 Epic の sub-issue・前提の Issue・前提を閉じる PR・ボードの欄とカードなどを、結果のまま渡します。'
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きせず、何も作りません。'
       - '`problems` が空なら、値をそのまま `issue_write` に渡せます。'
-      - '本文の見出しと書き方は照らしません。題の接頭辞と番号、ボードの欄と置く列、前提の待ち方を見ます。'
+      - '本文の見出しと書き方は照らしません。題の接頭辞と番号、置く列、親 Epic の `pecot-lane`、前提の待ち方を見ます。'
+      - '公式の MCP がエラーで返す値の誤り（`type`・`assignees`・`milestone`・`issue_fields` など）は照らしません。'
       - '決まりを確かめるのに要る読み取りが `reads` に無いと、`code` が `read-required` の項目で、読むツールと `method` を案内します。'
-      - '`create` では、Issue ごとの進め方を `plan` に、スタックできる並びを `stackableChains` に入れます。'
+      - 'Issue ごとの進め方を `plan` に、スタックできる並びを `stackableChains` に入れます。'
       - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<Issue>: <引数>: <内容>` です。'
       - '決まりに外れはしないが注意の要る値は、`warnings` に入れます。前提の PR を読んでおらず、スタックできるかを決められないときは、読む PR を `warnings` で案内します。'
     stdin: none
@@ -172,7 +173,7 @@ entries:
     mcp_output:
       fields:
         problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。`issue` は一括のキーか `owner/repo/N` で、対象が 1 つのときは入りません。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
-        plan: '`create` のときだけ入る、Issue ごとの進め方の表です。渡した順に並びます。要素は `key`・`blockedBy`・`approach` を必ず持ちます。`approach` は `alone`・`wait-merge`・`stack`・`join` のどれかです。`order` は、親 Epic があるときだけ入ります。`stackOn` は、`approach` が `stack` のときだけ入ります。'
+        plan: 'Issue ごとの進め方の表です。渡した順に並びます。要素は `key`・`blockedBy`・`approach` を必ず持ちます。`approach` は `alone`・`wait-merge`・`stack`・`join` のどれかです。`order` は、親 Epic があるときだけ入ります。`stackOn` は、`approach` が `stack` のときだけ入ります。'
         stackableChains: 'スタックできる並びの配列です。1 つの並びは、親から子の順に並べた文字列の配列です。一括の Issue はキー、既存の Issue は `#N` か `owner/repo#N` で書きます。スタックできる並びが無いときは入りません。'
     diagnostics: default
     environment: []
@@ -180,7 +181,7 @@ entries:
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
-        when: '引数の形が誤っています。`method` が `create`・`update` でないときや、`issues` が空のときを含みます。'
+        when: '引数の形が誤っています。`method` が `create` でないときや、`issues` が空のときを含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -214,46 +215,7 @@ entries:
                   value: Ready
         note: '値を確かめ、外れた所を `problems` に、進め方を `plan` に返します。何も作りません。'
     default_notes: {}
-    behaviors:
-      - id: PW-ISSUE-CHECK-01
-        pattern: event
-        statement: '`issue_write` に渡す値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-ISSUE-CHECK-02
-        pattern: event
-        statement: '`method` に `create` を渡すと、Issue ごとの番号・前提・進め方を `plan` に、スタックできる並びを `stackableChains` に入れます'
-      - id: PW-ISSUE-CHECK-03
-        pattern: unwanted
-        statement: 'もし題の接頭辞か番号が決まりに外れるなら、直した題を `candidates` に添えた項目を返します'
-      - id: PW-ISSUE-CHECK-04
-        pattern: unwanted
-        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、`code` が `read-required` の項目で、読むツールを案内します'
-      - id: PW-ISSUE-CHECK-08
-        pattern: event
-        statement: '`method` に `create` を渡すと、置く列とボードの欄の値をボードの読み取りに照らし、置く列と選択肢を `candidates` に添えます'
-      - id: PW-ISSUE-CHECK-09
-        pattern: unwanted
-        statement: 'もし `method` が `update` で置く列を書くなら、列は決まりで動くとして項目を返します'
-      - id: PW-ISSUE-CHECK-10
-        pattern: event
-        statement: '前提を渡すと、待ち方・理由・`Waits for merge` の節を確かめ、置く列が `Ready` か `Blocked` かを決めます'
-      - id: PW-ISSUE-CHECK-11
-        pattern: state
-        statement: '前提の PR を読んでいない間、`Ready` と `Blocked` のどちらも受け、読む PR を `warnings` で案内します'
-      - id: PW-ISSUE-CHECK-12
-        pattern: event
-        statement: '前提の PR を `reads` で受けると、スタックできるかで `Ready` か `Blocked` を決め、もう一方の列を項目にします'
-      - id: PW-ISSUE-CHECK-13
-        pattern: unwanted
-        statement: 'もし `method` が `update` で `blocked_by` を渡すなら、`issue_dependency_check` を案内する項目を返します'
-      - id: PW-ISSUE-CHECK-14
-        pattern: unwanted
-        statement: 'もし作り先がプロジェクトに無いか、作り先・`issue_number`・担当の数が決まりに外れるなら、引数ごとの項目を返します'
-      - id: PW-ISSUE-CHECK-15
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
-      - id: PW-ISSUE-CHECK-16
-        pattern: unwanted
-        statement: 'もし `method` が `update` で、本文の `Waits for merge` の節の行が `- #N: 理由` の形でないなら、行の形を添えた項目を返します'
+    behaviors: []
   PW-ISSUE-DEPENDENCY-CHECK:
     summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
     arguments:
@@ -283,7 +245,7 @@ entries:
       fields:
         problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
         expected_status: '書いた後に待つ側の Issue を動かす列（`pecot-status`）の、ボードの選択肢の名前です。列が変わらないときと、決められないときは入りません。'
-        body: '待つ側の Issue の本文に、`Waits for merge` の節の前提の行を足すか消したものです。`issue_check`（`update`）に通して `issue_write` で書きます。本文を直す必要が無いときは入りません。'
+        body: '待つ側の Issue の本文に、`Waits for merge` の節の前提の行を足すか消したものです。公式の `issue_write`（`update`）の `body` に渡して書きます。本文を直す必要が無いときは入りません。'
     diagnostics: default
     environment: []
     exit_status:

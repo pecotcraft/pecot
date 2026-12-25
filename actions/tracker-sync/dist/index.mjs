@@ -20772,12 +20772,7 @@ async function runDependabotSync(input, io) {
     return 0;
 }
 
-// 近い語の候補。Python の difflib.get_close_matches（n=3、cutoff=0.6）を写す。
-// click の `Possible options` と `Did you mean` の元になる。
-/**
-word に近い候補を、近い順に最大 3 件返す。近さが同じなら、文字列の大きい方が先。
-Python の heapq.nlargest が (近さ, 候補) の組で比べるため
-*/
+// 文字列の並び順。ロケールに依存しない
 function compareCodePoints(left, right) {
     if (left === right)
         return 0;
@@ -20790,7 +20785,6 @@ function compareCodePoints(left, right) {
 const coverageEntrySchema = strictObject({
     id: string$1(),
     status: _enum(['supported', 'excluded']),
-    handler: string$1().optional(),
     tool: string$1().optional(),
     reason: string$1().optional(),
 });
