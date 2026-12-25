@@ -181,7 +181,7 @@ describe('buildRequirements', () => {
   })
 
   it('Feature の名前が非機能要件の項目の要件だけを、非機能要件にする', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が非機能要件の項目（性能）、共通の機能要件の項目（外部インタフェース）、ツールの名前の 3 つの場合に、性能の要件だけが非機能要件になることを確認します。')
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が非機能要件の項目（性能）、共通機能要件の項目（外部インタフェース）、ツールの名前の 3 つの場合に、性能の要件だけが非機能要件になることを確認します。')
     const files = givenStepSync('Feature の名前が 性能・外部インタフェース・aws_s3_ls の Rule がある', () => [
       file('plugins/pecot-tools/features/a.feature', ['@req-a-001'], '性能'),
       file('plugins/pecot-tools/features/b.feature', ['@req-b-001'], '外部インタフェース'),
