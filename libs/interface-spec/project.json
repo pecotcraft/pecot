@@ -104,7 +104,7 @@
         "default",
         "runtime",
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/interface-export/node-sample.json",
-        "{workspaceRoot}/.claude/rules/test-features.md",
+        "{workspaceRoot}/plugins/pecot-workflow/skills/w-active/references/requirement-items.md",
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
