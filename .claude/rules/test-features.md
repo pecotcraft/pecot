@@ -48,7 +48,7 @@ Feature: w-ready
 ## Feature の単位と名前
 
 Feature は、nx の project ごとに 1 セット作成します。1 セットは、次の 3 種類の要件の Feature です。この 3 種類のほかに、Feature は作成しません。
-Rule は、表の上の行から順に当てはめ、最初に当てはまった種類の Feature に記載します。
+共通機能要件と非機能要件の Feature は、機能要件の Feature より先に作成します。
 
 | 要件の種類 | Feature に記載する Rule | Feature の数 | Feature の名前 |
 |:---|:---|:---|:---|
