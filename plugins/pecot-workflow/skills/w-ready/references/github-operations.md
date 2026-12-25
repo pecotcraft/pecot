@@ -1,6 +1,12 @@
 # GitHub の操作
 
-Step 4 の起票と、既存の Issue に前提を付けるときに読む。
+Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存の Issue に前提を付けるときに読む。
+
+## ボードのカードを読む
+
+1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
+3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status`・`Status`・`pecot-lane` の欄の ID を渡す
 
 ## Issue を作る
 

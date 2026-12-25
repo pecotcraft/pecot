@@ -27,7 +27,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 ### Step 1: 親の Epic・Tracker を決める
 
-依頼に Epic・Tracker の番号があれば、それを親にする。ほかのときは、[ボードのカードを読む](references/board-cards.md) のとおりに読んだカードから、次の順で決める。
+依頼に Epic・Tracker の番号があれば、それを親にする。ほかのときは、[GitHub の操作](references/github-operations.md) の「ボードのカードを読む」のとおりに読んだカードから、次の順で決める。
 
 1. 依頼に Epic・Tracker の題があれば、列を問わず、題の合うカードを親にする
 2. 指定が無ければ、開いた Epic・Tracker のうち、依頼の作業に関わりそうなものの本文を読む。依頼の作業を目的に含むものがあれば親にし、無ければ親の無い Issue にする
@@ -39,7 +39,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 ### Step 2: ボードを確認する
 
 依頼と同じ内容の Issue が、Pending・Blocked・Ready・Active・In Review の列に無いかを確かめる。親があれば親の sub-issue を、無ければボードのカードを見る。
-カードは [ボードのカードを読む](references/board-cards.md) のとおりに読む。Step 1 で読んだときは、そのカードを使う。sub-issue は、カードの `content.repository`・`content.number` と照らし、`pecot-status` の値で列を確かめる。
+カードは [GitHub の操作](references/github-operations.md) の「ボードのカードを読む」のとおりに読む。Step 1 で読んだときは、そのカードを使う。sub-issue は、カードの `content.repository`・`content.number` と照らし、`pecot-status` の値で列を確かめる。
 
 同じ内容の Issue があれば、起票の内容を作らずに、番号・題・列を返信に書き、どう進めるかを決定のカードで聞く。
 

@@ -23,7 +23,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 引数に Issue があれば、その Issue を対象にする。
 
-無ければ、[ボードの現在の状態を読む](references/board-state.md) のとおりに pecot-workflow の MCP ツール `issue_judge` を呼び、着手できる Issue だけを示す。どれに着手するかを決定のカードで聞く。
+無ければ、[GitHub の操作](references/github-operations.md) の「着手できる Issue を調べる」のとおりに pecot-workflow の MCP ツール `issue_judge` を呼び、着手できる Issue だけを示す。どれに着手するかを決定のカードで聞く。
 
 ### Step 2: ブランチ作成
 
