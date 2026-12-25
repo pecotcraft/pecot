@@ -2,8 +2,6 @@
 
 Step 2 のブランチ作成と、Step 6・7 のカードの移動で読む。
 
-公式のツールは、接続の名前が違っても、ツール名で指す。
-
 ## ステータスを変更する
 
 1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる

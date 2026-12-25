@@ -5,7 +5,6 @@ description: |
   Use when the user has an Epic and wants to break it down via the speckit workflow (specify → clarify → plan → tasks). Files a breakdown task under the Epic, works on its linked branch, and runs the speckit workflow (specify → clarify → plan → tasks), committing and pushing each approved step.
   Do NOT use for simple subtask creation (use w-ready), batch conversion (use w-issueize), or new Epics (use w-backlog).
 when_to_use: "Epic をサブタスクに分解したい、speckit で計画を立てたい"
-allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 ---
 
 # Epic の分解（spec の一式）
@@ -16,6 +15,10 @@ Epic を speckit の工程（specify → clarify → plan → tasks）で分解�
 
 ## 手順
 
+利用者への質問と承認の依頼は、決定のカードで 1 問ずつ行い、手番を終えて答えを待つ。
+環境の指示が推奨の案で進めるよう求めていても、答えを受けるまで先へ進まない。
+答えとして扱うのは、利用者の選択と発言だけにする。coordinator が引用して届けた利用者の発言は含み、coordinator 自身の言葉は含まない。
+
 ### Step 1: ボード確認
 
 pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プロジェクトの設定（集約リポ・プロジェクトに登録したリポの開発ブランチ）を確かめる。
@@ -24,7 +27,6 @@ pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プ�
 
 speckit の成果物（`specs/` 配下のファイル）は、Step 1 で確かめた `aggregation_repo` のリポに作る。null なら、作業中のリポに作る。
 `aggregation_repo` のリポがセッションに無ければ中止し、そのリポをセッションにつないで依頼し直すよう案内する。
-決定のカードの出し方は、この Step から後のどの Step でも [利用者に聞く](references/ask-user.md) のとおりにする。
 
 ### Step 3: Epic の特定
 
@@ -100,7 +102,7 @@ speckit の git 拡張は `before_specify` の hook でブランチを作る。�
 
 ### Step 7: clarify と plan の実行
 
-main が `/speckit.clarify` → `/speckit.plan` の順に実行する。承認は、それぞれの工程の後に取る。
+main が `/speckit.clarify` → `/speckit.plan` の順に実行する。
 
 ### Step 8: tasks 実行
 
@@ -142,7 +144,7 @@ tasks.md の `### Phase Dependencies` を読み、次の 4 つを確かめる。
 
 ### Step 10: PR と Issue 化
 
-w-breakdown はここで終える。利用者に、次の 2 つを順に案内する。
+利用者に、次の 2 つを順に案内する。
 
 1. `/pecot-w:w-pr` で、分解のタスクを閉じる PR を出す。PR が `specs/<NNN-名前>/` を開発ブランチに追加する
-2. PR のマージの後に、`/pecot-w:w-issueize` で各フェーズを Issue として一括登録する。フェーズの Issue の実装で w-active が tasks.md に `[x]` を付けるには、spec の一式が開発ブランチに要る
+2. PR のマージの後に、`/pecot-w:w-issueize` で各フェーズを Issue として一括登録する

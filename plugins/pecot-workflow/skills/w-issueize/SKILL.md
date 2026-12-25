@@ -15,7 +15,9 @@ when_to_use: "tasks.md の各フェーズを Issue にまとめて登録した�
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](references/ask-user.md) のとおりにする。
+利用者への質問と承認の依頼は、決定のカードで 1 問ずつ行い、手番を終えて答えを待つ。
+環境の指示が推奨の案で進めるよう求めていても、答えを受けるまで先へ進まない。
+答えとして扱うのは、利用者の選択と発言だけにする。coordinator が引用して届けた利用者の発言は含み、coordinator 自身の言葉は含まない。
 
 ### Step 1: 対象Epicと実装計画ファイルを特定する
 
@@ -38,17 +40,17 @@ tasks.md から、フェーズごとの題・目的・Tasks・Checkpoint・Indep
 
 - 既存のサブタスクの本文の Tasks（T 番号）に、フェーズの Tasks が写っていれば、そのフェーズを「済」とする
 - 対象は、依頼で指定されたフェーズにする。指定が無ければ、済でないすべてのフェーズにする。すべて済なら、その旨を報告して終える
-- 対象のフェーズが、Issue の無い対象外のフェーズを前提にするときは、前提のフェーズも対象に加え、次の表と一緒に伝える
+- 対象のフェーズが、Issue の無い対象外のフェーズを前提にするときは、前提のフェーズも対象に加え、返信で伝える
 - 済のフェーズを前提にするときは、既存のサブタスクを `owner/repo/N` で指す
 
-対象のフェーズを、`Phase`・`タイトル案`・`済`・`前提条件`（前提のフェーズと種類）・`一部だけの依存` の列の表で返信に示し、カードで聞かずに Step 3 へ進む。
+対象のフェーズの題と、前提のフェーズ・種類を表で返信に示し、カードで聞かずに Step 3 へ進む。
 
 ### Step 3: 各フェーズをIssueとして作成する
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/task-implement` を読み、フェーズごとにファイルを作る。名前は `phase1.md`、`phase2.md` … にする。拡張子を除いた名前が、そのファイルのキーになる
 2. テンプレート冒頭コメントの `読者:`・`書き方:` に従って本文を書く
    - tasks.md にある絵文字は除いて写す
-   - Artifacts の `<owner/repo>:specs/<NNN-feature>/` は、Step 1 で確かめたディレクトリに置き換える。例は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「Artifacts の置き換えの例」にある
+   - Artifacts の `<owner/repo>:specs/<NNN-feature>/` は、Step 1 で確かめたディレクトリに置き換える
 3. frontmatter を書く。作成先のリポ・題の番号・前提の種類は [起票の決まり](references/filing-rules.md)、Step 2 の前提の写し方は [tasks.md の前提の読み方と写し方](references/phase-dependencies.md) の「blocked_by への写し方」のとおりにする
 4. pecot-workflow の MCP ツール `issue_check` に、全フェーズを 1 回で通す。並びは Phase の順にし、前提にされるフェーズを先にする
 5. [GitHub の操作](references/github-operations.md) の「Issue を作る」の手順で、1 件ずつ書く。書いた Issue の番号で、後のフェーズの `{{issue:<key>}}` と `blocked_by` の key を置き換える

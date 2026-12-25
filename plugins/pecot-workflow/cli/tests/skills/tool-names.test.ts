@@ -192,21 +192,12 @@ describe('本文のツール名', () => {
     })
   })
 
-  it.for(['w-active', 'w-breakdown'])('%s の allowed-tools は、取りこぼしの片付けに使う session_finish だけを許す', async (skillName) => {
-    await explains(`\`${skillName}\` の \`allowed-tools\` のテストです。許可するツールが、取りこぼしの片付けに使う \`session_finish\` だけであることを確認します。`)
-    const file = givenStepSync('確かめる文書がスキルの SKILL.md になっている', () => `skills/${skillName}/SKILL.md`)
-    const line = whenStepSync('SKILL.md を探し、allowed-tools の行を読む', () => documents.find(entry => entry.file === file)?.text.split('\n').find(candidate => candidate.startsWith('allowed-tools: ')))
-    thenStepSync('session_finish だけを許している', () => {
-      expect(line).toBe('allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish')
-    })
-  })
-
   it('スキルの allowed-tools は、1 行で書くときにカンマで区切らない', async () => {
     await explains('スキルの `allowed-tools` の書式のテストです。pecot の決まりとして、1 行で書いた値にカンマが存在しないことを確認します。')
     const suffix = givenStepSync('確かめる文書の名前が SKILL.md になっている', () => '/SKILL.md')
     const fields = whenStepSync('各 SKILL.md から、allowed-tools の値を集める', () => documents.filter(({ file }) => file.endsWith(suffix)).flatMap(({ file, text }) => text.split('\n').filter(line => line.startsWith('allowed-tools: ')).map(line => ({ file, value: line.slice('allowed-tools: '.length) }))))
-    thenStepSync('3 件以上あり、カンマを含む値が無い', () => {
-      expect(fields.length).toBeGreaterThanOrEqual(3)
+    thenStepSync('1 件以上あり、カンマを含む値が無い', () => {
+      expect(fields.length).toBeGreaterThanOrEqual(1)
       expect(fields.filter(({ value }) => value.includes(',')).map(({ file }) => file)).toEqual([])
     })
   })

@@ -17,15 +17,3 @@ Step 2 で 4 列の表が無い tasks.md を読むときに読む。Step 3 で�
 | `種類` が「スタック不可」 | `wait: merge` と、`理由` のセルの文をそのまま写した `reason` |
 
 前の版の w-breakdown が書いた tasks.md では、`種類` が「積める」「スタックできる」「マージを待つ」のことがある。「積める」と「スタックできる」は「スタック可」と、「マージを待つ」は「スタック不可」と同じに扱う。
-
-`reason` は、表の `理由` と同じ文にする。文が 2 つあれば、2 つのまま写す。
-文は変えず、`reason` を YAML の二重引用符の中に書くための置き換えだけをする。表の `\|` を `|` に戻してから、`\` を `\\`、`"` を `\"` にする。`reason` は 1 行で書く。
-
-## Artifacts の置き換えの例
-
-```diff
- ## Artifacts
-
--`<owner/repo>:specs/<NNN-feature>/`
-+`example-org/roadmap:specs/263-plan-mode-reminder/`
-```

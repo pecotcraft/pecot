@@ -2,8 +2,6 @@
 
 Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票するときに読む。
 
-公式のツールは、接続の名前が違っても、ツール名で指す。
-
 ## Issue を作る
 
 1. resource `pecot-template://issue/<名前>` を `.pecot/tmp/output/` に写し、frontmatter と本文を埋める
