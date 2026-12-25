@@ -20,19 +20,27 @@ interface TemporaryDirectoryOptions {
 テスト用の一時ディレクトリを `beforeEach` / `beforeAll` で作り、現在のパスを返す関数を返す。
 返した関数は引数のセグメントをディレクトリへ連結する（`path.join(dir, ...segments)` と同じ）。
 削除は呼び出し側のフックが行う。
+一時ディレクトリを作成する前に、返した関数を呼び出すと `Error` を送出する。
+空のパスを連結すると `.` になり、後片付けの `rmSync` が作業ディレクトリを削除するため。
 */
 export function useTemporaryDirectory(
   prefix: string,
   options: Readonly<TemporaryDirectoryOptions> = {},
 ): (...segments: readonly string[]) => string {
-  let directory = ''
+  let directory: string | undefined
   const create = (): void => {
     const root = options.resolveRealPath === true ? realpathSync.native(tmpdir()) : tmpdir()
     directory = mkdtempSync(path.join(root, prefix))
   }
   if (options.hook === 'all') beforeAll(create)
   else beforeEach(create)
-  return (...segments) => path.join(directory, ...segments)
+  return (...segments) => {
+    if (directory === undefined) {
+      throw new Error(`一時ディレクトリ（${prefix}）は未作成です。先に失敗した beforeAll か beforeEach のエラーを確認してください`)
+    }
+
+    return path.join(directory, ...segments)
+  }
 }
 
 /**
