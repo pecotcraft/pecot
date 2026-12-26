@@ -86,7 +86,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 | 指すもの | 入力名 | 例 |
 |:---|:---|:---|
 | Issue | `issue_ref` | `session_start`・`session_finish` |
-| PR | `pr_ref` | `pr_restack` |
+| PR | `pr_ref` | `pr_wait` |
 | リポ | `repo` | `workflow_install` |
 | 操作するブランチ | `branch` | `session_start` |
 

@@ -275,6 +275,17 @@ Feature: 外部インタフェース
         nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner
         """
 
+    @system-integration
+    Scenario: check を指定して pr_restack を呼び出すと、ブランチを変更せずに invalid-input を返す
+      Given `acme/demo` で、ブランチ `feat/demo/12` を、`session_start` で `feat/demo/11` の上にスタックして push してある
+      And remote の `feat/demo/11` に commit が 1 件追加されている
+      When エージェントが、`check` に `true` を指定して、`pr_restack` を呼び出す
+        """
+        {"name": "pr_restack", "arguments": {"check": true, "reads": {"pull_requests": "<#20 の読み取りの結果>"}}}
+        """
+      Then `isError` が `true` で、`kind` が `invalid-input` になる
+      And `feat/demo/12` の先頭が、呼び出しの前から変化しない
+
   @req-pecot-workflow-external-interface-006
   Rule: ツールは、失敗すると、失敗の種別とエラーメッセージを kind と detail で返す
 

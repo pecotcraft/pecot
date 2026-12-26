@@ -5,7 +5,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import type { PullRequestReadout } from '../issue-readout.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
-import { decideRestack, describeGone, describeRestackCheck } from '../restack.js'
+import { decideRestack, describeGone } from '../restack.js'
 import type { RestackDecision, RestackInput } from '../restack.js'
 
 const RECORDED = 'a'.repeat(40)
@@ -14,8 +14,8 @@ const REPOSITORY = createRepositoryReference('acme', 'demo')
 const LOWER_ISSUE = createIssueReference(REPOSITORY, 3)
 const STACKED: RestackInput['reading'] = { kind: 'stacked', record: { branch: 'feat/lower/3', sha: RECORDED, stackedOn: LOWER_ISSUE }, stackedOn: LOWER_ISSUE }
 
-function pullRequest(state: PullRequestReadout['state']): PullRequestReadout {
-  return { repository: REPOSITORY, number: 21, state, headRefName: 'feat/lower/3', baseRefName: 'main', isDraft: false, isCrossRepository: false }
+function pullRequest(state: PullRequestReadout['state'], base = 'main'): PullRequestReadout {
+  return { repository: REPOSITORY, number: 21, state, headRefName: 'feat/lower/3', baseRefName: base, isDraft: false, isCrossRepository: false }
 }
 
 function input(overrides: Partial<RestackInput>): RestackInput {
@@ -35,6 +35,11 @@ describe('decideRestack', () => {
     { name: '親 PR が無く、先頭が動いた', given: { lowerPullRequest: undefined, lowerHead: MOVED }, expected: { kind: 'moved', base: 'feat/lower/3' } },
     { name: '親 PR がマージ済みで、ブランチが消えた', given: { lowerPullRequest: pullRequest('MERGED'), lowerHead: undefined }, expected: { kind: 'merged', base: 'main', pullRequest: 21 } },
     { name: '親 PR がマージ済みで、ブランチが残っている', given: { lowerPullRequest: pullRequest('MERGED') }, expected: { kind: 'merged', base: 'main', pullRequest: 21 } },
+    {
+      name: '親 PR が開発ブランチ以外のブランチへマージ済み',
+      given: { lowerPullRequest: pullRequest('MERGED', 'feat/bottom/2'), lowerHead: undefined },
+      expected: { kind: 'merged', base: 'feat/bottom/2', pullRequest: 21 },
+    },
     { name: 'ブランチが消え、PR が閉じている', given: { lowerPullRequest: pullRequest('CLOSED'), lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: 21 } },
     { name: 'ブランチが消え、PR が開いている', given: { lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: 21 } },
     { name: 'ブランチが消え、PR が無い', given: { lowerPullRequest: undefined, lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: undefined } },
@@ -44,23 +49,6 @@ describe('decideRestack', () => {
     const decision = whenStepSync('base を付け替える必要があるかを決める', () => decideRestack(restackInput))
     thenStepSync(`${expected.kind} と判断する`, () => {
       expect(decision).toEqual(expected)
-    })
-  })
-})
-
-describe('describeRestackCheck', () => {
-  it.for<{ readonly decision: Exclude<RestackDecision, { kind: 'gone' }>, readonly expected: string }>([
-    { decision: { kind: 'not-stacked', base: 'main' }, expected: 'up to date: feat/upper/4 on main' },
-    { decision: { kind: 'up-to-date', base: 'feat/lower/3' }, expected: 'up to date: feat/upper/4 on feat/lower/3' },
-    { decision: { kind: 'moved', base: 'feat/lower/3' }, expected: 'needs restack: feat/upper/4 on feat/lower/3 (base moved)' },
-    { decision: { kind: 'merged', base: 'main', pullRequest: 21 }, expected: 'needs restack: feat/upper/4 onto main (base #21 merged)' },
-    { decision: { kind: 'rebased', base: 'main' }, expected: 'up to date: feat/upper/4 on main' },
-  ])('$decision.kind の判断では、メッセージを $expected と表示する', async ({ decision, expected }) => {
-    await explains('判断をメッセージにする `describeRestackCheck` のテストです。判断の種類ごとに、`up to date` か `needs restack` で始まる英語のメッセージを返すことを確認します。')
-    const given = givenStepSync(`ブランチ feat/upper/4 と、${decision.kind} の判断がある`, () => decision)
-    const message = whenStepSync('判断をメッセージにする', () => describeRestackCheck('feat/upper/4', given))
-    thenStepSync(`メッセージ ${expected} を返す`, () => {
-      expect(message).toBe(expected)
     })
   })
 })

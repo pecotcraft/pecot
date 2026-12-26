@@ -497,7 +497,6 @@ entries:
   PW-PR-RESTACK:
     summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
     arguments:
-      check: 'スタックし直しが要るかだけを確かめます。'
       continue: '衝突で止まったスタックし直しを、衝突を解いた後に続けます。'
       abort: '衝突で止まったスタックし直しを取りやめ、スタックし直す前の位置に戻します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
@@ -505,10 +504,9 @@ entries:
     constraints: []
     details:
       - '今のブランチを、スタックして着手したときの base の記録を使って、親ブランチの新しい位置へスタックし直します。GitHub を読み書きしません。親 PR と今のブランチの PR は、`reads` に渡した公式の MCP の読み取りの結果から読みます。'
-      - '`check` を付けると、スタックし直しが要るかだけを返します。変わるのは、`git fetch` が進める手元の追跡参照だけです。'
       - 'スタックしていないブランチ（開発ブランチからの着手の記録か、記録が無いもの）は、スタックし直しません。'
       - 'スタックしたブランチで `reads.pull_requests` が無いときは、親ブランチと読み方を `detail` に入れ、`kind` が `invalid-input` の失敗を返します。'
-      - 'スタックし直しが要るのは、親ブランチの remote の先頭が記録の位置と違うときと、親 PR がマージ済みのときです。マージ済みなら開発ブランチへスタックし直し、base の記録を開発ブランチからの着手に変えます。'
+      - 'スタックし直しが要るのは、親ブランチの remote の先頭が記録の位置と違うときと、親 PR がマージ済みのときです。マージ済みなら、親 PR のマージ先のブランチへスタックし直します。マージ先が開発ブランチなら、base の記録を開発ブランチからの着手に変えます。開発ブランチ以外なら、base の記録をそのブランチへのスタックに変えます。'
       - 'ブランチが新しい base の上に載り終えていれば、記録が古くても rebase をしません。載り終えているとは、新しい base がブランチの履歴にあり、記録の位置もブランチの履歴にあるなら、それが新しい base の履歴にもあることです。push と記録の書き直しは、`check` なしの `pr_restack` が行います。remote のブランチが同じ木で新しい base の上にあれば、push せずに remote のブランチに合わせます。'
       - 'rebase の後、remote のブランチにだけあるコミットがあれば止まります。push がそのコミットを消すためです。ブランチはスタックし直す前の位置へ戻します。'
       - '同じ変更かは、スタックし直す前と後のブランチの両方と比べます。GitHub が書き換えたコミットを、別の変更と見ないためです。'
@@ -521,9 +519,8 @@ entries:
       - '`relink` の `reason` には、`update_pull_request` で本文を変えずに保存し直す案内を入れます。PR の base が開発ブランチでなければ、base を開発ブランチにする案内も入れます。'
       - '開発ブランチへスタックし直すか合わせた後に `reads.pull_request` が無いときは、`relink` を返さず、渡すよう案内する文を `warnings` に入れます。'
       - '衝突したら、衝突したファイルを `conflicts` に入れ、rebase を途中のまま残します。途中の記録を書き、`kind` が `git-conflict` の失敗を返します。'
-      - '`continue` は、衝突を解いて `git add` した後に続けます。`abort` は、スタックし直す前の位置に戻します。どちらも途中の記録だけを読み、pecot が始めていない rebase は動かしません。'
-      - '`check`・`continue`・`abort` は、1 つだけ渡せます。'
-      - '`check` を付けたときの成功の結果の文は、`up to date: <branch> on <base>` か `needs restack: ...` です。'
+      - '`continue` は、衝突を解いて `git add` した後に続けます。`abort` は、スタックし直す前の位置に戻します。どちらも、ブランチと移動先が途中の記録に一致する rebase だけを続行・中止します。利用者が開始した rebase は変更せず、git のコマンドでの終了を `detail` で案内します。'
+      - '`continue` と `abort` は、同時に渡せません。'
       - '書き換えるのは、セッションのディレクトリのブランチだけです。ほかの worktree には触れません。'
       - '`project` で、使うプロジェクトの設定の名前を渡します。省くと、対象のリポを含む設定を使い、2 つ以上あるときは、そのうちアクティブな設定を使います。'
     stdin: none
@@ -532,10 +529,8 @@ entries:
     mcp_output:
       fields:
         branch: 'スタックし直すブランチです。'
-        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、開発ブランチです。'
-        outcome: '起きたことです。`up-to-date`・`needs-restack`・`restacked`・`synced`・`conflict`・`aborted` のどれかです。`check` を付けたときは、スタックし直すと何が起きるかです。'
-        cause: 'スタックし直しが要る理由です。`base-moved` か `base-merged` です。`check` を付けて、スタックし直しが要るときだけ入ります。'
-        pullRequest: 'マージ済みの親 PR の番号です。`cause` が `base-merged` のときだけ入ります。'
+        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチです。'
+        outcome: '起きたことです。`up-to-date`・`restacked`・`synced`・`conflict`・`aborted` のどれかです。'
         pushed: 'ブランチを push したかどうかです。`outcome` が `restacked` のときだけ入ります。'
         conflicts: '衝突したファイルの一覧です。`outcome` が `conflict` のときだけ入ります。'
         relink: '`update_pull_request` で本文を保存し直す PR です。`pullRequest`（PR の番号）と `reason`（書く値と理由）を持ちます。開発ブランチへスタックし直すか合わせた後、`reads.pull_request` の開いている PR の本文がこのリポの Issue を閉じるときだけ入ります。'
@@ -561,11 +556,11 @@ entries:
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP の `list_pull_requests`・`pull_request_read` の結果の形と違います。'
       - kind: preflight-failed
-        when: '未コミットの変更があります。`check`・`continue`・`abort` では確かめません。'
+        when: '未コミットの変更があります。`continue`・`abort` では確かめません。'
       - kind: git-conflict
         when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。'
       - kind: invalid-input
-        when: '`check`・`continue`・`abort` を 2 つ以上渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。pecot の記録が無い rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。'
+        when: '`continue` と `abort` を同時に渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。利用者が開始した rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: other
@@ -585,9 +580,6 @@ entries:
       - 'スタックして着手した作業ディレクトリで呼びます（`session_start` が base の記録を書きます）。'
     idempotent: true
     examples:
-      - arguments:
-          check: true
-        note: '今のブランチにスタックし直しが要るかを確かめます。'
       - arguments: {}
         note: '今のブランチをスタックし直して push します。'
       - arguments:
@@ -598,103 +590,7 @@ entries:
         note: 'スタックし直す前の位置に戻します。'
     default_notes:
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PW-PR-RESTACK-01
-        pattern: event
-        statement: '`check` を付けて、親ブランチが動いていないときに呼ぶと、結果の `outcome` を `up-to-date` にします'
-      - id: PW-PR-RESTACK-02
-        pattern: event
-        statement: '`check` を付けて、親ブランチの remote の先頭が記録と違うときに呼ぶと、`outcome` を `needs-restack`、`cause` を `base-moved` にします'
-      - id: PW-PR-RESTACK-03
-        pattern: event
-        statement: '`check` を付けて、親 PR がマージ済みのときに呼ぶと、`outcome` を `needs-restack`、`cause` を `base-merged` にします。`pullRequest` には PR の番号を入れます'
-      - id: PW-PR-RESTACK-04
-        pattern: event
-        statement: 'スタックし直しが要るときに呼ぶと、新しい base へスタックし直して `git push --force-with-lease` で push し、`outcome` を `restacked` にします'
-      - id: PW-PR-RESTACK-05
-        pattern: event
-        statement: 'スタックし直した結果の木が remote のブランチと同じで、remote のブランチが新しい base に載っている状態で呼ぶと、push せずに remote のブランチへ合わせます。`outcome` は `synced` です'
-      - id: PW-PR-RESTACK-06
-        pattern: event
-        statement: '親ブランチが動いていないときに呼ぶと、何も変えずに `outcome` を `up-to-date` にします'
-      - id: PW-PR-RESTACK-07
-        pattern: unwanted
-        statement: 'もしスタックし直しが衝突したなら、衝突したファイルを `conflicts` に、`continue`・`abort` の案内を `detail` に入れます。途中の記録を書いて、`kind` が `git-conflict` の失敗を返します'
-      - id: PW-PR-RESTACK-08
-        pattern: unwanted
-        statement: 'もし未コミットの変更があるなら、スタックし直さずに、`kind` が `preflight-failed` の失敗を返します。`check` では確かめません'
-      - id: PW-PR-RESTACK-09
-        pattern: unwanted
-        statement: 'もし親ブランチが remote から消えていて、その PR がマージされていないなら、`kind` が `pr-state` の失敗を返します'
-      - id: PW-PR-RESTACK-10
-        pattern: state
-        statement: 'スタックしていないブランチの間、スタックし直しをしません。開発ブランチからの着手の記録があれば、fetch もしません。`check` の有無によらず、`outcome` を `up-to-date` にします'
-      - id: PW-PR-RESTACK-11
-        pattern: state
-        statement: 'remote に今のブランチが無い間、スタックし直すだけで push せず、`pushed` を `false` にします'
-      - id: PW-PR-RESTACK-12
-        pattern: event
-        statement: '`abort` を付けて呼ぶと、スタックし直す前の位置に戻し、途中の記録を消して、`outcome` を `aborted` にします'
-      - id: PW-PR-RESTACK-13
-        pattern: event
-        statement: '`continue` を付けて呼ぶと、rebase を続け、終われば push と記録の書き直しまで進みます。衝突が残っていれば、もう一度 `kind` が `git-conflict` の失敗を返します。利用者が rebase を終えていれば、残りの手順だけを進めます'
-      - id: PW-PR-RESTACK-14
-        pattern: unwanted
-        statement: 'もし途中の記録が無いのに `continue` か `abort` を付けたなら、途中の rebase を動かさずに、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PR-RESTACK-15
-        pattern: unwanted
-        statement: 'もし `check`・`continue`・`abort` を 2 つ以上付けたなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PR-RESTACK-16
-        pattern: unwanted
-        statement: 'もし remote のブランチにだけあるコミットがあるなら、ブランチをスタックし直す前の位置へ戻し、push をせずに、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-PR-RESTACK-17
-        pattern: unwanted
-        statement: 'もし push が拒まれたなら、base の記録を書き直さずに、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-PR-RESTACK-18
-        pattern: unwanted
-        statement: 'もし `git fetch` が失敗したなら、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-PR-RESTACK-19
-        pattern: event
-        statement: 'スタックし直しか、remote への合わせが済むと、base の記録を新しい base のブランチと位置に書き直します。開発ブランチへスタックし直したときは、スタック先の Issue を記録から外します'
-      - id: PW-PR-RESTACK-20
-        pattern: unwanted
-        statement: 'もしスタックした base の記録の形が誤っているなら、`kind` が `content-invalid` の失敗を返します'
-      - id: PW-PR-RESTACK-21
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が 2 つ以上あり、アクティブなプロジェクトがそのどれも指さないなら、`kind` が `no-active-project` の失敗を返します。`detail` に候補の名前と `project` の案内を入れます'
-      - id: PW-PR-RESTACK-23
-        pattern: state
-        statement: '新しい base の上に載り終えていて記録だけが古い間、rebase をせずに push と記録の書き直しを行い、`outcome` を `restacked` にします。remote のブランチが同じ木で新しい base の上にあれば、push せずに合わせ、`outcome` を `synced` にします'
-      - id: PW-PR-RESTACK-24
-        pattern: state
-        statement: 'ブランチが新しい base の上に載り終えている間、`check` は `outcome` を `up-to-date` にし、base の記録を書き換えません'
-      - id: PW-PR-RESTACK-25
-        pattern: event
-        statement: '記録の位置が履歴に無いブランチをスタックし直すと、親ブランチからの fork-point を起点とします。求まらなければ、新しい base との merge-base です。古い親ブランチと base のコミットは当て直しません'
-      - id: PW-PR-RESTACK-26
-        pattern: unwanted
-        statement: 'もし新しい base を merge で取り込んだか、親ブランチが記録より古い位置へ戻されたなら、スタックし直し済みと見ずに、スタックし直しが要ると判断します'
-      - id: PW-PR-RESTACK-31
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が無いなら、`kind` が `repo-not-in-project` の失敗を返します'
-      - id: PW-PR-RESTACK-32
-        pattern: event
-        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
-      - id: PW-PR-RESTACK-33
-        pattern: unwanted
-        statement: 'もし push が 10 分で終わらないなら、git を止めます。時間切れの旨と、手で push してから `pr_restack` を呼ぶ案内を `detail` に入れます。base の記録は書き直さず、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-PR-RESTACK-34
-        pattern: event
-        statement: '開発ブランチへスタックし直すか合わせると、`reads.pull_request` の開いている PR を調べます。本文がこのリポの Issue を閉じる PR なら、番号と保存し直しの案内を `relink` に返します。PR は書きません'
-      - id: PW-PR-RESTACK-35
-        pattern: unwanted
-        statement: 'もし開発ブランチへスタックし直した後に `reads.pull_request` が無いなら、`relink` を返さず、渡すよう案内する文を `warnings` に入れて成功を返します'
-      - id: PW-PR-RESTACK-36
-        pattern: unwanted
-        statement: 'もしスタックしたブランチで `reads.pull_requests` が無いなら、スタックし直しません。親ブランチと読み方を `detail` に入れ、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PR-RESTACK-37
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+    behaviors: []
   PW-PR-WAIT:
     summary: 'PR の CI が終わるか、PR がマージされるか閉じられるまで待ち、待ちを終えた理由を返します。GitHub の REST API で読みます。'
     arguments:
