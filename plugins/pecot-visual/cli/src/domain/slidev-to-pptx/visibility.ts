@@ -34,6 +34,7 @@ export const readSlidevHasNextFn = `() => {
 }`
 
 // 発表者ノートのあるスライドの番号を返す。build 済みのページにあるのはノートの HTML だけで、原文は空になる。
+// 構造は @slidev/cli 53.1.0 で確認した。変わったときは、build して変換する slide_convert のシナリオが失敗する。
 export const readSlidevNotedSlidesFn = `() => {
   const app = document.getElementById('app');
   const provides = app && app.__vue_app__ && app.__vue_app__._context

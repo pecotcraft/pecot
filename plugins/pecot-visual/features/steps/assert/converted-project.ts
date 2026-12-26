@@ -172,7 +172,11 @@ Given(/^3 枚目のスライドには、`([^`]+)` の発表者ノートを記載
 
 Given('2 枚目のスライドには、発表者ノートを記載していない', function (this: AssertWorld) {
   const slides = readFileSync(path.join(projectOf(this).directory, 'slides.md'), 'utf8')
-  assert.equal(slides.match(/<!--/gu)?.length, 2)
+  const [, second, third] = threeSlides()
+  const start = slides.indexOf(`heading: ${second.heading}`)
+  const end = slides.indexOf(`heading: ${third.heading}`)
+  assert.ok(start !== -1 && end > start)
+  assert.doesNotMatch(slides.slice(start, end), /<!--/u)
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目は、クリックを 1 回すると項目を表示し、`([^`]+)` の発表者ノートを記載している$/, async function (this: AssertWorld, note: string) {
