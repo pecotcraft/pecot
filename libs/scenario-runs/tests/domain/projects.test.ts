@@ -53,7 +53,7 @@ describe('featureProject', () => {
 
   it('features の下の階層の深い .feature からも、その project を返す', async () => {
     await explains('.feature の project の引き当てのテストです。`features/` の下のディレクトリの `.feature` の場合も、その project を返すことを確認します。')
-    const features = givenStepSync('pecot-workflow と scenario-runs の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'libs/scenario-runs/features/eval.feature'])
+    const features = givenStepSync('pecot-workflow と scenario-runs の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'libs/scenario-runs/features/test-features.feature'])
     const projects = whenStepSync('project を求める', () => features.map(feature => featureProject(feature)?.project))
     thenStepSync('それぞれの project を返す', () => {
       expect(projects).toEqual(['pecot-workflow', 'scenario-runs'])
