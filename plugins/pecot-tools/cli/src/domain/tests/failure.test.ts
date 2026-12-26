@@ -134,6 +134,13 @@ const ERROR_FORMATS = {
   table: (code: string, message: string) => `|  ${code} |  ${message}  |\n`,
 }
 const FORMAT_ENTRIES = Object.entries(ERROR_FORMATS)
+// 幅が 80 桁を超える table は、縦並びになる。awscli 2.39.4（2026-12-25）で、実際の AWS から採取した。
+const KEY_FORMAT_ENTRIES = Object.entries({
+  ...ERROR_FORMATS,
+  'table（縦並び）': (code: string, message: string) => `|  Code   |  ${code}   |\n|  Message|  ${message}   |\n`,
+})
+
+const INVALID_KEY_CODES = ['InvalidClientTokenId', 'UnrecognizedClientException', 'InvalidAccessKeyId', 'AuthFailure']
 
 const THROTTLED_CODES = [
   'Throttling',
@@ -264,6 +271,36 @@ describe('classifyFailure', () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。コードが `AccessDeniedException` の失敗の文に、`SlowDown` という名前の資源を入れます。`throttled` ではなく `permission-denied` を返すことを確認します。')
     const failure = givenStepSync('SlowDown という名前の資源の AccessDeniedException がある', () =>
       signals({ stderr: format('AccessDeniedException', 'User is not authorized to perform: logs:DescribeLogGroups on resource: SlowDown') }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('permission-denied を返す', () => {
+      expect(kind).toBe('permission-denied')
+    })
+  })
+
+  it.each(KEY_FORMAT_ENTRIES)('エラーの形式が %s の出力でも、無効なアクセスキーのコードを auth-invalid と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。無効なアクセスキーを示す 4 個のコードを、エラーの形式ごとの出力に 1 つずつ入れます。どのコードでも `auth-invalid` を返すことを確認します。')
+    const failures = givenStepSync('コードごとの stderr がある', () =>
+      INVALID_KEY_CODES.map(code => signals({ stderr: format(code, 'The security token included in the request is invalid.') })))
+    const kinds = whenStepSync('失敗の種類を判定する', () => failures.map(failure => classifyFailure(failure)))
+    thenStepSync('どのコードでも auth-invalid を返す', () => {
+      expect(kinds).toEqual(INVALID_KEY_CODES.map(() => 'auth-invalid'))
+    })
+  })
+
+  it.each(KEY_FORMAT_ENTRIES)('エラーの形式が %s の出力で、AuthFailure で始まる別のコードを、other と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。入力は、EC2 の権限のエラーのコード `AuthFailure.ServiceLinkedRoleCreationNotPermitted` です。`auth-invalid` ではなく `other` を返すことを確認します。')
+    const failure = givenStepSync('AuthFailure.ServiceLinkedRoleCreationNotPermitted の失敗がある', () =>
+      signals({ stderr: format('AuthFailure.ServiceLinkedRoleCreationNotPermitted', 'The service-linked role could not be created.') }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('other を返す', () => {
+      expect(kind).toBe('other')
+    })
+  })
+
+  it.each(KEY_FORMAT_ENTRIES)('エラーの形式が %s の出力で、文に AuthFailure を含む権限の不足を、permission-denied と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。コードが `AccessDeniedException` の失敗の文に、`AuthFailure` という名前の資源と `(AuthFailure)` を入れます。`auth-invalid` ではなく `permission-denied` を返すことを確認します。')
+    const failure = givenStepSync('文に AuthFailure と (AuthFailure) を含む AccessDeniedException がある', () =>
+      signals({ stderr: format('AccessDeniedException', 'User is not authorized to perform: logs:DescribeLogGroups on resource: AuthFailure (AuthFailure)') }))
     const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
     thenStepSync('permission-denied を返す', () => {
       expect(kind).toBe('permission-denied')
