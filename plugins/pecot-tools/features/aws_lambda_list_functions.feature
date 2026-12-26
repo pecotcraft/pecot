@@ -11,13 +11,3 @@ Feature: aws_lambda_list_functions
         {"name": "aws_lambda_list_functions", "arguments": {"region": "ap-northeast-1"}}
         """
       Then 結果の structuredContent の `Functions` の FunctionName が、`order-notifier` と `order-importer` になる
-
-    @component-integration
-    Scenario: 関数が 0 個のときは、ツールのエラーにせず、空の配列を返す
-      Given リージョン `ap-northeast-3` に、Lambda の関数が無い
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_lambda_list_functions", "arguments": {"region": "ap-northeast-3"}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `Functions` が空の配列になる

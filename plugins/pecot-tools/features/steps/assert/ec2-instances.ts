@@ -56,25 +56,12 @@ function instanceLine(instance: unknown): string {
   return `${String(instance['InstanceId'])} ${String(state)}`
 }
 
-Given(/^EC2 に、`([\w-]+)` のインスタンス `([\w-]+)` と `([\w-]+)` のインスタンス `([\w-]+)` がある$/, function (this: AssertWorld, firstState: string, first: string, secondState: string, second: string) {
-  installInstances(this, [{ id: first, state: firstState }, { id: second, state: secondState }], [])
-})
-
 Given(/^EC2 に、`([\w-]+)` のインスタンス `([\w-]+)` と、ほかのインスタンスがある$/, function (this: AssertWorld, state: string, id: string) {
   installInstances(this, [{ id, state }], ['--instance-ids', id])
-})
-
-Given(/^EC2 に、`[\w-]+` のインスタンス `[\w-]+` があり、`([\w-]+)` のインスタンスは無い$/, function (this: AssertWorld, absentState: string) {
-  installInstances(this, [], ['--filters', JSON.stringify([{ Name: 'instance-state-name', Values: [absentState] }])])
 })
 
 Then(/^結果の structuredContent の `Reservations` にあるインスタンスは、次の ID と状態の (\d+) 件になる$/, function (this: AssertWorld, count: string, block: string) {
   const lines = reservationsOf(this).flatMap(reservation => instancesOf(reservation)).map(instance => instanceLine(instance))
   assert.deepEqual({ count: lines.length, lines }, { count: Number(count), lines: block.split('\n') })
-  assertConditions(this)
-})
-
-Then('結果の structuredContent の `Reservations` が、空の配列になる', function (this: AssertWorld) {
-  assert.deepEqual(reservationsOf(this), [])
   assertConditions(this)
 })

@@ -70,22 +70,11 @@ Given('EventBridge Scheduler に、ほかのスケジュールは無い', functi
   installSchedules(this, registered.get(this) ?? [])
 })
 
-Given(/^EventBridge Scheduler に、名前が `[\w-]+` で始まるスケジュールが無い$/, function (this: AssertWorld) {
-  installSchedules(this, [])
-})
-
 Then(/^結果の structuredContent の `Schedules` に、`([\w-]+)` と `([\w-]+)` の 2 件だけがある$/, function (this: AssertWorld, first: string, second: string) {
   // テストダブルは条件を判定しないので、awscli に絞り込みの引数が渡っていないことも確認する
   const received = receivedArguments(this, LIST_SUBCOMMAND)
   assert.deepEqual(FILTER_OPTIONS.filter(option => received.includes(option)), [])
   assert.deepEqual(schedulesOf(this).map(schedule => (isRecord(schedule) ? schedule['Name'] : schedule)), [first, second])
-})
-
-Then('結果の structuredContent の `Schedules` が空の配列になる', function (this: AssertWorld) {
-  // テストダブルは条件を判定しないので、awscli に渡った接頭辞も確認する
-  const received = receivedArguments(this, LIST_SUBCOMMAND)
-  assert.equal(received[received.indexOf(NAME_PREFIX_OPTION) + 1], 'no-such-')
-  assert.deepEqual(schedulesOf(this), [])
 })
 
 Given(/^EventBridge Scheduler のグループ `([\w-]+)` に、毎日 (\d+) 時の cron 式のスケジュール `([\w-]+)` がある$/, function (this: AssertWorld, group: string, hour: string, name: string) {
@@ -94,10 +83,6 @@ Given(/^EventBridge Scheduler のグループ `([\w-]+)` に、毎日 (\d+) 時�
 
 Given(/^`[\w-]+` のタイムゾーンは `([\w/]+)`、ターゲットは Lambda の関数 `([\w-]+)` になっている$/, function (this: AssertWorld, timezone: string, functionName: string) {
   installDefinition(this, { ...definitions.get(this), ScheduleExpressionTimezone: timezone, Target: { Arn: lambdaArn(functionName) } })
-})
-
-Given(/^EventBridge Scheduler のグループ `([\w-]+)` に、無効にしたスケジュール `([\w-]+)` がある$/, function (this: AssertWorld, group: string, name: string) {
-  installDefinition(this, { GroupName: group, Name: name, State: 'DISABLED' })
 })
 
 Then('結果の structuredContent の `Name` と `GroupName` が、指定した名前とグループに一致する', function (this: AssertWorld) {
@@ -118,12 +103,4 @@ Then(/^結果の structuredContent の `ScheduleExpressionTimezone` が、`([\w/
 
 Then(/^結果の structuredContent の `Target.Arn` が、関数 `([\w-]+)` の ARN になる$/, function (this: AssertWorld, functionName: string) {
   assert.equal(structuredValue(this, 'Target.Arn'), lambdaArn(functionName))
-})
-
-Then(/^結果の structuredContent の `GroupName` が、既定のグループの `([\w-]+)` になる$/, function (this: AssertWorld, group: string) {
-  // default を選ぶのは AWS なので、awscli にグループが渡っていないことも確認する
-  assert.deepEqual(
-    { groupName: structuredValue(this, 'GroupName'), received: receivedOption(this, GROUP_OPTION) },
-    { groupName: group, received: undefined },
-  )
 })

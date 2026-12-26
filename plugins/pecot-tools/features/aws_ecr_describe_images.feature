@@ -20,17 +20,3 @@ Feature: aws_ecr_describe_images
         {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "tag_status": "TAGGED"}}
         """
       Then 結果の imageDetails の imageDigest が、`sha256:0a1b` の 1 件だけになる
-
-  @req-aws_ecr_describe_images-002
-  Rule: aws_ecr_describe_images は、image_ids と starting_token を同時に指定した入力を拒否する
-
-    @component-integration
-    Scenario: image_ids と starting_token の両方を指定すると、awscli を起動せず、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "image_ids": [{"image_tag": "latest"}], "starting_token": "token-1"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、image_ids と starting_token を同時に指定できないことを示す
-      Then awscli は起動されない

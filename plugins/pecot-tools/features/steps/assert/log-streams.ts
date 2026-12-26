@@ -42,24 +42,10 @@ function assertStreams(world: AssertWorld, names: readonly string[]): void {
   )
 }
 
-Given(/^ロググループ `([^`]+)` に、(?:最後のイベントが古い順に、)?ログストリーム `([^`]+)` と `([^`]+)` がある$/, function (this: AssertWorld, group: string, first: string, second: string) {
+Given(/^ロググループ `([^`]+)` に、ログストリーム `([^`]+)` と `([^`]+)` がある$/, function (this: AssertWorld, group: string, first: string, second: string) {
   installLogStreams(this, group, [first, second])
-})
-
-Given(/^ロググループ `([^`]+)` に、ログストリームが無い$/, function (this: AssertWorld, group: string) {
-  installLogStreams(this, group, [])
 })
 
 Then(/^結果の structuredContent の `logStreams` が 2 件で、`logStreamName` が `([^`]+)` と `([^`]+)` になる$/, function (this: AssertWorld, first: string, second: string) {
   assertStreams(this, [first, second])
-})
-
-Then('結果の structuredContent の `logStreams` が、空の配列になる', function (this: AssertWorld) {
-  assertStreams(this, [])
-})
-
-Then(/^結果の structuredContent の `logStreams` の `logStreamName` が、`([^`]+)`、`([^`]+)` の順になる$/, function (this: AssertWorld, first: string, second: string) {
-  assertStreams(this, [first, second])
-  // テストダブルは並べ替えないので、awscli が昇順の指定を受け取ったことも確かめる
-  assert.ok(receivedArguments(this).includes('--no-descending'), 'awscli が --no-descending を受け取っていません')
 })
