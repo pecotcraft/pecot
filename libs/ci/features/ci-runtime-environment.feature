@@ -101,3 +101,48 @@ Feature: 情報システム稼働環境
         """
       Then `the worktree setup command timed out` を含む警告が、セッションのコンテキストに追加される
       And 次のセッションの開始のときに、`setup.sh` が実行される
+
+  @req-ci-runtime-environment-007
+  Rule: クラウドの環境の Setup script は、yomiyasu を clone の `.claude/skills/yomiyasu/` に取得する
+
+    @system
+    Scenario: Setup script を実行すると、clone に yomiyasu が取得される
+      Given clone に `.claude/skills/yomiyasu/` が無い
+      And yomiyasu の取得元が、yomiyasu を返す
+      When クラウドの環境が Setup script を実行する
+        """
+        bash .devcontainer/cloud-setup.sh
+        """
+      Then clone に `.claude/skills/yomiyasu/SKILL.md` がある
+      And Setup script が終了コード 0 で終了する
+
+    @system-integration
+    Scenario: Setup script を実行すると、skills の CLI が clone に yomiyasu を取得する
+      Given clone に `.claude/skills/yomiyasu/` が無い
+      When クラウドの環境が Setup script を実行する
+        """
+        bash .devcontainer/cloud-setup.sh
+        """
+      Then clone に `.claude/skills/yomiyasu/SKILL.md` がある
+      And Setup script が終了コード 0 で終了する
+
+    @system
+    Scenario: yomiyasu の取得元に接続できないと、理由を出力して正常に終了する
+      Given クラウドの環境から、yomiyasu の取得元に接続できない
+      When クラウドの環境が Setup script を実行する
+        """
+        bash .devcontainer/cloud-setup.sh
+        """
+      Then 標準エラー出力に、Setup script が yomiyasu を取得できなかったことが出力される
+      And clone に `.claude/skills/yomiyasu/` が無い
+      And Setup script が終了コード 0 で終了する
+
+    @system
+    Scenario: yomiyasu の取得元が応答を返さないと、取得を打ち切って正常に終了する
+      Given yomiyasu の取得元が応答を返さない
+      When クラウドの環境が Setup script を実行する
+        """
+        bash .devcontainer/cloud-setup.sh
+        """
+      Then 標準エラー出力に、Setup script が yomiyasu を取得できなかったことが出力される
+      And Setup script が、取得の開始から 70 秒以内に終了コード 0 で終了する
