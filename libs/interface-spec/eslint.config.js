@@ -105,7 +105,6 @@ export default defineConfig(
     files: [
       'src/domain/diff.ts',
       'src/domain/environment-names.ts',
-      'src/domain/field-map.ts',
       'src/domain/issues.ts',
       'src/domain/validate.ts',
       'src/eslint/describe-title.ts',

@@ -89,7 +89,7 @@ jobs:
         if: ${{ steps.decide.outputs.side == 'dev' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.1"
+          node-version: "24.24.0"
 
       - name: Enable Corepack
         if: ${{ steps.decide.outputs.side == 'dev' }}
@@ -157,7 +157,7 @@ jobs:
       CHECKS_LANE: ${{ matrix.lane }}
       PECOT_REPORT_SITE_URL: ${{ needs.side.outputs.site_url }}
       # ci.yml の tests の job と同じ式。
-      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-docs') && '1' || '0' }}
+      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-features') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE
@@ -527,7 +527,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.1"
+          node-version: "24.24.0"
 
       # pnpm の版は package.json の packageManager が決める。
       - name: Enable Corepack

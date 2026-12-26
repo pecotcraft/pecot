@@ -160,6 +160,12 @@ Given(/^利用者のリポに `([\w-]+\.yml)` があり、secret の (\w+) に f
   state.secrets = { ...state.secrets, [secret]: ATTACH_TOKEN }
 })
 
+Given(/^secret `(\w+)` と変数 `PECOT_AGENT_ANTHROPIC_\*` は登録されていない$/, function (this: World, secret: string) {
+  const state = stateOf(this)
+  state.secrets = Object.fromEntries(Object.entries(state.secrets).filter(([name]) => name !== secret))
+  state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => !name.startsWith('PECOT_AGENT_ANTHROPIC_')))
+})
+
 Given('ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある', function (this: World) {
   stateOf(this).hasWaitingIssue = true
 })
@@ -474,4 +480,22 @@ Then('そのコメントに eyes のリアクションが付く', function (this
 
 Then('そのコメントに eyes のリアクションは付かない', function (this: World) {
   expectEqual('リアクションを付ける呼び出し', reactions(this), [])
+})
+
+Then(/^(\S+) の job の (\S+) と (\S+) の step は skipped になる$/, function (this: World, id: string, first: string, second: string) {
+  const job = runOf(this).jobs.find(each => each.id === id)
+  expectEqual(`${id} の job の結果`, job?.result, 'success')
+  const outcomes = [first, second].map(name => [name, job?.steps.find(step => step.name === name)?.outcome])
+  expectEqual('step の結果', outcomes, [[first, 'skipped'], [second, 'skipped']])
+})
+
+Then('PR に、コメントとリアクションは追加されない', function (this: World) {
+  expectEqual('リアクションを付ける呼び出し', reactions(this), [])
+  expectEqual('GitHub への要求', githubOf(this).requests(), [])
+})
+
+Then('board-sync の action が、`token` の値を、ログで隠す値として GitHub に登録する', function (this: World) {
+  requireSuccess(this)
+  const lines = stepOf(this, 'Sync the board').log.split('\n')
+  if (!lines.includes(`::add-mask::${APP_TOKEN}`)) throw new Error(`board-sync の action が、token の値をマスクしていません: ${lines.join(' / ')}`)
 })

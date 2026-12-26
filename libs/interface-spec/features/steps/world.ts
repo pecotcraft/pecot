@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
+import type { Linter } from 'eslint'
+
 import { After, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
@@ -20,6 +22,11 @@ export interface CommandResult {
 export class RequirementsWorld extends World {
   // 一時のリポ（requirements の --root）か、Sphinx の作業のディレクトリ
   directory = ''
+  // ESLint の flat config のブロックと、検査の報告の文
+  lintConfig: readonly Linter.Config[] = []
+  lintMessages: readonly string[] = []
+  // tests/fixtures/ のリポジトリ（コマンドの --root）。シナリオの後に削除しない
+  repository = ''
   command: CommandResult | undefined
   // 要件の JSON を読む Sphinx の設定の値と、作成した HTML の置き場
   requirementsJson = ''
@@ -36,6 +43,36 @@ export class RequirementsWorld extends World {
   workflows: readonly string[] = ['pecot-review']
   // 利用者が開くページ（サイトの中のパス）
   openedPage = ''
+  // 利用者がブラウザで開いたページごとの、表示の測定の結果
+  measurements: readonly PageMeasurement[] = []
+  // 利用者が操作した後のページに表示されている内容
+  pageContents: PageContents = { headings: [], parameters: [], about: [], tableLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
+  // 検索の結果のリンクの先（URL）
+  searchResults: readonly string[] = []
+  // テストレポートの一覧に表示されたテストの名前
+  reportTitles: readonly string[] = []
+}
+
+// 1 つの幅の画面で開いた 1 つのページの、表示の測定の結果
+export interface PageMeasurement {
+  readonly width: number
+  readonly page: string
+  readonly contents: PageContents
+  // ページ全体の横の幅（px）
+  readonly scrollWidth: number
+  // 目次を表示しないページは、本文の右端から外枠の内側の右端までの空白（px）。目次を表示するページは、目次の幅を負の値にする
+  readonly rightGap: number
+  // 本文の表の外にある段落とリストの、最大の幅（px）
+  readonly widestText: number
+  // アイコンが無いか、`¶` を含む見出しのリンクの数
+  readonly brokenHeadingLinks: number
+  // タイトルのリンクのアイコンの visibility。アイコンが無ければ missing
+  readonly titleIcon: string
+  // ヘッダーのロゴとメニューの、画面の左端と右端からの距離（px）
+  readonly headerEdges: readonly [number, number]
+  // フッターの内容の、左の余白と右の余白（px）
+  readonly footerEdges: readonly [number, number]
+  readonly footerLinks: readonly string[]
 }
 
 export interface FakeSlot { textContent: string }
@@ -63,7 +100,7 @@ export function writeText(root: string, relative: string, text: string): void {
 }
 
 // doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える
-export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>): CommandResult {
+export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT): CommandResult {
   const tokens = (documentString.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
   const replaced = tokens.map(token => token.replaceAll(/\$([A-Z]+)/g, (whole, name: string) => variables[name] ?? whole))
   const environment: Record<string, string> = {}
@@ -72,7 +109,10 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
     environment[key] = value.join('=')
   }
   const [command = '', ...arguments_] = replaced
-  const run = spawnSync(command, arguments_, { cwd: REPO_ROOT, env: { ...process.env, ...environment }, encoding: 'utf8' })
+  // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
+  // nx の target の名前も渡さない。vitest のシナリオは、nx を使用するかどうかを doc string で指定する
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR' && !key.startsWith('NX_TASK_TARGET_')))
+  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
 }
 
@@ -80,4 +120,28 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
 export function literal(text: string): RegExp {
   // eslint-disable-next-line security/detect-non-literal-regexp -- 引数は step の文の定数
   return new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)}$`)
+}
+
+// 本文の 1 つの表の、スクロールの領域の状態
+export interface TableRegion {
+  readonly isWide: boolean
+  readonly isScrollable: boolean
+  readonly isFocusable: boolean
+  readonly name: string
+}
+
+// 開いた 1 つのページに表示されている内容
+export interface PageContents {
+  readonly headings: readonly string[]
+  readonly parameters: readonly string[]
+  readonly about: readonly string[]
+  // 本文の表のリンクの先（URL）
+  readonly tableLinks: readonly string[]
+  readonly headerLinks: readonly string[]
+  // 左側のメニューが画面の中にあるときの、メニューのリンクの先（URL）
+  readonly menuLinks: readonly string[]
+  readonly notice: string
+  readonly noticeLinks: readonly (readonly [string, string])[]
+  readonly footer: string
+  readonly tables: readonly TableRegion[]
 }

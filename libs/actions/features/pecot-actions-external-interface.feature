@@ -1,7 +1,7 @@
 Feature: 外部インタフェース
 
   @req-pecot-actions-external-interface-001
-  Rule: github-ops とボードの同期は、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけで実行できる
+  Rule: 利用者は、GitHub App を 1 つだけ作成する。`pecot-github-ops.yml` と `pecot-board-sync.yml` は、同じ変数と secret を使用する。変数は `PECOT_WORKFLOW_APP_CLIENT_ID`、secret は `PECOT_WORKFLOW_APP_PRIVATE_KEY` とする
 
     @component
     Scenario: 変数が `PECOT_WORKFLOW_APP_CLIENT_ID` だけの場合に PR をマージすると、finish と sync の job が実行される
@@ -33,40 +33,97 @@ Feature: 外部インタフェース
       And github-ops の action の出力に、発行したトークンの値が含まれない
 
   @req-pecot-actions-external-interface-002
-  Rule: 変数と secret が前の名前だけの場合、github-ops の `project-fields`・`project-view`・`project-link` とボードの同期は実行できない
-    前の名前は、`PECOT_AGENT_APP_*` と `PECOT_BOARD_SYNC_APP_*` です。
+  Rule: モデルの認証の設定を使用するのは、Claude Code を実行する `pecot-review.yml` と `pecot-handoff.yml` だけで、2 つは同じ設定を使用する。pecot の action は、モデルを呼び出さない
 
     @component
-    Scenario: 変数が `PECOT_BOARD_SYNC_APP_CLIENT_ID` だけの場合に PR をマージしても、finish と sync の job はスキップされる
-      Given pecot-board-sync.yml があり、変数 PECOT_BOARD_SYNC_APP_CLIENT_ID だけが登録されている
+    Scenario: secret CLAUDE_CODE_OAUTH_TOKEN だけを登録して PR を開くと、pecot-review.yml は、その secret で Claude Code を実行する
+      Given pecot-review.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": [], "secrets": ["CLAUDE_CODE_OAUTH_TOKEN"]}
+        """
+      When 同じリポのブランチの PR が開かれ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "opened", "pull_request": {"draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then review の job が、secret CLAUDE_CODE_OAUTH_TOKEN だけを Claude Code の認証に使用する
+
+    @component
+    Scenario: 同じ secret だけを登録して PR をマージすると、pecot-handoff.yml も、その secret で Claude Code を実行する
+      Given pecot-handoff.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": [], "secrets": ["CLAUDE_CODE_OAUTH_TOKEN"]}
+        """
       When 同じリポのブランチの PR がマージされ、pull_request の契機で run が起こる
         """
-        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
         """
-      Then finish の job の if が偽になり、finish の job は動かない
-      And sync の job の if が偽になり、sync の job は動かない
+      Then handoff の job が、secret CLAUDE_CODE_OAUTH_TOKEN だけを Claude Code の認証に使用する
 
     @component
-    Scenario: 変数が `PECOT_AGENT_APP_CLIENT_ID` だけの場合に github-ops の project-fields を起動しても、App のトークンは発行されない
-      Given pecot-github-ops.yml があり、変数 PECOT_AGENT_APP_CLIENT_ID だけが登録されている
-      When エージェントが project-fields を起動し、workflow_dispatch の契機で run が起こる
-        """
-        {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "project-fields", "request_id": "r1", "params": "{}"}}}
-        """
-      Then app の job の App のトークンを発行する step がスキップされる
-
-    @component-integration
-    Scenario: `PECOT_AGENT_APP_*` だけが登録されているリポで workflow-doctor を起動すると、登録されている名前を返す
+    Scenario: secret CLAUDE_CODE_OAUTH_TOKEN を登録して workflow-doctor を起動しても、github-ops の action は secret の値を受け取らない
       Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
         """
-        {"variables": ["PECOT_AGENT_APP_CLIENT_ID"], "secrets": ["PECOT_AGENT_APP_PRIVATE_KEY"]}
+        {"variables": ["PECOT_WORKFLOW_APP_CLIENT_ID"], "secrets": ["PECOT_WORKFLOW_APP_PRIVATE_KEY", "CLAUDE_CODE_OAUTH_TOKEN"]}
         """
       When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
         """
-        {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
+        {"event_name": "workflow_dispatch", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "event": {"repository": {"name": "repo"}, "inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
         """
-      Then app の job の github-ops の action が、PECOT_RESULT の ok が true の行を出力する
-      And PECOT_RESULT の result.registered.variables.PECOT_AGENT_APP_CLIENT_ID の値が true になる
-      And PECOT_RESULT の result.registered.secrets.PECOT_AGENT_APP_PRIVATE_KEY の値が true になる
-      And PECOT_RESULT の result.registered.variables.PECOT_WORKFLOW_APP_CLIENT_ID の値が false になる
-      And PECOT_RESULT の result.registered.secrets.PECOT_WORKFLOW_APP_PRIVATE_KEY の値が false になる
+      Then pecot の action の step は、どれも secret CLAUDE_CODE_OAUTH_TOKEN の値を受け取らない
+
+    @component
+    Scenario: secret CLAUDE_CODE_OAUTH_TOKEN を登録して PR を開いても、review-finish の action は secret の値を受け取らない
+      Given pecot-review.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": [], "secrets": ["CLAUDE_CODE_OAUTH_TOKEN"]}
+        """
+      When 同じリポのブランチの PR が開かれ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "server_url": "https://github.com", "event": {"action": "opened", "repository": {"name": "repo"}, "pull_request": {"draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then pecot の action の step は、どれも secret CLAUDE_CODE_OAUTH_TOKEN の値を受け取らない
+
+    @system
+    Scenario: モデルの認証の設定が無いリポジトリでも、link-branch は成功する
+      Given 利用者のリポに、`pecot-github-ops.yml` と、紐づくブランチの無い Issue がある
+      And secret `CLAUDE_CODE_OAUTH_TOKEN` と変数 `PECOT_AGENT_ANTHROPIC_*` は登録されていない
+      When スキルが、`operation` に `link-branch` を指定して `pecot-github-ops.yml` を起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}, "inputs": {"operation": "link-branch", "request_id": "r1", "params": "{\"issue\": 12, \"branch\": \"feature/12\"}"}}}
+        """
+      Then 結果の `ok` が true になり、作成されたブランチの名前が入る
+
+    @system
+    Scenario: モデルの認証の設定が無いリポジトリでも、ボードの同期は成功する
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And secret `CLAUDE_CODE_OAUTH_TOKEN` と変数 `PECOT_AGENT_ANTHROPIC_*` は登録されていない
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then board-sync の action が実行され、成功する
+
+  @req-pecot-actions-external-interface-003
+  Rule: pecot の action は、利用者の設定か入力の誤りによって失敗すると、step を失敗にし、原因を `error:` から始まる行としてログに出力する
+
+    @component-integration
+    Scenario: input の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する
+      Given 利用者の作成したワークフローが、board-sync の action に `dry-run: yes` を指定している
+      When そのワークフローの board-sync の action の step が、次の with で実行される
+        """
+        {"token": "token-of-the-workflow", "dry-run": "yes"}
+        """
+      Then board-sync の action の step が失敗する
+      And board-sync の action のログに、`error: invalid input:` で始まる行と、`dry_run` が出力される
+      And GitHub は、board-sync の action から要求を受けない
+
+    @component-integration
+    Scenario: github-ops の params が JSON でないと、ok が false の結果と error の行を出力し、step を失敗にする
+      Given pecot-github-ops.yml がある
+      When エージェントが params に JSON でない文字列を指定して link-branch を起動し、workflow_dispatch の契機で run が起こる
+        """
+        {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "token": "token-of-the-run", "event": {"inputs": {"operation": "link-branch", "request_id": "r1", "params": "{issue:"}}}
+        """
+      Then github-token の job の github-ops の action が、PECOT_RESULT の ok が false の行を出力する
+      And github-ops の action のログに、`error: params is not JSON` の行が出力される
+      And github-ops の action の step が失敗する

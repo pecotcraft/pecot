@@ -148,6 +148,8 @@
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/actions/github-ops/dist/**/*",
+        "{workspaceRoot}/actions/board-sync/action.yml",
+        "{workspaceRoot}/actions/board-sync/dist/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/templates/app/manifest.json",
         "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
         "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",

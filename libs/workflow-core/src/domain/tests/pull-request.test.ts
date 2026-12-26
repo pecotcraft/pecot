@@ -288,11 +288,11 @@ describe('decidePullRequestBase', () => {
   it.for([
     { name: '記録が無い', reading: NO_RECORD },
     { name: '開発ブランチからの着手の記録', reading: DEVELOPMENT_RECORD },
-  ])('$name の場合は、渡された base をそのまま使い、スタックに登録しない', async ({ name, reading }) => {
-    await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。${name}の場合に、渡された base をそのまま使い、スタックに登録しないことを確認します。`)
+  ])('$name の場合は、開発ブランチを base にして、スタックに登録しない', async ({ name, reading }) => {
+    await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。${name}の場合に、開発ブランチを base に使い、スタックに登録しないことを確認します。`)
     const input = givenStepSync(`${name}状態で、base に develop が渡される`, () => reading)
     const decision = whenStepSync('PR の base を決める', () => decide(input, 'develop'))
-    thenStepSync('渡された base をそのまま使い、スタックに登録しない', () => {
+    thenStepSync('開発ブランチを base に使い、スタックに登録しない', () => {
       expect(decision).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: undefined })
     })
   })
@@ -348,12 +348,30 @@ describe('decidePullRequestBase', () => {
     })
   })
 
-  it('記録の base でも開発ブランチでもない base は、そのまま返し、内容の検証に任せる', async () => {
-    await explains('PR の base を決める、`decidePullRequestBase` のテストです。記録の base でも開発ブランチでもない base を渡した場合に、止めずにそのまま使い、エラーの判断を内容の検証に任せることを確認します。')
+  it('親 PR が開いていて、記録の base でも開発ブランチでもない base を渡した場合は、親ブランチを base にして、スタックに登録しない', async () => {
+    await explains('PR の base を決める、`decidePullRequestBase` のテストです。親 PR が開いていて、親ブランチと開発ブランチのどちらとも異なる base を渡した場合に、親ブランチを返し、スタックに登録しないことを確認します。')
     const parent = givenStepSync('スタックの記録があり、親 PR が開いている', () => lower('OPEN'))
     const decision = whenStepSync('記録の base でも開発ブランチでもない main を渡して、PR の base を決める', () => decide(STACKED, 'main', parent))
-    thenStepSync('止めずにそのまま使う', () => {
-      expect(decision).toEqual({ kind: 'use', base: 'main', stackOn: undefined, stackedBase: 'feat/a/11' })
+    thenStepSync('親ブランチを返し、スタックに登録しない', () => {
+      expect(decision).toEqual({ kind: 'use', base: 'feat/a/11', stackOn: undefined, stackedBase: 'feat/a/11' })
+    })
+  })
+
+  it('親 PR が開発ブランチ以外のブランチへマージ済みの場合は、親 PR のマージ先を base にする', async () => {
+    await explains('PR の base を決める、`decidePullRequestBase` のテストです。親 PR が開発ブランチ以外のブランチへマージ済みの場合に、開発ブランチを渡しても、親 PR のマージ先のブランチを返すことを確認します。')
+    const parent = givenStepSync('スタックの記録と、feat/a/10 へマージ済みの親 PR がある', () => ({ ...lower('MERGED'), baseRefName: 'feat/a/10' }))
+    const decision = whenStepSync('開発ブランチを渡して、PR の base を決める', () => decide(STACKED, 'develop', parent))
+    thenStepSync('親 PR のマージ先を返し、スタックに登録しない', () => {
+      expect(decision).toEqual({ kind: 'use', base: 'feat/a/10', stackOn: undefined, stackedBase: 'feat/a/11' })
+    })
+  })
+
+  it('開発ブランチ以外のブランチからの着手の記録の場合は、記録のブランチを base にする', async () => {
+    await explains('PR の base を決める、`decidePullRequestBase` のテストです。スタック先の Issue が無く、開発ブランチ以外のブランチを持つ記録の場合に、開発ブランチを渡しても、記録のブランチを返すことを確認します。')
+    const reading = givenStepSync('integration から着手した記録がある', (): BaseReading => ({ kind: 'development', record: { branch: 'integration', sha: SHA, stackedOn: undefined } }))
+    const decision = whenStepSync('開発ブランチを渡して、PR の base を決める', () => decide(reading, 'develop'))
+    thenStepSync('記録のブランチを返し、スタックに登録しない', () => {
+      expect(decision).toEqual({ kind: 'use', base: 'integration', stackOn: undefined, stackedBase: undefined })
     })
   })
 })

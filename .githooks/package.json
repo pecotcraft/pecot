@@ -6,7 +6,7 @@
   "description": "commit と push のときに動く hook の、シナリオの step 定義が使う依存。配布しない。",
   "type": "module",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

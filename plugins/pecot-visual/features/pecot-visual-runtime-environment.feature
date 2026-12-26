@@ -104,3 +104,39 @@ Feature: 情報システム稼働環境
       Then 結果の `isError` が `true`、`kind` が `chromium-host-deps-missing` になる
       And 結果の `detail` に、`libatk-1.0.so.0` と、`apt-get install` を含むコマンドが記載される
       And OS に新しいパッケージはインストールされない
+
+  @req-pecot-visual-runtime-environment-005
+  Rule: pecot-visual の MCP サーバは、Node.js が脆弱性を修正した最小バージョンより古いと、起動せずに、必要なバージョンを標準エラー出力に表示する
+
+    @component-integration
+    Scenario: 最小バージョンより古い 24 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js が、24 系の最小バージョンの 1 つ前のバージョンになっている
+      When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、メジャーバージョンごとの最小バージョンが表示される
+
+    @component-integration
+    Scenario: 最小バージョンより古い 26 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js が、26 系の最小バージョンの 1 つ前のバージョンになっている
+      When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、メジャーバージョンごとの最小バージョンが表示される
+
+  @req-pecot-visual-runtime-environment-006
+  Rule: pecot-visual は、セッションの開始時に、Node.js が脆弱性を修正した最小バージョンより古いと、必要なバージョンを案内する
+
+    @component-integration
+    Scenario: 最小バージョンより古い 24 系の Node.js でセッションを開始すると、必要なバージョンが案内される
+      Given 利用者の環境の Node.js が、24 系の最小バージョンの 1 つ前のバージョンになっている
+      When Claude Code がセッションの開始で pecot-visual の SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<プロジェクト>"}
+        """
+      Then 画面に、`does not include fixes for known vulnerabilities; not starting` が表示される
+      And 画面に、メジャーバージョンごとの最小バージョンが表示される

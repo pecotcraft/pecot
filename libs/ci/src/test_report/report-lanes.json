@@ -200,11 +200,6 @@
   },
   {
     "project": "interface-spec",
-    "target": "test-docs",
-    "results": "libs/interface-spec/test-results/test-docs/allure-results"
-  },
-  {
-    "project": "interface-spec",
     "target": "test-features",
     "results": "libs/interface-spec/test-results/test-features/allure-results"
   },

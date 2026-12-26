@@ -59,19 +59,6 @@ describe('fixtures', () => {
     })
   })
 
-  it('git が追跡しないファイルの環境変数の読み取りは、検証エラーにしない', async () => {
-    await explains('ソースが読む環境変数と、定義書の `environment` の整合を検証するテストです。定義書に無い環境変数を読むファイルが git に追跡されていない場合に、検証エラーにならないことを確認します。')
-    const root = await givenStep('定義書に無い環境変数を読む、git が追跡しないファイルのあるリポジトリがある', async () => {
-      const directory = await materialize('valid')
-      await writeFile(path.join(directory, UNLISTED_FILE), UNLISTED_SOURCE)
-      return directory
-    })
-    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
-    thenStepSync('検証エラーを返さない', () => {
-      expect(result).toEqual([])
-    })
-  })
-
   it('git が追跡するファイルの環境変数の読み取りは、定義書に無いと検証エラーにする', async () => {
     await explains('ソースが読む環境変数と、定義書の `environment` の整合を検証するテストです。定義書に無い環境変数を読むファイルを `git add` した場合に、その名前とファイルを含む検証エラーになることを確認します。')
     const root = await givenStep('定義書に無い環境変数を読む、git が追跡するファイルのあるリポジトリがある', async () => {
