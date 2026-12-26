@@ -8,12 +8,11 @@ import { createServer } from 'node:http'
 import { Given, Then, When, type DataTable } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { SSO_PROMPT_TIMEOUT_MS } from '../../../cli/src/infra/sso/login-registry.js'
 import { awsConfigPath, awsCredentialsPath } from './awscli-environment.js'
 import { LIMIT_BYTES } from './limits.js'
-import { callLines, callsOf, installFakeAws, installFakeOutput, lastCallOf, resultOf, scenarioDirectory, sessionOf, structuredOf, textsOf, type Session, type ToolCall } from './session.js'
+import { callLines, callsOf, installFakeOutput, lastCallOf, resultOf, scenarioDirectory, sessionOf, structuredOf, textsOf, type Session, type ToolCall } from './session.js'
+import { installLoginWithoutUrl, shortenPromptTimeout } from './sso.js'
 
-const SHORT_PROMPT_TIMEOUT_MS = 1000
 const ENDPOINT_URL = 'https://logs.ap-northeast-1.amazonaws.com/'
 
 function clientError(code: string, operation: string, message: string): string {
@@ -151,11 +150,8 @@ Given('awscli の `sso login` が、Could not connect to the endpoint URL のエ
 })
 
 Given('awscli の `sso login` が、{int} 秒以内に承認の URL を出力せず、終了もしない', function (this: AssertWorld, seconds: number) {
-  assert.equal(SSO_PROMPT_TIMEOUT_MS, seconds * 1000)
-  const session = sessionOf(this)
-  session.promptTimeoutMs = SHORT_PROMPT_TIMEOUT_MS
-  this.log(`制限時間を ${String(seconds)} 秒から ${String(SHORT_PROMPT_TIMEOUT_MS)} ミリ秒に短縮して呼び出します`)
-  installFakeAws(session, { fixture: 'sso-login.no-url', hang: true })
+  shortenPromptTimeout(this, seconds)
+  installLoginWithoutUrl(sessionOf(this))
 })
 
 Given('awscli が、256 KiB を超える出力を返す', function (this: AssertWorld) {
