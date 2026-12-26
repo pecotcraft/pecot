@@ -137,6 +137,52 @@ Feature: pr_check
         """
       Then 結果の `problems` が、`code` が `base-mismatch`、`candidates` が `["main"]` の 1 件になる
 
+    @component-integration
+    Scenario: 親の PR が開発ブランチ以外のブランチへマージされた後に、そのブランチを指定すると、空の problems を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `#12` の作業を、`feat/demo/11` の上にスタックして `session_start` で記録してある
+      And ブランチ `feat/demo/12` をチェックアウトして push してある
+      And `feat/demo/11` の PR `#21` が `feat/demo/10` へマージ済みになっている
+      When エージェントが、`head` が `feat/demo/12`、`base` が `feat/demo/10` で、`#21` の読み取りの結果を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "feat/demo/10", "body": "見本の変更です。\n\nCloses #12\n", "reads": {"pull_requests": "<#21 の読み取りの結果>"}}}
+        """
+      Then 結果の `problems` が空になる
+
+    @component-integration
+    Scenario: 親の PR が開発ブランチ以外のブランチへマージされた後に main を指定すると、親の PR のマージ先のブランチを返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `#12` の作業を、`feat/demo/11` の上にスタックして `session_start` で記録してある
+      And ブランチ `feat/demo/12` をチェックアウトして push してある
+      And `feat/demo/11` の PR `#21` が `feat/demo/10` へマージ済みになっている
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、`#21` の読み取りの結果を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n", "reads": {"pull_requests": "<#21 の読み取りの結果>"}}}
+        """
+      Then 結果の `problems` が、`code` が `base-mismatch`、`candidates` が `["feat/demo/10"]` の 1 件になる
+
+    @component-integration
+    Scenario: pr_restack で integration/demo へスタックし直した後に integration/demo を指定すると、空の problems を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `feat/demo/11` の PR `#21` が `integration/demo` へマージ済みになっている
+      And エージェントが、`feat/demo/12` を `pr_restack` で `integration/demo` へスタックし直して push してある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `integration/demo` の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "integration/demo", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が空になる
+
+    @component-integration
+    Scenario: 開発ブランチ以外のブランチから着手した作業で main を指定すると、着手したブランチを返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And `#12` の作業を、`integration/demo` から着手して `session_start` で記録してある
+      And ブランチ `feat/demo/12` をチェックアウトして push してある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が、`code` が `base-mismatch`、`candidates` が `["integration/demo"]` の 1 件になる
+
   @req-pr_check-006
   Rule: Issue に紐づくブランチから PR を作成しているかを確認する
 

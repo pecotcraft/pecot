@@ -331,6 +331,39 @@ describe('pr_check', () => {
       })
     })
 
+    it('親 PR が開発ブランチ以外のブランチへマージ済みで base に開発ブランチを渡すと、親 PR のマージ先を候補に base-mismatch の problem を返す', async () => {
+      await explains('スタックの記録のある head で、親 PR が `feat/demo/10` へマージ済みの場合のテストです。`base` に開発ブランチを渡すと、マージ先を候補と理由の文に含む `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      const lower = { ...listedLower('closed', true), base: { ref: 'feat/demo/10', repo: { full_name: 'acme/demo' } } }
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main', reads: { pull_requests: [lower] } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'base',
+          code: 'base-mismatch',
+          message: `base must be feat/demo/10 (given: main): the PR of ${LOWER} is merged into feat/demo/10`,
+          candidates: ['feat/demo/10'],
+        }])
+      })
+    })
+
+    it('開発ブランチ以外のブランチから着手した記録を持つ head で base に開発ブランチを渡すと、記録のブランチを候補に base-mismatch の problem を返す', async () => {
+      await explains('スタック先の Issue が無く、`integration/demo` から着手した記録を持つ head のテストです。`base` に開発ブランチを渡すと、記録のブランチを候補と理由の文に含む `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('integration/demo から着手した記録と、push 済みのブランチのある一時リポがある', () => {
+        const opened = pushedBranch()
+        writeRecord(opened, `integration/demo ${opened.git(['rev-parse', 'HEAD']).trim()}\n`)
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main' })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'base',
+          code: 'base-mismatch',
+          message: 'base must be integration/demo (given: main): .pecot-base records integration/demo as the branch the work started from, with no stacked Issue',
+          candidates: ['integration/demo'],
+        }])
+      })
+    })
+
     it('スタックしたブランチが remote とずれ、親ブランチが動いていると、Push Status の直し方を pr_restack にする', async () => {
       await explains('親ブランチが動き、remote の子ブランチだけがその上にスタックし直された場合のテストです。`unpushed-commits` の問題の直し方が `pr_restack` になることを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
