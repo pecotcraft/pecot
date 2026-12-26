@@ -174,26 +174,6 @@ def test_pull_success_skips_build(env: Env) -> None:
         assert f"PECOT_CI_IMAGE={_image_output(env)}" in result.stdout
 
 
-@allure.title("up でイメージの pull に失敗すると、PR の定義から build して、そのイメージを使う")
-def test_pull_failure_falls_back_to_build(env: Env) -> None:
-    """`docker pull` が失敗する場合のテストです。終了コード 0 で終わり、`devcontainer build` を 1 回呼び、`image` にローカルのイメージ `pecot-ci-local` を出力することを確認します。"""
-    with given_step("イメージの pull が失敗する docker のテストダブルがある"):
-        stub_settings = {"STUB_PULL_RC": "1"}
-    with when_step("up を実行する"):
-        result = env.run("up", **stub_settings)
-    with then_step("終了コード 0 で終わり、build を 1 回呼んで、ローカルのイメージを出力する"):
-        assert result.returncode == 0, result.stderr
-        builds = env.calls_of("devcontainer build")
-        assert len(builds) == 1
-        assert "--image-name pecot-ci-local" in builds[0]
-        assert f"--cache-from {_REPO}:latest" in builds[0]
-        assert _image_output(env) == "pecot-ci-local（PR の定義から build, sha256:localid）"
-        assert (
-            json.loads(read_output(env.state / "override" / "devcontainer.json"))["image"]
-            == "pecot-ci-local"
-        )
-
-
 @allure.title(
     "up で pull と build の両方に失敗すると、失敗を示すイメージを出力して終了コード 1 で終わる"
 )

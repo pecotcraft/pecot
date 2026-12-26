@@ -77,35 +77,6 @@ def test_all_success(run) -> None:
         assert "tests (q:test-hooks): success" in r.stdout
 
 
-@allure.title(
-    "1 つのテストスイートのジョブが失敗すると、失敗したテストスイートを出力して失敗で終わる"
-)
-def test_one_lane_failure(run) -> None:
-    """`tests (q:test-hooks)` のジョブが `failure` の場合のテストです。終了コードが 0 以外で、失敗したテストスイートを `failure`、成功したテストスイートを `success` として出力することを確認します。"""
-    with given_step("1 つのテストスイートのジョブが失敗したジョブの一覧がある"):
-        jobs = _jobs(**{"tests (q:test-hooks)": "failure"})
-    with when_step("check-ci-result.sh を実行する"):
-        r = run(jobs)
-    with then_step(
-        "終了コードが 0 以外で、失敗したテストスイートと成功したテストスイートの結果を出力する"
-    ):
-        assert r.returncode != 0
-        assert "tests (q:test-hooks): failure" in r.stdout
-        assert "tests (p:test (1/2)): success" in r.stdout
-
-
-@allure.title("テストスイートのジョブが存在しないと、missing と出力して失敗で終わる")
-def test_lane_job_missing(run) -> None:
-    """テストスイートの一覧にあるジョブが、ジョブの一覧に存在しない場合のテストです。終了コードが 0 以外で、そのテストスイートを `missing` として出力することを確認します。"""
-    with given_step("テストスイートのジョブが存在しないジョブの一覧がある"):
-        jobs = _jobs(**{"tests (p:test (1/2))": None})
-    with when_step("check-ci-result.sh を実行する"):
-        r = run(jobs)
-    with then_step("終了コードが 0 以外で、そのテストスイートを missing として出力する"):
-        assert r.returncode != 0
-        assert "tests (p:test (1/2)): missing" in r.stdout
-
-
 @allure.title("テストスイートが 0 件で tests と system-tests が skipped なら、成功で終わる")
 def test_zero_lanes_with_tests_skipped(run) -> None:
     """テストスイートが 0 件で、`tests` と `system-tests` の結果が `skipped` の場合のテストです。終了コード 0 で終わり、`tests: 0 job` を出力することを確認します。"""

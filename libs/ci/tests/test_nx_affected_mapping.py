@@ -968,6 +968,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/sandbox-repo.sh",
                 {
+                    "ci:test-features",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
