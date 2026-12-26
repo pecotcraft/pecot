@@ -22,7 +22,7 @@ paths:
     これが無いと incremental tsc cache の dist 鮮度ズレで、`@v-slidev/eslint-shared` 経由の型解決が失敗する
   - references があるため `build` script は `tsc -b`（`--force` 無し）で incremental skip が機能する。
     `--force` を足し戻す必要は無い
-- `engines.node`（`^24.22.1 || >=26.12.1`）を緩めない。
+- `engines.node`（`^24.24.0 || >=26.15.1`）を緩めない。
   下限は `plugins/pecot-visual/cli/src/node-runtime.ts` の表と一致させる。ESLint 10 / typescript-eslint 8 の前提でもある
 
 ## `scripts/eslint/_shared/package.json`

@@ -6,7 +6,7 @@
   "description": "pecot-workflow のコマンドと、GitHub Actions だけで動く処理が共有するコード。pecot-workflow の配布物に同梱する。",
   "type": "module",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

@@ -15,7 +15,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-EXPECTED = "^24.22.1 || >=26.12.1"
+EXPECTED = "^24.24.0 || >=26.15.1"
 
 
 @pytest.fixture

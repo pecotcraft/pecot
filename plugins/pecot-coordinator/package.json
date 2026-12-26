@@ -6,7 +6,7 @@
   "description": "pecot-coordinator plugin のスキルの形のテストと lint の依存（プラグイン配布はしない）",
   "type": "module",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

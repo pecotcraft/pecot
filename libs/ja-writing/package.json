@@ -6,7 +6,7 @@
   "description": "japanese-writing スキルの規則を確かめる textlint のプリセット。このリポの開発だけで使い、配布しない。リポのルートの .textlintrc.json が有効にする。",
   "type": "module",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

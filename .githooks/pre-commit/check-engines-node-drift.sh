@@ -11,7 +11,7 @@ if ! command -v uv &> /dev/null; then
     exit 1
 fi
 
-EXPECTED_ENGINES_NODE="^24.22.1 || >=26.12.1"
+EXPECTED_ENGINES_NODE="^24.24.0 || >=26.15.1"
 
 files=$(git ls-files 'plugins/pecot-visual/**/package.json' | grep -v '/node_modules/' || true)
 
