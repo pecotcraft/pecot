@@ -765,7 +765,7 @@
     },
     {
       "deprecated": false,
-      "description": "Returns the configuration of one function (runtime, handler, environment variables, timeout, etc.)",
+      "description": "Returns the configuration of one function (runtime, handler, environment variable names, timeout, etc.). Environment variable values are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION",
       "input": {
@@ -845,7 +845,7 @@
             },
             "Environment": {
               "additionalProperties": {},
-              "description": "EnvironmentResponse object with the environment variables (Lambda GetFunctionConfiguration response)",
+              "description": "EnvironmentResponse object with the environment variables. Their values are replaced with [redacted] (Lambda GetFunctionConfiguration response)",
               "properties": {},
               "type": "object"
             },
@@ -1162,7 +1162,7 @@
     },
     {
       "deprecated": false,
-      "description": "Lists Lambda functions in the region. For many functions, split with max_items and starting_token",
+      "description": "Lists Lambda functions in the region. For many functions, split with max_items and starting_token. Environment variable values are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LAMBDA-LIST-FUNCTIONS",
       "input": {
@@ -1199,7 +1199,7 @@
           "additionalProperties": false,
           "properties": {
             "Functions": {
-              "description": "FunctionConfiguration objects of the Lambda ListFunctions response",
+              "description": "FunctionConfiguration objects of the Lambda ListFunctions response. Environment variable values are replaced with [redacted]",
               "items": {
                 "additionalProperties": {},
                 "properties": {},
@@ -1493,7 +1493,7 @@
     },
     {
       "deprecated": false,
-      "description": "Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together. If start_time and end_time are omitted, events are not filtered by time, so specify a time range",
+      "description": "Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together. If start_time and end_time are omitted, events are not filtered by time, so specify a time range. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LOGS-FILTER-LOG-EVENTS",
       "input": {
@@ -1637,7 +1637,7 @@
     },
     {
       "deprecated": false,
-      "description": "Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token. If the token for the direction you are paging (nextForwardToken or nextBackwardToken) equals the next_token you passed, there are no more events in that direction. An empty events list alone does not mean the end",
+      "description": "Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token. If the token for the direction you are paging (nextForwardToken or nextBackwardToken) equals the next_token you passed, there are no more events in that direction. An empty events list alone does not mean the end. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LOGS-GET-LOG-EVENTS",
       "input": {

@@ -32,6 +32,7 @@ const SHORT_TIMEOUT_MS = 1000
 const MINIMAL_ARGUMENTS = tableOf(row => row.minimalArguments)
 const EXPECTED_ARGUMENTS = tableOf(row => row.expectedArguments)
 const HAPPY_PATH_IDS = tableOf(row => row.happyPathIds)
+const REPLACED_ITEMS = tableOf(row => row.replacedItems)
 
 /**
 ツールごとのデータの 1 項目を、ツール名で引ける表に変換する。
@@ -164,7 +165,7 @@ describe('全 24 ツールのポジティブなテストケース', () => {
       expect(await outputIssuesOf(command.name, structured), `${command.name} の outputSchema`).toEqual([])
 
       if (!command.jsonOutput) return
-      expect(withoutAddedItems(structured), `${command.name} の structuredContent`).toEqual(fixtureJson(command))
+      expect(withoutAddedItems(structured), `${command.name} の structuredContent`).toEqual({ ...fixtureJson(command), ...REPLACED_ITEMS[command.name] })
     })
   })
 

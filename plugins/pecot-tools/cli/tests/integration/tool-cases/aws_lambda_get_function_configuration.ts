@@ -9,4 +9,5 @@ export const awsLambdaGetFunctionConfiguration: ToolCase = {
     '--output', 'json', '--no-cli-pager',
   ],
   happyPathIds: [],
+  replacedItems: { Environment: { Variables: { LOG_LEVEL: '[redacted]' } } },
 }
