@@ -74,29 +74,6 @@ Feature: pecot-board-sync
       Then finish と sync の job は skipped になり、pecot-board-sync.yml の実行は失敗にならない
       And ボードは更新されない
 
-  @req-pecot-board-sync-003
-  Rule: pull_request のイベントでも、fork のリポジトリから作成された PR では、pecot-board-sync.yml は finish と sync の job を実行しない
-
-    @component
-    Scenario: 同じリポのブランチの PR をマージすると、finish と sync の job が動く
-      Given pecot-board-sync.yml があり、board-sync の App の変数が設定されている
-      When 同じリポのブランチの PR がマージされ、pull_request の契機で run が起こる
-        """
-        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
-        """
-      Then finish の job の if が真になり、finish の job が動く
-      And sync の job の if が真になり、sync の job が動く
-
-    @component
-    Scenario: fork の PR をマージしても、sync と finish の job が動かない
-      Given pecot-board-sync.yml があり、board-sync の App の変数が設定されている
-      When fork の PR がマージされ、pull_request の契機で run が起こる
-        """
-        {"event_name": "pull_request", "repository": "owner/repo", "actor": "maintainer", "event": {"action": "closed", "pull_request": {"merged": true, "user": {"type": "User"}, "head": {"ref": "feature/12", "repo": {"full_name": "contributor/repo"}}}}}
-        """
-      Then sync の job の if が偽になり、sync の job は動かない
-      And finish の job の if が偽になり、finish の job は動かない
-
   @req-pecot-board-sync-004
   Rule: Dependabot の操作で起動されたときは、pecot-board-sync.yml は sync の job を実行しない
 

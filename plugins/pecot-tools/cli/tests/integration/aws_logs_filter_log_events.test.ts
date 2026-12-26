@@ -31,4 +31,19 @@ describe('引数の組み立て', () => {
       ]])
     })
   })
+  it('ログストリームの名前の接頭辞を渡すと、オプションの値として実行する', async () => {
+    await explains('`aws_logs_filter_log_events` の引数の組み立てのテストです。`log_stream_name_prefix` を指定した場合に、awscli へ `--log-stream-name-prefix` の値として渡されることを確認します。')
+    const instance = givenStepSync('awscli のテストダブルがあり、MCP のサーバにつながっている', () => installed())
+
+    await whenStep('aws_logs_filter_log_events を呼ぶ', async () => call('aws_logs_filter_log_events', { log_group_name: 'g', log_stream_name_prefix: '2026/09' }))
+
+    thenStepSync('接頭辞が、オプションの値として awscli に渡る', () => {
+      expect(commandCalls(instance)).toEqual([[
+        'logs', 'filter-log-events',
+        '--log-group-name', 'g',
+        '--log-stream-name-prefix', '2026/09',
+        '--output', 'json', '--no-cli-pager',
+      ]])
+    })
+  })
 })

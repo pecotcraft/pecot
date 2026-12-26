@@ -106,7 +106,3 @@ Then(literal('`issue_check` と 2 つの主題を示すエラーを出力する'
   const line = text.split('\n').find(item => item.includes('issue_check'))
   assert.ok(line !== undefined && line.includes('MCP tool') && line.includes('skill'), `名前と 2 つの主題を示す行が無い: ${text}`)
 })
-
-Then(literal('終了コードが 1 になる'), function (this: RequirementsWorld) {
-  assert.equal(this.command?.status, 1)
-})

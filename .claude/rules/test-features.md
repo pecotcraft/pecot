@@ -56,7 +56,9 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
 - 共通機能要件と非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
 - 機能は、スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンドにする
-  - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白は、`-` に置き換える
+  - interface-spec では、公開サイト・ESLint の規則・vitest のレポーター・テストの記録のヘルパーも機能にする
+  - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
+  - 機能の名前が日本語のときは、ファイル名を英語の名前にする。公開サイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 - project に Rule が 1 つも無い項目の Feature は作成しない
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
@@ -97,7 +99,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
   - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。CI が、テスト環境を確保する前に、前の結果を使用できるかを確かめるために渡す
 - pecot-visual・workflow-core・scenario-runs・ci・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
-  - text-rules と ja-writing の `test-features` も同じにする
+  - text-rules・ja-writing・interface-spec・nx-release の `test-features` も同じにする
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

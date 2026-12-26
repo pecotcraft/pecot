@@ -124,31 +124,28 @@
         "cwd": "libs/interface-spec"
       }
     },
-    "test-docs": {
+    "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        "{projectRoot}/src/cli.ts",
+        "{projectRoot}/src/domain/**/*",
+        "{projectRoot}/src/infra/**/*",
+        "{projectRoot}/src/links-repository.ts",
+        "{projectRoot}/src/validate-repository.ts",
+        "{projectRoot}/src/eslint/**/*",
+        "{projectRoot}/src/vitest/**/*",
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/tests/fixtures/**/*",
         "{projectRoot}/test-levels.txt",
+        "{projectRoot}/package.json",
         "{projectRoot}/docs/**/*",
         "!{projectRoot}/docs/_build/**/*",
         "!{projectRoot}/docs/.venv/**/*",
         "!{projectRoot}/docs/_generated/**/*",
         "!{projectRoot}/docs/tests/**/*",
-        "{projectRoot}/tests/site/**/*",
-        "{projectRoot}/vitest.site.config.ts",
-        "{projectRoot}/package.json",
-        "{projectRoot}/src/vitest/unique-titles.ts",
-        "{projectRoot}/src/vitest/allure-reporter.ts",
-        "{projectRoot}/src/vitest/report-labels.ts",
-        "{projectRoot}/src/vitest/attach.ts",
-        "{projectRoot}/src/vitest/step.ts",
-        "{projectRoot}/src/vitest/explains.ts",
-        "{projectRoot}/src/cli.ts",
-        "{projectRoot}/src/domain/**/*",
-        "{projectRoot}/src/infra/**/*",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
         "{projectRoot}/targets.json",
-        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
-        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
-        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/plugins/*/interface/authored.yaml",
         "{workspaceRoot}/libs/actions/interface/generated.json",
@@ -166,46 +163,6 @@
         "{workspaceRoot}/libs/ci/src/test_report/lanes.py",
         "{workspaceRoot}/libs/ci/src/test_report/allurerc.mjs",
         "runtime",
-        "env"
-      ],
-      "outputs": ["{projectRoot}/test-results/test-docs/allure-results"],
-      "dependsOn": [
-        "install"
-      ],
-      "metadata": {
-        "description": "定義書のサイトをビルドし、Chromium で全ページを開いて見た目の崩れ（目次の無いページの右の空欄・見出しの ¶・幅 390px のはみ出し）を測る。Chromium は pecot-visual と同じ playwright の版のものを使う。 report-links.test.ts は、一時の結果から test_report/generate.py でテストレポートを作る。 そのレポートを URL の tags で開き、その ID のテストだけが出ることを確かめる。 layout.test.ts は、docs の target と同じく interface-spec requirements の出力を作ってからビルドするので、要件の材料を inputs に置く。"
-      },
-      "options": {
-        "command": "rm -rf test-results/test-docs/allure-results && pnpm exec vitest run --config vitest.site.config.ts && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-docs/allure-results",
-        "cwd": "libs/interface-spec"
-      }
-    },
-    "test-features": {
-      "executor": "nx:run-commands",
-      "inputs": [
-        "{projectRoot}/src/cli.ts",
-        "{projectRoot}/src/domain/**/*",
-        "{projectRoot}/src/infra/**/*",
-        "{projectRoot}/features/**/*",
-        "{projectRoot}/test-levels.txt",
-        "{projectRoot}/package.json",
-        "{projectRoot}/docs/**/*",
-        "!{projectRoot}/docs/_build/**/*",
-        "!{projectRoot}/docs/.venv/**/*",
-        "!{projectRoot}/docs/_generated/**/*",
-        "!{projectRoot}/docs/tests/**/*",
-        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
-        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
-        "{projectRoot}/targets.json",
-        "{workspaceRoot}/plugins/*/interface/generated.json",
-        "{workspaceRoot}/plugins/*/interface/authored.yaml",
-        "{workspaceRoot}/libs/actions/interface/generated.json",
-        "{workspaceRoot}/libs/actions/interface/authored.yaml",
-        "{workspaceRoot}/plugins/*/project.json",
-        "{workspaceRoot}/libs/*/project.json",
-        "{workspaceRoot}/.githooks/project.json",
-        "{workspaceRoot}/.github/assets/**/*",
-        "runtime",
         "env",
         {
           "runtime": "git --version"
@@ -216,10 +173,10 @@
         "install"
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの要件の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。"
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。コマンド・公開サイト・ESLint の規則・vitest のレポーターとヘルパーの要件を確かめる。サイトの作成に Sphinx を動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。 画面のシナリオは、このリポの定義書のサイトを開発版として作成し、Chromium で全ページを開いて測定する。Chromium は pecot-visual と同じ playwright の版のものを使う。docs の target と同じく interface-spec requirements の出力を作成するので、要件の材料を inputs に置く。 テストレポートのシナリオは、一時の結果から test_report/generate.py でレポートを作成し、URL の tags で開く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
         "cwd": "libs/interface-spec"
       }
     },

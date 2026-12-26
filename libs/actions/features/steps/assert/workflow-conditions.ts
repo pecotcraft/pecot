@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World を step で書き換える */
 import { execFile, execFileSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import os from 'node:os'
@@ -13,6 +13,8 @@ import { truthy } from '@actions/expressions/result'
 import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
+
+import { recordActionResult } from '../../support/action-results.js'
 
 const TEMPLATES = path.resolve(import.meta.dirname, '../../../../../actions/workflows')
 const MANIFEST = path.resolve(import.meta.dirname, '../../../../../plugins/pecot-workflow/cli/templates/app/manifest.json')
@@ -27,11 +29,21 @@ const STEP = z.looseObject({
   'uses': z.string().optional(),
   'continue-on-error': z.union([z.boolean(), z.string()]).optional(),
   'with': INPUTS.optional(),
+  'env': INPUTS.optional(),
 })
-const JOB = z.looseObject({ if: z.string().optional(), steps: z.array(STEP).optional() })
+const PERMISSIONS = z.record(z.string(), z.string())
+const JOB = z.looseObject({
+  'if': z.string().optional(),
+  'runs-on': z.string().optional(),
+  'timeout-minutes': INPUT.optional(),
+  'permissions': PERMISSIONS.optional(),
+  'env': INPUTS.optional(),
+  'steps': z.array(STEP).optional(),
+})
 const APP_TOKEN_STEP = 'app-token'
 const WORKFLOW = z.looseObject({
   on: z.record(z.string(), z.unknown()),
+  permissions: PERMISSIONS.optional(),
   jobs: z.record(z.string(), JOB),
 })
 
@@ -45,6 +57,7 @@ interface FakeResponse {
 interface ActionOutcome {
   readonly stdout: string
   readonly result: unknown
+  readonly exitCode: number
 }
 
 interface ConditionState {
@@ -61,6 +74,8 @@ interface ConditionState {
   // GET /repos/{owner}/{repo}/installation の応答。無ければ、manifest と同じ権限のインストール
   installation: FakeResponse | undefined
   outcome: ActionOutcome | undefined
+  // runner の checkout の代わりに、作業ディレクトリに書くファイルのパスと内容
+  files: Record<string, string>
   cleanups: (() => void)[]
 }
 
@@ -70,16 +85,19 @@ const STATES = new WeakMap<World, ConditionState>()
 function stateOf(world: World): ConditionState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: ConditionState = { workflow: undefined, variables: {}, secrets: {}, github: undefined, tokenIssueFails: false, installationFailures: 0, requests: [], installation: undefined, outcome: undefined, cleanups: [] }
+  const created: ConditionState = { workflow: undefined, variables: {}, secrets: {}, github: undefined, tokenIssueFails: false, installationFailures: 0, requests: [], installation: undefined, outcome: undefined, files: {}, cleanups: [] }
   STATES.set(world, created)
   return created
 }
 
-function readTemplate(name: string): Workflow {
+function readTemplateText(name: string): string {
   const file = path.join(TEMPLATES, `${name}.yml`)
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- actions/workflows/ の下のファイルだけを読む
-  const text = readFileSync(file, 'utf8')
-  return WORKFLOW.parse(parse(text))
+  return readFileSync(file, 'utf8')
+}
+
+function readTemplate(name: string): Workflow {
+  return WORKFLOW.parse(parse(readTemplateText(name)))
 }
 
 // 前の job が成功し、run は取り消されていない場面の状態の関数
@@ -99,20 +117,22 @@ const EVENT_INPUTS = z.record(z.string(), z.string())
 const EVENT_BODY = z.looseObject({ inputs: EVENT_INPUTS.optional() })
 const EVENT = z.looseObject({ repository: z.string().optional(), event: EVENT_BODY.optional() })
 
-function contextOf(state: ConditionState, appToken: string): data.Dictionary {
+type Environment = Readonly<Record<string, string>>
+
+function contextOf(state: ConditionState, appToken: string, environment: Environment): data.Dictionary {
   const event = EVENT.safeParse(state.github)
   const inputs = event.data?.event?.inputs ?? {}
   const steps = { [APP_TOKEN_STEP]: { outputs: { token: appToken } } }
-  const text = JSON.stringify({ github: state.github, vars: state.variables, secrets: state.secrets, inputs, steps })
+  const text = JSON.stringify({ github: state.github, vars: state.variables, secrets: state.secrets, inputs, steps, env: environment })
   const parsed: unknown = JSON.parse(text, data.reviver)
   if (!(parsed instanceof data.Dictionary)) throw new TypeError('式の文脈を辞書にできません')
   return parsed
 }
 
-function evaluate(state: ConditionState, expression: string, appToken = ''): data.ExpressionData {
+function evaluate(state: ConditionState, expression: string, appToken = '', environment: Environment = {}): data.ExpressionData {
   const tokens = new Lexer(expression).lex().tokens
-  const parsed = new Parser(tokens, ['github', 'vars', 'secrets', 'inputs', 'steps'], STATUS_LIST).parse()
-  return new Evaluator(parsed, contextOf(state, appToken), STATUS_FUNCTIONS).evaluate()
+  const parsed = new Parser(tokens, ['github', 'vars', 'secrets', 'inputs', 'steps', 'env'], STATUS_LIST).parse()
+  return new Evaluator(parsed, contextOf(state, appToken, environment), STATUS_FUNCTIONS).evaluate()
 }
 
 function isTrue(state: ConditionState, condition: string | undefined): boolean {
@@ -120,8 +140,8 @@ function isTrue(state: ConditionState, condition: string | undefined): boolean {
 }
 
 // with の値の式を、runner と同じ文字列に置き換える
-function interpolate(state: ConditionState, text: string, appToken: string): string {
-  return text.replaceAll(/\$\{\{([\s\S]*?)\}\}/g, (_match, expression: string) => evaluate(state, expression, appToken).coerceString())
+function interpolate(state: ConditionState, text: string, appToken = '', environment: Environment = {}): string {
+  return text.replaceAll(/\$\{\{([\s\S]*?)\}\}/g, (_match, expression: string) => evaluate(state, expression, appToken, environment).coerceString())
 }
 
 function jobOf(state: ConditionState, job: string): Workflow['jobs'][string] {
@@ -298,7 +318,8 @@ async function startGithub(state: ConditionState, repository: string): Promise<s
 
 // App のトークンを発行する step の出力。step がスキップされる場合は空
 function appTokenOf(state: ConditionState, job: string): string {
-  return isTrue(state, appTokenStep(state, job).if) ? STEP_TOKEN : ''
+  const step = jobOf(state, job).steps?.find(each => each.id === APP_TOKEN_STEP)
+  return step !== undefined && isTrue(state, step.if) ? STEP_TOKEN : ''
 }
 
 async function runGithubOps(state: ConditionState, job: string): Promise<ActionOutcome> {
@@ -313,6 +334,13 @@ async function runGithubOps(state: ConditionState, job: string): Promise<ActionO
   state.cleanups.push(() => {
     rmSync(workspace, { recursive: true, force: true })
   })
+  for (const [name, text] of Object.entries(state.files)) {
+    const file = path.join(workspace, name)
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 書き込むのは Scenario の一時ディレクトリの下だけ
+    mkdirSync(path.dirname(file), { recursive: true })
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 書き込むのは Scenario の一時ディレクトリの下だけ
+    writeFileSync(file, text)
+  }
   const environment: Record<string, string | undefined> = {
     PATH: process.env['PATH'],
     HOME: workspace,
@@ -322,15 +350,15 @@ async function runGithubOps(state: ConditionState, job: string): Promise<ActionO
     PECOT_GITHUB_API_URL: await startGithub(state, repository),
   }
   for (const [name, value] of inputs) Reflect.set(environment, name, value)
-  const stdout = await new Promise<string>((resolve) => {
-    execFile(process.execPath, [GITHUB_OPS_ACTION], { env: environment, cwd: workspace }, (_error, out, error) => {
-      resolve(`${out}${error}`)
+  const { stdout, exitCode } = await new Promise<{ stdout: string, exitCode: number }>((resolve) => {
+    execFile(process.execPath, [GITHUB_OPS_ACTION], { env: environment, cwd: workspace }, (failure, out, error) => {
+      resolve({ stdout: `${out}${error}`, exitCode: typeof failure?.code === 'number' ? failure.code : (failure === null ? 0 : 1) })
     })
   })
   const line = /^PECOT_RESULT (\{.*\})$/m.exec(stdout)?.[1]
   if (line === undefined) throw new Error(`github-ops の action の出力に PECOT_RESULT の行がありません: ${stdout}`)
   const result: unknown = JSON.parse(line)
-  return { stdout, result }
+  return { stdout, result, exitCode }
 }
 
 function outcomeOf(world: World): ActionOutcome {
@@ -372,6 +400,7 @@ Given('GitHub が App のインストールの取得の要求にだけ、{int} �
 Then('{word} の job の github-ops の action が、PECOT_RESULT の ok が {word} の行を出力する', async function (this: World, job: string, expected: string) {
   const state = stateOf(this)
   state.outcome = await runGithubOps(state, job)
+  recordActionResult(this, { action: 'github-ops', log: state.outcome.stdout, exitCode: state.outcome.exitCode })
   this.attach(state.outcome.stdout, { mediaType: 'text/plain', fileName: 'github-ops の action の出力' })
   const actual = String(valueAt(state.outcome.result, 'ok'))
   if (actual !== expected) throw new Error(`PECOT_RESULT の ok が ${expected} でありません: ${state.outcome.stdout}`)
@@ -420,4 +449,197 @@ Then('github-ops の action の出力に、インストールの取得のエラ�
   const lines = outcomeOf(this).stdout.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))
   if (lines.length !== 1) throw new Error(`名前の一覧を取得できなかった理由の行が 1 行でありません: ${outcomeOf(this).stdout}`)
   if (!lines[0]?.includes('500')) throw new Error(`名前の一覧を取得できなかった理由の行に、500 のエラーの内容がありません: ${lines[0] ?? ''}`)
+})
+
+// ワークフローのファイルに記載した設定を、契機のイベントで式を評価して確認する
+
+const CLAUDE_CODE_USES = 'anthropics/claude-code-action@'
+const PECOT_USES = 'pecotcraft/pecot/'
+const WORKFLOW_AUTHENTICATION = ['anthropic_federation_rule_id', 'anthropic_organization_id', 'anthropic_service_account_id', 'anthropic_workspace_id']
+const GITHUB_MCP_TOOL = 'mcp__github-official__'
+const GITHUB_MCP_SERVER = z.looseObject({ env: z.looseObject({ GITHUB_TOOLS: z.string() }) })
+const GITHUB_MCP_CONFIG = z.looseObject({ mcpServers: z.looseObject({ 'github-official': GITHUB_MCP_SERVER }) })
+const DOCTOR_WORKFLOW = z.looseObject({ path: z.string(), template: z.string().optional(), version: z.union([z.string(), z.number()]).optional() })
+const DOCTOR_RESULT = z.looseObject({ result: z.looseObject({ workflows: z.array(DOCTOR_WORKFLOW) }) })
+
+function expectSame(what: string, actual: unknown, expected: unknown): void {
+  const [actualText, expectedText] = [JSON.stringify(actual), JSON.stringify(expected)]
+  if (actualText !== expectedText) throw new Error(`${what}が期待結果と違います。期待結果: ${expectedText}、実際: ${actualText}`)
+}
+
+function sorted(entries: Readonly<Record<string, string>>): [string, string][] {
+  return Object.entries(entries).toSorted(([left], [right]) => left.localeCompare(right))
+}
+
+function inOrder(names: readonly string[]): string[] {
+  return names.toSorted((left, right) => left.localeCompare(right))
+}
+
+// 正規表現の 1 つ目のグループに一致した文字列の一覧
+function capturesOf(text: string, pattern: RegExp): string[] {
+  return Array.from(text.matchAll(pattern), match => match[1] ?? '')
+}
+
+function quoted(text: string): string[] {
+  return capturesOf(text, /`([^`]+)`/g)
+}
+
+function jobsOf(state: ConditionState): Workflow['jobs'][string][] {
+  if (state.workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
+  return Object.values(state.workflow.jobs)
+}
+
+function inputOf(state: ConditionState, step: z.infer<typeof STEP>, name: string, environment: Environment = {}): string {
+  const value = new Map(Object.entries(step.with ?? {})).get(name)
+  return value === undefined ? '' : interpolate(state, String(value), '', environment)
+}
+
+function claudeStepOf(job: Workflow['jobs'][string]): z.infer<typeof STEP> | undefined {
+  return job.steps?.find(step => step.uses?.startsWith(CLAUDE_CODE_USES) === true)
+}
+
+// Claude Code に渡す引数。job の env の式を先に評価し、claude_args の式を runner と同じ文字列に置き換える
+function claudeArguments(state: ConditionState): string {
+  const job = jobsOf(state).find(each => claudeStepOf(each) !== undefined)
+  const step = job === undefined ? undefined : claudeStepOf(job)
+  if (job === undefined || step === undefined) throw new Error('ワークフローに、Claude Code を実行する step がありません')
+  const values = Object.entries(job.env ?? {}).map(([name, value]): [string, string] => [name, interpolate(state, String(value))])
+  return inputOf(state, step, 'claude_args', Object.fromEntries(values))
+}
+
+const TOOL_OPTIONS = { allowedTools: /--allowedTools "([^"]*)"/g, disallowedTools: /--disallowedTools "([^"]*)"/g }
+
+function toolsOf(state: ConditionState, option: keyof typeof TOOL_OPTIONS): string[] {
+  // eslint-disable-next-line security/detect-object-injection -- option は TOOL_OPTIONS のキーだけ
+  const [value] = capturesOf(claudeArguments(state), TOOL_OPTIONS[option])
+  if (value === undefined) throw new Error(`Claude Code の引数に --${option} がありません`)
+  return value.split(',')
+}
+
+function appTokenPermissions(state: ConditionState, job: string): Record<string, string> {
+  const step = appTokenStep(state, job)
+  if (!isTrue(state, step.if)) throw new Error(`${job} の job の App のトークンを発行する step がスキップされます`)
+  const prefix = 'permission-'
+  const names = Object.keys(step.with ?? {}).filter(name => name.startsWith(prefix))
+  const permissions = names.map((name): [string, string] => [name.slice(prefix.length), inputOf(state, step, name)])
+  // create-github-app-token は、値が空の permission-* を無視する
+  return Object.fromEntries(permissions.filter(([, value]) => value !== ''))
+}
+
+const TEMPLATE_NAMES = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
+
+Given('利用者のリポに、配布物の 4 つのワークフローが配置されている', function (this: World) {
+  for (const name of TEMPLATE_NAMES) stateOf(this).files[`.github/workflows/${name}.yml`] = readTemplateText(name)
+})
+
+Then('pecot の action の step は、どれも secret {word} の値を受け取らない', function (this: World, secret: string) {
+  const state = stateOf(this)
+  const value = new Map(Object.entries(state.secrets)).get(secret)
+  if (value === undefined) throw new Error(`secret ${secret} が登録されていません`)
+  const jobs = jobsOf(state).filter(job => job.steps?.some(step => step.uses?.startsWith(PECOT_USES) === true) === true)
+  if (jobs.length === 0) throw new Error('ワークフローに、pecot の action の step がありません')
+  // secret を読む式だけを評価する。ほかの式は、登録した secret の値にならない
+  const hasValue = (text: string): boolean => capturesOf(text, /\$\{\{([\s\S]*?)\}\}/g).some(each => each.includes('secrets.') && evaluate(state, each).coerceString().includes(value))
+  const received = jobs.flatMap((job) => {
+    const steps = (job.steps ?? []).filter(step => step.uses?.startsWith(PECOT_USES) === true)
+    return steps.filter(step => Object.values({ ...job.env, ...step.env, ...step.with }).some(each => hasValue(String(each))))
+  })
+  expectSame('secret の値を受け取る step', received.map(step => step.uses), [])
+})
+
+Then('{word} の job が、secret {word} だけを Claude Code の認証に使用する', function (this: World, job: string, secret: string) {
+  const state = stateOf(this)
+  if (!isJobRunning(state, job)) throw new Error(`${job} の job の if が偽になり、job が動きません`)
+  const step = claudeStepOf(jobOf(state, job))
+  if (step === undefined) throw new Error(`${job} の job に、Claude Code を実行する step がありません`)
+  const secrets = new Map(Object.entries(state.secrets))
+  expectSame('Claude Code の認証の token', inputOf(state, step, 'claude_code_oauth_token'), secrets.get(secret))
+  const federation = WORKFLOW_AUTHENTICATION.map(name => inputOf(state, step, name))
+  expectSame('Workload Identity Federation の設定', federation, WORKFLOW_AUTHENTICATION.map(() => ''))
+})
+
+Then('{word} の job の GITHUB_TOKEN の権限が、次の権限だけになる', function (this: World, job: string, expected: string) {
+  const state = stateOf(this)
+  const permissions = jobOf(state, job).permissions ?? state.workflow?.permissions ?? {}
+  const expectedPermissions = PERMISSIONS.parse(parse(expected))
+  expectSame(`${job} の job の GITHUB_TOKEN の権限`, sorted(permissions), sorted(expectedPermissions))
+})
+
+Then('{word} の job が発行する App のトークンの権限が、次の権限だけになる', function (this: World, job: string, expected: string) {
+  const expectedPermissions = PERMISSIONS.parse(parse(expected))
+  const permissions = appTokenPermissions(stateOf(this), job)
+  expectSame(`${job} の job が発行する App のトークンの権限`, sorted(permissions), sorted(expectedPermissions))
+})
+
+Then('{word} の job が発行する App のトークンの対象が、{word} のすべてのリポジトリになる', function (this: World, job: string, owner: string) {
+  const state = stateOf(this)
+  const step = appTokenStep(state, job)
+  expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [owner, ''])
+})
+
+Then('{word} の job が発行する App のトークンの対象が、{word} の {word} のリポジトリだけになる', function (this: World, job: string, owner: string, repository: string) {
+  const state = stateOf(this)
+  const step = appTokenStep(state, job)
+  expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [owner, repository])
+})
+
+Then(/^`pecotcraft\/pecot` 以外の action の `uses:` が、どれも 40 桁の commit SHA を指定している$/, function (this: World) {
+  const steps = jobsOf(stateOf(this)).flatMap(job => job.steps ?? [])
+  const uses = steps.map(step => step.uses ?? '').filter(each => each !== '' && !each.startsWith(PECOT_USES))
+  if (uses.length === 0) throw new Error('ワークフローに、pecot 以外の action の step がありません')
+  expectSame('commit SHA を指定していない uses', uses.filter(each => !/@[\da-f]{40}$/.test(each)), [])
+})
+
+Then(/^`ghcr\.io\/github\/github-mcp-server` のイメージが、`@sha256:` のダイジェストで指定されている$/, function (this: World) {
+  const images = JSON.stringify(stateOf(this).workflow).match(/ghcr\.io\/github\/github-mcp-server[^"\\\s,]*/g) ?? []
+  if (images.length === 0) throw new Error('ワークフローに、公式の GitHub の MCP サーバのイメージがありません')
+  expectSame('ダイジェストを指定していないイメージ', images.filter(image => !/@sha256:[\da-f]{64}$/.test(image)), [])
+})
+
+Then(/^Claude Code に、(.+) のツールが禁止されている$/, function (this: World, names: string) {
+  const disallowed = toolsOf(stateOf(this), 'disallowedTools')
+  expectSame('禁止されていないツール', quoted(names).filter(name => !disallowed.includes(name)), [])
+})
+
+Then(/^公式の GitHub の MCP サーバのツールが、(.+) だけになる$/, function (this: World, names: string) {
+  const state = stateOf(this)
+  const expected = inOrder(quoted(names))
+  const tools = capturesOf(claudeArguments(state), /--mcp-config '([^']*)'/g).flatMap((config) => {
+    const parsed = GITHUB_MCP_CONFIG.safeParse(JSON.parse(config))
+    return parsed.success ? parsed.data.mcpServers['github-official'].env.GITHUB_TOOLS.split(',') : []
+  })
+  expectSame('公式の GitHub の MCP サーバのツール', inOrder(tools), expected)
+  const allowed = toolsOf(state, 'allowedTools').filter(tool => tool.startsWith(GITHUB_MCP_TOOL)).map(tool => tool.slice(GITHUB_MCP_TOOL.length))
+  expectSame('許可された公式の GitHub の MCP サーバのツール', inOrder(allowed), expected)
+})
+
+Then(/^Claude Code に許可されるコマンドが、(.+) だけになる$/, function (this: World, names: string) {
+  const commands = toolsOf(stateOf(this), 'allowedTools').filter(tool => tool.startsWith('Bash('))
+  expectSame('許可されるコマンド', commands, quoted(names).map(name => `Bash(${name}:*)`))
+})
+
+Then('{word} の job の制限時間が {int} 分になる', function (this: World, job: string, expected: number) {
+  const state = stateOf(this)
+  const value = jobOf(state, job)['timeout-minutes']
+  if (value === undefined) throw new Error(`${job} の job に、制限時間がありません`)
+  const minutes = interpolate(state, String(value))
+  expectSame(`${job} の job の制限時間`, Number(minutes), expected)
+})
+
+Then('{word} の job の runner が {word} になる', function (this: World, job: string, expected: string) {
+  expectSame(`${job} の job の runner`, jobOf(stateOf(this), job)['runs-on'], expected)
+})
+
+Then('PECOT_RESULT の workflows の template と version が、4 つのワークフローの 1 行目の名前と版の番号と同じになる', function (this: World) {
+  const { workflows } = DOCTOR_RESULT.parse(outcomeOf(this).result).result
+  const returned = TEMPLATE_NAMES.map((name) => {
+    const found = workflows.find(workflow => workflow.path.endsWith(`/${name}.yml`))
+    return `${name}.yml: ${String(found?.template)} ${String(found?.version)}`
+  })
+  const written = TEMPLATE_NAMES.map((name) => {
+    const [, template, version] = /^# pecot-workflow-template: ([\w-]+) (\d+)\n/.exec(readTemplateText(name)) ?? []
+    if (template === undefined || version === undefined) throw new Error(`${name}.yml の 1 行目に、名前と版の番号がありません`)
+    return `${name}.yml: ${template} ${version}`
+  })
+  expectSame('workflow-doctor が返す名前と版の番号', returned, written)
 })

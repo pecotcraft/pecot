@@ -69,7 +69,8 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 - 失敗した脚は、後で別のプラグインが push されても出し直されない。その run の脚を re-run で出し直す
 - `publish` と `publish-dev` の job は、Environment `npm-publish` を指定する。trusted publisher にも同じ Environment を登録する。Environment が一致しない実行の publish は、npm が拒否する
 - Environment `npm-publish` の deployment branches and tags は、ブランチ `main` とタグ `pecot-*-v*` だけにする。ほかのブランチから起動した実行は、GitHub が job を開始しない
-- npm は、1 つのパッケージに trusted publisher を 1 つだけ登録する。Environment を変更するときは、`npm trust list` と `npm trust revoke --id <id>` で設定を削除し、手順 3 のコマンドで登録し直す
+- Environment を変更するときは、npmjs.com の Settings → Trusted publishing で、新しい Environment の設定を追加する。公開の成功を確認してから、古い設定を削除する
+  - 設定を追加できないパッケージでは、`npm trust list` と `npm trust revoke --id <id>` で設定を削除し、手順 3 のコマンドで登録し直す。npm の文書には、1 つのパッケージに 10 個まで登録できる記載と、1 つだけ登録できる記載がある
 
 ## 失敗したとき
 

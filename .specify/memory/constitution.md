@@ -2,11 +2,11 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 8.0.1 → 8.1.0
+  Version change: 8.1.0 → 8.2.0
   Modified principles:
-    - III. の、計画にシナリオを書かない Issue の例外（人だけが読む文書だけの Issue から、
-      「Rules が不要な変更」の一覧に替える。例外の範囲を広げるので MINOR にする）
-  Reason: 計画に Rules を書くかどうかを、どの計画でも同じ一覧で決める（#1567）
+    - III. の、計画に Rule とシナリオを書かない Issue の例外（pecot-tools のツールの説明文だけを変更する Issue を加える。
+      例外の範囲を広げるので MINOR にする）
+  Reason: AWS と awscli が決める動作を、pecot-tools の要件にしない（#1663）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -67,7 +67,8 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   この Rule は、公開サイトの要件のページにも出ない。
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
-  計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue だけとする。
+  計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue と、
+  `.claude/rules/pecot-tools-requirements.md` に従って pecot-tools のツールの説明文だけを変更する Issue だけとする。
   一覧は `plugins/pecot-workflow/skills/w-active/references/plan-writing.md` に、区分の表の「変更するものの種類ごとのシナリオとテスト」は、同じディレクトリの `feature-files.md` にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
@@ -183,4 +184,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-24
+**Version**: 8.2.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-26

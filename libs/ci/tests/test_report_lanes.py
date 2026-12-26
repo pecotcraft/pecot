@@ -35,11 +35,11 @@ _INCLUDED = [
     "ci:test-repo",
     "githooks:test-features",
     "githooks:test-hooks",
-    "interface-spec:test-docs",
     "interface-spec:test-features",
     "interface-spec:test-lib",
     "ja-writing:test-features",
     "ja-writing:test-lib",
+    "nx-release:test-features",
     "nx-release:test-lib",
     "pecot-actions:test-features",
     "pecot-actions:test-features-github",
@@ -74,7 +74,7 @@ _INCLUDED = [
 
 
 # CLAUDE.md の「リポジトリ構成」の、テストの target の名前の分類。増やすには、ユーザーの明示の同意が要る。
-_CATEGORIES = ("mcp", "skills", "hooks", "release", "features", "assets", "docs", "lib")
+_CATEGORIES = ("mcp", "skills", "hooks", "release", "features", "assets", "lib")
 # 分類に入らない target。ci の 3 つだけで、増やさない。
 _UNCATEGORIZED = {"ci:test-nx-cache", "ci:test-nx-affected", "ci:test-repo"}
 # test-<分類> か、外の環境につなぐ test-features-<つなぐ先>。
@@ -131,7 +131,7 @@ def test_project_files_include_all_kinds() -> None:
 
 @allure.title("テストの target の名前は、分類の一覧の `test-<分類>` だけを使う")
 def test_test_target_names_use_the_categories() -> None:
-    """`project.json` のテストの target の名前のテストです。名前が `test` か `test-` で始まる target を、`CLAUDE.md` の 8 つの分類の `test-<分類>` と比べます。分類から外れる ci の 3 つの target を除き、一覧に無い名前が 1 件も存在しないことを確認します。"""
+    """`project.json` のテストの target の名前のテストです。名前が `test` か `test-` で始まる target を、`CLAUDE.md` の 7 つの分類の `test-<分類>` と比べます。分類から外れる ci の 3 つの target を除き、一覧に無い名前が 1 件も存在しないことを確認します。"""
     with given_step("project.json の、名前が test か test- で始まる target がある"):
         names = [
             f"{project['name']}:{target}"

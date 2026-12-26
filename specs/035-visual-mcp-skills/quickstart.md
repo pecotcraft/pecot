@@ -28,8 +28,9 @@ build したサーバーを MCP Inspector の `--cli` で起動する。形は [
 | 使用するスキル | 期待結果 |
 |---|---|
 | v-evidence | `skill_read` を呼び出し、xlsx が作成される |
-| v-drawio | 表示用 HTML・PNG・PDF が作成される |
-| v-slidev | `slide_lint` の違反が無いスライドが作成される |
+| v-drawio | サブエージェントを起動せず、表示用 HTML・PNG・PDF が作成される |
+| v-drawio（Bedrock と Aurora を含む AWS の構成図） | `drawio_search` を呼び出し、2 つの図形が PNG に描かれる |
+| v-slidev | サブエージェントを起動せず、`slide_lint` の違反が無いスライドが作成される |
 
 ## 4. Skills Extension で配信する
 

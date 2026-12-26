@@ -66,7 +66,7 @@ export type PullRequestBaseStop
 export interface PullRequestBaseUse {
   readonly kind: 'use'
   /**
-  PR を作る base
+  PR の base にするブランチ。渡された base と違えば、呼び出し側が誤りとして返す
   */
   readonly base: string
   /**
@@ -82,20 +82,19 @@ export interface PullRequestBaseUse {
 export type PullRequestBaseDecision = PullRequestBaseStop | PullRequestBaseUse
 
 /**
-base の記録と親 PR の状態から、PR を作る base とスタックへの登録を決める。
-記録の base でも開発ブランチでもない base は、そのまま返して内容の検証で落とす
+base の記録と親 PR の状態から、PR の base にするブランチとスタックへの登録を決める。
+スタックしていなければ記録のブランチ（記録が無ければ開発ブランチ）、親 PR が開いていれば親ブランチ、マージ済みなら親 PR のマージ先
 */
 export function decidePullRequestBase(input: Readonly<PullRequestBaseInput>): PullRequestBaseDecision {
   const { reading, base, developBranch } = input
   if (reading.kind === 'malformed') return { kind: 'stop', reason: 'malformed', content: reading.content }
-  if (reading.kind === 'development') return { kind: 'use', base, stackOn: undefined, stackedBase: undefined }
+  if (reading.kind === 'development') return { kind: 'use', base: reading.record?.branch ?? developBranch, stackOn: undefined, stackedBase: undefined }
   const { branch } = reading.record
   const lower = input.lowerPullRequest
   if (lower === undefined || lower.state === 'CLOSED') return { kind: 'stop', reason: 'no-open-pr', branch }
-  const isKnownBase = base === branch || base === developBranch
-  if (lower.state === 'MERGED') return { kind: 'use', base: isKnownBase ? developBranch : base, stackOn: undefined, stackedBase: branch }
+  if (lower.state === 'MERGED') return { kind: 'use', base: lower.baseRefName, stackOn: undefined, stackedBase: branch }
   if (base === developBranch) return { kind: 'stop', reason: 'lower-open', branch, pullRequest: lower.number, base }
-  return { kind: 'use', base, stackOn: base === branch ? lower.number : undefined, stackedBase: branch }
+  return { kind: 'use', base: branch, stackOn: base === branch ? lower.number : undefined, stackedBase: branch }
 }
 
 const LOWER_STATE_ORDER: readonly PullRequestReadout['state'][] = ['OPEN', 'MERGED', 'CLOSED']

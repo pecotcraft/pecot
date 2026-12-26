@@ -1,40 +1,64 @@
-Feature: 公開サイトの要件
+Feature: 公開サイト
 
-  @req-site-requirements-001
-  Rule: `interface-spec requirements` は、すべての project の識別子のある Rule を、Feature の名前とともに返す
-
-    @component-integration
-    Scenario: プラグイン・libs・.githooks の識別子のある Rule を返す
-      Given 一時のリポに、`plugins/pecot-workflow`・`libs/actions`・`libs/text-rules`・`.githooks` の 4 つの project がある
-      And 各 project の `features/` に、識別子のある Rule と、識別子の無い Rule がある
-      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
-        """
-        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
-        """
-      Then 4 つの project の識別子のある Rule だけが、JSON の配列で出力される
-      And 各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある
+  @req-site-001
+  Rule: 利用者は、公開サイトで、MCP のツール・action・pecot-actions のワークフローの使い方を、それぞれのページで確認できる
 
     @component-integration
-    Scenario: 識別子が重なると、2 つの場所を示して終了コード 1 で終わる
-      Given 一時のリポの plugins/ の 2 つの Rule に、同じ `@req-a-003` がある
-      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
+    Scenario: 4 つのワークフローのページを作成する
+      Given 一時のリポの `actions/workflows/` に、`pecot-board-sync.yml` と `pecot-github-ops.yml` がある
+      And 同じディレクトリに、`pecot-handoff.yml` と `pecot-review.yml` がある
+      When 開発者が定義書のサイトを作成する
         """
-        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then 2 つの Rule の場所を示すエラーを出力する
-      And 終了コードが 1 になる
+      Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
+      And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
+      And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある
 
-    @component-integration
-    Scenario: 同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる
-      Given 一時のリポに、`issue_check` という MCP のツールとスキルがある。Feature が `issue_check` の Rule に `@req-a-001` がある
-      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
+    @system-integration
+    Scenario: MCP のツールのページに、使用例・引数・出力・エラーを、この順に表示する
+      Given 開発版として作成した公開サイトがある
+      And 定義書の MCP のツール `issue_check` に、使用例・引数・出力・エラーがある
+      When 利用者が、MCP のツール `issue_check` のページを開く
         """
-        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
+        _generated/pecot-workflow/issue_check.html
         """
-      Then `issue_check` と 2 つの主題を示すエラーを出力する
-      And 終了コードが 1 になる
+      Then ページの見出しに、「使用例」「引数」「出力」「エラー」が、この順にある
+      And 「引数」の節に、定義書の `issue_check` のすべての引数の名前がある
 
-  @req-site-requirements-002
+    @system-integration
+    Scenario: action のページに、使用例・入力・出力・エラーを、この順に表示する
+      Given 開発版として作成した公開サイトがある
+      And 定義書の action `board sync` に、使用例・入力・出力・エラーがある
+      When 利用者が、action `board sync` のページを開く
+        """
+        _generated/pecot-actions/board-sync.html
+        """
+      Then ページの見出しに、「使用例」「入力」「出力」「エラー」が、この順にある
+
+    @system-integration
+    Scenario: MCP のツールのページの右側に、ツールの ID と、製品の名前と、インタフェースの種類を表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px の画面で、MCP のツール `issue_check` のページを開く
+        """
+        _generated/pecot-workflow/issue_check.html
+        """
+      Then ページの右側に、ID `PW-ISSUE-CHECK` と、Group `pecot-workflow` と、Interface `MCP` を表示する
+
+    @system-integration
+    Scenario: 製品ごとのツールの一覧のページから、定義書のすべてのツールと action のページへ移動できる
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、製品ごとのツールの一覧のページを開く
+        """
+        reference/tools/pecot-actions-tools.html
+        reference/tools/pecot-tools-tools.html
+        reference/tools/pecot-visual-tools.html
+        reference/tools/pecot-workflow-tools.html
+        """
+      Then どの一覧にも、その製品の定義書のすべてのツールと action へのリンクがある
+      And どのリンクの先にも、ページがある
+
+  @req-site-002
   Rule: Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下に表示する。project のページは、製品では共通仕様のページ、製品でない project では「開発ツール」にある project ごとのページにする
     製品は、`targets.json` に名前のある project にする。
     MCP のツールと Action の名前は、各製品の `generated.json` の `name` にする。
@@ -173,22 +197,7 @@ Feature: 公開サイトの要件
         """
       Then どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される
 
-  @req-site-requirements-003
-  Rule: 公開サイトに、pecot-actions のワークフローごとのページと、ワークフローの一覧のページがある
-
-    @component-integration
-    Scenario: 4 つのワークフローのページを作成する
-      Given 一時のリポの `actions/workflows/` に、`pecot-board-sync.yml` と `pecot-github-ops.yml` がある
-      And 同じディレクトリに、`pecot-handoff.yml` と `pecot-review.yml` がある
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
-      And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
-      And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある
-
-  @req-site-requirements-004
+  @req-site-003
   Rule: 公開サイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
 
     @component-integration
@@ -221,3 +230,197 @@ Feature: 公開サイトの要件
         """
       Then 「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある
       And 「機能要件」の見出しは無い
+
+  @req-site-004
+  Rule: 利用者は、公開サイトから、要件ごとのテストの結果をテストレポートで確認できる
+
+    @system-integration
+    Scenario: 開発版の公開サイトのフッターに、テストレポートへのリンクがある
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、製品の共通仕様のページを開く
+        """
+        reference/tools/pecot-tools-common.html
+        """
+      Then フッターに、`test-report/index.html` へのリンクがある
+
+    @system-integration
+    Scenario: URL の `tags` に要件の識別子を指定すると、その識別子のテストだけを表示する
+      Given テストレポートに、tag が `@req-a-100` のテストと、tag が `@req-a-1000` のテストと、tag の無いテストがある
+      When 利用者が、URL の `tags` に `@req-a-100` を指定して、テストレポートを開く
+        """
+        index.html?tags=%40req-a-100
+        """
+      Then 一覧に、tag が `@req-a-100` のテストだけを表示する
+
+    @system-integration
+    Scenario: ほかの識別子に前方一致する識別子を指定しても、その識別子のテストだけを表示する
+      Given テストレポートに、tag が `@req-a-100` のテストと、tag が `@req-a-1000` のテストと、tag の無いテストがある
+      When 利用者が、URL の `tags` に `@req-a-1000` を指定して、テストレポートを開く
+        """
+        index.html?tags=%40req-a-1000
+        """
+      Then 一覧に、tag が `@req-a-1000` のテストだけを表示する
+
+    @system-integration
+    Scenario: リリース版のフッターに、テストレポートに含まない製品の名前を表示する
+      Given テストレポートに pecot-tools を含まないリリース版として作成した公開サイトがある
+      When 利用者が、トップページを開く
+        """
+        index.html
+        """
+      Then フッターのテストレポートへのリンクの後に、pecot-tools を含まないことを表示する
+
+  @req-site-005
+  Rule: 利用者は、公開サイトのどのページからも、ほかのページへ移動できる
+
+    @system-integration
+    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」へのリンクを表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」のページへのリンクを表示する
+
+    @system-integration
+    Scenario: 幅 1440 px の画面で、どのページの左側のメニューにも、すべてのページへのリンクがある
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then どのページの左側のメニューにも、検索のページと索引のページを除く、すべてのページへのリンクがある
+
+    @system-integration
+    Scenario: 幅 390 px の画面で、メニューのボタンを押すと、すべてのページへのリンクがあるメニューを表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 390 px の画面で、MCP のツール `issue_check` のページを開き、ヘッダーのメニューのボタンを押す
+        """
+        _generated/pecot-workflow/issue_check.html
+        """
+      Then 検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する
+
+  @req-site-006
+  Rule: 利用者は、公開サイトの検索で、ツールの名前からそのツールのページを見つけられる
+
+    @system-integration
+    Scenario: ツールの名前で検索すると、検索の結果にそのツールのページを表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、検索に `issue_check` と入力する
+        """
+        issue_check
+        """
+      Then 検索の結果に、MCP のツール `issue_check` のページへのリンクがある
+
+  @req-site-007
+  Rule: 公開サイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
+
+    @system-integration
+    Scenario: 開発版のページに、開発中のバージョンであることと、リリース版へのリンクを表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then どのページの先頭にも、「これは開発中のバージョンのドキュメントです。」と、リリース版へのリンクがある
+
+    @system-integration
+    Scenario: プルリクエストのプレビューのページに、プレビューであることと、プルリクエストとリリース版へのリンクを表示する
+      Given プルリクエスト #123 のプレビューとして作成した公開サイトがある
+      When 利用者が、トップページを開く
+        """
+        index.html
+        """
+      Then ページの先頭に、「これはプルリクエスト #123 のプレビューです。」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある
+
+    @system-integration
+    Scenario: リリース版のページには、リリース版でないことの注意書きを表示しない
+      Given リリース版として作成した公開サイトがある
+      When 利用者が、トップページを開く
+        """
+        index.html
+        """
+      Then ページの先頭に、注意書きとリリース版へのリンクが無い
+
+  @req-site-008
+  Rule: 公開サイトは、本文を読みやすいように、ページを画面の幅に合わせて配置する
+
+    @system-integration
+    Scenario: 幅 390 px の画面で、すべてのページに水平スクロールが発生しない
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 390 px の画面で、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then どのページでも、ページ全体に水平スクロールが発生しない
+
+    @system-integration
+    Scenario: 複数のレベルの見出しがあるページは、右側に目次を表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px と 1920 px の画面で、MCP のツールのページと索引のページを開く
+        """
+        _generated/pecot-workflow/issue_check.html
+        genindex.html
+        """
+      Then どちらの幅でも、どちらのページも、右側に目次を表示する
+
+    @system-integration
+    Scenario: 目次を表示しないページは、本文の右側に空白を表示しない
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px と 1920 px の画面で、検索のページを除くすべてのページを開く
+        """
+        **/*.html
+        !search.html
+        """
+      Then どちらの幅でも、目次を表示しないページの本文の右端が、外枠の右端と一致する
+
+    @system-integration
+    Scenario: ヘッダーのロゴとメニューを画面の幅全体に配置し、フッターの内容を中央に配置する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px と 1920 px の画面で、トップページを開く
+        """
+        index.html
+        """
+      Then ヘッダーのロゴとメニューの左右の端が、画面の端から 32 px 以内にある
+      And フッターの内容の左の余白と右の余白の差が、2 px 以内になる
+
+    @system-integration
+    Scenario: 幅 1440 px と 1920 px の画面で、段落とリストの幅が 50rem を超えない
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、幅 1440 px と 1920 px の画面で、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then どちらの幅でも、本文の表の外にある段落とリストの幅が、50rem を超えるページが無い
+
+  @req-site-009
+  Rule: 公開サイトの見出しのリンクは、読者が使用できるように、どの見出しでもアイコンで表示する
+
+    @system-integration
+    Scenario: どのページの見出しのリンクも、アイコンで表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、公開サイトのすべてのページを開く
+        """
+        **/*.html
+        """
+      Then 見出しのリンクにアイコンが無いページと、`¶` を表示するページが無い
+
+    @system-integration
+    Scenario: ページのタイトルでは、タイトルにカーソルを合わせるまで、見出しのリンクを表示しない
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開く
+        """
+        reference/tools/pecot-workflow-tools.html
+        _generated/pecot-workflow/issue_check.html
+        """
+      Then どちらのページも、タイトルのリンクのアイコンを表示しない
+
+    @system-integration
+    Scenario: ページのタイトルにカーソルを合わせると、見出しのリンクを表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開き、タイトルにカーソルを合わせる
+        """
+        reference/tools/pecot-workflow-tools.html
+        _generated/pecot-workflow/issue_check.html
+        """
+      Then どちらのページも、タイトルのリンクのアイコンを表示する

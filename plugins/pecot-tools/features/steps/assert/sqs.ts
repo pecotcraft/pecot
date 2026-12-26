@@ -88,10 +88,6 @@ function assertPrefixReceived(world: AssertWorld): void {
   assert.equal(index === -1 ? undefined : received[index + 1], lastCallOf(session).arguments['queue_name_prefix'])
 }
 
-Given(/^SQS に、キュー (`.+`) がある$/, function (this: AssertWorld, names: string) {
-  installQueues(this, names)
-})
-
 Given(/^SQS に、名前が `[\w-]+` で始まるキュー (`.+`) と、キュー `[\w-]+` がある$/, function (this: AssertWorld, matched: string) {
   installQueues(this, matched)
 })

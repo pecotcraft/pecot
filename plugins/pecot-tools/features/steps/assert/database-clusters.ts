@@ -36,19 +36,11 @@ function returnedIdentifiers(world: AssertWorld): readonly unknown[] {
 
 Given(/^RDS に、状態が `(\w+)` の DB クラスター `([\w-]+)` と、状態が `(\w+)` の DB クラスター `([\w-]+)` がある$/, function (this: AssertWorld, firstStatus: string, first: string, secondStatus: string, second: string) {
   const clusters = [databaseCluster(first, firstStatus), databaseCluster(second, secondStatus)]
-  // 識別子が awscli に渡らないと、全件の出力が返る
-  installFakeOutput(sessionOf(this), clustersOutput(clusters), {
-    option: '--db-cluster-identifier',
-    outputs: Object.fromEntries(clusters.map(cluster => [cluster.DBClusterIdentifier, clustersOutput([cluster])])),
-  })
+  installFakeOutput(sessionOf(this), clustersOutput(clusters))
 })
 
 Then(/^結果の `DBClusters` の `DBClusterIdentifier` が、`([\w-]+)` と `([\w-]+)` の 2 件になる$/, function (this: AssertWorld, first: string, second: string) {
   assert.deepEqual(returnedIdentifiers(this), [first, second])
-})
-
-Then(/^結果の `DBClusters` の `DBClusterIdentifier` が、`([\w-]+)` の 1 件だけになる$/, function (this: AssertWorld, identifier: string) {
-  assert.deepEqual(returnedIdentifiers(this), [identifier])
 })
 
 Then(/^結果の `DBClusters` の `([\w-]+)` の `Status` が `(\w+)` になる$/, function (this: AssertWorld, identifier: string, status: string) {

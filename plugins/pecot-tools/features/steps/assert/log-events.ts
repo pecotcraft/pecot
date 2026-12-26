@@ -41,14 +41,11 @@ function streamOutput(messages: readonly string[]): { readonly stdout: string } 
 }
 
 /**
-指定したログストリームのイベントを返すテストダブルにする。latest は、`--limit` の値ごとの、新しい側のイベント
+指定したログストリームのイベントを返すテストダブルにする
 */
-function installStreamEvents(world: AssertWorld, group: string, stream: string, messages: readonly string[], latest: Readonly<Record<string, readonly string[]>> = {}): void {
+function installStreamEvents(world: AssertWorld, group: string, stream: string, messages: readonly string[]): void {
   expectedOptions.set(world, { '--log-group-name': group, '--log-stream-name': stream, '--no-start-from-head': undefined })
-  installFakeOutput(sessionOf(world), streamOutput(messages), {
-    option: '--limit',
-    outputs: Object.fromEntries(Object.entries(latest).map(([limit, limited]) => [limit, streamOutput(limited)])),
-  })
+  installFakeOutput(sessionOf(world), streamOutput(messages))
 }
 
 /**
@@ -62,18 +59,6 @@ function receivedOptions(world: AssertWorld): Readonly<Record<string, string | u
 }
 
 /**
-Given は期間と件数の上限を決めないので、この 2 つはツールの入力と同じ値を期待する
-*/
-function inputOptions(world: AssertWorld): Readonly<Record<string, string>> {
-  const { start_time: start, end_time: end, limit } = lastCallOf(sessionOf(world)).arguments
-  return {
-    ...(typeof start === 'number' && { '--start-time': String(start) }),
-    ...(typeof end === 'number' && { '--end-time': String(end) }),
-    ...(typeof limit === 'number' && { '--limit': String(limit) }),
-  }
-}
-
-/**
 テストダブルは条件を判定しないので、結果のメッセージと一緒に、awscli が受け取った条件も比べる
 */
 function assertMessages(world: AssertWorld, messages: readonly string[]): void {
@@ -83,7 +68,7 @@ function assertMessages(world: AssertWorld, messages: readonly string[]): void {
       messages: Array.isArray(events) ? events.map((event: unknown) => (isRecord(event) ? event['message'] : event)) : events,
       options: receivedOptions(world),
     },
-    { messages, options: { ...expectedOptions.get(world), ...inputOptions(world) } },
+    { messages, options: expectedOptions.get(world) },
   )
 }
 
@@ -93,32 +78,12 @@ Given(/^ロググループ `([^`]+)` に、フィルタパターン `([^`]+)` �
   ])
 })
 
-Given(/^ロググループ `([^`]+)` に、名前が `([^`]+)` で始まるログストリームがある$/, function (this: AssertWorld, group: string, prefix: string) {
-  installLogEvents(this, { '--log-group-name': group, '--log-stream-name-prefix': prefix }, [])
-})
-
-Given(/^そのログストリームに、時刻が (\d+) のログイベント `([^`]+)` がある$/, function (this: AssertWorld, timestamp: number, message: string) {
-  installLogEvents(this, expectedOptions.get(this) ?? {}, [{ logStreamName: DEFAULT_STREAM_NAME, timestamp, message }])
-})
-
-Given(/^ロググループ `([^`]+)` に、フィルタパターン `([^`]+)` に合うログイベントが無い$/, function (this: AssertWorld, group: string, pattern: string) {
-  installLogEvents(this, { '--log-group-name': group, '--filter-pattern': pattern }, [])
-})
-
 Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、メッセージが `([^`]+)` と `([^`]+)` のイベントがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string) {
   installStreamEvents(this, group, stream, [first, second])
 })
 
-Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、指定する期間のイベントが無い$/, function (this: AssertWorld, group: string, stream: string) {
-  installStreamEvents(this, group, stream, [])
-})
-
-Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、メッセージが古い順に `([^`]+)`、`([^`]+)`、`([^`]+)` のイベントがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string, third: string) {
-  installStreamEvents(this, group, stream, [first, second, third], { 2: [second, third] })
-})
-
-Then(/^結果の structuredContent の `events` のメッセージが、`([^`]+)`(?:、`([^`]+)` の順に並ぶ| と `([^`]+)` の 2 件になる)$/, function (this: AssertWorld, first: string, next: string | null, last: string | null) {
-  assertMessages(this, [first, next ?? last ?? ''])
+Then(/^結果の structuredContent の `events` のメッセージが、`([^`]+)`、`([^`]+)` の順に並ぶ$/, function (this: AssertWorld, first: string, second: string) {
+  assertMessages(this, [first, second])
 })
 
 Then('結果の structuredContent に、`nextForwardToken` と `nextBackwardToken` がある', function (this: AssertWorld) {
@@ -130,48 +95,8 @@ Then(/^結果の structuredContent の `events` が、メッセージが `([^`]+
   assertMessages(this, [message])
 })
 
-Then('結果の structuredContent の `events` が、空の配列になる', function (this: AssertWorld) {
-  assertMessages(this, [])
-})
-
 Then(/^結果の detail が、`(\w+)` と `(\w+)` の両方の名前を含む$/, function (this: AssertWorld, first: string, second: string) {
   const structured = structuredOf(lastCallOf(sessionOf(this)))
   const detail = String(structured['detail'])
   assert.deepEqual([first, second].filter(name => !detail.includes(name)), [], detail)
-})
-
-/**
-tools/list が返した aws_logs_get_log_events の説明。項目を指定すると、スキーマのその項目の説明を返す
-*/
-function listedDescription(world: AssertWorld, schema?: 'inputSchema' | 'outputSchema', field = ''): string {
-  const tool = sessionOf(world).listedTools.find(({ name }) => name === 'aws_logs_get_log_events')
-  assert.ok(tool, 'tools/list に aws_logs_get_log_events がありません')
-  if (schema === undefined) return tool.description ?? ''
-  // eslint-disable-next-line security/detect-object-injection -- schema は 2 つの固定の名前
-  const property: unknown = Object.entries(tool[schema]?.properties ?? {}).find(([name]) => name === field)?.[1]
-  return isRecord(property) ? String(property['description']) : ''
-}
-
-Then('`aws_logs_get_log_events` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this), /pass nextForwardToken from the response as next_token and set start_from_head to true\b/)
-})
-
-Then('入力の `next_token` の説明が、`nextForwardToken` には `start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this, 'inputSchema', 'next_token'), /With nextForwardToken, set start_from_head to true\b/)
-})
-
-Then('入力の `start_from_head` の説明が、`nextForwardToken` には `true` が必要だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this, 'inputSchema', 'start_from_head'), /Must be true when next_token is a nextForwardToken\b/)
-})
-
-Then('出力の `nextForwardToken` の説明が、`start_from_head` の `true` が必要だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this, 'outputSchema', 'nextForwardToken'), /as next_token and set start_from_head to true\b/)
-})
-
-Then('`aws_logs_get_log_events` の説明が、古いイベントの取得に `nextBackwardToken` を使用するよう案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this), /To get older events, pass nextBackwardToken as next_token\b/)
-})
-
-Then('出力の `nextBackwardToken` の説明が、古いイベントの取得に使用する値だと案内する', function (this: AssertWorld) {
-  assert.match(listedDescription(this, 'outputSchema', 'nextBackwardToken'), /To get older events, pass it as next_token\b/)
 })

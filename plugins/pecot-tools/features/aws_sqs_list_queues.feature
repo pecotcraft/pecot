@@ -4,15 +4,6 @@ Feature: aws_sqs_list_queues
   Rule: aws_sqs_list_queues は、SQS のキューの URL の一覧を返す
 
     @component-integration
-    Scenario: 引数を指定しないと、キューの URL の一覧を返す
-      Given SQS に、キュー `orders-events`・`orders-events-dlq`・`payments-events` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sqs_list_queues", "arguments": {}}
-        """
-      Then 結果の structuredContent の `QueueUrls` が、`orders-events`・`orders-events-dlq`・`payments-events` の URL の 3 件になる
-
-    @component-integration
     Scenario: キューの名前の接頭辞を指定すると、接頭辞が一致するキューの URL だけを返す
       Given SQS に、名前が `orders-` で始まるキュー `orders-events`・`orders-events-dlq` と、キュー `payments-events` がある
       When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
