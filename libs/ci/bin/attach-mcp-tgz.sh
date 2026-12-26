@@ -61,13 +61,15 @@ trap cleanup EXIT
 
 # --- 1. 固める ---
 echo "==> npm pack"
-PACK_JSON="$(cd "$DIST" && npm pack --json --ignore-scripts --pack-destination "$PACK_DIR")"
+# 依存を同梱した pack の JSON は数 MB になるので、パイプでなくファイルに書いて読む。
+(cd "$DIST" && npm pack --json --ignore-scripts --pack-destination "$PACK_DIR") > "$PACK_DIR/pack.json"
 # 名前と中身の一覧は pack の JSON から取る。
-mapfile -t PACK_INFO < <(printf '%s' "$PACK_JSON" | node -e '
-const [pack] = JSON.parse(require("fs").readFileSync(0, "utf8"))
+node -e '
+const [pack] = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
 console.log(pack.filename)
 for (const f of pack.files) console.log(f.path)
-')
+' "$PACK_DIR/pack.json" > "$PACK_DIR/pack-info.txt"
+mapfile -t PACK_INFO < "$PACK_DIR/pack-info.txt"
 TGZ_NAME="${PACK_INFO[0]:-}"
 TGZ="$PACK_DIR/$TGZ_NAME"
 if [ -z "$TGZ_NAME" ] || [ ! -f "$TGZ" ]; then

@@ -1,3 +1,43 @@
+## 0.8.1 (2026-12-26)
+
+### 🩹 Fixes
+
+- MCP ツール `pr_check` は、親の PR がマージ済みのときに、開発ブランチではなく親の PR のマージ先を PR の base として確認する。 ([#1666](https://github.com/pecotcraft/pecot/pull/1666), [#1646](https://github.com/pecotcraft/pecot/issues/1646))
+  スタック先の Issue の無い記録では、`.pecot-base` の記録のブランチを PR の base として確認する。
+
+- `engines.node` と、ワークフローが導入する Node.js のバージョンを更新する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  脆弱性を修正した 24.24.0 以降の 24 系か、26.15.1 以降にする。
+
+- `session_start` の呼び出し方の案内から、削除した引数 `reads` を削除する。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+- 使用しなくなった、Issue の属性の値を確認する処理を削除する。 ([#1607](https://github.com/pecotcraft/pecot/pull/1607), [#1320](https://github.com/pecotcraft/pecot/issues/1320))
+- ツールの名前と入力の一覧から `issue_comment_check` を、グループの一覧から `issue_comment` を削除する。 ([#1595](https://github.com/pecotcraft/pecot/pull/1595), [#1321](https://github.com/pecotcraft/pecot/issues/1321))
+- `branch_check` が表示する、前提のブランチの上にスタックする操作の案内から、`issue_check` が受け付けない `method: update` を削除する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+- MCP ツール `issue_dependency_check` を削除する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+  許可の設定に、このツールの行があれば削除できる。
+  Issue の前提は、公式の MCP の `issue_dependency_write` で直接変更する。
+
+- MCP ツール `pr_check` から、PR をマージする前の確認（`method: merge`）と、stash が残っているかの確認を削除する。 ([#1622](https://github.com/pecotcraft/pecot/pull/1622), [#1323](https://github.com/pecotcraft/pecot/issues/1323))
+  `pr_check` は、PR の作成（`create`）と変更（`update`）の前だけに呼び出す。
+
+- MCP ツール `pr_restack` から、入力 `check` と出力の `cause`・`pullRequest` を削除する。 ([#1640](https://github.com/pecotcraft/pecot/pull/1640), [#1324](https://github.com/pecotcraft/pecot/issues/1324))
+  親の PR のマージ先が開発ブランチ以外なら、そのブランチへスタックし直す。
+  利用者が開始した rebase の途中では、rebase を変更せずに停止する。
+
+- `project_link`・`project_set`・`project_unset` を削除する。 ([#1589](https://github.com/pecotcraft/pecot/pull/1589), [#1328](https://github.com/pecotcraft/pecot/issues/1328))
+  リポジトリの登録と `aggregation_repo` は、`.pecot/config/projects/` の設定ファイルを直接変更する。
+
+- git の操作の要件を Rule に合意し直し、シナリオのテストを追加する。 ([#1544](https://github.com/pecotcraft/pecot/pull/1544), [#1368](https://github.com/pecotcraft/pecot/issues/1368))
+  プラグインと action の動作は変わらない。
+
+- 列と `Status` を変更する方法の案内から、削除したツール `board_check` の名前を削除する。 ([#1586](https://github.com/pecotcraft/pecot/pull/1586), [#1317](https://github.com/pecotcraft/pecot/issues/1317))
+- MCP ツール `board_show` の名前を `issue_judge` に変更し、入力 `json` と `repo` を削除する。 ([#1580](https://github.com/pecotcraft/pecot/pull/1580), [#1318](https://github.com/pecotcraft/pecot/issues/1318))
+  旧名は呼び出せず、`json` と `repo` の指定は `invalid-input` で失敗する。
+  許可の一覧の `board_show` は `issue_judge` に変更する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.8.0 (2026-12-24)
 
 ### 🚀 Features

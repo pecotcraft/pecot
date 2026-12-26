@@ -31,8 +31,8 @@ function workspace(world: NxReleaseWorld): string {
   // nx.json の versionActions が、このリポの libs/nx-release の処理を読み込む
   symlinkSync(path.join(REPOSITORY, 'libs/nx-release'), path.join(repository, 'libs/nx-release'))
   symlinkSync(path.join(REPOSITORY, 'node_modules'), path.join(repository, 'node_modules'))
-  // pecot-visual の npm パッケージの監査は、npm のレジストリに接続するので実行しない
-  writeFile(path.join(repository, 'plugins/pecot-visual/cli/bin/audit-mcp-dist.sh'), 'exit 0\n')
+  // npm パッケージの脆弱性の確認は、npm のレジストリに接続するので実行しない
+  writeFile(path.join(repository, 'libs/ci/bin/audit-mcp-dist.sh'), 'exit 0\n')
   writeFile(path.join(repository, '.gitignore'), 'node_modules\n.nx/cache\n.nx/workspace-data\n')
   return repository
 }

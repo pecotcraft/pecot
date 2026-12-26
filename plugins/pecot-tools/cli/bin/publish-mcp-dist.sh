@@ -39,6 +39,8 @@ RELEASE_TAG="pecot-tools-v$VERSION"
 # LICENSE は git archive HEAD から写すので、作業ツリーの変更は配布物に影響せず、差分の確認の対象にしない。
 mcp_publish_require_release_head "$RELEASE_TAG" pecot-tools plugins/pecot-tools
 
+mcp_publish_read_audit_record pecot-tools
+
 echo "==> @pecot/tools-mcp 配布ツリーを構築 (version=$VERSION / dry-run=$DRY_RUN)"
 
 # --- 2. build ---
@@ -83,7 +85,7 @@ git -C "$REPO_ROOT" archive HEAD LICENSE | tar -x -C "$DIST"
 
 node "$SCRIPT_DIR/finalize-dist.mjs" "$DIST" "$VERSION" "$TOOLS_ROOT"
 
-mcp_publish_write_shrinkwrap "$DIST"
+mcp_publish_bundle_dependencies "$DIST"
 
 DIST_SIZE="$(du -sh "$DIST" | cut -f1)" || DIST_SIZE=""
 echo "==> 配布ツリー: $DIST ($DIST_SIZE)"

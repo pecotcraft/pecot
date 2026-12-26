@@ -6,6 +6,7 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd)"
 TOOLS_ROOT="$REPO_ROOT/plugins/pecot-tools"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
+. "$REPO_ROOT/libs/ci/tests/audit-record-helper.bash"
 
 setup_file() {
     # git hook から起動されたときの GIT_DIR 等で、被テストスクリプトの `git -C` が呼び出し元リポを巻き込まないよう捨てる。
@@ -69,6 +70,9 @@ setup() {
     PERSISTENT="$TMP/persistent-npm-cache"
     export GH_STUB_LOG="$TMP/gh-calls.log"
     : > "$GH_STUB_LOG"
+    # 確認を省略した記録を渡し、dry-run を依存の照合なしで続行させる。
+    export PECOT_AUDIT_RECORD="$TMP/audit-record.json"
+    write_skipped_audit_record_to "$PECOT_AUDIT_RECORD" "$(git -C "$REPO_ROOT" rev-parse HEAD)"
 }
 
 # 失敗の補足に使う。$TMP 配下のログの末尾 N 行を 1 行にまとめて返す。

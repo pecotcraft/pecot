@@ -30,9 +30,10 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 
 手順 8 で out-dir を消すまで、npm のコマンドは out-dir で打つ。
 
-1. 配布ツリーを placeholder の版で作る。
+1. 配布ツリーを placeholder の版で作る。先に、開発版の脆弱性を確認する。確認の記録が無いと、`publish-mcp-dist.sh` は終了コード 1 で終了する。
 
    ```bash
+   bash libs/ci/bin/audit-mcp-dist.sh --plugin=<plugin> --dev
    bash plugins/<plugin>/cli/bin/publish-mcp-dist.sh --dry-run --version=0.0.0-placeholder.0 --out-dir="$(mktemp -d)"
    ```
 
@@ -42,10 +43,10 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 3. そのプラグインの version plan が main に入ったら、リリースの dry-run（`release.yml`）で案を確かめる。本番を起動する直前に、trusted publisher を登録する。
 
    ```bash
-   npm trust github @pecot/<name>-mcp --file publish-npm.yml --repo pecotcraft/pecot --allow-publish
+   npm trust github @pecot/<name>-mcp --file publish-npm.yml --repo pecotcraft/pecot --environment npm-publish --allow-publish
    ```
 
-   npmjs.com の Settings → Trusted publishing で登録するときは、Allowed actions で npm publish を有効にする。既定は stage publish だけで、`publish-npm.yml` の `npm publish` が通らない。
+   npmjs.com の Settings → Trusted publishing で登録するときは、Environment name に `npm-publish` を入力する。Allowed actions では npm publish を有効にする。既定は stage publish だけで、`publish-npm.yml` の `npm publish` が通らない。
    根拠は npm の文書 `https://docs.npmjs.com/trusted-publishers` にある。2026-09-03 より後に作った設定は、この既定になる。
 4. 登録から 2 日以内に、そのプラグインのリリースを本番で回し、`publish-npm.yml` の publish まで成功させる（手順は `release` スキル）。
 5. placeholder を非推奨にする。OTP を求められる。
@@ -66,7 +67,10 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 - 出すのは、main への push で変わったプラグインだけ（`dev-targets.mjs` が決める）
 - 新しいパッケージは、手順 4 で正式版の publish が成功した後に `dev-targets.mjs` の表へ足す。先に足すと、trusted publisher を登録する前に `publish-dev` が動き、その脚が落ちる
 - 失敗した脚は、後で別のプラグインが push されても出し直されない。その run の脚を re-run で出し直す
-- trusted publisher に environment を付けるときは、`publish` と `publish-dev` の両方の job に同じ environment を置く。片方だけだと、置かない方の publish が止まる
+- `publish` と `publish-dev` の job は、Environment `npm-publish` を指定する。trusted publisher にも同じ Environment を登録する。Environment が一致しない実行の publish は、npm が拒否する
+- Environment `npm-publish` の deployment branches and tags は、ブランチ `main` とタグ `pecot-*-v*` だけにする。ほかのブランチから起動した実行は、GitHub が job を開始しない
+- Environment を変更するときは、npmjs.com の Settings → Trusted publishing で、新しい Environment の設定を追加する。公開の成功を確認してから、古い設定を削除する
+  - 設定を追加できないパッケージでは、`npm trust list` と `npm trust revoke --id <id>` で設定を削除し、手順 3 のコマンドで登録し直す。npm の文書には、1 つのパッケージに 10 個まで登録できる記載と、1 つだけ登録できる記載がある
 
 ## 失敗したとき
 

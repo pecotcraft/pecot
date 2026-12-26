@@ -7,6 +7,7 @@ Feature: 移行
     Scenario: HEAD にリリースのタグがあるプラグインの npm パッケージを、Release に添付する
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` と、そのタグの Release がある
+      And pecot-tools のリリースの前の脆弱性の確認が正常終了している
       When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
         """
         bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --skip-build
@@ -28,6 +29,7 @@ Feature: 移行
     Scenario: タグの Release を確認できないと、npm パッケージを添付せずに失敗する
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` があり、そのタグの Release がない
+      And pecot-tools のリリースの前の脆弱性の確認が正常終了している
       When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
         """
         bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --skip-build
@@ -38,6 +40,7 @@ Feature: 移行
     @system-integration
     Scenario: `--dry-run` を指定すると、npm パッケージの中身と gh のコマンドを表示する
       Given HEAD に pecot-tools のリリースのタグがない
+      And pecot-tools の開発版の脆弱性の確認が正常終了している
       When `publish-npm.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run` を実行する
         """
         bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run --skip-build
@@ -45,6 +48,17 @@ Feature: 移行
       Then npm パッケージのファイル名と、中身のファイルの一覧が表示される
       And `gh release upload` と `gh workflow run publish-npm.yml` のコマンドが表示される
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
+    Scenario: Release に添付された npm パッケージのバージョンがタグと異なると、公開せずに失敗する
+      Given タグ `pecot-tools-v1.2.3` の Release に、バージョンが 1.2.2 の `@pecot/tools-mcp` の npm パッケージが添付されている
+      And npm に、`@pecot/tools-mcp` の 1.2.3 が公開されていない
+      When リリースの処理が、`tag` に `pecot-tools-v1.2.3` を指定して `publish-npm.yml` を起動する
+        """
+        {"event_name": "workflow_dispatch", "ref": "refs/tags/pecot-tools-v1.2.3", "inputs": {"tag": "pecot-tools-v1.2.3"}}
+        """
+      Then 失敗として終了し、npm パッケージのバージョンがタグと異なることが表示される
+      And npm に、`@pecot/tools-mcp` の 1.2.3 が公開されない
 
   @req-ci-migration-002
   Rule: リリースの処理は、git にコミットしていない変更を含む npm パッケージを公開しない
@@ -69,12 +83,23 @@ Feature: 移行
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` がある
       And そのタグの Release に、`pecot-tools-mcp-1.2.3.tgz` が添付されている
+      And pecot-tools のリリースの前の脆弱性の確認が正常終了している
       When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
         """
         bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --skip-build
         """
       Then 終了コードが 0 になり、Release の `pecot-tools-mcp-1.2.3.tgz` が置き換えられる
       And タグ `pecot-tools-v1.2.3` を指定して、`publish-npm.yml` が起動される
+
+    @system
+    Scenario: 公開済みのバージョンで `publish-npm.yml` をもう一度起動すると、公開せずに正常終了する
+      Given npm に、`@pecot/tools-mcp` の 1.2.3 が公開されている
+      When 開発者が、`tag` に `pecot-tools-v1.2.3` を指定して `publish-npm.yml` をもう一度起動する
+        """
+        {"event_name": "workflow_dispatch", "ref": "refs/tags/pecot-tools-v1.2.3", "inputs": {"tag": "pecot-tools-v1.2.3"}}
+        """
+      Then 公開済みのバージョンであることが表示され、正常終了する
+      And npm の `@pecot/tools-mcp` の 1.2.3 が変更されない
 
   @req-ci-migration-004
   Rule: 配布物を変更する PR は、version plan が無ければ、main に追加しない
@@ -88,3 +113,17 @@ Feature: 移行
         bash libs/ci/bin/check-version-plan.sh
         """
       Then 必須のチェック `version-plan` が失敗する
+
+  @req-ci-migration-005
+  Rule: リリースしたプラグインは、プラグインと同じバージョンの MCP サーバの npm パッケージを起動する
+
+    @system-integration
+    Scenario: pecot-tools をリリースすると、プラグインが起動する npm パッケージの指定が、新しいバージョンになる
+      Given pecot-tools のバージョンが、1.2.3 になっている
+      And main に、pecot-tools のバージョンを patch で更新する version plan がある
+      When 開発者が、version plan のあるコミットで、`release.yml` を本番で実行する
+        """
+        {"dry-run": false}
+        """
+      Then pecot-tools の `plugin.json` のバージョンが 1.2.4 になる
+      And pecot-tools の `.mcp.json` が `@pecot/tools-mcp@1.2.4` を指定する

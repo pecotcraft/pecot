@@ -10,8 +10,8 @@
 #   --dry-run        npm pack までを実施し、gh release view / upload / workflow run は表示だけにする。
 #   --skip-build     cli / eslint プラグイン / text-rules の build を省略する。既に build 済みの場合に使う。
 #   --audit-record=<path>
-#                    監査記録の読み込み元。既定は <repo>/.nx/release-audit/pecotv-audit.json。
-#                    env PECOTV_AUDIT_RECORD でも指定できる。audit-mcp-dist.sh が version 作成前に書く。
+#                    監査記録の読み込み元。既定は <repo>/.nx/release-audit/pecot-visual-audit.json。
+#                    env PECOT_AUDIT_RECORD でも指定できる。libs/ci/bin/audit-mcp-dist.sh が version の前に書く。
 #
 # 環境変数 NX_DRY_RUN=true|1 でも dry-run になる。nx release --dry-run からの伝播を受ける。
 set -euo pipefail
@@ -27,14 +27,10 @@ mcp_publish_sanitize_env
 ESLINT_PLUGINS_DIR="${PECOTV_ESLINT_PLUGINS_DIR:-$PECOTV_ROOT/assets/slidev/scripts/eslint}"
 
 mcp_publish_defaults
-AUDIT_RECORD="${PECOTV_AUDIT_RECORD:-$REPO_ROOT/.nx/release-audit/pecotv-audit.json}"
 
 for arg in "$@"; do
     mcp_publish_parse_arg "$arg" && continue
-    case "$arg" in
-        --audit-record=*) AUDIT_RECORD="${arg#--audit-record=}" ;;
-        *) mcp_publish_unknown_arg "$arg" "|--audit-record=<path>" ;;
-    esac
+    mcp_publish_unknown_arg "$arg"
 done
 
 mcp_publish_check_npm_cache_opt_in
@@ -50,58 +46,7 @@ RELEASE_TAG="pecot-visual-v$VERSION"
 mcp_publish_require_release_head "$RELEASE_TAG" pecot-visual plugins/pecot-visual libs/text-rules
 
 # --- 2. 監査記録の確認 ---
-# 存在しない・読めない・スキーマを満たさない記録は通さない (fail-closed, #1059)。
-# タブ区切りの read は空フィールドを畳むため、1 フィールド 1 行の出力を mapfile で読む。
-mapfile -t RECORD_FIELDS < <(node "$SCRIPT_DIR/audit-record.mjs" read "$AUDIT_RECORD")
-RECORD_STATUS="${RECORD_FIELDS[0]:-}"
-RECORD_FP="${RECORD_FIELDS[1]:-}"
-RECORD_HEAD="${RECORD_FIELDS[2]:-}"
-RECORD_BLOCKING="${RECORD_FIELDS[3]:-0}"
-
-# 監査スキップ（pecot-visual 非対象）のリリース。dry-run は突合なしで続行し、本実行は配布しない。
-AUDIT_SKIPPED=false
-case "$RECORD_STATUS" in
-    OK) ;;
-    MISSING)
-        echo "ERROR: 監査記録がありません: $AUDIT_RECORD" >&2
-        echo "       release commit 上で次を実行して、記録を作り直してください。" >&2
-        echo "       bash plugins/pecot-visual/cli/bin/audit-mcp-dist.sh" >&2
-        exit 1
-        ;;
-    SKIPPED)
-        if [ "$DRY_RUN" = false ]; then
-            echo "ERROR: 監査がスキップされたリリースで pecot-visual の配布はできません: $AUDIT_RECORD" >&2
-            exit 1
-        fi
-        echo "==> 監査スキップのリリース（pecot-visual 非対象）のため突合を省略"
-        AUDIT_SKIPPED=true
-        ;;
-    *)
-        echo "ERROR: 監査記録を読めません: $AUDIT_RECORD" >&2
-        exit 1
-        ;;
-esac
-
-if [ "$AUDIT_SKIPPED" = false ]; then
-    # nx は監査と publish の間に release commit を 1 つだけ作る（作らないこともある）。
-    # よって監査時 HEAD は現在の HEAD かその親のどちらかになる。
-    HEAD_SHA="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-    PARENT_SHA="$(git -C "$REPO_ROOT" rev-parse -q --verify HEAD^ || true)"
-    if [ "$RECORD_HEAD" != "$HEAD_SHA" ] \
-        && { [ -z "$PARENT_SHA" ] || [ "$RECORD_HEAD" != "$PARENT_SHA" ]; }; then
-        echo "ERROR: 監査記録の HEAD ($RECORD_HEAD) が現在の HEAD と対応しません" >&2
-        echo "       release commit を checkout して、audit-mcp-dist.sh を再実行してください" >&2
-        exit 1
-    fi
-    # dry-run は開発版の tgz 作りにも使うので通す (#658)。本番では監査が先に止まる。
-    if [ "$RECORD_BLOCKING" -gt 0 ]; then
-        if [ "$DRY_RUN" = false ]; then
-            echo "ERROR: 監査記録に high 以上の脆弱性が残っています ($RECORD_BLOCKING 件)" >&2
-            exit 1
-        fi
-        echo "WARNING: 監査記録に high 以上の脆弱性が残っています ($RECORD_BLOCKING 件)。dry-run なので続けます" >&2
-    fi
-fi
+mcp_publish_read_audit_record pecot-visual
 
 echo "==> @pecot/visual-mcp 配布ツリーを構築 (version=$VERSION / dry-run=$DRY_RUN)"
 
@@ -205,20 +150,7 @@ git -C "$REPO_ROOT" archive HEAD LICENSE | tar -x -C "$DIST"
 
 node "$SCRIPT_DIR/finalize-dist.mjs" "$DIST" "$VERSION" "$PECOTV_ROOT" "$REPO_ROOT"
 
-mcp_publish_write_shrinkwrap "$DIST"
-
-# 監査した依存ツリーとの突合。dry-run でも一致を出力に残すため、早期 return より前に置く。
-DIST_FP="$(node "$SCRIPT_DIR/dist-fingerprint.mjs" "$DIST/npm-shrinkwrap.json")"
-echo "==> 配布ツリーの指紋: $DIST_FP"
-if [ "$AUDIT_SKIPPED" = false ]; then
-    if [ "$DIST_FP" != "$RECORD_FP" ]; then
-        echo "ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 $RECORD_FP / 配布 $DIST_FP）。" >&2
-        echo "       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、" >&2
-        echo "       pnpm exec nx release publish を再実行してください。" >&2
-        exit 1
-    fi
-    echo "==> 監査記録と一致 (指紋 $DIST_FP, 監査時 HEAD $RECORD_HEAD)"
-fi
+mcp_publish_bundle_dependencies "$DIST"
 
 DIST_SIZE="$(du -sh "$DIST" | cut -f1)" || true
 echo "==> 配布ツリー: $DIST ($DIST_SIZE)"

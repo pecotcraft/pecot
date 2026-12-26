@@ -28,15 +28,34 @@ Feature: 情報システム稼働環境
   Rule: MCP サーバの npm パッケージは、リポジトリのファイルを使用せずに、`npm install` だけで起動し、プラグインのすべてのツールを公開する
 
     @system-integration
-    Scenario: pecot-tools の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
-      Given リリースの処理で作成した pecot-tools の npm パッケージが、空のディレクトリに `npm install` でインストールされている
-      When クライアントが `node_modules/.bin/pecot-tools-mcp` を起動し、`tools/list` を呼び出す
+    Scenario Outline: <plugin> の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
+      Given リリースの処理で作成した <plugin> の npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/<plugin>-mcp` を起動し、`tools/list` を呼び出す
         """
-        node_modules/.bin/pecot-tools-mcp
+        node_modules/.bin/<plugin>-mcp
         """
-      Then pecot-tools のインタフェース定義書と同じ名前のツールが返る
+      Then <plugin> のインタフェース定義書と同じ名前のツールが返る
+
+      Examples:
+        | plugin         |
+        | pecot-tools    |
+        | pecot-workflow |
+        | pecot-visual   |
 
   @req-ci-runtime-environment-003
+  Rule: MCP サーバの npm パッケージは、公開の時点で解決した依存のバージョンを、利用者の環境にインストールする
+
+    @system-integration
+    Scenario: npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されても、公開の時点のバージョンがインストールされる
+      Given リリースの処理で作成した pecot-tools の npm パッケージがある
+      And npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されている
+      When 利用者が、空のディレクトリで、npm 12 の `npm install` で npm パッケージをインストールする
+        """
+        npx --yes npm@12 install "$PACKAGE" --registry="$REGISTRY"
+        """
+      Then インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる
+
+  @req-ci-runtime-environment-004
   Rule: 開発者が作成する開発コンテナは、作成のときに、`pnpm-lock.yaml` のとおりの依存と、commit と push のときに実行される hook を導入する
 
     @system-integration
@@ -48,7 +67,7 @@ Feature: 情報システム稼働環境
         """
       Then `pre-commit`・`commit-msg`・`pre-push` の hook が、リポジトリに導入される
 
-  @req-ci-runtime-environment-004
+  @req-ci-runtime-environment-005
   Rule: クラウドの環境の Setup script は、スレッドを開始する前に、既定の Node.js を 24 に変更する。Git の hook も導入する。eval が使用する bubblewrap と socat、japanese-writing スキルが使用する KNP も導入する。どれかに失敗しても、警告を表示して終了コード 0 で終了し、スレッドを開始できるようにする
 
     @system
@@ -61,7 +80,7 @@ Feature: 情報システム稼働環境
       Then `kept the default Node` を含む警告が表示される
       And Setup script が、終了コード 0 で終了する
 
-  @req-ci-runtime-environment-005
+  @req-ci-runtime-environment-006
   Rule: Claude Code が作成した worktree では、セッションの開始のときに、`setup.sh` を 1 回だけ実行して依存を導入する。`setup.sh` が失敗したときと、時間切れで `setup.sh` を中止したときは、警告をセッションのコンテキストに追加し、次のセッションの開始のときに実行し直す
 
     @system-integration

@@ -8,6 +8,7 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 TOOLS_ROOT="$REPO_ROOT/plugins/pecot-tools"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
+. "$REPO_ROOT/libs/ci/tests/audit-record-helper.bash"
 FAKE_AWS_DIR="$TOOLS_ROOT/cli/tests/_fixtures/fake-aws"
 # gh の -R は origin の URL から求める。合成した owner/name の URL を置く。
 TEST_SLUG="acme-labs/example-repo"
@@ -87,6 +88,10 @@ STUB_NPM
     export PATH="$SF/bin:$PATH"
 
     make_test_repo
+    # dry-run は確認を省略した記録で通し、本実行は publish_real が依存の指紋で記録を書く。
+    export PECOT_AUDIT_RECORD="$SF/audit-skipped.json"
+    write_skipped_audit_record_to "$PECOT_AUDIT_RECORD" "$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    resolve_dist_fingerprint "$PUBLISH" "$SF/fingerprint" > "$SF/dist-fingerprint.txt"
     make_bumped_repo
     write_smoke_mjs
 
@@ -130,7 +135,8 @@ make_test_repo() {
     cp -a "$TOOLS_ROOT/cli/bin" "$TOOLS_ROOT/cli/docs" "$test_tools/cli/"
     mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
     cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$TEST_REPO/libs/ci/src/"
+    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$TEST_REPO/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$TEST_REPO/libs/ci/src/"
     # git 管理外の build 生成物は実体を持ち込む。
     cp -a "$TOOLS_ROOT/cli/dist" "$test_tools/cli/dist"
     git -C "$TEST_REPO" add -A > /dev/null 2>&1
@@ -236,7 +242,9 @@ SMOKE
 
 # 非 dry-run の publish を起動する。opt-in を拒否するので外し、永続キャッシュを足す npm のテストダブルを PATH の先頭に置く。
 publish_real() {
-    env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
+    local record
+    record="$(passed_audit_record_for "$2" "$(cat "$SF/dist-fingerprint.txt")")"
+    env -u PECOT_RELEASE_TEST_NPM_CACHE PECOT_AUDIT_RECORD="$record" PATH="$SF/npmbin:$PATH" "$@"
 }
 
 # 流れ A: dry-run で配布ツリーを作り、NX_DRY_RUN の dry-run、tgz の npm install、smoke まで進める。配布ツリーを作れなければ 1 で終わる。
@@ -495,14 +503,17 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     [ "$matched" -ge 1 ] || fail "走査が 0 件になった。正規表現が無効化されている疑い (matchCount=$matched)"
 }
 
-@test "npm-shrinkwrap.json が lockfileVersion 3 で生成され、plugin.json が実版を持つ" {
-    explains '配布ツリーの `npm-shrinkwrap.json` と `.claude-plugin/plugin.json` のテストです。shrinkwrap が `lockfileVersion` 3 で生成され、`plugin.json` がプラグインの実版を持つことを確認します。'
+@test "依存を node_modules に同梱して lockfile を残さず、plugin.json が実版を持つ" {
+    explains '配布ツリーの依存と `.claude-plugin/plugin.json` のテストです。`package.json` が `bundleDependencies` を宣言して依存を `node_modules` に持ち、`plugin.json` がプラグインの実版を持つことを確認します。'
     given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     when_step "--dry-run で配布ツリーを構築する"
-    attach_file "$DIST/npm-shrinkwrap.json"
+    attach_file "$DIST/package.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
-    then_step "shrinkwrap が lockfileVersion 3 で、plugin.json がプラグインの実版を持つ"
-    assert_equal "$(node -e "process.stdout.write(String(require('$DIST/npm-shrinkwrap.json').lockfileVersion))" 2> /dev/null)" "3"
+    then_step "依存を node_modules に持ち、lockfile を残さず、plugin.json がプラグインの実版を持つ"
+    assert_equal "$(node -e "process.stdout.write(String(require('$DIST/package.json').bundleDependencies))" 2> /dev/null)" "true"
+    assert [ -f "$DIST/node_modules/zod/package.json" ]
+    assert [ ! -e "$DIST/npm-shrinkwrap.json" ]
+    assert [ ! -e "$DIST/package-lock.json" ]
     assert_equal "$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)" "$PLUGIN_VERSION"
 }
 
@@ -517,12 +528,12 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     for entry in main.js package.json infra/sso/login-registry.js mcp/tools/sso.js; do
         [ -f "$DIST/cli/dist/$entry" ] || fail "cli/dist/$entry が配布ツリーに無い"
     done
-    assert_equal "$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')" 0
+    assert_equal "$(grep -c '\.gitignore$' "$T/dist-files.txt" || true)" 0
     # ソースマップは npm の配布物に入れない（spec 018 US4）。
-    assert_equal "$(find "$DIST" -name '*.map' -type f | wc -l | tr -d ' ')" 0
+    assert_equal "$(grep -c '\.map$' "$T/dist-files.txt" || true)" 0
     # MIT は許諾表示の同梱を条件にする。
     cmp -s "$REPO_ROOT/LICENSE" "$DIST/LICENSE" || fail "LICENSE が無いか、ルートの LICENSE と違う"
-    assert_equal "$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')" 0
+    assert_equal "$(grep -ci 'cert' "$T/dist-files.txt" || true)" 0
 }
 
 # --- 3. README ---
