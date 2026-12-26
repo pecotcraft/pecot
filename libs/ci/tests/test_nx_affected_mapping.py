@@ -547,6 +547,15 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         # lint-dist のシナリオは、project.json の command と、build が dist を消す処理を実行する。
         ("libs/actions/project.json", {"pecot-actions:test-features-github"}),
         ("libs/actions/bin/clean-distribution.ts", {"pecot-actions:test-features-github"}),
+        # 開発者向けのコマンドのシナリオは、bin のコマンドと、コマンドが読み書きする写し・定義書を読む。
+        ("libs/actions/bin/sync-plugin-templates.ts", {"pecot-actions:test-features-github"}),
+        ("libs/actions/bin/issue-surface-extract.ts", {"pecot-actions:test-features-github"}),
+        (
+            "plugins/pecot-workflow/cli/workflows/pecot-review.yml",
+            {"pecot-actions:test-features-github"},
+        ),
+        ("libs/actions/interface/generated.json", {"pecot-actions:test-features-github"}),
+        (".github/workflows/ci.yml", {"pecot-actions:test-features-github"}),
         # pecot-workflow のシナリオは、PR に画像を添付するツールが起動する github-ops だけを読む。
         (
             "actions/workflows/pecot-github-ops.yml",
@@ -1114,6 +1123,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各テストスイートへ ^production で届く。
+            # actions の開発者向けのコマンドの Scenario は、workflow-core の dist を読む issue-surface-extract.ts を実行する。
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
@@ -1121,6 +1131,7 @@ _PECOTV_TEST_LANES = {
                     "workflow-core:test-features",
                     "workflow-core:test-lib",
                     "pecot-actions:test-lib",
+                    "pecot-actions:test-features-github",
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
@@ -1153,11 +1164,13 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test にも届く。
+            # actions の lint-interface の Scenario も、export-interface.ts が import するこのファイルを読む。
             (
                 "libs/interface-spec/src/domain/diff.ts",
                 {
                     "interface-spec:test-lib",
                     "interface-spec:test-features",
+                    "pecot-actions:test-features-github",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
@@ -1542,6 +1555,16 @@ def test_graph_lanes_read_every_workspace_package_json(
                 "plugins/pecot-visual/cli/src/version.ts",
                 {"pecot-visual:lint-cli", "interface-spec:lint-defs"},
             ),
+            # 利用者に配布する写しは、pecot-workflow の lint-cli と、ワークフローと比べる pecot-actions の lint-workflows に届く。
+            (
+                "plugins/pecot-workflow/cli/workflows/pecot-review.yml",
+                {"pecot-workflow:lint-cli", "pecot-actions:lint-workflows"},
+            ),
+            # action.yml は、定義書と比べる lint-interface に届く。
+            (
+                "actions/board-sync/action.yml",
+                {"pecot-actions:lint", "pecot-actions:lint-dist", "pecot-actions:lint-interface"},
+            ),
             # pecot-tools の lint は実体の target。plugins/pecot-tools/package.json は pecot-visual:lint-cli も読む。
             ("plugins/pecot-tools/package.json", {"pecot-tools:lint", "pecot-visual:lint-cli"}),
             ("plugins/pecot-tools/cli/src/pnpm-lib.sh", {"pecot-tools:lint"}),
@@ -1595,6 +1618,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                 {
                     "interface-spec:lint",
                     "interface-spec:lint-defs",
+                    "pecot-actions:lint-interface",
                     "pecot-tools:lint",
                     "pecot-visual:lint-cli",
                     "pecot-workflow:lint-cli",
