@@ -59,6 +59,30 @@ Feature: 外部インタフェース
         """
       Then handoff の job が、secret CLAUDE_CODE_OAUTH_TOKEN だけを Claude Code の認証に使用する
 
+    @component
+    Scenario: secret CLAUDE_CODE_OAUTH_TOKEN を登録して workflow-doctor を起動しても、github-ops の action は secret の値を受け取らない
+      Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": ["PECOT_WORKFLOW_APP_CLIENT_ID"], "secrets": ["PECOT_WORKFLOW_APP_PRIVATE_KEY", "CLAUDE_CODE_OAUTH_TOKEN"]}
+        """
+      When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
+        """
+        {"event_name": "workflow_dispatch", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "event": {"repository": {"name": "repo"}, "inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
+        """
+      Then pecot の action の step は、どれも secret CLAUDE_CODE_OAUTH_TOKEN の値を受け取らない
+
+    @component
+    Scenario: secret CLAUDE_CODE_OAUTH_TOKEN を登録して PR を開いても、review-finish の action は secret の値を受け取らない
+      Given pecot-review.yml があり、次の変数と secret だけが登録されている
+        """
+        {"variables": [], "secrets": ["CLAUDE_CODE_OAUTH_TOKEN"]}
+        """
+      When 同じリポのブランチの PR が開かれ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "server_url": "https://github.com", "event": {"action": "opened", "repository": {"name": "repo"}, "pull_request": {"draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then pecot の action の step は、どれも secret CLAUDE_CODE_OAUTH_TOKEN の値を受け取らない
+
     @system
     Scenario: モデルの認証の設定が無いリポジトリでも、link-branch は成功する
       Given 利用者のリポに、`pecot-github-ops.yml` と、紐づくブランチの無い Issue がある

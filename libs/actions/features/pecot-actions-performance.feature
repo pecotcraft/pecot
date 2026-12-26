@@ -11,6 +11,9 @@ Feature: 性能
         {"event_name": "workflow_dispatch", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "event": {"repository": {"name": "repo"}, "inputs": {"operation": "link-branch", "request_id": "r1", "params": "{}"}}}
         """
       Then github-token の job の制限時間が 10 分になる
+      And app の job の制限時間が 10 分になる
+      And attach の job の制限時間が 10 分になる
+      And render の job の制限時間が 10 分になる
 
     @component
     Scenario: pecot-board-sync.yml の job は、15 分の制限時間で実行される
@@ -48,3 +51,12 @@ Feature: 性能
         {"event_name": "pull_request", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "server_url": "https://github.com", "event": {"action": "closed", "repository": {"name": "repo"}, "pull_request": {"merged": true, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
         """
       Then handoff の job の制限時間が 20 分になる
+
+    @component
+    Scenario: 変数 PECOT_HANDOFF_TIMEOUT_MINUTES に 40 を設定すると、handoff の job の制限時間が 40 分になる
+      Given pecot-handoff.yml があり、変数 PECOT_HANDOFF_TIMEOUT_MINUTES に 40 を設定している
+      When 同じリポのブランチの PR がマージされ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "server_url": "https://github.com", "event": {"action": "closed", "repository": {"name": "repo"}, "pull_request": {"merged": true, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then handoff の job の制限時間が 40 分になる

@@ -9,10 +9,10 @@ Feature: 保守
         """
         {"variables": ["PECOT_WORKFLOW_APP_CLIENT_ID"], "secrets": ["PECOT_WORKFLOW_APP_PRIVATE_KEY"]}
         """
-      And 利用者のリポに、1 行目が `# pecot-workflow-template: board-sync 3` の pecot-board-sync.yml が配置されている
+      And 利用者のリポに、配布物の 4 つのワークフローが配置されている
       When エージェントが workflow-doctor を起動し、workflow_dispatch の契機で run が起こる
         """
         {"event_name": "workflow_dispatch", "repository": "owner/repo", "actor": "maintainer", "event": {"inputs": {"operation": "workflow-doctor", "request_id": "r1", "params": "{}"}}}
         """
       Then app の job の github-ops の action が、PECOT_RESULT の ok が true の行を出力する
-      And PECOT_RESULT の pecot-board-sync.yml の template が board-sync、version が 3 になる
+      And PECOT_RESULT の workflows の template と version が、4 つのワークフローの 1 行目の名前と版の番号と同じになる

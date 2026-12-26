@@ -104,6 +104,21 @@ Feature: 情報セキュリティ
         pull-requests: write
         """
 
+    @component
+    Scenario: PR を開くと、review の job は、コードと Issue の読み取り・PR の書き込み・OIDC のトークンの権限だけを受け取る
+      Given pecot-review.yml がある
+      When 同じリポのブランチの PR が開かれ、pull_request の契機で run が起こる
+        """
+        {"event_name": "pull_request", "repository": "owner/repo", "repository_owner": "owner", "actor": "maintainer", "server_url": "https://github.com", "event": {"action": "opened", "repository": {"name": "repo"}, "pull_request": {"draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "repo": {"full_name": "owner/repo"}}}}}
+        """
+      Then review の job の GITHUB_TOKEN の権限が、次の権限だけになる
+        """
+        contents: read
+        pull-requests: write
+        issues: read
+        id-token: write
+        """
+
   @req-pecot-actions-information-security-003
   Rule: pecot の action は、secret とトークンの値を、ログと結果に出力しない
 

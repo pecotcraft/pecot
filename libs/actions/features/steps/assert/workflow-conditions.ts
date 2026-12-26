@@ -29,6 +29,7 @@ const STEP = z.looseObject({
   'uses': z.string().optional(),
   'continue-on-error': z.union([z.boolean(), z.string()]).optional(),
   'with': INPUTS.optional(),
+  'env': INPUTS.optional(),
 })
 const PERMISSIONS = z.record(z.string(), z.string())
 const JOB = z.looseObject({
@@ -525,9 +526,25 @@ function appTokenPermissions(state: ConditionState, job: string): Record<string,
   return Object.fromEntries(permissions.filter(([, value]) => value !== ''))
 }
 
-Given(/^利用者のリポに、1 行目が `(.+)` の ([\w-]+)\.yml が配置されている$/, function (this: World, line: string, name: string) {
-  const [, ...rest] = readTemplateText(name).split('\n')
-  stateOf(this).files[`.github/workflows/${name}.yml`] = [line, ...rest].join('\n')
+const TEMPLATE_NAMES = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
+
+Given('利用者のリポに、配布物の 4 つのワークフローが配置されている', function (this: World) {
+  for (const name of TEMPLATE_NAMES) stateOf(this).files[`.github/workflows/${name}.yml`] = readTemplateText(name)
+})
+
+Then('pecot の action の step は、どれも secret {word} の値を受け取らない', function (this: World, secret: string) {
+  const state = stateOf(this)
+  const value = new Map(Object.entries(state.secrets)).get(secret)
+  if (value === undefined) throw new Error(`secret ${secret} が登録されていません`)
+  const jobs = jobsOf(state).filter(job => job.steps?.some(step => step.uses?.startsWith(PECOT_USES) === true) === true)
+  if (jobs.length === 0) throw new Error('ワークフローに、pecot の action の step がありません')
+  // secret を読む式だけを評価する。ほかの式は、登録した secret の値にならない
+  const hasValue = (text: string): boolean => capturesOf(text, /\$\{\{([\s\S]*?)\}\}/g).some(each => each.includes('secrets.') && evaluate(state, each).coerceString().includes(value))
+  const received = jobs.flatMap((job) => {
+    const steps = (job.steps ?? []).filter(step => step.uses?.startsWith(PECOT_USES) === true)
+    return steps.filter(step => Object.values({ ...job.env, ...step.env, ...step.with }).some(each => hasValue(String(each))))
+  })
+  expectSame('secret の値を受け取る step', received.map(step => step.uses), [])
 })
 
 Then('{word} の job が、secret {word} だけを Claude Code の認証に使用する', function (this: World, job: string, secret: string) {
@@ -613,8 +630,16 @@ Then('{word} の job の runner が {word} になる', function (this: World, jo
   expectSame(`${job} の job の runner`, jobOf(stateOf(this), job)['runs-on'], expected)
 })
 
-Then('PECOT_RESULT の {word} の template が {word}、version が {int} になる', function (this: World, file: string, template: string, version: number) {
+Then('PECOT_RESULT の workflows の template と version が、4 つのワークフローの 1 行目の名前と版の番号と同じになる', function (this: World) {
   const { workflows } = DOCTOR_RESULT.parse(outcomeOf(this).result).result
-  const found = workflows.find(workflow => workflow.path.endsWith(`/${file}`))
-  expectSame(`${file} の template と version`, [found?.template, Number(found?.version)], [template, version])
+  const returned = TEMPLATE_NAMES.map((name) => {
+    const found = workflows.find(workflow => workflow.path.endsWith(`/${name}.yml`))
+    return `${name}.yml: ${String(found?.template)} ${String(found?.version)}`
+  })
+  const written = TEMPLATE_NAMES.map((name) => {
+    const [, template, version] = /^# pecot-workflow-template: ([\w-]+) (\d+)\n/.exec(readTemplateText(name)) ?? []
+    if (template === undefined || version === undefined) throw new Error(`${name}.yml の 1 行目に、名前と版の番号がありません`)
+    return `${name}.yml: ${template} ${version}`
+  })
+  expectSame('workflow-doctor が返す名前と版の番号', returned, written)
 })
