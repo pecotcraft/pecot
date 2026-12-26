@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
+import type { Linter } from 'eslint'
+
 import { After, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
@@ -20,6 +22,11 @@ export interface CommandResult {
 export class RequirementsWorld extends World {
   // 一時のリポ（requirements の --root）か、Sphinx の作業のディレクトリ
   directory = ''
+  // ESLint の flat config のブロックと、検査の報告の文
+  lintConfig: readonly Linter.Config[] = []
+  lintMessages: readonly string[] = []
+  // tests/fixtures/ のリポジトリ（コマンドの --root）。シナリオの後に削除しない
+  repository = ''
   command: CommandResult | undefined
   // 要件の JSON を読む Sphinx の設定の値と、作成した HTML の置き場
   requirementsJson = ''
@@ -88,7 +95,7 @@ export function writeText(root: string, relative: string, text: string): void {
 }
 
 // doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える
-export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>): CommandResult {
+export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT): CommandResult {
   const tokens = (documentString.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
   const replaced = tokens.map(token => token.replaceAll(/\$([A-Z]+)/g, (whole, name: string) => variables[name] ?? whole))
   const environment: Record<string, string> = {}
@@ -98,8 +105,9 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
   }
   const [command = '', ...arguments_] = replaced
   // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR'))
-  const run = spawnSync(command, arguments_, { cwd: REPO_ROOT, env: { ...inherited, ...environment }, encoding: 'utf8' })
+  // nx の target の名前も渡さない。vitest のシナリオは、nx を使用するかどうかを doc string で指定する
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR' && !key.startsWith('NX_TASK_TARGET_')))
+  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
 }
 
