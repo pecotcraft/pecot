@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { After, World, setDefaultTimeout, setWorldConstructor } from '@cucumber/cucumber'
 
-export interface Report { readonly ruleId: string, readonly message: string }
+export interface Report { readonly ruleId: string, readonly message: string, readonly line: number, readonly column: number }
 
 // 一覧の作成に使用する文書の定義（heading-terms-sources.json の sources の 1 件）
 export type Source = Readonly<Record<string, unknown>>
