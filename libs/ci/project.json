@@ -205,6 +205,7 @@
         "{workspaceRoot}/.github/workflows/pages-publish.yml",
         "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh",
         "{workspaceRoot}/.devcontainer/exclude-pages-store.sh",
+        "{workspaceRoot}/.devcontainer/cloud-setup.sh",
         "{workspaceRoot}/.githooks/src/**/*",
         "{projectRoot}/src/mcp-publish-common.sh",
         "{projectRoot}/src/self-exec.mjs",
