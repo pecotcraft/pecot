@@ -56,6 +56,17 @@ Feature: aws_athena_start_query_execution
       Then どの結果も isError が true で、kind が not-allowed になる
       Then awscli は起動されない
 
+    @component-integration
+    Scenario: クエリの先頭が括弧か VALUES のときは、データを変更しないクエリでも、not-allowed になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "(SELECT 1)"}}
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "VALUES (1)"}}
+        """
+      Then どの結果も isError が true で、kind が not-allowed になる
+      Then awscli は起動されない
+
   @req-aws_athena_start_query_execution-003
   Rule: aws_athena_start_query_execution は、複数の文の実行を拒否する
 

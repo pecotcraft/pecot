@@ -65,3 +65,48 @@ Feature: aws_sso_login
       Then 結果に isError が無い
       Then 結果の structuredContent の `state` が `completed` になる
       Then 結果の structuredContent に `verificationUrl` と `userCode` が無い
+
+  @req-aws_sso_login-005
+  Rule: aws_sso_login は、awscli が承認の URL を出力せず、終了もしないと、タイムアウトのエラーを返す
+
+    @component-integration
+    Scenario: 承認の URL が出力されないまま 15 秒が経過すると、timeout になり、awscli のプロセスが終了する
+      Given awscli の `aws sso login` が、承認の URL とコードを出力せず、終了もしない
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出し、15 秒が過ぎる
+        """
+        {"name": "aws_sso_login", "arguments": {"profile": "dev"}}
+        """
+      Then isError が true で、kind が timeout になる
+      Then 結果の detail が、`aws_sso_login` をもう一度呼び出す案内を含む
+      Then `aws sso login` のプロセスが終了する
+
+  @req-aws_sso_login-006
+  Rule: aws_sso_login は、複数のプロファイルのログインを並行して実行する
+
+    @component-integration
+    Scenario: 承認待ちのプロファイルがあっても、ほかのプロファイルのログインを実行できる
+      Given プロファイル `dev` の `aws_sso_login` が承認の URL とコード `ABCD-EFGH` を返し、利用者の承認を待っている
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_sso_login", "arguments": {"profile": "stg"}}
+        {"name": "aws_sso_login_status", "arguments": {"profile": "dev"}}
+        """
+      Then `stg` の `aws_sso_login` の結果が、状態 pending と、`dev` と異なるコード `JKLM-NPQR` を返す
+      Then `dev` の `aws_sso_login_status` の結果が、状態 pending とコード `ABCD-EFGH` を返す
+
+  @req-aws_sso_login-007
+  Rule: aws_sso_login は、呼び出しがキャンセルされても、ログインを継続する
+
+    @component-integration
+    Scenario: 承認の URL が出力される前にキャンセルしても、aws_sso_login_status で URL とコードを取得できる
+      Given クライアントの `aws_sso_login` の呼び出しが、awscli が承認の URL とコードを出力するのを待っている
+      When クライアントが、その呼び出しをキャンセルする
+        """
+        notifications/cancelled
+        """
+      When awscli が URL とコードを出力した後に、クライアントが、同じ接続で `aws_sso_login_status` を呼び出す
+        """
+        {"name": "aws_sso_login_status", "arguments": {}}
+        """
+      Then 結果が、状態 pending と、その URL とコードを返す
+      Then `aws sso login` のプロセスは終了していない
