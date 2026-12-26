@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createTcpServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
-import process from 'node:process'
 
 import { After, Given, Then } from '@cucumber/cucumber'
 import { z } from 'zod'
@@ -68,7 +67,7 @@ Given(literal('`origin` の URL が、ユーザー名とパスワードを要求
 
 Given(literal('認証の情報を返す credential helper と、`GIT_ASKPASS` と、git の設定 `core.askPass` が設定されていない'), function (this: CoreWorld) {
   const [directory = ''] = this.directories
-  assert.equal(process.env['GIT_ASKPASS'], undefined)
+  // GIT_ で始まる環境変数は、world.ts の Before が削除している
   const names = git(directory, ['config', '--list', '--name-only']).split('\n')
   assert.deepEqual(names.filter(name => name === 'core.askpass' || name.startsWith('credential.')), [])
 })
