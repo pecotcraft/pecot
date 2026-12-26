@@ -1006,6 +1006,7 @@ _PECOTV_TEST_LANES = {
                 "package.json",
                 _PECOTV_TEST_LANES
                 | {
+                    "nx-release:test-features",
                     "nx-release:test-lib",
                     "pecot-tools:test-release",
                     "pecot-workflow:test-release",
@@ -1022,6 +1023,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "text-rules:test-lib",
                     "text-rules:test-features",
+                    "nx-release:test-features",
                     "nx-release:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1037,6 +1039,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "text-rules:test-lib",
                     "text-rules:test-features",
+                    "nx-release:test-features",
                     "nx-release:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1054,7 +1057,7 @@ _PECOTV_TEST_LANES = {
                 ".githooks/pre-commit/check-engines-node-drift.sh",
                 {"pecot-tools:test-mcp", "pecot-visual:test-mcp", *_HOOK_CHECKS},
             ),
-            # plugins/pecot-tools/package.json は pecot-visual:test-mcp も読む（projectRoot の外）。
+            # pecot-visual:test-mcp と nx-release:test-features も、projectRoot の外のこのファイルを読む。
             (
                 "plugins/pecot-tools/package.json",
                 {
@@ -1064,6 +1067,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-tools:test-features",
                     "pecot-tools:test-features-aws",
                     "pecot-visual:test-mcp",
+                    "nx-release:test-features",
                     *_GITHOOKS_GRAPH,
                 },
             ),

@@ -703,25 +703,6 @@ test("実物の 11 件から作るのは #5・#6・#10・#16 の 4 件で、作�
   });
 });
 
-test("--dry-run は .nx/version-plans に書かず、パスと中身を出す", async () => {
-  await explains("`--dry-run` を指定した `main` のテストです。実物の dependabot の commit を順に通した場合に、`.nx/version-plans` に書き込まず、plan のパスと本文を出力することを確認します。");
-  const { dir } = givenStepSync("dependabot の実物の commit を持つ一時のリポがある", () => {
-    const dir = makeRepo();
-    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    return { dir };
-  });
-  const results = await whenStep("実物の commit を順に通す", () => replayRealCommits(dir, ["--dry-run"]));
-  thenStepSync("出力と集計を比べる", () => {
-    for (const result of results) assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.deepEqual(plansIn(dir), []);
-    const printed = results.flatMap(({ lines }) => lines).join("\n");
-    assert.match(printed, /5-dependabot-deps\.md\n---\npecot-tools: patch/);
-    assert.match(printed, /`commander` を 14\.0\.3 から 15\.0\.0 に更新。\n/);
-    assert.doesNotMatch(printed, /\(#\d+\)/);
-    assert.equal(sumSummary(results)["作った plan ファイル"], 4);
-  });
-});
-
 test("誤った引数の組み合わせは、使い方を出してコード 2 で終わる", async () => {
   await explains("`main` の引数の検証のテストです。誤った引数の組み合わせの場合は使い方を出力して終了コード 2 で終了することを確認します。");
   const { dir, argvs } = givenStepSync("依存を宣言した初期 commit を持つ一時のリポと、不正な引数の組み合わせがある", () => {
@@ -793,37 +774,6 @@ test("件名に (#N) が無い commit からも、--pr の番号で plan を作�
   });
 });
 
-test("2 つの group に届く PR は、group ごとに別のファイルにする", async () => {
-  await explains("複数の group に届く PR を扱う `main` のテストです。2 つの group に影響する PR の場合に、group ごとに別のファイルとして plan を作成することを確認します。");
-  const { dir } = givenStepSync("2 つの group に届く dependabot の commit を持つ一時のリポがある", () => {
-    const dir = makeRepo();
-    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(
-      dir,
-      {
-        "plugins/pecot-tools/package.json": toolsPackage("^1.0.0"),
-        "libs/text-rules/package.json": toolsPackage("^1.0.0"),
-      },
-      "chore: init",
-    );
-    commit(
-      dir,
-      {
-        "plugins/pecot-tools/package.json": toolsPackage("^2.0.0"),
-        "libs/text-rules/package.json": toolsPackage("^2.0.0"),
-      },
-      `build: bump commander in / (#30)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`,
-    );
-
-    return { dir };
-  });
-  const result = await whenStep("PR を通す", () => runPr(dir, 30));
-  thenStepSync("作られた plan を比べる", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.deepEqual(plansIn(dir), ["30-dependabot-deps-pecot-tools.md", "30-dependabot-deps-text-rules.md"]);
-  });
-});
-
 test("--base が HEAD なら、対象の commit が無く plan を作らない", async () => {
   await explains("`--base` を指定した `main` のテストです。`--base` が `HEAD` の場合は対象の commit がなく、plan を作成しないことを確認します。");
   const { dir } = givenStepSync("更新の commit を 1 つ持つ一時のリポがある", () => {
@@ -853,30 +803,6 @@ test("--base が HEAD~1 なら、更新の commit から plan を作る", async 
   thenStepSync("0 で終わり、plan を 1 つ作る", () => {
     assert.equal(atPrevious.code, 0);
     assert.deepEqual(plansIn(dir), ["31-dependabot-deps.md"]);
-  });
-});
-
-test("同じ名前の plan が既にあるときは上書きしない", async () => {
-  await explains("既存の plan がある場合の `main` のテストです。同じ名前の plan がすでに存在する場合に、上書きせず、集計の「既にある」に数えることを確認します。");
-  const { dir } = givenStepSync("同じ名前の plan が既にある一時のリポがある", () => {
-    const dir = makeRepo();
-    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
-    commit(
-      dir,
-      {
-        "plugins/pecot-tools/package.json": toolsPackage("^2.0.0"),
-        ".nx/version-plans/50-dependabot-deps.md": "---\npecot-tools: minor\n---\n\n人が書いた本文。\n",
-      },
-      `build: bump commander in /plugins/pecot-tools (#50)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`,
-    );
-    return { dir };
-  });
-  const result = await whenStep("PR を通す", () => runPr(dir, 50));
-  thenStepSync("既存の plan と集計を比べる", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.match(fs.readFileSync(path.join(dir, ".nx/version-plans/50-dependabot-deps.md"), "utf8"), /人が書いた本文/);
-    assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 1);
   });
 });
 
@@ -941,22 +867,6 @@ test("github-actions の PR は plan を作らず、「どの package にも当�
 });
 
 const indirectBody = dependabotBody("c", "3.0.0", "indirect", "2.0.0");
-
-test("lock が無い indirect は、sha を添えてコード 1 で終わる", async () => {
-  await explains("間接依存の PR を扱う `main` のテストです。lock が存在しない場合に、commit の sha を添えた例外が発生し、終了コード 1 で終了することを確認します。");
-  const { dir, sha } = givenStepSync("lock を持たず間接依存を更新した commit を持つ一時のリポがある", () => {
-    const dir = makeRepo();
-    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
-    const sha = commit(dir, {}, `build(repo): bump c in / (#61)\n\n${indirectBody}\n`);
-    return { dir, sha };
-  });
-  const result = await whenStep("PR を通す", () => runPr(dir, 61));
-  thenStepSync("lock が無い旨を sha つきで出して 1 で終わる", () => {
-    assert.equal(result.code, 1);
-    assert.match(result.errors.join("\n"), new RegExp(`${sha.slice(0, 7)}: pnpm-lock\\.yaml がありません`));
-  });
-});
 
 test("parse できない lock の indirect は、原因を出してコード 1 で終わる", async () => {
   await explains("間接依存の PR を扱う `main` のテストです。lock の形式が不正で parse できない場合に、原因を出力して終了コード 1 で終了することを確認します。");
@@ -1059,30 +969,6 @@ test("--dry-run で検証を通らない plan は、.pecot/tmp に残した旨�
   });
 });
 
-test("同じ PR の同じ group に届く 2 commit は、1 つの plan に集約する", async () => {
-  await explains("同じ PR の同じ group に届く複数の commit を扱う `main` のテストです。3 件の commit の場合に、重複を除いて 1 つの plan に集約し、更新の行が順に並ぶことを確認します。");
-  const { dir } = givenStepSync("同じ PR の同じ group に届く 2 つの commit を持つ一時のリポがある", () => {
-    const dir = makeRepo();
-    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
-    const message = (version, from) => `build: bump commander in /plugins/pecot-tools\n\n${dependabotBody("commander", version, "direct:production", from)}\n`;
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
-    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^3.0.0") }, message("3.0.0", "2.0.0"));
-    return { dir };
-  });
-  const result = await whenStep("PR を通す", () => runPr(dir, 71, "HEAD~3"));
-  thenStepSync("集約した plan を比べる", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.deepEqual(plansIn(dir), ["71-dependabot-deps.md"]);
-    assert.match(
-      fs.readFileSync(path.join(dir, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
-      /`commander` を 1\.0\.0 から 2\.0\.0 に更新。\n`commander` を 2\.0\.0 から 3\.0\.0 に更新。/,
-    );
-    assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 0);
-  });
-});
-
 test("同じ PR で別の group に届く 2 commit は、group ごとの名前で 1 つずつ作る", async () => {
   await explains("同じ PR で別の group に届く複数の commit を扱う `main` のテストです。2 件の commit の場合に、group ごとの名前で plan を 1 つずつ作成することを確認します。");
   const { dir } = givenStepSync("同じ PR で別の group に届く 2 つの commit を持つ一時のリポがある", () => {
@@ -1117,36 +1003,6 @@ async function checkRepo(plan) {
   if (plan !== undefined) commit(dir, { ".nx/version-plans/9-dependabot-deps.md": plan }, "chore: plan");
   return dir;
 }
-
-test("--check: plan が足されていれば 0", async () => {
-  await explains("`--check` のテストです。dependabot の commit が届く group を覆う plan が追加されている場合に、何も出力せず、終了コード 0 で終了することを確認します。");
-  const { dir } = await givenStep("plan を足した commit を持つ一時のリポがある", async () => {
-    const dir = await checkRepo("---\npecot-tools: patch\n---\n\n依存を更新した。\n");
-    return { dir };
-  });
-  const result = await whenStep("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
-  thenStepSync("終了コードと出力を比べる", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.deepEqual(result.errors, []);
-    assert.deepEqual(result.lines, []);
-    assert.deepEqual(plansIn(dir), ["9-dependabot-deps.md"]);
-  });
-});
-
-test("--check: plan が欠けていれば 1 で、sha と group 名を stderr に出す。plan は書かない", async () => {
-  await explains("`--check` のテストです。plan が不足している場合に、commit の sha と group 名を標準エラーに出力して終了コード 1 で終了し、plan を書き込まないことを確認します。");
-  const { dir, sha } = await givenStep("plan が欠けた一時のリポがある", async () => {
-    const dir = await checkRepo();
-    const sha = git(dir, "rev-parse", "--short=7", "HEAD").trim();
-    return { dir, sha };
-  });
-  const result = await whenStep("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));
-  thenStepSync("sha と group 名を出して 1 で終わり、plan を書かない", () => {
-    assert.equal(result.code, 1);
-    assert.equal(result.errors.join("\n"), `${sha}: pecot-tools の version plan がありません`);
-    assert.deepEqual(plansIn(dir), []);
-  });
-});
 
 test("--check: 別の group の plan しか無い範囲は、1 で終わる", async () => {
   await explains("`--check` のテストです。範囲に別の group の plan しかない場合は、対象の group の plan が欠けているとして終了コード 1 で終了することを確認します。");
@@ -1308,52 +1164,6 @@ const rollupBumpRepo = (pr) => {
   return dir;
 };
 
-test("actions の devDependencies の更新は、dist が変わらなければ plan を作らない", async () => {
-  await explains("dist を作り直さない PR を扱う `main` のテストです。`libs/actions/package.json` の `devDependencies` の更新で作業ツリーの dist が変わらない場合は、plan を作成しないことを確認します。");
-  const { unchanged } = givenStepSync("dist の変わらないリポがある", () => {
-    const unchanged = rollupBumpRepo(71);
-    return { unchanged };
-  });
-  const devOnly = await whenStep("PR を通す", () => runPr(unchanged, 71));
-  thenStepSync("plan を作らず、開発用として数える", () => {
-    assert.equal(devOnly.code, 0, devOnly.errors.join("\n"));
-    assert.deepEqual(plansIn(unchanged), []);
-    assert.equal(summaryOf(devOnly.lines)["作らなかった dependabot の PR（開発用）"], 1);
-  });
-});
-
-test("actions の devDependencies の更新は、dist が変わったら pecot-actions の plan を作る", async () => {
-  await explains("dist を作り直した PR を扱う `main` のテストです。`devDependencies` の更新で作業ツリーの dist が変わった場合は、pecot-actions の plan を作成することを確認します。");
-  const { rebuilt } = givenStepSync("dist の変わったリポがある", () => {
-    const rebuilt = rollupBumpRepo(71);
-    writeFiles(rebuilt, { "actions/x/dist/index.js": "b\n" });
-    return { rebuilt };
-  });
-  const result = await whenStep("PR を通す", () => runPr(rebuilt, 71));
-  thenStepSync("pecot-actions の plan を作り、開発用として数えない", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.equal(
-      fs.readFileSync(path.join(rebuilt, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
-      "---\npecot-actions: patch\n---\n\n`rollup` を 4.68.8 から 4.69.0 に更新。\n",
-    );
-    assert.equal(summaryOf(result.lines)["作らなかった dependabot の PR（開発用）"], 0);
-  });
-});
-
-test("--check: 範囲で actions の dist が変わったのに pecot-actions の plan が無ければ 1", async () => {
-  await explains("`--check` と dist のテストです。範囲の commit で `actions/*/dist` が変わったのに pecot-actions の plan がない場合は、不足を出力して終了コード 1 で終了することを確認します。");
-  const { dir } = givenStepSync("dist の変わった、plan の無い範囲を持つ一時のリポがある", () => {
-    const dir = rollupBumpRepo(72);
-    commit(dir, { "actions/x/dist/index.js": "b\n" }, "chore(repo): dist を作り直す");
-    return { dir };
-  });
-  const missing = await whenStep("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
-  thenStepSync("不足を出力して 1 で終わる", () => {
-    assert.equal(missing.code, 1);
-    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）$/m);
-  });
-});
-
 test("--check: 範囲で actions の dist が変わっても pecot-actions の plan があれば 0", async () => {
   await explains("`--check` と dist のテストです。範囲の commit で `actions/*/dist` が変わっても pecot-actions の plan がある場合は、終了コード 0 で終了することを確認します。");
   const { dir } = givenStepSync("dist が変わり plan を足した範囲を持つ一時のリポがある", () => {
@@ -1438,27 +1248,6 @@ function pinsRepo() {
   commit(dir, { ".github/workflows/pecot-review.yml": "uses: anthropics/claude-code-action@v1.0.290\n" }, `${stripPr(PINS_SUBJECT)}\n\n${PINS_BODY}\n`);
   return dir;
 }
-
-test("github-actions の PR でワークフローに版を書き写したら、pecot-actions と pecot-workflow の plan を作る", async () => {
-  await explains("dependabot-commit.yml が写しの action の版をワークフローへ書き写した PR を扱う `main` のテストです。github-actions の更新で、作業ツリーの `actions/workflows` とプラグインの pecot-actions のワークフローの写しが変わったとします。その場合は、pecot-actions と pecot-workflow の plan を、範囲の更新を載せて作成することを確認します。");
-  const { dir } = givenStepSync("ワークフローの版を書き写した github-actions の commit を持つ一時のリポがある", () => {
-    const dir = pinsRepo();
-    writeFiles(dir, TEMPLATE_FILES("v1.0.290"));
-    return { dir };
-  });
-  const result = await whenStep("PR を通す", () => runPr(dir, 957));
-  thenStepSync("作られた plan と集計を比べる", () => {
-    assert.equal(result.code, 0, result.errors.join("\n"));
-    assert.deepEqual(plansIn(dir), ["957-dependabot-deps-pecot-actions.md", "957-dependabot-deps-pecot-workflow.md"]);
-    for (const group of ["pecot-actions", "pecot-workflow"]) {
-      assert.equal(
-        fs.readFileSync(path.join(dir, `.nx/version-plans/957-dependabot-deps-${group}.md`), "utf8"),
-        `---\n${group}: patch\n---\n\n${PINS_PLAN_BODY}\n`,
-      );
-    }
-    assert.equal(summaryOf(result.lines)["作らなかった dependabot の PR（どの package にも当たらない）"], 0);
-  });
-});
 
 test("--check: ワークフローが変わった github-actions の範囲で、plan が無ければ 1", async () => {
   await explains("`--check` とワークフローのテストです。dependabot の github-actions の更新の範囲で、`actions/workflows` とプラグインの pecot-actions のワークフローの写しが変わったとします。pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了することを確認します。");
