@@ -8,7 +8,7 @@ import path from 'node:path'
 import { Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { launchOf } from './node-runtime.js'
+import { launchOf, minimumLines } from './node-runtime.js'
 
 const SESSION_START = path.resolve(import.meta.dirname, '../../../hooks/session-start.sh')
 const HOOK_TIMEOUT_MS = 60_000
@@ -47,4 +47,9 @@ When('Claude Code がセッションの開始で pecot-visual の SessionStart �
 Then(/^画面に、`([^`]+)` が表示される$/, function (this: AssertWorld, text: string) {
   const message = messages.get(this) ?? ''
   assert.ok(message.includes(text), message)
+})
+
+Then('画面に、メジャーバージョンごとの最小バージョンが表示される', function (this: AssertWorld) {
+  const message = messages.get(this) ?? ''
+  for (const line of minimumLines()) assert.ok(message.includes(line), message)
 })

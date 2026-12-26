@@ -6,6 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { MINIMUM_NODE_VERSIONS } from '../../../cli/src/node-runtime.js'
 
 const MAIN = path.resolve(import.meta.dirname, '../../../cli/src/main.ts')
 const TSX_REGISTER = path.resolve(import.meta.dirname, '../../../../../libs/scenario-runs/src/cucumber/tsx-register.mjs')
@@ -34,8 +35,27 @@ export function launchOf(world: AssertWorld): Launch {
   return launch
 }
 
-Given(/^利用者の環境の Node\.js のバージョンが、(\d+\.\d+\.\d+) になっている$/, function (this: AssertWorld, version: string) {
-  launches.set(this, { version, exitCode: undefined, stderr: '' })
+/**
+最小バージョンの 1 つ前のバージョン。パッチが 0 のときは、1 つ前のマイナーバージョンにする
+*/
+function versionBefore(major: number): string {
+  const minimum = new Map(Object.entries(MINIMUM_NODE_VERSIONS)).get(String(major))
+  assert.ok(minimum, `${String(major)} 系の最小バージョンの定義がありません`)
+  const [, minor = 0, patch = 0] = minimum.split('.').map(Number)
+  assert.ok(minor > 0 || patch > 0, `${minimum} より古い ${String(major)} 系のバージョンがありません`)
+  const before = patch > 0 ? [minor, patch - 1] : [minor - 1, 0]
+  return [major, ...before].map(String).join('.')
+}
+
+/**
+必要なバージョンの案内に含まれる、メジャーバージョンごとの最小バージョンの文
+*/
+export function minimumLines(): string[] {
+  return Object.entries(MINIMUM_NODE_VERSIONS).map(([major, version]) => `${major}.x: ${version} or later`)
+}
+
+Given(/^利用者の環境の Node\.js が、(\d+) 系の最小バージョンの 1 つ前のバージョンになっている$/, function (this: AssertWorld, major: number) {
+  launches.set(this, { version: versionBefore(major), exitCode: undefined, stderr: '' })
 })
 
 When('Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する', function (this: AssertWorld, command: string) {
@@ -55,7 +75,7 @@ Then('MCP サーバが終了コード 1 で終了する', function (this: Assert
   assert.equal(launch.exitCode, 1, launch.stderr)
 })
 
-Then(/^標準エラー出力に、`([^`]+)` が表示される$/, function (this: AssertWorld, line: string) {
+Then('標準エラー出力に、メジャーバージョンごとの最小バージョンが表示される', function (this: AssertWorld) {
   const launch = launchOf(this)
-  assert.ok(launch.stderr.includes(line), launch.stderr)
+  for (const line of minimumLines()) assert.ok(launch.stderr.includes(line), launch.stderr)
 })
