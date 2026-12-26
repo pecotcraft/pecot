@@ -34,7 +34,7 @@ When('Claude Code がセッションの開始で pecot-visual の SessionStart �
   const bin = installNode(this.runDirectory, launchOf(this).version)
   const child = spawnSync('bash', [SESSION_START], {
     encoding: 'utf8',
-    input: input.replace('<プロジェクト>', project),
+    input: input.replace('<プロジェクト>', () => project),
     env: { ...process.env, CLAUDE_PROJECT_DIR: project, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` },
     timeout: HOOK_TIMEOUT_MS,
   })

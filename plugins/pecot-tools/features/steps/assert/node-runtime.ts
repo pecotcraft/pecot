@@ -38,7 +38,8 @@ Given(/^利用者の環境の Node\.js のバージョンが、(\d+\.\d+\.\d+) �
   launches.set(this, { version, exitCode: undefined, stderr: '' })
 })
 
-When('Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する', function (this: AssertWorld, _command: string) {
+When('Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する', function (this: AssertWorld, command: string) {
+  assert.ok(command.includes('@pecot/tools-mcp'))
   const launch = launchOf(this)
   const child = spawnSync(process.execPath, ['--import', TSX_REGISTER, '--input-type=module', '-e', LAUNCH_SCRIPT, MAIN, launch.version], {
     encoding: 'utf8',
