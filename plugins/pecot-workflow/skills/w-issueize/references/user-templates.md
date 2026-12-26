@@ -13,4 +13,4 @@
 - フォーム（`.yml`・`.yaml`）では、`markdown` 以外の項目ごとに `attributes.label` を `###` の見出しにし、その下に回答を書く
 - 記入する内容の無い欄は「なし」と書き、欄の無い内容は書かない
 - マージを待つ前提があるときだけ、本文の末尾に `## Waits for merge` の節を足す
-- `title` などの frontmatter の値は、写した pecot のテンプレートの「フィールド:」のとおりに記載する
+- `title` などの frontmatter の値は、`pecot-template://issue/task-implement` の「フィールド:」のとおりに記載する
