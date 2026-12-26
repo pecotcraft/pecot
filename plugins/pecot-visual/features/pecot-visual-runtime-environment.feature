@@ -104,3 +104,39 @@ Feature: 情報システム稼働環境
       Then 結果の `isError` が `true`、`kind` が `chromium-host-deps-missing` になる
       And 結果の `detail` に、`libatk-1.0.so.0` と、`apt-get install` を含むコマンドが記載される
       And OS に新しいパッケージはインストールされない
+
+  @req-pecot-visual-runtime-environment-005
+  Rule: pecot-visual の MCP サーバは、Node.js が 24.24.0 以降の 24 系でも 26.15.1 以降でもないと、起動せずに、必要なバージョンを標準エラー出力に表示する
+
+    @component-integration
+    Scenario: Node.js 24.23.0 で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js のバージョンが、24.23.0 になっている
+      When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、`required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later` が表示される
+
+    @component-integration
+    Scenario: Node.js 26.15.0 で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js のバージョンが、26.15.0 になっている
+      When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、`required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later` が表示される
+
+  @req-pecot-visual-runtime-environment-006
+  Rule: pecot-visual は、セッションの開始時に、Node.js が 24.24.0 以降の 24 系でも 26.15.1 以降でもないと、必要なバージョンを案内する
+
+    @component-integration
+    Scenario: Node.js 24.23.0 でセッションを開始すると、必要なバージョンが案内される
+      Given 利用者の環境の Node.js のバージョンが、24.23.0 になっている
+      When Claude Code がセッションの開始で pecot-visual の SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<プロジェクト>"}
+        """
+      Then 画面に、`pecotv: Node.js 24.23.0 does not include fixes for known vulnerabilities; not starting` が表示される
+      And 画面に、`required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later` が表示される

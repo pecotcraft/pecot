@@ -21,3 +21,26 @@ Feature: 情報システム稼働環境
         """
       Then isError が true で、kind が awscli-missing になる
       Then `aws sso login` は起動されない
+
+  @req-pecot-tools-runtime-environment-002
+  Rule: pecot-tools の MCP サーバは、Node.js が 24.24.0 以降の 24 系でも 26.15.1 以降でもないと、起動せずに、必要なバージョンを標準エラー出力に表示する
+
+    @component-integration
+    Scenario: Node.js 24.23.0 で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js のバージョンが、24.23.0 になっている
+      When Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/tools-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、`required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later` が表示される
+
+    @component-integration
+    Scenario: Node.js 26.15.0 で起動すると、起動せずに、必要なバージョンを表示する
+      Given 利用者の環境の Node.js のバージョンが、26.15.0 になっている
+      When Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/tools-mcp@<バージョン>
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、`required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later` が表示される
