@@ -1,12 +1,13 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { commitFile, DOUBLES, git, doesGitSucceed, literal, record, REPOSITORY, runScript, writeFile } from './world.ts'
+import { commitFile, DOUBLES, git, doesGitSucceed, literal, record, REPOSITORY, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
 function source(world: CiWorld): string {
   return path.join(world.directory, 'source')
@@ -144,6 +145,147 @@ Then(literal('PR の `.devcontainer/` から build したイメージ `pecot-ci-
       started: [true],
       image: 'pecot-ci-local',
     },
+    this.last.stdout + this.last.stderr,
+  )
+})
+
+// --- devcontainer-image.yml ---
+
+// `.devcontainer/` の定義のあるリポジトリと、定義のイメージが公開されているレジストリを用意する
+function publishedDefinition(world: CiWorld): void {
+  const directory = workspace(world)
+  git(world.directory, ['init', '-q', '-b', 'main', directory])
+  commitFile(directory, '.devcontainer/devcontainer.json', '{"build": {"dockerfile": "Dockerfile"}}\n', 'main')
+  commitFile(directory, '.devcontainer/Dockerfile', 'FROM base:1\n', 'main')
+  // docker buildx imagetools inspect が成功するテストダブルを、docker・devcontainer の名前で置く
+  const bin = world.subdirectory('container-tools')
+  for (const name of ['docker', 'devcontainer']) symlinkSync(path.join(DOUBLES, 'container-tool.sh'), path.join(bin, name))
+  world.prependPath(bin)
+}
+
+const PUBLISHED = [
+  'ブランチの `.devcontainer/` の定義のイメージが、レジストリに公開されている',
+  'main の `.devcontainer/` の定義のイメージが、レジストリに公開されている',
+  'PR が、`.devcontainer/Dockerfile` を変更している',
+]
+for (const step of PUBLISHED) {
+  Given(literal(step), function (this: CiWorld) {
+    publishedDefinition(this)
+  })
+}
+
+const IMAGE_EVENTS = [
+  '開発者が、そのブランチで `devcontainer-image.yml` を起動する',
+  '`.devcontainer/` を変更する PR が、main にマージされる',
+  '開発者が、その PR を作成する',
+]
+for (const step of IMAGE_EVENTS) {
+  // doc string のイベントの名前と ref で、ワークフローが選択する job の、イメージを build する step を実行する
+  When(literal(step), function (this: CiWorld, variables: string) {
+    const event = new Map(variables.trim().split(' ').map((pair): [string, string] => {
+      const [key = '', value = ''] = pair.split('=', 2)
+      return [key, value]
+    }))
+    const name = event.get('GITHUB_EVENT_NAME') ?? ''
+    const [job, title] = name === 'pull_request' ? ['build', 'Build image'] : ['publish', 'Build and push image']
+    const build = workflowStep('devcontainer-image.yml', job, title)
+    this.run('bash', ['-eo', 'pipefail', '-c', text(build['run'])], REPOSITORY, {
+      ...Object.fromEntries(event),
+      PECOT_CI_IMAGE_REPO: text(record(build['env'])['PECOT_CI_IMAGE_REPO']),
+      NO_CACHE: String(name === 'schedule'),
+      GITHUB_WORKSPACE: workspace(this),
+      RUNNER_TEMP: this.subdirectory('runner'),
+      CONTAINER_TOOL_LOG: path.join(this.directory, 'container-tools.log'),
+    })
+  })
+}
+
+function builds(world: CiWorld): string[] {
+  return toolCalls(world).filter(call => call.startsWith('devcontainer build'))
+}
+
+Then('イメージは build されない', function (this: CiWorld) {
+  assert.deepEqual({ status: this.last.status, builds: builds(this) }, { status: 0, builds: [] }, this.last.stdout + this.last.stderr)
+})
+
+Then('イメージが build され、定義のタグと `latest` のタグで公開される', function (this: CiWorld) {
+  const repository = 'ghcr.io/pecotcraft/pecot-devcontainer'
+  const names = builds(this).map(call => call.matchAll(/--image-name (\S+)/g).map(match => match[1]?.replace(/:def-[0-9a-f]{40}$/, ':def-<key>')).toArray())
+  const outputs = builds(this).map(call => call.includes('--output type=registry'))
+  assert.deepEqual(
+    { status: this.last.status, names, outputs },
+    { status: 0, names: [[`${repository}:def-<key>`, `${repository}:latest`]], outputs: [true] },
+    this.last.stdout + this.last.stderr,
+  )
+})
+
+Then('イメージが build される', function (this: CiWorld) {
+  assert.deepEqual({ status: this.last.status, builds: builds(this).length }, { status: 0, builds: 1 }, this.last.stdout + this.last.stderr)
+})
+
+Then('イメージは、レジストリに公開されない', function (this: CiWorld) {
+  const published = toolCalls(this).filter(call => call.includes('--output type=registry') || call.startsWith('docker push'))
+  assert.deepEqual(published, [])
+})
+
+// --- actionlint の feature ---
+
+Given('取得した actionlint のファイルの checksum が、定義の値と異なる', function (this: CiWorld) {
+  const arch = execFileSync('dpkg', ['--print-architecture'], { encoding: 'utf8' }).trim()
+  const release = this.subdirectory('actionlint-release/v1.0.0')
+  const asset = `actionlint_1.0.0_linux_${arch}.tar.gz`
+  writeExecutable(path.join(release, 'actionlint'), '#!/bin/sh\n')
+  execFileSync('tar', ['-czf', asset, 'actionlint'], { cwd: release })
+  writeFile(path.join(release, 'actionlint_1.0.0_checksums.txt'), `${'0'.repeat(64)}  ${asset}\n`)
+})
+
+When('開発者が、開発コンテナのイメージを build する', function (this: CiWorld, command: string) {
+  runScript(this, command, this.directory, {
+    VERSION: '1.0.0',
+    ACTIONLINT_DOWNLOAD_BASE: `file://${path.join(this.directory, 'actionlint-release')}`,
+    ACTIONLINT_INSTALL_DIR: this.subdirectory('actionlint-bin'),
+  })
+})
+
+Then('build が失敗する', function (this: CiWorld) {
+  assert.match(this.last.stderr + this.last.stdout, /actionlint_1\.0\.0_linux_\w+\.tar\.gz: FAILED/)
+  assert.notEqual(this.last.status, 0)
+})
+
+Then('actionlint は、イメージに配置されない', function (this: CiWorld) {
+  assert.equal(existsSync(path.join(this.directory, 'actionlint-bin/actionlint')), false)
+})
+
+// --- 開発コンテナの作成 ---
+
+Given('リポジトリに、`core.hooksPath` の設定が無い', function (this: CiWorld) {
+  const repository = clone(this)
+  git(this.directory, ['init', '-q', '-b', 'main', repository])
+  for (const script of ['post-create.sh', 'install-git-hooks.sh']) {
+    mkdirSync(path.join(repository, '.devcontainer'), { recursive: true })
+    copyFileSync(path.join(REPOSITORY, '.devcontainer', script), path.join(repository, '.devcontainer', script))
+  }
+  mkdirSync(path.join(repository, 'plugins/pecot-visual'), { recursive: true })
+  writeFile(path.join(repository, 'setup.sh'), 'exit 0\n')
+  // uv・pre-commit・pnpm は、呼び出しを記録するテストダブルにする
+  const bin = this.subdirectory('tools')
+  for (const name of ['uv', 'pre-commit', 'pnpm']) symlinkSync(path.join(DOUBLES, 'record-call.sh'), path.join(bin, name))
+  this.prependPath(bin)
+  assert.equal(doesGitSucceed(repository, ['config', '--get', 'core.hooksPath']), false)
+})
+
+When('開発者が、開発コンテナを作成する', function (this: CiWorld, command: string) {
+  const [program = '', script = ''] = command.trim().split(' ', 2)
+  this.run(program, [path.join(clone(this), script)], this.directory, { CI: '', RECORD_CALL_LOG: path.join(this.directory, 'calls.log') })
+})
+
+Then('`pre-commit`・`commit-msg`・`pre-push` の hook が、リポジトリに導入される', function (this: CiWorld) {
+  const log = path.join(this.directory, 'calls.log')
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n') : []
+  const installs = calls.filter(call => call.startsWith('pre-commit ')).map(call => call.replace(/ \[plugins=.*$/, ''))
+  assert.deepEqual(
+    { status: this.last.status, installs },
+    { status: 0, installs: [`pre-commit install --allow-missing-config -t pre-commit -t commit-msg -t pre-push [cwd=${clone(this)}]`] },
     this.last.stdout + this.last.stderr,
   )
 })

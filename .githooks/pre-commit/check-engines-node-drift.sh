@@ -1,19 +1,19 @@
 #!/bin/bash
-# plugins/pecot-visual/ 配下の package.json で engines.node が
+# Git が追跡するすべての package.json で、engines.node が
 # 単一の真実源 EXPECTED_ENGINES_NODE と完全一致しているかを検証する。
 # allow-list は持たない。揺らぎは 1 文字単位で違反扱い。
 
 set -e
 
 if ! command -v uv &> /dev/null; then
-    echo "ERROR: engines.node drift 検証に uv が必要です (pre-commit フック pecotv engines.node drift)。" >&2
+    echo "ERROR: engines.node drift 検証に uv が必要です (pre-commit フック engines.node drift)。" >&2
     echo "  インストール: https://docs.astral.sh/uv/getting-started/installation/" >&2
     exit 1
 fi
 
 EXPECTED_ENGINES_NODE="^24.24.0 || >=26.15.1"
 
-files=$(git ls-files 'plugins/pecot-visual/**/package.json' | grep -v '/node_modules/' || true)
+files=$(git ls-files 'package.json' '**/package.json' | grep -v '/node_modules/' || true)
 
 if [ -z "$files" ]; then
     exit 0

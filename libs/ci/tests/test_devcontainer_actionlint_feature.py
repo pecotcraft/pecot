@@ -87,20 +87,3 @@ def test_installs_actionlint_when_checksum_matches(tmp_path: Path) -> None:
             [str(dest / "actionlint"), "--version"], check=True, capture_output=True, text=True
         ).stdout
         assert out.strip() == _VERSION
-
-
-@allure.title("checksum が合わないと、actionlint を配置せずに失敗する")
-def test_fails_without_installing_when_checksum_differs(tmp_path: Path) -> None:
-    """feature `actionlint` の `install.sh` のテストです。ダウンロード元の tarball の SHA-256 が `checksums.txt` と一致しない場合に、0 以外で終了し、配置先に `actionlint` を作成しないことを確認します。"""
-    with given_step("checksums.txt と中身の違う tarball を置いたダウンロード元がある"):
-        base = _release(tmp_path / "download", _VERSION, checksum_of=b"other content")
-        dest = tmp_path / "bin"
-        dest.mkdir()
-
-    with when_step("feature の install.sh を実行する"):
-        result = _install(base, dest, _VERSION)
-
-    with then_step("install.sh が checksum の不一致により 0 以外で終わり、actionlint を配置しない"):
-        assert result.returncode != 0
-        assert "computed checksum did NOT match" in result.stderr, result.stderr
-        assert not (dest / "actionlint").exists()

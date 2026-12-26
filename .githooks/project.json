@@ -64,18 +64,24 @@
       "inputs": [
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
-        "{projectRoot}/pre-commit/plugin-validate.sh",
-        "{projectRoot}/pre-commit/check-root-entries.sh",
-        "{projectRoot}/commit-msg/check-direct-commit.sh",
-        "{projectRoot}/pre-push/check-version-plan-required.sh",
+        "{projectRoot}/pre-commit/**/*",
+        "{projectRoot}/commit-msg/**/*",
+        "{projectRoot}/pre-push/**/*",
+        "{projectRoot}/gitlint/**/*",
+        "{projectRoot}/tests/test_nx_env_inputs.py",
+        "{workspaceRoot}/.gitlint",
+        {
+          "input": "production",
+          "projects": [
+            "text-rules"
+          ]
+        },
         "{projectRoot}/src/**/*",
         "{workspaceRoot}/.pre-commit-config.yaml",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "{workspaceRoot}/libs/scenario-runs/features/steps/feature-run.ts",
-        "{projectRoot}/pre-commit/check-features.mjs",
-        "{projectRoot}/pre-commit/check-test-levels.py",
         "sharedGlobals",
         "runtime",
         "env",
@@ -98,10 +104,16 @@
             "pecot"
           ],
           "target": "install"
+        },
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
         }
       ],
       "metadata": {
-        "description": "features/ の Scenario をすべて Cucumber.js で実行する。claude の実物は、一時ディレクトリの marketplace の検証だけに使用する。git と nx の実物は、一時ディレクトリのリポジトリだけに使用する。そのため、@system-integration の Scenario も実行する。"
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。claude の実物は、一時ディレクトリの marketplace の検証だけに使用する。gitlint は、pre-commit の設定と同じバージョンを uvx で取得する。git と nx の実物は、一時ディレクトリのリポジトリだけに使用する。そのため、@system-integration の Scenario も実行する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",

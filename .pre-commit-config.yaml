@@ -146,11 +146,11 @@ repos:
         stages: [pre-commit]
 
       - id: check-engines-node-drift
-        name: pecotv engines.node drift
+        name: engines.node drift
         entry: bash .githooks/pre-commit/check-engines-node-drift.sh
         language: unsupported
         pass_filenames: false
-        files: ^plugins/pecot-visual/.*package\.json$
+        files: (^|/)package\.json$
         stages: [pre-commit]
 
       - id: check-skill-doc-direct-call

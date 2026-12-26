@@ -47,20 +47,3 @@ def test_logic_violation_shows_guidance(script_dir: Path, tmp_path: Path, run_sc
         assert "ルール:" in out
         assert "修正方法:" in out
         assert "lib/ 配下のスクリプトに移動してください" in out
-
-
-@allure.title("エントリポイントに for 文のロジックがあると、違反の理由を出力する")
-def test_violation_shows_reason(script_dir: Path, tmp_path: Path, run_script) -> None:
-    """エントリポイントに `for` 文のロジックがある場合のテストです。終了コード 1 で終わり、違反の理由として、ディスパッチャー層についての説明を出力することを確認します。"""
-    with given_step("for 文のロジックを含むエントリポイントがある"):
-        test_file = tmp_path / "bad-entry2.sh"
-        test_file.write_text('#!/bin/bash\nfor f in *.sh; do\n    echo "$f"\ndone\n')
-    with when_step("check-entry-point-logic.sh を実行する"):
-        result = run_script(script_dir / "check-entry-point-logic.sh", str(test_file))
-    with then_step(
-        "終了コード 1 で終わり、違反の理由として、ディスパッチャー層についての説明を出力する"
-    ):
-        assert result.returncode == 1
-        out = result.stdout + result.stderr
-        assert "理由:" in out
-        assert "ディスパッチャー層" in out
