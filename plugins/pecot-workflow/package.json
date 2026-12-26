@@ -6,7 +6,7 @@
   "license": "MIT",
   "description": "pecot-workflow plugin の pnpm workspaces ルート — plugin 配下で自己完結する（プラグイン配布はしない）",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

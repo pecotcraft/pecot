@@ -115,7 +115,7 @@ export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 if [ "$SKIP_BUILD" = false ]; then
     PNPM="$(resolve_pnpm "$PECOTV_ROOT")"
     if [ -z "$PNPM" ]; then
-        echo "ERROR: pnpm / corepack / npx not found. Install Node.js 24.22.1+ in the 24.x line or 26.12.1+ (npm and npx are bundled) and retry." >&2
+        echo "ERROR: pnpm / corepack / npx not found. Install Node.js 24.24.0+ in the 24.x line or 26.15.1+ (npm and npx are bundled) and retry." >&2
         HINT="$(pnpm_resolution_hint "$PECOTV_ROOT")"
         [ -n "$HINT" ] && echo "  $HINT" >&2
         exit 1

@@ -40,7 +40,7 @@ PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PLUGIN_ROOT/test-results/$NX_TAS
 
 PNPM="$(resolve_pnpm "$PLUGIN_ROOT")"
 if [ -z "$PNPM" ]; then
-    echo "ERROR: pnpm / corepack / npx not found. Install Node.js 24.22.1+ in the 24.x line or 26.12.1+ (npm and npx are bundled) and retry." >&2
+    echo "ERROR: pnpm / corepack / npx not found. Install Node.js 24.24.0+ in the 24.x line or 26.15.1+ (npm and npx are bundled) and retry." >&2
     HINT="$(pnpm_resolution_hint "$PLUGIN_ROOT")"
     [ -n "$HINT" ] && echo "  $HINT" >&2
     exit 1

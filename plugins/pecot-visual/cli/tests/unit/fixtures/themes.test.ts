@@ -194,7 +194,7 @@ describe('package.json', () => {
 
     thenStepSync('名前と engines と peerDependencies を決めた値で持ち、dependencies を持たず、ファイルが index.js と package.json の 2 つだけになる', () => {
       expect(packageJson.name).toBe('pecotv-test-theme-dep')
-      expect(packageJson.engines).toEqual({ node: '^24.22.1 || >=26.12.1' })
+      expect(packageJson.engines).toEqual({ node: '^24.24.0 || >=26.15.1' })
       expect(packageJson.peerDependencies).toEqual({ vue: '^3.5.44' })
       expect(packageJson).not.toHaveProperty('dependencies')
       expect(files).toEqual(['index.js', 'package.json'])

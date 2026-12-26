@@ -8,7 +8,7 @@
     "pecot-tools-mcp": "dist/main.js"
   },
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

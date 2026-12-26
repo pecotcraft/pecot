@@ -2,12 +2,12 @@
 // hook が node の型除去で直接読むので、enum・namespace・パラメータプロパティ・import を使わない。
 
 /**
-系列（major）ごとの最低版で、2026-10-21 の Node.js セキュリティリリース（CVE-2026-111497 ほか）の修正版。25 系は修正版が無い。
+系列（major）ごとの最低版。24 系は 2026-12-07 のセキュリティリリース、26 系は CVE-2026-143945 を修正した 26.15.1。25 系は修正版が無い。
 上げ方は `.claude/rules/devcontainer.md` の「Node.js」。2 つの複製の一致は pecot-visual の node-runtime.test.ts が検証する。
 */
 export const MINIMUM_NODE_VERSIONS: Readonly<Record<number, string>> = {
-  24: '24.22.1',
-  26: '26.12.1',
+  24: '24.24.0',
+  26: '26.15.1',
 }
 
 type VersionTuple = readonly [number, number, number]

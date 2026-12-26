@@ -24,10 +24,10 @@ function expectedEngines(): string {
 }
 
 describe('checkNodeRuntime', () => {
-  it.each(['24.22.1', '24.22.2', '24.23.0', '26.12.1', '26.13.0', '27.0.0', 'v24.22.1', '26.12.2-rc.1', '27.0.0-rc.1'])(
+  it.each(['24.24.0', '24.24.1', '24.25.0', '26.15.1', '26.16.0', '27.0.0', 'v24.24.0', '26.15.2-rc.1', '27.0.0-rc.1'])(
     'Node.js の版 %s では、起動を許可する',
     async (versionRow) => {
-      await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`24.22.1` 以上の `24.x` など、修正を含む版を渡した場合は、`nodeRuntimeGuidance` も含めて `undefined` を返すことを確認します。')
+      await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`24.24.0` 以上の `24.x` など、修正を含む版を渡した場合は、`nodeRuntimeGuidance` も含めて `undefined` を返すことを確認します。')
       const version = givenStepSync('修正を含む Node.js の版がある', () => versionRow)
       const [check, guidance] = whenStepSync('版を確認する', () => [
         checkNodeRuntime(version),
@@ -43,13 +43,13 @@ describe('checkNodeRuntime', () => {
   it.each([
     '23.11.0',
     '24.20.0',
-    '24.22.0',
+    '24.23.0',
     '25.9.0',
     '26.11.1',
-    '26.12.0',
+    '26.15.0',
     '26.0.0',
-    '26.12.1-rc.1',
-    '24.22.1-nightly20261020abcdef',
+    '26.15.1-rc.1',
+    '24.24.0-nightly20261207abcdef',
     'unknown',
   ])(
     'Node.js の版 %s では、起動を止める',
@@ -59,13 +59,13 @@ describe('checkNodeRuntime', () => {
       const message = whenStepSync('版を確認する', () => checkNodeRuntime(version))
       thenStepSync('メッセージに版、必要な版の範囲、nvm install の案内を含む', () => {
         expect(message).toContain(`Node.js ${version} does not include fixes for known vulnerabilities`)
-        expect(message).toContain('24.x: 24.22.1 or later, 26.x: 26.12.1 or later')
+        expect(message).toContain('24.x: 24.24.0 or later, 26.x: 26.15.1 or later')
         expect(message).toContain(`nvm install ${suggestedNodeVersion()}`)
       })
     },
   )
 
-  it.each(['23.11.0', '24.20.0', '25.9.0', '26.12.0', 'unknown'])(
+  it.each(['23.11.0', '24.20.0', '25.9.0', '26.15.0', 'unknown'])(
     'Node.js の版 %s の案内は字下げがなく、checkNodeRuntime の結果は続きの行に空白 2 つを付ける',
     async (versionRow) => {
       await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`nodeRuntimeGuidance` の案内の各行が空白で始まらず、`checkNodeRuntime` の結果が、案内の改行の後に空白 2 つを加えたものと一致することを確認します。')
@@ -90,20 +90,20 @@ describe('checkNodeRuntime', () => {
       expect(message).toBe(
         [
           'Node.js 24.20.0 does not include fixes for known vulnerabilities; not starting',
-          '  required: 24.x: 24.22.1 or later, 26.x: 26.12.1 or later',
-          '  (fix: update Node.js and run again; with nvm: nvm install 24.22.1)',
+          '  required: 24.x: 24.24.0 or later, 26.x: 26.15.1 or later',
+          '  (fix: update Node.js and run again; with nvm: nvm install 24.24.0)',
         ].join('\n'),
       )
     })
   })
 
   it('案内用の版は、表の最小の major の最低版で、その版は許可される', async () => {
-    await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`suggestedNodeVersion` が返す `24.22.1` を `checkNodeRuntime` へ渡した場合は、起動が許可されることを確認します。')
+    await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`suggestedNodeVersion` が返す `24.24.0` を `checkNodeRuntime` へ渡した場合は、起動が許可されることを確認します。')
     const suggested = givenStepSync('案内用の Node.js の版を求める関数がある', () => suggestedNodeVersion)
     const version = whenStepSync('案内用の版を求める', () => suggested())
     const check = whenStepSync('案内用の版を確認する', () => checkNodeRuntime(version))
-    thenStepSync('案内用の版は 24.22.1 で、起動を許可する', () => {
-      expect(version).toBe('24.22.1')
+    thenStepSync('案内用の版は 24.24.0 で、起動を許可する', () => {
+      expect(version).toBe('24.24.0')
       expect(check).toBeUndefined()
     })
   })
