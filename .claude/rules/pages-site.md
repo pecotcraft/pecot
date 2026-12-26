@@ -232,7 +232,7 @@ pnpm exec allure open <作業ディレクトリ>
 
 | 見る所 | 理由 |
 |---|---|
-| `libs/interface-spec/features/interface-spec-screen.feature` の、URL の `tags` のシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
+| `libs/interface-spec/features/site.feature` の、URL の `tags` のシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
 | `libs/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
 | `allurerc.mjs` の `groupBy`・`reportLanguage`・`historyLimit` | 木の段・画面の言葉・履歴の数が変わりうる |

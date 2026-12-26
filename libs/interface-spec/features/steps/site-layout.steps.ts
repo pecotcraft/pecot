@@ -10,7 +10,7 @@ import type { Page } from 'playwright'
 
 import { browser } from './browser.js'
 import { literal, REPO_ROOT, temporaryDirectory } from './world.js'
-import type { PageMeasurement, RequirementsWorld } from './world.js'
+import type { PageContents, PageMeasurement, RequirementsWorld } from './world.js'
 
 const PROJECT_ROOT = path.join(REPO_ROOT, 'libs/interface-spec')
 // テーマが右側に目次を表示する幅（xl）より広い 2 つの幅と、スマートフォンの幅
@@ -22,6 +22,8 @@ const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
 const REDIRECT_PAGE = 'permalink.html'
 // 50rem（800 px）に、測定の誤差の 1 px を加えた幅
 const TEXT_LIMIT = 801
+// 公開サイトに載せる 4 つの製品
+const RELEASED = ['pecot-actions', 'pecot-tools', 'pecot-visual', 'pecot-workflow'] as const
 
 interface Site {
   readonly directory: string
@@ -29,6 +31,8 @@ interface Site {
   readonly pages: readonly string[]
 }
 
+// 側ごとに 1 回だけ作成したサイトと、シナリオが開くサイト
+const sites = new Map<string, Site>()
 const state: { site?: Site } = {}
 // 同じ幅で開いた同じページは、シナリオをまたいで 1 回だけ測定する
 const measured = new Map<string, PageMeasurement>()
@@ -44,11 +48,11 @@ function htmlPages(directory: string, prefix: string): string[] {
   return pages
 }
 
-// docs の target と同じく、要件の JSON を作成してから、開発版としてサイトを作成する
-function buildSite(): Site {
+// docs の target と同じく、要件の JSON を作成してから、side の環境変数の側としてサイトを作成する
+function buildSite(side: Readonly<Record<string, string>>): Site {
   const directory = temporaryDirectory()
   const kept = Object.entries(process.env).filter(([key]) => !key.startsWith('PECOT_SITE_'))
-  const environment = { ...Object.fromEntries(kept), PECOT_SITE_SIDE: 'dev' }
+  const environment = { ...Object.fromEntries(kept), ...side }
   const requirements = path.join(directory, 'requirements.json')
   writeFileSync(requirements, execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, encoding: 'utf8' }))
   const output = path.join(directory, 'site')
@@ -61,13 +65,21 @@ function buildSite(): Site {
   return { directory, output, pages }
 }
 
-function site(): Site {
+// 同じ側のサイトは、シナリオをまたいで 1 回だけ作成する
+function useSite(side: Readonly<Record<string, string>>): void {
+  const key = JSON.stringify(side)
+  const built = sites.get(key) ?? buildSite(side)
+  sites.set(key, built)
+  state.site = built
+}
+
+export function site(): Site {
   assert.ok(state.site, 'Given の step が実行されていない')
   return state.site
 }
 
 AfterAll(() => {
-  if (state.site !== undefined) rmSync(state.site.directory, { recursive: true, force: true })
+  for (const built of sites.values()) rmSync(built.directory, { recursive: true, force: true })
 })
 
 // doc string の行を、サイトのページの一覧にする。`**/*.html` はすべてのページ、`!` で始まる行は除外するページ
@@ -78,7 +90,7 @@ function pagesOf(documentString: string): readonly string[] {
   return included.filter(page => !excluded.has(page))
 }
 
-async function open(width: number, page: string): Promise<Page> {
+export async function open(width: number, page: string): Promise<Page> {
   const chromium = await browser()
   const tab = await chromium.newPage({ viewport: { width, height: 900 } })
   const file = path.join(site().output, page)
@@ -90,6 +102,40 @@ const HEADER_ITEMS = 'header .container:not(.pecot-site-row) a, header .containe
 const FOOTER_ITEMS = 'footer a, footer span'
 
 // tsx が名前のある関数に付ける補助の関数は、ブラウザに無い。ブラウザで実行する関数の中では、関数に名前を付けない
+export async function readContents(tab: Page): Promise<PageContents> {
+  return await tab.evaluate(() => {
+    const sections = [...document.querySelectorAll('#content section')]
+    const parameters = sections.find(section => ['引数', '入力'].includes(section.querySelector(':scope > h2')?.textContent.trim() ?? ''))
+    const menu = document.querySelector('#left-sidebar')
+    const menuBox = menu?.getBoundingClientRect()
+    const isMenuShown = menuBox !== undefined && menuBox.width > 0 && menuBox.right > 0
+    const menuLinks = isMenuShown ? [...(menu?.querySelectorAll('a') ?? [])].map(link => link.href) : []
+    const notice = document.querySelector('.pecot-site')
+    return {
+      headings: [...document.querySelectorAll('#content h2')].map(element => element.textContent.trim()),
+      parameters: [...(parameters?.querySelectorAll(':scope dt.sig .sig-name') ?? [])].map(element => element.textContent.trim()),
+      about: [...document.querySelectorAll('.iface-about dt, .iface-about dd')].map(element => element.textContent.trim()),
+      tableLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content table a.reference.internal')].map(link => link.href),
+      headerLinks: [...document.querySelectorAll('header .container:not(.pecot-site-row) a')]
+        .filter(link => link.getBoundingClientRect().width > 0).map(link => link.textContent.trim()),
+      menuLinks,
+      notice: (notice?.querySelector('span')?.textContent ?? '').trim(),
+      noticeLinks: notice === null ? [] : [...notice.querySelectorAll('a')].map((link): [string, string] => [link.textContent.trim(), link.getAttribute('href') ?? '']),
+      footer: (document.querySelector('footer nav')?.textContent ?? '').replaceAll(/\s+/gv, ' ').trim(),
+      // 索引のページの表（indextable）は、項目を 2 列に並べるための表なので、本文の表に数えない
+      tables: [...document.querySelectorAll('#content table:not(.indextable)')].map((table) => {
+        const region = table.closest('[role="region"]')
+        return {
+          isWide: table.getBoundingClientRect().width > innerWidth,
+          isScrollable: region !== null && ['auto', 'scroll'].includes(getComputedStyle(region).overflowX) && region.scrollWidth > region.clientWidth,
+          isFocusable: region?.getAttribute('tabindex') === '0',
+          name: region?.getAttribute('aria-label') ?? '',
+        }
+      }),
+    }
+  })
+}
+
 async function measure(tab: Page, width: number, page: string): Promise<PageMeasurement> {
   const [headerEdges = [Infinity, Infinity], footerEdges = [0, Infinity]] = await tab.evaluate(selectors => selectors.map((selector): [number, number] => {
     const boxes = [...document.querySelectorAll(selector)].map(element => element.getBoundingClientRect()).filter(box => box.width > 0)
@@ -116,7 +162,8 @@ async function measure(tab: Page, width: number, page: string): Promise<PageMeas
       footerLinks: [...document.querySelectorAll('footer a')].map(link => link.getAttribute('href') ?? ''),
     }
   })
-  return { width, page, headerEdges, footerEdges, rightGap, ...values }
+  const contents = await readContents(tab)
+  return { width, page, headerEdges, footerEdges, rightGap, contents, ...values }
 }
 
 // ページを開いて測定する。isHovered が true なら、タイトルにカーソルを合わせてから測定する
@@ -125,7 +172,7 @@ async function visit(world: RequirementsWorld, widths: readonly number[], docume
   let shot: Buffer | undefined
   for (const width of widths) {
     for (const page of pagesOf(documentString)) {
-      const key = `${String(width)} ${page}`
+      const key = `${site().output} ${String(width)} ${page}`
       const cached = isHovered ? undefined : measured.get(key)
       if (cached !== undefined) {
         results.push(cached)
@@ -151,7 +198,43 @@ function violations(world: RequirementsWorld, isViolated: (measurement: PageMeas
 }
 
 Given(literal('開発版として作成した公開サイトがある'), function () {
-  state.site ??= buildSite()
+  useSite({ PECOT_SITE_SIDE: 'dev' })
+})
+
+Given(literal('リリース版として作成した公開サイトがある'), function () {
+  useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.join(',') })
+})
+
+Given(literal('テストレポートに pecot-tools を含まないリリース版として作成した公開サイトがある'), function () {
+  useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.filter(name => name !== 'pecot-tools').join(',') })
+})
+
+Given(literal('プルリクエスト #123 のプレビューとして作成した公開サイトがある'), function () {
+  useSite({ PECOT_SITE_SIDE: 'pr', PECOT_SITE_PR: '123' })
+})
+
+When(literal('利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、幅 1440 px の画面で、MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、action `board sync` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、トップページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
 })
 
 When(literal('利用者が、幅 390 px の画面で、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {

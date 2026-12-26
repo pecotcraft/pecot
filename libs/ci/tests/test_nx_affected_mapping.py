@@ -393,6 +393,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/unique-titles.ts",
                 {
+                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-coordinator:test-skills",
                     "interface-spec:test-lib",
@@ -413,6 +414,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
+                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-actions:test-features",
                     "pecot-actions:test-features-github",
@@ -435,6 +437,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/verifies.ts",
                 {
+                    "interface-spec:test-features",
                     "interface-spec:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-workflow:test-mcp",
@@ -444,6 +447,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/attach.ts",
                 {
+                    "interface-spec:test-features",
                     "interface-spec:test-lib",
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-assets",

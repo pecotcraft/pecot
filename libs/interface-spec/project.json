@@ -132,8 +132,10 @@
         "{projectRoot}/src/infra/**/*",
         "{projectRoot}/src/links-repository.ts",
         "{projectRoot}/src/validate-repository.ts",
+        "{projectRoot}/src/eslint/**/*",
+        "{projectRoot}/src/vitest/**/*",
         "{projectRoot}/features/**/*",
-        "{projectRoot}/tests/fixtures/valid/**/*",
+        "{projectRoot}/tests/fixtures/**/*",
         "{projectRoot}/test-levels.txt",
         "{projectRoot}/package.json",
         "{projectRoot}/docs/**/*",
@@ -171,7 +173,7 @@
         "install"
       ],
       "metadata": {
-        "description": "features/ の Scenario をすべて Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの要件の表）と、外部インタフェースと画面の要件を確かめる。サイトの作成に Sphinx を動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。 画面のシナリオは、このリポの定義書のサイトを開発版として作成し、Chromium で全ページを開いて測定する。Chromium は pecot-visual と同じ playwright の版のものを使う。docs の target と同じく interface-spec requirements の出力を作成するので、要件の材料を inputs に置く。 テストレポートのシナリオは、一時の結果から test_report/generate.py でレポートを作成し、URL の tags で開く。"
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。コマンド・公開サイト・ESLint の規則・vitest のレポーターとヘルパーの要件を確かめる。サイトの作成に Sphinx を動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。 画面のシナリオは、このリポの定義書のサイトを開発版として作成し、Chromium で全ページを開いて測定する。Chromium は pecot-visual と同じ playwright の版のものを使う。docs の target と同じく interface-spec requirements の出力を作成するので、要件の材料を inputs に置く。 テストレポートのシナリオは、一時の結果から test_report/generate.py でレポートを作成し、URL の tags で開く。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",

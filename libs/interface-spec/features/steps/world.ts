@@ -45,6 +45,10 @@ export class RequirementsWorld extends World {
   openedPage = ''
   // 利用者がブラウザで開いたページごとの、表示の測定の結果
   measurements: readonly PageMeasurement[] = []
+  // 利用者が操作した後のページに表示されている内容
+  pageContents: PageContents = { headings: [], parameters: [], about: [], tableLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
+  // 検索の結果のリンクの先（URL）
+  searchResults: readonly string[] = []
   // テストレポートの一覧に表示されたテストの名前
   reportTitles: readonly string[] = []
 }
@@ -53,6 +57,7 @@ export class RequirementsWorld extends World {
 export interface PageMeasurement {
   readonly width: number
   readonly page: string
+  readonly contents: PageContents
   // ページ全体の横の幅（px）
   readonly scrollWidth: number
   // 目次を表示しないページは、本文の右端から外枠の内側の右端までの空白（px）。目次を表示するページは、目次の幅を負の値にする
@@ -115,4 +120,28 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
 export function literal(text: string): RegExp {
   // eslint-disable-next-line security/detect-non-literal-regexp -- 引数は step の文の定数
   return new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)}$`)
+}
+
+// 本文の 1 つの表の、スクロールの領域の状態
+export interface TableRegion {
+  readonly isWide: boolean
+  readonly isScrollable: boolean
+  readonly isFocusable: boolean
+  readonly name: string
+}
+
+// 開いた 1 つのページに表示されている内容
+export interface PageContents {
+  readonly headings: readonly string[]
+  readonly parameters: readonly string[]
+  readonly about: readonly string[]
+  // 本文の表のリンクの先（URL）
+  readonly tableLinks: readonly string[]
+  readonly headerLinks: readonly string[]
+  // 左側のメニューが画面の中にあるときの、メニューのリンクの先（URL）
+  readonly menuLinks: readonly string[]
+  readonly notice: string
+  readonly noticeLinks: readonly (readonly [string, string])[]
+  readonly footer: string
+  readonly tables: readonly TableRegion[]
 }

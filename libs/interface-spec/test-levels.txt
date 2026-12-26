@@ -6,7 +6,6 @@ component tests/definitions.test.ts
 component tests/diff.test.ts
 component tests/ears.test.ts
 component tests/explains.test.ts
-component tests/field-map.test.ts
 component tests/issues.test.ts
 component tests/load.test.ts
 component tests/outcome.test.ts
