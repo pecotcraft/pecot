@@ -24,3 +24,16 @@ Feature: 規模
       Then 結果の structuredContent の `output` が、キューの URL の一覧の先頭の 256 KiB になる
       Then 結果の structuredContent の `truncated` が true になる
       Then content の 1 つ目の text が、`max_items` と `starting_token` を指定して続きを取得する案内を含む
+
+  @req-pecot-tools-scale-002
+  Rule: pecot-tools は、同時に多くの呼び出しを受けても、すべてに応答する
+
+    @component-integration
+    Scenario: 10 件の呼び出しを同時に受けると、awscli の同時実行を最大 4 件に制限し、10 件すべての結果を返す
+      Given awscli が、すぐには応答を返さない
+      When クライアントが、次の入力の呼び出しを、同時に 10 件送る
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {}}
+        """
+      Then awscli が応答を返すまでの間、実行中の awscli は 4 件だけになる
+      Then awscli が応答を返すと、10 件すべての結果が返り、どの結果にも isError が無い

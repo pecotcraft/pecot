@@ -1,7 +1,7 @@
 Feature: 信頼性
 
   @req-pecot-tools-reliability-001
-  Rule: クライアントが呼び出しをキャンセルすると、pecot-tools は awscli のプロセスを終了させる
+  Rule: クライアントが aws_sso_login 以外の呼び出しをキャンセルすると、pecot-tools は awscli のプロセスを終了させる
 
     @system
     Scenario: protocolVersion が 2025-11-25 の接続で、awscli の実行中にキャンセルすると、awscli のプロセスが終了し、その後の呼び出しに応答する

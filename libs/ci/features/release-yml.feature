@@ -1,6 +1,6 @@
-Feature: release
+Feature: release.yml
 
-  @req-release-001
+  @req-release-yml-001
   Rule: release.yml は、開発者が完全な SHA で指定した main の commit からプラグインをリリースし、リリースのコミットを main に反映する
 
     @system-integration
@@ -33,7 +33,7 @@ Feature: release
       Then リリースのコミットを作成しなかったことが表示される
       And origin の main が変わらず、一時ブランチが削除される
 
-  @req-release-002
+  @req-release-yml-002
   Rule: release.yml の dry-run は、リリースの計画だけを作成し、main を変更しない
 
     @system-integration
@@ -46,7 +46,7 @@ Feature: release
       Then nx release が dry-run で実行され、その出力がログに表示される
       And origin の main が変わらず、一時ブランチも作成されない
 
-  @req-release-003
+  @req-release-yml-003
   Rule: リリースが途中で失敗すると、失敗として終了し、push 済みのリリースのコミットを削除しない
 
     @system-integration

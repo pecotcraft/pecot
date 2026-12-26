@@ -60,6 +60,7 @@ _EXPECTED_PROJECTS = {
     "pecot-tools",
     "pecot-visual",
     "pecot-workflow",
+    "repo-skills",
     "scenario-runs",
     "text-rules",
     "workflow-core",
