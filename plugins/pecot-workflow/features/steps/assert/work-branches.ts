@@ -94,7 +94,7 @@ Given(/^ブランチ `([\w/-]+)` をチェックアウトして push してあ�
 })
 
 // list_pull_requests の結果の 1 件を、読み取りの結果の名前で保存する
-function listPullRequest(world: World, number: string, head: string, base: string, state: Record<string, unknown>): void {
+function listPullRequest(world: World, number: string, head: string, base: string, state: Readonly<Record<string, unknown>>): void {
   const pullRequest = { number: Number(number), ...state, html_url: `https://ghes.example.com/acme/demo/pull/${number}`, head: branchEnd(head), base: branchEnd(base) }
   stateOf(world).names.set(`<#${number} の読み取りの結果>`, [pullRequest])
 }

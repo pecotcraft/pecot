@@ -138,31 +138,35 @@ function baseMismatch(base: string, expected: string, why: string): CheckProblem
   return { field: 'base', code: 'base-mismatch', message: `base must be ${expected} (given: ${base}): ${why}`, candidates: [expected] }
 }
 
+// スタックの記録の親ブランチを head に持つ PR。reads.pull_requests が無ければ、読み取りを案内する problem
+function lowerPullRequestOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, branch: string): PullRequestReadout | CheckProblem | undefined {
+  const read = input.reads?.pull_requests
+  return read === undefined ? unreadProblem('reads.pull_requests', `the head is stacked on ${branch}: read its PRs with list_pull_requests (owner ${input.owner}, repo ${input.repo}, head ${input.owner}:${branch}, state all) and pass its result as reads.pull_requests`) : pickLowerPullRequest(pullRequestsWithHead(output, read, branch))
+}
+
+// base が expected になる理由
+function baseReason(reading: BaseReading, lowerPullRequest: PullRequestReadout | undefined, expected: string, developBranch: string): string {
+  if (reading.kind === 'stacked') {
+    const { branch } = reading.record
+    return lowerPullRequest?.state === 'MERGED' ? `the PR of ${branch} is merged into ${expected}` : `the head is stacked on ${branch}, whose PR is open`
+  }
+  return expected === developBranch ? '.pecot-base records no stacked base for the head, so the PR goes to the develop branch' : `.pecot-base records ${expected} as the branch the work started from, with no stacked Issue`
+}
+
 // 記録が無いか、head が今のブランチでなければ、渡された base のまま見る（ほかの worktree のスタックを決められないため）
 function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, reading: BaseReading | undefined, developBranch: string): BaseCheck {
   const { base } = target
   if (reading === undefined) return { problems: [], lowerPullRequest: undefined }
-  if (reading.kind !== 'stacked') {
-    const problems = base === developBranch ? [] : [baseMismatch(base, developBranch, '.pecot-base records no stacked base for the head, so the PR goes to the develop branch')]
-    return { problems, lowerPullRequest: undefined }
-  }
-  const { branch } = reading.record
-  const read = input.reads?.pull_requests
-  if (read === undefined) {
-    const problem = unreadProblem('reads.pull_requests', `the head is stacked on ${branch}: read its PRs with list_pull_requests (owner ${input.owner}, repo ${input.repo}, head ${input.owner}:${branch}, state all) and pass its result as reads.pull_requests`)
-    return { problems: [problem], lowerPullRequest: undefined }
-  }
-  const lowerPullRequest = pickLowerPullRequest(pullRequestsWithHead(output, read, branch))
+  const lowerPullRequest = reading.kind === 'stacked' ? lowerPullRequestOf(output, input, reading.record.branch) : undefined
+  if (isProblem(lowerPullRequest)) return { problems: [lowerPullRequest], lowerPullRequest: undefined }
   const decision = decidePullRequestBase({ reading, base, developBranch, lowerPullRequest })
   if (decision.kind === 'stop') {
     const message = formatHinted(joinHinted(describeBaseStop(decision)))
-    const candidates = decision.reason === 'lower-open' ? [branch] : undefined
+    const candidates = decision.reason === 'lower-open' ? [decision.branch] : undefined
     return { problems: [{ field: 'base', code: 'base-mismatch', message, ...candidates !== undefined && { candidates } }], lowerPullRequest }
   }
-  const isMerged = lowerPullRequest?.state === 'MERGED'
-  const expected = isMerged ? developBranch : branch
-  const why = isMerged ? `the PR of ${branch} is merged` : `the head is stacked on ${branch}, whose PR is open`
-  return { problems: base === expected ? [] : [baseMismatch(base, expected, why)], lowerPullRequest }
+  const expected = decision.base
+  return { problems: base === expected ? [] : [baseMismatch(base, expected, baseReason(reading, lowerPullRequest, expected, developBranch))], lowerPullRequest }
 }
 
 interface FeatureCheck {
