@@ -19,6 +19,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-lib` / `test-features` |
 | `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-lib` / `test-features` |
 | `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-hooks` / `test-features` |
+| `.claude/skills` | このリポの開発だけで使用するスキルと、その要件の `.feature`（`features/`） | `repo-skills` | なし |
 | `libs/ci` | CI・リリース・テストレポート・公開サイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-repo` |
 | `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-lib` / `test-features` |
 

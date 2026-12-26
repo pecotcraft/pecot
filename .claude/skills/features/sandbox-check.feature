@@ -1,0 +1,16 @@
+Feature: sandbox-check
+
+  @req-sandbox-check-001
+  Rule: sandbox-check は、GitHub に書き込む変更を、マージの前に、テスト環境のリポとボードで確認する
+
+  @req-sandbox-check-002
+  Rule: sandbox-check は、確認のための Issue・PR・ブランチを、テスト環境のリポとボードだけに作成し、`pecotcraft/pecot` とそのボードには作成しない
+
+  @req-sandbox-check-003
+  Rule: sandbox-check は、テスト環境の設定が `pecotcraft/pecot` の設定と一致している状態でだけ、確認する。エージェントが修正できない設定の差異は、開発者に修正を依頼する
+
+  @req-sandbox-check-004
+  Rule: sandbox-check は、確認のために変更したテスト環境のワークフローと変数を、確認の後に元の内容に戻す
+
+  @req-sandbox-check-005
+  Rule: sandbox-check は、確認が完了すると、その確認で作成した PR と Issue を閉じ、ブランチと clone を削除する。ほかの Issue の確認で作成されたものは変更しない
