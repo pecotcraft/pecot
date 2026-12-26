@@ -66,18 +66,18 @@ use_git_author() {
     assert_output "false"
 }
 
-@test "共通の 4 引数を解釈し、共通でない引数は呼び出し側に回す" {
-    explains "\`mcp_publish_parse_arg\` のテストです。共通の 4 引数を解釈して変数に入れ、共通でない引数は 1 を返して呼び出し側に回すことを確認します。"
-    given_step "共通の 4 引数と、共通でない引数が 1 つある"
-    local common_args=(--version=1.2.3 --out-dir=/x/y --dry-run --skip-build) other_arg=--audit-record=x
+@test "共通の 5 引数を解釈し、共通でない引数は呼び出し側に回す" {
+    explains "\`mcp_publish_parse_arg\` のテストです。共通の 5 引数を解釈して変数に入れ、共通でない引数は 1 を返して呼び出し側に回すことを確認します。"
+    given_step "共通の 5 引数と、共通でない引数が 1 つある"
+    local common_args=(--version=1.2.3 --out-dir=/x/y --dry-run --skip-build --audit-record=/r.json) other_arg=--repo=o/n
     when_step "それぞれの引数を子 bash で順に解釈する"
     run_lib step_parse_args "${common_args[@]}"
     save_run common
     run_lib step_parse_arg_passthrough "$other_arg"
     save_run other
-    then_step "共通の 4 引数は変数に反映され、共通でない引数は呼び出し側に回る"
+    then_step "共通の 5 引数は変数に反映され、共通でない引数は呼び出し側に回る"
     load_run common
-    assert_output "1.2.3 /x/y true true"
+    assert_output "1.2.3 /x/y true true /r.json"
     load_run other
     assert_output "passthrough"
 }
@@ -85,12 +85,12 @@ use_git_author() {
 @test "未対応の引数は、引数名と固有の引数を示して exit 1 になる" {
     explains "\`mcp_publish_unknown_arg\` のテストです。未対応の引数を渡すと exit 1 になり、引数名と使用可能な引数の一覧が文に出ることを確認します。"
     given_step "未対応の引数と、固有の引数の一覧がある"
-    local unknown_arg=--repo=o/n own_args="|--audit-record=<path>"
+    local unknown_arg=--repo=o/n own_args="|--own=<path>"
     when_step "子 bash で、2 つを渡して関数を実行する"
     run_lib mcp_publish_unknown_arg "$unknown_arg" "$own_args"
     then_step "終了コード 1 で、引数名と使用可能な引数の一覧を示す"
     assert_failure 1
-    assert_output --partial "未対応の引数: --repo=o/n (使用可能: --version=<ver>|--out-dir=<dir>|--dry-run|--skip-build|--audit-record=<path>)"
+    assert_output --partial "未対応の引数: --repo=o/n (使用可能: --version=<ver>|--out-dir=<dir>|--dry-run|--skip-build|--audit-record=<path>|--own=<path>)"
 }
 
 @test "npm キャッシュの opt-in が無ければ通る" {
@@ -275,32 +275,86 @@ use_git_author() {
     assert_failure 7
 }
 
-@test "write_shrinkwrap が shrinkwrap を作り、npm にタイムアウト・再試行・キャッシュの引数を渡す" {
-    explains "\`mcp_publish_write_shrinkwrap\` のテストです。npm をスタブにして、shrinkwrap が作られ、opt-in の有無でキャッシュに関する引数が変わることを確認します。"
+@test "依存を同梱するとき、npm にタイムアウト・再試行・キャッシュの引数を渡し、lockfile を残さない" {
+    explains "\`mcp_publish_bundle_dependencies\` のテストです。npm をテストダブルにして、依存を install する引数が opt-in の有無で変わり、install の後に \`package-lock.json\` が削除されることを確認します。"
     local tmp="$BATS_TEST_TMPDIR" npm_args
-    given_step "引数を記録して package-lock.json を作る npm のスタブと、2 回分の出力先を用意する"
-    mkdir -p "$tmp/bin" "$tmp/sw-dist" "$tmp/sw-dist-2"
+    given_step "引数を記録して package-lock.json を作る npm のテストダブルと、2 回分の出力先を用意する"
+    mkdir -p "$tmp/bin" "$tmp/dist" "$tmp/dist-2"
     cat > "$tmp/bin/npm" << 'STUB_NPM'
 #!/bin/bash
 printf '%s\n' "$*" > "$NPM_STUB_LOG"
-echo '{"lockfileVersion":3}' > package-lock.json
+echo '{"lockfileVersion":3,"packages":{"":{"name":"x","version":"1.0.0"}}}' > package-lock.json
 STUB_NPM
     chmod +x "$tmp/bin/npm"
-    when_step "キャッシュの opt-in が無い場合と、ある場合で shrinkwrap の作成を順に実行する"
+    when_step "キャッシュの opt-in が無い場合と、ある場合で、依存の同梱を順に実行する"
     export NPM_STUB_LOG="$tmp/npm.log"
-    PATH="$tmp/bin:$PATH" run_lib step_write_shrinkwrap "" "$tmp/sw-dist"
+    PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "" "$tmp/dist"
     save_run first
     export NPM_STUB_LOG="$tmp/npm-2.log"
-    PATH="$tmp/bin:$PATH" run_lib step_write_shrinkwrap "$tmp/persist-cache" "$tmp/sw-dist-2"
-    then_step "shrinkwrap が作られ、npm にタイムアウトと再試行を渡し、opt-in があるときだけキャッシュの引数を渡す"
+    PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "$tmp/persist-cache" "$tmp/dist-2"
+    then_step "npm にタイムアウトと再試行を渡し、opt-in があるときだけキャッシュの引数を渡し、lockfile を残さない"
     load_run first
     assert_success
-    assert [ -f "$tmp/sw-dist/npm-shrinkwrap.json" ]
-    assert [ ! -f "$tmp/sw-dist/package-lock.json" ]
+    assert_output --partial "==> 配布ツリーの指紋: "
+    assert [ ! -f "$tmp/dist/package-lock.json" ]
     npm_args="$(read_output "$tmp/npm.log")"
     assert_regex "$npm_args" "--fetch-timeout=30000 --fetch-retries=1"
-    assert_regex "$npm_args" "install --package-lock-only --ignore-scripts"
+    assert_regex "$npm_args" "install --omit=dev --ignore-scripts"
     refute_regex "$npm_args" "--prefer-offline"
     npm_args="$(read_output "$tmp/npm-2.log")"
     assert_regex "$npm_args" "--cache=$tmp/persist-cache --prefer-offline"
+}
+
+@test "OS か CPU を限定する依存があると、依存を同梱せず、exit 1 で終了する" {
+    explains "\`mcp_publish_bundle_dependencies\` のテストです。解決した依存に \`os\` か \`cpu\` を限定するパッケージがある場合に、パッケージの名前を表示して終了コード 1 で終了することを確認します。"
+    local tmp="$BATS_TEST_TMPDIR"
+    given_step "os を限定する依存を package-lock.json に記録する npm のテストダブルがある"
+    mkdir -p "$tmp/bin" "$tmp/dist"
+    cat > "$tmp/bin/npm" << 'STUB_NPM'
+#!/bin/bash
+echo '{"lockfileVersion":3,"packages":{"":{"name":"x","version":"1.0.0"},"node_modules/native-only":{"version":"1.0.0","os":["linux"]}}}' > package-lock.json
+STUB_NPM
+    chmod +x "$tmp/bin/npm"
+    when_step "依存の同梱を実行する"
+    PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "" "$tmp/dist"
+    then_step "終了コード 1 で、限定する依存の名前を表示する"
+    assert_failure 1
+    assert_output --partial "ERROR: OS か CPU を限定する依存は同梱できません"
+    assert_output --partial "node_modules/native-only"
+}
+
+@test "監査記録の状態に応じて、続ける・dry-run だけ続ける・止まる" {
+    explains "\`mcp_publish_read_audit_record\` のテストです。記録が無い場合と、確認を省略した記録の本実行は終了コード 1 になり、確認を省略した記録の dry-run と、HEAD が一致する記録は続行することを確認します。"
+    local tmp="$BATS_TEST_TMPDIR" head
+    given_step "コミットが 1 つの git のリポと、確認を省略した記録・HEAD が一致する記録がある"
+    use_git_author
+    git init --quiet --initial-branch=main "$tmp/repo"
+    git -C "$tmp/repo" commit --quiet --allow-empty -m base
+    head="$(git -C "$tmp/repo" rev-parse HEAD)"
+    mkdir -p "$tmp/repo/libs/ci"
+    cp -a "$BATS_TEST_DIRNAME/../bin" "$tmp/repo/libs/ci/bin"
+    cp -a "$BATS_TEST_DIRNAME/../src" "$tmp/repo/libs/ci/src"
+    echo '{"skipped":true,"head":"'"$head"'"}' > "$tmp/skipped.json"
+    echo '{"head":"'"$head"'","dist":{"fingerprint":"abc","vulnerabilities":{"critical":0,"high":0}}}' > "$tmp/ok.json"
+    when_step "記録ごとに、本実行と dry-run で記録を読む"
+    run_lib step_read_audit_record "$tmp/repo" false "$tmp/missing.json"
+    save_run missing
+    run_lib step_read_audit_record "$tmp/repo" false "$tmp/skipped.json"
+    save_run skipped
+    run_lib step_read_audit_record "$tmp/repo" true "$tmp/skipped.json"
+    save_run skipped_dry
+    run_lib step_read_audit_record "$tmp/repo" false "$tmp/ok.json"
+    save_run ok
+    then_step "記録が無い場合と省略の本実行は止まり、省略の dry-run と一致する記録は続行する"
+    load_run missing
+    assert_failure 1
+    assert_output --partial "ERROR: 監査記録がありません"
+    load_run skipped
+    assert_failure 1
+    load_run skipped_dry
+    assert_success
+    assert_output --partial "true  "
+    load_run ok
+    assert_success
+    assert_output --partial "false abc $head"
 }

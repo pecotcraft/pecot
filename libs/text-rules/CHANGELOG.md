@@ -1,3 +1,21 @@
+## 0.3.0 (2026-12-26)
+
+### 🚀 Features
+
+- 文章の検査で、textlint-disable のコメントの範囲の違反を報告しないようにする。 ([#1599](https://github.com/pecotcraft/pecot/pull/1599), [#1367](https://github.com/pecotcraft/pecot/issues/1367))
+  コメントは、Markdown とコードのコメントに HTML コメントの形で記載する。
+  規則の名前を記載すると、その規則だけを無効にする。
+
+
+### 🩹 Fixes
+
+- `engines.node` と、ワークフローが導入する Node.js のバージョンを更新する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  脆弱性を修正した 24.24.0 以降の 24 系か、26.15.1 以降にする。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.18 (2026-12-24)
 
 ### 🩹 Fixes

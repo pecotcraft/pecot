@@ -5,7 +5,7 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/visual-mcp@7.0.0"
+        "@pecot/visual-mcp@8.0.0"
       ],
       "timeout": 1800000
     },

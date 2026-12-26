@@ -208,7 +208,8 @@
         "version": {
           "specifierSource": "version-plans",
           "updateDependents": "never",
-          "currentVersionResolver": "disk"
+          "currentVersionResolver": "disk",
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-workflow"
         },
         "changelog": {
           "file": "plugins/pecot-workflow/CHANGELOG.md",
@@ -225,7 +226,7 @@
           "specifierSource": "version-plans",
           "updateDependents": "never",
           "currentVersionResolver": "disk",
-          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/plugins/pecot-visual/cli/bin/audit-mcp-dist.sh\""
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-visual"
         },
         "changelog": {
           "file": "plugins/pecot-visual/CHANGELOG.md",
@@ -241,7 +242,8 @@
         "version": {
           "specifierSource": "version-plans",
           "updateDependents": "never",
-          "currentVersionResolver": "disk"
+          "currentVersionResolver": "disk",
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-tools"
         },
         "changelog": {
           "file": "plugins/pecot-tools/CHANGELOG.md",

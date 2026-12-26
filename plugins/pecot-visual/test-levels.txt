@@ -52,6 +52,5 @@ component hooks/tests/english-only.bats
 component hooks/tests/hooks-json.bats
 component-integration cli/tests/ci/
 component-integration cli/tests/release/
-system-integration cli/tests/release/audit-mcp-dist.bats
 system cli/tests/release/publish-mcp-dist.bats
 component cli/tests/ci/text-violation-guidance.bats

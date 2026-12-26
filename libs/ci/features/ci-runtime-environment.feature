@@ -28,10 +28,29 @@ Feature: 情報システム稼働環境
   Rule: MCP サーバの npm パッケージは、リポジトリのファイルを使用せずに、`npm install` だけで起動し、プラグインのすべてのツールを公開する
 
     @system-integration
-    Scenario: pecot-tools の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
-      Given リリースの処理で作成した pecot-tools の npm パッケージが、空のディレクトリに `npm install` でインストールされている
-      When クライアントが `node_modules/.bin/pecot-tools-mcp` を起動し、`tools/list` を呼び出す
+    Scenario Outline: <plugin> の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
+      Given リリースの処理で作成した <plugin> の npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/<plugin>-mcp` を起動し、`tools/list` を呼び出す
         """
-        node_modules/.bin/pecot-tools-mcp
+        node_modules/.bin/<plugin>-mcp
         """
-      Then pecot-tools のインタフェース定義書と同じ名前のツールが返る
+      Then <plugin> のインタフェース定義書と同じ名前のツールが返る
+
+      Examples:
+        | plugin         |
+        | pecot-tools    |
+        | pecot-workflow |
+        | pecot-visual   |
+
+  @req-ci-runtime-environment-003
+  Rule: MCP サーバの npm パッケージは、公開の時点で解決した依存のバージョンを、利用者の環境にインストールする
+
+    @system-integration
+    Scenario: npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されても、公開の時点のバージョンがインストールされる
+      Given リリースの処理で作成した pecot-tools の npm パッケージがある
+      And npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されている
+      When 利用者が、空のディレクトリで、npm 12 の `npm install` で npm パッケージをインストールする
+        """
+        npx --yes npm@12 install "$PACKAGE" --registry="$REGISTRY"
+        """
+      Then インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる

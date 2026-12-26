@@ -1,3 +1,75 @@
+# 8.0.0 (2026-12-26)
+
+### 🚀 Features
+
+- 文章の検査で、textlint-disable のコメントの範囲の違反を報告しないようにする。 ([#1599](https://github.com/pecotcraft/pecot/pull/1599), [#1367](https://github.com/pecotcraft/pecot/issues/1367))
+  コメントは、Markdown とコードのコメントに HTML コメントの形で記載する。
+  規則の名前を記載すると、その規則だけを無効にする。
+
+
+### 🩹 Fixes
+
+- MCP サーバの npm パッケージに依存のパッケージを同梱し、公開した時点のバージョンの依存をインストールする。 ([#1675](https://github.com/pecotcraft/pecot/pull/1675), [#1629](https://github.com/pecotcraft/pecot/issues/1629))
+  pecot-tools と pecot-workflow のリリースも、依存に high 以上の脆弱性があると中止する。
+
+- MCP サーバは、24.24.0 以降の 24 系か、26.15.1 以降の Node.js でだけ起動する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  古いバージョンでは起動しないので、Node.js を更新する（nvm では `nvm install 24.24.0`）。
+
+- `file_brief` が規約を取得できないときに、空のオブジェクトの代わりに、規約の取得に失敗した理由を通知する。 ([#1577](https://github.com/pecotcraft/pecot/pull/1577), [#1570](https://github.com/pecotcraft/pecot/issues/1570))
+  対象は、テーマの未リンク、参照の YAML とページのフロントマターの構文の誤りなど。
+
+- 配布物のテストが、MCP サーバのツール名を、インタフェース定義書と比べるように変更する。プラグインの動作は変わらない。 ([#1612](https://github.com/pecotcraft/pecot/pull/1612), [#1603](https://github.com/pecotcraft/pecot/issues/1603))
+- 開発用の target `eval-records` が読む、eval の実行の記録のパスを変更する。配布物の動作は変わらない。 ([#1613](https://github.com/pecotcraft/pecot/pull/1613), [#1604](https://github.com/pecotcraft/pecot/issues/1604))
+- MCP サーバのリリースの処理を確認するテストを、Rule とシナリオに置き換える。配布物の動作は変わらない。 ([#1619](https://github.com/pecotcraft/pecot/pull/1619), [#1362](https://github.com/pecotcraft/pecot/issues/1362))
+- リリース前の監査が読む古い版の依存の定義を、Dependabot が読み取らない名前のファイルに変更する。プラグインの動作は変わらない。 ([#1510](https://github.com/pecotcraft/pecot/pull/1510), [#1507](https://github.com/pecotcraft/pecot/issues/1507))
+- `drawio_create` の振る舞いの項目を定義書から削除し、同じ振る舞いをシナリオのテストで確認する。定義書のエラーの説明を、今の動作に合わせて修正する。プラグインの動作は変わらない。 ([#1527](https://github.com/pecotcraft/pecot/pull/1527), [#1301](https://github.com/pecotcraft/pecot/issues/1301))
+- `evidence_create` の振る舞いの項目を定義書から削除し、同じ振る舞いをシナリオのテストで確認する。プラグインの動作は変わらない。 ([#1519](https://github.com/pecotcraft/pecot/pull/1519), [#1303](https://github.com/pecotcraft/pecot/issues/1303))
+- レイアウトの規約の一部がエージェントに通知されない問題を修正する。 ([#1528](https://github.com/pecotcraft/pecot/pull/1528), [#1304](https://github.com/pecotcraft/pecot/issues/1304))
+  字下げの無い箇条書きと、行頭からのコメントの後の項目も通知する。
+  起動中に参照の YAML に追加した規約も、サーバを再起動せずに通知する。
+
+- `file_lint` は、重大度が `warn` の規則だけに違反したページでも、違反をエージェントに知らせる。 ([#1529](https://github.com/pecotcraft/pecot/pull/1529), [#1305](https://github.com/pecotcraft/pecot/issues/1305))
+- `file_validate` が、構文の誤りと、名前を変更した参照のディレクトリの違反を返すようにする。 ([#1537](https://github.com/pecotcraft/pecot/pull/1537), [#1306](https://github.com/pecotcraft/pecot/issues/1306))
+  Slidev のプロジェクトの参照の YAML で、テーマにある `includes` の参照先を違反としないようにする。
+
+- `slide_create` に `force` を指定したときに、`project_dir` の中のテーマを削除するバグを修正する。 ([#1554](https://github.com/pecotcraft/pecot/pull/1554), [#1309](https://github.com/pecotcraft/pecot/issues/1309))
+  `slide_create` のエラーに、対処の方法を記載する。
+
+- `slide_dev` は、テーマの指定を変更した後もプレビューの URL を変更しない。 ([#1540](https://github.com/pecotcraft/pecot/pull/1540), [#1310](https://github.com/pecotcraft/pecot/issues/1310))
+  使用中のポートを指定されても、起動中のプレビューを停止しない。
+  起動に失敗したときのエラーに、対処の方法を記載する。
+
+- `slide_lint` と `file_lint` は、frontmatter の YAML の誤りを違反として報告する。 ([#1558](https://github.com/pecotcraft/pecot/pull/1558), [#1311](https://github.com/pecotcraft/pecot/issues/1311))
+  `slides.md` の YAML の誤りで `theme` を読み取れないときは、`slides.md` の修正を案内する。
+  `slide_lint` のすべてのエラーに、対処の方法を記載する。
+
+- slide_page が、仕様の includes を 1 行の配列で書くと共通の仕様を返さない問題と、 ([#1593](https://github.com/pecotcraft/pecot/pull/1593), [#1312](https://github.com/pecotcraft/pecot/issues/1312))
+  見本を `|-` で書くか pages/ が無いと失敗する問題を修正した。
+  dir の誤りと書き込みの失敗に、対処の方法を返す。
+
+- レイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと対処の方法をエラーで返す。 ([#1596](https://github.com/pecotcraft/pecot/pull/1596), [#1314](https://github.com/pecotcraft/pecot/issues/1314))
+  `slide_theme` は、存在しない `dir` を `dir-not-found` のエラーにする。結果の `lint` は削除する。
+
+### ⚠️  Breaking Changes
+
+- `slide_sync` から、引数 `theme`・`node_modules_only` と、テーマを参照する形への移行を削除する。 ([#1594](https://github.com/pecotcraft/pecot/pull/1594), [#1313](https://github.com/pecotcraft/pecot/issues/1313))
+  テーマを参照していないプロジェクトは、`package.json` の依存と `slides.md` の `theme` にテーマを書く。
+  同じ名前のレイアウトは、プロジェクトのものが優先される。
+
+- slide_convert の引数 theme・spacing_json_path・href_json_path を削除する。指定しても無視する。 ([#1539](https://github.com/pecotcraft/pecot/pull/1539), [#1308](https://github.com/pecotcraft/pecot/issues/1308))
+  テーマは Slidev のプロジェクトで指定する。public/ の画像かテーマのファイルを変更すると、全スライドを再変換する。
+
+- ツール `runtime_setup` を削除する。スライドと図のツールは、必要なソフトウェアを初めて使うときに自動でインストールする。 ([#1541](https://github.com/pecotcraft/pecot/pull/1541), [#1538](https://github.com/pecotcraft/pecot/issues/1538))
+  Google Chrome か Microsoft Edge があれば、描画に使用する。
+
+- ツールの結果の値を変更する。drawio_create の theme.source の talk-dir は project にする。 ([#1582](https://github.com/pecotcraft/pecot/pull/1582), [#1542](https://github.com/pecotcraft/pecot/issues/1542))
+  kind の not-talk-dir は not-slidev-project、talk-dir-not-found は project-not-found にする。
+  既存の vite.config.ts は、次の slide_sync などでコメントを更新する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 7.0.0 (2026-12-24)
 
 ### 🚀 Features

@@ -122,12 +122,13 @@ const NX_RELEASE_PROJECT = 'pecot-workflow'
 // nx release が読む設定。このリポの nx.json と project.json から、pecot-workflow の分だけを写す。GitHub の Release は作らない
 function writeReleaseWorkspace(repository: string): void {
   // eslint-disable-next-line no-restricted-syntax -- このリポの nx.json の形を読む
-  const nx = JSON.parse(readFileSync(path.join(REPO_ROOT, 'nx.json'), 'utf8')) as { readonly release: { readonly groups: Readonly<Record<string, { readonly changelog: object }>> } }
+  const nx = JSON.parse(readFileSync(path.join(REPO_ROOT, 'nx.json'), 'utf8')) as { readonly release: { readonly groups: Readonly<Record<string, { readonly version: object, readonly changelog: object }>> } }
   // eslint-disable-next-line no-restricted-syntax -- このリポの project.json の形を読む
   const project = JSON.parse(readFileSync(path.join(REPO_ROOT, 'plugins', NX_RELEASE_PROJECT, 'project.json'), 'utf8')) as { readonly release: object }
   const group = new Map(Object.entries(nx.release.groups)).get(NX_RELEASE_PROJECT)
   if (group === undefined) throw new Error(`nx.json の release.groups に ${NX_RELEASE_PROJECT} がありません`)
-  const release = { ...nx.release, groups: { [NX_RELEASE_PROJECT]: { ...group, changelog: { ...group.changelog, createRelease: false } } } }
+  // 脆弱性の確認は、このシナリオの対象でないので、何もしないコマンドに置き換える
+  const release = { ...nx.release, groups: { [NX_RELEASE_PROJECT]: { ...group, version: { ...group.version, groupPreVersionCommand: 'true' }, changelog: { ...group.changelog, createRelease: false } } } }
   write(path.join(repository, 'nx.json'), JSON.stringify({ release }))
   write(path.join(repository, 'package.json'), JSON.stringify({ name: 'release-fixture', version: '0.0.0', private: true }))
   // 公開する対象が 1 つも無いと nx release が失敗するので、何もしない target を持たせる

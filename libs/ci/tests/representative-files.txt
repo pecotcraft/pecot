@@ -126,4 +126,8 @@ plugins/pecot-workflow/features/support/mocks/github/_server.md
 actions/board-sync/dist/index.mjs
 libs/actions/project.json
 libs/actions/bin/clean-distribution.ts
+libs/actions/bin/issue-surface-extract.ts
+plugins/pecot-workflow/cli/workflows/pecot-review.yml
+libs/actions/bin/sync-plugin-templates.ts
+libs/actions/interface/generated.json
 actions/github-ops/dist/index.mjs

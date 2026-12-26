@@ -1,0 +1,121 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- Scenario の一時ディレクトリと、このリポの固定のファイルだけを読み書きする */
+// 開発者向けのコマンド（libs/actions/bin/）を、リポジトリと同じ配置の一時ディレクトリで実行する。
+// コマンドは自分のファイルの場所からリポジトリのルートを決定するので、コマンドのファイルを一時ディレクトリへ写して起動する。
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { z } from 'zod'
+
+const REPOSITORY = path.resolve(import.meta.dirname, '../../../..')
+const PROJECT = 'libs/actions'
+const SCHEMA_STUB = path.join(import.meta.dirname, 'schema-stub.mjs')
+
+const PACKAGE = z.looseObject({ scripts: z.record(z.string(), z.string()) })
+const TARGET = z.looseObject({ options: z.looseObject({ command: z.string().optional(), cwd: z.string().optional() }).optional() })
+const TARGETS = z.looseObject({ targets: z.record(z.string(), TARGET) })
+
+// 一時ディレクトリへ写すファイルとディレクトリ。コマンドが読み書きするものだけにする
+const COPIED = [
+  'actions',
+  '.github/workflows',
+  'plugins/pecot-workflow/cli/workflows',
+  'plugins/pecot-workflow/interface/github-issue-surface.json',
+  'libs/ci/src/sandbox-ops.yml',
+  `${PROJECT}/bin`,
+  `${PROJECT}/interface`,
+  `${PROJECT}/package.json`,
+  `${PROJECT}/tsconfig.json`,
+]
+
+// 一時ディレクトリからリンクするディレクトリ。コマンドが import するソースと依存
+const LINKED = ['node_modules', `${PROJECT}/node_modules`, `${PROJECT}/src`, 'libs/interface-spec', 'libs/workflow-core']
+
+export interface CommandResult {
+  readonly status: number | null
+  readonly output: string
+}
+
+export function repositoryFile(relative: string): string {
+  return path.join(REPOSITORY, relative)
+}
+
+/**
+リポジトリと同じ配置の一時ディレクトリを作成し、そのパスを返す。dist は写さない
+*/
+export function createTree(): string {
+  const tree = mkdtempSync(path.join(os.tmpdir(), 'pecot-developer-commands-'))
+  for (const relative of COPIED) {
+    const target = path.join(tree, relative)
+    mkdirSync(path.dirname(target), { recursive: true })
+    cpSync(repositoryFile(relative), target, { recursive: true, filter: source => path.basename(source) !== 'dist' })
+  }
+  for (const relative of LINKED) {
+    const target = path.join(tree, relative)
+    mkdirSync(path.dirname(target), { recursive: true })
+    symlinkSync(repositoryFile(relative), target)
+  }
+  return tree
+}
+
+function scriptOf(name: string): string {
+  const content: unknown = JSON.parse(readFileSync(repositoryFile(`${PROJECT}/package.json`), 'utf8'))
+  const script = Object.entries(PACKAGE.parse(content).scripts).find(([key]) => key === name)?.[1]
+  if (script === undefined) throw new Error(`package.json に、script の ${name} がありません`)
+  return script
+}
+
+function targetOf(name: string): { readonly command: string, readonly cwd: string } {
+  const content: unknown = JSON.parse(readFileSync(repositoryFile(`${PROJECT}/project.json`), 'utf8'))
+  const options = Object.entries(TARGETS.parse(content).targets).find(([target]) => target === name)?.[1].options
+  if (options?.command === undefined || options.cwd === undefined) throw new Error(`project.json に、target の ${name} の command と cwd がありません`)
+  return { command: options.command, cwd: options.cwd }
+}
+
+// 開発者が実行するコマンドの行から、一時ディレクトリで実行する sh のコマンドと作業ディレクトリを決定する
+function resolve(line: string): { readonly command: string, readonly cwd: string } {
+  const scriptPrefix = 'pnpm --dir libs/actions run '
+  if (line.startsWith(scriptPrefix)) {
+    const [name = '', ...rest] = line.slice(scriptPrefix.length).split(' ')
+    const body = scriptOf(name)
+    if (!body.startsWith('tsx ')) throw new Error(`script の ${name} が tsx で始まりません: ${body}`)
+    return { command: ['node --import tsx', body.slice('tsx '.length), ...rest].join(' '), cwd: PROJECT }
+  }
+  const direct = /^pnpm --dir libs\/actions exec tsx (.+)$/v.exec(line)
+  if (direct !== null) return { command: `node --import tsx ${direct[1] ?? ''}`, cwd: PROJECT }
+  const target = /^pnpm exec nx run pecot-actions:([\w\-]+)$/v.exec(line)
+  if (target !== null) return targetOf(target[1] ?? '')
+  throw new Error(`実行の方法が決まっていないコマンドです: ${line}`)
+}
+
+/**
+開発者が実行するコマンドの行を、一時ディレクトリで実行する。schemaStub を指定すると、GitHub の公開スキーマの取得先をテストダブルに置き換える
+*/
+export function runCommand(tree: string, line: string, schemaStub?: string): CommandResult {
+  const { command, cwd } = resolve(line.trim())
+  const environment: Record<string, string | undefined> = { ...process.env }
+  if (schemaStub !== undefined) {
+    environment['NODE_OPTIONS'] = schemaStubOption(schemaStub)
+  }
+  const run = spawnSync('sh', ['-c', command], { cwd: path.join(tree, cwd), env: environment, encoding: 'utf8' })
+  return { status: run.status, output: `${run.stdout}${run.stderr}` }
+}
+
+/**
+ディレクトリの .yml の名前と内容
+*/
+export function workflowsOf(directory: string): ReadonlyMap<string, string> {
+  const names = readdirSync(directory).filter(name => name.endsWith('.yml')).toSorted((a, b) => a.localeCompare(b))
+  return new Map(names.map(name => [name, readFileSync(path.join(directory, name), 'utf8')]))
+}
+
+/**
+GitHub の公開スキーマの取得先を、file の内容を返すテストダブルに置き換える NODE_OPTIONS の値
+*/
+export function schemaStubOption(file: string): string {
+  const url = pathToFileURL(SCHEMA_STUB)
+  url.searchParams.set('file', file)
+  return `--import ${url.href}`
+}

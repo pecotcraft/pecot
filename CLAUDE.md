@@ -43,7 +43,10 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする target で、テストを実行しない
 - CI と hook は、テストスイートの名前を列挙して `nx affected` で要求する。名前は、`.githooks/src/nx-lanes.sh` が project.json から集める
 - lint は pecot-visual・pecot-workflow・nx-release が `lint-*` の target に分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
-  - pecot-actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
+  - pecot-actions は `lint` に加えて `lint-dist`・`lint-workflows`・`lint-interface` を持つ
+    - `lint-dist` は、commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
+    - `lint-workflows` は、pecot-workflow が利用者に配布する写しが、`actions/workflows/` のワークフローと同じかを確かめる
+    - `lint-interface` は、`libs/actions/interface/generated.json` が、`action.yml` から作成し直したものと同じかを確かめる
 - `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提
