@@ -32,4 +32,18 @@ export const readSlidevHasNextFn = `() => {
   if (!nav || typeof nav.hasNext !== 'boolean') return null;
   return nav.hasNext;
 }`
+
+// 発表者ノートのあるスライドの番号を返す。build 済みのページにあるのはノートの HTML だけで、原文は空になる。
+export const readSlidevNotedSlidesFn = `() => {
+  const app = document.getElementById('app');
+  const provides = app && app.__vue_app__ && app.__vue_app__._context
+    ? app.__vue_app__._context.provides
+    : null;
+  const context = provides ? provides['$$slidev-context'] : null;
+  const slides = context && context.nav ? context.nav.slides : null;
+  if (!Array.isArray(slides)) return null;
+  return slides
+    .filter(route => route.meta && route.meta.slide && route.meta.slide.noteHTML)
+    .map(route => route.no);
+}`
 /* eslint-enable unicorn/name-replacements */

@@ -48,6 +48,7 @@ import type { FontPolicy } from '../../domain/pptx-ooxml/font-policy.js'
 import { readThemeDeclaration } from '../../domain/slidev-theme/declaration.js'
 import type { ResolvedThemeDeclaration, ThemeDeclarationResult } from '../../domain/slidev-theme/declaration.js'
 import { sanitizeFilename } from '../../domain/slidev-to-pptx/slides-title.js'
+import { slideNumberOfStepIndex } from '../../domain/slidev-to-pptx/step-index.js'
 import { createDiagnostics } from '../../diagnostics.js'
 import { readSlidesTitleFromFile } from '../../infra/slidev-to-pptx/slides-title-reader.js'
 import { ChildProcessSlidevRunner } from '../../infra/slidev-to-pptx/runner.js'
@@ -98,6 +99,7 @@ interface ChainOptions {
   `p:timing` を落とし、装飾 CSS animation 由来のクリック待ちを消す。
   */
   readonly keepTimingSteps: ReadonlySet<number>
+  readonly speakerNotes: ReadonlyMap<number, string>
   readonly transitionType: TransitionType
   readonly transitionDurationMs: number
   readonly morphOption?: MorphOption
@@ -554,6 +556,7 @@ export async function runSlideConvert(
       spacingMap,
       hrefMap,
       keepTimingSteps,
+      speakerNotes: pipelineResult.speakerNotes ?? new Map<number, string>(),
       transitionType: options.transitionType ?? 'fade',
       transitionDurationMs: options.transitionDurationMs ?? 500,
       ...(options.morphOption !== undefined && { morphOption: options.morphOption }),
@@ -813,7 +816,7 @@ async function mergeSingleSlidePptxesTo(
   dependencies: SlideConvertDependencies,
 ): Promise<MergeOutcome> {
   const slidesDirectory = path.join(stagingDirectory, 'slides')
-  const { inputs, originalSlideNumbers } = await loadSingleSlidePptxes(slidesDirectory, dependencies.archive)
+  const { inputs, originalSlideNumbers } = await loadSingleSlidePptxes(slidesDirectory, dependencies.archive, chainOptions.speakerNotes)
   if (inputs.length === 0) {
     throw new SlideConvertRuntimeError(
       `pptx convert reported success but no slide-<N>.pptx exists in ${slidesDirectory}`,
@@ -989,6 +992,7 @@ staging/slides/ 内の slide-<N>.pptx を読み込む。
 async function loadSingleSlidePptxes(
   slidesDirectory: string,
   archive: PptxArchive,
+  speakerNotes: ReadonlyMap<number, string>,
 ): Promise<{ readonly inputs: readonly MergeInput[], readonly originalSlideNumbers: readonly number[] }> {
   let entries: string[]
   try {
@@ -1018,7 +1022,8 @@ async function loadSingleSlidePptxes(
       for await (const entry of reader.entries()) {
         files.set(entry.part, await entry.read())
       }
-      inputs.push({ slideNumber: index + 1, files })
+      const notes = speakerNotes.get(slideNumberOfStepIndex(target.slideNumber))
+      inputs.push({ slideNumber: index + 1, files, ...(notes !== undefined && { notes }) })
       originalSlideNumbers.push(target.slideNumber)
     }
     finally {

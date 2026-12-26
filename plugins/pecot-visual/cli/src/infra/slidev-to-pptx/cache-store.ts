@@ -369,7 +369,7 @@ function isDeckLoader(value: unknown): value is typeof load {
   return typeof value === 'function'
 }
 
-const slidevParserLoad = memoizeAsync(async (): Promise<typeof load> => {
+export const slidevParserLoad = memoizeAsync(async (): Promise<typeof load> => {
   const entry = resolveDependency('@slidev/parser/fs', import.meta.url)
   if (entry === undefined) {
     throw new Error(`cannot resolve @slidev/parser; ${DEPENDENCY_RECOVERY_HINT}`)

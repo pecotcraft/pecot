@@ -17,4 +17,5 @@ export const NS_POWERPOINT_2015_09 = 'http://schemas.microsoft.com/office/powerp
 
 export const REL_TYPE_SLIDE = `${NS_OFFICE_RELATIONSHIPS}/slide`
 export const REL_TYPE_FONT = `${NS_OFFICE_RELATIONSHIPS}/font`
+export const REL_TYPE_NOTES_SLIDE = `${NS_OFFICE_RELATIONSHIPS}/notesSlide`
 export const REL_TYPE_HYPERLINK = `${NS_OFFICE_RELATIONSHIPS}/hyperlink`
