@@ -158,6 +158,10 @@ export interface AllowlistEntry {
   出力が上限を超えたときの案内。`pagination` が `max-items` のエントリは、共通の案内を使うので宣言しない。
   */
   readonly truncationAdvice?: TruncationAdvice
+  /**
+  出力に Lambda の環境変数があり、その値を置き換えるか。
+  */
+  readonly redactsEnvironmentValues?: boolean
 }
 
 /**
@@ -245,6 +249,7 @@ export const LAMBDA_LIST_FUNCTIONS: AllowlistEntry = {
   jsonOutput: true,
   pagination: 'max-items',
   inputs: [...MAX_ITEMS_INPUTS],
+  redactsEnvironmentValues: true,
 }
 
 export const LAMBDA_GET_FUNCTION_CONFIGURATION: AllowlistEntry = {
@@ -258,6 +263,7 @@ export const LAMBDA_GET_FUNCTION_CONFIGURATION: AllowlistEntry = {
     { name: 'function_name', kind: 'string', required: true, awsFlag: '--function-name' },
     { name: 'qualifier', kind: 'string', required: false, awsFlag: '--qualifier' },
   ],
+  redactsEnvironmentValues: true,
   truncationAdvice: NO_NARROWING_INPUT,
 }
 

@@ -71,7 +71,8 @@ export function logsTools(options: Readonly<ToolOptions> = {}): readonly ToolDef
     allowlistedTool({
       entry: LOGS_GET_LOG_EVENTS,
       title: 'Get log events',
-      description: 'Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token',
+      description: 'Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token'
+        + '. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]',
       inputSchema: z.object({
         log_group_name: z.string().describe('Target log group name'),
         log_stream_name: z.string().describe('Target log stream name'),
@@ -88,7 +89,8 @@ export function logsTools(options: Readonly<ToolOptions> = {}): readonly ToolDef
     allowlistedTool({
       entry: LOGS_FILTER_LOG_EVENTS,
       title: 'Search log events',
-      description: 'Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together',
+      description: 'Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together'
+        + '. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]',
       inputSchema: z.object({
         log_group_name: z.string().describe('Target log group name'),
         log_stream_names: LOG_STREAM_NAMES_INPUT,

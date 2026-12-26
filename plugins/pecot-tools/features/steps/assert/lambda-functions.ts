@@ -114,6 +114,10 @@ Then(/^結果の structuredContent の `output` に、`(\w+)` が含まれる$/,
   assert.ok(String(structuredValue(this, 'output')).includes(expected))
 })
 
-Then(/^結果の content と structuredContent のどちらにも、`([^`]+)`(?: と `([^`]+)`)? が含まれない$/, function (this: AssertWorld, first: string, second: string | null) {
-  assertNotReturned(this, second === null ? [first] : [first, second])
+Then(/^結果の content と structuredContent のどちらにも、`([^`]+)` が含まれない$/, function (this: AssertWorld, value: string) {
+  assertNotReturned(this, [value])
+})
+
+Then(/^結果の content と structuredContent のどちらにも、`([^`]+)` と `([^`]+)` が含まれない$/, function (this: AssertWorld, first: string, second: string) {
+  assertNotReturned(this, [first, second])
 })

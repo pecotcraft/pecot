@@ -40,7 +40,7 @@ const FUNCTION_CONFIGURATION_RESPONSE: ResponseShape = {
   Version: z.string().describe(describeConfig('Function version')),
   VpcConfig: awsObject(describeConfig('VpcConfigResponse object')),
   DeadLetterConfig: awsObject(describeConfig('DeadLetterConfig object')),
-  Environment: awsObject(describeConfig('EnvironmentResponse object with the environment variables')),
+  Environment: awsObject(describeConfig('EnvironmentResponse object with the environment variables. Their values are replaced with [redacted]')),
   KMSKeyArn: z.string().describe(describeConfig('KMS key ARN')),
   TracingConfig: awsObject(describeConfig('TracingConfigResponse object')),
   MasterArn: z.string().describe(describeConfig('ARN of the main function of a Lambda@Edge function')),
@@ -74,16 +74,16 @@ export function lambdaTools(options: Readonly<ToolOptions> = {}): readonly ToolD
     allowlistedTool({
       entry: LAMBDA_LIST_FUNCTIONS,
       title: 'List Lambda functions',
-      description: 'Lists Lambda functions in the region. For many functions, split with max_items and starting_token',
+      description: 'Lists Lambda functions in the region. For many functions, split with max_items and starting_token. Environment variable values are replaced with [redacted]',
       inputSchema: z.object({ ...MAX_ITEMS_PAGINATION_SHAPE, ...COMMON_INPUT_SHAPE }),
       responseShape: {
-        Functions: awsObjects('FunctionConfiguration objects of the Lambda ListFunctions response'),
+        Functions: awsObjects('FunctionConfiguration objects of the Lambda ListFunctions response. Environment variable values are replaced with [redacted]'),
       },
     }, options),
     allowlistedTool({
       entry: LAMBDA_GET_FUNCTION_CONFIGURATION,
       title: 'Get Lambda function config',
-      description: 'Returns the configuration of one function (runtime, handler, environment variables, timeout, etc.)',
+      description: 'Returns the configuration of one function (runtime, handler, environment variable names, timeout, etc.). Environment variable values are replaced with [redacted]',
       inputSchema: z.object({
         function_name: z.string().describe('Function name, partial ARN, or full ARN'),
         qualifier: z.string().optional().describe('Version number or alias name. If omitted, $LATEST'),

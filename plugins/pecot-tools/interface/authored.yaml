@@ -465,6 +465,7 @@ entries:
     constraints: []
     details:
       - 'Lambda の関数 1 つの設定を返します。`qualifier` を渡すと、そのバージョンかエイリアスの設定を返します。'
+      - '環境変数は名前だけを返し、値を `[redacted]` に置き換えます。'
     stdin: none
     output:
       format: none
@@ -478,7 +479,7 @@ entries:
         DeadLetterConfig: 'デッドレターキューの設定です。'
         Description: '関数の説明です。'
         DurableConfig: '永続実行の設定です。'
-        Environment: '環境変数の設定です。'
+        Environment: '環境変数の設定です。値は `[redacted]` に置き換えます。'
         EphemeralStorage: '一時領域（`/tmp`）の大きさの設定です。'
         FileSystemConfigs: '接続したファイルシステムの設定の配列です。'
         FunctionArn: '関数の ARN です。'
@@ -640,12 +641,13 @@ entries:
       - 'リージョンの Lambda の関数を一覧にします。`max_items` を省略すると、すべての関数を返します。'
       - '`max_items` を指定し、返していない関数が残っているときだけ、`nextToken` を返します。'
       - '出力が 256 KiB を超えると、出力の先頭だけを `output` で返します。このときは、`max_items` で件数を制限します。'
+      - '環境変数は名前だけを返し、値を `[redacted]` に置き換えます。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        Functions: '関数の設定の配列です。'
+        Functions: '関数の設定の配列です。環境変数の値は `[redacted]` に置き換えます。'
         NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
         nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
@@ -854,6 +856,7 @@ entries:
           - log_stream_name_prefix
     details:
       - ロググループのイベントを、フィルタパターンで検索します。全部のストリームか、選んだストリームが対象です。
+      - 'ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の資格情報だけです。'
     stdin: none
     output:
       format: none
@@ -929,6 +932,7 @@ entries:
       - 'ログストリーム 1 つのイベントを返します。API のページ送りのトークンは、結果の最上位に入ります。'
       - '新しいイベントを取得するには、応答の `nextForwardToken` を `next_token` に指定し、`start_from_head` を `true` にします。'
       - '古いイベントを取得するには、応答の `nextBackwardToken` を `next_token` に指定します。'
+      - 'ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の資格情報だけです。'
     stdin: none
     output:
       format: none

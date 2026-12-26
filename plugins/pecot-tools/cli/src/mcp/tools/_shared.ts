@@ -15,7 +15,7 @@ import {
 } from '../../domain/allowlist.js'
 import { buildArguments, validateInput, type CommonOptions } from '../../domain/arguments.js'
 import { classifyFailure } from '../../domain/failure.js'
-import { redactSecrets } from '../../domain/redact.js'
+import { redactEnvironmentValues, redactSecrets } from '../../domain/redact.js'
 import { ensureAwscli, OUTPUT_LIMIT_BYTES, runAwscli, type SpawnResult } from '../../infra/awscli.js'
 import type { LoginRegistry } from '../../infra/sso/login-registry.js'
 import { standardOutputSchema, toolOutputSchema, type SuccessRequired } from '../output-schema.js'
@@ -355,7 +355,9 @@ export async function executeAllowlisted(
     }
   }
 
-  const limited = limitOutput(redactSecrets(result.stdout))
+  // redactSecrets は JSON の `\"` の `\` まで置き換えるので、先に実行すると環境変数の値の後ろの部分が残る。
+  const stdout = entry.redactsEnvironmentValues === true ? redactEnvironmentValues(result.stdout) : result.stdout
+  const limited = limitOutput(redactSecrets(stdout))
   if (limited.truncated) {
     return {
       ok: true,

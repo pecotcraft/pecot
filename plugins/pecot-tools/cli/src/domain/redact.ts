@@ -39,3 +39,26 @@ export function redactSecrets(text: string): string {
   }
   return redacted
 }
+
+/**
+JSON のキー `Variables` の object。値の途中で終わる出力にも一致する。
+
+JSON の文字列の中の引用符は `\"` になるので、文字列の値の中にある同じ形には一致しない。
+*/
+// eslint-disable-next-line security/detect-unsafe-regex -- 選択肢の先頭の文字は重ならず、backtracking しない
+const ENVIRONMENT_VARIABLES = /"Variables"\s*:\s*\{(?:[^"}]|"(?:[^"\\]|\\.)*(?:"|\\?$))*/g
+
+/**
+ENVIRONMENT_VARIABLES の中の、名前と値の組。
+*/
+const ENVIRONMENT_VARIABLE = /("(?:[^"\\]|\\.)*"\s*:\s*)"(?:[^"\\]|\\.)*(?:"|\\?$)/g
+
+/**
+Lambda の環境変数の値を [redacted] に置き換え、名前は残す。
+
+JSON を解析しないのは、awscli の出力を捕捉の上限で切ると、JSON として解析できなくなるため。
+*/
+export function redactEnvironmentValues(text: string): string {
+  return text.replaceAll(ENVIRONMENT_VARIABLES, variables =>
+    variables.replaceAll(ENVIRONMENT_VARIABLE, (_match, name: string) => `${name}"${REDACTED}"`))
+}
