@@ -724,6 +724,30 @@ test("github-actions の PR は plan を作らず、「どの package にも当�
   });
 });
 
+test("root の uv.lock を更新する PR は plan を作らず、「どの package にも当たらない」に数える", async () => {
+  await explains("リポジトリのルートの `uv.lock` を更新する PR を扱う `main` のテストです。plan を作成せず、集計の「どの package にも当たらない」に数えることを確認します。");
+  const { dir } = givenStepSync("root の uv.lock を更新する PR の commit を持つ一時のリポがある", () => {
+    const dir = makeRepo();
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0"), "uv.lock": "version = 1\n" }, "chore: init");
+    commit(
+      dir,
+      { "uv.lock": "version = 1\nrevision = 2\n" },
+      `build(repo): bump ruff from 0.17.2 to 0.17.3 (#65)\n\n${dependabotBody("ruff", "0.17.3", "direct:development", "0.17.2")}\n`,
+    );
+    return { dir };
+  });
+  const result = await whenStep("PR を通す", () => runPr(dir, 65));
+  thenStepSync("作られた plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), []);
+    const summary = summaryOf(result.lines);
+    assert.equal(summary["作った plan ファイル"], 0);
+    assert.equal(summary["作らなかった dependabot の PR（開発用）"], 0);
+    assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 1);
+  });
+});
+
 const indirectBody = dependabotBody("c", "3.0.0", "indirect", "2.0.0");
 
 test("parse できない lock の indirect は、原因を出してコード 1 で終わる", async () => {
