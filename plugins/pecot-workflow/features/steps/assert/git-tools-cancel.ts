@@ -36,6 +36,8 @@ interface State {
   connection: Connection | undefined
   pending: Pending | undefined
   isPinged: boolean
+  isListed: boolean
+  isServerGone: boolean
   readonly answered: (number | string)[]
 }
 
@@ -44,7 +46,7 @@ const STATES = new WeakMap<World, State>()
 function stateOf(world: World): State {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: State = { sandbox: undefined, connection: undefined, pending: undefined, isPinged: false, answered: [] }
+  const created: State = { sandbox: undefined, connection: undefined, pending: undefined, isPinged: false, isListed: false, isServerGone: false, answered: [] }
   STATES.set(world, created)
   return created
 }
@@ -187,8 +189,9 @@ Given('MCP のクライアントが protocolVersion が {int}-{int}-{int} の接
   })
   const state = stateOf(this)
   state.sandbox = sandbox
-  state.connection = await connect(this, sandbox, sandbox.repositoryDirectory, { versionNegotiation: { mode: 'legacy' } })
   const expected = [year, String(month).padStart(2, '0'), String(Math.abs(day)).padStart(2, '0')].join('-')
+  // ping のある 2025-11-25 は、古い版の交渉でつなぐ
+  state.connection = await connect(this, sandbox, sandbox.repositoryDirectory, { versionNegotiation: { mode: expected === '2025-11-25' ? 'legacy' : { pin: expected } } })
   const negotiated = state.connection.client.getNegotiatedProtocolVersion()
   if (negotiated !== expected) throw new Error(`protocolVersion が ${expected} でない: ${String(negotiated)}`)
 })
@@ -217,6 +220,21 @@ When('クライアントが同じ接続で ping を送る', async function (this
   state.isPinged = await didSucceed(connection.client.ping({ timeout: GONE_MILLISECONDS }))
 })
 
+When('クライアントが同じ接続で `tools\\/list` を送る', async function (this: World, input: string) {
+  const { connection, state } = prepared(this)
+  if (input.trim() !== '{"method": "tools/list"}') throw new Error(`tools/list でない入力: ${input}`)
+  state.isListed = await didSucceed(connection.client.listTools(undefined, { timeout: GONE_MILLISECONDS }))
+})
+
+When('ホストが、サーバとの接続を閉じる', async function (this: World, input: string) {
+  const { connection, state } = prepared(this)
+  this.attach(input, 'text/plain')
+  const { pid } = connection.transport
+  if (pid === null) throw new Error('サーバのプロセスが無い')
+  await connection.transport.close()
+  state.isServerGone = await didBecome(() => !isAlive(pid), GONE_MILLISECONDS)
+})
+
 When('クライアントがその呼び出しをキャンセルする', async function (this: World, input: string) {
   if (input.trim() !== '{"method": "notifications/cancelled"}') throw new Error(`取り消しでない入力: ${input}`)
   const { controller, settled } = pendingOf(this)
@@ -227,6 +245,15 @@ When('クライアントがその呼び出しをキャンセルする', async fu
 Then('サーバが git のコマンドの終了を待たずに、ping に応答する', function (this: World) {
   const actual = [stateOf(this).isPinged, pendingOf(this).pids.every(pid => isAlive(pid))]
   if (!isDeepStrictEqual(actual, [true, true])) throw new Error(`ping の応答と git のプロセスの実行中が違う: ${JSON.stringify(actual)}`)
+})
+
+Then('サーバが `git fetch` の終了を待たずに、ツールの一覧を返す', function (this: World) {
+  const actual = [stateOf(this).isListed, pendingOf(this).pids.every(pid => isAlive(pid))]
+  if (!isDeepStrictEqual(actual, [true, true])) throw new Error(`tools/list の応答と git のプロセスの実行中が違う: ${JSON.stringify(actual)}`)
+})
+
+Then('サーバのプロセスが終了する', function (this: World) {
+  if (!stateOf(this).isServerGone) throw new Error('サーバのプロセスが残っている')
 })
 
 Then('git のコマンドのプロセスと、その子プロセスが終了する', async function (this: World) {

@@ -1,7 +1,7 @@
 Feature: 外部インタフェース
 
   @req-pecot-workflow-external-interface-001
-  Rule: ツールは、directory で指定された Git リポジトリを対象に実行する
+  Rule: ツールは、1 回の呼び出しで、directory の Git リポジトリ 1 つだけを対象にする
 
     @system-integration
     Scenario: directory に絶対パスと相対パスを指定すると、それぞれのリポジトリの設定を返す
@@ -26,17 +26,6 @@ Feature: 外部インタフェース
       Then 結果の projects が 1 件で、name が `github.com_acme_1` になる
 
     @system-integration
-    Scenario: directory を指定した呼び出しの後に、directory を省略して呼び出すと、セッションのディレクトリのリポジトリを対象にする
-      Given セッションのディレクトリの Git リポジトリに、プロジェクトの設定 `github.com_acme_1` がある
-      And 別の Git リポジトリに、プロジェクトの設定 `github.com_acme_2` がある
-      When MCP のクライアントが `project_list` を、`directory` に別のリポジトリを指定して呼び出し、その後に `{}` で呼び出す
-        """
-        {"name": "project_list", "arguments": {"directory": "<別のリポジトリ>"}}
-        {"name": "project_list", "arguments": {}}
-        """
-      Then 2 回目の結果の projects が 1 件で、name が `github.com_acme_1` になる
-
-    @system-integration
     Scenario: サーバが起動時に対象のリポジトリを決定できなくても、directory に絶対パスを指定すると実行する
       Given サーバが `CLAUDE_PROJECT_DIR` の無い状態で、プラグインのディレクトリで起動している
       And remote が `acme/project-repo` の Git リポジトリがある
@@ -47,28 +36,19 @@ Feature: 外部インタフェース
       Then isError が無く、結果の repository が `acme/project-repo` になる
 
     @system-integration
-    Scenario: directory が存在しないパスかファイルだと、ツールを実行せず invalid-input になる
-      Given 存在しないパスと、ファイルのパスがある
-      When MCP のクライアントが `project_list` を、`directory` にそれぞれのパスを指定して 1 回ずつ呼び出す
+    Scenario: 1 件目の結果を待たずに 2 件目を呼び出しても、それぞれの directory のリポジトリの結果を返す
+      Given セッションのディレクトリの直下に、Git リポジトリ `alpha` と `beta` がある
+      And `alpha` にプロジェクトの設定 `github.com_acme_1` が、`beta` にプロジェクトの設定 `github.com_acme_2` があり、どちらもアクティブになっている
+      When MCP のクライアントが `project_list` を、`directory` に `alpha` と `beta` を指定した入力で、1 件目の結果を待たずに 2 件目を呼び出す
         """
-        {"name": "project_list", "arguments": {"directory": "<存在しないパス>"}}
-        {"name": "project_list", "arguments": {"directory": "<ファイルのパス>"}}
+        {"name": "project_list", "arguments": {"directory": "alpha"}}
+        {"name": "project_list", "arguments": {"directory": "beta"}}
         """
-      Then どちらの結果も isError が true で、kind が invalid-input になる
-      And どちらの detail も `invalid input: directory: ` で始まる
-
-    @system-integration
-    Scenario: directory が Git リポジトリでないと、ツールを実行せず git-unresolved になる
-      Given Git リポジトリの外に、ディレクトリがある
-      When MCP のクライアントが `project_list` を、`directory` にそのディレクトリを指定して呼び出す
-        """
-        {"name": "project_list", "arguments": {"directory": "<指定したパス>"}}
-        """
-      Then isError が true で、kind が git-unresolved になる
-      And detail が `directory <指定したパス> is not in a Git repository` になる
+      Then 1 回目の結果の projects が 1 件で、name が `github.com_acme_1` になる
+      And 2 回目の結果の projects が 1 件で、name が `github.com_acme_2` になる
 
   @req-pecot-workflow-external-interface-002
-  Rule: サーバは、プラグインのディレクトリで起動すると、CLAUDE_PROJECT_DIR のリポジトリを対象にする
+  Rule: ツールは、directory が省略されると、セッションのディレクトリの Git リポジトリを対象にする
 
     @system-integration
     Scenario: プラグインのディレクトリで起動しても、CLAUDE_PROJECT_DIR のリポジトリを対象にする
@@ -80,8 +60,19 @@ Feature: 外部インタフェース
         """
       Then isError が無く、結果の repository が `acme/project-repo` になる
 
+    @system-integration
+    Scenario: directory を指定した呼び出しの後に、directory を省略して呼び出すと、セッションのディレクトリのリポジトリを対象にする
+      Given セッションのディレクトリの Git リポジトリに、プロジェクトの設定 `github.com_acme_1` がある
+      And 別の Git リポジトリに、プロジェクトの設定 `github.com_acme_2` がある
+      When MCP のクライアントが `project_list` を、`directory` に別のリポジトリを指定して呼び出し、その後に `{}` で呼び出す
+        """
+        {"name": "project_list", "arguments": {"directory": "<別のリポジトリ>"}}
+        {"name": "project_list", "arguments": {}}
+        """
+      Then 2 回目の結果の projects が 1 件で、name が `github.com_acme_1` になる
+
   @req-pecot-workflow-external-interface-003
-  Rule: サーバは、対象のリポジトリを決定できないと、instructions とツールの結果で、directory を指定する案内を返す
+  Rule: ツールは、対象の Git リポジトリを決定できないと、ほかのリポジトリを対象にせず何も実行せずに、決定できない理由を返す。セッションのディレクトリから決定できないときは、directory を指定する方法も返す
 
     @system-integration
     Scenario: セッションのディレクトリが Git リポジトリでないと、ツールは、直下のリポジトリの候補を返す
@@ -97,19 +88,6 @@ Feature: 外部インタフェース
         cannot determine the target repository: the session directory <セッションのディレクトリ> is not in a Git repository
           Git repositories directly under <セッションのディレクトリ>: <alpha のパス> (acme/alpha), <beta のパス> (acme/beta)
           call project_list with directory: <path of the target Git repository>
-        """
-
-    @system-integration
-    Scenario: セッションのディレクトリが Git リポジトリでないと、サーバは、instructions に直下のリポジトリを記載する
-      Given セッションのディレクトリが Git リポジトリの外にある
-      And セッションのディレクトリの直下に、remote が `acme/alpha` の `alpha` がある
-      When MCP のクライアントがサーバに接続する
-        """
-        {"method": "server/discover"}
-        """
-      Then instructions が次の文を含む
-        """
-        The session directory <セッションのディレクトリ> is not in a Git repository. Git repositories directly under <セッションのディレクトリ>: <alpha のパス> (acme/alpha).
         """
 
     @system-integration
@@ -141,8 +119,45 @@ Feature: 外部インタフェース
           call session_show with directory: <absolute path of the target Git repository>
         """
 
+    @system-integration
+    Scenario: directory が存在しないパスかファイルだと、ツールを実行せず invalid-input になる
+      Given 存在しないパスと、ファイルのパスがある
+      When MCP のクライアントが `project_list` を、`directory` にそれぞれのパスを指定して 1 回ずつ呼び出す
+        """
+        {"name": "project_list", "arguments": {"directory": "<存在しないパス>"}}
+        {"name": "project_list", "arguments": {"directory": "<ファイルのパス>"}}
+        """
+      Then どちらの結果も isError が true で、kind が invalid-input になる
+      And どちらの detail も `invalid input: directory: ` で始まる
+
+    @system-integration
+    Scenario: directory が Git リポジトリでないと、ツールを実行せず git-unresolved になる
+      Given Git リポジトリの外に、ディレクトリがある
+      When MCP のクライアントが `project_list` を、`directory` にそのディレクトリを指定して呼び出す
+        """
+        {"name": "project_list", "arguments": {"directory": "<指定したパス>"}}
+        """
+      Then isError が true で、kind が git-unresolved になる
+      And detail が `directory <指定したパス> is not in a Git repository` になる
+
+  @req-pecot-workflow-external-interface-017
+  Rule: サーバは、セッションのディレクトリが Git リポジトリでないと、instructions に、directory の候補のリポジトリを記載する
+
+    @system-integration
+    Scenario: セッションのディレクトリが Git リポジトリでないと、サーバは、instructions に直下のリポジトリを記載する
+      Given セッションのディレクトリが Git リポジトリの外にある
+      And セッションのディレクトリの直下に、remote が `acme/alpha` の `alpha` がある
+      When MCP のクライアントがサーバに接続する
+        """
+        {"method": "server/discover"}
+        """
+      Then instructions が次の文を含む
+        """
+        The session directory <セッションのディレクトリ> is not in a Git repository. Git repositories directly under <セッションのディレクトリ>: <alpha のパス> (acme/alpha).
+        """
+
   @req-pecot-workflow-external-interface-004
-  Rule: ツールは、repo を指定すると repo のリポジトリを、省略すると git の remote のリポジトリを対象にする
+  Rule: ツールは、GitHub のリポジトリを、repo が指定されるとそのリポジトリに、省略されると対象の Git リポジトリの remote のリポジトリに決定する
 
     @system-integration
     Scenario: origin があると、origin のリポジトリを対象にする
@@ -220,7 +235,7 @@ Feature: 外部インタフェース
         """
 
   @req-pecot-workflow-external-interface-005
-  Rule: ツールは、入力チェックに違反する呼び出しは、実行せず拒否する
+  Rule: ツールは、入力が定義に合わない呼び出しでは、手元のリポジトリと GitHub を変更せずに、定義に合わない入力の名前と理由を返す
 
     @component-integration
     Scenario: key が aggregation_repo でないと、invalid-input になる
@@ -286,8 +301,58 @@ Feature: 外部インタフェース
       Then `isError` が `true` で、`kind` が `invalid-input` になる
       And `feat/demo/12` の先頭が、呼び出しの前から変化しない
 
+    @component-integration
+    Scenario: 定義に無い名前の入力を指定すると、無視せずに invalid-input を返す
+      Given アクティブなプロジェクトの設定ファイルがある
+      When MCP のクライアントが `project_list` を `{"dir": "."}` で呼び出す
+        """
+        {"name": "project_list", "arguments": {"dir": "."}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      And detail が `invalid input: unknown key 'dir'` になる
+
+  @req-pecot-workflow-external-interface-018
+  Rule: ツールは、reads の値が公式の MCP の結果の形式でないと、推測で判定せず何も変更せずに、形式に合わない項目を返す
+
+    @component-integration
+    Scenario: reads.issues の値が issue_read の結果の形式でないと、確認の結果を返さずに github-mcp-shape を返す
+      Given プロジェクトの設定で、`acme/demo` の開発ブランチが `main` になっている
+      When エージェントが `branch_check` を、`reads.issues` に `[{"foo": 1}]` を指定した次の入力で呼び出す
+        """
+        {"name": "branch_check", "arguments": {"owner": "acme", "repo": "demo", "issue": 7, "branch": "feat/7", "base": "main", "reads": {"issues": [{"foo": 1}], "blocked_by": []}}}
+        """
+      Then isError が true で、kind が github-mcp-shape になる
+      And detail の 1 行目が次の文になる
+        """
+        the result of issue_read in reads.issues[0] is not in the shape of the official GitHub MCP server
+        """
+      And 結果に `problems` が無い
+
+    @component-integration
+    Scenario: project_activate は、reads.fields の値が形式に合わないと、設定ファイルを作成しない
+      Given リポジトリに、プロジェクトの設定ファイルが無い
+      When MCP のクライアントが `project_activate` を、`reads.fields` に `{"foo": 1}` を指定して呼び出す
+        """
+        {"name": "project_activate", "arguments": {"project": "1", "host": "ghes.example.com", "owner": "acme", "owner_type": "user", "reads": {"project": "<projects_get の読み取りの結果>", "fields": {"foo": 1}}}}
+        """
+      Then isError が true で、kind が github-mcp-shape になる
+      And リポジトリに、プロジェクトの設定ファイルが作成されない
+
   @req-pecot-workflow-external-interface-006
-  Rule: ツールは、失敗すると、失敗の種別とエラーメッセージを kind と detail で返す
+  Rule: ツールは、失敗すると、isError と失敗の種別の kind と、detail に失敗の理由を返す
+
+    @component-integration
+    Scenario: アクティブなプロジェクトの設定ファイルの形式が不正だと、kind が config-invalid になり、理由を返す
+      Given アクティブなプロジェクトの設定ファイルの内容が `{"host":"github.com"}` になっている
+      When MCP のクライアントが `project_get` を `{"key": "aggregation_repo"}` で呼び出す
+        """
+        {"name": "project_get", "arguments": {"key": "aggregation_repo"}}
+        """
+      Then isError が true で、kind が config-invalid になる
+      And detail が `invalid config file: <設定ファイルの絶対パス>: owner: Field required; project: Field required` になる
+
+  @req-pecot-workflow-external-interface-021
+  Rule: ツールは、次の操作が決まる失敗では、detail に、次の操作をツールの名前と入力の名前で記載する
 
     @component-integration
     Scenario: アクティブなプロジェクトが存在しないと、kind と、次に実行するツールの案内を返す
@@ -306,15 +371,8 @@ Feature: 外部インタフェース
       And kind と detail が structuredContent の最上位にある
       And content の最初の text が detail と同じ 2 行になる
 
-    @component-integration
-    Scenario: アクティブなプロジェクトの設定ファイルの形式が不正だと、kind が config-invalid になり、理由を返す
-      Given アクティブなプロジェクトの設定ファイルの内容が `{"host":"github.com"}` になっている
-      When MCP のクライアントが `project_get` を `{"key": "aggregation_repo"}` で呼び出す
-        """
-        {"name": "project_get", "arguments": {"key": "aggregation_repo"}}
-        """
-      Then isError が true で、kind が config-invalid になる
-      And detail が `invalid config file: <設定ファイルの絶対パス>: owner: Field required; project: Field required` になる
+  @req-pecot-workflow-external-interface-022
+  Rule: ツールは、変更の途中で失敗すると、失敗の結果に、失敗までに変更した内容の項目を含める
 
     @system-integration
     Scenario: pr_restack がコンフリクトで停止すると、失敗の結果に、停止までの結果の項目を含める
@@ -334,7 +392,7 @@ Feature: 外部インタフェース
         """
 
   @req-pecot-workflow-external-interface-007
-  Rule: ツールは、成功すると、content の最初の text に、結果の要約の 1 行を返す
+  Rule: ツールは、成功すると、content の最初の text に結果の要約の 1 行を、structuredContent に結果の項目を返す
 
     @component-integration
     Scenario Outline: 成功の応答の最初の text が、ツールごとの要約の 1 行になる（<ツール>、aggregation_repo は<設定済みの aggregation_repo>）
@@ -372,7 +430,7 @@ Feature: 外部インタフェース
       Then isError が無く、最初の text が `=== Projects ===` で、projects が `[]` になる
 
   @req-pecot-workflow-external-interface-008
-  Rule: ツールは、content に structuredContent と同じ内容の text を含める
+  Rule: ツールは、content の最後の text に、structuredContent と同じ内容を含める
 
     @component-integration
     Scenario: 成功の応答の最後の text が、structuredContent と一致する
@@ -394,7 +452,7 @@ Feature: 外部インタフェース
       And content の最後の text を JSON として読んだ値が、structuredContent と一致する
 
   @req-pecot-workflow-external-interface-009
-  Rule: ツールは、警告メッセージを warnings で返す
+  Rule: ツールは、処理を続行したが利用者へ通知する事項を、失敗として扱わず、warnings で返す
 
     @component-integration
     Scenario: host が設定ファイルの host と異なると、成功の結果に warnings を返す
@@ -426,7 +484,7 @@ Feature: 外部インタフェース
         """
 
   @req-pecot-workflow-external-interface-010
-  Rule: ツールは、作成・変更したファイルを絶対パスで返す
+  Rule: ツールは、作成・変更したファイルを、エージェントの作業ディレクトリに依存しない絶対パスで返す
 
     @component-integration
     Scenario: project_activate が設定ファイルを作成すると、configPath にその絶対パスを返す
@@ -438,7 +496,7 @@ Feature: 外部インタフェース
       Then 結果の change が `create` で、configPath が作成した設定ファイルの絶対パスになる
 
   @req-pecot-workflow-external-interface-011
-  Rule: ツールは、reads の公式の MCP の結果を、structuredContent と text のどちらの形式でも読み取る
+  Rule: ツールは、reads の値を、公式の MCP の結果の structuredContent の形式でも text の形式でも、同じ結果として読み取る
 
     @component-integration
     Scenario: issue_read の get の結果を text の形式で指定しても、structuredContent の形式と同じ結果を返す
@@ -590,7 +648,7 @@ Feature: 外部インタフェース
       Then ローカルの `main` の先頭のコミットが変化しない
 
   @req-pecot-workflow-external-interface-014
-  Rule: 名前の末尾が _check のツールは、GitHub に接続せず、reads に指定された読み取りの結果だけで確認する
+  Rule: ツールは、GitHub の情報を、GitHub の API に接続せず、reads で指定された公式の MCP の読み取りの結果から読み取る
 
     @component-integration
     Scenario: GitHub に接続できない環境でも、branch_check は確認の結果を返す
@@ -603,8 +661,67 @@ Feature: 外部インタフェース
         """
       Then 結果の `isError` が `false` で、`problems` が空になる
 
+    @component-integration
+    Scenario: GitHub に接続できない環境でも、project_activate は reads の結果から設定ファイルを作成する
+      Given GitHub に接続できない
+      And リポジトリに、プロジェクトの設定ファイルが無い
+      When MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す
+        """
+        {"name": "project_activate", "arguments": {"project": "1", "host": "ghes.example.com", "owner": "acme", "owner_type": "user", "reads": "<ボードの読み取りの結果>"}}
+        """
+      Then isError が無く、結果の change が `create` になる
+
+  @req-pecot-workflow-external-interface-019
+  Rule: ツールは、手元のリポジトリと GitHub のどちらも変更しないときだけ、readOnlyHint を true で返す
+
+    @component-integration
+    Scenario: ツールの一覧で、読み取りの動詞のツールだけが、readOnlyHint を true で返す
+      Given MCP のクライアントが pecot-workflow のサーバに接続している
+      When クライアントが `tools/list` を次の入力で呼び出す
+        """
+        {"method": "tools/list", "params": {}}
+        """
+      Then 名前の動詞が `list`・`show`・`get`・`check`・`judge`・`doctor`・`wait` のツールの readOnlyHint が、どれも true になる
+      And ほかのツールの readOnlyHint が、どれも false になる
+
+    @system-integration
+    Scenario: 読み取りの動詞のツールを呼び出しても、リポジトリのファイルとブランチが変化しない
+      Given remote が `acme/demo` の Git リポジトリに、`acme/demo` を含むプロジェクトの設定があり、開発ブランチが `main` になっている
+      When MCP のクライアントが `project_list`・`project_get`・`session_show` を 1 回ずつ呼び出す
+        """
+        {"name": "project_list", "arguments": {}}
+        {"name": "project_get", "arguments": {"key": "aggregation_repo"}}
+        {"name": "session_show", "arguments": {"directory": "."}}
+        """
+      Then リポジトリのファイルの一覧と内容が、`.pecot` の下も含めて、呼び出しの前から変化しない
+      And ブランチの一覧と先頭の commit が、呼び出しの前から変化しない
+
+  @req-pecot-workflow-external-interface-020
+  Rule: ツールは、GitHub にも git の remote にも接続しないときだけ、openWorldHint を false で返す
+
+    @component-integration
+    Scenario: GitHub か git の remote に接続するツールは、openWorldHint を false で返さない
+      Given MCP のクライアントが pecot-workflow のサーバに接続している
+      When クライアントが `tools/list` を次の入力で呼び出す
+        """
+        {"method": "tools/list", "params": {}}
+        """
+      Then `pr_check`・`pr_restack`・`pr_wait`・`session_show`・`session_finish` の openWorldHint が、無いか true になる
+      And `app_create`・`pr_attachment_create`・`pr_attachment_render` の openWorldHint が、無いか true になる
+
+    @component-integration
+    Scenario: 手元のファイルと reads だけを読み取るツールは、openWorldHint を false で返す
+      Given MCP のクライアントが pecot-workflow のサーバに接続している
+      When クライアントが `tools/list` を次の入力で呼び出す
+        """
+        {"method": "tools/list", "params": {}}
+        """
+      Then `branch_check`・`issue_check`・`issue_judge`・`project_check` の openWorldHint が false になる
+      And `project_get`・`project_list`・`project_activate` の openWorldHint が false になる
+      And `session_start`・`workflow_doctor`・`workflow_install` の openWorldHint が false になる
+
   @req-pecot-workflow-external-interface-015
-  Rule: 設定ファイルを変更するツールは、project_activate だけにする
+  Rule: ツールは、プロジェクトの設定ファイルを、project_activate の呼び出しでだけ作成・変更する
 
     @component-integration
     Scenario: ツールの一覧に、project_link・project_set・project_unset が含まれない
@@ -615,8 +732,18 @@ Feature: 外部インタフェース
         """
       Then ツールの一覧に `project_link`・`project_set`・`project_unset` が含まれない
 
+    @system-integration
+    Scenario: session_start を呼び出しても、プロジェクトの設定ファイルが変化しない
+      Given remote が `acme/demo` の Git リポジトリに、アクティブなプロジェクトの設定ファイルがあり、ブランチ `feat/demo/7` にいる
+      When MCP のクライアントが `session_start` を次の入力で呼び出す
+        """
+        {"name": "session_start", "arguments": {"issue_ref": "acme/demo/7", "base": "main", "sha": "<main の先頭の commit>", "title": "一覧に状態を表示する"}}
+        """
+      Then isError が無い
+      And プロジェクトの設定ファイルの内容が、呼び出しの前から変化しない
+
   @req-pecot-workflow-external-interface-016
-  Rule: ツールは、開発ブランチが設定ファイルに設定されていないと、develop_branch を追加するように案内する
+  Rule: ツールは、開発ブランチが設定ファイルに設定されていなくて判定できないと、推測で判定せず、設定ファイルの絶対パスと追加する項目 develop_branch を案内する
 
     @component-integration
     Scenario: branch_check で base を省略すると、設定ファイルのパスを案内する

@@ -1,7 +1,7 @@
 // 共通の振る舞いの Scenario の状態と、サーバへのつなぎ
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -295,4 +295,34 @@ export async function callLines(world: World, input: string): Promise<void> {
       state.afterCall?.()
     }
   }
+}
+
+// doc string の全部の行を、結果を待たずに同じ接続で送る。結果は行の順に並べる
+export async function callLinesAtOnce(world: World, input: string): Promise<void> {
+  const state = stateOf(world)
+  const client = await connect(world)
+  const calls = input.split('\n').filter(text => text.trim() !== '').map(line => CALL.parse(JSON.parse(line)))
+  const raws = await Promise.all(calls.map(async call => await client.callTool({ name: call.name, arguments: VALUES.parse(expand(world, call.arguments)) })))
+  for (const [index, raw] of raws.entries()) {
+    world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${calls[index]?.name ?? ''} の結果` })
+    state.results.push(RESULT.parse(raw))
+  }
+}
+
+// 作業ツリーのファイルの内容（.git の下を除く）と、ブランチの先頭
+export function snapshotOf(repository: string): { files: Record<string, string>, branches: string } {
+  const files: Record<string, string> = {}
+  const walk = (relative: string): void => {
+    for (const entry of readdirSync(path.join(repository, relative), { withFileTypes: true })) {
+      const child = path.join(relative, entry.name)
+      if (entry.isDirectory()) {
+        if (child !== '.git') walk(child)
+      }
+      else {
+        files[child] = readFileSync(path.join(repository, child), 'utf8')
+      }
+    }
+  }
+  walk('')
+  return { files, branches: git(repository, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads']) }
 }
