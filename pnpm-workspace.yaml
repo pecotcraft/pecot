@@ -13,6 +13,7 @@ packages:
   - libs/scenario-runs
   - libs/actions
   - libs/ci
+  - libs/nx-release
   - .githooks
   - plugins/pecot-workflow
   - plugins/pecot-tools

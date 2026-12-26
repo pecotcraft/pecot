@@ -68,19 +68,6 @@ test("manifestsToUpdate が空なら throw する", async () => {
   });
 });
 
-test("plugin.json の version を書き換え、他のフィールドを保つ", async () => {
-  await explains("版を更新する `updateProjectVersion` のテストです。`plugin.json` の `version` が更新され、`description` など他のフィールドが保たれることを確認します。");
-  const { tree } = givenStepSync("plugin.json に版 1.29.3 を持つ木がある", () => {
-    const tree = makeTree({ [CLAUDE]: '{"name":"pecot-w","version":"1.29.3","description":"workflow"}\n' });
-    return { tree };
-  });
-  const logs = await whenStep("版を上げる", () => makeActions([CLAUDE]).updateProjectVersion(tree, "2.0.0"));
-  thenStepSync("書き換えた plugin.json とログを比べる", () => {
-    assert.deepEqual(logs, [`Updated ${CLAUDE} to 2.0.0`]);
-    assert.deepEqual(JSON.parse(tree.get(CLAUDE)), { name: "pecot-w", version: "2.0.0", description: "workflow" });
-  });
-});
-
 test.for([
   { label: "末尾に改行がある", original: '{"version":"1.0.0"}\n', ending: "}\n" },
   { label: "末尾に改行が無い", original: '{"version":"1.0.0"}', ending: "}" },
@@ -311,28 +298,6 @@ test("libs/text-rules: init() が実体の package.json に展開する", async 
     for (const { manifestPath } of actions.manifestsToUpdate) {
       assert.equal(JSON.parse(fsTree.read(manifestPath).toString()).version, currentVersion, manifestPath);
     }
-  });
-});
-
-test("libs/text-rules: package.json の version を書き換え、他のフィールドを保つ", async () => {
-  await explains("`libs/text-rules` の版を更新する `updateProjectVersion` のテストです。`package.json` の `version` が更新され、`name` や `type` など他のフィールドが保たれることを確認します。");
-  const { tree, actions } = givenStepSync("libs/text-rules の package.json に旧版を持つ木がある", () => {
-    const tree = makeTree({
-      "libs/text-rules/package.json": '{"name":"@pecot/text-rules-src","version":"0.0.0","type":"module"}\n',
-    });
-    const actions = Object.create(PecotPackageVersionActions.prototype);
-    actions.manifestsToUpdate = LIB_MANIFESTS.map((manifestPath) => ({ manifestPath }));
-    actions.projectGraphNode = { name: "text-rules", data: { root: "libs/text-rules" } };
-    return { tree, actions };
-  });
-  const logs = await whenStep("版を上げる", () => actions.updateProjectVersion(tree, "0.1.0"));
-  thenStepSync("書き換えた package.json を比べる", () => {
-    assert.equal(logs.length, 1);
-    assert.deepEqual(JSON.parse(tree.get("libs/text-rules/package.json")), {
-      name: "@pecot/text-rules-src",
-      version: "0.1.0",
-      type: "module",
-    });
   });
 });
 

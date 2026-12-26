@@ -240,6 +240,11 @@
   },
   {
     "project": "nx-release",
+    "target": "test-features",
+    "results": "libs/nx-release/test-results/test-features/allure-results"
+  },
+  {
+    "project": "nx-release",
     "target": "test-lib",
     "results": "libs/nx-release/test-results/test-lib/allure-results"
   }
