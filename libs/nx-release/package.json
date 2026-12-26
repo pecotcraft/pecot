@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "nx release の処理の、シナリオの step 定義が使う依存。配布しない。",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.1"
   },
   "devEngines": {
     "packageManager": {

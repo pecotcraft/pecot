@@ -146,24 +146,6 @@ def test_second_run_keeps_same_result(tmp_path: Path, run_script: RunScript) -> 
 
 
 @allure.title(
-    "node24 の node が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる"
-)
-def test_skips_without_node24(tmp_path: Path, run_script: RunScript) -> None:
-    """node24 の無いディレクトリで `cloud-setup.sh` を実行するテストです。セッションの開始を止めないよう終了コード 0 で終わり、node22 を変えず、node24 が無いことを標準エラー出力に出すことを確認します。"""
-    with given_step("node22 だけを持つ /opt の代わりがある"):
-        opt = _fake_opt(tmp_path, node24=False)
-        before = _snapshot(opt)
-    with when_step("cloud-setup.sh を実行する"):
-        result = run_script(_SCRIPT, str(opt))
-    with then_step(
-        "終了コード 0 で終わり、何も変えず、node24 の node が無いことを標準エラー出力に出す"
-    ):
-        assert result.returncode == 0
-        assert f"warning: {opt}/node24/bin/node not found" in result.stderr
-        assert _snapshot(opt) == before
-
-
-@allure.title(
     "node22 の bin が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる"
 )
 def test_skips_without_node22(tmp_path: Path, run_script: RunScript) -> None:

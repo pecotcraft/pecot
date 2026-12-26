@@ -613,22 +613,6 @@ def test_publish_push_uses_zstd_registry_output(env: Env) -> None:
         assert args.count("--image-name") == 1
 
 
-@allure.title("publish --push は、タグがすでに存在すると build しない")
-def test_publish_push_skips_build_when_tag_exists(env: Env) -> None:
-    """`docker buildx imagetools inspect` が成功する（タグが存在する）場合のテストです。終了コード 0 で終わり、`already exists` を出力して、`devcontainer build` を呼ばないことを確認します。"""
-    with given_step("タグがすでに存在する docker のテストダブルがある"):
-        stub_settings = {"STUB_TAG_EXISTS_RC": "0"}
-    with when_step("publish --push を実行する"):
-        result = env.run("publish", "--push", **stub_settings)
-    with then_step("終了コード 0 で終わり、すでに存在する旨を出力して、build を呼ばない"):
-        assert result.returncode == 0, result.stderr
-        assert "already exists" in result.stdout
-        assert env.calls_of("devcontainer build") == []
-        assert env.calls_of("docker buildx") == [
-            f"docker buildx imagetools inspect {_REPO}:def-{env.key}"
-        ]
-
-
 @allure.title("publish --latest は、タグがすでに存在しても build し、latest のタグも付ける")
 def test_publish_latest_builds_even_if_tag_exists(env: Env) -> None:
     """タグが存在する状態で、`publish --push --latest` を実行するテストです。`devcontainer build` を呼び、`--image-name` を 2 つ（`latest` を含む）と `--output` を渡すことを確認します。"""

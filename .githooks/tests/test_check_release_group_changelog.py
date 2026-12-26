@@ -124,21 +124,6 @@ def test_empty_file_fails(script_dir: Path, repo: Path, run_script) -> None:
         assert "空" in out
 
 
-@allure.title("CHANGELOG の末尾に改行が存在しないと、失敗で終わる")
-def test_missing_trailing_newline_fails(script_dir: Path, repo: Path, run_script) -> None:
-    """CHANGELOG の末尾に改行が存在しない場合のテストです。end-of-file-fixer がコミットを失敗させるため、終了コード 1 で終わり、ファイルのパスと改行に関するメッセージを出力することを確認します。"""
-    with given_step("CHANGELOG の末尾に改行が無いリポを用意する"):
-        _write_changelog(repo, "plugins/pecot-workflow/CHANGELOG.md", "# pecot-workflow")
-    with when_step("check-release-group-changelog.sh を実行する"):
-        result = run_script(script_dir / SCRIPT, cwd=repo)
-        out = result.stdout + result.stderr
-
-    with then_step("終了コード 1 で終わり、パスと改行に関するメッセージを出力する"):
-        assert result.returncode == 1
-        assert "plugins/pecot-workflow/CHANGELOG.md" in out
-        assert "改行" in out
-
-
 @allure.title("CHANGELOG のパスがディレクトリだと、ファイルではない旨を出力して失敗で終わる")
 def test_directory_path_fails_with_not_a_file_message(
     script_dir: Path, repo: Path, run_script

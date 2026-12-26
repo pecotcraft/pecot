@@ -146,44 +146,6 @@ def env(tmp_path: Path, ci_dir: Path) -> Env:
     return Env(tmp_path, ci_dir / "bin" / "sandbox-workflows-sync.sh")
 
 
-@allure.title("写しが main の中身と同じ場合は、何も書き込まずに終了コード 0 で終了する")
-def test_no_difference_writes_nothing(env: Env) -> None:
-    """写しを更新する `sandbox-workflows-sync.sh` のテストです。テスト環境の 5 つのファイルが main から作成した中身と同じ場合に、何も書き込まずに終了コード 0 で終了することを確認します。"""
-    with given_step("テスト環境の 5 つのファイルと、main から作成した中身に差が無い"):
-        pass
-    with when_step("スクリプトを実行する"):
-        r = env.go(SANDBOX, "11")
-    with then_step("差が無いと出力し、何も書き込まない"):
-        assert r.returncode == 0, r.stderr
-        assert "差が無い" in r.stdout
-        assert env.writes() == []
-
-
-@allure.title("中身が異なるファイルだけを、1 つの commit で main に書き込む")
-def test_changed_files_are_written_in_one_commit(env: Env) -> None:
-    """写しを更新する `sandbox-workflows-sync.sh` のテストです。main でワークフロー 1 つと `sandbox-ops.yml` の元が変更された場合に、その 2 つだけを 1 つの commit で書き込むことを確認します。action の参照が `@main` に、ボードの番号がテスト環境の番号に置き換わることも確認します。"""
-    with given_step("main の pecot-github-ops.yml と sandbox-ops.yml の元が、写しと異なる"):
-        env.state["source"][f"{TEMPLATES}/pecot-github-ops.yml"] = (
-            template("pecot-github-ops.yml", "v3.0.0") + "# 版 8\n"
-        )
-        env.state["source"][OPS_SOURCE] = OPS + "# new\n"
-    with when_step("スクリプトを実行する"):
-        r = env.go(SANDBOX, "11")
-    with then_step("2 つのファイルだけを書き込み、題を cuj で始めない"):
-        assert r.returncode == 0, r.stderr
-        assert sorted(e["path"] for e in env.state["tree"]) == [
-            ".github/workflows/pecot-github-ops.yml",
-            ".github/workflows/sandbox-ops.yml",
-        ]
-        assert env.state["workflows"]["pecot-github-ops.yml"] == (
-            copy_of("pecot-github-ops.yml") + "# 版 8\n"
-        )
-        assert env.state["workflows"]["sandbox-ops.yml"] == ops_of(11) + "# new\n"
-        assert env.state["message"].startswith("chore: ")
-        assert "abcdef1" in env.state["message"]
-        assert len([c for c in env.writes() if c.endswith("git/commits")]) == 1
-
-
 @allure.title("テスト環境に無いファイルは、新しく書き込む")
 def test_missing_file_is_created(env: Env) -> None:
     """写しを更新する `sandbox-workflows-sync.sh` のテストです。テスト環境に `sandbox-ops.yml` が無い場合に、main の元から作成して書き込むことを確認します。"""

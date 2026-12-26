@@ -22,6 +22,8 @@ PROJECT_DIR="$(git rev-parse --show-toplevel)"
 # 誤配置は検出対象外となります。
 # ルート直下の .pecot だけは、規約上の正規ディレクトリとして信頼する前提です。
 #
+# Claude Code が作成した worktree（.claude/worktrees/<name>）のルートの .pecot も、正規の置き場所として除外する。
+#
 # 検出した誤配置 .pecot 自身も -prune して、その配下の入れ子 .pecot を二重報告しない
 # （誤配置はトップ 1 件に集約する）。
 # 読み取り不能ディレクトリで find が exit 1 を返しても、コミットを誤ブロックしない。
@@ -29,6 +31,7 @@ PROJECT_DIR="$(git rev-parse --show-toplevel)"
 misplaced="$(
     find "$PROJECT_DIR" -mindepth 1 \
         \( -path "$PROJECT_DIR/.pecot" -o -name .git -o -name node_modules -o -name .pnpm-store -o -name .venv \) -prune \
+        -o -path "$PROJECT_DIR/.claude/worktrees/*/.pecot" ! -path "$PROJECT_DIR/.claude/worktrees/*/*/.pecot" -prune \
         -o -type d -name .pecot -print -prune \
         2>/dev/null || true
 )"
