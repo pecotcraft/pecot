@@ -21,20 +21,12 @@ function returnedNames(world: AssertWorld): readonly unknown[] {
   return groups.map((group: unknown) => (isRecord(group) ? group['logGroupName'] : group))
 }
 
-Given(/^CloudWatch Logs に、ロググループ `([^`]+)` と `([^`]+)` がある$/, function (this: AssertWorld, first: string, second: string) {
-  installFakeOutput(sessionOf(this), logGroupsOutput([first, second]))
-})
-
 Given(/^CloudWatch Logs に、`([^`]+)` で始まるロググループ `([^`]+)` と、ほかのロググループ `([^`]+)` がある$/, function (this: AssertWorld, prefix: string, matched: string, other: string) {
   // 接頭辞が awscli に渡らないと、全件の出力が返る
   installFakeOutput(sessionOf(this), logGroupsOutput([matched, other]), {
     option: '--log-group-name-prefix',
     outputs: { [prefix]: logGroupsOutput([matched]) },
   })
-})
-
-Then(/^結果の structuredContent の `logGroups` の `logGroupName` が、`([^`]+)` と `([^`]+)` の 2 件になる$/, function (this: AssertWorld, first: string, second: string) {
-  assert.deepEqual(returnedNames(this), [first, second])
 })
 
 Then(/^結果の structuredContent の `logGroups` の `logGroupName` が、`([^`]+)` だけになる$/, function (this: AssertWorld, name: string) {

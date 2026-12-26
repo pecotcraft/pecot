@@ -161,7 +161,7 @@ Feature: 外部インタフェース
       Then awscli は起動されない
 
   @req-pecot-tools-external-interface-006
-  Rule: pecot-tools は、日時と S3 の URI の書式に違反する値を拒否する
+  Rule: pecot-tools は、書式に違反する値を拒否する
 
     @component-integration
     Scenario: 日時がタイムゾーンを含まないか、s3_uri が s3:// で始まらないと、invalid-input になる
@@ -173,6 +173,36 @@ Feature: 外部インタフェース
         {"name": "aws_s3_ls", "arguments": {"s3_uri": "example-bucket/logs/"}}
         """
       Then どの結果も isError が true で、kind が invalid-input になる
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: インスタンスの名前を ID として指定すると、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_ec2_describe_instances", "arguments": {"instance_ids": ["web-server"]}}
+        """
+      Then どの結果も isError が true で、kind が invalid-input になる
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: event_source_arn の値が arn: で始まらないと、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"event_source_arn": "order-events"}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: http:// で始まる URL を指定すると、awscli を起動せず、invalid-input を返す
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"}}
+        """
+      Then isError が true で、kind が invalid-input になる
       Then awscli は起動されない
 
   @req-pecot-tools-external-interface-007
@@ -267,6 +297,18 @@ Feature: 外部インタフェース
         """
       Then どちらの結果も isError が無い
 
+    @component-integration
+    Scenario: = を含む出力先を指定すると、クエリを開始し、クエリの ID を返す
+      Given Athena が、開始したクエリの ID として `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` を返す
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/"}}
+        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/year=2026/month=01/"}}
+        """
+      Then Athena が、指定した 2 つの出力先を行の順に受け取る
+      Then どの結果も isError が無い
+      Then どの結果も structuredContent の `QueryExecutionId` が `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` になる
+
   @req-pecot-tools-external-interface-009
   Rule: pecot-tools は、content に structuredContent と同じ内容のテキストを含める
 
@@ -351,6 +393,60 @@ Feature: 外部インタフェース
         """
       Then isError が true で、kind が invalid-input になる
 
+    @system-integration
+    Scenario: 権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる
+      Given テスト用アカウントに、ロールが読む権限を持たない Lambda の関数がある
+      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
+        """
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"profile": "pecot", "function_name": "pecot-denied-function"}}
+        """
+      Then isError が true になり、結果の kind が permission-denied になる
+
+    @system-integration
+    Scenario: 無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す
+      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い
+      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
+        """
+        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
+        """
+      Then pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する
+      And 結果の kind が auth-invalid になる
+
+    @system-integration
+    Scenario: 名前で資源を指定するツールに存在しない名前を渡すと、対象が無いことを示す
+      Given テスト用アカウントに、ロールが操作を許された名前の前置きで、存在しない名前がある
+      When 利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ
+        """
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "<存在しない名前>"}}
+        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "<存在しない名前>"}}
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/<存在しない名前>"}}
+        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "<存在しない名前>"}}
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "<存在しない名前>"}}
+        {"name": "aws_rds_describe_db_instances", "arguments": {"db_instance_identifier": "<存在しない名前>"}}
+        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://<存在しない名前>-<アカウント>/"}}
+        """
+      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
+
+    @system-integration
+    Scenario: Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる
+      Given テスト用アカウントのロールに、Athena のクエリの実行情報と結果を取得する権限がある
+      Given Athena に、ID が `00000000-0000-4000-8000-000000000000` のクエリが無い
+      When 利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
+        """
+      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
+
+    @system-integration
+    Scenario: 期限の切れた一時の認証情報のプロファイルで呼ぶと、ログインし直す案内を返す
+      Given expired のプロファイルに、期限の切れた一時の認証情報がある
+      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "expired"}}
+        """
+      Then isError が true になり、結果の kind が auth-expired になる
+
   @req-pecot-tools-external-interface-012
   Rule: pecot-tools は、指定したプロファイルの資格情報で、許可した AWS の操作を呼び出し、その結果をツールの出力の形（outputSchema）に合わせて返す
 
@@ -383,72 +479,6 @@ Feature: 外部インタフェース
         {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 10}}
         """
       Then どのツールの結果も isError が true でなく、structuredContent が tools/list のそのツールの outputSchema に合う
-
-  @req-pecot-tools-external-interface-013
-  Rule: pecot-tools は、資格情報に権限の無い操作に AWS が返す拒否のエラーを、権限が無いことを示すエラーとして返す
-
-    @system-integration
-    Scenario: 権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる
-      Given テスト用アカウントに、ロールが読む権限を持たない Lambda の関数がある
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"profile": "pecot", "function_name": "pecot-denied-function"}}
-        """
-      Then isError が true になり、結果の kind が permission-denied になる
-
-  @req-pecot-tools-external-interface-014
-  Rule: pecot-tools は、AWS に受け付けられない認証情報の失敗を、アクセスキーかプロファイルを確かめる案内として返す
-
-    @system-integration
-    Scenario: 無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す
-      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
-        """
-      Then pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する
-      And 結果の kind が auth-invalid になる
-
-  @req-pecot-tools-external-interface-015
-  Rule: pecot-tools は、存在しない資源を指定した操作に AWS が返すエラーを、対象が無いことを示すエラーとして返す
-
-    @system-integration
-    Scenario: 名前で資源を指定するツールに存在しない名前を渡すと、対象が無いことを示す
-      Given テスト用アカウントに、ロールが操作を許された名前の前置きで、存在しない名前がある
-      When 利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "<存在しない名前>"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "<存在しない名前>"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/<存在しない名前>"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "<存在しない名前>"}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "<存在しない名前>"}}
-        {"name": "aws_rds_describe_db_instances", "arguments": {"db_instance_identifier": "<存在しない名前>"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://<存在しない名前>-<アカウント>/"}}
-        """
-      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
-
-    @system-integration
-    Scenario: Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる
-      Given テスト用アカウントのロールに、Athena のクエリの実行情報と結果を取得する権限がある
-      Given Athena に、ID が `00000000-0000-4000-8000-000000000000` のクエリが無い
-      When 利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
-        """
-      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
-
-  @req-pecot-tools-external-interface-016
-  Rule: pecot-tools は、期限の切れた認証情報に AWS が返すエラーを、ログインし直す案内として返す
-
-    @system-integration
-    Scenario: 期限の切れた一時の認証情報のプロファイルで呼ぶと、ログインし直す案内を返す
-      Given expired のプロファイルに、期限の切れた一時の認証情報がある
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "expired"}}
-        """
-      Then isError が true になり、結果の kind が auth-expired になる
 
   @req-pecot-tools-external-interface-017
   Rule: pecot-tools は、max_items で件数を制限した結果の続きのトークンを nextToken で返す
@@ -636,3 +666,40 @@ Feature: 外部インタフェース
         | aws_sqs_get_queue_attributes | `attribute_names` に、必要な属性だけを指定する |
         | aws_scheduler_get_schedule | 出力の量を制限する入力は無い |
       Then どの結果の content の 1 つ目の text も、`max_items` と `starting_token` を含まない
+
+  @req-pecot-tools-external-interface-020
+  Rule: pecot-tools は、同時に指定できない入力の組み合わせを拒否する
+
+    @component-integration
+    Scenario: image_ids と starting_token の両方を指定すると、awscli を起動せず、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "image_ids": [{"image_tag": "latest"}], "starting_token": "token-1"}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then 結果の detail が、image_ids と starting_token を同時に指定できないことを示す
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: log_stream_names と log_stream_name_prefix を同時に指定すると、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "/aws/lambda/order-api", "log_stream_names": ["a"], "log_stream_name_prefix": "2026/09"}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then 結果の detail が、`log_stream_names` と `log_stream_name_prefix` の両方の名前を含む
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: start_time か end_time を duration と同時に指定すると、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_rds_describe_events", "arguments": {"start_time": "2026-09-01T00:00:00Z", "duration": 60}}
+        {"name": "aws_rds_describe_events", "arguments": {"end_time": "2026-09-01T01:00:00Z", "duration": 60}}
+        """
+      Then どの結果も isError が true で、kind が invalid-input になる
+      Then どの結果の detail も、同時に指定した 2 つの入力の名前を含む
+      Then awscli は起動されない

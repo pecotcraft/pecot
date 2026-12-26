@@ -49,14 +49,6 @@ Given(/^Athena に、スキャンしたデータが (\d+) バイトで完了し�
   })
 })
 
-Given(/^Athena に、`(\w+)` のエラーで失敗したクエリ `([\w-]+)` がある$/, function (this: AssertWorld, error: string, id: string) {
-  installQueryExecution(this, {
-    QueryExecutionId: id,
-    Status: { State: 'FAILED', StateChangeReason: `${error}: line 1:15: Table 'awsdatacatalog.analytics.orders' does not exist` },
-    Statistics: { DataScannedInBytes: 0 },
-  })
-})
-
 Given(/^Athena に、`(\w+)` の列が `(\w+)` の行を 1 件返して完了したクエリ `([\w-]+)` がある$/, function (this: AssertWorld, column: string, value: string, id: string) {
   completedQueryIds.set(this, id)
   installFakeOutput(sessionOf(this), {

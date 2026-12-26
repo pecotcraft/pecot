@@ -38,14 +38,6 @@ Given(/^Lambda に、キュー `([\w-]+)` と関数 `([\w-]+)` のマッピン�
   installFakeOutput(sessionOf(this), outputOf(items))
 })
 
-Given(/^Lambda の関数 `([\w-]+)` に、イベントソースマッピングが無い$/, function (this: AssertWorld, functionName: string) {
-  // 関数の名前が awscli に渡らなければ、ほかの関数のマッピングの出力になる
-  installFakeOutput(sessionOf(this), outputOf([mappingOf('order-events', 'order-notifier')]), {
-    option: '--function-name',
-    outputs: { [functionName]: outputOf([]) },
-  })
-})
-
 Then(/^結果の structuredContent の `EventSourceMappings` が (\d+) 件になる$/, function (this: AssertWorld, count: string) {
   assert.equal(returnedMappings(this).length, Number(count))
 })
@@ -53,8 +45,4 @@ Then(/^結果の structuredContent の `EventSourceMappings` が (\d+) 件にな
 Then('各要素の `EventSourceArn` と `FunctionArn` が、Lambda にあるキューと関数の組の ARN と一致する', function (this: AssertWorld) {
   const pairs = returnedMappings(this).map(item => (isRecord(item) ? { EventSourceArn: item['EventSourceArn'], FunctionArn: item['FunctionArn'] } : item))
   assert.deepEqual(pairs, mappings.get(this))
-})
-
-Then('結果の structuredContent の `EventSourceMappings` が、空の配列になる', function (this: AssertWorld) {
-  assert.deepEqual(returnedMappings(this), [])
 })

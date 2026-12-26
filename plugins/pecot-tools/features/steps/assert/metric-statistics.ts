@@ -71,10 +71,6 @@ Given(/^CloudWatch に、キュー `([\w-]+)` の送信数が、(\S+Z) からの
   installHourlySums(this, queue, start, [Number(first), Number(second)])
 })
 
-Given(/^CloudWatch に、キュー `([\w-]+)` の送信数のデータポイントが、(\S+Z) からの 2 時間に 1 件も無い$/, function (this: AssertWorld, queue: string, start: string) {
-  installHourlySums(this, queue, start, [])
-})
-
 Then(/^結果の structuredContent の `Datapoints` が (\d+) 件になる$/, function (this: AssertWorld, count: string) {
   assert.equal(datapointsOf(this).length, Number(count))
   assertMetricReceived(this)

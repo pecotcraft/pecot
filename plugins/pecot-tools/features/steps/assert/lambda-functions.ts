@@ -41,14 +41,6 @@ Given(/^リージョン `([\w-]+)` に、Lambda の関数 `([\w-]+)` と `([\w-]
   installFunctions(this, region, [first, second])
 })
 
-Given(/^リージョン `([\w-]+)` に、Lambda の関数が無い$/, function (this: AssertWorld, region: string) {
-  installFunctions(this, region, [])
-})
-
 Then(/^結果の structuredContent の `Functions` の FunctionName が、`([\w-]+)` と `([\w-]+)` になる$/, function (this: AssertWorld, first: string, second: string) {
   assertFunctions(this, [first, second])
-})
-
-Then('結果の structuredContent の `Functions` が空の配列になる', function (this: AssertWorld) {
-  assertFunctions(this, [])
 })

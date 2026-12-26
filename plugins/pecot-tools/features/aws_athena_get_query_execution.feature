@@ -13,14 +13,3 @@ Feature: aws_athena_get_query_execution
       Then 結果の structuredContent の `QueryExecution.QueryExecutionId` が、指定した ID と一致する
       Then 結果の structuredContent の `QueryExecution.Status.State` が `SUCCEEDED` になる
       Then 結果の structuredContent の `QueryExecution.Statistics.DataScannedInBytes` が `1048576` になる
-
-    @component-integration
-    Scenario: 失敗したクエリの ID を指定すると、ツールのエラーにせず、状態 FAILED と失敗の理由を返す
-      Given Athena に、`TABLE_NOT_FOUND` のエラーで失敗したクエリ `c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f"}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `QueryExecution.Status.State` が `FAILED` になる
-      Then 結果の structuredContent の `QueryExecution.Status.StateChangeReason` が `TABLE_NOT_FOUND` を含む

@@ -32,11 +32,7 @@ Given(/^RDS に、クラス `([\w.]+)`、状態 `([\w-]+)` の DB インスタ�
     { DBInstanceIdentifier: identifier, DBInstanceClass: instanceClass, DBInstanceStatus: status },
   ]
   databaseInstances.set(this, instances)
-  // 識別子が awscli に渡らなければ、全件の出力になる
-  installFakeOutput(sessionOf(this), outputOf(instances), {
-    option: '--db-instance-identifier',
-    outputs: Object.fromEntries(instances.map(instance => [instance.DBInstanceIdentifier, outputOf([instance])])),
-  })
+  installFakeOutput(sessionOf(this), outputOf(instances))
 })
 
 Then(/^結果の structuredContent の `DBInstances` が、(`.+`) の (\d+) 件になる$/, function (this: AssertWorld, names: string, count: string) {

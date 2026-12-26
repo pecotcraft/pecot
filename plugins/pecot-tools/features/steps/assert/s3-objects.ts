@@ -15,9 +15,9 @@ const PREFIX_LABEL_WIDTH = 30
 
 interface Listing {
   /**
-  awscli が受け取るはずの S3 の URI。バケットの一覧では undefined
+  awscli が受け取るはずの S3 の URI
   */
-  readonly uri: string | undefined
+  readonly uri: string
   readonly rows: readonly string[]
   /**
   awscli の終了コード。省略すると 0
@@ -47,7 +47,7 @@ function linesOf(world: AssertWorld): readonly string[] {
 function assertListing(world: AssertWorld, listing: Listing): void {
   assert.deepEqual(
     { lines: linesOf(world), calls: awscliCalls(sessionOf(world)).filter(arguments_ => arguments_[0] === 's3') },
-    { lines: listing.rows, calls: [['s3', 'ls', ...(listing.uri === undefined ? [] : [listing.uri]), '--no-cli-pager']] },
+    { lines: listing.rows, calls: [['s3', 'ls', listing.uri, '--no-cli-pager']] },
   )
 }
 
@@ -56,10 +56,6 @@ Given(/^S3 の `(s3:\/\/[^`]+)` の直下に、オブジェクト `([^`]+)` と�
     uri,
     rows: [`${'PRE'.padStart(PREFIX_LABEL_WIDTH)} ${prefix}`, `${MODIFIED_AT} ${'1024'.padStart(10)} ${object}`],
   })
-})
-
-Given(/^AWS アカウントに、S3 のバケット `([^`]+)` と `([^`]+)` だけがある$/, function (this: AssertWorld, first: string, second: string) {
-  installListing(this, { uri: undefined, rows: [first, second].map(bucket => `${MODIFIED_AT} ${bucket}`) })
 })
 
 // awscli は、キーを指定して一致するものが無いとき、何も出力せずに終了コード 1 で終了する（awscli 2.39.4 で採取）
