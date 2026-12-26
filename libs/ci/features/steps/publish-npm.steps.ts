@@ -9,7 +9,7 @@ import type { World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
-import { assetPath, createRepository, git, isRecord, PLUGINS, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { failureLog, assetPath, createRepository, git, isRecord, PLUGINS, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
 
 const WORKFLOW = path.join(REPO_ROOT, '.github/workflows/publish-npm.yml')
 const CONTAINER_ROOT = '/workspaces/base/pecot'
@@ -291,7 +291,7 @@ When(/^(?:リリースの処理|開発者)が、`tag` に `[^`]+` を指定し�
 })
 
 Then(/^`([^`]+)` の `([^`]+)` が、dist-tag `next` で公開される$/, function (this: World, name: string, version: string) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   const entry = registryEntry(this, name)
   assert.ok(entry.versions.includes(version), JSON.stringify(entry))
   assert.equal(entry.tags['next'], version)
@@ -307,7 +307,7 @@ Then(/^`@pecot\/visual-mcp` と `@pecot\/workflow-mcp` は公開されない$/, 
 })
 
 Then(/^`@pecot\/visual-mcp`・`@pecot\/tools-mcp`・`@pecot\/workflow-mcp` の開発版が、dist-tag `next` で公開される$/, function (this: World) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   for (const plugin of PLUGINS) {
     const version = String(readJson(path.join(REPO_ROOT, 'plugins', plugin, '.claude-plugin/plugin.json'))['version'])
     const [major, minor, patch] = version.split('.', 3)
@@ -326,7 +326,7 @@ Then('どの npm パッケージも公開されない', function (this: World) {
 })
 
 Then(/^`next` が、より新しい開発版を指定していることが表示され、正常終了する$/, function (this: World) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   assert.ok(resultOf(this).output.includes('next がこの run より新しい開発版を指しています'), resultOf(this).output)
 })
 
@@ -336,7 +336,7 @@ Then(/^`@pecot\/tools-mcp` の dist-tag `next` が変わらない$/, function (t
 })
 
 Then(/^npm に、`([^`]+)` の ([\d.]+) が、dist-tag `latest` で公開される$/, function (this: World, name: string, version: string) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   assert.deepEqual(registryEntry(this, name), { versions: [version], tags: { latest: version } })
 })
 
@@ -366,7 +366,7 @@ Then(/^npm に、`([^`]+)` の ([\d.]+) が公開されない$/, function (this:
 })
 
 Then('公開済みのバージョンであることが表示され、正常終了する', function (this: World) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   assert.ok(resultOf(this).output.includes('公開済みの版です'), resultOf(this).output)
 })
 

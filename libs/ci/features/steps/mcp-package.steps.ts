@@ -10,7 +10,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { assetPath, createRepository, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
+import { failureLog, assetPath, createRepository, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
@@ -73,7 +73,7 @@ async function createPackage(world: World, plugin: Plugin): Promise<string> {
   git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
   await recordPassedAudit(world, plugin, git(world, 'rev-parse', 'HEAD^').trim())
   const published = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh --skip-build`, stateOf(world).repository)
-  assert.equal(published.status, 0, published.output)
+  assert.equal(published.status, 0, failureLog(published.output))
   const state = stateOf(world)
   state.installDirectory = path.join(state.root, 'install')
   mkdirSync(state.installDirectory)
@@ -139,7 +139,7 @@ async function startUpdatedRegistry(world: World): Promise<string> {
 Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: World, plugin: Plugin) {
   const tarball = await createPackage(this, plugin)
   const installed = await runShell(this, `"$REAL_NPM" install "$PACKAGE" --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 "--cache=$NPM_SHARED_CACHE" --prefer-offline`, stateOf(this).installDirectory, { PACKAGE: tarball })
-  assert.equal(installed.status, 0, installed.output)
+  assert.equal(installed.status, 0, failureLog(installed.output))
   this.attach(installed.output, 'text/plain')
 })
 

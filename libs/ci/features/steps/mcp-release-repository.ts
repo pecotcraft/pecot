@@ -82,6 +82,11 @@ export function stateOf(world: World): ReleaseState {
   return created
 }
 
+// 失敗の表示に使う出力。npm pack と npm publish の中身の一覧を除外する
+export function failureLog(output: string): string {
+  return output.split('\n').filter(line => !line.startsWith('npm notice')).slice(-120).join('\n')
+}
+
 export function resultOf(world: World): CommandResult {
   const { result } = stateOf(world)
   if (result === undefined) throw new Error('コマンドを実行する When の step が実行されていない')
