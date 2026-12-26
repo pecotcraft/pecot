@@ -393,10 +393,10 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/unique-titles.ts",
                 {
+                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-coordinator:test-skills",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "nx-release:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
@@ -414,12 +414,12 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
+                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-actions:test-features",
                     "pecot-actions:test-features-github",
                     "pecot-coordinator:test-skills",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "nx-release:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
@@ -437,17 +437,18 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 "libs/interface-spec/src/vitest/verifies.ts",
                 {
+                    "interface-spec:test-features",
                     "interface-spec:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-workflow:test-mcp",
                 },
             ),
-            # 判定に使った出力や成果物の添付。各プラグイン・ライブラリの vitest の補助と test-docs が読む (#696, #816)。
+            # 判定に使った出力や成果物の添付。各プラグイン・ライブラリの vitest の補助が読む (#696, #816)。
             (
                 "libs/interface-spec/src/vitest/attach.ts",
                 {
+                    "interface-spec:test-features",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-assets",
                     "pecot-tools:test-mcp",
@@ -471,7 +472,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "ci:test-nx-affected",
                     "ci:test-nx-cache",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "nx-release:test-lib",
                     "pecot-coordinator:test-skills",
                     "pecot-tools:test-mcp",
@@ -487,10 +487,10 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-lib",
                 },
             ),
-            # テストレポートを作るスクリプト。test-docs は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
+            # テストレポートを作るスクリプト。interface-spec の test-features は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 "libs/ci/src/test_report/generate.py",
-                {"ci:test-lib", "interface-spec:test-docs"},
+                {"ci:test-lib", "interface-spec:test-features"},
             ),
             # bats の formatter と run.sh が共有する、Allure の結果を書く関数 (#844)。
             (
@@ -1139,7 +1139,6 @@ _PECOTV_TEST_LANES = {
                 {
                     "interface-spec:test-lib",
                     "interface-spec:test-features",
-                    "interface-spec:test-docs",
                 },
             ),
             # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test にも届く。
@@ -1148,7 +1147,6 @@ _PECOTV_TEST_LANES = {
                 {
                     "interface-spec:test-lib",
                     "interface-spec:test-features",
-                    "interface-spec:test-docs",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
@@ -1160,7 +1158,6 @@ _PECOTV_TEST_LANES = {
                 {
                     "interface-spec:test-lib",
                     "interface-spec:test-features",
-                    "interface-spec:test-docs",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
@@ -1175,7 +1172,6 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-release",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "interface-spec:test-features",
                 },
             ),
@@ -1186,7 +1182,6 @@ _PECOTV_TEST_LANES = {
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "interface-spec:test-features",
                 },
             ),
@@ -1249,25 +1244,22 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-release",
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "interface-spec:test-features",
                 },
             ),
-            # 定義書の本文は、サイトの見た目を測る test-docs と、定義書を一時のリポに写す test-features にも届く。
+            # 定義書の本文は、サイトの画面を測定し、定義書を一時のリポに写す test-features にも届く。
             (
                 "plugins/pecot-workflow/interface/authored.yaml",
                 {
                     "pecot-workflow:test-mcp",
-                    "interface-spec:test-docs",
                     "interface-spec:test-features",
                 },
             ),
-            # サイトの CSS は、サイトを組む pytest（test-lib）と見た目を測る test-docs に届く。
+            # サイトの CSS は、サイトを組む pytest（test-lib）と、画面を測定する test-features に届く。
             (
                 "libs/interface-spec/docs/_static/pecot.css",
                 {
                     "interface-spec:test-lib",
-                    "interface-spec:test-docs",
                     "interface-spec:test-features",
                 },
             ),

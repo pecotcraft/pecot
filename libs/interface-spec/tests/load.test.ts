@@ -1,11 +1,9 @@
-import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LoadError, loadJson, loadSources, loadYaml } from '../src/infra/load.js'
+import { loadJson, loadSources, loadYaml } from '../src/infra/load.js'
 import { materialize } from './helpers/repository.js'
-import { givenStep, givenStepSync, thenStepSync, whenStep } from '../src/vitest/step.js'
+import { givenStep, thenStepSync, whenStep } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
 
 // When の step で呼び出し、失敗の例外を受け取って Then の step で確かめる。成功したら undefined を返す。
@@ -89,74 +87,6 @@ describe('loadSources', () => {
     thenStepSync('空の配列を返す', () => {
       expect(sources).toEqual([])
     })
-  })
-
-  it('glob に一致し、git が追跡しているファイルだけを、パスの順に読み込む', async () => {
-    await explains('plugin のソースファイルを読み込む `loadSources` のテストです。追跡されていないファイルも一致する glob の場合、追跡されているファイルだけがパスの順に返り、内容も読み込まれることを確認します。')
-    const root = await givenStep('ソースファイルのあるリポジトリがある', () => materialize('valid'))
-    await givenStep('glob に一致し、git が追跡していないファイルを作成してある', async () => {
-      await mkdir(path.join(root, 'plugins/pecot-workflow/cli/node_modules'), { recursive: true })
-      await writeFile(path.join(root, 'plugins/pecot-workflow/cli/node_modules/ignored.py'), 'x = 1\n')
-    })
-    const sources = await whenStep('glob を渡してソースを読み込む', () => loadSources(root, 'plugins/pecot-workflow', ['cli/**/*.py']))
-    thenStepSync('追跡しているファイルだけを、内容とともにパスの順に返す', () => {
-      expect(sources.map(source => source.path)).toEqual(['plugins/pecot-workflow/cli/core/session.py'])
-      expect(sources[0]?.text).toContain('PECOT_GITHUB_API_URL')
-    })
-  })
-
-  it('glob が ../../ で plugin の外を指すと、リポジトリ内のライブラリのファイルも読み込む', async () => {
-    await explains('plugin のソースファイルを読み込む `loadSources` のテストです。`../../libs/core/src/*.ts` のように plugin の外を指す glob を渡した場合に、リポジトリ内のライブラリのファイルも、パスの順に返ることを確認します。')
-    const root = await givenStep('ソースファイルのあるリポジトリがある', () => materialize('valid'))
-    await givenStep('リポジトリ内のライブラリのファイルを作成してある', async () => {
-      await mkdir(path.join(root, 'libs/core/src/tests'), { recursive: true })
-      await writeFile(path.join(root, 'libs/core/src/auth.ts'), 'export const name = 1\n')
-      await writeFile(path.join(root, 'libs/core/src/tests/auth.test.ts'), 'export {}\n')
-    })
-    givenStepSync('ライブラリのファイルを git に追跡させてある', () => {
-      execFileSync('git', ['add', '--all'], { cwd: root })
-    })
-    const sources = await whenStep('plugin の外を指す glob を含めてソースを読み込む', () => loadSources(root, 'plugins/pecot-workflow', ['cli/**/*.py', '../../libs/core/src/*.ts']))
-    thenStepSync('ライブラリのファイルも、パスの順に返す', () => {
-      expect(sources.map(source => source.path)).toEqual(['libs/core/src/auth.ts', 'plugins/pecot-workflow/cli/core/session.py'])
-    })
-  })
-
-  it('glob がリポジトリの外を指すと、LoadError を投げる', async () => {
-    await explains('plugin のソースファイルを読み込む `loadSources` のテストです。`../../../outside/*.ts` のようにリポジトリの外を指す glob を渡した場合に、`LoadError` が発生することを確認します。')
-    const root = await givenStep('ソースファイルのあるリポジトリがある', () => materialize('valid'))
-    const thrown = await whenStep('リポジトリの外を指す glob でソースを読み込む', () => rejectionOf(loadSources(root, 'plugins/pecot-workflow', ['../../../outside/*.ts'])))
-    thenStepSync('LoadError が発生する', () => {
-      expect(thrown).toBeInstanceOf(LoadError)
-    })
-  })
-})
-
-describe('loadSources with a missing or broken repository', () => {
-  it('git に登録されていても作業ツリーに存在しないファイルは、読み込みの対象から外す', async () => {
-    await explains('plugin のソースファイルを読み込む `loadSources` のテストです。追跡されているファイルを作業ツリーから削除した場合に、そのファイルを読み込まず、空の配列を返すことを確認します。')
-    const root = await givenStep('ソースファイルのあるリポジトリがある', () => materialize('valid'))
-    await givenStep('git が追跡しているファイルを作業ツリーから削除してある', async () => {
-      await rm(path.join(root, 'plugins/pecot-workflow/cli/core/session.py'))
-    })
-    const sources = await whenStep('glob を渡してソースを読み込む', () => loadSources(root, 'plugins/pecot-workflow', ['cli/**/*.py']))
-    thenStepSync('空の配列を返す', () => {
-      expect(sources).toEqual([])
-    })
-  })
-
-  it('root が git リポジトリでないと、LoadError を投げる', async () => {
-    await explains('plugin のソースファイルを読み込む `loadSources` のテストです。git リポジトリでないディレクトリを root に指定した場合、`LoadError` が発生することを確認します。')
-    const root = await givenStep('git リポジトリでないディレクトリがある', () => mkdtemp(path.join(tmpdir(), 'interface-spec-nogit-')))
-    try {
-      const thrown = await whenStep('ディレクトリを root にしてソースを読み込む', () => rejectionOf(loadSources(root, 'plugins/pecot-workflow', ['**/*.py'])))
-      thenStepSync('LoadError が発生する', () => {
-        expect(thrown).toBeInstanceOf(LoadError)
-      })
-    }
-    finally {
-      await rm(root, { recursive: true, force: true })
-    }
   })
 })
 

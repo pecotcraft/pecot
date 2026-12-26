@@ -16,14 +16,14 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-lib` / `test-features` |
 | `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く。action と pecot-actions のワークフローの `.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
-| `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-lib` / `test-docs` / `test-features` |
+| `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-lib` / `test-features` |
 | `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-lib` / `test-features` |
 | `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-hooks` / `test-features` |
 | `libs/ci` | CI・リリース・テストレポート・公開サイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-repo` |
 | `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-lib` |
 
 - テストの target の名前は `test-<分類>` にする。`test` だけの名前の target は作成しない
-  - 分類は、次の 8 つにする。分類を増やすには、ユーザーの明示の同意が要る
+  - 分類は、次の 7 つにする。分類を増やすには、ユーザーの明示の同意が要る
 
     | 分類 | テストの対象 |
     |---|---|
@@ -33,10 +33,9 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
     | `release` | npm に公開するスクリプト |
     | `features` | `.feature` のシナリオ。外の環境につなぐ target は、末尾につなぐ先の名前を追加する（`test-features-github`・`test-features-aws`・`test-features-eval`） |
     | `assets` | プラグインの `assets/` |
-    | `docs` | `docs/` の定義書のサイト |
     | `lib` | `libs/` の project の処理 |
 
-  - 8 つの分類に入らない target は、ci の `test-nx-cache`・`test-nx-affected`・`test-repo` の 3 つだけにする。この 3 つは増やさない
+  - 7 つの分類に入らない target は、ci の `test-nx-cache`・`test-nx-affected`・`test-repo` の 3 つだけにする。この 3 つは増やさない
     - `test-repo` の対象は、どの project にも属さない設定（ワークフロー・devcontainer・ルートの設定ファイル）
   - 名前は、`libs/ci/tests/test_report_lanes.py` が project.json と比べる。分類を増やすときは、この表とテストの一覧を同じ変更で修正する
   - 名前に、テストレベル・テストの種類・テスト技法の言葉（`unit`・`system`・`e2e` など）を使わない

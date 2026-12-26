@@ -1037,6 +1037,9 @@ def write_pages(app: Sphinx) -> None:
                 f":iface-plugin: {plugin}",
                 f":iface-kind: {'・'.join(KINDS.get(t, t) for t in sorted(c.tags, key=_kind_order))}",
                 "",
+                # 検索の索引は名前を語に分割するので、名前の全体で検索できるよう、索引の項目にする
+                f".. index:: {c.tool or c.name}",
+                "",
                 c.heading,
                 "=" * (len(c.heading) * 2),
                 "",

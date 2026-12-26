@@ -2,7 +2,6 @@ import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { BORROWED_MAP, POSIX_MAP } from './domain/field-map.js'
 import { buildRequirements } from './domain/requirements.js'
 import { loadFeatures } from './infra/features.js'
 import { loadSubjects } from './infra/subjects.js'
@@ -15,7 +14,7 @@ export interface Output {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map'
+const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec requirements [--root <dir>]'
 
 export function defaultRoot(): string {
   return path.resolve(import.meta.dirname, '../../..')
@@ -38,10 +37,6 @@ function parseArguments(rest: readonly string[]): { root: string } | undefined {
 
 export async function run(argv: readonly string[], output: Output): Promise<number> {
   const [command, ...rest] = argv
-  if (command === 'field-map' && rest.length === 0) {
-    output.stdout(`${JSON.stringify({ posix: POSIX_MAP, borrowed: BORROWED_MAP }, undefined, 2)}\n`)
-    return 0
-  }
   const parsed = command === 'validate' || command === 'links' || command === 'requirements'
     ? parseArguments(rest)
     : undefined
