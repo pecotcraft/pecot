@@ -12,7 +12,7 @@ import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from "
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
-const { GROUP_PATHS, parseCommit, parseUvLock, resolveGroups, renderPlan, main } = require("../src/dependabot-plans");
+const { GROUP_PATHS, parseCommit, resolveGroups, renderPlan, main } = require("../src/dependabot-plans");
 const realCommits = require("./_fixtures/dependabot-real.json");
 const squashCommits = require("./_fixtures/dependabot-squash.json");
 
@@ -37,9 +37,6 @@ const dependabotBody = (name, version, type, from) =>
   ].join("\n");
 
 const emptyCtx = (overrides = {}) => ({
-  directory: "/",
-  uv: false,
-  uvLock: null,
   declarations: {},
   lock: null,
   distDeps: DIST_DEPS,
@@ -75,21 +72,23 @@ test("単独の PR の本文から、directory・依存と旧版を読む", asyn
 
 test("group の PR の本文から、directory と複数の依存を読む", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。複数の依存をまとめて更新する group の PR の場合に、directory と、すべての依存の名前・旧版・新版・種類を読み取ることを確認します。");
-  const { real } = givenStepSync("PR #6 の実物の commit がある", () => {
-    const real = realCommits.find((commit) => commit.subject.endsWith("(#6)"));
+  const { real } = givenStepSync("PR #4 の実物の commit がある", () => {
+    const real = realCommits.find((commit) => commit.subject.endsWith("(#4)"));
     return { real };
   });
   const parsed = whenStepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
   thenStepSync("結果を比べる", () => {
-    assert.equal(parsed.directory, "/plugins/pecot-workflow/cli");
+    assert.equal(parsed.directory, "/plugins/pecot-tools");
     assert.deepEqual(
       parsed.updates.map((u) => [u.name, u.from, u.version, u.type]),
       [
-        ["typer", "0.26.8", "0.27.3", "direct:production"],
-        ["pydantic", "2.14.1", "2.14.2", "direct:production"],
-        ["pytest", "9.1.1", "9.2.0", "direct:development"],
-        ["ruff", "0.17.2", "0.17.3", "direct:development"],
-        ["pytest-asyncio", "1.4.0", "1.4.1.post1", "direct:development"],
+        ["@vitest/coverage-v8", "5.0.5", "5.1.0", "direct:development"],
+        ["eslint", "10.13.0", "10.14.0", "direct:development"],
+        ["eslint-plugin-regexp", "3.3.1", "3.3.3", "direct:development"],
+        ["eslint-plugin-security", "4.2.0", "4.2.1", "direct:development"],
+        ["knip", "6.42.1", "6.44.1", "direct:development"],
+        ["typescript-eslint", "8.72.0", "8.72.1", "direct:development"],
+        ["vitest", "5.0.5", "5.1.0", "direct:development"],
       ],
     );
   });
@@ -279,139 +278,6 @@ test("lock だけが変わったときは、宣言している package.json の�
   const resolved = whenStepSync("resolveGroups で group を決める", () => resolveGroups(update("yaml"), ctx));
   thenStepSync("結果を比べる", () => {
     assert.deepEqual(resolved.groups.sort(), ["pecot-tools", "text-rules"]);
-  });
-});
-
-test("uv は directory の group と YAML の dependency-type で決める", async () => {
-  await explains("uv の依存から plan の対象を決める `resolveGroups` のテストです。directory に対応する group と依存の種類に応じて、対象になる場合、開発用として外れる場合、どの package にも当たらない場合に分かれることを確認します。");
-  const { ctx } = givenStepSync("uv の directory が pecot-workflow を指す文脈がある", () => {
-    const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli" });
-    return { ctx };
-  });
-  const resolved = whenStepSync("resolveGroups で group を決める", () => [
-    resolveGroups(update("typer"), ctx),
-    resolveGroups(update("pytest", "direct:development"), ctx),
-    resolveGroups(update("typer"), emptyCtx({ uv: true, directory: "/tools" })),
-  ]);
-  thenStepSync("結果を比べる", () => {
-    assert.deepEqual(resolved, [
-      { groups: ["pecot-workflow"], reason: null },
-      { groups: [], reason: "dev" },
-      { groups: [], reason: "none" },
-    ]);
-  });
-});
-
-const UV_LOCK = `version = 1
-
-[[package]]
-name = "app"
-version = "0.0.0"
-source = { editable = "." }
-dependencies = [
-    { name = "gql", extra = ["httpx"] },
-    { name = "typer" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.optional-dependencies]
-docs = [
-    { name = "mkdocs" },
-]
-
-[[package]]
-name = "gql"
-version = "4.0.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "graphql-core" },
-]
-
-[package.optional-dependencies]
-httpx = [
-    { name = "httpx", marker = "python_full_version < '3.11'" },
-]
-
-[[package]]
-name = "typer"
-version = "0.27.3"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "click" },
-]
-
-[[package]]
-name = "pytest"
-version = "9.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pluggy" },
-]
-
-[[package]]
-name = "mkdocs"
-version = "1.0.0"
-source = { registry = "https://pypi.org/simple" }
-
-[[package]]
-name = "httpx"
-version = "0.28.0"
-source = { registry = "https://pypi.org/simple" }
-
-[[package]]
-name = "graphql-core"
-version = "3.2.0"
-source = { registry = "https://pypi.org/simple" }
-
-[[package]]
-name = "click"
-version = "8.3.0"
-source = { registry = "https://pypi.org/simple" }
-
-[[package]]
-name = "pluggy"
-version = "1.6.0"
-source = { registry = "https://pypi.org/simple" }
-`;
-
-test("uv の indirect は、プロジェクトの本番の依存から届くときだけ作る。dev からだけなら「開発用」", async () => {
-  await explains("uv の間接依存から plan の対象を決める `resolveGroups` のテストです。本番の依存から届く間接依存は対象とし、開発用の依存からだけ届く間接依存は開発用として外すことを確認します。");
-  const lockText = givenStepSync("プロジェクトの本番・開発・任意の依存と間接依存を持つ uv.lock がある", () => UV_LOCK);
-  const { projectNames, resolved } = whenStepSync("uv.lock を読み、間接依存ごとに resolveGroups で group を決める", () => {
-    const uvLock = parseUvLock(lockText);
-    const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli", uvLock });
-    const resolve = (name, version) => resolveGroups(update(name, "indirect", version), ctx);
-    return {
-      projectNames: uvLock.packages.filter((pkg) => pkg.project).map((pkg) => pkg.name),
-      resolved: [resolve("click", "8.3.0"), resolve("graphql-core", "3.2.0"), resolve("httpx", "0.28.0"), resolve("pluggy", "1.6.0"), resolve("mkdocs", "1.0.0"), resolve("click", "9.0.0")],
-    };
-  });
-  thenStepSync("本番の依存から届く間接依存は pecot-workflow を対象にし、開発用からだけ届くものは開発用、届かないものはどの package にも当たらない", () => {
-    assert.deepEqual(projectNames, ["app"]);
-    assert.deepEqual(resolved, [
-      { groups: ["pecot-workflow"], reason: null },
-      { groups: ["pecot-workflow"], reason: null },
-      { groups: ["pecot-workflow"], reason: null },
-      { groups: [], reason: "dev" },
-      { groups: [], reason: "dev" },
-      { groups: [], reason: "none" },
-    ]);
-  });
-});
-
-test("uv の indirect で uv.lock を読めていないときは throw する", async () => {
-  await explains("uv の間接依存から plan の対象を決める `resolveGroups` のテストです。`uv.lock` を読み込んでいない場合に、`uv.lock` に関する例外が発生することを確認します。");
-  const { ctx } = givenStepSync("uv.lock を読み込んでいない uv の文脈がある", () => {
-    const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli" });
-    return { ctx };
-  });
-  const message = whenStepSync("uv.lock を読み込まずに resolveGroups を呼び出す", () => messageOf(() => resolveGroups(update("click", "indirect"), ctx)));
-  thenStepSync("uv.lock に関する例外が発生する", () => {
-    assert.match(message, /uv\.lock/);
   });
 });
 
@@ -644,15 +510,12 @@ const summaryOf = (lines) => Object.fromEntries(lines.filter((line) => /^作っ�
 const pkg = (deps) => `${JSON.stringify(deps, null, 2)}\n`;
 const toolsPackage = (version) => pkg({ name: "tools", dependencies: { commander: version } });
 
-// 実物のリポの root には、ruff 用の pyproject.toml と uv.lock がある。
-const ROOT_UV = { "pyproject.toml": "[project]\nname = 'root'\n", "uv.lock": "version = 1\n" };
-
 const stripPr = (subject) => subject.replace(/ \(#\d+\)\s*$/, "");
 const runPr = (dir, pr, base = "HEAD~1", extra = []) => run(dir, ["--pr", String(pr), "--base", base, ...extra]);
 
 // 実物を 1 件ずつ commit し、そのつど --pr <番号> --base HEAD~1 で通す。件名の (#N) は取り除く。
 async function replayRealCommits(dir, extra = []) {
-  commit(dir, { ...ROOT_UV, "plugins/pecot-workflow/cli/pyproject.toml": "[project]\nname = 'x'\n" }, "chore: init");
+  commit(dir, {}, "chore: init");
   const results = [];
   for (const real of realCommits) {
     writeFiles(dir, Object.fromEntries(real.files.map((file) => [file.path, file.before])));
@@ -670,8 +533,8 @@ const sumSummary = (results) =>
     return total;
   }, {});
 
-test("実物の 11 件から作るのは #5・#6・#10・#16 の 4 件で、作った plan が 2 つの確認を通る", async () => {
-  await explains("実物の dependabot の commit 11 件を順に通す `main` のテストです。plan を作成するのは #5・#6・#10・#16 の 4 件で、作成した plan の本文と集計の行が期待どおりであることを確認します。");
+test("実物の 9 件から作るのは #5・#10・#16 の 3 件で、作った plan が 2 つの確認を通る", async () => {
+  await explains("実物の dependabot の commit 9 件を順に通す `main` のテストです。plan を作成するのは #5・#10・#16 の 3 件で、作成した plan の本文と集計の行が期待どおりであることを確認します。");
   const { dir } = givenStepSync("dependabot の実物の commit を持つ一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -684,19 +547,14 @@ test("実物の 11 件から作るのは #5・#6・#10・#16 の 4 件で、作�
       "10-dependabot-deps.md",
       "16-dependabot-deps.md",
       "5-dependabot-deps.md",
-      "6-dependabot-deps.md",
     ]);
     const read = (name) => fs.readFileSync(path.join(dir, ".nx/version-plans", name), "utf8");
     assert.equal(read("5-dependabot-deps.md"), "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
     assert.equal(read("10-dependabot-deps.md"), "---\npecot-workflow: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
     assert.equal(read("16-dependabot-deps.md"), "---\npecot-visual: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
-    assert.equal(
-      read("6-dependabot-deps.md"),
-      "---\npecot-workflow: patch\n---\n\n依存パッケージを 2 件更新。\n`typer` を 0.26.8 から 0.27.3 に更新。\n`pydantic` を 2.14.1 から 2.14.2 に更新。\n",
-    );
     assert.deepEqual(sumSummary(results), {
-      "作った plan ファイル": 4,
-      "作らなかった dependabot の PR（開発用）": 7,
+      "作った plan ファイル": 3,
+      "作らなかった dependabot の PR（開発用）": 6,
       "作らなかった dependabot の PR（どの package にも当たらない）": 0,
       "作らなかった plan ファイル（既にある）": 0,
     });
@@ -806,9 +664,9 @@ test("--base が HEAD~1 なら、更新の commit から plan を作る", async 
   });
 });
 
-test("#113 の後の squash（#120・#151 の実物）から、root に uv.lock があっても group ごとの plan を作る", async () => {
-  await explains("merge queue の squash の commit（#120・#151 の実物）を扱う `main` のテストです。ルートに `uv.lock` がある場合でも、group ごとの plan を作成することを確認します。");
-  const { dir } = givenStepSync("root に uv.lock を持つ一時のリポがある", () => {
+test("#113 の後の squash（#120・#151 の実物）から、group ごとの plan を作る", async () => {
+  await explains("merge queue の squash の commit（#120・#151 の実物）を扱う `main` のテストです。group ごとの plan を作成することを確認します。");
+  const { dir } = givenStepSync("一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
     return { dir };
@@ -816,7 +674,7 @@ test("#113 の後の squash（#120・#151 の実物）から、root に uv.lock 
   const results = await whenStep("squash の commit を順に作り、PR を通す", async () => {
     const outcomes = [];
     for (const real of squashCommits) {
-      commit(dir, { ...ROOT_UV, ...Object.fromEntries(real.files.map((file) => [file.path, file.before])) }, `chore: setup ${real.pr}`);
+      commit(dir, Object.fromEntries(real.files.map((file) => [file.path, file.before])), `chore: setup ${real.pr}`);
       commit(dir, Object.fromEntries(real.files.map((file) => [file.path, file.after])), `${stripPr(real.subject)}\n\n${real.body}\n`);
       outcomes.push(await runPr(dir, real.pr));
     }
@@ -1118,7 +976,7 @@ async function squashCheckRepo(withPlan) {
   const dir = makeRepo();
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   const real = squashOf(120);
-  commit(dir, { ...ROOT_UV, ...Object.fromEntries(real.files.map((file) => [file.path, file.before])) }, "chore: setup");
+  commit(dir, Object.fromEntries(real.files.map((file) => [file.path, file.before])), "chore: setup");
   const extra = withPlan ? { ".nx/version-plans/120-dependabot-deps.md": "---\npecot-visual: patch\n---\n\n依存を更新した。\n" } : {};
   commit(dir, { ...extra, ...Object.fromEntries(real.files.map((file) => [file.path, file.after])) }, `${stripPr(real.subject)}\n\n${real.body}\n`);
   return dir;
