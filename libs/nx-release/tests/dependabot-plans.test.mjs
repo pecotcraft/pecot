@@ -969,6 +969,30 @@ test("--dry-run で検証を通らない plan は、.pecot/tmp に残した旨�
   });
 });
 
+test("同じ PR の同じ group に届く 2 commit は、1 つの plan に集約する", async () => {
+  await explains("同じ PR の同じ group に届く複数の commit を扱う `main` のテストです。3 件の commit の場合に、重複を除いて 1 つの plan に集約し、更新の行が順に並ぶことを確認します。");
+  const { dir } = givenStepSync("同じ PR の同じ group に届く 2 つの commit を持つ一時のリポがある", () => {
+    const dir = makeRepo();
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
+    const message = (version, from) => `build: bump commander in /plugins/pecot-tools\n\n${dependabotBody("commander", version, "direct:production", from)}\n`;
+    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
+    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
+    commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^3.0.0") }, message("3.0.0", "2.0.0"));
+    return { dir };
+  });
+  const result = await whenStep("PR を通す", () => runPr(dir, 71, "HEAD~3"));
+  thenStepSync("集約した plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["71-dependabot-deps.md"]);
+    assert.match(
+      fs.readFileSync(path.join(dir, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
+      /`commander` を 1\.0\.0 から 2\.0\.0 に更新。\n`commander` を 2\.0\.0 から 3\.0\.0 に更新。/,
+    );
+    assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 0);
+  });
+});
+
 test("同じ PR で別の group に届く 2 commit は、group ごとの名前で 1 つずつ作る", async () => {
   await explains("同じ PR で別の group に届く複数の commit を扱う `main` のテストです。2 件の commit の場合に、group ごとの名前で plan を 1 つずつ作成することを確認します。");
   const { dir } = givenStepSync("同じ PR で別の group に届く 2 つの commit を持つ一時のリポがある", () => {

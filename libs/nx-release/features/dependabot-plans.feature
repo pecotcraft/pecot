@@ -30,6 +30,8 @@ Feature: dependabot-plans
         """
       Then `10-dependabot-deps.md` だけが作成される
       And version plan の本文の 1 行目が「依存パッケージを 2 件更新。」になる
+      And version plan の本文の 2 行目が「`commander` を 1.0.0 から 1.1.0 に更新。」になる
+      And version plan の本文の 3 行目が「`yaml` を 1.0.0 から 1.1.0 に更新。」になる
 
     Scenario: `package.json` に記載していない依存の更新でも、利用者に配布する依存が参照していれば version plan を作成する
       Given pecot-tools の `dependencies` のパッケージが、パッケージ `c` に依存している
@@ -154,6 +156,7 @@ Feature: dependabot-plans
         """
       Then Dependabot の commit の SHA の先頭 7 桁に続けて、「: pecot-tools の version plan がありません」と表示される
       And 終了コード 1 で終了する
+      And version plan が作成されない
 
     Scenario: `dependabot-plans` が作成した version plan が PR にあると、成功する
       Given PR の commit が、Dependabot と `github-actions[bot]` の commit だけになっている

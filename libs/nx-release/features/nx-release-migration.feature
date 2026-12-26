@@ -22,6 +22,7 @@ Feature: 移行
         {"dry-run": false, "sha": "$SHA"}
         """
       Then リリースのコミットで、`libs/text-rules/package.json` のバージョンが 0.2.19 になる
+      And `libs/text-rules/package.json` のほかの項目が変更されない
 
   @req-nx-release-migration-002
   Rule: pecot-actions をリリースすると、利用者に配布するワークフローが参照する action のバージョンが、リリースしたバージョンになる
