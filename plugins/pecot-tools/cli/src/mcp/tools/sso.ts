@@ -261,7 +261,8 @@ export function ssoTools(options: Readonly<ToolOptions> = {}): readonly ToolDefi
       config: {
         title: 'Get SSO login status',
         description: 'Returns the state (pending / completed / failed / timed-out) of the authorization started by aws_sso_login. '
-          + 'Does not run awscli',
+          + 'Does not run awscli. completed means that the authorization finished; the credentials may have expired since then. '
+          + 'To check that they are valid now, call aws_sts_get_caller_identity with the same profile',
         inputSchema: z.object({ ...PROFILE_INPUT_SHAPE }),
         outputSchema: STATUS_OUTPUT_SCHEMA,
         annotations: STATUS_ANNOTATIONS,

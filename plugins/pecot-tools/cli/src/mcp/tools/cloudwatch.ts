@@ -30,7 +30,7 @@ export function cloudwatchTools(options: Readonly<ToolOptions> = {}): readonly T
     allowlistedTool({
       entry: CLOUDWATCH_GET_METRIC_STATISTICS,
       title: 'Get CloudWatch metric statistics',
-      description: 'Gets statistics of one metric over a time range. Specify all dimensions exactly as when the metric was published, or the result is empty',
+      description: 'Gets statistics of one metric over a time range. Specify all dimensions exactly as when the metric was published, or the result is empty. Datapoints are not returned in chronological order; sort them by Timestamp',
       inputSchema: z.object({
         namespace: z.string().describe('Metric namespace (e.g. AWS/SQS, AWS/Lambda)'),
         metric_name: z.string().describe('Metric name (e.g. NumberOfMessagesSent)'),
@@ -38,7 +38,8 @@ export function cloudwatchTools(options: Readonly<ToolOptions> = {}): readonly T
           .describe('Dimensions to filter by. Specify exactly the combination the metric has'),
         start_time: z.string().describe('Start time. ISO 8601 with a required timezone (Z or +09:00 form), e.g. 2026-09-01T00:00:00Z / 2026-09-01T09:00:00+09:00'),
         end_time: z.string().describe('End time. ISO 8601 with a required timezone (Z or +09:00 form), same format as start_time'),
-        period: z.number().int().min(1).describe('Aggregation period in seconds. Must be a multiple of 60'),
+        period: z.number().int().min(1).describe('Aggregation period in seconds: 1, 5, 10, 20, 30, 60, or any multiple of 60. Values under 60 return data only for high-resolution metrics. '
+          + 'If start_time is more than 3 hours ago, use a multiple of 60; more than 15 days ago, a multiple of 300; more than 63 days ago, a multiple of 3600. Otherwise no data points are returned'),
         statistics: z.array(STATISTIC_ENUM).min(1).max(5)
           .describe('Statistics to get. Specify 1 to 5'),
         unit: UNIT_ENUM.optional()
