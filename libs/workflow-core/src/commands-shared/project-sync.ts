@@ -101,7 +101,7 @@ export function boardFieldsHint(board?: Readonly<{ owner: string, number: number
 }
 
 /**
-ボードの進行の欄が pecot の決まりに合うかを確かめ、合えばその欄を返す。合わなければ、直し方を添えて止める
+ボードに pecot-status（無ければ改名する前の名前）の欄があり、WORKFLOW_FIELD_SPECS の isOptional でない選択肢がそろっているかを確かめる。そろっていればその欄を返し、足りなければ直し方を添えて止める
 */
 export function requireWorkflowField(out: Readonly<Output>, board: Readonly<BoardSnapshot>, owner: string): JsonObject {
   const workflowField = findWorkflowField(board.fields)

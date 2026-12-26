@@ -89,7 +89,7 @@ def test_root_install_target_is_a_frozen_pnpm_install(root: dict) -> None:
 
 @allure.title("違うパッケージマネージャの install を止める宣言を、root とライブラリで維持する")
 def test_package_manager_guard_is_kept(root: dict) -> None:
-    """`devEngines` によるパッケージマネージャの制限のテストです。root は `onFail: download`、`libs/text-rules` は `onFail: error` で `pnpm` を指定していることを確認します。`libs/text-rules` の `engines` には、`node` だけが存在します。"""
+    """`devEngines` によるパッケージマネージャの制限のテストです。root は `onFail: download`、`libs/text-rules` は `onFail: error` で `pnpm` を指定していることを確認します。root と `libs/text-rules` の `engines` には、`node` だけが存在します。"""
     with given_step("root と libs/text-rules の package.json がある"):
         manifest = root
     with when_step("libs/text-rules の package.json を読む"):
@@ -98,7 +98,7 @@ def test_package_manager_guard_is_kept(root: dict) -> None:
         "root は download、libs/text-rules は error で、pnpm 以外を止める宣言が残っている"
     ):
         # engines の npm / yarn の "<0.0.0" は使わない。止める役は devEngines.packageManager が持つ。
-        assert "engines" not in manifest
+        assert set(manifest["engines"]) == {"node"}
         pm = manifest["devEngines"]["packageManager"]
         assert pm["name"] == "pnpm"
         assert pm["onFail"] == "download"

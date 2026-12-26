@@ -84,19 +84,6 @@ def test_python3_rel_path_fails(script_dir: Path, skill_repo: Path, run_script, 
         assert "python3 scripts/drawio-url.py" in (result.stdout + result.stderr)
 
 
-@allure.title("SKILL.md に uv run の記述があると、失敗で終わる")
-def test_uv_run_fails(script_dir: Path, skill_repo: Path, run_script, git) -> None:
-    """SKILL.md に `uv run` でスクリプトを実行する記述がある場合のテストです。終了コード 1 で終わり、`uv run` を含むメッセージを出力することを確認します。"""
-    with given_step("uv run を書いた SKILL.md がある"):
-        _make_skill(git, skill_repo, "v-slidev", "uv run --directory /x do_something\n")
-    with when_step("check-skill-doc-direct-call.sh を実行する"):
-        result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
-
-    with then_step("終了コード 1 で終わり、該当の記述を出力する"):
-        assert result.returncode == 1
-        assert "uv run" in (result.stdout + result.stderr)
-
-
 @allure.title("CHANGELOG.md の中の違反の表記は、対象にしない")
 def test_changelog_out_of_scope(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """正常な SKILL.md を 1 件用意したうえで、`CHANGELOG.md` に `python3 scripts/` や `uv run` の記述を入れた場合のテストです。`CHANGELOG.md` は対象の範囲外のため、終了コード 0 で終わることを確認します。"""

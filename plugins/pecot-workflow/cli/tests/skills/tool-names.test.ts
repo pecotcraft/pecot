@@ -193,7 +193,7 @@ describe('本文のツール名', () => {
   })
 
   it('スキルの allowed-tools は、1 行で書くときにカンマで区切らない', async () => {
-    await explains('スキルの `allowed-tools` の書式のテストです。pecot の決まりとして、1 行で書いた値にカンマが存在しないことを確認します。')
+    await explains('スキルの `allowed-tools` の書式のテストです。1 行で書いた値にカンマが存在しないことを確認します。')
     const suffix = givenStepSync('確かめる文書の名前が SKILL.md になっている', () => '/SKILL.md')
     const fields = whenStepSync('各 SKILL.md から、allowed-tools の値を集める', () => documents.filter(({ file }) => file.endsWith(suffix)).flatMap(({ file, text }) => text.split('\n').filter(line => line.startsWith('allowed-tools: ')).map(line => ({ file, value: line.slice('allowed-tools: '.length) }))))
     thenStepSync('1 件以上あり、カンマを含む値が無い', () => {

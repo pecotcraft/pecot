@@ -1,4 +1,6 @@
-// project_check。projects_write の create_project と、github-ops の project-fields に渡す前の引数が、pecot の決まりに合うかを返す
+// project_check。projects_write の create_project と、github-ops の project-fields に渡す前の引数を確認する。
+// create_project は、題が未使用であること。
+// project-fields は、変更の後のボードに pecot-status・Status の Needs Attention・pecot-lane の値があること。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型。BoardField は changes を当てる間に書き換える */
 import { z } from 'zod'
 

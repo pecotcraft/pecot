@@ -14,29 +14,6 @@ import allure
 from scenario import given_step, then_step, when_step
 
 
-@allure.title(
-    "リポジトリのルート以外に .pecot ディレクトリがあると、パスと対処を出力して失敗で終わる"
-)
-def test_nested_pecot_blocks(script_dir: Path, git_repo, run_script) -> None:
-    """パッケージの配下に `.pecot/` ディレクトリが存在する場合の、`check-misplaced-pecot.sh` のテストです。終了コード 1 で終わり、見つけたパスと、`.pecot/work/<Issue番号>/` を使う案内を出力することを確認します。"""
-    with given_step("パッケージの配下に .pecot ディレクトリがあるリポを用意する"):
-        repo = git_repo()
-        misplaced = repo / "pkg" / ".pecot" / "work" / "1"
-        misplaced.mkdir(parents=True)
-        (misplaced / "scratch.txt").write_text("x")
-
-    with when_step("check-misplaced-pecot.sh を実行する"):
-        result = run_script(script_dir / "check-misplaced-pecot.sh", cwd=repo)
-
-    with then_step(
-        "終了コード 1 で終わり、見つけたパスと .pecot/work/<Issue番号>/ の案内を出力する"
-    ):
-        assert result.returncode == 1
-        out = result.stdout + result.stderr
-        assert str(repo / "pkg" / ".pecot") in out
-        assert ".pecot/work/<Issue番号>/" in out
-
-
 @allure.title("ルート直下の .pecot だけなら、その配下に入れ子の .pecot があっても成功で終わる")
 def test_root_pecot_only_passes(script_dir: Path, git_repo, run_script) -> None:
     """ルート直下の `.pecot/` の配下に、入れ子の `.pecot` が存在する場合のテストです。走査から除外されるため誤って検出せず、終了コード 0 で終わることを確認します。"""

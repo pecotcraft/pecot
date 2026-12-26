@@ -55,7 +55,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 
 - 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
 - 共通機能要件と非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
-- 機能は、スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・CLI のコマンドにする
+- 機能は、スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・Git の hook・CLI のコマンドにする
   - interface-spec では、公開サイト・ESLint の規則・vitest のレポーター・テストの記録のヘルパーも機能にする
   - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
   - 機能の名前が日本語のときは、ファイル名を英語の名前にする。公開サイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
