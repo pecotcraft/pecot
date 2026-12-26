@@ -1,14 +1,5 @@
 // awscli の失敗理由の種別判定。
-//
 // エラーの形式は、利用者の設定（cli_error_format）と awscli の版で変わるため、終了コードと stderr の文字列を比較する。
-// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
-// permission-denied・resource-not-found は、awscli の実採取でなく AWS のエラーのコードを転記した。
-// ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
-// Athena の存在しないクエリの ID の文言は、awscli 2.39.4（2026-12-24）で、CI のテスト用アカウントから採取した。
-// region-missing・throttled の文言は、awscli 2.39.4（2026-12-25）で採取した。
-// connection-failed のうち、Could not connect と Failed to connect to proxy の文言も同じ。
-// ほかの接続の失敗と Read timeout の文言は、botocore の exceptions.py から転記した。
-// 実アカウントでの判定は、pecot-tools-external-interface.feature の Scenario が PR の CI で確かめる。
 
 import type { FailureKind } from './allowlist.js'
 
@@ -44,7 +35,6 @@ interface StderrRule {
 
 /**
 呼び出し回数の制限を示すコード。botocore の retries/standard.py の _THROTTLED_ERROR_CODES から選んだ。
-
 LimitExceededException は入れない。CloudWatch Logs では資源の数が上限を超えたときのコードで、時間を空けても解消しない。
 */
 const THROTTLED_CODES = [
@@ -72,10 +62,8 @@ const INVALID_KEY_CODES = [
 ]
 
 /**
-AWS のエラーのコードを、awscli がコードを出力する位置だけで比較する正規表現。
-
-位置は、エラーの形式（cli_error_format）で変わる。順に enhanced と legacy・json・yaml・text・table。
-コードだけの部分一致にしないのは、同じ名前の資源を含む文に一致させないため。
+コードを出力する位置だけで比較し、同じ名前の資源を含む文に一致させない。
+位置はエラーの形式（cli_error_format）で変わり、順に enhanced と legacy・json・yaml・text・table。
 */
 function errorCodePatterns(codes: readonly string[]): readonly RegExp[] {
   const code = `(?:${codes.join('|')})`
@@ -90,11 +78,8 @@ function errorCodePatterns(codes: readonly string[]): readonly RegExp[] {
 }
 
 /**
-stderr の比較表。上から順に見るため、並びがそのまま優先順になる。
-
-auth-expired を auth-missing より先に置くのは、期限切れの stderr に「認証情報が無い」系の
-文言を併記する場合があるため。
-permission-denied は resource-not-found より先に置く。権限不足を「対象が無い」と誤って伝えないため。
+並びが優先順になる。auth-expired が auth-missing より先なのは、期限切れの stderr が「認証情報が無い」系の文言を併記しうるため。
+permission-denied が resource-not-found より先なのは、権限不足を「対象が無い」と誤って伝えないため。
 */
 const STDERR_RULES: readonly StderrRule[] = [
   {
@@ -118,10 +103,7 @@ const STDERR_RULES: readonly StderrRule[] = [
       'Unable to locate credentials',
       'Missing the following required SSO configuration',
     ],
-    // `The config profile (<name>) could not be found`。
-    // `could not be found` の断片だけでは、リソース不在の stderr も auth-missing になる。
-    // 例は `The specified log group could not be found`。
-    // aws_sso_login を促す誤案内になるので、文全体で比較する。
+    // `could not be found` だけで比較すると、`The specified log group could not be found` も auth-missing になる。
     patterns: [/The config profile \(.+\) could not be found/],
   },
   {
@@ -172,8 +154,7 @@ const STDERR_RULES: readonly StderrRule[] = [
       'InvalidInstanceID.NotFound',
       '(404)',
     ],
-    // Athena は、存在しないクエリの ID にも、入力の誤り全般のコード InvalidRequestException を返す。
-    // コードだけで比較すると、ほかの入力の誤りも「対象が無い」と案内するので、文言も比較する。
+    // Athena は、入力の誤り全般にも同じコード InvalidRequestException を返すので、文言も比較する。
     // コードと文言の順は、awscli のエラーの形式（cli_error_format）で変わる。
     patterns: [/^(?=[\s\S]*InvalidRequestException)[\s\S]*QueryExecution \S+ was not found/],
   },
@@ -204,10 +185,7 @@ function doesMatch(rule: Readonly<StderrRule>, stderr: string): boolean {
 
 /**
 失敗の種別を決める。
-
-順は ENOENT → 時間切れ → 終了コード 252 → stderr 比較 → other。
-ENOENT を最優先にするのは、awscli 未導入では stderr に何が出ていても打つ手が
-「awscli を入れる」しかないため。
+ENOENT を最優先にするのは、awscli が未導入なら、stderr の内容にかかわらず、対処が導入だけになるため。
 */
 export function classifyFailure(signals: Readonly<FailureSignals>): FailureKind {
   if (signals.spawnErrorCode === 'ENOENT') return 'awscli-missing'
