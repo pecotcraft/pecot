@@ -301,7 +301,7 @@
     },
     {
       "deprecated": false,
-      "description": "Gets statistics of one metric over a time range. Specify all dimensions exactly as when the metric was published, or the result is empty",
+      "description": "Gets statistics of one metric over a time range. Specify all dimensions exactly as when the metric was published, or the result is empty. Datapoints are not returned in chronological order; sort them by Timestamp",
       "hidden": false,
       "id": "PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS",
       "input": {
@@ -342,7 +342,7 @@
             "type": "string"
           },
           "period": {
-            "description": "Aggregation period in seconds. Must be a multiple of 60",
+            "description": "Aggregation period in seconds: 1, 5, 10, 20, 30, 60, or any multiple of 60. Values under 60 return data only for high-resolution metrics. If start_time is more than 3 hours ago, use a multiple of 60; more than 15 days ago, a multiple of 300; more than 63 days ago, a multiple of 3600. Otherwise no data points are returned",
             "maximum": 9007199254740991,
             "minimum": 1,
             "type": "integer"
@@ -625,7 +625,7 @@
     },
     {
       "deprecated": false,
-      "description": "Returns tags, digests, and push times of images in a repository. Use it to check deploy times. Only ACTIVE images are returned unless specified otherwise",
+      "description": "Returns tags, digests, and push times of images in a repository. Use it to check deploy times. Only ACTIVE images are returned",
       "hidden": false,
       "id": "PT-AWS-ECR-DESCRIBE-IMAGES",
       "input": {
@@ -1383,7 +1383,7 @@
             "type": "string"
           },
           "log_stream_name_prefix": {
-            "description": "Log stream name prefix",
+            "description": "Log stream name prefix. Cannot be combined with order_by LastEventTime",
             "type": "string"
           },
           "max_items": {
@@ -1393,7 +1393,7 @@
             "type": "integer"
           },
           "order_by": {
-            "description": "Sort key",
+            "description": "Sort key. LastEventTime cannot be combined with log_stream_name_prefix",
             "enum": [
               "LogStreamName",
               "LastEventTime"
@@ -1493,7 +1493,7 @@
     },
     {
       "deprecated": false,
-      "description": "Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
+      "description": "Searches log events across a log group. log_stream_names and log_stream_name_prefix cannot be specified together. If start_time and end_time are omitted, events are not filtered by time, so specify a time range. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LOGS-FILTER-LOG-EVENTS",
       "input": {
@@ -1637,7 +1637,7 @@
     },
     {
       "deprecated": false,
-      "description": "Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
+      "description": "Gets events of one log stream. To get newer events, pass nextForwardToken from the response as next_token and set start_from_head to true. To get older events, pass nextBackwardToken as next_token. If the token for the direction you are paging (nextForwardToken or nextBackwardToken) equals the next_token you passed, there are no more events in that direction. An empty events list alone does not mean the end. Log messages may contain secrets. Only AWS credentials in known formats are replaced with [redacted]",
       "hidden": false,
       "id": "PT-AWS-LOGS-GET-LOG-EVENTS",
       "input": {
@@ -2545,7 +2545,7 @@
             "type": "string"
           },
           "region": {
-            "description": "AWS region (e.g. ap-northeast-1). If omitted, the awscli default resolution applies",
+            "description": "AWS region (e.g. ap-northeast-1). Specify the same region as in queue_url. If omitted, the awscli default resolution applies, which may differ from the region in queue_url",
             "pattern": "^[a-z]{2,4}(?:-[a-z]+)+-\\d$",
             "type": "string"
           }
@@ -2820,7 +2820,7 @@
     },
     {
       "deprecated": false,
-      "description": "Returns the state (pending / completed / failed / timed-out) of the authorization started by aws_sso_login. Does not run awscli",
+      "description": "Returns the state (pending / completed / failed / timed-out) of the authorization started by aws_sso_login. Does not run awscli. completed means that the authorization finished; the credentials may have expired since then. To check that they are valid now, call aws_sts_get_caller_identity with the same profile",
       "hidden": false,
       "id": "PT-AWS-SSO-LOGIN-STATUS",
       "input": {

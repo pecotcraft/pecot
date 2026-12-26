@@ -25,7 +25,7 @@ export function ecrTools(options: Readonly<ToolOptions> = {}): readonly ToolDefi
     allowlistedTool({
       entry: ECR_DESCRIBE_IMAGES,
       title: 'List ECR images',
-      description: 'Returns tags, digests, and push times of images in a repository. Use it to check deploy times. Only ACTIVE images are returned unless specified otherwise',
+      description: 'Returns tags, digests, and push times of images in a repository. Use it to check deploy times. Only ACTIVE images are returned',
       inputSchema: z.object({
         repository_name: z.string().describe('Repository name'),
         registry_id: z.string().optional().describe('AWS account ID of the registry (12 digits). If omitted, the default registry'),
