@@ -21,7 +21,7 @@
     "lint": "node bin/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
   },
   "dependencies": {
-    "@cucumber/gherkin": "42.0.1",
+    "@cucumber/gherkin": "43.1.2",
     "@modelcontextprotocol/client": "^2.4.0",
     "allure-cucumberjs": "3.15.0",
     "tsx": "^4.23.15",
