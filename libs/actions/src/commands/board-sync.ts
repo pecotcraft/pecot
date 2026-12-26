@@ -79,7 +79,7 @@ export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_IN
   warnOldFieldName(out, config, read)
   if (read.isLegacy) unsupportedWarning(out)
   const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read)
-  const pruned = await pruneArchivedItems(out, client, config, read.allItems, false)
+  const pruned = await pruneArchivedItems(out, client, config, read.allItems)
   reportPoints(out, before, await client.getGraphqlRateLimit())
   if (failures === 0 && pruned.failed === 0) return 0
   if (failures > 0) out.error(failureMessage(failures))

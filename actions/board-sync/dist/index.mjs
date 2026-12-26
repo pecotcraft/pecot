@@ -11776,9 +11776,9 @@ function updatedAtOf(item) {
 }
 /**
 Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
-消せなかった件数を warning の行に出す。消した件数（dry-run は消す予定の件数）と、消せなかった件数を返す
+消せなかった件数を warning の行に出す。消した件数と、消せなかった件数を返す
 */
-async function pruneArchivedItems(out, client, config, allItems, isDryRun) {
+async function pruneArchivedItems(out, client, config, allItems) {
     const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)));
     if (archived.length <= ARCHIVED_KEEP)
         return { deleted: 0, failed: 0 };

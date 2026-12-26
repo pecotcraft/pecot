@@ -26,16 +26,12 @@ function updatedAtOf(item: Readonly<BoardItem>): string {
 
 /**
 Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
-消せなかった件数を warning の行に出す。消した件数（dry-run は消す予定の件数）と、消せなかった件数を返す
+消せなかった件数を warning の行に出す。消した件数と、消せなかった件数を返す
 */
-export async function pruneArchivedItems(out: Readonly<Output>, client: Readonly<Pick<GitHubClient, 'deleteProjectItem'>>, config: ProjectConfig, allItems: readonly BoardItem[], isDryRun: boolean): Promise<{ readonly deleted: number, readonly failed: number }> {
+export async function pruneArchivedItems(out: Readonly<Output>, client: Readonly<Pick<GitHubClient, 'deleteProjectItem'>>, config: ProjectConfig, allItems: readonly BoardItem[]): Promise<{ readonly deleted: number, readonly failed: number }> {
   const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)))
   if (archived.length <= ARCHIVED_KEEP) return { deleted: 0, failed: 0 }
   const targets = archived.slice(ARCHIVED_KEEP)
-  if (isDryRun) {
-    out.planned({ verb: 'delete', target: `${String(targets.length)} archived items` })
-    return { deleted: targets.length, failed: 0 }
-  }
   let deleted = 0
   for (const item of targets) {
     // ID が文字列でないアイテムは、API を呼ばず、失敗として数える
