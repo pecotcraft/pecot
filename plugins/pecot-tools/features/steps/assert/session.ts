@@ -384,3 +384,21 @@ export async function assertAwscliTerminated(session: Session): Promise<void> {
   if (awscliPid === undefined) throw new Error('awscli のプロセスを記録していません')
   await waitFor(`awscli のプロセス ${String(awscliPid)} が動いています`, EXIT_TIMEOUT_MS, () => isTerminated(awscliPid) || undefined)
 }
+
+/**
+ツールの呼び出しを始め、結果を待たずに、起動した awscli のプロセスを記録する
+*/
+export async function startCall(session: Session, name: string, isTarget: (arguments_: readonly string[]) => boolean): Promise<void> {
+  const client = await clientOf(session)
+  const controller = new AbortController()
+  const settled = (async () => {
+    try {
+      return await client.callTool({ name, arguments: {} }, { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS })
+    }
+    catch (error: unknown) {
+      return error
+    }
+  })()
+  session.running = { controller, settled }
+  await recordAwscliProcess(session, isTarget)
+}

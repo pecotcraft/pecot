@@ -56,3 +56,13 @@ Then('結果の detail が、image_ids と starting_token を同時に指定で�
   const { detail } = structuredOf(lastCallOf(sessionOf(this)))
   assert.match(String(detail), /image_ids and starting_token cannot be combined/)
 })
+
+Then('結果の detail が、`image_tag` か `image_digest` の指定が必要なことを示す', function (this: AssertWorld) {
+  const { detail } = structuredOf(lastCallOf(sessionOf(this)))
+  assert.match(String(detail), /at least one of image_tag \/ image_digest/)
+})
+
+Then('結果の detail が、`registry_id` の書式の違反を示す', function (this: AssertWorld) {
+  const { detail } = structuredOf(lastCallOf(sessionOf(this)))
+  assert.match(String(detail), /registry_id has an invalid format/)
+})
