@@ -238,6 +238,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
+      '@nx/devkit':
+        specifier: 24.0.7
+        version: 24.0.7(nx@24.0.7(@typescript/typescript6@6.0.2))
       '@pecot/scenario-runs-src':
         specifier: workspace:*
         version: link:libs/scenario-runs
@@ -2460,6 +2463,11 @@ packages:
   '@nuxt/kit@3.21.11':
     resolution: {integrity: sha512-0Xi3tgwN77w43Q8GCPIrvWmF1J7Peehkts44E0uKNIml9lB8WoUn8YxyUjxBv47XtVR86NWoWALAT+/IEMHJEA==}
     engines: {node: '>=18.12.0'}
+
+  '@nx/devkit@24.0.7':
+    resolution: {integrity: sha512-HH9IguvOgsICb1S5pxjjmt/qTwZDjAnaNE2o6VMuke0EY4mPVtYH/eYYsp2RJ0akNqEA4FwZ3wuWxINZu2775g==}
+    peerDependencies:
+      nx: '>= 23 <= 25 || ^24.0.0-0'
 
   '@nx/nx-darwin-arm64@24.0.7':
     resolution: {integrity: sha512-nB+Knjik0yEd+FtuVXbW5hqhdS587DUR+Am+mtG5Nxy5LPMPnBbc+IUZG9C+cH4J4efkaRafedCmimkPrxvKOw==}
@@ -10090,6 +10098,15 @@ snapshots:
     transitivePeerDependencies:
       - magicast
     optional: true
+
+  '@nx/devkit@24.0.7(nx@24.0.7(@typescript/typescript6@6.0.2))':
+    dependencies:
+      ejs: 5.0.1
+      minimatch: 11.0.10
+      nx: 24.0.7(@typescript/typescript6@6.0.2)
+      semver: 7.8.6
+      tslib: 2.9.1
+      yargs-parser: 21.1.1
 
   '@nx/nx-darwin-arm64@24.0.7':
     optional: true

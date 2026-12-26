@@ -6,9 +6,9 @@
 
 const path = require("node:path");
 const { afterAllProjectsVersioned } = require("./prune-run-records");
-const { VersionActions } = require("nx/src/command-line/release/version/version-actions");
+const { VersionActions } = require("nx/release");
 
-/** @typedef {import("nx/src/generators/tree").Tree} Tree */
+/** @typedef {import("@nx/devkit").Tree} Tree */
 
 class PecotVersionActions extends VersionActions {
   /** @param {ConstructorParameters<typeof VersionActions>} args */
@@ -121,7 +121,7 @@ class PecotVersionActions extends VersionActions {
   /**
    * nx の既定は implicit の辺を外し、`implicitDependencies` の依存先の版上げが届かない（#907）。
    * @param {Tree} _tree
-   * @param {import("nx/src/config/project-graph").ProjectGraph} projectGraph
+   * @param {import("@nx/devkit").ProjectGraph} projectGraph
    */
   async readDependencies(_tree, projectGraph) {
     return projectGraph.dependencies[this.projectGraphNode.name] ?? [];
