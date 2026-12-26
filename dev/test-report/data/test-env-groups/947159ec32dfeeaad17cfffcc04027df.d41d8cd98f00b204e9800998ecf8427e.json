@@ -1,0 +1,1 @@
+{"id":"947159ec32dfeeaad17cfffcc04027df.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_defs_common_builds_only_common_behaviors","name":"`iface-defs` に `common` を渡すと、共通の振る舞いだけをビルドする","status":"passed","testResultsByEnv":{"default":"8f4d1ef1813aca5ab226ac8163457140"}}

@@ -1,0 +1,1 @@
+{"id":"bbbeeba9db4663e4b241d459b85417a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-information-security.feature#fork の PR をマージしても、pecot-handoff.yml は handoff の job を実行しない","name":"fork の PR をマージしても、pecot-handoff.yml は handoff の job を実行しない","status":"passed","testResultsByEnv":{"default":"12dce31bd9b0275fbabb0dea84b40c6f"}}

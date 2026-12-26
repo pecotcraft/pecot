@@ -1,0 +1,1 @@
+{"id":"3d0593bc29e2f69bc5f28d2f17d2d345.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/fake-aws.test.ts#オプションの値による fixture の選択 指定したオプションの値に対応する fixture が無いと、既定の fixture の出力を返す","name":"指定したオプションの値に対応する fixture が無いと、既定の fixture の出力を返す","status":"passed","testResultsByEnv":{"default":"af11b1a61a05b9c6c5a53cb88cf3b11b"}}

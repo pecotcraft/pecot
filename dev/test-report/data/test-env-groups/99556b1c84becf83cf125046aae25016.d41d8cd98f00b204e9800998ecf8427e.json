@@ -1,0 +1,1 @@
+{"id":"99556b1c84becf83cf125046aae25016.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#nx の引数の形の --dryRun=true を渡すと、未対応の引数として終了コード 1 で止まる","name":"nx の引数の形の --dryRun=true を渡すと、未対応の引数として終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"bd5682016e7705a91bd6d62e965e90d9"}}

@@ -1,0 +1,1 @@
+{"id":"2427da8a5ac38e05ab99e49347827308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#プロジェクトの設定ファイルが存在しなくても、project_list は成功する","name":"プロジェクトの設定ファイルが存在しなくても、project_list は成功する","status":"passed","testResultsByEnv":{"default":"b71c35dc51c354cbe1e678f0af6be0ce"}}

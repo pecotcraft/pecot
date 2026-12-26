@@ -1,0 +1,1 @@
+{"id":"f449c8d8a1900530e811d6c47d1da305.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-board-sync.feature#2 つの変数が無いリポで pecot-board-sync.yml を手動で起動すると、job を実行せず、失敗にならない","name":"2 つの変数が無いリポで pecot-board-sync.yml を手動で起動すると、job を実行せず、失敗にならない","status":"passed","testResultsByEnv":{"default":"b327973ab55139f1d34777553e64e9c4"}}

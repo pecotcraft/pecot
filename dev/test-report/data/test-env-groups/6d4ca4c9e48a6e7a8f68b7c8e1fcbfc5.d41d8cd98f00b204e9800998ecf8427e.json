@@ -1,0 +1,1 @@
+{"id":"6d4ca4c9e48a6e7a8f68b7c8e1fcbfc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_pecotv_test_lanes_depend_on_shared_install_and_build","name":"pecot-visual のテストスイートは、共有の install と build-cli のタスクに依存する","status":"passed","testResultsByEnv":{"default":"3ba3f4aea6125a7efd420c88c1f1d546"}}

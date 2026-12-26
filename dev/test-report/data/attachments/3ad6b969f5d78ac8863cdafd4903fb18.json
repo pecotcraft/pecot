@@ -1,0 +1,24 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated evidence xlsx: /home/vscode/.cache/pecot/scenario-runs/20261226T174317-2e3433df/work/evidence.xlsx (1 items; 0 annotations; 1 skipped)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"result\",\"outPath\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174317-2e3433df/work/evidence.xlsx\",\"items\":1,\"annotations\":0,\"skipped\":[{\"path\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174317-2e3433df/work/missing.png\",\"reason\":\"not-found\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "result",
+    "outPath": "/home/vscode/.cache/pecot/scenario-runs/20261226T174317-2e3433df/work/evidence.xlsx",
+    "items": 1,
+    "annotations": 0,
+    "skipped": [
+      {
+        "path": "/home/vscode/.cache/pecot/scenario-runs/20261226T174317-2e3433df/work/missing.png",
+        "reason": "not-found"
+      }
+    ]
+  }
+}

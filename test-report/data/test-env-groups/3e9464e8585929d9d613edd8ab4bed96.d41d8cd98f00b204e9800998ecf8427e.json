@@ -1,0 +1,1 @@
+{"id":"3e9464e8585929d9d613edd8ab4bed96.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/dependency-root.test.ts#resolveProjectDirectoryNodeModules データ置き場を決められなければ、永続層を候補に入れず、プラグインルートだけを使う","name":"データ置き場を決められなければ、永続層を候補に入れず、プラグインルートだけを使う","status":"passed","testResultsByEnv":{"default":"d846a7a6c9cd85af08a9bdcfad5aac74"}}

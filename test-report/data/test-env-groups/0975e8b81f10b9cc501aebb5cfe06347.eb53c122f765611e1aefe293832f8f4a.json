@@ -1,0 +1,1 @@
+{"id":"0975e8b81f10b9cc501aebb5cfe06347.eb53c122f765611e1aefe293832f8f4a","fullName":"libs.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 ci:test-nx-affected は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"dac2dd6c42100b623375c0718e4e7319"}}

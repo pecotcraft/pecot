@@ -1,0 +1,1 @@
+{"id":"49ddba902cc014baafca483d97966a6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_lint#test_lint_failure_propagates","name":"nx が失敗すると、終了コード 1 で終了してコミットを止める","status":"passed","testResultsByEnv":{"default":"9083a3ced0deaefaa97daa6ea8ce3a9d"}}

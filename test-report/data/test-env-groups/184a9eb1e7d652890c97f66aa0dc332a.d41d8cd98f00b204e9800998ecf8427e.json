@@ -1,0 +1,1 @@
+{"id":"184a9eb1e7d652890c97f66aa0dc332a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-read.test.ts#全 24 ツールのポジティブなテストケース aws_s3_ls が既定 fixture で成功し、引数と structuredContent が期待どおりになる","name":"aws_s3_ls が既定 fixture で成功し、引数と structuredContent が期待どおりになる","status":"passed","testResultsByEnv":{"default":"d2a6541c89086fc3acf19d12432666d7"}}

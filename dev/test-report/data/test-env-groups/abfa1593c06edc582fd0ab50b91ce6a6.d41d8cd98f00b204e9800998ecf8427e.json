@@ -1,0 +1,1 @@
+{"id":"abfa1593c06edc582fd0ab50b91ce6a6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/nx-env-inputs.feature#宣言していない環境変数を使用する処理を追加すると、push を中止する","name":"宣言していない環境変数を使用する処理を追加すると、push を中止する","status":"passed","testResultsByEnv":{"default":"a0968e78939323fd60b6a2b5ad127c82"}}

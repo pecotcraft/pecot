@@ -1,0 +1,1 @@
+{"id":"1732d516b451bf72d3022172dd3a8153.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ディスパッチャとして許される構文（コメントだけ）のとき、PASS を返す","name":"ディスパッチャとして許される構文（コメントだけ）のとき、PASS を返す","status":"passed","testResultsByEnv":{"default":"ef356a2344fd72512eeda5a951f77023"}}

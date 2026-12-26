@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: issues.0: Unrecognized key: \"issue_number\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: issues.0: Unrecognized key: \\\"issue_number\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: issues.0: Unrecognized key: \"issue_number\""
+  },
+  "isError": true
+}

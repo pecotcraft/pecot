@@ -1,0 +1,1 @@
+{"id":"274d940510b3fa069a24376149a22cb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_build_uploads_one_side_for_seven_days","name":"ビルドの job は、1 つの側を artifact として 7 日間保存する","status":"passed","testResultsByEnv":{"default":"cf5f9d3eafb3172228ad40d30869053f"}}

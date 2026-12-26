@@ -1,0 +1,69 @@
+{
+  "cache": true,
+  "inputs": [
+    "{workspaceRoot}/.githooks/test-levels.txt",
+    "{projectRoot}/test-levels.txt",
+    "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+    "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
+    "{projectRoot}/cli/bin/publish-mcp-dist.sh",
+    "{projectRoot}/cli/bin/catalog.mjs",
+    "{projectRoot}/cli/bin/dist-manifest.mjs",
+    "{projectRoot}/cli/bin/finalize-dist.mjs",
+    "{projectRoot}/cli/bin/runtime-manifest.mjs",
+    "{projectRoot}/cli/src/self-exec.mjs",
+    "{projectRoot}/cli/docs/mcp-dist-README.md",
+    "{projectRoot}/cli/tests/release/**/*",
+    "{projectRoot}/interface/generated.json",
+    "{projectRoot}/assets/slidev/THEME.md",
+    "{projectRoot}/cli/src/pnpm-lib.sh",
+    "{workspaceRoot}/LICENSE",
+    "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+    "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+    "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+    "{workspaceRoot}/libs/ci/tests/call-bash-function.sh",
+    "{workspaceRoot}/libs/ci/tests/attach-mcp-tgz.bats",
+    "{workspaceRoot}/libs/ci/tests/mcp-publish-common.bats",
+    "{workspaceRoot}/libs/ci/tests/mcp-publish-common-steps.sh",
+    "{workspaceRoot}/libs/ci/bin/audit-mcp-dist.sh",
+    "{workspaceRoot}/libs/ci/bin/audit-record.mjs",
+    "{workspaceRoot}/libs/ci/bin/audit-summary.mjs",
+    "{workspaceRoot}/libs/ci/bin/dist-fingerprint.mjs",
+    "{workspaceRoot}/libs/ci/bin/release-groups.mjs",
+    "{workspaceRoot}/libs/ci/src/audit-exceptions.json",
+    "{workspaceRoot}/libs/ci/src/audit-canary/**/*",
+    "{workspaceRoot}/libs/ci/tests/audit-mcp-dist.bats",
+    "{workspaceRoot}/libs/ci/tests/audit-record-helper.bash",
+    "{workspaceRoot}/libs/ci/tests/fixtures/audit/**/*",
+    "{workspaceRoot}/libs/ci/tests/fixtures/audit-runtime/**/*",
+    "sharedGlobals",
+    "pecotvPluginTestGlobals",
+    "{projectRoot}/.claude-plugin/plugin.json",
+    "^production"
+  ],
+  "executor": "nx:run-commands",
+  "dependsOn": [
+    "install",
+    "check-pm-guard",
+    "build-cli",
+    "build-slidev",
+    {
+      "projects": [
+        "text-rules"
+      ],
+      "target": "build"
+    }
+  ],
+  "//command-reason": "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで渡すため、cwd からの $PWD で組む (#1225)。",
+  "outputs": [
+    "{projectRoot}/test-results/test-release/allure-results"
+  ],
+  "metadata": {
+    "description": "MCP 単体配布の publish スクリプトの検証。cache: true (#1225)。publish のテストは、npm の依存解決で外部レジストリの状態を読む。その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src や SKILL.md を 1 行直すたびに本テストスイートを実行しないためとなる。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化し、実行時にも 2 回目以降はレジストリへアクセスしない。audit のテストは常に使い捨てのキャッシュを使い、この永続キャッシュは使わない。掃除は .pecot/tmp/release-npm-cache/pecot-visual を消す。packument の分だけ増え続ける。"
+  },
+  "options": {
+    "command": "rm -rf test-results/test-release/allure-results && PECOTV_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-visual\" bash cli/bin/run-tests.sh --scope=release",
+    "cwd": "plugins/pecot-visual"
+  },
+  "configurations": {},
+  "parallelism": true
+}

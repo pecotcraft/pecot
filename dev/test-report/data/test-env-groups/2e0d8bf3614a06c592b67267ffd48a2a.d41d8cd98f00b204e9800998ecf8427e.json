@@ -1,0 +1,1 @@
+{"id":"2e0d8bf3614a06c592b67267ffd48a2a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 実行コマンドのシート 末尾が改行の command でも、次の項目との間の空白行は 1 行になる","name":"末尾が改行の command でも、次の項目との間の空白行は 1 行になる","status":"passed","testResultsByEnv":{"default":"88f4b19fb179c4fe6bde44edaf8842ff"}}

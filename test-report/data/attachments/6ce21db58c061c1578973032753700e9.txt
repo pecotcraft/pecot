@@ -1,0 +1,1 @@
+ERROR: --dist がディレクトリではありません: /tmp/bats-run-nEABr2/test/4/no-such-dir

@@ -1,0 +1,1 @@
+{"id":"037f7f0c19b630781bc1b82d41c40a74.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す","name":"同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す","status":"passed","testResultsByEnv":{"default":"bbfd34b4f97b0e35556902fd8ab743c7"}}

@@ -1,0 +1,1 @@
+{"id":"b3057ec07730cf087cb34881a217574f.e71852895a8f302c82c4b895725c9a2c","fullName":"libs.ci.tests.test_run_affected_lint#test_lint_group_narrows_projects","name":"lint の組に `others` を指定すると、`nx affected` に `--exclude=pecot-workflow,pecot-visual` を渡す","status":"passed","testResultsByEnv":{"default":"64e9a63c05de650eb3a879ebba1a154c"}}

@@ -1,0 +1,1 @@
+{"id":"5691855ce8bbb813f3c1bbca22355476.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#鍵を登録するリポの admin でないと、リポの admin に依頼する案内を返す","name":"鍵を登録するリポの admin でないと、リポの admin に依頼する案内を返す","status":"passed","testResultsByEnv":{"default":"ee49d5b967457cf61b3b0334f2ad8c8e"}}

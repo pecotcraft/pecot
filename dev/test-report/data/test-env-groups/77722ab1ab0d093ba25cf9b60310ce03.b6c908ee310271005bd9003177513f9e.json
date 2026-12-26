@@ -1,0 +1,1 @@
+{"id":"77722ab1ab0d093ba25cf9b60310ce03.b6c908ee310271005bd9003177513f9e","fullName":"libs.ci.tests.test_pages_store#test_site_rewrite_keeps_the_report","name":"release の定義書を書き換えても、保管済みのレポートは残す","status":"passed","testResultsByEnv":{"default":"a491e8dea149d4047b8d66c2ba3040eb"}}

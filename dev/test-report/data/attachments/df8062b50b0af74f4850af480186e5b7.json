@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: unknown key 'dir'"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: unknown key 'dir'\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: unknown key 'dir'"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"e18f00437203cf5fab6dce64ddbc328b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#decidePullRequestBase 開発ブランチからの着手の記録 の場合は、開発ブランチを base にして、スタックに登録しない","name":"開発ブランチからの着手の記録 の場合は、開発ブランチを base にして、スタックに登録しない","status":"passed","testResultsByEnv":{"default":"32afcfda6c859ad30b64159d61c2c67b"}}

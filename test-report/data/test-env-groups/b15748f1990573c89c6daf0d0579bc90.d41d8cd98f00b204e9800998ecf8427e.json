@@ -1,0 +1,1 @@
+{"id":"b15748f1990573c89c6daf0d0579bc90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 許可リスト内のオプション 許可リスト内のオプション（--quiet）を付けても、exit 10 を返す","name":"許可リスト内のオプション（--quiet）を付けても、exit 10 を返す","status":"passed","testResultsByEnv":{"default":"38084f44c436b317f855c7cddb91fef9"}}

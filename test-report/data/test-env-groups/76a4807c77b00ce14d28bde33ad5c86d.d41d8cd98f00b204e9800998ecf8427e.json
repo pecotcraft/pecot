@@ -1,0 +1,1 @@
+{"id":"76a4807c77b00ce14d28bde33ad5c86d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml issue_comment のときは PR の状態を確認し、checkout はその head.sha を使う","name":"issue_comment のときは PR の状態を確認し、checkout はその head.sha を使う","status":"passed","testResultsByEnv":{"default":"d0b2bf1d66d58dbcb320646d1efdcf57"}}

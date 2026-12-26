@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": ".pecot-restack is malformed: origin"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"content-invalid\",\"detail\":\".pecot-restack is malformed: origin\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "content-invalid",
+    "detail": ".pecot-restack is malformed: origin"
+  },
+  "isError": true
+}

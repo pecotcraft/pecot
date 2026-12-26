@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk/pages/cover.md\\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk to relink\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk/pages/cover.md\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174201-1c99bb94/work/talk to relink\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

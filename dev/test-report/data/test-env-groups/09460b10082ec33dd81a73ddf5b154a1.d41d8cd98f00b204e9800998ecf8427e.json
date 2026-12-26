@@ -1,0 +1,1 @@
+{"id":"09460b10082ec33dd81a73ddf5b154a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-sync.test.ts#errorToReason errorToReason は、ProjectDirectoryError の reason をそのまま返す","name":"errorToReason は、ProjectDirectoryError の reason をそのまま返す","status":"passed","testResultsByEnv":{"default":"c13b657db7ad5aea46459cf20d57e491"}}

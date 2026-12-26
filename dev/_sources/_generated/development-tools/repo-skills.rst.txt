@@ -1,0 +1,4 @@
+repo-skills
+======================
+
+.. iface-project:: repo-skills

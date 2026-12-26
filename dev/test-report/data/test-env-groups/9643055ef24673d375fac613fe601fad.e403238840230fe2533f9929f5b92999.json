@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.e403238840230fe2533f9929f5b92999","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"plugins/pecot-workflow/cli/bin/run-lint.sh を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"7996cb8e6bc1efb27836ddd8b7af4653"}}

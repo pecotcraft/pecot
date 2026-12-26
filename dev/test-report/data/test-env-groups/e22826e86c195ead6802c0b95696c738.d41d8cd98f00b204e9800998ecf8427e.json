@@ -1,0 +1,1 @@
+{"id":"e22826e86c195ead6802c0b95696c738.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#pecot-github-ops.yml App の token を、ワークフローのリポの持ち主とリポに向け、操作ごとに要る権限だけに絞る","name":"App の token を、ワークフローのリポの持ち主とリポに向け、操作ごとに要る権限だけに絞る","status":"passed","testResultsByEnv":{"default":"b8eec0caa73a86d08cc8f393ffc2e1b2"}}

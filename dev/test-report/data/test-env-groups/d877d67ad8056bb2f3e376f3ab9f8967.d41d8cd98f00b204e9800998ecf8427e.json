@@ -1,0 +1,1 @@
+{"id":"d877d67ad8056bb2f3e376f3ab9f8967.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init.test.ts#pecot-dir-init.sh README の cp が dangling symlink で失敗しても、untracked が残らない","name":"README の cp が dangling symlink で失敗しても、untracked が残らない","status":"passed","testResultsByEnv":{"default":"a7c235da0323aea22f3953427d39c240"}}

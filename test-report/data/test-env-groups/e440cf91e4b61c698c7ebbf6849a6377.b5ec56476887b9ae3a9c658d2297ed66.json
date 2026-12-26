@@ -1,0 +1,1 @@
+{"id":"e440cf91e4b61c698c7ebbf6849a6377.b5ec56476887b9ae3a9c658d2297ed66","fullName":"libs.ci.tests.test_pages_release#test_build_rejects_malformed_report_sources","name":"リリース版の build は、レポートの材料の形が不正だと、not-object の場合に終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"aa3edc6fb3b3cd36cfc9ecd9f99ca751"}}

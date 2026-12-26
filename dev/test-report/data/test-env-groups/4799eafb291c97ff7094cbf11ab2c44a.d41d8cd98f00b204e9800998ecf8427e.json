@@ -1,0 +1,1 @@
+{"id":"4799eafb291c97ff7094cbf11ab2c44a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_empty_repo","name":"REPO が空だと、取得の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"9d251835645d57100a39eee9faaf5df6"}}

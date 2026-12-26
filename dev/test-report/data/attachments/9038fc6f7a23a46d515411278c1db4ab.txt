@@ -1,0 +1,5 @@
+error: the result of issue_read in reads.issues[0] is not in the shape of the official GitHub MCP server
+  number: Invalid input: expected number, received undefined
+  title: Invalid input: expected string, received undefined
+  state: Invalid input: expected string, received undefined
+  html_url: Invalid input: expected string, received undefined

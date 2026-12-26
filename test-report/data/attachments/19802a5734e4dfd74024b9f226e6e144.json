@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /tmp/pecotv-test-file-tools-qrIKga/talk/pages/cover.md\\n  The page parser is missing (/tmp/pecotv-test-file-tools-qrIKga/empty-root/assets/slidev/scripts/eslint/_shared/dist/index.js).\\n  To restore it, call `slide_create`, `slide_sync`, `slide_dev` or `slide_convert` again (they install the missing runtime dependencies).\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /tmp/pecotv-test-file-tools-qrIKga/talk/pages/cover.md\n  The page parser is missing (/tmp/pecotv-test-file-tools-qrIKga/empty-root/assets/slidev/scripts/eslint/_shared/dist/index.js).\n  To restore it, call `slide_create`, `slide_sync`, `slide_dev` or `slide_convert` again (they install the missing runtime dependencies).\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"ae1b5d65a486510f533dcbfd8c318df6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/evidence_create.feature#存在しない画像があると、残りの画像で xlsx を書き出し、存在しない画像を skipped で返す","name":"存在しない画像があると、残りの画像で xlsx を書き出し、存在しない画像を skipped で返す","status":"passed","testResultsByEnv":{"default":"c249b8fbebe8cb97b95c956edccf5d27"}}

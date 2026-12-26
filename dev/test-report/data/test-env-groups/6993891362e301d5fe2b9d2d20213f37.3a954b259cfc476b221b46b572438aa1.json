@@ -1,0 +1,1 @@
+{"id":"6993891362e301d5fe2b9d2d20213f37.3a954b259cfc476b221b46b572438aa1","fullName":"libs.ci.tests.test_pages_provenance#test_dispatch_without_exactly_one_side_artifact_is_dropped","name":"手動実行の run は、側の artifact が 1 つに決まらないと、artifact 名が [] の場合に破棄する","status":"passed","testResultsByEnv":{"default":"a5ea894b368907ca09cc7fc6997b2e75"}}

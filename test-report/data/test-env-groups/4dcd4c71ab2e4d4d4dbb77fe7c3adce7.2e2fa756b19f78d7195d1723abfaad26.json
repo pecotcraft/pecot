@@ -1,0 +1,1 @@
+{"id":"4dcd4c71ab2e4d4d4dbb77fe7c3adce7.2e2fa756b19f78d7195d1723abfaad26","fullName":".githooks.tests.test_check_project_layout#test_scripts_or_lib_directory_blocks","name":"scripts/ を追跡していると、ディレクトリの名前と置き場所の案内を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"79eb85f8807cb7fd6b8fda24a02c9351"}}

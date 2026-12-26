@@ -1,0 +1,46 @@
+{
+  "arguments": {
+    "query_execution_id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_results succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"ResultSet\":{\"Rows\":[{\"Data\":[{\"VarCharValue\":\"order_id\"}]},{\"Data\":[{\"VarCharValue\":\"4711\"}]}],\"ResultSetMetadata\":{\"ColumnInfo\":[{\"Name\":\"order_id\",\"Type\":\"varchar\"}]}},\"UpdateCount\":0}"
+      }
+    ],
+    "structuredContent": {
+      "ResultSet": {
+        "Rows": [
+          {
+            "Data": [
+              {
+                "VarCharValue": "order_id"
+              }
+            ]
+          },
+          {
+            "Data": [
+              {
+                "VarCharValue": "4711"
+              }
+            ]
+          }
+        ],
+        "ResultSetMetadata": {
+          "ColumnInfo": [
+            {
+              "Name": "order_id",
+              "Type": "varchar"
+            }
+          ]
+        }
+      },
+      "UpdateCount": 0
+    }
+  }
+}

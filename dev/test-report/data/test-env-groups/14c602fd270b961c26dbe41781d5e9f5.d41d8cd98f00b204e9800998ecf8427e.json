@@ -1,0 +1,1 @@
+{"id":"14c602fd270b961c26dbe41781d5e9f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/merge-hook-outputs.test.ts#merge-hook-outputs.sh サブスクリプトが 1 つのとき、additionalContext をそのまま出す","name":"サブスクリプトが 1 つのとき、additionalContext をそのまま出す","status":"passed","testResultsByEnv":{"default":"ace682beddd1ac1b8b112d9696a0acef"}}

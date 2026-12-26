@@ -1,0 +1,1 @@
+{"id":"115a8c76c355c254e2c96fe508801a17.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#親 commit の無いリポでも、HEAD が一致しない監査記録で publish を拒否する","name":"親 commit の無いリポでも、HEAD が一致しない監査記録で publish を拒否する","status":"passed","testResultsByEnv":{"default":"7d7e67cdaf5b76561de956d9f8cf0960"}}

@@ -1,0 +1,1 @@
+{"id":"52ee33b99bed052b73d0ade9dc932a9d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#2 つの文を ; でつなぐと、どちらも SELECT でも、not-allowed になる","name":"2 つの文を ; でつなぐと、どちらも SELECT でも、not-allowed になる","status":"passed","testResultsByEnv":{"default":"2ad55183e267505bbe4402cd9d26a9ab"}}

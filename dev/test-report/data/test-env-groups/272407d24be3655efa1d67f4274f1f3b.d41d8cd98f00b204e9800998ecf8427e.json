@@ -1,0 +1,1 @@
+{"id":"272407d24be3655efa1d67f4274f1f3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_root_package_manifest#test_root_install_target_is_a_frozen_pnpm_install","name":"root の install target は、lockfile を固定した pnpm install を実行する","status":"passed","testResultsByEnv":{"default":"f9c8456ba53d24485fc4955893774e40"}}

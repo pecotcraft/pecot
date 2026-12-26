@@ -1,0 +1,1 @@
+{"id":"f753eba0c58cb873f6b6aefce2a90e8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#decideRestack 親 PR が開発ブランチ以外のブランチへマージ済み の場合は、merged と判断する","name":"親 PR が開発ブランチ以外のブランチへマージ済み の場合は、merged と判断する","status":"passed","testResultsByEnv":{"default":"a1bf567082a7e55c36f67a7b67446d0d"}}

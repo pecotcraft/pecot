@@ -1,0 +1,1 @@
+{"id":"296e9a9b4d11f0f1559191eb2e60af6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_served#test_fetch_returns_body_and_headers","name":"fetch は、200 の応答の中身と、x-cache・x-github-request-id を返す","status":"passed","testResultsByEnv":{"default":"e3d4a18aa69d54db1d705ff59b41d610"}}

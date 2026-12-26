@@ -1,0 +1,1 @@
+{"id":"a3bd8191d6672ee35b98b51d609fff94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#違反のある文書をコマンドと lintText で検査すると、規則の名前と位置が一致する","name":"違反のある文書をコマンドと lintText で検査すると、規則の名前と位置が一致する","status":"passed","testResultsByEnv":{"default":"8268255eca7f3f1ff423a3a8ea519335"}}

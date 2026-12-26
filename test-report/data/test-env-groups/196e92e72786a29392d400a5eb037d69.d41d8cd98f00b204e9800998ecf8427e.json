@@ -1,0 +1,1 @@
+{"id":"196e92e72786a29392d400a5eb037d69.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs allure @eval の Scenario が 1 つも無い project では、結果を書かずに終了コード 1 と理由を返す","name":"@eval の Scenario が 1 つも無い project では、結果を書かずに終了コード 1 と理由を返す","status":"passed","testResultsByEnv":{"default":"3bd030b34635806259bd830f223f86a8"}}

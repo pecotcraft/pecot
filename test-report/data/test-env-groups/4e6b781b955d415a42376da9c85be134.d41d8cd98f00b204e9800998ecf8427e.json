@@ -1,0 +1,1 @@
+{"id":"4e6b781b955d415a42376da9c85be134.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#Release に添付された npm パッケージのバージョンがタグと異なると、公開せずに失敗する","name":"Release に添付された npm パッケージのバージョンがタグと異なると、公開せずに失敗する","status":"passed","testResultsByEnv":{"default":"37249a7cc9b57f8987d0278b9bc4e1af"}}

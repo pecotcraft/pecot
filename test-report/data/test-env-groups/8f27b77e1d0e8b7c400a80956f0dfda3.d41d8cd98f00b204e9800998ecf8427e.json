@@ -1,0 +1,1 @@
+{"id":"8f27b77e1d0e8b7c400a80956f0dfda3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#インストールの `contents` の権限が `read` の場合は、`write` への変更が必要と報告する","name":"インストールの `contents` の権限が `read` の場合は、`write` への変更が必要と報告する","status":"passed","testResultsByEnv":{"default":"e942847ea2794983e65c8d3f0609d463"}}

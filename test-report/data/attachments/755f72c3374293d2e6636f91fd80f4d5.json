@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot parse spec JSON: /home/vscode/.cache/pecot/scenario-runs/20261226T174151-3621ed42/work/spec.json: Unexpected end of JSON input"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"evidence.create.error\",\"kind\":\"invalid-json\",\"detail\":\"cannot parse spec JSON: /home/vscode/.cache/pecot/scenario-runs/20261226T174151-3621ed42/work/spec.json: Unexpected end of JSON input\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "evidence.create.error",
+    "kind": "invalid-json",
+    "detail": "cannot parse spec JSON: /home/vscode/.cache/pecot/scenario-runs/20261226T174151-3621ed42/work/spec.json: Unexpected end of JSON input"
+  },
+  "isError": true
+}

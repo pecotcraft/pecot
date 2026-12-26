@@ -1,0 +1,1 @@
+{"id":"bb0220a4bf52a180bd69250f4b4ddfea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#定義に無い名前の入力を指定すると、無視せずに invalid-input を返す","name":"定義に無い名前の入力を指定すると、無視せずに invalid-input を返す","status":"passed","testResultsByEnv":{"default":"86c169b87350410f42fa09f39235cfc3"}}

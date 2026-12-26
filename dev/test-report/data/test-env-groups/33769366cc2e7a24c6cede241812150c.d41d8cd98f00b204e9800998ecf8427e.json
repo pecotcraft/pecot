@@ -1,0 +1,1 @@
+{"id":"33769366cc2e7a24c6cede241812150c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#閉じた PR に `@pecotbot review` とコメントしても、PR はレビューされない","name":"閉じた PR に `@pecotbot review` とコメントしても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"5756f686502004a70c86c07f859ffa35"}}

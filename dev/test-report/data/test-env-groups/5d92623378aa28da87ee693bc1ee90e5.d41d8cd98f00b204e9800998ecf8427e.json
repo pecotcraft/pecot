@@ -1,0 +1,1 @@
+{"id":"5d92623378aa28da87ee693bc1ee90e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#out_path を省略すると、入力ファイルと同じディレクトリに SVG と PDF を作成する","name":"out_path を省略すると、入力ファイルと同じディレクトリに SVG と PDF を作成する","status":"passed","testResultsByEnv":{"default":"60ebdbaceb5b65265b9328e721436333"}}

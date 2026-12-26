@@ -1,0 +1,4 @@
+nx-release
+====================
+
+.. iface-project:: nx-release

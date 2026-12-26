@@ -1,0 +1,1 @@
+{"id":"af9cfa61ffc0ca3838f0ecadd48e6d3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-external-interface.feature#プロキシの証明書を検証できないと、NODE_EXTRA_CA_CERTS の設定を案内する","name":"プロキシの証明書を検証できないと、NODE_EXTRA_CA_CERTS の設定を案内する","status":"passed","testResultsByEnv":{"default":"e7ab9f873271b7094b0837d25274461a"}}

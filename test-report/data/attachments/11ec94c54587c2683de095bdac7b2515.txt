@@ -1,0 +1,3 @@
+affected -t eval-records,test-features,test-features-github,test-hooks,test-skills --base=38af059c97fc6526dfc4e2bd9480e31bdd2ed791 --head=c8481e58629902dd4473632d6beeefae2d6f34c7 --parallel=4 --nxBail --output-style=stream
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1

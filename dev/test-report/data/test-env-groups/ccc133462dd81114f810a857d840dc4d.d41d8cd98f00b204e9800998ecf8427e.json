@@ -1,0 +1,1 @@
+{"id":"ccc133462dd81114f810a857d840dc4d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/hook-input.test.ts#hook-input.sh 入力が不正または空（JSON でない文字列）のとき、すべて空の値になる","name":"入力が不正または空（JSON でない文字列）のとき、すべて空の値になる","status":"passed","testResultsByEnv":{"default":"085a1cc14b87a70a11761e30f225f83f"}}

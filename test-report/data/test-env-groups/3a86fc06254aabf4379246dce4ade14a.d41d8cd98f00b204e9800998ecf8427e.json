@@ -1,0 +1,1 @@
+{"id":"3a86fc06254aabf4379246dce4ade14a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/github-ops.feature#インストールの権限に `secrets` が含まれない App でも、インストールの権限を返す","name":"インストールの権限に `secrets` が含まれない App でも、インストールの権限を返す","status":"passed","testResultsByEnv":{"default":"deffde7808c3f09fc61a6b6f5f218247"}}

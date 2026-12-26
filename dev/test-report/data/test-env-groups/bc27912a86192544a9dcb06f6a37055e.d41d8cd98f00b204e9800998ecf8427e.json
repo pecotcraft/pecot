@@ -1,0 +1,1 @@
+{"id":"bc27912a86192544a9dcb06f6a37055e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_deploy_passes_the_check_when_credentials_work","name":"認証情報が使えると、確認を通過して gh を呼び出す","status":"passed","testResultsByEnv":{"default":"05126599ee520e1c27348c0027ea79a0"}}

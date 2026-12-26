@@ -1,0 +1,1 @@
+{"id":"be717c9a5bcaffe26f215b9208a929ee.d64e39ec256a95628f600fbf283919e9","fullName":"libs.ci.tests.test_board_sync#test_deploy_starts_from_the_profile_aws_cli_uses","name":"環境変数が {'AWS_PROFILE': 'a'} の場合に、aws login の案内に --profile pecot を使う","status":"passed","testResultsByEnv":{"default":"3c879b3311655cd52829594ac15a51a3"}}

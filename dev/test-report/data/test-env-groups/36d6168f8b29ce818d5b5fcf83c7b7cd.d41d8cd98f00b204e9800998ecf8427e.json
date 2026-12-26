@@ -1,0 +1,1 @@
+{"id":"36d6168f8b29ce818d5b5fcf83c7b7cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#PAT の設定だけが登録されているリポで board-sync を確認すると、App の登録の手順を報告しない","name":"PAT の設定だけが登録されているリポで board-sync を確認すると、App の登録の手順を報告しない","status":"passed","testResultsByEnv":{"default":"c3452ef5c30cdda7f3fccc9851ac2ae6"}}

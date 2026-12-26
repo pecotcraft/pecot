@@ -1,0 +1,1 @@
+{"id":"41968bc50958bfb40b259f16388987fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#`name` に `acme-board` を指定すると、作成画面の App の名前が `acme-board` になる","name":"`name` に `acme-board` を指定すると、作成画面の App の名前が `acme-board` になる","status":"passed","testResultsByEnv":{"default":"0189b7f4a733bdcc4822b14ec19de55a"}}

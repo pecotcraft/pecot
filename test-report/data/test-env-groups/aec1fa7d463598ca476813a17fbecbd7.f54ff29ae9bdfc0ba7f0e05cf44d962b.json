@@ -1,0 +1,1 @@
+{"id":"aec1fa7d463598ca476813a17fbecbd7.f54ff29ae9bdfc0ba7f0e05cf44d962b","fullName":"libs.ci.tests.test_nx_affected_mapping#test_graph_lanes_read_every_workspace_package_json","name":"ci:test-nx-affected は、ワークスペースのすべての package.json を入力として読む","status":"passed","testResultsByEnv":{"default":"5a96320af4210d236913f1d5fa7de58f"}}

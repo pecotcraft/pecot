@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "_common.yaml included by plain.yaml not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/references , /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references; add _common.yaml to references/ of theme slidev-theme-pecotv-test-declared"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.page.error\",\"warnings\":[\"cannot read the layout categories (/home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/_common.yaml: file not found); continuing without categories (fix: check layout_categories in references/_common.yaml of the theme)\"],\"log\":\"warning: cannot read the layout categories (/home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/_common.yaml: file not found); continuing without categories (fix: check layout_categories in references/_common.yaml of the theme)\\n\",\"kind\":\"broken-reference\",\"detail\":\"_common.yaml included by plain.yaml not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/references , /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references; add _common.yaml to references/ of theme slidev-theme-pecotv-test-declared\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.page.error",
+    "warnings": [
+      "cannot read the layout categories (/home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/_common.yaml: file not found); continuing without categories (fix: check layout_categories in references/_common.yaml of the theme)"
+    ],
+    "log": "warning: cannot read the layout categories (/home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/_common.yaml: file not found); continuing without categories (fix: check layout_categories in references/_common.yaml of the theme)\n",
+    "kind": "broken-reference",
+    "detail": "_common.yaml included by plain.yaml not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/references , /home/vscode/.cache/pecot/scenario-runs/20261226T174544-f4430898/work/talk/node_modules/slidev-theme-pecotv-test-declared/references; add _common.yaml to references/ of theme slidev-theme-pecotv-test-declared"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"4b3ba40b1ec3b671c164edaeea7dcf71.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-project/tests/project-directory.test.ts#assertProjectDirectory 絶対パスのディレクトリに slides.md が存在する場合は、エラーなく完了する","name":"絶対パスのディレクトリに slides.md が存在する場合は、エラーなく完了する","status":"passed","testResultsByEnv":{"default":"4ce2c6a76de313c3e09f82de7d1927e6"}}

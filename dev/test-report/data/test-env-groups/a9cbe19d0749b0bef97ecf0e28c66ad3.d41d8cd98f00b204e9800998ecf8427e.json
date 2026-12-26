@@ -1,0 +1,1 @@
+{"id":"a9cbe19d0749b0bef97ecf0e28c66ad3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_actions_are_pinned_by_sha","name":"すべての action は、40 桁の SHA で固定する","status":"passed","testResultsByEnv":{"default":"e006092927c76a5733d0a3622873a93f"}}

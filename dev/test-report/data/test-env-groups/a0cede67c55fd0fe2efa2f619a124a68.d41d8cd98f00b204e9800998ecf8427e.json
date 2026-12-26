@@ -1,0 +1,1 @@
+{"id":"a0cede67c55fd0fe2efa2f619a124a68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#isSettingPresent 一覧が読めなくても、absent にある名前は登録が無いと判定する","name":"一覧が読めなくても、absent にある名前は登録が無いと判定する","status":"passed","testResultsByEnv":{"default":"34738838c3756f358b12555e02f31b47"}}

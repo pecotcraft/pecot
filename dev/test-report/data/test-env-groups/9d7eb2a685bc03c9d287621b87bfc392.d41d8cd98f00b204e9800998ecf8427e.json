@@ -1,0 +1,1 @@
+{"id":"9d7eb2a685bc03c9d287621b87bfc392.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_does_not_use_stringly_typed_inputs","name":"入力は、文字列として扱う `github.event.inputs` を使わない","status":"passed","testResultsByEnv":{"default":"a354f853bf4eed45f41784f54072d160"}}

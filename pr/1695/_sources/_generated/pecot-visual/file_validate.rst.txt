@@ -1,0 +1,10 @@
+:iface-id: PV-FILE-VALIDATE
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: file_validate
+
+Validate reference yaml
+==============================================
+
+.. iface-defs:: pecot-visual PV-FILE-VALIDATE

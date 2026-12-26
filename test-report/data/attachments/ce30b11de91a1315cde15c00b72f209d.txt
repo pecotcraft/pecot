@@ -1,0 +1,4 @@
+ERROR: project.json を置ける場所は plugins/<名前>/・libs/<名前>/ と .githooks/・.claude/skills/ だけです
+  - plugins/p/cli/project.json
+
+決まりは .claude/rules/repo-root-layout.md にあります。例外を増やすには、ユーザーの明示の同意が要ります。

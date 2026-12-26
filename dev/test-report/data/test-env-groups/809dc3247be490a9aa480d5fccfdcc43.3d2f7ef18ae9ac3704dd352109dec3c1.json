@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.3d2f7ef18ae9ac3704dd352109dec3c1","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/ci/src/sandbox-ops.yml を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"d023481279ae431fb30a3a14e5250404"}}

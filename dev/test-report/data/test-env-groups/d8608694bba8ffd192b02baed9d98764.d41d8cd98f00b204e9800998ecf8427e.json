@@ -1,0 +1,1 @@
+{"id":"d8608694bba8ffd192b02baed9d98764.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_units_of_this_repo","name":"このリポの targets.json と nx.json から、4 つのリリース版の単位と、そのタグの形が決まる","status":"passed","testResultsByEnv":{"default":"c9af22025cc32d2e9f0add5ace7ec5c5"}}

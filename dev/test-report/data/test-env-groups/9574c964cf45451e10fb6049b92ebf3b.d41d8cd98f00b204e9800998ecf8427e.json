@@ -1,0 +1,1 @@
+{"id":"9574c964cf45451e10fb6049b92ebf3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_does_not_pick_sha_outside_pr_commits","name":"PR のコミットに含まれない sha の artifact は、選ばない","status":"passed","testResultsByEnv":{"default":"a2d9673f9d5efdd4e8b8ee52ca36e452"}}

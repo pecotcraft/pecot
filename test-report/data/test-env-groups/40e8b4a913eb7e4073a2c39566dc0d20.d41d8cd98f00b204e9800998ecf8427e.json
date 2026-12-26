@@ -1,0 +1,1 @@
+{"id":"40e8b4a913eb7e4073a2c39566dc0d20.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#最小バージョンより古い 24 系の Node.js でセッションを開始すると、必要なバージョンが案内される","name":"最小バージョンより古い 24 系の Node.js でセッションを開始すると、必要なバージョンが案内される","status":"passed","testResultsByEnv":{"default":"4416cbf552b8388010d6fdd448498c4e"}}

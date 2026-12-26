@@ -1,0 +1,1 @@
+{"id":"4b085eba0cbe46e027e990992e1abf54.52c5caf9d60b2684c00f538e5e022db7","fullName":"libs.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が short-commit のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"c065fe0b5b8fb5006f980a23c1c9899e"}}

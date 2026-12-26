@@ -1,0 +1,1 @@
+{"id":"34a12ae448a0b1d60a79664b8982a646.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_dev.feature#MCP サーバのプロセスが SIGTERM を受信すると、プレビューも停止する","name":"MCP サーバのプロセスが SIGTERM を受信すると、プレビューも停止する","status":"passed","testResultsByEnv":{"default":"55b7e111f6d404bc74cda1a733f81186"}}

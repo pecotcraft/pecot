@@ -1,0 +1,34 @@
+{
+  "arguments": {
+    "log_group_name": "/aws/lambda/order-notifier",
+    "log_stream_name": "app-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_get_log_events succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"events\":[{\"timestamp\":1756684801000,\"message\":\"start\",\"ingestionTime\":1756684801000},{\"timestamp\":1756684801001,\"message\":\"end\",\"ingestionTime\":1756684801001}],\"nextForwardToken\":\"f/38716960461642906245081881309190041247272370774822748160/s\",\"nextBackwardToken\":\"b/38716960461642906245081881309190041247272370774822748160/s\"}"
+      }
+    ],
+    "structuredContent": {
+      "events": [
+        {
+          "timestamp": 1756684801000,
+          "message": "start",
+          "ingestionTime": 1756684801000
+        },
+        {
+          "timestamp": 1756684801001,
+          "message": "end",
+          "ingestionTime": 1756684801001
+        }
+      ],
+      "nextForwardToken": "f/38716960461642906245081881309190041247272370774822748160/s",
+      "nextBackwardToken": "b/38716960461642906245081881309190041247272370774822748160/s"
+    }
+  }
+}

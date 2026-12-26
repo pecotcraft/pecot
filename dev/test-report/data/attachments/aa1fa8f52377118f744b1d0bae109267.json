@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_clusters succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"DBClusters\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "DBClusters": []
+    }
+  }
+}

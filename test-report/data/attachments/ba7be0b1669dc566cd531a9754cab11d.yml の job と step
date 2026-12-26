@@ -1,0 +1,46 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "operation": "markdown-render",
+          "request-id": "r1",
+          "params": "{\"branch\": \"pecot-render/k3v9q2xa\"}"
+        },
+        "log": "::add-mask::github-token-of-the-run\nPECOT_RESULT {\"operation\":\"markdown-render\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"branch\":\"pecot-render/k3v9q2xa\",\"sha\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"files\":[{\"markdown\":\"notes.md\",\"html\":\"notes.html\"}],\"deleted_branches\":[]}}\n"
+      }
+    ]
+  }
+]

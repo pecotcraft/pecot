@@ -1,0 +1,3 @@
+error: usage: pnpm run sync-templates --check | --write
+(node:1308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

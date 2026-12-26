@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.5aa7126e31bd13681bdce09d9275cda7","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート workflow-core:test-lib の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"968ae5632741e78a89a5e38416d7a91d"}}

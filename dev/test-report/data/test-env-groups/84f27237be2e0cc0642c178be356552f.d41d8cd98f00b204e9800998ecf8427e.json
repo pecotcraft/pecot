@@ -1,0 +1,1 @@
+{"id":"84f27237be2e0cc0642c178be356552f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#ルートの .npmrc が無いと、静的確認が落ちる","name":"ルートの .npmrc が無いと、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"a010b9920ddd3c51e958b7932a050f14"}}

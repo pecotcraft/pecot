@@ -1,0 +1,1 @@
+{"id":"071c211ce73542326194d072c4ba45de.faccfc385e3f4a186fb4170c8bf2df89","fullName":"libs.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-visual:lint は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"015dd37f117d8f4b13383afca9a1212f"}}

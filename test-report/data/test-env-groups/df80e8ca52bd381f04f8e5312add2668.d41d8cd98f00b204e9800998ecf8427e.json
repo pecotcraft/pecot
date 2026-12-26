@@ -1,0 +1,1 @@
+{"id":"df80e8ca52bd381f04f8e5312add2668.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_steps_in_order","name":"given_step・when_step・then_step を呼ぶと、目印の付いた名前の step を呼んだ順に並べる","status":"passed","testResultsByEnv":{"default":"0bd7d4a5d11c0410b74e700e7c6b64fd"}}

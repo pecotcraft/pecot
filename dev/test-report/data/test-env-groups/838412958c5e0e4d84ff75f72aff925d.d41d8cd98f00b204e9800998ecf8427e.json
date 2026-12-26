@@ -1,0 +1,1 @@
+{"id":"838412958c5e0e4d84ff75f72aff925d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-external-interface.feature#相対パスを指定すると、ファイルを作成せずに invalid-path のエラーを返す","name":"相対パスを指定すると、ファイルを作成せずに invalid-path のエラーを返す","status":"passed","testResultsByEnv":{"default":"48036e9e870040c84e78198a64fe88aa"}}

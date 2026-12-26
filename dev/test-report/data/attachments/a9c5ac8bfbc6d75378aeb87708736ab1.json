@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot read /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json as JSON: Unexpected non-whitespace character after JSON at position 9 (line 2 column 9) (fix: correct the JSON of /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.sync.error\",\"kind\":\"theme-unlinked\",\"detail\":\"cannot read /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json as JSON: Unexpected non-whitespace character after JSON at position 9 (line 2 column 9) (fix: correct the JSON of /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.sync.error",
+    "kind": "theme-unlinked",
+    "detail": "cannot read /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json as JSON: Unexpected non-whitespace character after JSON at position 9 (line 2 column 9) (fix: correct the JSON of /home/vscode/.cache/pecot/scenario-runs/20261226T174909-00f33c08/work/talk/package.json)"
+  },
+  "isError": true
+}

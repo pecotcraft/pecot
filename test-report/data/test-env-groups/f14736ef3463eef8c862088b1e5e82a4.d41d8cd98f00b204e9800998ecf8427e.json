@@ -1,0 +1,1 @@
+{"id":"f14736ef3463eef8c862088b1e5e82a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_real_allure_keeps_history_of_a_test_name_with_line_separator","name":"テスト名に U+2028 を含んでも、履歴を維持して追記する","status":"passed","testResultsByEnv":{"default":"6975bf779e28734be95bbc64f8c4d1f2"}}

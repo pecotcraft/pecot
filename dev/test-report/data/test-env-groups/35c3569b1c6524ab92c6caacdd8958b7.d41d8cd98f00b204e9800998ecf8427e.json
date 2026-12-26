@@ -1,0 +1,1 @@
+{"id":"35c3569b1c6524ab92c6caacdd8958b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-dev.test.ts#createDevServerRegistry 起動済みの Slidev のプロジェクトへ別のポートを指定したら、既存を止めて指定のポートで開き直す","name":"起動済みの Slidev のプロジェクトへ別のポートを指定したら、既存を止めて指定のポートで開き直す","status":"passed","testResultsByEnv":{"default":"5ca3beccb6663bb1a51ff80f0a7545a6"}}

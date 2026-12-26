@@ -1,0 +1,1 @@
+{"id":"2e1df5ee97184104ff5f3ea5ea0f2a5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#承認の URL が出力されないまま 15 秒が経過すると、timeout になり、awscli のプロセスが終了する","name":"承認の URL が出力されないまま 15 秒が経過すると、timeout になり、awscli のプロセスが終了する","status":"passed","testResultsByEnv":{"default":"0b9b4cac0a23288972060f086ff272f0"}}

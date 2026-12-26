@@ -1,0 +1,1 @@
+{"id":"4c8a5a7a15f457b5feda597223554247.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#ページの見出しにコロンと空白を引用符なしで記述すると、YAML の誤りを違反として返す","name":"ページの見出しにコロンと空白を引用符なしで記述すると、YAML の誤りを違反として返す","status":"passed","testResultsByEnv":{"default":"b45e1755456d15c4c5a2fc42a444fa6a"}}

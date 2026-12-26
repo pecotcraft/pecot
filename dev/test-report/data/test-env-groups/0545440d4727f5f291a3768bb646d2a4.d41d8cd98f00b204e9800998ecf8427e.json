@@ -1,0 +1,1 @@
+{"id":"0545440d4727f5f291a3768bb646d2a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-sync.test.ts#executeSlideSync の node_modules 同期を 2 回続けて実行しても、同じ項目が同じ向きにリンクされる","name":"同期を 2 回続けて実行しても、同じ項目が同じ向きにリンクされる","status":"passed","testResultsByEnv":{"default":"4c786f36d2cc35a7242f1e0aedff0cb5"}}

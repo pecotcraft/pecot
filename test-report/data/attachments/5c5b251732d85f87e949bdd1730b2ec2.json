@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "log_group_name_prefix": "/aws/lambda/"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"logGroups\":[{\"logGroupName\":\"/aws/lambda/order-notifier\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "logGroups": [
+        {
+          "logGroupName": "/aws/lambda/order-notifier"
+        }
+      ]
+    }
+  }
+}

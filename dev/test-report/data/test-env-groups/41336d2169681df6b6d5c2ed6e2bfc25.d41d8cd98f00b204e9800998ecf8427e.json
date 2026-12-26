@@ -1,0 +1,1 @@
+{"id":"41336d2169681df6b6d5c2ed6e2bfc25.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_image_workflow_derives_publish_args_from_event_and_ref","name":"devcontainer-image.yml は、イベントと ref から publish の引数を決める","status":"passed","testResultsByEnv":{"default":"c9fe87963b54b37709b523b23eeb653a"}}

@@ -1,0 +1,1 @@
+{"id":"9c8797d54d97645d8b77f2463222cd84.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#force に true を指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない","name":"force に true を指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない","status":"passed","testResultsByEnv":{"default":"5d7c7ce4803b33d324ff76ebf661808c"}}

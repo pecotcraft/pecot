@@ -1,0 +1,34 @@
+=== stage: manual (通常) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果（tests）
+
+### 範囲
+
+- base: `ff0dbafff2bd575903df6bf8dafd317cf6caea95`
+- head: `2481f2c880fc0a00095239ae8fc0947b03ddea7b`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| manual | 成功 |
+
+全体: 成功
+
+### テストスイート
+
+対象なし（成功）
+
+### 失敗
+
+なし
+
+### skip
+
+なし
+
+### 環境
+
+- イメージ: -
+- node: v24.24.0
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1024-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

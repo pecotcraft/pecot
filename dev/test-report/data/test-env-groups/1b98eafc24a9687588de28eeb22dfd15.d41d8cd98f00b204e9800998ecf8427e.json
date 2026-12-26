@@ -1,0 +1,1 @@
+{"id":"1b98eafc24a9687588de28eeb22dfd15.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#repo-settings を起動すると、ok を返し、テスト環境のリポの設定のずれが 0 件になる","name":"repo-settings を起動すると、ok を返し、テスト環境のリポの設定のずれが 0 件になる","status":"passed","testResultsByEnv":{"default":"2c92bbc073e29a98707534250b4ebb75"}}

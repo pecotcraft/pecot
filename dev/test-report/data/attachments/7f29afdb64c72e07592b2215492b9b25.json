@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "ok"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": []
+  }
+}

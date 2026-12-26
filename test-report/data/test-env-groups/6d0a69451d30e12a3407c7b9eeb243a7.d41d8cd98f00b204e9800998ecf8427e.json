@@ -1,0 +1,1 @@
+{"id":"6d0a69451d30e12a3407c7b9eeb243a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme: Slidev と同じ slides.md の読み取り 先頭に BOM がある slides.md でも、theme を読み取る","name":"先頭に BOM がある slides.md でも、theme を読み取る","status":"passed","testResultsByEnv":{"default":"537fa3e029bf59fefd69daa3a59960a2"}}

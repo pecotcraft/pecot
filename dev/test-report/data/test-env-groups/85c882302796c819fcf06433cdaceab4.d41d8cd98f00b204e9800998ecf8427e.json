@@ -1,0 +1,1 @@
+{"id":"85c882302796c819fcf06433cdaceab4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 待ち始める前に merge queue から外れていた PR を待つと、outcome に CI_PASSED を返す","name":"待ち始める前に merge queue から外れていた PR を待つと、outcome に CI_PASSED を返す","status":"passed","testResultsByEnv":{"default":"bd1f79e54e9b80b2324ba504652478b2"}}

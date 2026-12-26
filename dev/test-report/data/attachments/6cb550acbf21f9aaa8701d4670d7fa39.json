@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot run slide_create: installing the runtime dependencies failed: npm install exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY), then run again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"runtime-dependencies.unavailable\",\"expectedAt\":\"/doubled/mcp-dist\",\"log\":\"npm error code ECONNREFUSED\\nnpm error request to https://registry.npmjs.org/ failed\",\"kind\":\"runtime-install-failed\",\"detail\":\"cannot run slide_create: installing the runtime dependencies failed: npm install exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY), then run again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "runtime-dependencies.unavailable",
+    "expectedAt": "/doubled/mcp-dist",
+    "log": "npm error code ECONNREFUSED\nnpm error request to https://registry.npmjs.org/ failed",
+    "kind": "runtime-install-failed",
+    "detail": "cannot run slide_create: installing the runtime dependencies failed: npm install exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY), then run again"
+  },
+  "isError": true
+}

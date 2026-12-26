@@ -1,0 +1,1 @@
+{"id":"67785803364f406c0368c393fbf61448.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#git のフックの中で GIT_DIR が別の場所を指していても、作業ディレクトリの Git リポジトリのルートになる","name":"git のフックの中で GIT_DIR が別の場所を指していても、作業ディレクトリの Git リポジトリのルートになる","status":"passed","testResultsByEnv":{"default":"f70e00cbe26855d321c15c8afb13e0d0"}}

@@ -1,0 +1,10 @@
+:iface-id: PW-SESSION-START
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: session_start
+
+Record Issue branch
+======================================
+
+.. iface-defs:: pecot-workflow PW-SESSION-START

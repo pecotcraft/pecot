@@ -1,0 +1,1 @@
+{"id":"71d0c9effb323dc5898a923a752dc457.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_latest_tags_take_numeric_max_without_prerelease","name":"最新のタグは、プレリリースを除き、版を数値として比べた最大のものを選ぶ","status":"passed","testResultsByEnv":{"default":"03d3b62dd55a1b8837b13500e8288261"}}

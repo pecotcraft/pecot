@@ -1,0 +1,1 @@
+{"id":"800fcfc77ecb8732aa7e46d547b25309.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-gherkin.test.ts#strings plugin: Gherkin # だけの行と名前の無い Background は、段落として取り出さない","name":"# だけの行と名前の無い Background は、段落として取り出さない","status":"passed","testResultsByEnv":{"default":"98514628d9a426d27b983d69886e0db1"}}

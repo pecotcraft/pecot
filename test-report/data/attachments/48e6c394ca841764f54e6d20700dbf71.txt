@@ -1,0 +1,11 @@
+checks: success
+lanes: success
+lint: run
+checks (hooks): success
+checks (lint-pecot-workflow): success
+checks (lint-pecot-visual): success
+checks (lint-others): success
+tests (p:test (1/2)): success
+tests (q:test-hooks): success
+一覧に無い tests の job が success ではありません。
+tests (z:test-extra): failure

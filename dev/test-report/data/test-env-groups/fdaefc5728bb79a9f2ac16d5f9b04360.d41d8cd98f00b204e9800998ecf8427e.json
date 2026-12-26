@@ -1,0 +1,1 @@
+{"id":"fdaefc5728bb79a9f2ac16d5f9b04360.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#initialize と tools/list に応答して終了するまで、標準出力は JSON-RPC のメッセージだけになる","name":"initialize と tools/list に応答して終了するまで、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"e9cf0a37b3b2f715203260e0e7a41a97"}}

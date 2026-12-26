@@ -1,0 +1,1 @@
+{"id":"6feee086e88f6900a7227af4eebd2e00.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml issue_comment のときは、PR の確認の後で、起動用のコメントに eyes のリアクションを付ける","name":"issue_comment のときは、PR の確認の後で、起動用のコメントに eyes のリアクションを付ける","status":"passed","testResultsByEnv":{"default":"6a17f7bedaaf2de531b2a74f224442ed"}}

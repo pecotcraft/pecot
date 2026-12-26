@@ -1,0 +1,1 @@
+{"id":"de67eea5b3acf7e81dcfbcf306976723.84b53799f5ec3abbb3e70a1ba9bc45e4","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_runs_pull_request_lanes_on_main_when_the_pr_run_is_off","name":"PR の run が確かめ（pr-head-repo）に外れると、その結果を使わず main で実行する","status":"passed","testResultsByEnv":{"default":"8ec8c0c0ce3931d9a5d8d85549b8c7fc"}}

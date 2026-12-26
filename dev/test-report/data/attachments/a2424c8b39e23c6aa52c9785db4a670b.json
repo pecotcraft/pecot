@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot write the output: /home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx: EISDIR: illegal operation on a directory, open '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx' (fix: close the file if it is open, or set out_path to a path in a writable directory)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.error\",\"warnings\":[],\"errors\":[],\"kind\":\"merge-failed\",\"detail\":\"cannot write the output: /home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx: EISDIR: illegal operation on a directory, open '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx' (fix: close the file if it is open, or set out_path to a path in a writable directory)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.error",
+    "warnings": [],
+    "errors": [],
+    "kind": "merge-failed",
+    "detail": "cannot write the output: /home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx: EISDIR: illegal operation on a directory, open '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-ceb39866/work/out.pptx' (fix: close the file if it is open, or set out_path to a path in a writable directory)"
+  },
+  "isError": true
+}

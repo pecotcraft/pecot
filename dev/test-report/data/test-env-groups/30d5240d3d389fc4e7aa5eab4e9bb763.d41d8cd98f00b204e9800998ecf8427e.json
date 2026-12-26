@@ -1,0 +1,1 @@
+{"id":"30d5240d3d389fc4e7aa5eab4e9bb763.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git push -n のとき、何も出力せず通す","name":"有効にしてコマンドが git push -n のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"546531b10d587c0984d6c7898123915d"}}

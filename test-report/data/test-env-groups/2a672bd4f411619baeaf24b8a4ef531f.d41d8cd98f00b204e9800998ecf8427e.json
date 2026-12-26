@@ -1,0 +1,1 @@
+{"id":"2a672bd4f411619baeaf24b8a4ef531f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_runs_a_sandbox_lane_without_results_on_main","name":"テスト環境につなぐテストスイートの結果が前の開発版の run に無いと、古い run を探さず main で実行する","status":"passed","testResultsByEnv":{"default":"9a86ed0aa2371f7cfcd5df402009644d"}}

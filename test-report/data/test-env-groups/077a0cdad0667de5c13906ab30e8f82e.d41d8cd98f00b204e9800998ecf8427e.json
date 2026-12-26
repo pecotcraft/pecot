@@ -1,0 +1,1 @@
+{"id":"077a0cdad0667de5c13906ab30e8f82e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sts_get_caller_identity.feature#IAM ユーザーの認証情報で呼び出すと、その IAM ユーザーの情報を返す","name":"IAM ユーザーの認証情報で呼び出すと、その IAM ユーザーの情報を返す","status":"passed","testResultsByEnv":{"default":"41c5f472a8af7408fb0393bb2bcf0260"}}

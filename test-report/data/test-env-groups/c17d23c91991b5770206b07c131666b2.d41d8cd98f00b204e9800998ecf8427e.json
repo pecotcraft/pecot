@@ -1,0 +1,1 @@
+{"id":"c17d23c91991b5770206b07c131666b2.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_project_layout#test_plugin_root_bin_blocks","name":"プラグインの直下の bin/ を追跡していると、パスを出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"14ecb2872e46d75555479d685c7f4712"}}

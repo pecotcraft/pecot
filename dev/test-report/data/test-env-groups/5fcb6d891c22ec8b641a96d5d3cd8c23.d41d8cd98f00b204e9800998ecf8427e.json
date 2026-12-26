@@ -1,0 +1,1 @@
+{"id":"5fcb6d891c22ec8b641a96d5d3cd8c23.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_download_failed_without_artifact","name":"--download-failed で artifact が存在しないと、キャッシュのディレクトリを削除し、artifact なしの理由を出力する","status":"passed","testResultsByEnv":{"default":"7bdf61f386bab1f41e4d793a5bcdf54c"}}

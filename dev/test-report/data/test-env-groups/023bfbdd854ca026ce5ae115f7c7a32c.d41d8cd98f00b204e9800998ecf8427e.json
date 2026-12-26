@@ -1,0 +1,1 @@
+{"id":"023bfbdd854ca026ce5ae115f7c7a32c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#host が設定ファイルの host と異なると、成功の結果に warnings を返す","name":"host が設定ファイルの host と異なると、成功の結果に warnings を返す","status":"passed","testResultsByEnv":{"default":"b7a7013c20532cac309db40079abb20b"}}

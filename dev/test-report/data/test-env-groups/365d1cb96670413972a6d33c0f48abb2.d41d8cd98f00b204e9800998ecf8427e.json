@@ -1,0 +1,1 @@
+{"id":"365d1cb96670413972a6d33c0f48abb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_project_set_is_the_expected_one","name":"nx が認識する project の集合は、期待する 9 件と一致する","status":"passed","testResultsByEnv":{"default":"5c246c7c9d2e38ba17045a4520e8908b"}}

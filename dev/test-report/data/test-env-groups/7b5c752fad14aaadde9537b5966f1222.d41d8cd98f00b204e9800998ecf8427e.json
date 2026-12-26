@@ -1,0 +1,1 @@
+{"id":"7b5c752fad14aaadde9537b5966f1222.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#devDependencies だけの宣言は「開発用」で、pecot-visual は配布物の依存名なら対象にする","name":"devDependencies だけの宣言は「開発用」で、pecot-visual は配布物の依存名なら対象にする","status":"passed","testResultsByEnv":{"default":"204e4ead7e731cac2b4485891d8c2ac1"}}

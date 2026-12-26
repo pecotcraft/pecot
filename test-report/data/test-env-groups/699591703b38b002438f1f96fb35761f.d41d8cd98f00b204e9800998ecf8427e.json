@@ -1,0 +1,1 @@
+{"id":"699591703b38b002438f1f96fb35761f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/dev-install-lib.bats#plugin root が無いと、install を動かさずに失敗を返す","name":"plugin root が無いと、install を動かさずに失敗を返す","status":"passed","testResultsByEnv":{"default":"537944318d3452c43ffdb822e874ff99"}}

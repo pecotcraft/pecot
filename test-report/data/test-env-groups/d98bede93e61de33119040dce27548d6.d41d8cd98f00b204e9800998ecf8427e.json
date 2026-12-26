@@ -1,0 +1,1 @@
+{"id":"d98bede93e61de33119040dce27548d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_run_cmd_has_no_preflight","name":"release の runCmd は、preflight を実行しない","status":"passed","testResultsByEnv":{"default":"f1ce7cd34e31b0511a05f20a1fd5d170"}}

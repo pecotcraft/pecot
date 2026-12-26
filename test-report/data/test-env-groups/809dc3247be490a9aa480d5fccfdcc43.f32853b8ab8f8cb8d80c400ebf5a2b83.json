@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.f32853b8ab8f8cb8d80c400ebf5a2b83","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/interface-spec/src/domain/diff.ts を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"a686e2c108aac9af11e9345b1dc817f0"}}

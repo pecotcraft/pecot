@@ -1,0 +1,1 @@
+{"id":"3594ce3566878eb7517a03b45fc9f1ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#gitRunnerFor と resolveRepository origin が存在しない場合は、先頭の remote を使って解決する","name":"origin が存在しない場合は、先頭の remote を使って解決する","status":"passed","testResultsByEnv":{"default":"56deb4dee59ff14aa7cf45be848116b2"}}

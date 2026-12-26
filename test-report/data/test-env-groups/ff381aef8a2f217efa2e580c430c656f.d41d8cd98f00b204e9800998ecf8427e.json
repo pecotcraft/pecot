@@ -1,0 +1,1 @@
+{"id":"ff381aef8a2f217efa2e580c430c656f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#タグの Release を確認できないと、npm パッケージを添付せずに失敗する","name":"タグの Release を確認できないと、npm パッケージを添付せずに失敗する","status":"passed","testResultsByEnv":{"default":"09cebaff0ff4216cdfb1676dbec3ed66"}}

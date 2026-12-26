@@ -1,0 +1,1 @@
+{"id":"164911ff9cf551c4ad97f50ac0623001.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/linked-theme.test.ts#ensureProjectThemeLinked pecot-theme.json のある dir は、テーマの dir だと伝えて theme-none で終わる","name":"pecot-theme.json のある dir は、テーマの dir だと伝えて theme-none で終わる","status":"passed","testResultsByEnv":{"default":"fea4b01011e39ba8e2319d23f7184eb9"}}

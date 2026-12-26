@@ -1,0 +1,1 @@
+{"id":"d057548b68e576a45b99cb4c04f138ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_lambda_list_event_source_mappings.feature#入力を指定せずに呼び出すと、マッピングをすべて返す","name":"入力を指定せずに呼び出すと、マッピングをすべて返す","status":"passed","testResultsByEnv":{"default":"36a8786a0461c87691bcb01664aea11e"}}

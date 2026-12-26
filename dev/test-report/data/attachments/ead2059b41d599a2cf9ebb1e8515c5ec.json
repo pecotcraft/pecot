@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: branch: Invalid input: expected string, received undefined"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: branch: Invalid input: expected string, received undefined\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: branch: Invalid input: expected string, received undefined"
+  },
+  "isError": true
+}

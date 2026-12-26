@@ -1,0 +1,1 @@
+{"id":"d58a4f874b96a086c47ad31c42b0cddc.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_readable_history_is_left_as_is","name":"履歴がすべて読めるときは、内容を変えず、通知もしない","status":"passed","testResultsByEnv":{"default":"3efd2423125112ce00eca38cf3aa8592"}}

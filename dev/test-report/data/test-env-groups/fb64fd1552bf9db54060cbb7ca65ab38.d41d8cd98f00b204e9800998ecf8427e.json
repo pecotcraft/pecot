@@ -1,0 +1,1 @@
+{"id":"fb64fd1552bf9db54060cbb7ca65ab38.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_page.feature#パスの区切りを含むファイル名を指定すると、pages/ の外にファイルを作成せずにエラーを返す","name":"パスの区切りを含むファイル名を指定すると、pages/ の外にファイルを作成せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"81cb0f3e25e79acd67ec63082fb499ab"}}

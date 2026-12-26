@@ -1,0 +1,1 @@
+{"id":"4621cd07343f689434bd52de003f81c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_workflows_sync#test_ops_source_falls_back_to_checkout","name":"main に sandbox-ops.yml の元が無い場合は、checkout のファイルから作成する","status":"passed","testResultsByEnv":{"default":"ebc687209151240ccaf4d5cd9ceac2f9"}}

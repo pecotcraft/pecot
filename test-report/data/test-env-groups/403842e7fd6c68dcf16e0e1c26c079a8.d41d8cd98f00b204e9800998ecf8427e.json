@@ -1,0 +1,1 @@
+{"id":"403842e7fd6c68dcf16e0e1c26c079a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#AWS の呼び出し回数の制限を超えると、エラーの形式が json でも、しばらく待ってから再実行するよう案内する","name":"AWS の呼び出し回数の制限を超えると、エラーの形式が json でも、しばらく待ってから再実行するよう案内する","status":"passed","testResultsByEnv":{"default":"603fc4bdd16cb22ab8676204860506cc"}}

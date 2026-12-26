@@ -1,0 +1,1 @@
+{"id":"21e611516a1f19677e0a01453ce771cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#引数なしと mcp を付けた起動のどちらでも、tools/list が定義書と同じツール名を返す","name":"引数なしと mcp を付けた起動のどちらでも、tools/list が定義書と同じツール名を返す","status":"passed","testResultsByEnv":{"default":"008c1ebd56b6c1262fd0549075bbe411"}}

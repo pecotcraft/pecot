@@ -1,0 +1,1 @@
+{"id":"3ca930ffe518864b25759ad3cc03c32a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/merge-hook-outputs.test.ts#merge-hook-outputs.sh 出力が空のサブスクリプトは、読み飛ばす","name":"出力が空のサブスクリプトは、読み飛ばす","status":"passed","testResultsByEnv":{"default":"337da5726255796e39b2ebd5ecb9feae"}}

@@ -1,0 +1,1 @@
+{"id":"5d5973431fae0c3a2a2527ff7d5876cb.c45963eaa40a6a14f85e2f43c6d13256","fullName":"libs.ci.tests.test_bats_report#test_severity_defaults_by_lane","name":"pecot-visual:test-hooks のテストスイートの結果には、場所から決めた段階の severity を 1 つ付ける","status":"passed","testResultsByEnv":{"default":"ae954e02d4f21948ce286aa6f9e836e5"}}

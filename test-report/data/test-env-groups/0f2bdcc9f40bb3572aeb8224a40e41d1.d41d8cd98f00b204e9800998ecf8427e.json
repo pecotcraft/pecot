@@ -1,0 +1,1 @@
+{"id":"0f2bdcc9f40bb3572aeb8224a40e41d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads-project.test.ts#projectOf project のキーがボードの形でない値を持つ形 から、ボードの番号と題を返す","name":"project のキーがボードの形でない値を持つ形 から、ボードの番号と題を返す","status":"passed","testResultsByEnv":{"default":"bc3f03184aca9c5eae7760a6e625b7ee"}}

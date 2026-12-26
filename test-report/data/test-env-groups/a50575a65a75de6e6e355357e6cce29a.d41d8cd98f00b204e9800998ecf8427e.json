@@ -1,0 +1,1 @@
+{"id":"a50575a65a75de6e6e355357e6cce29a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/host-dependencies.test.ts#hostDependenciesGuide 不足するライブラリと、sudo を付けた apt-get のコマンドを案内する","name":"不足するライブラリと、sudo を付けた apt-get のコマンドを案内する","status":"passed","testResultsByEnv":{"default":"4e74df244cd90ab070d4af555d71544c"}}

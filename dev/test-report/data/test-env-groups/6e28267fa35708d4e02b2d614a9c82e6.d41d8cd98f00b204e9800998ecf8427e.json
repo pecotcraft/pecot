@@ -1,0 +1,1 @@
+{"id":"6e28267fa35708d4e02b2d614a9c82e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_store_writes_with_the_pages_store_app_from_environment_only","name":"保管の job は、environment の GitHub App のトークンだけで書き込む","status":"passed","testResultsByEnv":{"default":"25d945a455227d2cbeeec9666260abb7"}}

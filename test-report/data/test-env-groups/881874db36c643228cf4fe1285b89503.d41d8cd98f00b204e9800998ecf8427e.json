@@ -1,0 +1,1 @@
+{"id":"881874db36c643228cf4fe1285b89503.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs の失敗 引数が違うとき（prune に --project がある）は、終了コード 1 と理由を 1 行で返す","name":"引数が違うとき（prune に --project がある）は、終了コード 1 と理由を 1 行で返す","status":"passed","testResultsByEnv":{"default":"fd548f615b4223ce61db0e9a1290b0cf"}}

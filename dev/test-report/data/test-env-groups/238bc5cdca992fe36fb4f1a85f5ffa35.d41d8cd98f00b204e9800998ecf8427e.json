@@ -1,0 +1,1 @@
+{"id":"238bc5cdca992fe36fb4f1a85f5ffa35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#rebaseInProgress ブランチの rebase の途中では、対象のブランチの名前と移動先の commit を返す","name":"ブランチの rebase の途中では、対象のブランチの名前と移動先の commit を返す","status":"passed","testResultsByEnv":{"default":"cf40ac11bb98bdb1c828bfd7ce4a1b1b"}}

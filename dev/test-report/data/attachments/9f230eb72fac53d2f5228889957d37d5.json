@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174405-d6f74cb5/work/talk/pages/cover.md\\n  The theme declaration could not be read (reason: theme-invalid-shape). cannot read /home/vscode/.cache/pecot/scenario-runs/20261226T174405-d6f74cb5/work/talk/node_modules/slidev-theme-pecotv-test-declared/pecot-theme.json as JSON: Unexpected end of JSON input (see the `pecot-theme.json` section of /workspaces/base/pecot/plugins/pecot-visual/assets/slidev/THEME.md)\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174405-d6f74cb5/work/talk/pages/cover.md\n  The theme declaration could not be read (reason: theme-invalid-shape). cannot read /home/vscode/.cache/pecot/scenario-runs/20261226T174405-d6f74cb5/work/talk/node_modules/slidev-theme-pecotv-test-declared/pecot-theme.json as JSON: Unexpected end of JSON input (see the `pecot-theme.json` section of /workspaces/base/pecot/plugins/pecot-visual/assets/slidev/THEME.md)\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

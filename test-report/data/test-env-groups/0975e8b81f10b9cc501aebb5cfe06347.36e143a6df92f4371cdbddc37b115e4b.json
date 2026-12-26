@@ -1,0 +1,1 @@
+{"id":"0975e8b81f10b9cc501aebb5cfe06347.36e143a6df92f4371cdbddc37b115e4b","fullName":"libs.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 pecot-workflow:test-features-github は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"e2bee1c246d2b9cf44914caf7b16c7f5"}}

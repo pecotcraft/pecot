@@ -1,0 +1,1 @@
+{"id":"5851fe8b93ed791ac81cd2b6dca6ae52.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pnpm#test_npx_branch_passes_pinned_version_dir_and_args","name":"pnpm が PATH に存在しないと、npx に固定した版・作業ディレクトリ・引数を渡す","status":"passed","testResultsByEnv":{"default":"ada2a39d8b7e1ad649fd954e8a298f52"}}

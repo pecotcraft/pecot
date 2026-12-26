@@ -1,0 +1,1 @@
+{"id":"bd02a66bf520cbd4bfa4bd215db99936.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme: Slidev と同じ slides.md の読み取り --- の行の末尾に空白がある slides.md でも、theme を読み取る","name":"--- の行の末尾に空白がある slides.md でも、theme を読み取る","status":"passed","testResultsByEnv":{"default":"30c9b261e0b742a8a0f9e45721c6586b"}}

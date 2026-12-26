@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "profile": "pecot",
+    "s3_uri": "s3://pecot-ci-aws-reader-athena-821147165936-ap-southeast-2/no-such-key.txt"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"lines\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "lines": []
+    }
+  }
+}

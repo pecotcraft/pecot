@@ -1,0 +1,1 @@
+{"id":"b36ffd195d91f82f566befa9f6432e07.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#前提が完了した Issue の Status が Needs Attention のままだと、1 件と数える","name":"前提が完了した Issue の Status が Needs Attention のままだと、1 件と数える","status":"passed","testResultsByEnv":{"default":"f45d7acdd165bf5daa312e61a0b47d4a"}}

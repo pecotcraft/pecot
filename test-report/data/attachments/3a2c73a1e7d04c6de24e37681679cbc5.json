@@ -1,0 +1,15 @@
+[
+  "slide_create",
+  "slide_convert",
+  "slide_sync",
+  "slide_lint",
+  "slide_dev",
+  "slide_page",
+  "slide_theme",
+  "drawio_create",
+  "drawio_export",
+  "evidence_create",
+  "file_lint",
+  "file_validate",
+  "file_brief"
+]

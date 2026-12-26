@@ -1,0 +1,1 @@
+{"id":"f2db531340e836bb9cdd1ae3c0d1371e.0cb6ff875cf0bcefdbe1c47d932d4758","fullName":"libs.ci.tests.test_run_affected_tests#test_lane_mode_rejects_invalid_lane_before_nx_run","name":"lane に :test-skills を指定すると、run-many を呼ばずにエラーで終了する","status":"passed","testResultsByEnv":{"default":"28088298f18126f60fcb98a70e642f09"}}

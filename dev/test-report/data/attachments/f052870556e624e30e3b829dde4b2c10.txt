@@ -1,0 +1,17 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_real_allure_reads_the_ste0/suite/sample.bats
+1..1
+# pecot-description: 失敗する場面のテストです。
+# pecot-step: 1798308470226 Given: 前提 1
+# pecot-step: 1798308470232 Given: 前提 2
+# pecot-step: 1798308470239 When: 操作
+# pecot-step: 1798308470245 Then: 結果
+not ok 1 失敗 # in 138 ms
+# (from function `assert_equal' in file node_modules/bats-assert/src/assert_equal.bash, line 40,
+#  in test file suite/sample.bats, line 11)
+#   `assert_equal "a" "b"' failed
+# 
+# -- values do not equal --
+# expected : b
+# actual   : a
+# --
+# 

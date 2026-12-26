@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "not a Slidev project (no slides.md): /home/vscode/.cache/pecot/scenario-runs/20261226T174537-99adaf7e/work/empty; specify a Slidev project created by slide_create"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.error\",\"kind\":\"not-slidev-project\",\"detail\":\"not a Slidev project (no slides.md): /home/vscode/.cache/pecot/scenario-runs/20261226T174537-99adaf7e/work/empty; specify a Slidev project created by slide_create\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.error",
+    "kind": "not-slidev-project",
+    "detail": "not a Slidev project (no slides.md): /home/vscode/.cache/pecot/scenario-runs/20261226T174537-99adaf7e/work/empty; specify a Slidev project created by slide_create"
+  },
+  "isError": true
+}

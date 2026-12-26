@@ -1,0 +1,10 @@
+:iface-id: PV-SLIDE-CONVERT
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: slide_convert
+
+Convert Slidev to PPTX
+============================================
+
+.. iface-defs:: pecot-visual PV-SLIDE-CONVERT

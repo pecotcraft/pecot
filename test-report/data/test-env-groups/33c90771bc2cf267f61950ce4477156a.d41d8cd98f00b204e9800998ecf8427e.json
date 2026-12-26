@@ -1,0 +1,1 @@
+{"id":"33c90771bc2cf267f61950ce4477156a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_cloudwatch_get_metric_statistics.feature#period に 3600 を指定すると、1 時間間隔のデータポイントを返す","name":"period に 3600 を指定すると、1 時間間隔のデータポイントを返す","status":"passed","testResultsByEnv":{"default":"a60d4045f0c6d8b069931414cdfa2b05"}}

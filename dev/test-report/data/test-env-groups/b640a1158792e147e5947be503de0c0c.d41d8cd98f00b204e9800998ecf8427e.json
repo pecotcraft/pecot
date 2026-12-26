@@ -1,0 +1,1 @@
+{"id":"b640a1158792e147e5947be503de0c0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_server_dead_before_manual_stage_falls_back_to_skip","name":"manual の stage の前にサーバが終了していた場合は、キャッシュを使わずに実行する","status":"passed","testResultsByEnv":{"default":"10da445290743341664dd70f29daae88"}}

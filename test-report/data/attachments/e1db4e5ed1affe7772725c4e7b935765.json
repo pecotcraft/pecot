@@ -1,0 +1,31 @@
+{
+  "taskId": "3680e29a-6094-43ea-a7df-1ee75fe073f2",
+  "status": "completed",
+  "createdAt": "2026-12-26T17:41:28.533Z",
+  "lastUpdatedAt": "2026-12-26T17:41:28.990Z",
+  "ttlMs": 86400000,
+  "pollIntervalMs": 5000,
+  "result": {
+    "resultType": "complete",
+    "content": [
+      {
+        "type": "text",
+        "text": "CI_PASSED"
+      },
+      {
+        "type": "text",
+        "text": "{\"outcome\":\"CI_PASSED\",\"pull_request\":\"acme/app/7\"}"
+      }
+    ],
+    "structuredContent": {
+      "outcome": "CI_PASSED",
+      "pull_request": "acme/app/7"
+    }
+  },
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  }
+}

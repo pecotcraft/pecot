@@ -1,0 +1,1 @@
+{"id":"5e9bf14c63b9352f69b191c32d217c18.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_task_cache#test_nx_env_drops_the_variables_that_move_the_cache_location","name":"nx を起動する環境から、キャッシュの置き場を変える環境変数を除く","status":"passed","testResultsByEnv":{"default":"7fa4287d870abc7a4a0b622ebee8a0f1"}}

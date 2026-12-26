@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261226T174206-b77d425b/work/talk/pages/long.md\\n\\n  /home/vscode/.cache/pecot/scenario-runs/20261226T174206-b77d425b/work/talk/pages/long.md\\n    1:1  warning  heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)  text-constraints/max-chars\\n\\n  ✖ 1 problem (0 errors, 1 warning)\\n\\n  The output above lists the eslint violations in this file.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261226T174206-b77d425b/work/talk/pages/long.md\n\n  /home/vscode/.cache/pecot/scenario-runs/20261226T174206-b77d425b/work/talk/pages/long.md\n    1:1  warning  heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)  text-constraints/max-chars\n\n  ✖ 1 problem (0 errors, 1 warning)\n\n  The output above lists the eslint violations in this file."
+    }
+  }
+}

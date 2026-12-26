@@ -1,0 +1,1 @@
+{"id":"9b8e5b54194271c494d8e1e506eeb18c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/errors.test.ts#PecotError PecotError は Error を継承し、指定したメッセージを持つ","name":"PecotError は Error を継承し、指定したメッセージを持つ","status":"passed","testResultsByEnv":{"default":"7b22d4ea15ba71a38c56322f5a60e396"}}

@@ -1,0 +1,1 @@
+{"id":"2c5081b1079c8a06efdde4e5c2ccd1fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#スライドを追加してから cache に false を指定すると、総数を表示するほかのスライドも変換し直す","name":"スライドを追加してから cache に false を指定すると、総数を表示するほかのスライドも変換し直す","status":"passed","testResultsByEnv":{"default":"5d01144730cbfad5f58b2c515e6a5d21"}}

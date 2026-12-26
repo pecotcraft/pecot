@@ -1,0 +1,1 @@
+{"id":"17bc967d5a86da670dbae32c54a44ad3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_only_run_of_other_pr_gives_reason","name":"別の PR の run しか存在しないと、run に PR が含まれない理由を出力する","status":"passed","testResultsByEnv":{"default":"9912b96ca2c8c1c24613fa00bb8ef45a"}}

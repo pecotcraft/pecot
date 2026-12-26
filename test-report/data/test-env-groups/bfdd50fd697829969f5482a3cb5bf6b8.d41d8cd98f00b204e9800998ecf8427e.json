@@ -1,0 +1,1 @@
+{"id":"bfdd50fd697829969f5482a3cb5bf6b8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pecot_rc#test_stops_outside_git_worktree","name":"git の作業ツリーの外で実行すると、終了コード 1 で終了し、案内を表示する","status":"passed","testResultsByEnv":{"default":"ddbc0ca9aef7e636339f01c7f9e98872"}}

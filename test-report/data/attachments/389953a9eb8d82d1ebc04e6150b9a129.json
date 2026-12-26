@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "function_name": "pecot-ci-aws-reader-missing",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the GetFunctionConfiguration operation: Function not found: arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-missing\\n\\nAdditional error details:\\nType: User\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_lambda_get_function_configuration failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the GetFunctionConfiguration operation: Function not found: arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-missing\n\nAdditional error details:\nType: User\n",
+      "kind": "resource-not-found",
+      "detail": "aws_lambda_get_function_configuration failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"66a3df66567a56b91caab6e3de40919c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#fork のリポのブランチから開かれた PR に `@pecotbot review` とコメントしても、PR はレビューされない","name":"fork のリポのブランチから開かれた PR に `@pecotbot review` とコメントしても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"6d35320de60696f023da0c25439b6e8a"}}

@@ -1,0 +1,35 @@
+{
+  "arguments": {
+    "namespace": "AWS/Lambda",
+    "metric_name": "Invocations",
+    "dimensions": [
+      {
+        "name": "FunctionName",
+        "value": "pecot-ci-aws-reader-function"
+      }
+    ],
+    "start_time": "2026-12-26T16:43:32.853Z",
+    "end_time": "2026-12-26T17:43:32.853Z",
+    "period": 300,
+    "statistics": [
+      "Sum"
+    ],
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_cloudwatch_get_metric_statistics succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Label\":\"Invocations\",\"Datapoints\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "Label": "Invocations",
+      "Datapoints": []
+    }
+  }
+}

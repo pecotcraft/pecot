@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "NO_CHECKS"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"NO_CHECKS\",\"pull_request\":\"acme/demo/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "NO_CHECKS",
+    "pull_request": "acme/demo/7"
+  }
+}

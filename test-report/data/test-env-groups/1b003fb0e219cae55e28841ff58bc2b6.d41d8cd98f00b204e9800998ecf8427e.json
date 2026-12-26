@@ -1,0 +1,1 @@
+{"id":"1b003fb0e219cae55e28841ff58bc2b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_workspace_overrides_commit_affects_every_project_via_base_head","name":"pnpm-workspace.yaml の overrides を変えた commit は、base と head の指定で、すべての project を affected にする","status":"passed","testResultsByEnv":{"default":"191fabc96f374dd9d01a8f18958ecfa9"}}

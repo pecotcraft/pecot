@@ -1,0 +1,1 @@
+{"id":"643985f25d168d5b599f218c59d57730.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#latestRecord 実行の日時が違う とき、最後に実行した記録を返し、同じ日時なら後の記録を返す","name":"実行の日時が違う とき、最後に実行した記録を返し、同じ日時なら後の記録を返す","status":"passed","testResultsByEnv":{"default":"05830378641136edf3fee08aacb8e0f3"}}

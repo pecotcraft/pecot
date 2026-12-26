@@ -1,0 +1,10 @@
+:iface-id: PV-SLIDE-DEV
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: slide_dev
+
+Start Slidev preview
+========================================
+
+.. iface-defs:: pecot-visual PV-SLIDE-DEV

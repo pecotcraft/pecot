@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the result of issue_read in reads.issues[0] is not in the shape of the official GitHub MCP server\n  number: Invalid input: expected number, received undefined\n  title: Invalid input: expected string, received undefined\n  state: Invalid input: expected string, received undefined\n  html_url: Invalid input: expected string, received undefined"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-mcp-shape\",\"detail\":\"the result of issue_read in reads.issues[0] is not in the shape of the official GitHub MCP server\\n  number: Invalid input: expected number, received undefined\\n  title: Invalid input: expected string, received undefined\\n  state: Invalid input: expected string, received undefined\\n  html_url: Invalid input: expected string, received undefined\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-mcp-shape",
+    "detail": "the result of issue_read in reads.issues[0] is not in the shape of the official GitHub MCP server\n  number: Invalid input: expected number, received undefined\n  title: Invalid input: expected string, received undefined\n  state: Invalid input: expected string, received undefined\n  html_url: Invalid input: expected string, received undefined"
+  },
+  "isError": true
+}

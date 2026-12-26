@@ -1,0 +1,1 @@
+{"id":"2279f01187be860906cc32291c57fc44.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_runs_install_git_hooks_of_clone","name":"clone があると、clone の install-git-hooks.sh を実行して Git の hook を導入する (#1420)","status":"passed","testResultsByEnv":{"default":"f880e9d19ba4605a87c4bc833b1d3422"}}

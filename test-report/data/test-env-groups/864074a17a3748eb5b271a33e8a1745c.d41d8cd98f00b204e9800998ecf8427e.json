@@ -1,0 +1,1 @@
+{"id":"864074a17a3748eb5b271a33e8a1745c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory に絶対パスと相対パスを指定すると、それぞれのリポジトリの設定を返す","name":"directory に絶対パスと相対パスを指定すると、それぞれのリポジトリの設定を返す","status":"passed","testResultsByEnv":{"default":"8b96fa87e59bffb30c0971c611c1cc0a"}}

@@ -1,0 +1,1 @@
+{"id":"d8e78d478b9f9b3de7ac9869791bc815.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml timeout-minutes は、変数を fromJSON で数に直す","name":"timeout-minutes は、変数を fromJSON で数に直す","status":"passed","testResultsByEnv":{"default":"3653b95e2f28df99aff17c995ff92202"}}

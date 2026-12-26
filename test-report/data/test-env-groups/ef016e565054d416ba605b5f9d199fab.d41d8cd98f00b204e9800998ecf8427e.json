@@ -1,0 +1,1 @@
+{"id":"ef016e565054d416ba605b5f9d199fab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/git-url.test.ts#parseRemoteUrl エラー文には userinfo（トークン）を表示しない","name":"エラー文には userinfo（トークン）を表示しない","status":"passed","testResultsByEnv":{"default":"7ea078ebea61d81dd5e72266ff7e3aa9"}}

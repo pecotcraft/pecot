@@ -1,0 +1,1 @@
+{"id":"9e6a52a03faf444bf558a88ee79ad438.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/readiness-reads.test.ts#judgeFromReads 前提の続きのページがある 場合は、判定せずに、読む結果を示す problem を返す","name":"前提の続きのページがある 場合は、判定せずに、読む結果を示す problem を返す","status":"passed","testResultsByEnv":{"default":"9a7fbf1919326c0f9f4107bfc433bf7c"}}

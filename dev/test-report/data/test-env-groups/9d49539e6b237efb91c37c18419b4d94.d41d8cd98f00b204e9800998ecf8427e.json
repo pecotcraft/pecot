@@ -1,0 +1,1 @@
+{"id":"9d49539e6b237efb91c37c18419b4d94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/temporary-directory.test.ts#useTemporaryDirectory（hook: all） 一時ディレクトリの作成前に呼び出すと、パスを返さずに Error を送出する","name":"一時ディレクトリの作成前に呼び出すと、パスを返さずに Error を送出する","status":"passed","testResultsByEnv":{"default":"114c44c2af602a6c5165cb6bf7f2a15e"}}

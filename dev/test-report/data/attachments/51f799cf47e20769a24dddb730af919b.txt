@@ -1,0 +1,4 @@
+error: the plugin copies differ from actions/workflows: pecot-old.yml
+  run: pnpm --dir libs/actions run sync-templates --write
+(node:1629) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

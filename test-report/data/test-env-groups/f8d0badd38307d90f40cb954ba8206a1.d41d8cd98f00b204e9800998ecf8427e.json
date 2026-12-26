@@ -1,0 +1,1 @@
+{"id":"f8d0badd38307d90f40cb954ba8206a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfChecks ci の待ちでチェックの無い回が 2 回続いた と、待ちを終える語を undefined にする","name":"ci の待ちでチェックの無い回が 2 回続いた と、待ちを終える語を undefined にする","status":"passed","testResultsByEnv":{"default":"05b93b2dd9ee31752d56e860eed3b442"}}

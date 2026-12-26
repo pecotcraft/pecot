@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /workspaces/base/pecot/libs/interface-spec/tests/fixtures/unique-titles
+
+ ✓ unique.fixture.ts (3 tests) 3ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  17:19:08
+   Duration  107ms (transform 51%, setup 20%, tests 12%, worker 9%, import 8%)
+

@@ -1,0 +1,1 @@
+{"id":"9a12552fc0fe010bb78c79bdba72c2de.62ad9c720d87b609c07456aef5932f80","fullName":"libs.ci.tests.test_pages_served#test_fetch_turns_transport_errors_into_none","name":"fetch は、TimeoutError の通信の失敗を status の無い結果にする","status":"passed","testResultsByEnv":{"default":"cb0dad434f0cdb50d9b382d80d6e0683"}}

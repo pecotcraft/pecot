@@ -1,0 +1,1 @@
+{"id":"1209730266e6ba4f5812b9119cf993c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が json の出力でも、完了していないクエリのエラーを query-not-finished と判定する","name":"エラーの形式が json の出力でも、完了していないクエリのエラーを query-not-finished と判定する","status":"passed","testResultsByEnv":{"default":"fef47fe5e59717b4a316bc4152d815df"}}

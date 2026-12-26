@@ -1,0 +1,1 @@
+{"id":"872283cb885af66683f849380845d9a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller ツールの結果が GitHub の 5xx なら、待ってから呼び直し、次の結果を返す","name":"ツールの結果が GitHub の 5xx なら、待ってから呼び直し、次の結果を返す","status":"passed","testResultsByEnv":{"default":"e9fd4a5f525607c1b7a83e66e04f0d6b"}}

@@ -1,0 +1,1 @@
+{"id":"6bdabc6a6bb8b2414999156ce20cf4b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#書き換えられた remote の子ブランチにコミットが追加されていると、追加されたコミットだけを返す","name":"書き換えられた remote の子ブランチにコミットが追加されていると、追加されたコミットだけを返す","status":"passed","testResultsByEnv":{"default":"81b3e08700bbeef0f598bdfe1d51a9c3"}}

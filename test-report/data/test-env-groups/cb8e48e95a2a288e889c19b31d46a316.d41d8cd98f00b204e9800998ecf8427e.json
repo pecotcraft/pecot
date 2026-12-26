@@ -1,0 +1,1 @@
+{"id":"cb8e48e95a2a288e889c19b31d46a316.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#`--dry-run` を指定すると、npm パッケージの中身と gh のコマンドを表示する","name":"`--dry-run` を指定すると、npm パッケージの中身と gh のコマンドを表示する","status":"passed","testResultsByEnv":{"default":"72d43c6c1ed6742cab665729c1f8893f"}}

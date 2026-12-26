@@ -1,0 +1,1 @@
+{"id":"5aaa8c09b6475a8ba587833ce9f85598.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_root_package_manifest#test_root_is_a_private_nx_workspace","name":"root の package.json は、配布しない nx workspace として定義されている","status":"passed","testResultsByEnv":{"default":"1dc7d1c0f6b77c118790f56a4596ab43"}}

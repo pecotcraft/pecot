@@ -1,0 +1,1 @@
+ERROR: 監査未実施のため中止: 永続層: /tmp/bats-run-aKjjWf/test/36/runtime-case23-nolock に package-lock.json がありません

@@ -1,0 +1,1 @@
+{"id":"ddb99c9b8bd654d244786fa8439bf104.7dca5208ce8388ac960c47f1103970a5","fullName":"libs.ci.tests.test_nx_affected_mapping#test_nx_release_lane_follows_its_inputs","name":"plugins/pecot-workflow/project.json を変更すると、nx-release:test-lib テストスイートが再実行される","status":"passed","testResultsByEnv":{"default":"b46696dd10ca68dae1d058bd0d66e0a2"}}

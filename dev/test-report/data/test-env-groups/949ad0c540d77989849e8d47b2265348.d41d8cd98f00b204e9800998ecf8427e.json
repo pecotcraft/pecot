@@ -1,0 +1,1 @@
+{"id":"949ad0c540d77989849e8d47b2265348.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#宣言していないキー FutureField を含む出力は、そのキーを除外した結果と warnings になる","name":"宣言していないキー FutureField を含む出力は、そのキーを除外した結果と warnings になる","status":"passed","testResultsByEnv":{"default":"c6df01fd57edac2bdcdf9695b59a628d"}}

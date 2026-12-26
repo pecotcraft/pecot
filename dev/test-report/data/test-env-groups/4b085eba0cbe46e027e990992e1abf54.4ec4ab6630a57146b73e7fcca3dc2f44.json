@@ -1,0 +1,1 @@
+{"id":"4b085eba0cbe46e027e990992e1abf54.4ec4ab6630a57146b73e7fcca3dc2f44","fullName":"libs.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が not-object のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"1e4bf4230101db24cbcbac2854580ed8"}}

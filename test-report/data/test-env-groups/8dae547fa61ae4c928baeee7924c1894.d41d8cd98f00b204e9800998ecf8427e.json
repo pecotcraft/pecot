@@ -1,0 +1,1 @@
+{"id":"8dae547fa61ae4c928baeee7924c1894.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_tests_upload_results_with_hidden_files","name":"テスト結果は、隠しファイルを含めて artifact としてアップロードする","status":"passed","testResultsByEnv":{"default":"61fbd97758cb47b6767d2c54abf6c623"}}

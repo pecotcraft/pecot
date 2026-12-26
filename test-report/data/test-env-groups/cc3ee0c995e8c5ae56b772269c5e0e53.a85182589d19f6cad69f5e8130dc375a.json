@@ -1,0 +1,1 @@
+{"id":"cc3ee0c995e8c5ae56b772269c5e0e53.a85182589d19f6cad69f5e8130dc375a","fullName":"libs.ci.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"workflow-core:test-lib は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"cae4a47ef4165d22b0d4b97d9f40215e"}}

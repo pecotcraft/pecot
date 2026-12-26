@@ -1,0 +1,1 @@
+{"id":"48298a975db24267373de514ced5c54f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが echo x&git commit -n のとき、終了コード 1 で止める","name":"有効にしてコマンドが echo x&git commit -n のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"279aa5bb5af3fdcb600d663d46327456"}}

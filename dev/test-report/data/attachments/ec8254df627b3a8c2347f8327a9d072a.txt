@@ -1,0 +1,1 @@
+cp: not writing through dangling symlink '/tmp/pecot-hooks-fMis3R/repo/.pecot/README.md'

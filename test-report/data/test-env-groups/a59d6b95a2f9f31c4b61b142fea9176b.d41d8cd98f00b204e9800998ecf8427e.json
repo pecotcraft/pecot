@@ -1,0 +1,1 @@
+{"id":"a59d6b95a2f9f31c4b61b142fea9176b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/linked-theme.test.ts#ensureProjectThemeLinked タグが指定されていない git の指定は、取得の指定の誤りとして ThemeSpecError で終わる","name":"タグが指定されていない git の指定は、取得の指定の誤りとして ThemeSpecError で終わる","status":"passed","testResultsByEnv":{"default":"8d0647e813ffba437928a0a2ea9f82f2"}}

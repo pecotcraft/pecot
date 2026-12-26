@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot run drawio_export: downloading Chromium failed: the Chromium download command (playwright install) exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works; TLS certificate verification failed. Behind a proxy that intercepts SSL, set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy's CA. If it is already set, check that the PEM contains the proxy's CA"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"chromium.unavailable\",\"expectedAt\":\"/doubled/ms-playwright\",\"log\":\"Error: self signed certificate in certificate chain\",\"kind\":\"chromium-install-failed\",\"detail\":\"cannot run drawio_export: downloading Chromium failed: the Chromium download command (playwright install) exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works; TLS certificate verification failed. Behind a proxy that intercepts SSL, set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy's CA. If it is already set, check that the PEM contains the proxy's CA\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "chromium.unavailable",
+    "expectedAt": "/doubled/ms-playwright",
+    "log": "Error: self signed certificate in certificate chain",
+    "kind": "chromium-install-failed",
+    "detail": "cannot run drawio_export: downloading Chromium failed: the Chromium download command (playwright install) exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works; TLS certificate verification failed. Behind a proxy that intercepts SSL, set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy's CA. If it is already set, check that the PEM contains the proxy's CA"
+  },
+  "isError": true
+}

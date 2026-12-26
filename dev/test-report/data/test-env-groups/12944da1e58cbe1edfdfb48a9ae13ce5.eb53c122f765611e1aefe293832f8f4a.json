@@ -1,0 +1,1 @@
+{"id":"12944da1e58cbe1edfdfb48a9ae13ce5.eb53c122f765611e1aefe293832f8f4a","fullName":"libs.ci.tests.test_report_lanes#test_entry_has_either_results_or_excluded","name":"項目 ci:test-nx-affected は、results と excluded のどちらか一方だけを持つ","status":"passed","testResultsByEnv":{"default":"088f731589f4fd914d445f28dda949fb"}}

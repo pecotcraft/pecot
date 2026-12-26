@@ -1,0 +1,1 @@
+{"id":"2d4f1747ffb9c2a48b0425eb03e4625a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sync_playwright_deps#test_config_without_the_feature_stops","name":"設定に playwright-deps の feature が存在しないと、エラーで止まる","status":"passed","testResultsByEnv":{"default":"43a44ea95f4efd1ef9b2dbc30a623b63"}}

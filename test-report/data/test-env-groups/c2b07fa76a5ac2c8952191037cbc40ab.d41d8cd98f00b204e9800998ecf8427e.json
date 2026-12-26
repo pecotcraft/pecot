@@ -1,0 +1,1 @@
+{"id":"c2b07fa76a5ac2c8952191037cbc40ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_other_methods_are_405","name":"POST と DELETE は、405 を返し、何も保存しない","status":"passed","testResultsByEnv":{"default":"63a97d070d0a158440300811077183b5"}}

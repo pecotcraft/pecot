@@ -1,0 +1,1 @@
+::warning::結果の artifact が足りないので、まとめません: allure-results-p-test-2of3

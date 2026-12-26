@@ -1,0 +1,1 @@
+{"id":"d483f3a4408feaf255915222498d7b3b.462342dc867625a1c2e7048ec05df4d6","fullName":"libs.ci.tests.test_nx_affected_mapping#test_lint_gate_selects_only_the_lanes_the_change_reaches","name":"plugins/pecot-visual/cli/src/version.ts を変更すると、その変更が届く lint の target だけが選ばれる","status":"passed","testResultsByEnv":{"default":"a80ee4141fcf09d152d9e3da19aef6fe"}}

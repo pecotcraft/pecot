@@ -1,0 +1,1 @@
+{"id":"93cf32d2ed83e4e1f1d616adaa24fc6e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_logs_describe_log_streams.feature#ログストリームが 2 件あるロググループを指定すると、ログストリーム 2 件を返す","name":"ログストリームが 2 件あるロググループを指定すると、ログストリーム 2 件を返す","status":"passed","testResultsByEnv":{"default":"774b3e7ea143234871d6255b8e848abb"}}

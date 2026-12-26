@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.5ff4dae5e54619d00aa7995cec8dca10","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".devcontainer/install-git-hooks.sh を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"7054988f43450f02969edf2298f4cbeb"}}

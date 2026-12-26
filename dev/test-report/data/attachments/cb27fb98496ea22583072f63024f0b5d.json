@@ -1,0 +1,34 @@
+{
+  "arguments": {
+    "queue_url": "https://sqs.ap-southeast-2.amazonaws.com/821147165936/pecot-ci-aws-reader-queue",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_get_queue_attributes succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Attributes\":{\"QueueArn\":\"arn:aws:sqs:ap-southeast-2:821147165936:pecot-ci-aws-reader-queue\",\"ApproximateNumberOfMessages\":\"0\",\"ApproximateNumberOfMessagesNotVisible\":\"0\",\"ApproximateNumberOfMessagesDelayed\":\"0\",\"CreatedTimestamp\":\"1797856286\",\"LastModifiedTimestamp\":\"1797856286\",\"VisibilityTimeout\":\"30\",\"MaximumMessageSize\":\"1048576\",\"MessageRetentionPeriod\":\"345600\",\"DelaySeconds\":\"0\",\"ReceiveMessageWaitTimeSeconds\":\"0\",\"SqsManagedSseEnabled\":\"true\"}}"
+      }
+    ],
+    "structuredContent": {
+      "Attributes": {
+        "QueueArn": "arn:aws:sqs:ap-southeast-2:821147165936:pecot-ci-aws-reader-queue",
+        "ApproximateNumberOfMessages": "0",
+        "ApproximateNumberOfMessagesNotVisible": "0",
+        "ApproximateNumberOfMessagesDelayed": "0",
+        "CreatedTimestamp": "1797856286",
+        "LastModifiedTimestamp": "1797856286",
+        "VisibilityTimeout": "30",
+        "MaximumMessageSize": "1048576",
+        "MessageRetentionPeriod": "345600",
+        "DelaySeconds": "0",
+        "ReceiveMessageWaitTimeSeconds": "0",
+        "SqsManagedSseEnabled": "true"
+      }
+    }
+  }
+}

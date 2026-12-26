@@ -1,0 +1,19 @@
+{
+  "kind": "task",
+  "task": {
+    "taskId": "3680e29a-6094-43ea-a7df-1ee75fe073f2",
+    "status": "working",
+    "createdAt": "2026-12-26T17:41:28.533Z",
+    "lastUpdatedAt": "2026-12-26T17:41:28.533Z",
+    "ttlMs": 86400000,
+    "pollIntervalMs": 5000,
+    "resultType": "task",
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "pecot-workflow",
+        "version": "18.0.0"
+      }
+    },
+    "content": []
+  }
+}

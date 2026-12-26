@@ -1,0 +1,1 @@
+{"id":"7646a06f29dd004fc9f0d3b112682413.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#GitHub が子のブランチを書き換えていて synced になるときも、relink を返す","name":"GitHub が子のブランチを書き換えていて synced になるときも、relink を返す","status":"passed","testResultsByEnv":{"default":"90c3340ef182013ed3e71d6ad0a2c1e4"}}

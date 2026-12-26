@@ -1,0 +1,38 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "3 text violation(s)\n  - title: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - items[0].caption: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - items[0].annotations[1].text: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n3 text violations; fix the text without loosening the rules, then run again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"evidence.create.error\",\"violations\":[{\"item\":\"title\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる基盤です。\"},{\"item\":\"items[0].caption\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる仕組みです。\"},{\"item\":\"items[0].annotations[1].text\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる設計です。\"}],\"kind\":\"text-violation\",\"detail\":\"3 text violation(s)\\n  - title: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n  - items[0].caption: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n  - items[0].annotations[1].text: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n3 text violations; fix the text without loosening the rules, then run again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "evidence.create.error",
+    "violations": [
+      {
+        "item": "title",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる基盤です。"
+      },
+      {
+        "item": "items[0].caption",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる仕組みです。"
+      },
+      {
+        "item": "items[0].annotations[1].text",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる設計です。"
+      }
+    ],
+    "kind": "text-violation",
+    "detail": "3 text violation(s)\n  - title: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - items[0].caption: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - items[0].annotations[1].text: 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n3 text violations; fix the text without loosening the rules, then run again"
+  },
+  "isError": true
+}

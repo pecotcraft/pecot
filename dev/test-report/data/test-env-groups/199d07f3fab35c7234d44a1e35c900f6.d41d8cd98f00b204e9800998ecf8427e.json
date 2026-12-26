@@ -1,0 +1,1 @@
+{"id":"199d07f3fab35c7234d44a1e35c900f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/gh-mock-pr-wait.feature#pr_wait を mock の github の fixture で呼び出すと、CI_PASSED を返す","name":"pr_wait を mock の github の fixture で呼び出すと、CI_PASSED を返す","status":"passed","testResultsByEnv":{"default":"b00fecd24ae0febf9da3f340812084de"}}

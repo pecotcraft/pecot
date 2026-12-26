@@ -1,0 +1,1 @@
+base: develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of /tmp/pecot-project-JMyPgL/.pecot/config/projects/ghes.example.com_acme_board_acme.json, or give base

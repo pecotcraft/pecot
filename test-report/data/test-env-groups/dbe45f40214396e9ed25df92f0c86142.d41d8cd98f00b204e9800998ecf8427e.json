@@ -1,0 +1,1 @@
+{"id":"dbe45f40214396e9ed25df92f0c86142.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/errors.test.ts#MCP ツールのネガティブなテストケースの応答 ハンドラ内で捕捉されない例外が発生しても、その呼び出しだけが失敗し、サーバーは呼び出しを受け付け続ける","name":"ハンドラ内で捕捉されない例外が発生しても、その呼び出しだけが失敗し、サーバーは呼び出しを受け付け続ける","status":"passed","testResultsByEnv":{"default":"2749a15cd8241ceb1bfacbcabb6526f3"}}

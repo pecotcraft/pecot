@@ -1,0 +1,1 @@
+error: registered is not a JSON object of the form {"secrets": {"NAME": true}, "variables": {"NAME": false}}

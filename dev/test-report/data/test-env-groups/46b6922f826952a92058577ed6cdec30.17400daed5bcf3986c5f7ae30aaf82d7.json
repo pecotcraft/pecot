@@ -1,0 +1,1 @@
+{"id":"46b6922f826952a92058577ed6cdec30.17400daed5bcf3986c5f7ae30aaf82d7","fullName":"libs.ci.tests.test_run_pr_checks#test_failed_stage_does_not_stop_later_stages","name":"manual の stage が失敗しても、後ろの stage を実行し、最後に終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"484702ba4dafdfbb219a3de0201644f1"}}

@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: the branch stacks on #5: give base feat/5"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"required\",\"message\":\"the branch stacks on #5: give base feat/5\",\"candidates\":[\"feat/5\"]}],\"stacked_on\":\"acme/demo/5\"}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "required",
+        "message": "the branch stacks on #5: give base feat/5",
+        "candidates": [
+          "feat/5"
+        ]
+      }
+    ],
+    "stacked_on": "acme/demo/5"
+  }
+}

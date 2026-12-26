@@ -1,0 +1,15 @@
+[
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-visual:build-cli",
+  "pecot-visual:build-slidev",
+  "pecot-visual:install",
+  "pecot-visual:test-features",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

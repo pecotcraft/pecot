@@ -1,0 +1,1 @@
+{"id":"87e7ed8a558f7b77332ee2844029734b.f1c76c8ceec1ece72e364b86bdc9cfa9","fullName":"libs.ci.tests.test_pages_provenance#test_report_other_events_are_dropped","name":"レポートの workflow_run の event で起動した run は、破棄する","status":"passed","testResultsByEnv":{"default":"45dfb22c28117a0f73639d4eb0aafc2c"}}

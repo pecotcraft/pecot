@@ -1,0 +1,1 @@
+{"id":"76112a1fa3c9fddbed8976d03121f335.cce883b6246f1b47a102dcd5eae7305b","fullName":"libs.ci.tests.test_pages_release#test_build_stops_on_host_or_install_or_site_failure","name":"リリース版の build は、interface-spec:docs のコマンドが失敗すると、そこで止まって終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"8bfcde9f80354423f09774e74402502f"}}

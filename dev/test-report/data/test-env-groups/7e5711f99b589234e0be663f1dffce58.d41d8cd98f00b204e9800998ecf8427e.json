@@ -1,0 +1,1 @@
+{"id":"7e5711f99b589234e0be663f1dffce58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-information-security.feature#AWS を呼び出すすべてのツールが実行する操作は、読み取りと、Athena の参照専用のクエリの開始だけになる","name":"AWS を呼び出すすべてのツールが実行する操作は、読み取りと、Athena の参照専用のクエリの開始だけになる","status":"passed","testResultsByEnv":{"default":"ea55fb580d3bedc29f87f901e5a2c384"}}

@@ -1,0 +1,1 @@
+{"id":"13a546b199b65f1c9ef55b62ec471cf3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_system_tests_copy#test_report_system_tests_steps_match_ci","name":"テストレポートが写した step は、action の版・run・env が ci.yml と一致する","status":"passed","testResultsByEnv":{"default":"4fa770478c836a5a4f86283af3c7ad57"}}

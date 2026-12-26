@@ -1,0 +1,1 @@
+{"id":"b55dc0d2a521279a16106196c8edcce8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/work-start.test.ts#decideStart マージを待つ前提の PR が open の場合は、本文の行を issue_write で削除してスタックするよう案内する","name":"マージを待つ前提の PR が open の場合は、本文の行を issue_write で削除してスタックするよう案内する","status":"passed","testResultsByEnv":{"default":"9fb2ce67ae1587cf1db22c9af6da5003"}}

@@ -1,0 +1,1 @@
+{"id":"4ac249c82d7ef2357d95ae954268a0fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 漢字とカタカナを交互に並べた文字は、どちらの種類の連続にもならない","name":"漢字とカタカナを交互に並べた文字は、どちらの種類の連続にもならない","status":"passed","testResultsByEnv":{"default":"4c15acd0fa359d0779a0556ff2e1a343"}}

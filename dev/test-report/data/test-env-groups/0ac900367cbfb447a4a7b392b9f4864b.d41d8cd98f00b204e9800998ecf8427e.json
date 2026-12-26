@@ -1,0 +1,1 @@
+{"id":"0ac900367cbfb447a4a7b392b9f4864b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws_cloudwatch_get_metric_statistics.test.ts#引数の組み立て dimensions のような配列の入力は、配列全体を JSON の 1 つの引数にして実行する","name":"dimensions のような配列の入力は、配列全体を JSON の 1 つの引数にして実行する","status":"passed","testResultsByEnv":{"default":"76037d47c6a857cc83b05ca8893a84b7"}}

@@ -1,0 +1,1 @@
+{"id":"9d41a775136212084eaf0ef8dfadaa46.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init-detection.test.ts#UserPromptSubmit pecot 以外のスラッシュコマンド（/help）のとき、init が発火しない","name":"pecot 以外のスラッシュコマンド（/help）のとき、init が発火しない","status":"passed","testResultsByEnv":{"default":"af19e904a931af8462d93436ad5cd976"}}

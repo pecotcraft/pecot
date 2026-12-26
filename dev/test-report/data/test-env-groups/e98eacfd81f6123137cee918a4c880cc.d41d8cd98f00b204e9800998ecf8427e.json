@@ -1,0 +1,1 @@
+{"id":"e98eacfd81f6123137cee918a4c880cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/spec-schema.test.ts#parseEvidenceSpec — command command の文字列は改行を含めてそのまま保ち、空文字と文字列でない値は検証エラーにする","name":"command の文字列は改行を含めてそのまま保ち、空文字と文字列でない値は検証エラーにする","status":"passed","testResultsByEnv":{"default":"b7186051e0267710d0775fb32fd41b5a"}}

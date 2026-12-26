@@ -1,0 +1,1 @@
+{"id":"7f50bb720ecccfcc32aee015ee8f5d24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-files.test.ts#fetchRendered 一時ブランチの HTML を読み、手元に remote-tracking のブランチと取得用の ref を残さない","name":"一時ブランチの HTML を読み、手元に remote-tracking のブランチと取得用の ref を残さない","status":"passed","testResultsByEnv":{"default":"8c187b4fa76ca591f4fd2a960520e44f"}}

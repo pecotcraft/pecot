@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": "CREATE TABLE snapshot AS SELECT * FROM orders"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Only read-only queries (SELECT / WITH / SHOW / DESCRIBE / EXPLAIN) can be executed"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"not-allowed\",\"detail\":\"Only read-only queries (SELECT / WITH / SHOW / DESCRIBE / EXPLAIN) can be executed\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "not-allowed",
+      "detail": "Only read-only queries (SELECT / WITH / SHOW / DESCRIBE / EXPLAIN) can be executed"
+    },
+    "isError": true
+  }
+}

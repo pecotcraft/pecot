@@ -1,0 +1,1 @@
+{"id":"3900a3348fbba53848420294aa8b131f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/branch-check.test.ts#branch_check の設定と入力の誤り プロジェクトに登録されていないリポジトリの Issue だと、repo の問題を返す","name":"プロジェクトに登録されていないリポジトリの Issue だと、repo の問題を返す","status":"passed","testResultsByEnv":{"default":"a9429115d6fb43c30d49c3a3379b6dc6"}}

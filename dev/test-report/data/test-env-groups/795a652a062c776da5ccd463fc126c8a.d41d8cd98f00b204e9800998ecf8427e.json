@@ -1,0 +1,1 @@
+{"id":"795a652a062c776da5ccd463fc126c8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/prerequisites.test.ts#節の見出しの見分け 見出しの末尾に空白がある場合は、節として扱わない","name":"見出しの末尾に空白がある場合は、節として扱わない","status":"passed","testResultsByEnv":{"default":"8a7c9d59e102ebbb80772d1849d50cf0"}}

@@ -1,0 +1,1 @@
+{"id":"12b932e3168e8d4df3ed8efbde7705d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 前のレビューの確認ステップの jq は、Bot の指摘の一覧と、レビューが止まったことを示すコメントだけを抽出する","name":"前のレビューの確認ステップの jq は、Bot の指摘の一覧と、レビューが止まったことを示すコメントだけを抽出する","status":"passed","testResultsByEnv":{"default":"6b081bb0c5eb88dff05e456594dfdac8"}}

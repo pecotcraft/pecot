@@ -1,0 +1,1 @@
+{"id":"6695da9586a1b33786e8cfa99b7d11c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_list_queues.feature#キューの名前の接頭辞を指定すると、接頭辞が一致するキューの URL だけを返す","name":"キューの名前の接頭辞を指定すると、接頭辞が一致するキューの URL だけを返す","status":"passed","testResultsByEnv":{"default":"da10d39f720ee3041dc95177b06afaee"}}

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "github-token",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "operation": "repo-settings",
+          "request-id": "r1",
+          "params": "{}"
+        },
+        "log": "::add-mask::github-token-of-the-run\nPECOT_RESULT {\"operation\":\"repo-settings\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"delete_branch_on_merge\":true,\"default_branch\":\"main\",\"owner_type\":\"Organization\"}}\n"
+      }
+    ]
+  },
+  {
+    "id": "app",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

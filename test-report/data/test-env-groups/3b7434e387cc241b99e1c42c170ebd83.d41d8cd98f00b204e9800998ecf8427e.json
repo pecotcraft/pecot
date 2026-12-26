@@ -1,0 +1,1 @@
+{"id":"3b7434e387cc241b99e1c42c170ebd83.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の外 コマンドが複数行のとき、許可せず何も出力しない","name":"コマンドが複数行のとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"c8364b14ceba8e9e1ebf6b74324d5812"}}

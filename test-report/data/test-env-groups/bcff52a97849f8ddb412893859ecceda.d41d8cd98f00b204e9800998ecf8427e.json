@@ -1,0 +1,1 @@
+{"id":"bcff52a97849f8ddb412893859ecceda.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_base_unresolved_run_many_fallback","name":"base を解決できない場合は、警告を出して全 project の run-many に切り替え、完走すれば終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"5a1bceecc8ae10b9ff25a3155dfac70b"}}

@@ -1,0 +1,1 @@
+{"id":"c7f1e6f35a76d273cbc1e7a2b0c89038.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#比較する remote のブランチが存在しないと、異なると判定せず、エラーになる","name":"比較する remote のブランチが存在しないと、異なると判定せず、エラーになる","status":"passed","testResultsByEnv":{"default":"59e7e5681621047c3c649abe6686ccca"}}

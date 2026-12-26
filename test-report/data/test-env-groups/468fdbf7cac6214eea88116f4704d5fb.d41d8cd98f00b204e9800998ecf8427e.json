@@ -1,0 +1,1 @@
+{"id":"468fdbf7cac6214eea88116f4704d5fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/npm-cache-opt-in.bats#opt-in に相対パスを設定して publish を動かすと、npm を呼ばずに拒否する","name":"opt-in に相対パスを設定して publish を動かすと、npm を呼ばずに拒否する","status":"passed","testResultsByEnv":{"default":"4811cecd7f1a4e37dda8f5180e00fa98"}}

@@ -1,0 +1,1 @@
+{"id":"d0a344c3c9270ef1a9851df6af081e10.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_ci_result#test_checks_lint_failure","name":"checks (hooks) のジョブが失敗すると、失敗で終わる","status":"passed","testResultsByEnv":{"default":"a29e2ab8e2a3bf79da0660bbda2a2c47"}}

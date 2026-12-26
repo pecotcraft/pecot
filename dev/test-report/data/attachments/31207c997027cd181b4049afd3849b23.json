@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174318-aa185002/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/legacy-panel.yaml:\\n\\nstatus: 'deprecated'\\n\\nbest_practices:\\n  - '新しい資料では選ばない'\\n\\nanti_patterns:\\n  - '候補に数える'\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "/home/vscode/.cache/pecot/scenario-runs/20261226T174318-aa185002/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/legacy-panel.yaml:\n\nstatus: 'deprecated'\n\nbest_practices:\n  - '新しい資料では選ばない'\n\nanti_patterns:\n  - '候補に数える'"
+    }
+  }
+}

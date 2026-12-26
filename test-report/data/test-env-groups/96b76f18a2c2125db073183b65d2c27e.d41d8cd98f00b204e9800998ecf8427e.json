@@ -1,0 +1,1 @@
+{"id":"96b76f18a2c2125db073183b65d2c27e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#ghAppApi gh が失敗する と、JWT を含まない理由の例外を投げる","name":"gh が失敗する と、JWT を含まない理由の例外を投げる","status":"passed","testResultsByEnv":{"default":"9a35308bde5fd41f1ab2c557d3094ccb"}}

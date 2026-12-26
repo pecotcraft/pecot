@@ -1,0 +1,45 @@
+{
+  "arguments": {
+    "namespace": "AWS/SQS",
+    "metric_name": "NumberOfMessagesSent",
+    "dimensions": [
+      {
+        "name": "QueueName",
+        "value": "order-events"
+      }
+    ],
+    "start_time": "2026-09-01T00:00:00Z",
+    "end_time": "2026-09-01T02:00:00Z",
+    "period": 3600,
+    "statistics": [
+      "Sum"
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_cloudwatch_get_metric_statistics succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Label\":\"NumberOfMessagesSent\",\"Datapoints\":[{\"Timestamp\":\"2026-09-01T01:00:00+00:00\",\"Sum\":30,\"Unit\":\"Count\"},{\"Timestamp\":\"2026-09-01T00:00:00+00:00\",\"Sum\":12,\"Unit\":\"Count\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "Label": "NumberOfMessagesSent",
+      "Datapoints": [
+        {
+          "Timestamp": "2026-09-01T01:00:00+00:00",
+          "Sum": 30,
+          "Unit": "Count"
+        },
+        {
+          "Timestamp": "2026-09-01T00:00:00+00:00",
+          "Sum": 12,
+          "Unit": "Count"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"412d142d1853346cc1ca14ea67531a9d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-maintenance.feature#workflow-doctor を起動すると、配置されているワークフローの 1 行目の名前と版の番号を返す","name":"workflow-doctor を起動すると、配置されているワークフローの 1 行目の名前と版の番号を返す","status":"passed","testResultsByEnv":{"default":"7d34aa7066a432e3f180acf7efc31174"}}

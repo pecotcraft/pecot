@@ -1,0 +1,4 @@
+モード: 積（PR: nx affected --base=271edfd34620baa19f6b2005beff583a7627a4bd --head=999ced214686f9741cb784d90ed6c1659eb4ad75 / main: d1c2171a7af180797ce6750833d49bda9e922017..271edfd34620baa19f6b2005beff583a7627a4bd）
+PR の変更のテストスイート: w:test-features-github
+main の変更のテストスイート: w:test-features-github
+積: なし

@@ -1,0 +1,1 @@
+{"id":"534b68684ae75e740a081692f433b882.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_dev_report_survives_while_dev_site_is_a_guide","name":"開発版の定義書が案内のページである間も、開発版のレポートは残す","status":"passed","testResultsByEnv":{"default":"a7e6c84c654e45aca8042bec713ebdfc"}}

@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "## Board status"
+    },
+    {
+      "type": "text",
+      "text": "{\"board\":{\"items\":[]},\"lanes\":[],\"mismatches\":0,\"warnings\":[\"the board has no pecot-status field: the items have no column\"]}"
+    }
+  ],
+  "structuredContent": {
+    "board": {
+      "items": []
+    },
+    "lanes": [],
+    "mismatches": 0,
+    "warnings": [
+      "the board has no pecot-status field: the items have no column"
+    ]
+  }
+}

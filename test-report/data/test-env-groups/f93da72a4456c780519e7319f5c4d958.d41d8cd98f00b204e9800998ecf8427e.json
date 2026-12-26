@@ -1,0 +1,1 @@
+{"id":"f93da72a4456c780519e7319f5c4d958.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#nodeLinker の行の末尾にコメントを付けても、静的確認が通る","name":"nodeLinker の行の末尾にコメントを付けても、静的確認が通る","status":"passed","testResultsByEnv":{"default":"649e4c41ec1fb8237b7e6051b8efd13d"}}

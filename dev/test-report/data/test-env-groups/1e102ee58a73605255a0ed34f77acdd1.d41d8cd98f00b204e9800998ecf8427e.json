@@ -1,0 +1,1 @@
+{"id":"1e102ee58a73605255a0ed34f77acdd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#GitHub Free の組織の private のリポと public のリポを指定すると、private のリポだけに、リポの鍵を登録する","name":"GitHub Free の組織の private のリポと public のリポを指定すると、private のリポだけに、リポの鍵を登録する","status":"passed","testResultsByEnv":{"default":"f0b4f8b67bfc8a6d19bc9d5185779ccc"}}

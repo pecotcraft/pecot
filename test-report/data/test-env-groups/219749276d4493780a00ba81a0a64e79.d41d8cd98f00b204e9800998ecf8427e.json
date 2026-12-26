@@ -1,0 +1,1 @@
+{"id":"219749276d4493780a00ba81a0a64e79.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-url.test.ts#Slidev のプロジェクトの外で --theme 無し（本体の既定値） 書体の指定がない図は、既定の宣言でも警告する","name":"書体の指定がない図は、既定の宣言でも警告する","status":"passed","testResultsByEnv":{"default":"1d1de255fed9950f038fb5ecda3ef3e3"}}

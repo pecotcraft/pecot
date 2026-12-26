@@ -1,0 +1,1 @@
+{"id":"071c211ce73542326194d072c4ba45de.cd1ead2e947406862598ccedf59705a7","fullName":"libs.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-visual:check-pm-guard は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"274624bf9167a28d0b43e733267b53d2"}}

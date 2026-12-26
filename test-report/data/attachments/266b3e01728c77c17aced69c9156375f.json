@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups failed (region-missing). No region is set. Specify region, or set a region in the profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (NoRegion): You must specify a region. You can also configure your region by running \\\"aws configure\\\".\\n\",\"kind\":\"region-missing\",\"detail\":\"aws_logs_describe_log_groups failed (region-missing). No region is set. Specify region, or set a region in the profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (NoRegion): You must specify a region. You can also configure your region by running \"aws configure\".\n",
+      "kind": "region-missing",
+      "detail": "aws_logs_describe_log_groups failed (region-missing). No region is set. Specify region, or set a region in the profile"
+    },
+    "isError": true
+  }
+}

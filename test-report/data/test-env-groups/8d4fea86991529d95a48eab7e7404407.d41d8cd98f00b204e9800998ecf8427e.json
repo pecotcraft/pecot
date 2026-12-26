@@ -1,0 +1,1 @@
+{"id":"8d4fea86991529d95a48eab7e7404407.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_syncs_template_pins_before_plans","name":"dependabot-commit.yml は、plan を作る前に、写しの action の版を配布する pecot-actions のワークフローへ書き写す","status":"passed","testResultsByEnv":{"default":"39cdd68c6c61d21bea4e7959b865358b"}}

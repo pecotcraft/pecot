@@ -1,0 +1,1 @@
+{"id":"6e8ebe4ca2e58fcf00a234fe5e214a42.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_cli_report_release_without_report_lanes_has_empty_matrix","name":"report-lanes.json が存在しないと、CLI の --report release は空のジョブの一覧を出力する","status":"passed","testResultsByEnv":{"default":"ebce23d73e2c8b85fb689ad775563967"}}

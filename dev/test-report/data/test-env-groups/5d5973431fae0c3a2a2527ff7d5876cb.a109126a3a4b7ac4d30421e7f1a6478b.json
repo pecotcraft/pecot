@@ -1,0 +1,1 @@
+{"id":"5d5973431fae0c3a2a2527ff7d5876cb.a109126a3a4b7ac4d30421e7f1a6478b","fullName":"libs.ci.tests.test_bats_report#test_severity_defaults_by_lane","name":"githooks:test-hooks のテストスイートの結果には、場所から決めた段階の severity を 1 つ付ける","status":"passed","testResultsByEnv":{"default":"6db25e34bc63f940f35a5f43a1a1e903"}}

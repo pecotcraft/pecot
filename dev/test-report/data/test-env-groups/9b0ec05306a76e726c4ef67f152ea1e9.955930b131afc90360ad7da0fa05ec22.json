@@ -1,0 +1,1 @@
+{"id":"9b0ec05306a76e726c4ef67f152ea1e9.955930b131afc90360ad7da0fa05ec22","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_project_file_affects_nothing","name":"pnpm-lock.yaml を変更しても、どの project も affected にならない","status":"passed","testResultsByEnv":{"default":"3cc3793d477f6e21642c35e3cd677fc3"}}

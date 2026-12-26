@@ -1,0 +1,10 @@
+:iface-id: PW-PR-RESTACK
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: pr_restack
+
+Restack branch
+============================
+
+.. iface-defs:: pecot-workflow PW-PR-RESTACK

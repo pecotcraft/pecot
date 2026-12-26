@@ -1,0 +1,1 @@
+{"id":"f861af33c787b714ff8960f23d3a4db8.464081e2d35525532ea9b5bc1b2ef35c","fullName":"libs.ci.tests.test_pages_store#test_report_check_skips_links_in_attachments","name":"dev のレポートの確認では、テストの添付ファイルの HTML のリンクを検査しない","status":"passed","testResultsByEnv":{"default":"fca7e614ef97f4b0ba74a2bfb6fe0b14"}}

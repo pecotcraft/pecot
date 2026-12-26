@@ -1,0 +1,1 @@
+{"id":"67f9566fd6d1b50f459529cc119442d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ロジック（for ループ）を含むとき、VIOLATION を報告する","name":"ロジック（for ループ）を含むとき、VIOLATION を報告する","status":"passed","testResultsByEnv":{"default":"57480e635eb527cd01e3002a5695c77d"}}

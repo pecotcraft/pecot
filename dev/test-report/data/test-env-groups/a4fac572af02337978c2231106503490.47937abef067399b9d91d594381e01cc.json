@@ -1,0 +1,1 @@
+{"id":"a4fac572af02337978c2231106503490.47937abef067399b9d91d594381e01cc","fullName":"libs.ci.tests.test_pages_provenance#test_dev_against_stored_sha","name":"保存済みの開発版の commit との関係が identical のとき、開発版の判定は dev になる","status":"passed","testResultsByEnv":{"default":"d010ff6c0472e2730e822394e707e7b1"}}

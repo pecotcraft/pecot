@@ -1,0 +1,1 @@
+{"id":"e064606bb9cb9b748934db11a4d79e72.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_ci_result#test_lint_skip_still_checks_lanes","name":"lint を飛ばす設定でも、lanes の結果が failure なら、失敗で終わる","status":"passed","testResultsByEnv":{"default":"05b94a477f8454da4da048df0ac94e45"}}

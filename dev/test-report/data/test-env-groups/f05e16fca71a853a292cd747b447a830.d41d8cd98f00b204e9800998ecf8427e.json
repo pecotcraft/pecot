@@ -1,0 +1,1 @@
+{"id":"f05e16fca71a853a292cd747b447a830.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#gh のトークンに admin:org のスコープが無いと、スコープを追加するコマンドを案内する","name":"gh のトークンに admin:org のスコープが無いと、スコープを追加するコマンドを案内する","status":"passed","testResultsByEnv":{"default":"e16b95ac3b8d07032ad27a706b89bd32"}}

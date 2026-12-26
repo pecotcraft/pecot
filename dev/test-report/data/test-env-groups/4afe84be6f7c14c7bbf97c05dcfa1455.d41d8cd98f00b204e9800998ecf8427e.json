@@ -1,0 +1,1 @@
+{"id":"4afe84be6f7c14c7bbf97c05dcfa1455.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_decides_image_before_commit","name":"dependabot-commit.yml は、コミットの前にイメージの要否を決める","status":"passed","testResultsByEnv":{"default":"66c23b436858af5411778ebabbc643fe"}}

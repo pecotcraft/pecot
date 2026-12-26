@@ -1,0 +1,1 @@
+{"id":"75b77f2cd1c7465df9296264b4db99a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ロジック（関数定義）を含むとき、VIOLATION を報告する","name":"ロジック（関数定義）を含むとき、VIOLATION を報告する","status":"passed","testResultsByEnv":{"default":"db3499ce101c657e85a65d143fa73ed2"}}

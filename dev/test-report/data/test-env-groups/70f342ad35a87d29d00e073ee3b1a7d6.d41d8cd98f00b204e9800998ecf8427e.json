@@ -1,0 +1,1 @@
+{"id":"70f342ad35a87d29d00e073ee3b1a7d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_skip_push_prints_nothing_and_records_nothing","name":"ブランチ削除の push では、標準出力に何も表示せず、記録のファイルも作らない","status":"passed","testResultsByEnv":{"default":"7445b4abb0d17ab80b8ce3f41ac2d00f"}}

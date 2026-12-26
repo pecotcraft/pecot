@@ -1,0 +1,1 @@
+{"id":"8d4be2eb49827da00d6ed003b1554163.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_no_used_file_without_arg","name":"--used-file を指定しないと、used のファイルを作らない","status":"passed","testResultsByEnv":{"default":"291d104f56e9d77b8af917a605e95800"}}

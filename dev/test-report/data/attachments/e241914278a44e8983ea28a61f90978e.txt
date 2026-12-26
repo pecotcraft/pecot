@@ -1,0 +1,6 @@
+project: ghes.example.com_acme_1 (ghes.example.com, acme #1)
+aggregation_repo: acme/roadmap
+repositories:
+- acme/demo (develop: main, release: release)
+- acme/mono
+config: /tmp/pecot-repo-F8DSzU/.pecot/config/projects/ghes.example.com_acme_1.json

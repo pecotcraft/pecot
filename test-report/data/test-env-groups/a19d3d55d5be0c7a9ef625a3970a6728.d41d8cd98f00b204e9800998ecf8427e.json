@@ -1,0 +1,1 @@
+{"id":"a19d3d55d5be0c7a9ef625a3970a6728.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/allure.test.ts#allureResult 記録の無い Scenario を、今の時刻の skipped の結果にする","name":"記録の無い Scenario を、今の時刻の skipped の結果にする","status":"passed","testResultsByEnv":{"default":"06519a6b83c871e3797d7bd8389b310f"}}

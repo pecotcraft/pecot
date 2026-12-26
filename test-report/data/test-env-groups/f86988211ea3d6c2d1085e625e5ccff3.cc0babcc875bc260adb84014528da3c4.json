@@ -1,0 +1,1 @@
+{"id":"f86988211ea3d6c2d1085e625e5ccff3.cc0babcc875bc260adb84014528da3c4","fullName":"libs.ci.tests.test_sandbox_workflows_sync#test_bad_arguments_exit_with_two","name":"引数が誤っている場合（pecot）は、API を呼び出さずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"1db3e33dafda4a5ea8e378847e36c152"}}

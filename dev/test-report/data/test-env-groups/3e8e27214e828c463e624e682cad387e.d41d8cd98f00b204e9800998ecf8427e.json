@@ -1,0 +1,1 @@
+{"id":"3e8e27214e828c463e624e682cad387e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#インスタンスの名前を ID として指定すると、invalid-input になる","name":"インスタンスの名前を ID として指定すると、invalid-input になる","status":"passed","testResultsByEnv":{"default":"d59d073a5ed9cdf0cc889783dded73d0"}}

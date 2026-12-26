@@ -1,0 +1,1 @@
+{"id":"2ea5682a5e2d708b8a56a27aa3ffe0c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource App が検証用のリポに入っていない と、例外を投げる","name":"App が検証用のリポに入っていない と、例外を投げる","status":"passed","testResultsByEnv":{"default":"4a1a0da2a525555c396c3adeae80e12b"}}

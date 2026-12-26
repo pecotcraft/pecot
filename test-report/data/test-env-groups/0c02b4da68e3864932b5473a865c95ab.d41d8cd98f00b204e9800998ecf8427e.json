@@ -1,0 +1,1 @@
+{"id":"0c02b4da68e3864932b5473a865c95ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait チェックが実行中の PR を上限の 1 秒まで待つ と、outcome に TIMEOUT を返す","name":"チェックが実行中の PR を上限の 1 秒まで待つ と、outcome に TIMEOUT を返す","status":"passed","testResultsByEnv":{"default":"808d0a5ea2571c5d2a975306d6581857"}}

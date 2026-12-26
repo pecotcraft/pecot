@@ -1,0 +1,1 @@
+{"id":"403a46fa6cc1dda522ce6de21cd89fb8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getRepositoryInstallation インストールの id と、permissions のうち値が文字列のものを返す","name":"インストールの id と、permissions のうち値が文字列のものを返す","status":"passed","testResultsByEnv":{"default":"97bb7ae0927aeae55cec816d3dc49829"}}

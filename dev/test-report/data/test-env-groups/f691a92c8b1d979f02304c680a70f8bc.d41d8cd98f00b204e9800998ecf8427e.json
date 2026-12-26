@@ -1,0 +1,1 @@
+{"id":"f691a92c8b1d979f02304c680a70f8bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/command-definition.test.ts#defineTool hasOwnRepo と rejectsRepo を同時に指定すると、TypeError が発生する","name":"hasOwnRepo と rejectsRepo を同時に指定すると、TypeError が発生する","status":"passed","testResultsByEnv":{"default":"73e938f9dd94f7a268f9d2f42a89d99a"}}

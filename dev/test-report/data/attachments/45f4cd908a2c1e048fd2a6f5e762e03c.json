@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Slidev dev server on port 3030 did not become reachable within 15000ms; check the settings in setup/ of the Slidev project, then call `slide_dev` again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.error\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174821-4656aa17/work/talk\",\"kind\":\"dev-server-timeout\",\"detail\":\"Slidev dev server on port 3030 did not become reachable within 15000ms; check the settings in setup/ of the Slidev project, then call `slide_dev` again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.error",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174821-4656aa17/work/talk",
+    "kind": "dev-server-timeout",
+    "detail": "Slidev dev server on port 3030 did not become reachable within 15000ms; check the settings in setup/ of the Slidev project, then call `slide_dev` again"
+  },
+  "isError": true
+}

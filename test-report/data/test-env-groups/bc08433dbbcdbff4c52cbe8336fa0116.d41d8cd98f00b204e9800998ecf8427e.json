@@ -1,0 +1,1 @@
+{"id":"bc08433dbbcdbff4c52cbe8336fa0116.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_no_japanese_in_shell","name":"シェルのスクリプトに、日本語を書かない","status":"passed","testResultsByEnv":{"default":"a45fd0133fd5842fb88837f997d27bb9"}}

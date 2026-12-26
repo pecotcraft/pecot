@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "file must not contain a path separator: ../sales; pages are generated only directly under pages/ of the Slidev project"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.page.error\",\"kind\":\"invalid-file-name\",\"detail\":\"file must not contain a path separator: ../sales; pages are generated only directly under pages/ of the Slidev project\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.page.error",
+    "kind": "invalid-file-name",
+    "detail": "file must not contain a path separator: ../sales; pages are generated only directly under pages/ of the Slidev project"
+  },
+  "isError": true
+}

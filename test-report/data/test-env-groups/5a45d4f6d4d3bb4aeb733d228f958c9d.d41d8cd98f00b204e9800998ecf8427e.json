@@ -1,0 +1,1 @@
+{"id":"5a45d4f6d4d3bb4aeb733d228f958c9d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/bash-guard-responses.test.ts#pre-tool-use-bash.sh の応答形式 コマンドが gh pr create --title t のとき、deny を返す","name":"コマンドが gh pr create --title t のとき、deny を返す","status":"passed","testResultsByEnv":{"default":"175576caacd3c2a153c05cd9c8b321c1"}}

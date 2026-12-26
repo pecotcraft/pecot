@@ -1,0 +1,3 @@
+設定済みの aggregation_repo,ツール,入力,最初の text,含む値
+`acme/roadmap`,project_get,"{""key"": ""aggregation_repo""}",acme/roadmap,"{""key"": ""aggregation_repo"", ""value"": ""acme/roadmap""}"
+無い,project_get,"{""key"": ""aggregation_repo""}",none,"{""key"": ""aggregation_repo""}"

@@ -1,0 +1,1 @@
+{"id":"0fa7be8ba014950dcc679dee04848ac7.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_devcontainer_playwright_version#test_playwright_deps_version_matches_lock","name":"devcontainer の playwright-deps の版は、pnpm-lock.yaml の playwright の版と一致する","status":"passed","testResultsByEnv":{"default":"3a062db2622e53a39d269aae6ebe06f8"}}

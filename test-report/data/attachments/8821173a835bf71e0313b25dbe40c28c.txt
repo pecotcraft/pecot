@@ -1,0 +1,5 @@
+project: ghes.example.com_acme_1 (ghes.example.com, acme #1)
+aggregation_repo: none
+repositories:
+- none
+config: /tmp/pecot-repo-lAF94Y/.pecot/config/projects/ghes.example.com_acme_1.json

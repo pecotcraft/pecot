@@ -1,0 +1,1 @@
+{"id":"e222c9a5ab199272c5f176472521c4ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getBranchSha スラッシュを含むブランチ名は、そのままパスに含める","name":"スラッシュを含むブランチ名は、そのままパスに含める","status":"passed","testResultsByEnv":{"default":"0e48061481630f9a1fe5cd701a0feed6"}}

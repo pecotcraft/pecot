@@ -1,0 +1,7 @@
+ja-writing
+====================
+
+機能要件
+----------------
+
+.. iface-project:: ja-writing

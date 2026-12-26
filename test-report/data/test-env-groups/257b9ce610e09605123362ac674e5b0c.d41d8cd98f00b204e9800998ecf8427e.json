@@ -1,0 +1,1 @@
+{"id":"257b9ce610e09605123362ac674e5b0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/references.test.ts#resolveLayoutReferences Slidev のプロジェクトに references/ が存在しない場合は、テーマの宣言をそのまま一覧にする","name":"Slidev のプロジェクトに references/ が存在しない場合は、テーマの宣言をそのまま一覧にする","status":"passed","testResultsByEnv":{"default":"a478528c473ba0e3cb6975956e116cea"}}

@@ -1,0 +1,1 @@
+{"id":"fb9fe897217c004b4ee1f2ae3b55ce7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/references-path-existence.bats#実在しないパスを混ぜた fixture では、そのパスを 1 件検出する","name":"実在しないパスを混ぜた fixture では、そのパスを 1 件検出する","status":"passed","testResultsByEnv":{"default":"9c8da080a67b4e3f084a66b5d7ddfec1"}}

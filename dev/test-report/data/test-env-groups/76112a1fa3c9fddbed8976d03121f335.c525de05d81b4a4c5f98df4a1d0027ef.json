@@ -1,0 +1,1 @@
+{"id":"76112a1fa3c9fddbed8976d03121f335.c525de05d81b4a4c5f98df4a1d0027ef","fullName":"libs.ci.tests.test_pages_release#test_build_stops_on_host_or_install_or_site_failure","name":"リリース版の build は、checkout --force bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb のコマンドが失敗すると、そこで止まって終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"2a81f7cabb22b8ba02f8a9b1b8895e3e"}}

@@ -1,0 +1,1 @@
+{"id":"1c640a2fba491b6e5bc291b4c6aef21e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#head の owner が fork の owner だと、fork の remote のブランチで判定する","name":"head の owner が fork の owner だと、fork の remote のブランチで判定する","status":"passed","testResultsByEnv":{"default":"43a7e01a3ea961660b8e9008dbb6d6f3"}}

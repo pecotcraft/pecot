@@ -1,0 +1,106 @@
+{
+  "name": "pr_wait",
+  "title": "Wait for PR",
+  "description": "Wait until the checks of a pull request finish (mode ci) or the pull request is merged or closed (mode merge), and return what ended the wait. Reads the pull request, its timeline and the checks of its head commit with the GitHub REST API. A client that supports MCP tasks gets a task at once and the outcome when the wait ends",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "pr_ref": {
+        "type": "string",
+        "description": "PR reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory), or the URL of the pull request"
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "ci",
+          "merge"
+        ],
+        "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check"
+      },
+      "interval_seconds": {
+        "description": "Seconds between reads (default: 60)",
+        "type": "number",
+        "minimum": 0.1
+      },
+      "limit_seconds": {
+        "description": "Seconds to wait before the outcome becomes TIMEOUT (default: 1500 when the client supports MCP tasks, 840 otherwise)",
+        "type": "number",
+        "minimum": 0.1
+      },
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "required": [
+      "pr_ref",
+      "mode"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "MERGED",
+          "CLOSED",
+          "CONFLICTING",
+          "DEQUEUED",
+          "CI_FAILED",
+          "CI_PASSED",
+          "NO_CHECKS",
+          "TIMEOUT"
+        ],
+        "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED, CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
+      },
+      "pull_request": {
+        "type": "string",
+        "description": "The pull request that was read (owner/repo/N)"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "outcome",
+          "pull_request"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true
+  }
+}

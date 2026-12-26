@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-ffb901d9/features/plugins/alpha/features/W-foo.feature:3: requirement id needs a .feature name of a-z, 0-9, _ and - (see "書き方" in .claude/rules/test-features.md)

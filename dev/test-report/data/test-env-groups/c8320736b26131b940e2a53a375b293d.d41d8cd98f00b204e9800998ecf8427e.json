@@ -1,0 +1,1 @@
+{"id":"c8320736b26131b940e2a53a375b293d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#インストールの権限が manifest の権限に一致する場合は、App の権限の項目が ok になる","name":"インストールの権限が manifest の権限に一致する場合は、App の権限の項目が ok になる","status":"passed","testResultsByEnv":{"default":"a6b9d67e351f2a27fb617463d725a7e5"}}

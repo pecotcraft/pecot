@@ -1,0 +1,1 @@
+{"id":"0f0bc28960bb7cc79e08c0bd51e5f72f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_attachment_create.feature#画像と PR を指定すると、PR の本文の画像の参照が、アップロードされた画像の URL になる","name":"画像と PR を指定すると、PR の本文の画像の参照が、アップロードされた画像の URL になる","status":"passed","testResultsByEnv":{"default":"609d1bf2d03fce7da63e5e4b37244eed"}}

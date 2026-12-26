@@ -1,0 +1,6 @@
+affected -t eval-records,test-features,test-features-github,test-hooks,test-skills --base=37b5742bfdb2f5320afb2145c8877e6f36cef0ab --head=485610b15e906ffb54b39bbd0ef539f6b0bfdb89 --parallel=4 --nxBail --output-style=stream
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1
+affected -t eval-records,test-features,test-features-github,test-hooks,test-skills --base=37b5742bfdb2f5320afb2145c8877e6f36cef0ab --head=86f8cb74207334470ad9fa88043686e8e7500895 --parallel=4 --nxBail --output-style=stream
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1

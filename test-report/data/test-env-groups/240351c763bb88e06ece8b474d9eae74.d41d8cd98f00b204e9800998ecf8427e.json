@@ -1,0 +1,1 @@
+{"id":"240351c763bb88e06ece8b474d9eae74.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#リリース版のテストレポートのテストスイートは、タグの commit の report-lanes.json で決定する","name":"リリース版のテストレポートのテストスイートは、タグの commit の report-lanes.json で決定する","status":"passed","testResultsByEnv":{"default":"45891c782bf8d27b4cb39bfa5c2865c2"}}

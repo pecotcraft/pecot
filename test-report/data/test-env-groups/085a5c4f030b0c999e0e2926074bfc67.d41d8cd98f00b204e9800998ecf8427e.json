@@ -1,0 +1,1 @@
+{"id":"085a5c4f030b0c999e0e2926074bfc67.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#未コミットの変更が存在しないと、git pull を実行し、同期したブランチ名を Claude Code に返す","name":"未コミットの変更が存在しないと、git pull を実行し、同期したブランチ名を Claude Code に返す","status":"passed","testResultsByEnv":{"default":"1bf22446afdff1e1338a705d9c297db4"}}

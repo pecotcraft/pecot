@@ -1,0 +1,37 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20261226T174832-16d1fe40/work/talk); 2 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174832-16d1fe40/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":2,\"warningCount\":0,\"violations\":[{\"file\":\"pages/long.md\",\"line\":1,\"column\":1,\"rule\":\"text-constraints/max-chars\",\"message\":\"heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)\"},{\"file\":\"slides.md\",\"line\":3,\"column\":0,\"rule\":\"slidev-pages-lint/valid-frontmatter\",\"message\":\"cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \\\": \\\" in quotes, such as heading: \\\"A: B\\\")\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174832-16d1fe40/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 2,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/long.md",
+        "line": 1,
+        "column": 1,
+        "rule": "text-constraints/max-chars",
+        "message": "heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)"
+      },
+      {
+        "file": "slides.md",
+        "line": 3,
+        "column": 0,
+        "rule": "slidev-pages-lint/valid-frontmatter",
+        "message": "cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \": \" in quotes, such as heading: \"A: B\")"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

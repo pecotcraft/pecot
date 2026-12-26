@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "CI_PASSED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"CI_PASSED\",\"pull_request\":\"example-org/example-app/21\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "CI_PASSED",
+    "pull_request": "example-org/example-app/21"
+  }
+}

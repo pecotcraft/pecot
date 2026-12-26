@@ -1,0 +1,1 @@
+{"id":"0fffcd14bd3d0e044a170d690154a369.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#配布 package.json の依存を、すべて配布ツリーの node_modules に同梱する","name":"配布 package.json の依存を、すべて配布ツリーの node_modules に同梱する","status":"passed","testResultsByEnv":{"default":"785c36efa69de6d16f5d079c0edb66c5"}}

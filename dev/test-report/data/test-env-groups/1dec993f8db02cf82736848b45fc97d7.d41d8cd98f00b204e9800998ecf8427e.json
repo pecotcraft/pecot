@@ -1,0 +1,1 @@
+{"id":"1dec993f8db02cf82736848b45fc97d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#パスワード無しで sudo を使用できる環境でも、sudo を実行せずに、コマンドを案内する","name":"パスワード無しで sudo を使用できる環境でも、sudo を実行せずに、コマンドを案内する","status":"passed","testResultsByEnv":{"default":"a214c4c1ccd8209427d9508076ce0e58"}}

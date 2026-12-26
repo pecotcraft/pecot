@@ -1,0 +1,1 @@
+{"id":"140b6ddb8181768fc7ebb3886163afe9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#登録されていないリポジトリの Issue を指定すると、not-in-project を返す","name":"登録されていないリポジトリの Issue を指定すると、not-in-project を返す","status":"passed","testResultsByEnv":{"default":"9f04a45c524f198c65285b8c78e8e8de"}}

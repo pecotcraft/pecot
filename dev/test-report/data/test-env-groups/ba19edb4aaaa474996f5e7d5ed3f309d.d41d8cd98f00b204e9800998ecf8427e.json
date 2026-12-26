@@ -1,0 +1,1 @@
+{"id":"ba19edb4aaaa474996f5e7d5ed3f309d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#人が投稿した `## Findings` のコメントだけがある PR に commit を push すると、PR がレビューされる","name":"人が投稿した `## Findings` のコメントだけがある PR に commit を push すると、PR がレビューされる","status":"passed","testResultsByEnv":{"default":"3fd8c77edfa53f64d5cafbbe26fd3089"}}

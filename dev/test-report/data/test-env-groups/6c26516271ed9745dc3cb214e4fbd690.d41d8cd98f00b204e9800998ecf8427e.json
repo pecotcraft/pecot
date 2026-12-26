@@ -1,0 +1,1 @@
+{"id":"6c26516271ed9745dc3cb214e4fbd690.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#形の違う例外リストや存在しない例外リストを渡すと、監査未実施として中止する（形の違う例外リストは、監査未実施として中止する）","name":"形の違う例外リストや存在しない例外リストを渡すと、監査未実施として中止する（形の違う例外リストは、監査未実施として中止する）","status":"passed","testResultsByEnv":{"default":"fd620a0bbf55374a29a874b9fd33de01"}}

@@ -1,0 +1,1 @@
+{"id":"545a006434c138492e4c63caa44f8450.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#c8 越しに npm_execpath を呼ぶ script があると、違反として返す","name":"c8 越しに npm_execpath を呼ぶ script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"ef06e709af0470e04859c24a427ff772"}}

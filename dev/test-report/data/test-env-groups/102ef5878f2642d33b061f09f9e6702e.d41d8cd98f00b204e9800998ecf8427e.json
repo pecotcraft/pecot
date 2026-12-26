@@ -1,0 +1,1 @@
+{"id":"102ef5878f2642d33b061f09f9e6702e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_without_project_no_epic","name":"nx の project が無いと、epic と project を付けず、feature と story は付ける","status":"passed","testResultsByEnv":{"default":"99fcb9f4004b0f50c74f1acd961d0d20"}}

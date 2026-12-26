@@ -1,0 +1,1 @@
+{"id":"623dfa7f50662e6b4f7eb57535d9154b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#サーバに接続すると、serverInfo にサーバ名と plugin.json の version を返す","name":"サーバに接続すると、serverInfo にサーバ名と plugin.json の version を返す","status":"passed","testResultsByEnv":{"default":"d0cdecf04253ae63985d3889acd4ea41"}}

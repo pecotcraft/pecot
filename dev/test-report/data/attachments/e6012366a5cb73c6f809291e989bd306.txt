@@ -1,0 +1,1 @@
+["pecot","pecot-visual","ci","githooks","interface-spec","nx-release","pecot-workflow"]

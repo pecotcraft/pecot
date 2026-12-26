@@ -1,0 +1,1 @@
+{"id":"8f39cb2dcf791296ed6f1438d1eee027.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#repos が空か、owner の無いリポを含むと、リポの形式を案内する","name":"repos が空か、owner の無いリポを含むと、リポの形式を案内する","status":"passed","testResultsByEnv":{"default":"4d157dead785fa2d506e4880e16a81bf"}}

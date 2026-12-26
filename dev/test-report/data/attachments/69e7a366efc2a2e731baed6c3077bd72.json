@@ -1,0 +1,41 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow board-sync are missing or outdated\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\n  when the organization does not have them, call app_create"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"1 item(s) of workflow board-sync are missing or outdated\\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\\n  when the organization does not have them, call app_create\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-board-sync.yml\",\"state\":\"ok\"},{\"name\":\"workflow template board-sync\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-board-sync.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN\",\"state\":\"missing\"},{\"name\":\"GitHub App installation permissions\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "1 item(s) of workflow board-sync are missing or outdated\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\n  when the organization does not have them, call app_create",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-board-sync.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template board-sync",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-board-sync.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN",
+        "state": "missing"
+      },
+      {
+        "name": "GitHub App installation permissions",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

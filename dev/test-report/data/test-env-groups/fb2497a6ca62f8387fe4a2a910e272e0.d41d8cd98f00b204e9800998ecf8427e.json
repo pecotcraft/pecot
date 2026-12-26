@@ -1,0 +1,1 @@
+{"id":"fb2497a6ca62f8387fe4a2a910e272e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_fetch_copies_results_and_writes_source","name":"fetch は、取り出し元ごとに 1 回ずつ artifact を取り、テストスイートの結果と source.json をルートに置く","status":"passed","testResultsByEnv":{"default":"f908945bdba26b62790c6808826280be"}}

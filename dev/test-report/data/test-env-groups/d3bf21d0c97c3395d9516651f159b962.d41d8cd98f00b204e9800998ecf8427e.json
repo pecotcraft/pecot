@@ -1,0 +1,1 @@
+{"id":"d3bf21d0c97c3395d9516651f159b962.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/dependency-root.test.ts#resolveProjectDirectoryNodeModules プラグインルートに node_modules が存在しなければ、永続層の node_modules を返す","name":"プラグインルートに node_modules が存在しなければ、永続層の node_modules を返す","status":"passed","testResultsByEnv":{"default":"9abf35aa70de47f269c588eed4d787e9"}}

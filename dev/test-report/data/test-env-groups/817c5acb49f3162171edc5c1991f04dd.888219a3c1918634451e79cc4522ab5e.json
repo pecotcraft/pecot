@@ -1,0 +1,1 @@
+{"id":"817c5acb49f3162171edc5c1991f04dd.888219a3c1918634451e79cc4522ab5e","fullName":"libs.ci.tests.test_pages_store#test_check_cli_report_needs_a_report_side","name":"`check --kind report` に no-side の側を渡すと、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"5b8570da41841cefc4da49169d50a24a"}}

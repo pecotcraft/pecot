@@ -1,0 +1,10 @@
+:iface-id: PV-SLIDE-SYNC
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: slide_sync
+
+Sync Slidev deck
+================================
+
+.. iface-defs:: pecot-visual PV-SLIDE-SYNC

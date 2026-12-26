@@ -1,0 +1,1 @@
+{"id":"2446c2232bea359207008751bc604b2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#abort を指定すると、スタックし直す前の位置に戻す","name":"abort を指定すると、スタックし直す前の位置に戻す","status":"passed","testResultsByEnv":{"default":"c142edb64a97a3057520b7bcee54d710"}}

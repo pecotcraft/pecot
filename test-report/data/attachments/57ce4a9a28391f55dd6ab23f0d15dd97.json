@@ -1,0 +1,15 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "aws_lambda_get_function_configuration succeeded"
+    },
+    {
+      "type": "text",
+      "text": "{\"Version\":\"7\"}"
+    }
+  ],
+  "structuredContent": {
+    "Version": "7"
+  }
+}

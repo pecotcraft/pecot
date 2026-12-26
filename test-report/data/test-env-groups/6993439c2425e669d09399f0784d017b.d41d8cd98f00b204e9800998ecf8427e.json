@@ -1,0 +1,1 @@
+{"id":"6993439c2425e669d09399f0784d017b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#書き換え後の配布ツリーの lint が、プラグイン側と同じ既知違反と文面違反を検出する","name":"書き換え後の配布ツリーの lint が、プラグイン側と同じ既知違反と文面違反を検出する","status":"passed","testResultsByEnv":{"default":"05296d049b6a97ea2a5642695eb65086"}}

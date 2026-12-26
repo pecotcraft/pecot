@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/12\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/12\"},\"stack\":{\"branch\":\"feat/demo/11\",\"stackedOn\":\"acme/demo/11\",\"sha\":\"0245cd9cef5d60145e08e9e963ab6dae8353cbb7\"},\"baseBranch\":\"origin/feat/demo/11\",\"worktree\":{\"list\":\"/tmp/pecot-parity-ZVDQre/demo 0245cd9 [feat/demo/12]\",\"directoryName\":\"demo\",\"isWorktree\":false}}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/12",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/12"
+    },
+    "stack": {
+      "branch": "feat/demo/11",
+      "stackedOn": "acme/demo/11",
+      "sha": "0245cd9cef5d60145e08e9e963ab6dae8353cbb7"
+    },
+    "baseBranch": "origin/feat/demo/11",
+    "worktree": {
+      "list": "/tmp/pecot-parity-ZVDQre/demo 0245cd9 [feat/demo/12]",
+      "directoryName": "demo",
+      "isWorktree": false
+    }
+  }
+}

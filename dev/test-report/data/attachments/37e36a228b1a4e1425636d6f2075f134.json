@@ -1,0 +1,7 @@
+{
+  "pathHead": "/home/vscode/.cache/pecot/eval/r-UjtL2P/gh-mock",
+  "hasGh": true,
+  "ghOutput": "{\"number\":21,\"state\":\"open\",\"merged\":false,\"mergeable\":true,\"head\":{\"ref\":\"feat/greet/7\",\"sha\":\"c0ffee0000000000000000000000000000000021\"},\"base\":{\"ref\":\"main\"},\"html_url\":\"https://github.com/example-org/example-app/pull/21\"}\n",
+  "ghMocks": "/home/vscode/.cache/pecot/eval/r-UjtL2P/gh-mock/github",
+  "ghMocksFixture": "{\n  \"number\": 21,\n  \"state\": \"open\",\n  \"merged\": false,\n  \"mergeable\": true,\n  \"head\": {\n    \"ref\": \"feat/greet/7\",\n    \"sha\": \"c0ffee0000000000000000000000000000000021\"\n  },\n  \"base\": {\n    \"ref\": \"main\"\n  },\n  \"html_url\": \"https://github.com/example-org/example-app/pull/21\"\n}\n"
+}

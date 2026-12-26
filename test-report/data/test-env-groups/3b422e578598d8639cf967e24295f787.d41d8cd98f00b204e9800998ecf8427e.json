@@ -1,0 +1,1 @@
+{"id":"3b422e578598d8639cf967e24295f787.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfChecks merge の待ちでチェックが成功した と、待ちを終える語を undefined にする","name":"merge の待ちでチェックが成功した と、待ちを終える語を undefined にする","status":"passed","testResultsByEnv":{"default":"7674c8d107db21405ba286465aa895f5"}}

@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.9489eb277ec9a6e431a8f6018d136260","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/text-rules/index.ts を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"2fc89a9e9fcd24ee123f706d11b0b504"}}

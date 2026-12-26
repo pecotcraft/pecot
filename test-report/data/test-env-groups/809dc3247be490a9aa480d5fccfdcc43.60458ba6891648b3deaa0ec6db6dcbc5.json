@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.60458ba6891648b3deaa0ec6db6dcbc5","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/workflow-core/test-levels.txt を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"5882f4cec321f4f6173405d63683f9e6"}}

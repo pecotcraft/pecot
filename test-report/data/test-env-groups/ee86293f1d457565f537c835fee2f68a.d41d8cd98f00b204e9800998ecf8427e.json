@@ -1,0 +1,1 @@
+{"id":"ee86293f1d457565f537c835fee2f68a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_logs_get_log_events.feature#イベントが 2 件あるログストリームを指定すると、2 件のイベントと、続きを取得するトークンを返す","name":"イベントが 2 件あるログストリームを指定すると、2 件のイベントと、続きを取得するトークンを返す","status":"passed","testResultsByEnv":{"default":"83acf0fd9844932e4611b4249e5dc30b"}}

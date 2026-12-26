@@ -1,0 +1,1 @@
+{"id":"065be59d3a383bd0d3d2fd216add0557.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/user-prompt-submit-features.test.ts#user-prompt-submit.sh プロンプトが /pecot-w:w-active のとき、何も出さず、起票待ちのフラグを作らない","name":"プロンプトが /pecot-w:w-active のとき、何も出さず、起票待ちのフラグを作らない","status":"passed","testResultsByEnv":{"default":"84e70acc02140a159bc7bc3c10075978"}}

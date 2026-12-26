@@ -1,0 +1,1 @@
+{"id":"b5b9322bf487752e33d8e444f8e2adbd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#重大度が high の脆弱性が、例外として登録されていると、正常終了する","name":"重大度が high の脆弱性が、例外として登録されていると、正常終了する","status":"passed","testResultsByEnv":{"default":"4e4256d5acc97592018b23dc87dc09d4"}}

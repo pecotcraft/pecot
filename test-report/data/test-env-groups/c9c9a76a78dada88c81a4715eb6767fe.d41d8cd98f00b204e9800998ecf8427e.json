@@ -1,0 +1,1 @@
+{"id":"c9c9a76a78dada88c81a4715eb6767fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/app-create.test.ts#app_create の 1 回目の呼び出し 登録先と名前を指定した組織 では、登録先の既定と作成画面を選んで、ページの URL を要求する","name":"登録先と名前を指定した組織 では、登録先の既定と作成画面を選んで、ページの URL を要求する","status":"passed","testResultsByEnv":{"default":"71d54c3908b4e34b48d95cc6682fe847"}}

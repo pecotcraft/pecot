@@ -1,0 +1,1 @@
+{"id":"16b377d800e1760d4a815e5afb65ac9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_repo#test_sweep_deletes_only_finished_repositories","name":"sweep は、run が終了したリポと、run を読めない古いリポと、名前に run の無いリポだけを削除する","status":"passed","testResultsByEnv":{"default":"9c0a3106c42dc2c4422ad99b5bedf34c"}}

@@ -1,0 +1,1 @@
+{"id":"7155db151551fff2da2f57d01de38ab5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-dev.test.ts#createDevServerRegistry 同じ Slidev のプロジェクトの再呼び出しでは起こし直さず既存を返す","name":"同じ Slidev のプロジェクトの再呼び出しでは起こし直さず既存を返す","status":"passed","testResultsByEnv":{"default":"15df46a33e03aed093382b2793abdab2"}}

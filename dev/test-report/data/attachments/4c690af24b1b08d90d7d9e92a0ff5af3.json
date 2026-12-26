@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /tmp/pecotv-test-file-tools-yM5DuV/theme-field/45450044510114274/pages/cover.md\\n  The theme could not be resolved (reason: theme-none). theme in slides.md is a path: ./theme; path themes are not supported by pecotv; to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /tmp/pecotv-test-file-tools-yM5DuV/theme-field/45450044510114274/pages/cover.md\n  The theme could not be resolved (reason: theme-none). theme in slides.md is a path: ./theme; path themes are not supported by pecotv; to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

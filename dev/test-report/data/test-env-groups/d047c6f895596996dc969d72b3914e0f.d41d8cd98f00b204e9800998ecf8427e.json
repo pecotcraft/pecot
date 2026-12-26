@@ -1,0 +1,1 @@
+{"id":"d047c6f895596996dc969d72b3914e0f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/config-dispatcher.test.ts#hooks-config.json によるスクリプトの無効化 gh pr create だけを無効にしても、gh issue create はブロックする","name":"gh pr create だけを無効にしても、gh issue create はブロックする","status":"passed","testResultsByEnv":{"default":"d67eb2a1d5f4d4db34789544b1d45b22"}}

@@ -1,0 +1,1 @@
+{"id":"859e7d80460bc03a21d2497375595763.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する","name":"remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"9d7edbdf16574403038b26b0f329afc7"}}

@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "head: Push Status: no git remote points to a repository of octocat on github.com (fix: git remote add fork https://github.com/octocat/demo.git)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"unpushed-commits\",\"message\":\"Push Status: no git remote points to a repository of octocat on github.com (fix: git remote add fork https://github.com/octocat/demo.git)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "unpushed-commits",
+        "message": "Push Status: no git remote points to a repository of octocat on github.com (fix: git remote add fork https://github.com/octocat/demo.git)"
+      }
+    ]
+  }
+}

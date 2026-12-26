@@ -1,0 +1,1 @@
+{"id":"041113a7ff3f0900a11ebca0a3ee2797.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#secondEnvironment 2 つ目のボードの環境変数が無いと、2 つ目のテスト環境は無いと返す","name":"2 つ目のボードの環境変数が無いと、2 つ目のテスト環境は無いと返す","status":"passed","testResultsByEnv":{"default":"491783110ede170a8d9f8701a09c57e7"}}

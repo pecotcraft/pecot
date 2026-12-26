@@ -1,0 +1,1 @@
+{"id":"acc34452dc3bc14d7e25c3250f61f5f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource Client ID が無い と、API を呼ばずに undefined を返す","name":"Client ID が無い と、API を呼ばずに undefined を返す","status":"passed","testResultsByEnv":{"default":"7fbc16121e2425e543c3480240c42cdc"}}

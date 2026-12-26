@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "/home/vscode/.cache/pecot/scenario-runs/20261226T174448-7de037b0/work/old does not reference a theme (theme in slides.md is none or unset); to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.error\",\"warnings\":[],\"errors\":[],\"kind\":\"theme-none\",\"detail\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174448-7de037b0/work/old does not reference a theme (theme in slides.md is none or unset); to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.error",
+    "warnings": [],
+    "errors": [],
+    "kind": "theme-none",
+    "detail": "/home/vscode/.cache/pecot/scenario-runs/20261226T174448-7de037b0/work/old does not reference a theme (theme in slides.md is none or unset); to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync"
+  },
+  "isError": true
+}

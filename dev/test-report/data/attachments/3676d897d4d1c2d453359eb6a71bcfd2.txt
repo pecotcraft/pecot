@@ -1,0 +1,7 @@
+配布ツリー: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 bd5edab7b98012c6a6762ec4f43b8ffe3db68fbbbfc2eff069a34355286ddac9
+永続層: 3 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 146db406a24874cc49fe119b41992374ded87e5b253d8218ee08297dac90ce29
+registry http://127.0.0.1:39787
+ERROR: 永続層: high 以上の脆弱なパッケージ 1 件
+  image-size (high)
+    - image-size: ICNS parser allows denial of service through an infinite loop https://github.com/advisories/GHSA-w3rx-r6r6-pgpr
+    - image-size: JXL and HEIF parsers allow denial of service through infinite loops https://github.com/advisories/GHSA-5p2g-fcmc-qvqq

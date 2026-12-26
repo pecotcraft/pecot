@@ -1,0 +1,1 @@
+{"id":"ca1466447dca3f1927f21757afecc756.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#lock だけが変わったときは、宣言している package.json の全部を根拠にする","name":"lock だけが変わったときは、宣言している package.json の全部を根拠にする","status":"passed","testResultsByEnv":{"default":"be4fac340166cf44c7e071cd335c7811"}}

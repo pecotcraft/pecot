@@ -1,0 +1,1 @@
+{"id":"0bea9c87d1402f3c76303baf9d082298.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/devcontainer-image.feature#main では、イメージが公開済みでも build し、`latest` のタグを付与する","name":"main では、イメージが公開済みでも build し、`latest` のタグを付与する","status":"passed","testResultsByEnv":{"default":"1ac09361cf4b4c2d97d459ce9dfe69b3"}}

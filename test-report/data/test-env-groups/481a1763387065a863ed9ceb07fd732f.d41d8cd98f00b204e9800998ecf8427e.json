@@ -1,0 +1,1 @@
+{"id":"481a1763387065a863ed9ceb07fd732f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-information-security.feature#fork の PR が開かれても、pecot-review.yml は review の job を実行しない","name":"fork の PR が開かれても、pecot-review.yml は review の job を実行しない","status":"passed","testResultsByEnv":{"default":"fa81d9c5f24502a74d719a373d59c10b"}}

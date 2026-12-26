@@ -1,0 +1,9 @@
+
+
+未公開の版です。publish へ進みます。 (@pecot/tools-mcp@1.2.3)
+
+
+-rw-r--r-- 1 vscode vscode 203 Dec 26 18:21 ./pecot-tools-mcp-1.2.3.tgz
+
+
+失敗した step: 

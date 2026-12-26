@@ -1,0 +1,1 @@
+{"id":"bd0a2275136b7578d8d0a86915805d2e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/sandbox-workflows-sync.feature#写しがすべて main から作成した内容と同じなら、commit を作成しない","name":"写しがすべて main から作成した内容と同じなら、commit を作成しない","status":"passed","testResultsByEnv":{"default":"e5317d0b61b47e2fb72b4917027758a6"}}

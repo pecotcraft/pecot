@@ -1,0 +1,1 @@
+{"id":"eca0acc3a887d1b7442a99ef920c925e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/merge-hook-outputs.test.ts#merge-hook-outputs.sh permissionDecision が混在するとき、deny を優先する","name":"permissionDecision が混在するとき、deny を優先する","status":"passed","testResultsByEnv":{"default":"adb6b5e40220c45b9c2112e9bffcccba"}}

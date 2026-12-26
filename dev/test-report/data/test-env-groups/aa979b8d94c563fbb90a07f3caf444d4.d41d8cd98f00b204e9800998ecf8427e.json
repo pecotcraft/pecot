@@ -1,0 +1,1 @@
+{"id":"aa979b8d94c563fbb90a07f3caf444d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親のブランチに commit が追加されていないと、ブランチを変更せずに up-to-date を返す","name":"親のブランチに commit が追加されていないと、ブランチを変更せずに up-to-date を返す","status":"passed","testResultsByEnv":{"default":"d73cd405091db23183b2103240f0c3f0"}}

@@ -1,0 +1,27 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_list_event_source_mappings succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"EventSourceMappings\":[{\"EventSourceArn\":\"arn:aws:sqs:ap-northeast-1:123456789012:order-events\",\"FunctionArn\":\"arn:aws:lambda:ap-northeast-1:123456789012:function:order-notifier\"},{\"EventSourceArn\":\"arn:aws:sqs:ap-northeast-1:123456789012:refund-events\",\"FunctionArn\":\"arn:aws:lambda:ap-northeast-1:123456789012:function:refund-notifier\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "EventSourceMappings": [
+        {
+          "EventSourceArn": "arn:aws:sqs:ap-northeast-1:123456789012:order-events",
+          "FunctionArn": "arn:aws:lambda:ap-northeast-1:123456789012:function:order-notifier"
+        },
+        {
+          "EventSourceArn": "arn:aws:sqs:ap-northeast-1:123456789012:refund-events",
+          "FunctionArn": "arn:aws:lambda:ap-northeast-1:123456789012:function:refund-notifier"
+        }
+      ]
+    }
+  }
+}

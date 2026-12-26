@@ -1,0 +1,1 @@
+{"id":"c8c78947f083572a365db7118da5548f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#数値の範囲、必須の入力、列挙のどれかに違反すると、入力検証エラーになる","name":"数値の範囲、必須の入力、列挙のどれかに違反すると、入力検証エラーになる","status":"passed","testResultsByEnv":{"default":"2f6249d2f3d55bcd6a4baca6431890e2"}}

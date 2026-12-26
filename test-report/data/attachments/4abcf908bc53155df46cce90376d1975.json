@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups failed (timeout). Timed out. Narrow the range and run again. If it times out again, check the network connection to AWS"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: Read timeout on endpoint URL: \\\"https://logs.ap-northeast-1.amazonaws.com/\\\"\\n\",\"kind\":\"timeout\",\"detail\":\"aws_logs_describe_log_groups failed (timeout). Timed out. Narrow the range and run again. If it times out again, check the network connection to AWS\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: Read timeout on endpoint URL: \"https://logs.ap-northeast-1.amazonaws.com/\"\n",
+      "kind": "timeout",
+      "detail": "aws_logs_describe_log_groups failed (timeout). Timed out. Narrow the range and run again. If it times out again, check the network connection to AWS"
+    },
+    "isError": true
+  }
+}

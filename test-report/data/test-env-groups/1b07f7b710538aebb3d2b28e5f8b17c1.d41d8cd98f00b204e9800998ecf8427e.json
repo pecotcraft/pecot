@@ -1,0 +1,1 @@
+{"id":"1b07f7b710538aebb3d2b28e5f8b17c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-reliability.feature#aws_sso_login が失敗しても、もう一度呼び出すと承認待ちの状態を返す","name":"aws_sso_login が失敗しても、もう一度呼び出すと承認待ちの状態を返す","status":"passed","testResultsByEnv":{"default":"f319088e1419de4a5a9196d20f57999e"}}

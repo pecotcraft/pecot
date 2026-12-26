@@ -1,0 +1,1 @@
+{"id":"50be3351336cdab1f458cb1be5c5cccc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws_s3_ls.test.ts#引数の組み立て S3 の一覧では、位置引数を先に置き、--output json を付けずに実行する","name":"S3 の一覧では、位置引数を先に置き、--output json を付けずに実行する","status":"passed","testResultsByEnv":{"default":"a7bfa6cbad623b554de794e7c08160a8"}}

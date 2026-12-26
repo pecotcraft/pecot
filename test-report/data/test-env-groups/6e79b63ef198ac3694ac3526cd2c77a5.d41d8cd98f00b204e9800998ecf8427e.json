@@ -1,0 +1,1 @@
+{"id":"6e79b63ef198ac3694ac3526cd2c77a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_exec_passes_container_id_and_returns_exit_code","name":"exec は、保存したコンテナ ID を渡し、コマンドの終了コードを返す","status":"passed","testResultsByEnv":{"default":"a953cf8e25da25070895762498d58e66"}}

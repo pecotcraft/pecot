@@ -1,0 +1,1 @@
+{"id":"a2c03eeee1a453d7c6e620b7f03663ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#前提の Issue が PR のマージ無しで閉じていると、前提の Issue は完了していないと判定する","name":"前提の Issue が PR のマージ無しで閉じていると、前提の Issue は完了していないと判定する","status":"passed","testResultsByEnv":{"default":"3e78690430689cb22b881f46dfdc89dd"}}

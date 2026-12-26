@@ -1,0 +1,1 @@
+{"id":"e15d524a3041837625cb96989d920f9a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation の実行の探し方と結果の読み方 job のログが署名付きの URL への 302 で返ると、Location の URL から結果を読む","name":"job のログが署名付きの URL への 302 で返ると、Location の URL から結果を読む","status":"passed","testResultsByEnv":{"default":"09ef4c7ac194fa364de6084a6640093c"}}

@@ -1,0 +1,1 @@
+{"id":"a436113c84a028f2d0d51260f1f4999f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_dev_sources_build_from_runs_and_latest","name":"開発版の材料の runs と laテストスイートを合わせて、1 つのレポートを作る","status":"passed","testResultsByEnv":{"default":"5690bb6d667185ff2c3f9ca07b5a04e5"}}

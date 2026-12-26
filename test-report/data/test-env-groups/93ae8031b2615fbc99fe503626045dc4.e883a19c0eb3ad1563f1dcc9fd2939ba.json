@@ -1,0 +1,1 @@
+{"id":"93ae8031b2615fbc99fe503626045dc4.e883a19c0eb3ad1563f1dcc9fd2939ba","fullName":"libs.ci.tests.test_report_generate#test_real_allure_builds_from_empty_history_after_unreadable_lines","name":"履歴に読めない行(null)があると、本物の allure でも空の履歴からレポートを作る","status":"passed","testResultsByEnv":{"default":"30e5c929da56804fb6dd8d1dd992f4b5"}}

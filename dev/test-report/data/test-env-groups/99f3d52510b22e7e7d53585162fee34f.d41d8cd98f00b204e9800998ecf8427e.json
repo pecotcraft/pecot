@@ -1,0 +1,1 @@
+{"id":"99f3d52510b22e7e7d53585162fee34f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_fetch_overlays_partial_results_and_drops_removed_scenarios","name":"fetch は、一部の Scenario の結果を土台の結果に重ね、今の .feature に無い Scenario の結果を外す","status":"passed","testResultsByEnv":{"default":"d8bf74bfcee710ffc756a8e38d18f3e2"}}

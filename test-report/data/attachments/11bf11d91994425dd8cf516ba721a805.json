@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "acme/demo has no pecot-github-ops.yml on its default branch\n  put it there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"acme/demo has no pecot-github-ops.yml on its default branch\\n  put it there: workflow_install with name: \\\"github-ops\\\", repo: \\\"acme/demo\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "acme/demo has no pecot-github-ops.yml on its default branch\n  put it there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+  },
+  "isError": true
+}

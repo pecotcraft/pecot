@@ -1,0 +1,1 @@
+{"id":"8552fa3c50ee2b573c1a16a839851a17.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_rds_describe_events.feature#引数を指定せずに呼び出すと、イベントの発生元とメッセージを返す","name":"引数を指定せずに呼び出すと、イベントの発生元とメッセージを返す","status":"passed","testResultsByEnv":{"default":"ea29e4743822e2e9a44fc7052f9272f8"}}

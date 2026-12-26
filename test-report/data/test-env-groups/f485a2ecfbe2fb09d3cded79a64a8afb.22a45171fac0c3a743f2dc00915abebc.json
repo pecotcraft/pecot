@@ -1,0 +1,1 @@
+{"id":"f485a2ecfbe2fb09d3cded79a64a8afb.22a45171fac0c3a743f2dc00915abebc","fullName":".githooks.tests.test_check_bats_scenarios#test_passes_scenarios_in_order","name":"ANSI-C の引用符の複数行の文字列に、エスケープした引用符と } だけの行があるテストは止めない","status":"passed","testResultsByEnv":{"default":"9e5b5a3b552ca3b88ca1a494d8af1a2d"}}

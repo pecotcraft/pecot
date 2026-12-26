@@ -1,0 +1,1 @@
+{"id":"ae55d04a2569be75d447d3fddf6426d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#組織の 2 つのリポを指定すると、組織の secret と variable に鍵が登録される","name":"組織の 2 つのリポを指定すると、組織の secret と variable に鍵が登録される","status":"passed","testResultsByEnv":{"default":"55b0e4aa0fc00870a7ee5d70d7c47be3"}}

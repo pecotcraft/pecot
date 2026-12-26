@@ -1,0 +1,1 @@
+{"id":"45119a6e4dbb3f2ec4a8c430191b945d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#pecot-visual の version plan が無いと、監査せずにスキップし、skipped の記録を残す","name":"pecot-visual の version plan が無いと、監査せずにスキップし、skipped の記録を残す","status":"passed","testResultsByEnv":{"default":"eeab51a849858f133f932c2083051a53"}}

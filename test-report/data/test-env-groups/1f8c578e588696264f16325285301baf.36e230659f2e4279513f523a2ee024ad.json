@@ -1,0 +1,1 @@
+{"id":"1f8c578e588696264f16325285301baf.36e230659f2e4279513f523a2ee024ad","fullName":"libs.ci.tests.test_run_affected_tests#test_nx_parallel_invalid_fails_before_nx","name":"`PECOT_NX_PARALLEL` が 2 3 のように正の整数でない場合は、nx を起動せずにエラーで終了する","status":"passed","testResultsByEnv":{"default":"f9935ac5a13f1a366bd1644e992082a1"}}

@@ -1,0 +1,1 @@
+{"id":"9e119865a97d09517e60cd0741d0a52a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_build_runs_steps_in_order","name":"リリース版の build は、骨組みの取得からサイトの作成、梱包までを決まった順に実行する","status":"passed","testResultsByEnv":{"default":"13dabcffc368139352141394c5cdf0b8"}}

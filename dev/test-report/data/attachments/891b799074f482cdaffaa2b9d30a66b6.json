@@ -1,0 +1,45 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "ok: .github/workflows/pecot-github-ops.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-github-ops.yml\",\"state\":\"ok\"},{\"name\":\"workflow template github-ops\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_WORKFLOW_APP_CLIENT_ID\",\"state\":\"ok\"},{\"name\":\"secret PECOT_WORKFLOW_APP_PRIVATE_KEY\",\"state\":\"ok\"},{\"name\":\"GitHub App installation permissions\",\"state\":\"ok\"}],\"ready\":true,\"warnings\":[\"variable PECOT_AGENT_APP_CLIENT_ID and secret PECOT_AGENT_APP_PRIVATE_KEY are set under previous names; the bundled workflows do not read them\\n  after checking that no other repository uses them, delete them\"]}"
+    }
+  ],
+  "structuredContent": {
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-github-ops.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template github-ops",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_WORKFLOW_APP_CLIENT_ID",
+        "state": "ok"
+      },
+      {
+        "name": "secret PECOT_WORKFLOW_APP_PRIVATE_KEY",
+        "state": "ok"
+      },
+      {
+        "name": "GitHub App installation permissions",
+        "state": "ok"
+      }
+    ],
+    "ready": true,
+    "warnings": [
+      "variable PECOT_AGENT_APP_CLIENT_ID and secret PECOT_AGENT_APP_PRIVATE_KEY are set under previous names; the bundled workflows do not read them\n  after checking that no other repository uses them, delete them"
+    ]
+  }
+}

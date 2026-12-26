@@ -1,0 +1,13 @@
+[
+  "ci:test-features",
+  "ci:test-lib",
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "interface-spec:test-features",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-workflow:test-hooks",
+  "scenario-runs:test-features"
+]

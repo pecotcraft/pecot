@@ -1,0 +1,1 @@
+{"id":"88a458531567dac237baeafb63e3cf87.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr.test.ts#pr_check 設定と入力の誤り method に create・update のほかの close を渡すと、invalid-input の失敗を返す","name":"method に create・update のほかの close を渡すと、invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"25f040587b4105488333ec814c16577f"}}

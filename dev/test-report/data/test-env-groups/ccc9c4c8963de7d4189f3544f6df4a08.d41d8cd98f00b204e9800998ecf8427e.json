@@ -1,0 +1,1 @@
+{"id":"ccc9c4c8963de7d4189f3544f6df4a08.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#NX_DRY_RUN=1 だけを渡しても、dry-run として gh を呼ばずに終わる","name":"NX_DRY_RUN=1 だけを渡しても、dry-run として gh を呼ばずに終わる","status":"passed","testResultsByEnv":{"default":"587ef01eb9416ce0ffb7b3483fb42eaf"}}

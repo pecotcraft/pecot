@@ -1,0 +1,1 @@
+{"id":"1d234c8e6e662c893f7768a06714a4e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-pytest-scenarios.feature#When の step の無い pytest のテストを追加すると、commit を中止する","name":"When の step の無い pytest のテストを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"c4857c7f3f55c390ecce8874dd703f41"}}

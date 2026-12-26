@@ -1,0 +1,1 @@
+{"id":"efc438cd02b3b60c8c50697655908738.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_task_cache#test_entry_targets_only_bundle_lanes","name":"起点の lint は、同じ project の lint-* の target だけを束ねる","status":"passed","testResultsByEnv":{"default":"bb2c953ce6beeccaad47f93ede44cebd"}}

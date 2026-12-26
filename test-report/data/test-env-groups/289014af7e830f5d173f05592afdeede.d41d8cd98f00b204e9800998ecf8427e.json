@@ -1,0 +1,1 @@
+{"id":"289014af7e830f5d173f05592afdeede.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_warns_without_clone","name":"clone に install-git-hooks.sh が無いと、理由を標準エラー出力に出して終了コード 0 で終わる (#1420)","status":"passed","testResultsByEnv":{"default":"6c69867471e360b578ca63cade545638"}}

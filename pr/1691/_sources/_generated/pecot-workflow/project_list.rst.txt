@@ -1,0 +1,10 @@
+:iface-id: PW-PROJECT-LIST
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: project_list
+
+List projects
+==========================
+
+.. iface-defs:: pecot-workflow PW-PROJECT-LIST

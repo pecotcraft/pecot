@@ -1,0 +1,1 @@
+{"id":"3887c2d9d4cc8519e2a1a01c8d414845.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/lint-text.test.ts#lintText textlint-disable のコメントから textlint-enable のコメントまでの指摘を返さず、後ろの指摘だけを返す","name":"textlint-disable のコメントから textlint-enable のコメントまでの指摘を返さず、後ろの指摘だけを返す","status":"passed","testResultsByEnv":{"default":"b72092bc8ecc74c4dfc7d161ab805052"}}

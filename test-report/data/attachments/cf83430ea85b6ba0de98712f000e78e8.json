@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: base must be integration/demo (given: main): .pecot-base records integration/demo as the branch the work started from, with no stacked Issue"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\"base must be integration/demo (given: main): .pecot-base records integration/demo as the branch the work started from, with no stacked Issue\",\"candidates\":[\"integration/demo\"]}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": "base must be integration/demo (given: main): .pecot-base records integration/demo as the branch the work started from, with no stacked Issue",
+        "candidates": [
+          "integration/demo"
+        ]
+      }
+    ]
+  }
+}

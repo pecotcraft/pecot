@@ -1,0 +1,1 @@
+{"id":"1bdc70fef50314b47f68d3684b13ce58.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_merge_tree_conflict","name":"base と PR の head のマージが衝突すると、merge-tree の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"c3fc15ff0abd8c44b465fb458b6fabb4"}}

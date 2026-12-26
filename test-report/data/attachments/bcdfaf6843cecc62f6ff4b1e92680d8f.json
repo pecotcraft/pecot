@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: directory: Directory '/tmp/pecot-common-PVP0hy/missing' does not exist."
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: directory: Directory '/tmp/pecot-common-PVP0hy/missing' does not exist.\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: directory: Directory '/tmp/pecot-common-PVP0hy/missing' does not exist."
+  },
+  "isError": true
+}

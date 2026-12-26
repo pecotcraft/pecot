@@ -1,0 +1,1 @@
+{"id":"b0138f7678ac4200f52492a98965b906.083f084601fa943f61fc4c3e041da691","fullName":"libs.ci.tests.test_nx_affected_mapping#test_plugin_source_affects_own_projects","name":"plugins/pecot-workflow/cli/src/main.ts を変更すると、そのソースを持つ project が affected になる","status":"passed","testResultsByEnv":{"default":"5856337626972a69d09af29834d979ee"}}

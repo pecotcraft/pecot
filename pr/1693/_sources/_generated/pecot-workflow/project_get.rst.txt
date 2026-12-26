@@ -1,0 +1,10 @@
+:iface-id: PW-PROJECT-GET
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: project_get
+
+Get project config
+====================================
+
+.. iface-defs:: pecot-workflow PW-PROJECT-GET

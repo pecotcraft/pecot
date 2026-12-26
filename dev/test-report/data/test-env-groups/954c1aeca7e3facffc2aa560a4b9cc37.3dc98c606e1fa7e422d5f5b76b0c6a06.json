@@ -1,0 +1,1 @@
+{"id":"954c1aeca7e3facffc2aa560a4b9cc37.3dc98c606e1fa7e422d5f5b76b0c6a06","fullName":"libs.ci.tests.test_ci_report_results#test_stage_results_keeps_the_repo_relative_path","name":"テストスイートが p:test のとき、結果のディレクトリをリポのルートからのパスのまま集める","status":"passed","testResultsByEnv":{"default":"c1347aff66eea60f639d785c1d7221fb"}}

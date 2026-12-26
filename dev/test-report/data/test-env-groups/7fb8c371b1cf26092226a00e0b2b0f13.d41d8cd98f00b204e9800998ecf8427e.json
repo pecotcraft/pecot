@@ -1,0 +1,1 @@
+{"id":"7fb8c371b1cf26092226a00e0b2b0f13.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller create_project で作った project には、結果の project の number の番号で書き込める","name":"create_project で作った project には、結果の project の number の番号で書き込める","status":"passed","testResultsByEnv":{"default":"2587d6cfc61353010a119309dc8e38f2"}}

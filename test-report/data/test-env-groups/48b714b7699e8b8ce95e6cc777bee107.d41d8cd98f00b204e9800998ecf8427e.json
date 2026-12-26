@@ -1,0 +1,1 @@
+{"id":"48b714b7699e8b8ce95e6cc777bee107.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#actions の本番の依存から届く indirect は pecot-actions に作り、dev の依存からだけなら作らない","name":"actions の本番の依存から届く indirect は pecot-actions に作り、dev の依存からだけなら作らない","status":"passed","testResultsByEnv":{"default":"734186b410283525839cd0b1c17fc2f7"}}

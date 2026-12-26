@@ -1,0 +1,1 @@
+{"id":"a03cc4eb71f478fe5477c91620085ae3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#SELECT・WITH・SHOW・DESCRIBE・EXPLAIN のクエリを指定すると、開始したクエリの ID を返す","name":"SELECT・WITH・SHOW・DESCRIBE・EXPLAIN のクエリを指定すると、開始したクエリの ID を返す","status":"passed","testResultsByEnv":{"default":"de1e5a569aaba4ac320bd59f97da8c17"}}

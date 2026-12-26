@@ -1,0 +1,1 @@
+{"id":"f3575cbc4538b4b163313b64d4864acf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git config core.hooksPath のとき、何も出力せず通す","name":"有効にしてコマンドが git config core.hooksPath のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"7f399f16756ab7716de87485985d5328"}}

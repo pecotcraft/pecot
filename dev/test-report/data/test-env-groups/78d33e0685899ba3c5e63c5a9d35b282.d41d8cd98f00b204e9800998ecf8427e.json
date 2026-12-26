@@ -1,0 +1,1 @@
+{"id":"78d33e0685899ba3c5e63c5a9d35b282.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/requirements.feature#別々の .feature の Rule が同じ番号を使っても、検査が成功する","name":"別々の .feature の Rule が同じ番号を使っても、検査が成功する","status":"passed","testResultsByEnv":{"default":"1468cc5ee1511265c61e9ddf8af497d0"}}

@@ -1,0 +1,1 @@
+{"id":"2edf35c1863303cc11455322ad3b1406.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#開発ブランチ以外のブランチから着手した作業で main を指定すると、着手したブランチを返す","name":"開発ブランチ以外のブランチから着手した作業で main を指定すると、着手したブランチを返す","status":"passed","testResultsByEnv":{"default":"d44bfded0d6996b7bec74ca8be5e0674"}}

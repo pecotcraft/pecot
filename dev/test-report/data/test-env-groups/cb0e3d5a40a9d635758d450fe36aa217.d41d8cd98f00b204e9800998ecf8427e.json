@@ -1,0 +1,1 @@
+{"id":"cb0e3d5a40a9d635758d450fe36aa217.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/dependency-root.test.ts#resolveProjectDirectoryNodeModules node_modules が存在しても代表のパッケージを解決できなければ、次の候補のルートを使う","name":"node_modules が存在しても代表のパッケージを解決できなければ、次の候補のルートを使う","status":"passed","testResultsByEnv":{"default":"a766e30a5970053739c7ff04e6be68af"}}

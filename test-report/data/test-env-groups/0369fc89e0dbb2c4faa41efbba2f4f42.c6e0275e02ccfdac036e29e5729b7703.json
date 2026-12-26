@@ -1,0 +1,1 @@
+{"id":"0369fc89e0dbb2c4faa41efbba2f4f42.c6e0275e02ccfdac036e29e5729b7703","fullName":".githooks.tests.test_pre_commit_config_wiring#test_nx_env_inputs_runs_when_env_scan_inputs_change","name":"plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats を変更すると、nx-env-inputs が起動する","status":"passed","testResultsByEnv":{"default":"7ed7da0e843f09b3fba485bc56d2ce0e"}}

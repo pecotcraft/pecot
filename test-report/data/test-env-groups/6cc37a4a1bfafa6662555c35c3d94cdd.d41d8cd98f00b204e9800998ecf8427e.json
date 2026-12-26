@@ -1,0 +1,1 @@
+{"id":"6cc37a4a1bfafa6662555c35c3d94cdd.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#スタックしたブランチで reads を省略すると、list_pull_requests の入力を案内する","name":"スタックしたブランチで reads を省略すると、list_pull_requests の入力を案内する","status":"passed","testResultsByEnv":{"default":"58279eb69772222ae75f035da0350250"}}

@@ -1,0 +1,1 @@
+{"id":"be01dff9483711982044c66fa6334b3c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#draw.io での SVG の作成に失敗すると、export-failed のエラーを返す","name":"draw.io での SVG の作成に失敗すると、export-failed のエラーを返す","status":"passed","testResultsByEnv":{"default":"3c8159b0f587dbefacf3ccee56f3a91d"}}

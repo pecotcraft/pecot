@@ -1,0 +1,1 @@
+{"id":"a06377ce91f987d36b65d588987a4d46.b34bda66aee922e75b7fd7c7ae7730a3","fullName":"libs.ci.tests.test_nx_affected_mapping#test_release_lane_is_cached_and_not_run_by_unrelated_changes","name":"plugins/pecot-visual/hooks/hooks.json を変更しても、pecot-visual:test-release はキャッシュを再利用する","status":"passed","testResultsByEnv":{"default":"3348b8a54fc66422eec7505802fa1cdd"}}

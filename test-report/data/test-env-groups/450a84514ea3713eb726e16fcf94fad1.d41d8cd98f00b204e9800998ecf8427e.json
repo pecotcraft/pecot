@@ -1,0 +1,1 @@
+{"id":"450a84514ea3713eb726e16fcf94fad1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#latestRecord 記録が無ければ undefined を返す","name":"記録が無ければ undefined を返す","status":"passed","testResultsByEnv":{"default":"73091264dc0e243c4972bdade7823237"}}

@@ -1,0 +1,1 @@
+{"id":"64fd024a4f3aea0947bb2e994556f1fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml PR のコードを checkout せず、既定のブランチを資格情報を残さずに読む","name":"PR のコードを checkout せず、既定のブランチを資格情報を残さずに読む","status":"passed","testResultsByEnv":{"default":"5a65205142109bdf5042f5fbc03ce738"}}

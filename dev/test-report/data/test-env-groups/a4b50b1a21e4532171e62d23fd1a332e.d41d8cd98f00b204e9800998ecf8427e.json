@@ -1,0 +1,1 @@
+{"id":"a4b50b1a21e4532171e62d23fd1a332e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_task_cache#test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts","name":"pecot-visual:test-mcp の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む","status":"passed","testResultsByEnv":{"default":"bde3853b0d11ccdfc1bc7bcd55e3a5a3"}}

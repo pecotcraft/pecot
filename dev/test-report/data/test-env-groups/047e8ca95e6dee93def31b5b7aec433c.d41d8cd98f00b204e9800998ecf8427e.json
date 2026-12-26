@@ -1,0 +1,1 @@
+{"id":"047e8ca95e6dee93def31b5b7aec433c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/launch.test.ts#launchChromium Chrome と Edge を起動できない場合は、Playwright の headless shell を起動する","name":"Chrome と Edge を起動できない場合は、Playwright の headless shell を起動する","status":"passed","testResultsByEnv":{"default":"e20148addd5d88dc9959029c54b18bdb"}}

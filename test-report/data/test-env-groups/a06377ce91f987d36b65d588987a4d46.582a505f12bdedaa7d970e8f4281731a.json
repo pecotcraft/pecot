@@ -1,0 +1,1 @@
+{"id":"a06377ce91f987d36b65d588987a4d46.582a505f12bdedaa7d970e8f4281731a","fullName":"libs.ci.tests.test_nx_affected_mapping#test_release_lane_is_cached_and_not_run_by_unrelated_changes","name":"plugins/pecot-visual/cli/src/domain/drawio/url.ts を変更しても、pecot-visual:test-release はキャッシュを再利用する","status":"passed","testResultsByEnv":{"default":"0fbcf918364936094d995adc60015db7"}}

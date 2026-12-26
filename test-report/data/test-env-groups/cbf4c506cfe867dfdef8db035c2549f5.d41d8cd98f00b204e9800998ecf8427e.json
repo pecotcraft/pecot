@@ -1,0 +1,1 @@
+{"id":"cbf4c506cfe867dfdef8db035c2549f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml action に、許可した bot の一覧を PECOT_HANDOFF_ALLOWED_BOTS から渡す","name":"action に、許可した bot の一覧を PECOT_HANDOFF_ALLOWED_BOTS から渡す","status":"passed","testResultsByEnv":{"default":"28ca5d8fd8ce16b18b4399c74630ccae"}}

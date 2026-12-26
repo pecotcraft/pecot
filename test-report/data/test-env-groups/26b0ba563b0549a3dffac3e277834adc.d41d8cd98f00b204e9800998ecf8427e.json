@@ -1,0 +1,1 @@
+{"id":"26b0ba563b0549a3dffac3e277834adc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh remote の URL が https の .git 無し の形なら、番号を出す","name":"remote の URL が https の .git 無し の形なら、番号を出す","status":"passed","testResultsByEnv":{"default":"ca06f9a6de8a816760fbfa206b2eeef3"}}

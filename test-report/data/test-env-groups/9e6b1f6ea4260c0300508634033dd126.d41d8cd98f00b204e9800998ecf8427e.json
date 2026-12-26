@@ -1,0 +1,1 @@
+{"id":"9e6b1f6ea4260c0300508634033dd126.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_runs_tests_in_parallel","name":"同じファイルの @test を、並べて同時に動かす","status":"passed","testResultsByEnv":{"default":"3e46b5bc66e52280fdfa240e03b453f8"}}

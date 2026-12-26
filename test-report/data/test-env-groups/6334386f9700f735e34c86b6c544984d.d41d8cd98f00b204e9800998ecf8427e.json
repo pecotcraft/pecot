@@ -1,0 +1,1 @@
+{"id":"6334386f9700f735e34c86b6c544984d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme: Slidev と同じ slides.md の読み取り 先頭の --- の次の行が空行の slides.md でも、theme を読み取る","name":"先頭の --- の次の行が空行の slides.md でも、theme を読み取る","status":"passed","testResultsByEnv":{"default":"cb31068402f6aa7ebc6a8a8eceb10a8e"}}

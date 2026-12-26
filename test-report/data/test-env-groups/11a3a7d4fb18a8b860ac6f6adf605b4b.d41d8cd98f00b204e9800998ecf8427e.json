@@ -1,0 +1,1 @@
+{"id":"11a3a7d4fb18a8b860ac6f6adf605b4b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#head の owner と一致する remote が無いと、remote を追加するコマンドを案内する","name":"head の owner と一致する remote が無いと、remote を追加するコマンドを案内する","status":"passed","testResultsByEnv":{"default":"2bf7d7912f6fd937b3c1446df8505d20"}}

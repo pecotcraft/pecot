@@ -1,0 +1,1 @@
+{"id":"32d49afefe809c8f5180673c86a757ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#閉じていない引用符・コメントと、空のクエリは、not-allowed になる","name":"閉じていない引用符・コメントと、空のクエリは、not-allowed になる","status":"passed","testResultsByEnv":{"default":"ccb98f4db54454b3cbbab08b5f8086cf"}}

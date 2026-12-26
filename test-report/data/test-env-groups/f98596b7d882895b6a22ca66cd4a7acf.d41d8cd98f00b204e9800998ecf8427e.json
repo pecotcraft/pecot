@@ -1,0 +1,1 @@
+{"id":"f98596b7d882895b6a22ca66cd4a7acf.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く","name":"レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く","status":"passed","testResultsByEnv":{"default":"038625bafcf2b89cd257dd9d44d0c252"}}

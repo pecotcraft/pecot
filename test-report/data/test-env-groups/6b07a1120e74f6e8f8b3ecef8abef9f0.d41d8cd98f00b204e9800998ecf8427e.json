@@ -1,0 +1,1 @@
+{"id":"6b07a1120e74f6e8f8b3ecef8abef9f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource 期限までの残りが 29 分 のときに呼び出すと、トークンを作り直す","name":"期限までの残りが 29 分 のときに呼び出すと、トークンを作り直す","status":"passed","testResultsByEnv":{"default":"609819a91f5913e96312cb9b5f6b07d0"}}

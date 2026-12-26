@@ -1,0 +1,1 @@
+{"id":"ddcd9aa905ffc55b7bc5f72119f7cfa6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#語の一部に pnpm を含むパスは、違反として返さない","name":"語の一部に pnpm を含むパスは、違反として返さない","status":"passed","testResultsByEnv":{"default":"60c978539853033ed78bd8359bc6a55b"}}

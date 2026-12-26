@@ -1,0 +1,1 @@
+{"id":"8a4b5e5bb4b0025d2ebac98b2202b37d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_relative_output_is_resolved_from_the_working_directory","name":"出力先を相対パスで指定すると、作業ディレクトリを基準にした絶対パスで渡す","status":"passed","testResultsByEnv":{"default":"f6f8a63d3e634a21ff9a0066df3a6601"}}

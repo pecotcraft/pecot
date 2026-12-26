@@ -1,0 +1,10 @@
+exit: 0
+stdout:
+{
+  "hookSpecificOutput": {
+    "additionalContext": "note: synced the branch with the remote (branch: main)",
+    "hookEventName": "SessionStart"
+  }
+}
+
+stderr:

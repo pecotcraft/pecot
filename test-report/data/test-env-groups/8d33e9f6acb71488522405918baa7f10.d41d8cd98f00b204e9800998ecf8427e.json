@@ -1,0 +1,1 @@
+{"id":"8d33e9f6acb71488522405918baa7f10.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml pecot の action のほかは、すべての action を 40 桁の SHA で固定する","name":"pecot の action のほかは、すべての action を 40 桁の SHA で固定する","status":"passed","testResultsByEnv":{"default":"a2815a2e3afa7e7265fc7f6b1b633028"}}

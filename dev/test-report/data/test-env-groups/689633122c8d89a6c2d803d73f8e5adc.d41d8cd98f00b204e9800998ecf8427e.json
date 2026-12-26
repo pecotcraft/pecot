@@ -1,0 +1,1 @@
+{"id":"689633122c8d89a6c2d803d73f8e5adc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#セッションのディレクトリが Git リポジトリでないと、サーバは、instructions に直下のリポジトリを記載する","name":"セッションのディレクトリが Git リポジトリでないと、サーバは、instructions に直下のリポジトリを記載する","status":"passed","testResultsByEnv":{"default":"5af75c6eeb750612d389a343e38c4031"}}

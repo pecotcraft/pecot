@@ -1,0 +1,1 @@
+note: cannot read theme from /tmp/pecotv-drawio-theme-GVOwmp/talk-legacy/slides.md: Missing closing "quote at line 3, column 12; fix the YAML frontmatter of /tmp/pecotv-drawio-theme-GVOwmp/talk-legacy/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains ": " in quotes); checking with the plugin default fonts

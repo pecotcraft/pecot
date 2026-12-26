@@ -1,0 +1,1 @@
+{"id":"2c801b3107dad258826ceb7bad3246e1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh 別の番号の .pecot-active を置いても読まず、ブランチの番号を使う","name":"別の番号の .pecot-active を置いても読まず、ブランチの番号を使う","status":"passed","testResultsByEnv":{"default":"0a58aee26fc3fc1d8e2decac68209c90"}}

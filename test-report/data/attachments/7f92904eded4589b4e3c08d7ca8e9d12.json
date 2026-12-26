@@ -1,0 +1,6 @@
+[
+  "ci:test-features",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "scenario-runs:test-features"
+]

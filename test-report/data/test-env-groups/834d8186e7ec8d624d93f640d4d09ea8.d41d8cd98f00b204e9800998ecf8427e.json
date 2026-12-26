@@ -1,0 +1,1 @@
+{"id":"834d8186e7ec8d624d93f640d4d09ea8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#開発ブランチを base に指定すると、前提の Issue の PR のブランチを candidates に返す","name":"開発ブランチを base に指定すると、前提の Issue の PR のブランチを candidates に返す","status":"passed","testResultsByEnv":{"default":"45e89de46298fac2b2191adb8469cc4b"}}

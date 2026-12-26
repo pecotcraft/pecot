@@ -1,0 +1,1 @@
+{"id":"1448ca71df4740ff58753c7f1df5cc73.6e2fbf1ad46eb97011ca532cfd2414c9","fullName":"libs.ci.tests.test_report_dev_sources#test_cli_rejects_wrong_arguments","name":"CLI は、引数が 上限が 0 だと、終了コード 2 で終わる","status":"passed","testResultsByEnv":{"default":"85e0bb187473eda100044f21a54feeb9"}}

@@ -1,0 +1,1 @@
+{"id":"452298b7f3d78fc448e95fb70b032b50.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/directives.test.ts#textlint-disable のコメント .vue のブロックの外のコメント で範囲を無効にすると、その外の指摘だけを返す","name":".vue のブロックの外のコメント で範囲を無効にすると、その外の指摘だけを返す","status":"passed","testResultsByEnv":{"default":"813cdda6a0299851e64c2d502b1dbd01"}}

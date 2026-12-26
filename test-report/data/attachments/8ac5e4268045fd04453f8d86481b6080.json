@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"github.com_acme_2\",\"active\":true}]}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "github.com_acme_2",
+        "active": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_instances succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"DBInstances\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "DBInstances": []
+    }
+  }
+}

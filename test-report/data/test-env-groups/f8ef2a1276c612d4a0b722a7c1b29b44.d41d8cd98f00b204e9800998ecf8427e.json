@@ -1,0 +1,1 @@
+{"id":"f8ef2a1276c612d4a0b722a7c1b29b44.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/directives.test.ts#textlint-disable のコメント 閉じていない HTML コメントに空白が多くあっても、すぐに検査を終える","name":"閉じていない HTML コメントに空白が多くあっても、すぐに検査を終える","status":"passed","testResultsByEnv":{"default":"e445547768bdc09821e91b3ab8ee8b7c"}}

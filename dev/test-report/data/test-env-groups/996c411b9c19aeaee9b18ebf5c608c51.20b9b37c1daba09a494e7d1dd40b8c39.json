@@ -1,0 +1,1 @@
+{"id":"996c411b9c19aeaee9b18ebf5c608c51.20b9b37c1daba09a494e7d1dd40b8c39","fullName":"libs.ci.tests.test_report_workflow#test_side_decides_side_and_site_url","name":"push で側の入力が  のとき、側を dev に、サイトの URL を https://pecotcraft.github.io/pecot/dev/ に決める","status":"passed","testResultsByEnv":{"default":"3cd4b6b36c31c4b9be0cbf2ef9a604dd"}}

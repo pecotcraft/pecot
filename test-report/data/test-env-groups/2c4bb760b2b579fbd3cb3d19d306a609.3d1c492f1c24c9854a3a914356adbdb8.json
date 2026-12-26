@@ -1,0 +1,1 @@
+{"id":"2c4bb760b2b579fbd3cb3d19d306a609.3d1c492f1c24c9854a3a914356adbdb8","fullName":"libs.ci.tests.test_report_workflow#test_report_steps_hand_sources_history_and_tree_to_each_other","name":"側が dev のとき、レポートの step は材料・履歴・サイトのファイルを順に引き継ぐ","status":"passed","testResultsByEnv":{"default":"8084cf213c20ac1800ea808615c26323"}}

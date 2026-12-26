@@ -1,0 +1,1 @@
+{"id":"476660d48425224881916d426fd1e958.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval 起動の前に、更新から 24 時間が経過したディレクトリだけを消し、ファイルは残す","name":"起動の前に、更新から 24 時間が経過したディレクトリだけを消し、ファイルは残す","status":"passed","testResultsByEnv":{"default":"3316daaf3a2bf2763f672efc5ea1f106"}}

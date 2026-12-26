@@ -1,0 +1,1 @@
+{"id":"554eb84f65253f10e997f805371f06f2.177821d1f16e6240e5df46e863657411","fullName":"libs.ci.tests.test_pages_store#test_check_cli_chooses_the_check_by_kind_and_side","name":"`check` コマンドに ('--side', 'dev') を指定すると、種類と側に応じて確認し、終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"4e2b930d6ad391f48eb4dcad84e93816"}}

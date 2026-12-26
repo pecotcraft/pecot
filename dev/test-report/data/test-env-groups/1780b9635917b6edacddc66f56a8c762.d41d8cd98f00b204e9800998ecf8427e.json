@@ -1,0 +1,1 @@
+{"id":"1780b9635917b6edacddc66f56a8c762.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_issue_surface_workflow#test_triggers_only_on_workflow_dispatch_with_dry_run_default_false","name":"issue-surface-drift.yml は、workflow_dispatch だけで動き、dry-run の既定値は false にする","status":"passed","testResultsByEnv":{"default":"5e4b3781b96ed424a3584ea6c3c75905"}}

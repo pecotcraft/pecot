@@ -1,0 +1,1 @@
+{"id":"059b474a04f00767a2449358827d9f3f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: clone 先の書き方 clone 先が ./ で始まるとき、exit 10 を返す","name":"clone 先が ./ で始まるとき、exit 10 を返す","status":"passed","testResultsByEnv":{"default":"986be3836bc47897bf8b64c69133cb7b"}}

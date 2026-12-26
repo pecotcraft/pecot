@@ -1,0 +1,1 @@
+{"id":"3d23822bb636afe38ad6c9a42122b9b3.f11767815ca6c384b5fa8825bf8c5db6","fullName":"libs.ci.tests.test_find_pr_ci_base#test_bad_artifact_gives_reason","name":"artifact の検証（missing）に失敗すると、理由として「ci-base なし」を出力し、pr_main を出力しない","status":"passed","testResultsByEnv":{"default":"cc7829ade1520e40e64af596642b8edc"}}

@@ -1,0 +1,1 @@
+{"id":"cbd2bc1b8b6172eb1600e13205f0f91a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/dependency-root.test.ts#resolveProjectDirectoryNodeModules 引数の依存ルートを優先し、プラグインルートは見ない","name":"引数の依存ルートを優先し、プラグインルートは見ない","status":"passed","testResultsByEnv":{"default":"2e6bef2b86388f9279114ec94482bf16"}}

@@ -1,0 +1,1 @@
+{"id":"0fae6df587875e804cb0a4e06f1384af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall DELETE の api は、実行前に例外を投げる","name":"DELETE の api は、実行前に例外を投げる","status":"passed","testResultsByEnv":{"default":"c18a5fbccf5d45e3459df0065dec861f"}}

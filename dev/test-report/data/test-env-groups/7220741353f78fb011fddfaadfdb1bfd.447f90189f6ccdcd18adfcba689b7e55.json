@@ -1,0 +1,1 @@
+{"id":"7220741353f78fb011fddfaadfdb1bfd.447f90189f6ccdcd18adfcba689b7e55","fullName":"libs.ci.tests.test_nx_affected_mapping#test_devcontainer_change_affects_all_projects","name":".devcontainer/post-create.sh を変更すると、すべての project が affected になる","status":"passed","testResultsByEnv":{"default":"e08cd1e824367779df1c6177446b2c2e"}}

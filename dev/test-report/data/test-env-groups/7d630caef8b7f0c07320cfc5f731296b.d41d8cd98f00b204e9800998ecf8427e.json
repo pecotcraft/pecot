@@ -1,0 +1,1 @@
+{"id":"7d630caef8b7f0c07320cfc5f731296b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#SSO を設定していないプロファイルを指定すると、auth-missing になり、aws configure sso の実行を案内する","name":"SSO を設定していないプロファイルを指定すると、auth-missing になり、aws configure sso の実行を案内する","status":"passed","testResultsByEnv":{"default":"3d5cecbb72a925644394a4e21c2896b7"}}

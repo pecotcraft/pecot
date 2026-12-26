@@ -1,0 +1,17 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________________ test_failing _________________________________
+
+    def test_failing() -> None:
+        with given_step("値が 1 ある"):
+            value = 1
+        with when_step("値に 1 を足す"):
+            value += 1
+        with then_step("値が 3 になる"):
+>           assert value == 3
+E           assert 2 == 3
+
+suite/test_sample.py:11: AssertionError
+=========================== short test summary info ============================
+FAILED suite/test_sample.py::test_failing - assert 2 == 3
+1 failed in 0.03s

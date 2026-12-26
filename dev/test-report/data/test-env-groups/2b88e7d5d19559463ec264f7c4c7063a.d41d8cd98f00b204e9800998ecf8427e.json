@@ -1,0 +1,1 @@
+{"id":"2b88e7d5d19559463ec264f7c4c7063a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/directives.test.ts#textlint-disable のコメント .feature の説明が続くコメント で範囲を無効にすると、その外の指摘だけを返す","name":".feature の説明が続くコメント で範囲を無効にすると、その外の指摘だけを返す","status":"passed","testResultsByEnv":{"default":"f9f490955cb14e7ded84deafdade90c5"}}

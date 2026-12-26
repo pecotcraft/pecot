@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_lambda_get_function_configuration
+
+Get Lambda function config
+====================================================
+
+.. iface-defs:: pecot-tools PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION

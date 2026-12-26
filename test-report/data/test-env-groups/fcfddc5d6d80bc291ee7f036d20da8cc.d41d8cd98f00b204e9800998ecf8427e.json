@@ -1,0 +1,1 @@
+{"id":"fcfddc5d6d80bc291ee7f036d20da8cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/config-dispatcher.test.ts#pecot_hook_enabled ファイルが無いとき、既定値の false に従って無効を返す","name":"ファイルが無いとき、既定値の false に従って無効を返す","status":"passed","testResultsByEnv":{"default":"0d904b9e90daa4c01872fed0c0424c33"}}

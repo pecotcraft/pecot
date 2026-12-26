@@ -1,0 +1,1 @@
+{"id":"998cba3d52cf4c78bd5975a68ec723f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml prompt は、PR の本文・タイトル・ブランチ名・コメントを埋め込まない","name":"prompt は、PR の本文・タイトル・ブランチ名・コメントを埋め込まない","status":"passed","testResultsByEnv":{"default":"c9aec6e249a8d462016577de59dd9d5d"}}

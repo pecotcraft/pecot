@@ -1,0 +1,1 @@
+{"id":"8b16c7441b03ee7db80e145f85cecaf5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-files.test.ts#namedFiles 描画に .md でないファイルを渡す と、理由を示す失敗を投げる","name":"描画に .md でないファイルを渡す と、理由を示す失敗を投げる","status":"passed","testResultsByEnv":{"default":"90aeb38b08fa2050c4bd42f8994f85a6"}}

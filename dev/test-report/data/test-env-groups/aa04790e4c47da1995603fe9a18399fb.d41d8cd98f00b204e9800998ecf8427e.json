@@ -1,0 +1,1 @@
+{"id":"aa04790e4c47da1995603fe9a18399fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-dev.test.ts#createDevServerRegistry 起動済みの Slidev のプロジェクトへ同じポートを指定したら既存を返す","name":"起動済みの Slidev のプロジェクトへ同じポートを指定したら既存を返す","status":"passed","testResultsByEnv":{"default":"8b1954d70f009509be163fad3841fd33"}}

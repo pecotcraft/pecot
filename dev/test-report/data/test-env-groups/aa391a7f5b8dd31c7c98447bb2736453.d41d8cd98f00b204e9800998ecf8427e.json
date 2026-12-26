@@ -1,0 +1,1 @@
+{"id":"aa391a7f5b8dd31c7c98447bb2736453.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 引数 起票だけを受け付ける method に update を渡すと、入力の誤りとして受け付けない","name":"起票だけを受け付ける method に update を渡すと、入力の誤りとして受け付けない","status":"passed","testResultsByEnv":{"default":"ad204bba0153e02e107b797ed608cb71"}}

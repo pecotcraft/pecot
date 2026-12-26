@@ -1,0 +1,1 @@
+{"id":"cd41cd388f60d470d0bd721df2ab0a96.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_resolve_accepts_tags_on_same_commit","name":"複数のタグが同じ commit を指していても、その commit を骨組みにする","status":"passed","testResultsByEnv":{"default":"8372d96c6a2713ad77578fde5b1b648d"}}

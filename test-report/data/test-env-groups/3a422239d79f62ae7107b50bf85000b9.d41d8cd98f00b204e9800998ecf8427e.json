@@ -1,0 +1,1 @@
+{"id":"3a422239d79f62ae7107b50bf85000b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh 実エントリポイント全件が、違反 0 かつ exit 0 で、未確認の WARNING も無い","name":"実エントリポイント全件が、違反 0 かつ exit 0 で、未確認の WARNING も無い","status":"passed","testResultsByEnv":{"default":"afc65d6062459b87d23b88ba7e2e6c8d"}}

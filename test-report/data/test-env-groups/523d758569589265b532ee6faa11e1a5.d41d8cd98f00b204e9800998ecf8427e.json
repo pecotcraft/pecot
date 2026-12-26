@@ -1,0 +1,1 @@
+{"id":"523d758569589265b532ee6faa11e1a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml setup-node は、npm のキャッシュを復元せず、保存しない","name":"setup-node は、npm のキャッシュを復元せず、保存しない","status":"passed","testResultsByEnv":{"default":"12af37cb1d264e413e84e2e69bc10aaf"}}

@@ -1,0 +1,1 @@
+{"id":"24f52c7c844a90f529075dc06003190a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml workflow 全体の permissions を持たず、job の permissions は 4 つだけになる","name":"workflow 全体の permissions を持たず、job の permissions は 4 つだけになる","status":"passed","testResultsByEnv":{"default":"3b8ce82c81c1b6e7722d2689a99ce198"}}

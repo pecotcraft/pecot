@@ -1,0 +1,1 @@
+{"id":"414f750cedff0cc9250685efd998f0f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#パスで指定した pnpm を起動する script があると、違反として返す","name":"パスで指定した pnpm を起動する script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"ecfc8c4a455ed37332b366526dae05b0"}}

@@ -1,0 +1,1 @@
+{"id":"d4a6ef7d3249046cc6e62f90a3613cb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh claude-bash-guards: allow JSON と deny ガード 定型の clone のとき、allow を返す","name":"定型の clone のとき、allow を返す","status":"passed","testResultsByEnv":{"default":"5879500b2901ddd7e621b812e172ea1f"}}

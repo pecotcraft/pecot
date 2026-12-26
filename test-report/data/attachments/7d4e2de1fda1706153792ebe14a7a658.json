@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_export: output must use the .svg extension: /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing (fix: the output is SVG, so change the extension to .svg)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.error\",\"kind\":\"invalid-output-extension\",\"detail\":\"drawio_export: output must use the .svg extension: /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing (fix: the output is SVG, so change the extension to .svg)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.error",
+    "kind": "invalid-output-extension",
+    "detail": "drawio_export: output must use the .svg extension: /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing (fix: the output is SVG, so change the extension to .svg)"
+  },
+  "isError": true
+}

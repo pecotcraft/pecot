@@ -1,0 +1,1 @@
+{"id":"6e16af2d1502b9e610fc5b1ec6c7b65a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_image_workflow_gives_packages_write_only_to_the_non_pr_job","name":"devcontainer-image.yml は、packages の書き込み権限を、PR ではないジョブにだけ与える","status":"passed","testResultsByEnv":{"default":"700bccba80384a5ae7c38da7f60fc2fd"}}

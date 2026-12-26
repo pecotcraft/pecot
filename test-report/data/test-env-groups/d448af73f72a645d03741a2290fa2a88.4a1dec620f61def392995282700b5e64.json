@@ -1,0 +1,1 @@
+{"id":"d448af73f72a645d03741a2290fa2a88.4a1dec620f61def392995282700b5e64","fullName":"libs.ci.tests.test_ci_report_results#test_check_results_fails_without_results","name":"結果のディレクトリが存在しないのとき、結果を確認する step は終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"df6bf8dec2f1afe67b6db21bd71ee7c7"}}

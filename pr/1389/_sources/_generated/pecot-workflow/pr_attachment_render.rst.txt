@@ -1,0 +1,8 @@
+:iface-id: PW-PR-ATTACHMENT-RENDER
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+Render Markdown
+==============================
+
+.. iface-defs:: pecot-workflow PW-PR-ATTACHMENT-RENDER

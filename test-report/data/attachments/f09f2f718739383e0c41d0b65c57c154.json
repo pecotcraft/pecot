@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "profile": "pecot",
+    "function_name": "pecot-denied-function"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration failed (permission-denied). Permission denied. Check the profile / role"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (AccessDeniedException) when calling the GetFunctionConfiguration operation: User: arn:aws:sts::821147165936:assumed-role/pecot-ci-aws-reader-actions/GitHubActions is not authorized to perform: lambda:GetFunctionConfiguration on resource: arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-denied-function because no identity-based policy allows the lambda:GetFunctionConfiguration action\\n\",\"kind\":\"permission-denied\",\"detail\":\"aws_lambda_get_function_configuration failed (permission-denied). Permission denied. Check the profile / role\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (AccessDeniedException) when calling the GetFunctionConfiguration operation: User: arn:aws:sts::821147165936:assumed-role/pecot-ci-aws-reader-actions/GitHubActions is not authorized to perform: lambda:GetFunctionConfiguration on resource: arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-denied-function because no identity-based policy allows the lambda:GetFunctionConfiguration action\n",
+      "kind": "permission-denied",
+      "detail": "aws_lambda_get_function_configuration failed (permission-denied). Permission denied. Check the profile / role"
+    },
+    "isError": true
+  }
+}

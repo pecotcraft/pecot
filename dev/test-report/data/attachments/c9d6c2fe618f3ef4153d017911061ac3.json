@@ -1,0 +1,39 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated drawio URL (4 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"url\":\"https://app.diagrams.net/?viewbox=%7B%22x%22%3A%2020%2C%20%22y%22%3A%2020%2C%20%22width%22%3A%20240%2C%20%22height%22%3A%20160%7D#RvZTBbsIwDIafxsdJacK4rzDYZac9QUbdNpqTVKkZZU8/QV1oBYxJk9ab//xx/nxWA2bhu9IRgnkG9QRmUThbJetBq2A9glmC1t4F5y2B1ieb79bJNvVrLJBAq8ZW4lUHl1ZVckUvZGfhzX2JKxtsW1dgOzFyjMSumYqbGAJueKLZlOJuaisjjU8dwqYYWYpDPnXMv0A6JB9i9oFW92xyUGMTBr6986cW7Jiwb/NpaStEXpAo9mrLexKVsWMwec2ewCwzMLklVwUwyw0GxgQmL2PglfWO9mCWrQ3tQ4vJlbIiyLO51ItIMR17m1k5m+MjmFyyYGLsbt5yBLS/2fl+a4weOe1BK9k/k/Hup+XOFVz3klai1eiqmqc+K1OtTo2vjAb0StDeGdl77C5o54M2Yp3iNhRYCOfSEY1glccPTN5yih94DePvBqH/A3imLoln+grx+V+IH5XRvyWO0cMw0od3ZWKVl+cb\",\"theme\":{\"source\":\"project\",\"name\":\"slidev-theme-pecotv-test-declared\",\"fonts\":{\"body\":[\"Test Sans\"],\"eastAsian\":\"Test Sans JP\"},\"fontSizes\":{\"heading\":18,\"headingSm\":15,\"body\":14,\"bodySm\":11,\"label\":10}},\"warnings\":[\"mxCell id=title: first font sans-serif is not in the theme font (slidev-theme-pecotv-test-declared): \\\"Hello\\\"; diagram text is set in the theme font (slidev-theme-pecotv-test-declared) (fix: add fontFamily=Test Sans, Test Sans JP, sans-serif to style)\",\"mxCell id=box: first font sans-serif is not in the theme font (slidev-theme-pecotv-test-declared): \\\"Box\\\"; diagram text is set in the theme font (slidev-theme-pecotv-test-declared) (fix: add fontFamily=Test Sans, Test Sans JP, sans-serif to style)\",\"mxCell id=title: font size 16px is not a theme size: \\\"Hello\\\"; only these 5 sizes are allowed: 18, 15, 14, 11, 10 px (heading 18, subheading 15, body 14, caption 11, label 10) (fix: add fontSize=<size> to style)\",\"mxCell id=box: font size 12px is not a theme size: \\\"Box\\\"; only these 5 sizes are allowed: 18, 15, 14, 11, 10 px (heading 18, subheading 15, body 14, caption 11, label 10) (fix: add fontSize=<size> to style)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "url": "https://app.diagrams.net/?viewbox=%7B%22x%22%3A%2020%2C%20%22y%22%3A%2020%2C%20%22width%22%3A%20240%2C%20%22height%22%3A%20160%7D#RvZTBbsIwDIafxsdJacK4rzDYZac9QUbdNpqTVKkZZU8/QV1oBYxJk9ab//xx/nxWA2bhu9IRgnkG9QRmUThbJetBq2A9glmC1t4F5y2B1ieb79bJNvVrLJBAq8ZW4lUHl1ZVckUvZGfhzX2JKxtsW1dgOzFyjMSumYqbGAJueKLZlOJuaisjjU8dwqYYWYpDPnXMv0A6JB9i9oFW92xyUGMTBr6986cW7Jiwb/NpaStEXpAo9mrLexKVsWMwec2ewCwzMLklVwUwyw0GxgQmL2PglfWO9mCWrQ3tQ4vJlbIiyLO51ItIMR17m1k5m+MjmFyyYGLsbt5yBLS/2fl+a4weOe1BK9k/k/Hup+XOFVz3klai1eiqmqc+K1OtTo2vjAb0StDeGdl77C5o54M2Yp3iNhRYCOfSEY1glccPTN5yih94DePvBqH/A3imLoln+grx+V+IH5XRvyWO0cMw0od3ZWKVl+cb",
+    "theme": {
+      "source": "project",
+      "name": "slidev-theme-pecotv-test-declared",
+      "fonts": {
+        "body": [
+          "Test Sans"
+        ],
+        "eastAsian": "Test Sans JP"
+      },
+      "fontSizes": {
+        "heading": 18,
+        "headingSm": 15,
+        "body": 14,
+        "bodySm": 11,
+        "label": 10
+      }
+    },
+    "warnings": [
+      "mxCell id=title: first font sans-serif is not in the theme font (slidev-theme-pecotv-test-declared): \"Hello\"; diagram text is set in the theme font (slidev-theme-pecotv-test-declared) (fix: add fontFamily=Test Sans, Test Sans JP, sans-serif to style)",
+      "mxCell id=box: first font sans-serif is not in the theme font (slidev-theme-pecotv-test-declared): \"Box\"; diagram text is set in the theme font (slidev-theme-pecotv-test-declared) (fix: add fontFamily=Test Sans, Test Sans JP, sans-serif to style)",
+      "mxCell id=title: font size 16px is not a theme size: \"Hello\"; only these 5 sizes are allowed: 18, 15, 14, 11, 10 px (heading 18, subheading 15, body 14, caption 11, label 10) (fix: add fontSize=<size> to style)",
+      "mxCell id=box: font size 12px is not a theme size: \"Box\"; only these 5 sizes are allowed: 18, 15, 14, 11, 10 px (heading 18, subheading 15, body 14, caption 11, label 10) (fix: add fontSize=<size> to style)"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"cb3208dfe087e6d011d2d225e802a13e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_get_queue_attributes.feature#属性の名前を指定すると、指定した属性だけを返す","name":"属性の名前を指定すると、指定した属性だけを返す","status":"passed","testResultsByEnv":{"default":"ee97bc7aad868f8de7c9d7e962a1f935"}}

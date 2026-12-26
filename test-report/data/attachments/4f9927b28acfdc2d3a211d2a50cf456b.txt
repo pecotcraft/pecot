@@ -1,0 +1,3 @@
+affected -t eval-records,test-features,test-features-github,test-hooks,test-skills --base=74e259456e4ea6976a74691d1f382163504501f2 --head=4c060bd1eb53baad0ca43d02d4e1fd4a27b1c9c6 --parallel=4 --output-style=static
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1

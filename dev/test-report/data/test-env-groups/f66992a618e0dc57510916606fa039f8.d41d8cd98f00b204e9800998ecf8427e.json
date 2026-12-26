@@ -1,0 +1,1 @@
+{"id":"f66992a618e0dc57510916606fa039f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_public_invoke_function_url_is_auth_none_only","name":"公開した lambda:InvokeFunctionUrl の許可は、認証なし（NONE）の 1 件だけにする","status":"passed","testResultsByEnv":{"default":"bdf06d8c342cc69d60202729394fb71b"}}

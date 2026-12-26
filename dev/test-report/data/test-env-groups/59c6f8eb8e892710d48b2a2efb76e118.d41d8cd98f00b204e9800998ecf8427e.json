@@ -1,0 +1,1 @@
+{"id":"59c6f8eb8e892710d48b2a2efb76e118.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readRunRecords・writeScenarioRecord runs の直下の記録 があると、例外にする","name":"runs の直下の記録 があると、例外にする","status":"passed","testResultsByEnv":{"default":"5dc90a2e6ef32ff24b0b19a051103afd"}}

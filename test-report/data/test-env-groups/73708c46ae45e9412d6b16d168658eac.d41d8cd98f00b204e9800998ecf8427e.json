@@ -1,0 +1,1 @@
+{"id":"73708c46ae45e9412d6b16d168658eac.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_unknown_part_exit_2","name":"不明な `--part` を指定すると、使い方を表示して終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"f34c8dae00b439377234cc8f6c1234cb"}}

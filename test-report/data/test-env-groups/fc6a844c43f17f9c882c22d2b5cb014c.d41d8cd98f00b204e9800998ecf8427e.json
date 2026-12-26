@@ -1,0 +1,1 @@
+{"id":"fc6a844c43f17f9c882c22d2b5cb014c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#規約の節が 3500 バイトを超えると、上限に収まる行までを返し、省略した行数を知らせる","name":"規約の節が 3500 バイトを超えると、上限に収まる行までを返し、省略した行数を知らせる","status":"passed","testResultsByEnv":{"default":"4287dc3ed0b011ca9e43cd9bcce3246c"}}

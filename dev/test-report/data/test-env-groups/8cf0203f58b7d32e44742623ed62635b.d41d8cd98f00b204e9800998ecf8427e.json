@@ -1,0 +1,1 @@
+{"id":"8cf0203f58b7d32e44742623ed62635b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#文書に文章の規則の違反があると、違反した位置と規則の名前を返す","name":"文書に文章の規則の違反があると、違反した位置と規則の名前を返す","status":"passed","testResultsByEnv":{"default":"5b8bd7f6b75856c5db0b2951ed35436a"}}

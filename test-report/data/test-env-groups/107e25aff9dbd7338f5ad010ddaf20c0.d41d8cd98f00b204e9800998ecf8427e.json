@@ -1,0 +1,1 @@
+{"id":"107e25aff9dbd7338f5ad010ddaf20c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sync_playwright_deps#test_rewrites_only_the_version_and_keeps_comments","name":"lock の版が設定と違うと、版だけを書き換えてコメントを残す","status":"passed","testResultsByEnv":{"default":"d0543c59f7e0343ec058ac719e9a6237"}}

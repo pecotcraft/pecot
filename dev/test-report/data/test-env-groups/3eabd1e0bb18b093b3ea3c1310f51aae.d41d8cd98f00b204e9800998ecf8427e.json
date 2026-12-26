@@ -1,0 +1,1 @@
+{"id":"3eabd1e0bb18b093b3ea3c1310f51aae.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/mcp-publish-common.bats#実配布での npm キャッシュの opt-in は、検証用と示して exit 1 になる","name":"実配布での npm キャッシュの opt-in は、検証用と示して exit 1 になる","status":"passed","testResultsByEnv":{"default":"b2728cff9619382a54cb77740d79ec0c"}}

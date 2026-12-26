@@ -1,0 +1,1 @@
+{"id":"7765be80fc2052566e260a471b25fe1f.df61b73d387246c3a209caffba936145","fullName":"libs.ci.tests.test_pages_release#test_units_fail_for_wrong_release_group","name":"nx.json のグループが no-pattern の場合、単位の決定で理由を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"fd2ecdcd18faaaee1567a5384dc67bf1"}}

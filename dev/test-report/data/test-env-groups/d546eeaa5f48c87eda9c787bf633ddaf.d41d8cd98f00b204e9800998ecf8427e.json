@@ -1,0 +1,1 @@
+{"id":"d546eeaa5f48c87eda9c787bf633ddaf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_lambda_list_functions.feature#リージョンを指定すると、関数の一覧を返す","name":"リージョンを指定すると、関数の一覧を返す","status":"passed","testResultsByEnv":{"default":"a283ec1353ce6ef7a99ceb8477efea60"}}

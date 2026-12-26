@@ -1,0 +1,1 @@
+{"id":"82f8de8e4c2bcb0e82addcc6c11a1452.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_ci_mode_failure_normalizes_exit_130","name":"CI のモードで終了コード 130 で失敗しても、終了コードを 1 にそろえる","status":"passed","testResultsByEnv":{"default":"29d6929a0eb1117f75a55d291a8483d6"}}

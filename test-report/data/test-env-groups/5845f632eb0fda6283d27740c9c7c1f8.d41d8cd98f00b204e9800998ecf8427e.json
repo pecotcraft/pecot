@@ -1,0 +1,1 @@
+{"id":"5845f632eb0fda6283d27740c9c7c1f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/slide-lint.test.ts#toRelativePath Slidev のプロジェクトの配下のパスは、Slidev のプロジェクトからの相対パスにして返す","name":"Slidev のプロジェクトの配下のパスは、Slidev のプロジェクトからの相対パスにして返す","status":"passed","testResultsByEnv":{"default":"db87b24eb782df84306b75e79248d0f5"}}

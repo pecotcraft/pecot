@@ -1,0 +1,1 @@
+{"id":"a36bc3a19846d86e0858abd265b3e459.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#npm run を 2 回つなぐ script があると、違反として 1 件返す","name":"npm run を 2 回つなぐ script があると、違反として 1 件返す","status":"passed","testResultsByEnv":{"default":"07009a6533d30afa9e8d260bc8128bdc"}}

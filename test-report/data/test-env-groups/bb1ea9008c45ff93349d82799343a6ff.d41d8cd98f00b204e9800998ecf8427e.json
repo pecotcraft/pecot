@@ -1,0 +1,1 @@
+{"id":"bb1ea9008c45ff93349d82799343a6ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#version plan のキーを引用符で囲んでも、宣言として読んで監査する","name":"version plan のキーを引用符で囲んでも、宣言として読んで監査する","status":"passed","testResultsByEnv":{"default":"3256fd8fee7fd671e1bb1ba689d55296"}}

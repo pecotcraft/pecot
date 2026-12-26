@@ -1,0 +1,1 @@
+{"id":"f8b6264dc0f3f86e8669ceb0b900621f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#依存を node_modules に同梱して lockfile を残さず、plugin.json が実版を持つ","name":"依存を node_modules に同梱して lockfile を残さず、plugin.json が実版を持つ","status":"passed","testResultsByEnv":{"default":"8c240480503b8c5a88c492c63623db48"}}

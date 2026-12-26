@@ -1,0 +1,1 @@
+{"id":"2fa43233fd42de7e1bef322ea245c36f.1fb3a07827349877b20b4fdbce26dd63","fullName":"libs.ci.tests.test_report_generate#test_real_allure_reads_what_generate_passes_as_readable","name":"履歴が読める形（crlf）のとき、本物の allure でも履歴を維持して追記する","status":"passed","testResultsByEnv":{"default":"016ef4ba75c52024ec57f06b8312c9cd"}}

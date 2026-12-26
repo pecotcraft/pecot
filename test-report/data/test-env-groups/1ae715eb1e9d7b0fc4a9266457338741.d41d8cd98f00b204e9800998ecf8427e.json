@@ -1,0 +1,1 @@
+{"id":"1ae715eb1e9d7b0fc4a9266457338741.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#--dev を付けると、version plan の探索先が無くても開発版として監査する","name":"--dev を付けると、version plan の探索先が無くても開発版として監査する","status":"passed","testResultsByEnv":{"default":"8b267f3a3ed745c7fd72a0ac8e11fc43"}}

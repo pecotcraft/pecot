@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174836-4d9643cd/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct references/sales.yaml in the source of theme slidev-theme-pecotv-test-declared, not in node_modules; close every quote, and enclose a value that contains \": \" in quotes)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.error\",\"kind\":\"invalid-reference\",\"detail\":\"cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174836-4d9643cd/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct references/sales.yaml in the source of theme slidev-theme-pecotv-test-declared, not in node_modules; close every quote, and enclose a value that contains \\\": \\\" in quotes)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.error",
+    "kind": "invalid-reference",
+    "detail": "cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174836-4d9643cd/work/talk/node_modules/slidev-theme-pecotv-test-declared/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct references/sales.yaml in the source of theme slidev-theme-pecotv-test-declared, not in node_modules; close every quote, and enclose a value that contains \": \" in quotes)"
+  },
+  "isError": true
+}

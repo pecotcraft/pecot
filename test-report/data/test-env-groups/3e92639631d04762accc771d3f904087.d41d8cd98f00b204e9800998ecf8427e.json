@@ -1,0 +1,1 @@
+{"id":"3e92639631d04762accc771d3f904087.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#既存の Slidev のプロジェクトを指定すると、何も変更せずに dest-exists のエラーを返す","name":"既存の Slidev のプロジェクトを指定すると、何も変更せずに dest-exists のエラーを返す","status":"passed","testResultsByEnv":{"default":"119584b5bb4e12a3bfddf9e674d99fbe"}}

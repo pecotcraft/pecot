@@ -1,0 +1,1 @@
+{"id":"c6406d26f9a9188e354798e8ed28e7b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#ルートの engines に node 以外のキーがあると、静的確認が落ちる","name":"ルートの engines に node 以外のキーがあると、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"e952a30f615bb80f9537ff30361b3446"}}

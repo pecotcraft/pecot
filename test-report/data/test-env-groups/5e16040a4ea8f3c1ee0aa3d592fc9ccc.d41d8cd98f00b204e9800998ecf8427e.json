@@ -1,0 +1,1 @@
+{"id":"5e16040a4ea8f3c1ee0aa3d592fc9ccc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_lint.feature#テーマのレイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと修正の方法を返す","name":"テーマのレイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと修正の方法を返す","status":"passed","testResultsByEnv":{"default":"d8457596963f147b7ff81defa5dce446"}}

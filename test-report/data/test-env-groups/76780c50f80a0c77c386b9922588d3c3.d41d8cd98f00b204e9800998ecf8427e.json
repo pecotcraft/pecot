@@ -1,0 +1,1 @@
+{"id":"76780c50f80a0c77c386b9922588d3c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#decidePullRequestBase 記録が無い の場合は、開発ブランチを base にして、スタックに登録しない","name":"記録が無い の場合は、開発ブランチを base にして、スタックに登録しない","status":"passed","testResultsByEnv":{"default":"cf2dc0a749224026d292e76c2cf0ef44"}}

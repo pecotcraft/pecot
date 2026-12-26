@@ -1,0 +1,1 @@
+{"id":"b3c7f52c7b99c8116f2bd900370cbcc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#永続層に lockfile が無いと、永続層で止まった旨を示して監査未実施として中止する","name":"永続層に lockfile が無いと、永続層で止まった旨を示して監査未実施として中止する","status":"passed","testResultsByEnv":{"default":"3e18418d55fd3027be899d35aebba950"}}

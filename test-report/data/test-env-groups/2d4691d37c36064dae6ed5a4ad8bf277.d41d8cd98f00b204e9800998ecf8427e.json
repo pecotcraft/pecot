@@ -1,0 +1,1 @@
+{"id":"2d4691d37c36064dae6ed5a4ad8bf277.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#SSO のログインの承認を待つ間に接続を閉じても、ログインの awscli のプロセスを終了させてから、終了する","name":"SSO のログインの承認を待つ間に接続を閉じても、ログインの awscli のプロセスを終了させてから、終了する","status":"passed","testResultsByEnv":{"default":"a12a9b04a4aa9b7f4ce7f8d9926542e5"}}

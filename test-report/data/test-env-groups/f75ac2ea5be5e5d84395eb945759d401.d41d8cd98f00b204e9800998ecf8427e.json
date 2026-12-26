@@ -1,0 +1,1 @@
+{"id":"f75ac2ea5be5e5d84395eb945759d401.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-sync.test.ts#executeSlideSync の入力エラー slides.md 無しの dir は not-slidev-project になる","name":"slides.md 無しの dir は not-slidev-project になる","status":"passed","testResultsByEnv":{"default":"90af694dc5a1548c1673353c92bb6bba"}}

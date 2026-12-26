@@ -1,0 +1,1 @@
+{"id":"f1a9d32ca81da373b3d70c387e78d9c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/host-dependencies.test.ts#hostDependenciesGuide 不足するパッケージを割り出せない OS では、playwright install-deps を案内する","name":"不足するパッケージを割り出せない OS では、playwright install-deps を案内する","status":"passed","testResultsByEnv":{"default":"8ebddc7ff5e47224c546a288f83b583b"}}

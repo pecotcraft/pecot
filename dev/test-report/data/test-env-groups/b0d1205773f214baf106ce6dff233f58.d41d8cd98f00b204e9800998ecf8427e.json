@@ -1,0 +1,1 @@
+{"id":"b0d1205773f214baf106ce6dff233f58.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_ci_result#test_unexpanded_job_skipped_without_skipped_needs","name":"tests と system-tests を飛ばしていない run で、展開前の名前のジョブが skipped だと、失敗で終わる","status":"passed","testResultsByEnv":{"default":"4fcb40aed173778e549d7e99e2a4d029"}}

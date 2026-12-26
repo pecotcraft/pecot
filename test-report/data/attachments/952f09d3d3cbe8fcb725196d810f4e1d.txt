@@ -1,0 +1,65 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3150, socket: /tmp/.nx/1000/sockets/ad3e195b/p3126-0-cd30b0a9.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3151, socket: /tmp/.nx/1000/sockets/ad3e195b/p3126-1-1b936d75.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3157, socket: /tmp/.nx/1000/sockets/ad3e195b/p3126-2-4caf3f9e.sock)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3150) listening on /tmp/.nx/1000/sockets/ad3e195b/p3126-0-cd30b0a9.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3150)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3150) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3150) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3151) listening on /tmp/.nx/1000/sockets/ad3e195b/p3126-1-1b936d75.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3151)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3151) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3151) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3157) listening on /tmp/.nx/1000/sockets/ad3e195b/p3126-2-4caf3f9e.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3157)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3157) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3157) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+[7m[1m[90m NX [39m[22m[27m  Executing release group pre-version command for "pecot-tools"
+
+Executing the following pre-version command:
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-tools
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:37827)
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 1 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:37827
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 1 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:37827
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+==> 監査 pass（high 以上なし）
+
+[7m[1m[90m NX [39m[22m[27m  Running release version for project: [1m[96mpecot-tools[39m[22m
+
+[1m[96mpecot-tools[39m[22m 📄 Resolved the current version as 6.0.0 from manifest: plugins/pecot-tools/.claude-plugin/plugin.json
+[1m[96mpecot-tools[39m[22m ❓ Applied semver relative bump "patch", read from version plan .nx/version-plans/release.md, to get new version 6.0.1
+[1m[96mpecot-tools[39m[22m Updated plugins/pecot-tools/.claude-plugin/plugin.json to 6.0.1
+[1m[96mpecot-tools[39m[22m Updated plugins/pecot-tools/.mcp.json to 6.0.1
+
+[7m[1m[90m NX [39m[22m[27m  Running release version for project: [1m[31mpecot-coordinator[39m[22m
+
+[1m[31mpecot-coordinator[39m[22m 📄 Resolved the current version as 0.6.0 from manifest: plugins/pecot-coordinator/.claude-plugin/plugin.json
+[1m[31mpecot-coordinator[39m[22m 🚫 No changes were detected within version plans
+
+[37mUPDATE[39m plugins/pecot-tools/.claude-plugin/plugin.json
+
+    "name": "pecot-t",
+[31m-   "version": "6.0.0",[39m
+[32m+   "version": "6.0.1",[39m
+    "description": "pecot-t（pecot-tools）— 許可リストで限定した CLI コマンドを MCP ツールとして提供するプラグイン",
+
+[37mUPDATE[39m plugins/pecot-tools/.mcp.json
+
+          "-y",
+[31m-         "@pecot/tools-mcp@6.0.0"[39m
+[32m+         "@pecot/tools-mcp@6.0.1"[39m
+        ]
+
+
+[7m[1m[90m NX [39m[22m[27m  Staging changed files with git
+
+Staging files in git with the following command:
+git add plugins/pecot-tools/.claude-plugin/plugin.json plugins/pecot-tools/.mcp.json

@@ -1,0 +1,1 @@
+{"id":"8742d4d876525d782afa091a4018875b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: HOOK_COMMAND と設定 設定で無効にしたとき、許可せず何も出力しない","name":"設定で無効にしたとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"107671096ed96557b6a8a6b011ed0fa0"}}

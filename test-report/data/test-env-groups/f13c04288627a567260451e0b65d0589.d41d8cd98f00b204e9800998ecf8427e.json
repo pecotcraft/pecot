@@ -1,0 +1,1 @@
+{"id":"f13c04288627a567260451e0b65d0589.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_takes_the_pr_results_as_the_base_of_a_partial_queue_run","name":"マージキューが一部の Scenario だけを実行し、PR の run がすべてを実行していると、PR の run の結果を土台にする","status":"passed","testResultsByEnv":{"default":"0cd75a028826b51b27ddbf559db1cc65"}}

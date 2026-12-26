@@ -1,0 +1,1 @@
+{"id":"b8290ffd61b57ed65b4445d8dd94bf0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_list_test_lanes#test_stack_outside_lane_remains_when_nx_selects_main_side","name":"積モードで nx が main の変更でテストスイートを選ぶと、PR が .feature を 1 つ変更しただけでも出力する","status":"passed","testResultsByEnv":{"default":"2992b462bb4f29c519de18d3fee8f1a3"}}

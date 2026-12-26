@@ -1,0 +1,1 @@
+{"id":"084d3066d75d1afd8a60e583615c908e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-external-interface.feature#取得したファイルの sha256 が定義と違うと、一覧を作成せずに終了する","name":"取得したファイルの sha256 が定義と違うと、一覧を作成せずに終了する","status":"passed","testResultsByEnv":{"default":"11a17e84c05337f72ce73adea086692e"}}

@@ -1,0 +1,1 @@
+{"id":"3676f30bf03cd0edcf55d320f2b9d78b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-tools.test.ts#file_validate validator が無いと、検証しなかったことと 復旧の案内を返す","name":"validator が無いと、検証しなかったことと 復旧の案内を返す","status":"passed","testResultsByEnv":{"default":"26d7ab52500fd50e3872072496fcba5f"}}

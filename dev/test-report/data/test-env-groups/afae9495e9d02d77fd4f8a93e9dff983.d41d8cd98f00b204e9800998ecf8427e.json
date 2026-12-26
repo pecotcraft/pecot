@@ -1,0 +1,1 @@
+{"id":"afae9495e9d02d77fd4f8a93e9dff983.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-start-features.test.ts#session-start のロジックスクリプト git-sync.sh uvx が PATH に無くても、pull して同期した旨を出す","name":"uvx が PATH に無くても、pull して同期した旨を出す","status":"passed","testResultsByEnv":{"default":"3b0472bdf9d40a244f4a89d80780e88b"}}

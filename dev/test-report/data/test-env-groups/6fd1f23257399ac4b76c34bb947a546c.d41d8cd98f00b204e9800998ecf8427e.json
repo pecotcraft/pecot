@@ -1,0 +1,1 @@
+{"id":"6fd1f23257399ac4b76c34bb947a546c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#プラグインのルートの scripts が package manager を呼ぶと、静的確認が落ちる","name":"プラグインのルートの scripts が package manager を呼ぶと、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"2aa39f92ef3434b6ad3d07edf4453f78"}}

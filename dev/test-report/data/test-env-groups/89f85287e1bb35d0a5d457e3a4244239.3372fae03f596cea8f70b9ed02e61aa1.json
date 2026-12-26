@@ -1,0 +1,1 @@
+{"id":"89f85287e1bb35d0a5d457e3a4244239.3372fae03f596cea8f70b9ed02e61aa1","fullName":"libs.ci.tests.test_pages_store#test_report_check_needs_index","name":"release のレポートの tar に `index.html` が存在しないと、存在しない旨を指摘する","status":"passed","testResultsByEnv":{"default":"41dfed23b9b14d865cc17f0c0105399d"}}

@@ -1,0 +1,1 @@
+{"id":"6c864b2802ed85763317123062764e55.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#旧版が本文から読めないときは from を null にする","name":"旧版が本文から読めないときは from を null にする","status":"passed","testResultsByEnv":{"default":"b3d9f8bc7d5bda3dc9f4be2e35f403ec"}}

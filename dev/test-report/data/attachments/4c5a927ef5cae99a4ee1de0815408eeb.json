@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "tag not found in the theme source file:///home/vscode/.cache/pecot/scenario-runs/20261226T174744-3525e646/theme.git: v9.9.9 (fix: check the tag name; branch names are not accepted)\nfatal: couldn't find remote ref refs/tags/v9.9.9"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-tag\",\"detail\":\"tag not found in the theme source file:///home/vscode/.cache/pecot/scenario-runs/20261226T174744-3525e646/theme.git: v9.9.9 (fix: check the tag name; branch names are not accepted)\\nfatal: couldn't find remote ref refs/tags/v9.9.9\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-tag",
+    "detail": "tag not found in the theme source file:///home/vscode/.cache/pecot/scenario-runs/20261226T174744-3525e646/theme.git: v9.9.9 (fix: check the tag name; branch names are not accepted)\nfatal: couldn't find remote ref refs/tags/v9.9.9"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"830c6193df951100f41152849d767cd6.9040188b0b7757c290238ac36c7a208f","fullName":"libs.ci.tests.test_pytest_lanes#test_lane_declares_narrow_inputs","name":"libs/ci:test-nx-cache は、広い入力を使わず、必要な入力だけを宣言する","status":"passed","testResultsByEnv":{"default":"c9a62be2cadde4531c58d7b85b9cc1c5"}}

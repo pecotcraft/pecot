@@ -1,0 +1,1 @@
+{"id":"ed398a71dcf03b6a528270552f91b6d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/entry-point-library-references.test.ts#hooks のスクリプトの参照先 参照の実在とトークン会計 src/session-start/git-sync.sh が読むテンプレはすべて実在する","name":"src/session-start/git-sync.sh が読むテンプレはすべて実在する","status":"passed","testResultsByEnv":{"default":"edd6f986ddf047a0c857ee6d96dfb891"}}

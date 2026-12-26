@@ -1,0 +1,1 @@
+{"id":"26312b40daefda3928f3b92614d8d18e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#取り消された実行のリポジトリを削除し、実行中の実行のリポジトリは残す","name":"取り消された実行のリポジトリを削除し、実行中の実行のリポジトリは残す","status":"passed","testResultsByEnv":{"default":"94cf66d8c773e9a5e99ddc98dba572ba"}}

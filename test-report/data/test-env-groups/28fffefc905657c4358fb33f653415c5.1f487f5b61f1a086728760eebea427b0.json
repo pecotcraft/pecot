@@ -1,0 +1,1 @@
+{"id":"28fffefc905657c4358fb33f653415c5.1f487f5b61f1a086728760eebea427b0","fullName":".githooks.tests.test_check_project_layout#test_misplaced_project_json_blocks","name":"plugins/p/cli/project.json の project.json を追跡していると、パスを出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"2f9701f83d87bcf30d98705f7879fec8"}}

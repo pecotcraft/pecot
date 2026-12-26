@@ -1,0 +1,1 @@
+{"id":"44929319686c6cce4e89238be61047d0.960f50b8278ae0923395c2ba739bb50c","fullName":"libs.ci.tests.test_report_generate#test_bad_sources_stop_with_a_message","name":"材料の形式が twice のとき、メッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"fdbefc4f068e334213db08a3c400270b"}}

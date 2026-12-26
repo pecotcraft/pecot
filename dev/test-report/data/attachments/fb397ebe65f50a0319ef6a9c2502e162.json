@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: /tmp/pecot-common-Fp5lvL/missing\n  call session_show with directory: <absolute path of the target Git repository>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: /tmp/pecot-common-Fp5lvL/missing\\n  call session_show with directory: <absolute path of the target Git repository>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: /tmp/pecot-common-Fp5lvL/missing\n  call session_show with directory: <absolute path of the target Git repository>"
+  },
+  "isError": true
+}

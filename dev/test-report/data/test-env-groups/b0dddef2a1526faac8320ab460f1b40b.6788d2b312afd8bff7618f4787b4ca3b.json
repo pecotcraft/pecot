@@ -1,0 +1,1 @@
+{"id":"b0dddef2a1526faac8320ab460f1b40b.6788d2b312afd8bff7618f4787b4ca3b","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#repo を指定すると、一覧を返さずに入力の誤りになる","name":"repo を指定すると、一覧を返さずに入力の誤りになる","status":"passed","testResultsByEnv":{"default":"64a220546dc32106f168ad77ecda107d"}}

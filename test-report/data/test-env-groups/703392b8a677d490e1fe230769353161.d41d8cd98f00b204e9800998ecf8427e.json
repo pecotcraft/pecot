@@ -1,0 +1,1 @@
+{"id":"703392b8a677d490e1fe230769353161.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#Waits for merge に前提の Issue を記載すると、その PR がレビュー中でも、マージされるまで作業を開始できない","name":"Waits for merge に前提の Issue を記載すると、その PR がレビュー中でも、マージされるまで作業を開始できない","status":"passed","testResultsByEnv":{"default":"066c0339926f7e72c28f3583987a9894"}}

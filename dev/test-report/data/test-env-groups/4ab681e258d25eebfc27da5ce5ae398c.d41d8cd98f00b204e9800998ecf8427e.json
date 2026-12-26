@@ -1,0 +1,1 @@
+{"id":"4ab681e258d25eebfc27da5ce5ae398c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが GH_HOST=x gh pr create & echo y のとき、終了コード 1 で止める","name":"コマンドが GH_HOST=x gh pr create & echo y のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"d40e7cde5b4dba7b0e109b5621382191"}}

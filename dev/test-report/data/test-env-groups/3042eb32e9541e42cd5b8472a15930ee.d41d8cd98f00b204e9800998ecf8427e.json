@@ -1,0 +1,1 @@
+{"id":"3042eb32e9541e42cd5b8472a15930ee.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_verify#test_stored_dev_reads_the_record_of_its_kind","name":"定義書とレポートの記録が両方存在すると、指定した種類の記録を返す","status":"passed","testResultsByEnv":{"default":"2d9a5486542313ff5414c855f8e5f335"}}

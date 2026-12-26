@@ -1,0 +1,1 @@
+{"id":"600e3679008566588ad31c4f5f4e8b19.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#サーバが SIGTERM で終了しても、標準出力は JSON-RPC のメッセージだけになる","name":"サーバが SIGTERM で終了しても、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"ea60f293fe3cedd2815fb2933452c472"}}

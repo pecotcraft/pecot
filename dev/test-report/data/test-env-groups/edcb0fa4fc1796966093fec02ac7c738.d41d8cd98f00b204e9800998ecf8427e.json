@@ -1,0 +1,1 @@
+{"id":"edcb0fa4fc1796966093fec02ac7c738.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_unwritable_store_is_500_not_409","name":"ストアに書き込めないと、PUT は 409 ではなく 500 を返す","status":"passed","testResultsByEnv":{"default":"a885f3599f891f7f4c827d16373960e4"}}

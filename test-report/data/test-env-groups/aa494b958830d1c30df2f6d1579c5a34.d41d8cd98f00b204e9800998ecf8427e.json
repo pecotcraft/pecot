@@ -1,0 +1,1 @@
+{"id":"aa494b958830d1c30df2f6d1579c5a34.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_side_check_rejects_broken_internal_links","name":"側の中のリンクの先が存在しない場合は、リンクごとに指摘する","status":"passed","testResultsByEnv":{"default":"03d661831b55fee7ad585f0ab01332fd"}}

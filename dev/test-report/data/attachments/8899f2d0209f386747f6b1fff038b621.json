@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: succeeded (/home/vscode/.cache/pecot/scenario-runs/20261226T174825-0358d20d/work/talk); 12 files linted"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.done\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174825-0358d20d/work/talk\",\"outcome\":\"clean\",\"lintedFileCount\":12,\"errorCount\":0,\"warningCount\":0,\"violations\":[],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.done",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174825-0358d20d/work/talk",
+    "outcome": "clean",
+    "lintedFileCount": 12,
+    "errorCount": 0,
+    "warningCount": 0,
+    "violations": [],
+    "skippedSymlinkDirectories": []
+  }
+}

@@ -1,0 +1,1 @@
+error: plugins/sample/tests/sample.bats:5: case: missing Then step (see "Given・When・Then" in .claude/rules/test-steps.md)

@@ -1,0 +1,1 @@
+{"id":"87e02d1866121a34cd95a970ecf3731d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#PDF の印刷に失敗すると、SVG を作成し、以前の PDF を削除して警告を返す","name":"PDF の印刷に失敗すると、SVG を作成し、以前の PDF を削除して警告を返す","status":"passed","testResultsByEnv":{"default":"9f6a06b70a8e1e55db8297f4ab05d052"}}

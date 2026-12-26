@@ -1,0 +1,1 @@
+{"id":"0dea49e796e4ab5be0478255fee71927.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_scheduler_trust_source_arn_is_the_schedule_group","name":"Scheduler ロールの信頼ポリシーは、aws:SourceArn にスケジュールグループの ARN を指定する","status":"passed","testResultsByEnv":{"default":"4abd63df304574bbde39c56d726b8c5b"}}

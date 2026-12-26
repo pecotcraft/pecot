@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /home/vscode/.cache/pecot/scenario-runs/20261226T174235-b515fdbd/work/flow.drawio.html"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174235-b515fdbd/work/flow.drawio.html\",\"png\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174235-b515fdbd/work/flow.drawio.png\",\"pngFailed\":false,\"theme\":{\"source\":\"default\",\"fonts\":{\"body\":[\"sans-serif\"]}}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20261226T174235-b515fdbd/work/flow.drawio.html",
+    "png": "/home/vscode/.cache/pecot/scenario-runs/20261226T174235-b515fdbd/work/flow.drawio.png",
+    "pngFailed": false,
+    "theme": {
+      "source": "default",
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ]
+      }
+    }
+  }
+}

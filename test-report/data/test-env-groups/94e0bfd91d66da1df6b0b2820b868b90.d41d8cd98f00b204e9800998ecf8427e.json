@@ -1,0 +1,1 @@
+{"id":"94e0bfd91d66da1df6b0b2820b868b90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git log --no-merges のとき、何も出力せず通す","name":"有効にしてコマンドが git log --no-merges のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"d57c26c54facb13d9bdfdfe98b07d532"}}

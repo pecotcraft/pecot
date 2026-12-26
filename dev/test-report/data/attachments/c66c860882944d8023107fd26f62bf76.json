@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "max_items": 1000,
+    "starting_token": "eyJOZXh0VG9rZW4iOiAiMTAwMCJ9"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_list_queues succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueueUrls\":[\"https://sqs.ap-northeast-1.amazonaws.com/123456789012/queue-1001\"]}"
+      }
+    ],
+    "structuredContent": {
+      "QueueUrls": [
+        "https://sqs.ap-northeast-1.amazonaws.com/123456789012/queue-1001"
+      ]
+    }
+  }
+}

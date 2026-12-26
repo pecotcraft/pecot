@@ -1,0 +1,1 @@
+{"id":"1023203050774a66108fa796067c9ada.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_step_gate#test_scenario_rule_names_tests_missing_kinds","name":"passed のテストに Given・When・Then の step が欠けると、欠けた種類を添えて出力する","status":"passed","testResultsByEnv":{"default":"89643914510ec8de0bb73864fc474f7a"}}

@@ -1,0 +1,1 @@
+{"id":"06fb3afc3cea84be683a782bbfcb9357.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools のリリースで、脆弱性の情報を取得する npm のレジストリに接続できないと、リリースが失敗する","name":"pecot-tools のリリースで、脆弱性の情報を取得する npm のレジストリに接続できないと、リリースが失敗する","status":"passed","testResultsByEnv":{"default":"523a8c320a768d3cf2d1a32907f308ef"}}

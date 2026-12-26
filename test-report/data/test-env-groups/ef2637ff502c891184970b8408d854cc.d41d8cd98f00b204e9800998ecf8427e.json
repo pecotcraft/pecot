@@ -1,0 +1,1 @@
+{"id":"ef2637ff502c891184970b8408d854cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml Edit と Write を拒否し、Bash は PR を読み取る gh のコマンドだけを許可する","name":"Edit と Write を拒否し、Bash は PR を読み取る gh のコマンドだけを許可する","status":"passed","testResultsByEnv":{"default":"d164a721a7ba0d30347d2777265c1928"}}

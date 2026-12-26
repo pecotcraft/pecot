@@ -1,0 +1,1 @@
+{"id":"83f7fc49ee45fe2c5fbac5793abd1cf3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksStateOf check run が実行中 と、状態を PENDING にまとめる","name":"check run が実行中 と、状態を PENDING にまとめる","status":"passed","testResultsByEnv":{"default":"b18d02bf5257825516f5f8504c44c6b9"}}

@@ -1,0 +1,1 @@
+{"id":"96b5063077b84426cac57eb34fac9eb5.971a2126bbca414658446f45c9e16264","fullName":"libs.ci.tests.test_pages_provenance#test_run_kind_follows_the_workflow_path","name":"run の path が .github/workflows/ci.yml のとき、種類は None になる","status":"passed","testResultsByEnv":{"default":"cf368603f7eef6b95a872de64c48dd0e"}}

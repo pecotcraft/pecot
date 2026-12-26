@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-LOGS-DESCRIBE-LOG-STREAMS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_logs_describe_log_streams
+
+List log streams
+================================
+
+.. iface-defs:: pecot-tools PT-AWS-LOGS-DESCRIBE-LOG-STREAMS

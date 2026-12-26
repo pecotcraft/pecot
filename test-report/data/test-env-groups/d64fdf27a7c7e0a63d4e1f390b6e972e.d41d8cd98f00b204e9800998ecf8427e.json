@@ -1,0 +1,1 @@
+{"id":"d64fdf27a7c7e0a63d4e1f390b6e972e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/tool-names.test.ts#本文のツール名 w-pr の allowed-tools は、PR のチェックと、プロジェクトとセッションのツールを許す","name":"w-pr の allowed-tools は、PR のチェックと、プロジェクトとセッションのツールを許す","status":"passed","testResultsByEnv":{"default":"3c63a5c97cea7890bc5e8e4fb4b5c118"}}

@@ -1,0 +1,1 @@
+{"id":"cef5e88a3df82c933ace78de93dd6be3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#action の `dist` が変更された PR に pecot-actions の version plan が無いと、失敗する","name":"action の `dist` が変更された PR に pecot-actions の version plan が無いと、失敗する","status":"passed","testResultsByEnv":{"default":"fc6fe74c8483f2459dde51c1439201d9"}}

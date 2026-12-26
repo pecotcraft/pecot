@@ -1,0 +1,1 @@
+{"id":"092d070d015e2bf4d41f324a582fc90f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子の PR の読み取りの結果を指定しないと、指定するように warnings で案内する","name":"子の PR の読み取りの結果を指定しないと、指定するように warnings で案内する","status":"passed","testResultsByEnv":{"default":"a55ebfee852d62ef6c5a95cd13ec7731"}}

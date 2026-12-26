@@ -1,0 +1,4 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-35cae389/features/plugins/alpha/features/a.feature:3: requirement id must be @req-a-<number> (see "書き方" in .claude/rules/test-features.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-35cae389/features/plugins/alpha/features/a.feature:15: requirement id must be @req-a-<number> (see "書き方" in .claude/rules/test-features.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-35cae389/features/plugins/alpha/features/a.feature:27: requirement id must be @req-a-<number> (see "書き方" in .claude/rules/test-features.md)
+error: /home/vscode/.cache/pecot/scenario-runs/features-35cae389/features/plugins/alpha/features/a.feature:39: requirement id must be @req-a-<number> (see "書き方" in .claude/rules/test-features.md)

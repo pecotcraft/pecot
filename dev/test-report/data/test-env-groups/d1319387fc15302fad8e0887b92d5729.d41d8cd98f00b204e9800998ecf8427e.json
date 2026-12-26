@@ -1,0 +1,1 @@
+{"id":"d1319387fc15302fad8e0887b92d5729.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-information-security.feature#token を受け取った action は、その値を、ログで隠す値として GitHub に登録する","name":"token を受け取った action は、その値を、ログで隠す値として GitHub に登録する","status":"passed","testResultsByEnv":{"default":"951babe054647e5ce21c933b4341776d"}}

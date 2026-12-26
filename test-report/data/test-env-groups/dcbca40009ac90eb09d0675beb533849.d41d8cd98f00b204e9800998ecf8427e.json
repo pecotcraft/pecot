@@ -1,0 +1,1 @@
+{"id":"dcbca40009ac90eb09d0675beb533849.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures --project 実行する Scenario が無いときは、cucumber-js を起動せずに 0 を返す","name":"実行する Scenario が無いときは、cucumber-js を起動せずに 0 を返す","status":"passed","testResultsByEnv":{"default":"d0d2ce727f11267cde195f19cb45a284"}}

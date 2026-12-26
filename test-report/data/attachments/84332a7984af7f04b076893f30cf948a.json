@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "テーマの取得を中断しました"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"unknown\",\"detail\":\"テーマの取得を中断しました\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "unknown",
+    "detail": "テーマの取得を中断しました"
+  },
+  "isError": true
+}

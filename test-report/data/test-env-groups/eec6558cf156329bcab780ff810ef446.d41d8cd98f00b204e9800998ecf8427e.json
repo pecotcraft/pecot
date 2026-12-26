@@ -1,0 +1,1 @@
+{"id":"eec6558cf156329bcab780ff810ef446.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sync_playwright_deps#test_lock_ignores_other_playwright_packages","name":"lock に playwright-core などの行が存在しても、版として数えない","status":"passed","testResultsByEnv":{"default":"0132d220bb6a9bdab32045ee8f584668"}}

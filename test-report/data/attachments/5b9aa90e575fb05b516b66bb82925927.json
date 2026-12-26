@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"readinessChanges\":[],\"restack\":[],\"warnings\":[\"cannot read the repository from the remote URL; skipped local cleanup\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "readinessChanges": [],
+    "restack": [],
+    "warnings": [
+      "cannot read the repository from the remote URL; skipped local cleanup"
+    ]
+  }
+}

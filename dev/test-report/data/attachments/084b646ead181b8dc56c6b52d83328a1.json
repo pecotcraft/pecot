@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "queue_name_prefix": "pecot-ci-aws-reader-",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_list_queues succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueueUrls\":[\"https://sqs.ap-southeast-2.amazonaws.com/821147165936/pecot-ci-aws-reader-queue\"]}"
+      }
+    ],
+    "structuredContent": {
+      "QueueUrls": [
+        "https://sqs.ap-southeast-2.amazonaws.com/821147165936/pecot-ci-aws-reader-queue"
+      ]
+    }
+  }
+}

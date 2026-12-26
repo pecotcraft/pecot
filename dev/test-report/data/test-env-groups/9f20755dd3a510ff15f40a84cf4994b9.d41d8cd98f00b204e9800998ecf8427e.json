@@ -1,0 +1,1 @@
+{"id":"9f20755dd3a510ff15f40a84cf4994b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#着手できる Issue が Blocked の列に、前提を待つ Issue が Ready の列にあると、2 件と案内を返す","name":"着手できる Issue が Blocked の列に、前提を待つ Issue が Ready の列にあると、2 件と案内を返す","status":"passed","testResultsByEnv":{"default":"547d754ec40c5c446c2fb526094febc7"}}

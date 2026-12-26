@@ -1,0 +1,1 @@
+{"id":"e1ae57c24908d600124ae33d03097db0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#書き込みの権限が無くて project_dir を作成できないと、別の場所の指定を案内する","name":"書き込みの権限が無くて project_dir を作成できないと、別の場所の指定を案内する","status":"passed","testResultsByEnv":{"default":"42ae6528bac534024551a38f55963a25"}}

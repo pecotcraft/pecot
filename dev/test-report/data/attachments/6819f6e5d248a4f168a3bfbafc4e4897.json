@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "dev"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Device authorization started. Open verificationUrl in a browser and enter userCode. After approval, check completion with aws_sso_login_status."
+      },
+      {
+        "type": "text",
+        "text": "{\"verificationUrl\":\"https://example.awsapps.com/start/#/device\",\"userCode\":\"ABCD-EFGH\",\"state\":\"pending\",\"profile\":\"dev\"}"
+      }
+    ],
+    "structuredContent": {
+      "verificationUrl": "https://example.awsapps.com/start/#/device",
+      "userCode": "ABCD-EFGH",
+      "state": "pending",
+      "profile": "dev"
+    }
+  }
+}

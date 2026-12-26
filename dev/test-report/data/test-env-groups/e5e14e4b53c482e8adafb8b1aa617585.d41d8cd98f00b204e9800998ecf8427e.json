@@ -1,0 +1,1 @@
+{"id":"e5e14e4b53c482e8adafb8b1aa617585.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_cli_fails_when_unit_has_no_release_group","name":"CLI は、単位のリリースのグループが nx.json に存在しないと、終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"fe2a4d7a877e2d7a65ccedc7d11e7cd0"}}

@@ -1,0 +1,1 @@
+{"id":"6a65f3ea93b7502fd0bc84dc623c192a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_failure_records_tasks_without_summary_line","name":"テストが失敗した場合は、終了コード 1 のまま task の行を記録し、合計の行は表示しない","status":"passed","testResultsByEnv":{"default":"12684b7518d6ea4fcdd2dfe2eb254fb9"}}

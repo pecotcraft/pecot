@@ -1,0 +1,1 @@
+{"id":"e6bebccd4799c0a0395062faee86010c.3ac8e8669be8e3c8fe8ce42644d67bdf","fullName":"libs.ci.tests.test_pages_provenance#test_path_head_repository_and_conclusion_must_match","name":"push の run は、path・head のリポジトリ・結論のいずれかが条件に合わないと、{'conclusion': 'failure'} の場合に破棄する","status":"passed","testResultsByEnv":{"default":"c5f30336e10cd8c1d35b598832f8e3f3"}}

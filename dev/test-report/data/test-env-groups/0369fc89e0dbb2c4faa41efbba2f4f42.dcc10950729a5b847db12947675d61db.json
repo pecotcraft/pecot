@@ -1,0 +1,1 @@
+{"id":"0369fc89e0dbb2c4faa41efbba2f4f42.dcc10950729a5b847db12947675d61db","fullName":".githooks.tests.test_pre_commit_config_wiring#test_nx_env_inputs_runs_when_env_scan_inputs_change","name":"plugins/pecot-visual/cli/bin/run-lint.sh を変更すると、nx-env-inputs が起動する","status":"passed","testResultsByEnv":{"default":"4a27a2da46dd919188442a060233859e"}}

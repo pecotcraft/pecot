@@ -1,0 +1,1 @@
+{"id":"0c32886a38473818c25072a334ec607c.f69c8fffe44d60ec4a93357f976982d6","fullName":"libs.ci.tests.test_pages_verify#test_stored_dev_reads_pecot_store_json_on_pages_store","name":"pages-store の `.pecot-store.json` の run_id が 55 のとき、定義書の開発版の記録を読み取る","status":"passed","testResultsByEnv":{"default":"757d30d14b4fd190d928c7cfec57923c"}}

@@ -1,0 +1,1 @@
+{"id":"0920633cd9bdb718411b33ac75f93565.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_report_uploads_history_only_for_release","name":"リリース版では、レポートを作った後の履歴を、1 日だけ別の artifact に上げる","status":"passed","testResultsByEnv":{"default":"2d4b85ecd92f0220448dc19ec4e58f36"}}

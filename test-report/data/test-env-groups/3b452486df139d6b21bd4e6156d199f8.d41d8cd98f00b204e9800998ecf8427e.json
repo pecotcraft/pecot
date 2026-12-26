@@ -1,0 +1,1 @@
+{"id":"3b452486df139d6b21bd4e6156d199f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksStateOf 完了した check run の結論が failure と、状態を FAILURE にまとめる","name":"完了した check run の結論が failure と、状態を FAILURE にまとめる","status":"passed","testResultsByEnv":{"default":"948a66b2f4b754893082b93f84b23618"}}

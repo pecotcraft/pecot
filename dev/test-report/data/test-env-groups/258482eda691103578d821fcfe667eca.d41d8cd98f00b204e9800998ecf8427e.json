@@ -1,0 +1,1 @@
+{"id":"258482eda691103578d821fcfe667eca.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_ci_mode_failure_reports_only_the_failed_task_chunk","name":"CI のモードで失敗した場合は、失敗した task の塊だけを標準エラー出力に表示する","status":"passed","testResultsByEnv":{"default":"f5125f478d44d94c47fc15f610334437"}}

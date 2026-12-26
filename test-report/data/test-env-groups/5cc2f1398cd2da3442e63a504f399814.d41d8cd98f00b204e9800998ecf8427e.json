@@ -1,0 +1,1 @@
+{"id":"5cc2f1398cd2da3442e63a504f399814.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxToolCall owner が無い への書き込みは、呼ぶ前に例外を投げる","name":"owner が無い への書き込みは、呼ぶ前に例外を投げる","status":"passed","testResultsByEnv":{"default":"533279b6c946e79052e01cfd3efbe14f"}}

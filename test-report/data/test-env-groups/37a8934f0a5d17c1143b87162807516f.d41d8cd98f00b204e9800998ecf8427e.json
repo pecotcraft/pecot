@@ -1,0 +1,1 @@
+{"id":"37a8934f0a5d17c1143b87162807516f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_upload_dir_holds_only_used_artifacts","name":"upload 用の場所には、`nx-used.txt` に書かれた hash の成果物だけをコピーし、hash は英数字だけを受け付ける","status":"passed","testResultsByEnv":{"default":"74f48a01470ed4ab1a943c4e0bb4abca"}}

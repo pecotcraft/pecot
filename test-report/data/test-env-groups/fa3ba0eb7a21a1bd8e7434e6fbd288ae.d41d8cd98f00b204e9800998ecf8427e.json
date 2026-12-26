@@ -1,0 +1,1 @@
+{"id":"fa3ba0eb7a21a1bd8e7434e6fbd288ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親の PR が squash で開発ブランチにマージされていると、親の commit を除いて、開発ブランチへスタックし直す","name":"親の PR が squash で開発ブランチにマージされていると、親の commit を除いて、開発ブランチへスタックし直す","status":"passed","testResultsByEnv":{"default":"2ff2abaf9d56b92d5238d09419cfd209"}}

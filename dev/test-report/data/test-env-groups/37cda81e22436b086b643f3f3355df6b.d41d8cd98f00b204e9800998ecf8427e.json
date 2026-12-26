@@ -1,0 +1,1 @@
+{"id":"37cda81e22436b086b643f3f3355df6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_finish_fails_without_done_marker","name":"完了の印がない場合は、検証が完了していないと Summary に書き、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"2b881532a95f7734d1ef239841049dc9"}}

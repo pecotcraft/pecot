@@ -1,0 +1,10 @@
+:iface-id: SM-ONE
+:iface-plugin: sample
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/one-run
+
+one run
+==============
+
+.. iface-defs:: sample SM-ONE

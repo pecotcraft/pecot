@@ -1,0 +1,1 @@
+{"id":"a7c75c92c5b1b9158f9d2390a03c1be2.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_project_layout#test_exempt_prefixes_pass","name":"名前を変更しない場所の scripts と lib は、対象にしない","status":"passed","testResultsByEnv":{"default":"2a94a03332db2cc26f57ffa9907f8b04"}}

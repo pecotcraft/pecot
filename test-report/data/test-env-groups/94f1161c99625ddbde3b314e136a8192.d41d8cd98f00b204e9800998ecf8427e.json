@@ -1,0 +1,1 @@
+{"id":"94f1161c99625ddbde3b314e136a8192.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/npm-cache-opt-in.bats#opt-in を設定せずに publish の dry-run を動かすと、使い捨てのキャッシュで依存を解決する","name":"opt-in を設定せずに publish の dry-run を動かすと、使い捨てのキャッシュで依存を解決する","status":"passed","testResultsByEnv":{"default":"b6570d2b29d41a4b63bff365cb6f595b"}}

@@ -1,0 +1,12 @@
+slide_convert: waiting in queue
+slide_convert: installing runtime dependencies (@slidev/cli, dom-to-pptx, etc.; about 680 MB)
+slide_convert: running
+slide_convert: downloading Chromium
+slide_convert: running
+slide_convert: running slidev build
+slide_convert: scanning slides
+slide_convert: converting 0/3 (0%)
+slide_convert: converting 1/3 (33%)
+slide_convert: converting 2/3 (66%)
+slide_convert: converting 3/3 (100%)
+slide_convert: merging PPTX

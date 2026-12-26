@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: base branch must be feat/demo/10 while its PR #11 is open (given: main)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\"base branch must be feat/demo/10 while its PR #11 is open (given: main)\",\"candidates\":[\"feat/demo/10\"]}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": "base branch must be feat/demo/10 while its PR #11 is open (given: main)",
+        "candidates": [
+          "feat/demo/10"
+        ]
+      }
+    ]
+  }
+}

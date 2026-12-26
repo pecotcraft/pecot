@@ -1,0 +1,1 @@
+{"id":"446bfa4425092f530515bff5eb05cb97.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_publishes_image_before_push_without_blocking_it","name":"dependabot-commit.yml は、push の前にイメージを公開し、公開に失敗しても止めない","status":"passed","testResultsByEnv":{"default":"4aca526f5ae51b495fa2d29901be7888"}}

@@ -1,0 +1,1 @@
+{"id":"7b238665e954876906755b4704f09057.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/directives.test.ts#textlint-disable のコメント .py の # のコメント で範囲を無効にすると、その外の指摘だけを返す","name":".py の # のコメント で範囲を無効にすると、その外の指摘だけを返す","status":"passed","testResultsByEnv":{"default":"71cb35e7021e179f1242709e08161565"}}

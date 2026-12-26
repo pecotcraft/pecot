@@ -1,0 +1,1 @@
+{"id":"850565e0cc2950932c355171e689ea86.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#`sync-templates` に定義の無い引数を指定すると、使い方を表示して終了コード 2 で終了する","name":"`sync-templates` に定義の無い引数を指定すると、使い方を表示して終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"9c8d3f7d847b991311be7b22181f0298"}}

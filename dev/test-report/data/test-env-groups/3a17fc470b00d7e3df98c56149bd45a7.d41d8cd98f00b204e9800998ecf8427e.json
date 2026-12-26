@@ -1,0 +1,1 @@
+{"id":"3a17fc470b00d7e3df98c56149bd45a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git merge --no-verify-signatures のとき、何も出力せず通す","name":"有効にしてコマンドが git merge --no-verify-signatures のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"e69cc4f53386369eaac13056886254bc"}}

@@ -1,0 +1,8 @@
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:40309)
+==> 永続層の依存を監査 (registry http://127.0.0.1:40309)
+配布ツリー: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 bd5edab7b98012c6a6762ec4f43b8ffe3db68fbbbfc2eff069a34355286ddac9
+永続層: 3 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 1 件 / 指紋 146db406a24874cc49fe119b41992374ded87e5b253d8218ee08297dac90ce29
+registry http://127.0.0.1:40309
+配布ツリーの例外未適用: GHSA-w3rx-r6r6-pgpr image-size
+永続層の例外適用: GHSA-w3rx-r6r6-pgpr image-size (high)

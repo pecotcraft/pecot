@@ -1,0 +1,1 @@
+{"id":"e806d30bb1542769402a1acc4dcccff0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval mock の github を渡さないときは、子の PATH と EVAL_GH_MOCKS を変えない","name":"mock の github を渡さないときは、子の PATH と EVAL_GH_MOCKS を変えない","status":"passed","testResultsByEnv":{"default":"7b43c1a4188097507d71e25a6814a9f9"}}

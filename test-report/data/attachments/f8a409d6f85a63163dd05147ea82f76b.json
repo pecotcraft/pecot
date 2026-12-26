@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: stopped (/home/vscode/.cache/pecot/scenario-runs/20261226T174518-b059132f/work/talk)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.stopped\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174518-b059132f/work/talk\",\"stopped\":true,\"port\":41835}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.stopped",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174518-b059132f/work/talk",
+    "stopped": true,
+    "port": 41835
+  }
+}

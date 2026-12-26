@@ -1,0 +1,1 @@
+{"id":"8c06cb0b7d8f54b42552183abfd2d1a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait head の commit を読めない PR を ci で待つと、outcome に NO_CHECKS を返す","name":"head の commit を読めない PR を ci で待つと、outcome に NO_CHECKS を返す","status":"passed","testResultsByEnv":{"default":"064d61f0f139b60ba18bce05f1bf2048"}}

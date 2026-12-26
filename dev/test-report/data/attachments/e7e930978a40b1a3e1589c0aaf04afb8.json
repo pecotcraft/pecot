@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20261226T174830-7f12dd53/work/talk); 1 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174830-7f12dd53/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":1,\"warningCount\":0,\"violations\":[{\"file\":\"pages/sales.md\",\"line\":3,\"column\":0,\"rule\":\"slidev-pages-lint/valid-frontmatter\",\"message\":\"cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \\\": \\\" in quotes, such as heading: \\\"A: B\\\")\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174830-7f12dd53/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 1,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/sales.md",
+        "line": 3,
+        "column": 0,
+        "rule": "slidev-pages-lint/valid-frontmatter",
+        "message": "cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \": \" in quotes, such as heading: \"A: B\")"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"7ab9d4255c07065b72c00f6cc109202f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#registration に repository を指定すると、GitHub のリポの secret と variable に鍵が登録される","name":"registration に repository を指定すると、GitHub のリポの secret と variable に鍵が登録される","status":"passed","testResultsByEnv":{"default":"d2f3ed148536996de1b5cb56d8a5b78d"}}

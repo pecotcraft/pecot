@@ -1,0 +1,1 @@
+{"id":"9f176c8ecd7e4cc6a4f47744cac0ea06.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/branch-check.test.ts#branch_check の設定と入力の誤り 設定に開発ブランチが無いと、前提の PR の上にスタックできるかを決定できない","name":"設定に開発ブランチが無いと、前提の PR の上にスタックできるかを決定できない","status":"passed","testResultsByEnv":{"default":"e73ed9521dde1bcfc1c9401e79048e37"}}

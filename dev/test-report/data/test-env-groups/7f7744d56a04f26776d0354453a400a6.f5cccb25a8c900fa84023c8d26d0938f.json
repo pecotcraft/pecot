@@ -1,0 +1,1 @@
+{"id":"7f7744d56a04f26776d0354453a400a6.f5cccb25a8c900fa84023c8d26d0938f","fullName":"libs.ci.tests.test_github_ops_workflow_copy#test_every_action_is_pinned","name":"actions/workflows/pecot-github-ops.yml は pecot の action を呼び、ほかの action を 40 桁の SHA で固定する","status":"passed","testResultsByEnv":{"default":"a06c8793517605f05c27be1fcef3b90b"}}

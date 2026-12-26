@@ -1,0 +1,1 @@
+{"id":"91a27ea5822bdb58460a8f8b58aef75b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_run_attached_attaches_output","name":"run_attached で動かすと、コマンドと終了コードを名前にした stdout と stderr を添付し、run と同じ値を残す","status":"passed","testResultsByEnv":{"default":"1cd356648b0e974230c3aa732cf19241"}}

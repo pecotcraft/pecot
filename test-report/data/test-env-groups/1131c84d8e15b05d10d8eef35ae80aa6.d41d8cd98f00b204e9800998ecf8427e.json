@@ -1,0 +1,1 @@
+{"id":"1131c84d8e15b05d10d8eef35ae80aa6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:features/unique-titles.feature#同じ `describe` の中に同じ題のテストが 2 つあると、失敗して名前を表示する","name":"同じ `describe` の中に同じ題のテストが 2 つあると、失敗して名前を表示する","status":"passed","testResultsByEnv":{"default":"5730f22301214f841dbd20494f7c499f"}}

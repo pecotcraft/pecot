@@ -1,0 +1,15 @@
+[
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-coordinator:eval-records",
+  "pecot-tools:test-features",
+  "pecot-tools:test-features-aws",
+  "pecot-visual:eval-records",
+  "pecot-workflow:eval-records",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-features-github",
+  "scenario-runs:test-features",
+  "scenario-runs:test-lib"
+]

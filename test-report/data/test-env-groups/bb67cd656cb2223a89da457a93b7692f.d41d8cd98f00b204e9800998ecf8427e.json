@@ -1,0 +1,1 @@
+{"id":"bb67cd656cb2223a89da457a93b7692f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_cache_inputs_use_dash_without_sources","name":"取り込んだ `tested-tree.txt` と lock が存在しない場合は、キャッシュの入力に `-` を表示する","status":"passed","testResultsByEnv":{"default":"afbcda52b31a8de5271e1417219bbe17"}}

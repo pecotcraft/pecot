@@ -1,0 +1,1 @@
+{"id":"bf8f303570c99fb20d3dc1b15f9d8756.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-state-write-convention.test.ts#.pecot 書き込み規約 mkdir を直接含む .sh は、許可した 3 ファイルだけにする","name":"mkdir を直接含む .sh は、許可した 3 ファイルだけにする","status":"passed","testResultsByEnv":{"default":"580f24a0f9b0ac6f02ccce9341de5d0c"}}

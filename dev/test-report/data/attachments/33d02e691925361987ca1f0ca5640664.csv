@@ -1,0 +1,4 @@
+ツール,ツールが終了を待つ git のコマンド
+pr_restack,git fetch
+pr_check,git ls-remote
+session_finish,git pull

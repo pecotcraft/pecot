@@ -1,0 +1,1 @@
+{"id":"c99ac47b165852db14033a5c9de42cf8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/readiness-reads.test.ts#judgeFromReads 本文の Waits for merge の節に前提の行がある 場合は、前提の種類を merge にする","name":"本文の Waits for merge の節に前提の行がある 場合は、前提の種類を merge にする","status":"passed","testResultsByEnv":{"default":"67e5610b708e15a7916cd0cc3c9ea6e2"}}

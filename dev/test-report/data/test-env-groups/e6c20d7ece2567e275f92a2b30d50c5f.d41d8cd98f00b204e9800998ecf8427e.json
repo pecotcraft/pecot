@@ -1,0 +1,1 @@
+{"id":"e6c20d7ece2567e275f92a2b30d50c5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-project/tests/fs.test.ts#isInsideDirectory 中から外を指す symlink は、true と判定する","name":"中から外を指す symlink は、true と判定する","status":"passed","testResultsByEnv":{"default":"1ea3b36669899bc14fccce4a43713381"}}

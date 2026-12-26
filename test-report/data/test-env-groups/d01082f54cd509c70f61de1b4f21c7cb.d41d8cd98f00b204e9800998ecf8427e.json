@@ -1,0 +1,1 @@
+{"id":"d01082f54cd509c70f61de1b4f21c7cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_runs_partial_results_without_a_base_on_main","name":"一部の Scenario の結果の土台がどこにも無いと、一部の結果を使わず main で実行する","status":"passed","testResultsByEnv":{"default":"5b0216ffb077fd8365ad7cf5aa1346de"}}

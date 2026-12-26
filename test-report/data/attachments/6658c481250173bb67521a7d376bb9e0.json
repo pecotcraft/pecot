@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": "SELECT 1; DROP TABLE orders"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Multiple statements are not allowed. Specify a single statement with nothing after the ;"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"not-allowed\",\"detail\":\"Multiple statements are not allowed. Specify a single statement with nothing after the ;\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "not-allowed",
+      "detail": "Multiple statements are not allowed. Specify a single statement with nothing after the ;"
+    },
+    "isError": true
+  }
+}

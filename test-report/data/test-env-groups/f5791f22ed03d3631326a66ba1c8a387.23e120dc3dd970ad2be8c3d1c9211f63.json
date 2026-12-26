@@ -1,0 +1,1 @@
+{"id":"f5791f22ed03d3631326a66ba1c8a387.23e120dc3dd970ad2be8c3d1c9211f63","fullName":"libs.ci.tests.test_pytest_lanes#test_command_names_the_full_path_of_each_test","name":".githooks:test-hooks の command は、各テストを project の tests からのパスで指定する","status":"passed","testResultsByEnv":{"default":"53f95717d9f4ec08811e252fe56e6c46"}}

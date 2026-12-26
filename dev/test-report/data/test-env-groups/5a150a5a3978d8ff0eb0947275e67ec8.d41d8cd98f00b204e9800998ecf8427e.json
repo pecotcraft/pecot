@@ -1,0 +1,1 @@
+{"id":"5a150a5a3978d8ff0eb0947275e67ec8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:features/interface-spec-external-interface.feature#ソースに `libs/` のファイルを指定すると、そのファイルの環境変数も検査する","name":"ソースに `libs/` のファイルを指定すると、そのファイルの環境変数も検査する","status":"passed","testResultsByEnv":{"default":"f2c0df5f0e39bc1cb5ae417374633a95"}}

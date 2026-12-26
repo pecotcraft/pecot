@@ -1,0 +1,1 @@
+{"id":"146fbafc5bd36b9c1a1bff99df29300c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#github-ops の結果にインストールの権限が含まれない場合は、App の権限の項目が skipped になる","name":"github-ops の結果にインストールの権限が含まれない場合は、App の権限の項目が skipped になる","status":"passed","testResultsByEnv":{"default":"81ef6d7bd32c84e4b9cccef3fb3de93a"}}

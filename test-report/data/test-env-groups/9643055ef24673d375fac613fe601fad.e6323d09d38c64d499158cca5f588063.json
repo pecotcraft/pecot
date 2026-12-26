@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.e6323d09d38c64d499158cca5f588063","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".github/workflows/pecot-review.yml を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"c204cd89085155ae22dbc3242976bcdc"}}

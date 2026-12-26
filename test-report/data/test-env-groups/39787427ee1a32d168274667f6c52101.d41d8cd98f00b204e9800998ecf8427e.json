@@ -1,0 +1,1 @@
+{"id":"39787427ee1a32d168274667f6c52101.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/launch.test.ts#launchChromium Chrome を起動できる場合は、Chrome を headless で起動する","name":"Chrome を起動できる場合は、Chrome を headless で起動する","status":"passed","testResultsByEnv":{"default":"7186a4ed05ad9a5ba660b27e4d8642ab"}}

@@ -1,0 +1,1 @@
+{"id":"22047bc85e61acfe33019ebe65b44d9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation 実行が ok が false の結果を出すと、失敗の種類と文を含む operation-failed を返す","name":"実行が ok が false の結果を出すと、失敗の種類と文を含む operation-failed を返す","status":"passed","testResultsByEnv":{"default":"0a5f4f6169f72d1aee6467f1e383d418"}}

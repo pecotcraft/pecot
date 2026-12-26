@@ -1,0 +1,1 @@
+{"id":"e594d23d7718e238880f9b3bc815af28.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_verify#test_pr_side_is_downloaded_checked_and_output","name":"PR の定義書の run は、artifact をダウンロードして検証し、結果を出力する","status":"passed","testResultsByEnv":{"default":"24a31b7ca6de28e35a3c9a1478789047"}}

@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-3532e64e/features/sample.feature:4: @github is allowed only with @system-integration (see "書き方" in .claude/rules/test-features.md)

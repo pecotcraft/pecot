@@ -1,0 +1,1 @@
+{"id":"8ed4713ffaa24228536ce70576f50172.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/cancel.test.ts#取り消し済みの呼び出し drawio_export の呼び出しが取り消されていると、ファイルを作成しない","name":"drawio_export の呼び出しが取り消されていると、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"dcab4df2d11c03d1cf58335a41a90ca1"}}

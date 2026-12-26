@@ -1,0 +1,47 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "attach",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "attach-token": "github_pat_attach",
+          "operation": "pr-attach",
+          "request-id": "r1",
+          "params": "{\"pr\": 21, \"branch\": \"pecot-attach/k3v9q2xa\"}"
+        },
+        "log": "::add-mask::github_pat_attach\n::add-mask::github-token-of-the-run\nPECOT_RESULT {\"operation\":\"pr-attach\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"pr\":21,\"files\":[\"shot.png\"],\"deleted_branches\":[\"pecot-attach/k3v9q2xa\"]}}\n"
+      }
+    ]
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

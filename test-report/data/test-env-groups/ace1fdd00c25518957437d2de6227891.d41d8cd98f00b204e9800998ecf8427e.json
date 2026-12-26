@@ -1,0 +1,1 @@
+{"id":"ace1fdd00c25518957437d2de6227891.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_summary_sha_failure_is_not_reported_as_infrastructure","name":"sha の確認が失敗したとき、サマリーは基盤の失敗として報告しない","status":"passed","testResultsByEnv":{"default":"a7d126a718935dde5de3b278de81f398"}}

@@ -1,0 +1,1 @@
+{"id":"be6195f37b3c5ff77e8c32a45f96ed6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/launch.test.ts#launchChromium インストール済みの Chrome の起動が失敗した場合は、次の呼び出しで Chrome を試さない","name":"インストール済みの Chrome の起動が失敗した場合は、次の呼び出しで Chrome を試さない","status":"passed","testResultsByEnv":{"default":"4099822c18e0a0f7807d912cc2b20678"}}

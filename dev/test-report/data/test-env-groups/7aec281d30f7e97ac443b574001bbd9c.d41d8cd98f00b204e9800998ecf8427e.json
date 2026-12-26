@@ -1,0 +1,1 @@
+{"id":"7aec281d30f7e97ac443b574001bbd9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_existing_skip_is_kept","name":"環境変数 `SKIP` がすでに設定されている場合は、連結して引き継ぐ","status":"passed","testResultsByEnv":{"default":"8670bf9b281dfa0a65bd0def1c05554c"}}

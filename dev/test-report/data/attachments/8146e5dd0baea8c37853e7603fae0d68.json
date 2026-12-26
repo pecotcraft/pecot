@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "duration": 60,
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_events succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Events\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "Events": []
+    }
+  }
+}

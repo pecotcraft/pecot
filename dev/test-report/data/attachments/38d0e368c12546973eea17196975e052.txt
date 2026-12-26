@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-a040dc72/features/plugins/alpha/features/a.feature:3: requirement id must be @req-a-<number> (see "書き方" in .claude/rules/test-features.md)

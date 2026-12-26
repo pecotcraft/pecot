@@ -1,0 +1,1 @@
+{"id":"d4d92525a426e61a0ec83d7ae933aebd.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_provenance#test_pr_candidates_need_url_not_only_name","name":"PR の候補は、リポジトリ名だけでなく url の所有者まで確認する","status":"passed","testResultsByEnv":{"default":"4b1790837254788ad316da88a0e62a58"}}

@@ -1,0 +1,1 @@
+{"id":"91e8409a31576df168b773325dd2132e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#pr_restack の停止を git のコマンドで中止した後に、利用者が開始した rebase は、continue を指定しても変更しない","name":"pr_restack の停止を git のコマンドで中止した後に、利用者が開始した rebase は、continue を指定しても変更しない","status":"passed","testResultsByEnv":{"default":"d0877c38966982a69479d1bc06a486c0"}}

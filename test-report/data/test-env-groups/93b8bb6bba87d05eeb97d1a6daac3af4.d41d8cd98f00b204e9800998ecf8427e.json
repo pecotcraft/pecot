@@ -1,0 +1,1 @@
+{"id":"93b8bb6bba87d05eeb97d1a6daac3af4.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_warns_when_install_git_hooks_fails","name":"install-git-hooks.sh が失敗すると、終了コードを標準エラー出力に出して終了コード 0 で終わる (#1420)","status":"passed","testResultsByEnv":{"default":"f453e9fb451c0ceb1d89932df0fdde5d"}}

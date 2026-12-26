@@ -1,0 +1,1 @@
+{"id":"2a26a672996a7ae29dfb90056adc89af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#指定したテーマが既存の project_dir の中にあると、force に true を指定しても、何も削除せずにエラーを返す","name":"指定したテーマが既存の project_dir の中にあると、force に true を指定しても、何も削除せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"7c6d17f50269c817326115a8a367a17e"}}

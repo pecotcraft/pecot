@@ -1,0 +1,1 @@
+{"id":"4509e620222eb832272c276d9761b2b0.3c718cbf42eab3031ce5809db844aab4","fullName":"libs.ci.tests.test_report_lanes#test_results_is_in_outputs","name":"テストスイート interface-spec:test-features の results は、target の outputs に含まれる","status":"passed","testResultsByEnv":{"default":"1fa05e407b4982262f196235c7d3b05e"}}

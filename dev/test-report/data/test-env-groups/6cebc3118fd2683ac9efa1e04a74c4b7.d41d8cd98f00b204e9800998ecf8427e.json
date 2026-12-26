@@ -1,0 +1,1 @@
+{"id":"6cebc3118fd2683ac9efa1e04a74c4b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_repo#test_create_writes_main_settings_and_ruleset","name":"create は、run の名前のリポを作成し、main・設定・ruleset を書き込んで出力する","status":"passed","testResultsByEnv":{"default":"fbffd0f7fb23402d7cb95e36ec1fa41a"}}

@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "invalid"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the ListBuckets operation: The AWS Access Key Id you provided does not exist in our records.\\n\",\"kind\":\"auth-invalid\",\"detail\":\"aws_s3_ls failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the ListBuckets operation: The AWS Access Key Id you provided does not exist in our records.\n",
+      "kind": "auth-invalid",
+      "detail": "aws_s3_ls failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+    },
+    "isError": true
+  }
+}

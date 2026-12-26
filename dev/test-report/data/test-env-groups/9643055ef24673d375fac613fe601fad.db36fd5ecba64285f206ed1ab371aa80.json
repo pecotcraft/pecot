@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.db36fd5ecba64285f206ed1ab371aa80","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"libs/ci/bin/run-pr-checks.sh を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"50d15251a6e6b141d5b0347dad990be7"}}

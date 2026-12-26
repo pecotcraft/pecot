@@ -1,0 +1,1 @@
+{"id":"fa1d9ab946118c8b964bf6c4d1c5628e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_report_release_takes_each_plugins_lanes_from_its_tag","name":"リリース版のレポートは、各プラグインのテストスイートを、そのタグの commit の report-lanes.json から選ぶ","status":"passed","testResultsByEnv":{"default":"4f8b1fd7c19d58232272e7807a6c1c4b"}}

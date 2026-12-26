@@ -1,0 +1,1 @@
+{"id":"764a7d6f53161bec63f2958c9135a35c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#同じ名前の version plan があると、本文を変更せず、作成しなかった件数を表示する","name":"同じ名前の version plan があると、本文を変更せず、作成しなかった件数を表示する","status":"passed","testResultsByEnv":{"default":"cf4fe4c5861930931db96d49f6c6d6b6"}}

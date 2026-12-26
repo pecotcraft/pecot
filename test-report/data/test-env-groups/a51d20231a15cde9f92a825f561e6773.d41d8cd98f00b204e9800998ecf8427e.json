@@ -1,0 +1,1 @@
+{"id":"a51d20231a15cde9f92a825f561e6773.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#プラグインの下に .npmrc が残ると、静的確認が落ちる","name":"プラグインの下に .npmrc が残ると、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"d8337e64eaf9e9f0fe4a90f2ff842eff"}}

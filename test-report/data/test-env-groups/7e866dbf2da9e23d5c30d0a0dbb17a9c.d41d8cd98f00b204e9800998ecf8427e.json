@@ -1,0 +1,1 @@
+{"id":"7e866dbf2da9e23d5c30d0a0dbb17a9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#Release が無いと、理由を表示し、添付もワークフローの起動もせずに非ゼロ終了する","name":"Release が無いと、理由を表示し、添付もワークフローの起動もせずに非ゼロ終了する","status":"passed","testResultsByEnv":{"default":"ccdedb414295b44e30694aa7fdb7b0bf"}}

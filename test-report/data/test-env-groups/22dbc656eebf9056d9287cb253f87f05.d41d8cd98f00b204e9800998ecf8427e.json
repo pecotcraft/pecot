@@ -1,0 +1,1 @@
+{"id":"22dbc656eebf9056d9287cb253f87f05.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_run_cmd_ls_remote_failure_is_reported_in_land_log","name":"`git ls-remote` が終了コード 128 で失敗すると、land.log にエラーを記録し、同じ終了コードで終了する","status":"passed","testResultsByEnv":{"default":"5a0ac5e4cb47b2128419f6aeee608bd4"}}

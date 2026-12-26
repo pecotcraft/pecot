@@ -1,0 +1,1 @@
+{"id":"2c80e617d95207590459ceb5e4082e0b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#remote のブランチの先頭が指定した SHA と異なると、push を拒否する","name":"remote のブランチの先頭が指定した SHA と異なると、push を拒否する","status":"passed","testResultsByEnv":{"default":"74302eff69ad950ac75d9fcc44c6e393"}}

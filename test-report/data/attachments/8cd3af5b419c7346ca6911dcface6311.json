@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "queue_url": "http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "queue_url has an invalid format: http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"queue_url has an invalid format: http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "queue_url has an invalid format: http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"
+    },
+    "isError": true
+  }
+}

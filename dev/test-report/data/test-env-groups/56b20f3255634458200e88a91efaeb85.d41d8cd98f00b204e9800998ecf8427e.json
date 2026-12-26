@@ -1,0 +1,1 @@
+{"id":"56b20f3255634458200e88a91efaeb85.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/runtime-guard.test.ts#ensureRuntimeDependencies 準備できない場合は、理由と対処の方法を返す: 成功してもパッケージを解決できない","name":"準備できない場合は、理由と対処の方法を返す: 成功してもパッケージを解決できない","status":"passed","testResultsByEnv":{"default":"e031d9416dd64cc8adfb824302df54c3"}}

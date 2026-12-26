@@ -1,0 +1,1 @@
+{"id":"29d0d97107b56c3af50d048beef31039.ac361ba940daeab894dbb451cb97ea94","fullName":"libs.ci.tests.test_pages_store#test_publish_report_option_errors","name":"レポートの `publish` に不正なオプション {'side': 'release'} を渡すと、--sources に関する例外が発生する","status":"passed","testResultsByEnv":{"default":"f50905ba85518e4cf503cf68aa7eb9d0"}}

@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.eb53c122f765611e1aefe293832f8f4a","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート ci:test-nx-affected の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"1b764bd025141cb323a60814db8e2707"}}

@@ -1,0 +1,1 @@
+{"id":"ba9ede2ddb1b399f26c3d137faa022fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_system_tests_create_and_delete_sandbox_repository","name":"system-tests の job は、テストを実行するリポを作成し、テストの後に削除する","status":"passed","testResultsByEnv":{"default":"0855c8ef7206741b18ae1a74ac4b2e75"}}

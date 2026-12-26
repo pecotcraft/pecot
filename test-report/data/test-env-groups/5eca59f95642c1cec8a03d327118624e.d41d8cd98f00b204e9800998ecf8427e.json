@@ -1,0 +1,1 @@
+{"id":"5eca59f95642c1cec8a03d327118624e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfState timeline に merged がある と、待ちを終える語を MERGED にする","name":"timeline に merged がある と、待ちを終える語を MERGED にする","status":"passed","testResultsByEnv":{"default":"9a708092e695b7f2d06858257789df52"}}

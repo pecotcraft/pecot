@@ -1,0 +1,1 @@
+{"id":"bbcef27e13f6e110ddfaad653cd83a88.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#collectPreflightWarnings 警告は push・status の順に返す","name":"警告は push・status の順に返す","status":"passed","testResultsByEnv":{"default":"074738aadf323c327a3028f0954bc12b"}}

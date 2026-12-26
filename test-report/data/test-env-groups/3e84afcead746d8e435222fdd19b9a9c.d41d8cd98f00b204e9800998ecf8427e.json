@@ -1,0 +1,1 @@
+{"id":"3e84afcead746d8e435222fdd19b9a9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#変数に名前のある bot が PR を開くと、レビューの job が実行される","name":"変数に名前のある bot が PR を開くと、レビューの job が実行される","status":"passed","testResultsByEnv":{"default":"2181c5f335a5c992abbd1ad5cab9f973"}}

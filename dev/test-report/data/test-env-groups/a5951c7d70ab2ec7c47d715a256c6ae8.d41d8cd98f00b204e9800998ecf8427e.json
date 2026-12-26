@@ -1,0 +1,1 @@
+{"id":"a5951c7d70ab2ec7c47d715a256c6ae8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readRunRecords・writeScenarioRecord 実行ごとに 1 つのファイルを書き、パスの順に読み戻す","name":"実行ごとに 1 つのファイルを書き、パスの順に読み戻す","status":"passed","testResultsByEnv":{"default":"34c46391b68889f881cede8115bd9c78"}}

@@ -1,0 +1,1 @@
+{"id":"c541e58958c5c3977e17a2d4b90436c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#push が時間切れになった後、利用者が手動で push していると、呼び直しで synced を返す","name":"push が時間切れになった後、利用者が手動で push していると、呼び直しで synced を返す","status":"passed","testResultsByEnv":{"default":"c6d6c878dd1c2e24c34eef78b77f45bd"}}

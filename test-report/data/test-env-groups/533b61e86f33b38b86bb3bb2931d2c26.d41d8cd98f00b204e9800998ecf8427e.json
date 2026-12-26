@@ -1,0 +1,1 @@
+{"id":"533b61e86f33b38b86bb3bb2931d2c26.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_checkout_uses_input_sha_after_the_sha_form_is_checked","name":"sha の形式を確認した後に、入力の sha を checkout する","status":"passed","testResultsByEnv":{"default":"e63e81bdc7e983374357672dd5e4d99f"}}

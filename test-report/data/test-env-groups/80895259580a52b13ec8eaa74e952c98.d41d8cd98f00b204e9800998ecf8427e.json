@@ -1,0 +1,1 @@
+{"id":"80895259580a52b13ec8eaa74e952c98.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh remote の URL が https で末尾に / の形なら、番号を出す","name":"remote の URL が https で末尾に / の形なら、番号を出す","status":"passed","testResultsByEnv":{"default":"95f1c9178586b58b3d091f95cb0a7a9a"}}

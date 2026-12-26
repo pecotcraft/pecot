@@ -1,0 +1,1 @@
+{"id":"10017be42d07cd2442262ecdd9060546.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#parseOpsResult 結果の行が無いログを渡すと、undefined を返す","name":"結果の行が無いログを渡すと、undefined を返す","status":"passed","testResultsByEnv":{"default":"4b77b6662589c603b9cf10aa1ca1a224"}}

@@ -1,0 +1,1 @@
+{"id":"48742ebf69dbbf4cd5bfbd923856e2c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_summary_goes_to_stdout_when_unset","name":"`PECOT_CI_SUMMARY` を指定しない場合は、Summary を標準出力に表示する","status":"passed","testResultsByEnv":{"default":"07550328667d18082dc09183ff326454"}}

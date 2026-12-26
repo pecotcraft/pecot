@@ -1,0 +1,1 @@
+{"id":"1f0446adfe12bd1918bb448839ee13b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#symlink を経由して起動しても、リポの中を指す --out-dir をリポの外を求める文言で拒否する","name":"symlink を経由して起動しても、リポの中を指す --out-dir をリポの外を求める文言で拒否する","status":"passed","testResultsByEnv":{"default":"c9d62ecc403f5ce2e50408830ebb8807"}}

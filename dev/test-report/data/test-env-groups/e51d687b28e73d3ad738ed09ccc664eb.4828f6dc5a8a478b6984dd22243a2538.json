@@ -1,0 +1,1 @@
+{"id":"e51d687b28e73d3ad738ed09ccc664eb.4828f6dc5a8a478b6984dd22243a2538","fullName":"libs.ci.tests.test_pages_store#test_report_refuses_pr_and_none","name":"レポートを none の側で保管しようとすると、例外が発生する","status":"passed","testResultsByEnv":{"default":"cad49684befab7a7f56bf52a641cc6b2"}}

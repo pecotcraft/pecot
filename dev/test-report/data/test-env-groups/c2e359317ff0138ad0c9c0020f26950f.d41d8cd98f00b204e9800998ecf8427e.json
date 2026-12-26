@@ -1,0 +1,1 @@
+{"id":"c2e359317ff0138ad0c9c0020f26950f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/hook-resolution-count.test.ts#リポジトリ解決回数 git commit -m x を実行するとき、PreToolUse でリポジトリのルートを 1 回だけ解決する","name":"git commit -m x を実行するとき、PreToolUse でリポジトリのルートを 1 回だけ解決する","status":"passed","testResultsByEnv":{"default":"66db82d10cea8cb4bc97fa121938941b"}}

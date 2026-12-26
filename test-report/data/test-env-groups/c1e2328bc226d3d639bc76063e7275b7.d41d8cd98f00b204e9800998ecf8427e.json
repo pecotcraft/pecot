@@ -1,0 +1,1 @@
+{"id":"c1e2328bc226d3d639bc76063e7275b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#Issue の番号が無いブランチを指定すると、Issue に紐づくブランチを使用するように案内する","name":"Issue の番号が無いブランチを指定すると、Issue に紐づくブランチを使用するように案内する","status":"passed","testResultsByEnv":{"default":"5c99df3fe76ea4c1ae6e1cc9c9a8de91"}}

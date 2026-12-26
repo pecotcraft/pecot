@@ -1,0 +1,1 @@
+{"1":{"ok":true},"2":{"ok":true,"isError":true,"call":{"ok":false,"data":{"event":"drawio.export.error","kind":"export-failed","detail":"drawio_export: SVG export failed: forced SVG failure (PECOTV_FORCE_SVG_FAIL=1)"}}}}

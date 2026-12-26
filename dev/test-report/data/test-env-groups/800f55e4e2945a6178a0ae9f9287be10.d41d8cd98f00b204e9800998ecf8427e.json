@@ -1,0 +1,1 @@
+{"id":"800f55e4e2945a6178a0ae9f9287be10.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init-detection.test.ts#UserPromptSubmit pecot のコマンド（引数つきの短縮形）のとき、init が発火する","name":"pecot のコマンド（引数つきの短縮形）のとき、init が発火する","status":"passed","testResultsByEnv":{"default":"b0e98322e6467cfbd0bc0593f6927954"}}

@@ -1,0 +1,1 @@
+{"id":"5ed38a8593e55611e43c1dc4cc0f9496.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#stash が残っていても、commit と push が済んでいると、空の problems を返す","name":"stash が残っていても、commit と push が済んでいると、空の problems を返す","status":"passed","testResultsByEnv":{"default":"b1c4ccc0620a028edd74c3013d1908d7"}}

@@ -1,0 +1,1 @@
+{"id":"b4800842e3b581794f950399dbc58aad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#allowedTools pecot-workflow には git と pecot のツールを許し、ほかのプラグインには何も足さない","name":"pecot-workflow には git と pecot のツールを許し、ほかのプラグインには何も足さない","status":"passed","testResultsByEnv":{"default":"101352715bd2399d3d3da611c20ecdd1"}}

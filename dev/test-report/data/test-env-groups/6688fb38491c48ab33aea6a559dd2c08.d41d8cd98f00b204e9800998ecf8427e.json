@@ -1,0 +1,1 @@
+{"id":"6688fb38491c48ab33aea6a559dd2c08.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_deploy_triggers","name":"pages-deploy は、pages-build と test-report の run の完了で動く","status":"passed","testResultsByEnv":{"default":"6d1d945929dc5a4fc724ca0e666482e7"}}

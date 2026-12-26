@@ -1,0 +1,1 @@
+{"id":"09c45018eddb475f27dfee75b91c1613.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#HEAD にリリースのタグがないプラグインの npm パッケージは、作成しない","name":"HEAD にリリースのタグがないプラグインの npm パッケージは、作成しない","status":"passed","testResultsByEnv":{"default":"37e867b1122e84afb02c5eb25d9aaedb"}}

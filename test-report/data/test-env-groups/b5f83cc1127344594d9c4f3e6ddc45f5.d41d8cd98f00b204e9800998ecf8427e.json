@@ -1,0 +1,1 @@
+{"id":"b5f83cc1127344594d9c4f3e6ddc45f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/agent-definitions.test.ts#model フィールド w-plan-reviewer は model を持たず、呼び出し元と同じモデルで実行される","name":"w-plan-reviewer は model を持たず、呼び出し元と同じモデルで実行される","status":"passed","testResultsByEnv":{"default":"d9caf8121ffb479754042563fa6c3635"}}

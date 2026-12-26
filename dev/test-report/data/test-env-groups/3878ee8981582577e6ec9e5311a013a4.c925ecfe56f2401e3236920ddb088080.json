@@ -1,0 +1,1 @@
+{"id":"3878ee8981582577e6ec9e5311a013a4.c925ecfe56f2401e3236920ddb088080","fullName":"libs.ci.tests.test_pecot_open_rc#test_existing_session_gets_no_rc","name":"pecot-open.sh に --rc を指定しても、既存のセッションには `pecot-rc.sh` を送らず、警告を表示する","status":"passed","testResultsByEnv":{"default":"032863ffcc297f97c5e2cdb1b14874d6"}}

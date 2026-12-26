@@ -1,0 +1,1 @@
+{"id":"985dd41e6d01381f28ad734498b8addb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#同じ文字列を本文として検査すると、箇条書きとして違反を報告する","name":"同じ文字列を本文として検査すると、箇条書きとして違反を報告する","status":"passed","testResultsByEnv":{"default":"d70c50ba3147e09a181bad588df821c1"}}

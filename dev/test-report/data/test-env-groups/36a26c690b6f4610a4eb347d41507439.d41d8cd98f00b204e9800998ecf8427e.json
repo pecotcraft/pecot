@@ -1,0 +1,1 @@
+{"id":"36a26c690b6f4610a4eb347d41507439.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_attach_file_uses_content_type_table","name":"attach_file は拡張子から型を決めて添付し、型の決まっていない拡張子ではその @test を失敗にする","status":"passed","testResultsByEnv":{"default":"183c90207e83fd21f985a51621fb3658"}}

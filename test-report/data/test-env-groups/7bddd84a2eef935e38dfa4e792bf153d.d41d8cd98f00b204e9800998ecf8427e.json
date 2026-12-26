@@ -1,0 +1,1 @@
+{"id":"7bddd84a2eef935e38dfa4e792bf153d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_pages_of_projects_without_requirements_are_removed","name":"要件の無くなった project のページは、次のビルドで削除する","status":"passed","testResultsByEnv":{"default":"f7f88dff18bd530b0af87919a357462f"}}

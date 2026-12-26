@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the gh login is not an admin of the repository kohei/x, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: the gh login is not an admin of the repository kohei/x, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos\",\"registered\":[],\"problems\":[{\"code\":\"permission-missing\",\"message\":\"nothing was created: the gh login is not an admin of the repository kohei/x, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: the gh login is not an admin of the repository kohei/x, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos",
+    "registered": [],
+    "problems": [
+      {
+        "code": "permission-missing",
+        "message": "nothing was created: the gh login is not an admin of the repository kohei/x, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos"
+      }
+    ]
+  },
+  "isError": true
+}

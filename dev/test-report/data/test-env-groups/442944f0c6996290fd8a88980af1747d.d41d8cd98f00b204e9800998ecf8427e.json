@@ -1,0 +1,1 @@
+{"id":"442944f0c6996290fd8a88980af1747d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_latest_tags_do_not_take_tags_of_plugin_with_longer_name","name":"最新のタグは、名前が長い別の単位のタグを、同じ単位のものとして扱わない","status":"passed","testResultsByEnv":{"default":"36b1abac2f65df5e990af3cf1e42e31f"}}

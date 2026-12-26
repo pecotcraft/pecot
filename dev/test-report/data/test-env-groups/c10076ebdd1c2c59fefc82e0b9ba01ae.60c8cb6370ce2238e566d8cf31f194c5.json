@@ -1,0 +1,1 @@
+{"id":"c10076ebdd1c2c59fefc82e0b9ba01ae.60c8cb6370ce2238e566d8cf31f194c5","fullName":"libs.ci.tests.test_pages_release#test_cli_report_rejects_wrong_arguments","name":"CLI は、引数が ['--report', 'release', '--record', 'x.json'] だと、終了コード 2 で終わり、--report は --record を出力する","status":"passed","testResultsByEnv":{"default":"a170a357824b974e026cb73eb41530c6"}}

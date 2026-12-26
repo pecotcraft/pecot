@@ -1,0 +1,1 @@
+{"id":"dc998962f0bdb36c17b2675737e5255a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/plugin-validate.feature#すべての対象が検証にパスすると、commit を中止しない","name":"すべての対象が検証にパスすると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"3d9e3e1330798af19a09426924af3622"}}

@@ -1,0 +1,1 @@
+{"id":"fe23aa72c15b384b97140da92ddf927a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_git_reader_returns_none_without_the_path","name":"git のリーダーは、指定のパスが存在しない commit に対して、None を返す","status":"passed","testResultsByEnv":{"default":"2818eba347a4b2290100655246d2f43b"}}

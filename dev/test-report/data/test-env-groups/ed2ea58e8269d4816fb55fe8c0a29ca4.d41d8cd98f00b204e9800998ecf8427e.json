@@ -1,0 +1,1 @@
+{"id":"ed2ea58e8269d4816fb55fe8c0a29ca4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-history.test.ts#parseHistory スラッシュのコマンドで始まる利用者の発言は、読み込むスキルと引数を持つ","name":"スラッシュのコマンドで始まる利用者の発言は、読み込むスキルと引数を持つ","status":"passed","testResultsByEnv":{"default":"44b3d96ae508fadd5933086c57b7a0c2"}}

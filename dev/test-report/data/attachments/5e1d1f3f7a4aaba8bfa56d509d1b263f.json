@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_export: SVG export failed: SVG の作成の失敗のテストダブル"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.error\",\"kind\":\"export-failed\",\"detail\":\"drawio_export: SVG export failed: SVG の作成の失敗のテストダブル\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.error",
+    "kind": "export-failed",
+    "detail": "drawio_export: SVG export failed: SVG の作成の失敗のテストダブル"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"e1f95d265ba80b0c68f46de3b6d10d26.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_lint.feature#slides.md のタイトルにコロンと空白を引用符なしで記述しても、デッキを検査し、YAML の誤りを違反として返す","name":"slides.md のタイトルにコロンと空白を引用符なしで記述しても、デッキを検査し、YAML の誤りを違反として返す","status":"passed","testResultsByEnv":{"default":"d9912f7c65b6028fe259795ea4d8fa28"}}

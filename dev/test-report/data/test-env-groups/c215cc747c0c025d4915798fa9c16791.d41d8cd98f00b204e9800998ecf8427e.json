@@ -1,0 +1,1 @@
+{"id":"c215cc747c0c025d4915798fa9c16791.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml timeout-minutes は、変数を fromJSON で数値に変換する","name":"timeout-minutes は、変数を fromJSON で数値に変換する","status":"passed","testResultsByEnv":{"default":"554de2734899143ddff3c1faa9c51e02"}}

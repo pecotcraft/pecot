@@ -1,0 +1,1 @@
+{"id":"8bb7fb49fa9f23784515c7c4744ddd7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#メンバーが workspace から外れて未分類になると、静的確認が落ちる","name":"メンバーが workspace から外れて未分類になると、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"c0370d7f295e807bc215c871d5fa57f5"}}

@@ -1,0 +1,15 @@
+[{"plugin":"pecot-visual","name":"visual"},{"plugin":"pecot-tools","name":"tools"},{"plugin":"pecot-workflow","name":"workflow"}]
+
+::error::開発版の本番の publish は main からだけ起動できます。ブランチから試すときは dry-run=true を付けてください。 (refs/heads/feature)
+
+
+
+::error::開発版の本番の publish は main からだけ起動できます。ブランチから試すときは dry-run=true を付けてください。 (refs/heads/feature)
+
+
+
+::error::開発版の本番の publish は main からだけ起動できます。ブランチから試すときは dry-run=true を付けてください。 (refs/heads/feature)
+
+
+
+失敗した step: build-dev: Reject a real publish outside main, publish-dev: Download package, build-dev: Reject a real publish outside main, publish-dev: Download package, build-dev: Reject a real publish outside main, publish-dev: Download package

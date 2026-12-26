@@ -1,0 +1,1 @@
+{"id":"0f64f156ad5f26be615368763dffafa2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_pages_release_build_is_triggered_after_land_in_production_only","name":"リリース版のサイトのビルドは、本番のリリースが main に反映された後にだけ起動する","status":"passed","testResultsByEnv":{"default":"8c961eb724d794fee5077c2ae6a46ccc"}}

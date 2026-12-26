@@ -1,0 +1,1 @@
+{"id":"757ddca5bccdedf53f55cc2030c85890.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/runtime-guard.test.ts#ensureRuntimeDependencies インストールされていない場合は、進捗を通知してインストールする","name":"インストールされていない場合は、進捗を通知してインストールする","status":"passed","testResultsByEnv":{"default":"097dbf11e2735ea7df690d308726a0b1"}}

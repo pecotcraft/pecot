@@ -1,0 +1,15 @@
+[
+  "ci:test-repo",
+  "interface-spec:install",
+  "interface-spec:test-features",
+  "nx-release:test-features",
+  "pecot-actions:install",
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

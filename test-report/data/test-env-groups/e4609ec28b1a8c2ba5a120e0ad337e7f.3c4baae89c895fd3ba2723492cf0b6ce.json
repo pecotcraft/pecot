@@ -1,0 +1,1 @@
+{"id":"e4609ec28b1a8c2ba5a120e0ad337e7f.3c4baae89c895fd3ba2723492cf0b6ce","fullName":"libs.ci.tests.test_report_workflow#test_side_resolves_dev_with_dev_sources","name":"開発版で main で動かすテストスイートが 無い のとき、レポートは必ず作り、テストスイートがあるときだけ動かす","status":"passed","testResultsByEnv":{"default":"f3b56e15bb02b8cc70bbadfd62101402"}}

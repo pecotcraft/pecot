@@ -1,0 +1,1 @@
+{"id":"85444bab416348373f6a310122bf6902.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す","name":"remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す","status":"passed","testResultsByEnv":{"default":"f44894698dc0b883b384d6455746cca8"}}

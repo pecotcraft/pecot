@@ -1,0 +1,1 @@
+{"id":"48aeb2e9bbae96e1a7df706ddeb3a319.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-project/tests/sync.test.ts#runSlideSync テーマのリンクの張り直しが完了していた場合は、その結果を使い、リンクをもう一度張らない","name":"テーマのリンクの張り直しが完了していた場合は、その結果を使い、リンクをもう一度張らない","status":"passed","testResultsByEnv":{"default":"bad837cbe990b25d7c5c5a37bfd5619a"}}

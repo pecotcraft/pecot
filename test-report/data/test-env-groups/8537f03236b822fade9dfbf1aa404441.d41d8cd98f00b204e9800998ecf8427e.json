@@ -1,0 +1,1 @@
+{"id":"8537f03236b822fade9dfbf1aa404441.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git commit -m \"message\" のとき、何も出力せず通す","name":"有効にしてコマンドが git commit -m \"message\" のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"a32e7b3a4a25068f235e1c898bf69e1c"}}

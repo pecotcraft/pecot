@@ -1,0 +1,1 @@
+{"id":"370997a94c001c4b6c6685b99a521a13.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#stack-register を起動すると、github-token の job だけが実行され、親と子の PR のスタックが作成される","name":"stack-register を起動すると、github-token の job だけが実行され、親と子の PR のスタックが作成される","status":"passed","testResultsByEnv":{"default":"39805064f2d1142a6f650955fcce5b90"}}

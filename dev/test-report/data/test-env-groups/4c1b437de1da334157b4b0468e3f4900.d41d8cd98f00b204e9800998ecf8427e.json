@@ -1,0 +1,1 @@
+{"id":"4c1b437de1da334157b4b0468e3f4900.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#最小バージョンより古い 26 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する","name":"最小バージョンより古い 26 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する","status":"passed","testResultsByEnv":{"default":"4869607d8f42d1ecf167dae9fd788ebb"}}

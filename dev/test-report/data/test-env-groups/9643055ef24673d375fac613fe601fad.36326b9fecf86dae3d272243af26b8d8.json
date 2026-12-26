@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.36326b9fecf86dae3d272243af26b8d8","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"libs/text-rules/project.json を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"c30be16680274fb0370a18b0463da695"}}

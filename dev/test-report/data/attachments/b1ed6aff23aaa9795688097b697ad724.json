@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid config file: /tmp/pecot-common-iNjUgG/.pecot/config/projects/ghes.example.com_acme_board_acme.json: owner: Field required; project: Field required"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"config-invalid\",\"detail\":\"invalid config file: /tmp/pecot-common-iNjUgG/.pecot/config/projects/ghes.example.com_acme_board_acme.json: owner: Field required; project: Field required\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "config-invalid",
+    "detail": "invalid config file: /tmp/pecot-common-iNjUgG/.pecot/config/projects/ghes.example.com_acme_board_acme.json: owner: Field required; project: Field required"
+  },
+  "isError": true
+}

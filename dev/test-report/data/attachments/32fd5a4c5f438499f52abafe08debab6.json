@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: no running server (/home/vscode/.cache/pecot/scenario-runs/20261226T174808-075b9a8b/work/talk)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.stopped\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174808-075b9a8b/work/talk\",\"stopped\":false}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.stopped",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174808-075b9a8b/work/talk",
+    "stopped": false
+  }
+}

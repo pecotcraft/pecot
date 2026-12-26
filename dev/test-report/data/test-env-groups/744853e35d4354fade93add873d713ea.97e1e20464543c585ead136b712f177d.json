@@ -1,0 +1,1 @@
+{"id":"744853e35d4354fade93add873d713ea.97e1e20464543c585ead136b712f177d","fullName":"libs.ci.tests.test_report_generate#test_unreadable_history_is_emptied_with_notice","name":"履歴に読めない行(nan)があると、履歴を空にして、通知する","status":"passed","testResultsByEnv":{"default":"9ccf92d8d19c7313c20c8bb8e86866af"}}

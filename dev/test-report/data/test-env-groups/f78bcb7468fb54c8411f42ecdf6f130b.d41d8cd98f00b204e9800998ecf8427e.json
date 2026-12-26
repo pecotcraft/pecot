@@ -1,0 +1,1 @@
+{"id":"f78bcb7468fb54c8411f42ecdf6f130b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#プラグインのルートに devEngines が無いと、静的確認が落ちる","name":"プラグインのルートに devEngines が無いと、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"fd631719a20ad53f76b481f65c660c0e"}}

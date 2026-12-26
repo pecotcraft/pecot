@@ -1,0 +1,1 @@
+{"id":"4651a057aac5fcd5d76eecbf50acbcf8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#スタックし直した結果と remote のブランチの内容が同じだと、同じと判定する","name":"スタックし直した結果と remote のブランチの内容が同じだと、同じと判定する","status":"passed","testResultsByEnv":{"default":"ee38f93878a5b7736eceb977d59a7f60"}}

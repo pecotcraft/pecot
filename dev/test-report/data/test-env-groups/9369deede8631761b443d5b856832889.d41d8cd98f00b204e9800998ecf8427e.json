@@ -1,0 +1,1 @@
+{"id":"9369deede8631761b443d5b856832889.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/bare-skill-names.test.ts#pre-tool-use-skill.sh このプラグインのものでないスキル（パス遡上）のとき、何も出力せず、.pecot も作らない","name":"このプラグインのものでないスキル（パス遡上）のとき、何も出力せず、.pecot も作らない","status":"passed","testResultsByEnv":{"default":"54a77043eaa9b33b4a3291eb0bca85ac"}}

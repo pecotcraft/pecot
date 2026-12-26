@@ -1,0 +1,1 @@
+{"id":"f9a9e04473285aca83659fcc3c8f3204.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_publish_jobs_permissions_and_environments","name":"pages-publish の job は、呼び出す job が渡した範囲の、最小の権限を持つ","status":"passed","testResultsByEnv":{"default":"37aff50ee5bc8bc018fb33ce44b2c2b2"}}

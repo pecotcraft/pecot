@@ -1,0 +1,1 @@
+{"id":"de1e84ca0ec7314131e41b7fedcaecfc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/slide-lint.test.ts#runSlideLint の Slidev のプロジェクトの検証 Slidev のプロジェクトに相対パスを指定すると、使い方の誤りの例外が発生する","name":"Slidev のプロジェクトに相対パスを指定すると、使い方の誤りの例外が発生する","status":"passed","testResultsByEnv":{"default":"50abae29b75c51d35e070bc0164280ab"}}

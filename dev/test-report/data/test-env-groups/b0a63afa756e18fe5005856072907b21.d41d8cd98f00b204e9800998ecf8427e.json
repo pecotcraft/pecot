@@ -1,0 +1,1 @@
+{"id":"b0a63afa756e18fe5005856072907b21.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#pnpm の install が失敗すると、build へ進まずに非ゼロ終了する","name":"pnpm の install が失敗すると、build へ進まずに非ゼロ終了する","status":"passed","testResultsByEnv":{"default":"cf4d108cc17b56dbfd44c8f1badc5d83"}}

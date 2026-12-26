@@ -1,0 +1,1 @@
+{"id":"3aceb05e80a6600a9831b5be3f4ec05e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが echo test && gh issue view 123 のとき、何も出力せず通す","name":"コマンドが echo test && gh issue view 123 のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"e6fca6218c41ddaa6394f5a6c8daa2d3"}}

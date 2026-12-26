@@ -1,0 +1,29 @@
+{
+  "arguments": {
+    "region": "ap-northeast-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_list_functions succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Functions\":[{\"FunctionName\":\"order-notifier\",\"Runtime\":\"nodejs22.x\"},{\"FunctionName\":\"order-importer\",\"Runtime\":\"nodejs22.x\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "Functions": [
+        {
+          "FunctionName": "order-notifier",
+          "Runtime": "nodejs22.x"
+        },
+        {
+          "FunctionName": "order-importer",
+          "Runtime": "nodejs22.x"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"6c75f88df6d7bdaa764af187c3349ede.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml setup-node は、secret を持つ job なので npm のキャッシュを戻さず保存もしない","name":"setup-node は、secret を持つ job なので npm のキャッシュを戻さず保存もしない","status":"passed","testResultsByEnv":{"default":"6304248fb9ea03c5979f487e03d18f61"}}

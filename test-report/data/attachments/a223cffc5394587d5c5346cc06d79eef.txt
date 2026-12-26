@@ -1,0 +1,9 @@
+==> @pecot/visual-mcp 配布ツリーを構築 (version=1.2.3 / dry-run=false)
+specifier 書き換え: 33 ファイル
+manifest 生成: @pecot/visual-mcp@1.2.3 / deps 26 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+==> 配布ツリーの指紋: a6c632697b6f782b2043df69ffa57ceeff4c13b335d7db2176a78be3dd615dc8
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff / 配布 a6c632697b6f782b2043df69ffa57ceeff4c13b335d7db2176a78be3dd615dc8）。
+       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、
+       pnpm exec nx release publish を再実行してください。

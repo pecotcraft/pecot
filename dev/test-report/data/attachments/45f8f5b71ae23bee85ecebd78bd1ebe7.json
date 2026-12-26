@@ -1,0 +1,10 @@
+[
+  "interface-spec:install",
+  "interface-spec:test-features",
+  "interface-spec:test-lib",
+  "pecot-tools:build-cli",
+  "pecot-tools:install",
+  "pecot-tools:test-mcp",
+  "pecot-tools:test-release",
+  "pecot:install"
+]

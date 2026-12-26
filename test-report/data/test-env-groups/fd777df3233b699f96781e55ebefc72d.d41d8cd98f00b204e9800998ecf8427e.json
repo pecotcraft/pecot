@@ -1,0 +1,1 @@
+{"id":"fd777df3233b699f96781e55ebefc72d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/hook-input.test.ts#hook-input.sh session_title が キーなし のとき、source を読み、セッション名は になる","name":"session_title が キーなし のとき、source を読み、セッション名は になる","status":"passed","testResultsByEnv":{"default":"aa2ad13b7e944943f01f150c2ca1eb15"}}

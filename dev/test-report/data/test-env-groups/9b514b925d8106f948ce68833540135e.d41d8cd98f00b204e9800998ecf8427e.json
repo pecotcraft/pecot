@@ -1,0 +1,1 @@
+{"id":"9b514b925d8106f948ce68833540135e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#重大度が warn の規則だけに違反しても、違反を返す","name":"重大度が warn の規則だけに違反しても、違反を返す","status":"passed","testResultsByEnv":{"default":"3af44aa5d914ee03333eb09c4645f9c9"}}

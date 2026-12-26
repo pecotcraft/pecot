@@ -1,0 +1,1 @@
+{"id":"f2daa5ad0a0fa2c48060ead4c1347262.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_report_check_still_checks_links_outside_attachments","name":"レポートの確認では、添付ファイルの外の HTML のリンクを検査する","status":"passed","testResultsByEnv":{"default":"600f1dd3cb6f839af30d6052f56c08c4"}}

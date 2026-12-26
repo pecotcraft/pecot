@@ -1,0 +1,23 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "SSO authentication failed (connection-failed). Could not connect to AWS. Check the network, the proxy and sso_region of the profile. For a certificate error, set the CA certificate with AWS_CA_BUNDLE"
+      },
+      {
+        "type": "text",
+        "text": "{\"state\":\"failed\",\"profile\":\"\",\"log\":\"\\naws: [ERROR]: Could not connect to the endpoint URL: \\\"https://oidc.ap-northeast-9.amazonaws.com/client/register\\\"\\n\",\"kind\":\"connection-failed\",\"detail\":\"SSO authentication failed (connection-failed). Could not connect to AWS. Check the network, the proxy and sso_region of the profile. For a certificate error, set the CA certificate with AWS_CA_BUNDLE\"}"
+      }
+    ],
+    "structuredContent": {
+      "state": "failed",
+      "profile": "",
+      "log": "\naws: [ERROR]: Could not connect to the endpoint URL: \"https://oidc.ap-northeast-9.amazonaws.com/client/register\"\n",
+      "kind": "connection-failed",
+      "detail": "SSO authentication failed (connection-failed). Could not connect to AWS. Check the network, the proxy and sso_region of the profile. For a certificate error, set the CA certificate with AWS_CA_BUNDLE"
+    },
+    "isError": true
+  }
+}

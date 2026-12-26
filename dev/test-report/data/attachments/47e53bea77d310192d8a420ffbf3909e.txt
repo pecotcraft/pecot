@@ -1,0 +1,1 @@
+/tmp/bats-run-ZGRBup/test/18/preset-ca.pem

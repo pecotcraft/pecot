@@ -1,0 +1,94 @@
+[
+  {
+    "id": "review",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Record the start time",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "time": "2026-12-26T17:46:53Z"
+        },
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Check for an earlier review",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Check the PR",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "ok": "false",
+          "sha": "cccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Acknowledge the request",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Checkout",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Set up Node.js",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Review",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Record the run",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "pr": "21",
+          "job-status": "success",
+          "review-outcome": "skipped",
+          "review-conclusion": "",
+          "review-has-token": "false",
+          "execution-file": "",
+          "since": "2026-12-26T17:46:53Z"
+        },
+        "log": "::add-mask::github-token-of-the-run\nskipped: stopped-review comment on PR acme/demo#21 (the job succeeded)\n"
+      }
+    ]
+  }
+]

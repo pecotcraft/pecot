@@ -1,0 +1,1 @@
+{"id":"a60aa50a945d806fb80e364721d33135.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_shard_results_merge_into_one_artifact","name":"分割した job の結果は、テストスイートの slug の名前の 1 つの artifact にまとめて 30 日間保存する","status":"passed","testResultsByEnv":{"default":"e598f0bcb991180bb547f7474ee30f5d"}}

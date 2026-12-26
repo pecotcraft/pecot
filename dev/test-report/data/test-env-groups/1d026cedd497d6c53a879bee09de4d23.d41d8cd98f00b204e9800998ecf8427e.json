@@ -1,0 +1,1 @@
+{"id":"1d026cedd497d6c53a879bee09de4d23.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-performance.feature#変数を設定していないと、handoff の job は 20 分の制限時間で実行される","name":"変数を設定していないと、handoff の job は 20 分の制限時間で実行される","status":"passed","testResultsByEnv":{"default":"34572a147e3fd7fe2e79b1a36346a1d0"}}

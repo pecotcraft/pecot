@@ -1,0 +1,1 @@
+{"id":"ab0543d9b5db57e884b64b3014e8a6d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる","name":"権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる","status":"passed","testResultsByEnv":{"default":"341bde2dc1728e27d853a0c9f2673f06"}}

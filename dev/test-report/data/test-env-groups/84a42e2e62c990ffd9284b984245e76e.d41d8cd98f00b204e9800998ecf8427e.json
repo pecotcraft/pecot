@@ -1,0 +1,1 @@
+{"id":"84a42e2e62c990ffd9284b984245e76e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#.drawio ファイルに icon:// の参照があると、アイコンの画像のデータを含む URL を返す","name":".drawio ファイルに icon:// の参照があると、アイコンの画像のデータを含む URL を返す","status":"passed","testResultsByEnv":{"default":"bd92945c7f923b644c9faeb7f3b76597"}}

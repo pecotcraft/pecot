@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": "/* SELECT 1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Cannot confirm the query is read-only because a quote or comment is not closed"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"not-allowed\",\"detail\":\"Cannot confirm the query is read-only because a quote or comment is not closed\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "not-allowed",
+      "detail": "Cannot confirm the query is read-only because a quote or comment is not closed"
+    },
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.0f12ce2d9a5e5dfd97146af84a5fdc5a","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート ci:test-lib の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"83234f0f046aec1de3f1b554b786d1c0"}}

@@ -1,0 +1,169 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 1552, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-0-bef6f806.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 1553, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-1-1297c0ea.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 1557, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-2-3f116cf0.sock)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 1552) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-0-bef6f806.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 1552)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 1552) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 1552) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 1553) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-1-1297c0ea.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 1553)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 1553) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 1553) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 1557) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-2-3f116cf0.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 1557)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 1557) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 1557) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+[plugin-client] restarting worker for "nx/js/dependencies-and-lockfile"
+[isolated-plugin] spawned worker for "nx/js/dependencies-and-lockfile" (pid: 1611, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-3-0c06a1fc.sock)
+[plugin-client] restarting worker for "nx/core/package-json"
+[isolated-plugin] spawned worker for "nx/core/package-json" (pid: 1612, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-4-20a00d34.sock)
+[plugin-client] restarting worker for "nx/core/project-json"
+[isolated-plugin] spawned worker for "nx/core/project-json" (pid: 1613, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-5-aff3c769.sock)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1611) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-3-0c06a1fc.sock
+[isolated-plugin] connected to worker for "nx/js/dependencies-and-lockfile" (pid: 1611)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1611) connected
+[plugin-worker] "nx/core/package-json" (pid: 1612) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-4-20a00d34.sock
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1611) loaded successfully
+[isolated-plugin] connected to worker for "nx/core/package-json" (pid: 1612)
+[plugin-worker] "nx/core/package-json" (pid: 1612) connected
+[plugin-worker] "nx/core/package-json" (pid: 1612) loaded successfully
+[isolated-plugin] connected to worker for "nx/core/project-json" (pid: 1613)
+[plugin-worker] "nx/core/project-json" (pid: 1613) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-5-aff3c769.sock
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[plugin-worker] "nx/core/project-json" (pid: 1613) connected
+[plugin-worker] "nx/core/project-json" (pid: 1613) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+[7m[1m[90m NX [39m[22m[27m  Executing release group pre-version command for "pecot-workflow"
+
+Executing the following pre-version command:
+true
+
+[7m[1m[90m NX [39m[22m[27m  Running release version for project: [1m[96mpecot-workflow[39m[22m
+
+[1m[96mpecot-workflow[39m[22m 📄 Resolved the current version as 1.0.0 from manifest: plugins/pecot-workflow/.claude-plugin/plugin.json
+[1m[96mpecot-workflow[39m[22m ❓ Applied semver relative bump "patch", read from version plan .nx/version-plans/fix.md, to get new version 1.0.1
+[1m[96mpecot-workflow[39m[22m Updated plugins/pecot-workflow/.claude-plugin/plugin.json to 1.0.1
+
+[37mUPDATE[39m plugins/pecot-workflow/.claude-plugin/plugin.json
+
+[31m- {"name":"pecot-workflow","version":"1.0.0"}[39m
+[32m+ {[39m
+[32m+   "name": "pecot-workflow",[39m
+[32m+   "version": "1.0.1"[39m
+[32m+ }[39m
+
+
+
+[7m[1m[90m NX [39m[22m[27m  Staging changed files with git
+
+Staging files in git with the following command:
+git add plugins/pecot-workflow/.claude-plugin/plugin.json plugins/pecot-workflow/features/runs/w-pr/20261224T100000000Z-1111111-972ad850.json
+
+[7m[1m[90m NX [39m[22m[27m  Removing version plan files for group pecot-workflow
+
+Removing .nx/version-plans/fix.md
+Staging files in git with the following command:
+git add .nx/version-plans/fix.md
+[plugin-client] restarting worker for "nx/js/dependencies-and-lockfile"
+[isolated-plugin] spawned worker for "nx/js/dependencies-and-lockfile" (pid: 1684, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-6-919c3e0e.sock)
+[plugin-client] restarting worker for "nx/core/package-json"
+[isolated-plugin] spawned worker for "nx/core/package-json" (pid: 1685, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-7-a0cb3c31.sock)
+[plugin-client] restarting worker for "nx/core/project-json"
+[isolated-plugin] spawned worker for "nx/core/project-json" (pid: 1686, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-8-7c769f67.sock)
+[isolated-plugin] connected to worker for "nx/core/package-json" (pid: 1685)
+[plugin-worker] "nx/core/package-json" (pid: 1685) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-7-a0cb3c31.sock
+[plugin-worker] "nx/core/package-json" (pid: 1685) connected
+[plugin-worker] "nx/core/package-json" (pid: 1685) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[plugin-worker] "nx/core/project-json" (pid: 1686) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-8-7c769f67.sock
+[isolated-plugin] connected to worker for "nx/core/project-json" (pid: 1686)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1684) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-6-919c3e0e.sock
+[plugin-worker] "nx/core/project-json" (pid: 1686) connected
+[plugin-worker] "nx/core/project-json" (pid: 1686) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] connected to worker for "nx/js/dependencies-and-lockfile" (pid: 1684)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1684) connected
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1684) loaded successfully
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+Error: Could not extract "user/repo" data from the resolved remote URL: /home/vscode/.cache/pecot/scenario-runs/features-abc49fd7/origin.git
+    at GithubRemoteReleaseClient.resolveRepoData (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/utils/remote-release-clients/github.js:58:23)
+    at createRemoteReleaseClient (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/utils/remote-release-clients/remote-release-client.js:152:56)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async generateChangelogForProjects (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/changelog.js:731:33)
+    at async releaseChangelog (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/changelog.js:400:43)
+    at async release (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/release.js:149:15)
+    at async handleErrors (/workspaces/base/pecot/node_modules/nx/dist/src/utils/handle-errors.js:10:24)
+    at async Object.handler (/workspaces/base/pecot/node_modules/nx/dist/src/command-line/release/command-object.js:114:24)
+
+[7m[1m[36m NX [39m[22m[27m  Generating an entry in plugins/pecot-workflow/CHANGELOG.md for [37mpecot-workflow-v1.0.1[39m
+
+
+[32mCREATE[39m plugins/pecot-workflow/CHANGELOG.md
+[32m+ ## 1.0.1 (2026-12-26)[39m
+[32m+[39m
+[32m+ ### 🩹 Fixes[39m
+[32m+[39m
+[32m+ - 不具合を直す。[39m
+[32m+[39m
+[32m+ ### ❤️ Thank You[39m
+[32m+[39m
+[32m+ - test[39m
+
+
+[7m[1m[90m NX [39m[22m[27m  Staging changed files with git
+
+Staging files in git with the following command:
+git add plugins/pecot-workflow/CHANGELOG.md
+
+[7m[1m[90m NX [39m[22m[27m  Committing changes with git
+
+Committing files in git with the following command:
+git commit --message chore(release): publish 1.0.1
+
+[7m[1m[90m NX [39m[22m[27m  Tagging commit with git
+
+Tagging the current commit in git with the following command:
+git tag --annotate pecot-workflow-v1.0.1 --message pecot-workflow-v1.0.1
+[plugin-client] restarting worker for "nx/js/dependencies-and-lockfile"
+[isolated-plugin] spawned worker for "nx/js/dependencies-and-lockfile" (pid: 1750, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-9-20c1ad68.sock)
+[plugin-client] restarting worker for "nx/core/package-json"
+[isolated-plugin] spawned worker for "nx/core/package-json" (pid: 1751, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-a-afe76952.sock)
+[plugin-client] restarting worker for "nx/core/project-json"
+[isolated-plugin] spawned worker for "nx/core/project-json" (pid: 1752, socket: /tmp/.nx/1000/sockets/aedb6419/p1524-b-e67d3c2f.sock)
+[plugin-worker] "nx/core/package-json" (pid: 1751) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-a-afe76952.sock
+[isolated-plugin] connected to worker for "nx/core/package-json" (pid: 1751)
+[plugin-worker] "nx/core/package-json" (pid: 1751) connected
+[plugin-worker] "nx/core/package-json" (pid: 1751) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[plugin-worker] "nx/core/project-json" (pid: 1752) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-b-e67d3c2f.sock
+[isolated-plugin] connected to worker for "nx/core/project-json" (pid: 1752)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1750) listening on /tmp/.nx/1000/sockets/aedb6419/p1524-9-20c1ad68.sock
+[plugin-worker] "nx/core/project-json" (pid: 1752) connected
+[plugin-worker] "nx/core/project-json" (pid: 1752) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] connected to worker for "nx/js/dependencies-and-lockfile" (pid: 1750)
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1750) connected
+[plugin-worker] "nx/js/dependencies-and-lockfile" (pid: 1750) loaded successfully
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+[7m[1m[36m NX [39m[22m[27m  [36mRunning target [1mnx-release-publish[22m for project pecot-workflow:[39m
+
+[2m-[22m pecot-workflow
+
+[2m[36m[39m[22m
+
+[2m[32m[39m[22m
+
+[7m[1m[32m NX [39m[22m[27m  [32mSuccessfully ran target [1mnx-release-publish[22m for project pecot-workflow[39m
+
+
+  Run duration:      3ms
+  Cache:             0/1 hit (0%)
+  Critical path:     <1ms (1 task)
+  Recoverable time:  <1ms
+Switched to a new branch 'release/run-1-1'

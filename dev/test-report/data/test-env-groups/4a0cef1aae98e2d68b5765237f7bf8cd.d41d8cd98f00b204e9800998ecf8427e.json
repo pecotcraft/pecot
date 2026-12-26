@@ -1,0 +1,1 @@
+{"id":"4a0cef1aae98e2d68b5765237f7bf8cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_release_triggers_test_report_like_pages_build","name":"リリースの workflow は、サイトのビルドの直後に、同じ条件でレポートの run を起動する","status":"passed","testResultsByEnv":{"default":"78fcae245715a7ceaf82cdad543da270"}}

@@ -1,0 +1,1 @@
+{"id":"63379d5d9479a5e36f2220e394eaad62.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_keeps_app_token_out_of_git_config_while_pr_code_runs","name":"dependabot-commit.yml は、PR の依存のコードが動く間、git の設定に App のトークンを置かない","status":"passed","testResultsByEnv":{"default":"e44d77c4b2a501b43441506b369f63c7"}}

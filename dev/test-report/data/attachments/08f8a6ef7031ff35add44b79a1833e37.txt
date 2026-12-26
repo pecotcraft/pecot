@@ -1,0 +1,2 @@
+warning: An executable named `gitlint` is not provided by package `gitlint` but is available via the dependency `gitlint-core`.
+  hint: Consider using `uvx --from gitlint-core gitlint` instead.

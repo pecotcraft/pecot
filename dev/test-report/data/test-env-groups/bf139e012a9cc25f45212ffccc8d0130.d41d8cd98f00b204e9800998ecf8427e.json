@@ -1,0 +1,1 @@
+{"id":"bf139e012a9cc25f45212ffccc8d0130.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-project/tests/project-directory.test.ts#assertProjectDirectory 存在しないパス を指定すると、理由 dir-not-found のエラーで指定の方法を案内する","name":"存在しないパス を指定すると、理由 dir-not-found のエラーで指定の方法を案内する","status":"passed","testResultsByEnv":{"default":"c7acf96e242893716a59972dd3413bb0"}}

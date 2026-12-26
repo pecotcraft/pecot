@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /home/vscode/.cache/pecot/scenario-runs/20261226T174134-6f303487/work/flow.drawio.html (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174134-6f303487/work/flow.drawio.html\",\"png\":null,\"pngFailed\":true,\"theme\":{\"source\":\"default\",\"fonts\":{\"body\":[\"sans-serif\"]}},\"warnings\":[\"PNG export failed: cannot run drawio_create PNG output: downloading Chromium failed: the Chromium download command (playwright install) exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20261226T174134-6f303487/work/flow.drawio.html",
+    "png": null,
+    "pngFailed": true,
+    "theme": {
+      "source": "default",
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ]
+      }
+    },
+    "warnings": [
+      "PNG export failed: cannot run drawio_create PNG output: downloading Chromium failed: the Chromium download command (playwright install) exited with 1 (see log for the output); check network reachability and the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again; installing Google Chrome or Microsoft Edge also works"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"dc40a54dc410955a50ee1b1607afc296.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/linked-theme.test.ts#ensureProjectThemeLinked テーマの指定に unsupported-spec の問題があると、実行時依存を準備せずに終わる","name":"テーマの指定に unsupported-spec の問題があると、実行時依存を準備せずに終わる","status":"passed","testResultsByEnv":{"default":"bcc33818411a78bada85863ee7c79d40"}}

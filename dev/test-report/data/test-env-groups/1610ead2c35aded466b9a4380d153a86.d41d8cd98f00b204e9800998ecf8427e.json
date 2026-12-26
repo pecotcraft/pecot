@@ -1,0 +1,1 @@
+{"id":"1610ead2c35aded466b9a4380d153a86.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 記録の jq は、モデル・effort・ツールの呼び出し・拒否を表に表示し、出力と本文は表示しない","name":"記録の jq は、モデル・effort・ツールの呼び出し・拒否を表に表示し、出力と本文は表示しない","status":"passed","testResultsByEnv":{"default":"a82196f88b381b80c7acdf45e5247e9f"}}

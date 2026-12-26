@@ -1,0 +1,46 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "## Board status"
+    },
+    {
+      "type": "text",
+      "text": "{\"board\":{\"items\":[{\"id\":1008,\"workflow\":\"Blocked\",\"lane\":null,\"title\":\"Item 8\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":8,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/8\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":{\"kind\":\"unknown\",\"stackOn\":null,\"reason\":null,\"text\":\"unknown (read acme/demo/5 with issue_read (method get): whether a prerequisite is done or in review depends on its pull requests)\"}}]},\"lanes\":[],\"mismatches\":0}"
+    }
+  ],
+  "structuredContent": {
+    "board": {
+      "items": [
+        {
+          "id": 1008,
+          "workflow": "Blocked",
+          "lane": null,
+          "title": "Item 8",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 8,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/8",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": {
+            "kind": "unknown",
+            "stackOn": null,
+            "reason": null,
+            "text": "unknown (read acme/demo/5 with issue_read (method get): whether a prerequisite is done or in review depends on its pull requests)"
+          }
+        }
+      ]
+    },
+    "lanes": [],
+    "mismatches": 0
+  }
+}

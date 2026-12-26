@@ -1,0 +1,1 @@
+{"id":"886a08f23f084d1a456bcc1db577f74f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_takes_pull_request_lanes_from_the_pr_run","name":"マージキューが省いたテストスイートは、lane-sources が指す PR の run の結果を、キューのコミットの結果として使う","status":"passed","testResultsByEnv":{"default":"29c60ae19b407c61a0ea7f1d73a94510"}}

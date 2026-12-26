@@ -1,0 +1,5 @@
+[
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "pecot:install"
+]

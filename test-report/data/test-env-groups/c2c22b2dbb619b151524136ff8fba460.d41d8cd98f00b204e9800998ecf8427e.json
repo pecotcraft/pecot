@@ -1,0 +1,1 @@
+{"id":"c2c22b2dbb619b151524136ff8fba460.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide.test.ts#slide_lint テーマを参照しない Slidev のプロジェクトは、eslint を起動せず theme-none の失敗を返す","name":"テーマを参照しない Slidev のプロジェクトは、eslint を起動せず theme-none の失敗を返す","status":"passed","testResultsByEnv":{"default":"0b330ad56e79d08c0d1ac8b1c584813b"}}

@@ -1,0 +1,1 @@
+{"id":"a2f8713671aaca5318dec9faa5030c70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/board-sync-workflow-template.test.ts#pecot-board-sync.yml sync の job は finish の後に動き、finish が失敗しても取り消されない限り動く","name":"sync の job は finish の後に動き、finish が失敗しても取り消されない限り動く","status":"passed","testResultsByEnv":{"default":"4ed5b7bcfd809a2d49aefa1caef37c0f"}}

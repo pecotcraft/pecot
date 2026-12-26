@@ -1,0 +1,1 @@
+{"id":"200a899e7eccc7fba5071e794399248b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#テーマが node_modules に無いと、規約を取得できないことと、slide_sync の実行の案内を返す","name":"テーマが node_modules に無いと、規約を取得できないことと、slide_sync の実行の案内を返す","status":"passed","testResultsByEnv":{"default":"2dbee8596642befe48db1f79d4daba00"}}

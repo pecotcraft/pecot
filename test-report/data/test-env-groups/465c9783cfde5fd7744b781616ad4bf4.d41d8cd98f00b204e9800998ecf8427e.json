@@ -1,0 +1,1 @@
+{"id":"465c9783cfde5fd7744b781616ad4bf4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs prune Scenario ごとに、今の HEAD と一致する記録を 1 つ残し、Scenario の無くなった記録を削除する","name":"Scenario ごとに、今の HEAD と一致する記録を 1 つ残し、Scenario の無くなった記録を削除する","status":"passed","testResultsByEnv":{"default":"0e88c617f07b60a214e55220b8a6626d"}}

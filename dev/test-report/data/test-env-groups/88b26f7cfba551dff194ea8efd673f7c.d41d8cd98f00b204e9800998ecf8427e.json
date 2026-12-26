@@ -1,0 +1,1 @@
+{"id":"88b26f7cfba551dff194ea8efd673f7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#ワークフローの起動に失敗すると、GitHub に失敗を返す","name":"ワークフローの起動に失敗すると、GitHub に失敗を返す","status":"passed","testResultsByEnv":{"default":"87583b76492849febbfae7d728d1a97c"}}

@@ -1,0 +1,1 @@
+{"id":"78918981e8cceead1537ac5c408f15b4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml WebFetch は docs.github.com だけをドメインつきで許可し、すべてのドメインは許可しない","name":"WebFetch は docs.github.com だけをドメインつきで許可し、すべてのドメインは許可しない","status":"passed","testResultsByEnv":{"default":"ef7bd637b85548a247c4f59d9fdbd0d2"}}

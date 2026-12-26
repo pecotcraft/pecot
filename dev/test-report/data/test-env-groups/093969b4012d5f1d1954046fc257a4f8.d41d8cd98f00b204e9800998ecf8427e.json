@@ -1,0 +1,1 @@
+{"id":"093969b4012d5f1d1954046fc257a4f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_server_is_stopped_by_trap_when_script_is_terminated","name":"stage の実行中にスクリプトが SIGTERM を受けた場合も、trap でサーバを停止する","status":"passed","testResultsByEnv":{"default":"67803617f19d0d14953dff47c08df141"}}

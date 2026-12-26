@@ -1,0 +1,1 @@
+{"id":"5cf6d3217132141499d90c1feae0d746.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml claude_args は権限モード・ターン数の上限・許可・拒否を持ち、コメントの行を含まない","name":"claude_args は権限モード・ターン数の上限・許可・拒否を持ち、コメントの行を含まない","status":"passed","testResultsByEnv":{"default":"8897c33819fdadb625e18b5cf24fb0af"}}

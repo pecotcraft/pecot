@@ -1,0 +1,1 @@
+{"id":"8834093c509336bbff28aae2a5e0dc44.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#プラグインのディレクトリで起動しても、CLAUDE_PROJECT_DIR のリポジトリを対象にする","name":"プラグインのディレクトリで起動しても、CLAUDE_PROJECT_DIR のリポジトリを対象にする","status":"passed","testResultsByEnv":{"default":"05e4430e3d23d5ca465df79336c72f08"}}

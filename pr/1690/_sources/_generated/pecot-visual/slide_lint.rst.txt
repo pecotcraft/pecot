@@ -1,0 +1,10 @@
+:iface-id: PV-SLIDE-LINT
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: slide_lint
+
+Lint Slidev deck
+================================
+
+.. iface-defs:: pecot-visual PV-SLIDE-LINT

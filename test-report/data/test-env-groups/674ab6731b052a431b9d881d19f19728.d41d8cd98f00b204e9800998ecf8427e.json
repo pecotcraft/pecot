@@ -1,0 +1,1 @@
+{"id":"674ab6731b052a431b9d881d19f19728.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#App を作成しても、結果に秘密鍵を含めず、登録先の公開鍵で暗号化した値を送信する","name":"App を作成しても、結果に秘密鍵を含めず、登録先の公開鍵で暗号化した値を送信する","status":"passed","testResultsByEnv":{"default":"ad4e578eccea906a83e0dbc77d7edc50"}}

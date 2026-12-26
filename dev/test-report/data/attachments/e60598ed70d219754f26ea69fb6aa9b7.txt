@@ -1,0 +1,14 @@
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:37709)
+==> 永続層の依存を監査 (registry http://127.0.0.1:37709)
+配布ツリー: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 bd5edab7b98012c6a6762ec4f43b8ffe3db68fbbbfc2eff069a34355286ddac9
+永続層: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 1 件 / 指紋 e96492d29985044b9d5353d98a063ec66643b7a3a54a9bdcc16a482f6a9885ce
+registry http://127.0.0.1:37709
+配布ツリー: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 bd5edab7b98012c6a6762ec4f43b8ffe3db68fbbbfc2eff069a34355286ddac9
+永続層: 1 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 1 件 / 指紋 e96492d29985044b9d5353d98a063ec66643b7a3a54a9bdcc16a482f6a9885ce
+registry http://127.0.0.1:37709
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+永続層の例外適用: GHSA-fc5q-39xc-vjpf picomatch (high)
+永続層の例外適用: GHSA-fc5q-39xc-vjpf picomatch (high)
+==> 監査 pass（high 以上なし）

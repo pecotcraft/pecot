@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "directory not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174549-3a39c66d/work/none (fix: specify a directory created by slide_create)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.page.error\",\"kind\":\"dir-not-found\",\"detail\":\"directory not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174549-3a39c66d/work/none (fix: specify a directory created by slide_create)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.page.error",
+    "kind": "dir-not-found",
+    "detail": "directory not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174549-3a39c66d/work/none (fix: specify a directory created by slide_create)"
+  },
+  "isError": true
+}

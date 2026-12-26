@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "a rebase is in progress\n  continue the restack: pr_restack with continue: true\n  or abort it: pr_restack with abort: true"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"a rebase is in progress\\n  continue the restack: pr_restack with continue: true\\n  or abort it: pr_restack with abort: true\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "a rebase is in progress\n  continue the restack: pr_restack with continue: true\n  or abort it: pr_restack with abort: true"
+  },
+  "isError": true
+}

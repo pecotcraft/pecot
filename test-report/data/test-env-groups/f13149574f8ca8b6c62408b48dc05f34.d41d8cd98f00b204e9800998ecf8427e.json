@@ -1,0 +1,1 @@
+{"id":"f13149574f8ca8b6c62408b48dc05f34.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_system_tests_create_second_sandbox_repository","name":"system-tests の job は、2 つ目のリポを作成し、作成できなくてもテストを実行する","status":"passed","testResultsByEnv":{"default":"41c3bab14e95bd3352f80141329d2faa"}}

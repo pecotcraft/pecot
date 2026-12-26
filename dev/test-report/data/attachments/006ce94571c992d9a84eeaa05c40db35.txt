@@ -1,0 +1,1 @@
+cp: not writing through dangling symlink '/tmp/bats-run-1d0JoH/test/7/proj/.pecotv/CHANGELOG.md'

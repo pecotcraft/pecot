@@ -1,0 +1,1 @@
+{"id":"d718c964a53074202e0eef2223c44de2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_check.feature#ほかの sub-issue が使用している番号を指定すると、未使用の番号のタイトルを返す","name":"ほかの sub-issue が使用している番号を指定すると、未使用の番号のタイトルを返す","status":"passed","testResultsByEnv":{"default":"5e60cfba6b7d39f9b5c0872799705f6d"}}

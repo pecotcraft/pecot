@@ -1,0 +1,1 @@
+{"id":"f91574a8b231b77ebff4001ce38df454.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子の PR の本文に Closes があると、本文を保存し直す PR を relink に返す","name":"子の PR の本文に Closes があると、本文を保存し直す PR を relink に返す","status":"passed","testResultsByEnv":{"default":"f4a0fceb92c1f327e63eb3b109a89114"}}

@@ -1,0 +1,1 @@
+{"id":"52a00a85934a31fe806302aa63afe694.4ad5604d8ae1ba2e55f89e06ae329293","fullName":"libs.ci.tests.test_allure_report_labels#test_without_ini_labels_no_project_or_lane_label","name":"-o を指定しないと、libs/interface-spec/docs/tests/conftest.py の conftest は結果に project・lane・epic・feature・story のラベルを付けない","status":"passed","testResultsByEnv":{"default":"80fba3c7091d0ef28a0931eeac672da8"}}

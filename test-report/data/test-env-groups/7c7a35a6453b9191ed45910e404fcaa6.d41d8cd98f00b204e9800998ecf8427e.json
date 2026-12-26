@@ -1,0 +1,1 @@
+{"id":"7c7a35a6453b9191ed45910e404fcaa6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#監査を中止すると、事前にあった監査記録を消す","name":"監査を中止すると、事前にあった監査記録を消す","status":"passed","testResultsByEnv":{"default":"38f98bee3c52c3c6eac686b856e98ee2"}}

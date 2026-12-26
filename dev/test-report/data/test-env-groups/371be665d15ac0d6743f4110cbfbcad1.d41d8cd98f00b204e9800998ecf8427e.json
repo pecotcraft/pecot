@@ -1,0 +1,1 @@
+{"id":"371be665d15ac0d6743f4110cbfbcad1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#スタックし直しを中止すると、子ブランチがスタックし直す前の位置に戻る","name":"スタックし直しを中止すると、子ブランチがスタックし直す前の位置に戻る","status":"passed","testResultsByEnv":{"default":"bd2a4bdf7baaba60abb8d59d307fa977"}}

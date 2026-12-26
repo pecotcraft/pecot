@@ -1,0 +1,1 @@
+{"id":"a5bac69f9e533a3668b0768b64747b11.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#利用者が git のコマンドで rebase を完了した後に continue を指定すると、push だけを実行する","name":"利用者が git のコマンドで rebase を完了した後に continue を指定すると、push だけを実行する","status":"passed","testResultsByEnv":{"default":"03d864c5bd7a4625ed3d14c68c638171"}}

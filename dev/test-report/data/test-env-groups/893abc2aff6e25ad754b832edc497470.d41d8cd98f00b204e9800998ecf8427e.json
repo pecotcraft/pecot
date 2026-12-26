@@ -1,0 +1,1 @@
+{"id":"893abc2aff6e25ad754b832edc497470.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_publish_push_uses_zstd_registry_output","name":"publish --push は、zstd で圧縮する registry の出力を指定する","status":"passed","testResultsByEnv":{"default":"fabef60a56e71a91b96664a7a7e7ee38"}}

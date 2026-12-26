@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: eslint not run: /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/pages/cover.md\\n  The theme could not be resolved (reason: theme-unreadable). cannot read theme from /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/slides.md: Missing closing \\\"quote at line 3, column 12; fix the YAML frontmatter of /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains \\\": \\\" in quotes)\\n  No eslint result exists for this file, so violations have not been detected.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: eslint not run: /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/pages/cover.md\n  The theme could not be resolved (reason: theme-unreadable). cannot read theme from /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/slides.md: Missing closing \"quote at line 3, column 12; fix the YAML frontmatter of /tmp/pecotv-test-file-tools-yM5DuV/theme-unreadable/talk/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains \": \" in quotes)\n  No eslint result exists for this file, so violations have not been detected."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.b84f2d2e202240119505f732c35d59c8","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート pecot-visual:eval-records の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"b2f0842476bb3738a11a4128e72a2c39"}}

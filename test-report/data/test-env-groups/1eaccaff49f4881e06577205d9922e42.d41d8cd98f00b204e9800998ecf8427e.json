@@ -1,0 +1,1 @@
+{"id":"1eaccaff49f4881e06577205d9922e42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_lint.feature#存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する","name":"存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する","status":"passed","testResultsByEnv":{"default":"55ea467aee576767c5a5e5e72cbffad6"}}

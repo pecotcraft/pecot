@@ -1,0 +1,1 @@
+{"id":"6da9ab309bb202fe1eeb249e203cb35f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/linked-theme.test.ts#ensureProjectThemeLinked テーマの指定に theme-unlinked の問題があると、実行時依存を準備せずに終わる","name":"テーマの指定に theme-unlinked の問題があると、実行時依存を準備せずに終わる","status":"passed","testResultsByEnv":{"default":"5bc0a3db75ae9576f71af70d548419e6"}}

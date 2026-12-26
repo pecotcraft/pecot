@@ -1,0 +1,1 @@
+{"id":"a672af90349e9d07d7a0192b99ef5c00.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織の owner でないと、組織の owner に依頼する案内を返す","name":"組織の owner でないと、組織の owner に依頼する案内を返す","status":"passed","testResultsByEnv":{"default":"77507db7944623e49be605c29eb162bf"}}

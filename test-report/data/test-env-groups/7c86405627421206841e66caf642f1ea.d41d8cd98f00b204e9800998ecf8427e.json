@@ -1,0 +1,1 @@
+{"id":"7c86405627421206841e66caf642f1ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/release-summary.feature#再実行の残ったシナリオを求められないときも、dry-run は案を出して成功で終わる","name":"再実行の残ったシナリオを求められないときも、dry-run は案を出して成功で終わる","status":"passed","testResultsByEnv":{"default":"5629cd89bfabca73d953eec3440ed0e7"}}

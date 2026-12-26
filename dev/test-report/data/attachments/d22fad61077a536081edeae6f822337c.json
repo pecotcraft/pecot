@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": "SELECT 1",
+    "work_group": "pecot-ci-aws-reader-workgroup",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_start_query_execution succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueryExecutionId\":\"911f6802-876b-4030-bd13-27f4b8a2f721\"}"
+      }
+    ],
+    "structuredContent": {
+      "QueryExecutionId": "911f6802-876b-4030-bd13-27f4b8a2f721"
+    }
+  }
+}

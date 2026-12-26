@@ -1,0 +1,1 @@
+{"id":"0b8cb37b2cb5b268a2475f369f9919d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#--check: merge queue の squash に plan が無ければ 1","name":"--check: merge queue の squash に plan が無ければ 1","status":"passed","testResultsByEnv":{"default":"5727ad20b93be16f32cd671cc02f3228"}}

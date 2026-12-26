@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "added: cuj-shot.png to pecotcraft/pecot-ci-tmp-51984045053-1-1/1"
+    },
+    {
+      "type": "text",
+      "text": "{\"pull_request\":\"pecotcraft/pecot-ci-tmp-51984045053-1-1/1\",\"attached\":[\"cuj-shot.png\"],\"run_url\":\"https://github.com/pecotcraft/pecot-ci-tmp-51984045053-1-1/actions/runs/51984442270\"}"
+    }
+  ],
+  "structuredContent": {
+    "pull_request": "pecotcraft/pecot-ci-tmp-51984045053-1-1/1",
+    "attached": [
+      "cuj-shot.png"
+    ],
+    "run_url": "https://github.com/pecotcraft/pecot-ci-tmp-51984045053-1-1/actions/runs/51984442270"
+  }
+}

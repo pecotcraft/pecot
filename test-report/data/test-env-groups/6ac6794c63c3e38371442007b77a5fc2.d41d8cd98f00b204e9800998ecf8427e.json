@@ -1,0 +1,1 @@
+{"id":"6ac6794c63c3e38371442007b77a5fc2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#push の直前に main へ commit が追加されると、リリースのコミットの反映をやり直す","name":"push の直前に main へ commit が追加されると、リリースのコミットの反映をやり直す","status":"passed","testResultsByEnv":{"default":"316edd3bb55216912de2a871ef81cfe4"}}

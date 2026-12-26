@@ -1,0 +1,1 @@
+{"id":"d4893a70c423c5a1328173dfd163309a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_dev.feature#使用中のポートを指定すると、ほかのポートで起動せずにエラーを返す","name":"使用中のポートを指定すると、ほかのポートで起動せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"4e9810bba3a1811be45f0a05fc315ce3"}}

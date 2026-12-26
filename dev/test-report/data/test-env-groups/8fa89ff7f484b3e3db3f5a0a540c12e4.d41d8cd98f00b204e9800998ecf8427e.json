@@ -1,0 +1,1 @@
+{"id":"8fa89ff7f484b3e3db3f5a0a540c12e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/bare-skill-names.test.ts#pre-tool-use-skill.sh 自プラグインのスキル（名前空間なし）のとき、何も出力せず、.pecot を初期化する","name":"自プラグインのスキル（名前空間なし）のとき、何も出力せず、.pecot を初期化する","status":"passed","testResultsByEnv":{"default":"01cd7f99ff7624514fa5cb782c2aa413"}}

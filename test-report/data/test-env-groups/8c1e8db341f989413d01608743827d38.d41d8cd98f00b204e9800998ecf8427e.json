@@ -1,0 +1,1 @@
+{"id":"8c1e8db341f989413d01608743827d38.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh api repos/owner/repo のとき、何も出力せず通す","name":"コマンドが gh api repos/owner/repo のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"aa76fde0e2eaa4079060cc1b870fef8d"}}

@@ -1,0 +1,1 @@
+{"id":"19a622115b988507752670717afccb14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#retryOnServerErrorSync 5xx が続くと、待つ回数だけ呼び直してから最後の失敗を投げる","name":"5xx が続くと、待つ回数だけ呼び直してから最後の失敗を投げる","status":"passed","testResultsByEnv":{"default":"ef0879efd21c31c9f96fd3ab9273c731"}}

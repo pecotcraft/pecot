@@ -1,0 +1,1 @@
+{"id":"1e148e4b3947d810e9ba8a5c55daa73b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/nx-release-migration.feature#pecot-coordinator を minor でリリースすると、`plugin.json` のバージョンが 0.6.0 になる","name":"pecot-coordinator を minor でリリースすると、`plugin.json` のバージョンが 0.6.0 になる","status":"passed","testResultsByEnv":{"default":"b5ef5440979741bf59d31bc3362b871a"}}

@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"main\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\",\"worktree\":{\"list\":\"/tmp/pecot-parity-Xi1NtX/demo dd06359 [main]\",\"directoryName\":\"demo\",\"isWorktree\":false}}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "main",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main",
+    "worktree": {
+      "list": "/tmp/pecot-parity-Xi1NtX/demo dd06359 [main]",
+      "directoryName": "demo",
+      "isWorktree": false
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"c8f2b78e0d977299bbc09156af37e948.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads-board.test.ts#cardsOfItems 番号とリポを持つアイテムだけをカードにし、欄の名前を小文字にして値の名前を持たせる","name":"番号とリポを持つアイテムだけをカードにし、欄の名前を小文字にして値の名前を持たせる","status":"passed","testResultsByEnv":{"default":"f8167be50612bf97bb89e43b4d9ec175"}}

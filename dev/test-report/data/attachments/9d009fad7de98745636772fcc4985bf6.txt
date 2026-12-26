@@ -1,0 +1,3 @@
+PASS: /tmp/pecot-hooks-gUlV7W/pipe_exec.sh
+=== Summary ===
+0 files with violations, 1 files clean

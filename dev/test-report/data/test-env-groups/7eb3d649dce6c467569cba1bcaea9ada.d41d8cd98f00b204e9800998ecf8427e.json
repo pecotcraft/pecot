@@ -1,0 +1,1 @@
+{"id":"7eb3d649dce6c467569cba1bcaea9ada.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_used_file_lists_hits_and_puts_only","name":"--used-file には、GET で命中した hash と PUT で保存した hash だけを書く","status":"passed","testResultsByEnv":{"default":"d352ab359e578b5147e43b9053a328ec"}}

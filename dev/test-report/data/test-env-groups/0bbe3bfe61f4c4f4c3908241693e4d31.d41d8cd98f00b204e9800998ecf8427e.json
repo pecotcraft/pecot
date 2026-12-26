@@ -1,0 +1,1 @@
+{"id":"0bbe3bfe61f4c4f4c3908241693e4d31.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-url.test.ts#Slidev のプロジェクトの外で --theme 無し（本体の既定値） 既定の書体の `sans-serif` と等幅の並びは、52px や 14px でも警告を出さない","name":"既定の書体の `sans-serif` と等幅の並びは、52px や 14px でも警告を出さない","status":"passed","testResultsByEnv":{"default":"3783041b1711cf043c6866067ba35f29"}}

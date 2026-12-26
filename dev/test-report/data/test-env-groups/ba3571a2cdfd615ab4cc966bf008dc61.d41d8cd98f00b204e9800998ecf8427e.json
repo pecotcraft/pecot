@@ -1,0 +1,1 @@
+{"id":"ba3571a2cdfd615ab4cc966bf008dc61.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_ci_result#test_all_success","name":"すべてのジョブが成功すると、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"0daf5df0f041cca716860e3859517796"}}

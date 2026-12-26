@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "markdown-render reported no sha: https://ghes.example.com/acme/demo/actions/runs/5"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"markdown-render reported no sha: https://ghes.example.com/acme/demo/actions/runs/5\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "markdown-render reported no sha: https://ghes.example.com/acme/demo/actions/runs/5"
+  },
+  "isError": true
+}

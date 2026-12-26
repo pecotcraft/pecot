@@ -1,0 +1,1 @@
+{"id":"3475ecd7b6820911948888c9790989c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#コンフリクトを解消せずに continue を指定すると、もう一度コンフリクトしたファイルを返す","name":"コンフリクトを解消せずに continue を指定すると、もう一度コンフリクトしたファイルを返す","status":"passed","testResultsByEnv":{"default":"cd722216b7aa377fafbaa0f67dc767a3"}}

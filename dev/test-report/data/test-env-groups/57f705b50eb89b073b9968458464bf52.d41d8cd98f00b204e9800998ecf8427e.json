@@ -1,0 +1,1 @@
+{"id":"57f705b50eb89b073b9968458464bf52.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#監査記録が無いと、dry-run でも配布ツリーを構築せずに止まる","name":"監査記録が無いと、dry-run でも配布ツリーを構築せずに止まる","status":"passed","testResultsByEnv":{"default":"06749aa64f2975a4362b236bf75b0bfc"}}

@@ -1,0 +1,1 @@
+{"id":"e82439f318983a5e7545e3c45d678d08.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#pecot-github-ops.yml workflow_dispatch だけで起動し、operation を 10 個の操作の選択肢で受ける","name":"workflow_dispatch だけで起動し、operation を 10 個の操作の選択肢で受ける","status":"passed","testResultsByEnv":{"default":"05f98b6ef1e1895450883ce3709cb4b9"}}

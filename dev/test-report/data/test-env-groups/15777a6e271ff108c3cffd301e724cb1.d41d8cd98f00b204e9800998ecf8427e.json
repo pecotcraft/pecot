@@ -1,0 +1,1 @@
+{"id":"15777a6e271ff108c3cffd301e724cb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 前のレビューの確認ステップが探す文字列は、指摘の一覧のテンプレートと、止まったことを示す目印の書き出しに一致する","name":"前のレビューの確認ステップが探す文字列は、指摘の一覧のテンプレートと、止まったことを示す目印の書き出しに一致する","status":"passed","testResultsByEnv":{"default":"f8caf6a8154d4c3e1dd6da96cf076356"}}

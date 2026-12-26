@@ -1,0 +1,1 @@
+{"id":"21142eeb1edc29446ad2ffefa3a0c306.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-sweep.test.ts#sandbox-sweep.sh 足した 5 つの場合 --keep-boards を指定すると、題に接頭辞のある組織のボードを閉じない","name":"--keep-boards を指定すると、題に接頭辞のある組織のボードを閉じない","status":"passed","testResultsByEnv":{"default":"dbf0f9894c5575f017324109ad6d4bdd"}}

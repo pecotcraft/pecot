@@ -1,0 +1,1 @@
+{"id":"111b95530c7c1a652ec3db367cb7cbcd.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_local_never_passes_history_from_the_parent_env","name":"`--local` では、親の環境の履歴の指定を引き継がない","status":"passed","testResultsByEnv":{"default":"a60a1b14e8ad1bcfdf19487d5ea6cdec"}}

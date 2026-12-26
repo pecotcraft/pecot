@@ -1,0 +1,1 @@
+{"id":"c082aea9c3cfb03b530e49ae0d093fba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-state-guard.test.ts#pecot-state-guard.sh CLAUDE_PROJECT_DIR が未設定のとき、失敗し、何も作らない","name":"CLAUDE_PROJECT_DIR が未設定のとき、失敗し、何も作らない","status":"passed","testResultsByEnv":{"default":"cf110067b33f10ab9d96bf71e6450069"}}

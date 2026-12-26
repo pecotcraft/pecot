@@ -1,0 +1,1 @@
+{"id":"bc849299fd2f9cdd1a95d23d88c11d1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_public_invoke_function_requires_function_url","name":"公開した lambda:InvokeFunction の許可は、関数 URL 経由の呼び出しだけに限る","status":"passed","testResultsByEnv":{"default":"047d657733757fd7fbcf0dee7089eb3a"}}

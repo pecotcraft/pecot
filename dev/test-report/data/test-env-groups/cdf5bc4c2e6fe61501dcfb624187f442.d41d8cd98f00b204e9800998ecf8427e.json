@@ -1,0 +1,1 @@
+{"id":"cdf5bc4c2e6fe61501dcfb624187f442.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-misplaced-pecot.feature#プラグインの中に、追跡していない `.pecot/` があると、commit を中止する","name":"プラグインの中に、追跡していない `.pecot/` があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"cbfef8acc521d7f18a2141cee1d22ea7"}}

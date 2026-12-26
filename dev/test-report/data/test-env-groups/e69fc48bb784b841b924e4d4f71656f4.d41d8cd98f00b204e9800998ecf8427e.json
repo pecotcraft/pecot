@@ -1,0 +1,1 @@
+{"id":"e69fc48bb784b841b924e4d4f71656f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#変換できない要素があると、PPTX を作成し、その要素と理由を返す","name":"変換できない要素があると、PPTX を作成し、その要素と理由を返す","status":"passed","testResultsByEnv":{"default":"e3c330b46961b78539b0f513f7fa55f8"}}

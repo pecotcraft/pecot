@@ -1,0 +1,1 @@
+{"id":"f5791f22ed03d3631326a66ba1c8a387.25c0f42a4aa8ba0cc810944b2ae0d163","fullName":"libs.ci.tests.test_pytest_lanes#test_command_names_the_full_path_of_each_test","name":"libs/ci:test-repo の command は、各テストを project の tests からのパスで指定する","status":"passed","testResultsByEnv":{"default":"c3fc525f8a991b54b6a9b5ff0f96abac"}}

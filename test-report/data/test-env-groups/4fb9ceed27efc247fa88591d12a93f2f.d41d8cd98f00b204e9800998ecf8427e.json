@@ -1,0 +1,1 @@
+{"id":"4fb9ceed27efc247fa88591d12a93f2f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/requirements.test.ts#buildRequirements 主題の名前でない Feature の要件は、`.feature` を配置した製品の主題にし、Feature の名前を残す","name":"主題の名前でない Feature の要件は、`.feature` を配置した製品の主題にし、Feature の名前を残す","status":"passed","testResultsByEnv":{"default":"8b8e7293fa1105f7cb9174fc75674db2"}}

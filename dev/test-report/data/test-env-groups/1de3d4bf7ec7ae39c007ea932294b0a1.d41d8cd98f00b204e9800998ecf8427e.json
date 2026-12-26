@@ -1,0 +1,1 @@
+{"id":"1de3d4bf7ec7ae39c007ea932294b0a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/nx-release-migration.feature#pecot-actions だけの version plan でリリースすると、pecot-workflow のバージョンも更新する","name":"pecot-actions だけの version plan でリリースすると、pecot-workflow のバージョンも更新する","status":"passed","testResultsByEnv":{"default":"3a2f3fd65e10b929bd4a6475e5412ad1"}}

@@ -1,0 +1,1 @@
+{"id":"96a797f1be383a94e71db1e03f504dcf.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_representative_files_list_matches_the_parametrized_ones","name":"代表ファイルの一覧は、このファイルの parametrize の代表ファイルと一致する","status":"passed","testResultsByEnv":{"default":"f41abd946f6e9840e08be442f6496f14"}}

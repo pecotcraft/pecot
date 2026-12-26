@@ -1,0 +1,1 @@
+{"id":"f4e68abd6748452fb2f73a10fe51c0d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#承認待ちのプロファイルを指定して再度呼び出すと、最初の呼び出しと同じ URL とコードを返す","name":"承認待ちのプロファイルを指定して再度呼び出すと、最初の呼び出しと同じ URL とコードを返す","status":"passed","testResultsByEnv":{"default":"401449ed0c666b0c0a3a9451d1dd8d22"}}

@@ -1,0 +1,1 @@
+{"id":"004c415e6beb8092914e60bfe90451da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-runtime-environment.feature#awscli が導入されていない環境でツールを呼び出すと、awscli-missing になる","name":"awscli が導入されていない環境でツールを呼び出すと、awscli-missing になる","status":"passed","testResultsByEnv":{"default":"3eba2738400cb3c5f0bfb3f36eed99e8"}}

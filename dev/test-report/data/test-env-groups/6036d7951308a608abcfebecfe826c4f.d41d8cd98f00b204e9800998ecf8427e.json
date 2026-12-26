@@ -1,0 +1,1 @@
+{"id":"6036d7951308a608abcfebecfe826c4f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: clone 先の書き方 clone 先がプロジェクトの外の絶対パスのとき、許可せず何も出力しない","name":"clone 先がプロジェクトの外の絶対パスのとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"5e4121233ac7454489fa95eb40856485"}}

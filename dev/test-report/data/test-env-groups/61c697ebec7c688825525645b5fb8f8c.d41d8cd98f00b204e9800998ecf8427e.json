@@ -1,0 +1,1 @@
+{"id":"61c697ebec7c688825525645b5fb8f8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-sync.test.ts#executeSlideSync の node_modules node_modules が不正な絶対パスの symlink でも、実ディレクトリとして作り直す","name":"node_modules が不正な絶対パスの symlink でも、実ディレクトリとして作り直す","status":"passed","testResultsByEnv":{"default":"30c09c37d6a83b182eec7c273ef02e43"}}

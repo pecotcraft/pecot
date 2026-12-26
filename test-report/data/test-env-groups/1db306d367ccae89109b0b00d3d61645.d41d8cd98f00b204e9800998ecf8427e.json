@@ -1,0 +1,1 @@
+{"id":"1db306d367ccae89109b0b00d3d61645.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない","name":"親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない","status":"passed","testResultsByEnv":{"default":"f36518c793cdb6b2eef8f9f7bf904c1f"}}

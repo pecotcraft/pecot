@@ -1,0 +1,10 @@
+:iface-id: PW-PR-ATTACHMENT-CREATE
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: pr_attachment_create
+
+Attach images to PR
+======================================
+
+.. iface-defs:: pecot-workflow PW-PR-ATTACHMENT-CREATE

@@ -1,0 +1,1 @@
+{"id":"a1100767c2b692fd68693209aa531db5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 外れた後に merge queue へ入れ直された PR を待つと、outcome に TIMEOUT を返す","name":"外れた後に merge queue へ入れ直された PR を待つと、outcome に TIMEOUT を返す","status":"passed","testResultsByEnv":{"default":"dfb682cc89713daae6ac57a58787d866"}}

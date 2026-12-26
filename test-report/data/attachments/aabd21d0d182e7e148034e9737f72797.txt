@@ -1,0 +1,1 @@
+base: whether the branch can stack on its prerequisites is not decided: develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of /tmp/pecot-project-abe3by/.pecot/config/projects/ghes.example.com_acme_board_acme.json

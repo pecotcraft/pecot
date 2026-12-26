@@ -1,0 +1,1 @@
+{"id":"f59f33574539dcb015282942c6a470af.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#symlink 経由で起動しても、--out-dir のガードがリポジトリ配下を拒否する","name":"symlink 経由で起動しても、--out-dir のガードがリポジトリ配下を拒否する","status":"passed","testResultsByEnv":{"default":"a744784931d8ad419465a8d95a49bdbd"}}

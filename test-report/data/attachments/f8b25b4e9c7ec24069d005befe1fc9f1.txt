@@ -1,0 +1,5 @@
+ERROR: scripts・lib という名前のディレクトリは作れません
+  - scripts/
+  処理を src/、テストを tests/、コマンドの入口を bin/ に置きます。
+
+決まりは .claude/rules/repo-root-layout.md にあります。例外を増やすには、ユーザーの明示の同意が要ります。

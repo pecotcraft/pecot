@@ -1,0 +1,1 @@
+{"id":"f0a66830782c8c9373faf5a14860623f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#配布ツリーと永続層に脆弱性が無いと、監査を通して指紋と HEAD を監査記録に残す","name":"配布ツリーと永続層に脆弱性が無いと、監査を通して指紋と HEAD を監査記録に残す","status":"passed","testResultsByEnv":{"default":"7d2f21403d060483ef35d5b772331219"}}

@@ -1,0 +1,1 @@
+{"id":"932d8eb9feedc754e4f827716c6f0bab.dce264706806abb86890f60f1c9eb65e","fullName":"libs.ci.tests.test_run_pr_checks#test_part_selects_stages_and_skip","name":"`--part=hooks` を指定すると、実行する stage と飛ばす hook が変わる","status":"passed","testResultsByEnv":{"default":"2c506971752ea8a87251f5fba0c9e086"}}

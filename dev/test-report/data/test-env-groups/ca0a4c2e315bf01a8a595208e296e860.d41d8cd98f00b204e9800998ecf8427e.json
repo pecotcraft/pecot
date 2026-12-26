@@ -1,0 +1,1 @@
+{"id":"ca0a4c2e315bf01a8a595208e296e860.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#appJwt Client ID を iss にし、60 秒前の iat と 10 分以内の exp を RS256 で署名する","name":"Client ID を iss にし、60 秒前の iat と 10 分以内の exp を RS256 で署名する","status":"passed","testResultsByEnv":{"default":"7fec1d927c1a2c2c2f505b15e0818f79"}}

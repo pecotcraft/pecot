@@ -1,0 +1,1 @@
+{"id":"4c1ce72de07fd43b5c1dcb1b8a1e7cb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-tools.test.ts#file_lint slides.md の YAML の誤りでテーマを読み取れないと、宣言を読めないとは言わずに slides.md の修正を案内する","name":"slides.md の YAML の誤りでテーマを読み取れないと、宣言を読めないとは言わずに slides.md の修正を案内する","status":"passed","testResultsByEnv":{"default":"4de12a792b2bfe1fe50c80fb34e6f7e6"}}

@@ -1,0 +1,1 @@
+{"id":"dd5ea5a1d253a85cfd478960b7ddf8da.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_shard_results#test_one_shard_result_is_missing","name":"結果の artifact が 1 つ足りないと、complete=false と、足りない名前の警告を出力する","status":"passed","testResultsByEnv":{"default":"261b264e4482b0dd47124d32e06260cd"}}

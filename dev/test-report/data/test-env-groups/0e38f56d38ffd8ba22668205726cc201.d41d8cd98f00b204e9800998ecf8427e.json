@@ -1,0 +1,1 @@
+{"id":"0e38f56d38ffd8ba22668205726cc201.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/parallel-assign.test.ts#canAssign 2 つ目のテスト環境があり、同じファイルを main に置く Scenario が 1 つ目で実行中 のとき、false を返す","name":"2 つ目のテスト環境があり、同じファイルを main に置く Scenario が 1 つ目で実行中 のとき、false を返す","status":"passed","testResultsByEnv":{"default":"8055bb053d24fa6152b65d01b5a4c52e"}}

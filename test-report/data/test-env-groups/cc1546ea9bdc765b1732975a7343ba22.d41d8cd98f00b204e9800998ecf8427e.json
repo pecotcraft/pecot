@@ -1,0 +1,1 @@
+{"id":"cc1546ea9bdc765b1732975a7343ba22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の外 コマンドが定型の外（; でコマンドを連結している）のとき、許可せず何も出力しない","name":"コマンドが定型の外（; でコマンドを連結している）のとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"bd5c8e6e1315fcce9d5f7a7a42a8d8c6"}}

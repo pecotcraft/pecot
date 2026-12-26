@@ -1,0 +1,1 @@
+{"id":"2de2b4cb4ababf90561ca237fab7cf9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#parseRunRecord 記録の形でない JSON（eval の runs が文字列）は、ファイルのパスを添えて例外にする","name":"記録の形でない JSON（eval の runs が文字列）は、ファイルのパスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"363255b93507cb7e45921a0fcfe6970a"}}

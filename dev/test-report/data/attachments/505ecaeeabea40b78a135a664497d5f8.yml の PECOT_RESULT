@@ -1,0 +1,21 @@
+[
+  {
+    "run": {
+      "id": 51984617136,
+      "displayTitle": "pecot github-ops link-branch cuj-b2926f0b-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "failure",
+      "headBranch": "cuj/1686-tsjh/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "link-branch",
+      "request_id": "cuj-b2926f0b-1",
+      "ok": false,
+      "error": {
+        "kind": "github-api",
+        "message": "GitHub did not create the linked branch: a branch named cuj/1686-tsjh/1 already exists in pecotcraft/pecot-ci-tmp-51984180841-1-3. Use another branch name, or delete that branch if nothing uses it"
+      }
+    }
+  }
+]

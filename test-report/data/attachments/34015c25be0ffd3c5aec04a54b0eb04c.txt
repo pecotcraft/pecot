@@ -1,0 +1,1 @@
+error: gh pr edit failed (exit 1): failed to upload shot.png: HTTP 404

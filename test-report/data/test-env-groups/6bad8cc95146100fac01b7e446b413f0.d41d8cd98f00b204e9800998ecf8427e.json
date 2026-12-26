@@ -1,0 +1,1 @@
+{"id":"6bad8cc95146100fac01b7e446b413f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_environment_reads_comments_separators_and_continuations","name":"コメント・区切りの種類・行の継続・エスケープを、Allure の読み方と同じに読む","status":"passed","testResultsByEnv":{"default":"2b7dba084e21fc9d433bf2db87800eef"}}

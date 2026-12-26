@@ -1,0 +1,1 @@
+{"id":"6993891362e301d5fe2b9d2d20213f37.134c716279033b5ad690d56e79157c56","fullName":"libs.ci.tests.test_pages_provenance#test_dispatch_without_exactly_one_side_artifact_is_dropped","name":"手動実行の run は、側の artifact が 1 つに決まらないと、artifact 名が ['pages-side-pr-5'] の場合に破棄する","status":"passed","testResultsByEnv":{"default":"d1b12b71f0cc50ed7071a5bb01d04712"}}

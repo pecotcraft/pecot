@@ -1,0 +1,1 @@
+{"id":"2be7e7cb8c26f57caa80afb06add2716.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-scale.feature#出力が 256 KiB を超えると、先頭の 256 KiB までを返し、続きの取得を案内する","name":"出力が 256 KiB を超えると、先頭の 256 KiB までを返し、続きの取得を案内する","status":"passed","testResultsByEnv":{"default":"deb5936cc606409d2a526c5a634058a5"}}

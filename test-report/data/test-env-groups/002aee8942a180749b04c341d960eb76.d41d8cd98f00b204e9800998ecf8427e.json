@@ -1,0 +1,1 @@
+{"id":"002aee8942a180749b04c341d960eb76.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_dev.feature#テーマを参照していない Slidev のプロジェクトを指定すると、slide_sync の呼び出しを案内する","name":"テーマを参照していない Slidev のプロジェクトを指定すると、slide_sync の呼び出しを案内する","status":"passed","testResultsByEnv":{"default":"f1ccd68ab8df9dac25ab1fea54adacff"}}

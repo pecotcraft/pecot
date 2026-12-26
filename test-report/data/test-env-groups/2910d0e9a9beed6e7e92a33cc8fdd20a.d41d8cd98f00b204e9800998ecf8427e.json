@@ -1,0 +1,1 @@
+{"id":"2910d0e9a9beed6e7e92a33cc8fdd20a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#テスト環境のリポで、bot の指摘の一覧がある PR に commit を push すると、Review の step が skipped になる","name":"テスト環境のリポで、bot の指摘の一覧がある PR に commit を push すると、Review の step が skipped になる","status":"passed","testResultsByEnv":{"default":"a2ed1bddb16a8ae82a958c64469a4b79"}}

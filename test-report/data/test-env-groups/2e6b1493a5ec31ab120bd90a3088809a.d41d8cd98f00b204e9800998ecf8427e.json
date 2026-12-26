@@ -1,0 +1,1 @@
+{"id":"2e6b1493a5ec31ab120bd90a3088809a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる","name":"Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる","status":"passed","testResultsByEnv":{"default":"05c6e1b71b99ed7950c60ece13cd502c"}}

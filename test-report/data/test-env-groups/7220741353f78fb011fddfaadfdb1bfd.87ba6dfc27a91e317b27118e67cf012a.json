@@ -1,0 +1,1 @@
+{"id":"7220741353f78fb011fddfaadfdb1bfd.87ba6dfc27a91e317b27118e67cf012a","fullName":"libs.ci.tests.test_nx_affected_mapping#test_devcontainer_change_affects_all_projects","name":".devcontainer/devcontainer.json を変更すると、すべての project が affected になる","status":"passed","testResultsByEnv":{"default":"a0881633128ff632ee586a0c5cb2f1aa"}}

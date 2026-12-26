@@ -1,0 +1,1 @@
+{"id":"1b92b56138f08f4ecec8e7c20b907d1a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads-project.test.ts#projectsPageOf ボードの配列が null の text の形 から、ボードと続きのページの有無を返す","name":"ボードの配列が null の text の形 から、ボードと続きのページの有無を返す","status":"passed","testResultsByEnv":{"default":"fadcd26205653bf63025414b68bdb13a"}}

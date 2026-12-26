@@ -1,0 +1,1 @@
+{"id":"e62d3481ef789f7f9d10daa7b89aa323.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#GitHub が一時コードを 404 で拒否すると、鍵を登録せずに conversion-failed を返す","name":"GitHub が一時コードを 404 で拒否すると、鍵を登録せずに conversion-failed を返す","status":"passed","testResultsByEnv":{"default":"4b3bd3282bbf34465112c2453a0f3b95"}}

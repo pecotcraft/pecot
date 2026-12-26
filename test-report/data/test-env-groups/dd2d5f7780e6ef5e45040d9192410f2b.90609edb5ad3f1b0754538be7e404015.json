@@ -1,0 +1,1 @@
+{"id":"dd2d5f7780e6ef5e45040d9192410f2b.90609edb5ad3f1b0754538be7e404015","fullName":"libs.ci.tests.test_pages_store#test_read_meta_fixes_reports_that_are_not_an_object","name":"記録の `reports` が None のようにオブジェクトでない場合は、空のオブジェクトに直して読む","status":"passed","testResultsByEnv":{"default":"7d7babfdbfc05ac068279595472ce5f8"}}

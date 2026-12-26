@@ -1,0 +1,1 @@
+{"id":"4cc985ff1643791dfb03b85fed5e8000.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_schedule_input_source_matches_handler","name":"スケジュールの入力の source は、ハンドラの SCHEDULER_SOURCE と一致する","status":"passed","testResultsByEnv":{"default":"b7bf0007c2816d0f2309cee47305ef68"}}

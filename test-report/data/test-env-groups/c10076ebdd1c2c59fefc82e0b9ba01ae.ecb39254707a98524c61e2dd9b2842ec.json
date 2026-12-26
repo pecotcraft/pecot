@@ -1,0 +1,1 @@
+{"id":"c10076ebdd1c2c59fefc82e0b9ba01ae.ecb39254707a98524c61e2dd9b2842ec","fullName":"libs.ci.tests.test_pages_release#test_cli_report_rejects_wrong_arguments","name":"CLI は、引数が ['--report', 'dev'] だと、終了コード 2 で終わり、invalid choice: 'dev' を出力する","status":"passed","testResultsByEnv":{"default":"165675b3798b92bfecb093062a6ef649"}}

@@ -1,0 +1,1 @@
+{"id":"7cbdad53f6d3595432e5940e12223cd3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#`export-interface.ts` に引数を指定しないと、使い方を表示して終了コード 2 で終了する","name":"`export-interface.ts` に引数を指定しないと、使い方を表示して終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"c15bbe6c19a433c1395e1c985c6c0b26"}}

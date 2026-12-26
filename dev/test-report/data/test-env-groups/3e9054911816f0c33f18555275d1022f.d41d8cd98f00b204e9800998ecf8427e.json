@@ -1,0 +1,1 @@
+{"id":"3e9054911816f0c33f18555275d1022f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#devEngines.packageManager が配列なら、形に array を返す","name":"devEngines.packageManager が配列なら、形に array を返す","status":"passed","testResultsByEnv":{"default":"64a1c831d622fcc8f4b50aa68ed2dc1b"}}

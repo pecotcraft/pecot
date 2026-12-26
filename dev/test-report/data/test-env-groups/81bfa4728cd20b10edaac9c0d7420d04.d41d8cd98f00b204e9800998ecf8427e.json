@@ -1,0 +1,1 @@
+{"id":"81bfa4728cd20b10edaac9c0d7420d04.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_read_output_rejects_missing_file","name":"read_output に読めないファイルを渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"48e87511bef6611ae1ebcd1bdae6360b"}}

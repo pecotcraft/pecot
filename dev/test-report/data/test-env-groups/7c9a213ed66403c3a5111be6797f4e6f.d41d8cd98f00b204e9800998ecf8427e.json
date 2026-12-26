@@ -1,0 +1,1 @@
+{"id":"7c9a213ed66403c3a5111be6797f4e6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#スタックしたブランチが remote と異なっていると、check を指定しない pr_restack を案内する","name":"スタックしたブランチが remote と異なっていると、check を指定しない pr_restack を案内する","status":"passed","testResultsByEnv":{"default":"4bb4d361d1ce686772b0ab3c338f8948"}}

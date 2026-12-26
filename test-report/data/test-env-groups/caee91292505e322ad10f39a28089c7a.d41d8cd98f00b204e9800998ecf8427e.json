@@ -1,0 +1,1 @@
+{"id":"caee91292505e322ad10f39a28089c7a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#push の直前に PR のプレビューが追加されても、開発版と PR のプレビューを両方とも保管する","name":"push の直前に PR のプレビューが追加されても、開発版と PR のプレビューを両方とも保管する","status":"passed","testResultsByEnv":{"default":"47e9dc760326c3cb43f61db3faa32678"}}

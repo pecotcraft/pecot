@@ -1,0 +1,1 @@
+{"id":"546e9b84cd97d5ad98faec788059b627.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_sync.feature#リポジトリに存在しないタグを指定していると、タグの名前の確認を案内する","name":"リポジトリに存在しないタグを指定していると、タグの名前の確認を案内する","status":"passed","testResultsByEnv":{"default":"fbdc436e54da1ab2176d596e14db51f4"}}

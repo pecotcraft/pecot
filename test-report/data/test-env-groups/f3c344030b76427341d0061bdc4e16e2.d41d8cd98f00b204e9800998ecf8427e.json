@@ -1,0 +1,1 @@
+{"id":"f3c344030b76427341d0061bdc4e16e2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_claude_worktree_setup#test_settings_registers_session_start_hook","name":"settings.json は、compact を除くセッション開始で、600 秒の timeout でスクリプトを呼ぶ","status":"passed","testResultsByEnv":{"default":"4f72e650029c1b51bd36202499a8f914"}}

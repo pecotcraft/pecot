@@ -1,0 +1,1 @@
+{"id":"4b085eba0cbe46e027e990992e1abf54.3899df816fc524e064b45405e5778904","fullName":"libs.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が unknown のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"93d1de78351297a135389f05427dd83e"}}

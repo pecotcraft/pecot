@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.fa36dda9e0adcc3c313d1936c43b6730","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"plugins/pecot-tools/cli/src/main.ts を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"b2ab278017d6d7a3aca26ab48b843281"}}

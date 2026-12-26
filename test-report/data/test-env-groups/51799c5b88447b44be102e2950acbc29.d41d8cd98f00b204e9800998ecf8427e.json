@@ -1,0 +1,1 @@
+{"id":"51799c5b88447b44be102e2950acbc29.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#テスト環境のリポで link-branch を起動すると、Issue に紐づくブランチが作成される","name":"テスト環境のリポで link-branch を起動すると、Issue に紐づくブランチが作成される","status":"passed","testResultsByEnv":{"default":"dde5dc8319743da0711e795ac64eeb9e"}}

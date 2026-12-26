@@ -1,0 +1,1 @@
+{"id":"ad56827a7839244cd64ff1dc2fd94ab2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh ドライブ文字で始まるパス とき、作業中の Issue は無いとして、出力せず記録を残さない","name":"ドライブ文字で始まるパス とき、作業中の Issue は無いとして、出力せず記録を残さない","status":"passed","testResultsByEnv":{"default":"804ac4b79c12d70d6dfdc07d7f3c01e3"}}

@@ -1,0 +1,1 @@
+{"id":"4e709a8bf631220b0b73338682c4b029.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_build_packs_into_the_shared_directory","name":"開発版のビルドは、共有のディレクトリにパッケージを作り、artifact としてアップロードする","status":"passed","testResultsByEnv":{"default":"beb0c5c58c48ddb14c9909fff114ebca"}}

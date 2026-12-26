@@ -1,0 +1,1 @@
+{"id":"4c6baee0158b72f34e8448838b4fcb98.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh stack submit --help のとき、何も出力せず通す","name":"コマンドが gh stack submit --help のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"a570325753a421ad2f81d84e84d64402"}}

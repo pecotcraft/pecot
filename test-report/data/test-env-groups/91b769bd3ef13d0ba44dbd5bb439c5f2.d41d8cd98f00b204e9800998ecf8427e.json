@@ -1,0 +1,1 @@
+{"id":"91b769bd3ef13d0ba44dbd5bb439c5f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme の失敗 package.json が存在しない場合は、理由 theme-unlinked のエラーを返す","name":"package.json が存在しない場合は、理由 theme-unlinked のエラーを返す","status":"passed","testResultsByEnv":{"default":"7b60ba2bbcbfdeb7796de94a3fa6f0b0"}}

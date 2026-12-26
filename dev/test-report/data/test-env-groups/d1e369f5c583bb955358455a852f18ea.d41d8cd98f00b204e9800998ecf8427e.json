@@ -1,0 +1,1 @@
+{"id":"d1e369f5c583bb955358455a852f18ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme: Slidev と同じ slides.md の読み取り 改行が CRLF の slides.md でも、theme を読み取る","name":"改行が CRLF の slides.md でも、theme を読み取る","status":"passed","testResultsByEnv":{"default":"98eadcb1ae35b3fa753335f822e3cd6a"}}

@@ -1,0 +1,1 @@
+{"id":"f5791f22ed03d3631326a66ba1c8a387.9040188b0b7757c290238ac36c7a208f","fullName":"libs.ci.tests.test_pytest_lanes#test_command_names_the_full_path_of_each_test","name":"libs/ci:test-nx-cache の command は、各テストを project の tests からのパスで指定する","status":"passed","testResultsByEnv":{"default":"b1ac2b1e91bc3232f05e7d050186eb74"}}

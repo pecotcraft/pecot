@@ -1,0 +1,1 @@
+{"id":"3fe08499a30ec1a6bd4f1d8c09f86d9b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#許可していない操作の名前と、公開していない SSO の操作の名前は、どちらも -32602 になる","name":"許可していない操作の名前と、公開していない SSO の操作の名前は、どちらも -32602 になる","status":"passed","testResultsByEnv":{"default":"b536b3b5c23519c838e84c306b7a787d"}}

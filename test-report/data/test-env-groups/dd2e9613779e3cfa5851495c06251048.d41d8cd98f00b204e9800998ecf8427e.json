@@ -1,0 +1,1 @@
+{"id":"dd2e9613779e3cfa5851495c06251048.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#executeAllowlisted 一致するものが無いことを示す終了コードで、出力が空のときは、空の行の配列を返す","name":"一致するものが無いことを示す終了コードで、出力が空のときは、空の行の配列を返す","status":"passed","testResultsByEnv":{"default":"583a29b774495fd4b34466a69df0f00d"}}

@@ -1,0 +1,1 @@
+{"id":"77c967c3d35268eba3f057c3510e3308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_sync.feature#利用者が vite.config.ts を編集していると、現在の内容に更新し、追加の設定を記述するファイルを案内する","name":"利用者が vite.config.ts を編集していると、現在の内容に更新し、追加の設定を記述するファイルを案内する","status":"passed","testResultsByEnv":{"default":"72011aa82d8a0bc1e3097fac16b9407b"}}

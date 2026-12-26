@@ -1,0 +1,1 @@
+{"id":"0975a3805634b94f6256fc4bf687a989.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_aborted_put_leaves_no_temp_file","name":"PUT の途中で接続を切っても、一時ファイルを残さない","status":"passed","testResultsByEnv":{"default":"3a6510e54336b90a2a28b0f227fdc455"}}

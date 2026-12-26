@@ -1,0 +1,1 @@
+{"id":"0a39b9244c84895351b676aa47650b7e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/chromium-guard.test.ts#ensureChromium ブラウザを起動できる場合は、ダウンロードしない","name":"ブラウザを起動できる場合は、ダウンロードしない","status":"passed","testResultsByEnv":{"default":"f05e048f2f50f7852a206c11ddbd6ac9"}}

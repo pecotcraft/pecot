@@ -1,0 +1,1 @@
+{"id":"0470fb568c854d9d19ce1b54ddb62450.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_report_fetches_latest_results","name":"開発版では、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す","status":"passed","testResultsByEnv":{"default":"a7492dc8225a5794371d164f621294d5"}}

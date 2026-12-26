@@ -1,0 +1,1 @@
+{"id":"bb35b0f0f8b3f6b081fba5d295869d91.c5673410a1cc00dca10224ea53c22256","fullName":"libs.ci.tests.test_run_pr_checks#test_summary_reports_nx_cache_source","name":"キャッシュの取り込み元の記録が変わると、Summary のキャッシュの行は「キャッシュ: 取り込みなし（artifact なし）」になる","status":"passed","testResultsByEnv":{"default":"f5eeea206d531ac9cd6079c18f409552"}}

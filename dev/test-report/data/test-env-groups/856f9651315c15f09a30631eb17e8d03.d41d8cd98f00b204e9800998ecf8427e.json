@@ -1,0 +1,1 @@
+{"id":"856f9651315c15f09a30631eb17e8d03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads.test.ts#projectFieldsOf 欄の ID を文字にし、data_type を大文字にし、選択肢を options にまとめる","name":"欄の ID を文字にし、data_type を大文字にし、選択肢を options にまとめる","status":"passed","testResultsByEnv":{"default":"7285b40998f34309cfeb7bd5b5afdbfc"}}

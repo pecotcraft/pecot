@@ -1,0 +1,10 @@
+[
+  "interface-spec:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-mcp",
+  "pecot-workflow:test-release",
+  "pecot-workflow:test-skills"
+]

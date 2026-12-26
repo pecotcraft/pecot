@@ -1,0 +1,1 @@
+{"id":"6fe03aae56e04e306adebda578c0de55.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#監査記録の指紋が一致すると、dry-run が突合を通り、同じ指紋の配布ツリーを構築する","name":"監査記録の指紋が一致すると、dry-run が突合を通り、同じ指紋の配布ツリーを構築する","status":"passed","testResultsByEnv":{"default":"1778dfb694468560b5e44ebbec3db0a6"}}

@@ -1,0 +1,1 @@
+{"id":"d724c10e4383c23502330a901b729d33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/arguments.test.ts#buildArguments fixedArguments は、入力の引数の後、--output json の前に追加する","name":"fixedArguments は、入力の引数の後、--output json の前に追加する","status":"passed","testResultsByEnv":{"default":"f2f5640ac07451a7f727c0dfacb8e11a"}}

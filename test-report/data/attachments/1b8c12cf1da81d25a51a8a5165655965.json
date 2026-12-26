@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "file not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json (fix: create /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json with the theme in dependencies, then call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk to relink)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.sync.error\",\"kind\":\"theme-unlinked\",\"detail\":\"file not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json (fix: create /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json with the theme in dependencies, then call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk to relink)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.sync.error",
+    "kind": "theme-unlinked",
+    "detail": "file not found: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json (fix: create /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk/package.json with the theme in dependencies, then call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174601-87967e7f/work/talk to relink)"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"e9581afa50612cf785789f02833b7efb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation の実行の探し方と結果の読み方 失敗の結果に種類と文が無い と、operation-failed で止まる","name":"失敗の結果に種類と文が無い と、operation-failed で止まる","status":"passed","testResultsByEnv":{"default":"c9dfd801cc5f38914e489ffd1bc990c3"}}

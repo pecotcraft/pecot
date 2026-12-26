@@ -1,0 +1,1 @@
+{"id":"c4bf5182a27e6d2235f534a9e487ee86.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#pecot-github-ops.yml checkout は ref を指定せず、資格情報を残さない","name":"checkout は ref を指定せず、資格情報を残さない","status":"passed","testResultsByEnv":{"default":"ddcc54b40118b71fb9208272ba92cbec"}}

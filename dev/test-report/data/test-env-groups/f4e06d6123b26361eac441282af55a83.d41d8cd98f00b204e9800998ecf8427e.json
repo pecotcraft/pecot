@@ -1,0 +1,1 @@
+{"id":"f4e06d6123b26361eac441282af55a83.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#push が拒否された後に親の PR が squash でマージされても、古い親の commit を移動しない","name":"push が拒否された後に親の PR が squash でマージされても、古い親の commit を移動しない","status":"passed","testResultsByEnv":{"default":"83747a034ebeffac29410857351cf599"}}

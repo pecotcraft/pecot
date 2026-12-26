@@ -1,0 +1,1 @@
+{"id":"db56496bb4cee9cdb97a59b48769943a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_allure_report_labels#test_run_sh_in_nx_lane_passes_alluredir_and_labels","name":"nx のテストスイートから run-pytest.sh を実行すると、前回の結果を削除し、--alluredir と project・lane の -o を pytest に渡す","status":"passed","testResultsByEnv":{"default":"3bc1556d11935f650d778f03fdfddbcf"}}

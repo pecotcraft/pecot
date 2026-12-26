@@ -1,0 +1,1 @@
+{"id":"68a3415d15d4de434bf399204bf04894.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_excludes_own_run","name":"実行中の自分の run の artifact は、候補から除外する","status":"passed","testResultsByEnv":{"default":"396c56153e79b3fd22a268002c257893"}}

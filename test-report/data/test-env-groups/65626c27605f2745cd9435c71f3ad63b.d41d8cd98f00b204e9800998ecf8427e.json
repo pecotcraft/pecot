@@ -1,0 +1,1 @@
+{"id":"65626c27605f2745cd9435c71f3ad63b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/tests/node-runtime.test.ts#checkNodeRuntime Node.js のバージョンが v24.24.0 の場合は、起動を許可する","name":"Node.js のバージョンが v24.24.0 の場合は、起動を許可する","status":"passed","testResultsByEnv":{"default":"12597e24c6e855aa4e3a5a0cd9d82b4e"}}

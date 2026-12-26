@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: config file /tmp/pecot-common-c1GEoX/.pecot/config/projects/ghes.example.com_acme_1.json"
+    },
+    {
+      "type": "text",
+      "text": "{\"project\":\"ghes.example.com_acme_1\",\"configPath\":\"/tmp/pecot-common-c1GEoX/.pecot/config/projects/ghes.example.com_acme_1.json\",\"change\":\"create\",\"config_moved\":null}"
+    }
+  ],
+  "structuredContent": {
+    "project": "ghes.example.com_acme_1",
+    "configPath": "/tmp/pecot-common-c1GEoX/.pecot/config/projects/ghes.example.com_acme_1.json",
+    "change": "create",
+    "config_moved": null
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"f4d630619a5724ff6d68ed520846ab5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の実行と結果 (execute 経由) transition・morph の各オプションをすべて指定した場合は、変換に成功する","name":"transition・morph の各オプションをすべて指定した場合は、変換に成功する","status":"passed","testResultsByEnv":{"default":"097885640c0703464f3d24bf954f4047"}}

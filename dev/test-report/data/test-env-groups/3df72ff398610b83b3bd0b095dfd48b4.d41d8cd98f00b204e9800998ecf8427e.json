@@ -1,0 +1,1 @@
+{"id":"3df72ff398610b83b3bd0b095dfd48b4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#release group の解決結果が空か空要素を含むと、監査先へ問い合わせずに中止する","name":"release group の解決結果が空か空要素を含むと、監査先へ問い合わせずに中止する","status":"passed","testResultsByEnv":{"default":"b05ab8cd6b31e6c34dc283cd823b4caf"}}

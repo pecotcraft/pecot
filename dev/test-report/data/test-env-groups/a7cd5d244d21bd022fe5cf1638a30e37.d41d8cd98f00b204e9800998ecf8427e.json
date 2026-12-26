@@ -1,0 +1,1 @@
+{"id":"a7cd5d244d21bd022fe5cf1638a30e37.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/allure.feature#記録の無い @eval の Scenario は、記録が無いことを示す skipped のテストになる","name":"記録の無い @eval の Scenario は、記録が無いことを示す skipped のテストになる","status":"passed","testResultsByEnv":{"default":"054d2c407d6732974ddb9081e1cb3359"}}

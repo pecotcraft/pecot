@@ -1,0 +1,1 @@
+{"id":"3dd395be5e7c26d334ce3f1cd3be50e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError gh の HTTP 502 は true を返す","name":"gh の HTTP 502 は true を返す","status":"passed","testResultsByEnv":{"default":"c27225089e07ce88a994daf836d67a17"}}

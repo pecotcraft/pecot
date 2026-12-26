@@ -1,0 +1,1 @@
+pecotcraft/env-a: ワークフローの写しを、pecotcraft/pecot の main（abcdef1）に合わせた: pecot-github-ops.yml sandbox-ops.yml

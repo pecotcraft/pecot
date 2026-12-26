@@ -1,0 +1,7 @@
+checks: skipped
+lanes: success
+lint: skip
+lint=skip なのに checks の job が skipped ではありません。
+checks (hooks): failure
+tests (p:test (1/2)): success
+tests (q:test-hooks): success

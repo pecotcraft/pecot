@@ -1,0 +1,1 @@
+{"id":"45064c09d2c5129f4905d17d71b5380a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#開発コンテナを作成すると、3 つの種類の hook が導入される","name":"開発コンテナを作成すると、3 つの種類の hook が導入される","status":"passed","testResultsByEnv":{"default":"fd7bfb06406e264809c6a605453cb7a0"}}

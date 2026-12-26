@@ -1,0 +1,1 @@
+{"id":"451c239f9d6dc5b3876c52d493d6c5dd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#ログインの開始から 10 分が過ぎても承認されないと、timeout になる","name":"ログインの開始から 10 分が過ぎても承認されないと、timeout になる","status":"passed","testResultsByEnv":{"default":"cd56930f515265ff8fff1e5ccfc000a6"}}

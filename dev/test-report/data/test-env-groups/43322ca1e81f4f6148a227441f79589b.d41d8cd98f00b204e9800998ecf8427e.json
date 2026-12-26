@@ -1,0 +1,1 @@
+{"id":"43322ca1e81f4f6148a227441f79589b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#bun run で起動する script があると、違反として返す","name":"bun run で起動する script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"b5dd2ff00512706730226a31425d8ce7"}}

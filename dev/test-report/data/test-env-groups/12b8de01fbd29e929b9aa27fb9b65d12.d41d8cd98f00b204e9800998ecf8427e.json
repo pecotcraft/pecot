@@ -1,0 +1,1 @@
+{"id":"12b8de01fbd29e929b9aa27fb9b65d12.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_targets_every_push_path_reaches_a_plugin","name":"push の契機の `paths` に指定したパスは、すべていずれかのプラグインに対応する","status":"passed","testResultsByEnv":{"default":"936e5cc8e2aac365fdd126319afc038d"}}

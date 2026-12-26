@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.9e3a3f800a2dc2375612b92c788369f4","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"libs/text-rules/index.ts を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"e80c5bc2d24e399f5cb21a7d65e4db3a"}}

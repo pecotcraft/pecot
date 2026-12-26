@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the theme is inside project_dir, and overwriting project_dir would delete it: /home/vscode/.cache/pecot/scenario-runs/20261226T174744-20d0d5bb/work/talk/theme (fix: move the theme out of project_dir, or specify another project_dir)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"invalid-option\",\"detail\":\"the theme is inside project_dir, and overwriting project_dir would delete it: /home/vscode/.cache/pecot/scenario-runs/20261226T174744-20d0d5bb/work/talk/theme (fix: move the theme out of project_dir, or specify another project_dir)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "invalid-option",
+    "detail": "the theme is inside project_dir, and overwriting project_dir would delete it: /home/vscode/.cache/pecot/scenario-runs/20261226T174744-20d0d5bb/work/talk/theme (fix: move the theme out of project_dir, or specify another project_dir)"
+  },
+  "isError": true
+}

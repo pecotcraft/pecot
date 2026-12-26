@@ -1,0 +1,1 @@
+{"id":"f77c79ad781801a111d15c85030cb47e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#--dev を付けると、high を警告にとどめて続行し、件数を監査記録に残す（永続層の high は、永続層の警告と件数を残す）","name":"--dev を付けると、high を警告にとどめて続行し、件数を監査記録に残す（永続層の high は、永続層の警告と件数を残す）","status":"passed","testResultsByEnv":{"default":"5441ff5e796c7e2495ccd62e7be81788"}}

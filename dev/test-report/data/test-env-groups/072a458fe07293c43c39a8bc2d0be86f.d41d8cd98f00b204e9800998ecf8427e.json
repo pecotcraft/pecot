@@ -1,0 +1,1 @@
+{"id":"072a458fe07293c43c39a8bc2d0be86f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_build_has_side_and_build_jobs","name":"pages-build は、側を決める job の後に、ビルドの job を実行する","status":"passed","testResultsByEnv":{"default":"e1a205fc95af4d9c5ac8e4fdf29c6243"}}

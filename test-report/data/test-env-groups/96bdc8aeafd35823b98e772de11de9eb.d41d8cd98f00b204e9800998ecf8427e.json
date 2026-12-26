@@ -1,0 +1,1 @@
+{"id":"96bdc8aeafd35823b98e772de11de9eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#pr_ref に番号だけを指定し、repo を指定すると、repo のリポジトリの PR として読み取る","name":"pr_ref に番号だけを指定し、repo を指定すると、repo のリポジトリの PR として読み取る","status":"passed","testResultsByEnv":{"default":"f230714876273268fee7ca3bfcd96527"}}

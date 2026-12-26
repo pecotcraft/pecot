@@ -1,0 +1,1 @@
+{"id":"25ce1a952d26e7ca5a4dbf4333c6b79c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/validate-references/tests/semantic-validator.test.ts#semantic-validator 参照先を探すディレクトリの一覧 ディレクトリの一覧を渡さないと、検証するファイルのディレクトリだけを探す","name":"ディレクトリの一覧を渡さないと、検証するファイルのディレクトリだけを探す","status":"passed","testResultsByEnv":{"default":"bf8c031edbbded3def8fdbf0787bc64b"}}

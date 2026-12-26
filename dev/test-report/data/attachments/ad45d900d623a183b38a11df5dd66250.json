@@ -1,0 +1,32 @@
+{
+  "arguments": {
+    "repository_name": "no-such-repository",
+    "registry_id": "123456789012",
+    "image_ids": [
+      {
+        "image_tag": "latest"
+      }
+    ],
+    "tag_status": "TAGGED",
+    "max_items": 1,
+    "region": "ap-northeast-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ecr_describe_images failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \\\"aws login\\\".\\n\",\"kind\":\"auth-missing\",\"detail\":\"aws_ecr_describe_images failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \"aws login\".\n",
+      "kind": "auth-missing",
+      "detail": "aws_ecr_describe_images failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+    },
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"7621bc48ce4824c921387bb8f54ab024.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#MCP サーバを実行していないディストリビューションのパスを指定すると、invalid-path のエラーを返す","name":"MCP サーバを実行していないディストリビューションのパスを指定すると、invalid-path のエラーを返す","status":"passed","testResultsByEnv":{"default":"cf051bd5af487a873c1b81deef16405f"}}

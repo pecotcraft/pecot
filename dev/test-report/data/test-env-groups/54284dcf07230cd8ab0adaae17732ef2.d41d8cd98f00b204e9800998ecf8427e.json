@@ -1,0 +1,1 @@
+{"id":"54284dcf07230cd8ab0adaae17732ef2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_dev.feature#テーマの指定を変更してから port を省略すると、同じ URL でサーバーを再起動する","name":"テーマの指定を変更してから port を省略すると、同じ URL でサーバーを再起動する","status":"passed","testResultsByEnv":{"default":"abc9a38b9110c56769967f37b6721846"}}

@@ -1,0 +1,1 @@
+{"id":"a18e97f182549af3c4cc527f269d4a2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init.test.ts#pecot-dir-init.sh マーカーが plugin.json より新しいとき、同期をスキップする","name":"マーカーが plugin.json より新しいとき、同期をスキップする","status":"passed","testResultsByEnv":{"default":"9b0c7e0d896c71e7500be7c47e667afd"}}

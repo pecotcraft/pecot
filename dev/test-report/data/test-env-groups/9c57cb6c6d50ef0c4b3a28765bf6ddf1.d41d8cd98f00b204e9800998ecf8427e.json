@@ -1,0 +1,1 @@
+{"id":"9c57cb6c6d50ef0c4b3a28765bf6ddf1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 前のレビューの確認ステップは、API の失敗を隠すパイプとプロセス置換を使わない","name":"前のレビューの確認ステップは、API の失敗を隠すパイプとプロセス置換を使わない","status":"passed","testResultsByEnv":{"default":"fbaad19375368360efd3de51a8fc712e"}}

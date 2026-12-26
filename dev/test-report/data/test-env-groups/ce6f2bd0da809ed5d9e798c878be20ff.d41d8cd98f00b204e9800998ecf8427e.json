@@ -1,0 +1,1 @@
+{"id":"ce6f2bd0da809ed5d9e798c878be20ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#Node.js 24 が無くても、警告を表示して終了コード 0 で終了する","name":"Node.js 24 が無くても、警告を表示して終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"ba9f2f3df3a7eb8c63cda399065a814e"}}

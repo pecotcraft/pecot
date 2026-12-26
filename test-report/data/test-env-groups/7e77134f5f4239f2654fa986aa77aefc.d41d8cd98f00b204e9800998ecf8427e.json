@@ -1,0 +1,1 @@
+{"id":"7e77134f5f4239f2654fa986aa77aefc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#dist が変わり actions に届く依存が無いときは、範囲の更新をすべて pecot-actions の plan に載せる","name":"dist が変わり actions に届く依存が無いときは、範囲の更新をすべて pecot-actions の plan に載せる","status":"passed","testResultsByEnv":{"default":"4977aab1f61f4ffa6e08cd916e5ebdbc"}}

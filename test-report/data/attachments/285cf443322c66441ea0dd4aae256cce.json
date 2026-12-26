@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "not a Slidev project (no slides.md): /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing; specify a Slidev project created by slide_create"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.error\",\"kind\":\"not-slidev-project\",\"detail\":\"not a Slidev project (no slides.md): /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing; specify a Slidev project created by slide_create\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.error",
+    "kind": "not-slidev-project",
+    "detail": "not a Slidev project (no slides.md): /tmp/pecotv-1094-mount-A6KuYX/c/pecotv-1094/missing; specify a Slidev project created by slide_create"
+  },
+  "isError": true
+}

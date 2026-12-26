@@ -1,0 +1,1 @@
+{"id":"df0ae5d3cdbf42ab6cea04c04fb7cf50.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait PR の読み取りが 3 回続けて失敗すると、待ちを中止して cannot keep waiting の失敗を返す","name":"PR の読み取りが 3 回続けて失敗すると、待ちを中止して cannot keep waiting の失敗を返す","status":"passed","testResultsByEnv":{"default":"1f7c17276495ae5c2fa1b3202111c8e1"}}

@@ -1,0 +1,1 @@
+{"id":"6fb76dbef0ef5dba4eff87349c25e3f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml PR の確認ステップは、API の失敗をプロセス置換で隠さない","name":"PR の確認ステップは、API の失敗をプロセス置換で隠さない","status":"passed","testResultsByEnv":{"default":"9c25e09a2297d27bc3246c6930b0c6f4"}}

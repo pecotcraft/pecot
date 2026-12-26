@@ -1,0 +1,1 @@
+{"id":"ce05c7b11cb3a786e90dca6f05f6ee66.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#前提の Issue の PR がマージ済みだと、開発ブランチを base に指定できる","name":"前提の Issue の PR がマージ済みだと、開発ブランチを base に指定できる","status":"passed","testResultsByEnv":{"default":"a441120a929fad5bd3d131f0c657303e"}}

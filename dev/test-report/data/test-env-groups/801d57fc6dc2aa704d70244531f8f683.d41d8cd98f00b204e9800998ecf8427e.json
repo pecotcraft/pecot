@@ -1,0 +1,1 @@
+{"id":"801d57fc6dc2aa704d70244531f8f683.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync_workflow_copy#test_reads_a_local_pecot_action_as_the_one_of_the_template","name":"同じリポの pecot の action の行は、actions/workflows/pecot-board-sync.yml の pecot の action の行に読み替える","status":"passed","testResultsByEnv":{"default":"76cebc4ba1191d8a0ae776bd73250d39"}}

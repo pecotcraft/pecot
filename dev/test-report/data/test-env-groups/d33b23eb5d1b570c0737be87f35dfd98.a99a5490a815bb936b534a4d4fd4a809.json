@@ -1,0 +1,1 @@
+{"id":"d33b23eb5d1b570c0737be87f35dfd98.a99a5490a815bb936b534a4d4fd4a809","fullName":"libs.ci.tests.test_report_generate#test_sources_side_must_be_dev_or_release","name":"材料の side か latest が no-side のとき、メッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"6fc66604baddcb8003eb09a7ffdf5fb2"}}

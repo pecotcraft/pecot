@@ -1,0 +1,1 @@
+{"id":"e97ed651f098fa705d32bde25fcdba2d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#日時がタイムゾーンを含まないか、s3_uri が s3:// で始まらないと、invalid-input になる","name":"日時がタイムゾーンを含まないか、s3_uri が s3:// で始まらないと、invalid-input になる","status":"passed","testResultsByEnv":{"default":"33314e4470525783ecd302be4188db56"}}

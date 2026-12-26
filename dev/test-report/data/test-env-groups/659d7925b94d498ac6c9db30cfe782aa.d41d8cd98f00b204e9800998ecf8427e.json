@@ -1,0 +1,1 @@
+{"id":"659d7925b94d498ac6c9db30cfe782aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init-detection.test.ts#UserPromptSubmit pecot 以外のスラッシュコマンド（/v-slidev）のとき、init が発火しない","name":"pecot 以外のスラッシュコマンド（/v-slidev）のとき、init が発火しない","status":"passed","testResultsByEnv":{"default":"b6e90938606951492340ad53242afbc1"}}

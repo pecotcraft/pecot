@@ -1,0 +1,1 @@
+{"id":"396f6ce74d5e61c356a86f3d9f61a895.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#停止している間に、continue と abort のどちらも指定せずに呼び出すと、どちらかの指定を案内する","name":"停止している間に、continue と abort のどちらも指定せずに呼び出すと、どちらかの指定を案内する","status":"passed","testResultsByEnv":{"default":"a2d567e3d5ed632216b70aca1ab13f74"}}

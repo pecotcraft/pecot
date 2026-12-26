@@ -1,0 +1,1 @@
+{"id":"97d342b7de887831953ce71ebc9d79b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_report_release_leaves_out_ci_only_lanes_of_old_tags","name":"タグの表で ci_only が true のテストスイートは、リリース版のレポートに含めず、名前をログに出す","status":"passed","testResultsByEnv":{"default":"a22a2cfa03e2691f25f4e1d5487601a7"}}

@@ -1,0 +1,1 @@
+{"id":"d2630b9f3fa0229ac3a21a67581d7bcf.12e66ca6a1529d54b198551ac25b60fb","fullName":"libs.ci.tests.test_run_affected_lint#test_graph_unavailable_fail_closed","name":"STUB_NX_GRAPH_FAIL が指定されると、nx affected を起動せずエラーで止める","status":"passed","testResultsByEnv":{"default":"cc72bdb150120d24f30c490833bd30d1"}}

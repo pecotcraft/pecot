@@ -1,0 +1,1 @@
+{"id":"d71e3f0e2603563ef2b2506dd8478607.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/cancel.test.ts#取り消し済みの呼び出し slide_create の呼び出しが取り消されていると、ファイルを作成しない","name":"slide_create の呼び出しが取り消されていると、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"27a822ace56a349fea452a31a10b3bb5"}}

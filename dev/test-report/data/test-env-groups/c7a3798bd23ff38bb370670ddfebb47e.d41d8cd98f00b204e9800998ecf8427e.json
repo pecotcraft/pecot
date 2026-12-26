@@ -1,0 +1,1 @@
+{"id":"c7a3798bd23ff38bb370670ddfebb47e.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_project_layout#test_rule_table_matches_hook_exempt_list","name":"ルールファイルの例外の表は、hook の EXEMPT の一覧と一致する","status":"passed","testResultsByEnv":{"default":"0e3f1548a7be58a7e72b024c9eb10cd6"}}

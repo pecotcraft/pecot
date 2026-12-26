@@ -1,0 +1,1 @@
+{"id":"c8d3b9a53b4f31ff2203e4ca02943525.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-lint.test.ts#symlink 経由の Slidev のプロジェクト Slidev のプロジェクト自体が symlink でも、実際のパスで実行した場合と同じ結果を集計する","name":"Slidev のプロジェクト自体が symlink でも、実際のパスで実行した場合と同じ結果を集計する","status":"passed","testResultsByEnv":{"default":"ad9979f5bd4dfdd7241e96a205005671"}}

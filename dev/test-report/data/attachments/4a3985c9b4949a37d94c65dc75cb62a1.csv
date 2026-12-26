@@ -1,0 +1,9 @@
+awscli のエラー,kind
+資格情報が見つからない（Unable to locate credentials）,auth-missing
+プロファイルが見つからない（The config profile could not be found）,auth-missing
+SSO のトークンの期限が切れている,auth-expired
+InvalidClientTokenId,auth-invalid
+UnrecognizedClientException,auth-invalid
+AccessDeniedException,permission-denied
+ResourceNotFoundException,resource-not-found
+引数の構文の誤り（終了コード 252）,invalid-input

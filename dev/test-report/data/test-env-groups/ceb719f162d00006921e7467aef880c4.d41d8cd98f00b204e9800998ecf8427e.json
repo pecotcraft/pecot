@@ -1,0 +1,1 @@
+{"id":"ceb719f162d00006921e7467aef880c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが /usr/bin/gh project list のとき、何も出力せず通す","name":"コマンドが /usr/bin/gh project list のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"6e8d2309cb4c87c38ed2ddd8867beab8"}}

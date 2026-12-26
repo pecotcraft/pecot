@@ -1,0 +1,1 @@
+{"id":"9a53e90741ab71a01549e8b2c0fde71e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#親ブランチが squash でマージされていると、親ブランチのコミットを除いて main に移動する","name":"親ブランチが squash でマージされていると、親ブランチのコミットを除いて main に移動する","status":"passed","testResultsByEnv":{"default":"8e3226e59c7cb881ff18c2f41eaa75d6"}}

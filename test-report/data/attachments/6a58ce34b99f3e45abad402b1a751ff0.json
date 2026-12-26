@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote SVG to /home/vscode/.cache/pecot/scenario-runs/20261226T174143-0b610353/work/diagram.drawio.svg (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174143-0b610353/work/diagram.drawio.svg\",\"icons\":0,\"pdf\":null,\"pdfFailed\":true,\"warnings\":[\"PDF export failed: 印刷の失敗のテストダブル\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20261226T174143-0b610353/work/diagram.drawio.svg",
+    "icons": 0,
+    "pdf": null,
+    "pdfFailed": true,
+    "warnings": [
+      "PDF export failed: 印刷の失敗のテストダブル"
+    ]
+  }
+}

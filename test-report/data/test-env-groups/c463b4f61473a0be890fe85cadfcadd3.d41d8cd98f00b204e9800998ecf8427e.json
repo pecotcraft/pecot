@@ -1,0 +1,1 @@
+{"id":"c463b4f61473a0be890fe85cadfcadd3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles 前のやりとりのあるケースは、transcript を置いて case.yaml の history_file に書く","name":"前のやりとりのあるケースは、transcript を置いて case.yaml の history_file に書く","status":"passed","testResultsByEnv":{"default":"410a345977e480e0daac4a0434a9c74a"}}

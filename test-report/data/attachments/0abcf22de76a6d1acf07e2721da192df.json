@@ -1,0 +1,9 @@
+[
+  "ci:test-repo",
+  "pecot-workflow:build-cli",
+  "pecot-workflow:install",
+  "pecot-workflow:test-mcp",
+  "pecot:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

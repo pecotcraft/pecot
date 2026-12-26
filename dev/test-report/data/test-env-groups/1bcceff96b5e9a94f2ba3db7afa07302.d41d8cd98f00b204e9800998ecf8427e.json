@@ -1,0 +1,1 @@
+{"id":"1bcceff96b5e9a94f2ba3db7afa07302.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-read.test.ts#失敗種別 fixture unrecognized-client の失敗は、失敗の種類 auth-invalid と判定する","name":"fixture unrecognized-client の失敗は、失敗の種類 auth-invalid と判定する","status":"passed","testResultsByEnv":{"default":"dc19946b16e0d673a0dff068fc0e44ed"}}

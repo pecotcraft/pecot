@@ -1,0 +1,1 @@
+{"id":"af93d53850448fe8410d8819a5968e32.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_report_packs_and_uploads_lane_latest_for_dev","name":"開発版では、レポートの後に、全テストスイートの結果と index を 90 日で保存する","status":"passed","testResultsByEnv":{"default":"4fd5971ae60958fdc3df4d1a6ac2081a"}}

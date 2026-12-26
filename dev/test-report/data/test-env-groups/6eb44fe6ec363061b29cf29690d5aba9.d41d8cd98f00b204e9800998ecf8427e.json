@@ -1,0 +1,1 @@
+{"id":"6eb44fe6ec363061b29cf29690d5aba9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#GitHub に接続できない環境でも、branch_check は確認の結果を返す","name":"GitHub に接続できない環境でも、branch_check は確認の結果を返す","status":"passed","testResultsByEnv":{"default":"fa92e031eddf85164164c35a4af1ca42"}}

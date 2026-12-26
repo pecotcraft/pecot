@@ -1,0 +1,1 @@
+{"id":"61f79fe0221d3f57e311f071a8fe3f38.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_dev_rewrite_touches_only_dev_and_record","name":"開発版を書き換えても、`dev/` と記録だけを変える","status":"passed","testResultsByEnv":{"default":"1b16129f141b2d41ca5391230e2c90aa"}}

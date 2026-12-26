@@ -1,0 +1,1 @@
+{"id":"4b085eba0cbe46e027e990992e1abf54.9342f51c5eb13935218c941e684d9609","fullName":"libs.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が bool-run のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"ad39081b0f0ab97c85b7900a9fa9d860"}}

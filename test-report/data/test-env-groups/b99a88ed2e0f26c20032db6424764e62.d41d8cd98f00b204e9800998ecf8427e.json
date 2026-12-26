@@ -1,0 +1,1 @@
+{"id":"b99a88ed2e0f26c20032db6424764e62.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_lambda_get_function_configuration.feature#qualifier にバージョンの番号を指定すると、指定したバージョンの設定を返す","name":"qualifier にバージョンの番号を指定すると、指定したバージョンの設定を返す","status":"passed","testResultsByEnv":{"default":"bb49899fb4766694476ae072c2fa6ee4"}}

@@ -1,0 +1,1 @@
+{"id":"dd878af413aa4d73f011d37ff6b2c9f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#executeAllowlisted 実際に採取した失敗のフィクスチャ auth-failure は、auth-invalid と判定する","name":"実際に採取した失敗のフィクスチャ auth-failure は、auth-invalid と判定する","status":"passed","testResultsByEnv":{"default":"92f8db935199baf69bd7cc6f9a65917c"}}

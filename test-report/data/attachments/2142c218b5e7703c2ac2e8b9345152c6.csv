@@ -1,0 +1,6 @@
+ツール,案内
+aws_logs_get_log_events,`limit` を小さくするか、`start_time` と `end_time` の範囲を狭める。続きは `next_token` に指定する
+aws_cloudwatch_get_metric_statistics,`start_time` と `end_time` の範囲を狭めるか、`period` を大きくする
+aws_s3_ls,`s3_uri` のプレフィックスを長くする
+aws_sqs_get_queue_attributes,`attribute_names` に、必要な属性だけを指定する
+aws_scheduler_get_schedule,出力の量を制限する入力は無い

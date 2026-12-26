@@ -1,0 +1,1 @@
+{"id":"73d42a38c7e078378e6093c678530224.cb64b7190b2ea422aa2da8c446bd4069","fullName":"libs.ci.tests.test_allure_report_labels#test_severity_minor_is_added_to_every_result","name":"-o で project を指定すると、libs/ci/src/test_report/pytest/pecot_fixtures.py の conftest はすべての結果に minor の severity を 1 つ付ける","status":"passed","testResultsByEnv":{"default":"120be9fb2f04cbece2973f5b91e29cac"}}

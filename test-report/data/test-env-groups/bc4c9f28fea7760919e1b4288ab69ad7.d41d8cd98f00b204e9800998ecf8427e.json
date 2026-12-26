@@ -1,0 +1,1 @@
+{"id":"bc4c9f28fea7760919e1b4288ab69ad7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/user-prompt-submit-features.test.ts#user-prompt-submit.sh プロンプトが 通常の文 のとき、何も出さず、起票待ちのフラグを作らない","name":"プロンプトが 通常の文 のとき、何も出さず、起票待ちのフラグを作らない","status":"passed","testResultsByEnv":{"default":"61c0288a61d42b60918d6b35227a3a77"}}

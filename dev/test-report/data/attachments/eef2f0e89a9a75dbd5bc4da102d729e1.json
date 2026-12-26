@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: started http://localhost:3031"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.started\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174751-da8dff02/work/talk\",\"url\":\"http://localhost:3031\",\"port\":3031,\"reused\":false}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.started",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174751-da8dff02/work/talk",
+    "url": "http://localhost:3031",
+    "port": 3031,
+    "reused": false
+  }
+}

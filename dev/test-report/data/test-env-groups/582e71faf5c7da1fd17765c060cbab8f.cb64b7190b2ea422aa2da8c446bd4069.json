@@ -1,0 +1,1 @@
+{"id":"582e71faf5c7da1fd17765c060cbab8f.cb64b7190b2ea422aa2da8c446bd4069","fullName":"libs.ci.tests.test_allure_report_labels#test_without_ini_labels_no_severity","name":"-o を指定しないと、libs/ci/src/test_report/pytest/pecot_fixtures.py の conftest は結果に severity のラベルを付けない","status":"passed","testResultsByEnv":{"default":"be852e86263fe89754234bef8ad2952c"}}

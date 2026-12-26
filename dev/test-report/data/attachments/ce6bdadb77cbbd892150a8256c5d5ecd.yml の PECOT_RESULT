@@ -1,0 +1,22 @@
+[
+  {
+    "run": {
+      "id": 51985098925,
+      "displayTitle": "pecot github-ops repo-settings cuj-22fa332d-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/1686-6kv3/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "repo-settings",
+      "request_id": "cuj-22fa332d-1",
+      "ok": true,
+      "result": {
+        "delete_branch_on_merge": true,
+        "default_branch": "main",
+        "owner_type": "Organization"
+      }
+    }
+  }
+]

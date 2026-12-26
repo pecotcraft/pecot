@@ -1,0 +1,1 @@
+{"id":"9c6ce6fee8270f90e34f113ecef1dc16.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/slide-lint.test.ts#toRelativePath Slidev のプロジェクト自身を指すパスと空文字は、そのまま返す","name":"Slidev のプロジェクト自身を指すパスと空文字は、そのまま返す","status":"passed","testResultsByEnv":{"default":"0125897c5244a51ab3fa4ee0d33c2035"}}

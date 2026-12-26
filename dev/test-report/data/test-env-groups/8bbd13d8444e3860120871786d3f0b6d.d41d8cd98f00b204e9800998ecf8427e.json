@@ -1,0 +1,1 @@
+{"id":"8bbd13d8444e3860120871786d3f0b6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-external-interface.feature#ツールが失敗すると、エラーの種類を kind、失敗の理由と対処の方法を detail で返す","name":"ツールが失敗すると、エラーの種類を kind、失敗の理由と対処の方法を detail で返す","status":"passed","testResultsByEnv":{"default":"8a38394ab26f40db9489e980161cb76e"}}

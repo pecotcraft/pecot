@@ -1,0 +1,1 @@
+{"id":"8ecd189d69978174b62334575c73a994.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#audit-summary.mjs は、via の伝播・循環・例外の適用を、キーの並びによらず数える（循環の high も同じ件数に数える）","name":"audit-summary.mjs は、via の伝播・循環・例外の適用を、キーの並びによらず数える（循環の high も同じ件数に数える）","status":"passed","testResultsByEnv":{"default":"d4527054b57236923558f368e9fe22b5"}}

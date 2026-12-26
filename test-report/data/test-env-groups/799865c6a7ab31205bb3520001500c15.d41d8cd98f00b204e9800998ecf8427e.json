@@ -1,0 +1,1 @@
+{"id":"799865c6a7ab31205bb3520001500c15.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml job の if は、マージされた・同じリポの head・bot でないか許可した bot の PR だけを通す","name":"job の if は、マージされた・同じリポの head・bot でないか許可した bot の PR だけを通す","status":"passed","testResultsByEnv":{"default":"1fa159b9027ff7d4838a501bfff09808"}}

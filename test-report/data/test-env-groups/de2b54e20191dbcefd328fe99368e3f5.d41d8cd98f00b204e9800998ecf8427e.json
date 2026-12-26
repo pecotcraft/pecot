@@ -1,0 +1,1 @@
+{"id":"de2b54e20191dbcefd328fe99368e3f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/select.feature#テスト環境のテストが実行する Scenario の無い .feature だけを変更した PR では、テスト環境のテストを実行しない","name":"テスト環境のテストが実行する Scenario の無い .feature だけを変更した PR では、テスト環境のテストを実行しない","status":"passed","testResultsByEnv":{"default":"61fe46ef2b25c2ef66a48afa9c83db25"}}

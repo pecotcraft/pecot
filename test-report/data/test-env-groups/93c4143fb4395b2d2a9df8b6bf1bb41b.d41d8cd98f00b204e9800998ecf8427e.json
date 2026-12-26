@@ -1,0 +1,1 @@
+{"id":"93c4143fb4395b2d2a9df8b6bf1bb41b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_main_passes_no_extra_directory_without_environment_files","name":"どのテストスイートにも `environment.properties` が無いと、追加のディレクトリを渡さない","status":"passed","testResultsByEnv":{"default":"4771a7fe0dc9fe70b34d65977c7e7816"}}

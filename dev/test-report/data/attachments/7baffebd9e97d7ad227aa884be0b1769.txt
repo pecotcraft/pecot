@@ -1,0 +1,28 @@
+WARNING: html_static_path entry '_static' does not exist
+WARNING: html_static_path entry '../../../.github/assets' does not exist
+WARNING: favicon file '../../../.github/assets/pecot-icon-light.svg' does not exist
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/half-entry.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/half-entry.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/one-run.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/one-run.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/sample_two.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/sample_two.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-ONE: need を作れませんでした: A need with ID 'SM-ONE' already exists (defined at _generated/sample/one-run:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-ONE-01: need を作れませんでした: A need with ID 'SM-ONE-01' already exists (defined at _generated/sample/one-run:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-ONE-02: need を作れませんでした: A need with ID 'SM-ONE-02' already exists (defined at _generated/sample/one-run:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-ONE-03: need を作れませんでした: A need with ID 'SM-ONE-03' already exists (defined at _generated/sample/one-run:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-TWO: need を作れませんでした: A need with ID 'SM-TWO' already exists (defined at _generated/sample/sample_two:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-TWO-01: need を作れませんでした: A need with ID 'SM-TWO-01' already exists (defined at _generated/sample/sample_two:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-TWO-02: need を作れませんでした: A need with ID 'SM-TWO-02' already exists (defined at _generated/sample/sample_two:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-TWO-03: need を作れませんでした: A need with ID 'SM-TWO-03' already exists (defined at _generated/sample/sample_two:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/index.rst:4: WARNING: SM-HALF: need を作れませんでした: A need with ID 'SM-HALF' already exists (defined at _generated/sample/half-entry:10). [duplicate_id]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/development-tools/tool-b.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/half-entry.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/one-run.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/tmp/pytest-of-vscode/pytest-0/test_pages_of_projects_without0/src/_generated/sample/sample_two.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/workspaces/base/pecot/libs/interface-spec/<generated text>:25: WARNING: undefined label: 'iface-common-output-sample' [ref.ref]
+/workspaces/base/pecot/libs/interface-spec/<generated text>:28: WARNING: undefined label: 'iface-common-output-sample' [ref.ref]
+WARNING: Path to logo ../../../.github/assets/pecot-icon-dark.svg does not exist.
+WARNING: Path to logo ../../../.github/assets/pecot-icon-light.svg does not exist.

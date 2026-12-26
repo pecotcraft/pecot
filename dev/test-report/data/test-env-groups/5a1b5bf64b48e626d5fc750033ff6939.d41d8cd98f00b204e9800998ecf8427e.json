@@ -1,0 +1,1 @@
+{"id":"5a1b5bf64b48e626d5fc750033ff6939.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/github-ops.feature#workflow-doctor を起動すると、警告が表示されずに、secret と variable の名前の一覧を返す","name":"workflow-doctor を起動すると、警告が表示されずに、secret と variable の名前の一覧を返す","status":"passed","testResultsByEnv":{"default":"31eb0fc6bc90bc020a62fe860310ec30"}}

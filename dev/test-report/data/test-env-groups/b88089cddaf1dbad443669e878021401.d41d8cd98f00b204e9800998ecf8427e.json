@@ -1,0 +1,1 @@
+{"id":"b88089cddaf1dbad443669e878021401.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-misplaced-pecot.feature#worktree のルートに `.pecot/` があっても、commit を中止しない","name":"worktree のルートに `.pecot/` があっても、commit を中止しない","status":"passed","testResultsByEnv":{"default":"7dc98afc1c4bd9fcabd7db15b0ace85f"}}

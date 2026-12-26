@@ -1,0 +1,7 @@
+[
+  "githooks:test-features",
+  "githooks:test-hooks",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

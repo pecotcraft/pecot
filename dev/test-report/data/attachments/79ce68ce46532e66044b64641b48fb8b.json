@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "repository_name": "order-api",
+    "registry_id": "12345"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "registry_id has an invalid format: 12345"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"registry_id has an invalid format: 12345\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "registry_id has an invalid format: 12345"
+    },
+    "isError": true
+  }
+}

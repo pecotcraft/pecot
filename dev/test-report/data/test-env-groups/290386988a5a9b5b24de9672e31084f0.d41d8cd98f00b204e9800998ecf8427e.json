@@ -1,0 +1,1 @@
+{"id":"290386988a5a9b5b24de9672e31084f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-entry-point-logic.feature#hook の入口のスクリプトに `for` の文を追加すると、commit を中止する","name":"hook の入口のスクリプトに `for` の文を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"cce9fe2c67841f756b0c6462b2821bb2"}}

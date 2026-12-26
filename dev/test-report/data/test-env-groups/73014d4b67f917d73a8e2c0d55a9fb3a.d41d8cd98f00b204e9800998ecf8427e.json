@@ -1,0 +1,1 @@
+{"id":"73014d4b67f917d73a8e2c0d55a9fb3a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#nodeLinker の値がクォートされていても、値だけを返す","name":"nodeLinker の値がクォートされていても、値だけを返す","status":"passed","testResultsByEnv":{"default":"5d9e234474abf6bb97d14b9d16f36d66"}}

@@ -1,0 +1,1 @@
+{"id":"06af8af38b36bac3da20adf587b1e214.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_repo#test_delete_removes_repository_and_accepts_missing","name":"delete は、リポを削除し、存在しないリポでも終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"569748b73e6290deccf62c78a201fb57"}}

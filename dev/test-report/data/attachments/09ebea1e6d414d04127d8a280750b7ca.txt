@@ -1,0 +1,15 @@
+WARNING: html_static_path entry '_static' does not exist
+WARNING: html_static_path entry '../../../.github/assets' does not exist
+WARNING: favicon file '../../../.github/assets/pecot-icon-light.svg' does not exist
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/half-entry.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/half-entry.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/one-run.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/one-run.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/sample_two.rst:10: WARNING: SM-BAD: authored.yaml に項目が無いため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/sample_two.rst:10: WARNING: SM-HALF-01: 欄 'statement' が欠けているため、飛ばしました
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/half-entry.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/one-run.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/tmp/pytest-of-vscode/pytest-0/test_release_project_page_has_0/src/_generated/sample/sample_two.rst: WARNING: document isn't included in any toctree [toc.not_included]
+/workspaces/base/pecot/libs/interface-spec/<generated text>:25: WARNING: undefined label: 'iface-common-output-sample' [ref.ref]
+WARNING: Path to logo ../../../.github/assets/pecot-icon-dark.svg does not exist.
+WARNING: Path to logo ../../../.github/assets/pecot-icon-light.svg does not exist.

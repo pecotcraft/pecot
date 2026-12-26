@@ -1,0 +1,1 @@
+{"id":"5094840cfaca7d4d7c39f5932325eb1e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml PR の確認ステップは、起動用のコメントより後のコミットが head の場合は通さない","name":"PR の確認ステップは、起動用のコメントより後のコミットが head の場合は通さない","status":"passed","testResultsByEnv":{"default":"591de69532fdddaca4f5bcec6d7075db"}}

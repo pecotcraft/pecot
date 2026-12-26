@@ -1,0 +1,1 @@
+{"id":"87f1cb44882b3cd656d2fb24ea071257.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-sso.test.ts#SSO の 2 段構成 ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す","name":"ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す","status":"passed","testResultsByEnv":{"default":"6f368e4e59e531022efbed3cdb57df72"}}

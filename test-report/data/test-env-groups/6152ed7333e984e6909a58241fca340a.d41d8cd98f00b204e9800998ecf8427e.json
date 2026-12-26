@@ -1,0 +1,1 @@
+{"id":"6152ed7333e984e6909a58241fca340a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#文書から違反を検出しないと、空のオブジェクトを返す","name":"文書から違反を検出しないと、空のオブジェクトを返す","status":"passed","testResultsByEnv":{"default":"8dd289b13dda09505c897c0ee29997dd"}}

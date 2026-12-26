@@ -1,0 +1,1 @@
+{"id":"ce6d0d5926b02966a778001fb7645b58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#ボードに pecot-lane の欄が無いと、lanes が空になる","name":"ボードに pecot-lane の欄が無いと、lanes が空になる","status":"passed","testResultsByEnv":{"default":"bf7e26039f61774e95319e20cc21f59c"}}

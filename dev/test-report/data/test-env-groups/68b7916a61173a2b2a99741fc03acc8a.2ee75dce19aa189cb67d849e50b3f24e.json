@@ -1,0 +1,1 @@
+{"id":"68b7916a61173a2b2a99741fc03acc8a.2ee75dce19aa189cb67d849e50b3f24e","fullName":"libs.ci.tests.test_run_affected_tests#test_ci_mode_unset_or_other_value_keeps_stream_and_bail","name":"`PECOT_NX_CI` が  の場合は、stream の出力と `--nxBail` のままにする","status":"passed","testResultsByEnv":{"default":"068922edf272336465c95f7fc5eb5922"}}

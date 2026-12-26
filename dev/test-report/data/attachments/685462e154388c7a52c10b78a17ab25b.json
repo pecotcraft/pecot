@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "project: example-org-1 (ghes.example.com, acme #1)"
+    },
+    {
+      "type": "text",
+      "text": "{\"project\":{\"name\":\"example-org-1\",\"host\":\"ghes.example.com\",\"owner\":\"acme\",\"number\":1,\"aggregation_repo\":null},\"repositories\":[{\"full_name\":\"acme/demo\",\"develop_branch\":\"main\",\"release_branch\":null}],\"configPath\":\"/tmp/pecot-common-3fp5jk/.pecot/config/projects/example-org-1.json\"}"
+    }
+  ],
+  "structuredContent": {
+    "project": {
+      "name": "example-org-1",
+      "host": "ghes.example.com",
+      "owner": "acme",
+      "number": 1,
+      "aggregation_repo": null
+    },
+    "repositories": [
+      {
+        "full_name": "acme/demo",
+        "develop_branch": "main",
+        "release_branch": null
+      }
+    ],
+    "configPath": "/tmp/pecot-common-3fp5jk/.pecot/config/projects/example-org-1.json"
+  }
+}

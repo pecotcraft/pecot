@@ -1,0 +1,1 @@
+{"id":"7733deec91c78ff08bd8c9a45417d330.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs select 記録の無い @eval の Scenario だけを no-record で選び、@eval の無い Scenario は選ばない","name":"記録の無い @eval の Scenario だけを no-record で選び、@eval の無い Scenario は選ばない","status":"passed","testResultsByEnv":{"default":"905e077f64031656d033775e12868e83"}}

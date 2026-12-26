@@ -1,0 +1,1 @@
+{"id":"056ea2589cbce0b45956a8da6028e916.7a872cc845021043a39d05ba42e54a4a","fullName":"libs.ci.tests.test_run_affected_tests#test_failure_ignores_performance_report_recommendations_in_stream","name":"stream の出力で性能レポートの推奨（hidden）が続いても、失敗したテストスイートとして拾わない","status":"passed","testResultsByEnv":{"default":"38df67920b7114091ca0e19663ce0071"}}

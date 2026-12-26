@@ -1,0 +1,1 @@
+{"id":"1f6e4acffb098f01438b68c9c2d1fca1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/launch.test.ts#launchChromium どのブラウザも起動できない場合は、headless shell の失敗を投げる","name":"どのブラウザも起動できない場合は、headless shell の失敗を投げる","status":"passed","testResultsByEnv":{"default":"20a74bf6917694ea01397e9ab334a9ad"}}

@@ -1,0 +1,1 @@
+{"id":"cab109d8595c8ded3cd5bbb601c7bfad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait チェックの無い PR を待つと、outcome に NO_CHECKS を返す","name":"チェックの無い PR を待つと、outcome に NO_CHECKS を返す","status":"passed","testResultsByEnv":{"default":"4241b8093ea53a5432e74eb63bdd6b5a"}}

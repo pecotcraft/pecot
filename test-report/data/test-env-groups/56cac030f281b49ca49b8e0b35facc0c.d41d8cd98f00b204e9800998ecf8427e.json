@@ -1,0 +1,1 @@
+{"id":"56cac030f281b49ca49b8e0b35facc0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-url-theme.test.ts#テーマを参照していない Slidev のプロジェクトと、解けないテーマ 指定の誤り（ThemeSpecError）は theme-tag-required","name":"指定の誤り（ThemeSpecError）は theme-tag-required","status":"passed","testResultsByEnv":{"default":"bab602aa5fde87c08f876f91bbc2b759"}}

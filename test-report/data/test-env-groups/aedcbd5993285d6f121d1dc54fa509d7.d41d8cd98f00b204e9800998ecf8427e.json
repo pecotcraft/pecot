@@ -1,0 +1,1 @@
+{"id":"aedcbd5993285d6f121d1dc54fa509d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/project-root-convention.test.ts#hooks の基準ディレクトリの規約 エントリポイントと src のスクリプトを下限以上の数で列挙できる","name":"エントリポイントと src のスクリプトを下限以上の数で列挙できる","status":"passed","testResultsByEnv":{"default":"7900de65d247c64932023fe8919849e7"}}

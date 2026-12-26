@@ -1,0 +1,1 @@
+{"id":"954c1aeca7e3facffc2aa560a4b9cc37.593e808d9d745ae0b68235cb943912ff","fullName":"libs.ci.tests.test_ci_report_results#test_stage_results_keeps_the_repo_relative_path","name":"テストスイートが githooks:test-hooks のとき、結果のディレクトリをリポのルートからのパスのまま集める","status":"passed","testResultsByEnv":{"default":"6dd305f4c8e1e267827d39afaf8483cd"}}

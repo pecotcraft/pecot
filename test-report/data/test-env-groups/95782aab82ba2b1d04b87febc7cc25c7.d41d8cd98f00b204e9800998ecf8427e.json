@@ -1,0 +1,1 @@
+{"id":"95782aab82ba2b1d04b87febc7cc25c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/chromium-guard.test.ts#ensureChromium ダウンロードの後に OS のライブラリの不足で起動できない場合は、インストールのコマンドを案内する","name":"ダウンロードの後に OS のライブラリの不足で起動できない場合は、インストールのコマンドを案内する","status":"passed","testResultsByEnv":{"default":"8538a45ae55c457a43b16a2ac9919cda"}}

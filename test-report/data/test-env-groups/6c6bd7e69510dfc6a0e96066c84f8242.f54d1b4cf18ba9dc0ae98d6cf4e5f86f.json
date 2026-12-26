@@ -1,0 +1,1 @@
+{"id":"6c6bd7e69510dfc6a0e96066c84f8242.f54d1b4cf18ba9dc0ae98d6cf4e5f86f","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_superseded_skips_runs_not_newer_than_next","name":"next の版 7.0.1-dev.5 と run 番号 5 を渡すと、`dev-superseded.mjs` は true を出力する","status":"passed","testResultsByEnv":{"default":"0a40f62336a708cb159a46d91994882f"}}

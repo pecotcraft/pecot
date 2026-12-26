@@ -1,0 +1,1 @@
+{"id":"76ab86a0962b3c6b6a0303e9748fe25a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-files.test.ts#namedFiles 存在しないパスを渡す と、理由を示す失敗を投げる","name":"存在しないパスを渡す と、理由を示す失敗を投げる","status":"passed","testResultsByEnv":{"default":"525174a54c0444d98aad48ca6e7ee633"}}

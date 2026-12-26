@@ -1,0 +1,1 @@
+["workflow-core","pecot-workflow","pecot-actions","ci","interface-spec","scenario-runs","pecot"]

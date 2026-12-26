@@ -1,0 +1,1 @@
+{"id":"0ed20500c44cae9f20725450757a1405.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_s3_ls.feature#プレフィックスを指定すると、その直下のオブジェクトとプレフィックスを、1 行を 1 要素にして返す","name":"プレフィックスを指定すると、その直下のオブジェクトとプレフィックスを、1 行を 1 要素にして返す","status":"passed","testResultsByEnv":{"default":"20e8dd62a29e2b0acf34f90caa3d85e0"}}

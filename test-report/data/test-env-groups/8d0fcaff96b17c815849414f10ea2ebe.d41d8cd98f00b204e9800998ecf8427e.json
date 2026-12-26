@@ -1,0 +1,1 @@
+{"id":"8d0fcaff96b17c815849414f10ea2ebe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 引数 状態を変える state を渡すと、入力の誤りとして受け付けない","name":"状態を変える state を渡すと、入力の誤りとして受け付けない","status":"passed","testResultsByEnv":{"default":"db06b891b8a27c3d5773f1e04b798ded"}}

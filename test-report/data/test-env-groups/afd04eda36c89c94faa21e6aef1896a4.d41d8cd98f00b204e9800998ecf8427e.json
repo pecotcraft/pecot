@@ -1,0 +1,1 @@
+{"id":"afd04eda36c89c94faa21e6aef1896a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-information-security.feature#link-branch を起動すると、GITHUB_TOKEN で実行し、App のトークンを発行しない","name":"link-branch を起動すると、GITHUB_TOKEN で実行し、App のトークンを発行しない","status":"passed","testResultsByEnv":{"default":"1013b71670168dc08867491542596ff2"}}

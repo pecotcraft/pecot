@@ -1,0 +1,1 @@
+{"id":"a227794a70b3ad3e8f6cdd133add32f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/directives.test.ts#textlint-disable のコメント 続いた行の // のコメントで範囲の中の行に句点が無い場合も、無効にした範囲の前後の行を、別の文として検査する","name":"続いた行の // のコメントで範囲の中の行に句点が無い場合も、無効にした範囲の前後の行を、別の文として検査する","status":"passed","testResultsByEnv":{"default":"5f51e65ee5d2773417d379f9ed561421"}}

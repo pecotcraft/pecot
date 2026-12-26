@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "start_time": "2026-09-01T00:00:00Z",
+    "duration": 60
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "start_time and duration cannot be combined"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"start_time and duration cannot be combined\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "start_time and duration cannot be combined"
+    },
+    "isError": true
+  }
+}

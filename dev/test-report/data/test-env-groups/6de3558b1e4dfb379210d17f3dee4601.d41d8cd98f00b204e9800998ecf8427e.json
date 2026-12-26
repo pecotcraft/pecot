@@ -1,0 +1,1 @@
+{"id":"6de3558b1e4dfb379210d17f3dee4601.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/cancel.test.ts#取り消し済みの呼び出し slide_sync の呼び出しが取り消されていると、テーマの取得を中断する","name":"slide_sync の呼び出しが取り消されていると、テーマの取得を中断する","status":"passed","testResultsByEnv":{"default":"e9be042c64c66c9087c25a7be175ec06"}}

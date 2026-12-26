@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "function_name": "",
+    "region": "ap-northeast-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration failed (invalid-input). Fix the input and run again"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (ParamValidation): Parameter validation failed:\\nInvalid length for parameter FunctionName, value: 0, valid min length: 1\\n\",\"kind\":\"invalid-input\",\"detail\":\"aws_lambda_get_function_configuration failed (invalid-input). Fix the input and run again\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (ParamValidation): Parameter validation failed:\nInvalid length for parameter FunctionName, value: 0, valid min length: 1\n",
+      "kind": "invalid-input",
+      "detail": "aws_lambda_get_function_configuration failed (invalid-input). Fix the input and run again"
+    },
+    "isError": true
+  }
+}

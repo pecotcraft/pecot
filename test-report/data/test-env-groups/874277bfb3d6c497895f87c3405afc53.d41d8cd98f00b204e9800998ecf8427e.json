@@ -1,0 +1,1 @@
+{"id":"874277bfb3d6c497895f87c3405afc53.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#sanitize_env が GIT_DIR と FORCE_COLOR を捨てる","name":"sanitize_env が GIT_DIR と FORCE_COLOR を捨てる","status":"passed","testResultsByEnv":{"default":"414cfdf13a43b4a1aec8a010813d45b0"}}

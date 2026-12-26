@@ -1,0 +1,1 @@
+{"id":"0155e5fba618de084fa3caa97a66a959.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_build_restores_owner_always","name":"ワークスペースの所有者は、失敗した場合も含めて必ず元に戻す","status":"passed","testResultsByEnv":{"default":"1ecc6a4a24091354eaced326018572e2"}}

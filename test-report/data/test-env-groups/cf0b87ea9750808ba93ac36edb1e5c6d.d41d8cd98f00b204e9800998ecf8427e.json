@@ -1,0 +1,1 @@
+{"id":"cf0b87ea9750808ba93ac36edb1e5c6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/chromium-guard.test.ts#ensureChromium ダウンロードが失敗した場合は、理由と対処の方法を返す: TLS の証明書の検証の失敗","name":"ダウンロードが失敗した場合は、理由と対処の方法を返す: TLS の証明書の検証の失敗","status":"passed","testResultsByEnv":{"default":"9ea5a4cda739a4c23fd142f1c326293d"}}

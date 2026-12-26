@@ -1,0 +1,1 @@
+{"id":"3d1cd6cbb0e8ebac46b7a580b18ba9e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#--base が HEAD なら、対象の commit が無く plan を作らない","name":"--base が HEAD なら、対象の commit が無く plan を作らない","status":"passed","testResultsByEnv":{"default":"0ce44fa278bc7449a9df466e20369fbd"}}

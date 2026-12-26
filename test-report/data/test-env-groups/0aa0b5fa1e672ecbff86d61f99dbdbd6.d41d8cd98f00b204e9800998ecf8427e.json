@@ -1,0 +1,1 @@
+{"id":"0aa0b5fa1e672ecbff86d61f99dbdbd6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_failure_body_truncated_at_line_boundary_by_byte_limit","name":"失敗の出力がバイト数の上限を超える場合は、行の境界で切り、マルチバイト文字を分断しない","status":"passed","testResultsByEnv":{"default":"1d2aadb7b478eb7c7b6f32a9b5e2e3b3"}}

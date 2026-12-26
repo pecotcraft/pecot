@@ -1,0 +1,1 @@
+{"id":"d1d2e960a7fa2bcc20cc305a06febacf.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親のブランチの上へスタックし直したときは、relink と warnings のどちらも返さない","name":"親のブランチの上へスタックし直したときは、relink と warnings のどちらも返さない","status":"passed","testResultsByEnv":{"default":"e9deb8bd9dd56bc8dd430b50e1603f34"}}

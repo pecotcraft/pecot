@@ -1,0 +1,10 @@
+:iface-id: PW-WORKFLOW-INSTALL
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: workflow_install
+
+Install workflow template
+==================================================
+
+.. iface-defs:: pecot-workflow PW-WORKFLOW-INSTALL

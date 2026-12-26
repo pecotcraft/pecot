@@ -1,0 +1,1 @@
+{"id":"9f181d1a0f29df19db8417a0f47ad837.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh SessionStart の source が startup のとき、セッション名を出す","name":"SessionStart の source が startup のとき、セッション名を出す","status":"passed","testResultsByEnv":{"default":"a5303578f6882f826a9747d8ec969dfb"}}

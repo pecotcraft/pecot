@@ -1,0 +1,1 @@
+{"id":"bd686cd29e2b2e2c06b8a560415a75a6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#データやテーブルを変更するクエリを指定すると、not-allowed になる","name":"データやテーブルを変更するクエリを指定すると、not-allowed になる","status":"passed","testResultsByEnv":{"default":"5470248d502d85562d7b36f652d714a2"}}

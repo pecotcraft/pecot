@@ -1,0 +1,1 @@
+{"id":"524e2e83df72f987bffdfa00305fb4e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ruleset_main#test_merge_queue_has_all_seven_keys","name":"merge_queue の規則は、7 つの項目をすべて持ち、SQUASH と ALLGREEN を指定する","status":"passed","testResultsByEnv":{"default":"e652d1ba422ee64d423ecba579518933"}}

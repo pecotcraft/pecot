@@ -1,0 +1,3 @@
+plugins/pecot-visual/assets/slidev/package.json: missing engines.node (expected "^24.24.0 || >=26.15.1")
+
+engines.node drift detected. allow-list 機構はありません。

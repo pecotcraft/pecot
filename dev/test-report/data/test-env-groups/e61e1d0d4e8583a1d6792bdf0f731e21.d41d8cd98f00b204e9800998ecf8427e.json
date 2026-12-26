@@ -1,0 +1,1 @@
+{"id":"e61e1d0d4e8583a1d6792bdf0f731e21.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/clean-distribution.test.ts#cleanDistribution 直下のディレクトリの dist を消し、node_modules の dist を残す","name":"直下のディレクトリの dist を消し、node_modules の dist を残す","status":"passed","testResultsByEnv":{"default":"bf5a758c3acd19828b440264a4f0ca96"}}

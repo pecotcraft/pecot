@@ -1,0 +1,1 @@
+{"id":"ff840efcb0dcfed588e5e5095a9afdc9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-lint.test.ts#symlink 経由の Slidev のプロジェクト pages 配下のサブディレクトリが symlink の場合は、無通知でスキップせず、警告の対象にする","name":"pages 配下のサブディレクトリが symlink の場合は、無通知でスキップせず、警告の対象にする","status":"passed","testResultsByEnv":{"default":"6722cba1f250488ff26e50314d3fda74"}}

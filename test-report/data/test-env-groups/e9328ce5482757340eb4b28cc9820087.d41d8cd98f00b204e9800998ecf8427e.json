@@ -1,0 +1,1 @@
+{"id":"e9328ce5482757340eb4b28cc9820087.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_lint_defs_inputs_cover_the_sources_and_tests_of_every_plugin","name":"lint-defs の inputs は、各プラグインの sources と tests の glob をすべて含む","status":"passed","testResultsByEnv":{"default":"a3f53308e667145e42b38f2ac33e4a46"}}

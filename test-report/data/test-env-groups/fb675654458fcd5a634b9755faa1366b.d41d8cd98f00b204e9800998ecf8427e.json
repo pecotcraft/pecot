@@ -1,0 +1,1 @@
+{"id":"fb675654458fcd5a634b9755faa1366b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor github-ops でインストールに issues の権限が無いと、その権限と必要な値を detail に記載する","name":"github-ops でインストールに issues の権限が無いと、その権限と必要な値を detail に記載する","status":"passed","testResultsByEnv":{"default":"ff6dc7f0a68dec7d0d28e71add95b4cb"}}

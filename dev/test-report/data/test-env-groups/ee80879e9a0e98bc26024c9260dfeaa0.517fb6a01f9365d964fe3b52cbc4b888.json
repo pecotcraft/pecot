@@ -1,0 +1,1 @@
+{"id":"ee80879e9a0e98bc26024c9260dfeaa0.517fb6a01f9365d964fe3b52cbc4b888","fullName":"libs.ci.tests.test_pages_provenance#test_report_dispatch_without_exactly_one_report_artifact_is_dropped","name":"レポートの手動実行の run は、レポートの artifact が 1 つに決まらないと、['test-report-dev', 'test-report-release'] の場合に破棄する","status":"passed","testResultsByEnv":{"default":"31d10c299c043568f21f6f778c5f9c29"}}

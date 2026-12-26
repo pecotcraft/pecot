@@ -1,0 +1,2 @@
+branch: the branch name must end with /7 after a prefix, such as feat/7
+base: give base main (the develop branch); without it, link-branch starts from the default branch of the repository

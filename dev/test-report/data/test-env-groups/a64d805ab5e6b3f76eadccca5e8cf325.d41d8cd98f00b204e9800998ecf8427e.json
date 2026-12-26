@@ -1,0 +1,1 @@
+{"id":"a64d805ab5e6b3f76eadccca5e8cf325.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError gh の HTTP 404 は false を返す","name":"gh の HTTP 404 は false を返す","status":"passed","testResultsByEnv":{"default":"34a888f9a925951b60ff2b0e768a41aa"}}

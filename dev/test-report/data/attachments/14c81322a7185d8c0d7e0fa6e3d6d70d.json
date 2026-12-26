@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "s3_uri": "s3://example-bucket/logs/"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"lines\":[\"                           PRE 2026/\",\"2026-09-01 10:00:00       1024 report.json\"]}"
+      }
+    ],
+    "structuredContent": {
+      "lines": [
+        "                           PRE 2026/",
+        "2026-09-01 10:00:00       1024 report.json"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_reports_only_the_files_ou0/tests/features/bad.feature:2: scenario needs exactly 1 test level tag of @component, @component-integration, @system-integration, @system; found none (see "書き方" in .claude/rules/test-features.md)

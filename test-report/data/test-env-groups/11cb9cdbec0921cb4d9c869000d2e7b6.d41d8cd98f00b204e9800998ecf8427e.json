@@ -1,0 +1,1 @@
+{"id":"11cb9cdbec0921cb4d9c869000d2e7b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/definitions.test.ts#authored.yaml checks authored.yaml の項目に behaviors の欄がないと、使わないときの値を添えた検証エラーにする","name":"authored.yaml の項目に behaviors の欄がないと、使わないときの値を添えた検証エラーにする","status":"passed","testResultsByEnv":{"default":"b03dea31c6e48446ba859ec396e836d4"}}

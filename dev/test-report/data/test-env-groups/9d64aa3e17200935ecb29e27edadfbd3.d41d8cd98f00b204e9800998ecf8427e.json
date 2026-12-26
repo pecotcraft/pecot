@@ -1,0 +1,1 @@
+{"id":"9d64aa3e17200935ecb29e27edadfbd3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide.test.ts#slide_sync slides.md がないディレクトリを渡すと、not-slidev-project のエラーを返す","name":"slides.md がないディレクトリを渡すと、not-slidev-project のエラーを返す","status":"passed","testResultsByEnv":{"default":"0383676161c4ac446d3cff52c507122f"}}

@@ -1,0 +1,1 @@
+{"id":"e8022620d0a6f0449a48f1b2916f8457.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait チェックがすべて成功した PR を merge で待つ を待つと、outcome に TIMEOUT を返す","name":"チェックがすべて成功した PR を merge で待つ を待つと、outcome に TIMEOUT を返す","status":"passed","testResultsByEnv":{"default":"92937ceaa678c7ef586b05c54935598d"}}

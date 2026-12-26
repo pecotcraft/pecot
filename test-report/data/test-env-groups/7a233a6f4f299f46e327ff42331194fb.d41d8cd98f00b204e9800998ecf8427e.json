@@ -1,0 +1,1 @@
+{"id":"7a233a6f4f299f46e327ff42331194fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#クライアントが接続を閉じると、SIGTERM を待たずに終了する","name":"クライアントが接続を閉じると、SIGTERM を待たずに終了する","status":"passed","testResultsByEnv":{"default":"7dc77b9ec31d1a73c7210214dd9f1489"}}

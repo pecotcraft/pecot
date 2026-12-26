@@ -1,0 +1,1 @@
+{"id":"93a24c08415fd5e99d5759fbbdcdcfc1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_attach#test_attach_output_and_read_output","name":"出力が両方とも空なら空の stdout を 1 つ添付し、読み込んだファイルは拡張子に合う型で添付する","status":"passed","testResultsByEnv":{"default":"a4b960cbcff4d3df4bdd66f144c40521"}}

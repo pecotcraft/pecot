@@ -1,0 +1,1 @@
+{"id":"784c9280fd0ec52db218a88d368c0a90.05c03752cf5b11570c9027f523ed7737","fullName":"libs.ci.tests.test_step_gate#test_ignores_tests_that_did_not_pass","name":"step が存在しなくても、状態が skipped のテストは判定の対象にしない","status":"passed","testResultsByEnv":{"default":"1c38b3d1e0ef20eaddee10c7e91aedc8"}}

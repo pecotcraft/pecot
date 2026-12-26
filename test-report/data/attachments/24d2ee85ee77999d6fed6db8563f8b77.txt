@@ -1,0 +1,1 @@
+ERROR: 監査がスキップされたリリースで pecot-tools の配布はできません: /tmp/bats-run-qVqKJc/test/14/skipped.json

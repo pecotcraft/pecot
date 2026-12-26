@@ -1,0 +1,1 @@
+{"id":"e8a889a8d3ddec06628efb9f78e93eb0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#repo が owner/repo の形式でないと、ツールを実行せず invalid-input になる","name":"repo が owner/repo の形式でないと、ツールを実行せず invalid-input になる","status":"passed","testResultsByEnv":{"default":"dbdccb6b25e9ce1cad2fd645d6922896"}}

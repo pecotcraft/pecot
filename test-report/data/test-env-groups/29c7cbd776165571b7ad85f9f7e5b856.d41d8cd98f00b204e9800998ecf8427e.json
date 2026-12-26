@@ -1,0 +1,1 @@
+{"id":"29c7cbd776165571b7ad85f9f7e5b856.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme の失敗 slides.md に theme: が存在しない場合も、理由 theme-none のエラーを返す","name":"slides.md に theme: が存在しない場合も、理由 theme-none のエラーを返す","status":"passed","testResultsByEnv":{"default":"2f8ccce65273ddb013f210beb13e3c81"}}

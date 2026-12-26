@@ -1,0 +1,1 @@
+{"id":"79c0f6cb86b2b4b1fea75d1276cf2036.00ec32714b24aff4bb6627f7d4660d17","fullName":"libs.ci.tests.test_nx_task_cache#test_lane_that_runs_template_eslint_plugins_builds_them_first","name":"pecot-visual:test-features は、eslint plugin の dist を作る build-slidev を先に実行する","status":"passed","testResultsByEnv":{"default":"a28041c9a780d61855c85343663cf805"}}

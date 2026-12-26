@@ -1,0 +1,1 @@
+{"id":"5783c807d6341150ecc089c9e2060617.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_rds_describe_db_clusters.feature#識別子を省略すると、すべての DB クラスターの情報を返す","name":"識別子を省略すると、すべての DB クラスターの情報を返す","status":"passed","testResultsByEnv":{"default":"293dac57ae88055cd5af0682b1a74845"}}

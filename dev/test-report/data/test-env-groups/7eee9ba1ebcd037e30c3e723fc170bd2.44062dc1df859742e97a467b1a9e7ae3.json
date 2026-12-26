@@ -1,0 +1,1 @@
+{"id":"7eee9ba1ebcd037e30c3e723fc170bd2.44062dc1df859742e97a467b1a9e7ae3","fullName":"libs.ci.tests.test_pages_verify#test_judge_compares_a_report_run_with_the_stored_report","name":"レポートの run が保管したレポートより ahead のとき、レポートの採用の可否を判定する","status":"passed","testResultsByEnv":{"default":"8f9c19a17dac2c606d6ac4023a9a8bf3"}}

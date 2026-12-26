@@ -1,0 +1,1 @@
+{"id":"061a4cb807322b738bf81b4a4953fed6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation の実行の探し方と結果の読み方 待っている間に取り消される と、実行の完了を待たずに取り消しの失敗を投げる","name":"待っている間に取り消される と、実行の完了を待たずに取り消しの失敗を投げる","status":"passed","testResultsByEnv":{"default":"39a17e23fb870ceabec7931287579e54"}}

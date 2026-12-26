@@ -1,0 +1,1 @@
+{"id":"21d03bcf37b959f5b5c8d7e12ef08076.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の clone を許可する 等号つきのオプションでも、exit 10 を返す","name":"等号つきのオプションでも、exit 10 を返す","status":"passed","testResultsByEnv":{"default":"41d7517eadffa052ce68ed4dbf8d4461"}}

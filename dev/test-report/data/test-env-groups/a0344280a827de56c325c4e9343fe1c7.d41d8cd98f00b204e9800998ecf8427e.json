@@ -1,0 +1,1 @@
+{"id":"a0344280a827de56c325c4e9343fe1c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#method が create・update・merge のどれでもないと、invalid-input になる","name":"method が create・update・merge のどれでもないと、invalid-input になる","status":"passed","testResultsByEnv":{"default":"6de89e69bad616e94db8e4a49e87742b"}}

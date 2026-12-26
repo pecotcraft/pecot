@@ -1,0 +1,1 @@
+{"id":"79ffda8a754ab3c760c05b5521e2b49b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_writes_node22_as_npm_global_prefix","name":"node24 の npmrc に、npm の global の置き場所として node22 を書く","status":"passed","testResultsByEnv":{"default":"22775dcd6c0b7290bbb3537e83ec27ef"}}

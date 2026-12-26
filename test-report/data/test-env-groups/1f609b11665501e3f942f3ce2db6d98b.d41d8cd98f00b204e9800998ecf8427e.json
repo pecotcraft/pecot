@@ -1,0 +1,1 @@
+{"id":"1f609b11665501e3f942f3ce2db6d98b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_logs_describe_log_groups.feature#名前の接頭辞を指定すると、接頭辞に一致するロググループだけを返す","name":"名前の接頭辞を指定すると、接頭辞に一致するロググループだけを返す","status":"passed","testResultsByEnv":{"default":"4e3ccdce02aa0f6e93e5549fb17f5efc"}}

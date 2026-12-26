@@ -1,0 +1,1 @@
+{"id":"d22491decce2aa261deed30b5e708519.46580089d9af832102b59a738cd473b4","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-reliability.feature#git の remote への接続が応答しない間も、ping に応答する（pr_restack）","name":"git の remote への接続が応答しない間も、ping に応答する（pr_restack）","status":"passed","testResultsByEnv":{"default":"dedb2c7158370e3c24614bd375e2d770"}}

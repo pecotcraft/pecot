@@ -1,0 +1,1 @@
+{"id":"83c4458b941684b4cae2c9f3bd226179.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-sync.test.ts#executeSlideSync の結果とテーマ 同期に成功すると、data に theme を { name, spec, directory } で載せる","name":"同期に成功すると、data に theme を { name, spec, directory } で載せる","status":"passed","testResultsByEnv":{"default":"534c8ee0b4647ef16fe1f42ccf0c25b7"}}

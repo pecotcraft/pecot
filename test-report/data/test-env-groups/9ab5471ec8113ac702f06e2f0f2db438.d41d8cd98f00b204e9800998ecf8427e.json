@@ -1,0 +1,1 @@
+{"id":"9ab5471ec8113ac702f06e2f0f2db438.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#SIGTERM を受信すると、終了コード 143 で終了する","name":"SIGTERM を受信すると、終了コード 143 で終了する","status":"passed","testResultsByEnv":{"default":"3f297c317117e340af2619d63b2ea567"}}

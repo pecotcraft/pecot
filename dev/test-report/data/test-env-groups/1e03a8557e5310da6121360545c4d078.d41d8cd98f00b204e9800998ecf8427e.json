@@ -1,0 +1,1 @@
+{"id":"1e03a8557e5310da6121360545c4d078.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git log -n 5 のとき、何も出力せず通す","name":"有効にしてコマンドが git log -n 5 のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"4b2611be55671a29367daa2daa3b2bbd"}}

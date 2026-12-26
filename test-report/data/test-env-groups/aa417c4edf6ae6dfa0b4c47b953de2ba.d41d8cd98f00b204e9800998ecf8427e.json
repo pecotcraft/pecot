@@ -1,0 +1,1 @@
+{"id":"aa417c4edf6ae6dfa0b4c47b953de2ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-start-features.test.ts#session-start のロジックスクリプト git-sync.sh CLAUDE_PROJECT_DIR が未設定のとき、何もせず、空パスの警告も出さない","name":"CLAUDE_PROJECT_DIR が未設定のとき、何もせず、空パスの警告も出さない","status":"passed","testResultsByEnv":{"default":"548fddaed162c4cdd89186d890b12f2d"}}

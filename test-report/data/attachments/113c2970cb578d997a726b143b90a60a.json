@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot read theme from /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md: Missing closing \"quote at line 4, column 22; fix the YAML frontmatter of /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains \": \" in quotes)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.error\",\"kind\":\"theme-unreadable\",\"detail\":\"cannot read theme from /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md: Missing closing \\\"quote at line 4, column 22; fix the YAML frontmatter of /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains \\\": \\\" in quotes)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.error",
+    "kind": "theme-unreadable",
+    "detail": "cannot read theme from /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md: Missing closing \"quote at line 4, column 22; fix the YAML frontmatter of /home/vscode/.cache/pecot/scenario-runs/20261226T174537-3d37c7c2/work/talk/slides.md (close the frontmatter with ---, close every quote, and enclose a value that contains \": \" in quotes)"
+  },
+  "isError": true
+}

@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: base must be feat/demo/10 (given: main): the PR of feat/demo/11 is merged into feat/demo/10"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\"base must be feat/demo/10 (given: main): the PR of feat/demo/11 is merged into feat/demo/10\",\"candidates\":[\"feat/demo/10\"]}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": "base must be feat/demo/10 (given: main): the PR of feat/demo/11 is merged into feat/demo/10",
+        "candidates": [
+          "feat/demo/10"
+        ]
+      }
+    ]
+  }
+}

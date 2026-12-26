@@ -1,0 +1,1 @@
+{"id":"0c41b4844448bd3eaf20690c759c5730.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#BOM と CRLF のある文書でも、元のファイルの位置を出力する","name":"BOM と CRLF のある文書でも、元のファイルの位置を出力する","status":"passed","testResultsByEnv":{"default":"1b504f717b2441f033551066a0c4345b"}}

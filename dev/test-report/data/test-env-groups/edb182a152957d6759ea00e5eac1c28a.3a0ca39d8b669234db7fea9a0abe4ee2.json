@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.3a0ca39d8b669234db7fea9a0abe4ee2","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート pecot-workflow:test-features の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"c7c9d8359b48ee35e5d52a64be9e4875"}}

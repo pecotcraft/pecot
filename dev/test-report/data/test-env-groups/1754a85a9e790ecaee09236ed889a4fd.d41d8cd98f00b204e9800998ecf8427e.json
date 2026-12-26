@@ -1,0 +1,1 @@
+{"id":"1754a85a9e790ecaee09236ed889a4fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_wait.feature#CI の結果が成功の PR を ci で待つと、CI_PASSED を返す","name":"CI の結果が成功の PR を ci で待つと、CI_PASSED を返す","status":"passed","testResultsByEnv":{"default":"eb4272aaabae29b2af77668c36342145"}}

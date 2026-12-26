@@ -1,0 +1,1 @@
+{"id":"0e5aceefa1ed5230a77a6394011e957a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#失敗の種類ごとの対処の方法 出力先の親がファイル の場合は、merge-failed の対処の方法に out_path の変更を示す","name":"出力先の親がファイル の場合は、merge-failed の対処の方法に out_path の変更を示す","status":"passed","testResultsByEnv":{"default":"4ac470d8a02888f5f23b1249e398fcaf"}}

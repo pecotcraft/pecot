@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base branch feat/demo/11 is gone and PR #20 was not merged"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\"base branch feat/demo/11 is gone and PR #20 was not merged\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": "base branch feat/demo/11 is gone and PR #20 was not merged"
+  },
+  "isError": true
+}

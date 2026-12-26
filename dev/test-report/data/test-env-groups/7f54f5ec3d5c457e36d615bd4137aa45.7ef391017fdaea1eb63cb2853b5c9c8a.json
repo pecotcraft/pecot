@@ -1,0 +1,1 @@
+{"id":"7f54f5ec3d5c457e36d615bd4137aa45.7ef391017fdaea1eb63cb2853b5c9c8a","fullName":"libs.ci.tests.test_report_lanes#test_broken_lanes_stop_with_one_line","name":"both-kinds の形式の report-lanes.json を渡すと、1 行のエラーで止まる","status":"passed","testResultsByEnv":{"default":"94b59cd09b3a0543026b3c1225f5dfc0"}}

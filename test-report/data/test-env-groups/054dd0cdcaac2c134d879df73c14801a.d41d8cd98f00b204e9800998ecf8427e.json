@@ -1,0 +1,1 @@
+{"id":"054dd0cdcaac2c134d879df73c14801a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/bash-guard-responses.test.ts#pre-tool-use-bash.sh の応答形式 reviewer の作業場所へ clone するとき、理由つきで allow を返す","name":"reviewer の作業場所へ clone するとき、理由つきで allow を返す","status":"passed","testResultsByEnv":{"default":"c119811238f42080fa24235e5586c015"}}

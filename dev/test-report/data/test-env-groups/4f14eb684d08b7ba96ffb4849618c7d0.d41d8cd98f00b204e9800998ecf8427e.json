@@ -1,0 +1,1 @@
+{"id":"4f14eb684d08b7ba96ffb4849618c7d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-create.test.ts#executeSlideCreate (smoke) 生成の途中で失敗すると、生成途中の Slidev のプロジェクトを削除する","name":"生成の途中で失敗すると、生成途中の Slidev のプロジェクトを削除する","status":"passed","testResultsByEnv":{"default":"739bfb250a191f69369782e5b828ebb5"}}

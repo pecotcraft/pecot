@@ -1,0 +1,1 @@
+{"id":"a946fd5cd81a1de95d3db73fc1cdcc12.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#テーマにリンクの色の設定が無いと、Slidev のプロジェクトを作成し、PPTX への影響を警告で返す","name":"テーマにリンクの色の設定が無いと、Slidev のプロジェクトを作成し、PPTX への影響を警告で返す","status":"passed","testResultsByEnv":{"default":"8ecd3b1708e0e30f0518c5b0e2ab15e1"}}

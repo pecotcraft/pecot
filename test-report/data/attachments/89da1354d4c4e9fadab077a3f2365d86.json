@@ -1,0 +1,87 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk.pptx (4012ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk.pptx\",\"durationMs\":4012.3925460000005,\"warnings\":[\"element diagnostics were not re-run for 2 steps because their cache was reused\"],\"errors\":[],\"animationTimingRemovedSlides\":2,\"timings\":{\"scan\":225.903139,\"phase1\":637.6810260000002,\"phase2\":0.5315520000003744,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":0.7146889999999075,\"cache\":\"hit\"},{\"key\":\"2\",\"elapsedMs\":150.53872299999966,\"cache\":\"miss\",\"phases\":{\"newPage\":0,\"goto\":0,\"visible\":0,\"cssSettle\":0,\"iframeLoad\":0,\"inject\":0,\"prerender\":5.677617999999711,\"convert\":142.43682700000045,\"restore\":2.379550999999992}},{\"key\":\"3\",\"elapsedMs\":0.2977589999995871,\"cache\":\"hit\"}],\"outer\":{\"cleanBuild\":1.8010420000000522,\"slidevBuild\":3027.6650630000004,\"pipeline\":935.486328,\"mergeAndPostprocess\":47.12013100000058},\"singlePass\":{\"kind\":\"converted\",\"groups\":[{\"slides\":[2],\"steps\":1,\"pageA\":{\"goto\":64.59312799999998,\"visible\":11.874740000000202,\"cssSettle\":1.2312229999997726,\"iframeLoad\":0.8771790000000692,\"inject\":288.4813769999996}}],\"fallbackSteps\":[]}},\"cache\":{\"enabled\":true,\"hits\":2,\"misses\":1,\"invalidated\":\"partial\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20261226T174333-5543122f/work/talk.pptx",
+    "durationMs": 4012.3925460000005,
+    "warnings": [
+      "element diagnostics were not re-run for 2 steps because their cache was reused"
+    ],
+    "errors": [],
+    "animationTimingRemovedSlides": 2,
+    "timings": {
+      "scan": 225.903139,
+      "phase1": 637.6810260000002,
+      "phase2": 0.5315520000003744,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 0.7146889999999075,
+          "cache": "hit"
+        },
+        {
+          "key": "2",
+          "elapsedMs": 150.53872299999966,
+          "cache": "miss",
+          "phases": {
+            "newPage": 0,
+            "goto": 0,
+            "visible": 0,
+            "cssSettle": 0,
+            "iframeLoad": 0,
+            "inject": 0,
+            "prerender": 5.677617999999711,
+            "convert": 142.43682700000045,
+            "restore": 2.379550999999992
+          }
+        },
+        {
+          "key": "3",
+          "elapsedMs": 0.2977589999995871,
+          "cache": "hit"
+        }
+      ],
+      "outer": {
+        "cleanBuild": 1.8010420000000522,
+        "slidevBuild": 3027.6650630000004,
+        "pipeline": 935.486328,
+        "mergeAndPostprocess": 47.12013100000058
+      },
+      "singlePass": {
+        "kind": "converted",
+        "groups": [
+          {
+            "slides": [
+              2
+            ],
+            "steps": 1,
+            "pageA": {
+              "goto": 64.59312799999998,
+              "visible": 11.874740000000202,
+              "cssSettle": 1.2312229999997726,
+              "iframeLoad": 0.8771790000000692,
+              "inject": 288.4813769999996
+            }
+          }
+        ],
+        "fallbackSteps": []
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 2,
+      "misses": 1,
+      "invalidated": "partial"
+    }
+  }
+}

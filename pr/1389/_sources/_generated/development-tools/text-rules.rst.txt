@@ -1,0 +1,7 @@
+text-rules
+====================
+
+機能要件
+----------------
+
+.. iface-project:: text-rules

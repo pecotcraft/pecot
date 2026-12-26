@@ -1,0 +1,1 @@
+{"id":"48b78b0a4b9b8e00c7bd085d0aa587f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#メンバーの devEngines.packageManager が配列だと、静的確認が落ちる","name":"メンバーの devEngines.packageManager が配列だと、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"7f83878b00c93c5ec582a4fcba170f50"}}

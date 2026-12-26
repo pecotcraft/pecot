@@ -1,0 +1,1 @@
+{"id":"0004279d91889e8c4b00e477c55ce83e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller 検証用のリポへの書き込みは、クライアントに渡して結果の JSON を返す","name":"検証用のリポへの書き込みは、クライアントに渡して結果の JSON を返す","status":"passed","testResultsByEnv":{"default":"cce607753712aa254ef83edb2e006477"}}

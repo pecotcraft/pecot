@@ -1,0 +1,1 @@
+{"id":"cfc1d721bdb62b7ca2126b2e8854e499.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#親ブランチと子ブランチが同じ行を変更していると、コンフリクトしたファイルを返す","name":"親ブランチと子ブランチが同じ行を変更していると、コンフリクトしたファイルを返す","status":"passed","testResultsByEnv":{"default":"fce0fe9f414fc39f89819c0efbec82e3"}}

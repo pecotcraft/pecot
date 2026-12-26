@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: /home/vscode/.cache/pecot/scenario-runs/20261226T174508-c31770b6/files/pages/render.html"
+    },
+    {
+      "type": "text",
+      "text": "{\"pages\":[\"/home/vscode/.cache/pecot/scenario-runs/20261226T174508-c31770b6/files/pages/render.html\"],\"run_url\":\"https://github.com/pecotcraft/pecot-ci-tmp-51984180841-1-1/actions/runs/51984648031\"}"
+    }
+  ],
+  "structuredContent": {
+    "pages": [
+      "/home/vscode/.cache/pecot/scenario-runs/20261226T174508-c31770b6/files/pages/render.html"
+    ],
+    "run_url": "https://github.com/pecotcraft/pecot-ci-tmp-51984180841-1-1/actions/runs/51984648031"
+  }
+}

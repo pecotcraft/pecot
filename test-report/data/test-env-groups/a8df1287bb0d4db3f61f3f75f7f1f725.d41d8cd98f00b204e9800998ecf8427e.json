@@ -1,0 +1,1 @@
+{"id":"a8df1287bb0d4db3f61f3f75f7f1f725.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#`@pecotbot review` の直後に空白を入れずに文字を続けると、レビューの job は実行されない","name":"`@pecotbot review` の直後に空白を入れずに文字を続けると、レビューの job は実行されない","status":"passed","testResultsByEnv":{"default":"87cd2c9318e02dfb6ecda2747138f23f"}}

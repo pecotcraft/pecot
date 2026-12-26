@@ -1,0 +1,1 @@
+{"id":"e9f1a984f5745bc708b1a569c6e811fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pr_run#test_pr_load_head_same_repo","name":"PR の head が同じリポジトリのとき、head の sha とリポジトリ名を読み込む","status":"passed","testResultsByEnv":{"default":"c52c1803304fdf0da51b9fd1a798427b"}}

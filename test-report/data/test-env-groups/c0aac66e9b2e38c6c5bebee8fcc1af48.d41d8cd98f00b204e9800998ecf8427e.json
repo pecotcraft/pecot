@@ -1,0 +1,1 @@
+{"id":"c0aac66e9b2e38c6c5bebee8fcc1af48.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#executeAllowlisted emptyResultExitCode を宣言しないコマンドが、何も出力せずに終了コード 1 で終了したときは、失敗を返す","name":"emptyResultExitCode を宣言しないコマンドが、何も出力せずに終了コード 1 で終了したときは、失敗を返す","status":"passed","testResultsByEnv":{"default":"b2c1de1a0f84076e055186b8ae8226fe"}}

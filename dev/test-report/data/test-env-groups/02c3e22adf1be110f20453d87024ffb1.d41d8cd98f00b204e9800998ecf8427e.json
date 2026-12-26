@@ -1,0 +1,1 @@
+{"id":"02c3e22adf1be110f20453d87024ffb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/slide-lint.test.ts#runSlideLint の Slidev のプロジェクトの検証 Slidev のプロジェクトが存在しない場合は、理由が dir-not-found の例外を発生させる","name":"Slidev のプロジェクトが存在しない場合は、理由が dir-not-found の例外を発生させる","status":"passed","testResultsByEnv":{"default":"3de403c80a266165999b01c315aad52c"}}

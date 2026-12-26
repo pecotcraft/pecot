@@ -1,0 +1,1 @@
+{"id":"cff7fc69cda1c50119bcd5e8eae47826.e3d4328d334231b434dfa4e2b5cd401b","fullName":"libs.ci.tests.test_pr_run#test_pr_load_head_fork_or_deleted_repo","name":"PR の head のリポジトリが None のとき、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"c994b75dcdf40c5f67e7902ef5af837e"}}

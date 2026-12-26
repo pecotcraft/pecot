@@ -1,0 +1,1 @@
+{"id":"f33713400cd23788898c43121f8eac5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_resolve_fails_without_skeleton","name":"すべてのタグの commit を祖先に持つ commit が存在しないと、例外が発生する","status":"passed","testResultsByEnv":{"default":"ac77d7fdb80244ecc4742f9edc111129"}}

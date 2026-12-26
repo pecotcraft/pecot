@@ -1,0 +1,1 @@
+{"id":"1e8ad96cab714fd12cd1c0cd32f24159.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_finish_copies_summary_and_passes_on_done_0","name":"完了の印が 0 の場合は、Summary を書き写して終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"d23ccd3d1042523845a3e5e6d710191b"}}

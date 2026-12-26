@@ -1,0 +1,51 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "first: title: the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"issue\":\"first\",\"field\":\"title\",\"code\":\"title-order\",\"message\":\"the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix\",\"candidates\":[\"[Epic] #3-03: 一覧を作り直す\"]},{\"issue\":\"second\",\"field\":\"project_fields.pecot-status\",\"code\":\"required\",\"message\":\"write the column pecot-status: Ready\",\"candidates\":[\"Ready\"]}],\"plan\":[{\"key\":\"first\",\"order\":3,\"blockedBy\":[],\"approach\":\"alone\"},{\"key\":\"second\",\"order\":2,\"blockedBy\":[],\"approach\":\"alone\"}],\"warnings\":[\"first: giving a parent Epic to an Epic is not recommended\"]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "issue": "first",
+        "field": "title",
+        "code": "title-order",
+        "message": "the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix",
+        "candidates": [
+          "[Epic] #3-03: 一覧を作り直す"
+        ]
+      },
+      {
+        "issue": "second",
+        "field": "project_fields.pecot-status",
+        "code": "required",
+        "message": "write the column pecot-status: Ready",
+        "candidates": [
+          "Ready"
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "key": "first",
+        "order": 3,
+        "blockedBy": [],
+        "approach": "alone"
+      },
+      {
+        "key": "second",
+        "order": 2,
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ],
+    "warnings": [
+      "first: giving a parent Epic to an Epic is not recommended"
+    ]
+  }
+}

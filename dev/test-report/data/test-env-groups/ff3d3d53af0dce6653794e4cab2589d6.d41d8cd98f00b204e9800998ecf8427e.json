@@ -1,0 +1,1 @@
+{"id":"ff3d3d53af0dce6653794e4cab2589d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_task_cache#test_runtime_commands_exit_zero_and_print_a_version","name":"runtime の各コマンドは、終了コード 0 で終わり、版を含む出力を返す","status":"passed","testResultsByEnv":{"default":"a938402a0eaded46ebc21092e3a6f7c9"}}

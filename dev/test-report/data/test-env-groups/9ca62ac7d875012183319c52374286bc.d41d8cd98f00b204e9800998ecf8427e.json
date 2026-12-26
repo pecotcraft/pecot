@@ -1,0 +1,1 @@
+{"id":"9ca62ac7d875012183319c52374286bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/bare-skill-names.test.ts#pre-tool-use-skill.sh このプラグインのものでないスキル（空文字）のとき、何も出力せず、.pecot も作らない","name":"このプラグインのものでないスキル（空文字）のとき、何も出力せず、.pecot も作らない","status":"passed","testResultsByEnv":{"default":"8798b4b9a083cf8d931c525a70d578da"}}

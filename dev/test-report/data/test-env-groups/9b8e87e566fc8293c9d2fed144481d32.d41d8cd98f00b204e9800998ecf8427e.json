@@ -1,0 +1,1 @@
+{"id":"9b8e87e566fc8293c9d2fed144481d32.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#スタックし直す先のブランチが存在しないと、エラーになる","name":"スタックし直す先のブランチが存在しないと、エラーになる","status":"passed","testResultsByEnv":{"default":"82c7e3aaf31f4dc3ed3dbef1c6173490"}}

@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote SVG to /tmp/pecotv-test-e2e-5h437A/export-degrade/diagram.drawio.svg (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.done\",\"file\":\"/tmp/pecotv-test-e2e-5h437A/export-degrade/diagram.drawio.svg\",\"icons\":0,\"pdf\":null,\"pdfFailed\":true,\"warnings\":[\"PDF export failed: forced PDF failure (PECOTV_FORCE_PDF_FAIL=1)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.done",
+    "file": "/tmp/pecotv-test-e2e-5h437A/export-degrade/diagram.drawio.svg",
+    "icons": 0,
+    "pdf": null,
+    "pdfFailed": true,
+    "warnings": [
+      "PDF export failed: forced PDF failure (PECOTV_FORCE_PDF_FAIL=1)"
+    ]
+  }
+}

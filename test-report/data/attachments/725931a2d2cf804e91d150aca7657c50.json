@@ -1,0 +1,29 @@
+{
+  "head": "b6a99867d2f1f44832080d36719a25c17af53ab0",
+  "registry": "http://127.0.0.1:41151",
+  "createdAt": "2026-12-26T17:41:55.161Z",
+  "dist": {
+    "fingerprint": "bd5edab7b98012c6a6762ec4f43b8ffe3db68fbbbfc2eff069a34355286ddac9",
+    "total": 1,
+    "vulnerabilities": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0
+    },
+    "excepted": []
+  },
+  "runtime": {
+    "fingerprint": "146db406a24874cc49fe119b41992374ded87e5b253d8218ee08297dac90ce29",
+    "total": 3,
+    "vulnerabilities": {
+      "critical": 0,
+      "high": 1,
+      "moderate": 0,
+      "low": 0,
+      "info": 0
+    },
+    "excepted": []
+  }
+}

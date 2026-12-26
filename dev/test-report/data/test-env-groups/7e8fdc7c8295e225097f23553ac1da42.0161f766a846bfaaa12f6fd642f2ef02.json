@@ -1,0 +1,1 @@
+{"id":"7e8fdc7c8295e225097f23553ac1da42.0161f766a846bfaaa12f6fd642f2ef02","fullName":"libs.ci.tests.test_check_shard_results#test_invalid_shards_is_rejected","name":"分けた数が 1 以上の整数でないと、終了コード 2 で使い方を出力する","status":"passed","testResultsByEnv":{"default":"95d2211f3b2d4d77b9ea990b4941c86e"}}

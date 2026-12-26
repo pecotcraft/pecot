@@ -1,0 +1,1 @@
+{"id":"2bf04b50e428e76e70c8b7c84b05b388.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#実行されなかったテストスイートがある PR は、必須のチェックが失敗する","name":"実行されなかったテストスイートがある PR は、必須のチェックが失敗する","status":"passed","testResultsByEnv":{"default":"a8c04f660621281c1949f18698b929c9"}}

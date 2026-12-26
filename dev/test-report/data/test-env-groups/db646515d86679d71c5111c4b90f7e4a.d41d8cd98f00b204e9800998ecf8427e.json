@@ -1,0 +1,1 @@
+{"id":"db646515d86679d71c5111c4b90f7e4a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/direct-hint-lint.test.ts#案内の文字列を止める lint グループの語で終わる文 なら、案内の lint は報告しない","name":"グループの語で終わる文 なら、案内の lint は報告しない","status":"passed","testResultsByEnv":{"default":"4b496db49dc9950fbf21128e778f3d9b"}}

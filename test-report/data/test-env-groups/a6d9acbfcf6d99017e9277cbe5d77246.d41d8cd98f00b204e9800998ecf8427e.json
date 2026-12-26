@@ -1,0 +1,1 @@
+{"id":"a6d9acbfcf6d99017e9277cbe5d77246.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/runtime-manifest.bats#default catalog が 2 通りに定義されていると、非ゼロで終了し、重複の旨を出す","name":"default catalog が 2 通りに定義されていると、非ゼロで終了し、重複の旨を出す","status":"passed","testResultsByEnv":{"default":"3ec6cfbfbc35dc922eef1a8868f630fb"}}

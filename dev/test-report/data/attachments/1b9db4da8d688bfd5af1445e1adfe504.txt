@@ -1,0 +1,1 @@
+error: 使い方: sandbox-workflows-sync.sh <owner/repo> <ボードの番号>

@@ -1,0 +1,1 @@
+{"id":"a315953a4c0d5f64aed1f954f22d65bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_publish_cli_report","name":"`publish` コマンドでレポートの tar を渡すと、レポートとして保管し、変更ありと書く","status":"passed","testResultsByEnv":{"default":"e4dd50dca439ca8f722f765fb68e0bf8"}}

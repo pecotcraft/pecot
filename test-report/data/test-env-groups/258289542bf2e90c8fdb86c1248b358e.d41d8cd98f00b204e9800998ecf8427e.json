@@ -1,0 +1,1 @@
+{"id":"258289542bf2e90c8fdb86c1248b358e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#PDF が既にあるディレクトリで pdf に false を指定すると、SVG を作成し、PDF を変更しない","name":"PDF が既にあるディレクトリで pdf に false を指定すると、SVG を作成し、PDF を変更しない","status":"passed","testResultsByEnv":{"default":"c00d548952f488b298029f888f7d990a"}}

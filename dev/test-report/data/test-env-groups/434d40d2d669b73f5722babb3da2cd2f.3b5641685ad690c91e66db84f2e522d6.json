@@ -1,0 +1,1 @@
+{"id":"434d40d2d669b73f5722babb3da2cd2f.3b5641685ad690c91e66db84f2e522d6","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_targets_maps_changed_files_to_plugins","name":"変更ファイルが ['plugins/pecot-visual/SKILL.md'] のとき、`dev-targets.mjs` は対象のプラグインを ['pecot-visual'] に決める","status":"passed","testResultsByEnv":{"default":"89e474639183dbd42b0f487a0009d274"}}

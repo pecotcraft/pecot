@@ -1,0 +1,1 @@
+{"id":"0d9f27b8a54aa2febf8023878ddf90ea.c5979b7d834b0ed3aaef67b57403a355","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_targets_rejects_unknown_arguments","name":"`dev-targets.mjs` は、引数が ['--all', '--patterns'] のとき、エラーで終了する","status":"passed","testResultsByEnv":{"default":"14fed93d147a330baf409edc04e4050a"}}

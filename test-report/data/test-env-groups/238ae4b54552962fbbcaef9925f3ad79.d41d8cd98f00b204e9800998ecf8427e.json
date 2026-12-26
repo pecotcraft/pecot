@@ -1,0 +1,1 @@
+{"id":"238ae4b54552962fbbcaef9925f3ad79.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#本番のリリースで main に無い commit の SHA を指定すると、リリースせずに失敗する","name":"本番のリリースで main に無い commit の SHA を指定すると、リリースせずに失敗する","status":"passed","testResultsByEnv":{"default":"fb0e2e41e6cafa283010627d2857e9d7"}}

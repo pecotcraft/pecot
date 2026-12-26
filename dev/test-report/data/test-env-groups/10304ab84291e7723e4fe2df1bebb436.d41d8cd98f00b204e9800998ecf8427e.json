@@ -1,0 +1,1 @@
+{"id":"10304ab84291e7723e4fe2df1bebb436.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#例外リストが空だと、永続層の high で中止し、監査記録を残さない","name":"例外リストが空だと、永続層の high で中止し、監査記録を残さない","status":"passed","testResultsByEnv":{"default":"30eb8c16b9f6bf2391a2a228a1f9631c"}}

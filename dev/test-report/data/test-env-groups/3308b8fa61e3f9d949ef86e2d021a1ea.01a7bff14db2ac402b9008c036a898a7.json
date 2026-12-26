@@ -1,0 +1,1 @@
+{"id":"3308b8fa61e3f9d949ef86e2d021a1ea.01a7bff14db2ac402b9008c036a898a7","fullName":"libs.ci.tests.test_pages_store#test_report_check_refuses_history_in_the_tar","name":"dev のレポートの tar の直下に履歴（empty-dev）があると、保管に置かない旨を指摘する","status":"passed","testResultsByEnv":{"default":"a4b1d33b98d7008779f8227ef2c4bc9b"}}

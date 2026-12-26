@@ -1,0 +1,1 @@
+{"id":"f86988211ea3d6c2d1085e625e5ccff3.c6899b31f570b6cd45be7bdb859cd07a","fullName":"libs.ci.tests.test_sandbox_workflows_sync#test_bad_arguments_exit_with_two","name":"引数が誤っている場合（other-owner）は、API を呼び出さずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"6e9ce5ecc41ca3802bae74ff01e236f9"}}

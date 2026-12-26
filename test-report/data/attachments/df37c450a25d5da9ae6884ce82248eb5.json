@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "MERGED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"MERGED\",\"pull_request\":\"acme/demo/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "MERGED",
+    "pull_request": "acme/demo/7"
+  }
+}

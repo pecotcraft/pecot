@@ -1,0 +1,1 @@
+{"id":"cffc0c6d52e9128ce8bd11864daae759.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh 作業中の Issue が無い（ブランチの末尾が番号でない）とき、何も出力せず、記録を残さない","name":"作業中の Issue が無い（ブランチの末尾が番号でない）とき、何も出力せず、記録を残さない","status":"passed","testResultsByEnv":{"default":"b292ef8c32fd8daf5eda96a1791351e4"}}

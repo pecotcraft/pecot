@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot keep waiting for acme/demo/7: resource not found: http://127.0.0.1:35471/repos/acme/demo/issues/7/timeline?per_page=100"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-not-found\",\"detail\":\"cannot keep waiting for acme/demo/7: resource not found: http://127.0.0.1:35471/repos/acme/demo/issues/7/timeline?per_page=100\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-not-found",
+    "detail": "cannot keep waiting for acme/demo/7: resource not found: http://127.0.0.1:35471/repos/acme/demo/issues/7/timeline?per_page=100"
+  },
+  "isError": true
+}

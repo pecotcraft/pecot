@@ -1,0 +1,1 @@
+{"id":"3f591a0d67b485da5250259bcd2d7102.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 readOutput に slides.md を渡すと、読んだ中身を返し、型 text/markdown で残す","name":"readOutput に slides.md を渡すと、読んだ中身を返し、型 text/markdown で残す","status":"passed","testResultsByEnv":{"default":"184e715de1ce09fca1d995c60f8b74ad"}}

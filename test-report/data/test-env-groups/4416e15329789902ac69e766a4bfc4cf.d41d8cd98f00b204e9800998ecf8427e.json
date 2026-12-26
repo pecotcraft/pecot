@@ -1,0 +1,1 @@
+{"id":"4416e15329789902ac69e766a4bfc4cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-handoff.feature#変数に名前を記載した bot の PR をマージすると、handoff の job が実行される","name":"変数に名前を記載した bot の PR をマージすると、handoff の job が実行される","status":"passed","testResultsByEnv":{"default":"0c07a95b08bb0edae1ed5a50ede160ab"}}

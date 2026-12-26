@@ -1,0 +1,1 @@
+{"id":"444c041c1a3140557f39f8cb0fd717df.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-create.test.ts#runSlideCreate の組み立ての失敗 組み立ての途中で中断されると、中断の理由のまま失敗し、生成先を作成しない","name":"組み立ての途中で中断されると、中断の理由のまま失敗し、生成先を作成しない","status":"passed","testResultsByEnv":{"default":"104d52039cdac47a591d03623066e143"}}

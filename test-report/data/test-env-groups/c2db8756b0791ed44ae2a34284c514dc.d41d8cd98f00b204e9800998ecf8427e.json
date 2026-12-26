@@ -1,0 +1,1 @@
+{"id":"c2db8756b0791ed44ae2a34284c514dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh HOOK_COMMAND が未設定のとき、終了コード 2 を返す","name":"HOOK_COMMAND が未設定のとき、終了コード 2 を返す","status":"passed","testResultsByEnv":{"default":"2c6c494e74c6f6e0eb2b9d84c7381245"}}

@@ -1,0 +1,1 @@
+{"id":"1a9ef842179367e6579ea81a492d25bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_common_feature_heading_same_as_another_heading","name":"`common` を渡すと、Feature の名前がページのほかの見出しと同じでも、ビルドが成功する","status":"passed","testResultsByEnv":{"default":"cf8a487f296d54a83e0a456aa03ca07f"}}

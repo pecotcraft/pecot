@@ -1,0 +1,1 @@
+{"id":"dcffb78617cb8b9547a9fa7cbb3fa420.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#本番で短縮形の SHA を指定すると、リリースせずに失敗する","name":"本番で短縮形の SHA を指定すると、リリースせずに失敗する","status":"passed","testResultsByEnv":{"default":"f6f683f2761f80483dad9b079d419a60"}}

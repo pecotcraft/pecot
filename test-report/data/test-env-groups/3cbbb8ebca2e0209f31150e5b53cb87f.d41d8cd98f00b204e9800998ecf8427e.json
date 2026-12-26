@@ -1,0 +1,1 @@
+{"id":"3cbbb8ebca2e0209f31150e5b53cb87f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/edge-cases.test.ts#エントリポイントのエッジケース 呼ぶスクリプトが存在しないとき、終了コード 127 とスクリプト名のエラーを返す","name":"呼ぶスクリプトが存在しないとき、終了コード 127 とスクリプト名のエラーを返す","status":"passed","testResultsByEnv":{"default":"8eb6810f3d34438489f2c5a11f73d0ec"}}

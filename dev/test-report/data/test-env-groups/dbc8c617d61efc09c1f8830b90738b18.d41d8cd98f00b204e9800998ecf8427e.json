@@ -1,0 +1,1 @@
+{"id":"dbc8c617d61efc09c1f8830b90738b18.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_lint#test_changed_files_run_affected_lint","name":"変更ファイルを渡すと、lint の target を列挙した `nx affected` をそのファイルで実行する","status":"passed","testResultsByEnv":{"default":"126586928c6e3f4eed365948c0862bce"}}

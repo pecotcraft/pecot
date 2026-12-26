@@ -1,0 +1,1 @@
+{"id":"8319db2cc3c53fafe74b255a8c28b8e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織の鍵の公開先のリポに secret があると、リポの鍵が組織の鍵より優先されることを案内する","name":"組織の鍵の公開先のリポに secret があると、リポの鍵が組織の鍵より優先されることを案内する","status":"passed","testResultsByEnv":{"default":"dbb080907f69a689a8a16c1922e13dda"}}

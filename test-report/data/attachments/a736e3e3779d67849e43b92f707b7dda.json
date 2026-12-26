@@ -1,0 +1,17 @@
+[
+  "ci:test-features",
+  "ci:test-lib",
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "interface-spec:test-features",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-visual:test-assets",
+  "pecot-visual:test-features",
+  "pecot-visual:test-mcp",
+  "pecot-visual:test-release",
+  "text-rules:test-features",
+  "text-rules:test-lib"
+]

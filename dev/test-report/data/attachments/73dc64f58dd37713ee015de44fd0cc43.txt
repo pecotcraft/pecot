@@ -1,0 +1,53 @@
+Running Sphinx v9.2.0
+loading translations [ja]... done
+making output directory... done
+building [mo]: targets for 0 po files that are out of date
+writing output... 
+building [html]: targets for 2 source files that are out of date
+updating environment: [new config] 6 added, 0 changed, 0 removed
+reading sources... [ 17%] _generated/pecot-actions-workflows/with-rule
+reading sources... [ 33%] _generated/pecot-actions-workflows/without-rule
+reading sources... [ 50%] _generated/sample/half-entry
+reading sources... [ 67%] _generated/sample/one-run
+reading sources... [ 83%] _generated/sample/sample_two
+reading sources... [100%] index
+
+Copying static files for sphinx-data-viewer support
+Copying static files for sphinx-needs
+Copying static style files for sphinx-needs
+looking for now-outdated files... none found
+pickling environment... done
+checking consistency... done
+Schema validation completed with 0 warning(s) in 0.001 seconds. Validated 13709 needs/s.
+preparing documents... done
+copying assets... 
+copying static files... 
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_static/basic.css
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_static/documentation_options.js
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_static/language_data.js
+copying static files: done
+copying extra files... 
+copying extra files: done
+copying assets: done
+writing output... [ 17%] _generated/pecot-actions-workflows/with-rule
+writing output... [ 33%] _generated/pecot-actions-workflows/without-rule
+writing output... [ 50%] _generated/sample/half-entry
+writing output... [ 67%] _generated/sample/one-run
+writing output... [ 83%] _generated/sample/sample_two
+writing output... [100%] index
+
+generating indices... genindex done
+writing additional pages... search done
+dumping search index in Japanese (code: ja)... done
+dumping object inventory... done
+Needs successfully exported
+postprocess html... [ 17%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_generated/pecot-actions-workflows/with-rule.html
+postprocess html... [ 33%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_generated/pecot-actions-workflows/without-rule.html
+postprocess html... [ 50%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_generated/sample/half-entry.html
+postprocess html... [ 67%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_generated/sample/one-run.html
+postprocess html... [ 83%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/_generated/sample/sample_two.html
+postprocess html... [100%] /tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out/index.html
+
+build succeeded, 12 warnings.
+
+The HTML pages are in ../../../../../tmp/pytest-of-vscode/pytest-0/test_workflow_pages_show_requi0/out.

@@ -1,0 +1,56 @@
+{
+  "arguments": {
+    "function_name": "pecot-ci-aws-reader-function",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"FunctionName\":\"pecot-ci-aws-reader-function\",\"FunctionArn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function\",\"Runtime\":\"python3.13\",\"Role\":\"arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function\",\"Handler\":\"index.handler\",\"CodeSize\":175,\"Description\":\"\",\"Timeout\":3,\"MemorySize\":128,\"LastModified\":\"2026-12-21T12:32:52.197+0000\",\"CodeSha256\":\"9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=\",\"Version\":\"$LATEST\",\"TracingConfig\":{\"Mode\":\"PassThrough\"},\"RevisionId\":\"a701a722-fa45-4945-99ea-60d615424f7c\",\"State\":\"Active\",\"LastUpdateStatus\":\"Successful\",\"PackageType\":\"Zip\",\"Architectures\":[\"x86_64\"],\"EphemeralStorage\":{\"Size\":512},\"SnapStart\":{\"ApplyOn\":\"None\",\"OptimizationStatus\":\"Off\"},\"RuntimeVersionConfig\":{\"RuntimeVersionArn\":\"arn:aws:lambda:ap-southeast-2::runtime:9b1de3310db65889e39d3511c4d12b186c0c5e587d470919ddd40cd1bd886f10\"},\"LoggingConfig\":{\"LogFormat\":\"Text\",\"LogGroup\":\"/aws/lambda/pecot-ci-aws-reader-function\"}}"
+      }
+    ],
+    "structuredContent": {
+      "FunctionName": "pecot-ci-aws-reader-function",
+      "FunctionArn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function",
+      "Runtime": "python3.13",
+      "Role": "arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function",
+      "Handler": "index.handler",
+      "CodeSize": 175,
+      "Description": "",
+      "Timeout": 3,
+      "MemorySize": 128,
+      "LastModified": "2026-12-21T12:32:52.197+0000",
+      "CodeSha256": "9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=",
+      "Version": "$LATEST",
+      "TracingConfig": {
+        "Mode": "PassThrough"
+      },
+      "RevisionId": "a701a722-fa45-4945-99ea-60d615424f7c",
+      "State": "Active",
+      "LastUpdateStatus": "Successful",
+      "PackageType": "Zip",
+      "Architectures": [
+        "x86_64"
+      ],
+      "EphemeralStorage": {
+        "Size": 512
+      },
+      "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+      },
+      "RuntimeVersionConfig": {
+        "RuntimeVersionArn": "arn:aws:lambda:ap-southeast-2::runtime:9b1de3310db65889e39d3511c4d12b186c0c5e587d470919ddd40cd1bd886f10"
+      },
+      "LoggingConfig": {
+        "LogFormat": "Text",
+        "LogGroup": "/aws/lambda/pecot-ci-aws-reader-function"
+      }
+    }
+  }
+}

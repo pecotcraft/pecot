@@ -1,0 +1,1 @@
+{"id":"29654f57242c55c6b479a87c0361597a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_history_put_runs_only_after_a_readable_history","name":"history-put の job は、リリース版で、レポートができ、履歴が無いか受け取れたときだけ動く","status":"passed","testResultsByEnv":{"default":"1f6bb41a1b56780e3c929501e1069e3f"}}

@@ -1,0 +1,1 @@
+{"id":"0975e8b81f10b9cc501aebb5cfe06347.5aa7126e31bd13681bdce09d9275cda7","fullName":"libs.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 workflow-core:test-lib は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"debbcb8cbccf29c6f128b72314903ba0"}}

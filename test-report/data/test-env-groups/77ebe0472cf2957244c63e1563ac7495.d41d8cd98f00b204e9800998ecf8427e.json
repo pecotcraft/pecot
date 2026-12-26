@@ -1,0 +1,1 @@
+{"id":"77ebe0472cf2957244c63e1563ac7495.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_wait.feature#tasks に対応するクライアントが呼び出すと、チェックの完了を待たずに task が返る","name":"tasks に対応するクライアントが呼び出すと、チェックの完了を待たずに task が返る","status":"passed","testResultsByEnv":{"default":"4211216d128200c559641c3dacf1d5af"}}

@@ -1,0 +1,1 @@
+{"id":"b77339d84a8346e770c2ff325ac17371.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#git の設定 rebase.updateRefs が true でも、子ブランチのコミットを指す別のブランチを移動しない","name":"git の設定 rebase.updateRefs が true でも、子ブランチのコミットを指す別のブランチを移動しない","status":"passed","testResultsByEnv":{"default":"cc9e7f08a7fc571dd812cf9709caf4be"}}

@@ -1,0 +1,1 @@
+{"id":"9d0a5d0b4cfcf27cb01c8de983f8b77f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_page.feature#テーマに存在しないレイアウトを指定すると、選択できるレイアウトの一覧を返す","name":"テーマに存在しないレイアウトを指定すると、選択できるレイアウトの一覧を返す","status":"passed","testResultsByEnv":{"default":"0fb46b96311cb3ae1b121d0cd3406c82"}}

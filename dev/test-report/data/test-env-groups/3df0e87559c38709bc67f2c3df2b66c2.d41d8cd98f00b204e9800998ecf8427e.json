@@ -1,0 +1,1 @@
+{"id":"3df0e87559c38709bc67f2c3df2b66c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-executables.test.ts#実行ファイルのテストダブル gh auth token は token を出力し、それ以外のコマンドは終了コード 1 になる","name":"gh auth token は token を出力し、それ以外のコマンドは終了コード 1 になる","status":"passed","testResultsByEnv":{"default":"039285612a1a1bb9fc8a24bc0eaa5e6c"}}

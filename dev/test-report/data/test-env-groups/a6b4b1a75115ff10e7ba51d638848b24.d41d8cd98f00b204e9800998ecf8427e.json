@@ -1,0 +1,1 @@
+{"id":"a6b4b1a75115ff10e7ba51d638848b24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/regex-posix-convention.test.ts#hooks の ERE の記法の規約 src/session-start-common.sh のコード行に glibc 拡張の \\s・\\S は無い","name":"src/session-start-common.sh のコード行に glibc 拡張の \\s・\\S は無い","status":"passed","testResultsByEnv":{"default":"437b7ab6bfa8a588c198526b2e2b8855"}}

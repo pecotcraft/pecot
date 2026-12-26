@@ -1,0 +1,1 @@
+{"id":"77aa34b54214f02595d712a3556fef2e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#導入した配布物を mcp を付けて起動しても、引数を読まずに tools/list が全ツールを返す","name":"導入した配布物を mcp を付けて起動しても、引数を読まずに tools/list が全ツールを返す","status":"passed","testResultsByEnv":{"default":"02500d0f4f0553e24d40c4355f7f6894"}}

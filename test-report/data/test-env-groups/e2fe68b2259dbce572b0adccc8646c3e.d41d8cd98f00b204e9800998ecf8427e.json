@@ -1,0 +1,1 @@
+{"id":"e2fe68b2259dbce572b0adccc8646c3e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ロジック（mkdir・touch・rm）を含むとき、VIOLATION を報告する","name":"ロジック（mkdir・touch・rm）を含むとき、VIOLATION を報告する","status":"passed","testResultsByEnv":{"default":"bc01e494ab0022e43e6f7243ca0eab2d"}}

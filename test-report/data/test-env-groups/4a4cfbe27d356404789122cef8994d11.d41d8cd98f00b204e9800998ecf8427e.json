@@ -1,0 +1,1 @@
+{"id":"4a4cfbe27d356404789122cef8994d11.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_deploy_does_not_suggest_aws_login_for_env_keys","name":"アクセスキーの環境変数で認証している場合は、aws login を案内しない","status":"passed","testResultsByEnv":{"default":"3a02b8d4b58e242d65f7a8238c53da4c"}}

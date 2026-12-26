@@ -1,0 +1,1 @@
+{"id":"e957b88f0f0c96872f597b06241a85f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#secondEnvironment 2 つ目のリポが pecotcraft 以外の owner なら、書き込みの前に中止する","name":"2 つ目のリポが pecotcraft 以外の owner なら、書き込みの前に中止する","status":"passed","testResultsByEnv":{"default":"758e65495216bcf5b1502cb1d4dea5d0"}}

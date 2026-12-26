@@ -1,0 +1,1 @@
+{"id":"b1caa5e089cd8b2f2182d5ff9b0e0781.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#githubMcpServerParameters GH_TOKEN が無いと、起動前に例外を投げる","name":"GH_TOKEN が無いと、起動前に例外を投げる","status":"passed","testResultsByEnv":{"default":"74c3e0ac8132b681e14cee547e7d4b0a"}}

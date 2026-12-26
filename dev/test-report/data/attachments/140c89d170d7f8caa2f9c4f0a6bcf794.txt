@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-12de1f3e/features/sample.feature:4: scenario needs exactly 1 test level tag of @component, @component-integration, @system-integration, @system; found none (see "書き方" in .claude/rules/test-features.md)

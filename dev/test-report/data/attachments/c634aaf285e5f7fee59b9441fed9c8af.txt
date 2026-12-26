@@ -1,0 +1,2 @@
+set: default Node v24.22.3
+warning: could not install the git hooks (exit code 3)

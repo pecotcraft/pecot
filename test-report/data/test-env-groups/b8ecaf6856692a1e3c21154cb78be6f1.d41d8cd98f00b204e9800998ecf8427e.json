@@ -1,0 +1,1 @@
+{"id":"b8ecaf6856692a1e3c21154cb78be6f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_load_failure_has_layer","name":"読み込めなかった結果にも、テストのファイルの project のテストレベルのラベルを付ける","status":"passed","testResultsByEnv":{"default":"b31369326c75b4c38bd90192314a46a9"}}

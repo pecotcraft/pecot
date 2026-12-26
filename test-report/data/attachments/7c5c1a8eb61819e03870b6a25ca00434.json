@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: repo: invalid owner/repo form: 'invalid' (expected: 'owner/repo')"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: repo: invalid owner/repo form: 'invalid' (expected: 'owner/repo')\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: repo: invalid owner/repo form: 'invalid' (expected: 'owner/repo')"
+  },
+  "isError": true
+}

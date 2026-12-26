@@ -1,0 +1,48 @@
+[
+  {
+    "run": {
+      "id": 51984497646,
+      "displayTitle": "pecot github-ops stack-register cuj-09430db1-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/51984045053-gyjo/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "stack-register",
+      "request_id": "cuj-09430db1-1",
+      "ok": true,
+      "result": {
+        "change": "created",
+        "number": 6,
+        "pull_requests": [
+          3,
+          4
+        ]
+      }
+    }
+  },
+  {
+    "run": {
+      "id": 51984541091,
+      "displayTitle": "pecot github-ops stack-register cuj-09430db1-2",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/51984045053-gyjo/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "stack-register",
+      "request_id": "cuj-09430db1-2",
+      "ok": true,
+      "result": {
+        "change": "unchanged",
+        "number": 6,
+        "pull_requests": [
+          3,
+          4
+        ]
+      }
+    }
+  }
+]

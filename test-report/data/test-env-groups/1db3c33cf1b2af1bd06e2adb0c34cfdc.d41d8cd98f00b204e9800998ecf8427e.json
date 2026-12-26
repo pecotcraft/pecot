@@ -1,0 +1,1 @@
+{"id":"1db3c33cf1b2af1bd06e2adb0c34cfdc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#project-fields を起動すると、app の job だけが実行され、GitHub App のトークンでボードに欄が作成される","name":"project-fields を起動すると、app の job だけが実行され、GitHub App のトークンでボードに欄が作成される","status":"passed","testResultsByEnv":{"default":"638658d5d9105d14d8fd321efe34ec5a"}}

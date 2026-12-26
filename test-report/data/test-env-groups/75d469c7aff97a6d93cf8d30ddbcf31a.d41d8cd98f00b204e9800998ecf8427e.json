@@ -1,0 +1,1 @@
+{"id":"75d469c7aff97a6d93cf8d30ddbcf31a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_outputs_pr_main_run_and_head_on_success","name":"すべての条件を満たすと、PR の CI が基にした main の sha と、その run の ID と PR の head を出力する","status":"passed","testResultsByEnv":{"default":"019f6be1c561b96b3a26583deb6fa289"}}

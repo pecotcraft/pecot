@@ -1,0 +1,1 @@
+{"id":"070a33def9d451419e33e98c9fac5a78.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_does_not_pick_other_repo_head","name":"head のリポジトリが別の artifact は、選ばない","status":"passed","testResultsByEnv":{"default":"880dd1281a042896e55e5b5b8e16a5c6"}}

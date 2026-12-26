@@ -1,0 +1,46 @@
+[
+  {
+    "id": "github-token",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "operation": "stack-register",
+          "request-id": "r1",
+          "params": "{\"pr\": 21, \"parent_pr\": 20}"
+        },
+        "log": "::add-mask::github-token-of-the-run\nPECOT_RESULT {\"operation\":\"stack-register\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"change\":\"created\",\"number\":5,\"pull_requests\":[20,21]}}\n"
+      }
+    ]
+  },
+  {
+    "id": "app",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

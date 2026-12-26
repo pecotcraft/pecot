@@ -1,0 +1,1 @@
+{"id":"c8c65daa7d856f429e47878e9fe2634f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/evidence_create.feature#ファイル名の順と異なる順で 3 枚の画像を記述すると、記述した順に No.1 から並んだ xlsx を書き出す","name":"ファイル名の順と異なる順で 3 枚の画像を記述すると、記述した順に No.1 から並んだ xlsx を書き出す","status":"passed","testResultsByEnv":{"default":"6d93fab9428df0df598272ed0fb0805f"}}

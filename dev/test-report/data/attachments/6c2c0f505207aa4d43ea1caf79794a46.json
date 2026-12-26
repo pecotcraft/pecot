@@ -1,0 +1,28 @@
+{
+  "arguments": {
+    "query_execution_id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_execution succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueryExecution\":{\"QueryExecutionId\":\"b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e\",\"Status\":{\"State\":\"SUCCEEDED\"},\"Statistics\":{\"DataScannedInBytes\":1048576}}}"
+      }
+    ],
+    "structuredContent": {
+      "QueryExecution": {
+        "QueryExecutionId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
+        "Status": {
+          "State": "SUCCEEDED"
+        },
+        "Statistics": {
+          "DataScannedInBytes": 1048576
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"0b7a1d538208fba7a6c62880d3ecc020.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_exec_command_is_passed_as_one_unexpanded_argument","name":"exec のコマンドは、展開せずに 1 つの引数として渡す","status":"passed","testResultsByEnv":{"default":"bbc7c73c68b7513980f1bac5817ad480"}}

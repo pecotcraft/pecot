@@ -1,0 +1,1 @@
+{"id":"4b085eba0cbe46e027e990992e1abf54.9e027ba749a972d1d1c6f60314b903a8","fullName":"libs.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が no-from-run のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"5a09eabefb74a67da9fa094afad7fe71"}}

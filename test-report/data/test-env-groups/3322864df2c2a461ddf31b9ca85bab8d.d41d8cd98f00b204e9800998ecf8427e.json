@@ -1,0 +1,1 @@
+{"id":"3322864df2c2a461ddf31b9ca85bab8d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_history_get_runs_only_for_release_reports","name":"history-get の job は、リリース版のレポートを作るときだけ動く","status":"passed","testResultsByEnv":{"default":"275616e6d5c2842f3e229c8cb466b0cc"}}

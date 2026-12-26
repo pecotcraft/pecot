@@ -1,0 +1,10 @@
+:iface-id: PV-SLIDE-THEME
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: slide_theme
+
+Get Slidev theme
+================================
+
+.. iface-defs:: pecot-visual PV-SLIDE-THEME

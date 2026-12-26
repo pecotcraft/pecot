@@ -1,0 +1,1 @@
+{"id":"3afcb4e36ec379340ecc80f8e476fcf5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#hasStatusChanges git status の出力が \"\" の場合は、変更の有無を false で返す","name":"git status の出力が \"\" の場合は、変更の有無を false で返す","status":"passed","testResultsByEnv":{"default":"65e4eef1afa73af5636273ab7b9b8eaa"}}

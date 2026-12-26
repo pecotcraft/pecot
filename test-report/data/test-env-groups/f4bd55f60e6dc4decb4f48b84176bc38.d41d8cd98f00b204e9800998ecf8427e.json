@@ -1,0 +1,1 @@
+{"id":"f4bd55f60e6dc4decb4f48b84176bc38.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_skips_run_of_other_event","name":"イベントが pull_request ではない run は除外し、次の run の pr_main を出力する","status":"passed","testResultsByEnv":{"default":"3cbf8778d8616f46db541c72116dce54"}}

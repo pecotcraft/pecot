@@ -1,0 +1,1 @@
+{"id":"a53dee66a4836d4a9c6c0053f8cdc8c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_store_passes_the_report_tar_and_sources_for_a_report","name":"保管の job は、種類に応じて渡す tar と材料のファイルを切り替える","status":"passed","testResultsByEnv":{"default":"bd2db17bee6ce3de3eb4a0d8a164307e"}}

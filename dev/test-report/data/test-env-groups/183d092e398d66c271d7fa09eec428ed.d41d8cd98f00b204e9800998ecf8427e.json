@@ -1,0 +1,1 @@
+{"id":"183d092e398d66c271d7fa09eec428ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#本文に Closes が無いと、追加する Closes の行を返す","name":"本文に Closes が無いと、追加する Closes の行を返す","status":"passed","testResultsByEnv":{"default":"6c1d641ff7ae48ec642026ca7010fd1a"}}

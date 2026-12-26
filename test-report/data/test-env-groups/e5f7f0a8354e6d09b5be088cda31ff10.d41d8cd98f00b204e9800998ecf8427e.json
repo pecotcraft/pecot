@@ -1,0 +1,1 @@
+{"id":"e5f7f0a8354e6d09b5be088cda31ff10.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#ツールの一覧で、読み取りの動詞のツールだけが、readOnlyHint を true で返す","name":"ツールの一覧で、読み取りの動詞のツールだけが、readOnlyHint を true で返す","status":"passed","testResultsByEnv":{"default":"a800fbdfa4587941f27cf1e1d5499275"}}

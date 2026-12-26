@@ -1,0 +1,1 @@
+{"id":"a01625df4e17346f00d74dd99aaff5f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfChecks merge の待ちでチェックが失敗した と、待ちを終える語を CI_FAILED にする","name":"merge の待ちでチェックが失敗した と、待ちを終える語を CI_FAILED にする","status":"passed","testResultsByEnv":{"default":"1fa4b629f4d6b5d64885fd62f4025371"}}

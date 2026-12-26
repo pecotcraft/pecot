@@ -1,0 +1,1 @@
+{"id":"90770827879060afb256e37c9068801f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/command-definition.test.ts#defineTool rejectsRepo が true のツールは、共通の repo を追加せず、渡された repo を拒否する","name":"rejectsRepo が true のツールは、共通の repo を追加せず、渡された repo を拒否する","status":"passed","testResultsByEnv":{"default":"16076372d52db3b12766d77aaddbbea8"}}

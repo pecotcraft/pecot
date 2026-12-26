@@ -1,0 +1,1 @@
+{"id":"63acd74a908da277bca4df25888a63b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh HOOK_COMMAND が未設定のとき、終了コード 2 を返す","name":"HOOK_COMMAND が未設定のとき、終了コード 2 を返す","status":"passed","testResultsByEnv":{"default":"92a570889393a6581261f213fca3c6e5"}}

@@ -1,0 +1,22 @@
+[
+  "ci:test-lib",
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "interface-spec:test-lib",
+  "ja-writing:test-lib",
+  "nx-release:test-lib",
+  "pecot-actions:test-lib",
+  "pecot-coordinator:test-skills",
+  "pecot-tools:test-mcp",
+  "pecot-visual:test-assets",
+  "pecot-visual:test-mcp",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-mcp",
+  "pecot-workflow:test-release",
+  "pecot-workflow:test-skills",
+  "scenario-runs:test-lib",
+  "text-rules:test-lib",
+  "workflow-core:test-lib"
+]

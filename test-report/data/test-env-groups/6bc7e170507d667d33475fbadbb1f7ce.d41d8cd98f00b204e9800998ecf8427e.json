@@ -1,0 +1,1 @@
+{"id":"6bc7e170507d667d33475fbadbb1f7ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr.test.ts#pr_check create の事前の確認 push していないブランチと、commit していないファイルがあると、それぞれの problem を直し方を添えて返す","name":"push していないブランチと、commit していないファイルがあると、それぞれの problem を直し方を添えて返す","status":"passed","testResultsByEnv":{"default":"9ee7dffb40be8ab8fd248ea606c6a166"}}

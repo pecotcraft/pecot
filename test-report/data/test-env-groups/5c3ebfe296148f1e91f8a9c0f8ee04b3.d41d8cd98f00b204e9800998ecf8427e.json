@@ -1,0 +1,1 @@
+{"id":"5c3ebfe296148f1e91f8a9c0f8ee04b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall リポの無いサブコマンド は、実行前に例外を投げる","name":"リポの無いサブコマンド は、実行前に例外を投げる","status":"passed","testResultsByEnv":{"default":"f9418ac87c551a0b1c93b1bd666591ff"}}

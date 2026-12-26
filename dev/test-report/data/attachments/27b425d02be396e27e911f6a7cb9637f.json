@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /home/vscode/.cache/pecot/scenario-runs/20261226T174256-5e5d2f8c/work/flow.drawio.html (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174256-5e5d2f8c/work/flow.drawio.html\",\"png\":null,\"pngFailed\":true,\"theme\":{\"source\":\"default\",\"fonts\":{\"body\":[\"sans-serif\"]}},\"warnings\":[\"PNG export failed: 描画の失敗のテストダブル\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20261226T174256-5e5d2f8c/work/flow.drawio.html",
+    "png": null,
+    "pngFailed": true,
+    "theme": {
+      "source": "default",
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ]
+      }
+    },
+    "warnings": [
+      "PNG export failed: 描画の失敗のテストダブル"
+    ]
+  }
+}

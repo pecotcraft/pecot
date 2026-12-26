@@ -1,0 +1,1 @@
+{"id":"58bf157df6a736fac24ca95cb025374e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/issues.test.ts#issuesToFindings 要素の数が足りない配列は、必要な数を含む must have at least の行として報告する","name":"要素の数が足りない配列は、必要な数を含む must have at least の行として報告する","status":"passed","testResultsByEnv":{"default":"268f2304dd1bbeb079387641f4441f8e"}}

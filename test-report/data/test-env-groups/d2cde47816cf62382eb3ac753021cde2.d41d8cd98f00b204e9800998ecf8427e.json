@@ -1,0 +1,1 @@
+{"id":"d2cde47816cf62382eb3ac753021cde2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall 検証用のリポへの api の書き込み は通す","name":"検証用のリポへの api の書き込み は通す","status":"passed","testResultsByEnv":{"default":"287c5dc7050b2eb8fab0b819ea4d0dff"}}

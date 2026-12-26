@@ -1,0 +1,1 @@
+{"id":"0369fc89e0dbb2c4faa41efbba2f4f42.6347c803a0b94d94d5c488a50292d1ca","fullName":".githooks.tests.test_pre_commit_config_wiring#test_nx_env_inputs_runs_when_env_scan_inputs_change","name":"plugins/pecot-visual/cli/bin/catalog.mjs を変更すると、nx-env-inputs が起動する","status":"passed","testResultsByEnv":{"default":"e8929c38d77b3a821f5345e88d1548be"}}

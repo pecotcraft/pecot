@@ -1,0 +1,1 @@
+{"id":"a5e91e91c6ed7124eef18570d07b46f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_actionlint_ignores_queue_for_pages_deploy","name":"actionlint は、pages-deploy の `queue` を publish-npm と同じ設定で除外する","status":"passed","testResultsByEnv":{"default":"24944aa9263e777ed59b0fcd6759903d"}}

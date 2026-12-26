@@ -1,0 +1,1 @@
+{"id":"a2c261b564d8923e84018d6e2444b79b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-version-plan-format.feature#本文に見出しのある version plan を追加すると、commit を中止する","name":"本文に見出しのある version plan を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"1543f97a11249009e751093a6c24dc1b"}}

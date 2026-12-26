@@ -1,0 +1,1 @@
+{"id":"c05325902a3109cf60c59ad9250882db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/registry.test.ts#ツールの一覧 pr_wait の output は、入力の向きと出力の向きで JSON Schema が同じになる","name":"pr_wait の output は、入力の向きと出力の向きで JSON Schema が同じになる","status":"passed","testResultsByEnv":{"default":"d7337c05d98866d2e90821cfd71b5f91"}}

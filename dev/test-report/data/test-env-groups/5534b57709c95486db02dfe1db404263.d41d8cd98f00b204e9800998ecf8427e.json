@@ -1,0 +1,1 @@
+{"id":"5534b57709c95486db02dfe1db404263.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_project_layout#test_allowed_layout_passes","name":"src・tests・bin と、決まった場所の project.json だけなら、成功で終わる","status":"passed","testResultsByEnv":{"default":"bd49f215b9f3030cad1522468092e1a6"}}

@@ -1,0 +1,1 @@
+{"id":"8e02ce2e018b699f7a3a69a171e96a71.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-board-sync.feature#App の鍵と PAT の設定の両方がある場合に PR をマージすると、App のトークンを発行せずに PAT でボードを同期する","name":"App の鍵と PAT の設定の両方がある場合に PR をマージすると、App のトークンを発行せずに PAT でボードを同期する","status":"passed","testResultsByEnv":{"default":"b0c9dfb97bb7f1898b514883bbf44449"}}

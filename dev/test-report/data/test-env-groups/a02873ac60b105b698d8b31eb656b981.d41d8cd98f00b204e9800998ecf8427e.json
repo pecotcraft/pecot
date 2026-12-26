@@ -1,0 +1,1 @@
+{"id":"a02873ac60b105b698d8b31eb656b981.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_finish_reports_image_on_infra_failure","name":"基盤の失敗の場合は、Summary にイメージ名も書く","status":"passed","testResultsByEnv":{"default":"ca884a4d1e41d514e62274949a1df79c"}}

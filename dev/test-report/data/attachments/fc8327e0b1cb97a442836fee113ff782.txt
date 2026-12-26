@@ -1,0 +1,1 @@
+モード: 通常（nx affected -t test,test-hooks,test-skills --base=23938eef7170cb71251648722dd82dc949fde2e4 --head=23938eef7170cb71251648722dd82dc949fde2e4）

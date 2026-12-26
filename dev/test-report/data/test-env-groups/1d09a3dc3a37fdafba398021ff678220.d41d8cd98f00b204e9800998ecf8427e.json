@@ -1,0 +1,1 @@
+{"id":"1d09a3dc3a37fdafba398021ff678220.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#executionLimits pecot-visual には claude plugin eval の上限を返し、ほかのプラグインには既定の上限を返す","name":"pecot-visual には claude plugin eval の上限を返し、ほかのプラグインには既定の上限を返す","status":"passed","testResultsByEnv":{"default":"fc3600e5360f4705759dcbb21f9e5b30"}}

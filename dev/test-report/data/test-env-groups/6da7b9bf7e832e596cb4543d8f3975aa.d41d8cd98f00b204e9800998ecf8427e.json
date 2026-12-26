@@ -1,0 +1,1 @@
+{"id":"6da7b9bf7e832e596cb4543d8f3975aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/dev-install-lib.bats#起動コマンドが corepack pnpm の 2 語でも、分けて install を動かす","name":"起動コマンドが corepack pnpm の 2 語でも、分けて install を動かす","status":"passed","testResultsByEnv":{"default":"94cc949eeb7f442d2743d31e32f8738a"}}

@@ -1,0 +1,1 @@
+{"id":"1c3bbc2cfdbcf70235c55dd84b1f13da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#push のたびに main へ commit が追加されると、push を 5 回実行して中止する","name":"push のたびに main へ commit が追加されると、push を 5 回実行して中止する","status":"passed","testResultsByEnv":{"default":"0cd6e9f3404d7fa5e0aafda667c0d339"}}

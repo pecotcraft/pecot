@@ -1,0 +1,1 @@
+{"id":"1384c13ddb3f035446b9445e30b9a511.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/no-unknown-props.test.ts#Slidev のプロジェクト側の references が先にあると、テーマ側の同名のレイアウトより優先する","name":"Slidev のプロジェクト側の references が先にあると、テーマ側の同名のレイアウトより優先する","status":"passed","testResultsByEnv":{"default":"c585d4715d3479201188b6ec3c9127c1"}}

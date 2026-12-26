@@ -1,0 +1,1 @@
+{"id":"f6f2fc80dcf76c247e0297d55362c829.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init.test.ts#pecot-dir-init.sh 旧内容の .gitignore を実 git リポに置いても、untracked が残らない","name":"旧内容の .gitignore を実 git リポに置いても、untracked が残らない","status":"passed","testResultsByEnv":{"default":"5c118bb8512e9877ebc86fc71c7c3372"}}

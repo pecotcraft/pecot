@@ -1,0 +1,1 @@
+{"id":"3d87e29fee8a4edfa2cf0946a7c571d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#版を上げて publish すると、新しい版のタグと tgz でワークフローを起動する","name":"版を上げて publish すると、新しい版のタグと tgz でワークフローを起動する","status":"passed","testResultsByEnv":{"default":"5bc6cd9f3847f50358ce16ff00dfab1c"}}

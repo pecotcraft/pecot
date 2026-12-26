@@ -1,0 +1,1 @@
+{"id":"0975e8b81f10b9cc501aebb5cfe06347.d1f4686748be18a371db50b225da4179","fullName":"libs.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 pecot-tools:test-mcp は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"491be4e5bc7a581c475ba72cdf3df7a2"}}

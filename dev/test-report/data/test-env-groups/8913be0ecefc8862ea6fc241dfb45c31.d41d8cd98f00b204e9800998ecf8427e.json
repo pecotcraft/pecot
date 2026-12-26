@@ -1,0 +1,1 @@
+{"id":"8913be0ecefc8862ea6fc241dfb45c31.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/aws_sso_login.feature#aws_sso_login を呼ぶと、承認待ちの状態と承認の URL を返す","name":"aws_sso_login を呼ぶと、承認待ちの状態と承認の URL を返す","status":"passed","testResultsByEnv":{"default":"7ec221ca491a6839f774653c1faca249"}}

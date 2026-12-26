@@ -1,0 +1,1 @@
+{"id":"fb0a82be837bfb80f62838e755f89550.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait クライアントが MCP の tasks を宣言していると、待ちを task にして、task の結果で outcome を返す","name":"クライアントが MCP の tasks を宣言していると、待ちを task にして、task の結果で outcome を返す","status":"passed","testResultsByEnv":{"default":"30f18da7bb372f9118b0b648b0cec3e0"}}

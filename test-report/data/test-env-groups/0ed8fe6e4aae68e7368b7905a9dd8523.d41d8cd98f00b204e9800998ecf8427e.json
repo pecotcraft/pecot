@@ -1,0 +1,1 @@
+{"id":"0ed8fe6e4aae68e7368b7905a9dd8523.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/runtime-manifest.bats#引数が足りないと、終了コード 1 で usage を出す","name":"引数が足りないと、終了コード 1 で usage を出す","status":"passed","testResultsByEnv":{"default":"346248ec073dda05652a5551ed1258da"}}

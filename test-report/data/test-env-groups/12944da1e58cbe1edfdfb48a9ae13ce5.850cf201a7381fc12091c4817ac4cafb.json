@@ -1,0 +1,1 @@
+{"id":"12944da1e58cbe1edfdfb48a9ae13ce5.850cf201a7381fc12091c4817ac4cafb","fullName":"libs.ci.tests.test_report_lanes#test_entry_has_either_results_or_excluded","name":"項目 githooks:test-hooks は、results と excluded のどちらか一方だけを持つ","status":"passed","testResultsByEnv":{"default":"116315749f57c0dfb79d5ebfb70bf83e"}}

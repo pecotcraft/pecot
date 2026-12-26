@@ -1,0 +1,1 @@
+{"id":"b031dfc9dfc5f17e79c8f0c501a28f71.6b3f8ea63e1df06c4f54a995265d2bf4","fullName":"libs.ci.tests.test_claude_worktree_setup#test_skips_outside_claude_worktree","name":"main の作業ツリー では setup.sh を実行しない","status":"passed","testResultsByEnv":{"default":"0ba57134211222958fbff5b60e989c07"}}

@@ -1,0 +1,1 @@
+{"id":"570b819e39705169f8cbea7226226e3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_units_read_targets_and_release_groups","name":"単位は、targets.json の plugins の各キーと、nx.json の同じ名前のグループのタグの形から決まる","status":"passed","testResultsByEnv":{"default":"54462056fa3f9172d375257cad9d2cd1"}}

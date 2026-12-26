@@ -1,0 +1,1 @@
+{"id":"6bee855ec5c1ece8d26ab3c54dbe675c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-judge.test.ts#issue_judge ボードに pecot-status の欄が無いと、空の一覧と warning を返す","name":"ボードに pecot-status の欄が無いと、空の一覧と warning を返す","status":"passed","testResultsByEnv":{"default":"c63713bcfcb79be7d68757764d823089"}}

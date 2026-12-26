@@ -1,0 +1,1 @@
+{"id":"81121f0fb5950d81fc7fababc45ecfe0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#配布ツリーの import を、同梱の text-rules への相対パスに書き換える","name":"配布ツリーの import を、同梱の text-rules への相対パスに書き換える","status":"passed","testResultsByEnv":{"default":"d92d64eabf8ea48ad60bbb2cea5d1d73"}}

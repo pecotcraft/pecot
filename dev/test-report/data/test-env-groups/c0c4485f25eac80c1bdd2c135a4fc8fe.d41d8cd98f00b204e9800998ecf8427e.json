@@ -1,0 +1,1 @@
+{"id":"c0c4485f25eac80c1bdd2c135a4fc8fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools の開発版の公開で、一緒にインストールされるパッケージが high の脆弱性を持つと、警告を表示して公開する","name":"pecot-tools の開発版の公開で、一緒にインストールされるパッケージが high の脆弱性を持つと、警告を表示して公開する","status":"passed","testResultsByEnv":{"default":"b696929859568513b47c778e314ebf0c"}}

@@ -1,0 +1,1 @@
+{"id":"2573df2dc7d2cd94ce0f1f337b05d135.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#宣言していないキーを追加して呼び出すと、そのキーを除いた引数で awscli を実行し、成功する","name":"宣言していないキーを追加して呼び出すと、そのキーを除いた引数で awscli を実行し、成功する","status":"passed","testResultsByEnv":{"default":"2ae0657e5756410290476e0b46fac2fc"}}

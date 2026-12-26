@@ -1,0 +1,4 @@
+test_lanes=[{"lane":"ci:test-lib","slug":"ci-test-lib"},{"lane":"pecot-actions:test-features","slug":"pecot-actions-test-features"},{"lane":"pecot-visual:test-features","slug":"pecot-visual-test-features"}]
+test_count=3
+system_lanes=[{"lane":"pecot-actions:test-features-github","slug":"pecot-actions-test-features-github"},{"lane":"pecot-tools:test-features-aws","slug":"pecot-tools-test-features-aws"},{"lane":"pecot-workflow:test-features-github","slug":"pecot-workflow-test-features-github"}]
+system_count=3

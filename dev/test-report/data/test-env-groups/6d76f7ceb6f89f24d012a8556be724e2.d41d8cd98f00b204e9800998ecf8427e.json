@@ -1,0 +1,1 @@
+{"id":"6d76f7ceb6f89f24d012a8556be724e2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_summary_goes_to_file_when_set","name":"`PECOT_CI_SUMMARY` を指定すると、親ディレクトリを作ってファイルに上書きし、標準出力には表示しない","status":"passed","testResultsByEnv":{"default":"1ca72c60638677b3a671ba8ec7bdf4ca"}}

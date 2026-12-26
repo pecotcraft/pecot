@@ -1,0 +1,1 @@
+{"id":"a80caeafb0da41703a0d65d950122eb5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync_workflow_copy#test_ignores_only_the_tag_of_a_pecot_action","name":"pecot の action の行は、@ の後ろのタグだけを伏せ字にし、ほかの action の版は残す","status":"passed","testResultsByEnv":{"default":"e577dcae2f36b205b39417bb194a45db"}}

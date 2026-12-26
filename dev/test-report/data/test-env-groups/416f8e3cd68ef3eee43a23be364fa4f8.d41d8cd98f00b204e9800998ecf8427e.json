@@ -1,0 +1,1 @@
+{"id":"416f8e3cd68ef3eee43a23be364fa4f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dispatch_tag_is_optional_and_dry_run_defaults_to_false","name":"手動の起動では、タグを省略でき、dry-run の既定値は false になる","status":"passed","testResultsByEnv":{"default":"7523af8a0b4c9047b07c26e9a7ffe2c2"}}

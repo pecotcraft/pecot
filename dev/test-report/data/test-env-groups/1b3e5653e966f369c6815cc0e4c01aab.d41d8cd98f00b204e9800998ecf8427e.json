@@ -1,0 +1,1 @@
+{"id":"1b3e5653e966f369c6815cc0e4c01aab.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_verify#test_judge_drops_an_older_dev_run","name":"保管した開発版より古い push の run は、採用しない","status":"passed","testResultsByEnv":{"default":"f9731209a856e914b7a2f62e7ec060f2"}}

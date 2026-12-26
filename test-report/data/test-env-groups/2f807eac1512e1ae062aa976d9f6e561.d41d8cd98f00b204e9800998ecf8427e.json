@@ -1,0 +1,1 @@
+{"id":"2f807eac1512e1ae062aa976d9f6e561.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_provenance#test_dispatch_from_tag_named_main_is_dropped","name":"main という名前のタグから手動実行した run は、head が main の祖先でないと破棄する","status":"passed","testResultsByEnv":{"default":"cf1fbd25c0be05a3a2f46a6db8c0f871"}}

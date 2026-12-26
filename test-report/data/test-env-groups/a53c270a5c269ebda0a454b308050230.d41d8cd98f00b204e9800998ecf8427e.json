@@ -1,0 +1,1 @@
+{"id":"a53c270a5c269ebda0a454b308050230.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/validate-references/tests/cli.test.ts#validate-references の起動 --include-dir に値を渡さないと、usage を出して exit 1 で終わる","name":"--include-dir に値を渡さないと、usage を出して exit 1 で終わる","status":"passed","testResultsByEnv":{"default":"b9bc6ecc1d6c2fad7d1abfe38cd4f28c"}}

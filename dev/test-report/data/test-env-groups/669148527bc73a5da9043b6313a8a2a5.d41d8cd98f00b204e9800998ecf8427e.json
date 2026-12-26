@@ -1,0 +1,1 @@
+{"id":"669148527bc73a5da9043b6313a8a2a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-reliability.feature#git のコマンドの終了を待つ間にホストが接続を閉じると、git のプロセスとサーバのプロセスが終了する","name":"git のコマンドの終了を待つ間にホストが接続を閉じると、git のプロセスとサーバのプロセスが終了する","status":"passed","testResultsByEnv":{"default":"833014734db2541d97efcf9540fb5768"}}

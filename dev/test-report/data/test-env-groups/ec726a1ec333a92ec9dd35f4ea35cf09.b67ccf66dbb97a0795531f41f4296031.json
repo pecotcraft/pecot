@@ -1,0 +1,1 @@
+{"id":"ec726a1ec333a92ec9dd35f4ea35cf09.b67ccf66dbb97a0795531f41f4296031","fullName":".githooks.tests.test_pre_commit_config_wiring#test_plugin_validate_skips_unrelated_paths","name":"plugins/pecot-workflow/cli/tests/ci/test_x.py を変更しても、plugin-validate は起動しない","status":"passed","testResultsByEnv":{"default":"6e2d22ad6e38955c5b72a8ecc23d87df"}}

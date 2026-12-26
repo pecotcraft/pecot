@@ -1,0 +1,1 @@
+{"id":"c01721f4b06ec11b07d59b7b1a0678e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_unresolvable_base_falls_back_to_run_many","name":"base を解決できない場合は、`run-affected-tests.sh` が全 project の run-many を呼ぶ","status":"passed","testResultsByEnv":{"default":"37c21bd272f0c82e5c8951f0be1a395f"}}

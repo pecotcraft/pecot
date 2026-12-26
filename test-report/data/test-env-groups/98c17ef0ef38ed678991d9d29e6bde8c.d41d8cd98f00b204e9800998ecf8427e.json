@@ -1,0 +1,1 @@
+{"id":"98c17ef0ef38ed678991d9d29e6bde8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_falls_back_to_older_run_when_newer_fails_check","name":"新しい run の artifact が検証に合格しないと、古い run の pr_main を出力する","status":"passed","testResultsByEnv":{"default":"b1af1d0e5ebaacc1342bb9fec9d5754e"}}

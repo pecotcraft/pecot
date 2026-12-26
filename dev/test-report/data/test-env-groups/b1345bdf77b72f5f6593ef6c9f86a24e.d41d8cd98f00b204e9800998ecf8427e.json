@@ -1,0 +1,1 @@
+{"id":"b1345bdf77b72f5f6593ef6c9f86a24e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_commits_are_joined_across_pages","name":"PR のコミットが複数のページに分かれていても、すべてを対象にして artifact を選ぶ","status":"passed","testResultsByEnv":{"default":"3bacd8860a2cadb056cdc47faefd1b42"}}

@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: whether the branch can stack on its prerequisites is not decided: pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests to decide it"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"read-required\",\"message\":\"whether the branch can stack on its prerequisites is not decided: pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests to decide it\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "read-required",
+        "message": "whether the branch can stack on its prerequisites is not decided: pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests to decide it"
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "arguments": {},
+  "error": "ProtocolError: Tool ec2_terminate_instances not found"
+}

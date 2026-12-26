@@ -1,0 +1,1 @@
+{"id":"5aaf1bd634f2b62185fdf177196147c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/readiness-reads.test.ts#judgeFromReads 判定する Issue を読んでいない 場合は、判定せずに、読む結果を示す problem を返す","name":"判定する Issue を読んでいない 場合は、判定せずに、読む結果を示す problem を返す","status":"passed","testResultsByEnv":{"default":"4cc2a645915f5ae6451e34a805cea165"}}

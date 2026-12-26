@@ -1,0 +1,1 @@
+{"id":"3686ab0205d26d436871fa2053c2ec56.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-gitignore-ensure.test.ts#pecot-gitignore-ensure.sh git リポでないディレクトリの既存の内容も、上書きする","name":"git リポでないディレクトリの既存の内容も、上書きする","status":"passed","testResultsByEnv":{"default":"cfbddf802c78c5384308846b58ee3cb9"}}

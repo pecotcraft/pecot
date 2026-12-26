@@ -1,0 +1,1 @@
+{"id":"b8596368bdb277fb56ed8cb0493c041f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-dev.test.ts#slideDevTool テーマの変更の後に、使用中のポートの指定で失敗しても、次の呼び出しで起動し直す","name":"テーマの変更の後に、使用中のポートの指定で失敗しても、次の呼び出しで起動し直す","status":"passed","testResultsByEnv":{"default":"ac1479591f53b882ba47a468a7d0c909"}}

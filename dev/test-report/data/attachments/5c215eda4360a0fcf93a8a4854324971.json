@@ -1,0 +1,7 @@
+[
+  "ci:test-features",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-tools:test-mcp",
+  "pecot-tools:test-release"
+]

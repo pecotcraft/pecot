@@ -1,0 +1,1 @@
+{"id":"e9f8af86a7e6fd4402fbf0c159c7c83c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pnpm#test_script_is_executable","name":"run-pnpm.sh には実行権限が付いている","status":"passed","testResultsByEnv":{"default":"349cb81cd9b1a3a0c22da42d4afbd451"}}

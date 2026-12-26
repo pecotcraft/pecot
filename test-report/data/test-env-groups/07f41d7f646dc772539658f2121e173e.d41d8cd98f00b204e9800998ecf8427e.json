@@ -1,0 +1,1 @@
+{"id":"07f41d7f646dc772539658f2121e173e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_get_queue_attributes.feature#キューの URL だけを指定すると、キューのすべての属性を返す","name":"キューの URL だけを指定すると、キューのすべての属性を返す","status":"passed","testResultsByEnv":{"default":"75b8833f63664aeb8207892fac746b47"}}

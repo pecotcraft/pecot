@@ -1,0 +1,1 @@
+{"id":"3b0dde3647e6ec27e57712ce85127775.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/japanese-writing.feature#URL で定義したテキストの文書は、句読点を含まない行を項目名の一覧にし、本文を文書ごとのファイルにも書き出す","name":"URL で定義したテキストの文書は、句読点を含まない行を項目名の一覧にし、本文を文書ごとのファイルにも書き出す","status":"passed","testResultsByEnv":{"default":"4bf27dae716a0acd6b65be510c5c1413"}}

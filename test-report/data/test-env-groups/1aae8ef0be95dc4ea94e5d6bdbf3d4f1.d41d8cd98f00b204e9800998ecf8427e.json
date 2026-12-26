@@ -1,0 +1,1 @@
+{"id":"1aae8ef0be95dc4ea94e5d6bdbf3d4f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-export.test.ts#runDrawioExport 書き出す SVG は color-scheme が light 固定になる","name":"書き出す SVG は color-scheme が light 固定になる","status":"passed","testResultsByEnv":{"default":"4ea4d33b88cabc4c0cc78ed02199b610"}}

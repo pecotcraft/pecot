@@ -1,0 +1,1 @@
+{"id":"f0d06e4499a7e92de751b4b046cb58d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_allure_report_labels#test_without_ini_labels_docs_conftest_does_not_import_allure","name":"-o を指定しないと、allure-pytest を無効にしても docs の conftest は allure を読み込まずに成功する","status":"passed","testResultsByEnv":{"default":"b22b71d643f81e80784365c9f9b74034"}}

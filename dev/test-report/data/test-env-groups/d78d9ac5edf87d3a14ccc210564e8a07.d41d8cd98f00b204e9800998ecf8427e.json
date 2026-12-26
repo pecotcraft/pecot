@@ -1,0 +1,1 @@
+{"id":"d78d9ac5edf87d3a14ccc210564e8a07.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-project/tests/fs.test.ts#replaceProjectDirectory 既存のプロジェクトを新しいものに置き換え、退避したディレクトリを残さない","name":"既存のプロジェクトを新しいものに置き換え、退避したディレクトリを残さない","status":"passed","testResultsByEnv":{"default":"4f6c0151f29729db6c4e761cd6a83350"}}

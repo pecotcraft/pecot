@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slides.md not found: /tmp/pecotv-1094-mount-HstMw8/c/pecotv-1094/missing/slides.md (fix: set project_dir to the absolute path of a Slidev project that contains slides.md; create one with slide_create)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.error\",\"warnings\":[],\"errors\":[],\"kind\":\"project-not-found\",\"detail\":\"slides.md not found: /tmp/pecotv-1094-mount-HstMw8/c/pecotv-1094/missing/slides.md (fix: set project_dir to the absolute path of a Slidev project that contains slides.md; create one with slide_create)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.error",
+    "warnings": [],
+    "errors": [],
+    "kind": "project-not-found",
+    "detail": "slides.md not found: /tmp/pecotv-1094-mount-HstMw8/c/pecotv-1094/missing/slides.md (fix: set project_dir to the absolute path of a Slidev project that contains slides.md; create one with slide_create)"
+  },
+  "isError": true
+}

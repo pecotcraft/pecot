@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sts_get_caller_identity failed (other). awscli failed. Check log"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"aws_secret_access_key=[redacted]\\naws_session_token=[redacted]\\nx-amz-security-token: [redacted]\\naccess key [redacted]\",\"kind\":\"other\",\"detail\":\"aws_sts_get_caller_identity failed (other). awscli failed. Check log\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "aws_secret_access_key=[redacted]\naws_session_token=[redacted]\nx-amz-security-token: [redacted]\naccess key [redacted]",
+      "kind": "other",
+      "detail": "aws_sts_get_caller_identity failed (other). awscli failed. Check log"
+    },
+    "isError": true
+  }
+}

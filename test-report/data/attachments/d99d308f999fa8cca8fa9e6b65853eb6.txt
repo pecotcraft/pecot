@@ -1,0 +1,1 @@
+unchanged: overrides shared by pnpm-workspace.yaml and plugins/pecot-visual/assets/slidev/runtime/package.json

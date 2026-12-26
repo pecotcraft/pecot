@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Slidev dev server on port 39917 exited right after starting; fix the cause shown in log, then call `slide_dev` again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.error\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174527-4ddc1cd3/work/talk\",\"log\":\"Error: vite-plugins.ts の設定の誤り\\n    at Proxy._default (/home/vscode/.cache/pecot/scenario-runs/20261226T174527-4ddc1cd3/work/talk/setup/vite-plugins.ts:2:9)\\n    at file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:362:78\\n    at async Promise.all (index 0)\\n    at async loadSetups (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:359:9)\\n    at async setupVitePlugins (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:369:9)\\n    at async Promise.all (index 21)\\n    at async resolveViteConfigs (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:3407:12)\\n    at async createServer$1 (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:3415:23)\\n    at async initServer (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/cli.mjs:123:12)\\n    at async Object.handler (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/cli.mjs:263:20)\\n\",\"kind\":\"dev-server-exited\",\"detail\":\"Slidev dev server on port 39917 exited right after starting; fix the cause shown in log, then call `slide_dev` again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.error",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174527-4ddc1cd3/work/talk",
+    "log": "Error: vite-plugins.ts の設定の誤り\n    at Proxy._default (/home/vscode/.cache/pecot/scenario-runs/20261226T174527-4ddc1cd3/work/talk/setup/vite-plugins.ts:2:9)\n    at file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:362:78\n    at async Promise.all (index 0)\n    at async loadSetups (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:359:9)\n    at async setupVitePlugins (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:369:9)\n    at async Promise.all (index 21)\n    at async resolveViteConfigs (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:3407:12)\n    at async createServer$1 (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/serve-CjzN30uY.mjs:3415:23)\n    at async initServer (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/cli.mjs:123:12)\n    at async Object.handler (file:///workspaces/base/pecot/node_modules/@slidev/cli/dist/cli.mjs:263:20)\n",
+    "kind": "dev-server-exited",
+    "detail": "Slidev dev server on port 39917 exited right after starting; fix the cause shown in log, then call `slide_dev` again"
+  },
+  "isError": true
+}

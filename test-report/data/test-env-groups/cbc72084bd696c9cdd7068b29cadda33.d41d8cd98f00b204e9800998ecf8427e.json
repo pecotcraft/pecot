@@ -1,0 +1,1 @@
+{"id":"cbc72084bd696c9cdd7068b29cadda33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/parallel-assign.test.ts#canAssign 2 つ目のテスト環境があり、重ねない候補で、ほかの Scenario だけが実行中 のとき、true を返す","name":"2 つ目のテスト環境があり、重ねない候補で、ほかの Scenario だけが実行中 のとき、true を返す","status":"passed","testResultsByEnv":{"default":"7899ce928522a440f0b4bd23887e46d4"}}

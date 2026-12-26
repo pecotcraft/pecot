@@ -1,0 +1,1 @@
+{"id":"e3523a5abcc849d178b4ee490831cc61.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#取得済みの版のテーマを指定すると、リポジトリに接続できなくても Slidev のプロジェクトを作成する","name":"取得済みの版のテーマを指定すると、リポジトリに接続できなくても Slidev のプロジェクトを作成する","status":"passed","testResultsByEnv":{"default":"b41a4b2cbcd8d44200c10995125c7d2a"}}

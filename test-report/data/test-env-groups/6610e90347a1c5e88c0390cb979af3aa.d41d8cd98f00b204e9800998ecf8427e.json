@@ -1,0 +1,1 @@
+{"id":"6610e90347a1c5e88c0390cb979af3aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_provenance#test_pull_request_does_not_need_main_ancestor","name":"PR 版は、head が main の祖先でなくても、受け付ける","status":"passed","testResultsByEnv":{"default":"69a7eed8b742e6529b3c6dbc7516ae46"}}

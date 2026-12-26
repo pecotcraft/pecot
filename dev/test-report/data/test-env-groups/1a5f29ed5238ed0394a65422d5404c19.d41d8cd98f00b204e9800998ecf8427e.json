@@ -1,0 +1,1 @@
+{"id":"1a5f29ed5238ed0394a65422d5404c19.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#出力先が = と , を含むと、使用できない文字として = を案内しない","name":"出力先が = と , を含むと、使用できない文字として = を案内しない","status":"passed","testResultsByEnv":{"default":"fcb8d0306a427a624f91a1fded5d4b9d"}}

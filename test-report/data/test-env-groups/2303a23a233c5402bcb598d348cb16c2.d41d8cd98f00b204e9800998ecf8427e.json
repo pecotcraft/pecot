@@ -1,0 +1,1 @@
+{"id":"2303a23a233c5402bcb598d348cb16c2.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_project_layout#test_untracked_directory_is_ignored","name":"Git が追跡していない scripts ディレクトリは、対象にしない","status":"passed","testResultsByEnv":{"default":"84865bc9f5851e71944126c7675b8d77"}}

@@ -1,0 +1,1 @@
+{"id":"349f12d0fd32361ae79635dd92502e31.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall ヘッダと jq の値を持つ読むだけの api は通す","name":"ヘッダと jq の値を持つ読むだけの api は通す","status":"passed","testResultsByEnv":{"default":"76dca8e69315573b4bd6dde39cb0d4c8"}}

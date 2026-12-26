@@ -1,0 +1,1 @@
+{"id":"e5cb09dbddeeda7378dc53f5541ec8db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource 検証用のリポの installation を引き、そのリポだけに絞ったトークンを作る","name":"検証用のリポの installation を引き、そのリポだけに絞ったトークンを作る","status":"passed","testResultsByEnv":{"default":"f7b228c99838e32b7098ba4847465305"}}

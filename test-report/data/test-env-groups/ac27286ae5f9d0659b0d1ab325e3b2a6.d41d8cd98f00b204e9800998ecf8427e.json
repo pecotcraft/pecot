@@ -1,0 +1,1 @@
+{"id":"ac27286ae5f9d0659b0d1ab325e3b2a6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/select.test.ts#selectEvalScenarios このブランチで記録を書いた @eval は、分岐点に記録が無い ときに選ばない","name":"このブランチで記録を書いた @eval は、分岐点に記録が無い ときに選ばない","status":"passed","testResultsByEnv":{"default":"1c8ce8cc87ec118cf79f1278ca3687d5"}}

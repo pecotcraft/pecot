@@ -1,0 +1,10 @@
+
+
+未公開の版です。publish へ進みます。 (@pecot/tools-mcp@1.2.3)
+
+
+-rw-r--r-- 1 vscode vscode 207 Dec 26 18:21 ./pecot-tools-mcp-1.2.2.tgz
+
+::error::tgz の package.json の name か version が、tag から決めた値と違います。 (tgz: @pecot/tools-mcp@1.2.2, tag: @pecot/tools-mcp@1.2.3)
+
+失敗した step: publish: Publish to npm

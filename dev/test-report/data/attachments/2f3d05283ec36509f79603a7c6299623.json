@@ -1,0 +1,14 @@
+[
+  "interface-spec:test-features",
+  "interface-spec:test-lib",
+  "ja-writing:test-lib",
+  "pecot-tools:test-mcp",
+  "pecot-visual:test-assets",
+  "pecot-visual:test-mcp",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-mcp",
+  "pecot-workflow:test-skills",
+  "scenario-runs:test-lib",
+  "text-rules:test-lib",
+  "workflow-core:test-lib"
+]

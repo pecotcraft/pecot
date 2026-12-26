@@ -1,0 +1,1 @@
+{"id":"70933a546c6c65383c99f6a54b007d9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_validate.feature#参照のディレクトリの外の YAML を編集すると、空のオブジェクトを返す","name":"参照のディレクトリの外の YAML を編集すると、空のオブジェクトを返す","status":"passed","testResultsByEnv":{"default":"1251aa6e56e195da0dd7aaba6c915eb5"}}

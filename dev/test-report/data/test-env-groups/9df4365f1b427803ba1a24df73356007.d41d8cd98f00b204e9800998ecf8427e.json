@@ -1,0 +1,1 @@
+{"id":"9df4365f1b427803ba1a24df73356007.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource トークンの応答に expires_at が無い と、例外を投げる","name":"トークンの応答に expires_at が無い と、例外を投げる","status":"passed","testResultsByEnv":{"default":"eff3db2fbc967e71ace4d0e5f9f3068a"}}

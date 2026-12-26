@@ -1,0 +1,1 @@
+{"id":"3a6726b474494de710933205902d1dd5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readRunRecords・writeScenarioRecord 同じ Scenario の記録は、main との分岐点に無いものだけを削除する","name":"同じ Scenario の記録は、main との分岐点に無いものだけを削除する","status":"passed","testResultsByEnv":{"default":"2bdefc94023f2c91d3b854444ab50d51"}}

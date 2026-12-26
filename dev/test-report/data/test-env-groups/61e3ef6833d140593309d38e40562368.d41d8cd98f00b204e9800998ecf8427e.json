@@ -1,0 +1,1 @@
+{"id":"61e3ef6833d140593309d38e40562368.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_aggregator_test_target_is_not_a_lane","name":"テストスイートを束ねる起点の `test` は、テストスイート数にも最長の判定にも含めない","status":"passed","testResultsByEnv":{"default":"551513654f2258273d625d182a8b77a4"}}

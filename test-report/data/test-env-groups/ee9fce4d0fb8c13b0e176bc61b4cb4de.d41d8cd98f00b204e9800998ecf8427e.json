@@ -1,0 +1,1 @@
+{"id":"ee9fce4d0fb8c13b0e176bc61b4cb4de.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_other_event","name":"対象外のイベントでは、対象外の event の理由を出力する","status":"passed","testResultsByEnv":{"default":"4db32d1099f7e432861be500ff264ad0"}}

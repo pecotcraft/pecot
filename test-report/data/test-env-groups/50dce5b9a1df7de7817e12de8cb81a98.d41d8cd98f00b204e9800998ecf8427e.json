@@ -1,0 +1,1 @@
+{"id":"50dce5b9a1df7de7817e12de8cb81a98.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#画像を一時ブランチに送って pr-attach を起動すると、PR の本文の画像の印が画像の URL に替わる","name":"画像を一時ブランチに送って pr-attach を起動すると、PR の本文の画像の印が画像の URL に替わる","status":"passed","testResultsByEnv":{"default":"faa7c3e45d162b9a7da5453e38d50d4b"}}

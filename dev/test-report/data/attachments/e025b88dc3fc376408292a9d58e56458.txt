@@ -1,0 +1,1 @@
+stage=manual|args=run --hook-stage manual --from-ref d6db343662bc50b47fff1e48db615118df96a213 --to-ref 925add42d41dbfa4f6d22b00978400060e6b5b7e --show-diff-on-failure --color=never|SKIP=check-version-plan-required,nx-affected-lint|PVB=d6db343662bc50b47fff1e48db615118df96a213|TO=unset|NXC=true|NXCI=1|LANE=pecot-visual:test-mcp|SRV=unset|NXCF=unset|GROUP=unset

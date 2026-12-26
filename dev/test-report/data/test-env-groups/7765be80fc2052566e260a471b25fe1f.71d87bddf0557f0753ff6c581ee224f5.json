@@ -1,0 +1,1 @@
+{"id":"7765be80fc2052566e260a471b25fe1f.71d87bddf0557f0753ff6c581ee224f5","fullName":"libs.ci.tests.test_pages_release#test_units_fail_for_wrong_release_group","name":"nx.json のグループが no-prefix の場合、単位の決定で理由を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"ebc72580f49414703df494f600a1ef28"}}

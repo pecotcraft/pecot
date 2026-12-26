@@ -1,0 +1,1 @@
+{"id":"f11311eb2ff5a0e2e61ecba11a467256.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_previews#test_continues_after_a_failure_and_reports_it","name":"1 件のコミットで API が失敗しても、残りのコミットへの設定を続けて、失敗を返す","status":"passed","testResultsByEnv":{"default":"aae9213223df218002d1ee6b85e3b1b8"}}

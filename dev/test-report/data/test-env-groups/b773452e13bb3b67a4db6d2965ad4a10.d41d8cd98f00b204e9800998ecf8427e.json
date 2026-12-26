@@ -1,0 +1,1 @@
+{"id":"b773452e13bb3b67a4db6d2965ad4a10.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_skips_without_node22","name":"node22 の bin が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"4bc9682b1b575cfc404cb95c15c73503"}}

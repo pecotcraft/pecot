@@ -1,0 +1,1 @@
+{"id":"6551927b9c289c5bf6a196d47acabefd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-attachment-run.test.ts#pr_attachment_create pr-attach の実行が成功すると、添付した画像の名前と実行の URL を返す","name":"pr-attach の実行が成功すると、添付した画像の名前と実行の URL を返す","status":"passed","testResultsByEnv":{"default":"8e8f60b6921c26f7511a24be5173b073"}}

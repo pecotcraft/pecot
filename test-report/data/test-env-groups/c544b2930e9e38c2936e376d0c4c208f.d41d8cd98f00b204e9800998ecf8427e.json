@@ -1,0 +1,1 @@
+{"id":"c544b2930e9e38c2936e376d0c4c208f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_issue_surface_workflow#test_app_token_permissions_are_issues_and_projects_write_only","name":"GitHub App のトークンの権限は、issues と organization の projects の write だけにする","status":"passed","testResultsByEnv":{"default":"0663a329dfedbe88417ce13b2f36e784"}}

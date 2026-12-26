@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.b9f8e7ebf6798ec0a715e5cf0b8dea5e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"libs/ci/bin/run-affected-tests.sh を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"2b4783cbc557c7ccd261b45a05b921d6"}}

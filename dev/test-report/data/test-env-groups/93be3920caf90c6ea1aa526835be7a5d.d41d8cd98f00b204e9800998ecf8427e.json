@@ -1,0 +1,1 @@
+{"id":"93be3920caf90c6ea1aa526835be7a5d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait マージされた PR を merge で待つ と、outcome に MERGED を返す","name":"マージされた PR を merge で待つ と、outcome に MERGED を返す","status":"passed","testResultsByEnv":{"default":"eacf9afe6e3a54f873ddc1e818b6cf9f"}}

@@ -1,0 +1,1 @@
+{"id":"05e4329d7d7dc43a956b60e8c254d8b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#ページのフロントマターに構文の誤りがあると、行番号と誤りの内容を返す","name":"ページのフロントマターに構文の誤りがあると、行番号と誤りの内容を返す","status":"passed","testResultsByEnv":{"default":"13dfc3980d5b1024ca2cd5f607293f2b"}}

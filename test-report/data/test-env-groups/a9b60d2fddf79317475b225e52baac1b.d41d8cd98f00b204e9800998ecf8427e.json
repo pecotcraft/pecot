@@ -1,0 +1,1 @@
+{"id":"a9b60d2fddf79317475b225e52baac1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ディスパッチャとして許される構文（早期リターン）のとき、PASS を返す","name":"ディスパッチャとして許される構文（早期リターン）のとき、PASS を返す","status":"passed","testResultsByEnv":{"default":"1d2a085c0734db9be71d5d3acf29a5b8"}}

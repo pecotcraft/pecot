@@ -1,0 +1,1 @@
+{"id":"8021121edc0158307599d38b503921e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#GitHub が remote の子のブランチを書き換えていると、push せずに、手元を remote のブランチに一致させる","name":"GitHub が remote の子のブランチを書き換えていると、push せずに、手元を remote のブランチに一致させる","status":"passed","testResultsByEnv":{"default":"96a0704cb00da149843d6e67fab59faf"}}

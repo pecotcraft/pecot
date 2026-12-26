@@ -1,0 +1,1 @@
+error: ブランチの一覧を読めない: HTTP 404: Not Found (repos/pecotcraft/pecot-ci-sandbox/git/matching-refs/heads/)

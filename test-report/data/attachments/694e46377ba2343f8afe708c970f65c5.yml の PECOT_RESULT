@@ -1,0 +1,112 @@
+[
+  {
+    "run": {
+      "id": 51984393061,
+      "displayTitle": "pecot github-ops workflow-doctor cuj-aeef3b7d-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/51984045053-8xkg/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "workflow-doctor",
+      "request_id": "cuj-aeef3b7d-1",
+      "ok": true,
+      "result": {
+        "secrets": {
+          "names": [
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            "CONTEXT7_API_KEY",
+            "PECOT_ATTACH_TOKEN",
+            "PECOT_WORKFLOW_APP_PRIVATE_KEY"
+          ],
+          "complete": true
+        },
+        "variables": {
+          "names": [
+            "PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID",
+            "PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID",
+            "PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID",
+            "PECOT_AGENT_ANTHROPIC_WORKSPACE_ID",
+            "PECOT_HANDOFF_ALLOWED_BOTS",
+            "PECOT_HANDOFF_EFFORT",
+            "PECOT_HANDOFF_MODEL",
+            "PECOT_REVIEW_ALLOWED_BOTS",
+            "PECOT_REVIEW_EFFORT",
+            "PECOT_REVIEW_MODEL",
+            "PECOT_WORKFLOW_APP_CLIENT_ID"
+          ],
+          "complete": true
+        },
+        "workflows": [
+          {
+            "path": ".github/workflows/pecot-board-sync.yml",
+            "present": true,
+            "template": "board-sync",
+            "version": 4,
+            "has_pecot_action_step": true,
+            "pecot_actions": [],
+            "npx_lines": []
+          },
+          {
+            "path": ".github/workflows/pecot-review.yml",
+            "present": true,
+            "template": "review",
+            "version": 13,
+            "has_pecot_action_step": true,
+            "pecot_actions": [],
+            "npx_lines": []
+          },
+          {
+            "path": ".github/workflows/pecot-handoff.yml",
+            "present": true,
+            "template": "handoff",
+            "version": 9,
+            "has_pecot_action_step": false,
+            "pecot_actions": [],
+            "npx_lines": []
+          },
+          {
+            "path": ".github/workflows/pecot-github-ops.yml",
+            "present": true,
+            "template": "github-ops",
+            "version": 9,
+            "has_pecot_action_step": true,
+            "pecot_actions": [],
+            "npx_lines": []
+          }
+        ],
+        "registered": {
+          "secrets": {
+            "PECOT_WORKFLOW_APP_PRIVATE_KEY": true,
+            "PECOT_BOARD_SYNC_TOKEN": false,
+            "CLAUDE_CODE_OAUTH_TOKEN": true,
+            "PECOT_AGENT_APP_PRIVATE_KEY": false,
+            "PECOT_BOARD_SYNC_APP_PRIVATE_KEY": false
+          },
+          "variables": {
+            "PECOT_WORKFLOW_APP_CLIENT_ID": true,
+            "PECOT_BOARD_SYNC_USE_PAT": false,
+            "PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID": true,
+            "PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID": true,
+            "PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID": true,
+            "PECOT_AGENT_ANTHROPIC_WORKSPACE_ID": true,
+            "PECOT_AGENT_APP_CLIENT_ID": false,
+            "PECOT_BOARD_SYNC_APP_CLIENT_ID": false
+          }
+        },
+        "installation": {
+          "permissions": {
+            "issues": "read",
+            "secrets": "read",
+            "contents": "write",
+            "metadata": "read",
+            "pull_requests": "read",
+            "actions_variables": "read",
+            "organization_projects": "write"
+          }
+        }
+      }
+    }
+  }
+]

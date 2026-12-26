@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "SSO authentication timed out. Authentication did not complete within the time limit. Call aws_sso_login again and approve the login at the returned URL. If no URL was returned, check the network, the proxy and sso_region of the profile first"
+      },
+      {
+        "type": "text",
+        "text": "{\"state\":\"timed-out\",\"kind\":\"timeout\",\"detail\":\"SSO authentication timed out. Authentication did not complete within the time limit. Call aws_sso_login again and approve the login at the returned URL. If no URL was returned, check the network, the proxy and sso_region of the profile first\"}"
+      }
+    ],
+    "structuredContent": {
+      "state": "timed-out",
+      "kind": "timeout",
+      "detail": "SSO authentication timed out. Authentication did not complete within the time limit. Call aws_sso_login again and approve the login at the returned URL. If no URL was returned, check the network, the proxy and sso_region of the profile first"
+    },
+    "isError": true
+  }
+}

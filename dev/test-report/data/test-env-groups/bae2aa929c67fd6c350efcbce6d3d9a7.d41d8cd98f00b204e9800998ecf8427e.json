@@ -1,0 +1,1 @@
+{"id":"bae2aa929c67fd6c350efcbce6d3d9a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#ほかの App の secret で署名した要求では、ワークフローを起動しない","name":"ほかの App の secret で署名した要求では、ワークフローを起動しない","status":"passed","testResultsByEnv":{"default":"db0b93e0e179ef0f76262d3bc304f23e"}}

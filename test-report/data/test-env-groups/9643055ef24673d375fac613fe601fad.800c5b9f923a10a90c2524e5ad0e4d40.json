@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.800c5b9f923a10a90c2524e5ad0e4d40","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"actions/workflows/pecot-handoff.yml を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"cbe885ca260390e87b551f600708ed56"}}

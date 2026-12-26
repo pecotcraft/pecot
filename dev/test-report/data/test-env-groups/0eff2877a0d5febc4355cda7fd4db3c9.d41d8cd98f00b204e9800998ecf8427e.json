@@ -1,0 +1,1 @@
+{"id":"0eff2877a0d5febc4355cda7fd4db3c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-pytest-titles.feature#`@allure.title` の無い pytest のテストを追加すると、commit を中止する","name":"`@allure.title` の無い pytest のテストを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"7c4bcf826600387633b7994b84f6bbdc"}}

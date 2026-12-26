@@ -1,0 +1,1 @@
+{"id":"aa8c7d61af67dc2cb48585b0a264a5d9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#共通の 5 引数を解釈し、共通でない引数は呼び出し側に回す","name":"共通の 5 引数を解釈し、共通でない引数は呼び出し側に回す","status":"passed","testResultsByEnv":{"default":"b90d4c2bfddf15a3f553c70ddc80fa50"}}

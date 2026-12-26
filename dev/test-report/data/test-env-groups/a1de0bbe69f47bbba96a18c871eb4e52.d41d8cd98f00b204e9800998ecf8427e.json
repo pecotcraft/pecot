@@ -1,0 +1,1 @@
+{"id":"a1de0bbe69f47bbba96a18c871eb4e52.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#awscli が URL とコードを出力せずに終了コード 0 で終了すると、state が completed になる","name":"awscli が URL とコードを出力せずに終了コード 0 で終了すると、state が completed になる","status":"passed","testResultsByEnv":{"default":"837e7bbaef06c36144d5cfda87f6e0c4"}}

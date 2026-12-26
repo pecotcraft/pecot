@@ -1,0 +1,1 @@
+{"id":"82b6a7d1a653ea752d6eb2c7bfd0625a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_lint#test_unknown_lint_group_fails","name":"lint の組の名前が決まった組に無いと、nx を実行せずに終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"a36657c22102a5246c05c6a9e68c53b0"}}

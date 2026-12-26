@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "queue_name_prefix": "no-such-"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_list_queues succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"lines\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "lines": []
+    }
+  }
+}

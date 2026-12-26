@@ -1,0 +1,1 @@
+{"id":"1e1ba6ff3bea29b9693b1720c42f0c2a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#作成画面で App を作成しないまま 10 分を経過すると、作成した App がある場合の削除を案内する","name":"作成画面で App を作成しないまま 10 分を経過すると、作成した App がある場合の削除を案内する","status":"passed","testResultsByEnv":{"default":"4efb8fb67760e0f6ab161ea37ada251e"}}

@@ -1,0 +1,1 @@
+{"id":"108d9405674e1d897bc8af4e00bb03b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_task_cache#test_affected_uses_task_level_selection","name":"affected の設定は、legacy を置かず、タスク単位の選択を使う","status":"passed","testResultsByEnv":{"default":"29cc602306b6849f974ee06649220d78"}}

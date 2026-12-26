@@ -1,0 +1,1 @@
+{"id":"665b8ce5d35bae20b2f499dfa56e5f28.5b5b858b873d7ece371160351203c039","fullName":"libs.ci.tests.test_bats_report#test_layer_label_from_project_table","name":"ディレクトリの規則に当たるテストのファイルの結果に、project のテストレベルの表で引いたテストレベル ['component-integration'] を付ける","status":"passed","testResultsByEnv":{"default":"277697c7a9afe4727630acbb98cb9685"}}

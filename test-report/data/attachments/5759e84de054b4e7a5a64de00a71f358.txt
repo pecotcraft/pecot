@@ -1,0 +1,7 @@
+
+
+未公開の版です。publish へ進みます。 (@pecot/tools-mcp@1.2.3)
+
+::error::リポが private のため止めます。公開してから再実行してください。
+
+失敗した step: publish: Fail if repository is private

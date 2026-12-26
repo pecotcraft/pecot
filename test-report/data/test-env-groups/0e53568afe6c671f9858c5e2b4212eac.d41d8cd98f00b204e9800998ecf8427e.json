@@ -1,0 +1,1 @@
+{"id":"0e53568afe6c671f9858c5e2b4212eac.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#サーバが起動時に対象のリポジトリを決定できなくても、directory に絶対パスを指定すると実行する","name":"サーバが起動時に対象のリポジトリを決定できなくても、directory に絶対パスを指定すると実行する","status":"passed","testResultsByEnv":{"default":"2692429ed48f2ccbbeb0709ba62c536e"}}

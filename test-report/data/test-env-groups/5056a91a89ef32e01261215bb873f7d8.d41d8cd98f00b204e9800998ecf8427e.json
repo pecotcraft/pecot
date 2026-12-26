@@ -1,0 +1,1 @@
+{"id":"5056a91a89ef32e01261215bb873f7d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/dev-install-lib.bats#install が失敗すると、その終了コードをそのまま返し、後の呼び出しをしない","name":"install が失敗すると、その終了コードをそのまま返し、後の呼び出しをしない","status":"passed","testResultsByEnv":{"default":"5d81052a2e5cc002ba9c2e27770ae87a"}}

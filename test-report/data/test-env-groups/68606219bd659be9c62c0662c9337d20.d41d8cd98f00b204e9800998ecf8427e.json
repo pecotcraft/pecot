@@ -1,0 +1,1 @@
+{"id":"68606219bd659be9c62c0662c9337d20.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-lint-reason.test.ts#errorToReason 例外 ProjectDirectoryError: x に対して、reason relative-dir を返す","name":"例外 ProjectDirectoryError: x に対して、reason relative-dir を返す","status":"passed","testResultsByEnv":{"default":"b79a8b11a4e9ff67efb8b2063acc1bd1"}}

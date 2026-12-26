@@ -1,0 +1,1 @@
+{"id":"10c967c6455971300ad501acaa48d5d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs##113 の後の squash（#120・#151 の実物）から、root に uv.lock があっても group ごとの plan を作る","name":"#113 の後の squash（#120・#151 の実物）から、root に uv.lock があっても group ごとの plan を作る","status":"passed","testResultsByEnv":{"default":"dcd519f0ca25e5ef6b6e4d235af1b66e"}}

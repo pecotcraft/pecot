@@ -1,0 +1,1 @@
+{"id":"4b011e1db5b0799533f8a1f15029c0e1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 引数 公式の MCP が確かめる 選択肢に無い分類の欄の値 を渡しても、problem にしない","name":"公式の MCP が確かめる 選択肢に無い分類の欄の値 を渡しても、problem にしない","status":"passed","testResultsByEnv":{"default":"35817d889cb9763c582f7038df4b4e78"}}

@@ -1,0 +1,1 @@
+{"id":"145344d2e3ebd59b79490c105449b445.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#registeredSettingNames ワークフローの要件の名前と、前の名前の App の鍵を、重複なく返す","name":"ワークフローの要件の名前と、前の名前の App の鍵を、重複なく返す","status":"passed","testResultsByEnv":{"default":"4d0d4ccd88b7026ce812d696f832e158"}}

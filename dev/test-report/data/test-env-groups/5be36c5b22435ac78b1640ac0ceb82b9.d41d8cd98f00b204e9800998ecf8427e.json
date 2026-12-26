@@ -1,0 +1,1 @@
+{"id":"5be36c5b22435ac78b1640ac0ceb82b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#SSO のログインの承認を待つ間に SIGTERM を受信すると、ログインの awscli のプロセスも終了する","name":"SSO のログインの承認を待つ間に SIGTERM を受信すると、ログインの awscli のプロセスも終了する","status":"passed","testResultsByEnv":{"default":"8044b4f9678c931420661192655d5c8c"}}

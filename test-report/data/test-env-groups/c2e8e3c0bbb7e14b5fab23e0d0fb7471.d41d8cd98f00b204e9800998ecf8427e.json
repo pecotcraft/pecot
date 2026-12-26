@@ -1,0 +1,1 @@
+{"id":"c2e8e3c0bbb7e14b5fab23e0d0fb7471.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#保管用のブランチを取得済みの clone で 2 回起動すると、追跡する ref を削除し、次の fetch でも取得しない","name":"保管用のブランチを取得済みの clone で 2 回起動すると、追跡する ref を削除し、次の fetch でも取得しない","status":"passed","testResultsByEnv":{"default":"c7b94379357ff19d7ff94b6970011756"}}

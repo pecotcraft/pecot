@@ -1,0 +1,1 @@
+{"id":"e7539d7482f82b01e49973362021640c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/merge-hook-outputs.test.ts#merge-hook-outputs.sh サブスクリプトが複数のとき、additionalContext を改行でつなぐ","name":"サブスクリプトが複数のとき、additionalContext を改行でつなぐ","status":"passed","testResultsByEnv":{"default":"f615e5d568389ba168c93424a1476503"}}

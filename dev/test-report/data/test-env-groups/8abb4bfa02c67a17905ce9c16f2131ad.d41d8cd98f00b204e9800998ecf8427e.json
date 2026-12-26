@@ -1,0 +1,1 @@
+{"id":"8abb4bfa02c67a17905ce9c16f2131ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#npm_config_registry と --registry の両方があると、--registry の監査先へ問い合わせる","name":"npm_config_registry と --registry の両方があると、--registry の監査先へ問い合わせる","status":"passed","testResultsByEnv":{"default":"e379e608b2450fddd6e0703ffbda47c2"}}

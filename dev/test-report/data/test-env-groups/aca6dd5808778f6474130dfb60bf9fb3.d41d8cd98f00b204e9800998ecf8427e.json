@@ -1,0 +1,1 @@
+{"id":"aca6dd5808778f6474130dfb60bf9fb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_report_writes_sources_into_the_work_dir","name":"report の job は、材料を作業のディレクトリに書き出す","status":"passed","testResultsByEnv":{"default":"1d4e63a060e1b575490eed754c89b4f0"}}

@@ -1,0 +1,1 @@
+{"id":"a52311f78c1858b6311d026ff40b17d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#runtime-manifest.mjs を直接起動すると、中核パッケージの版を固定した永続層の package.json を出力する","name":"runtime-manifest.mjs を直接起動すると、中核パッケージの版を固定した永続層の package.json を出力する","status":"passed","testResultsByEnv":{"default":"36dfd84c09cab529809a22d369493ded"}}

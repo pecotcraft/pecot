@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-SSO-LOGIN
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_sso_login
+
+Start SSO login
+==============================
+
+.. iface-defs:: pecot-tools PT-AWS-SSO-LOGIN

@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "no active project\n  call project_activate with project: <PROJECT>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"no-active-project\",\"detail\":\"no active project\\n  call project_activate with project: <PROJECT>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "no-active-project",
+    "detail": "no active project\n  call project_activate with project: <PROJECT>"
+  },
+  "isError": true
+}

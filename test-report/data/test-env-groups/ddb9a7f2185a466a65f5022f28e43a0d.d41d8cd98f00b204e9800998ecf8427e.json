@@ -1,0 +1,1 @@
+{"id":"ddb9a7f2185a466a65f5022f28e43a0d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-page.test.ts#slide_page の失敗ルート 共通仕様の yaml を読めないと、書き込みの失敗とは別の reference-read-failed のエラーを返す","name":"共通仕様の yaml を読めないと、書き込みの失敗とは別の reference-read-failed のエラーを返す","status":"passed","testResultsByEnv":{"default":"e97a136dee5deda5583296eb962f2d20"}}

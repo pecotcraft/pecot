@@ -1,0 +1,1 @@
+{"id":"a9a862538f9386cf69ec6e18b2200647.12601f03d7f3b447bf70968965674820","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_project_file_affects_only_the_root_project","name":"プラグインの外の .devcontainer/install-git-hooks.sh を変更すると、ルートの project だけが affected になる","status":"passed","testResultsByEnv":{"default":"de405c3dc0e94c04df2d3449e5ba1a40"}}

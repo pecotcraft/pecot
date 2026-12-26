@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "only .md files can be rendered: /tmp/pecot-parity-skOgni/files/notes.txt"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"only .md files can be rendered: /tmp/pecot-parity-skOgni/files/notes.txt\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "only .md files can be rendered: /tmp/pecot-parity-skOgni/files/notes.txt"
+  },
+  "isError": true
+}

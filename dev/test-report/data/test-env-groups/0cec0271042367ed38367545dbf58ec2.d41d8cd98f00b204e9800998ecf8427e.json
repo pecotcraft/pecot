@@ -1,0 +1,1 @@
+{"id":"0cec0271042367ed38367545dbf58ec2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_land_script_is_executable","name":"`release-land.sh` には、実行権限が付いている","status":"passed","testResultsByEnv":{"default":"98a5518633b3451caba08e21e5aceb79"}}

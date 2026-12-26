@@ -1,0 +1,1 @@
+{"id":"bbe09f2cc171997be685523bc04e1d1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#check を指定して pr_restack を呼び出すと、ブランチを変更せずに invalid-input を返す","name":"check を指定して pr_restack を呼び出すと、ブランチを変更せずに invalid-input を返す","status":"passed","testResultsByEnv":{"default":"f665d1b4a410f23f2c2d7f95643760bc"}}

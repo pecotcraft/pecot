@@ -1,0 +1,1 @@
+{"id":"bcb48d29908119682b052d766feee605.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_provenance#test_dispatch_with_dev_artifact_is_dev","name":"手動実行の run は、開発版の artifact を持つと、開発版として受け付ける","status":"passed","testResultsByEnv":{"default":"72354f30bc650f9f01681af4ce1e0653"}}

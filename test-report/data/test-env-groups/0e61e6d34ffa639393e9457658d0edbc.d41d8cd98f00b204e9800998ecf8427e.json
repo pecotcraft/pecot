@@ -1,0 +1,1 @@
+{"id":"0e61e6d34ffa639393e9457658d0edbc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#利用者がログインを承認した後に呼び出すと、状態 completed を返す","name":"利用者がログインを承認した後に呼び出すと、状態 completed を返す","status":"passed","testResultsByEnv":{"default":"f7dde08d9be32d337474f8b30ba1cee8"}}

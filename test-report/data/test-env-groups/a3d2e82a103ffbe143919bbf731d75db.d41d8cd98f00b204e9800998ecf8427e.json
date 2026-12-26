@@ -1,0 +1,1 @@
+{"id":"a3d2e82a103ffbe143919bbf731d75db.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_list_test_lanes#test_stack_outside_lane_runs_main_scenarios_when_nx_selects_pr_side","name":"積モードで nx が PR の変更でテストスイートを選び、main が Scenario を変更すると、main が変更した Scenario だけを実行する","status":"passed","testResultsByEnv":{"default":"16693305ef9f2c9caade4186c7290782"}}

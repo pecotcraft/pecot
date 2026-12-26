@@ -1,0 +1,1 @@
+{"id":"607be73398fd73f473def6c95e3692f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 接頭辞の無いスキルの名前は、1 つの写しだけが持つときにそのスキルの下を返す","name":"接頭辞の無いスキルの名前は、1 つの写しだけが持つときにそのスキルの下を返す","status":"passed","testResultsByEnv":{"default":"298adec90a9da8d001df412c51dba90f"}}

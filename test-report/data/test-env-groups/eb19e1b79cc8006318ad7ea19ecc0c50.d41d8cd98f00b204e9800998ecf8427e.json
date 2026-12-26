@@ -1,0 +1,1 @@
+{"id":"eb19e1b79cc8006318ad7ea19ecc0c50.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_release_passes_report_sources_to_release_build","name":"リリース版のビルドには、レポートの材料を渡す","status":"passed","testResultsByEnv":{"default":"8b434b1923d9302ac60daf5e23754e9e"}}

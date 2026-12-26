@@ -1,0 +1,1 @@
+{"id":"b6cbe24624d55aa0db4b5e2192fddd5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_release#test_build_passes_site_env_to_container","name":"リリース版の build は、サイトを作る段のコンテナに、サイトの環境変数だけを渡す","status":"passed","testResultsByEnv":{"default":"3b12042e5dc3ee3c2d3f27cf28476c89"}}

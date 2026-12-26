@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: develop_branch is not set for acme/demo: add \"develop_branch\" to the entry of acme/demo in repositories of /tmp/pecot-common-9J5xF0/.pecot/config/projects/ghes.example.com_acme_board_acme.json, or give base"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"required\",\"message\":\"develop_branch is not set for acme/demo: add \\\"develop_branch\\\" to the entry of acme/demo in repositories of /tmp/pecot-common-9J5xF0/.pecot/config/projects/ghes.example.com_acme_board_acme.json, or give base\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "required",
+        "message": "develop_branch is not set for acme/demo: add \"develop_branch\" to the entry of acme/demo in repositories of /tmp/pecot-common-9J5xF0/.pecot/config/projects/ghes.example.com_acme_board_acme.json, or give base"
+      }
+    ]
+  }
+}

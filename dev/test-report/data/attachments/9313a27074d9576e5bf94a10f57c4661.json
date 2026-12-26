@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "theme directory has no package.json: /home/vscode/.cache/pecot/scenario-runs/20261226T174746-e37fc80c/work/empty (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the Slidev project package.json)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-unknown\",\"detail\":\"theme directory has no package.json: /home/vscode/.cache/pecot/scenario-runs/20261226T174746-e37fc80c/work/empty (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the Slidev project package.json)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-unknown",
+    "detail": "theme directory has no package.json: /home/vscode/.cache/pecot/scenario-runs/20261226T174746-e37fc80c/work/empty (fix: specify a theme directory that has a package.json, in the theme argument or in the file: path of the Slidev project package.json)"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"db61c8352d81165249ab08e54caee2c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_claude_worktree_setup#test_failure_leaves_no_marker_and_retries","name":"setup.sh が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度実行する","status":"passed","testResultsByEnv":{"default":"aba4f53545a317ac801ee1bd8733d05a"}}

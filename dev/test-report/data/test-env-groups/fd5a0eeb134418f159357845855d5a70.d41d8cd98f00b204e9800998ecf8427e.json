@@ -1,0 +1,1 @@
+{"id":"fd5a0eeb134418f159357845855d5a70.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#コンフリクトを解消して continue を指定すると、スタックし直しを完了して push する","name":"コンフリクトを解消して continue を指定すると、スタックし直しを完了して push する","status":"passed","testResultsByEnv":{"default":"6b5e121f3446ee85e5747d24117c06de"}}

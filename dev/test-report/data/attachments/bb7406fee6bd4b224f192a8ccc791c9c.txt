@@ -1,0 +1,1 @@
+error: main に、Scenario が作っていない commit がない

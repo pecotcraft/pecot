@@ -1,0 +1,1 @@
+{"id":"f686e339c4775b54a6e6cfdc48c1d080.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init.test.ts#pecot-dir-init.sh 既存の hosts.json と .env は、消さず書き換えない","name":"既存の hosts.json と .env は、消さず書き換えない","status":"passed","testResultsByEnv":{"default":"6df1c5f78a2baf6322f4f8378a601041"}}

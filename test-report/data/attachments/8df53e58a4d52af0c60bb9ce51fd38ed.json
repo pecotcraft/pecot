@@ -1,0 +1,139 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_theme: slidev-theme-pecotv-test-declared (8 layouts)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.theme.done\",\"theme\":{\"name\":\"slidev-theme-pecotv-test-declared\",\"spec\":\"file:../theme\",\"declared\":false,\"directory\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174605-6f5b7ae7/work/talk/node_modules/slidev-theme-pecotv-test-declared\",\"linked\":true},\"declaration\":{\"schema\":1,\"slide\":{\"width\":960,\"height\":540},\"fonts\":{\"body\":[\"sans-serif\"],\"heading\":[\"sans-serif\"]},\"fontSizes\":{\"heading\":16,\"headingSm\":13,\"body\":12,\"bodySm\":10,\"label\":9},\"pptx\":{},\"lint\":{\"rules\":{\"slidev-pages-lint/one-slide-per-file\":\"error\",\"slidev-pages-lint/no-content-before-frontmatter\":\"error\",\"slidev-pages-lint/require-slides-entry\":\"error\",\"slidev-pages-lint/no-triple-hyphen-in-frontmatter\":\"error\",\"slidev-pages-lint/no-numeric-filename-prefix\":\"error\",\"slidev-pages-lint/no-numeric-asset-prefix\":\"error\",\"slidev-pages-lint/no-missing-page\":\"error\",\"text-constraints/textlint\":\"error\",\"text-constraints/textlint-body\":\"error\"}},\"layouts\":{\"references\":\"references\"},\"drawio\":{\"panels\":{},\"markerLayouts\":[]}},\"layouts\":[{\"layout\":\"cover\",\"description\":\"資料の表紙。タイトルと副題だけを置く。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"cover.yaml\"},{\"layout\":\"end\",\"description\":\"資料の最後に置く。結びの言葉だけを置く。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"end.yaml\"},{\"layout\":\"link\",\"description\":\"見出しと、リンク付きのカードを縦に並べる。参考資料や関連 URL をまとめる場面に使う。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"link.yaml\"},{\"layout\":\"plain\",\"description\":\"見出しと本文だけを置く最小のレイアウト。文章で伝える場面に使う。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"plain.yaml\"},{\"layout\":\"section\",\"description\":\"章の区切りに置く。見出しと一言の説明に、装飾の線を添える。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"section.yaml\"},{\"layout\":\"marked\",\"description\":\"見出しと印のセルを置く枠を持つレイアウト。図に印を付ける場面に使う。\",\"category\":\"figure\",\"deprecated\":false,\"filename\":\"marked.yaml\"},{\"layout\":\"panel\",\"description\":\"見出しと画像の枠を置くレイアウト。図を 1 つ見せる場面に使う。\",\"category\":\"figure\",\"deprecated\":false,\"filename\":\"panel.yaml\"},{\"layout\":\"legacy-panel\",\"description\":\"【非推奨】品質が水準に達していないため選ばない、見出しだけの枠。\",\"category\":\"figure\",\"deprecated\":true,\"filename\":\"legacy-panel.yaml\"}],\"categories\":[{\"id\":\"text\",\"label\":\"文章\",\"question\":\"文章で見せる\"},{\"id\":\"figure\",\"label\":\"図\",\"question\":\"図で見せる\"}],\"warnings\":[\"theme /home/vscode/.cache/pecot/scenario-runs/20261226T174605-6f5b7ae7/work/talk/node_modules/slidev-theme-pecotv-test-declared has no pecot-theme.json declaration; continuing with the defaults\",\"pptx.linkColor is omitted, so links are not converted in PPTX (no hyperlinks are added) (fix: set pptx.linkColor in pecot-theme.json to a 6-digit hex value to convert links)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.theme.done",
+    "theme": {
+      "name": "slidev-theme-pecotv-test-declared",
+      "spec": "file:../theme",
+      "declared": false,
+      "directory": "/home/vscode/.cache/pecot/scenario-runs/20261226T174605-6f5b7ae7/work/talk/node_modules/slidev-theme-pecotv-test-declared",
+      "linked": true
+    },
+    "declaration": {
+      "schema": 1,
+      "slide": {
+        "width": 960,
+        "height": 540
+      },
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ],
+        "heading": [
+          "sans-serif"
+        ]
+      },
+      "fontSizes": {
+        "heading": 16,
+        "headingSm": 13,
+        "body": 12,
+        "bodySm": 10,
+        "label": 9
+      },
+      "pptx": {},
+      "lint": {
+        "rules": {
+          "slidev-pages-lint/one-slide-per-file": "error",
+          "slidev-pages-lint/no-content-before-frontmatter": "error",
+          "slidev-pages-lint/require-slides-entry": "error",
+          "slidev-pages-lint/no-triple-hyphen-in-frontmatter": "error",
+          "slidev-pages-lint/no-numeric-filename-prefix": "error",
+          "slidev-pages-lint/no-numeric-asset-prefix": "error",
+          "slidev-pages-lint/no-missing-page": "error",
+          "text-constraints/textlint": "error",
+          "text-constraints/textlint-body": "error"
+        }
+      },
+      "layouts": {
+        "references": "references"
+      },
+      "drawio": {
+        "panels": {},
+        "markerLayouts": []
+      }
+    },
+    "layouts": [
+      {
+        "layout": "cover",
+        "description": "資料の表紙。タイトルと副題だけを置く。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "cover.yaml"
+      },
+      {
+        "layout": "end",
+        "description": "資料の最後に置く。結びの言葉だけを置く。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "end.yaml"
+      },
+      {
+        "layout": "link",
+        "description": "見出しと、リンク付きのカードを縦に並べる。参考資料や関連 URL をまとめる場面に使う。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "link.yaml"
+      },
+      {
+        "layout": "plain",
+        "description": "見出しと本文だけを置く最小のレイアウト。文章で伝える場面に使う。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "plain.yaml"
+      },
+      {
+        "layout": "section",
+        "description": "章の区切りに置く。見出しと一言の説明に、装飾の線を添える。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "section.yaml"
+      },
+      {
+        "layout": "marked",
+        "description": "見出しと印のセルを置く枠を持つレイアウト。図に印を付ける場面に使う。",
+        "category": "figure",
+        "deprecated": false,
+        "filename": "marked.yaml"
+      },
+      {
+        "layout": "panel",
+        "description": "見出しと画像の枠を置くレイアウト。図を 1 つ見せる場面に使う。",
+        "category": "figure",
+        "deprecated": false,
+        "filename": "panel.yaml"
+      },
+      {
+        "layout": "legacy-panel",
+        "description": "【非推奨】品質が水準に達していないため選ばない、見出しだけの枠。",
+        "category": "figure",
+        "deprecated": true,
+        "filename": "legacy-panel.yaml"
+      }
+    ],
+    "categories": [
+      {
+        "id": "text",
+        "label": "文章",
+        "question": "文章で見せる"
+      },
+      {
+        "id": "figure",
+        "label": "図",
+        "question": "図で見せる"
+      }
+    ],
+    "warnings": [
+      "theme /home/vscode/.cache/pecot/scenario-runs/20261226T174605-6f5b7ae7/work/talk/node_modules/slidev-theme-pecotv-test-declared has no pecot-theme.json declaration; continuing with the defaults",
+      "pptx.linkColor is omitted, so links are not converted in PPTX (no hyperlinks are added) (fix: set pptx.linkColor in pecot-theme.json to a 6-digit hex value to convert links)"
+    ]
+  }
+}

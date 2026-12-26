@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk to relink"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.error\",\"kind\":\"theme-unlinked\",\"detail\":\"theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk to relink\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.error",
+    "kind": "theme-unlinked",
+    "detail": "theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174835-f5e2a606/work/talk to relink"
+  },
+  "isError": true
+}

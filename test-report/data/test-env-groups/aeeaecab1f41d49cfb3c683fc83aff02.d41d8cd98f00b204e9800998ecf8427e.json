@@ -1,0 +1,1 @@
+{"id":"aeeaecab1f41d49cfb3c683fc83aff02.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/fs.test.ts#listSkippedSymlinkPageDirectories リンク先がディレクトリの symlink は、Slidev のプロジェクトからの相対パスで返す","name":"リンク先がディレクトリの symlink は、Slidev のプロジェクトからの相対パスで返す","status":"passed","testResultsByEnv":{"default":"d4c88793f7267f3cbdd50983ec0752c9"}}

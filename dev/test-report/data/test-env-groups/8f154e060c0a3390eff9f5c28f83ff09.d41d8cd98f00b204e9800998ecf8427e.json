@@ -1,0 +1,1 @@
+{"id":"8f154e060c0a3390eff9f5c28f83ff09.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_dev.feature#テーマの指定を変更してから使用中のポートを指定すると、起動中のプレビューを停止せずにエラーを返す","name":"テーマの指定を変更してから使用中のポートを指定すると、起動中のプレビューを停止せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"4c1ca065f879ddd91f126f52a7b426f6"}}

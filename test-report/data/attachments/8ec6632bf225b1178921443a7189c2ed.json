@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "query_execution_id": "5771c4bb-46cc-4c5e-b7ad-1a327c02a164",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_results failed (query-not-finished). The query has not finished. Check its state with aws_athena_get_query_execution, and get the results after it succeeds"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the GetQueryResults operation: Query has not yet finished. Current state: RUNNING\\n\\nAdditional error details:\\nAthenaErrorCode: INVALID_QUERY_EXECUTION_STATE\\n\",\"kind\":\"query-not-finished\",\"detail\":\"aws_athena_get_query_results failed (query-not-finished). The query has not finished. Check its state with aws_athena_get_query_execution, and get the results after it succeeds\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the GetQueryResults operation: Query has not yet finished. Current state: RUNNING\n\nAdditional error details:\nAthenaErrorCode: INVALID_QUERY_EXECUTION_STATE\n",
+      "kind": "query-not-finished",
+      "detail": "aws_athena_get_query_results failed (query-not-finished). The query has not finished. Check its state with aws_athena_get_query_execution, and get the results after it succeeds"
+    },
+    "isError": true
+  }
+}

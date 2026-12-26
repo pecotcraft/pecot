@@ -1,0 +1,1 @@
+{"id":"2927e0f82fa48544cadf0d74890ee522.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#corepack pnpm で起動する script があると、違反として返す","name":"corepack pnpm で起動する script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"d1d4d2e0fcecf6b1c811336ef74148c7"}}

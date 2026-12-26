@@ -1,0 +1,1 @@
+{"id":"96b5063077b84426cac57eb34fac9eb5.f9ec9ac8357fcfd8d8018d10ab02b62a","fullName":"libs.ci.tests.test_pages_provenance#test_run_kind_follows_the_workflow_path","name":"run の path が .github/workflows/pages-build.yml のとき、種類は site になる","status":"passed","testResultsByEnv":{"default":"bf00dd0e56a0330eda5c44140463812d"}}

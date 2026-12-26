@@ -1,0 +1,1 @@
+{"id":"aaa234712505462562db2e5d56f6a7c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 起票先と用法 起票先と親 Epic のリポジトリを省くと、起票先の problem だけを返す","name":"起票先と親 Epic のリポジトリを省くと、起票先の problem だけを返す","status":"passed","testResultsByEnv":{"default":"7966e496130002d20d7f17f7b1db04c6"}}

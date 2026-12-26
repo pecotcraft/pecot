@@ -1,0 +1,1 @@
+{"id":"6bbc5573b4cc1bc06d3ecc23ed8d1e2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#ログインが失敗した後に呼び出すと、状態 failed と失敗の原因を返す","name":"ログインが失敗した後に呼び出すと、状態 failed と失敗の原因を返す","status":"passed","testResultsByEnv":{"default":"668bfe0d9d146ae2d8a5d256e9c2c471"}}

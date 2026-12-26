@@ -1,0 +1,1 @@
+{"id":"9626928043fe92f65f998d3af921d7fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_upload_dir_is_empty_without_used_file","name":"サーバが一覧を書かなかった場合は、取り込み済みの成果物も upload しない","status":"passed","testResultsByEnv":{"default":"f501b5e0785bfd4e77ff0a465b8b8866"}}

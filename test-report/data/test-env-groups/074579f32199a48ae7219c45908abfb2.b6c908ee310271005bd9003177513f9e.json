@@ -1,0 +1,1 @@
+{"id":"074579f32199a48ae7219c45908abfb2.b6c908ee310271005bd9003177513f9e","fullName":"libs.ci.tests.test_pages_store#test_report_removes_the_stored_history","name":"release のレポートを保管すると、前の保管に残る `history.jsonl` を消す","status":"passed","testResultsByEnv":{"default":"12ea353736ae9163debd005741610022"}}

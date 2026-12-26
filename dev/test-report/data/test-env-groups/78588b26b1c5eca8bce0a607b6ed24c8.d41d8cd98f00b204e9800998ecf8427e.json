@@ -1,0 +1,1 @@
+{"id":"78588b26b1c5eca8bce0a607b6ed24c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 利用者が追加する許可は、job の env の変数から --allowedTools の末尾に追加する","name":"利用者が追加する許可は、job の env の変数から --allowedTools の末尾に追加する","status":"passed","testResultsByEnv":{"default":"370d8b25d608fa163a74962fea9f2fed"}}

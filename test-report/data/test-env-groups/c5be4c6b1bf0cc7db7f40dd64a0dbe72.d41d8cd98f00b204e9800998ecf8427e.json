@@ -1,0 +1,1 @@
+{"id":"c5be4c6b1bf0cc7db7f40dd64a0dbe72.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#concurrently に pnpm: の指定を渡す script があると、違反として返す","name":"concurrently に pnpm: の指定を渡す script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"5084231dc15f7e1b44e0a952b76def20"}}

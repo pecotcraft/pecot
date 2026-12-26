@@ -1,0 +1,1 @@
+{"id":"391f6a22477e59f912a11ee6be90af47.ab37c72049a3e25e682e16d976c2a8b0","fullName":"libs.ci.tests.test_sandbox_workflows_sync#test_failure_exits_with_one","name":"読み書きに失敗した場合（update-main）は、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"3c119416d67220bb6b797fe8584972c7"}}

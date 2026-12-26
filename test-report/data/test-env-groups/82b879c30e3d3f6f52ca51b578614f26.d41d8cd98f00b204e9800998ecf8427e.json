@@ -1,0 +1,1 @@
+{"id":"82b879c30e3d3f6f52ca51b578614f26.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_requirement_tables_have_id_and_requirement_columns","name":"要件の表は、ID と要件の 2 列を持ち、テスト結果の列は持たない","status":"passed","testResultsByEnv":{"default":"c5a28a9487c8c6eb8b2d90458737b198"}}

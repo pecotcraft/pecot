@@ -1,0 +1,1 @@
+{"id":"1d9e5e5eff96cbd4d1bf0334c095a69b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#前提の有無と状態に応じて、startable・stackable・blocked のどれかになる","name":"前提の有無と状態に応じて、startable・stackable・blocked のどれかになる","status":"passed","testResultsByEnv":{"default":"581ab3b01148d137086c6f4def52f2a8"}}

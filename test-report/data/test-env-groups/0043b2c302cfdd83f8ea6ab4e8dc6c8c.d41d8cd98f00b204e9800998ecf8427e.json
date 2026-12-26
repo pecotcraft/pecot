@@ -1,0 +1,1 @@
+{"id":"0043b2c302cfdd83f8ea6ab4e8dc6c8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/merge-hook-outputs.test.ts#merge-hook-outputs.sh additionalContext があるとき、入力由来の hookEventName を添える","name":"additionalContext があるとき、入力由来の hookEventName を添える","status":"passed","testResultsByEnv":{"default":"81c8ad482e0c20776506f25a9adc27f6"}}

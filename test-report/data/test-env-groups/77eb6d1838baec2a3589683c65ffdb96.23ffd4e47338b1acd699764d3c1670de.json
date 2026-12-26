@@ -1,0 +1,1 @@
+{"id":"77eb6d1838baec2a3589683c65ffdb96.23ffd4e47338b1acd699764d3c1670de","fullName":"libs.ci.tests.test_pages_provenance#test_head_not_ancestor_of_main_is_dropped","name":"push の run は、head が main の祖先でないと破棄する","status":"passed","testResultsByEnv":{"default":"5a2232025dd34d0b6bede70336c8c2bc"}}

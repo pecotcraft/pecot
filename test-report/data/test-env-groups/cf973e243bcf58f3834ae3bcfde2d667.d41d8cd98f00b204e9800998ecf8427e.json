@@ -1,0 +1,1 @@
+{"id":"cf973e243bcf58f3834ae3bcfde2d667.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#decidePullRequestBase 開発ブランチ以外のブランチからの着手の記録の場合は、記録のブランチを base にする","name":"開発ブランチ以外のブランチからの着手の記録の場合は、記録のブランチを base にする","status":"passed","testResultsByEnv":{"default":"c44be30db0739b7dec2e7963bc927d65"}}

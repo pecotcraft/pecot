@@ -1,0 +1,1 @@
+{"id":"4b35feffa252569a8b0bee06a8bd6c55.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/allure.test.ts#allureResult failed の assert の記録は、step を unknown にして commit を理由に書く","name":"failed の assert の記録は、step を unknown にして commit を理由に書く","status":"passed","testResultsByEnv":{"default":"b390299d046da6a3dffbfc610e5b6bda"}}

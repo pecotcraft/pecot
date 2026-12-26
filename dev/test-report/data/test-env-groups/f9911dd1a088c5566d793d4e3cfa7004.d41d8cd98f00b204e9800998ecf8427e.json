@@ -1,0 +1,1 @@
+{"id":"f9911dd1a088c5566d793d4e3cfa7004.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfChecks ci の待ちでチェックの無い回が 3 回続いた と、待ちを終える語を NO_CHECKS にする","name":"ci の待ちでチェックの無い回が 3 回続いた と、待ちを終える語を NO_CHECKS にする","status":"passed","testResultsByEnv":{"default":"03c27067df8963a5a7023e76520216bd"}}

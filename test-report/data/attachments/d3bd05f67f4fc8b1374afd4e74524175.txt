@@ -1,0 +1,2 @@
+==> pnpm --filter @pecot/pecotv-cli run test:e2e --shard=2/2 (cli: vitest run --config vitest.e2e.config.ts)
+pecotv all checks passed

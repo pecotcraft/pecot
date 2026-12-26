@@ -1,0 +1,1 @@
+{"id":"c9471a1eacd50a0e99d30ce8b30ec762.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_publish_npm_workflow#test_dev_version_bumps_patch_and_appends_run_number","name":"`dev-version.mjs` は、パッチの版を 1 つ上げて、run 番号を付ける","status":"passed","testResultsByEnv":{"default":"689b9f3656d452698eb6e53d8b848a51"}}

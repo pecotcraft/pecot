@@ -1,0 +1,1 @@
+{"id":"4f40eaa93ba2aea68c0bdd0b723066ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:plugins/pecot-workflow/features/w-pr.feature#PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る","name":"PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る","status":"failed","testResultsByEnv":{"default":"1f3278e2efdae2e675eef76d11c0eb37"}}

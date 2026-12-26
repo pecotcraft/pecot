@@ -1,0 +1,1 @@
+{"id":"8c7f5e0eab41d508b9e88b226de33070.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#http:// で始まる URL を指定すると、awscli を起動せず、invalid-input を返す","name":"http:// で始まる URL を指定すると、awscli を起動せず、invalid-input を返す","status":"passed","testResultsByEnv":{"default":"c8cf87e9cd5825dd9b05f465882bbf26"}}

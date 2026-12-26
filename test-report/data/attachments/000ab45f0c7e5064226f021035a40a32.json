@@ -1,0 +1,17 @@
+[
+  "ci:test-features",
+  "pecot-tools:build-cli",
+  "pecot-tools:install",
+  "pecot-tools:test-mcp",
+  "pecot-tools:test-release",
+  "pecot-visual:build-cli",
+  "pecot-visual:build-slidev",
+  "pecot-visual:install",
+  "pecot-workflow:build-cli",
+  "pecot-workflow:install",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

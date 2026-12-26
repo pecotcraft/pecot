@@ -1,0 +1,1 @@
+{"id":"d394f50dc59fa2adba07089372417e14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#変換の結果を保存できないと、PPTX を作成し、保存の失敗を警告で知らせる","name":"変換の結果を保存できないと、PPTX を作成し、保存の失敗を警告で知らせる","status":"passed","testResultsByEnv":{"default":"a2fbb2eb4445f3d411ba165b8749ce8f"}}

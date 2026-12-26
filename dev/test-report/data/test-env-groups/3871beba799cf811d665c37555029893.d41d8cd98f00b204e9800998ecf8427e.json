@@ -1,0 +1,1 @@
+{"id":"3871beba799cf811d665c37555029893.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子の PR の本文に Closes が無いと、relink を返さない","name":"子の PR の本文に Closes が無いと、relink を返さない","status":"passed","testResultsByEnv":{"default":"0260197fd51487c84af60123e69ebb76"}}

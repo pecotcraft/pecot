@@ -1,0 +1,1 @@
+{"id":"a9f395dda457303aee99564287615144.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_ci_mode_affected_uses_static_without_bail","name":"`PECOT_NX_CI=1` の場合は、affected を `--output-style=static` で実行し、`--nxBail` を付けない","status":"passed","testResultsByEnv":{"default":"72a63954fd5c523364847ae3f23a04f8"}}

@@ -1,0 +1,1 @@
+{"id":"5db58d00c014bcada6f3a6653469efbe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-lint-reason.test.ts#errorToReason 例外 ThemeResolveError: x に対して、reason theme-unreadable を返す","name":"例外 ThemeResolveError: x に対して、reason theme-unreadable を返す","status":"passed","testResultsByEnv":{"default":"ef487273bd24a80e7af9717f36dc65a2"}}

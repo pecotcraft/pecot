@@ -1,0 +1,1 @@
+{"id":"1d46cedcbae11d17719d94025d87430b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall -XPOST の api は、実行前に例外を投げる","name":"-XPOST の api は、実行前に例外を投げる","status":"passed","testResultsByEnv":{"default":"3ead168e31047ad4eb89e554186fae57"}}

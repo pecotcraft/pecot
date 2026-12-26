@@ -1,0 +1,1 @@
+{"id":"7bfc7860176d09521ed4d2520abfa245.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#素性を満たさない監査記録では、本実行が gh を呼ばずに publish を拒否する","name":"素性を満たさない監査記録では、本実行が gh を呼ばずに publish を拒否する","status":"passed","testResultsByEnv":{"default":"07cb8fa28dfe6e344249fd6d3cef12c1"}}

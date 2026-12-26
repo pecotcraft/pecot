@@ -1,0 +1,1 @@
+{"id":"16e6f017a5962b152b12f03d4cc461ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller 作っていない project への書き込みは、例外にする","name":"作っていない project への書き込みは、例外にする","status":"passed","testResultsByEnv":{"default":"e1c25d46ab38ce5515029fcca752ea97"}}

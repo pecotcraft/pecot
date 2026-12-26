@@ -1,0 +1,1 @@
+{"id":"ed513fbbb128501c1faba2cbbb3b4af1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme の失敗 取得しない形式で指定したテーマの root が存在しない場合は、インストールか指定の形式の変更を案内する","name":"取得しない形式で指定したテーマの root が存在しない場合は、インストールか指定の形式の変更を案内する","status":"passed","testResultsByEnv":{"default":"87226900549a81f6012e091a711106c8"}}

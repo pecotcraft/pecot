@@ -1,0 +1,1 @@
+{"id":"1f22ff8639501b2dd57a7f66eb3370ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_check_ci_result#test_checks_result_failure","name":"checks の結果が failure だと、ジョブがすべて成功でも失敗で終わる","status":"passed","testResultsByEnv":{"default":"d2e7f23e04b15864c02084b5fcf2f1ff"}}

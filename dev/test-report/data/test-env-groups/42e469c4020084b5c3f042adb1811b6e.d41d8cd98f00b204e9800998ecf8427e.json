@@ -1,0 +1,1 @@
+{"id":"42e469c4020084b5c3f042adb1811b6e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_plain_failure_uses_failed_command","name":"bats-assert を使わずに失敗した @test は、失敗したコマンドの行を理由にする","status":"passed","testResultsByEnv":{"default":"d67f2cf5c1357207cd70d74c75c56c55"}}

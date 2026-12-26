@@ -1,0 +1,1 @@
+{"id":"7014b1654af9d59b9ebcfe1ddb406b77.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#存在しないリージョンの指定で AWS に接続できないと、ネットワークとリージョンの確認を案内する","name":"存在しないリージョンの指定で AWS に接続できないと、ネットワークとリージョンの確認を案内する","status":"passed","testResultsByEnv":{"default":"bf998cf2ca90535cbcdcdba4b7dccd5e"}}

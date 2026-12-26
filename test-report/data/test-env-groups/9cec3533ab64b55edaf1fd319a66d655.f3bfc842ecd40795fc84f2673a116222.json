@@ -1,0 +1,1 @@
+{"id":"9cec3533ab64b55edaf1fd319a66d655.f3bfc842ecd40795fc84f2673a116222","fullName":"libs.ci.tests.test_report_generate#test_release_variables_use_the_commit_of_runs","name":"リリース版の変数は、no-run-id の環境で、runs のコミットとこの run の URL を付ける","status":"passed","testResultsByEnv":{"default":"306bc231ed28eb6a986c37070be8549b"}}

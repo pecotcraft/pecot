@@ -1,0 +1,1 @@
+{"id":"041ab967f8da402215f5cdcbe45e54b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_dev_only_guides_release_to_dev","name":"開発版だけがある場合は、リリース版の案内のページから開発版へ誘導する","status":"passed","testResultsByEnv":{"default":"2e3b704298048ae9042540c1b8ea1636"}}

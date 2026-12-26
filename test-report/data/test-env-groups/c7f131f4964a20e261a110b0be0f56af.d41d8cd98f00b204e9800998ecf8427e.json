@@ -1,0 +1,1 @@
+{"id":"c7f131f4964a20e261a110b0be0f56af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall 書き先がリポでない api の書き込み は、実行前に例外を投げる","name":"書き先がリポでない api の書き込み は、実行前に例外を投げる","status":"passed","testResultsByEnv":{"default":"a921a741feb4580766cef1add25ecddd"}}

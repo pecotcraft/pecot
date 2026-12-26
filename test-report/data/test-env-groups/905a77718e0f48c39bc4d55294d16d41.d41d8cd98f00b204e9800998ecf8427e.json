@@ -1,0 +1,1 @@
+{"id":"905a77718e0f48c39bc4d55294d16d41.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/chromium-guard.test.ts#ensureChromium ダウンロードのコマンドが成功しても Chromium が無い場合は、失敗にする","name":"ダウンロードのコマンドが成功しても Chromium が無い場合は、失敗にする","status":"passed","testResultsByEnv":{"default":"2f45aef0957b6a6ecf53967f00fbc140"}}

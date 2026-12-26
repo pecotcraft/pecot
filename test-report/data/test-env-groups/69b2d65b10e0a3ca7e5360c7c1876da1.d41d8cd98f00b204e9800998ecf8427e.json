@@ -1,0 +1,1 @@
+{"id":"69b2d65b10e0a3ca7e5360c7c1876da1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#プロジェクトの設定が無いリポジトリで呼び出すと、no-active-project になる","name":"プロジェクトの設定が無いリポジトリで呼び出すと、no-active-project になる","status":"passed","testResultsByEnv":{"default":"e154cd4b125239ef8ddc8b411a31eb0e"}}

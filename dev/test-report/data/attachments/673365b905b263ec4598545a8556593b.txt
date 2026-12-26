@@ -1,0 +1,1 @@
+libs/ci/src/pages_site/release_sources.py --report release --main origin/main

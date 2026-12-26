@@ -1,0 +1,1 @@
+{"id":"8ac6265d22e8c57a4cdfcae2e74dafb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#廃止した --repo を、未対応の引数として拒否する","name":"廃止した --repo を、未対応の引数として拒否する","status":"passed","testResultsByEnv":{"default":"97e82f15ab67a2caf16afd5788d819b0"}}

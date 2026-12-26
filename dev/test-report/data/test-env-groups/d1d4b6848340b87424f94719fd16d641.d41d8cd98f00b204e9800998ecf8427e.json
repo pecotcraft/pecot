@@ -1,0 +1,1 @@
+{"id":"d1d4b6848340b87424f94719fd16d641.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/linked-theme.test.ts#ensureProjectThemeLinked テーマの指定に theme-unreadable の問題があると、実行時依存を準備せずに終わる","name":"テーマの指定に theme-unreadable の問題があると、実行時依存を準備せずに終わる","status":"passed","testResultsByEnv":{"default":"839b5299fc36c9e135af1f0da8a33215"}}

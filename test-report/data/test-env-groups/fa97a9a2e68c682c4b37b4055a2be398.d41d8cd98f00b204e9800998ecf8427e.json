@@ -1,0 +1,1 @@
+{"id":"fa97a9a2e68c682c4b37b4055a2be398.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が table の出力でも、完了していないクエリのエラーを query-not-finished と判定する","name":"エラーの形式が table の出力でも、完了していないクエリのエラーを query-not-finished と判定する","status":"passed","testResultsByEnv":{"default":"a20e557ee9d2ddfdec5292b231306875"}}

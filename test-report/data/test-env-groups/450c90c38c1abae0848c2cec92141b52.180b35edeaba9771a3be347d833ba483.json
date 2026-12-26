@@ -1,0 +1,1 @@
+{"id":"450c90c38c1abae0848c2cec92141b52.180b35edeaba9771a3be347d833ba483","fullName":"libs.ci.tests.test_pecot_rc#test_keeps_permission_mode_given_by_caller","name":"呼び出し側が ['--permission-mode=plan'] を指定すると、既定の `--permission-mode auto` を追加しない","status":"passed","testResultsByEnv":{"default":"c4ffaba315550d489b11a45c75546aae"}}

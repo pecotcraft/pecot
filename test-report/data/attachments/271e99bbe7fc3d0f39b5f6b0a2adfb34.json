@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-visual",
+      "version": "8.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "spy"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"spy\",\"dir\":\"/spy\",\"nodeModulesTarget\":\"/spy\",\"theme\":{\"name\":\"spy\",\"spec\":\"spy\",\"directory\":\"/spy\"},\"categories\":[],\"layouts\":[],\"lint\":{\"skipped\":true,\"detail\":\"spy\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "spy",
+    "dir": "/spy",
+    "nodeModulesTarget": "/spy",
+    "theme": {
+      "name": "spy",
+      "spec": "spy",
+      "directory": "/spy"
+    },
+    "categories": [],
+    "layouts": [],
+    "lint": {
+      "skipped": true,
+      "detail": "spy"
+    }
+  }
+}

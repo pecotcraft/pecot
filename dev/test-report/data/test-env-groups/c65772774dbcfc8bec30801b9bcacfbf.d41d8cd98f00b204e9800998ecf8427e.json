@@ -1,0 +1,1 @@
+{"id":"c65772774dbcfc8bec30801b9bcacfbf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-state-guard.test.ts#pecot-state-guard.sh .pecot が無いとき、失敗し、.pecot を新規作成しない","name":".pecot が無いとき、失敗し、.pecot を新規作成しない","status":"passed","testResultsByEnv":{"default":"6eaa7ebd577f8647b44caaaa0fe7a09d"}}

@@ -1,0 +1,1 @@
+{"id":"351c13791be3549a4031882b7634c896.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#利用者がログインを承認する前に呼び出すと、状態 pending を返す","name":"利用者がログインを承認する前に呼び出すと、状態 pending を返す","status":"passed","testResultsByEnv":{"default":"b1fd7051e06c4675f5a3ac14075a7c60"}}

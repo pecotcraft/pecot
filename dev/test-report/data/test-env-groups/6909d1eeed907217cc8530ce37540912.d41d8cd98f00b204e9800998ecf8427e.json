@@ -1,0 +1,1 @@
+{"id":"6909d1eeed907217cc8530ce37540912.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_no_steps_without_helpers","name":"step を呼ばない @test の結果には steps を書かない","status":"passed","testResultsByEnv":{"default":"493a5d17317d148d184b98c01477647c"}}

@@ -1,0 +1,1 @@
+{"id":"2fd701e91095fb1beec58061f6db17d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#存在しない remote から fetch すると、remote の名前を含むエラーメッセージを返す","name":"存在しない remote から fetch すると、remote の名前を含むエラーメッセージを返す","status":"passed","testResultsByEnv":{"default":"05eb545183038373fbf7e1864e027590"}}

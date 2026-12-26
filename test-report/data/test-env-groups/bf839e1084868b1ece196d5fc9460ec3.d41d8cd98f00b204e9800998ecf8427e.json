@@ -1,0 +1,1 @@
+{"id":"bf839e1084868b1ece196d5fc9460ec3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#4 つのラベルのうち 3 つが文章規則に違反していると、3 件の違反を返し、ファイルを作成しない","name":"4 つのラベルのうち 3 つが文章規則に違反していると、3 件の違反を返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"8520411e9aa10b631bea10c92bcc4a78"}}

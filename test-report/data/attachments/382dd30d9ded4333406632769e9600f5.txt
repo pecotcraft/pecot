@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /workspaces/base/pecot/libs/interface-spec/tests/fixtures/unique-titles
+
+ ❯ duplicated.fixture.ts (2 tests | 2 skipped) 8ms
+   ↓ 読む (2)
+     ↓ a を読む
+     ↓ a を読む
+
+ Test Files  1 failed (1)
+      Tests  2 skipped (2)
+   Start at  17:41:27
+   Duration  231ms (transform 52%, setup 20%, tests 13%, import 8%, worker 7%)
+

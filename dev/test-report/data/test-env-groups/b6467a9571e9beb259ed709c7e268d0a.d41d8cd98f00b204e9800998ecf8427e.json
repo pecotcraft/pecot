@@ -1,0 +1,1 @@
+{"id":"b6467a9571e9beb259ed709c7e268d0a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#現行ツリーの rootgithooks の scripts は、package manager を呼ばない","name":"現行ツリーの rootgithooks の scripts は、package manager を呼ばない","status":"passed","testResultsByEnv":{"default":"dfde03c24d3105b9bc59ad4238340dc5"}}

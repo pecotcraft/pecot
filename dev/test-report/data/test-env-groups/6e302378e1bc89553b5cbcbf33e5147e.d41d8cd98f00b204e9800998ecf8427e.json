@@ -1,0 +1,1 @@
+{"id":"6e302378e1bc89553b5cbcbf33e5147e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data MCP の呼び出し 開発ブランチを merge で取り込んだ 後に呼び出すと、スタックし直し済みと判断せずに、スタックし直す","name":"開発ブランチを merge で取り込んだ 後に呼び出すと、スタックし直し済みと判断せずに、スタックし直す","status":"passed","testResultsByEnv":{"default":"07b56d59acfd6ef6e42acad2be20b531"}}

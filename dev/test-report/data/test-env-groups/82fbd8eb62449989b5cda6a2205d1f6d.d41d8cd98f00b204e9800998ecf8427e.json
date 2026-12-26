@@ -1,0 +1,1 @@
+{"id":"82fbd8eb62449989b5cda6a2205d1f6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/select.test.ts#selectScenarios 理由は Scenario ごとに決め、@eval の Scenario も含めて入力の順に並べる","name":"理由は Scenario ごとに決め、@eval の Scenario も含めて入力の順に並べる","status":"passed","testResultsByEnv":{"default":"edba2d43930301ad6110aff963b3744b"}}

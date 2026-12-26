@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.83f3d96fb4f56a47572d4f9959e71718","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート ci:test-nx-cache の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"5536fd0d34998258870c6e6833443a24"}}

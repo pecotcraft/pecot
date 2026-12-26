@@ -1,0 +1,10 @@
+:iface-id: PA-SESSION-FINISH
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/session-finish
+
+session finish
+============================
+
+.. iface-defs:: pecot-actions PA-SESSION-FINISH

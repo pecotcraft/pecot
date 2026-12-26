@@ -1,0 +1,1 @@
+{"id":"876e76f11d3e8bd71fcc6579652957d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#リポジトリか Issue の番号を読み取れないと、作業中の Issue は「無い」になる","name":"リポジトリか Issue の番号を読み取れないと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"9c823320b783680142001a4d53bdb8c7"}}

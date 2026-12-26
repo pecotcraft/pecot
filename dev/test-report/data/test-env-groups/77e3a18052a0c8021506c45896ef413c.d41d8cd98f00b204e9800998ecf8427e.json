@@ -1,0 +1,1 @@
+{"id":"77e3a18052a0c8021506c45896ef413c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_lane_names_come_from_the_graph_each_run","name":"テストスイート名は固定せず、実行のたびに `nx graph` から集め、起点の `test` は含めない","status":"passed","testResultsByEnv":{"default":"605927e99717cddb34c63d40b7d749c8"}}

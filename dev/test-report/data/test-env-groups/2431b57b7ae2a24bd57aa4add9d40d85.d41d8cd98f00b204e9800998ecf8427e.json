@@ -1,0 +1,1 @@
+{"id":"2431b57b7ae2a24bd57aa4add9d40d85.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_one_result_per_test","name":"@test ごとに、状態・説明・理由・期待結果と実際の結果を持つ結果を 1 件書く","status":"passed","testResultsByEnv":{"default":"dc97e408c6ead982c5a0de07e383b924"}}

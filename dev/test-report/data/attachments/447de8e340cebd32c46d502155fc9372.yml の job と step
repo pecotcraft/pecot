@@ -1,0 +1,66 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "token": "app-installation-token"
+        },
+        "inputs": {
+          "client-id": "Iv23li0000000000",
+          "private-key": "app-private-key",
+          "owner": "acme",
+          "repositories": "demo",
+          "permission-organization-projects": "write",
+          "permission-contents": ""
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "app-installation-token",
+          "operation": "project-fields",
+          "request-id": "r1",
+          "params": "{\"project\": 3, \"changes\": [{\"action\": \"create\", \"name\": \"size\", \"options\": [{\"name\": \"S\"}, {\"name\": \"M\"}]}]}",
+          "client-id": "",
+          "private-key": "",
+          "registered": "{\"variables\": { \"PECOT_WORKFLOW_APP_CLIENT_ID\": true, \"PECOT_BOARD_SYNC_USE_PAT\": false, \"PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID\": false, \"PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID\": false, \"PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID\": false, \"PECOT_AGENT_ANTHROPIC_WORKSPACE_ID\": false, \"PECOT_AGENT_APP_CLIENT_ID\": false, \"PECOT_BOARD_SYNC_APP_CLIENT_ID\": false }, \"secrets\": { \"PECOT_WORKFLOW_APP_PRIVATE_KEY\": true, \"PECOT_BOARD_SYNC_TOKEN\": false, \"CLAUDE_CODE_OAUTH_TOKEN\": true, \"PECOT_AGENT_APP_PRIVATE_KEY\": false, \"PECOT_BOARD_SYNC_APP_PRIVATE_KEY\": false }}"
+        },
+        "log": "::add-mask::app-installation-token\nPECOT_RESULT {\"operation\":\"project-fields\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"project\":3,\"applied\":1,\"fields\":[{\"name\":\"Title\",\"id\":\"F_title\"},{\"name\":\"size\",\"id\":\"F_new\",\"options\":[{\"name\":\"S\",\"id\":\"n0\"},{\"name\":\"M\",\"id\":\"n1\"}]}]}}\n"
+      }
+    ]
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

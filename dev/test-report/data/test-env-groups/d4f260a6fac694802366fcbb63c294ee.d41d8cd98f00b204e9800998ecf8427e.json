@@ -1,0 +1,1 @@
+{"id":"d4f260a6fac694802366fcbb63c294ee.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#実採取した awscli の失敗 実際の awscli の失敗 s3 ls（実 S3 へ無効なキー） は、auth-invalid と判定する","name":"実際の awscli の失敗 s3 ls（実 S3 へ無効なキー） は、auth-invalid と判定する","status":"passed","testResultsByEnv":{"default":"e51e27c05ffe32dc03191d8400ca06a0"}}

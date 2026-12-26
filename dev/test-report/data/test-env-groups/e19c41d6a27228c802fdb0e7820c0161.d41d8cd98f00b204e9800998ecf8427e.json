@@ -1,0 +1,1 @@
+{"id":"e19c41d6a27228c802fdb0e7820c0161.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_fetch_drops_removed_scenarios_without_overlays","name":"重ねる結果の無いテストスイートでも、fetch は今の .feature に無い Scenario の結果を外す","status":"passed","testResultsByEnv":{"default":"0497cb31213b22c01ed98ca4d6d3360f"}}

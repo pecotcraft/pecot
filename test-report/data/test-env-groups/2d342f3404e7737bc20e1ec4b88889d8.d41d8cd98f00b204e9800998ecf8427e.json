@@ -1,0 +1,1 @@
+{"id":"2d342f3404e7737bc20e1ec4b88889d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#awscli の実行中に SIGTERM を受信すると、awscli のプロセスも終了する","name":"awscli の実行中に SIGTERM を受信すると、awscli のプロセスも終了する","status":"passed","testResultsByEnv":{"default":"021e8def8aa179335a4e6a36cc7420ff"}}

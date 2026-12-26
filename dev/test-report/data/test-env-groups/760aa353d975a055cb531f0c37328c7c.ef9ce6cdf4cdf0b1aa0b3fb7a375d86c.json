@@ -1,0 +1,1 @@
+{"id":"760aa353d975a055cb531f0c37328c7c.ef9ce6cdf4cdf0b1aa0b3fb7a375d86c","fullName":"libs.ci.tests.test_pages_provenance#test_pull_request_run_without_its_pr_artifact_is_dropped","name":"pull_request の run は、その PR の artifact が ['pages-junit-pecot-tools-test-mcp'] だと破棄する","status":"passed","testResultsByEnv":{"default":"92d20feebc12769e5566efb57edc4008"}}

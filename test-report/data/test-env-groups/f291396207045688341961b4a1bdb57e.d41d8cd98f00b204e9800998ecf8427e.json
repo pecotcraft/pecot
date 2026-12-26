@@ -1,0 +1,1 @@
+{"id":"f291396207045688341961b4a1bdb57e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#開発ブランチから作成したブランチでは、ブランチを変更せずに up-to-date を返す","name":"開発ブランチから作成したブランチでは、ブランチを変更せずに up-to-date を返す","status":"passed","testResultsByEnv":{"default":"a0ca1c8cf28d18b4656238096e3f33f0"}}

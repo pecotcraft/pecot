@@ -1,0 +1,1 @@
+{"id":"29d0d97107b56c3af50d048beef31039.c977b322da324c4b261aecb14455f7d4","fullName":"libs.ci.tests.test_pages_store#test_publish_report_option_errors","name":"レポートの `publish` に不正なオプション {'side': 'none'} を渡すと、--kind report に関する例外が発生する","status":"passed","testResultsByEnv":{"default":"9479d3b38b546b472a79b9604d17a1ad"}}

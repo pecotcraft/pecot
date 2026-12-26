@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.9ef0bc59f833a3fbc4f0815b27339b17","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":".githooks/pre-commit/check-engines-node-drift.sh を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"4684ef23f019838fd3f6b1b8d77c529d"}}

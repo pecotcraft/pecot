@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot parse the theme spec: ^1.0.0 (fix: write git+https://<host>/<owner>/<repo>.git#<tag> or file:<path>)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.sync.error\",\"kind\":\"theme-unsupported-spec\",\"detail\":\"cannot parse the theme spec: ^1.0.0 (fix: write git+https://<host>/<owner>/<repo>.git#<tag> or file:<path>)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.sync.error",
+    "kind": "theme-unsupported-spec",
+    "detail": "cannot parse the theme spec: ^1.0.0 (fix: write git+https://<host>/<owner>/<repo>.git#<tag> or file:<path>)"
+  },
+  "isError": true
+}

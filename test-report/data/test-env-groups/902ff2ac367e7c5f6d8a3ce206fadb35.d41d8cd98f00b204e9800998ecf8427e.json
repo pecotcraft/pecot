@@ -1,0 +1,1 @@
+{"id":"902ff2ac367e7c5f6d8a3ce206fadb35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#event_source_arn の値が arn: で始まらないと、invalid-input になる","name":"event_source_arn の値が arn: で始まらないと、invalid-input になる","status":"passed","testResultsByEnv":{"default":"50beb23559a3b54d7070457677bd8aec"}}

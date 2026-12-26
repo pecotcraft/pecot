@@ -1,0 +1,1 @@
+{"id":"1448ca71df4740ff58753c7f1df5cc73.8afb354356063d2e2a0a49a29f23e704","fullName":"libs.ci.tests.test_report_dev_sources#test_cli_rejects_wrong_arguments","name":"CLI は、引数が 材料のファイルが無い だと、終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"9c77e82e8d7b97aa81ab480435bc8906"}}

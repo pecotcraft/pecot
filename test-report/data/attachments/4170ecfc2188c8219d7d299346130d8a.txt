@@ -1,0 +1,1 @@
+error: pecotcraft/pecot には書き込まない

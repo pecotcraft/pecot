@@ -1,0 +1,1 @@
+{"id":"d775b06e12ba4b19a0ae720d9b26bc99.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#配布先を上書きする --repo を渡すと、未対応の引数として終了コード 1 で止まる","name":"配布先を上書きする --repo を渡すと、未対応の引数として終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"5f1f2a4b30e679c603743eea12b4886d"}}

@@ -1,0 +1,1 @@
+{"id":"d692c35f585f29b53697f2dec29ecc92.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory が存在しないパスかファイルだと、ツールを実行せず invalid-input になる","name":"directory が存在しないパスかファイルだと、ツールを実行せず invalid-input になる","status":"passed","testResultsByEnv":{"default":"23e04f9ae4601def949989a1ca3a8827"}}

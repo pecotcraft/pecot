@@ -1,0 +1,1 @@
+{"id":"bb65b96ba02214d64f7698c0150b789a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#停止しているスタックし直しが無いのに continue を指定すると、失敗を返す","name":"停止しているスタックし直しが無いのに continue を指定すると、失敗を返す","status":"passed","testResultsByEnv":{"default":"7b42dd8348401e075757fc2b23707e17"}}

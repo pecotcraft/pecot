@@ -1,0 +1,4 @@
+graph --file=/tmp/pytest-of-vscode/pytest-0/popen-gw1/test_no_prev_uses_run_many0/repo/.pecot/tmp/nx-lanes.U4rFAm/graph.json
+ENV NO_COLOR=1 LEGACY=unset
+run-many -t test,test-hooks,test-skills --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw1/test_no_prev_uses_run_many0/repo/.pecot/tmp/list-test-lanes.pBZhtr/tasks-graph-pr.json
+ENV NO_COLOR=1 LEGACY=unset

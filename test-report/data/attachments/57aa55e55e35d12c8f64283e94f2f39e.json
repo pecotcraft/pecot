@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "query_execution_id": "00000000-0000-4000-8000-000000000000",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_execution failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the GetQueryExecution operation: QueryExecution 00000000-0000-4000-8000-000000000000 was not found\\n\\nAdditional error details:\\nAthenaErrorCode: QUERY_EXECUTION_NOT_FOUND\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_athena_get_query_execution failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (InvalidRequestException) when calling the GetQueryExecution operation: QueryExecution 00000000-0000-4000-8000-000000000000 was not found\n\nAdditional error details:\nAthenaErrorCode: QUERY_EXECUTION_NOT_FOUND\n",
+      "kind": "resource-not-found",
+      "detail": "aws_athena_get_query_execution failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

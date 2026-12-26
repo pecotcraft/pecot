@@ -1,0 +1,1 @@
+{"id":"140cebc10574bb4ad374d01bf90471e9.441b9bba2ef73831a252904844fc2183","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"libs/actions/src/board-sync.ts は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"05461513226b0cc0fb27e5be322c8bf3"}}

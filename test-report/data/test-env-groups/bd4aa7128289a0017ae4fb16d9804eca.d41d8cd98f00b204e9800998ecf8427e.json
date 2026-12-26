@@ -1,0 +1,1 @@
+{"id":"bd4aa7128289a0017ae4fb16d9804eca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#失敗の種類ごとの対処の方法 保存した結果が壊れていて結合できない場合は、対処の方法に cache の false を示す","name":"保存した結果が壊れていて結合できない場合は、対処の方法に cache の false を示す","status":"passed","testResultsByEnv":{"default":"24d289bcbf968a0c4da2182ac66d5844"}}

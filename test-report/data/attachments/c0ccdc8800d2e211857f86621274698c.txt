@@ -1,0 +1,1 @@
+==> スキップ: HEAD に pecot-tools-v1.2.3 が無いため pecot-tools のリリースではありません

@@ -1,0 +1,32 @@
+{
+  "arguments": {
+    "source_identifier": "no-such-instance",
+    "source_type": "db-instance",
+    "start_time": "2026-09-01T00:00:00Z",
+    "end_time": "2026-09-01T01:00:00Z",
+    "event_categories": [
+      "availability"
+    ],
+    "max_items": 1,
+    "starting_token": "token-1",
+    "region": "ap-northeast-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_events failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \\\"aws login\\\".\\n\",\"kind\":\"auth-missing\",\"detail\":\"aws_rds_describe_events failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \"aws login\".\n",
+      "kind": "auth-missing",
+      "detail": "aws_rds_describe_events failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+    },
+    "isError": true
+  }
+}

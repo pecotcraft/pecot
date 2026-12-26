@@ -1,0 +1,1 @@
+{"id":"3308b8fa61e3f9d949ef86e2d021a1ea.34cef11d489dcca41ec6556d650b92d7","fullName":"libs.ci.tests.test_pages_store#test_report_check_refuses_history_in_the_tar","name":"release のレポートの tar の直下に履歴（empty-release）があると、保管に置かない旨を指摘する","status":"passed","testResultsByEnv":{"default":"6fab412a9a00713c5c66b8a64abfb153"}}

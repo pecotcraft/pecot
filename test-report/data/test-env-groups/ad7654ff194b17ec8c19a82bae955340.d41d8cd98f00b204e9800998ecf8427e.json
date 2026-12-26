@@ -1,0 +1,1 @@
+{"id":"ad7654ff194b17ec8c19a82bae955340.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_common_env_is_passed_without_declaring_it","name":"NX_BASE と CI の共通の環境変数は、宣言しなくても remote-env として渡す","status":"passed","testResultsByEnv":{"default":"6718ce0d4c63354ea7c59a7de603873a"}}

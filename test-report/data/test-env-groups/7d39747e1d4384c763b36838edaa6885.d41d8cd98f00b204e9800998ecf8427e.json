@@ -1,0 +1,1 @@
+{"id":"7d39747e1d4384c763b36838edaa6885.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#版が上がると、新しい版のタグと tgz で publish する","name":"版が上がると、新しい版のタグと tgz で publish する","status":"passed","testResultsByEnv":{"default":"d8245d18987614edfd4a580fda2cd8d2"}}

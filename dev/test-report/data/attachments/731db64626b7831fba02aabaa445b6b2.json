@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the head of pecot-render/abc12345 (9c6485a11dcf6169b96f20ff42e8caf1899eaa13) is not the commit that markdown-render reported (1111111111111111111111111111111111111111)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-unresolved\",\"detail\":\"the head of pecot-render/abc12345 (9c6485a11dcf6169b96f20ff42e8caf1899eaa13) is not the commit that markdown-render reported (1111111111111111111111111111111111111111)\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-unresolved",
+    "detail": "the head of pecot-render/abc12345 (9c6485a11dcf6169b96f20ff42e8caf1899eaa13) is not the commit that markdown-render reported (1111111111111111111111111111111111111111)"
+  },
+  "isError": true
+}

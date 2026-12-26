@@ -1,0 +1,1 @@
+{"id":"1b9f2911c13dee327149fa6f80ade60c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_system_tests_skip_sandbox_when_previous_result_is_used","name":"system-tests の job は、前回の結果を使用できるとき、テスト環境を確保せず、テストを実行し直さない","status":"passed","testResultsByEnv":{"default":"0513583921d0cadac58162a200b23dc8"}}

@@ -1,0 +1,1 @@
+{"id":"f8a2e502cfb2d0e1940425298be61c1f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#個人のアカウントのリポを指定すると、リポの secret と variable に鍵が登録される","name":"個人のアカウントのリポを指定すると、リポの secret と variable に鍵が登録される","status":"passed","testResultsByEnv":{"default":"ddc9c348ed2a6c8a09d459442c1a434c"}}

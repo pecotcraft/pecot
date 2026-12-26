@@ -1,0 +1,1 @@
+{"id":"21e5b87206e75be113dbfd71123ca0c6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#max_items を指定できないツールの出力が 256 KiB を超えると、そのツールにある入力を案内する","name":"max_items を指定できないツールの出力が 256 KiB を超えると、そのツールにある入力を案内する","status":"passed","testResultsByEnv":{"default":"27d253095061c14e92e25bc7d9326337"}}

@@ -1,0 +1,1 @@
+{"id":"6c9bb26dd3d076d5c03e84594730ad6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_ecr_describe_images.feature#tag_status に TAGGED を指定すると、タグのあるイメージだけを返す","name":"tag_status に TAGGED を指定すると、タグのあるイメージだけを返す","status":"passed","testResultsByEnv":{"default":"2169436867dcfe4c924eff0c153513cc"}}

@@ -1,0 +1,1 @@
+{"id":"b0ae7131d4b3b21256b9d6c8ae4cb9ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme の名前の解決 スコープ付きのテーマ名も、そのまま dependencies から探す","name":"スコープ付きのテーマ名も、そのまま dependencies から探す","status":"passed","testResultsByEnv":{"default":"ad6a3ed27593c798dd777d259c29ff25"}}

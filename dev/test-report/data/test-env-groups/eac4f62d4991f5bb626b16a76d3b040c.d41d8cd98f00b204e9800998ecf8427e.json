@@ -1,0 +1,1 @@
+{"id":"eac4f62d4991f5bb626b16a76d3b040c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_failure_without_summary_falls_back_to_log_tail","name":"要約が出る前に nx が終了した場合は、ログの末尾を表示する","status":"passed","testResultsByEnv":{"default":"997992a020adf7791ef1ceb95621adbe"}}

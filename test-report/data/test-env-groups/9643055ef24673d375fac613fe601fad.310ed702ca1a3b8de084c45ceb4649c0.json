@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.310ed702ca1a3b8de084c45ceb4649c0","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".github/workflows/pecot-board-sync.yml を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"2940ec4c2695fafd59f61905efb6a79b"}}

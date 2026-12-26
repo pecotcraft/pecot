@@ -1,0 +1,21 @@
+{
+  "project": "pecot-tools",
+  "target": "test-features-aws",
+  "runtime": [
+    "dpkg-query -W -f='${Package}=${Version}\\n'",
+    "git hash-object pnpm-lock.yaml",
+    "node --version",
+    "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/features"
+  ],
+  "environment": [
+    "HOME",
+    "NODE_OPTIONS",
+    "NODE_V8_COVERAGE",
+    "NX_CLOUD_ENCRYPTION_KEY",
+    "PECOT_REPORT_SITE_URL",
+    "PECOT_TEST_FEATURES_SCENARIOS"
+  ],
+  "external": [
+    "AllExternalDependencies"
+  ]
+}

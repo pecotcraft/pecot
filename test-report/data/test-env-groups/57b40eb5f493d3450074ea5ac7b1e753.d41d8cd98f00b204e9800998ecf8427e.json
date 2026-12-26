@@ -1,0 +1,1 @@
+{"id":"57b40eb5f493d3450074ea5ac7b1e753.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/dev-install-lib.bats#plugin root を渡すと、リポジトリの root で frozen install を 1 回だけ動かす","name":"plugin root を渡すと、リポジトリの root で frozen install を 1 回だけ動かす","status":"passed","testResultsByEnv":{"default":"66811af8bfe381c0c923d994700bdc0d"}}

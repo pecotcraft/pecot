@@ -1,0 +1,1 @@
+{"id":"20c782757667193714924da83b7b8cac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが echo x & gh issue create のとき、終了コード 1 で止める","name":"コマンドが echo x & gh issue create のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"09d3d4f3716bfb525301f1ee00036218"}}

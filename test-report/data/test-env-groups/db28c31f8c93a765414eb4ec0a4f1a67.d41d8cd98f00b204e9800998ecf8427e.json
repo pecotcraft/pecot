@@ -1,0 +1,1 @@
+{"id":"db28c31f8c93a765414eb4ec0a4f1a67.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#配列の要素に宣言していないキーがあると、入力検証エラーになる","name":"配列の要素に宣言していないキーがあると、入力検証エラーになる","status":"passed","testResultsByEnv":{"default":"67244d57522597c0c80d42af4d142ced"}}

@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote SVG to /home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.SVG (PDF: /home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.pdf)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.SVG\",\"icons\":0,\"pdf\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.pdf\",\"pdfFailed\":false}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.SVG",
+    "icons": 0,
+    "pdf": "/home/vscode/.cache/pecot/scenario-runs/20261226T174143-ea93d898/work/diagram.pdf",
+    "pdfFailed": false
+  }
+}

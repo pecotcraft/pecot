@@ -1,0 +1,1 @@
+{"id":"d28dfdf4428391901ed37a7aafffbb93.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#CLAUDE_PROJECT_DIR が無いと、作業ディレクトリの Git リポジトリのルートになる","name":"CLAUDE_PROJECT_DIR が無いと、作業ディレクトリの Git リポジトリのルートになる","status":"passed","testResultsByEnv":{"default":"65729d26f8434d85fb08a64d8c1decf5"}}

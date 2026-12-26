@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174153-2574d820/work/talk/references/flat.yaml:\\n\\nbest_practices:\\n- '1 枚で伝える内容を 1 つに絞る'\\n# 図の決まり\\n- '図に番号を付ける'\\n\\nanti_patterns:\\n- '見出しに文章を書く'\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "/home/vscode/.cache/pecot/scenario-runs/20261226T174153-2574d820/work/talk/references/flat.yaml:\n\nbest_practices:\n- '1 枚で伝える内容を 1 つに絞る'\n# 図の決まり\n- '図に番号を付ける'\n\nanti_patterns:\n- '見出しに文章を書く'"
+    }
+  }
+}

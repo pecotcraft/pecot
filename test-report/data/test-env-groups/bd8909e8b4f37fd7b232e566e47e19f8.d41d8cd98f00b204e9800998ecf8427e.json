@@ -1,0 +1,1 @@
+{"id":"bd8909e8b4f37fd7b232e566e47e19f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-read.test.ts#失敗種別 アクセスキーが無効で失敗すると、auth-invalid と、キー・プロファイル・リージョンを確かめる案内を返す","name":"アクセスキーが無効で失敗すると、auth-invalid と、キー・プロファイル・リージョンを確かめる案内を返す","status":"passed","testResultsByEnv":{"default":"d877554012b97fbae7f8b1f9251bc0f6"}}

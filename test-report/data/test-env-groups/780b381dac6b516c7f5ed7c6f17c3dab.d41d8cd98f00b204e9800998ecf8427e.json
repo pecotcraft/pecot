@@ -1,0 +1,1 @@
+{"id":"780b381dac6b516c7f5ed7c6f17c3dab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-reliability.feature#存在しないファイルを一緒に指定すると、違反と理由の両方を出力し、終了コード 2 で終了する","name":"存在しないファイルを一緒に指定すると、違反と理由の両方を出力し、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"0908a00f8596eac5d71571120f33b2a6"}}

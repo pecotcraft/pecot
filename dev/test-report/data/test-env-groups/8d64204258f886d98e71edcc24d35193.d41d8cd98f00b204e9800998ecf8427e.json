@@ -1,0 +1,1 @@
+{"id":"8d64204258f886d98e71edcc24d35193.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#head の owner と一致する remote が 2 つあると、git remote の出力の最初の remote のブランチで判定する","name":"head の owner と一致する remote が 2 つあると、git remote の出力の最初の remote のブランチで判定する","status":"passed","testResultsByEnv":{"default":"b1277083877d8732327f263de9d41bd6"}}

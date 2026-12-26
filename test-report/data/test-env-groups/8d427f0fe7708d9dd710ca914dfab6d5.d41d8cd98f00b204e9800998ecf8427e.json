@@ -1,0 +1,1 @@
+{"id":"8d427f0fe7708d9dd710ca914dfab6d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#本番で実行すると、リリースのコミットが main の先頭になる","name":"本番で実行すると、リリースのコミットが main の先頭になる","status":"passed","testResultsByEnv":{"default":"9fc012922ef6eb95fb5fbf9df358d536"}}

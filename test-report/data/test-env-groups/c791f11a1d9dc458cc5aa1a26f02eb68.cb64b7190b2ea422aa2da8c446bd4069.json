@@ -1,0 +1,1 @@
+{"id":"c791f11a1d9dc458cc5aa1a26f02eb68.cb64b7190b2ea422aa2da8c446bd4069","fullName":"libs.ci.tests.test_allure_report_labels#test_severity_written_in_test_is_kept","name":"関数とクラスに @allure.severity を付けたテストは、libs/ci/src/test_report/pytest/pecot_fixtures.py の conftest が付ける minor でなく、書いた段階を持つ","status":"passed","testResultsByEnv":{"default":"94a831aac30a253d1b7e030b20b2bdb2"}}

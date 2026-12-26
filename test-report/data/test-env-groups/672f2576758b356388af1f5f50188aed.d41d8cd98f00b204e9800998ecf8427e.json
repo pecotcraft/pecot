@@ -1,0 +1,1 @@
+{"id":"672f2576758b356388af1f5f50188aed.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_review_workflow_copy#test_workflow_is_a_copy_of_the_template","name":"自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて actions/workflows/pecot-review.yml と一致する","status":"passed","testResultsByEnv":{"default":"5ee3f8c70a1fcb2a1587ec8fca431a6b"}}

@@ -1,0 +1,1 @@
+{"id":"bf58785e3db706d233b50c1833bd6a0d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-handoff.feature#人が作成した同じリポのブランチの PR をマージすると、handoff の job が動く","name":"人が作成した同じリポのブランチの PR をマージすると、handoff の job が動く","status":"passed","testResultsByEnv":{"default":"722c6ba7396d361504d72c139706eb3b"}}

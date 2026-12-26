@@ -1,0 +1,1 @@
+{"id":"930ca9d91fe32fc52b8d2cd3c087c3dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/direct-hint-lint.test.ts#案内の文字列を止める lint グループ pr_attachment の案内を書くと、lint の違反になる","name":"グループ pr_attachment の案内を書くと、lint の違反になる","status":"passed","testResultsByEnv":{"default":"a9347665410c9b68b2924946e2c366b8"}}

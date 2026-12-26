@@ -1,0 +1,1 @@
+{"id":"6d16440f8f171d4dedf36b50941684f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_claude_worktree_setup#test_runs_setup_once_in_claude_worktree","name":".claude/worktrees/<name> の最初のセッション開始で、worktree のルートで setup.sh を実行し、印を置く","status":"passed","testResultsByEnv":{"default":"b2f85aebd0870610ce109bc9c7d2175a"}}

@@ -1,0 +1,1 @@
+{"id":"7a8f887747a40bc6e773c6ad86b0f14f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_verify_reads_the_run_from_main_and_keeps_artifact_outside_the_tree","name":"検証の job は、main を checkout して run を読み、artifact をツリーの外に置く","status":"passed","testResultsByEnv":{"default":"24b8a257ddb97d4a8bbc4b688742b91e"}}

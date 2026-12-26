@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "title: order 1 under acme/demo/3 is used by #9 ([Task] #3-01: 一覧を作成する); the next free order is 2"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"title\",\"code\":\"order-conflict\",\"message\":\"order 1 under acme/demo/3 is used by #9 ([Task] #3-01: 一覧を作成する); the next free order is 2\",\"candidates\":[\"[Task] #3-02: 状態を表示する\"]}],\"plan\":[{\"key\":\"issues[0]\",\"blockedBy\":[],\"approach\":\"alone\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "title",
+        "code": "order-conflict",
+        "message": "order 1 under acme/demo/3 is used by #9 ([Task] #3-01: 一覧を作成する); the next free order is 2",
+        "candidates": [
+          "[Task] #3-02: 状態を表示する"
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ]
+  }
+}

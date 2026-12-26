@@ -1,0 +1,1 @@
+{"id":"b0138f7678ac4200f52492a98965b906.976fd1aeeb8ac99e94e98b20fa222a69","fullName":"libs.ci.tests.test_nx_affected_mapping#test_plugin_source_affects_own_projects","name":"libs/text-rules/index.ts を変更すると、そのソースを持つ project が affected になる","status":"passed","testResultsByEnv":{"default":"206622b88ff3ecfbc19256723c2c5dbe"}}

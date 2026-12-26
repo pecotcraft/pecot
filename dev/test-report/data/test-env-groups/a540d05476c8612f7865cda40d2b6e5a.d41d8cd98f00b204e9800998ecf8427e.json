@@ -1,0 +1,1 @@
+{"id":"a540d05476c8612f7865cda40d2b6e5a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが echo gh-stack のとき、何も出力せず通す","name":"コマンドが echo gh-stack のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"e845eee2d908a1051a053e0950091778"}}

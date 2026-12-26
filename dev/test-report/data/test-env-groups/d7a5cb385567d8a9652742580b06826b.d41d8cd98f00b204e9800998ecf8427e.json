@@ -1,0 +1,1 @@
+{"id":"d7a5cb385567d8a9652742580b06826b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#npm のレジストリが脆弱性の情報を提供していないと、失敗する","name":"npm のレジストリが脆弱性の情報を提供していないと、失敗する","status":"passed","testResultsByEnv":{"default":"c78329807e42ee80e02d69fa4dfacd17"}}

@@ -1,0 +1,1 @@
+{"id":"f6f12bef716bbe74e772913c39380272.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#GitHub に接続できない環境でも、project_activate は reads の結果から設定ファイルを作成する","name":"GitHub に接続できない環境でも、project_activate は reads の結果から設定ファイルを作成する","status":"passed","testResultsByEnv":{"default":"148a8ad868f063dfbe4def3665fe2651"}}

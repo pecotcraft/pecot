@@ -1,0 +1,1 @@
+{"id":"50bbf5b3eb18fc5654f5d01d8c31582f.c6429fe6272eab28de798b148ff845b5","fullName":"libs.ci.tests.test_pages_verify#test_stored_dev_report_without_record_is_empty","name":"レポートの記録が {} のとき、レポートの開発版の記録は空になる","status":"passed","testResultsByEnv":{"default":"65b6394878b6d1375a8bc11b06b3b421"}}

@@ -1,0 +1,1 @@
+{"id":"1a38949d3082f6c349f1dddbeb0e39c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 引数 既存の Issue を指す issue_number を渡すと、入力の誤りとして受け付けない","name":"既存の Issue を指す issue_number を渡すと、入力の誤りとして受け付けない","status":"passed","testResultsByEnv":{"default":"0add416b8bf7d10dce1a966a5a01645c"}}

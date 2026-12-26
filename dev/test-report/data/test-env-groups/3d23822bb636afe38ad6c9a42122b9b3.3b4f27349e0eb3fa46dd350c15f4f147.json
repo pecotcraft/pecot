@@ -1,0 +1,1 @@
+{"id":"3d23822bb636afe38ad6c9a42122b9b3.3b4f27349e0eb3fa46dd350c15f4f147","fullName":"libs.ci.tests.test_find_pr_ci_base#test_bad_artifact_gives_reason","name":"artifact の検証（malformed）に失敗すると、理由として「main_sha が base の祖先でない」を出力し、pr_main を出力しない","status":"passed","testResultsByEnv":{"default":"db65db6f81e01b38f508c3d9b68a3b53"}}

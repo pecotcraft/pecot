@@ -1,0 +1,1 @@
+{"id":"955c72dba7bce3c2a866a040279dfb6e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#開発者がファイル名を変更した version plan だけが PR にあると、失敗する","name":"開発者がファイル名を変更した version plan だけが PR にあると、失敗する","status":"passed","testResultsByEnv":{"default":"faa09a25d1c77318b16e7122da170f2f"}}

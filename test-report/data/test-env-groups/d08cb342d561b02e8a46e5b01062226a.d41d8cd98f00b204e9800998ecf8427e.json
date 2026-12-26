@@ -1,0 +1,1 @@
+{"id":"d08cb342d561b02e8a46e5b01062226a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_ci_does_not_build_the_site","name":"ci.yml は、サイトをビルドしない","status":"passed","testResultsByEnv":{"default":"59e8a35c055bac7afcad1966daddb84c"}}

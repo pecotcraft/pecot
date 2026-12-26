@@ -1,0 +1,1 @@
+{"id":"35a5f0e8fc7468c311a9752263823593.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/hook-resolution-count.test.ts#リポジトリ解決回数 ls を実行するとき、PreToolUse でリポジトリのルートを 1 回だけ解決する","name":"ls を実行するとき、PreToolUse でリポジトリのルートを 1 回だけ解決する","status":"passed","testResultsByEnv":{"default":"4f25ae93521d420641a19df58665b648"}}

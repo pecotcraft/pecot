@@ -1,0 +1,1 @@
+{"id":"75c31d2632b8191240e4f14097d4f28a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#fork のリポのブランチから PR を開いても、レビューの job は実行されない","name":"fork のリポのブランチから PR を開いても、レビューの job は実行されない","status":"passed","testResultsByEnv":{"default":"8d5a57708e2beba376ee4f00dc80d5bc"}}

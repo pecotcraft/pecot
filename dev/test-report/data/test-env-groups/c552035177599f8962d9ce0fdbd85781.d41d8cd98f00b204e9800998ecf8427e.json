@@ -1,0 +1,1 @@
+{"id":"c552035177599f8962d9ce0fdbd85781.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_system_tests_share_steps_with_tests","name":"system-tests の job は、tests の job と同じ手順でコミットを切り替え、結果を上げる","status":"passed","testResultsByEnv":{"default":"a045e947db2908814a8ad8e06dcb3ec2"}}

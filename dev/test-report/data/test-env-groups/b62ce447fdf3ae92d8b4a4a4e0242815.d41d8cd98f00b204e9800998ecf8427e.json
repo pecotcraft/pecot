@@ -1,0 +1,1 @@
+{"id":"b62ce447fdf3ae92d8b4a4a4e0242815.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-external-interface.feature#version plan の無いブランチを push すると、push を中止する","name":"version plan の無いブランチを push すると、push を中止する","status":"passed","testResultsByEnv":{"default":"bd476102dd77c6b5dde6fbbe512ed1a4"}}

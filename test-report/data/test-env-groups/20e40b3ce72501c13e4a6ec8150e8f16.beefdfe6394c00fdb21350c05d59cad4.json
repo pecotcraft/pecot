@@ -1,0 +1,1 @@
+{"id":"20e40b3ce72501c13e4a6ec8150e8f16.beefdfe6394c00fdb21350c05d59cad4","fullName":"libs.ci.tests.test_release_workflow#test_pages_release_build_trigger_reads_land_log","name":"land.log が skipped のとき、リリース版のサイトのビルドを起動するかを決める","status":"passed","testResultsByEnv":{"default":"49dbb42d5c338358198a08515fed0252"}}

@@ -1,0 +1,1 @@
+{"id":"2d95102b3bdbc4d16daafcfeea62312d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/project-theme.test.ts#resolveProjectTheme の名前の解決 theme: がパッケージ名そのままの場合は、dependencies の同じ名前を使う","name":"theme: がパッケージ名そのままの場合は、dependencies の同じ名前を使う","status":"passed","testResultsByEnv":{"default":"86a33bdd88e461bb4714060f8c69be22"}}

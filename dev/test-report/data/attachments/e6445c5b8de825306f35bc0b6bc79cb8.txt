@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-49be70cc/features/sample.feature:4: @eval is allowed only with @system (see "書き方" in .claude/rules/test-features.md)

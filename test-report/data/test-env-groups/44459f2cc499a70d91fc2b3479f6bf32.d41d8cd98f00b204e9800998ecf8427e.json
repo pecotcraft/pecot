@@ -1,0 +1,1 @@
+{"id":"44459f2cc499a70d91fc2b3479f6bf32.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/config-dispatcher.test.ts#hooks-config.json によるスクリプトの無効化 gh-stack-check を設定で無効にすると、gh stack を通す","name":"gh-stack-check を設定で無効にすると、gh stack を通す","status":"passed","testResultsByEnv":{"default":"4029ca434cde9ea39fb7da61a5556c6e"}}

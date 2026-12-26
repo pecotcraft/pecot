@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.aa2986b105f74261e8827be45d0a15a3","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート pecot-tools:test-features-aws の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"1759f9a56a66c94a6b9c361c66c86749"}}

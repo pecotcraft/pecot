@@ -1,0 +1,1 @@
+{"id":"3eb7c614405ae56b2981d691777f92cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 待っている間に merge queue から外れた PR を待つと、outcome に DEQUEUED を返す","name":"待っている間に merge queue から外れた PR を待つと、outcome に DEQUEUED を返す","status":"passed","testResultsByEnv":{"default":"ee7fe55dff502834f41b3091308d4294"}}

@@ -1,0 +1,1 @@
+{"id":"f4d04d2154fa5f19a5e222590713bf89.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_lanes#test_test_target_names_use_the_categories","name":"テストの target の名前は、分類の一覧の `test-<分類>` だけを使う","status":"passed","testResultsByEnv":{"default":"837d37c02c4a9973d253f0bfa5a3342f"}}

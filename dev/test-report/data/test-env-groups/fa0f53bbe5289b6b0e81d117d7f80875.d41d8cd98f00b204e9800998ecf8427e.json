@@ -1,0 +1,1 @@
+{"id":"fa0f53bbe5289b6b0e81d117d7f80875.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:plugins/pecot-workflow/features/w-review.feature#自動レビューのワークフローが起動すると、計画の Rule と違う変更だけを、該当の行のコメントと指摘の一覧で PR に投稿する","name":"自動レビューのワークフローが起動すると、計画の Rule と違う変更だけを、該当の行のコメントと指摘の一覧で PR に投稿する","status":"passed","testResultsByEnv":{"default":"041ecc5de3392546b55ec1a29bd18388"}}

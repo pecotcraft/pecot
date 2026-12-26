@@ -1,0 +1,1 @@
+{"id":"968b78f1038bf2f4f23aa014869b1a8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/pecot-directory-init.test.ts#pecot-dir-init.sh .pecot が無いとき、必要なディレクトリとファイルを作り、hosts.json と .env は作らない","name":".pecot が無いとき、必要なディレクトリとファイルを作り、hosts.json と .env は作らない","status":"passed","testResultsByEnv":{"default":"e1b3f92a313973e48a6097b8884e11d1"}}

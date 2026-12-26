@@ -1,0 +1,1 @@
+{"id":"e9ed2415f340ef4ef524996b39152bef.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_previews#test_sets_the_status_on_every_published_preview","name":"3 件の PR 版を 1 回で公開すると、3 件すべてのコミットに成功のステータスを付ける","status":"passed","testResultsByEnv":{"default":"e670fc17c85765ca97bcd3a3293a5e8f"}}

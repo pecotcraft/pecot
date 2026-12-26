@@ -1,0 +1,1 @@
+{"id":"ef09437f9b5aa741e133f6b9843107cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfState 待ちを始めた後に merge queue から外れた と、待ちを終える語を DEQUEUED にする","name":"待ちを始めた後に merge queue から外れた と、待ちを終える語を DEQUEUED にする","status":"passed","testResultsByEnv":{"default":"91f9c0b432c2bcdc680d35f4115e54e1"}}

@@ -1,0 +1,1 @@
+{"id":"0bb9c0e9ff0924dd4607fc4d3b78ba84.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/aws_s3_ls.feature#バケットに存在しないオブジェクトのキーを指定すると、空の配列を返す","name":"バケットに存在しないオブジェクトのキーを指定すると、空の配列を返す","status":"passed","testResultsByEnv":{"default":"586ad781e85d7f00f3089c1d60ddde35"}}

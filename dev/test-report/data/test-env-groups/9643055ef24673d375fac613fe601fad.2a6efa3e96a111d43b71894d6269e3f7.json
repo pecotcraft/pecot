@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.2a6efa3e96a111d43b71894d6269e3f7","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".gitlint を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"a01035dd20408a045c755d1ffc284ffe"}}

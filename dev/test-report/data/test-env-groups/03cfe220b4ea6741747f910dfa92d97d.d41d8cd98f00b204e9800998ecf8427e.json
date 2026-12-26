@@ -1,0 +1,1 @@
+{"id":"03cfe220b4ea6741747f910dfa92d97d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#文書の違反が 3000 バイトを超えると、上限までの違反と、省略した違反の件数を返す","name":"文書の違反が 3000 バイトを超えると、上限までの違反と、省略した違反の件数を返す","status":"passed","testResultsByEnv":{"default":"1c30f4c0fee6b4b3fd31547ab4913afe"}}

@@ -1,0 +1,1 @@
+{"id":"433326b78e09847452dddf2ca6844177.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#aws_sts_get_caller_identity を呼び出すと、awscli の出力を結果として返す","name":"aws_sts_get_caller_identity を呼び出すと、awscli の出力を結果として返す","status":"passed","testResultsByEnv":{"default":"f31e47a388bccf60fb7da361294a2e96"}}

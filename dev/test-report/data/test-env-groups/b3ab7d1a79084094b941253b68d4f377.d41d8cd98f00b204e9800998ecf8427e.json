@@ -1,0 +1,1 @@
+{"id":"b3ab7d1a79084094b941253b68d4f377.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-github/server.test.ts#REST 要求の Authorization ヘッダのトークンを要求の順に返し、ヘッダの無い要求は空文字列にする","name":"要求の Authorization ヘッダのトークンを要求の順に返し、ヘッダの無い要求は空文字列にする","status":"passed","testResultsByEnv":{"default":"b3fba464c50345ea69b086c34bbc7574"}}

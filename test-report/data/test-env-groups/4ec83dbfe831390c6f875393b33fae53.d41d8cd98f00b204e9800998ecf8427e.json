@@ -1,0 +1,1 @@
+{"id":"4ec83dbfe831390c6f875393b33fae53.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_system_tests_copy#test_report_system_tests_passes_the_ci_variables","name":"テストレポートが開発用のコンテナに渡すテスト環境の変数は、ci.yml と一致する","status":"passed","testResultsByEnv":{"default":"ee1d065a07e3fbdfa94b67952d9678cd"}}

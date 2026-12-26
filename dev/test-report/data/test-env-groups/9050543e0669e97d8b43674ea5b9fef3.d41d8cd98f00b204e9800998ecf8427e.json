@@ -1,0 +1,1 @@
+{"id":"9050543e0669e97d8b43674ea5b9fef3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織 acme の作成画面で App を作成すると、App とインストールの URL を返す","name":"組織 acme の作成画面で App を作成すると、App とインストールの URL を返す","status":"passed","testResultsByEnv":{"default":"f34d1db44642637e1b8cb306a3e2e359"}}

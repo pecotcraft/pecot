@@ -1,0 +1,1 @@
+{"id":"c3ab032362f17ab3f9b88cd97402c1ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#リリースの実行中に main へ commit が追加されていると、main とリリースのコミットをマージして反映する","name":"リリースの実行中に main へ commit が追加されていると、main とリリースのコミットをマージして反映する","status":"passed","testResultsByEnv":{"default":"63872b674d396fe5ef2630f711ceab8c"}}

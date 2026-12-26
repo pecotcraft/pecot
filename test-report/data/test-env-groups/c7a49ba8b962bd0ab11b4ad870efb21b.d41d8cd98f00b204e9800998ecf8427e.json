@@ -1,0 +1,1 @@
+{"id":"c7a49ba8b962bd0ab11b4ad870efb21b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#ブランチの名前の形式が異なり、base も省略すると、両方の問題を返す","name":"ブランチの名前の形式が異なり、base も省略すると、両方の問題を返す","status":"passed","testResultsByEnv":{"default":"e5ca0a9b8e8919cdee44efea74e03f7a"}}

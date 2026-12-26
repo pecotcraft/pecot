@@ -1,0 +1,1 @@
+{"id":"742c394f6766fd9ba024dad1f3814643.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_api_failure_exits_zero_with_reason","name":"API の呼び出しに失敗しても、終了コード 0 で終わり、取得の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"91b941d641fc1252f6082de3a79233b6"}}

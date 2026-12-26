@@ -1,0 +1,8 @@
+[
+  "ci:test-repo",
+  "interface-spec:test-features",
+  "nx-release:test-features",
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib"
+]

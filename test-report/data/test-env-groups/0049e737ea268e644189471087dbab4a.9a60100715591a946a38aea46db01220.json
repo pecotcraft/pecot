@@ -1,0 +1,1 @@
+{"id":"0049e737ea268e644189471087dbab4a.9a60100715591a946a38aea46db01220","fullName":"libs.ci.tests.test_report_workflow#test_prepare_history_keeps_the_download_or_starts_empty","name":"absent のとき、リリース版の履歴を用意し、無ければ空にして、受け取れなかったときだけ警告する","status":"passed","testResultsByEnv":{"default":"4aa36f5b5674b707650418fae87cbc95"}}

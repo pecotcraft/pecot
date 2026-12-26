@@ -1,0 +1,1 @@
+{"id":"cf4fa353476c67ab135b27f3da3ea1e0.06a41b4078931c67867613954f88bae6","fullName":"libs.ci.tests.test_nx_task_cache#test_pecot_workflow_lanes_do_not_declare_the_uv_runtime","name":"pecot-workflow:test-hooks は、uv の版を runtime の入力に宣言しない","status":"passed","testResultsByEnv":{"default":"953b63d476cfb7f61f50d024474c9843"}}

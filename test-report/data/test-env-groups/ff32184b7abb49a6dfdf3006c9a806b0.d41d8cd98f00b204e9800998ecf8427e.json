@@ -1,0 +1,1 @@
+{"id":"ff32184b7abb49a6dfdf3006c9a806b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#承認待ちのプロファイルがあっても、ほかのプロファイルのログインを実行できる","name":"承認待ちのプロファイルがあっても、ほかのプロファイルのログインを実行できる","status":"passed","testResultsByEnv":{"default":"77765dc18905fe146b889f92d6608853"}}

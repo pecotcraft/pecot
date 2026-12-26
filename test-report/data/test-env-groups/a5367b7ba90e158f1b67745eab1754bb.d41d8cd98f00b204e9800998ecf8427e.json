@@ -1,0 +1,1 @@
+{"id":"a5367b7ba90e158f1b67745eab1754bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-dev.test.ts#slideDevTool Slidev のプロジェクトが存在しないと、子を起動せずに project-not-found のエラーを返し、log を載せない","name":"Slidev のプロジェクトが存在しないと、子を起動せずに project-not-found のエラーを返し、log を載せない","status":"passed","testResultsByEnv":{"default":"29e05821dd333ff49abb5e43429ed631"}}

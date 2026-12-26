@@ -1,0 +1,1 @@
+{"id":"4c64bdb781f07319d8660284893959ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#入れ子の配列の入力は、awscli に 1 つの JSON の引数として渡る","name":"入れ子の配列の入力は、awscli に 1 つの JSON の引数として渡る","status":"passed","testResultsByEnv":{"default":"a1e53c658fbe36884db3a6ae509f05f3"}}

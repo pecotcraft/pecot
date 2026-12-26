@@ -1,0 +1,1 @@
+{"id":"35e3ea2095c0eef89b49fe1bdbd3b062.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_skips_without_node24","name":"node24 の node が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"4bd70d4319b11db6892e8e4c4393e7e2"}}

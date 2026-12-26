@@ -1,0 +1,1 @@
+{"id":"9599d82555138d8adcd73a73a92fbc5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#dry-run で実行すると、リリースの計画を作成し、main を変更しない","name":"dry-run で実行すると、リリースの計画を作成し、main を変更しない","status":"passed","testResultsByEnv":{"default":"b297f9e652c5844c8576236096d6995c"}}

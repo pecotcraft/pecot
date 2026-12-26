@@ -1,0 +1,1 @@
+{"id":"09705a88f69c426b34b7efec054b2db5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#secondEnvironment 2 つ目のリポとボードの環境変数があると、1 つ目と同じ名前の環境変数で返す","name":"2 つ目のリポとボードの環境変数があると、1 つ目と同じ名前の環境変数で返す","status":"passed","testResultsByEnv":{"default":"159069d08065e3e6657eedbbba74ea23"}}

@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the pecot-github-ops.yml of acme/demo did not accept the operation markdown-render ({\"message\":\"Unexpected inputs\"})\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"the pecot-github-ops.yml of acme/demo did not accept the operation markdown-render ({\\\"message\\\":\\\"Unexpected inputs\\\"})\\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \\\"github-ops\\\", repo: \\\"acme/demo\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "the pecot-github-ops.yml of acme/demo did not accept the operation markdown-render ({\"message\":\"Unexpected inputs\"})\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+  },
+  "isError": true
+}

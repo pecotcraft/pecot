@@ -1,0 +1,6 @@
+[
+  "interface-spec:test-features",
+  "interface-spec:test-lib",
+  "pecot-tools:test-mcp",
+  "pecot-workflow:test-mcp"
+]

@@ -1,0 +1,1 @@
+{"id":"448f2bea029de71f23f6220d7f7b8b7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/pages-deploy.feature#リンク先が保管用のブランチに存在しない開発版は、保管せずに失敗する","name":"リンク先が保管用のブランチに存在しない開発版は、保管せずに失敗する","status":"passed","testResultsByEnv":{"default":"25946542e0f75ac17dcad0dcedae7c27"}}

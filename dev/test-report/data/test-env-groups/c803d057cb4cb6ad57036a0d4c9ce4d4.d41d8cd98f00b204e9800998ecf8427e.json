@@ -1,0 +1,1 @@
+{"id":"c803d057cb4cb6ad57036a0d4c9ce4d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#rebaseInProgress detached HEAD の rebase の途中では、ブランチを undefined にして返す","name":"detached HEAD の rebase の途中では、ブランチを undefined にして返す","status":"passed","testResultsByEnv":{"default":"25670cb12ece5bee1e5985e17d0d6465"}}

@@ -1,0 +1,1 @@
+{"id":"303583a8fc00827987ca489ff6976275.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#種類を分けられない package.json があると、静的確認が落ちて相対パスを示す","name":"種類を分けられない package.json があると、静的確認が落ちて相対パスを示す","status":"passed","testResultsByEnv":{"default":"f2919cccbe88818e2e8ec61190d410e4"}}

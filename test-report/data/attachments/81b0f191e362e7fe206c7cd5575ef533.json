@@ -1,0 +1,27 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_clusters succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"DBClusters\":[{\"DBClusterIdentifier\":\"order-cluster\",\"Status\":\"available\"},{\"DBClusterIdentifier\":\"billing-cluster\",\"Status\":\"stopped\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "DBClusters": [
+        {
+          "DBClusterIdentifier": "order-cluster",
+          "Status": "available"
+        },
+        {
+          "DBClusterIdentifier": "billing-cluster",
+          "Status": "stopped"
+        }
+      ]
+    }
+  }
+}

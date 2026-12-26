@@ -1,0 +1,5 @@
+error: libs/actions/interface/generated.json is stale
+  PA-BOARD-SYNC: input.properties.dry-run.description: "Show the planned moves without writing to the board" -> "Changed by the developer"
+  run: pnpm --dir libs/actions exec tsx bin/export-interface.ts --write
+(node:1727) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

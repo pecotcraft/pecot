@@ -1,0 +1,1 @@
+{"id":"b522e06e1f0ebd46fab8d64d1583d3e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws_logs_filter_log_events.test.ts#引数の組み立て ログストリームの名前の接頭辞を渡すと、オプションの値として実行する","name":"ログストリームの名前の接頭辞を渡すと、オプションの値として実行する","status":"passed","testResultsByEnv":{"default":"f703284a52a97548f9b783ccfe492b1f"}}

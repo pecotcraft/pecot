@@ -1,0 +1,59 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "## Board status"
+    },
+    {
+      "type": "text",
+      "text": "{\"board\":{\"items\":[{\"id\":1001,\"workflow\":\"Ready\",\"lane\":null,\"title\":\"Item 1\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":1,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/1\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1002,\"workflow\":\"Ready\",\"lane\":null,\"title\":\"Item 2\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":2,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/2\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null}]},\"lanes\":[],\"mismatches\":0,\"warnings\":[\"the last page in reads.items has more pages: the board shows only the items read so far\"]}"
+    }
+  ],
+  "structuredContent": {
+    "board": {
+      "items": [
+        {
+          "id": 1001,
+          "workflow": "Ready",
+          "lane": null,
+          "title": "Item 1",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 1,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/1",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1002,
+          "workflow": "Ready",
+          "lane": null,
+          "title": "Item 2",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 2,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/2",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        }
+      ]
+    },
+    "lanes": [],
+    "mismatches": 0,
+    "warnings": [
+      "the last page in reads.items has more pages: the board shows only the items read so far"
+    ]
+  }
+}

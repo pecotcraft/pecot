@@ -1,0 +1,1 @@
+{"id":"ce323f4db54e20320c977d6e94d65cc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_lint#test_no_lint_group_excludes_nothing","name":"lint の組を指定しないと、`--exclude` を付けずにすべての project を対象にする","status":"passed","testResultsByEnv":{"default":"603c706590a1eff4534f09adfd7acab6"}}

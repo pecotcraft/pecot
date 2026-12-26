@@ -1,0 +1,1 @@
+{"id":"1eec8a9495304bf47bed36bb92fa8604.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#親ブランチの修正が子ブランチの変更の近くの行にあっても、スタックし直した後は一覧が空になる","name":"親ブランチの修正が子ブランチの変更の近くの行にあっても、スタックし直した後は一覧が空になる","status":"passed","testResultsByEnv":{"default":"80f5fcc74b3886c00523ae542a87aede"}}

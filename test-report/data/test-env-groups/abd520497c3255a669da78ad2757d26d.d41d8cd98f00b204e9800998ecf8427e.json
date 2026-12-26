@@ -1,0 +1,1 @@
+{"id":"abd520497c3255a669da78ad2757d26d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#out_path に大文字の .SVG の拡張子を指定すると、SVG を作成する","name":"out_path に大文字の .SVG の拡張子を指定すると、SVG を作成する","status":"passed","testResultsByEnv":{"default":"27a746213e3a8535fa9a812bbb07d984"}}

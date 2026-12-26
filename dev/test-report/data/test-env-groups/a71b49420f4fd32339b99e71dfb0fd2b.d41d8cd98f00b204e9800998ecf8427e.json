@@ -1,0 +1,1 @@
+{"id":"a71b49420f4fd32339b99e71dfb0fd2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が table（縦並び） の出力でも、無効なアクセスキーのコードを auth-invalid と判定する","name":"エラーの形式が table（縦並び） の出力でも、無効なアクセスキーのコードを auth-invalid と判定する","status":"passed","testResultsByEnv":{"default":"eed6352c913c1e69df84888a34b36a41"}}

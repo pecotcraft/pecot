@@ -1,0 +1,1 @@
+{"id":"89978bbc3de26556fa4da2d2c5be61ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation 実行が完了して ok が true の結果を出すと、既定のブランチで起動した実行の結果と URL を返す","name":"実行が完了して ok が true の結果を出すと、既定のブランチで起動した実行の結果と URL を返す","status":"passed","testResultsByEnv":{"default":"706966c7c3014f97059c64d823958e9b"}}

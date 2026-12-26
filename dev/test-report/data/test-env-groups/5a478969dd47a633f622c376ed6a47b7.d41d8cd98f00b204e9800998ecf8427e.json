@@ -1,0 +1,1 @@
+{"id":"5a478969dd47a633f622c376ed6a47b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_root_package_manifest#test_package_manager_guard_is_kept","name":"違うパッケージマネージャの install を止める宣言を、root とライブラリで維持する","status":"passed","testResultsByEnv":{"default":"474dd43842a56b3ad6a083eafa8f71d5"}}

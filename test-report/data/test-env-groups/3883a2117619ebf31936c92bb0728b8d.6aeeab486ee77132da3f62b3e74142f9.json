@@ -1,0 +1,1 @@
+{"id":"3883a2117619ebf31936c92bb0728b8d.6aeeab486ee77132da3f62b3e74142f9","fullName":"libs.ci.tests.test_handoff_workflow_copy#test_every_action_is_pinned_to_a_full_sha","name":".github/workflows/pecot-handoff.yml の action は、すべて 40 桁の SHA で固定する","status":"passed","testResultsByEnv":{"default":"2b80c47f67766446032f34caa8c14119"}}

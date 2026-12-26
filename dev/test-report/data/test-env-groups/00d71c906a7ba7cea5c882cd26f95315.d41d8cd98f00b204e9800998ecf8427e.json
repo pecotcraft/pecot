@@ -1,0 +1,1 @@
+{"id":"00d71c906a7ba7cea5c882cd26f95315.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#クエリの先頭が括弧か VALUES のときは、データを変更しないクエリでも、not-allowed になる","name":"クエリの先頭が括弧か VALUES のときは、データを変更しないクエリでも、not-allowed になる","status":"passed","testResultsByEnv":{"default":"ea0bb5af08555e26759aab7551a6e185"}}

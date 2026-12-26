@@ -1,0 +1,1 @@
+{"id":"4bc80c7ea1222ae18fab80c234433219.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_sync.feature#テーマのバージョンを npm のレジストリの形式で指定していると、node_modules を変更せずに、指定の形式を案内する","name":"テーマのバージョンを npm のレジストリの形式で指定していると、node_modules を変更せずに、指定の形式を案内する","status":"passed","testResultsByEnv":{"default":"ffc06e9fe68b475ad39ecc916711df57"}}

@@ -1,0 +1,1 @@
+{"id":"9a12552fc0fe010bb78c79bdba72c2de.00cb78fb36a7e3e20aa668fc566c6685","fullName":"libs.ci.tests.test_pages_served#test_fetch_turns_transport_errors_into_none","name":"fetch は、BadStatusLine の通信の失敗を status の無い結果にする","status":"passed","testResultsByEnv":{"default":"aa908c15c53e2c1e8cfb2cb69e2ac5cd"}}

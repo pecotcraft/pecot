@@ -1,0 +1,1 @@
+{"id":"db04cb0cf25328cc9e9a6cd4a6369f66.4ad5604d8ae1ba2e55f89e06ae329293","fullName":"libs.ci.tests.test_allure_report_labels#test_alluredir_keeps_existing_environment_properties","name":"environment.properties が既にあると、libs/interface-spec/docs/tests/conftest.py の conftest はファイルを書き換えない","status":"passed","testResultsByEnv":{"default":"40a2c0b539812baaa6348d8eef20454c"}}

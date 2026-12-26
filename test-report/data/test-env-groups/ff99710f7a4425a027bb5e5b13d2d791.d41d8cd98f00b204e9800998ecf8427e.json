@@ -1,0 +1,1 @@
+{"id":"ff99710f7a4425a027bb5e5b13d2d791.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_exec_without_container_id_fails","name":"コンテナ ID が存在しないと、exec は終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"368c022901d60b50b77ebb961937a5aa"}}

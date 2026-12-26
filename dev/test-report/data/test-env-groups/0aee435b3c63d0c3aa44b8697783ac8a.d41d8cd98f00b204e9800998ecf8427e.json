@@ -1,0 +1,1 @@
+{"id":"0aee435b3c63d0c3aa44b8697783ac8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-runtime-environment.feature#PR を開くと、pecot-review.yml の job は ubuntu-latest の runner で実行される","name":"PR を開くと、pecot-review.yml の job は ubuntu-latest の runner で実行される","status":"passed","testResultsByEnv":{"default":"2ca488eafd9a56573cd77ef4af2dea60"}}

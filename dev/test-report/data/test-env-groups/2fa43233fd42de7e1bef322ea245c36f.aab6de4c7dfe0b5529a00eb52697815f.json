@@ -1,0 +1,1 @@
+{"id":"2fa43233fd42de7e1bef322ea245c36f.aab6de4c7dfe0b5529a00eb52697815f","fullName":"libs.ci.tests.test_report_generate#test_real_allure_reads_what_generate_passes_as_readable","name":"履歴が読める形（lone-cr）のとき、本物の allure でも履歴を維持して追記する","status":"passed","testResultsByEnv":{"default":"7afabb144577e9af46cfaf5c9b1a6b8e"}}

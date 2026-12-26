@@ -1,0 +1,1 @@
+{"id":"3eef180c8ce29a321c9c77e12636da97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/integration.test.ts#統合: エントリ 免除のフラグを残したまま gh pr create を送っても、結果は変わらない","name":"免除のフラグを残したまま gh pr create を送っても、結果は変わらない","status":"passed","testResultsByEnv":{"default":"857590f69330d415abe5fb8588f6b3b4"}}

@@ -1,0 +1,1 @@
+{"id":"5c8a9f9899b101fdb76f5ea373f9d6e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/registry.test.ts#ツールの一覧 issue_judge の output は、入力の向きと出力の向きで JSON Schema が同じになる","name":"issue_judge の output は、入力の向きと出力の向きで JSON Schema が同じになる","status":"passed","testResultsByEnv":{"default":"30b8dbb58949b6cd870487b07aeb66ed"}}

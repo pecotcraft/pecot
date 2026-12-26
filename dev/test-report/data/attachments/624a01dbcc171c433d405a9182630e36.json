@@ -1,0 +1,61 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk.pptx (28ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk.pptx\",\"durationMs\":28.284580999985337,\"warnings\":[\"cannot read the cache manifest; cleaning existing artifacts and rebuilding\",\"cache save failed: #1: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'\",\"cache save failed: #2: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'\",\"cache save failed: #3: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'\",\"cache update failed: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'\"],\"errors\":[],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":0.20314900000812486,\"phase1\":14.38239899999462,\"phase2\":0.2205820000381209,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":1,\"cache\":\"miss\"},{\"key\":\"2\",\"elapsedMs\":1,\"cache\":\"miss\"},{\"key\":\"3\",\"elapsedMs\":1,\"cache\":\"miss\"}],\"outer\":{\"cleanBuild\":0.22603199997683987,\"slidevBuild\":0.007784999965224415,\"pipeline\":16.957977000041865,\"mergeAndPostprocess\":10.949589999974705}},\"cache\":{\"enabled\":true,\"hits\":0,\"misses\":3,\"invalidated\":\"all:manifest\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk.pptx",
+    "durationMs": 28.284580999985337,
+    "warnings": [
+      "cannot read the cache manifest; cleaning existing artifacts and rebuilding",
+      "cache save failed: #1: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'",
+      "cache save failed: #2: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'",
+      "cache save failed: #3: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'",
+      "cache update failed: EEXIST: file already exists, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174716-5e6d41b8/work/talk/pptx/cache'"
+    ],
+    "errors": [],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 0.20314900000812486,
+      "phase1": 14.38239899999462,
+      "phase2": 0.2205820000381209,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 1,
+          "cache": "miss"
+        },
+        {
+          "key": "2",
+          "elapsedMs": 1,
+          "cache": "miss"
+        },
+        {
+          "key": "3",
+          "elapsedMs": 1,
+          "cache": "miss"
+        }
+      ],
+      "outer": {
+        "cleanBuild": 0.22603199997683987,
+        "slidevBuild": 0.007784999965224415,
+        "pipeline": 16.957977000041865,
+        "mergeAndPostprocess": 10.949589999974705
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 0,
+      "misses": 3,
+      "invalidated": "all:manifest"
+    }
+  }
+}

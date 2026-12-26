@@ -1,0 +1,1 @@
+{"id":"3ddf96775a17d2e1f0db93e909473597.a0007c73322e58ded3c37d8504e520dc","fullName":"libs.ci.tests.test_bats_report#test_given_step_rejects_bad_value","name":"given_step に 空 の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"bf128dc9364adcd0523f4e9d8c890959"}}

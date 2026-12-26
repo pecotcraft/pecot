@@ -1,0 +1,1 @@
+{"id":"c8cfefa542011a189fdbee0b7e072b09.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/mcp-publish-common.bats#make_dist が、out-dir を空にして DIST にし、指定が無ければ終了時に消し、終了コードを保つ","name":"make_dist が、out-dir を空にして DIST にし、指定が無ければ終了時に消し、終了コードを保つ","status":"passed","testResultsByEnv":{"default":"2856a1da443a211d48eb09db56753eef"}}

@@ -1,0 +1,1 @@
+{"id":"b8f93c83e48a4f766b87a2d3a1be8a7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#aws_sso_login を呼び出す前に呼び出すと、invalid-input になる","name":"aws_sso_login を呼び出す前に呼び出すと、invalid-input になる","status":"passed","testResultsByEnv":{"default":"74aae9077faec21d9d358877e89f97e1"}}

@@ -1,0 +1,1 @@
+{"id":"80f45208d1d39b6b635430c71a1f05da.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_triggers_are_push_to_main_and_dispatch_only","name":"test-report は、main への push と手動の起動だけで動く","status":"passed","testResultsByEnv":{"default":"57ba64c2582b2f49439a1f606ba251fb"}}

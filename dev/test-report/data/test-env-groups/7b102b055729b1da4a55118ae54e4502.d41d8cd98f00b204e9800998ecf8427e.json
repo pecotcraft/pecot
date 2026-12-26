@@ -1,0 +1,1 @@
+{"id":"7b102b055729b1da4a55118ae54e4502.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する","name":"作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する","status":"passed","testResultsByEnv":{"default":"b92cffd9ad47fcd1fc3eaba6a88997d2"}}

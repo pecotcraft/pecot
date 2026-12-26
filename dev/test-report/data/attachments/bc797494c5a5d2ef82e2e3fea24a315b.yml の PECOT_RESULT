@@ -1,0 +1,23 @@
+[
+  {
+    "run": {
+      "id": 51984667523,
+      "displayTitle": "pecot github-ops link-branch cuj-2a4ee719-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/1686-vt1v/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "link-branch",
+      "request_id": "cuj-2a4ee719-1",
+      "ok": true,
+      "result": {
+        "issue": 2,
+        "branch": "cuj/1686-vt1v/2",
+        "base": "main",
+        "sha": "dffcf6553a4f3bbf5377fac1680f7ef92bee5c7f"
+      }
+    }
+  }
+]

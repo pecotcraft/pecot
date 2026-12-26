@@ -1,0 +1,1 @@
+{"id":"f3be34d58435f3222f0acc29da34f33b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#CLAUDE_PROJECT_DIR のディレクトリが存在しないと、絶対パスの directory を指定する案内を返す","name":"CLAUDE_PROJECT_DIR のディレクトリが存在しないと、絶対パスの directory を指定する案内を返す","status":"passed","testResultsByEnv":{"default":"63dd988d95d640dd516e9591707094f5"}}

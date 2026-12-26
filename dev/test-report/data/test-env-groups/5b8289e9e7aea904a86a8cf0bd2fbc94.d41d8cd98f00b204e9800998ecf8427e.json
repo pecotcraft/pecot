@@ -1,0 +1,1 @@
+{"id":"5b8289e9e7aea904a86a8cf0bd2fbc94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#Chromium での PNG の描画に失敗すると、HTML だけを作成し、失敗を警告で返す","name":"Chromium での PNG の描画に失敗すると、HTML だけを作成し、失敗を警告で返す","status":"passed","testResultsByEnv":{"default":"704ad6103b383d7dd7a610b196c3dc32"}}

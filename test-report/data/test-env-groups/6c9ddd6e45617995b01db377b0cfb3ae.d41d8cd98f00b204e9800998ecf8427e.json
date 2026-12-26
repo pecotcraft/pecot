@@ -1,0 +1,1 @@
+{"id":"6c9ddd6e45617995b01db377b0cfb3ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-lint.test.ts#executeSlideLint clean な Slidev のプロジェクトは slide.lint.done に件数を載せる","name":"clean な Slidev のプロジェクトは slide.lint.done に件数を載せる","status":"passed","testResultsByEnv":{"default":"0712150a0a100b27d492648205f0ebcc"}}

@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "dev",
+    "region": "us-east-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_list_queues succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueueUrls\":[\"https://sqs.us-east-1.amazonaws.com/123456789012/billing-queue\"]}"
+      }
+    ],
+    "structuredContent": {
+      "QueueUrls": [
+        "https://sqs.us-east-1.amazonaws.com/123456789012/billing-queue"
+      ]
+    }
+  }
+}

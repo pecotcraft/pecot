@@ -1,0 +1,2 @@
+error: the result of issue_read in reads.sub_issues[0].result is not in the shape of the official GitHub MCP server
+  [0].number: Invalid input: expected number, received string

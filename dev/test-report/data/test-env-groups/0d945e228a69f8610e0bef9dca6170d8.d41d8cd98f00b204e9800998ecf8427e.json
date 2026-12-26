@@ -1,0 +1,1 @@
+{"id":"0d945e228a69f8610e0bef9dca6170d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#前提の一覧を指定していない Issue、Ready と Blocked 以外の列の Issue、Epic の判定は、null になる","name":"前提の一覧を指定していない Issue、Ready と Blocked 以外の列の Issue、Epic の判定は、null になる","status":"passed","testResultsByEnv":{"default":"865985e3c43d455445a5c2b91c8ddc18"}}

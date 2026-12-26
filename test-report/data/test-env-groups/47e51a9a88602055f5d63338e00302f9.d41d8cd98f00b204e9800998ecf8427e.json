@@ -1,0 +1,1 @@
+{"id":"47e51a9a88602055f5d63338e00302f9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksStateOf check run と commit status がどちらも無い と、状態を NONE にまとめる","name":"check run と commit status がどちらも無い と、状態を NONE にまとめる","status":"passed","testResultsByEnv":{"default":"897d536b1410c5e44a31f8b85554950b"}}

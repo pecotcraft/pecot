@@ -1,0 +1,1 @@
+{"id":"fec42f7c26dfe031ed4e861991444892.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_check_results_fails_the_job","name":"結果を確認する step は、失敗すると tests の job を失敗にする","status":"passed","testResultsByEnv":{"default":"6a4773fdef08a84864e6a245553d249c"}}

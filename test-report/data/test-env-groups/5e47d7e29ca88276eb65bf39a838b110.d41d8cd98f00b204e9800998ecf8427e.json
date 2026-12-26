@@ -1,0 +1,1 @@
+{"id":"5e47d7e29ca88276eb65bf39a838b110.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller close は、クライアントを閉じる","name":"close は、クライアントを閉じる","status":"passed","testResultsByEnv":{"default":"d8e4e9e23aef102d43b60c7763fe4bc3"}}

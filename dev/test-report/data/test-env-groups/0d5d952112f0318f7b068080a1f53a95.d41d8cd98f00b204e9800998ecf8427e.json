@@ -1,0 +1,1 @@
+{"id":"0d5d952112f0318f7b068080a1f53a95.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 間隔と上限を渡さずにマージ済みの PR を待つと、既定の間隔と上限のまま outcome に MERGED を返す","name":"間隔と上限を渡さずにマージ済みの PR を待つと、既定の間隔と上限のまま outcome に MERGED を返す","status":"passed","testResultsByEnv":{"default":"86c31482d252f31113cd2386299d7b41"}}

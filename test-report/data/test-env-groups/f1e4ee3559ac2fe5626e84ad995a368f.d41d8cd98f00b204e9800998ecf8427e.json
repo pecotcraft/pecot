@@ -1,0 +1,1 @@
+{"id":"f1e4ee3559ac2fe5626e84ad995a368f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall -f の付いた api は、実行前に例外を投げる","name":"-f の付いた api は、実行前に例外を投げる","status":"passed","testResultsByEnv":{"default":"bc786bf102fae0a3be5a90ed2faba298"}}

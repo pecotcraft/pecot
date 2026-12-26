@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "log_group_name": "pecot-ci-aws-reader-logs",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_filter_log_events succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"events\":[],\"searchedLogStreams\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "events": [],
+      "searchedLogStreams": []
+    }
+  }
+}

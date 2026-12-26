@@ -1,0 +1,1 @@
+{"id":"47a8609566752607c4ac51135247a20d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織に secret だけがあると、secret を上書きせずに、使用していない鍵の削除を案内する","name":"組織に secret だけがあると、secret を上書きせずに、使用していない鍵の削除を案内する","status":"passed","testResultsByEnv":{"default":"74c18d0773ae69d535015e3d61718606"}}

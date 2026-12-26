@@ -1,0 +1,1 @@
+{"id":"2b9ab4fcc2110453e94fe56ef0c118a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#下書きの PR を開いても、レビューの job は実行されない","name":"下書きの PR を開いても、レビューの job は実行されない","status":"passed","testResultsByEnv":{"default":"945d7f56150e7c766a59896478aacffa"}}

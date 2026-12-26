@@ -1,0 +1,1 @@
+{"id":"c51a315fad78af309c525efe14a3e519.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#requireSandboxGhCall -X GET を指定した -f の付いた api は通す","name":"-X GET を指定した -f の付いた api は通す","status":"passed","testResultsByEnv":{"default":"7661a77d0fca0972e532d608bbfb21a5"}}

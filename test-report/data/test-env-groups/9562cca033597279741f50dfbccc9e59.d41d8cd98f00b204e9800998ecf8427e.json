@@ -1,0 +1,1 @@
+{"id":"9562cca033597279741f50dfbccc9e59.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_issue_surface_workflow#test_permissions_are_contents_read_only_at_top","name":"issue-surface-drift.yml の権限は、トップレベルの contents: read だけにする","status":"passed","testResultsByEnv":{"default":"210fe04e7322d5e372743b0b7f86f958"}}

@@ -1,0 +1,1 @@
+{"id":"8002386d0e47657895cbdd785ebafd33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#リリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","name":"リリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","status":"passed","testResultsByEnv":{"default":"4f45f0d4bd80d5bb3a48fceb9be1ec63"}}

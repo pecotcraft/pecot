@@ -1,0 +1,1 @@
+{"id":"1ee3e913a8a239a8a119a4029efd45bd.39552c356bd2fb8357732cd4adb87927","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_merge_group_head_ref_forms","name":"merge_group の HEAD_REF の接頭辞が「refs/heads/」のとき、キューの PR の artifact を選ぶ","status":"passed","testResultsByEnv":{"default":"3512d333755aa0b2cb94787b17d096b2"}}

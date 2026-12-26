@@ -1,0 +1,1 @@
+{"id":"723e5bce543be87d05a35dbdee37f3f9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#依存を同梱するとき、npm にタイムアウト・再試行・キャッシュの引数を渡し、lockfile を残さない","name":"依存を同梱するとき、npm にタイムアウト・再試行・キャッシュの引数を渡し、lockfile を残さない","status":"passed","testResultsByEnv":{"default":"a473692ca3036abede5789c206b033d2"}}

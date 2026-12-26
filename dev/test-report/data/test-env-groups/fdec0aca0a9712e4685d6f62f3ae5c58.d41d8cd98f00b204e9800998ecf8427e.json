@@ -1,0 +1,1 @@
+{"id":"fdec0aca0a9712e4685d6f62f3ae5c58.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/aws_s3_ls.feature#バケットに存在しないプレフィックスを指定すると、空の配列を返す","name":"バケットに存在しないプレフィックスを指定すると、空の配列を返す","status":"passed","testResultsByEnv":{"default":"e0432b3291e844b8174fb39001f092bc"}}

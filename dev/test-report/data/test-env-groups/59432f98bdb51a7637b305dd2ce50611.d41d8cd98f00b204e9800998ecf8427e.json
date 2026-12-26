@@ -1,0 +1,1 @@
+{"id":"59432f98bdb51a7637b305dd2ce50611.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#pecot-github-ops.yml run-name に operation と request_id を入れ、呼び出し元が実行を探せるようにする","name":"run-name に operation と request_id を入れ、呼び出し元が実行を探せるようにする","status":"passed","testResultsByEnv":{"default":"ba01a304ab4356465894b35e94eaaa3c"}}

@@ -1,0 +1,1 @@
+{"id":"64a8a911df745079c8f3d3720af339d6.84d66578d16ba0f16b5a1e7b7addd79b","fullName":"libs.ci.tests.test_pr_run#test_pr_run_is_for_pr","name":"workflow run の内容が {'event': 'push', 'pull_requests': [{'number': 7}]} のとき、PR 7 のものかの判定は終了コード 1 になる","status":"passed","testResultsByEnv":{"default":"6157fea320e6c81a5f4969e1b3d48107"}}

@@ -1,0 +1,1 @@
+{"id":"4e860cc36adbba0dda1d08ce71899465.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#git-no-verify-check.sh 有効にしてコマンドが git tag -n のとき、何も出力せず通す","name":"有効にしてコマンドが git tag -n のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"82b7aee4210285913fceeb0b5c013fb7"}}

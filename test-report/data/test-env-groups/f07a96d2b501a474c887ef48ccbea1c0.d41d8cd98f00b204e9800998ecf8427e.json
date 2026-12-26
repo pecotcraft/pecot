@@ -1,0 +1,1 @@
+{"id":"f07a96d2b501a474c887ef48ccbea1c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-tools.test.ts#file_lint eslint と設定が無いと、lint しなかったことと 復旧の案内を返す","name":"eslint と設定が無いと、lint しなかったことと 復旧の案内を返す","status":"passed","testResultsByEnv":{"default":"1f61a81b5d3c80630c4dfbb9b78b8a8a"}}

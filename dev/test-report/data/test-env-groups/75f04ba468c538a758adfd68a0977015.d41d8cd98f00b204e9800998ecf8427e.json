@@ -1,0 +1,1 @@
+{"id":"75f04ba468c538a758adfd68a0977015.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readRunRecords・writeScenarioRecord JSON として読めない記録 があると、例外にする","name":"JSON として読めない記録 があると、例外にする","status":"passed","testResultsByEnv":{"default":"174d49bebfe832316aa2d4fc03e885ef"}}

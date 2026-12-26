@@ -1,0 +1,1 @@
+{"id":"ff3b868017cfddd04d9ba71f3990f80f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-create.test.ts#runSlideCreate の組み立ての失敗 一時ディレクトリに書き込めないと、copy-failed で失敗し、書き込める場所の指定を案内する","name":"一時ディレクトリに書き込めないと、copy-failed で失敗し、書き込める場所の指定を案内する","status":"passed","testResultsByEnv":{"default":"578b9f011b45500eb3d173a2dbe061b5"}}

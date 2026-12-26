@@ -1,0 +1,1 @@
+{"id":"6a1664baba0dfc1aa237f9ecffed42a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#cli/dist の bare import が、すべて配布 package.json で宣言されている","name":"cli/dist の bare import が、すべて配布 package.json で宣言されている","status":"passed","testResultsByEnv":{"default":"9f94a18fc4a28c017561f3d34c2ffa87"}}

@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "profile": "sso"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Device authorization started. Open verificationUrlComplete in a browser; no code entry is needed (if you open verificationUrl, enter userCode). After approval, check completion with aws_sso_login_status."
+      },
+      {
+        "type": "text",
+        "text": "{\"verificationUrl\":\"https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc44-eecqY2s3YCNXVUtz-Hit9vY3DPdQoR_BwB-sbEUYcXlw3K3h_jQdHe44AhpWZUQHrXboanU2QapI7E61YDaB2WksgJz7_GqapygZZbITRxJNgm7GEWAC8aurFu2LE3WXb0Szh0niiGmXiUSv4x8abUQSPYn1mg6-jswvAQBmp_EpxLYgYBRO-MGjRgoAxcODWKauimwoZt8sy47fUW_3A6eZ9gf4EEi88fx26Lu7kKoCo5iV7QjfKwEL6Hh51b9u-uCy_rBsMHpukffsD2SBn2OO60_qU7uzPBIZepSmD-j6VRFmD_lUfleqqp8TjnNQ3j_AbUCRnor9aF0OQH-tzPnERuTgsqcFuLEgbKlt-arRnyb4kL3oUzbJS6zkGLb2QJyyFaZ-I&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df\",\"verificationUrlComplete\":\"https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc44-eecqY2s3YCNXVUtz-Hit9vY3DPdQoR_BwB-sbEUYcXlw3K3h_jQdHe44AhpWZUQHrXboanU2QapI7E61YDaB2WksgJz7_GqapygZZbITRxJNgm7GEWAC8aurFu2LE3WXb0Szh0niiGmXiUSv4x8abUQSPYn1mg6-jswvAQBmp_EpxLYgYBRO-MGjRgoAxcODWKauimwoZt8sy47fUW_3A6eZ9gf4EEi88fx26Lu7kKoCo5iV7QjfKwEL6Hh51b9u-uCy_rBsMHpukffsD2SBn2OO60_qU7uzPBIZepSmD-j6VRFmD_lUfleqqp8TjnNQ3j_AbUCRnor9aF0OQH-tzPnERuTgsqcFuLEgbKlt-arRnyb4kL3oUzbJS6zkGLb2QJyyFaZ-I&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df\",\"userCode\":\"NNGD-DJKH\",\"state\":\"pending\",\"profile\":\"sso\"}"
+      }
+    ],
+    "structuredContent": {
+      "verificationUrl": "https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc44-eecqY2s3YCNXVUtz-Hit9vY3DPdQoR_BwB-sbEUYcXlw3K3h_jQdHe44AhpWZUQHrXboanU2QapI7E61YDaB2WksgJz7_GqapygZZbITRxJNgm7GEWAC8aurFu2LE3WXb0Szh0niiGmXiUSv4x8abUQSPYn1mg6-jswvAQBmp_EpxLYgYBRO-MGjRgoAxcODWKauimwoZt8sy47fUW_3A6eZ9gf4EEi88fx26Lu7kKoCo5iV7QjfKwEL6Hh51b9u-uCy_rBsMHpukffsD2SBn2OO60_qU7uzPBIZepSmD-j6VRFmD_lUfleqqp8TjnNQ3j_AbUCRnor9aF0OQH-tzPnERuTgsqcFuLEgbKlt-arRnyb4kL3oUzbJS6zkGLb2QJyyFaZ-I&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df",
+      "verificationUrlComplete": "https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc44-eecqY2s3YCNXVUtz-Hit9vY3DPdQoR_BwB-sbEUYcXlw3K3h_jQdHe44AhpWZUQHrXboanU2QapI7E61YDaB2WksgJz7_GqapygZZbITRxJNgm7GEWAC8aurFu2LE3WXb0Szh0niiGmXiUSv4x8abUQSPYn1mg6-jswvAQBmp_EpxLYgYBRO-MGjRgoAxcODWKauimwoZt8sy47fUW_3A6eZ9gf4EEi88fx26Lu7kKoCo5iV7QjfKwEL6Hh51b9u-uCy_rBsMHpukffsD2SBn2OO60_qU7uzPBIZepSmD-j6VRFmD_lUfleqqp8TjnNQ3j_AbUCRnor9aF0OQH-tzPnERuTgsqcFuLEgbKlt-arRnyb4kL3oUzbJS6zkGLb2QJyyFaZ-I&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df",
+      "userCode": "NNGD-DJKH",
+      "state": "pending",
+      "profile": "sso"
+    }
+  }
+}

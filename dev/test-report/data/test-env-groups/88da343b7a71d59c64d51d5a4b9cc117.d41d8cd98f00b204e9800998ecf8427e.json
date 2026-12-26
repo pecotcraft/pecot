@@ -1,0 +1,1 @@
+{"id":"88da343b7a71d59c64d51d5a4b9cc117.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#project_activate が設定ファイルを作成すると、configPath にその絶対パスを返す","name":"project_activate が設定ファイルを作成すると、configPath にその絶対パスを返す","status":"passed","testResultsByEnv":{"default":"4e24fab6127470e914a3be2701e69c50"}}

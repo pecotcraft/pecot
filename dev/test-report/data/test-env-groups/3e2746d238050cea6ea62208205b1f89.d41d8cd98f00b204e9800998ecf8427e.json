@@ -1,0 +1,1 @@
+{"id":"3e2746d238050cea6ea62208205b1f89.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_root_package_manifest#test_root_has_no_prepare","name":"root の package.json に、prepare スクリプトを定義しない","status":"passed","testResultsByEnv":{"default":"ae0c2e58b776435a3c5228474a5b26a8"}}

@@ -1,0 +1,1 @@
+{"id":"75285358b0358b192d57596dc4dec0e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_tag_prints_ref_and_ignores_files_outside_the_image","name":"tag は、イメージの参照を出力し、イメージに入らないファイルの変更では変わらない","status":"passed","testResultsByEnv":{"default":"d04a56ab8b9ddc7a500df9881e5be6f5"}}

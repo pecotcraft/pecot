@@ -1,0 +1,1 @@
+{"id":"b0b57c1a9bb0c2c76f6f22bd4cf8fe4f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#nodeLinker の行の末尾にコメントがあっても、値だけを返す","name":"nodeLinker の行の末尾にコメントがあっても、値だけを返す","status":"passed","testResultsByEnv":{"default":"3b83388cd61d70e2fb3b11408024e0b4"}}

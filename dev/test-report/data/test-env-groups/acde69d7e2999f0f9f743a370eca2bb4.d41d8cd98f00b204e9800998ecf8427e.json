@@ -1,0 +1,1 @@
+{"id":"acde69d7e2999f0f9f743a370eca2bb4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#catalog だけを指定すると、invalid-input になる","name":"catalog だけを指定すると、invalid-input になる","status":"passed","testResultsByEnv":{"default":"8374cbc06da1d1126d3547f46862b672"}}

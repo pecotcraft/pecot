@@ -1,0 +1,1 @@
+{"id":"7194c415345ef7f1e4b37cd431030afd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が text の出力で、AuthFailure で始まる別のコードを、other と判定する","name":"エラーの形式が text の出力で、AuthFailure で始まる別のコードを、other と判定する","status":"passed","testResultsByEnv":{"default":"f84f752b7a7a04db06c96bc65c34f492"}}

@@ -1,0 +1,1 @@
+{"id":"341901259fe15336a5b1a576fe0320a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_put_then_get_returns_stored_bytes","name":"PUT した内容を GET すると、同じバイト列を返す","status":"passed","testResultsByEnv":{"default":"4e7e53fb12b717ba62b35376275843e7"}}

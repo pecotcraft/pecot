@@ -1,0 +1,1 @@
+{"id":"afd59135a514f7ed76a342a2a669dce0.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_passes_origin_base_to_plans","name":"dependabot-commit.yml は、origin の base ブランチを plan の作成に渡す","status":"passed","testResultsByEnv":{"default":"f47ecbf7f6fbac5da2b60aa1a9fb6273"}}

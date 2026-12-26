@@ -1,0 +1,1 @@
+{"id":"727fb4fcd8cc8f4a2b86e55c3625eff6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#監査記録の状態に応じて、続ける・dry-run だけ続ける・止まる","name":"監査記録の状態に応じて、続ける・dry-run だけ続ける・止まる","status":"passed","testResultsByEnv":{"default":"1b67ba33b329e68d15e47dcae6f4b0ba"}}

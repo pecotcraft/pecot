@@ -1,0 +1,1 @@
+{"id":"5405d9de3d4dbb5a5c33ed5e4f1dc413.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/cancel.test.ts#取り消し済みの呼び出し evidence_create の呼び出しが取り消されていると、ファイルを作成しない","name":"evidence_create の呼び出しが取り消されていると、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"29aec7a13c700e6cdd9f93ab48112917"}}

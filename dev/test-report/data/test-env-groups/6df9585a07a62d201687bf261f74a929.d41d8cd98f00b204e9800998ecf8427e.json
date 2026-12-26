@@ -1,0 +1,1 @@
+{"id":"6df9585a07a62d201687bf261f74a929.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/plugin-validate.feature#claude コマンドが PATH に無いと、検証を省略せずに commit を中止する","name":"claude コマンドが PATH に無いと、検証を省略せずに commit を中止する","status":"passed","testResultsByEnv":{"default":"8a1093e4e6fc1630d4de3485a2593e40"}}

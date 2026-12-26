@@ -1,0 +1,1 @@
+{"id":"2adf46631e18ceb1b2f240864f43bb70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#repos の owner が一致しないと、GitHub App を作成せず invalid-input になる","name":"repos の owner が一致しないと、GitHub App を作成せず invalid-input になる","status":"passed","testResultsByEnv":{"default":"b808ebce924b2dbb7cf6e11884f21a2d"}}

@@ -1,0 +1,1 @@
+{"id":"311a810eaf1eb9a250d4c2d88ed72308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-release-group-changelog.feature#CHANGELOG の末尾が改行でないと、commit を中止する","name":"CHANGELOG の末尾が改行でないと、commit を中止する","status":"passed","testResultsByEnv":{"default":"4c9188079acc3942bcdee245159e1826"}}

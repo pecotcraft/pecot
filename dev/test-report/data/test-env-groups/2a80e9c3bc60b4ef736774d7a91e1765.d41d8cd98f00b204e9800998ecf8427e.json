@@ -1,0 +1,1 @@
+{"id":"2a80e9c3bc60b4ef736774d7a91e1765.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory が Git リポジトリでないと、ツールを実行せず git-unresolved になる","name":"directory が Git リポジトリでないと、ツールを実行せず git-unresolved になる","status":"passed","testResultsByEnv":{"default":"f2754ebcba1814c62985ae2cddb836aa"}}

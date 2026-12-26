@@ -1,0 +1,1 @@
+{"id":"d2fdcf921781af528d932a7bb53dc2f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-handoff.feature#同じリポのブランチの PR をマージすると、handoff の run が pull_request の契機で動き、成功する","name":"同じリポのブランチの PR をマージすると、handoff の run が pull_request の契機で動き、成功する","status":"passed","testResultsByEnv":{"default":"ee2de1b8e0e996405357d88e0104720e"}}

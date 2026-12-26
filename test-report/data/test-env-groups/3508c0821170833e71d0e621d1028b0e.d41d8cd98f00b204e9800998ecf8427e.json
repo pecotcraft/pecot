@@ -1,0 +1,1 @@
+{"id":"3508c0821170833e71d0e621d1028b0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける","name":"自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける","status":"passed","testResultsByEnv":{"default":"d82298715c8e3a68aa7b58f8fe8dfb23"}}

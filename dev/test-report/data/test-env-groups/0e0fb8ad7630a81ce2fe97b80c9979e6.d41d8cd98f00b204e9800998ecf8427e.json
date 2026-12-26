@@ -1,0 +1,1 @@
+{"id":"0e0fb8ad7630a81ce2fe97b80c9979e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#1 枚の本文を変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する","name":"1 枚の本文を変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する","status":"passed","testResultsByEnv":{"default":"26f39c00a4803fd0a938afd28038a4a6"}}

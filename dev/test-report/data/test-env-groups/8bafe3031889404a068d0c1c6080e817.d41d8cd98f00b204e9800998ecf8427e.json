@@ -1,0 +1,1 @@
+{"id":"8bafe3031889404a068d0c1c6080e817.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#OS か CPU を限定する依存があると、依存を同梱せず、exit 1 で終了する","name":"OS か CPU を限定する依存があると、依存を同梱せず、exit 1 で終了する","status":"passed","testResultsByEnv":{"default":"656602124fe69a2a5b527ee7d3eb588e"}}

@@ -1,0 +1,1 @@
+{"id":"85716872c28e3484609e9955ba21fe17.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#userLines 囲みの外の行と、同梱のワークフローと同じ行は返さない","name":"囲みの外の行と、同梱のワークフローと同じ行は返さない","status":"passed","testResultsByEnv":{"default":"14291444d5b61966c07a36ee9248a62e"}}

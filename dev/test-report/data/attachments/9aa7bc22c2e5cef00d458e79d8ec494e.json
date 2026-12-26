@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml; close every quote, and enclose a value that contains \": \" in quotes)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.theme.error\",\"kind\":\"invalid-reference\",\"detail\":\"cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml; close every quote, and enclose a value that contains \\\": \\\" in quotes)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.theme.error",
+    "kind": "invalid-reference",
+    "detail": "cannot read the layout reference yaml /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml: Nested mappings are not allowed in compact mappings at line 2, column 14 (fix: correct /home/vscode/.cache/pecot/scenario-runs/20261226T174922-e7e0c464/work/talk/references/sales.yaml; close every quote, and enclose a value that contains \": \" in quotes)"
+  },
+  "isError": true
+}

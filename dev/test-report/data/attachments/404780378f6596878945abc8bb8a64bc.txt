@@ -1,0 +1,1 @@
+error: delete には pecotcraft/pecot-ci-tmp-<名前> を渡す: pecotcraft/pecot

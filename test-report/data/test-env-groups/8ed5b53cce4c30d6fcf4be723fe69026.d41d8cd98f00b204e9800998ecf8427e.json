@@ -1,0 +1,1 @@
+{"id":"8ed5b53cce4c30d6fcf4be723fe69026.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfState 待ちを始める前に merge queue から外れていた と、待ちを終える語を undefined にする","name":"待ちを始める前に merge queue から外れていた と、待ちを終える語を undefined にする","status":"passed","testResultsByEnv":{"default":"5ba14df357abfb7a10e96a2b74f7ee95"}}

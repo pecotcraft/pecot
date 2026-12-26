@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "issue: #7 is blocked by #5 (closed without merge: #5)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"issue\",\"code\":\"prerequisite-open\",\"message\":\"#7 is blocked by #5 (closed without merge: #5)\\n- #5: closed without merge\\nto remove the prerequisite: issue_dependency_write with method: \\\"remove\\\", owner: \\\"acme\\\", repo: \\\"demo\\\", issue_number: 7, type: \\\"blocked_by\\\", related_owner: \\\"acme\\\", related_repo: \\\"demo\\\", related_issue_number: 5\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "issue",
+        "code": "prerequisite-open",
+        "message": "#7 is blocked by #5 (closed without merge: #5)\n- #5: closed without merge\nto remove the prerequisite: issue_dependency_write with method: \"remove\", owner: \"acme\", repo: \"demo\", issue_number: 7, type: \"blocked_by\", related_owner: \"acme\", related_repo: \"demo\", related_issue_number: 5"
+      }
+    ]
+  }
+}

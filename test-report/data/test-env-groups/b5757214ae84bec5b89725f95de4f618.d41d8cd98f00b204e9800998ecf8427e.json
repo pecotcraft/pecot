@@ -1,0 +1,1 @@
+{"id":"b5757214ae84bec5b89725f95de4f618.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-project/tests/fs.test.ts#replaceProjectDirectory 新しいプロジェクトの移動に失敗すると、既存のプロジェクトを元の場所に戻す","name":"新しいプロジェクトの移動に失敗すると、既存のプロジェクトを元の場所に戻す","status":"passed","testResultsByEnv":{"default":"49abb78d9906d4d5e5824018e5848a26"}}

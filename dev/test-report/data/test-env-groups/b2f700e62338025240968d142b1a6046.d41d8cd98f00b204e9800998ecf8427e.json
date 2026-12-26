@@ -1,0 +1,1 @@
+{"id":"b2f700e62338025240968d142b1a6046.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#gitRunnerFor と resolveRepository origin があるリポジトリでは、現在のリポジトリとして origin を解決する","name":"origin があるリポジトリでは、現在のリポジトリとして origin を解決する","status":"passed","testResultsByEnv":{"default":"e2f192cbc9afb5eb69efefc0b857ebab"}}

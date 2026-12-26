@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote SVG to /tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.svg (PDF: /tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.pdf)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.done\",\"file\":\"/tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.svg\",\"icons\":0,\"pdf\":\"/tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.pdf\",\"pdfFailed\":false}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.done",
+    "file": "/tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.svg",
+    "icons": 0,
+    "pdf": "/tmp/pecotv-test-e2e-Pb2Jse/export-ok/diagram.drawio.pdf",
+    "pdfFailed": false
+  }
+}

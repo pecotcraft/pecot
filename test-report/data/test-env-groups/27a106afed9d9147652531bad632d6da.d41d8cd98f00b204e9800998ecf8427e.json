@@ -1,0 +1,1 @@
+{"id":"27a106afed9d9147652531bad632d6da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/arguments.test.ts#validateInput shorthand の項目が = を許可するときは、= を受け付け、, { } を拒否する","name":"shorthand の項目が = を許可するときは、= を受け付け、, { } を拒否する","status":"passed","testResultsByEnv":{"default":"ede99ba2a49c29d3b556ccd94bef64cb"}}

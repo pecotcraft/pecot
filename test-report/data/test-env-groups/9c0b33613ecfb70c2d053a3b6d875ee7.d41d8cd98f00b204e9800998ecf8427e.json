@@ -1,0 +1,1 @@
+{"id":"9c0b33613ecfb70c2d053a3b6d875ee7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#配布ツリーが MCP サーバの起動と実行時に読むファイルをすべて同梱する","name":"配布ツリーが MCP サーバの起動と実行時に読むファイルをすべて同梱する","status":"passed","testResultsByEnv":{"default":"aa198bf1e6ca0cfe4eb0e718654a6c42"}}

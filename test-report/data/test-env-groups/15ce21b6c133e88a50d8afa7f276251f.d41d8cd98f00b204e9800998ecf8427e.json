@@ -1,0 +1,1 @@
+{"id":"15ce21b6c133e88a50d8afa7f276251f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#outcomeOfChecks PR が open のままでコンフリクトも無いと、待ちを終える語を決めない","name":"PR が open のままでコンフリクトも無いと、待ちを終える語を決めない","status":"passed","testResultsByEnv":{"default":"52a32934ec347a64dcdffdf9ed4e8c5f"}}

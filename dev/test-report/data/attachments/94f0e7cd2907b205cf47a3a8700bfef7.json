@@ -1,0 +1,69 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "## Board status"
+    },
+    {
+      "type": "text",
+      "text": "{\"board\":{\"items\":[{\"id\":1007,\"workflow\":\"Blocked\",\"lane\":null,\"title\":\"Item 7\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":7,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/7\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":{\"kind\":\"startable\",\"stackOn\":null,\"reason\":null,\"text\":\"startable\"}},{\"id\":1008,\"workflow\":\"Ready\",\"lane\":null,\"title\":\"Item 8\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":8,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/8\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":{\"kind\":\"blocked\",\"stackOn\":null,\"reason\":\"not-in-review\",\"text\":\"blocked by #5 (not in review: #5 (not started))\"}}]},\"lanes\":[],\"mismatches\":2,\"warnings\":[\"2 Ready or Blocked Issues may be in a column or Status that does not match its judgment; start the pecot-board-sync workflow with actions_run_trigger (method run_workflow, workflow_id pecot-board-sync.yml) to fix\"]}"
+    }
+  ],
+  "structuredContent": {
+    "board": {
+      "items": [
+        {
+          "id": 1007,
+          "workflow": "Blocked",
+          "lane": null,
+          "title": "Item 7",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 7,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/7",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": {
+            "kind": "startable",
+            "stackOn": null,
+            "reason": null,
+            "text": "startable"
+          }
+        },
+        {
+          "id": 1008,
+          "workflow": "Ready",
+          "lane": null,
+          "title": "Item 8",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 8,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/8",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": {
+            "kind": "blocked",
+            "stackOn": null,
+            "reason": "not-in-review",
+            "text": "blocked by #5 (not in review: #5 (not started))"
+          }
+        }
+      ]
+    },
+    "lanes": [],
+    "mismatches": 2,
+    "warnings": [
+      "2 Ready or Blocked Issues may be in a column or Status that does not match its judgment; start the pecot-board-sync workflow with actions_run_trigger (method run_workflow, workflow_id pecot-board-sync.yml) to fix"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+モード: 積（PR: nx affected --base=46106f01e17cb4eb9f5eb95ebbf903c3750c0302 --head=b052ec957f2db945804cce48fc2011482e73cbb8 / main: 46106f01e17cb4eb9f5eb95ebbf903c3750c0302..46106f01e17cb4eb9f5eb95ebbf903c3750c0302）
+PR の変更のテストスイート: p:test,q:test-hooks
+main の変更のテストスイート: なし
+積: なし

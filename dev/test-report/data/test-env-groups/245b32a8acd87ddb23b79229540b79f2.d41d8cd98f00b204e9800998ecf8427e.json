@@ -1,0 +1,1 @@
+{"id":"245b32a8acd87ddb23b79229540b79f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource 期限までの残りが 31 分 のときに呼び出すと、前のトークンを使い回す","name":"期限までの残りが 31 分 のときに呼び出すと、前のトークンを使い回す","status":"passed","testResultsByEnv":{"default":"40e58c90006f47b903803f14cab16a30"}}

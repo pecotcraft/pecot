@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "s3_uri": "s3://example-bucket/none/"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"lines\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "lines": []
+    }
+  }
+}

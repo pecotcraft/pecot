@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "invalid"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ec2_describe_instances failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"{\\n    \\\"Code\\\": \\\"AuthFailure\\\",\\n    \\\"Message\\\": \\\"AWS was not able to validate the provided access credentials\\\"\\n}\\n\",\"kind\":\"auth-invalid\",\"detail\":\"aws_ec2_describe_instances failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "{\n    \"Code\": \"AuthFailure\",\n    \"Message\": \"AWS was not able to validate the provided access credentials\"\n}\n",
+      "kind": "auth-invalid",
+      "detail": "aws_ec2_describe_instances failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+    },
+    "isError": true
+  }
+}

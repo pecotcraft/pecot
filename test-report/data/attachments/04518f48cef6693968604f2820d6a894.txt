@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-fnDedR/entry/entry.sh: line 2: /tmp/pecot-hooks-fnDedR/scripts/no_perm.sh: Permission denied

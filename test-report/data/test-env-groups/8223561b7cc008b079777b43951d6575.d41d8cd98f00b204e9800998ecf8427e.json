@@ -1,0 +1,1 @@
+{"id":"8223561b7cc008b079777b43951d6575.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子の PR のマージ先が親のブランチのままだと、マージ先を開発ブランチに変更するように案内する","name":"子の PR のマージ先が親のブランチのままだと、マージ先を開発ブランチに変更するように案内する","status":"passed","testResultsByEnv":{"default":"a27590f0e712a061e1406350d63bda62"}}

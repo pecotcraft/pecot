@@ -1,0 +1,1 @@
+{"id":"e8450a1a3859887fcc458f22ca6b2e9e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-engines-node-drift.feature#pecot-visual 以外の `package.json` の値が異なっても、commit を中止する","name":"pecot-visual 以外の `package.json` の値が異なっても、commit を中止する","status":"passed","testResultsByEnv":{"default":"68b1f78a0e6508a621839590e8989eb6"}}

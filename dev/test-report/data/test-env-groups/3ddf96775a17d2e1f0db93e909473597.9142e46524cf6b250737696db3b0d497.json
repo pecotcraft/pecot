@@ -1,0 +1,1 @@
+{"id":"3ddf96775a17d2e1f0db93e909473597.9142e46524cf6b250737696db3b0d497","fullName":"libs.ci.tests.test_bats_report#test_given_step_rejects_bad_value","name":"given_step に 2 つ の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"86a3f02239b27cb3f09ec48785527b8f"}}

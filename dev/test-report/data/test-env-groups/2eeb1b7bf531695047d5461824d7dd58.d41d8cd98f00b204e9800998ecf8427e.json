@@ -1,0 +1,1 @@
+{"id":"2eeb1b7bf531695047d5461824d7dd58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_page.feature#同じ名前のページが存在すると、ページを変更せずに file-exists のエラーを返す","name":"同じ名前のページが存在すると、ページを変更せずに file-exists のエラーを返す","status":"passed","testResultsByEnv":{"default":"37cd28c38f2660bf50e0b2e891fb1b74"}}

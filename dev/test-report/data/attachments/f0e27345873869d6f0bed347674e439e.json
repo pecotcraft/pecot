@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: eslint not run: /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk/pages/cover.md\\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk to relink\\n  No eslint result exists for this file, so violations have not been detected.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: eslint not run: /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk/pages/cover.md\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174345-ece33c1a/work/talk to relink\n  No eslint result exists for this file, so violations have not been detected."
+    }
+  }
+}

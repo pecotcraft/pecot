@@ -1,0 +1,1 @@
+{"id":"071c211ce73542326194d072c4ba45de.901917bacf313196ee3d30194543cc5c","fullName":"libs.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-workflow:build-cli は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"0413ea9394d1206325070f787939bf2d"}}

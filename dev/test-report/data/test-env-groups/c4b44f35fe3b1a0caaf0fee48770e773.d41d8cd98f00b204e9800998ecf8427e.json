@@ -1,0 +1,1 @@
+{"id":"c4b44f35fe3b1a0caaf0fee48770e773.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#コンフリクトの後に continue で開発ブランチへのスタックし直しを完了したときも、relink を返す","name":"コンフリクトの後に continue で開発ブランチへのスタックし直しを完了したときも、relink を返す","status":"passed","testResultsByEnv":{"default":"92752abe6d13383722ad16c7b4242461"}}

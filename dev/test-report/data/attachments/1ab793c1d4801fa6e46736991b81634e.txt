@@ -1,0 +1,73 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3649, socket: /tmp/.nx/1000/sockets/efd5f7d1/p3624-0-e90e6ae1.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3650, socket: /tmp/.nx/1000/sockets/efd5f7d1/p3624-1-33798223.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3656, socket: /tmp/.nx/1000/sockets/efd5f7d1/p3624-2-d8718488.sock)
+(node:3624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3649) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3649) listening on /tmp/.nx/1000/sockets/efd5f7d1/p3624-0-e90e6ae1.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3649)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3649) connected
+(node:3656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3656) listening on /tmp/.nx/1000/sockets/efd5f7d1/p3624-2-d8718488.sock
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 3649) loaded successfully
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3656)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3656) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 3656) loaded successfully
+(node:3650) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3650) listening on /tmp/.nx/1000/sockets/efd5f7d1/p3624-1-33798223.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3650)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3650) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 3650) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+ NX   Executing release group pre-version command for "pecot-tools"
+
+Executing the following pre-version command:
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-tools
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:42395)
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 1 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:42395
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 1 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:42395
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+==> 監査 pass（high 以上なし）
+
+ NX   Running release version for project: pecot-tools
+
+pecot-tools 📄 Resolved the current version as 6.0.0 from manifest: plugins/pecot-tools/.claude-plugin/plugin.json
+pecot-tools ❓ Applied semver relative bump "patch", read from version plan .nx/version-plans/release.md, to get new version 6.0.1
+pecot-tools Updated plugins/pecot-tools/.claude-plugin/plugin.json to 6.0.1
+pecot-tools Updated plugins/pecot-tools/.mcp.json to 6.0.1
+
+ NX   Running release version for project: pecot-coordinator
+
+pecot-coordinator 📄 Resolved the current version as 0.6.0 from manifest: plugins/pecot-coordinator/.claude-plugin/plugin.json
+pecot-coordinator 🚫 No changes were detected within version plans
+
+UPDATE plugins/pecot-tools/.claude-plugin/plugin.json
+
+    "name": "pecot-t",
+-   "version": "6.0.0",
++   "version": "6.0.1",
+    "description": "pecot-t（pecot-tools）— 許可リストで限定した CLI コマンドを MCP ツールとして提供するプラグイン",
+
+UPDATE plugins/pecot-tools/.mcp.json
+
+          "-y",
+-         "@pecot/tools-mcp@6.0.0"
++         "@pecot/tools-mcp@6.0.1"
+        ]
+
+
+ NX   Staging changed files with git
+
+Staging files in git with the following command:
+git add plugins/pecot-tools/.claude-plugin/plugin.json plugins/pecot-tools/.mcp.json

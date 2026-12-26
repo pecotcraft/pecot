@@ -1,0 +1,1 @@
+{"id":"c5b162d028890709834e206c16b4b2b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#タグの形式が <名前>/v<バージョン> のものは、その形式のタグだけから選択する","name":"タグの形式が <名前>/v<バージョン> のものは、その形式のタグだけから選択する","status":"passed","testResultsByEnv":{"default":"ef76ccecfb03c2c2affb57a10bb11aeb"}}

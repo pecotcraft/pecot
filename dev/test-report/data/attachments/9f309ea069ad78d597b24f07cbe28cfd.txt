@@ -1,0 +1,1 @@
+ERROR: PECOT_TEST_SHARD を <i>/<n>（n は 2 以上、i は 1 から n）の形にしてください: 1/1

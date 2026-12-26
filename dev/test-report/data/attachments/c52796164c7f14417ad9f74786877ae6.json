@@ -1,0 +1,55 @@
+{
+  "arguments": {
+    "query_execution_id": "911f6802-876b-4030-bd13-27f4b8a2f721",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_results succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"ResultSet\":{\"Rows\":[{\"Data\":[{\"VarCharValue\":\"_col0\"}]},{\"Data\":[{\"VarCharValue\":\"1\"}]}],\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CatalogName\":\"hive\",\"SchemaName\":\"\",\"TableName\":\"\",\"Name\":\"_col0\",\"Label\":\"_col0\",\"Type\":\"integer\",\"Precision\":10,\"Scale\":0,\"Nullable\":\"UNKNOWN\",\"CaseSensitive\":false}]}},\"UpdateCount\":0}"
+      }
+    ],
+    "structuredContent": {
+      "ResultSet": {
+        "Rows": [
+          {
+            "Data": [
+              {
+                "VarCharValue": "_col0"
+              }
+            ]
+          },
+          {
+            "Data": [
+              {
+                "VarCharValue": "1"
+              }
+            ]
+          }
+        ],
+        "ResultSetMetadata": {
+          "ColumnInfo": [
+            {
+              "CatalogName": "hive",
+              "SchemaName": "",
+              "TableName": "",
+              "Name": "_col0",
+              "Label": "_col0",
+              "Type": "integer",
+              "Precision": 10,
+              "Scale": 0,
+              "Nullable": "UNKNOWN",
+              "CaseSensitive": false
+            }
+          ]
+        }
+      },
+      "UpdateCount": 0
+    }
+  }
+}

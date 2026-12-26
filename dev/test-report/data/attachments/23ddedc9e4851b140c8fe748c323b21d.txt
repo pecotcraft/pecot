@@ -1,0 +1,8 @@
+==> @pecot/workflow-mcp 配布ツリーを構築 (version=1.2.3 / dry-run=false)
+specifier 書き換え: 78 ファイル
+manifest 生成: @pecot/workflow-mcp@1.2.3 / deps 6 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+==> 配布ツリーの指紋: 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff / 配布 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0）。
+       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、
+       pnpm exec nx release publish を再実行してください。

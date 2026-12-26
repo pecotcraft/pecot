@@ -1,0 +1,1 @@
+{"id":"d2ad95a349ac9402b6c3c1f820887e90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles 上限を渡したケースは、prompt.md の max_turns と timeout_seconds にその値を書く","name":"上限を渡したケースは、prompt.md の max_turns と timeout_seconds にその値を書く","status":"passed","testResultsByEnv":{"default":"3b4daa83183dd369d12cb083892b5b90"}}

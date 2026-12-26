@@ -1,0 +1,1 @@
+{"id":"1413be4f684c02c55da7bac33c91995c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-commit-text.feature#助詞「も」を 2 回使用した文があると、commit を中止する","name":"助詞「も」を 2 回使用した文があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"c39ea5db66c69621a78f4f25642dab70"}}

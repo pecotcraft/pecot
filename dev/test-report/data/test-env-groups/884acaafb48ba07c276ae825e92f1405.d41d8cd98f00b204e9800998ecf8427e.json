@@ -1,0 +1,1 @@
+{"id":"884acaafb48ba07c276ae825e92f1405.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/github-ops.feature#GitHub がインストールの取得の要求に毎回エラーを返す場合は、名前の一覧を取得せずに、secret と variable の登録の有無を返す","name":"GitHub がインストールの取得の要求に毎回エラーを返す場合は、名前の一覧を取得せずに、secret と variable の登録の有無を返す","status":"passed","testResultsByEnv":{"default":"c523ce09e1bb5b7c757380f144bcf8bc"}}

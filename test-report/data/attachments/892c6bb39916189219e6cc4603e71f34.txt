@@ -1,0 +1,41 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2935, socket: /tmp/.nx/1000/sockets/37669372/p2911-0-17842d3b.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2936, socket: /tmp/.nx/1000/sockets/37669372/p2911-1-44bf196a.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2942, socket: /tmp/.nx/1000/sockets/37669372/p2911-2-37c48406.sock)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2935) listening on /tmp/.nx/1000/sockets/37669372/p2911-0-17842d3b.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2935)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2935) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2942) listening on /tmp/.nx/1000/sockets/37669372/p2911-2-37c48406.sock
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2935) loaded successfully
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2942)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2942) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2942) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2936) listening on /tmp/.nx/1000/sockets/37669372/p2911-1-44bf196a.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2936)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2936) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2936) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+[7m[1m[90m NX [39m[22m[27m  Executing release group pre-version command for "pecot-workflow"
+
+Executing the following pre-version command:
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:39545)
+配布ツリー: 43 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0
+registry http://127.0.0.1:39545
+配布ツリー: 43 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0
+registry http://127.0.0.1:39545
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+ERROR: 配布ツリー: high 以上の脆弱なパッケージ 1 件
+  @modelcontextprotocol/server (high)
+    - Vulnerability in @modelcontextprotocol/server https://github.com/advisories/GHSA-p6mc-m468-83gw
+
+[7m[1m[31m NX [39m[22m[27m  [31mThe pre-version command failed. See the full output above.[39m
+
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+Error: Command failed: bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+

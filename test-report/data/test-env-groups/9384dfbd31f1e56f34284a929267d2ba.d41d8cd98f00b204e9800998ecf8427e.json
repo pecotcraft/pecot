@@ -1,0 +1,1 @@
+{"id":"9384dfbd31f1e56f34284a929267d2ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-runtime-environment.feature#awscli の版が 2.15.0 だと、aws sso login を起動せずに、awscli-missing になる","name":"awscli の版が 2.15.0 だと、aws sso login を起動せずに、awscli-missing になる","status":"passed","testResultsByEnv":{"default":"8a0b458edca4aa0bae7507c40f63d9f2"}}

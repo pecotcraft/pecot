@@ -1,0 +1,1 @@
+{"id":"f4f91869b062a55197c7741b6e228a50.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_local_counts_a_lane_without_result_files_as_missing","name":"`--local` で結果のファイルが存在しないテストスイートは、不足として扱う","status":"passed","testResultsByEnv":{"default":"c89f704b4d35d172c03f01256f552aef"}}

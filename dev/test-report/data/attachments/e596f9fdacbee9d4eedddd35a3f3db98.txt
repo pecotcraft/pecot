@@ -1,0 +1,7 @@
+{
+  "hookSpecificOutput": {
+    "additionalContext": "plain context",
+    "sessionTitle": "last",
+    "hookEventName": "SessionStart"
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"c537fae6741a27748a232ede63f246f7.3372fae03f596cea8f70b9ed02e61aa1","fullName":"libs.ci.tests.test_report_workflow#test_pack_report_leaves_history_out_of_the_tree","name":"側が release のとき、レポートを梱包し、履歴は tar に含めない","status":"passed","testResultsByEnv":{"default":"069f45dcfcbf56a21c78a56435764302"}}

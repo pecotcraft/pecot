@@ -1,0 +1,1 @@
+{"id":"b7d34d177c7b6206c6f212778d4c55be.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_links_node24_commands_into_node22_bin","name":"node22 と node24 があると、node22 の bin に node24 のコマンドを絶対パスのリンクで置く","status":"passed","testResultsByEnv":{"default":"61c2aa23cf544b96cf9cb6347ac68de1"}}

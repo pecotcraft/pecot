@@ -1,0 +1,1 @@
+{"id":"a17a28d8c6015a567c7c8a08c677e834.93254117a68b5d9e05556ae92058bf7a","fullName":"libs.ci.tests.test_pages_provenance#test_report_head_not_ancestor_of_main_is_dropped","name":"レポートの workflow_dispatch の run は、head が main の祖先でないと破棄する","status":"passed","testResultsByEnv":{"default":"8fbc4c0f211175fd5fba43e5c615be67"}}

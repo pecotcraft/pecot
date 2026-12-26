@@ -1,0 +1,1 @@
+{"id":"c0477d983a4f97af5456c01a05bb34bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/readiness-reads.test.ts#judgeFromReads 本文の Waits for merge の節が無い 場合は、前提の種類を stack にする","name":"本文の Waits for merge の節が無い 場合は、前提の種類を stack にする","status":"passed","testResultsByEnv":{"default":"35717748e5af384ccf0431b96a86fe19"}}

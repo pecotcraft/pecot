@@ -1,0 +1,1 @@
+{"id":"996c411b9c19aeaee9b18ebf5c608c51.81cd99f90be901bfd5e2974fe0b07e5a","fullName":"libs.ci.tests.test_report_workflow#test_side_decides_side_and_site_url","name":"workflow_dispatch で側の入力が release のとき、側を release に、サイトの URL を https://pecotcraft.github.io/pecot/ に決める","status":"passed","testResultsByEnv":{"default":"d062e0b99063291903b34f8fd2b2e91c"}}

@@ -1,0 +1,1 @@
+{"id":"6b1b091814ebf0a010f60d85fe5353ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#モデルの認証の設定が無いリポジトリでも、link-branch は成功する","name":"モデルの認証の設定が無いリポジトリでも、link-branch は成功する","status":"passed","testResultsByEnv":{"default":"ee25d4de258188f3a93ef1bf9995b4b6"}}

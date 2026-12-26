@@ -1,0 +1,1 @@
+{"id":"39dc15aa31861057fc2400cffb0a6433.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_real_allure_reads_the_steps","name":"実際の Allure で結果を読み込むと、Given・When・Then の step と状態がレポートに含まれる","status":"passed","testResultsByEnv":{"default":"427af14b2f6ba705554faa84971daa3a"}}

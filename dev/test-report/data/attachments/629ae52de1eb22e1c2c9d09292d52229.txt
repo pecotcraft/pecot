@@ -1,0 +1,2 @@
+main の .github/workflows/extra.yml を消す
+main の .github/workflows/pecot-review.yml を戻す

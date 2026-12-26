@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.8dc9c3b4dda825c462d6087d57744493","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".pre-commit-config.yaml を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"ef9498b5c37bc6c8f5ff421e8d0867dc"}}

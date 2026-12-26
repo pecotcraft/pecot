@@ -1,0 +1,1 @@
+{"id":"c50e73d610254d3093136b843ba0fc26.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#--out-dir が消してはいけない場所を指すと、消さずに拒否する","name":"--out-dir が消してはいけない場所を指すと、消さずに拒否する","status":"passed","testResultsByEnv":{"default":"cbf2e8d9ac093962558cb049cc60dd8f"}}

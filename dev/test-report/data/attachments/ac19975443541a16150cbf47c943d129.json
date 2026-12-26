@@ -1,0 +1,29 @@
+{
+  "arguments": {
+    "log_group_name": "/aws/lambda/order-notifier"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_streams succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"logStreams\":[{\"logStreamName\":\"stream-a\",\"lastEventTimestamp\":1756684800000},{\"logStreamName\":\"stream-b\",\"lastEventTimestamp\":1756684801000}]}"
+      }
+    ],
+    "structuredContent": {
+      "logStreams": [
+        {
+          "logStreamName": "stream-a",
+          "lastEventTimestamp": 1756684800000
+        },
+        {
+          "logStreamName": "stream-b",
+          "lastEventTimestamp": 1756684801000
+        }
+      ]
+    }
+  }
+}

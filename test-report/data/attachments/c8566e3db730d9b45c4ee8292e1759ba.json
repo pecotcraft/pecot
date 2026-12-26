@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot run drawio_export: OS libraries required to launch Chromium are missing (libatk-1.0.so.0); installing them needs administrator rights, so ask the user to run this command, then run again: sudo apt-get update && sudo apt-get install -y --no-install-recommends libatk1.0-0t64"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"chromium.unavailable\",\"expectedAt\":\"/doubled/ms-playwright\",\"kind\":\"chromium-host-deps-missing\",\"detail\":\"cannot run drawio_export: OS libraries required to launch Chromium are missing (libatk-1.0.so.0); installing them needs administrator rights, so ask the user to run this command, then run again: sudo apt-get update && sudo apt-get install -y --no-install-recommends libatk1.0-0t64\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "chromium.unavailable",
+    "expectedAt": "/doubled/ms-playwright",
+    "kind": "chromium-host-deps-missing",
+    "detail": "cannot run drawio_export: OS libraries required to launch Chromium are missing (libatk-1.0.so.0); installing them needs administrator rights, so ask the user to run this command, then run again: sudo apt-get update && sudo apt-get install -y --no-install-recommends libatk1.0-0t64"
+  },
+  "isError": true
+}

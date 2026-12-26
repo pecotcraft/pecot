@@ -1,0 +1,141 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_theme: slidev-theme-pecotv-test-declared (8 layouts)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.theme.done\",\"theme\":{\"name\":\"slidev-theme-pecotv-test-declared\",\"spec\":\"file:../theme\",\"declared\":true,\"directory\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174916-00616b19/work/talk/node_modules/slidev-theme-pecotv-test-declared\",\"linked\":true},\"declaration\":{\"schema\":1,\"slide\":{\"width\":960,\"height\":540},\"fonts\":{\"body\":[\"Test Sans\"],\"heading\":[\"Test Sans\"],\"eastAsian\":\"Test Sans JP\"},\"fontSizes\":{\"heading\":18,\"headingSm\":15,\"body\":14,\"bodySm\":11,\"label\":10},\"pptx\":{\"eastAsianFont\":\"Test Sans JP\",\"linkColor\":\"0A7F3F\"},\"lint\":{\"rules\":{\"slidev-pages-lint/no-unknown-props\":\"error\",\"slidev-pages-lint/no-missing-page\":\"error\",\"text-constraints/max-chars\":\"error\"}},\"layouts\":{\"references\":\"references\"},\"drawio\":{\"panels\":{\"panel\":{\"width\":400,\"height\":300}},\"markerLayouts\":[\"marked\"]}},\"layouts\":[{\"layout\":\"cover\",\"description\":\"資料の表紙。タイトルと副題だけを置く。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"cover.yaml\"},{\"layout\":\"end\",\"description\":\"資料の最後に置く。結びの言葉だけを置く。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"end.yaml\"},{\"layout\":\"link\",\"description\":\"見出しと、リンク付きのカードを縦に並べる。参考資料や関連 URL をまとめる場面に使う。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"link.yaml\"},{\"layout\":\"plain\",\"description\":\"利用者が記述した、文章だけのページの説明\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"plain.yaml\"},{\"layout\":\"section\",\"description\":\"章の区切りに置く。見出しと一言の説明に、装飾の線を添える。\",\"category\":\"text\",\"deprecated\":false,\"filename\":\"section.yaml\"},{\"layout\":\"marked\",\"description\":\"見出しと印のセルを置く枠を持つレイアウト。図に印を付ける場面に使う。\",\"category\":\"figure\",\"deprecated\":false,\"filename\":\"marked.yaml\"},{\"layout\":\"panel\",\"description\":\"見出しと画像の枠を置くレイアウト。図を 1 つ見せる場面に使う。\",\"category\":\"figure\",\"deprecated\":false,\"filename\":\"panel.yaml\"},{\"layout\":\"legacy-panel\",\"description\":\"【非推奨】品質が水準に達していないため選ばない、見出しだけの枠。\",\"category\":\"figure\",\"deprecated\":true,\"filename\":\"legacy-panel.yaml\"}],\"categories\":[{\"id\":\"text\",\"label\":\"文章\",\"question\":\"文章で見せる\"},{\"id\":\"figure\",\"label\":\"図\",\"question\":\"図で見せる\"}],\"warnings\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.theme.done",
+    "theme": {
+      "name": "slidev-theme-pecotv-test-declared",
+      "spec": "file:../theme",
+      "declared": true,
+      "directory": "/home/vscode/.cache/pecot/scenario-runs/20261226T174916-00616b19/work/talk/node_modules/slidev-theme-pecotv-test-declared",
+      "linked": true
+    },
+    "declaration": {
+      "schema": 1,
+      "slide": {
+        "width": 960,
+        "height": 540
+      },
+      "fonts": {
+        "body": [
+          "Test Sans"
+        ],
+        "heading": [
+          "Test Sans"
+        ],
+        "eastAsian": "Test Sans JP"
+      },
+      "fontSizes": {
+        "heading": 18,
+        "headingSm": 15,
+        "body": 14,
+        "bodySm": 11,
+        "label": 10
+      },
+      "pptx": {
+        "eastAsianFont": "Test Sans JP",
+        "linkColor": "0A7F3F"
+      },
+      "lint": {
+        "rules": {
+          "slidev-pages-lint/no-unknown-props": "error",
+          "slidev-pages-lint/no-missing-page": "error",
+          "text-constraints/max-chars": "error"
+        }
+      },
+      "layouts": {
+        "references": "references"
+      },
+      "drawio": {
+        "panels": {
+          "panel": {
+            "width": 400,
+            "height": 300
+          }
+        },
+        "markerLayouts": [
+          "marked"
+        ]
+      }
+    },
+    "layouts": [
+      {
+        "layout": "cover",
+        "description": "資料の表紙。タイトルと副題だけを置く。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "cover.yaml"
+      },
+      {
+        "layout": "end",
+        "description": "資料の最後に置く。結びの言葉だけを置く。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "end.yaml"
+      },
+      {
+        "layout": "link",
+        "description": "見出しと、リンク付きのカードを縦に並べる。参考資料や関連 URL をまとめる場面に使う。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "link.yaml"
+      },
+      {
+        "layout": "plain",
+        "description": "利用者が記述した、文章だけのページの説明",
+        "category": "text",
+        "deprecated": false,
+        "filename": "plain.yaml"
+      },
+      {
+        "layout": "section",
+        "description": "章の区切りに置く。見出しと一言の説明に、装飾の線を添える。",
+        "category": "text",
+        "deprecated": false,
+        "filename": "section.yaml"
+      },
+      {
+        "layout": "marked",
+        "description": "見出しと印のセルを置く枠を持つレイアウト。図に印を付ける場面に使う。",
+        "category": "figure",
+        "deprecated": false,
+        "filename": "marked.yaml"
+      },
+      {
+        "layout": "panel",
+        "description": "見出しと画像の枠を置くレイアウト。図を 1 つ見せる場面に使う。",
+        "category": "figure",
+        "deprecated": false,
+        "filename": "panel.yaml"
+      },
+      {
+        "layout": "legacy-panel",
+        "description": "【非推奨】品質が水準に達していないため選ばない、見出しだけの枠。",
+        "category": "figure",
+        "deprecated": true,
+        "filename": "legacy-panel.yaml"
+      }
+    ],
+    "categories": [
+      {
+        "id": "text",
+        "label": "文章",
+        "question": "文章で見せる"
+      },
+      {
+        "id": "figure",
+        "label": "図",
+        "question": "図で見せる"
+      }
+    ],
+    "warnings": []
+  }
+}

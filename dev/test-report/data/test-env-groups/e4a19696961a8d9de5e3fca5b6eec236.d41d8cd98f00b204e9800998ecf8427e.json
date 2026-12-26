@@ -1,0 +1,1 @@
+{"id":"e4a19696961a8d9de5e3fca5b6eec236.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/publish-npm.feature#main に pecot-tools の変更が push されると、pecot-tools の開発版だけを `next` で公開する","name":"main に pecot-tools の変更が push されると、pecot-tools の開発版だけを `next` で公開する","status":"passed","testResultsByEnv":{"default":"0053b5216e715a4955d41ff1d36aade8"}}

@@ -1,0 +1,1 @@
+{"id":"b6dd971456d2c8efece33accd2b468c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_permissions_are_limited_per_job","name":"test-report の権限は、contents と actions の読み取りと、テスト環境と履歴の job の id-token に限る","status":"passed","testResultsByEnv":{"default":"78b0f976dcd9efe3360f17d61a3bc88f"}}

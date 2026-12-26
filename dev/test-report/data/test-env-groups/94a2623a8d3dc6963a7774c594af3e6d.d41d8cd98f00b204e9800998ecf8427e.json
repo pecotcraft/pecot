@@ -1,0 +1,1 @@
+{"id":"94a2623a8d3dc6963a7774c594af3e6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/sync-template-pins.feature#1 つのワークフローで同じ action のバージョンが 2 つあると、失敗する","name":"1 つのワークフローで同じ action のバージョンが 2 つあると、失敗する","status":"passed","testResultsByEnv":{"default":"778e89385b2c847f29ab6fbd26cdf55f"}}

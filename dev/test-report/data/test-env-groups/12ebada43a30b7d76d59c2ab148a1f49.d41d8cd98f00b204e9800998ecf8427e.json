@@ -1,0 +1,1 @@
+{"id":"12ebada43a30b7d76d59c2ab148a1f49.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-root-entries.feature#名前の先頭が `.` のディレクトリを追加しても、commit を中止しない","name":"名前の先頭が `.` のディレクトリを追加しても、commit を中止しない","status":"passed","testResultsByEnv":{"default":"aeabcc5075f1d9268aecad9823ceb2d7"}}

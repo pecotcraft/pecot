@@ -1,0 +1,1 @@
+{"id":"078a5c34550fb5ee802dbd0325173a6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/requirements.test.ts#buildRequirements 2 つの project の Rule の識別子が重なると、2 つの場所を含む重複を 1 件報告する","name":"2 つの project の Rule の識別子が重なると、2 つの場所を含む重複を 1 件報告する","status":"passed","testResultsByEnv":{"default":"e0b053fc85c057b345f698fe957ae25e"}}

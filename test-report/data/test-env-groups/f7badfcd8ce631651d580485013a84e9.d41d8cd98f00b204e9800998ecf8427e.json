@@ -1,0 +1,1 @@
+{"id":"f7badfcd8ce631651d580485013a84e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/user-prompt-submit-features.test.ts#user-prompt-submit.sh プロンプトが /w-ready のとき、何も出さず、起票待ちのフラグを作らない","name":"プロンプトが /w-ready のとき、何も出さず、起票待ちのフラグを作らない","status":"passed","testResultsByEnv":{"default":"6faae700f47998bd5555db6c1d7a96ff"}}

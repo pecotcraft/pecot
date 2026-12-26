@@ -1,0 +1,1 @@
+PECOT_RESULT {"operation":"markdown-render","request_id":"req-1","ok":false,"error":{"kind":"invalid-input","message":"pecot-render/k3v9q2xa has entries that cannot be rendered: nested is not a file"}}

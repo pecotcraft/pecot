@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-ATHENA-GET-QUERY-EXECUTION
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_athena_get_query_execution
+
+Get Athena query status
+==============================================
+
+.. iface-defs:: pecot-tools PT-AWS-ATHENA-GET-QUERY-EXECUTION

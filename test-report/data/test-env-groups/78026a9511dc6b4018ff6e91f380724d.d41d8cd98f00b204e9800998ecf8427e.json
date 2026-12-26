@@ -1,0 +1,1 @@
+{"id":"78026a9511dc6b4018ff6e91f380724d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml 許可するツールは、PR と Issue を読むものとコメントの投稿だけになる","name":"許可するツールは、PR と Issue を読むものとコメントの投稿だけになる","status":"passed","testResultsByEnv":{"default":"cd02cab7aab1f75dd38c8c4b4c3e8eeb"}}

@@ -1,0 +1,1 @@
+{"id":"12ca3e406bd2fa596c34dd8a9ae4e28d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:features/interface-spec-validate.feature#書き込みの `effects` を持つ項目が、MCP の `readOnlyHint` を `true` にしていると報告する","name":"書き込みの `effects` を持つ項目が、MCP の `readOnlyHint` を `true` にしていると報告する","status":"passed","testResultsByEnv":{"default":"9c8ccd58cd395bac09524efac1f86ce8"}}

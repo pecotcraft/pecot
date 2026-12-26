@@ -1,0 +1,12 @@
+/workspaces/base/pecot/libs/actions/src/infra/issue-surface.ts:117
+  if (!response.ok) throw new Error(`GET ${url} failed: ${String(response.status)} ${response.statusText}`)
+                          ^
+
+Error: GET https://docs.github.com/public/fpt/schema.docs.graphql failed: 503 Service Unavailable
+    at fetchText (/workspaces/base/pecot/libs/actions/src/infra/issue-surface.ts:117:27)
+    at async Promise.all (index 0)
+    at async fetchIssueSurfaceSources (/workspaces/base/pecot/libs/actions/src/infra/issue-surface.ts:132:26)
+    at async run [90m(/tmp/pecot-developer-commands-md7AlX/libs/actions/[39mbin/issue-surface-extract.ts:41:37[90m)[39m
+    at async <anonymous> [90m(/tmp/pecot-developer-commands-md7AlX/libs/actions/[39mbin/issue-surface-extract.ts:53:22[90m)[39m
+
+Node.js v24.24.0

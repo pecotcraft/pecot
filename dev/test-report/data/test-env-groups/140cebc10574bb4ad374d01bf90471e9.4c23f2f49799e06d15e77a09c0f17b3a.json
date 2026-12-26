@@ -1,0 +1,1 @@
+{"id":"140cebc10574bb4ad374d01bf90471e9.4c23f2f49799e06d15e77a09c0f17b3a","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"libs/scenario-runs/src/test-features.ts は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"a2a189da1884727d9229359d7b2558c5"}}

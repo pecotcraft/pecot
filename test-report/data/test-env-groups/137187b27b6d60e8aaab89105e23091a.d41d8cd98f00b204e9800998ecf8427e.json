@@ -1,0 +1,1 @@
+{"id":"137187b27b6d60e8aaab89105e23091a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（写しの中の作業ツリーに無いファイルを Read した）は known を false にする","name":"読み込まれたファイルを決められないとき（写しの中の作業ツリーに無いファイルを Read した）は known を false にする","status":"passed","testResultsByEnv":{"default":"e427f68e4bb12c2ba83e3d9f0afdbaea"}}

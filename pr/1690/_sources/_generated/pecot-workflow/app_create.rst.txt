@@ -1,0 +1,10 @@
+:iface-id: PW-APP-CREATE
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: app_create
+
+Create GitHub App
+==================================
+
+.. iface-defs:: pecot-workflow PW-APP-CREATE

@@ -1,0 +1,1 @@
+{"id":"71fdd1d3ce9f44cc415eb9f24c1998ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-tools をリリースすると、プラグインが起動する npm パッケージの指定が、新しいバージョンになる","name":"pecot-tools をリリースすると、プラグインが起動する npm パッケージの指定が、新しいバージョンになる","status":"passed","testResultsByEnv":{"default":"f4a30e739d8de574db1a84e8644acc86"}}

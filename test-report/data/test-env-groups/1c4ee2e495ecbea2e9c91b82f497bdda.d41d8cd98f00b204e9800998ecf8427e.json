@@ -1,0 +1,1 @@
+{"id":"1c4ee2e495ecbea2e9c91b82f497bdda.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_get_query_results.feature#完了したクエリの ID を指定すると、結果の列と行を返す","name":"完了したクエリの ID を指定すると、結果の列と行を返す","status":"passed","testResultsByEnv":{"default":"b7fcfe3d30e03217fdc3c15ebaf3aaf3"}}

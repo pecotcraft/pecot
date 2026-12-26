@@ -1,0 +1,1 @@
+{"id":"d201ca8011f8731ada3aa1b3b9bbf380.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools の npm パッケージと一緒にインストールされるパッケージが、重大度が high の脆弱性を持つと、リリースが失敗する","name":"pecot-tools の npm パッケージと一緒にインストールされるパッケージが、重大度が high の脆弱性を持つと、リリースが失敗する","status":"passed","testResultsByEnv":{"default":"c0cded63ba3837287769e645761413fb"}}

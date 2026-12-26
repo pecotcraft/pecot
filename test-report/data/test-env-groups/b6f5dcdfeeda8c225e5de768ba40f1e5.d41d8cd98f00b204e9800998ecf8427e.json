@@ -1,0 +1,1 @@
+{"id":"b6f5dcdfeeda8c225e5de768ba40f1e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_served#test_fetch_returns_http_error_status","name":"fetch は、404 の応答を status に入れて返す","status":"passed","testResultsByEnv":{"default":"eda65904396c7aea6ac10d95573249ee"}}

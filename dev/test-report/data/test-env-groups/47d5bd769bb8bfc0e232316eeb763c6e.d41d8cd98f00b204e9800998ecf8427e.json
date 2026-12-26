@@ -1,0 +1,1 @@
+{"id":"47d5bd769bb8bfc0e232316eeb763c6e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/slide-lint.test.ts#toRelativePath Slidev のプロジェクトの外のパスは、絶対パスのまま返す","name":"Slidev のプロジェクトの外のパスは、絶対パスのまま返す","status":"passed","testResultsByEnv":{"default":"d27d72ccc47d6031ba6b97ab11452b66"}}

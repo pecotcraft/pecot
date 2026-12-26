@@ -1,0 +1,1 @@
+{"id":"08d5a13ca5257d98bc1c073c05fe2e8d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh stack view のとき、何も出力せず通す","name":"コマンドが gh stack view のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"9a3999367db2f2277013df742843f2eb"}}

@@ -1,0 +1,1 @@
+{"id":"31a16effa3eb061d41409fff4e3110bb.39552c356bd2fb8357732cd4adb87927","fullName":"libs.ci.tests.test_find_pr_ci_base#test_head_ref_forms","name":"HEAD_REF の接頭辞が「refs/heads/」でも、pr_main を出力する","status":"passed","testResultsByEnv":{"default":"15c523a85e371b0a69161e7d322b4889"}}

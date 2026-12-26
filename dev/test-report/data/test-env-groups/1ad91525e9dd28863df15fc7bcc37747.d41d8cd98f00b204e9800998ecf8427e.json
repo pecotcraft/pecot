@@ -1,0 +1,1 @@
+{"id":"1ad91525e9dd28863df15fc7bcc37747.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-scale.feature#10 件の呼び出しを同時に受けると、awscli の同時実行を最大 4 件に制限し、10 件すべての結果を返す","name":"10 件の呼び出しを同時に受けると、awscli の同時実行を最大 4 件に制限し、10 件すべての結果を返す","status":"passed","testResultsByEnv":{"default":"9c4913442fa210f19d530de9c4a97c22"}}

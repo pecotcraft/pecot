@@ -1,0 +1,1 @@
+{"id":"458a2573a3cf7872d2d01417bbc66e42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#parseRunRecord 記録の形でない JSON（kind が cuj）は、ファイルのパスを添えて例外にする","name":"記録の形でない JSON（kind が cuj）は、ファイルのパスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"2b2270152dc306f3ff8858e69c33e022"}}

@@ -1,0 +1,1 @@
+{"id":"79a4bf4e7b285c58627dc21f2de33a82.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#同じ版で再実行しても、初回と同じく gh を 3 回呼んで正常終了する","name":"同じ版で再実行しても、初回と同じく gh を 3 回呼んで正常終了する","status":"passed","testResultsByEnv":{"default":"6f804b39179f2c372a112412182abca4"}}

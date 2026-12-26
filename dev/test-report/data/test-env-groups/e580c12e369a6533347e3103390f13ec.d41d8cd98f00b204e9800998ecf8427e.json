@@ -1,0 +1,1 @@
+{"id":"e580c12e369a6533347e3103390f13ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_tests#test_affected_test_failure_propagates","name":"affected のテストが失敗すると、終了コード 1 で終了して push を止める","status":"passed","testResultsByEnv":{"default":"60d446178c66d21c03d2cea2b1d8e15b"}}

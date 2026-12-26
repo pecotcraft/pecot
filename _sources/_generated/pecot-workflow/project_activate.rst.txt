@@ -1,0 +1,10 @@
+:iface-id: PW-PROJECT-ACTIVATE
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: project_activate
+
+Activate project
+================================
+
+.. iface-defs:: pecot-workflow PW-PROJECT-ACTIVATE

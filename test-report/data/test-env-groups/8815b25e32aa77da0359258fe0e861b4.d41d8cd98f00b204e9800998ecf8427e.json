@@ -1,0 +1,1 @@
+{"id":"8815b25e32aa77da0359258fe0e861b4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads-board.test.ts#itemFieldValue 欄を持たないアイテムからは、undefined を返す","name":"欄を持たないアイテムからは、undefined を返す","status":"passed","testResultsByEnv":{"default":"72a29535c59a73951d26d8598c037ee2"}}

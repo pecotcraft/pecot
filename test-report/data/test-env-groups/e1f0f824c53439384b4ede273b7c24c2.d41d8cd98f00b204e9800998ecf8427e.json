@@ -1,0 +1,1 @@
+{"id":"e1f0f824c53439384b4ede273b7c24c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_review_workflow_copy#test_copy_checks_out_the_default_branch_for_the_pecot_actions","name":"写しは、既定のブランチを別のパスに checkout して pecot の action を呼ぶ","status":"passed","testResultsByEnv":{"default":"dd9e3bd61f8246af8579f14e5492040d"}}

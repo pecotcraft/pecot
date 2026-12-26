@@ -1,0 +1,1 @@
+{"id":"defed76af9e5b3c91c07aa8f4691005c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/app-create.test.ts#app_create の 1 回目の呼び出し 入力の要求に対応しない呼び出し元 には、登録先を読まずに elicitation-unsupported を返す","name":"入力の要求に対応しない呼び出し元 には、登録先を読まずに elicitation-unsupported を返す","status":"passed","testResultsByEnv":{"default":"72557b0fd6f9d3c94ab09c0175d15d1b"}}

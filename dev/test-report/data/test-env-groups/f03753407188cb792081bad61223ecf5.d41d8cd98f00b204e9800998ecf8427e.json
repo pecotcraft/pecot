@@ -1,0 +1,1 @@
+{"id":"f03753407188cb792081bad61223ecf5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_creates_version_plans_before_commit","name":"dependabot-commit.yml は、コミットの前に version plan を作る","status":"passed","testResultsByEnv":{"default":"90bd88305f3ea7ea4d0641af4f5ddfc2"}}

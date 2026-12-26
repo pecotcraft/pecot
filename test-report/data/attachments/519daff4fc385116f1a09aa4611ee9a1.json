@@ -1,0 +1,67 @@
+{
+  "cache": true,
+  "inputs": [
+    "{projectRoot}/test-levels.txt",
+    "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
+    "{workspaceRoot}/libs/ci/src/test_report/bats/**/*",
+    "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
+    "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
+    "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
+    "{workspaceRoot}/package.json",
+    "{projectRoot}/cli/bin/publish-mcp-dist.sh",
+    "{projectRoot}/cli/bin/finalize-dist.mjs",
+    "{projectRoot}/cli/docs/mcp-dist-README.md",
+    "{projectRoot}/cli/tests/release/**/*",
+    "{projectRoot}/interface/generated.json",
+    "{projectRoot}/cli/templates/**/*",
+    "{projectRoot}/cli/assets/**/*",
+    "{projectRoot}/cli/workflows/**/*",
+    "{projectRoot}/hooks/src/core/pecot-gitignore-ensure.sh",
+    "{projectRoot}/.claude-plugin/plugin.json",
+    "{projectRoot}/cli/bin/run-tests.sh",
+    "{projectRoot}/cli/src/commands/*.ts",
+    "{projectRoot}/cli/src/mcp/server.ts",
+    "{projectRoot}/cli/src/infra/template-store.ts",
+    "{workspaceRoot}/LICENSE",
+    "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
+    "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
+    "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+    "{workspaceRoot}/libs/ci/bin/audit-mcp-dist.sh",
+    "{workspaceRoot}/libs/ci/bin/audit-record.mjs",
+    "{workspaceRoot}/libs/ci/bin/audit-summary.mjs",
+    "{workspaceRoot}/libs/ci/bin/dist-fingerprint.mjs",
+    "{workspaceRoot}/libs/ci/bin/release-groups.mjs",
+    "{workspaceRoot}/libs/ci/src/audit-exceptions.json",
+    "{workspaceRoot}/libs/ci/src/audit-canary/**/*",
+    "{workspaceRoot}/libs/ci/tests/audit-record-helper.bash",
+    "sharedGlobals",
+    "runtime",
+    "env",
+    "pecotPluginEnv",
+    "pecotPluginNodeInputs",
+    "^production"
+  ],
+  "executor": "nx:run-commands",
+  "dependsOn": [
+    "install",
+    "build-cli",
+    {
+      "projects": [
+        "workflow-core"
+      ],
+      "target": "build"
+    }
+  ],
+  "outputs": [
+    "{projectRoot}/test-results/test-release/allure-results"
+  ],
+  "metadata": {
+    "description": "MCP 単体配布の publish スクリプトの確認。npm の依存解決でレジストリの状態を読むが、入力ハッシュには表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに実行しないため。レジストリ側の変化はリリース時の dry-run で拾う。ツールの一覧が決まる cli/src/commands・mcp/server.ts・template-store.ts だけを入力に置く。配布ツリーに同梱する libs/workflow-core は ^production で取り込み、dist は workflow-core:build が作る。dist は build-cli の dependsOn が用意する。npm の依存解決のキャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。"
+  },
+  "options": {
+    "command": "rm -rf test-results/test-release/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-workflow\" bash cli/bin/run-tests.sh --scope=release && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-release/allure-results",
+    "cwd": "plugins/pecot-workflow"
+  },
+  "configurations": {},
+  "parallelism": true
+}

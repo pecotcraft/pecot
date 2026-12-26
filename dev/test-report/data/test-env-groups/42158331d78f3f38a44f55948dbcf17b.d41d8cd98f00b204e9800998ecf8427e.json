@@ -1,0 +1,1 @@
+{"id":"42158331d78f3f38a44f55948dbcf17b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_config_takes_variables_from_env","name":"レポートの変数は、環境変数の JSON から取得する","status":"passed","testResultsByEnv":{"default":"4b5c53b38bd14f47583896146ca8a009"}}

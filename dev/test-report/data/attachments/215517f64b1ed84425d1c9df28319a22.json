@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /tmp/pecotv-test-file-tools-yM5DuV/talk/pages/unreadable.md\\n  The reference yaml could not be read (/tmp/pecotv-test-file-tools-yM5DuV/talk/references/unreadable.yaml): EISDIR: illegal operation on a directory, read\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /tmp/pecotv-test-file-tools-yM5DuV/talk/pages/unreadable.md\n  The reference yaml could not be read (/tmp/pecotv-test-file-tools-yM5DuV/talk/references/unreadable.yaml): EISDIR: illegal operation on a directory, read\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+warning: cannot read layout catalog: /tmp/pecotv-slide-sync-ViLJy9/themed: cannot read the layout reference yaml /tmp/pecotv-slide-sync-ViLJy9/themed/references/sales.yaml: Missing closing "quote at line 3, column 1 (fix: correct /tmp/pecotv-slide-sync-ViLJy9/themed/references/sales.yaml; close every quote, and enclose a value that contains ": " in quotes)

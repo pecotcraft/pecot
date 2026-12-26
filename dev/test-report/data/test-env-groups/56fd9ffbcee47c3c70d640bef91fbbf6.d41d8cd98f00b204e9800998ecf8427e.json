@@ -1,0 +1,1 @@
+{"id":"56fd9ffbcee47c3c70d640bef91fbbf6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#nx release が push の後に終了コード 3 で失敗すると、main に反映して終了コード 3 で終了する","name":"nx release が push の後に終了コード 3 で失敗すると、main に反映して終了コード 3 で終了する","status":"passed","testResultsByEnv":{"default":"663c2bfa15206b92e1a0e5060eafda6b"}}

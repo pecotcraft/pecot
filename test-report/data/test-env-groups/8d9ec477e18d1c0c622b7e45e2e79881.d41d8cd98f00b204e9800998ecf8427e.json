@@ -1,0 +1,1 @@
+{"id":"8d9ec477e18d1c0c622b7e45e2e79881.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親のブランチに commit が追加されていると、子の commit を親の新しい先頭に移動して push する","name":"親のブランチに commit が追加されていると、子の commit を親の新しい先頭に移動して push する","status":"passed","testResultsByEnv":{"default":"44e831304a875688810ef4efe5cdf6fc"}}

@@ -1,0 +1,1 @@
+{"id":"225bd42e7ac4aef12f06ab02845d8c4c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#セッションのディレクトリが Git リポジトリでないと、ツールは、直下のリポジトリの候補を返す","name":"セッションのディレクトリが Git リポジトリでないと、ツールは、直下のリポジトリの候補を返す","status":"passed","testResultsByEnv":{"default":"f46402b4d48d253fd2494383d17804c6"}}

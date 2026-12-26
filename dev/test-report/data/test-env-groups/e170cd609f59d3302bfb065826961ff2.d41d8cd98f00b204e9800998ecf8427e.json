@@ -1,0 +1,1 @@
+{"id":"e170cd609f59d3302bfb065826961ff2.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_tests_pass_site_url_into_container","name":"tests の job は、サイトの URL を開発用のコンテナに渡し、外の鍵は渡さない","status":"passed","testResultsByEnv":{"default":"f5772a7babdc6dbd84d1be9d7cabe67f"}}

@@ -1,0 +1,2 @@
+==> pnpm --filter @pecot/pecotv-cli run test (cli: vitest run --coverage。閾値を満たすこと)
+pecotv all checks passed

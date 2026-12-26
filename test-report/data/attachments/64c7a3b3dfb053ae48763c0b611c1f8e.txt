@@ -1,0 +1,1 @@
+note: /tmp/pecotv-drawio-theme-53GSP1/talk-legacy does not reference a theme; checking with the plugin default fonts. to specify a theme, write its package name and git+https://<host>/<owner>/<repo>.git#<tag> or file:<absolute path> in dependencies of package.json, set theme in slides.md to that package name, then call slide_sync

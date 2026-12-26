@@ -1,0 +1,1 @@
+{"id":"e3b700a009d380cfa6d4a154f91dfa2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_pull_timeout_kills_puller_and_builds","name":"pull がタイムアウトすると、pull のプロセスを止め、build にフォールバックする","status":"passed","testResultsByEnv":{"default":"47e791ff93b45fbb744f2cfb340f6a97"}}

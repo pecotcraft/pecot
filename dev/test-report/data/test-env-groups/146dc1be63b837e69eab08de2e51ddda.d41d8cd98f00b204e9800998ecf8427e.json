@@ -1,0 +1,1 @@
+{"id":"146dc1be63b837e69eab08de2e51ddda.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#EXPLAIN ANALYZE で INSERT を実行するクエリを指定すると、not-allowed になる","name":"EXPLAIN ANALYZE で INSERT を実行するクエリを指定すると、not-allowed になる","status":"passed","testResultsByEnv":{"default":"75e311411ae55eba3f19bfc4b78720ea"}}

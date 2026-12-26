@@ -1,0 +1,1 @@
+{"id":"c2c212b55ee5319719157e646b92d196.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_workflow_checkouts#test_full_history_checkouts_exist","name":"全履歴を取得する checkout が、ワークフローに 1 つ以上存在する","status":"passed","testResultsByEnv":{"default":"f4a46c2f992c762871206b8b469970e1"}}

@@ -1,0 +1,1 @@
+{"id":"8d4732a3eac5be6cdb2581d1431abd15.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#ghAppApi gh を起動できない と、JWT を含まない理由の例外を投げる","name":"gh を起動できない と、JWT を含まない理由の例外を投げる","status":"passed","testResultsByEnv":{"default":"9f341a87da995611da975a107a8379dd"}}

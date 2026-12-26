@@ -1,0 +1,1 @@
+{"event":"slide.convert.error","reason":"project-not-found","detail":"directory not found: /tmp/pecotv-slide-convert-Da0Tec/no-such-dir (fix: set project_dir to the absolute path of a Slidev project that contains slides.md; create one with slide_create)","warnings":[],"errors":[]}

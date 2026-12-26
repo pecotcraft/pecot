@@ -1,0 +1,1 @@
+{"id":"7f172e50a7ba1b1017ae7480e15ec87a.c6e0275e02ccfdac036e29e5729b7703","fullName":".githooks.tests.test_pre_commit_config_wiring#test_check_text_runs_for_text_sources","name":"plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats を変更すると、check-text が起動する","status":"passed","testResultsByEnv":{"default":"07bb5aa48b2146cc6e2407bc196d96d1"}}

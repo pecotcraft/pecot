@@ -1,0 +1,1 @@
+{"id":"e2d2a8232efcc6dac3dc89ebf02821c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の外 コマンドが定型の外（clone 先が相対の名前だけ）のとき、許可せず何も出力しない","name":"コマンドが定型の外（clone 先が相対の名前だけ）のとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"739589e8b814cf32d1667788e479648d"}}

@@ -1,0 +1,1 @@
+{"id":"ca53f5caaafd03fc2c9e00860f5448aa.a597d2c2d8fedb8dee685a33c3c130fa","fullName":"libs.ci.tests.test_check_ci_result#test_lint_run_requires_each_checks_job","name":"lint を実行する設定で、checks (lint-others) のジョブが無いと、missing と出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"d57adfe04e23ed5dc11265d19f300cf6"}}

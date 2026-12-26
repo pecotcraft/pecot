@@ -1,0 +1,1 @@
+{"id":"f7392eab358889ac4483cfb5f2ba1212.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#SHA が異なる remote の子ブランチに一致させると、同じ SHA になる","name":"SHA が異なる remote の子ブランチに一致させると、同じ SHA になる","status":"passed","testResultsByEnv":{"default":"7e3a2536156c0cc66ce763a8bd18fe8d"}}

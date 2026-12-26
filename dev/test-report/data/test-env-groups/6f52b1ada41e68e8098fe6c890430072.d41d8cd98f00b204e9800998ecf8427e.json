@@ -1,0 +1,1 @@
+{"id":"6f52b1ada41e68e8098fe6c890430072.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#push が拒否されると、手元をスタックし直した状態で維持して、失敗を返す","name":"push が拒否されると、手元をスタックし直した状態で維持して、失敗を返す","status":"passed","testResultsByEnv":{"default":"afa4fb3d192c2cfdf87413ec5cc7529e"}}

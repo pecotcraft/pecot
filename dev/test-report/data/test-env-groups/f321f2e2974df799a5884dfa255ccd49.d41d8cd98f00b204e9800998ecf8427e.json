@@ -1,0 +1,1 @@
+{"id":"f321f2e2974df799a5884dfa255ccd49.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/npm-cache-opt-in.bats#opt-in を設定して版を指定した実配布の publish を動かすと、リリースのタグの確認より先に拒否する","name":"opt-in を設定して版を指定した実配布の publish を動かすと、リリースのタグの確認より先に拒否する","status":"passed","testResultsByEnv":{"default":"3b3daa4753bfe36627e98fefc4025831"}}

@@ -1,0 +1,1 @@
+{"id":"a103b95e0ab02fa4d61412cba6047e13.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#環境変数の代入の後に npm を起動する script があると、違反として返す","name":"環境変数の代入の後に npm を起動する script があると、違反として返す","status":"passed","testResultsByEnv":{"default":"4901b3519c8a609c8105593ac87ead17"}}

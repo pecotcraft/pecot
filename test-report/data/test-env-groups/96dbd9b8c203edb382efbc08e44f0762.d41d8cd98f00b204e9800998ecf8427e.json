@@ -1,0 +1,1 @@
+{"id":"96dbd9b8c203edb382efbc08e44f0762.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#runGit git に引数を渡して実行すると、標準出力と終了コードを返す","name":"git に引数を渡して実行すると、標準出力と終了コードを返す","status":"passed","testResultsByEnv":{"default":"7a687c8d7ad9e40aae259ad0dca0daba"}}

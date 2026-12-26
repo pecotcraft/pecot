@@ -1,0 +1,1 @@
+{"id":"071c211ce73542326194d072c4ba45de.bdf6c6e5b2618715a139b0bd20c856a7","fullName":"libs.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-tools:install は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"b4085fb977f9b175bc4c3ec1400f622a"}}

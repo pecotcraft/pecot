@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20261226T174828-e0e83be1/work/talk); 0 errors; 1 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174828-e0e83be1/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":0,\"warningCount\":1,\"violations\":[{\"file\":\"pages/long.md\",\"line\":1,\"column\":1,\"rule\":\"text-constraints/max-chars\",\"message\":\"heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261226T174828-e0e83be1/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 0,
+    "warningCount": 1,
+    "violations": [
+      {
+        "file": "pages/long.md",
+        "line": 1,
+        "column": 1,
+        "rule": "text-constraints/max-chars",
+        "message": "heading: 26 chars (max: 20) (full-width-equivalent count after HTML tags are removed)"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"824566124104fb0e61be0e84ac8a3809.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError 502 Bad Gateway の文 は true を返す","name":"502 Bad Gateway の文 は true を返す","status":"passed","testResultsByEnv":{"default":"7b46eac9508ab7eced5734ab0aaa918b"}}

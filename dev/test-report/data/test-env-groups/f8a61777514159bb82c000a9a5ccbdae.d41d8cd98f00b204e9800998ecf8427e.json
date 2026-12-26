@@ -1,0 +1,1 @@
+{"id":"f8a61777514159bb82c000a9a5ccbdae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml hook が許可を返す git clone と、環境変数を読み取れる /proc を拒否する","name":"hook が許可を返す git clone と、環境変数を読み取れる /proc を拒否する","status":"passed","testResultsByEnv":{"default":"f5534a848ce4cd20534c7821ba868408"}}

@@ -1,0 +1,1 @@
+{"id":"a0cef199ef6164c18c58bbf9a80a4be6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/readiness-reads.test.ts#judgeFromReads 本文の Waits for merge の節が読み取れない 場合は、前提の種類を merge にする","name":"本文の Waits for merge の節が読み取れない 場合は、前提の種類を merge にする","status":"passed","testResultsByEnv":{"default":"0cfee48a4a205d67d99f81b9a0de61d0"}}

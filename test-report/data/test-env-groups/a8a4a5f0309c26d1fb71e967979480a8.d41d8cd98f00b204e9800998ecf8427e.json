@@ -1,0 +1,1 @@
+{"id":"a8a4a5f0309c26d1fb71e967979480a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_pages_store_ruleset_lets_only_the_pages_store_app_write","name":"pages-store の ruleset は、専用の GitHub App だけに書き込みを許す","status":"passed","testResultsByEnv":{"default":"8fa11ffcdba5b471c6a2a37ea21dd7af"}}

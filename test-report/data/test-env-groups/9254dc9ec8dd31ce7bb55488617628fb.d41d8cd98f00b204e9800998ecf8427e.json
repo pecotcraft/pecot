@@ -1,0 +1,1 @@
+{"id":"9254dc9ec8dd31ce7bb55488617628fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_workflow_file_defaults_name_existing_workflows","name":"WorkflowFile のパラメータの既定値は、存在するワークフローのファイル名にする","status":"passed","testResultsByEnv":{"default":"3dcee0cd429f3c1c3ed95030d8249291"}}

@@ -1,0 +1,1 @@
+{"id":"96b5063077b84426cac57eb34fac9eb5.1fca45bc4fbbf33300ae9e6e9666b5d4","fullName":"libs.ci.tests.test_pages_provenance#test_run_kind_follows_the_workflow_path","name":"run の path が None のとき、種類は None になる","status":"passed","testResultsByEnv":{"default":"1564ac159215213304ea87ddd3fbf601"}}

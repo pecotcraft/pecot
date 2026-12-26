@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "destination already exists (pass force: true to overwrite): /home/vscode/.cache/pecot/scenario-runs/20261226T174741-2d97b66e/work/talk"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"dest-exists\",\"detail\":\"destination already exists (pass force: true to overwrite): /home/vscode/.cache/pecot/scenario-runs/20261226T174741-2d97b66e/work/talk\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "dest-exists",
+    "detail": "destination already exists (pass force: true to overwrite): /home/vscode/.cache/pecot/scenario-runs/20261226T174741-2d97b66e/work/talk"
+  },
+  "isError": true
+}

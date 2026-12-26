@@ -1,0 +1,1 @@
+{"id":"9af9211d4a00f86a3c8ce5d4564a8abf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller 検証用のリポの外への書き込みは、クライアントへ渡さず例外を投げる","name":"検証用のリポの外への書き込みは、クライアントへ渡さず例外を投げる","status":"passed","testResultsByEnv":{"default":"c8ef4ddc1afa5c8855f51b90e45d0986"}}

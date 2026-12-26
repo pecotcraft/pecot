@@ -1,0 +1,1 @@
+::error::p:test: テストは成功しましたが、テストレポートの結果が 1 件もありません。 (plugins/p/test-results/test/allure-results)

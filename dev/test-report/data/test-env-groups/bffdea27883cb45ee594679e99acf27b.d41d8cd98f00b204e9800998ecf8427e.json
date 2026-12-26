@@ -1,0 +1,1 @@
+{"id":"bffdea27883cb45ee594679e99acf27b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ロジック（grep と sed）を含むとき、VIOLATION を報告する","name":"ロジック（grep と sed）を含むとき、VIOLATION を報告する","status":"passed","testResultsByEnv":{"default":"e1726b99ddddded63af5e854bb3fa917"}}

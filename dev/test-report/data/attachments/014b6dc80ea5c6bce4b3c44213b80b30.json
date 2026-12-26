@@ -1,0 +1,5 @@
+[
+  "ci:test-repo",
+  "pecot-actions:test-features-github",
+  "pecot-workflow:test-mcp"
+]

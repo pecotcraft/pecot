@@ -1,0 +1,1 @@
+{"id":"9a09d5bad99b914206378df2b4d8519d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_board_sync#test_deploy_ssm_paths_match_template_defaults","name":"deploy-board-sync.sh が書き込む SSM パラメータのパスは、template の既定値と一致する","status":"passed","testResultsByEnv":{"default":"ef65757e86773bb71264347cbeef4248"}}

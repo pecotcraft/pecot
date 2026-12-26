@@ -1,0 +1,1 @@
+{"id":"aae671f7e9697cdb5eaf1ad1d9aa804a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#executeAllowlisted 実際に採取した失敗のフィクスチャ invalid-token は、auth-invalid と判定する","name":"実際に採取した失敗のフィクスチャ invalid-token は、auth-invalid と判定する","status":"passed","testResultsByEnv":{"default":"571102547fd7b5a1d304669f4acd536a"}}

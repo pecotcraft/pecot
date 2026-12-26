@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174332-a8755031/work/talk/pages/sales.md\\n  The page frontmatter could not be read at line 3: bad indentation of a mapping entry\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /home/vscode/.cache/pecot/scenario-runs/20261226T174332-a8755031/work/talk/pages/sales.md\n  The page frontmatter could not be read at line 3: bad indentation of a mapping entry\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"71fceaf730d6f223bc1bb07db2956f1c.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_history_is_passed_by_env_as_an_absolute_path","name":"`--history` で指定した履歴は、環境変数に絶対パスで渡す","status":"passed","testResultsByEnv":{"default":"7a02581445be5945bbf6d5c3c045bb63"}}

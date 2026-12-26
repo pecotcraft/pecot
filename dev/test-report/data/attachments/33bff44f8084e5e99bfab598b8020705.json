@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups failed (throttled). AWS is throttling requests. Wait a while and run again"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (SlowDown) when calling the ListBuckets operation: Please reduce your request rate.\\n\",\"kind\":\"throttled\",\"detail\":\"aws_logs_describe_log_groups failed (throttled). AWS is throttling requests. Wait a while and run again\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (SlowDown) when calling the ListBuckets operation: Please reduce your request rate.\n",
+      "kind": "throttled",
+      "detail": "aws_logs_describe_log_groups failed (throttled). AWS is throttling requests. Wait a while and run again"
+    },
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"event":"slide.convert.error","reason":"pptx-convert-failed","detail":"pptx convert failed: aborted (fix: correct the slide named in the message or in errors, then call slide_convert again)","warnings":["cannot read the cache manifest; cleaning existing artifacts and rebuilding"],"errors":[]}

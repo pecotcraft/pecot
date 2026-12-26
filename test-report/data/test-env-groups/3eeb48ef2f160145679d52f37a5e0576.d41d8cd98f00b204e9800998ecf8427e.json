@@ -1,0 +1,1 @@
+{"id":"3eeb48ef2f160145679d52f37a5e0576.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#監査スキップの記録では、dry-run が突合を省略して配布ツリーの指紋を出力する","name":"監査スキップの記録では、dry-run が突合を省略して配布ツリーの指紋を出力する","status":"passed","testResultsByEnv":{"default":"dba8a33091151dec4945ec9c1efb8ad3"}}

@@ -1,0 +1,1 @@
+{"id":"73e02a7e5aeffb5ca091efbdaa84d205.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_dev_sources_with_only_latest_build","name":"開発版の材料の runs が空でも、latest にすべてのテストスイートがあればレポートを作る","status":"passed","testResultsByEnv":{"default":"baebb1db882c200f03f2757fced6bf36"}}

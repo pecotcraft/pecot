@@ -1,0 +1,1 @@
+{"id":"dd2d5f7780e6ef5e45040d9192410f2b.7ef2b0bc91c9f3d73967df3280e14e35","fullName":"libs.ci.tests.test_pages_store#test_read_meta_fixes_reports_that_are_not_an_object","name":"記録の `reports` が [] のようにオブジェクトでない場合は、空のオブジェクトに直して読む","status":"passed","testResultsByEnv":{"default":"bceaaa8e1d16a6020d85986e0ca0f2fe"}}

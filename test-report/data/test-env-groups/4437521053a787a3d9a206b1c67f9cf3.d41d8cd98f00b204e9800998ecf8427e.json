@@ -1,0 +1,1 @@
+{"id":"4437521053a787a3d9a206b1c67f9cf3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml 契機は pull_request の closed だけになる","name":"契機は pull_request の closed だけになる","status":"passed","testResultsByEnv":{"default":"411dd058d326f07eb4ede8f42e919c1f"}}

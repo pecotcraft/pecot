@@ -1,0 +1,1 @@
+{"id":"c633a2ec2c657032b076efe0c71e88f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#配布ツリーが .gitignore・ソースマップ・cert を含まず、ルートの LICENSE を同梱する","name":"配布ツリーが .gitignore・ソースマップ・cert を含まず、ルートの LICENSE を同梱する","status":"passed","testResultsByEnv":{"default":"0bcacb5f90eec38c7ad3ba5af3e699b3"}}

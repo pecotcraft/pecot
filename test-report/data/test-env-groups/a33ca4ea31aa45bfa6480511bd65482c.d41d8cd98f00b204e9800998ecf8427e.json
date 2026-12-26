@@ -1,0 +1,1 @@
+{"id":"a33ca4ea31aa45bfa6480511bd65482c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#github-actions の PR は plan を作らず、「どの package にも当たらない」に数える","name":"github-actions の PR は plan を作らず、「どの package にも当たらない」に数える","status":"passed","testResultsByEnv":{"default":"66628b208b5e09adf9d3e407813aebb8"}}

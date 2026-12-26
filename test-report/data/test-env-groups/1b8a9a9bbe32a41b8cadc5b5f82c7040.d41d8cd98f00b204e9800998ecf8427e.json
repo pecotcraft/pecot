@@ -1,0 +1,1 @@
+{"id":"1b8a9a9bbe32a41b8cadc5b5f82c7040.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない","name":"action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない","status":"passed","testResultsByEnv":{"default":"009f9f4dd770d3fda717a79f23cdfe6d"}}

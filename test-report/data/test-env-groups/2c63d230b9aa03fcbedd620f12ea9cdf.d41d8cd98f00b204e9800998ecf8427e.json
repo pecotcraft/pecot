@@ -1,0 +1,1 @@
+{"id":"2c63d230b9aa03fcbedd620f12ea9cdf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/hook-input.test.ts#hook-input.sh 入力が不正または空（tool_input が null）のとき、すべて空の値になる","name":"入力が不正または空（tool_input が null）のとき、すべて空の値になる","status":"passed","testResultsByEnv":{"default":"a1feb7ff6af9e59c2e42cccfb507c225"}}

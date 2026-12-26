@@ -1,0 +1,1 @@
+{"id":"5c69d7a601add156365a09788264b484.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data MCP の呼び出し 親ブランチが古い位置へ戻された 後に呼び出すと、スタックし直し済みと判断せずに、スタックし直す","name":"親ブランチが古い位置へ戻された 後に呼び出すと、スタックし直し済みと判断せずに、スタックし直す","status":"passed","testResultsByEnv":{"default":"0631123a88e1f35dd8e9a0c421bdc4f0"}}

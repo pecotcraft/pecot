@@ -1,0 +1,1 @@
+{"id":"49a085c0dab21586eb7f941b4a200fd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#プラグインのルートの版が完全一致の semver でないと、静的確認が落ちる","name":"プラグインのルートの版が完全一致の semver でないと、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"6438600a4e6130c65e24a20709372ebc"}}

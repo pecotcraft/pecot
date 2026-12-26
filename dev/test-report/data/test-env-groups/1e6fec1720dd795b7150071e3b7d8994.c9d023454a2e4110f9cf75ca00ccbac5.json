@@ -1,0 +1,1 @@
+{"id":"1e6fec1720dd795b7150071e3b7d8994.c9d023454a2e4110f9cf75ca00ccbac5","fullName":"libs.ci.tests.test_review_workflow_copy#test_no_step_runs_the_npm_package","name":"actions/workflows/pecot-review.yml は、npm のパッケージを呼ぶ step を持たない","status":"passed","testResultsByEnv":{"default":"60711f0d8e0dda20ee163676f716166b"}}

@@ -1,0 +1,1 @@
+{"id":"7dba03b6f7d99b86269ce5c6e2728ede.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-tools.test.ts#file_lint 色を付ける環境変数があっても、eslint の違反を色の制御文字を含めずに知らせる","name":"色を付ける環境変数があっても、eslint の違反を色の制御文字を含めずに知らせる","status":"passed","testResultsByEnv":{"default":"29e9bac2f906093124fa76a19e36c535"}}

@@ -1,0 +1,1 @@
+{"id":"333e12ce1b9cef956df3c20cd8295a41.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh remote の URL が scp 形の ssh の形なら、番号を出す","name":"remote の URL が scp 形の ssh の形なら、番号を出す","status":"passed","testResultsByEnv":{"default":"3c2ec87fcf837d38520ac82cf2e31b02"}}

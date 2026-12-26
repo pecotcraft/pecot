@@ -1,0 +1,25 @@
+=== stage: pre-commit (通常) ===
+=== stage: pre-commit 終了 exit=0 ===
+=== stage: pre-push (通常) ===
+=== stage: pre-push 終了 exit=0 ===
+## 検証の結果（hooks）
+
+### 範囲
+
+- base: `0f5fdf584b64f4eaea67f93267fe6534200262a7`
+- head: `b7b0b5c83dfdbfb7bd7a83517626fd0ff6386d8b`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| pre-commit | 成功 |
+| pre-push | 成功 |
+
+全体: 成功
+
+### 環境
+
+- イメージ: -
+- node: v24.24.0
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1024-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

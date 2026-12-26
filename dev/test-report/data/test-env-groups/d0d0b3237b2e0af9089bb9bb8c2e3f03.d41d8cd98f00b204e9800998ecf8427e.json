@@ -1,0 +1,1 @@
+{"id":"d0d0b3237b2e0af9089bb9bb8c2e3f03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#Dependabot の alert のイベントを受信すると、`security-alerts.yml` を起動する","name":"Dependabot の alert のイベントを受信すると、`security-alerts.yml` を起動する","status":"passed","testResultsByEnv":{"default":"108f7bf99ddd05f5b2ee43aa885b183d"}}

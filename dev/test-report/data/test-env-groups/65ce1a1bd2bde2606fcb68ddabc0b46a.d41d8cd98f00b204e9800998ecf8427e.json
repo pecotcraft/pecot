@@ -1,0 +1,1 @@
+{"id":"65ce1a1bd2bde2606fcb68ddabc0b46a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#defaults が dry-run なし・build ありの初期値を置き、NX_DRY_RUN で dry-run が決まる","name":"defaults が dry-run なし・build ありの初期値を置き、NX_DRY_RUN で dry-run が決まる","status":"passed","testResultsByEnv":{"default":"12b08f505ac820a1e9eb03a1230edb48"}}

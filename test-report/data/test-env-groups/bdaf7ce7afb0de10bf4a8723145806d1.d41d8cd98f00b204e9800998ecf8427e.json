@@ -1,0 +1,1 @@
+{"id":"bdaf7ce7afb0de10bf4a8723145806d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#GitHub が一時コードの交換を拒否すると、作成した App の削除を案内する","name":"GitHub が一時コードの交換を拒否すると、作成した App の削除を案内する","status":"passed","testResultsByEnv":{"default":"00c7160603b2dc30bd157f43853fab32"}}

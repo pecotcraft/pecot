@@ -1,0 +1,1 @@
+{"id":"33fbbcf17296e0fef6df81ca8c53fa4c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#メンバーに packageManager があると、静的確認が落ちる","name":"メンバーに packageManager があると、静的確認が落ちる","status":"passed","testResultsByEnv":{"default":"280ce1310ee3dc85c389fe0f5cfb4f19"}}

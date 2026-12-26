@@ -1,0 +1,15 @@
+[
+  "interface-spec:install",
+  "interface-spec:test-features",
+  "interface-spec:test-lib",
+  "pecot-visual:build-cli",
+  "pecot-visual:build-slidev",
+  "pecot-visual:check-pm-guard",
+  "pecot-visual:chromium-preflight",
+  "pecot-visual:install",
+  "pecot-visual:test-mcp",
+  "pecot-visual:test-release",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

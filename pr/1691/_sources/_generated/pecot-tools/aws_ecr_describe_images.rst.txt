@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-ECR-DESCRIBE-IMAGES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_ecr_describe_images
+
+List ECR images
+==============================
+
+.. iface-defs:: pecot-tools PT-AWS-ECR-DESCRIBE-IMAGES

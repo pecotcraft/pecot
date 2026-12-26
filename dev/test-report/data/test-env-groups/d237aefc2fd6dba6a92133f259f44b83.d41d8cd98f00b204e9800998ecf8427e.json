@@ -1,0 +1,1 @@
+{"id":"d237aefc2fd6dba6a92133f259f44b83.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#out_path に .png の拡張子を指定すると、invalid-output-extension のエラーを返す","name":"out_path に .png の拡張子を指定すると、invalid-output-extension のエラーを返す","status":"passed","testResultsByEnv":{"default":"63854b604339f78a8228fda6c17374ca"}}

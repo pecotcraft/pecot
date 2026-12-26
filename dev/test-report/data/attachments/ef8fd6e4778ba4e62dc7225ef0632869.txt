@@ -1,0 +1,39 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 4285, socket: /tmp/.nx/1000/sockets/db402f2a/p4261-0-e49ad079.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 4286, socket: /tmp/.nx/1000/sockets/db402f2a/p4261-1-7951d6be.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 4287, socket: /tmp/.nx/1000/sockets/db402f2a/p4261-2-d438c09a.sock)
+(node:4261) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 4285) listening on /tmp/.nx/1000/sockets/db402f2a/p4261-0-e49ad079.sock
+(node:4287) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 4287) listening on /tmp/.nx/1000/sockets/db402f2a/p4261-2-d438c09a.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 4285)
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 4287)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 4287) connected
+(node:4286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 4286) listening on /tmp/.nx/1000/sockets/db402f2a/p4261-1-7951d6be.sock
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 4285) connected
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 4286)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 4286) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 4287) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 4285) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 4286) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+ NX   Executing release group pre-version command for "pecot-tools"
+
+Executing the following pre-version command:
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-tools
+==> 監査先の advisory 応答を確認 (canary minimist)
+ERROR: 監査未実施のため中止: request to http://127.0.0.1:1/-/npm/v1/security/advisories/bulk failed, reason: connect ECONNREFUSED 127.0.0.1:1
+
+ NX   The pre-version command failed. See the full output above.
+
+bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-tools
+Error: Command failed: bash "$(git rev-parse --show-toplevel)/libs/ci/bin/audit-mcp-dist.sh" --plugin=pecot-tools
+

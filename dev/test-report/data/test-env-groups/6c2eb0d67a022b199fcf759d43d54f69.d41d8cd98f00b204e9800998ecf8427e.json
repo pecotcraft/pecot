@@ -1,0 +1,1 @@
+{"id":"6c2eb0d67a022b199fcf759d43d54f69.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh owner に @ を含む ssh:// とき、作業中の Issue は無いとして、出力せず記録を残さない","name":"owner に @ を含む ssh:// とき、作業中の Issue は無いとして、出力せず記録を残さない","status":"passed","testResultsByEnv":{"default":"a4f9ba43adc6ec8f9d744258891453a0"}}

@@ -1,0 +1,1 @@
+{"id":"30548a01ed31f90de01a688cf956665f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#資格情報を設定していないと、auth-missing になる","name":"資格情報を設定していないと、auth-missing になる","status":"passed","testResultsByEnv":{"default":"ca9036d2552da7156b0b2603a4df42d2"}}

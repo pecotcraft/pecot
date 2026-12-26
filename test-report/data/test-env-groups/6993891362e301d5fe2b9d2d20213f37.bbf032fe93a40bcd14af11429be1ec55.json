@@ -1,0 +1,1 @@
+{"id":"6993891362e301d5fe2b9d2d20213f37.bbf032fe93a40bcd14af11429be1ec55","fullName":"libs.ci.tests.test_pages_provenance#test_dispatch_without_exactly_one_side_artifact_is_dropped","name":"手動実行の run は、側の artifact が 1 つに決まらないと、artifact 名が ['junit-a'] の場合に破棄する","status":"passed","testResultsByEnv":{"default":"23ca5fbc4205d69d37dac4d317548d4a"}}

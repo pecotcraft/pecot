@@ -1,0 +1,1 @@
+{"id":"58978ec04e21d9c24d98ac5fa13425ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#入力のパスだけを指定すると、draw.io の URL を返し、ファイルを作成しない","name":"入力のパスだけを指定すると、draw.io の URL を返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"17f19ee22947ecb2e900d385b6ce94e8"}}

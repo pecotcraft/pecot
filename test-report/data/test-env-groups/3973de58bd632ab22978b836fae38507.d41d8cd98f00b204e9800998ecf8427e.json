@@ -1,0 +1,1 @@
+{"id":"3973de58bd632ab22978b836fae38507.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#選択肢の順に件数を返し、値の無い Issue を最後に数え、PR は数えない","name":"選択肢の順に件数を返し、値の無い Issue を最後に数え、PR は数えない","status":"passed","testResultsByEnv":{"default":"ad5c6281c9caffa9925867e3592efe7c"}}

@@ -1,0 +1,1 @@
+{"id":"59f2f52ee670223fe004ef798ad8cee3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_ec2_describe_instances.feature#インスタンスの ID を指定すると、その ID のインスタンスの情報だけを返す","name":"インスタンスの ID を指定すると、その ID のインスタンスの情報だけを返す","status":"passed","testResultsByEnv":{"default":"7fc56195bc9cba1cebd225471ebdb109"}}

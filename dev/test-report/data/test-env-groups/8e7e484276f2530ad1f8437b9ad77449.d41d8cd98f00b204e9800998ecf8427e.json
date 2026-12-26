@@ -1,0 +1,1 @@
+{"id":"8e7e484276f2530ad1f8437b9ad77449.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#親ブランチにコミットが追加されていると、子ブランチのコミットを親ブランチの新しい先頭に移動する","name":"親ブランチにコミットが追加されていると、子ブランチのコミットを親ブランチの新しい先頭に移動する","status":"passed","testResultsByEnv":{"default":"19dd0c334660be56b91ad8298713a742"}}

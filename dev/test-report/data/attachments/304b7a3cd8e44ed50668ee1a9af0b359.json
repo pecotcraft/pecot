@@ -1,0 +1,34 @@
+{
+  "arguments": {
+    "log_group_name_prefix": "pecot-ci-aws-reader-",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"logGroups\":[{\"logGroupName\":\"pecot-ci-aws-reader-logs\",\"creationTime\":1797856287743,\"retentionInDays\":1,\"metricFilterCount\":0,\"arn\":\"arn:aws:logs:ap-southeast-2:821147165936:log-group:pecot-ci-aws-reader-logs:*\",\"storedBytes\":0,\"logGroupClass\":\"STANDARD\",\"logGroupArn\":\"arn:aws:logs:ap-southeast-2:821147165936:log-group:pecot-ci-aws-reader-logs\",\"deletionProtectionEnabled\":false,\"bearerTokenAuthenticationEnabled\":false}]}"
+      }
+    ],
+    "structuredContent": {
+      "logGroups": [
+        {
+          "logGroupName": "pecot-ci-aws-reader-logs",
+          "creationTime": 1797856287743,
+          "retentionInDays": 1,
+          "metricFilterCount": 0,
+          "arn": "arn:aws:logs:ap-southeast-2:821147165936:log-group:pecot-ci-aws-reader-logs:*",
+          "storedBytes": 0,
+          "logGroupClass": "STANDARD",
+          "logGroupArn": "arn:aws:logs:ap-southeast-2:821147165936:log-group:pecot-ci-aws-reader-logs",
+          "deletionProtectionEnabled": false,
+          "bearerTokenAuthenticationEnabled": false
+        }
+      ]
+    }
+  }
+}

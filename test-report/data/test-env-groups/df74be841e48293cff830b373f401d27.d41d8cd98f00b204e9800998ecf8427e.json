@@ -1,0 +1,1 @@
+{"id":"df74be841e48293cff830b373f401d27.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 最初の読み取りが 1 回だけ失敗する PR を待つと、outcome に CI_PASSED を返す","name":"最初の読み取りが 1 回だけ失敗する PR を待つと、outcome に CI_PASSED を返す","status":"passed","testResultsByEnv":{"default":"ca2ee6de58f84557690d1da4302614c8"}}

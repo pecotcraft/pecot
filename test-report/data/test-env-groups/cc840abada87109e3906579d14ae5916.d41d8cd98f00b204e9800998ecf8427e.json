@@ -1,0 +1,1 @@
+{"id":"cc840abada87109e3906579d14ae5916.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_cloud_setup#test_prints_node_version_after_switch","name":"切り替えた後に、node22 の bin の node が返す版を出力する","status":"passed","testResultsByEnv":{"default":"a7f2509873d5617e3058a2090c380f81"}}

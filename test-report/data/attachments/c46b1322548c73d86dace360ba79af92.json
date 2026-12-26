@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "creating the Slidev project failed: EACCES: permission denied, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174507-2a9d346c/work/readonly/.talk.creating-96823951' (fix: check the free disk space, and specify a project_dir in a directory that you can write to)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"copy-failed\",\"detail\":\"creating the Slidev project failed: EACCES: permission denied, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174507-2a9d346c/work/readonly/.talk.creating-96823951' (fix: check the free disk space, and specify a project_dir in a directory that you can write to)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "copy-failed",
+    "detail": "creating the Slidev project failed: EACCES: permission denied, mkdir '/home/vscode/.cache/pecot/scenario-runs/20261226T174507-2a9d346c/work/readonly/.talk.creating-96823951' (fix: check the free disk space, and specify a project_dir in a directory that you can write to)"
+  },
+  "isError": true
+}

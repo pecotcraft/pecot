@@ -1,0 +1,26 @@
+[
+  {
+    "run": {
+      "id": 51984737493,
+      "displayTitle": "pecot github-ops pr-attach cuj-4e46a884-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/1686-j08t/template-pecot-github-ops"
+    },
+    "result": {
+      "operation": "pr-attach",
+      "request_id": "cuj-4e46a884-1",
+      "ok": true,
+      "result": {
+        "pr": 6,
+        "files": [
+          "cuj-shot.png"
+        ],
+        "deleted_branches": [
+          "pecot-attach/w44xdkwx"
+        ]
+      }
+    }
+  }
+]

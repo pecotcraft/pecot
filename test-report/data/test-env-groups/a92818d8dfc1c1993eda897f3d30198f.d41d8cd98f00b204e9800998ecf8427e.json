@@ -1,0 +1,1 @@
+{"id":"a92818d8dfc1c1993eda897f3d30198f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_verify#test_dropped_report_outputs_no_kind","name":"採用しないレポートの run は、側と種類を空にして出力する","status":"passed","testResultsByEnv":{"default":"6f421163fa9bb01b330d51de48ebf318"}}

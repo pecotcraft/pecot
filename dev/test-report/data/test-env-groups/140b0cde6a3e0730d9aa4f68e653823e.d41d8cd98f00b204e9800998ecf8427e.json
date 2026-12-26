@@ -1,0 +1,1 @@
+{"id":"140b0cde6a3e0730d9aa4f68e653823e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/check-pm-guard-scripts.bats#パスの一部に npm を含む scripts は、違反として返さない","name":"パスの一部に npm を含む scripts は、違反として返さない","status":"passed","testResultsByEnv":{"default":"3f5630c40bf85b68a10086204664f286"}}

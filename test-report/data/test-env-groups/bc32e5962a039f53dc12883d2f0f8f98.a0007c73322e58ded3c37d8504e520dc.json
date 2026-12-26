@@ -1,0 +1,1 @@
+{"id":"bc32e5962a039f53dc12883d2f0f8f98.a0007c73322e58ded3c37d8504e520dc","fullName":"libs.ci.tests.test_bats_report#test_explains_rejects_bad_value","name":"explains に 空 の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"376e8ec0a16bdee932f942e0de87f545"}}

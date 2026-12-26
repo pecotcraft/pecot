@@ -1,0 +1,1 @@
+{"id":"15d078655657701a79f0ad4c80cec50f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#同じ PR で別の group に届く 2 commit は、group ごとの名前で 1 つずつ作る","name":"同じ PR で別の group に届く 2 commit は、group ごとの名前で 1 つずつ作る","status":"passed","testResultsByEnv":{"default":"9af5928daccd82803cbe0f825ff548ef"}}

@@ -1,0 +1,1 @@
+{"id":"2aa7b07786bc514af286afddd441d31e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_file_at_repo_root_has_dot_as_feature","name":"リポのルートの直下のファイルは、feature が . になり、story がファイルの名前になる","status":"passed","testResultsByEnv":{"default":"e9148c211a1e0fce3407ddd65faa0e2e"}}

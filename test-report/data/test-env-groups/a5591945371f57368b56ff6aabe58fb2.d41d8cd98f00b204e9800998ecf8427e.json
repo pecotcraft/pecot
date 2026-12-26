@@ -1,0 +1,1 @@
+{"id":"a5591945371f57368b56ff6aabe58fb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#origin が scp 形式の URL でも、gh の -R に owner/name を渡す","name":"origin が scp 形式の URL でも、gh の -R に owner/name を渡す","status":"passed","testResultsByEnv":{"default":"867ecd4c86779587204243c2e3fe7621"}}

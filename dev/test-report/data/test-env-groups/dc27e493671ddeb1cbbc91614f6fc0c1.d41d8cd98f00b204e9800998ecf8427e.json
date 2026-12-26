@@ -1,0 +1,1 @@
+{"id":"dc27e493671ddeb1cbbc91614f6fc0c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_verify#test_stored_dev_without_record_is_empty","name":"開発版の記録が存在しないと、定義書の開発版の記録は空になる","status":"passed","testResultsByEnv":{"default":"caed3f724e68c3d9153b5c07dc97896c"}}

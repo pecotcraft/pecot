@@ -1,0 +1,1 @@
+{"id":"27e62809a797623075b70016e2f2eb71.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_theme.feature#テーマに pecot-theme.json が無いと、既定の値を返し、警告する","name":"テーマに pecot-theme.json が無いと、既定の値を返し、警告する","status":"passed","testResultsByEnv":{"default":"419ee2b1649ceb1fefcf9d5a3e804601"}}

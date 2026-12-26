@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid shape of pecot-theme.json: fontSizes.body: Too small: expected number to be >0 (see the `pecot-theme.json` section of /workspaces/base/pecot/plugins/pecot-visual/assets/slidev/THEME.md)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.theme.error\",\"kind\":\"theme-invalid-shape\",\"detail\":\"invalid shape of pecot-theme.json: fontSizes.body: Too small: expected number to be >0 (see the `pecot-theme.json` section of /workspaces/base/pecot/plugins/pecot-visual/assets/slidev/THEME.md)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.theme.error",
+    "kind": "theme-invalid-shape",
+    "detail": "invalid shape of pecot-theme.json: fontSizes.body: Too small: expected number to be >0 (see the `pecot-theme.json` section of /workspaces/base/pecot/plugins/pecot-visual/assets/slidev/THEME.md)"
+  },
+  "isError": true
+}

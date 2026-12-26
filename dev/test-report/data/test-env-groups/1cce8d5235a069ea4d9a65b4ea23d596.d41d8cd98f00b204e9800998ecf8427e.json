@@ -1,0 +1,1 @@
+{"id":"1cce8d5235a069ea4d9a65b4ea23d596.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-external-interface.feature#file_brief が失敗すると、エラーの代わりに、失敗の理由を additionalContext で返す","name":"file_brief が失敗すると、エラーの代わりに、失敗の理由を additionalContext で返す","status":"passed","testResultsByEnv":{"default":"94ad442bb3323e078061a40c0a789376"}}

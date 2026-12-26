@@ -1,0 +1,29 @@
+{
+  "arguments": {
+    "namespace": "AWS/SQS",
+    "metric_name": "NumberOfMessagesSent",
+    "start_time": "2026-09-01T00:00:00",
+    "end_time": "2026-09-01T01:00:00Z",
+    "period": 300,
+    "statistics": [
+      "Sum"
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "start_time has an invalid format: 2026-09-01T00:00:00"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"start_time has an invalid format: 2026-09-01T00:00:00\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "start_time has an invalid format: 2026-09-01T00:00:00"
+    },
+    "isError": true
+  }
+}

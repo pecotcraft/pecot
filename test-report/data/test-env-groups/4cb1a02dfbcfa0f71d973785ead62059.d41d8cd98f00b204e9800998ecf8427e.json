@@ -1,0 +1,1 @@
+{"id":"4cb1a02dfbcfa0f71d973785ead62059.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の clone を許可する git@ 形式の URL を渡すと、exit 10 を返す","name":"git@ 形式の URL を渡すと、exit 10 を返す","status":"passed","testResultsByEnv":{"default":"d34368744ecf13cb76899e4e556ea9aa"}}

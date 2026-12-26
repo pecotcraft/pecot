@@ -1,0 +1,1 @@
+{"id":"0dd25d1297f25a99505a3b9880abd5f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/requirements.feature#名前が同じ 2 つの .feature の Rule の識別子が重なると、両方の場所を表示して止まる","name":"名前が同じ 2 つの .feature の Rule の識別子が重なると、両方の場所を表示して止まる","status":"passed","testResultsByEnv":{"default":"1821cb70c4291d29ffcadf000a47b422"}}

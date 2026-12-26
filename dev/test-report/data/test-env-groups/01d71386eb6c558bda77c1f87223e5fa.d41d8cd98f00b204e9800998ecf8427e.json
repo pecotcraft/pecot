@@ -1,0 +1,1 @@
+{"id":"01d71386eb6c558bda77c1f87223e5fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#push が 10 分で終了しないと、git を終了させて、手動の push を案内する","name":"push が 10 分で終了しないと、git を終了させて、手動の push を案内する","status":"passed","testResultsByEnv":{"default":"8421eb71e87f1f36b96e61aed50256f1"}}

@@ -1,0 +1,1 @@
+{"id":"44b3856aeadf1db2b1341a8d4d347e70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/session-title.test.ts#session-title.sh remote の URL が ssh:// の形なら、番号を出す","name":"remote の URL が ssh:// の形なら、番号を出す","status":"passed","testResultsByEnv":{"default":"af3cbeb3476750a511598ac3db5cbb2f"}}

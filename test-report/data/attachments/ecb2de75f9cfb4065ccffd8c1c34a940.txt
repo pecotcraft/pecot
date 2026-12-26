@@ -1,0 +1,1 @@
+error: /home/vscode/.cache/pecot/scenario-runs/features-db480b1a/features/plugins/alpha/features/a.feature:3: requirement id '@req-a-003' is also used at /home/vscode/.cache/pecot/scenario-runs/features-db480b1a/features/libs/beta/features/a.feature:3 (see "書き方" in .claude/rules/test-features.md)

@@ -1,0 +1,1 @@
+{"id":"18110b38e7ce6a6a06315511fa74c7e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr.test.ts#pr_check 設定と入力の誤り method に create・update のほかの merge を渡すと、invalid-input の失敗を返す","name":"method に create・update のほかの merge を渡すと、invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"ea5593ee2b1818b152b1d6d85ac4cb0f"}}

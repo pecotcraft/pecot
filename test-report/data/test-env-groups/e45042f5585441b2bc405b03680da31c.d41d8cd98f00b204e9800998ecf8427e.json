@@ -1,0 +1,1 @@
+{"id":"e45042f5585441b2bc405b03680da31c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親の PR が開発ブランチ以外のブランチへマージされていると、そのブランチへスタックし直す","name":"親の PR が開発ブランチ以外のブランチへマージされていると、そのブランチへスタックし直す","status":"passed","testResultsByEnv":{"default":"c9358ff058fbab64a6216d4d15da39b0"}}

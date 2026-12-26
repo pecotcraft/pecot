@@ -1,0 +1,1 @@
+{"id":"ad913ffb0d48b8dd5531a926f7bd3674.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#gitRunnerFor と resolveRepository リポジトリの外では、AmbiguousRepositoryError を発生させる","name":"リポジトリの外では、AmbiguousRepositoryError を発生させる","status":"passed","testResultsByEnv":{"default":"a2d4df25e0b4f69634c3cf2439e77a6c"}}

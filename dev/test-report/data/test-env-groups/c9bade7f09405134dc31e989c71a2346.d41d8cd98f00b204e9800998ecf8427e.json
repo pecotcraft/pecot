@@ -1,0 +1,1 @@
+{"id":"c9bade7f09405134dc31e989c71a2346.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#書き込みの権限を持つ人が `@pecotbot review` とコメントすると、コメントに eyes のリアクションが付き、PR がレビューされる","name":"書き込みの権限を持つ人が `@pecotbot review` とコメントすると、コメントに eyes のリアクションが付き、PR がレビューされる","status":"passed","testResultsByEnv":{"default":"597a960b01cba72c55eaaf2125b14f28"}}

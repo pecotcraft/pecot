@@ -1,0 +1,1 @@
+pecotcraft/env-a: ワークフローの写しは、pecotcraft/pecot の main（abcdef1）と差が無い

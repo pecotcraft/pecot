@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "branch: the branch name must end with /7 after a prefix, such as feat/7"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"branch\",\"code\":\"branch-name\",\"message\":\"the branch name must end with /7 after a prefix, such as feat/7\"},{\"field\":\"base\",\"code\":\"required\",\"message\":\"give base main (the develop branch); without it, link-branch starts from the default branch of the repository\",\"candidates\":[\"main\"]}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "branch",
+        "code": "branch-name",
+        "message": "the branch name must end with /7 after a prefix, such as feat/7"
+      },
+      {
+        "field": "base",
+        "code": "required",
+        "message": "give base main (the develop branch); without it, link-branch starts from the default branch of the repository",
+        "candidates": [
+          "main"
+        ]
+      }
+    ]
+  }
+}

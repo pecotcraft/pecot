@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261226T174207-fe238278/work/talk/pages/sales.md\\n\\n  /home/vscode/.cache/pecot/scenario-runs/20261226T174207-fe238278/work/talk/pages/sales.md\\n    3:0  error  cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \\\": \\\" in quotes, such as heading: \\\"A: B\\\")  slidev-pages-lint/valid-frontmatter\\n\\n  ✖ 1 problem (1 error, 0 warnings)\\n\\n  The output above lists the eslint violations in this file.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261226T174207-fe238278/work/talk/pages/sales.md\n\n  /home/vscode/.cache/pecot/scenario-runs/20261226T174207-fe238278/work/talk/pages/sales.md\n    3:0  error  cannot parse the frontmatter as YAML: bad indentation of a mapping entry (fix: correct the YAML; enclose a value that contains \": \" in quotes, such as heading: \"A: B\")  slidev-pages-lint/valid-frontmatter\n\n  ✖ 1 problem (1 error, 0 warnings)\n\n  The output above lists the eslint violations in this file."
+    }
+  }
+}

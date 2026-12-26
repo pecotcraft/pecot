@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: layout conventions not provided: /tmp/pecotv-test-file-tools-qrIKga/talk/pages/flow.md\\n  The reference yaml could not be read (/tmp/pecotv-test-file-tools-qrIKga/talk/references/flow.yaml): the top level is a flow mapping ({ ... }), so the sections cannot be quoted; write one key per line\\n  The conventions for the layout of this page could not be obtained.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: layout conventions not provided: /tmp/pecotv-test-file-tools-qrIKga/talk/pages/flow.md\n  The reference yaml could not be read (/tmp/pecotv-test-file-tools-qrIKga/talk/references/flow.yaml): the top level is a flow mapping ({ ... }), so the sections cannot be quoted; write one key per line\n  The conventions for the layout of this page could not be obtained."
+    }
+  }
+}

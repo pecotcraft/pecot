@@ -1,0 +1,1 @@
+{"id":"1fdeb8097a352532420f63f578c1f59b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/runtime-guard.test.ts#ensureRuntimeDependencies 準備できない場合は、理由と対処の方法を返す: npm install が失敗する","name":"準備できない場合は、理由と対処の方法を返す: npm install が失敗する","status":"passed","testResultsByEnv":{"default":"4f3620905107ede2431ffd458a48dc51"}}

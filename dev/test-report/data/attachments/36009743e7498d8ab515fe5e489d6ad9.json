@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "function_name": "a\u0001b"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "function_name must not contain control characters"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"function_name must not contain control characters\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "function_name must not contain control characters"
+    },
+    "isError": true
+  }
+}

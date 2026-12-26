@@ -1,0 +1,1 @@
+{"id":"81f62265bc7ba050d2be7780def3723c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-sweep.test.ts#sandbox-sweep.sh main のワークフローのファイルを戻す場合 PECOT_SANDBOX_REPOSITORY を設定すると、そのリポを片付ける","name":"PECOT_SANDBOX_REPOSITORY を設定すると、そのリポを片付ける","status":"passed","testResultsByEnv":{"default":"2a946ebe0eb2aa991e6906fdbf39c3d6"}}

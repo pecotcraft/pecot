@@ -1,0 +1,1 @@
+{"id":"b8b90c16c66dbcf5fce34e240f05610b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_find_pr_ci_base#test_skips_run_of_other_pr","name":"別の PR の run は除外し、次の run の pr_main を出力する","status":"passed","testResultsByEnv":{"default":"78694f204d893cf445bc0829c849f8b9"}}

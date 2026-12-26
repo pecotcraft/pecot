@@ -1,0 +1,1 @@
+{"id":"d5c8fc84fdaecf557a926b2480d8bbed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/tests/node-runtime.test.ts#checkNodeRuntime Node.js のバージョンが 24.23.0 の場合は、起動を止める","name":"Node.js のバージョンが 24.23.0 の場合は、起動を止める","status":"passed","testResultsByEnv":{"default":"72c8eeb539999d73d6a54514800de6a7"}}

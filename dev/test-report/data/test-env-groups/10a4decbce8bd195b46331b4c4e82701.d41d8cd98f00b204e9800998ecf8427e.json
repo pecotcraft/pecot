@@ -1,0 +1,1 @@
+{"id":"10a4decbce8bd195b46331b4c4e82701.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が legacy の出力でも、完了していないクエリのエラーを query-not-finished と判定する","name":"エラーの形式が legacy の出力でも、完了していないクエリのエラーを query-not-finished と判定する","status":"passed","testResultsByEnv":{"default":"8c973f50f1fb7b1b97b8abf3b4551a43"}}

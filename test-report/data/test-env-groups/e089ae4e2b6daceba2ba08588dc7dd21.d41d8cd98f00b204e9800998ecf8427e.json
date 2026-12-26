@@ -1,0 +1,1 @@
+{"id":"e089ae4e2b6daceba2ba08588dc7dd21.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 引数 公式の MCP が確かめる 真偽値の issue_fields を渡しても、problem にしない","name":"公式の MCP が確かめる 真偽値の issue_fields を渡しても、problem にしない","status":"passed","testResultsByEnv":{"default":"4a9861de4c75aed560cefcf549438fa3"}}

@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "head: Git Status: modified or untracked files (fix: commit)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"uncommitted-changes\",\"message\":\"Git Status: modified or untracked files (fix: commit)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "uncommitted-changes",
+        "message": "Git Status: modified or untracked files (fix: commit)"
+      }
+    ]
+  }
+}

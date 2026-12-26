@@ -1,0 +1,1 @@
+{"id":"e86520b4b9e34b79164aa5ae37386d76.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_bats_report#test_path_with_dot_dot_is_normalized","name":"run.sh に .. を含むパスでファイルを渡しても、parentSuite はリポのルートからの正規のパスになる","status":"passed","testResultsByEnv":{"default":"a29e6ed38704d2b5856f1de2e58d1451"}}

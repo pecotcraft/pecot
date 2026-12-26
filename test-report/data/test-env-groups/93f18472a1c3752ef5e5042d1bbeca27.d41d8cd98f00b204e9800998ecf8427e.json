@@ -1,0 +1,1 @@
+{"id":"93f18472a1c3752ef5e5042d1bbeca27.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_build_failure_exits_1_with_failure_image","name":"up で pull と build の両方に失敗すると、失敗を示すイメージを出力して終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"247772fd73be9728f3b7fe01422e293b"}}

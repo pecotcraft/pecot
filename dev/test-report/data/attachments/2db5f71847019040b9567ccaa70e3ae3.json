@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the App pecot-workflow-acme was created, but setting its keys failed (setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/a failed with HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme, then set it as the secret PECOT_WORKFLOW_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_WORKFLOW_APP_CLIENT_ID in the repository acme/a"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"partial-failure\",\"detail\":\"the App pecot-workflow-acme was created, but setting its keys failed (setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/a failed with HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme, then set it as the secret PECOT_WORKFLOW_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_WORKFLOW_APP_CLIENT_ID in the repository acme/a\",\"app\":{\"slug\":\"pecot-workflow-acme\",\"html_url\":\"https://github.com/apps/pecot-workflow-acme\"},\"install_url\":\"https://github.com/apps/pecot-workflow-acme/installations/new\",\"registered\":[{\"target\":\"organization\",\"repositories\":[\"acme/b\"],\"variables\":[\"PECOT_WORKFLOW_APP_CLIENT_ID\"],\"secrets\":[\"PECOT_WORKFLOW_APP_PRIVATE_KEY\"]}],\"problems\":[{\"code\":\"register-failed\",\"message\":\"the App pecot-workflow-acme was created, but setting its keys failed (setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/a failed with HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme, then set it as the secret PECOT_WORKFLOW_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_WORKFLOW_APP_CLIENT_ID in the repository acme/a\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "partial-failure",
+    "detail": "the App pecot-workflow-acme was created, but setting its keys failed (setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/a failed with HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme, then set it as the secret PECOT_WORKFLOW_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_WORKFLOW_APP_CLIENT_ID in the repository acme/a",
+    "app": {
+      "slug": "pecot-workflow-acme",
+      "html_url": "https://github.com/apps/pecot-workflow-acme"
+    },
+    "install_url": "https://github.com/apps/pecot-workflow-acme/installations/new",
+    "registered": [
+      {
+        "target": "organization",
+        "repositories": [
+          "acme/b"
+        ],
+        "variables": [
+          "PECOT_WORKFLOW_APP_CLIENT_ID"
+        ],
+        "secrets": [
+          "PECOT_WORKFLOW_APP_PRIVATE_KEY"
+        ]
+      }
+    ],
+    "problems": [
+      {
+        "code": "register-failed",
+        "message": "the App pecot-workflow-acme was created, but setting its keys failed (setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/a failed with HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme, then set it as the secret PECOT_WORKFLOW_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_WORKFLOW_APP_CLIENT_ID in the repository acme/a"
+      }
+    ]
+  },
+  "isError": true
+}

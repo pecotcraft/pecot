@@ -1,0 +1,1 @@
+{"id":"e73ec413970a43073fa2a9b586be0550.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-theme/tests/store.test.ts#fetchTheme（git） 依存をインストールするときは、hard link ではなくコピーで置くように pnpm に指定する","name":"依存をインストールするときは、hard link ではなくコピーで置くように pnpm に指定する","status":"passed","testResultsByEnv":{"default":"860c6416680b1141acfb5c32c22c8f39"}}

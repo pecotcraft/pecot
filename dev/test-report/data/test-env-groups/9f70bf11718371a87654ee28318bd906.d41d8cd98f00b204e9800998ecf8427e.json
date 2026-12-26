@@ -1,0 +1,1 @@
+{"id":"9f70bf11718371a87654ee28318bd906.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_publish_npm_workflow#test_release_main_dev_and_branch_runs_queue_in_separate_groups","name":"リリース・main の開発版・ブランチの開発版は、別のグループで順番に実行する","status":"passed","testResultsByEnv":{"default":"03c764ff63ac6768c92805ef90e6e65f"}}

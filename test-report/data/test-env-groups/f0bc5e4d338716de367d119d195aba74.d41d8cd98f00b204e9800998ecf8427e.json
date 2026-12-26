@@ -1,0 +1,1 @@
+{"id":"f0bc5e4d338716de367d119d195aba74.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_lockfile_only_commit_affects_nothing_via_base_head","name":"lockfile だけを変更したコミットは、base と head の指定でも、どの project も affected にしない","status":"passed","testResultsByEnv":{"default":"351b4fd92218ef26300d9fe50a083243"}}

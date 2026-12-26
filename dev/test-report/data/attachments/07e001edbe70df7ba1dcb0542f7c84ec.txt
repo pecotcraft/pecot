@@ -1,0 +1,7 @@
+==> @pecot/tools-mcp 配布ツリーを構築 (version=1.2.3 / dry-run=false)
+manifest 生成: @pecot/tools-mcp@1.2.3 / deps 2 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+==> 配布ツリーの指紋: 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff / 配布 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530）。
+       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、
+       pnpm exec nx release publish を再実行してください。

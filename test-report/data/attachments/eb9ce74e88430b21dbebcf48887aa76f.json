@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: references validation not run: /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk/references/plain.yaml\\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk to relink\\n  No validation ran for this file, so violations have not been detected.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: references validation not run: /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk/references/plain.yaml\n  The theme could not be resolved (reason: theme-unlinked). theme not found in /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk/node_modules/slidev-theme-pecotv-test-declared or in any parent node_modules: slidev-theme-pecotv-test-declared; call slide_sync with dir: /home/vscode/.cache/pecot/scenario-runs/20261226T174220-594bd05b/work/talk to relink\n  No validation ran for this file, so violations have not been detected."
+    }
+  }
+}

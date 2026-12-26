@@ -1,0 +1,1 @@
+{"id":"47fd9b8acc100dc743e86fc91a689188.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_workflows#test_deploy_jobs_permissions_and_environments","name":"pages-deploy の job は、最小の権限と決まった environment を持つ","status":"passed","testResultsByEnv":{"default":"eab227519b0d423185f2392c4b6884cc"}}

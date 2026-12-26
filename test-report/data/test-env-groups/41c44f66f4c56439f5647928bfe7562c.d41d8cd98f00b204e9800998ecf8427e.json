@@ -1,0 +1,1 @@
+{"id":"41c44f66f4c56439f5647928bfe7562c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/entry-point-linter.test.ts#check-entry-point-logic.sh ディスパッチャとして許される構文（パイプでハンドラに渡す）のとき、PASS を返す","name":"ディスパッチャとして許される構文（パイプでハンドラに渡す）のとき、PASS を返す","status":"passed","testResultsByEnv":{"default":"2f02f0a3ba90d03b2456acb385d75027"}}

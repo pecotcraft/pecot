@@ -1,0 +1,1 @@
+{"id":"f623a8e1437d999e4aa02bd27fa37f49.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:features/interface-spec-requirements.feature#同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる","name":"同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"8a5a57fe000ed702d487264f99ee8f40"}}

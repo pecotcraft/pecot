@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot resolve Windows-style path: input_path=\\\\wsl.localhost\\Debian\\home\\vscode\\.cache\\pecot\\scenario-runs\\20261226T174233-f1d4ad9a\\work\\spec.json (cannot resolve a path on distro Debian: this server runs on distro Ubuntu)"
+    },
+    {
+      "type": "text",
+      "text": "{\"invalidPaths\":[\"input_path=\\\\\\\\wsl.localhost\\\\Debian\\\\home\\\\vscode\\\\.cache\\\\pecot\\\\scenario-runs\\\\20261226T174233-f1d4ad9a\\\\work\\\\spec.json\"],\"convertedPaths\":{\"out_path\":{\"from\":\"C:\\\\work\\\\evidence.xlsx\",\"to\":\"/home/vscode/.cache/pecot/scenario-runs/20261226T174233-f1d4ad9a/mnt/c/work/evidence.xlsx\"}},\"kind\":\"invalid-path\",\"detail\":\"cannot resolve Windows-style path: input_path=\\\\\\\\wsl.localhost\\\\Debian\\\\home\\\\vscode\\\\.cache\\\\pecot\\\\scenario-runs\\\\20261226T174233-f1d4ad9a\\\\work\\\\spec.json (cannot resolve a path on distro Debian: this server runs on distro Ubuntu)\"}"
+    }
+  ],
+  "structuredContent": {
+    "invalidPaths": [
+      "input_path=\\\\wsl.localhost\\Debian\\home\\vscode\\.cache\\pecot\\scenario-runs\\20261226T174233-f1d4ad9a\\work\\spec.json"
+    ],
+    "convertedPaths": {
+      "out_path": {
+        "from": "C:\\work\\evidence.xlsx",
+        "to": "/home/vscode/.cache/pecot/scenario-runs/20261226T174233-f1d4ad9a/mnt/c/work/evidence.xlsx"
+      }
+    },
+    "kind": "invalid-path",
+    "detail": "cannot resolve Windows-style path: input_path=\\\\wsl.localhost\\Debian\\home\\vscode\\.cache\\pecot\\scenario-runs\\20261226T174233-f1d4ad9a\\work\\spec.json (cannot resolve a path on distro Debian: this server runs on distro Ubuntu)"
+  },
+  "isError": true
+}

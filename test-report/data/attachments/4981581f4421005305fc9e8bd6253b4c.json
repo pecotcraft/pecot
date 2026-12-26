@@ -1,0 +1,27 @@
+{
+  "arguments": {
+    "function_name": "order-notifier"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"FunctionName\":\"order-notifier\",\"Environment\":{\"Variables\":{\"DB_PASSWORD\":\"[redacted]\",\"LOG_LEVEL\":\"[redacted]\",\"FEATURE_FLAG\":\"[redacted]\"}}}"
+      }
+    ],
+    "structuredContent": {
+      "FunctionName": "order-notifier",
+      "Environment": {
+        "Variables": {
+          "DB_PASSWORD": "[redacted]",
+          "LOG_LEVEL": "[redacted]",
+          "FEATURE_FLAG": "[redacted]"
+        }
+      }
+    }
+  }
+}

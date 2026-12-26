@@ -1,0 +1,1 @@
+{"id":"b20484a0965856c0313d80b6055f3f25.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#既にスタックし直しの途中だと、途中の状態を変更せず、エラーになる","name":"既にスタックし直しの途中だと、途中の状態を変更せず、エラーになる","status":"passed","testResultsByEnv":{"default":"a07cbaeb8ce416a82e7228f0031a7e49"}}

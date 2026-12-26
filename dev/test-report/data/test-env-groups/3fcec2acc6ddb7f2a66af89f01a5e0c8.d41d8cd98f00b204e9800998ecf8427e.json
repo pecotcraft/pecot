@@ -1,0 +1,1 @@
+{"id":"3fcec2acc6ddb7f2a66af89f01a5e0c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws_rds_describe_db_clusters.test.ts#引数の組み立て DB クラスターの識別子を渡すと、オプションの値として実行する","name":"DB クラスターの識別子を渡すと、オプションの値として実行する","status":"passed","testResultsByEnv":{"default":"63ec76a9df9d35654b521caaf8d080ca"}}

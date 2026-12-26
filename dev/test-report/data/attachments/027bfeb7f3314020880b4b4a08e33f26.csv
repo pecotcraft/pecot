@@ -1,0 +1,12 @@
+awscli のエラー,kind,対処方法
+You must specify a region,region-missing,`region` の指定か、プロファイルのリージョンの設定
+ThrottlingException,throttled,時間を空けた再実行
+TooManyRequestsException,throttled,時間を空けた再実行
+RequestLimitExceeded,throttled,時間を空けた再実行
+SlowDown,throttled,時間を空けた再実行
+Could not connect to the endpoint URL,connection-failed,ネットワーク・プロキシ・リージョンの確認
+Connect timeout on endpoint URL,connection-failed,ネットワーク・プロキシ・リージョンの確認
+Connection was closed before we received a valid response,connection-failed,ネットワーク・プロキシ・リージョンの確認
+Failed to connect to proxy URL,connection-failed,ネットワーク・プロキシ・リージョンの確認
+SSL validation failed,connection-failed,ネットワーク・プロキシ・リージョンの確認と、CA 証明書（`AWS_CA_BUNDLE`）の設定
+Read timeout on endpoint URL,timeout,範囲を狭めた再実行と、ネットワークの確認

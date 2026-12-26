@@ -1,0 +1,1 @@
+{"id":"5e3f989131f6241ce7f75195058e3255.0a9e0a7619fea74a32dba2f68d70e8e4","fullName":"libs.ci.tests.test_run_pr_checks#test_server_without_port_falls_back_to_skip","name":"サーバが port を書かない場合（exit-before-port）は、待ち切って止め、キャッシュを使わずに実行する","status":"passed","testResultsByEnv":{"default":"0b2b343b6eccfbfc092599356121b7a2"}}

@@ -1,0 +1,1 @@
+{"id":"6e357588e11c54a956aae6468ea1bf9d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが GH_HOST=x gh stack push のとき、終了コード 1 で止める","name":"コマンドが GH_HOST=x gh stack push のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"46892d87cfa36e61fcc4bb90307ce2f0"}}

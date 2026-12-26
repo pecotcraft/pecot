@@ -1,0 +1,1 @@
+usage: check-shard-results.sh <slug> <shards>

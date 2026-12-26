@@ -1,0 +1,116 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "## Board status"
+    },
+    {
+      "type": "text",
+      "text": "{\"board\":{\"items\":[{\"id\":1001,\"workflow\":\"Backlog\",\"lane\":null,\"title\":\"Item 1\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":1,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/1\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1002,\"workflow\":\"Pending\",\"lane\":null,\"title\":\"Item 2\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":2,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/2\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1003,\"workflow\":\"Blocked\",\"lane\":null,\"title\":\"Item 3\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":3,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/3\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1004,\"workflow\":\"Ready\",\"lane\":null,\"title\":\"Item 4\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":4,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/4\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1005,\"workflow\":\"Active\",\"lane\":null,\"title\":\"Item 5\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":5,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/issues/5\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null},{\"id\":1006,\"workflow\":\"In Review\",\"lane\":null,\"title\":\"Item 6\",\"updatedAt\":\"2026-11-01T00:00:00Z\",\"content\":{\"number\":6,\"state\":\"OPEN\",\"url\":\"https://ghes.example.com/acme/demo/pull/6\",\"labels\":[],\"repository\":\"acme/demo\"},\"readiness\":null}]},\"lanes\":[],\"mismatches\":0}"
+    }
+  ],
+  "structuredContent": {
+    "board": {
+      "items": [
+        {
+          "id": 1001,
+          "workflow": "Backlog",
+          "lane": null,
+          "title": "Item 1",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 1,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/1",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1002,
+          "workflow": "Pending",
+          "lane": null,
+          "title": "Item 2",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 2,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/2",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1003,
+          "workflow": "Blocked",
+          "lane": null,
+          "title": "Item 3",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 3,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/3",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1004,
+          "workflow": "Ready",
+          "lane": null,
+          "title": "Item 4",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 4,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/4",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1005,
+          "workflow": "Active",
+          "lane": null,
+          "title": "Item 5",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 5,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/issues/5",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        },
+        {
+          "id": 1006,
+          "workflow": "In Review",
+          "lane": null,
+          "title": "Item 6",
+          "updatedAt": "2026-11-01T00:00:00Z",
+          "content": {
+            "number": 6,
+            "state": "OPEN",
+            "url": "https://ghes.example.com/acme/demo/pull/6",
+            "labels": [],
+            "repository": "acme/demo"
+          },
+          "readiness": null
+        }
+      ]
+    },
+    "lanes": [],
+    "mismatches": 0
+  }
+}

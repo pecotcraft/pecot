@@ -1,0 +1,1 @@
+{"id":"7737bb9010709321127a7a44c69a3636.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#executeAllowlisted 一致するものが無いことを示す終了コードでも、標準エラー出力に内容があるときは、失敗を返す","name":"一致するものが無いことを示す終了コードでも、標準エラー出力に内容があるときは、失敗を返す","status":"passed","testResultsByEnv":{"default":"1e01f8c0b91f215369c2a7977e2ec5d3"}}

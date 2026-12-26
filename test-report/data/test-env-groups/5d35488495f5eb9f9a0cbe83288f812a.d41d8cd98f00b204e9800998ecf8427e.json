@@ -1,0 +1,1 @@
+{"id":"5d35488495f5eb9f9a0cbe83288f812a.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_dev_container#test_restore_owner_chowns_to_current_user","name":"restore-owner は、ワークスペースの所有者を現在のユーザーに戻す","status":"passed","testResultsByEnv":{"default":"8ad731c299c8cede300652d4a433b768"}}

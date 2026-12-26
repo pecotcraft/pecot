@@ -1,0 +1,88 @@
+{
+  "arguments": {
+    "max_items": 10,
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_list_functions succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Functions\":[{\"FunctionName\":\"pecot-denied-function\",\"FunctionArn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-denied-function\",\"Runtime\":\"python3.13\",\"Role\":\"arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function\",\"Handler\":\"index.handler\",\"CodeSize\":175,\"Description\":\"\",\"Timeout\":3,\"MemorySize\":128,\"LastModified\":\"2026-12-21T12:32:52.300+0000\",\"CodeSha256\":\"9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=\",\"Version\":\"$LATEST\",\"TracingConfig\":{\"Mode\":\"PassThrough\"},\"RevisionId\":\"4bbfed2e-0c5e-4538-923c-980cba943c05\",\"PackageType\":\"Zip\",\"Architectures\":[\"x86_64\"],\"EphemeralStorage\":{\"Size\":512},\"SnapStart\":{\"ApplyOn\":\"None\",\"OptimizationStatus\":\"Off\"},\"LoggingConfig\":{\"LogFormat\":\"Text\",\"LogGroup\":\"/aws/lambda/pecot-denied-function\"}},{\"FunctionName\":\"pecot-ci-aws-reader-function\",\"FunctionArn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function\",\"Runtime\":\"python3.13\",\"Role\":\"arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function\",\"Handler\":\"index.handler\",\"CodeSize\":175,\"Description\":\"\",\"Timeout\":3,\"MemorySize\":128,\"LastModified\":\"2026-12-21T12:32:52.197+0000\",\"CodeSha256\":\"9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=\",\"Version\":\"$LATEST\",\"TracingConfig\":{\"Mode\":\"PassThrough\"},\"RevisionId\":\"a701a722-fa45-4945-99ea-60d615424f7c\",\"PackageType\":\"Zip\",\"Architectures\":[\"x86_64\"],\"EphemeralStorage\":{\"Size\":512},\"SnapStart\":{\"ApplyOn\":\"None\",\"OptimizationStatus\":\"Off\"},\"LoggingConfig\":{\"LogFormat\":\"Text\",\"LogGroup\":\"/aws/lambda/pecot-ci-aws-reader-function\"}}]}"
+      }
+    ],
+    "structuredContent": {
+      "Functions": [
+        {
+          "FunctionName": "pecot-denied-function",
+          "FunctionArn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-denied-function",
+          "Runtime": "python3.13",
+          "Role": "arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function",
+          "Handler": "index.handler",
+          "CodeSize": 175,
+          "Description": "",
+          "Timeout": 3,
+          "MemorySize": 128,
+          "LastModified": "2026-12-21T12:32:52.300+0000",
+          "CodeSha256": "9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=",
+          "Version": "$LATEST",
+          "TracingConfig": {
+            "Mode": "PassThrough"
+          },
+          "RevisionId": "4bbfed2e-0c5e-4538-923c-980cba943c05",
+          "PackageType": "Zip",
+          "Architectures": [
+            "x86_64"
+          ],
+          "EphemeralStorage": {
+            "Size": 512
+          },
+          "SnapStart": {
+            "ApplyOn": "None",
+            "OptimizationStatus": "Off"
+          },
+          "LoggingConfig": {
+            "LogFormat": "Text",
+            "LogGroup": "/aws/lambda/pecot-denied-function"
+          }
+        },
+        {
+          "FunctionName": "pecot-ci-aws-reader-function",
+          "FunctionArn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function",
+          "Runtime": "python3.13",
+          "Role": "arn:aws:iam::821147165936:role/pecot-ci-aws-reader-function",
+          "Handler": "index.handler",
+          "CodeSize": 175,
+          "Description": "",
+          "Timeout": 3,
+          "MemorySize": 128,
+          "LastModified": "2026-12-21T12:32:52.197+0000",
+          "CodeSha256": "9HibMblfJQQct0BYa3HmCc1Hgs/lQ4fgwhWVSROo4QY=",
+          "Version": "$LATEST",
+          "TracingConfig": {
+            "Mode": "PassThrough"
+          },
+          "RevisionId": "a701a722-fa45-4945-99ea-60d615424f7c",
+          "PackageType": "Zip",
+          "Architectures": [
+            "x86_64"
+          ],
+          "EphemeralStorage": {
+            "Size": 512
+          },
+          "SnapStart": {
+            "ApplyOn": "None",
+            "OptimizationStatus": "Off"
+          },
+          "LoggingConfig": {
+            "LogFormat": "Text",
+            "LogGroup": "/aws/lambda/pecot-ci-aws-reader-function"
+          }
+        }
+      ]
+    }
+  }
+}

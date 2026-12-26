@@ -1,0 +1,1 @@
+{"id":"6d517e99d996157028cb93e4c6b1e557.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_workflows_sync#test_no_difference_writes_nothing","name":"写しが main の中身と同じ場合は、何も書き込まずに終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"5d0d24f13cf299a65ac38c59f2fb6799"}}

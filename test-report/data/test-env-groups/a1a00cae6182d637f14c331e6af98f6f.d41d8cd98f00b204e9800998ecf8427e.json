@@ -1,0 +1,1 @@
+{"id":"a1a00cae6182d637f14c331e6af98f6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#nx release が push の前に失敗すると、main に反映しない","name":"nx release が push の前に失敗すると、main に反映しない","status":"passed","testResultsByEnv":{"default":"778b269b9bc89dbf3b8064711ac10348"}}

@@ -1,0 +1,1 @@
+{"id":"27ddc92cfdffc836b95c57405d6a09a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release libs/ci/tests/audit-mcp-dist.bats#--dev を付けても、カナリアを検出できないと監査未実施として中止する","name":"--dev を付けても、カナリアを検出できないと監査未実施として中止する","status":"passed","testResultsByEnv":{"default":"bd5d580a3debc3a7636580945d29ad13"}}

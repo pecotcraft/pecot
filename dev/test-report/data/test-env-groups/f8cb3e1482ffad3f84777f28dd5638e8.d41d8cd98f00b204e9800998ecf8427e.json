@@ -1,0 +1,1 @@
+{"id":"f8cb3e1482ffad3f84777f28dd5638e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#親ブランチの修正が子ブランチの変更の近くの行にあると、スタックし直す前は、書き換えられたコミットを一覧に含む","name":"親ブランチの修正が子ブランチの変更の近くの行にあると、スタックし直す前は、書き換えられたコミットを一覧に含む","status":"passed","testResultsByEnv":{"default":"d8024129c8d874d38d6958542d859967"}}

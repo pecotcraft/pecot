@@ -1,0 +1,1 @@
+{"id":"958f539d34c03024074361475c9a952f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#利用者が開始した rebase がコンフリクトで停止していると、git のコマンドで終了するように案内する","name":"利用者が開始した rebase がコンフリクトで停止していると、git のコマンドで終了するように案内する","status":"passed","testResultsByEnv":{"default":"e85d3df267a12ef0f289f93aba6b50a1"}}

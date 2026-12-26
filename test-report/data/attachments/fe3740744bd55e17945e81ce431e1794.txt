@@ -1,0 +1,3 @@
+plugins/pecot-visual/assets/slidev/package.json: expected "^24.24.0 || >=26.15.1", got ">=22.6.0"
+
+engines.node drift detected. allow-list 機構はありません。

@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "18.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "body: add the line of #5 to the ## Waits for merge section at the end of the body"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"body\",\"code\":\"waits-for-merge\",\"message\":\"add the line of #5 to the ## Waits for merge section at the end of the body\",\"candidates\":[\"- #5: スキーマの変更が必要\"]}],\"plan\":[{\"key\":\"issues[0]\",\"blockedBy\":[{\"issue\":\"#5\",\"wait\":\"merge\"}],\"approach\":\"wait-merge\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "body",
+        "code": "waits-for-merge",
+        "message": "add the line of #5 to the ## Waits for merge section at the end of the body",
+        "candidates": [
+          "- #5: スキーマの変更が必要"
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "blockedBy": [
+          {
+            "issue": "#5",
+            "wait": "merge"
+          }
+        ],
+        "approach": "wait-merge"
+      }
+    ]
+  }
+}

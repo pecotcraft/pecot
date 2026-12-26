@@ -1,0 +1,264 @@
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "pecot-workflow"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "pecot-workflow"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "pecot-visual"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "pecot-visual"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "pecot-tools"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "pecot-tools"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "pecot-coordinator"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "pecot-coordinator"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "text-rules"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "text-rules"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "workflow-core"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "workflow-core"
+
+
+[7m[1m[38;5;214m NX [39m[22m[27m  [38;5;214mApplying configured ignore patterns to changed files for release group "pecot-actions"[39m
+
+  - README.md
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - tests/
+  - features/
+  - conftest.py
+  - test-levels.txt
+  - vitest.config.ts
+  - vitest.e2e.config.ts
+  - .gitignore
+  - plugins/*/cli/bin/check-pm-scripts.sh
+  - plugins/*/cli/bin/check-pm-guard.sh
+  - plugins/*/cli/bin/chromium-preflight.*
+  - plugins/*/cli/bin/install.sh
+  - plugins/*/cli/bin/run-lint.sh
+  - plugins/*/cli/bin/run-tests.sh
+  - plugins/*/cli/bin/sandbox-*.sh
+  - plugins/*/cli/src/sandbox-diff-items.json
+  - plugins/*/cli/src/pnpm-lib.sh
+  - plugins/*/cli/src/pm-guard-lib.sh
+  - plugins/*/interface/**
+  - libs/actions/interface/**
+  - libs/actions/bin/export-interface.ts
+  - libs/actions/eslint.config.js
+  - plugins/*/cli*/bin/export-interface.ts
+  - plugins/*/cli/eslint.config.js
+  - plugins/pecot-coordinator/eslint.config.js
+  - libs/text-rules/eslint.config.js
+  - libs/workflow-core/eslint.config.js
+  - plugins/pecot-visual/assets/slidev/tsconfig.test.json
+
+
+[7m[1m[36m NX [39m[22m[27m  No touched projects found based on changed files combined with configured ignore patterns under release group "pecot-actions"
+
+
+[7m[1m[32m NX [39m[22m[27m  [32mAll touched projects have, or do not require, version plans.[39m
+
+Run with --verbose to see the full list of changed files used for the touched projects logic.
+

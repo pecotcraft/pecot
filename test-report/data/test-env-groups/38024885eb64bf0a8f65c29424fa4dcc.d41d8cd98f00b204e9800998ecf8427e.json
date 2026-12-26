@@ -1,0 +1,1 @@
+{"id":"38024885eb64bf0a8f65c29424fa4dcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_affected_lint#test_nx_unresolved_fail_closed","name":"nx を解決できないと、復旧手順を添えたエラーを表示して終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"33cbb0fe4501016575289d22c900b0a6"}}

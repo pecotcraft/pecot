@@ -1,0 +1,1 @@
+{"id":"de79fea94a3abb3fd8a3d6120cbeadef.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_pages_store#test_publish_refuses_a_site_tar_with_test_report","name":"定義書の tar に `test-report/` が含まれる場合は、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"031a70c7665103dc6a761b4e6602bc1c"}}

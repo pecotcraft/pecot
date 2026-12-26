@@ -1,0 +1,1 @@
+{"id":"4fe41752c02028a53bfd98bb3769b524.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#SSO のログインで AWS に接続できないと、ネットワークと sso_region の確認を案内する","name":"SSO のログインで AWS に接続できないと、ネットワークと sso_region の確認を案内する","status":"passed","testResultsByEnv":{"default":"bcaace7052cca0157f6e1ac456d8cfd5"}}

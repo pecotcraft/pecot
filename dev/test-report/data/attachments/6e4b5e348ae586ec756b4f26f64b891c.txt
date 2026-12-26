@@ -1,0 +1,7 @@
+$ pnpm exec cucumber-js --config '../../../../../home/vscode/.cache/pecot/scenario-runs/features-510de9d9/features/cucumber.mjs' --tags 'not @system and not @system-integration' --format-options '{"resultsDir":"test-results/test-features/allure-results"}'
+......
+
+1 hook (1 passed)
+1 scenario (1 passed)
+5 steps (5 passed)
+0m 0.021s (0m 0.007s executing your code)

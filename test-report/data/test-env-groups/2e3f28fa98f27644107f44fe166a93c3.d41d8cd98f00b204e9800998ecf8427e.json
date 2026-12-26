@@ -1,0 +1,1 @@
+{"id":"2e3f28fa98f27644107f44fe166a93c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_generate#test_git_is_ancestor_follows_head","name":"`git_is_ancestor` は、git が終了コード 0 で終了したコミットだけを祖先とする","status":"passed","testResultsByEnv":{"default":"e902950d8541714f96319ba2cb87d6a3"}}

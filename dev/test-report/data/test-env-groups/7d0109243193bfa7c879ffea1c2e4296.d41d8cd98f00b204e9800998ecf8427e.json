@@ -1,0 +1,1 @@
+{"id":"7d0109243193bfa7c879ffea1c2e4296.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-project-layout.feature#`scripts` という名前のディレクトリを追加すると、commit を中止する","name":"`scripts` という名前のディレクトリを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"22cff749c6116e3fa43a3a4a579e0651"}}

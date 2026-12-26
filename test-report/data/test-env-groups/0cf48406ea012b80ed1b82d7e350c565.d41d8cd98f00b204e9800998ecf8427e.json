@@ -1,0 +1,1 @@
+{"id":"0cf48406ea012b80ed1b82d7e350c565.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/temporary-directory.test.ts#useTemporaryDirectory（hook: all） 一時ディレクトリの作成後に呼び出すと、作成したディレクトリに引数を連結したパスを返す","name":"一時ディレクトリの作成後に呼び出すと、作成したディレクトリに引数を連結したパスを返す","status":"passed","testResultsByEnv":{"default":"a2954e4bf3d1761e2e65435c7f562a4a"}}

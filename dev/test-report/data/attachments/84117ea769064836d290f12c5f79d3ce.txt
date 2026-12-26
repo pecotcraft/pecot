@@ -1,0 +1,1 @@
+/tmp/pytest-of-vscode/pytest-0/popen-gw0/test_runs_setup_once_in_claude0/repo/.git/worktrees/w1

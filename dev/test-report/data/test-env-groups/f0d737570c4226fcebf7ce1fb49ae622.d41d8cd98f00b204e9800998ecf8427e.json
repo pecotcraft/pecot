@@ -1,0 +1,1 @@
+{"id":"f0d737570c4226fcebf7ce1fb49ae622.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource 秘密鍵が無い と、API を呼ばずに undefined を返す","name":"秘密鍵が無い と、API を呼ばずに undefined を返す","status":"passed","testResultsByEnv":{"default":"608ada1f036bf5b541c741c357a3d354"}}

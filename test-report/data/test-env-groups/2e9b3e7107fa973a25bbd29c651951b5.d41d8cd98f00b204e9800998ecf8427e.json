@@ -1,0 +1,1 @@
+{"id":"2e9b3e7107fa973a25bbd29c651951b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 記録のステップは、Review の直後に置かれ、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない","name":"記録のステップは、Review の直後に置かれ、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない","status":"passed","testResultsByEnv":{"default":"40dc24d7708c95fbf0e555e0540c9f42"}}
