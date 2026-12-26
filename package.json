@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "description": "pnpm workspace と nx workspace のルート。依存と lock は、このルートの 1 つで管理する",
+  "engines": {
+    "node": "^24.24.0 || >=26.15.1"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",

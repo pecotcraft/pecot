@@ -124,22 +124,6 @@ def test_falls_back_to_project_dir_when_cwd_is_outside_git(
         assert result.stdout == "note: ran the worktree setup command: bash setup.sh\n"
 
 
-@allure.title("印があると、次のセッション開始では setup.sh を実行しない")
-def test_marker_skips_second_run(
-    tmp_path: Path, main_repo: Path, git, run_script: RunScript
-) -> None:
-    """setup が成功した worktree で、もう一度セッションを開始した場合のテストです。2 回目には `setup.sh` が実行されず、何も出力しないことを確認します。"""
-    with given_step("setup.sh を 1 回実行し終え、印を置いた worktree がある"):
-        worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
-        _run(run_script, tmp_path, worktree)
-    with when_step("同じ worktree でセッションを再開する"):
-        result = _run(run_script, tmp_path, worktree, source="resume")
-    with then_step("setup.sh は流れず、何も出力しない"):
-        assert result.returncode == 0, result.stderr
-        assert len(_runs(tmp_path)) == 1
-        assert result.stdout == ""
-
-
 @allure.title(
     "setup.sh が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度実行する"
 )
@@ -163,23 +147,6 @@ def test_failure_leaves_no_marker_and_retries(
         assert f"log: {log}" in result.stdout
         assert not marker_after_failure
         assert len(_runs(tmp_path)) == 2
-
-
-@allure.title("setup.sh が打ち切りの秒数を超えると、打ち切って印を置かずに warning を出す")
-def test_timeout_stops_setup(tmp_path: Path, main_repo: Path, git, run_script: RunScript) -> None:
-    """打ち切りの秒数を 1 秒にして、5 秒かかる `setup.sh` を実行した場合のテストです。時間切れの warning を出力し、印が置かれないことを確認します。"""
-    with given_step("5 秒かかる setup.sh を持つ worktree がある"):
-        worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
-    with when_step("打ち切りの秒数を 1 秒にしてセッションを開始する"):
-        result = _run(
-            run_script, tmp_path, worktree, SETUP_SLEEP="5", PECOT_WORKTREE_SETUP_LIMIT="1"
-        )
-    with then_step("時間切れの warning を出し、印を置かない"):
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.startswith(
-            "warning: the worktree setup command timed out after 1 seconds: bash setup.sh\n"
-        )
-        assert not (_git_dir(git, worktree) / "pecot-worktree-setup").exists()
 
 
 @allure.title("{case} では setup.sh を実行しない")

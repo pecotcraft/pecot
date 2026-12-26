@@ -38,25 +38,6 @@ def test_allowed_names_only_pass(script_dir: Path, git_repo, git, run_script) ->
         assert result.returncode == 0, result.stderr
 
 
-@allure.title(". で始まるディレクトリとルート直下のファイルは、制限の対象にしない")
-def test_dot_dirs_and_root_files_are_not_restricted(
-    script_dir: Path, git_repo, git, run_script
-) -> None:
-    """`.newtool` のようなドットで始まるディレクトリと、ルート直下の新しいファイルを追跡している場合のテストです。制限の対象外のため、終了コード 0 で終わることを確認します。"""
-    with given_step("ドットで始まるディレクトリと、ルート直下の新しいファイルを追跡したリポがある"):
-        repo = git_repo()
-        for name in ("setup.sh", "NEW-ROOT-FILE.md"):
-            (repo / name).write_text("x")
-        (repo / ".newtool").mkdir()
-        (repo / ".newtool" / "config").write_text("x")
-        git(repo, "add", "-A")
-    with when_step("check-root-entries.sh を実行する"):
-        result = run_script(script_dir / "check-root-entries.sh", cwd=repo)
-
-    with then_step("終了コード 0 で終わる"):
-        assert result.returncode == 0, result.stderr
-
-
 @allure.title(
     "許可の一覧に存在しないルート直下のディレクトリがあると、名前と案内を出力して失敗で終わる"
 )

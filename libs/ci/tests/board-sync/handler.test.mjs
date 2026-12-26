@@ -294,13 +294,6 @@ test("SSM の読み出しは App ごとにコールドスタートで 1 回だ�
   assert.deepEqual(secretsLoads, ["security-alerts", "dependabot-prs"]);
 });
 
-test("dispatch の API が失敗したら 502", async () => {
-  const { deps, logs } = makeDeps({ dispatchStatus: 500 });
-  const res = await createHandler(deps)(makeEvent("dependabot_alert", alertPayload()));
-  assert.equal(res.statusCode, 502);
-  assert.equal(logs.at(-1).result, "dispatch-error");
-});
-
 test("token の発行が失敗したら 502 で、dispatch しない", async () => {
   const { deps, calls } = makeDeps({ tokenStatus: 401 });
   const res = await createHandler(deps)(makeEvent("dependabot_alert", alertPayload()));
@@ -370,14 +363,6 @@ test("未知の path・末尾の / ・POST 以外は、署名を確かめず 404
     assert.equal(calls.length, 0);
     assert.equal(secretsLoads.length, 0);
   }
-});
-
-test("security の secret で署名した body を /dependabot-prs に送ると 401", async () => {
-  const { deps, calls } = makeDeps();
-  const event = depEvent("pull_request", depPr(), { secret: SECRET });
-  const res = await createHandler(deps)(event);
-  assert.equal(res.statusCode, 401);
-  assert.equal(calls.length, 0);
 });
 
 test("dependabot の PR は dependabot-prs.yml を dependabot-prs の App で起こす", async () => {

@@ -165,7 +165,6 @@ def test_outside_project_file_affects_nothing(nx_bin: Path, changed_file: str) -
         ".pecot/config/projects/github.com_pecotcraft_1.json",
         # CI で使わない .devcontainer のファイル。sharedGlobals に載せていない。
         ".devcontainer/tmux/tmux.conf",
-        ".devcontainer/install-git-hooks.sh",
     ],
 )
 def test_outside_project_file_affects_only_the_root_project(
@@ -953,6 +952,7 @@ _PECOTV_TEST_LANES = {
                 "libs/ci/bin/sandbox-workflows-sync.sh",
                 {
                     "ci:test-lib",
+                    "ci:test-features",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
                 },
@@ -961,6 +961,7 @@ _PECOTV_TEST_LANES = {
                 "libs/ci/src/sandbox-ops.yml",
                 {
                     "ci:test-lib",
+                    "ci:test-features",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
                 },
@@ -1030,6 +1031,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-assets",
                     "pecot-visual:test-features",
+                    "githooks:test-features",
                     *_HOOK_CHECKS,
                 },
             ),
@@ -1046,6 +1048,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-assets",
                     "pecot-visual:test-features",
+                    "githooks:test-features",
                     *_GITHOOKS_GRAPH,
                 },
             ),
@@ -1056,7 +1059,12 @@ _PECOTV_TEST_LANES = {
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
                 ".githooks/pre-commit/check-engines-node-drift.sh",
-                {"pecot-tools:test-mcp", "pecot-visual:test-mcp", *_HOOK_CHECKS},
+                {
+                    "pecot-tools:test-mcp",
+                    "pecot-visual:test-mcp",
+                    "githooks:test-features",
+                    *_HOOK_CHECKS,
+                },
             ),
             # pecot-visual:test-mcp と nx-release:test-features も、projectRoot の外のこのファイルを読む。
             (
@@ -1294,7 +1302,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/ci/bin/run-pr-checks.sh", {"ci:test-lib"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-lib"}),
-            ("libs/ci/src/board-sync/handler.mjs", _CI_CHECKS),
+            ("libs/ci/src/board-sync/handler.mjs", _CI_CHECKS | {"ci:test-features"}),
             ("libs/ci/templates/board-sync/template.yaml", _CI_CHECKS),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
@@ -1321,22 +1329,27 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("nx.json", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             (".nxignore", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             # test の test_report_lanes.py は、全部の project.json の target と outputs を読む。
-            ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-lib"}),
+            (
+                "libs/text-rules/project.json",
+                _GITHOOKS_GRAPH | {"ci:test-lib", "githooks:test-features"},
+            ),
             # test-repo が読む設定。外れると、整合の確認が古い成功を返す。
             (".pre-commit-config.yaml", _HOOK_CHECKS | {"githooks:test-features"}),
             (".textlintignore", _HOOK_CHECKS),
             (".github/workflows/ci.yml", _CI_CHECKS),
             (".devcontainer/exclude-pages-store.sh", _CI_CHECKS | {"ci:test-features"}),
+            # 開発コンテナの作成のシナリオが実行する (#1641)。
+            (".devcontainer/install-git-hooks.sh", {"ci:test-features"}),
             (".github/rulesets/main.json", _CI_CHECKS),
-            (".gitlint", _HOOK_CHECKS),
+            (".gitlint", _HOOK_CHECKS | {"githooks:test-features"}),
             (".claude-plugin/marketplace.json", _HOOK_CHECKS),
             (".claude/rules/repo-root-layout.md", _HOOK_CHECKS),
-            ("libs/text-rules/index.ts", _HOOK_CHECKS),
+            ("libs/text-rules/index.ts", _HOOK_CHECKS | {"githooks:test-features"}),
             (
                 "libs/ci/bin/run-affected-tests.sh",
                 {"ci:test-lib", "ci:test-features"},
             ),
-            ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
+            ("libs/text-rules/package.json", _GITHOOKS_GRAPH | {"githooks:test-features"}),
             # 新しいテストのファイルは tests/test_*.py の glob で test-repo に届く。自分のテストスイートの入力にも載る。
             ("libs/ci/tests/test_ruleset_main.py", _CI_CHECKS),
             (
