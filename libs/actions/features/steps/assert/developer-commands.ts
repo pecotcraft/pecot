@@ -210,7 +210,7 @@ Given(/^`actions\/workflows\/` のワークフローと、pecot-workflow が利�
   snapshotCopies(this)
 })
 
-Given(/^`(plugins\/\S+)` がある$/, function (this: World, file: string) {
+Given(/^`((?:plugins|libs)\/\S+)` がある$/, function (this: World, file: string) {
   if (!existsSync(fileOf(this, file))) throw new Error(`${file} がありません`)
   snapshot(this, file)
 })
@@ -351,8 +351,9 @@ Then('一覧のファイルの `rest_api_version` が `{word}` になる', funct
 
 function assertUnchanged(world: World, relative: string): void {
   const { before } = stateOf(world)
-  if (!before.has(relative)) throw new Error(`${relative} の、コマンドの前の内容を記録していません`)
-  if (readIfExists(fileOf(world, relative)) !== before.get(relative)) throw new Error(`${relative} が変更されています`)
+  // Given で記録していないファイルは、Given が変更していないので、リポジトリのファイルと比べる
+  const expected = before.has(relative) ? before.get(relative) : readIfExists(repositoryFile(relative))
+  if (readIfExists(fileOf(world, relative)) !== expected) throw new Error(`${relative} が変更されています`)
 }
 
 Then('一覧のファイルは変更されない', function (this: World) {
@@ -368,7 +369,7 @@ Then('写しは変更されない', function (this: World) {
   for (const relative of names) assertUnchanged(this, relative)
 })
 
-Then(/^`(plugins\/\S+)` は変更されない$/, function (this: World, file: string) {
+Then(/^`((?:plugins|libs|actions)\/\S+)` は変更されない$/, function (this: World, file: string) {
   assertUnchanged(this, file)
 })
 

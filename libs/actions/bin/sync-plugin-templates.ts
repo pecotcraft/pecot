@@ -27,18 +27,23 @@ export function staleCopies(source: string = SOURCE, copy: string = COPY): strin
 }
 
 /**
-ワークフローを写しに書き写し、写しにだけあるファイルを削除する
+ワークフローを写しに書き写す
 */
 export function writeCopies(source: string = SOURCE, copy: string = COPY): void {
-  const sources = names(source)
-  for (const name of sources) copyFileSync(path.join(source, name), path.join(copy, name))
-  const extras = names(copy).filter(candidate => !sources.includes(candidate))
-  for (const name of extras) rmSync(path.join(copy, name))
+  for (const name of names(source)) copyFileSync(path.join(source, name), path.join(copy, name))
+}
+
+// 写しにだけあるファイルを削除する
+function removeExtraCopies(): void {
+  const sources = names(SOURCE)
+  const extras = names(COPY).filter(candidate => !sources.includes(candidate))
+  for (const name of extras) rmSync(path.join(COPY, name))
 }
 
 function main(mode: string | undefined): number {
   if (mode === '--write') {
     writeCopies()
+    removeExtraCopies()
     return 0
   }
   if (mode === '--check') {

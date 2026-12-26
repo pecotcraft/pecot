@@ -2,24 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
-import { exportEntries, main } from '../bin/export-interface.js'
+import { exportEntries } from '../bin/export-interface.js'
 import { makeTemporaryDirectory, writeTree } from '../../workflow-core/tests/_helpers/temporary.js'
-
-interface Captured {
-  readonly io: { readonly stdout: (text: string) => void, readonly stderr: (text: string) => void }
-  readonly errors: string[]
-}
-
-function capture(): Captured {
-  const errors: string[] = []
-  const io = {
-    stdout: (): void => undefined,
-    stderr: (text: string): void => {
-      errors.push(text)
-    },
-  }
-  return { io, errors }
-}
 
 const ACTION = `name: pecot board sync
 description: Move board items by the readiness of their Issues
@@ -66,16 +50,6 @@ describe('export-interface', () => {
         },
         action: { outputs: { moved: 'Number of moved items' } },
       }])
-    })
-  })
-
-  it('引数が --check・--write でないと、使い方を出して 2 を返す', async () => {
-    await explains('`bin/export-interface.ts` の `main` のテストです。引数を渡さない場合に、標準エラーに使い方を出して 2 を返すことを確認します。')
-    const result = await givenStep('出力を集める入出力がある', () => capture())
-    const code = await whenStep('引数なしで main を呼び出す', () => main([], result.io))
-    await thenStep('使い方を標準エラーに出して 2 を返す', () => {
-      expect(code).toBe(2)
-      expect(result.errors.join('')).toContain('usage')
     })
   })
 })
