@@ -225,7 +225,6 @@
         "{projectRoot}/tests/fixtures/audit-runtime/**/*",
         "{workspaceRoot}/.github/workflows/publish-npm.yml",
         "{workspaceRoot}/nx.json",
-        "{workspaceRoot}/pnpm-workspace.yaml",
         "{workspaceRoot}/libs/nx-release/src/**/*",
         "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/**/*",
         "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/**/*",
