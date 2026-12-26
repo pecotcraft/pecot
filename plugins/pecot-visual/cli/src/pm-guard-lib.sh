@@ -35,7 +35,7 @@ for(const[k,v]of Object.entries(s)){
 }
 
 # pnpm-workspace.yaml の `packages:` ブロックのメンバーだけを相対パスで返す。
-# release/release-groups.mjs の workspaceMembers と同じ規則。変えるときは両方をそろえる。
+# libs/ci/bin/release-groups.mjs の workspaceMembers と同じ規則。変えるときは両方をそろえる。
 list_workspace_members() {
     awk '
         /^[^[:space:]#]/ { in_pkgs = ($1 == "packages:") ? 1 : 0; next }

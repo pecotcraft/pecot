@@ -1,37 +1,38 @@
 #!/usr/bin/env bash
-# pecot-visual がリリースする依存ツリーを監査する (#1050 / #1071)。
+# プラグインの MCP サーバの npm パッケージと一緒にインストールされる依存ツリーを監査する。
 #
-# nx release の `release.groups.pecot-visual.version.groupPreVersionCommand` から起動される。
+# nx release の `release.groups.<plugin>.version.groupPreVersionCommand` から起動される。
 # 本コマンドが非ゼロで終了すると、nx は versioning を始める前に終了する。
 # そのため high 以上の脆弱性がある場合や、監査結果が得られない場合は、
 # version commit・タグ・push のどれも作られない。
 #
-# 監査するのは 2 ツリーで、どちらも利用者の環境へ入る依存であり、ビルド成果物には依存しない。
-#   配布ツリー: publish と同じ関数（dist-manifest.mjs）が組む、配布 package.json の依存。
-#   永続層:     必要とするツールが置き場の mcp-dist/ へ入れる依存（runtime-manifest.mjs）。
+# 監査するのは、利用者の環境へ入る依存で、ビルド成果物には依存しない。
+#   配布ツリー: publish と同じ関数（plugins/<plugin>/cli/bin/dist-manifest.mjs）が組む、配布 package.json の依存。
+#   永続層:     必要とするツールが置き場へ入れる依存。cli/bin/runtime-manifest.mjs を持つプラグインだけ。
 #
-#   --dist=<dir>       package.json と npm-shrinkwrap.json を持つ既存ディレクトリを、
+#   --plugin=<name>    監査するプラグイン（pecot-visual・pecot-tools・pecot-workflow）。必須。
+#   --dist=<dir>       package.json と package-lock.json を持つ既存ディレクトリを、
 #                      配布ツリーとして監査する。テスト用で、manifest 生成と依存解決は省く。
 #   --runtime-dist=<dir>
 #                      同じく永続層として監査するディレクトリ。テスト用。
-#                      --dist との併用だけを許容する。
+#                      永続層を持つプラグインでは、--dist との併用だけを許容する。
 #                      片方だけ渡すと、もう一方は実レジストリで解決される。
 #                      モックレジストリ下では、それが偽の pass として静かに通る。
 #   --exceptions=<path>
-#                      監査例外リスト。既定は <this-dir>/audit-exceptions.json。
-#                      env PECOTV_AUDIT_EXCEPTIONS でも指定でき、両ツリーに同じ規則で適用する。
+#                      監査例外リスト。既定は libs/ci/src/audit-exceptions.json。
+#                      env PECOT_AUDIT_EXCEPTIONS でも指定でき、どのツリーにも同じ規則で適用する。
 #   --registry=<url>   監査先レジストリ。既定は https://registry.npmjs.org/ で、
-#                      env PECOTV_AUDIT_REGISTRY でも指定できる。npm へは常に --registry として渡す。
+#                      env PECOT_AUDIT_REGISTRY でも指定できる。npm へは常に --registry として渡す。
 #   --timeout=<sec>    npm 呼び出し 1 回あたりの待ち上限。既定は 180 秒で、
-#                      env PECOTV_AUDIT_TIMEOUT_SEC でも指定できる。
+#                      env PECOT_AUDIT_TIMEOUT_SEC でも指定できる。
 #                      呼び出しは最大 5 回で、内訳はカナリア監査、2 ツリーの依存解決、2 ツリーの監査となる。
 #   --plans-dir=<dir>  version plan の探索先。既定は <repo>/.nx/version-plans。テスト用。
 #   --dev              version plan の有無とリリースタグを見ずに監査する（開発版の build 用）。
 #                      手順 1（探索先の確認・release group の解決・plan とタグの判定）を飛ばす。
 #                      high 以上は止めずに警告し、記録を書いて pass で終える (#658)。
 #   --audit-record=<path>
-#                      監査記録の書き出し先。既定は <repo>/.nx/release-audit/pecotv-audit.json で、
-#                      env PECOTV_AUDIT_RECORD でも指定できる。
+#                      監査記録の書き出し先。既定は <repo>/.nx/release-audit/<plugin>-audit.json で、
+#                      env PECOT_AUDIT_RECORD でも指定できる。
 #                      publish がこの記録を読み、監査した依存ツリーと配布ツリーの指紋を突合する (#1059)。
 #
 # 監査先は CLI の --registry で必ず明示する。~/.npmrc と npm_config_registry は、
@@ -55,8 +56,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
     GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
-PECOTV_ROOT="$REPO_ROOT/plugins/pecot-visual"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 # 要約行とエラー文言に出すツリーの表示名。記録のセクション名（audit-record.mjs の
 # FIELD.DIST / FIELD.RUNTIME）と 1 対 1 で対応する。
@@ -65,28 +65,30 @@ LABEL_RUNTIME="永続層"
 
 DIST=""
 RUNTIME_DIST=""
-REGISTRY="${PECOTV_AUDIT_REGISTRY:-https://registry.npmjs.org/}"
-TIMEOUT_SEC="${PECOTV_AUDIT_TIMEOUT_SEC:-180}"
+REGISTRY="${PECOT_AUDIT_REGISTRY:-https://registry.npmjs.org/}"
+TIMEOUT_SEC="${PECOT_AUDIT_TIMEOUT_SEC:-180}"
 PLANS_DIR="$REPO_ROOT/.nx/version-plans"
 DEV=false
-AUDIT_RECORD="${PECOTV_AUDIT_RECORD:-$REPO_ROOT/.nx/release-audit/pecotv-audit.json}"
+PLUGIN=""
+AUDIT_RECORD="${PECOT_AUDIT_RECORD:-}"
 
 # 例外リストが無いときの扱いは、明示指定と既定パスで違う。
 # 明示した先が無いのは指定ミスなので中止し、既定パスが無いのは「例外なし」として続行する。
 # 例外なしは判定が厳しくなる方向のため、続行して構わない。
-# PECOTV_AUDIT_EXCEPTIONS="" や --exceptions= の空文字指定は、「明示した」側として扱い中止する。
+# PECOT_AUDIT_EXCEPTIONS="" や --exceptions= の空文字指定は、「明示した」側として扱い中止する。
 # REGISTRY / TIMEOUT_SEC の `${VAR:-既定値}` と違い、空文字を既定値へは倒さない。
 # 例外は、判定を緩められる唯一の仕組みとなる。
 # 空文字を「明示なし」と区別できないまま通すより、fail-closed に倒すことを意図して選んでいる。
 EXCEPTIONS=""
 EXCEPTIONS_EXPLICIT=false
-if [ -n "${PECOTV_AUDIT_EXCEPTIONS+x}" ]; then
-    EXCEPTIONS="$PECOTV_AUDIT_EXCEPTIONS"
+if [ -n "${PECOT_AUDIT_EXCEPTIONS+x}" ]; then
+    EXCEPTIONS="$PECOT_AUDIT_EXCEPTIONS"
     EXCEPTIONS_EXPLICIT=true
 fi
 
 for arg in "$@"; do
     case "$arg" in
+        --plugin=*) PLUGIN="${arg#--plugin=}" ;;
         --dist=*) DIST="${arg#--dist=}" ;;
         --runtime-dist=*) RUNTIME_DIST="${arg#--runtime-dist=}" ;;
         --exceptions=*)
@@ -100,23 +102,38 @@ for arg in "$@"; do
         --audit-record=*) AUDIT_RECORD="${arg#--audit-record=}" ;;
         *)
             echo "ERROR: 未対応の引数: $arg" >&2
-            echo "       使用可能: --dist=<dir>|--runtime-dist=<dir>|--exceptions=<path>|--registry=<url>" >&2
+            echo "       使用可能: --plugin=<name>|--dist=<dir>|--runtime-dist=<dir>|--exceptions=<path>|--registry=<url>" >&2
             echo "                 |--timeout=<sec>|--plans-dir=<dir>|--dev|--audit-record=<path>" >&2
             exit 1
             ;;
     esac
 done
 
-# --dist / --runtime-dist はテスト用の対を成すフラグ。片方だけ渡すと、もう一方は実
-# レジストリへ 30 秒以上かけて依存を解決したうえ、モックレジストリが未知パッケージへ
-# `{}` を返すため脆弱性 0 件で通る。失敗ではなく遅延として現れて気付けないので弾く。
-if { [ -n "$DIST" ] && [ -z "$RUNTIME_DIST" ]; } || { [ -z "$DIST" ] && [ -n "$RUNTIME_DIST" ]; }; then
-    echo "ERROR: --dist と --runtime-dist は両方指定するか両方省略してください" >&2
+case "$PLUGIN" in
+    pecot-visual | pecot-tools | pecot-workflow) ;;
+    *)
+        echo "ERROR: --plugin は pecot-visual・pecot-tools・pecot-workflow のどれかを指定してください: $PLUGIN" >&2
+        exit 1
+        ;;
+esac
+PLUGIN_ROOT="$REPO_ROOT/plugins/$PLUGIN"
+[ -n "$AUDIT_RECORD" ] || AUDIT_RECORD="$REPO_ROOT/.nx/release-audit/$PLUGIN-audit.json"
+HAS_RUNTIME=false
+[ -f "$PLUGIN_ROOT/cli/bin/runtime-manifest.mjs" ] && HAS_RUNTIME=true
+
+# 片方だけ渡すと、もう一方は実レジストリで解決され、モックレジストリの下で脆弱性 0 件として通る。
+if [ "$HAS_RUNTIME" = true ]; then
+    if { [ -n "$DIST" ] && [ -z "$RUNTIME_DIST" ]; } || { [ -z "$DIST" ] && [ -n "$RUNTIME_DIST" ]; }; then
+        echo "ERROR: --dist と --runtime-dist は両方指定するか両方省略してください" >&2
+        exit 1
+    fi
+elif [ -n "$RUNTIME_DIST" ]; then
+    echo "ERROR: $PLUGIN は永続層を持たないので、--runtime-dist を指定できません" >&2
     exit 1
 fi
 
 if [ "$EXCEPTIONS_EXPLICIT" = false ]; then
-    EXCEPTIONS="$SCRIPT_DIR/../src/audit-exceptions.json"
+    EXCEPTIONS="$REPO_ROOT/libs/ci/src/audit-exceptions.json"
     [ -f "$EXCEPTIONS" ] || EXCEPTIONS=""
 elif [ ! -f "$EXCEPTIONS" ]; then
     echo "ERROR: 監査未実施のため中止: 指定された例外リストがありません: $EXCEPTIONS" >&2
@@ -139,15 +156,15 @@ fi
 # 監査が途中で中止したときに古い記録が残っていると、publish がそれを「今回の監査結果」として読んでしまう。
 rm -f "$AUDIT_RECORD"
 
-PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_ROOT/.claude-plugin/plugin.json').version)")"
-RELEASE_TAG="pecot-visual-v$PLUGIN_VERSION"
+PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PLUGIN_ROOT/.claude-plugin/plugin.json').version)")"
+RELEASE_TAG="$PLUGIN-v$PLUGIN_VERSION"
 HEAD_SHA="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 
 # 監査記録を書き出す。スキーマのフィールド名・型・原子的な置換は、audit-record.mjs だけが定義する。
 # publish-mcp-dist.sh の読み手も同じモジュールを使う。
 #   write_audit_record skipped <head>
 #
-#   write_audit_record pass <head> <registry> <dist-summary.json> <runtime-summary.json>
+#   write_audit_record pass <head> <registry> <dist-summary.json> [<runtime-summary.json>]
 write_audit_record() {
     node "$SCRIPT_DIR/audit-record.mjs" write "$AUDIT_RECORD" "$@"
 }
@@ -159,11 +176,11 @@ abort_unaudited() {
     exit 1
 }
 
-# HEAD が持つタグの一覧。env PECOTV_AUDIT_HEAD_TAGS が設定されていれば、その改行区切りの値を使う。
+# HEAD が持つタグの一覧。env PECOT_AUDIT_HEAD_TAGS が設定されていれば、その改行区切りの値を使う。
 # テスト用で、リポジトリ本体に検証用タグを作らずに、再監査の処理を通すために置く。
 head_tags() {
-    if [ -n "${PECOTV_AUDIT_HEAD_TAGS+x}" ]; then
-        printf '%s\n' "$PECOTV_AUDIT_HEAD_TAGS"
+    if [ -n "${PECOT_AUDIT_HEAD_TAGS+x}" ]; then
+        printf '%s\n' "$PECOT_AUDIT_HEAD_TAGS"
     else
         git -C "$REPO_ROOT" tag --points-at HEAD
     fi
@@ -174,28 +191,15 @@ head_tags() {
 if [ "$DEV" = true ]; then
     echo "==> 開発版: version plan とリリースタグを見ずに監査する"
 else
-    # nx の release group フィルタは --groups と --projects だけを持つ。
-    # そのため pecot-workflow 単独のリリースでも、pecot-visual group の pre-version command は起動する。
-    # pecot-visual の bump 宣言が無いリリースでは配布物が更新されないので、監査せずに抜ける。
-    # frontmatter の bump 宣言の抽出は、.githooks/pre-push/check-version-plan-required.sh と同じ awk/sed 規則を使う。
-    # 宣言として扱うのは、値が妥当な semver ReleaseType になっている行だけとする。
-    #
-    # 失敗したときはスキップせず、中止する側に倒す。次の 2 つの場合は exit 1 で止める。
-    # 1 つ目は、探索先そのものが無い場合で、スクリプトの移設などで REPO_ROOT の解決がずれたときに起きる。
-    # 2 つ目は、pecot-visual を key とする行はあるのに、宣言として抽出できない場合で、
-    # たとえば `pecot-visual: "patch"` のような引用値が当たる。
-    # どちらも、nx は実在の plan で bump するのに、監査だけが気付かれずに抜ける状態を生む。
+    # ほかのプラグインだけのリリースでも、nx はこの group の pre-version command を起動する。
+    # 判定に失敗したときは、スキップせずに中止する。
     if [ ! -d "$PLANS_DIR" ]; then
         echo "ERROR: 監査未実施のため中止: version plan の探索先がありません: $PLANS_DIR" >&2
         exit 1
     fi
 
-    # pecot-visual のリリースとみなす group は、pecot-visual 自身と、pecot-visual が依存する project の group。
-    # text-rules の group は updateDependents: always を持つ。
-    # そのため、text-rules だけの plan でも、nx は依存元の pecot-visual を上げる。
-    # 判定を pecot-visual: の有無だけにすると、pecot-visual のリリースなのに監査を飛ばしてしまう。
-    # 依存する project は、release-groups.mjs が pecot-visual の workspace: 依存から求める。
-    RELEASE_GROUPS_OUTPUT="$(node "$SCRIPT_DIR/release-groups.mjs" "$REPO_ROOT")" || {
+    # 対象の group は、プラグイン自身と、プラグインが依存する project の group（release-groups.mjs）。
+    RELEASE_GROUPS_OUTPUT="$(node "$SCRIPT_DIR/release-groups.mjs" "$REPO_ROOT" "$PLUGIN")" || {
         echo "ERROR: 監査未実施のため中止: release group を解決できません" >&2
         exit 1
     }
@@ -211,7 +215,7 @@ else
 
     # 0=宣言あり / 1=対象 group の行なし（スキップ）/ 2=対象 group の行はあるが宣言として解釈できない
     UNPARSABLE_PLAN=""
-    pecot_visual_plan_declared() {
+    plugin_plan_declared() {
         local plan front keys group rc=1
         for plan in "$PLANS_DIR"/*.md; do
             [ -f "$plan" ] || continue
@@ -237,11 +241,11 @@ else
     }
 
     PLAN_RC=0
-    pecot_visual_plan_declared || PLAN_RC=$?
+    plugin_plan_declared || PLAN_RC=$?
     case "$PLAN_RC" in
         0) ;;
         2)
-            echo "ERROR: 監査未実施のため中止: version plan の pecot-visual 関連の宣言を解釈できません: $UNPARSABLE_PLAN" >&2
+            echo "ERROR: 監査未実施のため中止: version plan の $PLUGIN 関連の宣言を解釈できません: $UNPARSABLE_PLAN" >&2
             exit 1
             ;;
         *)
@@ -251,7 +255,7 @@ else
             if printf '%s\n' "$(head_tags)" | grep -Fxq "$RELEASE_TAG"; then
                 echo "==> 再監査: HEAD に $RELEASE_TAG があるため監査する"
             else
-                echo "==> スキップ: pecot-visual の version plan が無いため pecot-visual のリリースではありません"
+                echo "==> スキップ: $PLUGIN の version plan が無いため $PLUGIN のリリースではありません"
                 write_audit_record skipped "$HEAD_SHA"
                 exit 0
             fi
@@ -300,12 +304,12 @@ NPM_FLAGS=(--cache="$WORK/npm-cache" --offline=false --prefer-offline=false)
 CANARY_PKG="minimist"
 CANARY="$WORK/canary"
 # audit-canary/ は git 管理下の読み取り専用ソース。npm が書き込むため WORK へ複製して使う。
-# package.json・npm-shrinkwrap.json の名前で追跡すると、Dependabot が alert と更新の PR を作成する。
+# package.json・package-lock.json の名前で追跡すると、Dependabot が alert と更新の PR を作成する。
 # そのため .fixture.json の名前で追跡し、複製するときに npm が読む名前にする。
-CANARY_SRC="$SCRIPT_DIR/../src/audit-canary"
+CANARY_SRC="$REPO_ROOT/libs/ci/src/audit-canary"
 mkdir "$CANARY"
 cp "$CANARY_SRC/package.fixture.json" "$CANARY/package.json"
-cp "$CANARY_SRC/npm-shrinkwrap.fixture.json" "$CANARY/npm-shrinkwrap.json"
+cp "$CANARY_SRC/package-lock.fixture.json" "$CANARY/package-lock.json"
 
 echo "==> 監査先の advisory 応答を確認 (canary $CANARY_PKG)"
 CANARY_RC=0
@@ -367,7 +371,6 @@ resolve_tree() {
     if [ ! -f "$dir/package-lock.json" ]; then
         abort_unaudited "$label" "依存解決後に package-lock.json がありません"
     fi
-    mv "$dir/package-lock.json" "$dir/npm-shrinkwrap.json"
 }
 
 # ツリーを監査する。結果は TREE_* へ返し、呼び出した直後にツリーごとの変数へ写す。
@@ -383,10 +386,9 @@ audit_tree() {
     local label="$1" dir="$2" slug="$3" rc=0 lockfile fp status message AUDIT_ERR_TAIL
     local fields=()
 
-    lockfile="$dir/npm-shrinkwrap.json"
-    [ -f "$lockfile" ] || lockfile="$dir/package-lock.json"
+    lockfile="$dir/package-lock.json"
     if [ ! -f "$lockfile" ]; then
-        abort_unaudited "$label" "$dir に npm-shrinkwrap.json / package-lock.json がありません"
+        abort_unaudited "$label" "$dir に package-lock.json がありません"
     fi
     # 指紋は、ルート "" の version を除いた packages から取る（dist-fingerprint.mjs）。
     # publish は bump 後の版で同じ manifest を解決し直す。
@@ -445,7 +447,7 @@ else
     DIST="$WORK/dist"
     mkdir -p "$DIST"
     # 配布 package.json は publish と同じ関数で組む。これで依存集合が publish とずれない。
-    node "$SCRIPT_DIR/dist-manifest.mjs" "$PECOTV_ROOT" "$PLUGIN_VERSION" "$REPO_ROOT" > "$DIST/package.json"
+    node "$SCRIPT_DIR/dist-manifest.mjs" "$PLUGIN" "$PLUGIN_VERSION" "$REPO_ROOT" > "$DIST/package.json"
     resolve_tree "$LABEL_DIST" "$DIST" dist
 fi
 
@@ -457,29 +459,35 @@ DIST_BLOCKING_FILE="$TREE_BLOCKING_FILE"
 DIST_BLOCKING="$TREE_BLOCKING"
 
 # --- 6. 永続層の監査 ---
-# 必要とするツールが置き場の mcp-dist/ へ入れるのと同じ依存集合を監査する。
-# 実 install は --no-package-lock で毎回解決し直す。ここで得る shrinkwrap は、監査した時点の解決結果になる。
-if [ -n "$RUNTIME_DIST" ]; then
-    if [ ! -f "$RUNTIME_DIST/package.json" ]; then
-        echo "ERROR: --runtime-dist に package.json がありません: $RUNTIME_DIST" >&2
-        exit 1
+# 実 install は --no-package-lock で毎回解決し直す。ここで得る lockfile は、監査した時点の解決結果になる。
+RUNTIME_SUMMARY_LINE=""
+RUNTIME_SUMMARY_JSON=""
+RUNTIME_EXCEPTED_FILE=""
+RUNTIME_BLOCKING_FILE=""
+RUNTIME_BLOCKING=0
+if [ "$HAS_RUNTIME" = true ]; then
+    if [ -n "$RUNTIME_DIST" ]; then
+        if [ ! -f "$RUNTIME_DIST/package.json" ]; then
+            echo "ERROR: --runtime-dist に package.json がありません: $RUNTIME_DIST" >&2
+            exit 1
+        fi
+    else
+        RUNTIME_DIST="$WORK/runtime"
+        mkdir -p "$RUNTIME_DIST"
+        # catalog は publish と同じ HEAD の pnpm-workspace.yaml から読む（作業ツリーの未コミットの変更を拾わない）。
+        HEAD_WORKSPACE_YAML="$WORK/pnpm-workspace.head.yaml"
+        git -C "$REPO_ROOT" show HEAD:pnpm-workspace.yaml > "$HEAD_WORKSPACE_YAML"
+        node "$PLUGIN_ROOT/cli/bin/runtime-manifest.mjs" "$PLUGIN_ROOT" "$HEAD_WORKSPACE_YAML" > "$RUNTIME_DIST/package.json"
+        resolve_tree "$LABEL_RUNTIME" "$RUNTIME_DIST" runtime
     fi
-else
-    RUNTIME_DIST="$WORK/runtime"
-    mkdir -p "$RUNTIME_DIST"
-    # catalog は publish と同じ HEAD の pnpm-workspace.yaml から読む（作業ツリーの未コミットの変更を拾わない）。
-    HEAD_WORKSPACE_YAML="$WORK/pnpm-workspace.head.yaml"
-    git -C "$REPO_ROOT" show HEAD:pnpm-workspace.yaml > "$HEAD_WORKSPACE_YAML"
-    node "$SCRIPT_DIR/runtime-manifest.mjs" "$PECOTV_ROOT" "$HEAD_WORKSPACE_YAML" > "$RUNTIME_DIST/package.json"
-    resolve_tree "$LABEL_RUNTIME" "$RUNTIME_DIST" runtime
-fi
 
-audit_tree "$LABEL_RUNTIME" "$RUNTIME_DIST" runtime
-RUNTIME_SUMMARY_LINE="$TREE_SUMMARY_LINE"
-RUNTIME_SUMMARY_JSON="$TREE_SUMMARY_JSON"
-RUNTIME_EXCEPTED_FILE="$TREE_EXCEPTED_FILE"
-RUNTIME_BLOCKING_FILE="$TREE_BLOCKING_FILE"
-RUNTIME_BLOCKING="$TREE_BLOCKING"
+    audit_tree "$LABEL_RUNTIME" "$RUNTIME_DIST" runtime
+    RUNTIME_SUMMARY_LINE="$TREE_SUMMARY_LINE"
+    RUNTIME_SUMMARY_JSON="$TREE_SUMMARY_JSON"
+    RUNTIME_EXCEPTED_FILE="$TREE_EXCEPTED_FILE"
+    RUNTIME_BLOCKING_FILE="$TREE_BLOCKING_FILE"
+    RUNTIME_BLOCKING="$TREE_BLOCKING"
+fi
 
 # --- 7. 要約と判定 ---
 # 要約は stdout と stderr の両方へ出す。
@@ -488,16 +496,16 @@ RUNTIME_BLOCKING="$TREE_BLOCKING"
 # これで、どちらの場合も監査条件がログへ残る。
 # 配布ツリーの指紋は、publish が同じ値を再計算して突合する (#1059)。不一致なら配布しない。
 # 永続層の指紋に突合相手は無く、何を監査したかの証跡として記録に残すだけになる。
-SUMMARY_LINES="$DIST_SUMMARY_LINE
-$RUNTIME_SUMMARY_LINE
-registry $REGISTRY"
+SUMMARY_LINES="$DIST_SUMMARY_LINE"
+[ -z "$RUNTIME_SUMMARY_LINE" ] || SUMMARY_LINES+=$'\n'"$RUNTIME_SUMMARY_LINE"
+SUMMARY_LINES+=$'\n'"registry $REGISTRY"
 echo "$SUMMARY_LINES"
 echo "$SUMMARY_LINES" >&2
 
 # 例外は、high 以上の判定を免れさせる唯一の仕組みとなる。
 # そのため件数だけでなく、免除した advisory もリリースログに残す。
 for excepted_file in "$DIST_EXCEPTED_FILE" "$RUNTIME_EXCEPTED_FILE"; do
-    if [ -s "$excepted_file" ]; then
+    if [ -n "$excepted_file" ] && [ -s "$excepted_file" ]; then
         cat "$excepted_file"
         cat "$excepted_file" >&2
     fi
@@ -521,7 +529,11 @@ if [ "$BLOCKING_TOTAL" -gt 0 ]; then
 fi
 
 # 中止したときは記録を書かない。記録は先頭で消してあるので、publish は「記録なし」で止まる。
-write_audit_record pass "$HEAD_SHA" "$REGISTRY" "$DIST_SUMMARY_JSON" "$RUNTIME_SUMMARY_JSON"
+if [ "$HAS_RUNTIME" = true ]; then
+    write_audit_record pass "$HEAD_SHA" "$REGISTRY" "$DIST_SUMMARY_JSON" "$RUNTIME_SUMMARY_JSON"
+else
+    write_audit_record pass "$HEAD_SHA" "$REGISTRY" "$DIST_SUMMARY_JSON"
+fi
 
 if [ "$BLOCKING_TOTAL" -gt 0 ]; then
     echo "==> 監査 pass（開発版: high 以上 ${BLOCKING_TOTAL} 件を警告して続行）"

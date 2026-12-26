@@ -37,6 +37,8 @@ RELEASE_TAG="pecot-workflow-v$VERSION"
 # --- 1. 冪等性の確認 ---
 mcp_publish_require_release_head "$RELEASE_TAG" pecot-workflow plugins/pecot-workflow libs/workflow-core
 
+mcp_publish_read_audit_record pecot-workflow
+
 echo "==> @pecot/workflow-mcp 配布ツリーを構築 (version=$VERSION / dry-run=$DRY_RUN)"
 
 # --- 2. build ---
@@ -96,7 +98,7 @@ git -C "$REPO_ROOT" archive HEAD LICENSE | tar -x -C "$DIST"
 
 node "$SCRIPT_DIR/finalize-dist.mjs" "$DIST" "$VERSION" "$WORKFLOW_ROOT"
 
-mcp_publish_write_shrinkwrap "$DIST"
+mcp_publish_bundle_dependencies "$DIST"
 
 DIST_SIZE="$(du -sh "$DIST" | cut -f1)" || DIST_SIZE=""
 echo "==> 配布ツリー: $DIST ($DIST_SIZE)"
