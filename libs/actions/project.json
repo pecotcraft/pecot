@@ -101,6 +101,63 @@
         "cwd": "{workspaceRoot}"
       }
     },
+    "lint-workflows": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/actions/workflows/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
+        "{projectRoot}/bin/sync-plugin-templates.ts",
+        "{projectRoot}/package.json",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-workflows.options"
+          ]
+        },
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "利用者に配布する写し（plugins/pecot-workflow/cli/workflows）が、actions/workflows と同じかを確かめる。違えば、写しを更新するコマンドを表示する。"
+      },
+      "options": {
+        "command": "node --import tsx bin/sync-plugin-templates.ts --check",
+        "cwd": "libs/actions"
+      }
+    },
+    "lint-interface": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/actions/*/action.yml",
+        "{projectRoot}/interface/**/*",
+        "{projectRoot}/bin/export-interface.ts",
+        "{projectRoot}/package.json",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-interface.options"
+          ]
+        },
+        "{workspaceRoot}/libs/interface-spec/src/domain/diff.ts",
+        "{workspaceRoot}/libs/interface-spec/src/domain/schema.ts",
+        "{workspaceRoot}/libs/interface-spec/src/domain/utility.ts",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "libs/actions/interface/generated.json が、actions/<処理>/action.yml から作り直したものと同じかを確かめる。違えば、generated.json を更新するコマンドを表示する。"
+      },
+      "options": {
+        "command": "node --import tsx bin/export-interface.ts --check",
+        "cwd": "libs/actions"
+      }
+    },
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
@@ -166,7 +223,15 @@
         "env"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
-      "dependsOn": ["install"],
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
       "metadata": {
         "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は actions/workflows/ のワークフローと、commit した actions/github-ops/dist を読み込む。"
       },
@@ -177,15 +242,32 @@
     },
     "test-features-github": {
       "executor": "nx:run-commands",
-      "dependsOn": ["install"],
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
       "inputs": [
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.md",
         "!{projectRoot}/features/**/*.feature",
         "{projectRoot}/src/**/*",
-        "{projectRoot}/bin/clean-distribution.ts",
-        { "json": "{projectRoot}/project.json", "fields": ["targets.lint-dist.options.command"] },
+        "{projectRoot}/bin/**/*",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-dist.options.command",
+            "targets.lint-workflows.options",
+            "targets.lint-interface.options"
+          ]
+        },
         "{projectRoot}/package.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/interface/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-diff.sh",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/sandbox-diff-items.json",
@@ -201,10 +283,13 @@
         "{workspaceRoot}/actions/*/action.yml",
         "{workspaceRoot}/actions/*/dist/**/*",
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
+        "{workspaceRoot}/.github/workflows/ci.yml",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
+        "{workspaceRoot}/libs/interface-spec/src/domain/**/*",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "!{workspaceRoot}/libs/workflow-core/src/**/tests/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
-        "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/outcome.ts",
@@ -221,7 +306,7 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
       "metadata": {
-        "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
+        "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。開発者向けのコマンドの Scenario は、bin のコマンドを一時ディレクトリで実行する。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-actions"
