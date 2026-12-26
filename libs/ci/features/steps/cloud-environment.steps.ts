@@ -42,7 +42,8 @@ function placeDouble(world: CiWorld, name: string): void {
 
 Given(literal('clone に `.claude/skills/yomiyasu/` が無い'), function (this: CiWorld) {
   createClone(this, realVersion())
-  assert.equal(existsSync(path.join(clone(this), YOMIYASU)), false)
+  const skill = path.join(clone(this), YOMIYASU)
+  assert.equal(existsSync(skill), false)
 })
 
 Given('yomiyasu の取得元が、yomiyasu を返す', function (this: CiWorld) {
@@ -71,8 +72,9 @@ When('クラウドの環境が Setup script を実行する', function (this: Ci
 
 Then(literal('clone に `.claude/skills/yomiyasu/SKILL.md` がある'), function (this: CiWorld) {
   const called = existsSync(log(this, 'npx')) ? readFileSync(log(this, 'npx'), 'utf8') : undefined
+  const skill = path.join(clone(this), YOMIYASU, 'SKILL.md')
   assert.deepEqual(
-    { skill: existsSync(path.join(clone(this), YOMIYASU, 'SKILL.md')), called, warned: this.last.stderr.includes('could not fetch yomiyasu') },
+    { skill: existsSync(skill), called, warned: this.last.stderr.includes('could not fetch yomiyasu') },
     {
       skill: true,
       // テストダブルの npx を配置した Scenario では、clone の中で、japanese-writing スキルと同じ引数を受け取る
@@ -91,7 +93,9 @@ Then('標準エラー出力に、Setup script が yomiyasu を取得できなか
 })
 
 Then('Setup script が、取得の開始から 70 秒以内に終了コード 0 で終了する', function (this: CiWorld) {
-  const limits = readFileSync(log(this, 'timeout'), 'utf8').split('\n').filter(line => line.includes(' npx ')).map(line => line.split(' npx ').at(0))
+  // テストダブルの timeout が記録した引数のうち、npx の手前の、制限時間の指定を取り出す
+  const calls = readFileSync(log(this, 'timeout'), 'utf8').split('\n').filter(line => line.includes(' npx '))
+  const limits = calls.map(line => line.slice(0, line.indexOf(' npx ')))
   assert.deepEqual(
     { status: this.last.status, limits, within: Number(this.value('ELAPSED')) < 70_000 },
     { status: 0, limits: ['--kill-after=10 60'], within: true },
