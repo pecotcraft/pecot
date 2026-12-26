@@ -46,22 +46,36 @@
   - 起動の引数で配信の有無を指定する案。環境変数でも同じことができ、既存の動作の切り替えも `PECOTV_` の環境変数を使用しているため採らない
   - Claude Code が渡す `CLAUDE_PLUGIN_ROOT` の有無で配信するかを判定する案。明示した設定ではなく、クライアントの動作に依存するため採らない
 
-## R5. 図を作成する手順の置き場所
+## R5. 図を作成する手順
 
-- **Decision**: `agents/v-diagram-creator.md` にある作成の手順を、`skills/v-drawio/references/diagram-creation.md` に移動する。エージェントの定義には、役割と報告の形式と、このファイルを読む指示だけを記載する。
-  v-drawio と v-slidev は、v-diagram-creator を起動できないときに、エージェント自身がこのファイルの手順で図を作成するよう記載する
-- **Rationale**: Skills Extension と `skill_read` が配信するのはスキルのディレクトリの中だけで、エージェントの定義は届かない。手順を 1 か所に記載すると、サブエージェントの有無にかかわらず同じ手順になる（FR-005）
-- **Alternatives considered**: 同じ手順をスキルにも記載する案。2 か所の内容が一致しなくなるおそれがあるため採らない
+- **Decision**: サブエージェント v-diagram-creator を廃止する。`agents/v-diagram-creator.md` の手順のうち、図の作成に必要なものを `skills/v-drawio/SKILL.md` に移動し、エージェント自身が図を作成する。
+  v-slidev は、図の枠があるページごとに、v-drawio スキルの手順で図を作成するよう記載する。スライドに添える図も 1 つだけ作成し、4 つの案は作成しない
+- **Rationale**:
+  - Skills Extension と `skill_read` が配信するのはスキルのディレクトリの中だけで、エージェントの定義は届かない。サブエージェントを廃止すると、どのクライアントでも同じ手順になる（FR-005）
+  - [Claude の公式の案内](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5)は、サブエージェントの使用を、独立していて並行して実行できる大きな作業に限定するよう勧めている。1 つの図の作成はそのような作業ではない
+  - 利用者がサブエージェントへの委譲を古いと評価し、サブエージェントの廃止と、図の案を 1 つにすることを承認した（2026-12-26）
+- **Alternatives considered**: サブエージェントがあるときだけ使用する案。手順が 2 通りになり、クライアントによって結果が変わるため採らない
 
-## R6. アイコンの名前
+## R6. アイコンの検索
 
-- **Decision**: アイコンの名前を分類ごとに記載した `skills/v-drawio/references/icons.md` を追加する。手順の `ls "${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/"` は、このファイルを読む指示に置き換える。ファイルの内容と `assets/drawio-icons/` の一致は、テストで確認する
-- **Rationale**: 必要なのは名前だけで、SVG は `drawio_create` がパッケージの中から解決する。名前は約 2,000 個、合計約 28 KB で、既存の最大の参照ファイル（29 KB）と同じ程度に収まる。スキルの中のファイルなので、2 つの配信の方法のどちらでも読める（FR-007）
+- **Decision**: 図形を検索する読み取り専用のツール `drawio_search` を追加する。検索の対象は draw.io の AWS と Azure の図形と、`assets/drawio-icons/` の線画のアイコンにする。
+  AWS と Azure の図形の一覧は、[draw.io のソースコード](https://github.com/jgraph/drawio)の `Sidebar-AWS4.js` と `Sidebar-Azure2.js` から、スクリプトで作成して `assets/drawio-shapes/` に保存する。
+  スキルの手で記載したサービスの一覧（AWS の表と Azure の `ICONS.md`）は削除する
+- **Rationale**:
+  - 検索してから図形を使用する方法は、draw.io の[公式の MCP サーバー](https://github.com/jgraph/drawio-mcp)の `search_shapes` と同じである
+  - 2 つのファイルを Node.js で実行し、AWS 960 個・Azure 773 個の図形を style の文字列とともに取り出せることを、draw.io 33.0.9 で確認した。Bedrock と Bedrock AgentCore も含まれる
+  - 線画のアイコンも同じツールで検索できるので、名前の一覧のファイルを追加しなくても、プラグインのディレクトリを読めないクライアントで選択できる（FR-007）
+  - draw.io のソースコードのライセンスは Apache License 2.0 で、このリポジトリの MIT License のパッケージに、著作権の表示を付けて含められる。
+    アイコンと図形には、Atlassian の製品とマーケットプレイスでの使用を禁止する条件がある
+    （[draw.io の stencils/LICENSE](https://github.com/jgraph/drawio/blob/v33.0.9/src/main/webapp/stencils/LICENSE)）。この条件とライセンスの文を `assets/drawio-shapes/LICENSE` に記載する
+- **更新の方法**: `cli/bin/generate-drawio-shapes.ts` に draw.io のバージョンを指定して実行する。作成に使用したバージョンを一覧のファイルに記載する
 - **Alternatives considered**:
-  - アイコンの一覧を返すツールを追加する案。スキルのファイルで足りるため採らない
-  - パッケージの中の絶対パスを案内する案。AWS Quick のデスクトップ版が読めるファイルは、利用者が許可したフォルダーの中だけなので採らない
+  - draw.io の公式の MCP サーバーも利用者に追加してもらう案。pecot-visual の MCP サーバーを追加するだけで使用できるという目的に反するため採らない
+  - 公式の MCP サーバーの `search-index.json` をパッケージに含める案。ライセンスが AGPL-3.0 で、MIT License のパッケージに含められないため採らない
+  - `drawio_search` が、検索のたびに draw.io の公式の MCP サーバーへ問い合わせる案。検索の語が外部に送信されるうえに、外部のサービスが停止すると構成図を作成できなくなるため採らない
+  - 線画のアイコンの名前を `references/icons.md` に記載する案。約 28 KB の一覧をエージェントが毎回読むことになるため採らない
 
-- **ほかのファイル**: スキルが使用するすべてのファイルの扱いは、[contracts/skill-resources.md](contracts/skill-resources.md) に記載する。アイコンのほかに、`${CLAUDE_PLUGIN_ROOT}` を使用した参照、`ls` によるサンプルの検索、エラーが案内する `THEME.md` も変更する
+ほかのファイルの扱いは [contracts/skill-resources.md](contracts/skill-resources.md) に記載する。`${CLAUDE_PLUGIN_ROOT}` を使用した参照、`ls` によるサンプルの検索、エラーが案内する `THEME.md` も変更する
 
 ## R7. スライドの検査
 
@@ -71,8 +85,9 @@
 
 ## R8. 決定のカードを表示できないクライアントでの質問
 
-- **Decision**: v-drawio と v-slidev の「利用者に聞く」の節に、決定のカードを表示するツールが無いときは、同じ質問と選択肢をメッセージに記載して、答えを待つことを追加する
+- **Decision**: v-slidev の「利用者に聞く」の節に、決定のカードを表示するツールが無いときは、同じ質問と選択肢をメッセージに記載して、答えを待つことを追加する
 - **Rationale**: 現在の手順は「決定のカードだけで聞く」と定めているため、カードの無いクライアントでは質問できない（FR-009）
+- **v-drawio**: 質問は 4 つの案からの選択だけなので、案を 1 つにすると質問が無くなる。v-drawio の「利用者に聞く」の節は削除する
 - **Alternatives considered**: 質問せずに推奨の案で進める案。利用者が選ぶ機会が無くなるため採らない
 
 ## R9. Skills Extension での配信
@@ -96,6 +111,45 @@
   | AWS Quick のデスクトップ版 | パッケージを公開した後に、利用者が自分の端末で確認する |
 
 - **Rationale**: Claude Code の文書によると、MCP から届くスキルは `claude -p` の対象外である。そのため `claude -p` は、未対応クライアントと同じ条件になる。AWS Quick のデスクトップ版は、クラウドの環境から操作できない
+
+## R11. AWS の図形の現状
+
+- **確認の方法**: `skills/v-drawio/references/architecture/aws/DESIGN.md` の値を、draw.io 33.0.9 の `Sidebar-AWS4.js` と比べた
+
+  | 対象 | 現在の値 | draw.io の値 |
+  |---|---|---|
+  | データベース（Aurora） | `#3B48CC` | `#C925D1` |
+  | ストレージ（S3 のバケット） | `#3F8624` | `#7AA116` |
+  | VPC | `group_vpc`・`#248814` | `group_vpc2`・`#8C4FFF` |
+  | Public subnet | `#248814`・塗り `#E9F3E6` | `#7AA116`・塗り `#F2F6E8` |
+  | Private subnet | `#147EBA`・塗り `#E6F2F8` | `#00A4A6`・塗り `#E6F6F7` |
+
+- **Decision**: AWS の `DESIGN.md` に、サービスの色と枠の色を記載しない。`drawio_search` の結果の style に書体の指定だけを追加して使用し、`DESIGN.md` には書体・大きさ・配置・線の決まりだけを記載する
+- **Rationale**: 値を記載すると、draw.io の図形が変わるたびに一致しなくなる
+
+## R12. 重複した説明
+
+- **Decision**: 次のとおりに 1 か所にまとめる
+
+  | 説明 | 現在の場所 | 変更後の場所 |
+  |---|---|---|
+  | `drawio_create` と `drawio_export` の引数・失敗への対応・書体 | v-drawio の `SKILL.md`・`drawio-export.md`・v-diagram-creator | `drawio-export.md` |
+  | インフォグラフィックのデザイン | `infographic/ja` と `infographic/en`。名前と説明の行のほかは同じ | `infographic/DESIGN.md`。ラベルの言語は、依頼とスライドの言語に合わせる |
+  | プレビューと PPTX 変換の手順 | v-slidev の `SKILL.md`・`implementation-guide.md` | `SKILL.md` |
+  | 利用者への質問の方法 | v-drawio と v-slidev | v-slidev だけ |
+
+- **Rationale**: 一方だけを修正すると、2 か所の内容が一致しなくなる
+
+## R13. 作業に使用しない説明と、強調の表現
+
+- **Decision**: 次の説明を削除する
+  - `evidence-spec.md` の、CLI の終了コード、呼び出しでは返らないエラー、`evidence_create` が決める注釈の枠の寸法
+  - v-drawio の、PNG と HTML の内部の形式の説明。ただし、HTML を読み込まない決まりは残す
+  - 「全力で」「最高品質」などの強調
+  - 同じ PNG の 2 回目の確認
+- **Rationale**: Claude の公式の案内は、[スキルに Claude がすでに知っていることを記載しない](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)よう勧め、
+  [強い強調と過剰な確認の指示を減らす](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)よう勧めている
+- **出力先のディレクトリ**: `drawio_create` は出力先のディレクトリを作成するが、`evidence_create` は作成しない。`evidence_create` も作成するように変更し、v-evidence の `mkdir -p` の手順を削除する
 
 ## 未確認の点
 
