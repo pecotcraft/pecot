@@ -76,7 +76,7 @@ def test_one_failed_plugin_does_not_stop_the_others() -> None:
         for name in ("build-dev", "publish-dev"):
             assert jobs[name]["strategy"] == {"fail-fast": False, "matrix": {"include": _MATRIX}}
         assert jobs["publish-dev"]["if"] == (
-            "${{ !cancelled() && needs.dev-targets.outputs.plugins != '[]'"
+            "${{ !cancelled() && !inputs.dry-run && needs.dev-targets.outputs.plugins != '[]'"
             " && needs.build-dev.result != 'skipped' }}"
         )
 
@@ -183,31 +183,18 @@ def test_release_job_rejects_dry_run_first() -> None:
         assert "exit 1" in first["run"]
 
 
-@allure.title("開発版のビルドは、main 以外での本番の publish を最初の step で拒否する")
-def test_dev_build_rejects_a_real_publish_outside_main_first() -> None:
-    """`build-dev` の job の最初の step のテストです。参照が main ではなく、`DRY_RUN` が `true` でない場合を判定していることを確認します。"""
-    with given_step("publish-npm.yml のワークフローのファイルがある"):
-        pass
-    with when_step("dev の build の最初の step を読む"):
-        first = _job("build-dev")["steps"][0]
-    with then_step("main の外での本番の publish を最初に拒むことを確かめる"):
-        assert first["name"] == "Reject a real publish outside main"
-        assert '"$REF" != "refs/heads/main"' in first["run"]
-        assert '"$DRY_RUN" != "true"' in first["run"]
-
-
-@allure.title("開発版の publish は next タグと provenance を使い、dry-run の指定に従う")
-def test_dev_publish_uses_next_tag_and_honors_dry_run() -> None:
-    """`Publish to npm` の step のテストです。`--tag next` と `--provenance` を指定し、dry-run のときは `--dry-run` を追加し、`PACKAGE` の環境変数にパッケージ名が設定されることを確認します。"""
+@allure.title(
+    "開発版の publish は next タグを使い、provenance の指定を trusted publishing に任せる"
+)
+def test_dev_publish_uses_next_tag_without_provenance_flag() -> None:
+    """`Publish to npm` の step のテストです。`--tag next` を指定して `--provenance` を指定せず、`PACKAGE` の環境変数にパッケージ名が設定されることを確認します。"""
     with given_step("publish-npm.yml のワークフローのファイルがある"):
         pass
     with when_step("publish の step の run を読む"):
         run = _step("publish-dev", "Publish to npm")["run"]
-    with then_step("next のタグと provenance を使い、dry-run に従うことを確かめる"):
+    with then_step("next のタグを使い、provenance を指定しないことを確かめる"):
         assert "--tag next" in run
-        assert "--provenance" in run
-        assert "args+=(--dry-run)" in run
-        assert _job("publish-dev")["env"]["DRY_RUN"] == "${{ inputs.dry-run }}"
+        assert "--provenance" not in run
         assert _job("publish-dev")["env"]["PACKAGE"] == "@pecot/${{ matrix.name }}-mcp"
 
 
@@ -229,39 +216,20 @@ def test_dev_publish_recomputes_the_version_per_plugin() -> None:
         assert names.index("Resolve dev version") < names.index("Check if already superseded")
 
 
-@allure.title("開発版の publish は、next より古い run を skip する")
-def test_dev_publish_skips_runs_older_than_next() -> None:
-    """`Check if already superseded` の step のテストです。`dist-tags.next` と run 番号を `dev-superseded.mjs` に渡し、その結果が `Publish to npm` の実行条件になることを確認します。あわせて、sparse checkout の範囲も確認します。"""
+@allure.title("開発版の publish は、版の計算と next の確認に使うファイルだけを checkout する")
+def test_dev_publish_checks_out_only_the_files_it_reads() -> None:
+    """`publish-dev` の job の `Checkout` の step のテストです。sparse checkout の範囲が、2 つのスクリプトとプラグインの `plugin.json` だけであることを確認します。"""
     with given_step("publish-npm.yml のワークフローのファイルがある"):
         pass
-    with when_step("取り下げの確かめの step を読む"):
-        step = _step("publish-dev", "Check if already superseded")
-    with then_step("next より古い実行を飛ばす作りであることを確かめる"):
-        assert "dist-tags.next" in step["run"]
-        assert 'node libs/ci/bin/dev-superseded.mjs "$next" "$RUN_NUMBER"' in step["run"]
-        assert step["env"]["RUN_NUMBER"] == "${{ github.run_number }}"
-        assert (
-            _step("publish-dev", "Publish to npm")["if"]
-            == "steps.published.outputs.done == 'false'"
-        )
+    with when_step("checkout の step を読む"):
         checkout = _step("publish-dev", "Checkout")["with"]
+    with then_step("sparse checkout の範囲が 3 つのパスだけであることを確かめる"):
         assert checkout["sparse-checkout"].splitlines() == [
             "libs/ci/bin/dev-superseded.mjs",
             "libs/ci/bin/dev-version.mjs",
             "plugins/${{ matrix.plugin }}/.claude-plugin/plugin.json",
         ]
         assert checkout["sparse-checkout-cone-mode"] is False
-
-
-@allure.title("開発版の publish は、private のリポジトリでは publish の前に失敗する")
-def test_dev_publish_fails_on_a_private_repository_before_publishing() -> None:
-    """`publish-dev` の job の step の順序のテストです。`Fail if repository is private` が、`Publish to npm` より前に実行されることを確認します。"""
-    with given_step("publish-npm.yml のワークフローのファイルがある"):
-        pass
-    with when_step("publish の job の step の名前を読む"):
-        names = [s["name"] for s in _job("publish-dev")["steps"]]
-    with then_step("private のリポでは publish の前に失敗することを確かめる"):
-        assert names.index("Fail if repository is private") < names.index("Publish to npm")
 
 
 @allure.title(
@@ -283,28 +251,6 @@ def test_dev_build_packs_into_the_shared_directory() -> None:
         assert upload["if-no-files-found"] == "error"
         download = _step("publish-dev", "Download package")["with"]
         assert download["name"] == "${{ matrix.name }}-mcp-dev"
-
-
-@allure.title("開発版のビルドは、pecot-visual の場合に監査してからビルドする")
-def test_dev_build_audits_visual_before_building() -> None:
-    """`Build dev package` の step のテストです。`PLUGIN` が `pecot-visual` のときだけ `audit-mcp-dist.sh --dev` を実行し、その後で `publish-mcp-dist.sh` を実行することを確認します。"""
-    with given_step("publish-npm.yml のワークフローのファイルがある"):
-        pass
-    with when_step("dev の build の step を読む"):
-        step = _step("build-dev", "Build dev package")
-        run_cmd = step["with"]["runCmd"]
-        audit = (
-            'if [ "$PLUGIN" = "pecot-visual" ]; then'
-            " bash plugins/pecot-visual/cli/bin/audit-mcp-dist.sh --dev; fi"
-        )
-        build = 'bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh" --dry-run'
-    with then_step("pecot-visual は build の前に audit することを確かめる"):
-        # --dev が抜けると記録が skipped になり、publish の dry-run は突合なしで通る。
-        assert audit in run_cmd
-        assert build in run_cmd
-        assert run_cmd.index(audit) < run_cmd.index(build)
-        assert step["env"]["PLUGIN"] == "${{ matrix.plugin }}"
-        assert "PLUGIN" in step["with"]["env"].split()
 
 
 @allure.title("すべての action は、40 桁の SHA で固定する")

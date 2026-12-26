@@ -28,10 +28,10 @@ dry-run の出力から次を拾い、ユーザーに示す。
   - alert は、解消（fixed）か理由付きの dismiss で 0 件にして、dry-run をやり直す
   - 一覧を取得できないときは、トークンと権限を直して、dry-run をやり直す
 
-pecot-visual の version を作る前に、依存の監査が動く。dry-run でも実際に動く。
+pecot-tools・pecot-workflow・pecot-visual の version を作る前に、プラグインごとに依存の監査が動く。dry-run でも実際に動く。
 
-- 対象は、配布ツリー（`@pecot/visual-mcp`）と永続層の 2 つ
+- 対象は、プラグインの配布ツリー（`@pecot/<name>-mcp`）。pecot-visual は、永続層も対象にする
 - どちらかで high 以上の脆弱性を検出したときと、監査の結果を得られなかったときは、version の前で止まる。commit・タグ・push はできない
-- high 以上でも止めない advisory は、`plugins/pecot-visual/cli/src/audit-exceptions.json` に並べている
+- high 以上でも止めない advisory は、`libs/ci/src/audit-exceptions.json` に並べている
   - 期限で失効しないので、リリースのたびに各項目の `reevaluate` を読む
   - 上流に修正版が出ていれば、依存を上げて項目を消す

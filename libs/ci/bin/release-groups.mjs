@@ -1,36 +1,19 @@
-// pecot-visual のリリースとみなす nx release group の名前を、1 行 1 件で stdout に出す (#1297)。
+// プラグインのリリースとみなす nx release group の名前を、1 行 1 件で stdout に出す (#1297)。
+// 対象は、プラグイン自身の group と、plugins/<plugin>/package.json が `workspace:` で依存する project の group。
+// 求められないときは exit 1 で止める。
 //
-// 対象は、pecot-visual 自身の group と、pecot-visual が依存する project の group。
-// text-rules の group は updateDependents: always を持つ。
-// そのため、text-rules だけの version plan でも、nx は依存元の pecot-visual を上げる。
-// plan に pecot-visual: が無いことだけを根拠にすると、pecot-visual のリリースなのに監査を飛ばす。
-// その結果、@pecot/visual-mcp が配布されない。
-//
-// 依存する project は、手で列挙しない。
-// plugins/pecot-visual/package.json の dependencies と devDependencies のうち、`workspace:` で参照するものから求める。
-//   1. 依存の名前から、repo root の pnpm-workspace.yaml のメンバーで package.json の name が一致する dir を探す。
-//   2. その dir の project.json の name を読む。
-//   3. nx.json の release.groups で、その project を含む group を探す。
-// 求められないときは exit 1 で止める。監査が静かに抜ける状態を避けるため。
-//
-// 読むのは plugins/pecot-visual/package.json の直下だけで、cli や assets などのメンバーの workspace: 依存は拾わない。
-// nx の依存グラフも直下の package.json だけを読むので、updateDependents の対象とは一致している。
-// そのため、pecot-visual の workspace のライブラリは、メンバーではなく直下の package.json に書く。
-//
-//   node release-groups.mjs <repo root>
+//   node release-groups.mjs <repo root> <plugin>
 
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { isSelfExecuted } from '../src/self-exec.mjs'
-
-const OWN_GROUP = 'pecot-visual'
 
 function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
 // pnpm-workspace.yaml の packages ブロックのメンバーを相対パスで返す。
-// 同じ解析を、シェル側の list_workspace_members (cli/src/pm-guard-lib.sh) も別実装で持つ。
+// 同じ解析を、pecot-visual の list_workspace_members (cli/src/pm-guard-lib.sh) も別実装で持つ。
 // 解析の規則を変えるときは、両方をそろえる。
 function workspaceMembers(file) {
   const members = []
@@ -46,8 +29,8 @@ function workspaceMembers(file) {
   return members
 }
 
-export function releaseGroups(repoRoot) {
-  const pluginRoot = path.join(repoRoot, 'plugins', 'pecot-visual')
+export function releaseGroups(repoRoot, plugin) {
+  const pluginRoot = path.join(repoRoot, 'plugins', plugin)
   const manifest = readJson(path.join(pluginRoot, 'package.json'))
   const nxConfig = readJson(path.join(repoRoot, 'nx.json'))
   const groups = nxConfig?.release?.groups ?? {}
@@ -65,7 +48,7 @@ export function releaseGroups(repoRoot) {
     if (existsSync(memberManifest)) memberByName.set(readJson(memberManifest).name, member)
   }
 
-  const result = new Set([OWN_GROUP])
+  const result = new Set([plugin])
   for (const name of workspaceDependencies) {
     const member = memberByName.get(name)
     if (member === undefined) throw new Error(`workspace 依存 ${name} に対応するメンバーが pnpm-workspace.yaml に無い`)
@@ -82,13 +65,13 @@ export function releaseGroups(repoRoot) {
 }
 
 if (isSelfExecuted(import.meta.url)) {
-  const repoRoot = process.argv[2]
-  if (repoRoot === undefined) {
-    console.error('usage: node release-groups.mjs <repo root>')
+  const [repoRoot, plugin] = process.argv.slice(2)
+  if (repoRoot === undefined || plugin === undefined) {
+    console.error('usage: node release-groups.mjs <repo root> <plugin>')
     process.exit(2)
   }
   try {
-    process.stdout.write(releaseGroups(repoRoot).map((group) => `${group}\n`).join(''))
+    process.stdout.write(releaseGroups(repoRoot, plugin).map((group) => `${group}\n`).join(''))
   } catch (error) {
     console.error(`ERROR: release group を解決できない: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)

@@ -3,17 +3,17 @@
 
 bats_require_minimum_version 1.5.0
 
-RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd)"
-REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd)"
-PECOTV_PLUGIN_ROOT="$(cd "$RELEASE_DIR/../.." && pwd)"
+RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../bin" && pwd)"
+REPO_ROOT="$(cd "$RELEASE_DIR/../../.." && pwd)"
+PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 AUDIT="$RELEASE_DIR/audit-mcp-dist.sh"
 FINGERPRINT="$RELEASE_DIR/dist-fingerprint.mjs"
 SUMMARY_JS="$RELEASE_DIR/audit-summary.mjs"
-MANIFEST_JS="$RELEASE_DIR/dist-manifest.mjs"
-RUNTIME_MANIFEST_JS="$RELEASE_DIR/runtime-manifest.mjs"
+MANIFEST_JS="$PECOTV_PLUGIN_ROOT/cli/bin/dist-manifest.mjs"
+RUNTIME_MANIFEST_JS="$PECOTV_PLUGIN_ROOT/cli/bin/runtime-manifest.mjs"
 FIXTURE="$BATS_TEST_DIRNAME/fixtures/audit"
 FIXTURE_RUNTIME="$BATS_TEST_DIRNAME/fixtures/audit-runtime"
-REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecotv-audit.json"
+REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecot-visual-audit.json"
 
 # 本監査の前にカナリア監査（minimist）を行うので、成立させる応答にはカナリアを含める。
 # lodash の advisory id はケースごとに変える。同じ id では、先に評価した severity が cacache から返る。
@@ -104,7 +104,7 @@ MOCK_EOF
     REPO_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
     PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_PLUGIN_ROOT/.claude-plugin/plugin.json').version)")"
     # 判定に使う @test が read_fixture_fp で添付できるよう、指紋をファイルにも残す。
-    node "$FINGERPRINT" "$FIXTURE/npm-shrinkwrap.fixture.json" > "$BATS_FILE_TMPDIR/fixture-fingerprint.txt"
+    node "$FINGERPRINT" "$FIXTURE/package-lock.fixture.json" > "$BATS_FILE_TMPDIR/fixture-fingerprint.txt"
     FIXTURE_FP="$(cat "$BATS_FILE_TMPDIR/fixture-fingerprint.txt")"
     export REPO_HEAD PLUGIN_VERSION FIXTURE_FP
 }
@@ -119,7 +119,7 @@ teardown_file() {
 setup() {
     bats_load_library pecot-bats
     T="$BATS_TEST_TMPDIR"
-    export PECOTV_AUDIT_RECORD="$T/audit-record.json"
+    export PECOT_AUDIT_RECORD="$T/audit-record.json"
     # npm audit の cacache のキーに severity が入らないので、共有キャッシュでは合否がマシンの状態に左右される。
     export npm_config_cache="$T/npm-cache"
     MOCK_PID=""
@@ -187,7 +187,7 @@ read_fixture_fp() {
 
 # 記録の欠け・破損・フィールドの欠けを、__ABSENT__・__UNREADABLE__・__MISSING__ で分けて返す。記録は添付する。
 record_field() {
-    attach_file "$PECOTV_AUDIT_RECORD"
+    attach_file "$PECOT_AUDIT_RECORD"
     node -e '
 const fs = require("node:fs")
 const [file, query] = process.argv.slice(1)
@@ -205,12 +205,12 @@ try {
 let cur = data
 for (const key of query.split(".")) cur = cur !== null && typeof cur === "object" ? cur[key] : undefined
 process.stdout.write(cur === undefined ? "__MISSING__" : String(cur))
-' "$PECOTV_AUDIT_RECORD" "$1"
+' "$PECOT_AUDIT_RECORD" "$1"
 }
 
 # 有効な記録を事前に置く。中止したときに記録が消えることの検証に使う。
 place_stale_record() {
-    cat > "$PECOTV_AUDIT_RECORD" << 'STALE_EOF'
+    cat > "$PECOT_AUDIT_RECORD" << 'STALE_EOF'
 {
   "head": "0000000000000000000000000000000000000000",
   "registry": "https://registry.npmjs.org/",
@@ -237,7 +237,7 @@ new_dist() {
     local dir="$T/dist-$1"
     mkdir -p "$dir"
     cp "$FIXTURE/package.fixture.json" "$dir/package.json"
-    cp "$FIXTURE/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
+    cp "$FIXTURE/package-lock.fixture.json" "$dir/package-lock.json"
     echo "$dir"
 }
 
@@ -245,7 +245,7 @@ new_runtime_dist() {
     local dir="$T/runtime-$1"
     mkdir -p "$dir"
     cp "$FIXTURE_RUNTIME/package.fixture.json" "$dir/package.json"
-    cp "$FIXTURE_RUNTIME/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
+    cp "$FIXTURE_RUNTIME/package-lock.fixture.json" "$dir/package-lock.json"
     echo "$dir"
 }
 
@@ -267,7 +267,7 @@ WRITE_EXCEPTIONS_JS
 
 # 監査を動かし、出力を添付する。結果は $status・$output（stdout）・$stderr に入る。
 run_audit() {
-    run_attached --separate-stderr bash "$AUDIT" "$@"
+    run_attached --separate-stderr bash "$AUDIT" --plugin=pecot-visual "$@"
 }
 
 # 形の違う例外リストで、監査未実施として中止することを見る。
@@ -302,7 +302,7 @@ if (kind === "root-version") {
   sw.packages["node_modules/lodash"] = flip(sw.packages["node_modules/lodash"])
 }
 fs.writeFileSync(out, JSON.stringify(sw, null, 2) + "\n")
-' "$FIXTURE/npm-shrinkwrap.fixture.json" "$1" "$2"
+' "$FIXTURE/package-lock.fixture.json" "$1" "$2"
 }
 
 runtime_manifest_field() {
@@ -418,7 +418,7 @@ FAKE_NODE_EOF
     assert_equal "$(record_field registry)" "$registry"
     assert_equal "$(record_field dist.vulnerabilities.high)" "0"
     assert_equal "$(record_field dist.total)" "1"
-    run_attached --separate-stderr node "$FINGERPRINT" "$FIXTURE_RUNTIME/npm-shrinkwrap.fixture.json"
+    run_attached --separate-stderr node "$FINGERPRINT" "$FIXTURE_RUNTIME/package-lock.fixture.json"
     assert_success
     runtime_fp="$output"
     assert_equal "$(record_field runtime.fingerprint)" "$runtime_fp"
@@ -437,7 +437,7 @@ FAKE_NODE_EOF
     then_step "終了コード 1 で中止し、監査記録を消す"
     assert_failure 1
     # 記録が残ると publish が「監査を通った」と読む。
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
+    refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
 @test "監査先が応答しないと、--timeout の秒数で打ち切って監査未実施として中止する" {
@@ -465,7 +465,7 @@ FAKE_NODE_EOF
     start_mock "$RESPONSES/canary-only.json" case5
     when_step "両方がある状態で監査する"
     run_attached --separate-stderr env npm_config_registry="$CLOSED_REGISTRY" \
-        bash "$AUDIT" --dist="$(new_dist case5)" --runtime-dist="$(new_runtime_dist case5)" \
+        bash "$AUDIT" --plugin=pecot-visual --dist="$(new_dist case5)" --runtime-dist="$(new_runtime_dist case5)" \
         --exceptions="$EXC_EMPTY" --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "--registry のモックへ 3 回問い合わせて、監査を通す"
     assert_success
@@ -480,7 +480,7 @@ FAKE_NODE_EOF
     given_step "pecot だけの version plan と、空の HEAD のリリースタグがある"
     start_mock "$RESPONSES/canary-only.json" case6
     when_step "監査する"
-    run_attached --separate-stderr env PECOTV_AUDIT_HEAD_TAGS="" bash "$AUDIT" --dist="$(new_dist case6)" \
+    run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual --dist="$(new_dist case6)" \
         --runtime-dist="$(new_runtime_dist case6)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "監査先へ問い合わせずにスキップし、HEAD を持つ skipped: true の記録を残す"
@@ -676,10 +676,10 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
 @test "version plan が無くても HEAD に同じ版のリリースタグがあると、再監査する（同じ版のタグは、plan 無しでも監査して記録を残す）" {
     explains "publish が指紋の不一致で止まった後に、release commit で記録を作り直す場面のテストです。HEAD に同じ版のタグがあれば、plan 無しでも監査して記録を残すことを確認します。"
     given_step "pecot だけの version plan と、HEAD に同じ版のリリースタグがある"
-    # タグは worktree 間で共有されるので作らず、PECOTV_AUDIT_HEAD_TAGS で差し替える。
+    # タグは worktree 間で共有されるので作らず、PECOT_AUDIT_HEAD_TAGS で差し替える。
     start_mock "$RESPONSES/canary-only.json" case14
     when_step "監査する"
-    run_attached --separate-stderr env PECOTV_AUDIT_HEAD_TAGS="pecot-visual-v$PLUGIN_VERSION" bash "$AUDIT" \
+    run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="pecot-visual-v$PLUGIN_VERSION" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14)" --runtime-dist="$(new_runtime_dist case14)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "終了コード 0 で、再監査して pass を出し、監査先へ 3 回問い合わせ、配布ツリーの指紋を記録に残す"
@@ -699,7 +699,7 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     # 無関係なタグしか無ければスキップする（タグ判定が総当たりでないこと）。
     start_mock "$RESPONSES/canary-only.json" case14b
     when_step "監査する"
-    run_attached --separate-stderr env PECOTV_AUDIT_HEAD_TAGS="$(printf 'pecot-workflow-v1.0.0\npecot-visual-v0.0.0-other')" bash "$AUDIT" \
+    run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="$(printf 'pecot-workflow-v1.0.0\npecot-visual-v0.0.0-other')" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14b)" --runtime-dist="$(new_runtime_dist case14b)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "終了コード 0 で、スキップする"
@@ -712,7 +712,7 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     given_step "text-rules だけの version plan と、空の HEAD のリリースタグがある"
     start_mock "$RESPONSES/canary-only.json" case14c
     when_step "監査する"
-    run_attached --separate-stderr env PECOTV_AUDIT_HEAD_TAGS="" bash "$AUDIT" \
+    run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14c)" --runtime-dist="$(new_runtime_dist case14c)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_TEXT_RULES" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "終了コード 0 で、スキップせずに監査して pass を出し、監査先へ 3 回問い合わせる"
@@ -729,7 +729,7 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     given_step "pecot-workflow だけの version plan と、空の HEAD のリリースタグがある"
     start_mock "$RESPONSES/canary-only.json" case14d
     when_step "監査する"
-    run_attached --separate-stderr env PECOTV_AUDIT_HEAD_TAGS="" bash "$AUDIT" \
+    run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14d)" --runtime-dist="$(new_runtime_dist case14d)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_WORKFLOW_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
     then_step "終了コード 0 で、スキップして監査先へ問い合わせず、skipped: true の記録を残す"
@@ -738,7 +738,7 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     read_mock_requests
     assert_equal "$mock_count" "0"
     # 記録は添付してから読む。
-    cp "$PECOTV_AUDIT_RECORD" "$T/audit-record-case14d.json"
+    cp "$PECOT_AUDIT_RECORD" "$T/audit-record-case14d.json"
     attach_file "$T/audit-record-case14d.json"
     assert_equal "$(record_field skipped)" "true"
 }
@@ -770,7 +770,7 @@ JSON_EOF
     explains "\`release-groups.mjs\` を実リポジトリに対して動かすテストです。workspace の依存先の group だけを列挙することを確認します。"
     given_step "実リポジトリのルートがある"
     when_step "release-groups.mjs を実リポジトリに対して動かす"
-    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$REPO_ROOT"
+    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$REPO_ROOT" pecot-visual
     then_step "終了コード 0 で、依存先の group だけを列挙する"
     assert_success
     assert_equal "$(paste -sd ',' - <<< "$output")" "pecot-visual,text-rules"
@@ -781,7 +781,7 @@ JSON_EOF
     given_step "workspace の依存を 2 つ持つ fixture のリポジトリがある"
     make_groups_repo
     when_step "release-groups.mjs を fixture に対して動かす"
-    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$groups_repo"
+    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$groups_repo" pecot-visual
     then_step "終了コード 0 で、依存先の group だけを列挙する"
     assert_success
     assert_equal "$(paste -sd ',' - <<< "$output")" "pecot-visual,alpha-group,beta-group"
@@ -795,7 +795,7 @@ JSON_EOF
 { "release": { "groups": { "pecot-visual": { "projects": ["pecot-visual"] } } } }
 JSON_EOF
     when_step "release-groups.mjs を fixture に対して動かす"
-    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$groups_repo"
+    run_attached --separate-stderr node "$RELEASE_DIR/release-groups.mjs" "$groups_repo" pecot-visual
     then_step "終了コード 1 で止まり、引けない project の名前を出す"
     assert_failure 1
     assert_stderr --partial "alpha-project"
@@ -879,7 +879,7 @@ JSON_EOF
     assert_stderr --partial "image-size (high)"
     assert_stderr --partial "https://github.com/advisories/GHSA-w3rx-r6r6-pgpr"
     assert_stderr --partial "配布ツリー: 1 パッケージ"
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
+    refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
 @test "例外リストが 1 件不足していると、残る advisory で中止する" {
@@ -911,7 +911,7 @@ JSON_EOF
     assert_stderr --partial "監査未実施のため中止"
     assert_stderr --partial "永続層"
     assert_stderr --partial "GHSA-w3rx-r6r6-pgpr"
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
+    refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
 @test "配布ツリーの high も、例外リストの同じ規則で免除する" {
@@ -994,8 +994,8 @@ JSON_EOF
 }
 
 @test "永続層に lockfile が無いと、永続層で止まった旨を示して監査未実施として中止する" {
-    explains "\`npm-shrinkwrap.json\` の無い永続層を渡すテストです。2 つのツリーを同じ関数で監査するので、中止の文言に永続層の名前が入り、記録を残さないことを確認します。"
-    given_step "npm-shrinkwrap.json の無い永続層と、監査先がある"
+    explains "\`package-lock.json\` の無い永続層を渡すテストです。2 つのツリーを同じ関数で監査するので、中止の文言に永続層の名前が入り、記録を残さないことを確認します。"
+    given_step "package-lock.json の無い永続層と、監査先がある"
     local runtime="$T/runtime-case23-nolock"
     mkdir -p "$runtime"
     cp "$FIXTURE_RUNTIME/package.fixture.json" "$runtime/package.json"
@@ -1006,7 +1006,7 @@ JSON_EOF
     then_step "終了コード 1 で、永続層で止まった旨を示して中止し、記録を残さない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止: 永続層:"
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
+    refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
 @test "runtime-manifest.mjs を直接起動すると、中核パッケージの版を固定した永続層の package.json を出力する" {
@@ -1210,7 +1210,7 @@ fi
 N=\$(( \$(cat "$count") + 1 ))
 echo "\$N" > "$count"
 if [ "\$N" -eq 1 ]; then
-    cp "$FIXTURE/npm-shrinkwrap.fixture.json" package-lock.json
+    cp "$FIXTURE/package-lock.fixture.json" package-lock.json
     exit 0
 fi
 echo "stub npm install: 依存解決に失敗（テスト注入）" >&2
@@ -1220,7 +1220,7 @@ STUB_EOF
 
     start_mock "$RESPONSES/canary-only.json" case27
     when_step "npm のテストダブルを先に見つかる状態で監査する"
-    run_attached --separate-stderr env PATH="$stub:$PATH" bash "$AUDIT" --plans-dir="$PLANS_PECOTV" \
+    run_attached --separate-stderr env PATH="$stub:$PATH" bash "$AUDIT" --plugin=pecot-visual --plans-dir="$PLANS_PECOTV" \
         --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
     then_step "永続層で止まった旨を示して中止し、install を 2 回呼び、記録を残さない"
     assert_failure 1
@@ -1228,7 +1228,7 @@ STUB_EOF
     assert_output --partial "配布ツリーの依存を監査"
     install_count="$(read_output "$count")"
     assert_equal "$install_count" "2"
-    refute [ -f "$PECOTV_AUDIT_RECORD" ]
+    refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
 @test "release group の解決結果が空か空要素を含むと、監査先へ問い合わせずに中止する" {
@@ -1240,16 +1240,16 @@ STUB_EOF
     when_step "PATH の先頭に node のテストダブルを置き、それぞれ監査する"
     then_step "どちらも監査先へ問い合わせず、監査未実施として中止し、記録を残さない"
     for variant in a b; do
-        rm -f "$PECOTV_AUDIT_RECORD"
+        rm -f "$PECOT_AUDIT_RECORD"
         start_mock "$RESPONSES/canary-only.json" "case29$variant"
-        run_attached --separate-stderr env PATH="$T/case29$variant-node:$PATH" bash "$AUDIT" \
+        run_attached --separate-stderr env PATH="$T/case29$variant-node:$PATH" bash "$AUDIT" --plugin=pecot-visual \
             --dist="$(new_dist "case29$variant")" --runtime-dist="$(new_runtime_dist "case29$variant")" \
             --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
         assert_failure
         assert_stderr --partial "監査未実施のため中止: release group"
         read_mock_requests
         assert_equal "$mock_count" "0"
-        refute [ -f "$PECOTV_AUDIT_RECORD" ]
+        refute [ -f "$PECOT_AUDIT_RECORD" ]
         stop_mock
     done
 }

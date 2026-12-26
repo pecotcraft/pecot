@@ -146,7 +146,9 @@ export function buildDistManifest(rawPecotvRoot, version, rawRepoRoot) {
       // 同梱する @pecot/text-rules の dependencies。名前は列挙せず libs/text-rules の manifest から導く。
       // text-rules が依存を持たない状態は、配布から依存が丸ごと欠ける異常として止める。
       { origin: 'libs/text-rules/package.json dependencies', dependencies: textRulesDependencies }
-    ])
+    ]),
+    // npm 12 は依存の npm-shrinkwrap.json を読まないので、公開の時点の依存を同梱して固定する。
+    bundleDependencies: true
   }
 }
 
