@@ -304,7 +304,7 @@ jobs:
       - name: Create sandbox token
         id: sandbox-token
         if: endsWith(matrix.lane, ':test-features-github')
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
@@ -345,7 +345,7 @@ jobs:
 
       - name: Configure AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-aws'
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
@@ -373,7 +373,7 @@ jobs:
         id: cleanup-token
         if: always() && steps.sandbox-token.outputs.token != ''
         continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
@@ -438,7 +438,7 @@ jobs:
       - name: Configure AWS credentials
         id: aws
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.PECOT_TEST_REPORT_HISTORY_ROLE_ARN }}
           aws-region: ap-southeast-2
@@ -686,7 +686,7 @@ jobs:
           path: ${{ runner.temp }}/test-report-history
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.PECOT_TEST_REPORT_HISTORY_ROLE_ARN }}
           aws-region: ap-southeast-2
