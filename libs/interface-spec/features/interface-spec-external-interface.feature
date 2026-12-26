@@ -44,7 +44,7 @@ Feature: 外部インタフェース
       Then 何も出力せず、終了コードが 0 になる
 
   @req-interface-spec-external-interface-002
-  Rule: 検査できない場合は、成功と指摘のどちらにもせず、エラーとして終了する
+  Rule: `interface-spec validate` と `interface-spec links` は、検査できない場合は、成功と指摘のどちらにもせず、エラーとして終了する
 
     @system-integration
     Scenario: ソースにリポジトリの外部のファイルを指定すると、終了コード 2 で終了する
