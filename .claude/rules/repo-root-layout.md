@@ -24,7 +24,7 @@
 コードとテストは、nx の project に配置します。
 次の決まりのうち、`.githooks/pre-commit/check-project-layout.sh` が確かめるのは 3 つです。`project.json` の場所、`scripts`・`lib` という名前のディレクトリ、プラグインの直下の `bin/` です。追跡しているファイルのパスが外れていると、終了コード 1 で終了します。ほかの決まりは、hook では確かめません。
 
-- `project.json` は、`plugins/<name>/` と `libs/<name>/` だけに配置する。hook の project の `.githooks/project.json` だけを例外にする
+- `project.json` は、`plugins/<name>/` と `libs/<name>/` だけに配置する。hook の project の `.githooks/project.json` と、リポ専用のスキルの project の `.claude/skills/project.json` だけを例外にする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する
 - project の中では、処理を `src/`、テストを `tests/`、コマンドの入口を `bin/` に配置する
 - `.feature` と step 定義は、project の直下の `features/` に配置する。`tests/` の中には配置しない
