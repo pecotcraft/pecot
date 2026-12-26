@@ -87,6 +87,7 @@ const LIST_OUTPUT = z.strictObject({
 const listCommand = defineTool({
   name: 'project_list',
   title: 'List projects',
+  openWorld: false,
   description: 'List available projects',
   input: z.strictObject({}),
   output: LIST_OUTPUT,
@@ -269,6 +270,7 @@ function readBoard(out: Readonly<Output>, target: Readonly<BoardTarget>, reads: 
 const activateCommand = defineTool({
   name: 'project_activate',
   title: 'Activate project',
+  openWorld: false,
   writes: { destructive: true, idempotent: true },
   description: 'Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config. To change repositories or aggregation_repo, edit the config file directly',
   input: ACTIVATE_INPUT,
@@ -368,6 +370,7 @@ function showSummary(out: Readonly<Output<GetData>>): void {
 const projectGetCommand = defineTool({
   name: 'project_get',
   title: 'Get project config',
+  openWorld: false,
   description: 'Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project, its registered repositories with their branches, and the path of the config file',
   input: z.strictObject({ key: CONFIG_KEY.optional() }),
   output: GET_OUTPUT,

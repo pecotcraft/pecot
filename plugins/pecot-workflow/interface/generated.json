@@ -1583,8 +1583,7 @@
           ]
         },
         "annotations": {
-          "readOnlyHint": true,
-          "openWorldHint": false
+          "readOnlyHint": true
         }
       }
     },
@@ -1987,7 +1986,8 @@
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": true,
-          "idempotentHint": true
+          "idempotentHint": true,
+          "openWorldHint": false
         }
       }
     },
@@ -2439,7 +2439,8 @@
           "additionalProperties": false
         },
         "annotations": {
-          "readOnlyHint": true
+          "readOnlyHint": true,
+          "openWorldHint": false
         }
       }
     },
@@ -2533,7 +2534,8 @@
           ]
         },
         "annotations": {
-          "readOnlyHint": true
+          "readOnlyHint": true,
+          "openWorldHint": false
         }
       }
     },
@@ -2768,7 +2770,7 @@
     {
       "id": "PW-SESSION-SHOW",
       "name": "session_show",
-      "description": "Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Reads nothing on GitHub; read the Issue and the PRs stacked above with the official GitHub MCP",
+      "description": "Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; on a stacked branch, connects to the git remote to read the head of the base branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
       "surfaces": {
         "mcp": {
           "tool": "session_show"
@@ -3022,7 +3024,8 @@
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
-          "idempotentHint": true
+          "idempotentHint": true,
+          "openWorldHint": false
         }
       }
     },
@@ -3142,7 +3145,8 @@
           ]
         },
         "annotations": {
-          "readOnlyHint": true
+          "readOnlyHint": true,
+          "openWorldHint": false
         }
       }
     },
@@ -3265,7 +3269,8 @@
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": true,
-          "idempotentHint": false
+          "idempotentHint": false,
+          "openWorldHint": false
         }
       }
     }

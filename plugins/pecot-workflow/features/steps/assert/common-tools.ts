@@ -1,12 +1,15 @@
 // 共通の振る舞いの Scenario の呼び出しと確認
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { callLines, connect, expandText, readIfExists, stateOf } from './common-tools-world.js'
+import { COMMAND_VERBS } from '../../../../../libs/workflow-core/src/commands-shared/names.js'
+
+import { callLines, callLinesAtOnce, connect, expandText, PROJECTS, readIfExists, snapshotOf, stateOf } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
@@ -40,6 +43,9 @@ const CALLS = [
   'エージェントが `project_get` を、`key` を省略した次の入力で呼び出す',
   'MCP のクライアントが `project_activate` を、ボードの読み取りの結果を指定して呼び出す',
   'MCP のクライアントが `project_activate` を、それぞれの形式の結果を `reads` に指定して呼び出す',
+  'MCP のクライアントが `project_list` を `{"dir": "."}` で呼び出す',
+  'MCP のクライアントが `project_activate` を、`reads.fields` に `{"foo": 1}` を指定して呼び出す',
+  'MCP のクライアントが `session_start` を次の入力で呼び出す',
 ]
 
 for (const sentence of CALLS) {
@@ -55,23 +61,52 @@ When('MCP のクライアントがサーバに接続する', async function (thi
   await connect(this)
 })
 
-// tools/list が返したツールの名前
-const LISTED = new WeakMap<World, readonly string[]>()
+When('MCP のクライアントが `project_list` を、`directory` に `alpha` と `beta` を指定した入力で、1 件目の結果を待たずに 2 件目を呼び出す', { timeout: 120_000 }, async function (this: World, input: string) {
+  await callLinesAtOnce(this, input)
+})
+
+// 呼び出しの前の、リポジトリのファイルとブランチ
+const BEFORE = new WeakMap<World, ReturnType<typeof snapshotOf>>()
+
+function repositoryOf(world: World): string {
+  const repository = stateOf(world).server?.cwd
+  if (repository === undefined) throw new Error('Git リポジトリがありません')
+  return repository
+}
+
+When('MCP のクライアントが `project_list`・`project_get`・`session_show` を 1 回ずつ呼び出す', { timeout: 120_000 }, async function (this: World, input: string) {
+  BEFORE.set(this, snapshotOf(repositoryOf(this)))
+  await callLines(this, input)
+})
+
+interface Listed {
+  readonly name: string
+  readonly readOnlyHint: boolean | undefined
+  readonly openWorldHint: boolean | undefined
+}
+
+// tools/list が返したツール
+const LISTED = new WeakMap<World, readonly Listed[]>()
 
 When('クライアントが `tools\\/list` を次の入力で呼び出す', async function (this: World, input: string) {
   this.attach(input, 'application/json')
   const client = await connect(this)
   const { tools } = await client.listTools()
-  LISTED.set(this, tools.map(tool => tool.name))
+  LISTED.set(this, tools.map(tool => ({ name: tool.name, readOnlyHint: tool.annotations?.readOnlyHint, openWorldHint: tool.annotations?.openWorldHint })))
 })
 
 // 確認
 
 Then('ツールの一覧に `project_link`・`project_set`・`project_unset` が含まれない', function (this: World) {
-  const names = LISTED.get(this) ?? []
+  const names = (LISTED.get(this) ?? []).map(tool => tool.name)
   assert.ok(names.includes('project_activate'), names.join(', '))
   assert.deepEqual(names.filter(name => ['project_link', 'project_set', 'project_unset'].includes(name)), [])
 })
+
+// プロジェクトの設定のディレクトリのファイルと内容
+function configsOf(repository: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(snapshotOf(repository).files).filter(([file]) => file.startsWith(`${PROJECTS}/`)))
+}
 
 function resultAt(world: World, index = -1): Result {
   const result = stateOf(world).results.at(index)
@@ -260,4 +295,84 @@ Then('2 回の呼び出しが作成した設定ファイルの内容が一致す
   const [first, second] = stateOf(this).saved
   assert.ok(first !== undefined && first !== '')
   assert.equal(second, first)
+})
+
+Then('detail の 1 行目が次の文になる', function (this: World, expected: string) {
+  assert.equal(String(detailOf(this)).split('\n', 1)[0], expected)
+})
+
+Then('結果に `problems` が無い', function (this: World) {
+  assert.equal(Object.hasOwn(resultAt(this).structuredContent, 'problems'), false)
+})
+
+Then('リポジトリに、プロジェクトの設定ファイルが作成されない', function (this: World) {
+  const directory = path.join(stateOf(this).project, PROJECTS)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Scenario の一時ディレクトリの下
+  assert.equal(existsSync(directory), false)
+})
+
+Then('isError が無い', function (this: World) {
+  succeeded(this)
+})
+
+Then('isError が無く、結果の change が `create` になる', function (this: World) {
+  assert.equal(succeeded(this).structuredContent['change'], 'create')
+})
+
+// ツールの注釈
+
+function readOnlyVerbs(): string[] {
+  return COMMAND_VERBS.filter(verb => verb.readOnly === true).map(verb => verb.name)
+}
+
+function hintsOf(world: World, isReadOnlyVerb: boolean): (boolean | undefined)[] {
+  const verbs = readOnlyVerbs()
+  const tools = (LISTED.get(world) ?? []).filter(tool => verbs.includes(tool.name.split('_').at(-1) ?? '') === isReadOnlyVerb)
+  assert.ok(tools.length > 0)
+  return tools.map(tool => tool.readOnlyHint)
+}
+
+Then(/^名前の動詞が (.+) のツールの readOnlyHint が、どれも true になる$/u, function (this: World, verbs: string) {
+  assert.deepEqual(verbs.replaceAll('`', '').split('・'), readOnlyVerbs())
+  const hints = hintsOf(this, true)
+  assert.deepEqual(hints, hints.map(() => true))
+})
+
+Then('ほかのツールの readOnlyHint が、どれも false になる', function (this: World) {
+  const hints = hintsOf(this, false)
+  assert.deepEqual(hints, hints.map(() => false))
+})
+
+function openWorldOf(world: World, names: string): [string, boolean | undefined][] {
+  const listed = LISTED.get(world) ?? []
+  return names.replaceAll('`', '').split('・').map((name) => {
+    const tool = listed.find(item => item.name === name)
+    assert.ok(tool !== undefined, `${name} が一覧に無い`)
+    return [name, tool.openWorldHint]
+  })
+}
+
+Then(/^(.+) の openWorldHint が、無いか true になる$/u, function (this: World, names: string) {
+  assert.deepEqual(openWorldOf(this, names).filter(([, hint]) => hint === false), [])
+})
+
+Then(/^(.+) の openWorldHint が false になる$/u, function (this: World, names: string) {
+  assert.deepEqual(openWorldOf(this, names).filter(([, hint]) => hint !== false), [])
+})
+
+// リポジトリの変化
+
+Then('リポジトリのファイルの一覧と内容が、`.pecot` の下も含めて、呼び出しの前から変化しない', function (this: World) {
+  for (const result of stateOf(this).results) assert.notEqual(result.isError, true, JSON.stringify(result))
+  assert.deepEqual(snapshotOf(repositoryOf(this)).files, BEFORE.get(this)?.files)
+})
+
+Then('ブランチの一覧と先頭の commit が、呼び出しの前から変化しない', function (this: World) {
+  assert.equal(snapshotOf(repositoryOf(this)).branches, BEFORE.get(this)?.branches)
+})
+
+Then('プロジェクトの設定ファイルの内容が、呼び出しの前から変化しない', function (this: World) {
+  const before: unknown = JSON.parse(stateOf(this).saved[0] ?? '{}')
+  assert.notDeepEqual(before, {})
+  assert.deepEqual(configsOf(repositoryOf(this)), before)
 })

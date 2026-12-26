@@ -114,7 +114,7 @@ function readStack(directory: string, out: Readonly<Output>): BaseReading {
 const SESSION_SHOW = defineTool({
   name: 'session_show',
   title: 'Show session',
-  description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Reads nothing on GitHub; read the Issue and the PRs stacked above with the official GitHub MCP',
+  description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; on a stacked branch, connects to the git remote to read the head of the base branch. Read the Issue and the PRs stacked above with the official GitHub MCP',
   hasOwnDirectory: true,
   input: z.object({ directory: directorySchema, project: PROJECT_INPUT }),
   output: SESSION_SHOW_OUTPUT,
