@@ -70,7 +70,7 @@ const FAILING_STEPS = [...STEPS.slice(0, 2), 'await thenStep(\'結果\', () => {
 function testFile(body: readonly string[]): string {
   const lines = body.length === 0 ? STEPS : body
   const template = readFileSync(path.join(FIXTURES, 'sample.template.ts'), 'utf8')
-  return template.replaceAll('__SOURCE__', SOURCE).replace('// BODY', lines.join('\n    '))
+  return template.split('__SOURCE__').join(SOURCE).split('// BODY').join(lines.join('\n    '))
 }
 
 function writeProject(world: RequirementsWorld): void {
