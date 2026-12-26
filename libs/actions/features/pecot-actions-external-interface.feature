@@ -108,14 +108,14 @@ Feature: 外部インタフェース
 
     @component-integration
     Scenario: input の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する
-      Given 利用者の作成したワークフローが、board-sync の action に `dry-run: yes` を指定している
-      When そのワークフローの board-sync の action の step が、次の with で実行される
+      Given 利用者の作成したワークフローが、session-finish の action に `dry-run: yes` を指定している
+      When そのワークフローの session-finish の action の step が、次の with で実行される
         """
-        {"token": "token-of-the-workflow", "dry-run": "yes"}
+        {"token": "token-of-the-workflow", "pr": "21", "dry-run": "yes"}
         """
-      Then board-sync の action の step が失敗する
-      And board-sync の action のログに、`error: invalid input:` で始まる行と、`dry_run` が出力される
-      And GitHub は、board-sync の action から要求を受けない
+      Then session-finish の action の step が失敗する
+      And session-finish の action のログに、`error: invalid input:` で始まる行と、`dry_run` が出力される
+      And GitHub は、session-finish の action から要求を受けない
 
     @component-integration
     Scenario: github-ops の params が JSON でないと、ok が false の結果と error の行を出力し、step を失敗にする

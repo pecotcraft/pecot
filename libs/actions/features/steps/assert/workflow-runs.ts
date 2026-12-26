@@ -11,6 +11,8 @@ import { z } from 'zod'
 import { readFakeCalls, readFakeTokens } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
+import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
+import type { BoardScenario } from '../../support/board.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
   boardForNewField,
@@ -51,8 +53,11 @@ const COMMIT_BEFORE_COMMENT = '2026-01-01T00:00:00Z'
 const COMMIT_AFTER_COMMENT = '2026-01-01T02:00:00Z'
 const PERMISSIONS = { maintainer: 'write', reader: 'read' }
 
+const SYNC_STEP = 'Sync the board'
+
 const EVENT = z.object({ event_name: z.string(), actor: z.string(), event: z.record(z.string(), z.unknown()) })
 type Event = z.infer<typeof EVENT>
+const MANUAL_RUN: Event = { event_name: 'workflow_dispatch', actor: 'maintainer', event: { repository: { default_branch: 'main', name: 'demo' } } }
 
 interface PullRequest {
   readonly state: 'open' | 'closed'
@@ -109,7 +114,9 @@ After({ name: 'ワークフローの実行のテストダブルを片付ける' 
   if (state === undefined) return
   rmSync(state.root, { recursive: true, force: true })
   await state.github?.close()
-  const problems = [...state.github?.problems() ?? [], ...state.github?.unused() ?? []]
+  // ボードの状態から作成した応答は、action が読まないものも含むので、使われなかった応答を確認しない
+  const unused = findBoardScenario(this) === undefined ? state.github?.unused() ?? [] : []
+  const problems = [...state.github?.problems() ?? [], ...unused]
   if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
 })
 
@@ -198,11 +205,15 @@ Given('書き込みの権限を持つ人が、その PR に `@pecotbot review` �
 
 // When
 
-const checkout: ActionDouble = (_inputs, { workspace }) => {
-  const file = path.join(workspace, PROJECT_CONFIG.path)
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, PROJECT_CONFIG.content)
-  return {}
+function checkoutWith(files: ReadonlyMap<string, string>): ActionDouble {
+  return (_inputs, { workspace }) => {
+    for (const [relative, content] of files) {
+      const file = path.join(workspace, relative)
+      mkdirSync(path.dirname(file), { recursive: true })
+      writeFileSync(file, content)
+    }
+    return {}
+  }
 }
 
 const claudeCode: ActionDouble = (_inputs, { temporary }) => {
@@ -218,7 +229,7 @@ const createAppToken: ActionDouble = (inputs) => {
 }
 
 const ACTIONS = new Map<string, ActionDouble>([
-  ['actions/checkout', checkout],
+  ['actions/checkout', checkoutWith(new Map([[PROJECT_CONFIG.path, PROJECT_CONFIG.content]]))],
   ['actions/setup-node', () => ({})],
   ['actions/create-github-app-token', createAppToken],
   ['anthropics/claude-code-action', claudeCode],
@@ -252,13 +263,16 @@ function boardResponses(state: RunState, event: Event): readonly ResponseRule[] 
   return state.hasWaitingIssue ? boardWithWaitingIssue(event.event_name === 'issues' ? 'hand' : 'pull-request') : emptyBoard()
 }
 
-async function run(world: World, input: string): Promise<void> {
-  const state = stateOf(world)
-  const { workflow } = state
-  if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
-  const event = EVENT.parse(JSON.parse(input))
-  installExecutables(state)
-  state.github = await startFakeGithub([...state.responses, ...boardResponses(state, event)])
+// 利用者のワークフロー。配布するワークフローの board-sync の action の step に、with を追加したもの
+function withInputs(workflow: WorkflowFile, inputs: Readonly<Record<string, string>>): WorkflowFile {
+  const added = Object.entries(inputs).map(([name, text]): [string, { text: string }] => [name, { text }])
+  const jobs = workflow.jobs.map(job => ({ ...job, steps: job.steps.map(step => (step.name === SYNC_STEP ? { ...step, with: new Map([...step.with, ...added]) } : step)) }))
+  return { ...workflow, jobs }
+}
+
+async function execute(state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
+  const github = await startFakeGithub(responses)
+  state.github = github
   state.run = await runWorkflow({
     workflow,
     repository: REPOSITORY,
@@ -267,11 +281,44 @@ async function run(world: World, input: string): Promise<void> {
     event: event.event,
     variables: state.variables,
     secrets: state.secrets,
-    actions: ACTIONS,
+    actions,
     bin: state.bin,
-    githubUrl: state.github.url,
+    githubUrl: github.url,
     root: state.root,
   })
+  return github
+}
+
+// Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
+async function runOnBoard(state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
+  const actions = new Map([...ACTIONS, ['actions/checkout', checkoutWith(configFiles(board))]])
+  const github = await execute(state, withInputs(workflow, board.with), event, boardRules(board), actions)
+  const step = state.run?.jobs.flatMap(job => job.steps).find(each => each.name === SYNC_STEP)
+  recordBoardRun(board, github.requests(), step?.outcome ?? 'skipped', step?.log ?? '')
+}
+
+async function run(world: World, input: string): Promise<void> {
+  const state = stateOf(world)
+  const board = findBoardScenario(world)
+  if (board !== undefined) state.workflow ??= await readWorkflowFile('pecot-board-sync.yml')
+  const { workflow } = state
+  if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
+  const event = EVENT.parse(JSON.parse(input))
+  installExecutables(state)
+  if (board === undefined) {
+    await execute(state, workflow, event, [...state.responses, ...boardResponses(state, event)], ACTIONS)
+  }
+  else {
+    for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
+      await runOnBoard(state, board, workflow, MANUAL_RUN)
+      await state.github?.close()
+      const problems = state.github?.problems() ?? []
+      if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
+    }
+    const closed = event.event_name === 'issues' && event.event['action'] === 'closed' ? z.object({ number: z.number() }).parse(event.event['issue']).number : undefined
+    if (closed !== undefined) factsOf(board, closed).state = 'CLOSED'
+    await runOnBoard(state, board, workflow, event)
+  }
   world.attach(JSON.stringify(state.run?.jobs, undefined, 2), { mediaType: 'application/json', fileName: `${workflow.name} の job と step` })
 }
 
@@ -373,7 +420,7 @@ Then('本文のキーワードで指した Issue は、開いたままになる'
 
 Then('board-sync の action が実行され、成功する', function (this: World) {
   requireSuccess(this)
-  expectEqual('board-sync の step の結果', stepOf(this, 'Sync the board').outcome, 'success')
+  expectEqual('board-sync の step の結果', stepOf(this, SYNC_STEP).outcome, 'success')
 })
 
 Then('finish と sync の job は skipped になり、pecot-board-sync.yml の実行は失敗にならない', function (this: World) {
@@ -496,6 +543,6 @@ Then('PR に、コメントとリアクションは追加されない', function
 
 Then('board-sync の action が、`token` の値を、ログで隠す値として GitHub に登録する', function (this: World) {
   requireSuccess(this)
-  const lines = stepOf(this, 'Sync the board').log.split('\n')
+  const lines = stepOf(this, SYNC_STEP).log.split('\n')
   if (!lines.includes(`::add-mask::${APP_TOKEN}`)) throw new Error(`board-sync の action が、token の値をマスクしていません: ${lines.join(' / ')}`)
 })
