@@ -127,3 +127,28 @@ Feature: 外部インタフェース
       Then github-token の job の github-ops の action が、PECOT_RESULT の ok が false の行を出力する
       And github-ops の action のログに、`error: params is not JSON` の行が出力される
       And github-ops の action の step が失敗する
+
+  @req-pecot-actions-external-interface-004
+  Rule: `libs/actions` の開発者向けのコマンドは、定義の無い引数を 1 つ目に指定するか必須の引数を指定しないと、ファイルを変更せずに使い方を表示し、終了コード 2 で終了する
+
+    @system
+    Scenario: `sync-templates` に定義の無い引数を指定すると、使い方を表示して終了コード 2 で終了する
+      Given `actions/workflows/` のワークフローと、pecot-workflow が利用者に配布する写しが異なっている
+      When 開発者が `pnpm --dir libs/actions run sync-templates --fix` を実行する
+        """
+        pnpm --dir libs/actions run sync-templates --fix
+        """
+      Then `error: usage: pnpm run sync-templates --check | --write` と表示される
+      And コマンドが終了コード 2 で終了する
+      And 写しは変更されない
+
+    @system
+    Scenario: `issue-surface-extract.ts` に `--out` を指定しないと、使い方を表示して終了コード 2 で終了する
+      Given `plugins/pecot-workflow/interface/github-issue-surface.json` がある
+      When 開発者が `pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts` を実行する
+        """
+        pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts
+        """
+      Then `error: usage: issue-surface-extract.ts --out <file> [--api-version <version>]` と表示される
+      And コマンドが終了コード 2 で終了する
+      And `plugins/pecot-workflow/interface/github-issue-surface.json` は変更されない
