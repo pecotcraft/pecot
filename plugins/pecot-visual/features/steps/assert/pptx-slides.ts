@@ -76,6 +76,43 @@ Then(/^PPTX の文字 `([^`]+)` に、`([^`]+)` へのリンクが設定され�
   assert.deepEqual(links, [new URL(url).href])
 })
 
+function targetOf(entries: Entries, part: string, type: string): string | undefined {
+  return parsePart(entries, path.posix.join(path.posix.dirname(part), '_rels', `${path.posix.basename(part)}.rels`))
+    .selectNodes('//rel:Relationship', NS)
+    .filter(node => node.getAttr('Type')?.endsWith(`/${type}`) === true)
+    .map(node => path.posix.join(path.posix.dirname(part), node.getAttr('Target') ?? ''))[0]
+}
+
+// スライドごとのノートの行。ノートの part が別のスライドを参照していれば undefined にする
+function notesOf(entries: Entries): readonly (readonly string[] | undefined)[] {
+  return slidesOf(entries).map((_slide, index) => {
+    const slidePart = `ppt/slides/slide${String(index + 1)}.xml`
+    const notesPart = targetOf(entries, slidePart, 'notesSlide')
+    return notesPart !== undefined && targetOf(entries, notesPart, 'slide') === slidePart
+      ? parsePart(entries, notesPart)
+          .selectNodes('//p:sp[p:nvSpPr/p:nvPr/p:ph/@type="body"]//a:p', NS)
+          .map(paragraph => paragraph.selectNodes('.//a:t', NS).map(node => node.text()).join(''))
+      : undefined
+  })
+}
+
+Then(/^PPTX の 1 枚目のノートは `([^`]+)` と `([^`]+)` の 2 行、3 枚目のノートは `([^`]+)` になる$/, async function (this: AssertWorld, line1: string, line2: string, last: string) {
+  const notes = notesOf(await convertedEntries(this))
+  assert.deepEqual([notes[0], notes[2]], [[line1, line2], [last]])
+})
+
+Then('PPTX の 2 枚目のノートは空になる', async function (this: AssertWorld) {
+  assert.deepEqual(notesOf(await convertedEntries(this))[1], [''])
+})
+
+Then(/^PPTX のクリック前のスライドとクリック後のスライドの両方のノートが、`([^`]+)` になる$/, async function (this: AssertWorld, note: string) {
+  assert.deepEqual(notesOf(await convertedEntries(this)).slice(0, 2), [[note], [note]])
+})
+
+Then(/^PPTX の 1 枚目のノートは `([^`]+)` になる$/, async function (this: AssertWorld, note: string) {
+  assert.deepEqual(notesOf(await convertedEntries(this))[0], [note])
+})
+
 Then('PPTX に、本文と見出しの両方のフォントが埋め込まれる', async function (this: AssertWorld) {
   const fonts = parsePart(await convertedEntries(this), 'ppt/presentation.xml')
     .selectNodes('/p:presentation/p:embeddedFontLst/p:embeddedFont/p:font', NS)
