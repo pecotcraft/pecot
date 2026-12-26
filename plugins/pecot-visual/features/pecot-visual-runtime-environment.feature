@@ -109,7 +109,7 @@ Feature: 情報システム稼働環境
   Rule: pecot-visual の MCP サーバは、Node.js が脆弱性を修正した最小バージョンより古いと、起動せずに、必要なバージョンを標準エラー出力に表示する
 
     @component-integration
-    Scenario: 24 系の最小バージョンより古い Node.js で起動すると、起動せずに、必要なバージョンを表示する
+    Scenario: 最小バージョンより古い 24 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する
       Given 利用者の環境の Node.js が、24 系の最小バージョンの 1 つ前のバージョンになっている
       When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
         """
@@ -119,7 +119,7 @@ Feature: 情報システム稼働環境
       And 標準エラー出力に、メジャーバージョンごとの最小バージョンが表示される
 
     @component-integration
-    Scenario: 26 系の最小バージョンより古い Node.js で起動すると、起動せずに、必要なバージョンを表示する
+    Scenario: 最小バージョンより古い 26 系の Node.js で起動すると、起動せずに、必要なバージョンを表示する
       Given 利用者の環境の Node.js が、26 系の最小バージョンの 1 つ前のバージョンになっている
       When Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する
         """
@@ -132,7 +132,7 @@ Feature: 情報システム稼働環境
   Rule: pecot-visual は、セッションの開始時に、Node.js が脆弱性を修正した最小バージョンより古いと、必要なバージョンを案内する
 
     @component-integration
-    Scenario: 24 系の最小バージョンより古い Node.js でセッションを開始すると、必要なバージョンが案内される
+    Scenario: 最小バージョンより古い 24 系の Node.js でセッションを開始すると、必要なバージョンが案内される
       Given 利用者の環境の Node.js が、24 系の最小バージョンの 1 つ前のバージョンになっている
       When Claude Code がセッションの開始で pecot-visual の SessionStart のフックを起動する
         """
