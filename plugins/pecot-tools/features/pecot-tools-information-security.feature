@@ -46,3 +46,39 @@ Feature: 情報セキュリティ
         {"name": "aws_s3_ls", "arguments": {}}
         """
       Then 結果の lines で、どちらのアクセスキー ID も `[redacted]` になる
+
+  @req-pecot-tools-information-security-003
+  Rule: pecot-tools は、Lambda の環境変数の値を返さない
+
+    @component-integration
+    Scenario: 関数の設定を取得すると、環境変数の名前だけを返す
+      Given Lambda の関数 `order-notifier` に、値が `example-password` の環境変数 `DB_PASSWORD` と、値が `info` の環境変数 `LOG_LEVEL` がある
+      Given 同じ関数に、値が空文字の環境変数 `FEATURE_FLAG` がある
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "order-notifier"}}
+        """
+      Then 結果の structuredContent の `Environment.Variables` で、`DB_PASSWORD`・`LOG_LEVEL`・`FEATURE_FLAG` が `[redacted]` になる
+      Then 結果の content と structuredContent のどちらにも、`example-password` が含まれない
+
+    @component-integration
+    Scenario: 関数の一覧を取得すると、どの関数の環境変数も名前だけを返す
+      Given Lambda の関数 `order-notifier` に、値が `example-password` の環境変数 `DB_PASSWORD` がある
+      Given Lambda の関数 `order-importer` に、値が `example-token` の環境変数 `API_TOKEN` がある
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_lambda_list_functions", "arguments": {}}
+        """
+      Then 結果の structuredContent の `Functions` で、`DB_PASSWORD` と `API_TOKEN` の値が、どちらも `[redacted]` になる
+      Then 結果の content と structuredContent のどちらにも、`example-password` と `example-token` が含まれない
+
+    @component-integration
+    Scenario: 関数の一覧が 256 KiB を超えても、環境変数の値を返さない
+      Given 値が `example-password` の環境変数 `DB_PASSWORD` がある Lambda の関数が 5,000 件ある
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_lambda_list_functions", "arguments": {}}
+        """
+      Then 結果の structuredContent の `truncated` が true になる
+      Then 結果の structuredContent の `output` に、`DB_PASSWORD` が含まれる
+      Then 結果の content と structuredContent のどちらにも、`example-password` が含まれない
