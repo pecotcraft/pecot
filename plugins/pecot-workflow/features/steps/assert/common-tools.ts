@@ -81,7 +81,8 @@ When('MCP のクライアントが `project_list`・`project_get`・`session_sho
 
 interface Listed {
   readonly name: string
-  readonly annotations?: { readonly readOnlyHint?: boolean, readonly openWorldHint?: boolean } | undefined
+  readonly readOnlyHint: boolean | undefined
+  readonly openWorldHint: boolean | undefined
 }
 
 // tools/list が返したツール
@@ -91,7 +92,7 @@ When('クライアントが `tools\\/list` を次の入力で呼び出す', asyn
   this.attach(input, 'application/json')
   const client = await connect(this)
   const { tools } = await client.listTools()
-  LISTED.set(this, tools)
+  LISTED.set(this, tools.map(tool => ({ name: tool.name, readOnlyHint: tool.annotations?.readOnlyHint, openWorldHint: tool.annotations?.openWorldHint })))
 })
 
 // 確認
@@ -297,7 +298,7 @@ Then('2 回の呼び出しが作成した設定ファイルの内容が一致す
 })
 
 Then('detail の 1 行目が次の文になる', function (this: World, expected: string) {
-  assert.equal(String(detailOf(this)).split('\n')[0], expected)
+  assert.equal(String(detailOf(this)).split('\n', 1)[0], expected)
 })
 
 Then('結果に `problems` が無い', function (this: World) {
@@ -305,7 +306,9 @@ Then('結果に `problems` が無い', function (this: World) {
 })
 
 Then('リポジトリに、プロジェクトの設定ファイルが作成されない', function (this: World) {
-  assert.equal(existsSync(path.join(stateOf(this).project, PROJECTS)), false)
+  const directory = path.join(stateOf(this).project, PROJECTS)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Scenario の一時ディレクトリの下
+  assert.equal(existsSync(directory), false)
 })
 
 Then('isError が無い', function (this: World) {
@@ -326,10 +329,10 @@ function hintsOf(world: World, isReadOnlyVerb: boolean): (boolean | undefined)[]
   const verbs = readOnlyVerbs()
   const tools = (LISTED.get(world) ?? []).filter(tool => verbs.includes(tool.name.split('_').at(-1) ?? '') === isReadOnlyVerb)
   assert.ok(tools.length > 0)
-  return tools.map(tool => tool.annotations?.readOnlyHint)
+  return tools.map(tool => tool.readOnlyHint)
 }
 
-Then(/^名前の動詞が (`[a-z]+`(?:・`[a-z]+`)*) のツールの readOnlyHint が、どれも true になる$/u, function (this: World, verbs: string) {
+Then(/^名前の動詞が (.+) のツールの readOnlyHint が、どれも true になる$/u, function (this: World, verbs: string) {
   assert.deepEqual(verbs.replaceAll('`', '').split('・'), readOnlyVerbs())
   const hints = hintsOf(this, true)
   assert.deepEqual(hints, hints.map(() => true))
@@ -345,15 +348,15 @@ function openWorldOf(world: World, names: string): [string, boolean | undefined]
   return names.replaceAll('`', '').split('・').map((name) => {
     const tool = listed.find(item => item.name === name)
     assert.ok(tool !== undefined, `${name} が一覧に無い`)
-    return [name, tool.annotations?.openWorldHint]
+    return [name, tool.openWorldHint]
   })
 }
 
-Then(/^(`[a-z_]+`(?:・`[a-z_]+`)*) の openWorldHint が、無いか true になる$/u, function (this: World, names: string) {
+Then(/^(.+) の openWorldHint が、無いか true になる$/u, function (this: World, names: string) {
   assert.deepEqual(openWorldOf(this, names).filter(([, hint]) => hint === false), [])
 })
 
-Then(/^(`[a-z_]+`(?:・`[a-z_]+`)*) の openWorldHint が false になる$/u, function (this: World, names: string) {
+Then(/^(.+) の openWorldHint が false になる$/u, function (this: World, names: string) {
   assert.deepEqual(openWorldOf(this, names).filter(([, hint]) => hint !== false), [])
 })
 
