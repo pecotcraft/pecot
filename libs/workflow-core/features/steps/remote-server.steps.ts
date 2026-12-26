@@ -94,7 +94,7 @@ Then(/^git のエラーメッセージに `(.+)` が含まれる$/, function (th
   assert.ok(stderr.includes(expected), stderr)
 })
 
-Then(literal('15 秒以内に、接続できないことを返す'), function (this: CoreWorld) {
+Then(literal('10 秒から 15 秒の間に、接続できないことを返す'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { isReachable: false })
-  assert.ok(this.elapsed < 15_000, `${String(this.elapsed)} ms`)
+  assert.ok(this.elapsed >= 10_000 && this.elapsed < 15_000, `${String(this.elapsed)} ms`)
 })

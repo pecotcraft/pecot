@@ -172,8 +172,9 @@ Then(literal('循環する Issue の並びに、Issue #10 と Issue #11 が含�
 })
 
 Then(literal('どちらの Issue にも、判定を返さない'), function (this: CoreWorld) {
-  // Tracker は判定の対象から外れ、Epic は判定の無い結果になる
-  assert.deepEqual(judged(this).map(({ result }) => (result.kind === 'judged' ? result.readiness : result)), [undefined])
+  // Epic の Issue #20 は判定の無い結果になり、Tracker の Issue #21 は結果に含まれない
+  const judgments = judged(this).map(entry => [entry.target.ref.number, entry.result.kind === 'judged' ? entry.result.readiness : entry.result])
+  assert.deepEqual(judgments, [[20, undefined]])
 })
 
 Then(/^判定を返さずに、読み取れない理由 `(.+)` を返す$/, function (this: CoreWorld, reason: string) {

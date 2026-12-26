@@ -10,7 +10,7 @@ Feature: 性能
         """
         remoteBranchHead {"cwd": "$DIRECTORY", "remote": "origin", "branch": "lower"}
         """
-      Then 15 秒以内に、接続できないことを返す
+      Then 10 秒から 15 秒の間に、接続できないことを返す
 
     @component-integration
     Scenario: GitHub の API が応答しないと、制限時間で要求が失敗する
