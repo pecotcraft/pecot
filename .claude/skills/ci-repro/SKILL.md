@@ -79,8 +79,14 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
   BATS_LIB_PATH="$PWD/libs/ci/src/test_report/bats:$PWD/node_modules" node_modules/.bin/bats <テストのファイル>
   ```
 
-- `.feature` の Scenario。`<行>` には、`Scenario:` の行の番号を指定する
+- `.feature` の Scenario。target が `test-features` のときは、Scenario の名前を指定する。Cucumber.js は、名前を正規表現として読む
 
   ```bash
-  pnpm exec nx run <project>:<target> -- <.feature のファイル>:<行>
+  pnpm exec nx run <project>:test-features -- --name "<Scenario の名前>"
   ```
+
+  - target が `test-features-github` か `test-features-aws` のときは、`.feature` のファイルと `Scenario:` の行の番号を指定する
+
+    ```bash
+    pnpm exec nx run <project>:<target> -- <.feature のファイル>:<行>
+    ```
