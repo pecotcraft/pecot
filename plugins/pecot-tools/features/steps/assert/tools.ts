@@ -21,6 +21,8 @@ const MISSING_QUERY_ID = '00000000-0000-4000-8000-000000000000'
 // Athena のクエリの終わりを待つ上限と間隔
 const QUERY_WAIT_MS = 60_000
 const QUERY_POLL_MS = 2000
+// テーブルを読まずに、結果を取得するまで完了しない大きさのクエリ
+const UNFINISHED_QUERY = 'SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)'
 const QUERY_DONE_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 
 interface ToolResult {
@@ -162,6 +164,16 @@ function resultsOf(world: AssertWorld): readonly ToolResult[] {
   return results
 }
 
+/**
+aws_athena_get_query_execution の結果にある、クエリの状態。
+*/
+function queryStateOf(result: ToolResult): string | undefined {
+  const execution = result.structured?.['QueryExecution']
+  const status = isRecord(execution) ? execution['Status'] : undefined
+  const state = isRecord(status) ? status['State'] : undefined
+  return typeof state === 'string' ? state : undefined
+}
+
 function lastResultOf(world: AssertWorld, name?: string): ToolResult {
   const result = resultsOf(world).at(-1)
   if (result === undefined || (name !== undefined && result.name !== name)) {
@@ -229,10 +241,8 @@ async function waitForQuery(world: AssertWorld, arguments_: Readonly<Record<stri
   const deadline = Date.now() + QUERY_WAIT_MS
   for (;;) {
     const result = await callTool(world, 'aws_athena_get_query_execution', arguments_)
-    const execution = result.structured?.['QueryExecution']
-    const status = isRecord(execution) ? execution['Status'] : undefined
-    const state = isRecord(status) ? status['State'] : undefined
-    if (result.isError || Date.now() > deadline || (typeof state === 'string' && QUERY_DONE_STATES.has(state))) return result
+    const state = queryStateOf(result)
+    if (result.isError || Date.now() > deadline || (state !== undefined && QUERY_DONE_STATES.has(state))) return result
     await sleep(QUERY_POLL_MS)
   }
 }
@@ -263,6 +273,23 @@ Given('テスト用アカウントのロールに、Athena のクエリの実行
 Given('Athena に、ID が `{word}` のクエリが無い', function (this: AssertWorld, id: string) {
   // クエリの ID は Athena が無作為に発行するので、ほとんどの桁が 0 の ID のクエリは無い。準備は要らない
   if (id !== MISSING_QUERY_ID) throw new Error(`存在しないクエリの ID は ${MISSING_QUERY_ID} にしてください: ${id}`)
+})
+
+const unfinishedQueryIds = new WeakMap<AssertWorld, string>()
+
+Given('Athena に、完了していないクエリがある', async function (this: AssertWorld) {
+  writePecotProfile(this)
+  const result = await callTool(this, 'aws_athena_start_query_execution', {
+    profile: 'pecot',
+    query_string: UNFINISHED_QUERY,
+    work_group: `${RESOURCE_PREFIX}workgroup`,
+  })
+  const id = result.structured?.['QueryExecutionId']
+  if (typeof id !== 'string' || result.isError) throw new Error(`クエリを開始できません: ${JSON.stringify(result)}`)
+  const execution = await callTool(this, 'aws_athena_get_query_execution', { profile: 'pecot', query_execution_id: id })
+  const state = queryStateOf(execution)
+  if (state === undefined || QUERY_DONE_STATES.has(state)) throw new Error(`クエリが完了しているか、状態を取得できません: ${JSON.stringify(execution)}`)
+  unfinishedQueryIds.set(this, id)
 })
 
 Given('sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある', function (this: AssertWorld) {
@@ -344,6 +371,19 @@ When('利用者のエージェントが、MCP のクライアントから、Athe
   for (const line of requestLines(block)) {
     const { tool, arguments_ } = parseRequest(line)
     await callTool(this, tool, { ...arguments_, profile: 'pecot' })
+  }
+})
+
+When('利用者のエージェントが、MCP のクライアントから `aws_athena_get_query_results` を、そのクエリの ID で呼び出す', async function (this: AssertWorld, block: string) {
+  const queryExecutionId = unfinishedQueryIds.get(this)
+  const { tool, arguments_ } = parseRequest(fill(block, { now: new Date(), ...(queryExecutionId !== undefined && { queryExecutionId }) }))
+  await callTool(this, tool, { ...arguments_, profile: 'pecot' })
+})
+
+Then('`aws_athena_get_query_execution` でクエリの完了を確認してから、結果をもう一度取得するよう案内する', function (this: AssertWorld) {
+  const { name, sentence } = lastResultOf(this, 'aws_athena_get_query_results')
+  if (!sentence.includes('aws_athena_get_query_execution') || !sentence.includes('get the results')) {
+    throw new Error(`${name} がクエリの完了を確認するよう案内していません: ${sentence}`)
   }
 })
 

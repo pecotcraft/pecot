@@ -123,6 +123,32 @@ const CAPTURED_FAILURES: readonly CapturedFailure[] = [
   },
 ]
 
+// エラーの形式（cli_error_format）ごとの出力。
+// awscli 2.39.4（2026-12-25）を、ThrottlingException を返すローカルの HTTP サーバに接続して採取した。
+const ERROR_FORMATS = {
+  enhanced: (code: string, message: string) => `\naws: [ERROR]: An error occurred (${code}) when calling the DescribeLogGroups operation (reached max retries: 2): ${message}\n`,
+  legacy: (code: string, message: string) => `\nAn error occurred (${code}) when calling the DescribeLogGroups operation (reached max retries: 2): ${message}\n`,
+  json: (code: string, message: string) => `{\n    "Message": ${JSON.stringify(message)},\n    "Code": "${code}"\n}\n`,
+  yaml: (code: string, message: string) => `Code: ${code}\nMessage: ${message}\n`,
+  text: (code: string, message: string) => `${code}\t${message}\n`,
+  table: (code: string, message: string) => `|  ${code} |  ${message}  |\n`,
+}
+const FORMAT_ENTRIES = Object.entries(ERROR_FORMATS)
+
+const THROTTLED_CODES = [
+  'Throttling',
+  'ThrottlingException',
+  'ThrottledException',
+  'RequestThrottledException',
+  'RequestThrottled',
+  'TooManyRequestsException',
+  'ProvisionedThroughputExceededException',
+  'RequestLimitExceeded',
+  'BandwidthLimitExceeded',
+  'SlowDown',
+  'EC2ThrottledException',
+]
+
 function signals(overrides: Partial<FailureSignals> = {}): FailureSignals {
   return { exitCode: 254, stderr: '', timedOut: false, ...overrides }
 }
@@ -201,7 +227,7 @@ describe('classifyFailure', () => {
     [
       'An error occurred (InvalidRequestException) when calling the GetQueryResults operation: '
       + 'Query has not yet finished. Current state: RUNNING',
-      'other',
+      'query-not-finished',
     ],
     [
       'An error occurred (InvalidRequestException) when calling the StartQueryExecution operation: '
@@ -212,13 +238,45 @@ describe('classifyFailure', () => {
     ['Invalid choice: \'list-function\', maybe you meant: list-functions', 'invalid-input'],
     ['aws: error: the following arguments are required: --function-name', 'invalid-input'],
     ['aws: error: argument --function-name is required', 'invalid-input'],
-    ['An error occurred (ThrottlingException) when calling the ListFunctions operation', 'other'],
+    ['An error occurred (ThrottlingException) when calling the ListFunctions operation', 'throttled'],
+    // CloudWatch Logs では、資源の数が上限を超えたときのコード。時間を空けても解消しない
+    ['An error occurred (LimitExceededException) when calling the DescribeLogGroups operation: Resource limit exceeded.', 'other'],
   ])('stderr に %j が出力されたときは、%s と判定する', async (stderr, expected) => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。`ExpiredToken` や `Unable to locate credentials`、`AccessDenied` など、さまざまな出力を渡した場合に、それぞれ期待する失敗の種類を返すことを確認します。')
     const failure = givenStepSync('stderr に awscli のエラーメッセージを出した失敗を用意する', () => signals({ stderr }))
     const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
     thenStepSync('stderr の内容に対応する失敗の種類を返す', () => {
       expect(kind).toBe(expected)
+    })
+  })
+
+  it.each(FORMAT_ENTRIES)('エラーの形式が %s の出力でも、呼び出し回数の制限のコードを throttled と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。呼び出し回数の制限を示す 11 個のコードを、エラーの形式ごとの出力に 1 つずつ入れます。どのコードでも `throttled` を返すことを確認します。')
+    const failures = givenStepSync('コードごとの stderr がある', () =>
+      THROTTLED_CODES.map(code => signals({ stderr: format(code, 'Rate exceeded') })))
+    const kinds = whenStepSync('失敗の種類を判定する', () => failures.map(failure => classifyFailure(failure)))
+    thenStepSync('どのコードでも throttled を返す', () => {
+      expect(kinds).toEqual(THROTTLED_CODES.map(() => 'throttled'))
+    })
+  })
+
+  it.each(FORMAT_ENTRIES)('エラーの形式が %s の出力で、資源の名前が SlowDown の権限の不足を、permission-denied と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。コードが `AccessDeniedException` の失敗の文に、`SlowDown` という名前の資源を入れます。`throttled` ではなく `permission-denied` を返すことを確認します。')
+    const failure = givenStepSync('SlowDown という名前の資源の AccessDeniedException がある', () =>
+      signals({ stderr: format('AccessDeniedException', 'User is not authorized to perform: logs:DescribeLogGroups on resource: SlowDown') }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('permission-denied を返す', () => {
+      expect(kind).toBe('permission-denied')
+    })
+  })
+
+  it.each(FORMAT_ENTRIES)('エラーの形式が %s の出力でも、完了していないクエリのエラーを query-not-finished と判定する', async (_name, format) => {
+    await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。コードが `InvalidRequestException` で、文がクエリの未完了を示す場合に、コードと文の順に関係なく `query-not-finished` を返すことを確認します。')
+    const failure = givenStepSync('クエリの未完了を示す InvalidRequestException がある', () =>
+      signals({ stderr: format('InvalidRequestException', 'Query has not yet finished. Current state: QUEUED') }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('query-not-finished を返す', () => {
+      expect(kind).toBe('query-not-finished')
     })
   })
 

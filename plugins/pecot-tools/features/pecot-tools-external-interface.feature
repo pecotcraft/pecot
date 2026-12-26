@@ -504,3 +504,135 @@ Feature: 外部インタフェース
         """
       Then 結果の structuredContent の `QueueUrls` が、残りの 1 件のキューの URL になる
       Then 結果の structuredContent に `nextToken` が無い
+
+  @req-pecot-tools-external-interface-018
+  Rule: pecot-tools は、失敗の種別ごとに対処方法を案内する
+
+    @component-integration
+    Scenario: awscli のエラーの種別に対応する対処方法を案内する
+      Given awscli が、次の表のエラーのどれかを出力して終了する
+        | awscli のエラー | kind | 対処方法 |
+        | You must specify a region | region-missing | `region` の指定か、プロファイルのリージョンの設定 |
+        | ThrottlingException | throttled | 時間を空けた再実行 |
+        | TooManyRequestsException | throttled | 時間を空けた再実行 |
+        | RequestLimitExceeded | throttled | 時間を空けた再実行 |
+        | SlowDown | throttled | 時間を空けた再実行 |
+        | Could not connect to the endpoint URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
+        | Connect timeout on endpoint URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
+        | Connection was closed before we received a valid response | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
+        | Failed to connect to proxy URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
+        | SSL validation failed | connection-failed | ネットワーク・プロキシ・リージョンの確認と、CA 証明書（`AWS_CA_BUNDLE`）の設定 |
+        | Read timeout on endpoint URL | timeout | 範囲を狭めた再実行と、ネットワークの確認 |
+      When クライアントが、エラーごとに `aws_logs_describe_log_groups` を `{}` で呼び出す
+        """
+        {"name": "aws_logs_describe_log_groups", "arguments": {}}
+        """
+      Then どの結果も isError が true で、kind が表の値になる
+      Then どの結果の detail も、表の対処方法を案内する
+
+    @system-integration
+    Scenario: リージョンを設定していないと、リージョンの指定を案内する
+      Given AWS の設定ファイルに認証情報があり、リージョンは設定ファイルと環境変数のどちらにも無い
+      When 利用者のエージェントが、MCP のクライアントから `aws_logs_describe_log_groups` を `{}` で呼び出す
+        """
+        {"name": "aws_logs_describe_log_groups", "arguments": {}}
+        """
+      Then isError が true で、kind が region-missing になる
+      Then 結果の detail が、`region` の指定か、プロファイルのリージョンの設定を案内する
+
+    @system-integration
+    Scenario: AWS の呼び出し回数の制限を超えると、エラーの形式が json でも、しばらく待ってから再実行するよう案内する
+      Given AWS が、CloudWatch Logs の呼び出しに ThrottlingException を返す
+      Given awscli のエラーの形式（`cli_error_format`）が `enhanced` のプロファイルと、`json` のプロファイルがある
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "enhanced"}}
+        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "json"}}
+        """
+      Then どの結果も isError が true で、kind が throttled になる
+      Then どの結果の detail も、時間を空けた再実行を案内する
+
+    @system-integration
+    Scenario: 存在しないリージョンの指定で AWS に接続できないと、ネットワークとリージョンの確認を案内する
+      Given AWS の設定ファイルに認証情報があり、リージョンは設定ファイルと環境変数のどちらにも無い
+      When 利用者のエージェントが、MCP のクライアントから `aws_logs_describe_log_groups` を `{"region": "ap-northeast-9"}` で呼び出す
+        """
+        {"name": "aws_logs_describe_log_groups", "arguments": {"region": "ap-northeast-9"}}
+        """
+      Then isError が true で、kind が connection-failed になる
+      Then 結果の detail が、ネットワーク・プロキシ・リージョンの確認を案内する
+
+    @component-integration
+    Scenario: awscli の実行がタイムアウトすると、ネットワークの確認も案内する
+      Given awscli が、応答を返さず、終了もしない
+      When クライアントが、`aws_sts_get_caller_identity` を呼び出し、120 秒が過ぎる
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {}}
+        """
+      Then isError が true で、kind が timeout になる
+      Then 結果の detail が、範囲を狭めた再実行と、ネットワークの確認を案内する
+
+    @system
+    Scenario: Athena がクエリの未完了のエラーを返すと、クエリの完了の確認を案内する
+      Given Athena が、結果の取得に、クエリが完了していないことを示すエラーを返す
+      When クライアントが、`aws_athena_get_query_results` を呼び出す
+        """
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"}}
+        """
+      Then isError が true で、kind が query-not-finished になる
+      Then 結果の detail が、クエリの完了の確認と、その後の結果の取得を案内する
+
+    @system-integration
+    Scenario: 完了していない Athena のクエリの結果を取得すると、クエリの完了の確認を案内する
+      Given Athena に、完了していないクエリがある
+      When 利用者のエージェントが、MCP のクライアントから `aws_athena_get_query_results` を、そのクエリの ID で呼び出す
+        """
+        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "<クエリの ID>"}}
+        """
+      Then isError が true になり、結果の kind が query-not-finished になる
+      Then `aws_athena_get_query_execution` でクエリの完了を確認してから、結果をもう一度取得するよう案内する
+
+    @component-integration
+    Scenario: SSO のログインで AWS に接続できないと、ネットワークと sso_region の確認を案内する
+      Given awscli の `sso login` が、Could not connect to the endpoint URL のエラーで終了する
+      When クライアントが、`aws_sso_login` を `{}` で呼び出す
+        """
+        {"name": "aws_sso_login", "arguments": {}}
+        """
+      Then isError が true で、kind が connection-failed になる
+      Then 結果の detail が、ネットワーク・プロキシ・`sso_region` の確認を案内する
+
+    @component-integration
+    Scenario: SSO のログインで承認の URL を取得できずにタイムアウトすると、ネットワークの確認も案内する
+      Given awscli の `sso login` が、15 秒以内に承認の URL を出力せず、終了もしない
+      When クライアントが、`aws_sso_login` を `{}` で呼び出す
+        """
+        {"name": "aws_sso_login", "arguments": {}}
+        """
+      Then isError が true で、kind が timeout になる
+      Then 結果の detail が、`aws_sso_login` の再実行を案内する
+      Then 結果の detail が、ネットワーク・プロキシ・`sso_region` の確認を案内する
+
+  @req-pecot-tools-external-interface-019
+  Rule: pecot-tools は、出力が上限を超えると、出力の量を制限する方法として、そのツールにある入力だけを案内する
+
+    @component-integration
+    Scenario: max_items を指定できないツールの出力が 256 KiB を超えると、そのツールにある入力を案内する
+      Given awscli が、256 KiB を超える出力を返す
+      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "app", "log_stream_name": "main"}}
+        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Errors", "start_time": "2026-12-01T00:00:00Z", "end_time": "2026-12-02T00:00:00Z", "period": 60, "statistics": ["Sum"]}}
+        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://logs/"}}
+        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/orders"}}
+        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "nightly"}}
+        """
+      Then どの結果も truncated が true になる
+      Then content の 1 つ目の text が、ツールごとに次の表の内容を案内する
+        | ツール | 案内 |
+        | aws_logs_get_log_events | `limit` を小さくするか、`start_time` と `end_time` の範囲を狭める。続きは `next_token` に指定する |
+        | aws_cloudwatch_get_metric_statistics | `start_time` と `end_time` の範囲を狭めるか、`period` を大きくする |
+        | aws_s3_ls | `s3_uri` のプレフィックスを長くする |
+        | aws_sqs_get_queue_attributes | `attribute_names` に、必要な属性だけを指定する |
+        | aws_scheduler_get_schedule | 出力の量を制限する入力は無い |
+      Then どの結果の content の 1 つ目の text も、`max_items` と `starting_token` を含まない

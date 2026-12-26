@@ -61,7 +61,15 @@ const SSO_FAILURE_HINTS: Record<FailureKind, string> = {
   'auth-invalid': 'AWS rejected the access key of the profile. Check the access key, or use an SSO profile',
   'permission-denied': 'Check that the SSO permission set includes the target account',
   'resource-not-found': 'Check sso_start_url / sso_region of the profile',
-  'timeout': 'Authentication did not complete within the time limit. Call aws_sso_login again',
+  'region-missing': 'No region is set. Set sso_region of the profile',
+  'throttled': 'AWS is throttling requests. Wait a while and call aws_sso_login again',
+  'connection-failed': 'Could not connect to AWS. Check the network, the proxy and sso_region of the profile. '
+    + 'For a certificate error, set the CA certificate with AWS_CA_BUNDLE',
+  // sso login はクエリを実行しないので、この種別にならない
+  'query-not-finished': 'awscli failed. Check log',
+  'timeout': 'Authentication did not complete within the time limit. '
+    + 'Call aws_sso_login again and approve the login at the returned URL. '
+    + 'If no URL was returned, check the network, the proxy and sso_region of the profile first',
   'other': 'awscli failed. Check log',
 }
 

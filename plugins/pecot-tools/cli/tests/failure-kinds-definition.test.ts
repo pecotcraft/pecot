@@ -36,11 +36,18 @@ const AWSCLI_KINDS: readonly FailureKind[] = [
   'auth-invalid',
   'permission-denied',
   'resource-not-found',
+  'region-missing',
+  'throttled',
+  'connection-failed',
   'timeout',
   'other',
 ]
 // 実行前の拒否（reject）で not-allowed を返すのは、Athena の start-query-execution だけ。
-const NOT_ALLOWED_TOOLS = new Set(['aws_athena_start_query_execution'])
+// クエリの未完了のエラーを返すのは、Athena の get-query-results だけ。
+const EXTRA_KINDS = new Map<string, FailureKind>([
+  ['aws_athena_start_query_execution', 'not-allowed'],
+  ['aws_athena_get_query_results', 'query-not-finished'],
+])
 
 describe('定義書の exit_status と実装', () => {
   it('定義書の exit_status の kind を集めた集合が、実装の FAILURE_KINDS と一致する', async () => {
@@ -54,9 +61,11 @@ describe('定義書の exit_status と実装', () => {
   })
 
   it.each(ALLOWLIST.map(entry => entry.toolName))('ツール %s の exit_status は、awscli の実行の失敗で返しうる種類と一致する', async (toolName) => {
-    await explains('定義書（`interface/authored.yaml`）の `exit_status` に書いた失敗の種類と、実装が返す種類を比較するテストです。許可リストの各ツールで、共通の種類と一致し、Athena の `start-query-execution` だけに `not-allowed` が加わることを確認します。')
-    const expected = givenStepSync('許可リストのツールが返しうる失敗の種類が決まっている', () =>
-      NOT_ALLOWED_TOOLS.has(toolName) ? [...AWSCLI_KINDS, 'not-allowed'] : AWSCLI_KINDS)
+    await explains('定義書（`interface/authored.yaml`）の `exit_status` に書いた失敗の種類と、実装が返す種類を比較するテストです。許可リストの各ツールで、共通の種類と一致することを確認します。Athena では、`start-query-execution` に `not-allowed` が、`get-query-results` に `query-not-finished` が加わります。')
+    const expected = givenStepSync('許可リストのツールが返しうる失敗の種類が決まっている', () => {
+      const extra = EXTRA_KINDS.get(toolName)
+      return extra === undefined ? AWSCLI_KINDS : [...AWSCLI_KINDS, extra]
+    })
 
     const actual = whenStepSync('定義書の kind を集める', () => sorted(kindsOf(idOf(toolName))))
 

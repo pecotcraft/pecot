@@ -5,6 +5,9 @@
 // permission-denied・resource-not-found は、awscli の実採取でなく AWS のエラーのコードを転記した。
 // ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
 // Athena の存在しないクエリの ID の文言は、awscli 2.39.4（2026-12-24）で、CI のテスト用アカウントから採取した。
+// region-missing・throttled の文言は、awscli 2.39.4（2026-12-25）で採取した。
+// connection-failed のうち、Could not connect と Failed to connect to proxy の文言も同じ。
+// ほかの接続の失敗と Read timeout の文言は、botocore の exceptions.py から転記した。
 // 実アカウントでの判定は、pecot-tools-external-interface.feature の Scenario が PR の CI で確かめる。
 
 import type { FailureKind } from './allowlist.js'
@@ -37,6 +40,43 @@ interface StderrRule {
   可変部を含む文言のための正規表現。
   */
   readonly patterns?: readonly Readonly<RegExp>[]
+}
+
+/**
+呼び出し回数の制限を示すコード。botocore の retries/standard.py の _THROTTLED_ERROR_CODES から選んだ。
+
+LimitExceededException は入れない。CloudWatch Logs では資源の数が上限を超えたときのコードで、時間を空けても解消しない。
+*/
+const THROTTLED_CODES = [
+  'Throttling',
+  'ThrottlingException',
+  'ThrottledException',
+  'RequestThrottledException',
+  'RequestThrottled',
+  'TooManyRequestsException',
+  'ProvisionedThroughputExceededException',
+  'RequestLimitExceeded',
+  'BandwidthLimitExceeded',
+  'SlowDown',
+  'EC2ThrottledException',
+]
+
+/**
+AWS のエラーのコードを、awscli がコードを出力する位置だけで比較する正規表現。
+
+位置は、エラーの形式（cli_error_format）で変わる。順に enhanced と legacy・json・yaml・text・table。
+コードだけの部分一致にしないのは、同じ名前の資源を含む文に一致させないため。
+*/
+function errorCodePatterns(codes: readonly string[]): readonly RegExp[] {
+  const code = `(?:${codes.join('|')})`
+  return [
+    String.raw`An error occurred \(${code}\)`,
+    `"Code": "${code}"`,
+    `^Code: ${code}$`,
+    String.raw`(?:^|\t)${code}(?:\t|$)`,
+    String.raw`\|[ \t]*${code}[ \t]*\|`,
+    // eslint-disable-next-line security/detect-non-literal-regexp -- コードはこのファイルの定数だけで、英数字しか含まない
+  ].map(source => new RegExp(source, 'm'))
 }
 
 /**
@@ -79,6 +119,30 @@ const STDERR_RULES: readonly StderrRule[] = [
     patterns: [/The config profile \(.+\) could not be found/],
   },
   {
+    kind: 'region-missing',
+    fragments: ['You must specify a region'],
+  },
+  {
+    kind: 'throttled',
+    fragments: [],
+    patterns: errorCodePatterns(THROTTLED_CODES),
+  },
+  {
+    kind: 'connection-failed',
+    fragments: [
+      'Could not connect to the endpoint URL',
+      'Connect timeout on endpoint URL',
+      'Connection was closed before we received a valid response',
+      'Failed to connect to proxy URL',
+      'SSL validation failed',
+      'An HTTP Client failed to establish a connection',
+    ],
+  },
+  {
+    kind: 'timeout',
+    fragments: ['Read timeout on endpoint URL'],
+  },
+  {
     kind: 'permission-denied',
     fragments: [
       'AccessDenied',
@@ -106,6 +170,12 @@ const STDERR_RULES: readonly StderrRule[] = [
     // コードだけで比較すると、ほかの入力の誤りも「対象が無い」と案内するので、文言も比較する。
     // コードと文言の順は、awscli のエラーの形式（cli_error_format）で変わる。
     patterns: [/^(?=[\s\S]*InvalidRequestException)[\s\S]*QueryExecution \S+ was not found/],
+  },
+  {
+    kind: 'query-not-finished',
+    fragments: [],
+    // コードと文言の両方を比較する理由は、resource-not-found の Athena の行と同じ。
+    patterns: [/^(?=[\s\S]*InvalidRequestException)[\s\S]*Query has not yet finished/],
   },
   {
     kind: 'invalid-input',
