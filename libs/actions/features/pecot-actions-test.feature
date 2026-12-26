@@ -1,7 +1,7 @@
 Feature: テスト
 
   @req-pecot-actions-test-001
-  Rule: `lint-dist` は、コミットされた `actions/<処理>/dist` がソースをビルドした結果と同じ場合に成功する。dist がその結果と異なる場合は失敗し、そのファイルのパスを表示する
+  Rule: 利用者のワークフローが実行する `actions/<処理>/dist` は、このリポジトリのソースをビルドした結果と一致する。`lint-dist` は、ソースをビルドした結果と異なる dist があると失敗し、そのファイルのパスを表示する
 
     @system-integration
     Scenario: ソースを変更して dist をコミットし忘れると、失敗する
