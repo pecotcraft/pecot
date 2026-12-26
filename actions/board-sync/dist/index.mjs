@@ -1264,7 +1264,6 @@ function datetime(args) {
 const anyString = /^[\s\S]{0,}$/;
 const integer = /^-?\d+$/;
 const number = /^-?\d+(?:\.\d+)?$/;
-const boolean$1 = /^(?:true|false)$/i;
 // regex for string with no uppercase letters
 const lowercase = /^[^A-Z]*$/;
 // regex for string with no lowercase letters
@@ -2233,27 +2232,6 @@ const $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
 const $ZodNumberFormat = /*@__PURE__*/ $constructor("$ZodNumberFormat", (inst, def) => {
     $ZodCheckNumberFormat.init(inst, def);
     $ZodNumber.init(inst, def); // no format checks
-});
-const $ZodBoolean = /*@__PURE__*/ $constructor("$ZodBoolean", (inst, def) => {
-    $ZodType.init(inst, def);
-    inst._zod.pattern = boolean$1;
-    inst._zod.parse = (payload, _ctx) => {
-        if (def.coerce)
-            try {
-                payload.value = Boolean(payload.value);
-            }
-            catch (_) { }
-        const input = payload.value;
-        if (typeof input === "boolean")
-            return payload;
-        payload.issues.push({
-            expected: "boolean",
-            code: "invalid_type",
-            input,
-            inst,
-        });
-        return payload;
-    };
 });
 const $ZodUnknown = /*@__PURE__*/ $constructor("$ZodUnknown", (inst, def) => {
     $ZodType.init(inst, def);
@@ -4098,13 +4076,6 @@ function _int(Class, params) {
     });
 }
 // @__NO_SIDE_EFFECTS__
-function _boolean(Class, params) {
-    return new Class({
-        type: "boolean",
-        ...normalizeParams(params),
-    });
-}
-// @__NO_SIDE_EFFECTS__
 function _unknown(Class) {
     return new Class({
         type: "unknown",
@@ -5161,9 +5132,6 @@ const numberProcessor = (schema, ctx, _json, params) => {
             json.allOf = [...(json.allOf ?? []), ...rest.map((m) => ({ multipleOf: m }))];
     }
 };
-const booleanProcessor = (_schema, _ctx, json, _params) => {
-    json.type = "boolean";
-};
 const neverProcessor = (_schema, _ctx, json, _params) => {
     json.not = {};
 };
@@ -6112,14 +6080,6 @@ const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def
 });
 function int(params) {
     return _int(ZodNumberFormat, params);
-}
-const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
-    $ZodBoolean.init(inst, def);
-    ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
-});
-function boolean(params) {
-    return _boolean(ZodBoolean, params);
 }
 const ZodUnknown = /*@__PURE__*/ $constructor("ZodUnknown", (inst, def) => {
     $ZodUnknown.init(inst, def);
@@ -11694,14 +11654,9 @@ function createOutput(isDryRun, io) {
     };
     return {
         planned: ({ verb, target, aside }) => {
-            if (!isDryRun)
-                return;
-            // unchanged に現在形は無いので、文を変える
-            writeResult(verb === 'unchanged' ? `dry-run: would leave ${target} unchanged` : `dry-run: would ${verb} ${target}`, aside);
+            return;
         },
         done: ({ verb, target, aside }) => {
-            if (isDryRun)
-                return;
             writeResult(`${pastOf(verb)}: ${target}`, aside);
         },
         warning: (message) => {
@@ -11828,10 +11783,6 @@ async function pruneArchivedItems(out, client, config, allItems, isDryRun) {
     if (archived.length <= ARCHIVED_KEEP)
         return { deleted: 0, failed: 0 };
     const targets = archived.slice(ARCHIVED_KEEP);
-    if (isDryRun) {
-        out.planned({ verb: 'delete', target: `${String(targets.length)} archived items` });
-        return { deleted: targets.length, failed: 0 };
-    }
     let deleted = 0;
     for (const item of targets) {
         // ID が文字列でないアイテムは、API を呼ばず、失敗として数える
@@ -12333,17 +12284,16 @@ async function makeClient(out, config) {
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
 // board-sync。ボードの Ready・Blocked・Active・In Review の Issue を判定に合わせて、列と札を直す。
 const BOARD_SYNC_INPUT = strictObject({
-    dry_run: boolean().default(false),
     project: string().optional(),
 });
 function unsupportedWarning(out) {
     out.warning('this GitHub Enterprise Server does not support issue dependencies (blockedBy); no column is moved');
 }
 /**
-対象の Issue の前提と着手の跡を読み、判定に合わせて列と札を直す。dryRun は同じ文を予定の行で出し、書かない。
-書き込みの失敗は warning にして続け、失敗した Issue の数と、書いた（dry-run は書く予定の）列と札を返す
+対象の Issue の前提と着手の跡を読み、判定に合わせて列と札を直す。
+書き込みの失敗は warning にして続け、失敗した Issue の数と、書いた列と札を返す
 */
-async function syncBoard(context, read, isDryRun) {
+async function syncBoard(context, read) {
     const { out, client, config } = context;
     // 着手の跡は一覧に無いので、info と違い、一覧の値だけでは判定しない。Ready で前提 0 件なら動かさないと決まるので読まない
     const judged = await judgeBoard(client, config, read.items, read.progress, {
@@ -12354,7 +12304,7 @@ async function syncBoard(context, read, isDryRun) {
         unsupportedWarning(out);
         return { failures: 0, moves: [] };
     }
-    return await applyJudgedMoves(context, judged, isDryRun);
+    return await applyJudgedMoves(context, judged, false);
 }
 // 窓が途中で切り替わると前後の used を比べられないので、使用量の行を省く
 function reportPoints(out, before, after) {
@@ -12375,7 +12325,7 @@ function deleteFailureMessage(failures) {
 列と札を判定に合わせ、更新の新しい 20 件を超える Archived の項目をボードから消す。書き込みか削除に失敗した分があれば 1 を返す
 */
 async function runBoardSync(input, io) {
-    const out = createOutput(input.dry_run, io);
+    const out = createOutput(false, io);
     const config = requireBoardConfig(out, input.project, ['board', 'sync']);
     const client = await makeClient(out, config);
     const before = await client.getGraphqlRateLimit();
@@ -12392,8 +12342,8 @@ async function runBoardSync(input, io) {
     warnOldFieldName(out, config, read);
     if (read.isLegacy)
         unsupportedWarning(out);
-    const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read, input.dry_run);
-    const pruned = await pruneArchivedItems(out, client, config, read.allItems, input.dry_run);
+    const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read);
+    const pruned = await pruneArchivedItems(out, client, config, read.allItems);
     reportPoints(out, before, await client.getGraphqlRateLimit());
     if (failures === 0 && pruned.failed === 0)
         return 0;
@@ -41164,7 +41114,7 @@ const TOOL_HINT_COMMANDS = [
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
 */
 const ACTION_HINT_COMMANDS = [
-    { name: 'board_sync', inputs: ['project', 'dry_run'] },
+    { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
     { name: 'release_check', inputs: ['project', 'log_file'] },
@@ -41207,19 +41157,6 @@ function actionIo() {
 function optionalInput(name) {
     const value = getInput(name);
     return value === '' ? undefined : value;
-}
-/**
-true・false の input。空は undefined（処理の既定値になる）。それ以外の文字は処理の schema が断る
-*/
-function booleanInput(name) {
-    const value = optionalInput(name);
-    if (value === undefined)
-        return undefined;
-    if (value === 'true')
-        return true;
-    if (value === 'false')
-        return false;
-    return value;
 }
 /**
 token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
@@ -41274,7 +41211,6 @@ function fail(code) {
 async function main(io) {
     return await runAction({ input: BOARD_SYNC_INPUT, run: runBoardSync }, {
         project: optionalInput('project'),
-        dry_run: booleanInput('dry-run'),
     }, io);
 }
 
