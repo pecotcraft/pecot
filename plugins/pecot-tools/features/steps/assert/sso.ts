@@ -81,13 +81,20 @@ Given(/^awscli がコードを含む承認の URL `(\S+)` も出力する$/, fun
   )
 })
 
-Given(/^プロファイル `([\w-]+)` の `aws_sso_login` が承認の URL とコード(?: `ABCD-EFGH` )?を返し、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string) {
-  const session = sessionOf(this)
+async function startPendingLogin(session: Session, profile: string, code: string): Promise<void> {
   // 2 回目の起動は異なるコードを出力するので、認証を重複して開始すると結果が変わる
-  installPendingLogin(session, [promptOutput(VERIFICATION_URL, 'ABCD-EFGH'), promptOutput(VERIFICATION_URL, 'JKLM-NPQR')])
+  installPendingLogin(session, [promptOutput(VERIFICATION_URL, code), promptOutput(VERIFICATION_URL, 'JKLM-NPQR')])
   const call = await callTool(session, 'aws_sso_login', { profile })
   assert.equal(structuredOf(call)['state'], 'pending')
-  assert.equal(structuredOf(call)['userCode'], 'ABCD-EFGH')
+  assert.equal(structuredOf(call)['userCode'], code)
+}
+
+Given(/^プロファイル `([\w-]+)` の `aws_sso_login` が承認の URL とコードを返し、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string) {
+  await startPendingLogin(sessionOf(this), profile, 'ABCD-EFGH')
+})
+
+Given(/^プロファイル `([\w-]+)` の `aws_sso_login` が承認の URL とコード `([\w-]+)` を返し、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string, code: string) {
+  await startPendingLogin(sessionOf(this), profile, code)
 })
 
 Given('プロファイル `plain` に、SSO の設定が無い', function (this: AssertWorld) {
