@@ -14,6 +14,21 @@ SDK の `SkillCatalog` をそのまま使用し、同じ役割の型を定義し
 | ファイルの URI | `skill://<スキルの名前>/<相対パス>` |
 | スキルのファイル | スキルのディレクトリの中のすべてのファイル。どれも UTF-8 のテキスト |
 
+## 図形の一覧
+
+`assets/drawio-shapes/` の JSON のファイル。スクリプトが作成し、手で編集しない。
+
+| 項目 | 内容 |
+|---|---|
+| `drawioVersion` | 作成に使用した draw.io のバージョン |
+| `shapes[].library` | `aws` か `azure` |
+| `shapes[].title` | 図形の名前。例は `Bedrock` |
+| `shapes[].style` | draw.io の図形の style の文字列。変更せずに保存する |
+| `shapes[].width`・`shapes[].height` | 図形の標準の大きさ |
+| `shapes[].tags` | 検索に使用する語 |
+
+線画のアイコンは、一覧のファイルを作成せず、`assets/drawio-icons/` のファイル名から検索する。
+
 ## 配信の設定
 
 | `PECOTV_SKILLS` | スキルの Resources | Skills Extension | `skill_read` |
