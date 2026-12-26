@@ -33,7 +33,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 要求の署名（`AWS4-HMAC-SHA256 Credential=<キー>/<日付>/<リージョン>/sqs/aws4_request`）のリージョン
 */
 function signedRegion(request: IncomingMessage): string {
-  return /Credential=[^/]+\/\d+\/([\w-]+)\/sqs\//.exec(request.headers.authorization ?? '')?.[1] ?? ''
+  return request.headers.authorization?.split('/', 3)[2] ?? ''
 }
 
 /**
