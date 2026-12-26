@@ -18,9 +18,6 @@
 /** @typedef {import("./types").MainOptions} MainOptions */
 /** @typedef {import("./types").RootFilter} RootFilter */
 /** @typedef {import("./types").Declarations} Declarations */
-/** @typedef {import("./types").UvLock} UvLock */
-/** @typedef {import("./types").UvDep} UvDep */
-/** @typedef {import("./types").UvPackage} UvPackage */
 /** @typedef {import("./types").Commit} Commit */
 /** @typedef {import("./types").Analysis} Analysis */
 
@@ -52,7 +49,6 @@ const MAX_BODY_CHARS = 200;
 const PLANS_DIR = ".nx/version-plans";
 const SHIPPED_SECTIONS = ["dependencies", "optionalDependencies"];
 const SECTIONS = [...SHIPPED_SECTIONS, "devDependencies"];
-const UV_DEV_EXTRAS = /^(dev|test|tests|lint|docs|typing)$/;
 
 /**
  * ファイルが属する release group。tests/ の下と、どの group にも属さない path は null。
@@ -203,132 +199,6 @@ function lockRoots(lock, group, pick) {
   return roots;
 }
 
-/** @param {string} name */
-const normalizeName = (name) => name.toLowerCase().replace(/[-_.]+/g, "-");
-
-/**
- * uv.lock の `[[package]]` から、名前・版・依存だけを読む。TOML の全体は読まない。
- * @param {string} text
- * @returns {UvLock}
- */
-function parseUvLock(text) {
-  /** @type {UvPackage[]} */
-  const packages = [];
-  /** @type {UvPackage | null} */
-  let pkg = null;
-  let section = "other";
-  /** @type {UvDep[] | null} */
-  let target = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    if (line === "[[package]]") {
-      pkg = { name: "", version: "", project: false, dependencies: [], dev: [], optional: {} };
-      packages.push(pkg);
-      section = "top";
-      target = null;
-    } else if (/^\[.*\]$/.test(line)) {
-      section = { "[package.dev-dependencies]": "dev", "[package.optional-dependencies]": "optional" }[line] ?? "other";
-      target = null;
-    } else if (pkg !== null) {
-      const array = /^([\w-]+) = \[$/.exec(line);
-      const scalar = /^(name|version) = "(.*)"$/.exec(line);
-      if (array?.[1] !== undefined) {
-        if (section === "top" && array[1] === "dependencies") target = pkg.dependencies;
-        else if (section === "dev") target = pkg.dev;
-        else if (section === "optional") target = pkg.optional[array[1]] = [];
-        else target = null;
-      } else if (line === "]") target = null;
-      else if (line.startsWith("{") && target !== null) target.push(parseUvDep(line));
-      else if (section === "top" && target === null && scalar?.[1] !== undefined) {
-        if (scalar[1] === "name") pkg.name = scalar[2] ?? "";
-        else pkg.version = scalar[2] ?? "";
-      } else if (section === "top" && /^source = \{ (editable|virtual) =/.test(line)) pkg.project = true;
-    }
-  }
-  return { packages };
-}
-
-/**
- * @param {string} line uv.lock の依存の 1 行（例: `{ name = "x", version = "1" }`）
- * @returns {UvDep}
- */
-function parseUvDep(line) {
-  const text = line.replace(/marker = "[^"]*"/, "");
-  const extras = /extra = \[([^\]]*)\]/.exec(text)?.[1] ?? "";
-  return {
-    name: /name = "([^"]+)"/.exec(text)?.[1] ?? "",
-    version: /version = "([^"]+)"/.exec(text)?.[1] ?? null,
-    extras: [...extras.matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? ""),
-  };
-}
-
-/**
- * uv.lock の中で、roots から辿って届く `name@version` の集まり。依存先の extra の辺も辿る。
- * @param {UvLock} lock
- * @param {UvDep[]} roots
- * @returns {Set<string>}
- */
-function uvReachable(lock, roots) {
-  /** @type {Map<string, UvPackage[]>} */
-  const byName = new Map();
-  for (const pkg of lock.packages) {
-    const key = normalizeName(pkg.name);
-    byName.set(key, [...(byName.get(key) ?? []), pkg]);
-  }
-  /** @type {Set<string>} */
-  const reached = new Set();
-  /** @type {Set<string>} */
-  const visited = new Set();
-  /** @type {[UvPackage, string | null][]} */
-  const queue = [];
-  /** @param {UvDep[]} deps */
-  const visit = (deps) => {
-    for (const dep of deps) {
-      for (const pkg of byName.get(normalizeName(dep.name)) ?? []) {
-        if (dep.version !== null && pkg.version !== dep.version) continue;
-        reached.add(`${normalizeName(pkg.name)}@${pkg.version}`);
-        for (const extra of [null, ...dep.extras]) {
-          const key = `${pkg.name}@${pkg.version}#${extra}`;
-          if (!visited.has(key)) {
-            visited.add(key);
-            queue.push([pkg, extra]);
-          }
-        }
-      }
-    }
-  };
-  visit(roots);
-  for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
-    const [pkg, extra] = item;
-    visit(extra === null ? pkg.dependencies : (pkg.optional[extra] ?? []));
-  }
-  return reached;
-}
-
-/**
- * uv の indirect。プロジェクト自身の本番の依存から届けば対象、dev からだけ届けば「開発用」。
- * @param {Update} update
- * @param {Context} ctx
- * @param {string} group
- * @returns {Resolution}
- */
-function resolveUvIndirect(update, ctx, group) {
-  if (ctx.uvLock === null) throw new Error(`${ctx.directory}/uv.lock を読めません`);
-  const projects = ctx.uvLock.packages.filter((pkg) => pkg.project);
-  const extras = projects.flatMap((pkg) => Object.entries(pkg.optional));
-  const production = [
-    ...projects.flatMap((pkg) => pkg.dependencies),
-    ...extras.filter(([name]) => !UV_DEV_EXTRAS.test(name)).flatMap(([, deps]) => deps),
-  ];
-  const development = [
-    ...projects.flatMap((pkg) => pkg.dev),
-    ...extras.filter(([name]) => UV_DEV_EXTRAS.test(name)).flatMap(([, deps]) => deps),
-  ];
-  const target = `${normalizeName(update.name)}@${update.version}`;
-  if (uvReachable(ctx.uvLock, production).has(target)) return { groups: [group], reason: null };
-  return { groups: [], reason: uvReachable(ctx.uvLock, development).has(target) ? "dev" : "none" };
-}
-
 /**
  * @param {Update} update
  * @param {Context} ctx
@@ -389,7 +259,6 @@ function resolveIndirect(update, ctx) {
  * @returns {boolean}
  */
 function reaches(update, ctx, group) {
-  if (ctx.uv) return groupOf(`${ctx.directory.replace(/^\//, "")}/`) === group;
   if (update.type !== "indirect") {
     return (ctx.declarations[update.name] ?? []).some((declaration) => groupOf(declaration.path) === group);
   }
@@ -415,13 +284,6 @@ function addDep(map, group, dep) {
  * @returns {Resolution}
  */
 function resolveGroups(update, ctx) {
-  if (ctx.uv) {
-    const group = groupOf(`${ctx.directory.replace(/^\//, "")}/`);
-    if (group === null) return { groups: [], reason: "none" };
-    if (update.type === "direct:development") return { groups: [], reason: "dev" };
-    if (update.type === "indirect") return resolveUvIndirect(update, ctx, group);
-    return { groups: [group], reason: null };
-  }
   return update.type === "indirect" ? resolveIndirect(update, ctx) : resolveDirect(update, ctx);
 }
 
@@ -463,16 +325,6 @@ function git(cwd, args) {
     maxBuffer: 1 << 28,
     stdio: ["ignore", "pipe", "pipe"],
   });
-}
-
-/**
- * その commit で変わったファイルの path。root の uv.lock は ruff 用なので、uv は directory 側の uv.lock で判定する。
- * @param {string} cwd
- * @param {string} sha
- * @returns {string[]}
- */
-function changedFiles(cwd, sha) {
-  return git(cwd, ["diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha]).split("\n").filter(Boolean);
 }
 
 /**
@@ -555,19 +407,6 @@ function readLock(cwd, sha) {
 }
 
 /**
- * @param {string} cwd
- * @param {string} sha
- * @param {string} directory
- * @returns {UvLock}
- */
-function readUvLock(cwd, sha, directory) {
-  const file = path.posix.join(directory, "uv.lock").replace(/^\//, "");
-  const text = gitShow(cwd, `${sha}:${file}`);
-  if (text === null) throw new Error(`${file} がありません`);
-  return parseUvLock(text);
-}
-
-/**
  * @param {string} toolsRoot
  * @returns {Promise<Set<string>>}
  */
@@ -598,13 +437,9 @@ function analyze(cwd, { sha, subject, body }, distDeps) {
     /** @type {SkipReason} */
     let reason = "none";
     const hasIndirect = parsed.updates.some((update) => update.type === "indirect");
-    const uv = changedFiles(cwd, sha).includes(path.posix.join(parsed.directory, "uv.lock").replace(/^\//, ""));
     const ctx = {
-      directory: parsed.directory,
-      uv,
       declarations: readDeclarations(cwd, sha, parsed),
-      uvLock: uv && hasIndirect ? readUvLock(cwd, sha, parsed.directory) : null,
-      lock: !uv && hasIndirect ? readLock(cwd, sha) : null,
+      lock: hasIndirect ? readLock(cwd, sha) : null,
       distDeps,
     };
     for (const update of parsed.updates) {
@@ -832,7 +667,7 @@ async function main(options = {}) {
   }
 }
 
-module.exports = { GROUP_PATHS, GENERATED_PATHS, groupOf, parseCommit, parseUvLock, resolveGroups, renderPlan, main };
+module.exports = { GROUP_PATHS, GENERATED_PATHS, groupOf, parseCommit, resolveGroups, renderPlan, main };
 
 if (require.main === module) {
   main().then((code) => {
