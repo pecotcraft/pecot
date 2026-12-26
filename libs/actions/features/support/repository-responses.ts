@@ -24,7 +24,7 @@ export const RENDERED_SHA = 'e'.repeat(40)
 export const REPOSITORY_SETTINGS = { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } }
 
 const BOARD_URL = 'https://github.com/orgs/acme/projects/1'
-const FIELDS = {
+export const FIELDS = {
   workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o1', blocked: 'ob', pending: 'o2', ready: READY_OPTION, active: 'o4', in_review: 'o5', archived: 'o6' } },
   status: { id: 'PVTSSF_status', options: { todo: 'st1', in_progress: 'st2', done: 'st3', needs_attention: NEEDS_ATTENTION_OPTION } },
 }

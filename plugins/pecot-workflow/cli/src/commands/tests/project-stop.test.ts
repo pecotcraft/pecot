@@ -89,24 +89,11 @@ describe('pruneArchivedItems', () => {
     const items = givenStepSync('Archived のアイテムが 23 件あり、後ろの 3 件のうち 1 件の ID が数値になっている', () => Array.from({ length: 23 }, (_, index) => archived(index, index === 21 ? 7 : `item-${String(index)}`)))
     const deleteProjectItem = vi.fn().mockResolvedValue(undefined)
     const io = capture()
-    const result = await whenStep('Archived のアイテムを削除する', async () => await pruneArchivedItems(createOutput(false, io), { deleteProjectItem }, config, items, false))
+    const result = await whenStep('Archived のアイテムを削除する', async () => await pruneArchivedItems(createOutput(false, io), { deleteProjectItem }, config, items))
     thenStepSync('2 件を削除し、ID が数値の 1 件を失敗として数え、結果と警告が表示される', () => {
       expect(result).toEqual({ deleted: 2, failed: 1 })
       expect(deleteProjectItem.mock.calls).toEqual([['PVT_1', 'item-20'], ['PVT_1', 'item-22']])
       expect(io.err.join('')).toBe('deleted: 2 archived items\nwarning: failed to delete 1 archived items\n')
-    })
-  })
-
-  it('dry-run では削除を呼ばず、削除する予定の件数を表示する', async () => {
-    await explains('Archived のアイテムを削除する `pruneArchivedItems` のテストです。dry-run の場合に、削除を呼ばず、`dry-run: would delete 3 archived items` の行を表示することを確認します。')
-    const items = givenStepSync('Archived のアイテムが 23 件ある', () => Array.from({ length: 23 }, (_, index) => archived(index, `item-${String(index)}`)))
-    const deleteProjectItem = vi.fn().mockResolvedValue(undefined)
-    const io = capture()
-    const result = await whenStep('dry-run で Archived のアイテムを削除する', async () => await pruneArchivedItems(createOutput(true, io), { deleteProjectItem }, config, items, true))
-    thenStepSync('削除は呼ばれず、削除する予定の件数が表示される', () => {
-      expect(result).toEqual({ deleted: 3, failed: 0 })
-      expect(deleteProjectItem).not.toHaveBeenCalled()
-      expect(io.err.join('') + io.out.join('')).toBe('dry-run: would delete 3 archived items\n')
     })
   })
 
@@ -115,7 +102,7 @@ describe('pruneArchivedItems', () => {
     const items = givenStepSync('Archived のアイテムが 20 件ある', () => Array.from({ length: 20 }, (_, index) => archived(index, `item-${String(index)}`)))
     const deleteProjectItem = vi.fn().mockResolvedValue(undefined)
     const io = capture()
-    const result = await whenStep('Archived のアイテムを削除する', async () => await pruneArchivedItems(createOutput(false, io), { deleteProjectItem }, config, items, false))
+    const result = await whenStep('Archived のアイテムを削除する', async () => await pruneArchivedItems(createOutput(false, io), { deleteProjectItem }, config, items))
     thenStepSync('削除は呼ばれず、何も表示されず、結果が削除 0 件・失敗 0 件になっている', () => {
       expect(result).toEqual({ deleted: 0, failed: 0 })
       expect(deleteProjectItem).not.toHaveBeenCalled()

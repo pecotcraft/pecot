@@ -88,20 +88,9 @@ describe('pruneArchivedItems', () => {
     const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
     const out = givenStepSync('出力を捕捉している', () => createOutput(false, capture()))
     const items = givenStepSync('Archived 列の項目が 20 件ある', () => archivedItems().slice(2))
-    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(out, client, config(), items, false))
+    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(out, client, config(), items))
     thenStepSync('API を呼び出さず、削除した件数と失敗した件数をどちらも 0 にする', () => {
       expect(result).toEqual({ deleted: 0, failed: 0 })
-    })
-  })
-
-  it('dry-run の場合は、削除せず、削除する予定の件数を表示する', async () => {
-    await explains('`Archived` 列の項目が 22 件ある状態で、`dry-run` を指定した場合のテストです。削除は行わず、古い 2 件を削除する予定であることを標準エラー出力に表示することを確認します。')
-    const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
-    const io = givenStepSync('出力を捕捉している', () => capture())
-    const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
-    const result = await whenStep('dry-run を指定してアーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(true, io), client, config(), items, true))
-    thenStepSync('削除せず、古い 2 件を削除する予定であることを標準エラー出力に表示する', () => {
-      expect({ result, err: io.err.join('') }).toEqual({ result: { deleted: 2, failed: 0 }, err: 'dry-run: would delete 2 archived items\n' })
     })
   })
 
@@ -110,7 +99,7 @@ describe('pruneArchivedItems', () => {
     const { client } = await givenStep('項目 PVTI_2 の削除が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await startClient([deletion('PVTI_2', false)]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件あり、いちばん古い項目の ID が文字列でない', () => archivedItems(archived(1, 5)))
-    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
+    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items))
     thenStepSync('失敗を 2 件にして、その件数を警告として表示する', () => {
       expect({ result, err: io.err.join('') }).toEqual({ result: { deleted: 0, failed: 2 }, err: 'warning: failed to delete 2 archived items\n' })
     })
@@ -121,7 +110,7 @@ describe('pruneArchivedItems', () => {
     const { client } = await givenStep('項目 PVTI_1 と PVTI_2 の削除を受け付ける GitHub のテストダブルのサーバがある', async () => await startClient([deletion('PVTI_1'), deletion('PVTI_2')]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
-    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
+    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items))
     thenStepSync('削除した件数を 2 件にして、その件数を標準エラー出力に表示する', () => {
       expect({ result, err: io.err.join('') }).toEqual({ result: { deleted: 2, failed: 0 }, err: 'deleted: 2 archived items\n' })
     })

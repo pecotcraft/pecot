@@ -637,12 +637,41 @@ Given('テスト環境のボードに前提の Issue と、それを待つ Block
   remember(this, 'waiting', 'CUJ_WAITING', waiting)
 })
 
-Given('前提の Issue を閉じる PR がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const prerequisite = numberOf(this, 'prerequisite')
+async function createClosingPull(world: AssertWorld): Promise<number> {
+  const target = sandboxOf(world)
+  const prerequisite = numberOf(world, 'prerequisite')
   const branch = `${target.branchPrefix}/${String(prerequisite)}`
-  await branchWithFile(this, { branch, from: 'main', file: `cuj/prerequisite-${String(prerequisite)}.md`, content: '# 前提\n\nシナリオの前提の変更です。\n' })
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
+  await branchWithFile(world, { branch, from: 'main', file: `cuj/prerequisite-${String(prerequisite)}.md`, content: '# 前提\n\nシナリオの前提の変更です。\n' })
+  const pull = await createPull(world, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`)
+  remember(world, 'pr', 'CUJ_PR', pull)
+  return pull
+}
+
+Given('前提の Issue を閉じる PR がある', async function (this: AssertWorld) {
+  await createClosingPull(this)
+})
+
+Given('前提の Issue を閉じる PR がマージされ、待っていた Issue が Ready の列に移動している', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const pull = await createClosingPull(this)
+  gh(['pr', 'merge', String(pull), '-R', target.repo])
+  await waitForWaitingFields(this, { 'pecot-status': 'Ready' }, RUN_MINUTES * MINUTE)
+})
+
+Given('待っていた Issue の Status を {string} にしてある', async function (this: AssertWorld, status: string) {
+  const target = sandboxOf(this)
+  await callGithub(this, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: numberOf(this, 'waiting'), updated_field: { name: 'Status', value: status } })
+})
+
+Given('テスト環境のボードの Archived の列に、Issue のカードが {int} 件ある', { timeout: 15 * MINUTE }, async function (this: AssertWorld, count: number) {
+  const target = sandboxOf(this)
+  const item = { owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target) }
+  for (let index = 0; index < count; index += 1) {
+    const number = await createIssue(this, `Archived のカード ${String(index + 1)}`, 'シナリオのテストで、Archived の列に置く Issue です。')
+    await callGithub(this, 'projects_write', { ...item, method: 'add_project_item', item_type: 'issue', issue_number: number })
+    await callGithub(this, 'projects_write', { ...item, method: 'update_project_item', issue_number: number, updated_field: { name: 'pecot-status', value: 'Archived' } })
+    if (index === 0) remember(this, 'archived', 'CUJ_ARCHIVED', number)
+  }
 })
 
 Given('テスト環境のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
@@ -968,18 +997,55 @@ Then('Scenario の後に、sandbox-diff でテスト環境のリポの設定の�
   }
 })
 
+// ボードの Issue のカードを読む。カードが無ければ undefined
+async function boardItemOf(world: AssertWorld, number: number, names: readonly string[]): Promise<unknown> {
+  const target = sandboxOf(world)
+  const result = await callGithub(world, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: names, query: target.titlePrefix.slice(5, -1), perPage: 50 })
+  return arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === number)
+}
+
 // 待っていた Issue の欄の値を、欄の名前ごとに読む
 async function waitingFields(world: AssertWorld, names: readonly string[]): Promise<ReadonlyMap<string, string>> {
-  const target = sandboxOf(world)
-  const waiting = numberOf(world, 'waiting')
-  const result = await callGithub(world, 'projects_list', { method: 'list_project_items', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, field_names: names, query: target.titlePrefix.slice(5, -1), perPage: 50 })
-  const item = arrayIn(valueAt(result, 'items'), 'items').find(entry => valueAt(entry, 'content.number') === waiting)
+  const item = await boardItemOf(world, numberOf(world, 'waiting'), names)
   const fields = arrayIn(valueAt(item, 'fields'), 'fields')
   return new Map(names.map((name) => {
     const field = fields.find(entry => valueAt(entry, 'name') === name)
     return [name, textOf(valueAt(field, 'value.name') ?? '')]
   }))
 }
+
+// 待っていた Issue の欄が、すべて expected の値になるまで待つ
+async function waitForWaitingFields(world: AssertWorld, expected: Readonly<Record<string, string>>, limit = 10 * MINUTE): Promise<void> {
+  const deadline = Date.now() + limit
+  let fields: ReadonlyMap<string, string> = new Map()
+  while (Date.now() < deadline) {
+    fields = await waitingFields(world, Object.keys(expected))
+    if (Object.entries(expected).every(([name, value]) => fields.get(name) === value)) return
+    await sleep(POLL)
+  }
+  throw new Error(`待っていた Issue #${String(numberOf(world, 'waiting'))} の欄が、${JSON.stringify(expected)} になりません: ${JSON.stringify(Object.fromEntries(fields))}`)
+}
+
+Then('待っていた Issue の pecot-status が Ready のまま、Status が Todo になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  await waitForWaitingFields(this, { 'pecot-status': 'Ready', 'Status': 'Todo' })
+})
+
+Then('最初に Archived の列に置いたカードが、ボードから無くなる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  const number = numberOf(this, 'archived')
+  const deadline = Date.now() + 10 * MINUTE
+  while (Date.now() < deadline) {
+    if (await boardItemOf(this, number, ['pecot-status']) === undefined) return
+    await sleep(POLL)
+  }
+  throw new Error(`最初に Archived の列に置いた Issue #${String(number)} のカードが、ボードに残っています`)
+})
+
+Then('そのカードの Issue は、テスト環境のリポに残る', function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const number = numberOf(this, 'archived')
+  const found = gh(['api', `repos/${target.repo}/issues/${String(number)}`, '--jq', '.number']).trim()
+  if (found !== String(number)) throw new Error(`Issue #${String(number)} が、テスト環境のリポにありません: ${found}`)
+})
 
 Then('待っていた Issue の pecot-status が Ready になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
   const deadline = Date.now() + 10 * MINUTE
