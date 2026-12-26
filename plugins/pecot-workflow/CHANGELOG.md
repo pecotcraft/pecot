@@ -1,3 +1,109 @@
+# 18.0.0 (2026-12-26)
+
+### 🚀 Features
+
+- w-breakdown が、Spec Kit の git 拡張を無効にし、preset `pecot-workflow` を追加して分解する。tasks の後に analyze を実行する。 ([#1631](https://github.com/pecotcraft/pecot/pull/1631), [#1625](https://github.com/pecotcraft/pecot/issues/1625))
+  w-active が、tasks.md の最後のタスクの実装の後に converge を実行する。Spec Kit 1.4.8 以上が要る。
+
+- 計画の Rules を「なし」にするのは、変更がすべて「Rules が不要な変更」の一覧にある Issue だけにする。 ([#1572](https://github.com/pecotcraft/pecot/pull/1572), [#1567](https://github.com/pecotcraft/pecot/issues/1567))
+  計画で作成する Feature を、機能要件・共通機能要件・非機能要件の 3 種類だけにする。
+
+- w-ready と w-backlog は、起票したスレッドの名前を Issue の番号で始まる名前に変更する。 ([#1591](https://github.com/pecotcraft/pecot/pull/1591), [#1583](https://github.com/pecotcraft/pecot/issues/1583))
+  c-start と c-patrol は、起票だけを行ったスレッドを、Issue の作業をしているスレッドとして扱わない。
+
+- `/pecot-w:w-active` は、画面・帳票・データ・外部インタフェースの事項を決めるビジネスルールを、共通機能要件の `.feature` に記載する。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  機能要件の `.feature` には、1 つの機能のビジネスルールだけを記載する。
+
+- 計画の承認の依頼で、スレッドの返信に計画の本文を書かず、2〜3 文の説明と計画のコメントへのリンクを書く。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  プロジェクトのチャットの「プランが届いています」のリンク先も、計画のコメントに変更する。
+
+- 計画のコメントの Rules で、Rule を機能要件・共通機能要件・非機能要件の見出しの下に記載する。 ([#1624](https://github.com/pecotcraft/pecot/pull/1624), [#1618](https://github.com/pecotcraft/pecot/issues/1618))
+  Rule の見出しは h4、シナリオの見出しは h5 になる。PR の本文の Verified にも、同じ見出しを記載する。
+  PR の本文の節の順を、Summary・Changes・Risks・Verified に変更する。
+
+- 依頼か `CLAUDE.md`・`.claude/rules/` で指定すると、Issue と PR の本文を、 ([#1587](https://github.com/pecotcraft/pecot/pull/1587), [#1173](https://github.com/pecotcraft/pecot/issues/1173))
+  リポの GitHub のテンプレートの見出しで作成する。指定が無いときの本文は変わらない。
+
+
+### 🩹 Fixes
+
+- MCP サーバの npm パッケージに依存のパッケージを同梱し、公開した時点のバージョンの依存をインストールする。 ([#1675](https://github.com/pecotcraft/pecot/pull/1675), [#1629](https://github.com/pecotcraft/pecot/issues/1629))
+  pecot-tools と pecot-workflow のリリースも、依存に high 以上の脆弱性があると中止する。
+
+- MCP ツール `pr_check` は、親の PR がマージ済みのときに、開発ブランチではなく親の PR のマージ先を PR の base として確認する。 ([#1666](https://github.com/pecotcraft/pecot/pull/1666), [#1646](https://github.com/pecotcraft/pecot/issues/1646))
+  スタック先の Issue の無い記録では、`.pecot-base` の記録のブランチを PR の base として確認する。
+
+- `engines.node` と、ワークフローが導入する Node.js のバージョンを更新する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  脆弱性を修正した 24.24.0 以降の 24 系か、26.15.1 以降にする。
+
+- `openWorldHint` を、GitHub と git の remote への接続の有無に合わせる。`pr_check` は `false` を返さない。 ([#1677](https://github.com/pecotcraft/pecot/pull/1677), [#1650](https://github.com/pecotcraft/pecot/issues/1650))
+  `project_*` の 3 つ・`session_start`・`workflow_doctor`・`workflow_install` は `false` を返す。
+  `session_show` の説明も修正する。
+
+- app_create のシステムテストとシステム統合テストを追加する。ツールの動作は変わらない。 ([#1608](https://github.com/pecotcraft/pecot/pull/1608), [#1560](https://github.com/pecotcraft/pecot/issues/1560))
+- 配布物のテストが、MCP サーバのツール名を、インタフェース定義書と比べるように変更する。プラグインの動作は変わらない。 ([#1612](https://github.com/pecotcraft/pecot/pull/1612), [#1603](https://github.com/pecotcraft/pecot/issues/1603))
+- 開発用の target `eval-records` が読む、eval の実行の記録のパスを変更する。配布物の動作は変わらない。 ([#1613](https://github.com/pecotcraft/pecot/pull/1613), [#1604](https://github.com/pecotcraft/pecot/issues/1604))
+- MCP ツール `issue_check` の `method` から `update` を削除する。 ([#1607](https://github.com/pecotcraft/pecot/pull/1607), [#1320](https://github.com/pecotcraft/pecot/issues/1320))
+  既存の Issue は、`issue_check` を通さずに公式の MCP の `issue_write` で変更する。
+
+- `issue_check` は、公式の MCP がエラーで返す値の誤りを確認しない。 ([#1607](https://github.com/pecotcraft/pecot/pull/1607), [#1320](https://github.com/pecotcraft/pecot/issues/1320))
+  対象は `type`・`assignees`・`milestone`・`issue_fields` と、ボードのフィールドの値（`pecot-status` を除く）。
+
+- `issue_check` で `parent_owner` と `parent_repo` を省略すると、起票先のリポの Epic として扱う。 ([#1607](https://github.com/pecotcraft/pecot/pull/1607), [#1320](https://github.com/pecotcraft/pecot/issues/1320))
+- MCP ツール `issue_comment_check` を削除する。許可の設定にこの名前があれば、その行を削除できる。 ([#1595](https://github.com/pecotcraft/pecot/pull/1595), [#1321](https://github.com/pecotcraft/pecot/issues/1321))
+  `pecot-review.yml`（版 13）と `pecot-handoff.yml`（版 9）の許可からも削除する。再配置は任意とする。
+
+- w-ready は、作成したサブタスクを Ready の Issue の前提に追加すると、その Issue を Blocked の列に移動する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+  マージを待つ必要があれば、番号と理由を本文に追加する。
+
+- `branch_check` が表示する、前提のブランチの上にスタックする操作の案内から、`issue_check` が受け付けない `method: update` を削除する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+- MCP ツール `pr_check` から、PR をマージする前の確認（`method: merge`）と、stash が残っているかの確認を削除する。 ([#1622](https://github.com/pecotcraft/pecot/pull/1622), [#1323](https://github.com/pecotcraft/pecot/issues/1323))
+  `pr_check` は、PR の作成（`create`）と変更（`update`）の前だけに呼び出す。
+
+- MCP ツール `pr_restack` から、入力 `check` と出力の `cause`・`pullRequest` を削除する。 ([#1640](https://github.com/pecotcraft/pecot/pull/1640), [#1324](https://github.com/pecotcraft/pecot/issues/1324))
+  親の PR のマージ先が開発ブランチ以外なら、そのブランチへスタックし直す。
+  利用者が開始した rebase の途中では、rebase を変更せずに停止する。
+
+- 共通の振る舞いの項目を定義書から削除し、同じ振る舞いをシナリオのテストで確認する。プラグインの動作は変わらない。 ([#1498](https://github.com/pecotcraft/pecot/pull/1498), [#1337](https://github.com/pecotcraft/pecot/issues/1337))
+- git の操作の要件を Rule に合意し直し、シナリオのテストを追加する。 ([#1544](https://github.com/pecotcraft/pecot/pull/1544), [#1368](https://github.com/pecotcraft/pecot/issues/1368))
+  プラグインと action の動作は変わらない。
+
+- action とワークフローのシナリオを pecot-actions の project に移動し、開発用の設定を修正する。 ([#1499](https://github.com/pecotcraft/pecot/pull/1499), [#1484](https://github.com/pecotcraft/pecot/issues/1484))
+  プラグインと action の動作は変わらない。
+
+- `app_create` は、組織に secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけがあるときも、App を作成せずにエラーを返す。 ([#1592](https://github.com/pecotcraft/pecot/pull/1592), [#1316](https://github.com/pecotcraft/pecot/issues/1316))
+  以前は App を作成し、組織の secret を上書きしていた。
+
+- MCP ツール `board_check` を削除する。カードの列と `Status` は、公式の MCP の `projects_write` で変更する。 ([#1586](https://github.com/pecotcraft/pecot/pull/1586), [#1317](https://github.com/pecotcraft/pecot/issues/1317))
+  許可の設定に `board_check` を記載しているときは、その行を削除する。
+
+- `branch_check` の振る舞いを、公開サイトの要件として記載する。 ([#1578](https://github.com/pecotcraft/pecot/pull/1578), [#1319](https://github.com/pecotcraft/pecot/issues/1319))
+  ツールの説明文にある `base` の記載を、実際の動作に合わせて修正する。確認の結果は変わらない。
+
+### ⚠️  Breaking Changes
+
+- MCP ツール `board_show` の名前を `issue_judge` に変更し、入力 `json` と `repo` を削除する。 ([#1580](https://github.com/pecotcraft/pecot/pull/1580), [#1318](https://github.com/pecotcraft/pecot/issues/1318))
+  旧名は呼び出せず、`json` と `repo` の指定は `invalid-input` で失敗する。
+  許可の一覧の `board_show` は `issue_judge` に変更する。
+
+- `project_link`・`project_set`・`project_unset` を削除する。 ([#1589](https://github.com/pecotcraft/pecot/pull/1589), [#1328](https://github.com/pecotcraft/pecot/issues/1328))
+  リポジトリの登録と `aggregation_repo` は、`.pecot/config/projects/` の設定ファイルを直接変更する。
+
+- MCP ツール `issue_dependency_check` を削除する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+  許可の設定に、このツールの行があれば削除できる。
+  Issue の前提は、公式の MCP の `issue_dependency_write` で直接変更する。
+
+- `/pecot-w:w-quick` を削除する。Issue の無い作業は、大小を問わず `/pecot-w:w-ready` に依頼する。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  「直して」の依頼では計画の承認の依頼まで進み、「起票して」の依頼では起票で終了する。
+  親の Epic はエージェントが判断し、該当が無ければ親の無い Issue を作成する。
+
+- `session_start` の引数 `reads` と、結果の `leftovers` を削除する。前の PR の手元の片付けの残りは確認しない。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  マージの後の片付けは、`/pecot-w:w-pr` が行う。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 17.0.0 (2026-12-24)
 
 ### 🚀 Features
