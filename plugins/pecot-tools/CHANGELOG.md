@@ -1,3 +1,82 @@
+# 6.0.0 (2026-12-26)
+
+### 🚀 Features
+
+- リージョンの未設定・呼び出し回数の制限・接続の失敗・Athena のクエリの未完了を、失敗の種別に追加する。 ([#1645](https://github.com/pecotcraft/pecot/pull/1645), [#1633](https://github.com/pecotcraft/pecot/issues/1633))
+  出力が 256 KiB を超えたときは、そのツールにある入力だけを案内する。
+
+
+### 🩹 Fixes
+
+- MCP サーバの npm パッケージに依存のパッケージを同梱し、公開した時点のバージョンの依存をインストールする。 ([#1675](https://github.com/pecotcraft/pecot/pull/1675), [#1629](https://github.com/pecotcraft/pecot/issues/1629))
+  pecot-tools と pecot-workflow のリリースも、依存に high 以上の脆弱性があると中止する。
+
+- CloudWatch・ECR・CloudWatch Logs・SQS・SSO の 7 つのツールの説明を、AWS の動作に合わせて修正する。 ([#1649](https://github.com/pecotcraft/pecot/pull/1649), [#1635](https://github.com/pecotcraft/pecot/issues/1635))
+  指定できる値、返す範囲、続きが無いことの判定の方法などを案内する。ツールの動作は変わらない。
+
+- MCP サーバは、24.24.0 以降の 24 系か、26.15.1 以降の Node.js でだけ起動する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  古いバージョンでは起動しないので、Node.js を更新する（nvm では `nvm install 24.24.0`）。
+
+- 公開サイトの pecot-tools の要件から、AWS と awscli が決める動作とツールの説明文の要件を削除し、 ([#1669](https://github.com/pecotcraft/pecot/pull/1669), [#1663](https://github.com/pecotcraft/pecot/issues/1663))
+  複数のツールに共通する要件を 1 件に統合する。プラグインの動作は変わらない。
+
+- `aws_sqs_list_queues` が、1,001 件目以降のキューの URL も返すようにする。 ([#1576](https://github.com/pecotcraft/pecot/pull/1576), [#1562](https://github.com/pecotcraft/pecot/issues/1562))
+  これまでは、先頭の 1,000 件だけを返し、続きがあるときも `nextToken` を返さなかった。
+  出力が 256 KiB を超えるときは、`max_items` と `starting_token` を指定して分割する。
+
+- `aws_s3_ls` は、プレフィックスに一致するオブジェクトがバケットに無いとき、空の `lines` を返す。 ([#1575](https://github.com/pecotcraft/pecot/pull/1575), [#1563](https://github.com/pecotcraft/pecot/issues/1563))
+  これまでは、`kind` が `other` の失敗を返していた。
+
+- `aws_logs_get_log_events` の説明に、ログの続きを取得する入力の指定方法を追加する。 ([#1574](https://github.com/pecotcraft/pecot/pull/1574), [#1564](https://github.com/pecotcraft/pecot/issues/1564))
+  新しいイベントを取得するときは、`next_token` に `nextForwardToken` を指定し、`start_from_head` を `true` にする。
+  古いイベントを取得するときは、`next_token` に `nextBackwardToken` を指定する。
+
+- Athena に存在しないクエリの ID を指定した失敗の `kind` を、`other` から `resource-not-found` に変更する。 ([#1573](https://github.com/pecotcraft/pecot/pull/1573), [#1565](https://github.com/pecotcraft/pecot/issues/1565))
+  対象は `aws_athena_get_query_execution` と `aws_athena_get_query_results`。
+
+- 公開サイトの `aws_lambda_list_functions` と `aws_athena_get_query_results` の説明を、実際の動作に合わせて修正する。 ([#1605](https://github.com/pecotcraft/pecot/pull/1605), [#1601](https://github.com/pecotcraft/pecot/issues/1601))
+  `max_items` を省略すると全件を返し、`max_items` で件数を制限したときだけ `nextToken` を返す。
+  プラグインの動作は変わらない。
+
+- 配布物のテストが、MCP サーバのツール名を、インタフェース定義書と比べるように変更する。プラグインの動作は変わらない。 ([#1612](https://github.com/pecotcraft/pecot/pull/1612), [#1603](https://github.com/pecotcraft/pecot/issues/1603))
+- `aws_athena_start_query_execution` の `output_location` に、`=` を含む S3 の出力先を指定できるようにする。 ([#1515](https://github.com/pecotcraft/pecot/pull/1515), [#1505](https://github.com/pecotcraft/pecot/issues/1505))
+  `s3://bucket/dt=2026-01/` のような日付別の出力先で、クエリを開始できる。
+
+- `aws_athena_start_query_execution` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1504](https://github.com/pecotcraft/pecot/pull/1504), [#1278](https://github.com/pecotcraft/pecot/issues/1278))
+- `aws_cloudwatch_get_metric_statistics` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1548](https://github.com/pecotcraft/pecot/pull/1548), [#1279](https://github.com/pecotcraft/pecot/issues/1279))
+- `aws_ec2_describe_instances` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1547](https://github.com/pecotcraft/pecot/pull/1547), [#1280](https://github.com/pecotcraft/pecot/issues/1280))
+- `aws_ecr_describe_images` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1551](https://github.com/pecotcraft/pecot/pull/1551), [#1281](https://github.com/pecotcraft/pecot/issues/1281))
+- `aws_lambda_get_function_configuration` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1550](https://github.com/pecotcraft/pecot/pull/1550), [#1282](https://github.com/pecotcraft/pecot/issues/1282))
+- `aws_lambda_list_event_source_mappings` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1549](https://github.com/pecotcraft/pecot/pull/1549), [#1283](https://github.com/pecotcraft/pecot/issues/1283))
+- `aws_lambda_list_functions` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1559](https://github.com/pecotcraft/pecot/pull/1559), [#1284](https://github.com/pecotcraft/pecot/issues/1284))
+- `aws_logs_describe_log_groups` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1546](https://github.com/pecotcraft/pecot/pull/1546), [#1285](https://github.com/pecotcraft/pecot/issues/1285))
+- `aws_logs_describe_log_streams` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1535](https://github.com/pecotcraft/pecot/pull/1535), [#1286](https://github.com/pecotcraft/pecot/issues/1286))
+- `aws_logs_filter_log_events` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1525](https://github.com/pecotcraft/pecot/pull/1525), [#1287](https://github.com/pecotcraft/pecot/issues/1287))
+- `aws_logs_get_log_events` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1531](https://github.com/pecotcraft/pecot/pull/1531), [#1288](https://github.com/pecotcraft/pecot/issues/1288))
+- `aws_rds_describe_db_clusters` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1526](https://github.com/pecotcraft/pecot/pull/1526), [#1289](https://github.com/pecotcraft/pecot/issues/1289))
+- `aws_rds_describe_db_instances` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1524](https://github.com/pecotcraft/pecot/pull/1524), [#1290](https://github.com/pecotcraft/pecot/issues/1290))
+- `aws_rds_describe_events` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1523](https://github.com/pecotcraft/pecot/pull/1523), [#1291](https://github.com/pecotcraft/pecot/issues/1291))
+- `aws_s3_ls` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1522](https://github.com/pecotcraft/pecot/pull/1522), [#1292](https://github.com/pecotcraft/pecot/issues/1292))
+- `aws_scheduler_get_schedule` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1517](https://github.com/pecotcraft/pecot/pull/1517), [#1293](https://github.com/pecotcraft/pecot/issues/1293))
+- `aws_scheduler_list_schedules` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1511](https://github.com/pecotcraft/pecot/pull/1511), [#1294](https://github.com/pecotcraft/pecot/issues/1294))
+- `aws_sqs_get_queue_attributes` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1503](https://github.com/pecotcraft/pecot/pull/1503), [#1295](https://github.com/pecotcraft/pecot/issues/1295))
+- `aws_sqs_list_queues` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1514](https://github.com/pecotcraft/pecot/pull/1514), [#1296](https://github.com/pecotcraft/pecot/issues/1296))
+- `aws_sso_login` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1513](https://github.com/pecotcraft/pecot/pull/1513), [#1297](https://github.com/pecotcraft/pecot/issues/1297))
+- `aws_sso_login_status` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1502](https://github.com/pecotcraft/pecot/pull/1502), [#1298](https://github.com/pecotcraft/pecot/issues/1298))
+- `aws_sts_get_caller_identity` の振る舞いを、公開サイトの要件として記載する。プラグインの動作は変わらない。 ([#1501](https://github.com/pecotcraft/pecot/pull/1501), [#1299](https://github.com/pecotcraft/pecot/issues/1299))
+- `aws_athena_get_query_results` と、`nextToken` を返す共通の振る舞いを、公開サイトの要件として記載する。 ([#1508](https://github.com/pecotcraft/pecot/pull/1508), [#1277](https://github.com/pecotcraft/pecot/issues/1277))
+  プラグインの動作は変わらない。
+
+### ⚠️  Breaking Changes
+
+- Lambda の 2 つのツールは、環境変数の値をすべて `[redacted]` に置き換え、名前だけを返す。 ([#1681](https://github.com/pecotcraft/pecot/pull/1681), [#1632](https://github.com/pecotcraft/pecot/issues/1632))
+  値は、AWS のコンソールか awscli で確認する。
+  ログのイベントを返す 2 つのツールの説明に、ログの本文は秘密の値を含む場合があると記載する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 5.1.2 (2026-12-24)
 
 ### 🩹 Fixes

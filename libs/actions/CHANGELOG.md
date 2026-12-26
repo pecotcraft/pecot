@@ -1,3 +1,44 @@
+## 3.0.1 (2026-12-26)
+
+### 🩹 Fixes
+
+- `engines.node` と、ワークフローが導入する Node.js のバージョンを更新する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  脆弱性を修正した 24.24.0 以降の 24 系か、26.15.1 以降にする。
+
+- 共通機能要件と非機能要件の Rule のシナリオを追加し、テストの入力に board-sync の action を追加する。ワークフローと action の動作は変わらない。 ([#1674](https://github.com/pecotcraft/pecot/pull/1674), [#1652](https://github.com/pecotcraft/pecot/issues/1652))
+- `session_start` の呼び出し方の案内から、削除した引数 `reads` を削除する。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+- 使用しなくなった、Issue の属性の値を確認する処理を削除する。 ([#1607](https://github.com/pecotcraft/pecot/pull/1607), [#1320](https://github.com/pecotcraft/pecot/issues/1320))
+- `pecot-review.yml` と `pecot-handoff.yml` で許可するツールの一覧から、削除したツール `issue_comment_check` を外す。 ([#1595](https://github.com/pecotcraft/pecot/pull/1595), [#1321](https://github.com/pecotcraft/pecot/issues/1321))
+- MCP ツール `issue_dependency_check` を削除する。 ([#1617](https://github.com/pecotcraft/pecot/pull/1617), [#1322](https://github.com/pecotcraft/pecot/issues/1322))
+  許可の設定に、このツールの行があれば削除できる。
+  Issue の前提は、公式の MCP の `issue_dependency_write` で直接変更する。
+
+- MCP ツール `pr_check` から、PR をマージする前の確認（`method: merge`）と、stash が残っているかの確認を削除する。 ([#1622](https://github.com/pecotcraft/pecot/pull/1622), [#1323](https://github.com/pecotcraft/pecot/issues/1323))
+  `pr_check` は、PR の作成（`create`）と変更（`update`）の前だけに呼び出す。
+
+- MCP ツール `pr_restack` から、入力 `check` と出力の `cause`・`pullRequest` を削除する。 ([#1640](https://github.com/pecotcraft/pecot/pull/1640), [#1324](https://github.com/pecotcraft/pecot/issues/1324))
+  親の PR のマージ先が開発ブランチ以外なら、そのブランチへスタックし直す。
+  利用者が開始した rebase の途中では、rebase を変更せずに停止する。
+
+- `project_link`・`project_set`・`project_unset` を削除する。 ([#1589](https://github.com/pecotcraft/pecot/pull/1589), [#1328](https://github.com/pecotcraft/pecot/issues/1328))
+  リポジトリの登録と `aggregation_repo` は、`.pecot/config/projects/` の設定ファイルを直接変更する。
+
+- action の dist のコミット漏れを検出する検査のテストを、合意した要件のシナリオに変更する。 ([#1552](https://github.com/pecotcraft/pecot/pull/1552), [#1364](https://github.com/pecotcraft/pecot/issues/1364))
+  action とワークフローの動作は変わらない。
+
+- 4 つのワークフローを、GitHub へ接続せずに実行するシステムテストを追加する。ワークフローと action の動作は変わらない。 ([#1555](https://github.com/pecotcraft/pecot/pull/1555), [#1401](https://github.com/pecotcraft/pecot/issues/1401))
+- action とワークフローのシナリオを pecot-actions の project に移動し、開発用の設定を修正する。 ([#1499](https://github.com/pecotcraft/pecot/pull/1499), [#1484](https://github.com/pecotcraft/pecot/issues/1484))
+  プラグインと action の動作は変わらない。
+
+- 列と `Status` を変更する方法の案内から、削除したツール `board_check` の名前を削除する。 ([#1586](https://github.com/pecotcraft/pecot/pull/1586), [#1317](https://github.com/pecotcraft/pecot/issues/1317))
+- MCP ツール `board_show` の名前を `issue_judge` に変更し、入力 `json` と `repo` を削除する。 ([#1580](https://github.com/pecotcraft/pecot/pull/1580), [#1318](https://github.com/pecotcraft/pecot/issues/1318))
+  旧名は呼び出せず、`json` と `repo` の指定は `invalid-input` で失敗する。
+  許可の一覧の `board_show` は `issue_judge` に変更する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 3.0.0 (2026-12-24)
 
 ### 🚀 Features

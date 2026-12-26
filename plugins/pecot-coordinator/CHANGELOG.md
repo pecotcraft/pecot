@@ -1,3 +1,29 @@
+## 0.6.0 (2026-12-26)
+
+### 🚀 Features
+
+- 計画の承認の依頼で、スレッドの返信に計画の本文を書かず、2〜3 文の説明と計画のコメントへのリンクを書く。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  プロジェクトのチャットの「プランが届いています」のリンク先も、計画のコメントに変更する。
+
+
+### 🩹 Fixes
+
+- `engines.node` と、ワークフローが導入する Node.js のバージョンを更新する。 ([#1664](https://github.com/pecotcraft/pecot/pull/1664), [#1647](https://github.com/pecotcraft/pecot/issues/1647))
+  脆弱性を修正した 24.24.0 以降の 24 系か、26.15.1 以降にする。
+
+- w-ready と w-backlog は、起票したスレッドの名前を Issue の番号で始まる名前に変更する。 ([#1591](https://github.com/pecotcraft/pecot/pull/1591), [#1583](https://github.com/pecotcraft/pecot/issues/1583))
+  c-start と c-patrol は、起票だけを行ったスレッドを、Issue の作業をしているスレッドとして扱わない。
+
+- `/pecot-w:w-quick` を削除する。Issue の無い作業は、大小を問わず `/pecot-w:w-ready` に依頼する。 ([#1598](https://github.com/pecotcraft/pecot/pull/1598), [#1590](https://github.com/pecotcraft/pecot/issues/1590))
+  「直して」の依頼では計画の承認の依頼まで進み、「起票して」の依頼では起票で終了する。
+  親の Epic はエージェントが判断し、該当が無ければ親の無い Issue を作成する。
+
+- 開発用の target `eval-records` が読む、eval の実行の記録のパスを変更する。配布物の動作は変わらない。 ([#1613](https://github.com/pecotcraft/pecot/pull/1613), [#1604](https://github.com/pecotcraft/pecot/issues/1604))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.5.1 (2026-12-24)
 
 ### 🩹 Fixes
