@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
-import { createTree, repositoryFile, runCommand, SCHEMA_STUB_MODULE, workflowsOf } from '../../support/developer-tree.js'
+import { createTree, repositoryFile, runCommand, schemaStubOption, workflowsOf } from '../../support/developer-tree.js'
 import type { CommandResult } from '../../support/developer-tree.js'
 
 const TEMPLATES = 'actions/workflows'
@@ -283,8 +283,7 @@ When('`issue-surface-drift.yml` が、GitHub のスキーマを一覧と比べ�
     'INPUT_SOURCE': 'issue-surface',
     'INPUT_SURFACE-FILE': listFileOf(this),
     'INPUT_DRY-RUN': 'false',
-    'NODE_OPTIONS': `--import ${SCHEMA_STUB_MODULE}`,
-    'PECOT_FEATURE_SCHEMA_STUB': writeSchemaStub(this),
+    'NODE_OPTIONS': schemaStubOption(writeSchemaStub(this)),
   }
   state.result = await new Promise<CommandResult>((resolve) => {
     execFile(process.execPath, [repositoryFile('actions/tracker-sync/dist/index.mjs')], { env: environment, cwd: workspace }, (error, stdout, stderr) => {

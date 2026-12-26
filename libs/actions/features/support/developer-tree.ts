@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { z } from 'zod'
 
@@ -96,8 +97,7 @@ export function runCommand(tree: string, line: string, schemaStub?: string): Com
   const { command, cwd } = resolve(line.trim())
   const environment: Record<string, string | undefined> = { ...process.env }
   if (schemaStub !== undefined) {
-    environment['NODE_OPTIONS'] = `--import ${SCHEMA_STUB}`
-    environment['PECOT_FEATURE_SCHEMA_STUB'] = schemaStub
+    environment['NODE_OPTIONS'] = schemaStubOption(schemaStub)
   }
   const run = spawnSync('sh', ['-c', command], { cwd: path.join(tree, cwd), env: environment, encoding: 'utf8' })
   return { status: run.status, output: `${run.stdout}${run.stderr}` }
@@ -111,4 +111,11 @@ export function workflowsOf(directory: string): ReadonlyMap<string, string> {
   return new Map(names.map(name => [name, readFileSync(path.join(directory, name), 'utf8')]))
 }
 
-export const SCHEMA_STUB_MODULE = SCHEMA_STUB
+/**
+GitHub の公開スキーマの取得先を、file の内容を返すテストダブルに置き換える NODE_OPTIONS の値
+*/
+export function schemaStubOption(file: string): string {
+  const url = pathToFileURL(SCHEMA_STUB)
+  url.searchParams.set('file', file)
+  return `--import ${url.href}`
+}
