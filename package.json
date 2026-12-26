@@ -17,6 +17,7 @@
     "@cucumber/gherkin": "42.0.1",
     "@cucumber/messages": "34.2.1",
     "@eslint/js": "^10.0.1",
+    "@nx/devkit": "24.0.7",
     "@pecot/scenario-runs-src": "workspace:*",
     "@pecot/textlint-rule-preset-ja-writing": "workspace:*",
     "@types/node": "^26.6.11",

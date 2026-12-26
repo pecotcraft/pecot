@@ -10,7 +10,7 @@
 
 const { PecotPackageVersionActions, afterAllProjectsVersioned } = require("./package-version-actions");
 
-/** @typedef {import("nx/src/generators/tree").Tree} Tree */
+/** @typedef {import("@nx/devkit").Tree} Tree */
 
 const TEMPLATE_DIRECTORIES = ["actions/workflows", "plugins/pecot-workflow/cli/workflows"];
 

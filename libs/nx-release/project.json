@@ -30,6 +30,9 @@
           "runtime": "node -p \"require('nx/package.json').version\""
         },
         {
+          "runtime": "node -p \"require('@nx/devkit/package.json').version\""
+        },
+        {
           "runtime": "node -p \"require('@types/node/package.json').version\""
         }
       ],
@@ -42,7 +45,7 @@
         }
       ],
       "metadata": {
-        "description": "typescript7 の tsc で src/ の JSDoc 型と、features/ の step 定義の型を確かめる。nx と @types/node の実体の版も runtime 入力で見る（root の lock は入力から外れるため）。"
+        "description": "typescript7 の tsc で src/ の JSDoc 型と、features/ の step 定義の型を確かめる。nx・@nx/devkit・@types/node の実体の版も runtime 入力で見る（root の lock は入力から外れるため）。"
       },
       "options": {
         "command": "node bin/tsc.mjs -p . && node bin/tsc.mjs -p tsconfig.features.json",
