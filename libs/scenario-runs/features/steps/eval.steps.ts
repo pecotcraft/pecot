@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { evalResult, evalSummary } from '../../src/domain/eval-case.js'
+import { evalResult, evalSummary, graderFile } from '../../src/domain/eval-case.js'
+import type { Outcome } from '../../src/domain/eval-case.js'
 import type { EvalOutcome } from '../../src/domain/eval-output.js'
 import type { EvalSummary, Result } from '../../src/domain/record.js'
+import { copyPlugin } from '../../src/infra/copy-plugin.js'
 import { pluginEvalArguments } from '../../src/infra/plugin-eval.js'
-import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, WORKFLOW_FEATURES, write } from './run-records.js'
+import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, PR_SKILL, WORKFLOW_FEATURES, write } from './run-records.js'
 import { runCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -146,4 +149,82 @@ Then('`features\\/runs\\/` の下のファイルはコンフリクトしない',
   if (unmerged !== '' || this.exitCode !== 0) {
     throw new Error(`コンフリクトしました（終了コード ${String(this.exitCode)}）:\n${unmerged}${this.output}`)
   }
+})
+
+interface CaseState {
+  outcome?: Outcome
+  grader?: string
+  repository?: string
+  copy?: string
+}
+
+const caseStates = new WeakMap<FeatureRunWorld, CaseState>()
+
+function caseOf(world: FeatureRunWorld): CaseState {
+  const found = caseStates.get(world)
+  if (found !== undefined) return found
+  const created: CaseState = {}
+  caseStates.set(world, created)
+  return created
+}
+
+const CHANGED_SKILL = '作業ツリーで変更したスキル\n'
+
+function expectGrader(world: FeatureRunWorld, parts: readonly string[]): void {
+  const { grader } = caseOf(world)
+  const missing = parts.filter(part => grader?.includes(part) !== true)
+  if (missing.length > 0) throw new Error(`採点の定義に ${missing.join('・')} がありません:\n${String(grader)}`)
+}
+
+Given(/^eval のシナリオの Then に「(.+)」と記載している$/u, function (this: FeatureRunWorld, text: string) {
+  caseOf(this).outcome = { text }
+})
+
+Given('eval のシナリオの Then に、正規表現 `Closes #7` の採点の定義を付けている', function (this: FeatureRunWorld) {
+  caseOf(this).outcome = { text: 'PR の本文が Issue を閉じる', docString: ['---', 'type: regex', 'pattern: "Closes #7"', '---', ''].join('\n') }
+})
+
+Given('作業ツリーで、w-pr の SKILL.md を、コミットせずに変更している', function (this: FeatureRunWorld) {
+  const repository = path.join(this.runDirectory, 'plugin-repository')
+  createSkillRepository(repository)
+  write(path.join(repository, 'plugins/pecot-workflow/.claude-plugin/plugin.json'), '{"name":"pecot-w"}\n')
+  commitAll(repository, 'plugin')
+  write(path.join(repository, PR_SKILL), CHANGED_SKILL)
+  caseOf(this).repository = repository
+})
+
+// doc string のコマンドの代わりに、コマンドが Then から採点の定義を作成する処理を実行する
+When('開発者が次のコマンドで eval を実行し、採点の基準を求める', function (this: FeatureRunWorld, command: string) {
+  if (!command.includes('test-features.mjs --eval')) throw new Error(`eval のコマンドではありません: ${command}`)
+  const state = caseOf(this)
+  if (state.outcome === undefined) throw new Error('先に、eval のシナリオの Then を用意してください')
+  state.grader = graderFile(state.outcome, { name: 'w-pr', request: 'PR を作ってください', givens: [], outcomes: [state.outcome], scaffolds: [], mocks: [] })
+})
+
+// doc string のコマンドの代わりに、コマンドが claude plugin eval に渡すプラグインを用意する処理を実行する
+When('開発者が次のコマンドで w-pr の eval を実行し、プラグインを読み込む', function (this: FeatureRunWorld, command: string) {
+  if (!command.includes(':test-features-eval')) throw new Error(`eval のコマンドではありません: ${command}`)
+  const state = caseOf(this)
+  if (state.repository === undefined) throw new Error('先に、作業ツリーのプラグインを用意してください')
+  state.copy = copyPlugin({ repoRoot: state.repository, name: 'pecot-workflow', runDirectory: path.join(this.runDirectory, 'run') })
+})
+
+Then('採点の基準は、Skill ツールで w-pr を呼び出したかを確かめる機械の採点になる', function (this: FeatureRunWorld) {
+  expectGrader(this, ['type: "tool_used"', 'tool: "Skill"', 'w-pr'])
+})
+
+Then('採点の基準は、Then に付けた正規表現の採点になる', function (this: FeatureRunWorld) {
+  expectGrader(this, ['type: regex', 'pattern: "Closes #7"'])
+})
+
+Then('採点の基準は、Then の文を基準にしたモデルの採点になる', function (this: FeatureRunWorld) {
+  expectGrader(this, ['type: "llm"', '返信に、PR の URL と、CI を待つことが書かれている'])
+})
+
+Then('`claude plugin eval` に渡すプラグインの SKILL.md が、作業ツリーの内容と一致する', function (this: FeatureRunWorld) {
+  const { copy } = caseOf(this)
+  if (copy === undefined) throw new Error('プラグインが用意されていません')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ
+  const text = readFileSync(path.join(copy, 'skills/w-pr/SKILL.md'), 'utf8')
+  if (text !== CHANGED_SKILL) throw new Error(`プラグインの SKILL.md が作業ツリーと違います:\n${text}`)
 })

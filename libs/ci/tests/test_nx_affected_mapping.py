@@ -491,12 +491,13 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             # テストレポートを作るスクリプト。interface-spec の test-features は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 "libs/ci/src/test_report/generate.py",
-                {"ci:test-lib", "interface-spec:test-features"},
+                {"ci:test-features", "ci:test-lib", "interface-spec:test-features"},
             ),
             # bats の formatter と run.sh が共有する、Allure の結果を書く関数 (#844)。
             (
                 "libs/ci/src/test_report/allure-result.sh",
                 {
+                    "ci:test-features",
                     "ci:test-lib",
                     "pecot-workflow:test-release",
                     "pecot-visual:test-hooks",
