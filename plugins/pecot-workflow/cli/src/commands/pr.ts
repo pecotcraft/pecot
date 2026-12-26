@@ -217,7 +217,6 @@ const PR_CHECK = defineTool({
   description: 'Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
-  openWorld: false,
   input: PR_CHECK_INPUT,
   output: PR_CHECK_OUTPUT,
   run: async (input, io) => {

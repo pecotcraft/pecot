@@ -74,6 +74,7 @@ const INSTALL_READS = z.object({
 const workflowInstallCommand = defineTool({
   name: 'workflow_install',
   title: 'Install workflow template',
+  openWorld: false,
   writes: { destructive: true, idempotent: false },
   description: 'Write a GitHub Actions workflow template of pecot into the repository',
   hasOwnDirectory: true,
@@ -242,6 +243,7 @@ const DOCTOR_READS = z.object({
 const workflowDoctorCommand = defineTool({
   name: 'workflow_doctor',
   title: 'Check workflow setup',
+  openWorld: false,
   description: 'Check that the repository has the workflow file and the settings it needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. They come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped',
   hasOwnDirectory: true,
   input: z.strictObject({
