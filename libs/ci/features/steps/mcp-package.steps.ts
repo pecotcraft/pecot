@@ -1,7 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 
@@ -9,14 +10,12 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { assetPath, createRepository, git, pluginVersion, readJson, REPO_ROOT, runCommandLine, sharedNpmCache, stateOf, TOOLS_PATH } from './mcp-release-repository.ts'
+import { assetPath, createRepository, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
+import type { Plugin } from './mcp-release-repository.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
 const LIST_REQUEST_ID = 2
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
 
 // 配列の要素ごとに、keys のキーをたどって、文字列を集める
 function stringsOf(list: unknown, keys: readonly string[]): readonly string[] {
@@ -64,34 +63,125 @@ async function listTools(command: string, cwd: string): Promise<readonly string[
   }
 }
 
-Given(/^リリースの処理で作成した pecot-tools の npm パッケージが、空のディレクトリに `npm install` でインストールされている$/, function (this: World) {
-  createRepository(this, undefined)
-  const version = pluginVersion(this)
-  git(this, 'tag', `pecot-tools-v${version}`, 'HEAD')
-  const published = runCommandLine(this, `bash ${TOOLS_PATH}/cli/bin/publish-mcp-dist.sh --skip-build`)
+function tarballName(world: World, plugin: string): string {
+  return `${plugin}-mcp-${pluginVersion(world, plugin)}.tgz`
+}
+
+// 一時ディレクトリのリポジトリで、リリースのタグを作成し、リリースの処理で npm パッケージを作成する
+async function createPackage(world: World, plugin: Plugin): Promise<string> {
+  createRepository(world, [plugin])
+  git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
+  await recordPassedAudit(world, plugin, git(world, 'rev-parse', 'HEAD^').trim())
+  const published = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh --skip-build`, stateOf(world).repository)
   assert.equal(published.status, 0, published.output)
-  const state = stateOf(this)
+  const state = stateOf(world)
   state.installDirectory = path.join(state.root, 'install')
   mkdirSync(state.installDirectory)
   writeFileSync(path.join(state.installDirectory, 'package.json'), '{"private":true}\n')
-  const installed = execFileSync(
-    'npm',
-    ['install', assetPath(this, `pecot-tools-mcp-${version}.tgz`), '--no-audit', '--no-fund', '--fetch-timeout=30000', '--fetch-retries=1', `--cache=${sharedNpmCache()}`, '--prefer-offline'],
-    { cwd: state.installDirectory, encoding: 'utf8' },
-  )
-  this.attach(installed, 'text/plain')
+  return assetPath(world, tarballName(world, plugin))
+}
+
+// npm パッケージが同梱する依存の、node_modules の中のパスとバージョン
+function bundledVersions(directory: string): ReadonlyMap<string, string> {
+  const versions = new Map<string, string>()
+  const visit = (modules: string, prefix: string): void => {
+    if (!existsSync(modules)) return
+    const entries = readdirSync(modules, { withFileTypes: true })
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+      const location = path.join(modules, entry.name)
+      if (entry.name.startsWith('@')) {
+        for (const scoped of readdirSync(location)) record(path.join(location, scoped), `${prefix}${entry.name}/${scoped}`)
+      }
+      else {
+        record(location, `${prefix}${entry.name}`)
+      }
+    }
+  }
+  const record = (location: string, name: string): void => {
+    const manifest = readJson(path.join(location, 'package.json'))
+    versions.set(name, String(manifest['version']))
+    visit(path.join(location, 'node_modules'), `${name}/node_modules/`)
+  }
+  visit(path.join(directory, 'node_modules'), '')
+  return versions
+}
+
+// どのパッケージにも、今のバージョンより新しいバージョンだけを返すレジストリを起動する。返すバージョンの tarball は提供しない
+async function startUpdatedRegistry(world: World): Promise<string> {
+  const server = http.createServer((request, response) => {
+    // 脆弱性の情報の問い合わせには、脆弱性が無いと応答する
+    if (request.method !== 'GET') {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end('{}')
+      return
+    }
+    const name = decodeURIComponent((request.url ?? '/').slice(1))
+    const version = '999.0.0'
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({ 'name': name, 'dist-tags': { latest: version }, 'versions': { [version]: { name, version, dist: { tarball: `http://127.0.0.1:1/${name}.tgz` } } } }))
+  })
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  stateOf(world).cleanups.push(async () => {
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve()
+      })
+    })
+  })
+  const address = server.address()
+  if (address === null || typeof address === 'string') throw new Error('レジストリのポートを取得できない')
+  return `http://127.0.0.1:${String(address.port)}`
+}
+
+Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: World, plugin: Plugin) {
+  const tarball = await createPackage(this, plugin)
+  const installed = await runShell(this, `"$REAL_NPM" install "$PACKAGE" --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 "--cache=$NPM_SHARED_CACHE" --prefer-offline`, stateOf(this).installDirectory, { PACKAGE: tarball })
+  assert.equal(installed.status, 0, installed.output)
+  this.attach(installed.output, 'text/plain')
 })
 
-When(/^クライアントが `node_modules\/\.bin\/pecot-tools-mcp` を起動し、`tools\/list` を呼び出す$/, async function (this: World, commandLine: string) {
+Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: World) {
+  await createPackage(this, 'pecot-tools')
+})
+
+Given('npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されている', async function (this: World) {
+  stateOf(this).registry = await startUpdatedRegistry(this)
+})
+
+When('利用者が、空のディレクトリで、npm 12 の `npm install` で npm パッケージをインストールする', async function (this: World, commandLine: string) {
+  const state = stateOf(this)
+  assert.ok(state.registry !== undefined)
+  const result = await runShell(this, commandLine, state.installDirectory, { PACKAGE: assetPath(this, tarballName(this, 'pecot-tools')), REGISTRY: state.registry })
+  state.result = result
+  this.attach(result.output, 'text/plain')
+})
+
+When(new RegExp(`^クライアントが \`node_modules/\\.bin/${PLUGIN}-mcp\` を起動し、\`tools/list\` を呼び出す$`), async function (this: World, _plugin: string, commandLine: string) {
   const state = stateOf(this)
   state.toolNames = await listTools(path.join(state.installDirectory, commandLine.trim()), state.installDirectory)
   this.attach(JSON.stringify(state.toolNames, undefined, 2), 'application/json')
 })
 
-Then('pecot-tools のインタフェース定義書と同じ名前のツールが返る', function (this: World) {
-  const definition = readJson(path.join(REPO_ROOT, TOOLS_PATH, 'interface/generated.json'))
+Then(new RegExp(`^${PLUGIN} のインタフェース定義書と同じ名前のツールが返る$`), function (this: World, plugin: string) {
+  const definition = readJson(path.join(REPO_ROOT, 'plugins', plugin, 'interface/generated.json'))
   const expected = stringsOf(definition['entries'], ['surfaces', 'mcp', 'tool'])
   assert.ok(expected.length > 0)
   assert.deepEqual(new Set(stateOf(this).toolNames), new Set(expected))
   assert.equal(stateOf(this).toolNames.length, expected.length)
+})
+
+Then('インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる', function (this: World) {
+  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  const state = stateOf(this)
+  const installed = path.join(state.installDirectory, 'node_modules/@pecot/tools-mcp')
+  const extracted = path.join(state.root, 'extracted')
+  mkdirSync(extracted)
+  const tarball = assetPath(this, tarballName(this, 'pecot-tools'))
+  execFileSync('tar', ['-xzf', tarball, '-C', extracted])
+  const published = bundledVersions(path.join(extracted, 'package'))
+  assert.ok(published.size > 0)
+  assert.deepEqual(bundledVersions(installed), published)
 })

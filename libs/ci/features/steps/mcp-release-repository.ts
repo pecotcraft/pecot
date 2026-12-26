@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
-import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -9,7 +9,11 @@ import { After, setDefaultTimeout } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
 // npm のレジストリで依存を解決し、npm パッケージを install する Scenario があるので、既定の 5 秒では足りない
-setDefaultTimeout(600 * 1000)
+setDefaultTimeout(900 * 1000)
+
+export type Plugin = 'pecot-tools' | 'pecot-workflow' | 'pecot-visual'
+
+export const PLUGINS: readonly Plugin[] = ['pecot-visual', 'pecot-tools', 'pecot-workflow']
 
 export interface CommandResult {
   readonly status: number
@@ -22,7 +26,9 @@ interface ReleaseState {
   // リリースの処理を実行する、一時ディレクトリの git のリポジトリ
   repository: string
   // gh のテストダブルが、呼び出しの引数と添付されたファイルを保存するディレクトリ
-  ghDirectory: string
+  readonly ghDirectory: string
+  // npm のテストダブルが、公開したバージョンと dist-tag を保存するディレクトリ
+  readonly npmDirectory: string
   isReleaseMissing: boolean
   // Given が Release に添付したファイルの内容
   attachedBefore: Buffer | undefined
@@ -30,6 +36,12 @@ interface ReleaseState {
   // npm パッケージを install したディレクトリ
   installDirectory: string
   toolNames: readonly string[]
+  // 脆弱性の情報を取得するレジストリの URL。Given が指定しなければ、When が起動する
+  registry: string | undefined
+  // 脆弱性の確認の時点で解決した依存の指紋
+  auditedFingerprint: string
+  // Scenario の終了時に実行する後始末
+  readonly cleanups: (() => Promise<void>)[]
 }
 
 const states = new WeakMap<World, ReleaseState>()
@@ -38,16 +50,34 @@ export function stateOf(world: World): ReleaseState {
   const existing = states.get(world)
   if (existing !== undefined) return existing
   const temporary = mkdtempSync(path.join(tmpdir(), 'ci-features-mcp-release-'))
+  const root = realpathSync(temporary)
   const created: ReleaseState = {
-    root: realpathSync(temporary),
+    root,
     repository: '',
-    ghDirectory: '',
+    ghDirectory: path.join(root, 'gh'),
+    npmDirectory: path.join(root, 'npm'),
     isReleaseMissing: false,
     attachedBefore: undefined,
     result: undefined,
     installDirectory: '',
     toolNames: [],
+    registry: undefined,
+    auditedFingerprint: '',
+    cleanups: [],
   }
+  mkdirSync(path.join(created.ghDirectory, 'assets'), { recursive: true })
+  writeFileSync(path.join(created.ghDirectory, 'calls.log'), '')
+  mkdirSync(created.npmDirectory)
+  writeFileSync(path.join(created.npmDirectory, 'calls.log'), '')
+  writeFileSync(path.join(created.npmDirectory, 'registry.json'), '{}\n')
+  const binDirectory = path.join(root, 'bin')
+  mkdirSync(binDirectory)
+  writeFileSync(path.join(binDirectory, 'gh'), GH_TEST_DOUBLE)
+  chmodSync(path.join(binDirectory, 'gh'), 0o755)
+  symlinkSync(path.join(import.meta.dirname, 'doubles/npm.mjs'), path.join(binDirectory, 'npm'))
+  // build の結果は作業ツリーから写すので、pnpm の install と build は省略する。処理が build の前に削除する dist だけ、写し直す
+  writeFileSync(path.join(binDirectory, 'pnpm'), PNPM_TEST_DOUBLE)
+  chmodSync(path.join(binDirectory, 'pnpm'), 0o755)
   states.set(world, created)
   return created
 }
@@ -58,12 +88,14 @@ export function resultOf(world: World): CommandResult {
   return result
 }
 
-After(function (this: World) {
+After(async function (this: World) {
   const state = states.get(this)
-  if (state !== undefined) rmSync(state.root, { recursive: true, force: true })
+  if (state === undefined) return
+  for (const cleanup of state.cleanups) await cleanup()
+  rmSync(state.root, { recursive: true, force: true })
 })
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -73,24 +105,84 @@ export function readJson(file: string): Readonly<Record<string, unknown>> {
   return parsed
 }
 
+export function writeJson(file: string, value: unknown): void {
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify(value, undefined, 2)}\n`)
+}
+
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
-export const TOOLS_PATH = 'plugins/pecot-tools'
 // gh の -R の値は origin の URL から決まるので、実在しない owner と名前の URL を登録する
 export const ORIGIN_SLUG = 'acme-labs/example-repo'
+const SLIDEV_ESLINT = 'plugins/pecot-visual/assets/slidev/scripts/eslint'
 
-const PLUGIN_FILES = [
-  `${TOOLS_PATH}/.claude-plugin`,
-  `${TOOLS_PATH}/cli/src/pnpm-lib.sh`,
-  `${TOOLS_PATH}/package.json`,
-  `${TOOLS_PATH}/cli/package.json`,
-  `${TOOLS_PATH}/cli/bin`,
-  `${TOOLS_PATH}/cli/docs`,
-  `${TOOLS_PATH}/cli/dist`,
-  'libs/ci/bin/attach-mcp-tgz.sh',
-  'libs/ci/bin/origin-slug.mjs',
+interface Source {
+  // git が追跡するファイルを写すパス
+  readonly tracked: readonly string[]
+  // git が追跡しない build の結果。リリースの処理は、build 済みのディレクトリを npm パッケージに入れる
+  readonly built: readonly string[]
+  readonly build: string
+}
+
+const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
+  'pecot-tools': {
+    tracked: ['plugins/pecot-tools'],
+    built: ['plugins/pecot-tools/cli/dist'],
+    build: 'pnpm exec nx run pecot-tools:build-cli',
+  },
+  'pecot-workflow': {
+    tracked: ['plugins/pecot-workflow', 'libs/workflow-core'],
+    built: ['plugins/pecot-workflow/cli/dist', 'libs/workflow-core/dist'],
+    build: 'pnpm exec nx run pecot-workflow:build-cli',
+  },
+  'pecot-visual': {
+    tracked: ['plugins/pecot-visual', 'libs/text-rules'],
+    built: [
+      'plugins/pecot-visual/cli/dist',
+      ...['_shared', 'slidev-pages-lint', 'text-constraints', 'validate-references'].map(name => `${SLIDEV_ESLINT}/${name}/dist`),
+      'libs/text-rules/dist',
+    ],
+    build: 'pnpm exec nx run-many -t build-cli build-slidev -p pecot-visual',
+  },
+}))
+
+function sourceOf(plugin: Plugin): Source {
+  const source = SOURCES.get(plugin)
+  if (source === undefined) throw new Error(`写すファイルの一覧が無い: ${plugin}`)
+  return source
+}
+
+// どのプラグインのリリースでも読むファイルと、リリースのコミットを作成する nx の設定
+const COMMON_FILES = [
+  'plugins/pecot-coordinator/.claude-plugin',
+  'plugins/pecot-coordinator/project.json',
+  'libs/ci/bin',
   'libs/ci/src/mcp-publish-common.sh',
+  'libs/ci/src/self-exec.mjs',
+  'libs/ci/src/audit-exceptions.json',
+  'libs/ci/src/audit-canary',
+  'libs/nx-release/src',
+  'libs/nx-release/project.json',
+  'nx.json',
+  'pnpm-workspace.yaml',
   'LICENSE',
 ]
+
+// このリポジトリに無い project の release group は、一時ディレクトリのリポジトリの nx が読めない
+// プラグインと一緒に写す、ライブラリの release group
+const LIBRARY_GROUPS: ReadonlyMap<string, string> = new Map([['pecot-workflow', 'workflow-core'], ['pecot-visual', 'text-rules']])
+
+const PNPM_TEST_DOUBLE = `#!/bin/bash
+case "$*" in
+    *"@pecot/slidev-assets-dev run build"*)
+        for built in "$BUILT_ESLINT_DIR"/*/dist; do
+            name="$(basename "$(dirname "$built")")"
+            target="$(git rev-parse --show-toplevel)/${SLIDEV_ESLINT}/$name"
+            [ -d "$target" ] && cp -a "$built" "$target/dist"
+        done
+        ;;
+esac
+exit 0
+`
 
 // 引数を calls.log に 1 行ずつ記録する。release upload は、Release の添付ファイルとして assets/ に同じ名前で保存する
 const GH_TEST_DOUBLE = `#!/bin/bash
@@ -105,16 +197,11 @@ case "$1 $2" in
     "release upload")
         cp "$4" "$GH_TEST_DOUBLE_DIR/assets/$(basename "$4")"
         ;;
+    "release download")
+        cp "$GH_TEST_DOUBLE_DIR/assets/"*.tgz .
+        ;;
 esac
 exit 0
-`
-
-// npm の実物に、install のときだけ、Scenario の間で共有するキャッシュを指定する。依存の解決は実物のレジストリで行う
-const NPM_WRAPPER = `#!/bin/bash
-case "$1" in
-    install) exec "$REAL_NPM" "$@" "--cache=$NPM_SHARED_CACHE" --prefer-offline ;;
-esac
-exec "$REAL_NPM" "$@"
 `
 
 const GIT_ENVIRONMENT = {
@@ -130,7 +217,7 @@ const GIT_ENVIRONMENT = {
 function baseEnvironment(): NodeJS.ProcessEnv {
   const environment: NodeJS.ProcessEnv = {}
   for (const [name, value] of Object.entries(process.env)) {
-    if (name === 'NX_DRY_RUN' || name === 'PECOT_RELEASE_TEST_NPM_CACHE' || name.startsWith('GIT_')) continue
+    if (name === 'NX_DRY_RUN' || name === 'PECOT_RELEASE_TEST_NPM_CACHE' || name.startsWith('GIT_') || name.startsWith('PECOT_AUDIT_')) continue
     Object.assign(environment, { [name]: value })
   }
   return { ...environment, ...GIT_ENVIRONMENT }
@@ -149,36 +236,70 @@ function findCommand(name: string): string {
   throw new Error(`${name} が PATH に無い`)
 }
 
-// pecot-tools のリリースの処理に必要なファイルだけを持つ git のリポジトリを、一時ディレクトリに作成する
-export function createRepository(world: World, version: string | undefined): void {
-  const distribution = path.join(REPO_ROOT, TOOLS_PATH, 'cli/dist')
-  if (!existsSync(distribution)) throw new Error(`${distribution} が無い。先に pnpm exec nx run pecot-tools:build-cli を実行する`)
+export function pluginManifestPath(world: World, plugin: string): string {
+  return path.join(stateOf(world).repository, 'plugins', plugin, '.claude-plugin/plugin.json')
+}
+
+export function pluginVersion(world: World, plugin: string): string {
+  return String(readJson(pluginManifestPath(world, plugin))['version'])
+}
+
+export function setPluginVersion(world: World, plugin: string, version: string): void {
+  const manifestPath = pluginManifestPath(world, plugin)
+  writeJson(manifestPath, { ...readJson(manifestPath), version })
+}
+
+// project.json を、名前とリリースの設定だけにする。ほかの project への依存は、一時ディレクトリのリポジトリに無い project を指定する
+function reduceProjects(repository: string, files: readonly string[], plugins: readonly Plugin[]): void {
+  const projectFiles = files.filter(name => path.basename(name) === 'project.json')
+  for (const file of projectFiles) {
+    const project = readJson(path.join(repository, file))
+    writeJson(path.join(repository, file), { name: project['name'], release: project['release'], targets: {} })
+  }
+  const config = readJson(path.join(repository, 'nx.json'))
+  const release = config['release']
+  if (!isRecord(release) || !isRecord(release['groups'])) throw new TypeError('nx.json に release.groups が無い')
+  const kept = new Set(['pecot-coordinator', ...plugins, ...plugins.map(plugin => LIBRARY_GROUPS.get(plugin))])
+  const groups = Object.fromEntries(Object.entries(release['groups']).filter(([name]) => kept.has(name)))
+  writeJson(path.join(repository, 'nx.json'), { release: { ...release, groups } })
+  writeJson(path.join(repository, 'package.json'), { name: 'release-scenario', version: '0.0.0', private: true })
+}
+
+// 作業ツリーにあるリリースの処理のファイルを、一時ディレクトリの git のリポジトリに写してコミットする
+export function createRepository(world: World, plugins: readonly Plugin[], versions: Readonly<Partial<Record<Plugin, string>>> = {}): void {
   const state = stateOf(world)
   state.repository = path.join(state.root, 'repository')
-  state.ghDirectory = path.join(state.root, 'gh')
-  mkdirSync(path.join(state.ghDirectory, 'assets'), { recursive: true })
-  writeFileSync(path.join(state.ghDirectory, 'calls.log'), '')
-  for (const file of PLUGIN_FILES) cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true })
-  const binDirectory = path.join(state.root, 'bin')
-  mkdirSync(binDirectory)
-  const commands = new Map([['gh', GH_TEST_DOUBLE], ['npm', NPM_WRAPPER]])
-  for (const [name, script] of commands) {
-    writeFileSync(path.join(binDirectory, name), script)
-    chmodSync(path.join(binDirectory, name), 0o755)
+  const sources = plugins.map(plugin => sourceOf(plugin))
+  const paths = [...COMMON_FILES, ...PLUGINS.flatMap(plugin => sourceOf(plugin).tracked.map(tracked => `${tracked}/project.json`)), ...sources.flatMap(source => source.tracked)]
+  const listed = execFileSync('git', ['-C', REPO_ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths], { env: baseEnvironment(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const files = [...new Set(listed.split('\0'))].filter(file => file !== '' && existsSync(path.join(REPO_ROOT, file)))
+  for (const file of files) {
+    mkdirSync(path.dirname(path.join(state.repository, file)), { recursive: true })
+    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true, verbatimSymlinks: true })
   }
-  if (version !== undefined) {
-    const manifestPath = path.join(state.repository, TOOLS_PATH, '.claude-plugin/plugin.json')
-    writeFileSync(manifestPath, `${JSON.stringify({ ...readJson(manifestPath), version }, undefined, 2)}\n`)
+  for (const source of sources) {
+    for (const directory of source.built) {
+      if (!existsSync(path.join(REPO_ROOT, directory))) throw new Error(`${directory} が無い。先に ${source.build} を実行する`)
+      cpSync(path.join(REPO_ROOT, directory), path.join(state.repository, directory), { recursive: true })
+    }
+  }
+  rmSync(path.join(state.repository, '.nx'), { recursive: true, force: true })
+  // nx release がバージョンの更新の後に実行する、@eval の実行の記録の整理。記録は写していないので、削除が無いと応答する
+  mkdirSync(path.join(state.repository, 'libs/scenario-runs/bin'), { recursive: true })
+  writeFileSync(path.join(state.repository, 'libs/scenario-runs/bin/scenario-runs.mjs'), 'console.log(JSON.stringify({ deleted: [] }))\n')
+  reduceProjects(state.repository, files, plugins)
+  for (const plugin of plugins) {
+    const version = new Map(Object.entries(versions)).get(plugin)
+    if (version !== undefined) setPluginVersion(world, plugin, version)
   }
   execFileSync('git', ['init', '--quiet', '--initial-branch=main', state.repository], { env: baseEnvironment() })
   git(world, 'remote', 'add', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
+  // 脆弱性の確認は、リリースのコミットの親で実行される
+  git(world, 'commit', '--quiet', '--allow-empty', '--message', 'リリースの前')
   git(world, 'add', '--all', '--force')
   git(world, 'commit', '--quiet', '--message', 'リリースの対象')
-}
-
-export function pluginVersion(world: World): string {
-  const manifest = readJson(path.join(stateOf(world).repository, TOOLS_PATH, '.claude-plugin/plugin.json'))
-  return String(manifest['version'])
+  // nx と、pnpm-workspace.yaml を読む yaml の解決元。コミットの後に置く
+  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(state.repository, 'node_modules'))
 }
 
 // Scenario の間で共有する npm のキャッシュ。同じ依存の tarball の情報を、Scenario ごとに取得し直さない
@@ -186,27 +307,49 @@ export function sharedNpmCache(): string {
   return path.join(tmpdir(), 'ci-features-npm-cache')
 }
 
-// When の doc string のコマンドの行を、リポジトリのルートで実行する
-export function runCommandLine(world: World, commandLine: string): CommandResult {
-  const [command, ...arguments_] = commandLine.trim().split(/\s+/)
-  if (command === undefined || command === '') throw new Error('doc string にコマンドの行が無い')
+export function commandEnvironment(world: World): NodeJS.ProcessEnv {
   const state = stateOf(world)
-  const binDirectory = path.join(state.root, 'bin')
   const environment = baseEnvironment()
-  const result = spawnSync(command, arguments_, {
-    cwd: state.repository,
-    encoding: 'utf8',
-    env: {
-      ...environment,
-      PATH: `${binDirectory}${path.delimiter}${environment['PATH'] ?? ''}`,
-      REAL_NPM: findCommand('npm'),
-      NPM_SHARED_CACHE: sharedNpmCache(),
-      GH_TEST_DOUBLE_DIR: state.ghDirectory,
-      GH_TEST_DOUBLE_NO_RELEASE: state.isReleaseMissing ? '1' : '',
-    },
+  return {
+    ...environment,
+    PATH: `${path.join(state.root, 'bin')}${path.delimiter}${environment['PATH'] ?? ''}`,
+    REAL_NPM: findCommand('npm'),
+    NPM_SHARED_CACHE: sharedNpmCache(),
+    NPM_TEST_DOUBLE_DIR: state.npmDirectory,
+    GH_TEST_DOUBLE_DIR: state.ghDirectory,
+    GH_TEST_DOUBLE_NO_RELEASE: state.isReleaseMissing ? '1' : '',
+    BUILT_ESLINT_DIR: path.join(REPO_ROOT, SLIDEV_ESLINT),
+    NX_DAEMON: 'false',
+  }
+}
+
+// シェルの手順をファイルに保存して実行する。レジストリのテストダブルがこのプロセスで応答するので、終了を待つ間もイベントループを止めない
+export async function runShell(world: World, script: string, cwd: string, environment: Readonly<Record<string, string>> = {}, options: readonly string[] = []): Promise<CommandResult> {
+  const state = stateOf(world)
+  const file = path.join(mkdtempSync(path.join(state.root, 'command-')), 'command.sh')
+  writeFileSync(file, `${script.trim()}\n`)
+  const child = spawn('bash', [...options, file], { cwd, env: { ...commandEnvironment(world), ...environment }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const chunks: string[] = []
+  const collect = (chunk: string): void => {
+    chunks.push(chunk)
+  }
+  child.stdout.setEncoding('utf8').on('data', collect)
+  child.stderr.setEncoding('utf8').on('data', collect)
+  const status = await new Promise<number>((resolve, reject) => {
+    child.on('error', reject)
+    child.on('close', (code) => {
+      resolve(code ?? -1)
+    })
   })
-  if (result.error !== undefined) throw result.error
-  return { status: result.status ?? -1, output: `${result.stdout}${result.stderr}` }
+  return { status, output: chunks.join('') }
+}
+
+// When の doc string のコマンドの行を、一時ディレクトリのリポジトリのルートで実行し、結果を保存する
+export async function runCommandLine(world: World, commandLine: string, environment: Readonly<Record<string, string>> = {}): Promise<CommandResult> {
+  const result = await runShell(world, commandLine, stateOf(world).repository, environment)
+  stateOf(world).result = result
+  world.attach(result.output, 'text/plain')
+  return result
 }
 
 export function ghCalls(world: World): readonly string[] {
@@ -215,4 +358,23 @@ export function ghCalls(world: World): readonly string[] {
 
 export function assetPath(world: World, name: string): string {
   return path.join(stateOf(world).ghDirectory, 'assets', name)
+}
+
+export function auditRecordPath(world: World, plugin: string): string {
+  return path.join(stateOf(world).repository, '.nx/release-audit', `${plugin}-audit.json`)
+}
+
+// 脆弱性の確認が、指紋の依存に high 以上の脆弱性が無いと記録した状態にする。指紋は、確認を省略した記録で dry-run を実行して求める
+export async function recordPassedAudit(world: World, plugin: string, head: string): Promise<void> {
+  const state = stateOf(world)
+  const recordPath = auditRecordPath(world, plugin)
+  execFileSync('node', [path.join(REPO_ROOT, 'libs/ci/bin/audit-record.mjs'), 'write', recordPath, 'skipped', head], { env: baseEnvironment() })
+  const resolved = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh --dry-run --skip-build`, state.repository)
+  const fingerprint = /^==> 配布ツリーの指紋: ([0-9a-f]{64})$/m.exec(resolved.output)?.[1]
+  if (fingerprint === undefined) throw new Error(`依存の指紋が表示されない\n${resolved.output}`)
+  state.auditedFingerprint = fingerprint
+  const section = { fingerprint, total: 1, vulnerabilities: { critical: 0, high: 0, moderate: 0, low: 0, info: 0 }, excepted: [] }
+  // 永続層を持つプラグインの記録は、永続層の結果も持つ
+  const runtime = existsSync(path.join(REPO_ROOT, 'plugins', plugin, 'cli/bin/runtime-manifest.mjs')) ? { runtime: section } : {}
+  writeJson(recordPath, { head, registry: 'https://registry.npmjs.org/', createdAt: new Date().toISOString(), dist: section, ...runtime })
 }

@@ -16,7 +16,7 @@ ESLINT_PKGS="_shared slidev-pages-lint text-constraints validate-references"
 DECK_LINT_SOURCE="$PECOTV_ROOT/assets/slidev/deck-lint.env.config.js"
 TEXT_RULES_DIST="$REPO_ROOT/libs/text-rules/dist"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-FINGERPRINT="$RELEASE_DIR/dist-fingerprint.mjs"
+FINGERPRINT="$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs"
 # 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
 generated_tool_names() {
     node -e "
@@ -26,8 +26,8 @@ process.stdout.write(process.argv[2] === 'json' ? JSON.stringify(names) : names.
 " "$PECOTV_ROOT/interface/generated.json" "$1"
 }
 
-# PECOTV_AUDIT_RECORD の渡し忘れで本体の記録に触れていないことを、teardown_file で由来の印だけを見て確かめる。
-REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecotv-audit.json"
+# PECOT_AUDIT_RECORD の渡し忘れで本体の記録に触れていないことを、teardown_file で由来の印だけを見て確かめる。
+REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecot-visual-audit.json"
 # 本テストが書く記録に載せる由来の印。実監査の registry と決して一致しない値（RFC 2606 の .invalid）。
 TEST_REGISTRY="http://pecotv-release-test.invalid/"
 # 指紋の突合より前に止まるケース（存在・skipped・HEAD・severity）で使う置き場所。
@@ -77,7 +77,7 @@ setup_file() {
     done
 
     # 既定の置き場。@test は setup で自分の置き場に向け直す。置かないと publish が本体の記録を読む。
-    export PECOTV_AUDIT_RECORD="$SF/audit-record.json" GH_CALLS="$SF/gh-calls.txt" GH_UPLOAD_COPY="$SF/uploaded.tgz"
+    export PECOT_AUDIT_RECORD="$SF/audit-record.json" GH_CALLS="$SF/gh-calls.txt" GH_UPLOAD_COPY="$SF/uploaded.tgz"
     REPO_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
     PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_ROOT/.claude-plugin/plugin.json').version)")"
     TEST_VERSION="0.0.0-test$$"
@@ -148,7 +148,7 @@ process.stdout.write(readDefaultCatalog(require('node:fs').readFileSync(process.
 setup() {
     bats_load_library pecot-bats
     T="$BATS_TEST_TMPDIR"
-    export PECOTV_AUDIT_RECORD="$T/audit-record.json" GH_CALLS="$T/gh-calls.txt" GH_UPLOAD_COPY="$T/uploaded.tgz"
+    export PECOT_AUDIT_RECORD="$T/audit-record.json" GH_CALLS="$T/gh-calls.txt" GH_UPLOAD_COPY="$T/uploaded.tgz"
     : > "$GH_CALLS"
 }
 
@@ -171,7 +171,7 @@ process.stdout.write(typeof registry === "string" ? registry : "")
 ' "$1" 2> /dev/null
 }
 
-# 監査 pass の記録を PECOTV_AUDIT_RECORD に書く。引数は dist の指紋・監査時 HEAD・dist の high・runtime の high（省略で 0）。
+# 監査 pass の記録を PECOT_AUDIT_RECORD に書く。引数は dist の指紋・監査時 HEAD・dist の high・runtime の high（省略で 0）。
 # 書き手と独立に記録の契約を言い直すため、audit-record.mjs を呼ばず JSON を手組みする (#1071)。
 write_audit_record() {
     node -e '
@@ -197,7 +197,7 @@ fs.writeFileSync(
     2
   ) + "\n"
 )
-' "$PECOTV_AUDIT_RECORD" "$1" "$2" "$3" "$TEST_REGISTRY" "${4:-0}"
+' "$PECOT_AUDIT_RECORD" "$1" "$2" "$3" "$TEST_REGISTRY" "${4:-0}"
 }
 # 旧形式（runtime セクションを持たない）の記録。readAuditRecord は 2 セクションを必須とするので INVALID になる (#1071 F-04)。
 write_legacy_audit_record() {
@@ -222,7 +222,7 @@ fs.writeFileSync(
     2
   ) + "\n"
 )
-' "$PECOTV_AUDIT_RECORD" "$1" "$2" "$3" "$TEST_REGISTRY"
+' "$PECOT_AUDIT_RECORD" "$1" "$2" "$3" "$TEST_REGISTRY"
 }
 # 監査スキップ（pecot-visual 非対象リリース）の記録。
 write_skipped_audit_record() {
@@ -233,7 +233,7 @@ fs.writeFileSync(
   out,
   JSON.stringify({ skipped: true, head, createdAt: new Date().toISOString() }, null, 2) + "\n"
 )
-' "$PECOTV_AUDIT_RECORD" "$1"
+' "$PECOT_AUDIT_RECORD" "$1"
 }
 # publish が出力した配布ツリーの指紋。突合の期待結果は外から持ち込まず、常に実行結果から取る。
 fingerprint_from_log() {
@@ -257,59 +257,6 @@ eslint_source_fingerprint() {
         dirs+=("$pkg/dist")
     done
     (cd "$ESLINT_SOURCE" && find "${dirs[@]}" -type f -exec cksum {} + 2> /dev/null | sort)
-}
-
-# 配布ツリーに npx が作る node_modules を symlink で再現する。複数版があれば npm と同じく宣言の範囲を満たす実体を選ぶ。
-# 範囲の判定は、固定 pin が完全一致で、caret が先頭の非ゼロ桁までを固定する。実体の見つからない依存名をカンマ区切りで返す。
-link_dist_node_modules() {
-    node -e "
-const fs = require('node:fs'), path = require('node:path')
-const [dist, ...bases] = process.argv.slice(1)
-const parseVersion = (text) => text.replace(/^[^0-9]*/, '').split('.').slice(0, 3).map(Number)
-const satisfiesRange = (range, version) => {
-  const want = parseVersion(range), have = parseVersion(version)
-  if (want.length < 3 || have.length < 3 || [...want, ...have].some(Number.isNaN)) return true
-  if (!range.trim().startsWith('^')) return want.every((n, i) => n === have[i])
-  const pivot = want.findIndex((n) => n !== 0)
-  const fixed = pivot === -1 ? 2 : pivot
-  for (let i = 0; i <= fixed; i += 1) if (have[i] !== want[i]) return false
-  for (let i = fixed + 1; i < 3; i += 1) {
-    if (have[i] > want[i]) return true
-    if (have[i] < want[i]) return false
-  }
-  return true
-}
-const rootOf = (spec, range) => {
-  let fallback = null
-  for (const base of bases) {
-    let dir = path.resolve(base)
-    for (;;) {
-      const candidate = path.join(dir, 'node_modules', spec)
-      const manifest = path.join(candidate, 'package.json')
-      if (fs.existsSync(manifest)) {
-        const real = fs.realpathSync(candidate)
-        const version = JSON.parse(fs.readFileSync(manifest, 'utf8')).version
-        if (typeof version === 'string' && satisfiesRange(range, version)) return real
-        fallback ??= real
-      }
-      const up = path.dirname(dir)
-      if (up === dir) break
-      dir = up
-    }
-  }
-  return fallback
-}
-const missing = []
-const dependencies = JSON.parse(fs.readFileSync(path.join(dist, 'package.json'), 'utf8')).dependencies
-for (const [spec, range] of Object.entries(dependencies)) {
-  const root = rootOf(spec, range)
-  if (root === null) { missing.push(spec); continue }
-  const link = path.join(dist, 'node_modules', spec)
-  fs.mkdirSync(path.dirname(link), { recursive: true })
-  fs.symlinkSync(root, link)
-}
-process.stdout.write(missing.join(','))
-" "$DIST" "$RUNTIME_SOURCE" "$PECOTV_ROOT/cli"
 }
 
 # Slidev のプロジェクト（$1）をテーマ参照の形にし、固定のテーマを node_modules へ symlink する（配布ツリーはテーマを持たない）。
@@ -480,20 +427,19 @@ make_test_repo() {
         plugins/pecot-visual/cli/src/self-exec.mjs \
         plugins/pecot-visual/cli/bin \
         plugins/pecot-visual/cli/docs \
-        plugins/pecot-visual/cli/src/audit-exceptions.json \
-        plugins/pecot-visual/cli/src/audit-canary \
         libs/text-rules/package.json \
         LICENSE \
         pnpm-workspace.yaml \
         | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
     # ls-files は未追跡ファイルを落とすので、追加直後のスクリプトも入るよう cli/bin・cli/docs と cli/src の監査のデータは作業ツリーから上書きする。
-    rm -rf "$TEST_PECOTV/cli/bin" "$TEST_PECOTV/cli/docs" "$TEST_PECOTV/cli/src/audit-canary"
+    rm -rf "$TEST_PECOTV/cli/bin" "$TEST_PECOTV/cli/docs"
     cp -a "$PECOTV_ROOT/cli/bin" "$PECOTV_ROOT/cli/docs" "$TEST_PECOTV/cli/"
-    cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$PECOTV_ROOT/cli/src/audit-exceptions.json" "$PECOTV_ROOT/cli/src/audit-canary" "$TEST_PECOTV/cli/src/"
+    cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$TEST_PECOTV/cli/src/"
     # 共通スクリプト（pack から gh まで）と runtime の manifest も同じ理由で作業ツリーから置く。
     mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
     cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$TEST_REPO/libs/ci/src/"
+    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$TEST_REPO/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$TEST_REPO/libs/ci/src/"
     rm -rf "$TEST_PECOTV/assets/slidev/runtime"
     mkdir -p "$TEST_PECOTV/assets/slidev"
     cp -a "$RUNTIME_SOURCE" "$TEST_PECOTV/assets/slidev/runtime"
@@ -629,7 +575,7 @@ SMOKE
 
 # 1-2・1-3 の dry-run で $DIST を作り、5 の node_modules と 8 の smoke まで進める。配布ツリーを作れなければ 1 で終わる。
 run_dryrun_chain() {
-    export PECOTV_AUDIT_RECORD="$SF/record-dryrun.json" GH_CALLS="$SF/gh-calls-dryrun.txt"
+    export PECOT_AUDIT_RECORD="$SF/record-dryrun.json" GH_CALLS="$SF/gh-calls-dryrun.txt"
     : > "$GH_CALLS"
     write_skipped_audit_record "$REPO_HEAD"
     if ! bash "$PUBLISH" --dry-run --skip-build --out-dir="$SF/dist-skipped" > "$SF/dryrun-skipped.log" 2>&1; then
@@ -643,7 +589,6 @@ run_dryrun_chain() {
         cat "$SF/dryrun.log" >&2
         return 1
     fi
-    link_dist_node_modules > "$SF/missing-links.txt" 2> "$SF/missing-links.err" || echo "LINK_ERROR" >> "$SF/missing-links.txt"
     # drawio_export は PECOTV_FORCE_SVG_FAIL=1 で embed への到達だけを落とす。アイコンを解決できれば export-failed、できなければ icon-unresolved になる。
     write_requests "$SF/smoke-requests.json" \
         tools/list '{}' \
@@ -663,7 +608,7 @@ run_dryrun_chain() {
 # 9-3 の指紋の不一致で止まる本実行と、その指紋で記録を作り直した 9-4 の本実行。終了コードはファイルに残す。
 run_publish_chain() {
     local rc=0
-    export PECOTV_AUDIT_RECORD="$SF/record-publish.json" GH_CALLS="$SF/gh-calls-mismatch.txt"
+    export PECOT_AUDIT_RECORD="$SF/record-publish.json" GH_CALLS="$SF/gh-calls-mismatch.txt"
     : > "$GH_CALLS"
     write_audit_record "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" "$TEST_HEAD" 0
     publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
@@ -695,16 +640,17 @@ run_publish_chain() {
 }
 
 @test "監査スキップの記録では、dry-run が突合を省略して配布ツリーの指紋を出力する" {
-    explains "監査スキップの記録で \`--dry-run\` を実行するテストです。突合を省略して正常終了し、生成した shrinkwrap と同じ 64 桁の指紋を出力することを確認します。"
+    explains "監査スキップの記録で \`--dry-run\` を実行するテストです。突合を省略して正常終了し、64 桁の指紋を出力して、依存を配布ツリーに同梱することを確認します。"
     given_step "監査をスキップした監査記録がある"
     when_step "dry-run を実行する"
     run read_output "$SF/dryrun-skipped.log"
-    then_step "突合を省略したと示し、配布ツリーの shrinkwrap と同じ 64 桁の指紋を出力している"
+    then_step "突合を省略したと示し、64 桁の指紋を出力して、依存を配布ツリーに同梱している"
     assert_success
     assert_output --partial "突合を省略"
     assert_regex "$DIST_FP" '^[0-9a-f]{64}$'
-    attach_file "$SF/dist-skipped/npm-shrinkwrap.json"
-    assert_equal "$DIST_FP" "$(node "$FINGERPRINT" "$SF/dist-skipped/npm-shrinkwrap.json" 2> /dev/null || echo __NO_SHRINKWRAP__)"
+    assert_regex "$DIST_FP" '^[0-9a-f]{64}$'
+    assert [ -f "$SF/dist-skipped/node_modules/zod/package.json" ]
+    assert [ ! -e "$SF/dist-skipped/package-lock.json" ]
 }
 
 @test "監査記録の指紋が一致すると、dry-run が突合を通り、同じ指紋の配布ツリーを構築する" {
@@ -749,7 +695,7 @@ run_publish_chain() {
     assert_line "==> tgz: pecot-visual-mcp-$PLUGIN_VERSION.tgz"
     assert_line "    LICENSE"
     assert_line "    cli/dist/main.js"
-    assert_equal "$(grep -c '^    .*\.map$' "$log" | tr -d ' ')" 0
+    assert_equal "$(grep -v '^    node_modules/' "$log" | grep -c '^    .*\.map$' | tr -d ' ')" 0
     # 証明書の同梱を見る。extra-ca-certs.js や certificate.svg のような、実装と icon の名前は対象外。
     assert_equal "$(grep -E '^    (.*/)?certs?/|^    .*\.(pem|crt|cer)$' "$log" | tr -d ' ' | tr '\n' ' ')" ""
     # -R は origin の URL から求める。
@@ -855,13 +801,12 @@ FAKE_PNPM_FAIL
 
 # --- 2. 生成 package.json ---
 
-@test "生成する package.json が公開名・版・依存を宣言し、shrinkwrap と plugin.json が実版で揃う" {
-    explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、shrinkwrap と \`plugin.json\` が実版で揃うことを確認します。"
+@test "生成する package.json が公開名・版・依存を宣言して依存を同梱し、plugin.json が実版で揃う" {
+    explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、依存の同梱を宣言して、\`plugin.json\` が実版で揃うことを確認します。"
     given_step "指紋の一致する監査記録がある"
     local manifest="$DIST/package.json" dist_deps dep
     when_step "dry-run で配布ツリーを構築する"
     attach_file "$manifest"
-    attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
     read_manifest() {
         node -e "
@@ -877,7 +822,7 @@ else if (q === 'hasDevEngines') process.stdout.write(String('devEngines' in m))
 else if (q === 'deps') process.stdout.write(Object.keys(m.dependencies).sort().join(','))
 " "$manifest" "$1"
     }
-    then_step "公開名・版・bin・依存がソースの宣言と一致し、shrinkwrap と plugin.json が実版で揃う"
+    then_step "公開名・版・bin・依存がソースの宣言と一致し、依存の同梱を宣言して、plugin.json が実版で揃う"
     assert_equal "$(read_manifest version)" "$PLUGIN_VERSION"
     assert_equal "$(read_manifest name)" "@pecot/visual-mcp"
     assert_equal "$(read_manifest bin)" '{"pecot-visual-mcp":"cli/dist/main.js"}'
@@ -922,7 +867,7 @@ const dist = require('$manifest').dependencies
 process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] !== slidev[name]).join(','))
 ")" ""
     [ -f "$DIST/assets/slidev/package.json" ] || fail "assets/slidev/package.json が配布ツリーに無い"
-    assert_equal "$(node -e "process.stdout.write(String(require('$DIST/npm-shrinkwrap.json').lockfileVersion))" 2> /dev/null)" 3
+    assert_equal "$(node -e "process.stdout.write(String(require('$DIST/package.json').bundleDependencies))" 2> /dev/null)" "true"
     assert_equal "$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)" "$PLUGIN_VERSION"
 }
 
@@ -952,7 +897,7 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
     local pkg runtime_diff dist_vite
     when_step "dry-run で配布ツリーを構築する"
     then_step "eslint プラグインの dist と icon カタログと runtime の manifest を同梱し、不要なファイルを含まない"
-    assert_equal "$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')" 0
+    assert_equal "$(find "$DIST" -path "$DIST/node_modules" -prune -o -name '.gitignore' -print | wc -l | tr -d ' ')" 0
     for pkg in $ESLINT_PKGS; do
         [ -f "$DIST_ESLINT/$pkg/dist/index.js" ] \
             || fail "eslint プラグイン $pkg の dist が配布ツリーに無い（.gitignore の dist/ に落とされた疑い）"
@@ -978,7 +923,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     # pecot は証明書を同梱しない。プロキシの CA は利用者が NODE_EXTRA_CA_CERTS で渡す（8-3 で受け渡しを見る）。
     [ ! -e "$DIST/assets/certs" ] || fail "配布ツリーに assets/certs が入っている"
     # npm の配布物にソースマップを入れない（spec 018 US4）。
-    assert_equal "$(find "$DIST" -name '*.map' -type f | head -n 3)" ""
+    assert_equal "$(find "$DIST" -path "$DIST/node_modules" -prune -o -name '*.map' -type f -print | head -n 3)" ""
     [ -f "$DIST/assets/drawio-icons/LICENSE" ] || fail "assets/drawio-icons/LICENSE が配布ツリーに無い"
     [ -f "$DIST/assets/slidev/THEME.md" ] || fail "assets/slidev/THEME.md が配布ツリーに無い"
 }
@@ -995,7 +940,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
         grep -rlE --include='*.js' --include='*.mjs' "$2" "$1" 2> /dev/null | wc -l | tr -d ' '
     }
     count_file_deps() {
-        find "$1" -name 'package.json' -print0 | xargs -0 grep -l '"file:' 2> /dev/null | wc -l | tr -d ' '
+        find "$1" -path "$1/node_modules" -prune -o -name 'package.json' -print0 | xargs -0 grep -l '"file:' 2> /dev/null | wc -l | tr -d ' '
     }
     when_step "dry-run で配布ツリーを構築する"
     then_step "bare import が残らず、同梱の text-rules を相対パスで読み込む"
@@ -1021,14 +966,20 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 # --- 5. 配布ツリーの node_modules を用意する ---
 
-@test "配布 package.json の依存が、すべてローカルの実体に解決できる" {
-    explains "配布ツリーの \`node_modules\` を symlink で再現するテストです。配布 \`package.json\` のすべての依存に、ローカルの実体が見つかることを確認します。"
+@test "配布 package.json の依存を、すべて配布ツリーの node_modules に同梱する" {
+    explains "配布ツリーの \`node_modules\` のテストです。配布 \`package.json\` が \`bundleDependencies\` を宣言し、すべての依存の実体が \`node_modules\` にあることを確認します。"
     given_step "dry-run で構築した配布ツリーがある"
-    when_step "配布ツリーの node_modules を symlink で再現する"
-    run read_output "$SF/missing-links.txt"
-    then_step "すべての依存にローカルの実体が見つかり、欠けが無い"
+    when_step "配布 package.json の依存ごとに、node_modules の実体を調べる"
+    attach_file "$DIST/package.json"
+    run node -e "
+const fs = require('node:fs'), path = require('node:path')
+const manifest = JSON.parse(fs.readFileSync(path.join(process.argv[1], 'package.json'), 'utf8'))
+const missing = Object.keys(manifest.dependencies).filter((name) => !fs.existsSync(path.join(process.argv[1], 'node_modules', name, 'package.json')))
+process.stdout.write(String(manifest.bundleDependencies) + ' ' + missing.join(','))
+" "$DIST"
+    then_step "bundleDependencies を宣言し、欠けた依存が無い"
     assert_success
-    assert_output ""
+    assert_output "true "
 }
 
 # --- 6. lint 結果がプラグイン側の実行と一致する ---
@@ -1057,7 +1008,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     given_step "指紋の一致する監査記録がある"
     when_step "dry-run で配布ツリーを構築する"
     then_step "SKILL.md と cli の TypeScript ソースと eslint プラグインの tests を含まない"
-    assert_equal "$(find "$DIST" -name 'SKILL.md' | wc -l | tr -d ' ')" 0
+    assert_equal "$(find "$DIST" -path "$DIST/node_modules" -prune -o -name 'SKILL.md' -print | wc -l | tr -d ' ')" 0
     assert_equal "$(find "$DIST/cli" -maxdepth 1 -name 'src' | wc -l | tr -d ' ')" 0
     # eslint プラグインの tests/ は skills/ を逆参照するテストを含み、配布ツリーでは必ず落ちる。
     assert_equal "$(find "$DIST_ESLINT" -type d -name 'tests' | wc -l | tr -d ' ')" 0
@@ -1229,7 +1180,7 @@ STUB_NPM
     reject_record "監査記録がありません" "$T/dist-rec-none"
     write_skipped_audit_record "$TEST_HEAD"
     reject_record "監査がスキップされたリリース" "$T/dist-rec-skipped"
-    printf 'not json' > "$PECOTV_AUDIT_RECORD"
+    printf 'not json' > "$PECOT_AUDIT_RECORD"
     reject_record "監査記録を読めません" "$T/dist-rec-broken"
     write_legacy_audit_record "$DUMMY_FP" "$TEST_HEAD" 0
     reject_record "監査記録を読めません" "$T/dist-rec-legacy"
@@ -1253,7 +1204,9 @@ STUB_NPM
     git init --quiet --initial-branch=main "$solo"
     cp -a "$PECOTV_ROOT/cli/bin" "$solo/plugins/pecot-visual/cli/bin"
     cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$solo/plugins/pecot-visual/cli/src/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$solo/libs/ci/src/"
+    mkdir -p "$solo/libs/ci/bin"
+    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$solo/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$solo/libs/ci/src/"
     git -C "$solo" add -A > /dev/null 2>&1
     git -C "$solo" commit --quiet -m "solo fixture" > /dev/null 2>&1
     git -C "$solo" tag "pecot-visual-v$TEST_VERSION" HEAD
@@ -1318,9 +1271,9 @@ STUB_NPM
     assert_equal "$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8')).version)" < "$uploaded_manifest" 2> /dev/null)" "$TEST_VERSION"
     assert_equal "$(tar -xzOf "$tgz" package/LICENSE 2> /dev/null | cksum)" "$(git -C "$TEST_REPO" show HEAD:LICENSE | cksum)"
     assert_equal "$(grep -cx 'package/cli/dist/main.js' "$list" | tr -d ' ')" 1
-    assert_equal "$(grep -cx 'package/npm-shrinkwrap.json' "$list" | tr -d ' ')" 1
+    assert_equal "$(grep -cx 'package/node_modules/zod/package.json' "$list" | tr -d ' ')" 1
     assert_equal "$(grep -cx 'package/assets/slidev/scripts/eslint/_shared/dist/index.js' "$list" | tr -d ' ')" 1
-    assert_equal "$(grep -c '\.map$' "$list" | tr -d ' ')" 0
+    assert_equal "$(grep -v '^package/node_modules/' "$list" | grep -c '\.map$' | tr -d ' ')" 0
     assert_equal "$(grep -E '(^|/)certs?/|\.(pem|crt|cer)$' "$list" | tr '\n' ' ')" ""
 }
 

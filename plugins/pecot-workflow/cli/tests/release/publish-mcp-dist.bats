@@ -8,6 +8,7 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
+. "$REPO_ROOT/libs/ci/tests/audit-record-helper.bash"
 # gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
 TEST_SLUG="acme-labs/example-repo"
 # 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
@@ -93,6 +94,10 @@ STUB_NPM
 
     write_smoke_mjs
     make_test_repo
+    # dry-run は確認を省略した記録で通し、本実行は publish_real が依存の指紋で記録を書く。
+    export PECOT_AUDIT_RECORD="$SF/audit-skipped.json"
+    write_skipped_audit_record_to "$PECOT_AUDIT_RECORD" "$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    resolve_dist_fingerprint "$PUBLISH" "$SF/fingerprint" > "$SF/dist-fingerprint.txt"
 
     # 2 つの流れは互いの gh の記録・構築先を使わないので、同時に動かす。
     local dryrun_pid publish_pid dryrun_rc=0 publish_rc=0
@@ -144,7 +149,8 @@ make_test_repo() {
     # 共通スクリプト（pack から gh まで）も同じ理由で作業ツリーから置く。
     mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
     cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$TEST_REPO/libs/ci/src/"
+    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$TEST_REPO/libs/ci/bin/"
+    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$TEST_REPO/libs/ci/src/"
     # git 管理外の build 生成物は実体を持ち込む。vendor のリンクと lib の package.json も作業ツリーから写す。
     cp -a "$WORKFLOW_ROOT/cli/dist" "$TEST_WORKFLOW/cli/dist"
     cp -a "$WORKFLOW_ROOT/vendor" "$TEST_WORKFLOW/vendor"
@@ -194,7 +200,9 @@ run_publish_chain() {
 
 # 非 dry-run の publish を起動する。opt-in 付きでは拒否されるので外し、npm のテストダブルに永続キャッシュを足させる。
 publish_real() {
-    env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
+    local record
+    record="$(passed_audit_record_for "$2" "$(cat "$SF/dist-fingerprint.txt")")"
+    env -u PECOT_RELEASE_TEST_NPM_CACHE PECOT_AUDIT_RECORD="$record" PATH="$SF/npmbin:$PATH" "$@"
 }
 
 # gh の呼び出しの記録（省略時は GH_STUB_LOG）を読んで添付し、中身を gh_log、行数を gh_count に置く。
@@ -410,7 +418,7 @@ SMOKE
     # dry-run は npm pack まで実行する。tgz の名前と中身の一覧を出力に残す。
     assert_output --partial "tgz: pecot-workflow-mcp-$PLUGIN_VERSION.tgz"
     assert_line "    LICENSE"
-    assert_equal "$(grep -E '^    ' "$log" | grep -E '\.map$|cert' | tr '\n' ' ')" ""
+    assert_equal "$(grep -E '^    ' "$log" | grep -v '^    node_modules/' | grep -E '\.map$|cert' | tr '\n' ' ')" ""
     assert_line --regexp "gh release upload pecot-workflow-v$PLUGIN_VERSION pecot-workflow-mcp-$PLUGIN_VERSION.tgz --clobber -R [^ /]+/[^ /]+\$"
     assert_line --regexp "gh workflow run publish-npm.yml -f tag=pecot-workflow-v$PLUGIN_VERSION --ref pecot-workflow-v$PLUGIN_VERSION -R [^ /]+/[^ /]+\$"
     # dry-run の表示は、タグの版が nx の上げる前の値であることを添える。
@@ -458,13 +466,12 @@ SMOKE
 
 # --- 2. 配布ツリーの中身 ---
 
-@test "生成する package.json が公開名・版・bin・依存を宣言し、shrinkwrap と plugin.json が実版を持つ" {
-    explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、shrinkwrap と \`plugin.json\` が実版を持つことを確認します。"
-    given_step "dry-run で作った配布ツリーに package.json・shrinkwrap・plugin.json がある"
-    local name version bin license repository engines has_dev_engines has_scripts deps lockfile_version plugin_version
-    when_step "3 つのファイルを読む"
+@test "生成する package.json が公開名・版・bin・依存を宣言して依存を同梱し、plugin.json が実版を持つ" {
+    explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、依存を \`node_modules\` に持ち、\`plugin.json\` が実版を持つことを確認します。"
+    given_step "dry-run で作った配布ツリーに package.json・node_modules・plugin.json がある"
+    local name version bin license repository engines has_dev_engines has_scripts deps bundles plugin_version
+    when_step "package.json と plugin.json を読む"
     attach_file "$DIST/package.json"
-    attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
     name="$(read_manifest name)"
     version="$(read_manifest version)"
@@ -475,9 +482,9 @@ SMOKE
     has_dev_engines="$(read_manifest hasDevEngines)"
     has_scripts="$(read_manifest hasScripts)"
     deps="$(read_manifest deps)"
-    lockfile_version="$(node -e "process.stdout.write(String(require('$DIST/npm-shrinkwrap.json').lockfileVersion))" 2> /dev/null)"
+    bundles="$(node -e "process.stdout.write(String(require('$DIST/package.json').bundleDependencies))" 2> /dev/null)"
     plugin_version="$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)"
-    then_step "公開名・版・bin・依存がソースの宣言と同じで、shrinkwrap と plugin.json が実版を持つ"
+    then_step "公開名・版・bin・依存がソースの宣言と同じで、依存を node_modules に持ち、plugin.json が実版を持つ"
     assert_equal "$name" "@pecot/workflow-mcp"
     assert_equal "$version" "$PLUGIN_VERSION"
     assert_equal "$bin" '{"pecot-workflow-mcp":"cli/dist/main.js"}'
@@ -492,7 +499,9 @@ SMOKE
     assert_equal "$deps" "$(cli_dep_set)"
     # サーバは引数を読まないので、引数の解釈の commander は配布物に要らない。
     [[ ",$deps," != *",commander,"* ]] || fail "配布 package.json の dependencies に commander がある"
-    assert_equal "$lockfile_version" 3
+    assert_equal "$bundles" "true"
+    assert [ -f "$DIST/node_modules/zod/package.json" ]
+    assert [ ! -e "$DIST/npm-shrinkwrap.json" ]
     assert_equal "$plugin_version" "$PLUGIN_VERSION"
 }
 
@@ -569,9 +578,9 @@ SCAN_JS
     given_step "dry-run で作った配布ツリーがある"
     local gitignore_count map_count cert_count
     when_step "配布ツリーのファイルを探し、LICENSE を読む"
-    gitignore_count="$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')"
-    map_count="$(find "$DIST" -name '*.map' -type f | wc -l | tr -d ' ')"
-    cert_count="$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')"
+    gitignore_count="$(find "$DIST" -path "$DIST/node_modules" -prune -o -name '.gitignore' -print | wc -l | tr -d ' ')"
+    map_count="$(find "$DIST" -path "$DIST/node_modules" -prune -o -name '*.map' -type f -print | wc -l | tr -d ' ')"
+    cert_count="$(find "$DIST" -path "$DIST/node_modules" -prune -o -iname '*cert*' -print | wc -l | tr -d ' ')"
     run read_output "$DIST/LICENSE"
     then_step ".gitignore・ソースマップ・cert が無く、ルートと同じ LICENSE がある"
     assert_equal "$gitignore_count" 0
@@ -695,14 +704,14 @@ SCAN_JS
     assert_equal "$(gh_line 3)" "workflow run publish-npm.yml -f tag=$TEST_TAG --ref $TEST_TAG -R $TEST_SLUG"
     assert_equal "$uploaded_name" "@pecot/workflow-mcp"
     assert_equal "$uploaded_version" "$TEST_VERSION"
-    for entry in package/package.json package/npm-shrinkwrap.json package/README.md package/LICENSE \
+    for entry in package/package.json package/node_modules/zod/package.json package/README.md package/LICENSE \
         package/.claude-plugin/plugin.json package/cli/dist/main.js package/cli/templates/comment/plan.md; do
         grep -qxF "$entry" "$list" || fail "tgz に $entry が入っていない"
     done
     assert_equal "$(grep '^package/cli/templates/' "$list" | grep -v '/$' | sort)" \
         "$(cd "$WORKFLOW_ROOT/cli/templates" && find . -type f | sed 's|^\./|package/cli/templates/|' | sort)"
-    assert_equal "$(grep -E '\.map$|cert' "$list" | head -3 | tr '\n' ' ')" ""
-    for excluded in package/node_modules/ package/cli/src/ package/cli/tests/ package/.gitignore; do
+    assert_equal "$(grep -v '^package/node_modules/' "$list" | grep -E '\.map$|cert' | head -3 | tr '\n' ' ')" ""
+    for excluded in package/cli/src/ package/cli/tests/ package/.gitignore; do
         if grep -qF "$excluded" "$list"; then
             fail "tgz に $excluded が混入している"
         fi

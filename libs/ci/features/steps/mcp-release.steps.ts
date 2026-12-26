@@ -1,20 +1,25 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { assetPath, createRepository, ghCalls, git, ORIGIN_SLUG, pluginVersion, resultOf, runCommandLine, stateOf, TOOLS_PATH } from './mcp-release-repository.ts'
+import { assetPath, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginVersion, readJson, recordPassedAudit, resultOf, runCommandLine, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import type { Plugin } from './mcp-release-repository.ts'
+import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
 const INDENT = ' '.repeat(4)
-const CHANGED_FILE = `${TOOLS_PATH}/cli/docs/mcp-dist-README.md`
+const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
+const MISMATCHED_FINGERPRINT = 'f'.repeat(64)
+
+const CHANGED_FILE = 'plugins/pecot-tools/cli/docs/mcp-dist-README.md'
 
 function packageName(world: World): string {
-  return `pecot-tools-mcp-${pluginVersion(world)}.tgz`
+  return `pecot-tools-mcp-${pluginVersion(world, 'pecot-tools')}.tgz`
 }
 
 // 出力の「tgz の中身」の見出しの後に、4 個の空白で字下げして並ぶファイルのパス
@@ -36,17 +41,41 @@ function assertNothingPublished(world: World): void {
   assert.deepEqual(calls.filter(call => call.startsWith('release upload') || call.startsWith('workflow run')), [], calls.join('\n'))
 }
 
-Given(/^pecot-tools の版が、([\d.]+) になっている$/, function (this: World, version: string) {
-  createRepository(this, version)
+// nx release のうち、バージョンの更新までを実行する。続く changelog と publish は、GitHub と npm に接続する
+async function runRelease(world: World): Promise<void> {
+  const state = stateOf(world)
+  const result = await runShell(world, 'node_modules/.bin/nx release version --verbose', state.repository, { PECOT_AUDIT_REGISTRY: await useAdvisoryRegistry(world) })
+  state.result = result
+  world.attach(result.output, 'text/plain')
+}
+
+function writeVersionPlan(world: World, plugins: readonly string[]): void {
+  const directory = path.join(stateOf(world).repository, '.nx/version-plans')
+  mkdirSync(directory, { recursive: true })
+  const bumps = plugins.map(plugin => `${plugin}: patch\n`).join('')
+  writeFileSync(path.join(directory, 'release.md'), `---\n${bumps}---\n\nシナリオの version plan。\n`)
+  git(world, 'add', '--force', '.nx/version-plans')
+  git(world, 'commit', '--quiet', '--message', 'version plan')
+}
+
+function assertNotReleased(world: World, plugin: string): void {
+  assert.notEqual(resultOf(world).status, 0, resultOf(world).output)
+  assert.equal(git(world, 'tag', '--list', `${plugin}-v*`).trim(), '')
+  assert.equal(git(world, 'status', '--porcelain', '--', `plugins/${plugin}`).trim(), '')
+  assert.equal(git(world, 'log', '--format=%s', '-1').trim(), 'version plan')
+}
+
+Given(/^(pecot-tools|pecot-workflow|pecot-visual) の(?:版|バージョン)が、([\d.]+) になっている$/, function (this: World, plugin: Plugin, version: string) {
+  createRepository(this, [plugin], { [plugin]: version })
 })
 
 Given(/^pecot-tools の版が ([\d.]+) で、HEAD にタグ `([^`]+)` がない$/, function (this: World, version: string, tag: string) {
-  createRepository(this, version)
+  createRepository(this, ['pecot-tools'], { 'pecot-tools': version })
   assert.equal(git(this, 'tag', '--list', tag).trim(), '')
 })
 
 Given('HEAD に pecot-tools のリリースのタグがない', function (this: World) {
-  createRepository(this, undefined)
+  createRepository(this, ['pecot-tools'])
   assert.equal(git(this, 'tag', '--points-at', 'HEAD').trim(), '')
 })
 
@@ -73,20 +102,49 @@ Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, func
   writeFileSync(assetPath(this, name), state.attachedBefore)
 })
 
-When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/pecot-tools\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, function (this: World, commandLine: string) {
-  const result = runCommandLine(this, commandLine)
-  stateOf(this).result = result
-  this.attach(result.output, 'text/plain')
+// リリースの前の確認は HEAD の親で、開発版の確認は HEAD で実行される
+
+Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が正常終了している$`), async function (this: World, plugin: string, kind: string) {
+  const head = git(this, 'rev-parse', kind === '開発版' ? 'HEAD' : 'HEAD^').trim()
+  await recordPassedAudit(this, plugin, head)
+})
+
+// npm に公開せず、確認の時点の記録の指紋を、今の npm のレジストリで解決した依存の指紋と異なる値に書き換える
+Given('確認の後に、一緒にインストールされるパッケージのバージョンが、npm で更新された', function (this: World) {
+  const recordPath = ['pecot-tools', 'pecot-workflow', 'pecot-visual'].map(plugin => auditRecordPath(this, plugin)).find(file => existsSync(file))
+  assert.ok(recordPath !== undefined)
+  const record = readJson(recordPath)
+  assert.ok(isRecord(record['dist']))
+  writeJson(recordPath, { ...record, dist: { ...record['dist'], fingerprint: MISMATCHED_FINGERPRINT } })
+})
+
+Given(/^main に、(pecot-tools|pecot-workflow|pecot-visual) の(?: |バージョンを patch で更新する )version plan がある$/, function (this: World, plugin: Plugin) {
+  if (stateOf(this).repository === '') createRepository(this, [plugin])
+  writeVersionPlan(this, [plugin])
+})
+
+Given('main に、pecot-tools と pecot-coordinator の version plan がある', function (this: World) {
+  createRepository(this, ['pecot-tools'])
+  writeVersionPlan(this, ['pecot-tools', 'pecot-coordinator'])
+})
+
+When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: World, _plugin: string, commandLine: string) {
+  await runCommandLine(this, commandLine)
+})
+
+When('開発者が、version plan のあるコミットで、`release.yml` を本番で実行する', async function (this: World, input: string) {
+  assert.deepEqual(JSON.parse(input), { 'dry-run': false })
+  await runRelease(this)
 })
 
 Then(/^Release に `([^`]+)` が添付される$/, function (this: World, name: string) {
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
   const upload = ghCalls(this).find(call => call.startsWith('release upload'))
   const [tag, file, ...options] = (upload ?? '').split(' ').slice(2)
-  assert.equal(tag, `pecot-tools-v${pluginVersion(this)}`)
+  assert.equal(tag, `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`)
   assert.ok(file !== undefined && path.isAbsolute(file) && path.basename(file) === name, upload)
   assert.deepEqual(options, ['--clobber', '-R', ORIGIN_SLUG])
-  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8' }).split('\n')
+  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
   assert.ok(files.includes('package/package.json'), files.join('\n'))
 })
 
@@ -115,11 +173,11 @@ Then('npm パッケージのファイル名と、中身のファイルの一覧�
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
   assert.ok(resultOf(this).output.includes(`==> tgz: ${packageName(this)}\n`), resultOf(this).output)
   const files = listedFiles(this)
-  for (const file of ['package.json', 'cli/dist/main.js', 'npm-shrinkwrap.json', 'LICENSE']) assert.ok(files.includes(file), files.join('\n'))
+  for (const file of ['package.json', 'cli/dist/main.js', 'node_modules/zod/package.json', 'LICENSE']) assert.ok(files.includes(file), files.join('\n'))
 })
 
 Then(/^`gh release upload` と `gh workflow run publish-npm\.yml` のコマンドが表示される$/, function (this: World) {
-  const tag = `pecot-tools-v${pluginVersion(this)}`
+  const tag = `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`
   const { output } = resultOf(this)
   assert.ok(output.includes(`    gh release upload ${tag} ${packageName(this)} --clobber -R ${ORIGIN_SLUG}\n`), output)
   assert.ok(output.includes(`    gh workflow run publish-npm.yml -f tag=${tag} --ref ${tag} -R ${ORIGIN_SLUG}\n`), output)
@@ -135,7 +193,7 @@ Then(/^終了コードが (\d+) になり、Release の `([^`]+)` が置き換�
   const { attachedBefore } = stateOf(this)
   assert.ok(attachedBefore !== undefined && existsSync(assetPath(this, name)))
   assert.notDeepEqual(readFileSync(assetPath(this, name)), attachedBefore)
-  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8' }).split('\n')
+  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
   assert.ok(files.includes('package/package.json'), files.join('\n'))
 })
 
@@ -143,5 +201,38 @@ Then(/^中身の一覧に、`cli\/src\/` のファイルと、拡張子が `\.ma
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
   const files = listedFiles(this)
   assert.ok(files.includes('cli/dist/main.js'), files.join('\n'))
-  assert.deepEqual(files.filter(file => file.startsWith('cli/src/') || /\.(?:map|pem)$/.test(file)), [])
+  // 同梱した依存のパッケージは、公開された中身のまま含む
+  const own = files.filter(file => !file.startsWith('node_modules/'))
+  assert.deepEqual(own.filter(file => file.startsWith('cli/src/') || /\.(?:map|pem)$/.test(file)), [])
+})
+
+Then(/^終了コードが (\d+) になり、確認した依存と npm パッケージの依存の不一致が表示される$/, function (this: World, status: string) {
+  assert.equal(resultOf(this).status, Number(status), resultOf(this).output)
+  assert.ok(resultOf(this).output.includes('監査した依存ツリーと配布ツリーが一致しません'), resultOf(this).output)
+})
+
+// 記録の指紋だけが異なることを、npm パッケージの依存の指紋が確認の時点の指紋と同じことで確認する
+Then('比較した npm パッケージの依存が、確認の時点の依存と一致する', function (this: World) {
+  assert.ok(resultOf(this).output.includes(`監査 ${MISMATCHED_FINGERPRINT} / 配布 ${stateOf(this).auditedFingerprint}`), resultOf(this).output)
+})
+
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Then(new RegExp(`^(${PLUGIN.slice(1, -1)}|pecot-coordinator) のリリースのコミットとタグが作成されない$`), function (this: World, plugin: string) {
+  assertNotReleased(this, plugin)
+})
+
+Then('同じ実行でリリースする pecot-coordinator のリリースのコミットとタグも作成されない', function (this: World) {
+  assertNotReleased(this, 'pecot-coordinator')
+})
+
+Then(/^pecot-tools の `plugin\.json` のバージョンが ([\d.]+) になる$/, function (this: World, version: string) {
+  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(pluginVersion(this, 'pecot-tools'), version)
+})
+
+Then(/^pecot-tools の `\.mcp\.json` が `([^`]+)` を指定する$/, function (this: World, specifier: string) {
+  const servers = readJson(path.join(stateOf(this).repository, 'plugins/pecot-tools/.mcp.json'))['mcpServers']
+  assert.ok(isRecord(servers) && isRecord(servers['pecot-tools']))
+  const launched = servers['pecot-tools']['args']
+  assert.ok(Array.isArray(launched) && launched.includes(specifier), JSON.stringify(launched))
 })

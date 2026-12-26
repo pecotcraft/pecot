@@ -913,6 +913,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-visual/cli/src/version.ts",
                 {
+                    "ci:test-features",
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-features",
                 },
@@ -998,7 +999,7 @@ _PECOTV_TEST_LANES = {
             ),
             (
                 "plugins/pecot-visual/cli/src/pnpm-lib.sh",
-                _PECOTV_TEST_LANES | {"pecot-visual:test-features"},
+                _PECOTV_TEST_LANES | {"ci:test-features", "pecot-visual:test-features"},
             ),
             # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
             # bats の版を持つので、bats を動かす pecot-tools・pecot-workflow の test-release も読む。
@@ -1020,6 +1021,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/text-rules/index.ts",
                 {
+                    "ci:test-features",
                     "text-rules:test-lib",
                     "text-rules:test-features",
                     "nx-release:test-lib",
@@ -1035,6 +1037,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/text-rules/package.json",
                 {
+                    "ci:test-features",
                     "text-rules:test-lib",
                     "text-rules:test-features",
                     "nx-release:test-lib",
@@ -1082,6 +1085,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/cli/src/pnpm-lib.sh",
                 {
+                    "ci:test-features",
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
@@ -1095,6 +1099,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/cli/src/main.ts",
                 {
+                    "ci:test-features",
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
@@ -1107,6 +1112,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
+                    "ci:test-features",
                     "workflow-core:test-features",
                     "workflow-core:test-lib",
                     "pecot-actions:test-lib",
@@ -1182,7 +1188,6 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/interface/generated.json",
                 {
-                    "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
                     "interface-spec:test-lib",
@@ -1194,6 +1199,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-workflow/cli/templates/comment/plan.md",
                 {
+                    "ci:test-features",
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-skills",
@@ -1212,7 +1218,7 @@ _PECOTV_TEST_LANES = {
             ),
             (
                 "plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh",
-                {"pecot-workflow:test-release"},
+                {"ci:test-features", "pecot-workflow:test-release"},
             ),
             (
                 "libs/ci/bin/attach-mcp-tgz.sh",
@@ -1324,7 +1330,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("nx.json", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             (".nxignore", _GITHOOKS_GRAPH | _FEATURES | {"ci:test-lib"}),
             # test の test_report_lanes.py は、全部の project.json の target と outputs を読む。
-            ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-lib"}),
+            ("libs/text-rules/project.json", _GITHOOKS_GRAPH | {"ci:test-lib", "ci:test-features"}),
             # test-repo が読む設定。外れると、整合の確認が古い成功を返す。
             (".pre-commit-config.yaml", _HOOK_CHECKS | {"githooks:test-features"}),
             (".textlintignore", _HOOK_CHECKS),
@@ -1334,12 +1340,12 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             (".gitlint", _HOOK_CHECKS),
             (".claude-plugin/marketplace.json", _HOOK_CHECKS),
             (".claude/rules/repo-root-layout.md", _HOOK_CHECKS),
-            ("libs/text-rules/index.ts", _HOOK_CHECKS),
+            ("libs/text-rules/index.ts", _HOOK_CHECKS | {"ci:test-features"}),
             (
                 "libs/ci/bin/run-affected-tests.sh",
                 {"ci:test-lib", "ci:test-features"},
             ),
-            ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
+            ("libs/text-rules/package.json", _GITHOOKS_GRAPH | {"ci:test-features"}),
             # 新しいテストのファイルは tests/test_*.py の glob で test-repo に届く。自分のテストスイートの入力にも載る。
             ("libs/ci/tests/test_ruleset_main.py", _CI_CHECKS),
             (
@@ -1356,7 +1362,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             (
                 "plugins/pecot-visual/assets/slidev/scripts/eslint/2layer/package.json",
-                _GITHOOKS_GRAPH,
+                _GITHOOKS_GRAPH | {"ci:test-features"},
             ),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
@@ -1364,9 +1370,9 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("README.md", set()),
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
-            ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", set()),
+            ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", {"ci:test-features"}),
             ("plugins/pecot-tools/cli/src/main.ts", {"ci:test-features"}),
-            ("libs/workflow-core/src/commands-shared/output.ts", set()),
+            ("libs/workflow-core/src/commands-shared/output.ts", {"ci:test-features"}),
         ]
     ),
 )
