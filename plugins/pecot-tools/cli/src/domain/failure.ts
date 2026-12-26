@@ -1,6 +1,6 @@
 // awscli の失敗理由の種別判定。
 //
-// awscli はエラーを構造化して返さないため、終了コードと stderr の文字列比較が唯一の手段になる。
+// エラーの形式は、利用者の設定（cli_error_format）と awscli の版で変わるため、終了コードと stderr の文字列を比較する。
 // 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。auth-invalid の 4 つは 2.39.4（2026-12-16）で採取した。
 // permission-denied・resource-not-found は、awscli の実採取でなく AWS のエラーのコードを転記した。
 // ECR・RDS の分は botocore 1.45.5 のサービスモデルの error.code、EC2 の分は botocore の ec2 の waiter から写した。
@@ -62,6 +62,16 @@ const THROTTLED_CODES = [
 ]
 
 /**
+アクセスキーが無効なことを示すコード。
+*/
+const INVALID_KEY_CODES = [
+  'InvalidClientTokenId',
+  'UnrecognizedClientException',
+  'InvalidAccessKeyId',
+  'AuthFailure',
+]
+
+/**
 AWS のエラーのコードを、awscli がコードを出力する位置だけで比較する正規表現。
 
 位置は、エラーの形式（cli_error_format）で変わる。順に enhanced と legacy・json・yaml・text・table。
@@ -98,13 +108,9 @@ const STDERR_RULES: readonly StderrRule[] = [
   },
   {
     kind: 'auth-invalid',
-    // 括弧ごと比べ、AuthFailure.ServiceLinkedRoleCreationNotPermitted のような EC2 の権限系のコードを除く。
-    fragments: [
-      '(InvalidClientTokenId)',
-      '(UnrecognizedClientException)',
-      '(InvalidAccessKeyId)',
-      '(AuthFailure)',
-    ],
+    fragments: [],
+    // コードの全体を比較し、AuthFailure.ServiceLinkedRoleCreationNotPermitted のような EC2 の権限系のコードを除く。
+    patterns: errorCodePatterns(INVALID_KEY_CODES),
   },
   {
     kind: 'auth-missing',
