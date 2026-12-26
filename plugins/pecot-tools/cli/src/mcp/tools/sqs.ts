@@ -39,6 +39,8 @@ export function sqsTools(options: Readonly<ToolOptions> = {}): readonly ToolDefi
         queue_url: z.string().describe('Queue URL (starts with https://)'),
         attribute_names: ATTRIBUTE_NAMES_INPUT,
         ...COMMON_INPUT_SHAPE,
+        region: COMMON_INPUT_SHAPE.region
+          .describe('AWS region (e.g. ap-northeast-1). Specify the same region as in queue_url. If omitted, the awscli default resolution applies, which may differ from the region in queue_url'),
       }),
       responseShape: {
         Attributes: z.record(z.string(), z.string()).describe('Map of attribute names to values (SQS GetQueueAttributes response)'),
