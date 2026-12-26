@@ -42,7 +42,7 @@ Phase 1 だけで、サブエージェントとフックに依存しない v-evi
 
 **Constraints**: 標準出力は JSON-RPC だけに使用する。スキルをほかの場所から取得しない（FR-004）
 
-**Scale/Scope**: スキル 3 つ・ツール 2 つの追加・AWS と Azure の図形 約 1,700 個・線画のアイコンの名前 約 2,000 個
+**Scale/Scope**: pecot-visual のすべてのスキル、追加するツール `skill_read` と `drawio_search`、draw.io の AWS と Azure の図形、`assets/drawio-icons/` の線画のアイコン。図形の件数は research.md の R6 に記載する
 
 ## Constitution Check
 

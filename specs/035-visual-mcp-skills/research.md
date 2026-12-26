@@ -66,7 +66,8 @@
   - 2 つのファイルを Node.js で実行し、AWS 960 個・Azure 773 個の図形を style の文字列とともに取り出せることを、draw.io 33.0.9 で確認した。Bedrock と Bedrock AgentCore も含まれる
   - 線画のアイコンも同じツールで検索できるので、名前の一覧のファイルを追加しなくても、プラグインのディレクトリを読めないクライアントで選択できる（FR-007）
   - draw.io のソースコードのライセンスは Apache License 2.0 で、このリポジトリの MIT License のパッケージに、著作権の表示を付けて含められる。
-    アイコンと図形には、Atlassian の製品とマーケットプレイスでの使用を禁止する条件がある。この条件とライセンスの文を `assets/drawio-shapes/LICENSE` に記載する
+    アイコンと図形には、Atlassian の製品とマーケットプレイスでの使用を禁止する条件がある
+    （[draw.io の stencils/LICENSE](https://github.com/jgraph/drawio/blob/v33.0.9/src/main/webapp/stencils/LICENSE)）。この条件とライセンスの文を `assets/drawio-shapes/LICENSE` に記載する
 - **更新の方法**: `cli/bin/generate-drawio-shapes.ts` に draw.io のバージョンを指定して実行する。作成に使用したバージョンを一覧のファイルに記載する
 - **Alternatives considered**:
   - draw.io の公式の MCP サーバーも利用者に追加してもらう案。pecot-visual の MCP サーバーを追加するだけで使用できるという目的に反するため採らない
