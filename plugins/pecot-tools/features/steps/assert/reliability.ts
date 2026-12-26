@@ -7,8 +7,7 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { OUTPUT_LIMIT_BYTES } from '../../../cli/src/infra/awscli.js'
 import { TOOL_TIMEOUT_MS } from '../../../cli/src/mcp/tools/_shared.js'
 import { readPidFile } from '../../../cli/tests/_helpers/fake-aws.js'
-import { REQUEST_TIMEOUT_MS } from './server-process.js'
-import { assertAwscliTerminated, awscliCalls, callLines, callTool, clientOf, fakeOf, installFakeAws, installFakeOutput, lastCallOf, recordAwscliProcess, removeAws, resultOf, serverOf, sessionOf, structuredOf, textsOf, type Session } from './session.js'
+import { assertAwscliTerminated, awscliCalls, callLines, callTool, clientOf, fakeOf, installFakeAws, installFakeOutput, lastCallOf, recordAwscliProcess, removeAws, resultOf, serverOf, sessionOf, startCall, structuredOf, textsOf, type Session } from './session.js'
 
 // 120 秒の代わりに使う制限時間
 const SHORT_TIMEOUT_MS = 1000
@@ -18,21 +17,7 @@ const SELF_EXIT_BUDGET_MS = 2000
 応答しない awscli を待つ呼び出しを始める
 */
 async function startHangingCall(session: Session): Promise<void> {
-  const client = await clientOf(session)
-  const controller = new AbortController()
-  const settled = (async () => {
-    try {
-      return await client.callTool(
-        { name: 'aws_sts_get_caller_identity', arguments: {} },
-        { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS },
-      )
-    }
-    catch (error: unknown) {
-      return error
-    }
-  })()
-  session.running = { controller, settled }
-  await recordAwscliProcess(session, arguments_ => arguments_[0] === 'sts')
+  await startCall(session, 'aws_sts_get_caller_identity', arguments_ => arguments_[0] === 'sts')
 }
 
 async function startPendingLogin(session: Session): Promise<void> {

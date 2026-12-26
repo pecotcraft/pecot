@@ -13,7 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type { AllowlistEntry, FailureKind } from '../../../domain/allowlist.js'
+import { LAMBDA_LIST_FUNCTIONS, type AllowlistEntry, type FailureKind } from '../../../domain/allowlist.js'
 import { OUTPUT_LIMIT_BYTES, resetAwscliProbe } from '../../../infra/awscli.js'
 import { toCallToolResult, type ExecutionResult } from '../../result.js'
 import type { ToolDefinition } from '../../server.js'
@@ -421,6 +421,24 @@ describe('executeAllowlisted', () => {
       thenStepSync('ok が真で、data の値が [redacted] に置き換わる', () => {
         expect(result.ok).toBe(true)
         expect(result.data).toEqual({ AccessKeyId: '[redacted]' })
+      })
+    })
+  })
+
+  it('環境変数の値が資格情報の形で引用符を含むときも、値の全体を伏せ字にする', async () => {
+    await explains('awscli のテストダブルを PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。環境変数の値が `aws_secret_access_key=abc"TAIL` の場合に、資格情報の置き換えより先に環境変数の値を置き換え、`"` より後ろも返さないことを確認します。')
+    // 資格情報の置き換えを先に行うと、JSON の `\"` の `\` まで置き換わり、後ろの部分が残る。
+    await withFixtureDirectory(async (directory) => {
+      givenStepSync('値に引用符がある環境変数を出力する awscli のテストダブルがある', () => {
+        const functions = [{ Environment: { Variables: { CONNECTION: 'aws_secret_access_key=abc"TAIL' } } }]
+        writeFileSync(path.join(directory, 'quoted.stdout'), JSON.stringify({ Functions: functions }))
+        fakeAws.install({ fixture: 'quoted', fixtureDir: directory })
+      })
+
+      const result = await whenStep('関数の一覧のコマンドを実行する', async () => executeAllowlisted(LAMBDA_LIST_FUNCTIONS, {}, CONTEXT))
+
+      thenStepSync('環境変数の値が [redacted] に置き換わる', () => {
+        expect(result.data).toEqual({ Functions: [{ Environment: { Variables: { CONNECTION: '[redacted]' } } }] })
       })
     })
   })

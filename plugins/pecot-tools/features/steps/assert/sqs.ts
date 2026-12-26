@@ -6,7 +6,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { LIMIT_BYTES } from './limits.js'
 import { awscliCalls, callLines, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
-import { startSqsServer } from './sqs-server.js'
+import { startSqsServer, writeMockProfile } from './sqs-server.js'
 
 interface Queue {
   readonly url: string
@@ -67,7 +67,12 @@ Then('結果の structuredContent の `Attributes` が、キューの 2 つの�
   assertAttributes(this, 'All')
 })
 
+const DEFAULT_REGION = 'ap-northeast-1'
 const PREFIX_OPTION = '--queue-name-prefix'
+
+function queueUrl(region: string, name: string): string {
+  return `https://sqs.${region}.amazonaws.com/123456789012/${name}`
+}
 
 function queueUrlsOf(names: string): readonly string[] {
   return names.split('・').map(name => `https://sqs.ap-northeast-1.amazonaws.com/123456789012/${name.replaceAll('`', '')}`)
@@ -152,7 +157,10 @@ Given(/^SQS に、キューが ([\d,]+) 件ある$/, async function (this: Asser
   const urls = numberedQueueUrls('queue-', countOf(count))
   manyQueueUrls.set(this, urls)
   const session = sessionOf(this)
-  if (session.level === '@system-integration') await startSqsServer(session, urls)
+  if (session.level === '@system-integration') {
+    const endpoint = await startSqsServer(session, () => urls)
+    writeMockProfile(session, 'default', { region: DEFAULT_REGION, endpoint })
+  }
   else installPagedOutput(this, urls)
 })
 
@@ -201,4 +209,35 @@ Then('結果の structuredContent の `output` が、キューの URL の一覧�
   const { stdout } = queueUrlsOutput(manyQueueUrls.get(this) ?? [])
   const structured = structuredOf(lastCallOf(sessionOf(this)))
   assert.equal(structured['output'], stdout.slice(0, LIMIT_BYTES))
+})
+
+interface RegionalQueues {
+  readonly endpoint: string
+  readonly urls: ReadonlyMap<string, string>
+}
+
+const regionalQueues = new WeakMap<AssertWorld, RegionalQueues>()
+
+function regionalQueuesOf(world: AssertWorld): RegionalQueues {
+  const found = regionalQueues.get(world)
+  if (found === undefined) throw new Error('Given でリージョンごとのキューを用意していません')
+  return found
+}
+
+Given(/^SQS に、リージョン `([\w-]+)` のキュー `([\w-]+)` と、リージョン `([\w-]+)` のキュー `([\w-]+)` がある$/, async function (this: AssertWorld, first: string, firstName: string, second: string, secondName: string) {
+  const byRegion = new Map([[first, queueUrl(first, firstName)], [second, queueUrl(second, secondName)]])
+  const endpoint = await startSqsServer(sessionOf(this), (region) => {
+    const url = byRegion.get(region)
+    return url === undefined ? [] : [url]
+  })
+  regionalQueues.set(this, { endpoint, urls: new Map([[firstName, queueUrl(first, firstName)], [secondName, queueUrl(second, secondName)]]) })
+})
+
+Given(/^プロファイル `([\w-]+)` の設定のリージョンが、`([\w-]+)` になっている$/, function (this: AssertWorld, profile: string, region: string) {
+  writeMockProfile(sessionOf(this), profile, { region, endpoint: regionalQueuesOf(this).endpoint })
+})
+
+Then(/^結果の `QueueUrls` が、`([\w-]+)` の URL だけになる$/, function (this: AssertWorld, name: string) {
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.deepEqual(structured['QueueUrls'], [regionalQueuesOf(this).urls.get(name)])
 })

@@ -36,6 +36,18 @@ _EXEMPT: dict[str, str] = {
         "libs/ci/features/ の gh のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
+    "NPM_TEST_DOUBLE_DIR": (
+        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "NPM_SHARED_CACHE": (
+        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "REAL_NPM": (
+        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
     "GIT_DOUBLE_RESPONSES": (
         "libs/ci/tests/git_double.py の git のテストダブルが読む。テストが必ず設定して渡す値で、"
         "外の値は結果を左右しない"

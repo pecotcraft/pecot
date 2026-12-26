@@ -54,3 +54,72 @@ Feature: テスト
         pnpm exec nx run pecot-actions:lint-dist
         """
       Then `lint-dist` が成功する
+
+  @req-pecot-actions-test-002
+  Rule: `lint-workflows` は、`actions/workflows/` のワークフローと、pecot-workflow が利用者に配布する写しが同じ場合に成功する。異なる場合は失敗し、異なるファイルの名前と、写しを更新するコマンドを表示する
+
+    @system
+    Scenario: ワークフローを変更して写しを更新していないと、失敗する
+      Given 開発者が `actions/workflows/pecot-review.yml` を変更している
+      And pecot-workflow が利用者に配布する写しの `pecot-review.yml` は、変更の前のまま残っている
+      When 開発者が `pnpm exec nx run pecot-actions:lint-workflows` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-workflows
+        """
+      Then `lint-workflows` が失敗する
+      And `pecot-review.yml` と `pnpm --dir libs/actions run sync-templates --write` が表示される
+
+    @system
+    Scenario: 写しにだけあるファイルが残っていると、失敗する
+      Given pecot-workflow が利用者に配布する写しとして、`actions/workflows/` と対応しない `pecot-old.yml` がある
+      When 開発者が `pnpm exec nx run pecot-actions:lint-workflows` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-workflows
+        """
+      Then `lint-workflows` が失敗する
+      And `pecot-old.yml` が表示される
+
+    @system
+    Scenario: 表示されたコマンドで写しを更新すると、成功する
+      Given 開発者が `actions/workflows/pecot-review.yml` を変更している
+      And 開発者が `pnpm --dir libs/actions run sync-templates --write` を実行している
+      When 開発者が `pnpm exec nx run pecot-actions:lint-workflows` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-workflows
+        """
+      Then `lint-workflows` が成功する
+
+    @system
+    Scenario: 表示されたコマンドを実行すると、写しにだけあるファイルが削除され、成功する
+      Given pecot-workflow が利用者に配布する写しとして、`actions/workflows/` と対応しない `pecot-old.yml` がある
+      And 開発者が `pnpm --dir libs/actions run sync-templates --write` を実行している
+      When 開発者が `pnpm exec nx run pecot-actions:lint-workflows` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-workflows
+        """
+      Then 写しの `pecot-old.yml` が削除されている
+      And `lint-workflows` が成功する
+
+  @req-pecot-actions-test-003
+  Rule: `lint-interface` は、`libs/actions/interface/generated.json` が、`action.yml` から作成し直した結果と同じ場合に成功する。異なる場合は失敗し、`generated.json` を更新するコマンドを表示する
+
+    @system
+    Scenario: `action.yml` の入力の説明を変更して `generated.json` を更新していないと、失敗する
+      Given 開発者が `actions/board-sync/action.yml` の入力 `dry-run` の説明を変更している
+      And `libs/actions/interface/generated.json` は、変更の前のまま残っている
+      When 開発者が `pnpm exec nx run pecot-actions:lint-interface` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-interface
+        """
+      Then `lint-interface` が失敗する
+      And `is stale` と `pnpm --dir libs/actions exec tsx bin/export-interface.ts --write` が表示される
+
+    @system
+    Scenario: 表示されたコマンドで `generated.json` を更新すると、成功する
+      Given 開発者が `actions/board-sync/action.yml` の入力 `dry-run` の説明を変更している
+      And 開発者が `pnpm --dir libs/actions exec tsx bin/export-interface.ts --write` を実行している
+      When 開発者が `pnpm exec nx run pecot-actions:lint-interface` を実行する
+        """
+        pnpm exec nx run pecot-actions:lint-interface
+        """
+      Then `lint-interface` が成功する

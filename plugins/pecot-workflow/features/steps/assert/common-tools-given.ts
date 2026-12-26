@@ -213,6 +213,7 @@ Given('アクティブなプロジェクトの設定ファイルがある', func
 Given('リポジトリに、プロジェクトの設定ファイルが無い', function (this: World) {
   projectDirectory(this)
   stateOf(this).names.set('<ボードの読み取りの結果>', boardReads())
+  stateOf(this).names.set('<projects_get の読み取りの結果>', boardReads()['project'])
 })
 
 Given('アクティブなプロジェクトの設定ファイルの内容が `\\{"host":"github.com"}` になっている', function (this: World) {
@@ -306,6 +307,16 @@ Given('スタックしたブランチ `feat\\/demo\\/12` の `upper.txt` の変�
 Given('remote が `acme\\/demo` の Git リポジトリに、`acme\\/demo` を含むプロジェクトの設定があり、開発ブランチが `main` になっている', function (this: World) {
   const sandbox = sandboxOf(this, 'ghes.example.com')
   writeTree(sandbox.repositoryDirectory, configFiles())
+})
+
+Given('remote が `acme\\/demo` の Git リポジトリに、アクティブなプロジェクトの設定ファイルがあり、ブランチ `feat\\/demo\\/7` にいる', function (this: World) {
+  const sandbox = sandboxOf(this, 'ghes.example.com')
+  const files = configFiles()
+  writeTree(sandbox.repositoryDirectory, files)
+  git(sandbox.repositoryDirectory, ['checkout', '-q', '-b', 'feat/demo/7'], baseEnvironment(sandbox))
+  const state = stateOf(this)
+  state.names.set('<main の先頭の commit>', git(sandbox.repositoryDirectory, ['rev-parse', 'origin/main'], baseEnvironment(sandbox)).trim())
+  state.saved.push(JSON.stringify(files))
 })
 
 Given('そのリポジトリに、開発ブランチの追跡参照 `origin\\/main` が無い', function (this: World) {

@@ -8,10 +8,10 @@ RELEASE_DIR="$(cd "$SCRIPT_DIR/../../bin" && pwd)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd)"
 PECOTV_ROOT="$REPO_ROOT/plugins/pecot-visual"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-AUDIT="$RELEASE_DIR/audit-mcp-dist.sh"
-AUDIT_RECORD_JS="$RELEASE_DIR/audit-record.mjs"
-FIXTURE="$SCRIPT_DIR/fixtures/audit"
-FIXTURE_RUNTIME="$SCRIPT_DIR/fixtures/audit-runtime"
+AUDIT="$REPO_ROOT/libs/ci/bin/audit-mcp-dist.sh"
+AUDIT_RECORD_JS="$REPO_ROOT/libs/ci/bin/audit-record.mjs"
+FIXTURE="$REPO_ROOT/libs/ci/tests/fixtures/audit"
+FIXTURE_RUNTIME="$REPO_ROOT/libs/ci/tests/fixtures/audit-runtime"
 
 setup_file() {
     # git hook から起動されたときの GIT_DIR 等で、被テストスクリプトの `git -C` が呼び出し元リポを巻き込まないよう捨てる。
@@ -94,8 +94,8 @@ setup() {
     PERSISTENT="$TMP/persistent-npm-cache"
     export NPM_STUB_LOG="$TMP/npm-calls.log"
     # publish の監査記録は「スキップ」にして dry-run だけを通す（指紋の突合は本テストの対象外）。
-    export PECOTV_AUDIT_RECORD="$TMP/audit-record.json"
-    node "$AUDIT_RECORD_JS" write "$PECOTV_AUDIT_RECORD" skipped "$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    export PECOT_AUDIT_RECORD="$TMP/audit-record.json"
+    node "$AUDIT_RECORD_JS" write "$PECOT_AUDIT_RECORD" skipped "$(git -C "$REPO_ROOT" rev-parse HEAD)"
 }
 
 # 失敗の補足に使う。$TMP 配下のログの末尾 N 行を 1 行にまとめて返す。
@@ -144,7 +144,7 @@ new_tree() {
     local dir="$TMP/$1"
     mkdir -p "$dir"
     cp "$2/package.fixture.json" "$dir/package.json"
-    cp "$2/npm-shrinkwrap.fixture.json" "$dir/npm-shrinkwrap.json"
+    cp "$2/package-lock.fixture.json" "$dir/package-lock.json"
     echo "$dir"
 }
 
@@ -158,7 +158,7 @@ run_audit() {
     printf -- '---\npecot-visual: patch\n---\n\n監査の npm 設定を固定する。\n' > "$PLANS/1225-audit.md"
     printf '{"exceptions":[]}\n' > "$EXC"
     AUDIT_RC=0
-    env "$@" PATH="$STUB_BIN:$PATH" bash "$AUDIT" \
+    env "$@" PATH="$STUB_BIN:$PATH" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_tree "audit-dist-$label" "$FIXTURE")" \
         --runtime-dist="$(new_tree "audit-runtime-$label" "$FIXTURE_RUNTIME")" \
         --exceptions="$EXC" --plans-dir="$PLANS" --registry="http://registry.invalid/" \

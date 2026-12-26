@@ -16,6 +16,10 @@ export interface ToolCase {
   */
   readonly happyPathIds: readonly string[]
   /**
+  応答のうち、pecot-tools が値を置き換えるので、既定 fixture と異なる最上位の項目。
+  */
+  readonly replacedItems?: Readonly<Record<string, unknown>>
+  /**
   NextToken を nextToken へ転記するツール（許可リストで pagination が max-items のもの）だけが持つ。Rule に合意し直したツールの ids は空。
   */
   readonly pagination?: { readonly ids: readonly string[], readonly fixture?: string }

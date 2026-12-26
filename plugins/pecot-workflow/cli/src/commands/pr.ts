@@ -1,4 +1,5 @@
-// pr_check。create_pull_request・update_pull_request に渡す前の引数が、pecot の決まりに合うかを返す
+// pr_check。create_pull_request・update_pull_request に渡す前の引数を確認する。
+// 確認する項目は、本文が閉じる Issue・スタックしたブランチの base・head の末尾の Issue の番号・push していない変更。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
 import { z } from 'zod'
 
@@ -217,7 +218,6 @@ const PR_CHECK = defineTool({
   description: 'Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
-  openWorld: false,
   input: PR_CHECK_INPUT,
   output: PR_CHECK_OUTPUT,
   run: async (input, io) => {

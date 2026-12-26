@@ -39,6 +39,8 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
 ```
 
+コマンドは `libs/workflow-core` の build した `dist` を読みます。`dist` が無いときは、先に `pnpm --dir libs/workflow-core run build` を実行します。
+
 PR の CI は写しだけを読み、GitHub には取りに行きません。
 
 ## 定期の確かめ

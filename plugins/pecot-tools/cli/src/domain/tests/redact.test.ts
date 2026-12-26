@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
-import { redactSecrets } from '../redact.js'
+import { redactEnvironmentValues, redactSecrets } from '../redact.js'
 
 describe('redactSecrets', () => {
   it('アクセスキー ID は、長期用と一時用のどちらも伏せ字にする', async () => {
@@ -100,6 +100,63 @@ describe('redactSecrets', () => {
     const result = whenStepSync('JSON を伏せ字にする処理へ渡す', () => redactSecrets(json))
     thenStepSync('入力と同じ文字列を返す', () => {
       expect(result).toBe(json)
+    })
+  })
+})
+
+describe('redactEnvironmentValues', () => {
+  it('環境変数の値だけを伏せ字にし、名前とほかの項目は残す', async () => {
+    await explains('Lambda の環境変数の値を伏せ字にする `redactEnvironmentValues` のテストです。空白のある JSON と無い JSON を渡した場合に、`Variables` の中の値だけが `[redacted]` に置き換わることを確認します。')
+    const config = { FunctionName: 'f', Environment: { Variables: { A: 'secret-a', B: '' }, Error: { Message: 'message' } }, Handler: 'h' }
+    const inputs = givenStepSync('環境変数が 2 つある関数の設定を、空白のある JSON と無い JSON にする', () => [
+      JSON.stringify(config, undefined, 4),
+      JSON.stringify(config),
+    ])
+    const results = whenStepSync('環境変数の値を伏せ字にする', () => inputs.map((input): unknown => JSON.parse(redactEnvironmentValues(input))))
+    thenStepSync('環境変数の値だけが [redacted] に置き換わる', () => {
+      const expected = { ...config, Environment: { ...config.Environment, Variables: { A: '[redacted]', B: '[redacted]' } } }
+      expect(results).toEqual([expected, expected])
+    })
+  })
+
+  it('値に引用符、逆斜線、波括弧があっても、値の全体を伏せ字にする', async () => {
+    await explains('Lambda の環境変数の値を伏せ字にする `redactEnvironmentValues` のテストです。値に `"`、`\\`、`}` が含まれる場合に、値の途中で置き換えを終えず、JSON として解析できる結果になることを確認します。')
+    const input = givenStepSync('値に引用符、逆斜線、波括弧がある関数の一覧がある', () => JSON.stringify({
+      Functions: [
+        { Environment: { Variables: { A: 'x"},"y":"TAIL', B: String.raw`end\\` } } },
+        { Environment: { Variables: {} } },
+        { Environment: { Variables: { C: '{"password":"TAIL"}' } } },
+      ],
+    }))
+    const result = whenStepSync('環境変数の値を伏せ字にする', (): unknown => JSON.parse(redactEnvironmentValues(input)))
+    thenStepSync('どの値も [redacted] に置き換わる', () => {
+      expect(result).toEqual({
+        Functions: [
+          { Environment: { Variables: { A: '[redacted]', B: '[redacted]' } } },
+          { Environment: { Variables: {} } },
+          { Environment: { Variables: { C: '[redacted]' } } },
+        ],
+      })
+    })
+  })
+
+  it('値の途中で終わる出力でも、値を残さない', async () => {
+    await explains('Lambda の環境変数の値を伏せ字にする `redactEnvironmentValues` のテストです。awscli の出力は 1 MiB までしか読み込まないので、JSON が途中で終わることがあります。どの位置で終わっても、値の一部が残らないことを確認します。')
+    const value = String.raw`SECRET\"SECRET`
+    const text = givenStepSync('値に引用符がある関数の設定がある', () => JSON.stringify({ Environment: { Variables: { A: value, B: value } } }, undefined, 4))
+    const results = whenStepSync('先頭から 1 文字ずつ長くした文字列の値を伏せ字にする', () =>
+      Array.from({ length: text.length }, (_, end) => redactEnvironmentValues(text.slice(0, end))))
+    thenStepSync('どの結果にも、値の文字が含まれない', () => {
+      expect(results.filter(result => /[CRST]/.test(result))).toEqual([])
+    })
+  })
+
+  it('文字列の値の中にある Variables の形は、置き換えない', async () => {
+    await explains('Lambda の環境変数の値を伏せ字にする `redactEnvironmentValues` のテストです。関数の説明の文が `"Variables": {` を含む場合に、JSON のキーではないので、置き換えないことを確認します。')
+    const input = givenStepSync('説明の文に Variables の形がある関数の設定がある', () => JSON.stringify({ Description: '"Variables": {"A": "b"}' }))
+    const result = whenStepSync('環境変数の値を伏せ字にする', () => redactEnvironmentValues(input))
+    thenStepSync('入力と同じ文字列になる', () => {
+      expect(result).toBe(input)
     })
   })
 })

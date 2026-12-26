@@ -205,6 +205,28 @@ Feature: 外部インタフェース
       Then isError が true で、kind が invalid-input になる
       Then awscli は起動されない
 
+    @component-integration
+    Scenario: aws_ecr_describe_images の image_ids の要素に image_tag と image_digest のどちらも指定しないと、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
+        """
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "image_ids": [{}]}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then 結果の detail が、`image_tag` か `image_digest` の指定が必要なことを示す
+      Then awscli は起動されない
+
+    @component-integration
+    Scenario: aws_ecr_describe_images の registry_id の値が 12 桁の数字でないと、invalid-input になる
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
+        """
+        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "registry_id": "12345"}}
+        """
+      Then isError が true で、kind が invalid-input になる
+      Then 結果の detail が、`registry_id` の書式の違反を示す
+      Then awscli は起動されない
+
   @req-pecot-tools-external-interface-007
   Rule: pecot-tools は、入力の宣言していないキーを無視する
 
@@ -366,6 +388,20 @@ Feature: 外部インタフェース
       Then isError が true で、kind が表の値になり、detail が kind の値を含む
       Then 結果の log に、awscli の標準エラーの出力が含まれる
 
+    @component-integration
+    Scenario: エラーの形式が json・yaml・text・table のどれでも、無効なアクセスキーの失敗は auth-invalid になる
+      Given awscli のエラーの形式（`cli_error_format`）が次の表のどれかで、awscli が `InvalidClientTokenId` のエラーをその形式で出力して終了する
+        | エラーの形式 |
+        | json |
+        | yaml |
+        | text |
+        | table |
+      When クライアントが、形式ごとに `aws_sts_get_caller_identity` を `{}` で呼び出す
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {}}
+        """
+      Then どの形式でも、isError が true で、kind が auth-invalid になる
+
     @system-integration
     Scenario: 資格情報を設定していないと、auth-missing になる
       Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
@@ -411,6 +447,19 @@ Feature: 外部インタフェース
         """
       Then pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する
       And 結果の kind が auth-invalid になる
+
+    @system-integration
+    Scenario: エラーの形式が json のプロファイルでも、4 つのツールの無効なアクセスキーの失敗は auth-invalid になる
+      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレット、リージョン、`cli_error_format = json` が設定されている
+      When 利用者のエージェントが、MCP のクライアントから次の入力でツールを 1 行ずつ呼び出す
+        """
+        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "invalid"}}
+        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "invalid"}}
+        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
+        {"name": "aws_ec2_describe_instances", "arguments": {"profile": "invalid"}}
+        """
+      Then どのツールの結果も isError が true になり、アクセスキーかプロファイルを確かめるよう案内する
+      Then どのツールの結果も、kind が auth-invalid になる
 
     @system-integration
     Scenario: 名前で資源を指定するツールに存在しない名前を渡すと、対象が無いことを示す
@@ -703,3 +752,29 @@ Feature: 外部インタフェース
       Then どの結果も isError が true で、kind が invalid-input になる
       Then どの結果の detail も、同時に指定した 2 つの入力の名前を含む
       Then awscli は起動されない
+
+  @req-pecot-tools-external-interface-021
+  Rule: pecot-tools は、各ツールが読み取り専用かを、MCP のクライアントに通知する
+
+    @component-integration
+    Scenario: tools/list は、aws_sso_login と aws_athena_start_query_execution 以外のツールを、読み取り専用のツールとして返す
+      Given MCP のクライアントが、pecot-tools のサーバに接続している
+      When クライアントが `tools/list` を呼び出す
+        """
+        tools/list
+        """
+      Then `aws_sso_login` と `aws_athena_start_query_execution` の `readOnlyHint` が false になる
+      Then ほかのすべてのツールの `readOnlyHint` が true になる
+
+  @req-pecot-tools-external-interface-022
+  Rule: pecot-tools は、リージョンごとの資源について、region に指定したリージョンの情報を返す
+
+    @system-integration
+    Scenario: region を指定すると、指定したリージョンのキューだけを返す
+      Given SQS に、リージョン `ap-northeast-1` のキュー `order-queue` と、リージョン `us-east-1` のキュー `billing-queue` がある
+      Given プロファイル `dev` の設定のリージョンが、`ap-northeast-1` になっている
+      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
+        """
+        {"name": "aws_sqs_list_queues", "arguments": {"profile": "dev", "region": "us-east-1"}}
+        """
+      Then 結果の `QueueUrls` が、`billing-queue` の URL だけになる

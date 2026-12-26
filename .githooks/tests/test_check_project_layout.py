@@ -32,7 +32,7 @@ def _track(repo: Path, git, *files: str) -> None:
 
 @allure.title("src・tests・bin と、決まった場所の project.json だけなら、成功で終わる")
 def test_allowed_layout_passes(script_dir: Path, git_repo, git, run_script) -> None:
-    """`check-project-layout.sh` の、決まりどおりの構造を追跡している場合のテストです。`project.json` が決まった 3 か所にあり、ディレクトリが `src`・`tests`・`bin` だけのときに、終了コード 0 で終わることを確認します。"""
+    """`check-project-layout.sh` の、決まりどおりの構造を追跡している場合のテストです。`project.json` が決まった 4 か所にあり、ディレクトリが `src`・`tests`・`bin` だけのときに、終了コード 0 で終わることを確認します。"""
     with given_step("決まりどおりの構造を追跡したリポがある"):
         repo = git_repo()
         _track(
@@ -44,6 +44,7 @@ def test_allowed_layout_passes(script_dir: Path, git_repo, git, run_script) -> N
             "libs/l/project.json",
             "libs/l/tests/a.test.ts",
             ".githooks/project.json",
+            ".claude/skills/project.json",
             "libs/l/src/library/a.ts",
         )
     with when_step("check-project-layout.sh を実行する"):
@@ -103,6 +104,8 @@ def test_plugin_root_bin_blocks(script_dir: Path, git_repo, git, run_script) -> 
         "project.json",
         "plugins/p/cli/project.json",
         ".github/tool/project.json",
+        ".claude/project.json",
+        ".claude/skills/agent-cli-check/project.json",
         "tools/project.json",
     ],
 )
@@ -118,7 +121,7 @@ def test_misplaced_project_json_blocks(
     with then_step("終了コード 1 で終わり、project.json のパスと置ける場所を出力する"):
         assert result.returncode == 1
         assert f"  - {tracked}\n" in result.stderr
-        assert "plugins/<名前>/・libs/<名前>/ と .githooks/" in result.stderr
+        assert "plugins/<名前>/・libs/<名前>/ と .githooks/・.claude/skills/" in result.stderr
 
 
 @allure.title("名前を変更しない場所の scripts と lib は、対象にしない")

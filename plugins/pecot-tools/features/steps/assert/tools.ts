@@ -23,6 +23,9 @@ const QUERY_WAIT_MS = 60_000
 const QUERY_POLL_MS = 2000
 // テーブルを読まずに、結果を取得するまで完了しない大きさのクエリ
 const UNFINISHED_QUERY = 'SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)'
+// AWS に存在しないアクセスキー
+const INVALID_KEYS = 'aws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n'
+const DEFAULT_REGION = 'ap-northeast-1'
 const QUERY_DONE_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 
 interface ToolResult {
@@ -182,6 +185,13 @@ function lastResultOf(world: AssertWorld, name?: string): ToolResult {
   return result
 }
 
+/**
+結果の log が、awscli の json の形式のエラーか。
+*/
+function isJsonError(log: unknown): boolean {
+  return typeof log === 'string' && log.includes('"Code": "')
+}
+
 function requestLines(block: string): string[] {
   return block.split('\n').map(line => line.trim()).filter(line => line !== '')
 }
@@ -249,8 +259,15 @@ async function waitForQuery(world: AssertWorld, arguments_: Readonly<Record<stri
 
 Given('invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い', function (this: AssertWorld) {
   writeProfile(this, {
-    config: { 'profile invalid': `region = ${process.env['AWS_REGION'] ?? 'ap-northeast-1'}\n` },
-    credentials: { invalid: 'aws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n' },
+    config: { 'profile invalid': `region = ${process.env['AWS_REGION'] ?? DEFAULT_REGION}\n` },
+    credentials: { invalid: INVALID_KEYS },
+  })
+})
+
+Given('invalid のプロファイルに、AWS に存在しないアクセスキーとシークレット、リージョン、`cli_error_format = json` が設定されている', function (this: AssertWorld) {
+  writeProfile(this, {
+    config: { 'profile invalid': `region = ${process.env['AWS_REGION'] ?? DEFAULT_REGION}\ncli_error_format = json\n` },
+    credentials: { invalid: INVALID_KEYS },
   })
 })
 
@@ -367,6 +384,13 @@ When('利用者のエージェントが、MCP のクライアントから、名�
   }
 })
 
+When('利用者のエージェントが、MCP のクライアントから次の入力でツールを 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
+  for (const line of requestLines(block)) {
+    const { tool, arguments_ } = parseRequest(line)
+    await callTool(this, tool, arguments_)
+  }
+})
+
 When('利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
   for (const line of requestLines(block)) {
     const { tool, arguments_ } = parseRequest(line)
@@ -434,6 +458,21 @@ Then('結果の kind が auth-invalid になる', function (this: AssertWorld) {
   if (result.structured?.['kind'] !== 'auth-invalid') {
     throw new Error(`結果の kind が auth-invalid ではありません: ${JSON.stringify(result)}`)
   }
+})
+
+Then('どのツールの結果も isError が true になり、アクセスキーかプロファイルを確かめるよう案内する', function (this: AssertWorld) {
+  const failures = resultsOf(this)
+    .filter(({ isError, sentence }) => !isError || !sentence.includes('access key') || !sentence.includes('profile'))
+    .map(result => `${result.name}: ${JSON.stringify(result)}`)
+  if (failures.length > 0) throw new Error(`アクセスキーかプロファイルを確かめるよう案内していないツールがあります:\n${failures.join('\n')}`)
+})
+
+// cli_error_format に対応していない awscli は json で出力しない。その版での誤ったパスを防ぐため、log の形式も確かめる
+Then('どのツールの結果も、kind が auth-invalid になる', function (this: AssertWorld) {
+  const failures = resultsOf(this)
+    .filter(({ structured }) => structured?.['kind'] !== 'auth-invalid' || !isJsonError(structured['log']))
+    .map(result => `${result.name}: ${JSON.stringify(result)}`)
+  if (failures.length > 0) throw new Error(`json の形式のエラーで、kind が auth-invalid でないツールがあります:\n${failures.join('\n')}`)
 })
 
 Then('状態が pending で、承認の URL を返す', function (this: AssertWorld) {

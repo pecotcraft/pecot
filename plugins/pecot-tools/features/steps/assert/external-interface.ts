@@ -19,6 +19,7 @@ import { awscliCalls, callLines, callsOf, callTool, clientOf, installFakeAws, in
 
 const EXPECTED_TOOL_NAMES = [...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)]
 const PAGINATED_TOOL_NAMES = ALLOWLIST.filter(entry => entry.pagination === 'max-items').map(entry => entry.toolName)
+const NOT_READ_ONLY_TOOL_NAMES = ['aws_sso_login', 'aws_athena_start_query_execution']
 const INVALID_PARAMS_CODE = -32_602
 
 // 表の「awscli のエラー」の文と、そのエラーを出力する awscli のテストダブルの fixture
@@ -124,6 +125,11 @@ Given('awscli が、次の表のエラーのどれかで終了する', function 
   }
 })
 
+Given('awscli のエラーの形式（`cli_error_format`）が次の表のどれかで、awscli が `InvalidClientTokenId` のエラーをその形式で出力して終了する', function (this: AssertWorld, table: DataTable) {
+  const { failures } = sessionOf(this)
+  for (const row of table.hashes()) failures.push({ fixture: `invalid-token-${row['エラーの形式'] ?? ''}`, kind: 'auth-invalid' })
+})
+
 Given('AWS の設定ファイルと環境変数のどちらにも、資格情報が無い', function (this: AssertWorld) {
   // 接続するときに、空のディレクトリを HOME と設定ファイルの場所にして、資格情報の環境変数を渡さない
   assert.equal(sessionOf(this).client, undefined)
@@ -172,7 +178,7 @@ When('クライアントがサーバに接続し、`tools\\/list` と `aws_sts_g
   await callLines(session, calls.join('\n'))
 })
 
-When(/^クライアントが、`\w+` を(?:呼び出す| `[^`]+` で呼び出す)$/, async function (this: AssertWorld, block: string) {
+When(/^クライアントが、(?:形式ごとに )?`\w+` を(?:呼び出す| `[^`]+` で呼び出す)$/, async function (this: AssertWorld, block: string) {
   const session = sessionOf(this)
   if (session.failures.length === 0) await callLines(session, block)
   for (const { fixture } of session.failures) {
@@ -209,7 +215,7 @@ When('利用者のエージェントが、MCP のクライアントから、22 �
   )
 })
 
-When('利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
+When(/^利用者のエージェントが、MCP のクライアントから、次の入力でツールを(?: 1 行ずつ)?呼び出す$/, async function (this: AssertWorld, block: string) {
   await callLines(sessionOf(this), block)
 })
 
@@ -344,6 +350,16 @@ Then('isError が true で、kind が表の値になり、detail が kind の値
   assert.deepEqual(actual, session.failures.map(({ kind }) => ({ isError: true, kind, isKindInDetail: true })))
 })
 
+Then('どの形式でも、isError が true で、kind が {word} になる', function (this: AssertWorld, kind: string) {
+  const session = sessionOf(this)
+  const actual = callsOf(session).map((call, index) => ({
+    fixture: session.failures.at(index)?.fixture,
+    isError: resultOf(call).isError,
+    kind: structuredOf(call)['kind'],
+  }))
+  assert.deepEqual(actual, session.failures.map(({ fixture }) => ({ fixture, isError: true, kind })))
+})
+
 Then('結果の log に、awscli の標準エラーの出力が含まれる', function (this: AssertWorld) {
   const session = sessionOf(this)
   for (const [index, { fixture }] of session.failures.entries()) {
@@ -464,4 +480,18 @@ Then('結果の structuredContent に `nextToken` がある', function (this: As
 Then('結果の structuredContent に `nextToken` が無い', function (this: AssertWorld) {
   const structured = structuredOf(lastCallOf(sessionOf(this)))
   assert.ok(!Object.hasOwn(structured, 'nextToken'), JSON.stringify(structured))
+})
+
+Then('`aws_sso_login` と `aws_athena_start_query_execution` の `readOnlyHint` が false になる', function (this: AssertWorld) {
+  const { listedTools } = sessionOf(this)
+  assert.deepEqual(
+    NOT_READ_ONLY_TOOL_NAMES.map(name => listedTools.find(tool => tool.name === name)?.annotations?.readOnlyHint),
+    NOT_READ_ONLY_TOOL_NAMES.map(() => false),
+  )
+})
+
+Then('ほかのすべてのツールの `readOnlyHint` が true になる', function (this: AssertWorld) {
+  const others = sessionOf(this).listedTools.filter(tool => !NOT_READ_ONLY_TOOL_NAMES.includes(tool.name))
+  assert.notEqual(others.length, 0)
+  assert.deepEqual(others.filter(tool => tool.annotations?.readOnlyHint !== true).map(tool => tool.name), [])
 })

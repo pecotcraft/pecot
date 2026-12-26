@@ -57,12 +57,36 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
 
 ### Step 4: 失敗したテストの再実行
 
-特定できたら、そのテストだけを再実行する。`--scope=<scope>` は、target の `test-<scope>` と同じテストを実行する。
+修正を確認するときは、Step 1 で特定したテストだけを再実行する。テストスイートの全量は、push の後に CI が実行する。
+失敗したテストの種類に合わせて、次のコマンドを実行する。
 
-```bash
-plugins/pecot-workflow/cli/bin/run-tests.sh --scope=<mcp|hooks|skills|release>
-plugins/pecot-visual/cli/bin/run-tests.sh --scope=<mcp|assets|hooks|release|skills>
-plugins/pecot-tools/cli/bin/run-tests.sh --scope=<mcp|release>
-```
+- vitest のテスト。`vitest.config.*` があるディレクトリで実行する。MCP サーバを提供するプラグインでは `plugins/<プラグイン>/cli`、ほかの project では project の直下にある
+  - pecot-workflow のテストは、先にリポジトリのルートで `pnpm exec nx run workflow-core:build` を実行する
 
-githooks と ci は `libs/ci/bin/run-pytest.sh <file>` で実行する。text-rules・workflow-core・interface-spec・nx-release には `run-tests.sh` が無いので、Step 3 の `nx run` を使う。
+  ```bash
+  pnpm exec vitest run <テストのファイル> -t "<テストの名前>"
+  ```
+
+- pytest のテスト（githooks と ci）。リポジトリのルートで実行する
+
+  ```bash
+  libs/ci/bin/run-pytest.sh <テストのファイル>::<テストの関数の名前>
+  ```
+
+- bats のテスト。リポジトリのルートで、失敗したテストのファイルを 1 つ指定する
+
+  ```bash
+  BATS_LIB_PATH="$PWD/libs/ci/src/test_report/bats:$PWD/node_modules" node_modules/.bin/bats <テストのファイル>
+  ```
+
+- `.feature` の Scenario。target が `test-features` のときは、Scenario の名前を指定する。Cucumber.js は、名前を正規表現として読む
+
+  ```bash
+  pnpm exec nx run <project>:test-features -- --name "<Scenario の名前>"
+  ```
+
+  - target が `test-features-github` か `test-features-aws` のときは、`.feature` のファイルと `Scenario:` の行の番号を指定する
+
+    ```bash
+    pnpm exec nx run <project>:<target> -- <.feature のファイル>:<行>
+    ```

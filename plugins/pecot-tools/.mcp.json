@@ -5,7 +5,7 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/tools-mcp@5.1.2"
+        "@pecot/tools-mcp@6.0.0"
       ]
     }
   }

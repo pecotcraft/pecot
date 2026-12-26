@@ -3,7 +3,7 @@
 # 各プラグインの publish-mcp-dist.sh が source する共通の関数。単独では実行しない。
 #
 # 呼び出し側は先に REPO_ROOT（pwd -P の物理パス）を決め、mcp_publish_defaults を呼ぶ。
-# 共有するのは引数・--out-dir・タグ判定・shrinkwrap・tgz の添付で、build と配布ツリーの中身は各プラグインに残す。
+# 共有するのは引数・--out-dir・タグ判定・監査記録との照合・依存の同梱・tgz の添付で、build と配布ツリーの中身は各プラグインに残す。
 
 # git hook から継承した GIT_DIR 等は `git -C` を無視させ、呼び出し元の index を書き換える。
 # nx run-commands が注入する FORCE_COLOR は、nx 経由と直接実行で挙動を割る。
@@ -19,6 +19,7 @@ mcp_publish_defaults() {
     OUT_DIR=""
     DRY_RUN=false
     SKIP_BUILD=false
+    AUDIT_RECORD="${PECOT_AUDIT_RECORD:-}"
     case "${NX_DRY_RUN:-}" in
         true | 1) DRY_RUN=true ;;
     esac
@@ -31,13 +32,14 @@ mcp_publish_parse_arg() {
         --out-dir=*) OUT_DIR="${1#--out-dir=}" ;;
         --dry-run) DRY_RUN=true ;;
         --skip-build) SKIP_BUILD=true ;;
+        --audit-record=*) AUDIT_RECORD="${1#--audit-record=}" ;;
         *) return 1 ;;
     esac
 }
 
 # 未対応の引数で止める。$1 = 引数、$2 = プラグイン固有の使用可能な引数（`|--x=<v>` の形、省略可）。
 mcp_publish_unknown_arg() {
-    echo "ERROR: 未対応の引数: $1 (使用可能: --version=<ver>|--out-dir=<dir>|--dry-run|--skip-build${2:-})" >&2
+    echo "ERROR: 未対応の引数: $1 (使用可能: --version=<ver>|--out-dir=<dir>|--dry-run|--skip-build|--audit-record=<path>${2:-})" >&2
     exit 1
 }
 
@@ -138,12 +140,67 @@ mcp_publish_make_dist() {
     mkdir -p "$DIST"
 }
 
-# npm-shrinkwrap.json を作る。依存解決は使い捨てキャッシュに閉じ、opt-in があるときだけ prefer-offline で永続キャッシュを使う。
+# 監査記録（libs/ci/bin/audit-mcp-dist.sh が version の前に書く）を読む。読めない記録は通さない。
+# 結果は AUDIT_SKIPPED・RECORD_FP・RECORD_HEAD に入る。$1 = プラグイン名。
+mcp_publish_read_audit_record() {
+    local plugin="$1" status blocking head_sha parent_sha
+    local fields=()
+    [ -n "$AUDIT_RECORD" ] || AUDIT_RECORD="$REPO_ROOT/.nx/release-audit/$plugin-audit.json"
+    local read_flags=()
+    [ -f "$REPO_ROOT/plugins/$plugin/cli/bin/runtime-manifest.mjs" ] && read_flags+=(--require-runtime)
+    mapfile -t fields < <(node "$REPO_ROOT/libs/ci/bin/audit-record.mjs" read "$AUDIT_RECORD" ${read_flags[@]+"${read_flags[@]}"})
+    status="${fields[0]:-}"
+    RECORD_FP="${fields[1]:-}"
+    RECORD_HEAD="${fields[2]:-}"
+    blocking="${fields[3]:-0}"
+    AUDIT_SKIPPED=false
+    case "$status" in
+        OK) ;;
+        MISSING)
+            echo "ERROR: 監査記録がありません: $AUDIT_RECORD" >&2
+            echo "       release commit 上で次を実行して、記録を作り直してください。" >&2
+            echo "       bash libs/ci/bin/audit-mcp-dist.sh --plugin=$plugin" >&2
+            exit 1
+            ;;
+        SKIPPED)
+            if [ "$DRY_RUN" = false ]; then
+                echo "ERROR: 監査がスキップされたリリースで $plugin の配布はできません: $AUDIT_RECORD" >&2
+                exit 1
+            fi
+            echo "==> 監査スキップのリリース（$plugin 非対象）のため突合を省略"
+            AUDIT_SKIPPED=true
+            return 0
+            ;;
+        *)
+            echo "ERROR: 監査記録を読めません: $AUDIT_RECORD" >&2
+            exit 1
+            ;;
+    esac
+    # nx は監査と publish の間に release commit を 1 つだけ作る。監査時の HEAD は、今の HEAD かその親になる。
+    head_sha="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    parent_sha="$(git -C "$REPO_ROOT" rev-parse -q --verify HEAD^ || true)"
+    if [ "$RECORD_HEAD" != "$head_sha" ] \
+        && { [ -z "$parent_sha" ] || [ "$RECORD_HEAD" != "$parent_sha" ]; }; then
+        echo "ERROR: 監査記録の HEAD ($RECORD_HEAD) が現在の HEAD と対応しません" >&2
+        echo "       release commit を checkout して、audit-mcp-dist.sh --plugin=$plugin を再実行してください" >&2
+        exit 1
+    fi
+    # dry-run は開発版の tgz 作りにも使うので通す (#658)。本番では監査が先に止まる。
+    if [ "$blocking" -gt 0 ]; then
+        if [ "$DRY_RUN" = false ]; then
+            echo "ERROR: 監査記録に high 以上の脆弱性が残っています ($blocking 件)" >&2
+            exit 1
+        fi
+        echo "WARNING: 監査記録に high 以上の脆弱性が残っています ($blocking 件)。dry-run なので続けます" >&2
+    fi
+}
+
+# 依存を配布ツリーの node_modules に入れて同梱し（package.json の bundleDependencies）、監査記録の指紋と照合する。
+# 依存解決は使い捨てキャッシュに閉じ、opt-in があるときだけ prefer-offline で永続キャッシュを使う。
 # 設定は環境変数でなく CLI フラグで渡す（フラグは環境の NPM_CONFIG_* に勝つ）。
-mcp_publish_write_shrinkwrap() {
-    local dist="$1" npm_cache
+mcp_publish_bundle_dependencies() {
+    local dist="$1" npm_cache dist_fp platform_bound
     local npm_flags=()
-    echo "==> npm-shrinkwrap.json を生成"
     if [ -n "${NPM_CACHE_OPT_IN:-}" ]; then
         npm_cache="$NPM_CACHE_OPT_IN"
         npm_flags+=(--prefer-offline)
@@ -151,12 +208,34 @@ mcp_publish_write_shrinkwrap() {
         npm_cache="$(mktemp -d)"
         CLEANUP_DIRS+=("$npm_cache")
     fi
-    echo "==> npm レジストリへ依存を解決中"
+    echo "==> npm レジストリから依存を解決し、配布ツリーに同梱"
     # レジストリ不達で無出力のまま分単位で止まらないよう、タイムアウトと再試行を短く固定する。
-    (cd "$dist" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund \
+    (cd "$dist" && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
         --fetch-timeout=30000 --fetch-retries=1 \
         --cache="$npm_cache" ${npm_flags[@]+"${npm_flags[@]}"} > /dev/null)
-    mv "$dist/package-lock.json" "$dist/npm-shrinkwrap.json"
+    # 同梱した依存は、利用者の環境で解決し直されない。OS・CPU ごとに中身が違う依存は同梱できない。
+    platform_bound="$(node -e '
+        const packages = require(process.argv[1]).packages
+        for (const [name, entry] of Object.entries(packages)) if (entry.os || entry.cpu) console.log(name)
+    ' "$dist/package-lock.json")"
+    if [ -n "$platform_bound" ]; then
+        echo "ERROR: OS か CPU を限定する依存は同梱できません:" >&2
+        echo "$platform_bound" >&2
+        exit 1
+    fi
+    dist_fp="$(node "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$dist/package-lock.json")"
+    echo "==> 配布ツリーの指紋: $dist_fp"
+    if [ "$AUDIT_SKIPPED" = false ]; then
+        if [ "$dist_fp" != "$RECORD_FP" ]; then
+            echo "ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 $RECORD_FP / 配布 $dist_fp）。" >&2
+            echo "       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、" >&2
+            echo "       pnpm exec nx release publish を再実行してください。" >&2
+            exit 1
+        fi
+        echo "==> 監査記録と一致 (指紋 $dist_fp, 監査時 HEAD $RECORD_HEAD)"
+    fi
+    # lockfile は npm pack が tgz に入れない。node_modules/.package-lock.json は同梱した依存の一覧として残る。
+    rm -f "$dist/package-lock.json"
 }
 
 # pack から gh の呼び出しまでは、ルートの共通スクリプトが担う。$1 = npm のパッケージ名。

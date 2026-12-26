@@ -26,7 +26,7 @@ step_parse_args() { # <引数…>
     for a in "$@"; do
         mcp_publish_parse_arg "$a"
     done
-    echo "$VERSION $OUT_DIR $DRY_RUN $SKIP_BUILD"
+    echo "$VERSION $OUT_DIR $DRY_RUN $SKIP_BUILD $AUDIT_RECORD"
 }
 
 step_parse_arg_passthrough() { # <引数>
@@ -72,7 +72,17 @@ step_make_dist_exit() { # <終了コード>
     exit "$1"
 }
 
-step_write_shrinkwrap() { # <NPM_CACHE_OPT_IN の値> <出力先>
+step_bundle_dependencies() { # <NPM_CACHE_OPT_IN の値> <出力先>
     NPM_CACHE_OPT_IN="$1"
-    mcp_publish_write_shrinkwrap "$2"
+    AUDIT_SKIPPED=true
+    REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
+    mcp_publish_bundle_dependencies "$2"
+}
+
+step_read_audit_record() { # <REPO_ROOT> <DRY_RUN> <記録のパス>
+    REPO_ROOT="$1"
+    DRY_RUN="$2"
+    AUDIT_RECORD="$3"
+    mcp_publish_read_audit_record pecot-tools
+    echo "$AUDIT_SKIPPED $RECORD_FP $RECORD_HEAD"
 }
