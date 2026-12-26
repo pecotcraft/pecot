@@ -87,7 +87,7 @@ Feature: データ
         | Issue #1 の状態                                        | 理由             | 原因の Issue | 前提の状態         |
         | マージされた PR が無く、閉じている                     | closed-unmerged  | acme/demo    | なし               |
         | 別のリポジトリ acme/other にあり、開いている           | other-repository | acme/other   | なし               |
-        | 開いていて、ブランチも PR も無い                       | not-in-review    | acme/demo    | not-started        |
+        | 開いていて、ブランチと PR のどちらも無い                       | not-in-review    | acme/demo    | not-started        |
         | 開いていて、ブランチがあり、PR が無い                  | not-in-review    | acme/demo    | started-without-pr |
         | 開いていて、開いた PR が 2 件ある                      | not-in-review    | acme/demo    | multiple-prs       |
         | 開いていて、fork のブランチからの開いた PR が 1 件ある | not-in-review    | acme/demo    | fork-pr            |
