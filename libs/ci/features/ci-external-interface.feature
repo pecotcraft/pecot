@@ -95,3 +95,51 @@ Feature: 外部インタフェース
         """
       Then `a` のテストスイートが、タグの commit の `report-lanes.json` のとおりになる
       And `b` が、テストレポートに含めないプラグインとして出力される
+
+  @req-ci-external-interface-004
+  Rule: ボードを同期する Lambda は、GitHub の webhook を受信すると、Tracker を更新するワークフローを起動する。脆弱性の alert のイベントでは、`security-alerts.yml` を起動する。Dependabot の PR のイベントと、`dependabot/` のブランチのワークフローの実行の完了のイベントでは、`dependabot-prs.yml` を起動する
+
+    @system
+    Scenario: Dependabot の alert のイベントを受信すると、`security-alerts.yml` を起動する
+      Given Lambda に、security-alerts の App の webhook の secret が設定されている
+      When GitHub が、このリポジトリの `dependabot_alert` のイベントを `/security-alerts` に送信する
+        """
+        POST /security-alerts
+        X-GitHub-Event: dependabot_alert
+        """
+      Then `security-alerts.yml` が起動される
+      And Lambda が、状態コード 202 と `dispatched` を返す
+
+    @system
+    Scenario: Dependabot が作成していない PR のイベントでは、ワークフローを起動しない
+      Given Lambda に、dependabot-prs の App の webhook の secret が設定されている
+      When GitHub が、開発者の作成した PR の `pull_request` のイベントを `/dependabot-prs` に送信する
+        """
+        POST /dependabot-prs
+        X-GitHub-Event: pull_request
+        """
+      Then ワークフローは起動されない
+      And Lambda が、状態コード 202 と `ignored-author` を返す
+
+    @system
+    Scenario: ワークフローの起動に失敗すると、GitHub に失敗を返す
+      Given GitHub が、ワークフローの起動の要求に状態コード 500 を返す
+      When GitHub が、このリポジトリの `dependabot_alert` のイベントを `/security-alerts` に送信する
+        """
+        POST /security-alerts
+        X-GitHub-Event: dependabot_alert
+        """
+      Then Lambda が、状態コード 502 と `dispatch failed` を返す
+
+  @req-ci-external-interface-005
+  Rule: ボードを同期する Lambda は、スケジュールで起動されると、4 つのワークフローを起動する。4 つは、`security-alerts.yml`・`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml`。1 つの起動に失敗しても、残りの 3 つを起動し、実行を失敗で終了する
+
+    @system
+    Scenario: 1 つのワークフローの起動に失敗しても、残りの 3 つを起動する
+      Given GitHub が、`dependabot-prs.yml` の起動の要求にだけ、状態コード 500 を返す
+      When EventBridge Scheduler が、Lambda を起動する
+        """
+        {"source": "pecot-scheduler"}
+        """
+      Then 残りの 3 つのワークフローが起動される
+      And Lambda の実行が、失敗で終了する
