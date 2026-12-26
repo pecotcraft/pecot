@@ -15,6 +15,7 @@ const COMMAND = /^pnpm exec nx run [\w-]+:test-features-github$/u
 const OWNER = 'pecotcraft'
 const REPO = 'pecot-sandbox'
 const CREATED_PROJECT = 77
+const OTHER_PROJECT = 1
 const BAD_GATEWAY = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502'
 const NOT_FOUND = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 404 Not Found'
 
@@ -144,6 +145,11 @@ Given('GitHub が、PR の作成に 404 を返す', function (this: FeatureRunWo
   createPull(this, [{ isError: true, text: NOT_FOUND }])
 })
 
+Given('シナリオの step が、公式の GitHub MCP サーバの `projects_write` で、テスト環境でないボードに項目を追加する', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  state.step = async () => state.caller.call('projects_write', { method: 'add_project_item', owner: OWNER, project_number: OTHER_PROJECT, item_owner: OWNER, item_repo: REPO, issue_number: 1 })
+})
+
 // doc string のコマンドの代わりに、Given で用意した step の処理を、GitHub のテストダブルにつないで実行する
 When('開発者が次のコマンドで、テスト環境に書き込むシナリオを実行する', async function (this: FeatureRunWorld, command: string) {
   if (!COMMAND.test(command.trim())) throw new Error(`pnpm exec nx run <p>:test-features-github ではありません: ${command}`)
@@ -158,7 +164,7 @@ When('開発者が次のコマンドで、テスト環境に書き込むシナ�
   }
 })
 
-Then(/^`(issue_write|add_issue_comment)` は GitHub に送られない$/u, function (this: FeatureRunWorld, tool: string) {
+Then(/^`(issue_write|add_issue_comment|projects_write)` は GitHub に送られない$/u, function (this: FeatureRunWorld, tool: string) {
   if (sentCount(this, tool) > 0) throw new Error(`${tool} が GitHub に送られました`)
 })
 

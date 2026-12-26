@@ -55,6 +55,17 @@ Feature: 外部インタフェース
         """
       Then 2 つの `projects_write` は、どちらも GitHub に送られる
 
+    @component-integration
+    Scenario: テスト環境でないボードへの項目の追加は、GitHub へ送らずに失敗する
+      Given テスト環境のリポに `pecotcraft/pecot-sandbox` を指定している
+      And シナリオの step が、公式の GitHub MCP サーバの `projects_write` で、テスト環境でないボードに項目を追加する
+      When 開発者が次のコマンドで、テスト環境に書き込むシナリオを実行する
+        """
+        pnpm exec nx run pecot-workflow:test-features-github
+        """
+      Then `projects_write` は GitHub に送られない
+      And step は、テスト環境の外に書き込もうとしたことを表示して失敗する
+
   @req-scenario-runs-external-interface-002
   Rule: テスト環境に書き込むシナリオは、題に実行ごとの接頭辞を付けて作成した Issue と PR を、シナリオの成否にかかわらず、終了時に閉じる。閉じられなければ、シナリオを失敗にする
 
