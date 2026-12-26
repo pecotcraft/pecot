@@ -58,6 +58,7 @@ import {
 import { createLogger } from './console-logger.js'
 import { readSlidesTitle } from './dom-converter.js'
 import { buildOnlySteps, scanSlideSteps } from './scanner.js'
+import { readSpeakerNotes } from './speaker-notes.js'
 import { DEPENDENCY_RECOVERY_HINT, resolveDependency } from '../_shared/dependency-root.js'
 import { launchChromium } from '../playwright/launch.js'
 import { LOOPBACK_HOST, resolveBoundPort, startServer } from './server.js'
@@ -622,6 +623,7 @@ export async function convertToPptx(
     perSlidePhases: {} as Record<string, SlidePhases>,
   }
   let singlePassTiming: SinglePassTiming | undefined
+  let speakerNotes: ReadonlyMap<number, string> | undefined
   const errors: PipelineError[] = []
   const warnings: string[] = []
 
@@ -654,6 +656,9 @@ export async function convertToPptx(
         const urlFormat: SlideUrlFormat = { hash: new URL(routerPage.url()).hash.startsWith('#/') }
         routerUrlFormat = urlFormat
         logger.info(`router detection: router=${urlFormat.hash ? 'hash' : 'history'}`)
+        const speakerNotesResult = await readSpeakerNotes(routerPage, config.presDir)
+        if ('notes' in speakerNotesResult) speakerNotes = speakerNotesResult.notes
+        else warnings.push(speakerNotesResult.warning)
 
         if (config.onlySteps && config.onlySteps.length > 0) {
           steps = config.onlySteps.map(slideNumber => ({
@@ -1052,6 +1057,7 @@ export async function convertToPptx(
         ...timing,
         ...(singlePassTiming !== undefined && { singlePass: singlePassTiming }),
       },
+      ...(speakerNotes !== undefined && { speakerNotes }),
       ...(cacheSummary !== undefined && { cache: cacheSummary }),
     }
   }
