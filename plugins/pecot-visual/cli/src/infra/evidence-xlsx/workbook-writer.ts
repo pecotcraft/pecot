@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- path は CLI 引数由来で信頼境界外を受理する */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yazl ZipFile は mutable */
 import { createWriteStream } from 'node:fs'
-import { readFile, rm } from 'node:fs/promises'
+import { readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -135,6 +135,12 @@ export async function writeEvidenceWorkbook(
     )
   }
 
+  const logs = loaded.flatMap(image => image.logs)
+  for (const { spec: { path: logPath } } of logs) {
+    if (!await isSameFile(logPath, outPath)) continue
+    throw new EvidenceWorkbookError(`cannot write xlsx: ${outPath} (it is the log file ${logPath}; choose another out_path)`, 'output-write-failed')
+  }
+
   // media 名と No.<n> は、「有効画像だけの連番」で振り直す (欠番なし)。
   const media = loaded.map((image, offset) => ({
     part: mediaPartName(offset + 1, image.format),
@@ -147,7 +153,6 @@ export async function writeEvidenceWorkbook(
     images: loaded,
   })
 
-  const logs = loaded.flatMap(image => image.logs)
   const logSheets = logs.map((log, offset) => logSheetsOf(log, offset + 1, layout))
   const zip = new ZipFile()
   const parts = buildWorkbookParts(layout, loaded.map(image => image.format), logSheets.flat().map(sheet => ({ name: sheet.name, filterRange: logFilterRange(sheet, true) })))
@@ -189,6 +194,19 @@ export async function writeEvidenceWorkbook(
     annotations: loaded.reduce((sum, image) => sum + image.item.annotations.length, 0),
     logs: logs.length,
     skipped,
+  }
+}
+
+/**
+リンクや表記の違うパスでも、同じファイルなら true を返す。出力先に上書きすると、元のログが失われる。
+*/
+async function isSameFile(logPath: string, outPath: string): Promise<boolean> {
+  try {
+    const [log, out] = await Promise.all([stat(logPath), stat(outPath)])
+    return log.dev === out.dev && log.ino === out.ino
+  }
+  catch {
+    return false
   }
 }
 

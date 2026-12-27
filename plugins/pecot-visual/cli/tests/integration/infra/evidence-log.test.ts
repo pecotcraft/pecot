@@ -1,7 +1,7 @@
 // ログの読み取りと、取り消し・読み取りの途中の変更で、書きかけの xlsx を残さないことを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
-import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -176,6 +176,21 @@ describe('ログのある writeEvidenceWorkbook — ネガティブなテスト�
     thenStepSync('取り消しの理由で失敗し、xlsx が残らない', () => {
       expect(error).toMatchObject({ message: 'cancelled' })
       expect(existsSync(out)).toBe(false)
+    })
+  })
+
+  it('出力先がログのファイルを指すと、ログを変更せずに失敗する', async () => {
+    await explains('出力先の検証のテストです。`out_path` がログへのシンボリックリンクの場合に、`output-write-failed` で失敗し、ログの内容が変わらないことを確認します。')
+    const logPath = givenStepSync('ログと、そのログへのリンクを用意してある', () => {
+      const file = place('app.log', 'start\n')
+      symlinkSync(file, workDirectory('link.xlsx'))
+      return file
+    })
+    const error = await whenStep('リンクのパスへ xlsx を書き出す', async () => await rejectionOf(writeEvidenceWorkbook(specWithLog(logPath), workDirectory('link.xlsx'))))
+    thenStepSync('output-write-failed になり、ログの内容が残る', () => {
+      expect(error).toMatchObject({ reason: 'output-write-failed' })
+      expect(String(error)).toContain('it is the log file')
+      expect(readFileSync(logPath, 'utf8')).toBe('start\n')
     })
   })
 })
