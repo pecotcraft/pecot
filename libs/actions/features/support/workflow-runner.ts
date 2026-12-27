@@ -197,20 +197,27 @@ async function runScript(script: string, scope: JobScope, environment: Values): 
   return { ...await runProcess('bash', ['-e', file], scope, environment), inputs: {} }
 }
 
+function inputVariable(input: string): string {
+  return `INPUT_${input.replaceAll(' ', '_').toUpperCase()}`
+}
+
 async function runPecotAction(name: string, inputs: Values, scope: JobScope, environment: Values): Promise<Outcome> {
   const directory = path.join(ACTIONS, name)
   const source = readFileSync(path.join(directory, 'action.yml'), 'utf8')
   const action = ACTION_FILE.parse(parse(source))
   const unknown = Object.keys(inputs).filter(input => !Object.hasOwn(action.inputs, input))
-  if (unknown.length > 0) throw new Error(`${name} の action.yml に無い input です: ${unknown.join(', ')}`)
   const given = new Map(Object.entries(inputs))
   const variables = new Map<string, string>()
+  // GitHub の runner は、action.yml に無い input も環境変数で渡し、警告を出す
+  for (const [input, value] of given) variables.set(inputVariable(input), value)
   for (const [input, settings] of Object.entries(action.inputs)) {
     const value = given.get(input) ?? settings.default
-    if (value !== undefined) variables.set(`INPUT_${input.replaceAll(' ', '_').toUpperCase()}`, value)
+    if (value !== undefined) variables.set(inputVariable(input), value)
   }
   const run = await runProcess(process.execPath, [path.join(directory, action.runs.main)], scope, { ...environment, ...Object.fromEntries(variables) })
-  return { ...run, inputs }
+  const valid = Object.keys(action.inputs).map(input => `'${input}'`).join(', ')
+  const warning = unknown.length === 0 ? '' : `##[warning]Unexpected input(s) ${unknown.map(input => `'${input}'`).join(', ')}, valid inputs are [${valid}]\n`
+  return { ...run, log: `${warning}${run.log}`, inputs }
 }
 
 async function runStep(step: WorkflowStep, scope: JobScope): Promise<Outcome> {

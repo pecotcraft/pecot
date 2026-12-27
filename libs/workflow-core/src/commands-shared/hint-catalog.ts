@@ -31,7 +31,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
 */
 export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
-  { name: 'board_sync', inputs: ['project', 'dry_run'] },
+  { name: 'board_sync', inputs: ['project'] },
   { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
   { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
   { name: 'release_check', inputs: ['project', 'log_file'] },

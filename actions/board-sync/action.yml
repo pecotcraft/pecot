@@ -7,10 +7,6 @@ inputs:
   project:
     description: Name of the project config under .pecot/config/projects (without .json). Without it, the active project; when none is active and only one config exists, that one
     required: false
-  dry-run:
-    description: Show the planned moves without writing to the board
-    required: false
-    default: 'false'
 runs:
   using: node24
   main: dist/index.mjs

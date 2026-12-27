@@ -18,7 +18,6 @@ import type { BoardRead } from '@pecot/workflow-core/commands-shared/board-view.
 import { failApi } from '@pecot/workflow-core/commands-shared/project-sync.js'
 
 export const BOARD_SYNC_INPUT = z.strictObject({
-  dry_run: z.boolean().default(false),
   project: z.string().optional(),
 })
 
@@ -27,10 +26,10 @@ function unsupportedWarning(out: Readonly<Output>): void {
 }
 
 /**
-対象の Issue の前提と着手の跡を読み、判定に合わせて列と札を直す。dryRun は同じ文を予定の行で出し、書かない。
-書き込みの失敗は warning にして続け、失敗した Issue の数と、書いた（dry-run は書く予定の）列と札を返す
+対象の Issue の前提と着手の跡を読み、判定に合わせて列と札を直す。
+書き込みの失敗は warning にして続け、失敗した Issue の数と、書いた列と札を返す
 */
-async function syncBoard(context: Readonly<BoardContext>, read: Readonly<BoardRead>, isDryRun: boolean): Promise<{ readonly failures: number, readonly moves: readonly BoardMoveLine[] }> {
+async function syncBoard(context: Readonly<BoardContext>, read: Readonly<BoardRead>): Promise<{ readonly failures: number, readonly moves: readonly BoardMoveLine[] }> {
   const { out, client, config } = context
   // 着手の跡は一覧に無いので、info と違い、一覧の値だけでは判定しない。Ready で前提 0 件なら動かさないと決まるので読まない
   const judged = await judgeBoard(client, config, read.items, read.progress, {
@@ -41,7 +40,7 @@ async function syncBoard(context: Readonly<BoardContext>, read: Readonly<BoardRe
     unsupportedWarning(out)
     return { failures: 0, moves: [] }
   }
-  return await applyJudgedMoves(context, judged, isDryRun)
+  return await applyJudgedMoves(context, judged, false)
 }
 
 // 窓が途中で切り替わると前後の used を比べられないので、使用量の行を省く
@@ -64,7 +63,7 @@ function deleteFailureMessage(failures: number): string {
 列と札を判定に合わせ、更新の新しい 20 件を超える Archived の項目をボードから消す。書き込みか削除に失敗した分があれば 1 を返す
 */
 export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_INPUT>>, io: CommandIo): Promise<number> {
-  const out = createOutput(input.dry_run, io)
+  const out = createOutput(false, io)
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
   const client = await makeClient(out, config)
   const before = await client.getGraphqlRateLimit()
@@ -79,8 +78,8 @@ export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_IN
   }
   warnOldFieldName(out, config, read)
   if (read.isLegacy) unsupportedWarning(out)
-  const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read, input.dry_run)
-  const pruned = await pruneArchivedItems(out, client, config, read.allItems, input.dry_run)
+  const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read)
+  const pruned = await pruneArchivedItems(out, client, config, read.allItems)
   reportPoints(out, before, await client.getGraphqlRateLimit())
   if (failures === 0 && pruned.failed === 0) return 0
   if (failures > 0) out.error(failureMessage(failures))

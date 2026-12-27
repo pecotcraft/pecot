@@ -105,7 +105,7 @@ Feature: テスト
 
     @system
     Scenario: `action.yml` の入力の説明を変更して `generated.json` を更新していないと、失敗する
-      Given 開発者が `actions/board-sync/action.yml` の入力 `dry-run` の説明を変更している
+      Given 開発者が `actions/board-sync/action.yml` の入力 `project` の説明を変更している
       And `libs/actions/interface/generated.json` は、変更の前のまま残っている
       When 開発者が `pnpm exec nx run pecot-actions:lint-interface` を実行する
         """
@@ -116,7 +116,7 @@ Feature: テスト
 
     @system
     Scenario: 表示されたコマンドで `generated.json` を更新すると、成功する
-      Given 開発者が `actions/board-sync/action.yml` の入力 `dry-run` の説明を変更している
+      Given 開発者が `actions/board-sync/action.yml` の入力 `project` の説明を変更している
       And 開発者が `pnpm --dir libs/actions exec tsx bin/export-interface.ts --write` を実行している
       When 開発者が `pnpm exec nx run pecot-actions:lint-interface` を実行する
         """
