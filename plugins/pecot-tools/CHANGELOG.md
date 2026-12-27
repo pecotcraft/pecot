@@ -1,3 +1,14 @@
+## 6.0.1 (2026-12-27)
+
+### 🩹 Fixes
+
+- エラーの形式（`cli_error_format`）が `json`・`yaml`・`text`・`table` の環境の分類を修正する。 ([#1680](https://github.com/pecotcraft/pecot/pull/1680), [#1602](https://github.com/pecotcraft/pecot/issues/1602))
+  無効なアクセスキーの失敗を `auth-invalid` に分類し、アクセスキーの確認を案内する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 6.0.0 (2026-12-26)
 
 ### 🚀 Features

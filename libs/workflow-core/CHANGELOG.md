@@ -1,3 +1,16 @@
+## 0.8.2 (2026-12-27)
+
+### 🩹 Fixes
+
+- ボードの進行の欄を確認する処理のコメントを、確認する欄と選択肢の記載に変更する。動作は変わらない。 ([#1686](https://github.com/pecotcraft/pecot/pull/1686), [#1683](https://github.com/pecotcraft/pecot/issues/1683))
+- board-sync の action から、入力 `dry-run` を削除する。 ([#1695](https://github.com/pecotcraft/pecot/pull/1695), [#1338](https://github.com/pecotcraft/pecot/issues/1338))
+  `dry-run: true` を指定したワークフローは、ボードを変更し、Archived の 20 件を超えるカードも削除する。
+  board-sync を呼び出すワークフローの `with` から、`dry-run` を削除する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.8.1 (2026-12-26)
 
 ### 🩹 Fixes

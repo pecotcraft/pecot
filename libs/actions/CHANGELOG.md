@@ -1,3 +1,20 @@
+# 4.0.0 (2026-12-27)
+
+### 🩹 Fixes
+
+- 開発者向けのコマンドの Rule とシナリオを追加する。`sync-templates --write` は、写しにだけあるワークフローを削除する。 ([#1685](https://github.com/pecotcraft/pecot/pull/1685), [#1644](https://github.com/pecotcraft/pecot/issues/1644))
+  写しと定義書の確認を、`lint-workflows`・`lint-interface` の target にする。ワークフローと action の動作は変わらない。
+
+### ⚠️  Breaking Changes
+
+- board-sync の action から、入力 `dry-run` を削除する。 ([#1695](https://github.com/pecotcraft/pecot/pull/1695), [#1338](https://github.com/pecotcraft/pecot/issues/1338))
+  `dry-run: true` を指定したワークフローは、ボードを変更し、Archived の 20 件を超えるカードも削除する。
+  board-sync を呼び出すワークフローの `with` から、`dry-run` を削除する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 3.0.1 (2026-12-26)
 
 ### 🩹 Fixes

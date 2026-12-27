@@ -1,3 +1,20 @@
+## 8.1.0 (2026-12-27)
+
+### 🚀 Features
+
+- v-evidence と `evidence_create` が、項目に指定したログのファイルの全行を、xlsx の別シートに記載する。 ([#1707](https://github.com/pecotcraft/pecot/pull/1707), [#1689](https://github.com/pecotcraft/pecot/issues/1689))
+  CSV と TSV は表に、ほかのログは行番号と行の内容にし、値はすべて文字列のまま記載する。
+
+
+### 🩹 Fixes
+
+- `slide_convert` が Slidev の発表者ノートを PPTX に書き込まない不具合を修正する。 ([#1693](https://github.com/pecotcraft/pecot/pull/1693), [#1687](https://github.com/pecotcraft/pecot/issues/1687))
+  スライドごとの発表者ノートを、PPTX のノートに設定する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 8.0.0 (2026-12-26)
 
 ### 🚀 Features

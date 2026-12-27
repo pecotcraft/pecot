@@ -1,3 +1,14 @@
+## 18.0.1 (2026-12-27)
+
+### 🩹 Fixes
+
+- 利用者の GitHub のテンプレートを使うときの題や base の説明を、pecot のテンプレートの「フィールド:」の参照に変更する。 ([#1686](https://github.com/pecotcraft/pecot/pull/1686), [#1683](https://github.com/pecotcraft/pecot/issues/1683))
+  frontmatter に記載する値は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 18.0.0 (2026-12-26)
 
 ### 🚀 Features
