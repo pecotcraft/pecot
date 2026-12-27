@@ -4,6 +4,7 @@
 # 続けて、claude plugin eval で Bash を許可するのに要る bubblewrap と socat を導入する。
 # japanese-writing スキルの textlint の規則が使う KNP も組み立てる。
 # スレッドの clone に、端末の dev container と同じ Git の hook も導入する。
+# japanese-writing スキルが推敲に使用する yomiyasu も、スレッドの clone に取得する。
 set -u
 
 # 引数は /opt の代わりで、テストだけが渡す。0 以外で終わるとセッションが始まらないので、置けないときも 0 で終わる
@@ -41,6 +42,29 @@ install_git_hooks() {
     [ "$code" -eq 0 ] || echo "warning: could not install the git hooks (exit code $code)" >&2
 }
 
+# スレッドで取得のコマンドの実行を拒否されても推敲できるよう、yomiyasu を clone に取得する。
+# Setup script の時点の clone には node_modules が無いので、pnpm exec は使用できない。
+# npx で、clone の package.json と同じ版の skills を実行する。
+# 引数は japanese-writing スキルの Step 1 のコマンドと同じにする。
+# 2 つ目の引数は clone の代わりで、テストだけが渡す。
+install_yomiyasu() {
+    [ "$#" -eq 0 ] || [ "$#" -ge 2 ] || return 0
+    local clone="${2:-/home/user/pecot}" skill=.claude/skills/yomiyasu version existed=0 code=0
+    version="$(node -p 'require(process.argv[1]).devDependencies.skills' "$clone/package.json" 2>/dev/null)" || version=""
+    [ "$version" != undefined ] || version=""
+    if [ -z "$version" ]; then
+        echo "warning: the version of skills not found in $clone/package.json; skipped fetching yomiyasu" >&2
+        return 0
+    fi
+    [ -e "$clone/$skill" ] && existed=1
+    # 取得元が応答しなくても、snapshot の残る約 5 分を使い切らないよう 60 秒で打ち切る。
+    (cd "$clone" && DISABLE_TELEMETRY=1 timeout --kill-after=10 60 npx --yes "skills@$version" add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y) >&2 || code=$?
+    [ "$code" -eq 0 ] && return 0
+    # 途中まで取得したファイルは削除する。前からあった yomiyasu は残す
+    [ "$existed" -eq 1 ] || rm -rf "${clone:?}/$skill"
+    echo "warning: could not fetch yomiyasu (exit code $code); the japanese-writing skill fetches it later" >&2
+}
+
 # テストの実行（引数あり）では導入しない
 install_sandbox_tools() {
     [ "$#" -eq 0 ] || return 0
@@ -51,6 +75,7 @@ install_sandbox_tools() {
 
 finish() {
     install_git_hooks "$@"
+    install_yomiyasu "$@"
     install_sandbox_tools "$@"
     setup_resources "$@"
     exit 0

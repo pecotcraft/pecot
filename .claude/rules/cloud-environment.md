@@ -37,6 +37,24 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 clone と Setup script の順は、公式の文書に記載がありません。
 2026-12-21 に #1420 で確かめました。Setup script が作成する `/opt/node22/bin/node` のリンクより、`.git` の作成時刻が 4 秒先でした。
 
+## yomiyasu
+
+japanese-writing スキルは、文書を作成するたびに `pnpm exec skills add nanaism/yomiyasu` で yomiyasu を取得します。
+スレッドでは、auto mode の判定がこのコマンドの実行を拒否することがあります。
+拒否されたスレッドも文書を推敲できるよう、スクリプトが yomiyasu を clone の `.claude/skills/yomiyasu/` に取得します。
+
+- スクリプトは、clone で `npx --yes skills@<版> add nanaism/yomiyasu` を実行する。引数は、japanese-writing スキルの取得のコマンドと同じにする
+  - 版は、clone の `package.json` の `skills` の値にする
+  - Setup script の時点の clone には `node_modules` が無いので、`pnpm exec` は使用できない
+- 取得は約 2 秒で完了し、60 秒で打ち切る
+- `package.json` に `skills` の版が無いときと、取得に失敗したときと、取得を打ち切ったときは、理由を出力して 0 で終了する。途中まで取得したファイルは削除する
+- スレッドは、取得のコマンドの実行を拒否されると、スクリプトが取得した yomiyasu で推敲する。手順は `.claude/skills/japanese-writing/references/yomiyasu-fallback.md` にある
+- スクリプトが取得した yomiyasu は、snapshot を作成した時点の版になる
+
+Git が追跡しないファイルが snapshot から新しいスレッドの clone に引き継がれることは、公式の文書に記載がありません。
+[公式の文書](https://code.claude.com/docs/en/cloud-environments.md)は、セッションが新しい clone で開始すると記載しています。
+`.git/hooks/` のファイルが引き継がれることは、2026-12-21 に #1420 で確認しました。
+
 ## プラグインをリポから読ませる
 
 pecot-c 以外のプラグイン（pecot-w・pecot-v・pecot-t）は、claude.ai の account に入れず、スレッドが clone したこのリポから読ませます。
@@ -88,7 +106,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 
 - 環境の変更が届くのは、新しく起動したスレッドだけ。動いているスレッドは古い設定のまま
 - Setup script の結果は VM のファイルの snapshot として残り、次からのスレッドは Setup script を実行せずに始まる
-- snapshot は、Setup script かネットワークの設定を変えたとき、または約 7 日で作り直される
+- snapshot は、Setup script かネットワークの設定を変えたとき、または約 2 日で作り直される
 
 ## 確かめ方
 
@@ -98,6 +116,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 - `npm prefix -g` が `/opt/node22`
 - `pnpm install --frozen-lockfile` が通る
 - `/home/user/pecot/.git/hooks/` に `pre-commit`・`commit-msg`・`pre-push` がある
+- `/home/user/pecot/.claude/skills/yomiyasu/SKILL.md` がある
 
 ## Node 24 が無いと出たとき
 
