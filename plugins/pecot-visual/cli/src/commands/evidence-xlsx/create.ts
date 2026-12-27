@@ -3,7 +3,6 @@
 // 失敗する場合:
 //   spec の読込・parse・検証エラー、文面の違反、有効画像 0 件、xlsx の書き出し失敗。
 //   入力不正・文面の違反・有効画像 0 件では、出力に触れない。
-//   output-write-failed では、部分生成物が残り得る。
 // 除外警告があっても、有効画像が 1 件以上あれば成功とする。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- input / out はツールの引数として受理する仕様 */
@@ -16,7 +15,7 @@ import type { LintText, TextViolation } from '../../domain/_shared/text-check.js
 import type { EvidenceSpec, NormalizedEvidenceSpec, SpecValidationError } from '../../domain/evidence-xlsx/spec-schema.js'
 import { parseEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
 import { specTexts } from '../../domain/evidence-xlsx/spec-text.js'
-import type { EvidenceSkippedImage, EvidenceWriteResult } from '../../infra/evidence-xlsx/workbook-writer.js'
+import type { EvidenceSkippedFile, EvidenceWriteResult } from '../../infra/evidence-xlsx/workbook-writer.js'
 import { EvidenceWorkbookError, writeEvidenceWorkbook } from '../../infra/evidence-xlsx/workbook-writer.js'
 import { defaultLintText } from '../../infra/text-lint.js'
 
@@ -58,9 +57,11 @@ export interface EvidenceCreateDependencies {
   readonly writeWorkbook: (
     spec: Readonly<NormalizedEvidenceSpec>,
     outPath: string,
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変
+    signal?: AbortSignal,
   ) => Promise<EvidenceWriteResult>
   /**
-  MCP のキャンセル。中断されたら、結果をファイルに出力しない。
+  MCP のキャンセル。中断されたら、書きかけの xlsx も残さない。
   */
   readonly signal?: AbortSignal
 }
@@ -107,7 +108,7 @@ export async function runEvidenceCreate(
   // 文面は、caption を補う前の spec から取る。xlsx を書く前に全件を確認する
   await assertTextsClean(parsed.written, dependencies.lintText)
   dependencies.signal?.throwIfAborted()
-  return dependencies.writeWorkbook(parsed.spec, outPath)
+  return dependencies.writeWorkbook(parsed.spec, outPath, dependencies.signal)
 }
 
 /**
@@ -152,7 +153,8 @@ export interface EvidenceCreateResultData {
   readonly outPath: string
   readonly items: number
   readonly annotations: number
-  readonly skipped: readonly EvidenceSkippedImage[]
+  readonly logs: number
+  readonly skipped: readonly EvidenceSkippedFile[]
 }
 
 /**
@@ -173,6 +175,7 @@ export async function executeEvidenceCreate(
     outPath: result.outPath,
     items: result.items,
     annotations: result.annotations,
+    logs: result.logs,
     skipped: result.skipped,
   }
 }

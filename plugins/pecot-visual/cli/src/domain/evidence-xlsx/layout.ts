@@ -139,7 +139,8 @@ export const COMMAND_LINK_COLUMN = 1
 export const COMMAND_LINK_COLUMN_WIDTH_PX = 100
 export const COMMAND_TEXT_COLUMN = 2
 const COMMAND_LINK_TEXT = COMMAND_SHEET_NAME
-const BACK_LINK_TEXT = '項目へ戻る'
+export const BACK_LINK_TEXT = '項目へ戻る'
+const LOG_LINK_PREFIX = 'ログ: '
 /**
 「実行コマンド」シートで、項目と項目の間に挟む空白行の数。
 */
@@ -182,6 +183,9 @@ export type CellStyle
     | 'commandLink'
     | 'commandHeading'
     | 'command'
+    | 'logHeading'
+    | 'logLineNumber'
+    | 'logValue'
 
 /**
 シート上のセル 1 件。row / column はいずれも 1-based。
@@ -319,6 +323,15 @@ export interface EvidenceImageSource {
   原寸高 (px)。
   */
   readonly height: number
+  readonly logs?: readonly LogReference[]
+}
+
+/**
+項目に記載するログ 1 件と、その内容を記載する先頭のシート。
+*/
+export interface LogReference {
+  readonly fileName: string
+  readonly sheetName: string
 }
 
 /**
@@ -340,6 +353,14 @@ export interface CommandSheet {
   readonly rows: readonly SheetRow[]
   readonly hyperlinks: readonly SheetHyperlink[]
   readonly lastRow: number
+}
+
+/**
+ログのシートの先頭の行に記載する、項目の見出しと、項目へ戻るリンク。
+*/
+export interface LogSheetHeading {
+  readonly text: string
+  readonly backLink: SheetHyperlink
 }
 
 export interface EvidenceLayoutInput {
@@ -365,16 +386,20 @@ export interface EvidenceLayout {
   */
   readonly valueColumnWidthPx: number
   /**
-  本文のシートの、見出しの帯のすぐ下から「実行コマンド」シートへのリンク。
+  本文のシートの、見出しの帯のすぐ下から「実行コマンド」シートとログのシートへのリンク。
   */
   readonly hyperlinks: readonly SheetHyperlink[]
   readonly commandSheet: CommandSheet | undefined
+  /**
+  キーは LogReference の sheetName。
+  */
+  readonly logHeadings: ReadonlyMap<string, LogSheetHeading>
 }
 
 /**
 行割付を決める。行 1 = タイトル帯、行 2 = 作成日、行 3〜 = extraHeaders。
 その後は ITEM_GAP_ROWS の空行を挟み、item ごとに
-「キャプション帯 → CAPTION_GAP_ROWS の空行 → 画像 → 空行」を積む。
+「キャプション帯 → 空行かリンクの行 → 画像 → 空行」を積む。
 
 注記の相対座標は縮小後の表示 px を基準に写すので、画像を縮小しても注記は
 同じ位置を指す。吹き出しの枠は画像の右の余白で縦に並べ、枠が画像より下に出れば占有行数を増やす。
@@ -397,6 +422,7 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
   const hyperlinks: SheetHyperlink[] = []
   const commandRows: SheetRow[] = []
   const commandHyperlinks: SheetHyperlink[] = []
+  const logHeadings = new Map<string, LogSheetHeading>()
   let nextCommandRow = 1
   for (const [offset, image] of input.images.entries()) {
     const index = offset + 1
@@ -408,18 +434,20 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     const heading = `No.${index.toString()} ${image.item.caption}`
     const caption = bandRow(captionRow, BAND_ROW_HEIGHT_POINTS, heading, CAPTION_BAND)
     const { command } = image.item
-    if (command === undefined) {
-      rows.push(caption)
-    }
-    else {
-      const headingRow = nextCommandRow
-      // 見出しの帯と画像の間の空き行に置く。帯の中に置くと、長い見出しが値列へはみ出せずに切れる。
-      const linkRow = captionRow + 1
-      rows.push(caption, {
-        row: linkRow,
-        heightPoints: DEFAULT_ROW_HEIGHT_POINTS,
-        cells: [{ row: linkRow, column: LABEL_COLUMN, text: COMMAND_LINK_TEXT, style: 'link' }],
+    const logs = image.logs ?? []
+    // 見出しの帯と画像の間の行に置く。帯の中に置くと、長い見出しが値列へはみ出せずに切れる。
+    const linkRow = captionRow + 1
+    const gapRows = Math.max(CAPTION_GAP_ROWS, logs.length)
+    rows.push(caption, ...linkRows(linkRow, command !== undefined, logs))
+    for (const [logOffset, log] of logs.entries()) {
+      hyperlinks.push({ row: linkRow + logOffset, column: VALUE_COLUMN, targetSheet: log.sheetName, targetRow: 1, targetColumn: COMMAND_TEXT_COLUMN })
+      logHeadings.set(log.sheetName, {
+        text: heading,
+        backLink: { row: 1, column: COMMAND_LINK_COLUMN, targetSheet: SHEET_NAME, targetRow: captionRow, targetColumn: LABEL_COLUMN },
       })
+    }
+    if (command !== undefined) {
+      const headingRow = nextCommandRow
       hyperlinks.push({ row: linkRow, column: LABEL_COLUMN, targetSheet: COMMAND_SHEET_NAME, targetRow: headingRow, targetColumn: COMMAND_TEXT_COLUMN })
       commandHyperlinks.push({ row: headingRow, column: COMMAND_LINK_COLUMN, targetSheet: SHEET_NAME, targetRow: captionRow, targetColumn: LABEL_COLUMN })
       commandRows.push({
@@ -445,9 +473,8 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
       index,
       anchor: {
         column: MARGIN_LEFT_COL,
-        // 1-based の captionRow の直下は 0-based で captionRow。そこから
-        // CAPTION_GAP_ROWS だけ下げた行を画像の開始行にする。
-        row: captionRow + CAPTION_GAP_ROWS,
+        // 1-based の captionRow の直下は 0-based で captionRow になる。
+        row: captionRow + gapRows,
         displayWidthPx: display.width,
         displayHeightPx: display.height,
         widthEmu: display.width * EMU_PER_PIXEL,
@@ -458,8 +485,8 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
       annotationShapes,
       occupiedRows,
     })
-    // 画像は 1-based で captionRow + CAPTION_GAP_ROWS + 1 行目から occupiedRows 行を占める。
-    lastRow = captionRow + CAPTION_GAP_ROWS + occupiedRows
+    // 画像は 1-based で captionRow + gapRows + 1 行目から occupiedRows 行を占める。
+    lastRow = captionRow + gapRows + occupiedRows
     nextRow = lastRow + 1 + ITEM_GAP_ROWS
   }
 
@@ -477,7 +504,31 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     commandSheet: commandRows.length === 0
       ? undefined
       : { name: COMMAND_SHEET_NAME, rows: commandRows, hyperlinks: commandHyperlinks, lastRow: nextCommandRow - 1 - COMMAND_GAP_ROWS },
+    logHeadings,
   }
+}
+
+function linkCell(row: number, column: number, text: string): SheetCell {
+  return { row, column, text, style: 'link' }
+}
+
+/**
+左の列に「実行コマンド」、その右の列にログのリンクを 1 行に 1 つずつ置く。
+*/
+function linkRows(firstRow: number, hasCommand: boolean, logs: readonly LogReference[]): readonly SheetRow[] {
+  const count = Math.max(hasCommand ? 1 : 0, logs.length)
+  return Array.from({ length: count }, (_value, offset): SheetRow => {
+    const row = firstRow + offset
+    const log = logs.at(offset)
+    return {
+      row,
+      heightPoints: DEFAULT_ROW_HEIGHT_POINTS,
+      cells: [
+        ...(hasCommand && offset === 0 ? [linkCell(row, LABEL_COLUMN, COMMAND_LINK_TEXT)] : []),
+        ...(log === undefined ? [] : [linkCell(row, VALUE_COLUMN, `${LOG_LINK_PREFIX}${log.fileName}`)]),
+      ],
+    }
+  })
 }
 
 /**

@@ -184,7 +184,7 @@ describe('buildWorkbookXml', () => {
   it('「実行コマンド」シートがあると、2 枚目のシートとして rId3 で参照する', async () => {
     await explains('`buildWorkbookXml` に「実行コマンド」シートの名前を渡した場合に、本文のシートの次に、`sheetId` が 2 で `r:id` が `rId3` のシートが加わることを確認します。')
     const commandSheetName = givenStepSync('「実行コマンド」シートがある', () => '実行コマンド')
-    const xml = whenStepSync('「実行コマンド」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', commandSheetName))
+    const xml = whenStepSync('「実行コマンド」シートの名前を渡して workbook を作る', () => buildWorkbookXml('Evidence', [{ name: commandSheetName }]))
     thenStepSync('本文のシートの次に「実行コマンド」シートが並ぶ', () => {
       expect(xml).toBe(
         `${DECL}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_OFFICE_REL}">`
@@ -435,7 +435,7 @@ describe('buildStylesXml', () => {
         + `</borders>`
         + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
         // cellXfs の並びは既定 xf → CELL_STYLE_ORDER の順。
-        + `<cellXfs count="11">`
+        + `<cellXfs count="14">`
         + `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`
         // タイトル帯の左右。塗りとフォントは同じで borderId だけが違う。
         + `<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0"`
@@ -461,6 +461,16 @@ describe('buildStylesXml', () => {
         + [3, 6, 5, 4].map(fontId => `<xf numFmtId="0" fontId="${fontId.toString()}" fillId="0" borderId="0" xfId="0"`
           + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
           + `<alignment vertical="center"/></xf>`).join('')
+        // logHeading・logValue は表示形式を文字列 (49) に、logLineNumber は左揃えにする。
+        + `<xf numFmtId="49" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1"`
+        + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
+        + `<alignment vertical="center"/></xf>`
+        + `<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0"`
+        + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
+        + `<alignment horizontal="left" vertical="center"/></xf>`
+        + `<xf numFmtId="49" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"`
+        + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
+        + `<alignment vertical="center"/></xf>`
         + `</cellXfs>`
         + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
         + `<dxfs count="0"/><tableStyles count="0"/>`
@@ -526,6 +536,9 @@ describe('buildStylesXml', () => {
         'commandLink',
         'commandHeading',
         'command',
+        'logHeading',
+        'logLineNumber',
+        'logValue',
       ])
       expect(new Set(styleOrder).size).toBe(styleOrder.length)
     })

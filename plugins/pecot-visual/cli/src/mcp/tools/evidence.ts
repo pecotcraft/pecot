@@ -36,10 +36,12 @@ const evidenceCreateShape = {
   outPath: z.string().describe('Absolute path of the written xlsx (success only)'),
   items: z.number().describe('Number of images placed (success only)'),
   annotations: z.number().describe('Number of annotations added (success only)'),
+  logs: z.number().describe('Number of log files written to log sheets (success only)'),
   skipped: z.array(z.strictObject({
-    path: z.string().describe('Path of the image as written in the spec'),
-    reason: z.enum(['not-found', 'unsupported-format', 'unreadable']).describe('Why the image was skipped'),
-  })).describe('Images that were skipped (success only; empty when none)'),
+    path: z.string().describe('Path of the image or log file as written in the spec'),
+    reason: z.enum(['not-found', 'unsupported-format', 'unreadable', 'image-skipped'])
+      .describe('Why the file was skipped. image-skipped: a log of an item whose image was skipped'),
+  })).describe('Images and log files that were skipped (success only; empty when none)'),
 }
 const evidenceCreateOutput = toolOutputFields(evidenceCreateShape, TEXT_VIOLATION_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
@@ -77,7 +79,7 @@ async function handleEvidenceCreate(
       { input: input.input_path, out: input.out_path ?? defaultOutPath(input.input_path) },
       dependencies,
     )
-    const counts = `${String(data.items)} items; ${String(data.annotations)} annotations; ${String(data.skipped.length)} skipped`
+    const counts = `${String(data.items)} items; ${String(data.annotations)} annotations; ${String(data.logs)} logs; ${String(data.skipped.length)} skipped`
     // 書いた xlsx のパスは outPath の項目で返す。
     return output.finish({
       ok: true,
@@ -103,10 +105,11 @@ export const evidenceCreateTool: ToolDefinition = {
     description:
       'Generates a work-evidence xlsx with screenshots pasted in, from an EvidenceSpec JSON.'
       + ' Places the images listed in the spec in order and adds annotations.'
+      + ' Writes the full contents of the log files listed in the spec to separate sheets, as strings.'
       + ' Before generating, it checks the title, captions and annotations against the text rules and generates nothing if there is a violation.',
     inputSchema: evidenceCreateInput,
     outputSchema: evidenceCreateOutput,
-    // ローカルの spec / 画像を読んで xlsx を書くだけでネットワークには到達しない。
+    // ローカルの spec・画像・ログを読んで xlsx を書くだけでネットワークには到達しない。
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   handler: handleEvidenceCreate,

@@ -18,6 +18,7 @@ import { isSelfExecuted } from '../src/self-exec.mjs'
 const RUNTIME_DEPS = [
   '@modelcontextprotocol/server',
   '@xmldom/xmldom',
+  'csv-parse',
   'mime-types',
   'playwright',
   'proper-lockfile',

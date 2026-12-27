@@ -83,3 +83,6 @@ Feature: v-evidence
 
   @req-v-evidence-009
   Rule: 有効な画像が 1 枚も無いと、v-evidence は除外した画像のパスと理由を報告し、選択肢を表示せずに画像の場所を 1 文で尋ねる
+
+  @req-v-evidence-010
+  Rule: 利用者がログや実行記録のファイルを指定すると、v-evidence は、そのログを取得した工程の画像の項目へログを追加する

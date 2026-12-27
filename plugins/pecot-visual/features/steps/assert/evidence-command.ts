@@ -25,7 +25,7 @@ function image(caption: string, command?: string): DraftImage {
   }
 }
 
-interface Cell {
+export interface Cell {
   readonly reference: string
   readonly text: string | undefined
 }
@@ -39,20 +39,20 @@ function unescapeXml(text: string): string {
     .replaceAll('&amp;', '&')
 }
 
-function sheetLocation(sheet: string, cell: string): string {
+export function sheetLocation(sheet: string, cell: string): string {
   return `'${sheet}'!${cell}`
 }
 
-function cellsOf(xml: string): readonly Cell[] {
+export function cellsOf(xml: string): readonly Cell[] {
   // 属性の並びは buildCellXml が固定する。選択肢が重ならないので backtracking しない
   // eslint-disable-next-line security/detect-unsafe-regex
   return xml.matchAll(/<c r="([A-Z]+\d+)" s="\d+"(?: t="\w+")?(?:\/>|>([\s\S]*?)<\/c>)/g).map((match) => {
-    const text = /<t(?: xml:space="preserve")?>([\s\S]*?)<\/t>/.exec(match[2] ?? '')?.[1]
+    const text = /<[tv](?: xml:space="preserve")?>([\s\S]*?)<\/[tv]>/.exec(match[2] ?? '')?.[1]
     return { reference: match[1] ?? '', text: text === undefined ? undefined : unescapeXml(text) }
   }).toArray()
 }
 
-function cellAt(cells: readonly Cell[], reference: string): Cell | undefined {
+export function cellAt(cells: readonly Cell[], reference: string): Cell | undefined {
   return cells.find(cell => cell.reference === reference)
 }
 
@@ -61,13 +61,13 @@ interface Hyperlink {
   readonly location: string
 }
 
-function hyperlinksOf(xml: string): readonly Hyperlink[] {
+export function hyperlinksOf(xml: string): readonly Hyperlink[] {
   return xml.matchAll(/<hyperlink ref="([A-Z]+\d+)" location="([^"]*)"/g)
     .map(match => ({ reference: match[1] ?? '', location: unescapeXml(match[2] ?? '') }))
     .toArray()
 }
 
-function sheetNames(workbookXml: string): readonly string[] {
+export function sheetNames(workbookXml: string): readonly string[] {
   return workbookXml.matchAll(/<sheet name="([^"]*)"/g).map(match => match[1] ?? '').toArray()
 }
 

@@ -901,3 +901,44 @@ describe('parseEvidenceSpec — command', () => {
     })
   })
 })
+
+describe('parseEvidenceSpec — logs', () => {
+  it('path と 3 つの形の retrievedAt を持つログを、書かれたまま受理する', async () => {
+    await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、項目の `logs` のテストです。日付だけ・日付と時刻・RFC 3339 の `retrievedAt` と、省略した場合を受理し、値を変えないことを確認します。')
+    const logs = givenStepSync('取得日時の形が異なる 6 件のログを用意してある', () => [
+      { path: '/work/a.csv' },
+      { path: '/work/b.csv', retrievedAt: '2026-12-26' },
+      { path: '/work/c.csv', retrievedAt: '2026-12-26 15:04' },
+      { path: '/work/d.csv', retrievedAt: '2026-12-26 15:04:05' },
+      { path: '/work/e.csv', retrievedAt: '2026-12-26T15:04:05+09:00' },
+      { path: '/work/f.csv', retrievedAt: '2026-12-26T06:04:05.123Z' },
+    ])
+    const accepted = whenStepSync('定義を検証する', () => expectSpec(parseWith({ items: [{ imagePath: '/work/01.png', logs }] })))
+    thenStepSync('ログが書かれたまま返る', () => {
+      expect(accepted.items[0]?.logs).toStrictEqual(logs)
+    })
+  })
+
+  it('相対パス、空のパス、存在しない日時、未知のキーは、それぞれの位置の検証エラーにする', async () => {
+    await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、項目の `logs` のテストです。相対パス・空のパス・存在しない日付・存在しない時刻・形の違う日時・未知のキーを、該当する位置のエラーにすることを確認します。')
+    const logs = givenStepSync('誤りのあるログが並んでいる', () => [
+      { path: 'result.csv' },
+      { path: '' },
+      { path: '/work/a.csv', retrievedAt: '2026-02-30' },
+      { path: '/work/a.csv', retrievedAt: '2026-12-26 24:00' },
+      { path: '/work/a.csv', retrievedAt: '昨日' },
+      { path: '/work/a.csv', name: 'a' },
+    ])
+    const paths = whenStepSync('定義を検証する', () => pathsOf(parseWith({ items: [{ imagePath: '/work/01.png', logs }] })))
+    thenStepSync('誤りの位置ごとにエラーが返る', () => {
+      expect(paths).toStrictEqual([
+        'items[0].logs[0].path',
+        'items[0].logs[1].path',
+        'items[0].logs[2].retrievedAt',
+        'items[0].logs[3].retrievedAt',
+        'items[0].logs[4].retrievedAt',
+        'items[0].logs[5].name',
+      ])
+    })
+  })
+})

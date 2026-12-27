@@ -62,6 +62,15 @@ export interface EvidenceItem {
   readonly annotations?: readonly Annotation[]
   // SQL や操作のコマンド。改行で区切った 1 行ずつを「実行コマンド」シートの 1 セルに書く。
   readonly command?: string
+  readonly logs?: readonly EvidenceLog[]
+}
+
+/**
+ログや実行記録のファイル。path は絶対パス。
+*/
+export interface EvidenceLog {
+  readonly path: string
+  readonly retrievedAt?: string
 }
 
 export interface EvidenceSpec {
@@ -113,7 +122,8 @@ type ErrorSink = (pointer: string, message: string) => void
 
 const SPEC_KEYS: ReadonlySet<string> = new Set(['title', 'createdDate', 'extraHeaders', 'items'])
 const HEADER_FIELD_KEYS: ReadonlySet<string> = new Set(['label', 'value'])
-const ITEM_KEYS: ReadonlySet<string> = new Set(['imagePath', 'caption', 'annotations', 'command'])
+const ITEM_KEYS: ReadonlySet<string> = new Set(['imagePath', 'caption', 'annotations', 'command', 'logs'])
+const LOG_KEYS: ReadonlySet<string> = new Set(['path', 'retrievedAt'])
 const CALLOUT_KEYS: ReadonlySet<string> = new Set(['type', 'text', 'anchor'])
 const HIGHLIGHT_KEYS: ReadonlySet<string> = new Set(['type', 'box'])
 const ARROW_KEYS: ReadonlySet<string> = new Set(['type', 'from', 'to'])
@@ -121,6 +131,9 @@ const POINT_KEYS: ReadonlySet<string> = new Set(['x', 'y'])
 const RECT_KEYS: ReadonlySet<string> = new Set(['x', 'y', 'w', 'h'])
 
 const CREATED_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+// 日付だけ、日付と時刻、RFC 3339 の 3 つの形。時差は RFC 3339 の形だけが持つ。
+// eslint-disable-next-line security/detect-unsafe-regex -- 選択肢が重ならず、backtracking しない
+const RETRIEVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}(?: (?<time>\d{2}:\d{2}(?::\d{2})?)|T(?<rfcTime>\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-](?<offset>\d{2}:\d{2})))?$/i
 const NEWLINE_PATTERN = /[\n\r]/
 
 /**
@@ -334,7 +347,10 @@ function parseItem(
     ? undefined
     : parseNonEmptyString(rawCommand, `${pointer}.command`, addError)
 
-  if (imagePath === undefined || annotations === undefined) {
+  const rawLogs = value['logs']
+  const logs = rawLogs === undefined ? undefined : parseLogs(rawLogs, `${pointer}.logs`, addError)
+
+  if (imagePath === undefined || annotations === undefined || (rawLogs !== undefined && logs === undefined)) {
     return undefined
   }
   if ((rawCaption !== undefined && caption === undefined) || (rawCommand !== undefined && command === undefined)) {
@@ -346,14 +362,64 @@ function parseItem(
       caption: caption ?? captionFromImagePath(imagePath),
       annotations,
       ...(command !== undefined && { command }),
+      ...(logs !== undefined && { logs }),
     },
     written: {
       imagePath,
       ...(caption !== undefined && { caption }),
       annotations,
       ...(command !== undefined && { command }),
+      ...(logs !== undefined && { logs }),
     },
   }
+}
+
+function parseLogs(value: unknown, pointer: string, addError: ErrorSink): readonly EvidenceLog[] | undefined {
+  if (!isUnknownArray(value)) {
+    addError(pointer, 'must be an array')
+    return undefined
+  }
+  const logs = value.map((entry, index) => parseLog(entry, `${pointer}[${index.toString()}]`, addError))
+  return logs.every(log => log !== undefined) ? logs : undefined
+}
+
+function parseLog(value: unknown, pointer: string, addError: ErrorSink): EvidenceLog | undefined {
+  if (!isRecord(value)) {
+    addError(pointer, 'must be an object')
+    return undefined
+  }
+  collectUnknownKeys(value, LOG_KEYS, pointer, addError)
+  const logPath = parseNonEmptyString(value['path'], `${pointer}.path`, addError)
+  if (logPath !== undefined && !path.isAbsolute(logPath)) {
+    addError(`${pointer}.path`, `must be an absolute path: ${logPath}`)
+    return undefined
+  }
+  const rawRetrievedAt = value['retrievedAt']
+  if (rawRetrievedAt === undefined) return logPath === undefined ? undefined : { path: logPath }
+  const retrievedAt = parseRetrievedAt(rawRetrievedAt, `${pointer}.retrievedAt`, addError)
+  return logPath === undefined || retrievedAt === undefined ? undefined : { path: logPath, retrievedAt }
+}
+
+function parseRetrievedAt(value: unknown, pointer: string, addError: ErrorSink): string | undefined {
+  const text = parseNonEmptyString(value, pointer, addError)
+  if (text === undefined) return undefined
+  const match = RETRIEVED_AT_PATTERN.exec(text)
+  if (match === null) {
+    addError(pointer, `must be YYYY-MM-DD, YYYY-MM-DD HH:MM[:SS] or RFC 3339: ${text}`)
+    return undefined
+  }
+  const times = [match.groups?.['time'], match.groups?.['rfcTime'], match.groups?.['offset']]
+  if (!isCalendarDate(text) || times.some(time => time !== undefined && !isClockTime(time))) {
+    addError(pointer, `not a valid date and time: ${text}`)
+    return undefined
+  }
+  return text
+}
+
+function isClockTime(text: string): boolean {
+  const [hours = 0, minutes = 0, seconds = 0] = text.split(':').map(Number)
+  // RFC 3339 は、うるう秒の 60 を認める。
+  return hours <= 23 && minutes <= 59 && seconds <= 60
 }
 
 /**

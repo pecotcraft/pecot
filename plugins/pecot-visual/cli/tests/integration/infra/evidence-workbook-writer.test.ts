@@ -95,7 +95,7 @@ describe('writeEvidenceWorkbook — ポジティブなテストケース', () =>
     const entries = await whenStep('書き出した xlsx のエントリを読み直す', async () => await readZipEntries(out))
 
     thenStepSync('書き出しの結果が出力先と項目数と除外なしを返す', () => {
-      expect(result).toStrictEqual({ outPath: out, items: 2, annotations: 0, skipped: [] })
+      expect(result).toStrictEqual({ outPath: out, items: 2, annotations: 0, logs: 0, skipped: [] })
     })
     thenStepSync('パーツが定められた順に並び、画像が元のバイト列で入る', () => {
       expect(entries.keys().toArray()).toStrictEqual([
@@ -150,6 +150,7 @@ describe('writeEvidenceWorkbook — ポジティブなテストケース', () =>
         outPath: out,
         items: 2,
         annotations: 2,
+        logs: 0,
         skipped: [{ path: skippedWithAnnotations.imagePath, reason: 'not-found' }],
       })
     })
