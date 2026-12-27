@@ -8,10 +8,10 @@ Parameters:
     Type: String
     Default: repo:pecotcraft@351183614/pecot@1445775113
     Description: OIDC の sub の前置き（gh api repos/pecotcraft/pecot/actions/oidc/customization/sub の sub_claim_prefix）
-  ExpiredTokenIssuerName:
+  ExpiredCredentialsParameterName:
     Type: String
-    Default: pecot-ci-aws-reader-expired-token-issuer
-    Description: 期限切れの一時の認証情報を一度だけ作る IAM ユーザー。ポリシーを持たない
+    Default: /pecot-ci-aws-reader/expired-credentials
+    Description: 期限切れの一時の認証情報を保存する SSM のパラメータ。SecureString は CloudFormation で作成できないので、関数が作成する。スタックを削除しても残る
 
 Resources:
   OidcProvider:
@@ -133,6 +133,12 @@ Resources:
                 Action: ecr:DescribeImages
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/pecot-ci-aws-reader-*
+              # ci.yml と test-report.yml の step が、期限切れの認証情報を取得する
+              - Sid: ExpiredCredentials
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ExpiredCredentialsParameterName}
 
   FunctionRole:
     Type: AWS::IAM::Role
@@ -237,7 +243,8 @@ Resources:
               - Effect: Allow
                 Action: lambda:InvokeFunction
                 Resource:
-                  Fn::GetAtt: [Function, Arn]
+                  - Fn::GetAtt: [Function, Arn]
+                  - Fn::GetAtt: [ExpiredCredentialsFunction, Arn]
 
   # 無効にして、関数を起動しない
   Schedule:
@@ -301,11 +308,139 @@ Resources:
           OutputLocation:
             Fn::Sub: s3://${AthenaResultsBucket}/
 
-  ExpiredTokenIssuer:
-    Type: AWS::IAM::User
+  # 期限切れの認証情報の発行元。権限を持たない
+  ExpiredCredentialsSubjectRole:
+    Type: AWS::IAM::Role
     Properties:
-      UserName:
-        Ref: ExpiredTokenIssuerName
+      RoleName: pecot-ci-aws-reader-expired-subject
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS:
+                Fn::GetAtt: [ExpiredCredentialsFunctionRole, Arn]
+            Action: sts:AssumeRole
+
+  ExpiredCredentialsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/pecot-ci-aws-reader-expired-credentials
+      RetentionInDays: 14
+
+  ExpiredCredentialsFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: pecot-ci-aws-reader-expired-function
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: pecot-ci-aws-reader-expired-credentials
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource:
+                  Fn::GetAtt: [ExpiredCredentialsLogGroup, Arn]
+              # ロールどうしの参照が循環するので、ARN を名前で書く
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/pecot-ci-aws-reader-expired-subject
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:PutParameter
+                  - ssm:LabelParameterVersion
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ExpiredCredentialsParameterName}
+
+  # 最新の認証情報の期限が切れていれば、ラベル expired を設定してから次の認証情報を発行する。
+  # 切れていなければ何もしないので、同じイベントを 2 回受け取っても、有効な認証情報に expired は設定されない
+  ExpiredCredentialsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: pecot-ci-aws-reader-expired-credentials
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 30
+      Role:
+        Fn::GetAtt: [ExpiredCredentialsFunctionRole, Arn]
+      LoggingConfig:
+        LogGroup:
+          Ref: ExpiredCredentialsLogGroup
+      Environment:
+        Variables:
+          PARAMETER_NAME:
+            Ref: ExpiredCredentialsParameterName
+          SUBJECT_ROLE_ARN:
+            Fn::GetAtt: [ExpiredCredentialsSubjectRole, Arn]
+      Code:
+        ZipFile: |
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          import boto3
+
+          NAME = os.environ["PARAMETER_NAME"]
+          ssm = boto3.client("ssm")
+          sts = boto3.client("sts")
+
+
+          def latest_parameter():
+              try:
+                  return ssm.get_parameter(Name=NAME, WithDecryption=True)["Parameter"]
+              except ssm.exceptions.ParameterNotFound:
+                  return None
+
+
+          def handler(event, context):
+              latest = latest_parameter()
+              expired_version = None
+              if latest is not None:
+                  expiration = datetime.fromisoformat(json.loads(latest["Value"])["Expiration"])
+                  if expiration > datetime.now(timezone.utc):
+                      return {"issued": False, "expiration": expiration.isoformat()}
+                  expired_version = latest["Version"]
+                  ssm.label_parameter_version(
+                      Name=NAME, ParameterVersion=expired_version, Labels=["expired"]
+                  )
+              credentials = sts.assume_role(
+                  RoleArn=os.environ["SUBJECT_ROLE_ARN"],
+                  RoleSessionName="expired-credentials",
+                  DurationSeconds=900,
+              )["Credentials"]
+              credentials["Expiration"] = credentials["Expiration"].isoformat()
+              ssm.put_parameter(
+                  Name=NAME, Value=json.dumps(credentials), Type="SecureString", Overwrite=True
+              )
+              return {
+                  "issued": True,
+                  "expiration": credentials["Expiration"],
+                  "expired_version": expired_version,
+              }
+
+  ExpiredCredentialsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: pecot-ci-aws-reader-expired-credentials
+      ScheduleExpression: rate(1 day)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn:
+          Fn::GetAtt: [ExpiredCredentialsFunction, Arn]
+        RoleArn:
+          Fn::GetAtt: [SchedulerRole, Arn]
 
 Outputs:
   RoleArn:
@@ -316,7 +451,7 @@ Outputs:
     Description: スタックのリージョン。CI の aws-region と環境変数 AWS_REGION に渡す
     Value:
       Ref: AWS::Region
-  ExpiredTokenIssuer:
-    Description: 期限切れの一時の認証情報を作る IAM ユーザー
+  ExpiredCredentialsFunctionName:
+    Description: 期限切れの一時の認証情報を発行する関数
     Value:
-      Ref: ExpiredTokenIssuer
+      Ref: ExpiredCredentialsFunction
