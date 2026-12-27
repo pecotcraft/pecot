@@ -83,13 +83,14 @@ describe('evidence_create ツール', () => {
 
     const result = await whenStep('input_path と out_path を指定して evidence_create を呼ぶ', async () => callEvidenceCreate({ input_path: specPath, out_path: outPath }))
 
-    thenStepSync('結果が CLI の --json と同形の項目（event・outPath・items・annotations・skipped）を持つ', () => {
+    thenStepSync('結果が CLI の --json と同形の項目（event・outPath・items・annotations・logs・skipped）を持つ', () => {
       expect(result.isError).toBeUndefined()
       expect(structuredOf(result)).toStrictEqual({
         event: 'result',
         outPath,
         items: 1,
         annotations: 0,
+        logs: 0,
         skipped: [],
       })
     })
@@ -232,13 +233,13 @@ describe('evidence_create ツール', () => {
   })
 
   it('成功の結果に、入れ物の項目と、捕捉した出力の stdout / stderr・log を載せない', async () => {
-    await explains('`evidence_create` ツールの成功時の結果の形のテストです。成功した場合に、結果が `annotations`・`event`・`items`・`outPath`・`skipped` の 5 項目だけを持ち、標準出力などの捕捉した出力を含まないことを確認します。')
+    await explains('`evidence_create` ツールの成功時の結果の形のテストです。成功した場合に、結果が `annotations`・`event`・`items`・`logs`・`outPath`・`skipped` の 6 項目だけを持ち、標準出力などの捕捉した出力を含まないことを確認します。')
     const specPath = givenStepSync('画像 1 件の spec を用意してある', () => placeSpec(validSpec()))
 
     const structured = await whenStep('evidence_create を呼んで結果の項目を取り出す', async () => structuredOf(await callEvidenceCreate({ input_path: specPath })))
 
-    thenStepSync('結果の項目名が 5 つだけになる', () => {
-      expect(Object.keys(structured).toSorted(compareStrings)).toEqual(['annotations', 'event', 'items', 'outPath', 'skipped'])
+    thenStepSync('結果の項目名が 6 つだけになる', () => {
+      expect(Object.keys(structured).toSorted(compareStrings)).toEqual(['annotations', 'event', 'items', 'logs', 'outPath', 'skipped'])
     })
   })
 })

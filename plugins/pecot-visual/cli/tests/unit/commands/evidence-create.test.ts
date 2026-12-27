@@ -56,6 +56,7 @@ function writeResult(overrides: Partial<EvidenceWriteResult> = {}): EvidenceWrit
     outPath: '/abs/evidence.xlsx',
     items: 1,
     annotations: 0,
+    logs: 0,
     skipped: [],
     ...overrides,
   }
@@ -274,6 +275,7 @@ describe('executeEvidenceCreate — 成功時の結果', () => {
         outPath: '/abs/evidence.xlsx',
         items: 3,
         annotations: 5,
+        logs: 0,
         skipped: [{ path: '/img/broken.png', reason: 'unreadable' }],
       })
     })

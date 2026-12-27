@@ -28,7 +28,8 @@ const CSV_VALUES = ['007', '1234567890123456789', '=1+1', '一行目,続き\n二
 const CSV_TABLE: Table = [['id', 'account', 'formula', 'message'], CSV_VALUES]
 const CSV_TEXT = `id,account,formula,message\r\n${CSV_VALUES.slice(0, 3).join(',')},"${CSV_VALUES[3] ?? ''}"\r\n`
 const APP_LINES = ['INFO start', '', '    at main (app.js:10)', `${ESCAPE}[31mERROR${ESCAPE}[0m timeout`]
-const BROKEN_CSV_LINES = ['id,message', `1,${'"'}閉じていない`, '2,次の行']
+const QUOTE = '"'
+const BROKEN_CSV_LINES = ['id,message', `1,${QUOTE}閉じていない`, '2,次の行']
 // 「時刻,結果\n10:00,成功\n」の Shift_JIS
 const SHIFT_JIS_CSV = Buffer.from('8e9e8d8f2c8c8b89ca0a31303a30302c90ac8cf70a', 'hex')
 const UNDECODABLE = Buffer.from([0x80, 0xFD, 0xFF, 0x0A])
@@ -111,7 +112,10 @@ function numbered(lines: readonly string[]): Table {
 
 async function fileInformation(world: AssertWorld, sheet: string): Promise<Readonly<Record<string, string | undefined>>> {
   const cells = cellsOf(await sheetXml(world, sheet))
-  return Object.fromEntries([2, 3, 4, 5].map(row => [cellAt(cells, `A${String(row)}`)?.text, cellAt(cells, `B${String(row)}`)?.text]))
+  return Object.fromEntries([2, 3, 4, 5].map((row): readonly [string, string | undefined] => [
+    cellAt(cells, `A${String(row)}`)?.text ?? '',
+    cellAt(cells, `B${String(row)}`)?.text,
+  ]))
 }
 
 async function captionRow(world: AssertWorld, prefix: string): Promise<number> {
@@ -245,7 +249,8 @@ Then(/^「ログ1 \(2\)」シートの先頭にも、ファイルの情報と表
   const information = await fileInformation(this, 'ログ1 (2)')
   assert.deepEqual(information, await fileInformation(this, 'ログ1'))
   assert.equal(information['ファイル名'], 'large.csv')
-  assert.deepEqual((await tableOf(this, 'ログ1 (2)', 'seq')).at(0), ['seq'])
+  const [heading] = await tableOf(this, 'ログ1 (2)', 'seq')
+  assert.deepEqual(heading, ['seq'])
 })
 
 Then('2 枚のシートのログの行を順に連結すると、元のファイルの全行と一致する', async function (this: AssertWorld) {
@@ -271,8 +276,9 @@ Then('「ログ1」シートの先頭に、ファイル名 `result.csv`、取得
 })
 
 Then('SHA-256 の値が、`result.csv` から計算した値と一致する', async function (this: AssertWorld) {
-  const expected = createHash('sha256').update(readFileSync(logPath(this))).digest('hex')
-  assert.equal((await fileInformation(this, 'ログ1'))['SHA-256'], expected)
+  const bytes = readFileSync(logPath(this))
+  const information = await fileInformation(this, 'ログ1')
+  assert.equal(information['SHA-256'], createHash('sha256').update(bytes).digest('hex'))
 })
 
 Then('「ログ1」シートの先頭に、「取得日時」ではなく「ファイルの更新日時」として、`app.log` の更新日時が時差と一緒に記載される', async function (this: AssertWorld) {
@@ -294,12 +300,14 @@ Then('2 件目の見出しのすぐ下の行で、「実行コマンド」のリ
 })
 
 Then('「ログ1」シートの先頭の行に、`No.2` と 2 件目の見出しが記載される', async function (this: AssertWorld) {
-  assert.equal(cellAt(cellsOf(await sheetXml(this, 'ログ1')), 'B1')?.text, 'No.2 集計の件数の確認')
+  const cells = cellsOf(await sheetXml(this, 'ログ1'))
+  assert.equal(cellAt(cells, 'B1')?.text, 'No.2 集計の件数の確認')
 })
 
 Then('その左のセルに「項目へ戻る」のリンクが配置され、本文のシートの 2 件目の見出しへ移動する', async function (this: AssertWorld) {
   const xml = await sheetXml(this, 'ログ1')
-  const location = sheetLocation('Evidence', `B${String(await captionRow(this, 'No.2 '))}`)
+  const row = await captionRow(this, 'No.2 ')
+  const location = sheetLocation('Evidence', `B${String(row)}`)
   assert.deepEqual(
     { text: cellAt(cellsOf(xml), 'A1')?.text, links: hyperlinksOf(xml) },
     { text: '項目へ戻る', links: [{ reference: 'A1', location }] },
@@ -343,7 +351,8 @@ Then('応答の `skipped` に、文字コードを判定できないログのパ
 })
 
 Then('1 件目の項目だけの xlsx が作成される', async function (this: AssertWorld) {
-  const headings = cellsOf(await sheetXml(this, 'Evidence')).map(cell => cell.text).filter(text => text?.startsWith('No.') === true)
+  const texts = cellsOf(await sheetXml(this, 'Evidence')).map(cell => cell.text)
+  const headings = texts.filter(text => text?.startsWith('No.') === true)
   assert.deepEqual(headings, ['No.1 集計の確認'])
 })
 

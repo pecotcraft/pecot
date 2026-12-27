@@ -1,46 +1,42 @@
-// EvidenceSpec から xlsx を書き出す infra 層のエントリポイント。
-//
-// 受け取るのは parseEvidenceSpec が正規化済みの spec。省略可能フィールドが
-// 埋まっているので、ここから下流は `?? []` の防御を書かない。
-//
-// 処理順は「全画像を読んで skip 分類 → 有効 0 件なら書き出しに触れずエラー →
-// XML 生成 → zip 組立 → 上書き書出」。
-// 有効 0 件で出力を開かないのは、既存の `--out` を truncate しないため (部分生成物を残さない)。
-//
-// yazl のラッパは pptx 側の YazlPptxWriter を流用せず、finish の Promise 化だけを書き写している。
-// evidence は media を無圧縮でそのまま入れる / entry 順を固定する、といった要求を持つ。
-// これが pptx ポートの契約と別で、ポートを共有すると双方の制約が混在するため。
-
-// yazl の ZipFile は内部状態を持つ mutable オブジェクトで、readonly 化できない。
-// そのため prefer-readonly-parameter-types を本ファイル全体で無効化する (archive.ts と同流儀)。
+// EvidenceSpec から xlsx を書き出す。有効な画像が 0 件なら、既存の出力を変更せずに失敗する。
 /* eslint-disable security/detect-non-literal-fs-filename -- path は CLI 引数由来で信頼境界外を受理する */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yazl ZipFile は mutable */
 import { createWriteStream } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
+import path from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 import { ZipFile } from 'yazl'
 
 import type { ImageFormat } from '../../domain/evidence-xlsx/image-dimensions.js'
 import { readImageDimensions } from '../../domain/evidence-xlsx/image-dimensions.js'
-import type { EvidenceImageSource } from '../../domain/evidence-xlsx/layout.js'
+import type { EvidenceImageSource, EvidenceLayout } from '../../domain/evidence-xlsx/layout.js'
 import { buildEvidenceLayout } from '../../domain/evidence-xlsx/layout.js'
+import type { LogSheet } from '../../domain/evidence-xlsx/log-sheet.js'
+import { LOG_SHEET_HEAD_ROWS, logFilterRange, logRowXml, logSheetHead, logSheetName, logSheetTail } from '../../domain/evidence-xlsx/log-sheet.js'
+import { SHEET_MAX_ROWS, splitRows } from '../../domain/evidence-xlsx/log-table.js'
 import {
   buildWorkbookParts,
   mediaPartName,
+  sheetPartName,
 } from '../../domain/evidence-xlsx/ooxml.js'
-import type { NormalizedEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
+import type { EvidenceLog, NormalizedEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
+import { errnoCode } from './errno.js'
+import type { AnalyzedLog, LogReading } from './log-reader.js'
+import { analyzeLog, readLog } from './log-reader.js'
 
 /**
 除外理由（skip 語彙）。
 */
-export type EvidenceSkipReason = 'not-found' | 'unsupported-format' | 'unreadable'
+export type EvidenceSkipReason = 'not-found' | 'unsupported-format' | 'unreadable' | 'image-skipped'
 
 /**
 生成を中断する理由。失敗の `reason` にそのまま載せる。
 */
 export type EvidenceWorkbookErrorReason = 'no-valid-images' | 'output-write-failed'
 
-export interface EvidenceSkippedImage {
+export interface EvidenceSkippedFile {
   readonly path: string
   readonly reason: EvidenceSkipReason
 }
@@ -58,7 +54,11 @@ export interface EvidenceWriteResult {
   配置した注記数。除外画像に付いていた注記は数えない。
   */
   readonly annotations: number
-  readonly skipped: readonly EvidenceSkippedImage[]
+  /**
+  記載したログの数。続きのシートに分けても 1 件と数える。
+  */
+  readonly logs: number
+  readonly skipped: readonly EvidenceSkippedFile[]
 }
 
 export class EvidenceWorkbookError extends Error {
@@ -71,7 +71,19 @@ export class EvidenceWorkbookError extends Error {
 interface LoadedImage extends EvidenceImageSource {
   readonly bytes: Buffer
   readonly format: ImageFormat
+  readonly logs: readonly LoadedLog[]
 }
+
+interface LoadedLog {
+  readonly fileName: string
+  readonly sheetName: string
+  readonly spec: EvidenceLog
+  readonly analyzed: AnalyzedLog
+  // シートごとの行数
+  readonly pages: readonly number[]
+}
+
+const XML_CHUNK_CHARACTERS = 64 * 1024
 
 /**
 有効画像を配置した xlsx を outPath へ書き出す。有効画像が 1 件も無ければ
@@ -80,28 +92,40 @@ interface LoadedImage extends EvidenceImageSource {
 export async function writeEvidenceWorkbook(
   spec: Readonly<NormalizedEvidenceSpec>,
   outPath: string,
+  signal?: AbortSignal,
 ): Promise<EvidenceWriteResult> {
   const loaded: LoadedImage[] = []
-  const skipped: EvidenceSkippedImage[] = []
-  // 逐次読み込み。連番と skip 一覧を items の配列順どおりに決めるため並行化しない。
+  const skipped: EvidenceSkippedFile[] = []
+  let nextLogIndex = 1
+  // 連番と skipped を items の順に決めるので、並行に読まない。
   for (const item of spec.items) {
-    const read = await readImageFile(item.imagePath)
-    if (!read.ok) {
-      skipped.push({ path: item.imagePath, reason: read.reason })
+    const image = await loadImage(item.imagePath)
+    if (!image.ok) {
+      skipped.push(
+        { path: item.imagePath, reason: image.reason },
+        ...(item.logs ?? []).map((log): EvidenceSkippedFile => ({ path: log.path, reason: 'image-skipped' })),
+      )
       continue
     }
-    const dimensions = readImageDimensions(read.bytes)
-    if (!dimensions.ok) {
-      skipped.push({ path: item.imagePath, reason: dimensions.reason })
-      continue
+    const logs: LoadedLog[] = []
+    const { logs: specLogs = [] } = item
+    for (const log of specLogs) {
+      const analysis = await analyzeLog(log.path, signal)
+      if (!analysis.ok) {
+        skipped.push({ path: log.path, reason: analysis.reason })
+        continue
+      }
+      logs.push({
+        fileName: path.basename(log.path),
+        sheetName: logSheetName(nextLogIndex, 0),
+        spec: log,
+        analyzed: analysis.log,
+        pages: splitRows(analysis.log.table.rows, SHEET_MAX_ROWS - LOG_SHEET_HEAD_ROWS),
+      })
+      nextLogIndex += 1
     }
-    loaded.push({
-      item,
-      bytes: read.bytes,
-      format: dimensions.format,
-      width: dimensions.width,
-      height: dimensions.height,
-    })
+    const { bytes, format, width, height } = image
+    loaded.push({ item, bytes, format, width, height, logs })
   }
 
   if (loaded.length === 0) {
@@ -123,21 +147,35 @@ export async function writeEvidenceWorkbook(
     images: loaded,
   })
 
+  const logs = loaded.flatMap(image => image.logs)
+  const logSheets = logs.map((log, offset) => logSheetsOf(log, offset + 1, layout))
   const zip = new ZipFile()
-  const parts = buildWorkbookParts(layout, loaded.map(image => image.format))
+  const parts = buildWorkbookParts(layout, loaded.map(image => image.format), logSheets.flat().map(sheet => ({ name: sheet.name, filterRange: logFilterRange(sheet, true) })))
   for (const [part, xml] of parts) {
     addText(zip, part, xml)
   }
   for (const entry of media) {
-    // 入力画像は無加工コピー。PNG / JPEG は既に圧縮済みで deflate が働かないため、
-    // 時間と出力サイズを無駄にしないよう compress: false で格納する。
+    // PNG と JPEG は圧縮済みなので、無圧縮で格納する。
     zip.addBuffer(entry.bytes, entry.part, { compress: false })
+  }
+  const stopper = new AbortController()
+  const stopSignal = signal === undefined ? stopper.signal : AbortSignal.any([signal, stopper.signal])
+  zip.on('error', (error: Error) => {
+    stopper.abort(error)
+  })
+  let position = layout.commandSheet === undefined ? 2 : 3
+  for (const [index, log] of logs.entries()) {
+    const sheets = logSheets.at(index) ?? []
+    addLogSheets(zip, position, sheets, log.analyzed, stopSignal)
+    position += sheets.length
   }
 
   try {
-    await finishZip(zip, outPath)
+    await finishZip(zip, outPath, stopSignal)
   }
   catch (error: unknown) {
+    stopper.abort()
+    signal?.throwIfAborted()
     throw new EvidenceWorkbookError(
       `cannot write xlsx: ${outPath} (${formatError(error)})`,
       'output-write-failed',
@@ -149,30 +187,87 @@ export async function writeEvidenceWorkbook(
     items: loaded.length,
     // spec の注記を数える。吹き出しは 2 つの図形になるので、図形の数とは違う。
     annotations: loaded.reduce((sum, image) => sum + image.item.annotations.length, 0),
+    logs: logs.length,
     skipped,
   }
 }
 
-type ReadImageResult
-  = | { readonly ok: true, readonly bytes: Buffer }
+function logSheetsOf(log: LoadedLog, index: number, layout: EvidenceLayout): readonly LogSheet[] {
+  const heading = layout.logHeadings.get(log.sheetName)
+  if (heading === undefined) throw new Error(`no heading for ${log.sheetName}`)
+  const { modifiedAt, lines, sha256, format, table } = log.analyzed
+  let precedingRows = 0
+  return log.pages.map((rows, page) => {
+    const sheet: LogSheet = {
+      name: logSheetName(index, page),
+      heading,
+      information: { fileName: log.fileName, retrievedAt: log.spec.retrievedAt, modifiedAt, lines, sha256 },
+      form: format.form,
+      table,
+      rows,
+      precedingRows,
+    }
+    precedingRows += rows
+    return sheet
+  })
+}
+
+/**
+1 つのログのシートは、同じ読み取りの続きを順に受け取る。yazl はエントリを追加の順に 1 つずつ読む。
+*/
+function addLogSheets(zip: ZipFile, firstPosition: number, sheets: readonly LogSheet[], log: AnalyzedLog, signal: AbortSignal): void {
+  let reading: LogReading | undefined
+  for (const [offset, sheet] of sheets.entries()) {
+    zip.addReadStreamLazy(sheetPartName(firstPosition + offset), (callback) => {
+      reading ??= readLog(log.path, log.format, signal)
+      const stream = Readable.from(logSheetXml(sheet, log, reading, offset === sheets.length - 1), { objectMode: false })
+      // yazl は、渡されたストリームの error を受け取らない。
+      stream.on('error', (error) => {
+        zip.emit('error', error)
+      })
+      // eslint-disable-next-line unicorn/no-null -- yazl の callback の形
+      callback(null, stream)
+    })
+  }
+}
+
+async function* logSheetXml(sheet: LogSheet, log: AnalyzedLog, reading: LogReading, isLast: boolean): AsyncGenerator<string, void, undefined> {
+  const { records } = reading
+  const changed = (): Error => new Error(`log file changed while it was being read: ${log.path}`)
+  if (log.format.form === 'table' && sheet.precedingRows === 0) await records.next()
+  let xml = logSheetHead(sheet)
+  for (let index = 0; index < sheet.rows; index += 1) {
+    const next = await records.next()
+    if (next.done === true) throw changed()
+    xml += logRowXml(sheet, index, next.value)
+    if (xml.length < XML_CHUNK_CHARACTERS) continue
+    yield xml
+    xml = ''
+  }
+  if (isLast) {
+    const rest = await records.next()
+    if (rest.done !== true || reading.sha256() !== log.sha256) throw changed()
+  }
+  yield xml + logSheetTail(sheet)
+}
+
+type LoadImageResult
+  = | { readonly ok: true } & Pick<LoadedImage, 'bytes' | 'format' | 'width' | 'height'>
     | { readonly ok: false, readonly reason: EvidenceSkipReason }
 
 /**
-画像を読む。ENOENT だけを not-found とする。
-EACCES / EISDIR 等の「存在するが読めない」は unreadable に寄せる (skip 語彙は 3 種のみ)。
+画像を読む。ENOENT だけを not-found とし、存在するが読めないファイルは unreadable にする。
 */
-async function readImageFile(imagePath: string): Promise<ReadImageResult> {
+async function loadImage(imagePath: string): Promise<LoadImageResult> {
+  let bytes: Buffer
   try {
-    return { ok: true, bytes: await readFile(imagePath) }
+    bytes = await readFile(imagePath)
   }
   catch (error: unknown) {
     return { ok: false, reason: errnoCode(error) === 'ENOENT' ? 'not-found' : 'unreadable' }
   }
-}
-
-function errnoCode(error: unknown): string | undefined {
-  /* c8 ignore next -- fs.readFile の reject は常に code つき Error のため到達不能、防御網のみ */
-  return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined
+  const dimensions = readImageDimensions(bytes)
+  return dimensions.ok ? { ...dimensions, bytes } : dimensions
 }
 
 function addText(zip: ZipFile, part: string, xml: string): void {
@@ -180,18 +275,24 @@ function addText(zip: ZipFile, part: string, xml: string): void {
 }
 
 /**
-yazl の outputStream をファイルへ流し切るまで待つ。
+yazl の outputStream をファイルへ書き終えるまで待つ。失敗したら、書きかけの xlsx を削除する。
 */
-function finishZip(zip: ZipFile, outPath: string): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const writeStream = createWriteStream(outPath)
-    writeStream.on('error', reject)
-    writeStream.on('finish', resolve)
-    /* c8 ignore next -- outputStream 側の error は組立済み Buffer のみを流すため再現不能 */
-    zip.outputStream.on('error', reject)
-    zip.outputStream.pipe(writeStream)
-    zip.end()
+async function finishZip(zip: ZipFile, outPath: string, signal: AbortSignal): Promise<void> {
+  const writeStream = createWriteStream(outPath)
+  let isOpened = false
+  writeStream.on('open', () => {
+    isOpened = true
   })
+  zip.end()
+  try {
+    await pipeline(zip.outputStream, writeStream, { signal })
+  }
+  catch (error: unknown) {
+    // 開けなかった既存のファイルは削除しない。
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- open のイベントで変わる
+    if (isOpened) await rm(outPath, { force: true })
+    throw signal.aborted ? signal.reason : error
+  }
 }
 
 /* c8 ignore start -- 非 Error 例外 (string throw 等) は fs / stream 経由では発生しない、防御網のみ */

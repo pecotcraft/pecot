@@ -210,6 +210,7 @@ entries:
     constraints: []
     details:
       - EvidenceSpec の JSON を読み、スクリーンショットを書いた順で並べた xlsx を 1 つ作ります。注釈は、スクリーンショットの上に重なります。
+      - 項目にログのファイルがあれば、その全行を文字列で別のシートに記載し、項目の見出しとリンクします。CSV と TSV は表に、ほかのファイルは行番号と行の内容にします。
     stdin: none
     output:
       format: none
@@ -219,7 +220,8 @@ entries:
         outPath: '書いた xlsx の絶対パスです。成功のときだけ入ります。'
         items: '貼った画像の数です。成功のときだけ入ります。'
         annotations: '足した注釈の数です。成功のときだけ入ります。'
-        skipped: '飛ばした画像の配列です。要素は、spec に書いたパスの `path` と、理由の `reason` を持ちます。理由は `not-found`・`unsupported-format`・`unreadable` のどれかです。飛ばした画像が無ければ空です。'
+        logs: '別のシートに記載したログのファイルの数です。成功のときだけ入ります。'
+        skipped: '飛ばした画像とログのファイルの配列です。要素は、spec に書いたパスの `path` と、理由の `reason` を持ちます。理由は `not-found`・`unsupported-format`・`unreadable`・`image-skipped` のどれかです。`image-skipped` は、画像を飛ばした項目のログです。飛ばしたファイルが無ければ空です。'
         violations: '`text-violation` のときの、文の規則の違反の全件の配列です。要素は `item`・`ruleId`・`message`・`text` を持ちます。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
@@ -241,14 +243,14 @@ entries:
       - kind: no-valid-images
         when: 'EvidenceSpec の画像を 1 枚も貼れませんでした。'
       - kind: output-write-failed
-        when: 'xlsx を書き込めませんでした。'
+        when: 'xlsx を書き込めませんでした。書き込みの途中でログのファイルが変わったときも、このエラーになります。書きかけの xlsx は残りません。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
     on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルを 1 つも書きません。
     effects:
       - target: file
         kind: read
-        what: '`input_path` のファイルと、EvidenceSpec に書かれた画像のファイルを読みます。'
+        what: '`input_path` のファイルと、EvidenceSpec に書かれた画像とログのファイルを読みます。'
       - target: file
         kind: destructive
         what: 'xlsx を `out_path` に書きます。同じパスにファイルがあれば、置き換えます。'

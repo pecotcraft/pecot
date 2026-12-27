@@ -400,7 +400,7 @@
     },
     {
       "deprecated": false,
-      "description": "Generates a work-evidence xlsx with screenshots pasted in, from an EvidenceSpec JSON. Places the images listed in the spec in order and adds annotations. Before generating, it checks the title, captions and annotations against the text rules and generates nothing if there is a violation.",
+      "description": "Generates a work-evidence xlsx with screenshots pasted in, from an EvidenceSpec JSON. Places the images listed in the spec in order and adds annotations. Writes the full contents of the log files listed in the spec to separate sheets, as strings. Before generating, it checks the title, captions and annotations against the text rules and generates nothing if there is a violation.",
       "hidden": false,
       "id": "PV-EVIDENCE-CREATE",
       "input": {
@@ -435,6 +435,7 @@
                 "outPath",
                 "items",
                 "annotations",
+                "logs",
                 "skipped"
               ]
             },
@@ -502,25 +503,30 @@
               "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",
               "type": "string"
             },
+            "logs": {
+              "description": "Number of log files written to log sheets (success only)",
+              "type": "number"
+            },
             "outPath": {
               "description": "Absolute path of the written xlsx (success only)",
               "type": "string"
             },
             "skipped": {
-              "description": "Images that were skipped (success only; empty when none)",
+              "description": "Images and log files that were skipped (success only; empty when none)",
               "items": {
                 "additionalProperties": false,
                 "properties": {
                   "path": {
-                    "description": "Path of the image as written in the spec",
+                    "description": "Path of the image or log file as written in the spec",
                     "type": "string"
                   },
                   "reason": {
-                    "description": "Why the image was skipped",
+                    "description": "Why the file was skipped. image-skipped: a log of an item whose image was skipped",
                     "enum": [
                       "not-found",
                       "unsupported-format",
-                      "unreadable"
+                      "unreadable",
+                      "image-skipped"
                     ],
                     "type": "string"
                   }

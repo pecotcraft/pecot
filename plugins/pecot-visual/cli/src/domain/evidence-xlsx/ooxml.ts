@@ -49,7 +49,7 @@ export const PART_ROOT_RELS = '_rels/.rels'
 export const PART_WORKBOOK = 'xl/workbook.xml'
 export const PART_WORKBOOK_RELS = 'xl/_rels/workbook.xml.rels'
 export const PART_SHEET = 'xl/worksheets/sheet1.xml'
-export const PART_COMMAND_SHEET = 'xl/worksheets/sheet2.xml'
+export const PART_COMMAND_SHEET = sheetPartName(2)
 export const PART_SHEET_RELS = 'xl/worksheets/_rels/sheet1.xml.rels'
 export const PART_STYLES = 'xl/styles.xml'
 export const PART_DRAWING = 'xl/drawings/drawing1.xml'
@@ -253,7 +253,20 @@ interface CellXfDefinition {
   readonly font: FontName
   readonly fill: FillName
   readonly border: BorderName
+  /**
+  Excel の組み込みの表示形式の番号。省略すると標準 (0)。
+  */
+  readonly numberFormat?: number
+  /**
+  省略すると、Excel が値の型で決める。
+  */
+  readonly horizontal?: 'left'
 }
+
+/**
+セルを編集しても文字列のままにする表示形式 (@)。
+*/
+const NUMBER_FORMAT_TEXT = 49
 
 /**
 CellStyle ごとの参照先。Record なので CellStyle を増やすと定義抜けがコンパイルエラーになる。
@@ -270,6 +283,9 @@ const CELL_XF_DEFINITIONS: Readonly<Record<CellStyle, CellXfDefinition>> = {
   commandLink: { font: 'monoLink', fill: 'none', border: 'none' },
   commandHeading: { font: 'monoBold', fill: 'none', border: 'none' },
   command: { font: 'mono', fill: 'none', border: 'none' },
+  logHeading: { font: 'monoBold', fill: 'label', border: 'all', numberFormat: NUMBER_FORMAT_TEXT },
+  logLineNumber: { font: 'mono', fill: 'none', border: 'none', horizontal: 'left' },
+  logValue: { font: 'mono', fill: 'none', border: 'none', numberFormat: NUMBER_FORMAT_TEXT },
 }
 
 /**
@@ -287,6 +303,9 @@ export const CELL_STYLE_ORDER: readonly CellStyle[] = [
   'commandLink',
   'commandHeading',
   'command',
+  'logHeading',
+  'logLineNumber',
+  'logValue',
 ]
 
 // 印刷設定
@@ -353,6 +372,13 @@ const FIRST_SHAPE_ID = 2
 // media パーツ
 
 /**
+position は、ブックの中の 1 から始まるシートの順番。
+*/
+export function sheetPartName(position: number): string {
+  return `xl/worksheets/sheet${position.toString()}.xml`
+}
+
+/**
 画像 N 件目の zip 内パス。拡張子は入力ファイル名ではなくシグネチャ判定結果に従う
 (偽装拡張子のまま格納すると Excel が修復ダイアログを出す)。
 */
@@ -365,7 +391,7 @@ export function mediaPartName(index: number, format: ImageFormat): string {
 /**
 実際に格納する画像形式ぶんだけ Default を宣言する。
 */
-export function buildContentTypesXml(formats: readonly ImageFormat[], hasCommandSheet = false): string {
+export function buildContentTypesXml(formats: readonly ImageFormat[], additionalSheets = 0): string {
   const imageDefaults = IMAGE_FORMAT_ORDER
     .filter(format => formats.includes(format))
     .map(format => defaultTag(imageType(format).extension, imageType(format).contentType))
@@ -376,7 +402,7 @@ export function buildContentTypesXml(formats: readonly ImageFormat[], hasCommand
     + imageDefaults
     + overrideTag(PART_WORKBOOK, CT_WORKBOOK)
     + overrideTag(PART_SHEET, CT_WORKSHEET)
-    + (hasCommandSheet ? overrideTag(PART_COMMAND_SHEET, CT_WORKSHEET) : '')
+    + additionalPositions(additionalSheets).map(position => overrideTag(sheetPartName(position), CT_WORKSHEET)).join('')
     + overrideTag(PART_STYLES, CT_STYLES)
     + overrideTag(PART_DRAWING, CT_DRAWING)
     + `</Types>`
@@ -388,42 +414,62 @@ export function buildRootRelsXml(): string {
   ])
 }
 
+export interface AdditionalSheet {
+  readonly name: string
+  /**
+  フィルターを設定したセルの範囲の絶対参照。
+  */
+  readonly filterRange?: string | undefined
+}
+
+function additionalPositions(count: number): readonly number[] {
+  return Array.from({ length: count }, (_value, offset) => offset + 2)
+}
+
 /**
-「実行コマンド」シートは rId3 で 2 枚目に置く。rId2 は styles が使う。
+2 枚目からのシートの関係の ID。rId2 は styles が使うので、1 つずらす。
 */
-export function buildWorkbookXml(sheetName: string, commandSheetName?: string): string {
-  const commandSheet = commandSheetName === undefined
+function additionalSheetId(position: number): string {
+  return `rId${(position + 1).toString()}`
+}
+
+export function buildWorkbookXml(sheetName: string, additionalSheets: readonly AdditionalSheet[] = []): string {
+  const sheets = additionalSheets.map(({ name }, offset) =>
+    `<sheet name="${escapeXml(sanitizeXmlText(name))}" sheetId="${(offset + 2).toString()}" r:id="${additionalSheetId(offset + 2)}"/>`).join('')
+  // フィルターは、非表示の定義名も無いと、Excel が範囲を認識しないことがある。
+  const filters = additionalSheets.map(({ name, filterRange }, offset) => (filterRange === undefined
     ? ''
-    : `<sheet name="${escapeXml(sanitizeXmlText(commandSheetName))}" sheetId="2" r:id="rId3"/>`
+    : `<definedName name="_xlnm._FilterDatabase" localSheetId="${(offset + 1).toString()}" hidden="1">${escapeXml(`'${name}'!${filterRange}`)}</definedName>`)).join('')
   return `${XML_DECLARATION}\n<workbook xmlns="${NS_SPREADSHEETML}" xmlns:r="${NS_OFFICE_RELATIONSHIPS}">`
-    + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/>${commandSheet}</sheets>`
+    + `<sheets><sheet name="${escapeXml(sanitizeXmlText(sheetName))}" sheetId="1" r:id="rId1"/>${sheets}</sheets>`
+    + (filters === '' ? '' : `<definedNames>${filters}</definedNames>`)
     + `</workbook>`
 }
 
-export function buildWorkbookRelsXml(hasCommandSheet = false): string {
+export function buildWorkbookRelsXml(additionalSheets = 0): string {
   return relationshipsXml([
     { id: 'rId1', type: REL_WORKSHEET, target: 'worksheets/sheet1.xml' },
     { id: 'rId2', type: REL_STYLES, target: 'styles.xml' },
-    ...(hasCommandSheet ? [{ id: 'rId3', type: REL_WORKSHEET, target: 'worksheets/sheet2.xml' }] : []),
+    ...additionalPositions(additionalSheets).map(position => ({ id: additionalSheetId(position), type: REL_WORKSHEET, target: sheetPartName(position).slice('xl/'.length) })),
   ])
 }
 
 /**
-画像の part を除く、xlsx の全パーツの XML。並び順が zip のエントリ順になる。
+画像とログのシートを除く、xlsx の全パーツの XML。並び順が zip のエントリ順になる。
 */
-export function buildWorkbookParts(layout: Readonly<EvidenceLayout>, formats: readonly ImageFormat[]): ReadonlyMap<string, string> {
+export function buildWorkbookParts(layout: Readonly<EvidenceLayout>, formats: readonly ImageFormat[], logSheets: readonly AdditionalSheet[] = []): ReadonlyMap<string, string> {
   const { commandSheet } = layout
-  const hasCommandSheet = commandSheet !== undefined
+  const additionalSheets = [...(commandSheet === undefined ? [] : [{ name: commandSheet.name }]), ...logSheets]
   const mediaParts = formats.map((format, offset) => mediaPartName(offset + 1, format))
   const parts = new Map<string, string>([
     // [Content_Types].xml を先頭エントリに置く (OPC の慣行。一部リーダが先頭前提で読む)。
-    [PART_CONTENT_TYPES, buildContentTypesXml(formats, hasCommandSheet)],
+    [PART_CONTENT_TYPES, buildContentTypesXml(formats, additionalSheets.length)],
     [PART_ROOT_RELS, buildRootRelsXml()],
-    [PART_WORKBOOK, buildWorkbookXml(layout.sheetName, commandSheet?.name)],
-    [PART_WORKBOOK_RELS, buildWorkbookRelsXml(hasCommandSheet)],
+    [PART_WORKBOOK, buildWorkbookXml(layout.sheetName, additionalSheets)],
+    [PART_WORKBOOK_RELS, buildWorkbookRelsXml(additionalSheets.length)],
     [PART_SHEET, buildSheetXml(layout)],
   ])
-  if (hasCommandSheet) parts.set(PART_COMMAND_SHEET, buildCommandSheetXml(commandSheet))
+  if (commandSheet !== undefined) parts.set(PART_COMMAND_SHEET, buildCommandSheetXml(commandSheet))
   parts.set(PART_SHEET_RELS, buildSheetRelsXml())
   parts.set(PART_STYLES, buildStylesXml())
   parts.set(PART_DRAWING, buildDrawingXml(layout.placements))
@@ -456,12 +502,7 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + `</cols>`
     + `<sheetData>${buildRowsXml(layout.rows)}</sheetData>`
     + hyperlinksXml(layout.hyperlinks)
-    + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
-    + ` top="${PAGE_MARGIN_VERTICAL.toString()}" bottom="${PAGE_MARGIN_VERTICAL.toString()}"`
-    + ` header="${PAGE_MARGIN_HEADER_FOOTER.toString()}" footer="${PAGE_MARGIN_HEADER_FOOTER.toString()}"/>`
-    // fitToHeight="0" は「縦は必要なだけページを使う」。縦長の画像を 1 ページへ押し込まない。
-    + `<pageSetup paperSize="${PAPER_SIZE_A4.toString()}" orientation="portrait"`
-    + ` fitToWidth="1" fitToHeight="0"/>`
+    + pageSetupXml()
     + `<drawing r:id="rId1"/>`
     + `</worksheet>`
 }
@@ -482,18 +523,25 @@ export function buildCommandSheetXml(sheet: Readonly<CommandSheet>): string {
     + `${colXml(COMMAND_TEXT_COLUMN, columnWidth(DISPLAY_WIDTH_PX - COMMAND_LINK_COLUMN_WIDTH_PX))}</cols>`
     + `<sheetData>${buildRowsXml(sheet.rows)}</sheetData>`
     + hyperlinksXml(sheet.hyperlinks)
-    + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
+    + pageSetupXml()
+    + `</worksheet>`
+}
+
+/**
+fitToHeight="0" は「縦は必要なだけページを使う」。縦長の画像を 1 ページへ押し込まない。
+*/
+export function pageSetupXml(): string {
+  return `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
     + ` top="${PAGE_MARGIN_VERTICAL.toString()}" bottom="${PAGE_MARGIN_VERTICAL.toString()}"`
     + ` header="${PAGE_MARGIN_HEADER_FOOTER.toString()}" footer="${PAGE_MARGIN_HEADER_FOOTER.toString()}"/>`
     + `<pageSetup paperSize="${PAPER_SIZE_A4.toString()}" orientation="portrait"`
     + ` fitToWidth="1" fitToHeight="0"/>`
-    + `</worksheet>`
 }
 
 /**
 同じブックのシートへのリンクは、関係を持たず location 属性だけで表す。
 */
-function hyperlinksXml(hyperlinks: readonly SheetHyperlink[]): string {
+export function hyperlinksXml(hyperlinks: readonly SheetHyperlink[]): string {
   if (hyperlinks.length === 0) return ''
   const entries = hyperlinks.map((link) => {
     const location = `'${sanitizeXmlText(link.targetSheet).replaceAll('\'', '\'\'')}'!${columnName(link.targetColumn)}${link.targetRow.toString()}`
@@ -502,7 +550,7 @@ function hyperlinksXml(hyperlinks: readonly SheetHyperlink[]): string {
   return `<hyperlinks>${entries}</hyperlinks>`
 }
 
-function colXml(column: number, width: number): string {
+export function colXml(column: number, width: number): string {
   return `<col min="${column.toString()}" max="${column.toString()}"`
     + ` width="${width.toString()}" customWidth="1"/>`
 }
@@ -580,11 +628,13 @@ function borderXml(name: BorderName): string {
 alignment は xf の子要素で、applyAlignment を立てないと無視される。
 */
 function cellXfXml(definition: Readonly<CellXfDefinition>): string {
-  return `<xf numFmtId="0" fontId="${FONT_ORDER.indexOf(definition.font).toString()}"`
+  const { numberFormat, horizontal } = definition
+  return `<xf numFmtId="${(numberFormat ?? 0).toString()}" fontId="${FONT_ORDER.indexOf(definition.font).toString()}"`
     + ` fillId="${FILL_ORDER.indexOf(definition.fill).toString()}"`
     + ` borderId="${BORDER_ORDER.indexOf(definition.border).toString()}" xfId="0"`
+    + (numberFormat === undefined ? '' : ` applyNumberFormat="1"`)
     + ` applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
-    + `<alignment vertical="center"/>`
+    + `<alignment${horizontal === undefined ? '' : ` horizontal="${horizontal}"`} vertical="center"/>`
     + `</xf>`
 }
 
@@ -822,7 +872,7 @@ function imageType(format: ImageFormat): ImageTypeDescriptor {
 /**
 cellXfs 上の index。CELL_STYLE_ORDER の並び順に既定 xf ぶんを足した位置。
 */
-function styleIndexOf(style: CellStyle): number {
+export function styleIndexOf(style: CellStyle): number {
   return BASE_CELL_XF_COUNT + CELL_STYLE_ORDER.indexOf(style)
 }
 
@@ -863,11 +913,14 @@ function relationshipsXml(entries: readonly RelationshipEntry[]): string {
 }
 
 /**
-1-based 列番号を A1 参照の列名にする。統一フォーマットは A〜C 列しか使わないので
-26 列を超える表記 (AA 以降) は扱わない。
+1-based 列番号を A1 参照の列名にする。
 */
-function columnName(column: number): string {
-  return String.fromCodePoint(0x40 + column)
+export function columnName(column: number): string {
+  let name = ''
+  for (let rest = column; rest > 0; rest = Math.trunc((rest - 1) / 26)) {
+    name = String.fromCodePoint(0x41 + (rest - 1) % 26) + name
+  }
+  return name
 }
 
 /**
@@ -882,7 +935,7 @@ function buildRowsXml(rows: readonly SheetRow[]): string {
     .join('')
 }
 
-function buildCellXml(cell: Readonly<SheetCell>): string {
+export function buildCellXml(cell: Readonly<SheetCell>): string {
   const reference = `${columnName(cell.column)}${cell.row.toString()}`
   const attributes = `r="${reference}" s="${styleIndexOf(cell.style).toString()}"`
   // 装飾専用セルは値なしの空要素で出す。空文字の inline string を入れると「隣が空でない」
@@ -920,7 +973,7 @@ function sanitizeXmlText(text: string): string {
 /**
 属性値としても使えるよう 5 文字すべてエスケープする。
 */
-function escapeXml(text: string): string {
+export function escapeXml(text: string): string {
   return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
