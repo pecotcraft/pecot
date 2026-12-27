@@ -37,7 +37,6 @@ node .nx/nx-release/src/dependabot-plans.js --check --base <ref> [--head <ref>]
 
 directory が読めない件名は `/` として読む。group は directory ではなく、`package.json` と lock で決める。
 `plugins/pecot-visual/scripts/release/audit-canary/` の宣言は数えない。
-uv は、その commit で `<directory>/uv.lock` が変わったかで判定する。`indirect` は、その commit の `uv.lock` でプロジェクトの本番の依存から辿って届くときだけ作る。dev からしか届かなければ「開発用」とする。
 読み方と判定は data-model の 4・5 節に従う。
 
 ## 出力
@@ -61,7 +60,7 @@ plan は、範囲の全 commit の更新を group ごとにまとめて 1 ファ
 | コード | 意味 |
 |---|---|
 | 0 | 成功（作った plan が 0 件でも 0）。`--check` では plan の欠けが無い |
-| 1 | commit の本文が読めない、作った plan が形式の確認か文言規則に通らない、`indirect` があるのに uv.lock を読めない、`--check` で plan が欠けている。例外で止まるときも、書いた plan は消す |
+| 1 | commit の本文が読めない、作った plan が形式の確認か文言規則に通らない、`indirect` があるのに `pnpm-lock.yaml` を読めない、`--check` で plan が欠けている。例外で止まるときも、書いた plan は消す |
 | 2 | 引数の誤り（`--pr` か `--base` が無い、`--check` と `--pr` の併用など） |
 
 ## テストの観点

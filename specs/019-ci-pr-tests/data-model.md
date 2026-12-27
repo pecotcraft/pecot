@@ -90,7 +90,6 @@ group は directory ではなく、その commit の時点の `package.json` と
 |---|---|
 | direct（npm） | その commit で指定が変わった `package.json` を根拠にする。lock だけが変わったときは、その依存を宣言している `package.json` を探す |
 | `indirect`（npm） | root の lock で判定する。group の本番の依存から辿って `<名前>@<新版>` へ届けば、その group で作る。pecot-visual は配布物の依存名に入る devDependencies も起点にする。それ以外の devDependencies からしか届かなければ作らない |
-| uv（`/plugins/pecot-workflow/cli`） | その commit で `<directory>/uv.lock` が変わったかで決める。group は pecot-workflow。`indirect` は、その commit の `uv.lock` でプロジェクトの本番の依存から辿って届くときだけ作る。dev からしか届かなければ「開発用」とする。`indirect` があるのに lock を読めないときは、コード 1 で止める |
 | github-actions・audit-canary | 作らない。`plugins/pecot-visual/scripts/release/audit-canary/` の宣言は数えない |
 
 direct の依存は、`package.json` の path の前方一致で group を決める。`tests/` を含む path は数えない。
