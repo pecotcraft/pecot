@@ -200,3 +200,17 @@ Then(literal('本文のどの表も、キーボードでフォーカスを移動
 Then(literal('その領域が、支援技術が読み上げる名前を持つ'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, ({ tables }) => tables.some(table => table.name === '')), [])
 })
+
+// 開いたページの本文の一覧にリンクのある、project の名前
+function listedProjects(world: RequirementsWorld): readonly string[] {
+  return opened(world).flatMap(({ contents }) => pathsOf(contents.listLinks)).map(link => path.basename(link, '.html'))
+}
+
+Then(literal('本文の一覧に、docs-site のページと living-docs のページへのリンクがある'), function (this: RequirementsWorld) {
+  const listed = listedProjects(this)
+  assert.deepEqual(['docs-site', 'living-docs'].filter(name => !listed.includes(name)), [], `一覧: ${listed.join(' ')}`)
+})
+
+Then(literal('本文の一覧に、interface-spec のページへのリンクは無い'), function (this: RequirementsWorld) {
+  assert.ok(!listedProjects(this).includes('interface-spec'))
+})

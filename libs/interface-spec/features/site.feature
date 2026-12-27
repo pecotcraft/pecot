@@ -169,6 +169,16 @@ Feature: 公開サイト
       Then リファレンスの「開発ツール」の一覧に、githooks のページへのリンクがある
       And githooks のページの「機能要件」の表に、その Rule の文がある
 
+    @system-integration
+    Scenario: 分割した 2 つの project の要件を、それぞれの project のページに表示する
+      Given 開発版として作成した公開サイトがある
+      When 利用者が、「開発ツール」のページを開く
+        """
+        reference/development-tools/index.html
+        """
+      Then 本文の一覧に、docs-site のページと living-docs のページへのリンクがある
+      And 本文の一覧に、interface-spec のページへのリンクは無い
+
     @component-integration
     Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない
       Given Feature が `aws_s3_ls` の Rule に `@req-a-001` がある

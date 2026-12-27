@@ -46,7 +46,7 @@ export class RequirementsWorld extends World {
   // 利用者がブラウザで開いたページごとの、表示の測定の結果
   measurements: readonly PageMeasurement[] = []
   // 利用者が操作した後のページに表示されている内容
-  pageContents: PageContents = { headings: [], parameters: [], about: [], tableLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
+  pageContents: PageContents = { headings: [], parameters: [], about: [], tableLinks: [], listLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
   // 検索の結果のリンクの先（URL）
   searchResults: readonly string[] = []
   // テストレポートの一覧に表示されたテストの名前
@@ -137,6 +137,8 @@ export interface PageContents {
   readonly about: readonly string[]
   // 本文の表のリンクの先（URL）
   readonly tableLinks: readonly string[]
+  // 本文の一覧（toctree）のリンクの先（URL）
+  readonly listLinks: readonly string[]
   readonly headerLinks: readonly string[]
   // 左側のメニューが画面の中にあるときの、メニューのリンクの先（URL）
   readonly menuLinks: readonly string[]

@@ -116,6 +116,7 @@ export async function readContents(tab: Page): Promise<PageContents> {
       parameters: [...(parameters?.querySelectorAll(':scope dt.sig .sig-name') ?? [])].map(element => element.textContent.trim()),
       about: [...document.querySelectorAll('.iface-about dt, .iface-about dd')].map(element => element.textContent.trim()),
       tableLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content table a.reference.internal')].map(link => link.href),
+      listLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content .toctree-wrapper a')].map(link => link.href),
       headerLinks: [...document.querySelectorAll('header .container:not(.pecot-site-row) a')]
         .filter(link => link.getBoundingClientRect().width > 0).map(link => link.textContent.trim()),
       menuLinks,
@@ -230,6 +231,10 @@ When(literal('利用者が、action `board sync` のページを開く'), async 
 })
 
 When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、「開発ツール」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 
