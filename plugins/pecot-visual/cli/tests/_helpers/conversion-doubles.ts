@@ -90,6 +90,8 @@ export function createQueueScanBrowser(urls: readonly string[]): Browser {
       return Promise.resolve()
     },
     waitForFunction: () => Promise.resolve(),
+    // 発表者ノートのあるスライドは無しと答え、nav.hasNext は読めないと答える
+    evaluate: (source: string) => Promise.resolve(source.includes('context.nav.slides') ? [] : undefined),
     waitForURL: () => (isNavigable ? Promise.resolve() : Promise.reject(new Error('no navigation'))),
     keyboard: {
       press: () => {
@@ -144,7 +146,7 @@ export function createCachePipeline(
   calls: number[] = [],
 ): SlidevPptxPipeline {
   return new InProcessSlidevPptxPipeline({
-    // fake browser は evaluate を持たず print ページを描けない。そのため現行ルート（ステップ単位）に固定する。
+    // fake browser は print ページを描けない。そのため現行ルート（ステップ単位）に固定する。
     convertToPptxRunner: async (config, dependencies) => convertToPptx({ ...config, singlePass: false }, {
       ...dependencies,
       createBrowser: () => Promise.resolve(createScanBrowser(stepCount)),

@@ -48,6 +48,45 @@ const baseConfig = (presDir: string): PipelineConfig => ({
   logLevel: 'normal',
 })
 
+/**
+発表者ノートを読み取れる Slidev の DOM を作る。nav.hasNext は読めないままにする。
+*/
+function installSlides(slides: readonly unknown[]): void {
+  const app = document.createElement('div')
+  app.id = 'app'
+  Object.assign(app, { __vue_app__: { _context: { provides: { '$$slidev-context': { nav: { slides } } } } } })
+  document.body.append(app)
+}
+
+const NOTED_SLIDES = '# 1\n\n<!--\n自己紹介\n[click] **目的**\n-->\n\n---\n\n# 2\n\n---\n\n# 3\n\n<!-- 質問 -->\n'
+
+function installNotedSlides(notedSlides: readonly number[] | undefined): void {
+  document.querySelector('#app')?.remove()
+  if (notedSlides === undefined) return
+  installSlides([1, 2, 3].map(no => ({ no, meta: { slide: { note: '', noteHTML: notedSlides.includes(no) ? '<p>x</p>' : '' } } })))
+}
+
+async function setupNotesDir(parent: string): Promise<string> {
+  const dir = await mkdtemp(path.join(parent, 'notes-'))
+  await mkdir(path.join(dir, 'dist'))
+  await writeFile(path.join(dir, 'slides.md'), NOTED_SLIDES, 'utf8')
+  return dir
+}
+
+function notesConversion(presDir: string): { readonly config: PipelineConfig, readonly deps: PipelineDependencies } {
+  const browser = new FakeBrowser({ pages: [new FakePage(), new FakePage()] })
+  return {
+    config: { ...baseConfig(presDir), onlySteps: [1], singlePass: false },
+    deps: {
+      logger: makeLogger(),
+      createBrowser: async () => browser.asBrowser(),
+      createServer: async () => fakeServer(),
+      resolveDomToPptx: () => '/lib.js',
+      slideWorkerRunner: async (_browser, step) => makeWorkerResult(step.slideNumber, step.clickStep),
+    },
+  }
+}
+
 async function setupPresDir(): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), 'pecotv-pipeline-'))
   await mkdir(path.join(dir, 'dist'), { recursive: true })
@@ -68,6 +107,7 @@ describe('convertToPptx', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '<div class="slidev-page" style="display:block"><span></span></div>'
+    installSlides([])
     document.getAnimations = (): Animation[] => []
   })
 
@@ -607,6 +647,44 @@ describe('convertToPptx', () => {
       expect(server.isClosed).toBe(true)
     })
   })
+
+  it('slides.md の発表者ノートを、スライド番号と組にして結果に含める', async () => {
+    await explains('変換パイプライン `convertToPptx` の、発表者ノートの読み取りのテストです。3 枚のうち 1 枚目と 3 枚目にノートがある場合に、結果の `speakerNotes` が 1 枚目と 3 枚目のノートの原文だけを含み、警告が無いことを確認します。')
+    const { config, deps } = await givenStep('1 枚目と 3 枚目にノートのある slides.md と、build 済みのページがある', async () => {
+      installNotedSlides([1, 3])
+      return notesConversion(await setupNotesDir(presDir))
+    })
+    const result = await whenStep('変換する', async () => await convertToPptx(config, deps))
+    thenStepSync('ノートのある 2 枚の原文だけが返り、警告が無い', () => {
+      expect(result.speakerNotes).toStrictEqual(new Map([[1, '自己紹介\n[click] **目的**'], [3, '質問']]))
+      expect(result.warnings).toStrictEqual([])
+    })
+  })
+
+  it.each([
+    {
+      condition: 'build 済みのページの情報を読み取れない',
+      notedSlides: undefined,
+      warning: 'cannot read the speaker notes; the PPTX has no speaker notes',
+    },
+    {
+      condition: 'ノートのあるスライドが slides.md と異なる',
+      notedSlides: [2, 3],
+      warning: 'the speaker notes in slides.md do not match the built slides (setup/preparser.ts may change the slides); the PPTX has no speaker notes',
+    },
+  ])('$condition 場合は、発表者ノートの警告を記録して変換を続ける', async ({ notedSlides, warning }) => {
+    await explains('変換パイプライン `convertToPptx` の、発表者ノートの読み取りのテストです。ノートをスライドに設定できない場合も、変換は成功します。警告が 1 件記録され、`speakerNotes` が無いことを確認します。')
+    const { config, deps } = await givenStep('ノートを対応させられないページがある', async () => {
+      installNotedSlides(notedSlides)
+      return notesConversion(await setupNotesDir(presDir))
+    })
+    const result = await whenStep('変換する', async () => await convertToPptx(config, deps))
+    thenStepSync('変換が成功し、警告だけが記録されている', () => {
+      expect(result.success).toBe(true)
+      expect(result.speakerNotes).toBeUndefined()
+      expect(result.warnings).toStrictEqual([warning])
+    })
+  })
 })
 // --- 差分キャッシュ ---
 // 共有 fixture の pptx/cache が run 間で残ると判定が汚れるため、ケースごとに mkdtemp したデッキを使う。
@@ -838,6 +916,7 @@ async function doesManifestExist(deck: Readonly<CacheDeck>): Promise<boolean> {
 describe('convertToPptx の差分キャッシュ', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div class="slidev-page" style="display:block"><span></span></div>'
+    installSlides([])
     document.getAnimations = (): Animation[] => []
   })
 
@@ -1652,6 +1731,7 @@ describe('convertToPptx の 1 パス変換 (#1141)', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '<div class="slidev-page" style="display:block"><span></span></div>'
+    installSlides([])
     document.getAnimations = (): Animation[] => []
   })
 
@@ -1930,6 +2010,7 @@ const stepFallbackSinglePassRunner: SinglePassRunner = async (request) => {
 describe('convertToPptx の 1 パス変換と差分キャッシュ (#1141)', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div class="slidev-page" style="display:block"><span></span></div>'
+    installSlides([])
     document.getAnimations = (): Animation[] => []
   })
 

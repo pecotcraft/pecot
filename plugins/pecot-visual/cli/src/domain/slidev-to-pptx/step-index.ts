@@ -14,6 +14,13 @@ export function stepIndexOf(step: Readonly<SlideStep>): number {
 }
 
 /**
+`stepIndexOf` の値から、スライド番号を求める。
+*/
+export function slideNumberOfStepIndex(stepIndex: number): number {
+  return Math.floor(stepIndex / 100)
+}
+
+/**
 人間向け・JSON 双方で使うステップ表記（`"5"` / `"5/2"`）。clickStep の 0 と null は
 別のステップなので、stepIndex からは復元できない（0 と null がどちらも `N*100` になる）。
 */

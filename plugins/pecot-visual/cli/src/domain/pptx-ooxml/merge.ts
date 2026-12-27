@@ -11,10 +11,16 @@ import path from 'node:path'
 
 import { escapeXmlAttribute } from './xml-escape.js'
 import type { XmlDocument, XmlEngine } from '../_shared/ports.js'
-import { NS_CONTENT_TYPES, NS_OFFICE_RELATIONSHIPS, NS_PACKAGE_RELATIONSHIPS, NS_PRESENTATIONML, REL_TYPE_FONT, REL_TYPE_SLIDE } from '../_shared/ooxml-uris.js'
+import { NS_CONTENT_TYPES, NS_DRAWINGML, NS_OFFICE_RELATIONSHIPS, NS_PACKAGE_RELATIONSHIPS, NS_PRESENTATIONML, REL_TYPE_FONT, REL_TYPE_NOTES_SLIDE, REL_TYPE_SLIDE } from '../_shared/ooxml-uris.js'
 
 const CT_SLIDE
   = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
+
+const CT_NOTES_SLIDE
+  = 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml'
+
+const SOURCE_NOTES = 'ppt/notesSlides/notesSlide1.xml'
+const SOURCE_NOTES_RELS = 'ppt/notesSlides/_rels/notesSlide1.xml.rels'
 
 const CT_FONT_DATA = 'application/x-fontdata'
 
@@ -37,6 +43,10 @@ export interface MergeInput {
   元 PPTX の zip エントリ名 → buffer のマップ。
   */
   readonly files: ReadonlyMap<string, Buffer>
+  /**
+  発表者ノート。1 行を 1 つの段落にする。省略すると空のノートになる。
+  */
+  readonly notes?: string
 }
 
 export interface MergeOutputFile {
@@ -90,6 +100,54 @@ function rewriteRelsTargets(
 }
 
 /**
+rels のうち、種別が type の参照先を書き換える。
+*/
+function retargetRelationship(document: XmlDocument, type: string, target: string): void {
+  const relationships = document.selectNodes('//rel:Relationship', { rel: NS_PACKAGE_RELATIONSHIPS })
+  for (const relationship of relationships) {
+    if (relationship.getAttr('Type') === type) relationship.setAttr('Target', target)
+  }
+}
+
+/**
+ノートの本文の段落を、notes の行ごとの段落に置き換える。
+*/
+function writeNotesParagraphs(document: XmlDocument, notes: string): void {
+  const nsMap = { a: NS_DRAWINGML, p: NS_PRESENTATIONML }
+  const [body] = document.selectNodes('//p:sp[p:nvSpPr/p:nvPr/p:ph/@type="body"]/p:txBody', nsMap)
+  if (body === undefined) return
+  for (const paragraph of body.selectNodes('./a:p', nsMap)) {
+    paragraph.remove()
+  }
+  for (const line of notes.split(/\r?\n/u)) {
+    const run = line === '' ? '' : `<a:r><a:rPr dirty="0"/><a:t>${escapeXmlAttribute(line)}</a:t></a:r>`
+    body.appendChildXml(`<a:p xmlns:a="${NS_DRAWINGML}">${run}</a:p>`)
+  }
+}
+
+/**
+1 枚分のノートを `notesSlide<N>.xml` として baseFiles に追加し、対応するスライドを参照させる。
+*/
+function addNotesSlide(
+  baseFiles: Map<string, Buffer>,
+  input: MergeInput,
+  engine: XmlEngine,
+): void {
+  const notesBuffer = input.files.get(SOURCE_NOTES)
+  const relsBuffer = input.files.get(SOURCE_NOTES_RELS)
+  if (notesBuffer === undefined || relsBuffer === undefined) return
+  const name = `notesSlide${String(input.slideNumber)}.xml`
+
+  const notes = engine.parse(notesBuffer)
+  writeNotesParagraphs(notes, input.notes ?? '')
+  baseFiles.set(`ppt/notesSlides/${name}`, engine.serialize(notes))
+
+  const rels = engine.parse(relsBuffer)
+  retargetRelationship(rels, REL_TYPE_SLIDE, `../slides/slide${String(input.slideNumber)}.xml`)
+  baseFiles.set(`ppt/notesSlides/_rels/${name}.rels`, engine.serialize(rels))
+}
+
+/**
 presentation.xml の sldIdLst を totalSlides 件の sldId に作り替える。
 id は 256 始まり、r:id は rId101 始まり (Python 版と同一)。
 */
@@ -135,15 +193,15 @@ function rebuildPresRels(document: XmlDocument, totalSlides: number): void {
 }
 
 /**
-[Content_Types].xml の Override@PartName="/ppt/slides/slideN.xml" を rebuild する。
+[Content_Types].xml の、スライドとノートの Override を rebuild する。
 */
-function rebuildContentTypes(document: XmlDocument, totalSlides: number): void {
+function rebuildContentTypes(document: XmlDocument, totalSlides: number, hasNotes: (slideNumber: number) => boolean): void {
   const nsMap = { ct: NS_CONTENT_TYPES }
   const overrides = document.selectNodes('//ct:Override', nsMap)
   for (const override of overrides) {
     /* c8 ignore next 2 -- 実 [Content_Types].xml の PartName は必ずあるが、getAttr は undefined を返し得るので `?? ''` で守る */
     const partName = override.getAttr('PartName') ?? ''
-    if (partName.startsWith('/ppt/slides/slide') && partName.endsWith('.xml')) {
+    if (/^\/ppt\/(?:slides\/slide|notesSlides\/notesSlide)[^/]*\.xml$/u.test(partName)) {
       override.remove()
     }
   }
@@ -151,6 +209,11 @@ function rebuildContentTypes(document: XmlDocument, totalSlides: number): void {
     const xml
       = `<Override xmlns="${NS_CONTENT_TYPES}" PartName="/ppt/slides/slide${String(index)}.xml" ContentType="${CT_SLIDE}"/>`
     document.appendChildXml(xml)
+    if (hasNotes(index)) {
+      document.appendChildXml(
+        `<Override xmlns="${NS_CONTENT_TYPES}" PartName="/ppt/notesSlides/notesSlide${String(index)}.xml" ContentType="${CT_NOTES_SLIDE}"/>`,
+      )
+    }
   }
 }
 
@@ -460,8 +523,11 @@ export function mergePptxFiles(
     if (sourceRelsBuffer !== undefined) {
       const document = engine.parse(sourceRelsBuffer)
       rewriteRelsTargets(document, mediaRenameMap)
+      retargetRelationship(document, REL_TYPE_NOTES_SLIDE, `../notesSlides/notesSlide${String(slideNumber)}.xml`)
       baseFiles.set(destinationRels, engine.serialize(document))
     }
+
+    addNotesSlide(baseFiles, input, engine)
 
     // slide XML 本体をコピー (slide1.xml → slideN.xml)
     const sourceSlide = 'ppt/slides/slide1.xml'
@@ -492,7 +558,7 @@ export function mergePptxFiles(
   const contentTypesBuffer = baseFiles.get('[Content_Types].xml')
   if (contentTypesBuffer !== undefined) {
     const document = engine.parse(contentTypesBuffer)
-    rebuildContentTypes(document, slideCount)
+    rebuildContentTypes(document, slideCount, slideNumber => baseFiles.has(`ppt/notesSlides/notesSlide${String(slideNumber)}.xml`))
     baseFiles.set('[Content_Types].xml', engine.serialize(document))
   }
 

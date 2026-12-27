@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given } from '@cucumber/cucumber'
@@ -26,6 +26,7 @@ const RED: readonly [number, number, number] = [220, 20, 20]
 const BLUE: readonly [number, number, number] = [20, 20, 220]
 const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
 const TITLE = '売上の報告'
+const CLICK_BODY = '<div v-click>クリックで表示する項目</div>'
 
 interface Slide {
   readonly layout: string
@@ -152,7 +153,40 @@ async function convertOnce(world: AssertWorld): Promise<ToolCallResult> {
 
 Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、2 枚目はクリックを 1 回すると項目を表示する$/, async function (this: AssertWorld) {
   const [first, second, third] = threeSlides()
-  await createProject(this, [first, { ...second, body: '<div v-click>クリックで表示する項目</div>' }, third])
+  await createProject(this, [first, { ...second, body: CLICK_BODY }, third])
+})
+
+// 発表者ノートは、スライドの本文の末尾のコメントに記載する
+function withNote(slide: Slide, lines: readonly string[]): Slide {
+  return { ...slide, body: [slide.body ?? '', '<!--', ...lines, '-->'].join('\n') }
+}
+
+Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、1 枚目に `([^`]+)` と `([^`]+)` の 2 行の発表者ノートを記載している$/, async function (this: AssertWorld, line1: string, line2: string) {
+  const [first, second, third] = threeSlides()
+  await createProject(this, [withNote(first, [line1, line2]), second, third])
+})
+
+Given(/^3 枚目のスライドには、`([^`]+)` の発表者ノートを記載している$/, function (this: AssertWorld, note: string) {
+  appendFileSync(path.join(projectOf(this).directory, 'slides.md'), `\n<!-- ${note} -->\n`)
+})
+
+Given('2 枚目のスライドには、発表者ノートを記載していない', function (this: AssertWorld) {
+  const slides = readFileSync(path.join(projectOf(this).directory, 'slides.md'), 'utf8')
+  const [, second, third] = threeSlides()
+  const start = slides.indexOf(`heading: ${second.heading}`)
+  const end = slides.indexOf(`heading: ${third.heading}`)
+  assert.ok(start !== -1 && end > start)
+  assert.doesNotMatch(slides.slice(start, end), /<!--/u)
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目は、クリックを 1 回すると項目を表示し、`([^`]+)` の発表者ノートを記載している$/, async function (this: AssertWorld, note: string) {
+  const [first, second] = threeSlides()
+  await createProject(this, [withNote({ ...second, body: CLICK_BODY }, [note]), first])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、`([^`]+)` の発表者ノートを記載している$/, async function (this: AssertWorld, note: string) {
+  const [first, second] = threeSlides()
+  await createProject(this, [withNote(first, [note]), second])
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` に、文字 `([^`]+)` から `([^`]+)` へのリンクを含むスライドがある$/, async function (this: AssertWorld, text: string, url: string) {

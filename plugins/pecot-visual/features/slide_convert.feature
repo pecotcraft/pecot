@@ -218,3 +218,36 @@ Feature: slide_convert
         """
       Then 結果の `isError` が `true`、`kind` が `merge-failed` になる
       And 結果の `detail` に、書き込める出力先を `out_path` に指定することが記載される
+
+  @req-slide_convert-009
+  Rule: slide_convert は、スライドの発表者ノートを PPTX のノートに設定する
+
+    @system-integration
+    Scenario: 発表者ノートを記載すると、改行を含めて PPTX のノートに設定する
+      Given Slidev のプロジェクト `/work/talk` に 3 枚のスライドがあり、1 枚目に `自己紹介をする` と `目的を話す` の 2 行の発表者ノートを記載している
+      And 3 枚目のスライドには、`質問を受ける` の発表者ノートを記載している
+      And 2 枚目のスライドには、発表者ノートを記載していない
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の 1 枚目のノートは `自己紹介をする` と `目的を話す` の 2 行、3 枚目のノートは `質問を受ける` になる
+      And PPTX の 2 枚目のノートは空になる
+
+    @system-integration
+    Scenario: クリックすると項目を表示するスライドは、変換後のすべてのスライドに発表者ノートを設定する
+      Given Slidev のプロジェクト `/work/talk` の 1 枚目は、クリックを 1 回すると項目を表示し、`内訳を説明する` の発表者ノートを記載している
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX のクリック前のスライドとクリック後のスライドの両方のノートが、`内訳を説明する` になる
+
+    @system-integration
+    Scenario: 発表者ノートに Slidev と Markdown の記法があると、記載した文字のまま PPTX のノートに設定する
+      Given Slidev のプロジェクト `/work/talk` の 1 枚目に、`[click] **内訳**を説明する` の発表者ノートを記載している
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の 1 枚目のノートは `[click] **内訳**を説明する` になる

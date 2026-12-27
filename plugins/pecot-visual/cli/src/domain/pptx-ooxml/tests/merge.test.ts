@@ -811,3 +811,76 @@ describe('mergePptxFiles: p:presentation の要素順の正規化', () => {
     })
   })
 })
+
+const NS_DRAWINGML = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+const REL_TYPES = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+
+function relsXml(entries: readonly (readonly [type: string, target: string])[]): Buffer {
+  const items = entries.map(([type, target], index) => `<Relationship Id="rId${String(index + 1)}" Type="${REL_TYPES}/${type}" Target="${target}"/>`)
+  return buffer(`<Relationships xmlns="${NS_PACKAGE_RELATIONSHIPS}">${items.join('')}</Relationships>`)
+}
+
+function makeFilesWithNotes(label: string, hasBaseStructure: boolean): Map<string, Buffer> {
+  const files = makeFiles(label, { withMedia: false, includeBaseStructure: hasBaseStructure })
+  files.set('ppt/slides/_rels/slide1.xml.rels', relsXml([['notesSlide', '../notesSlides/notesSlide1.xml']]))
+  files.set('ppt/notesSlides/notesSlide1.xml', buffer(
+    `<p:notes xmlns:p="${NS_PRESENTATIONML}" xmlns:a="${NS_DRAWINGML}"><p:cSld><p:spTree>`
+    + `<p:sp><p:nvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:txBody><a:bodyPr/><a:p><a:r><a:t></a:t></a:r></a:p></p:txBody></p:sp>`
+    + `<p:sp><p:nvSpPr><p:nvPr><p:ph type="sldNum" idx="2"/></p:nvPr></p:nvSpPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>1</a:t></a:r></a:p></p:txBody></p:sp>`
+    + `</p:spTree></p:cSld></p:notes>`,
+  ))
+  files.set('ppt/notesSlides/_rels/notesSlide1.xml.rels', relsXml([
+    ['notesMaster', '../notesMasters/notesMaster1.xml'],
+    ['slide', '../slides/slide1.xml'],
+  ]))
+  return files
+}
+
+function mergedParts(inputs: readonly MergeInput[]): ReadonlyMap<string, Buffer> {
+  return new Map(mergePptxFiles(inputs, engine).files.map(file => [file.part, file.buffer]))
+}
+
+function valuesIn(parts: ReadonlyMap<string, Buffer>, part: string, query: string, attribute: string): readonly (string | undefined)[] {
+  return engine.parse(parts.get(part) ?? buffer('<missing/>'))
+    .selectNodes(query, { rel: NS_PACKAGE_RELATIONSHIPS, ct: NS_CONTENT_TYPES })
+    .map(node => node.getAttr(attribute))
+}
+
+function notesLinesOf(parts: ReadonlyMap<string, Buffer>, slideNumber: number): readonly string[] {
+  const nsMap = { a: NS_DRAWINGML, p: NS_PRESENTATIONML }
+  return engine.parse(parts.get(`ppt/notesSlides/notesSlide${String(slideNumber)}.xml`) ?? buffer('<missing/>'))
+    .selectNodes('//p:sp[p:nvSpPr/p:nvPr/p:ph/@type="body"]//a:p', nsMap)
+    .map(paragraph => paragraph.selectNodes('.//a:t', nsMap).map(node => node.text()).join(''))
+}
+
+describe('mergePptxFiles のノート', () => {
+  it('スライドごとのノートを、対応するスライドと相互に参照させる', async () => {
+    await explains('スライドごとの PPTX を 1 つに統合する `mergePptxFiles` の、ノートのテストです。2 枚のスライドを統合した場合に、2 枚目のスライドとノートが互いを参照し、`[Content_Types].xml` に 2 件のノートが 1 回ずつ登録されることを確認します。')
+    const inputs = givenStepSync('ノートを持つ 2 枚のスライドの入力がある', (): MergeInput[] => [
+      { slideNumber: 1, files: makeFilesWithNotes('s1', true), notes: '1 枚目' },
+      { slideNumber: 2, files: makeFilesWithNotes('s2', false), notes: '2 枚目' },
+    ])
+    const parts = whenStepSync('2 枚を統合する', () => mergedParts(inputs))
+    thenStepSync('ノートがスライドごとに分かれ、互いを参照する', () => {
+      expect([notesLinesOf(parts, 1), notesLinesOf(parts, 2)]).toStrictEqual([['1 枚目'], ['2 枚目']])
+      expect(valuesIn(parts, 'ppt/slides/_rels/slide2.xml.rels', '//rel:Relationship', 'Target')).toStrictEqual(['../notesSlides/notesSlide2.xml'])
+      expect(valuesIn(parts, 'ppt/notesSlides/_rels/notesSlide2.xml.rels', '//rel:Relationship', 'Target'))
+        .toStrictEqual(['../notesMasters/notesMaster1.xml', '../slides/slide2.xml'])
+      expect(valuesIn(parts, '[Content_Types].xml', '//ct:Override[contains(@PartName, "notesSlide")]', 'PartName'))
+        .toStrictEqual(['/ppt/notesSlides/notesSlide1.xml', '/ppt/notesSlides/notesSlide2.xml'])
+    })
+  })
+
+  it('ノートの改行・空行・XML の特殊文字を、そのままの文字で書き込む', async () => {
+    await explains('スライドごとの PPTX を 1 つに統合する `mergePptxFiles` の、ノートのテストです。空行と `<`・`&`・`"` を含むノートを渡した場合に、1 行が 1 つの段落になり、文字が変わらず、ノートの無いスライドは空の段落 1 つになることを確認します。')
+    const inputs = givenStepSync('特殊文字と空行を含むノートの入力と、ノートの無い入力がある', (): MergeInput[] => [
+      { slideNumber: 1, files: makeFilesWithNotes('s1', true), notes: '[click] <b> & "引用"\r\n\n**強調**' },
+      { slideNumber: 2, files: makeFilesWithNotes('s2', false) },
+    ])
+    const parts = whenStepSync('2 枚を統合する', () => mergedParts(inputs))
+    thenStepSync('行ごとの段落になり、文字が変わらない', () => {
+      expect(notesLinesOf(parts, 1)).toStrictEqual(['[click] <b> & "引用"', '', '**強調**'])
+      expect(notesLinesOf(parts, 2)).toStrictEqual([''])
+    })
+  })
+})

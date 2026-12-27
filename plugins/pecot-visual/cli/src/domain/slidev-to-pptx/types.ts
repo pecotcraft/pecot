@@ -180,6 +180,10 @@ export interface PipelineResult {
   readonly warnings: readonly string[]
   readonly timing: PipelineTiming
   /**
+  スライド番号ごとの発表者ノート。ノートの無いスライドは含まない。
+  */
+  readonly speakerNotes?: ReadonlyMap<number, string>
+  /**
   pptx 差分キャッシュの判定結果。キャッシュを扱わなかった run
   (config.cache 未指定 / onlySlide / onlySteps の部分実行) では undefined。
   */
