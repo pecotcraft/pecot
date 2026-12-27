@@ -21,7 +21,7 @@ const INTERFACES: Readonly<Record<string, string>> = {
 const NARROW = 390
 // 左側のメニューに載らないページ
 const OUTSIDE_MENU = new Set(['search.html', 'genindex.html'])
-const HEADER_LINKS = ['はじめに', 'ガイド', 'リファレンス']
+const HEADER_LINKS = ['はじめに', 'ガイド', 'リファレンス', '開発者向け']
 const RELEASE_LINK = ['最新のリリース版を見る', '/pecot/'] as const
 
 const unknowns = z.array(z.unknown())
@@ -149,7 +149,7 @@ Then(literal('どのリンクの先にも、ページがある'), function (this
   assert.deepEqual(targets.filter(target => !existsSync(path.join(site().output, target))), [])
 })
 
-Then(literal('どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」のページへのリンクを表示する'), function (this: RequirementsWorld) {
+Then(literal('どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」「開発者向け」のページへのリンクを表示する'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, ({ headerLinks }) => HEADER_LINKS.some(name => !headerLinks.includes(name))), [])
 })
 
@@ -213,4 +213,58 @@ Then(literal('本文の一覧に、docs-site のページと living-docs のペ�
 
 Then(literal('本文の一覧に、interface-spec のページへのリンクは無い'), function (this: RequirementsWorld) {
   assert.ok(!listedProjects(this).includes('interface-spec'))
+})
+
+Then(literal('本文の一覧に、pecot-workflow・pecot-tools・pecot-visual・pecot-actions のページへのリンクがある'), function (this: RequirementsWorld) {
+  const listed = opened(this).flatMap(({ contents }) => pathsOf(contents.listLinks))
+  const expected = Object.keys(INTERFACES).map(name => `reference/tools/${name}.html`)
+  assert.deepEqual(expected.filter(target => !listed.includes(target)), [], `一覧: ${listed.join(' ')}`)
+})
+
+// 開いたページの本文のリンクの文字
+function linkNames(world: RequirementsWorld): readonly string[] {
+  return opened(world).flatMap(({ contents }) => contents.contentLinks.map(([name]) => name))
+}
+
+function assertLinked(world: RequirementsWorld, names: readonly string[]): void {
+  const shown = linkNames(world)
+  assert.deepEqual(names.filter(name => !shown.includes(name)), [], `本文のリンク: ${shown.join(' ')}`)
+}
+
+function assertNotLinked(world: RequirementsWorld, names: readonly string[]): void {
+  const shown = linkNames(world)
+  assert.deepEqual(names.filter(name => shown.includes(name)), [])
+}
+
+Then(literal('本文の一覧に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクは無い'), function (this: RequirementsWorld) {
+  assertNotLinked(this, ['インタフェース定義', 'ファイル形式', '開発ツール'])
+})
+
+Then(literal('本文に、「共通仕様」「MCP サーバー」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'MCP サーバー'])
+})
+
+Then(literal('本文に、「ツール一覧」へのリンクは無い'), function (this: RequirementsWorld) {
+  assertNotLinked(this, ['ツール一覧'])
+})
+
+Then(literal('本文に、「ツール」「リソース」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['ツール', 'リソース'])
+})
+
+Then(literal('本文に、「ツール」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['ツール'])
+})
+
+Then(literal('本文に、「リソース」へのリンクは無い'), function (this: RequirementsWorld) {
+  assertNotLinked(this, ['リソース'])
+})
+
+Then(literal('本文に、「共通仕様」「MCP サーバー」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'MCP サーバー', 'ファイル形式'])
+})
+
+Then(literal('本文に、EvidenceSpec のページへのリンクがある'), function (this: RequirementsWorld) {
+  const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.contentLinks.map(([, href]) => href)))
+  assert.ok(targets.includes('reference/tools/pecot-visual-evidence-spec.html'), `本文のリンク: ${targets.join(' ')}`)
 })

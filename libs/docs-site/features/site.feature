@@ -1,7 +1,7 @@
-Feature: 公開サイト
+Feature: ドキュメントサイト
 
   @req-site-001
-  Rule: 利用者は、公開サイトで、MCP のツール・action・pecot-actions のワークフローの使い方を、それぞれのページで確認できる
+  Rule: 利用者は、ドキュメントサイトで、MCP のツール・action・pecot-actions のワークフローの使い方を、それぞれのページで確認できる
 
     @component-integration
     Scenario: 4 つのワークフローのページを作成する
@@ -17,7 +17,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: MCP のツールのページに、使用例・引数・出力・エラーを、この順に表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       And 定義書の MCP のツール `issue_check` に、使用例・引数・出力・エラーがある
       When 利用者が、MCP のツール `issue_check` のページを開く
         """
@@ -28,7 +28,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: action のページに、使用例・入力・出力・エラーを、この順に表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       And 定義書の action `board sync` に、使用例・入力・出力・エラーがある
       When 利用者が、action `board sync` のページを開く
         """
@@ -38,7 +38,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: MCP のツールのページの右側に、ツールの ID と、製品の名前と、インタフェースの種類を表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px の画面で、MCP のツール `issue_check` のページを開く
         """
         _generated/pecot-workflow/issue_check.html
@@ -47,7 +47,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: 製品ごとのツールの一覧のページから、定義書のすべてのツールと action のページへ移動できる
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、製品ごとのツールの一覧のページを開く
         """
         reference/tools/pecot-actions-tools.html
@@ -59,7 +59,7 @@ Feature: 公開サイト
       And どのリンクの先にも、ページがある
 
   @req-site-002
-  Rule: Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下に表示する。project のページは、製品では共通仕様のページ、製品でない project では「開発ツール」にある project ごとのページにする
+  Rule: Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページの「機能要件」に表示する。ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下に表示する。project のページは、製品では共通仕様のページ、製品でない project では「開発者向け」にある project ごとのページにする
     製品は、`targets.json` に名前のある project にする。
     MCP のツールと Action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
@@ -148,33 +148,55 @@ Feature: 公開サイト
       And それぞれの見出しの下の表に、その Feature の Rule の行だけがある
 
     @component-integration
-    Scenario: text-rules の要件を、「開発ツール」にある text-rules のページに表示する
+    Scenario: text-rules の要件を、「開発者向け」にある text-rules のページに表示する
       Given 一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある
       And `libs/workflow-core` に `.feature` が無い
-      When 開発者が、公開サイトの開発版を作成する
+      And 開発者が、一時のリポからドキュメントサイトを作成している
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then リファレンスの「開発ツール」の一覧に、text-rules のページへのリンクがある
+      When 利用者が、作成したサイトの「開発者向け」のページを開く
+        """
+        developers/index.html
+        """
+      Then 本文の一覧に、text-rules のページへのリンクがある
       And text-rules のページの「機能要件」に `.feature の文の規則` の見出しがあり、その下の表に、その Rule の文と、テストレポートへのリンクがある
-      And 「開発ツール」の一覧に、要件の無い workflow-core は無い
+      And 本文の一覧に、要件の無い workflow-core は無い
 
     @component-integration
-    Scenario: .githooks に要件を追加すると、「開発ツール」にある githooks のページに表示する
-      Given 一時のリポの `.githooks/features/` に、要件の識別子のある Rule の `.feature` がある
-      When 開発者が、公開サイトの開発版を作成する
+    Scenario: リファレンスのページの本文の一覧に、text-rules のページを表示しない
+      Given 一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある
+      And 開発者が、一時のリポからドキュメントサイトを作成している
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then リファレンスの「開発ツール」の一覧に、githooks のページへのリンクがある
+      When 利用者が、作成したサイトのリファレンスのページを開く
+        """
+        reference/index.html
+        """
+      Then 本文の一覧に、pecot-tools のページへのリンクがある
+      And 本文の一覧に、text-rules のページへのリンクは無い
+
+    @component-integration
+    Scenario: .githooks に要件を追加すると、「開発者向け」にある githooks のページに表示する
+      Given 一時のリポの `.githooks/features/` に、要件の識別子のある Rule の `.feature` がある
+      And 開発者が、一時のリポからドキュメントサイトを作成している
+        """
+        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      When 利用者が、作成したサイトの「開発者向け」のページを開く
+        """
+        developers/index.html
+        """
+      Then 本文の一覧に、githooks のページへのリンクがある
       And githooks のページの「機能要件」の表に、その Rule の文がある
 
     @system-integration
     Scenario: 分割した 2 つの project の要件を、それぞれの project のページに表示する
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、「開発ツール」のページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、「開発者向け」のページを開く
         """
-        reference/development-tools/index.html
+        developers/index.html
         """
       Then 本文の一覧に、docs-site のページと living-docs のページへのリンクがある
       And 本文の一覧に、interface-spec のページへのリンクは無い
@@ -208,12 +230,12 @@ Feature: 公開サイト
       Then どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される
 
   @req-site-003
-  Rule: 公開サイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
+  Rule: ドキュメントサイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
 
     @component-integration
     Scenario: 「非機能要件」の見出しの下に、信頼性の要件を表示する
       Given pecot-tools に、Feature の名前が `外部インタフェース` の要件と、`信頼性` の要件がある
-      When 利用者が、公開サイトの pecot-tools の共通仕様のページを開く
+      When 利用者が、ドキュメントサイトの pecot-tools の共通仕様のページを開く
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
@@ -222,9 +244,9 @@ Feature: 公開サイト
       And 「機能要件」の見出しの下に、`信頼性` の見出しは無い
 
     @component-integration
-    Scenario: 「非機能要件」の見出しを、「開発ツール」のページにも表示する
+    Scenario: 「非機能要件」の見出しを、「開発者向け」のページにも表示する
       Given text-rules に、Feature の名前が `.feature の文の規則` の要件と、`性能` の要件がある
-      When 利用者が、公開サイトの「開発ツール」にある text-rules のページを開く
+      When 利用者が、ドキュメントサイトの「開発者向け」にある text-rules のページを開く
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
@@ -234,7 +256,7 @@ Feature: 公開サイト
     @component-integration
     Scenario: 非機能要件だけのページには、「機能要件」の見出しを表示しない
       Given pecot-visual の共通仕様のページに表示する要件が、Feature の名前が `性能` の要件だけになっている
-      When 利用者が、公開サイトの pecot-visual の共通仕様のページを開く
+      When 利用者が、ドキュメントサイトの pecot-visual の共通仕様のページを開く
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
@@ -242,11 +264,11 @@ Feature: 公開サイト
       And 「機能要件」の見出しは無い
 
   @req-site-004
-  Rule: 利用者は、公開サイトから、要件ごとのテストの結果をテストレポートで確認できる
+  Rule: 利用者は、ドキュメントサイトから、要件ごとのテストの結果をテストレポートで確認できる
 
     @system-integration
-    Scenario: 開発版の公開サイトのフッターに、テストレポートへのリンクがある
-      Given 開発版として作成した公開サイトがある
+    Scenario: 開発版のドキュメントサイトのフッターに、テストレポートへのリンクがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、製品の共通仕様のページを開く
         """
         reference/tools/pecot-tools-common.html
@@ -273,7 +295,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: リリース版のフッターに、テストレポートに含まない製品の名前を表示する
-      Given テストレポートに pecot-tools を含まないリリース版として作成した公開サイトがある
+      Given テストレポートに pecot-tools を含まないリリース版として作成したドキュメントサイトがある
       When 利用者が、トップページを開く
         """
         index.html
@@ -281,21 +303,21 @@ Feature: 公開サイト
       Then フッターのテストレポートへのリンクの後に、pecot-tools を含まないことを表示する
 
   @req-site-005
-  Rule: 利用者は、公開サイトのどのページからも、ほかのページへ移動できる
+  Rule: 利用者は、ドキュメントサイトのどのページからも、ほかのページへ移動できる
 
     @system-integration
-    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」へのリンクを表示する
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く
+    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「開発者向け」へのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
-      Then どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」のページへのリンクを表示する
+      Then どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」「開発者向け」のページへのリンクを表示する
 
     @system-integration
     Scenario: 幅 1440 px の画面で、どのページの左側のメニューにも、すべてのページへのリンクがある
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
@@ -303,7 +325,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: 幅 390 px の画面で、メニューのボタンを押すと、すべてのページへのリンクがあるメニューを表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 390 px の画面で、MCP のツール `issue_check` のページを開き、ヘッダーのメニューのボタンを押す
         """
         _generated/pecot-workflow/issue_check.html
@@ -311,11 +333,11 @@ Feature: 公開サイト
       Then 検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する
 
   @req-site-006
-  Rule: 利用者は、公開サイトの検索で、ツールの名前からそのツールのページを見つけられる
+  Rule: 利用者は、ドキュメントサイトの検索で、ツールの名前からそのツールのページを見つけられる
 
     @system-integration
     Scenario: ツールの名前で検索すると、検索の結果にそのツールのページを表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、検索に `issue_check` と入力する
         """
         issue_check
@@ -323,12 +345,12 @@ Feature: 公開サイト
       Then 検索の結果に、MCP のツール `issue_check` のページへのリンクがある
 
   @req-site-007
-  Rule: 公開サイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
+  Rule: ドキュメントサイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
 
     @system-integration
     Scenario: 開発版のページに、開発中のバージョンであることと、リリース版へのリンクを表示する
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、公開サイトのすべてのページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
@@ -336,7 +358,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: プルリクエストのプレビューのページに、プレビューであることと、プルリクエストとリリース版へのリンクを表示する
-      Given プルリクエスト #123 のプレビューとして作成した公開サイトがある
+      Given プルリクエスト #123 のプレビューとして作成したドキュメントサイトがある
       When 利用者が、トップページを開く
         """
         index.html
@@ -345,7 +367,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: リリース版のページには、リリース版でないことの注意書きを表示しない
-      Given リリース版として作成した公開サイトがある
+      Given リリース版として作成したドキュメントサイトがある
       When 利用者が、トップページを開く
         """
         index.html
@@ -353,12 +375,12 @@ Feature: 公開サイト
       Then ページの先頭に、注意書きとリリース版へのリンクが無い
 
   @req-site-008
-  Rule: 公開サイトは、本文を読みやすいように、ページを画面の幅に合わせて配置する
+  Rule: ドキュメントサイトは、本文を読みやすいように、ページを画面の幅に合わせて配置する
 
     @system-integration
     Scenario: 幅 390 px の画面で、すべてのページに水平スクロールが発生しない
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、幅 390 px の画面で、公開サイトのすべてのページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、幅 390 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
@@ -366,7 +388,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: 複数のレベルの見出しがあるページは、右側に目次を表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px と 1920 px の画面で、MCP のツールのページと索引のページを開く
         """
         _generated/pecot-workflow/issue_check.html
@@ -376,7 +398,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: 目次を表示しないページは、本文の右側に空白を表示しない
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px と 1920 px の画面で、検索のページを除くすべてのページを開く
         """
         **/*.html
@@ -386,7 +408,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: ヘッダーのロゴとメニューを画面の幅全体に配置し、フッターの内容を中央に配置する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px と 1920 px の画面で、トップページを開く
         """
         index.html
@@ -396,20 +418,20 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: 幅 1440 px と 1920 px の画面で、段落とリストの幅が 50rem を超えない
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、幅 1440 px と 1920 px の画面で、公開サイトのすべてのページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、幅 1440 px と 1920 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
       Then どちらの幅でも、本文の表の外にある段落とリストの幅が、50rem を超えるページが無い
 
   @req-site-009
-  Rule: 公開サイトの見出しのリンクは、読者が使用できるように、どの見出しでもアイコンで表示する
+  Rule: ドキュメントサイトの見出しのリンクは、読者が使用できるように、どの見出しでもアイコンで表示する
 
     @system-integration
     Scenario: どのページの見出しのリンクも、アイコンで表示する
-      Given 開発版として作成した公開サイトがある
-      When 利用者が、公開サイトのすべてのページを開く
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
@@ -417,7 +439,7 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: ページのタイトルでは、タイトルにカーソルを合わせるまで、見出しのリンクを表示しない
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開く
         """
         reference/tools/pecot-workflow-tools.html
@@ -427,10 +449,73 @@ Feature: 公開サイト
 
     @system-integration
     Scenario: ページのタイトルにカーソルを合わせると、見出しのリンクを表示する
-      Given 開発版として作成した公開サイトがある
+      Given 開発版として作成したドキュメントサイトがある
       When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開き、タイトルにカーソルを合わせる
         """
         reference/tools/pecot-workflow-tools.html
         _generated/pecot-workflow/issue_check.html
         """
       Then どちらのページも、タイトルのリンクのアイコンを表示する
+
+  @req-site-010
+  Rule: 利用者は、ドキュメントサイトのリファレンスから、プラグインと pecot-actions のページへ直接移動できる
+
+    @system-integration
+    Scenario: リファレンスのページの本文の一覧に、3 つのプラグインと pecot-actions のページへのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、リファレンスのページを開く
+        """
+        reference/index.html
+        """
+      Then 本文の一覧に、pecot-workflow・pecot-tools・pecot-visual・pecot-actions のページへのリンクがある
+      And 本文の一覧に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクは無い
+
+  @req-site-011
+  Rule: プラグインのページは、そのプラグインが提供するものを、種類ごとのページに表示する
+
+    @system-integration
+    Scenario: pecot-tools のページに、共通仕様・MCP サーバーへのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、pecot-tools のページを開く
+        """
+        reference/tools/pecot-tools.html
+        """
+      Then 本文に、「共通仕様」「MCP サーバー」へのリンクがある
+      And 本文に、「ツール一覧」へのリンクは無い
+
+    @system-integration
+    Scenario: pecot-workflow の「MCP サーバー」のページに、ツール・リソースへのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、pecot-workflow の「MCP サーバー」のページを開く
+        """
+        reference/tools/pecot-workflow-mcp.html
+        """
+      Then 本文に、「ツール」「リソース」へのリンクがある
+
+    @system-integration
+    Scenario: pecot-tools の「MCP サーバー」のページに、リソースへのリンクを表示しない
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、pecot-tools の「MCP サーバー」のページを開く
+        """
+        reference/tools/pecot-tools-mcp.html
+        """
+      Then 本文に、「ツール」へのリンクがある
+      And 本文に、「リソース」へのリンクは無い
+
+    @system-integration
+    Scenario: pecot-visual のページに、共通仕様・MCP サーバー・ファイル形式へのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、pecot-visual のページを開く
+        """
+        reference/tools/pecot-visual.html
+        """
+      Then 本文に、「共通仕様」「MCP サーバー」「ファイル形式」へのリンクがある
+
+    @system-integration
+    Scenario: pecot-visual の「ファイル形式」のページに、EvidenceSpec のページへのリンクを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      When 利用者が、pecot-visual の「ファイル形式」のページを開く
+        """
+        reference/tools/pecot-visual-file-formats.html
+        """
+      Then 本文に、EvidenceSpec のページへのリンクがある

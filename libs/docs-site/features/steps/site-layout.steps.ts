@@ -22,7 +22,7 @@ const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
 const REDIRECT_PAGE = 'permalink.html'
 // 50rem（800 px）に、測定の誤差の 1 px を加えた幅
 const TEXT_LIMIT = 801
-// 公開サイトに載せる 4 つの製品
+// ドキュメントサイトに載せる 4 つの製品
 const RELEASED = ['pecot-actions', 'pecot-tools', 'pecot-visual', 'pecot-workflow'] as const
 
 interface Site {
@@ -117,6 +117,7 @@ export async function readContents(tab: Page): Promise<PageContents> {
       about: [...document.querySelectorAll('.iface-about dt, .iface-about dd')].map(element => element.textContent.trim()),
       tableLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content table a.reference.internal')].map(link => link.href),
       listLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content .toctree-wrapper a')].map(link => link.href),
+      contentLinks: [...document.querySelectorAll<HTMLAnchorElement>('#content a.reference.internal')].map((link): [string, string] => [link.textContent.trim(), link.href]),
       headerLinks: [...document.querySelectorAll('header .container:not(.pecot-site-row) a')]
         .filter(link => link.getBoundingClientRect().width > 0).map(link => link.textContent.trim()),
       menuLinks,
@@ -198,23 +199,23 @@ function violations(world: RequirementsWorld, isViolated: (measurement: PageMeas
   return world.measurements.filter(measurement => isViolated(measurement)).map(({ width, page }) => `幅 ${String(width)} px の ${page}`)
 }
 
-Given(literal('開発版として作成した公開サイトがある'), function () {
+Given(literal('開発版として作成したドキュメントサイトがある'), function () {
   useSite({ PECOT_SITE_SIDE: 'dev' })
 })
 
-Given(literal('リリース版として作成した公開サイトがある'), function () {
+Given(literal('リリース版として作成したドキュメントサイトがある'), function () {
   useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.join(',') })
 })
 
-Given(literal('テストレポートに pecot-tools を含まないリリース版として作成した公開サイトがある'), function () {
+Given(literal('テストレポートに pecot-tools を含まないリリース版として作成したドキュメントサイトがある'), function () {
   useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.filter(name => name !== 'pecot-tools').join(',') })
 })
 
-Given(literal('プルリクエスト #123 のプレビューとして作成した公開サイトがある'), function () {
+Given(literal('プルリクエスト #123 のプレビューとして作成したドキュメントサイトがある'), function () {
   useSite({ PECOT_SITE_SIDE: 'pr', PECOT_SITE_PR: '123' })
 })
 
-When(literal('利用者が、幅 1440 px の画面で、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 
@@ -234,7 +235,31 @@ When(literal('利用者が、製品ごとのツールの一覧のページを開
   await visit(this, [WIDE[0]], documentString)
 })
 
-When(literal('利用者が、「開発ツール」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、「開発者向け」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、リファレンスのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、pecot-tools のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、pecot-workflow の「MCP サーバー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、pecot-tools の「MCP サーバー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、pecot-visual のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、pecot-visual の「ファイル形式」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 
@@ -242,7 +267,7 @@ When(literal('利用者が、トップページを開く'), async function (this
   await visit(this, [WIDE[0]], documentString)
 })
 
-When(literal('利用者が、幅 390 px の画面で、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、幅 390 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [NARROW], documentString)
 })
 
@@ -258,11 +283,11 @@ When(literal('利用者が、幅 1440 px と 1920 px の画面で、トップペ
   await visit(this, WIDE, documentString)
 })
 
-When(literal('利用者が、幅 1440 px と 1920 px の画面で、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、幅 1440 px と 1920 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, WIDE, documentString)
 })
 
-When(literal('利用者が、公開サイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 
