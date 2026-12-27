@@ -44,7 +44,7 @@ install_git_hooks() {
 
 # スレッドで取得のコマンドの実行を拒否されても推敲できるよう、yomiyasu を clone に取得する。
 # Setup script の時点の clone には node_modules が無いので、pnpm exec は使用できない。
-# npx で、clone の package.json と同じ版の skills を実行する。
+# npx は package.json の devEngines が拒否するので、pnpm dlx で同じ版の skills を実行する（#1712）。
 # 引数は japanese-writing スキルの Step 1 のコマンドと同じにする。
 # 2 つ目の引数は clone の代わりで、テストだけが渡す。
 install_yomiyasu() {
@@ -58,7 +58,7 @@ install_yomiyasu() {
     fi
     [ -e "$clone/$skill" ] && existed=1
     # 取得元が応答しなくても、snapshot の残る約 5 分を使い切らないよう 60 秒で打ち切る。
-    (cd "$clone" && DISABLE_TELEMETRY=1 timeout --kill-after=10 60 npx --yes "skills@$version" add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y) >&2 || code=$?
+    (cd "$clone" && DISABLE_TELEMETRY=1 timeout --kill-after=10 60 pnpm dlx "skills@$version" add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y) >&2 || code=$?
     [ "$code" -eq 0 ] && return 0
     # 途中まで取得したファイルは削除する。前からあった yomiyasu は残す
     [ "$existed" -eq 1 ] || rm -rf "${clone:?}/$skill"
