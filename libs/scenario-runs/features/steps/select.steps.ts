@@ -125,6 +125,44 @@ Given('別の PR がこのブランチの記録より後に実行した w-pr の
   mergeTakingTheirs(repository, 'main')
 })
 
+const ACTIVE_SKILL = 'plugins/pecot-workflow/skills/w-active/SKILL.md'
+
+// w-pr と w-active の eval のシナリオとスキルを持つ main から、ブランチを作成する
+function branchRepository(world: FeatureRunWorld): string {
+  const repository = path.join(world.runDirectory, 'select-repository')
+  createSkillRepository(repository)
+  write(path.join(repository, FEATURES, 'w-active.feature'), ['Feature: w-active', '', '  @system @eval', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
+  write(path.join(repository, ACTIVE_SKILL), 'w-active のスキル\n')
+  commitAll(repository, 'w-active')
+  git(repository, 'switch', '--quiet', '--create', 'feature')
+  stateOf(world).repository = repository
+  return repository
+}
+
+Given('main から分岐したブランチで、w-pr のスキルを変更してコミットしている', function (this: FeatureRunWorld) {
+  const repository = branchRepository(this)
+  write(path.join(repository, PR_SKILL), 'このブランチのスキル\n')
+  commitAll(repository, 'skill')
+})
+
+Given('分岐の後に、main で w-active のスキルを変更してコミットしている', function (this: FeatureRunWorld) {
+  const { repository } = stateOf(this)
+  if (repository === undefined) throw new Error('先にブランチを作成してください')
+  git(repository, 'switch', '--quiet', 'main')
+  write(path.join(repository, ACTIVE_SKILL), 'main で変更したスキル\n')
+  commitAll(repository, 'main skill')
+  git(repository, 'switch', '--quiet', 'feature')
+})
+
+Given('main から分岐したブランチの作業ツリーで、w-pr のスキルに未追跡のファイルを追加している', function (this: FeatureRunWorld) {
+  const repository = branchRepository(this)
+  write(path.join(repository, path.dirname(PR_SKILL), 'references', 'new.md'), '未追跡のファイル\n')
+})
+
+Given('main から、どのスキルも変更していないブランチがある', function (this: FeatureRunWorld) {
+  addSkillScenarios(this)
+})
+
 Given('記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
   addScenario(this, 'w-pr', 'eval')
   addScenario(this, 'w-help', 'assert')
@@ -138,8 +176,13 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
   const project = scenarioProject(match[1])
   const arguments_ = words(rest)
   const state = stateOf(this)
-  state.chosen = chooseScenarios({ mode: 'eval', positionals: [], all: false }, {
-    at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
+  const positionals = arguments_.filter(argument => argument !== '' && !argument.startsWith('--'))
+  state.chosen = chooseScenarios({ mode: 'eval', positionals, all: false }, {
+    at: (argument) => {
+      const found = state.scenarios.find(entry => `${entry.feature}:${String(entry.line)}` === argument)
+      if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
+      return found
+    },
     list: () => state.scenarios,
     selectEval: () => state.repository === undefined
       ? selectEvalScenarios({
@@ -182,6 +225,12 @@ Then('`claude plugin eval` は呼ばれない', function (this: FeatureRunWorld)
 Then('w-pr の @eval の 1 本だけが選ばれる', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   if (chosenNames(state) !== JSON.stringify(['w-pr の Scenario'])) throw new Error(`選ばれた @eval が違います: ${chosenNames(state)}`)
+})
+
+Then('選ばれる eval は、w-pr の 1 本だけになる', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  const chosen = JSON.stringify(state.chosen.map(entry => entry.feature))
+  if (chosen !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた eval が違います: ${chosen}`)
 })
 
 Then('@eval の無い Scenario だけが実行される', function (this: FeatureRunWorld) {

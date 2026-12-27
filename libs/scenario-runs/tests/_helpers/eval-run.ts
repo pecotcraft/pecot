@@ -1,83 +1,15 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 読むのは tests/fixtures、書くのは一時ディレクトリの下だけ */
-import { chmodSync, readFileSync } from 'node:fs'
+/* eslint-disable security/detect-non-literal-fs-filename -- 書くのは一時ディレクトリの下だけ */
+import { chmodSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
 import { onTestFinished, vi } from 'vitest'
 
+import { FAKE_PNPM, fixtureText, REPOSITORY_FILES, TRACE } from './eval-files.js'
 import { temporaryRepository } from './repository.js'
 import type { TemporaryRepository } from './repository.js'
 
-export const PLUGIN = 'plugins/pecot-workflow'
-export const FEATURES = `${PLUGIN}/features`
-export const W_READY = `${FEATURES}/w-ready.feature`
-export const W_READY_RECORDS = `${FEATURES}/runs/w-ready`
-export const W_READY_SCENARIO = '次のサブタスクを計画する'
-// fixtures/eval の出力のケースの名前。claude plugin eval の実際の出力なので、移す前の名前のまま
-export const FIXTURE_CASE = 'w-ready-plans-next-subtask'
-const FIXTURES = path.join(import.meta.dirname, '..', 'fixtures', 'eval')
-export const TRACE = '.pecot/trace.jsonl'
-
-// @eval の Scenario の記録が読むリポのファイル。trace の Read・Skill と、常に記録するファイルに当たるもの
-export const REPOSITORY_FILES: Readonly<Record<string, string>> = {
-  [`${PLUGIN}/.claude-plugin/plugin.json`]: '{"name":"pecot-w"}\n',
-  [`${PLUGIN}/skills/w-ready/SKILL.md`]: '# w-ready\n',
-  [`${PLUGIN}/skills/w-ready/references/gap.md`]: '# GAP\n',
-  [`${PLUGIN}/skills/w-help/SKILL.md`]: '# w-help\n',
-  [`${PLUGIN}/skills/w-help/references/github-write.md`]: '# github-write\n',
-  [`${PLUGIN}/skills/w-help/references/ask-user.md`]: '# ask-user\n',
-  [`${PLUGIN}/cli/src/main.ts`]: 'export {}\n',
-  [`${PLUGIN}/cli/templates/issue/task.md`]: '## Goal\n',
-  [W_READY]: `@system @eval\nFeature: w-ready\n\n  Scenario: ${W_READY_SCENARIO}\n    Given 前提\n`,
-  [`${FEATURES}/w-pr.feature`]: '@system @eval\nFeature: w-pr\n\n  Scenario: PR を作る\n    Given 前提\n',
-  [`${FEATURES}/steps/eval/example-app.ts`]: 'export {}\n',
-  [`${FEATURES}/support/mocks/github/issue_read.md`]: '{}\n',
-  [`${FEATURES}/support/scaffold/common.sh`]: 'set -euo pipefail\n',
-  [`${FEATURES}/cucumber.mjs`]: 'export default {}\n',
-  'libs/scenario-runs/src/domain/eval-case.ts': 'export {}\n',
-  'libs/scenario-runs/src/domain/eval-output.ts': 'export {}\n',
-  'libs/scenario-runs/src/infra/plugin-eval.ts': 'export {}\n',
-  'libs/scenario-runs/src/infra/copy-plugin.ts': 'export {}\n',
-  'libs/scenario-runs/src/cucumber/eval/run.ts': 'export {}\n',
-  'README.md': 'x\n',
-}
-
-// nx show project と nx show target inputs に答える pnpm のテストダブル
-const FAKE_PNPM = `#!/usr/bin/env node
-const inputs = process.argv.includes('inputs')
-process.stdout.write(JSON.stringify(inputs ? { files: ['${PLUGIN}/cli/src/main.ts'] } : { targets: { 'build-cli': {} } }))
-`
-
-type JsonObject = Record<string, unknown>
-
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function objectOf(value: unknown, what: string): JsonObject {
-  if (!isObject(value)) throw new TypeError(`fixture に ${what} がありません`)
-  return value
-}
-
-function firstCase(output: unknown): JsonObject {
-  const cases = objectOf(output, '出力')['cases']
-  return objectOf(Array.isArray(cases) ? cases.at(0) : undefined, 'cases[0]')
-}
-
-/**
-fixture の出力の、ケースの score を置き換える
-*/
-export function setScore(output: unknown, score: number): void {
-  objectOf(firstCase(output)['aggregates'], 'aggregates')['score'] = score
-}
-
-export function fixtureText(name: string): string {
-  return readFileSync(path.join(FIXTURES, name), 'utf8')
-}
-
-export function fixtureJson(name: string): unknown {
-  return JSON.parse(fixtureText(name))
-}
+export { FEATURES, FIXTURE_CASE, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO } from './eval-files.js'
 
 /**
 eval のケースと、pnpm のテストダブルを置いたリポ。テストの後に消す
@@ -103,17 +35,6 @@ fixture の trace を、リポの .pecot/trace.jsonl に置く。プラグイン
 export function writeTrace(repository: TemporaryRepository): string {
   repository.write(TRACE, fixtureText('w-ready-trace.jsonl'))
   return path.join(repository.root, TRACE)
-}
-
-/**
-fixture の出力の、プラグインを読み込む実行の tracePath を traces に替えた JSON
-*/
-export function outputWithTraces(name: string, traces: readonly string[]): unknown {
-  const output = fixtureJson(name)
-  const runs = objectOf(firstCase(output)['arms'], 'arms')['with']
-  if (!Array.isArray(runs)) throw new TypeError('fixture に arms.with がありません')
-  for (const [index, trace] of traces.entries()) objectOf(runs.at(index), `arms.with[${String(index)}]`)['tracePath'] = trace
-  return output
 }
 
 export function headBlob(repository: TemporaryRepository, file: string): string {

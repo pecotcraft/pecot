@@ -1,6 +1,6 @@
-Feature: 要件の識別子とテストレポート
+Feature: check-features
 
-  @req-requirements-001
+  @req-check-features-001
   Rule: 要件の識別子は、Rule にだけ、`@req-<.feature のファイル名>-<番号>` の形で 1 つ付与でき、識別子はリポで一意にする
 
     @component-integration
@@ -71,28 +71,53 @@ Feature: 要件の識別子とテストレポート
       Then Feature・Scenario・Examples の行に `requirement id belongs on a Rule` と出力する
       And その Rule の行に `requirement id must be 1 per Rule` と出力し、失敗する
 
-  @req-requirements-002
-  Rule: テストレポートは、要件ごとの結果の数を `test-report/requirements.json` に記載する
+  @req-check-features-002
+  Rule: .feature の Scenario は、テストレベルのタグに ISTQB の名前だけを使用する
 
     @component-integration
-    Scenario: ファイル名を含む識別子ごとに結果の数を記載し、結果の無い要件のキーは記載しない
-      Given Allure の結果に、`@req-a-001` のタグの結果が 2 件、`@requirement` のタグの結果が 1 件あり、`@req-a-002` の結果が無い
+    Scenario: タグ @system の Scenario は、check-features を通過する
+      Given テストレベルのタグが @system の 1 つだけの Scenario を含む .feature がある
       When 開発者が次のコマンドを実行する
         """
-        python3 "$FIXTURE/generate-local.py" --output "$REPORT"
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
         """
-      Then テストレポートの `requirements.json` が次の内容になる
+      Then コマンドがエラーを表示せずに終了する
+
+    @component-integration
+    Scenario: タグ @e2e の Scenario は、check-features で失敗する
+      Given テストレベルのタグが @e2e だけの Scenario を含む .feature がある
+      When 開発者が次のコマンドを実行する
         """
-        {"req-a-001": 2}
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
+        """
+      Then コマンドが失敗し、次のメッセージを表示する
+        """
+        scenario needs exactly 1 test level tag of @component, @component-integration, @system-integration, @system; found none
         """
 
     @component-integration
-    Scenario: 実行の記録から作る @eval のシナリオの結果も、要件の絞り込みと数に入る
-      Given `@req-sample-001` の Rule の配下の `@eval` のシナリオに、実行の記録がある
+    Scenario: タグ @eval と @component の Scenario は、check-features で失敗する
+      Given タグが @component と @eval の Scenario を含む .feature がある
       When 開発者が次のコマンドを実行する
         """
-        (cd "$FIXTURE" && node "$OLDPWD/libs/scenario-runs/bin/scenario-runs.mjs" allure --project pecot-workflow --out "$RESULTS") &&
-        python3 "$FIXTURE/generate-local.py" --output "$REPORT"
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
         """
-      Then 実行の記録の結果の `tag` のラベルが `@req-sample-001` になる
-      And テストレポートの `requirements.json` の `req-sample-001` が 1 になる
+      Then コマンドが失敗し、次のメッセージを表示する
+        """
+        @eval is allowed only with @system
+        """
+
+  @req-check-features-003
+  Rule: テスト環境のリポとボードにつなぐ Scenario（@github）は、タグが @system-integration でなければ check-features で失敗する
+
+    @component-integration
+    Scenario: タグ @github と @system の Scenario は、check-features で失敗する
+      Given タグ @github と @system を持つ Scenario の .feature がある
+      When 開発者が次のコマンドを実行する
+        """
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/sample.feature"
+        """
+      Then コマンドが失敗し、次のメッセージを表示する
+        """
+        @github is allowed only with @system-integration
+        """
