@@ -43,7 +43,7 @@ const EXPECTED_ARGUMENT_HINTS = {
   'w-active': '[Issue]',
   'w-backlog': '[Epic の内容]',
   'v-drawio': '[図の内容]',
-  'v-evidence': '[画像のパス]',
+  'v-evidence': '[画像のパス] [ログのパス]',
   'v-slidev': '[スライドの内容 または 既存デッキのパス]',
 }
 
