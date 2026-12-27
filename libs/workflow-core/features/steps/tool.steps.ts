@@ -12,7 +12,7 @@ Given(literal('ツールが `origin` から fetch している'), async function
   assert.equal(fetched.succeeded, true, fetched.stderr)
 })
 
-When(/^ツールが、.+(?:する|し直す|させる)$/, async function (this: CoreWorld, documentString: string) {
+When(/^(?:ツール|action )が、.+(?:する|し直す|させる|読み取る)$/u, async function (this: CoreWorld, documentString: string) {
   await callTool(this, documentString)
 })
 

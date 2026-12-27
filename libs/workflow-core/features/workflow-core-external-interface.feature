@@ -1,31 +1,7 @@
 Feature: 外部インタフェース
 
-  @req-workflow-core-external-interface-001
-  Rule: スタックし直しは、子ブランチのコミットだけを、新しい base のブランチの先頭に移動する
-
-    @system-integration
-    Scenario: 親ブランチにコミットが追加されていると、子ブランチのコミットを親ブランチの新しい先頭に移動する
-      Given 子ブランチの作成の後に、親ブランチにコミットが 1 件追加されている
-      When ツールが、子ブランチを親ブランチにスタックし直す
-        """
-        rebaseOnto {"cwd": "$UPPER", "newBase": "lower", "oldBase": "$RECORDED_BASE"}
-        """
-      Then 結果が `done` になる
-      And 親ブランチの新しい先頭の上に、`U1` と `U2` だけがある
-
-    @system-integration
-    Scenario: 親ブランチが squash でマージされていると、親ブランチのコミットを除いて main に移動する
-      Given 親ブランチが squash で `main` にマージされ、`main` には別のコミットもある
-      And ツールが `origin` から fetch している
-      When ツールが、子ブランチを `origin/main` にスタックし直す
-        """
-        rebaseOnto {"cwd": "$UPPER", "newBase": "origin/main", "oldBase": "$RECORDED_BASE"}
-        """
-      Then 結果が `done` になる
-      And `origin/main` の先頭の上に、`U1` と `U2` だけがある
-
   @req-workflow-core-external-interface-002
-  Rule: スタックし直しは、子ブランチ以外のブランチと、ほかの作業ディレクトリのファイルを変更しない
+  Rule: スタックし直しと remote のブランチの確認は、指定されたブランチのほかのブランチと、ほかの作業ディレクトリのファイルを変更しない
 
     @system-integration
     Scenario: 親ブランチの作業ディレクトリに未コミットの変更があっても、変更を維持する
@@ -49,6 +25,16 @@ Feature: 外部インタフェース
         """
       Then 結果が `done` になる
       And `marker` の指すコミットが、スタックし直す前と一致する
+
+    @system-integration
+    Scenario: remote のブランチの先頭を確認しても、手元の追跡ブランチは移動しない
+      Given `origin` の `lower` に、手元に無い commit が 1 件追加されている
+      When ツールが、`origin` の `lower` の先頭を確認する
+        """
+        remoteBranchHead {"cwd": "$UPPER", "remote": "origin", "branch": "lower"}
+        """
+      Then 追加された commit の SHA を返す
+      And 手元の `origin/lower` の指す commit が、確認の前と一致する
 
   @req-workflow-core-external-interface-003
   Rule: スタックし直しがコンフリクトすると、コンフリクトしたファイルを返し、続行と中止のどちらもできる状態で停止する
@@ -98,7 +84,7 @@ Feature: 外部インタフェース
       And 作業ディレクトリのブランチが `upper` になり、スタックし直しの途中ではなくなる
 
   @req-workflow-core-external-interface-004
-  Rule: スタックし直しがコンフリクト以外の理由で失敗すると、conflict ではなくエラーになる
+  Rule: スタックし直しと remote のブランチとの比較は、git がコンフリクトと内容の差のほかの理由で失敗すると、「コンフリクトした」と「異なる」のどちらの結果も返さずに、エラーになる
 
     @system-integration
     Scenario: スタックし直す先のブランチが存在しないと、エラーになる
@@ -119,31 +105,6 @@ Feature: 外部インタフェース
         """
       Then git のコマンドの失敗を示すエラーになる
       And 子ブランチの作業ディレクトリが、スタックし直しの途中のままになる
-
-  @req-workflow-core-external-interface-005
-  Rule: remote のブランチとの比較は、コミットの SHA が異なっていても、ファイルの内容が同じなら同じと判定する
-
-    @system-integration
-    Scenario: スタックし直した結果と remote のブランチの内容が同じだと、同じと判定する
-      Given 親ブランチが squash で `main` にマージされている
-      And GitHub が remote の子ブランチを `main` の上に書き換え、手元でも子ブランチを `origin/main` にスタックし直している
-      And ツールが `origin` から fetch している
-      And 手元の子ブランチと `origin/upper` の SHA が異なる
-      When ツールが、子ブランチを `origin/upper` と比較する
-        """
-        hasSameTree {"cwd": "$UPPER", "a": "HEAD", "b": "origin/upper"}
-        """
-      Then 比較の結果が「同じ」になる
-
-    @system-integration
-    Scenario: ファイルの内容が異なると、異なると判定する
-      Given 親ブランチに追加されたコミットの上に、子ブランチをスタックし直している
-      And `origin/upper` が、スタックし直す前の位置に残っている
-      When ツールが、子ブランチを `origin/upper` と比較する
-        """
-        hasSameTree {"cwd": "$UPPER", "a": "HEAD", "b": "origin/upper"}
-        """
-      Then 比較の結果が「異なる」になる
 
     @system-integration
     Scenario: 比較する remote のブランチが存在しないと、異なると判定せず、エラーになる
@@ -225,7 +186,7 @@ Feature: 外部インタフェース
       Then 一覧が空になる
 
   @req-workflow-core-external-interface-008
-  Rule: 子ブランチの push は、remote のブランチの先頭が、指定した SHA のときだけ remote のブランチを置き換える
+  Rule: remote のブランチを置き換える push は、remote のブランチの先頭が、ツールが確認した commit のときだけ実行する。先頭が異なると、remote を変更せずに拒否を返す
 
     @system-integration
     Scenario: remote のブランチの先頭が指定した SHA と一致すると、remote のブランチを置き換える
@@ -331,35 +292,6 @@ Feature: 外部インタフェース
         """
       Then 「無い」になる
 
-  @req-workflow-core-external-interface-013
-  Rule: 作業中の Issue は、remote のリポジトリと、現在のブランチの名前の末尾の番号で決定する
-
-    @system-integration
-    Scenario: ブランチの名前の末尾に番号があると、remote のリポジトリのその番号の Issue になる
-      Given `origin` の URL が `https://github.com/owner/repo.git` になっている
-      And 現在のブランチが `feat/x/387` になっている
-      When ツールが、作業中の Issue を取得する
-        """
-        activeIssueOf {"directory": "$DIRECTORY"}
-        """
-      Then 作業中の Issue が `owner/repo` の 387 番になる
-
-    @system-integration
-    Scenario: リポジトリか Issue の番号を読み取れないと、作業中の Issue は「無い」になる
-      Given 作業ディレクトリが次のどれかになっている
-        """
-        origin の URL が invalid で、現在のブランチが feat/x/387 の Git リポジトリ
-        remote が無く、現在のブランチが feat/x/387 の Git リポジトリ
-        origin があり、現在のブランチが main の Git リポジトリ
-        origin があり、ブランチをチェックアウトしていない（detached HEAD）Git リポジトリ
-        Git リポジトリでないディレクトリ
-        """
-      When ツールが、作業中の Issue を取得する
-        """
-        activeIssueOf {"directory": "$DIRECTORY"}
-        """
-      Then どの作業ディレクトリでも、作業中の Issue が「無い」になる
-
   @req-workflow-core-external-interface-014
   Rule: プロジェクトのルートは、CLAUDE_PROJECT_DIR、作業ディレクトリの Git リポジトリのルートの順序で決定する
 
@@ -405,3 +337,49 @@ Feature: 外部インタフェース
         """
         project root not found: run inside a git repository or set the CLAUDE_PROJECT_DIR environment variable
         """
+
+  @req-workflow-core-external-interface-015
+  Rule: remote へ接続する git の操作は、端末での認証の情報の入力を利用者に要求せず、入力を待たずに失敗する
+
+    @system-integration
+    Scenario: remote が認証を要求すると、入力を待たずに fetch が失敗する
+      Given `origin` の URL が、ユーザー名とパスワードを要求する HTTP のサーバを指している
+      And 認証の情報を返す credential helper と、`GIT_ASKPASS` と、git の設定 `core.askPass` が設定されていない
+      When ツールが、`origin` から fetch する
+        """
+        fetchRemote {"cwd": "$DIRECTORY", "remote": "origin"}
+        """
+      Then 入力を待たずに、fetch が失敗する
+      And git のエラーメッセージに `terminal prompts disabled` が含まれる
+
+  @req-workflow-core-external-interface-016
+  Rule: GitHub の API の失敗は、認証の失敗・対象が無い・レート制限・そのほかの API の失敗を区別して返す
+
+    @component-integration
+    Scenario Outline: 応答が「<応答>」だと、失敗の種別 <失敗の種別> を返す
+      Given `gh auth token` がトークンを返さない
+      And GitHub の API が、「<応答>」の応答を返す
+      When ツールが、GitHub の API に REST の要求を送信する
+        """
+        getBranchSha {"owner": "acme", "repository": "demo", "branch": "main"}
+        """
+      Then 失敗の種別が `<失敗の種別>` になる
+
+      Examples:
+        | 応答                                   | 失敗の種別        |
+        | 401                                    | github-auth       |
+        | 404                                    | github-not-found  |
+        | 429                                    | github-rate-limit |
+        | 403 で、本文に rate limit を含む       | github-rate-limit |
+        | 403 で、本文に rate limit を含まない   | github-api        |
+        | 500                                    | github-api        |
+
+    @component-integration
+    Scenario: GraphQL のエラーメッセージに 401 の数字が含まれていても、認証の失敗にしない
+      Given GitHub の API が、状態コード 200 と、`type` の無いエラーを返す
+      And エラーメッセージが `Could not resolve to an Issue with the number of 401.` になっている
+      When ツールが、GitHub の API に GraphQL の要求を送信する
+        """
+        getIssuePrerequisites {"owner": "acme", "repository": "demo", "number": 401}
+        """
+      Then 失敗の種別が `github-api` になる

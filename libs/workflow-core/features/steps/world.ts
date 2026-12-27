@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { After, Before, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
 
+import { closeDouble, GithubState } from './github.js'
 import type { Snapshot, Stack } from './stack.js'
 
 // push のフックを待つ Scenario があるので、既定の 5 秒では足りない
@@ -36,6 +37,12 @@ export class CoreWorld extends World {
   elapsed = 0
   hookPidFile = ''
   pendingPush: PendingPush | undefined
+  readonly github = new GithubState()
+  // マージされた PR。閉じる Issue を読み取る Scenario が使う
+  pullRequest = { body: '', head: '', base: 'main' }
+  configFile = ''
+  // 確認の前に、手元の追跡ブランチが指していた commit
+  trackedBefore = ''
 
   get stack(): Stack {
     if (this.currentStack === undefined) throw new Error('スタックしたブランチを作成する Given の step が実行されていない')
@@ -72,7 +79,10 @@ Before(function (this: CoreWorld) {
   })
 })
 
-After(function (this: CoreWorld) {
+After(async function (this: CoreWorld) {
+  for (const double of [this.github.api, this.github.other]) {
+    if (double !== undefined) await closeDouble(double)
+  }
   for (const name of Object.keys(process.env)) Reflect.deleteProperty(process.env, name)
   Object.assign(process.env, this.savedEnvironment)
   this.removeTemporaryDirectories()
