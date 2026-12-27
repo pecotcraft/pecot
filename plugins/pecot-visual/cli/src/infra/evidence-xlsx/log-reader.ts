@@ -1,4 +1,4 @@
-// ログのファイルを 2 回読み取る。1 回目に大きさを測り、2 回目に同じ内容のレコードを返す。
+// ログのファイルを、測定と書き出しで 1 回ずつ読み取る。測定は、文字コードか形式が合わないと、次の候補で先頭から読み直す。
 /* eslint-disable security/detect-non-literal-fs-filename -- path は仕様 JSON の値で、信頼境界の外を受理する */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal と Hash は可変 */
 import { createHash, type Hash } from 'node:crypto'
