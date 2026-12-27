@@ -1,8 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { parseFrontmatter } from '@v-slidev/eslint-shared';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 describe('parseFrontmatter', () => {
   it('YAML の最上位が文字列だと、null を返す', async () => {

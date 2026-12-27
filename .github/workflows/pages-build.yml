@@ -10,15 +10,15 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths:
-      - "libs/interface-spec/docs/**"
-      - "libs/interface-spec/targets.json"
+      - "libs/docs-site/docs/**"
+      - "libs/docs-site/targets.json"
       - "plugins/*/interface/**"
       - "libs/actions/interface/**"
       - "**/features/*.feature"
       - "**/project.json"
       - "plugins/*/skills/*/SKILL.md"
       - "actions/workflows/*.yml"
-      - "libs/interface-spec/src/**"
+      - "libs/docs-site/src/**"
       - ".github/assets/**"
       - ".github/workflows/pages-build.yml"
       - "libs/ci/bin/dev-container.sh"
@@ -170,7 +170,7 @@ jobs:
         if: env.SIDE != 'release'
         run: |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run interface-spec:docs --skip-nx-cache'
+          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run docs-site:docs --skip-nx-cache'
 
       # タグのコミットと骨組みのコミットを順に取り出して作る（contracts の「リリース版の build」）。
       - name: Build release side
@@ -190,7 +190,7 @@ jobs:
         if: env.SIDE != 'release'
         run: |
           mkdir -p "$RUNNER_TEMP/pages-side"
-          tar -C libs/interface-spec/docs/_build -cf "$RUNNER_TEMP/pages-side/site.tar" .
+          tar -C libs/docs-site/docs/_build -cf "$RUNNER_TEMP/pages-side/site.tar" .
 
       - name: Upload side
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

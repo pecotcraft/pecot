@@ -25,7 +25,7 @@ _REPO = Path(__file__).resolve().parents[3]
 _REPORT_LANES = _REPO / "libs/ci/src/test_report/report-lanes.json"
 _LANES = _REPO / "libs/ci/src/test_report/lanes.py"
 _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
-_TARGETS = _REPO / "libs/interface-spec/targets.json"
+_TARGETS = _REPO / "libs/docs-site/targets.json"
 
 _INCLUDED = [
     "ci:test-features",
@@ -33,12 +33,14 @@ _INCLUDED = [
     "ci:test-nx-affected",
     "ci:test-nx-cache",
     "ci:test-repo",
+    "docs-site:test-features",
+    "docs-site:test-lib",
     "githooks:test-features",
     "githooks:test-hooks",
-    "interface-spec:test-features",
-    "interface-spec:test-lib",
     "ja-writing:test-features",
     "ja-writing:test-lib",
+    "living-docs:test-features",
+    "living-docs:test-lib",
     "nx-release:test-features",
     "nx-release:test-lib",
     "pecot-actions:test-features",
@@ -125,7 +127,7 @@ def test_project_files_include_all_kinds() -> None:
         files = _project_files()
     with then_step("3 種類の置き場所の project.json がすべて含まれる"):
         assert ".githooks/project.json" in files
-        assert "libs/interface-spec/project.json" in files
+        assert "libs/docs-site/project.json" in files
         assert "plugins/pecot-workflow/project.json" in files
 
 

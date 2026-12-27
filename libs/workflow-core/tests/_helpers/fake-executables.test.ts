@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { attachOutput } from '../../../interface-spec/src/vitest/attach.js'
+import { attachOutput } from '../../../living-docs/src/vitest/attach.js'
 import { setEnvironment, useIsolatedEnvironment } from './environment.js'
 import { installFakeExecutable, installFakeGh, installFakeNx, prependToPath, readFakeCalls, readFakeTokens } from './fake-executables.js'
 import { makeTemporaryDirectory } from './temporary.js'

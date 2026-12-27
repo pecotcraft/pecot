@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { at, lint, sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 describe('strings plugin: Gherkin', () => {

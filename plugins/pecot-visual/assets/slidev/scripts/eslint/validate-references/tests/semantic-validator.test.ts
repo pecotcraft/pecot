@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import * as yaml from 'js-yaml';
 import { validateSemantics } from '../lib/semantic-validator.ts';
 import { join } from 'node:path';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 const tempDirs: string[] = [];
 afterEach(() => {

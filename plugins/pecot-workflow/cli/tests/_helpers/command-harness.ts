@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { TOOLS } from '../../src/commands/registry.js'
 import type { ToolDefinition } from '../../src/commands/registry.js'
-import { attachReadText } from '../../../../../libs/interface-spec/src/vitest/attach.js'
+import { attachReadText } from '../../../../../libs/living-docs/src/vitest/attach.js'
 import { setEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { createGitRepository, gitForTest } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'

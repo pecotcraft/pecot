@@ -35,15 +35,15 @@ _RULESETS = _REPO_ROOT / ".github/rulesets"
 
 # サイトのビルドが読む材料（定義書・要件の .feature とそのコード・Sphinx の設定・ロゴ）と、ビルドの手順と環境。
 _SITE_PATHS = [
-    "libs/interface-spec/docs/**",
-    "libs/interface-spec/targets.json",
+    "libs/docs-site/docs/**",
+    "libs/docs-site/targets.json",
     "plugins/*/interface/**",
     "libs/actions/interface/**",
     "**/features/*.feature",
     "**/project.json",
     "plugins/*/skills/*/SKILL.md",
     "actions/workflows/*.yml",
-    "libs/interface-spec/src/**",
+    "libs/docs-site/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
     "libs/ci/bin/dev-container.sh",
@@ -130,9 +130,7 @@ def test_build_paths_cover_every_interface_directory() -> None:
     with given_step("pages-build.yml と、定義書の一覧の targets.json がある"):
         assert _BUILD.is_file()
     with when_step("サイトが読む定義書のディレクトリを集める"):
-        roots = json.loads(
-            (_REPO_ROOT / "libs/interface-spec/targets.json").read_text(encoding="utf-8")
-        )
+        roots = json.loads((_REPO_ROOT / "libs/docs-site/targets.json").read_text(encoding="utf-8"))
         bases = {spec["root"] for spec in roots["plugins"].values() if "root" in spec}
         bases |= {
             f"plugins/{p.parent.parent.name}"
@@ -140,7 +138,7 @@ def test_build_paths_cover_every_interface_directory() -> None:
         }
         files = [f"{base}/interface/generated.json" for base in sorted(bases)]
         files += [f"{base}/interface/authored.yaml" for base in sorted(bases)]
-        files += ["libs/interface-spec/docs/conf.py", ".github/assets/pecot-icon-light.svg"]
+        files += ["libs/docs-site/docs/conf.py", ".github/assets/pecot-icon-light.svg"]
     with then_step("どの定義書のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]
         assert "libs/actions/interface/generated.json" in files
@@ -182,9 +180,9 @@ def test_build_paths_cover_requirement_sources() -> None:
             ".githooks/features/a.feature",
             *skills,
             *workflows,
-            "libs/interface-spec/src/domain/requirements.ts",
-            "libs/interface-spec/src/infra/features.ts",
-            "libs/interface-spec/src/infra/subjects.ts",
+            "libs/docs-site/src/domain/requirements.ts",
+            "libs/docs-site/src/infra/features.ts",
+            "libs/docs-site/src/infra/subjects.ts",
         ]
     with then_step("どの材料のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]
@@ -281,7 +279,7 @@ def test_release_passes_report_sources_to_release_build() -> None:
 
 @allure.title("ビルドの job は、テストを実行せずにサイトだけを作る")
 def test_build_makes_the_site_without_running_tests() -> None:
-    """`pages-build.yml` の `build` の job のテストです。step の並びが期待どおりで、実行する nx のコマンドが `interface-spec:docs` だけであり、`run-pr-checks.sh` が呼ばれないことを確認します。"""
+    """`pages-build.yml` の `build` の job のテストです。step の並びが期待どおりで、実行する nx のコマンドが `docs-site:docs` だけであり、`run-pr-checks.sh` が呼ばれないことを確認します。"""
     with given_step("pages-build.yml がある"):
         assert _BUILD.is_file()
     with when_step("build の job の step の名前を読む"):
@@ -298,7 +296,7 @@ def test_build_makes_the_site_without_running_tests() -> None:
             "Upload side",
         ]
         runs = "\n".join(s.get("run", "") for s in _all_steps(_BUILD))
-        assert re.findall(r"nx run \S+", runs) == ["nx run interface-spec:docs"]
+        assert re.findall(r"nx run \S+", runs) == ["nx run docs-site:docs"]
         assert "run-pr-checks.sh" not in runs
         release = _step(_BUILD, "build", "Build release side")
         assert release["if"] == "env.SIDE == 'release'"
@@ -882,15 +880,15 @@ def test_actionlint_ignores_queue_for_pages_deploy() -> None:
 
 @allure.title("ci.yml は、サイトをビルドしない")
 def test_ci_does_not_build_the_site() -> None:
-    """`ci.yml` のテストです。`pages-preview` の job が存在せず、`interface-spec:docs` を実行しないことを確認します。"""
+    """`ci.yml` のテストです。`pages-preview` の job が存在せず、`docs-site:docs` を実行しないことを確認します。"""
     with given_step("ci.yml がある"):
         assert _CI.is_file()
     with when_step("ci.yml の job と本文を読む"):
         jobs = _load(_CI)["jobs"]
         text = _CI.read_text(encoding="utf-8")
-    with then_step("サイトを作る job は無く、interface-spec:docs も実行しない"):
+    with then_step("サイトを作る job は無く、docs-site:docs も実行しない"):
         assert "pages-preview" not in jobs
-        assert "interface-spec:docs" not in text
+        assert "docs-site:docs" not in text
 
 
 # ---------------------------------------------------------------- 共通

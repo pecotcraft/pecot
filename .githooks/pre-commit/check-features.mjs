@@ -63,7 +63,7 @@ const parse = (source, uri) => {
 // 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<.feature のファイル名>-<番号> を 1 つ付与できる
 const REQ_PREFIX = /^@req-/i;
 const REQ_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
-// 識別子を読む interface-spec・test_report の正規表現と同じ文字
+// 識別子を読む docs-site・test_report の正規表現と同じ文字
 const REQ_STEM = /^[\d_a-z-]+$/;
 const FEATURE_FILE = /(^|\/)features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);

@@ -13,7 +13,7 @@ import { coreDirectory } from '../_helpers/paths.js'
 import { runShell } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
-import { readOutput } from '../../../../../../libs/interface-spec/src/vitest/attach.js'
+import { readOutput } from '../../../../../../libs/living-docs/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 

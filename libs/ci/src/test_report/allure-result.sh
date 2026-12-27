@@ -65,7 +65,7 @@ allure_result_layer() {
 # allure_result_severity_default <project> <lane>: 重大度の表（.claude/rules/test-report-labels.md）を上から読んだ段階。bash に verifies は無く、critical にならない。
 allure_result_severity_default() {
     case "$1" in
-        githooks | ci | interface-spec) printf 'minor' ;;
+        githooks | ci | docs-site | living-docs) printf 'minor' ;;
         nx-release) printf 'blocker' ;;
         *)
             if [ "$2" = test-release ]; then

@@ -417,7 +417,7 @@ def _targets(files: list[str]) -> list[str]:
         (["pnpm-lock.yaml"], _ALL),
         ([".devcontainer/Dockerfile", "plugins/pecot-tools/b.ts"], _ALL),
         ([".github/workflows/publish-npm.yml"], _ALL),
-        (["libs/interface-spec/x.ts", "plugins/pecot-toolsx/a"], []),
+        (["libs/docs-site/x.ts", "plugins/pecot-toolsx/a"], []),
         ([], []),
     ],
 )

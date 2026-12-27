@@ -6,8 +6,8 @@ import path from 'node:path'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-import { explains } from '../../../libs/interface-spec/src/vitest/explains.js'
-import { givenStepSync, thenStepSync, whenStep } from '../../../libs/interface-spec/src/vitest/step.js'
+import { explains } from '../../../libs/living-docs/src/vitest/explains.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../../libs/living-docs/src/vitest/step.js'
 
 const require = createRequire(import.meta.url)
 const MODULES = ['version-actions.js', 'package-version-actions.js', 'actions-version-actions.js']

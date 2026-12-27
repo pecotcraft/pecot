@@ -2,9 +2,9 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { attachOutput } from '../../../../../../../../libs/interface-spec/src/vitest/attach.js';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { attachOutput } from '../../../../../../../../libs/living-docs/src/vitest/attach.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 // 自己実行の判定は argv[1] の実体とモジュールの URL を比べる。ソースをそのまま起動して確かめる。
 const ENTRY = join(import.meta.dirname, '../index.ts');

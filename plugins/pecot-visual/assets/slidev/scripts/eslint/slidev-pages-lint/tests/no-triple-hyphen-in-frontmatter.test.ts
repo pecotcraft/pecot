@@ -3,8 +3,8 @@ import assert from 'node:assert';
 import noTripleHyphenInFrontmatter, {
   findExtraSeparators,
 } from '../lib/rules/no-triple-hyphen-in-frontmatter.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 test('余分な --- が無い正常な frontmatter だと、検出しない', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。余分な `---` がない正常な frontmatter の場合に、空配列を返すことを確認します。');

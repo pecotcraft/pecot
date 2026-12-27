@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { attachOutput } from '../../../../../libs/interface-spec/src/vitest/attach.js'
+import { attachOutput } from '../../../../../libs/living-docs/src/vitest/attach.js'
 import { checkNodeRuntime, MINIMUM_NODE_VERSIONS, nodeRuntimeGuidance, suggestedNodeVersion } from '../node-runtime.js'
 import { explains } from '../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
