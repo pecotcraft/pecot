@@ -244,3 +244,143 @@ Feature: evidence_create
         {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
         """
       Then `invalid-spec` になり、`items[0].annotations[0].box` が未知のキーとして列挙される
+
+  @req-evidence_create-010
+  Rule: evidence_create は、項目に指定されたログのファイルの全行を、元のファイルと同じ文字列で xlsx の別シートに記載する
+
+    @component-integration
+    Scenario: CSV のログを指定すると、CSV の列ごとにセルを使用した表を記載する
+      Given 仕様 JSON の 1 件目の項目に、CSV のログ `result.csv` が指定されている
+      And `result.csv` に、`007`、`1234567890123456789`、`=1+1` と、カンマと改行を含む値がある
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートに、`result.csv` の見出しの行と全行の値が、列ごとに 1 つのセルに記載される
+      And どの値も、数値や数式に変換されず、`result.csv` と同じ文字列になる
+      And 表の見出しの行に、Excel のフィルターが設定される
+      And 応答の `logs` が 1 になる
+
+    @component-integration
+    Scenario: 文章のログを指定すると、行番号と行の内容を、左右の列に記載する
+      Given 仕様 JSON の 1 件目の項目に、文章のログ `app.log` が指定されている
+      And `app.log` に、空行と、行頭に空白のある行と、ANSI の色指定を含む行がある
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートの左の列に、1 から始まる行番号が記載される
+      And その右の列に、`app.log` の全行が、1 行ずつ 1 つのセルに、元の行と同じ文字列で記載される
+
+    @component-integration
+    Scenario: 表として読み取れない CSV は、文章のログと同じ形で全行を記載する
+      Given 仕様 JSON の 1 件目の項目に、引用符が閉じていない CSV のログが指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートに、そのログの全行が、行番号と一緒に記載される
+
+    @component-integration
+    Scenario: Shift_JIS のログの日本語を、元のファイルと同じ文字で記載する
+      Given 仕様 JSON の 1 件目の項目に、日本語を含む Shift_JIS の CSV のログが指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートに、日本語の値が元のファイルと同じ文字で記載される
+
+    @component-integration
+    Scenario: 1 シートの行数の上限を超えるログは、続きのシートにも記載する
+      Given 仕様 JSON の 1 件目の項目に、1,048,576 行を超えるログが指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートに収まらない行が、「ログ1 (2)」シートに記載される
+      And 「ログ1 (2)」シートの先頭にも、ファイルの情報と表の見出しが記載される
+      And 2 枚のシートのログの行を順に連結すると、元のファイルの全行と一致する
+
+    @component-integration
+    Scenario: 1 セルの文字数の上限を超える値は、同じ行の右端の列に続きを記載する
+      Given 仕様 JSON の 1 件目の項目に、CSV のログが指定されている
+      And `message` の列に、32,767 文字を超える値がある
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 表の右端に「message（続き）」の列が追加され、上限を超えた文字が同じ行に記載される
+      And 元のセルと続きのセルの文字列を順に連結すると、元の値と一致する
+
+  @req-evidence_create-011
+  Rule: ログのシートの先頭に、元のファイルを特定するためのファイル名・取得日時・行数・SHA-256 を記載する
+
+    @component-integration
+    Scenario: 取得日時を指定すると、ファイル名・取得日時・行数・SHA-256 を記載する
+      Given 仕様 JSON の 1 件目の項目に、CSV のログ `result.csv` と、取得日時 `2026-12-26 15:04` が指定されている
+      And `result.csv` は、値の中の改行も数えると 4 行ある
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートの先頭に、ファイル名 `result.csv`、取得日時 `2026-12-26 15:04`、行数 `4` が記載される
+      And SHA-256 の値が、`result.csv` から計算した値と一致する
+
+    @component-integration
+    Scenario: 取得日時を指定しないと、代わりにファイルの更新日時を記載する
+      Given 仕様 JSON の 1 件目の項目に、ログ `app.log` が、取得日時なしで指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 「ログ1」シートの先頭に、「取得日時」ではなく「ファイルの更新日時」として、`app.log` の更新日時が時差と一緒に記載される
+
+  @req-evidence_create-012
+  Rule: 項目の見出しとログのシートを、相互にリンクする
+
+    @component-integration
+    Scenario: 見出しの下のリンクはログのシートへ移動し、ログのシートのリンクは項目の見出しに戻る
+      Given 仕様 JSON の 2 件目の項目に、SQL とログ `result.csv` が指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 2 件目の見出しのすぐ下の行で、「実行コマンド」のリンクの右のセルに「ログ: result.csv」のリンクが配置され、「ログ1」シートへ移動する
+      And 「ログ1」シートの先頭の行に、`No.2` と 2 件目の見出しが記載される
+      And その左のセルに「項目へ戻る」のリンクが配置され、本文のシートの 2 件目の見出しへ移動する
+
+    @component-integration
+    Scenario: SQL の無い項目に 2 つのログを指定すると、リンクが 2 行に並び、画像はその下に配置される
+      Given 仕様 JSON の 1 件目の項目に、SQL は無く、`result.csv` と `app.log` の 2 つのログが指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 1 件目の見出しの下の 2 行の、左から 2 番目のセルに、「ログ1」シートと「ログ2」シートへ移動するリンクが 1 つずつ配置される
+      And 画像は、2 つのリンクの行より下に配置される
+
+  @req-evidence_create-013
+  Rule: 読み込めないログがあっても、貼り付けられる画像が 1 枚以上あれば、evidence_create は xlsx を作成し、除外したログのパスと理由を応答の skipped で返す
+
+    @component-integration
+    Scenario: 存在しないログと、文字コードを判定できないログは、理由と一緒に skipped で返す
+      Given 仕様 JSON の 1 件目の項目に、存在する画像が指定されている
+      And 同じ項目に、存在しないログと、文字コードを判定できないログが指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 画像を貼り付けた xlsx が作成され、ログのシートとリンクは作成されない
+      And 応答の `skipped` に、存在しないログのパスと理由 `not-found` がある
+      And 応答の `skipped` に、文字コードを判定できないログのパスと理由 `unsupported-format` がある
+
+    @component-integration
+    Scenario: 画像を除外した項目のログも、画像と一緒に除外して skipped で返す
+      Given 仕様 JSON の 1 件目の項目に、存在する画像が指定されている
+      And 2 件目の項目に、存在しない画像と、読み込めるログ `app.log` が指定されている
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 1 件目の項目だけの xlsx が作成される
+      And 応答の `skipped` に、2 件目の画像のパスと、`app.log` のパスと理由 `image-skipped` がある

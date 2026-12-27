@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { Writable } from 'node:stream'
 
@@ -19,6 +19,8 @@ import { isRecord, recordResult, resultOf, structuredOf } from './tool-call.js'
 import { CALL_TIMEOUT_MS, withServer } from './visual.js'
 
 const WORKBOOK_FILE = '/work/evidence.xlsx'
+// 行数の上限を超えるログの xlsx は、テストレポートに添付しない
+const MAX_ATTACHMENT_BYTES = 1024 * 1024
 const XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 export type Rgb = readonly [number, number, number]
@@ -72,7 +74,7 @@ export function workbookPath(world: AssertWorld): string {
 function recordCall(world: AssertWorld, result: Readonly<Record<string, unknown>>): void {
   recordResult(world, 'evidence_create', result)
   const file = workbookPath(world)
-  if (existsSync(file)) world.attach(readFileSync(file), { mediaType: XLSX_MEDIA_TYPE, fileName: path.basename(file) })
+  if (existsSync(file) && statSync(file).size <= MAX_ATTACHMENT_BYTES) world.attach(readFileSync(file), { mediaType: XLSX_MEDIA_TYPE, fileName: path.basename(file) })
 }
 
 /**
@@ -84,7 +86,10 @@ export function useBuiltServer(world: AssertWorld): void {
   })
 }
 
-function useInProcessServer(world: AssertWorld): void {
+/**
+テストのプロセスの中で MCP サーバを起動して、evidence_create を呼び出す
+*/
+export function useInProcessServer(world: AssertWorld): void {
   mkdirSync(world.childCwd, { recursive: true })
   useCreator(world, async (input) => {
     const client = await connectInProcess(world)
@@ -92,7 +97,7 @@ function useInProcessServer(world: AssertWorld): void {
   })
 }
 
-async function readWorkbook(world: AssertWorld): Promise<ReadonlyMap<string, Buffer>> {
+export async function readWorkbook(world: AssertWorld): Promise<ReadonlyMap<string, Buffer>> {
   const file = workbookPath(world)
   assert.ok(existsSync(file), `xlsx がありません: ${JSON.stringify(resultOf(world))}`)
   return await readZipEntries(file)
