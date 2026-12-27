@@ -538,13 +538,13 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 # --- 3. README ---
 
-@test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
-    explains '配布ツリーの `README.md` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。'
+@test "README がドキュメントサイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
+    explains '配布ツリーの `README.md` のテストです。ドキュメントサイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。'
     given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local readme
     when_step "--dry-run で配布ツリーを構築する"
     readme="$(read_output "$DIST/README.md")"
-    then_step "公開サイトのページへのリンクを持ち、git の URL と未置換のプレースホルダが無い"
+    then_step "ドキュメントサイトのページへのリンクを持ち、git の URL と未置換のプレースホルダが無い"
     assert_equal "$(grep -c 'git+' <<< "$readme" || true)" 0
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' <<< "$readme" || true)" 0
     assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-tools.html' <<< "$readme" || true)" 1

@@ -32,7 +32,7 @@ interface State {
   deploys: number
   // Given が決める、When の run の出どころ（workflow_run の項目）
   origin: Record<string, unknown>
-  // 公開サイトのテストダブルのプロセス
+  // ドキュメントサイトのテストダブルのプロセス
   server: ChildProcess | undefined
   redeploys: number
 }
@@ -429,7 +429,7 @@ Given('GitHub Pages が公開の成功を返している', function (this: CiWor
   state(this).redeploys = 0
 })
 
-Given('公開サイトの URL が、前の公開の内容を返し続ける', async function (this: CiWorld) {
+Given('ドキュメントサイトの URL が、前の公開の内容を返し続ける', async function (this: CiWorld) {
   const server = spawn('node', [path.join(DOUBLES, 'pages-server.mjs'), 'old-version'], { stdio: ['ignore', 'pipe', 'inherit'] })
   state(this).server = server
   const received: unknown[] = await once(server.stdout, 'data')

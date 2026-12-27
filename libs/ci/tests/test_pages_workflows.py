@@ -1,4 +1,4 @@
-"""公開サイトの workflow（pages-build.yml・pages-deploy.yml・pages-publish.yml）の静的な確かめ。
+"""ドキュメントサイトの workflow（pages-build.yml・pages-deploy.yml・pages-publish.yml）の静的な確かめ。
 
 ci.yml がサイトを作らないことと、ruleset も確かめる。
 

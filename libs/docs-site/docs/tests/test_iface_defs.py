@@ -1253,7 +1253,7 @@ def _project_requirement(rid: str, project: str, feature: str) -> dict[str, Any]
 
 
 PROJECT_PAGES = {
-    "index.rst": "Sample\n======\n\n.. toctree::\n   :glob:\n\n   _generated/development-tools/*\n"
+    "index.rst": "Sample\n======\n\n.. toctree::\n   :glob:\n\n   _generated/developers/*\n"
 }
 
 
@@ -1281,7 +1281,7 @@ def test_release_project_page_has_headings_and_report_links(
         )
     with then_step("2 つの見出しがあり、2 つの要件の行がテストレポートへリンクする"):
         assert built.code == 0, built.warnings
-        page = built.html("_generated/development-tools/tool-a.html")
+        page = built.html("_generated/developers/tool-a.html")
         assert re.findall(r"<h3[^>]*>([^<]*)", page) == ["tool-a", "文字の規則"]
         assert report_links(page) == {
             i: f"../../{REPORT}?tags=%40{i}" for i in ("req-b-001", "req-c-001")
@@ -1293,7 +1293,7 @@ def test_pages_of_projects_without_requirements_are_removed(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """製品でない project の要件が無くなった場合のテストです。tool-b の要件だけを残すと tool-b のページだけが残り、すべての要件を無くすと、ページを置くディレクトリも無くなることを確認します。"""
-    pages = tmp_path / "src" / "_generated" / "development-tools"
+    pages = tmp_path / "src" / "_generated" / "developers"
     with given_step("tool-a と tool-b の要件からページを作っている"):
         tool_a = _project_requirement("req-b-001", "tool-a", "文字の規則")
         tool_b = _project_requirement("req-c-001", "tool-b", "文字の規則")

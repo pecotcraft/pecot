@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 公開サイトの保管ブランチ pages-store を、引数のリポ（省くとこのリポ）の origin からの取得の対象から外す。
+# ドキュメントサイトの保管ブランチ pages-store を、引数のリポ（省くとこのリポ）の origin からの取得の対象から外す。
 # pages-store は大きく（展開 565 MB）、開発では読まないため。post-start.sh から呼ぶ。
 set -euo pipefail
 

@@ -3,7 +3,9 @@
 共通仕様
 ========
 
-pecot-tools は、許可リストで限定した `AWS CLI <https://docs.aws.amazon.com/cli/>`__ のコマンドをツールとして提供する `MCP <https://modelcontextprotocol.io/>`__ サーバです。 MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
+pecot-tools は、MCP サーバを提供するプラグインです。
+
+MCP サーバは、許可リストで限定した `AWS CLI <https://docs.aws.amazon.com/cli/>`__ のコマンドを、`MCP <https://modelcontextprotocol.io/>`__ のツールとして提供します。MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
 
 使用例
 ------
@@ -19,6 +21,6 @@ pecot-tools は、許可リストで限定した `AWS CLI <https://docs.aws.amaz
 
 .. iface-common-output:: pecot-tools
 
-ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-tools-tools>` の各ツールのページを参照してください。
+ツールごとの項目とエラー名については、:doc:`ツール <pecot-tools-tools>` にある各ツールのページを参照してください。
 
 .. iface-defs:: pecot-tools common

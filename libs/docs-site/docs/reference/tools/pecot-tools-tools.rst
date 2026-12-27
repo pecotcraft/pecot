@@ -1,7 +1,7 @@
 :notoc: true
 
-ツール一覧
-==========
+ツール
+======
 
 .. iface-index:: pecot-tools
 

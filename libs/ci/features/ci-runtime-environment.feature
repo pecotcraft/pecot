@@ -1,7 +1,7 @@
 Feature: 情報システム稼働環境
 
   @req-ci-runtime-environment-001
-  Rule: 開発者が使用する開発コンテナは、公開サイトの内容を保管するブランチ `pages-store` を、`git fetch` で取得しない
+  Rule: 開発者が使用する開発コンテナは、ドキュメントサイトの内容を保管するブランチ `pages-store` を、`git fetch` で取得しない
 
     @system-integration
     Scenario: 保管用のブランチを取得済みの clone で 2 回起動すると、追跡する ref を削除し、次の fetch でも取得しない

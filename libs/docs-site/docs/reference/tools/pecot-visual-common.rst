@@ -3,7 +3,9 @@
 共通仕様
 ========
 
-pecot-visual は、スライド・図・作業エビデンスを作成するためのツールを提供する `MCP <https://modelcontextprotocol.io/>`__ サーバです。 MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
+pecot-visual は、スキル・エージェント・hook・MCP サーバを提供するプラグインです。
+
+MCP サーバは、スライド・図・作業エビデンスを作成するための `MCP <https://modelcontextprotocol.io/>`__ のツールを提供します。MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
 
 使用例
 ------
@@ -19,6 +21,6 @@ pecot-visual は、スライド・図・作業エビデンスを作成するた�
 
 .. iface-common-output:: pecot-visual
 
-ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-visual-tools>` の各ツールのページを参照してください。
+ツールごとの項目とエラー名については、:doc:`ツール <pecot-visual-tools>` にある各ツールのページを参照してください。
 
 .. iface-defs:: pecot-visual common

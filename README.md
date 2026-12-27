@@ -30,7 +30,7 @@
 
 ## ドキュメント
 
-使い方と、コマンドと MCP ツールのインタフェース定義は、[公開サイト](https://pecotcraft.github.io/pecot/)で読めます。
+プラグインと GitHub Actions の action の使い方・仕様・要件は、[ドキュメントサイト](https://pecotcraft.github.io/pecot/)で読めます。
 
 ## セットアップ
 

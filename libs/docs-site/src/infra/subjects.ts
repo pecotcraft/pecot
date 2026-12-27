@@ -22,7 +22,7 @@ async function tracked(root: string, pathspec: string): Promise<string[]> {
   return stdout.split('\0').filter(file => file !== '').toSorted((a, b) => a.localeCompare(b))
 }
 
-// 製品でない project。targets.json に無いプラグインは、「開発ツール」に載せないので除く
+// 製品でない project。targets.json に無いプラグインは、「開発者向け」に載せないので除く
 async function loadProjects(root: string, products: ReadonlySet<string>): Promise<Subject[]> {
   const files = await tracked(root, '**/project.json')
   const projects = await Promise.all(files.map(async (file): Promise<Subject[]> => {

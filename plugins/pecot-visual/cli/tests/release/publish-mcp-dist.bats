@@ -873,13 +873,13 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 # --- 2-2. README と LICENSE ---
 
-@test "README が公開サイトのプラグインのページを指し、LICENSE が HEAD のものと一致する" {
-    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのプラグインのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
+@test "README がドキュメントサイトのプラグインのページを指し、LICENSE が HEAD のものと一致する" {
+    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README がドキュメントサイトのプラグインのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
     given_step "指紋の一致する監査記録がある"
     local readme="$DIST/README.md"
     when_step "dry-run で配布ツリーを構築する"
     run read_output "$readme"
-    then_step "README が公開サイトのページを指し、LICENSE が HEAD のものと一致する"
+    then_step "README がドキュメントサイトのページを指し、LICENSE が HEAD のものと一致する"
     assert_success
     run read_output "$DIST/LICENSE"
     assert_success

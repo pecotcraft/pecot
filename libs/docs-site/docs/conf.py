@@ -1,4 +1,4 @@
-"""インタフェース定義書の HTML 表示の Sphinx 設定。"""
+"""ドキュメントサイトの Sphinx の設定。"""
 
 import os
 import sys
@@ -53,6 +53,7 @@ html_theme_options = {
         "はじめに": "introduction",
         "ガイド": "guides/index",
         "リファレンス": "reference/index",
+        "開発者向け": "developers/index",
     },
     "extra_header_link_icons": {
         "GitHub": {"link": "https://github.com/pecotcraft/pecot", "icon": _GITHUB_ICON},
@@ -103,4 +104,4 @@ iface_requirements = str(DOCS / "_generated" / "requirements.json")
 # コマンド・ツールごとのページを _generated/<plugin>/ に書く。テストは 1 ページで組むので切る。
 iface_pages = True
 # 本文の用語を、その説明のページへのリンクにする。
-iface_terms = {"EvidenceSpec": "/reference/file-formats/evidence-spec"}
+iface_terms = {"EvidenceSpec": "/reference/tools/pecot-visual-evidence-spec"}

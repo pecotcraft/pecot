@@ -3,9 +3,12 @@
 リファレンス
 ============
 
-.. toctree::
-   :maxdepth: 2
+プラグインと、pecot-actions の仕様と要件です。
 
-   tools/index
-   file-formats/index
-   development-tools/index
+.. toctree::
+   :maxdepth: 1
+
+   tools/pecot-workflow
+   tools/pecot-tools
+   tools/pecot-visual
+   tools/pecot-actions

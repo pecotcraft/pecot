@@ -7,7 +7,7 @@ Feature: pages-deploy
   Rule: 公開したプレビューのすべての PR に、成功の `pages / preview` を表示する
 
   @req-pages-deploy-003
-  Rule: テストの添付ファイルの HTML に、公開サイトに無いファイルへのリンクがあっても、テストレポートを公開する
+  Rule: テストの添付ファイルの HTML に、ドキュメントサイトに無いファイルへのリンクがあっても、テストレポートを公開する
 
   @req-pages-deploy-004
   Rule: 定義書かテストレポートの内容が、公開の前の検査で誤りと判定されると、`pages-deploy` の実行を失敗にし、誤りの内容をログに表示する
@@ -35,7 +35,7 @@ Feature: pages-deploy
       And 保管用のブランチが作成されない
 
   @req-pages-deploy-005
-  Rule: 公開サイトの開発版を、公開済みの commit より古い commit の内容に戻さない
+  Rule: ドキュメントサイトの開発版を、公開済みの commit より古い commit の内容に戻さない
 
     @system-integration
     Scenario: 保管済みの commit より前の commit の開発版は、保管せずに正常に終了する
@@ -58,7 +58,7 @@ Feature: pages-deploy
       Then テストレポートが保管される
 
   @req-pages-deploy-006
-  Rule: マージかクローズした PR のプレビューを、公開サイトから削除する
+  Rule: マージかクローズした PR のプレビューを、ドキュメントサイトから削除する
 
     @system-integration
     Scenario: ほかの PR のプレビューを保管するときに、クローズした PR のプレビューが削除される
@@ -82,12 +82,12 @@ Feature: pages-deploy
       Then 保管用のブランチから `pr/4/` が削除される
 
   @req-pages-deploy-007
-  Rule: 公開サイトの公開は、公開した内容が配信されたことを確認してから、成功で終了する
+  Rule: ドキュメントサイトの公開は、公開した内容が配信されたことを確認してから、成功で終了する
 
     @system
     Scenario: 配信される内容が古いままだと、公開し直し、それでも古いと失敗する
       Given GitHub Pages が公開の成功を返している
-      And 公開サイトの URL が、前の公開の内容を返し続ける
+      And ドキュメントサイトの URL が、前の公開の内容を返し続ける
       When `pages-publish.yml` が、公開した内容の配信を確認する
         """
         {"page_url": "$PAGE_URL", "version": "new-version"}

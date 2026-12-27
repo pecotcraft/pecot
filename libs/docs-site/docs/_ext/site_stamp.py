@@ -51,7 +51,7 @@ class SiteStamp:
             "side": self.side,
             "notice": notice,
             "pr_url": f"{GITHUB}/pull/{self.pr}" if self.side == "pr" else None,
-            # 公開サイトの絶対パスなので、手元で開くと行き先は無い。手元では出さない。
+            # ドキュメントサイトの絶対パスなので、手元で開くと行き先は無い。手元では出さない。
             "release_url": "/pecot/" if self.side in ("dev", "pr") else None,
             "report_url": self.report_url,
             "report_plugins": reported,

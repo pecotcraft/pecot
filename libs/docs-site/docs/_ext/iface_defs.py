@@ -115,8 +115,8 @@ PAGES_DIR = Path("_generated")
 # pecot-actions のワークフローのファイルの置き場所と、ページを書く PAGES_DIR の下のディレクトリ
 WORKFLOWS_DIR = Path("actions/workflows")
 WORKFLOW_PAGES = "pecot-actions-workflows"
-# 製品でない project のページの置き場。reference/development-tools/index.rst の toctree が読む。
-PROJECTS_DIR = "development-tools"
+# 製品でない project のページの置き場。developers/index.rst の toctree が読む。
+PROJECTS_DIR = "developers"
 
 
 # 書くことが無いときの決まった値。この値の欄はページに出さない。

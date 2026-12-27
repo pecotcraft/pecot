@@ -56,23 +56,23 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
 - 共通機能要件と非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
 - 機能は、スキル・エージェント・MCP サーバのツール・GitHub Actions の action とワークフロー・Git の hook・CLI のコマンドにする
-  - docs-site では公開サイトも、living-docs では ESLint の規則・vitest のレポーター・テストの記録のヘルパーも機能にする
+  - docs-site ではドキュメントサイトも、living-docs では ESLint の規則・vitest のレポーター・テストの記録のヘルパーも機能にする
   - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
-  - 機能の名前が日本語のときは、ファイル名を英語の名前にする。公開サイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
+  - 機能の名前が日本語のときは、ファイル名を英語の名前にする。ドキュメントサイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 - project に Rule が 1 つも無い項目の Feature は作成しない
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
 ## 要件の識別子
 
-`.feature` の Rule は、公開サイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
+`.feature` の Rule は、ドキュメントサイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
 
 - 計画で合意した Rule を `.feature` に足すときは、`Rule:` の行の直前の行に、要件の識別子 `@req-<ファイル名>-<番号>` を 1 つ付ける
   - ファイル名は、Rule を足す `.feature` の名前から `.feature` を除いたもの。使える文字は英小文字・数字・`_`・`-` だけ
   - 番号は 3 桁以上の数（足りない桁は先頭を 0 で埋める）で、その `.feature` の中の Rule に付いた識別子の最大の番号に 1 を足した値にする。ほかの `.feature` の番号は数えない
   - 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない
 - 識別子はリポで一意にする。名前が同じ `.feature` が 2 つあると識別子が重なりうるので、`.feature` の名前はリポで重ねない
-- Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に足す。公開サイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
+- Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に足す。ドキュメントサイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
 - 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。`.feature` の名前を変更したときは、その中の識別子のファイル名も変更する。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 

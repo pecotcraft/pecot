@@ -35,7 +35,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - workflow の env で `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューで nx のキャッシュの hash をそろえるため
-  - 公開サイトは作らない
+  - ドキュメントサイトは作らない
   - `test-features-github`（`pecot-workflow`・`pecot-actions`）と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。
     `lanes` の job がこの 3 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
     `test-features-github` の 2 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
@@ -63,7 +63,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 正式版は、tag を渡した dispatch で Release の tgz を出す
   - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。どのプラグインも、脆弱性の確認（`libs/ci/bin/audit-mcp-dist.sh --dev`）の後に作る。開発版の確認は high 以上を警告にとどめ、本番のリリースだけが止まる
   - npm へ publish する `publish` と `publish-dev` の job は、Environment `npm-publish` を指定する。Environment は、main とリリースのタグの実行だけを通す
-- `pages-build.yml`: 公開サイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの要件の表を載せる
+- `pages-build.yml`: ドキュメントサイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの要件の表を載せる
   - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - 同じリポの PR では、開いたときと push のたびに PR 版を作る。fork の PR と `closed` では、何も作らずに終わる。`closed` は、pages-deploy に閉じた PR の掃除をさせるため
   - PR の起動は、サイトの材料（定義書・`libs/docs-site/docs/**`・ビルドの環境）を変える PR だけ。`paths` で絞る
