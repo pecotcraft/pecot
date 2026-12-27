@@ -9,7 +9,7 @@ const SCENARIO_RUNS = path.join(__dirname, "../../scenario-runs/bin/scenario-run
 /**
  * nx release の版上げの後に呼ばれ、`@eval` の実行の記録を整理して、削除したファイルを release の commit に含めさせる。
  * versionActions のモジュールごとに 1 回呼ばれるので、2 回目からは削除するものが無い。
- * @type {import("nx/src/command-line/release/version/version-actions").AfterAllProjectsVersioned}
+ * @type {import("nx/release").AfterAllProjectsVersioned}
  */
 async function afterAllProjectsVersioned(cwd, { dryRun }) {
   if (dryRun) return { changedFiles: [], deletedFiles: [] };

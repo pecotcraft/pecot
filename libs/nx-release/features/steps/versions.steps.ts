@@ -74,6 +74,18 @@ Given(/^`([^`]+)` のバージョンが (\S+) になっている$/, function (th
   setVersion(this, file, version)
 })
 
+Given(/^`nx\.json` のリリースグループの並びで、(\S+) が (\S+) より前にある$/, function (this: NxReleaseWorld, first: string, second: string) {
+  const nx = record(JSON.parse(read(this, 'nx.json')))
+  const release = record(nx['release'])
+  const groups = Object.entries(record(release['groups']))
+  const moved = groups.filter(([name]) => name === first)
+  const rest = groups.filter(([name]) => name !== first)
+  const index = rest.findIndex(([name]) => name === second)
+  assert.ok(moved.length === 1 && index !== -1, `リリースグループが無い: ${first}・${second}`)
+  release['groups'] = Object.fromEntries([...rest.slice(0, index), ...moved, ...rest.slice(index)])
+  writeFile(path.join(this.repository, 'nx.json'), `${JSON.stringify(nx, undefined, 2)}\n`)
+})
+
 Given(/^main に、(\S+) を (minor|patch) に指定した version plan (?:だけ)?がある$/, function (this: NxReleaseWorld, group: string, bump: string) {
   writeFile(path.join(workspace(this), '.nx/version-plans', `${group}.md`), `---\n${group}: ${bump}\n---\n\n変更を記載。\n`)
 })

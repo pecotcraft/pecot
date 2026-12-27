@@ -74,6 +74,21 @@ Feature: 移行
       And 同じコミットで、`plugins/pecot-workflow/.claude-plugin/plugin.json` のバージョンが 17.0.1 になる
       And 同じコミットで、利用者に配布するワークフローが、`@pecot-actions/v3.0.1` を参照する
 
+    Scenario: `nx.json` で pecot-actions が workflow-core より前にあっても、workflow-core のリリースで pecot-actions のバージョンも更新する
+      Given `nx.json` のリリースグループの並びで、pecot-actions が workflow-core より前にある
+      And `libs/workflow-core/package.json` のバージョンが 0.8.0 になっている
+      And 利用者に配布するワークフローが、`@pecot-actions/v3.0.0` を参照している
+      And `plugins/pecot-workflow/.claude-plugin/plugin.json` のバージョンが 17.0.0 になっている
+      And main に、workflow-core を patch に指定した version plan だけがある
+      When 開発者が、`release.yml` を本番で実行する
+        """
+        {"dry-run": false, "sha": "$SHA"}
+        """
+      Then リリースのコミットで、`libs/workflow-core/package.json` のバージョンが 0.8.1 になる
+      And 同じコミットで、`libs/actions/package.json` のバージョンが 3.0.1 になる
+      And 同じコミットで、`plugins/pecot-workflow/.claude-plugin/plugin.json` のバージョンが 17.0.1 になる
+      And 同じコミットで、利用者に配布するワークフローが、`@pecot-actions/v3.0.1` を参照する
+
     Scenario: pecot-actions だけの version plan でリリースすると、pecot-workflow のバージョンも更新する
       Given 利用者に配布するワークフローが、`@pecot-actions/v3.0.0` を参照している
       And `plugins/pecot-workflow/.claude-plugin/plugin.json` のバージョンが 17.0.0 になっている
