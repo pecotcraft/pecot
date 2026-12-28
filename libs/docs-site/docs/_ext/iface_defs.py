@@ -789,11 +789,14 @@ class IfaceDefs(_Base):
         """「機能要件」の見出しと表。要件が無ければ空にする。"""
         if not rows:
             return []
+        note = f"次の {len(rows)} 件の要件を、自動テストで確かめています。"
+        if self._report_url(rows[0]):
+            note += "ID のリンクから、テストの結果を確認できます。"
         return [
             "機能要件",
             mark * 16,
             "",
-            f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
+            note,
             "",
             *self._requirement_table(rows),
         ]

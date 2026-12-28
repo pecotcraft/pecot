@@ -116,7 +116,8 @@ paths:
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
     - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
-  - レポートの URL が無い側（PR 版・手元）は、番号にリンクを付けず、`data-requirements-url` を出さない
+  - MCP のツール・Action・ワークフローのページでは、表の前の文に、番号のリンクからテストの結果を確認できることを記載する
+  - レポートの URL が無い側（PR 版・手元）は、番号にリンクを付けず、リンクの説明と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の文の下に「テストの結果がありません」と表示する
 - 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ

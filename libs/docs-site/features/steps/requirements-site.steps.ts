@@ -268,7 +268,7 @@ Then(literal('その表の列は、「ID」と「要件」だけになってい�
 })
 
 Then(literal('その表の前に、「ID のリンクから、テストの結果を確認できます。」と表示する'), function (this: RequirementsWorld) {
-  const [before] = page(this, S3_PAGE).split(/<table[^>]*iface-requirements/u)
+  const [before] = page(this, S3_PAGE).split(/<table[^>]*iface-requirements/u, 1)
   assert.ok(before?.includes('ID のリンクから、テストの結果を確認できます。'), '表の前に、リンクの説明が無い')
 })
 
