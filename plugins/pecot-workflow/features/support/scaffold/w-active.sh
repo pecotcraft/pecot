@@ -21,27 +21,27 @@ comment_id: null
 
 ### 機能要件
 
-#### Rule 1. 新規: greet は、空の名前を渡されると、「名無し」に挨拶する
+#### Rule 1. 新規: 空の名前を渡すと、「名無し」に挨拶する
 
 ##### Scenario: 空の名前を渡すと、「名無し」に挨拶する
 
-- **Given** example-app に、greet がある
+- **Given** greet を呼べる
 - **When** 利用者が空の名前で greet を呼ぶ
-- **Then** `Hello, 名無し!` が返る
+- **Then** `Hello, 名無し!` を返す
 
-#### Rule 2. 新規: greet は、長い名前を渡されると、先頭の 50 文字に挨拶する
+#### Rule 2. 新規: 長い名前は、先頭の 50 文字に挨拶する
 
 ##### Scenario: 51 文字の名前を渡すと、先頭の 50 文字に挨拶する
 
-- **Given** example-app に、greet がある
+- **Given** greet を呼べる
 - **When** 利用者が 51 文字の名前で greet を呼ぶ
-- **Then** 先頭の 50 文字への挨拶が返る
+- **Then** 名前の先頭の 50 文字に挨拶する
 
-##### Scenario: 50 文字の名前を渡すと、50 文字の名前に挨拶する
+##### Scenario: 50 文字の名前を渡すと、そのまま挨拶する
 
-- **Given** example-app に、greet がある
+- **Given** greet を呼べる
 - **When** 利用者が 50 文字の名前で greet を呼ぶ
-- **Then** 50 文字の名前への挨拶が返る
+- **Then** 名前を切らずに挨拶する
 
 ## Questions
 
