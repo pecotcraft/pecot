@@ -194,14 +194,24 @@
     "results": "libs/actions/test-results/test-features-github/allure-results"
   },
   {
-    "project": "interface-spec",
+    "project": "docs-site",
     "target": "test-lib",
-    "results": "libs/interface-spec/test-results/test-lib/allure-results"
+    "results": "libs/docs-site/test-results/test-lib/allure-results"
   },
   {
-    "project": "interface-spec",
+    "project": "docs-site",
     "target": "test-features",
-    "results": "libs/interface-spec/test-results/test-features/allure-results"
+    "results": "libs/docs-site/test-results/test-features/allure-results"
+  },
+  {
+    "project": "living-docs",
+    "target": "test-lib",
+    "results": "libs/living-docs/test-results/test-lib/allure-results"
+  },
+  {
+    "project": "living-docs",
+    "target": "test-features",
+    "results": "libs/living-docs/test-results/test-features/allure-results"
   },
   {
     "project": "ci",

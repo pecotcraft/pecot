@@ -28,7 +28,7 @@ _REPO = Path(__file__).resolve().parents[3]
 _RUN_SH = _REPO / "libs/ci/bin/run-pytest.sh"
 _CONFTESTS = [
     "libs/ci/src/test_report/pytest/pecot_fixtures.py",
-    "libs/interface-spec/docs/tests/conftest.py",
+    "libs/docs-site/docs/tests/conftest.py",
 ]
 
 
@@ -366,7 +366,7 @@ def test_without_ini_labels_docs_conftest_does_not_import_allure(tmp_path: Path)
 
 
 # allure-js-commons を依存に持つ project。node の import をここから解く。
-_JS_COMMONS = _REPO / "libs/interface-spec"
+_JS_COMMONS = _REPO / "libs/docs-site"
 
 _TWO_TESTS = (
     "import pytest\n\n\n"

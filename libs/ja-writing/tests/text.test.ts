@@ -1,6 +1,6 @@
 import type { TxtDocumentNode, TxtParentNode } from '@textlint/ast-node-types'
 import { describe, expect, it } from 'vitest'
-import { givenStep, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { itemNamesOf } from '../src/text/item-names.ts'
 import { CODE_MASK, sentencesOf } from '../src/text/sentences.ts'
 import { bunsetsuOf, tokensOf } from '../src/text/tokens.ts'

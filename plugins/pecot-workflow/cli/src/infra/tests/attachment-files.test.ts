@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { outcomeOf, replay, replayAsync, settledOf } from '../../../../../../libs/interface-spec/src/vitest/outcome.js'
+import { outcomeOf, replay, replayAsync, settledOf } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { openWorkspace } from '../../../tests/_helpers/workspace.js'

@@ -117,13 +117,13 @@ class Build:
     def build_site(self) -> None:
         self._must(self._dc("give-owner"))
         self._must(
-            self._exec("pnpm exec nx run interface-spec:docs --skip-nx-cache"), env=self.site_env()
+            self._exec("pnpm exec nx run docs-site:docs --skip-nx-cache"), env=self.site_env()
         )
 
     def pack(self) -> None:
         self._restore_owner()
         self.out.mkdir(parents=True, exist_ok=True)
-        build_dir = self.workspace / "libs/interface-spec/docs/_build"
+        build_dir = self.workspace / "libs/docs-site/docs/_build"
         self._must(["tar", "-C", str(build_dir), "-cf", str(self.out / "site.tar"), "."])
         (self.out / "release-sources.json").write_text(
             json.dumps(self.sources.record(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

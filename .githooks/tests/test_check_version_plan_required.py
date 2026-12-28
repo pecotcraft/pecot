@@ -48,7 +48,7 @@ pecot-tools=plugins/pecot-tools
 text-rules=libs/text-rules
 workflow-core=libs/workflow-core
 nx-release=libs/nx-release
-interface-spec=libs/interface-spec
+docs-site=libs/docs-site
 pecot-workflowx=plugins/pecot-workflowx"""
 
 # PATH 先頭に置く nx スタブ本体。`nx graph --file=<path>` だけに答える。
@@ -837,11 +837,9 @@ def test_13_pass_project_outside_groups(script_dir: Path, vpr_repo: _VprRepo, ru
 def test_13b_pass_libs_project_outside_groups(
     script_dir: Path, vpr_repo: _VprRepo, run_script
 ) -> None:
-    """配布しない `libs/interface-spec` だけを変更する場合のテストです。group に入っていない project のため、version plan を求めず、終了コード 0 で終わることを確認します。"""
+    """配布しない `libs/docs-site` だけを変更する場合のテストです。group に入っていない project のため、version plan を求めず、終了コード 0 で終わることを確認します。"""
     with given_step("配布しない libs の project だけを変更した feature ブランチがある"):
-        feature_sha = _commit_feature(
-            vpr_repo, {"libs/interface-spec/src/probe.ts": "export {};\n"}
-        )
+        feature_sha = _commit_feature(vpr_repo, {"libs/docs-site/src/probe.ts": "export {};\n"})
         vpr_repo.stub_nx()
     with when_step("check-version-plan-required.sh を実行する"):
         result = _run(script_dir, vpr_repo, run_script, to_ref=feature_sha)

@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { moduleInterop } from '@textlint/module-interop'
 import { describe, expect, it } from 'vitest'
 import { buildRules, EXCLUDED_RULE_IDS, PRESET_NAMES } from '../index.js'
-import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const load = createRequire(import.meta.url)

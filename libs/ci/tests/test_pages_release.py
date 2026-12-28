@@ -197,7 +197,7 @@ def test_units_read_targets_and_release_groups(tmp_path: Path) -> None:
     [
         (
             {"q": _group("q")},
-            "nx.json に、libs/interface-spec/targets.json の p と同じ名前のリリースのグループがありません",
+            "nx.json に、libs/docs-site/targets.json の p と同じ名前のリリースのグループがありません",
         ),
         (
             {"p": {**_group("p"), "projects": ["p", "q"]}},
@@ -875,10 +875,10 @@ def test_build_runs_steps_in_order(
             ("git", "checkout", B, "--", "plugins/b"),
             # 2. サイトを作る
             ("give-owner",),
-            ("exec", "pnpm exec nx run interface-spec:docs --skip-nx-cache"),
+            ("exec", "pnpm exec nx run docs-site:docs --skip-nx-cache"),
             # 3. 包む
             ("restore-owner",),
-            ("tar", "-C", f"{ws}/libs/interface-spec/docs/_build", "-cf", f"{out}/site.tar", "."),
+            ("tar", "-C", f"{ws}/libs/docs-site/docs/_build", "-cf", f"{out}/site.tar", "."),
         ]
         assert runner.calls == expected
 
@@ -969,14 +969,14 @@ def test_build_stops_when_units_cannot_be_read(
 
 @allure.title("リリース版の build は、サイトを作る段のコンテナに、サイトの環境変数だけを渡す")
 def test_build_passes_site_env_to_container(tmp_path: Path, workspace: Path) -> None:
-    """`interface-spec:docs` を実行する段の環境のテストです。`PECOT_SITE_SIDE` などを渡し、廃止した変数は渡さず、レポートに入るプラグインの変数はこの段にだけ渡すことを確認します。"""
+    """`docs-site:docs` を実行する段の環境のテストです。`PECOT_SITE_SIDE` などを渡し、廃止した変数は渡さず、レポートに入るプラグインの変数はこの段にだけ渡すことを確認します。"""
     with given_step("外のコマンドを記録する runner のテストダブルと、作業ツリーがある"):
         runner = FakeRunner(workspace)
     with when_step("リリース版の build を実行する"):
         rc, _, _ = _main(tmp_path, workspace, runner)
     with then_step("サイトを作る段のコンテナに、サイトの環境変数だけを渡す"):
         assert rc == 0
-        docs = runner.calls.index(("exec", "pnpm exec nx run interface-spec:docs --skip-nx-cache"))
+        docs = runner.calls.index(("exec", "pnpm exec nx run docs-site:docs --skip-nx-cache"))
         env = runner.envs[docs]
         assert env["PECOT_SITE_SIDE"] == "release"
         assert env["DEVCONTAINER_ENV"].split() == [
@@ -1012,7 +1012,7 @@ def test_build_passes_plugins_in_the_report_to_container(
         rc, _, _ = _main(tmp_path, workspace, runner, record)
     with then_step("missing を除いたプラグインをカンマ区切りでコンテナに渡す"):
         assert rc == 0
-        docs = runner.calls.index(("exec", "pnpm exec nx run interface-spec:docs --skip-nx-cache"))
+        docs = runner.calls.index(("exec", "pnpm exec nx run docs-site:docs --skip-nx-cache"))
         env = runner.envs[docs]
         assert env["PECOT_SITE_REPORT_PLUGINS"] == expected
         assert "PECOT_SITE_REPORT_PLUGINS" in env["DEVCONTAINER_ENV"].split()
@@ -1056,7 +1056,7 @@ def test_build_rejects_malformed_report_sources(
     [
         (f"checkout --force {B}", ("git", "checkout", "--force", B)),
         ("pnpm install", ("exec", "pnpm install --frozen-lockfile")),
-        ("interface-spec:docs", ("exec", "pnpm exec nx run interface-spec:docs --skip-nx-cache")),
+        ("docs-site:docs", ("exec", "pnpm exec nx run docs-site:docs --skip-nx-cache")),
     ],
 )
 def test_build_stops_on_host_or_install_or_site_failure(
@@ -1066,7 +1066,7 @@ def test_build_stops_on_host_or_install_or_site_failure(
     last: tuple[str, ...],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """checkout、`pnpm install`、`interface-spec:docs` のいずれかが、終了コード 2 で失敗する場合のテストです。そのコマンドが最後の呼び出しになり、終了コード 1 で終わって、失敗の旨を標準エラーに出力することを確認します。"""
+    """checkout、`pnpm install`、`docs-site:docs` のいずれかが、終了コード 2 で失敗する場合のテストです。そのコマンドが最後の呼び出しになり、終了コード 1 で終わって、失敗の旨を標準エラーに出力することを確認します。"""
     with given_step(f"{fail} のコマンドが終了コード 2 で失敗する runner のテストダブルがある"):
         runner = FakeRunner(workspace, fail={fail: 2})
     with when_step("リリース版の build を実行する"):

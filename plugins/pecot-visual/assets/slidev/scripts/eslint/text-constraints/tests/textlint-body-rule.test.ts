@@ -4,8 +4,8 @@ import markdown from '@eslint/markdown';
 import assert from 'node:assert/strict';
 import plugin from '../index.ts';
 import { useWorkerForTest } from '../lib/textlint/client.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 // 違反文を literal で持たない。fixture に完成した違反文を置かないため、語を分けて組み立てる。
 const HYPE_WORD = ['ゲーム', 'チェンジャー'].join('');

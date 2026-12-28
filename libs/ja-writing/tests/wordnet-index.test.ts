@@ -3,7 +3,7 @@ import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
-import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory } from './helpers/temporary.ts'
 

@@ -6,8 +6,9 @@ engineStrict: true
 minimumReleaseAge: 1440
 
 packages:
-  - libs/interface-spec
+  - libs/docs-site
   - libs/ja-writing
+  - libs/living-docs
   - libs/text-rules
   - libs/workflow-core
   - libs/scenario-runs

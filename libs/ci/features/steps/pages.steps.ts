@@ -510,7 +510,7 @@ function group(name: string, pattern = `${name}-v${VERSION}`): Record<string, un
 // リリース版の単位を決める targets.json と nx.json を commit する
 function commitUnits(world: CiWorld, plugins: Record<string, Record<string, string>>, groups: Record<string, unknown>): string {
   const directory = root(world)
-  writeFile(path.join(directory, 'libs/interface-spec/targets.json'), JSON.stringify({ format: 1, plugins }))
+  writeFile(path.join(directory, 'libs/docs-site/targets.json'), JSON.stringify({ format: 1, plugins }))
   writeFile(path.join(directory, 'nx.json'), JSON.stringify({ release: { groups } }))
   git(directory, ['add', '-A'])
   git(directory, ['commit', '-q', '-m', 'units'])

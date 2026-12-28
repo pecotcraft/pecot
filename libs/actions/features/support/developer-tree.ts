@@ -31,7 +31,7 @@ const COPIED = [
 ]
 
 // 一時ディレクトリからリンクするディレクトリ。コマンドが import するソースと依存
-const LINKED = ['node_modules', `${PROJECT}/node_modules`, `${PROJECT}/src`, 'libs/interface-spec', 'libs/workflow-core']
+const LINKED = ['node_modules', `${PROJECT}/node_modules`, `${PROJECT}/src`, 'libs/docs-site', 'libs/workflow-core']
 
 export interface CommandResult {
   readonly status: number | null

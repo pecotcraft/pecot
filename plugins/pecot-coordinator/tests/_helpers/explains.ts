@@ -1,1 +1,1 @@
-export { explains } from '../../../../libs/interface-spec/src/vitest/explains.js'
+export { explains } from '../../../../libs/living-docs/src/vitest/explains.js'

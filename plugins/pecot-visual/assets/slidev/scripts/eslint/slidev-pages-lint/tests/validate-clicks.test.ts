@@ -13,8 +13,8 @@ import {
   validateClicksRequired,
 } from '../lib/utils/clicks-validator.ts';
 import validateClicksRule from '../lib/rules/validate-clicks.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 test('frontmatter があるテキストを渡すと、その本文を取り出す', async () => {
   await explains('`extractFrontmatterText` のテストです。frontmatter を持つテキストの場合に、前後の `---` を除いた frontmatter の本文を取り出すことを確認します。');

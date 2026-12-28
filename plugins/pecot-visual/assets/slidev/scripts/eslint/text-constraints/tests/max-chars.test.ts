@@ -1,8 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import maxCharsRule from '../lib/rules/max-chars.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 describe('max-chars ルール構造', () => {
   it('meta を読むと、type・docs・maxChars と emptyText のメッセージが定義されている', async () => {

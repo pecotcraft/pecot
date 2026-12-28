@@ -16,7 +16,8 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-lib` / `test-features` |
 | `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く。action と pecot-actions のワークフローの `.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
-| `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-lib` / `test-features` |
+| `libs/docs-site` | 公開サイト（Sphinx）と、サイトに掲載するインタフェース定義書の形式・検証、`.feature` の要件の収集（`interface-spec` コマンド）。配布しない | `docs-site` | `test-lib` / `test-features` |
+| `libs/living-docs` | テストの書式の ESLint の規則と、テストの結果を Allure に記録する vitest のレポーター・ヘルパー。配布しない | `living-docs` | `test-lib` / `test-features` |
 | `libs/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-lib` / `test-features` |
 | `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-hooks` / `test-features` |
 | `.claude/skills` | このリポの開発だけで使用するスキルと、その要件の `.feature`（`features/`） | `repo-skills` | なし |
@@ -42,12 +43,12 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - 名前に、テストレベル・テストの種類・テスト技法の言葉（`unit`・`system`・`e2e` など）を使わない
   - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする target で、テストを実行しない
 - CI と hook は、テストスイートの名前を列挙して `nx affected` で要求する。名前は、`.githooks/src/nx-lanes.sh` が project.json から集める
-- lint は pecot-visual・pecot-workflow・nx-release が `lint-*` の target に分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
+- lint は pecot-visual・pecot-workflow・nx-release が `lint-*` の target に分かれる。docs-site は `lint`・`lint-defs`、ほかは `lint` 1 つ
   - pecot-actions は `lint` に加えて `lint-dist`・`lint-workflows`・`lint-interface` を持つ
     - `lint-dist` は、commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
     - `lint-workflows` は、pecot-workflow が利用者に配布する写しが、`actions/workflows/` のワークフローと同じかを確かめる
     - `lint-interface` は、`libs/actions/interface/generated.json` が、`action.yml` から作成し直したものと同じかを確かめる
-- `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
+- `docs-site` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提
 

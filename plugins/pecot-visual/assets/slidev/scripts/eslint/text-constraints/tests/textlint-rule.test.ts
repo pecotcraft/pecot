@@ -10,8 +10,8 @@ import textlintRule from '../lib/rules/textlint.ts';
 import { redundantExpression } from './redundant-expression.ts';
 import plugin from '../index.ts';
 import { useWorkerForTest } from '../lib/textlint/client.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 let fixtureRoot: string;
 let pagesDir: string;

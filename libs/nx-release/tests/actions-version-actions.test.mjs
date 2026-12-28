@@ -3,8 +3,8 @@ import { createRequire } from "node:module";
 
 import { test } from "vitest";
 
-import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
-import { givenStepSync, thenStepSync, whenStep } from "../../../libs/interface-spec/src/vitest/step.js";
+import { explains } from "../../../libs/living-docs/src/vitest/explains.js";
+import { givenStepSync, thenStepSync, whenStep } from "../../../libs/living-docs/src/vitest/step.js";
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);

@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { allureReporter } from '../../libs/interface-spec/src/vitest/allure-reporter.js'
+import { allureReporter } from '../../libs/living-docs/src/vitest/allure-reporter.js'
 
 export default defineConfig({
   test: {
@@ -13,6 +13,6 @@ export default defineConfig({
     ],
     include: ['tests/**/*.test.ts'],
     exclude: ['node_modules/**'],
-    setupFiles: [path.resolve(import.meta.dirname, '../../libs/interface-spec/src/vitest/unique-titles.ts')],
+    setupFiles: [path.resolve(import.meta.dirname, '../../libs/living-docs/src/vitest/unique-titles.ts')],
   },
 })
