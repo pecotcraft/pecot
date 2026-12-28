@@ -31,7 +31,7 @@ export interface IconShape extends Searchable {
 export type DrawioShape = VertexShape | IconShape
 
 const VENDORS: ReadonlySet<string> = new Set(['amazon', 'aws', 'azure', 'microsoft'])
-const UNINITIALED: ReadonlySet<string> = new Set(['and', 'for', 'of', 'the'])
+const SKIPPED_IN_ACRONYM: ReadonlySet<string> = new Set(['and', 'for', 'of', 'the'])
 const SHORTEST_PLURAL = 4
 
 // 一致の強さの順。値の小さいものを先に並べる
@@ -54,7 +54,7 @@ function withoutVendor(words: readonly string[]): readonly string[] {
 }
 
 function initialsOf(words: readonly string[]): readonly string[] {
-  const initialed = words.filter(word => !UNINITIALED.has(word))
+  const initialed = words.filter(word => !SKIPPED_IN_ACRONYM.has(word))
   return initialed.length > 1 ? [initialed.map(word => word.charAt(0)).join('')] : []
 }
 
