@@ -128,7 +128,7 @@ function table(world: RequirementsWorld, relative: string): string {
 function firstRow(html: string): { readonly number: string | undefined, readonly href: string | undefined, readonly rule: boolean } {
   const [cell = '', ...others] = /<tbody>[\s\S]*?<\/tr>/u.exec(html)?.[0].match(/<td[\s\S]*?<\/td>/gu) ?? []
   return {
-    number: />(req-\d+)</u.exec(cell)?.[1],
+    number: />(REQ-\d+)</u.exec(cell)?.[1],
     href: /href="([^"]*)"/u.exec(cell)?.[1],
     rule: others.some(other => other.includes(RULE)),
   }
@@ -257,9 +257,9 @@ When(literal('開発者が、テストレポートの無い側（PR 版）とし
   build(this, documentString)
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `req-001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `REQ-001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
-  assert.deepEqual(firstRow(found), { number: 'req-001', href: REPORT_LINK, rule: true })
+  assert.deepEqual(firstRow(found), { number: 'REQ-001', href: REPORT_LINK, rule: true })
 })
 
 Then(literal('その表の列は、「ID」と「要件」だけになっている'), function (this: RequirementsWorld) {
@@ -281,9 +281,9 @@ Then(literal('その表に、定義書の振る舞いの項目の行は無い'),
   assert.doesNotMatch(found, /PT-AWS-S3-LS-\d+/u)
 })
 
-Then(literal('github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `req-001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
+Then(literal('github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `REQ-001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
   const found = table(this, OPS_PAGE)
-  assert.deepEqual(firstRow(found), { number: 'req-001', href: REPORT_LINK, rule: true })
+  assert.deepEqual(firstRow(found), { number: 'REQ-001', href: REPORT_LINK, rule: true })
   assert.doesNotMatch(found, /PA-GITHUB-OPS-\d+/u)
 })
 
@@ -340,11 +340,11 @@ Then(literal('それぞれの見出しの下の表に、その Feature の Rule 
   assert.deepEqual(found, { 例外処理: ['req-exception-handling-001'], 接続方式: ['req-connection-001'] })
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に、リンクの無い `req-001` と Rule の文の行があり、`requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に、リンクの無い `REQ-001` と Rule の文の行があり、`requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
   assert.deepEqual(
     { ...firstRow(found), marker: page(this, S3_PAGE).includes('data-requirements-url') },
-    { number: 'req-001', href: undefined, rule: true, marker: false },
+    { number: 'REQ-001', href: undefined, rule: true, marker: false },
   )
 })
 

@@ -1086,7 +1086,7 @@ def report_links(page: str) -> dict[str, str]:
     return {
         row_id: href
         for row_id, body in rows
-        if (href := links_of(body).get(f"req-{row_id[-3:]}")) is not None
+        if (href := links_of(body).get(f"REQ-{row_id[-3:]}")) is not None
     }
 
 
@@ -1134,23 +1134,23 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
         assert report_links(page) == {i: f"{REPORT}?tags=%40{i}" for i in ids}
 
 
-@allure.title("ID の列には `req-` と番号だけを表示し、テストレポートへリンクする")
+@allure.title("ID の列には `REQ-` と番号だけを表示し、テストレポートへリンクする")
 def test_id_column_shows_the_number_linked_to_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """開発版の環境変数を指定してビルドした場合のテストです。ID の列の文字が `req-` と識別子の末尾の番号だけになり、番号のリンクの先に識別子の全体が入ることを確認します。"""
+    """開発版の環境変数を指定してビルドした場合のテストです。ID の列の文字が `REQ-` と識別子の末尾の番号だけになり、番号のリンクの先に識別子の全体が入ることを確認します。"""
     with given_step("開発版の環境変数と、`iface-defs` だけを使うページがある"):
         files = {"index.rst": DEFS_ONLY}
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, site=DEV, requirements=REQUIREMENTS)
-    with then_step("ID の列に `req-` と番号だけがあり、番号のリンクに識別子の全体が入る"):
+    with then_step("ID の列に `REQ-` と番号だけがあり、番号のリンクに識別子の全体が入る"):
         assert built.code == 0, built.warnings
         page = built.html()
         assert id_cells(page) == {
-            "req-a-001": "req-001",
-            "req-a-002": "req-002",
-            "req-a-003": "req-003",
-            "req-a-004": "req-004",
+            "req-a-001": "REQ-001",
+            "req-a-002": "REQ-002",
+            "req-a-003": "REQ-003",
+            "req-a-004": "REQ-004",
         }
         assert report_links(page)["req-a-003"] == f"{REPORT}?tags=%40req-a-003"
 
@@ -1349,7 +1349,7 @@ def test_sides_without_report_show_neither_link(
         assert report_links(page) == {}
         assert "test-report" not in page
         assert "data-requirements-url" not in page
-        assert id_cells(page)["req-a-001"] == "req-001"
+        assert id_cells(page)["req-a-001"] == "REQ-001"
         assert requirement_heads(page)
         assert all(head == ["ID", "要件"] for head in requirement_heads(page))
 
@@ -1371,7 +1371,7 @@ def test_requirement_html_points_to_the_side_root(docname: str, up: str) -> None
         link = requirement_link(docname, report, "req-a-001")
         result = requirement_result(docname, report, "req-a-001")
     with then_step("ページからの相対パスで、要件の絞り込みと結果の数のファイルを指す"):
-        assert links_of(link) == {"req-001": f"{up}{REPORT}?tags=%40req-a-001"}
+        assert links_of(link) == {"REQ-001": f"{up}{REPORT}?tags=%40req-a-001"}
         assert f'data-requirements-url="{up}test-report/requirements.json"' in result
         assert 'data-requirement-id="req-a-001"' in result
 
