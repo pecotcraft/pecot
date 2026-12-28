@@ -1,3 +1,20 @@
+## 18.1.0 (2026-12-28)
+
+### 🚀 Features
+
+- w-active が作成する計画の Rule を、主語から始まる EARS の構文の 1 文で、動作ごとに記載する。 ([#1720](https://github.com/pecotcraft/pecot/pull/1720), [#1715](https://github.com/pecotcraft/pecot/issues/1715))
+  シナリオの名前と Given・When・Then の構文も決め、w-plan-reviewer が、構文の異なる文に修正後の文を示す。
+
+
+### 🩹 Fixes
+
+- 開発用の設定が読む、テストの規則とレポーターのパスを変更する。配布物の動作は変わらない。 ([#1714](https://github.com/pecotcraft/pecot/pull/1714), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+- npm のパッケージの README で、仕様を掲載するサイトの呼び方を「ドキュメントサイト」に変更する。動作は変わらない。 ([#1721](https://github.com/pecotcraft/pecot/pull/1721), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 18.0.1 (2026-12-27)
 
 ### 🩹 Fixes

@@ -1,3 +1,14 @@
+## 6.0.2 (2026-12-28)
+
+### 🩹 Fixes
+
+- 開発用の設定が読む、テストの規則とレポーターのパスを変更する。配布物の動作は変わらない。 ([#1714](https://github.com/pecotcraft/pecot/pull/1714), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+- npm のパッケージの README で、仕様を掲載するサイトの呼び方を「ドキュメントサイト」に変更する。動作は変わらない。 ([#1721](https://github.com/pecotcraft/pecot/pull/1721), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.0.1 (2026-12-27)
 
 ### 🩹 Fixes

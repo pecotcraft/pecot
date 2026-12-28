@@ -5,7 +5,7 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/visual-mcp@8.1.0"
+        "@pecot/visual-mcp@8.2.0"
       ],
       "env": {
         "PECOTV_SKILLS": "off"

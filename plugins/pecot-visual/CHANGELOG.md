@@ -1,3 +1,21 @@
+## 8.2.0 (2026-12-28)
+
+### 🚀 Features
+
+- MCP サーバだけを追加したクライアントでも、同梱のスキルを、MCP の Resources・Skills Extension と、 ([#1718](https://github.com/pecotcraft/pecot/pull/1718), [#1636](https://github.com/pecotcraft/pecot/issues/1636))
+  新しいツール `skill_read` で読めるようにする。
+  v-evidence は、プロジェクトのディレクトリが無いとき、利用を許可されたフォルダーに xlsx を作成する。
+
+
+### 🩹 Fixes
+
+- 開発用の設定が読む、テストの規則とレポーターのパスを変更する。配布物の動作は変わらない。 ([#1714](https://github.com/pecotcraft/pecot/pull/1714), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+- npm のパッケージの README で、仕様を掲載するサイトの呼び方を「ドキュメントサイト」に変更する。動作は変わらない。 ([#1721](https://github.com/pecotcraft/pecot/pull/1721), [#1688](https://github.com/pecotcraft/pecot/issues/1688))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 8.1.0 (2026-12-27)
 
 ### 🚀 Features
