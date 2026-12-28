@@ -67,13 +67,14 @@ Feature: ドキュメントサイト
     `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める。
 
     @component-integration
-    Scenario: ファイル名を含む識別子の要件が、そのツールのページの表に出て、その識別子のテストのリンクが表示される
+    Scenario: ファイル名を含む識別子の要件を、そのツールのページの表に、識別子の番号だけで表示する
       Given 一時のリポの `a.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-a-001` がある
       When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then aws_s3_ls のページの「機能要件」の表に、`req-a-001`・Rule の文・`test-report/index.html?tags=%40req-a-001` へのリンクの行がある
+      Then aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `001` と、Rule の文の行がある
+      And その表の列は、「ID」と「要件」だけになっている
       And その表に、定義書の振る舞いの項目の行は無い
 
     @component-integration
@@ -83,7 +84,7 @@ Feature: ドキュメントサイト
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then github ops の Action のページの「機能要件」の表に、`req-a-001`・Rule の文・テストレポートへのリンクの行がある
+      Then github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `001` と、Rule の文の行がある
 
     @component-integration
     Scenario: Feature の名前が製品なら、その製品の共通仕様のページの表に要件の行が出る
@@ -202,13 +203,13 @@ Feature: ドキュメントサイト
       And 本文の一覧に、interface-spec のページへのリンクは無い
 
     @component-integration
-    Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない
+    Scenario: テストレポートを公開していない側では、番号のリンクと「テストの結果がありません」を表示しない
       Given Feature が `aws_s3_ls` の Rule に `@req-a-001` がある
       When 開発者が、テストレポートの無い側（PR 版）として定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then aws_s3_ls のページの「機能要件」の表に `req-a-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い
+      Then aws_s3_ls のページの「機能要件」の表に、リンクの無い `001` と Rule の文の行があり、`requirements.json` を読む印が無い
 
     @component
     Scenario: 結果の無い要件にだけ「テストの結果がありません」と表示する

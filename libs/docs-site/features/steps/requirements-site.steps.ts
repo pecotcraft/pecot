@@ -15,6 +15,7 @@ const TOOLS = 'reference/tools'
 const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-mcp', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
 const PRODUCTS = ['pecot-tools', 'pecot-actions']
 const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
+const REPORT_LINK = '../../test-report/index.html?tags=%40req-a-001'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
@@ -121,6 +122,16 @@ function table(world: RequirementsWorld, relative: string): string {
   const found = requirementsTable(html)
   assert.ok(found, `${relative} に「機能要件」の表が無い`)
   return found
+}
+
+// 表の最初の行の、ID の列の文字とリンクの先、Rule の文の有無
+function firstRow(html: string): { readonly number: string | undefined, readonly href: string | undefined, readonly rule: boolean } {
+  const [cell, ...others] = /<tbody>[\s\S]*?<\/tr>/u.exec(html)?.[0].match(/<td[\s\S]*?<\/td>/gu) ?? []
+  return {
+    number: cell?.replaceAll(/<[^>]+>/gu, '').trim(),
+    href: /href="([^"]*)"/u.exec(cell ?? '')?.[1],
+    rule: others.some(other => other.includes(RULE)),
+  }
 }
 
 function succeeded(world: RequirementsWorld): void {
@@ -246,10 +257,14 @@ When(literal('開発者が、テストレポートの無い側（PR 版）とし
   build(this, documentString)
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に、`req-a-001`・Rule の文・`test-report/index.html?tags=%40req-a-001` へのリンクの行がある'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
-  const missing = ['req-a-001', RULE, 'href="../../test-report/index.html?tags=%40req-a-001"'].filter(word => !found.includes(word))
-  assert.deepEqual(missing, [])
+  assert.deepEqual(firstRow(found), { number: '001', href: REPORT_LINK, rule: true })
+})
+
+Then(literal('その表の列は、「ID」と「要件」だけになっている'), function (this: RequirementsWorld) {
+  const heads = table(this, S3_PAGE).matchAll(/<th[^>]*><p>([^<]*)</gu).map(match => match[1]).toArray()
+  assert.deepEqual(heads, ['ID', '要件'])
 })
 
 Then(literal('その表に、定義書の振る舞いの項目の行は無い'), function (this: RequirementsWorld) {
@@ -257,10 +272,9 @@ Then(literal('その表に、定義書の振る舞いの項目の行は無い'),
   assert.doesNotMatch(found, /PT-AWS-S3-LS-\d+/u)
 })
 
-Then(literal('github ops の Action のページの「機能要件」の表に、`req-a-001`・Rule の文・テストレポートへのリンクの行がある'), function (this: RequirementsWorld) {
+Then(literal('github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `001` と、Rule の文の行がある'), function (this: RequirementsWorld) {
   const found = table(this, OPS_PAGE)
-  const missing = ['req-a-001', RULE, 'href="../../test-report/index.html?tags=%40req-a-001"'].filter(word => !found.includes(word))
-  assert.deepEqual(missing, [])
+  assert.deepEqual(firstRow(found), { number: '001', href: REPORT_LINK, rule: true })
   assert.doesNotMatch(found, /PA-GITHUB-OPS-\d+/u)
 })
 
@@ -317,11 +331,11 @@ Then(literal('それぞれの見出しの下の表に、その Feature の Rule 
   assert.deepEqual(found, { 例外処理: ['req-exception-handling-001'], 接続方式: ['req-connection-001'] })
 })
 
-Then(literal('aws_s3_ls のページの「機能要件」の表に `req-a-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
+Then(literal('aws_s3_ls のページの「機能要件」の表に、リンクの無い `001` と Rule の文の行があり、`requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
   assert.deepEqual(
-    { id: found.includes('req-a-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
-    { id: true, rule: true, column: false, marker: false },
+    { ...firstRow(found), marker: page(this, S3_PAGE).includes('data-requirements-url') },
+    { number: '001', href: undefined, rule: true, marker: false },
   )
 })
 
