@@ -65,6 +65,10 @@ function runHook(world: HookWorld, command: string): void {
   world.output = run.stdout + run.stderr
 }
 
+function assertEveryDefinitionValidated(world: HookWorld): void {
+  assert.deepEqual(calls(world), [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
+}
+
 Given('すべてのプラグインとマーケットプレイスの定義が、どれも正しい', function (this: HookWorld) {
   createMarketplace(this)
 })
@@ -114,7 +118,7 @@ When('開発者が、その `SKILL.md` を commit する', function (this: HookW
 })
 
 Then('4 つのプラグインとマーケットプレイスの定義が、すべて検証される', function (this: HookWorld) {
-  assert.deepEqual(calls(this), [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
+  assertEveryDefinitionValidated(this)
 })
 
 Then('失敗した 2 つの検証の結果だけが表示される', function (this: HookWorld) {
@@ -126,7 +130,7 @@ Then('plugin-validate が終了コード 1 で終了する', function (this: Hoo
 })
 
 Then('plugin-validate が、すべてのプラグインとマーケットプレイスの定義を `claude plugin validate --strict` で検証する', function (this: HookWorld) {
-  assert.deepEqual(calls(this), [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
+  assertEveryDefinitionValidated(this)
 })
 
 Then('plugin-validate が終了コード 0 で終了する', function (this: HookWorld) {
