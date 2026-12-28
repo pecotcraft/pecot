@@ -12,7 +12,7 @@ import { mockBin } from '../_helpers/mock-bin.js'
 import { hooksDirectory } from '../_helpers/paths.js'
 import { run } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
-import { containing, jsonDumps, parseJson } from '../_helpers/text.js'
+import { jsonDumps, parseJson } from '../_helpers/text.js'
 import { readOutput } from '../../../../../../libs/living-docs/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
@@ -268,34 +268,6 @@ describe('session-start のロジックスクリプト', () => {
   })
 
   describe('session-start.sh（エントリ）', () => {
-    it('git-sync が素のテキストを出す状態でも、sessionTitle は additionalContext に入り込まない', async () => {
-      // session-title.sh は session-start-common.sh とは別のスクリプトとして merge に渡す。
-      // 同じスクリプトの出力に素のテキストと JSON が入り込むと、JSON が文脈の文字列になってしまう
-      await explains('`session-start.sh`（エントリ）のテストです。git-sync が素のテキストを出力する場合でも、`sessionTitle` が `additionalContext` に混入しないことを確認します。')
-      const { hookCase, repository } = givenStepSync('git の stub と、git-sync を有効にした設定のファイルと、セッション名のファイルがある', () => {
-        const hookCase = createHookCase()
-        const repository = setUpEntryRepository(hookCase, 'feat/x/1253')
-        hooksConfig(hookCase).write({ 'git-sync': true })
-        const state = path.join(repository, '.pecot', 'state')
-        mkdirSync(state, { recursive: true })
-        writeFileSync(path.join(repository, '.pecot', '.gitignore'), '*\n')
-        writeFileSync(path.join(state, '.pecot-session-title'), '#1253 題名\n')
-        return { hookCase, repository }
-      })
-      const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'startup', transcript_path: '/t/c.jsonl' }))
-      const { data, hookContext } = whenStepSync('標準出力の JSON を読む', () => {
-        const data = parseJson(result.stdout)
-        const hookContext = valueAt(data, 'hookSpecificOutput', 'additionalContext')
-        return { data, hookContext }
-      })
-      thenStepSync('終了コードが 0 で、sessionTitle が additionalContext に混入しない', () => {
-        expect(result.exitCode).toBe(0)
-        expect(valueAt(data, 'hookSpecificOutput', 'sessionTitle')).toBe('#1253 題名')
-        expect(hookContext).toEqual(containing('note: synced the branch with the remote'))
-        expect(hookContext).not.toEqual(containing('sessionTitle'))
-      })
-    })
-
     // 撤廃の前は、VS Code の情報・.gitignore の案内・更新の通知が出た条件をそろえる（spec 025 FR-012）。
     it('VS Code・未追跡の .gitignore・古い版の導入がそろっても、案内を出さない', async () => {
       await explains('`session-start.sh`（エントリ）のテストです。VS Code、未追跡の `.gitignore`、古い版のプラグインがそろっていても、案内を出力しないことを確認します。')

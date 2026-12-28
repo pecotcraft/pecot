@@ -30,37 +30,12 @@ if [[ -f "$_VFILE" && "$_VFILE" -nt "$_PJSON" ]]; then
     exit 0
 fi
 
-# .gitignore を最初に更新する（コピーより前）。
-# 既存リポの .gitignore が旧内容（README/CHANGELOG を含まない）の場合に、
-# コピー後・gitignore 更新前の失敗で untracked 汚染が残るのを防ぐ。
-# 内容定義は pecot-gitignore-ensure.sh が単一の出所。
+# コピーしたファイルを git に表示させないため、コピーより先に .gitignore を作成する
 "${SCRIPT_DIR}/pecot-gitignore-ensure.sh"
 
-# hooks-config.json が未作成なら sample からコピー
-HOOKS_CONFIG="${PECOT_DIR}/config/hooks-config.json"
-if [[ ! -f "$HOOKS_CONFIG" ]]; then
-    SAMPLE="${_HOOKS_ROOT}/hooks-config.json.sample"
-    if [[ -f "$SAMPLE" ]]; then
-        cp "$SAMPLE" "$HOOKS_CONFIG"
-    fi
-fi
-
-# hooks-config.json.sample を毎回同期
 SRC="${_HOOKS_ROOT}/hooks-config.json.sample"
 if [[ -f "$SRC" ]]; then
     cp "$SRC" "${PECOT_DIR}/config/hooks-config.json.sample"
-fi
-
-# README.md を毎回同期
-SRC="${_HOOKS_ROOT}/README.md"
-if [[ -f "$SRC" ]]; then
-    cp "$SRC" "${PECOT_DIR}/README.md"
-fi
-
-# CHANGELOG.md を毎回同期
-SRC="${_HOOKS_ROOT}/../CHANGELOG.md"
-if [[ -f "$SRC" ]]; then
-    cp "$SRC" "${PECOT_DIR}/CHANGELOG.md"
 fi
 
 # 同期マーカーを更新
