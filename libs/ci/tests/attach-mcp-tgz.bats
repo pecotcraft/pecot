@@ -1,12 +1,10 @@
-# attach-mcp-tgz.sh（npm pack から gh の 3 回の呼び出しまで）の検証。gh は PATH 先頭のスタブで差し替え、npm pack は本物を使う。
+# attach-mcp-tgz.sh（npm pack から gh の 3 回の呼び出しまで）の検証。gh・npm・git は、PATH の先頭のテストダブルに替える。
 
 ATTACH="$BATS_TEST_DIRNAME/../bin/attach-mcp-tgz.sh"
 SLUG="acme-labs/example-repo"
 TAG="example-v1.2.3"
 
 setup_file() {
-    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
-        GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
     # gh スタブ。呼び出しの引数を 1 行ずつ記録する。GH_STUB_NO_RELEASE=1 のとき release view は標準エラーを出して失敗する。
     mkdir -p "$BATS_FILE_TMPDIR/bin"
     cat > "$BATS_FILE_TMPDIR/bin/gh" << 'STUB_GH'
@@ -18,7 +16,20 @@ if [ "$1 $2" = "release view" ] && [ "${GH_STUB_NO_RELEASE:-}" = 1 ]; then
 fi
 exit 0
 STUB_GH
-    chmod +x "$BATS_FILE_TMPDIR/bin/gh"
+    # npm のテストダブル。npm pack の --pack-destination に tgz を作成し、名前と中身の一覧を JSON で出力する
+    cat > "$BATS_FILE_TMPDIR/bin/npm" << 'STUB_NPM'
+#!/bin/bash
+[ "$1" = pack ] || exit 99
+tar -czf "${!#}/example-attach-test-1.2.3.tgz" package.json
+echo '[{"filename":"example-attach-test-1.2.3.tgz","files":[{"path":"package.json"}]}]'
+STUB_NPM
+    # git のテストダブル。origin の URL を、-C のディレクトリの origin-url から読む
+    cat > "$BATS_FILE_TMPDIR/bin/git" << 'STUB_GIT'
+#!/bin/bash
+[ "$1 ${*:3}" = "-C remote get-url origin" ] || exit 99
+cat "$2/origin-url"
+STUB_GIT
+    chmod +x "$BATS_FILE_TMPDIR/bin/"{gh,npm,git}
     export PATH="$BATS_FILE_TMPDIR/bin:$PATH"
 }
 
@@ -26,17 +37,16 @@ setup() {
     bats_load_library pecot-bats
     export GH_STUB_LOG="$BATS_TEST_TMPDIR/gh.log"
     : > "$GH_STUB_LOG"
-    # 配布ツリーと、origin を持つ使い捨てリポ。
+    # 配布ツリーと、git のテストダブルが origin の URL を読むディレクトリ。
     DIST="$BATS_TEST_TMPDIR/dist"
     mkdir -p "$DIST"
     printf '{"name":"@example/attach-test","version":"1.2.3","files":["package.json"]}\n' > "$DIST/package.json"
     REPO="$BATS_TEST_TMPDIR/repo"
-    git init --quiet --initial-branch=main "$REPO"
+    mkdir -p "$REPO"
 }
 
 set_origin() {
-    git -C "$REPO" remote remove origin 2> /dev/null || true
-    git -C "$REPO" remote add origin "$1"
+    printf '%s\n' "$1" > "$REPO/origin-url"
 }
 
 run_attach() {
