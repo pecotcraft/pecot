@@ -864,7 +864,7 @@ def test_site_stamp_defaults_to_local() -> None:
             PR_ENV,
             {
                 "side": "pr",
-                "notice": "これはプルリクエスト #612 のプレビューです。",
+                "notice": "プルリクエスト #612 のプレビューです",
                 "pr_url": "https://github.com/pecotcraft/pecot/pull/612",
                 "release_url": "/pecot/",
                 **NO_REPORT,
@@ -1005,7 +1005,7 @@ def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFix
         notice = notice_of(built)
         assert notice is not None
         assert text_of(notice) == (
-            "これはプルリクエスト #612 のプレビューです。 プルリクエストを開く 最新リリースを見る"
+            "プルリクエスト #612 のプレビューです プルリクエストを開く 最新リリースを見る"
         )
         assert links_of(notice) == {
             "プルリクエストを開く": "https://github.com/pecotcraft/pecot/pull/612",

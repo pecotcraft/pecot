@@ -176,10 +176,10 @@ Then(literal('どのページの先頭にも、「開発バージョンのドキ
   assert.deepEqual(failing(this, isWithoutDevelopmentNotice), [])
 })
 
-Then(literal('ページの先頭に、「これはプルリクエスト #123 のプレビューです。」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある'), function (this: RequirementsWorld) {
+Then(literal('ページの先頭に、「プルリクエスト #123 のプレビューです」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある'), function (this: RequirementsWorld) {
   const contents = opened(this)[0]?.contents
   assert.deepEqual([contents?.notice, contents?.noticeLinks], [
-    'これはプルリクエスト #123 のプレビューです。',
+    'プルリクエスト #123 のプレビューです',
     [['プルリクエストを開く', 'https://github.com/pecotcraft/pecot/pull/123'], RELEASE_LINK],
   ])
 })
