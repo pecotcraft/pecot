@@ -233,6 +233,7 @@
         "{projectRoot}/bin/dev-superseded.mjs",
         "{projectRoot}/tests/fixtures/audit/**/*",
         "{projectRoot}/tests/fixtures/audit-runtime/**/*",
+        "{projectRoot}/tests/git_double.py",
         "{workspaceRoot}/.github/workflows/publish-npm.yml",
         "{workspaceRoot}/nx.json",
         "{workspaceRoot}/libs/nx-release/src/**/*",

@@ -8,7 +8,7 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { git, REPOSITORY, writeExecutable, writeFile } from './world.ts'
+import { git, PEELED, REPOSITORY, respondGit, writeExecutable, writeFile } from './world.ts'
 
 // nx が前回の結果を使用したときの status。outputs の無い task は local-cache-kept-existing になる
 const REUSED = new Set(['local-cache', 'local-cache-kept-existing'])
@@ -31,6 +31,8 @@ const LANES: Readonly<Record<string, readonly string[] | undefined>> = {
 interface Workspace {
   readonly repository: string
   readonly base: string
+  // git のテストダブルを使用するときの HEAD の commit
+  readonly doubledHead?: string
   readonly failTest: string
   readonly failLint: string
   readonly lintRuns: string
@@ -75,14 +77,20 @@ function fakeAws(world: CiWorld, version: string): void {
   world.prependPath(bin)
 }
 
-// このリポの nx.json と、テストスイートと lint を持つ project を置いた、一時ディレクトリの nx のリポジトリを作成する
-function createWorkspace(world: CiWorld): Workspace {
+interface Files {
+  readonly repository: string
+  readonly failTest: string
+  readonly failLint: string
+  readonly lintRuns: string
+}
+
+// このリポの nx.json と、テストスイートと lint を持つ project を、一時ディレクトリに作成する
+function writeWorkspace(world: CiWorld): Files {
   for (const name of NX_VARIABLES) Reflect.deleteProperty(process.env, name)
   const repository = world.subdirectory('workspace')
   const failTest = path.join(world.directory, 'fail-test.flag')
   const failLint = path.join(world.directory, 'fail-lint.flag')
   const lintRuns = path.join(world.directory, 'lint-runs.log')
-  git(repository, ['init', '-q', '-b', 'main'])
   copyFileSync(path.join(REPOSITORY, 'nx.json'), path.join(repository, 'nx.json'))
   copyFileSync(path.join(REPOSITORY, '.nxignore'), path.join(repository, '.nxignore'))
   writeFile(path.join(repository, 'package.json'), '{"name": "cache-fixture", "private": true}\n')
@@ -108,13 +116,56 @@ function createWorkspace(world: CiWorld): Workspace {
     writeFile(laneSource(repository, name), 'v0\n')
   }
   writeFile(path.join(repository, 'fx/project.json'), lanesProject('fx', shared))
+  return { repository, failTest, failLint, lintRuns }
+}
+
+// nx のリポジトリを git にコミットし、すべてのテストスイートのソースを変更した commit を、ブランチに追加する
+function createWorkspace(world: CiWorld): Workspace {
+  const files = writeWorkspace(world)
+  const { repository } = files
+  git(repository, ['init', '-q', '-b', 'main'])
   git(repository, ['add', '-A'])
   git(repository, ['commit', '-q', '-m', 'chore: init'])
-  const current: Workspace = { repository, base: git(repository, ['rev-parse', 'HEAD']), failTest, failLint, lintRuns, cursor: 0, writes: 0, statuses: {} }
+  const current: Workspace = { ...files, base: git(repository, ['rev-parse', 'HEAD']), cursor: 0, writes: 0, statuses: {} }
   git(repository, ['checkout', '-q', '-b', 'feature'])
   for (const name of Object.keys(LANES)) write(current, laneSource(repository, name), 'v1\n')
   git(repository, ['add', '-A'])
   git(repository, ['commit', '-q', '-m', 'feat: touch every lane'])
+  useWorkspace(world, current)
+  return current
+}
+
+// git の実物を使用せずに、すべてのテストスイートのソースを変更した commit があると応答するテストダブルを配置する
+function createDoubledWorkspace(world: CiWorld): Workspace {
+  const files = writeWorkspace(world)
+  const { repository } = files
+  const base = 'a'.repeat(40)
+  const head = 'b'.repeat(40)
+  const changed = Object.keys(LANES).map(name => path.relative(repository, laneSource(repository, name)))
+  const lines = changed.map(file => `${file}\n`).join('')
+  const listed = changed.map(file => `${file}\0`).join('')
+  respondGit(world, {
+    'rev-parse --show-toplevel': [{ stdout: `${repository}\n` }],
+    [`rev-parse --verify --quiet ${head}${PEELED}`]: [{ stdout: `${head}\n` }],
+    [`rev-parse --verify --quiet ${base}`]: [{ stdout: `${base}\n` }],
+    [`merge-base ${base} ${head}`]: [{ stdout: `${base}\n` }],
+    [`cat-file -e ${base}`]: [{}],
+    [`cat-file -e ${head}`]: [{}],
+    [`-C ${repository} diff --name-only ${base} ${head}`]: [{ stdout: lines }],
+    [`diff --name-only --no-renames --relative -z ${base} ${head}`]: [{ stdout: listed }],
+    'merge-base main HEAD': [{ stdout: `${base}\n` }],
+    [`diff --name-only --no-renames --relative -z ${base} HEAD`]: [{ stdout: listed }],
+    'remote -v': [{}],
+    '--version': [{ stdout: 'git version 2.54.0\n' }],
+    // 一時ディレクトリに pnpm-lock.yaml が無いときの、git の終了コード
+    'hash-object pnpm-lock.yaml': [{ status: 128 }],
+  })
+  const current: Workspace = { ...files, base, doubledHead: head, cursor: 0, writes: 0, statuses: {} }
+  useWorkspace(world, current)
+  return current
+}
+
+function useWorkspace(world: CiWorld, current: Workspace): void {
   Object.assign(world.environment, {
     NX_DAEMON: 'false',
     NX_CACHE_DIRECTORY: path.join(world.directory, 'nx-state/cache'),
@@ -123,7 +174,6 @@ function createWorkspace(world: CiWorld): Workspace {
   })
   fakeAws(world, '2.0.0')
   workspaces.set(world, current)
-  return current
 }
 
 // 所要の記録に今回の実行で追加された行から、テストスイートごとの status を読む
@@ -144,7 +194,7 @@ function newStatuses(current: Workspace): Record<string, string> {
 function runScript(world: CiWorld, command: string): void {
   const current = workspace(world)
   const [script = '', ...arguments_] = command.trim().split(' ')
-  const head = git(current.repository, ['rev-parse', 'HEAD'])
+  const head = current.doubledHead ?? git(current.repository, ['rev-parse', 'HEAD'])
   world.run('bash', [path.join(REPOSITORY, script), ...arguments_], current.repository, { PRE_COMMIT_TO_REF: head })
   current.statuses = newStatuses(current)
 }
@@ -167,6 +217,17 @@ Given('すべてのテストスイートが、前回の CI の実行で成功し
   createWorkspace(this)
   runScript(this, 'libs/ci/bin/run-affected-tests.sh')
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
+})
+
+Given('テストスイートが、前回の CI の実行で成功している', function (this: CiWorld) {
+  createDoubledWorkspace(this)
+  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
+})
+
+Given('テストスイートの入力が、前回の実行から変わっていない', function (this: CiWorld) {
+  const { repository } = workspace(this)
+  assert.deepEqual(Object.keys(LANES).map(name => readFileSync(laneSource(repository, name), 'utf8')), Object.keys(LANES).map(() => 'v0\n'))
 })
 
 Given('あるテストスイートが、前回の CI の実行で失敗している', function (this: CiWorld) {
@@ -222,6 +283,10 @@ for (const step of ['CI が、テストスイートを実行する', 'CI が、�
 }
 
 Then('すべてのテストスイートが、実行されずに前回の結果を使用する', function (this: CiWorld) {
+  assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes: expected(() => 'reused') }, this.last.stderr)
+})
+
+Then('テストスイートが、実行されずに前回の結果を使用する', function (this: CiWorld) {
   assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes: expected(() => 'reused') }, this.last.stderr)
 })
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* eslint-disable security/detect-non-literal-fs-filename -- テストダブルのディレクトリと、引数の npm パッケージだけを読む */
-// npm のテストダブル。view と publish は NPM_TEST_DOUBLE_DIR の registry.json で応答し、ほかのコマンドは npm の実物に渡す
+// npm のテストダブル。view と publish は NPM_TEST_DOUBLE_DIR の registry.json で応答し、ほかのコマンドは npm の実物に渡す。
+// NPM_TEST_DOUBLE_PACK があれば、pack にも応答する。missing のときは、正常終了して tgz を作成しない
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -56,11 +57,24 @@ function publish(arguments_) {
   return 0
 }
 
+function pack(arguments_) {
+  const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  const filename = `${name.replace('@', '').replace('/', '-')}-${version}.tgz`
+  const files = globSync('**/*').filter(file => statSync(file).isFile())
+  process.stdout.write(`${JSON.stringify([{ filename, files: files.map(file => ({ path: file })) }])}\n`)
+  if (process.env.NPM_TEST_DOUBLE_PACK === 'missing') return 0
+  const target = path.join(arguments_.at(arguments_.indexOf('--pack-destination') + 1), filename)
+  return spawnSync('tar', ['-czf', target, '--transform', 's,^,package/,', ...files], { stdio: 'inherit' }).status ?? 1
+}
+
 if (command === 'view') {
   process.exitCode = view(rest.filter(argument => !argument.startsWith('--')))
 }
 else if (command === 'publish') {
   process.exitCode = publish(rest)
+}
+else if (command === 'pack' && (process.env.NPM_TEST_DOUBLE_PACK ?? '') !== '') {
+  process.exitCode = pack(rest)
 }
 else {
   // install のときだけ、Scenario の間で共有するキャッシュを指定する。依存の解決は実物のレジストリで行う

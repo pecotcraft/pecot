@@ -30,6 +30,8 @@ interface ReleaseState {
   // npm のテストダブルが、公開したバージョンと dist-tag を保存するディレクトリ
   readonly npmDirectory: string
   isReleaseMissing: boolean
+  // npm のテストダブルの pack の動作。空なら npm の実物を実行する
+  packMode: '' | 'create' | 'missing'
   // Given が Release に添付したファイルの内容
   attachedBefore: Buffer | undefined
   result: CommandResult | undefined
@@ -57,6 +59,7 @@ export function stateOf(world: World): ReleaseState {
     ghDirectory: path.join(root, 'gh'),
     npmDirectory: path.join(root, 'npm'),
     isReleaseMissing: false,
+    packMode: '',
     attachedBefore: undefined,
     result: undefined,
     installDirectory: '',
@@ -321,6 +324,7 @@ export function commandEnvironment(world: World): NodeJS.ProcessEnv {
     REAL_NPM: findCommand('npm'),
     NPM_SHARED_CACHE: sharedNpmCache(),
     NPM_TEST_DOUBLE_DIR: state.npmDirectory,
+    NPM_TEST_DOUBLE_PACK: state.packMode,
     GH_TEST_DOUBLE_DIR: state.ghDirectory,
     GH_TEST_DOUBLE_NO_RELEASE: state.isReleaseMissing ? '1' : '',
     BUILT_ESLINT_DIR: path.join(REPO_ROOT, SLIDEV_ESLINT),

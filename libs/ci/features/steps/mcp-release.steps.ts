@@ -1,14 +1,16 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { assetPath, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginVersion, readJson, recordPassedAudit, resultOf, runCommandLine, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import type { CiWorld } from './world.ts'
+import { literal, respondGit } from './world.ts'
+import { assetPath, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
@@ -47,6 +49,19 @@ async function runRelease(world: World): Promise<void> {
   const result = await runShell(world, 'node_modules/.bin/nx release version --verbose', state.repository, { PECOT_AUDIT_REGISTRY: await useAdvisoryRegistry(world) })
   state.result = result
   world.attach(result.output, 'text/plain')
+}
+
+// git と npm の実物を使用せずに、build 済みの npm パッケージの内容と、バージョン 1.2.3 のプラグインを作成する
+function createDistribution(world: CiWorld): void {
+  const state = stateOf(world)
+  if (state.repository !== '') return
+  state.repository = path.join(state.root, 'repository')
+  for (const script of ['attach-mcp-tgz.sh', 'origin-slug.mjs']) {
+    cpSync(path.join(REPO_ROOT, 'libs/ci/bin', script), path.join(state.repository, 'libs/ci/bin', script))
+  }
+  writeJson(pluginManifestPath(world, 'pecot-tools'), { name: 'pecot-tools', version: '1.2.3' })
+  writeJson(path.join(state.repository, 'dist/package.json'), { name: '@pecot/tools-mcp', version: '1.2.3' })
+  respondGit(world, { '-C . remote get-url origin': [{ stdout: `https://github.com/${ORIGIN_SLUG}.git\n` }] })
 }
 
 function writeVersionPlan(world: World, plugins: readonly string[]): void {
@@ -128,6 +143,31 @@ Given('main に、pecot-tools と pecot-coordinator の version plan がある',
   writeVersionPlan(this, ['pecot-tools', 'pecot-coordinator'])
 })
 
+Given(literal('GitHub に、タグ `pecot-tools-v1.2.3` の Release がある'), function (this: CiWorld) {
+  createDistribution(this)
+  assert.equal(stateOf(this).isReleaseMissing, false)
+})
+
+Given(literal('`npm pack` が、`pecot-tools-mcp-1.2.3.tgz` を作成する'), function (this: CiWorld) {
+  stateOf(this).packMode = 'create'
+})
+
+Given(literal('`npm pack` が正常終了する'), function (this: CiWorld) {
+  createDistribution(this)
+  stateOf(this).packMode = 'create'
+})
+
+Given(literal('`pecot-tools-mcp-1.2.3.tgz` は作成されない'), function (this: CiWorld) {
+  stateOf(this).packMode = 'missing'
+})
+
+When(literal('`release.yml` が、pecot-tools の npm パッケージを Release に添付する'), async function (this: CiWorld, commandLine: string) {
+  const bin = path.join(stateOf(this).root, 'bin')
+  const { GIT_DOUBLE = '', PATH = '' } = this.environment
+  const { status, output } = await runCommandLine(this, commandLine, { GIT_DOUBLE, PATH: `${bin}${path.delimiter}${PATH}` })
+  this.runs.push({ status, stdout: output, stderr: '' })
+})
+
 When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: World, _plugin: string, commandLine: string) {
   await runCommandLine(this, commandLine)
 })
@@ -161,6 +201,10 @@ Then(/^終了コードが (\d+) になる$/, function (this: World, status: stri
 
 Then(/^Release に npm パッケージが添付されず、`publish-npm\.yml` も起動されない$/, function (this: World) {
   assertNothingPublished(this)
+})
+
+Then('「npm pack が tgz を作りませんでした」が表示される', function (this: World) {
+  assert.match(resultOf(this).output, /^ERROR: npm pack が tgz を作りませんでした: \S+pecot-tools-mcp-1\.2\.3\.tgz$/m)
 })
 
 Then(/^終了コードが (\d+) になり、`gh release view` のエラーの出力が表示される$/, function (this: World, status: string) {

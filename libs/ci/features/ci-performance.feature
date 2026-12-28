@@ -62,6 +62,16 @@ Feature: 性能
         """
       Then lint が実行される
 
+    @system
+    Scenario: 入力を変更していないテストスイートを実行すると、前回の結果を使用する
+      Given テストスイートが、前回の CI の実行で成功している
+      And テストスイートの入力が、前回の実行から変わっていない
+      When CI が、テストスイートを実行する
+        """
+        libs/ci/bin/run-affected-tests.sh
+        """
+      Then テストスイートが、実行されずに前回の結果を使用する
+
   @req-ci-performance-002
   Rule: 失敗した実行の結果は使用せず、入力を変更しなくても実行し直す
 
