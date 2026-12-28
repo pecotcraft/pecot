@@ -77,8 +77,8 @@ argument-hint: "[画像のパス] [ログのパス]"
    mkdir -p <出力先ディレクトリの絶対パス>
    ```
 
-2. 仕様 JSON を `<出力先ディレクトリ>/<name>-spec.json` として書き出す
-3. `pecot-visual` サーバの `evidence_create` を呼ぶ
+2. 仕様 JSON を、ファイルを書き込むツール（Claude Code では `Write`）で `<出力先ディレクトリ>/<name>-spec.json` に書き出す。スクリプトで書き出すと、コマンドの実行を許可されていない環境で失敗する
+3. 仕様 JSON の書き出しが成功したことを確認してから、`pecot-visual` サーバの `evidence_create` を呼ぶ
    - `input_path`: 仕様 JSON の絶対パス
    - `out_path`: 出力 xlsx の絶対パス
 
