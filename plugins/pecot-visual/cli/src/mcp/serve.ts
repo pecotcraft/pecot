@@ -25,6 +25,7 @@ import { createMcpServer } from './server.js'
 import { allTools } from './tools/index.js'
 import { createDiagnostics } from '../diagnostics.js'
 import { ignoreRejection } from '../domain/_shared/ignore-rejection.js'
+import { loadBundledSkills } from '../infra/skills/catalog.js'
 
 /**
 SIGTERM / SIGINT を受けたときの終了コード (シェルの慣習どおり 128 + シグナル番号)。
@@ -220,20 +221,30 @@ MCP サーバの起動の実行本体。
 
 例外はここで捕まえて process.exitCode へ載せる (unhandled rejection にしない)。
 */
-export function executeMcpServe(buildDependencies: () => McpServeDependencies): void {
-  const dependencies = buildDependencies()
+export async function executeMcpServe(
+  buildDependencies: () => Promise<McpServeDependencies>,
+  stderr: WritableTarget = process.stderr,
+): Promise<void> {
   try {
-    runMcpServe(dependencies)
+    runMcpServe(await buildDependencies())
   }
   catch (error: unknown) {
-    createDiagnostics(dependencies.stderr).error(formatError(error))
+    createDiagnostics(stderr).error(formatError(error))
     process.exitCode = 1
   }
 }
 
-export function mcpServeDefaultDependencies(): McpServeDependencies {
+/**
+プラグインの .mcp.json は off にする。同じスキルを、プラグインと MCP サーバの両方から提供しないため。
+*/
+function areSkillsServed(): boolean {
+  return process.env['PECOTV_SKILLS'] !== 'off'
+}
+
+export async function mcpServeDefaultDependencies(): Promise<McpServeDependencies> {
+  const skills = areSkillsServed() ? await loadBundledSkills() : undefined
   return {
-    createServer: () => createMcpServer(allTools()),
+    createServer: () => createMcpServer(allTools(skills?.skills), { skills }),
     createTransport: (stdin: Readable, stdout: Writable) => new StdioServerTransport(stdin, stdout),
     /* c8 ignore next 2 -- 実 process.stdout を差し替えるので、コンポーネントテストからは起動できない。installStdoutGuard 本体は stream のテストダブルで検証する */
     installStdoutGuard: () => installStdoutGuard(process.stdout, process.stderr),

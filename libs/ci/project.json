@@ -260,6 +260,7 @@
         "!{workspaceRoot}/plugins/pecot-visual/cli/bin/run-tests.sh",
         "!{workspaceRoot}/plugins/pecot-visual/cli/bin/run-lint.sh",
         "{workspaceRoot}/plugins/pecot-visual/assets/**/*",
+        "{workspaceRoot}/plugins/pecot-visual/skills/**/*",
         "{workspaceRoot}/libs/workflow-core/**/*",
         "!{workspaceRoot}/libs/workflow-core/**/tests/**/*",
         "!{workspaceRoot}/libs/workflow-core/features/**/*",

@@ -35,30 +35,30 @@ User Story 3 は、変更するスキルごとに Phase 2 と Phase 3 に分割�
 
 ### Tests for Phase 1
 
-- [ ] T001 [P] [US4] `features/pecot-visual-skills.feature` に、Issue の計画で合意した Resources と Skills Extension の Rule とシナリオを記載し、step 定義を `features/steps/assert/skills.ts` に作成する。
+- [x] T001 [P] [US4] `features/pecot-visual-external-interface.feature` に、Issue の計画で合意した Resources と Skills Extension の Rule とシナリオを記載し、step 定義を `features/steps/assert/skill-files.ts` に作成する。
   確認する値は contracts/skills-extension.md の表のとおりにする。`PECOTV_SKILLS=off` のときに、スキルの Resources・Skills Extension・`skill_read` のどれも提供しないシナリオを含める
-- [ ] T002 [P] [US1] `features/skill_read.feature` に、Issue の計画で合意した `skill_read` の Rule とシナリオを記載する。
+- [x] T002 [P] [US1] `features/skill_read.feature` に、Issue の計画で合意した `skill_read` の Rule とシナリオを記載する。
   `contents` が同じ URI の `resources/read` の結果と一致すること、存在しない URI のエラー、スキルのディレクトリの外を指す URI のエラーを含める（contracts/skill-read.md）
-- [ ] T003 [P] [US2] `cli/tests/release/publish-mcp-dist.bats` に、配布ツリーの `skills/` が同じ commit の `plugins/pecot-visual/skills/` と一致することを確認するテストケースを追加する
-- [ ] T004 [P] [US4] `cli/tests/plugin-manifests.test.ts` に、`.mcp.json` の `pecot-visual` サーバーの `env` が `PECOTV_SKILLS=off` であることを確認するテストケースを追加する
-- [ ] T005 T001〜T004 のテストだけを実行し、不合格になることを確認する
+- [x] T003 [P] [US2] `libs/ci/features/ci-runtime-environment.feature`（リポジトリのルートからのパス）に、npm パッケージだけで起動したサーバーが、同じ commit の `plugins/pecot-visual/skills/` と一致するスキルを返すことを確認するシナリオを追加する
+- [x] T004 [P] [US4] `cli/tests/plugin-manifests.test.ts` に、`.mcp.json` の `pecot-visual` サーバーの `env` が `PECOTV_SKILLS=off` であることを確認するテストケースを追加する
+- [x] T005 T001〜T004 のテストだけを実行し、不合格になることを確認する
 
 ### Implementation for Phase 1
 
-- [ ] T006 [US4] `cli/src/infra/skills/catalog.ts` に、SDK の `nodeSkillFiles` と `SkillCatalog` で `skills/` を読み込む処理を作成する。起点は `resolvePluginRoot()` にする
-- [ ] T007 [US4] `cli/src/mcp/serve.ts` と `cli/src/main.ts` で、起動時に T006 のカタログを 1 回だけ読み込む。`PECOTV_SKILLS` が `off` のときは読み込まない。
+- [x] T006 [US4] `cli/src/infra/skills/catalog.ts` に、SDK の `nodeSkillFiles` と `SkillCatalog` で `skills/` を読み込む処理を作成する。起点は `resolvePluginRoot()` にする
+- [x] T007 [US4] `cli/src/mcp/serve.ts` と `cli/src/main.ts` で、起動時に T006 のカタログを 1 回だけ読み込む。`PECOTV_SKILLS` が `off` のときは読み込まない。
   読み込みに失敗したときは、理由を標準エラー出力に記載し、終了コード 1 で終了する
-- [ ] T008 [US4] `cli/src/mcp/server.ts` で、接続の前にカタログの `attach` を呼び出す
-- [ ] T009 [US1] `cli/src/mcp/tool-names.ts` に `skill` と `read` を追加し、`cli/src/mcp/tools/skill-read.ts` に `skill_read` を作成する。入力・出力・ツールの説明は contracts/skill-read.md のとおりにする。
+- [x] T008 [US4] `cli/src/mcp/server.ts` で、`McpServer` の `extensions` にカタログを指定する
+- [x] T009 [US1] `cli/src/mcp/tool-names.ts` に `skill` と `read` を追加し、`cli/src/mcp/tools/skill-read.ts` に `skill_read` を作成する。入力・出力・ツールの説明は contracts/skill-read.md のとおりにする。
   エラーの種類 `skill-resource-not-found` を `cli/src/domain/_shared/failure-kind.ts` に追加する
-- [ ] T010 [US1] `cli/src/mcp/tools/index.ts` で、カタログがあるときだけ `skill_read` を追加する
-- [ ] T011 [US1] `interface/authored.yaml` に `skill_read` の定義を追加し、`cli/bin/export-interface.ts` で `interface/generated.json` を更新する
-- [ ] T012 [P] [US2] `cli/bin/publish-mcp-dist.sh` の `git archive` の対象に `plugins/pecot-visual/skills` を追加する
-- [ ] T013 [P] [US4] `.mcp.json` の `pecot-visual` サーバーに、`env` の `PECOTV_SKILLS=off` を追加する
-- [ ] T014 [P] [US1] `skills/v-evidence/SKILL.md` に、プロジェクトのディレクトリが無いときの出力先の決め方を追加する（contracts/skill-resources.md の「成果物の出力先」）
-- [ ] T015 `project.json` で、`skills/` を読むテストと lint の target の `inputs` に `{projectRoot}/skills/**/*` を追加する
-- [ ] T016 `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `minor` の version plan を追加する
-- [ ] T017 T001〜T004 のテストを実行し、合格することを確認する。quickstart の 1・4 と、quickstart の 3 の v-evidence を実行し、コマンドと出力を PR に記載する
+- [x] T010 [US1] `cli/src/mcp/tools/index.ts` で、カタログがあるときだけ `skill_read` を追加する
+- [x] T011 [US1] `interface/authored.yaml` に `skill_read` の定義を追加し、`cli/bin/export-interface.ts` で `interface/generated.json` を更新する
+- [x] T012 [P] [US2] `cli/bin/publish-mcp-dist.sh` の `git archive` の対象に `plugins/pecot-visual/skills` を追加する
+- [x] T013 [P] [US4] `.mcp.json` の `pecot-visual` サーバーに、`env` の `PECOTV_SKILLS=off` を追加する
+- [x] T014 [P] [US1] `skills/v-evidence/SKILL.md` に、プロジェクトのディレクトリが無いときの出力先の決め方を追加する（contracts/skill-resources.md の「成果物の出力先」）
+- [x] T015 `project.json` で、`skills/` を読むテストと lint の target の `inputs` に `{projectRoot}/skills/**/*` を追加する
+- [x] T016 `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `minor` の version plan を追加する
+- [x] T017 T001〜T004 のテストを実行し、合格することを確認する。quickstart の 1・4 と、quickstart の 3 の v-evidence を実行し、コマンドと出力を PR に記載する
 
 **Checkpoint**: 公開すると、AWS Quick のデスクトップ版の利用者が、MCP サーバーだけで v-evidence を使用できる
 

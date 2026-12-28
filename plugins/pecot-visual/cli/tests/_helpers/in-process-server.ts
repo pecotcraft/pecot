@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/client'
 import { serveStdio, type StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
+import { mcpServeDefaultDependencies } from '../../src/mcp/serve.js'
 import { createMcpServer, type ToolDefinition } from '../../src/mcp/server.js'
 
 export interface InProcessServer {
@@ -15,6 +16,15 @@ export function serveInProcess(tools: readonly ToolDefinition[], options: { read
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const handle = serveStdio(() => createMcpServer(tools, options), { transport: serverTransport })
   return { handle, clientTransport }
+}
+
+/**
+main.ts が起動するものと同じサーバを、テストのプロセスの中で起動する
+*/
+export async function serveDefaultInProcess(): Promise<InProcessServer> {
+  const { createServer } = await mcpServeDefaultDependencies()
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  return { handle: serveStdio(createServer, { transport: serverTransport }), clientTransport }
 }
 
 /**

@@ -86,3 +86,6 @@ Feature: v-evidence
 
   @req-v-evidence-010
   Rule: 利用者がログや実行記録のファイルを指定すると、v-evidence は、そのログを取得した工程の画像の項目へログを追加する
+
+  @req-v-evidence-011
+  Rule: プロジェクトのディレクトリが存在しないと、v-evidence は、エージェントが利用を許可されたフォルダーに xlsx を作成する。フォルダーを特定できないときは、利用者に質問する

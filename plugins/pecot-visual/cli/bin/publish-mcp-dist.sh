@@ -109,6 +109,7 @@ git -C "$REPO_ROOT" archive HEAD \
     plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint \
     plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints \
     plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references \
+    plugins/pecot-visual/skills \
     | tar -x -C "$DIST" --strip-components=2
 
 # 単体配布の npm install は catalog: を解決できない。配布ツリーと同じ HEAD の catalog で範囲へ置き換える。

@@ -10,7 +10,7 @@ import { Client } from '@modelcontextprotocol/client'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
-import { serveInProcess } from '../../../cli/tests/_helpers/in-process-server.js'
+import { serveDefaultInProcess, serveInProcess, type InProcessServer } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { parseInput, resultOf, useCaller } from './tool-call.js'
 
@@ -47,7 +47,17 @@ export async function connectInProcess(world: AssertWorld, extraTools: readonly 
   if (existing !== undefined) return existing
   const names = new Set(extraTools.map(tool => tool.name))
   const tools = [...allTools().filter(tool => !names.has(tool.name)), ...extraTools]
-  const { handle, clientTransport } = serveInProcess(tools, options)
+  return await connectTo(world, serveInProcess(tools, options))
+}
+
+/**
+main.ts が起動するものと同じ MCP サーバに、テストのプロセスの中で接続する
+*/
+export async function connectDefaultInProcess(world: AssertWorld): Promise<Client> {
+  return clients.get(world) ?? await connectTo(world, await serveDefaultInProcess())
+}
+
+async function connectTo(world: AssertWorld, { handle, clientTransport }: InProcessServer): Promise<Client> {
   const client = new Client({ name: 'pecot-scenario', version: '0.0.0' })
   await client.connect(clientTransport)
   clients.set(world, client)

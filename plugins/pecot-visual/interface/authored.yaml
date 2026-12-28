@@ -22,6 +22,8 @@ environment:
     effect: '今の WSL のディストリビューションの名前です。このディストリビューションの `\\wsl.localhost\<distro>\` のパスを、WSL の中のパスに変換します。'
   - name: PECOTV_WSL_MOUNT_ROOT
     effect: 'Windows のドライブのパス（`C:\...`）を変換する先の起点を変えます。無いときは `/mnt` です。'
+  - name: PECOTV_SKILLS
+    effect: '`off` にすると、同梱のスキルを Resources・Skills Extension・`skill_read` のどれでも提供しません。プラグインの `.mcp.json` は `off` を指定します。手動で追加した MCP サーバをプラグインと併用するときも、`off` にすると、同じスキルが重複しません。'
 entries:
   PV-DRAWIO-CREATE:
     summary: draw.io の図を、ブラウザで開ける HTML と PNG にします。
@@ -372,6 +374,37 @@ entries:
       - arguments:
           file_path: '/work/talk/node_modules/slidev-theme-example/references/cover.yaml'
         note: 'テーマの参照の dir を検証します。'
+    default_notes: {}
+    behaviors: []
+  PV-SKILL-READ:
+    summary: MCP サーバに同梱されたスキルのファイルを返します。MCP の Resources を読めないクライアントのエージェントが使います。
+    arguments:
+      uri: '読み出すファイルの URI です。`skill://<スキルの名前>/<スキルのディレクトリからの相対パス>` の形で渡します。'
+    constraints: []
+    details:
+      - '`contents` は、同じ URI を `resources/read` で読み出した結果と同じです。'
+      - 'スキルの `SKILL.md` を読み出すと、結果の `content` に、そのスキルのほかのファイルの `resource_link` も入ります。'
+      - 'ツールの説明には、すべてのスキルの `SKILL.md` の URI と、`SKILL.md` の `description` が入ります。この定義書では、`description` の文を `<description in its SKILL.md>` と表記します。'
+      - '`PECOTV_SKILLS` が `off` のときは、このツールを公開しません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        contents: '読み出したファイルの配列です。要素は 1 つで、`uri`・`mimeType`・`text` を持ちます。成功のときだけ入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: skill-resource-not-found
+        when: '`uri` のファイルがありません。スキルのディレクトリの外を指す URI と、URI として解析できない値も含みます。`detail` に、すべてのスキルの `SKILL.md` の URI が入ります。スキルの名前が正しいときは、そのスキルのファイルの URI も入ります。'
+    on_error: default
+    effects: []
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          uri: 'skill://v-evidence/SKILL.md'
+        note: 'v-evidence の手順と、手順が参照するファイルの URI を受け取ります。'
     default_notes: {}
     behaviors: []
   PV-SLIDE-CONVERT:

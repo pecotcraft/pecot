@@ -1246,7 +1246,7 @@ importers:
         specifier: 13.3.0
         version: 13.3.0
       '@modelcontextprotocol/client':
-        specifier: ^2.4.0
+        specifier: ^2.6.0
         version: 2.6.0
       patch-package:
         specifier: 8.0.1
@@ -1432,8 +1432,8 @@ importers:
   plugins/pecot-visual/cli:
     dependencies:
       '@modelcontextprotocol/server':
-        specifier: ^2.4.0
-        version: 2.4.0
+        specifier: ^2.6.0
+        version: 2.6.0
       '@pecot/text-rules':
         specifier: workspace:@pecot/text-rules-src@*
         version: link:../../../libs/text-rules
@@ -1481,8 +1481,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       '@modelcontextprotocol/client':
-        specifier: ^2.4.0
-        version: 2.4.0
+        specifier: ^2.6.0
+        version: 2.6.0
       '@stylistic/eslint-plugin':
         specifier: ^5.10.0
         version: 5.10.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))

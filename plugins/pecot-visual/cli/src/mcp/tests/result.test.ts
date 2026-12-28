@@ -13,7 +13,7 @@ import {
   withoutCommonFailureFields,
   type ToolResult,
 } from '../result.js'
-import { allTools } from '../tools/index.js'
+import { PUBLISHED_TOOLS } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
 /**
@@ -144,8 +144,8 @@ describe('toolOutputSchema', () => {
 
   it('すべてのツールの output は、共通の項目の名前を持たず、例外が発生しない', async () => {
     await explains('公開しているすべてのツールの出力スキーマについて、`toolOutputSchema` を実行した場合のテストです。出力スキーマがすべてのツールに定義されていて、例外が発生しないことを確認します。')
-    givenStepSync('すべてのツールが公開されている', () => allTools())
-    const outputs = whenStepSync('全ツールの出力スキーマを集める', () => allTools().flatMap(tool => tool.config.outputSchema === undefined ? [] : [tool.config.outputSchema]))
+    givenStepSync('すべてのツールが公開されている', () => PUBLISHED_TOOLS)
+    const outputs = whenStepSync('全ツールの出力スキーマを集める', () => PUBLISHED_TOOLS.flatMap(tool => tool.config.outputSchema === undefined ? [] : [tool.config.outputSchema]))
     const errors = whenStepSync('それぞれの出力スキーマから共通の項目を加えたスキーマを作る', () => outputs.flatMap((output) => {
       try {
         toolOutputSchema(output)
@@ -157,7 +157,7 @@ describe('toolOutputSchema', () => {
     }))
 
     thenStepSync('すべてのツールに出力スキーマがあり、例外が発生しない', () => {
-      expect(outputs).toHaveLength(allTools().length)
+      expect(outputs).toHaveLength(PUBLISHED_TOOLS.length)
       expect(errors).toStrictEqual([])
     })
   })

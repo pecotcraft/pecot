@@ -27,6 +27,15 @@ data はツールごとの項目で、structuredContent の最上位にそのま
 */
 export type ToolResult = SucceededToolResult | FailedToolResult
 
+/**
+content に resource_link で載せる、関連するリソース
+*/
+export interface ResourceLink {
+  readonly uri: string
+  readonly name: string
+  readonly mimeType: string
+}
+
 export interface SucceededToolResult {
   readonly ok: true
   readonly kind?: never
@@ -35,6 +44,7 @@ export interface SucceededToolResult {
   content の 1 つ目の text に入る文。空なら JSON の text だけを返す。
   */
   readonly message: string
+  readonly links?: readonly ResourceLink[]
 }
 
 export interface FailedToolResult {
@@ -51,7 +61,7 @@ export interface FailedToolResult {
 }
 
 /**
-content は文の text と、structuredContent と 1 字も違わない JSON の text (MCP の仕様の SHOULD)。
+content は文の text と、structuredContent と 1 字も違わない JSON の text (MCP の仕様の SHOULD)。links があれば、その後に並べる。
 */
 export function toCallToolResult(result: Readonly<ToolResult>): CallToolResult {
   const structuredContent = result.ok
@@ -59,10 +69,12 @@ export function toCallToolResult(result: Readonly<ToolResult>): CallToolResult {
     : { ...result.data, kind: result.kind, detail: result.detail }
   const text = result.ok ? result.message : result.detail
   const sentence: CallToolResult['content'] = text === '' ? [] : [{ type: 'text', text }]
+  const links: CallToolResult['content'] = result.ok ? (result.links ?? []).map(link => ({ type: 'resource_link', ...link })) : []
   return {
     content: [
       ...sentence,
       { type: 'text', text: JSON.stringify(structuredContent) },
+      ...links,
     ],
     structuredContent,
     // exactOptionalPropertyTypes 下で「成功時は isError キー自体を持たない」を表現する。

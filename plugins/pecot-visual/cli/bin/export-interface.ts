@@ -12,6 +12,7 @@ import { diffGenerated, formatStale } from '../../../../libs/docs-site/src/domai
 import { generatedFileSchema } from '../../../../libs/docs-site/src/domain/schema.js'
 import type { GeneratedFile, Names } from '../../../../libs/docs-site/src/domain/schema.js'
 import { compareText } from '../../../../libs/docs-site/src/domain/utility.js'
+import { loadBundledSkills } from '../src/infra/skills/catalog.js'
 import { createMcpServer } from '../src/mcp/server.js'
 import { allTools } from '../src/mcp/tools/index.js'
 import { TOOL_NAME_SEPARATOR, TOOL_SUBJECTS, TOOL_VERBS } from '../src/mcp/tool-names.js'
@@ -19,6 +20,8 @@ import type { ToolNameWord } from '../src/mcp/tool-names.js'
 
 export const GENERATED_PATH = 'plugins/pecot-visual/interface/generated.json'
 const WRITE_COMMAND = 'pnpm --dir plugins/pecot-visual/cli exec tsx bin/export-interface.ts --write'
+// 定義書の説明は英語だけにする。SKILL.md の description は日本語を含み、スキルの修正のたびに変わるので、固定の文に置き換える。
+const SKILL_DESCRIPTION = '<description in its SKILL.md>'
 const USAGE = 'usage: export-interface (--check | --write)'
 // 接続の数行と版は src/mcp/tests/_client.ts と同値（テスト補助は import しない）。
 const MODERN_PROTOCOL_VERSION = '2026-07-28'
@@ -34,8 +37,10 @@ export function repositoryRoot(): string {
 
 // 世代は legacy（2025-11-25）が既定。modern はテストが同じ結果になることを確かめるために使う。
 export async function listTools(era: 'legacy' | 'modern' = 'legacy'): Promise<readonly Tool[]> {
+  const { skills } = await loadBundledSkills()
+  const documented = skills.map(skill => ({ ...skill, description: SKILL_DESCRIPTION }))
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const handle = serveStdio(() => createMcpServer(allTools()), { transport: serverTransport })
+  const handle = serveStdio(() => createMcpServer(allTools(documented)), { transport: serverTransport })
   const client = new Client(
     { name: 'export-interface', version: '0.0.0' },
     era === 'modern' ? { versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } } } : {},

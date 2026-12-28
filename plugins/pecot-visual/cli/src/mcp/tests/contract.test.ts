@@ -9,11 +9,10 @@ import { describe, it, expect, afterAll, afterEach, beforeAll, beforeEach, vi } 
 import { z } from 'zod'
 
 import type { Tool } from '@modelcontextprotocol/server'
-import { allTools } from '../tools/index.js'
 import { attachJson } from '../../../tests/_helpers/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
-import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
+import { closeMcp, connectMcp, PUBLISHED_TOOLS, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../domain/_shared/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
@@ -240,6 +239,18 @@ const TOOL_CONTRACTS: readonly ToolContract[] = [
     idempotent: true,
     openWorld: false,
   },
+  {
+    name: 'skill_read',
+    parameters: { uri: 'string' },
+    required: ['uri'],
+    pathParameters: [],
+    enums: {},
+    defaults: {},
+    readOnly: true,
+    destructive: false,
+    idempotent: undefined,
+    openWorld: false,
+  },
 ]
 
 /**
@@ -310,6 +321,7 @@ const FAST_FAILURES: readonly { readonly name: string, readonly arguments: Reado
     arguments: { input_path: path.join(MISSING_DIRECTORY, 'diagram.drawio'), icons_dir: MISSING_DIRECTORY },
   },
   { name: 'evidence_create', arguments: { input_path: path.join(MISSING_DIRECTORY, 'spec.json') } },
+  { name: 'skill_read', arguments: { uri: 'skill://no-such-skill/SKILL.md' } },
 ]
 
 /**
@@ -403,7 +415,7 @@ describe('MCP ツール (tools/list)', () => {
     // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / Slidev のプロジェクトでない) まで進ませるため。
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った tmp 配下の固定名
     mkdirSync(convertedPath, { recursive: true })
-    connected = await connectMcp(allTools())
+    connected = await connectMcp(PUBLISHED_TOOLS)
     const result = await connected.client.listTools()
     listedResult = result
     listed = result.tools
@@ -440,12 +452,12 @@ describe('MCP ツール (tools/list)', () => {
     return found
   }
 
-  it('表どおりの 11 件と、フックが呼ぶ 3 件のツールを公開する', async () => {
-    await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。期待する表に定めた 11 件と、フックが呼ぶ 3 件のツールが過不足なく公開されることを確認します。')
+  it('表のツールと、フックが呼ぶツールを公開する', async () => {
+    await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。公開されるツールの名前が、期待する表と、フックから呼ばれるツールの一覧に一致することを確認します。')
     givenStepSync('MCP サーバが接続済みで、tools/list の結果がある', () => listed)
     const all = whenStepSync('tools/list の全体を取り出す', () => allListed())
 
-    thenStepSync('ツールの件数と名前が、表の 11 件とフックが呼ぶ 3 件に一致する', () => {
+    thenStepSync('ツールの件数と名前が、表のツールとフックが呼ぶツールに一致する', () => {
       expect(all).toHaveLength(TOOL_CONTRACTS.length + HOOK_TOOL_NAMES.length)
       expect(sorted(all.map(tool => tool.name))).toEqual(sorted([...TOOL_CONTRACTS.map(contract => contract.name), ...HOOK_TOOL_NAMES]))
     })

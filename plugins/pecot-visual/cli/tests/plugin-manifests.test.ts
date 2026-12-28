@@ -65,11 +65,11 @@ describe('MCP のサーバの起動', () => {
   const pinned = `${PACKAGE_NAME}@${claudeManifest.version}`
 
   it('.mcp.json は npx で、plugin.json と同じ版の npm の package を起動する', async () => {
-    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動し、呼び出しの制限時間が 30 分であることを確認します。')
+    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動し、制限時間が 30 分で、スキルの提供を無効にすることを確認します。')
     const servers = givenStepSync('Claude Code 向けの .mcp.json のサーバの定義がある', () => claudeServers)
     const server = whenStepSync('MCP_SERVER_NAME のサーバの定義を取り出す', () => servers.get(MCP_SERVER_NAME))
-    thenStepSync('npx で、plugin.json と同じ版の package を起動し、制限時間が 30 分になる', () => {
-      expect(server).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], timeout: 1_800_000 })
+    thenStepSync('npx で、plugin.json と同じ版の package を起動し、制限時間が 30 分で、スキルの提供が無効になる', () => {
+      expect(server).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], env: { PECOTV_SKILLS: 'off' }, timeout: 1_800_000 })
     })
   })
 

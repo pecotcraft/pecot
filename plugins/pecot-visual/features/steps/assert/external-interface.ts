@@ -15,6 +15,7 @@ import type { Tool } from '@modelcontextprotocol/client'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
+import { loadBundledSkills } from '../../../cli/src/infra/skills/catalog.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
 import { toolRunning } from '../../../cli/tests/_helpers/in-process-server.js'
@@ -81,11 +82,12 @@ Then('どちらのクライアントも自分のバージョンで接続でき�
   assert.deepEqual(listingsOf(this).map(listing => listing.negotiated), [LEGACY_VERSION, MODERN_VERSION])
 })
 
-Then('どちらのクライアントにも pecot-visual のすべてのツールの同じ一覧が返る', function (this: AssertWorld) {
+Then('どちらのクライアントにも pecot-visual のすべてのツールの同じ一覧が返る', async function (this: AssertWorld) {
+  const { skills } = await loadBundledSkills()
   const [legacy, modern] = listingsOf(this).map(listing => listing.tools)
   assert.deepEqual(
     { names: new Set(legacy?.map(tool => tool.name)), same: isDeepStrictEqual(legacy, modern) },
-    { names: new Set(allTools().map(tool => tool.name)), same: true },
+    { names: new Set(allTools(skills).map(tool => tool.name)), same: true },
   )
 })
 
@@ -126,16 +128,36 @@ export async function startRawServer(world: AssertWorld, environment: Readonly<R
 }
 
 Given('クライアントが pecot-visual の MCP サーバに接続している', async function (this: AssertWorld) {
-  rawServers.set(this, await startRawServer(this))
+  const server = await startRawServer(this)
+  rawServers.set(this, server)
+  useToolLister(this, async request => await listRawTools(server, request))
 })
 
-const toolNames = new WeakMap<AssertWorld, readonly string[]>()
+type ListTools = (request: Readonly<Record<string, unknown>>) => Promise<readonly unknown[]>
 
-When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
-  const server = rawServers.get(this)
-  if (server === undefined) throw new Error('MCP サーバに接続する Given がありません')
+const toolListers = new WeakMap<AssertWorld, ListTools>()
+const listedTools = new WeakMap<AssertWorld, readonly Readonly<Record<string, unknown>>[]>()
+
+/**
+When の step が tools/list を呼び出す方法を、Given の step が決める
+*/
+export function useToolLister(world: AssertWorld, list: ListTools): void {
+  toolListers.set(world, list)
+}
+
+export function recordTools(world: AssertWorld, tools: readonly unknown[]): void {
+  listedTools.set(world, tools.filter(tool => isRecord(tool)))
+}
+
+export function listedToolsOf(world: AssertWorld): readonly Readonly<Record<string, unknown>>[] {
+  const tools = listedTools.get(world)
+  if (tools === undefined) throw new Error('先に When で tools/list を呼び出してください')
+  return tools
+}
+
+async function listRawTools(server: RawServer, request: Readonly<Record<string, unknown>>): Promise<readonly unknown[]> {
   const received = server.stdout().length
-  server.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, ...parseInput(block) })}\n`)
+  server.send({ id: 2, ...request })
   const deadline = performance.now() + EXIT_TIMEOUT_MS
   while (!server.stdout().slice(received).includes('\n')) {
     if (performance.now() > deadline) throw new Error(`tools/list の応答がありません: ${server.stderr()}`)
@@ -144,12 +166,18 @@ When(/^クライアントが `tools\/list` を呼び出す$/, async function (th
   const response = parseInput(server.stdout().slice(received))
   const tools = isRecord(response['result']) ? response['result']['tools'] : undefined
   if (!Array.isArray(tools) || tools.length === 0) throw new Error(`ツールの一覧がありません: ${JSON.stringify(response)}`)
-  toolNames.set(this, tools.map(tool => (isRecord(tool) ? String(tool['name']) : '')))
+  return tools.map((tool: unknown) => tool)
+}
+
+When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
+  const list = toolListers.get(this)
+  if (list === undefined) throw new Error('MCP サーバに接続する Given がありません')
+  recordTools(this, await list(parseInput(block)))
 })
 
-Then('ツールの一覧に `{word}` が含まれない', function (this: AssertWorld, name: string) {
-  const names = toolNames.get(this) ?? []
-  assert.deepEqual({ listed: names.length > 0, included: names.includes(name) }, { listed: true, included: false })
+Then(/^ツールの一覧に(?: `([^`]+)` が含まれない|、`([^`]+)` が無い)$/, function (this: AssertWorld, excluded: string | null, missing: string | null) {
+  const names = listedToolsOf(this).map(tool => tool['name'])
+  assert.deepEqual({ listed: names.length > 0, included: names.includes(excluded ?? missing) }, { listed: true, included: false })
 })
 
 When('クライアントが接続を閉じる', async function (this: AssertWorld, _block: string) {

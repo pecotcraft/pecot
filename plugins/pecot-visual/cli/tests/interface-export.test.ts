@@ -90,14 +90,14 @@ describe('generated.json の書き出し', () => {
   })
 
   it('names の区切りは _ の 2 語で、すべてのツール名が語彙の語で構成される', async () => {
-    await explains('`names` の語彙のテストです。区切りが `_` で 2 語であり、1 語目が `drawio`・`evidence`・`slide`・`runtime` になり、すべてのツール名の各語が語彙に含まれることを確認します。')
+    await explains('`names` の語彙のテストです。区切りが `_` で 2 語であり、1 語目が `drawio`・`evidence`・`slide`・`runtime`・`skill`・`file` になり、すべてのツール名の各語が語彙に含まれることを確認します。')
     const toolNames = givenStepSync('tools/list のツール名がある', () => tools.map(tool => tool.name))
     const names = whenStepSync('語彙の names を読む', () => exportNames())
     thenStepSync('区切りが _ で、位置が 2 つになる', () => {
       expect({ separator: names.separator, rest: names.rest, count: names.positions.length }).toEqual({ separator: '_', rest: false, count: 2 })
     })
-    thenStepSync('先頭の位置の語が drawio・evidence・slide・runtime・file になる', () => {
-      expect(names.positions[0]?.map(item => item.word)).toEqual(['drawio', 'evidence', 'slide', 'runtime', 'file'])
+    thenStepSync('先頭の位置の語が drawio・evidence・slide・runtime・skill・file になる', () => {
+      expect(names.positions[0]?.map(item => item.word)).toEqual(['drawio', 'evidence', 'slide', 'runtime', 'skill', 'file'])
     })
     thenStepSync('すべてのツール名の各語が語彙に含まれる', () => {
       const words = names.positions.map(position => new Set(position.map(item => item.word)))
