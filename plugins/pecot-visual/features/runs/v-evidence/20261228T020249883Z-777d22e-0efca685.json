@@ -3,9 +3,9 @@
   "feature": "plugins/pecot-visual/features/v-evidence.feature",
   "scenario": "画像の場所だけを記載して依頼すると、決定のカードを表示せずに xlsx を作成して報告する",
   "kind": "eval",
-  "result": "failed",
-  "commit": "c854fc6ccdc76bc71f418e87666708c78d6138ae",
-  "executed_at": "2026-12-28T00:55:28.880Z",
+  "result": "passed",
+  "commit": "777d22e0c0191eb7d73b41d6961b35fe1fdd7808",
+  "executed_at": "2026-12-28T02:02:49.883Z",
   "read_files": {
     "known": true,
     "files": [
@@ -267,7 +267,7 @@
       },
       {
         "path": "nx.json",
-        "blob": "aa711720d1cda37bf1fb2b59e4c8880424720905"
+        "blob": "e64c4bc7e1cb715bb615ace4b61427f713548174"
       },
       {
         "path": "plugins/pecot-visual/.claude-plugin/plugin.json",
@@ -695,7 +695,7 @@
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/skills/catalog.ts",
-        "blob": "cf52ddfb97daa7e159b4ce38f149a9675cdfa6a6"
+        "blob": "88dd5048bac37cdee9f98b14c7f8f2e8c7353182"
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/slidev-project/eslint-runner.ts",
@@ -1211,7 +1211,7 @@
       },
       {
         "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-        "blob": "a269457d505a44e5b290dfc72f60081ff19f9b4d"
+        "blob": "091b8eacb2a4630608243ea1390c287f7da8384a"
       },
       {
         "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
@@ -1225,8 +1225,8 @@
   },
   "eval": {
     "runs": 3,
-    "pass_rate": 0.9333333333333332,
+    "pass_rate": 1,
     "threshold": 1,
-    "previous_pass_rate": 1
+    "previous_pass_rate": 0.9333333333333332
   }
 }
