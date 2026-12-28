@@ -58,7 +58,7 @@ Then(/^結果の `shapes` の先頭の `title` が `([^`]+)` になる$/, functi
 })
 
 Then(/^先頭の `(width|height)` が (\d+) になる$/, function (this: AssertWorld, side: string, length: string) {
-  assert.equal(firstShapeOf(this)[side], Number(length))
+  assert.equal(Reflect.get(firstShapeOf(this), side), Number(length))
 })
 
 Then(/^先頭の `style` に、`([^`]+)` がある$/, function (this: AssertWorld, declaration: string) {
