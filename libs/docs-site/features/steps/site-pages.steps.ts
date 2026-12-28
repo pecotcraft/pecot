@@ -246,8 +246,8 @@ Then(literal('本文の一覧に、「インタフェース定義」「ファイ
   assertNotLinked(this, ['インタフェース定義', 'ファイル形式', '開発ツール'])
 })
 
-Then(literal('本文に、「共通仕様」「コネクター」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'コネクター'])
+Then(literal('本文に、「共通仕様」「コネクタ」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'コネクタ'])
 })
 
 Then(literal('本文に、「ツール一覧」へのリンクは無い'), function (this: RequirementsWorld) {
@@ -266,8 +266,8 @@ Then(literal('本文に、「リソース」へのリンクは無い'), function
   assertNotLinked(this, ['リソース'])
 })
 
-Then(literal('本文に、「共通仕様」「コネクター」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'コネクター', 'ファイル形式'])
+Then(literal('本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'コネクタ', 'ファイル形式'])
 })
 
 Then(literal('本文に、EvidenceSpec のページへのリンクがある'), function (this: RequirementsWorld) {

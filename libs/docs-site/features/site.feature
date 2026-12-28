@@ -478,28 +478,28 @@ Feature: ドキュメントサイト
   Rule: プラグインのページは、そのプラグインが提供するものを、種類ごとのページに表示する
 
     @system-integration
-    Scenario: pecot-tools のページに、共通仕様・コネクターへのリンクを表示する
+    Scenario: pecot-tools のページに、共通仕様・コネクタへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-tools のページを開く
         """
         reference/tools/pecot-tools.html
         """
-      Then 本文に、「共通仕様」「コネクター」へのリンクがある
+      Then 本文に、「共通仕様」「コネクタ」へのリンクがある
       And 本文に、「ツール一覧」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-workflow の「コネクター」のページに、ツール・リソースへのリンクを表示する
+    Scenario: pecot-workflow の「コネクタ」のページに、ツール・リソースへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-workflow の「コネクター」のページを開く
+      When 利用者が、pecot-workflow の「コネクタ」のページを開く
         """
         reference/tools/pecot-workflow-mcp.html
         """
       Then 本文に、「ツール」「リソース」へのリンクがある
 
     @system-integration
-    Scenario: pecot-tools の「コネクター」のページに、リソースへのリンクを表示しない
+    Scenario: pecot-tools の「コネクタ」のページに、リソースへのリンクを表示しない
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-tools の「コネクター」のページを開く
+      When 利用者が、pecot-tools の「コネクタ」のページを開く
         """
         reference/tools/pecot-tools-mcp.html
         """
@@ -507,13 +507,13 @@ Feature: ドキュメントサイト
       And 本文に、「リソース」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-visual のページに、共通仕様・コネクター・ファイル形式へのリンクを表示する
+    Scenario: pecot-visual のページに、共通仕様・コネクタ・ファイル形式へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-visual のページを開く
         """
         reference/tools/pecot-visual.html
         """
-      Then 本文に、「共通仕様」「コネクター」「ファイル形式」へのリンクがある
+      Then 本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある
 
     @system-integration
     Scenario: pecot-visual の「ファイル形式」のページに、EvidenceSpec のページへのリンクを表示する
