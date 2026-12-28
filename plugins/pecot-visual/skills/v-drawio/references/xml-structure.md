@@ -22,3 +22,4 @@ Step 2 で、`.drawio` の XML を書く前に読む。
 - XML は圧縮せずに書く
 - エッジ（edge）には `<mxGeometry relative="1" as="geometry"/>` を含める。省略すると、VS Code の拡張機能で図が表示されない
 - `value` 属性には、HTML の実体参照（`&lt;font&gt;` など）を含めてよい
+- 日本語か改行のあるラベルの図形には、`style` に `whiteSpace=wrap` を設定する。設定しないと、ラベルが図形の幅で折り返されない

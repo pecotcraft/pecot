@@ -93,7 +93,9 @@ export async function capturePng(xmlString: string, outputPath: string, fonts: r
   await writeFile(outputPath, embedXmlChunk(rendered, xmlString))
 }
 
-const VIEWER_SCRIPT_URL = 'https://viewer.diagrams.net/js/viewer-static.min.js'
+const VIEWER_ORIGIN = 'https://viewer.diagrams.net'
+const VIEWER_SCRIPT_URL = `${VIEWER_ORIGIN}/js/viewer-static.min.js`
+const IMAGE_TIMEOUT_MS = 15_000
 
 /**
 viewer で `xmlString` を描き、図の範囲を撮った PNG のバイト列を返す。
@@ -111,12 +113,13 @@ async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>
       { waitUntil: 'load', timeout: EXPORT_TIMEOUT_MS },
     )
     await page.evaluate(preloadFonts, [...fonts.preload])
-    await page.evaluate(mountViewerConfig, xmlString)
+    await page.evaluate(mountViewerConfig, { xml: xmlString, baseUrl: VIEWER_ORIGIN })
     await page.addScriptTag({ url: VIEWER_SCRIPT_URL })
     await page.evaluate(processViewerElements)
     const diagram = page.locator('#d svg').first()
     await diagram.waitFor({ state: 'visible', timeout: EXPORT_TIMEOUT_MS })
     await page.evaluate(waitFontsReady)
+    await page.evaluate(waitImagesReady, IMAGE_TIMEOUT_MS)
     return await diagram.screenshot({ timeout: EXPORT_TIMEOUT_MS })
   }
   finally {
@@ -136,7 +139,14 @@ async function preloadFonts(fonts: readonly string[]): Promise<void> {
   }))
 }
 
-function mountViewerConfig(xml: string): void {
+interface ViewerSetup {
+  readonly xml: string
+  readonly baseUrl: string
+}
+
+function mountViewerConfig({ xml, baseUrl }: ViewerSetup): void {
+  // viewer は、図形の画像（img/lib/azure2/ など）を DRAWIO_BASE_URL から読む。既定は app.diagrams.net
+  Reflect.set(globalThis, 'DRAWIO_BASE_URL', baseUrl)
   const element = document.querySelector<HTMLElement>('#d')
   if (element === null) throw new Error('viewer element not mounted')
   element.dataset['mxgraph'] = JSON.stringify({
@@ -157,6 +167,24 @@ function processViewerElements(): void {
 
 async function waitFontsReady(): Promise<void> {
   await document.fonts.ready
+}
+
+// 読めない画像があっても、PNG 全体は落とさない
+async function waitImagesReady(timeoutMs: number): Promise<void> {
+  const loads = [...document.querySelectorAll<SVGImageElement>('#d svg image')].map(async (element) => {
+    const image = new Image()
+    image.src = element.href.baseVal
+    try {
+      await image.decode()
+    }
+    catch {
+      // 読み込みに失敗した画像は待たない
+    }
+  })
+  const timeout = new Promise<void>((resolve) => {
+    setTimeout(resolve, timeoutMs)
+  })
+  await Promise.race([Promise.all(loads), timeout])
 }
 
 /**
