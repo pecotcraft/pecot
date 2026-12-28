@@ -3,7 +3,7 @@
 リファレンス
 ============
 
-プラグインと、pecot-actions の仕様と要件です。
+各プラグインと pecot-actions の使い方と要件を掲載しています。
 
 .. toctree::
    :maxdepth: 1

@@ -3,6 +3,8 @@
 action
 ======
 
+ワークフローの step から呼び出す action です。
+
 .. iface-index:: pecot-actions
 
 .. toctree::

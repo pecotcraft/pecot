@@ -3,7 +3,9 @@
 共通仕様
 ========
 
-pecot-actions は、ワークフローの step が ``uses:`` で呼ぶ `JavaScript action <https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-javascript-action>`__ です。``pecotcraft/pecot/actions/<処理>`` を、commit の SHA で固定して呼びます。``workflow_install`` が置くワークフローは、SHA の後ろのコメントに版のタグ ``pecot-actions/v<版>`` を書きます。AI と無関係に動き、MCP のツールとしては呼べません。
+pecot-actions のすべての action に共通する入力・使用例・出力と、pecot-actions 全体の要件を掲載しています。
+
+action は、AI を使用しない `JavaScript action <https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-javascript-action>`__ です。ワークフローの step の ``uses:`` に、``pecotcraft/pecot/actions/<処理>`` を commit の SHA で固定して記載します。
 
 入力
 ----

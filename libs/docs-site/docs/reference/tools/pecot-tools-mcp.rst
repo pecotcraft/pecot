@@ -3,7 +3,7 @@
 コネクター
 ==========
 
-pecot-tools のコネクターが提供する、ツールの仕様です。
+pecot-tools が Claude Code に追加するツールです。AWS のリソースとログの調査に使用します。
 
 - :doc:`ツール <pecot-tools-tools>`
 
