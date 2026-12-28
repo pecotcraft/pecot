@@ -169,3 +169,15 @@ p.iface-tool-name {
   margin-top: -0.5rem;
   color: hsl(var(--muted-foreground));
 }
+
+/* 要件の番号は、数字の幅をそろえて、どの表でも同じ長さにする。 */
+#content table.iface-requirements td:first-child {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 結果の無い要件に requirements.js が入れる文言。要件の文の下に、小さく置く。 */
+#content [data-requirement-result] {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875em;
+}

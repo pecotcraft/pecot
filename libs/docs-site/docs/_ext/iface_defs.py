@@ -605,13 +605,23 @@ def load_requirements(path: Path) -> list[Requirement]:
     ]
 
 
-def requirement_cell(docname: str, url: str, requirement_id: str) -> str:
-    """「テスト」の列の HTML。requirements.js が、結果の無い要件の data-requirement-result に文言を入れる。"""
+def requirement_number(requirement_id: str) -> str:
+    """要件の ID の末尾の番号。表は Feature ごとに分かれるので、番号だけで行を区別できる。"""
+    return requirement_id.rsplit("-", 1)[1]
+
+
+def requirement_link(docname: str, url: str, requirement_id: str) -> str:
+    """ID の列の HTML。番号から、テストレポートのその要件のテストへリンクする。"""
     up = "../" * docname.count("/")
-    counts = up + url.rsplit("/", 1)[0] + "/requirements.json"
+    number = requirement_number(requirement_id)
+    return f'<p><a href="{up}{url}?tags=%40{requirement_id}" title="テストの結果を見る">{number}</a></p>'
+
+
+def requirement_result(docname: str, url: str, requirement_id: str) -> str:
+    """要件の文の下の HTML。requirements.js が、結果の無い要件の data-requirement-result に文言を入れる。"""
+    counts = "../" * docname.count("/") + url.rsplit("/", 1)[0] + "/requirements.json"
     return (
         f'<span data-requirement-id="{requirement_id}" data-requirements-url="{counts}">'
-        f'<a href="{up}{url}?tags=%40{requirement_id}">テスト</a> '
         "<span data-requirement-result></span></span>"
     )
 
@@ -798,13 +808,16 @@ class IfaceDefs(_Base):
             "",
             "   * - ID",
             "     - 要件",
-            *(["     - テスト"] if report else []),
         ]
         for r in rows:
-            lines += [f"   * - {_lit(r.id)}", f"     - {_esc(r.rule)}"]
-            if report:
-                cell = requirement_cell(self.env.docname, report, r.id)
-                lines += ["     - .. raw:: html", "", f"          {cell}", ""]
+            if not report:
+                lines += [f"   * - {requirement_number(r.id)}", f"     - {_esc(r.rule)}"]
+                continue
+            link = requirement_link(self.env.docname, report, r.id)
+            result = requirement_result(self.env.docname, report, r.id)
+            lines += ["   * - .. raw:: html", "", f"          {link}", ""]
+            lines += [f"     - {_esc(r.rule)}", "", "       .. raw:: html", ""]
+            lines += [f"          {result}", ""]
         return [*lines, ""]
 
     def _anchored_nodes(
