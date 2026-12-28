@@ -25,7 +25,7 @@
 
 ## R2. スキルのファイルの読み込み
 
-- **Decision**: 公式の SDK `@modelcontextprotocol/server` 2.4.0 の `ext/skills/node` にある `nodeSkillFiles` と `SkillCatalog` を使用する。`skill_read` と Skills Extension の両方の配信に、同じカタログを使用する
+- **Decision**: 公式の SDK `@modelcontextprotocol/server` 2.6.0 の `ext/skills/node` にある `nodeSkillFiles` と `SkillCatalog` を使用する。`skill_read` と Skills Extension の両方の配信に、同じカタログを使用する
 - **Rationale**: `skills/` をそのまま読み込めることを確認した。3 つのスキル（11・2・5 ファイル、合計約 192 KB）が警告なしで読み込まれた。スキルの検証と、ディレクトリの外を指すパスの拒否は SDK が実行する（憲章 VIII）
 - **Alternatives considered**: ディレクトリの走査と frontmatter の解析を自作する案。SDK と同じ処理を 2 つ保守することになるため採らない
 
@@ -92,13 +92,14 @@
 
 ## R9. Skills Extension での配信
 
-- **Decision**: SDK のカタログの `attach(server)` を、接続の前に呼び出す。R1 の Resources と、`skills/list`・`skills/get` に、SDK が応答する。どちらも Phase 1 で追加する
-- **Rationale**: `attach` は Resources と Skills Extension を同時に登録するので、フェーズを分けると、SDK の処理の一部だけを自作することになる（憲章 VIII）。標準入出力で接続し、次のことを確認した
+- **Decision**: SDK のカタログを、`McpServer` の `extensions` に指定する。R1 の Resources と、`skills/list`・`skills/get` に、SDK が応答する。どちらも Phase 1 で追加する
+- **Rationale**: カタログは Resources と Skills Extension を同時に登録するので、フェーズを分けると、SDK の処理の一部だけを自作することになる（憲章 VIII）。標準入出力で接続し、次のことを確認した
   - `resources/list` が、3 つのスキルの `SKILL.md` を返す
   - `resources/templates/list` が、`skill://{+path}` を返す
   - `resources/read` が、`references/` の下の Markdown と `.drawio` の内容をテキストで返す
   - 存在しない URI には、仕様のとおりエラーコード `-32602` を返す
-- **注意点**: `attach` は `@experimental` で、SDK のマイナーバージョンで変わることがある。SDK の更新の PR では、システムテストで検出する
+- **注意点**: `extensions` は試験的な機能で、SDK のマイナーバージョンで変わることがある。SDK の更新の PR では、シナリオのテストで検出する
+- **Alternatives considered**: `attach(server)` を接続の前に呼び出す案。SDK の 2.6.0 が非推奨にし、`extensions` を後継の方法にしたため採らない
 
 ## R10. 確認の方法
 

@@ -28,7 +28,7 @@ Phase 1 だけで、サブエージェントとフックに依存しない v-evi
 
 **Language/Version**: TypeScript（Node.js）。バージョンは既存の `cli/package.json` のとおり
 
-**Primary Dependencies**: `@modelcontextprotocol/server` 2.4.0（`ext/skills/node` を含む）、zod 4。新しい依存は無い
+**Primary Dependencies**: `@modelcontextprotocol/server` 2.6.0（`ext/skills/node` を含む）、zod 4。新しい依存は無い
 
 **Storage**: なし。スキルのファイルを起動時に、図形の一覧を最初の検索のときに読み込む
 
@@ -118,7 +118,7 @@ plugins/pecot-visual/
 │   │       ├── tools/evidence.ts             # 出力先のディレクトリを作成する（Phase 3）
 │   │       ├── tools/index.ts                # 追加するツールを登録する
 │   │       ├── tool-names.ts                 # skill・read・search を追加する
-│   │       ├── server.ts                     # カタログを attach する（Phase 1）
+│   │       ├── server.ts                     # カタログを McpServer の extensions に指定する（Phase 1）
 │   │       └── serve.ts                      # 起動時にカタログを読み込む（Phase 1）
 │   └── bin/
 │       ├── generate-drawio-shapes.ts         # 新規。図形の一覧を作成する（Phase 2）
