@@ -379,9 +379,9 @@ Resources:
           Ref: ExpiredCredentialsLogGroup
       Environment:
         Variables:
-          PARAMETER_NAME:
+          PECOT_CI_AWS_READER_PARAMETER_NAME:
             Ref: ExpiredCredentialsParameterName
-          SUBJECT_ROLE_ARN:
+          PECOT_CI_AWS_READER_SUBJECT_ROLE_ARN:
             Fn::GetAtt: [ExpiredCredentialsSubjectRole, Arn]
       Code:
         ZipFile: |
@@ -391,7 +391,7 @@ Resources:
 
           import boto3
 
-          NAME = os.environ["PARAMETER_NAME"]
+          NAME = os.environ["PECOT_CI_AWS_READER_PARAMETER_NAME"]
           ssm = boto3.client("ssm")
           sts = boto3.client("sts")
 
@@ -415,7 +415,7 @@ Resources:
                       Name=NAME, ParameterVersion=expired_version, Labels=["expired"]
                   )
               credentials = sts.assume_role(
-                  RoleArn=os.environ["SUBJECT_ROLE_ARN"],
+                  RoleArn=os.environ["PECOT_CI_AWS_READER_SUBJECT_ROLE_ARN"],
                   RoleSessionName="expired-credentials",
                   DurationSeconds=900,
               )["Credentials"]
