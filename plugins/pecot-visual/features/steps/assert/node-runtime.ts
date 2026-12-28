@@ -35,6 +35,10 @@ export function launchOf(world: AssertWorld): Launch {
   return launch
 }
 
+export function recordLaunch(world: AssertWorld, launch: Launch): void {
+  launches.set(world, launch)
+}
+
 /**
 最小バージョンの 1 つ前のバージョン。パッチが 0 のときは、1 つ前のマイナーバージョンにする
 */
@@ -55,7 +59,7 @@ export function minimumLines(): string[] {
 }
 
 Given(/^利用者の環境の Node\.js が、(\d+) 系の最小バージョンの 1 つ前のバージョンになっている$/, function (this: AssertWorld, major: number) {
-  launches.set(this, { version: versionBefore(major), exitCode: undefined, stderr: '' })
+  recordLaunch(this, { version: versionBefore(major), exitCode: undefined, stderr: '' })
 })
 
 When('Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する', function (this: AssertWorld, _command: string) {

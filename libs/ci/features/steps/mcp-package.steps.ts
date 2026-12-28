@@ -14,7 +14,7 @@ import { failureLog, assetPath, createRepository, git, isRecord, pluginVersion, 
 import type { Plugin } from './mcp-release-repository.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
-const LIST_REQUEST_ID = 2
+const SKILLS_DIRECTORY = 'plugins/pecot-visual/skills/'
 const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
 
 // 配列の要素ごとに、keys のキーをたどって、文字列を集める
@@ -29,8 +29,10 @@ function stringsOf(list: unknown, keys: readonly string[]): readonly string[] {
   return names
 }
 
-// MCP サーバを起動し、initialize の後に tools/list を呼び出して、ツールの名前を返す
-async function listTools(command: string, cwd: string): Promise<readonly string[]> {
+type Request = Readonly<{ method: string, params: Readonly<Record<string, unknown>> }>
+
+// MCP サーバを起動し、initialize の後に requests を呼び出して、結果を requests の順に返す
+async function callServer(command: string, cwd: string, requests: readonly Request[]): Promise<readonly unknown[]> {
   const child = spawn(command, [], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
   const errorChunks: string[] = []
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
@@ -40,27 +42,33 @@ async function listTools(command: string, cwd: string): Promise<readonly string[
   const timer = setTimeout(() => {
     child.kill('SIGKILL')
   }, RESPONSE_TIMEOUT_MS)
-  const requests = [
-    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'ci-features', version: '0' } } },
+  const messages = [
+    { jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'ci-features', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
-    { jsonrpc: '2.0', id: LIST_REQUEST_ID, method: 'tools/list', params: {} },
+    ...requests.map((request, id) => ({ jsonrpc: '2.0', id, ...request })),
   ]
-  for (const request of requests) child.stdin.write(`${JSON.stringify(request)}\n`)
+  for (const message of messages) child.stdin.write(`${JSON.stringify(message)}\n`)
   const lines = createInterface({ input: child.stdout })
+  const results = new Map<number, unknown>()
   try {
     for await (const line of lines) {
       if (line.trim() === '') continue
       const message: unknown = JSON.parse(line)
-      if (!isRecord(message) || message['id'] !== LIST_REQUEST_ID) continue
-      const result = message['result']
-      return stringsOf(isRecord(result) ? result['tools'] : undefined, ['name'])
+      if (!isRecord(message) || typeof message['id'] !== 'number') continue
+      results.set(message['id'], message['result'])
+      if (results.size === requests.length) return requests.map((_request, id) => results.get(id))
     }
-    throw new Error(`tools/list の応答が無い: ${errorChunks.join('')}`)
+    throw new Error(`MCP サーバの応答が無い: ${errorChunks.join('')}`)
   }
   finally {
     clearTimeout(timer)
     child.kill('SIGKILL')
   }
+}
+
+async function listTools(command: string, cwd: string): Promise<readonly string[]> {
+  const [result] = await callServer(command, cwd, [{ method: 'tools/list', params: {} }])
+  return stringsOf(isRecord(result) ? result['tools'] : undefined, ['name'])
 }
 
 function tarballName(world: World, plugin: string): string {
@@ -171,6 +179,28 @@ Then(new RegExp(`^${PLUGIN} のインタフェース定義書と同じ名前の�
   assert.ok(expected.length > 0)
   assert.deepEqual(new Set(stateOf(this).toolNames), new Set(expected))
   assert.equal(stateOf(this).toolNames.length, expected.length)
+})
+
+// npm パッケージを作成した commit のスキルのファイルの、URI と内容
+function committedSkills(world: World): ReadonlyMap<string, unknown> {
+  const commit = `pecot-visual-v${pluginVersion(world, 'pecot-visual')}`
+  const files = git(world, 'ls-tree', '-r', '-z', '--name-only', commit, '--', SKILLS_DIRECTORY).split('\0').filter(file => file !== '')
+  return new Map(files.map(file => [`skill://${file.slice(SKILLS_DIRECTORY.length)}`, git(world, 'show', `${commit}:${file}`)]))
+}
+
+const readSkills = new WeakMap<World, ReadonlyMap<string, unknown>>()
+
+When(/^クライアントが `node_modules\/\.bin\/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources\/read` で読み出す$/, async function (this: World, commandLine: string) {
+  const { installDirectory } = stateOf(this)
+  const uris = committedSkills(this).keys().toArray()
+  const results = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
+  readSkills.set(this, new Map(results.map((result, index) => [uris.at(index) ?? '', stringsOf(isRecord(result) ? result['contents'] : undefined, ['text'])[0]])))
+})
+
+Then(/^どのファイルの内容も、npm パッケージを作成した commit の `plugins\/pecot-visual\/skills\/` のファイルと一致する$/, function (this: World) {
+  const committed = committedSkills(this)
+  assert.ok(committed.size > 0)
+  assert.deepEqual(readSkills.get(this), committed)
 })
 
 Then('インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる', function (this: World) {

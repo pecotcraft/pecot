@@ -146,3 +146,15 @@ Feature: 情報システム稼働環境
         """
       Then 標準エラー出力に、Setup script が yomiyasu を取得できなかったことが出力される
       And Setup script が、取得の開始から 70 秒以内に終了コード 0 で終了する
+
+  @req-ci-runtime-environment-008
+  Rule: pecot-visual の npm パッケージは、バージョンが一致するプラグインのスキルを提供する
+
+    @system-integration
+    Scenario: npm パッケージだけをインストールしたディレクトリで起動すると、同じ commit のスキルを返す
+      Given リリースの処理で作成した pecot-visual の npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources/read` で読み出す
+        """
+        node_modules/.bin/pecot-visual-mcp
+        """
+      Then どのファイルの内容も、npm パッケージを作成した commit の `plugins/pecot-visual/skills/` のファイルと一致する

@@ -156,3 +156,61 @@ Feature: 外部インタフェース
         """
       Then `/work/talk` は作成されない
       And 取り消しの後、その呼び出しの進捗の通知は届かない
+
+  @req-pecot-visual-external-interface-007
+  Rule: pecot-visual の MCP サーバは、すべてのスキルのファイルを、MCP の Resources と Skills Extension で提供する
+
+    @component-integration
+    Scenario: Resources の一覧を取得すると、すべてのスキルの SKILL.md を返す
+      Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+      When クライアントが `resources/list` を呼び出す
+        """
+        {"method": "resources/list"}
+        """
+      Then 結果の `resources` に、すべてのスキルの `SKILL.md` の `uri`・`name`・`description`・`mimeType` がある
+
+    @component-integration
+    Scenario: Skills Extension でスキルの一覧を取得すると、すべてのスキルと、そのファイルの URI を返す
+      Given Skills Extension に対応したクライアントが、pecot-visual の MCP サーバだけを使用している
+      When クライアントが `skills/list` を呼び出す
+        """
+        {"method": "skills/list"}
+        """
+      Then 結果の `skills` に、すべてのスキルの `uri` と、`frontmatter` の `name`・`description` がある
+      And スキルごとの `resources` に、そのスキルのすべてのファイルの `uri` がある
+
+    @component-integration
+    Scenario: スキルのファイルの URI を指定すると、そのファイルの内容を返す
+      Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+      When クライアントが、Skills Extension の一覧にあるすべての URI を `resources/read` で読み出す
+        """
+        {"method": "resources/read"}
+        """
+      Then どの URI の `text` も、`plugins/pecot-visual/skills/` の同じパスのファイルと一致する
+
+  @req-pecot-visual-external-interface-008
+  Rule: スキルの重複を防ぐため、プラグインを導入した環境では、pecot-visual の MCP サーバはスキルを提供しない
+
+    @system
+    Scenario: プラグインを導入した Claude Code では、MCP サーバがスキルを提供しない
+      Given 利用者が、Claude Code に pecot-visual のプラグインを導入している
+      And プラグインの `.mcp.json` が、環境変数 `PECOTV_SKILLS` に `off` を指定している
+      When Claude Code が、プラグインの `.mcp.json` の設定で pecot-visual の MCP サーバを起動し、接続する
+        """
+        {"method": "initialize"}
+        """
+      Then サーバの capability に、`resources` と Skills Extension が無い
+      And ツールの一覧に、`skill_read` が無い
+
+  @req-pecot-visual-external-interface-009
+  Rule: pecot-visual の MCP サーバは、スキルを読み込めないと、起動せずに理由を標準エラー出力に表示する
+
+    @system
+    Scenario: スキルのファイルが無いと、起動せずに理由を表示する
+      Given インストールされた pecot-visual の MCP サーバに、`skills/` のディレクトリが無い
+      When クライアントが MCP サーバを起動する
+        """
+        pecot-visual-mcp
+        """
+      Then MCP サーバが終了コード 1 で終了する
+      And 標準エラー出力に、`skills/` を読み込めなかった理由が表示される
