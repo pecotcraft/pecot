@@ -101,7 +101,7 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
 - 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
-- 要件の表の列は「ID」と「要件」にする。ID の列には、識別子の末尾の番号だけを表示する。番号のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
+- 要件の表の列は「ID」と「要件」にする。ID の列には、`req-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
 - 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
@@ -116,8 +116,8 @@ paths:
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
     - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
-  - MCP のツール・Action・ワークフローのページでは、表の前の文に、番号のリンクからテストの結果を確認できることを記載する
-  - レポートの URL が無い側（PR 版・手元）は、番号にリンクを付けず、リンクの説明と `data-requirements-url` を出さない
+  - MCP のツール・Action・ワークフローのページでは、表の前の文に、ID のリンクからテストの結果を確認できることを記載する
+  - レポートの URL が無い側（PR 版・手元）は、ID にリンクを付けず、リンクの説明と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の文の下に「テストの結果がありません」と表示する
 - 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ

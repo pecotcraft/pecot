@@ -605,16 +605,16 @@ def load_requirements(path: Path) -> list[Requirement]:
     ]
 
 
-def requirement_number(requirement_id: str) -> str:
-    """要件の ID の末尾の番号。表は Feature ごとに分かれるので、番号だけで行を区別できる。"""
-    return requirement_id.rsplit("-", 1)[1]
+def requirement_label(requirement_id: str) -> str:
+    """表に出す要件の ID。表は Feature ごとに分かれるので、ファイル名を省いても行を区別できる。"""
+    return "req-" + requirement_id.rsplit("-", 1)[1]
 
 
 def requirement_link(docname: str, url: str, requirement_id: str) -> str:
-    """ID の列の HTML。番号から、テストレポートのその要件のテストへリンクする。"""
+    """ID の列の HTML。ID から、テストレポートのその要件のテストへリンクする。"""
     up = "../" * docname.count("/")
-    number = requirement_number(requirement_id)
-    return f'<p><a href="{up}{url}?tags=%40{requirement_id}" title="テストの結果を見る">{number}</a></p>'
+    label = requirement_label(requirement_id)
+    return f'<p><a href="{up}{url}?tags=%40{requirement_id}" title="テストの結果を見る">{label}</a></p>'
 
 
 def requirement_result(docname: str, url: str, requirement_id: str) -> str:
@@ -814,7 +814,7 @@ class IfaceDefs(_Base):
         ]
         for r in rows:
             if not report:
-                lines += [f"   * - {requirement_number(r.id)}", f"     - {_esc(r.rule)}"]
+                lines += [f"   * - {requirement_label(r.id)}", f"     - {_esc(r.rule)}"]
                 continue
             link = requirement_link(self.env.docname, report, r.id)
             result = requirement_result(self.env.docname, report, r.id)
