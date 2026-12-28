@@ -211,7 +211,7 @@ _PY_ASSIGN = re.compile(
 _PKG_ASSIGN = re.compile(rf"(?:^|[;&|(\s])({_ENV_NAME})=")
 _PY_INTERFACE_ENV = re.compile(r"^[ \t]*#[ \t]*interface-env:(.*)$", re.MULTILINE)
 _JS_INTERFACE_ENV = re.compile(r"^[ \t]*(?://|/\*)[ \t]*interface-env:(.*)$", re.MULTILINE)
-# libs/interface-spec の isValidEnvironmentName と同じ形。
+# libs/docs-site の isValidEnvironmentName と同じ形。
 _INTERFACE_ENV_NAME = re.compile(r"[A-Za-z_]\w*|[A-Z0-9_]+\*[A-Z0-9_]+")
 
 _JS_SUFFIXES = {".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js"}
@@ -339,12 +339,14 @@ def _tracked_plugin_files() -> list[str]:
         text=True,
         check=True,
     ).stdout
-    # interface-spec の fixture のソースは検証にかけるデータで、どのテストスイートも実行しない。actions の dist は src をまとめた生成物。
+    # docs-site と living-docs の fixture のソースは検証にかけるデータで、どのテストスイートも実行しない。actions の dist は src をまとめた生成物。
     return [
         line
         for line in out.splitlines()
         if "/node_modules/" not in line
-        and not line.startswith("libs/interface-spec/tests/fixtures/")
+        and not line.startswith(
+            ("libs/docs-site/tests/fixtures/", "libs/living-docs/tests/fixtures/")
+        )
         and not re.match(r"actions/[^/]+/dist/", line)
     ]
 

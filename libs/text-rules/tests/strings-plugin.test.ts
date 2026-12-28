@@ -7,7 +7,7 @@ import { lintText } from '../src/lint-text.js'
 import { buildRules } from '../src/rules.js'
 import { at, lint, sentence } from './helpers/strings.js'
 import type { Hit } from './helpers/strings.js'
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../interface-spec/src/vitest/step.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const kernel = new TextlintKernel()

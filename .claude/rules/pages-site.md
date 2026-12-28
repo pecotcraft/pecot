@@ -8,7 +8,7 @@ paths:
   - "libs/ci/src/test_report/**"
   - ".github/rulesets/pages-store.json"
   - ".github/rulesets/release-tags.json"
-  - "libs/interface-spec/docs/**"
+  - "libs/docs-site/docs/**"
 ---
 
 # 公開サイトの起動・やり直しと、管理者の設定
@@ -88,7 +88,7 @@ paths:
 ## テストレポート
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
-レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 41 本。
+レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 44 本。
 テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
 開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
 この job は、`ci.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
@@ -114,7 +114,7 @@ paths:
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 共通仕様のページと、「開発ツール」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
-    - 18 項目は `libs/interface-spec/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
+    - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
@@ -232,7 +232,7 @@ pnpm exec allure open <作業ディレクトリ>
 
 | 見る所 | 理由 |
 |---|---|
-| `libs/interface-spec/features/site.feature` の、URL の `tags` のシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
+| `libs/docs-site/features/site.feature` の、URL の `tags` のシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
 | `libs/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
 | `allurerc.mjs` の `groupBy`・`reportLanguage`・`historyLimit` | 木の段・画面の言葉・履歴の数が変わりうる |

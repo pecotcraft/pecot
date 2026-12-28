@@ -17,7 +17,8 @@ _COPIES = (
     "plugins/pecot-workflow/cli/bin/tsc.mjs",
     "libs/text-rules/bin/tsc.mjs",
     "libs/workflow-core/bin/tsc.mjs",
-    "libs/interface-spec/bin/tsc.mjs",
+    "libs/docs-site/bin/tsc.mjs",
+    "libs/living-docs/bin/tsc.mjs",
 )
 
 

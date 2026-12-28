@@ -108,6 +108,7 @@ Feature: 情報システム稼働環境
     @system
     Scenario: Setup script を実行すると、clone に yomiyasu が取得される
       Given clone に `.claude/skills/yomiyasu/` が無い
+      And clone の `package.json` が、pnpm だけを許可している
       And yomiyasu の取得元が、yomiyasu を返す
       When クラウドの環境が Setup script を実行する
         """
@@ -119,6 +120,7 @@ Feature: 情報システム稼働環境
     @system-integration
     Scenario: Setup script を実行すると、skills の CLI が clone に yomiyasu を取得する
       Given clone に `.claude/skills/yomiyasu/` が無い
+      And clone の `package.json` が、pnpm だけを許可している
       When クラウドの環境が Setup script を実行する
         """
         bash .devcontainer/cloud-setup.sh

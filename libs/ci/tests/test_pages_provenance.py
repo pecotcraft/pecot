@@ -663,11 +663,11 @@ _RESULTS = [
         "pecot-workflow-test-hooks",
         "pecot-workflow-test-skills",
         "githooks-test-hooks",
-        "interface-spec-test-release",
+        "docs-site-test-lib",
         "ci-test-repo",
         "githooks-test-nx-cache",
         "text-rules-test-release",
-        "interface-spec-test-docs",
+        "docs-site-test-features",
     )
 ]
 

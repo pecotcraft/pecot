@@ -12,10 +12,10 @@ import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
 import { configs as tsConfigs } from "typescript-eslint";
 
-import { describeTitleConfig } from "../../libs/interface-spec/src/eslint/describe-title.ts";
-import { tableKeyConfig } from "../../libs/interface-spec/src/eslint/table-key.ts";
-import { scenarioStepsConfig } from "../../libs/interface-spec/src/eslint/scenario-steps.ts";
-import { testDescriptionConfig } from "../../libs/interface-spec/src/eslint/test-description.ts";
+import { describeTitleConfig } from "../../libs/living-docs/src/eslint/describe-title.ts";
+import { tableKeyConfig } from "../../libs/living-docs/src/eslint/table-key.ts";
+import { scenarioStepsConfig } from "../../libs/living-docs/src/eslint/scenario-steps.ts";
+import { testDescriptionConfig } from "../../libs/living-docs/src/eslint/test-description.ts";
 
 const testFiles = ["tests/**/*.test.mjs"];
 const stepFiles = ["features/**/*.ts"];

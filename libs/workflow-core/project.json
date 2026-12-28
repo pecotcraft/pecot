@@ -48,16 +48,16 @@
         "runtime",
         "env",
         "pecotPluginEnv",
-        "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
-        "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
-        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
-        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/outcome.ts"
+        "{workspaceRoot}/libs/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/libs/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts"
       ],
       "dependsOn": [
         "install"
@@ -73,13 +73,13 @@
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
@@ -95,7 +95,7 @@
         "install"
       ],
       "metadata": {
-        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。interface-spec の ESLint の規則のファイルは入力に置かない。規則の判定は interface-spec:test-lib が、読み込めることは lint が確かめる。"
+        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。living-docs の ESLint の規則のファイルは入力に置かない。規則の判定は docs-site:test-lib が、読み込めることは lint が確かめる。"
       },
       "options": {
         "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",

@@ -80,7 +80,7 @@
         {
           "runtime": "git ls-files -- plugins/pecot-workflow/cli/src libs/workflow-core/src | git hash-object --stdin"
         },
-        "{workspaceRoot}/libs/interface-spec/targets.json",
+        "{workspaceRoot}/libs/docs-site/targets.json",
         "{projectRoot}/tests/representative-files.txt"
       ],
       "outputs": [
@@ -134,10 +134,10 @@
         "{projectRoot}/tests/test_step_gate.py",
         "{projectRoot}/tests/test_bats_report.py",
         "{projectRoot}/tests/test_report_pytest_scenario.py",
-        "{workspaceRoot}/libs/interface-spec/docs/tests/conftest.py",
+        "{workspaceRoot}/libs/docs-site/docs/tests/conftest.py",
         "{projectRoot}/src/pages_site/**/*",
         "{projectRoot}/src/test_report/**/*",
-        "{workspaceRoot}/libs/interface-spec/targets.json",
+        "{workspaceRoot}/libs/docs-site/targets.json",
         "{workspaceRoot}/plugins/*/project.json",
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/libs/nx-release/project.json",
@@ -357,7 +357,7 @@
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/tsc.mjs",
         "{workspaceRoot}/libs/text-rules/bin/tsc.mjs",
         "{workspaceRoot}/libs/workflow-core/bin/tsc.mjs",
-        "{workspaceRoot}/libs/interface-spec/bin/tsc.mjs",
+        "{workspaceRoot}/libs/docs-site/bin/tsc.mjs",
         "{workspaceRoot}/.github/workflows/*.yml",
         "{workspaceRoot}/.devcontainer/exclude-pages-store.sh",
         "{workspaceRoot}/.devcontainer/cloud-setup.sh",

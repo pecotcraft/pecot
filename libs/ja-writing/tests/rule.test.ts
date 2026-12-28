@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { missingMessage, VERSION_FILE } from '../src/resources.ts'
 import { casesOf, defaultAnalyzer, RESOURCE } from '../src/rules/no-omitted-argument/rule.ts'
 import { explains } from './helpers/explains.ts'

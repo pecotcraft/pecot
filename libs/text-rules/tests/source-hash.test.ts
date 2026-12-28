@@ -7,9 +7,9 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { attachOutput } from '../../interface-spec/src/vitest/attach.js'
+import { attachOutput } from '../../living-docs/src/vitest/attach.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const execFileAsync = promisify(execFile)

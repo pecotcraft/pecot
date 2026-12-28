@@ -9,7 +9,7 @@ import { mockBin } from './mock-bin.js'
 import { run, type RunResult } from './run.js'
 import { splitLines } from './text.js'
 import { stepSync } from '../../_helpers/step.js'
-import { readOutput } from '../../../../../../libs/interface-spec/src/vitest/attach.js'
+import { readOutput } from '../../../../../../libs/living-docs/src/vitest/attach.js'
 
 export function gitOrThrow(hookCase: HookCase, cwd: string, argv: readonly string[]): RunResult {
   const result = run(hookCase, 'git', argv, { cwd })

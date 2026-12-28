@@ -1,1 +1,1 @@
-export { verifies } from '../../../interface-spec/src/vitest/verifies.js'
+export { verifies } from '../../../living-docs/src/vitest/verifies.js'

@@ -8,7 +8,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-import { attachOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
+import { attachOutput } from '../../../../libs/living-docs/src/vitest/attach.js'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
