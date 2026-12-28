@@ -67,13 +67,15 @@ Feature: ドキュメントサイト
     `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める。
 
     @component-integration
-    Scenario: ファイル名を含む識別子の要件が、そのツールのページの表に出て、その識別子のテストのリンクが表示される
+    Scenario: ファイル名を含む識別子の要件を、そのツールのページの表に、`REQ-` と番号だけの ID で表示する
       Given 一時のリポの `a.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-a-001` がある
       When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then aws_s3_ls のページの「機能要件」の表に、`req-a-001`・Rule の文・`test-report/index.html?tags=%40req-a-001` へのリンクの行がある
+      Then aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `REQ-001` と、Rule の文の行がある
+      And その表の列は、「ID」と「要件」だけになっている
+      And その表の前に、「ID のリンクから、テストの結果を確認できます。」と表示する
       And その表に、定義書の振る舞いの項目の行は無い
 
     @component-integration
@@ -83,7 +85,7 @@ Feature: ドキュメントサイト
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then github ops の Action のページの「機能要件」の表に、`req-a-001`・Rule の文・テストレポートへのリンクの行がある
+      Then github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `REQ-001` と、Rule の文の行がある
 
     @component-integration
     Scenario: Feature の名前が製品なら、その製品の共通仕様のページの表に要件の行が出る
@@ -202,13 +204,14 @@ Feature: ドキュメントサイト
       And 本文の一覧に、interface-spec のページへのリンクは無い
 
     @component-integration
-    Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない
+    Scenario: テストレポートを公開していない側では、番号のリンクと「テストの結果がありません」を表示しない
       Given Feature が `aws_s3_ls` の Rule に `@req-a-001` がある
       When 開発者が、テストレポートの無い側（PR 版）として定義書のサイトを作成する
         """
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then aws_s3_ls のページの「機能要件」の表に `req-a-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い
+      Then aws_s3_ls のページの「機能要件」の表に、リンクの無い `REQ-001` と Rule の文の行があり、`requirements.json` を読む印が無い
+      And そのページに、「ID のリンクから、テストの結果を確認できます。」と表示しない
 
     @component
     Scenario: 結果の無い要件にだけ「テストの結果がありません」と表示する
@@ -306,13 +309,13 @@ Feature: ドキュメントサイト
   Rule: 利用者は、ドキュメントサイトのどのページからも、ほかのページへ移動できる
 
     @system-integration
-    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「開発者向け」へのリンクを表示する
+    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
-      Then どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」「開発者向け」のページへのリンクを表示する
+      Then どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」のページへのリンクだけを、この順に表示する
 
     @system-integration
     Scenario: 幅 1440 px の画面で、どのページの左側のメニューにも、すべてのページへのリンクがある
@@ -331,6 +334,7 @@ Feature: ドキュメントサイト
         _generated/pecot-workflow/issue_check.html
         """
       Then 検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する
+      And メニューに、同じリンクが 2 つ以上無い
 
   @req-site-006
   Rule: 利用者は、ドキュメントサイトの検索で、ツールの名前からそのツールのページを見つけられる
@@ -348,13 +352,13 @@ Feature: ドキュメントサイト
   Rule: ドキュメントサイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
 
     @system-integration
-    Scenario: 開発版のページに、開発中のバージョンであることと、リリース版へのリンクを表示する
+    Scenario: 開発版のページに、開発バージョンであることと、リリース版へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
-      Then どのページの先頭にも、「これは開発中のバージョンのドキュメントです。」と、リリース版へのリンクがある
+      Then どのページの先頭にも、「開発バージョンのドキュメントです」と、リリース版へのリンクがある
 
     @system-integration
     Scenario: プルリクエストのプレビューのページに、プレビューであることと、プルリクエストとリリース版へのリンクを表示する
@@ -363,7 +367,7 @@ Feature: ドキュメントサイト
         """
         index.html
         """
-      Then ページの先頭に、「これはプルリクエスト #123 のプレビューです。」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある
+      Then ページの先頭に、「プルリクエスト #123 のプレビューです」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある
 
     @system-integration
     Scenario: リリース版のページには、リリース版でないことの注意書きを表示しない
@@ -474,28 +478,28 @@ Feature: ドキュメントサイト
   Rule: プラグインのページは、そのプラグインが提供するものを、種類ごとのページに表示する
 
     @system-integration
-    Scenario: pecot-tools のページに、共通仕様・MCP サーバーへのリンクを表示する
+    Scenario: pecot-tools のページに、共通仕様・コネクタへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-tools のページを開く
         """
         reference/tools/pecot-tools.html
         """
-      Then 本文に、「共通仕様」「MCP サーバー」へのリンクがある
+      Then 本文に、「共通仕様」「コネクタ」へのリンクがある
       And 本文に、「ツール一覧」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-workflow の「MCP サーバー」のページに、ツール・リソースへのリンクを表示する
+    Scenario: pecot-workflow の「コネクタ」のページに、ツール・リソースへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-workflow の「MCP サーバー」のページを開く
+      When 利用者が、pecot-workflow の「コネクタ」のページを開く
         """
         reference/tools/pecot-workflow-mcp.html
         """
       Then 本文に、「ツール」「リソース」へのリンクがある
 
     @system-integration
-    Scenario: pecot-tools の「MCP サーバー」のページに、リソースへのリンクを表示しない
+    Scenario: pecot-tools の「コネクタ」のページに、リソースへのリンクを表示しない
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-tools の「MCP サーバー」のページを開く
+      When 利用者が、pecot-tools の「コネクタ」のページを開く
         """
         reference/tools/pecot-tools-mcp.html
         """
@@ -503,13 +507,13 @@ Feature: ドキュメントサイト
       And 本文に、「リソース」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-visual のページに、共通仕様・MCP サーバー・ファイル形式へのリンクを表示する
+    Scenario: pecot-visual のページに、共通仕様・コネクタ・ファイル形式へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-visual のページを開く
         """
         reference/tools/pecot-visual.html
         """
-      Then 本文に、「共通仕様」「MCP サーバー」「ファイル形式」へのリンクがある
+      Then 本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある
 
     @system-integration
     Scenario: pecot-visual の「ファイル形式」のページに、EvidenceSpec のページへのリンクを表示する

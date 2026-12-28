@@ -247,11 +247,11 @@ When(literal('利用者が、pecot-tools のページを開く'), async function
   await visit(this, [WIDE[0]], documentString)
 })
 
-When(literal('利用者が、pecot-workflow の「MCP サーバー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、pecot-workflow の「コネクタ」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 
-When(literal('利用者が、pecot-tools の「MCP サーバー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、pecot-tools の「コネクタ」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
 })
 

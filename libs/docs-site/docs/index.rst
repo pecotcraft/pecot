@@ -3,7 +3,7 @@
 pecot
 =====
 
-pecot は、Claude Code 向けのプラグインと、GitHub Actions の action を提供しています。このサイトは、プラグインと action の使い方・仕様・要件を掲載しています。
+pecot は、Claude Code での開発を支援するプラグインとワークフローです。Issue と PR の管理、スライドや図の作成、AWS の調査を、Claude Code に任せられます。
 
 - :doc:`introduction`
 - :doc:`installation`

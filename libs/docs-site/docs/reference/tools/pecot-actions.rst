@@ -3,7 +3,7 @@
 pecot-actions
 =============
 
-pecot-actions は、利用者のリポのワークフローが ``uses:`` で呼ぶ、pecot の GitHub Actions の action と、利用者のリポの ``.github/workflows/`` に配置するワークフローです。
+pecot-actions は、ボードの更新や PR のレビューを自動で実行するワークフローと action です。pecot-workflow を使用するリポジトリの作業を、GitHub Actions で自動化できます。
 
 - :doc:`共通仕様 <pecot-actions-common>`
 - :doc:`action <pecot-actions-tools>`

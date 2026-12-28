@@ -3,10 +3,10 @@
 pecot-tools
 ===========
 
-pecot-tools は、許可リストで限定した AWS CLI のコマンドを、MCP ツールとして提供するプラグインです。
+pecot-tools は、AWS のリソースとログを調査するプラグインです。AWS の設定やログを Claude Code で確認できます。
 
 - :doc:`共通仕様 <pecot-tools-common>`
-- :doc:`MCP サーバー <pecot-tools-mcp>`
+- :doc:`コネクタ <pecot-tools-mcp>`
 
 .. toctree::
    :hidden:

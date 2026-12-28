@@ -605,13 +605,23 @@ def load_requirements(path: Path) -> list[Requirement]:
     ]
 
 
-def requirement_cell(docname: str, url: str, requirement_id: str) -> str:
-    """「テスト」の列の HTML。requirements.js が、結果の無い要件の data-requirement-result に文言を入れる。"""
+def requirement_label(requirement_id: str) -> str:
+    """表に出す要件の ID。表は Feature ごとに分かれるので、ファイル名を省いても行を区別できる。"""
+    return "REQ-" + requirement_id.rsplit("-", 1)[1]
+
+
+def requirement_link(docname: str, url: str, requirement_id: str) -> str:
+    """ID の列の HTML。ID から、テストレポートのその要件のテストへリンクする。"""
     up = "../" * docname.count("/")
-    counts = up + url.rsplit("/", 1)[0] + "/requirements.json"
+    label = requirement_label(requirement_id)
+    return f'<p><a href="{up}{url}?tags=%40{requirement_id}" title="テストの結果を見る">{label}</a></p>'
+
+
+def requirement_result(docname: str, url: str, requirement_id: str) -> str:
+    """要件の文の下の HTML。requirements.js が、結果の無い要件の data-requirement-result に文言を入れる。"""
+    counts = "../" * docname.count("/") + url.rsplit("/", 1)[0] + "/requirements.json"
     return (
         f'<span data-requirement-id="{requirement_id}" data-requirements-url="{counts}">'
-        f'<a href="{up}{url}?tags=%40{requirement_id}">テスト</a> '
         "<span data-requirement-result></span></span>"
     )
 
@@ -779,11 +789,14 @@ class IfaceDefs(_Base):
         """「機能要件」の見出しと表。要件が無ければ空にする。"""
         if not rows:
             return []
+        note = f"次の {len(rows)} 件の要件を、自動テストで確かめています。"
+        if self._report_url(rows[0]):
+            note += "ID のリンクから、テストの結果を確認できます。"
         return [
             "機能要件",
             mark * 16,
             "",
-            f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
+            note,
             "",
             *self._requirement_table(rows),
         ]
@@ -798,13 +811,16 @@ class IfaceDefs(_Base):
             "",
             "   * - ID",
             "     - 要件",
-            *(["     - テスト"] if report else []),
         ]
         for r in rows:
-            lines += [f"   * - {_lit(r.id)}", f"     - {_esc(r.rule)}"]
-            if report:
-                cell = requirement_cell(self.env.docname, report, r.id)
-                lines += ["     - .. raw:: html", "", f"          {cell}", ""]
+            if not report:
+                lines += [f"   * - {requirement_label(r.id)}", f"     - {_esc(r.rule)}"]
+                continue
+            link = requirement_link(self.env.docname, report, r.id)
+            result = requirement_result(self.env.docname, report, r.id)
+            lines += ["   * - .. raw:: html", "", f"          {link}", ""]
+            lines += [f"     - {_esc(r.rule)}", "", "       .. raw:: html", ""]
+            lines += [f"          {result}", ""]
         return [*lines, ""]
 
     def _anchored_nodes(

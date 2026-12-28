@@ -21,8 +21,9 @@ const INTERFACES: Readonly<Record<string, string>> = {
 const NARROW = 390
 // 左側のメニューに載らないページ
 const OUTSIDE_MENU = new Set(['search.html', 'genindex.html'])
-const HEADER_LINKS = ['はじめに', 'ガイド', 'リファレンス', '開発者向け']
-const RELEASE_LINK = ['最新のリリース版を見る', '/pecot/'] as const
+// ロゴと GitHub のリンクは、画像だけで文字が無いので、名前の比較から除外する
+const HEADER_LINKS = ['はじめに', 'インストール', 'ガイド', 'リファレンス']
+const RELEASE_LINK = ['最新リリースを見る', '/pecot/'] as const
 
 const unknowns = z.array(z.unknown())
 const inputSchema = z.object({ properties: z.record(z.string(), z.unknown()).optional() })
@@ -70,7 +71,7 @@ function failing(world: RequirementsWorld, isFailing: (contents: PageContents, p
 }
 
 function isWithoutDevelopmentNotice({ notice, noticeLinks }: PageContents): boolean {
-  return notice !== 'これは開発中のバージョンのドキュメントです。' || noticeLinks.every(link => link.join(' ') !== RELEASE_LINK.join(' '))
+  return notice !== '開発バージョンのドキュメントです' || noticeLinks.every(link => link.join(' ') !== RELEASE_LINK.join(' '))
 }
 
 function menuPages(): readonly string[] {
@@ -149,8 +150,8 @@ Then(literal('どのリンクの先にも、ページがある'), function (this
   assert.deepEqual(targets.filter(target => !existsSync(path.join(site().output, target))), [])
 })
 
-Then(literal('どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」「開発者向け」のページへのリンクを表示する'), function (this: RequirementsWorld) {
-  assert.deepEqual(failing(this, ({ headerLinks }) => HEADER_LINKS.some(name => !headerLinks.includes(name))), [])
+Then(literal('どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」のページへのリンクだけを、この順に表示する'), function (this: RequirementsWorld) {
+  assert.deepEqual(failing(this, ({ headerLinks }) => headerLinks.filter(name => name !== '').join(' ') !== HEADER_LINKS.join(' ')), [])
 })
 
 Then(literal('どのページの左側のメニューにも、検索のページと索引のページを除く、すべてのページへのリンクがある'), function (this: RequirementsWorld) {
@@ -161,19 +162,24 @@ Then(literal('検索のページと索引のページを除く、すべてのペ
   assert.deepEqual(missingFromMenu(this.pageContents), [])
 })
 
+Then(literal('メニューに、同じリンクが 2 つ以上無い'), function (this: RequirementsWorld) {
+  const { menuLinks } = this.pageContents
+  assert.deepEqual(menuLinks.filter((link, index) => menuLinks.indexOf(link) !== index), [])
+})
+
 Then(literal('検索の結果に、MCP のツール `issue_check` のページへのリンクがある'), function (this: RequirementsWorld) {
   const results = pathsOf(this.searchResults)
   assert.ok(results.includes('_generated/pecot-workflow/issue_check.html'), `検索の結果: ${results.join(' ')}`)
 })
 
-Then(literal('どのページの先頭にも、「これは開発中のバージョンのドキュメントです。」と、リリース版へのリンクがある'), function (this: RequirementsWorld) {
+Then(literal('どのページの先頭にも、「開発バージョンのドキュメントです」と、リリース版へのリンクがある'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, isWithoutDevelopmentNotice), [])
 })
 
-Then(literal('ページの先頭に、「これはプルリクエスト #123 のプレビューです。」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある'), function (this: RequirementsWorld) {
+Then(literal('ページの先頭に、「プルリクエスト #123 のプレビューです」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある'), function (this: RequirementsWorld) {
   const contents = opened(this)[0]?.contents
   assert.deepEqual([contents?.notice, contents?.noticeLinks], [
-    'これはプルリクエスト #123 のプレビューです。',
+    'プルリクエスト #123 のプレビューです',
     [['プルリクエストを開く', 'https://github.com/pecotcraft/pecot/pull/123'], RELEASE_LINK],
   ])
 })
@@ -240,8 +246,8 @@ Then(literal('本文の一覧に、「インタフェース定義」「ファイ
   assertNotLinked(this, ['インタフェース定義', 'ファイル形式', '開発ツール'])
 })
 
-Then(literal('本文に、「共通仕様」「MCP サーバー」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'MCP サーバー'])
+Then(literal('本文に、「共通仕様」「コネクタ」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'コネクタ'])
 })
 
 Then(literal('本文に、「ツール一覧」へのリンクは無い'), function (this: RequirementsWorld) {
@@ -260,8 +266,8 @@ Then(literal('本文に、「リソース」へのリンクは無い'), function
   assertNotLinked(this, ['リソース'])
 })
 
-Then(literal('本文に、「共通仕様」「MCP サーバー」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'MCP サーバー', 'ファイル形式'])
+Then(literal('本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
+  assertLinked(this, ['共通仕様', 'コネクタ', 'ファイル形式'])
 })
 
 Then(literal('本文に、EvidenceSpec のページへのリンクがある'), function (this: RequirementsWorld) {

@@ -27,7 +27,8 @@ from iface_defs import (  # noqa: E402
     interface_dir,
     interface_plugins,
     render_sections,
-    requirement_cell,
+    requirement_link,
+    requirement_result,
 )
 from site_stamp import SiteStamp, SiteStampError, site_stamp  # noqa: E402
 
@@ -852,7 +853,7 @@ def test_site_stamp_defaults_to_local() -> None:
             {"PECOT_SITE_SIDE": "dev"},
             {
                 "side": "dev",
-                "notice": "これは開発中のバージョンのドキュメントです。",
+                "notice": "開発バージョンのドキュメントです",
                 "pr_url": None,
                 "release_url": "/pecot/",
                 "report_url": REPORT,
@@ -864,7 +865,7 @@ def test_site_stamp_defaults_to_local() -> None:
             PR_ENV,
             {
                 "side": "pr",
-                "notice": "これはプルリクエスト #612 のプレビューです。",
+                "notice": "プルリクエスト #612 のプレビューです",
                 "pr_url": "https://github.com/pecotcraft/pecot/pull/612",
                 "release_url": "/pecot/",
                 **NO_REPORT,
@@ -995,7 +996,7 @@ def test_local_page_has_notice_without_links(
 
 @allure.title("PR 版の注意書きには、PR とリリース版へのリンクを表示する")
 def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """PR 版の環境変数を指定してビルドした場合のテストです。注意書きの文に PR の番号が含まれ、PR を開くリンクと最新のリリース版を見るリンクの先が期待どおりになることを確認します。"""
+    """PR 版の環境変数を指定してビルドした場合のテストです。注意書きの文に PR の番号が含まれ、PR を開くリンクと最新リリースを見るリンクの先が期待どおりになることを確認します。"""
     with given_step("PR 版の環境変数がある"):
         site = PR_ENV
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -1005,17 +1006,17 @@ def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFix
         notice = notice_of(built)
         assert notice is not None
         assert text_of(notice) == (
-            "これはプルリクエスト #612 のプレビューです。 プルリクエストを開く 最新のリリース版を見る"
+            "プルリクエスト #612 のプレビューです プルリクエストを開く 最新リリースを見る"
         )
         assert links_of(notice) == {
             "プルリクエストを開く": "https://github.com/pecotcraft/pecot/pull/612",
-            "最新のリリース版を見る": "/pecot/",
+            "最新リリースを見る": "/pecot/",
         }
 
 
 @allure.title("開発版の注意書きには、リリース版へのリンクを表示する")
 def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """開発版の環境変数を指定してビルドした場合のテストです。開発中のバージョンである旨の注意書きと、最新のリリース版を見るリンクが表示されることを確認します。"""
+    """開発版の環境変数を指定してビルドした場合のテストです。開発バージョンである旨の注意書きと、最新リリースを見るリンクが表示されることを確認します。"""
     with given_step("開発版の環境変数がある"):
         site = {"PECOT_SITE_SIDE": "dev"}
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -1024,9 +1025,7 @@ def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[s
         assert built.code == 0, built.warnings
         notice = notice_of(built)
         assert notice is not None
-        assert (
-            text_of(notice) == "これは開発中のバージョンのドキュメントです。 最新のリリース版を見る"
-        )
+        assert text_of(notice) == "開発バージョンのドキュメントです 最新リリースを見る"
 
 
 @allure.title("リリース版には、注意書きもビルドの値もフッターに表示しない")
@@ -1082,11 +1081,19 @@ def plain_of(part: str) -> str:
 
 
 def report_links(page: str) -> dict[str, str]:
-    """機能要件の表の行の ID → その行の「テスト」のリンクの先。"""
+    """機能要件の表の行の ID → その行の番号のリンクの先。"""
     rows = re.findall(r'<tr[^>]*id="([^"]+)"[^>]*>(.*?)</tr>', page, flags=re.S)
     return {
-        row_id: href for row_id, body in rows if (href := links_of(body).get("テスト")) is not None
+        row_id: href
+        for row_id, body in rows
+        if (href := links_of(body).get(f"REQ-{row_id[-3:]}")) is not None
     }
+
+
+def id_cells(page: str) -> dict[str, str]:
+    """要件の表の行の ID → その行の ID の列の文字。"""
+    rows = re.findall(r'<tr[^>]*id="(req-[^"]+)"[^>]*>\s*<td[^>]*>(.*?)</td>', page, flags=re.S)
+    return {row_id: text_of(cell) for row_id, cell in rows}
 
 
 def requirement_heads(page: str) -> list[list[str]]:
@@ -1101,7 +1108,7 @@ DEV = {"PECOT_SITE_SIDE": "dev"}
 def test_dev_links_footer_and_each_requirement_to_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """開発版の環境変数を指定してビルドした場合のテストです。ローカル版にはない警告が出ず、フッターにテストレポートへのリンクがあり、要件の表に `テスト` の列が追加され、各行のリンクがタグ付きの URL になることを確認します。"""
+    """開発版の環境変数を指定してビルドした場合のテストです。ローカル版にはない警告が出ず、フッターにテストレポートへのリンクがあり、要件の表の列が `ID` と `要件` だけになり、各行の番号のリンクがタグ付きの URL になることを確認します。"""
     with given_step(
         "開発版とローカル版のビルドのディレクトリと、`iface-defs` だけを使うページがある"
     ):
@@ -1120,27 +1127,31 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
         assert "含みません" not in footer_of(built)
         page = built.html()
         assert requirement_heads(page) and all(
-            head == ["ID", "要件", "テスト"] for head in requirement_heads(page)
+            head == ["ID", "要件"] for head in requirement_heads(page)
         )
         ids = requirements_of(built)
         assert ids == {"req-a-001", "req-a-002", "req-a-003", "req-a-004"}
         assert report_links(page) == {i: f"{REPORT}?tags=%40{i}" for i in ids}
 
 
-@allure.title("テストの列は、要件の列の隣に置く")
-def test_report_column_sits_beside_the_requirement(
+@allure.title("ID の列には `REQ-` と番号だけを表示し、テストレポートへリンクする")
+def test_id_column_shows_the_number_linked_to_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """開発版の環境変数を指定してビルドした場合のテストです。要件の表の見出しが `ID`・`要件`・`テスト` の順になり、特定の行のリンクの先が期待どおりになることを確認します。"""
+    """開発版の環境変数を指定してビルドした場合のテストです。ID の列の文字が `REQ-` と識別子の末尾の番号だけになり、番号のリンクの先に識別子の全体が入ることを確認します。"""
     with given_step("開発版の環境変数と、`iface-defs` だけを使うページがある"):
         files = {"index.rst": DEFS_ONLY}
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, site=DEV, requirements=REQUIREMENTS)
-    with then_step("要件の表の列が ID・要件・テストの順に並ぶ"):
+    with then_step("ID の列に `REQ-` と番号だけがあり、番号のリンクに識別子の全体が入る"):
         assert built.code == 0, built.warnings
         page = built.html()
-        assert requirement_heads(page)
-        assert all(head == ["ID", "要件", "テスト"] for head in requirement_heads(page))
+        assert id_cells(page) == {
+            "req-a-001": "REQ-001",
+            "req-a-002": "REQ-002",
+            "req-a-003": "REQ-003",
+            "req-a-004": "REQ-004",
+        }
         assert report_links(page)["req-a-003"] == f"{REPORT}?tags=%40req-a-003"
 
 
@@ -1338,13 +1349,12 @@ def test_sides_without_report_show_neither_link(
         assert report_links(page) == {}
         assert "test-report" not in page
         assert "data-requirements-url" not in page
+        assert id_cells(page)["req-a-001"] == "REQ-001"
         assert requirement_heads(page)
         assert all(head == ["ID", "要件"] for head in requirement_heads(page))
 
 
-@allure.title(
-    "`requirement_cell` は、{docname} から側のルートへ戻るリンクと結果の数のファイルの場所を返す"
-)
+@allure.title("要件の番号のリンクと結果の欄は、{docname} から側のルートへ戻るパスでレポートを指す")
 @pytest.mark.parametrize(
     ("docname", "up"),
     [
@@ -1353,16 +1363,17 @@ def test_sides_without_report_show_neither_link(
         ("_generated/sample/one-run", "../../"),
     ],
 )
-def test_requirement_cell_points_to_the_side_root(docname: str, up: str) -> None:
-    """`requirement_cell` に、ページの階層の違う `docname` を渡した場合のテストです。テストレポートの要件の絞り込みと `requirements.json` が、ページの階層に応じた相対パスで書かれることを確認します。"""
+def test_requirement_html_points_to_the_side_root(docname: str, up: str) -> None:
+    """`requirement_link` と `requirement_result` に、ページの階層の違う `docname` を渡した場合のテストです。テストレポートの要件の絞り込みと `requirements.json` が、ページの階層に応じた相対パスで書かれることを確認します。"""
     with given_step("テストレポートの URL がある"):
         report = REPORT
-    with when_step("ページの名前と要件の ID から「テスト」の列の HTML を作る"):
-        cell = requirement_cell(docname, report, "req-a-001")
+    with when_step("ページの名前と要件の ID から、番号のリンクと結果の欄の HTML を作る"):
+        link = requirement_link(docname, report, "req-a-001")
+        result = requirement_result(docname, report, "req-a-001")
     with then_step("ページからの相対パスで、要件の絞り込みと結果の数のファイルを指す"):
-        assert links_of(cell) == {"テスト": f"{up}{REPORT}?tags=%40req-a-001"}
-        assert f'data-requirements-url="{up}test-report/requirements.json"' in cell
-        assert 'data-requirement-id="req-a-001"' in cell
+        assert links_of(link) == {"REQ-001": f"{up}{REPORT}?tags=%40req-a-001"}
+        assert f'data-requirements-url="{up}test-report/requirements.json"' in result
+        assert 'data-requirement-id="req-a-001"' in result
 
 
 _COMMON = {

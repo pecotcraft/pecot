@@ -3,9 +3,9 @@
 共通仕様
 ========
 
-pecot-tools は、MCP サーバを提供するプラグインです。
+すべてのツールに共通する使用例・出力と、プラグイン全体の要件です。
 
-MCP サーバは、許可リストで限定した `AWS CLI <https://docs.aws.amazon.com/cli/>`__ のコマンドを、`MCP <https://modelcontextprotocol.io/>`__ のツールとして提供します。MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
+コネクタは、`MCP <https://modelcontextprotocol.io/>`__ のプロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ に対応しています。利用者のコンピューターで起動し、Claude Code と `stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ で通信します。
 
 使用例
 ------

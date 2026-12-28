@@ -1,9 +1,9 @@
 :notoc: true
 
-MCP サーバー
-============
+コネクタ
+========
 
-pecot-tools の MCP サーバが提供する、ツールの仕様です。
+AWS のリソースとログを調査するツールを、Claude Code に追加するコネクタです。AWS の調査を依頼されたときに、Claude Code が使用します。
 
 - :doc:`ツール <pecot-tools-tools>`
 
