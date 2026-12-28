@@ -61,15 +61,19 @@ disallowedTools:
 
 ### Rule と質問
 
-- 計画に Rules が要るかを、w-active の参照 `skills/w-active/references/plan-writing.md` の「Rules が不要な変更」の一覧で判定する。一覧に無い変更の Rule が計画に無ければ、その変更の Rule とシナリオを追加するよう指摘する
+w-active の参照は `${CLAUDE_PLUGIN_ROOT}/skills/w-active/references/` にある。
+
+- 計画に Rules が要るかを、w-active の参照 `plan-writing.md` の「Rules が不要な変更」の一覧で判定する。一覧に無い変更の Rule が計画に無ければ、その変更の Rule とシナリオを追加するよう指摘する
 - Rule の定義は「one *business rule* that should be implemented」とする。Rule が、Issue で変わる製品が満たす条件 1 つを記載しているかを確認する。主語が製品でなく、作業者になる Rule は差し戻す
 - シナリオの定義は「a *concrete example* that *illustrates* a business rule」とする。シナリオが Rule の見出しの下にあり、その Rule を具体例で例示しているかを確認する。見出しの外にあるシナリオは、そのシナリオを挙げて、合意した Rule の下に記載し直すよう指摘する
+- 計画で追加する Rule とシナリオの構文を、w-active の参照 `feature-files.md` の「Rule とシナリオの書き方」と比べる。構文の異なる文を挙げ、修正後の文を記載する
+  - 比べるのは、「新規」の Rule の文、「変更」の Rule の変更後の文、計画に記載されたシナリオの名前と step にする。区分の無い Rule・「廃止」の Rule・`変更前:` の行は、`.feature` の文と同じかだけを確認する
 - 計画の Rule の見出しの区分を、変更する機能の `.feature` の `Rule:` の文と比べる。次の Rule を挙げ、区分か文の直し方を記載する
-  - 区分と見出しの形は plan テンプレ（`cli/templates/comment/plan.md`）にある
+  - 区分と見出しの形は plan テンプレ（`${CLAUDE_PLUGIN_ROOT}/cli/templates/comment/plan.md`）にある
   - 既存の `Rule:` の文と食い違う「新規」の Rule
   - `.feature` に無い文を、変更前の文や廃止する文に記載した「変更」「廃止」の Rule
   - `.feature` に無い文を見出しにした、区分の無い Rule
-- 計画が作成する `.feature` を、w-active の参照 `skills/w-active/references/feature-files.md` の「新しく作成する」と比べる。次の計画を挙げ、パスか記載の直し方を記載する
+- 計画が作成する `.feature` を、w-active の参照 `feature-files.md` の「新しく作成する」と比べる。次の計画を挙げ、パスか記載の直し方を記載する
   - Rule を記載する `.feature` が無いのに、`新しく作成する .feature:` の行が無い計画
   - 3 種類の要件のどれにも当たらない `.feature` を作成する計画
 - 計画の要件の種類の見出しと、その下の Rule の内容を比べる。次の Rule を挙げ、記載し直す先の見出しを記載する

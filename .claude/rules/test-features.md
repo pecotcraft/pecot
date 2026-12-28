@@ -15,6 +15,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - project の直下の `features/` に置く。step 定義は `features/steps/` に置く
   - MCP サーバを提供するプラグインも、`cli/` の中ではなく、プラグインの直下に置く（例: `plugins/pecot-workflow/features/`）
   - action と pecot-actions のワークフローの `.feature` は、`libs/actions/features/` に配置する
+- `Rule:` の文・Scenario の名前・step の構文は、feature-files.md の「Rule とシナリオの書き方」に従う
 - `Feature:` の下に説明文を記載しない
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない
 - Scenario か Feature に、テストレベルのタグを 1 つ付ける

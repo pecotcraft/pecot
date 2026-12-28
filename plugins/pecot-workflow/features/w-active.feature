@@ -148,3 +148,15 @@ Feature: w-active
 
   @req-w-active-017
   Rule: w-active は、計画の Rules で、Rule を、要件の種類ごとの見出しの下に記載する。要件の種類は、機能要件、共通機能要件、非機能要件の 3 つとする。要件の種類に Rule が無ければ、その見出しは記載しない
+
+  @req-w-active-018
+  Rule: w-active は、計画の Rule を、主語から始まる EARS の構文で、動作ごとに記載する
+
+  @req-w-active-019
+  Rule: w-active は、シナリオの名前に、条件と結果を、具体的な値を使用して記載する
+
+  @req-w-active-020
+  Rule: w-active は、Given・When・Then に、それぞれ状態・操作・結果を、主語を省略せずに記載する
+
+  @req-w-active-021
+  Rule: w-plan-reviewer は、もし計画で追加する Rule かシナリオの構文が誤っているなら、正しい構文を提示する
