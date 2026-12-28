@@ -18,6 +18,7 @@ export const TOOL_SUBJECTS: readonly ToolNameWord[] = [
   { word: 'evidence', meaning: 'evidence workbooks built from screenshots' },
   { word: 'slide', meaning: 'Slidev decks and projects' },
   { word: 'runtime', meaning: 'runtime dependencies and Playwright Chromium' },
+  { word: 'skill', meaning: 'skills bundled with the server' },
   { word: 'file', meaning: 'a file the agent just wrote or edited (called by hooks)' },
 ]
 
@@ -34,6 +35,7 @@ export const TOOL_VERBS: readonly ToolNameWord[] = [
   { word: 'sync', meaning: 'bring a Slidev project in line with its theme' },
   { word: 'theme', meaning: 'return the theme declaration and its layouts' },
   { word: 'setup', meaning: 'download what other tools need at run time' },
+  { word: 'read', meaning: 'return the content of a file' },
   { word: 'validate', meaning: 'check reference yaml against its schema' },
   { word: 'brief', meaning: 'return the conventions that apply to a page' },
 ]

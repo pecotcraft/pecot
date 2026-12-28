@@ -17,7 +17,15 @@ import { isRecord } from '../../../tests/_helpers/records.js'
 import { stepInTest } from '../../../tests/_helpers/step.js'
 import { toCallToolResult, type ToolResult } from '../result.js'
 import type { ToolDefinition } from '../server.js'
+import { loadBundledSkills } from '../../infra/skills/catalog.js'
 import { allTools } from '../tools/index.js'
+
+const bundled = await loadBundledSkills()
+
+/**
+スキルを読み込んだサーバが公開する、すべてのツール
+*/
+export const PUBLISHED_TOOLS: readonly ToolDefinition[] = allTools(bundled.skills)
 
 /**
 クライアントが交渉するプロトコル世代。legacy は 2025 系、modern は 2026-07-28。
@@ -98,7 +106,7 @@ inputSchema / outputSchema / annotations は本番の定義のまま通る。
 */
 export async function connectSpied(era: ProtocolEra = 'legacy'): Promise<SpiedMcp> {
   const calls: SpyCall[] = []
-  const spied = allTools().map((tool): ToolDefinition => ({
+  const spied = PUBLISHED_TOOLS.map((tool): ToolDefinition => ({
     ...tool,
     handler: (arguments_) => {
       calls.push({ name: tool.name, arguments: arguments_ })
@@ -115,6 +123,7 @@ const SPY_SKIPPED_LINT = { skipped: true, detail: 'spy' }
 spy が返す成功の項目。ツールごとに、成功のときに必ず返る項目を持たせ、outputSchema の検証を通す。
 */
 const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map(Object.entries({
+  skill_read: { contents: [] },
   drawio_create: { event: 'spy', theme: { source: 'default', fonts: { body: [] } } },
   drawio_export: { event: 'spy', file: '/spy.svg', icons: 0 },
   evidence_create: { event: 'spy', outPath: '/spy.xlsx', items: 0, annotations: 0, logs: 0, skipped: [] },
@@ -188,7 +197,7 @@ export function spyResultOf(name: string): ToolResult {
 spy が返す tools/call の結果。フックが呼ぶツールは、何も知らせないときの `{}` を返す。
 */
 export function spyCallResultOf(name: string): CallToolResult {
-  const isForHook = allTools().find(tool => tool.name === name)?.isForHook === true
+  const isForHook = PUBLISHED_TOOLS.find(tool => tool.name === name)?.isForHook === true
   return isForHook ? { content: [{ type: 'text', text: '{}' }], structuredContent: {} } : toCallToolResult(spyResultOf(name))
 }
 

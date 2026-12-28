@@ -22,8 +22,7 @@ export function serveInProcess(tools: readonly ToolDefinition[], options: { read
 main.ts が起動するものと同じサーバを、テストのプロセスの中で起動する
 */
 export async function serveDefaultInProcess(): Promise<InProcessServer> {
-  // 実装で mcpServeDefaultDependencies が Promise を返す
-  const { createServer } = await Promise.resolve(mcpServeDefaultDependencies())
+  const { createServer } = await mcpServeDefaultDependencies()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   return { handle: serveStdio(createServer, { transport: serverTransport }), clientTransport }
 }

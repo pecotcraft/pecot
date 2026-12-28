@@ -6,10 +6,9 @@ import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { z } from 'zod'
 
-import { allTools } from '../tools/index.js'
 import type { ToolDefinition } from '../server.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
-import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
+import { closeMcp, connectMcp, PUBLISHED_TOOLS, type ConnectedMcp } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 
@@ -40,7 +39,7 @@ describe('MCP ツールのネガティブなテストケースの応答', () => 
   let connected: ConnectedMcp | undefined
 
   beforeAll(async () => {
-    connected = await connectMcp(allTools())
+    connected = await connectMcp(PUBLISHED_TOOLS)
   })
 
   afterAll(async () => {

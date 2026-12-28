@@ -11,7 +11,7 @@ import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { suggestedNodeVersion } from '../../node-runtime.js'
 import { mcpServeDefaultDependencies } from '../serve.js'
-import { allTools } from '../tools/index.js'
+import { PUBLISHED_TOOLS } from './_client.js'
 import type * as MainModule from '../../main.js'
 
 const CLI_ROOT = path.resolve(import.meta.dirname, '../../..')
@@ -50,8 +50,8 @@ describe('サーバの起動ファイル', () => {
     })
   })
 
-  it('既定の依存で作るサーバの tools/list が allTools の名前と一致する', async () => {
-    await explains('MCP サーバーの `tools/list` のテストです。既定の依存で作成したサーバーへ接続した場合に、返るツールの名前が `allTools` の名前と一致することを確認します。')
+  it('既定の依存で作るサーバの tools/list が、スキルを読み込んだ allTools の名前と一致する', async () => {
+    await explains('MCP サーバーの `tools/list` のテストです。既定の依存で作成したサーバーへ接続した場合に、返るツールの名前が、スキルを読み込んだ `allTools` の名前と一致することを確認します。')
     const dependencies = await givenStep('既定の依存でサーバを作れる', () => mcpServeDefaultDependencies())
     const names = await whenStep('サーバへつないで tools/list を呼ぶ', async () => {
       const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -68,7 +68,7 @@ describe('サーバの起動ファイル', () => {
       }
     })
     thenStepSync('ツール名が allTools の名前と一致する', () => {
-      expect(names).toEqual(allTools().map(tool => tool.name))
+      expect(names).toEqual(PUBLISHED_TOOLS.map(tool => tool.name))
     })
   })
 })

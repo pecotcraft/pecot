@@ -18,6 +18,7 @@ import { readVersion } from '../version.js'
 import { createExecutionQueue } from './queue.js'
 import { plainOutputSchema, standardOutputSchema, toolOutputSchema } from './result.js'
 import { ignoreRejection } from '../domain/_shared/ignore-rejection.js'
+import type { BundledSkills } from '../infra/skills/catalog.js'
 
 /**
 progress ハートビートの送出周期 (ms)。
@@ -182,6 +183,10 @@ interface McpServerOptions {
   progress ハートビートの送出周期 (ms)。既定は PROGRESS_HEARTBEAT_INTERVAL_MS で、テストが短縮する。
   */
   readonly progressIntervalMs?: number
+  /**
+  Resources と Skills Extension で配信するスキル。省くと配信しない。
+  */
+  readonly skills?: BundledSkills | undefined
 }
 
 /**
@@ -198,7 +203,8 @@ MCP サーバを生成し、渡されたツール定義を登録する。
 */
 export function createMcpServer(tools: readonly ToolDefinition[] = [], options: McpServerOptions = {}): McpServer {
   // サーバ名は .mcp.json のキーと揃える (initialize の serverInfo.name として返る値)。
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() })
+  const extensions = options.skills === undefined ? [] : [options.skills.extension]
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { extensions })
 
   if (tools.length === 0) {
     // registerTool を 1 件もしないと tools capability 自体が宣言されないため、明示的に張る。

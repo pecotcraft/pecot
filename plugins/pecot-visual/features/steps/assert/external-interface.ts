@@ -15,6 +15,7 @@ import type { Tool } from '@modelcontextprotocol/client'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
+import { loadBundledSkills } from '../../../cli/src/infra/skills/catalog.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
 import { toolRunning } from '../../../cli/tests/_helpers/in-process-server.js'
@@ -81,11 +82,12 @@ Then('どちらのクライアントも自分のバージョンで接続でき�
   assert.deepEqual(listingsOf(this).map(listing => listing.negotiated), [LEGACY_VERSION, MODERN_VERSION])
 })
 
-Then('どちらのクライアントにも pecot-visual のすべてのツールの同じ一覧が返る', function (this: AssertWorld) {
+Then('どちらのクライアントにも pecot-visual のすべてのツールの同じ一覧が返る', async function (this: AssertWorld) {
+  const { skills } = await loadBundledSkills()
   const [legacy, modern] = listingsOf(this).map(listing => listing.tools)
   assert.deepEqual(
     { names: new Set(legacy?.map(tool => tool.name)), same: isDeepStrictEqual(legacy, modern) },
-    { names: new Set(allTools().map(tool => tool.name)), same: true },
+    { names: new Set(allTools(skills).map(tool => tool.name)), same: true },
   )
 })
 

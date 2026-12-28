@@ -45,6 +45,7 @@ export const FAILURE_KINDS = [
   'reference-read-failed',
   'runtime-install-failed',
   'skeleton-unavailable',
+  'skill-resource-not-found',
   'slides-md-not-found',
   'slidev-build-failed',
   'slidev-build-timeout',

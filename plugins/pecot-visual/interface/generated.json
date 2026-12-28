@@ -772,6 +772,102 @@
     },
     {
       "deprecated": false,
+      "description": "Reads the instructions (skills) bundled with this server. Skills:\n- skill://v-drawio/SKILL.md\n- skill://v-evidence/SKILL.md\n- skill://v-slidev/SKILL.md\n\nBefore creating or editing a diagram, a slide deck or an evidence workbook, read the SKILL.md of the matching skill with this tool and follow it. Resolve the relative paths in SKILL.md against its URI and read those files with this tool as well.\n\nWhen to use each skill:\n- v-drawio: <description in its SKILL.md>\n- v-evidence: <description in its SKILL.md>\n- v-slidev: <description in its SKILL.md>",
+      "hidden": false,
+      "id": "PV-SKILL-READ",
+      "input": {
+        "properties": {
+          "uri": {
+            "description": "URI of the file to read, e.g. skill://v-evidence/SKILL.md or skill://v-evidence/references/evidence-spec.md",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uri"
+        ],
+        "type": "object"
+      },
+      "mcp": {
+        "annotations": {
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "output": {
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "contents"
+              ]
+            },
+            {
+              "required": [
+                "kind",
+                "detail"
+              ]
+            }
+          ],
+          "properties": {
+            "contents": {
+              "description": "Same array as contents in the result of resources/read (success only)",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "mimeType": {
+                    "description": "MIME type of the file",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "Full text of the file",
+                    "type": "string"
+                  },
+                  "uri": {
+                    "description": "URI of the file",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "uri",
+                  "mimeType",
+                  "text"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "detail": {
+              "description": "Full text of the failure and how to recover (failure only)",
+              "type": "string"
+            },
+            "kind": {
+              "description": "Failure kind (failure only)",
+              "type": "string"
+            },
+            "log": {
+              "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",
+              "type": "string"
+            },
+            "warnings": {
+              "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "title": "Read bundled skill"
+      },
+      "name": "skill_read",
+      "surfaces": {
+        "mcp": {
+          "tool": "skill_read"
+        }
+      }
+    },
+    {
+      "deprecated": false,
       "description": "Converts a Slidev project to PPTX. The duration is proportional to the number of slides (just under 30 seconds for 55 slides).",
       "hidden": false,
       "id": "PV-SLIDE-CONVERT",
@@ -2626,6 +2722,10 @@
           "word": "runtime"
         },
         {
+          "meaning": "skills bundled with the server",
+          "word": "skill"
+        },
+        {
           "meaning": "a file the agent just wrote or edited (called by hooks)",
           "word": "file"
         }
@@ -2666,6 +2766,10 @@
         {
           "meaning": "download what other tools need at run time",
           "word": "setup"
+        },
+        {
+          "meaning": "return the content of a file",
+          "word": "read"
         },
         {
           "meaning": "check reference yaml against its schema",

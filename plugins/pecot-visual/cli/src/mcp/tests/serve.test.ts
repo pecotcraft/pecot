@@ -596,7 +596,7 @@ describe('executeMcpServe', () => {
     const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
 
     await whenStep('executeMcpServe でサーバーを起動し、クライアントをトランスポートへ接続する', async () => {
-      executeMcpServe(() => harness.deps)
+      await executeMcpServe(() => Promise.resolve(harness.deps))
       await harness.client.connect(harness.clientTransport)
     })
     try {
@@ -618,8 +618,8 @@ describe('executeMcpServe', () => {
       },
     }))
 
-    whenStepSync('executeMcpServe でサーバーを起動する', () => {
-      executeMcpServe(() => harness.deps)
+    await whenStep('executeMcpServe でサーバーを起動する', async () => {
+      await executeMcpServe(() => Promise.resolve(harness.deps), harness.stderr)
     })
 
     thenStepSync('失敗の内容が error: 付きで標準エラー出力に出て、終了コードが 1 になる', () => {
@@ -637,8 +637,8 @@ describe('executeMcpServe', () => {
       },
     }))
 
-    whenStepSync('executeMcpServe でサーバーを起動する', () => {
-      executeMcpServe(() => harness.deps)
+    await whenStep('executeMcpServe でサーバーを起動する', async () => {
+      await executeMcpServe(() => Promise.resolve(harness.deps), harness.stderr)
     })
 
     thenStepSync('throw された文字列が error: 付きで標準エラー出力に出て、終了コードが 1 になる', () => {
@@ -655,8 +655,8 @@ describe('executeMcpServe', () => {
       },
     }))
 
-    const { connecting } = whenStepSync('executeMcpServe でサーバーを起動し、クライアントの接続を試みる', () => {
-      executeMcpServe(() => harness.deps)
+    const { connecting } = await whenStep('executeMcpServe でサーバーを起動し、クライアントの接続を試みる', async () => {
+      await executeMcpServe(() => Promise.resolve(harness.deps), harness.stderr)
       return { connecting: rejectionOf(harness.client.connect(harness.clientTransport)) }
     })
 
@@ -675,7 +675,7 @@ describe('mcpServeDefaultDependencies', () => {
   it('実プロセスの stdio と SDK の stdio transport を組み立てる', async () => {
     await explains('既定の依存を作る `mcpServeDefaultDependencies` のテストです。実際のプロセスの標準入出力とシグナルを使い、SDK の標準入出力のトランスポートを作成することを確認します。')
     const create = givenStepSync('既定の依存を作る関数がある', () => mcpServeDefaultDependencies)
-    const dependencies = whenStepSync('既定の依存を作る', () => create())
+    const dependencies = await whenStep('既定の依存を作る', async () => await create())
 
     thenStepSync('標準入出力とシグナルが実プロセスのもので、サーバーと transport が SDK の型で作られる', () => {
       expect(dependencies.stdin).toBe(process.stdin)

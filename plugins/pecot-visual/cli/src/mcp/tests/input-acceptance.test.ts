@@ -8,7 +8,6 @@ import { isRecord } from '../../../tests/_helpers/records.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { toCallToolResult } from '../result.js'
-import { allTools } from '../tools/index.js'
 import {
   classifyCall,
   closeMcp,
@@ -17,6 +16,7 @@ import {
   INVALID_PARAMS_CODE,
   negotiatedVersionOf,
   PROTOCOL_ERAS,
+  PUBLISHED_TOOLS,
   spyDataOf,
   spyCallResultOf,
   type ProtocolEra,
@@ -208,6 +208,16 @@ const TABLES: readonly ToolTable[] = [
       ['cwd が真偽値', { file_path: '/work/deck/pages/intro.md', cwd: true }],
     ],
   },
+  {
+    tool: 'skill_read',
+    minimal: { uri: 'skill://v-evidence/SKILL.md' },
+    delivered: { uri: 'skill://v-evidence/SKILL.md' },
+    full: { uri: 'skill://v-evidence/SKILL.md' },
+    rejects: [
+      ['必須の uri が無い', {}],
+      ['uri が数値', { uri: 1 }],
+    ],
+  },
 ]
 
 const UNEXPECTED = { unexpected_property: 'x' }
@@ -216,7 +226,7 @@ const UNEXPECTED = { unexpected_property: 'x' }
 slide_lint の handler だけを差し替えたサーバへ接続し、tools/call の結果を返す。
 */
 async function callLintWith(era: ProtocolEra, handlerResult: () => CallToolResult): Promise<CallToolResult> {
-  const lint = allTools().find(tool => tool.name === 'slide_lint')
+  const lint = PUBLISHED_TOOLS.find(tool => tool.name === 'slide_lint')
   if (lint === undefined) throw new Error('slide_lint が公開されていません')
   const connected = await connectMcp([{ ...lint, handler: () => Promise.resolve(handlerResult()) }], { era })
   try {
@@ -251,7 +261,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
   it('テストの表は、公開されているすべてのツールを同じ順序で含む', async () => {
     await explains('入力の受理と拒否を検証する表のテストです。表に含まれるツール名が、公開されているすべてのツールと同じ順序で一致することを確認します。')
     givenStepSync('入力の検証の表と公開しているツールの定義がある', () => TABLES)
-    const [tableTools, exposedTools] = whenStepSync('表のツール名と公開しているツール名を並べる', () => [TABLES.map(table => table.tool), allTools().map(tool => tool.name)])
+    const [tableTools, exposedTools] = whenStepSync('表のツール名と公開しているツール名を並べる', () => [TABLES.map(table => table.tool), PUBLISHED_TOOLS.map(tool => tool.name)])
 
     thenStepSync('ツール名の並びが一致する', () => {
       expect(tableTools).toEqual(exposedTools)

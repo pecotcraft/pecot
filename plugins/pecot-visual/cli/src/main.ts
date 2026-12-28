@@ -15,7 +15,7 @@ export async function main(nodeVersion: string = process.versions.node): Promise
     return
   }
   const { executeMcpServe, mcpServeDefaultDependencies } = await import('./mcp/serve.js')
-  executeMcpServe(mcpServeDefaultDependencies)
+  await executeMcpServe(mcpServeDefaultDependencies)
 }
 
 /* v8 ignore start -- 直接起動時にだけ通る。features/pecot-visual-external-interface.feature で担保 */

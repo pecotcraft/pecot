@@ -1003,12 +1003,11 @@ process.stdout.write(String(manifest.bundleDependencies) + ' ' + missing.join(',
 
 # --- 7. 除外の検証 ---
 
-@test "配布ツリーが、スキルの指示文・cli の TypeScript ソース・eslint プラグインの tests を含まない" {
-    explains "配布ツリーから除外するもののテストです。\`SKILL.md\` と cli の TypeScript ソースと eslint プラグインの \`tests/\` が、配布ツリーに無いことを確認します。"
+@test "配布ツリーが、cli の TypeScript ソースと eslint プラグインの tests を含まない" {
+    explains "配布ツリーから除外するもののテストです。cli の TypeScript ソースと eslint プラグインの \`tests/\` が、配布ツリーに無いことを確認します。"
     given_step "指紋の一致する監査記録がある"
     when_step "dry-run で配布ツリーを構築する"
-    then_step "SKILL.md と cli の TypeScript ソースと eslint プラグインの tests を含まない"
-    assert_equal "$(find "$DIST" -path "$DIST/node_modules" -prune -o -name 'SKILL.md' -print | wc -l | tr -d ' ')" 0
+    then_step "cli の TypeScript ソースと eslint プラグインの tests を含まない"
     assert_equal "$(find "$DIST/cli" -maxdepth 1 -name 'src' | wc -l | tr -d ' ')" 0
     # eslint プラグインの tests/ は skills/ を逆参照するテストを含み、配布ツリーでは必ず落ちる。
     assert_equal "$(find "$DIST_ESLINT" -type d -name 'tests' | wc -l | tr -d ' ')" 0

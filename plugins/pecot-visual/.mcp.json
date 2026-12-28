@@ -7,6 +7,9 @@
         "-y",
         "@pecot/visual-mcp@8.1.0"
       ],
+      "env": {
+        "PECOTV_SKILLS": "off"
+      },
       "timeout": 1800000
     },
     "pecot-visual-playwright": {
