@@ -1,9 +1,9 @@
 :notoc: true
 
-MCP サーバー
-============
+コネクター
+==========
 
-pecot-tools の MCP サーバが提供する、ツールの仕様です。
+pecot-tools のコネクターが提供する、ツールの仕様です。
 
 - :doc:`ツール <pecot-tools-tools>`
 

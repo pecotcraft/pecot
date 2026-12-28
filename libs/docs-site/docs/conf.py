@@ -46,14 +46,16 @@ html_favicon = "../../../.github/assets/pecot-icon-light.svg"
 # 見出しのリンクをテーマのアイコンにする（テーマの docs「How to configure > Permalinks icons」）。
 # 既定の ¶ は文字だけで子要素を持たないので、テーマの CSS が隠せず、常に出る。
 html_permalinks_icon = Icons.permalinks_icon
+# テーマの既定は、左側のメニューの前に main_nav_links も並べる。画面の幅が狭いと、同じリンクが 2 回続くので外す。
+html_sidebars = {"**": ["sidebar_toc.html"]}
 html_theme_options = {
     "logo_light": "../../../.github/assets/pecot-icon-light.svg",
     "logo_dark": "../../../.github/assets/pecot-icon-dark.svg",
     "main_nav_links": {
         "はじめに": "introduction",
+        "インストール": "installation",
         "ガイド": "guides/index",
         "リファレンス": "reference/index",
-        "開発者向け": "developers/index",
     },
     "extra_header_link_icons": {
         "GitHub": {"link": "https://github.com/pecotcraft/pecot", "icon": _GITHUB_ICON},

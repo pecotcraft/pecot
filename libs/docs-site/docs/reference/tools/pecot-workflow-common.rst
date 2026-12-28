@@ -3,11 +3,11 @@
 共通仕様
 ========
 
-pecot-workflow は、スキル・エージェント・hook・MCP サーバを提供するプラグインです。
+pecot-workflow は、スキル・エージェント・hook・コネクターを提供するプラグインです。
 
-MCP サーバは、Issue・PR・リリースの運用を管理するための `MCP <https://modelcontextprotocol.io/>`__ のツールと、本文のテンプレートのリソースを提供します。スキルとエージェントは、各ツールを MCP のツールとして呼びます。Actions だけが使う処理は、ツールでなく ``actions/`` の action です。
+コネクターは、Issue・PR・リリースの運用を管理するための `MCP <https://modelcontextprotocol.io/>`__ のツールと、本文のテンプレートのリソースを提供します。スキルとエージェントは、各ツールを MCP のツールとして呼びます。Actions だけが使う処理は、ツールでなく ``actions/`` の action です。
 
-MCP サーバは、MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
+コネクターは、MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
 
 引数
 ----

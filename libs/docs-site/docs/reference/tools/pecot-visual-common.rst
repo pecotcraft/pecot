@@ -3,9 +3,9 @@
 共通仕様
 ========
 
-pecot-visual は、スキル・エージェント・hook・MCP サーバを提供するプラグインです。
+pecot-visual は、スキル・エージェント・hook・コネクターを提供するプラグインです。
 
-MCP サーバは、スライド・図・作業エビデンスを作成するための `MCP <https://modelcontextprotocol.io/>`__ のツールを提供します。MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
+コネクターは、スライド・図・作業エビデンスを作成するための `MCP <https://modelcontextprotocol.io/>`__ のツールを提供します。MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
 
 使用例
 ------

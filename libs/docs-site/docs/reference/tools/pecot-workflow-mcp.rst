@@ -1,9 +1,9 @@
 :notoc: true
 
-MCP サーバー
-============
+コネクター
+==========
 
-pecot-workflow の MCP サーバが提供する、ツールとリソースの仕様です。
+pecot-workflow のコネクターが提供する、ツールとリソースの仕様です。
 
 - :doc:`ツール <pecot-workflow-tools>`
 - :doc:`リソース <pecot-workflow-resources>`

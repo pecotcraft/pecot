@@ -1,9 +1,9 @@
 :notoc: true
 
-MCP サーバー
-============
+コネクター
+==========
 
-pecot-visual の MCP サーバが提供する、ツールの仕様です。
+pecot-visual のコネクターが提供する、ツールの仕様です。
 
 - :doc:`ツール <pecot-visual-tools>`
 

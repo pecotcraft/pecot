@@ -9,7 +9,7 @@ from typing import Any
 GITHUB = "https://github.com/pecotcraft/pecot"
 SIDES = ("release", "dev", "pr", "local")
 NOTICES = {
-    "dev": "これは開発中のバージョンのドキュメントです。",
+    "dev": "開発バージョンのドキュメントです",
     "local": "これはローカルでビルドしたドキュメントです。",
 }
 # 側のルートからの相対。pages-deploy がレポートを <側>/test-report/ に置く。

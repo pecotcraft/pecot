@@ -6,7 +6,7 @@ pecot-workflow
 pecot-workflow は、Issue・PR・リリースの運用を管理するためのプラグインです。
 
 - :doc:`共通仕様 <pecot-workflow-common>`
-- :doc:`MCP サーバー <pecot-workflow-mcp>`
+- :doc:`コネクター <pecot-workflow-mcp>`
 
 .. toctree::
    :hidden:

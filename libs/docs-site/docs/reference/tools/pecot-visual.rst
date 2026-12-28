@@ -6,7 +6,7 @@ pecot-visual
 pecot-visual は、スライド・図・作業エビデンスを作成するためのプラグインです。
 
 - :doc:`共通仕様 <pecot-visual-common>`
-- :doc:`MCP サーバー <pecot-visual-mcp>`
+- :doc:`コネクター <pecot-visual-mcp>`
 - :doc:`ファイル形式 <pecot-visual-file-formats>`
 
 .. toctree::
