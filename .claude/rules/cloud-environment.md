@@ -43,9 +43,10 @@ japanese-writing スキルは、文書を作成するたびに `pnpm exec skills
 スレッドでは、auto mode の判定がこのコマンドの実行を拒否することがあります。
 拒否されたスレッドも文書を推敲できるよう、スクリプトが yomiyasu を clone の `.claude/skills/yomiyasu/` に取得します。
 
-- スクリプトは、clone で `npx --yes skills@<版> add nanaism/yomiyasu` を実行する。引数は、japanese-writing スキルの取得のコマンドと同じにする
+- スクリプトは、clone で `pnpm dlx skills@<版> add nanaism/yomiyasu` を実行する。引数は、japanese-writing スキルの取得のコマンドと同じにする
   - 版は、clone の `package.json` の `skills` の値にする
   - Setup script の時点の clone には `node_modules` が無いので、`pnpm exec` は使用できない
+  - リポの `package.json` の `devEngines` は pnpm だけを許可しているので、`npx` は使用できない
 - 取得は約 2 秒で完了し、60 秒で打ち切る
 - `package.json` に `skills` の版が無いときと、取得に失敗したときと、取得を打ち切ったときは、理由を出力して 0 で終了する。途中まで取得したファイルは削除する
 - スレッドは、取得のコマンドの実行を拒否されると、スクリプトが取得した yomiyasu で推敲する。手順は `.claude/skills/japanese-writing/references/yomiyasu-fallback.md` にある
