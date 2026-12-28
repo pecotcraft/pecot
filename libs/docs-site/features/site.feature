@@ -75,6 +75,7 @@ Feature: ドキュメントサイト
         """
       Then aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `001` と、Rule の文の行がある
       And その表の列は、「ID」と「要件」だけになっている
+      And その表の前に、「ID のリンクから、テストの結果を確認できます。」と表示する
       And その表に、定義書の振る舞いの項目の行は無い
 
     @component-integration
@@ -210,6 +211,7 @@ Feature: ドキュメントサイト
         sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
       Then aws_s3_ls のページの「機能要件」の表に、リンクの無い `001` と Rule の文の行があり、`requirements.json` を読む印が無い
+      And そのページに、「ID のリンクから、テストの結果を確認できます。」と表示しない
 
     @component
     Scenario: 結果の無い要件にだけ「テストの結果がありません」と表示する

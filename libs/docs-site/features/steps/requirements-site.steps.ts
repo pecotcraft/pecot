@@ -267,6 +267,15 @@ Then(literal('その表の列は、「ID」と「要件」だけになってい�
   assert.deepEqual(heads, ['ID', '要件'])
 })
 
+Then(literal('その表の前に、「ID のリンクから、テストの結果を確認できます。」と表示する'), function (this: RequirementsWorld) {
+  const [before] = page(this, S3_PAGE).split(/<table[^>]*iface-requirements/u)
+  assert.ok(before?.includes('ID のリンクから、テストの結果を確認できます。'), '表の前に、リンクの説明が無い')
+})
+
+Then(literal('そのページに、「ID のリンクから、テストの結果を確認できます。」と表示しない'), function (this: RequirementsWorld) {
+  assert.equal(page(this, S3_PAGE).includes('ID のリンクから、テストの結果を確認できます。'), false)
+})
+
 Then(literal('その表に、定義書の振る舞いの項目の行は無い'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
   assert.doesNotMatch(found, /PT-AWS-S3-LS-\d+/u)
