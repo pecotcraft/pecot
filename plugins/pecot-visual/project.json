@@ -303,7 +303,6 @@
         "{projectRoot}/cli/docs/mcp-dist-README.md",
         "{projectRoot}/cli/tests/release/**/*",
         "{projectRoot}/interface/generated.json",
-        "{projectRoot}/skills/**/*",
         "{projectRoot}/assets/slidev/THEME.md",
         "{projectRoot}/cli/src/pnpm-lib.sh",
         "{workspaceRoot}/LICENSE",
@@ -340,7 +339,7 @@
       "//command-reason": "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで渡すため、cwd からの $PWD で組む (#1225)。",
       "outputs": ["{projectRoot}/test-results/test-release/allure-results"],
       "metadata": {
-        "description": "MCP 単体配布の publish スクリプトの検証。cache: true (#1225)。publish のテストは、npm の依存解決で外部レジストリの状態を読む。その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src や SKILL.md を 1 行直すたびに本テストスイートを実行しないためとなる。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化し、実行時にも 2 回目以降はレジストリへアクセスしない。audit のテストは常に使い捨てのキャッシュを使い、この永続キャッシュは使わない。掃除は .pecot/tmp/release-npm-cache/pecot-visual を消す。packument の分だけ増え続ける。"
+        "description": "MCP 単体配布の publish スクリプトの検証。cache: true (#1225)。publish のテストは、npm の依存解決で外部レジストリの状態を読む。その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src や SKILL.md を 1 行直すたびに本テストスイートを実行しないためとなる。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化し、実行時にも 2 回目以降はレジストリへアクセスしない。audit のテストは常に使い捨てのキャッシュを使い、この永続キャッシュは使わない。skills は配布ツリーに同梱するが、inputs に入れない。中身は test-mcp と test-features が確認する。同梱の漏れは、publish-mcp-dist.sh を変えたときに起動のテストが検出する。掃除は .pecot/tmp/release-npm-cache/pecot-visual を消す。packument の分だけ増え続ける。"
       },
       "options": {
         "command": "rm -rf test-results/test-release/allure-results && PECOTV_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-visual\" bash cli/bin/run-tests.sh --scope=release",
