@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
-import { searchShapes, type DrawioShape, type ShapeLibrary } from '../shape-search.js'
+import { searchShapes, type DrawioShape } from '../shape-search.js'
 
 function shape(title: string, tags = '', library: 'aws' | 'azure' = 'aws'): DrawioShape {
   return { library, title, tags, style: `title=${title}`, width: 78, height: 78 }
@@ -13,8 +13,8 @@ function icon(title: string): DrawioShape {
   return { library: 'icon', title, tags: '', icon: `icon://development/${title}` }
 }
 
-function titlesOf(shapes: readonly DrawioShape[], query: string, library?: ShapeLibrary): readonly string[] {
-  return searchShapes(shapes, query, library).map(found => found.title)
+function titlesOf(shapes: readonly DrawioShape[], query: string): readonly string[] {
+  return searchShapes(shapes, query).map(found => found.title)
 }
 
 describe('searchShapes', () => {

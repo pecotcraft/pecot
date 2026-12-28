@@ -67,7 +67,14 @@ describe('drawio_search', () => {
   it('検索の語の前後に空白だけがあると、入力エラーになる', async () => {
     await explains('`drawio_search` の入力のテストです。`query` に空白だけを指定した場合に、すべての図形の検索にはならず、エラーになることを確認します。')
     const input = givenStepSync('query が空白だけの入力がある', () => ({ query: '  ' }))
-    const result = await whenStep('検索する', async () => await client.callTool({ name: 'drawio_search', arguments: input }).catch((error: unknown) => error))
+    const result = await whenStep('検索する', async () => {
+      try {
+        return await client.callTool({ name: 'drawio_search', arguments: input })
+      }
+      catch (error) {
+        return error
+      }
+    })
     thenStepSync('エラーになる', () => {
       expect(result instanceof Error || (isRecord(result) && result['isError'] === true)).toBe(true)
     })

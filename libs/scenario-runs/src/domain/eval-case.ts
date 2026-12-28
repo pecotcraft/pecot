@@ -54,6 +54,7 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
 const PECOT_VISUAL_TOOLS: readonly string[] = [
   'drawio_create',
   'drawio_export',
+  'drawio_search',
   'evidence_create',
   'slide_create',
   'slide_theme',

@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
-import { searchShapes } from '../../../domain/drawio/shape-search.js'
+import { searchShapes, type ShapeLibrary } from '../../../domain/drawio/shape-search.js'
 import { resolvePluginRoot } from '../../_shared/plugin-root.js'
 import { loadShapeIndex } from '../shape-index.js'
+
+interface ShapeCase {
+  readonly library: ShapeLibrary
+  readonly query: string
+  readonly title: string
+}
 
 const AWS_SERVICES: readonly (readonly [query: string, title: string])[] = [
   ['lambda', 'Lambda'],
@@ -56,9 +62,9 @@ const AZURE_SERVICES: readonly (readonly [query: string, title: string])[] = [
 describe('loadShapeIndex', () => {
   const index = loadShapeIndex(resolvePluginRoot())
 
-  it.each([
-    ...AWS_SERVICES.map(([query, title]) => ({ library: 'aws' as const, query, title })),
-    ...AZURE_SERVICES.map(([query, title]) => ({ library: 'azure' as const, query, title })),
+  it.each<ShapeCase>([
+    ...AWS_SERVICES.map(([query, title]) => ({ library: 'aws', query, title }) satisfies ShapeCase),
+    ...AZURE_SERVICES.map(([query, title]) => ({ library: 'azure', query, title }) satisfies ShapeCase),
   ])('$library の $query を検索すると、先頭が $title になる', async ({ library, query, title }) => {
     await explains(`配布する図形の一覧のテストです。\`${query}\` を検索した場合に、エージェントが先頭の図形を使えば正しい図形になるよう、\`${title}\` が先頭に並ぶことを確認します。`)
     const shapes = givenStepSync('配布する図形の一覧がある', () => index)
