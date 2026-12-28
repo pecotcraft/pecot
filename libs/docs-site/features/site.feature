@@ -306,13 +306,13 @@ Feature: ドキュメントサイト
   Rule: 利用者は、ドキュメントサイトのどのページからも、ほかのページへ移動できる
 
     @system-integration
-    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「開発者向け」へのリンクを表示する
+    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
-      Then どのページのヘッダーにも、「はじめに」「ガイド」「リファレンス」「開発者向け」のページへのリンクを表示する
+      Then どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」のページへのリンクだけを、この順に表示する
 
     @system-integration
     Scenario: 幅 1440 px の画面で、どのページの左側のメニューにも、すべてのページへのリンクがある
@@ -331,6 +331,7 @@ Feature: ドキュメントサイト
         _generated/pecot-workflow/issue_check.html
         """
       Then 検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する
+      And メニューに、同じリンクが 2 つ以上無い
 
   @req-site-006
   Rule: 利用者は、ドキュメントサイトの検索で、ツールの名前からそのツールのページを見つけられる
@@ -348,13 +349,13 @@ Feature: ドキュメントサイト
   Rule: ドキュメントサイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
 
     @system-integration
-    Scenario: 開発版のページに、開発中のバージョンであることと、リリース版へのリンクを表示する
+    Scenario: 開発版のページに、開発バージョンであることと、リリース版へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
         """
         **/*.html
         """
-      Then どのページの先頭にも、「これは開発中のバージョンのドキュメントです。」と、リリース版へのリンクがある
+      Then どのページの先頭にも、「開発バージョンのドキュメントです」と、リリース版へのリンクがある
 
     @system-integration
     Scenario: プルリクエストのプレビューのページに、プレビューであることと、プルリクエストとリリース版へのリンクを表示する
@@ -474,28 +475,28 @@ Feature: ドキュメントサイト
   Rule: プラグインのページは、そのプラグインが提供するものを、種類ごとのページに表示する
 
     @system-integration
-    Scenario: pecot-tools のページに、共通仕様・MCP サーバーへのリンクを表示する
+    Scenario: pecot-tools のページに、共通仕様・コネクターへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-tools のページを開く
         """
         reference/tools/pecot-tools.html
         """
-      Then 本文に、「共通仕様」「MCP サーバー」へのリンクがある
+      Then 本文に、「共通仕様」「コネクター」へのリンクがある
       And 本文に、「ツール一覧」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-workflow の「MCP サーバー」のページに、ツール・リソースへのリンクを表示する
+    Scenario: pecot-workflow の「コネクター」のページに、ツール・リソースへのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-workflow の「MCP サーバー」のページを開く
+      When 利用者が、pecot-workflow の「コネクター」のページを開く
         """
         reference/tools/pecot-workflow-mcp.html
         """
       Then 本文に、「ツール」「リソース」へのリンクがある
 
     @system-integration
-    Scenario: pecot-tools の「MCP サーバー」のページに、リソースへのリンクを表示しない
+    Scenario: pecot-tools の「コネクター」のページに、リソースへのリンクを表示しない
       Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、pecot-tools の「MCP サーバー」のページを開く
+      When 利用者が、pecot-tools の「コネクター」のページを開く
         """
         reference/tools/pecot-tools-mcp.html
         """
@@ -503,13 +504,13 @@ Feature: ドキュメントサイト
       And 本文に、「リソース」へのリンクは無い
 
     @system-integration
-    Scenario: pecot-visual のページに、共通仕様・MCP サーバー・ファイル形式へのリンクを表示する
+    Scenario: pecot-visual のページに、共通仕様・コネクター・ファイル形式へのリンクを表示する
       Given 開発版として作成したドキュメントサイトがある
       When 利用者が、pecot-visual のページを開く
         """
         reference/tools/pecot-visual.html
         """
-      Then 本文に、「共通仕様」「MCP サーバー」「ファイル形式」へのリンクがある
+      Then 本文に、「共通仕様」「コネクター」「ファイル形式」へのリンクがある
 
     @system-integration
     Scenario: pecot-visual の「ファイル形式」のページに、EvidenceSpec のページへのリンクを表示する

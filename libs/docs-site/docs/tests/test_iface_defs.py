@@ -852,7 +852,7 @@ def test_site_stamp_defaults_to_local() -> None:
             {"PECOT_SITE_SIDE": "dev"},
             {
                 "side": "dev",
-                "notice": "これは開発中のバージョンのドキュメントです。",
+                "notice": "開発バージョンのドキュメントです",
                 "pr_url": None,
                 "release_url": "/pecot/",
                 "report_url": REPORT,
@@ -995,7 +995,7 @@ def test_local_page_has_notice_without_links(
 
 @allure.title("PR 版の注意書きには、PR とリリース版へのリンクを表示する")
 def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """PR 版の環境変数を指定してビルドした場合のテストです。注意書きの文に PR の番号が含まれ、PR を開くリンクと最新のリリース版を見るリンクの先が期待どおりになることを確認します。"""
+    """PR 版の環境変数を指定してビルドした場合のテストです。注意書きの文に PR の番号が含まれ、PR を開くリンクと最新リリースを見るリンクの先が期待どおりになることを確認します。"""
     with given_step("PR 版の環境変数がある"):
         site = PR_ENV
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -1005,17 +1005,17 @@ def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFix
         notice = notice_of(built)
         assert notice is not None
         assert text_of(notice) == (
-            "これはプルリクエスト #612 のプレビューです。 プルリクエストを開く 最新のリリース版を見る"
+            "これはプルリクエスト #612 のプレビューです。 プルリクエストを開く 最新リリースを見る"
         )
         assert links_of(notice) == {
             "プルリクエストを開く": "https://github.com/pecotcraft/pecot/pull/612",
-            "最新のリリース版を見る": "/pecot/",
+            "最新リリースを見る": "/pecot/",
         }
 
 
 @allure.title("開発版の注意書きには、リリース版へのリンクを表示する")
 def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """開発版の環境変数を指定してビルドした場合のテストです。開発中のバージョンである旨の注意書きと、最新のリリース版を見るリンクが表示されることを確認します。"""
+    """開発版の環境変数を指定してビルドした場合のテストです。開発バージョンである旨の注意書きと、最新リリースを見るリンクが表示されることを確認します。"""
     with given_step("開発版の環境変数がある"):
         site = {"PECOT_SITE_SIDE": "dev"}
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -1024,9 +1024,7 @@ def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[s
         assert built.code == 0, built.warnings
         notice = notice_of(built)
         assert notice is not None
-        assert (
-            text_of(notice) == "これは開発中のバージョンのドキュメントです。 最新のリリース版を見る"
-        )
+        assert text_of(notice) == "開発バージョンのドキュメントです 最新リリースを見る"
 
 
 @allure.title("リリース版には、注意書きもビルドの値もフッターに表示しない")
