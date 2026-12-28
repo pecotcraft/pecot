@@ -9,8 +9,12 @@ import { z } from 'zod'
 
 import { compareStrings } from '../../../tests/parity/baseline.js'
 import { COMMON_OUTPUT_KEYS, interfaceIdOf } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
+import { ACTION_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
 import { COMMAND_GROUPS, toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
+import { PR_RESTACK_HINT } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
+import { PROJECT_ACTIVATE_HINT } from '@pecot/workflow-core/domain/tool-hints/project-activate.js'
+import { PROJECT_CHECK_HINT } from '@pecot/workflow-core/domain/tool-hints/project-check.js'
+import { SESSION_FINISH_HINT } from '@pecot/workflow-core/domain/tool-hints/session-finish.js'
 import { TOOLS } from '../registry.js'
 
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
@@ -68,12 +72,21 @@ describe('ツールの一覧', () => {
     })
   })
 
-  it('lib の案内の一覧のツールの形が、登録した形と同じになる', async () => {
-    await explains('`libs/workflow-core` の案内に使うツールの一覧（`TOOL_HINT_COMMANDS`）のテストです。一覧のツール名と入力名が、登録済みのツールの値と同じ順で一致することを確認します。')
+  it.for([PROJECT_ACTIVATE_HINT, PROJECT_CHECK_HINT, PR_RESTACK_HINT, SESSION_FINISH_HINT])('共有の処理が案内する $name の入力名が、ツールの定義の入力名と同じになる', async (hint) => {
+    await explains('共有の処理が案内の文に記載するツールの入力名のテストです。`libs/workflow-core` のファイルに記載した入力名が、登録済みのツールの入力名と同じ順で一致することを確認します。')
     const registered = givenStepSync('登録済みのツールがある', () => TOOLS)
-    const shapes = whenStepSync('ツールごとの名前と入力名を求める', () => registered.map(tool => ({ name: tool.name, inputs: Object.keys(tool.input.shape) })))
-    thenStepSync('案内の一覧が、登録したツールの名前・入力名に一致する', () => {
-      expect(TOOL_HINT_COMMANDS).toEqual(shapes)
+    const inputs = whenStepSync('案内と同じ名前のツールの入力名を求める', () => Object.keys(registered.find(tool => tool.name === hint.name)?.input.shape ?? {}))
+    thenStepSync('案内の入力名が、ツールの入力名と一致する', () => {
+      expect(hint.inputs).toEqual(inputs)
+    })
+  })
+
+  it('actions/ の処理の案内は、ツールと同じ名前を持たない', async () => {
+    await explains('操作の案内に使う `ACTION_HINT_COMMANDS` のテストです。actions/ の処理の名前に、登録済みのツールと同じものが存在しないことを確認します。')
+    const names = givenStepSync('登録済みのツールの名前がある', () => new Set(TOOLS.map(tool => tool.name)))
+    const shared = whenStepSync('ツールにもある actions/ の処理の名前を抽出する', () => ACTION_HINT_COMMANDS.map(shape => shape.name).filter(name => names.has(name)))
+    thenStepSync('共通の名前が 1 つも無い', () => {
+      expect(shared).toEqual([])
     })
   })
 

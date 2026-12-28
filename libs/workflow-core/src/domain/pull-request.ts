@@ -8,7 +8,7 @@ import { maskCodeAndComments } from './sections.js'
 import { isSameRepository } from './repository-resolver.js'
 import type { RepositoryReference } from './repository-resolver.js'
 import type { BaseReading } from './state.js'
-import { RESTACK_PATH } from './restack.js'
+import { PR_RESTACK_PATH } from './tool-hints/pr-restack.js'
 import type { RestackDecision } from './restack.js'
 
 // Python の `\s`（str.isspace）と同じ空白
@@ -204,7 +204,7 @@ export function forkPushFixHint(remote: string, branch: string, isDiverged: bool
 スタックしたブランチが diverged のときの直し方。スタックし直しが要らなければ diverged の直し方、ほかは pr restack
 */
 export function pushFixHintOf(decision: Readonly<RestackDecision> | undefined): HintedText {
-  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' ? DIVERGED_FIX_HINT : hinted`${commandHint(RESTACK_PATH)}`
+  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' ? DIVERGED_FIX_HINT : hinted`${commandHint(PR_RESTACK_PATH)}`
 }
 
 export interface PreflightFacts {

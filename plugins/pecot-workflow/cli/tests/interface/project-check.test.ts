@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { PROJECT_CHECK } from '../../src/commands/project-check.js'
+import { tool } from '../../src/commands/project-check.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
@@ -36,7 +36,7 @@ const READY_BOARD = fieldsRead([field(1, 'Title'), workflow(), status()])
 const option = (name: string): Json => ({ name })
 
 async function check(arguments_: Readonly<Record<string, unknown>>): Promise<ToolOutcome> {
-  return await callToolOnce([PROJECT_CHECK], 'project_check', { owner: 'acme', ...arguments_ })
+  return await callToolOnce([tool], 'project_check', { owner: 'acme', ...arguments_ })
 }
 
 async function fields(arguments_: Readonly<Record<string, unknown>>, read: Json = READY_BOARD): Promise<ToolOutcome> {

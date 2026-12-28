@@ -1,5 +1,6 @@
 // ボードの選択肢の書き込みの失敗の文。issue-board.ts と issue-shared.ts の両方が使うので、どちらにも置かない（循環 import を避ける）
 import type { ProjectConfig } from '../domain/config.js'
+import { PROJECT_ACTIVATE_PATH } from '../domain/tool-hints/project-activate.js'
 import { configSourcePath, projectNameOf } from '../infra/config-store.js'
 import type { GitHubAPIError } from '../infra/github/errors.js'
 import { commandHint, hinted, joinHinted, placeholder, RUN } from './command-hint.js'
@@ -16,7 +17,7 @@ export interface FieldHintState {
 function rereadOptionsHint(config: ProjectConfig): HintedText {
   const configPath = configSourcePath(config)
   const project = configPath === undefined ? placeholder('PROJECT') : projectNameOf(configPath)
-  return hinted`hint: if the board options were recreated, ${RUN} ${commandHint(['project', 'activate'], { project })} to read their IDs again`
+  return hinted`hint: if the board options were recreated, ${RUN} ${commandHint(PROJECT_ACTIVATE_PATH, { project })} to read their IDs again`
 }
 
 /**

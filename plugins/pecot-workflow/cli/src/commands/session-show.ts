@@ -13,7 +13,7 @@ import { configLookupFailure, findConfigFor } from '@pecot/workflow-core/infra/c
 import { activeIssueOf, gitCurrentBranch, gitStdout, gitToplevel, primaryRemoteName, primaryRemoteRepository, remoteBranchHead, runGit } from '@pecot/workflow-core/infra/git.js'
 import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition, CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -21,8 +21,6 @@ import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { readBaseRecordAt } from '../infra/state-store.js'
 import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { missingDevelopBranchHint } from './check-reads.js'
-import { SESSION_FINISH_TOOLS } from './session-finish.js'
-import { SESSION_START_TOOLS } from './session-start.js'
 
 const SHOW_PATH = ['session', 'show']
 
@@ -111,7 +109,9 @@ function readStack(directory: string, out: Readonly<Output>): BaseReading {
   return reading
 }
 
-const SESSION_SHOW = defineTool({
+export const order = 80
+
+export const tool = defineTool({
   name: 'session_show',
   title: 'Show session',
   description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; on a stacked branch, connects to the git remote to read the head of the base branch. Read the Issue and the PRs stacked above with the official GitHub MCP',
@@ -150,8 +150,3 @@ const SESSION_SHOW = defineTool({
     return 0
   },
 })
-
-/**
-session のグループのコマンド。start は session-start.ts、finish は session-finish.ts にある。並びは tools/list に出る順
-*/
-export const SESSION_TOOLS: readonly ToolDefinition[] = [...SESSION_START_TOOLS, SESSION_SHOW, ...SESSION_FINISH_TOOLS]

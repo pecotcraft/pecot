@@ -6521,7 +6521,7 @@ function preprocess$1(fn, schema) {
 }
 
 // 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
-// ツールの形（入力名）は commands/registry.ts と hint-catalog.ts が registerHintCommands で登録する。
+// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
 const catalog = new Map();
 function registerHintCommands(shapes) {
     for (const shape of shapes)
@@ -6627,6 +6627,14 @@ function hintedTextOf(error) {
     const { hintedText } = error;
     return isHintedText(hintedText) ? hintedText : undefined;
 }
+
+// lib と actions の処理が案内で名指しする project_activate の形。cli の registry.test.ts がツールの定義と比べる。
+const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
+const PROJECT_ACTIVATE_HINT = {
+    name: 'project_activate',
+    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([PROJECT_ACTIVATE_HINT]);
 
 // CLI の例外の基底。
 //
@@ -7998,7 +8006,7 @@ object(GLOBAL_SHAPE);
 /**
 アクティブなプロジェクトが無いときの案内
 */
-hinted `no active project\n${RUN_COLON}${commandHint(['project', 'activate'], { project: placeholder('PROJECT') })}`;
+hinted `no active project\n${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('PROJECT') })}`;
 /**
 error の行を出して、原因の名前と指定の終了コード（既定は 1）で止める
 */
@@ -21887,11 +21895,13 @@ function maskCodeAndComments(body) {
         .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, ' '));
 }
 
-// スタックしたブランチをスタックし直す先の判断と、その表示。git と GitHub の読み取りは commands が行う。
-/**
-pr restack のコマンドの path。案内（commandHint）とコマンドの定義が共有する
-*/
-const RESTACK_PATH = ['pr', 'restack'];
+// lib と actions の処理が案内で名指しする pr_restack の形。cli の registry.test.ts がツールの定義と比べる。
+const PR_RESTACK_PATH = ['pr', 'restack'];
+const PR_RESTACK_HINT = {
+    name: 'pr_restack',
+    inputs: ['continue', 'abort', 'project', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([PR_RESTACK_HINT]);
 
 // PR の決まりのうち、入出力を持たない関数。閉じる Issue の抽出、base の判断、preflight の警告の判定。
 // Python の `\s`（str.isspace）と同じ空白
@@ -25689,6 +25699,14 @@ async function judgeAssuming(client, config, judged, assume, cache) {
     return await judgeSnapshot(client, snapshot, cache, reason?.code === 'cycle' ? reason.cycle : undefined);
 }
 
+// lib と actions の処理が案内で名指しする project_check の形。cli の registry.test.ts がツールの定義と比べる。
+const PROJECT_CHECK_PATH = ['project', 'check'];
+const PROJECT_CHECK_HINT = {
+    name: 'project_check',
+    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([PROJECT_CHECK_HINT]);
+
 /**
 例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
 */
@@ -25748,7 +25766,7 @@ function kindOfFailure(error) {
 function boardFieldsHint(board) {
     const check = { method: 'fields' } ;
     const activate = {} ;
-    return hinted `${commandHint(['project', 'check'], check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(['project', 'activate'], activate)} to read the board into the project config`;
+    return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
 function keyEntry(name, isOptional) {
     return { key: name.toLowerCase().replaceAll(' ', '_'), label: name.toLowerCase(), isOptional };
@@ -25779,7 +25797,7 @@ async function mapWithLimit(items, limit, task) {
 function rereadOptionsHint(config) {
     const configPath = configSourcePath(config);
     const project = configPath === undefined ? placeholder('PROJECT') : projectNameOf(configPath);
-    return hinted `hint: if the board options were recreated, ${RUN} ${commandHint(['project', 'activate'], { project })} to read their IDs again`;
+    return hinted `hint: if the board options were recreated, ${RUN} ${commandHint(PROJECT_ACTIVATE_PATH, { project })} to read their IDs again`;
 }
 /**
 選択肢の書き込みの失敗の文。古い ID で落ちたとき（VALIDATION）だけ、ID を読み直す案内を添える。
@@ -26476,7 +26494,7 @@ async function updateWaitingIssues(context, source) {
         const lower = heads.filter(head => prerequisiteOf(result, head)?.wait === 'stack').map(head => displayReference(head, home)).join(', ');
         const [branch] = result.target.branches;
         record.restack.push({ issue: name, ...branch !== undefined && { branch } });
-        out.warning(hinted `${name} is stacked on ${lower}; ${RUN} ${commandHint(RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`);
+        out.warning(hinted `${name} is stacked on ${lower}; ${RUN} ${commandHint(PR_RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`);
     }
 }
 /**
@@ -26493,6 +26511,14 @@ async function finishOnGithub(context, config, merged) {
     return closingNumbers;
 }
 
+// lib と actions の処理が案内で名指しする session_finish の形。cli の registry.test.ts がツールの定義と比べる。
+const SESSION_FINISH_PATH = ['session', 'finish'];
+const SESSION_FINISH_HINT = {
+    name: 'session_finish',
+    inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([SESSION_FINISH_HINT]);
+
 // session-finish。マージの後の GitHub 側の片付けだけを行う。ブランチは消さない（FR-018）。
 const SESSION_FINISH_INPUT = strictObject({
     pr_ref: string$2(),
@@ -26506,7 +26532,7 @@ async function runSessionFinish(input, io) {
     const out = createOutput(input.dry_run, io);
     const reference = parseReference$1(input.pr_ref, undefined, out);
     const location = { owner: reference.owner, repository: reference.repository };
-    const { config } = requireConfigFor(out, location, input.project, ['session', 'finish']);
+    const { config } = requireConfigFor(out, location, input.project, SESSION_FINISH_PATH);
     const merged = await requireMergedPullRequest(out, config, reference);
     await finishOnGithub({ out, isDryRun: input.dry_run, record: { closedIssues: [], skippedIssues: [], readinessChanges: [], restack: [] } }, config, merged);
     return 0;
@@ -55243,31 +55269,7 @@ function error(message, properties = {}) {
     issueCommand('error', toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
 
-// 案内（domain/command-hint.ts）が名指しできるツールの形。actions/ は pecot-workflow の registry を持たないので、ここから登録する。
-// TOOL_HINT_COMMANDS と registry の一致は cli の registry.test.ts が確かめる。ACTION_HINT_COMMANDS と action.yml の一致は actions のテストが確かめる。
-/**
-pecot-workflow の MCP のサーバの registry.ts が登録するツールの形。並びは registry と同じ
-*/
-const TOOL_HINT_COMMANDS = [
-    { name: 'project_list', inputs: ['repo', 'directory'] },
-    { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
-    { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-    { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
-    { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
-    { name: 'issue_judge', inputs: ['reads', 'directory'] },
-    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'repo', 'directory'] },
-    { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
-    { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'project', 'reads', 'directory'] },
-    { name: 'pr_restack', inputs: ['continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'pr_wait', inputs: ['pr_ref', 'mode', 'interval_seconds', 'limit_seconds', 'repo', 'directory'] },
-    { name: 'pr_attachment_render', inputs: ['files', 'destination', 'repo', 'directory'] },
-    { name: 'pr_attachment_create', inputs: ['pr_ref', 'files', 'repo', 'directory'] },
-    { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
-    { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
-    { name: 'app_create', inputs: ['repos', 'owner_type', 'registration', 'name', 'repo', 'directory'] },
-];
+// actions/ に移した処理の、案内に出す形。ツールの形は、cli の registry と domain/tool-hints/ のファイルが登録する。
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
 */
@@ -55278,10 +55280,10 @@ const ACTION_HINT_COMMANDS = [
     { name: 'release_check', inputs: ['project', 'log_file'] },
 ];
 /**
-ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
+actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
 */
 function registerHintCatalog() {
-    registerHintCommands([...TOOL_HINT_COMMANDS, ...ACTION_HINT_COMMANDS]);
+    registerHintCommands(ACTION_HINT_COMMANDS);
 }
 
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。

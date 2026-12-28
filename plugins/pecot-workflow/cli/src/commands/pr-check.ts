@@ -15,7 +15,6 @@ import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { configFor, missingDevelopBranchHint, unreadProblem } from './check-reads.js'
@@ -212,7 +211,9 @@ const PREFLIGHT_CODES: Readonly<Partial<Record<string, string>>> = {
   'Git Status': 'uncommitted-changes',
 }
 
-const PR_CHECK = defineTool({
+export const order = 100
+
+export const tool = defineTool({
   name: 'pr_check',
   title: 'Check pull request',
   description: 'Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
@@ -228,5 +229,3 @@ const PR_CHECK = defineTool({
     return 0
   },
 })
-
-export const PR_TOOLS: readonly ToolDefinition[] = [PR_CHECK]

@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
-import { ISSUE_JUDGE_TOOLS } from '../../src/commands/issue-judge.js'
+import { tool } from '../../src/commands/issue-judge.js'
 import { explains } from '../_helpers/explains.js'
 import { setUpProject } from '../_helpers/interface-case.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
@@ -97,7 +97,7 @@ function useProject(): void {
 }
 
 async function judge(arguments_: Json): Promise<ToolOutcome> {
-  return await callToolOnce(ISSUE_JUDGE_TOOLS, 'issue_judge', arguments_)
+  return await callToolOnce([tool], 'issue_judge', arguments_)
 }
 
 const SHOWN_ITEM = z.record(z.string(), z.unknown())

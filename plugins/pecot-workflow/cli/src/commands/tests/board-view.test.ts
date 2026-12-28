@@ -1,30 +1,14 @@
-// project まわりの、止まり方と上限の振る舞い（パスが辿れない時の案内、並列数の上限、ID の無い Archived）。
+// 並列数の上限（mapWithLimit）と、ID の無い Archived の削除（pruneArchivedItems）の振る舞い。
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 
-import { runCommand } from '../../../tests/_helpers/command-harness.js'
-import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { mapWithLimit, pruneArchivedItems } from '@pecot/workflow-core/commands-shared/board-view.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { capture } from './support.js'
 import { parseProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { BoardItem } from '@pecot/workflow-core/domain/format.js'
-
-useIsolatedEnvironment()
-
-describe('project_activate のパス', () => {
-  it('ファイルの下を指すパス（ENOTDIR）は設定ファイルとみなさず、host の案内で終わる', async () => {
-    await explains('`project_activate` に、ファイルの下を指すパス `package.json/x` を渡した場合のテストです。設定ファイルとして扱わず、`host` の指定を求めるエラーを表示することを確認します。')
-    const request = givenStepSync('ファイルの下を指すパス package.json/x と、ファイル package.json がある', () => ({ tool: 'project_activate', arguments: { project: 'package.json/x' }, files: { 'package.json': '{}\n' } }))
-    const result = await whenStep('project_activate を動かす', async () => await runCommand(request))
-    thenStepSync('終了コードが 1 で、host が必要だというエラーが表示される', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toContain('error: host is required\n')
-    })
-  })
-})
 
 describe('mapWithLimit', () => {
   it('同時に動かす数を上限までに抑え、結果は入力の順で返す', async () => {

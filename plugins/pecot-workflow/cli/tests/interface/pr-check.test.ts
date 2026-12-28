@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { PR_TOOLS } from '../../src/commands/pr.js'
+import { tool } from '../../src/commands/pr-check.js'
 import { explains } from '../_helpers/explains.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
@@ -54,7 +54,7 @@ async function check(workspace: Readonly<Workspace>, arguments_: Readonly<Record
   const previous = process.cwd()
   process.chdir(workspace.directory)
   try {
-    return await callToolOnce(PR_TOOLS, 'pr_check', arguments_)
+    return await callToolOnce([tool], 'pr_check', arguments_)
   }
   finally {
     process.chdir(previous)

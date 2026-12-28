@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import type { ProjectConfig } from '../domain/config.js'
 import type { RepositoryReference } from '../domain/repository-resolver.js'
+import { PROJECT_ACTIVATE_PATH } from '../domain/tool-hints/project-activate.js'
 import { ambiguousMessage, configLookupFailure, findConfigFor, listProjectConfigNames, loadActiveConfig, loadNamedConfig, unknownProjectMessage } from '../infra/config-store.js'
 import type { FoundConfig } from '../infra/config-store.js'
 import { CommandExit } from './command-definition.js'
@@ -14,7 +15,7 @@ import type { Output } from './output.js'
 /**
 アクティブなプロジェクトが無いときの案内
 */
-export const NO_ACTIVE_PROJECT: HintedText = hinted`no active project\n${RUN_COLON}${commandHint(['project', 'activate'], { project: placeholder('PROJECT') })}`
+export const NO_ACTIVE_PROJECT: HintedText = hinted`no active project\n${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('PROJECT') })}`
 
 /**
 error の行を出して、原因の名前と指定の終了コード（既定は 1）で止める

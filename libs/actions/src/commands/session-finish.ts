@@ -7,6 +7,7 @@ import { requireConfigFor } from '@pecot/workflow-core/commands-shared/command-s
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
 import { finishOnGithub, requireMergedPullRequest } from '@pecot/workflow-core/commands-shared/session-finish-remote.js'
+import { SESSION_FINISH_PATH } from '@pecot/workflow-core/domain/tool-hints/session-finish.js'
 
 export const SESSION_FINISH_INPUT = z.strictObject({
   pr_ref: z.string(),
@@ -21,7 +22,7 @@ export async function runSessionFinish(input: Readonly<z.output<typeof SESSION_F
   const out = createOutput(input.dry_run, io)
   const reference = parseReference(input.pr_ref, undefined, out)
   const location: RepositoryReference = { owner: reference.owner, repository: reference.repository }
-  const { config } = requireConfigFor(out, location, input.project, ['session', 'finish'])
+  const { config } = requireConfigFor(out, location, input.project, SESSION_FINISH_PATH)
   const merged = await requireMergedPullRequest(out, config, reference)
   await finishOnGithub({ out, isDryRun: input.dry_run, record: { closedIssues: [], skippedIssues: [], readinessChanges: [], restack: [] } }, config, merged)
   return 0

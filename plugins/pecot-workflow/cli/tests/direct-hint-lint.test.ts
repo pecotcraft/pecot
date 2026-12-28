@@ -11,10 +11,10 @@ import { givenStepSync, thenStep, whenStep } from './_helpers/step.js'
 import { COMMAND_GROUPS } from '@pecot/workflow-core/commands-shared/names.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const FIRST_PATH = path.join(ROOT, 'src', 'commands', 'project.ts')
+const FIRST_PATH = path.join(ROOT, 'src', 'commands', 'project-activate.ts')
 const PATHS: readonly (readonly [string, string])[] = [
-  ['src/commands/project.ts', FIRST_PATH],
-  ['src/commands/session.ts', path.join(ROOT, 'src', 'commands', 'session.ts')],
+  ['src/commands/project-activate.ts', FIRST_PATH],
+  ['src/commands/session-show.ts', path.join(ROOT, 'src', 'commands', 'session-show.ts')],
   ['src/infra/state-store.ts', path.join(ROOT, 'src', 'infra', 'state-store.ts')],
 ]
 const TEST_PATH = path.join(ROOT, 'src', 'commands', 'tests', 'flag-hint.test.ts')

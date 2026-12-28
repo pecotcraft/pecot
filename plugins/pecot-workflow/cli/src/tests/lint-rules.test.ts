@@ -10,13 +10,12 @@ import { givenStepSync, thenStepSync, whenStep } from '../../tests/_helpers/step
 
 const projectDirectory = path.resolve(import.meta.dirname, '../..')
 const infraFile = path.join(projectDirectory, 'src', 'infra', 'state-store.ts')
-const commandFile = path.join(projectDirectory, 'src', 'commands', 'project.ts')
+const commandFile = path.join(projectDirectory, 'src', 'commands', 'project-activate.ts')
 const testFile = path.join(projectDirectory, 'tests', 'issue-coverage.test.ts')
 const scriptFile = path.join(projectDirectory, 'bin', 'export-interface.ts')
 
-// 型情報付きの ESLint は、最初の lintText がプロジェクト全体の読み込みで重い（単体で約 1.5 秒）。
-// CI では他のテストスイートと並列に動き、その数倍になる。重い処理は beforeAll の 1 回に寄せ、
-// 並列実行の負荷を見込んで時間切れを長くとる。各テストは読み込み済みの状態で動く。
+// 型情報付きの ESLint は、最初の lintText がプロジェクト全体の読み込みで重い（単体で約 1.5 秒、並列の CI で数倍）。
+// 重い処理は beforeAll の 1 回に寄せ、並列実行の負荷を見込んで時間切れを長くとる。
 const WARM_UP_TIMEOUT_MS = 120_000
 const eslint = new ESLint({ cwd: projectDirectory })
 

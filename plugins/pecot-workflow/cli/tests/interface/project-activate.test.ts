@@ -2,24 +2,22 @@
 /* eslint-disable unicorn/consistent-function-scoping -- 補助は、使う describe の近くに置く */
 /* eslint-disable unicorn/no-unnecessary-parameters -- 補助の引数を、行ごとにそろえる */
 /* eslint-disable unicorn/no-null -- 読み取りと設定の JSON の null を使う */
-// project の 4 個のツールのうち 3 個（PW-PROJECT-*）の振る舞いを、ツールをプロセス内で呼んで確かめる。
+// project_activate の振る舞いを、ツールをプロセス内で呼んで確かめる。
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { explains } from '../_helpers/explains.js'
-import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
-import { verifies } from '../_helpers/verifies.js'
-import { CONFIG_FILE as LEGACY_CONFIG_FILE, DEFAULT_HOST, projectConfig, runCommand, runTool } from '../_helpers/command-harness.js'
+import { DEFAULT_HOST, CONFIG_FILE as LEGACY_CONFIG_FILE, projectConfig, runCommand } from '../_helpers/command-harness.js'
 import type { CommandResult, CommandRun } from '../_helpers/command-harness.js'
+import { explains } from '../_helpers/explains.js'
+import { CONFIG_FILE, CONFIG_NAME, PROJECTS_DIRECTORY, configPathOf, run, tool } from '../_helpers/project-tools.js'
+import { givenStepSync, thenStep, thenStepSync, whenStep } from '../_helpers/step.js'
+import { verifies } from '../_helpers/verifies.js'
 
 useIsolatedEnvironment()
 
-const PROJECTS_DIRECTORY = '.pecot/config/projects'
 const ACTIVE_FILE = `${PROJECTS_DIRECTORY}/.active`
-const CONFIG_FILE = `${PROJECTS_DIRECTORY}/${DEFAULT_HOST}_acme_1.json`
-const NO_ACTIVE = 'error: no active project\n  call project_activate with project: <PROJECT>\n'
 const WORKFLOW_NAMES = ['Backlog', 'Pending', 'Ready', 'Active', 'In Review', 'Archived']
 const WORKFLOW_NAMES_WITH_BLOCKED = ['Backlog', 'Blocked', 'Pending', 'Ready', 'Active', 'In Review', 'Archived']
 const STATUS_NAMES = ['Todo', 'In Progress', 'Done']
@@ -45,14 +43,6 @@ const listProjectsRead = (titles: readonly string[], hasNextPage = false): Json 
 const boardReads = (fields: Json = fieldsRead()): Json => ({ project: { project: projectRead('board') }, fields, views: { views: { views: [{ number: 1, name: 'View 1' }] } } })
 const boardWith = (...fields: Json[]): Json => boardReads(fieldsRead(fields))
 
-// 動かす補助
-
-const GHES: Partial<CommandRun> = { remote: { host: DEFAULT_HOST }, configFile: CONFIG_FILE }
-
-async function run(name: string, input: Readonly<Record<string, unknown>>, extra: Partial<CommandRun> = {}): Promise<CommandResult> {
-  return await runCommand({ tool: name, arguments: input, ...GHES, ...extra })
-}
-
 function asJson(value: unknown): Json {
   if (typeof value !== 'object' || value === null) throw new TypeError('not an object')
   return Object.fromEntries(Object.entries(value))
@@ -73,86 +63,21 @@ function repositoriesOf(result: Readonly<Pick<CommandResult, 'read'>>, file = CO
   return savedConfig(result, file)['repositories']
 }
 
-const configPathOf = (result: Readonly<Pick<CommandResult, 'directory'>>): string => path.join(result.directory, CONFIG_FILE)
-
-// MCP の data の共通の用意
-const CONFIG_NAME = path.parse(CONFIG_FILE).name
-const OTHER_NAME = `${DEFAULT_HOST}_acme_other_acme`
-const otherFile = { [`${PROJECTS_DIRECTORY}/${OTHER_NAME}.json`]: `${JSON.stringify(projectConfig(), undefined, 2)}\n` }
-const tool = async (name: string, toolArguments: Record<string, unknown>, extra: Partial<CommandRun> = {}): ReturnType<typeof runTool> =>
-  await runTool({ tool: name, arguments: toolArguments, ...GHES, ...extra })
-const withAggregation = (value?: string): Partial<CommandRun> => ({ config: projectConfig(value === undefined ? {} : { extra: { aggregation_repo: value } }) })
 // 移行の前の形（進行の欄の旧い名前と、旧い名前の設定ファイル）
 const LEGACY_FIELD = 'pecot-workflow-acme'
 const LEGACY_NAME = path.parse(LEGACY_CONFIG_FILE).name
 const legacyConfig: Partial<CommandRun> = { config: projectConfig({ extra: { workflow_suffix: 'acme' } }), configFile: LEGACY_CONFIG_FILE }
+
 // 廃止した fields.priority・fields.size を足した、旧い形の設定
 function withOldFields(saved: Json): Json {
   const project = asJson(saved['project'])
   const oldFields = { priority: { id: 'PVTSSF_priority', options: { high: 'p1', medium: 'p2', low: 'p3' } }, size: { id: 'PVTSSF_size', options: { xs: 's1', s: 's2', m: 's3', l: 's4' } } }
   return { ...saved, project: { ...project, fields: { ...asJson(project['fields']), ...oldFields } } }
 }
+
 const movedNote = (name: string): string => `warning: the project config is now named ${name}\n  use this name for the project input and the PECOT_REVIEW_PROJECT variable\n`
 // 設定ファイルに書いた board_url
 const boardUrlOf = (result: Readonly<Pick<CommandResult, 'read'>>): unknown => asJson(savedConfig(result)['project'])['board_url']
-
-describe('project_list', () => {
-  const other = { [`${PROJECTS_DIRECTORY}/${DEFAULT_HOST}_acme_other_acme.json`]: `${JSON.stringify(projectConfig(), undefined, 2)}\n` }
-
-  it('設定ファイルがあると、ファイル名の順に 1 行ずつ出す', async () => {
-    await explains('`project_list` の出力のテストです。設定ファイルが存在する場合は、ファイル名の順に 1 行ずつ標準出力へ出力することを確認します。')
-    const request = givenStepSync('設定ファイルがある場合の入力がある', () => ({}))
-    const result = await whenStep('project_list を呼ぶ', () => run('project_list', request, { files: other }))
-    await thenStep('一覧の出力が期待どおりになっている', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe(`=== Projects ===\n  ${DEFAULT_HOST}_acme_1 [ACTIVE]\n  ${DEFAULT_HOST}_acme_other_acme\n`)
-      expect(result.stderr).toBe('')
-    })
-  })
-
-  it('アクティブなプロジェクトの設定ファイルの行の末尾に、[ACTIVE] を付ける', async () => {
-    await explains('`project_list` のアクティブなプロジェクトの表示のテストです。アクティブなプロジェクトの設定ファイルの行の末尾にだけ、`[ACTIVE]` を付けることを確認します。')
-    const request = givenStepSync('project_list への入力がある', () => ({}))
-    const result = await whenStep('project_list を呼ぶ', () => run('project_list', request, { files: other }))
-    const lines = result.stdout.split('\n')
-    await thenStep('アクティブの印が期待どおりになっている', () => {
-      expect(lines.filter(line => line.endsWith('[ACTIVE]'))).toEqual([`  ${DEFAULT_HOST}_acme_1 [ACTIVE]`])
-    })
-  })
-
-  it('設定ファイルが 1 つも存在しないと、none の行を出す', async () => {
-    await explains('`project_list` の設定ファイルが存在しない場合のテストです。設定ファイルが 1 つも存在しない場合は、`none` の行を出力して終了コード 0 で終わることを確認します。')
-    const request = givenStepSync('設定ファイルが 1 つも存在しない場合の入力がある', () => ({}))
-    const result = await whenStep('project_list を呼ぶ', () => run('project_list', request, { config: false }))
-    await thenStep('設定が無いときの出力が期待どおりになっている', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe('=== Projects ===\n  none\n')
-    })
-  })
-
-  describe('MCP の data', () => {
-    it('設定ファイルがあると、ファイル名の順で projects に並べ、アクティブな設定の active を true にする', async (context) => {
-      await verifies(context, 'PW-PROJECT-LIST-01')
-      await verifies(context, 'PW-PROJECT-LIST-02')
-      await explains('`project_list` の MCP の結果のテストです。設定ファイルが存在する場合は、ファイル名の順に `projects` へ並べ、アクティブな設定の `active` を `true` にすることを確認します。')
-      const request = givenStepSync('設定ファイルがある場合の入力がある', () => ({}))
-      const result = await whenStep('project_list を呼ぶ', () => tool('project_list', request, { files: otherFile }))
-      await thenStep('structuredContent の projects が期待どおりになっている', () => {
-        expect(result.structured).toEqual({ projects: [{ name: CONFIG_NAME, active: true, owner: 'acme', project_number: 1 }, { name: OTHER_NAME, active: false, owner: 'acme', project_number: 1 }] })
-      })
-    })
-
-    it('設定が 1 つも存在しないと projects を空の配列で返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-LIST-03')
-      await explains('`project_list` の MCP の結果のテストです。設定ファイルが 1 つも存在しない場合は、`projects` を空の配列で返すことを確認します。')
-      const request = givenStepSync('設定が 1 つも存在しない場合の入力がある', () => ({}))
-      const result = await whenStep('project_list を呼ぶ', () => tool('project_list', request, { config: false }))
-      await thenStep('空の projects が期待どおりになっている', () => {
-        expect(result.structured).toEqual({ projects: [] })
-      })
-    })
-  })
-})
 
 describe('project_activate', () => {
   const NAME = path.parse(CONFIG_FILE).name
@@ -643,123 +568,14 @@ describe('project_activate', () => {
       })
     })
   })
-})
 
-describe('project_get', () => {
-  it('値を設定していると、その値を標準出力に出す', async () => {
-    await explains('`project_get` の値の出力のテストです。値を設定している場合は、その値を標準出力へ出力することを確認します。')
-    const request = givenStepSync('値を設定している場合の入力がある', () => ({ key: 'aggregation_repo' }))
-    const result = await whenStep('project_get を呼ぶ', () => run('project_get', request, { config: projectConfig({ extra: { aggregation_repo: 'acme/roadmap' } }) }))
-    await thenStep('aggregation_repo の標準出力が期待どおりになっている', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe('acme/roadmap\n')
-    })
-  })
-
-  it('未設定だと、none を標準出力に出す', async () => {
-    await explains('`project_get` の未設定の場合のテストです。値が未設定の場合は、`none` を標準出力へ出力することを確認します。')
-    const request = givenStepSync('未設定のキーへの入力がある', () => ({ key: 'aggregation_repo' }))
-    const result = await whenStep('project_get を呼ぶ', () => run('project_get', request))
-    await thenStep('未設定の標準出力が期待どおりになっている', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe('none\n')
-    })
-  })
-
-  it('key を省くと、アクティブなプロジェクトと登録したリポジトリの要約を 1 行ずつ出す', async (context) => {
-    await verifies(context, 'PW-PROJECT-GET-05')
-    await explains('`project_get` の `key` を省略した場合のテストです。プロジェクトの名前と host と番号、`aggregation_repo`、リポジトリごとのブランチを標準出力へ出力することを確認します。')
-    const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main', release_branch: 'release' }, { owner: 'acme', name: 'mono' }]
-    const request = givenStepSync('key を省く場合の入力がある', () => ({}))
-    const result = await whenStep('project_get を呼ぶ', () => run('project_get', request, { config: projectConfig({ repositories, extra: { aggregation_repo: 'acme/roadmap' } }) }))
-    const empty = await whenStep('project_get を呼ぶ', () => run('project_get', {}, { config: projectConfig({ repositories: [] }) }))
-    await thenStep('全体の標準出力が期待どおりになっている', () => {
-      expect(result.code).toBe(0)
-      expect(result.stdout).toBe(`project: ${CONFIG_NAME} (${DEFAULT_HOST}, acme #1)\naggregation_repo: acme/roadmap\nrepositories:\n- acme/demo (develop: main, release: release)\n- acme/mono\nconfig: ${configPathOf(result)}\n`)
-    })
-    await thenStep('空のときの標準出力が期待どおりになっている', () => {
-      expect(empty.stdout).toBe(`project: ${CONFIG_NAME} (${DEFAULT_HOST}, acme #1)\naggregation_repo: none\nrepositories:\n- none\nconfig: ${configPathOf(empty)}\n`)
-    })
-  })
-
-  it('アクティブなプロジェクトが存在しないと、終了コード 1 で終わる', async () => {
-    await explains('`project_get` のアクティブなプロジェクトが存在しない場合のテストです。アクティブなプロジェクトが存在しない場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const request = givenStepSync('アクティブなプロジェクトが存在しない場合の入力がある', () => ({ key: 'aggregation_repo' }))
-    const result = await whenStep('project_get を呼ぶ', () => run('project_get', request, { config: false }))
-    await thenStep('アクティブなプロジェクトが無いときの標準出力と標準エラーが期待どおりになっている', () => {
+  it('ファイルの下を指すパス（ENOTDIR）は設定ファイルとみなさず、host の案内で終わる', async () => {
+    await explains('`project_activate` に、ファイルの下を指すパス `package.json/x` を渡した場合のテストです。設定ファイルとして扱わず、`host` の指定を求めるエラーを表示することを確認します。')
+    const request = givenStepSync('ファイルの下を指すパス package.json/x と、ファイル package.json がある', () => ({ tool: 'project_activate', arguments: { project: 'package.json/x' }, files: { 'package.json': '{}\n' } }))
+    const result = await whenStep('project_activate を動かす', async () => await runCommand(request))
+    thenStepSync('終了コードが 1 で、host が必要だというエラーが表示される', () => {
       expect(result.code).toBe(1)
-      expect(result.stdout).toBe('')
-      expect(result.stderr).toBe(NO_ACTIVE)
-    })
-  })
-
-  describe('MCP の data', () => {
-    it('値があると key と value を返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-01')
-      await explains('`project_get` の結果のテストです。値を設定している場合は、結果に `key` と `value` を含めることを確認します。')
-      const request = givenStepSync('値がある場合の入力がある', () => ({ key: 'aggregation_repo' }))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request, withAggregation('acme/roadmap')))
-      await thenStep('値の structuredContent が期待どおりになっている', () => {
-        expect(result.structured).toEqual({ key: 'aggregation_repo', value: 'acme/roadmap' })
-      })
-    })
-
-    it('値が未設定だと value を返さない', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-02')
-      await explains('`project_get` の未設定の場合のテストです。値が未設定の場合は、結果に `value` を含めないことを確認します。')
-      const request = givenStepSync('値が未設定のキーへの入力がある', () => ({ key: 'aggregation_repo' }))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request))
-      await thenStep('未設定の structuredContent が期待どおりになっている', () => {
-        expect(result.structured).toEqual({ key: 'aggregation_repo' })
-      })
-    })
-
-    it('key を省くと、project と repositories に要約を返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-05')
-      await explains('`project_get` の `key` を省略した場合の結果のテストです。`project` にプロジェクトの要約を、`repositories` にリポジトリごとのブランチを含めることを確認します。')
-      const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main' }, { owner: 'acme', name: 'mono', release_branch: 'release' }]
-      const request = givenStepSync('key を省く場合の入力がある', () => ({}))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request, { config: projectConfig({ repositories }) }))
-      await thenStep('全体の structuredContent が期待どおりになっている', () => {
-        expect(result.structured).toEqual({
-          project: { name: CONFIG_NAME, host: DEFAULT_HOST, owner: 'acme', number: 1, aggregation_repo: null },
-          repositories: [
-            { full_name: 'acme/demo', develop_branch: 'main', release_branch: null },
-            { full_name: 'acme/mono', develop_branch: null, release_branch: 'release' },
-          ],
-          configPath: configPathOf(result),
-        })
-      })
-    })
-
-    it('key を省いてアクティブなプロジェクトが存在しないと、kind が no-active-project の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-03')
-      await explains('`project_get` の `key` を省略した場合のテストです。アクティブなプロジェクトが存在しない場合は、`kind` が `no-active-project` の失敗を返すことを確認します。')
-      const request = givenStepSync('key を省いてアクティブなプロジェクトが存在しない場合の入力がある', () => ({}))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request, { config: false }))
-      await thenStep('no-active-project の失敗が期待どおりになっている', () => {
-        expect(result).toMatchObject({ isError: true, structured: { kind: 'no-active-project' } })
-      })
-    })
-
-    it('アクティブなプロジェクトが存在しないと、kind が no-active-project の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-03')
-      await explains('`project_get` のアクティブなプロジェクトが存在しない場合のテストです。アクティブなプロジェクトが存在しない場合は、`kind` が `no-active-project` の失敗を返すことを確認します。')
-      const request = givenStepSync('アクティブなプロジェクトが存在しない場合の入力がある', () => ({ key: 'aggregation_repo' }))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request, { config: false }))
-      await thenStep('no-active-project の失敗が期待どおりになっている', () => {
-        expect(result).toMatchObject({ isError: true, structured: { kind: 'no-active-project' } })
-      })
-    })
-
-    it('aggregation_repo でないキーを渡すと、kind が invalid-input の失敗を返す', async (context) => {
-      await verifies(context, 'PW-PROJECT-GET-04')
-      await explains('`project_get` のキーのテストです。`aggregation_repo` 以外のキーを指定した場合は、`kind` が `invalid-input` の失敗を返すことを確認します。')
-      const request = givenStepSync('aggregation_repo でないキーを渡す場合の入力がある', () => ({ key: 'foo' }))
-      const result = await whenStep('project_get を呼ぶ', () => tool('project_get', request))
-      await thenStep('invalid-input の失敗が期待どおりになっている', () => {
-        expect(result).toMatchObject({ isError: true, structured: { kind: 'invalid-input' } })
-      })
+      expect(result.stderr).toContain('error: host is required\n')
     })
   })
 })

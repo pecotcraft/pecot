@@ -10,7 +10,6 @@ import type { IssueReference } from '@pecot/workflow-core/domain/reference-parse
 import { isSameRepository, repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { decideStart } from '@pecot/workflow-core/domain/work-start.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { LINK_BRANCH_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -139,7 +138,9 @@ function runCheck(output: Readonly<Output<CheckOutput>>, input: Readonly<CheckIn
   output.data(lines.join('\n'))
 }
 
-const BRANCH_CHECK = defineTool({
+export const order = 150
+
+export const tool = defineTool({
   name: 'branch_check',
   title: 'Check Issue branch',
   description: 'Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
@@ -153,5 +154,3 @@ const BRANCH_CHECK = defineTool({
     return Promise.resolve(0)
   },
 })
-
-export const BRANCH_CHECK_TOOLS: readonly ToolDefinition[] = [BRANCH_CHECK]

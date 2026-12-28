@@ -9,7 +9,7 @@ import { collectPreflightWarnings, describeBaseStop, describePushStatus, DIVERGE
 import type { HeadReference, PreflightWarning, PushStatus } from '@pecot/workflow-core/domain/pull-request.js'
 import { parsePythonInteger, pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
+import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { gitCurrentBranch, gitRemoteUrl, gitStdout, gitToplevel, isAncestor, primaryRemoteName, resolveCommit, runGit } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
@@ -97,7 +97,7 @@ export function readHeadBase(directory: string, head: string, out: Readonly<Outp
   if (resolveCommit(directory, sha) === undefined || isAncestor(directory, sha, head)) return reading
   return stopWith(out, joinHinted([
     `.pecot-base records ${branch} at ${sha.slice(0, 7)}, which is not in the history of ${head}`,
-    hinted`if ${head} was restacked by hand, rewrite the record with: ${commandHint(RESTACK_PATH)}`,
+    hinted`if ${head} was restacked by hand, rewrite the record with: ${commandHint(PR_RESTACK_PATH)}`,
     'otherwise, check the PR in the work directory where session_start wrote .pecot/state/.pecot-base for the branch',
   ]), 'git-unresolved')
 }
