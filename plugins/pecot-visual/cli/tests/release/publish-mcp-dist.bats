@@ -422,6 +422,7 @@ make_test_repo() {
         plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints \
         plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references \
         plugins/pecot-visual/.claude-plugin \
+        plugins/pecot-visual/skills \
         plugins/pecot-visual/cli/src/pnpm-lib.sh \
         plugins/pecot-visual/cli/package.json \
         plugins/pecot-visual/cli/src/self-exec.mjs \
