@@ -261,13 +261,13 @@ repos:
       # v0.17 の ruff-format は初期設定で Markdown も対象にするため、従来どおり Python に限る
       - id: ruff-check
         types_or: [python, pyi]
-        exclude: ^libs/interface-spec/tests/fixtures/
+        exclude: ^libs/docs-site/tests/fixtures/
         args: ['--fix', '--config', 'pyproject.toml']
-      # interface-spec の fixture は、--fix で書き換えると期待の行番号が崩れるので、チェックだけにする
+      # docs-site の fixture は、--fix で書き換えると期待の行番号が崩れるので、チェックだけにする
       - id: ruff-check
-        alias: ruff-check-interface-spec-fixtures
-        name: ruff check (interface-spec fixtures, no fix)
-        files: ^libs/interface-spec/tests/fixtures/
+        alias: ruff-check-docs-site-fixtures
+        name: ruff check (docs-site fixtures, no fix)
+        files: ^libs/docs-site/tests/fixtures/
         types_or: [python, pyi]
         args: ['--config', 'pyproject.toml']
       - id: ruff-format

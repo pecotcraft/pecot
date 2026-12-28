@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { givenStep, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { cdbGetAll, openCaseFrames } from '../src/rules/no-omitted-argument/case-frames.ts'
 import { writeCdb } from './helpers/cdb.ts'
 import { explains } from './helpers/explains.ts'

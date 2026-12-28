@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { clearCache, getLayoutProps, loadLayoutReference } from '../lib/reference-loader.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 let root: string;
 let project: string;

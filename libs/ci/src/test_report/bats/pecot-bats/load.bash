@@ -116,7 +116,7 @@ _pecot_bats_extension() { # <ファイル>
     fi
 }
 
-# 拡張子から添付の型を印字する。表は libs/interface-spec/src/vitest/attach.ts の CONTENT_TYPES と同じ。
+# 拡張子から添付の型を印字する。表は libs/living-docs/src/vitest/attach.ts の CONTENT_TYPES と同じ。
 _pecot_bats_content_type() { # <拡張子>
     case "$1" in
         .png) printf 'image/png' ;;

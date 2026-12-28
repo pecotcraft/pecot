@@ -133,13 +133,13 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 守っているかは、次の方法で確かめる。
 
 - lint が止めるもの
-  - TS の CLI（pecot-tools・pecot-visual・pecot-workflow の `cli/` と `libs/interface-spec`）は、
+  - TS の CLI（pecot-tools・pecot-visual・pecot-workflow の `cli/` と `libs/docs-site`）は、
     各 `eslint.config.js` の `import-x/no-restricted-paths` が層の向きを止める
   - pecot-workflow の `cli/` は、`src/domain/` からの I/O の import（`node:fs`・`node:child_process` など）と、
     グローバルの `fetch`・`process` を止める
 - PR のレビューで確かめるもの（SHOULD）
   - 循環 import（`no-cycle` はどのプロジェクトにも無い）
-  - pecot-tools・pecot-visual の `cli/` と `libs/interface-spec` の、domain からの I/O
+  - pecot-tools・pecot-visual の `cli/` と `libs/docs-site` の、domain からの I/O
 
 ### VII. シンプルさ
 

@@ -1,0 +1,8 @@
+# テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
+component-integration tests/
+component tests/allure-reporter.test.ts
+component tests/explains.test.ts
+component tests/outcome.test.ts
+component tests/rule-tester.test.ts
+component tests/step.test.ts
+component tests/verifies.test.ts

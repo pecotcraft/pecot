@@ -51,9 +51,10 @@ _NX_CONFIG_FILES = (".nxignore", "nx.json", "pnpm-workspace.yaml", "pnpm-lock.ya
 _EXPECTED_PROJECTS = {
     "pecot-actions",
     "ci",
+    "docs-site",
     "githooks",
-    "interface-spec",
     "ja-writing",
+    "living-docs",
     "nx-release",
     "pecot",
     "pecot-coordinator",
@@ -391,12 +392,11 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             ),
             # vitest の題の重なりを止める setupFiles。読む vitest の設定を持つテストスイートだけに届く。
             (
-                "libs/interface-spec/src/vitest/unique-titles.ts",
+                "libs/living-docs/src/vitest/unique-titles.ts",
                 {
-                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-coordinator:test-skills",
-                    "interface-spec:test-lib",
+                    "docs-site:test-lib",
                     "nx-release:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
@@ -408,18 +408,19 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "scenario-runs:test-lib",
                     "text-rules:test-lib",
                     "workflow-core:test-lib",
+                    "living-docs:test-lib",
+                    "living-docs:test-features",
                 },
             ),
             # Allure の結果を残す reporter。題の重なりの setupFiles と同じ viテストスイートに届く。
             (
-                "libs/interface-spec/src/vitest/allure-reporter.ts",
+                "libs/living-docs/src/vitest/allure-reporter.ts",
                 {
-                    "interface-spec:test-features",
                     "pecot-actions:test-lib",
                     "pecot-actions:test-features",
                     "pecot-actions:test-features-github",
                     "pecot-coordinator:test-skills",
-                    "interface-spec:test-lib",
+                    "docs-site:test-lib",
                     "nx-release:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
@@ -431,24 +432,24 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "scenario-runs:test-lib",
                     "text-rules:test-lib",
                     "workflow-core:test-lib",
+                    "living-docs:test-lib",
+                    "living-docs:test-features",
                 },
             ),
             # verifies の本体。pecot-tools と pecot-workflow の _helpers/verifies.ts が re-export し、cli のテストだけが読む (#695)。
             (
-                "libs/interface-spec/src/vitest/verifies.ts",
+                "libs/living-docs/src/vitest/verifies.ts",
                 {
-                    "interface-spec:test-features",
-                    "interface-spec:test-lib",
                     "pecot-tools:test-mcp",
                     "pecot-workflow:test-mcp",
+                    "living-docs:test-lib",
+                    "living-docs:test-features",
                 },
             ),
             # 判定に使った出力や成果物の添付。各プラグイン・ライブラリの vitest の補助が読む (#696, #816)。
             (
-                "libs/interface-spec/src/vitest/attach.ts",
+                "libs/living-docs/src/vitest/attach.ts",
                 {
-                    "interface-spec:test-features",
-                    "interface-spec:test-lib",
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-assets",
                     "pecot-tools:test-mcp",
@@ -459,6 +460,8 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "scenario-runs:test-lib",
                     "text-rules:test-lib",
                     "workflow-core:test-lib",
+                    "living-docs:test-lib",
+                    "living-docs:test-features",
                 },
             ),
             # step の無いテストを止める quality gate。gate を置いたテストスイートだけに届く (#814, #838, #839)。
@@ -471,7 +474,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "ci:test-lib",
                     "ci:test-nx-affected",
                     "ci:test-nx-cache",
-                    "interface-spec:test-lib",
+                    "docs-site:test-lib",
                     "nx-release:test-lib",
                     "pecot-coordinator:test-skills",
                     "pecot-tools:test-mcp",
@@ -485,12 +488,13 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "scenario-runs:test-lib",
                     "text-rules:test-lib",
                     "workflow-core:test-lib",
+                    "living-docs:test-lib",
                 },
             ),
-            # テストレポートを作るスクリプト。interface-spec の test-features は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
+            # テストレポートを作るスクリプト。docs-site の test-features は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 "libs/ci/src/test_report/generate.py",
-                {"ci:test-features", "ci:test-lib", "interface-spec:test-features"},
+                {"ci:test-features", "ci:test-lib", "docs-site:test-features"},
             ),
             # bats の formatter と run.sh が共有する、Allure の結果を書く関数 (#844)。
             (
@@ -1164,33 +1168,33 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts",
                 {"pecot-workflow:test-hooks"},
             ),
-            # interface-spec の test はソースの変更で動く。
+            # docs-site の test はソースの変更で動く。
             (
-                "libs/interface-spec/src/cli.ts",
+                "libs/docs-site/src/cli.ts",
                 {
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                 },
             ),
             # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test にも届く。
             # actions の lint-interface の Scenario も、export-interface.ts が import するこのファイルを読む。
             (
-                "libs/interface-spec/src/domain/diff.ts",
+                "libs/docs-site/src/domain/diff.ts",
                 {
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                     "pecot-actions:test-features-github",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
                 },
             ),
-            # interface-spec の package.json（zod の版）は、pecot-tools・pecot-visual の test にも届く。
+            # docs-site の package.json（zod の版）は、pecot-tools・pecot-visual の test にも届く。
             (
-                "libs/interface-spec/package.json",
+                "libs/docs-site/package.json",
                 {
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-visual:test-mcp",
                     "pecot-workflow:test-mcp",
@@ -1198,14 +1202,14 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             # 定義書の書き出し結果は、一致のテストの test-mcp と、配布物のツール名を比べる test-release に届く。
-            # 3 つのプラグインの generated.json は、interface-spec の出力の形のテストも読む。
+            # 3 つのプラグインの generated.json は、docs-site の出力の形のテストも読む。
             (
                 "plugins/pecot-visual/interface/generated.json",
                 {
                     "pecot-visual:test-mcp",
                     "pecot-visual:test-release",
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                 },
             ),
             (
@@ -1213,8 +1217,8 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                 },
             ),
             # 配布物と配布スクリプトの変更は、pecot-workflow の test-release に届く。
@@ -1276,8 +1280,8 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-workflow:test-mcp",
                     "pecot-workflow:test-release",
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                 },
             ),
             # 定義書の本文は、サイトの画面を測定し、定義書を一時のリポに写す test-features にも届く。
@@ -1285,15 +1289,15 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-workflow/interface/authored.yaml",
                 {
                     "pecot-workflow:test-mcp",
-                    "interface-spec:test-features",
+                    "docs-site:test-features",
                 },
             ),
             # サイトの CSS は、サイトを組む pytest（test-lib）と、画面を測定する test-features に届く。
             (
-                "libs/interface-spec/docs/_static/pecot.css",
+                "libs/docs-site/docs/_static/pecot.css",
                 {
-                    "interface-spec:test-lib",
-                    "interface-spec:test-features",
+                    "docs-site:test-lib",
+                    "docs-site:test-features",
                 },
             ),
             # root の lockfile は .nxignore で入力から外す。依存の変更は、各 project の package.json で届く。
@@ -1573,7 +1577,7 @@ def test_graph_lanes_read_every_workspace_package_json(
             # pecot-visual の起点の lint（nx:noop）は inputs を持たず、全 target を連れてこない。
             (
                 "plugins/pecot-visual/cli/src/version.ts",
-                {"pecot-visual:lint-cli", "interface-spec:lint-defs"},
+                {"pecot-visual:lint-cli", "docs-site:lint-defs"},
             ),
             # 利用者に配布する写しは、pecot-workflow の lint-cli と、ワークフローと比べる pecot-actions の lint-workflows に届く。
             (
@@ -1593,12 +1597,12 @@ def test_graph_lanes_read_every_workspace_package_json(
             # pecot-workflow の lint は lint-cli だけ。
             (
                 "plugins/pecot-workflow/cli/src/main.ts",
-                {"pecot-workflow:lint-cli", "interface-spec:lint-defs"},
+                {"pecot-workflow:lint-cli", "docs-site:lint-defs"},
             ),
             # tests/hooks/ のテストも型の確認と eslint の対象。
             (
                 "plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts",
-                {"pecot-workflow:lint-cli", "interface-spec:lint-defs"},
+                {"pecot-workflow:lint-cli", "docs-site:lint-defs"},
             ),
             # libs/workflow-core のソースは、自分の lint・lint-cli・actions の lint に届く。lint-cli と actions の lint は dist を読む。
             # まとめ直した dist の確認と、環境変数を確かめる lint-defs にも届く。
@@ -1609,7 +1613,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-workflow:lint-cli",
                     "pecot-actions:lint",
                     "pecot-actions:lint-dist",
-                    "interface-spec:lint-defs",
+                    "docs-site:lint-defs",
                 },
             ),
             # libs/text-rules の lint は実体の target 1 つ。
@@ -1631,13 +1635,13 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-visual:lint-cli",
                 },
             ),
-            # interface-spec のソースは lint と lint-defs の両方、定義書（plugins/*/interface/）は lint-defs だけに届く。
-            ("libs/interface-spec/src/cli.ts", {"interface-spec:lint", "interface-spec:lint-defs"}),
+            # docs-site のソースは lint と lint-defs の両方、定義書（plugins/*/interface/）は lint-defs だけに届く。
+            ("libs/docs-site/src/cli.ts", {"docs-site:lint", "docs-site:lint-defs"}),
             (
-                "libs/interface-spec/src/domain/diff.ts",
+                "libs/docs-site/src/domain/diff.ts",
                 {
-                    "interface-spec:lint",
-                    "interface-spec:lint-defs",
+                    "docs-site:lint",
+                    "docs-site:lint-defs",
                     "pecot-actions:lint-interface",
                     "pecot-tools:lint",
                     "pecot-visual:lint-cli",
@@ -1645,10 +1649,10 @@ def test_graph_lanes_read_every_workspace_package_json(
                 },
             ),
             (
-                "libs/interface-spec/package.json",
+                "libs/docs-site/package.json",
                 {
-                    "interface-spec:lint",
-                    "interface-spec:lint-defs",
+                    "docs-site:lint",
+                    "docs-site:lint-defs",
                     "pecot-tools:lint",
                     "pecot-visual:lint-cli",
                     "pecot-workflow:lint-cli",
@@ -1657,16 +1661,14 @@ def test_graph_lanes_read_every_workspace_package_json(
             # lint の target の表には、定義書の変更が lint-defs に届くことも置く。
             (
                 "plugins/pecot-visual/interface/generated.json",
-                {"interface-spec:lint-defs", "pecot-visual:lint-cli"},
+                {"docs-site:lint-defs", "pecot-visual:lint-cli"},
             ),
-            # describe の題の規則は、interface-spec の lint と、これを読む 9 つの lint に届く。
+            # describe の題の規則は、living-docs の lint と、これを読む 9 つの lint に届く。
             (
-                "libs/interface-spec/src/eslint/describe-title.ts",
+                "libs/living-docs/src/eslint/describe-title.ts",
                 {
                     "pecot-actions:lint",
                     "pecot-coordinator:lint",
-                    "interface-spec:lint",
-                    "interface-spec:lint-defs",
                     "nx-release:lint-eslint",
                     "pecot-tools:lint",
                     "pecot-visual:lint-cli",
@@ -1676,15 +1678,15 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "scenario-runs:lint",
                     "text-rules:lint",
                     "workflow-core:lint",
+                    "living-docs:lint",
                 },
             ),
             (
-                "libs/interface-spec/src/eslint/table-key.ts",
+                "libs/living-docs/src/eslint/table-key.ts",
                 {
                     "pecot-actions:lint",
                     "pecot-coordinator:lint",
-                    "interface-spec:lint",
-                    "interface-spec:lint-defs",
+                    "docs-site:lint",
                     "nx-release:lint-eslint",
                     "pecot-tools:lint",
                     "pecot-visual:lint-cli",
@@ -1694,15 +1696,15 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "scenario-runs:lint",
                     "text-rules:lint",
                     "workflow-core:lint",
+                    "living-docs:lint",
                 },
             ),
-            # シナリオの書式の規則は、interface-spec の lint と、これを読む 11 の lint に届く。
+            # シナリオの書式の規則は、living-docs の lint と、これを読む 12 の lint に届く。
             (
-                "libs/interface-spec/src/eslint/scenario-steps.ts",
+                "libs/living-docs/src/eslint/scenario-steps.ts",
                 {
                     "pecot-coordinator:lint",
-                    "interface-spec:lint",
-                    "interface-spec:lint-defs",
+                    "docs-site:lint",
                     "ja-writing:lint",
                     "nx-release:lint-eslint",
                     "pecot-actions:lint",
@@ -1713,11 +1715,12 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "scenario-runs:lint",
                     "text-rules:lint",
                     "workflow-core:lint",
+                    "living-docs:lint",
                 },
             ),
             (
-                "libs/interface-spec/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml",
-                {"interface-spec:lint"},
+                "libs/docs-site/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml",
+                {"docs-site:lint"},
             ),
         ]
     ),
@@ -1792,9 +1795,9 @@ def test_representative_files_list_matches_the_parametrized_ones() -> None:
 
 @allure.title("lint-defs は、すべてのプラグインの定義書を入力に宣言している")
 def test_lint_defs_reads_the_definitions_of_every_plugin() -> None:
-    """`libs/interface-spec/project.json` のテストです。`lint-defs` の inputs に、`plugins/*/interface/` 以下のすべてのファイルが含まれることを確認します。"""
-    with given_step("interface-spec の project.json が実在する"):
-        project_file = _REPO_ROOT / "libs/interface-spec/project.json"
+    """`libs/docs-site/project.json` のテストです。`lint-defs` の inputs に、`plugins/*/interface/` 以下のすべてのファイルが含まれることを確認します。"""
+    with given_step("docs-site の project.json が実在する"):
+        project_file = _REPO_ROOT / "libs/docs-site/project.json"
         assert project_file.exists()
     with when_step("lint-defs の inputs を読む"):
         project = json.loads(project_file.read_text("utf-8"))
@@ -1806,9 +1809,9 @@ def test_lint_defs_reads_the_definitions_of_every_plugin() -> None:
 @allure.title("lint-defs の inputs は、各プラグインの sources と tests の glob をすべて含む")
 def test_lint_defs_inputs_cover_the_sources_and_tests_of_every_plugin() -> None:
     """`targets.json` に記載した各プラグインの `sources` と `tests` の glob のテストです。それらがすべて、`lint-defs` の inputs に含まれることを確認します。"""
-    with given_step("interface-spec の targets.json と project.json が実在する"):
-        targets_file = _REPO_ROOT / "libs/interface-spec/targets.json"
-        project_file = _REPO_ROOT / "libs/interface-spec/project.json"
+    with given_step("docs-site の targets.json と project.json が実在する"):
+        targets_file = _REPO_ROOT / "libs/docs-site/targets.json"
+        project_file = _REPO_ROOT / "libs/docs-site/project.json"
         assert targets_file.exists()
         assert project_file.exists()
     with when_step("targets.json と lint-defs の inputs を読む"):
@@ -1843,8 +1846,8 @@ def _matches_by_segment(path: str, glob: str) -> bool:
 @pytest.mark.parametrize("src_dir", ["cli/src", "../../libs/workflow-core/src"])
 def test_pecot_workflow_sources_list_every_directory_of_cli_node_src(src_dir: str) -> None:
     """`targets.json` の `pecot-workflow` の `sources` のテストです。`tests` を除き、`.ts` を直下に持つディレクトリがすべて、`sources` のいずれかの glob に載ることを確認します。ディレクトリの一部のファイルだけを名指しする glob も、載っていると数えます。"""
-    with given_step("interface-spec の targets.json が実在する"):
-        targets_file = _REPO_ROOT / "libs/interface-spec/targets.json"
+    with given_step("docs-site の targets.json が実在する"):
+        targets_file = _REPO_ROOT / "libs/docs-site/targets.json"
         assert targets_file.exists()
     with when_step("sources の glob と、.ts を持つディレクトリを集める"):
         sources = json.loads(targets_file.read_text("utf-8"))["plugins"]["pecot-workflow"][

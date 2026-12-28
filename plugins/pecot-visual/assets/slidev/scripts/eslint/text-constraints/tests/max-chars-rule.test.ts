@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { clearCache, BOLD_REQUIRED_MESSAGE, EM_DISALLOWED_MESSAGE } from '@v-slidev/eslint-shared';
 import maxCharsRule from '../lib/rules/max-chars.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 // 実 references ではなく専用 fixture を組む。bold_required 単独宣言や includes 継承など
 // 配布 yaml に存在しない組み合わせも検証するため。

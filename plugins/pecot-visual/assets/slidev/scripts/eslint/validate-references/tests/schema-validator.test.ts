@@ -1,8 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { validateSchema } from '../lib/schema-validator.ts';
-import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
 
 describe('schema-validator', () => {
   describe('layout files', () => {

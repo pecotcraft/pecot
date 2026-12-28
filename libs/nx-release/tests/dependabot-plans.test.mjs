@@ -7,8 +7,8 @@ import path from "node:path";
 
 import { onTestFinished, test } from "vitest";
 
-import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from "../../../libs/interface-spec/src/vitest/step.js";
+import { explains } from "../../../libs/living-docs/src/vitest/explains.js";
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from "../../../libs/living-docs/src/vitest/step.js";
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);

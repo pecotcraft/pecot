@@ -1,6 +1,6 @@
 """リリース版の材料（ReleaseSources）を、リリース版の単位ごとの最新のタグから決める。
 
-単位は libs/interface-spec/targets.json の plugins の各キーで、タグの形は nx.json の同じ名前のグループから読む。
+単位は libs/docs-site/targets.json の plugins の各キーで、タグの形は nx.json の同じ名前のグループから読む。
 標準出力に tags・commits・skeleton の JSON を出す。--record に release-sources.json を書く。
 --report release のときは、リリース版のテストレポートの材料（ReportSources）と matrix を出す。
 タグのコミットの表で ci_only が true のテストスイート（以前の版の表にある）は、レポートに含めない。
@@ -22,7 +22,7 @@ from types import ModuleType
 from typing import cast
 
 REPORT_LANES = "libs/ci/src/test_report/report-lanes.json"
-TARGETS = "libs/interface-spec/targets.json"
+TARGETS = "libs/docs-site/targets.json"
 NX_JSON = "nx.json"
 _SHA = re.compile(r"[0-9a-f]{40}")
 _SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"

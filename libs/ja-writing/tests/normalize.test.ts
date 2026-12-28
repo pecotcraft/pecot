@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { normalize } from '../src/text/normalize.ts'
 import { explains } from './helpers/explains.ts'
 
