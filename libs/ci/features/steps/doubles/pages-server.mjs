@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 公開サイトのテストダブル。どのパスにも、引数の内容（前の公開の目印）を返す。待ち受けるポートを標準出力に出す
+// ドキュメントサイトのテストダブル。どのパスにも、引数の内容（前の公開の目印）を返す。待ち受けるポートを標準出力に出す
 import { createServer } from 'node:http'
 import process from 'node:process'
 

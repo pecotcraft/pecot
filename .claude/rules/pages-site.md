@@ -11,9 +11,9 @@ paths:
   - "libs/docs-site/docs/**"
 ---
 
-# 公開サイトの起動・やり直しと、管理者の設定
+# ドキュメントサイトの起動・やり直しと、管理者の設定
 
-公開サイトは GitHub Pages で、公開元は保管ブランチ `pages-store` の全体。決まりの正は `specs/028-pages-site/contracts/pages.md`、確かめの手順は同じ場所の `quickstart.md`。workflow の役割は `.claude/rules/github-workflows.md` の一覧にある。
+ドキュメントサイトは GitHub Pages で、公開元は保管ブランチ `pages-store` の全体。決まりの正は `specs/028-pages-site/contracts/pages.md`、確かめの手順は同じ場所の `quickstart.md`。workflow の役割は `.claude/rules/github-workflows.md` の一覧にある。
 
 | 側 | URL | 作られるとき |
 |---|---|---|
@@ -109,10 +109,10 @@ paths:
   - pecot-actions のワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前で、そのワークフローのページに表示する。ページは `docs/_ext/iface_defs.py` がファイルごとに作成する
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project は製品で、共通仕様のページに表示する
-    - ほかの project の要件は、リファレンスの「開発ツール」にある project ごとのページに表示する。要件の無い project のページは作成しない
+    - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
-  - 共通仕様のページと、「開発ツール」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
+  - 共通仕様のページと、「開発者向け」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
     - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフローのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない

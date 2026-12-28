@@ -12,19 +12,21 @@ import type { RequirementsWorld } from './world.js'
 const DOCS = path.join(REPO_ROOT, 'libs/docs-site/docs')
 const TOOLS = 'reference/tools'
 // サイトに載せる 2 つの製品のページ。定義書は、本物から 1 項目ずつ写す
-const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
+const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-mcp', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
+const PRODUCTS = ['pecot-tools', 'pecot-actions']
 const S3_PAGE = '_generated/pecot-tools/aws_s3_ls.html'
 const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
 const VISUAL_COMMON = `${TOOLS}/pecot-visual-common.html`
-const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-tools']
+const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-mcp', 'pecot-visual-tools', 'pecot-visual-file-formats', 'pecot-visual-evidence-spec']
 const WORKFLOWS_INDEX = `${TOOLS}/pecot-actions-workflows.html`
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const REVIEW_RULE = 'PR をレビューする'
-const DEVELOPMENT_TOOLS = 'reference/development-tools/index'
-const TEXT_RULES_PAGE = '_generated/development-tools/text-rules.html'
-const GITHOOKS_PAGE = '_generated/development-tools/githooks.html'
+const DEVELOPERS = 'developers/index'
+const REFERENCE = 'reference/index'
+const TEXT_RULES_PAGE = '_generated/developers/text-rules.html'
+const GITHOOKS_PAGE = '_generated/developers/githooks.html'
 const RULE = 'バケットの中身を一覧にする'
 const EXCEPTION_FILE = 'plugins/pecot-tools/features/exception-handling.feature'
 const CONNECTION_FILE = 'plugins/pecot-tools/features/connection.feature'
@@ -67,7 +69,13 @@ function addVisual(world: RequirementsWorld): void {
   appendFileSync(path.join(world.sourceDirectory, 'index.rst'), `   ${TOOLS}/pecot-visual\n`)
 }
 
-// 一時のリポ（定義書と .feature）と、サイトの元（2 つの製品のページ）を作る。projects を渡すと、「開発ツール」の一覧も置く
+// リファレンスのページから、一時のリポに無い製品の行を除く
+function referencePage(): string {
+  const lines = readFileSync(path.join(DOCS, `${REFERENCE}.rst`), 'utf8').split('\n')
+  return lines.filter(line => !line.startsWith('   tools/') || PRODUCTS.includes(path.basename(line))).join('\n')
+}
+
+// 一時のリポ（定義書と .feature）と、サイトの元（2 つの製品のページ）を作る。projects を渡すと、「開発者向け」の一覧も置く
 function site(world: RequirementsWorld, features: Readonly<Record<string, readonly [string, readonly RuleSpec[]]>>, projects: readonly string[] = []): void {
   world.directory = temporaryDirectory()
   world.requirementsJson = path.join(world.directory, 'requirements.json')
@@ -82,10 +90,13 @@ function site(world: RequirementsWorld, features: Readonly<Record<string, readon
   for (const [file, [feature, rules]] of Object.entries(features)) writeText(root, file, featureText(feature, rules))
   for (const directory of projects) copyProject(root, directory)
   trackAll(root)
-  const listed = projects.length === 0 ? [] : [DEVELOPMENT_TOOLS]
-  writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', `   ${TOOLS}/pecot-tools`, `   ${TOOLS}/pecot-actions`, ...listed.map(name => `   ${name}`), ''].join('\n'))
+  const listed = projects.length === 0 ? PRODUCTS.map(name => `${TOOLS}/${name}`) : [REFERENCE, DEVELOPERS]
+  writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', ...listed.map(name => `   ${name}`), ''].join('\n'))
   for (const page of PAGES) copyFile(world.directory, `libs/docs-site/docs/${TOOLS}/${page}.rst`, `src/${TOOLS}/${page}.rst`)
-  for (const name of listed) copyFile(world.directory, `libs/docs-site/docs/${name}.rst`, `src/${name}.rst`)
+  if (projects.length > 0) {
+    copyFile(world.directory, `libs/docs-site/docs/${DEVELOPERS}.rst`, `src/${DEVELOPERS}.rst`)
+    writeText(world.directory, `src/${REFERENCE}.rst`, referencePage())
+  }
   writeText(world.directory, 'src/conf.py', config(world))
 }
 
@@ -214,8 +225,17 @@ When(literal('開発者が、テストレポートを公開している側のサ
   build(this, documentString)
 })
 
-When(literal('開発者が、公開サイトの開発版を作成する'), function (this: RequirementsWorld, documentString: string) {
+Given(literal('開発者が、一時のリポからドキュメントサイトを作成している'), function (this: RequirementsWorld, documentString: string) {
   build(this, documentString)
+  succeeded(this)
+})
+
+When(literal('利用者が、作成したサイトの「開発者向け」のページを開く'), function (this: RequirementsWorld, documentString: string) {
+  this.openedPage = documentString.trim()
+})
+
+When(literal('利用者が、作成したサイトのリファレンスのページを開く'), function (this: RequirementsWorld, documentString: string) {
+  this.openedPage = documentString.trim()
 })
 
 When(literal('開発者が定義書のサイトを作成する'), function (this: RequirementsWorld, documentString: string) {
@@ -341,16 +361,22 @@ Then(literal('pecot-actions の「ワークフロー」のページに、4 つ�
   assert.deepEqual(missing, [])
 })
 
-// 「開発ツール」の一覧（本文の toctree）にある、project のページの名前
-function listedProjects(world: RequirementsWorld): readonly string[] {
-  const html = page(world, `${DEVELOPMENT_TOOLS}.html`)
-  assert.match(html, /<h1[^>]*>開発ツール/u)
-  const list = /<div class="toctree-wrapper[\s\S]*?<\/div>/u.exec(html)?.[0] ?? ''
-  return list.matchAll(/href="\.\.\/\.\.\/_generated\/development-tools\/([^"#]+)\.html"/gu).map(match => match[1] ?? '').toArray()
+// 開いたページの本文の一覧（toctree）にある、ページの名前
+function listedPages(world: RequirementsWorld): readonly string[] {
+  const list = /<div class="toctree-wrapper[\s\S]*?<\/div>/u.exec(page(world, world.openedPage))?.[0] ?? ''
+  return list.matchAll(/href="([^"#]+)\.html"/gu).map(match => path.basename(match[1] ?? '')).toArray()
 }
 
-Then(literal('リファレンスの「開発ツール」の一覧に、text-rules のページへのリンクがある'), function (this: RequirementsWorld) {
-  assert.ok(listedProjects(this).includes('text-rules'))
+Then(literal('本文の一覧に、text-rules のページへのリンクがある'), function (this: RequirementsWorld) {
+  assert.deepEqual(listedPages(this), ['text-rules'])
+})
+
+Then(literal('本文の一覧に、pecot-tools のページへのリンクがある'), function (this: RequirementsWorld) {
+  assert.ok(listedPages(this).includes('pecot-tools'))
+})
+
+Then(literal('本文の一覧に、text-rules のページへのリンクは無い'), function (this: RequirementsWorld) {
+  assert.ok(!listedPages(this).includes('text-rules'))
 })
 
 Then(literal('text-rules のページの「機能要件」に `.feature の文の規則` の見出しがあり、その下の表に、その Rule の文と、テストレポートへのリンクがある'), function (this: RequirementsWorld) {
@@ -360,12 +386,12 @@ Then(literal('text-rules のページの「機能要件」に `.feature の文�
   assert.deepEqual(missing, [])
 })
 
-Then(literal('「開発ツール」の一覧に、要件の無い workflow-core は無い'), function (this: RequirementsWorld) {
-  assert.deepEqual(listedProjects(this), ['text-rules'])
+Then(literal('本文の一覧に、要件の無い workflow-core は無い'), function (this: RequirementsWorld) {
+  assert.ok(!listedPages(this).includes('workflow-core'))
 })
 
-Then(literal('リファレンスの「開発ツール」の一覧に、githooks のページへのリンクがある'), function (this: RequirementsWorld) {
-  assert.deepEqual(listedProjects(this), ['githooks'])
+Then(literal('本文の一覧に、githooks のページへのリンクがある'), function (this: RequirementsWorld) {
+  assert.deepEqual(listedPages(this), ['githooks'])
 })
 
 Then(literal('githooks のページの「機能要件」の表に、その Rule の文がある'), function (this: RequirementsWorld) {
@@ -391,17 +417,17 @@ Given(literal('pecot-visual の共通仕様のページに表示する要件が�
   addVisual(this)
 })
 
-When(literal('利用者が、公開サイトの pecot-tools の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、ドキュメントサイトの pecot-tools の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
   build(this, documentString)
   this.openedPage = TOOLS_COMMON
 })
 
-When(literal('利用者が、公開サイトの「開発ツール」にある text-rules のページを開く'), function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、ドキュメントサイトの「開発者向け」にある text-rules のページを開く'), function (this: RequirementsWorld, documentString: string) {
   build(this, documentString)
   this.openedPage = TEXT_RULES_PAGE
 })
 
-When(literal('利用者が、公開サイトの pecot-visual の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
+When(literal('利用者が、ドキュメントサイトの pecot-visual の共通仕様のページを開く'), function (this: RequirementsWorld, documentString: string) {
   build(this, documentString)
   this.openedPage = VISUAL_COMMON
 })

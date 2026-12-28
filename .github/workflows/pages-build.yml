@@ -1,6 +1,6 @@
 name: pages-build
 
-# 公開サイトの 1 つの側（リリース版・開発版・PR 版）を作り、artifact に上げる。テストは動かさない。確かめと公開は pages-deploy.yml が行う。
+# ドキュメントサイトの 1 つの側（リリース版・開発版・PR 版）を作り、artifact に上げる。テストは動かさない。確かめと公開は pages-deploy.yml が行う。
 # 契機と出力の決まりは specs/028-pages-site/contracts/pages.md。形は libs/ci/tests/test_pages_workflows.py が固定する。
 
 on:

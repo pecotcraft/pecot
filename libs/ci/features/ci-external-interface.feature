@@ -1,7 +1,7 @@
 Feature: 外部インタフェース
 
   @req-ci-external-interface-001
-  Rule: main に無い commit を、リリースと、公開サイトのリリース版・開発版の対象にしない
+  Rule: main に無い commit を、リリースと、ドキュメントサイトのリリース版・開発版の対象にしない
 
     @system-integration
     Scenario: 本番のリリースで main に無い commit の SHA を指定すると、リリースせずに失敗する
@@ -33,7 +33,7 @@ Feature: 外部インタフェース
       Then 終了コード 1 で終了し、タグの名前と commit が表示される
 
   @req-ci-external-interface-002
-  Rule: リリースのコミットの main への反映と公開サイトの更新は、同時に追加されたほかの変更を上書きしない
+  Rule: リリースのコミットの main への反映とドキュメントサイトの更新は、同時に追加されたほかの変更を上書きしない
 
     @system-integration
     Scenario: リリースの実行中に main へ commit が追加されていると、main とリリースのコミットをマージして反映する

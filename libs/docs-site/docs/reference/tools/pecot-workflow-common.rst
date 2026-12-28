@@ -3,7 +3,9 @@
 共通仕様
 ========
 
-pecot-workflow は、Issue・PR・リリースの運用を管理するためのツールを提供する `MCP <https://modelcontextprotocol.io/>`__ サーバです。スキルとエージェントは、各ツールを MCP のツールとして呼びます。Actions だけが使う処理は、ツールでなく ``actions/`` の action です。
+pecot-workflow は、スキル・エージェント・hook・MCP サーバを提供するプラグインです。
+
+MCP サーバは、Issue・PR・リリースの運用を管理するための `MCP <https://modelcontextprotocol.io/>`__ のツールと、本文のテンプレートのリソースを提供します。スキルとエージェントは、各ツールを MCP のツールとして呼びます。Actions だけが使う処理は、ツールでなく ``actions/`` の action です。
 
 MCP サーバは、MCP プロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ をサポートしています。`stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ サーバとして、マシン上でローカルプロセスとして実行されます。
 
@@ -26,6 +28,6 @@ MCP サーバは、MCP プロトコルリビジョン `2026-07-28 <https://model
 
 .. iface-common-output:: pecot-workflow
 
-ツールごとの項目とエラー名については、:doc:`ツール一覧 <pecot-workflow-tools>` の各ツールのページを参照してください。
+ツールごとの項目とエラー名については、:doc:`ツール <pecot-workflow-tools>` にある各ツールのページを参照してください。
 
 .. iface-defs:: pecot-workflow common

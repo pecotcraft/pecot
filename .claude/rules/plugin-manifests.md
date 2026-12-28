@@ -53,9 +53,9 @@ MCP サーバのキーはリポの層（`pecot-visual` / `pecot-visual-playwrigh
 pecot-tools のパッケージ名・配布物名・MCP サーバのキーには `aws` を入れません。awscli 以外の CLI を足すときは、
 ツール名の接頭辞（`aws_` など）だけを分けて同じサーバに同居させます。
 
-## README は公開サイトへの案内だけにする
+## README はドキュメントサイトへの案内だけにする
 
-ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。
+ルート以外の README は、題・紹介の 1 文・ドキュメントサイトの該当ページへのリンク・ライセンスの 1 行だけにします。ドキュメントサイトの URL は `https://pecotcraft.github.io/pecot/` です。
 
 - 対象は、プラグインの `README.md`・`hooks/README.md`・`cli/docs/mcp-dist-README.md` と、`actions/README.md`
 - リンクはリリース版の URL にする

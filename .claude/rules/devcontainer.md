@@ -43,7 +43,7 @@ paths:
 
 ## pages-store の取得
 
-- 公開サイトの保管ブランチ `pages-store` は大きく、開発では読まない
+- ドキュメントサイトの保管ブランチ `pages-store` は大きく、開発では読まない
 - 起動のたびに `post-start.sh` が `exclude-pages-store.sh` を呼び、`git fetch` の対象から外す
   - 取得の設定（`remote.origin.fetch`）に `^refs/heads/pages-store` を足し、残っている `origin/pages-store` を消す
   - 負の refspec で外したブランチの追跡 ref は、`git fetch --prune` では消えない

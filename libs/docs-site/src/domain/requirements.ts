@@ -28,7 +28,7 @@ export interface FeatureFile {
 }
 
 // サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキルのページ。
-// workflow は pecot-actions のワークフロー、project は「開発ツール」のページ
+// workflow は pecot-actions のワークフロー、project は「開発者向け」のページ
 export interface Subject {
   readonly kind: 'product' | 'item' | 'skill' | 'workflow' | 'project'
   // 製品の名前（targets.json のキー）。スキルは plugins/ の下のディレクトリの名前、project は project.json の name

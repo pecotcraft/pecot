@@ -594,8 +594,8 @@ SCAN_JS
 
 # --- 3. README ---
 
-@test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
-    explains "配布ツリーの \`README.md\` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
+@test "README がドキュメントサイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
+    explains "配布ツリーの \`README.md\` のテストです。ドキュメントサイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
     given_step "dry-run で作った配布ツリーに README がある"
     local readme="$DIST/README.md" git_url_count placeholder_count site_link_count
     when_step "README を読む"
@@ -603,7 +603,7 @@ SCAN_JS
     git_url_count="$(grep -c 'git+' "$readme" | tr -d ' ')"
     placeholder_count="$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')"
     site_link_count="$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html' "$readme" | tr -d ' ')"
-    then_step "公開サイトのプラグインのページへのリンクが 1 つあり、git の URL とプレースホルダが無い"
+    then_step "ドキュメントサイトのプラグインのページへのリンクが 1 つあり、git の URL とプレースホルダが無い"
     assert_success
     assert_equal "$git_url_count" 0
     assert_equal "$placeholder_count" 0

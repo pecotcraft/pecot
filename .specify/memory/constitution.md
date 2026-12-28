@@ -2,11 +2,10 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 8.1.0 → 8.2.0
-  Modified principles:
-    - III. の、計画に Rule とシナリオを書かない Issue の例外（pecot-tools のツールの説明文だけを変更する Issue を加える。
-      例外の範囲を広げるので MINOR にする）
-  Reason: AWS と awscli が決める動作を、pecot-tools の要件にしない（#1663）
+  Version change: 8.2.0 → 8.2.1
+  Modified principles: なし（III. の「公開サイト」を「ドキュメントサイト」に、検証する project の名前を今の名前に置き換える。
+    原則の意味は変わらないので PATCH にする）
+  Reason: サイトの呼び方と project の名前を、掲載している内容に合わせる（#1688）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -61,10 +60,10 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 
 - 合意したシナリオは、`.claude/rules/test-features.md` の「書き方」と `.claude/rules/test-steps.md` の「Given・When・Then」でテストケースに記述する（MUST）
 - 計画で利用者と合意した Rule は要件で、`.feature` に記載し、要件の識別子のタグを付与する（MUST）。
-  公開面（コマンド・MCP ツール・Action・hook）の振る舞いは、この Rule として記載する（MUST）。公開サイトの要件のページは、この Rule だけから作成する
+  公開面（コマンド・MCP ツール・Action・hook）の振る舞いは、この Rule として記載する（MUST）。ドキュメントサイトの要件のページは、この Rule だけから作成する
 - 変更するものの種類による例外: エージェントが指示として読む文書（SKILL.md とその references・エージェントの定義・CLAUDE.md・
   `.claude/rules/`）で変わる Rule のシナリオは、計画で利用者と合意するが、テストケースを作成せず、`.feature` にも記載しない。
-  この Rule は、公開サイトの要件のページにも出ない。
+  この Rule は、ドキュメントサイトの要件のページにも出ない。
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
   計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue と、
@@ -184,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.2.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-26
+**Version**: 8.2.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-27

@@ -1,4 +1,4 @@
-"""公開サイトの側を確かめ、保管ブランチ pages-store に置いて push する（spec 028 の SideCheck・StoreLayout）。
+"""ドキュメントサイトの側を確かめ、保管ブランチ pages-store に置いて push する（spec 028 の SideCheck・StoreLayout）。
 
 側に置くものは、定義書（kind site）と、開発版・リリース版の test-report/ のテストレポート（kind report。spec 030）。
 
@@ -674,9 +674,9 @@ def publish(opts: PublishOptions, before_push: Callable[[], None] | None = None)
         ]
         problems = check_cross_links(store)
         if problems:
-            lines.append("- 公開サイトの中のリンクが切れているので、保管しません")
+            lines.append("- ドキュメントサイトの中のリンクが切れているので、保管しません")
             lines.extend(f"  - {p}" for p in problems)
-            log_problems("公開サイトの中のリンクが切れているので、保管しません:", problems)
+            log_problems("ドキュメントサイトの中のリンクが切れているので、保管しません:", problems)
             return PublishResult(1, "\n".join(lines) + "\n", False)
         warning = size_warning(store)
 
