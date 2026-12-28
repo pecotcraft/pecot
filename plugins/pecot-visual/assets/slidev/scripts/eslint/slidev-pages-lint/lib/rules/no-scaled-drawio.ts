@@ -26,7 +26,7 @@ const rule: Rule.RuleModule = {
       scaled:
         'bounding box of diagram {{xmlSrc}} (including stroke width) is {{width}}×{{height}}px; ' +
         'the limit for {{layout}} is {{maxWidth}}×{{maxHeight}}px, so it is scaled down to {{percent}}% ' +
-        '(fix: this cannot be fixed on the page; redraw the diagram with v-diagram-creator)',
+        '(fix: this cannot be fixed on the page; redraw the diagram within the limit with the v-drawio skill)',
     },
   },
 

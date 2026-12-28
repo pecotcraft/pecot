@@ -85,9 +85,8 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pecot-visual', [
     'Write',
     'Edit',
-    // v-evidence が出力先を作り、v-diagram-creator がアイコンの一覧を読む
+    // v-evidence が出力先を作る
     'Bash(mkdir *)',
-    'Bash(ls *)',
     ...PECOT_VISUAL_TOOLS.map(tool => `mcp__plugin_pecot-v_pecot-visual__${tool}`),
   ]],
 ])
@@ -99,7 +98,7 @@ export interface ExecutionLimits {
 
 const DEFAULT_LIMITS: ExecutionLimits = { maxTurns: 60, timeoutSeconds: 1200 }
 
-// サブエージェントを並列に起こして図を描き、テーマを install する pecot-visual は、claude plugin eval の上限まで許す
+// 図を描いて PNG を確かめながら直し、テーマを install する pecot-visual は、claude plugin eval の上限まで許す
 const EXECUTION_LIMITS: ReadonlyMap<string, ExecutionLimits> = new Map([
   ['pecot-visual', { maxTurns: 200, timeoutSeconds: 3600 }],
 ])

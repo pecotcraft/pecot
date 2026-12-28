@@ -70,7 +70,6 @@ plugins/pecot-tools/interface/generated.json
 plugins/pecot-tools/package.json
 plugins/pecot-visual/.gitignore
 plugins/pecot-visual/CHANGELOG.md
-plugins/pecot-visual/agents/v-diagram-creator.md
 plugins/pecot-visual/assets/slidev/scripts/eslint/2layer/package.json
 plugins/pecot-visual/cli/src/domain/drawio/url.ts
 plugins/pecot-visual/cli/src/infra/drawio/pdf.ts

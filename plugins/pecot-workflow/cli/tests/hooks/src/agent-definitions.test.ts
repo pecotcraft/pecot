@@ -30,7 +30,6 @@ const ASK = 'AskUserQuestion'
 const PLAN = ['EnterPlanMode', 'ExitPlanMode']
 // label の昇順に並べる。
 const AGENT_ROWS: readonly AgentRow[] = [
-  { label: 'pecot-visual/v-diagram-creator', plugin: 'pecot-visual', agent: 'v-diagram-creator', tools: ['Agent', 'WebSearch', 'WebFetch', ...PLAN, ASK], window: 200_000 },
   { label: 'pecot-workflow/w-plan-reviewer', plugin: 'pecot-workflow', agent: 'w-plan-reviewer', tools: ['Edit', 'Write', 'NotebookEdit', 'Agent', ...PLAN, ASK, 'Monitor'], window: 400_000 },
 ]
 

@@ -437,13 +437,7 @@ style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;strokeColor=none
 
 ## Sample Diagrams
 
-`references/poster/swimlane-flow/samples/` に、このレイアウトの組み方を示したサンプルがある。作成前に読み、レイアウト規範がどう組まれているかを読み取ること。
-
-- `swimlane-flow.drawio`: レーン 5 × 工程列 4、主役レーン 1 本・要ノード 1 個・主要な流れ 1 系統の構成
-
-```bash
-ls references/poster/swimlane-flow/samples/
-```
+[swimlane-flow.drawio](samples/swimlane-flow.drawio) は、このレイアウトのサンプル。XML を書く前に読み、レーン・工程列・ノードの組み方を確認する。レーン 5 × 工程列 4、主役レーン 1 本・要ノード 1 個・主要な流れ 1 系統の構成。
 
 ## Do's and Don'ts
 

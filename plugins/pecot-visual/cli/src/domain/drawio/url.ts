@@ -185,7 +185,7 @@ export function validateHtml(xml: string): readonly DrawioFinding[] {
 /**
 mxCell の style と value を確認し、警告メッセージ配列を返す。
 対象は、折り返し必須 (日本語/改行/<br>) なのに `whiteSpace=wrap` が style に無い、box 系 vertex。
-v-diagram-creator が stderr の warning を読んで該当 mxCell に追記できる粒度で、id を入れる。
+エージェントが警告を読んで該当 mxCell に追記できる粒度で、id を入れる。
 */
 export function validateWhitespaceWrap(xml: string): readonly DrawioFinding[] {
   const findings: DrawioFinding[] = []

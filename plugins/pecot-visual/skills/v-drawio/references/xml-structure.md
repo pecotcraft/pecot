@@ -1,6 +1,6 @@
 # XML の基本構造
 
-Step 3 で読む。v-diagram-creator は、`.drawio` の XML を書くときに、エージェントの文書のステップ 2 で読む。
+Step 2 で、`.drawio` の XML を書く前に読む。
 
 すべてのダイアグラムは次の構造を共有する。
 
@@ -18,4 +18,7 @@ Step 3 で読む。v-diagram-creator は、`.drawio` の XML を書くときに�
 </mxfile>
 ```
 
-`page="0"` でページ枠を無効にする。要素に合わせて、コンパクトに配置する。
+- `page="0"` でページ枠を無効にする。要素に合わせて、コンパクトに配置する
+- XML は圧縮せずに書く
+- エッジ（edge）には `<mxGeometry relative="1" as="geometry"/>` を含める。省略すると、VS Code の拡張機能で図が表示されない
+- `value` 属性には、HTML の実体参照（`&lt;font&gt;` など）を含めてよい

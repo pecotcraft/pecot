@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Presentation Infographic (English)
-description: スライドに縮小なしで載せる、英語ラベルの draw.io 図の体裁の定義。書体はテーマの宣言に従い、色と文字サイズはこの定義の値を使う。
+name: Presentation Infographic
+description: スライドに縮小なしで載せる draw.io 図の体裁の定義。書体はテーマの宣言に従い、色と文字サイズはこの定義の値を使う。
 colors:
   primary: "#4f46e5"
   on-primary: "#ffffff"
@@ -135,6 +135,8 @@ $extensions:
 ---
 
 <!-- markdownlint-disable MD013 -->
+
+# Presentation Infographic
 
 ## Overview
 

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Azure Architecture
-description: draw.io 組み込みの azure2 アイコンライブラリで Azure インフラ構成図を描くスタイル。VNet / Subnet / Resource Group の入れ子と SVG ベースのリソースアイコンを使う。
+description: draw.io の現在の Azure の図形で Azure インフラ構成図を描くスタイル。VNet / Subnet / Resource Group の入れ子とリソースアイコンを使う。
 omitted:
   - section: rounded
     reason: 角丸は draw.io の rounded フラグ（0 / 1）と短辺比の arcSize で、px の尺度を持たない
@@ -12,9 +12,9 @@ $extensions:
       groupArcSize: 5
       edge: 1
     components:
-      resource-icon:
-        description: azure2 アイコンを img SVG として埋め込む。`image=` に `img/lib/azure2/<category>/<filename>.svg` を指定する。`<category>` と `<filename>` は同階層の `ICONS.md` から選ぶ。
-        styleTemplate: "image;aspect=fixed;html=1;align=center;fontSize=11;fontFamily={typography.iconLabel.fontFamily};image=img/lib/azure2/<category>/<filename>.svg;labelPosition=center;verticalLabelPosition=bottom;verticalAlign=top;"
+      service-box:
+        description: 図形が draw.io に無いサービスを表す四角形。`value` にサービスの名前を記述する。
+        styleTemplate: "rounded=0;whiteSpace=wrap;html=1;fillColor={colors.surface};strokeColor={colors.labelText};fontColor={colors.labelText};fontSize=12;fontFamily={typography.iconLabel.fontFamily};"
       group-boundary:
         description: 角丸破線の矩形でグループ境界を表す。`fillColor` / `strokeColor` を Groups 表から指定する。
         styleTemplate: "rounded=1;arcSize=5;whiteSpace=wrap;dashed=1;strokeWidth=2;fontSize=12;fontFamily={typography.groupLabel.fontFamily};fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=5;fontColor={colors.labelText};fillColor=<fillColor>;strokeColor=<strokeColor>;"
@@ -36,11 +36,12 @@ colors:
   subnetFill: "#F0F7ED"
   edge: "#333333"
   labelText: "#333333"
+  surface: "#FFFFFF"
   primary: "{colors.azureBrand}"
 typography:
   iconLabel:
     fontFamily: "sans-serif"
-    fontSize: 11px
+    fontSize: 12px
   groupLabel:
     fontFamily: "sans-serif"
     fontSize: 12px
@@ -64,8 +65,13 @@ components:
   text-edge-label:
     typography: "{typography.edgeLabel}"
   resource-icon:
-    width: 50px
-    height: 50px
+    size: 50px
+  service-box:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.labelText}"
+    typography: "{typography.iconLabel}"
+    width: 96px
+    height: 48px
   group-azure:
     backgroundColor: "{colors.azureBrand}"
   group-resource-group:
@@ -94,39 +100,34 @@ components:
 
 ## Overview
 
-- Azure リソースの実構成を、azure2 公式 SVG アイコンで正確に描くためのスタイル。
-- aws スタイルと違い `img/lib/azure2/<category>/*.svg` の image shape を使う（mxgraph 内蔵シェイプではない）。infographic と違い構成図の正確性（VNet/Subnet/Resource Group の入れ子・接続関係）を優先し、装飾要素を持たない。poster と違い 1 枚で結論まで伝える設計ではなく、口頭・テキスト併用の前提でリソース関係に集中する。
+- Azure リソースの実構成を、draw.io の現在の Azure の図形で正確に描くためのスタイル。
+- 構成図の正確性（VNet / Subnet / Resource Group の入れ子と接続関係）を優先し、装飾要素を持たない。
 - 想定読者は Azure 上のインフラ・アプリ設計をレビューする技術メンバー。
 
 ### この定義の扱い
 
-- 元データは front matter の YAML とする。書式は [Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md)（alpha）に従う。本文の値は YAML の写しで、食い違ったら YAML を正とする
-- draw.io の style 文字列は、`$extensions` の `pecotv` の `components.<コンポーネント>.styleTemplate` に記述する。`{colors.x}` と `{typography.<段>.fontFamily}` は front matter の値に置き換える。`<category>` / `<filename>` は「Azure2 Icon Catalog」から埋める。`<fillColor>` / `<strokeColor>` は Groups 表から埋める
-- variant（`group-azure` 等）と `-stroke` コンポーネントの style は、値の埋め込みで作る。埋め込み先は、`$extensions` の `group-boundary` のプレースホルダー。埋める値は、Groups 表の値
-- 文字の色と段は `components.text-<段>`（`text-icon-label` / `text-group-label` / `text-edge-label`）に設定する。`textColor` の無い段は、style に文字色の指定が無い
-- 描線の色の置き場は、コンポーネントの種類で決まる。線だけのコンポーネントは、自身の `backgroundColor` に設定する。対象は `edge-standard` / `edge-async` / `edge-labeled`。塗りの無い境界（`group-azure`）も、自身の `backgroundColor` に設定する。塗りと描線の両方を持つ境界は、`<コンポーネント>-stroke` の `backgroundColor` に設定する。style では `strokeColor` に指定する
-- `primary` は仕様が要求する別名（`azureBrand` の値）で、図の塗りには使わない
-- 角丸は draw.io の `rounded` フラグ（0 / 1）と短辺比の `arcSize` で px の値を持たないため、仕様の `rounded` には書かず `omitted` に理由を書く。フラグと `arcSize` は `$extensions.pecotv.rounded` に記述する
+- 書式は [Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md)（alpha）に従う。本文と front matter の値が食い違ったら、front matter の値を使う
+- サービスの色と形は、`drawio_search` が返す `style` で決まる。この定義には、境界・線・四角形・間隔の値だけを記載する
+- 境界・線・四角形の `style` は、`$extensions` の `pecotv` の `components.<コンポーネント>.styleTemplate` にある。`{colors.x}` と `{typography.<段>.fontFamily}` は front matter の値に置き換える。`<fillColor>` と `<strokeColor>` は「Groups」の表の値に置き換える
 
 ## Colors
 
 - `azureBrand` は VNet と Azure 全体境界の描線（VNet は `azureBrandBg` の塗りと組む）に使う Microsoft Azure ブランドカラー。
 - `resourceGroupFill` / `resourceGroupStroke` は Resource Group 境界の薄グレー。`subnetFill` / `subnetStroke` は Subnet 境界の薄緑。
-- `edge` は全エッジ共通。色を変えると勝手に意味付けされるため、強調は破線（`edge-async`）で行う。
-- `labelText` は HTML ラベルやグループ見出しの基準文字色（`text-group-label`）。
+- `edge` は全エッジ共通。色を変えると、読み手が意味を補うため、区別には破線（`edge-async`）を使う。
+- `labelText` は、グループ見出しと `service-box` の枠・文字の色。
 
 ## Typography
 
-- 全ラベルの style に、`fontFamily=<body の書体>, <eastAsian>, sans-serif` を指定する。末尾は必ず `sans-serif` にする。宣言が無いときは `fontFamily=sans-serif` とする。
-- アイコンラベル 11px、グループラベル 12px、エッジラベル 9px。
+- アイコンラベルとグループラベルは 12px、エッジラベルは 9px にする。
 - グループラベルのみ太字（`fontStyle=1`）。
 
 ## Layout
 
 - アイコンの水平間隔 `{spacing.iconHorizontal}`、垂直間隔 `{spacing.iconVertical}`。
-- グループ内余白は、上が `{spacing.groupPaddingTop}`（ラベル分）。左右が `{spacing.groupPaddingHorizontal}`。下が `{spacing.groupPaddingBottom}`。
+- グループ内余白は、上が `{spacing.groupPaddingTop}`（ラベル分）、左右が `{spacing.groupPaddingHorizontal}`。下が `{spacing.groupPaddingBottom}`。
 - VNet 外マージン `{spacing.vnetOuterMargin}`。
-- 子要素の座標は親グループ内のローカル座標（親左上が原点）。
+- 子要素の座標は親グループ内のローカル座標（親左上が原点）で指定する。
 
 ## Elevation & Depth
 
@@ -135,13 +136,19 @@ components:
 
 ## Shapes
 
-- リソースは image shape（style の先頭の `image;`）で azure2 SVG を参照。サイズは 50×50。
+- サービスの図形は、`drawio_search` が返す `width` と `height` の比を保ち、長い辺を 50 にする。
 - グループは角丸破線の矩形（標準 `mxCell` style）。
 - 角丸はエッジ・グループに適用（`rounded=1`）、アイコンは適用しない。
 
 ## Components
 
-対象は `$extensions.pecotv.components.resource-icon.styleTemplate`。その `<category>` と `<filename>` は、同階層の「Azure2 Icon Catalog」から選ぶ。`ICONS.md` は Azure2 Icon Catalog。
+### サービスの図形
+
+1. サービスを、英語の名前で 1 つずつ検索する。`library` は `azure` を指定する
+2. 結果から、名前が一致する先頭の図形を選ぶ
+3. `style` を `mxCell` の `style` に写し、「Shapes」の大きさを設定する。`value` には、図に表示する名前を記述する
+
+結果が 0 件か、別のサービスの図形だけのときは、正式名称・略称・以前の名称で検索し直す。それでも無ければ `service-box` で描画し、`value` にサービスの名前を記述する。ほかのサービスの図形で代用すると、読み手が構成を取り違える。
 
 ### Edge usage example
 
@@ -151,11 +158,9 @@ components:
 </mxCell>
 ```
 
-非同期は `dashed=1` を足す。ラベル付きはエッジの `value` 属性にテキストを設定し `fontSize=9` を style に追加する。
-
 ## Groups
 
-対象は `$extensions.pecotv.components.group-boundary.styleTemplate`。その `<fillColor>` / `<strokeColor>` を、下表で切り替える。色は front matter のコンポーネント（variant）の `backgroundColor` を使う。
+Azure 全体・Resource Group・VNet・Subnet の境界は、検索せずに `group-boundary` の `styleTemplate` で描画する。`<fillColor>` と `<strokeColor>` は、次の表の値に置き換える。
 
 | 種類 | コンポーネント | fillColor | strokeColor |
 |------|------|-----------|-------------|
@@ -168,13 +173,9 @@ components:
 
 - 標準: `edge-standard`。同期呼び出し・参照関係。
 - 非同期 / オプショナル: `edge-async`（破線）。Service Bus / Event Grid など疎結合な接続。
-- ラベル付き: `edge-labeled`。プロトコルや条件を 1〜2 単語で添える。
+- ラベル付き: `edge-labeled`。プロトコルや条件を 1〜2 単語で `value` に記述する。
 
 ## Do's and Don'ts
 
-- 必ず全エッジに `<mxGeometry relative="1" as="geometry"/>` を含める。省略すると VSCode draw.io 拡張でキャンバスが表示されなくなる。
-- 必ず Subnet を VNet の中に、VNet を Resource Group の中に入れ子で配置する。並列配置で境界の意味を損なわない。
-- **必ず** 子要素の座標は親グループ内のローカル座標で指定する。
-- しない: `image=` のパスを、自作 URL に差し替える。差し替え先は `img/lib/azure2/<category>/<filename>.svg` 以外の URL。draw.io 内蔵 SVG を使う前提が成り立たなくなる。
-- しない: エッジ色を意味で塗り分ける（区別が必要なら破線 `edge-async` で表現）。
-- しない: アイコンサイズを 50×50 から大きく変えて、構成図全体のリズムを損なう。
+- Subnet を VNet の中に、VNet を Resource Group の中に入れ子で配置する。並列に配置すると境界の意味が崩れる。
+- サービスの図形の `style` は、`fontFamily` の追加と `fontSize` の置き換えだけを行う。
