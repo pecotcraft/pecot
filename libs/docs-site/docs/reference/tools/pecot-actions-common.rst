@@ -3,7 +3,7 @@
 共通仕様
 ========
 
-pecot-actions のすべての action に共通する入力・使用例・出力と、pecot-actions 全体の要件を掲載しています。
+すべての action に共通する入力・使用例・出力と、pecot-actions 全体の要件です。
 
 action は、AI を使用しない `JavaScript action <https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-javascript-action>`__ です。ワークフローの step の ``uses:`` に、``pecotcraft/pecot/actions/<処理>`` を commit の SHA で固定して記載します。
 

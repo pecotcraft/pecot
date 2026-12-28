@@ -3,7 +3,7 @@
 共通仕様
 ========
 
-pecot-workflow のすべてのツールに共通する引数・使用例・出力と、プラグイン全体の要件を掲載しています。
+すべてのツールに共通する引数・使用例・出力と、プラグイン全体の要件です。
 
 コネクターは、`MCP <https://modelcontextprotocol.io/>`__ のプロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ に対応しています。利用者のコンピューターで起動し、Claude Code と `stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ で通信します。
 

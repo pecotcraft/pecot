@@ -3,7 +3,7 @@
 ワークフロー
 ============
 
-リポジトリの ``.github/workflows/`` に配置するワークフローです。配置には、pecot-workflow の ``workflow_install`` を使用します。
+ボードの更新や PR のレビューを自動で実行するワークフローです。pecot-workflow の ``workflow_install`` で、リポジトリに配置して使用します。
 
 .. iface-workflow-index::
 

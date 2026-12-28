@@ -3,7 +3,7 @@
 pecot-actions
 =============
 
-pecot-actions は、ボードの更新や PR の自動レビューを実行する、GitHub Actions のワークフローと action です。pecot-workflow を使用するリポジトリの ``.github/workflows/`` に、必要なワークフローを配置して使用します。
+pecot-actions は、ボードの更新や PR のレビューを自動で実行するワークフローと action です。pecot-workflow を使用するリポジトリで、作業を自動化したいときに使用します。
 
 - :doc:`共通仕様 <pecot-actions-common>`
 - :doc:`action <pecot-actions-tools>`

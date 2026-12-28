@@ -3,7 +3,7 @@
 EvidenceSpec
 ============
 
-``evidence_create`` の ``input_path`` に渡す JSON の形式です。作業エビデンスの題、貼るスクリーンショット、注釈を書きます。
+``evidence_create`` の ``input_path`` に渡す JSON の形式です。作業エビデンスの題・スクリーンショット・注釈を指定するときに使用します。
 
 .. note::
 

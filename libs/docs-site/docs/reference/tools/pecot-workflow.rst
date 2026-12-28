@@ -3,7 +3,7 @@
 pecot-workflow
 ==============
 
-pecot-workflow は、Issue の起票から PR の作成とレビューの指摘への対応までを、Claude Code に任せるためのプラグインです。利用者が計画を承認すると実装が始まり、進捗は GitHub Projects のボードで確認できます。
+pecot-workflow は、Issue の起票から PR のレビューの指摘への対応までを進めるプラグインです。Issue に沿った開発を Claude Code に任せたいときに使用します。
 
 - :doc:`共通仕様 <pecot-workflow-common>`
 - :doc:`コネクター <pecot-workflow-mcp>`

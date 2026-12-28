@@ -3,7 +3,7 @@
 ツール
 ======
 
-AWS のリソースとログを調査するツールです。AWS の調査を依頼すると、Claude Code が必要なツールを選択して呼び出します。
+AWS のリソースとログを調査するツールです。AWS の調査を依頼されたときに、Claude Code が使用します。
 
 .. iface-index:: pecot-tools
 
