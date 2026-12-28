@@ -350,6 +350,20 @@ jobs:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
+      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（libs/ci/templates/ci-aws-reader/template.yaml）。
+      - name: Get expired AWS credentials
+        if: matrix.lane == 'pecot-tools:test-features-aws'
+        env:
+          NO_EXPIRED_CREDENTIALS_MSG: 期限切れの認証情報を SSM のパラメータから取得できませんでした。パラメータかラベル expired が無いときは、Lambda 関数 pecot-ci-aws-reader-expired-credentials を 15 分以上の間隔で 2 回実行してください。
+        run: |
+          set -euo pipefail
+          if ! credentials="$(aws ssm get-parameter --name /pecot-ci-aws-reader/expired-credentials:expired --with-decryption --query Parameter.Value --output text | jq -c .)"; then
+            echo "::error::$NO_EXPIRED_CREDENTIALS_MSG"
+            exit 1
+          fi
+          jq -r '.AccessKeyId, .SecretAccessKey, .SessionToken' <<< "$credentials" | sed 's/^/::add-mask::/'
+          echo "PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS=$credentials" >> "$GITHUB_ENV"
+
       # installation token は 1 時間で切れるので、App の鍵も渡し、scenario-runs が Scenario ごとにトークンを作り直す。
       - name: Run tests
         continue-on-error: true
@@ -359,7 +373,6 @@ jobs:
           PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
           PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ endsWith(matrix.lane, ':test-features-github') && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
           PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ endsWith(matrix.lane, ':test-features-github') && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
-          PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS: ${{ matrix.lane == 'pecot-tools:test-features-aws' && secrets.PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS || '' }}
           PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
           PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
           PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}

@@ -26,6 +26,8 @@ const UNFINISHED_QUERY = 'SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x
 // AWS に存在しないアクセスキー
 const INVALID_KEYS = 'aws_access_key_id = AKIAINVALIDKEY00000\naws_secret_access_key = invalid\n'
 const DEFAULT_REGION = 'ap-northeast-1'
+// 期限切れの認証情報を使用する、期限からの上限。関数が毎日発行するので、動作していれば 2 日以内になる
+const EXPIRED_LIMIT_MS = 3 * 24 * 60 * 60 * 1000
 const QUERY_DONE_STATES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 
 interface ToolResult {
@@ -323,7 +325,7 @@ Given('sso のプロファイルに、テスト用アカウントの IAM Identit
   })
 })
 
-// 値は aws sts get-session-token の出力の Credentials（AccessKeyId・SecretAccessKey・SessionToken）
+// 値は、テスト用アカウントの関数が AssumeRole で発行した Credentials（AccessKeyId・SecretAccessKey・SessionToken・Expiration）
 Given('expired のプロファイルに、期限の切れた一時の認証情報がある', function (this: AssertWorld) {
   const credentials: unknown = JSON.parse(requiredEnvironment('PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS'))
   const fields = new Map(isRecord(credentials) ? Object.entries(credentials) : [])
@@ -331,6 +333,12 @@ Given('expired のプロファイルに、期限の切れた一時の認証情�
     const value = fields.get(key)
     if (typeof value !== 'string') throw new TypeError(`PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS に ${key} がありません`)
     return value
+  }
+  const expiration = field('Expiration')
+  this.attach(expiration, { mediaType: 'text/plain', fileName: '認証情報の期限' })
+  const elapsed = Date.now() - Date.parse(expiration)
+  if (!(elapsed > 0 && elapsed <= EXPIRED_LIMIT_MS)) {
+    throw new Error(`認証情報の期限（${expiration}）が、過去 3 日以内ではありません。テスト用アカウントの Lambda 関数 ${RESOURCE_PREFIX}expired-credentials が停止していないかを確認してください`)
   }
   writeProfile(this, {
     config: { 'profile expired': `region = ${region()}\n` },
@@ -340,8 +348,6 @@ Given('expired のプロファイルに、期限の切れた一時の認証情�
         + `aws_session_token = ${field('SessionToken')}\n`,
     },
   })
-  const expiration = fields.get('Expiration')
-  if (typeof expiration === 'string') this.attach(expiration, { mediaType: 'text/plain', fileName: '認証情報の期限' })
 })
 
 When('build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ', async function (this: AssertWorld, block: string) {
