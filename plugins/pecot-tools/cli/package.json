@@ -32,6 +32,9 @@
   "knip": {
     "entry": [
       "src/{index,cli,main}.ts",
+      "src/mcp/tools/aws-*.ts",
+      "src/mcp/tests/input-cases/aws-*.ts",
+      "tests/integration/tool-cases/aws_*.ts",
       "tests/_helpers/mcp-stdio.ts"
     ],
     "project": [

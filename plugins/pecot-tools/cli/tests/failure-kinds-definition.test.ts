@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 
-import { ALLOWLIST, FAILURE_KINDS, type FailureKind } from '../src/domain/allowlist.js'
+import { FAILURE_KINDS, type FailureKind } from '../src/domain/allowlist.js'
+import { ALLOWLIST } from '../src/mcp/tools/index.js'
 import { explains } from '../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../tests/_helpers/step.js'
 

@@ -1,22 +1,29 @@
-// Lambda 系のツール定義。
-
 import { z } from 'zod'
 
-import {
-  LAMBDA_GET_FUNCTION_CONFIGURATION,
-  LAMBDA_LIST_EVENT_SOURCE_MAPPINGS,
-  LAMBDA_LIST_FUNCTIONS,
-} from '../../domain/allowlist.js'
-import type { ToolDefinition } from '../server.js'
+import { NO_NARROWING_INPUT, type AllowlistEntry } from '../../domain/allowlist.js'
 import {
   allowlistedTool,
   awsObject,
   awsObjects,
   COMMON_INPUT_SHAPE,
-  MAX_ITEMS_PAGINATION_SHAPE,
   type ResponseShape,
-  type ToolOptions,
 } from './_shared.js'
+import type { ToolModule } from './_tool-module.js'
+
+const ENTRY: AllowlistEntry = {
+  toolName: 'aws_lambda_get_function_configuration',
+  service: 'lambda',
+  subcommand: 'get-function-configuration',
+  kind: 'read',
+  jsonOutput: true,
+  pagination: 'none',
+  inputs: [
+    { name: 'function_name', kind: 'string', required: true, awsFlag: '--function-name' },
+    { name: 'qualifier', kind: 'string', required: false, awsFlag: '--qualifier' },
+  ],
+  redactsEnvironmentValues: true,
+  truncationAdvice: NO_NARROWING_INPUT,
+}
 
 function describeConfig(description: string): string {
   return `${description} (Lambda GetFunctionConfiguration response)`
@@ -69,41 +76,19 @@ const FUNCTION_CONFIGURATION_RESPONSE: ResponseShape = {
   RuntimeConfig: awsObject(describeConfig('FunctionRuntimeConfig object')),
 }
 
-export function lambdaTools(options: Readonly<ToolOptions> = {}): readonly ToolDefinition[] {
-  return [
-    allowlistedTool({
-      entry: LAMBDA_LIST_FUNCTIONS,
-      title: 'List Lambda functions',
-      description: 'Lists Lambda functions in the region. For many functions, split with max_items and starting_token. Environment variable values are replaced with [redacted]',
-      inputSchema: z.object({ ...MAX_ITEMS_PAGINATION_SHAPE, ...COMMON_INPUT_SHAPE }),
-      responseShape: {
-        Functions: awsObjects('FunctionConfiguration objects of the Lambda ListFunctions response. Environment variable values are replaced with [redacted]'),
-      },
-    }, options),
-    allowlistedTool({
-      entry: LAMBDA_GET_FUNCTION_CONFIGURATION,
-      title: 'Get Lambda function config',
-      description: 'Returns the configuration of one function (runtime, handler, environment variable names, timeout, etc.). Environment variable values are replaced with [redacted]',
-      inputSchema: z.object({
-        function_name: z.string().describe('Function name, partial ARN, or full ARN'),
-        qualifier: z.string().optional().describe('Version number or alias name. If omitted, $LATEST'),
-        ...COMMON_INPUT_SHAPE,
-      }),
-      responseShape: FUNCTION_CONFIGURATION_RESPONSE,
-    }, options),
-    allowlistedTool({
-      entry: LAMBDA_LIST_EVENT_SOURCE_MAPPINGS,
-      title: 'List event source mappings',
-      description: 'Lists the mappings between functions and event sources (SQS queues, DynamoDB streams, etc.). Filter by event_source_arn or function_name',
-      inputSchema: z.object({
-        event_source_arn: z.string().optional().describe('ARN of the event source (starts with arn:)'),
-        function_name: z.string().optional().describe('Function name, partial ARN, or full ARN'),
-        ...MAX_ITEMS_PAGINATION_SHAPE,
-        ...COMMON_INPUT_SHAPE,
-      }),
-      responseShape: {
-        EventSourceMappings: awsObjects('EventSourceMappingConfiguration objects of the Lambda ListEventSourceMappings response'),
-      },
-    }, options),
-  ]
+export const tool: ToolModule = {
+  name: ENTRY.toolName,
+  order: 50,
+  entry: ENTRY,
+  create: options => allowlistedTool({
+    entry: ENTRY,
+    title: 'Get Lambda function config',
+    description: 'Returns the configuration of one function (runtime, handler, environment variable names, timeout, etc.). Environment variable values are replaced with [redacted]',
+    inputSchema: z.object({
+      function_name: z.string().describe('Function name, partial ARN, or full ARN'),
+      qualifier: z.string().optional().describe('Version number or alias name. If omitted, $LATEST'),
+      ...COMMON_INPUT_SHAPE,
+    }),
+    responseShape: FUNCTION_CONFIGURATION_RESPONSE,
+  }, options),
 }

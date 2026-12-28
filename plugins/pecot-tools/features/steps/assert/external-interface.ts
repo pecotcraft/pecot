@@ -7,7 +7,7 @@ import path from 'node:path'
 import { Given, Then, When, type DataTable } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { ALLOWLIST } from '../../../cli/src/domain/allowlist.js'
+import { ALLOWLIST } from '../../../cli/src/mcp/tools/index.js'
 import { loadVersionFromPluginJson } from '../../../cli/src/version.js'
 import { compareStrings } from '../../../cli/tests/_helpers/compare-strings.js'
 import { FAKE_AWS_FIXTURE_DIR } from '../../../cli/tests/_helpers/fake-aws.js'
@@ -204,7 +204,7 @@ When('クライアントが、次の入力でツールを 1 行ずつ呼び出�
   await callLines(sessionOf(this), block)
 })
 
-When('利用者のエージェントが、MCP のクライアントから、22 個のツールを次の入力で 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
+When('利用者のエージェントが、MCP のクライアントから、awscli の操作を呼び出すすべてのツールを次の入力で 1 行ずつ呼び出す', async function (this: AssertWorld, block: string) {
   const session = sessionOf(this)
   await callLines(session, block)
   const allowed = await listToolNames(session)
@@ -232,9 +232,8 @@ Then('接続のエラーが報告されない', function (this: AssertWorld) {
   assert.deepEqual(sessionOf(this).connectionErrors, [])
 })
 
-Then(/^(?:ツール名が、`aws_sso_login`・`aws_sso_login_status`、許可した操作の 22 個の順に並ぶ|(?:`tools\/list` が )?24 個のツール名を返す)$/, function (this: AssertWorld) {
+Then(/^(?:ツール名が、`aws_sso_login`・`aws_sso_login_status`、許可した操作の順に並ぶ|(?:`tools\/list` が、)?公開しているすべてのツールの名前を返す)$/, function (this: AssertWorld) {
   const { toolNames } = sessionOf(this)
-  assert.equal(toolNames.length, 24)
   assert.deepEqual(toolNames, EXPECTED_TOOL_NAMES)
 })
 
