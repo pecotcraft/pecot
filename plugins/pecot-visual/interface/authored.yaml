@@ -384,7 +384,7 @@ entries:
     details:
       - '`contents` は、同じ URI を `resources/read` で読み出した結果と同じです。'
       - 'スキルの `SKILL.md` を読み出すと、結果の `content` に、そのスキルのほかのファイルの `resource_link` も入ります。'
-      - 'ツールの説明には、すべてのスキルの `SKILL.md` の URI と、`SKILL.md` の `description` が入ります。'
+      - 'ツールの説明には、すべてのスキルの `SKILL.md` の URI と、`SKILL.md` の `description` が入ります。この定義書では、`description` の文を `<description in its SKILL.md>` と表記します。'
       - '`PECOTV_SKILLS` が `off` のときは、このツールを公開しません。'
     stdin: none
     output:

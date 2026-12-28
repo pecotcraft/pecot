@@ -85,7 +85,7 @@ function bundledSkill(entry: Skill, contents: ReadonlyMap<string, Uint8Array>): 
   }
 }
 
-// SDK は MIME タイプを公開しない。同じ値になることは catalog.test.ts が確かめる。
+// SDK は MIME タイプを公開しない。同じ値になることは skill-read.test.ts が、すべてのファイルについて確かめる。
 function mimeTypeOf(uri: string): string {
   return uri.endsWith(MARKDOWN_EXTENSION) ? 'text/markdown' : 'application/octet-stream'
 }
