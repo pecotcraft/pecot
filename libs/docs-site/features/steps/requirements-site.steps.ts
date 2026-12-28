@@ -128,7 +128,7 @@ function table(world: RequirementsWorld, relative: string): string {
 function firstRow(html: string): { readonly number: string | undefined, readonly href: string | undefined, readonly rule: boolean } {
   const [cell, ...others] = /<tbody>[\s\S]*?<\/tr>/u.exec(html)?.[0].match(/<td[\s\S]*?<\/td>/gu) ?? []
   return {
-    number: cell?.replaceAll(/<[^>]+>/gu, '').trim(),
+    number: /<p>(?:<a[^>]*>)?([^<]*)</u.exec(cell ?? '')?.[1],
     href: /href="([^"]*)"/u.exec(cell ?? '')?.[1],
     rule: others.some(other => other.includes(RULE)),
   }
