@@ -43,7 +43,7 @@ class SiteStamp:
     def context(self) -> dict[str, Any]:
         """テンプレートに渡す値。Sphinx が設定を pickle するので、文字列・None・list だけで組む。"""
         if self.side == "pr":
-            notice = f"これはプルリクエスト #{self.pr} のプレビューです。"
+            notice = f"プルリクエスト #{self.pr} のプレビューです"
         else:
             notice = NOTICES.get(self.side)
         reported = self.report_plugins
