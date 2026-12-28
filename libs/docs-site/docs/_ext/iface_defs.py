@@ -607,7 +607,7 @@ def load_requirements(path: Path) -> list[Requirement]:
 
 def requirement_label(requirement_id: str) -> str:
     """表に出す要件の ID。表は Feature ごとに分かれるので、ファイル名を省いても行を区別できる。"""
-    return "req-" + requirement_id.rsplit("-", 1)[1]
+    return "REQ-" + requirement_id.rsplit("-", 1)[1]
 
 
 def requirement_link(docname: str, url: str, requirement_id: str) -> str:
