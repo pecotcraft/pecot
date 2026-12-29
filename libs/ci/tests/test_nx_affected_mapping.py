@@ -1523,12 +1523,12 @@ def _selected_lanes_between(
 
 
 @allure.title(
-    "pnpm-workspace.yaml の catalog だけを変えた commit は、base と head の指定で、graph を読む githooks のテストスイートだけを選ぶ"
+    "pnpm-workspace.yaml の catalog だけを変えた commit は、graph を読むテストスイートと、install を実行する ci:test-features だけを選ぶ"
 )
 def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
-    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test-lib` を選ばないことを確認します。graph を読む 3 つの githooks のテストスイートだけを選ぶことも確認します。"""
+    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test-lib` を選ばないことを確認します。githooks と ci のうち、graph を読む 4 つと、`pnpm install` を実行する `ci:test-features` だけを選ぶことも確認します。"""
     with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
     with when_step(
@@ -1536,10 +1536,10 @@ def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     ):
         probe, base, head = _probe_workspace_yaml_commit(tmp_path, "catalog")
         selected = _selected_lanes_between(nx_bin, probe, lanes, base, head, tmp_path / "nx-state")
-    with then_step("選ばれた githooks のテストスイートが graph を読む 3 つと一致する"):
+    with then_step("選ばれたテストスイートが、graph を読む 4 つと ci:test-features に一致する"):
         assert {
             lane for lane in selected if lane.startswith(("githooks:", "ci:"))
-        } == _GITHOOKS_GRAPH
+        } == _GITHOOKS_GRAPH | {"ci:test-features"}
 
 
 @allure.title(
