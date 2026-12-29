@@ -58,7 +58,7 @@ export function installFakeResponses(bin: string, name: string, responses: reado
     'case "$*" in',
     ...responses.map(({ pattern, body }) => `${pattern})\n${body}\nexit 0 ;;`),
     'esac',
-    `printf '%s\\n' "$*" >> ${shellQuote(unexpectedFile(bin, name))}`,
+    String.raw`printf '%s\n' "$*" >> ${shellQuote(unexpectedFile(bin, name))}`,
     `echo "${name} のテストダブルに無い呼び出しです: $*" >&2`,
     `exit ${String(UNEXPECTED_CALL)}`,
     '',
@@ -74,7 +74,7 @@ export function unexpectedFakeCalls(bin: string, name: string): readonly string[
 git の -z の出力のように、値ごとに NUL を付けて出力する sh の文
 */
 export function printNul(values: readonly string[]): string {
-  return values.length === 0 ? ':' : `printf '%s\\0' ${values.map(value => shellQuote(value)).join(' ')}`
+  return values.length === 0 ? ':' : String.raw`printf '%s\0' ${values.map(value => shellQuote(value)).join(' ')}`
 }
 
 export function installFakeGh(bin: string, options: { readonly token?: string } = {}): string {
