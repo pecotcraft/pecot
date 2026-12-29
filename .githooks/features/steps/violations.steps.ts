@@ -59,6 +59,7 @@ Given('開発者が、main のブランチにいる', function (this: HookWorld)
 Given(/^コミットメッセージの 1 行目が、`([^`]+)` になっている$/, function (this: HookWorld, title: string) {
   if (this.repository === '') createRepository(this)
   write(this, '.git/COMMIT_EDITMSG', `${title}\n`)
+  this.subject = 'COMMIT_EDITMSG:1'
 })
 
 const COMMITS = [

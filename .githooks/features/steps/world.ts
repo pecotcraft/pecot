@@ -20,7 +20,7 @@ export class HookWorld extends World {
   path = ''
   // hook のファイルを読むリポジトリ。既定は、このリポ
   hooks = REPOSITORY
-  // Given が用意した、Then が表示を確認するパス
+  // Given が用意した、Then が表示を確認するパス。文の規則の違反では、パスの後に `:` と行の番号を付ける
   subject = ''
   status = -1
   output = ''

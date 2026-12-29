@@ -1,7 +1,7 @@
 Feature: check-text-push
 
   @req-check-text-push-001
-  Rule: check-text-push は、もしブランチで変更した文書・コード・設定・`.feature` のうち、`.textlintignore` に無いファイルが文の規則に違反するなら、push を中止する
+  Rule: check-text-push は、もしブランチで変更した、`.textlintignore` に記載していない文書・コード・設定・`.feature` が文の規則に違反しているなら、push を中止する
 
     @system-integration
     Scenario: 助詞「も」を 2 回使用した文書がブランチの commit にあると、push を中止する

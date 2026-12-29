@@ -1,7 +1,7 @@
 Feature: check-text
 
   @req-check-text-001
-  Rule: check-text は、もし commit する文書・コード・設定・`.feature` のうち、`.textlintignore` に無いファイルが文の規則に違反するなら、commit を中止する
+  Rule: check-text は、もし commit する、`.textlintignore` に記載していない文書・コード・設定・`.feature` が文の規則に違反しているなら、commit を中止する
 
     @system-integration
     Scenario: 助詞「も」を 2 回使用した `.feature` を追加すると、commit を中止する
