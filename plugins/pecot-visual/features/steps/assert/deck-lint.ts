@@ -19,6 +19,9 @@ const LONG_HEADING = 'これはとても長い見出しで二十文字を超え�
 const THEME_LINE = /^theme:.*$/m
 const VALID_FRONTMATTER = 'slidev-pages-lint/valid-frontmatter'
 
+// 「その違反」が指すページ
+const violatedFiles = new WeakMap<AssertWorld, string>()
+
 interface Violation {
   readonly file: string
   readonly line: number
@@ -44,7 +47,7 @@ function rewriteSlides(world: AssertWorld, change: (text: string) => string): vo
   writeFileSync(file, changed)
 }
 
-function registerPages(world: AssertWorld, names: readonly string[]): void {
+export function registerPages(world: AssertWorld, names: readonly string[]): void {
   rewriteSlides(world, text => text + names.map(name => `\n---\nsrc: ./pages/${name}\n---\n`).join(''))
 }
 
@@ -85,6 +88,12 @@ function violationOf(world: AssertWorld, file: string, rule: string): Violation 
   const found = violationsOf(world).find(violation => violation.file === file && violation.rule === rule)
   assert.ok(found !== undefined, `${file} の ${rule} の違反がありません: ${JSON.stringify(structuredOf(world))}`)
   return found
+}
+
+function assertExplained(world: AssertWorld, expected: readonly string[]): void {
+  const file = violatedFiles.get(world)
+  const messages = violationsOf(world).filter(violation => violation.file === file).map(violation => violation.message)
+  assert.ok(messages.some(message => expected.every(text => message.includes(text))), `${String(file)} の違反に ${expected.join('・')} の記載がありません: ${JSON.stringify(messages)}`)
 }
 
 function lineOf(world: AssertWorld, file: string, text: string): number {
@@ -217,6 +226,39 @@ Then('結果の `outcome` が `violations` になる', function (this: AssertWor
 Then('結果の `errorCount` が {int}、`warningCount` が {int} になる', function (this: AssertWorld, errors: number, warnings: number) {
   const { errorCount, warningCount } = structuredOf(this)
   assert.deepEqual({ errorCount, warningCount }, { errorCount: errors, warningCount: warnings })
+})
+
+Then(/^結果の `violations` に、`([^`]+)` の違反が記載される$/, function (this: AssertWorld, file: string) {
+  assert.ok(violationsOf(this).some(violation => violation.file === file), JSON.stringify(structuredOf(this)))
+  violatedFiles.set(this, file)
+})
+
+Then('その違反に、`slides.md` に `src:` を追加する案内が記載される', function (this: AssertWorld) {
+  assertExplained(this, ['add a src: entry to slides.md'])
+})
+
+Then('その違反に、{int} 行目の `---` を削除する案内が記載される', function (this: AssertWorld, line: number) {
+  assertExplained(this, [`(line ${String(line)})`, 'remove `---`'])
+})
+
+Then('その違反に、`clicks: {int}` が必要なことが記載される', function (this: AssertWorld, clicks: number) {
+  assertExplained(this, [`require clicks: ${String(clicks)};`])
+})
+
+Then('その違反に、図形 `none` が図に無いことが記載される', function (this: AssertWorld) {
+  assertExplained(this, ['cell not found in the diagram: none'])
+})
+
+Then('その違反に、`heading` の文字数 {int} と上限 {int} が記載される', function (this: AssertWorld, count: number, limit: number) {
+  assertExplained(this, [`heading: ${String(count)} chars (max: ${String(limit)})`])
+})
+
+Then('その違反に、`cards` の件数 {int} と上限 {int} が記載される', function (this: AssertWorld, count: number, limit: number) {
+  assertExplained(this, [`cards: ${String(count)} array items (max: ${String(limit)})`])
+})
+
+Then('その違反に、項目の名前 `body` と、具体的な変化を説明する案内が記載される', function (this: AssertWorld) {
+  assertExplained(this, ['body: ', '具体的な変化を説明する'])
 })
 
 // ---- 対処の方法 ----
