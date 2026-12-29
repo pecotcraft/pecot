@@ -34,6 +34,10 @@ interface ReleaseState {
   // npm のテストダブルが、公開したバージョンと dist-tag を保存するディレクトリ
   readonly npmDirectory: string
   isReleaseMissing: boolean
+  // origin の owner と名前。gh の -R の値は origin の URL から決まる
+  originSlug: string
+  // gh と GitHub の実物を使用する Scenario か
+  isGithubReal: boolean
   // npm のテストダブルの pack の動作。空なら npm の実物を実行する
   packMode: '' | 'create' | 'missing'
   // git と npm の実物を使用しない Scenario で、git のテストダブルが応答する HEAD のタグと、git に追加していないファイル
@@ -77,6 +81,8 @@ export function stateOf(world: World): ReleaseState {
     ghDirectory: path.join(root, 'gh'),
     npmDirectory: path.join(root, 'npm'),
     isReleaseMissing: false,
+    originSlug: ORIGIN_SLUG,
+    isGithubReal: false,
     packMode: '',
     headTags: [],
     untrackedFiles: [],
@@ -140,8 +146,8 @@ export function writeJson(file: string, value: unknown): void {
 }
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
-// gh の -R の値は origin の URL から決まるので、実在しない owner と名前の URL を登録する
-export const ORIGIN_SLUG = 'acme-labs/example-repo'
+// GitHub の実物を使用しない Scenario では、実在しない owner と名前にする
+const ORIGIN_SLUG = 'acme-labs/example-repo'
 const SLIDEV_ESLINT = 'plugins/pecot-visual/assets/slidev/scripts/eslint'
 
 interface Source {
@@ -253,10 +259,10 @@ function findCommand(name: string): string {
 
 // npm パッケージの作成のスクリプトが実行する git のコマンドに、state の内容で応答する
 function respondPublishGit(world: CiWorld, plugin: Plugin): void {
-  const { repository, headTags, untrackedFiles } = stateOf(world)
+  const { repository, originSlug, headTags, untrackedFiles } = stateOf(world)
   respondGit(world, publishGitResponses({
     repository,
-    originUrl: `https://github.com/${ORIGIN_SLUG}.git`,
+    originUrl: `https://github.com/${originSlug}.git`,
     tags: headTags.map(tag => `${tag}\n`).join(''),
     status: untrackedFiles.map(file => `?? ${file}\n`).join(''),
     statusPaths: [`plugins/${plugin}`],
@@ -328,7 +334,7 @@ function copySources(repository: string, paths: readonly string[]): readonly str
 
 function commitSources(world: World): void {
   execFileSync('git', ['init', '--quiet', '--initial-branch=main', stateOf(world).repository], { env: baseEnvironment() })
-  git(world, 'remote', 'add', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
+  git(world, 'remote', 'add', 'origin', `https://github.com/${stateOf(world).originSlug}.git`)
   // 脆弱性の確認は、リリースのコミットの親で実行される
   git(world, 'commit', '--quiet', '--allow-empty', '--message', 'リリースの前')
   git(world, 'add', '--all', '--force')
@@ -371,7 +377,7 @@ export function keepLatestCommit(world: World): void {
   const clone = path.join(state.root, 'shallow')
   execFileSync('git', ['clone', '--quiet', '--depth', '1', `file://${state.repository}`, clone], { env: baseEnvironment() })
   state.repository = clone
-  git(world, 'remote', 'set-url', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
+  git(world, 'remote', 'set-url', 'origin', `https://github.com/${state.originSlug}.git`)
   linkModules(clone)
 }
 

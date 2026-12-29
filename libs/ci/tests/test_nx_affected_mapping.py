@@ -561,7 +561,11 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         # ci のシナリオは、GitHub に書き込むリリースと公開サイトの処理を読む。
         ("libs/ci/bin/release-land.sh", {"ci:test-features-github"}),
         ("libs/ci/src/pages_site/previews.py", {"ci:test-features-github"}),
-        ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
+        # ci のシナリオは、pecot-tools の npm パッケージを作成し、GitHub の Release に添付する。
+        (
+            "plugins/pecot-tools/cli/src/main.ts",
+            {"ci:test-features-github", "pecot-tools:test-features-aws"},
+        ),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどのテストスイートも読む。
@@ -902,8 +906,8 @@ _HOOK_CHECKS = {"githooks:test-hooks"}
 _CI_CHECKS = {"ci:test-repo"}
 _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
-# sharedGlobals のファイルは、Cucumber.js で実行する 2 つの test-features にも届く。
-_FEATURES = {"ci:test-features", "githooks:test-features"}
+# sharedGlobals のファイルは、Cucumber.js で実行する 3 つのテストスイートにも届く。
+_FEATURES = {"ci:test-features", "ci:test-features-github", "githooks:test-features"}
 
 _PECOTV_TEST_LANES = {
     "pecot-visual:test-mcp",
@@ -928,6 +932,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/version.ts",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
@@ -1009,7 +1014,12 @@ _PECOTV_TEST_LANES = {
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (
                 "plugins/pecot-tools/cli/src/pnpm-lib.sh",
-                {"ci:test-features", "pecot-tools:test-mcp", "pecot-tools:test-release"},
+                {
+                    "ci:test-features-github",
+                    "ci:test-features",
+                    "pecot-tools:test-mcp",
+                    "pecot-tools:test-release",
+                },
             ),
             (
                 "plugins/pecot-visual/cli/src/pnpm-lib.sh",
@@ -1017,10 +1027,12 @@ _PECOTV_TEST_LANES = {
             ),
             # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
             # bats の版を持つので、bats を動かす pecot-tools・pecot-workflow の test-release も読む。
+            # ci の test-features は、ワークスペースの写しで pnpm の install を実行するので読む。
             (
                 "package.json",
                 _PECOTV_TEST_LANES
                 | {
+                    "ci:test-features",
                     "nx-release:test-features",
                     "nx-release:test-lib",
                     "pecot-tools:test-release",
@@ -1085,6 +1097,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/package.json",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
@@ -1099,6 +1112,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
@@ -1405,7 +1419,10 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
             ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", {"ci:test-features"}),
-            ("plugins/pecot-tools/cli/src/main.ts", {"ci:test-features"}),
+            (
+                "plugins/pecot-tools/cli/src/main.ts",
+                {"ci:test-features", "ci:test-features-github"},
+            ),
             ("libs/workflow-core/src/commands-shared/output.ts", {"ci:test-features"}),
         ]
     ),

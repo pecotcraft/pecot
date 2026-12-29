@@ -3,7 +3,7 @@ Feature: 移行
   @req-ci-migration-001
   Rule: リリースの処理は、リリースしたバージョンの MCP サーバだけを、npm に公開する
 
-    @system-integration
+    @system-integration @github
     Scenario: HEAD にリリースのタグがあるプラグインの npm パッケージを、Release に添付する
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` と、そのタグの Release がある
@@ -25,7 +25,7 @@ Feature: 移行
       Then 終了コードが 0 になる
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
-    @system-integration
+    @system-integration @github
     Scenario: タグの Release を確認できないと、npm パッケージを添付せずに失敗する
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` があり、そのタグの Release がない
@@ -84,6 +84,18 @@ Feature: 移行
       And タグ `pecot-tools-v1.2.3` を指定して、`publish-npm.yml` が起動される
 
     @system
+    Scenario: タグ `pecot-tools-v1.2.3` の Release がないと、gh のエラーを表示し、添付せずに失敗する
+      Given GitHub に、タグ `pecot-tools-v1.2.3` の Release がない
+      And `npm pack` が、`pecot-tools-mcp-1.2.3.tgz` を作成する
+      When `release.yml` が、pecot-tools の npm パッケージを Release に添付する
+        """
+        libs/ci/bin/attach-mcp-tgz.sh --dist=dist --tag=pecot-tools-v1.2.3 --package=@pecot/tools-mcp --version=1.2.3 --repo-root=.
+        """
+      Then 終了コード 1 で終了する
+      And 「Release pecot-tools-v1.2.3 を確認できません」と、`gh release view` のエラーの出力が表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
     Scenario: `npm pack` が npm パッケージのファイルを作成しないと、Release へ添付せずに失敗する
       Given `npm pack` が正常終了する
       And `pecot-tools-mcp-1.2.3.tgz` は作成されない
@@ -126,7 +138,7 @@ Feature: 移行
   @req-ci-migration-003
   Rule: リリースの処理は、途中で失敗しても、同じバージョンで再実行できる
 
-    @system-integration
+    @system-integration @github
     Scenario: npm パッケージを添付した Release に、もう一度添付する
       Given pecot-tools の版が、1.2.3 になっている
       And HEAD に、タグ `pecot-tools-v1.2.3` がある

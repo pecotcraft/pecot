@@ -271,6 +271,9 @@
         "!{workspaceRoot}/libs/text-rules/features/**/*",
         "!{workspaceRoot}/libs/text-rules/test-levels.txt",
         "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/.npmrc",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
@@ -298,6 +301,9 @@
         },
         {
           "runtime": "npm --version"
+        },
+        {
+          "runtime": "pnpm --version"
         }
       ],
       "outputs": [
@@ -351,6 +357,20 @@
         "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/src/mcp-publish-common.sh",
         "{projectRoot}/src/self-exec.mjs",
+        "{projectRoot}/src/audit-exceptions.json",
+        "{projectRoot}/bin/audit-record.mjs",
+        "{projectRoot}/bin/dist-fingerprint.mjs",
+        "{projectRoot}/bin/dist-manifest.mjs",
+        "{projectRoot}/bin/release-groups.mjs",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/**/*",
+        "{workspaceRoot}/plugins/pecot-tools/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/project.json",
+        "{workspaceRoot}/plugins/pecot-tools/cli/**/*",
+        "!{workspaceRoot}/plugins/pecot-tools/cli/**/tests/**/*",
+        "!{workspaceRoot}/plugins/pecot-tools/cli/bin/run-tests.sh",
+        "!{workspaceRoot}/plugins/pecot-tools/cli/bin/run-lint.sh",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/pnpm-workspace.yaml",
         "{projectRoot}/src/pages_site/previews.py",
         "{workspaceRoot}/.github/workflows/pages-publish.yml",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
@@ -366,6 +386,9 @@
           "runtime": "git --version"
         },
         {
+          "runtime": "npm --version"
+        },
+        {
           "env": "PECOT_TEST_FEATURES_SCENARIOS"
         }
       ],
@@ -378,6 +401,12 @@
             "pecot"
           ],
           "target": "install"
+        },
+        {
+          "projects": [
+            "pecot-tools"
+          ],
+          "target": "build-cli"
         }
       ],
       "metadata": {

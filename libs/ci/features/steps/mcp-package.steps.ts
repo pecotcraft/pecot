@@ -159,12 +159,14 @@ async function startUpdatedRegistry(world: World): Promise<string> {
 }
 
 Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: CiWorld, plugin: Plugin) {
-  await installPackage(this, await createPackage(this, plugin))
+  const tarball = await createPackage(this, plugin)
+  await installPackage(this, tarball)
 })
 
 Given(literal('pecot-tools に、MCP サーバの build の出力先 `cli/dist` が存在しない'), function (this: World) {
   createWorkspace(this, 'pecot-tools')
-  assert.equal(existsSync(path.join(stateOf(this).repository, 'plugins/pecot-tools/cli/dist')), false)
+  const { repository } = stateOf(this)
+  assert.equal(existsSync(path.join(repository, 'plugins/pecot-tools/cli/dist')), false)
 })
 
 Given('リリースの処理が、その状態から pecot-tools の npm パッケージを作成した', async function (this: CiWorld) {
@@ -174,7 +176,8 @@ Given('リリースの処理が、その状態から pecot-tools の npm パッ�
 })
 
 Given(literal('その npm パッケージが、空のディレクトリに `npm install` でインストールされている'), async function (this: World) {
-  await installPackage(this, assetPath(this, tarballName(this, 'pecot-tools')))
+  const tarball = assetPath(this, tarballName(this, 'pecot-tools'))
+  await installPackage(this, tarball)
 })
 
 Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: CiWorld) {
