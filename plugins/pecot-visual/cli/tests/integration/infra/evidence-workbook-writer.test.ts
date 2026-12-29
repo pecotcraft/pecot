@@ -453,10 +453,13 @@ describe('writeEvidenceWorkbook — 失敗ルート', () => {
   })
 
   it('書き込めない出力先を指定すると、output-write-failed のエラーになる', async () => {
-    await explains('書き込めない出力先の、`writeEvidenceWorkbook` のテストです。存在しないディレクトリの下を出力先とした場合に、理由 `output-write-failed` の `EvidenceWorkbookError` が発生することを確認します。')
-    const out = workDirectory('no-such-directory', 'evidence.xlsx')
-    const items = givenStepSync('有効な画像が置かれている', () => [placedItem('01.png', buildPng(100, 100))])
-    const caught = await whenStep('存在しないディレクトリの下へ書き出し、拒否された理由を受け取る', async () => await rejectionOf(writeItems(items, out)))
+    await explains('書き込めない出力先の、`writeEvidenceWorkbook` のテストです。ファイルの下を出力先とした場合に、理由 `output-write-failed` の `EvidenceWorkbookError` が発生することを確認します。')
+    const out = workDirectory('not-a-directory', 'evidence.xlsx')
+    const items = givenStepSync('有効な画像と、出力先のディレクトリと同じ名前のファイルが置かれている', () => {
+      writeFileSync(workDirectory('not-a-directory'), '')
+      return [placedItem('01.png', buildPng(100, 100))]
+    })
+    const caught = await whenStep('ファイルの下へ書き出し、拒否された理由を受け取る', async () => await rejectionOf(writeItems(items, out)))
     thenStepSync('output-write-failed のエラーになる', () => {
       expect(caught).toBeInstanceOf(EvidenceWorkbookError)
       expect(caught).toMatchObject({ reason: 'output-write-failed' })

@@ -1,7 +1,7 @@
-# MCP サーバだけを追加したクライアントで、v-drawio の手順のファイルをすべて読めることを確かめる (#1637)。
+# MCP サーバだけを追加したクライアントで、スキルの手順のファイルをすべて読めることを確かめる (#1637・#1676)。
 # SKILL.md と DESIGN.md に出る `references/...` は、references-path-existence.bats が確かめる。
 
-SKILL_ROOT="$BATS_TEST_DIRNAME/../../../skills/v-drawio"
+SKILLS_ROOT="$BATS_TEST_DIRNAME/../../../skills"
 
 setup() {
     bats_load_library pecot-bats
@@ -30,21 +30,42 @@ collect_unreadable_links() {
     done < <(extract_links "$root")
 }
 
-@test "v-drawio のファイルに、プラグインのディレクトリの環境変数が無い" {
-    explains "v-drawio のすべてのファイルを調べるテストです。プラグインを導入していないクライアントでは値が決まらない \`CLAUDE_PLUGIN_ROOT\` が、1 つも無いことを確認します。"
-    given_step "v-drawio のファイルがある"
+# SKILL.md のあるスキルのディレクトリを出力する。1 件も無ければ失敗する。
+list_skill_roots() {
+    local file
+    for file in "$SKILLS_ROOT"/*/SKILL.md; do
+        [ -f "$file" ] || return 1
+        dirname "$file"
+    done
+}
+
+@test "スキルのファイルに、プラグインのディレクトリの環境変数が無い" {
+    explains "すべてのスキルのファイルを調べるテストです。プラグインを導入していないクライアントでは値が決まらない \`CLAUDE_PLUGIN_ROOT\` が、1 つも無いことを確認します。"
+    local -a roots
+    given_step "スキルのファイルがある"
+    list_skill_roots > "$BATS_TEST_TMPDIR/roots" || fail "スキルを 1 件も抽出できない"
+    mapfile -t roots < "$BATS_TEST_TMPDIR/roots"
     when_step "CLAUDE_PLUGIN_ROOT を検索する"
-    run grep -rlF 'CLAUDE_PLUGIN_ROOT' "$SKILL_ROOT"
+    run grep -rlF 'CLAUDE_PLUGIN_ROOT' "${roots[@]}"
     then_step "1 件も一致しない"
+    assert_failure 1
     assert_output ""
 }
 
-@test "v-drawio の文書のリンク先は、すべてスキルのディレクトリの中にある" {
-    explains "v-drawio の文書の相対パスのリンクを調べるテストです。MCP サーバが配信するのはスキルのディレクトリの中のファイルだけなので、外を指すリンクと、実在しないリンクが無いことを確認します。"
-    given_step "v-drawio の文書に、相対パスのリンクがある"
-    [ -n "$(extract_links "$SKILL_ROOT")" ] || fail "リンクを 1 件も抽出できない"
+@test "スキルの文書のリンク先は、すべて同じスキルのディレクトリの中にある" {
+    explains "すべてのスキルの文書の、相対パスのリンクを調べるテストです。MCP サーバが配信するのはスキルのディレクトリの中のファイルだけなので、外を指すリンクと、実在しないリンクが無いことを確認します。"
+    local -a roots
+    given_step "どのスキルの文書にも、相対パスのリンクがある"
+    list_skill_roots > "$BATS_TEST_TMPDIR/roots" || fail "スキルを 1 件も抽出できない"
+    mapfile -t roots < "$BATS_TEST_TMPDIR/roots"
+    for root in "${roots[@]}"; do
+        [ -n "$(extract_links "$root")" ] || fail "$root からリンクを 1 件も抽出できない"
+    done
     when_step "リンク先を、文書のディレクトリを基準に解決する"
-    run collect_unreadable_links "$SKILL_ROOT"
+    for root in "${roots[@]}"; do
+        collect_unreadable_links "$root" | sed "s|^|$(basename "$root")/|"
+    done > "$BATS_TEST_TMPDIR/unreadable"
+    run cat "$BATS_TEST_TMPDIR/unreadable"
     then_step "外を指すリンクと、実在しないリンクが無い"
     assert_output ""
 }

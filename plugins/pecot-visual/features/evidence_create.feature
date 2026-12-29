@@ -384,3 +384,17 @@ Feature: evidence_create
         """
       Then 1 件目の項目だけの xlsx が作成される
       And 応答の `skipped` に、2 件目の画像のパスと、`app.log` のパスと理由 `image-skipped` がある
+
+  @req-evidence_create-014
+  Rule: evidence_create は、もし出力先のディレクトリが存在しないなら、ディレクトリを作成して xlsx を書き出す
+
+    @component-integration
+    Scenario: 存在しない 2 階層のディレクトリを out_path に指定すると、ディレクトリと xlsx を作成する
+      Given 仕様 JSON に、存在する画像が 1 枚記述されている
+      And `/work` に、`evidence` のディレクトリが存在しない
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence/login/evidence.xlsx"}
+        """
+      Then `/work/evidence/login/evidence.xlsx` が作成される
+      And 応答の `outPath` が `/work/evidence/login/evidence.xlsx` になる

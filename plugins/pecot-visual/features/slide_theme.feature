@@ -51,6 +51,7 @@ Feature: slide_theme
         """
       Then 結果の `isError` が `true`、`kind` が `theme-invalid-shape` になる
       And 結果の `detail` に、`fontSizes.body` の誤りと、`pecot-theme.json` の記述の方法を説明する文書のパスが記載される
+      And 結果の `detail` に、同じ文書の URI `skill://v-slidev/references/theme-declaration.md` が記載される
 
     @component-integration
     Scenario: テーマのレイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと修正の方法を返す
