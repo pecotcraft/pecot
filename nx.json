@@ -50,8 +50,7 @@
       { "env": "PECOTV_PLAYWRIGHT_AVAILABLE" },
       { "env": "PECOTV_SKILLS" },
       { "env": "SLIDEV_PORT" },
-      { "env": "CLAUDE_PLUGIN_ROOT" },
-      { "env": "CLAUDE_CONFIG_DIR" }
+      { "env": "CLAUDE_PLUGIN_ROOT" }
     ],
     "githooksTestGlobals": [
       "runtime",
