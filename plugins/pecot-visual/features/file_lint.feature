@@ -46,7 +46,7 @@ Feature: file_lint
   Rule: file_lint は、スライド以外の文書・コード・設定・`.feature` が編集されると、その直後に textlint で検査し、違反を返す
 
     @component-integration
-    Scenario: 文書にtextlint の規則の違反があると、違反した位置と規則の名前を返す
+    Scenario: 文書に textlint の規則の違反があると、違反した位置と規則の名前を返す
       Given 作業ディレクトリ `/work` は Slidev のプロジェクトではない
       When エージェントが、3 行目に誇張表現のある文書 `/work/docs/note.md` を作成し、フックが次の入力で `file_lint` を実行する
         """
