@@ -186,6 +186,18 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
     ("lines", "expected"),
     [
         (("@system", "Feature: w-help"), ["2: found 0 scenarios; write a Scenario"]),
+        (
+            (
+                "@system",
+                "Feature: w-help",
+                "",
+                "  手順を案内するスキルです。",
+                "",
+                "  Background:",
+                _LOCAL,
+            ),
+            ["2: found 0 scenarios; write a Scenario"],
+        ),
         (("# 中身の無い文書",), ["1: no Feature"]),
         (
             ("@system", "Feature: w-help", "  Scenario: a", "    Given x", "  文法に合わない行"),
@@ -352,6 +364,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
     ],
     ids=[
         "Scenario が無い文書",
+        "説明文と Background だけの文書",
         "Feature が無い文書",
         "Gherkin として読めない文書",
         "Given が無い文書",

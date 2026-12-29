@@ -90,7 +90,7 @@ libs/interface-spec/package.json      # 変更: allure-vitest と allure-js-comm
 .gitignore                            # 変更: allure-results と、手元のレポートの出力
 
 libs/interface-spec/
-├── src/vitest/verifies.ts            # 新規: annotate に加えて、tms のリンクと tag を残す
+├── src/vitest/verifies.ts            # 新規: annotate に加えて、tag を残す
 ├── src/vitest/allure-reporter.ts     # 新規: reporter の設定（resultsDir・globalLabels・links）を 1 か所で作る
 ├── vitest.config.ts                  # 変更: reporter を足す
 ├── vitest.site.config.ts             # 変更: reporter を足す
