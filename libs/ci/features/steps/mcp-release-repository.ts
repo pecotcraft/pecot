@@ -314,11 +314,6 @@ function createPublishSources(world: World, plugin: Plugin, version: string | un
 
 // 作業ツリーにあるリリースの処理のファイルを、一時ディレクトリの git のリポジトリに写してコミットする
 export function createRepository(world: World, plugins: readonly Plugin[], versions: Readonly<Partial<Record<Plugin, string>>> = {}): void {
-  const [plugin] = plugins
-  if (plugin !== undefined && systemWorlds.has(world)) {
-    createPublishSources(world, plugin, new Map(Object.entries(versions)).get(plugin))
-    return
-  }
   const state = stateOf(world)
   state.repository = path.join(state.root, 'repository')
   const sources = plugins.map(plugin => sourceOf(plugin))
@@ -439,6 +434,12 @@ export function assetPath(world: World, name: string): string {
 
 export function auditRecordPath(world: World, plugin: string): string {
   return path.join(stateOf(world).repository, '.nx/release-audit', `${plugin}-audit.json`)
+}
+
+// npm パッケージの作成のスクリプトを実行するリポジトリを作成する。@system の Scenario では、git の実物を使用せず、読むファイルだけを写す
+export function createPublishRepository(world: World, plugin: Plugin, version?: string): void {
+  if (systemWorlds.has(world)) createPublishSources(world, plugin, version)
+  else createRepository(world, [plugin], version === undefined ? {} : { [plugin]: version })
 }
 
 // 脆弱性の確認が、指紋の依存に high 以上の脆弱性が無いと記録した状態にする。指紋は、確認を省略した記録で dry-run を実行して求める

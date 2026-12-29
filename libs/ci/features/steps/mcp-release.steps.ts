@@ -10,7 +10,7 @@ import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { literal, respondGit } from './world.ts'
-import { assetPath, auditedCommit, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
+import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
@@ -81,16 +81,16 @@ function assertNotReleased(world: World, plugin: string): void {
 }
 
 Given(/^(pecot-tools|pecot-workflow|pecot-visual) の(?:版|バージョン)が、([\d.]+) になっている$/, function (this: World, plugin: Plugin, version: string) {
-  createRepository(this, [plugin], { [plugin]: version })
+  createPublishRepository(this, plugin, version)
 })
 
 Given(/^pecot-tools の版が ([\d.]+) で、HEAD にタグ `([^`]+)` がない$/, function (this: World, version: string, tag: string) {
-  createRepository(this, ['pecot-tools'], { 'pecot-tools': version })
+  createPublishRepository(this, 'pecot-tools', version)
   assert.equal(git(this, 'tag', '--list', tag).trim(), '')
 })
 
 Given('HEAD に pecot-tools のリリースのタグがない', function (this: World) {
-  createRepository(this, ['pecot-tools'])
+  createPublishRepository(this, 'pecot-tools')
   assert.equal(git(this, 'tag', '--points-at', 'HEAD').trim(), '')
 })
 
@@ -119,7 +119,7 @@ Given(/^`plugins\/pecot-tools` に、git に追加していないファイル `(
 })
 
 Given(/^pecot-tools の build が、`([^`]+)` と `([^`]+)` を出力する$/, function (this: World, script: string, sourceMap: string) {
-  createRepository(this, ['pecot-tools'])
+  createPublishRepository(this, 'pecot-tools')
   stateOf(this).buildOutputs = [script, sourceMap]
 })
 
@@ -159,12 +159,12 @@ Given('確認の後に、一緒にインストールされるパッケージの�
 })
 
 Given(/^main に、(pecot-tools|pecot-workflow|pecot-visual) の(?: |バージョンを patch で更新する )version plan がある$/, function (this: World, plugin: Plugin) {
-  if (stateOf(this).repository === '') createRepository(this, [plugin])
+  if (stateOf(this).repository === '') createPublishRepository(this, plugin)
   writeVersionPlan(this, [plugin])
 })
 
 Given('main に、pecot-tools と pecot-coordinator の version plan がある', function (this: World) {
-  createRepository(this, ['pecot-tools'])
+  createPublishRepository(this, 'pecot-tools')
   writeVersionPlan(this, ['pecot-tools', 'pecot-coordinator'])
 })
 
