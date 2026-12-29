@@ -1,5 +1,7 @@
 Feature: drawio_create
 
+  draw.io の図を、ブラウザで表示する HTML と PNG に変換するツールです。v-drawio が、図を作成した後に使用します。
+
   @req-drawio_create-001
   Rule: drawio_create は、出力先のパスを指定すると、.drawio ファイルを、ブラウザで開くと draw.io で表示される HTML と PNG の画像に変換する
 

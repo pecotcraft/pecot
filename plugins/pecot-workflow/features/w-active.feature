@@ -162,7 +162,7 @@ Feature: w-active
   Rule: w-active は、Given・When・Then に、それぞれ状態・操作・結果を、主語を省略せずに記載する
 
   @req-w-active-021
-  Rule: w-plan-reviewer は、もし計画で追加する Rule かシナリオの構文が誤っているなら、正しい構文を提示する
+  Rule: w-plan-reviewer は、もし計画の Rule かシナリオの構文が誤っているなら、正しい構文を提示する
 
   @req-w-active-022
   Rule: w-active は、1 つの機能だけのビジネスルールを、機能要件に分類する

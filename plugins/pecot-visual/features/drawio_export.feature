@@ -1,5 +1,7 @@
 Feature: drawio_export
 
+  draw.io の図を、SVG と PDF に変換するツールです。v-drawio が、図のファイルを書き出すときに使用します。
+
   @req-drawio_export-001
   Rule: drawio_export は、draw.io の図を SVG と、SVG と同じ名前の PDF に書き出し、2 つのファイルのパスを返す
 

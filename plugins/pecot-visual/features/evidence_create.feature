@@ -1,5 +1,7 @@
 Feature: evidence_create
 
+  スクリーンショットとログを、作業エビデンスの Excel ファイルにまとめるツールです。v-evidence が、エビデンスを作成するときに使用します。
+
   @req-evidence_create-001
   Rule: evidence_create は、仕様 JSON に記述された順でスクリーンショットを並べ、タイトル・ヘッダー・見出し・注記を記載した作業エビデンスの xlsx を書き出す
 

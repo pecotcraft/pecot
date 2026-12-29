@@ -100,6 +100,20 @@ Given(literal('定義書の action `board sync` に、使用例・入力・出�
   assertDocumented('pecot-actions', 'board sync', 'PA-BOARD-SYNC')
 })
 
+// 説明文を持つ `.feature` の場所
+const FEATURE_FILES: Readonly<Record<string, string>> = {
+  'board-sync.feature': 'libs/actions/features/board-sync.feature',
+  'issue_check.feature': 'plugins/pecot-workflow/features/issue_check.feature',
+  'pecot-review.feature': 'libs/actions/features/pecot-review.feature',
+}
+
+Given(/^`([^`]+\.feature)` の `Feature:` の下に、次の説明文がある$/u, function (this: RequirementsWorld, file: string, documentString: string) {
+  const lines = readFileSync(path.join(REPO_ROOT, FEATURE_FILES[file] ?? file), 'utf8').split('\n').map(line => line.trim())
+  const start = lines.findIndex(line => line.startsWith('Feature:')) + 1
+  const end = lines.findIndex((line, index) => index >= start && /^(?:@|Rule:|Scenario:|Background:)/u.test(line))
+  assert.equal(lines.slice(start, end === -1 ? undefined : end).join(''), documentString.trim())
+})
+
 When(literal('利用者が、幅 390 px の画面で、MCP のツール `issue_check` のページを開き、ヘッダーのメニューのボタンを押す'), async function (this: RequirementsWorld, documentString: string) {
   await contentsAfter(this, documentString.trim(), async (tab) => {
     await tab.locator('header button').first().click()
@@ -273,4 +287,13 @@ Then(literal('本文に、「共通仕様」「コネクタ」「ファイル形
 Then(literal('本文に、EvidenceSpec のページへのリンクがある'), function (this: RequirementsWorld) {
   const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.contentLinks.map(([, href]) => href)))
   assert.ok(targets.includes('reference/tools/pecot-visual-evidence-spec.html'), `本文のリンク: ${targets.join(' ')}`)
+})
+
+Then(literal('題の直後の段落に、次の説明文が表示される'), function (this: RequirementsWorld, documentString: string) {
+  assert.equal(opened(this)[0]?.contents.lead, documentString.trim())
+})
+
+Then(/^`([^`]+)` の行の「説明」に「([^」]+)」だけが表示される$/u, function (this: RequirementsWorld, name: string, description: string) {
+  const rows = opened(this).flatMap(({ contents }) => contents.descriptionRows).filter(row => row.cells.includes(name))
+  assert.deepEqual(rows.map(row => row.description), [description])
 })

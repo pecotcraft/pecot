@@ -146,6 +146,10 @@ Given(literal('テストが、`verifies` で ID `PW-ISSUE-CREATE-01` を記録�
   project(this).body.push('await verifies(context, \'PW-ISSUE-CREATE-01\')', ...STEPS)
 })
 
+Given(literal('テストが、`verifies` に ID `PW-ISSUE-CREATE-01` を指定している'), function (this: LivingDocumentsWorld) {
+  project(this).body.push('await verifies(context, \'PW-ISSUE-CREATE-01\')', ...STEPS)
+})
+
 Given(literal('テスト `tests/sample.test.ts` が、`verifies` を呼び出していない'), function (this: LivingDocumentsWorld) {
   assert.ok(!testFile(project(this).body).includes('await verifies('))
 })
@@ -244,9 +248,12 @@ Then(literal('そのテストの結果の説明が、「合計を確認する」
   assert.equal(result(this).description, '合計を確認する')
 })
 
-Then(literal('結果に、名前が `PW-ISSUE-CREATE-01` のリンクと、値が `PW-ISSUE-CREATE-01` の tag がある'), function (this: LivingDocumentsWorld) {
-  const links = result(this).links.filter(({ type }) => type === 'tms').map(({ name }) => name)
-  assert.deepEqual([links, label(this, 'tag')], [['PW-ISSUE-CREATE-01'], ['PW-ISSUE-CREATE-01']])
+Then(/^(?:そのテストの)?結果に、値が `PW-ISSUE-CREATE-01` の tag がある$/u, function (this: LivingDocumentsWorld) {
+  assert.deepEqual(label(this, 'tag'), ['PW-ISSUE-CREATE-01'])
+})
+
+Then(literal('そのテストの結果に、ドキュメントサイトへのリンクが無い'), function (this: LivingDocumentsWorld) {
+  assert.deepEqual(result(this).links, [])
 })
 
 Then(literal('結果のステップに、「条件」「操作」「結果」を含む 3 つが、この順にある'), function (this: LivingDocumentsWorld) {

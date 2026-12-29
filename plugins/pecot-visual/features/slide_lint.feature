@@ -1,5 +1,7 @@
 Feature: slide_lint
 
+  Slidev のスライドの全体を検査し、規則の違反を一覧にするツールです。v-slidev が、スライドを編集した後に使用します。
+
   @req-slide_lint-001
   Rule: slide_lint は、Slidev のプロジェクトの pages/ にあるページと slides.md を、テーマが指定した規則で検査し、違反の位置・規則・内容を返す。ファイルは変更しない
 

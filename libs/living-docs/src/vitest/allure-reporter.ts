@@ -1,5 +1,5 @@
 // vitest の reporters に足す allure-vitest の reporter。nx の外（NX_TASK_TARGET_TARGET が無い）では足さず、結果を残さない。
-// interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET PECOT_REPORT_SITE_URL
+// interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET
 import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -8,7 +8,6 @@ import type { AllureVitestReporterConfig } from 'allure-vitest/reporter'
 
 import { reportLabelsListener } from './report-labels.js'
 
-const LOCAL_SITE_URL = 'http://localhost:8000/'
 const OS_RELEASE_FILES = ['/etc/os-release', '/usr/lib/os-release'] as const
 const OS_RELEASE_LINE = /^(?<name>\w+)=(?<quote>["']?)(?<value>.*)\k<quote>$/u
 const OS_RELEASE_ESCAPE = /\\([\\$"'`])/gu
@@ -53,8 +52,6 @@ export function isAllureEnabled(environment: Readonly<NodeJS.ProcessEnv>): boole
 export function allureReporterConfig(projectRoot: string, environment: NodeJS.ProcessEnv = process.env): AllureVitestReporterConfig | undefined {
   if (!isAllureEnabled(environment)) return undefined
   const target = environment['NX_TASK_TARGET_TARGET'] ?? ''
-  const site = environment['PECOT_REPORT_SITE_URL']
-  const siteUrl = site === undefined || site === '' ? LOCAL_SITE_URL : (site.endsWith('/') ? site : `${site}/`)
   const project = environment['NX_TASK_TARGET_PROJECT'] ?? ''
   return {
     resultsDir: path.join(projectRoot, 'test-results', target, 'allure-results'),
@@ -65,7 +62,6 @@ export function allureReporterConfig(projectRoot: string, environment: NodeJS.Pr
       // 版はテストスイートで違いうるので、テストごとにも残す。パラメータにすると木の全行に出る。
       { name: 'Node.js', value: process.version },
     ],
-    links: { tms: { urlTemplate: `${siteUrl}permalink.html?id=%s`, nameTemplate: '%s' } },
     environmentInfo: { 'OS': osName(), 'Node.js': process.version },
     listeners: [LABELS_LISTENER],
   }

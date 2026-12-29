@@ -1,5 +1,7 @@
 Feature: aws_lambda_list_event_source_mappings
 
+  Lambda の関数と、イベントソースの対応を一覧にするツールです。エージェントが、関数を起動するキューやストリームを調べるときに使用します。
+
   @req-aws_lambda_list_event_source_mappings-001
   Rule: aws_lambda_list_event_source_mappings は、イベントソースと関数のマッピングの一覧を返す
 

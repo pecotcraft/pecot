@@ -68,12 +68,12 @@ describe('verifies', () => {
       })
     })
 
-    it('ID を渡すと、型が tms で、URL と名前が ID のリンクを 1 つ追加する', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を渡した場合に、Allure に型 `tms` で、URL と名前が ID のリンクが 1 つだけ追加されることを確認します。')
+    it('ID を渡しても、リンクは追加しない', async () => {
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を渡した場合に、Allure にリンクが追加されないことを確認します。')
       const { context } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
       const messages = await whenStep('テストスイートの中で、ID を渡して verifies を呼び出す', () => recorded('test', () => verifies(context, 'SM-ONE-02')))
-      thenStepSync('型が tms で、URL と名前が ID のリンクを 1 つ追加する', () => {
-        expect(metadata(messages).links).toEqual([{ type: 'tms', url: 'SM-ONE-02', name: 'SM-ONE-02' }])
+      thenStepSync('リンクを追加しない', () => {
+        expect(metadata(messages).links).toEqual([])
       })
     })
 
@@ -86,19 +86,16 @@ describe('verifies', () => {
       })
     })
 
-    it('2 つの ID を渡すと、リンクと tag のラベルを 2 つずつ追加する', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を 2 つ渡した場合に、Allure のリンクと `tag` のラベルが、2 つずつ追加されることを確認します。')
+    it('2 つの ID を渡すと、tag のラベルを 2 つ追加する', async () => {
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を 2 つ渡した場合に、Allure の `tag` のラベルが、渡した順に 2 つ追加されることを確認します。')
       const { context } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
       const messages = await whenStep('テストスイートの中で、2 つの ID を順に渡して verifies を呼び出す', () => recorded('test', async () => {
         await verifies(context, 'SM-ONE-02')
         await verifies(context, 'SM-TWO-01')
       }))
-      thenStepSync('リンクと tag のラベルを 2 つずつ追加する', () => {
+      thenStepSync('tag のラベルを 2 つ追加する', () => {
         expect(metadata(messages)).toEqual({
-          links: [
-            { type: 'tms', url: 'SM-ONE-02', name: 'SM-ONE-02' },
-            { type: 'tms', url: 'SM-TWO-01', name: 'SM-TWO-01' },
-          ],
+          links: [],
           labels: [
             { name: 'tag', value: 'SM-ONE-02' },
             { name: 'tag', value: 'SM-TWO-01' },

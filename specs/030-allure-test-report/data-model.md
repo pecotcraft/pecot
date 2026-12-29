@@ -38,15 +38,12 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh` の `allure_result_layer` |
 | ラベル | `severity` | テストに書いた段階。無ければ project・lane と要件の ID の有無から決めた段階（`.claude/rules/test-conventions.md` の「重大度」）（#812） | vitest は reporter の `listeners` の `beforeTestResultWrite`（`severityOf`）、pytest は `conftest.py`（minor）、bash は bats の `severity` で書いた段階か、`allure-result.sh` の `allure_result_severity_default` |
 | ラベル | `tag` | 要件の ID（`PW-…-01` など） | `verifies` |
-| リンク（型 `tms`） | 名前は要件の ID | `<側の URL>permalink.html?id=<ID>` | `verifies` と、reporter の `links.tms.urlTemplate` |
 | 添付 | テストが決める名前 | 判定に使った画面の画像か成果物 | 対象のテスト（research R11） |
 
-- 1 つのテストが複数の ID を `verifies` で書いたら、tag とリンクを ID の数だけ持つ
+- 1 つのテストが複数の ID を `verifies` で書いたら、tag を ID の数だけ持つ
   - `feature`・`story` は 1 組だけ持つ。COMMON でない ID のうち最初のもの、無ければ最初の COMMON の ID で決める。Allure の木は値の直積で作るので、全部持たせると実在しない組ができる
 - `feature`・`story` の値は、グラフが epic をまたいで値だけで集めるので、project をまたいで重ならない形にする
 - `layer` は、テストのピラミッドと層ごとの時間のグラフが集める。テストが自分で `layer` を付けたら、表の層を足さない
-- 側の URL は、環境変数 `PECOT_REPORT_SITE_URL` で渡す。開発版は `https://pecotcraft.github.io/pecot/dev/`、リリース版は `https://pecotcraft.github.io/pecot/`。渡さなければ `http://localhost:8000/`
-  - 開発版の材料になる PR の CI とマージキューの結果には、`ci.yml` の workflow の env が開発版の URL を渡す（#821）。この変数は nx の入力なので、両方の run に同じ値を渡して、マージキューが PR の run の nx キャッシュを取り込めるようにする
 - bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/allure-result.sh` が結果のファイルを書く
   - 呼ぶのは、bats の report formatter（`bats/allure-formatter.sh`）と、読み込めなかったファイルの結果を書く `bats/run.sh`。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）
   - 上の `project`・`lane` のほかに書く欄は次のとおり

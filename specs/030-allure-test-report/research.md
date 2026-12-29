@@ -1,5 +1,7 @@
 # Research: 公開サイトのテストレポートを Allure Report に替える
 
+> 2026-12-29 に #1220 で、`tms` のリンクと環境変数 `PECOT_REPORT_SITE_URL` を削除した。この文書の `tms` と `PECOT_REPORT_SITE_URL` の記載は、削除する前の決定の記録である。
+
 2026-11-23 に、公式の文書（allurereport.org/docs。ページに版と日付の表示は無い）と、公式リポのリリースのタグのソースで確かめた。文書に無く、ソースだけで確かめた事実には「（ソース）」と書く。ソースだけの事実は、文書の約束ではないので、版を上げると変わりうる。
 
 読んだ版:
@@ -64,6 +66,8 @@
 - **pytest の `verifies`**: pytest のテストは、今 `verifies` を 1 つも書いていない。pytest 用の `verifies` は作らない
 
 ## R4. 要件の ID を渡す
+
+> 2026-12-29 に #1220 で、`tms` のリンクと `PECOT_REPORT_SITE_URL` を削除した。サイトに振る舞いの項目を表示しなくなり、リンクの移動先が無くなったため。tag は残す。
 
 - **Decision**: vitest の `verifies(ctx, id)` を 1 か所（`libs/interface-spec/src/vitest/verifies.ts`）にまとめる。
   今の `ctx.annotate(id, 'verifies')` に加えて、次の 2 つを呼ぶ。各プラグインの `tests/_helpers/verifies.ts` は、これを re-export する

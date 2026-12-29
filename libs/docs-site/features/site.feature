@@ -523,3 +523,83 @@ Feature: ドキュメントサイト
         reference/tools/pecot-visual-file-formats.html
         """
       Then 本文に、EvidenceSpec のページへのリンクがある
+
+  @req-site-012
+  Rule: ドキュメントサイトは、ツール・action・ワークフローのページの冒頭に、`.feature` の `Feature:` の下にある説明文を表示する
+
+    @system-integration
+    Scenario: ツール `issue_check` のページを開くと、`issue_check.feature` の `Feature:` の下にある説明文を表示する
+      Given 開発版として作成したドキュメントサイトがある
+      And `issue_check.feature` の `Feature:` の下に、次の説明文がある
+        """
+        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
+        """
+      When 利用者が、MCP のツール `issue_check` のページを開く
+        """
+        _generated/pecot-workflow/issue_check.html
+        """
+      Then 題の直後の段落に、次の説明文が表示される
+        """
+        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
+        """
+
+    @system-integration
+    Scenario: action `board sync` のページを開くと、`board-sync.feature` の `Feature:` の下にある説明文を表示する
+      Given 開発版として作成したドキュメントサイトがある
+      And `board-sync.feature` の `Feature:` の下に、次の説明文がある
+        """
+        Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
+        """
+      When 利用者が、action `board sync` のページを開く
+        """
+        _generated/pecot-actions/board-sync.html
+        """
+      Then 題の直後の段落に、次の説明文が表示される
+        """
+        Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
+        """
+
+    @system-integration
+    Scenario: ワークフロー `pecot-review` のページを開くと、`pecot-review.feature` の `Feature:` の下にある説明文を表示する
+      Given 開発版として作成したドキュメントサイトがある
+      And `pecot-review.feature` の `Feature:` の下に、次の説明文がある
+        """
+        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
+        """
+      When 利用者が、ワークフロー `pecot-review` のページを開く
+        """
+        _generated/pecot-actions-workflows/pecot-review.html
+        """
+      Then 題の直後の段落に、次の説明文が表示される
+        """
+        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
+        """
+
+  @req-site-013
+  Rule: ドキュメントサイトは、ツール・action・ワークフローの一覧に、それぞれの説明文の最初の文を表示する
+
+    @system-integration
+    Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りを確認するツールです。」だけを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      And `issue_check.feature` の `Feature:` の下に、次の説明文がある
+        """
+        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
+        """
+      When 利用者が、pecot-workflow の「ツール」のページを開く
+        """
+        reference/tools/pecot-workflow-tools.html
+        """
+      Then `issue_check` の行の「説明」に「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
+
+    @system-integration
+    Scenario: ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する
+      Given 開発版として作成したドキュメントサイトがある
+      And `pecot-review.feature` の `Feature:` の下に、次の説明文がある
+        """
+        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
+        """
+      When 利用者が、pecot-actions の「ワークフロー」のページを開く
+        """
+        reference/tools/pecot-actions-workflows.html
+        """
+      Then `pecot-review` の行の「説明」に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけが表示される

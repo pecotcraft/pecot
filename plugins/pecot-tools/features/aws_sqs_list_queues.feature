@@ -1,5 +1,7 @@
 Feature: aws_sqs_list_queues
 
+  SQS のキューの URL を一覧にするツールです。エージェントが、属性を取得するキューの URL を調べるときに使用します。
+
   @req-aws_sqs_list_queues-001
   Rule: aws_sqs_list_queues は、SQS のキューの URL の一覧を返す
 

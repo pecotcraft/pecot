@@ -1,5 +1,7 @@
 Feature: aws_sts_get_caller_identity
 
+  使用している AWS の認証情報の、アカウントと ARN を返すツールです。エージェントが、認証の成功と、操作するアカウントを確認するときに使用します。
+
   @req-aws_sts_get_caller_identity-001
   Rule: aws_sts_get_caller_identity は、使用した認証情報のアカウント・ユーザー ID・ARN を返す
 

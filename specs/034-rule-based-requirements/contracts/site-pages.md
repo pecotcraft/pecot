@@ -5,9 +5,9 @@
 | ページ | 表示するもの | 表示しないもの |
 |---|---|---|
 | 製品の共通仕様 | 共通の入力と出力、その製品の要件の「機能要件」と「非機能要件」の表 | 振る舞いの項目とそのリンク |
-| MCP ツール・Action | サイト用の文章、入力と出力の表（名前・型・必須・既定値）、そのツール・Action の要件の「機能要件」の表 | 振る舞いの項目とそのリンク、定義書の summary・details、コードの `describe()` の文 |
-| pecot-actions のワークフロー | ファイル名、そのワークフローの要件の「機能要件」の表 | ワークフローの説明（ファイルの先頭のコメントに記載する） |
-| スキルの紹介 | サイト用の文章、そのスキルの要件へのリンク、eval の結果へのリンクか eval が無いことの表示 | `SKILL.md` の description と本文 |
+| MCP ツール・Action | `.feature` の説明文、その後ろに見出しを付けない前提条件の文、使用例・引数（Action は入力）・出力・エラーの節、そのツール・Action の要件の「機能要件」の表 | 振る舞いの項目とそのリンク |
+| pecot-actions のワークフロー | `.feature` の説明文、ファイル名、そのワークフローの要件の「機能要件」の表 | 導入の設定（ファイルの先頭のコメントに記載する） |
+| スキルの紹介 | `.feature` の説明文、そのスキルの要件へのリンク、eval の結果へのリンクか eval が無いことの表示 | `SKILL.md` の description と本文 |
 
 ## 要件を載せるページ
 
@@ -29,21 +29,25 @@
 - `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める
 - 製品でないプラグインに配置した、どの主題の名前でもない Feature の要件と、2 つ以上の主題に当たる要件は、`interface-spec requirements` が `<ファイル>:<行>` と Feature の名前を示して止める
 
-## サイト用の文章
+## 説明文
 
 | 項目 | 決まり |
 |---|---|
-| 場所 | `libs/interface-spec/docs/text/<plugin>/<名前>.rst` |
-| 概要 | 何をするものかと、いつ使うものかを 2 文までで記載する（FR-015・SC-007） |
-| 内容 | 利用者がそのページで判断と操作に使う情報だけ。内部の判定の手順、ほかのツールとの対応など、作りの説明（US6）は記載しない |
+| 場所 | その機能の `.feature` の `Feature:` の下。Feature の名前は、機能の名前と同じにする |
+| 内容 | 何をするものかと、いつ使うものか（FR-015・SC-007）。GitHub やファイルを変更する機能では、変更する対象も記載する |
+| 記載しないもの | 内部の判定の手順、ほかのツールとの対応など、作りの説明（US6） |
+| 形 | `.claude/rules/pages-site.md` の「ページの紹介文」 |
+| 言語 | 定義書の `prose` と同じ言語。省いたときは英語 |
 | 規則 | japanese-writing スキルに従い、textlint を通す |
+
+- 説明文は、ページの題の直後に表示する。一覧のページの説明の列には、最初の文だけを表示する
+- リソースには `.feature` が無いので、一覧のページに、定義書の `resources` の `summary` を表示する
 
 ## チェック
 
 | エラー | チェック |
 |---|---|
-| ツール・Action・スキル・resource に、サイト用の文章のファイルが無い | `libs/interface-spec/docs/tests` の pytest |
-| 文章のファイルに対応するツール・Action・スキル・resource が無い | 同じ pytest |
-| 定義書に `summary`・`details` の欄がある | `interface-spec validate` |
-| 文章の冒頭の段落が 3 文以上ある | `libs/interface-spec/docs/tests` の pytest |
-| 文章が、SKILL.md の description の文か、MCP ツールの description の文を、そのまま含む（FR-016） | 同じ pytest |
+| MCP のツール・Action・pecot-actions のワークフローに、`.feature` の説明文が無い | `interface-spec validate` |
+| 説明文の言語が、定義書の `prose` と異なる | `interface-spec validate` |
+| 定義書の項目に `summary`・`details` の欄がある | `interface-spec validate` |
+| 説明文が、SKILL.md の description の文をそのまま含む（FR-016） | #1221 で追加する |

@@ -1,5 +1,7 @@
 Feature: slide_dev
 
+  Slidev のスライドのプレビューを、起動・停止するツールです。v-slidev が、スライドの表示をブラウザで確認するときに使用します。
+
   @req-slide_dev-001
   Rule: slide_dev は、Slidev のプロジェクトのスライドのプレビューを起動し、ブラウザで開く URL を返す
 

@@ -4,17 +4,13 @@
 値は `pecot-workflow`・`pecot-visual`・`pecot-tools`・`repo` の 4 つです。
 Issue を起票するときは、次の決まりでレーンを決め、`project_fields` の `pecot-lane` に記載します。スキルは、利用者が分類の値を指定したときだけ値を記載します。この決まりが、その指定にあたります。
 
-## Epic の子の Issue と関連の Issue
+## Epic の子の Issue
 
-Epic の子の Issue と、Epic の作業から出た関連の Issue は、Epic と同じレーンにします。
-関連の Issue は、Epic の子の Issue の調査・計画・レビュー・実装の途中で必要となり、Epic の sub-issue としてつながないまま起票する Issue です。
-変更するファイルが別のプラグインにあっても、Epic のレーンにします。
+Epic の子の Issue は、Epic と同じレーンにします。
 
-- 例: Epic #1214（`repo`）の子の作業で、計画のテンプレート（`plugins/pecot-workflow`）の誤りを修正するために起票した #1238 は、`repo` にする
+## Epic と、Epic の子でない Issue
 
-## Epic
-
-Epic のレーンは、Epic のゴールで動作を変更するプラグインで決めます。
+Epic と、Epic の子でない Issue のレーンは、変更の対象で決めます。Epic では、ゴールで動作を変更するプラグインを、変更の対象とします。
 
 | 変更の対象 | レーン | Epic の例 |
 |:---|:---|:---|
@@ -30,9 +26,6 @@ Epic のレーンは、Epic のゴールで動作を変更するプラグイン�
 
 `pecot-coordinator` のレーンはありません。coordinator は pecot-workflow の流れの Issue を割り振るプラグインなので、`pecot-workflow` にします。
 
-## Epic に属さない Issue
+起票するエージェントが受け持つレーンは、判断に使用しません。Epic の子の作業から出た Issue も、Epic の子でなければ、この表で決めます。
 
-Epic の子でも関連の Issue でもない Issue は、起票するエージェントが受け持つレーンにします。
-受け持つレーンは、claude.ai のプロジェクトの指示に記載されています。
-
-- 例: 指示に「pecot-lane が `repo` の Issue を受け持つ」とあるプロジェクトのスレッドが w-ready で起票する Issue は、`repo` にする
+- 例: `repo` の Epic #1214 の子の作業から起票した #1752 は、`pecot-workflow` にする。変更の対象が w-active のスキルのため

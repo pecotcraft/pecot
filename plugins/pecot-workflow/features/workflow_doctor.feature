@@ -1,5 +1,7 @@
 Feature: workflow_doctor
 
+  pecot-actions のワークフローに必要なファイルと設定が、リポにあるかを確認するツールです。ワークフローを導入した後に、エージェントが使用します。
+
   @req-workflow_doctor-001
   Rule: github-ops とボードの同期に必要な App の鍵を、`PECOT_WORKFLOW_APP_*` の名前で確認する
 

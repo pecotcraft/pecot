@@ -1,6 +1,6 @@
-// テストが確かめる振る舞いの項目の ID を、vitest の annotation と、Allure の tms のリンク・tag で残す。
+// テストが確かめる振る舞いの項目の ID を、vitest の annotation と、Allure の tag で残す。
 // interface-env: NX_TASK_TARGET_TARGET
-import { tag, tms } from 'allure-js-commons'
+import { tag } from 'allure-js-commons'
 
 import { isAllureEnabled } from './allure-reporter.js'
 
@@ -13,6 +13,5 @@ export async function verifies(context: AnnotatingContext, id: string): Promise<
   await context.annotate(id, 'verifies')
   // reporter の無いところで呼ぶと、allure-js-commons が呼ぶたびに警告を標準出力に出す。
   if (!isAllureEnabled(process.env)) return
-  await tms(id, id)
   await tag(id)
 }

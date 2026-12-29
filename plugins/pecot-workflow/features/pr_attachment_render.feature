@@ -1,5 +1,7 @@
 Feature: pr_attachment_render
 
+  Markdown を、GitHub と同じ表示の HTML のページに変換して保存するツールです。w-pr が、PR に添付するスクリーンショットを撮影するときに使用します。
+
   @req-pr_attachment_render-001
   Rule: pr_attachment_render は、Markdown を github-ops で描画し、github-markdown-css 付きのページを保存して、パスを返す
 

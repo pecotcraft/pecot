@@ -1,5 +1,7 @@
 Feature: aws_rds_describe_db_clusters
 
+  RDS の DB クラスターを一覧にするツールです。エージェントが、クラスターの状態や構成を調べるときに使用します。
+
   @req-aws_rds_describe_db_clusters-001
   Rule: aws_rds_describe_db_clusters は、RDS の DB クラスターの情報を返す
 

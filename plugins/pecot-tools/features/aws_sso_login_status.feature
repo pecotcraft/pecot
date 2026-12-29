@@ -1,5 +1,7 @@
 Feature: aws_sso_login_status
 
+  AWS SSO へのログインの状態を返すツールです。エージェントが、利用者によるログインの承認の完了を確認するときに使用します。
+
   @req-aws_sso_login_status-001
   Rule: aws_sso_login_status は、aws_sso_login で開始したログインの状態を返す
 

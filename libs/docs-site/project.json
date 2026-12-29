@@ -150,6 +150,7 @@
         "{projectRoot}/src/validate-repository.ts",
         "{projectRoot}/features/**/*",
         "{projectRoot}/tests/fixtures/**/*",
+        "{projectRoot}/tests/helpers/descriptions.ts",
         "{projectRoot}/test-levels.txt",
         "{projectRoot}/package.json",
         "{projectRoot}/docs/**/*",

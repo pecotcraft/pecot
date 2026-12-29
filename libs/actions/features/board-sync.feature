@@ -1,5 +1,7 @@
 Feature: board sync
 
+  Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
+
   @req-board-sync-001
   Rule: board-sync は、ブランチと PR の無い Issue を、着手できる場合は Ready の列に移動し、前提を待つ場合は Blocked の列に移動する
 

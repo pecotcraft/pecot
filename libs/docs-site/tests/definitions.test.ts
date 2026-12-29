@@ -326,7 +326,6 @@ describe('authored.yaml checks', () => {
 
 function japanize(data: Record<string, unknown>): Record<string, unknown> {
   const target = entry(data, 'PW-ISSUE-CREATE')
-  target['details'] = ['結果を返す']
   target['stdin'] = 'none'
   target['output'] = { format: 'text', description: '標準出力に書く' }
   target['diagnostics'] = 'default'
@@ -345,7 +344,6 @@ function japanize(data: Record<string, unknown>): Record<string, unknown> {
 function englishProse(data: Record<string, unknown>): void {
   data['prose'] = 'ja'
   const target = japanize(data)
-  target['details'] = ['English']
   target['output'] = { format: 'text', description: 'English' }
   target['exit_status'] = [{ kind: 'ok', when: 'English' }]
   target['effects'] = [{ target: 'github', kind: 'write', what: 'English' }]
@@ -357,7 +355,7 @@ function englishProse(data: Record<string, unknown>): void {
 }
 
 describe('prose（人が書く欄の言語）', () => {
-  const TEXT_FIELDS = ['details[0]', 'output.description', 'exit_status[0].when', 'effects[0].what', 'prerequisites[0]', 'examples[0].note', 'default_notes.title']
+  const TEXT_FIELDS = ['output.description', 'exit_status[0].when', 'effects[0].what', 'prerequisites[0]', 'examples[0].note', 'default_notes.title']
   const NO_JAPANESE = 'has no Japanese text (write Japanese)'
 
   it('prose が ja で、日本語で書く欄がすべて日本語だと、検証エラーにしない', async () => {

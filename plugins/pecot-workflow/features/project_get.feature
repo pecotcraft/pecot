@@ -1,5 +1,7 @@
 Feature: project_get
 
+  作業に使用しているボードと、登録したリポの設定を返すツールです。w-backlog などのスキルが、Epic を作成するリポを調べるときに使用します。
+
   @req-project_get-001
   Rule: project_get は、使用中の設定ファイルの絶対パスを返す
 

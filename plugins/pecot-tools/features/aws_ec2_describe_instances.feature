@@ -1,5 +1,7 @@
 Feature: aws_ec2_describe_instances
 
+  EC2 のインスタンスを一覧にするツールです。エージェントが、インスタンスの状態や構成を調べるときに使用します。
+
   @req-aws_ec2_describe_instances-001
   Rule: aws_ec2_describe_instances は、指定した条件に合う EC2 のインスタンスの情報を返す
 

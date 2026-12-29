@@ -10,9 +10,6 @@ entries:
     constraints:
       - conflicts: [message, files]
       - requires: {message: [title]}
-    details:
-      - Creates one issue per file and adds each to the project board.
-      - Prints the URL of each created issue.
     stdin: none
     output:
       format: text
@@ -49,8 +46,6 @@ entries:
         statement: 複数のファイルを渡すと、渡した順に 1 件ずつ Issue を作る
   PW-ISSUE-QUICK:
     constraints: []
-    details:
-      - Creates an issue and a branch named after it.
     stdin: none
     output:
       format: none

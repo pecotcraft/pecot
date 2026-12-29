@@ -46,16 +46,15 @@
 |---|---|---|
 | `<要件の識別子>` | 数 | その要件の結果の数。0 か、キーが無いときは結果が無い |
 
-## サイト用の文章
+## 説明文
 
-`libs/interface-spec/docs/text/<plugin>/<名前>.rst`。1 つのツール・Action・スキル・resource に 1 ファイル。
+`interface-spec requirements` の出力の `features` に、説明文のある Feature を 1 件ずつ記載する。場所と書き方は [contracts/site-pages.md](contracts/site-pages.md) の「説明文」。
 
-| 対象 | `<plugin>` | `<名前>` |
+| 欄 | 型 | 内容 |
 |---|---|---|
-| MCP ツール | プラグインの名前 | ツールの名前 |
-| Action | `pecot-actions` | Action の名前 |
-| スキル | プラグインの名前 | スキルのディレクトリの名前 |
-| resource | プラグインの名前 | resource の名前 |
+| `name` | 文字列 | Feature の名前。ツール・Action・ワークフロー・スキルの名前と同じ |
+| `description` | 文字列 | `Feature:` の下の説明文。段落の間は空行 1 つにする |
+| `subject` | 対象 | 説明文を表示するページの主題（`kind`・`product`・`name`） |
 
 ## テストレベルごとの決まり
 
