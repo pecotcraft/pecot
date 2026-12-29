@@ -168,11 +168,18 @@ Then('PPTX のそのスライドの画像は、青い画像になる', async fun
   assert.deepEqual({ blue: hasColor([20, 20, 220]), red: hasColor([220, 20, 20]) }, { blue: true, red: false })
 })
 
-Then('そのレイアウトを使用するスライドの見出しは、PPTX で変更後の色になる', async function (this: AssertWorld) {
-  const colors = parsePart(await convertedEntries(this), 'ppt/slides/slide1.xml')
+async function headingColors(world: AssertWorld): Promise<readonly (string | undefined)[]> {
+  return parsePart(await convertedEntries(world), 'ppt/slides/slide1.xml')
     .selectNodes('//a:r[contains(a:t, \'売上の概要\')]/a:rPr/a:solidFill/a:srgbClr', NS)
     .map(node => node.getAttr('val')?.toUpperCase())
-  assert.deepEqual(colors, ['FF00FF'])
+}
+
+Then('そのレイアウトを使用するスライドの見出しは、PPTX で変更後の色になる', async function (this: AssertWorld) {
+  assert.deepEqual(await headingColors(this), ['FF00FF'])
+})
+
+Then('PPTX の見出しの文字の色が青になる', async function (this: AssertWorld) {
+  assert.deepEqual(await headingColors(this), ['1414DC'])
 })
 
 Then(/^PPTX の 1 枚目に表示される総数は (\d+) になる$/, async function (this: AssertWorld, total: number) {
