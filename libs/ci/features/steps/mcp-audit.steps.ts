@@ -112,6 +112,15 @@ export async function useAdvisoryRegistry(world: World): Promise<string> {
   return state.registry
 }
 
+// リリースのタグのある HEAD で脆弱性を確認し、結果の記録を作成する。脆弱性の情報だけを、テストダブルのレジストリから取得する
+export async function runReleaseAudit(world: World, plugin: string): Promise<void> {
+  const { repository } = stateOf(world)
+  mkdirSync(path.join(repository, '.nx/version-plans'), { recursive: true })
+  const audited = await runShell(world, `bash libs/ci/bin/audit-mcp-dist.sh --plugin=${plugin}`, repository, { PECOT_AUDIT_REGISTRY: await useAdvisoryRegistry(world) })
+  assert.equal(audited.status, 0, audited.output)
+  world.attach(audited.output, 'text/plain')
+}
+
 // ほかのパッケージが依存しないパッケージ。npm は、脆弱性のあるパッケージに依存するパッケージも件数に数える
 const TOP_LEVEL_PACKAGE = '@modelcontextprotocol/server'
 

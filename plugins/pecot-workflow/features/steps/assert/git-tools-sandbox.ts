@@ -12,6 +12,8 @@ import type { CommitSetup } from '../../../cli/tests/parity/scenario.js'
 import { baseEnvironment, createSandbox, destroySandbox, writeFiles } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { createDoubleSandbox, hasDoubles } from './doubles.js'
+
 export const BRANCH = 'feat/demo/12'
 const HOST = 'github.com'
 const BUILT_SERVER = fileURLToPath(new URL('../../../cli/dist/main.js', import.meta.url))
@@ -41,6 +43,7 @@ export interface RepositorySetup {
 
 // origin が git@github.com:acme/demo.git の作業リポと、その実体の bare リポを作る。
 export function createRepository(world: World, setup: RepositorySetup = {}): Sandbox {
+  if (hasDoubles(world)) return createDoubleSandbox(world, HOST)
   const sandbox = createSandbox({
     id: 'features',
     tool: '',

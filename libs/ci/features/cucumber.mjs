@@ -12,6 +12,6 @@ export default {
   paths: [path.join(import.meta.dirname, '**/*.feature')],
   format: ['progress', ['allure-cucumberjs/reporter', devNull]],
   formatOptions: {
-    resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features/allure-results'),
+    resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features-github/allure-results'),
   },
 }

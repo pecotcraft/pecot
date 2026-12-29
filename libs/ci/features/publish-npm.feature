@@ -24,6 +24,16 @@ Feature: publish-npm
         """
       Then `@pecot/visual-mcp`・`@pecot/tools-mcp`・`@pecot/workflow-mcp` の開発版が、dist-tag `next` で公開される
 
+    @system-integration
+    Scenario: 親の commit が無い checkout で開発版を作成すると、npm パッケージを作成して正常終了する
+      Given `publish-npm.yml` の checkout が、main の最新の commit 1 件だけを取得している
+      And pecot-tools の開発版の脆弱性の確認が正常終了している
+      When `publish-npm.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run --skip-build
+        """
+      Then npm パッケージのファイル名と、中身のファイルの一覧が表示される
+
     @system
     Scenario: main 以外のブランチから開発版の公開を起動すると、公開せずに失敗する
       Given 開発者が、main 以外のブランチで作業している

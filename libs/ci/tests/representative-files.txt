@@ -12,6 +12,8 @@ libs/ci/bin/run-pr-checks.sh
 libs/ci/src/mcp-publish-common.sh
 .githooks/pre-commit/check-engines-node-drift.sh
 libs/ci/bin/attach-mcp-tgz.sh
+libs/ci/bin/release-land.sh
+libs/ci/src/pages_site/previews.py
 libs/ci/bin/run-pnpm.sh
 libs/ci/src/test_report/allure-result.sh
 libs/ci/src/test_report/bats/run.sh

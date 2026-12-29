@@ -26,6 +26,7 @@ const CALLS = [
   'MCP のクライアントが `project_list` を、`directory` にそのディレクトリを指定して呼び出す',
   'MCP のクライアントがプラグインのディレクトリでサーバを起動し、`session_show` を `{"directory": "."}` で呼び出す',
   'MCP のクライアントが `project_list` を `{}` で呼び出す',
+  'MCP のクライアントがプラグインのディレクトリでサーバを起動し、`project_list` を `{}` で呼び出す',
   'MCP のクライアントが `session_show` を `{"directory": "."}` で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21` で、`reads` にその結果を指定した入力で呼び出す',
   'MCP のクライアントが `session_finish` を、`pr_ref` が `21`、`repo` が `acme/demo` で、`reads` にその結果を指定した入力で呼び出す',
@@ -187,6 +188,15 @@ Then(/^detail が `([^`]+)` になる$/u, function (this: World, detail: string)
 
 Then(/^detail が次の(?: [23] 行|文)になる$/u, function (this: World, detail: string) {
   assert.equal(detailOf(this), expandText(this, detail))
+})
+
+Then(/^detail の候補の行が `([^`]+)` になる$/u, function (this: World, line: string) {
+  const candidates = String(detailOf(this)).split('\n').map(text => text.trim()).filter(text => text.startsWith('Git repositories directly under '))
+  assert.deepEqual(candidates, [expandText(this, line)])
+})
+
+Then(/^detail に、`([^`]+)` の案内がある$/u, function (this: World, line: string) {
+  assert.ok(String(detailOf(this)).split('\n').map(text => text.trim()).includes(line), String(detailOf(this)))
 })
 
 Then('detail が次の 2 つの文を含む', function (this: World, parts: string) {

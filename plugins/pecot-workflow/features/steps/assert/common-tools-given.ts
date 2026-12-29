@@ -6,13 +6,18 @@ import { mock } from 'node:test'
 
 import { Given, type World } from '@cucumber/cucumber'
 
+import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { doublesOf, hasDoubles } from './doubles.js'
 import {
   CONFIG_FILE, configFiles, configJson, createRepository, fakeGit, git, isolatedEnvironment, projectDirectory, PROJECTS,
   readIfExists, sandboxOf, stateOf, temporaryDirectory, useFakeGit, writeTree,
 } from './common-tools-world.js'
+
+// Git リポジトリの外で動く git の応答
+const OUTSIDE = { 'rev-parse --show-toplevel': { stderr: 'fatal: not a git repository (or any of the parent directories): .git\n', status: 128 } }
 
 function namedConfigFiles(number: number, repository: string): Record<string, string> {
   const name = `github.com_acme_${String(number)}`
@@ -22,25 +27,28 @@ function namedConfigFiles(number: number, repository: string): Record<string, st
 
 // 子プロセスのサーバを、cwd と CLAUDE_PROJECT_DIR を決めて起動できるようにする
 function serve(world: World, cwd: string, extra: Readonly<Record<string, string>> = {}): void {
-  stateOf(world).server = { cwd, environment: { ...isolatedEnvironment(temporaryDirectory(world)), ...extra } }
+  const environment = { ...isolatedEnvironment(temporaryDirectory(world)), ...extra }
+  if (hasDoubles(world)) environment['PATH'] = `${doublesOf(world).bin}${path.delimiter}${environment['PATH'] ?? ''}`
+  stateOf(world).server = { cwd, environment }
 }
 
 function outsideGit(world: World): string {
   const session = temporaryDirectory(world)
   serve(world, session, { CLAUDE_PROJECT_DIR: session, GIT_CEILING_DIRECTORIES: path.dirname(session) })
   stateOf(world).names.set('<セッションのディレクトリ>', session)
+  if (hasDoubles(world)) doublesOf(world).git.respond(session, OUTSIDE)
   return session
 }
 
-function repositoryWith(directory: string, slug: string): string {
-  return createRepository(directory, { origin: `git@github.com:${slug}.git` })
+function repositoryWith(world: World, directory: string, slug: string): string {
+  return createRepository(world, directory, { origin: `git@github.com:${slug}.git` })
 }
 
 // directory で対象を選ぶ
 
 Given('セッションのディレクトリの直下に、Git リポジトリ `alpha` と `beta` がある', function (this: World) {
   const session = outsideGit(this)
-  for (const name of ['alpha', 'beta']) createRepository(path.join(session, name))
+  for (const name of ['alpha', 'beta']) createRepository(this, path.join(session, name))
   stateOf(this).names.set('<alpha の絶対パス>', path.join(session, 'alpha'))
 })
 
@@ -51,7 +59,7 @@ Given('`alpha` にプロジェクトの設定 `github.com_acme_1` が、`beta` �
 })
 
 Given('Git リポジトリのルートに、プロジェクトの設定 `github.com_acme_1` がある', function (this: World) {
-  const repository = createRepository(path.join(temporaryDirectory(this), 'repo'))
+  const repository = createRepository(this, path.join(temporaryDirectory(this), 'repo'))
   writeTree(repository, namedConfigFiles(1, 'repo'))
   serve(this, repository, { CLAUDE_PROJECT_DIR: repository })
 })
@@ -63,13 +71,19 @@ Given('そのリポジトリの下に、ディレクトリ `src` がある', fun
 })
 
 Given('セッションのディレクトリの Git リポジトリに、プロジェクトの設定 `github.com_acme_1` がある', function (this: World) {
-  const repository = createRepository(path.join(temporaryDirectory(this), 'session'))
+  const repository = createRepository(this, path.join(temporaryDirectory(this), 'session'))
+  writeTree(repository, namedConfigFiles(1, 'session'))
+  serve(this, repository, { CLAUDE_PROJECT_DIR: repository })
+})
+
+Given('セッションのディレクトリが、プロジェクトの設定のある Git リポジトリになっている', function (this: World) {
+  const repository = createRepository(this, path.join(temporaryDirectory(this), 'session'))
   writeTree(repository, namedConfigFiles(1, 'session'))
   serve(this, repository, { CLAUDE_PROJECT_DIR: repository })
 })
 
 Given('別の Git リポジトリに、プロジェクトの設定 `github.com_acme_2` がある', function (this: World) {
-  const other = createRepository(path.join(temporaryDirectory(this), 'other'))
+  const other = createRepository(this, path.join(temporaryDirectory(this), 'other'))
   writeTree(other, namedConfigFiles(2, 'other'))
   stateOf(this).names.set('<別のリポジトリ>', other)
 })
@@ -80,7 +94,7 @@ Given('サーバが `CLAUDE_PROJECT_DIR` の無い状態で、プラグインの
 })
 
 Given('remote が `acme\\/project-repo` の Git リポジトリがある', function (this: World) {
-  const repository = repositoryWith(path.join(temporaryDirectory(this), 'project'), 'acme/project-repo')
+  const repository = repositoryWith(this, path.join(temporaryDirectory(this), 'project'), 'acme/project-repo')
   stateOf(this).names.set('<そのリポジトリの絶対パス>', repository)
 })
 
@@ -94,23 +108,38 @@ Given('存在しないパスと、ファイルのパスがある', function (thi
 })
 
 Given('Git リポジトリの外に、ディレクトリがある', function (this: World) {
-  const session = outsideGit(this)
-  const directory = path.join(session, 'plain')
+  const parent = stateOf(this).server === undefined ? outsideGit(this) : temporaryDirectory(this)
+  const directory = path.join(parent, 'plain')
   mkdirSync(directory)
+  if (hasDoubles(this)) doublesOf(this).git.respond(directory, OUTSIDE)
   stateOf(this).names.set('<指定したパス>', directory)
 })
 
 // サーバの起動時の対象の決定
 
 Given('プラグインのディレクトリが、remote が `acme\\/plugin-root` の Git リポジトリになっている', function (this: World) {
-  const plugin = repositoryWith(path.join(temporaryDirectory(this), 'plugin'), 'acme/plugin-root')
+  const plugin = repositoryWith(this, path.join(temporaryDirectory(this), 'plugin'), 'acme/plugin-root')
   serve(this, plugin, { CLAUDE_PLUGIN_ROOT: plugin })
 })
 
 Given('`CLAUDE_PROJECT_DIR` が、remote が `acme\\/project-repo` の Git リポジトリを指している', function (this: World) {
-  const repository = repositoryWith(path.join(temporaryDirectory(this), 'project'), 'acme/project-repo')
+  const repository = repositoryWith(this, path.join(temporaryDirectory(this), 'project'), 'acme/project-repo')
   const { server } = stateOf(this)
   if (server !== undefined) server.environment['CLAUDE_PROJECT_DIR'] = repository
+})
+
+Given('`CLAUDE_PROJECT_DIR` が、Git リポジトリのサブディレクトリを指している', function (this: World) {
+  const repository = createRepository(this, path.join(temporaryDirectory(this), 'project'))
+  const directory = path.join(repository, 'sub')
+  mkdirSync(directory)
+  if (hasDoubles(this)) doublesOf(this).git.respond(directory, repositoryReads(repository))
+  const plugin = temporaryDirectory(this)
+  serve(this, plugin, { CLAUDE_PLUGIN_ROOT: plugin, CLAUDE_PROJECT_DIR: directory })
+  stateOf(this).project = repository
+})
+
+Given('そのリポジトリのルートに、プロジェクトの設定 `github.com_acme_1` がある', function (this: World) {
+  writeTree(stateOf(this).project, namedConfigFiles(1, 'project'))
 })
 
 Given('`CLAUDE_PROJECT_DIR` が設定されていない', function (this: World) {
@@ -130,18 +159,23 @@ Given('セッションのディレクトリが Git リポジトリの外にあ�
 
 Given('セッションのディレクトリの直下に、remote が `acme\\/alpha` の `alpha` と、remote が `acme\\/beta` の `beta` がある', function (this: World) {
   const session = stateOf(this).server?.cwd ?? ''
-  for (const name of ['alpha', 'beta']) stateOf(this).names.set(`<${name} のパス>`, repositoryWith(path.join(session, name), `acme/${name}`))
+  for (const name of ['alpha', 'beta']) stateOf(this).names.set(`<${name} のパス>`, repositoryWith(this, path.join(session, name), `acme/${name}`))
 })
 
 Given('セッションのディレクトリの直下に、remote が `acme\\/alpha` の `alpha` がある', function (this: World) {
   const session = stateOf(this).server?.cwd ?? ''
-  stateOf(this).names.set('<alpha のパス>', repositoryWith(path.join(session, 'alpha'), 'acme/alpha'))
+  stateOf(this).names.set('<alpha のパス>', repositoryWith(this, path.join(session, 'alpha'), 'acme/alpha'))
+})
+
+Given('セッションのディレクトリの直下に、remote の無い Git リポジトリ `alpha` がある', function (this: World) {
+  const directory = path.join(stateOf(this).server?.cwd ?? '', 'alpha')
+  stateOf(this).names.set('<alpha のパス>', createRepository(this, directory))
 })
 
 // git の remote
 
 function remoteRepository(world: World, remotes: Readonly<Record<string, string>>): string {
-  const repository = createRepository(path.join(temporaryDirectory(world), 'repo'), remotes)
+  const repository = createRepository(world, path.join(temporaryDirectory(world), 'repo'), remotes)
   serve(world, repository, { CLAUDE_PROJECT_DIR: repository })
   return repository
 }

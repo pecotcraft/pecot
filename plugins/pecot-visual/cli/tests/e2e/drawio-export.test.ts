@@ -1,5 +1,4 @@
-// CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
-// drawio_export（chromium 取得済みのみ）。slide_convert は数分かかるため含めない。
+// MCP クライアントが `node dist/main.js` へ stdio 接続し、drawio_export を呼ぶテスト。chromium が取得済みのときだけ実行する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Client は mutable なクラス型 */

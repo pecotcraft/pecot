@@ -8,4 +8,3 @@ component cli/tests/
 component-integration cli/tests/integration/
 component-integration cli/tests/interface-export.test.ts
 component-integration cli/tests/release/
-system cli/tests/release/publish-mcp-dist.bats

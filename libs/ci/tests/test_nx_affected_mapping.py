@@ -558,13 +558,21 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
             "actions/github-ops/dist/index.mjs",
             {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
         ),
-        ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
+        # ci のシナリオは、GitHub に書き込むリリースと公開サイトの処理を読む。
+        ("libs/ci/bin/release-land.sh", {"ci:test-features-github"}),
+        ("libs/ci/src/pages_site/previews.py", {"ci:test-features-github"}),
+        # ci のシナリオは、pecot-tools の npm パッケージを作成し、GitHub の Release に添付する。
+        (
+            "plugins/pecot-tools/cli/src/main.ts",
+            {"ci:test-features-github", "pecot-tools:test-features-aws"},
+        ),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
             {
+                "ci:test-features-github",
                 "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
                 "pecot-workflow:test-features-github",
@@ -898,8 +906,8 @@ _HOOK_CHECKS = {"githooks:test-hooks"}
 _CI_CHECKS = {"ci:test-repo"}
 _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
-# sharedGlobals のファイルは、Cucumber.js で実行する 2 つの test-features にも届く。
-_FEATURES = {"ci:test-features", "githooks:test-features"}
+# sharedGlobals のファイルは、Cucumber.js で実行する 3 つのテストスイートにも届く。
+_FEATURES = {"ci:test-features", "ci:test-features-github", "githooks:test-features"}
 
 _PECOTV_TEST_LANES = {
     "pecot-visual:test-mcp",
@@ -924,6 +932,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/version.ts",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
@@ -955,6 +964,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/sandbox-workflows-sync.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",
                     "pecot-workflow:test-features-github",
@@ -964,6 +974,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-ops.yml",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",
                     "pecot-workflow:test-features-github",
@@ -974,6 +985,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/sandbox-repo.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
@@ -983,6 +995,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-repo/README.md",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
@@ -991,6 +1004,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-repo-ruleset.json",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
@@ -1000,7 +1014,12 @@ _PECOTV_TEST_LANES = {
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (
                 "plugins/pecot-tools/cli/src/pnpm-lib.sh",
-                {"ci:test-features", "pecot-tools:test-mcp", "pecot-tools:test-release"},
+                {
+                    "ci:test-features-github",
+                    "ci:test-features",
+                    "pecot-tools:test-mcp",
+                    "pecot-tools:test-release",
+                },
             ),
             (
                 "plugins/pecot-visual/cli/src/pnpm-lib.sh",
@@ -1008,10 +1027,12 @@ _PECOTV_TEST_LANES = {
             ),
             # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
             # bats の版を持つので、bats を動かす pecot-tools・pecot-workflow の test-release も読む。
+            # ci の test-features は、ワークスペースの写しで pnpm の install を実行するので読む。
             (
                 "package.json",
                 _PECOTV_TEST_LANES
                 | {
+                    "ci:test-features",
                     "nx-release:test-features",
                     "nx-release:test-lib",
                     "pecot-tools:test-release",
@@ -1076,6 +1097,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/package.json",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-release",
@@ -1090,6 +1112,7 @@ _PECOTV_TEST_LANES = {
             (
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-tools:test-mcp",
                     "pecot-tools:test-features",
@@ -1238,6 +1261,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/attach-mcp-tgz.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-visual:test-features",
                     "pecot-tools:test-release",
@@ -1249,6 +1273,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/mcp-publish-common.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-visual:test-features",
                     "pecot-tools:test-release",
@@ -1394,7 +1419,10 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
             ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", {"ci:test-features"}),
-            ("plugins/pecot-tools/cli/src/main.ts", {"ci:test-features"}),
+            (
+                "plugins/pecot-tools/cli/src/main.ts",
+                {"ci:test-features", "ci:test-features-github"},
+            ),
             ("libs/workflow-core/src/commands-shared/output.ts", {"ci:test-features"}),
         ]
     ),
@@ -1495,12 +1523,12 @@ def _selected_lanes_between(
 
 
 @allure.title(
-    "pnpm-workspace.yaml の catalog だけを変えた commit は、base と head の指定で、graph を読む githooks のテストスイートだけを選ぶ"
+    "pnpm-workspace.yaml の catalog だけを変えた commit は、graph を読むテストスイートと、install を実行する ci:test-features だけを選ぶ"
 )
 def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
-    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test-lib` を選ばないことを確認します。graph を読む 3 つの githooks のテストスイートだけを選ぶことも確認します。"""
+    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`ci:test-lib` を選ばないことを確認します。githooks と ci のうち、graph を読む 4 つと、`pnpm install` を実行する `ci:test-features` だけを選ぶことも確認します。"""
     with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
     with when_step(
@@ -1508,10 +1536,10 @@ def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     ):
         probe, base, head = _probe_workspace_yaml_commit(tmp_path, "catalog")
         selected = _selected_lanes_between(nx_bin, probe, lanes, base, head, tmp_path / "nx-state")
-    with then_step("選ばれた githooks のテストスイートが graph を読む 3 つと一致する"):
+    with then_step("選ばれたテストスイートが、graph を読む 4 つと ci:test-features に一致する"):
         assert {
             lane for lane in selected if lane.startswith(("githooks:", "ci:"))
-        } == _GITHOOKS_GRAPH
+        } == _GITHOOKS_GRAPH | {"ci:test-features"}
 
 
 @allure.title(
