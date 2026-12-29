@@ -20,18 +20,14 @@ import { slideSyncTool } from './slide-sync.js'
 import { slideThemeTool } from './slide-theme.js'
 
 /**
-slide_create・slide_convert・slide_sync・slide_lint を、既定 deps ファクトリで組み立てる。
-*/
-export function slideTools(): readonly ToolDefinition[] {
-  return [slideCreateTool(), slideConvertTool(), slideSyncTool(), slideLintTool()]
-}
-
-/**
 tools/list に公開するツール。並びはそのまま tools/list の並びになる。skill_read は、スキルを読み込んだときだけ公開する。
 */
 export function allTools(skills?: readonly BundledSkill[]): readonly ToolDefinition[] {
   return [
-    ...slideTools(),
+    slideCreateTool(),
+    slideConvertTool(),
+    slideSyncTool(),
+    slideLintTool(),
     slideDevTool(),
     slidePageTool(),
     slideThemeTool(),
