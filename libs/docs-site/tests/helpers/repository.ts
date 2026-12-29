@@ -3,6 +3,7 @@ import { access, cp, mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach } from 'vitest'
+import { writeDescriptions } from './descriptions.js'
 
 const roots: string[] = []
 
@@ -32,6 +33,7 @@ export async function materialize(name: string): Promise<string> {
   const directory = path.join(root, 'plugins', 'pecot-workflow', 'interface')
   const duplicate = path.join(directory, 'authored.yaml.dup')
   if (await isPresent(duplicate)) await rename(duplicate, path.join(directory, 'authored.yaml'))
+  writeDescriptions(root)
   execFileSync('git', ['-c', 'advice.defaultBranchName=false', 'init', '--quiet'], { cwd: root })
   execFileSync('git', ['add', '--all'], { cwd: root })
   return root

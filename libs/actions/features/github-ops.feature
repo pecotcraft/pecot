@@ -1,5 +1,7 @@
 Feature: github ops
 
+  公式の GitHub のコネクタではできない操作を、GitHub に行う action です。pecot-workflow のスキルが起動した、pecot-github-ops.yml が使用します。
+
   @req-github-ops-001
   Rule: github-ops の workflow-doctor は、App のインストールの権限を返す
 

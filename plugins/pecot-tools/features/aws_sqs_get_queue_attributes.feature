@@ -1,5 +1,7 @@
 Feature: aws_sqs_get_queue_attributes
 
+  SQS のキューの属性を返すツールです。エージェントが、処理を待つメッセージの件数や、キューの設定を調べるときに使用します。
+
   @req-aws_sqs_get_queue_attributes-001
   Rule: aws_sqs_get_queue_attributes は、指定した URL のキューの属性を返す
 

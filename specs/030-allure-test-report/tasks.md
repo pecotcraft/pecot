@@ -5,6 +5,8 @@ description: "Task list for 030-allure-test-report"
 
 # Tasks: 公開サイトのテストレポートを Allure Report に替える
 
+> 2026-12-29 に #1220 で、`tms` のリンクと環境変数 `PECOT_REPORT_SITE_URL` を削除した。この文書の `tms` と `PECOT_REPORT_SITE_URL` のタスクは、完了した時点の記録である。
+
 **Input**: Design documents from `/specs/030-allure-test-report/`
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/test-report.md, quickstart.md

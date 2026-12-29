@@ -1,5 +1,7 @@
 Feature: aws_sso_login
 
+  AWS SSO へのログインを開始し、承認する URL とコードを返すツールです。エージェントが、AWS の認証情報の期限が切れたときに使用します。
+
   @req-aws_sso_login-001
   Rule: pecot-tools の aws_sso_login は、IAM Identity Center のデバイス認証を始め、承認待ちの状態と承認の URL を返す
 

@@ -30,8 +30,6 @@ _REPORT = _REPO_ROOT / ".github/workflows/test-report.yml"
 _CI = _REPO_ROOT / ".github/workflows/ci.yml"
 _RELEASE = _REPO_ROOT / ".github/workflows/release.yml"
 
-_DEV_URL = "https://pecotcraft.github.io/pecot/dev/"
-_RELEASE_URL = "https://pecotcraft.github.io/pecot/"
 _SHA = "a" * 40
 
 
@@ -183,18 +181,16 @@ def test_concurrency_waits_per_side_without_cancelling() -> None:
         }
 
 
-@allure.title("環境変数は ci.yml と同じ値にし、側ごとの URL は 1 か所だけに書く")
-def test_env_matches_ci_and_holds_side_urls_once() -> None:
-    """`test-report.yml` の環境変数のテストです。`PECOT_NX_CI` が `ci.yml` の値と一致することを確認します。開発版とリリース版のサイトの URL は、1 つずつだけ書かれています。"""
+@allure.title("環境変数は ci.yml と同じ値にし、サイトの URL を書かない")
+def test_env_matches_ci_and_has_no_site_url() -> None:
+    """`test-report.yml` の環境変数のテストです。`PECOT_NX_CI` が `ci.yml` の値と一致し、サイトの URL が書かれていないことを確認します。"""
     with given_step("test-report.yml と ci.yml がある"):
         pass
     with when_step("test-report.yml と ci.yml の env を読む"):
         env, ci_env = _load(_REPORT)["env"], _load(_CI)["env"]
-    with then_step("env は ci.yml と同じ値になり、側ごとの URL は 1 回ずつだけ書かれる"):
+    with then_step("env は ci.yml と同じ値になり、サイトの URL が無い"):
         assert env["PECOT_NX_CI"] == ci_env["PECOT_NX_CI"]
-        assert env["DEV_SITE_URL"] == _DEV_URL
-        assert env["RELEASE_SITE_URL"] == _RELEASE_URL
-        assert _REPORT.read_text(encoding="utf-8").count("pecotcraft.github.io") == 2
+        assert "pecotcraft.github.io" not in _REPORT.read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- side
@@ -242,7 +238,6 @@ def test_side_resolves_report_sources() -> None:
         outputs = _job("side")["outputs"]
         assert outputs == {
             "side": "${{ steps.decide.outputs.side }}",
-            "site_url": "${{ steps.decide.outputs.site_url }}",
             "report": "${{ steps.sources.outputs.report }}",
             "run_tests": "${{ steps.sources.outputs.run_tests }}",
             "matrix": "${{ steps.sources.outputs.matrix }}",
@@ -276,21 +271,17 @@ def test_side_installs_node_only_for_dev() -> None:
             }, name
 
 
-@allure.title(
-    "{event} で側の入力が {input_side} のとき、側を {side} に、サイトの URL を {url} に決める"
-)
+@allure.title("{event} で側の入力が {input_side} のとき、側を {side} に決める")
 @pytest.mark.parametrize(
-    ("event", "input_side", "side", "url"),
+    ("event", "input_side", "side"),
     [
-        ("push", "", "dev", _DEV_URL),
-        ("workflow_dispatch", "dev", "dev", _DEV_URL),
-        ("workflow_dispatch", "release", "release", _RELEASE_URL),
+        ("push", "", "dev"),
+        ("workflow_dispatch", "dev", "dev"),
+        ("workflow_dispatch", "release", "release"),
     ],
 )
-def test_side_decides_side_and_site_url(
-    tmp_path: Path, event: str, input_side: str, side: str, url: str
-) -> None:
-    """`Decide side` の step を、イベントと入力を変えて実行した場合のテストです。push では `dev` に、手動の起動では入力どおりの側に決まり、側に応じたサイトの URL が出力されることを確認します。"""
+def test_side_decides_side(tmp_path: Path, event: str, input_side: str, side: str) -> None:
+    """`Decide side` の step を、イベントと入力を変えて実行した場合のテストです。push では `dev` に、手動の起動では入力どおりの側に決まることを確認します。"""
     with given_step("Decide side の step と、イベントと入力を渡す環境がある"):
         step = _step("side", "Decide side")
         assert step["env"] == {
@@ -302,14 +293,12 @@ def test_side_decides_side_and_site_url(
             "EVENT_NAME": event,
             "INPUT_SIDE": input_side,
             "GITHUB_OUTPUT": str(output),
-            "DEV_SITE_URL": _DEV_URL,
-            "RELEASE_SITE_URL": _RELEASE_URL,
         }
     with when_step("その環境で run を実行する"):
         result = _bash(step["run"], tmp_path, env)
-    with then_step("側とサイトの URL が、イベントと入力に応じて決まる"):
+    with then_step("側が、イベントと入力に応じて決まる"):
         assert result.returncode == 0, result.stderr
-        assert _outputs(output) == {"side": side, "site_url": url}
+        assert _outputs(output) == {"side": side}
 
 
 def _resolve_sources(tmp_path: Path, side: str, stdout: dict[str, Any]) -> tuple[Path, Path, Path]:
@@ -471,19 +460,17 @@ def test_tests_run_one_lane_without_failing_the_job() -> None:
         )
 
 
-@allure.title("サイトの URL とブラウザの設定を、開発用のコンテナに渡す")
-def test_tests_pass_site_url_and_browser_into_container() -> None:
-    """`tests` の job の環境変数のテストです。`PECOT_REPORT_SITE_URL` と `PECOT_CI_BROWSER` が設定され、`DEVCONTAINER_ENV` に 3 つの変数が並ぶことを確認します。"""
+@allure.title("テストスイートの名前とブラウザの設定を、開発用のコンテナに渡す")
+def test_tests_pass_lane_and_browser_into_container() -> None:
+    """`tests` の job の環境変数のテストです。`PECOT_CI_BROWSER` が `ci.yml` と同じ値に設定され、`DEVCONTAINER_ENV` に 2 つの変数が並ぶことを確認します。"""
     with given_step("test-report.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("サイトの URL とブラウザの設定が、開発用のコンテナに渡る"):
-        assert env["PECOT_REPORT_SITE_URL"] == "${{ needs.side.outputs.site_url }}"
+    with then_step("テストスイートの名前とブラウザの設定が、開発用のコンテナに渡る"):
         assert env["PECOT_CI_BROWSER"] == _job("tests", _CI)["env"]["PECOT_CI_BROWSER"]
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
-            "PECOT_REPORT_SITE_URL",
             "PECOT_CI_BROWSER",
         ]
 

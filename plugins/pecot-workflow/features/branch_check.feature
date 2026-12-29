@@ -1,6 +1,8 @@
 @component-integration
 Feature: branch_check
 
+  Issue のブランチを作成する前に、ブランチの名前と作成元を確認するツールです。w-active などのスキルが、作業を開始するときに使用します。
+
   @req-branch_check-001
   Rule: branch_check は、すべての確認に成功すると、空の problems を返す
 

@@ -14,9 +14,19 @@ Feature: テストの記録のヘルパー
         NX_TASK_TARGET_PROJECT=sample NX_TASK_TARGET_TARGET=test-lib node "$VITEST" run
         """
       Then そのテストの結果の説明が、「合計を確認する」になる
-      And 結果に、名前が `PW-ISSUE-CREATE-01` のリンクと、値が `PW-ISSUE-CREATE-01` の tag がある
+      And 結果に、値が `PW-ISSUE-CREATE-01` の tag がある
       And 結果のステップに、「条件」「操作」「結果」を含む 3 つが、この順にある
       And 結果に、名前が「出力」で中身が `hello` の添付がある
+
+    @component-integration
+    Scenario: `verifies` に ID `PW-ISSUE-CREATE-01` を指定すると、ドキュメントサイトへのリンクを記録せずに、tag `PW-ISSUE-CREATE-01` を記録する
+      Given テストが、`verifies` に ID `PW-ISSUE-CREATE-01` を指定している
+      When 開発者が、nx で project `sample` の target `test-lib` を実行する
+        """
+        NX_TASK_TARGET_PROJECT=sample NX_TASK_TARGET_TARGET=test-lib node "$VITEST" run
+        """
+      Then そのテストの結果に、値が `PW-ISSUE-CREATE-01` の tag がある
+      And そのテストの結果に、ドキュメントサイトへのリンクが無い
 
   @req-test-record-helpers-002
   Rule: ステップの本体が失敗すると、ヘルパーは、そのステップを成功として記録せず、同じ例外をテストに伝える

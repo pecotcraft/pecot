@@ -1,5 +1,7 @@
 Feature: slide_create
 
+  テーマを指定して、Slidev のプロジェクトを作成するツールです。v-slidev が、新しいスライドの作成を始めるときに使用します。
+
   @req-slide_create-001
   Rule: slide_create は、指定したテーマを参照し、テーマの見本から作成したページがある Slidev のプロジェクトを作成する
 

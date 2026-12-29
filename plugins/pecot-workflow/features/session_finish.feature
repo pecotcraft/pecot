@@ -1,5 +1,7 @@
 Feature: session_finish
 
+  マージされた PR のローカルのブランチと、作業の記録を削除するツールです。w-pr が、PR のマージを確認した後に使用します。
+
   @req-session_finish-001
   Rule: session_finish は、片付けの後に、worktree の種類ごとのブランチをチェックアウトする
 

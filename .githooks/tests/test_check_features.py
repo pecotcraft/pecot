@@ -151,6 +151,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             '      """',
             "    Then 答えが届く",
         ),
+        ("Feature: project_list", "", "  一覧を取得するツールです。"),
     ],
     ids=[
         "Given・When・Then がそろい、And で続けた文書",
@@ -163,10 +164,11 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "doc string に claude の語だけを含む文書",
         "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
         "@eval の Scenario が子のエージェントを起動する文書",
+        "説明文だけの文書",
     ],
 )
 def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """書式に合う `.feature` を hook に渡すテストです。終了コード 0 で終わり、何も出力しないことを確認します。渡すのは、Background・Rule・複数の Scenario・Scenario Outline・`@eval` の Scenario を含む形と、Scenario の無い Rule だけの形です。"""
+    """書式に合う `.feature` を hook に渡すテストです。終了コード 0 で終わり、何も出力しないことを確認します。渡すのは、Background・Rule・Scenario Outline・`@eval` などを含む形と、Scenario の無い Rule だけの形と、説明文だけの形です。"""
     with given_step("書式に合う .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):
@@ -184,6 +186,18 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
     ("lines", "expected"),
     [
         (("@system", "Feature: w-help"), ["2: found 0 scenarios; write a Scenario"]),
+        (
+            (
+                "@system",
+                "Feature: w-help",
+                "",
+                "  手順を案内するスキルです。",
+                "",
+                "  Background:",
+                _LOCAL,
+            ),
+            ["2: found 0 scenarios; write a Scenario"],
+        ),
         (("# 中身の無い文書",), ["1: no Feature"]),
         (
             ("@system", "Feature: w-help", "  Scenario: a", "    Given x", "  文法に合わない行"),
@@ -350,6 +364,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
     ],
     ids=[
         "Scenario が無い文書",
+        "説明文と Background だけの文書",
         "Feature が無い文書",
         "Gherkin として読めない文書",
         "Given が無い文書",

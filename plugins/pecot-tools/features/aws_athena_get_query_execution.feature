@@ -1,5 +1,7 @@
 Feature: aws_athena_get_query_execution
 
+  Athena のクエリの実行の状態と統計を返すツールです。エージェントが、クエリの完了を確認するときに使用します。
+
   @req-aws_athena_get_query_execution-001
   Rule: aws_athena_get_query_execution は、指定した ID のクエリの実行情報を返す
 

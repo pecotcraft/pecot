@@ -1,5 +1,7 @@
 Feature: aws_scheduler_list_schedules
 
+  EventBridge Scheduler のスケジュールを一覧にするツールです。エージェントが、スケジュールの名前や状態を調べるときに使用します。
+
   @req-aws_scheduler_list_schedules-001
   Rule: aws_scheduler_list_schedules は、EventBridge Scheduler のスケジュールの一覧を返す
 

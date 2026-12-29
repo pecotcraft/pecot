@@ -13,7 +13,7 @@
 - 2026-11-26 に、履歴をリリース版だけにし、置き場所を S3 に改めた（spec の FR-018〜FR-020）
 
 - テストへのリンク: `<側の URL>test-report/index.html?tags=%40req-<ファイル名>-<番号>`
-- レポートのテストからのリンク: `<側の URL>permalink.html?id=<要件の ID>`
+- レポートのテストからサイトへのリンクは付けない（2026-12-29 に削除した。#1220）
 
 ## レーンが残すもの
 
@@ -30,7 +30,6 @@
 
 | 名前 | 渡す人 | 値 |
 |---|---|---|
-| `PECOT_REPORT_SITE_URL` | `test-report.yml`（リリース版と、結果の無いレーンを main で流す開発版）と、`ci.yml` の workflow の env（PR とマージキューの run の両方に、開発版の URL） | 側の URL。渡さなければ `http://localhost:8000/`。末尾に `/` が無ければ足す |
 | `PECOT_REPORT_HISTORY` | `generate.py` | `--history` を渡したときだけ、履歴のパス。Allure の設定（`allurerc.mjs`）が読む。`--history` を渡すのはリリース版だけ |
 | `PECOT_REPORT_VARIABLES` | `generate.py` | 手元でない実行で、レーンごとの結果のコミットと run の URL（data-model の ReportVariables）の JSON。`allurerc.mjs` が `variables` にする |
 
@@ -62,7 +61,6 @@ verifies(context: AnnotatingContext, id: string): Promise<void>
 | 残すもの | 形 |
 |---|---|
 | vitest の annotation | `context.annotate(id, 'verifies')`（今のまま。JUnit の `<property name="verifies">` になる） |
-| Allure のリンク | 型 `tms`、名前は `id`、URL は `<PECOT_REPORT_SITE_URL>permalink.html?id=<id>` |
 | Allure の tag | `id` |
 
 - 置き場所は `libs/interface-spec/src/vitest/verifies.ts`。各プラグインの `tests/_helpers/verifies.ts` は re-export する
@@ -231,7 +229,6 @@ store:
 - レポートのレーンは、CI でも Allure の結果を残す
 - 同じリポの PR とマージキューの run は、流したレーンの結果を artifact `allure-results-<slug>`（30 日）に上げ、開発版のレーンの最新の結果の材料にする。成功した job だけが上げる（2026-11-27 に #821 で決めた）
 - マージキューの run の lanes の job は、そのコミットで変更が届いたレーンと、その結果を持つ run を `lane-sources`（30 日）に上げる。積のモードで省いたレーンは、`find-pr-ci-base.sh` が見つけた PR の run を指す
-- workflow の env に、開発版の URL を `PECOT_REPORT_SITE_URL` で渡す。PR とマージキューの run の nx のキャッシュの hash をそろえるため、両方に同じ値を渡す
 
 ## サイト（`interface-spec:docs`）
 
@@ -246,7 +243,7 @@ store:
 | 所 | 開発版 | リリース版 | PR 版・手元 |
 |---|---|---|---|
 | フッターの「テストレポート」のリンク | 出す | レポートに入るプラグインがあれば出す。入っていないプラグインの名前を添える | 出さない |
-| 振る舞いの項目の「テスト」のリンク | 出す | そのプラグインがレポートに入っていれば出す | 出さない |
+| 定義書の振る舞いの項目 | 出さない | 出さない | 出さない |
 | 合否・状態の数・テストの表・`development/` | 出さない | 出さない | 出さない |
 | `permalink.html` | 出す | 出す | 出す |
 

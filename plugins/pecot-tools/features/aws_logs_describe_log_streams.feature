@@ -1,5 +1,7 @@
 Feature: aws_logs_describe_log_streams
 
+  CloudWatch Logs のログストリームを一覧にするツールです。エージェントが、最新のログストリームの名前を調べるときに使用します。
+
   @req-aws_logs_describe_log_streams-001
   Rule: aws_logs_describe_log_streams は、指定したロググループのログストリームの一覧を返す
 

@@ -1,5 +1,7 @@
 Feature: app_create
 
+  GitHub App を作成し、鍵を GitHub の variable と secret に登録するツールです。App の鍵が必要なワークフローを導入するときに、エージェントが使用します。
+
   @req-app_create-001
   Rule: `name` を省くと、作成画面の App の名前を `pecot-workflow-<owner>` にする
 

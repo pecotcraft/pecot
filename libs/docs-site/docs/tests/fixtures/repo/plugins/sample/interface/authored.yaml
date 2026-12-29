@@ -4,9 +4,6 @@ environment: []
 entries:
   SM-ONE:
     constraints: []
-    details:
-      - Runs the target once.
-      - Stops at the first failure.
     stdin: none
     output:
       format: text
@@ -43,8 +40,6 @@ entries:
         statement: 動かし終えたとき、結果のファイルを書く
   SM-TWO:
     constraints: []
-    details:
-      - Reads two things.
     stdin: none
     output:
       format: none
@@ -69,7 +64,6 @@ entries:
         statement: 何も書かない
   SM-HALF:
     constraints: []
-    details: []
     stdin: none
     output:
       format: none

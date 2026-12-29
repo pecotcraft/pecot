@@ -1,5 +1,7 @@
 Feature: aws_athena_get_query_results
 
+  完了した Athena のクエリの結果を返すツールです。エージェントが、クエリの結果の行を取得するときに使用します。
+
   @req-aws_athena_get_query_results-001
   Rule: aws_athena_get_query_results は、指定した ID のクエリの結果を返す
 

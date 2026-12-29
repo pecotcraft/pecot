@@ -111,7 +111,18 @@ export async function readContents(tab: Page): Promise<PageContents> {
     const isMenuShown = menuBox !== undefined && menuBox.width > 0 && menuBox.right > 0
     const menuLinks = isMenuShown ? [...(menu?.querySelectorAll('a') ?? [])].map(link => link.href) : []
     const notice = document.querySelector('.pecot-site')
+    const title = document.querySelector('#content h1')
+    const lead = [...(title?.parentElement?.querySelectorAll(':scope > p') ?? [])].find(element => !element.classList.contains('iface-tool-name'))
     return {
+      lead: lead?.textContent.trim() ?? '',
+      descriptionRows: [...document.querySelectorAll('#content table')].flatMap((table) => {
+        const column = [...table.querySelectorAll(':scope thead th')].findIndex(cell => cell.textContent.trim() === '説明')
+        if (column === -1) return []
+        return [...table.querySelectorAll(':scope tbody tr')].map((row) => {
+          const cells = [...row.querySelectorAll(':scope td')].map(cell => cell.textContent.trim())
+          return { cells, description: cells[column] ?? '' }
+        })
+      }),
       headings: [...document.querySelectorAll('#content h2')].map(element => element.textContent.trim()),
       parameters: [...(parameters?.querySelectorAll(':scope dt.sig .sig-name') ?? [])].map(element => element.textContent.trim()),
       about: [...document.querySelectorAll('.iface-about dt, .iface-about dd')].map(element => element.textContent.trim()),
@@ -229,6 +240,18 @@ When(literal('利用者が、MCP のツール `issue_check` のページを開�
 
 When(literal('利用者が、action `board sync` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [WIDE[0]], documentString)
+})
+
+When(literal('利用者が、ワークフロー `pecot-review` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [1440], documentString)
+})
+
+When(literal('利用者が、pecot-workflow の「ツール」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [1440], documentString)
+})
+
+When(literal('利用者が、pecot-actions の「ワークフロー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
+  await visit(this, [1440], documentString)
 })
 
 When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld, documentString: string) {

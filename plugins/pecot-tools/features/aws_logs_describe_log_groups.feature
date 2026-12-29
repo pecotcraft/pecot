@@ -1,5 +1,7 @@
 Feature: aws_logs_describe_log_groups
 
+  CloudWatch Logs のロググループを一覧にするツールです。エージェントが、読み取るロググループの名前を調べるときに使用します。
+
   @req-aws_logs_describe_log_groups-001
   Rule: aws_logs_describe_log_groups は、ロググループの一覧を返す
 

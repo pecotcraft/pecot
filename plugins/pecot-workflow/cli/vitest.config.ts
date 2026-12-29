@@ -41,7 +41,7 @@ export default defineConfig({
     reporters: [
       ...configDefaults.reporters,
       'junit',
-      // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET PECOT_REPORT_SITE_URL
+      // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET
       ...allureReporter(path.resolve(import.meta.dirname, '..')),
     ],
     outputFile: { junit: 'test-results/junit.xml' },

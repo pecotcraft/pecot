@@ -6,7 +6,7 @@
 
 ## Summary
 
-vitest と pytest の全レーン（12 本）に、Allure の公式のアダプタ（`allure-vitest`・`allure-pytest`）を足し、テストのたびに Allure が読む結果を残す。`verifies` は、要件の ID を Allure の `tms` のリンクと tag としても渡す。
+vitest と pytest の全レーン（12 本）に、Allure の公式のアダプタ（`allure-vitest`・`allure-pytest`）を足し、テストのたびに Allure が読む結果を残す。`verifies` は、要件の ID を Allure の tag としても渡す（`tms` のリンクは #1220 で削除した）。
 2026-11-26 に、レポートのレーンを nx の `test-*` のすべてに広げた。`node --test` の 2 本は vitest に移し（#809）、bash の 9 本は #810 で入れる。
 
 テストを動かしてレポートを作る workflow `test-report.yml` を足す。リリース版は、本番のリリースのたびに全レーンを動かして、Allure 3 のレポートを 1 つ作る。
@@ -90,7 +90,7 @@ libs/interface-spec/package.json      # 変更: allure-vitest と allure-js-comm
 .gitignore                            # 変更: allure-results と、手元のレポートの出力
 
 libs/interface-spec/
-├── src/vitest/verifies.ts            # 新規: annotate に加えて、tms のリンクと tag を残す
+├── src/vitest/verifies.ts            # 新規: annotate に加えて、tag を残す
 ├── src/vitest/allure-reporter.ts     # 新規: reporter の設定（resultsDir・globalLabels・links）を 1 か所で作る
 ├── vitest.config.ts                  # 変更: reporter を足す
 ├── vitest.site.config.ts             # 変更: reporter を足す

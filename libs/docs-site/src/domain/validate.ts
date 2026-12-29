@@ -110,7 +110,7 @@ function elementFindings(data: unknown, file: string, entries: Readonly<Record<s
 type Prose = AuthoredFile['prose']
 
 // prose は人が書く欄の言語。generated.json の欄は、いつも英語。
-function japaneseFindings(file: string, scope: string | undefined, texts: readonly TextPair[], prose: NonNullable<Prose> = 'en'): Finding[] {
+export function japaneseFindings(file: string, scope: string | undefined, texts: readonly TextPair[], prose: NonNullable<Prose> = 'en'): Finding[] {
   const isJapanese = prose === 'ja'
   return texts.filter(([, text]) => hasJapanese(text) !== isJapanese).map(([field]) => ({
     file,
@@ -121,7 +121,7 @@ function japaneseFindings(file: string, scope: string | undefined, texts: readon
 }
 
 // 形が崩れていても、prose が 'ja' のときだけ日本語とみなす。
-function proseOf(data: unknown): NonNullable<Prose> {
+export function proseOf(data: unknown): NonNullable<Prose> {
   return isRecord(data) && data['prose'] === 'ja' ? 'ja' : 'en'
 }
 
@@ -402,7 +402,7 @@ function mcpFixedFindings(file: string, scope: string, entry: AuthoredEntry, gen
   })
   return [
     ...(entry.stdin === 'none' ? [] : [fixed('stdin', 'none', 'a tool reads its input only from the arguments')]),
-    ...(entry.diagnostics === 'default' ? [] : [fixed('diagnostics', 'default', 'write warnings in details and failure text in exit_status')]),
+    ...(entry.diagnostics === 'default' ? [] : [fixed('diagnostics', 'default', 'write warnings in mcp_output and failure text in exit_status')]),
     ...(entry.output.format === 'none' ? [] : [fixed('output.format', 'none', 'describe the result in mcp_output')]),
   ]
 }
@@ -444,10 +444,8 @@ function authoredResourceFindings(file: string, authored: AuthoredFile, generate
 
 function entryFindings(file: string, id: string, entry: AuthoredEntry, generated: GeneratedEntry, names: Names, prose: NonNullable<Prose>): Finding[] {
   const texts: TextPair[] = [
-    ...(entry.summary === undefined ? [] : [['summary', entry.summary] as const]),
     ...Object.entries(entry.arguments ?? {}).map(([name, text]) => [`arguments.${name}`, text] as const),
     ...(entry.output.format === 'json' ? Object.entries(entry.output.fields ?? {}).map(([name, text]) => [`output.fields.${name}`, text] as const) : []),
-    ...entry.details.map((text, index) => [`details[${String(index)}]`, text] as const),
     ['stdin', entry.stdin],
     ...(entry.output.format === 'none' ? [] : [['output.description', entry.output.description] as const]),
     ...Object.entries(entry.mcp_output?.fields ?? {}).map(([name, text]) => [`mcp_output.fields.${name}`, text] as const),
