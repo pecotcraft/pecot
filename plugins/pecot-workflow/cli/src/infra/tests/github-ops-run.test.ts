@@ -40,8 +40,8 @@ function runUrl(id: number): string {
 }
 
 // 起動の応答で、実行の ID を返す。版が 2026-03-10 でない起動には応答しない
-function dispatched(id: number, times = 1): ResponseRule {
-  return { match: { method: 'POST', path: DISPATCHES, apiVersion: '2026-03-10' }, respond: { status: 200, body: { workflow_run_id: id, html_url: runUrl(id) } }, times }
+function dispatched(id: number): ResponseRule {
+  return { match: { method: 'POST', path: DISPATCHES, apiVersion: '2026-03-10' }, respond: { status: 200, body: { workflow_run_id: id, html_url: runUrl(id) } }, times: 1 }
 }
 
 function readings(id: number, status: string, jobs: readonly unknown[], times = 100): readonly ResponseRule[] {
@@ -56,11 +56,11 @@ function isLate(): boolean {
   return opened.some(github => dispatchCount(github) >= 2)
 }
 
-// 2 回目の起動までは job の無い queued、その後は完了した実行を返す
-function finishedAfterSecondDispatch(id: number, jobs: readonly unknown[]): readonly ResponseRule[] {
-  const base = `${BASE}/actions/runs/${String(id)}`
+// ID が 5 の実行。2 回目の起動までは job の無い queued、その後は完了した実行を返す
+function finishedAfterSecondDispatch(jobs: readonly unknown[]): readonly ResponseRule[] {
+  const base = `${BASE}/actions/runs/5`
   return [
-    { match: { method: 'GET', path: base }, respond: { status: 200, get body() { return { id, status: isLate() ? 'completed' : 'queued', html_url: runUrl(id) } } }, times: 100 },
+    { match: { method: 'GET', path: base }, respond: { status: 200, get body() { return { id: 5, status: isLate() ? 'completed' : 'queued', html_url: runUrl(5) } } }, times: 100 },
     { match: { method: 'GET', path: `${base}/jobs` }, respond: { status: 200, get body() { return { jobs: isLate() ? jobs : [] } } }, times: 100 },
   ]
 }
@@ -247,7 +247,7 @@ describe('runOpsOperation の起動のし直し', () => {
 
   it('2 回目の起動の後に 1 回目の実行が成功すると、1 回目の実行の結果を返す', async () => {
     await explains('遅れて開始された実行のテストです。2 回目の起動の後に、1 回目の実行が成功し、2 回目の実行が開始されない場合に、1 回目の実行の結果を返すことを確認します。')
-    const { github, client } = await givenStep('2 回目の起動の後に、1 回目の実行だけが成功する', async () => await clientFor([DEFAULT_BRANCH, dispatched(5), dispatched(6), ...finishedAfterSecondDispatch(5, [JOB]), ...readings(6, 'queued', []), rule('GET', `${BASE}/actions/jobs/9/logs`, 200, SUCCESS)]))
+    const { github, client } = await givenStep('2 回目の起動の後に、1 回目の実行だけが成功する', async () => await clientFor([DEFAULT_BRANCH, dispatched(5), dispatched(6), ...finishedAfterSecondDispatch([JOB]), ...readings(6, 'queued', []), rule('GET', `${BASE}/actions/jobs/9/logs`, 200, SUCCESS)]))
     const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, IMPATIENT))
     thenStepSync('2 回起動し、1 回目の実行の URL を返す', () => {
       expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
@@ -259,7 +259,7 @@ describe('runOpsOperation の起動のし直し', () => {
     await explains('2 つの実行が開始された場合のテストです。一時ブランチを先に削除された実行が失敗しても、もう 1 つの実行の完了を待ち、その成功の結果を返すことを確認します。')
     const { client } = await givenStep('2 回目の起動の後に、1 回目の実行が失敗し、2 回目の実行が遅れて成功する', async () => await clientFor([
       DEFAULT_BRANCH, dispatched(5), dispatched(6),
-      ...finishedAfterSecondDispatch(5, [{ id: 8, conclusion: 'failure' }]), rule('GET', `${BASE}/actions/jobs/8/logs`, 200, FAILURE),
+      ...finishedAfterSecondDispatch([{ id: 8, conclusion: 'failure' }]), rule('GET', `${BASE}/actions/jobs/8/logs`, 200, FAILURE),
       ...readings(6, 'in_progress', [JOB], 10), ...readings(6, 'completed', [JOB]), rule('GET', `${BASE}/actions/jobs/9/logs`, 200, SUCCESS),
     ]))
     const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, IMPATIENT))
