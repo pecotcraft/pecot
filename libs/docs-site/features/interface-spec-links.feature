@@ -3,7 +3,7 @@ Feature: interface-spec links
   @req-interface-spec-links-001
   Rule: `interface-spec links` は、テストに記載した ID のうち、インタフェース定義書に無いものを、ファイルと行番号とともに報告する
 
-    @component-integration
+    @system
     Scenario: テストが記載する ID がすべてインタフェース定義書にあると、何も出力せずに成功する
       Given pecot-workflow のテスト `cli/tests/c.txt` が、インタフェース定義書にある ID `PW-ISSUE-CREATE-01` を記載している
       And ほかの ID は、どのテストにも無い
@@ -13,7 +13,7 @@ Feature: interface-spec links
         """
       Then 何も出力せず、終了コードが 0 になる
 
-    @component-integration
+    @system
     Scenario: インタフェース定義書に無い ID と、ほかの製品の ID を報告する
       Given pecot-tools のテスト `cli/tests/a.txt` の 4 行目に、インタフェース定義書に無い `PT-AWS-S3-LS-99` がある
       And pecot-workflow のテスト `cli/tests/b.txt` の 2 行目に、pecot-tools の ID `PT-COMMON-01` がある
@@ -28,7 +28,7 @@ Feature: interface-spec links
   @req-interface-spec-links-002
   Rule: `interface-spec links` は、`targets.json` の `coverage` が `on` の製品では、どのテストにも記載の無いインタフェース定義書の ID も報告する
 
-    @component-integration
+    @system
     Scenario: `coverage` が `on` の製品では、テストに記載の無い ID を報告する
       Given `targets.json` が、pecot-workflow の `coverage` に `on` を指定している
       And インタフェース定義書の ID `PW-COMMON-01` が、どのテストにも無い
@@ -39,7 +39,7 @@ Feature: interface-spec links
       Then `PW-COMMON-01 has no test` を含む行を出力する
       And 終了コードが 1 になる
 
-    @component-integration
+    @system
     Scenario: `coverage` が `off` の製品では、テストに記載の無い ID を報告しない
       Given `targets.json` が、pecot-workflow の `coverage` に `off` を指定している
       And インタフェース定義書の ID `PW-COMMON-01` が、どのテストにも無い
