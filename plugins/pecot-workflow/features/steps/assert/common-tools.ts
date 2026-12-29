@@ -182,10 +182,6 @@ Then('isError が true になる', function (this: World) {
   assert.equal(resultAt(this).isError, true)
 })
 
-Then(/^kind が `([a-z-]+)` になる$/u, function (this: World, kind: string) {
-  assert.equal(resultAt(this).structuredContent['kind'], kind)
-})
-
 Then(/^detail に、`([^`]+)` が含まれる$/u, function (this: World, part: string) {
   const detail = String(resultAt(this).structuredContent['detail'])
   assert.ok(detail.includes(part), detail)
