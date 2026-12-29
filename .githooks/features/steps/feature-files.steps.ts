@@ -235,3 +235,13 @@ Given('タグ @github と @system を持つ Scenario の .feature がある', fu
   const state = featureRun(this)
   writeFixture(state, [checkedScenario('@system @github')])
 })
+
+Given('`project_list.feature` に、`Feature: project_list` と説明文だけがある', function (this: HookWorld) {
+  const state = featureRun(this)
+  writeFeature(state, 'project_list.feature', ['Feature: project_list', '', '  登録したプロジェクトの一覧を取得するツールです。'])
+})
+
+Then('終了コードが 0 になる', function (this: HookWorld) {
+  const { exitCode, output } = featureRun(this)
+  if (exitCode !== 0) throw new Error(`終了コードが ${String(exitCode)} です:\n${output}`)
+})

@@ -14,15 +14,25 @@ Feature: interface-spec validate
 
     @component-integration
     Scenario: 1 つの項目に 3 つの誤りがあると、3 つとも報告する
-      Given `authored.yaml` の項目 `PW-ISSUE-CREATE` が、`details` の 2 番目の文と `on_error` を空にしている
+      Given `authored.yaml` の項目 `PW-ISSUE-CREATE` が、`prerequisites` の 1 番目の文と `on_error` を空にしている
       And 同じ項目の要件 `PW-ISSUE-CREATE-02` が、`statement` を空にしている
       When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
         """
         pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
         """
-      Then `authored.yaml` のパスと `PW-ISSUE-CREATE: details[1]: is empty` を含む行を出力する
+      Then `authored.yaml` のパスと `PW-ISSUE-CREATE: prerequisites[0]: is empty` を含む行を出力する
       And `PW-ISSUE-CREATE: on_error: is empty` を含む行を出力する
       And `PW-ISSUE-CREATE-02: statement: is empty` を含む行を出力する
+      And 終了コードが 1 になる
+
+    @component-integration
+    Scenario: 項目 `PW-ISSUE-CREATE` に廃止した `summary` があると、`PW-ISSUE-CREATE` と `summary` を含む行を出力する
+      Given `authored.yaml` の項目 `PW-ISSUE-CREATE` に、`summary` がある
+      When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then `PW-ISSUE-CREATE` と `summary` を含む行が出力される
       And 終了コードが 1 になる
 
   @req-interface-spec-validate-002
@@ -122,4 +132,29 @@ Feature: interface-spec validate
         pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
         """
       Then `PW-ISSUE-CREATE: effects[0]: has kind "write" but "create" is a read-only word in names` を含む行を出力する
+      And 終了コードが 1 になる
+
+  @req-interface-spec-validate-006
+  Rule: `interface-spec validate` は、もしツール・action・ワークフローの `.feature` に説明文が無いなら、その機能の名前を報告する
+
+    @component-integration
+    Scenario: `issue_quick.feature` の `Feature:` の下に説明文が無いと、`issue_quick` を含む行を出力する
+      Given `generated.json` と `authored.yaml` に、ツール `issue_quick` がある
+      And `issue_quick.feature` の `Feature:` の下に、説明文が無い
+      When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then `Feature 'issue_quick' has no description` を含む行が出力される
+      And 終了コードが 1 になる
+
+    @component-integration
+    Scenario: ワークフロー `pecot-sample` の `.feature` が無いと、`pecot-sample` を含む行を出力する
+      Given `actions/workflows/` に、`pecot-sample.yml` がある
+      And Feature の名前が `pecot-sample` の `.feature` が無い
+      When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then `Feature 'pecot-sample' has no description` を含む行が出力される
       And 終了コードが 1 になる

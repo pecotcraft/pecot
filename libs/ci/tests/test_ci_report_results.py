@@ -29,7 +29,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CI = _REPO_ROOT / ".github/workflows/ci.yml"
 _PR_RUN_LIB = _REPO_ROOT / "libs/ci/src/pr-run.sh"
 
-_DEV_URL = "https://pecotcraft.github.io/pecot/dev/"
 _SAME_REPO_OR_QUEUE = (
     "(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name"
     " == github.repository) || github.event_name == 'merge_group'"
@@ -73,26 +72,25 @@ def _run_step(step: dict[str, Any], cwd: Path, env: dict[str, str]) -> subproces
 # ---------------------------------------------------------------- env
 
 
-@allure.title("workflow の環境変数で、tms のリンクを開発版のサイトに向ける")
-def test_workflow_env_points_tms_links_to_dev_site() -> None:
-    """`ci.yml` の workflow の環境変数のテストです。`PECOT_REPORT_SITE_URL` に開発版のサイトの URL が設定されていることを確認します。"""
+@allure.title("workflow の環境変数で、サイトの URL を渡さない")
+def test_workflow_env_has_no_site_url() -> None:
+    """`ci.yml` の workflow の環境変数のテストです。テストの結果にサイトへのリンクを記録しないので、`PECOT_REPORT_SITE_URL` が存在しないことを確認します。"""
     with given_step("ci.yml がある"):
         pass
     with when_step("ci.yml の env を読む"):
         env = _load()["env"]
-    with then_step("PECOT_REPORT_SITE_URL が開発版のサイトの URL になっている"):
-        assert env["PECOT_REPORT_SITE_URL"] == _DEV_URL
+    with then_step("PECOT_REPORT_SITE_URL が無い"):
+        assert "PECOT_REPORT_SITE_URL" not in env
 
 
-@allure.title("tests の job は、サイトの URL を開発用のコンテナに渡し、外の鍵は渡さない")
-def test_tests_pass_site_url_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 6 つの変数に続けて `PECOT_REPORT_SITE_URL` だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
+@allure.title("tests の job は、job 固有の変数だけを開発用のコンテナに渡し、外の鍵は渡さない")
+def test_tests_pass_only_job_variables_into_container() -> None:
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 6 つの変数だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV に PECOT_REPORT_SITE_URL までの 7 つが並ぶ"):
-        assert "PECOT_REPORT_SITE_URL" not in env
+    with then_step("DEVCONTAINER_ENV に job 固有の 6 つが並ぶ"):
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
             "CHECKS_NAME",
@@ -100,13 +98,12 @@ def test_tests_pass_site_url_into_container() -> None:
             "PECOT_TEST_SHARD",
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
-            "PECOT_REPORT_SITE_URL",
         ]
 
 
 @allure.title("system-tests の job は、テスト環境の App の鍵と AWS の変数を開発用のコンテナに渡す")
 def test_system_tests_pass_outside_keys_into_container() -> None:
-    """`system-tests` の job の `DEVCONTAINER_ENV` のテストです。サイトの URL に続けて、テスト環境のトークンと書き先、App の鍵、AWS に入るための変数が並ぶことを確認します。"""
+    """`system-tests` の job の `DEVCONTAINER_ENV` のテストです。シナリオの選び方の変数に続けて、テスト環境のトークンと書き先、App の鍵、AWS に入るための変数が並ぶことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("system-tests の job の env を読む"):
@@ -119,7 +116,6 @@ def test_system_tests_pass_outside_keys_into_container() -> None:
             "PECOT_CI_NX_CACHE",
             "PECOT_TEST_FEATURES_CACHE_ONLY",
             "PECOT_TEST_FEATURES_SCENARIOS",
-            "PECOT_REPORT_SITE_URL",
             "GH_TOKEN",
             "PECOT_CUJ_ISSUE",
             "PECOT_SANDBOX_REPOSITORY",

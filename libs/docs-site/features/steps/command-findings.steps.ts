@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
@@ -23,8 +23,8 @@ interface Precondition {
 
 const PRECONDITIONS: Readonly<Record<string, Precondition>> = {
   '2 つの製品のインタフェース定義書に、誤りが無い': { fixture: 'valid', file: TARGETS, has: ['"pecot-tools"', '"pecot-workflow"'] },
-  '`authored.yaml` の項目 `PW-ISSUE-CREATE` が、`details` の 2 番目の文と `on_error` を空にしている': {
-    fixture: 'field-empty', file: `${WORKFLOW}/authored.yaml`, has: ['      - ""\n', '    on_error: ""\n'],
+  '`authored.yaml` の項目 `PW-ISSUE-CREATE` が、`prerequisites` の 1 番目の文と `on_error` を空にしている': {
+    fixture: 'field-empty', file: `${WORKFLOW}/authored.yaml`, has: ['    prerequisites:\n      - ""\n', '    on_error: ""\n'],
   },
   '同じ項目の要件 `PW-ISSUE-CREATE-02` が、`statement` を空にしている': { file: `${WORKFLOW}/authored.yaml`, has: ['      - id: PW-ISSUE-CREATE-02\n', '        statement: ""\n'] },
   '`generated.json` に項目 `PW-ISSUE-QUICK` があり、`authored.yaml` に無い': { fixture: 'entry-missing', file: `${WORKFLOW}/authored.yaml`, lacks: ['PW-ISSUE-QUICK:'] },
@@ -53,10 +53,9 @@ const PRECONDITIONS: Readonly<Record<string, Precondition>> = {
 for (const [sentence, precondition] of Object.entries(PRECONDITIONS)) {
   Given(literal(sentence), function (this: RequirementsWorld) {
     // 先の Given が一時のリポジトリを作成していれば、そのリポジトリが事前条件を持つことを確認する
-    if (precondition.fixture !== undefined && this.directory === '') this.repository = path.join(FIXTURES, precondition.fixture)
-    const repository = this.directory === '' ? this.repository : this.directory
-    assert.notEqual(repository, '', '事前条件のリポジトリを決める Given が、先に実行されていない')
-    const text = readFileSync(path.join(repository, precondition.file), 'utf8')
+    if (precondition.fixture !== undefined && this.directory === '') copyValid(this, true, path.join(FIXTURES, precondition.fixture))
+    assert.notEqual(this.directory, '', '事前条件のリポジトリを決める Given が、先に実行されていない')
+    const text = readFileSync(path.join(this.directory, precondition.file), 'utf8')
     const { has = [], lacks = [] } = precondition
     for (const expected of has) assert.ok(text.includes(expected), `${precondition.file} に ${expected} が無い`)
     for (const unexpected of lacks) assert.ok(!text.includes(unexpected), `${precondition.file} に ${unexpected} がある`)
@@ -86,18 +85,55 @@ Given(literal('ほかの ID は、どのテストにも無い'), function (this:
   assert.ok(readFileSync(path.join(this.directory, TARGETS), 'utf8').includes('"tests": []'), 'テストを指定していない製品が無い')
 })
 
+Given(literal('`authored.yaml` の項目 `PW-ISSUE-CREATE` に、`summary` がある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  const file = `${WORKFLOW}/authored.yaml`
+  const text = readFileSync(path.join(this.directory, file), 'utf8')
+  assert.ok(text.includes('  PW-ISSUE-CREATE:\n'))
+  writeText(this.directory, file, text.replace('  PW-ISSUE-CREATE:\n', '  PW-ISSUE-CREATE:\n    summary: Issue を作成するツールです。\n'))
+})
+
+Given(literal('`generated.json` と `authored.yaml` に、ツール `issue_quick` がある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  // 見本の項目の名前 `issue quick` を、MCP のツールの名前の形にする
+  const generated = readFileSync(path.join(this.directory, `${WORKFLOW}/generated.json`), 'utf8').replace('"name": "issue quick"', '"name": "issue_quick"')
+  writeText(this.directory, `${WORKFLOW}/generated.json`, generated)
+  const authored = readFileSync(path.join(this.directory, `${WORKFLOW}/authored.yaml`), 'utf8')
+  assert.ok(generated.includes('"name": "issue_quick"') && authored.includes('  PW-ISSUE-QUICK:\n'))
+})
+
+Given(literal('`issue_quick.feature` の `Feature:` の下に、説明文が無い'), function (this: RequirementsWorld) {
+  rmSync(path.join(this.directory, 'plugins/pecot-workflow/features/issue-quick.feature'))
+  writeText(this.directory, 'plugins/pecot-workflow/features/issue_quick.feature', 'Feature: issue_quick\n')
+  git(this.directory, ['add', '--all'])
+})
+
+Given(literal('`actions/workflows/` に、`pecot-sample.yml` がある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  writeText(this.directory, 'actions/workflows/pecot-sample.yml', 'name: pecot-sample\n')
+  git(this.directory, ['add', '--all'])
+})
+
+Given(literal('Feature の名前が `pecot-sample` の `.feature` が無い'), function (this: RequirementsWorld) {
+  assert.ok(!existsSync(path.join(this.directory, 'libs/actions/features/pecot-sample.feature')))
+})
+
 function errorLines(world: RequirementsWorld): readonly string[] {
   assert.ok(world.command, 'When の step が実行されていない')
   return world.command.stderr.split('\n')
 }
 
-Then(/^`([^`]+)` を含む行を出力する$/u, function (this: RequirementsWorld, expected: string) {
+Then(/^`([^`]+)` を含む行(?:を出力する|が出力される)$/u, function (this: RequirementsWorld, expected: string) {
   assert.ok(errorLines(this).some(line => line.startsWith('error: ') && line.includes(expected)), `標準エラー: ${this.command?.stderr ?? ''}`)
 })
 
 Then(/^`authored\.yaml` のパスと `([^`]+)` を含む行を出力する$/u, function (this: RequirementsWorld, expected: string) {
   const lines = errorLines(this).filter(line => line.includes('/interface/authored.yaml: ') && line.includes(expected))
   assert.equal(lines.length, 1, `標準エラー: ${this.command?.stderr ?? ''}`)
+})
+
+Then(/^`([^`]+)` と `([^`]+)` を含む行が出力される$/u, function (this: RequirementsWorld, first: string, second: string) {
+  assert.ok(errorLines(this).some(line => line.includes(first) && line.includes(second)), `標準エラー: ${this.command?.stderr ?? ''}`)
 })
 
 Then(/^`([^`]+)` を含む行を出力しない$/u, function (this: RequirementsWorld, unexpected: string) {

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { writeDescriptions } from '../../tests/helpers/descriptions.js'
 import { literal, REPO_ROOT, runDocumentString, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
@@ -33,6 +34,7 @@ export function git(root: string, arguments_: readonly string[]): void {
 export function copyValid(world: RequirementsWorld, isTracked: boolean, source = VALID): void {
   world.directory = temporaryDirectory()
   cpSync(source, world.directory, { recursive: true })
+  writeDescriptions(world.directory)
   if (!isTracked) return
   git(world.directory, ['-c', 'advice.defaultBranchName=false', 'init', '--quiet'])
   git(world.directory, ['add', '--all'])
@@ -115,7 +117,7 @@ Given(literal('git のリポジトリでないディレクトリに、`targets.j
 })
 
 When(literal('開発者が `interface-spec links --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.repository === '' ? this.directory : this.repository })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
 })
 
 When(literal('開発者が `interface-spec links --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
@@ -123,7 +125,7 @@ When(literal('開発者が `interface-spec links --root <ディレクトリ>` �
 })
 
 When(literal('開発者が `interface-spec validate --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.repository === '' ? this.directory : this.repository })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
 })
 
 When(literal('開発者が `interface-spec validate --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {

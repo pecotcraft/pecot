@@ -146,41 +146,13 @@ describe('allureReporterConfig', () => {
     })
   })
 
-  it('PECOT_REPORT_SITE_URL が設定されていないと、tms のリンクを手元のサイトに向ける', async () => {
-    await explains('テスト管理システムへのリンク（`tms`）を決める、`allureReporterConfig` のテストです。`PECOT_REPORT_SITE_URL` が設定されていない場合に、URL が `http://localhost:8000/permalink.html?id=%s` になることを確認します。')
-    const variables = givenStepSync('PECOT_REPORT_SITE_URL の無い環境変数がある', () => NX_ENV)
+  it('テストのリンクの URL の形を設定しない', async () => {
+    await explains('reporter の設定を作成する `allureReporterConfig` のテストです。nx のテストスイートの環境変数を渡した場合に、設定に `links` が無いことを確認します。')
+    const variables = givenStepSync('nx のテストスイートの環境変数がある', () => NX_ENV)
     const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
-    thenStepSync('tms のリンクを手元のサイトに向ける', () => {
-      expect(config?.links).toEqual({
-        tms: { urlTemplate: 'http://localhost:8000/permalink.html?id=%s', nameTemplate: '%s' },
-      })
-    })
-  })
-
-  it('PECOT_REPORT_SITE_URL が設定されていると、tms のリンクをその URL に向ける', async () => {
-    await explains('テスト管理システムへのリンク（`tms`）を決める、`allureReporterConfig` のテストです。`PECOT_REPORT_SITE_URL` に URL を設定した場合に、リンクの URL がその URL の `permalink.html?id=%s` になることを確認します。')
-    const variables = givenStepSync('PECOT_REPORT_SITE_URL に URL を設定した環境変数がある', () => ({ ...NX_ENV, PECOT_REPORT_SITE_URL: 'https://example.github.io/pecot/' }))
-    const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
-    thenStepSync('tms のリンクをその URL に向ける', () => {
-      expect(config?.links?.tms?.urlTemplate).toBe('https://example.github.io/pecot/permalink.html?id=%s')
-    })
-  })
-
-  it('PECOT_REPORT_SITE_URL が空文字だと、tms のリンクを手元のサイトに向ける', async () => {
-    await explains('テスト管理システムへのリンク（`tms`）を決める、`allureReporterConfig` のテストです。`PECOT_REPORT_SITE_URL` が空文字の場合に、`http://localhost:8000/permalink.html?id=%s` になることを確認します。')
-    const variables = givenStepSync('PECOT_REPORT_SITE_URL が空文字の環境変数がある', () => ({ ...NX_ENV, PECOT_REPORT_SITE_URL: '' }))
-    const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
-    thenStepSync('tms のリンクを手元のサイトに向ける', () => {
-      expect(config?.links?.tms?.urlTemplate).toBe('http://localhost:8000/permalink.html?id=%s')
-    })
-  })
-
-  it('PECOT_REPORT_SITE_URL の末尾に / が含まれていないと、/ を補ってリンクを作成する', async () => {
-    await explains('テスト管理システムへのリンク（`tms`）を決める、`allureReporterConfig` のテストです。`PECOT_REPORT_SITE_URL` の末尾に `/` が含まれていない場合に、`/` を補った `…/pecot/permalink.html?id=%s` になることを確認します。')
-    const variables = givenStepSync('PECOT_REPORT_SITE_URL の末尾に / の無い環境変数がある', () => ({ ...NX_ENV, PECOT_REPORT_SITE_URL: 'https://example.github.io/pecot' }))
-    const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
-    thenStepSync('/ を補ったリンクを作成する', () => {
-      expect(config?.links?.tms?.urlTemplate).toBe('https://example.github.io/pecot/permalink.html?id=%s')
+    thenStepSync('設定に links が無い', () => {
+      expect(config).toBeDefined()
+      expect(config).not.toHaveProperty('links')
     })
   })
 })

@@ -15,21 +15,22 @@ const PROJECTS = [
   { directory: '.githooks', feature: 'hook の規則' },
 ] as const
 
-const requirementsSchema = z.array(z.object({
+const requirementSchema = z.object({
   id: z.string(),
   rule: z.string(),
   feature: z.string(),
   file: z.string(),
   line: z.number(),
-}).loose())
-type Requirement = z.infer<typeof requirementsSchema>[number]
+}).loose()
+const outputSchema = z.object({ requirements: z.array(requirementSchema) })
+type Requirement = z.infer<typeof requirementSchema>
 
 function parsed(world: RequirementsWorld): readonly Requirement[] {
   const command = world.command
   assert.ok(command, 'When の step が実行されていない')
   assert.equal(command.status, 0, `requirements が失敗した: ${command.stderr}`)
-  const list = requirementsSchema.parse(JSON.parse(command.stdout))
-  return list.toSorted((a, b) => a.id.localeCompare(b.id))
+  const { requirements } = outputSchema.parse(JSON.parse(command.stdout))
+  return requirements.toSorted((a, b) => a.id.localeCompare(b.id))
 }
 
 function stderr(world: RequirementsWorld): string {

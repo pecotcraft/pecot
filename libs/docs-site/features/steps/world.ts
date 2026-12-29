@@ -20,8 +20,6 @@ export interface CommandResult {
 export class RequirementsWorld extends World {
   // 一時のリポ（requirements の --root）か、Sphinx の作業のディレクトリ
   directory = ''
-  // tests/fixtures/ のリポジトリ（コマンドの --root）。シナリオの後に削除しない
-  repository = ''
   command: CommandResult | undefined
   // 要件の JSON を読む Sphinx の設定の値と、作成した HTML の置き場
   requirementsJson = ''
@@ -41,7 +39,7 @@ export class RequirementsWorld extends World {
   // 利用者がブラウザで開いたページごとの、表示の測定の結果
   measurements: readonly PageMeasurement[] = []
   // 利用者が操作した後のページに表示されている内容
-  pageContents: PageContents = { headings: [], parameters: [], about: [], tableLinks: [], listLinks: [], contentLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
+  pageContents: PageContents = { lead: '', descriptionRows: [], headings: [], parameters: [], about: [], tableLinks: [], listLinks: [], contentLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
   // 検索の結果のリンクの先（URL）
   searchResults: readonly string[] = []
   // テストレポートの一覧に表示されたテストの名前
@@ -126,6 +124,10 @@ export interface TableRegion {
 
 // 開いた 1 つのページに表示されている内容
 export interface PageContents {
+  // 題の直後の説明文の段落
+  readonly lead: string
+  // 「説明」の列のある一覧の行。その行のすべてのセルの文字と、「説明」のセルの文字
+  readonly descriptionRows: readonly { readonly cells: readonly string[], readonly description: string }[]
   readonly headings: readonly string[]
   readonly parameters: readonly string[]
   readonly about: readonly string[]
