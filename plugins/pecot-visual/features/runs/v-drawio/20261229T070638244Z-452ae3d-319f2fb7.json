@@ -3,9 +3,9 @@
   "feature": "plugins/pecot-visual/features/v-drawio.feature",
   "scenario": "処理の流れを書いた文書を図にするよう頼むと、文書の工程と分かれ道を描いた図を書き出し、表示用 HTML のパスを示す",
   "kind": "eval",
-  "result": "failed",
-  "commit": "3130f9bcdfef3dad1628a0023a2668399d075fbe",
-  "executed_at": "2026-12-29T05:09:57.205Z",
+  "result": "passed",
+  "commit": "452ae3d2257dbf3d320deb5da05f11c2c6771967",
+  "executed_at": "2026-12-29T07:06:38.244Z",
   "read_files": {
     "known": true,
     "files": [
@@ -263,11 +263,11 @@
       },
       {
         "path": "libs/text-rules/vitest.config.ts",
-        "blob": "0f28ed9ee018ac83ecc30e5808266bedcc9e30e4"
+        "blob": "a619fca664f607bc410a34c15b8b6195d3d6e944"
       },
       {
         "path": "nx.json",
-        "blob": "8ca2012d9b1a07129c7497c31b2ad241eb316905"
+        "blob": "30d225488618814c5832aba2e7294262b7111d5d"
       },
       {
         "path": "plugins/pecot-visual/.claude-plugin/plugin.json",
@@ -655,7 +655,7 @@
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/drawio/image-proxy.ts",
-        "blob": "b663e2bfaf8a8dce088b8d97fe7cc8eea5d35c13"
+        "blob": "de24de5e140f95c7275411f19656a3ded128ecc7"
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/drawio/pdf.ts",
@@ -663,7 +663,7 @@
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/drawio/screenshot.ts",
-        "blob": "62f4319f8d11295a516a639e0f1e04639bff40cc"
+        "blob": "3489373087571f9faad6d3192637cac249d756eb"
       },
       {
         "path": "plugins/pecot-visual/cli/src/infra/drawio/shape-index.ts",
@@ -903,11 +903,11 @@
       },
       {
         "path": "plugins/pecot-visual/cli/vitest.config.ts",
-        "blob": "dc38e4508d3d1d54a44a88ce91de360d7070caf9"
+        "blob": "54a55c6537dbc0fbaf382c7d8dd97f5f550b477d"
       },
       {
         "path": "plugins/pecot-visual/cli/vitest.e2e.config.ts",
-        "blob": "9c143456f6f3821eb078afccb0516fa7f3cf394c"
+        "blob": "6cba5115942bd8c84034739ceca7f570f2de2446"
       },
       {
         "path": "plugins/pecot-visual/features/cucumber.mjs",
@@ -1151,7 +1151,7 @@
       },
       {
         "path": "plugins/pecot-visual/features/v-drawio.feature",
-        "blob": "3e3b62d9d1276297389510a73b2a6b05cddd8b3e"
+        "blob": "848af11a586d8e9f2781da7fbe3bd5c771dd2361"
       },
       {
         "path": "plugins/pecot-visual/hooks/README.md",
@@ -1281,8 +1281,8 @@
   },
   "eval": {
     "runs": 3,
-    "pass_rate": 0.9333333333333332,
+    "pass_rate": 1,
     "threshold": 1,
-    "previous_pass_rate": 1
+    "previous_pass_rate": 0.9333333333333332
   }
 }
