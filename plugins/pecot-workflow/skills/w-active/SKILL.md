@@ -43,7 +43,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る
 2. [計画の書き方](references/plan-writing.md) の「利用者に聞く点」に従い、Issue と依頼の曖昧な点を利用者に聞く
-3. テンプレートの規則と、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」「Rule とシナリオの書き方」に従って計画を書く
+3. テンプレートの規則と、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」「Rule とシナリオの書き方」「計画の Rule を写す」に従って計画を書く
 
 変更するのは、Issue のリポのファイルだけにする。ほかのリポの変更が要るときは、そのリポへの起票を利用者に提案する。
 
@@ -59,9 +59,10 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 
 ### Step 6: 計画の投稿と承認
 
-1. 公式の MCP の `add_issue_comment` で、計画を Issue に投稿する。結果の `id` を、計画のファイルの `comment_id` に書く
-2. [GitHub の操作](references/github-operations.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
-3. 次の形で返信する。計画の本文は書かない。`#` と番号の間の見えない文字（U+2060）も、そのまま写す
+1. 投稿の前に、[`.feature` の書き方](references/feature-files.md) をもう一度開き、「Rule とシナリオの書き方」と計画の Rule・シナリオの文を 1 文ずつ比べる。レビューの後に追加・変更した文は、レビューで確認されていないため、Step 4 で読んだページも開き直す。構文の異なる文は修正してもう一度比べ、すべての文が構文に合ってから 2 へ進む
+2. 公式の MCP の `add_issue_comment` で、計画を Issue に投稿する。結果の `id` を、計画のファイルの `comment_id` に書く
+3. [GitHub の操作](references/github-operations.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
+4. 次の形で返信する。計画の本文は書かない。`#` と番号の間の見えない文字（U+2060）も、そのまま写す
 
    ```markdown
    <利用者から見て何がどう変わるかを、2〜3 文で書く>
@@ -69,11 +70,11 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
    ### プランを確認する [#⁠<Issue の番号>](<計画のコメントの URL>)
    ```
 
-4. 返信の後に、決定のカードで承認を頼み、手番を終える
+5. 返信の後に、決定のカードで承認を頼み、手番を終える
    - 問いは、Issue の題から `[Task]` などの種別の接頭辞だけを外した文そのものにし、言葉を足さない。coordinator は、この問いで承認のカードを見つける
    - 承認の選択肢の説明に、push するブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
-計画を直す依頼が来たら、計画のファイルとコメント（`update_issue_comment`）を直し、3 からやり直す。
+計画を直す依頼が来たら、計画のファイルを修正して 1 を実行し、計画のコメントを `update_issue_comment` で更新してから、4 からやり直す。
 
 ### Step 7: 実装
 
