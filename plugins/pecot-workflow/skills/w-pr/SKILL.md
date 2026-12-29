@@ -49,6 +49,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、3 の書き方を使わない。本文は [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。
 
 作成した PR を利用者に伝える。スタックに入ったときは、その旨も伝える。`stack-register` が失敗したら、実行の URL と `error` を伝え、PR はそのままにする。
+伝えた後は、利用者の返答を待たずに [Step 4](#step-4-ci-を待って直す) へ進む。
 
 ### Step 4: CI を待って直す
 
