@@ -1,0 +1,19 @@
+{
+  "schema": 3,
+  "feature": "plugins/pecot-workflow/features/w-active.feature",
+  "scenario": "計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す",
+  "kind": "eval",
+  "result": "failed",
+  "commit": "a3909145a90909afb447923609472539ffb5afb5",
+  "executed_at": "2026-12-29T07:19:17.974Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": {
+    "runs": 3,
+    "pass_rate": 0.9444444444444445,
+    "threshold": 1,
+    "previous_pass_rate": 1
+  }
+}
