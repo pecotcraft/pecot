@@ -612,7 +612,7 @@ entries:
       fields:
         event: '結果の種類です。成功なら `slide.dev.started`・`slide.dev.reused`・`slide.dev.stopped` のどれかです。失敗なら `slide.dev.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
         dir: 'Slidev のプロジェクトの絶対パスです。成功のときと `slide.dev.error` のときに入ります。'
-        url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。サーバは、セッションが終わると停止します。'
+        url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。ほかの端末からは、`http://<IPv4 アドレス>:<port>` で開きます。`localhost` のほかのホスト名で開くと、既定では 403 になります。サーバは、セッションが終わると停止します。'
         port: 'サーバが待ち受けるポートです。止めるときは、動いていたサーバがあったときだけ入ります。'
         reused: '起動中のサーバをそのまま返したかどうかです。起動したときと、起動中のサーバを使ったときに入ります。'
         pid: 'dev サーバのプロセス ID です。手で止めるときに使います。分かったときだけ入ります。'
@@ -666,7 +666,10 @@ entries:
         what: '`dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がテーマとプラグインのものと違えば書き直します。'
       - target: process
         kind: write
-        what: 'Slidev の dev サーバを、MCP サーバの子プロセスとして起動します。サーバは、止めるか MCP サーバが終わるまで、ローカルのポートで待ち受けます。'
+        what: 'Slidev の dev サーバを、MCP サーバの子プロセスとして起動します。サーバは、止めるか MCP サーバが終わるまで、すべてのネットワークインタフェースのポートで待ち受けます。'
+      - target: process
+        kind: write
+        what: 'この端末に到達できるほかの端末から、プレビューを開けるようにします。パスワードは要求しません。ほかの端末から、発表者用の画面と発表者ノートを開けます。編集の画面・HTTP・Slidev の MCP サーバ（`/__mcp`）からは、スライドのファイルも変更できます。'
       - target: process
         kind: destructive
         what: '`stop` が `true` のときと、張り直しで起動し直すときに、その Slidev のプロジェクトの起動中の dev サーバを止めます。'

@@ -285,6 +285,8 @@ export function slideDevTool(
         + 'The port can be set with port; if omitted, a running preview keeps its port, otherwise a free port from 3030 to 3034 is used. '
         + 'Calling again for the same Slidev project returns the running server as it is (reused: true). '
         + 'After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. '
+        + 'The server listens on all network interfaces: other devices that can reach this machine open the preview at http://<IPv4 address>:<port>; by default, host names other than localhost get 403. '
+        + 'There is no password: those devices can open the presenter view with the speaker notes, and can edit the slide files through the editor, HTTP, or the Slidev MCP server (/__mcp). '
         + 'Set stop: true to stop it. '
         + 'The server runs only while the MCP server process is alive; the preview ends with the session.',
       inputSchema: slideDevInput,
