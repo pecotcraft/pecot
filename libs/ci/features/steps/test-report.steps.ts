@@ -144,8 +144,8 @@ When(literal('`test-report.yml` が、開発版のテストレポートを作成
   this.run(program, arguments_, this.directory)
 })
 
-Then('終了コード 1 で終了する', function (this: CiWorld) {
-  assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
+Then('終了コード {int} で終了する', function (this: CiWorld, status: number) {
+  assert.equal(this.last.status, status, this.last.stdout + this.last.stderr)
 })
 
 Then('`a:test` の名前と commit だけが表示される', function (this: CiWorld) {

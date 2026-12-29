@@ -196,3 +196,21 @@ Feature: 外部インタフェース
         """
       Then 残りの 3 つのワークフローが起動される
       And Lambda の実行が、失敗で終了する
+
+  @req-ci-external-interface-006
+  Rule: MCP サーバの npm パッケージは、プラグインのすべてのツールを公開する
+
+    @system-integration
+    Scenario Outline: <plugin> の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
+      Given リリースの処理で作成した <plugin> の npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/<plugin>-mcp` を起動し、`tools/list` を呼び出す
+        """
+        node_modules/.bin/<plugin>-mcp
+        """
+      Then <plugin> のインタフェース定義書と同じ名前のツールが返る
+
+      Examples:
+        | plugin         |
+        | pecot-tools    |
+        | pecot-workflow |
+        | pecot-visual   |

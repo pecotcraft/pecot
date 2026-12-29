@@ -10,9 +10,10 @@ import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { literal, respondGit } from './world.ts'
-import { assetPath, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, createWorkspace, ghCalls, git, isRecord, keepLatestCommit, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
-import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
+import { assertNoSandboxRelease, assertNothingPublishedToSandbox, assertSandboxWorkflowStarted, createSandboxRelease, createSandboxTag, sandboxAssets, uploadSandboxAsset } from './sandbox-release.ts'
+import { runReleaseAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
 const INDENT = ' '.repeat(4)
 const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
@@ -38,7 +39,19 @@ function listedFiles(world: World): readonly string[] {
   return files
 }
 
+function releaseTag(world: World): string {
+  return `pecot-tools-v${pluginVersion(world, 'pecot-tools')}`
+}
+
+function filesOf(tarball: Buffer): readonly string[] {
+  return execFileSync('tar', ['-tz'], { input: tarball, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
+}
+
 function assertNothingPublished(world: World): void {
+  if (stateOf(world).isGithubReal) {
+    assertNothingPublishedToSandbox(world, releaseTag(world))
+    return
+  }
   const calls = ghCalls(world)
   assert.deepEqual(calls.filter(call => call.startsWith('release upload') || call.startsWith('workflow run')), [], calls.join('\n'))
 }
@@ -61,7 +74,7 @@ function createDistribution(world: CiWorld): void {
   }
   writeJson(pluginManifestPath(world, 'pecot-tools'), { name: 'pecot-tools', version: '1.2.3' })
   writeJson(path.join(state.repository, 'dist/package.json'), { name: '@pecot/tools-mcp', version: '1.2.3' })
-  respondGit(world, { '-C . remote get-url origin': [{ stdout: `https://github.com/${ORIGIN_SLUG}.git\n` }] })
+  respondGit(world, { '-C . remote get-url origin': [{ stdout: `https://github.com/${stateOf(world).originSlug}.git\n` }] })
 }
 
 function writeVersionPlan(world: World, plugins: readonly string[]): void {
@@ -81,47 +94,103 @@ function assertNotReleased(world: World, plugin: string): void {
 }
 
 Given(/^(pecot-tools|pecot-workflow|pecot-visual) の(?:版|バージョン)が、([\d.]+) になっている$/, function (this: World, plugin: Plugin, version: string) {
-  createRepository(this, [plugin], { [plugin]: version })
+  createPublishRepository(this, plugin, version)
 })
 
 Given(/^pecot-tools の版が ([\d.]+) で、HEAD にタグ `([^`]+)` がない$/, function (this: World, version: string, tag: string) {
-  createRepository(this, ['pecot-tools'], { 'pecot-tools': version })
+  createPublishRepository(this, 'pecot-tools', version)
   assert.equal(git(this, 'tag', '--list', tag).trim(), '')
 })
 
+Given(literal('`publish-npm.yml` の checkout が、main の最新の commit 1 件だけを取得している'), function (this: World) {
+  createPublishRepository(this, 'pecot-tools')
+  keepLatestCommit(this)
+  assert.throws(() => git(this, 'rev-parse', '--verify', 'HEAD^'))
+})
+
+// pnpm-lock.yaml にも追加し、リリースの処理の `pnpm install --frozen-lockfile` を正常終了させる
+Given(/^pecot-tools の依存に `([^`]+)` ([\d.]+) があり、`[^`]+` が `[^`]+` に依存している$/, async function (this: World, name: string, version: string) {
+  createWorkspace(this, 'pecot-tools')
+  const added = await runShell(this, `pnpm --filter @pecot/pecot-tools-cli add ${name}@${version} --lockfile-only`, stateOf(this).repository)
+  assert.equal(added.status, 0, added.output)
+  // npm パッケージに入れる依存の名前は、dist-manifest.mjs の一覧が決める
+  const manifest = path.join(stateOf(this).repository, 'plugins/pecot-tools/cli/bin/dist-manifest.mjs')
+  const source = readFileSync(manifest, 'utf8')
+  const extended = source.replace(/^const RUNTIME_DEPS = \[/m, start => `${start}'${name}', `)
+  assert.notEqual(extended, source)
+  writeFileSync(manifest, extended)
+  git(this, 'commit', '--quiet', '--all', '--message', `${name} の追加`)
+})
+
+Given('HEAD に、pecot-tools のリリースのタグと、そのタグの Release がある', function (this: World) {
+  tagHead(this, `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`)
+})
+
+Given(literal('pecot-tools のリリースの前の脆弱性の確認が、`audit-mcp-dist.sh` で正常終了している'), async function (this: World) {
+  await runReleaseAudit(this, 'pecot-tools')
+})
+
 Given('HEAD に pecot-tools のリリースのタグがない', function (this: World) {
-  createRepository(this, ['pecot-tools'])
+  createPublishRepository(this, 'pecot-tools')
   assert.equal(git(this, 'tag', '--points-at', 'HEAD').trim(), '')
 })
 
-Given(/^HEAD に、タグ `([^`]+)` と、そのタグの Release がある$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
+Given(/^HEAD に、タグ `([^`]+)` と、そのタグの Release がある$/, async function (this: World, tag: string) {
+  tagHead(this, tag)
+  if (stateOf(this).isGithubReal) await createSandboxRelease(this, tag)
 })
 
-Given(/^HEAD に、タグ `([^`]+)` があり、そのタグの Release がない$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
-  stateOf(this).isReleaseMissing = true
+Given(/^HEAD に、タグ `([^`]+)` があり、そのタグの Release がない$/, async function (this: World, tag: string) {
+  tagHead(this, tag)
+  await createSandboxTag(this, tag)
+  assertNoSandboxRelease(this, tag)
 })
 
 Given(/^HEAD に、タグ `([^`]+)` がある$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
+  tagHead(this, tag)
+})
+
+Given(/^HEAD に、タグ `([^`]+)` だけがある$/, function (this: World, tag: string) {
+  tagHead(this, tag)
+})
+
+Given(/^`plugins\/pecot-tools` に、git に追加していないファイル `([^`]+)` がある$/, function (this: World, name: string) {
+  const file = path.posix.join('plugins/pecot-tools', name)
+  const { repository, untrackedFiles } = stateOf(this)
+  writeFileSync(path.join(repository, file), '')
+  untrackedFiles.push(file)
+})
+
+Given(/^pecot-tools の build が、`([^`]+)` と `([^`]+)` を出力する$/, function (this: World, script: string, sourceMap: string) {
+  createPublishRepository(this, 'pecot-tools')
+  stateOf(this).buildOutputs = [script, sourceMap]
 })
 
 Given(/^`plugins\/pecot-tools` に、コミットしていない変更がある$/, function (this: World) {
   appendFileSync(path.join(stateOf(this).repository, CHANGED_FILE), '\nコミットしていない変更\n')
 })
 
-Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, function (this: World, name: string) {
+Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, async function (this: World, name: string) {
   const state = stateOf(this)
   state.attachedBefore = Buffer.from('前の実行で添付したファイル')
-  writeFileSync(assetPath(this, name), state.attachedBefore)
+  await createSandboxRelease(this, releaseTag(this))
+  uploadSandboxAsset(this, name, state.attachedBefore)
 })
 
-// リリースの前の確認は HEAD の親で、開発版の確認は HEAD で実行される
+const recordAudit = async function (this: CiWorld, plugin: Plugin, kind: string): Promise<void> {
+  await recordPassedAudit(this, plugin, auditedCommit(this, kind))
+}
 
-Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が正常終了している$`), async function (this: World, plugin: string, kind: string) {
-  const head = git(this, 'rev-parse', kind === '開発版' ? 'HEAD' : 'HEAD^').trim()
-  await recordPassedAudit(this, plugin, head)
+Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が正常終了している$`), recordAudit)
+Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が、正常終了している$`), recordAudit)
+
+Given(/^pecot-tools のリリースの前の脆弱性の確認が、zod の ([\d.]+) で正常終了している$/, async function (this: CiWorld, version: string) {
+  setLatestVersion(this, 'zod', version)
+  await recordPassedAudit(this, 'pecot-tools', auditedCommit(this, 'リリースの前'))
+})
+
+Given(/^確認の後に、npm の zod の最新のバージョンが ([\d.]+) になった$/, function (this: World, version: string) {
+  setLatestVersion(this, 'zod', version)
 })
 
 // npm に公開せず、確認の時点の記録の指紋を、今の npm のレジストリで解決した依存の指紋と異なる値に書き換える
@@ -134,18 +203,23 @@ Given('確認の後に、一緒にインストールされるパッケージの�
 })
 
 Given(/^main に、(pecot-tools|pecot-workflow|pecot-visual) の(?: |バージョンを patch で更新する )version plan がある$/, function (this: World, plugin: Plugin) {
-  if (stateOf(this).repository === '') createRepository(this, [plugin])
+  if (stateOf(this).repository === '') createPublishRepository(this, plugin)
   writeVersionPlan(this, [plugin])
 })
 
 Given('main に、pecot-tools と pecot-coordinator の version plan がある', function (this: World) {
-  createRepository(this, ['pecot-tools'])
+  createPublishRepository(this, 'pecot-tools')
   writeVersionPlan(this, ['pecot-tools', 'pecot-coordinator'])
 })
 
 Given(literal('GitHub に、タグ `pecot-tools-v1.2.3` の Release がある'), function (this: CiWorld) {
   createDistribution(this)
   assert.equal(stateOf(this).isReleaseMissing, false)
+})
+
+Given(literal('GitHub に、タグ `pecot-tools-v1.2.3` の Release がない'), function (this: CiWorld) {
+  createDistribution(this)
+  stateOf(this).isReleaseMissing = true
 })
 
 Given(literal('`npm pack` が、`pecot-tools-mcp-1.2.3.tgz` を作成する'), function (this: CiWorld) {
@@ -168,8 +242,9 @@ When(literal('`release.yml` が、pecot-tools の npm パッケージを Release
   this.runs.push({ status, stdout: output, stderr: '' })
 })
 
-When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: World, _plugin: string, commandLine: string) {
-  await runCommandLine(this, commandLine)
+When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: CiWorld, plugin: Plugin, commandLine: string) {
+  const { status, output } = await runPublish(this, plugin, commandLine)
+  this.runs.push({ status, stdout: output, stderr: '' })
 })
 
 When('開発者が、version plan のあるコミットで、`release.yml` を本番で実行する', async function (this: World, input: string) {
@@ -179,20 +254,30 @@ When('開発者が、version plan のあるコミットで、`release.yml` を�
 
 Then(/^Release に `([^`]+)` が添付される$/, function (this: World, name: string) {
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  if (stateOf(this).isGithubReal) {
+    const assets = sandboxAssets(this)
+    assert.deepEqual(assets.keys().toArray(), [name])
+    for (const asset of assets.values()) assert.ok(filesOf(asset).includes('package/package.json'))
+    return
+  }
   const upload = ghCalls(this).find(call => call.startsWith('release upload'))
   const [tag, file, ...options] = (upload ?? '').split(' ').slice(2)
   assert.equal(tag, `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`)
   assert.ok(file !== undefined && path.isAbsolute(file) && path.basename(file) === name, upload)
-  assert.deepEqual(options, ['--clobber', '-R', ORIGIN_SLUG])
-  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
+  assert.deepEqual(options, ['--clobber', '-R', stateOf(this).originSlug])
+  const files = filesOf(readFileSync(assetPath(this, name)))
   assert.ok(files.includes('package/package.json'), files.join('\n'))
 })
 
-Then(/^タグ `([^`]+)` を指定して、`publish-npm\.yml` が起動される$/, function (this: World, tag: string) {
+Then(/^タグ `([^`]+)` を指定して、`publish-npm\.yml` が起動される$/, async function (this: World, tag: string) {
+  if (stateOf(this).isGithubReal) {
+    await assertSandboxWorkflowStarted(this, tag)
+    return
+  }
   const calls = ghCalls(this)
   assert.deepEqual(calls.map(call => call.split(' ').slice(0, 2).join(' ')), ['release view', 'release upload', 'workflow run'], calls.join('\n'))
-  assert.equal(calls[0], `release view ${tag} -R ${ORIGIN_SLUG}`)
-  assert.equal(calls[2], `workflow run publish-npm.yml -f tag=${tag} --ref ${tag} -R ${ORIGIN_SLUG}`)
+  assert.equal(calls[0], `release view ${tag} -R ${stateOf(this).originSlug}`)
+  assert.equal(calls[2], `workflow run publish-npm.yml -f tag=${tag} --ref ${tag} -R ${stateOf(this).originSlug}`)
 })
 
 Then(/^終了コードが (\d+) になる$/, function (this: World, status: string) {
@@ -203,14 +288,39 @@ Then(/^Release に npm パッケージが添付されず、`publish-npm\.yml` �
   assertNothingPublished(this)
 })
 
+Then(literal('「OS か CPU を限定する依存は同梱できません」と `node_modules/fsevents` が表示される'), function (this: World) {
+  assert.ok(resultOf(this).output.includes('ERROR: OS か CPU を限定する依存は同梱できません:\nnode_modules/fsevents\n'), resultOf(this).output)
+})
+
 Then('「npm pack が tgz を作りませんでした」が表示される', function (this: World) {
   assert.match(resultOf(this).output, /^ERROR: npm pack が tgz を作りませんでした: \S+pecot-tools-mcp-1\.2\.3\.tgz$/m)
 })
 
+Then(/^「(HEAD に pecot-tools-v1\.2\.3 が無いため|監査した依存ツリーと配布ツリーが一致しません)」が表示される$/, function (this: World, message: string) {
+  assert.ok(resultOf(this).output.includes(message), resultOf(this).output)
+})
+
+Then(/^`(plugins\/[^`]+)` が表示される$/, function (this: World, file: string) {
+  assert.ok(resultOf(this).output.includes(`?? ${file}\n`), resultOf(this).output)
+})
+
+Then(/^npm パッケージの中身の一覧に、`([^`]+)` が表示され(る|ない)$/, function (this: World, file: string, ending: string) {
+  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(listedFiles(this).includes(file), ending === 'る', resultOf(this).output)
+})
+
+// release not found は、gh が標準エラーに出力する文
+function assertReleaseNotFound(world: World): void {
+  assert.match(resultOf(world).output, /ERROR: Release \S+ を確認できません: release not found/)
+}
+
 Then(/^終了コードが (\d+) になり、`gh release view` のエラーの出力が表示される$/, function (this: World, status: string) {
   assert.equal(resultOf(this).status, Number(status), resultOf(this).output)
-  // gh のテストダブルが標準エラーに出力する文
-  assert.match(resultOf(this).output, /ERROR: Release \S+ を確認できません: release not found/)
+  assertReleaseNotFound(this)
+})
+
+Then(literal('「Release pecot-tools-v1.2.3 を確認できません」と、`gh release view` のエラーの出力が表示される'), function (this: World) {
+  assertReleaseNotFound(this)
 })
 
 Then('npm パッケージのファイル名と、中身のファイルの一覧が表示される', function (this: World) {
@@ -223,8 +333,8 @@ Then('npm パッケージのファイル名と、中身のファイルの一覧�
 Then(/^`gh release upload` と `gh workflow run publish-npm\.yml` のコマンドが表示される$/, function (this: World) {
   const tag = `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`
   const { output } = resultOf(this)
-  assert.ok(output.includes(`    gh release upload ${tag} ${packageName(this)} --clobber -R ${ORIGIN_SLUG}\n`), output)
-  assert.ok(output.includes(`    gh workflow run publish-npm.yml -f tag=${tag} --ref ${tag} -R ${ORIGIN_SLUG}\n`), output)
+  assert.ok(output.includes(`    gh release upload ${tag} ${packageName(this)} --clobber -R ${stateOf(this).originSlug}\n`), output)
+  assert.ok(output.includes(`    gh workflow run publish-npm.yml -f tag=${tag} --ref ${tag} -R ${stateOf(this).originSlug}\n`), output)
 })
 
 Then(/^終了コードが (\d+) になり、変更したファイルのパスが表示される$/, function (this: World, status: string) {
@@ -235,10 +345,13 @@ Then(/^終了コードが (\d+) になり、変更したファイルのパスが
 Then(/^終了コードが (\d+) になり、Release の `([^`]+)` が置き換えられる$/, function (this: World, status: string, name: string) {
   assert.equal(resultOf(this).status, Number(status), resultOf(this).output)
   const { attachedBefore } = stateOf(this)
-  assert.ok(attachedBefore !== undefined && existsSync(assetPath(this, name)))
-  assert.notDeepEqual(readFileSync(assetPath(this, name)), attachedBefore)
-  const files = execFileSync('tar', ['-tzf', assetPath(this, name)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
-  assert.ok(files.includes('package/package.json'), files.join('\n'))
+  assert.ok(attachedBefore !== undefined)
+  const assets = sandboxAssets(this)
+  assert.deepEqual(assets.keys().toArray(), [name])
+  for (const asset of assets.values()) {
+    assert.notDeepEqual(asset, attachedBefore)
+    assert.ok(filesOf(asset).includes('package/package.json'))
+  }
 })
 
 Then(/^中身の一覧に、`cli\/src\/` のファイルと、拡張子が `\.map`・`\.pem` のファイルがない$/, function (this: World) {

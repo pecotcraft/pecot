@@ -1,0 +1,21 @@
+# リリースの処理のシステム統合テストが `gh workflow run` で起動する。npm には公開しない。
+# 入力の名前は、pecotcraft/pecot の publish-npm.yml と同じにする。
+name: publish-npm
+run-name: publish-npm ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: false
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

@@ -10,7 +10,7 @@ import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumb
 import { IdGenerator } from '@cucumber/messages'
 
 const SYSTEM_TAGS = new Set(['@system', '@system-integration'])
-const HASH_COMMAND = /^node libs\/scenario-runs\/bin\/system-pickles\.mjs hash (\S+)$/
+const HASH_COMMAND = 'node libs/scenario-runs/bin/system-pickles.mjs hash '
 const NO_PICKLES = '[]'
 
 const byCodeUnit = (a, b) => (a < b ? -1 : (a > b ? 1 : 0))
@@ -31,21 +31,21 @@ function comparable(pickle) {
 }
 
 /**
-.feature の本文から、target が実行する Scenario（@system か @system-integration で、@eval の無いもの）の pickle を返す
+.feature の本文から、target が実行する Scenario（@system か @system-integration で、@eval の無いもの）の pickle を返す。tag があれば、そのタグのあるものだけにする
 */
-export function systemPickles(source) {
+export function systemPickles(source, tag) {
   const newId = IdGenerator.uuid()
   const document = new Parser(new AstBuilder(newId), new GherkinClassicTokenMatcher()).parse(source)
   return compile(document, '', newId)
     .map(pickle => comparable(pickle))
-    .filter(pickle => pickle.tags.some(tag => SYSTEM_TAGS.has(tag)) && !pickle.tags.includes('@eval'))
+    .filter(pickle => pickle.tags.some(tag => SYSTEM_TAGS.has(tag)) && !pickle.tags.includes('@eval') && (tag === undefined || pickle.tags.includes(tag)))
 }
 
 // 読めない .feature は、本文そのものを比べる値にする。構文の誤りの修正を、変更として扱う
-function fingerprint(source) {
+function fingerprint(source, tag) {
   if (source === undefined) return NO_PICKLES
   try {
-    return JSON.stringify(systemPickles(source))
+    return JSON.stringify(systemPickles(source, tag))
   }
   catch {
     return JSON.stringify({ unparsed: source })
@@ -55,8 +55,8 @@ function fingerprint(source) {
 /**
 2 つの本文の間で、target が実行する Scenario が変わったか。undefined は、ファイルが無いことを表す
 */
-export function haveScenariosChanged(before, after) {
-  return fingerprint(before) !== fingerprint(after)
+export function haveScenariosChanged(before, after, tag) {
+  return fingerprint(before, tag) !== fingerprint(after, tag)
 }
 
 function featureFiles(directory) {
@@ -70,11 +70,11 @@ function featureFiles(directory) {
 /**
 ディレクトリの下の .feature の、target が実行する Scenario の pickle の SHA-256
 */
-export function hashOf(directory) {
+export function hashOf(directory, tag) {
   const hash = createHash('sha256')
   for (const file of featureFiles(directory)) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
-    const pickles = fingerprint(readFileSync(file, 'utf8'))
+    const pickles = fingerprint(readFileSync(file, 'utf8'), tag)
     if (pickles !== NO_PICKLES) hash.update(`${path.posix.relative(directory, file)}\n${pickles}\n`)
   }
   return hash.digest('hex')
@@ -100,26 +100,26 @@ export function repositoryRoot(cwd) {
 }
 
 // 名前が同じ Scenario（Scenario Outline の行）は、1 つにまとめて比べる
-function byName(source) {
+function byName(source, tag) {
   const found = new Map()
-  for (const pickle of systemPickles(source)) found.set(pickle.name, [...(found.get(pickle.name) ?? []), pickle])
+  for (const pickle of systemPickles(source, tag)) found.set(pickle.name, [...(found.get(pickle.name) ?? []), pickle])
   return found
 }
 
 /**
 2 つの本文の間で、中身が変わったか、新しく加わった Scenario の名前。読めない本文のときは undefined を返し、呼び出し側が全件の実行にする
 */
-export function changedScenarioNames(before, after) {
+export function changedScenarioNames(before, after, tag) {
   if (after === undefined) return []
   try {
-    const old = before === undefined ? new Map() : byName(before)
-    return [...byName(after)]
+    const old = before === undefined ? new Map() : byName(before, tag)
+    return [...byName(after, tag)]
       .filter(([name, pickles]) => JSON.stringify(old.get(name)) !== JSON.stringify(pickles))
       .map(([name]) => name)
       .toSorted(byCodeUnit)
   }
   catch {
-    return haveScenariosChanged(before, after) ? undefined : []
+    return haveScenariosChanged(before, after, tag) ? undefined : []
   }
 }
 
@@ -134,7 +134,7 @@ export function scenarioKey(feature, name) {
 base と head の間で変わった、target が実行する Scenario のキー。base は、nx affected と同じく head との merge-base にする。
 読めない .feature があるときは undefined を返す
 */
-export function changedScenarios(root, base, head, directory) {
+export function changedScenarios(root, base, head, { directory, tag }) {
   const from = git(root, ['merge-base', base, head]).trim()
   const files = git(root, ['diff', '--name-only', '--no-renames', '-z', from, head, '--', directory])
     .split('\0')
@@ -142,7 +142,7 @@ export function changedScenarios(root, base, head, directory) {
     .toSorted(byCodeUnit)
   const keys = []
   for (const file of files) {
-    const names = changedScenarioNames(show(root, from, file), show(root, head, file))
+    const names = changedScenarioNames(show(root, from, file), show(root, head, file), tag)
     if (names === undefined) return
     keys.push(...names.map(name => scenarioKey(file, name)))
   }
@@ -152,18 +152,18 @@ export function changedScenarios(root, base, head, directory) {
 /**
 ディレクトリの下の .feature の、target が実行する Scenario のキー
 */
-export function scenarioKeys(root, directory) {
+export function scenarioKeys(root, { directory, tag }) {
   return featureFiles(path.join(root, directory)).flatMap((file) => {
     const feature = path.relative(root, file).split(path.sep).join('/')
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
-    return Array.from(byName(readFileSync(file, 'utf8')).keys(), name => scenarioKey(feature, name))
+    return Array.from(byName(readFileSync(file, 'utf8'), tag).keys(), name => scenarioKey(feature, name))
   }).toSorted(byCodeUnit)
 }
 
 /**
-project.json の target が runtime の入力に書いた features のディレクトリを、<project>:<target> ごとに返す
+project.json の target が runtime の入力に書いた features のディレクトリとタグを、<project>:<target> ごとに返す
 */
-export function laneDirectories(root, targets) {
+export function laneFeatures(root, targets) {
   const lanes = new Map()
   const files = git(root, ['ls-files', '-z', '--', 'plugins/*/project.json', 'libs/*/project.json']).split('\0').filter(Boolean)
   for (const file of files) {
@@ -172,8 +172,8 @@ export function laneDirectories(root, targets) {
     const outside = Object.entries(project.targets ?? {}).filter(([target]) => targets.includes(target))
     for (const [target, config] of outside) {
       const commands = (config.inputs ?? []).map(input => input?.runtime).filter(runtime => typeof runtime === 'string')
-      const directory = commands.map(runtime => HASH_COMMAND.exec(runtime)?.[1]).find(found => found !== undefined)
-      if (directory !== undefined) lanes.set(`${project.name}:${target}`, directory)
+      const [directory, tag] = commands.find(runtime => runtime.startsWith(HASH_COMMAND))?.slice(HASH_COMMAND.length).split(' ') ?? []
+      if (directory !== undefined) lanes.set(`${project.name}:${target}`, { directory, tag })
     }
   }
   return lanes

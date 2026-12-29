@@ -36,22 +36,18 @@ Feature: 情報システム稼働環境
       And `refs/remotes/origin/pages-store` が削除される
 
   @req-ci-runtime-environment-002
-  Rule: MCP サーバの npm パッケージは、リポジトリのファイルを使用せずに、`npm install` だけで起動し、プラグインのすべてのツールを公開する
+  Rule: MCP サーバの npm パッケージは、リポジトリのファイルを使用せずに、`npm install` だけで起動する
 
     @system-integration
-    Scenario Outline: <plugin> の npm パッケージだけをインストールしたディレクトリで起動すると、インタフェース定義書のツールをすべて公開する
-      Given リリースの処理で作成した <plugin> の npm パッケージが、空のディレクトリに `npm install` でインストールされている
-      When クライアントが `node_modules/.bin/<plugin>-mcp` を起動し、`tools/list` を呼び出す
+    Scenario: `cli/dist` が存在しない状態で作成した npm パッケージをインストールすると、MCP サーバが起動する
+      Given pecot-tools に、MCP サーバの build の出力先 `cli/dist` が存在しない
+      And リリースの処理が、その状態から pecot-tools の npm パッケージを作成した
+      And その npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/pecot-tools-mcp` を起動し、`initialize` を呼び出す
         """
-        node_modules/.bin/<plugin>-mcp
+        node_modules/.bin/pecot-tools-mcp
         """
-      Then <plugin> のインタフェース定義書と同じ名前のツールが返る
-
-      Examples:
-        | plugin         |
-        | pecot-tools    |
-        | pecot-workflow |
-        | pecot-visual   |
+      Then `serverInfo` の `name` が `pecot-tools` の応答が返る
 
   @req-ci-runtime-environment-003
   Rule: MCP サーバの npm パッケージは、公開の時点で解決した依存のバージョンを、利用者の環境にインストールする
@@ -171,3 +167,19 @@ Feature: 情報システム稼働環境
         node_modules/.bin/pecot-visual-mcp
         """
       Then どのファイルの内容も、npm パッケージを作成した commit の `plugins/pecot-visual/skills/` のファイルと一致する
+
+  @req-ci-runtime-environment-009
+  Rule: MCP サーバのリリースの処理は、もし依存に OS か CPU を限定するパッケージがあるなら、npm パッケージを公開せずに、失敗として終了する
+
+    @system-integration
+    Scenario: macOS だけで動作する `fsevents` が依存に含まれると、`fsevents` を表示して失敗する
+      Given pecot-tools の依存に `chokidar` 3.6.0 があり、`chokidar` が `fsevents` に依存している
+      And HEAD に、pecot-tools のリリースのタグと、そのタグの Release がある
+      And pecot-tools のリリースの前の脆弱性の確認が、`audit-mcp-dist.sh` で正常終了している
+      When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh
+        """
+      Then 「OS か CPU を限定する依存は同梱できません」と `node_modules/fsevents` が表示される
+      And 終了コードが 1 になる
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
