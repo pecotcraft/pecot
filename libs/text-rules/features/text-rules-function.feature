@@ -10,7 +10,7 @@ Feature: 機能
         """
         pecot-text-lint docs/guide.md
         """
-      Then 標準出力が、`docs/guide.md:1:2 no-ai-hype-expressions` と理由の 1 行だけになる
+      Then 標準出力が、`docs/guide.md:1:1 no-ai-hype-expressions` と理由の 1 行だけになる
 
     @component-integration
     Scenario: 助詞「は」を 2 回含む文があると、preset-ja-technical-writing の `no-doubled-joshi` の違反を出力する
@@ -19,4 +19,4 @@ Feature: 機能
         """
         pecot-text-lint docs/guide.md
         """
-      Then 標準出力が、`docs/guide.md:1:8 no-doubled-joshi` と理由の 1 行だけになる
+      Then 標準出力が、`docs/guide.md:1:7 no-doubled-joshi` と理由の 1 行だけになる

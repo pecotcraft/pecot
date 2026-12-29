@@ -55,6 +55,10 @@ overrides:
   minimatch@>=11.0.6 <11.0.10: ^11.0.10
   # GHSA-7c32-79xj-j3jp ほかの修正版。skills が tar 8 系を宣言したら削除する（vercel-labs/skills#2965）。
   skills>tar: ^8.0.2
+peerDependencyRules:
+  allowedVersions:
+    # 1.0.0 は 16 未満だけを宣言するが、textlint を import しないので 16 系でも動く (#1736)。
+    '@cffnpwr/textlint-plugin-comments>textlint': ^16.2.4
 # build は未宣言だと ERR_PNPM_IGNORED_BUILDS で落ちるため、実行しないものを false にする。
 # skills は、配布物の挙動をプラグイン自身のスキルだけで決めるため拒否する。
 permissions:
