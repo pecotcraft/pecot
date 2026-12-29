@@ -386,7 +386,7 @@ Feature: 外部インタフェース
       And リポジトリに、プロジェクトの設定ファイルが作成されない
 
   @req-pecot-workflow-external-interface-006
-  Rule: ツールは、失敗すると、isError と失敗の種別の kind と、detail に失敗の理由を返す
+  Rule: ツールは、もし失敗したなら、isError と失敗の種別の kind と、detail に失敗の理由を返す
 
     @component-integration
     Scenario: アクティブなプロジェクトの設定ファイルの形式が不正だと、kind が config-invalid になり、理由を返す
@@ -398,8 +398,19 @@ Feature: 外部インタフェース
       Then isError が true で、kind が config-invalid になる
       And detail が `invalid config file: <設定ファイルの絶対パス>: owner: Field required; project: Field required` になる
 
+    @system-integration @github
+    Scenario: UTF-8 でない Markdown を指定すると、`pr_attachment_render` は、ワークフローのエラーの理由を detail に返す
+      Given リポジトリに、文字コードが Shift_JIS の `report.md` がある
+      When MCP のクライアントが、`pr_attachment_render` を、`files` に `report.md`、`destination` に `out` を指定して呼び出す
+        """
+        {"name": "pr_attachment_render", "arguments": {"files": ["report.md"], "destination": "out"}}
+        """
+      Then isError が true になる
+      And kind が `github-api` になる
+      And detail に、`report.md is not UTF-8` とワークフローの実行の URL が含まれる
+
   @req-pecot-workflow-external-interface-021
-  Rule: ツールは、次の操作が決まる失敗では、detail に、次の操作をツールの名前と入力の名前で記載する
+  Rule: ツールは、もし次の操作の決まる失敗が発生したなら、detail に、次の操作をツールの名前と入力の名前で記載する
 
     @component-integration
     Scenario: アクティブなプロジェクトが存在しないと、kind と、次に実行するツールの案内を返す
@@ -417,6 +428,30 @@ Feature: 外部インタフェース
         """
       And kind と detail が structuredContent の最上位にある
       And content の最初の text が detail と同じ 2 行になる
+
+    @system-integration @github
+    Scenario: 既定のブランチに `pecot-github-ops.yml` が無いと、`pr_attachment_render` は、`workflow_install` の呼び出しを案内する
+      Given GitHub のリポジトリの既定のブランチに、`pecot-github-ops.yml` が無い
+      And そのリポジトリの clone に、Markdown のファイル `report.md` がある
+      When MCP のクライアントが、`pr_attachment_render` を、`files` に `report.md`、`destination` に `out` を指定して呼び出す
+        """
+        {"name": "pr_attachment_render", "arguments": {"files": ["report.md"], "destination": "out"}}
+        """
+      Then isError が true になる
+      And kind が `repo-setting-missing` になる
+      And detail に、`workflow_install with name: "github-ops"` が含まれる
+
+    @system-integration @github
+    Scenario: `pecot-github-ops.yml` が `markdown-render` に対応していないと、`pr_attachment_render` は、`workflow_install` の呼び出しを案内する
+      Given GitHub のリポジトリの `pecot-github-ops.yml` が、`operation` の選択肢に `markdown-render` の無い古い内容になっている
+      And そのリポジトリの clone に、Markdown のファイル `report.md` がある
+      When MCP のクライアントが、`pr_attachment_render` を、`files` に `report.md`、`destination` に `out` を指定して呼び出す
+        """
+        {"name": "pr_attachment_render", "arguments": {"files": ["report.md"], "destination": "out"}}
+        """
+      Then isError が true になる
+      And kind が `repo-setting-missing` になる
+      And detail に、`workflow_install with name: "github-ops"` が含まれる
 
   @req-pecot-workflow-external-interface-022
   Rule: ツールは、変更の途中で失敗すると、失敗の結果に、失敗までに変更した内容の項目を含める

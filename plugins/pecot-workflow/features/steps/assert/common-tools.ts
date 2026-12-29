@@ -57,6 +57,11 @@ for (const sentence of CALLS) {
   })
 }
 
+// ワークフローの実行の完了を待つ
+When('MCP のクライアントが、`pr_attachment_render` を、`files` に `report.md`、`destination` に `out` を指定して呼び出す', { timeout: 25 * 60_000 }, async function (this: World, input: string) {
+  await callLines(this, input, 20 * 60_000)
+})
+
 When('MCP のクライアントがサーバに接続する', async function (this: World, input: string) {
   this.attach(input, 'text/plain')
   await connect(this)
@@ -175,6 +180,16 @@ Then(/^isError が true で、kind が ([a-z-]+) になる$/u, function (this: W
 
 Then('isError が true になる', function (this: World) {
   assert.equal(resultAt(this).isError, true)
+})
+
+Then(/^detail に、`([^`]+)` が含まれる$/u, function (this: World, part: string) {
+  const detail = String(resultAt(this).structuredContent['detail'])
+  assert.ok(detail.includes(part), detail)
+})
+
+Then(/^detail に、`([^`]+)` とワークフローの実行の URL が含まれる$/u, function (this: World, part: string) {
+  const detail = String(resultAt(this).structuredContent['detail'])
+  assert.ok(detail.includes(part) && /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+/u.test(detail), detail)
 })
 
 Then('どちらの detail も `invalid input: directory: ` で始まる', function (this: World) {

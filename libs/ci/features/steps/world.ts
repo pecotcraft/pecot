@@ -188,12 +188,16 @@ export function text(value: unknown): string {
   return value
 }
 
-// ワークフローの job の step を、名前で取り出す
-export function workflowStep(workflow: string, job: string, name: string): Record<string, unknown> {
+export function workflowJob(workflow: string, job: string): Record<string, unknown> {
   const source: unknown = parse(readFileSync(path.join(REPOSITORY, '.github/workflows', workflow), 'utf8'))
   const defined = record(record(source)['jobs'])
   const jobs = new Map(Object.entries(defined))
-  const steps = record(jobs.get(job))['steps']
+  return record(jobs.get(job))
+}
+
+// ワークフローの job の step を、名前で取り出す
+export function workflowStep(workflow: string, job: string, name: string): Record<string, unknown> {
+  const { steps } = workflowJob(workflow, job)
   if (!Array.isArray(steps)) throw new TypeError(`steps が無い: ${workflow} ${job}`)
   const names = steps.map(step => record(step)['name'])
   const index = names.indexOf(name)
