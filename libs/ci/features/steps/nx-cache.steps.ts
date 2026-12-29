@@ -1,7 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリとリポの中 */
 /* eslint-disable security/detect-object-injection -- キーはこのファイルの定数 */
 import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, readFileSync, statSync, symlinkSync, utimesSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, symlinkSync, utimesSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -75,6 +76,18 @@ function fakeAws(world: CiWorld, version: string): void {
   const bin = world.subdirectory(`aws-${version}`)
   writeExecutable(path.join(bin, 'aws'), `#!/bin/sh\necho "aws-cli/${version} Python/3.13.0 Linux/7.0.0 exe/x86_64"\n`)
   world.prependPath(bin)
+}
+
+// aws を持つディレクトリを、aws 以外へのシンボリックリンクだけを持つディレクトリに替えた PATH を返す
+function pathWithoutAws(world: CiWorld): string {
+  return (process.env['PATH'] ?? '').split(path.delimiter).map((directory, index) => {
+    if (directory === '' || !existsSync(path.join(directory, 'aws'))) return directory
+    const copied = world.subdirectory(`without-aws-${String(index)}`)
+    for (const name of readdirSync(directory)) {
+      if (name !== 'aws') symlinkSync(path.join(directory, name), path.join(copied, name))
+    }
+    return copied
+  }).join(path.delimiter)
 }
 
 interface Files {
@@ -219,6 +232,19 @@ Given('すべてのテストスイートが、前回の CI の実行で成功し
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
 })
 
+Given('すべてのテストスイートが、aws コマンドの無い環境で成功している', function (this: CiWorld) {
+  createWorkspace(this)
+  this.environment['PATH'] = pathWithoutAws(this)
+  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
+})
+
+Given('その後、環境に aws コマンドがインストールされている', function (this: CiWorld) {
+  Reflect.deleteProperty(this.environment, 'PATH')
+  // nx.json の入力は、出力の 1 語目を aws コマンドのバージョンとして読む
+  assert.match(execFileSync('aws', ['--version'], { encoding: 'utf8' }), /^aws-cli\/\d+(?:\.\d+)+ /u)
+})
+
 Given('テストスイートが、前回の CI の実行で成功している', function (this: CiWorld) {
   createDoubledWorkspace(this)
   runScript(this, 'libs/ci/bin/run-affected-tests.sh')
@@ -293,6 +319,16 @@ Then('テストスイートが、実行されずに前回の結果を使用す�
 Then('pecot-tools のテストスイートだけが実行され、ほかのテストスイートは前回の結果を使用する', function (this: CiWorld) {
   const lanes = expected(name => (name === 'lane-tools' ? 'success' : 'reused'))
   assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes }, this.last.stderr)
+})
+
+Then('pecot-tools のテストスイートだけが実行される', function (this: CiWorld) {
+  const executed = Object.entries(normalized(workspace(this).statuses)).filter(([, status]) => status !== 'reused')
+  assert.deepEqual({ status: this.last.status, executed }, { status: 0, executed: [['lane-tools', 'success']] }, this.last.stderr)
+})
+
+Then('ほかのテストスイートは、前回の結果を使用する', function (this: CiWorld) {
+  const others = Object.entries(normalized(workspace(this).statuses)).filter(([name]) => name !== 'lane-tools')
+  assert.deepEqual(others.map(([, status]) => status), others.map(() => 'reused'))
 })
 
 Then('すべてのテストスイートが実行される', function (this: CiWorld) {

@@ -1,7 +1,7 @@
 Feature: 性能
 
   @req-ci-performance-001
-  Rule: 入力を前回の成功した実行から変更していないテストスイートと lint は、実行せずに前回の結果を使用する
+  Rule: CI は、テストスイートか lint の入力が前回の成功した実行から変わっていない間、そのテストスイートか lint を実行せずに、前回の結果を使用する
 
     @system-integration
     Scenario: 空の commit を追加して push し直すと、すべてのテストスイートが前回の結果を使用する
@@ -42,6 +42,17 @@ Feature: 性能
         libs/ci/bin/run-affected-tests.sh
         """
       Then pecot-tools のテストスイートだけが実行され、ほかのテストスイートは前回の結果を使用する
+
+    @system-integration
+    Scenario: aws コマンドをインストールすると、aws コマンドのバージョンを入力に宣言した pecot-tools のテストスイートだけを実行する
+      Given すべてのテストスイートが、aws コマンドの無い環境で成功している
+      And その後、環境に aws コマンドがインストールされている
+      When CI が、テストスイートを実行する
+        """
+        libs/ci/bin/run-affected-tests.sh
+        """
+      Then pecot-tools のテストスイートだけが実行される
+      And ほかのテストスイートは、前回の結果を使用する
 
     @system-integration
     Scenario: 入力を変更せずに lint をもう一度実行すると、前回の結果を使用する
