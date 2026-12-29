@@ -135,6 +135,7 @@ export interface GitResponse {
   readonly stdout?: string
   readonly stderr?: string
   readonly status?: number
+  readonly archived?: { readonly directory: string, readonly paths: readonly string[] }
 }
 
 // git のテストダブルを PATH の先頭に置き、引数の行ごとの応答を追加する。同じ引数の行には、呼び出しの回数の順に応答する

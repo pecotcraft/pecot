@@ -141,29 +141,22 @@ def env(git_repo: Callable[..., Path], git, git_rev_parse, tmp_path: Path, ci_di
 
 def _parse(stdout: str, lint: str = "run") -> tuple[list[dict], str]:
     lines = stdout.splitlines()
-    assert len(lines) == 6
+    assert len(lines) == 4
     assert lines[0].startswith("lanes=") and lines[1].startswith("count=")
     assert lines[2].startswith("skipped=")
-    assert lines[3].startswith("shard_lanes=") and lines[4].startswith("shard_count=")
-    assert lines[5] == f"lint={lint}"
+    assert lines[3] == f"lint={lint}"
     return json.loads(lines[0][len("lanes=") :]), lines[1][len("count=") :]
 
 
 def _job(lane: str, scenarios: list[str] | None = None) -> dict[str, str]:
-    """分けないテストスイートの job。name は lane と同じで、shard は空になる。scenarios は、全件なら空文字になる。"""
+    """テストスイートの job。name は lane と同じになる。scenarios は、全件なら空文字になる。"""
     picked = "" if scenarios is None else json.dumps(scenarios, ensure_ascii=False)
     return {
         "lane": lane,
         "slug": lane.replace(":", "-"),
         "name": lane,
-        "shard": "",
         "scenarios": picked,
     }
-
-
-def _shard_lanes(stdout: str) -> tuple[list[dict], str]:
-    lines = stdout.splitlines()
-    return json.loads(lines[3][len("shard_lanes=") :]), lines[4][len("shard_count=") :]
 
 
 def _skipped(stdout: str) -> list[str]:
@@ -300,77 +293,16 @@ def test_slug_collision_fails_closed(env: _Env) -> None:
         assert r.stdout == ""
 
 
-def _report_lanes(tmp: Path, *entries: dict) -> str:
-    path = tmp / "report-lanes.json"
-    path.write_text(json.dumps(list(entries)), encoding="utf-8")
-    return str(path)
-
-
-@allure.title(
-    "shards が 3 のテストスイートは、3 つの job に分け、分けたテストスイートを shard_lanes に出力する"
-)
-def test_sharded_lane_becomes_one_job_per_shard(env: _Env) -> None:
-    """`report-lanes.json` の `shards` が 3 のテストスイートを含む場合のテストです。`lanes` にそのテストスイートの job が 3 つ並び、`name`・`shard`・`slug` に何番目かが入ることを確認します。分けないテストスイートは 1 つの job のままで、`shard_lanes` には分けたテストスイートだけが出力されることも確認します。"""
-    with given_step(
-        "nx のタスクに p:test と q:test-hooks があり、p:test の shards が 3 になっている"
-    ):
-        env.set_tasks("p:test", "q:test-hooks")
-        report_lanes = _report_lanes(
-            env.tmp,
-            {"project": "p", "target": "test", "results": "a", "shards": 3},
-            {"project": "q", "target": "test-hooks", "results": "b"},
-        )
-    with when_step("テストスイートの一覧を作る"):
-        r = env.run(PECOT_REPORT_LANES_FILE=report_lanes)
-    with then_step(
-        "p:test の job が 3 つと q:test-hooks の job が 1 つ並び、shard_lanes に p:test だけを出力する"
-    ):
-        assert r.returncode == 0, r.stderr
-        lanes, count = _parse(r.stdout)
-        assert lanes == [
-            {
-                "lane": "p:test",
-                "slug": f"p-test-{i}of3",
-                "name": f"p:test ({i}/3)",
-                "shard": f"{i}/3",
-                "scenarios": "",
-            }
-            for i in (1, 2, 3)
-        ] + [_job("q:test-hooks")]
-        assert count == "4"
-        assert _shard_lanes(r.stdout) == ([{"lane": "p:test", "slug": "p-test", "shards": 3}], "1")
-
-
-@allure.title(
-    "shards を持つテストスイートに変更が届いていないと、job と shard_lanes のどちらにも出力しない"
-)
-def test_sharded_lane_without_tasks_is_not_listed(env: _Env) -> None:
-    """`report-lanes.json` の `shards` を持つテストスイートが、nx のタスクに存在しない場合のテストです。`lanes` と `shard_lanes` のどちらにも、そのテストスイートが出力されないことを確認します。"""
-    with given_step("nx のタスクは q:test-hooks だけで、shards を持つ p:test は無い"):
-        env.set_tasks("q:test-hooks")
-        report_lanes = _report_lanes(
-            env.tmp, {"project": "p", "target": "test", "results": "a", "shards": 3}
-        )
-    with when_step("テストスイートの一覧を作る"):
-        r = env.run(PECOT_REPORT_LANES_FILE=report_lanes)
-    with then_step("lanes は q:test-hooks の 1 つで、shard_lanes は空になる"):
-        assert r.returncode == 0, r.stderr
-        assert _parse(r.stdout) == ([_job("q:test-hooks")], "1")
-        assert _shard_lanes(r.stdout) == ([], "0")
-
-
 @allure.title("テストスイートのタスクが存在しないと、空の lanes と count の 0 を出力する")
 def test_zero_lanes(env: _Env) -> None:
-    """タスクが、テストスイート以外（`install` と `build-cli`）だけの場合のテストです。標準出力の `lanes` と `shard_lanes` が空で、`count` と `shard_count` が 0 の 6 行になることを確認します。"""
+    """タスクが、テストスイート以外（`install` と `build-cli`）だけの場合のテストです。標準出力の `lanes` が空で、`count` が 0 の 4 行になることを確認します。"""
     with given_step("nx のタスクは、テストスイート以外の install と build-cli だけになる"):
         env.set_tasks("p:install", "p:build-cli")
     with when_step("テストスイートの一覧を作る"):
         r = env.run()
-    with then_step("lanes が空で count が 0 の 6 行を出力する"):
+    with then_step("lanes が空で count が 0 の 4 行を出力する"):
         assert r.returncode == 0, r.stderr
-        assert r.stdout == (
-            "lanes=[]\ncount=0\nskipped=[]\nshard_lanes=[]\nshard_count=0\nlint=run\n"
-        )
+        assert r.stdout == "lanes=[]\ncount=0\nskipped=[]\nlint=run\n"
 
 
 @allure.title("{mode}のモードでは、省いたテストスイートが無いので skipped に空の配列を出力する")

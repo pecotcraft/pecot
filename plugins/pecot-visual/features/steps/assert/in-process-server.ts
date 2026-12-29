@@ -12,7 +12,9 @@ import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { serveDefaultInProcess, serveInProcess, type InProcessServer } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { isSystem } from './system-doubles.js'
 import { parseInput, resultOf, useCaller } from './tool-call.js'
+import { CALL_TIMEOUT_MS, serverSetupOf, withServer } from './visual.js'
 
 const FIXTURE_DIAGRAM = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
 
@@ -76,6 +78,17 @@ export function useInProcess(world: AssertWorld): void {
   })
 }
 
+// build した MCP サーバを、呼び出しごとに起動する
+export function useBuiltServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): void {
+  const setup = serverSetupOf(world)
+  useCaller(world, async (name, input) => await withServer(
+    world,
+    async client => await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS }),
+    { ...setup?.environment, ...environment },
+    setup?.entry,
+  ))
+}
+
 export function placeDiagram(world: AssertWorld): void {
   mkdirSync(world.childCwd, { recursive: true })
   copyFileSync(FIXTURE_DIAGRAM, inWork(world, '/work/flow.drawio'))
@@ -87,11 +100,24 @@ Given('エージェントが pecot-visual の MCP サーバに接続している
 
 Given(/^`\/work\/flow\.drawio` に図が保存されている$/, function (this: AssertWorld) {
   placeDiagram(this)
-  useInProcess(this)
+  if (isSystem(this) || serverSetupOf(this) !== undefined) useBuiltServer(this)
+  else useInProcess(this)
+})
+
+Given(/^ディレクトリ `(\/work\/[^`]+)` がある$/, function (this: AssertWorld, directory: string) {
+  mkdirSync(inWork(this, directory), { recursive: true })
+})
+
+Then(/^`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
+  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
 })
 
 Then(/^`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
   assert.equal(existsSync(inWork(this, file)), false)
+})
+
+Then('結果はエラーにならない', function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)['content']))
 })
 
 Then('結果に `isError` が無い', function (this: AssertWorld) {

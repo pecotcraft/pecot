@@ -8,6 +8,7 @@ import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { doubledEnvironment } from './system-doubles.js'
 
 const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 
@@ -47,11 +48,29 @@ export function pluginEnvironment(world: AssertWorld, overrides: Readonly<Record
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && PASSED_ENVIRONMENT.has(name)) Object.assign(environment, { [name]: value })
   }
-  return { ...environment, ...overrides }
+  return { ...environment, ...doubledEnvironment(world), ...overrides }
 }
 
-export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}): Promise<T> {
-  const transport = makeTransport(pluginEnvironment(world, overrides), { cwd: world.childCwd })
+/**
+useBuiltServer が起動する MCP サーバの、起動するファイルと環境変数。entry を省略すると cli/dist のサーバにする
+*/
+export interface ServerSetup {
+  readonly entry?: string
+  readonly environment?: Readonly<Record<string, string>>
+}
+
+const setups = new WeakMap<AssertWorld, ServerSetup>()
+
+export function setupServer(world: AssertWorld, setup: ServerSetup): void {
+  setups.set(world, setup)
+}
+
+export function serverSetupOf(world: AssertWorld): ServerSetup | undefined {
+  return setups.get(world)
+}
+
+export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}, entry?: string): Promise<T> {
+  const transport = makeTransport(pluginEnvironment(world, overrides), { cwd: world.childCwd, ...(entry !== undefined && { entry }) })
   const stderr = drainStderr(transport.stderr)
   const client = new Client({ name: 'pecot-cuj', version: '0.0.0' })
   try {

@@ -39,10 +39,6 @@ Then(/^`(\/work\/[^`]+\.pptx)` が作成され、結果の `output` がそのパ
   assert.deepEqual({ output: structuredOf(this)['output'], isCreated: existsSync(expected) }, { output: expected, isCreated: true })
 })
 
-Then(/^`(\/work\/[^`]+\.pptx)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
-})
-
 Then(/^結果の `cache` で、(?:再利用したスライドの数 )?`hits` が (\d+)、(?:変換したスライドの数 )?`misses` が (\d+) になる$/, function (this: AssertWorld, hits: number, misses: number) {
   assert.deepEqual(cacheOf(this), { hits, misses })
 })
@@ -52,13 +48,25 @@ Then(/^結果はエラーにならず、`(\/work\/[^`]+)` にすべてのスラ�
   assert.deepEqual({ isError, slides: isError ? 0 : await slideCountOf(inWork(this, file)) }, { isError: false, slides: 3 })
 })
 
-Then('結果の `errors` は 1 件で、スライドの番号・要素のセレクタ・失敗の理由が記載される', function (this: AssertWorld) {
-  const errors = recordsOf(structuredOf(this)['errors']).map(error => ({
+function assertHiddenElement(world: AssertWorld, slideNumber: number): void {
+  const errors = recordsOf(structuredOf(world)['errors']).map(error => ({
     slideNumber: error['slideNumber'],
     selector: error['selector'],
     hasReason: String(error['message']).includes('element is not visible'),
   }))
-  assert.deepEqual(errors, [{ slideNumber: 2, selector: '.point-number', hasReason: true }])
+  assert.deepEqual(errors, [{ slideNumber, selector: '.point-number', hasReason: true }])
+}
+
+Then('結果の `errors` は 1 件で、スライドの番号・要素のセレクタ・失敗の理由が記載される', function (this: AssertWorld) {
+  assertHiddenElement(this, 2)
+})
+
+Then('結果の `errors` が 1 件になる', function (this: AssertWorld) {
+  assert.equal(recordsOf(structuredOf(this)['errors']).length, 1, JSON.stringify(structuredOf(this)['errors']))
+})
+
+Then(/^その 1 件に、スライドの番号 (\d+)・要素のセレクタ・失敗の理由が記載される$/, function (this: AssertWorld, slideNumber: number) {
+  assertHiddenElement(this, slideNumber)
 })
 
 Then(/^結果の `warnings` は 1 件で、(\d+) 枚の要素を確認していないことが記載される$/, function (this: AssertWorld, count: number) {

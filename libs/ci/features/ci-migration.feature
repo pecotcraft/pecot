@@ -120,6 +120,18 @@ Feature: 移行
       And 添付された npm パッケージに、ビルドした MCP サーバと workflow-core が含まれる
       And タグ `pecot-workflow-v1.2.3` を指定して、`publish-npm.yml` が起動される
 
+    @system
+    Scenario: HEAD に pecot-visual-v1.2.3 のタグがあると、pecot-visual の npm パッケージを Release に添付し、publish-npm.yml を起動する
+      Given pecot-visual のバージョンが、1.2.3 になっている
+      And HEAD に、タグ `pecot-visual-v1.2.3` と、そのタグの Release がある
+      And pecot-visual のリリースの前の脆弱性の確認が、正常終了している
+      When `release.yml` が `bash plugins/pecot-visual/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-visual/cli/bin/publish-mcp-dist.sh
+        """
+      Then Release に `pecot-visual-mcp-1.2.3.tgz` が添付される
+      And タグ `pecot-visual-v1.2.3` を指定して、`publish-npm.yml` が起動される
+
   @req-ci-migration-002
   Rule: リリースの処理は、git にコミットしていない変更を含む npm パッケージを公開しない
 
@@ -158,6 +170,19 @@ Feature: 移行
         bash plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh
         """
       Then 終了コードが 1 になり、変更したファイルのパスが表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
+    Scenario: pecot-visual が同梱する libs/text-rules にコミットしていない変更があると、ファイルのパスを表示して失敗する
+      Given pecot-visual のバージョンが、1.2.3 になっている
+      And HEAD に、タグ `pecot-visual-v1.2.3` がある
+      And `libs/text-rules/src/rules.ts` に、コミットしていない変更がある
+      When `release.yml` が `bash plugins/pecot-visual/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-visual/cli/bin/publish-mcp-dist.sh
+        """
+      Then 終了コード 1 で終了する
+      And `libs/text-rules/src/rules.ts` が表示される
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
   @req-ci-migration-003

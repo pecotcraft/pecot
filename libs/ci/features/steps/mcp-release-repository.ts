@@ -189,7 +189,15 @@ const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
       'libs/text-rules/dist',
     ],
     build: 'pnpm exec nx run-many -t build-cli build-slidev -p pecot-visual',
-    published: [],
+    published: [
+      ...['cli/src/dev-install-lib.sh', 'cli/src/self-exec.mjs', 'assets', 'skills'].map(file => `plugins/pecot-visual/${file}`),
+      ...['package.json', 'project.json', 'src/rules.ts'].map(file => `libs/text-rules/${file}`),
+      // 脆弱性の確認が、確認の要否と、実行時にインストールするパッケージを決めるために読むファイル
+      'nx.json',
+      'pnpm-workspace.yaml',
+      'libs/ci/src/audit-canary',
+      'libs/ci/src/audit-exceptions.json',
+    ],
     installFrom: 'plugins/pecot-visual/cli',
   },
 }))
@@ -226,7 +234,7 @@ case "$*" in
     *"@pecot/slidev-assets-dev run build"*)
         for built in "$BUILT_ESLINT_DIR"/*/dist; do
             name="$(basename "$(dirname "$built")")"
-            target="$(git rev-parse --show-toplevel)/${SLIDEV_ESLINT}/$name"
+            target="../../${SLIDEV_ESLINT}/$name"
             [ -d "$target" ] && cp -a "$built" "$target/dist"
         done
         ;;
@@ -247,6 +255,14 @@ case "$*" in
         fi
         mkdir -p cli/dist
         echo '// pecot-workflow build' > cli/dist/main.js
+        ;;
+    *"@pecot/text-rules-src run build"*)
+        mkdir -p libs/text-rules/dist
+        echo '// text-rules build' > libs/text-rules/dist/index.js
+        ;;
+    *"@pecot/pecotv-cli run build"*)
+        mkdir -p cli/dist
+        echo '// pecot-visual build' > cli/dist/main.js
         ;;
 esac
 exit 0
@@ -296,6 +312,10 @@ function respondPublishGit(world: CiWorld, plugin: Plugin): void {
   }))
 }
 
+export function isSystem(world: World): boolean {
+  return systemWorlds.has(world)
+}
+
 export function tagHead(world: World, tag: string): void {
   if (systemWorlds.has(world)) stateOf(world).headTags.push(tag)
   else git(world, 'tag', tag, 'HEAD')
@@ -336,6 +356,9 @@ function reduceProjects(repository: string, files: readonly string[], plugins: r
   writeJson(path.join(repository, 'package.json'), { name: 'release-scenario', version: '0.0.0', private: true })
 }
 
+// @system の Scenario のリポジトリに写さないディレクトリ
+const UNPUBLISHED = new Set(['node_modules', 'dist'])
+
 // npm パッケージの作成のスクリプトが読むファイル。build の結果は、pnpm のテストダブルが作成する
 function createPublishSources(world: World, plugin: Plugin, version: string | undefined): void {
   const state = stateOf(world)
@@ -343,9 +366,10 @@ function createPublishSources(world: World, plugin: Plugin, version: string | un
   state.packMode = 'create'
   const files = ['.claude-plugin', 'package.json', 'cli/package.json', 'cli/bin', 'cli/docs', 'cli/src/pnpm-lib.sh'].map(file => `plugins/${plugin}/${file}`)
   for (const file of [...files, ...sourceOf(plugin).published, 'libs/ci/bin', 'libs/ci/src/mcp-publish-common.sh', 'libs/ci/src/self-exec.mjs', 'LICENSE']) {
-    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true, verbatimSymlinks: true })
+    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true, verbatimSymlinks: true, filter: source => !UNPUBLISHED.has(path.basename(source)) })
   }
   if (version !== undefined) setPluginVersion(world, plugin, version)
+  linkModules(state.repository)
 }
 
 // 作業ツリーのファイルのうち、git が無視しないものを、一時ディレクトリに写す
@@ -393,7 +417,7 @@ export function createRepository(world: World, plugins: readonly Plugin[], versi
   linkModules(state.repository)
 }
 
-// nx と、pnpm-workspace.yaml を読む yaml の解決元。コミットの後に置く
+// nx と、pnpm-workspace.yaml を読む yaml の解決元。git のコミットに含めないように、コミットの後に置く
 function linkModules(repository: string): void {
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(repository, 'node_modules'))
 }

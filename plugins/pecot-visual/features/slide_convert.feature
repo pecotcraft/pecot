@@ -43,8 +43,39 @@ Feature: slide_convert
         """
       Then PPTX に、本文と見出しの両方のフォントが埋め込まれる
 
+    @system
+    Scenario: 2 枚のスライドデッキを変換すると、slides.md と同じ順の 2 枚の PPTX を作成する
+      Given Slidev のプロジェクト `/work/talk` の `slides.md` に、見出しが `売上の概要` と `今後の予定` の 2 枚のスライドがこの順にある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then `/work/talk.pptx` のスライドが 2 枚になる
+      And PPTX の見出しの文字が `売上の概要`、`今後の予定` の順に並ぶ
+
   @req-slide_convert-001
-  Rule: slide_convert は、data-pptx-animation で指定したアニメーションを PPTX に設定し、ほかのスライドは CSS アニメーションを無効にして変換する
+  Rule: slide_convert は、data-pptx-animation で指定したアニメーションを PPTX に設定する
+
+    @system-integration
+    Scenario: data-pptx-animation を指定した要素があると、指定したアニメーションを PPTX に設定する
+      Given Slidev のプロジェクト `/work/talk` に、3 つの要素へ `data-pptx-animation` の `fade-in`・`zoom-in`・`fly-in` を 1 つずつ指定したスライドがある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される
+
+    @system
+    Scenario: 1 枚目の要素に fly-in を指定すると、PPTX の 1 枚目にアニメーションを設定する
+      Given Slidev のプロジェクト `/work/talk` の 1 枚目に、`data-pptx-animation="fly-in"` を指定した要素がある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の 1 枚目に、`fly-in` のアニメーションが設定される
+
+  @req-slide_convert-012
+  Rule: slide_convert は、data-pptx-animation を指定していないスライドを、CSS アニメーションを無効にして変換する
 
     @system-integration
     Scenario: アニメーションの除去は、section スライドの見た目を変えない
@@ -55,14 +86,15 @@ Feature: slide_convert
         """
       Then アニメーションを除去した section スライドと、アニメーションを持たない section スライドを描画した PNG が、画素で一致する
 
-    @system-integration
-    Scenario: data-pptx-animation を指定した要素があると、指定したアニメーションを PPTX に設定する
-      Given Slidev のプロジェクト `/work/talk` に、3 つの要素へ `data-pptx-animation` の `fade-in`・`zoom-in`・`fly-in` を 1 つずつ指定したスライドがある
+    @system
+    Scenario: 2 枚目に CSS アニメーションだけがあると、PPTX の 2 枚目にアニメーションを設定しない
+      Given Slidev のプロジェクト `/work/talk` の 2 枚目に、CSS アニメーションのある要素がある
+      And `/work/talk` の 2 枚目に、`data-pptx-animation` の指定が無い
       When エージェントが `slide_convert` を次の入力で呼び出す
         """
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
         """
-      Then PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される
+      Then PPTX の 2 枚目に、アニメーションが設定されない
 
   @req-slide_convert-003
   Rule: slide_convert は、スライドの切り替え効果に、指定した種類・時間・単位を設定し、指定を省略するとフェードを 500 ミリ秒で設定する
@@ -111,6 +143,17 @@ Feature: slide_convert
       Then 結果の `cache` で、再利用したスライドの数 `hits` が 2、変換したスライドの数 `misses` が 1 になる
       And PPTX の内容は前回の結果を再利用せずに変換した PPTX と一致する
 
+    @system
+    Scenario: 3 枚のうち 1 枚のスライドを変更すると、2 枚のスライドの変換の結果を再利用する
+      Given 3 枚のスライドがある Slidev のプロジェクト `/work/talk` を、エージェントが `slide_convert` で 1 回変換した
+      And 利用者が 3 枚目の本文を変更した
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then 結果の `cache` で、`hits` が 2、`misses` が 1 になる
+      And PPTX の 3 枚目が変更後の本文になる
+
   @req-slide_convert-011
   Rule: slide_convert は、前回の変換の後にスライドの本文・画像・テーマ・index.html が変更されると、変更を PPTX に反映する
 
@@ -145,8 +188,19 @@ Feature: slide_convert
         """
       Then PPTX の見出しの文字の色が青になる
 
+    @system
+    Scenario: public/chart.png の画像を置き換えると、PPTX の画像も変更する
+      Given Slidev のプロジェクト `/work/talk` の 3 枚のうち、2 枚目だけが `public/chart.png` を表示している
+      And エージェントが `slide_convert` で `/work/talk` を 1 回変換した
+      And 利用者が `public/chart.png` を別の画像に置き換えた
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の 2 枚目の画像が置き換えた後の画像になる
+
   @req-slide_convert-006
-  Rule: slide_convert は、cache に false を指定すると、前回の変換の結果を再利用せずに、すべてのスライドを変換する
+  Rule: slide_convert は、cache に false を指定されると、前回の変換の結果を再利用せずに、すべてのスライドを変換する
 
     @system-integration
     Scenario: スライドを追加してから cache に false を指定すると、総数を表示するほかのスライドも変換し直す
@@ -158,6 +212,15 @@ Feature: slide_convert
         """
       Then PPTX の 1 枚目に表示される総数は 4 になる
       And 結果の `cache` で、`hits` が 0、`misses` が 4 になる
+
+    @system
+    Scenario: 変更していない 3 枚のスライドデッキで cache に false を指定すると、3 枚とも変換し直す
+      Given 3 枚のスライドがある Slidev のプロジェクト `/work/talk` を、エージェントが `slide_convert` で 1 回変換した
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx", "cache": false}
+        """
+      Then 結果の `cache` で、`hits` が 0、`misses` が 3 になる
 
   @req-slide_convert-007
   Rule: slide_convert は、PPTX を作成できると、変換に失敗した要素・確認を省略した要素・保存の失敗を、成功の結果に含める
@@ -190,6 +253,18 @@ Feature: slide_convert
         """
       Then 結果はエラーにならず、`/work/talk.pptx` が作成される
       And 結果の `warnings` に、保存に失敗したことが記載される
+
+    @system
+    Scenario: 1 枚目の要素を画像に変換できないと、PPTX を作成し、1 枚目の要素と理由を返す
+      Given Slidev のプロジェクト `/work/talk` の 1 枚目に、画像への変換に失敗する要素が 1 つある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then 結果はエラーにならない
+      And `/work/talk.pptx` が作成される
+      And 結果の `errors` が 1 件になる
+      And その 1 件に、スライドの番号 1・要素のセレクタ・失敗の理由が記載される
 
   @req-slide_convert-008
   Rule: slide_convert は、必要なソフトウェア・Slidev のプロジェクト・出力先に問題があると、PPTX を作成せずに、問題ごとの対処の方法をエラーで返す
@@ -268,6 +343,17 @@ Feature: slide_convert
         """
       Then PPTX の 1 枚目のノートは `[click] **内訳**を説明する` になる
 
+    @system
+    Scenario: 2 枚のうち 1 枚のスライドに発表者ノートを記載すると、PPTX の 1 枚のスライドだけにノートを設定する
+      Given Slidev のプロジェクト `/work/talk` に、2 枚のスライドがある
+      And 2 枚目のスライドだけに、`前年と比較する` の発表者ノートを記載している
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の 1 枚目のノートが空になる
+      And PPTX の 2 枚目のノートが `前年と比較する` になる
+
   @req-slide_convert-010
   Rule: slide_convert は、Slidev のプロジェクトの index.html と dist を変更しない
 
@@ -295,3 +381,13 @@ Feature: slide_convert
       Then 結果の `isError` が `true`、`kind` が `slidev-build-failed` になる
       And `/work/talk/index.html` の内容が呼び出しの前と同じになる
       And `/work/talk/dist` のファイルが `keep.txt` だけになる
+
+    @system
+    Scenario: dist に以前のビルドの index.html があると、変更せずに PPTX を作成する
+      Given Slidev のプロジェクト `/work/talk` の `dist` に、利用者が以前にビルドした `index.html` がある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then `/work/talk.pptx` が作成される
+      And `/work/talk/dist` のファイルは、呼び出しの前と同じ内容になる

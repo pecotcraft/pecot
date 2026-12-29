@@ -51,7 +51,7 @@ Given(/^`\/work\/talk` に、利用者の作成したページとレイアウト
   writeFileSync(projectFile(this, 'layouts', 'sales-summary.vue'), USER_LAYOUT)
 })
 
-Given(/^その後に、`\/work\/talk\/package\.json` のテーマのタグを `(v[^`]+)` に変更している$/, function (this: AssertWorld, tag: string) {
+Given(/^(?:その後に、|利用者が )`\/work\/talk\/package\.json` のテーマのタグを `(v[^`]+)` に変更し(?:ている|た)$/, function (this: AssertWorld, tag: string) {
   edit(projectFile(this, 'package.json'), text => text.replace('#v1.0.0', () => `#${tag}`))
 })
 

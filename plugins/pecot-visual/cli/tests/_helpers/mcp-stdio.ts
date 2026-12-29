@@ -39,6 +39,8 @@ export interface LaunchOptions {
 
 overrides は子プロセスの環境変数に上書きで載せる。chromium の取得状況のように
 サーバ側の環境でしか作れない条件を組むための口。
+
+@public features/ の step 定義が読む
 */
 export function makeTransport(
   overrides: Readonly<Record<string, string>> = {},
@@ -58,6 +60,8 @@ export function makeTransport(
 
 pipe した stderr を誰も読まないとパイプバッファが埋まった時点で子が write で block する。
 読み捨てずに保持し、失敗時の assert メッセージに載せて切り分け材料にする。
+
+@public features/ の step 定義が読む
 */
 export function drainStderr(stream: Stream | null): () => string {
   const chunks: string[] = []
