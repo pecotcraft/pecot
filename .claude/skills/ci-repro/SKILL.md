@@ -34,8 +34,6 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
   NX_SKIP_NX_CACHE=true pnpm exec nx run <project>:<target>
   ```
 
-  - job 名の末尾に `(2/3)` のような番号があるテストスイートは、CI が複数の job に分けて実行している。同じ部分だけを実行するには、先頭に `PECOT_TEST_SHARD=2/3` を足す
-
 - 変更が届いたテストスイートすべて
 
   ```bash

@@ -111,8 +111,6 @@ jobs:
       test_count: ${{ steps.split.outputs.test_count }}
       system_lanes: ${{ steps.split.outputs.system_lanes }}
       system_count: ${{ steps.split.outputs.system_count }}
-      shard_lanes: ${{ steps.list.outputs.shard_lanes }}
-      shard_count: ${{ steps.list.outputs.shard_count }}
       lint: ${{ steps.list.outputs.lint }}
       base: ${{ steps.shas.outputs.base }}
       head: ${{ steps.shas.outputs.head }}
@@ -292,8 +290,6 @@ jobs:
       CHECKS_LANE: ${{ matrix.lane }}
       CHECKS_NAME: ${{ matrix.name }}
       CHECKS_SLUG: ${{ matrix.slug }}
-      # 分けて実行するテストスイートの、何番目の job か（<i>/<n>）。分けないテストスイートでは空。
-      PECOT_TEST_SHARD: ${{ matrix.shard }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
       # Chromium を使うテストは、pecot-visual と docs-site:test-features にある。別のテストスイートに足すときは、この条件も直す。
       # test-report.yml の tests の job も同じ式を持つ（test_report_workflow.py が比べる）。
@@ -303,7 +299,6 @@ jobs:
         CHECKS_LANE
         CHECKS_NAME
         CHECKS_SLUG
-        PECOT_TEST_SHARD
         PECOT_CI_NX_CACHE
         PECOT_CI_BROWSER
     strategy:
@@ -441,8 +436,7 @@ jobs:
         with:
           name: allure-results-${{ matrix.slug }}
           path: ${{ runner.temp }}/ci-results/
-          # 分けた job の結果は、shard-results の job がまとめるまでの間だけ残す。
-          retention-days: ${{ matrix.shard != '' && 1 || 30 }}
+          retention-days: 30
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
@@ -664,45 +658,6 @@ jobs:
       - *stage-results
       - *upload-results
 
-  # 分けて実行したテストスイートの結果を、テストスイートごとに 1 つの artifact にまとめる。開発版のテストレポートは、テストスイートごとに 1 つの artifact を読む。
-  # まとめられなくても、開発版のレポートがそのテストスイートを main で実行し直すだけなので、ci-result は結果を確かめない。
-  shard-results:
-    needs: [lanes, tests]
-    if: >-
-      needs.lanes.outputs.shard_count != '0' && needs.tests.result == 'success'
-      && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group')
-    name: shard-results (${{ matrix.lane }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.lanes.outputs.shard_lanes) }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: libs/ci/bin
-          persist-credentials: false
-
-      # tests の job は、結果を上げられなくても success になる。欠けた結果をテストスイートの全部の結果としてまとめない。
-      - name: Check shard results
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SLUG: ${{ matrix.slug }}
-          SHARDS: ${{ matrix.shards }}
-        run: libs/ci/bin/check-shard-results.sh "$SLUG" "$SHARDS" >> "$GITHUB_OUTPUT"
-
-      - name: Merge results
-        if: steps.check.outputs.complete == 'true'
-        uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: allure-results-${{ matrix.slug }}
-          pattern: allure-results-${{ matrix.slug }}-[0-9]*of[0-9]*
-          retention-days: 30
-          include-hidden-files: true
-
   version-plan:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -735,7 +690,7 @@ jobs:
         run: libs/ci/bin/check-version-plan.sh
 
   ci-result:
-    needs: [checks, lanes, tests, system-tests, shard-results]
+    needs: [checks, lanes, tests, system-tests]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -45,7 +45,6 @@ _CI_ENV = (
     "CHECKS_NAME",
     "CHECKS_SLUG",
     "CHECKS_PART",
-    "PECOT_TEST_SHARD",
     "PECOT_NX_LINT_GROUP",
     "PECOT_CI_BROWSER",
 )

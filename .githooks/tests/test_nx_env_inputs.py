@@ -111,9 +111,12 @@ _EXEMPT: dict[str, str] = {
     "NODE_EXTRA_CA_CERTS": (
         "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く子プロセスのテストダブルの中にある"
     ),
-    "PECOT_RELEASE_TEST_NPM_CACHE": (
-        "テストが外してから設定する。テストスイートの外の値は読まれない"
+    "CHROMIUM_DOUBLE": (
+        "pecot-visual の features/ の Chromium のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
     ),
+    "CHROMIUM_DOUBLE_PROJECT": "CHROMIUM_DOUBLE と同じ",
+    "NPM_DOUBLE": "pecot-visual の features/ の npm のテストダブルが読む。CHROMIUM_DOUBLE と同じ扱い",
     "CLAUDE_CODE_PLUGIN_DIRS": (
         "run-claude.test.ts が vi.stubEnv で上書きし、claude のテストダブルが子の env に残っていないことを読む。外の値は読まれない"
     ),
@@ -135,7 +138,6 @@ _EXEMPT: dict[str, str] = {
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する pnpm のテストダブルの終了コード。外の値は読まれない",
     "GH_STUB_LOG": "release テストが export し、gh スタブが呼び出しを記録する先。外の値は読まれない",
-    "GH_VIEW_RC": "release テストが env に渡す gh スタブの終了コード。外の値は読まれない",
     # --- #1230 プラグインのデータ置き場 ---
     "GITHUB_RUN_ID": (
         "review-finish の action が目印に入れる。vitest の useIsolatedEnvironment が外し、review-finish のテストが自分で渡す"

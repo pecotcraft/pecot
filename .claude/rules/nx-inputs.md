@@ -29,7 +29,7 @@ inputs に入れるのは、変わったときにこの target の判定が変�
 
 ## 例: pecot-visual の test とテーマの素材
 
-test の e2e は、`slide create` などの動作確認に、
+`test-mcp` のテストは、`slide create` などの動作確認に、
 `cli/tests/fixtures/themes/` 配下の fixture テーマを使います。
 fixture テーマの中身を確認するためではありません。
 本体はテーマを持たず、テーマの中身はテーマ側のリポジトリが確かめます。

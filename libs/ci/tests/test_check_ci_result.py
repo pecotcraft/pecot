@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 
 _LANES = [
-    {"lane": "p:test", "slug": "p-test-1of2", "name": "p:test (1/2)", "shard": "1/2"},
-    {"lane": "q:test-hooks", "slug": "q-test-hooks", "name": "q:test-hooks", "shard": ""},
+    {"lane": "p:test", "slug": "p-test", "name": "p:test"},
+    {"lane": "q:test-hooks", "slug": "q-test-hooks", "name": "q:test-hooks"},
 ]
 _CHECKS = [
     "checks (hooks)",
@@ -30,7 +30,7 @@ _CHECKS = [
 
 def _jobs(**overrides: str | None) -> list[dict]:
     """既定は全部 success。overrides の値が None なら job を省く。"""
-    names = [*_CHECKS, "tests (p:test (1/2))", "tests (q:test-hooks)"]
+    names = [*_CHECKS, "tests (p:test)", "tests (q:test-hooks)"]
     out = []
     for n in names:
         c = overrides.pop(n, "success")
@@ -73,7 +73,7 @@ def test_all_success(run) -> None:
         r = run(jobs)
     with then_step("終了コード 0 で終わり、各テストスイートの結果を success として出力する"):
         assert r.returncode == 0, r.stdout + r.stderr
-        assert "tests (p:test (1/2)): success" in r.stdout
+        assert "tests (p:test): success" in r.stdout
         assert "tests (q:test-hooks): success" in r.stdout
 
 
@@ -83,7 +83,7 @@ def test_zero_lanes_with_tests_skipped(run) -> None:
     with given_step(
         "テストスイートが 0 件で、tests と system-tests の結果が skipped のジョブの一覧がある"
     ):
-        jobs = _jobs(**{"tests (p:test (1/2))": None, "tests (q:test-hooks)": None})
+        jobs = _jobs(**{"tests (p:test)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="skipped")
     with then_step("終了コード 0 で終わり、0 jobの旨を出力する"):
@@ -95,7 +95,7 @@ def test_zero_lanes_with_tests_skipped(run) -> None:
 def test_zero_lanes_with_tests_not_skipped(run) -> None:
     """テストスイートが 0 件で、`tests` の結果が `success` の場合のテストです。`skipped` であるべき結果が異なるため、終了コードが 0 以外になることを確認します。"""
     with given_step("テストスイートが 0 件で、tests の結果が success のジョブの一覧がある"):
-        jobs = _jobs(**{"tests (p:test (1/2))": None, "tests (q:test-hooks)": None})
+        jobs = _jobs(**{"tests (p:test)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="success", SYSTEM_TESTS_RESULT="skipped")
     with then_step("終了コードが 0 以外になる"):
@@ -108,7 +108,7 @@ def test_zero_lanes_with_system_tests_not_skipped(run) -> None:
     with given_step(
         "テストスイートが 0 件で、system-tests の結果だけが success のジョブの一覧がある"
     ):
-        jobs = _jobs(**{"tests (p:test (1/2))": None, "tests (q:test-hooks)": None})
+        jobs = _jobs(**{"tests (p:test)": None, "tests (q:test-hooks)": None})
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs, lanes=[], TESTS_RESULT="skipped", SYSTEM_TESTS_RESULT="success")
     with then_step("終了コードが 0 以外になり、system-tests の結果を出力する"):
@@ -218,12 +218,12 @@ def test_malformed_lanes_output_fails_with_reason(run, env: dict[str, str]) -> N
 def test_duplicate_lane_job_is_missing(run) -> None:
     """同じ名前のテストスイートのジョブが 2 件ある場合のテストです。終了コードが 0 以外で、そのテストスイートを `missing` として出力することを確認します。"""
     with given_step("同じテストスイートのジョブが 2 件あるジョブの一覧がある"):
-        jobs = _jobs() + [{"name": "tests (p:test (1/2))", "conclusion": "success"}]
+        jobs = _jobs() + [{"name": "tests (p:test)", "conclusion": "success"}]
     with when_step("check-ci-result.sh を実行する"):
         r = run(jobs)
     with then_step("終了コードが 0 以外で、そのテストスイートを missing として出力する"):
         assert r.returncode != 0
-        assert "tests (p:test (1/2)): missing" in r.stdout
+        assert "tests (p:test): missing" in r.stdout
 
 
 @allure.title("テストスイートのジョブの結論が {conclusion} だと、その値を出力して失敗で終わる")
@@ -248,7 +248,7 @@ def _skip_jobs() -> list[dict]:
 def test_lint_skip_zero_lanes(run) -> None:
     """`LINT_MODE` が `skip` で、テストスイートが 0 件の場合のテストです。`checks` と `tests` がどちらも `skipped` のときに、終了コード 0 で終わることを確認します。"""
     with given_step("lint を飛ばす設定で、テストスイートが 0 件のジョブの一覧がある"):
-        jobs = _jobs(**dict.fromkeys([*_CHECKS, "tests (p:test (1/2))", "tests (q:test-hooks)"]))
+        jobs = _jobs(**dict.fromkeys([*_CHECKS, "tests (p:test)", "tests (q:test-hooks)"]))
     with when_step("check-ci-result.sh を実行する"):
         r = run(
             jobs,
@@ -271,7 +271,7 @@ def test_lint_skip_with_lanes(run) -> None:
         r = run(jobs, LINT_MODE="skip", CHECKS_RESULT="skipped")
     with then_step("終了コード 0 で終わり、テストスイートの結果を success として出力する"):
         assert r.returncode == 0, r.stdout + r.stderr
-        assert "tests (p:test (1/2)): success" in r.stdout
+        assert "tests (p:test): success" in r.stdout
 
 
 _EXPANDED = "checks (${{ matrix.part }})"
@@ -289,7 +289,7 @@ def test_lint_skip_with_skipped_matrix_job_with_lanes(run, name: str) -> None:
         r = run(jobs, LINT_MODE="skip", CHECKS_RESULT="skipped")
     with then_step("終了コード 0 で終わり、テストスイートの結果を success として出力する"):
         assert r.returncode == 0, r.stdout + r.stderr
-        assert "tests (p:test (1/2)): success" in r.stdout
+        assert "tests (p:test): success" in r.stdout
 
 
 @allure.title(

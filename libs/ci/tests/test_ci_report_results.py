@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import fnmatch
 import json
 import os
 import re
@@ -85,17 +84,16 @@ def test_workflow_env_has_no_site_url() -> None:
 
 @allure.title("tests の job は、job 固有の変数だけを開発用のコンテナに渡し、外の鍵は渡さない")
 def test_tests_pass_only_job_variables_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 6 つの変数だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 5 つの変数だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV に job 固有の 6 つが並ぶ"):
+    with then_step("DEVCONTAINER_ENV に job 固有の 5 つが並ぶ"):
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
             "CHECKS_NAME",
             "CHECKS_SLUG",
-            "PECOT_TEST_SHARD",
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
         ]
@@ -399,7 +397,7 @@ def test_results_are_uploaded_only_on_success_of_same_repo_pr_or_queue() -> None
     "テストスイートの結果は、テストスイートの slug の名前で、隠しファイルも含めて 30 日間保存する"
 )
 def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
-    """`Upload results` の step のテストです。artifact の名前・パス・上書きの許可・`include-hidden-files`・ファイルが存在しないときに無視する設定を確認します。保存期間は 30 日で、分割した job の結果だけ 1 日であることも確認します。"""
+    """`Upload results` の step のテストです。artifact の名前・パス・上書きの許可・`include-hidden-files`・ファイルが存在しないときに無視する設定を確認します。保存期間が 30 日であることも確認します。"""
     with given_step("ci.yml の Upload results の step がある"):
         pass
     with when_step("結果の upload の step を読む"):
@@ -412,57 +410,12 @@ def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
         assert upload["with"] == {
             "name": "allure-results-${{ matrix.slug }}",
             "path": "${{ runner.temp }}/ci-results/",
-            # 分割した job の結果は、shard-results の job が 1 つにまとめた後は使わない。
-            "retention-days": "${{ matrix.shard != '' && 1 || 30 }}",
+            "retention-days": 30,
             "overwrite": True,
             # 無いと .githooks/ の下のテストスイートの結果が外れる。
             "include-hidden-files": True,
             "if-no-files-found": "ignore",
         }
-
-
-@allure.title(
-    "分割した job の結果は、テストスイートの slug の名前の 1 つの artifact にまとめて 30 日間保存する"
-)
-def test_shard_results_merge_into_one_artifact() -> None:
-    """`shard-results` の job のテストです。`tests` の job が成功し、分割した job の結果がそろっている場合に、その artifact だけを `allure-results-<slug>` にまとめることを確認します。"""
-    with given_step("ci.yml の shard-results の job がある"):
-        pass
-    with when_step("shard-results の job と、結果を数える step・まとめる step を読む"):
-        job = _job("shard-results")
-        check = _step("shard-results", "Check shard results")
-        merge = _step("shard-results", "Merge results")
-        pattern = merge["with"]["pattern"].replace("${{ matrix.slug }}", "p-test")
-    with then_step(
-        "tests の成功の後で、artifact がそろっているときだけ、分割した job の artifact を 1 つにまとめる"
-    ):
-        assert check["id"] == "check"
-        assert check["env"]["SLUG"] == "${{ matrix.slug }}"
-        assert check["env"]["SHARDS"] == "${{ matrix.shards }}"
-        assert check["run"] == (
-            'libs/ci/bin/check-shard-results.sh "$SLUG" "$SHARDS" >> "$GITHUB_OUTPUT"'
-        )
-        assert merge["if"] == "steps.check.outputs.complete == 'true'"
-        assert job["needs"] == ["lanes", "tests"]
-        assert "needs.lanes.outputs.shard_count != '0'" in job["if"]
-        assert "needs.tests.result == 'success'" in job["if"]
-        assert _SAME_REPO_OR_QUEUE in job["if"]
-        assert job["strategy"]["matrix"]["include"] == (
-            "${{ fromJSON(needs.lanes.outputs.shard_lanes) }}"
-        )
-        upload_version = _step("tests", "Upload results")["uses"].split("@")[1]
-        assert merge["uses"] == f"actions/upload-artifact/merge@{upload_version}"
-        assert merge["with"] == {
-            "name": "allure-results-${{ matrix.slug }}",
-            "pattern": "allure-results-${{ matrix.slug }}-[0-9]*of[0-9]*",
-            "retention-days": 30,
-            # 無いと .githooks/ の下のテストスイートの結果が外れる。
-            "include-hidden-files": True,
-        }
-        assert fnmatch.fnmatchcase("allure-results-p-test-1of2", pattern)
-        assert not fnmatch.fnmatchcase("allure-results-p-test", pattern)
-        assert not fnmatch.fnmatchcase("allure-results-p-test-hooks", pattern)
-        assert "shard-results" in _job("ci-result")["needs"]
 
 
 _LANES_PY = """import json

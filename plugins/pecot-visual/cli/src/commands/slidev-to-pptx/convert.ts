@@ -253,10 +253,8 @@ export class SlideConvertRuntimeError extends Error {
   }
 }
 
-// slidev build は子プロセスで進捗を観測できないため合計時間で打ち切る。harness 側 (e2e の
-// spawnSync timeout / vitest testTimeout) はこの値以上に設定する。
-// 階層: vitest.testTimeout ≥ spawnSync timeout ≥ SLIDEV_BUILD_TIMEOUT_MS。詳細は
-// vitest.e2e.config.ts のコメント参照 (#506)。
+// slidev build は子プロセスで進捗を観測できないため合計時間で打ち切る。
+// 呼び出すテストの timeout は、この値以上に設定する (#506)。
 const SLIDEV_BUILD_TIMEOUT_MS = 600_000
 // pptx convert (in-process pipeline) は「進捗が無い時間」で打ち切る (#1097)。合計時間の上限は
 // 持たないため、スライド枚数が多いだけの正常な変換は打ち切られない。

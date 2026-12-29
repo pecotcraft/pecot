@@ -59,7 +59,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "Chromium を使うテストスイート (test-mcp) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
+        "description": "Chromium を使うテストスイート (test-features) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
       },
       "options": {
         "command": "bash cli/bin/chromium-preflight.sh",
@@ -129,7 +129,7 @@
         "pecotvPluginEnv"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
-      "dependsOn": ["install", "build-cli", "build-slidev"],
+      "dependsOn": ["install", "chromium-preflight", "build-cli", "build-slidev"],
       "metadata": {
         "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。drawio_search の Scenario が図形の一覧を検索するので、assets/drawio-shapes/ も inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。ソフトウェアのインストールの Scenario は、npm パッケージと同じ配置の MCP サーバを、cli/bin の catalog.mjs と finalize-dist.mjs で作成する。そのため、リリースの処理のファイルも inputs に入れる。@system の Scenario は、Chromium・LibreOffice・git・npm・pnpm をテストダブルに替える (#1407)。@system-integration の Scenario には、npm のレジストリと Playwright の配布元に接続するものがある。"
       },
@@ -198,7 +198,6 @@
         "{workspaceRoot}/libs/docs-site/package.json",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
-        { "env": "PECOT_TEST_SHARD" },
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
         "{projectRoot}/assets/drawio-icons/**",
@@ -218,12 +217,11 @@
       "dependsOn": [
         "install",
         "check-pm-guard",
-        "chromium-preflight",
         "build-slidev",
         "build-cli"
       ],
       "metadata": {
-        "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest は plugin-manifests.test.ts が確かめる。assets は、drawio の E2E が読むアイコンと証明書になる。skills は、MCP サーバが起動時に読む。references は drawio の E2E も読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 3 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）。slide lint 系のテスト（slide-lint.test.ts）が、子プロセスで起動するファイルを指す。plugin-root.test.ts は、宣言の誤りが案内する文書として、skills の theme-declaration.md を読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
+        "description": "cli の build / test。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest は plugin-manifests.test.ts が確かめる。assets のアイコンと図形の一覧は、drawio のテストが読む。skills は、MCP サーバが起動時に読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 3 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）。slide lint 系のテスト（slide-lint.test.ts）が、子プロセスで起動するファイルを指す。plugin-root.test.ts は、宣言の誤りが案内する文書として、skills の theme-declaration.md を読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、テストが読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
       },
       "options": {
         "command": "rm -rf test-results/test-mcp/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=mcp && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-mcp/allure-results",
