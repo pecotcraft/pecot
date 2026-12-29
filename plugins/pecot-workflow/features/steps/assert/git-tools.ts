@@ -18,6 +18,7 @@ const INPUT = z.record(z.string(), z.unknown())
 const PROBLEMS = z.array(z.looseObject({ field: z.string(), code: z.string(), message: z.string() }))
 
 const DELETE_BRANCH = `branch -D ${BRANCH}`
+const PULLED = { stdout: 'Already up to date.\n', stderr: 'From github.com:acme/demo\n * branch            main       -> FETCH_HEAD\n' }
 
 interface State {
   sandbox: Sandbox | undefined
@@ -83,11 +84,12 @@ Given('メインの worktree で、マージ済みの PR `acme\\/demo#21` のブ
   if (!hasDoubles(this)) return
   const { repositoryDirectory } = sandboxOf(this)
   const { git: double } = doublesOf(this)
-  double.respond(repositoryDirectory, { 'rev-parse --abbrev-ref HEAD': { stdout: `${BRANCH}\n`, isOptional: true }, 'checkout main': {}, 'pull origin main': {}, [DELETE_BRANCH]: {} })
+  double.respond(repositoryDirectory, { 'rev-parse --abbrev-ref HEAD': { stdout: `${BRANCH}\n`, isOptional: true }, 'checkout main': { stderr: 'Switched to branch \'main\'\n' }, 'pull origin main': PULLED, [DELETE_BRANCH]: { stdout: `Deleted branch ${BRANCH} (was 0123456).\n` } })
 })
 
 Given('remote に接続できない', function (this: World) {
-  doublesOf(this).git.respond(sandboxOf(this).repositoryDirectory, { 'pull origin main': { stderr: 'fatal: Could not read from remote repository.\n', status: 1 } })
+  const stderr = 'fatal: \'acme/demo.git\' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n'
+  doublesOf(this).git.respond(sandboxOf(this).repositoryDirectory, { 'pull origin main': { stderr, status: 1 } })
 })
 
 Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktree-bold-oak` をチェックアウトしている', function (this: World) {
@@ -100,7 +102,7 @@ Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktre
   doublesOf(this).git.respond(directory, {
     ...repositoryReads(directory, { branch: 'worktree-bold-oak', remotes: { origin: 'git@github.com:acme/demo.git' }, gitDirectory: path.join(commonDirectory, 'worktrees', 'bold-oak'), commonDirectory }),
     'show-ref --verify --quiet refs/heads/worktree-bold-oak': { isOptional: true },
-    'pull origin main': {},
+    'pull origin main': PULLED,
   })
   stateOf(this).worktree = directory
 })

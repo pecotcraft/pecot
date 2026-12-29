@@ -16,8 +16,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
-import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
-import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { API_PLACEHOLDER, startFakeGithub, type FakeGithub, type RecordedRequest, type ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
 import { compareStrings } from '../../../../../libs/workflow-core/src/domain/python-format.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
@@ -227,10 +226,21 @@ function sandboxOf(state: PrToolsState): Sandbox {
   return state.sandbox
 }
 
+// 最後に受けた起動の operation の結果を、github-ops が job のログに書く形で返す
+function resultLog(requests: readonly RecordedRequest[]): string {
+  const dispatch = dispatchesOf(requests).at(-1)
+  const branch = dispatch?.params.branch
+  const result = dispatch?.operation === 'pr-attach'
+    ? { pr: dispatch.params.pr, files: ['after.png', 'before.png'], deleted_branches: [branch] }
+    : { branch, sha: RENDERED, files: ['body', 'plan'].map(name => ({ markdown: `${name}.md`, html: `${name}.html` })), deleted_branches: [] }
+  return `2026-01-01T00:00:01.0000000Z PECOT_RESULT ${JSON.stringify({ operation: dispatch?.operation, request_id: dispatch?.request_id, ok: true, result })}\n`
+}
+
 // 最後に受けた起動と同じ operation と ID の名前の、完了した実行
 function completedRun(requests: readonly RecordedRequest[]): Record<string, unknown> {
   const dispatch = dispatchesOf(requests).at(-1)
-  return { id: 5, name: `pecot github-ops ${String(dispatch?.operation)} ${String(dispatch?.request_id)}`, status: 'completed', html_url: RUN_URL }
+  const name = `pecot github-ops ${String(dispatch?.operation)} ${String(dispatch?.request_id)}`
+  return { id: 5, name, display_title: name, status: 'completed', conclusion: 'success', html_url: RUN_URL }
 }
 
 Given('`acme\\/demo` の既定のブランチに、`pecot-github-ops.yml` がある', function (this: World) {
@@ -240,8 +250,9 @@ Given('`acme\\/demo` の既定のブランチに、`pecot-github-ops.yml` があ
     get('/repos/acme/demo', { full_name: 'acme/demo', default_branch: 'main' }),
     { match: { method: 'POST', path: `${WORKFLOW}/dispatches` }, respond: { status: 204 }, times: 100 },
     { match: { method: 'GET', path: `${WORKFLOW}/runs` }, respond: requests => ({ status: 200, body: { workflow_runs: [completedRun(requests)] } }), times: 100 },
-    get('/repos/acme/demo/actions/runs/5/jobs', { jobs: [{ id: 9, conclusion: 'success' }] }),
-    { match: { method: 'GET', path: '/repos/acme/demo/actions/jobs/9/logs' }, respond: { status: 200, text: `2026-01-01T00:00:01Z PECOT_RESULT {"ok":true,"result":{"sha":"${RENDERED}"}}\n` }, times: 100 },
+    get('/repos/acme/demo/actions/runs/5/jobs', { jobs: [{ id: 9, conclusion: 'success' }, { id: 10, conclusion: 'skipped' }] }),
+    { match: { method: 'GET', path: '/repos/acme/demo/actions/jobs/9/logs' }, respond: { status: 302, text: '', headers: { location: `${API_PLACEHOLDER}/signed/9` } }, times: 100 },
+    { match: { method: 'GET', path: '/signed/9' }, respond: requests => ({ status: 200, text: resultLog(requests), headers: { 'content-type': 'text/plain' } }), times: 100 },
   )
 })
 

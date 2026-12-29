@@ -157,7 +157,7 @@ function respondToRebase(world: World, base: string, onto: string, mergeBase: st
   respond(world, {
     ...commitAt(`origin/${base}`, onto),
     [`merge-base --is-ancestor ${onto} HEAD`]: { status: 1, isOptional: true },
-    [`rebase --no-update-refs --onto ${onto} ${SHA.lowerAtStack}`]: {},
+    [`rebase --no-update-refs --onto ${onto} ${SHA.lowerAtStack}`]: { stderr: `Rebasing (1/1)\r\r${' '.repeat(80)}\rSuccessfully rebased and updated refs/heads/${UPPER}.\n` },
     [`rev-list --right-only --cherry-pick --no-merges ${SHA.upper}...origin/${UPPER} ^${onto} ^${SHA.lowerAtStack} --`]: { isOptional: true },
     [`merge-base ${onto} origin/${UPPER}`]: { stdout: `${mergeBase}\n`, isOptional: true },
     [`merge-base HEAD origin/${base}`]: { stdout: `${onto}\n`, isOptional: true },
@@ -338,7 +338,7 @@ Given('`feat\\/demo\\/11` の PR `#20` が開いていて、remote の `feat\\/d
   respondToRebase(this, LOWER, SHA.lowerRewritten, SHA.main)
   respond(this, {
     [`ls-remote --exit-code origin refs/heads/${LOWER}`]: { stdout: `${SHA.lowerRewritten}\trefs/heads/${LOWER}\n`, isOptional: true },
-    [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: {},
+    [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
   })
 })
 

@@ -42,6 +42,12 @@ const ORIGIN = 'git@ghes.example.com:acme/demo.git'
 const HEAD_SHA = '3'.repeat(40)
 const PUSHED_SHA = '2'.repeat(40)
 
+// git status の先頭。upstream があるのは、origin に push 済みのブランチだけにする
+function statusHead(branch: string, pushed: string, unpushedCount: number): string {
+  const ahead = pushed === 'origin' ? `Your branch is ahead of 'origin/${branch}' by ${String(unpushedCount)} commit.\n  (use "git push" to publish your local commits)\n\n` : ''
+  return `On branch ${branch}\n${ahead}`
+}
+
 // pr_check が読む、ブランチの先頭と、remote のブランチとの差と、作業ツリーの状態。pushed は、push 済みの remote の名前
 function respondToCheck(world: World, branch: string, remotes: Readonly<Record<string, string>>, pushed: string, unpushedCount: number): void {
   const { git: double } = doublesOf(world)
@@ -55,7 +61,7 @@ function respondToCheck(world: World, branch: string, remotes: Readonly<Record<s
     [`rev-parse --verify --quiet refs/heads/${branch}`]: { stdout: `${HEAD_SHA}\n`, isOptional },
     [`rev-list --count ${pushed}/${branch}..${branch}`]: { stdout: `${String(unpushedCount)}\n` },
     [`rev-list --count ${branch}..${pushed}/${branch}`]: { stdout: '0\n' },
-    status: { stdout: `On branch ${branch}\nnothing to commit, working tree clean\n` },
+    status: { stdout: `${statusHead(branch, pushed, unpushedCount)}nothing to commit, working tree clean\n` },
   })
   useBuiltServer(world)
 }
@@ -99,7 +105,7 @@ Given(/^ブランチ `([\w/-]+)` に、push していない commit が 1 件あ�
 })
 
 Given('作業ツリーに、commit していないファイルがある', function (this: World) {
-  const status = 'On branch feat/demo/12\n\nUntracked files:\n\tuncommitted.txt\n\nnothing added to commit but untracked files present\n'
+  const status = `${statusHead('feat/demo/12', 'origin', 1)}Untracked files:\n  (use "git add <file>..." to include in what will be committed)\n\tuncommitted.txt\n\nnothing added to commit but untracked files present (use "git add" to track)\n`
   doublesOf(this).git.respond(stateOf(this).project, { status: { stdout: status } })
 })
 

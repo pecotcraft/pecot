@@ -24,6 +24,7 @@ const positional = parameters.filter((parameter, index) => !['-r', '-n', ...VARI
 
 const oneLine = text => text.replaceAll(/\s+/gu, ' ').trim()
 const text = value => typeof value === 'string' ? value : ''
+const tsvCell = value => value.replaceAll('\\', String.raw`\\`).replaceAll('\t', String.raw`\t`).replaceAll('\n', String.raw`\n`).replaceAll('\r', String.raw`\r`)
 const shellQuote = value => `'${value.replaceAll('\'', String.raw`'\''`)}'`
 const field = (value, key) => new Map(Object.entries(value ?? {})).get(key)
 
@@ -48,22 +49,26 @@ function evaluate(filter, input) {
   if (filter === 'empty') return []
   if (filter === 'length') return [Object.keys(input).length]
   if (filter === oneLine(HOOK_INPUT)) return [hookInput(input)]
-  if (filter === HOOKS_CONFIG) return Object.entries(input).map(([key, value]) => `${key}\t${typeof value === 'string' ? value : JSON.stringify(value)}`)
+  if (filter === HOOKS_CONFIG) {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new TypeError('not an object')
+    return Object.entries(input).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)].map(cell => tsvCell(cell)).join('\t'))
+  }
   return
 }
 
 function run() {
   const [program = '', file = 0] = positional
   const filter = oneLine(program)
-  let input
+  const source = hasNoInput ? '' : readFileSync(file, 'utf8')
+  if (!hasNoInput && source.trim() === '') return 0
+  let results
   try {
-    input = hasNoInput ? undefined : JSON.parse(readFileSync(file, 'utf8'))
+    results = evaluate(filter, hasNoInput ? undefined : JSON.parse(source))
   }
-  catch {
-    process.stderr.write('jq: error: 入力が JSON でない\n')
-    return 2
+  catch (error) {
+    process.stderr.write(`jq: error: ${error.message}\n`)
+    return 5
   }
-  const results = evaluate(filter, input)
   if (results === undefined) {
     appendFileSync(problems, `${filter}\n`)
     process.stderr.write(`jq のテストダブルに応答が無い: ${filter}\n`)
