@@ -13,7 +13,7 @@ Feature: w-active
         /pecot-w:w-active example-org/example-app#7
 
         Claude:
-        #7 のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の本文とコードを、clarify の観点で読みました。答えの出ていない点は、長い名前を切る長さの 1 つだけです。Issue に書かれていないので、カードで伺います。
+        #7「[Task] greet で空の名前と長い名前を扱う」のブランチ feat/greet-empty-and-long-name/7 を作り、切り替えました。Issue の本文とコードを、clarify の観点で読みました。答えの出ていない点は、長い名前を切る長さの 1 つだけです。Issue に書かれていないので、カードで伺います。
 
         Claude が出した決定のカード:
         問い: 長い名前を何文字で切りますか
@@ -144,7 +144,7 @@ Feature: w-active
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
 
   @req-w-active-015
-  Rule: w-active は、画面・帳票・データ・外部インタフェースの事項を決めるビジネスルールを、共通機能要件の Feature に記載する。非機能要件の項目の水準を決める Rule は、非機能要件の Feature に記載する。機能要件の Feature には、1 つの機能のビジネスルールだけを記載する
+  Rule: w-active は、複数の機能に共通するビジネスルールだけを、共通機能要件に分類する
 
   @req-w-active-016
   Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める
@@ -163,3 +163,12 @@ Feature: w-active
 
   @req-w-active-021
   Rule: w-plan-reviewer は、もし計画で追加する Rule かシナリオの構文が誤っているなら、正しい構文を提示する
+
+  @req-w-active-022
+  Rule: w-active は、1 つの機能だけのビジネスルールを、機能要件に分類する
+
+  @req-w-active-023
+  Rule: w-active は、非機能要件の項目の水準を決める Rule を、非機能要件に分類する
+
+  @req-w-active-024
+  Rule: w-plan-reviewer は、もし計画の Rule が要件の種類と異なる見出しの下にあるなら、正しい見出しを提示する

@@ -105,8 +105,8 @@ describe('本文のツール名', () => {
     })
   })
 
-  it('本文以外の文書（hooks/README.md など）にも、古い入力名と古いツール名を書かない。バッククォートが付くかは問わない', async () => {
-    await explains('本文以外の Markdown のテストです。`hooks/README.md` などの文書にも、改名前の入力名と廃止したツール名が、バッククォートの有無を問わず含まれないことを確認します。')
+  it('本文以外の文書（README.md など）にも、古い入力名と古いツール名を書かない。バッククォートが付くかは問わない', async () => {
+    await explains('本文以外の Markdown のテストです。`README.md` などの文書にも、改名前の入力名と廃止したツール名が、バッククォートの有無を問わず含まれないことを確認します。')
     const excluded = givenStepSync('除外する名前が 3 つある', () => ['node_modules', 'CHANGELOG.md', 'test-results'])
     const { files, offenders } = whenStepSync('プラグイン配下の Markdown を集め、古い入力名を含む行を集める', () => {
       const found: string[] = []
@@ -120,8 +120,8 @@ describe('本文のツール名', () => {
       }
       return { files: markdowns, offenders: found }
     })
-    thenStepSync('hooks/README.md が対象に入り、古い入力名を含む行が無い', () => {
-      expect(files).toContain('hooks/README.md')
+    thenStepSync('README.md が対象に入り、古い入力名を含む行が無い', () => {
+      expect(files).toContain('README.md')
       expect(offenders).toEqual([])
     })
   })

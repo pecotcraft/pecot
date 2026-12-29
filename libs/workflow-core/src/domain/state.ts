@@ -7,7 +7,7 @@ import type { IssueReference } from './reference-parser.js'
 import { createRepositoryReference } from './repository-resolver.js'
 
 // フラグファイル名
-// セッション名のキャッシュ（hooks の session-title.sh が Claude Code の sessionTitle に流す）。session start がブランチを作るときに書く
+// 作業中の Issue の番号と題。session start が書き、session finish が、次の Issue の記録を残すかの判定に使う
 export const FLAG_PECOT_SESSION_TITLE = '.pecot-session-title'
 // 着手のときに選んだ base（ブランチ・位置・スタック先の Issue）。session start が書き、session finish が消す
 export const FLAG_PECOT_BASE = '.pecot-base'

@@ -30,8 +30,8 @@ function offending(lines: readonly string[]): string[] {
 
 describe('hooks の ERE の記法の規約', () => {
   it('走査するスクリプトを下限以上の数で列挙できる', async () => {
-    await explains('hooks の ERE の記法の規約の静的なテストです。走査するスクリプトを列挙した場合に、件数が下限（25 件）以上であることを確認します。')
-    const minimum = givenStepSync('走査するスクリプトの件数の下限が 25 件になっている', () => 25)
+    await explains('hooks の ERE の記法の規約の静的なテストです。走査するスクリプトを列挙した場合に、件数が下限（20 件）以上であることを確認します。')
+    const minimum = givenStepSync('走査するスクリプトの件数の下限が 20 件になっている', () => 20)
     const count = whenStepSync('走査するスクリプトを列挙して数える', () => scripts.length)
     thenStepSync('件数が下限以上になっている', () => {
       expect(count).toBeGreaterThanOrEqual(minimum)

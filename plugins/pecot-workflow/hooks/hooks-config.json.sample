@@ -3,10 +3,8 @@
   "gh-pr-create-check": true,
   "gh-issue-create-check": true,
   "gh-stack-check": true,
-  "git-no-verify-check": false,
   "git-sync": false,
   "reviewer-clone-allow": true,
   "session-start-common": true,
-  "session-title": true,
   "tmp-path-warner": true
 }

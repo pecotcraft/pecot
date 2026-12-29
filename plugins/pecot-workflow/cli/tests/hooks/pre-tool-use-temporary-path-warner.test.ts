@@ -45,6 +45,23 @@ describe('tmp-path-warner.sh', () => {
     })
   })
 
+  it.for([
+    { label: '一時フォルダだけ', command: 'cat /tmp/claude-0/p/s/scratchpad/a.txt', isWarned: false },
+    { label: '同じ利用者の別のセッションのフォルダ', command: 'cat /tmp/claude-0/p/other/tasks/a.output', isWarned: false },
+    { label: '一時フォルダとほかの /tmp', command: 'cp /tmp/claude-0/p/s/scratchpad/a.txt /tmp/a.txt', isWarned: true },
+    { label: '別の利用者のフォルダ', command: 'cat /tmp/claude-1000/p/s/a.txt', isWarned: true },
+  ])('Claude Code の一時フォルダがあり、コマンドのパスが $label のとき、警告の有無は $isWarned になる', async (row) => {
+    await explains(`\`tmp-path-warner.sh\` のテストです。入力に Claude Code の一時フォルダがあり、コマンドのパスが「${row.label}」の場合に、警告の有無が期待と一致することを確認します。`)
+    const hookCase = createHookCase()
+    setUpConfig(hookCase)
+    const payload = givenStepSync('一時フォルダのパスを含む入力がある', () => JSON.stringify({ tool_name: 'Bash', tool_input: { command: row.command }, scratchpad_dir: '/tmp/claude-0/p/s/scratchpad' }))
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告の有無が期待と一致している', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout.includes('.pecot/work/')).toBe(row.isWarned)
+    })
+  })
+
   it('Bash コマンドが .pecot/work/ を使うとき、何も出力しない', async () => {
     await explains('`tmp-path-warner.sh` のテストです。Bash のコマンドが `.pecot/work/` を使う場合に、何も出力しないことを確認します。')
     const hookCase = createHookCase()
