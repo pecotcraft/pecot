@@ -48,7 +48,6 @@
       { "env": "PECOTV_WSL_MOUNT_ROOT" },
       { "env": "PECOTV_DECK_LINT" },
       { "env": "PECOTV_PLAYWRIGHT_AVAILABLE" },
-      { "env": "PECOTV_HOOKS_CONFIG_PATH" },
       { "env": "PECOTV_SKILLS" },
       { "env": "SLIDEV_PORT" },
       { "env": "CLAUDE_PLUGIN_ROOT" },

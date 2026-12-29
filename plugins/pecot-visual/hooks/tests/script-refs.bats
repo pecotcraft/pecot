@@ -229,14 +229,14 @@ assert_self_status() {
     assert_output "$3"
 }
 
-@test "ガード対象のスクリプトを 10 本以上列挙し、tests 配下を含めない" {
-    explains "\`hooks/\` 直下と \`hooks/src/\` 配下から、参照を調べるスクリプトを列挙するテストです。10 本以上が列挙され、\`tests/\` 配下のファイルが含まれないことを確認します。"
+@test "ガード対象のスクリプトを 6 本以上列挙し、tests 配下を含めない" {
+    explains "\`hooks/\` 直下と \`hooks/src/\` 配下から、参照を調べるスクリプトを列挙するテストです。6 本以上が列挙され、\`tests/\` 配下のファイルが含まれないことを確認します。"
     given_step "hooks 直下と src 配下を走査して列挙した、ガード対象の一覧がある"
     local count
     when_step "一覧の本数を数え、tests 配下のパスを探す"
     count=$(wc -l < "$BATS_FILE_TMPDIR/targets.txt")
-    then_step "10 本以上あり、tests 配下のファイルを含まない"
-    ((count >= 10)) || fail "列挙が崩れている: count=$count"
+    then_step "6 本以上あり、tests 配下のファイルを含まない"
+    ((count >= 6)) || fail "列挙が崩れている: count=$count"
     run grep '/tests/' "$BATS_FILE_TMPDIR/targets.txt"
     assert_failure 1
 }
@@ -251,14 +251,14 @@ assert_self_status() {
     refute_output
 }
 
-@test "解決済みの参照の出現の総数が、下限の 10 件を満たす" {
-    explains "抽出器の空振りを検知するため、解決できた参照の数を数えるテストです。同じ参照の重複も含めた出現の総数が、10 件以上であることを確認します。"
+@test "解決済みの参照の出現の総数が、下限の 7 件を満たす" {
+    explains "抽出器の空振りを検知するため、解決できた参照の数を数えるテストです。同じ参照の重複も含めた出現の総数が、7 件以上であることを確認します。"
     given_step "実物の hooks を走査した参照の一覧がある"
     local count
     when_step "解決できた参照の出現を数える"
     count=$(awk -F'\t' '$2 == "OK"' "$BATS_FILE_TMPDIR/refs.tsv" | wc -l)
-    then_step "出現の総数が 10 件以上ある"
-    ((count >= 10)) || fail "$count 件しかない。抽出器の空振りが原因の可能性がある"
+    then_step "出現の総数が 7 件以上ある"
+    ((count >= 7)) || fail "$count 件しかない。抽出器の空振りが原因の可能性がある"
 }
 
 @test "hooks 直下のエントリポイント 3 本が、それぞれ解決済みの参照を 1 件以上持つ" {

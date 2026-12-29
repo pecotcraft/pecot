@@ -1,4 +1,4 @@
-# hooks.json の PostToolUse が、3 つの MCP のツールを mcp_tool のフックで呼ぶことを確かめる (#795)。
+# hooks.json の matcher と、PostToolUse が 3 つの MCP のツールを mcp_tool のフックで呼ぶことを確かめる (#795)。
 
 bats_require_minimum_version 1.5.0
 
@@ -29,4 +29,14 @@ setup_file() {
     run jq -c '[.hooks.PostToolUse[0].hooks[] | [.type, .server, .input.file_path, .input.cwd, .timeout]] | unique' "$CLAUDE_HOOKS"
     # shellcheck disable=SC2016
     assert_output '[["mcp_tool","plugin:pecot-v:pecot-visual","${tool_input.file_path}","${cwd}",80]]'
+}
+
+@test "UserPromptExpansion の matcher は、pecot-visual のスキルのコマンドだけに一致する" {
+    explains "Claude Code 用の \`hooks/hooks.json\` を読むテストです。UserPromptExpansion の matcher が \`pecot-v:\` で始まる名前だけに一致し、ほかのプラグインの名前には一致しないことを確認します。"
+    given_step "Claude Code 用の hooks.json がある"
+    when_step "3 つのコマンドの名前を、UserPromptExpansion の matcher と比べる"
+    run jq -c '.hooks.UserPromptExpansion[0].matcher as $matcher
+        | ["pecot-v:v-drawio", "pecot-w:w-pr", "x-pecot-v:v-drawio"] | map(test($matcher))' "$CLAUDE_HOOKS"
+    then_step "pecot-v:v-drawio だけが一致する"
+    assert_output '[true,false,false]'
 }
