@@ -111,7 +111,7 @@ jobs:
             out=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main)
           fi
           split=$(printf '%s' "$out" | jq -c '
-            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "pecot-tools:test-features-aws"] as $outside
             | (.matrix | map(select(.lane as $l | $outside | index($l)))) as $system
             | {tests: (.matrix - $system), system: $system}')
           run_tests=$(printf '%s' "$split" | jq -r '.tests | length > 0')
@@ -249,8 +249,8 @@ jobs:
       COMMIT: ${{ matrix.commit }}
       RESULTS: ${{ matrix.results }}
       CHECKS_LANE: ${{ matrix.lane }}
-      # 同じ run の 2 つの job が、一時的なリポの連番を重ねないようにする。
-      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || 0 }}
+      # 同じ run の 3 つの job が、一時的なリポの連番を重ねないようにする。
+      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || matrix.lane == 'ci:test-features-github' && 4 || 0 }}
       DEVCONTAINER_ENV: |
         CHECKS_LANE
         GH_TOKEN

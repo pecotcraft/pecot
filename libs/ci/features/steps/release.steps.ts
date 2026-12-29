@@ -373,10 +373,6 @@ Then('origin の main に、リリースのコミットが反映される', func
   assert.equal(originReference(this, 'refs/heads/main'), originReference(this, 'refs/tags/v1.0.0^{commit}'))
 })
 
-Then('終了コード 3 で終了する', function (this: CiWorld) {
-  assert.equal(this.last.status, 3)
-})
-
 Then(literal('終了コード 1 で終了し、origin の main が変わらない'), function (this: CiWorld) {
   assert.deepEqual({ status: this.last.status, main: originReference(this, 'refs/heads/main') }, { status: 1, main: this.value('BASE') })
 })

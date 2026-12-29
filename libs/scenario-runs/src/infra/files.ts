@@ -60,8 +60,8 @@ function featureFiles(repositoryRoot: string, project: ScenarioProject): { reado
 /**
 タグがシステムテストかシステム統合テストのテストレベルか。test-features.mjs が実行する Scenario を決める
 */
-export function isSystemLevel(tags: ReadonlySet<string>): boolean {
-  return tags.has('@system') || tags.has('@system-integration')
+export function isOutsideScenario(tags: ReadonlySet<string>, project: ScenarioProject): boolean {
+  return (tags.has('@system') || tags.has('@system-integration')) && (project.outsideTag === undefined || tags.has(project.outsideTag))
 }
 
 /**
@@ -69,7 +69,7 @@ project の features/ の下の .feature から、@system と @system-integratio
 */
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
   return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)
-    .filter(entry => isSystemLevel(entry.tags))
+    .filter(entry => isOutsideScenario(entry.tags, project))
     .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
 }
 
@@ -94,7 +94,7 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
       if (line !== undefined && !firstPickles.has(line)) firstPickles.set(line, pickle)
     }
     return [...firstPickles]
-      .filter(([, pickle]) => isSystemLevel(new Set(pickle.tags.map(tag => tag.name))))
+      .filter(([, pickle]) => isOutsideScenario(new Set(pickle.tags.map(tag => tag.name)), project))
       .map(([line, pickle]) => {
         const entry = entries.get(line)
         if (entry === undefined) throw new Error(`${file.feature} の ${String(line)} 行の Scenario が見つかりません`)

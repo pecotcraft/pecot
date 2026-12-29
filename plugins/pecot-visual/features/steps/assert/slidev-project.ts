@@ -11,7 +11,7 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
 import { compareStrings } from '../../../cli/src/domain/_shared/compare-strings.js'
 import { ChildProcessSlidevRunner } from '../../../cli/src/infra/slidev-to-pptx/runner.js'
-import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
+import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { createThemeRepository, FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'

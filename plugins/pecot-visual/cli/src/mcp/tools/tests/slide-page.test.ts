@@ -39,6 +39,7 @@ const DATA_SIZE_BUDGET = 40_000
 ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のテストダブルを渡す。
 */
 const CALL: ToolCallContext = { signal: new AbortController().signal }
+const CANCELLED: ToolCallContext = { signal: AbortSignal.abort() }
 
 const tool = withOutputCheck(slidePageTool())
 
@@ -700,6 +701,24 @@ describe('slide_page の失敗ルート', () => {
       if (!isRecord(includes)) throw new Error('includes が返っていません')
       expect(Object.keys(includes)).toEqual(['__proto__'])
       expect(textOf(Object.getOwnPropertyDescriptor(includes, '__proto__')?.value)).toContain('危険なキー')
+    })
+  })
+})
+
+describe('取り消し済みの呼び出し', () => {
+  it('slide_page の呼び出しが取り消されていると、ファイルを作成しない', async () => {
+    await explains('`slide_page` の呼び出しの取り消しのテストです。取り消し済みの呼び出しを処理した場合に、結果のファイルを作成しないことを確認します。')
+    const { project, output } = givenStepSync('有効な入力と、まだ存在しない出力先がある', () => {
+      const project = makeProjectDirectory()
+      return { project, output: path.join(project, 'pages', 'strategy.md') }
+    })
+
+    const result = await whenStep('取り消し済みの呼び出しとしてツールを実行する', async () => await slidePageTool().handler({ layout: 'plain', dir: project, file: 'strategy' }, CANCELLED))
+
+    thenStepSync('取り消しのエラーになり、出力先にファイルが存在しない', () => {
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.structuredContent)).toContain('abort')
+      expect(existsSync(output)).toBe(false)
     })
   })
 })
