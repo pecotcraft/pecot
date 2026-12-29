@@ -21,7 +21,7 @@ import { HOST } from '../_helpers/workspace.js'
 
 vi.mock('../../src/infra/github-ops-run.js', async (importOriginal) => {
   const original = await importOriginal<typeof OpsRunModule>()
-  return { ...original, newOpsId: () => 'abc12345', DEFAULT_OPS_TIMING: { pollMilliseconds: 10, limitMilliseconds: 2000 } }
+  return { ...original, newOpsId: () => 'abc12345', DEFAULT_OPS_TIMING: { pollMilliseconds: 10, startMilliseconds: 1000, limitMilliseconds: 2000 } }
 })
 
 useIsolatedEnvironment()
