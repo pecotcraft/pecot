@@ -37,13 +37,13 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 ### Step 3: 調査
 
-Issue・変更する箇所のコード・テストと、変更する機能の `.feature` の `Rule:` の文を読む。`.feature` が無いときは、[`.feature` の書き方](references/feature-files.md) の「新しく作成する」で、作成する `.feature` を決める。
+Issue・変更する箇所のコード・テストと、変更する機能の `.feature` の説明文と `Rule:` の文を読む。`.feature` が無いときは、[`.feature` の書き方](references/feature-files.md) の「新しく作成する」で、作成する `.feature` を決める。
 
 ### Step 4: 計画ドラフト作成
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、計画のファイルを作る
 2. [計画の書き方](references/plan-writing.md) の「利用者に聞く点」に従い、Issue と依頼の曖昧な点を利用者に聞く
-3. テンプレートの規則と、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」「Rule とシナリオの書き方」「計画の Rule を写す」に従って計画を書く
+3. テンプレートの規則と、[`.feature` の書き方](references/feature-files.md) の「Rule を記載する `.feature`」「機能の説明文」「Rule とシナリオの書き方」「計画の Rule を写す」に従って計画を書く
 
 変更するのは、Issue のリポのファイルだけにする。ほかのリポの変更が要るときは、そのリポへの起票を利用者に提案する。
 
@@ -60,6 +60,7 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 ### Step 6: 計画の投稿と承認
 
 1. 投稿の前に、[`.feature` の書き方](references/feature-files.md) をもう一度開き、「Rule とシナリオの書き方」と計画の Rule・シナリオの文を 1 文ずつ比べる。レビューの後に追加・変更した文は、レビューで確認されていないため、Step 4 で読んだページも開き直す。構文の異なる文は修正してもう一度比べ、すべての文が構文に合ってから 2 へ進む
+   - 同じページの「機能の説明文」も読み、計画の説明文を、文の形と、計画の Rule を反映した後の機能の内容と比べて修正する
 2. 公式の MCP の `add_issue_comment` で、計画を Issue に投稿する。結果の `id` を、計画のファイルの `comment_id` に書く
 3. [GitHub の操作](references/github-operations.md) の「ステータスを変更する」の手順で、カードの `Status` を `Needs Attention` にする
 4. 次の形で返信する。計画の本文は書かない。`#` と番号の間の見えない文字（U+2060）も、そのまま写す
@@ -82,8 +83,8 @@ Issue・変更する箇所のコード・テストと、変更する機能の `.
 
 1. カードの `Status` を、[GitHub の操作](references/github-operations.md) の「計画の承認の後の Status」のとおりに変更する
 2. 計画のとおりに実装し、シナリオを確かめる
+   - 計画の Rule と説明文を、[`.feature` の書き方](references/feature-files.md) の「計画の Rule を写す」の手順で `.feature` に写す
    - コードのシナリオは、実装より前にテストを commit して失敗（Red）を確かめ、実装の後に同じテストのパス（Green）を確かめる
-     - `.feature` には、[`.feature` の書き方](references/feature-files.md) の「計画の Rule を写す」のとおりに書く
      - テストレベルは、同じページの「シナリオごとのテストの選び方」で決める
    - エージェントが指示として読む文書のシナリオは、変更した文書を読み込んだ子の Claude Code に、When の依頼を渡して確かめる
    - GitHub など外から見えるものに書き込むシナリオは、プロジェクトの指示にあるテスト環境で実行する。指示に無ければ作業中のリポで実行し、作成したものの URL も保存する
