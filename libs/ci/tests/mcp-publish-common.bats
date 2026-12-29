@@ -299,15 +299,13 @@ STUB_NPM
 @test "OS か CPU を限定する依存があると、依存を同梱せず、exit 1 で終了する" {
     explains "\`mcp_publish_bundle_dependencies\` のテストです。解決した依存に \`os\` か \`cpu\` を限定するパッケージがある場合に、パッケージの名前を表示して終了コード 1 で終了することを確認します。"
     local tmp="$BATS_TEST_TMPDIR"
-    given_step "os を限定する依存を package-lock.json に記録する npm のテストダブルがある"
-    mkdir -p "$tmp/bin" "$tmp/dist"
-    cat > "$tmp/bin/npm" << 'STUB_NPM'
-#!/bin/bash
-echo '{"lockfileVersion":3,"packages":{"":{"name":"x","version":"1.0.0"},"node_modules/native-only":{"version":"1.0.0","os":["linux"]}}}' > package-lock.json
-STUB_NPM
-    chmod +x "$tmp/bin/npm"
+    given_step "配布ツリーの package.json の依存が、os を限定している"
+    mkdir -p "$tmp/dist" "$tmp/source/node_modules/native-only"
+    echo '{"name":"native-only","version":"1.0.0","os":["linux"]}' > "$tmp/source/node_modules/native-only/package.json"
+    echo '{"name":"x","version":"1.0.0","bundleDependencies":true,"dependencies":{"native-only":"1.0.0"}}' > "$tmp/dist/package.json"
+    use_mcp_publish_doubles "$tmp/doubles" "$tmp/source"
     when_step "依存の同梱を実行する"
-    PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "" "$tmp/dist"
+    run_lib step_bundle_dependencies "" "$tmp/dist"
     then_step "終了コード 1 で、限定する依存の名前を表示する"
     assert_failure 1
     assert_output --partial "ERROR: OS か CPU を限定する依存は同梱できません"
