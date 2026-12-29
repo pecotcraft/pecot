@@ -102,16 +102,8 @@
         "default",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
-        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
-        "{workspaceRoot}/.githooks/pre-push/check-text-push.sh",
-        "{workspaceRoot}/.githooks/src/push-range.sh",
-        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
-        "{workspaceRoot}/.textlintignore",
         "runtime",
-        "env",
-        {
-          "runtime": "git --version"
-        }
+        "env"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": [
@@ -119,7 +111,7 @@
         "build"
       ],
       "metadata": {
-        "description": "features/ の Scenario を Cucumber.js で実行する。コマンド（ビルドした dist）と lintText の要件と、違反のある .feature を pre-commit・pre-push のフックが止めることを確かめる。"
+        "description": "features/ の Scenario を Cucumber.js で実行する。コマンド（ビルドした dist）と lintText の要件を確かめる。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
