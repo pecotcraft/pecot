@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { branchHead, cloneSandbox, deleteBranchLater, limitedToken, requireTemporaryRepository } from './sandbox-github.ts'
 import type { CiWorld, GitResponse } from './world.ts'
 import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, literal, PEELED, record, REPOSITORY, respondGit, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
@@ -106,10 +107,10 @@ function mergeLine(world: CiWorld): string {
 }
 
 // git push --porcelain --atomic が、main の更新を拒否されたときの出力
-function rejectedPush(target: string): GitResponse {
+function rejectedPush(target: string, reason = '[rejected] (fetch first)'): GitResponse {
   return {
     status: 1,
-    stdout: `To https://github.com/acme-labs/example-repo.git\n!\t${target}:refs/heads/main\t[rejected] (fetch first)\n!\t:refs/heads/${BRANCH}\t[rejected] (atomic push failed)\nDone\n`,
+    stdout: `To https://github.com/acme-labs/example-repo.git\n!\t${target}:refs/heads/main\t${reason}\n!\t:refs/heads/${BRANCH}\t[rejected] (atomic push failed)\nDone\n`,
     stderr: 'error: failed to push some refs to \'https://github.com/acme-labs/example-repo.git\'\n',
   }
 }
@@ -223,6 +224,24 @@ Given('`release.yml` が main を取得した後、push する前に、origin �
   advanceBeforePush(this, 1)
 })
 
+// origin の update hook で main を進める。hook は、push の検査の後、ref のロックの前に実行される
+Given('origin が `release.yml` の push を受け付けている間に、origin の main に commit が 1 件追加される', function (this: CiWorld) {
+  release(this)
+  const { origin, other } = scene(this)
+  git(other, ['checkout', '-q', '--detach', 'origin/main'])
+  const added = commitFile(other, 'other.txt', 'o\n', 'feat: advance other.txt')
+  git(other, ['push', '-q', 'origin', 'HEAD:refs/pending/main'])
+  this.values.set('ADDED', added)
+  writeExecutable(path.join(origin, 'hooks/update'), [
+    '#!/bin/sh',
+    'if [ "$1" = refs/heads/main ] && [ ! -e advanced ]; then',
+    '  touch advanced',
+    `  git update-ref refs/heads/main ${added}`,
+    'fi',
+    '',
+  ].join('\n'))
+})
+
 Given('`release.yml` が push するたびに、その直前に origin の main に commit が追加される', function (this: CiWorld) {
   release(this)
   advanceBeforePush(this, 99)
@@ -262,6 +281,40 @@ Given('main への 1 回目と 2 回目の push の直前に、origin の main �
 Given('3 回目の push の直前には、origin の main に commit が追加されない', function (this: CiWorld) {
   const [, second = ''] = MERGES
   respondGit(this, { [pushLine(second)]: [{ stdout: 'Done\n' }] })
+})
+
+Given('ほかの push が origin の main を更新している途中で、`release.yml` の push が拒否される', function (this: CiWorld) {
+  respondRelease(this, [])
+  const target = this.value('RELEASE')
+  respondGit(this, { [pushLine(target)]: [rejectedPush(target, '[remote rejected] (atomic transaction failed)')] })
+})
+
+Given('拒否の後に、origin の main に commit が 1 件追加される', function (this: CiWorld) {
+  const [added = ''] = ADVANCED_MAINS
+  const [merged = ''] = MERGES
+  const base = this.value('BASE')
+  this.values.set('ADDED', added)
+  respondGit(this, {
+    'rev-parse refs/remotes/origin/main': [base, base, added].map(main => ({ stdout: `${main}\n` })),
+    [`merge-base --is-ancestor ${added} ${this.value('RELEASE')}`]: [{ status: 1 }],
+    [`checkout --quiet --detach ${added}`]: [{}],
+    [pushLine(merged)]: [{ stdout: 'Done\n' }],
+  })
+})
+
+Given('GitHub のリポジトリに、リリースのコミットの一時ブランチがある', function (this: CiWorld) {
+  requireTemporaryRepository()
+  const { work } = scene(this)
+  cloneSandbox(work)
+  this.values.set('BASE', git(work, ['rev-parse', 'HEAD']))
+  git(work, ['switch', '-q', '-c', BRANCH])
+  this.values.set('RELEASE', commitFile(work, 'version.txt', '1.0.0\n', 'chore(release): publish'))
+  deleteBranchLater(this, BRANCH)
+  git(work, ['push', '-q', 'origin', BRANCH])
+})
+
+Given('`release.yml` のトークンの権限が、リポジトリの読み取りだけになっている', function (this: CiWorld) {
+  this.environment['GH_TOKEN'] = limitedToken({ contents: 'read' })
 })
 
 When('`release.yml` が、リリースのコミットを main に反映する', function (this: CiWorld, command: string) {
@@ -320,6 +373,25 @@ Then('origin の main の先頭がマージのコミットになり、その親�
     { status: this.last.status, second: git(origin, ['rev-parse', 'main^2']), added: git(origin, ['show', 'main^1:adv-0.txt']) },
     { status: 0, second: this.value('RELEASE'), added: '0' },
   )
+})
+
+Then('origin の main の先頭がマージのコミットになる', function (this: CiWorld) {
+  const { origin } = scene(this)
+  const [merged = ''] = MERGES
+  const isDouble = !existsSync(origin)
+  const main = isDouble ? pushCalls(this).at(-1) : git(origin, ['rev-parse', 'main^2'])
+  assert.deepEqual({ status: this.last.status, main }, { status: 0, main: isDouble ? pushLine(merged) : this.value('RELEASE') })
+})
+
+Then('マージのコミットの親に、追加された commit が含まれる', function (this: CiWorld) {
+  const { origin } = scene(this)
+  if (existsSync(origin)) {
+    assert.equal(git(origin, ['rev-parse', 'main^1']), this.value('ADDED'))
+    return
+  }
+  const calls = gitCalls(this)
+  const merge = calls.indexOf(mergeLine(this))
+  assert.equal(calls.at(merge - 1), `checkout --quiet --detach ${this.value('ADDED')}`)
 })
 
 Then('リリースのコミットを作成しなかったことが表示される', function (this: CiWorld) {
@@ -398,6 +470,14 @@ Then('push が 1 回だけ実行され、終了コード 1 で終了する', fun
 
 Then('GitHub のエラーが表示される', function (this: CiWorld) {
   assert.ok(this.last.stderr.includes(FORBIDDEN), this.last.stderr)
+})
+
+Then('GitHub の 403 のエラーが表示される', function (this: CiWorld) {
+  assert.match(this.last.stderr, /^\s*fatal: unable to access '.+': The requested URL returned error: 403$/mv)
+})
+
+Then('GitHub の main が変わらず、一時ブランチが残る', function (this: CiWorld) {
+  assert.deepEqual({ main: branchHead('main'), branch: branchHead(BRANCH) }, { main: this.value('BASE'), branch: this.value('RELEASE') })
 })
 
 Then('一時ブランチを削除する push が、再実行されない', function (this: CiWorld) {

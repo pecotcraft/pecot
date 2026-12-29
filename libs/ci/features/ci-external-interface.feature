@@ -77,6 +77,16 @@ Feature: 外部インタフェース
       Then origin の main の先頭がマージのコミットになり、その親に、追加された commit が含まれる
 
     @system-integration
+    Scenario: push の受け付け中に main へ commit が追加されると、リリースのコミットの反映をやり直す
+      Given origin が `release.yml` の push を受け付けている間に、origin の main に commit が 1 件追加される
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then origin の main の先頭がマージのコミットになる
+      And マージのコミットの親に、追加された commit が含まれる
+
+    @system-integration
     Scenario: push の直前に PR のプレビューが追加されても、開発版と PR のプレビューを両方とも保管する
       Given `pages-deploy.yml` が保管用のブランチを取得した後、push する前に、別の保管が PR #9 のプレビューを保管する
       When `pages-deploy.yml` が、開発版の定義書を保管する
@@ -95,6 +105,17 @@ Feature: 外部インタフェース
         """
       Then push が拒否されるたびに、取得し直した main の先頭とリリースのコミットのマージのコミットが作成される
       And 3 回目の push で、マージのコミットが main に反映される
+
+    @system
+    Scenario: main への push が拒否された後に main の更新が完了すると、リリースのコミットの反映をやり直す
+      Given ほかの push が origin の main を更新している途中で、`release.yml` の push が拒否される
+      And 拒否の後に、origin の main に commit が 1 件追加される
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then origin の main の先頭がマージのコミットになる
+      And マージのコミットの親に、追加された commit が含まれる
 
     @system
     Scenario: push の直前に PR のプレビューが 2 回連続して追加されても、開発版と 2 つのプレビューをすべて保管する

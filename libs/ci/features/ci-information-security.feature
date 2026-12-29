@@ -25,7 +25,17 @@ Feature: 情報セキュリティ
       And npm パッケージの中身の一覧に、`cli/dist/main.js.map` が表示されない
 
   @req-ci-information-security-002
-  Rule: ドキュメントサイトには、このリポジトリの、ドキュメントサイトとテストレポートのワークフローの実行が作成した内容だけを公開する
+  Rule: ドキュメントサイトは、このリポジトリの、ドキュメントサイトとテストレポートのワークフローの実行が作成した内容だけを公開する
+
+    @system-integration @github
+    Scenario: 保管用のブランチが存在しないと、ブランチを作成し、main の実行が作成した開発版を保管する
+      Given GitHub のリポジトリに、保管用のブランチ `pages-store` が存在しない
+      And main の `pages-build.yml` の実行が、開発版の内容を artifact として保存している
+      When `pages-deploy.yml` が、その実行の完了を受け取る
+        """
+        {"workflow_run": {"id": $RUN_ID, "path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$HEAD"}}
+        """
+      Then `pages-store` が作成され、開発版の内容が保管される
 
     @system-integration
     Scenario: fork のリポジトリの実行が作成した内容は、保管しない

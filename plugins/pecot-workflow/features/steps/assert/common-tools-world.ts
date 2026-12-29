@@ -296,7 +296,7 @@ async function callIn<T>(directory: string | undefined, call: () => Promise<T>):
 const CALL = z.strictObject({ name: z.string(), arguments: VALUES })
 
 // doc string の 1 行を 1 回の呼び出しにする
-export async function callLines(world: World, input: string): Promise<void> {
+export async function callLines(world: World, input: string, timeout?: number): Promise<void> {
   const state = stateOf(world)
   const client = await connect(world)
   const rounds = state.variants.length === 0 ? [undefined] : state.variants
@@ -306,7 +306,7 @@ export async function callLines(world: World, input: string): Promise<void> {
     for (const line of lines) {
       const call = CALL.parse(JSON.parse(line))
       const expanded = VALUES.parse(expand(world, call.arguments))
-      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: expanded }))
+      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: expanded }, timeout === undefined ? undefined : { timeout }))
       world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${call.name} の結果` })
       state.results.push(RESULT.parse(raw))
       state.afterCall?.()

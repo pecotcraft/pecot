@@ -143,7 +143,7 @@ Given(/^HEAD に、タグ `([^`]+)` と、そのタグの Release がある$/, a
 Given(/^HEAD に、タグ `([^`]+)` があり、そのタグの Release がない$/, async function (this: World, tag: string) {
   tagHead(this, tag)
   await createSandboxTag(this, tag)
-  assertNoSandboxRelease(this, tag)
+  assertNoSandboxRelease(tag)
 })
 
 Given(/^HEAD に、タグ `([^`]+)` がある$/, function (this: World, tag: string) {

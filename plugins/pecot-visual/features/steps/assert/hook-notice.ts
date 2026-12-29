@@ -9,6 +9,7 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { hypePage, linkPage, writeProjectPage } from './deck-errors.js'
 import { inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { respondGit } from './system-doubles.js'
@@ -190,7 +191,7 @@ whenEdited('エージェントが、見出しの文字数が上限を超える�
 })
 
 whenEdited('エージェントが `slides.md` に `src: .\\/pages\\/none.md` を記述し', (world) => {
-  const file = path.join(projectOf(world), 'slides.md')
+  const file = inWork(world, '/work/talk/slides.md')
   write(world, 'slides.md', file, `${readFileSync(file, 'utf8')}\n---\nsrc: ./pages/none.md\n---\n`)
 })
 
@@ -231,6 +232,26 @@ whenEdited('エージェントが、文章の規則の違反が 1 件ずつあ�
   write(world, '/work/docs/many.md', inWork(world, '/work/docs/many.md'), `${Array.from({ length: 60 }, () => HYPE).join('\n\n')}\n`)
 })
 
+whenEdited('エージェントが、frontmatter の前に文章があるページ `pages\\/sales.md` を作成し', (world) => {
+  writeProjectPage(world, 'sales.md', ['前置きの文です。', '', '---', 'layout: plain', 'heading: 売上の内訳', '---'])
+})
+
+whenEdited('エージェントが、`plain` のページ `pages\\/sales.md` に項目 `summary` を記述し', (world) => {
+  writeProjectPage(world, 'sales.md', ['---', 'layout: plain', 'heading: 売上の内訳', 'summary: 売上の要約', '---'])
+})
+
+whenEdited('エージェントが、`cards` が 1 件で `labels` が 2 件の `link` のページ `pages\\/links.md` を作成し', (world) => {
+  writeProjectPage(world, 'links.md', linkPage(1, ['仕様', '手順']))
+})
+
+whenEdited('エージェントが、`\\/diagrams\\/wide.drawio` を指定した `panel` のページ `pages\\/flow.md` を作成し', (world) => {
+  writeProjectPage(world, 'flow.md', ['---', 'layout: panel', 'heading: 処理の流れ', 'mediaContent:', '  xmlSrc: /diagrams/wide.drawio', '---'])
+})
+
+whenEdited('エージェントが、本文の 7 行目と発表者ノートの 10 行目に誇張表現がある `pages\\/sales.md` を作成し', (world) => {
+  writeProjectPage(world, 'sales.md', hypePage())
+})
+
 When('フックが次の入力で `file_lint` を実行する', async function (this: AssertWorld, block: string) {
   await runFileLint(this, block)
 })
@@ -251,6 +272,42 @@ Then(/^結果の `additionalContext` に、`([^`]+)` と `([^`]+)` が記載さ�
 
 Then('結果の `additionalContext` に、`slidev-pages-lint\\/valid-frontmatter` と、値を引用符で囲む案内が記載される', function (this: AssertWorld) {
   assertNoticed(this, ['slidev-pages-lint/valid-frontmatter', 'in quotes'])
+})
+
+Then('結果の `additionalContext` に、`.\\/pages\\/none.md` が存在しないことが記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['file referenced by src: does not exist: ./pages/none.md'])
+})
+
+Then('結果の `additionalContext` に、frontmatter をファイルの先頭に記述する案内が記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['place the frontmatter at the top of the file'])
+})
+
+Then('結果の `additionalContext` に、`summary` が `plain` に無いことが記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['property not defined in the plain layout: summary'])
+})
+
+Then('結果の `additionalContext` に、使用できる項目 `heading` と `body` が記載される', function (this: AssertWorld) {
+  assertNoticed(this, ['(allowed: heading, body)'])
+})
+
+Then('結果の `additionalContext` に、`labels` の件数 {int} と `cards` の件数 {int} が一致しないことが記載される', function (this: AssertWorld, labels: number, cards: number) {
+  assertNoticed(this, [`item counts do not match: labels (${String(labels)} items) and cards (${String(cards)} items)`])
+})
+
+Then(/^結果の `additionalContext` に、図の大きさ (\d+×\d+)px と上限 (\d+×\d+)px が記載される$/, function (this: AssertWorld, size: string, limit: string) {
+  assertNoticed(this, [`is ${size}px; the limit for panel is ${limit}px`])
+})
+
+Then('結果の `additionalContext` に、縮小の割合 {int}% が記載される', function (this: AssertWorld, ratio: number) {
+  assertNoticed(this, [`scaled down to ${String(ratio)}%`])
+})
+
+Then('結果の `additionalContext` に、本文の {int} 行目の違反が記載される', function (this: AssertWorld, line: number) {
+  assertNoticed(this, [`body L${String(line)}: `])
+})
+
+Then('結果の `additionalContext` に、発表者ノートの {int} 行目の違反が記載される', function (this: AssertWorld, line: number) {
+  assertNoticed(this, [`speaker notes L${String(line)}: `])
 })
 
 Then('結果の `additionalContext` に、`eslint not run` と、理由 `theme-unlinked` と、`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {

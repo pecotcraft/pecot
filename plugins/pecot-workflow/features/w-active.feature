@@ -172,3 +172,30 @@ Feature: w-active
 
   @req-w-active-024
   Rule: w-plan-reviewer は、もし計画の Rule が要件の種類と異なる見出しの下にあるなら、正しい見出しを提示する
+
+  @req-w-active-025
+  Rule: w-active は、機能の説明文を、機能の内容と、機能を使用する場面の 2 文で記載する
+
+  @req-w-active-026
+  Rule: w-active は、作成・変更する説明文を、計画の Rules に記載する
+
+  @req-w-active-027
+  Rule: w-active は、説明文を変更すると、計画の Rules に変更前の説明文を記載する
+
+  @req-w-active-028
+  Rule: w-active は、機能要件の `.feature` を新しく作成すると、`Feature:` の下に説明文を記載する
+
+  @req-w-active-029
+  Rule: w-active は、Rule の追加・変更・廃止によって、説明文が機能の内容か機能を使用する場面と一致しなくなると、説明文を変更する
+
+  @req-w-active-030
+  Rule: w-active は、もし Rule を追加・変更・廃止する機能に説明文が無いなら、説明文を追加する
+
+  @req-w-active-031
+  Rule: w-active は、リポジトリに説明文の決まりがある間、その決まりに従う
+
+  @req-w-active-032
+  Rule: w-active は、リポジトリに説明文の決まりが無く、既存の説明文がある間、既存の説明文と同じ形で説明文を記載する
+
+  @req-w-active-033
+  Rule: w-active は、もし機能を使用する場面が Issue とリポジトリの文書から分からないなら、使用する場面を利用者に質問する

@@ -8,6 +8,7 @@ import path from 'node:path'
 
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
+import { sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld, Run } from './world.ts'
 import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, record, REPOSITORY, respondGit, text, workflowStep, writeFile } from './world.ts'
 
@@ -215,6 +216,37 @@ function outputs(file: string): Map<string, string> {
 }
 
 // pages-deploy.yml の verify と store の job の step を、ワークフローと同じ順に実行する
+function runDeploySteps(world: CiWorld, history: string, environment: Readonly<Record<string, string>>): Run {
+  const temporary = path.join(world.directory, `runner-${String(state(world).deploys)}`)
+  mkdirSync(temporary)
+  const summary = path.join(temporary, 'summary.md')
+  const output = path.join(temporary, 'output.txt')
+  writeFile(summary, '')
+  writeFile(output, '')
+  const runner = { ...environment, RUNNER_TEMP: temporary, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output }
+  const script = (job: string, step: string): string => {
+    const file = path.join(temporary, `${job}.sh`)
+    writeFile(file, text(workflowStep('pages-deploy.yml', job, step)['run']))
+    return file
+  }
+  const verified = world.run('bash', ['-eo', 'pipefail', script('verify', 'Verify run')], history, runner)
+  let stored: Run = { status: 0, stdout: '', stderr: '' }
+  if (verified.status === 0) {
+    const result = outputs(output)
+    stored = world.run('bash', ['-eo', 'pipefail', script('store', 'Store side')], history, {
+      ...runner,
+      SIDE: result.get('side') ?? '',
+      KIND: result.get('kind') ?? '',
+      PR: result.get('pr') ?? '',
+      HEAD_SHA: result.get('head_sha') ?? '',
+      OPEN_PRS: result.get('open_prs') ?? '[]',
+    })
+  }
+  const done = { status: verified.status === 0 ? stored.status : verified.status, stdout: readFileSync(summary, 'utf8'), stderr: verified.stderr + stored.stderr }
+  world.runs.push(done)
+  return done
+}
+
 function deploy(world: CiWorld, input: string, artifact: ((directory: string) => void) | undefined): Run {
   const { history, gh } = createScene(world)
   const current = state(world)
@@ -229,34 +261,18 @@ function deploy(world: CiWorld, input: string, artifact: ((directory: string) =>
   build(path.join(gh, 'artifacts', name))
   writeResponses(world, run, name)
 
-  const temporary = path.join(world.directory, `runner-${String(current.deploys)}`)
-  mkdirSync(temporary)
-  const summary = path.join(temporary, 'summary.md')
-  const output = path.join(temporary, 'output.txt')
-  writeFile(summary, '')
-  writeFile(output, '')
-  const environment = { GH_TOKEN: 'token', GH_DOUBLE: gh, REPO, RUN_ID, RUNNER_TEMP: temporary, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output, GIT_CONFIG_GLOBAL: path.join(world.directory, 'gitconfig') }
-  const script = (job: string, step: string): string => {
-    const file = path.join(temporary, `${job}.sh`)
-    writeFile(file, text(workflowStep('pages-deploy.yml', job, step)['run']))
-    return file
-  }
-  const verified = world.run('bash', ['-eo', 'pipefail', script('verify', 'Verify run')], history, environment)
-  let stored: Run = { status: 0, stdout: '', stderr: '' }
-  if (verified.status === 0) {
-    const result = outputs(output)
-    stored = world.run('bash', ['-eo', 'pipefail', script('store', 'Store side')], history, {
-      ...environment,
-      SIDE: result.get('side') ?? '',
-      KIND: result.get('kind') ?? '',
-      PR: result.get('pr') ?? '',
-      HEAD_SHA: result.get('head_sha') ?? '',
-      OPEN_PRS: result.get('open_prs') ?? '[]',
-    })
-  }
-  const done = { status: verified.status === 0 ? stored.status : verified.status, stdout: readFileSync(summary, 'utf8'), stderr: verified.stderr + stored.stderr }
-  world.runs.push(done)
-  return done
+  return runDeploySteps(world, history, { GH_TOKEN: 'token', GH_DOUBLE: gh, REPO, RUN_ID, GIT_CONFIG_GLOBAL: path.join(world.directory, 'gitconfig') })
+}
+
+function sandboxClone(world: CiWorld): string {
+  return path.join(world.directory, 'sandbox')
+}
+
+// GitHub の実行の artifact を取得し、テスト環境のリポの保管用のブランチに保管する
+function deployFromSandbox(world: CiWorld, input: string): void {
+  const event: unknown = JSON.parse(world.fill(input))
+  const run = record(record(event)['workflow_run'])
+  runDeploySteps(world, sandboxClone(world), { REPO: sandboxSlug(), RUN_ID: String(run['id']) })
 }
 
 function seed(world: CiWorld, run: Record<string, unknown>): void {
@@ -406,7 +422,8 @@ for (const step of [
   '`pages-deploy.yml` が、その実行の完了を受け取る',
 ]) {
   When(literal(step), function (this: CiWorld, input: string) {
-    deploy(this, input, state(this).artifact)
+    if (existsSync(sandboxClone(this))) deployFromSandbox(this, input)
+    else deploy(this, input, state(this).artifact)
   })
 }
 

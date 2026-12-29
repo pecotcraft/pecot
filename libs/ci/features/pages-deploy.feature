@@ -4,7 +4,17 @@ Feature: pages-deploy
   Rule: 公開の実行中に開発者が更新した内容を、次の公開ですべて公開する
 
   @req-pages-deploy-002
-  Rule: 公開したプレビューのすべての PR に、成功の `pages / preview` を表示する
+  Rule: `pages-publish.yml` は、公開したプレビューのすべての PR に、成功の `pages / preview` を表示する
+
+    @system-integration @github
+    Scenario: `pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する
+      Given GitHub に、`pages / preview` の無い、開いている PR がある
+      When `pages-publish.yml` が、その PR のプレビューを公開する
+        """
+        {"previews": {"$PR": "$HEAD"}}
+        """
+      Then 公開したプレビューのコミットに、成功の `pages / preview` が表示される
+      And `pages / preview` のリンク先が、その PR のプレビューの URL になる
 
   @req-pages-deploy-003
   Rule: テストの添付ファイルの HTML に、ドキュメントサイトに無いファイルへのリンクがあっても、テストレポートを公開する
