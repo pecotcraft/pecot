@@ -37,7 +37,7 @@ import {
   withPresence,
   type CommandOutput,
 } from './_shared.js'
-import { LAYOUT_CATALOG_OUTPUT_SHAPE } from './slide.js'
+import { LAYOUT_CATALOG_OUTPUT_SHAPE } from './_slide.js'
 
 const slidePageShape = {
   event: z.string().describe('slide.page.done on success, slide.page.error on failure (omitted when a path argument is rejected)'),

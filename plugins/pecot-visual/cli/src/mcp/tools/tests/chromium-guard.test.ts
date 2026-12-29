@@ -1,10 +1,6 @@
-// ブラウザの準備の処理 (src/mcp/tools/_shared.ts の ensureChromium) と、ツールへの接続のコンポーネント統合テスト。
-// 起動とダウンロードはテストダブルに差し替える。
+// ブラウザの準備の処理 (src/mcp/tools/_shared.ts の ensureChromium) のコンポーネント統合テスト。起動とダウンロードはテストダブルに差し替える。
+// ツールへの接続は slide-convert.test.ts が見る。
 
-import { cpSync, symlinkSync } from 'node:fs'
-import path from 'node:path'
-
-import type { CallToolResult } from '@modelcontextprotocol/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import { SoftwareUnavailableError } from '../../../domain/_shared/software-unavailable.js'
@@ -12,65 +8,11 @@ import type { SpawnResult } from '../../../domain/_shared/spawn-result.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
-import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
-import type { ToolCallContext } from '../../server.js'
-import { ensureChromium, type ChromiumDependencies, type RuntimeDependencies } from '../_shared.js'
-import { slideConvertTool } from '../slide.js'
-import { withOutputCheck } from './_output.js'
+import { ensureChromium, type ChromiumDependencies } from '../_shared.js'
+import { BROWSERS_ROOT, EXECUTABLE_MISSING, fakeDependencies } from './_chromium.js'
+import { spawnResult } from './_spawn-result.js'
 
-// src/mcp/tools/tests → cli/
-const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
-const BROWSERS_ROOT = '/fake/ms-playwright'
-const EXECUTABLE_MISSING = 'browserType.launch: Executable doesn\'t exist at /fake/ms-playwright/chrome-headless-shell'
 const LIBRARY_MISSING = 'chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file'
-const CALL: ToolCallContext = { signal: new AbortController().signal }
-
-const temporaryRoot = useTemporaryDirectory('pecotv-chromium-guard-')
-
-function spawnResult(overrides: Partial<SpawnResult> = {}): SpawnResult {
-  return {
-    exitCode: 0,
-    // eslint-disable-next-line unicorn/no-null -- SpawnResult の signal は null を取る契約
-    signal: null,
-    stdout: '',
-    stderr: '',
-    timedOut: false,
-    ...overrides,
-  }
-}
-
-/**
-failure の間は起動が失敗する依存。ダウンロードが成功すると afterInstall の状態になる。
-*/
-function fakeDependencies(options: Readonly<{
-  failure?: string
-  afterInstall?: string
-  installResult?: SpawnResult
-}> = {}): { deps: ChromiumDependencies, installSignals: (AbortSignal | undefined)[] } {
-  let { failure } = options
-  const installSignals: (AbortSignal | undefined)[] = []
-  return {
-    installSignals,
-    deps: {
-      launch: () => failure === undefined
-        ? Promise.resolve({ close: () => Promise.resolve() })
-        : Promise.reject(new Error(failure)),
-      browsersRoot: () => BROWSERS_ROOT,
-      install: (signal) => {
-        installSignals.push(signal)
-        const result = options.installResult ?? spawnResult()
-        if (result.exitCode === 0) failure = options.afterInstall
-        return Promise.resolve(result)
-      },
-      host: {
-        isRoot: false,
-        nodePath: '/node',
-        playwrightCli: () => '/pw/cli.js',
-        run: () => Promise.resolve(spawnResult({ stdout: 'Missing system dependencies (1):\n  libatk1.0-0t64\n' })),
-      },
-    },
-  }
-}
 
 async function unavailableOf(dependencies: Readonly<ChromiumDependencies>): Promise<SoftwareUnavailableError> {
   const error = await rejectionOf(ensureChromium('drawio_export', dependencies))
@@ -179,37 +121,6 @@ describe('ensureChromium', () => {
 
     thenStepSync('ダウンロードしない', () => {
       expect(installSignals).toEqual([])
-    })
-  })
-})
-
-describe('slide_convert への接続', () => {
-  it('Chromium をダウンロードできない場合は、変換を始めずに理由を返す', async () => {
-    await explains('Chromium をダウンロードできない状態で、`slide_convert` を呼び出した場合のテストです。`isError` が `true`、`kind` が `chromium-install-failed` になり、ダウンロードのコマンドの出力が `log` に入ることを確認します。')
-    const tool = givenStepSync('ダウンロードに失敗する slide_convert がある', () => {
-      const runtime: RuntimeDependencies = { isInstalled: () => true, root: () => '/fake', install: () => Promise.resolve(spawnResult()) }
-      const { deps } = fakeDependencies({ failure: EXECUTABLE_MISSING, installResult: spawnResult({ exitCode: 1, stdout: 'Downloading', stderr: 'download failed' }) })
-      return withOutputCheck(slideConvertTool(undefined, () => runtime, () => deps))
-    })
-
-    const project = temporaryRoot('talk')
-    cpSync(path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev'), project, { recursive: true })
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの中
-    symlinkSync(path.resolve(CLI_ROOT, '..', '..', '..', 'node_modules'), path.join(project, 'node_modules'))
-
-    const result: CallToolResult = await whenStep('最小のデッキで slide_convert を呼ぶ', async () => await tool.handler(
-      { project_dir: project, out_path: temporaryRoot('deck.pptx') },
-      CALL,
-    ))
-
-    thenStepSync('失敗の種類、期待する場所、コマンドの出力が返る', () => {
-      expect(result.isError).toBe(true)
-      expect(result.structuredContent).toMatchObject({
-        kind: 'chromium-install-failed',
-        event: 'chromium.unavailable',
-        expectedAt: BROWSERS_ROOT,
-      })
-      expect(result.structuredContent).toHaveProperty('log', expect.stringContaining('Downloading\ndownload failed'))
     })
   })
 })

@@ -30,11 +30,15 @@ import type { EnsureThemeLinkedResult } from '../../../commands/slidev-project/l
 import { ThemeFetchError } from '../../../domain/slidev-theme/store-layout.js'
 import { slideDevTool } from '../slide-dev.js'
 import { withOutputCheck } from './_output.js'
+import { expectInstallFailure, failingRuntime } from './_runtime.js'
+import { snapshotTree } from './tree-snapshot.js'
 import type { EnsureThemeLinked } from '../slide-dev.js'
 import type { RuntimeDependencies } from '../_shared.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
+// src/mcp/tools/tests → cli/
+const MINIMAL_PROJECT = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'minimal-slidev')
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
 function structuredOf(result: Readonly<CallToolResult>): Record<string, unknown> {
@@ -1195,6 +1199,21 @@ describe('slideDevTool', () => {
         stopped: true,
         port: 3030,
       })
+    })
+  })
+})
+
+describe('slide ツールへの接続: 実行時依存をインストールできない', () => {
+  it('slide_dev は、Slidev のプロジェクトを変更せずに失敗を返す', async () => {
+    await explains('`slide_dev` のテストです。実行時依存をインストールできない場合に、`runtime-install-failed` の失敗を返し、Slidev のプロジェクトを変更しないことを確認します。')
+    const tool = givenStepSync('npm install が失敗する slide_dev がある', () => withOutputCheck(slideDevTool(undefined, failingRuntime)))
+    const before = whenStepSync('呼ぶ前の Slidev のプロジェクトの構成を取る', () => snapshotTree(MINIMAL_PROJECT))
+
+    const result = await whenStep('最小のデッキで slide_dev を呼ぶ', async () => await tool.handler({ dir: MINIMAL_PROJECT }, CALL))
+
+    thenStepSync('失敗を返し、Slidev のプロジェクトが変わらない', () => {
+      expectInstallFailure(result, 'slide_dev')
+      expect(snapshotTree(MINIMAL_PROJECT)).toEqual(before)
     })
   })
 })

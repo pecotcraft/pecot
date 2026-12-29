@@ -12,7 +12,7 @@ import { slideConvertDefaultDependencies } from '../../../cli/src/commands/slide
 import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'
 import { syncGeneratedFiles } from '../../../cli/src/infra/slidev-project/fs.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
-import { slideConvertTool } from '../../../cli/src/mcp/tools/slide.js'
+import { slideConvertTool } from '../../../cli/src/mcp/tools/slide-convert.js'
 import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
