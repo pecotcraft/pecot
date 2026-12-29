@@ -128,7 +128,7 @@ Feature: 外部インタフェース
       Then 保管用のブランチに、PR #9 と PR #10 のプレビューと、新しい開発版がある
 
   @req-ci-external-interface-003
-  Rule: リリース版の定義書とテストレポートは、プラグインと pecot-actions ごとに、正式版の最新のバージョンのタグの commit から作成する
+  Rule: ドキュメントサイトは、リリース版のページとテストレポートを、プラグインと pecot-actions ごとに、正式版の最新のバージョンのタグの commit から作成する
 
     @system-integration
     Scenario: 正式版とプレリリースのタグがあると、正式版の最新のバージョンのタグを選択する
@@ -169,6 +169,24 @@ Feature: 外部インタフェース
         python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
         """
       Then `a` は `a-v1.10.0` の commit の内容になる
+
+    @system
+    Scenario: バージョンが 0.6.1 と 0.7.0 のタグがあると、pecot-coordinator のページに `pecot-coordinator-v0.7.0` の内容を表示する
+      Given main の commit に、`pecot-coordinator-v0.6.1` と `pecot-coordinator-v0.7.0` のタグがある
+      When 開発者が、リリース版のドキュメントサイトの内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
+        """
+      Then リリース版の pecot-coordinator のページの内容が、`pecot-coordinator-v0.7.0` の commit の内容になる
+
+    @system
+    Scenario: `pecot-coordinator-v0.7.0` のタグがあると、リリース版のテストレポートに `pecot-coordinator-v0.7.0` のテストの結果を表示する
+      Given `pecot-coordinator-v0.7.0` の commit の `report-lanes.json` に、pecot-coordinator のテストスイートがある
+      When 開発者が、リリース版のテストレポートの内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main --report release
+        """
+      Then pecot-coordinator のテストの結果が、`pecot-coordinator-v0.7.0` の commit の結果になる
 
   @req-ci-external-interface-004
   Rule: ボードを同期する Lambda は、GitHub の webhook を受信すると、Tracker を更新するワークフローを起動する。脆弱性の alert のイベントでは、`security-alerts.yml` を起動する。Dependabot の PR のイベントと、`dependabot/` のブランチのワークフローの実行の完了のイベントでは、`dependabot-prs.yml` を起動する

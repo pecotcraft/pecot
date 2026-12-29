@@ -191,15 +191,15 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 3
 
-- [ ] T045 [P] [US3] libs/interface-spec/docs/tests/test_requirements.py に、`@eval` のシナリオのある要件があるスキルの紹介のページに、その要件のテストレポートへのリンクを eval の結果として描くことと、無いスキルに eval が無いことを描くことを確かめるテストケースを足す（research.md の R7）
-- [ ] T046 [P] [US3] libs/docs-site の interface-spec のコマンドのテストに、`plugins/*/skills/*/SKILL.md` のスキルごとに `.feature` の説明文があることと、説明文が SKILL.md の description の文をそのまま含まないこと（FR-016）を確かめるテストケースを足す
-- [ ] T047 [US3] T045・T046 に絞ってテストを実行し、不合格になることを記録する
+- [x] T045 [P] [US3] libs/interface-spec/docs/tests/test_requirements.py に、`@eval` のシナリオのある要件があるスキルの紹介のページに、その要件のテストレポートへのリンクを eval の結果として描くことと、無いスキルに eval が無いことを描くことを確かめるテストケースを足す（research.md の R7）
+- [x] T046 [P] [US3] libs/docs-site の interface-spec のコマンドのテストに、`plugins/*/skills/*/SKILL.md` のスキルごとに `.feature` の説明文があることと、説明文が SKILL.md の description の文をそのまま含まないこと（FR-016）を確かめるテストケースを足す
+- [x] T047 [US3] T045・T046 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] `plugins/*/skills/*/SKILL.md` のすべてのスキルの `.feature` の `Feature:` の下に、紹介の説明文を記載する。SKILL.md の description と本文は写さず、そのスキルで何ができるかといつ使うかを、人が読む文章で記載する（spec の Assumptions）
-- [ ] T049 [US3] libs/interface-spec/docs/_ext/ に、スキルの一覧と紹介のページの作成を足す。ページには T048 の説明文と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
-- [ ] T050 [US3] T045・T046 のテストを実行して合格を確かめ、quickstart の 4 ですべてのスキルの紹介のページを確かめた結果を PR の本文に記載する（SC-004）
+- [x] T048 [US3] `plugins/*/skills/*/SKILL.md` のすべてのスキルの `.feature` の `Feature:` の下に、紹介の説明文を記載する。SKILL.md の description と本文は写さず、そのスキルで何ができるかといつ使うかを、人が読む文章で記載する（spec の Assumptions）
+- [x] T049 [US3] libs/interface-spec/docs/_ext/ に、スキルの一覧と紹介のページの作成を足す。ページには T048 の説明文と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
+- [x] T050 [US3] T045・T046 のテストを実行して合格を確かめ、quickstart の 4 ですべてのスキルの紹介のページを確かめた結果を PR の本文に記載する（SC-004）
 
 **Checkpoint**: スキルごとの紹介のページから、スキルの要件と eval の結果をたどれる
 

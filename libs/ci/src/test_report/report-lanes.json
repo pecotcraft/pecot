@@ -123,16 +123,19 @@
   {
     "project": "pecot-coordinator",
     "target": "test-skills",
+    "plugin": "pecot-coordinator",
     "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
   },
   {
     "project": "pecot-coordinator",
     "target": "test-features-eval",
+    "plugin": "pecot-coordinator",
     "excluded": "シナリオ（.feature）の @eval の判定。claude plugin eval で子のエージェントを呼ぶので、CI のテストスイートにしない。手で起動する（.githooks/src/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-coordinator",
     "target": "eval-records",
+    "plugin": "pecot-coordinator",
     "results": "plugins/pecot-coordinator/test-results/eval-records/allure-results"
   },
   {

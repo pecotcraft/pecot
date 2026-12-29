@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -105,6 +105,7 @@ const FEATURE_FILES: Readonly<Record<string, string>> = {
   'board-sync.feature': 'libs/actions/features/board-sync.feature',
   'issue_check.feature': 'plugins/pecot-workflow/features/issue_check.feature',
   'pecot-review.feature': 'libs/actions/features/pecot-review.feature',
+  'w-active.feature': 'plugins/pecot-workflow/features/w-active.feature',
 }
 
 Given(/^`([^`]+\.feature)` の `Feature:` の下に、次の説明文がある$/u, function (this: RequirementsWorld, file: string, documentString: string) {
@@ -239,6 +240,50 @@ Then(literal('本文の一覧に、pecot-workflow・pecot-tools・pecot-visual�
   const listed = opened(this).flatMap(({ contents }) => pathsOf(contents.listLinks))
   const expected = Object.keys(INTERFACES).map(name => `reference/tools/${name}.html`)
   assert.deepEqual(expected.filter(target => !listed.includes(target)), [], `一覧: ${listed.join(' ')}`)
+})
+
+function skillsOf(plugin: string): readonly string[] {
+  return readdirSync(path.join(REPO_ROOT, 'plugins', plugin, 'skills')).toSorted((a, b) => a.localeCompare(b))
+}
+
+function hasConnector(plugin: string): boolean {
+  return existsSync(path.join(REPO_ROOT, 'plugins', plugin, 'interface/generated.json'))
+}
+
+Given(literal('`plugins/pecot-coordinator/` に、スキルがある'), function () {
+  assert.notDeepEqual(skillsOf('pecot-coordinator'), [])
+})
+
+Given(literal('`plugins/pecot-workflow/` に、スキルとコネクタがある'), function () {
+  assert.notDeepEqual(skillsOf('pecot-workflow'), [])
+  assert.equal(hasConnector('pecot-workflow'), true)
+})
+
+Given(literal('`plugins/pecot-coordinator/` に、スキルだけがある'), function () {
+  assert.notDeepEqual(skillsOf('pecot-coordinator'), [])
+  assert.equal(hasConnector('pecot-coordinator'), false)
+})
+
+Given(literal('`plugins/pecot-visual/skills/` に、`v-drawio`・`v-evidence`・`v-slidev` がある'), function () {
+  assert.deepEqual(skillsOf('pecot-visual'), ['v-drawio', 'v-evidence', 'v-slidev'])
+})
+
+Then(literal('本文の一覧に、pecot-coordinator のページへのリンクが表示される'), function (this: RequirementsWorld) {
+  const listed = opened(this).flatMap(({ contents }) => pathsOf(contents.listLinks))
+  assert.ok(listed.includes('reference/tools/pecot-coordinator.html'), `一覧: ${listed.join(' ')}`)
+})
+
+Then(literal('本文に、「共通仕様」「スキル」「コネクタ」へのリンクが、この順に表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(linkNames(this), ['共通仕様', 'スキル', 'コネクタ'])
+})
+
+Then(literal('本文に、「スキル」へのリンクだけが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(linkNames(this), ['スキル'])
+})
+
+Then(literal('一覧に、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクが表示される'), function (this: RequirementsWorld) {
+  const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.tableLinks))
+  assert.deepEqual(targets, ['v-drawio', 'v-evidence', 'v-slidev'].map(name => `_generated/pecot-visual-skills/${name}.html`))
 })
 
 // 開いたページの本文のリンクの文字

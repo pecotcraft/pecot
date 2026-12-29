@@ -118,6 +118,32 @@ Given(literal('Feature の名前が `pecot-sample` の `.feature` が無い'), f
   assert.ok(!existsSync(path.join(this.directory, 'libs/actions/features/pecot-sample.feature')))
 })
 
+const SAMPLE_SKILL = 'plugins/pecot-workflow/skills/w-sample/SKILL.md'
+const SAMPLE_FEATURE = 'plugins/pecot-workflow/features/w-sample.feature'
+const REPEATED = 'Epic を作成します。'
+
+Given(literal('`plugins/pecot-workflow/skills/w-sample/` に、`SKILL.md` がある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  writeText(this.directory, SAMPLE_SKILL, '---\nname: w-sample\ndescription: スキルの見本です。\n---\n')
+  track(this)
+})
+
+Given(literal('`w-sample.feature` の `Feature:` の下に、説明文が無い'), function (this: RequirementsWorld) {
+  writeText(this.directory, SAMPLE_FEATURE, 'Feature: w-sample\n')
+  track(this)
+})
+
+Given(literal('`w-sample` の `SKILL.md` の `description` に、「Epic を作成します。」がある'), function (this: RequirementsWorld) {
+  copyValid(this, true)
+  writeText(this.directory, SAMPLE_SKILL, `---\nname: w-sample\ndescription: |\n  ${REPEATED}\n  Use when the user asks for an Epic.\n---\n`)
+  track(this)
+})
+
+Given(literal('`w-sample.feature` の説明文に、「Epic を作成します。」がある'), function (this: RequirementsWorld) {
+  writeText(this.directory, SAMPLE_FEATURE, `Feature: w-sample\n\n  ${REPEATED}計画を始めるときに使用します。\n`)
+  track(this)
+})
+
 function errorLines(world: RequirementsWorld): readonly string[] {
   assert.ok(world.command, 'When の step が実行されていない')
   return world.command.stderr.split('\n')

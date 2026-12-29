@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { readFile, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { generatedFileSchema } from '../src/domain/schema.js'
 import { validateRepository } from '../src/validate-repository.js'
 import { materialize } from './helpers/repository.js'
-import { givenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+import { givenStep, thenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+import { replayAsync, settledOf } from '../../living-docs/src/vitest/outcome.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
 
 const PW = 'plugins/pecot-workflow/interface'
@@ -69,6 +71,19 @@ async function withCommon(plugin: string, replace: (text: string) => string): Pr
   return root
 }
 
+const SKILL_FEATURE = 'plugins/pecot-workflow/features/w-sample.feature'
+
+// valid にスキル w-sample を追加し、git に追跡させる
+async function withSkill(skill: string, description: string): Promise<string> {
+  const root = await materialize('valid')
+  const directory = path.join(root, 'plugins/pecot-workflow/skills/w-sample')
+  await mkdir(directory, { recursive: true })
+  await writeFile(path.join(directory, 'SKILL.md'), skill)
+  await writeFile(path.join(root, SKILL_FEATURE), `Feature: w-sample\n${description}`)
+  execFileSync('git', ['add', '--all'], { cwd: root })
+  return root
+}
+
 // valid の PT-AWS-S3-LS の欄の 1 行を書き換える。書き換えた位置も返し、Then で確かめる
 async function withEntryLine(from: string, to: string): Promise<{ root: string, at: number }> {
   const root = await materialize('valid')
@@ -116,6 +131,35 @@ describe('validateRepository', () => {
     const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
     thenStepSync('その `.feature` の検証エラーを返す', () => {
       expect(result).toEqual([expected])
+    })
+  })
+
+  const REPEATED = `error: ${SKILL_FEATURE}: Feature 'w-sample' repeats a sentence of the SKILL.md description`
+  const SKILL_CASES: readonly (readonly [string, string, string, readonly string[]])[] = [
+    ['説明文が無い', '`a。b` を作成します。Use when sampling.', '', [`error: ${SKILL_FEATURE}: Feature 'w-sample' has no description`]],
+    ['SKILL.md と同じ文が、途中で改行されている', '`a。b` を作成します。Use when sampling.', '\n  見本です。`a。b` を\n  作成します。\n', [REPEATED]],
+    ['SKILL.md と同じ文が 2 文目にある', '`a。b` を作成します。Use when sampling.', '\n  見本です。`a。b` を作成します。\n', [REPEATED]],
+    ['SKILL.md と違う文だけがある', '`a。b` を作成します。Use when sampling.', '\n  `a。b` を作成するスキルです。\n', []],
+  ]
+
+  it.each(SKILL_CASES)('スキルの `.feature` に%sと、その状態に応じた検証エラーを返す', async (_name, description, text, expected) => {
+    await explains('スキルの `.feature` の説明文を検証する `validateRepository` のテストです。説明文が無い場合と、`SKILL.md` の `description` と同じ文がある場合に、検証エラーを返すことを確認します。')
+    const root = await givenStep('スキルの SKILL.md と `.feature` がある', () => withSkill(`---\nname: w-sample\ndescription: ${JSON.stringify(description)}\n---\n\n# 見本\n`, text))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('説明文の状態に応じた検証エラーを返す', () => {
+      expect(result).toEqual(expected)
+    })
+  })
+
+  it.each([
+    ['front matter が無い', '# 見本\n', 'cannot read the description'],
+    ['front matter が YAML でない', '---\ndescription: "a\n---\n', 'cannot parse'],
+  ])('SKILL.md の %s と、SKILL.md のパスを含むエラーで停止する', async (_name, text, reason) => {
+    await explains('スキルの `SKILL.md` を読む `validateRepository` のテストです。`description` を読めない場合に、`SKILL.md` のパスと理由を含むエラーで停止することを確認します。')
+    const root = await givenStep('description を読めない SKILL.md がある', () => withSkill(text, ''))
+    const outcome = await whenStep('リポジトリを検証する', () => settledOf(() => validateRepository(root)))
+    await thenStep('SKILL.md のパスと理由を含むエラーになる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(`plugins/pecot-workflow/skills/w-sample/SKILL.md: ${reason}`)
     })
   })
 

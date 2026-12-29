@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-handoff
 
+  マージされた PR の変更の内容を、Epic と後続の Issue に記録するスキルです。PR がマージされたときに、GitHub Actions のワークフローが使用します。
+
   @req-w-handoff-001
   Rule: PR がマージされると、w-handoff は、PR の変更と計画との違いを、PR がクローズする Issue の親 Epic にコメントで記載する。また、その変更の影響を受ける後続の Issue に、PR がマージされたことをコメントで知らせる
 

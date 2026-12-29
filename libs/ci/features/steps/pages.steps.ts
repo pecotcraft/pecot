@@ -10,7 +10,7 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import { sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld, Run } from './world.ts'
-import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, record, REPOSITORY, respondGit, text, workflowStep, writeFile } from './world.ts'
+import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeFile } from './world.ts'
 
 const REPO = 'owner/repo'
 const RUN_ID = '7'
@@ -709,4 +709,52 @@ Then('`a` のテストスイートが、タグの commit の `report-lanes.json`
 
 Then('`b` が、テストレポートに含めないプラグインとして出力される', function (this: CiWorld) {
   assert.deepEqual(record(output(this)['sources'])['missing'], ['b'])
+})
+
+const COORDINATOR = 'pecot-coordinator'
+const COORDINATOR_LANE = { project: COORDINATOR, target: 'test-skills', plugin: COORDINATOR, results: `plugins/${COORDINATOR}/test-results/test-skills/allure-results` }
+
+// pecot-coordinator は、スキルだけがあり、targets.json に名前の無いプラグイン。
+// a のタグは 1 つ目の commit、pecot-coordinator の v0.7.0 は 2 つ目の commit を指す
+function prepareCoordinator(world: CiWorld): void {
+  const directory = world.subdirectory('repository')
+  world.values.set('ROOT', directory)
+  writeUnits(directory, { a: {} }, { a: group('a'), [COORDINATOR]: group(COORDINATOR) })
+  writeFile(path.join(directory, `plugins/${COORDINATOR}/skills/c-start/SKILL.md`), '---\nname: c-start\n---\n')
+  const first = '1'.repeat(40)
+  const second = '2'.repeat(40)
+  world.values.set('SECOND', second)
+  const ancestors: readonly (readonly [string, string])[] = [[first, second], [first, 'main'], [second, 'main'], [first, first], [second, second]]
+  respondGit(world, {
+    'tag -l': [{ stdout: `a-v1.0.0\n${COORDINATOR}-v0.6.1\n${COORDINATOR}-v0.7.0\n` }],
+    'rev-parse a-v1.0.0^{commit}': [{ stdout: `${first}\n` }],
+    [`rev-parse ${COORDINATOR}-v0.7.0${PEELED}`]: [{ stdout: `${second}\n` }],
+    ...Object.fromEntries(ancestors.map(([older, newer]) => [`merge-base --is-ancestor ${older} ${newer}`, [{}]])),
+    [`merge-base --is-ancestor ${second} ${first}`]: [{ status: 1 }],
+    [`rev-parse --verify --quiet ${first}:${LANES}`]: [{ status: 1 }],
+    [`rev-parse --verify --quiet ${second}:${LANES}`]: [{ stdout: `${'3'.repeat(40)}\n` }],
+    [`show ${second}:${LANES}`]: [{ stdout: JSON.stringify([COORDINATOR_LANE]) }],
+  })
+}
+
+Given(literal('main の commit に、`pecot-coordinator-v0.6.1` と `pecot-coordinator-v0.7.0` のタグがある'), function (this: CiWorld) {
+  prepareCoordinator(this)
+})
+
+Given(literal('`pecot-coordinator-v0.7.0` の commit の `report-lanes.json` に、pecot-coordinator のテストスイートがある'), function (this: CiWorld) {
+  prepareCoordinator(this)
+})
+
+for (const step of ['開発者が、リリース版のドキュメントサイトの内容を決定する', '開発者が、リリース版のテストレポートの内容を決定する']) {
+  When(literal(step), function (this: CiWorld, command: string) {
+    runScript(this, command, this.directory)
+  })
+}
+
+Then(literal('リリース版の pecot-coordinator のページの内容が、`pecot-coordinator-v0.7.0` の commit の内容になる'), function (this: CiWorld) {
+  assert.equal(record(output(this)['commits'])['pecot-coordinator'], this.value('SECOND'))
+})
+
+Then(literal('pecot-coordinator のテストの結果が、`pecot-coordinator-v0.7.0` の commit の結果になる'), function (this: CiWorld) {
+  assert.deepEqual(record(output(this)['sources'])['runs'], [{ commit: this.value('SECOND'), lanes: [`${COORDINATOR}:test-skills`] }])
 })
