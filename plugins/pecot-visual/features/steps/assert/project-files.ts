@@ -9,7 +9,7 @@ import { Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork } from './in-process-server.js'
 
-const DIRECTORIES = ['/work/talk', '/work/old']
+const DIRECTORIES = ['/work/talk', '/work/talk/dist', '/work/old']
 
 const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, ReadonlyMap<string, string>>>()
 

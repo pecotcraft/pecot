@@ -8,6 +8,7 @@ import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { doubledEnvironment } from './system-doubles.js'
 
 const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 
@@ -47,7 +48,7 @@ export function pluginEnvironment(world: AssertWorld, overrides: Readonly<Record
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && PASSED_ENVIRONMENT.has(name)) Object.assign(environment, { [name]: value })
   }
-  return { ...environment, ...overrides }
+  return { ...environment, ...doubledEnvironment(world), ...overrides }
 }
 
 export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}): Promise<T> {
