@@ -5,8 +5,12 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { After, setDefaultTimeout } from '@cucumber/cucumber'
+import { After, Before, setDefaultTimeout } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
+
+import { HEAD_COMMIT, PARENT_COMMIT, publishGitResponses } from './doubles/publish-git.ts'
+import { respondGit } from './world.ts'
+import type { CiWorld } from './world.ts'
 
 // npm のレジストリで依存を解決し、npm パッケージを install する Scenario があるので、既定の 5 秒では足りない
 setDefaultTimeout(900 * 1000)
@@ -32,6 +36,11 @@ interface ReleaseState {
   isReleaseMissing: boolean
   // npm のテストダブルの pack の動作。空なら npm の実物を実行する
   packMode: '' | 'create' | 'missing'
+  // git と npm の実物を使用しない Scenario で、git のテストダブルが応答する HEAD のタグと、git に追加していないファイル
+  readonly headTags: string[]
+  readonly untrackedFiles: string[]
+  // pnpm のテストダブルの build が、プラグインのディレクトリに作成するファイル
+  buildOutputs: readonly string[]
   // Given が Release に添付したファイルの内容
   attachedBefore: Buffer | undefined
   result: CommandResult | undefined
@@ -48,6 +57,13 @@ interface ReleaseState {
 
 const states = new WeakMap<World, ReleaseState>()
 
+// git と npm の実物を使用しない Scenario
+const systemWorlds = new WeakSet<World>()
+
+Before({ tags: '@system' }, function (this: World) {
+  systemWorlds.add(this)
+})
+
 export function stateOf(world: World): ReleaseState {
   const existing = states.get(world)
   if (existing !== undefined) return existing
@@ -60,6 +76,9 @@ export function stateOf(world: World): ReleaseState {
     npmDirectory: path.join(root, 'npm'),
     isReleaseMissing: false,
     packMode: '',
+    headTags: [],
+    untrackedFiles: [],
+    buildOutputs: ['cli/dist/main.js'],
     attachedBefore: undefined,
     result: undefined,
     installDirectory: '',
@@ -75,8 +94,7 @@ export function stateOf(world: World): ReleaseState {
   writeFileSync(path.join(created.npmDirectory, 'registry.json'), '{}\n')
   const binDirectory = path.join(root, 'bin')
   mkdirSync(binDirectory)
-  writeFileSync(path.join(binDirectory, 'gh'), GH_TEST_DOUBLE)
-  chmodSync(path.join(binDirectory, 'gh'), 0o755)
+  symlinkSync(path.join(import.meta.dirname, 'doubles/gh-release.sh'), path.join(binDirectory, 'gh'))
   symlinkSync(path.join(import.meta.dirname, 'doubles/npm.mjs'), path.join(binDirectory, 'npm'))
   // build の結果は作業ツリーから写すので、pnpm の install と build は省略する。処理が build の前に削除する dist だけ、写し直す
   writeFileSync(path.join(binDirectory, 'pnpm'), PNPM_TEST_DOUBLE)
@@ -188,25 +206,11 @@ case "$*" in
             [ -d "$target" ] && cp -a "$built" "$target/dist"
         done
         ;;
-esac
-exit 0
-`
-
-// 引数を calls.log に 1 行ずつ記録する。release upload は、Release の添付ファイルとして assets/ に同じ名前で保存する
-const GH_TEST_DOUBLE = `#!/bin/bash
-printf '%s\\n' "$*" >> "$GH_TEST_DOUBLE_DIR/calls.log"
-case "$1 $2" in
-    "release view")
-        if [ "\${GH_TEST_DOUBLE_NO_RELEASE:-}" = 1 ]; then
-            echo "release not found" >&2
-            exit 1
-        fi
-        ;;
-    "release upload")
-        cp "$4" "$GH_TEST_DOUBLE_DIR/assets/$(basename "$4")"
-        ;;
-    "release download")
-        cp "$GH_TEST_DOUBLE_DIR/assets/"*.tgz .
+    *"@pecot/pecot-tools-cli run build"*)
+        for output in $PNPM_TEST_DOUBLE_BUILD; do
+            mkdir -p "$(dirname "$output")"
+            echo '// build' > "$output"
+        done
         ;;
 esac
 exit 0
@@ -244,6 +248,29 @@ function findCommand(name: string): string {
   throw new Error(`${name} が PATH に無い`)
 }
 
+// npm パッケージの作成のスクリプトが実行する git のコマンドに、state の内容で応答する
+function respondPublishGit(world: CiWorld, plugin: Plugin): void {
+  const { repository, headTags, untrackedFiles } = stateOf(world)
+  respondGit(world, publishGitResponses({
+    repository,
+    originUrl: `https://github.com/${ORIGIN_SLUG}.git`,
+    tags: headTags.map(tag => `${tag}\n`).join(''),
+    status: untrackedFiles.map(file => `?? ${file}\n`).join(''),
+    statusPaths: [`plugins/${plugin}`],
+  }))
+}
+
+export function tagHead(world: World, tag: string): void {
+  if (systemWorlds.has(world)) stateOf(world).headTags.push(tag)
+  else git(world, 'tag', tag, 'HEAD')
+}
+
+// 脆弱性を確認した commit。リリースの前は HEAD の親で、開発版は HEAD で確認する
+export function auditedCommit(world: World, kind: string): string {
+  if (systemWorlds.has(world)) return kind === '開発版' ? HEAD_COMMIT : PARENT_COMMIT
+  return git(world, 'rev-parse', kind === '開発版' ? 'HEAD' : 'HEAD^').trim()
+}
+
 export function pluginManifestPath(world: World, plugin: string): string {
   return path.join(stateOf(world).repository, 'plugins', plugin, '.claude-plugin/plugin.json')
 }
@@ -273,8 +300,25 @@ function reduceProjects(repository: string, files: readonly string[], plugins: r
   writeJson(path.join(repository, 'package.json'), { name: 'release-scenario', version: '0.0.0', private: true })
 }
 
+// npm パッケージの作成のスクリプトが読むファイル。build の結果は、pnpm のテストダブルが作成する
+function createPublishSources(world: World, plugin: Plugin, version: string | undefined): void {
+  const state = stateOf(world)
+  state.repository = path.join(state.root, 'repository')
+  state.packMode = 'create'
+  const files = ['.claude-plugin', 'package.json', 'cli/package.json', 'cli/bin', 'cli/docs', 'cli/src/pnpm-lib.sh'].map(file => `plugins/${plugin}/${file}`)
+  for (const file of [...files, 'libs/ci/bin', 'libs/ci/src/mcp-publish-common.sh', 'libs/ci/src/self-exec.mjs', 'LICENSE']) {
+    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true })
+  }
+  if (version !== undefined) setPluginVersion(world, plugin, version)
+}
+
 // 作業ツリーにあるリリースの処理のファイルを、一時ディレクトリの git のリポジトリに写してコミットする
 export function createRepository(world: World, plugins: readonly Plugin[], versions: Readonly<Partial<Record<Plugin, string>>> = {}): void {
+  const [plugin] = plugins
+  if (plugin !== undefined && systemWorlds.has(world)) {
+    createPublishSources(world, plugin, new Map(Object.entries(versions)).get(plugin))
+    return
+  }
   const state = stateOf(world)
   state.repository = path.join(state.root, 'repository')
   const sources = plugins.map(plugin => sourceOf(plugin))
@@ -327,6 +371,7 @@ export function commandEnvironment(world: World): NodeJS.ProcessEnv {
     NPM_TEST_DOUBLE_PACK: state.packMode,
     GH_TEST_DOUBLE_DIR: state.ghDirectory,
     GH_TEST_DOUBLE_NO_RELEASE: state.isReleaseMissing ? '1' : '',
+    PNPM_TEST_DOUBLE_BUILD: state.buildOutputs.join(' '),
     BUILT_ESLINT_DIR: path.join(REPO_ROOT, SLIDEV_ESLINT),
     NX_DAEMON: 'false',
   }
@@ -361,6 +406,29 @@ export async function runCommandLine(world: World, commandLine: string, environm
   return result
 }
 
+// npm パッケージの作成のスクリプトを実行する。@system の Scenario では、git と npm の実物を PATH と環境変数で渡さない
+export async function runPublish(world: CiWorld, plugin: Plugin, commandLine: string): Promise<CommandResult> {
+  return runCommandLine(world, commandLine, publishEnvironment(world, plugin))
+}
+
+function publishEnvironment(world: CiWorld, plugin: Plugin): Readonly<Record<string, string>> {
+  if (!systemWorlds.has(world)) return {}
+  respondPublishGit(world, plugin)
+  const { GIT_DOUBLE = '', PATH = '' } = world.environment
+  return {
+    GIT_DOUBLE,
+    PATH: `${path.join(stateOf(world).root, 'bin')}${path.delimiter}${PATH}`,
+    REAL_NPM: '',
+    NPM_TEST_DOUBLE_INSTALL: path.join(REPO_ROOT, 'plugins', plugin, 'cli'),
+  }
+}
+
+// npm のテストダブルで、パッケージの最新のバージョンを指定する
+export function setLatestVersion(world: World, name: string, version: string): void {
+  const file = path.join(stateOf(world).npmDirectory, 'registry.json')
+  writeJson(file, { ...readJson(file), [name]: { versions: [version], tags: { latest: version } } })
+}
+
 export function ghCalls(world: World): readonly string[] {
   return readFileSync(path.join(stateOf(world).ghDirectory, 'calls.log'), 'utf8').split('\n').filter(line => line !== '')
 }
@@ -374,11 +442,13 @@ export function auditRecordPath(world: World, plugin: string): string {
 }
 
 // 脆弱性の確認が、指紋の依存に high 以上の脆弱性が無いと記録した状態にする。指紋は、確認を省略した記録で dry-run を実行して求める
-export async function recordPassedAudit(world: World, plugin: string, head: string): Promise<void> {
+export async function recordPassedAudit(world: CiWorld, plugin: Plugin, head: string): Promise<void> {
   const state = stateOf(world)
   const recordPath = auditRecordPath(world, plugin)
   execFileSync('node', [path.join(REPO_ROOT, 'libs/ci/bin/audit-record.mjs'), 'write', recordPath, 'skipped', head], { env: baseEnvironment() })
-  const resolved = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh --dry-run --skip-build`, state.repository)
+  // build の結果を写していない @system の Scenario では、pnpm のテストダブルの build を実行する
+  const options = systemWorlds.has(world) ? '--dry-run' : '--dry-run --skip-build'
+  const resolved = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh ${options}`, state.repository, publishEnvironment(world, plugin))
   const fingerprint = /^==> 配布ツリーの指紋: ([0-9a-f]{64})$/m.exec(resolved.output)?.[1]
   if (fingerprint === undefined) throw new Error(`依存の指紋が表示されない\n${resolved.output}`)
   state.auditedFingerprint = fingerprint

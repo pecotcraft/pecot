@@ -12,6 +12,7 @@ import type { World } from '@cucumber/cucumber'
 
 import { failureLog, assetPath, createRepository, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
+import type { CiWorld } from './world.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
 const SKILLS_DIRECTORY = 'plugins/pecot-visual/skills/'
@@ -76,7 +77,7 @@ function tarballName(world: World, plugin: string): string {
 }
 
 // 一時ディレクトリのリポジトリで、リリースのタグを作成し、リリースの処理で npm パッケージを作成する
-async function createPackage(world: World, plugin: Plugin): Promise<string> {
+async function createPackage(world: CiWorld, plugin: Plugin): Promise<string> {
   createRepository(world, [plugin])
   git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
   await recordPassedAudit(world, plugin, git(world, 'rev-parse', 'HEAD^').trim())
@@ -144,14 +145,14 @@ async function startUpdatedRegistry(world: World): Promise<string> {
   return `http://127.0.0.1:${String(address.port)}`
 }
 
-Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: World, plugin: Plugin) {
+Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: CiWorld, plugin: Plugin) {
   const tarball = await createPackage(this, plugin)
   const installed = await runShell(this, `"$REAL_NPM" install "$PACKAGE" --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 "--cache=$NPM_SHARED_CACHE" --prefer-offline`, stateOf(this).installDirectory, { PACKAGE: tarball })
   assert.equal(installed.status, 0, failureLog(installed.output))
   this.attach(installed.output, 'text/plain')
 })
 
-Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: World) {
+Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: CiWorld) {
   await createPackage(this, 'pecot-tools')
 })
 

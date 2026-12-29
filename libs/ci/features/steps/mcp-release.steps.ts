@@ -10,7 +10,7 @@ import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { literal, respondGit } from './world.ts'
-import { assetPath, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { assetPath, auditedCommit, auditRecordPath, createRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
@@ -95,16 +95,32 @@ Given('HEAD に pecot-tools のリリースのタグがない', function (this: 
 })
 
 Given(/^HEAD に、タグ `([^`]+)` と、そのタグの Release がある$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
+  tagHead(this, tag)
 })
 
 Given(/^HEAD に、タグ `([^`]+)` があり、そのタグの Release がない$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
+  tagHead(this, tag)
   stateOf(this).isReleaseMissing = true
 })
 
 Given(/^HEAD に、タグ `([^`]+)` がある$/, function (this: World, tag: string) {
-  git(this, 'tag', tag, 'HEAD')
+  tagHead(this, tag)
+})
+
+Given(/^HEAD に、タグ `([^`]+)` だけがある$/, function (this: World, tag: string) {
+  tagHead(this, tag)
+})
+
+Given(/^`plugins\/pecot-tools` に、git に追加していないファイル `([^`]+)` がある$/, function (this: World, name: string) {
+  const file = path.posix.join('plugins/pecot-tools', name)
+  const { repository, untrackedFiles } = stateOf(this)
+  writeFileSync(path.join(repository, file), '')
+  untrackedFiles.push(file)
+})
+
+Given(/^pecot-tools の build が、`([^`]+)` と `([^`]+)` を出力する$/, function (this: World, script: string, sourceMap: string) {
+  createRepository(this, ['pecot-tools'])
+  stateOf(this).buildOutputs = [script, sourceMap]
 })
 
 Given(/^`plugins\/pecot-tools` に、コミットしていない変更がある$/, function (this: World) {
@@ -117,11 +133,20 @@ Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, func
   writeFileSync(assetPath(this, name), state.attachedBefore)
 })
 
-// リリースの前の確認は HEAD の親で、開発版の確認は HEAD で実行される
+const recordAudit = async function (this: CiWorld, plugin: Plugin, kind: string): Promise<void> {
+  await recordPassedAudit(this, plugin, auditedCommit(this, kind))
+}
 
-Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が正常終了している$`), async function (this: World, plugin: string, kind: string) {
-  const head = git(this, 'rev-parse', kind === '開発版' ? 'HEAD' : 'HEAD^').trim()
-  await recordPassedAudit(this, plugin, head)
+Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が正常終了している$`), recordAudit)
+Given(new RegExp(`^${PLUGIN} の(リリースの前|開発版)の脆弱性の確認が、正常終了している$`), recordAudit)
+
+Given(/^pecot-tools のリリースの前の脆弱性の確認が、zod の ([\d.]+) で正常終了している$/, async function (this: CiWorld, version: string) {
+  setLatestVersion(this, 'zod', version)
+  await recordPassedAudit(this, 'pecot-tools', auditedCommit(this, 'リリースの前'))
+})
+
+Given(/^確認の後に、npm の zod の最新のバージョンが ([\d.]+) になった$/, function (this: World, version: string) {
+  setLatestVersion(this, 'zod', version)
 })
 
 // npm に公開せず、確認の時点の記録の指紋を、今の npm のレジストリで解決した依存の指紋と異なる値に書き換える
@@ -168,8 +193,9 @@ When(literal('`release.yml` が、pecot-tools の npm パッケージを Release
   this.runs.push({ status, stdout: output, stderr: '' })
 })
 
-When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: World, _plugin: string, commandLine: string) {
-  await runCommandLine(this, commandLine)
+When(/^`(?:release|publish-npm)\.yml` が `bash plugins\/(pecot-tools|pecot-workflow|pecot-visual)\/cli\/bin\/publish-mcp-dist\.sh(?: --dry-run)?` を実行する$/, async function (this: CiWorld, plugin: Plugin, commandLine: string) {
+  const { status, output } = await runPublish(this, plugin, commandLine)
+  this.runs.push({ status, stdout: output, stderr: '' })
 })
 
 When('開発者が、version plan のあるコミットで、`release.yml` を本番で実行する', async function (this: World, input: string) {
@@ -205,6 +231,19 @@ Then(/^Release に npm パッケージが添付されず、`publish-npm\.yml` �
 
 Then('「npm pack が tgz を作りませんでした」が表示される', function (this: World) {
   assert.match(resultOf(this).output, /^ERROR: npm pack が tgz を作りませんでした: \S+pecot-tools-mcp-1\.2\.3\.tgz$/m)
+})
+
+Then(/^「(HEAD に pecot-tools-v1\.2\.3 が無いため|監査した依存ツリーと配布ツリーが一致しません)」が表示される$/, function (this: World, message: string) {
+  assert.ok(resultOf(this).output.includes(message), resultOf(this).output)
+})
+
+Then(/^`(plugins\/[^`]+)` が表示される$/, function (this: World, file: string) {
+  assert.ok(resultOf(this).output.includes(`?? ${file}\n`), resultOf(this).output)
+})
+
+Then(/^npm パッケージの中身の一覧に、`([^`]+)` が表示され(る|ない)$/, function (this: World, file: string, ending: string) {
+  assert.equal(resultOf(this).status, 0, resultOf(this).output)
+  assert.equal(listedFiles(this).includes(file), ending === 'る', resultOf(this).output)
 })
 
 Then(/^終了コードが (\d+) になり、`gh release view` のエラーの出力が表示される$/, function (this: World, status: string) {

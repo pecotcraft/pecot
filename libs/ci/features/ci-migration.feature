@@ -50,6 +50,18 @@ Feature: 移行
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
     @system
+    Scenario: HEAD に pecot-workflow のリリースのタグだけがあると、pecot-tools の npm パッケージを Release に添付せず、正常終了する
+      Given pecot-tools のバージョンが、1.2.3 になっている
+      And HEAD に、タグ `pecot-workflow-v1.2.3` だけがある
+      When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh
+        """
+      Then 終了コード 0 で終了する
+      And 「HEAD に pecot-tools-v1.2.3 が無いため」が表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
     Scenario: Release に添付された npm パッケージのバージョンがタグと異なると、公開せずに失敗する
       Given タグ `pecot-tools-v1.2.3` の Release に、バージョンが 1.2.2 の `@pecot/tools-mcp` の npm パッケージが添付されている
       And npm に、`@pecot/tools-mcp` の 1.2.3 が公開されていない
@@ -96,6 +108,19 @@ Feature: 移行
         bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --skip-build
         """
       Then 終了コードが 1 になり、変更したファイルのパスが表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
+    Scenario: git に追加していない新しいファイルが `plugins/pecot-tools` にあると、ファイルのパスを表示して失敗する
+      Given pecot-tools のバージョンが、1.2.3 になっている
+      And HEAD に、タグ `pecot-tools-v1.2.3` がある
+      And `plugins/pecot-tools` に、git に追加していないファイル `cli/src/new.ts` がある
+      When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh
+        """
+      Then 終了コード 1 で終了する
+      And `plugins/pecot-tools/cli/src/new.ts` が表示される
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
   @req-ci-migration-003

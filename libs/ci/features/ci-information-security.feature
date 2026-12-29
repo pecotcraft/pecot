@@ -13,6 +13,17 @@ Feature: 情報セキュリティ
         """
       Then 中身の一覧に、`cli/src/` のファイルと、拡張子が `.map`・`.pem` のファイルがない
 
+    @system
+    Scenario: build がソースマップを出力すると、ソースマップを除いて npm パッケージを作成する
+      Given pecot-tools の build が、`cli/dist/main.js` と `cli/dist/main.js.map` を出力する
+      And pecot-tools の開発版の脆弱性の確認が、正常終了している
+      When `publish-npm.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh --dry-run
+        """
+      Then npm パッケージの中身の一覧に、`cli/dist/main.js` が表示される
+      And npm パッケージの中身の一覧に、`cli/dist/main.js.map` が表示されない
+
   @req-ci-information-security-002
   Rule: ドキュメントサイトには、このリポジトリの、ドキュメントサイトとテストレポートのワークフローの実行が作成した内容だけを公開する
 
@@ -141,7 +152,7 @@ Feature: 情報セキュリティ
       Then 終了コードが 1 になり、「監査未実施のため中止」と表示される
 
   @req-ci-information-security-005
-  Rule: MCP サーバのリリースの処理は、npm パッケージと一緒にインストールされるパッケージのバージョンが、脆弱性の確認の後で変わっていると、npm パッケージを公開しない
+  Rule: MCP サーバのリリースの処理は、もし npm パッケージと一緒にインストールされるパッケージのバージョンが脆弱性の確認の後で変わっているなら、npm パッケージを公開しない
 
     @system-integration
     Scenario Outline: <plugin> の脆弱性の確認の後で、一緒にインストールされるパッケージのバージョンが変わると、npm パッケージを Release へ添付せず、失敗する
@@ -162,6 +173,20 @@ Feature: 情報セキュリティ
         | pecot-tools    |
         | pecot-workflow |
         | pecot-visual   |
+
+    @system
+    Scenario: 脆弱性の確認の後で zod のバージョンが更新されると、npm パッケージを Release に添付せず、失敗する
+      Given pecot-tools のバージョンが、1.2.3 になっている
+      And HEAD に、タグ `pecot-tools-v1.2.3` と、そのタグの Release がある
+      And pecot-tools のリリースの前の脆弱性の確認が、zod の 4.6.7 で正常終了している
+      And 確認の後に、npm の zod の最新のバージョンが 4.6.8 になった
+      When `release.yml` が `bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh
+        """
+      Then 終了コード 1 で終了する
+      And 「監査した依存ツリーと配布ツリーが一致しません」が表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
   @req-ci-information-security-006
   Rule: MCP サーバの開発版の公開は、一緒にインストールされるパッケージが、重大度が high 以上の脆弱性を持っていても中止されず、件数を警告として表示する

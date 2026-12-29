@@ -2,8 +2,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- テストダブルのディレクトリと、引数の npm パッケージだけを読む */
 // npm のテストダブル。view と publish は NPM_TEST_DOUBLE_DIR の registry.json で応答し、ほかのコマンドは npm の実物に渡す。
 // NPM_TEST_DOUBLE_PACK があれば、pack にも応答する。missing のときは、正常終了して tgz を作成しない
+// NPM_TEST_DOUBLE_INSTALL があれば、install にも応答する。そのディレクトリから解決した依存を写し、package-lock.json を作成する
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, globSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -67,6 +69,40 @@ function pack(arguments_) {
   return spawnSync('tar', ['-czf', target, '--transform', 's,^,package/,', ...files], { stdio: 'inherit' }).status ?? 1
 }
 
+// from のディレクトリから、Node.js のモジュールの解決の順に、パッケージのディレクトリを探す
+function locate(name, from) {
+  const directories = createRequire(path.join(from, 'package.json')).resolve.paths(name) ?? []
+  const found = directories.map(directory => path.join(directory, name)).find(directory => existsSync(path.join(directory, 'package.json')))
+  if (found === undefined) throw new Error(`npm のテストダブルに依存が無い: ${name}（${from}）`)
+  return realpathSync(found)
+}
+
+// 間接の依存も node_modules の直下に写す。registry.json の latest があるパッケージは、そのバージョンにする
+function install(source) {
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+  const registry = existsSync(registryFile) ? readRegistry() : new Map()
+  const packages = new Map([['', { name: manifest.name, version: manifest.version, dependencies: manifest.dependencies }]])
+  const pending = Object.keys(manifest.dependencies ?? {}).map(name => ({ name, from: source }))
+  while (pending.length > 0) {
+    const { name, from } = pending.shift()
+    const target = `node_modules/${name}`
+    const directory = locate(name, from)
+    const stored = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'))
+    const version = registry.get(name)?.tags.latest ?? stored.version
+    const installed = packages.get(target)
+    if (installed !== undefined) {
+      if (installed.version !== version) throw new Error(`npm のテストダブルは、同じ依存の 2 つのバージョンを配置できない: ${name}`)
+      continue
+    }
+    cpSync(directory, target, { recursive: true, filter: file => file === directory || path.basename(file) !== 'node_modules' })
+    writeFileSync(path.join(target, 'package.json'), `${JSON.stringify({ ...stored, version }, undefined, 2)}\n`)
+    packages.set(target, { version, dependencies: stored.dependencies })
+    pending.push(...Object.keys(stored.dependencies ?? {}).map(dependency => ({ name: dependency, from: directory })))
+  }
+  writeFileSync('package-lock.json', `${JSON.stringify({ lockfileVersion: 3, packages: Object.fromEntries(packages) }, undefined, 2)}\n`)
+  return 0
+}
+
 if (command === 'view') {
   process.exitCode = view(rest.filter(argument => !argument.startsWith('--')))
 }
@@ -75,6 +111,9 @@ else if (command === 'publish') {
 }
 else if (command === 'pack' && (process.env.NPM_TEST_DOUBLE_PACK ?? '') !== '') {
   process.exitCode = pack(rest)
+}
+else if (command === 'install' && (process.env.NPM_TEST_DOUBLE_INSTALL ?? '') !== '') {
+  process.exitCode = install(process.env.NPM_TEST_DOUBLE_INSTALL)
 }
 else {
   // install のときだけ、Scenario の間で共有するキャッシュを指定する。依存の解決は実物のレジストリで行う

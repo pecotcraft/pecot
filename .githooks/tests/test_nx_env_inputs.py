@@ -68,6 +68,10 @@ _EXEMPT: dict[str, str] = {
         "libs/ci/features/ の npm のテストダブルが読む。step 定義が設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
+    "NPM_TEST_DOUBLE_INSTALL": (
+        "libs/ci/features/ の npm のテストダブルが読む。step 定義と bats のテストが必ず設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
     "AWS_SESSION_TOKEN": (
         "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"
@@ -108,7 +112,7 @@ _EXEMPT: dict[str, str] = {
         "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く子プロセスのテストダブルの中にある"
     ),
     "PECOT_RELEASE_TEST_NPM_CACHE": (
-        "test-release の command が必ず絶対パスで渡し、テストスイートの外からは値が変わらない"
+        "test-release の command が絶対パスで渡すか、テストが外してから設定する。テストスイートの外の値は読まれない"
     ),
     "CLAUDE_CODE_PLUGIN_DIRS": (
         "run-claude.test.ts が vi.stubEnv で上書きし、claude のテストダブルが子の env に残っていないことを読む。外の値は読まれない"
