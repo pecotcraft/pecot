@@ -12,6 +12,7 @@ import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
 import type { CreatedItem } from '../domain/stream.js'
+import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../infra/sandbox-target.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
@@ -45,12 +46,6 @@ interface WorkflowRun {
 interface OpsRun {
   readonly run: WorkflowRun
   readonly result: Json
-}
-
-interface Job {
-  readonly name: string
-  readonly conclusion: string
-  readonly steps: readonly { readonly name: string, readonly conclusion: string }[]
 }
 
 interface Comment {
@@ -458,16 +453,14 @@ function storedRuns(world: AssertWorld, name: string): readonly WorkflowRun[] {
   return runs
 }
 
-function jobsOf(repository: string, run: WorkflowRun): Job[] {
-  const result = ghJson(['api', `repos/${repository}/actions/runs/${String(run.id)}/jobs?per_page=100`])
-  return arrayIn(result, 'jobs').filter(entry => isRecord(entry)).map(entry => ({
-    name: textOf(entry['name'] ?? ''),
-    conclusion: typeof entry['conclusion'] === 'string' ? entry['conclusion'] : '',
-    steps: arrayIn(entry['steps'], 'steps').filter(step => isRecord(step)).map(step => ({
-      name: textOf(step['name'] ?? ''),
-      conclusion: typeof step['conclusion'] === 'string' ? step['conclusion'] : '',
-    })),
-  }))
+// 一時的なリポは job の最後に削除されるので、失敗した step のログを、削除の前に CI のログとテストの結果に残す
+function attachFailedSteps(world: AssertWorld, runs: readonly WorkflowRun[]): string {
+  const { repo } = sandboxOf(world)
+  const failed = runs.flatMap(run => failedStepLogs(gh, repo, run.id))
+  if (failed.length === 0) return ''
+  const text = failed.map(entry => `${entry.title}のログ\n${entry.text}`).join('\n\n')
+  world.attach(withoutRunnerCommands(text, `pecot-${randomBytes(8).toString('hex')}`), { mediaType: 'text/plain', fileName: '失敗した step のログ' })
+  return `。失敗した箇所: ${failed.map(entry => entry.title).join('、')}`
 }
 
 // github-ops の結果
@@ -477,7 +470,9 @@ function requestIndex(run: WorkflowRun): number {
 }
 
 function pecotResult(repository: string, run: WorkflowRun): Json {
-  const log = gh(['run', 'view', String(run.id), '-R', repository, '--log'])
+  // 動かなかった job にはログが無い
+  const jobs = jobsOfRun(gh, repository, run.id).filter(job => job.conclusion !== 'skipped')
+  const log = jobs.map(job => jobLog(gh, repository, job.id)).join('\n')
   const lines = log.split('\n').map(line => /PECOT_RESULT (\{.*\})\s*$/.exec(line)?.[1]).filter(line => line !== undefined)
   const last = lines.at(-1)
   if (last === undefined) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに PECOT_RESULT の行がありません`)
@@ -830,7 +825,7 @@ Then('{word}.yml の実行が、{word} の契機で動き、結論が {word} に
   requireCommandSucceeded(this)
   const runs = await waitTemplateRuns(this, name, event)
   if (runs.every(run => run.conclusion !== conclusion)) {
-    throw new Error(`${name}.yml の実行に、${conclusion} で終わったものがありません: ${describeRuns(runs)}`)
+    throw new Error(`${name}.yml の実行に、${conclusion} で終わったものがありません: ${describeRuns(runs)}${attachFailedSteps(this, runs)}`)
   }
 })
 
@@ -838,22 +833,24 @@ Then('{word}.yml の実行が、{word} の契機で失敗せずに終わる', { 
   requireCommandSucceeded(this)
   const runs = await waitTemplateRuns(this, name, event)
   const failed = runs.filter(run => !['success', 'skipped', 'neutral'].includes(run.conclusion))
-  if (failed.length > 0) throw new Error(`${name}.yml の実行が失敗しました: ${describeRuns(failed)}`)
+  if (failed.length > 0) throw new Error(`${name}.yml の実行が失敗しました: ${describeRuns(failed)}${attachFailedSteps(this, failed)}`)
 })
 
 Then('{word}.yml の実行で、{word} の job が {word} になる', function (this: AssertWorld, name: string, job: string, conclusion: string) {
   const target = sandboxOf(this)
-  const jobs = storedRuns(this, name).flatMap(run => jobsOf(target.repo, run))
+  const runs = storedRuns(this, name)
+  const jobs = runs.flatMap(run => jobsOfRun(gh, target.repo, run.id))
   if (jobs.every(entry => !(entry.name === job && entry.conclusion === conclusion))) {
-    throw new Error(`${name}.yml の実行に、${conclusion} の ${job} の job がありません: ${jobs.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}`)
+    throw new Error(`${name}.yml の実行に、${conclusion} の ${job} の job がありません: ${jobs.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(this, runs)}`)
   }
 })
 
 Then('{word}.yml の実行で、{string} の step が {word} になる', function (this: AssertWorld, name: string, step: string, conclusion: string) {
   const target = sandboxOf(this)
-  const steps = storedRuns(this, name).flatMap(run => jobsOf(target.repo, run)).flatMap(job => job.steps)
+  const runs = storedRuns(this, name)
+  const steps = runs.flatMap(run => jobsOfRun(gh, target.repo, run.id)).flatMap(job => job.steps)
   if (steps.every(entry => !(entry.name === step && entry.conclusion === conclusion))) {
-    throw new Error(`${name}.yml の実行に、${conclusion} の ${step} の step がありません: ${steps.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}`)
+    throw new Error(`${name}.yml の実行に、${conclusion} の ${step} の step がありません: ${steps.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(this, runs)}`)
   }
 })
 
@@ -872,10 +869,10 @@ Then('pecot-github-ops.yml の実行が {int} 件あり、どれも {word} で�
     throw new Error(`pecot-github-ops.yml の実行が ${String(count)} 件そろって終わりません: ${describeRuns(runs)}`)
   }
   const ordered = runs.toSorted((left, right) => requestIndex(left) - requestIndex(right))
+  const others = ordered.filter(run => run.conclusion !== conclusion)
+  if (others.length > 0) throw new Error(`pecot-github-ops.yml の実行に、${conclusion} でないものがあります: ${describeRuns(others)}${attachFailedSteps(this, others)}`)
   state.opsRuns = ordered.map(run => ({ run, result: pecotResult(target.repo, run) }))
   this.attach(JSON.stringify(state.opsRuns, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の PECOT_RESULT' })
-  const others = ordered.filter(run => run.conclusion !== conclusion)
-  if (others.length > 0) throw new Error(`pecot-github-ops.yml の実行に、${conclusion} でないものがあります: ${describeRuns(others)}`)
 })
 
 Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word} の値が {word} になる', function (this: AssertWorld, index: number, key: string, expected: string) {
@@ -928,7 +925,7 @@ Then('pecot-github-ops.yml の {int} 件目の実行の Annotations に、{strin
 Then('pecot-github-ops.yml の実行で、{word} の job だけが動く', function (this: AssertWorld, job: string) {
   const target = sandboxOf(this)
   for (const { run } of stateOf(this).opsRuns) {
-    const ran = jobsOf(target.repo, run).filter(entry => entry.conclusion !== 'skipped').map(entry => entry.name)
+    const ran = jobsOfRun(gh, target.repo, run.id).filter(entry => entry.conclusion !== 'skipped').map(entry => entry.name)
     if (ran.length !== 1 || ran[0] !== job) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} で動いた job が ${job} だけでありません: ${ran.join(', ')}`)
   }
 })
