@@ -527,12 +527,12 @@ function openedLinks(world: RequirementsWorld): Readonly<Record<string, string |
   return Object.fromEntries(rows.map(row => [/>(REQ-\d+)</u.exec(row)?.[1] ?? '', /href="([^"]*)"/u.exec(row)?.[1]]))
 }
 
-// 開いたページの「機能要件」の見出しと表の間の文字
+// 開いたページの「機能要件」の見出しと表の間の HTML
 function noteBeforeTable(world: RequirementsWorld): string {
   const html = page(world, world.openedPage)
   const note = /<h2[^>]*>機能要件[\s\S]*?<\/h2>([\s\S]*?)<table/u.exec(html)?.[1]
   assert.ok(note !== undefined, '「機能要件」の見出しと表が無い')
-  return note.replaceAll(/<[^>]*>/gu, '').trim()
+  return note
 }
 
 Then(literal('「機能要件」の表に、`REQ-001` の行と `REQ-002` の行が表示される'), function (this: RequirementsWorld) {
@@ -549,7 +549,8 @@ Then(/^`(REQ-\d+)` がリンクの無い文字で表示される$/u, function (t
 })
 
 Then(/^「機能要件」の表の前に、「([^」]+)」が表示される$/u, function (this: RequirementsWorld, note: string) {
-  assert.equal(noteBeforeTable(this), note)
+  const paragraphs = noteBeforeTable(this).matchAll(/<p>([\s\S]*?)<\/p>/gu).map(match => match[1]).toArray()
+  assert.deepEqual(paragraphs, [note])
 })
 
 Then(literal('「機能要件」の表の前に、ID のリンクの説明が表示されない'), function (this: RequirementsWorld) {
