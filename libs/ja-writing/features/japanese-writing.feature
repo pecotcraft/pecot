@@ -26,9 +26,9 @@ Feature: japanese-writing
       And 見出し「取消処理」には、項目名の報告が出ない
 
   @req-japanese-writing-003
-  Rule: 項目名の確認は、項目名の語を、Kubernetes・MDN・Python・VS Code の日本語の文書と IPA のガイドで使用されている語句と比べる
+  Rule: japanese-writing は、項目名の語を、Kubernetes・MDN・Python・VS Code の日本語の文書と IPA のガイドで使用されている語句と比べる
 
-    @system-integration
+    @system
     Scenario: Git リポジトリの Markdown・PO・JSON の文書から、項目名の一覧と本文の一覧を作成する
       Given Git リポジトリの Markdown の文書に、題「クラスターの管理」、見出し「1.2 ノードの追加」、HTML の見出し「イベントの一覧」、箇条書きの先頭の太字「ポッド」がある
       And 同じ文書に、表のセル「`kubectl` の設定」と「長い説明の文です。」、本文の行「クラスターを 復元する。」、コードブロックの行「# コードの中のコメント」がある
@@ -52,6 +52,18 @@ Feature: japanese-writing
         """
       Then 導入先の項目名の一覧に、「取消処理」があり、「帳票の出力項目を、発注者と開発者が合意する。」が無い
       And 本文の一覧と、導入先の `guide.txt` に、2 つの行がある
+
+    @system-integration
+    Scenario: 見出し「取消処理」と「落ちたケース」のうち「取消処理」だけが PDF にあると、「落ちたケース」だけを報告する
+      Given 項目名と比べる文書の定義に、「取消処理」の行がある PDF のファイルがある
+      And 開発者が `bash libs/ja-writing/bin/setup-resources.sh heading-terms` を実行した
+      And `guide.md` に、見出し「取消処理」と「落ちたケース」がある
+      When 利用者が次のコマンドを実行する
+        """
+        pnpm exec textlint --ignore-path /dev/null guide.md
+        """
+      Then 見出し「落ちたケース」が報告される
+      And 見出し「取消処理」が報告されない
 
   @req-japanese-writing-004
   Rule: 名詞を修飾する節の動詞に必要な「何が」「何を」「何に」が、節と修飾される名詞のどちらにも記載されていないと、読み手が対象を推測しなくて済むように、その節と記載されていないものを報告する

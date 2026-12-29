@@ -1,9 +1,13 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { randomBytes } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
 import { setDefaultTimeout, setWorldConstructor, When, World } from '@cucumber/cucumber'
 
+import { installFakeResponses, unexpectedFakeCalls } from '../../../workflow-core/tests/_helpers/fake-executables.js'
+import type { FakeResponse } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import { REPO_ROOT, runCommand } from './feature-run.js'
 import type { FeatureRun } from './feature-run.js'
 
@@ -32,11 +36,28 @@ export class FeatureRunWorld extends World implements FeatureRun {
 
 setWorldConstructor(FeatureRunWorld)
 
+/**
+システムテストのコマンドが起動する git を、テストダブルに置き換える。リポのルートは、起動されたディレクトリを答える
+*/
+export function installGit(world: FeatureRunWorld, responses: readonly FakeResponse[] = []): void {
+  mkdirSync(world.fakeBin, { recursive: true })
+  installFakeResponses(world.fakeBin, 'git', [{ pattern: '\'rev-parse --show-toplevel\'', body: 'pwd -P' }, ...responses])
+}
+
+/**
+command を実行し、結果を World に保存する。git のテストダブルに無い呼び出しがあれば失敗にする
+*/
+export function runDeveloperCommand(world: FeatureRunWorld, command: string, cwd: string): void {
+  const run = runCommand(world, command, cwd, { SCENARIO_RUNS })
+  world.output = run.output
+  world.exitCode = run.exitCode
+  world.stdout = run.stdout
+  world.stderr = run.stderr
+  world.attach(world.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+  const unexpected = unexpectedFakeCalls(world.fakeBin, 'git')
+  if (unexpected.length > 0) throw new Error(`git の呼び出しが想定と違います: ${unexpected.join(', ')}`)
+}
+
 When('開発者が次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
-  const run = runCommand(this, command, this.commandDirectory ?? REPO_ROOT, { SCENARIO_RUNS })
-  this.output = run.output
-  this.exitCode = run.exitCode
-  this.stdout = run.stdout
-  this.stderr = run.stderr
-  this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+  runDeveloperCommand(this, command, this.commandDirectory ?? REPO_ROOT)
 })

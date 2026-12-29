@@ -13,7 +13,7 @@ Feature: test-features
       Then @eval の無い Scenario だけが実行される
       And `claude plugin eval` は呼ばれない
 
-    @component-integration
+    @system
     Scenario: テスト環境につなぐ target は @system の Scenario だけを実行する
       Given タグ @system の Scenario と、失敗する @component-integration の Scenario が 1 つずつある
       When 開発者が次のコマンドを実行する
@@ -22,7 +22,7 @@ Feature: test-features
         """
       Then 1 つの Scenario だけが実行され、パスする
 
-    @component-integration
+    @system
     Scenario: テスト環境につなぐ target は @system-integration の Scenario も実行する
       Given タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある
       When 開発者が次のコマンドを実行する
@@ -115,7 +115,7 @@ Feature: test-features
   @req-test-features-004
   Rule: test-features-eval は、main から変更されたスキルの eval だけを、ブランチごとに 1 度実行する。実行済みの eval は、開発者が再実行を指定したときだけ実行する。開発者がシナリオか全件を指定したときは、指定されたものを実行する
 
-    @component
+    @system
     Scenario: スキルのディレクトリの外だけを変更したブランチでは、@eval を 1 本も選ばない
       Given main から `libs/workflow-core` と `cli/templates` のファイルだけを変更したブランチがある
       When 開発者が eval のコマンドを実行する
@@ -125,7 +125,7 @@ Feature: test-features
       Then 選ばれる @eval は 0 本になる
       And `claude plugin eval` は呼ばれない
 
-    @component
+    @system
     Scenario: w-pr の references を変更したブランチでは、w-pr の @eval だけを選ぶ
       Given main から `plugins/pecot-workflow/skills/w-pr/` の下のファイルだけを変更したブランチがある
       When 開発者が eval のコマンドを実行する
