@@ -1,6 +1,8 @@
 @system @eval
 Feature: v-evidence
 
+  スクリーンショットとログから、作業エビデンスの Excel ファイルを作成するスキルです。作業の結果を記録として提出するときに使用します。
+
   @req-v-evidence-001
   Rule: v-evidence は、利用者が用意したスクリーンショットを操作の順に並べ、作業エビデンスの xlsx にまとめる
 

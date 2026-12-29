@@ -24,6 +24,14 @@ function namesOf(plugin: PluginInput): string[] {
     .map(entry => entry['name']).filter(name => typeof name === 'string')
 }
 
+export function skillsOf(subjects: readonly Subject[]): Subject[] {
+  return subjects.filter(subject => subject.kind === 'skill')
+}
+
+export function skillFile(skill: Subject): string {
+  return `plugins/${skill.product}/skills/${skill.name}/SKILL.md`
+}
+
 function describedOf(plugins: readonly PluginInput[], subjects: readonly Subject[]): Described[] {
   const items = plugins.flatMap(plugin => namesOf(plugin).map(name => ({
     name,
@@ -34,16 +42,38 @@ function describedOf(plugins: readonly PluginInput[], subjects: readonly Subject
     const owner = plugins.find(plugin => plugin.name === subject.product)?.authored
     return { name: subject.name, file: `actions/workflows/${subject.name}.yml`, data: owner?.kind === 'ok' ? owner.data : undefined }
   })
-  return [...items, ...workflows]
+  // SKILL.md の言語は定義書が決めないので、スキルの説明文の言語は確かめない
+  const skills = skillsOf(subjects).map(skill => ({ name: skill.name, file: skillFile(skill), data: undefined }))
+  return [...items, ...workflows, ...skills]
 }
 
-// 定義書のツール・action と、pecot-actions のワークフローの `.feature` に、定義書と同じ言語の説明文があるかを確かめる
-export function descriptionFindings(plugins: readonly PluginInput[], subjects: readonly Subject[], files: readonly FeatureFile[]): Finding[] {
-  return describedOf(plugins, subjects).flatMap(({ name, file, data }): Finding[] => {
+// 折り返しの違いで別の文にしないよう、空白を除いて比べる。等幅の部分（split の奇数番目）の「。」では区切らない
+function sentencesOf(text: string): string[] {
+  const parts = text.replaceAll(/\s+/gu, '').split(/(`[^`]*`)/u)
+  const lines = parts.map((part, index) => index % 2 === 0 ? part.replaceAll('。', '。\n') : part).join('')
+  return lines.split('\n').filter(line => line !== '')
+}
+
+function repeatedFindings(subjects: readonly Subject[], files: readonly FeatureFile[], skillDescriptions: ReadonlyMap<string, string>): Finding[] {
+  return skillsOf(subjects).flatMap((skill): Finding[] => {
+    const feature = files.find(candidate => candidate.document.feature?.name === skill.name)
+    if (feature === undefined) return []
+    const skillDescription = skillDescriptions.get(skillFile(skill)) ?? ''
+    const written = new Set(sentencesOf(skillDescription))
+    const sentences = sentencesOf(descriptionOf(feature.document))
+    const isRepeated = sentences.some(sentence => written.has(sentence))
+    return isRepeated ? [{ file: feature.path, reason: `Feature '${skill.name}' repeats a sentence of the SKILL.md description` }] : []
+  })
+}
+
+// ツール・action・ワークフロー・スキルの `.feature` の説明文を確かめる。skillDescriptions は、SKILL.md のパスごとの description
+export function descriptionFindings(plugins: readonly PluginInput[], subjects: readonly Subject[], files: readonly FeatureFile[], skillDescriptions: ReadonlyMap<string, string>): Finding[] {
+  const missing = describedOf(plugins, subjects).flatMap(({ name, file, data }): Finding[] => {
     const feature = files.find(candidate => candidate.document.feature?.name === name)
     const description = feature === undefined ? '' : descriptionOf(feature.document)
     const place = feature?.path ?? file
     if (description === '') return [{ file: place, reason: `Feature '${name}' has no description` }]
     return data === undefined ? [] : japaneseFindings(place, undefined, [['description', description]], proseOf(data))
   })
+  return [...missing, ...repeatedFindings(subjects, files, skillDescriptions)]
 }

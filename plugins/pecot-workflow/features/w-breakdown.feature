@@ -1,5 +1,7 @@
 Feature: w-breakdown
 
+  Epic の仕様と実装計画を、Spec Kit で作成するスキルです。Epic の作業を始める前に、作業の分け方を決めるときに使用します。
+
   @req-w-breakdown-001
   Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
 

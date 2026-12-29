@@ -7,6 +7,8 @@
 - ``iface-resources <plugin>``: MCP サーバが出す resource の表を出す
 - ``iface-workflow <名前>``: pecot-actions のワークフローの、ファイル名・説明文・「機能要件」の表を出す
 - ``iface-workflow-index``: pecot-actions のワークフローの一覧を、各ページへのリンクの表にする
+- ``iface-skill <plugin> <名前>``: スキルの、説明文・「機能要件」の表を出す
+- ``iface-skill-index <plugin>``: スキルの一覧を、各ページへのリンクの表にする
 - ``iface-project <project>``: 製品でない project の要件の表を、Feature ごとに出す
 
 定義書の形式は lint-defs が守る。ここでは欠けた欄を警告にして、その項目を飛ばす。
@@ -115,6 +117,8 @@ PAGES_DIR = Path("_generated")
 # pecot-actions のワークフローのファイルの置き場所と、ページを書く PAGES_DIR の下のディレクトリ
 WORKFLOWS_DIR = Path("actions/workflows")
 WORKFLOW_PAGES = "pecot-actions-workflows"
+# スキルのページを書く、PAGES_DIR の下のディレクトリの名前の末尾
+SKILL_PAGES = "-skills"
 # 製品でない project のページの置き場。developers/index.rst の toctree が読む。
 PROJECTS_DIR = "developers"
 
@@ -516,6 +520,19 @@ def interface_plugins(root: Path) -> list[str]:
     return sorted(names)
 
 
+def skill_names(root: Path) -> dict[str, list[str]]:
+    """スキルを持つプラグインごとの、スキルの名前。どちらも名前の順にする。"""
+    skills: dict[str, list[str]] = {}
+    for skill in sorted(p.parent for p in (root / "plugins").glob("*/skills/*/SKILL.md")):
+        skills.setdefault(skill.parents[1].name, []).append(skill.name)
+    return skills
+
+
+def site_plugins(root: Path) -> list[str]:
+    """サイトにページのあるプラグインの名前（定義書かスキルを持つもの）を、名前の順に返す。"""
+    return sorted({*interface_plugins(root), *skill_names(root)})
+
+
 def workflow_names(root: Path) -> list[str]:
     """pecot-actions のワークフローの名前（``.yml`` を除いたファイル名）を、名前の順に返す。"""
     return sorted(p.stem for p in (root / WORKFLOWS_DIR).glob("*.yml"))
@@ -533,7 +550,7 @@ CATEGORIES = {"functional": "機能要件", "non-functional": "非機能要件"}
 
 @dataclass(frozen=True)
 class Requirement:
-    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。feature は Feature の名前、category は要件の種類。"""
+    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。feature は Feature の名前、category は要件の種類、has_eval は eval のシナリオの有無。"""
 
     id: str
     rule: str
@@ -542,6 +559,7 @@ class Requirement:
     name: str
     feature: str
     category: str
+    has_eval: bool = False
 
 
 def _load_output(path: Path, key: str) -> list[dict[str, Any]]:
@@ -592,6 +610,7 @@ def load_requirements(path: Path) -> list[Requirement]:
             name=str(item["subject"]["name"]),
             feature=str(item["feature"]),
             category=str(item["category"]),
+            has_eval=any(s["eval"] for s in item.get("scenarios", [])),
         )
         for item in _load_output(path, "requirements")
         if _REQUIREMENT_ID.fullmatch(str(item["id"]))
@@ -768,7 +787,10 @@ class IfaceDefs(_Base):
         """要件から、テストレポートへリンクするときの側のルートからの相対。しないときは None。
 
         製品でない project の結果は、どのレポートにも入る（release_sources.py の report_release）。
+        スキルの要件の結果は eval だけなので、eval の無い要件はリンクしない。
         """
+        if r.kind == "skill" and not r.has_eval:
+            return None
         report = cast("dict[str, Any]", self.config.iface_report)
         url = report.get("url")
         plugins = cast("list[str]", report.get("plugins") or [])
@@ -779,20 +801,28 @@ class IfaceDefs(_Base):
         """「機能要件」の見出しと表。要件が無ければ空にする。"""
         if not rows:
             return []
-        note = f"次の {len(rows)} 件の要件を、自動テストで確かめています。"
-        if self._report_url(rows[0]):
-            note += "ID のリンクから、テストの結果を確認できます。"
         return [
             "機能要件",
             mark * 16,
             "",
-            note,
+            self._requirement_note(rows),
             "",
             *self._requirement_table(rows),
         ]
 
+    def _requirement_note(self, rows: list[Requirement]) -> str:
+        """表の前の文。スキルの、eval の結果へのリンクが無い側では空にする。"""
+        linked = any(self._report_url(r) for r in rows)
+        if rows[0].kind != "skill":
+            note = f"次の {len(rows)} 件の要件を、自動テストで確かめています。"
+            return note + ("ID のリンクから、テストの結果を確認できます。" if linked else "")
+        if not any(r.has_eval for r in rows):
+            return "このスキルに eval はありません。"
+        if not linked:
+            return ""
+        return "ID のリンクから、eval の結果を確認できます。リンクの無い要件に、eval はありません。"
+
     def _requirement_table(self, rows: list[Requirement]) -> list[str]:
-        report = self._report_url(rows[0])
         lines = [
             ".. list-table::",
             "   :header-rows: 1",
@@ -803,6 +833,7 @@ class IfaceDefs(_Base):
             "     - 要件",
         ]
         for r in rows:
+            report = self._report_url(r)
             if not report:
                 lines += [f"   * - {requirement_label(r.id)}", f"     - {_esc(r.rule)}"]
                 continue
@@ -985,6 +1016,43 @@ class IfaceWorkflowIndex(_Base):
         return self.parse_text_to_nodes("\n".join(lines))
 
 
+class IfaceSkill(IfaceDefs):
+    """``iface-skill <plugin> <名前>``。スキルの、説明文・「機能要件」の表を出す。"""
+
+    required_arguments = 2
+    optional_arguments = 0
+
+    def run(self) -> list[nodes.Node]:
+        plugin, name = self.arguments
+        add_doc(self.env, self.env.docname)
+        source = NeedItemSource.from_directive(self)
+        rows = [
+            r
+            for r in self._requirements()
+            if (r.kind, r.product, r.name) == ("skill", plugin, name)
+        ]
+        lines = _lead(self._description("skill", name, plugin))
+        lines += self._requirement_section(rows, "-")
+        parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
+        needs = [node for r in rows for node in self._requirement(r, None, source)]
+        return [*needs, *self._anchored_nodes(parsed, rows)]
+
+
+class IfaceSkillIndex(_Base):
+    """``iface-skill-index <plugin>``。スキルの一覧を、各ページへのリンクの表にする。"""
+
+    required_arguments = 1
+
+    def run(self) -> list[nodes.Node]:
+        plugin = self.arguments[0]
+        lines = [".. list-table::", "   :header-rows: 1", "", "   * - スキル", "     - 説明"]
+        for name in skill_names(Path(self.config.iface_root)).get(plugin, []):
+            target = f"/{PAGES_DIR.as_posix()}/{plugin}{SKILL_PAGES}/{name}"
+            description = _esc(first_sentence(self._description("skill", name, plugin)))
+            lines += [f"   * - :doc:`{name} <{target}>`", f"     - {description}"]
+        return self.parse_text_to_nodes("\n".join(lines))
+
+
 def _write_directory(directory: Path, pages: dict[str, list[str]]) -> None:
     """ページを書き、pages に無い rst を消す。中身の変わらないファイルは書かない。"""
     directory.mkdir(parents=True, exist_ok=True)
@@ -1008,9 +1076,9 @@ def _project_page(project: str) -> list[str]:
 
 
 def write_pages(app: Sphinx) -> None:
-    """コマンド・ツールと、ワークフローと、要件のある製品でない project ごとの rst を ``_generated/`` に書く。
+    """コマンド・ツールと、ワークフローと、スキルと、要件のある製品でない project ごとの rst を ``_generated/`` に書く。
 
-    定義書から消えた項目、ファイルの無くなったワークフロー、要件の無くなった project のページは消す。
+    定義書から消えた項目、ファイルの無くなったワークフローとスキル、要件の無くなった project のページは消す。
     """
     config = app.config
     if not config.iface_pages:
@@ -1019,8 +1087,10 @@ def write_pages(app: Sphinx) -> None:
     requirements = load_requirements(Path(config.iface_requirements))
     projects = sorted({r.product for r in requirements if r.kind == "project"})
     workflows = workflow_names(Path(config.iface_root))
+    skills = skill_names(Path(config.iface_root))
     directories = {
         *plugins,
+        *(f"{plugin}{SKILL_PAGES}" for plugin in skills),
         *([WORKFLOW_PAGES] if workflows else []),
         *([PROJECTS_DIR] if projects else []),
     }
@@ -1063,6 +1133,14 @@ def write_pages(app: Sphinx) -> None:
                 for name in workflows
             },
         )
+    for plugin, names in skills.items():
+        _write_directory(
+            root / f"{plugin}{SKILL_PAGES}",
+            {
+                name: [name, "=" * len(name), "", f".. iface-skill:: {plugin} {name}", ""]
+                for name in names
+            },
+        )
     if projects:
         _write_directory(root / PROJECTS_DIR, {p: _project_page(p) for p in projects})
 
@@ -1083,6 +1161,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-resources", IfaceResources)
     app.add_directive("iface-workflow", IfaceWorkflow)
     app.add_directive("iface-workflow-index", IfaceWorkflowIndex)
+    app.add_directive("iface-skill", IfaceSkill)
+    app.add_directive("iface-skill-index", IfaceSkillIndex)
     app.add_directive("iface-project", IfaceProject)
     app.add_js_file("requirements.js", type="module")
     return {"parallel_read_safe": True, "parallel_write_safe": True}

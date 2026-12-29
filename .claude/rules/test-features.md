@@ -16,9 +16,9 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
   - MCP サーバを提供するプラグインも、`cli/` の中ではなく、プラグインの直下に置く（例: `plugins/pecot-workflow/features/`）
   - action と pecot-actions のワークフローの `.feature` は、`libs/actions/features/` に配置する
 - `Rule:` の文・Scenario の名前・step の構文は、feature-files.md の「Rule とシナリオの書き方」に従う
-- MCP サーバのツール・action・pecot-actions のワークフローの `.feature` には、`Feature:` の下に説明文を記載する
+- MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルの `.feature` には、`Feature:` の下に説明文を記載する
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
-  - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる
+  - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる。スキルでは言語を確かめず、`SKILL.md` の `description` と同じ文が無いことを確かめる
 - ほかの `.feature` には、`Feature:` の下に説明文を記載しない
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない
 - Scenario か Feature に、テストレベルのタグを 1 つ付ける
@@ -65,7 +65,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - 機能の名前が日本語のときは、ファイル名を英語の名前にする。ドキュメントサイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 - project に Rule が 1 つも無い項目の Feature は作成しない
-  - MCP サーバのツール・action・pecot-actions のワークフローは、Rule が無くても、説明文だけの `.feature` を作成する
+  - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
 ## 要件の識別子

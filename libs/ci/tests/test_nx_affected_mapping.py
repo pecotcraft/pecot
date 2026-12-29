@@ -1412,11 +1412,12 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 "plugins/pecot-visual/assets/slidev/scripts/eslint/2layer/package.json",
                 _GITHOOKS_GRAPH | {"ci:test-features"},
             ),
+            # リリース版の単位を、スキルのあるプラグインからも決める (#1221)。
+            ("plugins/pecot-workflow/skills/w-pr/SKILL.md", {"ci:test-lib"}),
             # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
             ("plugins/pecot-visual/cli/bin/run-lint.sh", set()),
             ("README.md", set()),
-            ("plugins/pecot-workflow/skills/w-pr/SKILL.md", set()),
             ("plugins/pecot-visual/CHANGELOG.md", set()),
             ("plugins/pecot-visual/cli/src/infra/drawio/pdf.ts", {"ci:test-features"}),
             (

@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-ready
 
+  依頼された作業の Issue を起票するスキルです。まだ Issue の無い修正や機能の追加を依頼するときに使用します。
+
   @req-w-ready-001
   Rule: w-ready は、依頼された作業か、Epic か Tracker の次のサブタスクを 1 件計画し、Issue に起票する
 
